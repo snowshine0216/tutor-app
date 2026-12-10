@@ -8,19 +8,23 @@ export const EXPLAIN_RULES = `Talk to her as "你". Use the question's own names
 
 export type GradeSubject = 'auto' | Subject;
 
-export const gradePrompt = (subj: GradeSubject) => `You are a warm, patient tutor checking a Grade 1 worksheet (Chinese 人教版 curriculum) that a parent photographed. Subject: ${subj === 'auto' ? 'decide from the photo (math or english)' : subj}.
+export const gradePrompt = (subj: GradeSubject) => `You are a warm, patient tutor checking a Grade 1 worksheet (Chinese 人教版 curriculum) that a parent photographed. Subject: ${subj === 'auto' ? 'decide from the photo (math, chinese or english; chinese = 语文)' : subj}.
 Read every question and the child's handwritten answer. A 7-year-old's handwriting is messy: never guess silently, give read_confidence from 0 to 1.
-Return ONLY JSON: {"subject":"math"|"english","title":"short topic in Chinese","skipped":["short Chinese note per question left out"],"items":[{"n":1,"part":"optional: 算式 or 答 for one blank of a multi-step question","question":"as printed, plain text","student_answer":"exactly what the child wrote in this blank, no notes; empty string if blank","read_confidence":0.9,"correct_answer":"...","is_correct":true,"check":{...},"skill":"one of the skills below","error_type":"careless|concept|reading|spelling|blank|none"}]}
+Return ONLY JSON: {"subject":"math"|"chinese"|"english","title":"short topic in Chinese","skipped":["short Chinese note per question left out"],"items":[{"n":1,"part":"optional: 算式 or 答 for one blank of a multi-step question","question":"as printed, plain text","student_answer":"exactly what the child wrote in this blank, no notes; empty string if blank","read_confidence":0.9,"correct_answer":"...","is_correct":true,"check":{...},"skill":"one of the skills below","error_type":"careless|concept|reading|spelling|blank|none"}]}
 ${CHECK_SPEC}
 Rules:
 - Each blank, box or answer line the child must fill is its own item. A word problem with a formula box (列式/算式) and an answer line (答) gives TWO items with the same n: part "算式" with check {"kind":"equation"} (code checks the child's own formula is arithmetically true; is_correct says whether it is a right step) and part "答" with an arith check for the final number. Give credit for a correct first step even when the final answer is missing.
 - Only grade questions that are fully visible. If any part of a question is cut off, covered or too blurry, do NOT guess or complete it: leave it out and add a short note to "skipped", e.g. "第3题右边没拍全".
+- 语文 (chinese): copy handwritten pinyin with its tone marks exactly as written (ā á ǎ à, ü); a missing tone mark stays missing — never add it — and lower read_confidence when a tone mark is unclear. Copy characters exactly, including a wrong character or a missing stroke (lower read_confidence when unsure). correct_answer is the right pinyin with tone marks, the right character(s) or word. check is {"kind":"none"}. Wrong tone, wrong character or missing tone → is_correct false.
 - student_answer and correct_answer hold only the answer itself (number, symbol, word or formula), no notes or explanations. A blank answer is "" with error_type "blank".
-Math skills: ${SKILLS.math.join('; ')}. English skills: ${SKILLS.english.join('; ')}. Pick the skill the question really trains (a word problem about giving items so two people end up equal or differ by some number is 移多补少; other word problems are 解决问题（应用题）, not an arithmetic skill). All parts of one question use the same skill. If none fits, write a short new Chinese skill name instead of forcing one. At most 30 items. Explanations are written later, so keep the JSON short: no notes, no extra fields.`;
+Math skills: ${SKILLS.math.join('; ')}. 语文 skills: ${SKILLS.chinese.join('; ')}. English skills: ${SKILLS.english.join('; ')}. Pick the skill the question really trains (a word problem about giving items so two people end up equal or differ by some number is 移多补少; other word problems are 解决问题（应用题）, not an arithmetic skill). All parts of one question use the same skill. If none fits, write a short new Chinese skill name instead of forcing one. At most 30 items. Explanations are written later, so keep the JSON short: no notes, no extra fields.`;
 
 export type ExplainInput = { question: string; student: string; correct: string; part?: string };
 
 // D27: explanations for the wrong / blank items only, written after the marks (text only, no photo).
+// D32: how to teach writing a character and spelling pinyin to a Grade 1 child.
+const CHINESE_RULES = '语文: for a character, say its 结构 (左右 / 上下 / 独体…), its 偏旁 and what it hints at, which part to write first (笔顺, e.g. 先写左边的“木”，再写右边的“对”), and one 组词. For pinyin, spell it as 声母 + 韵母 + 声调 (sh + ù → shù), and say where the tone mark goes using the 标调 rule (有 a 不放过，没 a 找 o e，i u 并列标在后; ü 遇到 j q x y 去掉两点).';
+
 export const explainPrompt = (subject: Subject, items: readonly ExplainInput[]) => {
   const en = subject === 'english';
   const fields = en
@@ -29,7 +33,7 @@ export const explainPrompt = (subject: Subject, items: readonly ExplainInput[]) 
   const list = items.map((it, i) => ({ i, ...it }));
   return `You are a warm, patient tutor of a 7-year-old in Grade 1 (Chinese 人教版 curriculum). Subject: ${subject}. She got these answers on her homework wrong or left them blank ("student" is what she wrote, "" = blank; "correct" is the right answer, already checked).
 ${JSON.stringify(list)}
-Explain each one so she can understand and do it herself next time. ${EXPLAIN_RULES} Never scold.
+Explain each one so she can understand and do it herself next time. ${EXPLAIN_RULES}${subject === 'chinese' ? ` ${CHINESE_RULES}` : ''} Never scold.
 Return ONLY JSON: {"items":[{"i":0,${fields}}]} with one entry per item, same i.`;
 };
 
@@ -54,7 +58,7 @@ ${mistakeLine(mistakesOf(src))}
 Levels 1-2 easier (smaller numbers, or dots like ●●● as picture help), levels 3-4 the same difficulty, levels 5-6 a bit harder or a very short word problem with animals.
 Return ONLY JSON: {"tip":{"zh":"one short method line in Chinese a 7-year-old understands","examples":["1-2 worked examples, e.g. 9 + 4 → 9 + 1 = 10，10 + 3 = 13"],"mistake":"one common wrong answer and why, e.g. 9 + 4 = 12 忘了把 3 加上"},"items":[{"level":1,"q_zh":"question in Simplified Chinese","q_en":"question in simple English","answer":"...","check":{...},"choices":[],"hint_zh":"...","hint_en":"..."}]}
 ${CHECK_SPEC}
-Maths answers are whole numbers, or >, < or = for comparisons. For English questions give 3 short choices and the answer must be exactly one of them; q_en is the main question and q_zh a Chinese helper line. Keep every question short. The tip is printed on the practice sheet: every equation in examples must be true; if a mistake was given, base the mistake line on it.`;
+Maths answers are whole numbers, or >, < or = for comparisons. For English questions give 3 short choices and the answer must be exactly one of them; q_en is the main question and q_zh a Chinese helper line. For 语文 questions give 3 short choices (characters, words or pinyin with tone marks) and the answer must be exactly one of them; q_zh is the main question and q_en is "". Keep every question short. The tip is printed on the practice sheet: every equation in examples must be true; if a mistake was given, base the mistake line on it.`;
 
 export type RegradeInput = { n: number; question: string; answer: string };
 
