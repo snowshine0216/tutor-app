@@ -18,6 +18,12 @@ describe('personaFor (voice instructions from Settings)', () => {
     expect(p).toMatch(/record_attempt[^\n]*不要自己判断/);
     expect(p).toMatch(/我拍好了[^\n]*check_homework/); // she can give the photo first, then say so
   });
+  it('has three help modes that are never marked (D29): meaning, pronunciation, writing', () => {
+    expect(p).toMatch(/什么意思[^\n]*只讲题目/);
+    expect(p).toMatch(/怎么读[^\n]*慢慢/);
+    expect(p).toMatch(/怎么写[^\n]*show_writing/);
+    expect(p).toMatch(/提问不是答案[^\n]*不要调用 record_attempt/);
+  });
   it('works without a child name', () => {
     expect(personaFor({ tutorName: '喵老师', childName: '' })).toContain('小朋友');
   });

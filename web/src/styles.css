@@ -182,3 +182,13 @@ tr.failed td{color:var(--soft)}
 .btn[aria-busy=true]{cursor:progress}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spinner{animation-duration:2.4s}}
+
+/* D30/D32: stroke order and big words */
+.strokes{display:grid;gap:10px;justify-items:start}
+.strokes-row{display:flex;flex-wrap:wrap;gap:10px}
+.strokes-box{width:132px;height:132px;border:2px dashed var(--line);border-radius:12px;background:
+  linear-gradient(to right,transparent 49.5%,var(--line) 49.5%,var(--line) 50.5%,transparent 50.5%),
+  linear-gradient(to bottom,transparent 49.5%,var(--line) 49.5%,var(--line) 50.5%,transparent 50.5%),var(--card);display:grid;place-items:center}
+.strokes-still{font-size:96px;line-height:1}
+.word-big{font-size:56px;font-weight:800;letter-spacing:.04em}
+.word-letters{font-size:22px;color:var(--soft);letter-spacing:.2em}

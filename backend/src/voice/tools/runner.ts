@@ -2,7 +2,7 @@
 // this closure (I/O edge); the logic is in sheet.ts / practice.ts / summary.ts. Every failure becomes an
 // { error } result so the model can say something kind — a tool never crashes the conversation.
 import { z } from 'zod';
-import { problemsOf, type AttemptInput } from '@tutor/shared';
+import { isHelpQuestion, problemsOf, type AttemptInput } from '@tutor/shared';
 import type { ToolCall } from '../seeduplex/events';
 import type { PracticeSet } from '../../brain/practice';
 import type { PracticeSource } from '../../brain/prompts';
@@ -28,6 +28,18 @@ const photoReply = z.union([
 ]);
 const practiceArgs = z.object({ skill: z.string().trim().min(1).max(60), subject: subject.optional(), from_mistake: z.boolean().optional() });
 const recordArgs = z.object({ source: z.enum(['homework', 'practice']), id: z.coerce.number().int(), answer: z.union([z.string(), z.number()]).transform(String).pipe(z.string().max(200)) }); // a number is fine; null is not an answer
+
+const writingArgs = z.object({ text: z.string().trim(), kind: z.enum(['hanzi', 'word']) })
+  .refine((a) => (a.kind === 'hanzi' ? /^[\u4e00-\u9fff]{1,4}$/ : /^[A-Za-z][A-Za-z'-]{0,24}$/).test(a.text), { message: 'text: 1–4 个汉字，或者一个英语单词' });
+const WRITING_NEXT = {
+  hanzi: '屏幕上正在播放笔顺动画。跟着动画一笔一笔讲：先说是什么结构、什么偏旁，再说先写哪部分，最后组一个词。这是她在提问，不要判断对错。',
+  word: '屏幕上显示了这个单词。慢慢读两三遍，再一个音一个音地读，请她跟着读。这是她在提问，不要判断对错。',
+};
+// D29: a question she asks is never graded or saved.
+const NOT_AN_ANSWER = {
+  not_an_answer: true,
+  next: '她是在提问，不是在回答。先回答她的问题（讲题意、读音或写法），不要判断对错，也不要记录；讲完再请她自己回答这道题。',
+};
 
 const NO_PHOTO: Record<string, string> = {
   cancelled: '她还没有拍照片。问问她要不要现在拍，准备好了再调用 check_homework。',
@@ -76,6 +88,7 @@ export const makeTools = (d: ToolDeps) => {
   };
 
   const record = (args: z.infer<typeof recordArgs>) => {
+    if (isHelpQuestion(args.answer)) return NOT_AN_ANSWER;
     if (args.source === 'practice') {
       const r = answerPractice(practice, args.id, args.answer);
       practice = r.state;
@@ -101,6 +114,10 @@ export const makeTools = (d: ToolDeps) => {
       case 'make_practice': return withArgs(practiceArgs, c.args, makePracticeTool);
       case 'get_learner_summary': return summaryForVoice(d.learner());
       case 'record_attempt': return withArgs(recordArgs, c.args, record);
+      case 'show_writing': return withArgs(writingArgs, c.args, (a) => {
+        d.show({ type: 'show', view: 'writing', kind: a.kind, text: a.text });
+        return { shown: true, next: WRITING_NEXT[a.kind] };
+      });
       default: return { error: `unknown tool ${c.name}` };
     }
   };

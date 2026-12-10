@@ -4,7 +4,7 @@ import { useTutor } from '../tutor';
 import { readAloud } from '../voice/playback';
 import { useVoiceChat } from '../talk/useVoiceChat';
 import { toolStatus } from '../talk/tools';
-import { PhotoAsk, PhotoOffer, PracticeView, SheetView, gradeForTool } from '../talk/ToolPanels';
+import { PhotoAsk, PhotoOffer, PracticeView, SheetView, WritingView, gradeForTool } from '../talk/ToolPanels';
 import { heldStatus, photoNext, type Held } from '../talk/held';
 
 // Measured live: a plain exchange ≈ ¥0.08 (T18); with a checked sheet in the conversation ≈ ¥0.20 (T20).
@@ -80,6 +80,7 @@ export const Talk = () => {
         <PhotoAsk onFile={(f) => void givePhoto(f)} cancel={() => answerTool(step.callId, { ok: false, reason: 'cancelled' })} />
       )}
       {step.do === 'offer' && live && <PhotoOffer onFile={(f) => void givePhoto(f)} />}
+      {chat.tools.writing && <WritingView writing={chat.tools.writing} />}
       {chat.tools.sheet && <SheetView sheet={chat.tools.sheet} />}
       {chat.tools.practice && <PracticeView practice={chat.tools.practice} />}
       <ol className="captions" aria-live="polite">

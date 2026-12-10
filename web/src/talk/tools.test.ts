@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toolsReduce, NO_TOOLS, toolStatus, practiceMark, type ToolView } from './tools';
+import { toolsReduce, NO_TOOLS, toolStatus, practiceMark, type ToolEvent, type ToolView } from './tools';
 
 const set = { setId: 's', subject: 'math' as const, skill: '加法', items: [], tip: null, model: 'm' };
 const run = (evs: Parameters<typeof toolsReduce>[1][], from: ToolView = NO_TOOLS) => evs.reduce(toolsReduce, from);
@@ -47,5 +47,10 @@ describe('Talk page tool view', () => {
     const v = run([{ type: 'tool', name: 'record_attempt', callId: 'r' }, { type: 'botText' }]);
     expect(toolStatus(v)).toBe('');
     expect(practiceMark(undefined)).toBe('');
+  });
+  it('shows a character or word she asked about (show_writing, D30); a new one replaces it', () => {
+    const a = toolsReduce(NO_TOOLS, { type: 'show', view: 'writing', kind: 'hanzi', text: '树' } as ToolEvent);
+    expect(a.writing).toEqual({ kind: 'hanzi', text: '树' });
+    expect(toolsReduce(a, { type: 'show', view: 'writing', kind: 'word', text: 'apple' } as ToolEvent).writing).toEqual({ kind: 'word', text: 'apple' });
   });
 });
