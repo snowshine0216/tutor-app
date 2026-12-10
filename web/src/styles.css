@@ -192,3 +192,7 @@ tr.failed td{color:var(--soft)}
 .strokes-still{font-size:96px;line-height:1}
 .word-big{font-size:56px;font-weight:800;letter-spacing:.04em}
 .word-letters{font-size:22px;color:var(--soft);letter-spacing:.2em}
+.zh-help{margin-top:8px;display:grid;gap:8px}
+.pinyin-steps{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
+.pinyin-steps li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.pinyin-formula{font-size:22px;letter-spacing:.03em}

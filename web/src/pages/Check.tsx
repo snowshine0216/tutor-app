@@ -150,7 +150,7 @@ export const Check = () => {
             {allRight(res.items) && <div className="stamp">{t(lang, 'stamp')}</div>}
           </div>
           <ResultList items={withExplanations(res.items, ex)} subject={res.subject} lang={lang} onExplain={(it, l) => void explain(it, l)} onPractice={practice}
-            speech={tutor.speech} pending={exPending} failed={exFailed} />
+            speech={tutor.speech} pending={exPending} failed={exFailed} onSay={(text, key) => tutor.say(text, { speak: true, lang: 'zh', key })} />
           <div className="row" style={{ marginTop: 16 }}><button className="btn" onClick={reset}>{t(lang, 'again')}</button></div>
         </>
       )}

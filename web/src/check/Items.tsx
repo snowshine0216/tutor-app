@@ -3,6 +3,7 @@ import type { GradedItem, Subject } from '@tutor/shared';
 import { t, type Lang } from '../i18n';
 import { exKey, explainText, itemClass, markOf, needsHelp, showQuestion } from './view';
 import { ListenButton, listenState, type Speech } from '../components/ListenButton';
+import { ChineseHelp } from './ChineseHelp';
 
 const Question = ({ items, i }: { items: GradedItem[]; i: number }) => (
   <div className="q">{showQuestion(items, i) ? items[i].question : ''}{items[i].part && <span className="part-tag">{items[i].part}</span>}</div>
@@ -30,12 +31,13 @@ type ResultProps = {
   items: GradedItem[]; subject: Subject; lang: Lang;
   onExplain: (it: GradedItem, lang: Lang) => void; onPractice: (it: GradedItem) => void;
   speech: Speech; pending: readonly string[]; failed: readonly string[]; // D27 / D33
+  onSay: (text: string, key: string) => void; // 语文 怎么拼 read-aloud (D32)
 };
 
 // One read-aloud key per item and language, shared with Check.tsx.
 export const listenKey = (it: GradedItem, l: Lang) => `${exKey(it)}|${l}`;
 
-const ResultItem = ({ it, i, items, subject, lang, onExplain, onPractice, speech, pending, failed }: ResultProps & { it: GradedItem; i: number }) => {
+const ResultItem = ({ it, i, items, subject, lang, onExplain, onPractice, speech, pending, failed, onSay }: ResultProps & { it: GradedItem; i: number }) => {
   const [shown, setShown] = useState<Lang | null>(null);
   const explainLang: Lang = subject === 'english' ? 'en' : lang;
   const open = (l: Lang) => { setShown(l); onExplain(it, l); };
@@ -59,6 +61,7 @@ const ResultItem = ({ it, i, items, subject, lang, onExplain, onPractice, speech
           {help && it.correct_answer && <> · {t(lang, 'should')} <b>{it.correct_answer}</b></>}
         </div>
         {it.suspect && <div className="note suspect">{t(lang, 'suspect')}</div>}
+        {subject === 'chinese' && <ChineseHelp answer={it.correct_answer} speech={speech} keyBase={exKey(it)} onSay={onSay} />}
         {help && (
           <>
             <div className="row" style={{ marginTop: 8 }}>
