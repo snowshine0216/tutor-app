@@ -117,12 +117,19 @@ export const rightAnswer = (it: Pick<PracticeItem, 'answer' | 'check'>, val: str
   return norm(val) === norm(it.answer);
 };
 
+// The model's own answer must match the calculator; a blank model answer defers to the calculator.
+const agrees = (answer: unknown, truth: number | Cmp): boolean => {
+  if (answer === undefined || answer === null || String(answer).trim() === '') return true;
+  return typeof truth === 'number' ? toNum(answer) === truth : normCmp(answer) === truth;
+};
+
 type RawPractice = Partial<Omit<PracticeItem, 'choices'>> & { level: number; choices?: unknown };
 
 export const fixItem = (x: RawPractice): PracticeItem | null => {
   if (!x.q_zh && !x.q_en) return null;
   const truth = truthOf(x.check);
   if (truth !== null && !plausible(truth)) return null;
+  if (truth !== null && !agrees(x.answer, truth)) return null; // broken question or formula: never show a wrong key
   const answer = String(truth ?? x.answer ?? '');
   const choices = Array.isArray(x.choices) ? x.choices.map(String) : [];
   return {

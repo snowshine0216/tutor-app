@@ -1,21 +1,28 @@
 import { verifyItem, type GradedItem } from '@tutor/shared';
 import { callAndParse, FriendlyError, newId, type BrainDeps } from './call';
 import { gradePrompt, regradePrompt, type GradeSubject, type RegradeInput } from './prompts';
-import { parseGrade, parseRegrade, type RegradeResult } from './parse';
+import { parseGrade, parseRegrade, type GradeReply, type RegradeResult } from './parse';
+import { cacheKey, type GradeCache } from './cache';
 import type { ImageInput } from './types';
 
 export type GradeResult = {
-  worksheetId: string; subject: 'math' | 'english'; title: string; items: GradedItem[]; model: string;
+  worksheetId: string; subject: 'math' | 'english'; title: string; items: GradedItem[]; model: string; cached: boolean;
 };
+type GradeInput = { image: ImageInput; subject: GradeSubject; purpose?: string; worksheetId?: string; cache?: GradeCache };
 
-export const gradePhoto = async (
-  d: BrainDeps, input: { image: ImageInput; subject: GradeSubject; purpose?: string; worksheetId?: string },
-): Promise<GradeResult> => {
+const fresh = async (d: BrainDeps, input: GradeInput, prompt: string, worksheetId: string): Promise<GradeReply> =>
+  callAndParse(d, { prompt, images: [input.image] }, parseGrade, { purpose: input.purpose ?? 'grade', ref: worksheetId });
+
+export const gradePhoto = async (d: BrainDeps, input: GradeInput): Promise<GradeResult> => {
   const worksheetId = input.worksheetId ?? newId();
-  const reply = await callAndParse(d, { prompt: gradePrompt(input.subject), images: [input.image] }, parseGrade,
-    { purpose: input.purpose ?? 'grade', ref: worksheetId });
+  const prompt = gradePrompt(input.subject);
+  const key = input.cache && cacheKey({ image: input.image.base64, subject: input.subject, model: d.provider.model, effort: d.effort, prompt });
+  const hit = key ? input.cache?.get(key) ?? null : null;
+  const reply = hit ?? await fresh(d, input, prompt, worksheetId);
   if (!reply.items.length) throw new FriendlyError('no_items', 'No questions found in the photo');
-  return { worksheetId, subject: reply.subject, title: reply.title, items: reply.items.map(verifyItem), model: d.provider.model };
+  if (key && !hit) input.cache?.put(key, reply, { model: d.provider.model, effort: d.effort, ts: d.now().getTime() });
+  // Cached replies are re-verified too, so calculator fixes always apply.
+  return { worksheetId, subject: reply.subject, title: reply.title, items: reply.items.map(verifyItem), model: d.provider.model, cached: Boolean(hit) };
 };
 
 export const regrade = (d: BrainDeps, input: { items: RegradeInput[]; worksheetId: string }): Promise<RegradeResult[]> =>

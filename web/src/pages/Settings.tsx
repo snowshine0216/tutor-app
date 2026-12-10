@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError, getSettings, putSettings, type Settings as S, type SettingsResponse } from '../api';
+import { useTutor } from '../tutor';
+import { CacheSection } from '../settings/CacheSection';
 import { BrainSlot } from '../settings/BrainSlot';
 import { speedLabel, toNumber } from '../settings/form';
 
@@ -22,6 +24,7 @@ export const Settings = () => {
   const [data, setData] = useState<SettingsResponse | null>(null);
   const [speed, setSpeed] = useState(0);
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const tutor = useTutor();
 
   useEffect(() => {
     getSettings().then((d) => { setData(d); setSpeed(d.settings.speed); }).catch(() => setStatus({ kind: 'error', text: '连不上后端' }));
@@ -32,7 +35,8 @@ export const Settings = () => {
       const { settings } = await putSettings(patch);
       setData((d) => d && { ...d, settings });
       setSpeed(settings.speed);
-      setStatus({ kind: 'saved', text: '已保存' });
+      tutor.applySettings(settings);
+      setStatus({ kind: 'saved', text: '已保存，马上生效' });
     } catch (e) {
       const fields = e instanceof ApiError ? (e.body as { fields?: Record<string, string> }).fields : undefined;
       setStatus({ kind: 'error', text: fields ? `没保存：${Object.keys(fields).join('、')} 的值不对` : '保存失败' });
@@ -49,7 +53,7 @@ export const Settings = () => {
   return (
     <section className="card settings">
       <h2>设置</h2>
-      <p className={status.kind === 'error' ? 'bad' : 'note'} aria-live="polite">{status.text ?? '修改后自动保存。'}</p>
+      <p className={status.kind === 'error' ? 'bad' : 'note'} aria-live="polite">{status.text ?? '修改后自动保存，马上生效，不用重启。'}</p>
 
       <h3>模型</h3>
       <BrainSlot title="批改作业（看照片）" hint="读孩子的手写答案。准确最重要；可以在「识别测试」里比较。" value={s.grading}
@@ -82,6 +86,8 @@ export const Settings = () => {
         </label>
         <NumberField label="每天时长（分钟，0 = 不限）" value={s.dailyLimitMin} step="5" onSave={saveNum('dailyLimitMin')} />
       </div>
+
+      <CacheSection enabled={s.cacheGrading} onToggle={(cacheGrading) => save({ cacheGrading })} />
 
       <h3>费用</h3>
       <div className="row">

@@ -4,6 +4,8 @@ import type { AppDeps } from '../deps';
 import { gradePhoto, regrade } from '../brain/grade';
 import { FriendlyError, type BrainDeps } from '../brain/call';
 import { recordUsage } from '../usage/ledger';
+import { loadSettings } from '../settings/repo';
+import { makeGradeCache } from '../brain/cache';
 
 const gradeBody = z.object({
   image: z.string().min(1), mime: z.string().default('image/jpeg'),
@@ -33,10 +35,13 @@ export const unavailable = (reply: FastifyReply, e: unknown) =>
     : sendError(reply, e);
 
 export const gradeRoutes = (app: FastifyInstance, deps: AppDeps) => {
+  app.get('/api/cache', async () => makeGradeCache(deps.db).stats());
+  app.delete('/api/cache', async () => ({ removed: makeGradeCache(deps.db).clear() }));
   app.post('/api/grade', async (req, reply) => {
     try {
       const body = gradeBody.parse(req.body);
-      return await gradePhoto(brainDeps(deps, 'grading'), { image: { mime: body.mime, base64: body.image }, subject: body.subject });
+      const cache = loadSettings(deps.db).cacheGrading ? makeGradeCache(deps.db) : undefined; // read per request: hot
+      return await gradePhoto(brainDeps(deps, 'grading'), { image: { mime: body.mime, base64: body.image }, subject: body.subject, cache });
     } catch (e) { return unavailable(reply, e); }
   });
   app.post('/api/regrade', async (req, reply) => {

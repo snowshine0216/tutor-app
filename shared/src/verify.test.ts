@@ -99,9 +99,9 @@ describe('rightAnswer (practice)', () => {
 });
 
 describe('fixItem (practice)', () => {
-  it('replaces the AI answer with the calculator truth', () => {
-    const out = fixItem({ level: 1, q_zh: '9 + 2 = ?', answer: '12', check: { kind: 'arith', expr: '9+2' } });
-    expect(out?.answer).toBe('11');
+  it('the answer key comes from the calculator (normalized), and a disagreeing AI answer drops the question', () => {
+    expect(fixItem({ level: 1, q_zh: '9 + 2 = ?', answer: '十一', check: { kind: 'arith', expr: '9+2' } })?.answer).toBe('11');
+    expect(fixItem({ level: 1, q_zh: '9 + 2 = ?', answer: '12', check: { kind: 'arith', expr: '9+2' } })).toBeNull();
   });
   it('adds the answer to choices when missing', () => {
     const out = fixItem({ level: 1, q_en: 'Which is red?', answer: 'apple', choices: ['banana', 'grape'] });
@@ -148,5 +148,20 @@ describe('Grade 1 plausibility guard (wrong formula from the model)', () => {
   });
   it('practice questions with an impossible formula are dropped', () => {
     expect(fixItem({ level: 1, q_zh: 'x', answer: '5.5', check: { kind: 'arith', expr: '11/2' } })).toBeNull();
+  });
+});
+
+describe('fixItem drops questions whose answer key disagrees with the calculator', () => {
+  const base = { level: 5, q_zh: '小白兔有 18 根，小猴子有 11 根…' };
+  it('model answer 3 but formula gives 4 → dropped (question or formula is broken)', () => {
+    expect(fixItem({ ...base, answer: '3', check: { kind: 'arith', expr: '(18-11+1)/2' } })).toBeNull();
+  });
+  it('agreeing answers are kept, including 十三 vs 13 and "13个"', () => {
+    expect(fixItem({ ...base, answer: '十三', check: { kind: 'arith', expr: '8+5' } })?.answer).toBe('13');
+    expect(fixItem({ ...base, answer: '13个', check: { kind: 'arith', expr: '8+5' } })?.answer).toBe('13');
+  });
+  it('compare items must agree too; a missing model answer falls back to the calculator', () => {
+    expect(fixItem({ ...base, answer: '>', check: { kind: 'compare', left: '9', right: '6+4' } })).toBeNull();
+    expect(fixItem({ ...base, check: { kind: 'compare', left: '9', right: '6+4' } })?.answer).toBe('<');
   });
 });

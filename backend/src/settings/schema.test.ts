@@ -4,9 +4,10 @@ import { DEFAULT_SETTINGS, VOICES, applyPatch, fromStored } from './schema';
 describe('settings defaults (SPEC §4.3)', () => {
   it('matches the spec table', () => {
     expect(DEFAULT_SETTINGS).toEqual({
-      grading: { provider: 'qwen', effort: 'low' }, practice: { provider: 'deepseek', effort: 'off' },
+      grading: { provider: 'qwen', effort: 'low' }, practice: { provider: 'deepseek', effort: 'low' },
       voice: 'zh_female_vv_uranus_bigtts', speed: -10,
       childName: '', tutorName: '喵老师', uiLang: 'zh', dailyLimitMin: 0, fxRate: 7.1, monthlyBudgetCny: 0,
+      cacheGrading: false,
     });
   });
   it('offers the 11 curated voices, Vivi first, none from cartoons', () => {

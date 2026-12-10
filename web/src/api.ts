@@ -44,6 +44,7 @@ export const getLabStats = () => call<{ stats: Stat[] }>('/api/lab/stats');
 export type Settings = {
   grading: Choice; practice: Choice; voice: string; speed: number;
   childName: string; tutorName: string; uiLang: 'zh' | 'en'; dailyLimitMin: number; fxRate: number; monthlyBudgetCny: number;
+  cacheGrading: boolean;
 };
 export type Voice = { id: string; label: string; lang: 'zh' | 'en' };
 export type SettingsResponse = { settings: Settings; voices: Voice[]; efforts: Effort[]; models: ModelInfo[] };
@@ -70,7 +71,7 @@ export type UsageRow = {
 export const getUsageSummary = (period: Period) => call<UsageSummary>(`/api/usage/summary?period=${period}`);
 export const getRecentUsage = (limit = 50) => call<{ rows: UsageRow[] }>(`/api/usage/recent?limit=${limit}`);
 
-export type GradeResult = { worksheetId: string; subject: 'math' | 'english'; title: string; items: GradedItem[]; model: string };
+export type GradeResult = { worksheetId: string; subject: 'math' | 'english'; title: string; items: GradedItem[]; model: string; cached?: boolean };
 export const gradePhoto = (b: { image: string; mime: string; subject: Subject }) => post<GradeResult>('/api/grade', b);
 export const regradeItems = (b: { worksheetId: string; items: Array<{ n: number; question: string; answer: string }> }) =>
   post<{ items: Array<{ n: number; is_correct: boolean; correct_answer: string; error_type: string }> }>('/api/regrade', b);
@@ -81,3 +82,7 @@ export const makePractice = (b: {
   mistakes?: Array<{ question: string; student: string; correct: string }>;
 }) =>
   post<PracticeSet>('/api/practice', b);
+
+export type CacheStats = { entries: number; hits: number; bytes: number };
+export const getCacheStats = () => call<CacheStats>('/api/cache');
+export const clearCache = () => call<{ removed: number }>('/api/cache', { method: 'DELETE' });

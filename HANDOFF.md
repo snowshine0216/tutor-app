@@ -54,6 +54,9 @@
 - 2026-12-10 fixes after parent report (D12, D13): calculator plausibility guard (`suspect`), raw replies in usage
   `meta.reply`, Practice defaults to the last sheet's mistakes (`check/LastCheck.tsx`, `mistakes[]` in `/api/practice`),
   and App rendered pages by calling them as functions (all page hooks ran inside App) → fixed with `pageFor`.
+- Also 2026-12-10 (D14): practice default → DeepSeek low (parent's live setting updated too), drop practice questions
+  whose AI answer ≠ calculator, grading cache (`brain/cache.ts`, migration 2, `GET/DELETE /api/cache`, setting
+  `cacheGrading` off), Settings re-apply name/language to the header on save (hot).
 - Exact next command or action: implement T17 per `tasks/todo.md`.
 - Parent asked about the voice (browser TTS sounds bad); offered to pull Doubao read-aloud forward (Seeduplex
   `speech_text_buffer.replacement.append/commit` synthesizes given text); parent chose the original order.

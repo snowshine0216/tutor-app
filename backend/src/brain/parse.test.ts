@@ -39,10 +39,11 @@ describe('parseGrade', () => {
 });
 
 describe('parsePractice', () => {
-  it('runs every item through fixItem and drops empty ones', () => {
+  it('runs every item through fixItem: drops empty ones and ones whose key disagrees (9 + 3 ≠ 13)', () => {
     const r = parsePractice(JSON.stringify({ items: [
-      { level: 1, q_zh: '9 + 2 = ?', answer: '12', check: { kind: 'arith', expr: '9+2' } },
+      { level: 1, q_zh: '9 + 2 = ?', answer: '十一', check: { kind: 'arith', expr: '9+2' } },
       { level: 2 },
+      { level: 3, q_zh: '9 + 3 = ?', answer: '13', check: { kind: 'arith', expr: '9+3' } },
     ] }));
     expect(r).toEqual([expect.objectContaining({ answer: '11', choices: [] })]);
   });

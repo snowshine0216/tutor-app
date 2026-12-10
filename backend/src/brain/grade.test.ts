@@ -66,3 +66,25 @@ describe('usage log keeps the raw model reply (local DB only) for later diagnosi
     expect(rows[0].meta).toEqual({ reply });
   });
 });
+
+describe('gradePhoto with the grading cache', () => {
+  const reply = JSON.stringify({ subject: 'math', title: 't', items: [
+    { n: 1, question: '8 + 5 =', student_answer: '12', correct_answer: '12', is_correct: true, check: { kind: 'arith', expr: '8+5' } },
+  ] });
+  it('a miss calls the model and stores the reply; a hit skips the model, logs nothing and still re-verifies', async () => {
+    const { openDb } = await import('../store/db');
+    const { makeGradeCache } = await import('./cache');
+    const cache = makeGradeCache(openDb(':memory:'));
+    const provider = fakeProvider([reply]);
+    const rows: unknown[] = [];
+    const d = { provider, effort: 'low' as const, record: (r: unknown) => { rows.push(r); }, now: () => new Date() };
+    const input = { image: { mime: 'image/jpeg', base64: 'AAA' }, subject: 'auto' as const, cache };
+    const first = await gradePhoto(d, input);
+    const second = await gradePhoto(d, input);
+    expect(provider.calls).toHaveLength(1);
+    expect(rows).toHaveLength(1);
+    expect([first.cached, second.cached]).toEqual([false, true]);
+    expect(second.items[0]).toMatchObject({ is_correct: false, correct_answer: '13', verified: true });
+    expect(second.worksheetId).not.toBe(first.worksheetId);
+  });
+});

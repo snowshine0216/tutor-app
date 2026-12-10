@@ -6,7 +6,7 @@ describe('default brain per slot (SPEC D2/D3, parent decision 2026-12-10)', () =
   it('grades with Qwen 3.8 Flash at low effort; practice uses DeepSeek Flash with thinking off', () => {
     expect(DEFAULT_BRAIN).toEqual({
       grading: { provider: 'qwen', effort: 'low' },
-      practice: { provider: 'deepseek', effort: 'off' },
+      practice: { provider: 'deepseek', effort: 'low' },
     });
   });
   it('builds the chosen provider with its effort', () => {

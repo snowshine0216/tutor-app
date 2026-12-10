@@ -23,4 +23,8 @@ export const MIGRATIONS: readonly string[] = [
      id TEXT PRIMARY KEY, ts INTEGER NOT NULL, fixture_id TEXT, provider TEXT NOT NULL, model TEXT NOT NULL,
      effort TEXT NOT NULL, items_json TEXT, accuracy REAL, latency_ms INTEGER, cost REAL, currency TEXT,
      ok INTEGER NOT NULL, error TEXT);`,
+  // 2: grading cache (same photo + subject + model + effort + prompt → stored parsed reply).
+  `CREATE TABLE grade_cache (
+     key TEXT PRIMARY KEY, ts INTEGER NOT NULL, model TEXT NOT NULL, effort TEXT NOT NULL,
+     reply_json TEXT NOT NULL, hits INTEGER NOT NULL DEFAULT 0);`,
 ];

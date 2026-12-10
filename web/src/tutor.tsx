@@ -1,6 +1,6 @@
 // The cat + speech bubble, shared by every page. Speech uses the browser until the Talk session (T19) exists.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { getSettings } from './api';
+import { getSettings, type Settings } from './api';
 import type { CatMood } from './components/Cat';
 import { t, type Lang } from './i18n';
 
@@ -8,6 +8,7 @@ type SayOpts = { speak?: boolean; lang?: Lang };
 export type Tutor = {
   lang: Lang; tutorName: string; childName: string; bubble: string; mood: CatMood;
   say: (text: string, opts?: SayOpts) => void; think: (on: boolean) => void;
+  applySettings: (s: Settings) => void; // hot reload after the parent saves Settings
 };
 
 const TutorCtx = createContext<Tutor | null>(null);
@@ -30,9 +31,8 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
   const [bubble, setBubble] = useState('');
   const [mood, setMood] = useState<CatMood>('idle');
 
-  useEffect(() => {
-    getSettings().then(({ settings: s }) => setPrefs({ lang: s.uiLang, tutorName: s.tutorName, childName: s.childName })).catch(() => undefined);
-  }, []);
+  const applySettings = useCallback((s: Settings) => setPrefs({ lang: s.uiLang, tutorName: s.tutorName, childName: s.childName }), []);
+  useEffect(() => { getSettings().then(({ settings }) => applySettings(settings)).catch(() => undefined); }, [applySettings]);
 
   const hello = useMemo(() => {
     const name = prefs.childName ? (prefs.lang === 'en' ? `${prefs.childName}! ` : `${prefs.childName}，`) : '';
@@ -45,7 +45,7 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
   }, [prefs.lang]);
   const think = useCallback((on: boolean) => setMood(on ? 'think' : 'idle'), []);
 
-  const value = useMemo<Tutor>(() => ({ ...prefs, bubble: bubble || hello, mood, say, think }), [prefs, bubble, hello, mood, say, think]);
+  const value = useMemo<Tutor>(() => ({ ...prefs, bubble: bubble || hello, mood, say, think, applySettings }), [prefs, bubble, hello, mood, say, think, applySettings]);
   return <TutorCtx.Provider value={value}>{children}</TutorCtx.Provider>;
 };
 

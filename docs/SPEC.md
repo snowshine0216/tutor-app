@@ -53,7 +53,7 @@ Build order: `verify`, `store` → voice spike (fail fast on the riskiest integr
 |---|---|---|
 | D1 | **Web app first** (Vite + React + TS, served by the backend); SwiftUI deferred to a later milestone on the same API. | Parent accepted 2026-12-10. Parent pages are naturally web; one codebase ships sooner. |
 | D2 | Two settings slots, each with model + effort: **Grading (vision) default = Qwen 3.8 Flash**, **Practice & explanations default = DeepSeek Flash**; Claude out of v1. Qwen uses the Beijing endpoint by default (`DASHSCOPE_BASE_URL` overrides). | Parent decisions 2026-12-10 (grading switched to Qwen after the synthetic smoke: Qwen 5/5 readings, DeepSeek misread ">" as "<"). |
-| D3 | **Unified effort** `off / low / medium / high`, mapped by one pure function (table below). Defaults: grading **low**, practice **off**. | One control for the parent; the calculator catches math errors so practice can stay cheap. |
+| D3 | **Unified effort** `off / low / medium / high`, mapped by one pure function (table below). Defaults: grading **low**, practice **low** (changed from off on 2026-12-10: DeepSeek with thinking off wrote a wrong formula for a 2-step word problem in 2/3 runs, low got it right). | One control for the parent; the calculator catches math errors so practice can stay cheap. |
 | D4 | DeepSeek and Qwen via the `openai` SDK with `baseURL` (both OpenAI-compatible). JSON replies validated with `zod`; invalid → one retry → friendly error. The model's verdict never overrides `verify`. | One adapter shape, typed validation. |
 | D5 | **Voice = Seeduplex** (`wss://openspeech.bytedance.com/api/v3/duplex/realtime/dialogue`, header `X-Api-Key`, `session.model = "1.2.6.1"`, JSON text frames, Base64 audio). Uses native **function calling** for the four tools. | The only Doubao realtime version with function calling; JSON frames are far simpler than the O2.0 binary protocol. |
 | D6 | Fallback if the key is not enabled for Seeduplex: O2.0 binary protocol + keyword intents + `ChatTTSText` (designed, not built in v1). | Keeps a path open without building it twice. |
@@ -63,6 +63,7 @@ Build order: `verify`, `store` → voice spike (fail fast on the riskiest integr
 | D10 | iPad access over HTTPS via `tailscale serve` (installed on this Mac). | Safari only allows the microphone in a secure context. |
 | D11 | Monthly budget warning exists but is **off by default** (0 = off). | Parent answer Q4. |
 | D12 | **Calculator plausibility guard**: a Grade 1 arithmetic result must be a whole number ≥ 0. Otherwise the model's formula is wrong: the item is flagged `suspect` ("?" + ask a grown-up), never marked with that answer; practice questions with such a formula are dropped. Raw model replies are kept in the local usage log (`meta.reply`). | 2026-12-10 parent report: "应该是 5.5" on a 移多补少 word problem. Replica (12 runs): Qwen right 7/7 at every effort; DeepSeek thinking-off wrote `(19-7-1)÷2` in 2/3 runs, right with any thinking. Model slip, not a setting bug. |
+| D14 | **Grading cache** (setting `cacheGrading`, off by default; "清除缓存" button): key = sha256(photo, subject, model, effort, prompt text); hits skip the model and the usage log but are re-verified by the calculator. Never used by the Lab or practice. Practice questions whose AI answer disagrees with the calculator are dropped. All settings are read per request (hot); the web header re-applies name/language on save. | Parent requests 2026-12-10. |
 | D13 | Practice **defaults to the latest checked sheet's mistakes** (all wrong, non-suspect items, ≤ 10); the per-item 练一练 still targets one mistake; skill buttons remain. | Parent request 2026-12-10. |
 
 Effort mapping (Qwen parameter names confirmed from official docs in task 8):
@@ -96,12 +97,13 @@ Effort mapping (Qwen parameter names confirmed from official docs in task 8):
 | Grading model | DeepSeek Flash, Qwen 3.8 Flash (greyed out with "set `X` in .env" when the key is missing) | Qwen 3.8 Flash |
 | Grading effort | off / low / medium / high | low |
 | Practice & explanations model | same | DeepSeek Flash |
-| Practice effort | off / low / medium / high | off |
+| Practice effort | off / low / medium / high | low |
 | Voice | curated child-friendly list (below) | Vivi 2.0 |
 | Speech speed | −50 … 100 (Seeduplex `speed`) | −10 (a little slower for a 7-year-old) |
 | Child's name, tutor's name, UI language, daily limit (0 = off) | as prototype | —, 喵老师, 中文, 0 |
 | FX rate CNY per USD | number | 7.10 |
 | Monthly budget warning (CNY, 0 = off) | number | 0 |
+| Grading cache (+ clear button) | on / off | off |
 
 A "test" button next to each model makes a tiny call and shows latency and cost. Settings save immediately.
 

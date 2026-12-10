@@ -5,7 +5,7 @@ import type { UsageRow } from '../usage/ledger';
 import type { BrainDeps } from './call';
 
 const q = (level: number, extra: Record<string, unknown> = {}) => ({
-  level, q_zh: `${level}+1=?`, q_en: `${level}+1=?`, answer: '999', check: { kind: 'arith', expr: `${level}+1` }, choices: [], hint_zh: '数一数', ...extra,
+  level, q_zh: `${level}+1=?`, q_en: `${level}+1=?`, answer: String(level + 1), check: { kind: 'arith', expr: `${level}+1` }, choices: [], hint_zh: '数一数', ...extra,
 });
 const deps = (reply: string) => {
   const rows: UsageRow[] = [];
@@ -26,6 +26,10 @@ describe('makePractice', () => {
     const { d } = deps(JSON.stringify({ items: [1, 2, 3].map((l) => q(l)) }));
     await makePractice(d, { subject: 'math', skill: '加法', question: '8 + 5 =', student: '12', correct: '13' });
     expect((d.provider as ReturnType<typeof fakeProvider>).calls[0].prompt).toContain('8 + 5 =');
+  });
+  it('drops questions whose answer key disagrees with the calculator', async () => {
+    const { d } = deps(JSON.stringify({ items: [q(1), q(2), q(3), q(4, { answer: '7' })] }));
+    expect((await makePractice(d, { subject: 'math', skill: 'x' })).items.map((i) => i.level)).toEqual([1, 2, 3]);
   });
   it('fewer than 3 usable items is an error', async () => {
     const { d } = deps(JSON.stringify({ items: [q(1), q(2)] }));

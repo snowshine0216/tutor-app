@@ -42,7 +42,7 @@ export const Check = () => {
     tutor.think(true); tutor.say(t(lang, 'looking'), { speak: true });
     try {
       const r = await gradePhoto({ image: photo.base64, mime: photo.mime, subject });
-      setRes(r); setPhase('confirm'); setStatus('');
+      setRes(r); setPhase('confirm'); setStatus(r.cached ? '（这张照片之前批改过，用了缓存的结果）' : '');
       tutor.say(t(lang, 'confirmSay'), { speak: true });
     } catch (e) {
       const { key, parent } = errorKey(e);
