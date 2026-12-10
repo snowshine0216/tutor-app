@@ -7,7 +7,7 @@ export const Bars = ({ days }: { days: DaySum[] }) => {
     <div className="bars" role="img" aria-label={`每日费用，最高 ¥${max.toFixed(2)}`}>
       {days.map((d) => (
         <div key={d.key} className="barcol" title={`${d.key}：¥${d.cny.toFixed(4)}，${d.calls} 次`}>
-          <div className="bar" style={{ height: `${barPct(d.cny, max)}%` }} />
+          <div className="cbar" style={{ height: `${barPct(d.cny, max)}%` }} />
           <div className="barlab">{d.key.slice(5)}</div>
         </div>
       ))}
