@@ -44,7 +44,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
   - Files: `backend/src/voice/seeduplex/{events,client}.ts(+test)`, `backend/scripts/voice-spike.ts`, fixtures.
   - Deps: T3. **If the key is rejected or the model is not enabled → stop, report, decide D6 with the parent.**
 
-- [ ] **T5 Usage + cost engine** (M)
+- [x] **T5 Usage + cost engine** (M)
   - `prices.ts` (USD brain incl. DeepSeek peak/off-peak/cache hit; CNY voice per token type; source + date per row).
   - `cost.ts` (pure): `isDeepseekPeak(utcDate)`, `brainCost(usage, model, at)`, `voiceCost(voiceUsage)`, `toBoth(amount, currency, fx)`.
   - `ledger.ts`: `recordUsage(row)`, aggregates (period totals, by model, by purpose, by day, per worksheet, per voice minute).
