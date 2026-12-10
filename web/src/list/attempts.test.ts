@@ -18,4 +18,8 @@ describe('学习情况 filters (D34, Q4)', () => {
     const result = f.find((x) => x.key === 'result');
     expect(result?.type === 'select' && result.all).toBe('只看错题');
   });
+  it('a chosen skill stays in the options when the subject filter no longer lists it (review)', () => {
+    const skill = attemptFields(['声调'], '移多补少').find((x) => x.key === 'skill');
+    expect(skill?.type === 'select' && skill.options.map(([v]) => v)).toEqual(['声调', '移多补少']);
+  });
 });

@@ -55,11 +55,10 @@ export const Strokes = ({ text }: { text: string }) => {
   return (
     <div className="strokes">
       <div className="strokes-row">
-        {chars.map((c, i) => (
-          <div key={`${c}-${i}`} className="strokes-box" ref={(el) => { boxes.current[i] = el; }} aria-label={`“${c}”的笔顺`}>
-            {failed && <span className="strokes-still">{c}</span>}
-          </div>
-        ))}
+        {chars.map((c, i) => (failed
+          // The still character replaces the box: React never puts children where hanzi-writer draws (review 2026-12-10).
+          ? <div key={`${c}-${i}-still`} className="strokes-box"><span className="strokes-still">{c}</span></div>
+          : <div key={`${c}-${i}`} className="strokes-box" ref={(el) => { boxes.current[i] = el; }} aria-label={`“${c}”的笔顺`} />))}
       </div>
       {failed
         ? <p className="note">笔顺动画需要联网，先看看这个字的样子吧。</p>

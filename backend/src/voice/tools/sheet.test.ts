@@ -73,8 +73,19 @@ describe('explanations for the voice sheet (D28)', () => {
   });
   it('adds them to the items, so a verdict after her confirmation carries explain and hint', () => {
     const s = base([bare('8+5=', '8+5', '12')]);
-    const withEx = withSheetExplanations(s, [1], [{ explain_zh: '凑十', hint_zh: '先凑十' }]);
+    const withEx = withSheetExplanations(s, [1], [{ explain_zh: '凑十', hint_zh: '先凑十' }], ['12']);
     expect(confirmReading(withEx, 1, '12').verdict).toMatchObject({ right: false, explain: '凑十', hint: '先凑十' });
     expect(confirmReading(s, 1, '12').verdict).toMatchObject({ explain: '', hint: '' });
+  });
+  it('an explanation made for a reading she has since corrected is not used (review)', () => {
+    const s = base([bare('8+5=', '8+5', '12')]);
+    const corrected = confirmReading(s, 1, '11').sheet;
+    const late = withSheetExplanations(corrected, [1], [{ explain_zh: '你写的 12…' }], ['12']);
+    expect(late.items[0].explain_zh).toBeUndefined();
+  });
+  it('correcting a reading drops the explanation of the old reading', () => {
+    const s = withSheetExplanations(base([bare('8+5=', '8+5', '12')]), [1], [{ explain_zh: '你写的 12…', hint_zh: 'h' }], ['12']);
+    expect(confirmReading(s, 1, '11').verdict).toMatchObject({ explain: '', hint: '' });
+    expect(confirmReading(s, 1, '12').verdict).toMatchObject({ explain: '你写的 12…' });
   });
 });

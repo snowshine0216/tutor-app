@@ -56,7 +56,8 @@ const remark = (it: GradedItem, answer: string): GradedItem => {
 export const confirmReading = (s: Sheet, id: number, answer: string) => {
   const it = s.items[id - 1];
   if (!Number.isInteger(id) || !it) return { sheet: s, verdict: { error: `没有第 ${id} 题` } };
-  const next = remark(it, answer.trim());
+  const changed = answer.trim() !== it.student_answer.trim();
+  const next = remark(changed ? { ...it, ...NO_EXPLANATION } : it, answer.trim());
   const sheet: Sheet = {
     ...s, items: s.items.map((x, i) => (i === id - 1 ? next : x)), confirmed: [...new Set([...s.confirmed, id])],
   };
@@ -72,10 +73,12 @@ export const explainNeeds = (s: Sheet) => s.items.flatMap((it, i) => (needsHelp(
   ? [{ id: i + 1, input: { question: it.question, student: it.student_answer, correct: it.correct_answer, ...(it.part ? { part: it.part } : {}) } }]
   : []));
 
-export const withSheetExplanations = (s: Sheet, ids: readonly number[], exps: readonly SheetExplanation[]): Sheet => {
-  const byId = new Map(ids.map((id, k) => [id, exps[k] ?? {}]));
-  return { ...s, items: s.items.map((it, i) => ({ ...it, ...byId.get(i + 1) })) };
+// readAs = the reading each explanation was written for: a reading she has corrected since keeps none (review).
+export const withSheetExplanations = (s: Sheet, ids: readonly number[], exps: readonly SheetExplanation[], readAs: readonly string[]): Sheet => {
+  const byId = new Map(ids.map((id, k) => [id, { e: exps[k] ?? {}, read: readAs[k] }]));
+  return { ...s, items: s.items.map((it, i) => { const x = byId.get(i + 1); return x && x.read === it.student_answer ? { ...it, ...x.e } : it; }) };
 };
+const NO_EXPLANATION = { explain_zh: undefined, explain_en: undefined, hint_zh: undefined, hint_en: undefined };
 
 // Steps of one printed question share n when they carry a part (same rule as problemsOf).
 const stepKey = (it: GradedItem, i: number) => (it.part && it.n !== undefined ? `n${it.n}` : `#${i}`);

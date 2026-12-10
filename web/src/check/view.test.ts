@@ -180,6 +180,10 @@ describe('background explanations (D27)', () => {
     expect(toExplain(items, { [exKey(items[0])]: { explain_zh: '凑十' } }, []).map((x) => x.n)).toEqual([3]);
     expect(toExplain(items, {}, [exKey(items[2])]).map((x) => x.n)).toEqual([1]);
   });
+  it('the key does not change when the confirm step fills in a missing n (review: no second paid call)', () => {
+    const { n: _n, ...noN } = wrong;
+    expect(exKey({ ...noN, n: 1 })).toBe(exKey(noN));
+  });
   it('the key follows the reading: an edited answer needs a new explanation', () => {
     expect(exKey({ ...wrong, student_answer: '11' })).not.toBe(exKey(wrong));
   });

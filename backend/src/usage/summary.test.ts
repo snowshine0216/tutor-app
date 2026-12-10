@@ -62,6 +62,11 @@ describe('usageSummary', () => {
     expect(s.perWorksheet).toMatchObject({ worksheets: 2 });
     expect(s.perWorksheet.usd).toBeCloseTo(0.004, 10); // (0.003 + 0.005) / 2
   });
+  it('a sheet with explanations but no grading call in the window (cached re-check) is not counted as a worksheet (review)', () => {
+    const db = seed();
+    recordUsage(db, row({ ref: 'w-old', purpose: 'explain', cost: 0.0001 }));
+    expect(usageSummary(db, { period: 'today', now, fx: 7.1, budgetCny: 0 }).perWorksheet).toMatchObject({ worksheets: 2 });
+  });
   it('the window follows the period', () => {
     const db = seed();
     expect(usageSummary(db, { period: '7d', now, fx: 7.1, budgetCny: 0 }).child.calls).toBe(5);

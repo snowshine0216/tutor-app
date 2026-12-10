@@ -7,6 +7,8 @@ describe('isHelpQuestion (D29: a question she asks is never an answer)', () => {
     'how does this word pronounce', '树木的树怎么写', '“树”字怎么写呀', 'what does it mean?', 'Can you explain it, please?',
     '为什么是 13', '我不懂', '不知道怎么做', 'shu 怎么拼', 'how to spell cat', '这个字读什么',
   ])('help: %s', (s) => expect(isHelpQuestion(s)).toBe(true));
-  it.each(['7', '12', '对的', '是 7', 'apple', 'shù', '>', '8+5=13', '十三', 'cat', '树', '我写的是 12', 'yes', '答：3 支'])(
+  it.each(['7', '12', '对的', '是 7', 'apple', 'shù', '>', '8+5=13', '十三', 'cat', '树', '我写的是 12', 'yes', '答：3 支',
+    // review 2026-12-10: real answers a 7-year-old gives (English wh-words, 语文 particles / punctuation / 组词)
+    'What', 'How', 'Why', 'Spell', '吗', '呢', '？', '?', '不会', '为什么', '是什么'])(
     'answer: %s', (s) => expect(isHelpQuestion(s)).toBe(false));
 });

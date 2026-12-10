@@ -1,5 +1,5 @@
 // Pure helpers for the Check page (grading flow, SPEC §4.1).
-import { answerKeyMatch, itemStatus, needsConfirm, problemsOf, truthOf, verifyItem, type GradedItem, type Subject } from '@tutor/shared';
+import { answerKeyMatch, SUBJECT_LABELS, itemStatus, needsConfirm, problemsOf, truthOf, verifyItem, type GradedItem, type Subject } from '@tutor/shared';
 
 export { questionScore, homeworkAttempts, type AttemptInput } from '@tutor/shared';
 
@@ -78,7 +78,7 @@ export const practiceFromCheck = (r: { subject: Subject; title: string; items: r
   if (!wrong.length) return null;
   return {
     subject: r.subject,
-    skill: r.title || wrong[0].skill || (r.subject === 'math' ? '数学' : 'English'),
+    skill: r.title || wrong[0].skill || SUBJECT_LABELS[r.subject][0],
     mistakes: wrong.slice(0, 10).map(({ question, student, correct }) => ({ question, student, correct })),
   };
 };
@@ -87,7 +87,8 @@ export const practiceFromCheck = (r: { subject: Subject; title: string; items: r
 export type Explanation = { explain_zh?: string; explain_en?: string; hint_zh?: string; hint_en?: string };
 export type Explanations = Readonly<Record<string, Explanation>>;
 
-export const exKey = (it: GradedItem): string => JSON.stringify([it.n ?? '', it.part ?? '', it.question, it.student_answer.trim(), it.correct_answer]);
+// n is left out: the confirm step fills in a missing n, which must not look like a new reading (review 2026-12-10).
+export const exKey = (it: GradedItem): string => JSON.stringify([it.part ?? '', it.question, it.student_answer.trim(), it.correct_answer]);
 
 export const toExplain = (items: readonly GradedItem[], have: Explanations, pending: readonly string[]): GradedItem[] => {
   const seen = new Set([...Object.keys(have), ...pending]);

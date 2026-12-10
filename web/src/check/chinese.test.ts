@@ -11,6 +11,8 @@ describe('语文 helpers on the Check page (D32)', () => {
     expect(pinyinOf('shù mù').map((p) => p.syllable)).toEqual(['shù', 'mù']);
     expect(pinyinOf('树')).toEqual([]);
     expect(pinyinOf('shù 树')).toEqual([]);
+    expect(pinyinOf('xuéxiào').map((p) => p.syllable)).toEqual(['xué', 'xiào']); // review: written without spaces
+    expect(pinyinOf('cat')).toEqual([]); // English words are not pinyin
   });
   it('shows 声母 + 韵母 → syllable, the tone and the rules that apply', () => {
     const [shu] = pinyinOf('shù');

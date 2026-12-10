@@ -14,6 +14,9 @@ const CHILD = "AND purpose NOT IN ('lab','ping','replay')";
 const LAB = "AND purpose IN ('lab','ping','replay')";
 const WORKSHEET = "AND purpose IN ('grade','regrade','explain') AND ref IS NOT NULL";
 
+// Only sheets graded in the window count as worksheets (a cached re-check makes explain calls but no grade call).
+const gradedSince = (since: number) => `AND ref IN (SELECT ref FROM usage WHERE purpose = 'grade' AND ts >= ${Math.trunc(since)})`;
+
 type Query = { period: Period; now: Date; fx: number; budgetCny: number };
 
 const perWorksheet = (rows: ReadonlyArray<{ usd: number; cny: number }>) => ({
@@ -35,7 +38,7 @@ export const usageSummary = (db: Db, q: Query) => {
     byModel: costsBy(db, 'model', w, CHILD),
     byPurpose: costsBy(db, 'purpose', w, CHILD),
     byDay: costsBy(db, 'day', w, CHILD).sort((a, b) => a.key.localeCompare(b.key)),
-    perWorksheet: perWorksheet(costsBy(db, 'ref', w, WORKSHEET)),
+    perWorksheet: perWorksheet(costsBy(db, 'ref', w, `${WORKSHEET} ${gradedSince(w.since)}`)),
     budget: { limitCny: q.budgetCny, monthCny, over: q.budgetCny > 0 && monthCny > q.budgetCny },
   };
 };

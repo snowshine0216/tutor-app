@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { markTone, normPinyin, samePinyin, splitPinyin, toneMarkPosition } from './pinyin';
+import { markTone, normPinyin, samePinyin, splitPinyin, syllablesOf, toneMarkPosition } from './pinyin';
 
 describe('samePinyin (D31: how a child writes it vs the answer key)', () => {
   it.each([
     ['shù', 'shu4'], ['shù', ' shù '], ['lǜ', 'lv4'], ['lǜ', 'lü4'], ['lǜ', 'lu:4'], ['píng guǒ', 'píngguǒ'],
     ['píng guǒ', 'ping2 guo3'], ['Shù', 'shù'], ['mā ma', 'ma1 ma'], ['mā ma', 'ma1 ma5'],
+    ['jú', 'jv2'], ['qù', 'qv4'], ['xué', 'xve2'], ['yú', 'yv2'], ['nǚ', 'nv3'],
   ])('%s = %s', (a, b) => expect(samePinyin(a, b)).toBe(true));
   it.each([['shu', 'shù'], ['shú', 'shù'], ['lu4', 'lǜ'], ['zhi', 'zi']])('%s ≠ %s', (a, b) => expect(samePinyin(a, b)).toBe(false));
   it('normalises decomposed tone marks (NFD) too', () => expect(normPinyin('shù')).toBe('shù'));
@@ -32,9 +33,22 @@ describe('splitPinyin (怎么拼: 声母 + 韵母 + 声调)', () => {
     expect(splitPinyin('yī')).toMatchObject({ whole: true, tone: 1 });
   });
   it('a syllable with no initial', () => expect(splitPinyin('ài')).toMatchObject({ initial: '', final: 'ai', tone: 4 }));
+  it('only real syllables: English words are not pinyin', () => {
+    expect(splitPinyin('cat')).toBeNull();
+    expect(splitPinyin('big')).toBeNull();
+    expect(splitPinyin('xuéxiào')).toBeNull(); // two syllables: use syllablesOf first
+  });
   it('tone numbers work too, and nonsense is null', () => {
     expect(splitPinyin('shu4')).toMatchObject({ initial: 'sh', final: 'u', tone: 4 });
     expect(splitPinyin('树')).toBeNull();
     expect(splitPinyin('')).toBeNull();
   });
+});
+
+describe('syllablesOf (pinyin written with or without spaces)', () => {
+  it.each([
+    ['xuéxiào', ['xué', 'xiào']], ['shuǐguǒ', ['shuǐ', 'guǒ']], ['shù mù', ['shù', 'mù']], ['píngguǒ', ['píng', 'guǒ']],
+    ['xue2xiao4', ['xué', 'xiào']], ['shù', ['shù']], ['māma', ['mā', 'ma']],
+  ])('%s → %j', (s, out) => expect(syllablesOf(s)).toEqual(out));
+  it.each(['cat', 'big', 'hello', '树', ''])('%s is not pinyin', (s) => expect(syllablesOf(s)).toEqual([]));
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { explainItems } from './explain';
+import { alignExplanations, explainItems } from './explain';
 import { explainPrompt } from './prompts';
 import { fakeProvider } from './fake';
 import type { UsageRow } from '../usage/ledger';
@@ -45,5 +45,9 @@ describe('explainItems', () => {
     const { d } = deps(JSON.stringify({ items: [{ explain_zh: '一' }, { explain_zh: '二' }] }));
     const r = await explainItems(d, { subject: 'math', worksheetId: 'w', items: [wrong, wrong] });
     expect(r.map((x) => x.explain_zh)).toEqual(['一', '二']);
+  });
+  it('a reply numbered from 1 instead of 0 still lands on the right items (review)', () => {
+    expect(alignExplanations([{ i: 1, explain_zh: '一' }, { i: 2, explain_zh: '二' }], 2).map((x) => x.explain_zh)).toEqual(['一', '二']);
+    expect(alignExplanations([{ i: 0, explain_zh: '一' }, { i: 1, explain_zh: '二' }], 2).map((x) => x.explain_zh)).toEqual(['一', '二']);
   });
 });

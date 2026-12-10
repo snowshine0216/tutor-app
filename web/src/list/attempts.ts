@@ -16,11 +16,11 @@ export const historyParams = (q: Query): Query => {
   return { ...rest, result: result ?? 'wrong' };
 };
 
-export const attemptFields = (skills: readonly string[]): Field[] => [
+export const attemptFields = (skills: readonly string[], chosen?: string): Field[] => [
   { key: 'from', label: '从', type: 'date' },
   { key: 'to', label: '到', type: 'date' },
   { key: 'subject', label: '科目', type: 'select', options: (['math', 'chinese', 'english'] as const).map((s) => [s, SUBJECT_LABELS[s][0]] as const) },
   { key: 'source', label: '来源', type: 'select', options: [['homework', '作业'], ['practice', '练习']] },
   { key: 'result', label: '对错', type: 'select', all: '只看错题', options: [['all', '全部'], ['right', '只看做对的']] },
-  { key: 'skill', label: '知识点', type: 'select', options: skills.map((s) => [s, s] as const) },
+  { key: 'skill', label: '知识点', type: 'select', options: [...skills, ...(chosen && !skills.includes(chosen) ? [chosen] : [])].map((s) => [s, s] as const) },
 ];

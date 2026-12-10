@@ -11,8 +11,13 @@ const clean = ({ i: _i, ...e }: ExplainResult): Explanation =>
   Object.fromEntries(Object.entries(e).filter(([, v]) => typeof v === 'string' && v.trim())) as Explanation;
 
 // Matched by "i"; a reply without "i" is matched by position. Missing items get {}.
+// A reply numbered 1..n (no 0) is shifted down by one (review 2026-12-10).
+const offsetOf = (is: readonly number[], count: number) => (is.length && !is.includes(0) && is.every((i) => i >= 1 && i <= count) ? 1 : 0);
+
 export const alignExplanations = (reply: readonly ExplainResult[], count: number): Explanation[] => {
-  const byI = new Map(reply.filter((e) => e.i !== undefined).map((e) => [e.i as number, e]));
+  const numbered = reply.filter((e) => e.i !== undefined);
+  const off = offsetOf(numbered.map((e) => e.i as number), count);
+  const byI = new Map(numbered.map((e) => [(e.i as number) - off, e]));
   const pick = (k: number) => (byI.size ? byI.get(k) : reply[k]);
   return Array.from({ length: count }, (_, k) => { const e = pick(k); return e ? clean(e) : {}; });
 };

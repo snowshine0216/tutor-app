@@ -119,6 +119,14 @@ describe('voice tool runner', () => {
     await new Promise((res) => setTimeout(res, 0));
     expect(h.saved).toEqual([]);
   });
+  it('an answer that is the answer key is recorded even when it sounds like a question (review: "How are you?")', async () => {
+    const english = { worksheetId: 'w9', subject: 'english', title: 'Greetings', items: [
+      { question: 'Answer: ___ (问候)', student_answer: 'How are you?', read_confidence: 0.95, correct_answer: 'How are you?', is_correct: true, check: { kind: 'none' }, skill: '问候 Greetings' }] };
+    const h = harness({ ok: true, sheet: english });
+    await h.tools.run([call('check_homework')]);
+    const [r] = await h.tools.run([call('record_attempt', { source: 'homework', id: 1, answer: 'How are you?' })]);
+    expect(r.output).toMatchObject({ right: true });
+  });
   it('record_attempt with answer null is a bad-argument error, never graded as the text "null"', async () => {
     const h = harness();
     await h.tools.run([call('check_homework')]);

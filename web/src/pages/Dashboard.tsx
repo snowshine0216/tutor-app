@@ -10,25 +10,28 @@ import { History } from '../dashboard/History';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
-// Re-fetches when its query string changes; a slower older answer never overwrites a newer one.
-const useFetched = <T,>(load: () => Promise<T>, key: string, onError: () => void) => {
-  const [v, setV] = useState<T | null>(null);
+// Re-fetches when its query string changes; a slower older answer never overwrites a newer one, and a good
+// answer clears an earlier failure.
+const useFetched = <T,>(load: () => Promise<T>, key: string) => {
+  const [state, setState] = useState<{ value: T | null; failed: boolean }>({ value: null, failed: false });
   useEffect(() => {
     let current = true;
-    load().then((x) => { if (current) setV(x); }).catch(() => { if (current) onError(); });
+    load().then((value) => { if (current) setState({ value, failed: false }); })
+      .catch(() => { if (current) setState((s) => ({ ...s, failed: true })); });
     return () => { current = false; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  return v;
+  return state;
 };
 
 // Parent dashboard (ported from the prototype's renderParent); filters and pages per D34.
 export const Dashboard = () => {
   const list = useListQuery(ATTEMPT_KEYS);
-  const [error, setError] = useState('');
   const navigate = useNavigate();
   const sq = summaryParams(list.query), hq = historyParams(list.query);
-  const s = useFetched<LearnerSummary>(() => getSummary(sq), toSearch(sq), () => setError('连不上后端'));
-  const h = useFetched<Page<AttemptRow>>(() => getAttempts(hq), toSearch(hq), () => setError('连不上后端'));
+  const summary = useFetched<LearnerSummary>(() => getSummary(sq), toSearch(sq));
+  const history = useFetched<Page<AttemptRow>>(() => getAttempts(hq), toSearch(hq));
+  const s = summary.value, h = history.value;
+  const error = summary.failed || history.failed ? '连不上后端' : '';
 
   const head = <h2>学习情况</h2>;
   if (error) return <section className="card">{head}<p className="bad">{error}</p></section>;
@@ -44,7 +47,7 @@ export const Dashboard = () => {
   return (
     <section className="card dash">
       {head}
-      <Filters fields={attemptFields(s.bySkill.map((r) => r.skill))} query={list.query} onChange={list.change} onClear={list.clear} />
+      <Filters fields={attemptFields(s.bySkill.map((r) => r.skill), list.query.skill)} query={list.query} onChange={list.change} onClear={list.clear} />
       <div className="kpis">
         {kpis.map(([v, l]) => <div key={l} className="kpi"><b className={v.length > 6 ? 'long' : undefined}>{v}</b><span>{l}</span></div>)}
       </div>
