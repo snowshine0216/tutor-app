@@ -54,4 +54,4 @@
   - 答题记录 list with filters + pager (per Q4). Accept: AC5.3. Files: `web/src/pages/Dashboard.tsx`, `web/src/api.ts`.
 
 ## Release
-- [ ] **T37 Verify + review + PR** — spec §8 checklist in `docs/v0.2-verification.md`, `code-review-and-quality`, CHANGELOG 0.2.0, push, PR; merge only on the parent's go-ahead.
+- [x] **T37 Verify + review + PR** (PR #2, open; not merged) — spec §8 checklist in `docs/v0.2-verification.md`, `code-review-and-quality`, CHANGELOG 0.2.0, push, PR; merge only on the parent's go-ahead.
