@@ -1,0 +1,50 @@
+// Tolerant JSON extraction + zod validation of model replies. Math truth still comes from @tutor/shared verify.
+import { z } from 'zod';
+import { fixItem, type GradedItem, type PracticeItem } from '@tutor/shared';
+
+export const extractJson = (text: string): unknown => {
+  const a = text.indexOf('{'), b = text.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('No JSON object in model reply');
+  return JSON.parse(text.slice(a, b + 1));
+};
+
+const text = z.preprocess((v) => (v === null || v === undefined ? '' : String(v)), z.string());
+const optText = z.preprocess((v) => (v === null || v === undefined ? undefined : String(v)), z.string().optional());
+const bool = z.preprocess((v) => (typeof v === 'string' ? v.trim().toLowerCase() === 'true' : Boolean(v)), z.boolean());
+const errorType = z.preprocess((v) => (v === 'none' || v === null || v === undefined ? '' : String(v)), z.string());
+
+const check = z.union([
+  z.object({ kind: z.literal('arith'), expr: z.string() }),
+  z.object({ kind: z.literal('compare'), left: z.coerce.string(), right: z.coerce.string() }),
+  z.object({ kind: z.literal('none') }),
+]).catch({ kind: 'none' });
+
+const gradeItem = z.object({
+  n: z.coerce.number().optional(),
+  question: text, student_answer: text, read_confidence: z.coerce.number().optional(),
+  correct_answer: text, is_correct: bool, check, skill: optText, error_type: errorType,
+  explain_zh: optText, explain_en: optText, hint_zh: optText, hint_en: optText,
+});
+
+const gradeReply = z.object({
+  subject: z.enum(['math', 'english']).catch('math'),
+  title: text,
+  items: z.array(gradeItem).transform((xs) => xs.slice(0, 30)),
+});
+
+export type GradeReply = { subject: 'math' | 'english'; title: string; items: GradedItem[] };
+export const parseGrade = (raw: string): GradeReply => gradeReply.parse(extractJson(raw));
+
+const practiceReply = z.object({ items: z.array(z.record(z.string(), z.unknown())) });
+
+export const parsePractice = (raw: string): PracticeItem[] =>
+  practiceReply.parse(extractJson(raw)).items
+    .map((x) => fixItem({ ...x, level: Number(x.level) || 0 } as Parameters<typeof fixItem>[0]))
+    .filter((x): x is PracticeItem => x !== null)
+    .slice(0, 6);
+
+const regradeReply = z.object({
+  items: z.array(z.object({ n: z.coerce.number(), is_correct: bool, correct_answer: text, error_type: errorType })),
+});
+export type RegradeResult = z.infer<typeof regradeReply>['items'][number];
+export const parseRegrade = (raw: string): RegradeResult[] => regradeReply.parse(extractJson(raw)).items;

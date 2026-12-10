@@ -1,0 +1,56 @@
+import { describe, it, expect } from 'vitest';
+import { extractJson, parseGrade, parsePractice, parseRegrade } from './parse';
+
+describe('extractJson', () => {
+  it('reads clean JSON', () => expect(extractJson('{"a":1}')).toEqual({ a: 1 }));
+  it('reads JSON wrapped in prose and code fences', () => expect(extractJson('Here:\n```json\n{"a":1}\n```\nDone')).toEqual({ a: 1 }));
+  it('throws on truncated JSON', () => expect(() => extractJson('{"items":[{"n":1')).toThrow());
+  it('throws when there is no JSON', () => expect(() => extractJson('sorry')).toThrow(/JSON/));
+});
+
+describe('parseGrade', () => {
+  const good = {
+    subject: 'math', title: '进位加法',
+    items: [{ n: 1, question: '8 + 5 =', student_answer: 12, read_confidence: 0.9, correct_answer: 13, is_correct: false,
+      check: { kind: 'arith', expr: '8+5' }, skill: '20以内的进位加法', error_type: 'careless', explain_zh: '凑十法', hint_zh: '先凑十' }],
+  };
+  it('accepts a good reply and coerces numbers to strings', () => {
+    const r = parseGrade(JSON.stringify(good));
+    expect(r.items[0]).toMatchObject({ student_answer: '12', correct_answer: '13', check: { kind: 'arith', expr: '8+5' } });
+  });
+  it('reads is_correct "false" (string) as false', () => {
+    const r = parseGrade(JSON.stringify({ ...good, items: [{ ...good.items[0], is_correct: 'false' }] }));
+    expect(r.items[0]?.is_correct).toBe(false);
+  });
+  it('falls back to check none when the check is malformed', () => {
+    const r = parseGrade(JSON.stringify({ ...good, items: [{ ...good.items[0], check: { kind: 'arith' } }] }));
+    expect(r.items[0]?.check).toEqual({ kind: 'none' });
+  });
+  it('defaults an unknown subject to math', () => {
+    expect(parseGrade(JSON.stringify({ ...good, subject: 'art' })).subject).toBe('math');
+  });
+  it('caps items at 30', () => {
+    const many = { ...good, items: Array.from({ length: 40 }, () => good.items[0]) };
+    expect(parseGrade(JSON.stringify(many)).items).toHaveLength(30);
+  });
+  it('rejects a reply whose items is not a list', () => {
+    expect(() => parseGrade(JSON.stringify({ ...good, items: 'none' }))).toThrow();
+  });
+});
+
+describe('parsePractice', () => {
+  it('runs every item through fixItem and drops empty ones', () => {
+    const r = parsePractice(JSON.stringify({ items: [
+      { level: 1, q_zh: '9 + 2 = ?', answer: '12', check: { kind: 'arith', expr: '9+2' } },
+      { level: 2 },
+    ] }));
+    expect(r).toEqual([expect.objectContaining({ answer: '11', choices: [] })]);
+  });
+});
+
+describe('parseRegrade', () => {
+  it('reads re-marked items', () => {
+    expect(parseRegrade('{"items":[{"n":2,"is_correct":true,"correct_answer":"cat","error_type":"none"}]}'))
+      .toEqual([{ n: 2, is_correct: true, correct_answer: 'cat', error_type: '' }]);
+  });
+});

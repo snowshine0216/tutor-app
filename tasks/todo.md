@@ -57,7 +57,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
 
 ## Phase 2 — Brain + Lab
 
-- [ ] **T6 Brain core** (M)
+- [x] **T6 Brain core** (M)
   - `types.ts` (`BrainProvider`: `complete({system, user, images?, json:true, effort}) → {text, usage, latencyMs}`), `effort.ts` (pure mapping table, SPEC D3), `prompts.ts` (port `gradePrompt`, `pracPrompt`, regrade prompt, `CHECK_SPEC`, skills), `parse.ts` (tolerant JSON extraction + zod schemas for grade / practice / regrade).
   - Accept: effort table tests for both providers; parse tests for clean JSON, JSON in prose, truncated JSON → error, wrong field types → error.
   - Verify: `npm test -w backend`.
