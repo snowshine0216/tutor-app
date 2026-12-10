@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>喵老师作业辅导</title>
+<meta name="claude:search" content="A playful homework helper for a first grader, led by an animated cartoon cat teacher. Snap a photo of a math or English worksheet, confirm how the cat read each answer, hear spoken explanations, then practise six new questions from easy to hard and download a printable sheet. A parent tab shows accuracy by skill, common mistakes and settings. Like a kids' exercise book with a tutor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion for a child: bright, warm, never noisy; parents' tab calmer
+   IDEA a first-grade exercise book (练习本) with a cat teacher who stamps and talks
+   PICTURE the large animated cat tutor with a speech bubble, then the worksheet card on grid paper
+   COLOUR sunflower yellow band, sky blue actions, teacher's red pen for mistakes, leaf green for right
+   TYPE ZCOOL KuaiLe display + Noto Sans SC text
+   LAYOUT laptop: cat + bubble across the top band, tabs, one wide card; phone: cat, bubble, tabs, card stacked */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1b2e);--ink:light-dark(#2a241d,#f5efe4);--soft:light-dark(#6f665b,#b9b2c9);--sun:light-dark(#ffd23f,#3b3363);--paper:light-dark(#f6f9ff,#26243b);--line:light-dark(#dbe7ff,#35325a);--blue:light-dark(#2f6fe4,#7aa7ff);--red:light-dark(#e23b5c,#ff7d95);--green:light-dark(#0b8f6a,#45d3a4);--warn:light-dark(#fff1b8,#4d4220);--card:light-dark(#fff,#2b2942)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"ZCOOL KuaiLe","Noto Sans SC",system-ui,sans-serif;font-weight:400;line-height:1.1;letter-spacing:.01em;margin:0}
+button,input,select{font:inherit;color:inherit}
+.btn{min-height:48px;padding:8px 18px;border-radius:999px;border:2px solid var(--ink);background:var(--card);cursor:pointer;font-weight:700}
+.btn:hover{transform:translateY(-1px)}.btn:active{transform:translateY(1px)}.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.btn.sm{min-height:44px;padding:6px 14px;font-size:15px}.btn[disabled]{opacity:.45;cursor:default;transform:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--sun);padding:14px max(4vw,16px) 0}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:1180px;margin:0 auto}
+.bar h1{font-size:clamp(22px,3vw,30px)}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;min-height:44px;padding:4px 14px;cursor:pointer;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stage{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(12px,3vw,36px);align-items:end;max-width:1180px;margin:0 auto}
+.cat{width:100%;max-width:300px;height:auto;display:block;margin-bottom:-6px}
+.bubble{position:relative;align-self:center;background:var(--card);border:3px solid var(--ink);border-radius:28px;padding:18px 22px;font-size:clamp(19px,2.3vw,26px);font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;min-height:96px;margin-bottom:28px}
+.bubble::before{content:"";position:absolute;left:-18px;bottom:26px;border:16px solid transparent;border-right-color:var(--ink);border-left:0}
+.stage .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+.cat .mo{transform-box:fill-box;transform-origin:center top;transform:scaleY(0)}
+.cat.talk .mo{animation:talk .22s infinite alternate}.cat.talk .mc{opacity:0}
+.cat .dots{opacity:0}.cat.think .dots{opacity:1}.cat.think .dots circle{animation:bob 1s infinite}.cat.think .dots circle:nth-child(2){animation-delay:.2s}.cat.think .dots circle:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+@keyframes talk{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.tabs{display:flex;gap:6px;max-width:1180px;margin:0 auto;padding-top:6px;overflow-x:auto}
+.tabs button{border:3px solid var(--ink);border-bottom:0;border-radius:18px 18px 0 0;background:color-mix(in srgb,var(--card) 55%,var(--sun));min-height:48px;padding:6px 20px;font-weight:700;cursor:pointer;flex:none}
+.tabs button[aria-selected=true]{background:var(--bg);position:relative;top:3px}
+.timeup{max-width:1180px;margin:10px auto 0;background:var(--warn);border-radius:14px;padding:10px 16px;font-weight:700}
+@media(max-width:600px){.stage{grid-template-columns:120px minmax(0,1fr);align-items:center}.bubble{margin-bottom:12px;padding:12px 14px;min-height:0}.bubble::before{display:none}.bar h1{font-size:20px}}
+</style>
+<header class="top">
+  <div class="bar"><h1 id="appname">喵老师作业辅导</h1>
+    <div class="seg" role="group" aria-label="Language"><button id="lz" aria-pressed="true">中文</button><button id="le" aria-pressed="false">EN</button></div></div>
+  <div class="stage">
+    <svg id="cat" class="cat" viewBox="0 0 220 200" role="img" aria-label="猫咪老师">
+      <ellipse cx="110" cy="196" rx="80" ry="8" fill="#000" opacity=".12"/>
+      <path d="M38 88 L52 18 L98 56 Z" fill="#f28a2e"/><path d="M50 74 L58 36 L84 58 Z" fill="#ffb3c4"/>
+      <path d="M182 88 L168 18 L122 56 Z" fill="#f28a2e"/><path d="M170 74 L162 36 L136 58 Z" fill="#ffb3c4"/>
+      <g transform="rotate(28 176 40)"><rect x="168" y="6" width="12" height="62" rx="2" fill="#ffcf33"/><rect x="168" y="6" width="12" height="10" fill="#ff8fa8"/><path d="M168 68 L174 82 L180 68 Z" fill="#f4d7a8"/><path d="M172 76 L174 82 L176 76 Z" fill="#2a241d"/></g>
+      <ellipse cx="110" cy="116" rx="84" ry="72" fill="#ff9f43"/>
+      <ellipse cx="96" cy="110" rx="62" ry="52" fill="#ffb36b" opacity=".45"/>
+      <path d="M100 48 q10 14 0 26 M112 46 q10 14 0 28 M124 50 q8 12 0 22" stroke="#e07824" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <ellipse cx="110" cy="146" rx="42" ry="30" fill="#fff4e3"/>
+      <ellipse cx="62" cy="136" rx="13" ry="8" fill="#ff7d95" opacity=".45"/><ellipse cx="158" cy="136" rx="13" ry="8" fill="#ff7d95" opacity=".45"/>
+      <g class="eyes"><ellipse cx="80" cy="110" rx="14" ry="16" fill="#2a1d14"/><circle cx="85" cy="104" r="5" fill="#fff"/><circle cx="76" cy="116" r="2.4" fill="#fff"/><ellipse cx="140" cy="110" rx="14" ry="16" fill="#2a1d14"/><circle cx="145" cy="104" r="5" fill="#fff"/><circle cx="136" cy="116" r="2.4" fill="#fff"/></g>
+      <path d="M103 130 h14 l-7 8 Z" fill="#ff6b8a" stroke="#d94d6c" stroke-width="2" stroke-linejoin="round"/>
+      <path class="mc" d="M96 146 q7 8 14 0 q7 8 14 0" stroke="#5a3a22" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path class="mo" d="M98 144 h24 q0 18 -12 18 q-12 0 -12 -18 Z" fill="#a8324a"/>
+      <g stroke="#5a3a22" stroke-width="2.4" stroke-linecap="round" opacity=".7"><path d="M66 146 l-34 -6"/><path d="M66 152 l-34 4"/><path d="M154 146 l34 -6"/><path d="M154 152 l34 4"/></g>
+      <g class="dots" fill="var(--ink)"><circle cx="196" cy="100" r="6"/><circle cx="208" cy="82" r="5"/><circle cx="214" cy="64" r="4"/></g>
+    </svg>
+    <div class="bubble" id="bubble" aria-live="polite">你好！我是喵老师。把作业拍下来给我看看吧～</div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-check" aria-selected="true" data-t="tabCheck">检查作业</button>
+    <button role="tab" id="t-prac" aria-selected="false" data-t="tabPrac">练一练</button>
+    <button role="tab" id="t-parent" aria-selected="false" data-t="tabParent">家长</button>
+  </div>
+</header>
+<div class="timeup" id="timeup" hidden data-t="timeUp"></div>
+
+<style>
+main{max-width:1180px;margin:0 auto;padding:22px max(4vw,16px) 48px}
+.card{background:var(--paper) repeating-linear-gradient(0deg,transparent 0 31px,var(--line) 31px 32px);border:2px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,28px)}
+.card h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:12px}
+.note{font-size:14px;color:var(--soft);margin:6px 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.drop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;border:3px dashed var(--blue);border-radius:20px;padding:18px;background:var(--card);cursor:pointer;margin-bottom:14px}
+.drop strong{font-family:"ZCOOL KuaiLe",sans-serif;font-size:24px;display:block;font-weight:400}
+.drop img{max-height:120px;max-width:160px;border-radius:10px;border:2px solid var(--line)}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.items{display:grid;gap:10px;margin-top:14px}
+.it{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 16px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start}
+.mark{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:22px;color:#fff;background:var(--soft)}
+.it.ok .mark{background:var(--green)}.it.bad .mark{background:var(--red)}.it.bad{border-color:var(--red)}
+.it.unsure{background:var(--warn)}
+.q{font-size:19px;font-weight:700;overflow-wrap:anywhere}
+.ans{color:var(--soft);font-size:15px}.ans b{color:var(--ink)}
+.ans input{width:7em;min-height:44px;border:2px solid var(--ink);border-radius:10px;padding:4px 10px;font-size:18px;background:var(--bg)}
+.ex{margin-top:8px;padding:10px 14px;border-left:4px solid var(--red);background:color-mix(in srgb,var(--red) 8%,var(--card));border-radius:0 12px 12px 0}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;border:1px solid var(--soft);color:var(--soft);margin-left:6px;font-weight:400}
+.head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.stamp{width:92px;height:92px;border:5px solid var(--red);border-radius:50%;color:var(--red);display:grid;place-items:center;transform:rotate(-12deg);font-family:"ZCOOL KuaiLe",sans-serif;font-size:22px;text-align:center;line-height:1.05;flex:none}
+.status{font-weight:700;color:var(--blue);margin:10px 0}
+</style>
+<main>
+<section id="v-check" role="tabpanel">
+  <div class="card">
+    <label class="drop" for="photo">
+      <span><strong data-t="upTitle">拍下作业</strong><span data-t="upHint">点这里拍照或选一张照片（纸要平，光线亮一点）</span></span>
+      <img id="thumb" alt="" hidden>
+    </label>
+    <input class="sr" type="file" id="photo" accept="image/*">
+    <div class="row">
+      <div class="seg" role="group" id="subj"><button data-s="auto" aria-pressed="true" data-t="subjAuto">自动</button><button data-s="math" aria-pressed="false" data-t="subjMath">数学</button><button data-s="english" aria-pressed="false" data-t="subjEng">英语</button></div>
+      <button class="btn pri" id="go" disabled data-t="go">开始检查</button>
+    </div>
+    <div class="status" id="cstatus" hidden></div>
+    <div id="cout"></div>
+  </div>
+</section>
+
+<style>
+.pcard{background:var(--card);border:3px solid var(--ink);border-radius:24px;padding:clamp(18px,3vw,30px);margin-top:14px;display:grid;gap:14px}
+.lv{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--soft)}
+.lv i{width:22px;height:22px;border-radius:50%;border:2px solid var(--soft);display:inline-block}
+.lv i.now{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 25%,transparent)}.lv i.r{background:var(--green);border-color:var(--green)}.lv i.w{background:var(--red);border-color:var(--red)}
+.pq{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-size:clamp(28px,4.4vw,44px);line-height:1.25;overflow-wrap:anywhere}
+.psub{color:var(--soft);font-size:15px}
+.pin{width:min(240px,100%);min-height:64px;font-size:32px;text-align:center;border:3px solid var(--ink);border-radius:16px;background:var(--bg)}
+.choices{display:flex;flex-wrap:wrap;gap:10px}.choices .btn{font-size:22px;min-width:110px}
+.choices .btn[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.fb{font-weight:700;font-size:19px}.fb.ok{color:var(--green)}.fb.bad{color:var(--red)}
+.skills{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+</style>
+<section id="v-prac" role="tabpanel" hidden>
+  <div class="card">
+    <div class="head"><h2 id="pskill">20以内的进位加法</h2><div class="row"><button class="btn sm" id="pprint" data-t="print">下载打印版</button><button class="btn sm" id="pagain" data-t="again">再来一组</button></div></div>
+    <p class="note" id="pnote"></p>
+    <div id="pbody"></div>
+    <details style="margin-top:18px"><summary class="disp" style="font-size:22px;cursor:pointer" data-t="practiceSkill">选一个知识点练习</summary><div class="skills" id="skillpick"></div></details>
+  </div>
+</section>
+
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 14px}.kpi b{display:block;font-size:30px;font-family:"ZCOOL KuaiLe",sans-serif;font-weight:400;white-space:nowrap}
+.kpi span{font-size:14px;color:var(--soft)}
+.sk{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.sk .tr{height:16px;border-radius:8px;background:var(--line);overflow:hidden}.sk .tr i{display:block;height:100%;background:var(--green);border-radius:8px}
+.sk.weak .tr i{background:var(--red)}.sk .v{font-size:14px;white-space:nowrap;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-size:15px}
+.mist{font-size:15px;padding:6px 0;border-bottom:1px solid var(--line)}
+.set{display:grid;gap:10px}.set label{display:grid;gap:4px;font-size:15px;color:var(--soft)}
+.set input,.set select{min-height:44px;border:2px solid var(--ink);border-radius:10px;padding:4px 10px;font-size:16px;background:var(--bg);color:var(--ink)}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px}
+.panel h3{font-size:22px;margin-bottom:8px}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.sk{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
+</style>
+<section id="v-parent" role="tabpanel" hidden>
+  <div class="card">
+    <h2 data-t="statsTitle">学习情况</h2>
+    <p class="note" id="snote"></p>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid2">
+      <div class="panel"><h3 data-t="bySkill">各知识点正确率（最弱的在上面）</h3><div id="skbars"></div></div>
+      <div style="display:grid;gap:18px">
+        <div class="panel"><h3 data-t="errTypes">常见错误</h3><div class="chips" id="errs"></div></div>
+        <div class="panel"><h3 data-t="recent">最近错题</h3><div id="mists"></div></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:18px"><h3 data-t="settings">设置</h3>
+      <div class="set" style="grid-template-columns:repeat(auto-fit,minmax(12em,1fr))">
+        <label><span data-t="childName">孩子的名字</span><input id="s-name" maxlength="20"></label>
+        <label><span data-t="tutorName">老师的名字</span><input id="s-tutor" maxlength="20"></label>
+        <label><span data-t="voice">声音</span><select id="s-voice"><option value="airy">Airy</option><option value="rounded">Rounded</option><option value="glassy">Glassy</option><option value="buttery">Buttery</option></select></label>
+        <label><span data-t="rate">语速</span><input id="s-rate" type="range" min="0.7" max="1.2" step="0.05"></label>
+        <label><span data-t="limit">每天时长（分钟，0 = 不限）</span><input id="s-limit" type="number" min="0" max="240" inputmode="numeric"></label>
+        <label><span data-t="uiLang">界面语言</span><select id="s-lang"><option value="zh">中文</option><option value="en">English</option></select></label>
+      </div>
+      <p class="note"><span data-t="privacy">记录只保存在你的 Claude 账号里，别人看不到。</span> <span id="ssaved"></span></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SKILLS={math:['5以内的加减法','6～10的认识和加减法','11～20的认识','20以内的进位加法','20以内的退位减法','比大小（>、<、=）','认识图形','认识钟表','100以内数的认识','100以内的加减法','认识人民币','找规律'],english:['字母 Letters','自然拼读 Phonics','颜色 Colours','数字 Numbers','动物 Animals','身体 Body','家人 Family','水果 Fruit','问候 Greetings','常用词 Sight words']};
+const ERR={careless:['粗心','Careless'],concept:['没弄懂','Concept'],reading:['读题','Reading'],spelling:['拼写','Spelling'],blank:['没写','Blank']};
+const STR={zh:{tabCheck:'检查作业',tabPrac:'练一练',tabParent:'家长',upTitle:'拍下作业',upHint:'点这里拍照或选一张照片（纸要平，光线亮一点）',subjAuto:'自动',subjMath:'数学',subjEng:'英语',go:'开始检查',reading:'喵老师正在看作业…',confirmTitle:'先确认我看得对不对',confirmHint:'黄色的是我不太确定的，看错了可以直接改。',iSaw:'我看到你写的是',confirmGo:'都对，开始批改',resultTitle:'批改结果',listen:'听讲解',listenZh:'听中文',hint:'提示',practiceThis:'练一练',sampleCheck:'示例批改：拍一张作业，这里就会换成你的',calc:'已用计算器复核',check:'检查',next:'下一题',again:'再来一组',print:'下载打印版',samplePrac:'示例题：作业里做错的题，会变成新的练习',level:'难度',wrong1:'差一点点！提示：',wrong2:'没关系，正确答案是 ',done:'这一组做完啦！',statsTitle:'学习情况',sampleStats:'示例数据：做过作业后，这里会显示真实记录',total:'做过的题',acc:'正确率',days:'近14天学习天数',weakest:'最需要练',bySkill:'各知识点正确率（最弱的在上面）',errTypes:'常见错误',recent:'最近错题',settings:'设置',childName:'孩子的名字',tutorName:'老师的名字',voice:'声音',rate:'语速',limit:'每天时长（分钟，0 = 不限）',uiLang:'界面语言',saved:'已保存',privacy:'记录只保存在你的 Claude 账号里，别人看不到。',noClaude:'请在 Claude 里打开这个页面，老师才能看作业。',noImg:'这里暂时不能把照片发给老师。',errGrant:'需要允许这个页面使用 Claude 才行。',errRate:'老师有点忙，过一会儿再试试。',errGen:'出了点问题，再试一次吧。',timeUp:'今天学了很久啦，休息一下吧！',making:'正在出题…',hello:'你好！我是{t}。把作业拍下来给我看看吧～',looking:'让我仔细看看…',confirmSay:'我先读一遍，你看看我有没有看错。',score:'答对 {a} / {b} 题',allRight:'全对！太厉害了！',someWrong:'做得不错！我们一起看看红色的题。',typeAns:'在这里写答案',mic:'说答案',practiceSkill:'选一个知识点练习',wrote:'写了',should:'应该是',newSet:'新的一组题来啦，从简单的开始！',stamp:'棒',noItems:'没在照片里找到题目，换一张清楚点的照片吧。'},
+en:{tabCheck:'Check homework',tabPrac:'Practice',tabParent:'Parents',upTitle:'Snap the homework',upHint:'Tap to take or choose a photo (flat paper, good light)',subjAuto:'Auto',subjMath:'Math',subjEng:'English',go:'Check it',reading:'Reading the homework…',confirmTitle:'First, did I read it right?',confirmHint:"Yellow ones I'm not sure about. Fix anything I misread.",iSaw:'I read your answer as',confirmGo:'Looks right, mark it',resultTitle:'Results',listen:'Explain',listenZh:'In Chinese',hint:'Hint',practiceThis:'Practise this',sampleCheck:'Sample result: take a photo and yours replaces it',calc:'Checked by calculator',check:'Check',next:'Next',again:'New set',print:'Download printable',samplePrac:'Sample set: mistakes from homework become new practice',level:'Level',wrong1:'Almost! Hint: ',wrong2:"That's OK, the answer is ",done:'Set finished!',statsTitle:'Progress',sampleStats:'Sample data: real records appear after homework',total:'Questions done',acc:'Accuracy',days:'Days active (14 days)',weakest:'Needs most practice',bySkill:'Accuracy by skill (weakest first)',errTypes:'Common mistakes',recent:'Recent mistakes',settings:'Settings',childName:"Child's name",tutorName:"Tutor's name",voice:'Voice',rate:'Speed',limit:'Daily limit (minutes, 0 = none)',uiLang:'App language',saved:'Saved',privacy:'Records stay private in your Claude account.',noClaude:'Open this page in Claude so the tutor can read homework.',noImg:"Photos can't be sent to the tutor here.",errGrant:'Please allow this page to use Claude.',errRate:'The tutor is busy, try again shortly.',errGen:'Something went wrong, please try again.',timeUp:'Great work today, time for a break!',making:'Making questions…',hello:"Hi! I'm {t}. Show me your homework!",looking:'Let me take a good look…',confirmSay:"I'll read it first. Tell me if I misread anything.",score:'{a} of {b} right',allRight:'All right! Amazing!',someWrong:"Nice work! Let's look at the red ones together.",typeAns:'Type the answer',mic:'Say it',practiceSkill:'Pick a skill to practise',wrote:'wrote',should:'should be',newSet:'Here is a new set, starting easy!',stamp:'Great',noItems:'No questions found. Try a clearer photo.'}};
+const PRAISE={zh:['太棒了！','答对啦，真厉害！','完全正确！','你真会动脑筋！'],en:['Great job!','Correct, well done!','Perfect!','Super thinking!']};
+const SAMPLE_CHECK={subject:'math',title:'20以内的进位加法',sample:true,confirmed:true,items:[
+{n:1,question:'9 + 4 =',student_answer:'13',is_correct:true,correct_answer:'13',check:{kind:'arith',expr:'9+4'},skill:'20以内的进位加法',verified:true},
+{n:2,question:'8 + 5 =',student_answer:'12',is_correct:false,correct_answer:'13',check:{kind:'arith',expr:'8+5'},skill:'20以内的进位加法',error_type:'careless',verified:true,explain_zh:'我们用凑十法：8 再要 2 就凑成 10。把 5 分成 2 和 3，8 加 2 是 10，10 再加 3 就是 13。',explain_en:'Make ten: 8 needs 2 more to make 10. Split 5 into 2 and 3. 8 plus 2 is 10, and 10 plus 3 is 13.',hint_zh:'先把 8 凑成 10 吧！'},
+{n:3,question:'7 + 6 =',student_answer:'13',is_correct:true,correct_answer:'13',check:{kind:'arith',expr:'7+6'},skill:'20以内的进位加法',verified:true},
+{n:4,question:'6 + 5 =',student_answer:'11',is_correct:true,correct_answer:'11',check:{kind:'arith',expr:'6+5'},skill:'20以内的进位加法',verified:true},
+{n:5,question:'9 ○ 6 + 4',student_answer:'>',is_correct:false,correct_answer:'<',check:{kind:'compare',left:'9',right:'6+4'},skill:'比大小（>、<、=）',error_type:'concept',verified:true,explain_zh:'先算右边：6 加 4 等于 10。再比较 9 和 10，9 比 10 小，所以填小于号“<”。开口朝着大的数哦。',explain_en:'First work out the right side: 6 plus 4 is 10. 9 is smaller than 10, so we write "<". The open mouth faces the bigger number.',hint_zh:'先算出右边是多少。'}]};
+const SAMPLE_PRAC=[
+{level:1,q_zh:'9 + 2 = ?',q_en:'9 + 2 = ?',answer:'11',check:{kind:'arith',expr:'9+2'},choices:[],hint_zh:'9 再加 1 就是 10 哦。',hint_en:'9 and 1 more makes 10.'},
+{level:2,q_zh:'8 + 3 = ?  ●●●●●●●● ●●●',q_en:'8 + 3 = ?  ●●●●●●●● ●●●',answer:'11',check:{kind:'arith',expr:'8+3'},choices:[],hint_zh:'8 再要 2 个就凑成 10。',hint_en:'8 needs 2 more to make 10.'},
+{level:3,q_zh:'7 + 5 = ?',q_en:'7 + 5 = ?',answer:'12',check:{kind:'arith',expr:'7+5'},choices:[],hint_zh:'把 5 分成 3 和 2。',hint_en:'Split 5 into 3 and 2.'},
+{level:4,q_zh:'6 + 8 = ?',q_en:'6 + 8 = ?',answer:'14',check:{kind:'arith',expr:'6+8'},choices:[],hint_zh:'8 再要 2 就是 10。',hint_en:'8 needs 2 to make 10.'},
+{level:5,q_zh:'9 + □ = 15，□ 里填几？',q_en:'9 + □ = 15. What goes in □?',answer:'6',check:{kind:'arith',expr:'15-9'},choices:[],hint_zh:'想一想：9 加几等于 15？',hint_en:'9 plus what makes 15?'},
+{level:6,q_zh:'小猫有 8 条鱼，又钓到 6 条。一共有几条鱼？',q_en:'A cat has 8 fish and catches 6 more. How many fish now?',answer:'14',check:{kind:'arith',expr:'8+6'},choices:[],hint_zh:'把两次的鱼合起来，用加法。',hint_en:'Put both groups together: add.'}];
+
+let S={lang:'zh',name:'',tutor:'喵老师',voice:'airy',rate:0.9,limit:0};
+const cap={sample:null,tts:null,db:null,dict:null,dl:null,uid:null,img:false};
+let attempts=[],tab='check';
+let C={blob:null,subject:'auto',res:SAMPLE_CHECK,busy:false};
+let P={subject:'math',skill:'20以内的进位加法',items:SAMPLE_PRAC.map(x=>({...x})),i:0,res:[],tries:0,sample:true,picked:''};
+const t=k=>(STR[S.lang]||STR.zh)[k]??STR.zh[k]??k;
+const isEn=()=>S.lang==='en';
+
+/* ---------- maths checks done in code, not by the AI ---------- */
+function evalExpr(src){const s=String(src??'').replace(/[×xX*]/g,'*').replace(/[÷/]/g,'/').replace(/（/g,'(').replace(/）/g,')').replace(/\s+/g,'');let i=0;
+  const num=()=>{const m=s.slice(i).match(/^\d+(\.\d+)?/);if(!m)throw 0;i+=m[0].length;return +m[0]};
+  const fac=()=>{if(s[i]==='('){i++;const v=add();if(s[i++]!==')')throw 0;return v}if(s[i]==='-'){i++;return -fac()}return num()};
+  const mul=()=>{let v=fac();while(s[i]==='*'||s[i]==='/'){const o=s[i++],r=fac();v=o==='*'?v*r:v/r}return v};
+  const add=()=>{let v=mul();while(s[i]==='+'||s[i]==='-'){const o=s[i++],r=mul();v=o==='+'?v+r:v-r}return v};
+  try{if(!s)return null;const v=add();return i===s.length&&Number.isFinite(v)?Math.round(v*1000)/1000:null}catch(e){return null}}
+function toNum(a){a=String(a??'').trim();const m=a.match(/-?\d+(\.\d+)?/);if(m)return +m[0];const d={零:0,〇:0,一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};const c=a.match(/[零〇一二两三四五六七八九十百]+/);if(!c)return null;let s=c[0],v=0;
+  if(s.includes('百')){const p=s.split('百');v+=(d[p[0]]??1)*100;s=p[1]||''}if(s.includes('十')){const p=s.split('十');v+=(p[0]===''?1:(d[p[0]]??0))*10;s=p[1]||''}if(s)v+=d[s.replace('零','')]??0;return v}
+const normCmp=s=>/[>＞]|大于/.test(s??'')?'>':/[<＜]|小于/.test(s??'')?'<':/[=＝]|等于/.test(s??'')?'=':null;
+const norm=s=>String(s??'').trim().toLowerCase().replace(/[.!?。！？,，]/g,'').replace(/\s+/g,' ');
+function truthOf(c){if(!c)return null;if(c.kind==='arith')return evalExpr(c.expr);if(c.kind==='compare'){const l=evalExpr(c.left),r=evalExpr(c.right);return l===null||r===null?null:l>r?'>':l<r?'<':'='}return null}
+function verify(it){if(it.error_type==='none')it.error_type='';const tr=truthOf(it.check);if(tr===null)return it;const ai=!!it.is_correct;it.correct_answer=String(tr);it.verified=true;
+  it.is_correct=it.check.kind==='arith'?toNum(it.student_answer)===tr:normCmp(it.student_answer)===tr;if(ai!==it.is_correct)it.calcFixed=true;if(it.is_correct)it.error_type='';else if(!it.error_type)it.error_type=String(it.student_answer||'').trim()?'careless':'blank';return it}
+function rightAnswer(it,val){const k=it.check?.kind;if(k==='arith')return toNum(val)!==null&&toNum(val)===toNum(it.answer);if(k==='compare')return normCmp(val)===it.answer;return norm(val)===norm(it.answer)}
+
+/* ---------- the cat ---------- */
+const cat=$('#cat');
+function say(text,lang,speak){$('#bubble').textContent=text;if(speak)talk(text,lang)}
+async function talk(text,lang){if(!cap.tts)return;try{await cap.tts.speak(String(text).slice(0,1900),{voice:S.voice,rate:+S.rate||0.9,language:lang==='en'?'en':'zh-CN'})}catch(e){}}
+const think=on=>cat.classList.toggle('think',on);
+const hello=()=>(S.name?(isEn()?S.name+'! ':S.name+'，'):'')+t('hello').replace('{t}',S.tutor||'喵老师');
+
+/* ---------- Claude calls ---------- */
+function pj(text){const a=text.indexOf('{'),b=text.lastIndexOf('}');if(a<0||b<a)throw{code:'nojson'};return JSON.parse(text.slice(a,b+1))}
+async function ask(prompt,opts){if(!cap.sample)throw{code:'nosample'};const r=await cap.sample(prompt,Object.assign({cache:false},opts||{}));return pj(r.text||'')}
+function errMsg(e){const c=e&&e.code;return c==='nosample'?t('noClaude'):c==='not_granted'?t('errGrant'):c==='rate_limited'?t('errRate'):t('errGen')}
+const CHECK_SPEC='"check" lets code verify maths: {"kind":"arith","expr":"8+5"} where expr uses only digits + - × ÷ ( ) and evaluates to the correct answer of the blank (for "8+□=13" write "13-8"); {"kind":"compare","left":"9","right":"6+4"} for filling >, < or =; {"kind":"none"} for anything else.';
+function gradePrompt(subj){return `You are a warm, patient tutor checking a Grade 1 worksheet (Chinese 人教版 curriculum) that a parent photographed. Subject: ${subj==='auto'?'decide from the photo (math or english)':subj}.
+Read every question and the child's handwritten answer. A 7-year-old's handwriting is messy: never guess silently, give read_confidence from 0 to 1.
+Return ONLY JSON: {"subject":"math"|"english","title":"short topic in Chinese","items":[{"n":1,"question":"as printed, plain text","student_answer":"exactly what the child wrote, empty if blank","read_confidence":0.9,"correct_answer":"...","is_correct":true,"check":{...},"skill":"one of the skills below","error_type":"careless|concept|reading|spelling|blank|none","explain_zh":"2-4 short warm sentences in Simplified Chinese a 7-year-old understands, step by step with objects like fingers or apples","explain_en":"the same explanation in very simple English","hint_zh":"one short hint in Chinese","hint_en":"one short hint in English"}]}
+${CHECK_SPEC}
+Math skills: ${SKILLS.math.join('; ')}. English skills: ${SKILLS.english.join('; ')}. At most 30 items. Write explanations as a kind teacher, never scold.`}
+function pracPrompt(src){return `Make 6 practice questions for a Grade 1 child (Chinese 人教版 curriculum). Subject: ${src.subject}. Skill: ${src.skill}.
+${src.question?`They just got this wrong: "${src.question}" (child wrote "${src.student||''}", correct "${src.correct||''}"). Target the same idea.`:''}
+Levels 1-2 easier (smaller numbers, or dots like ●●● as picture help), levels 3-4 the same difficulty, levels 5-6 a bit harder or a very short word problem with animals.
+Return ONLY JSON: {"items":[{"level":1,"q_zh":"question in Simplified Chinese","q_en":"question in simple English","answer":"...","check":{...},"choices":[],"hint_zh":"...","hint_en":"..."}]}
+${CHECK_SPEC}
+Maths answers are whole numbers, or >, < or = for comparisons. For English questions give 3 short choices and the answer must be exactly one of them; q_en is the main question and q_zh a Chinese helper line. Keep every question short.`}
+
+/* ---------- check homework ---------- */
+async function shrink(file){const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}finally{URL.revokeObjectURL(url)}}
+$('#photo').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{C.blob=await shrink(f)}catch(x){C.blob=f}const th=$('#thumb');th.src=URL.createObjectURL(C.blob);th.hidden=false;th.alt='homework photo';$('#go').disabled=false});
+$$('#subj button').forEach(b=>b.addEventListener('click',()=>{C.subject=b.dataset.s;$$('#subj button').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+function status(msg){const s=$('#cstatus');s.hidden=!msg;s.textContent=msg||''}
+$('#go').addEventListener('click',async()=>{if(!C.blob||C.busy)return;if(!cap.sample){status(t('noClaude'));return}if(!cap.img){status(t('noImg'));return}
+  C.busy=true;$('#go').disabled=true;think(true);say(t('looking'),isEn()?'en':'zh',true);status(t('reading'));
+  try{const j=await ask(gradePrompt(C.subject),{images:[C.blob],modelTier:'complex'});const items=(Array.isArray(j.items)?j.items:[]).slice(0,30).map(x=>verify(Object.assign({},x)));
+    if(!items.length){status(t('noItems'));return}
+    C.res={subject:j.subject==='english'?'english':'math',title:String(j.title||''),items,confirmed:false,sample:false};status('');renderCheck();say(t('confirmSay'),isEn()?'en':'zh',true)}
+  catch(e){status(errMsg(e))}finally{C.busy=false;$('#go').disabled=!C.blob;think(false)}});
+
+function renderCheck(){const r=C.res,o=$('#cout');if(!r){o.innerHTML='';return}
+  if(!r.confirmed){o.innerHTML=`<div class="head" style="margin-top:16px"><h2>${esc(t('confirmTitle'))}</h2></div><p class="note">${esc(t('confirmHint'))}</p><div class="items">${r.items.map((it,k)=>`<div class="it ${(+it.read_confidence||0)<0.75?'unsure':''}"><div class="mark">${esc(it.n??k+1)}</div><div><div class="q">${esc(it.question)}</div><div class="ans">${esc(t('iSaw'))} <input id="ed${k}" value="${esc(it.student_answer)}" aria-label="answer ${k+1}"></div></div></div>`).join('')}</div><div class="row" style="margin-top:14px"><button class="btn pri" id="confirm">${esc(t('confirmGo'))}</button></div>`;
+    $('#confirm').addEventListener('click',confirmRead);return}
+  const ok=r.items.filter(x=>x.is_correct).length,n=r.items.length;
+  o.innerHTML=`${r.sample?`<p class="note">${esc(t('sampleCheck'))}</p>`:''}<div class="head" style="margin-top:8px"><div><h2>${esc(t('resultTitle'))}</h2><div class="disp" style="font-size:24px">${esc(t('score').replace('{a}',ok).replace('{b}',n))}</div></div>${ok===n?`<div class="stamp">${esc(t('stamp'))}</div>`:''}</div>
+  <div class="items">${r.items.map((it,k)=>`<div class="it ${it.is_correct?'ok':'bad'}"><div class="mark">${it.is_correct?'✓':'✗'}</div><div><div class="q">${esc(it.question)}${it.calcFixed||it.verified?`<span class="tag">${esc(t('calc'))}</span>`:''}</div>
+   <div class="ans">${esc(t('wrote'))} <b>${esc(it.student_answer||'—')}</b>${it.is_correct?'':` · ${esc(t('should'))} <b>${esc(it.correct_answer)}</b>`}</div>
+   ${it.is_correct?'':`<div class="row" style="margin-top:8px"><button class="btn sm pri" data-ex="${k}">${esc(t('listen'))}</button>${r.subject==='english'?`<button class="btn sm" data-zh="${k}">${esc(t('listenZh'))}</button>`:''}<button class="btn sm" data-pr="${k}">${esc(t('practiceThis'))}</button></div><div class="ex" id="ex${k}" hidden></div>`}</div></div>`).join('')}</div>`;
+  $$('[data-ex]').forEach(b=>b.addEventListener('click',()=>explain(+b.dataset.ex,r.subject==='english'?'en':(isEn()?'en':'zh'))));
+  $$('[data-zh]').forEach(b=>b.addEventListener('click',()=>explain(+b.dataset.zh,'zh')));
+  $$('[data-pr]').forEach(b=>b.addEventListener('click',()=>{const it=r.items[+b.dataset.pr];makeSet({subject:r.subject,skill:it.skill||r.title,question:it.question,student:it.student_answer,correct:it.correct_answer})}));}
+function explain(k,lang){const it=C.res.items[k];const txt=(lang==='en'?it.explain_en:it.explain_zh)||it.explain_zh||it.explain_en||'';const box=$('#ex'+k);box.hidden=false;box.textContent=txt;say(txt,lang,true)}
+async function confirmRead(){const r=C.res;const redo=[];r.items.forEach((it,k)=>{const v=$('#ed'+k).value;if(v!==String(it.student_answer??'')){it.student_answer=v;if(truthOf(it.check)===null)redo.push(it)}verify(it)});
+  if(redo.length&&cap.sample){think(true);try{const j=await ask(`A Grade 1 child's answers were re-read by a parent. Re-mark each one. Return ONLY JSON {"items":[{"n":1,"is_correct":true,"correct_answer":"...","error_type":"careless|concept|reading|spelling|blank|none"}]}\n${JSON.stringify(redo.map(x=>({n:x.n,question:x.question,answer:x.student_answer})))}`,{modelTier:'quick'});(j.items||[]).forEach(u=>{const it=redo.find(x=>String(x.n)===String(u.n));if(it)Object.assign(it,{is_correct:!!u.is_correct,correct_answer:String(u.correct_answer??it.correct_answer),error_type:u.error_type==='none'?'':u.error_type})})}catch(e){}finally{think(false)}}
+  r.confirmed=true;const day=today();r.items.forEach(it=>save({source:'homework',subject:r.subject,skill:it.skill||r.title,question:String(it.question||''),student:String(it.student_answer||''),correct:String(it.correct_answer||''),right:!!it.is_correct,err:it.is_correct?'':(it.error_type||''),day}));
+  renderCheck();const ok=r.items.every(x=>x.is_correct);say(ok?t('allRight'):t('someWrong'),isEn()?'en':'zh',true)}
+
+/* ---------- practice ---------- */
+function fixItem(x){const it=Object.assign({choices:[]},x);const tr=truthOf(it.check);if(tr!==null)it.answer=String(tr);it.answer=String(it.answer??'');if(!Array.isArray(it.choices))it.choices=[];it.choices=it.choices.map(String);if(it.choices.length&&!it.choices.includes(it.answer))it.choices.push(it.answer);return it.q_zh||it.q_en?it:null}
+async function makeSet(src){go('prac');P.picked='';$('#pbody').innerHTML=`<p class="status">${esc(t('making'))}</p>`;think(true);
+  try{const j=await ask(pracPrompt(src),{modelTier:'default'});const items=(j.items||[]).map(fixItem).filter(Boolean).slice(0,6);if(items.length<3)throw{code:'few'};
+    P={subject:src.subject,skill:src.skill,items,i:0,res:[],tries:0,sample:false,picked:''};renderPrac();say(t('newSet'),P.subject==='english'?'en':(isEn()?'en':'zh'),true)}
+  catch(e){$('#pbody').innerHTML=`<p class="status">${esc(errMsg(e))}</p>`}finally{think(false)}}
+const qText=it=>P.subject==='english'||isEn()?(it.q_en||it.q_zh):(it.q_zh||it.q_en);
+const qSub=it=>P.subject==='english'&&!isEn()?it.q_zh:'';
+function renderPrac(){$('#pskill').textContent=P.skill;$('#pnote').textContent=P.sample?t('samplePrac'):'';const b=$('#pbody');
+  const dots=P.items.map((x,k)=>`<i class="${k===P.i?'now':P.res[k]===true?'r':P.res[k]===false?'w':''}"></i>`).join('');
+  if(P.i>=P.items.length){const ok=P.res.filter(x=>x===true).length;b.innerHTML=`<div class="pcard"><div class="lv">${dots}</div><div class="pq">${esc(t('done'))} ${esc(t('score').replace('{a}',ok).replace('{b}',P.items.length))}</div>${ok===P.items.length?`<div class="stamp">${esc(t('stamp'))}</div>`:''}</div>`;return}
+  const it=P.items[P.i];
+  b.innerHTML=`<div class="pcard"><div class="lv">${esc(t('level'))} ${esc(it.level||P.i+1)} ${dots}</div><div class="pq">${esc(qText(it))}</div>${qSub(it)?`<div class="psub">${esc(qSub(it))}</div>`:''}
+   ${it.choices.length?`<div class="choices">${it.choices.map((c,k)=>`<button class="btn" data-c="${k}" aria-pressed="false">${esc(c)}</button>`).join('')}</div>`:`<div class="row"><input class="pin" id="pin" inputmode="${it.check?.kind==='arith'?'numeric':'text'}" autocomplete="off" aria-label="${esc(t('typeAns'))}" placeholder="?">${cap.dict?`<button class="btn" id="pmic">${esc(t('mic'))}</button>`:''}</div>`}
+   <div class="row"><button class="btn pri" id="pcheck">${esc(t('check'))}</button><button class="btn" id="phint">${esc(t('hint'))}</button></div><div class="fb" id="pfb" aria-live="polite"></div></div>`;
+  $$('[data-c]').forEach(x=>x.addEventListener('click',()=>{P.picked=it.choices[+x.dataset.c];$$('[data-c]').forEach(y=>y.setAttribute('aria-pressed',y===x))}));
+  const pin=$('#pin');if(pin){pin.addEventListener('keydown',e=>{if(e.key==='Enter')checkPrac()})}
+  $('#pcheck').addEventListener('click',checkPrac);$('#phint').addEventListener('click',()=>{const h=hintOf(it);$('#pfb').className='fb';$('#pfb').textContent=h;say(h,hintLang(),true)});
+  const mic=$('#pmic');if(mic)mic.addEventListener('click',()=>{try{cap.dict.start().catch(()=>{})}catch(e){}})}
+const hintLang=()=>P.subject==='english'||isEn()?'en':'zh';
+const hintOf=it=>hintLang()==='en'?(it.hint_en||it.hint_zh||''):(it.hint_zh||it.hint_en||'');
+function checkPrac(){const it=P.items[P.i];if(!it)return;const val=it.choices.length?P.picked:($('#pin')?.value||'');if(!String(val).trim())return;const fb=$('#pfb');const good=rightAnswer(it,val);
+  if(good){P.res[P.i]=P.res[P.i]===undefined;const p=PRAISE[isEn()?'en':'zh'];const m=p[Math.floor(Math.random()*p.length)];fb.className='fb ok';fb.textContent=m;say(m,isEn()?'en':'zh',true);finishQ(it,val,P.res[P.i]);return}
+  P.tries++;if(P.tries<2){P.res[P.i]=false;fb.className='fb bad';const m=t('wrong1')+hintOf(it);fb.textContent=m;say(m,hintLang(),true);return}
+  P.res[P.i]=false;fb.className='fb bad';const m=t('wrong2')+it.answer;fb.textContent=m;say(m,hintLang(),true);finishQ(it,val,false)}
+function finishQ(it,val,first){save({source:'practice',subject:P.subject,skill:P.skill,question:String(qText(it)),student:String(val),correct:String(it.answer),right:!!first,err:first?'':'careless',day:today(),level:it.level||0});
+  const b=document.createElement('button');b.className='btn pri';b.textContent=t('next');b.addEventListener('click',()=>{P.i++;P.tries=0;P.picked='';renderPrac();const n=P.items[P.i];if(n)say(qText(n),P.subject==='english'||isEn()?'en':'zh',true)});$('#pcheck').replaceWith(b);b.focus()}
+$('#pagain').addEventListener('click',()=>makeSet({subject:P.subject,skill:P.skill}));
+$('#pprint').addEventListener('click',async()=>{if(!cap.dl)return;const html=sheet();try{await cap.dl.save({filename:('练习卷 '+P.skill).replace(/[^\p{L}\p{N} ._-]/gu,'').trim()+'.html',data:html})}catch(e){}});
+function sheet(){const L=P.subject==='english'||isEn();const q=P.items.map((it,k)=>`<li><p>${esc(L?(it.q_en||it.q_zh):(it.q_zh||it.q_en))}</p>${!L||!it.q_zh||P.subject!=='english'?'':`<p class=s>${esc(it.q_zh)}</p>`}${it.choices.length?`<p>${it.choices.map(c=>'○ '+esc(c)).join('&emsp;&emsp;')}</p>`:'<p class=l>答：________________</p>'}</li>`).join('');
+  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>${esc(P.skill)}</title><style>@page{size:A4;margin:18mm}body{font:18px/1.7 "PingFang SC","Microsoft YaHei",sans-serif;color:#222}h1{font-size:26px;margin:0}.m{display:flex;gap:40px;margin:8px 0 18px;font-size:16px}li{margin:0 0 22px;padding-bottom:10px;border-bottom:1px dashed #bbb}.s{color:#666;font-size:15px;margin:0}.l{color:#999}.k{page-break-before:always}</style></head><body><h1>${esc(P.skill)} · 练习卷</h1><div class="m"><span>姓名：${esc(S.name)||'__________'}</span><span>日期：${esc(today())}</span><span>得分：______</span></div><ol>${q}</ol><div class="k"><h1>答案</h1><ol>${P.items.map(it=>`<li>${esc(it.answer)}</li>`).join('')}</ol></div></body></html>`}
+function renderSkillPick(){$('#skillpick').innerHTML=['math','english'].map(s=>SKILLS[s].map(k=>`<button class="btn sm" data-sk="${esc(s)}|${esc(k)}">${esc(k)}</button>`).join('')).join('');
+  $$('[data-sk]').forEach(b=>b.addEventListener('click',()=>{const [s,k]=b.dataset.sk.split('|');makeSet({subject:s,skill:k})}))}
+
+/* ---------- memory & parents ---------- */
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+let seq=0;
+async function save(a){a.ts=Date.now();a.id='a'+a.ts+'_'+(seq++);attempts.unshift(a);if(tab==='parent')renderParent();if(!cap.db||!cap.uid)return;try{await cap.db.collection('data/users/'+cap.uid+'/lists/attempts').doc(a.id).set(a)}catch(e){}}
+function sampleAttempts(){const out=[],sk=[['20以内的进位加法',.62,26],['比大小（>、<、=）',.7,10],['11～20的认识',.9,20],['颜色 Colours',.86,14],['自然拼读 Phonics',.67,12],['6～10的认识和加减法',.95,22]];let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  const d0=new Date();sk.forEach(([k,p,n])=>{for(let i=0;i<n;i++){const d=new Date(d0);d.setDate(d.getDate()-Math.floor(rnd()*14));const r=rnd()<p;out.push({skill:k,right:r,err:r?'':['careless','concept','careless','reading','spelling'][Math.floor(rnd()*5)],day:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),question:k.includes('加')?'8 + 5 =':k.includes('比')?'9 ○ 6 + 4':k.includes('Phon')?'c _ t (a / o / u)':'—',student:'12',correct:'13',subject:/[A-Za-z]/.test(k)?'english':'math'})}});return out}
+function renderParent(){const real=attempts.length>0,A=real?attempts:sampleAttempts();$('#snote').textContent=real?'':t('sampleStats');
+  const n=A.length,ok=A.filter(a=>a.right).length;const days=new Set(A.map(a=>a.day));const lim=new Date();lim.setDate(lim.getDate()-13);const d14=[...days].filter(d=>new Date(d+'T12:00')>=lim).length;
+  const by={};A.forEach(a=>{const k=a.skill||'—';(by[k]=by[k]||{n:0,ok:0,sub:a.subject||'math'}).n++;if(a.right)by[k].ok++});const rows=Object.entries(by).map(([k,v])=>({k,...v,p:v.ok/v.n})).sort((a,b)=>a.p-b.p);
+  $('#kpis').innerHTML=[[n,t('total')],[n?Math.round(ok/n*100)+'%':'—',t('acc')],[d14,t('days')],[rows[0]?rows[0].k:'—',t('weakest')]].map(([v,l])=>`<div class="kpi"><b style="${String(v).length>6?'font-size:20px;white-space:normal':''}">${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  $('#skbars').innerHTML=rows.map((r,i)=>`<div class="sk ${r.p<0.75?'weak':''}"><span>${esc(r.k)}</span><span class="tr"><i style="width:${Math.round(r.p*100)}%"></i></span><span class="v">${Math.round(r.p*100)}% · ${r.n}${isEn()?'':'题'} ${i<3&&r.p<0.9?`<button class="btn sm" data-ps="${esc(r.sub)}|${esc(r.k)}">${esc(t('practiceThis'))}</button>`:''}</span></div>`).join('');
+  $$('[data-ps]').forEach(b=>b.addEventListener('click',()=>{const [s,k]=b.dataset.ps.split('|');makeSet({subject:s,skill:k})}));
+  const ec={};A.filter(a=>!a.right&&a.err).forEach(a=>ec[a.err]=(ec[a.err]||0)+1);$('#errs').innerHTML=Object.entries(ec).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="chip">${esc((ERR[k]||[k,k])[isEn()?1:0])} × ${v}</span>`).join('')||'—';
+  $('#mists').innerHTML=A.filter(a=>!a.right).slice(0,6).map(a=>`<div class="mist"><b>${esc(a.question)}</b> · ${esc(t('wrote'))} ${esc(a.student)} · ${esc(t('should'))} ${esc(a.correct)}</div>`).join('')||'—'}
+function fillSettings(){$('#s-name').value=S.name||'';$('#s-tutor').value=S.tutor||'';$('#s-voice').value=S.voice;$('#s-rate').value=S.rate;$('#s-limit').value=S.limit||0;$('#s-lang').value=S.lang}
+let saveT;function saveSettings(){clearTimeout(saveT);saveT=setTimeout(async()=>{if(!cap.db||!cap.uid)return;try{await cap.db.collection('data/users/'+cap.uid).doc('settings').set({...S});$('#ssaved').textContent=t('saved')}catch(e){}},600)}
+[['#s-name','name'],['#s-tutor','tutor'],['#s-voice','voice'],['#s-rate','rate'],['#s-limit','limit'],['#s-lang','lang']].forEach(([id,k])=>$(id).addEventListener('change',e=>{let v=e.target.value;if(k==='rate')v=+v;if(k==='limit')v=Math.max(0,parseInt(v,10)||0);S[k]=v;saveSettings();if(k==='lang')applyLang();if(k==='tutor')say(hello(),isEn()?'en':'zh',false)}));
+
+/* ---------- tabs, language, time ---------- */
+function go(v){tab=v;[['check','#t-check','#v-check'],['prac','#t-prac','#v-prac'],['parent','#t-parent','#v-parent']].forEach(([k,b,s])=>{$(b).setAttribute('aria-selected',k===v);$(s).hidden=k!==v});if(v==='parent')renderParent()}
+$('#t-check').addEventListener('click',()=>go('check'));$('#t-prac').addEventListener('click',()=>go('prac'));$('#t-parent').addEventListener('click',()=>go('parent'));
+function applyLang(){document.documentElement.lang=isEn()?'en':'zh-CN';$$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$('#lz').setAttribute('aria-pressed',!isEn());$('#le').setAttribute('aria-pressed',isEn());$('#appname').textContent=isEn()?'Cat homework tutor':'喵老师作业辅导';fillSettings();renderCheck();renderPrac();if(tab==='parent')renderParent();say(hello(),'zh',false)}
+$('#lz').addEventListener('click',()=>{S.lang='zh';applyLang();saveSettings()});$('#le').addEventListener('click',()=>{S.lang='en';applyLang();saveSettings()});
+const start=Date.now();setInterval(()=>{const lim=+S.limit||0;const over=lim>0&&(Date.now()-start)/60000>=lim;const box=$('#timeup');if(over&&box.hidden){box.hidden=false;say(t('timeUp'),isEn()?'en':'zh',true)}if(!over)box.hidden=true},30000);
+
+renderSkillPick();applyLang();
+
+/* ---------- connect to Claude ---------- */
+const use=n=>window.claude&&window.claude.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+const within=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
+use('sample').then(async s=>{cap.sample=s;if(s){try{cap.img=!!((await s.limits())||{}).images}catch(e){}}});
+use('tts').then(x=>{cap.tts=x;if(x)x.onState(({state})=>cat.classList.toggle('talk',state==='speaking'))});
+use('downloads').then(x=>{cap.dl=x;$('#pprint').hidden=!x});
+use('dictation').then(x=>{cap.dict=x;if(x){x.onFinal(({text})=>{const p=$('#pin');if(p){const n=toNum(text);p.value=n!==null?n:text;checkPrac()}})}if(tab==='prac')renderPrac()});
+(async()=>{const [db,user]=await Promise.all([use('db'),use('user')]);if(!db||!user)return;cap.db=db;try{cap.uid=await user.id()}catch(e){return}if(!cap.uid)return;
+  const col=db.collection('data/users/'+cap.uid+'/lists/attempts');
+  const snap=await within((async()=>{try{return await col.orderBy('ts','desc').limit(800).get()}catch(e){return await col.get()}})().catch(()=>null),10000);
+  if(snap&&snap.docs){const got=snap.docs.map(d=>d.data());const ids=new Set(attempts.map(a=>a.id));attempts=attempts.concat(got.filter(a=>!ids.has(a.id))).sort((a,b)=>b.ts-a.ts)}
+  const st=await within(db.collection('data/users/'+cap.uid).doc('settings').get().catch(()=>null),10000);if(st&&st.exists){Object.assign(S,st.data());applyLang()}else if(tab==='parent')renderParent()})();
+}
+</script>
+</body>
+</html>
