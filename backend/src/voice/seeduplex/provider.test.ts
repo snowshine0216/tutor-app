@@ -6,7 +6,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const opts = { instructions: '你是喵老师', voice: 'zh_female_vv_uranus_bigtts', speed: -10 };
 let stops: Array<() => Promise<void>> = [];
 afterEach(async () => { await Promise.all(stops.map((s) => s())); stops = []; });
-const fake = async (script?: FakeScript) => { const f = await startFakeSeeduplex(script); stops.push(f.stop); return f; };
+const fake = async (script?: FakeScript, o?: { acceptDelayMs?: number }) => { const f = await startFakeSeeduplex(script, o); stops.push(f.stop); return f; };
 
 describe('seeduplexProvider', () => {
   it('opens a session with persona, voice and speed; sends the key only as a header', async () => {
@@ -103,5 +103,61 @@ describe('seeduplexProvider', () => {
     const f = await fake(script);
     await expect(seeduplexProvider({ apiKey: 'k', url: f.url }).open(opts, {})).rejects.toThrow(/InvalidSpeaker/);
     expect(f.connections()).toBe(1);
+  });
+  it('a handshake slower than the open timeout never becomes an orphaned paid session', async () => {
+    const f = await fake(defaultScript, { acceptDelayMs: 120 });
+    await expect(seeduplexProvider({ apiKey: 'k', url: f.url, openTimeoutMs: 30 }).open(opts, {})).rejects.toThrow(/in time/);
+    await sleep(300);
+    expect(f.types()).not.toContain('session.create');
+  });
+  it('a 4xx error after the session opened is reported once and ends it: a later drop does not reconnect', async () => {
+    const script: FakeScript = (ev, reply, socket) => {
+      if (ev.type !== 'session.create') return;
+      reply({ type: 'session.created', session: { id: 'sess-1' } });
+      setTimeout(() => reply({ type: 'error', error: { code: '45000002', message: 'BadRequest' } }), 10);
+      setTimeout(() => socket.close(), 40);
+    };
+    const f = await fake(script);
+    const errors: string[] = [];
+    await seeduplexProvider({ apiKey: 'k', url: f.url }).open({ ...opts, muted: true }, { error: (m) => errors.push(m) });
+    await sleep(200);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/BadRequest/);
+    expect(f.connections()).toBe(1);
+  });
+  it('a second 5xx while reconnecting is retried, not swallowed', async () => {
+    const script: FakeScript = (ev, reply, socket, conn) => {
+      if (ev.type === 'session.create' && conn === 0) {
+        reply({ type: 'session.created', session: { id: 'sess-1' } });
+        setTimeout(() => { reply({ type: 'error', error: { code: '55000001', message: 'ServerError' } }); socket.close(); }, 10);
+        return;
+      }
+      if (ev.type === 'session.create' && conn === 1) return reply({ type: 'error', error: { code: '55000001', message: 'ServerError' } });
+      defaultScript(ev, reply, socket, conn);
+    };
+    const f = await fake(script);
+    const errors: string[] = [];
+    const s = await seeduplexProvider({ apiKey: 'k', url: f.url }).open({ ...opts, muted: true }, { error: (m) => errors.push(m) });
+    await sleep(250);
+    expect(f.connections()).toBe(3);
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+  it('the reconnect budget refills once a session is back, so a long lesson survives several brief drops', async () => {
+    const script: FakeScript = (ev, reply, socket, conn) => {
+      if (ev.type === 'session.create' && conn < 4) {
+        reply({ type: 'session.created', session: { id: 'sess-1' } });
+        setTimeout(() => { reply({ type: 'error', error: { code: '55000001', message: 'ServerError' } }); socket.close(); }, 15);
+        return;
+      }
+      defaultScript(ev, reply, socket, conn);
+    };
+    const f = await fake(script);
+    const errors: string[] = [];
+    const s = await seeduplexProvider({ apiKey: 'k', url: f.url }).open({ ...opts, muted: true }, { error: (m) => errors.push(m) });
+    await sleep(400);
+    expect(f.connections()).toBe(5);
+    expect(errors).toEqual([]);
+    await s.close();
   });
 });

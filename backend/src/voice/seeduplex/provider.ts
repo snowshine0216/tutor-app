@@ -30,7 +30,7 @@ const dispatch = (ev: ServerEvent, on: Partial<VoiceEvents>) => {
   }
 };
 
-export const seeduplexProvider = (cfg: { apiKey: string; url?: string }): VoiceProvider => ({
+export const seeduplexProvider = (cfg: { apiKey: string; url?: string; openTimeoutMs?: number }): VoiceProvider => ({
   id: 'doubao',
   model: `seeduplex-${SEEDUPLEX_MODEL}`,
   open: (o: VoiceOpen, on: Partial<VoiceEvents>) => new Promise<VoiceSession>((resolve, reject) => {
@@ -41,8 +41,7 @@ export const seeduplexProvider = (cfg: { apiKey: string; url?: string }): VoiceP
     let closing = false;
     let opened = false;
     let reconnects = 0;
-    let reconnecting = false;
-    let generation = 0; // which connection is current: a late close from an old socket must not reconnect again
+    let generation = 0; // which connection is current: events and closes from any older socket are ignored
     let timer: ReturnType<typeof setTimeout> | undefined;
     let awaitingUsage = false; // a reply is out but its response.done has not come yet
     let usageArrived: () => void = () => undefined;
@@ -71,26 +70,37 @@ export const seeduplexProvider = (cfg: { apiKey: string; url?: string }): VoiceP
       },
     };
 
+    // Drops the current socket; bumping the generation first makes its close (and any late event) a no-op.
+    const drop = () => {
+      generation += 1;
+      const old = conn;
+      conn = null;
+      void old?.close(500);
+    };
+
+    // Fatal: the session is over. Nothing may reconnect afterwards (a reconnect would be an orphaned paid session).
     const fail = (message: string) => {
+      if (closing) return;
+      closing = true;
       pacer.stop();
       clearTimeout(timer);
-      if (opened) return on.error?.(message);
-      void conn?.close(500);
-      reject(new Error(message));
+      drop();
+      if (opened) on.error?.(message);
+      else reject(new Error(message));
     };
 
     const reconnect = async () => {
-      if (closing || reconnecting) return;
+      if (closing) return;
       if (reconnects >= MAX_RECONNECTS) return fail('voice connection lost');
-      reconnecting = true;
       reconnects += 1;
-      try { await connect(); } catch (e) { reconnecting = false; return fail((e as Error).message); }
+      drop();
+      try { await connect(); } catch (e) { fail((e as Error).message); }
     };
 
     const onEvent = (ev: ServerEvent) => {
       if (ev.kind === 'session') {
         sessionId = ev.sessionId ?? sessionId;
-        reconnecting = false;
+        reconnects = 0;
         if (muted) send(mute());
         if (!opened) { opened = true; clearTimeout(timer); resolve(session); }
         return;
@@ -103,14 +113,18 @@ export const seeduplexProvider = (cfg: { apiKey: string; url?: string }): VoiceP
 
     const connect = async () => {
       const mine = ++generation;
-      conn = await connectSeeduplex({
-        apiKey: cfg.apiKey, url: cfg.url, onEvent,
-        onClose: () => { if (mine === generation && !closing && opened) void reconnect(); },
+      const current = () => mine === generation && !closing;
+      const c = await connectSeeduplex({
+        apiKey: cfg.apiKey, url: cfg.url,
+        onEvent: (ev) => { if (mine === generation) onEvent(ev); }, // still current while closing: the late usage arrives then
+        onClose: () => { if (current() && opened) void reconnect(); },
       });
+      if (!current()) return void c.close(500); // timed out or closed while the handshake was in flight
+      conn = c;
       send(sessionCreate({ ...o, sessionId }));
     };
 
-    timer = setTimeout(() => { if (!opened) fail('voice session did not start in time'); }, OPEN_TIMEOUT_MS);
+    timer = setTimeout(() => { if (!opened) fail('voice session did not start in time'); }, cfg.openTimeoutMs ?? OPEN_TIMEOUT_MS);
     connect().catch((e) => fail((e as Error).message));
   }),
 });

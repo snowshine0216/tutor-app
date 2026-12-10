@@ -24,8 +24,11 @@ export const defaultScript: FakeScript = (ev, reply) => {
   if (ev.type === 'session.close') reply({ type: 'session.closed' });
 };
 
-export const startFakeSeeduplex = async (script: FakeScript = defaultScript) => {
-  const wss = new WebSocketServer({ port: 0 });
+export const startFakeSeeduplex = async (script: FakeScript = defaultScript, o: { acceptDelayMs?: number } = {}) => {
+  const verifyClient = o.acceptDelayMs
+    ? (_: unknown, done: (ok: boolean) => void) => { setTimeout(() => done(true), o.acceptDelayMs); }
+    : undefined;
+  const wss = new WebSocketServer({ port: 0, verifyClient });
   await new Promise<void>((r) => wss.once('listening', () => r()));
   const received: Ev[] = [];
   const headers: Array<Record<string, unknown>> = [];
