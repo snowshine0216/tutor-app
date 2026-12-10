@@ -11,6 +11,7 @@ import { usageRoutes } from './routes/usage';
 import { practiceRoutes } from './routes/practice';
 import { memoryRoutes } from './routes/memory';
 import { traceRoutes } from './routes/trace';
+import { voiceRoutes } from './routes/voice';
 
 const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
@@ -34,6 +35,7 @@ export const buildServer = async (deps: AppDeps, opts: ServerOptions = {}): Prom
   practiceRoutes(app, deps);
   memoryRoutes(app, deps);
   traceRoutes(app, deps);
+  voiceRoutes(app, deps);
   if (opts.serveWeb) await registerWeb(app);
   return app;
 };

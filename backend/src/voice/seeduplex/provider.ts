@@ -1,0 +1,105 @@
+// Seeduplex behind the VoiceProvider interface: session.create with the persona, paced mic audio, mute,
+// barge-in, read-aloud, usage, the close handshake, and reconnect on 5xx (docs/vendor/doubao-seeduplex-must-read.md).
+import type { VoiceEvents, VoiceOpen, VoiceProvider, VoiceSession } from '../types';
+import { makePacer } from '../pacer';
+import { connectSeeduplex, type SeeduplexConn } from './client';
+import {
+  SEEDUPLEX_MODEL, audioAppend, mute, responseCancel, sayText, sessionCreate, unmute, voiceUsage, type ServerEvent,
+} from './events';
+
+const OPEN_TIMEOUT_MS = 10_000;
+const MAX_RECONNECTS = 3;
+
+const errorCode = (ev: ServerEvent) => String(((ev.raw.error ?? {}) as Record<string, unknown>).code ?? '');
+const isServerError = (code: string) => code.startsWith('5');
+
+// Routes one server event to the listener callbacks (pure dispatch, no state).
+const dispatch = (ev: ServerEvent, on: Partial<VoiceEvents>) => {
+  switch (ev.kind) {
+    case 'audio': return on.audio?.(ev.pcm);
+    case 'userText': return on.userText?.(ev.text, ev.final);
+    case 'userSpeechStarted': return on.speechStarted?.();
+    case 'botText': return on.botText?.(ev.text, false);
+    case 'botTextDone': return on.botText?.(ev.text, true);
+    case 'audioDone': return on.audioDone?.();
+    case 'toolCalls': return on.toolCalls?.(ev.calls);
+    case 'responseDone': return ev.usage ? on.usage?.(voiceUsage(ev.usage)) : undefined;
+    default: return undefined;
+  }
+};
+
+export const seeduplexProvider = (cfg: { apiKey: string; url?: string }): VoiceProvider => ({
+  id: 'doubao',
+  model: `seeduplex-${SEEDUPLEX_MODEL}`,
+  open: (o: VoiceOpen, on: Partial<VoiceEvents>) => new Promise<VoiceSession>((resolve, reject) => {
+    // I/O edge: connection state for this one session lives in this closure.
+    let conn: SeeduplexConn | null = null;
+    let sessionId: string | undefined;
+    let muted = Boolean(o.muted);
+    let closing = false;
+    let opened = false;
+    let reconnects = 0;
+    let reconnecting = false;
+    let generation = 0; // which connection is current: a late close from an old socket must not reconnect again
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const send = (ev: object) => conn?.send(ev);
+    const pacer = makePacer((p) => send(audioAppend(p)));
+    pacer.setMuted(muted);
+
+    const session: VoiceSession = {
+      sendAudio: (pcm) => pacer.push(pcm),
+      setMuted: (m) => { muted = m; pacer.setMuted(m); send(m ? mute() : unmute()); },
+      interrupt: () => send(responseCancel()),
+      say: (text) => send(sayText(text)),
+      sendRaw: send,
+      sessionId: () => sessionId,
+      close: async () => {
+        closing = true;
+        pacer.stop();
+        await conn?.close();
+        on.closed?.();
+      },
+    };
+
+    const fail = (message: string) => {
+      pacer.stop();
+      clearTimeout(timer);
+      if (opened) return on.error?.(message);
+      void conn?.close(500);
+      reject(new Error(message));
+    };
+
+    const reconnect = async () => {
+      if (closing || reconnecting) return;
+      if (reconnects >= MAX_RECONNECTS) return fail('voice connection lost');
+      reconnecting = true;
+      reconnects += 1;
+      try { await connect(); } catch (e) { reconnecting = false; return fail((e as Error).message); }
+    };
+
+    const onEvent = (ev: ServerEvent) => {
+      if (ev.kind === 'session') {
+        sessionId = ev.sessionId ?? sessionId;
+        reconnecting = false;
+        if (muted) send(mute());
+        if (!opened) { opened = true; clearTimeout(timer); resolve(session); }
+        return;
+      }
+      if (ev.kind === 'error') return isServerError(errorCode(ev)) ? void reconnect() : fail(ev.message);
+      dispatch(ev, on);
+    };
+
+    const connect = async () => {
+      const mine = ++generation;
+      conn = await connectSeeduplex({
+        apiKey: cfg.apiKey, url: cfg.url, onEvent,
+        onClose: () => { if (mine === generation && !closing && opened) void reconnect(); },
+      });
+      send(sessionCreate({ ...o, sessionId }));
+    };
+
+    timer = setTimeout(() => { if (!opened) fail('voice session did not start in time'); }, OPEN_TIMEOUT_MS);
+    connect().catch((e) => fail((e as Error).message));
+  }),
+});

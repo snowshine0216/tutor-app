@@ -17,5 +17,5 @@ export const fillDays = (since: number, now: Date, days: readonly DaySum[]): Day
 export const barPct = (v: number, max: number) => (max > 0 ? (v / max) * 100 : 0);
 
 export const PURPOSE_ZH: Record<string, string> = {
-  grade: '批改作业', regrade: '确认后重判', practice: '出练习题', voice: '语音聊天', lab: '识别测试', ping: '模型测试',
+  grade: '批改作业', regrade: '确认后重判', practice: '出练习题', voice: '语音聊天', lab: '识别测试', ping: '模型测试', speak: '朗读',
 };

@@ -1,8 +1,10 @@
-// The cat + speech bubble, shared by every page. Speech uses the browser until the Talk session (T19) exists.
+// The cat + speech bubble, shared by every page. Spoken lines use Doubao read-aloud (or the browser voice, per Settings).
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getSettings, type Settings } from './api';
 import type { CatMood } from './components/Cat';
 import { t, type Lang } from './i18n';
+import { readAloud } from './voice/playback';
+import type { ReadAloud } from './voice/reader';
 
 type SayOpts = { speak?: boolean; lang?: Lang };
 export type Tutor = {
@@ -13,25 +15,12 @@ export type Tutor = {
 
 const TutorCtx = createContext<Tutor | null>(null);
 
-const speak = (text: string, lang: Lang, onStart: () => void, onEnd: () => void) => {
-  const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
-  if (!synth || !text) return;
-  synth.cancel();
-  const u = new SpeechSynthesisUtterance(text.slice(0, 1500));
-  u.lang = lang === 'en' ? 'en-US' : 'zh-CN';
-  u.rate = 0.9;
-  u.onstart = onStart;
-  u.onend = onEnd;
-  u.onerror = onEnd;
-  synth.speak(u);
-};
-
 export const TutorProvider = ({ children }: { children: ReactNode }) => {
-  const [prefs, setPrefs] = useState({ lang: 'zh' as Lang, tutorName: '喵老师', childName: '' });
+  const [prefs, setPrefs] = useState({ lang: 'zh' as Lang, tutorName: '喵老师', childName: '', readAloud: 'doubao' as ReadAloud });
   const [bubble, setBubble] = useState('');
   const [mood, setMood] = useState<CatMood>('idle');
 
-  const applySettings = useCallback((s: Settings) => setPrefs({ lang: s.uiLang, tutorName: s.tutorName, childName: s.childName }), []);
+  const applySettings = useCallback((s: Settings) => setPrefs({ lang: s.uiLang, tutorName: s.tutorName, childName: s.childName, readAloud: s.readAloud }), []);
   useEffect(() => { getSettings().then(({ settings }) => applySettings(settings)).catch(() => undefined); }, [applySettings]);
 
   const hello = useMemo(() => {
@@ -41,8 +30,8 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
 
   const say = useCallback((text: string, opts: SayOpts = {}) => {
     setBubble(text);
-    if (opts.speak) speak(text, opts.lang ?? prefs.lang, () => setMood('talk'), () => setMood('idle'));
-  }, [prefs.lang]);
+    if (opts.speak) readAloud(text, opts.lang ?? prefs.lang, prefs.readAloud, () => setMood('talk'), () => setMood('idle'));
+  }, [prefs.lang, prefs.readAloud]);
   const think = useCallback((on: boolean) => setMood(on ? 'think' : 'idle'), []);
 
   const value = useMemo<Tutor>(() => ({ ...prefs, bubble: bubble || hello, mood, say, think, applySettings }), [prefs, bubble, hello, mood, say, think, applySettings]);

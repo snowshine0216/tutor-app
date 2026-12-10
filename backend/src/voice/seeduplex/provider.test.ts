@@ -1,0 +1,85 @@
+import { describe, it, expect, afterEach } from 'vitest';
+import { seeduplexProvider } from './provider';
+import { startFakeSeeduplex, defaultScript, type FakeScript } from './fake-server';
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const opts = { instructions: '你是喵老师', voice: 'zh_female_vv_uranus_bigtts', speed: -10 };
+let stops: Array<() => Promise<void>> = [];
+afterEach(async () => { await Promise.all(stops.map((s) => s())); stops = []; });
+const fake = async (script?: FakeScript) => { const f = await startFakeSeeduplex(script); stops.push(f.stop); return f; };
+
+describe('seeduplexProvider', () => {
+  it('opens a session with persona, voice and speed; sends the key only as a header', async () => {
+    const f = await fake();
+    const s = await seeduplexProvider({ apiKey: 'secret-key', url: f.url }).open(opts, {});
+    expect(f.received[0]).toMatchObject({ type: 'session.create', session: { instructions: '你是喵老师', audio: { output: { voice: 'zh_female_vv_uranus_bigtts', speed: -10 } } } });
+    expect(f.headers[0]['x-api-key']).toBe('secret-key');
+    expect(JSON.stringify(f.received)).not.toContain('secret-key');
+    expect(s.sessionId()).toBe('sess-1');
+    await s.close();
+  });
+  it('mic audio is re-paced into 20 ms appends; muting sends the mute event and stops the stream', async () => {
+    const f = await fake();
+    const s = await seeduplexProvider({ apiKey: 'k', url: f.url }).open(opts, {});
+    s.sendAudio(Buffer.alloc(640 * 3, 1));
+    await sleep(120);
+    const appends = f.received.filter((e) => e.type === 'input_audio_buffer.append');
+    expect(appends.length).toBeGreaterThanOrEqual(3);
+    expect(Buffer.from(String(appends[0].audio), 'base64').length).toBe(640);
+    s.setMuted(true);
+    await sleep(10);
+    const n = f.types().filter((t) => t === 'input_audio_buffer.append').length;
+    await sleep(80);
+    expect(f.types()).toContain('input_audio_mute.commit');
+    expect(f.types().filter((t) => t === 'input_audio_buffer.append').length).toBe(n);
+    await s.close();
+  });
+  it('emits audio, text and usage; close waits for session.closed', async () => {
+    const f = await fake();
+    const audio: Buffer[] = []; const usage: unknown[] = []; const texts: string[] = [];
+    const s = await seeduplexProvider({ apiKey: 'k', url: f.url }).open({ ...opts, muted: true }, {
+      audio: (b) => audio.push(b), usage: (u) => usage.push(u), botText: (t, done) => { if (done) texts.push(t); },
+    });
+    s.say('你好呀');
+    await sleep(60);
+    expect(Buffer.concat(audio).length).toBe(960);
+    expect(texts).toEqual(['你好呀']);
+    expect(usage).toEqual([{ inputText: 100, inputAudio: 20, cachedText: 0, cachedAudio: 0, outputText: 10, outputAudio: 50 }]);
+    await s.close();
+    expect(f.types().at(-1)).toBe('session.close');
+  });
+  it('interrupt sends response.cancel', async () => {
+    const f = await fake();
+    const s = await seeduplexProvider({ apiKey: 'k', url: f.url }).open({ ...opts, muted: true }, {});
+    s.interrupt();
+    await sleep(20);
+    expect(f.types()).toContain('response.cancel');
+    await s.close();
+  });
+  it('a 5xx error reconnects and resumes the same session id', async () => {
+    const script: FakeScript = (ev, reply, socket, conn) => {
+      if (ev.type === 'session.create' && conn === 0) {
+        reply({ type: 'session.created', session: { id: 'sess-1' } });
+        setTimeout(() => { reply({ type: 'error', error: { code: '55000001', message: 'ServerError' } }); socket.close(); }, 10);
+        return;
+      }
+      defaultScript(ev, reply, socket, conn);
+    };
+    const f = await fake(script);
+    const errors: string[] = [];
+    const s = await seeduplexProvider({ apiKey: 'k', url: f.url }).open({ ...opts, muted: true }, { error: (m) => errors.push(m) });
+    await sleep(150);
+    expect(f.connections()).toBe(2);
+    expect(f.received.filter((e) => e.type === 'session.create')[1]).toMatchObject({ session: { id: 'sess-1' } });
+    expect(errors).toEqual([]);
+    await s.close();
+  });
+  it('a 4xx error is reported and not retried', async () => {
+    const script: FakeScript = (ev, reply) => {
+      if (ev.type === 'session.create') reply({ type: 'error', error: { code: '45000001', message: 'InvalidSpeaker' } });
+    };
+    const f = await fake(script);
+    await expect(seeduplexProvider({ apiKey: 'k', url: f.url }).open(opts, {})).rejects.toThrow(/InvalidSpeaker/);
+    expect(f.connections()).toBe(1);
+  });
+});

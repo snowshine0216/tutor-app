@@ -44,7 +44,7 @@ export const getLabStats = () => call<{ stats: Stat[] }>('/api/lab/stats');
 export type Settings = {
   grading: Choice; practice: Choice; voice: string; speed: number;
   childName: string; tutorName: string; uiLang: 'zh' | 'en'; dailyLimitMin: number; fxRate: number; monthlyBudgetCny: number;
-  cacheGrading: boolean;
+  cacheGrading: boolean; readAloud: 'doubao' | 'browser';
 };
 export type Voice = { id: string; label: string; lang: 'zh' | 'en' };
 export type SettingsResponse = { settings: Settings; voices: Voice[]; efforts: Effort[]; models: ModelInfo[] };
@@ -108,3 +108,9 @@ export const getTrace = (id: number) => call<TraceDetail>(`/api/trace/${id}`);
 export const traceImageUrl = (name: string) => `/api/trace/image/${name}`;
 export const replayTrace = (id: number) => post<{ reply: string; model: string }>(`/api/trace/${id}/replay`, {});
 export const clearTraces = () => call<{ calls: number; photos: number }>('/api/trace', { method: 'DELETE' });
+
+export const speakAudio = async (text: string): Promise<Blob> => {
+  const res = await fetch('/api/speak', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({})));
+  return res.blob();
+};

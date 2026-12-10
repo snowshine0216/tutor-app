@@ -7,8 +7,12 @@ describe('settings defaults (SPEC §4.3)', () => {
       grading: { provider: 'qwen', effort: 'low' }, practice: { provider: 'deepseek', effort: 'low' },
       voice: 'zh_female_vv_uranus_bigtts', speed: -10,
       childName: '', tutorName: '喵老师', uiLang: 'zh', dailyLimitMin: 0, fxRate: 7.1, monthlyBudgetCny: 0,
-      cacheGrading: false,
+      cacheGrading: false, readAloud: 'doubao',
     });
+  });
+  it('read-aloud can be switched to the free browser voice', () => {
+    expect(applyPatch(DEFAULT_SETTINGS, { readAloud: 'browser' })).toMatchObject({ ok: true, settings: { readAloud: 'browser' } });
+    expect(applyPatch(DEFAULT_SETTINGS, { readAloud: 'robot' }).ok).toBe(false);
   });
   it('offers the 11 curated voices, Vivi first, none from cartoons', () => {
     expect(VOICES).toHaveLength(11);

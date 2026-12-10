@@ -63,6 +63,12 @@ export const Settings = () => {
 
       <h3>声音</h3>
       <div className="row">
+        <label>朗读声音
+          <select value={s.readAloud} onChange={(e) => save({ readAloud: e.target.value as 'doubao' | 'browser' })}>
+            <option value="doubao">豆包（好听，每句新话约 ¥0.05–0.10，重复的话免费）</option>
+            <option value="browser">浏览器（免费，声音生硬）</option>
+          </select>
+        </label>
         <label>老师的声音
           <select value={s.voice} onChange={(e) => save({ voice: e.target.value })}>
             <optgroup label="中文">{voices('zh').map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}</optgroup>

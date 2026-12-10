@@ -32,6 +32,7 @@ const FIELDS = {
   fxRate: z.number().gt(0).max(100),
   monthlyBudgetCny: z.number().min(0).max(100000),
   cacheGrading: z.boolean(),
+  readAloud: z.enum(['doubao', 'browser']), // 豆包 voice (≈¥0.05–0.10 per new sentence, cached) or the free browser voice
 };
 
 export const settingsSchema = z.strictObject(FIELDS);
@@ -41,7 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   grading: DEFAULT_BRAIN.grading, practice: DEFAULT_BRAIN.practice,
   voice: 'zh_female_vv_uranus_bigtts', speed: -10,
   childName: '', tutorName: '喵老师', uiLang: 'zh', dailyLimitMin: 0, fxRate: 7.1, monthlyBudgetCny: 0,
-  cacheGrading: false,
+  cacheGrading: false, readAloud: 'doubao',
 };
 
 export type PatchResult = { ok: true; settings: Settings } | { ok: false; fields: Record<string, string> };
