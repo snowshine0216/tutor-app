@@ -6,7 +6,7 @@ import { cacheKey, type GradeCache } from './cache';
 import type { ImageInput } from './types';
 
 export type GradeResult = {
-  worksheetId: string; subject: 'math' | 'english'; title: string; items: GradedItem[]; model: string; cached: boolean;
+  worksheetId: string; subject: 'math' | 'english'; title: string; items: GradedItem[]; skipped: string[]; model: string; cached: boolean;
 };
 type GradeInput = { image: ImageInput; subject: GradeSubject; purpose?: string; worksheetId?: string; cache?: GradeCache };
 
@@ -22,7 +22,7 @@ export const gradePhoto = async (d: BrainDeps, input: GradeInput): Promise<Grade
   if (!reply.items.length) throw new FriendlyError('no_items', 'No questions found in the photo');
   if (key && !hit) input.cache?.put(key, reply, { model: d.provider.model, effort: d.effort, ts: d.now().getTime() });
   // Cached replies are re-verified too, so calculator fixes always apply.
-  return { worksheetId, subject: reply.subject, title: reply.title, items: reply.items.map(verifyItem), model: d.provider.model, cached: Boolean(hit) };
+  return { worksheetId, subject: reply.subject, title: reply.title, items: reply.items.map(verifyItem), skipped: reply.skipped ?? [], model: d.provider.model, cached: Boolean(hit) };
 };
 
 export const regrade = (d: BrainDeps, input: { items: RegradeInput[]; worksheetId: string }): Promise<RegradeResult[]> =>

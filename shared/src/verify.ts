@@ -94,9 +94,34 @@ const wrongType = (it: GradedItem) =>
 // (2026-12-10: "(19-7-1)÷2" = 5.5 for a 移多补少 word problem), so the calculator must not use it.
 export const plausible = (truth: number | Cmp): boolean => typeof truth !== 'number' || (Number.isInteger(truth) && truth >= 0);
 
+const isBlank = (s: unknown) => String(s ?? '').trim() === '';
+
+// "19-7=12" → true; "19-7=11" → false; not an equation → null.
+export const equationTrue = (s: unknown): boolean | null => {
+  const sides = String(s ?? '').replace(/＝/g, '=').split('=');
+  if (sides.length !== 2) return null;
+  const l = evalExpr(sides[0]), r = evalExpr(sides[1]);
+  return l === null || r === null ? null : Math.abs(l - r) < 1e-9;
+};
+
+const verifyEquation = (it: GradedItem): GradedItem => {
+  const ok = equationTrue(it.student_answer);
+  if (ok === null) return it;
+  if (ok) return { ...it, verified: true }; // arithmetic is true; whether it is the right step stays the model's call
+  return { ...it, verified: true, is_correct: false, calcFixed: it.is_correct ? true : it.calcFixed, error_type: 'careless' };
+};
+
+const DECIMAL = /\d+\.\d+/;
+
 export const verifyItem = (input: GradedItem): GradedItem => {
   const it = input.error_type === 'none' ? { ...input, error_type: '' } : { ...input };
   const truth = truthOf(it.check);
+  if (truth === null && DECIMAL.test(String(it.correct_answer ?? ''))) return { ...it, suspect: true };
+  if (isBlank(it.student_answer)) {
+    const known = truth !== null && plausible(truth);
+    return { ...it, is_correct: false, error_type: 'blank', correct_answer: known ? String(truth) : it.correct_answer };
+  }
+  if (it.check?.kind === 'equation') return verifyEquation(it);
   if (truth === null || !it.check) return it;
   if (!plausible(truth)) return { ...it, suspect: true };
   const ok = isRight(it.check, it.student_answer, truth);
@@ -144,3 +169,8 @@ export const fixItem = (x: RawPractice): PracticeItem | null => {
 // SPEC §4.1: readings below this confidence are shown yellow and confirmed before marking.
 export const CONFIRM_BELOW = 0.75;
 export const needsConfirm = (it: { read_confidence?: number }): boolean => (it.read_confidence ?? 0) < CONFIRM_BELOW;
+
+// What the child sees: ✓ right, ✗ wrong, grey "not written yet", or "?" for a grown-up.
+export type ItemStatus = 'right' | 'wrong' | 'blank' | 'suspect';
+export const itemStatus = (it: GradedItem): ItemStatus =>
+  it.suspect ? 'suspect' : isBlank(it.student_answer) ? 'blank' : it.is_correct ? 'right' : 'wrong';

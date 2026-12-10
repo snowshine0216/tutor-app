@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { GradedItem } from '@tutor/shared';
-import { itemClass, applyEdits, mergeRegrade, explainText, allRight, practiceSeed, practiceFromCheck, homeworkAttempts } from './view';
+import { itemClass, applyEdits, mergeRegrade, explainText, allRight, practiceSeed, practiceFromCheck, homeworkAttempts, markOf, showQuestion, skippedNote } from './view';
 
 const arith = (p: Partial<GradedItem>): GradedItem => ({
   n: 1, question: '8 + 5 =', student_answer: '12', correct_answer: '13', is_correct: false,
@@ -96,5 +96,31 @@ describe('homeworkAttempts', () => {
       { source: 'homework', subject: 'math', skill: '进位加法', question: '8 + 5 =', student: '12', correct: '13', right: false, err: 'careless', worksheetId: 'w1' },
       { source: 'homework', subject: 'math', skill: '加法', question: '8 + 5 =', student: '13', correct: '13', right: true, err: '', worksheetId: 'w1' },
     ]);
+  });
+});
+
+describe('blank answers and multi-step questions', () => {
+  const blank = arith({ student_answer: '', error_type: 'blank' });
+  it('a blank answer is grey "not written yet", never a red cross', () => {
+    expect(itemClass(blank, true)).toBe('blank');
+    expect(markOf(blank)).toBe('○');
+    expect(markOf(arith({}))).toBe('✗');
+    expect(markOf(arith({ is_correct: true }))).toBe('✓');
+    expect(markOf(arith({ suspect: true }))).toBe('?');
+  });
+  it('blank items are not saved as attempts and not practised as mistakes', () => {
+    const r = { worksheetId: 'w', subject: 'math' as const, title: '加法', items: [blank, arith({ n: 2 })] };
+    expect(homeworkAttempts(r)).toHaveLength(1);
+    expect(practiceFromCheck(r)?.mistakes).toHaveLength(1);
+    expect(practiceFromCheck({ ...r, items: [blank] })).toBeNull();
+  });
+  it('the question text shows once for the steps of one question', () => {
+    const steps = [arith({ n: 1, part: '算式' }), arith({ n: 1, part: '答' }), arith({ n: 2 })];
+    expect(steps.map((_, i) => showQuestion(steps, i))).toEqual([true, false, true]);
+  });
+  it('skipped questions get a short note', () => {
+    expect(skippedNote([], 'zh')).toBe('');
+    expect(skippedNote(['第2题右边没拍全'], 'zh')).toBe('有 1 道题没拍全，没有批改：第2题右边没拍全。请重新拍一张。');
+    expect(skippedNote(['q3 cut off'], 'en')).toMatch(/^1 question was cut off/);
   });
 });

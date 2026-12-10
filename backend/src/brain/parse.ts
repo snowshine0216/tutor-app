@@ -16,11 +16,12 @@ const errorType = z.preprocess((v) => (v === 'none' || v === null || v === undef
 const check = z.union([
   z.object({ kind: z.literal('arith'), expr: z.string() }),
   z.object({ kind: z.literal('compare'), left: z.coerce.string(), right: z.coerce.string() }),
+  z.object({ kind: z.literal('equation') }),
   z.object({ kind: z.literal('none') }),
 ]).catch({ kind: 'none' });
 
 const gradeItem = z.object({
-  n: z.coerce.number().optional(),
+  n: z.coerce.number().optional(), part: optText,
   question: text, student_answer: text, read_confidence: z.coerce.number().optional(),
   correct_answer: text, is_correct: bool, check, skill: optText, error_type: errorType,
   explain_zh: optText, explain_en: optText, hint_zh: optText, hint_en: optText,
@@ -29,10 +30,11 @@ const gradeItem = z.object({
 const gradeReply = z.object({
   subject: z.enum(['math', 'english']).catch('math'),
   title: text,
+  skipped: z.array(text).catch([]).default([]),
   items: z.array(gradeItem).transform((xs) => xs.slice(0, 30)),
 });
 
-export type GradeReply = { subject: 'math' | 'english'; title: string; items: GradedItem[] };
+export type GradeReply = { subject: 'math' | 'english'; title: string; skipped: string[]; items: GradedItem[] };
 export const parseGrade = (raw: string): GradeReply => gradeReply.parse(extractJson(raw));
 
 const practiceReply = z.object({ items: z.array(z.record(z.string(), z.unknown())) });

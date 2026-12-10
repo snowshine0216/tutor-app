@@ -16,3 +16,18 @@ describe('prompts (ported from reference/prototype.html)', () => {
     expect(regradePrompt([{ n: 3, question: 'c_t', answer: 'cat' }])).toContain('"answer":"cat"');
   });
 });
+
+describe('grade prompt rules (2026-12-10 darts report)', () => {
+  const p = gradePrompt('auto');
+  it('one item per blank: formula and answer parts, with the equation check', () => {
+    expect(p).toContain('"part"');
+    expect(p).toContain('{"kind":"equation"}');
+  });
+  it('never guesses hidden questions and reports them in skipped', () => {
+    expect(p).toContain('"skipped"');
+    expect(p).toMatch(/do NOT guess/);
+  });
+  it('student_answer and correct_answer carry no notes', () => {
+    expect(p).toMatch(/no notes/);
+  });
+});

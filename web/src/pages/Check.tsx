@@ -5,7 +5,7 @@ import { ApiError, gradePhoto, regradeItems, saveAttempts, type GradeResult, typ
 import { shrinkPhoto, type Photo } from '../photo';
 import { t, type Key, type Lang } from '../i18n';
 import { useTutor } from '../tutor';
-import { allRight, applyEdits, explainText, homeworkAttempts, mergeRegrade, practiceFromCheck, practiceSeed } from '../check/view';
+import { allRight, applyEdits, explainText, homeworkAttempts, mergeRegrade, practiceFromCheck, practiceSeed, skippedNote } from '../check/view';
 import { useLastCheck } from '../check/LastCheck';
 import { ConfirmList, ResultList } from '../check/Items';
 
@@ -96,6 +96,7 @@ export const Check = () => {
         </>
       )}
       {status && <div className="status" role="status">{status}</div>}
+      {res && res.skipped?.length ? <div className="note skipped" role="note">{skippedNote(res.skipped, lang)}</div> : null}
 
       {res && (phase === 'confirm' || phase === 'marking') && (
         <>

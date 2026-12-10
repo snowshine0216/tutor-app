@@ -44,6 +44,21 @@ describe('gradePhoto', () => {
       .rejects.toMatchObject({ code: 'provider_error' });
     expect(rows[0]).toMatchObject({ ok: false, error: '429 busy', cost: 0 });
   });
+  it('passes the skipped notes through and grades the formula step on its own', async () => {
+    const raw = JSON.stringify({ subject: 'math', title: '应用题', skipped: ['第2题右边没拍全'], items: [
+      { n: 1, part: '算式', question: 'q', student_answer: '19-7=12', correct_answer: '19-7=12', is_correct: true, check: { kind: 'equation' } },
+      { n: 1, part: '答', question: 'q', student_answer: '', correct_answer: '3', is_correct: false, check: { kind: 'arith', expr: '(12-6)/2' } },
+    ] });
+    const out = await gradePhoto(deps(fakeProvider([raw])), { image: photo, subject: 'math' });
+    expect(out.skipped).toEqual(['第2题右边没拍全']);
+    expect(out.items[0]).toMatchObject({ part: '算式', is_correct: true });
+    expect(out.items[1]).toMatchObject({ part: '答', is_correct: false, error_type: 'blank', correct_answer: '3' });
+  });
+  it('an old cached reply without skipped still works', async () => {
+    const cache = { get: () => ({ subject: 'math', title: 't', items: [wrongVerdict] }), put: () => {}, stats: () => ({ entries: 1, hits: 1 }), clear: () => 0 } as never;
+    const out = await gradePhoto(deps(fakeProvider([])), { image: photo, subject: 'math', cache });
+    expect(out.skipped).toEqual([]);
+  });
   it('an empty worksheet is a friendly error', async () => {
     await expect(gradePhoto(deps(fakeProvider([reply([])])), { image: photo, subject: 'auto' })).rejects.toMatchObject({ code: 'no_items' });
   });

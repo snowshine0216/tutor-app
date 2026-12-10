@@ -1,6 +1,7 @@
 export type Check =
   | { kind: 'arith'; expr: string }
   | { kind: 'compare'; left: string; right: string }
+  | { kind: 'equation' } // the child's own formula, e.g. 19-7=12, checked for arithmetic truth
   | { kind: 'none' };
 
 export type Cmp = '>' | '<' | '=';
@@ -9,6 +10,7 @@ export type ErrorType = 'careless' | 'concept' | 'reading' | 'spelling' | 'blank
 
 export type GradedItem = {
   n?: number;
+  part?: string; // one blank of a multi-step question, e.g. 算式 / 答
   question: string;
   student_answer: string;
   read_confidence?: number;

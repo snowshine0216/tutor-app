@@ -13,6 +13,7 @@ const zh = {
   wrong1: '差一点点！提示：', wrong2: '没关系，正确答案是 ', done: '这一组做完啦！', newSetBtn: '再来一组', print: '打印练习卷',
   typeAns: '在这里写答案', practiceSkill: '选一个知识点练习', practiceEmpty: '选一个知识点，喵老师给你出 6 道题。', fromMistake: '根据错题：', fromSheet: '根据刚才作业里的 {n} 道错题', sheetBtn: '按刚才的错题出题',
   suspect: '这道题喵老师算不准，请爸爸妈妈帮忙看一下。',
+  blank: '还没写', blankNote: '这一空还没写，想一想再补上吧。',
 };
 const en: typeof zh = {
   hello: "Hi! I'm {t}. Show me your homework!", looking: 'Let me take a good look…', reading: 'Reading the homework…',
@@ -28,6 +29,7 @@ const en: typeof zh = {
   wrong1: 'Almost! Hint: ', wrong2: "That's OK, the answer is ", done: 'Set finished!', newSetBtn: 'New set', print: 'Print sheet',
   typeAns: 'Type the answer', practiceSkill: 'Pick a skill to practise', practiceEmpty: 'Pick a skill and I will make 6 questions.', fromMistake: 'From a mistake: ', fromSheet: 'From {n} mistakes on the last sheet', sheetBtn: 'Practise the last mistakes',
   suspect: "I'm not sure about this one. Please ask a grown-up to check.",
+  blank: 'not written yet', blankNote: 'This blank is still empty. Have a think and fill it in.',
 };
 
 export const STRINGS = { zh, en } as const;

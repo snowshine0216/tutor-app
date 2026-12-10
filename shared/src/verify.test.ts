@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { evalExpr, toNum, normCmp, truthOf, verifyItem, rightAnswer, fixItem, needsConfirm } from './verify';
+import { evalExpr, toNum, normCmp, truthOf, verifyItem, rightAnswer, fixItem, needsConfirm, itemStatus } from './verify';
 import type { GradedItem } from './types';
 
 const item = (over: Partial<GradedItem>): GradedItem => ({
@@ -73,7 +73,7 @@ describe('verifyItem', () => {
     expect(verifyItem(it0)).toEqual({ ...it0, error_type: undefined });
   });
   it('normalizes error_type "none" to empty', () => {
-    expect(verifyItem(item({ error_type: 'none', check: { kind: 'none' } })).error_type).toBe('');
+    expect(verifyItem(item({ student_answer: 'cat', error_type: 'none', check: { kind: 'none' } })).error_type).toBe('');
   });
   it('does not mutate its argument', () => {
     const input = item({ student_answer: '12', is_correct: true, check: { kind: 'arith', expr: '8+5' } });
@@ -163,5 +163,32 @@ describe('fixItem drops questions whose answer key disagrees with the calculator
   it('compare items must agree too; a missing model answer falls back to the calculator', () => {
     expect(fixItem({ ...base, answer: '>', check: { kind: 'compare', left: '9', right: '6+4' } })).toBeNull();
     expect(fixItem({ ...base, check: { kind: 'compare', left: '9', right: '6+4' } })?.answer).toBe('<');
+  });
+});
+
+describe('multi-step word problems (2026-12-10 darts report)', () => {
+  const formula = (student: string, model_ok = true): GradedItem => ({
+    n: 1, part: '算式', question: 'Benny 有 19 支…（列式）', student_answer: student, correct_answer: '19-7=12', is_correct: model_ok,
+    check: { kind: 'equation' },
+  });
+  it('equation: the child\'s own formula is checked by the calculator (19-7=12 is true → keep the model verdict)', () => {
+    expect(verifyItem(formula('19-7=12'))).toMatchObject({ is_correct: true, verified: true });
+    expect(verifyItem(formula('19 － 7 ＝ 12'))).toMatchObject({ is_correct: true, verified: true });
+  });
+  it('equation: a false formula is always wrong, whatever the model said', () => {
+    expect(verifyItem(formula('19-7=11'))).toMatchObject({ is_correct: false, verified: true, calcFixed: true, error_type: 'careless' });
+  });
+  it('equation: a true formula the model judged irrelevant stays wrong (relevance is the model\'s call)', () => {
+    expect(verifyItem(formula('19+7=26', false))).toMatchObject({ is_correct: false, verified: true });
+  });
+  it('blank answers are "not written yet", never verified as wrong', () => {
+    const blank: GradedItem = { n: 1, part: '答', question: 'Benny 给 Casey ___ 支', student_answer: ' ', correct_answer: '3', is_correct: false, check: { kind: 'arith', expr: '(7-1)÷2' } };
+    expect(itemStatus(verifyItem(blank))).toBe('blank');
+    expect(itemStatus(verifyItem(formula('19-7=12')))).toBe('right');
+    expect(itemStatus(verifyItem(formula('19-7=11')))).toBe('wrong');
+  });
+  it('a decimal correct answer with no formula is suspect too ("2.5→…")', () => {
+    const it2: GradedItem = { n: 2, question: 'q', student_answer: '', correct_answer: '2.5→题目数据应为奇数差', is_correct: false, check: { kind: 'none' } };
+    expect(itemStatus(verifyItem(it2))).toBe('suspect');
   });
 });

@@ -19,8 +19,8 @@ describe('grade cache store', () => {
   it('put/get round-trips, counts hits, reports stats and clears', () => {
     const c = makeGradeCache(openDb(':memory:'));
     expect(c.get('k1')).toBeNull();
-    c.put('k1', { subject: 'math', title: 't', items: [] }, { model: 'm', effort: 'low', ts: 1 });
-    expect(c.get('k1')).toEqual({ subject: 'math', title: 't', items: [] });
+    c.put('k1', { subject: 'math', title: 't', skipped: [], items: [] }, { model: 'm', effort: 'low', ts: 1 });
+    expect(c.get('k1')).toEqual({ subject: 'math', title: 't', skipped: [], items: [] });
     c.get('k1');
     expect(c.stats()).toMatchObject({ entries: 1, hits: 2 });
     expect(c.clear()).toBe(1);

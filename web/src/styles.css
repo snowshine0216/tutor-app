@@ -97,6 +97,9 @@ tr.failed td{color:var(--soft)}
 .mark{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:22px;color:#fff;background:var(--soft)}
 .it.ok .mark{background:var(--green)}.it.bad .mark{background:var(--red)}.it.bad{border-color:var(--red)}
 .it.unsure{background:var(--warn)}
+.it.blank .mark{background:#c9c4bb}.it.blank{border-style:dashed}.ans.muted{color:var(--muted,#8a8378)}
+.part-tag{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:#fff3d6;color:#a06a00;font-size:.8em;font-weight:600}
+.note.skipped{margin-top:10px;padding:8px 12px;border-radius:10px;background:#fff3d6}
 .it .q{font-size:20px}.it .ans input{min-height:44px;width:7em;border-radius:12px;border:2px solid var(--ink);background:var(--card);padding:4px 10px;font-size:20px}
 .ex{margin-top:8px;padding:10px 14px;border-left:4px solid var(--red);background:color-mix(in srgb,var(--red) 8%,var(--card));border-radius:0 12px 12px 0}
 .calc-tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;border:1px solid var(--soft);color:var(--soft);margin-left:6px;font-weight:400;vertical-align:middle}

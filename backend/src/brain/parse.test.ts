@@ -55,3 +55,14 @@ describe('parseRegrade', () => {
       .toEqual([{ n: 2, is_correct: true, correct_answer: 'cat', error_type: '' }]);
   });
 });
+
+describe('parseGrade: parts, equation checks and skipped questions', () => {
+  it('keeps part and the equation check, and returns skipped notes (default [])', () => {
+    const r = parseGrade(JSON.stringify({ subject: 'math', title: 't', skipped: ['第2题右边没拍全'], items: [
+      { n: 1, part: '算式', question: 'q', student_answer: '19-7=12', correct_answer: '19-7=12', is_correct: true, check: { kind: 'equation' } },
+    ] }));
+    expect(r.items[0]).toMatchObject({ part: '算式', check: { kind: 'equation' } });
+    expect(r.skipped).toEqual(['第2题右边没拍全']);
+    expect(parseGrade(JSON.stringify({ subject: 'math', title: 't', items: [] })).skipped).toEqual([]);
+  });
+});
