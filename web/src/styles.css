@@ -102,3 +102,16 @@ tr.failed td{color:var(--soft)}
 .calc-tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;border:1px solid var(--soft);color:var(--soft);margin-left:6px;font-weight:400;vertical-align:middle}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 14px}.score{font-size:24px}
 .stamp{width:92px;height:92px;border:5px solid var(--red);border-radius:50%;color:var(--red);display:grid;place-items:center;transform:rotate(-12deg);font-family:"ZCOOL KuaiLe",sans-serif;font-size:22px;text-align:center;line-height:1.05;flex:none}
+/* Practice (ported from the prototype) */
+.pcard{background:var(--card);border:3px solid var(--ink);border-radius:24px;padding:clamp(18px,3vw,30px);margin-top:14px;display:grid;gap:14px}
+.lv{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--soft)}.lv-dots{display:inline-flex;gap:8px}
+.lv i{width:22px;height:22px;border-radius:50%;border:2px solid var(--soft);display:inline-block}
+.lv i.now{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 25%,transparent)}.lv i.r{background:var(--green);border-color:var(--green)}.lv i.w{background:var(--red);border-color:var(--red)}
+.pq{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-size:clamp(28px,4.4vw,44px);line-height:1.25;overflow-wrap:anywhere}
+.psub{color:var(--soft);font-size:15px}
+.pin{width:min(240px,100%);min-height:64px;font-size:32px;text-align:center;border:3px solid var(--ink);border-radius:16px;background:var(--bg)}
+.choices{display:flex;flex-wrap:wrap;gap:10px}.choices .btn{font-size:22px;min-width:110px}
+.choices .btn[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.fb{font-weight:700;font-size:19px}.fb.ok{color:var(--green)}.fb.bad{color:var(--red)}
+.skillpick{margin-top:18px}.skillpick summary{font-size:22px;cursor:pointer;min-height:44px}
+.skills{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}

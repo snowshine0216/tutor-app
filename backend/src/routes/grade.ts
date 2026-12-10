@@ -27,7 +27,7 @@ export const brainDeps = (deps: AppDeps, slot: 'grading' | 'practice'): BrainDep
   return { ...pick, record: (r) => recordUsage(deps.db, r), now: () => new Date() };
 };
 
-const unavailable = (reply: FastifyReply, e: unknown) =>
+export const unavailable = (reply: FastifyReply, e: unknown) =>
   e instanceof FriendlyError && e.code === 'provider_unavailable'
     ? reply.code(503).send({ code: e.code, missing: (e as FriendlyError & { missing: string }).missing })
     : sendError(reply, e);

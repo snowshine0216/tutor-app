@@ -130,7 +130,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
   - Files: `web/src/pages/Check.tsx`, `web/src/check/{view,shrink}.ts(+test)`, `web/src/i18n.ts`.
   - Deps: T9.
 
-- [ ] **T15 Practice** (M)
+- [x] **T15 Practice** (M) — live set from a mistake verified via API (6 levels, calculator answers, 凑十 hints); saving attempts lands with T17; page not browser-checked
   - `POST /api/practice` (skill or mistake → 6 items via `fixItem`); page: levels, tap/type answers, instant check by `shared/verify`, hint after 1st miss, answer after 2nd, praise, skill picker.
   - Accept: route test (fixItem forces calculator answers, < 3 items → error); manual set of 6.
   - Verify: `npm test`; manual.

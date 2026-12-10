@@ -9,6 +9,9 @@ const zh = {
   allRight: '全对！太厉害了！', someWrong: '做得不错！我们一起看看红色的题。', noItems: '没在照片里找到题目，换一张清楚点的照片吧。',
   errGen: '出了点问题，再试一次吧。', errBusy: '老师有点忙，过一会儿再试试。', upTitle: '拍下作业', upHint: '点这里拍照或选一张照片（纸要平，光线亮一点）',
   go: '开始检查', subjAuto: '自动', subjMath: '数学', subjEng: '英语', hint: '提示', again: '再检查一张',
+  making: '正在出题…', newSet: '新的一组题来啦，从简单的开始！', check: '检查', next: '下一题', level: '难度',
+  wrong1: '差一点点！提示：', wrong2: '没关系，正确答案是 ', done: '这一组做完啦！', newSetBtn: '再来一组', print: '打印练习卷',
+  typeAns: '在这里写答案', practiceSkill: '选一个知识点练习', practiceEmpty: '选一个知识点，喵老师给你出 6 道题。', fromMistake: '根据错题：',
 };
 const en: typeof zh = {
   hello: "Hi! I'm {t}. Show me your homework!", looking: 'Let me take a good look…', reading: 'Reading the homework…',
@@ -20,6 +23,9 @@ const en: typeof zh = {
   errGen: 'Something went wrong, please try again.', errBusy: 'The tutor is busy, try again in a moment.',
   upTitle: 'Snap the homework', upHint: 'Tap to take or choose a photo (flat paper, good light)', go: 'Check it',
   subjAuto: 'Auto', subjMath: 'Math', subjEng: 'English', hint: 'Hint', again: 'Check another page',
+  making: 'Making questions…', newSet: 'Here is a new set, starting easy!', check: 'Check', next: 'Next', level: 'Level',
+  wrong1: 'Almost! Hint: ', wrong2: "That's OK, the answer is ", done: 'Set finished!', newSetBtn: 'New set', print: 'Print sheet',
+  typeAns: 'Type the answer', practiceSkill: 'Pick a skill to practise', practiceEmpty: 'Pick a skill and I will make 6 questions.', fromMistake: 'From a mistake: ',
 };
 
 export const STRINGS = { zh, en } as const;

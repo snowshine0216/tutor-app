@@ -6,9 +6,10 @@ import { Lab } from './pages/Lab';
 import { Settings } from './pages/Settings';
 import { Costs } from './pages/Costs';
 import { Check } from './pages/Check';
+import { Practice } from './pages/Practice';
 import { useTutor } from './tutor';
 
-const PAGES: Record<string, () => React.JSX.Element> = { '/parent/lab': Lab, '/parent/settings': Settings, '/parent/costs': Costs, '/check': Check };
+const PAGES: Record<string, () => React.JSX.Element> = { '/parent/lab': Lab, '/parent/settings': Settings, '/parent/costs': Costs, '/check': Check, '/practice': Practice };
 
 const TabLink = ({ to, label }: { to: string; label: string }) => (
   <NavLink to={to} role="tab" className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>{label}</NavLink>
