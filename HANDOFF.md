@@ -6,8 +6,8 @@
 - Spec and ticket links: `docs/SPEC.md`, `tasks/plan.md`, `tasks/todo.md` (T1–T17 ticked), vendor docs `docs/vendor/`.
 - Integration branch and current commit: `feat/tutor-v1` (from `spec/tutor-v1`); last commit: T9 (see `git log`).
 - 2026-12-10 parent-report batch done: D15 grading per blank / no guessing, keep page state across tabs, D16 printable sheet v2, D17 trace page.
-- 2026-12-10 later: D18–D19 (skills 移多补少/解决问题, photo-hash worksheet ids, one problem per multi-step question, fuzzy same-question dedupe in 学习情况), print one question per row, T18 done (D20 read-aloud, D21 relay).
-- Ready: T19 Talk page. Checkpoint E (check → practice → print → dashboard) needs the parent's run-through. Checkpoint D reached (settings drive calls; costs visible). Checkpoint C (parent Lab runs on real sheets) still open. Blocked: none. Owner: Claude (single agent, no worktrees).
+- 2026-12-10 later: D18–D19 (skills 移多补少/解决问题, photo-hash worksheet ids, one problem per multi-step question, fuzzy same-question dedupe in 学习情况), print one question per row, T18 done (D20 read-aloud, D21 relay), T19 done (D22 Talk page).
+- Ready: T20 voice tools. Parent check for T19: open 聊一聊 on the Mac, chat in Chinese and English with a real mic, try interrupting. Checkpoint E (check → practice → print → dashboard) needs the parent's run-through. Checkpoint D reached (settings drive calls; costs visible). Checkpoint C (parent Lab runs on real sheets) still open. Blocked: none. Owner: Claude (single agent, no worktrees).
 
 ## Evidence and decisions
 
@@ -34,7 +34,10 @@
 - Accepted decisions: web-first (D1); DeepSeek Flash default, Qwen alt, Claude out of v1 (D2); effort off/low/medium/high
   (D3); Seeduplex voice with function calling (D5); costs stored per native currency, FX setting (D7); budget warning off.
 - Seeduplex facts: auth header `X-Api-Key` (DOUBAO_API_KEY); usage at `response.done.response.usage`; user transcript
-  deltas are cumulative (replace, don't append); tool args are a JSON string.
+  deltas are cumulative (replace, don't append) and get revised mid-utterance; tool args are a JSON string.
+- Headless Chrome on this Mac cannot open a mic (getUserMedia hangs even with fake-device flags) and its audio clock
+  stays at 0 unless launched with `--disable-audio-output`. Browser voice tests inject a mic instead: override
+  `navigator.mediaDevices.getUserMedia` (Page.addScriptToEvaluateOnNewDocument) to return a MediaStreamDestination playing q1.wav.
 
 ## Known gaps and questions (need parent)
 
@@ -47,7 +50,7 @@
 
 ## Resume
 
-- Remaining work in dependency order: T18 voice relay → T19 Talk page → T20 voice tools →
+- Remaining work in dependency order: T20 voice tools →
   T21 iPad HTTPS → T22 review + PR.
 - Environment facts: `.env` at repo root with DOUBAO_API_KEY, DEEPSEEK_API_KEY, DASHSCOPE_API_KEY (+ optional
   DASHSCOPE_BASE_URL). Node 24, `ve` CLI installed globally. Test assets (git-ignored): `backend/data/spike/{q1,q2}.wav`,

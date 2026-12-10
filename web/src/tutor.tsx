@@ -9,7 +9,7 @@ import type { ReadAloud } from './voice/reader';
 type SayOpts = { speak?: boolean; lang?: Lang };
 export type Tutor = {
   lang: Lang; tutorName: string; childName: string; bubble: string; mood: CatMood;
-  say: (text: string, opts?: SayOpts) => void; think: (on: boolean) => void;
+  say: (text: string, opts?: SayOpts) => void; think: (on: boolean) => void; talk: (on: boolean) => void;
   applySettings: (s: Settings) => void; // hot reload after the parent saves Settings
 };
 
@@ -33,8 +33,9 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
     if (opts.speak) readAloud(text, opts.lang ?? prefs.lang, prefs.readAloud, () => setMood('talk'), () => setMood('idle'));
   }, [prefs.lang, prefs.readAloud]);
   const think = useCallback((on: boolean) => setMood(on ? 'think' : 'idle'), []);
+  const talk = useCallback((on: boolean) => setMood(on ? 'talk' : 'idle'), []);
 
-  const value = useMemo<Tutor>(() => ({ ...prefs, bubble: bubble || hello, mood, say, think, applySettings }), [prefs, bubble, hello, mood, say, think, applySettings]);
+  const value = useMemo<Tutor>(() => ({ ...prefs, bubble: bubble || hello, mood, say, think, talk, applySettings }), [prefs, bubble, hello, mood, say, think, talk, applySettings]);
   return <TutorCtx.Provider value={value}>{children}</TutorCtx.Provider>;
 };
 

@@ -162,7 +162,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
   - Files: `backend/src/voice/{types,persona,relay}.ts(+tests)`, `backend/src/voice/pacer.ts(+test)`, `backend/src/routes/voice.ts`.
   - Deps: T4, T5, T12.
 
-- [ ] **T19 Talk page (browser audio)** (M)
+- [x] **T19 Talk page (browser audio)** (M) — done 2026-12-10 (D22); manual real-mic Chinese + English chat on the Mac still for the parent
   - AudioWorklet capture → 16 kHz int16 20 ms frames; 24 kHz PCM playback queue; drop queue on transcription-started (barge-in); mic level meter; mute button; cat talk animation driven by playback; live captions (ASR + reply text).
   - Accept: pure resampler/framer tests; manual Chinese and English chat on the Mac.
   - Verify: `npm test -w web`; manual.

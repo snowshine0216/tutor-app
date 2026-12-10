@@ -153,3 +153,14 @@ tr.failed td{color:var(--soft)}
 .replay{margin-top:10px}
 
 .mist-ans{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px}.mist-ans .was{color:var(--red)}.mist-ans .should{color:var(--green)}
+
+/* 聊一聊 (Talk) */
+.talk-ctl{margin-bottom:8px}
+.meter{flex:1 1 120px;max-width:220px;height:12px;border-radius:999px;background:var(--line);overflow:hidden}
+.meter>span{display:block;height:100%;width:0;background:var(--green);transition:width 60ms linear}
+.talk-opt{display:inline-flex;gap:8px;align-items:center;font-size:15px;color:var(--soft);min-height:44px}
+.captions{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cap{max-width:85%;padding:10px 14px;border-radius:18px;background:var(--card);border:2px solid var(--line);font-size:19px;line-height:1.5}
+.cap b{display:block;font-size:13px;color:var(--soft);font-weight:700}
+.cap.child{align-self:flex-end;background:color-mix(in srgb,var(--blue) 12%,var(--card))}
+.cap.open{opacity:.7}
