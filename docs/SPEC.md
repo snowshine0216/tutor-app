@@ -135,9 +135,10 @@ are excluded per `CLAUDE.md`): Vivi 2.0 `zh_female_vv_uranus_bigtts`, 小何 2.0
   | output text | 0.00008 | 80 |
   | output audio | 0.0003 | 300 |
 
-  Usage field names come from the O2.0 doc (`input_text_tokens`, `input_audio_tokens`, `cached_text_tokens`,
-  `cached_audio_tokens`, `output_text_tokens`, `output_audio_tokens`); the Seeduplex `response.done` shape is captured
-  in the voice spike (task 4) before pricing code relies on it. Voice session minutes are logged as well.
+  Usage shape (recorded in the T4 spike, 2026-12-10, `backend/src/voice/seeduplex/__fixtures__/spike-session.jsonl`):
+  `response.done.response.usage.input_token_details.{text_tokens, audio_tokens, cached_tokens_details.{text_tokens,
+  audio_tokens}}` and `output_token_details.{text_tokens, audio_tokens}`; uncached and cached input are separate.
+  Measured: ¥0.10 and ¥0.16 for the two spike turns (output audio dominates). Voice session minutes are logged as well.
 - Page: today / 7 days / this month in CNY and USD; breakdown by model and by purpose; cost per worksheet; cost per
   voice minute; daily bar chart; recent-calls table.
 - All prices live in one file (`backend/src/usage/prices.ts`) with source and date per row.
@@ -249,5 +250,4 @@ Files < 200 lines, functions < 20 lines where practical, no stateful classes, I/
 8. A missing key disables only that provider, with a message naming the env variable.
 
 ## 12. Open questions
-- **Q7 Seeduplex access**: is "豆包实时语音模型 3.0 (Seeduplex)" enabled for your key in the new console? The voice spike
-  (task 4) answers this for certain; if not, either enable it or we fall back per D6.
+- ~~Q7 Seeduplex access~~ — confirmed by the parent and by the T4 spike (session, speech, tool call all worked).

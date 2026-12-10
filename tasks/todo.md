@@ -5,7 +5,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
 
 ## Phase 0 — Foundation
 
-- [ ] **T1 Scaffold the monorepo** (M)
+- [x] **T1 Scaffold the monorepo** (M)
   - Root `package.json` with workspaces `shared`, `backend`, `web`; strict TS configs; Vitest; `npm run dev|test|typecheck|build|start`.
   - Backend: Fastify on :8787 with `GET /api/health`; serves the web build in `start` mode.
   - Web: Vite + React app shell — sunflower header, cat SVG component (ported from prototype, blink/talk/think states), tabs
@@ -16,14 +16,14 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
   - Files: `package.json`, `{shared,backend,web}/package.json`, `tsconfig*.json`, `backend/src/server.ts`, `web/src/{main,App}.tsx`, `web/src/components/Cat.tsx`, `web/src/styles.css`, `CLAUDE.md`.
   - Deps: none.
 
-- [ ] **T2 Port the calculator to `shared/verify`** (S)
+- [x] **T2 Port the calculator to `shared/verify`** (S)
   - Port `evalExpr`, `toNum`, `normCmp`, `norm`, `truthOf`, `verify`, `rightAnswer`, `fixItem` as pure functions (no argument mutation — `verify` returns a new item).
   - Accept: tests cover 8+5, 15−9 with blanks (`8+□=13` → expr `13-8`), `9 ○ 6+4` → `<`, 十三 / 二十 / 一百零五, ＞＜＝ and 大于/小于, garbage expr → null, AI says correct but calculator disagrees → `calcFixed`, blank answer → `error_type: blank`, every prototype `SAMPLE_CHECK` / `SAMPLE_PRAC` item.
   - Verify: `npm test -w shared`.
   - Files: `shared/src/verify.ts`, `shared/src/verify.test.ts`, `shared/src/types.ts`, `shared/src/skills.ts`.
   - Deps: T1.
 
-- [ ] **T3 Store + config** (S)
+- [x] **T3 Store + config** (S)
   - `config.ts`: load `.env`, expose `providers: {deepseek, qwen, doubao}` availability; a missing key yields a message naming the variable, never a crash; keys never logged.
   - `store/db.ts` (`node:sqlite` wrapper) + `migrations.ts`: tables `settings`, `attempts`, `usage`, `lab_fixtures`, `lab_runs`, `schema_version`.
   - Accept: migrations idempotent on in-memory DB; config tests for present/missing keys; `GET /api/health` lists provider availability (booleans only).
@@ -35,7 +35,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
 
 ## Phase 1 — Fail fast on risk
 
-- [ ] **T4 Seeduplex voice spike** (M, highest risk) — needs `DOUBAO_API_KEY` in `.env`
+- [x] **T4 Seeduplex voice spike** (M, highest risk) — needs `DOUBAO_API_KEY` in `.env`
   - `voice/seeduplex/events.ts` (pure): builders for `session.create`, `session.update` (tools), `input_audio_buffer.append`, mute/unmute, `conversation.item.create` (tool result), `response.cancel`, `session.close`; a parser that turns server frames into a typed union with an `unknown` case.
   - `voice/seeduplex/client.ts` (I/O): `ws` connect with `X-Api-Key`, log `X-Tt-Logid`, graceful close.
   - `scripts/voice-spike.ts`: stream a 16 kHz WAV (a short recorded question, e.g. "一加一等于几？") at real-time pace, save the reply as WAV, declare one dummy tool and trigger it, print every event type, write raw frames (audio redacted) to `backend/src/voice/seeduplex/__fixtures__/`.
