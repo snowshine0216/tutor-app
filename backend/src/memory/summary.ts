@@ -2,16 +2,13 @@
 // recent mistakes, what to review first. Also the data behind the voice tool get_learner_summary.
 import type { Attempt } from './attempts';
 import { localDay } from './attempts';
+import { sameQuestion } from './question';
 
 export type SkillStat = { skill: string; subject: Attempt['subject']; n: number; ok: number; p: number };
 
 const REVIEW_BELOW = 0.9;
 
-// Same question regardless of spaces, punctuation, full/half width and bracketed word notes the model adds
-// ("（先求 Casey 有几支）"). Maths brackets like (3+4) have no words and stay.
-const WORD_NOTE = /[（(][^（）()]*[\p{Script=Han}A-Za-z][^（）()]*[）)]/gu;
-export const questionKey = (q: string): string =>
-  q.normalize('NFKC').replace(WORD_NOTE, '').toLowerCase().replace(/[\s\p{P}]/gu, '');
+export { questionKey, sameQuestion } from './question';
 
 // Checking the same sheet again must not count it twice: per sheet (photo hash) only its latest check counts,
 // then per homework question the latest answer wins. Practice attempts are all real tries and stay.
@@ -21,9 +18,14 @@ const lastCheckOf = (list: readonly Attempt[]): Map<string, number> =>
   new Map([...Map.groupBy(list.filter((a) => isHomework(a) && a.worksheetId), (a) => a.worksheetId as string)]
     .map(([id, xs]) => [id, Math.max(...xs.map((x) => x.ts))]));
 
+// Newest first: keep an attempt unless a newer kept one is the same question (same subject).
+const firstOfEachQuestion = (newestFirst: readonly Attempt[]): Attempt[] =>
+  newestFirst.reduce<Attempt[]>((kept, a) =>
+    (kept.some((k) => k.subject === a.subject && sameQuestion(k.question, a.question)) ? kept : [...kept, a]), []);
+
 const byLatestQuestion = (list: readonly Attempt[]): Attempt[] => {
-  const latest = new Map([...list].filter(isHomework).sort((a, b) => a.ts - b.ts).map((a) => [questionKey(a.question), a]));
-  return list.filter((a) => !isHomework(a) || latest.get(questionKey(a.question)) === a);
+  const keep = new Set(firstOfEachQuestion([...list].filter(isHomework).sort((a, b) => b.ts - a.ts)));
+  return list.filter((a) => !isHomework(a) || keep.has(a));
 };
 
 const latestHomework = (list: readonly Attempt[]): Attempt[] => {
@@ -31,8 +33,6 @@ const latestHomework = (list: readonly Attempt[]): Attempt[] => {
   return byLatestQuestion(list.filter((a) => !isHomework(a) || !a.worksheetId || a.ts === last.get(a.worksheetId)));
 };
 
-const uniqueByQuestion = (list: readonly Attempt[]): Attempt[] =>
-  list.filter((a, i) => list.findIndex((b) => questionKey(b.question) === questionKey(a.question)) === i);
 
 const bySkill = (list: readonly Attempt[]): SkillStat[] =>
   [...Map.groupBy(list, (a) => a.skill || '—').entries()]
@@ -63,7 +63,7 @@ export const summarize = (all: readonly Attempt[], today: Date) => {
     weakest: skills[0]?.skill ?? null,
     bySkill: skills,
     errors: errorCounts(list),
-    recentMistakes: uniqueByQuestion([...list].filter((a) => !a.right).sort((a, b) => b.ts - a.ts)).slice(0, 6)
+    recentMistakes: firstOfEachQuestion([...list].filter((a) => !a.right).sort((a, b) => b.ts - a.ts)).slice(0, 6)
       .map(({ question, student, correct, skill, subject, day }) => ({ question, student, correct, skill, subject, day })),
     reviewFirst: skills.filter((s) => s.p < REVIEW_BELOW).slice(0, 3),
   };
