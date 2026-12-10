@@ -12,7 +12,7 @@ export const periodStart = (period: Period, now: Date): number => {
 
 const CHILD = "AND purpose NOT IN ('lab','ping','replay')";
 const LAB = "AND purpose IN ('lab','ping','replay')";
-const WORKSHEET = "AND purpose IN ('grade','regrade') AND ref IS NOT NULL";
+const WORKSHEET = "AND purpose IN ('grade','regrade','explain') AND ref IS NOT NULL";
 
 type Query = { period: Period; now: Date; fx: number; budgetCny: number };
 

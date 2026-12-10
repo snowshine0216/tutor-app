@@ -55,6 +55,13 @@ describe('usageSummary', () => {
     expect(s.perWorksheet).toMatchObject({ worksheets: 2 });
     expect(s.perWorksheet.usd).toBeCloseTo(0.003, 10); // (0.003 + 0.003) / 2
   });
+  it('the explanations of a sheet count toward its cost (D27)', () => {
+    const db = seed();
+    recordUsage(db, row({ ref: 'w2', purpose: 'explain', cost: 0.002 }));
+    const s = usageSummary(db, { period: 'today', now, fx: 7.1, budgetCny: 0 });
+    expect(s.perWorksheet).toMatchObject({ worksheets: 2 });
+    expect(s.perWorksheet.usd).toBeCloseTo(0.004, 10); // (0.003 + 0.005) / 2
+  });
   it('the window follows the period', () => {
     const db = seed();
     expect(usageSummary(db, { period: '7d', now, fx: 7.1, budgetCny: 0 }).child.calls).toBe(5);

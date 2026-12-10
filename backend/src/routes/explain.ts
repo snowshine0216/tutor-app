@@ -1,0 +1,22 @@
+// POST /api/explain (D27): explanations for the wrong / blank items after the marks are shown.
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { AppDeps } from '../deps';
+import { explainItems } from '../brain/explain';
+import { brainDeps, unavailable } from './grade';
+
+const body = z.object({
+  worksheetId: z.string().max(80), subject: z.enum(['math', 'english']),
+  items: z.array(z.object({
+    question: z.string().max(600), student: z.string().max(200), correct: z.string().max(200), part: z.string().max(20).optional(),
+  })).min(1).max(30),
+});
+
+export const explainRoutes = (app: FastifyInstance, deps: AppDeps) => {
+  app.post('/api/explain', async (req, reply) => {
+    try {
+      const b = body.parse(req.body);
+      return { items: await explainItems(brainDeps(deps, 'practice'), b) };
+    } catch (e) { return unavailable(reply, e); }
+  });
+};

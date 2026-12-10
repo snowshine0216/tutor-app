@@ -18,6 +18,21 @@ Rules:
 - student_answer and correct_answer hold only the answer itself (number, symbol, word or formula), no notes or explanations. A blank answer is "" with error_type "blank".
 Math skills: ${SKILLS.math.join('; ')}. English skills: ${SKILLS.english.join('; ')}. Pick the skill the question really trains (a word problem about giving items so two people end up equal or differ by some number is 移多补少; other word problems are 解决问题（应用题）, not an arithmetic skill). All parts of one question use the same skill. If none fits, write a short new Chinese skill name instead of forcing one. At most 30 items. Explanations are written later, so keep the JSON short: no notes, no extra fields.`;
 
+export type ExplainInput = { question: string; student: string; correct: string; part?: string };
+
+// D27: explanations for the wrong / blank items only, written after the marks (text only, no photo).
+export const explainPrompt = (subject: 'math' | 'english', items: readonly ExplainInput[]) => {
+  const en = subject === 'english';
+  const fields = en
+    ? '"explain_zh":"explanation in Chinese","explain_en":"the same explanation in very simple English","hint_zh":"one short question in Chinese that points to the next step, never the answer","hint_en":"one short hint in English"'
+    : '"explain_zh":"explanation in Chinese","hint_zh":"one short question in Chinese that points to the next step, never the answer"';
+  const list = items.map((it, i) => ({ i, ...it }));
+  return `You are a warm, patient tutor of a 7-year-old in Grade 1 (Chinese 人教版 curriculum). Subject: ${subject}. She got these answers on her homework wrong or left them blank ("student" is what she wrote, "" = blank; "correct" is the right answer, already checked).
+${JSON.stringify(list)}
+Explain each one so she can understand and do it herself next time. ${EXPLAIN_RULES} Never scold.
+Return ONLY JSON: {"items":[{"i":0,${fields}}]} with one entry per item, same i.`;
+};
+
 export type Mistake = { question: string; student?: string; correct?: string };
 export type PracticeSource = {
   subject: 'math' | 'english'; skill: string; question?: string; student?: string; correct?: string; mistakes?: Mistake[];

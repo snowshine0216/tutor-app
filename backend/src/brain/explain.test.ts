@@ -1,0 +1,49 @@
+import { describe, it, expect } from 'vitest';
+import { explainItems } from './explain';
+import { explainPrompt } from './prompts';
+import { fakeProvider } from './fake';
+import type { UsageRow } from '../usage/ledger';
+import type { BrainDeps } from './call';
+
+const deps = (reply: string) => {
+  const rows: UsageRow[] = [];
+  const provider = fakeProvider([reply]);
+  const d: BrainDeps = { provider, effort: 'low', record: (r) => { rows.push(r); }, now: () => new Date('2026-12-12T02:00:00Z') };
+  return { d, rows, provider };
+};
+const wrong = { question: '8 + 5 =', student: '12', correct: '13' };
+
+describe('explainPrompt (D27: the D19 rules, text only)', () => {
+  it('lists the items with what she wrote and the right answer, and keeps the 7-year-old rules', () => {
+    const p = explainPrompt('math', [wrong, { question: '9 ○ 6+4', student: '', correct: '<' }]);
+    expect(p).toContain('"question":"8 + 5 ="');
+    expect(p).toContain('"student":"12"');
+    expect(p).toMatch(/one small step per sentence/);
+    expect(p).toContain('小明比小红多 6 颗');
+  });
+  it('asks for English explanations only for English items', () => {
+    expect(explainPrompt('math', [wrong])).not.toContain('explain_en');
+    expect(explainPrompt('english', [{ question: 'c_t', student: 'k', correct: 'a' }])).toContain('explain_en');
+  });
+});
+
+describe('explainItems', () => {
+  it('returns one explanation per input item in input order and logs purpose=explain with the worksheet ref', async () => {
+    const reply = JSON.stringify({ items: [{ i: 1, explain_zh: '二', hint_zh: 'h2' }, { i: 0, explain_zh: '一', hint_zh: 'h1' }] });
+    const { d, rows, provider } = deps(reply);
+    const r = await explainItems(d, { subject: 'math', worksheetId: 'w1', items: [wrong, { question: 'q2', student: '', correct: '3' }] });
+    expect(r).toEqual([{ explain_zh: '一', hint_zh: 'h1' }, { explain_zh: '二', hint_zh: 'h2' }]);
+    expect(rows.map((x) => [x.purpose, x.ref])).toEqual([['explain', 'w1']]);
+    expect(provider.calls[0].images ?? []).toHaveLength(0); // text only: no photo
+  });
+  it('an item the model left out gets an empty explanation (the page falls back to the hint button)', async () => {
+    const { d } = deps(JSON.stringify({ items: [{ i: 0, explain_zh: '一' }] }));
+    const r = await explainItems(d, { subject: 'math', worksheetId: 'w', items: [wrong, wrong] });
+    expect(r[1]).toEqual({});
+  });
+  it('falls back to list position when the model drops "i"', async () => {
+    const { d } = deps(JSON.stringify({ items: [{ explain_zh: '一' }, { explain_zh: '二' }] }));
+    const r = await explainItems(d, { subject: 'math', worksheetId: 'w', items: [wrong, wrong] });
+    expect(r.map((x) => x.explain_zh)).toEqual(['一', '二']);
+  });
+});

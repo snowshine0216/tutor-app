@@ -54,3 +54,9 @@ const regradeReply = z.object({
 });
 export type RegradeResult = z.infer<typeof regradeReply>['items'][number];
 export const parseRegrade = (raw: string): RegradeResult[] => regradeReply.parse(extractJson(raw)).items;
+
+const explainReply = z.object({
+  items: z.array(z.object({ i: z.coerce.number().optional().catch(undefined), explain_zh: optText, explain_en: optText, hint_zh: optText, hint_en: optText })),
+});
+export type ExplainResult = z.infer<typeof explainReply>['items'][number];
+export const parseExplain = (raw: string): ExplainResult[] => explainReply.parse(extractJson(raw)).items;
