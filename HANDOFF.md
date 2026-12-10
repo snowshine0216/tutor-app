@@ -6,7 +6,8 @@
 - Spec and ticket links: `docs/SPEC.md`, `tasks/plan.md`, `tasks/todo.md` (T1–T17 ticked), vendor docs `docs/vendor/`.
 - Integration branch and current commit: `feat/tutor-v1` (from `spec/tutor-v1`); last commit: T9 (see `git log`).
 - 2026-12-10 parent-report batch done: D15 grading per blank / no guessing, keep page state across tabs, D16 printable sheet v2, D17 trace page.
-- Ready: T18 voice relay. Checkpoint E (check → practice → print → dashboard) needs the parent's run-through. Checkpoint D reached (settings drive calls; costs visible). Checkpoint C (parent Lab runs on real sheets) still open. Blocked: none. Owner: Claude (single agent, no worktrees).
+- 2026-12-10 later: D18–D19 (skills 移多补少/解决问题, photo-hash worksheet ids, one problem per multi-step question, fuzzy same-question dedupe in 学习情况), print one question per row, T18 done (D20 read-aloud, D21 relay).
+- Ready: T19 Talk page. Checkpoint E (check → practice → print → dashboard) needs the parent's run-through. Checkpoint D reached (settings drive calls; costs visible). Checkpoint C (parent Lab runs on real sheets) still open. Blocked: none. Owner: Claude (single agent, no worktrees).
 
 ## Evidence and decisions
 
@@ -66,7 +67,13 @@
   so tests never write into `backend/data`. Not yet verified live: the new grade prompt on the real darts photo (photo
   was not saved before D17 — parent to re-upload; it will then appear in 调用记录 and can be replayed), and the model
   actually returning `tip` (sheet hides the box if absent).
-- Exact next command or action: implement T18 per `tasks/todo.md` (Seeduplex relay; also read-aloud via
+- T18 facts: `backend/src/voice/{types,pacer,persona,relay,speak,speak-cache,usage,fake-provider}.ts`,
+  `voice/seeduplex/{provider,fake-server}.ts`, `routes/voice.ts` (`POST /api/speak`, `GET|DELETE /api/speak/cache`, `GET /ws/voice`).
+  Live: read-aloud ¥0.09 per ~50-char sentence (cached by text+voice+speed); a conversation turn ≈ ¥0.08, first audio 1.8 s.
+  `response.done` arrives 4–5 s after the audio and only while input audio flows → close() keeps silence flowing (max 8 s).
+  About ¥0.4 of live debugging turns on 2026-12-10 never reached the ledger (before that fix).
+- Exact next command or action: implement T19 (Talk page: AudioWorklet 16 kHz capture → /ws/voice, 24 kHz playback queue,
+  drop queue on `speechStarted`, mute, captions, cat animation). Previously: implement T18 per `tasks/todo.md` (Seeduplex relay; also read-aloud via
   `speech_text_buffer.replacement.*` to replace browser TTS — parent dislikes the browser voice).
 - Parent asked about the voice (browser TTS sounds bad); offered to pull Doubao read-aloud forward (Seeduplex
   `speech_text_buffer.replacement.append/commit` synthesizes given text); parent chose the original order.
