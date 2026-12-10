@@ -6,6 +6,7 @@ import type { AppDeps } from './deps';
 import { providerStatus } from './config';
 import { gradeRoutes } from './routes/grade';
 import { labRoutes } from './routes/lab';
+import { settingsRoutes } from './routes/settings';
 
 const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
@@ -24,6 +25,7 @@ export const buildServer = async (deps: AppDeps, opts: ServerOptions = {}): Prom
   app.get('/api/health', async () => ({ ok: true, providers: providerStatus(deps.config) }));
   gradeRoutes(app, deps);
   labRoutes(app, deps);
+  settingsRoutes(app, deps);
   if (opts.serveWeb) await registerWeb(app);
   return app;
 };

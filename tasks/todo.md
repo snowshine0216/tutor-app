@@ -105,7 +105,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
 
 ## Phase 3 — Parent controls
 
-- [ ] **T12 Settings** (M)
+- [x] **T12 Settings** (M) — API verified live 2026-12-10 (validation, save, DeepSeek ping 0.4 s); Qwen ping blocked by Alibaba account standing; page not browser-checked
   - zod schema + defaults (SPEC §4.3), `GET/PUT /api/settings`, registry reads the grading/practice slot on every call; "test model" ping (`purpose=ping`); Settings page incl. curated voice list, speed, FX rate, budget (0 = off); unavailable providers greyed with the env var name.
   - Accept: invalid values rejected with field errors; changing grading model changes the next `/api/grade` provider (route test).
   - Verify: `npm test`; manual.

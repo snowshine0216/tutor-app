@@ -40,3 +40,15 @@ export const deleteFixture = (id: string) => call<{ ok: true }>(`/api/lab/fixtur
 
 export type Stat = { model: string; effort: Effort; runs: number; failed: number; accuracy: number; latencyMs: number; cost: number; currency: 'USD' | 'CNY' };
 export const getLabStats = () => call<{ stats: Stat[] }>('/api/lab/stats');
+
+export type Settings = {
+  grading: Choice; practice: Choice; voice: string; speed: number;
+  childName: string; tutorName: string; uiLang: 'zh' | 'en'; dailyLimitMin: number; fxRate: number; monthlyBudgetCny: number;
+};
+export type Voice = { id: string; label: string; lang: 'zh' | 'en' };
+export type SettingsResponse = { settings: Settings; voices: Voice[]; efforts: Effort[]; models: ModelInfo[] };
+export const getSettings = () => call<SettingsResponse>('/api/settings');
+export const putSettings = (patch: Partial<Settings>) =>
+  call<{ settings: Settings }>('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) });
+export const pingModel = (provider: Provider) =>
+  post<{ ok: true; model: string; latencyMs: number; cost: number; currency: 'USD' | 'CNY' }>('/api/settings/ping', { provider });

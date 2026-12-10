@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ApiError, deleteFixture, getLabStats, getModels, listFixtures, runLab,
+  ApiError, deleteFixture, getLabStats, getModels, getSettings, listFixtures, runLab,
   type Fixture, type LabResponse, type ModelInfo, type Stat, type Subject,
 } from '../api';
 import { shrinkPhoto, type Photo } from '../photo';
@@ -11,7 +11,6 @@ import { Fixtures } from '../lab/Fixtures';
 
 const EFFORTS: readonly Effort[] = ['off', 'low', 'medium', 'high'];
 const DEFAULT_CHOICES: Choice[] = [{ provider: 'qwen', effort: 'low' }, { provider: 'deepseek', effort: 'low' }];
-const FX = 7.1; // until Settings (T12) provides the parent's rate
 
 const errorText = (e: unknown) =>
   e instanceof ApiError ? `出错了：${e.body.code ?? e.status}${e.body.missing ? `（.env 里设置 ${e.body.missing}）` : ''}` : '连不上后端';
@@ -47,6 +46,7 @@ export const Lab = () => {
   const [error, setError] = useState('');
   const [fixtures, setFixtures] = useState<Fixture[]>([]);
   const [stats, setStats] = useState<Stat[]>([]);
+  const [fx, setFx] = useState(7.1);
 
   const refresh = useCallback(() => {
     listFixtures().then((r) => setFixtures(r.fixtures)).catch(() => undefined);
@@ -54,6 +54,7 @@ export const Lab = () => {
   }, []);
   useEffect(() => {
     getModels().then((r) => setModels(r.models)).catch((e) => setError(errorText(e)));
+    getSettings().then((r) => setFx(r.settings.fxRate)).catch(() => undefined);
     refresh();
   }, [refresh]);
 
@@ -94,7 +95,7 @@ export const Lab = () => {
       {result && (
         <>
           <h3>结果</h3>
-          <Summary cols={result.columns} models={models} fx={FX} />
+          <Summary cols={result.columns} models={models} fx={fx} />
           <h3>逐题对比{result.disagree.length ? `（${result.disagree.length} 题不一致）` : '（全部一致）'}</h3>
           <Items cols={result.columns} models={models} disagree={result.disagree} />
           {photo && !result.fixtureId && (
@@ -103,7 +104,7 @@ export const Lab = () => {
           )}
         </>
       )}
-      <Fixtures fixtures={fixtures} stats={stats} models={models} fx={FX} busy={busy} onRun={runFixture} onDelete={remove} />
+      <Fixtures fixtures={fixtures} stats={stats} models={models} fx={fx} busy={busy} onRun={runFixture} onDelete={remove} />
     </section>
   );
 };

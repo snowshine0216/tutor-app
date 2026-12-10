@@ -3,8 +3,9 @@ import { Cat } from './components/Cat';
 import { CHILD_TABS, PARENT_TABS } from './nav';
 import { Placeholder } from './pages/Placeholder';
 import { Lab } from './pages/Lab';
+import { Settings } from './pages/Settings';
 
-const PAGES: Record<string, () => React.JSX.Element> = { '/parent/lab': Lab };
+const PAGES: Record<string, () => React.JSX.Element> = { '/parent/lab': Lab, '/parent/settings': Settings };
 
 const TabLink = ({ to, label }: { to: string; label: string }) => (
   <NavLink to={to} role="tab" className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>{label}</NavLink>
