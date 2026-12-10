@@ -24,10 +24,10 @@ export const BRAIN_PRICES: Record<string, BrainPrice> = {
     rates: (at) => (isDeepseekPeak(at) ? DEEPSEEK_PEAK : DEEPSEEK_OFF_PEAK),
   },
   'qwen3.8-flash': {
-    // Beijing (China mainland) row, matching the parent's key. The page prints "$" for every region;
-    // parent to confirm the currency in the Bailian console. Cache discount unpublished: cached = input rate.
-    currency: 'USD', source: 'https://www.alibabacloud.com/help/en/model-studio/model-pricing (China mainland / Beijing)', checked: '2026-12-10',
-    rates: () => ({ input: 0.113, cachedInput: 0.113, output: 0.382 }),
+    // Beijing (China mainland) row from the parent's Bailian console (2026-12-10): ¥ per 1M tokens.
+    // Explicit-cache creation (¥1.25) is not used; implicit cache hits are ¥0.1.
+    currency: 'CNY', source: 'Bailian console price table (China mainland / Beijing), parent screenshot', checked: '2026-12-10',
+    rates: () => ({ input: 0.8, cachedInput: 0.1, output: 2.7 }),
   },
 };
 

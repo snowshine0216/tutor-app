@@ -15,7 +15,7 @@ the Mac, with these parent requests on top:
    | Model | ID | Price per 1M tokens | Verified |
    |---|---|---|---|
    | **DeepSeek Flash (practice default)** | `deepseek-flash` (V4.1-Flash, vision) | in $0.15 / out $0.60 off-peak; $0.30 / $1.20 peak; cache hit $0.003 / $0.006 | api-docs.deepseek.com pricing, 2026-12-10 |
-   | Qwen 3.8 Flash (**grading default**) | `qwen3.8-flash` (China mainland / Beijing endpoint, matches the parent's key) | in $0.113 / out $0.382 (currency to confirm in the Bailian console) | Alibaba Cloud model pricing, 2026-12-10 |
+   | Qwen 3.8 Flash (**grading default**) | `qwen3.8-flash` (China mainland / Beijing endpoint, matches the parent's key) | in ¥0.8 / cached in ¥0.1 / out ¥2.7 (CNY) | Parent's Bailian console, 2026-12-10 (rows logged before that used $0.113 / $0.382, ≈0.4 % higher) | |
 
    DeepSeek peak = Mon–Fri 01:00–04:00 and 06:00–10:00 UTC. Both accept images and have a thinking mode.
    Claude Haiku 5.5 is **out of v1** (parent decision); the provider interface keeps a slot for adding it back.

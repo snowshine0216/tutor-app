@@ -24,10 +24,10 @@ describe('brainCost', () => {
     const c = brainCost('deepseek-flash', { inputTokens: 1800, cachedInputTokens: 0, outputTokens: 600 }, utc('2026-12-12T02:00:00'));
     expect(c.cost).toBeCloseTo(0.00063, 8);
   });
-  it('Qwen (Beijing row): 0.113 in / 0.382 out, cached input charged at the input rate (discount not published)', () => {
+  it('Qwen (Bailian console, Beijing): ¥0.8 in / ¥0.1 cached in / ¥2.7 out per 1M', () => {
     const c = brainCost('qwen3.8-flash', usage, utc('2026-12-07T02:00:00'));
-    expect(c.currency).toBe('USD');
-    expect(c.cost).toBeCloseTo(0.608, 9);
+    expect(c.currency).toBe('CNY');
+    expect(c.cost).toBeCloseTo(3.6, 9);
   });
   it('unknown model costs nothing but is flagged', () => {
     expect(brainCost('mystery', usage, new Date())).toEqual({ cost: 0, currency: 'USD', unpriced: true });

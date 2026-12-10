@@ -55,7 +55,7 @@ describe('POST /api/settings/ping', () => {
     const a = await app;
     const res = await a.inject({ method: 'POST', url: '/api/settings/ping', payload: { provider: 'qwen' } });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ ok: true, model: 'qwen3.8-flash', latencyMs: 1234, currency: 'USD' });
+    expect(res.json()).toMatchObject({ ok: true, model: 'qwen3.8-flash', latencyMs: 1234, currency: 'CNY' });
     expect(recentUsage(db, 1)[0]).toMatchObject({ purpose: 'ping', effort: 'off' });
   });
   it('503 naming the env var when the key is missing', async () => {
