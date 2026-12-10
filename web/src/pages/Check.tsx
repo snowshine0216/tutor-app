@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { GradedItem } from '@tutor/shared';
 import { ApiError, gradePhoto, regradeItems, saveAttempts, type GradeResult, type Subject } from '../api';
@@ -7,6 +6,7 @@ import { t, type Key, type Lang } from '../i18n';
 import { useTutor } from '../tutor';
 import { allRight, applyEdits, explainText, homeworkAttempts, mergeRegrade, practiceFromCheck, practiceSeed, skippedNote } from '../check/view';
 import { useLastCheck } from '../check/LastCheck';
+import { useKept } from '../keep';
 import { ConfirmList, ResultList } from '../check/Items';
 
 type Phase = 'pick' | 'reading' | 'confirm' | 'marking' | 'done';
@@ -23,12 +23,12 @@ export const Check = () => {
   const lang = tutor.lang;
   const navigate = useNavigate();
   const lastCheck = useLastCheck();
-  const [photo, setPhoto] = useState<Photo | null>(null);
-  const [subject, setSubject] = useState<Subject>('auto');
-  const [phase, setPhase] = useState<Phase>('pick');
-  const [res, setRes] = useState<GradeResult | null>(null);
-  const [edits, setEdits] = useState<Record<number, string>>({});
-  const [status, setStatus] = useState('');
+  const [photo, setPhoto] = useKept<Photo | null>('check.photo', null);
+  const [subject, setSubject] = useKept<Subject>('check.subject', 'auto');
+  const [phase, setPhase] = useKept<Phase>('check.phase', 'pick');
+  const [res, setRes] = useKept<GradeResult | null>('check.res', null);
+  const [edits, setEdits] = useKept<Record<number, string>>('check.edits', {});
+  const [status, setStatus] = useKept('check.status', '');
 
   const onFile = async (f?: File) => {
     if (!f) return;

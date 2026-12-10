@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { SKILLS } from '@tutor/shared';
 import { makePractice, saveAttempts, type PracticeSet } from '../api';
@@ -6,6 +6,7 @@ import { t } from '../i18n';
 import { useTutor } from '../tutor';
 import type { Mistake, PracticeSeed } from '../check/view';
 import { useLastCheck } from '../check/LastCheck';
+import { useKept } from '../keep';
 import { Question, type Feedback } from '../practice/Question';
 import { PrintSheet } from '../practice/PrintSheet';
 import { buildSheet } from '../practice/sheet';
@@ -19,11 +20,11 @@ export const Practice = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const lastCheck = useLastCheck();
-  const [set, setSet] = useState<PracticeSet | null>(null);
-  const [src, setSrc] = useState<Source | null>(null);
-  const [st, setSt] = useState(start());
-  const [feedback, setFeedback] = useState<Feedback>(null);
-  const [status, setStatus] = useState('');
+  const [set, setSet] = useKept<PracticeSet | null>('practice.set', null);
+  const [src, setSrc] = useKept<Source | null>('practice.src', null);
+  const [st, setSt] = useKept('practice.st', start());
+  const [feedback, setFeedback] = useKept<Feedback>('practice.feedback', null);
+  const [status, setStatus] = useKept('practice.status', '');
   const madeFor = useRef<string | null>(null);
 
   const lessonLang = (s: PracticeSet): Lang => (s.subject === 'english' || lang === 'en' ? 'en' : 'zh');
