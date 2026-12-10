@@ -16,6 +16,9 @@ export const brainCost = (model: string, u: BrainUsage, at: Date): Cost => {
   return { cost: (miss * r.input + u.cachedInputTokens * r.cachedInput + u.outputTokens * r.output) / 1e6, currency: price.currency };
 };
 
+// The currency a model is priced (and logged) in, also for failed calls that cost nothing.
+export const priceCurrency = (model: string): Currency => BRAIN_PRICES[model]?.currency ?? 'USD';
+
 export const voiceCost = (u: VoiceUsage): Cost => {
   const p = VOICE_PRICE.perToken;
   const parts = [

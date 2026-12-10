@@ -166,6 +166,17 @@ describe('fixItem drops questions whose answer key disagrees with the calculator
   });
 });
 
+describe('an arithmetic check the calculator cannot evaluate never keeps the model verdict', () => {
+  it('unparseable formula → suspect ("?" for a grown-up), not the model\'s ✓', () => {
+    ['15-□', '13-8=5', '十三-8'].forEach((expr) =>
+      expect(verifyItem(item({ question: '8+5=', student_answer: '12', is_correct: true, check: { kind: 'arith', expr } }))).toMatchObject({ suspect: true }));
+    expect(verifyItem(item({ student_answer: '>', is_correct: true, check: { kind: 'compare', left: '9', right: '六+4' } }))).toMatchObject({ suspect: true });
+  });
+  it('items with no calculator check (English, words) keep the model verdict', () => {
+    expect(verifyItem(item({ student_answer: 'cat', is_correct: true, check: { kind: 'none' } }))).not.toHaveProperty('suspect');
+  });
+});
+
 describe('multi-step word problems (2026-12-10 darts report)', () => {
   const formula = (student: string, model_ok = true): GradedItem => ({
     n: 1, part: '算式', question: 'Benny 有 19 支…（列式）', student_answer: student, correct_answer: '19-7=12', is_correct: model_ok,
@@ -186,6 +197,18 @@ describe('multi-step word problems (2026-12-10 darts report)', () => {
     expect(itemStatus(verifyItem(blank))).toBe('blank');
     expect(itemStatus(verifyItem(formula('19-7=12')))).toBe('right');
     expect(itemStatus(verifyItem(formula('19-7=11')))).toBe('wrong');
+  });
+  it('equation: a step the calculator had marked wrong becomes right again once the reading is corrected', () => {
+    const misread = verifyItem(formula('19-7=11')); // the model read 11; the calculator flipped it to wrong
+    expect(verifyItem({ ...misread, student_answer: '19-7=12' })).toMatchObject({ is_correct: true, verified: true, error_type: '' });
+  });
+  it('equation: correcting the reading does not turn a step the model itself judged wrong into right', () => {
+    const irrelevant = verifyItem(formula('19+7=26', false));
+    expect(verifyItem({ ...irrelevant, student_answer: '19+7=26' })).toMatchObject({ is_correct: false });
+  });
+  it('a blank step whose formula gives no whole number is suspect, never answered with "5.5"', () => {
+    const blank: GradedItem = { n: 1, part: '答', question: '移多补少', student_answer: '', correct_answer: '5.5', is_correct: false, check: { kind: 'arith', expr: '(19-7-1)/2' } };
+    expect(verifyItem(blank)).toMatchObject({ suspect: true });
   });
   it('a decimal correct answer with no formula is suspect too ("2.5→…")', () => {
     const it2: GradedItem = { n: 2, question: 'q', student_answer: '', correct_answer: '2.5→题目数据应为奇数差', is_correct: false, check: { kind: 'none' } };

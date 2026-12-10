@@ -107,23 +107,28 @@ export const equationTrue = (s: unknown): boolean | null => {
 const verifyEquation = (it: GradedItem): GradedItem => {
   const ok = equationTrue(it.student_answer);
   if (ok === null) return it;
-  if (ok) return { ...it, verified: true }; // arithmetic is true; whether it is the right step stays the model's call
+  // Arithmetic is true; whether it is the right step stays the model's call — unless the calculator itself had
+  // overturned the model's ✓ on an earlier (mis)reading, in which case the corrected reading restores it.
+  if (ok) return it.calcFixed && !it.is_correct ? { ...it, verified: true, is_correct: true, calcFixed: false, error_type: '' } : { ...it, verified: true };
   return { ...it, verified: true, is_correct: false, calcFixed: it.is_correct ? true : it.calcFixed, error_type: 'careless' };
 };
 
 const DECIMAL = /\d+\.\d+/;
 
+const computable = (c: Check | undefined) => c?.kind === 'arith' || c?.kind === 'compare';
+
 export const verifyItem = (input: GradedItem): GradedItem => {
   const it = input.error_type === 'none' ? { ...input, error_type: '' } : { ...input };
   const truth = truthOf(it.check);
+  // The model's formula can't be computed, or gives no Grade 1 answer: never keep its verdict — a grown-up looks.
+  if (truth === null && computable(it.check)) return { ...it, suspect: true };
   if (truth === null && DECIMAL.test(String(it.correct_answer ?? ''))) return { ...it, suspect: true };
+  if (truth !== null && !plausible(truth)) return { ...it, suspect: true };
   if (isBlank(it.student_answer)) {
-    const known = truth !== null && plausible(truth);
-    return { ...it, is_correct: false, error_type: 'blank', correct_answer: known ? String(truth) : it.correct_answer };
+    return { ...it, is_correct: false, error_type: 'blank', correct_answer: truth !== null ? String(truth) : it.correct_answer };
   }
   if (it.check?.kind === 'equation') return verifyEquation(it);
   if (truth === null || !it.check) return it;
-  if (!plausible(truth)) return { ...it, suspect: true };
   const ok = isRight(it.check, it.student_answer, truth);
   return {
     ...it,

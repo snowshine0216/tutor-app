@@ -14,6 +14,16 @@ describe('parseGrade', () => {
     items: [{ n: 1, question: '8 + 5 =', student_answer: 12, read_confidence: 0.9, correct_answer: 13, is_correct: false,
       check: { kind: 'arith', expr: '8+5' }, skill: '20以内的进位加法', error_type: 'careless', explain_zh: '凑十法', hint_zh: '先凑十' }],
   };
+  it('a numeric arith expr is kept as a formula, not dropped to kind none', () => {
+    const r = parseGrade(JSON.stringify({ ...good, items: [{ ...good.items[0], check: { kind: 'arith', expr: 13 } }] }));
+    expect(r.items[0].check).toEqual({ kind: 'arith', expr: '13' });
+  });
+  it('one odd field (n: "3(1)", read_confidence: "high") does not throw away the whole reply', () => {
+    const r = parseGrade(JSON.stringify({ ...good, items: [{ ...good.items[0], n: '3(1)', read_confidence: 'high' }, good.items[0]] }));
+    expect(r.items).toHaveLength(2);
+    expect(r.items[0].n).toBeUndefined();
+    expect(r.items[0].read_confidence).toBeUndefined();
+  });
   it('accepts a good reply and coerces numbers to strings', () => {
     const r = parseGrade(JSON.stringify(good));
     expect(r.items[0]).toMatchObject({ student_answer: '12', correct_answer: '13', check: { kind: 'arith', expr: '8+5' } });

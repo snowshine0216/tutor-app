@@ -14,15 +14,15 @@ const bool = z.preprocess((v) => (typeof v === 'string' ? v.trim().toLowerCase()
 const errorType = z.preprocess((v) => (v === 'none' || v === null || v === undefined ? '' : String(v)), z.string());
 
 const check = z.union([
-  z.object({ kind: z.literal('arith'), expr: z.string() }),
+  z.object({ kind: z.literal('arith'), expr: z.coerce.string() }),
   z.object({ kind: z.literal('compare'), left: z.coerce.string(), right: z.coerce.string() }),
   z.object({ kind: z.literal('equation') }),
   z.object({ kind: z.literal('none') }),
 ]).catch({ kind: 'none' });
 
 const gradeItem = z.object({
-  n: z.coerce.number().optional(), part: optText,
-  question: text, student_answer: text, read_confidence: z.coerce.number().optional(),
+  n: z.coerce.number().optional().catch(undefined), part: optText, // one odd field must not sink the whole reply
+  question: text, student_answer: text, read_confidence: z.coerce.number().optional().catch(undefined),
   correct_answer: text, is_correct: bool, check, skill: optText, error_type: errorType,
   explain_zh: optText, explain_en: optText, hint_zh: optText, hint_en: optText,
 });

@@ -13,10 +13,12 @@ type GradeInput = { image: ImageInput; subject: GradeSubject; purpose?: string; 
 const fresh = async (d: BrainDeps, input: GradeInput, prompt: string, worksheetId: string): Promise<GradeReply> =>
   callAndParse(d, { prompt, images: [input.image] }, parseGrade, { purpose: input.purpose ?? 'grade', ref: worksheetId });
 
-// The steps of one question (算式 / 答) belong to one skill: the first step's.
+// The steps of one question (算式 / 答) belong to one skill: the first step's. Only items with a part are steps —
+// two sections may both start at "1." (same rule as problemsOf).
+const isStep = (it: GradedItem) => it.n !== undefined && Boolean(it.part);
 const unifySkills = (items: readonly GradedItem[]): GradedItem[] => {
-  const first = new Map(items.filter((it) => it.n !== undefined && it.skill).toReversed().map((it) => [it.n, it.skill]));
-  return items.map((it) => (it.n !== undefined && first.has(it.n) ? { ...it, skill: first.get(it.n) } : it));
+  const first = new Map(items.filter((it) => isStep(it) && it.skill).toReversed().map((it) => [it.n, it.skill]));
+  return items.map((it) => (isStep(it) && first.has(it.n) ? { ...it, skill: first.get(it.n) } : it));
 };
 
 export const gradePhoto = async (d: BrainDeps, input: GradeInput): Promise<GradeResult> => {

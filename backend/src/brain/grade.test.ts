@@ -55,6 +55,11 @@ describe('gradePhoto', () => {
       .rejects.toMatchObject({ code: 'provider_error' });
     expect(rows[0]).toMatchObject({ ok: false, error: '429 busy', cost: 0 });
   });
+  it('a failed call is logged in its model\'s currency, so Lab sums never mislabel ¥ as $', async () => {
+    const rows: UsageRow[] = [];
+    await expect(gradePhoto(deps(fakeProvider([new Error('500')], 'qwen3.8-flash'), rows), { image: photo, subject: 'auto' })).rejects.toBeTruthy();
+    expect(rows[0]).toMatchObject({ ok: false, currency: 'CNY' });
+  });
   it('passes the skipped notes through and grades the formula step on its own', async () => {
     const raw = JSON.stringify({ subject: 'math', title: '应用题', skipped: ['第2题右边没拍全'], items: [
       { n: 1, part: '算式', question: 'q', student_answer: '19-7=12', correct_answer: '19-7=12', is_correct: true, check: { kind: 'equation' } },
@@ -74,6 +79,14 @@ describe('gradePhoto', () => {
     return gradePhoto(deps(fakeProvider([reply(steps)])), { image: photo, subject: 'math' }).then((out) => {
       expect(out.items.map((x) => x.skill)).toEqual(['移多补少', '移多补少', '11～20的认识']);
     });
+  });
+  it('a later section that restarts at "1." keeps its own skills (only parts of one question are joined)', async () => {
+    const items = [
+      { n: 1, question: '8+5=', student_answer: '13', correct_answer: '13', is_correct: true, check: { kind: 'arith', expr: '8+5' }, skill: '20以内的进位加法' },
+      { n: 1, question: '应用题', student_answer: '3', correct_answer: '3', is_correct: true, check: { kind: 'none' }, skill: '移多补少' },
+    ];
+    const out = await gradePhoto(deps(fakeProvider([reply(items)])), { image: photo, subject: 'math' });
+    expect(out.items.map((x) => x.skill)).toEqual(['20以内的进位加法', '移多补少']);
   });
   it('an old cached reply without skipped still works', async () => {
     const cache = { get: () => ({ subject: 'math', title: 't', items: [wrongVerdict] }), put: () => {}, stats: () => ({ entries: 1, hits: 1 }), clear: () => 0 } as never;

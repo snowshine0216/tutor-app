@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import type { BrainProvider, CompleteRequest, Effort, ImageInput } from './types';
 import type { UsageRow } from '../usage/ledger';
-import { brainCost } from '../usage/cost';
+import { brainCost, priceCurrency } from '../usage/cost';
 
 export type BrainDeps = {
   provider: BrainProvider; effort: Effort; record: (r: UsageRow) => void; now: () => Date;
@@ -27,7 +27,7 @@ const traceOf = (d: BrainDeps, req: Omit<CompleteRequest, 'effort'>) => ({
 
 const usageRow = (d: BrainDeps, meta: CallMeta, fields: Partial<UsageRow>): UsageRow => ({
   ts: d.now().getTime(), kind: 'brain', provider: d.provider.id, model: d.provider.model, effort: d.effort,
-  purpose: meta.purpose, ref: meta.ref, cost: 0, currency: 'USD', ok: true, ...fields,
+  purpose: meta.purpose, ref: meta.ref, cost: 0, currency: priceCurrency(d.provider.model), ok: true, ...fields,
 });
 
 export const callOnce = async (d: BrainDeps, req: Omit<CompleteRequest, 'effort'>, meta: CallMeta) => {
