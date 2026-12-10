@@ -6,7 +6,7 @@ describe('allowedRequest — no login, so only this Mac and the tailnet may talk
     expect(allowedRequest({ host: 'localhost:8787' })).toBe(true);
     expect(allowedRequest({ host: '127.0.0.1:8787', origin: 'http://localhost:5173' })).toBe(true);
     expect(allowedRequest({ host: '[::1]:8787' })).toBe(true);
-    expect(allowedRequest({ host: 'mac.tail9fd3ed.ts.net', origin: 'https://mac.tail9fd3ed.ts.net' })).toBe(true);
+    expect(allowedRequest({ host: 'mac.tail0000.ts.net', origin: 'https://mac.tail0000.ts.net' })).toBe(true);
   });
   it('rejects DNS rebinding: a foreign Host name pointed at 127.0.0.1', () => {
     expect(allowedRequest({ host: 'evil.example:8787' })).toBe(false);
