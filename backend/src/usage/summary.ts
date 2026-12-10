@@ -3,7 +3,6 @@ import type { Db } from '../store/db';
 import { costTotals, costsBy } from './ledger';
 
 export type Period = 'today' | '7d' | 'month';
-export const PERIODS: readonly Period[] = ['today', '7d', 'month'];
 
 export const periodStart = (period: Period, now: Date): number => {
   const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();

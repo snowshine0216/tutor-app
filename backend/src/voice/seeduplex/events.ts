@@ -22,7 +22,6 @@ const session = (o: SessionOptions) => ({
 });
 
 export const sessionCreate = (o: SessionOptions) => ({ type: 'session.create', session: session(o) });
-export const sessionUpdate = (o: SessionOptions) => ({ type: 'session.update', session: session(o) });
 export const audioAppend = (pcm: Buffer) => ({ type: 'input_audio_buffer.append', audio: pcm.toString('base64') });
 export const sayText = (text: string) => ({ type: 'speech_text_buffer.commit', text });
 // Parallel calls in one response.function_call_arguments.done are answered together (must-read §Function Calling).
