@@ -131,3 +131,22 @@ describe('needsConfirm (SPEC §4.1: confirm readings below 0.75)', () => {
   it.each([[0.74, true], [0.75, false], [0.9, false], [undefined, true]])('confidence %s → %s', (c, want) =>
     expect(needsConfirm({ read_confidence: c })).toBe(want));
 });
+
+describe('Grade 1 plausibility guard (wrong formula from the model)', () => {
+  const darts: GradedItem = {
+    n: 1, question: 'Benny 给 Casey 多少支飞镖…', student_answer: '19-7=12', correct_answer: '3', is_correct: false,
+    check: { kind: 'arith', expr: '(19-7-1)÷2' },
+  };
+  it('a non-whole or negative result means the formula is wrong: flag the item, never show 5.5', () => {
+    const v = verifyItem(darts);
+    expect(v).toMatchObject({ suspect: true, correct_answer: '3' });
+    expect(v.verified).toBeUndefined();
+    expect(verifyItem({ ...darts, check: { kind: 'arith', expr: '3-5' } }).suspect).toBe(true);
+  });
+  it('a whole result is verified as before', () => {
+    expect(verifyItem({ ...darts, check: { kind: 'arith', expr: '(19-(19-7)-1)÷2' } })).toMatchObject({ verified: true, correct_answer: '3' });
+  });
+  it('practice questions with an impossible formula are dropped', () => {
+    expect(fixItem({ level: 1, q_zh: 'x', answer: '5.5', check: { kind: 'arith', expr: '11/2' } })).toBeNull();
+  });
+});

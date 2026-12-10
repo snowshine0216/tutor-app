@@ -11,10 +11,23 @@ Return ONLY JSON: {"subject":"math"|"english","title":"short topic in Chinese","
 ${CHECK_SPEC}
 Math skills: ${SKILLS.math.join('; ')}. English skills: ${SKILLS.english.join('; ')}. At most 30 items. Write explanations as a kind teacher, never scold.`;
 
-export type PracticeSource = { subject: 'math' | 'english'; skill: string; question?: string; student?: string; correct?: string };
+export type Mistake = { question: string; student?: string; correct?: string };
+export type PracticeSource = {
+  subject: 'math' | 'english'; skill: string; question?: string; student?: string; correct?: string; mistakes?: Mistake[];
+};
+
+const mistakesOf = (src: PracticeSource): Mistake[] =>
+  src.mistakes?.length ? src.mistakes : src.question ? [{ question: src.question, student: src.student, correct: src.correct }] : [];
+
+const mistakeLine = (ms: Mistake[]) => {
+  if (!ms.length) return '';
+  const list = ms.map((m) => `"${m.question}" (child wrote "${m.student ?? ''}", correct "${m.correct ?? ''}")`).join('; ');
+  return ms.length === 1 ? `They just got this wrong: ${list}. Target the same idea.`
+    : `They just got these wrong on their homework: ${list}. Target the same ideas, mixing them across the levels.`;
+};
 
 export const practicePrompt = (src: PracticeSource) => `Make 6 practice questions for a Grade 1 child (Chinese 人教版 curriculum). Subject: ${src.subject}. Skill: ${src.skill}.
-${src.question ? `They just got this wrong: "${src.question}" (child wrote "${src.student ?? ''}", correct "${src.correct ?? ''}"). Target the same idea.` : ''}
+${mistakeLine(mistakesOf(src))}
 Levels 1-2 easier (smaller numbers, or dots like ●●● as picture help), levels 3-4 the same difficulty, levels 5-6 a bit harder or a very short word problem with animals.
 Return ONLY JSON: {"items":[{"level":1,"q_zh":"question in Simplified Chinese","q_en":"question in simple English","answer":"...","check":{...},"choices":[],"hint_zh":"...","hint_en":"..."}]}
 ${CHECK_SPEC}

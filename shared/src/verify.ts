@@ -90,10 +90,15 @@ const isRight = (c: Check, student: string, truth: number | Cmp) =>
 const wrongType = (it: GradedItem) =>
   it.error_type || (String(it.student_answer ?? '').trim() ? 'careless' : 'blank');
 
+// Grade 1 maths only has whole numbers ≥ 0. Anything else means the model wrote the wrong formula
+// (2026-12-10: "(19-7-1)÷2" = 5.5 for a 移多补少 word problem), so the calculator must not use it.
+export const plausible = (truth: number | Cmp): boolean => typeof truth !== 'number' || (Number.isInteger(truth) && truth >= 0);
+
 export const verifyItem = (input: GradedItem): GradedItem => {
   const it = input.error_type === 'none' ? { ...input, error_type: '' } : { ...input };
   const truth = truthOf(it.check);
   if (truth === null || !it.check) return it;
+  if (!plausible(truth)) return { ...it, suspect: true };
   const ok = isRight(it.check, it.student_answer, truth);
   return {
     ...it,
@@ -117,6 +122,7 @@ type RawPractice = Partial<Omit<PracticeItem, 'choices'>> & { level: number; cho
 export const fixItem = (x: RawPractice): PracticeItem | null => {
   if (!x.q_zh && !x.q_en) return null;
   const truth = truthOf(x.check);
+  if (truth !== null && !plausible(truth)) return null;
   const answer = String(truth ?? x.answer ?? '');
   const choices = Array.isArray(x.choices) ? x.choices.map(String) : [];
   return {

@@ -6,7 +6,7 @@ export type RegradeInput = { n: number; question: string; answer: string };
 export type RegradeResult = { n: number; is_correct: boolean; correct_answer: string; error_type: string };
 
 export const itemClass = (it: GradedItem, confirmed: boolean): '' | 'unsure' | 'ok' | 'bad' =>
-  confirmed ? (it.is_correct ? 'ok' : 'bad') : needsConfirm(it) ? 'unsure' : '';
+  confirmed ? (it.is_correct ? 'ok' : it.suspect ? 'unsure' : 'bad') : needsConfirm(it) ? 'unsure' : '';
 
 const isMath = (it: GradedItem) => truthOf(it.check) !== null;
 
@@ -41,3 +41,17 @@ export type PracticeSeed = { subject: 'math' | 'english'; skill: string; questio
 export const practiceSeed = (subject: 'math' | 'english', title: string, it: GradedItem): PracticeSeed => ({
   subject, skill: it.skill || title, question: it.question, student: it.student_answer, correct: it.correct_answer,
 });
+
+export type Mistake = { question: string; student: string; correct: string };
+export type PracticeRequest = { subject: 'math' | 'english'; skill: string; mistakes: Mistake[] };
+
+// Wrong items from the latest checked sheet → the default practice set. Suspect items have no trustworthy answer.
+export const practiceFromCheck = (r: { subject: 'math' | 'english'; title: string; items: readonly GradedItem[] }): PracticeRequest | null => {
+  const wrong = r.items.filter((it) => !it.is_correct && !it.suspect);
+  if (!wrong.length) return null;
+  return {
+    subject: r.subject,
+    skill: r.title || wrong[0].skill || (r.subject === 'math' ? '数学' : 'English'),
+    mistakes: wrong.slice(0, 10).map((it) => ({ question: it.question, student: it.student_answer, correct: it.correct_answer })),
+  };
+};

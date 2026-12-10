@@ -9,7 +9,7 @@ import { Check } from './pages/Check';
 import { Practice } from './pages/Practice';
 import { useTutor } from './tutor';
 
-const PAGES: Record<string, () => React.JSX.Element> = { '/parent/lab': Lab, '/parent/settings': Settings, '/parent/costs': Costs, '/check': Check, '/practice': Practice };
+const PAGES: Record<string, () => React.JSX.Element | null> = { '/parent/lab': Lab, '/parent/settings': Settings, '/parent/costs': Costs, '/check': Check, '/practice': Practice };
 
 const TabLink = ({ to, label }: { to: string; label: string }) => (
   <NavLink to={to} role="tab" className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>{label}</NavLink>
@@ -20,6 +20,12 @@ const ParentNav = () => (
     {PARENT_TABS.map((t) => <TabLink key={t.path} to={t.path} label={t.zh} />)}
   </nav>
 );
+
+// Render pages as components, never call them as functions (their hooks must not run inside App).
+const pageFor = (path: string, title: string) => {
+  const Page = PAGES[path];
+  return Page ? <Page /> : <Placeholder title={title} />;
+};
 
 export const App = () => {
   const inParent = useLocation().pathname.startsWith('/parent');
@@ -42,7 +48,7 @@ export const App = () => {
         <Routes>
           <Route path="/" element={<Navigate to="/check" replace />} />
           {[...CHILD_TABS, ...PARENT_TABS].map((t) => (
-            <Route key={t.path} path={t.path} element={PAGES[t.path] ? PAGES[t.path]() : <Placeholder title={t.zh} />} />
+            <Route key={t.path} path={t.path} element={pageFor(t.path, t.zh)} />
           ))}
           <Route path="/parent" element={<Navigate to="/parent/dashboard" replace />} />
           <Route path="*" element={<Navigate to="/check" replace />} />

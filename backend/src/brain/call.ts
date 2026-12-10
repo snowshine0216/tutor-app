@@ -14,6 +14,7 @@ export class FriendlyError extends Error {
 export const newId = () => randomUUID();
 
 type CallMeta = { purpose: string; ref: string };
+const MAX_REPLY = 20_000;
 
 const usageRow = (d: BrainDeps, meta: CallMeta, fields: Partial<UsageRow>): UsageRow => ({
   ts: d.now().getTime(), kind: 'brain', provider: d.provider.id, model: d.provider.model, effort: d.effort,
@@ -24,7 +25,8 @@ const callOnce = async (d: BrainDeps, req: Omit<CompleteRequest, 'effort'>, meta
   try {
     const r = await d.provider.complete({ ...req, effort: d.effort });
     const { cost, currency } = brainCost(d.provider.model, r.usage, d.now());
-    d.record(usageRow(d, meta, { ...r.usage, cost, currency, latencyMs: r.latencyMs }));
+    // Raw reply kept in the local, git-ignored DB so a wrong mark can be traced later.
+    d.record(usageRow(d, meta, { ...r.usage, cost, currency, latencyMs: r.latencyMs, meta: { reply: r.text.slice(0, MAX_REPLY) } }));
     return r.text;
   } catch (e) {
     const msg = (e as Error).message;

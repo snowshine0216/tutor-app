@@ -4,19 +4,21 @@ import { SKILLS } from '@tutor/shared';
 import { makePractice, type PracticeSet } from '../api';
 import { t } from '../i18n';
 import { useTutor } from '../tutor';
-import type { PracticeSeed } from '../check/view';
+import type { Mistake, PracticeSeed } from '../check/view';
+import { useLastCheck } from '../check/LastCheck';
 import { Question, type Feedback } from '../practice/Question';
 import { PrintSheet } from '../practice/PrintSheet';
 import { buildSheet } from '../practice/sheet';
 import { firstTryScore, hintOf, isDone, judge, next, praise, qText, start, type Lang } from '../practice/view';
 
-type Source = { subject: 'math' | 'english'; skill: string; question?: string; student?: string; correct?: string };
+type Source = { subject: 'math' | 'english'; skill: string; question?: string; student?: string; correct?: string; mistakes?: Mistake[] };
 
 export const Practice = () => {
   const tutor = useTutor();
   const lang = tutor.lang;
   const location = useLocation();
   const navigate = useNavigate();
+  const lastCheck = useLastCheck();
   const [set, setSet] = useState<PracticeSet | null>(null);
   const [src, setSrc] = useState<Source | null>(null);
   const [st, setSt] = useState(start());
@@ -36,14 +38,22 @@ export const Practice = () => {
     finally { tutor.think(false); }
   };
 
-  // Arriving from a wrong answer on the Check page: make a set from that mistake once.
+  // Default source, once each: a single mistake passed from the Check page, else all mistakes of the latest sheet.
   useEffect(() => {
     const seed = location.state as PracticeSeed | null;
-    if (!seed || madeFor.current === location.key) return;
-    madeFor.current = location.key;
-    navigate(location.pathname, { replace: true, state: null });
-    void make(seed);
-  }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (seed && madeFor.current !== location.key) {
+      madeFor.current = location.key;
+      if (lastCheck.last) lastCheck.markUsed(lastCheck.last.id);
+      navigate(location.pathname, { replace: true, state: null });
+      void make(seed);
+      return;
+    }
+    const last = lastCheck.last;
+    if (!seed && last && last.id !== lastCheck.usedId) {
+      lastCheck.markUsed(last.id);
+      void make(last.req);
+    }
+  }, [location.key, lastCheck.last?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const check = (value: string) => {
     if (!set) return;
@@ -80,17 +90,21 @@ export const Practice = () => {
       <div className="head">
         <div>
           <h2>{set?.skill ?? src?.skill ?? t(lang, 'practiceSkill')}</h2>
-          {src?.question && <p className="note">{t(lang, 'fromMistake')}{src.question}</p>}
+          {src?.mistakes?.length ? <p className="note">{t(lang, 'fromSheet', { n: src.mistakes.length })}</p>
+            : src?.question && <p className="note">{t(lang, 'fromMistake')}{src.question}</p>}
         </div>
         {set && src && (
           <div className="row">
             <button className="btn sm" onClick={() => window.print()}>{t(lang, 'print')}</button>
-            <button className="btn sm" onClick={() => make({ subject: src.subject, skill: src.skill })}>{t(lang, 'newSetBtn')}</button>
+            <button className="btn sm" onClick={() => make(src)}>{t(lang, 'newSetBtn')}</button>
           </div>
         )}
       </div>
       {status && <div className="status" role="status">{status}</div>}
       {!set && !status && <p className="note">{t(lang, 'practiceEmpty')}</p>}
+      {lastCheck.last && src !== lastCheck.last.req && !status && (
+        <div className="row"><button className="btn pri" onClick={() => lastCheck.last && make(lastCheck.last.req)}>{t(lang, 'sheetBtn')}（{lastCheck.last.req.mistakes.length}）</button></div>
+      )}
 
       {set && !done && (
         <Question key={st.i} it={set.items[st.i]} st={st} total={set.items.length} subject={set.subject} lang={lang}

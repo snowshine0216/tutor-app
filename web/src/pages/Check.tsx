@@ -5,7 +5,8 @@ import { ApiError, gradePhoto, regradeItems, type GradeResult, type Subject } fr
 import { shrinkPhoto, type Photo } from '../photo';
 import { t, type Key, type Lang } from '../i18n';
 import { useTutor } from '../tutor';
-import { allRight, applyEdits, explainText, mergeRegrade, practiceSeed } from '../check/view';
+import { allRight, applyEdits, explainText, mergeRegrade, practiceFromCheck, practiceSeed } from '../check/view';
+import { useLastCheck } from '../check/LastCheck';
 import { ConfirmList, ResultList } from '../check/Items';
 
 type Phase = 'pick' | 'reading' | 'confirm' | 'marking' | 'done';
@@ -21,6 +22,7 @@ export const Check = () => {
   const tutor = useTutor();
   const lang = tutor.lang;
   const navigate = useNavigate();
+  const lastCheck = useLastCheck();
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [subject, setSubject] = useState<Subject>('auto');
   const [phase, setPhase] = useState<Phase>('pick');
@@ -58,6 +60,8 @@ export const Check = () => {
       : items;
     tutor.think(false);
     setRes({ ...res, items: marked }); setPhase('done');
+    const req = practiceFromCheck({ ...res, items: marked });
+    lastCheck.remember(req && { id: res.worksheetId, req });
     tutor.say(t(lang, allRight(marked) ? 'allRight' : 'someWrong'), { speak: true });
   };
 

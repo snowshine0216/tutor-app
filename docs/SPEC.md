@@ -62,6 +62,8 @@ Build order: `verify`, `store` → voice spike (fail fast on the riskiest integr
 | D9 | npm workspaces: `shared/` (verify + types, used by backend and browser), `backend/`, `web/`. | Practice answers are checked instantly in the browser by the same code. |
 | D10 | iPad access over HTTPS via `tailscale serve` (installed on this Mac). | Safari only allows the microphone in a secure context. |
 | D11 | Monthly budget warning exists but is **off by default** (0 = off). | Parent answer Q4. |
+| D12 | **Calculator plausibility guard**: a Grade 1 arithmetic result must be a whole number ≥ 0. Otherwise the model's formula is wrong: the item is flagged `suspect` ("?" + ask a grown-up), never marked with that answer; practice questions with such a formula are dropped. Raw model replies are kept in the local usage log (`meta.reply`). | 2026-12-10 parent report: "应该是 5.5" on a 移多补少 word problem. Replica (12 runs): Qwen right 7/7 at every effort; DeepSeek thinking-off wrote `(19-7-1)÷2` in 2/3 runs, right with any thinking. Model slip, not a setting bug. |
+| D13 | Practice **defaults to the latest checked sheet's mistakes** (all wrong, non-suspect items, ≤ 10); the per-item 练一练 still targets one mistake; skill buttons remain. | Parent request 2026-12-10. |
 
 Effort mapping (Qwen parameter names confirmed from official docs in task 8):
 

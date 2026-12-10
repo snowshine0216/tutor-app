@@ -31,3 +31,13 @@ describe('POST /api/practice', () => {
     expect((await (await setup(null)).inject({ method: 'POST', url: '/api/practice', payload: { subject: 'math', skill: 'x' } })).statusCode).toBe(503);
   });
 });
+
+describe('POST /api/practice with mistakes', () => {
+  it('accepts up to 10 mistakes', async () => {
+    const mistakes = [{ question: '8 + 5 =', student: '12', correct: '13' }];
+    const res = await (await setup(fakeProvider([reply]))).inject({ method: 'POST', url: '/api/practice', payload: { subject: 'math', skill: '加法', mistakes } });
+    expect(res.statusCode).toBe(200);
+    const many = Array.from({ length: 11 }, () => mistakes[0]);
+    expect((await (await setup(fakeProvider([reply]))).inject({ method: 'POST', url: '/api/practice', payload: { subject: 'math', skill: '加法', mistakes: many } })).statusCode).toBe(400);
+  });
+});

@@ -33,13 +33,14 @@ const ResultItem = ({ it, i, subject, lang, onExplain, onPractice }: ResultProps
   const hint = shown === 'en' ? it.hint_en || it.hint_zh : it.hint_zh || it.hint_en;
   return (
     <div className={`it ${itemClass(it, true)}`}>
-      <div className="mark" aria-label={it.is_correct ? '对' : '错'}>{it.is_correct ? '✓' : '✗'}</div>
+      <div className="mark" aria-label={it.is_correct ? '对' : it.suspect ? '不确定' : '错'}>{it.is_correct ? '✓' : it.suspect ? '?' : '✗'}</div>
       <div>
         <div className="q">{it.question}{it.verified && <span className="calc-tag">{t(lang, 'calc')}</span>}</div>
         <div className="ans">{t(lang, 'wrote')} <b>{it.student_answer || '—'}</b>
-          {!it.is_correct && <> · {t(lang, 'should')} <b>{it.correct_answer}</b></>}
+          {!it.is_correct && !it.suspect && <> · {t(lang, 'should')} <b>{it.correct_answer}</b></>}
         </div>
-        {!it.is_correct && (
+        {it.suspect && <div className="note suspect">{t(lang, 'suspect')}</div>}
+        {!it.is_correct && !it.suspect && (
           <>
             <div className="row" style={{ marginTop: 8 }}>
               <button className="btn sm pri" onClick={() => open(explainLang)}>{t(lang, 'listen')}</button>

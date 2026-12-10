@@ -56,3 +56,13 @@ describe('regrade', () => {
     expect(out).toEqual([{ n: 2, is_correct: true, correct_answer: 'cat', error_type: '' }]);
   });
 });
+
+describe('usage log keeps the raw model reply (local DB only) for later diagnosis', () => {
+  it('stores the reply text in meta', async () => {
+    const rows: import('../usage/ledger').UsageRow[] = [];
+    const reply = JSON.stringify({ subject: 'math', title: 't', items: [{ n: 1, question: 'q', student_answer: '1', correct_answer: '1', is_correct: true }] });
+    const d = { provider: fakeProvider([reply]), effort: 'off' as const, record: (r: import('../usage/ledger').UsageRow) => { rows.push(r); }, now: () => new Date() };
+    await gradePhoto(d, { image: { mime: 'image/jpeg', base64: 'AAA' }, subject: 'auto' });
+    expect(rows[0].meta).toEqual({ reply });
+  });
+});

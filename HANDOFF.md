@@ -51,6 +51,9 @@
   DASHSCOPE_BASE_URL). Node 24, `ve` CLI installed globally. Test assets (git-ignored): `backend/data/spike/{q1,q2}.wav`,
   `worksheet.jpg` (generator script was in the session scratchpad; regenerate with Pillow if lost).
 - Brain selection: `settingsBrainFor(db, pick)` in `backend/src/main.ts` (Settings slots, defaults in `brain/defaults.ts`).
+- 2026-12-10 fixes after parent report (D12, D13): calculator plausibility guard (`suspect`), raw replies in usage
+  `meta.reply`, Practice defaults to the last sheet's mistakes (`check/LastCheck.tsx`, `mistakes[]` in `/api/practice`),
+  and App rendered pages by calling them as functions (all page hooks ran inside App) → fixed with `pageFor`.
 - Exact next command or action: implement T17 per `tasks/todo.md`.
 - Parent asked about the voice (browser TTS sounds bad); offered to pull Doubao read-aloud forward (Seeduplex
   `speech_text_buffer.replacement.append/commit` synthesizes given text); parent chose the original order.

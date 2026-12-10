@@ -23,6 +23,7 @@ export type GradedItem = {
   hint_en?: string;
   verified?: boolean;
   calcFixed?: boolean;
+  suspect?: boolean; // the calculator rejected the model's formula; a grown-up should look
 };
 
 export type PracticeItem = {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { GradedItem } from '@tutor/shared';
-import { itemClass, applyEdits, mergeRegrade, explainText, allRight, practiceSeed } from './view';
+import { itemClass, applyEdits, mergeRegrade, explainText, allRight, practiceSeed, practiceFromCheck } from './view';
 
 const arith = (p: Partial<GradedItem>): GradedItem => ({
   n: 1, question: '8 + 5 =', student_answer: '12', correct_answer: '13', is_correct: false,
@@ -18,6 +18,9 @@ describe('itemClass', () => {
   it('after confirmation items are ok or bad', () => {
     expect(itemClass(arith({ is_correct: true }), true)).toBe('ok');
     expect(itemClass(arith({}), true)).toBe('bad');
+  });
+  it('after confirmation a calculator-suspect item is unsure, not wrong', () => {
+    expect(itemClass(arith({ suspect: true }), true)).toBe('unsure');
   });
 });
 
@@ -67,5 +70,21 @@ describe('explanations', () => {
       subject: 'math', skill: '20以内的进位加法', question: '8 + 5 =', student: '12', correct: '13',
     });
     expect(practiceSeed('math', '加法', arith({})).skill).toBe('加法');
+  });
+});
+
+describe('practiceFromCheck (Practice defaults to the latest sheet\'s mistakes)', () => {
+  it('collects wrong items, skipping ones the calculator flagged as suspect', () => {
+    const items = [arith({}), arith({ n: 2, is_correct: true }), arith({ n: 3, suspect: true }), word({ skill: 'Phonics' })];
+    expect(practiceFromCheck({ subject: 'math', title: '加减法', items })).toEqual({
+      subject: 'math', skill: '加减法',
+      mistakes: [{ question: '8 + 5 =', student: '12', correct: '13' }, { question: 'c_t (cat)', student: 'cot', correct: 'cat' }],
+    });
+  });
+  it('is null when everything is right', () => {
+    expect(practiceFromCheck({ subject: 'math', title: 't', items: [arith({ is_correct: true })] })).toBeNull();
+  });
+  it('falls back to the first mistake skill when there is no title', () => {
+    expect(practiceFromCheck({ subject: 'math', title: '', items: [arith({ skill: '进位加法' })] })?.skill).toBe('进位加法');
   });
 });

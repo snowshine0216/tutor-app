@@ -32,3 +32,15 @@ describe('makePractice', () => {
     await expect(makePractice(d, { subject: 'math', skill: 'x' })).rejects.toMatchObject({ code: 'no_items' });
   });
 });
+
+describe('practice from several mistakes (default after a Check)', () => {
+  it('lists every mistake in the prompt', async () => {
+    const { d } = deps(JSON.stringify({ items: [1, 2, 3].map((l) => q(l)) }));
+    await makePractice(d, { subject: 'math', skill: '20以内的加减法', mistakes: [
+      { question: '8 + 5 =', student: '12', correct: '13' }, { question: '15 - 9 =', student: '7', correct: '6' },
+    ] });
+    const prompt = (d.provider as ReturnType<typeof fakeProvider>).calls[0].prompt;
+    expect(prompt).toContain('8 + 5 =');
+    expect(prompt).toContain('15 - 9 =');
+  });
+});
