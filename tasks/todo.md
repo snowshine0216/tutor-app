@@ -176,14 +176,14 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
   - Files: `backend/src/voice/tools.ts(+test)`, `backend/src/voice/relay.ts`, `web/src/pages/Talk.tsx`.
   - Deps: T17, T19.
 
-- [ ] **T21 iPad HTTPS + run-through** (S) — Mac side done 2026-12-10 (D24: HOST=127.0.0.1, README “Use on the iPad”, `docs/v1-verification.md`: criteria 1, 6, 8 ✅). `tailscale serve` running. Waiting on the parent: `npm start` + the iPad run for criteria 2–5, 7
+- [x] **T21 iPad HTTPS + run-through** (S) — done 2026-12-10 (D24: HOST=127.0.0.1, `tailscale serve`, README “Use on the iPad”). `docs/v1-verification.md`: 1, 6, 8 verified on the Mac; 2–5, 7 by the parent on the iPad. iPad fixes: photo library button, photo entry on 聊一聊. Follow-up: grading 20–35 s vs the 20 s target
   - `tailscale serve --bg 8787`; `npm start` production build; README section "Use on the iPad"; full run of SPEC §11 on the iPad.
   - Accept: all 8 success criteria checked and noted in `docs/v1-verification.md` with evidence (screens, cost rows).
   - Verify: manual on iPad.
   - Files: `README.md`, `docs/v1-verification.md`.
   - Deps: T13, T16, T20.
 
-### Checkpoint F — SPEC §11 verified on the iPad.
+### Checkpoint F — SPEC §11 verified on the iPad. ✅ 2026-12-10 (parent run; see `docs/v1-verification.md`)
 
 ## Release
 
