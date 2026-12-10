@@ -5,7 +5,8 @@ export type Check =
   | { kind: 'none' };
 
 export type Cmp = '>' | '<' | '=';
-export type Subject = 'math' | 'english';
+export const SUBJECTS = ['math', 'english', 'chinese'] as const; // chinese = 语文 (D31)
+export type Subject = (typeof SUBJECTS)[number];
 export type ErrorType = 'careless' | 'concept' | 'reading' | 'spelling' | 'blank' | '';
 
 export type GradedItem = {

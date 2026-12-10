@@ -50,3 +50,41 @@ describe('makeReader (who speaks a line)', () => {
     expect(log).toEqual(['play', 'stop']);
   });
 });
+
+describe('makeReader states (D33: loading → playing → idle, for the listen buttons)', () => {
+  const track = () => { const states: string[] = []; return { states, on: (s: string) => states.push(s) }; };
+  it('doubao: loading while the audio is fetched, playing while it plays, idle at the end', async () => {
+    const { d } = deps(); const t = track();
+    let end = () => {};
+    const read = makeReader({ ...d, play: (_b, onEnd) => { end = onEnd; return { stop: onEnd }; } });
+    read('你好', 'zh', 'doubao', () => undefined, () => undefined, t.on);
+    expect(t.states).toEqual(['loading']);
+    await tick(); await tick();
+    expect(t.states).toEqual(['loading', 'playing']);
+    end();
+    expect(t.states).toEqual(['loading', 'playing', 'idle']);
+  });
+  it('a server failure still ends in playing (browser voice) and then idle', async () => {
+    const { d } = deps({ fail: true }); const t = track();
+    makeReader(d)('你好', 'zh', 'doubao', () => undefined, () => undefined, t.on);
+    await tick(); await tick();
+    expect(t.states).toEqual(['loading', 'playing']);
+  });
+  it('a newer line sets a still-loading line to idle exactly once', async () => {
+    const { d } = deps({ slow: { first: 20 } }); const a = track(); const b = track();
+    const read = makeReader(d);
+    read('first', 'zh', 'doubao', () => undefined, () => undefined, a.on);
+    read('second', 'zh', 'doubao', () => undefined, () => undefined, b.on);
+    await new Promise((r) => setTimeout(r, 40));
+    expect(a.states).toEqual(['loading', 'idle']);
+    expect(b.states).toEqual(['loading', 'playing']);
+  });
+  it('stopping a playing line (empty text) sets it idle once', async () => {
+    const { d } = deps(); const a = track();
+    const read = makeReader(d);
+    read('a', 'zh', 'doubao', () => undefined, () => undefined, a.on);
+    await tick(); await tick();
+    read('', 'zh', 'doubao', () => undefined, () => undefined);
+    expect(a.states).toEqual(['loading', 'playing', 'idle']);
+  });
+});

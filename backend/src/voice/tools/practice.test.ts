@@ -37,4 +37,17 @@ describe('practice inside a voice session', () => {
     expect(answerPractice(startPractice(set), 9, '1').verdict).toEqual({ error: '没有第 9 题' });
     expect(answerPractice(undefined, 1, '1').verdict).toEqual({ error: '还没有出练习题，先调用 make_practice' });
   });
+  it('choice questions: the voice model gets the choices and "第二个" picks the second one (review: 语文 homophones)', () => {
+    const set = { setId: 's', subject: 'chinese' as const, skill: '识字', tip: null, model: 'm',
+      items: [{ level: 1, q_zh: '“大树”的“树”是哪个？', q_en: '', answer: '树', check: { kind: 'none' as const }, choices: ['数', '树', '书'] }] };
+    expect(practiceForVoice(set).items[0]).toMatchObject({ choices: ['数', '树', '书'] });
+    expect(answerPractice(startPractice(set), 1, '第二个').verdict).toMatchObject({ right: true });
+    expect(answerPractice(startPractice(set), 1, 'B').verdict).toMatchObject({ right: true });
+    expect(answerPractice(startPractice(set), 1, '第一个').verdict).toMatchObject({ right: false });
+  });
+  it('a number that is itself a choice is taken literally', () => {
+    const set = { setId: 's', subject: 'english' as const, skill: 'Numbers', tip: null, model: 'm',
+      items: [{ level: 1, q_zh: '', q_en: 'How many?', answer: '3', check: { kind: 'none' as const }, choices: ['2', '3', '4'] }] };
+    expect(answerPractice(startPractice(set), 1, '2').verdict).toMatchObject({ right: false });
+  });
 });

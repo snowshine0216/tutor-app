@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { SUBJECTS } from '@tutor/shared';
 import type { AppDeps } from '../deps';
 import { providerStatus } from '../config';
 import { BRAIN_MODELS } from '../brain/registry';
@@ -14,7 +15,7 @@ import { aggregate, scoreRun, type TruthItem } from '../lab/score';
 import { deleteFixture, getFixture, listFixtures, saveFixture } from '../lab/fixtures';
 import { sendError } from './grade';
 
-const subject = z.enum(['auto', 'math', 'english']).default('auto');
+const subject = z.enum(['auto', ...SUBJECTS]).default('auto');
 const choice = z.object({ provider: z.enum(['deepseek', 'qwen']), effort: z.enum(['off', 'low', 'medium', 'high']) });
 const runBody = z.object({
   image: z.string().min(1).optional(), mime: z.string().default('image/jpeg'), subject,

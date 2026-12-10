@@ -10,19 +10,28 @@ export type ReaderDeps = {
   browser: (text: string, lang: Lang, onStart: () => void, onEnd: () => void) => Playing;
 };
 
+export type ReadState = 'loading' | 'playing' | 'idle';
+const ignore = () => undefined;
+
 export const makeReader = (d: ReaderDeps) => {
-  // I/O edge: which request is the latest, and what is playing now.
+  // I/O edge: which request is the latest, what is playing now, and how to end the current line (once).
   let seq = 0;
   let playing: Playing | null = null;
-  const stopNow = () => { const p = playing; playing = null; p?.stop(); };
+  let endCurrent: () => void = ignore;
+  const stopNow = () => { const p = playing; playing = null; p?.stop(); endCurrent(); endCurrent = ignore; };
 
-  return (text: string, lang: Lang, mode: ReadAloud, onStart: () => void, onEnd: () => void): void => {
+  return (text: string, lang: Lang, mode: ReadAloud, onStart: () => void, onEnd: () => void, onState: (s: ReadState) => void = ignore): void => {
     const mine = ++seq;
     stopNow();
     if (!text) return;
-    if (mode === 'browser') { playing = d.browser(text, lang, onStart, onEnd); return; }
+    let done = false;
+    const end = () => { if (!done) { done = true; onState('idle'); onEnd(); } };
+    const start = () => { onState('playing'); onStart(); };
+    endCurrent = end;
+    onState('loading');
+    if (mode === 'browser') { playing = d.browser(text, lang, start, end); return; }
     d.fetchAudio(text)
-      .then((audio) => { if (mine === seq) { onStart(); playing = d.play(audio, onEnd); } })
-      .catch(() => { if (mine === seq) playing = d.browser(text, lang, onStart, onEnd); });
+      .then((audio) => { if (mine === seq) { start(); playing = d.play(audio, end); } })
+      .catch(() => { if (mine === seq) playing = d.browser(text, lang, start, end); });
   };
 };

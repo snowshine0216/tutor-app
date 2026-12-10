@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { GradedItem } from '@tutor/shared';
-import { itemClass, applyEdits, mergeRegrade, explainText, allRight, practiceSeed, practiceFromCheck, homeworkAttempts, markOf, needsHelp, questionScore, showQuestion, skippedNote } from './view';
+import { verifyItem, type GradedItem } from '@tutor/shared';
+import { itemClass, applyEdits, mergeRegrade, explainText, allRight, practiceSeed, practiceFromCheck, homeworkAttempts, markOf, needsHelp, questionScore, showQuestion, skippedNote, exKey, explainInput, toExplain, withExplanations } from './view';
 
 const arith = (p: Partial<GradedItem>): GradedItem => ({
   n: 1, question: '8 + 5 =', student_answer: '12', correct_answer: '13', is_correct: false,
@@ -25,15 +25,23 @@ describe('itemClass', () => {
 });
 
 describe('applyEdits (confirm step)', () => {
+  it('a 语文 reading corrected to the answer key (pinyin written another way) is right without asking the model (D31)', () => {
+    const it0: GradedItem = { n: 1, question: '树 的拼音', student_answer: 'shu', correct_answer: 'shù', is_correct: false, check: { kind: 'none' } };
+    const { items, redo } = applyEdits([it0], { 0: 'shu4' });
+    expect(items[0]).toMatchObject({ is_correct: true, error_type: '' });
+    expect(redo).toEqual([]);
+  });
   it('re-verifies edited math answers with the calculator and needs no model call', () => {
     const { items, redo } = applyEdits([arith({})], { 0: '13' });
     expect(items[0]).toMatchObject({ student_answer: '13', is_correct: true, verified: true });
     expect(redo).toEqual([]);
   });
-  it('edited non-math answers are sent for regrade; unedited ones are not', () => {
+  it('edited non-math answers are sent for regrade unless they match the answer key; unedited ones are not', () => {
     const items = [arith({}), word({})];
-    const r = applyEdits(items, { 1: 'cat' });
-    expect(r.redo).toEqual([{ n: 2, question: 'c_t (cat)', answer: 'cat' }]);
+    expect(applyEdits(items, { 1: 'cut' }).redo).toEqual([{ n: 2, question: 'c_t (cat)', answer: 'cut' }]);
+    const key = applyEdits(items, { 1: 'cat' });
+    expect(key.redo).toEqual([]);
+    expect(key.items[1]).toMatchObject({ is_correct: true });
     expect(applyEdits(items, { 1: 'cot' }).redo).toEqual([]);
   });
   it('does not mutate the input', () => {
@@ -158,5 +166,33 @@ describe('a multi-step question is one problem', () => {
   it('the score counts problems, not steps', () => {
     expect(questionScore(steps)).toEqual({ right: 0, total: 1 });
     expect(questionScore([arith({ n: 1, is_correct: true }), arith({ n: 2 }), arith({ n: 3, is_correct: true })])).toEqual({ right: 2, total: 3 });
+  });
+});
+
+describe('background explanations (D27)', () => {
+  const wrong = { n: 1, question: '8 + 5 =', student_answer: '12', correct_answer: '13', is_correct: false, check: { kind: 'arith' as const, expr: '8+5' } };
+  const right = { n: 2, question: '2 + 2 =', student_answer: '4', correct_answer: '4', is_correct: true, check: { kind: 'arith' as const, expr: '2+2' } };
+  const blank = { n: 3, part: '答', question: '一共几个？', student_answer: '', correct_answer: '7', is_correct: false };
+
+  it('explains only wrong and blank items that have no explanation yet and are not already asked for', () => {
+    const items = [wrong, right, blank].map((x) => verifyItem(x));
+    expect(toExplain(items, {}, []).map((x) => x.n)).toEqual([1, 3]);
+    expect(toExplain(items, { [exKey(items[0])]: { explain_zh: '凑十' } }, []).map((x) => x.n)).toEqual([3]);
+    expect(toExplain(items, {}, [exKey(items[2])]).map((x) => x.n)).toEqual([1]);
+  });
+  it('the key does not change when the confirm step fills in a missing n (review: no second paid call)', () => {
+    const { n: _n, ...noN } = wrong;
+    expect(exKey({ ...noN, n: 1 })).toBe(exKey(noN));
+  });
+  it('the key follows the reading: an edited answer needs a new explanation', () => {
+    expect(exKey({ ...wrong, student_answer: '11' })).not.toBe(exKey(wrong));
+  });
+  it('sends what she wrote and the right answer, with the step name', () => {
+    expect(explainInput(blank)).toEqual({ question: '一共几个？', student: '', correct: '7', part: '答' });
+  });
+  it('fills the explanations into the items by key, leaving others as they are', () => {
+    const out = withExplanations([wrong, right], { [exKey(wrong)]: { explain_zh: '凑十', hint_zh: '先凑十' } });
+    expect(out[0]).toMatchObject({ explain_zh: '凑十', hint_zh: '先凑十' });
+    expect(out[1]).toBe(right);
   });
 });

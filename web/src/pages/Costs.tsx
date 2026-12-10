@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { getRecentUsage, getUsageSummary, type Keyed, type Period, type UsageRow, type UsageSummary } from '../api';
+import { getUsageSummary, type Keyed, type Period, type TraceRow, type UsageSummary } from '../api';
+import { Filters, Pager } from '../list/ListControls';
+import { pageOf } from '../list/query';
+import { useCalls } from '../list/useCalls';
 import { Bars } from '../components/Bars';
 import { fillDays, PURPOSE_ZH } from '../costs/view';
 import { fmtCost, fmtSec } from '../lab/view';
@@ -18,11 +21,11 @@ const Breakdown = ({ title, rows, label }: { title: string; rows: Keyed[]; label
   </div>
 );
 
-const tokens = (r: UsageRow) => r.kind === 'voice'
+const tokens = (r: TraceRow) => r.kind === 'voice'
   ? `音频 ${r.inputAudioTokens ?? 0} / ${r.outputAudioTokens ?? 0}`
   : `${r.inputTokens ?? 0} / ${r.outputTokens ?? 0}${r.reasoningTokens ? `（${r.reasoningTokens}）` : ''}`;
 
-const Recent = ({ rows, fx }: { rows: UsageRow[]; fx: number }) => (
+const Recent = ({ rows, fx }: { rows: TraceRow[]; fx: number }) => (
   <div className="scroll">
     <table className="grid">
       <thead><tr><th>时间</th><th>用途</th><th>模型</th><th>Token 入 / 出（思考）</th><th>用时</th><th>费用</th></tr></thead>
@@ -45,7 +48,7 @@ const Recent = ({ rows, fx }: { rows: UsageRow[]; fx: number }) => (
 export const Costs = () => {
   const [period, setPeriod] = useState<Period>('today');
   const [sum, setSum] = useState<UsageSummary | null>(null);
-  const [recent, setRecent] = useState<UsageRow[]>([]);
+  const calls = useCalls();
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -53,7 +56,6 @@ export const Costs = () => {
     getUsageSummary(period)
       .then((s) => { if (current) { setSum(s); setError(''); } })
       .catch(() => { if (current) setError('连不上后端'); });
-    getRecentUsage(50).then((r) => { if (current) setRecent(r.rows); }).catch(() => undefined);
     return () => { current = false; };
   }, [period]);
 
@@ -83,8 +85,11 @@ export const Costs = () => {
           </div>
         </>
       )}
-      <h3>最近的调用</h3>
-      {recent.length ? <Recent rows={recent} fx={sum?.fx ?? 7.1} /> : <p className="note">还没有调用记录。</p>}
+      <h3>调用明细</h3>
+      <Filters fields={calls.fields} query={calls.query} onChange={calls.change} onClear={calls.clear} />
+      {calls.error && <p className="bad">{calls.error}</p>}
+      {calls.data.rows.length ? <Recent rows={calls.data.rows} fx={sum?.fx ?? 7.1} /> : <p className="note">没有符合条件的调用记录。</p>}
+      <Pager page={pageOf(calls.query)} size={calls.data.size} total={calls.data.total} onPage={calls.page} />
     </section>
   );
 };

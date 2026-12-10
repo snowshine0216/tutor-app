@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { gradePrompt, practicePrompt, regradePrompt } from './prompts';
+import { explainPrompt, gradePrompt, practicePrompt, regradePrompt } from './prompts';
 
 describe('prompts (ported from reference/prototype.html)', () => {
   it('grade prompt asks for JSON, read_confidence and the check spec', () => {
@@ -15,12 +15,10 @@ describe('prompts (ported from reference/prototype.html)', () => {
     expect(p).toMatch(/same skill/);
     expect(p).toMatch(/none fits/);
   });
-  it('grade prompt spells out how to explain to a 7-year-old', () => {
+  it('grade prompt asks only for readings and marks: no explanations or hints (D27, speed)', () => {
     const p = gradePrompt('math');
-    expect(p).toMatch(/question's own names and numbers/);
-    expect(p).toMatch(/one small step per sentence/i);
-    expect(p).toMatch(/praise it first/);
-    expect(p).toContain('小明比小红多 6 颗');
+    for (const f of ['explain_zh', 'explain_en', 'hint_zh', 'hint_en']) expect(p).not.toContain(f);
+    for (const f of ['student_answer', 'correct_answer', 'is_correct', 'error_type', 'skill']) expect(p).toContain(f);
   });
   it('practice prompt targets the mistake when given', () => {
     const p = practicePrompt({ subject: 'math', skill: '20以内的进位加法', question: '8 + 5 =', student: '12', correct: '13' });
@@ -53,5 +51,33 @@ describe('grade prompt rules (2026-12-10 darts report)', () => {
   });
   it('student_answer and correct_answer carry no notes', () => {
     expect(p).toMatch(/no notes/);
+  });
+});
+
+describe('语文 prompts (D31, D32)', () => {
+  it('auto detection includes chinese and the 语文 skills are offered', () => {
+    const p = gradePrompt('auto');
+    expect(p).toMatch(/math, chinese or english/);
+    expect(p).toContain('"subject":"math"|"chinese"|"english"');
+    expect(p).toContain('写字（笔画笔顺）');
+  });
+  it('grading keeps handwritten pinyin tone marks exactly and never adds a missing one', () => {
+    const p = gradePrompt('chinese');
+    expect(p).toMatch(/tone mark/);
+    expect(p).toMatch(/missing tone/i);
+    expect(p).toMatch(/wrong character/i);
+  });
+  it('explanations teach how to write a character and how to spell pinyin', () => {
+    const p = explainPrompt('chinese', [{ question: '看拼音写汉字 shù', student: '村', correct: '树' }]);
+    expect(p).toMatch(/结构/);
+    expect(p).toMatch(/偏旁/);
+    expect(p).toMatch(/笔顺/);
+    expect(p).toMatch(/声母/);
+    expect(p).toMatch(/标调/);
+    expect(p).not.toContain('explain_en');
+  });
+  it('语文 practice uses 3 choices with the Chinese question as the main line', () => {
+    const p = practicePrompt({ subject: 'chinese', skill: '声调' });
+    expect(p).toMatch(/For 语文 questions give 3 short choices/);
   });
 });

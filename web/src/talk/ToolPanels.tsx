@@ -3,6 +3,7 @@ import { itemStatus, type GradedItem } from '@tutor/shared';
 import { gradePhoto } from '../api';
 import { shrinkPhoto } from '../photo';
 import { PhotoPick } from '../components/PhotoPick';
+import { Strokes } from '../components/Strokes';
 import { markOf } from '../check/view';
 import type { Mark, ToolView } from './tools';
 import type { PhotoReply } from './held';
@@ -72,5 +73,14 @@ export const PracticeView = ({ practice }: { practice: NonNullable<ToolView['pra
         );
       })}
     </ol>
+  </div>
+);
+
+// show_writing (D30): the character with its stroke order, or the English word large and letter by letter.
+export const WritingView = ({ writing }: { writing: NonNullable<ToolView['writing']> }) => (
+  <div className="talk-panel writing">
+    {writing.kind === 'hanzi'
+      ? <><h3>怎么写 · {writing.text}</h3><Strokes text={writing.text} /></>
+      : <><h3>怎么读</h3><div className="word-big" lang="en">{writing.text}</div><div className="word-letters" lang="en">{[...writing.text].join(' ')}</div></>}
   </div>
 );

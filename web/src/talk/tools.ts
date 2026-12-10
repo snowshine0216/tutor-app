@@ -1,13 +1,14 @@
 // What the Talk page shows while the tutor uses its tools (pure reducer over relay messages; see voice/relay.ts).
-import type { GradedItem } from '@tutor/shared';
+import type { GradedItem, Subject } from '@tutor/shared';
 import type { PracticeSet } from '../api';
 
 export type Mark = 'right' | 'hint' | 'wrong';
 export type ToolView = {
   busy: string[];
   photo: { callId: string } | null; // check_homework is waiting for her photo
-  sheet: { subject: 'math' | 'english'; title: string; items: GradedItem[]; pending: number[] } | null;
+  sheet: { subject: Subject; title: string; items: GradedItem[]; pending: number[] } | null;
   practice: { set: PracticeSet; marks: Record<number, Mark> } | null;
+  writing: { kind: 'hanzi' | 'word'; text: string } | null; // show_writing (D30)
 };
 type Verdict = { right?: boolean; hint?: string; correct_answer?: string; error?: string };
 export type ToolEvent =
@@ -15,12 +16,13 @@ export type ToolEvent =
   | { type: 'toolDone'; names: string[]; callIds: string[] }
   | { type: 'photoSent' }
   | { type: 'ended' }
-  | { type: 'show'; view: 'sheet'; subject: 'math' | 'english'; title: string; items: GradedItem[]; pending: number[] }
+  | { type: 'show'; view: 'sheet'; subject: Subject; title: string; items: GradedItem[]; pending: number[] }
   | { type: 'show'; view: 'practice'; set: PracticeSet }
   | { type: 'show'; view: 'practiceMark'; id: number; verdict: Verdict }
+  | { type: 'show'; view: 'writing'; kind: 'hanzi' | 'word'; text: string }
   | { type: string };
 
-export const NO_TOOLS: ToolView = { busy: [], photo: null, sheet: null, practice: null };
+export const NO_TOOLS: ToolView = { busy: [], photo: null, sheet: null, practice: null, writing: null };
 const QUICK = new Set(['record_attempt']);
 
 export const practiceMark = (v: Verdict | undefined): Mark | '' =>
@@ -28,6 +30,7 @@ export const practiceMark = (v: Verdict | undefined): Mark | '' =>
 
 const show = (s: ToolView, ev: Extract<ToolEvent, { type: 'show' }>): ToolView => {
   if ('pending' in ev) return { ...s, sheet: { subject: ev.subject, title: ev.title, items: ev.items, pending: ev.pending } };
+  if ('kind' in ev) return { ...s, writing: { kind: ev.kind, text: ev.text } };
   if ('set' in ev) return { ...s, practice: { set: ev.set, marks: {} } };
   if ('verdict' in ev && s.practice) {
     const m = practiceMark(ev.verdict);

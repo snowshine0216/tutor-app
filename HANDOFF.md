@@ -2,6 +2,8 @@
 
 ## Active work
 
+- **v0.2 (2026-12-10):** spec `docs/SPEC-v0.2.md` (D27–D34, approved with Q1–Q4 = recommendations), tasks `tasks/todo-v0.2.md` T23–T37 all done. Version 0.2.0 + CHANGELOG. Branch `snowshine0216/speed-up-grade-and` pushed; **PR #2 → main is open and NOT merged** (https://github.com/snowshine0216/tutor-app/pull/2). Evidence and review table: `docs/v0.2-verification.md`. Still for the parent: AC2.5 live 聊一聊 help check, AC3.5 real 语文 sheet, restart `npm start` after the merge. Next: the parent's go-ahead → `gh pr merge 2 --merge`.
+
 - Goal and accepted scope: 喵老师 v1 web tutor — `docs/SPEC.md` (approved 2026-12-10 with `tasks/plan.md`, `tasks/todo.md`).
 - Spec and ticket links: `docs/SPEC.md`, `tasks/plan.md`, `tasks/todo.md` (T1–T17 ticked), vendor docs `docs/vendor/`.
 - Integration branch and current commit: `feat/tutor-v1` (from `spec/tutor-v1`); last commit: T9 (see `git log`).

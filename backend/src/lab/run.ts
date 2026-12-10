@@ -1,5 +1,5 @@
 // Run one worksheet photo through several model/effort choices in parallel (purpose = lab).
-import type { GradedItem } from '@tutor/shared';
+import type { GradedItem, Subject } from '@tutor/shared';
 import type { BrainPick } from '../deps';
 import type { BrainChoice } from '../brain/defaults';
 import type { ImageInput } from '../brain/types';
@@ -15,7 +15,7 @@ export type LabInput = { runId: string; image: ImageInput; subject: GradeSubject
 type Spend = { inputTokens: number; outputTokens: number; reasoningTokens: number; cost: number; currency: Currency; latencyMs: number };
 type Head = { provider: BrainChoice['provider']; model: string; effort: BrainChoice['effort'] };
 export type LabColumn = Head & Spend & (
-  | { ok: true; subject: 'math' | 'english'; title: string; items: GradedItem[] }
+  | { ok: true; subject: Subject; title: string; items: GradedItem[] }
   | { ok: false; code: string; message: string; missing?: string }
 );
 

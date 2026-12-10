@@ -1,7 +1,7 @@
 // The checked worksheet inside a voice session (pure). Unsure readings and wrong answers are confirmed out loud before any verdict
 // (CLAUDE.md); every verdict comes from the calculator (shared/verify.ts), never from the voice model.
 import {
-  equationTrue, homeworkAttempts, itemStatus, needsConfirm, norm, truthOf, verifyItem,
+  answerKeyMatch, equationTrue, homeworkAttempts, itemStatus, needsConfirm, truthOf, verifyItem,
   type AttemptInput, type GradedItem, type Subject,
 } from '@tutor/shared';
 
@@ -49,20 +49,36 @@ const isMath = (it: GradedItem) => truthOf(it.check) !== null;
 const remark = (it: GradedItem, answer: string): GradedItem => {
   const next = verifyItem({ ...it, student_answer: answer });
   if (answer === it.student_answer || isMath(next) || !answer) return next;
-  const keyOk = norm(answer) === norm(it.correct_answer) && (it.check?.kind !== 'equation' || equationTrue(answer) !== false);
+  const keyOk = answerKeyMatch(answer, it.correct_answer) && (it.check?.kind !== 'equation' || equationTrue(answer) !== false);
   return { ...next, is_correct: keyOk, error_type: keyOk ? '' : it.error_type || 'careless' };
 };
 
 export const confirmReading = (s: Sheet, id: number, answer: string) => {
   const it = s.items[id - 1];
   if (!Number.isInteger(id) || !it) return { sheet: s, verdict: { error: `没有第 ${id} 题` } };
-  const next = remark(it, answer.trim());
+  const changed = answer.trim() !== it.student_answer.trim();
+  const next = remark(changed ? { ...it, ...NO_EXPLANATION } : it, answer.trim());
   const sheet: Sheet = {
     ...s, items: s.items.map((x, i) => (i === id - 1 ? next : x)), confirmed: [...new Set([...s.confirmed, id])],
   };
   const { status: _s, ...rest } = settled(next, id, s.subject);
   return { sheet, verdict: { ...rest, right: itemStatus(next) === 'right', checked_by: isMath(next) ? 'calculator' : 'answer key' } };
 };
+
+// D28: wrong / blank items to explain in the background (ids are 1-based positions), and merging the result in.
+export type SheetExplanation = { explain_zh?: string; explain_en?: string; hint_zh?: string; hint_en?: string };
+const needsHelp = (it: GradedItem) => { const st = itemStatus(it); return st === 'wrong' || st === 'blank'; };
+
+export const explainNeeds = (s: Sheet) => s.items.flatMap((it, i) => (needsHelp(it)
+  ? [{ id: i + 1, input: { question: it.question, student: it.student_answer, correct: it.correct_answer, ...(it.part ? { part: it.part } : {}) } }]
+  : []));
+
+// readAs = the reading each explanation was written for: a reading she has corrected since keeps none (review).
+export const withSheetExplanations = (s: Sheet, ids: readonly number[], exps: readonly SheetExplanation[], readAs: readonly string[]): Sheet => {
+  const byId = new Map(ids.map((id, k) => [id, { e: exps[k] ?? {}, read: readAs[k] }]));
+  return { ...s, items: s.items.map((it, i) => { const x = byId.get(i + 1); return x && x.read === it.student_answer ? { ...it, ...x.e } : it; }) };
+};
+const NO_EXPLANATION = { explain_zh: undefined, explain_en: undefined, hint_zh: undefined, hint_en: undefined };
 
 // Steps of one printed question share n when they carry a part (same rule as problemsOf).
 const stepKey = (it: GradedItem, i: number) => (it.part && it.n !== undefined ? `n${it.n}` : `#${i}`);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { evalExpr, toNum, normCmp, truthOf, verifyItem, rightAnswer, fixItem, needsConfirm, itemStatus } from './verify';
+import { evalExpr, toNum, normCmp, truthOf, verifyItem, rightAnswer, fixItem, needsConfirm, itemStatus, answerKeyMatch } from './verify';
 import type { GradedItem } from './types';
 
 const item = (over: Partial<GradedItem>): GradedItem => ({
@@ -213,5 +213,22 @@ describe('multi-step word problems (2026-12-10 darts report)', () => {
   it('a decimal correct answer with no formula is suspect too ("2.5→…")', () => {
     const it2: GradedItem = { n: 2, question: 'q', student_answer: '', correct_answer: '2.5→题目数据应为奇数差', is_correct: false, check: { kind: 'none' } };
     expect(itemStatus(verifyItem(it2))).toBe('suspect');
+  });
+});
+
+describe('answerKeyMatch (non-maths answers, D31)', () => {
+  it('pinyin written with tone numbers or v matches the key', () => {
+    expect(answerKeyMatch('shu4', 'shù')).toBe(true);
+    expect(answerKeyMatch('lv4', 'lǜ')).toBe(true);
+  });
+  it('a missing tone is still wrong; words and characters compare as before', () => {
+    expect(answerKeyMatch('shu', 'shù')).toBe(false);
+    expect(answerKeyMatch('Cat', 'cat')).toBe(true);
+    expect(answerKeyMatch('树', '树')).toBe(true);
+    expect(answerKeyMatch('木', '树')).toBe(false);
+    expect(answerKeyMatch('', '')).toBe(false);
+  });
+  it('rightAnswer uses it for choice / free-text practice answers', () => {
+    expect(rightAnswer({ answer: 'shù', check: { kind: 'none' } }, 'shu4')).toBe(true);
   });
 });

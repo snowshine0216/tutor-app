@@ -1,3 +1,4 @@
+import { SUBJECT_LABELS } from '@tutor/shared';
 import type { Fixture, ModelInfo, Stat } from '../api';
 import { EFFORT_ZH } from './LabTables';
 import { fmtCost, fmtPct, fmtSec } from './view';
@@ -17,7 +18,7 @@ export const Fixtures = ({ fixtures, stats, models, fx, busy, onRun, onDelete }:
     <ul className="fixtures">
       {fixtures.map((f) => (
         <li key={f.id} className="row">
-          <span>{day(f.ts)} · {f.subject === 'english' ? '英语' : '数学'} · {f.truth.length} 题{f.note ? ` · ${f.note}` : ''}</span>
+          <span>{day(f.ts)} · {SUBJECT_LABELS[f.subject]?.[0] ?? f.subject} · {f.truth.length} 题{f.note ? ` · ${f.note}` : ''}</span>
           <button className="btn sm" disabled={busy} onClick={() => onRun(f.id)}>用所选模型再测</button>
           <button className="btn sm" disabled={busy} onClick={() => onDelete(f.id)}>删除</button>
         </li>

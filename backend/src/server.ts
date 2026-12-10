@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import type { AppDeps } from './deps';
 import { providerStatus } from './config';
 import { allowedRequest } from './guard';
+import { explainRoutes } from './routes/explain';
 import { gradeRoutes } from './routes/grade';
 import { labRoutes } from './routes/lab';
 import { settingsRoutes } from './routes/settings';
@@ -35,6 +36,7 @@ export const buildServer = async (deps: AppDeps, opts: ServerOptions = {}): Prom
   await app.register(fastifyWebsocket, { options: { maxPayload: 1024 * 1024 } });
   app.get('/api/health', async () => ({ ok: true, providers: providerStatus(deps.config) }));
   gradeRoutes(app, deps);
+  explainRoutes(app, deps);
   labRoutes(app, deps);
   settingsRoutes(app, deps);
   usageRoutes(app, deps);

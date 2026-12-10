@@ -14,7 +14,7 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
     description: '出一组练习题（6 道，从易到难），题目会显示在屏幕上。她想练习、或者讲完错题后调用。返回题目和提示，不含答案：她答题后用 record_attempt 判断对错。',
     parameters: obj({
       skill: { type: 'string', description: '知识点，例如“20以内的退位减法”“比大小”“移多补少”' },
-      subject: { type: 'string', enum: ['math', 'english'], description: '数学 math，英语 english' },
+      subject: { type: 'string', enum: ['math', 'english', 'chinese'], description: '数学 math，英语 english，语文 chinese' },
       from_mistake: { type: 'boolean', description: 'true = 照着最近做错的题出类似的题' },
     }, ['skill']),
   },
@@ -25,11 +25,19 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
   },
   {
     name: 'record_attempt',
-    description: '记录并判断一个答案，对错以返回的计算器结果为准，不要自己判断。作业：她确认或更正了你读到的答案后调用；练习：她说出某道练习题的答案后调用。',
+    description: '记录并判断一个答案，对错以返回的计算器结果为准，不要自己判断。作业：她确认或更正了你读到的答案后调用；练习：她说出某道练习题的答案后调用。她问“什么意思”“怎么读”“怎么写”这类问题时不要调用：那是提问，不是答案。',
     parameters: obj({
       source: { type: 'string', enum: ['homework', 'practice'], description: 'homework = 作业题，practice = 练习题' },
       id: { type: 'integer', description: '题目编号：check_homework 或 make_practice 结果里的 id' },
       answer: { type: 'string', description: '她的答案（作业是确认后的读数）' },
     }, ['source', 'id', 'answer']),
+  },
+  {
+    name: 'show_writing',
+    description: '她问一个汉字怎么写、或者一个英语单词怎么读、怎么拼时调用：把字或单词大大地显示在屏幕上，汉字会播放笔顺动画。不判断对错，不记录。',
+    parameters: obj({
+      text: { type: 'string', description: '要显示的汉字（1 到 4 个，例如“树”），或者一个英语单词（例如 apple）' },
+      kind: { type: 'string', enum: ['hanzi', 'word'], description: 'hanzi = 汉字，word = 英语单词' },
+    }, ['text', 'kind']),
   },
 ];

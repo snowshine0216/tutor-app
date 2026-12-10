@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { GradedItem } from '@tutor/shared';
-import { confirmReading, newSheet, pendingIds, sheetAttempts, sheetForVoice } from './sheet';
+import { confirmReading, explainNeeds, newSheet, pendingIds, sheetAttempts, sheetForVoice, withSheetExplanations } from './sheet';
 
 const arith = (q: string, expr: string, ans: string, conf = 0.95, extra: Partial<GradedItem> = {}): GradedItem => ({
   question: q, student_answer: ans, read_confidence: conf, correct_answer: '', is_correct: true,
@@ -62,5 +62,30 @@ describe('homework sheet for the voice tutor', () => {
     expect(sheetAttempts(s).map((a) => a.question)).toEqual(['8+5=']);
     const done = confirmReading(confirmReading(s, 4, '6').sheet, 2, '7').sheet;
     expect(sheetAttempts(done).map((a) => [a.question, a.right, a.worksheetId])).toEqual([['8+5=', true, 'w1'], ['15-9=', false, 'w1'], ['飞镖', true, 'w1']]);
+  });
+});
+
+describe('explanations for the voice sheet (D28)', () => {
+  const bare = (q: string, expr: string, ans: string) => arith(q, expr, ans, 0.95, { explain_zh: undefined, hint_zh: undefined });
+  it('asks only for wrong and blank items, by position', () => {
+    const s = base([bare('8+5=', '8+5', '12'), bare('2+2=', '2+2', '4'), bare('9+4=', '9+4', '')]);
+    expect(explainNeeds(s)).toEqual([{ id: 1, input: { question: '8+5=', student: '12', correct: '13' } }, { id: 3, input: { question: '9+4=', student: '', correct: '13' } }]);
+  });
+  it('adds them to the items, so a verdict after her confirmation carries explain and hint', () => {
+    const s = base([bare('8+5=', '8+5', '12')]);
+    const withEx = withSheetExplanations(s, [1], [{ explain_zh: '凑十', hint_zh: '先凑十' }], ['12']);
+    expect(confirmReading(withEx, 1, '12').verdict).toMatchObject({ right: false, explain: '凑十', hint: '先凑十' });
+    expect(confirmReading(s, 1, '12').verdict).toMatchObject({ explain: '', hint: '' });
+  });
+  it('an explanation made for a reading she has since corrected is not used (review)', () => {
+    const s = base([bare('8+5=', '8+5', '12')]);
+    const corrected = confirmReading(s, 1, '11').sheet;
+    const late = withSheetExplanations(corrected, [1], [{ explain_zh: '你写的 12…' }], ['12']);
+    expect(late.items[0].explain_zh).toBeUndefined();
+  });
+  it('correcting a reading drops the explanation of the old reading', () => {
+    const s = withSheetExplanations(base([bare('8+5=', '8+5', '12')]), [1], [{ explain_zh: '你写的 12…', hint_zh: 'h' }], ['12']);
+    expect(confirmReading(s, 1, '11').verdict).toMatchObject({ explain: '', hint: '' });
+    expect(confirmReading(s, 1, '12').verdict).toMatchObject({ explain: '你写的 12…' });
   });
 });

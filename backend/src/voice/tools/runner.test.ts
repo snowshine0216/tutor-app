@@ -23,15 +23,16 @@ const pset: PracticeSet = {
 };
 
 const harness = (browserReply: unknown = { ok: true, sheet }) => {
-  const saved: AttemptInput[][] = []; const shown: object[] = []; const asked: string[] = []; const made: PracticeSource[] = [];
+  const saved: AttemptInput[][] = []; const shown: object[] = []; const asked: string[] = []; const made: PracticeSource[] = []; const explained: string[][] = [];
   const deps: ToolDeps = {
     askBrowser: async (callId, name) => { asked.push(`${name}:${callId}`); return browserReply; },
     practice: async (src) => { made.push(src); return pset; },
     learner: () => summarize([], new Date()),
     save: (list) => { saved.push(list); },
     show: (m) => { shown.push(m); },
+    explain: async (_subject, items) => { explained.push(items.map((x) => x.question)); return items.map((x) => ({ explain_zh: `讲${x.question}` })); },
   };
-  return { tools: makeTools(deps), saved, shown, asked, made };
+  return { tools: makeTools(deps), saved, shown, asked, made, explained };
 };
 const call = (name: string, args: Record<string, unknown> = {}, callId = `c-${name}`): ToolCall => ({ callId, name, args });
 
@@ -72,6 +73,59 @@ describe('voice tool runner', () => {
     const [a] = await h.tools.run([call('record_attempt', { source: 'practice', id: 1, answer: '5' })]);
     expect(a.output).toMatchObject({ right: true });
     expect(h.saved.at(-1)).toEqual([expect.objectContaining({ source: 'practice', right: true })]);
+  });
+  it('a help question passed as an answer is refused and never saved (D29)', async () => {
+    const h = harness();
+    await h.tools.run([call('check_homework')]);
+    const [r] = await h.tools.run([call('record_attempt', { source: 'homework', id: 1, answer: '这题什么意思？' })]);
+    expect(r.output).toMatchObject({ not_an_answer: true, next: expect.stringContaining('提问') });
+    await h.tools.run([call('make_practice', { skill: '加法' })]);
+    const [p] = await h.tools.run([call('record_attempt', { source: 'practice', id: 1, answer: 'how do you say five' })]);
+    expect(p.output).toMatchObject({ not_an_answer: true });
+    h.tools.flush();
+    expect(h.saved.flat().map((a) => a.student)).not.toContain('这题什么意思？');
+    expect(h.saved.flat().some((a) => a.source === 'practice')).toBe(false);
+    expect(h.shown.some((m) => (m as { view?: string }).view === 'practiceMark')).toBe(false);
+  });
+  it('show_writing puts a character or a word on screen and never records anything (D30)', async () => {
+    const h = harness();
+    const [a] = await h.tools.run([call('show_writing', { text: '树', kind: 'hanzi' })]);
+    expect(a.output).toMatchObject({ shown: true, next: expect.stringContaining('笔顺') });
+    expect(h.shown.at(-1)).toEqual({ type: 'show', view: 'writing', kind: 'hanzi', text: '树' });
+    const [b] = await h.tools.run([call('show_writing', { text: 'apple', kind: 'word' })]);
+    expect(b.output).toMatchObject({ shown: true });
+    expect(h.shown.at(-1)).toEqual({ type: 'show', view: 'writing', kind: 'word', text: 'apple' });
+    expect(h.saved).toEqual([]);
+  });
+  it('show_writing rejects text that is not 1–4 Chinese characters or one English word', async () => {
+    const h = harness();
+    const out = await h.tools.run([call('show_writing', { text: '树木的树怎么写', kind: 'hanzi' }, 'a'), call('show_writing', { text: 'two words', kind: 'word' }, 'b'), call('show_writing', { text: '树', kind: 'word' }, 'c')]);
+    out.forEach((o) => expect(o.output).toMatchObject({ error: expect.any(String) }));
+  });
+  it('explains the wrong items in the background; the verdict after her confirmation carries it (D28)', async () => {
+    const h = harness();
+    await h.tools.run([call('check_homework')]);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(h.explained).toEqual([['8+5=']]);
+    const [r] = await h.tools.run([call('record_attempt', { source: 'homework', id: 1, answer: '12' })]);
+    expect(r.output).toMatchObject({ right: false, explain: '讲8+5=' });
+  });
+  it('a failing explain call (even a synchronous throw) never breaks the homework check', async () => {
+    const h = harness();
+    const tools = makeTools({ askBrowser: async () => ({ ok: true, sheet }), practice: async () => pset, learner: () => summarize([], new Date()),
+      save: () => undefined, show: () => undefined, explain: () => { throw new Error('Missing DEEPSEEK_API_KEY'); } });
+    const [r] = await tools.run([call('check_homework')]);
+    expect(r.output).toMatchObject({ counts: expect.any(Object) });
+    await new Promise((res) => setTimeout(res, 0));
+    expect(h.saved).toEqual([]);
+  });
+  it('an answer that is the answer key is recorded even when it sounds like a question (review: "How are you?")', async () => {
+    const english = { worksheetId: 'w9', subject: 'english', title: 'Greetings', items: [
+      { question: 'Answer: ___ (问候)', student_answer: 'How are you?', read_confidence: 0.95, correct_answer: 'How are you?', is_correct: true, check: { kind: 'none' }, skill: '问候 Greetings' }] };
+    const h = harness({ ok: true, sheet: english });
+    await h.tools.run([call('check_homework')]);
+    const [r] = await h.tools.run([call('record_attempt', { source: 'homework', id: 1, answer: 'How are you?' })]);
+    expect(r.output).toMatchObject({ right: true });
   });
   it('record_attempt with answer null is a bad-argument error, never graded as the text "null"', async () => {
     const h = harness();
