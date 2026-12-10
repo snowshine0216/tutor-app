@@ -16,6 +16,7 @@ describe('personaFor (voice instructions from Settings)', () => {
   it('tells the tutor when to use each tool, and that record_attempt judges answers', () => {
     ['check_homework', 'make_practice', 'get_learner_summary', 'record_attempt'].forEach((t) => expect(p).toContain(t));
     expect(p).toMatch(/record_attempt[^\n]*不要自己判断/);
+    expect(p).toMatch(/我拍好了[^\n]*check_homework/); // she can give the photo first, then say so
   });
   it('works without a child name', () => {
     expect(personaFor({ tutorName: '喵老师', childName: '' })).toContain('小朋友');

@@ -26,3 +26,7 @@ For each ⏳ row: date, what happened, time taken, a screenshot or the Costs row
 - Photo library could not be used: every photo input had `capture="environment"`, which on iPad Safari opens the camera
   directly (its library thumbnail does nothing). Fixed: Check, 聊一聊 and Lab now show 📷 拍照 and 🖼️ 从相册选 as two buttons
   (`web/src/components/PhotoPick.tsx`, test in `PhotoPick.test.tsx`).
+- 聊一聊 had no photo entry until the tutor called `check_homework`. Added: during a chat a “给喵老师看作业” bar
+  (📷 / 🖼️) is always shown; the photo is graded at once and held, and the tutor's next `check_homework` call is answered
+  with it immediately (`web/src/talk/held.ts` + test). Persona: “我拍好了” also triggers `check_homework`.
+  Seeduplex has no text-query event, so the tutor still needs her to say it — the screen tells her what to say.

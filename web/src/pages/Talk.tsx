@@ -1,10 +1,11 @@
 // 聊一聊: real-time voice chat with the tutor (Doubao Seeduplex through /ws/voice).
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTutor } from '../tutor';
 import { readAloud } from '../voice/playback';
 import { useVoiceChat } from '../talk/useVoiceChat';
 import { toolStatus } from '../talk/tools';
-import { PhotoAsk, PracticeView, SheetView } from '../talk/ToolPanels';
+import { PhotoAsk, PhotoOffer, PracticeView, SheetView, gradeForTool } from '../talk/ToolPanels';
+import { heldStatus, photoNext, type Held } from '../talk/held';
 
 // Measured live: a plain exchange ≈ ¥0.08 (T18); with a checked sheet in the conversation ≈ ¥0.20 (T20).
 const perTurn = (withSheet: boolean) => (withSheet ? 0.2 : 0.08);
@@ -24,6 +25,26 @@ export const Talk = () => {
     chat.start();
   };
 
+  // A photo she gives on her own is graded now and handed over when the tutor calls check_homework.
+  const [held, setHeld] = useState<Held>(null);
+  const offerPhoto = async (f?: File) => {
+    if (!f) return;
+    setHeld({ state: 'grading' });
+    const reply = await gradeForTool(f);
+    setHeld(reply.ok ? { state: 'ready', reply } : { state: 'failed', reason: reply.reason });
+  };
+  useEffect(() => { if (chat.phase === 'idle') setHeld(null); }, [chat.phase]);
+  const step = photoNext(live ? chat.tools.photo?.callId ?? null : null, held);
+  const { photoTaken, answerTool } = chat;
+  const handOver = step.do === 'answer' ? step : null;
+  useEffect(() => {
+    if (!handOver) return;
+    photoTaken();
+    answerTool(handOver.callId, handOver.reply);
+    setHeld(null);
+  }, [handOver, photoTaken, answerTool]);
+  const status = heldStatus(held) || toolStatus(chat.tools);
+
   const lastTutor = [...chat.captions.lines].reverse().find((l) => l.who === 'tutor')?.text;
   const { say } = tutor;
   useEffect(() => { if (lastTutor) say(lastTutor); }, [lastTutor, say]);
@@ -32,7 +53,7 @@ export const Talk = () => {
     <section className="card talk">
       <h2>聊一聊</h2>
       <p className="note">
-        {chat.phase === 'idle' && `点“开始聊天”，就可以和${tutor.tutorName}说话啦。`}
+        {chat.phase === 'idle' && `点“开始聊天”，就可以和${tutor.tutorName}说话啦。聊天时也可以拍作业给老师看。`}
         {chat.phase === 'connecting' && '正在打开麦克风，叫醒老师…'}
         {live && (chat.muted ? '麦克风关着，老师听不到哦。' : '说吧，老师在听！')}
       </p>
@@ -50,8 +71,9 @@ export const Talk = () => {
         <input type="checkbox" checked={chat.bargeIn} onChange={(e) => chat.setBargeIn(e.target.checked)} /> 老师说话时也可以打断
       </label>
       {chat.error && <p className="bad" role="alert">{chat.error}</p>}
-      {toolStatus(chat.tools) && <div className="status" role="status">{toolStatus(chat.tools)}</div>}
-      {chat.tools.photo && live && <PhotoAsk callId={chat.tools.photo.callId} taken={chat.photoTaken} answer={chat.answerTool} />}
+      {status && <div className="status" role="status">{status}</div>}
+      {step.do === 'ask' && <PhotoAsk callId={step.callId} taken={photoTaken} answer={answerTool} />}
+      {step.do === 'offer' && live && <PhotoOffer onFile={(f) => void offerPhoto(f)} />}
       {chat.tools.sheet && <SheetView sheet={chat.tools.sheet} />}
       {chat.tools.practice && <PracticeView practice={chat.tools.practice} />}
       <ol className="captions" aria-live="polite">

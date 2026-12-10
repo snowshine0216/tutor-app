@@ -5,22 +5,28 @@ import { shrinkPhoto } from '../photo';
 import { PhotoPick } from '../components/PhotoPick';
 import { markOf } from '../check/view';
 import type { Mark, ToolView } from './tools';
+import type { PhotoReply } from './held';
 
 const PRACTICE_MARK: Record<Mark, string> = { right: '✓', hint: '💡', wrong: '✗' };
 
 type PhotoProps = { callId: string; taken: () => void; answer: (callId: string, result: object) => void };
 
+// Grade a photo through the normal Check pipeline and shape it as the check_homework tool reply.
+export const gradeForTool = async (f: File): Promise<PhotoReply> => {
+  try {
+    const p = await shrinkPhoto(f);
+    const r = await gradePhoto({ image: p.base64, mime: p.mime, subject: 'auto' });
+    return { ok: true, sheet: { worksheetId: r.worksheetId, subject: r.subject, title: r.title, items: r.items, skipped: r.skipped ?? [] } };
+  } catch (e) {
+    return { ok: false, reason: (e as Error).message || '批改失败' };
+  }
+};
+
 export const PhotoAsk = ({ callId, taken, answer }: PhotoProps) => {
   const onFile = async (f?: File) => {
     if (!f) return;
     taken();
-    try {
-      const p = await shrinkPhoto(f);
-      const r = await gradePhoto({ image: p.base64, mime: p.mime, subject: 'auto' });
-      answer(callId, { ok: true, sheet: { worksheetId: r.worksheetId, subject: r.subject, title: r.title, items: r.items, skipped: r.skipped ?? [] } });
-    } catch (e) {
-      answer(callId, { ok: false, reason: (e as Error).message || '批改失败' });
-    }
+    answer(callId, await gradeForTool(f));
   };
   return (
     <div className="talk-photo row">
@@ -29,6 +35,14 @@ export const PhotoAsk = ({ callId, taken, answer }: PhotoProps) => {
     </div>
   );
 };
+
+// Always on during a chat: she can give the homework photo before the tutor asks for it.
+export const PhotoOffer = ({ onFile }: { onFile: (f?: File) => void }) => (
+  <div className="talk-photo row">
+    <span>给喵老师看作业：</span>
+    <PhotoPick onFile={onFile} camera="拍作业" library="从相册选" primary={false} />
+  </div>
+);
 
 // A part label (算式 / 答) only helps when the question has more than one step.
 const multiStep = (items: readonly GradedItem[], it: GradedItem) => Boolean(it.part) && items.filter((x) => x.n === it.n).length > 1;
