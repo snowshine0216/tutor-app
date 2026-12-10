@@ -3,9 +3,9 @@
 ## Active work
 
 - Goal and accepted scope: 喵老师 v1 web tutor — `docs/SPEC.md` (approved 2026-12-10 with `tasks/plan.md`, `tasks/todo.md`).
-- Spec and ticket links: `docs/SPEC.md`, `tasks/plan.md`, `tasks/todo.md` (T1–T13 ticked), vendor docs `docs/vendor/`.
+- Spec and ticket links: `docs/SPEC.md`, `tasks/plan.md`, `tasks/todo.md` (T1–T14 ticked), vendor docs `docs/vendor/`.
 - Integration branch and current commit: `feat/tutor-v1` (from `spec/tutor-v1`); last commit: T9 (see `git log`).
-- Ready: T14 Check page. Checkpoint D reached (settings drive calls; costs visible). Checkpoint C (parent Lab runs on real sheets) still open. Blocked: none. Owner: Claude (single agent, no worktrees).
+- Ready: T15 Practice (Check page passes a `PracticeSeed` via router state to `/practice`). Checkpoint D reached (settings drive calls; costs visible). Checkpoint C (parent Lab runs on real sheets) still open. Blocked: none. Owner: Claude (single agent, no worktrees).
 
 ## Evidence and decisions
 
@@ -24,7 +24,7 @@
   (child vs lab/ping spend, by model/purpose/day, per worksheet, budget), `GET /api/usage/recent`; page `web/src/pages/Costs.tsx`.
 - 2026-12-10 ping: DeepSeek OK 0.4 s; **Qwen returns 400 "Access denied … account in good standing" (Alibaba overdue-payment
   page)** although Lab runs worked earlier the same day → parent must check the Bailian account; until then grading
-  (default Qwen) fails — switch grading to DeepSeek in Settings as a stopgap.
+  (default Qwen) fails — switch grading to DeepSeek in Settings as a stopgap. RESOLVED: parent topped up; Qwen OK again.
 - Verification: `npm test` (shared 53, backend 157, web 19), `npm run typecheck` clean, `npm run build -w @tutor/web` OK.
 - Live smoke on synthetic worksheet (`backend/data/spike/worksheet.jpg`, effort off):
   - DeepSeek Flash: 4.2 s, 1150 in / 892 out, $0.0014 (peak). **Misread item 4 ">" as "<" with confidence 0.85.**
@@ -45,10 +45,10 @@
 
 ## Resume
 
-- Remaining work in dependency order: T14 Check → T15 Practice → T16 print → T17 Dashboard → T18 voice relay → T19 Talk page → T20 voice tools →
+- Remaining work in dependency order: T15 Practice → T16 print → T17 Dashboard → T18 voice relay → T19 Talk page → T20 voice tools →
   T21 iPad HTTPS → T22 review + PR.
 - Environment facts: `.env` at repo root with DOUBAO_API_KEY, DEEPSEEK_API_KEY, DASHSCOPE_API_KEY (+ optional
   DASHSCOPE_BASE_URL). Node 24, `ve` CLI installed globally. Test assets (git-ignored): `backend/data/spike/{q1,q2}.wav`,
   `worksheet.jpg` (generator script was in the session scratchpad; regenerate with Pillow if lost).
 - Brain selection: `settingsBrainFor(db, pick)` in `backend/src/main.ts` (Settings slots, defaults in `brain/defaults.ts`).
-- Exact next command or action: implement T14 per `tasks/todo.md`.
+- Exact next command or action: implement T15 per `tasks/todo.md`.

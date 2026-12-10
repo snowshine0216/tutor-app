@@ -1,0 +1,29 @@
+// UI strings ported from reference/prototype.html.
+export type Lang = 'zh' | 'en';
+
+const zh = {
+  hello: '你好！我是{t}。把作业拍下来给我看看吧～', looking: '让我仔细看看…', reading: '喵老师正在看作业…',
+  confirmSay: '我先读一遍，你看看我有没有看错。', confirmTitle: '先确认我看得对不对', confirmHint: '黄色的是我不太确定的，看错了可以直接改。',
+  iSaw: '我看到你写的是', confirmGo: '都对，开始批改', resultTitle: '批改结果', score: '答对 {a} / {b} 题', stamp: '棒',
+  wrote: '写了', should: '应该是', listen: '听讲解', listenZh: '听中文', practiceThis: '练一练', calc: '已用计算器复核',
+  allRight: '全对！太厉害了！', someWrong: '做得不错！我们一起看看红色的题。', noItems: '没在照片里找到题目，换一张清楚点的照片吧。',
+  errGen: '出了点问题，再试一次吧。', errBusy: '老师有点忙，过一会儿再试试。', upTitle: '拍下作业', upHint: '点这里拍照或选一张照片（纸要平，光线亮一点）',
+  go: '开始检查', subjAuto: '自动', subjMath: '数学', subjEng: '英语', hint: '提示', again: '再检查一张',
+};
+const en: typeof zh = {
+  hello: "Hi! I'm {t}. Show me your homework!", looking: 'Let me take a good look…', reading: 'Reading the homework…',
+  confirmSay: "I'll read it first. Tell me if I misread anything.", confirmTitle: 'First, did I read it right?',
+  confirmHint: "Yellow ones I'm not sure about. Fix anything I misread.", iSaw: 'I read your answer as', confirmGo: 'Looks right, mark it',
+  resultTitle: 'Results', score: '{a} of {b} right', stamp: 'Great', wrote: 'wrote', should: 'should be', listen: 'Explain',
+  listenZh: 'In Chinese', practiceThis: 'Practise this', calc: 'Checked by calculator', allRight: 'All right! Amazing!',
+  someWrong: "Nice work! Let's look at the red ones together.", noItems: 'No questions found. Try a clearer photo.',
+  errGen: 'Something went wrong, please try again.', errBusy: 'The tutor is busy, try again in a moment.',
+  upTitle: 'Snap the homework', upHint: 'Tap to take or choose a photo (flat paper, good light)', go: 'Check it',
+  subjAuto: 'Auto', subjMath: 'Math', subjEng: 'English', hint: 'Hint', again: 'Check another page',
+};
+
+export const STRINGS = { zh, en } as const;
+export type Key = keyof typeof zh;
+
+export const t = (lang: Lang, key: Key, vars: Record<string, string | number> = {}): string =>
+  Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), STRINGS[lang][key]);

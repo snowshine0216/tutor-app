@@ -69,3 +69,8 @@ export type UsageRow = {
 };
 export const getUsageSummary = (period: Period) => call<UsageSummary>(`/api/usage/summary?period=${period}`);
 export const getRecentUsage = (limit = 50) => call<{ rows: UsageRow[] }>(`/api/usage/recent?limit=${limit}`);
+
+export type GradeResult = { worksheetId: string; subject: 'math' | 'english'; title: string; items: GradedItem[]; model: string };
+export const gradePhoto = (b: { image: string; mime: string; subject: Subject }) => post<GradeResult>('/api/grade', b);
+export const regradeItems = (b: { worksheetId: string; items: Array<{ n: number; question: string; answer: string }> }) =>
+  post<{ items: Array<{ n: number; is_correct: boolean; correct_answer: string; error_type: string }> }>('/api/regrade', b);

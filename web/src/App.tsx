@@ -5,8 +5,10 @@ import { Placeholder } from './pages/Placeholder';
 import { Lab } from './pages/Lab';
 import { Settings } from './pages/Settings';
 import { Costs } from './pages/Costs';
+import { Check } from './pages/Check';
+import { useTutor } from './tutor';
 
-const PAGES: Record<string, () => React.JSX.Element> = { '/parent/lab': Lab, '/parent/settings': Settings, '/parent/costs': Costs };
+const PAGES: Record<string, () => React.JSX.Element> = { '/parent/lab': Lab, '/parent/settings': Settings, '/parent/costs': Costs, '/check': Check };
 
 const TabLink = ({ to, label }: { to: string; label: string }) => (
   <NavLink to={to} role="tab" className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>{label}</NavLink>
@@ -20,13 +22,14 @@ const ParentNav = () => (
 
 export const App = () => {
   const inParent = useLocation().pathname.startsWith('/parent');
+  const { bubble, mood } = useTutor();
   return (
     <>
       <header className="top">
         <div className="bar"><h1>喵老师作业辅导</h1></div>
         <div className="stage">
-          <Cat />
-          <div className="bubble" aria-live="polite">你好！我是喵老师。把作业拍下来给我看看吧～</div>
+          <Cat mood={mood} />
+          <div className="bubble" aria-live="polite">{bubble}</div>
         </div>
         <nav className="tabs" role="tablist">
           {CHILD_TABS.map((t) => <TabLink key={t.path} to={t.path} label={t.zh} />)}

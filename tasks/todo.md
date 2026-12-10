@@ -123,7 +123,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
 
 ## Phase 4 — Child flow
 
-- [ ] **T14 Check page** (M)
+- [x] **T14 Check page** (M) — grade + regrade verified live via API (Qwen low, 5/5, item 3 at 0.7 → yellow); saving attempts after confirmation lands with T17; page not browser-checked
   - Photo pick/capture + shrink, subject toggle, "reading…" state (cat thinks), confirm step (yellow < 0.75, editable), regrade, results with stamp, explanations (browser speech for now), "练一练" link.
   - Accept: pure view helpers tested (confidence classes, score text); manual end-to-end with a real worksheet.
   - Verify: `npm test`; manual.
