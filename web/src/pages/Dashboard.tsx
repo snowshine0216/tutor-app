@@ -1,20 +1,39 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ERROR_LABELS, type Subject } from '@tutor/shared';
-import { getSummary, type LearnerSummary } from '../api';
+import { getAttempts, getSummary, type AttemptRow, type LearnerSummary, type Page } from '../api';
+import { Filters, Pager } from '../list/ListControls';
+import { ATTEMPT_KEYS, attemptFields, historyParams, summaryParams } from '../list/attempts';
+import { pageOf, toSearch } from '../list/query';
+import { useListQuery } from '../list/useListQuery';
+import { History } from '../dashboard/History';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
-// Parent dashboard (ported from the prototype's renderParent).
+// Re-fetches when its query string changes; a slower older answer never overwrites a newer one.
+const useFetched = <T,>(load: () => Promise<T>, key: string, onError: () => void) => {
+  const [v, setV] = useState<T | null>(null);
+  useEffect(() => {
+    let current = true;
+    load().then((x) => { if (current) setV(x); }).catch(() => { if (current) onError(); });
+    return () => { current = false; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return v;
+};
+
+// Parent dashboard (ported from the prototype's renderParent); filters and pages per D34.
 export const Dashboard = () => {
-  const [s, setS] = useState<LearnerSummary | null>(null);
+  const list = useListQuery(ATTEMPT_KEYS);
   const [error, setError] = useState('');
   const navigate = useNavigate();
-  useEffect(() => { getSummary().then(setS).catch(() => setError('连不上后端')); }, []);
+  const sq = summaryParams(list.query), hq = historyParams(list.query);
+  const s = useFetched<LearnerSummary>(() => getSummary(sq), toSearch(sq), () => setError('连不上后端'));
+  const h = useFetched<Page<AttemptRow>>(() => getAttempts(hq), toSearch(hq), () => setError('连不上后端'));
 
-  if (error) return <section className="card"><h2>学习情况</h2><p className="bad">{error}</p></section>;
-  if (!s) return <section className="card"><h2>学习情况</h2><p className="note">加载中…</p></section>;
-  if (!s.total) return <section className="card"><h2>学习情况</h2><p className="note">还没有记录。检查一次作业或做一组练习后，这里会显示真实的学习情况。</p></section>;
+  const head = <h2>学习情况</h2>;
+  if (error) return <section className="card">{head}<p className="bad">{error}</p></section>;
+  if (!s) return <section className="card">{head}<p className="note">加载中…</p></section>;
+  if (!s.total && !Object.keys(list.query).length) return <section className="card">{head}<p className="note">还没有记录。检查一次作业或做一组练习后，这里会显示真实的学习情况。</p></section>;
 
   const practise = (subject: Subject, skill: string) => navigate('/practice', { state: { subject, skill } });
   const kpis: Array<[string, string]> = [
@@ -24,14 +43,15 @@ export const Dashboard = () => {
 
   return (
     <section className="card dash">
-      <h2>学习情况</h2>
+      {head}
+      <Filters fields={attemptFields(s.bySkill.map((r) => r.skill))} query={list.query} onChange={list.change} onClear={list.clear} />
       <div className="kpis">
         {kpis.map(([v, l]) => <div key={l} className="kpi"><b className={v.length > 6 ? 'long' : undefined}>{v}</b><span>{l}</span></div>)}
       </div>
       <div className="grid2">
         <div>
           <h3>各知识点正确率（最弱的在上面）</h3>
-          {s.bySkill.map((r) => (
+          {s.bySkill.length ? s.bySkill.map((r) => (
             <div key={r.skill} className={r.p < 0.75 ? 'sk weak' : 'sk'}>
               <span>{r.skill}</span>
               <span className="tr"><i style={{ width: pct(r.p) }} /></span>
@@ -39,17 +59,14 @@ export const Dashboard = () => {
                 {s.reviewFirst.some((x) => x.skill === r.skill) && <button className="btn sm" onClick={() => practise(r.subject, r.skill)}>练一练</button>}
               </span>
             </div>
-          ))}
-        </div>
-        <div>
+          )) : '—'}
           <h3>常见错误</h3>
           <div className="row">{s.errors.length ? s.errors.map((e) => <span key={e.err} className="chip">{ERROR_LABELS[e.err]?.[0] ?? e.err} × {e.count}</span>) : '—'}</div>
-          <h3>最近错题</h3>
-          {s.recentMistakes.length ? s.recentMistakes.map((m, i) => (
-            <div key={i} className="mist"><b>{m.question}</b>
-              <div className="mist-ans"><span className="was">✗ 她写的 {m.student || '空着'}</span><span className="should">✓ 应该是 {m.correct}</span></div>
-              <div className="note">{m.day} · {m.skill}</div></div>
-          )) : '—'}
+        </div>
+        <div>
+          <h3>答题记录</h3>
+          {h && h.rows.length ? <History rows={h.rows} /> : <p className="note">没有符合条件的记录。</p>}
+          {h && <Pager page={pageOf(list.query)} size={h.size} total={h.total} onPage={list.page} />}
         </div>
       </div>
     </section>
