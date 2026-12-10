@@ -176,7 +176,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
   - Files: `backend/src/voice/tools.ts(+test)`, `backend/src/voice/relay.ts`, `web/src/pages/Talk.tsx`.
   - Deps: T17, T19.
 
-- [ ] **T21 iPad HTTPS + run-through** (S)
+- [ ] **T21 iPad HTTPS + run-through** (S) — Mac side done 2026-12-10 (D24: HOST=127.0.0.1, README “Use on the iPad”, `docs/v1-verification.md`: criteria 1, 6, 8 ✅). Waiting on the parent: enable Serve on the tailnet, then the iPad run for criteria 2–5, 7
   - `tailscale serve --bg 8787`; `npm start` production build; README section "Use on the iPad"; full run of SPEC §11 on the iPad.
   - Accept: all 8 success criteria checked and noted in `docs/v1-verification.md` with evidence (screens, cost rows).
   - Verify: manual on iPad.

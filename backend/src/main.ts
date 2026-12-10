@@ -14,4 +14,4 @@ const brainFor = settingsBrainFor(db, pick);
 
 const app = await buildServer({ config, db, brainFor, pickBrain: pick }, { serveWeb: process.env.NODE_ENV === 'production', logger: true });
 app.log.info({ providers: providerStatus(config) }, 'provider availability');
-await app.listen({ port: config.port, host: '0.0.0.0' });
+await app.listen({ port: config.port, host: config.host });

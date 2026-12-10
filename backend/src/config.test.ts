@@ -26,4 +26,9 @@ describe('loadConfig', () => {
     expect(cfg.port).toBe(8787);
     expect(cfg.dataDir).toMatch(/backend\/data$/);
   });
+  it('listens on localhost only unless HOST says otherwise (tailscale serve proxies from localhost)', () => {
+    expect(loadConfig({}).host).toBe('127.0.0.1');
+    expect(loadConfig({ HOST: '0.0.0.0' }).host).toBe('0.0.0.0');
+    expect(loadConfig({ HOST: '  ' }).host).toBe('127.0.0.1');
+  });
 });

@@ -1,0 +1,23 @@
+# v1 verification (SPEC §11)
+
+Status per success criterion. ✅ = verified with the evidence shown; ⏳ = waiting for the parent's run on the iPad.
+iPad address: from `tailscale serve status` (see README, "Use on the iPad").
+
+| # | Criterion | Status | Evidence |
+|---|---|---|---|
+| 1 | Tests + typecheck pass; `verify` covers every CLAUDE.md case | ✅ 2026-12-10 | `npm test`: shared 70, backend 274, web 97 passed; `npm run typecheck` clean. CLAUDE.md cases in `shared/src/verify.test.ts`. |
+| 2 | iPad: photo → readings confirmed → marked results < 20 s; calculator corrects a mis-marked math item | ⏳ | Mac/API only so far (T14: Qwen low, 5/5; T20 voice run: grading 21 s on a synthetic sheet). Needs a real sheet on the iPad with the time noted. |
+| 3 | Practice: 6 levelled questions, instant checks, clean A4 print with answer key | ⏳ | API (T15) and print CSS → 2-page A4 PDF in headless Chrome (T16). Needs the iPad print / share sheet. |
+| 4 | Settings switches model + effort per slot; next call uses them (Costs recent calls) | ⏳ | API (T12). Needs: change grading model on the iPad, check once, see the model in Costs → recent calls. |
+| 5 | Lab: one photo through both models side by side; accuracy per model × effort with ground truth | ⏳ | API (T10, T11: Qwen off 100 %, DeepSeek off 80 % on the synthetic fixture). Needs one real photo in the Lab page. |
+| 6 | Costs totals = sum of rows; hand checks to ¥0.0001 for DeepSeek peak, off-peak, Qwen, voice | ✅ 2026-12-10 | Month summary ¥2.538216 = sum of 70 DB rows ¥2.538216 (diff 0). Hand checks, all diff 0: DeepSeek peak row 11 (14:15 local = 06:15 UTC Thu; 353 in / 2231 out → $0.002783); off-peak row 1 (1181 / 3490 → $0.002271); Qwen row 2 (1591 / 1663 → $0.000815); voice row 50 (cached text 2216, audio in 78, text out 68, audio out 185 → ¥0.078260). Rates from `backend/src/usage/prices.ts`; the Qwen currency (USD vs CNY) is still for the parent to confirm in the Bailian console. |
+| 7 | Talk: Chinese + English conversation, interruption, "check homework" by voice; voice + speed from Settings | ⏳ | Headless Chrome with an injected mic (T19, T20): captions, tool call → photo → spoken result with a confirmed reading. Needs a real child voice on the iPad, an English lesson, a barge-in, and a voice / speed change. |
+| 8 | A missing key disables only that provider, naming the variable | ✅ 2026-12-10 | Server started with `DEEPSEEK_API_KEY` empty: `/api/health` → deepseek `{available:false, missing:"DEEPSEEK_API_KEY"}`, qwen and doubao available; `POST /api/practice` → `{code:"provider_unavailable", missing:"DEEPSEEK_API_KEY"}` with no model call. |
+
+## HTTPS setup (T21)
+- Production build served by the backend: `npm run build && npm start` → `/` and `/talk` return the page, unknown `/api/*` → 404 JSON.
+- Server now listens on `127.0.0.1` (setting `HOST`); a request to the Mac's Wi-Fi address is refused.
+- `tailscale serve --bg 8787`: ⏳ Serve is not yet enabled for the tailnet; the parent approves it once in the Tailscale admin console (link printed by the command).
+
+## Parent run on the iPad (fill in)
+For each ⏳ row: date, what happened, time taken, a screenshot or the Costs row id.
