@@ -14,8 +14,8 @@ the Mac, with these parent requests on top:
 
    | Model | ID | Price per 1M tokens | Verified |
    |---|---|---|---|
-   | **DeepSeek Flash (default)** | `deepseek-flash` (V4.1-Flash, vision) | in $0.15 / out $0.60 off-peak; $0.30 / $1.20 peak; cache hit $0.003 / $0.006 | api-docs.deepseek.com pricing, 2026-12-10 |
-   | Qwen 3.8 Flash | `qwen3.8-flash` (Singapore / International) | in $0.15 / out $0.47 | Alibaba Cloud model pricing, 2026-12-10 |
+   | **DeepSeek Flash (practice default)** | `deepseek-flash` (V4.1-Flash, vision) | in $0.15 / out $0.60 off-peak; $0.30 / $1.20 peak; cache hit $0.003 / $0.006 | api-docs.deepseek.com pricing, 2026-12-10 |
+   | Qwen 3.8 Flash (**grading default**) | `qwen3.8-flash` (China mainland / Beijing endpoint, matches the parent's key) | in $0.113 / out $0.382 (currency to confirm in the Bailian console) | Alibaba Cloud model pricing, 2026-12-10 |
 
    DeepSeek peak = Mon–Fri 01:00–04:00 and 06:00–10:00 UTC. Both accept images and have a thinking mode.
    Claude Haiku 5.5 is **out of v1** (parent decision); the provider interface keeps a slot for adding it back.
@@ -52,7 +52,7 @@ Build order: `verify`, `store` → voice spike (fail fast on the riskiest integr
 | # | Decision | Why |
 |---|---|---|
 | D1 | **Web app first** (Vite + React + TS, served by the backend); SwiftUI deferred to a later milestone on the same API. | Parent accepted 2026-12-10. Parent pages are naturally web; one codebase ships sooner. |
-| D2 | **Brain default = DeepSeek Flash**, alternative Qwen 3.8 Flash; Claude out of v1. Two settings slots: **Grading (vision)** and **Practice & explanations**, each with model + effort. | Parent decision 2026-12-10. |
+| D2 | Two settings slots, each with model + effort: **Grading (vision) default = Qwen 3.8 Flash**, **Practice & explanations default = DeepSeek Flash**; Claude out of v1. Qwen uses the Beijing endpoint by default (`DASHSCOPE_BASE_URL` overrides). | Parent decisions 2026-12-10 (grading switched to Qwen after the synthetic smoke: Qwen 5/5 readings, DeepSeek misread ">" as "<"). |
 | D3 | **Unified effort** `off / low / medium / high`, mapped by one pure function (table below). Defaults: grading **low**, practice **off**. | One control for the parent; the calculator catches math errors so practice can stay cheap. |
 | D4 | DeepSeek and Qwen via the `openai` SDK with `baseURL` (both OpenAI-compatible). JSON replies validated with `zod`; invalid → one retry → friendly error. The model's verdict never overrides `verify`. | One adapter shape, typed validation. |
 | D5 | **Voice = Seeduplex** (`wss://openspeech.bytedance.com/api/v3/duplex/realtime/dialogue`, header `X-Api-Key`, `session.model = "1.2.6.1"`, JSON text frames, Base64 audio). Uses native **function calling** for the four tools. | The only Doubao realtime version with function calling; JSON frames are far simpler than the O2.0 binary protocol. |
@@ -63,7 +63,7 @@ Build order: `verify`, `store` → voice spike (fail fast on the riskiest integr
 | D10 | iPad access over HTTPS via `tailscale serve` (installed on this Mac). | Safari only allows the microphone in a secure context. |
 | D11 | Monthly budget warning exists but is **off by default** (0 = off). | Parent answer Q4. |
 
-Effort mapping (Qwen parameter names and intl base URL are confirmed from official docs in task 8):
+Effort mapping (Qwen parameter names confirmed from official docs in task 8):
 
 | Level | DeepSeek Flash | Qwen 3.8 Flash |
 |---|---|---|
@@ -91,7 +91,7 @@ Effort mapping (Qwen parameter names and intl base URL are confirmed from offici
 ### 4.3 Settings page (parent)
 | Setting | Values | Default |
 |---|---|---|
-| Grading model | DeepSeek Flash, Qwen 3.8 Flash (greyed out with "set `X` in .env" when the key is missing) | DeepSeek Flash |
+| Grading model | DeepSeek Flash, Qwen 3.8 Flash (greyed out with "set `X` in .env" when the key is missing) | Qwen 3.8 Flash |
 | Grading effort | off / low / medium / high | low |
 | Practice & explanations model | same | DeepSeek Flash |
 | Practice effort | off / low / medium / high | off |

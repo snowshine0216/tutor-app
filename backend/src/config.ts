@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 type Env = Record<string, string | undefined>;
 export type ProviderId = 'deepseek' | 'qwen' | 'doubao';
 
-const KEY_VARS: Record<ProviderId, string> = {
+export const KEY_VARS: Record<ProviderId, string> = {
   deepseek: 'DEEPSEEK_API_KEY',
   qwen: 'DASHSCOPE_API_KEY',
   doubao: 'DOUBAO_API_KEY',

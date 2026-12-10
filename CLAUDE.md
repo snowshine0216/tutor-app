@@ -20,7 +20,7 @@ both interactive and printable. Family use only, never published to the App Stor
 | Role | Job | Default | Swappable to |
 |---|---|---|---|
 | Ears + mouth | Real-time, interruptible voice conversation | Doubao realtime voice 3.0 (Seeduplex, function calling) | Qwen-Omni-Realtime (Singapore) |
-| Eyes + brain | Read worksheet photos, mark, explain, generate practice | DeepSeek Flash `deepseek-flash` (vision) | Qwen 3.8 Flash `qwen3.8-flash` (switch in Settings) |
+| Eyes + brain | Read worksheet photos, mark, explain, generate practice | Grading: Qwen 3.8 Flash `qwen3.8-flash` (Beijing endpoint); practice: DeepSeek Flash `deepseek-flash` | Either model per slot (switch in Settings) |
 | Calculator | Verify every math answer | Code in `shared/src/verify.ts` | — |
 | Memory | Attempts, skills mastery, learner summary | SQLite in backend | — |
 

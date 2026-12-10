@@ -24,9 +24,10 @@ export const BRAIN_PRICES: Record<string, BrainPrice> = {
     rates: (at) => (isDeepseekPeak(at) ? DEEPSEEK_PEAK : DEEPSEEK_OFF_PEAK),
   },
   'qwen3.8-flash': {
-    // Context-cache discount exists but its rate is not published; cached input is charged at the input rate.
-    currency: 'USD', source: 'https://www.alibabacloud.com/help/en/model-studio/model-pricing (International)', checked: '2026-12-10',
-    rates: () => ({ input: 0.15, cachedInput: 0.15, output: 0.47 }),
+    // Beijing (China mainland) row, matching the parent's key. The page prints "$" for every region;
+    // parent to confirm the currency in the Bailian console. Cache discount unpublished: cached = input rate.
+    currency: 'USD', source: 'https://www.alibabacloud.com/help/en/model-studio/model-pricing (China mainland / Beijing)', checked: '2026-12-10',
+    rates: () => ({ input: 0.113, cachedInput: 0.113, output: 0.382 }),
   },
 };
 
