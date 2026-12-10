@@ -46,7 +46,9 @@ export const Dashboard = () => {
           <div className="row">{s.errors.length ? s.errors.map((e) => <span key={e.err} className="chip">{ERROR_LABELS[e.err]?.[0] ?? e.err} × {e.count}</span>) : '—'}</div>
           <h3>最近错题</h3>
           {s.recentMistakes.length ? s.recentMistakes.map((m, i) => (
-            <div key={i} className="mist"><b>{m.question}</b> · 写了 {m.student || '—'} · 应该是 {m.correct}<div className="note">{m.day} · {m.skill}</div></div>
+            <div key={i} className="mist"><b>{m.question}</b>
+              <div className="mist-ans"><span className="was">✗ 她写的 {m.student || '空着'}</span><span className="should">✓ 应该是 {m.correct}</span></div>
+              <div className="note">{m.day} · {m.skill}</div></div>
           )) : '—'}
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { GradedItem } from '@tutor/shared';
-import { itemClass, applyEdits, mergeRegrade, explainText, allRight, practiceSeed, practiceFromCheck, homeworkAttempts, markOf, needsHelp, showQuestion, skippedNote } from './view';
+import { itemClass, applyEdits, mergeRegrade, explainText, allRight, practiceSeed, practiceFromCheck, homeworkAttempts, markOf, needsHelp, questionScore, showQuestion, skippedNote } from './view';
 
 const arith = (p: Partial<GradedItem>): GradedItem => ({
   n: 1, question: '8 + 5 =', student_answer: '12', correct_answer: '13', is_correct: false,
@@ -130,5 +130,33 @@ describe('blank answers and multi-step questions', () => {
     expect(skippedNote([], 'zh')).toBe('');
     expect(skippedNote(['第2题右边没拍全'], 'zh')).toBe('有 1 道题没拍全，没有批改：第2题右边没拍全。请重新拍一张。');
     expect(skippedNote(['q3 cut off'], 'en')).toMatch(/^1 question was cut off/);
+  });
+});
+
+describe('a multi-step question is one problem', () => {
+  const full = 'Benny有19支飞镖，Casey比Benny少7支飞镖。Benny给Casey多少支飞镖，才能使Benny比Casey多1支飞镖？';
+  const steps = [
+    arith({ n: 1, part: '算式', question: full, student_answer: '19-7=12', correct_answer: '19-7=12', is_correct: true, check: { kind: 'equation' }, skill: '移多补少' }),
+    arith({ n: 1, part: '答', question: 'Benny给Casey ____ 支飞镖。', student_answer: '', correct_answer: '3', error_type: 'blank', check: { kind: 'none' }, skill: '移多补少' }),
+  ];
+  const sheet = { worksheetId: 'w', subject: 'math' as const, title: '移多补少', items: steps };
+  it('saves one attempt with the full question and the wrong step: what she wrote and what was expected', () => {
+    expect(homeworkAttempts(sheet)).toEqual([expect.objectContaining({
+      question: full, right: false, err: 'blank', student: '答：空着', correct: '答：3', skill: '移多补少',
+    })]);
+  });
+  it('a problem is right only when every step is right', () => {
+    const ok = homeworkAttempts({ ...sheet, items: [steps[0], { ...steps[1], student_answer: '3', is_correct: true, error_type: '' }] });
+    expect(ok).toEqual([expect.objectContaining({ right: true, err: '', student: '算式：19-7=12；答：3' })]);
+  });
+  it('practice gets the full question too', () => {
+    expect(practiceFromCheck(sheet)?.mistakes).toEqual([{ question: full, student: '答：空着', correct: '答：3' }]);
+  });
+  it('items without a part are separate problems even if they share a number', () => {
+    expect(homeworkAttempts({ ...sheet, items: [arith({ n: 1 }), arith({ n: 1, question: '9 + 4 =' })] })).toHaveLength(2);
+  });
+  it('the score counts problems, not steps', () => {
+    expect(questionScore(steps)).toEqual({ right: 0, total: 1 });
+    expect(questionScore([arith({ n: 1, is_correct: true }), arith({ n: 2 }), arith({ n: 3, is_correct: true })])).toEqual({ right: 2, total: 3 });
   });
 });

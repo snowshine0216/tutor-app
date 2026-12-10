@@ -15,6 +15,13 @@ describe('prompts (ported from reference/prototype.html)', () => {
     expect(p).toMatch(/same skill/);
     expect(p).toMatch(/none fits/);
   });
+  it('grade prompt spells out how to explain to a 7-year-old', () => {
+    const p = gradePrompt('math');
+    expect(p).toMatch(/question's own names and numbers/);
+    expect(p).toMatch(/one small step per sentence/i);
+    expect(p).toMatch(/praise it first/);
+    expect(p).toContain('小明比小红多 6 颗');
+  });
   it('practice prompt targets the mistake when given', () => {
     const p = practicePrompt({ subject: 'math', skill: '20以内的进位加法', question: '8 + 5 =', student: '12', correct: '13' });
     expect(p).toContain('They just got this wrong: "8 + 5 ="');

@@ -151,3 +151,5 @@ tr.failed td{color:var(--soft)}
 .trace-detail details{margin:8px 0}.trace-detail summary{cursor:pointer;font-weight:700}
 .trace-pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:#fbf8f2;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;line-height:1.5;color:#2a241d}
 .replay{margin-top:10px}
+
+.mist-ans{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px}.mist-ans .was{color:var(--red)}.mist-ans .should{color:var(--green)}

@@ -1,0 +1,41 @@
+// One problem = all steps (算式 / 答 …) of one printed question. Steps share n.
+import { itemStatus, type GradedItem } from '@tutor/shared';
+
+export type Problem = {
+  question: string; skill: string; right: boolean; err: string; student: string; correct: string;
+};
+
+// Only steps marked with a part (算式 / 答) are grouped by n: two sections may both have a "1.".
+// Keeps first-seen order; no Map.groupBy (older iPad Safari).
+const groupSteps = (items: readonly GradedItem[]): GradedItem[][] => {
+  const keys = items.map((it, i) => (it.part && it.n !== undefined ? `n${it.n}` : `#${i}`));
+  return [...new Set(keys)].map((k) => items.filter((_, i) => keys[i] === k));
+};
+
+const longest = (xs: readonly string[]) => xs.reduce((a, b) => (b.length > a.length ? b : a), '');
+const answerOf = (s: string) => s.trim() || '空着';
+const errOf = (it: GradedItem) => (itemStatus(it) === 'blank' ? 'blank' : it.error_type || 'careless');
+
+const toProblem = (steps: readonly GradedItem[]): Problem => {
+  const right = steps.every((it) => itemStatus(it) === 'right');
+  const shown = right ? steps : steps.filter((it) => itemStatus(it) !== 'right');
+  const single = steps.length === 1;
+  const label = (it: GradedItem, v: string) => (single ? v : `${it.part || '第' + it.n + '题'}：${v}`);
+  return {
+    question: longest(steps.map((it) => it.question)),
+    skill: steps.find((it) => it.skill)?.skill ?? '',
+    right,
+    err: right ? '' : errOf(shown[0]),
+    student: shown.map((it) => label(it, single ? it.student_answer : answerOf(it.student_answer))).join('；'),
+    correct: shown.map((it) => label(it, it.correct_answer)).join('；'),
+  };
+};
+
+// Calculator-suspect steps have no trustworthy answer and are left out.
+export const problemsOf = (items: readonly GradedItem[]): Problem[] =>
+  groupSteps(items.filter((it) => itemStatus(it) !== 'suspect')).map(toProblem);
+
+export const questionScore = (items: readonly GradedItem[]) => {
+  const ps = groupSteps(items);
+  return { right: ps.filter((steps) => steps.every((it) => it.is_correct)).length, total: ps.length };
+};

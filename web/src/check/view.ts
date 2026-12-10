@@ -1,5 +1,8 @@
 // Pure helpers for the Check page (grading flow, SPEC §4.1).
 import { itemStatus, needsConfirm, truthOf, verifyItem, type GradedItem } from '@tutor/shared';
+import { problemsOf } from './problems';
+
+export { questionScore } from './problems';
 
 export type Lang = 'zh' | 'en';
 export type RegradeInput = { n: number; question: string; answer: string };
@@ -28,7 +31,7 @@ export const skippedNote = (skipped: readonly string[], lang: Lang): string => {
 
 // A blank is a mistake too (err "blank"): it is saved, practised and explained. Only calculator-suspect items are left out.
 export const needsHelp = (it: GradedItem): boolean => { const s = itemStatus(it); return s === 'wrong' || s === 'blank'; };
-const markable = (it: GradedItem) => itemStatus(it) !== 'suspect';
+
 
 const isMath = (it: GradedItem) => truthOf(it.check) !== null;
 
@@ -67,14 +70,14 @@ export const practiceSeed = (subject: 'math' | 'english', title: string, it: Gra
 export type Mistake = { question: string; student: string; correct: string };
 export type PracticeRequest = { subject: 'math' | 'english'; skill: string; mistakes: Mistake[] };
 
-// Wrong items from the latest checked sheet → the default practice set. Suspect items have no trustworthy answer.
+// Wrong problems from the latest checked sheet → the default practice set (full question + the wrong steps).
 export const practiceFromCheck = (r: { subject: 'math' | 'english'; title: string; items: readonly GradedItem[] }): PracticeRequest | null => {
-  const wrong = r.items.filter(needsHelp);
+  const wrong = problemsOf(r.items).filter((p) => !p.right);
   if (!wrong.length) return null;
   return {
     subject: r.subject,
     skill: r.title || wrong[0].skill || (r.subject === 'math' ? '数学' : 'English'),
-    mistakes: wrong.slice(0, 10).map((it) => ({ question: it.question, student: it.student_answer, correct: it.correct_answer })),
+    mistakes: wrong.slice(0, 10).map(({ question, student, correct }) => ({ question, student, correct })),
   };
 };
 
@@ -83,8 +86,9 @@ export type AttemptInput = {
   correct: string; right: boolean; err: string; level?: number; worksheetId?: string;
 };
 
+// One attempt per problem, not per step.
 export const homeworkAttempts = (r: { worksheetId: string; subject: 'math' | 'english'; title: string; items: readonly GradedItem[] }): AttemptInput[] =>
-  r.items.filter(markable).map((it) => ({
-    source: 'homework', subject: r.subject, skill: it.skill || r.title, question: it.question, student: it.student_answer,
-    correct: it.correct_answer, right: it.is_correct, err: it.is_correct ? '' : itemStatus(it) === 'blank' ? 'blank' : it.error_type || 'careless', worksheetId: r.worksheetId,
+  problemsOf(r.items).map((p) => ({
+    source: 'homework', subject: r.subject, skill: p.skill || r.title, question: p.question, student: p.student,
+    correct: p.correct, right: p.right, err: p.err, worksheetId: r.worksheetId,
   }));

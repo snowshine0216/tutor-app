@@ -4,7 +4,7 @@ import { ApiError, gradePhoto, regradeItems, saveAttempts, type GradeResult, typ
 import { shrinkPhoto, type Photo } from '../photo';
 import { t, type Key, type Lang } from '../i18n';
 import { useTutor } from '../tutor';
-import { allRight, applyEdits, explainText, homeworkAttempts, mergeRegrade, practiceFromCheck, practiceSeed, skippedNote } from '../check/view';
+import { allRight, applyEdits, explainText, homeworkAttempts, mergeRegrade, practiceFromCheck, practiceSeed, questionScore, skippedNote } from '../check/view';
 import { useLastCheck } from '../check/LastCheck';
 import { useKept } from '../keep';
 import { ConfirmList, ResultList } from '../check/Items';
@@ -72,7 +72,7 @@ export const Check = () => {
   const reset = () => { setPhoto(null); setRes(null); setPhase('pick'); setStatus(''); tutor.say(''); };
 
   const busy = phase === 'reading' || phase === 'marking';
-  const ok = res ? res.items.filter((x) => x.is_correct).length : 0;
+  const score = res ? questionScore(res.items) : { right: 0, total: 0 }; // per problem, not per step
 
   return (
     <section className="card check">
@@ -112,7 +112,7 @@ export const Check = () => {
       {res && phase === 'done' && (
         <>
           <div className="head">
-            <div><h2>{t(lang, 'resultTitle')}</h2><div className="disp score">{t(lang, 'score', { a: ok, b: res.items.length })}</div></div>
+            <div><h2>{t(lang, 'resultTitle')}</h2><div className="disp score">{t(lang, 'score', { a: score.right, b: score.total })}</div></div>
             {allRight(res.items) && <div className="stamp">{t(lang, 'stamp')}</div>}
           </div>
           <ResultList items={res.items} subject={res.subject} lang={lang} onExplain={explain} onPractice={practice} />
