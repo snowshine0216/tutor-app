@@ -63,13 +63,7 @@ export type UsageSummary = {
   perWorksheet: { worksheets: number; usd: number; cny: number };
   budget: { limitCny: number; monthCny: number; over: boolean };
 };
-export type UsageRow = {
-  id: number; ts: number; kind: string; provider: string; model: string; effort?: string; purpose: string;
-  inputTokens?: number; outputTokens?: number; reasoningTokens?: number; inputAudioTokens?: number; outputAudioTokens?: number;
-  cost: number; currency: 'USD' | 'CNY'; latencyMs?: number; ok: boolean; error?: string;
-};
 export const getUsageSummary = (period: Period) => call<UsageSummary>(`/api/usage/summary?period=${period}`);
-export const getRecentUsage = (limit = 50) => call<{ rows: UsageRow[] }>(`/api/usage/recent?limit=${limit}`);
 
 export type GradeResult = { worksheetId: string; subject: SheetSubject; title: string; items: GradedItem[]; skipped?: string[]; model: string; cached?: boolean };
 export const gradePhoto = (b: { image: string; mime: string; subject: Subject }) => post<GradeResult>('/api/grade', b);
@@ -97,15 +91,26 @@ export type LearnerSummary = {
   recentMistakes: Array<{ question: string; student: string; correct: string; skill: string; subject: SheetSubject; day: string }>;
   reviewFirst: SkillStat[];
 };
-export const getSummary = () => call<LearnerSummary>('/api/summary');
+const qs = (q: Readonly<Record<string, string>>) => { const s = new URLSearchParams(q as Record<string, string>).toString(); return s ? `?${s}` : ''; };
+export const getSummary = (q: Readonly<Record<string, string>> = {}) => call<LearnerSummary>(`/api/summary${qs(q)}`);
+
+// D34: paged lists
+export type Page<T> = { rows: T[]; total: number; page: number; size: number };
+export type AttemptRow = {
+  id: string; ts: number; day: string; source: 'homework' | 'practice'; subject: SheetSubject; skill: string;
+  question: string; student: string; correct: string; right: boolean; err: string;
+};
+export const getAttempts = (q: Readonly<Record<string, string>>) => call<Page<AttemptRow>>(`/api/attempts${qs(q)}`);
+export const getCalls = (q: Readonly<Record<string, string>>) => call<Page<TraceRow>>(`/api/usage/calls${qs(q)}`);
+export const getFacets = () => call<{ models: string[]; purposes: string[] }>('/api/usage/facets');
 
 export type TraceRow = {
   id: number; ts: number; kind: string; provider: string; model: string; effort: string; purpose: string; ref: string;
   inputTokens: number; outputTokens: number; reasoningTokens: number; cost: number; currency: 'USD' | 'CNY'; latencyMs: number;
   ok: boolean; error: string; hasPrompt: boolean; imageCount: number;
+  cachedInputTokens?: number; inputAudioTokens?: number; outputAudioTokens?: number;
 };
 export type TraceDetail = TraceRow & { prompt: string; reply: string; images: string[] };
-export const getTraces = (before?: number) => call<{ rows: TraceRow[] }>(`/api/trace?limit=50${before ? `&before=${before}` : ''}`);
 export const getTrace = (id: number) => call<TraceDetail>(`/api/trace/${id}`);
 export const traceImageUrl = (name: string) => `/api/trace/image/${name}`;
 export const replayTrace = (id: number) => post<{ reply: string; model: string }>(`/api/trace/${id}/replay`, {});

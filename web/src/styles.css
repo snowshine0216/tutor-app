@@ -196,3 +196,8 @@ tr.failed td{color:var(--soft)}
 .pinyin-steps{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
 .pinyin-steps li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .pinyin-formula{font-size:22px;letter-spacing:.03em}
+/* D34: parent list filters and pager */
+.filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:10px 0}
+.filters label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+.filters input,.filters select{min-height:40px;padding:4px 8px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;max-width:100%}
+.pager{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:12px 0}
