@@ -52,3 +52,20 @@ export const putSettings = (patch: Partial<Settings>) =>
   call<{ settings: Settings }>('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) });
 export const pingModel = (provider: Provider) =>
   post<{ ok: true; model: string; latencyMs: number; cost: number; currency: 'USD' | 'CNY' }>('/api/settings/ping', { provider });
+
+export type Sums = { calls: number; usd: number; cny: number };
+export type Keyed = Sums & { key: string };
+export type Period = 'today' | '7d' | 'month';
+export type UsageSummary = {
+  period: Period; since: number; fx: number; child: Sums; lab: Sums;
+  byModel: Keyed[]; byPurpose: Keyed[]; byDay: Keyed[];
+  perWorksheet: { worksheets: number; usd: number; cny: number };
+  budget: { limitCny: number; monthCny: number; over: boolean };
+};
+export type UsageRow = {
+  id: number; ts: number; kind: string; provider: string; model: string; effort?: string; purpose: string;
+  inputTokens?: number; outputTokens?: number; reasoningTokens?: number; inputAudioTokens?: number; outputAudioTokens?: number;
+  cost: number; currency: 'USD' | 'CNY'; latencyMs?: number; ok: boolean; error?: string;
+};
+export const getUsageSummary = (period: Period) => call<UsageSummary>(`/api/usage/summary?period=${period}`);
+export const getRecentUsage = (limit = 50) => call<{ rows: UsageRow[] }>(`/api/usage/recent?limit=${limit}`);

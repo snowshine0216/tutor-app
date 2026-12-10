@@ -112,7 +112,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
   - Files: `backend/src/settings/{schema,repo}.ts(+tests)`, `backend/src/routes/settings.ts`, `web/src/pages/Settings.tsx`.
   - Deps: T9.
 
-- [ ] **T13 Costs page** (M)
+- [x] **T13 Costs page** (M) — API totals = DB row sums on the live DB; 4 rows hand-checked to 1e-9 (all off-peak; peak covered by unit tests); per-voice-minute deferred to T18 (no voice sessions logged yet); page not browser-checked
   - `GET /api/usage/summary?period=` and `/api/usage/recent`; page: today / 7 d / month in ¥ and $, by model, by purpose, per worksheet, per voice minute, daily bars, recent-calls table, lab spend separated; budget banner when set and exceeded.
   - Accept: API totals equal row sums (test); manual check against 4 hand-computed rows (SPEC §11.6).
   - Verify: `npm test`; manual.

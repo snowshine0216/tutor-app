@@ -70,3 +70,15 @@ td.misread{outline:3px solid var(--red);outline-offset:-3px}
 .settings label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:15px}
 .settings select,.settings input:not([type=range]){min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:4px 10px;font-weight:400}
 .settings .grow{flex:1 1 260px}.settings input[type=range]{width:100%;min-height:44px}
+/* Costs */
+.costs h3{font-size:20px;margin:20px 0 8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0}
+.stat{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 16px}
+.stat .k{font-weight:700;color:var(--soft)}.stat .v{font-size:30px;font-weight:700}
+.banner{background:var(--warn);border:2px solid var(--ink);border-radius:14px;padding:10px 14px;font-weight:700}
+.bars{display:flex;align-items:flex-end;gap:4px;height:160px;padding:8px;background:var(--card);border:2px solid var(--line);border-radius:14px;overflow-x:auto}
+.barcol{flex:1 0 18px;display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:18px}
+.bar{background:var(--blue);border-radius:6px 6px 0 0;min-height:1px}
+.barlab{font-size:11px;color:var(--soft);text-align:center;white-space:nowrap}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+tr.failed td{color:var(--soft)}

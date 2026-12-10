@@ -4,8 +4,9 @@ import { CHILD_TABS, PARENT_TABS } from './nav';
 import { Placeholder } from './pages/Placeholder';
 import { Lab } from './pages/Lab';
 import { Settings } from './pages/Settings';
+import { Costs } from './pages/Costs';
 
-const PAGES: Record<string, () => React.JSX.Element> = { '/parent/lab': Lab, '/parent/settings': Settings };
+const PAGES: Record<string, () => React.JSX.Element> = { '/parent/lab': Lab, '/parent/settings': Settings, '/parent/costs': Costs };
 
 const TabLink = ({ to, label }: { to: string; label: string }) => (
   <NavLink to={to} role="tab" className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>{label}</NavLink>

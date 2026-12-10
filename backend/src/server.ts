@@ -7,6 +7,7 @@ import { providerStatus } from './config';
 import { gradeRoutes } from './routes/grade';
 import { labRoutes } from './routes/lab';
 import { settingsRoutes } from './routes/settings';
+import { usageRoutes } from './routes/usage';
 
 const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
@@ -26,6 +27,7 @@ export const buildServer = async (deps: AppDeps, opts: ServerOptions = {}): Prom
   gradeRoutes(app, deps);
   labRoutes(app, deps);
   settingsRoutes(app, deps);
+  usageRoutes(app, deps);
   if (opts.serveWeb) await registerWeb(app);
   return app;
 };
