@@ -1,0 +1,97 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import type { AttemptInput, GradedItem } from '@tutor/shared';
+import { parseServerEvent, type ToolCall } from '../seeduplex/events';
+import type { PracticeSet } from '../../brain/practice';
+import type { PracticeSource } from '../../brain/prompts';
+import { summarize } from '../../memory/summary';
+import { makeTools, type ToolDeps } from './runner';
+
+const fixtureCall = (): ToolCall[] => {
+  const lines = readFileSync(new URL('../seeduplex/__fixtures__/spike-session.jsonl', import.meta.url), 'utf8').split('\n');
+  const ev = parseServerEvent(lines.find((l) => l.includes('function_call_arguments.done')) ?? '');
+  if (ev.kind !== 'toolCalls') throw new Error('fixture has no tool call');
+  return ev.calls;
+};
+
+const item = (q: string, expr: string, ans: string, conf = 0.95): GradedItem =>
+  ({ question: q, student_answer: ans, read_confidence: conf, correct_answer: '', is_correct: true, check: { kind: 'arith', expr }, skill: '加法' });
+const sheet = { worksheetId: 'w1', subject: 'math', title: '口算', items: [item('8+5=', '8+5', '12'), item('9+4=', '9+4', '13', 0.4)], skipped: [] };
+const pset: PracticeSet = {
+  setId: 'p1', subject: 'math', skill: '加法', tip: null, model: 'm',
+  items: [{ level: 1, q_zh: '2+3=', q_en: '', answer: '5', check: { kind: 'arith', expr: '2+3' }, choices: [] }],
+};
+
+const harness = (browserReply: unknown = { ok: true, sheet }) => {
+  const saved: AttemptInput[][] = []; const shown: object[] = []; const asked: string[] = []; const made: PracticeSource[] = [];
+  const deps: ToolDeps = {
+    askBrowser: async (callId, name) => { asked.push(`${name}:${callId}`); return browserReply; },
+    practice: async (src) => { made.push(src); return pset; },
+    learner: () => summarize([], new Date()),
+    save: (list) => { saved.push(list); },
+    show: (m) => { shown.push(m); },
+  };
+  return { tools: makeTools(deps), saved, shown, asked, made };
+};
+const call = (name: string, args: Record<string, unknown> = {}, callId = `c-${name}`): ToolCall => ({ callId, name, args });
+
+describe('voice tool runner', () => {
+  it('the recorded check_homework call asks the page for a photo and returns the sheet, readings to confirm first', async () => {
+    const h = harness();
+    const [r] = await h.tools.run(fixtureCall());
+    expect(h.asked).toEqual(['check_homework:7dd17578-53a4-4ad7-87b8-981e6f22d3d2']);
+    expect(r.callId).toBe('7dd17578-53a4-4ad7-87b8-981e6f22d3d2');
+    // 8+5=12 is wrong, so it waits for her confirmation too; 9+4=13 is an unsure reading.
+    expect(r.output).toMatchObject({ counts: { wrong: 0, needs_confirm: 2 }, confirm_first: [{ id: 1, read_as: '12' }, { id: 2, read_as: '13' }] });
+    expect(h.shown.at(-1)).toMatchObject({ type: 'show', view: 'sheet', pending: [1, 2] });
+  });
+  it('a cancelled or broken photo answer becomes an error result', async () => {
+    expect((await harness({ ok: false, reason: 'cancelled' }).tools.run([call('check_homework')]))[0].output)
+      .toMatchObject({ error: expect.stringContaining('还没有拍') });
+    expect((await harness({ nonsense: 1 }).tools.run([call('check_homework')]))[0].output).toMatchObject({ error: expect.any(String) });
+  });
+  it('confirmations update the sheet on screen; the sheet is saved once, on flush', async () => {
+    const h = harness();
+    await h.tools.run([call('check_homework')]);
+    const [r] = await h.tools.run([call('record_attempt', { source: 'homework', id: 2, answer: '13' })]);
+    expect(r.output).toMatchObject({ right: true, checked_by: 'calculator' });
+    await h.tools.run([call('record_attempt', { source: 'homework', id: 1, answer: '12' })]);
+    expect(h.shown.at(-1)).toMatchObject({ type: 'show', view: 'sheet', items: expect.any(Array), pending: [] });
+    expect(h.saved).toEqual([]);
+    h.tools.flush(); h.tools.flush();
+    expect(h.saved).toHaveLength(1);
+    expect(h.saved[0].map((a) => [a.question, a.right])).toEqual([['8+5=', false], ['9+4=', true]]);
+  });
+  it('make_practice from the mistake uses the checked sheet, shows the set and returns no answers', async () => {
+    const h = harness();
+    await h.tools.run([call('check_homework')]);
+    const [r] = await h.tools.run([call('make_practice', { skill: '加法', from_mistake: true })]);
+    expect(h.made[0]).toMatchObject({ subject: 'math', skill: '加法', mistakes: [{ question: '8+5=', student: '12', correct: '13' }] });
+    expect(h.shown.at(-1)).toMatchObject({ type: 'show', view: 'practice', set: pset });
+    expect(JSON.stringify(r.output)).not.toContain('"answer"');
+    const [a] = await h.tools.run([call('record_attempt', { source: 'practice', id: 1, answer: '5' })]);
+    expect(a.output).toMatchObject({ right: true });
+    expect(h.saved.at(-1)).toEqual([expect.objectContaining({ source: 'practice', right: true })]);
+  });
+  it('record_attempt with answer null is a bad-argument error, never graded as the text "null"', async () => {
+    const h = harness();
+    await h.tools.run([call('check_homework')]);
+    const [r] = await h.tools.run([call('record_attempt', { source: 'homework', id: 1, answer: null })]);
+    expect(r.output).toMatchObject({ error: expect.stringContaining('参数') });
+  });
+  it('parallel calls are all answered, in order, by call id', async () => {
+    const h = harness();
+    const out = await h.tools.run([call('get_learner_summary', {}, 'a'), call('nope', {}, 'b'), call('record_attempt', { source: 'homework' }, 'c')]);
+    expect(out.map((o) => o.callId)).toEqual(['a', 'b', 'c']);
+    expect(out[0].output).toMatchObject({ total: 0 });
+    expect(out[1].output).toEqual({ error: 'unknown tool nope' });
+    expect(out[2].output).toMatchObject({ error: expect.stringContaining('参数') });
+  });
+  it('a failing tool is an error result, not a crash', async () => {
+    const h = harness();
+    const tools = makeTools({ ...({} as ToolDeps), askBrowser: async () => ({}), practice: async () => { throw new Error('busy'); }, learner: () => { throw new Error('db'); }, save: () => undefined, show: () => undefined });
+    const out = await tools.run([call('make_practice', { skill: 'x' }), call('get_learner_summary')]);
+    expect(out.map((o) => o.output)).toEqual([{ error: '出题失败了：busy' }, { error: '工具出错了：db' }]);
+    expect(h.saved).toEqual([]);
+  });
+});

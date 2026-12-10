@@ -1,0 +1,85 @@
+# Handoff
+
+## Active work
+
+- Goal and accepted scope: 喵老师 v1 web tutor — `docs/SPEC.md` (approved 2026-12-10 with `tasks/plan.md`, `tasks/todo.md`).
+- Spec and ticket links: `docs/SPEC.md`, `tasks/plan.md`, `tasks/todo.md` (T1–T17 ticked), vendor docs `docs/vendor/`.
+- Integration branch and current commit: `feat/tutor-v1` (from `spec/tutor-v1`); last commit: T9 (see `git log`).
+- 2026-12-10 parent-report batch done: D15 grading per blank / no guessing, keep page state across tabs, D16 printable sheet v2, D17 trace page.
+- 2026-12-10 later: D18–D19 (skills 移多补少/解决问题, photo-hash worksheet ids, one problem per multi-step question, fuzzy same-question dedupe in 学习情况), print one question per row, T18 done (D20 read-aloud, D21 relay), T19 done (D22 Talk page), T20 done (D23 voice tools).
+- Done: v1 backlog (T1–T22). T22: review fixes (D25 request guard, D26 voice/calculator), v0.1.0 + CHANGELOG, branch pushed and PR opened — merge to main ONLY on the parent's go-ahead; tag v0.1.0 on main after the merge. After the merge, the running `npm start` must be restarted to pick up the fixes. Follow-ups: grading 20–35 s vs 20 s target; Settings switch / Lab not seen in iPad logs.
+
+## Evidence and decisions
+
+- T1 scaffold (`npm run dev` shell, `/api/health`), T2 `shared/src/verify.ts` (49 tests), T3 config + `node:sqlite` store,
+  T4 Seeduplex spike (live session OK, tool call `check_homework` fired; frames in
+  `backend/src/voice/seeduplex/__fixtures__/spike-session.jsonl`), T5 cost engine (DeepSeek peak, CNY voice; spike turns
+  ¥0.10044 / ¥0.15592), T6 brain core, T7/T8 shared OpenAI-compatible adapter.
+- T10/T11 Lab: `POST /api/lab/run` (image or fixtureId, parallel, purpose=lab, scored when a fixture), `GET/POST/DELETE /api/lab/fixtures`,
+  `GET /api/lab/stats`, `GET /api/brain/models`; Lab page `web/src/pages/Lab.tsx` + `web/src/lab/*`. Page not yet seen in a
+  browser (Chrome extension offline); API flow verified live.
+- Live Lab runs on the synthetic sheet: effort low — Qwen 19.8 s / $0.00082 (reasoning 637 tok), DeepSeek 16.5 s / $0.0023
+  (reasoning 2588 tok, item 4 read with 0.35 confidence → would be confirmed); effort off fixture rerun — Qwen 100% 18.5 s,
+  DeepSeek 80% 4.0 s (item 4 blank). Synthetic fixture kept in `backend/data/lab/`.
+- T12 Settings: `GET/PUT /api/settings` (zod field errors), `POST /api/settings/ping` (purpose=ping), `settingsBrainFor`
+  reads settings per call; page `web/src/pages/Settings.tsx`. T13 Costs: `GET /api/usage/summary?period=today|7d|month`
+  (child vs lab/ping spend, by model/purpose/day, per worksheet, budget), `GET /api/usage/recent`; page `web/src/pages/Costs.tsx`.
+- 2026-12-10 ping: DeepSeek OK 0.4 s; **Qwen returns 400 "Access denied … account in good standing" (Alibaba overdue-payment
+  page)** although Lab runs worked earlier the same day → parent must check the Bailian account; until then grading
+  (default Qwen) fails — switch grading to DeepSeek in Settings as a stopgap. RESOLVED: parent topped up; Qwen OK again.
+- Verification: `npm test` (shared 53, backend 157, web 19), `npm run typecheck` clean, `npm run build -w @tutor/web` OK.
+- Live smoke on synthetic worksheet (`backend/data/spike/worksheet.jpg`, effort off):
+  - DeepSeek Flash: 4.2 s, 1150 in / 892 out, $0.0014 (peak). **Misread item 4 ">" as "<" with confidence 0.85.**
+  - Qwen 3.8 Flash: 11.6 s, 1560 in / 1027 out, all 5 readings right.
+- Accepted decisions: web-first (D1); DeepSeek Flash default, Qwen alt, Claude out of v1 (D2); effort off/low/medium/high
+  (D3); Seeduplex voice with function calling (D5); costs stored per native currency, FX setting (D7); budget warning off.
+- Seeduplex facts: auth header `X-Api-Key` (DOUBAO_API_KEY); usage at `response.done.response.usage`; user transcript
+  deltas are cumulative (replace, don't append) and get revised mid-utterance; tool args are a JSON string.
+- Headless Chrome on this Mac cannot open a mic (getUserMedia hangs even with fake-device flags) and its audio clock
+  stays at 0 unless launched with `--disable-audio-output`. Browser voice tests inject a mic instead: override
+  `navigator.mediaDevices.getUserMedia` (Page.addScriptToEvaluateOnNewDocument) to return a MediaStreamDestination playing q1.wav.
+  Extra child lines: `say -v Tingting -o x.aiff "…" && afconvert -f WAVE -d LEI16@16000 -c 1 x.aiff x.wav`; the photo goes in with
+  DOM.setFileInputFiles. A voice homework check saves attempts at session end: delete synthetic-sheet rows after a test
+  (2026-12-10: 5 rows of worksheet b0a1950f61fdea6d removed, backup `backend/data/backup-2026-12-10-before-t20-test-cleanup.sqlite`).
+
+## Known gaps and questions (need parent)
+
+1. RESOLVED: Qwen defaults to the Beijing endpoint with Beijing prices in CNY from the parent's Bailian console (¥0.8 in / ¥0.1 cached / ¥2.7 out per 1M,
+   2026-12-10). Older Qwen ledger rows stay in USD at $0.113 / $0.382 (≈0.4 % high); not rewritten. Qwen is the grading default, DeepSeek the practice default (`backend/src/brain/defaults.ts`).
+2. Grading latency: Qwen takes 12–20 s per sheet (DeepSeek off ≈ 4 s). Decide grading effort (off vs low) from real-sheet
+   Lab data; the Check page needs a good waiting animation either way.
+3. RESOLVED: both providers include reasoning tokens inside completion/output tokens (DeepSeek low: out 3490 incl. 2588
+   reasoning), so cost = output tokens × output rate is right; no double counting.
+
+## Resume
+
+- Remaining work in dependency order:
+  T21 iPad HTTPS → T22 review + PR.
+- Environment facts: `.env` at repo root with DOUBAO_API_KEY, DEEPSEEK_API_KEY, DASHSCOPE_API_KEY (+ optional
+  DASHSCOPE_BASE_URL). Node 24, `ve` CLI installed globally. Test assets (git-ignored): `backend/data/spike/{q1,q2}.wav`,
+  `worksheet.jpg` (generator script was in the session scratchpad; regenerate with Pillow if lost).
+- Brain selection: `settingsBrainFor(db, pick)` in `backend/src/main.ts` (Settings slots, defaults in `brain/defaults.ts`).
+- 2026-12-10 fixes after parent report (D12, D13): calculator plausibility guard (`suspect`), raw replies in usage
+  `meta.reply`, Practice defaults to the last sheet's mistakes (`check/LastCheck.tsx`, `mistakes[]` in `/api/practice`),
+  and App rendered pages by calling them as functions (all page hooks ran inside App) → fixed with `pageFor`.
+- Also 2026-12-10 (D14): practice default → DeepSeek low (parent's live setting updated too), drop practice questions
+  whose AI answer ≠ calculator, grading cache (`brain/cache.ts`, migration 2, `GET/DELETE /api/cache`, setting
+  `cacheGrading` off), Settings re-apply name/language to the header on save (hot).
+- D15–D17 (2026-12-10): grade prompt = one item per blank (`part` 算式 with `equation` check, 答 with arith), answers without
+  notes, cut-off questions → `skipped` (never guessed); blanks grey ○ 还没写 and excluded from attempts/practice. `useKept`
+  (`web/src/keep.tsx`) keeps Check/Practice state across tabs. Practice reply has `tip` (examples calculator-checked,
+  `shared/src/tip.ts`); print sheet v2 verified as a 2-page A4 PDF in headless Chrome with an intercepted `/api/practice`.
+  Trace page `/parent/trace` (`backend/src/trace/*`, `routes/trace.ts`); route tests now use `testConfig()` (temp dataDir)
+  so tests never write into `backend/data`. Not yet verified live: the new grade prompt on the real darts photo (photo
+  was not saved before D17 — parent to re-upload; it will then appear in 调用记录 and can be replayed), and the model
+  actually returning `tip` (sheet hides the box if absent).
+- T18 facts: `backend/src/voice/{types,pacer,persona,relay,speak,speak-cache,usage,fake-provider}.ts`,
+  `voice/seeduplex/{provider,fake-server}.ts`, `routes/voice.ts` (`POST /api/speak`, `GET|DELETE /api/speak/cache`, `GET /ws/voice`).
+  Live: read-aloud ¥0.09 per ~50-char sentence (cached by text+voice+speed); a conversation turn ≈ ¥0.08, first audio 1.8 s.
+  `response.done` arrives 4–5 s after the audio and only while input audio flows → close() keeps silence flowing (max 8 s).
+  About ¥0.4 of live debugging turns on 2026-12-10 never reached the ledger (before that fix).
+- Exact next command or action: implement T19 (Talk page: AudioWorklet 16 kHz capture → /ws/voice, 24 kHz playback queue,
+  drop queue on `speechStarted`, mute, captions, cat animation). Previously: implement T18 per `tasks/todo.md` (Seeduplex relay; also read-aloud via
+  `speech_text_buffer.replacement.*` to replace browser TTS — parent dislikes the browser voice).
+- Parent asked about the voice (browser TTS sounds bad); offered to pull Doubao read-aloud forward (Seeduplex
+  `speech_text_buffer.replacement.append/commit` synthesizes given text); parent chose the original order.

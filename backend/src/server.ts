@@ -1,0 +1,47 @@
+import Fastify, { type FastifyInstance } from 'fastify';
+import fastifyStatic from '@fastify/static';
+import fastifyWebsocket from '@fastify/websocket';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { AppDeps } from './deps';
+import { providerStatus } from './config';
+import { allowedRequest } from './guard';
+import { gradeRoutes } from './routes/grade';
+import { labRoutes } from './routes/lab';
+import { settingsRoutes } from './routes/settings';
+import { usageRoutes } from './routes/usage';
+import { practiceRoutes } from './routes/practice';
+import { memoryRoutes } from './routes/memory';
+import { traceRoutes } from './routes/trace';
+import { voiceRoutes } from './routes/voice';
+
+const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
+
+export type ServerOptions = { serveWeb?: boolean; logger?: boolean };
+
+const registerWeb = async (app: FastifyInstance) => {
+  if (!existsSync(WEB_DIST)) return;
+  await app.register(fastifyStatic, { root: WEB_DIST });
+  app.setNotFoundHandler((req, reply) =>
+    req.url.startsWith('/api') ? reply.code(404).send({ error: 'not found' }) : reply.sendFile('index.html'),
+  );
+};
+
+export const buildServer = async (deps: AppDeps, opts: ServerOptions = {}): Promise<FastifyInstance> => {
+  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 15 * 1024 * 1024 });
+  app.addHook('onRequest', async (req, reply) => {
+    if (!allowedRequest({ host: req.headers.host, origin: req.headers.origin })) return reply.code(403).send({ error: 'forbidden' });
+  });
+  await app.register(fastifyWebsocket, { options: { maxPayload: 1024 * 1024 } });
+  app.get('/api/health', async () => ({ ok: true, providers: providerStatus(deps.config) }));
+  gradeRoutes(app, deps);
+  labRoutes(app, deps);
+  settingsRoutes(app, deps);
+  usageRoutes(app, deps);
+  practiceRoutes(app, deps);
+  memoryRoutes(app, deps);
+  traceRoutes(app, deps);
+  voiceRoutes(app, deps);
+  if (opts.serveWeb) await registerWeb(app);
+  return app;
+};

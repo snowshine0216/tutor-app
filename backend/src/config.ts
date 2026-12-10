@@ -1,0 +1,47 @@
+import { fileURLToPath } from 'node:url';
+
+type Env = Record<string, string | undefined>;
+export type ProviderId = 'deepseek' | 'qwen' | 'doubao';
+
+export const KEY_VARS: Record<ProviderId, string> = {
+  deepseek: 'DEEPSEEK_API_KEY',
+  qwen: 'DASHSCOPE_API_KEY',
+  doubao: 'DOUBAO_API_KEY',
+};
+
+export type Config = {
+  port: number;
+  host: string;
+  dataDir: string;
+  dashscopeBaseUrl?: string;
+  keys: Readonly<Record<ProviderId, string | undefined>>;
+};
+
+const DEFAULT_DATA_DIR = fileURLToPath(new URL('../data', import.meta.url));
+const clean = (v: string | undefined) => (v && v.trim() ? v.trim() : undefined);
+
+export const loadConfig = (env: Env): Config => ({
+  port: Number(env.PORT ?? 8787),
+  host: clean(env.HOST) ?? '127.0.0.1',
+  dataDir: env.TUTOR_DATA_DIR ?? DEFAULT_DATA_DIR,
+  dashscopeBaseUrl: clean(env.DASHSCOPE_BASE_URL),
+  keys: {
+    deepseek: clean(env[KEY_VARS.deepseek]),
+    qwen: clean(env[KEY_VARS.qwen]),
+    doubao: clean(env[KEY_VARS.doubao]),
+  },
+});
+
+export type ProviderStatus = { available: true } | { available: false; missing: string };
+
+export const providerStatus = (cfg: Config): Record<ProviderId, ProviderStatus> => {
+  const one = (id: ProviderId): ProviderStatus =>
+    cfg.keys[id] ? { available: true } : { available: false, missing: KEY_VARS[id] };
+  return { deepseek: one('deepseek'), qwen: one('qwen'), doubao: one('doubao') };
+};
+
+export const requireKey = (cfg: Config, id: ProviderId): string => {
+  const key = cfg.keys[id];
+  if (!key) throw new Error(`Missing ${KEY_VARS[id]} in .env`);
+  return key;
+};

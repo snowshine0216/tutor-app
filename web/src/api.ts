@@ -1,0 +1,116 @@
+// Thin fetch client for the backend API. No keys ever reach the browser.
+import type { GradedItem } from '@tutor/shared';
+import type { Choice, Effort, Provider, TruthItem } from './lab/view';
+
+export type ApiErrorBody = { code?: string; message?: string; missing?: string };
+export class ApiError extends Error {
+  constructor(readonly status: number, readonly body: ApiErrorBody) { super(body.message ?? body.code ?? `HTTP ${status}`); }
+}
+
+const call = async <T>(path: string, init?: RequestInit): Promise<T> => {
+  const res = await fetch(path, init);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, body as ApiErrorBody);
+  return body as T;
+};
+const post = <T>(path: string, body: unknown) =>
+  call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+export type ModelInfo = { id: Provider; model: string; label: string; available: boolean; missing?: string };
+export const getModels = () => call<{ efforts: Effort[]; models: ModelInfo[] }>('/api/brain/models');
+
+type Spend = { inputTokens: number; outputTokens: number; reasoningTokens: number; cost: number; currency: 'USD' | 'CNY'; latencyMs: number };
+export type ItemScore = { n: number; expected: string; got: string | null; ok: boolean };
+export type RunScore = { correct: number; total: number; accuracy: number; extra: number; items: ItemScore[] };
+export type LabColumn = Choice & Spend & { model: string; score?: RunScore } & (
+  | { ok: true; subject: 'math' | 'english'; title: string; items: GradedItem[] }
+  | { ok: false; code: string; message: string; missing?: string }
+);
+export type LabResponse = { runId: string; fixtureId: string | null; columns: LabColumn[]; disagree: number[] };
+export type Subject = 'auto' | 'math' | 'english';
+
+export const runLab = (b: { image?: string; mime?: string; subject?: Subject; fixtureId?: string; runs: Choice[] }) =>
+  post<LabResponse>('/api/lab/run', b);
+
+export type Fixture = { id: string; ts: number; subject: string; note: string | null; truth: TruthItem[] };
+export const listFixtures = () => call<{ fixtures: Fixture[] }>('/api/lab/fixtures');
+export const saveFixture = (b: { image: string; mime: string; subject: Subject; truth: TruthItem[]; note?: string }) =>
+  post<{ id: string }>('/api/lab/fixtures', b);
+export const deleteFixture = (id: string) => call<{ ok: true }>(`/api/lab/fixtures/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+export type Stat = { model: string; effort: Effort; runs: number; failed: number; accuracy: number; latencyMs: number; cost: number; currency: 'USD' | 'CNY' };
+export const getLabStats = () => call<{ stats: Stat[] }>('/api/lab/stats');
+
+export type Settings = {
+  grading: Choice; practice: Choice; voice: string; speed: number;
+  childName: string; tutorName: string; uiLang: 'zh' | 'en'; dailyLimitMin: number; fxRate: number; monthlyBudgetCny: number;
+  cacheGrading: boolean; readAloud: 'doubao' | 'browser';
+};
+export type Voice = { id: string; label: string; lang: 'zh' | 'en' };
+export type SettingsResponse = { settings: Settings; voices: Voice[]; efforts: Effort[]; models: ModelInfo[] };
+export const getSettings = () => call<SettingsResponse>('/api/settings');
+export const putSettings = (patch: Partial<Settings>) =>
+  call<{ settings: Settings }>('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) });
+export const pingModel = (provider: Provider) =>
+  post<{ ok: true; model: string; latencyMs: number; cost: number; currency: 'USD' | 'CNY' }>('/api/settings/ping', { provider });
+
+export type Sums = { calls: number; usd: number; cny: number };
+export type Keyed = Sums & { key: string };
+export type Period = 'today' | '7d' | 'month';
+export type UsageSummary = {
+  period: Period; since: number; fx: number; child: Sums; lab: Sums;
+  byModel: Keyed[]; byPurpose: Keyed[]; byDay: Keyed[];
+  perWorksheet: { worksheets: number; usd: number; cny: number };
+  budget: { limitCny: number; monthCny: number; over: boolean };
+};
+export type UsageRow = {
+  id: number; ts: number; kind: string; provider: string; model: string; effort?: string; purpose: string;
+  inputTokens?: number; outputTokens?: number; reasoningTokens?: number; inputAudioTokens?: number; outputAudioTokens?: number;
+  cost: number; currency: 'USD' | 'CNY'; latencyMs?: number; ok: boolean; error?: string;
+};
+export const getUsageSummary = (period: Period) => call<UsageSummary>(`/api/usage/summary?period=${period}`);
+export const getRecentUsage = (limit = 50) => call<{ rows: UsageRow[] }>(`/api/usage/recent?limit=${limit}`);
+
+export type GradeResult = { worksheetId: string; subject: 'math' | 'english'; title: string; items: GradedItem[]; skipped?: string[]; model: string; cached?: boolean };
+export const gradePhoto = (b: { image: string; mime: string; subject: Subject }) => post<GradeResult>('/api/grade', b);
+export const regradeItems = (b: { worksheetId: string; items: Array<{ n: number; question: string; answer: string }> }) =>
+  post<{ items: Array<{ n: number; is_correct: boolean; correct_answer: string; error_type: string }> }>('/api/regrade', b);
+
+export type PracticeSet = { setId: string; subject: 'math' | 'english'; skill: string; items: import('@tutor/shared').PracticeItem[]; tip?: import('@tutor/shared').Tip | null; model: string };
+export const makePractice = (b: {
+  subject: 'math' | 'english'; skill: string; question?: string; student?: string; correct?: string;
+  mistakes?: Array<{ question: string; student: string; correct: string }>;
+}) =>
+  post<PracticeSet>('/api/practice', b);
+
+export type CacheStats = { entries: number; hits: number; bytes: number };
+export const getCacheStats = () => call<CacheStats>('/api/cache');
+export const clearCache = () => call<{ removed: number }>('/api/cache', { method: 'DELETE' });
+
+export const saveAttempts = (attempts: import('./check/view').AttemptInput[]) => post<{ saved: number }>('/api/attempts', { attempts });
+export type SkillStat = { skill: string; subject: 'math' | 'english'; n: number; ok: number; p: number };
+export type LearnerSummary = {
+  total: number; accuracy: number | null; days14: number; weakest: string | null; bySkill: SkillStat[];
+  errors: Array<{ err: string; count: number }>;
+  recentMistakes: Array<{ question: string; student: string; correct: string; skill: string; subject: 'math' | 'english'; day: string }>;
+  reviewFirst: SkillStat[];
+};
+export const getSummary = () => call<LearnerSummary>('/api/summary');
+
+export type TraceRow = {
+  id: number; ts: number; kind: string; provider: string; model: string; effort: string; purpose: string; ref: string;
+  inputTokens: number; outputTokens: number; reasoningTokens: number; cost: number; currency: 'USD' | 'CNY'; latencyMs: number;
+  ok: boolean; error: string; hasPrompt: boolean; imageCount: number;
+};
+export type TraceDetail = TraceRow & { prompt: string; reply: string; images: string[] };
+export const getTraces = (before?: number) => call<{ rows: TraceRow[] }>(`/api/trace?limit=50${before ? `&before=${before}` : ''}`);
+export const getTrace = (id: number) => call<TraceDetail>(`/api/trace/${id}`);
+export const traceImageUrl = (name: string) => `/api/trace/image/${name}`;
+export const replayTrace = (id: number) => post<{ reply: string; model: string }>(`/api/trace/${id}/replay`, {});
+export const clearTraces = () => call<{ calls: number; photos: number }>('/api/trace', { method: 'DELETE' });
+
+export const speakAudio = async (text: string): Promise<Blob> => {
+  const res = await fetch('/api/speak', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({})));
+  return res.blob();
+};

@@ -1,0 +1,45 @@
+import { describe, it, expect } from 'vitest';
+import { buildBody, extractUsage } from './openai-compatible';
+import { DEEPSEEK } from './deepseek';
+import { QWEN } from './qwen';
+
+const req = { prompt: 'Return JSON', images: [{ mime: 'image/jpeg', base64: 'AAA' }], effort: 'low' as const };
+
+describe('buildBody', () => {
+  it('DeepSeek: image as a data URL, JSON mode, thinking params from the effort table', () => {
+    expect(buildBody(DEEPSEEK, req)).toEqual({
+      model: 'deepseek-flash',
+      messages: [{ role: 'user', content: [
+        { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,AAA' } },
+        { type: 'text', text: 'Return JSON' },
+      ] }],
+      response_format: { type: 'json_object' },
+      max_tokens: 16384,
+      thinking: { type: 'enabled' }, reasoning_effort: 'low',
+    });
+  });
+  it('Qwen: thinking explicitly off (qwen3.8-flash thinks by default)', () => {
+    const body = buildBody(QWEN, { prompt: 'json please', effort: 'off' });
+    expect(body).toMatchObject({ model: 'qwen3.8-flash', enable_thinking: false, messages: [{ role: 'user', content: [{ type: 'text', text: 'json please' }] }] });
+  });
+  it('raises max_tokens when thinking so the answer is not cut off', () => {
+    expect(buildBody(QWEN, { prompt: 'json', effort: 'high' }).max_tokens).toBe(16384 + 8192);
+  });
+});
+
+describe('extractUsage', () => {
+  it('DeepSeek usage (fields per api-docs.deepseek.com create-chat-completion)', () => {
+    expect(extractUsage({
+      prompt_tokens: 1800, completion_tokens: 700, total_tokens: 2500,
+      prompt_cache_hit_tokens: 300, prompt_cache_miss_tokens: 1500, prompt_tokens_details: { cached_tokens: 300 },
+      completion_tokens_details: { reasoning_tokens: 120 },
+    })).toEqual({ inputTokens: 1800, cachedInputTokens: 300, outputTokens: 700, reasoningTokens: 120 });
+  });
+  it('Qwen usage without details', () => {
+    expect(extractUsage({ prompt_tokens: 1000, completion_tokens: 200, total_tokens: 1200 }))
+      .toEqual({ inputTokens: 1000, cachedInputTokens: 0, outputTokens: 200, reasoningTokens: 0 });
+  });
+  it('missing usage counts as zero', () => {
+    expect(extractUsage(undefined)).toEqual({ inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, reasoningTokens: 0 });
+  });
+});

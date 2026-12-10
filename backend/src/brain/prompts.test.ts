@@ -1,0 +1,57 @@
+import { describe, it, expect } from 'vitest';
+import { gradePrompt, practicePrompt, regradePrompt } from './prompts';
+
+describe('prompts (ported from reference/prototype.html)', () => {
+  it('grade prompt asks for JSON, read_confidence and the check spec', () => {
+    const p = gradePrompt('auto');
+    expect(p).toContain('read_confidence');
+    expect(p).toContain('"kind":"arith"');
+    expect(p).toContain('decide from the photo');
+  });
+  it('grade prompt offers word-problem skills, one skill per question, and a short new name when none fits', () => {
+    const p = gradePrompt('math');
+    expect(p).toContain('移多补少');
+    expect(p).toContain('解决问题（应用题）');
+    expect(p).toMatch(/same skill/);
+    expect(p).toMatch(/none fits/);
+  });
+  it('grade prompt spells out how to explain to a 7-year-old', () => {
+    const p = gradePrompt('math');
+    expect(p).toMatch(/question's own names and numbers/);
+    expect(p).toMatch(/one small step per sentence/i);
+    expect(p).toMatch(/praise it first/);
+    expect(p).toContain('小明比小红多 6 颗');
+  });
+  it('practice prompt targets the mistake when given', () => {
+    const p = practicePrompt({ subject: 'math', skill: '20以内的进位加法', question: '8 + 5 =', student: '12', correct: '13' });
+    expect(p).toContain('They just got this wrong: "8 + 5 ="');
+  });
+  it('a blank mistake reads as "left it blank"', () => {
+    const p = practicePrompt({ subject: 'math', skill: '移多补少', mistakes: [{ question: 'Benny 给 Casey ___ 支飞镖', student: '', correct: '3' }] });
+    expect(p).toContain('child left it blank, correct "3"');
+  });
+  it('practice prompt asks for a short printed tip with worked examples and one common mistake', () => {
+    const p = practicePrompt({ subject: 'math', skill: '20以内的进位加法' });
+    expect(p).toContain('"tip":{"zh"');
+    expect(p).toMatch(/"examples"/);
+    expect(p).toMatch(/"mistake"/);
+  });
+  it('regrade prompt embeds the corrected answers', () => {
+    expect(regradePrompt([{ n: 3, question: 'c_t', answer: 'cat' }])).toContain('"answer":"cat"');
+  });
+});
+
+describe('grade prompt rules (2026-12-10 darts report)', () => {
+  const p = gradePrompt('auto');
+  it('one item per blank: formula and answer parts, with the equation check', () => {
+    expect(p).toContain('"part"');
+    expect(p).toContain('{"kind":"equation"}');
+  });
+  it('never guesses hidden questions and reports them in skipped', () => {
+    expect(p).toContain('"skipped"');
+    expect(p).toMatch(/do NOT guess/);
+  });
+  it('student_answer and correct_answer carry no notes', () => {
+    expect(p).toMatch(/no notes/);
+  });
+});

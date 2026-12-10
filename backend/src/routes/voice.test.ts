@@ -1,0 +1,95 @@
+import { describe, it, expect } from 'vitest';
+import { buildServer } from '../server';
+import { testConfig } from '../test-config';
+import { openDb } from '../store/db';
+import { recentUsage } from '../usage/ledger';
+import { saveSettings } from '../settings/repo';
+import { DEFAULT_SETTINGS } from '../settings/schema';
+import { pcmFromWav } from '../voice/wav';
+import { fakeVoice } from '../voice/fake-provider';
+import type { AppDeps } from '../deps';
+
+const setup = (voice: AppDeps['voice']) => {
+  const db = openDb(':memory:');
+  const deps: AppDeps = { config: testConfig({}), db, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }), voice };
+  return { db, app: buildServer(deps) };
+};
+
+describe('POST /api/speak (Doubao read-aloud)', () => {
+  it('returns 24 kHz WAV with the voice and speed from Settings, and logs a voice usage row', async () => {
+    const f = fakeVoice();
+    const { db, app } = setup(() => f.provider);
+    saveSettings(db, { ...DEFAULT_SETTINGS, voice: 'zh_female_xiaohe_uranus_bigtts', speed: 10 });
+    const res = await (await app).inject({ method: 'POST', url: '/api/speak', payload: { text: '你真棒！' } });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toBe('audio/wav');
+    const wav = pcmFromWav(res.rawPayload);
+    expect([wav.sampleRate, wav.pcm.length]).toEqual([24000, 960]);
+    expect(f.opened[0]).toMatchObject({ voice: 'zh_female_xiaohe_uranus_bigtts', speed: 10 });
+    expect(recentUsage(db, 5)).toEqual([expect.objectContaining({ kind: 'voice', provider: 'doubao', purpose: 'speak', currency: 'CNY' })]);
+  });
+  it('the same text again comes from the cache: no second voice call, no second cost row', async () => {
+    const f = fakeVoice();
+    const { db, app } = setup(() => f.provider);
+    const a = await (await app).inject({ method: 'POST', url: '/api/speak', payload: { text: '让我仔细看看…' } });
+    const b = await (await app).inject({ method: 'POST', url: '/api/speak', payload: { text: '让我仔细看看…' } });
+    expect(b.rawPayload.equals(a.rawPayload)).toBe(true);
+    expect(b.headers['x-cache']).toBe('hit');
+    expect(f.said).toHaveLength(1);
+    expect(recentUsage(db, 5)).toHaveLength(1);
+  });
+  it('503 naming the missing key', async () => {
+    const { app } = setup(() => ({ missing: 'DOUBAO_API_KEY' }));
+    const res = await (await app).inject({ method: 'POST', url: '/api/speak', payload: { text: 'hi' } });
+    expect(res.statusCode).toBe(503);
+    expect(res.json()).toMatchObject({ code: 'provider_unavailable', missing: 'DOUBAO_API_KEY' });
+  });
+  it('400 for empty or very long text; 502 when the voice service fails', async () => {
+    const { app } = setup(() => fakeVoice({ fail: 'boom' }).provider);
+    expect((await (await app).inject({ method: 'POST', url: '/api/speak', payload: { text: '' } })).statusCode).toBe(400);
+    expect((await (await app).inject({ method: 'POST', url: '/api/speak', payload: { text: 'x'.repeat(801) } })).statusCode).toBe(400);
+    expect((await (await app).inject({ method: 'POST', url: '/api/speak', payload: { text: 'hi' } })).statusCode).toBe(502);
+  });
+});
+
+describe('/ws/voice relay', () => {
+  // Collect every frame from the first one: the server speaks as soon as the socket opens.
+  const connect = async (server: Awaited<ReturnType<typeof buildServer>>) => {
+    const json: Array<Record<string, unknown>> = []; const bin: Buffer[] = [];
+    const ws = await server.injectWS('/ws/voice', { headers: { host: 'localhost:8787' } }, { // a browser always sends Host
+      onInit: (w) => w.on('message', (d, isBin) => { if (isBin) bin.push(d as Buffer); else json.push(JSON.parse(d.toString())); }),
+    });
+    return { ws, json, bin };
+  };
+  const until = async (ok: () => boolean) => { for (let i = 0; i < 100 && !ok(); i++) await new Promise((r) => setTimeout(r, 10)); };
+
+  it('opens a session with Settings, relays text and audio, closes the session when the browser leaves', async () => {
+    const f = fakeVoice();
+    const { db, app } = setup(() => f.provider);
+    saveSettings(db, { ...DEFAULT_SETTINGS, childName: '小雨' });
+    const server = await app;
+    await server.ready();
+    const c = await connect(server);
+    await until(() => c.json.length > 0);
+    expect(c.json[0]).toEqual({ type: 'ready', sessionId: 'fake-session' });
+    expect(f.opened[0].instructions).toContain('小雨');
+    expect(f.opened[0].tools?.map((t) => t.name)).toEqual(['check_homework', 'make_practice', 'get_learner_summary', 'record_attempt']);
+    c.ws.send(Buffer.alloc(640, 1));
+    c.ws.send(JSON.stringify({ type: 'say', text: '你好' }));
+    await until(() => c.bin.length >= 2);
+    expect(Buffer.concat(c.bin).length).toBe(960);
+    expect(f.audio).toHaveLength(1);
+    expect(recentUsage(db, 5)).toEqual([expect.objectContaining({ purpose: 'voice', kind: 'voice' })]);
+    c.ws.terminate();
+    await until(() => f.closed() > 0);
+    expect(f.closed()).toBe(1);
+  });
+  it('tells the browser which key is missing and closes', async () => {
+    const { app } = setup(() => ({ missing: 'DOUBAO_API_KEY' }));
+    const server = await app;
+    await server.ready();
+    const c = await connect(server);
+    await until(() => c.json.length > 0);
+    expect(c.json[0]).toEqual({ type: 'error', code: 'provider_unavailable', missing: 'DOUBAO_API_KEY' });
+  });
+});

@@ -1,0 +1,51 @@
+import { describe, it, expect } from 'vitest';
+import { buildServer } from '../server';
+import { testConfig } from '../test-config';
+import { openDb } from '../store/db';
+import { fakeProvider } from '../brain/fake';
+import { recentUsage } from '../usage/ledger';
+
+const goodReply = JSON.stringify({ subject: 'math', title: '加法', items: [
+  { n: 1, question: '8 + 5 =', student_answer: '12', correct_answer: '13', is_correct: false, check: { kind: 'arith', expr: '8+5' } },
+] });
+
+const setup = (provider: ReturnType<typeof fakeProvider> | null) => {
+  const db = openDb(':memory:');
+  const app = buildServer({ config: testConfig({}), db, brainFor: () => (provider ? { provider, effort: 'off' } : { missing: 'DEEPSEEK_API_KEY' }), pickBrain: () => ({ missing: 'X' }) });
+  return { db, app };
+};
+
+describe('POST /api/grade', () => {
+  it('returns verified items and logs usage', async () => {
+    const { db, app } = setup(fakeProvider([goodReply]));
+    const res = await (await app).inject({ method: 'POST', url: '/api/grade', payload: { image: 'AAA', mime: 'image/jpeg', subject: 'auto' } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ subject: 'math', items: [{ is_correct: false, correct_answer: '13', verified: true }] });
+    expect(recentUsage(db, 5)).toHaveLength(1);
+  });
+  it('the same photo gets the same worksheet id (so a re-check replaces it in 学习情况), another photo a new one', async () => {
+    const { app } = setup(fakeProvider([goodReply]));
+    const ids = await Promise.all(['AAA', 'AAA', 'BBB'].map(async (image) =>
+      (await (await app).inject({ method: 'POST', url: '/api/grade', payload: { image, mime: 'image/jpeg' } })).json().worksheetId));
+    expect(ids[0]).toBe(ids[1]);
+    expect(ids[2]).not.toBe(ids[0]);
+    expect(ids[0]).toMatch(/^[a-f0-9]{16}$/);
+  });
+  it('400 when the image is missing', async () => {
+    const { app } = setup(fakeProvider([goodReply]));
+    const res = await (await app).inject({ method: 'POST', url: '/api/grade', payload: { subject: 'auto' } });
+    expect(res.statusCode).toBe(400);
+  });
+  it('503 naming the env variable when the model has no key', async () => {
+    const { app } = setup(null);
+    const res = await (await app).inject({ method: 'POST', url: '/api/grade', payload: { image: 'AAA', mime: 'image/jpeg' } });
+    expect(res.statusCode).toBe(503);
+    expect(res.json()).toMatchObject({ code: 'provider_unavailable', missing: 'DEEPSEEK_API_KEY' });
+  });
+  it('502 with a friendly code when the reply is unreadable', async () => {
+    const { app } = setup(fakeProvider(['x', 'y']));
+    const res = await (await app).inject({ method: 'POST', url: '/api/grade', payload: { image: 'AAA', mime: 'image/jpeg' } });
+    expect(res.statusCode).toBe(502);
+    expect(res.json()).toMatchObject({ code: 'unreadable' });
+  });
+});

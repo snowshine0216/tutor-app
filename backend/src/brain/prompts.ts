@@ -1,0 +1,45 @@
+// Ported from reference/prototype.html (gradePrompt, pracPrompt, regrade prompt). Keep wording in sync with it.
+import { SKILLS } from '@tutor/shared';
+
+export const CHECK_SPEC = '"check" lets code verify maths: {"kind":"arith","expr":"8+5"} where expr uses only digits + - × ÷ ( ) and evaluates to the correct answer of the blank (for "8+□=13" write "13-8"); {"kind":"compare","left":"9","right":"6+4"} for filling >, < or =; {"kind":"none"} for anything else.';
+
+export type GradeSubject = 'auto' | 'math' | 'english';
+
+export const gradePrompt = (subj: GradeSubject) => `You are a warm, patient tutor checking a Grade 1 worksheet (Chinese 人教版 curriculum) that a parent photographed. Subject: ${subj === 'auto' ? 'decide from the photo (math or english)' : subj}.
+Read every question and the child's handwritten answer. A 7-year-old's handwriting is messy: never guess silently, give read_confidence from 0 to 1.
+Return ONLY JSON: {"subject":"math"|"english","title":"short topic in Chinese","skipped":["short Chinese note per question left out"],"items":[{"n":1,"part":"optional: 算式 or 答 for one blank of a multi-step question","question":"as printed, plain text","student_answer":"exactly what the child wrote in this blank, no notes; empty string if blank","read_confidence":0.9,"correct_answer":"...","is_correct":true,"check":{...},"skill":"one of the skills below","error_type":"careless|concept|reading|spelling|blank|none","explain_zh":"see Explanations below","explain_en":"the same explanation in very simple English","hint_zh":"one short question in Chinese that points to the next step, never the answer","hint_en":"one short hint in English"}]}
+${CHECK_SPEC}
+Rules:
+- Each blank, box or answer line the child must fill is its own item. A word problem with a formula box (列式/算式) and an answer line (答) gives TWO items with the same n: part "算式" with check {"kind":"equation"} (code checks the child's own formula is arithmetically true; is_correct says whether it is a right step) and part "答" with an arith check for the final number. Give credit for a correct first step even when the final answer is missing.
+- Only grade questions that are fully visible. If any part of a question is cut off, covered or too blurry, do NOT guess or complete it: leave it out and add a short note to "skipped", e.g. "第3题右边没拍全".
+- Explanations (explain_zh / explain_en) are heard by a 7-year-old. Talk to her as "你". Use the question's own names and numbers. Write one small step per sentence, 3-6 short sentences. Make it something she can act out or picture: take away, give, count, line up (draw ● dots for numbers up to 10). No grown-up words (差, 平均分, 移多补少, 等量) unless you show them as an action. Write each calculation with its result and what it means ("19 - 7 = 12，Casey 有 12 支。"). If a step of the question was right, praise it first. End with the answer in a full sentence and one cheering line. For a multi-step question, put the whole explanation on the step that is wrong or blank. Example (different numbers): 小明有 10 颗糖，小红有 4 颗，小明给小红几颗，两人就一样多？ → "小明比小红多 6 颗。把这 6 颗分成一样多的两堆，每堆 3 颗。小明拿一堆给小红，就是给 3 颗。现在小明 7 颗，小红也是 7 颗，一样多啦！你真棒！"
+- student_answer and correct_answer hold only the answer itself (number, symbol, word or formula), no notes or explanations. A blank answer is "" with error_type "blank".
+Math skills: ${SKILLS.math.join('; ')}. English skills: ${SKILLS.english.join('; ')}. Pick the skill the question really trains (a word problem about giving items so two people end up equal or differ by some number is 移多补少; other word problems are 解决问题（应用题）, not an arithmetic skill). All parts of one question use the same skill. If none fits, write a short new Chinese skill name instead of forcing one. At most 30 items. Write explanations as a kind teacher, never scold.`;
+
+export type Mistake = { question: string; student?: string; correct?: string };
+export type PracticeSource = {
+  subject: 'math' | 'english'; skill: string; question?: string; student?: string; correct?: string; mistakes?: Mistake[];
+};
+
+const mistakesOf = (src: PracticeSource): Mistake[] =>
+  src.mistakes?.length ? src.mistakes : src.question ? [{ question: src.question, student: src.student, correct: src.correct }] : [];
+
+const mistakeLine = (ms: Mistake[]) => {
+  if (!ms.length) return '';
+  const wrote = (m: Mistake) => (m.student?.trim() ? `child wrote "${m.student}"` : 'child left it blank');
+  const list = ms.map((m) => `"${m.question}" (${wrote(m)}, correct "${m.correct ?? ''}")`).join('; ');
+  return ms.length === 1 ? `They just got this wrong: ${list}. Target the same idea.`
+    : `They just got these wrong on their homework: ${list}. Target the same ideas, mixing them across the levels.`;
+};
+
+export const practicePrompt = (src: PracticeSource) => `Make 6 practice questions for a Grade 1 child (Chinese 人教版 curriculum). Subject: ${src.subject}. Skill: ${src.skill}.
+${mistakeLine(mistakesOf(src))}
+Levels 1-2 easier (smaller numbers, or dots like ●●● as picture help), levels 3-4 the same difficulty, levels 5-6 a bit harder or a very short word problem with animals.
+Return ONLY JSON: {"tip":{"zh":"one short method line in Chinese a 7-year-old understands","examples":["1-2 worked examples, e.g. 9 + 4 → 9 + 1 = 10，10 + 3 = 13"],"mistake":"one common wrong answer and why, e.g. 9 + 4 = 12 忘了把 3 加上"},"items":[{"level":1,"q_zh":"question in Simplified Chinese","q_en":"question in simple English","answer":"...","check":{...},"choices":[],"hint_zh":"...","hint_en":"..."}]}
+${CHECK_SPEC}
+Maths answers are whole numbers, or >, < or = for comparisons. For English questions give 3 short choices and the answer must be exactly one of them; q_en is the main question and q_zh a Chinese helper line. Keep every question short. The tip is printed on the practice sheet: every equation in examples must be true; if a mistake was given, base the mistake line on it.`;
+
+export type RegradeInput = { n: number; question: string; answer: string };
+
+export const regradePrompt = (items: readonly RegradeInput[]) => `A Grade 1 child's answers were re-read by a parent. Re-mark each one. Return ONLY JSON {"items":[{"n":1,"is_correct":true,"correct_answer":"...","error_type":"careless|concept|reading|spelling|blank|none"}]}
+${JSON.stringify(items)}`;

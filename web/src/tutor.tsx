@@ -1,0 +1,46 @@
+// The cat + speech bubble, shared by every page. Spoken lines use Doubao read-aloud (or the browser voice, per Settings).
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { getSettings, type Settings } from './api';
+import type { CatMood } from './components/Cat';
+import { t, type Lang } from './i18n';
+import { readAloud } from './voice/playback';
+import type { ReadAloud } from './voice/reader';
+
+type SayOpts = { speak?: boolean; lang?: Lang };
+export type Tutor = {
+  lang: Lang; tutorName: string; childName: string; bubble: string; mood: CatMood;
+  say: (text: string, opts?: SayOpts) => void; think: (on: boolean) => void; talk: (on: boolean) => void;
+  applySettings: (s: Settings) => void; // hot reload after the parent saves Settings
+};
+
+const TutorCtx = createContext<Tutor | null>(null);
+
+export const TutorProvider = ({ children }: { children: ReactNode }) => {
+  const [prefs, setPrefs] = useState({ lang: 'zh' as Lang, tutorName: '喵老师', childName: '', readAloud: 'doubao' as ReadAloud });
+  const [bubble, setBubble] = useState('');
+  const [mood, setMood] = useState<CatMood>('idle');
+
+  const applySettings = useCallback((s: Settings) => setPrefs({ lang: s.uiLang, tutorName: s.tutorName, childName: s.childName, readAloud: s.readAloud }), []);
+  useEffect(() => { getSettings().then(({ settings }) => applySettings(settings)).catch(() => undefined); }, [applySettings]);
+
+  const hello = useMemo(() => {
+    const name = prefs.childName ? (prefs.lang === 'en' ? `${prefs.childName}! ` : `${prefs.childName}，`) : '';
+    return name + t(prefs.lang, 'hello', { t: prefs.tutorName });
+  }, [prefs]);
+
+  const say = useCallback((text: string, opts: SayOpts = {}) => {
+    setBubble(text);
+    if (opts.speak) readAloud(text, opts.lang ?? prefs.lang, prefs.readAloud, () => setMood('talk'), () => setMood('idle'));
+  }, [prefs.lang, prefs.readAloud]);
+  const think = useCallback((on: boolean) => setMood(on ? 'think' : 'idle'), []);
+  const talk = useCallback((on: boolean) => setMood(on ? 'talk' : 'idle'), []);
+
+  const value = useMemo<Tutor>(() => ({ ...prefs, bubble: bubble || hello, mood, say, think, talk, applySettings }), [prefs, bubble, hello, mood, say, think, talk, applySettings]);
+  return <TutorCtx.Provider value={value}>{children}</TutorCtx.Provider>;
+};
+
+export const useTutor = (): Tutor => {
+  const v = useContext(TutorCtx);
+  if (!v) throw new Error('useTutor outside TutorProvider');
+  return v;
+};

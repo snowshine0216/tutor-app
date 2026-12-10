@@ -1,0 +1,84 @@
+// Voice routes: POST /api/speak (Doubao read-aloud → WAV) and GET /ws/voice (Talk page relay, voice/relay.ts).
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { AppDeps } from '../deps';
+import type { Config } from '../config';
+import { KEY_VARS } from '../config';
+import { loadSettings } from '../settings/repo';
+import { recordUsage } from '../usage/ledger';
+import { seeduplexProvider } from '../voice/seeduplex/provider';
+import { speakText } from '../voice/speak';
+import { speakCache } from '../voice/speak-cache';
+import { voiceRow } from '../voice/usage';
+import { wavFromPcm } from '../voice/wav';
+import { OUTPUT_RATE } from '../voice/seeduplex/events';
+import type { VoiceProvider } from '../voice/types';
+import { startRelay } from '../voice/relay';
+import type { ToolDeps } from '../voice/tools/runner';
+import { makePractice } from '../brain/practice';
+import { newId } from '../brain/call';
+import { listAttempts, saveAttempts, toAttempt } from '../memory/attempts';
+import { summarize } from '../memory/summary';
+import { brainDeps } from './grade';
+
+const speakBody = z.object({ text: z.string().trim().min(1).max(800) });
+
+export const configVoice = (config: Config) => (): VoiceProvider | { missing: string } =>
+  config.keys.doubao ? seeduplexProvider({ apiKey: config.keys.doubao }) : { missing: KEY_VARS.doubao };
+
+export const voiceOf = (deps: AppDeps) => (deps.voice ?? configVoice(deps.config))();
+
+// Server side of the voice tools. One save = one moment, so a checked sheet stays one check in 学习情况.
+const voiceTools = (deps: AppDeps): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
+  practice: (src) => makePractice(brainDeps(deps, 'practice'), src),
+  learner: () => summarize(listAttempts(deps.db), new Date()),
+  save: (list) => { const now = new Date(); saveAttempts(deps.db, list.map((a) => toAttempt(a, now, newId()))); },
+});
+
+export const voiceRoutes = (app: FastifyInstance, deps: AppDeps) => {
+  app.get('/ws/voice', { websocket: true }, (socket, req) => {
+    const provider = voiceOf(deps);
+    if ('missing' in provider) {
+      socket.send(JSON.stringify({ type: 'error', code: 'provider_unavailable', missing: provider.missing }));
+      return socket.close();
+    }
+    const s = loadSettings(deps.db); // read when the conversation starts: hot
+    const relay = startRelay({
+      socket: {
+        sendJson: (m) => { if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(m)); },
+        sendBinary: (b) => { if (socket.readyState === socket.OPEN) socket.send(b); },
+        close: () => socket.close(),
+      },
+      provider, settings: s, record: (r) => recordUsage(deps.db, r), now: () => new Date(), tools: voiceTools(deps),
+    });
+    // Messages that arrive while the session is opening wait for it, in order.
+    socket.on('message', (data, isBinary) => {
+      void relay.then((r) => (isBinary ? r.onBinary(Buffer.from(data as Buffer)) : r.onText(data.toString())));
+    });
+    socket.on('close', () => { void relay.then((r) => r.onClose()).catch((e) => req.log.warn({ err: (e as Error).message }, 'voice close failed')); });
+  });
+  app.get('/api/speak/cache', async () => speakCache(deps.config.dataDir).stats());
+  app.delete('/api/speak/cache', async () => ({ removed: speakCache(deps.config.dataDir).clear() }));
+  app.post('/api/speak', async (req, reply) => {
+    const body = speakBody.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ code: 'bad_request', issues: body.error.issues });
+    const provider = voiceOf(deps);
+    if ('missing' in provider) return reply.code(503).send({ code: 'provider_unavailable', missing: provider.missing });
+    const s = loadSettings(deps.db); // read per request: hot
+    const input = { text: body.data.text, voice: s.voice, speed: s.speed };
+    const cache = speakCache(deps.config.dataDir);
+    const hit = cache.get(input);
+    if (hit) return reply.type('audio/wav').header('x-cache', 'hit').send(hit);
+    const t0 = Date.now();
+    try {
+      const spoken = await speakText(provider, input);
+      spoken.usage.forEach((u) => recordUsage(deps.db, voiceRow(u, { model: provider.model, purpose: 'speak', now: new Date(), latencyMs: Date.now() - t0 })));
+      const wav = wavFromPcm(spoken.pcm, OUTPUT_RATE);
+      if (spoken.pcm.length) cache.put(input, wav);
+      return reply.type('audio/wav').header('x-cache', 'miss').send(wav);
+    } catch (e) {
+      req.log.warn({ err: (e as Error).message }, 'read-aloud failed');
+      return reply.code(502).send({ code: 'provider_error', message: (e as Error).message });
+    }
+  });
+};
