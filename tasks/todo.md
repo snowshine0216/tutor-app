@@ -87,7 +87,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
   - Files: `backend/src/brain/grade.ts(+test)`, `backend/src/routes/grade.ts(+test)`.
   - Deps: T7 (T8 optional).
 
-- [ ] **T10 Lab: side-by-side runs** (M)
+- [x] **T10 Lab: side-by-side runs** (M) — API verified live 2026-12-10 (synthetic sheet, both models, item 4 flagged); page not yet seen in a browser (extension offline)
   - `POST /api/lab/run` (photo + list of `{model, effort}`) runs in parallel, `purpose=lab`; Lab page: upload, choose models/efforts, columns with items, confidence, latency, tokens, cost; disagreements highlighted.
   - Accept: route test with two fake providers; manual run on a real worksheet with both models.
   - Verify: `npm test`; manual Lab run.

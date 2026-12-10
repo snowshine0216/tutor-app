@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import type { AppDeps } from './deps';
 import { providerStatus } from './config';
 import { gradeRoutes } from './routes/grade';
+import { labRoutes } from './routes/lab';
 
 const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
@@ -22,6 +23,7 @@ export const buildServer = async (deps: AppDeps, opts: ServerOptions = {}): Prom
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 15 * 1024 * 1024 });
   app.get('/api/health', async () => ({ ok: true, providers: providerStatus(deps.config) }));
   gradeRoutes(app, deps);
+  labRoutes(app, deps);
   if (opts.serveWeb) await registerWeb(app);
   return app;
 };

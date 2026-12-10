@@ -11,7 +11,7 @@ const goodReply = JSON.stringify({ subject: 'math', title: '加法', items: [
 
 const setup = (provider: ReturnType<typeof fakeProvider> | null) => {
   const db = openDb(':memory:');
-  const app = buildServer({ config: loadConfig({}), db, brainFor: () => (provider ? { provider, effort: 'off' } : { missing: 'DEEPSEEK_API_KEY' }) });
+  const app = buildServer({ config: loadConfig({}), db, brainFor: () => (provider ? { provider, effort: 'off' } : { missing: 'DEEPSEEK_API_KEY' }), pickBrain: () => ({ missing: 'X' }) });
   return { db, app };
 };
 

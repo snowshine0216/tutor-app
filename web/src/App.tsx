@@ -2,6 +2,9 @@ import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
 import { Cat } from './components/Cat';
 import { CHILD_TABS, PARENT_TABS } from './nav';
 import { Placeholder } from './pages/Placeholder';
+import { Lab } from './pages/Lab';
+
+const PAGES: Record<string, () => React.JSX.Element> = { '/parent/lab': Lab };
 
 const TabLink = ({ to, label }: { to: string; label: string }) => (
   <NavLink to={to} role="tab" className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>{label}</NavLink>
@@ -33,7 +36,7 @@ export const App = () => {
         <Routes>
           <Route path="/" element={<Navigate to="/check" replace />} />
           {[...CHILD_TABS, ...PARENT_TABS].map((t) => (
-            <Route key={t.path} path={t.path} element={<Placeholder title={t.zh} />} />
+            <Route key={t.path} path={t.path} element={PAGES[t.path] ? PAGES[t.path]() : <Placeholder title={t.zh} />} />
           ))}
           <Route path="/parent" element={<Navigate to="/parent/dashboard" replace />} />
           <Route path="*" element={<Navigate to="/check" replace />} />

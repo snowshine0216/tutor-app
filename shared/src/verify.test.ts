@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { evalExpr, toNum, normCmp, truthOf, verifyItem, rightAnswer, fixItem } from './verify';
+import { evalExpr, toNum, normCmp, truthOf, verifyItem, rightAnswer, fixItem, needsConfirm } from './verify';
 import type { GradedItem } from './types';
 
 const item = (over: Partial<GradedItem>): GradedItem => ({
@@ -125,4 +125,9 @@ describe('prototype sample data', () => {
     const exprs = ['9+2', '8+3', '7+5', '6+8', '15-9', '8+6'];
     expect(exprs.map((e) => evalExpr(e))).toEqual([11, 11, 12, 14, 6, 14]);
   });
+});
+
+describe('needsConfirm (SPEC §4.1: confirm readings below 0.75)', () => {
+  it.each([[0.74, true], [0.75, false], [0.9, false], [undefined, true]])('confidence %s → %s', (c, want) =>
+    expect(needsConfirm({ read_confidence: c })).toBe(want));
 });

@@ -127,3 +127,7 @@ export const fixItem = (x: RawPractice): PracticeItem | null => {
     choices: choices.length && !choices.includes(answer) ? [...choices, answer] : choices,
   };
 };
+
+// SPEC §4.1: readings below this confidence are shown yellow and confirmed before marking.
+export const CONFIRM_BELOW = 0.75;
+export const needsConfirm = (it: { read_confidence?: number }): boolean => (it.read_confidence ?? 0) < CONFIRM_BELOW;

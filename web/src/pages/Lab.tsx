@@ -1,0 +1,83 @@
+import { useEffect, useState } from 'react';
+import { ApiError, getModels, runLab, type LabResponse, type ModelInfo, type Subject } from '../api';
+import { shrinkPhoto, type Photo } from '../photo';
+import { sameChoice, toggleChoice, type Choice, type Effort } from '../lab/view';
+import { EFFORT_ZH, Items, Summary } from '../lab/LabTables';
+
+const EFFORTS: readonly Effort[] = ['off', 'low', 'medium', 'high'];
+const DEFAULT_CHOICES: Choice[] = [{ provider: 'qwen', effort: 'low' }, { provider: 'deepseek', effort: 'low' }];
+const FX = 7.1; // until Settings (T12) provides the parent's rate
+
+const errorText = (e: unknown) =>
+  e instanceof ApiError ? `出错了：${e.body.code ?? e.status}${e.body.missing ? `（.env 里设置 ${e.body.missing}）` : ''}` : '连不上后端';
+
+const Picker = ({ models, choices, onToggle }: { models: ModelInfo[]; choices: Choice[]; onToggle: (c: Choice) => void }) => (
+  <fieldset className="picker">
+    <legend>选择模型和思考强度（可多选，同时运行）</legend>
+    {models.map((m) => (
+      <div key={m.id} className="row">
+        <b className="mname">{m.label}</b>
+        {EFFORTS.map((effort) => {
+          const c = { provider: m.id, effort };
+          return (
+            <label key={effort} className={m.available ? 'chip' : 'chip off'}>
+              <input type="checkbox" disabled={!m.available} checked={choices.some((x) => sameChoice(x, c))} onChange={() => onToggle(c)} />
+              {EFFORT_ZH[effort]}
+            </label>
+          );
+        })}
+        {!m.available && <span className="note">在 .env 里设置 {m.missing}</span>}
+      </div>
+    ))}
+  </fieldset>
+);
+
+export const Lab = () => {
+  const [models, setModels] = useState<ModelInfo[]>([]);
+  const [choices, setChoices] = useState<Choice[]>(DEFAULT_CHOICES);
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [subject, setSubject] = useState<Subject>('auto');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<LabResponse | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => { getModels().then((r) => setModels(r.models)).catch((e) => setError(errorText(e))); }, []);
+
+  const onFile = async (f?: File) => {
+    if (!f) return;
+    setResult(null);
+    setPhoto(await shrinkPhoto(f));
+  };
+  const run = async () => {
+    if (!photo || !choices.length) return;
+    setBusy(true); setError('');
+    try { setResult(await runLab({ image: photo.base64, mime: photo.mime, subject, runs: choices })); }
+    catch (e) { setError(errorText(e)); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <section className="card lab">
+      <h2>识别测试</h2>
+      <p className="note">同一张作业照片同时交给几个模型，比较读得准不准、快不快、花多少钱。读法不一致的题会标红。</p>
+      <div className="row">
+        <label className="btn">选照片<input type="file" accept="image/*" capture="environment" hidden onChange={(e) => onFile(e.target.files?.[0])} /></label>
+        <select value={subject} onChange={(e) => setSubject(e.target.value as Subject)} aria-label="科目">
+          <option value="auto">自动判断科目</option><option value="math">数学</option><option value="english">英语</option>
+        </select>
+        <button className="btn pri" disabled={!photo || !choices.length || busy} onClick={run}>{busy ? '识别中…' : '开始识别'}</button>
+      </div>
+      {photo && <img className="preview" src={photo.dataUrl} alt="作业照片预览" />}
+      <Picker models={models} choices={choices} onToggle={(c) => setChoices((cs) => toggleChoice(cs, c))} />
+      {error && <p className="bad" role="alert">{error}</p>}
+      {result && (
+        <>
+          <h3>结果</h3>
+          <Summary cols={result.columns} models={models} fx={FX} />
+          <h3>逐题对比{result.disagree.length ? `（${result.disagree.length} 题不一致）` : '（全部一致）'}</h3>
+          <Items cols={result.columns} models={models} disagree={result.disagree} />
+        </>
+      )}
+    </section>
+  );
+};
