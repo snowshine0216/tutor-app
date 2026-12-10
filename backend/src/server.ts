@@ -1,5 +1,6 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
+import fastifyWebsocket from '@fastify/websocket';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { AppDeps } from './deps';
@@ -27,6 +28,7 @@ const registerWeb = async (app: FastifyInstance) => {
 
 export const buildServer = async (deps: AppDeps, opts: ServerOptions = {}): Promise<FastifyInstance> => {
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 15 * 1024 * 1024 });
+  await app.register(fastifyWebsocket, { options: { maxPayload: 1024 * 1024 } });
   app.get('/api/health', async () => ({ ok: true, providers: providerStatus(deps.config) }));
   gradeRoutes(app, deps);
   labRoutes(app, deps);

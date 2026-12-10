@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { seeduplexProvider } from './provider';
-import { startFakeSeeduplex, defaultScript, type FakeScript } from './fake-server';
+import { startFakeSeeduplex, defaultScript, audioDelta, USAGE, type FakeScript } from './fake-server';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const opts = { instructions: '你是喵老师', voice: 'zh_female_vv_uranus_bigtts', speed: -10 };
@@ -46,6 +46,28 @@ describe('seeduplexProvider', () => {
     expect(texts).toEqual(['你好呀']);
     expect(usage).toEqual([{ inputText: 100, inputAudio: 20, cachedText: 0, cachedAudio: 0, outputText: 10, outputAudio: 50 }]);
     await s.close();
+    expect(f.types().at(-1)).toBe('session.close');
+  });
+  it('closing right after a reply keeps the audio stream alive until the late response.done, so the last turn is billed', async () => {
+    // Seeduplex closes a turn (response.done with usage) only while input audio keeps flowing (measured 4–5 s later).
+    let appendsAfterReply = -1;
+    const script: FakeScript = (ev, reply, socket, conn) => {
+      if (ev.type === 'speech_text_buffer.commit') {
+        reply({ type: 'response.output_audio.started' }); reply(audioDelta(480)); reply({ type: 'response.output_audio.done' });
+        appendsAfterReply = 0;
+        return;
+      }
+      if (ev.type === 'input_audio_buffer.append' && appendsAfterReply >= 0 && ++appendsAfterReply === 5) reply(USAGE);
+      defaultScript(ev, reply, socket, conn);
+    };
+    const f = await fake(script);
+    const usage: unknown[] = [];
+    let audioDone = false;
+    const s = await seeduplexProvider({ apiKey: 'k', url: f.url }).open(opts, { usage: (u) => usage.push(u), audioDone: () => { audioDone = true; } });
+    s.say('hi');
+    while (!audioDone) await sleep(5);
+    await s.close();
+    expect(usage).toHaveLength(1);
     expect(f.types().at(-1)).toBe('session.close');
   });
   it('interrupt sends response.cancel', async () => {

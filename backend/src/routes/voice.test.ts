@@ -51,3 +51,44 @@ describe('POST /api/speak (Doubao read-aloud)', () => {
     expect((await (await app).inject({ method: 'POST', url: '/api/speak', payload: { text: 'hi' } })).statusCode).toBe(502);
   });
 });
+
+describe('/ws/voice relay', () => {
+  // Collect every frame from the first one: the server speaks as soon as the socket opens.
+  const connect = async (server: Awaited<ReturnType<typeof buildServer>>) => {
+    const json: Array<Record<string, unknown>> = []; const bin: Buffer[] = [];
+    const ws = await server.injectWS('/ws/voice', {}, {
+      onInit: (w) => w.on('message', (d, isBin) => { if (isBin) bin.push(d as Buffer); else json.push(JSON.parse(d.toString())); }),
+    });
+    return { ws, json, bin };
+  };
+  const until = async (ok: () => boolean) => { for (let i = 0; i < 100 && !ok(); i++) await new Promise((r) => setTimeout(r, 10)); };
+
+  it('opens a session with Settings, relays text and audio, closes the session when the browser leaves', async () => {
+    const f = fakeVoice();
+    const { db, app } = setup(() => f.provider);
+    saveSettings(db, { ...DEFAULT_SETTINGS, childName: '小雨' });
+    const server = await app;
+    await server.ready();
+    const c = await connect(server);
+    await until(() => c.json.length > 0);
+    expect(c.json[0]).toEqual({ type: 'ready', sessionId: 'fake-session' });
+    expect(f.opened[0].instructions).toContain('小雨');
+    c.ws.send(Buffer.alloc(640, 1));
+    c.ws.send(JSON.stringify({ type: 'say', text: '你好' }));
+    await until(() => c.bin.length >= 2);
+    expect(Buffer.concat(c.bin).length).toBe(960);
+    expect(f.audio).toHaveLength(1);
+    expect(recentUsage(db, 5)).toEqual([expect.objectContaining({ purpose: 'voice', kind: 'voice' })]);
+    c.ws.terminate();
+    await until(() => f.closed() > 0);
+    expect(f.closed()).toBe(1);
+  });
+  it('tells the browser which key is missing and closes', async () => {
+    const { app } = setup(() => ({ missing: 'DOUBAO_API_KEY' }));
+    const server = await app;
+    await server.ready();
+    const c = await connect(server);
+    await until(() => c.json.length > 0);
+    expect(c.json[0]).toEqual({ type: 'error', code: 'provider_unavailable', missing: 'DOUBAO_API_KEY' });
+  });
+});

@@ -155,7 +155,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
 
 ## Phase 5 — Voice
 
-- [ ] **T18 Voice relay (backend)** (M)
+- [x] **T18 Voice relay (backend)** (M) — fake-server tests (pacing, mute, close handshake, 5xx reconnect, usage, late response.done); live: q1.wav → relay → Doubao, reply in 1.8 s, ¥0.078 row; plus Doubao read-aloud `/api/speak` (D20)
   - `VoiceProvider` interface; `/ws/voice` endpoint: browser PCM in → re-paced 20 ms `input_audio_buffer.append`; Seeduplex audio/text/ASR events out; persona + voice + speed from settings in `session.create`; mute/unmute; `session.close` handshake; 5xx → reconnect; usage rows per `response.done`.
   - Accept: tests with a fake Seeduplex server (ws) replaying T4 fixtures: pacing, close handshake, usage recorded, interrupt forwarded.
   - Verify: `npm test -w backend`.

@@ -9,6 +9,8 @@ import {
 
 const OPEN_TIMEOUT_MS = 10_000;
 const MAX_RECONNECTS = 3;
+const USAGE_WAIT_MS = 8_000; // response.done (usage) arrives 4–5 s after a reply's audio (measured 2026-12-10)
+const REPLYING = new Set<ServerEvent['kind']>(['audioStarted', 'audio', 'botText', 'botTextDone', 'audioDone']);
 
 const errorCode = (ev: ServerEvent) => String(((ev.raw.error ?? {}) as Record<string, unknown>).code ?? '');
 const isServerError = (code: string) => code.startsWith('5');
@@ -42,6 +44,8 @@ export const seeduplexProvider = (cfg: { apiKey: string; url?: string }): VoiceP
     let reconnecting = false;
     let generation = 0; // which connection is current: a late close from an old socket must not reconnect again
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let awaitingUsage = false; // a reply is out but its response.done has not come yet
+    let usageArrived: () => void = () => undefined;
 
     const send = (ev: object) => conn?.send(ev);
     const pacer = makePacer((p) => send(audioAppend(p)));
@@ -56,6 +60,11 @@ export const seeduplexProvider = (cfg: { apiKey: string; url?: string }): VoiceP
       sessionId: () => sessionId,
       close: async () => {
         closing = true;
+        // Keep (silent) audio flowing until the last reply's response.done: the server only closes the turn then.
+        if (awaitingUsage) {
+          pacer.setMuted(false);
+          await new Promise<void>((r) => { usageArrived = r; setTimeout(r, USAGE_WAIT_MS); });
+        }
         pacer.stop();
         await conn?.close();
         on.closed?.();
@@ -87,6 +96,8 @@ export const seeduplexProvider = (cfg: { apiKey: string; url?: string }): VoiceP
         return;
       }
       if (ev.kind === 'error') return isServerError(errorCode(ev)) ? void reconnect() : fail(ev.message);
+      if (REPLYING.has(ev.kind)) awaitingUsage = true;
+      if (ev.kind === 'responseDone') { awaitingUsage = false; usageArrived(); }
       dispatch(ev, on);
     };
 
