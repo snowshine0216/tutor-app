@@ -3,8 +3,11 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useTutor } from '../tutor';
 import { readAloud } from '../voice/playback';
 import { useVoiceChat } from '../talk/useVoiceChat';
+import { toolStatus } from '../talk/tools';
+import { PhotoAsk, PracticeView, SheetView } from '../talk/ToolPanels';
 
-const PER_TURN_CNY = 0.08; // measured live (T18): one short exchange ≈ ¥0.08
+// Measured live: a plain exchange ≈ ¥0.08 (T18); with a checked sheet in the conversation ≈ ¥0.20 (T20).
+const perTurn = (withSheet: boolean) => (withSheet ? 0.2 : 0.08);
 
 export const Talk = () => {
   const tutor = useTutor();
@@ -47,6 +50,10 @@ export const Talk = () => {
         <input type="checkbox" checked={chat.bargeIn} onChange={(e) => chat.setBargeIn(e.target.checked)} /> 老师说话时也可以打断
       </label>
       {chat.error && <p className="bad" role="alert">{chat.error}</p>}
+      {toolStatus(chat.tools) && <div className="status" role="status">{toolStatus(chat.tools)}</div>}
+      {chat.tools.photo && live && <PhotoAsk callId={chat.tools.photo.callId} taken={chat.photoTaken} answer={chat.answerTool} />}
+      {chat.tools.sheet && <SheetView sheet={chat.tools.sheet} />}
+      {chat.tools.practice && <PracticeView practice={chat.tools.practice} />}
       <ol className="captions" aria-live="polite">
         {chat.captions.lines.map((l, i) => (
           <li key={i} className={`cap ${l.who}${l.open ? ' open' : ''}`}>
@@ -55,7 +62,7 @@ export const Talk = () => {
         ))}
       </ol>
       {chat.captions.turns > 0 && (
-        <p className="note">本次 {chat.captions.turns} 轮 · 约 ¥{(chat.captions.turns * PER_TURN_CNY).toFixed(2)}</p>
+        <p className="note">本次 {chat.captions.turns} 轮 · 约 ¥{(chat.captions.turns * perTurn(Boolean(chat.tools.sheet))).toFixed(2)}</p>
       )}
     </section>
   );

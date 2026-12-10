@@ -169,7 +169,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
   - Files: `web/src/audio/{capture-worklet,resample,player}.ts(+tests)`, `web/src/pages/Talk.tsx`.
   - Deps: T18.
 
-- [ ] **T20 Voice tools** (M)
+- [x] **T20 Voice tools** (M) — done 2026-12-10 (D23); parent still to try “帮我看看作业” with a real sheet and mic
   - Declare `check_homework`, `make_practice`, `get_learner_summary`, `record_attempt`; handle `response.function_call_arguments.done` (parallel items, one combined reply by `call_id`); `check_homework` asks the page for a photo, runs grade, returns low-confidence readings first; on-screen marked worksheet / practice set; explanations spoken via the open session.
   - Accept: tool-dispatch tests with recorded FC fixtures (unknown tool → error result, not a crash); manual "帮我看看作业" flow.
   - Verify: `npm test`; manual.

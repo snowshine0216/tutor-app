@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sessionCreate, audioAppend, toolResult, sessionClose, responseCancel, mute, unmute, parseServerEvent } from './events';
+import { sessionCreate, audioAppend, toolResult, toolResults, sessionClose, responseCancel, mute, unmute, parseServerEvent } from './events';
 
 describe('client event builders (docs/vendor/doubao-seeduplex-api.md)', () => {
   it('session.create carries model 1.2.6.1, audio formats, voice, speed, instructions and tools', () => {
@@ -28,6 +28,10 @@ describe('client event builders (docs/vendor/doubao-seeduplex-api.md)', () => {
       type: 'conversation.item.create',
       items: [{ call_id: 'call_1', role: 'tool', content: [{ type: 'input_text', text: '{"ok":true}' }] }],
     });
+  });
+  it('parallel calls are answered together in one event (the model waits for all of them)', () => {
+    expect(toolResults([{ callId: 'a', output: { x: 1 } }, { callId: 'b', output: 'ok' }]).items.map((i) => [i.call_id, i.content[0].text]))
+      .toEqual([['a', '{"x":1}'], ['b', '"ok"']]);
   });
   it('builds the small control events', () => {
     expect([sessionClose(), responseCancel(), mute(), unmute()].map((e) => e.type)).toEqual([

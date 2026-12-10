@@ -25,10 +25,12 @@ export const sessionCreate = (o: SessionOptions) => ({ type: 'session.create', s
 export const sessionUpdate = (o: SessionOptions) => ({ type: 'session.update', session: session(o) });
 export const audioAppend = (pcm: Buffer) => ({ type: 'input_audio_buffer.append', audio: pcm.toString('base64') });
 export const sayText = (text: string) => ({ type: 'speech_text_buffer.commit', text });
-export const toolResult = (callId: string, output: unknown) => ({
+// Parallel calls in one response.function_call_arguments.done are answered together (must-read §Function Calling).
+export const toolResults = (results: ReadonlyArray<{ callId: string; output: unknown }>) => ({
   type: 'conversation.item.create',
-  items: [{ call_id: callId, role: 'tool', content: [{ type: 'input_text', text: JSON.stringify(output) }] }],
+  items: results.map((r) => ({ call_id: r.callId, role: 'tool', content: [{ type: 'input_text', text: JSON.stringify(r.output) }] })),
 });
+export const toolResult = (callId: string, output: unknown) => toolResults([{ callId, output }]);
 export const sessionClose = () => ({ type: 'session.close' });
 export const responseCancel = () => ({ type: 'response.cancel' });
 export const mute = () => ({ type: 'input_audio_mute.commit' });

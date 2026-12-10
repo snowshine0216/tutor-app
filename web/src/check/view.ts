@@ -1,8 +1,7 @@
 // Pure helpers for the Check page (grading flow, SPEC §4.1).
-import { itemStatus, needsConfirm, truthOf, verifyItem, type GradedItem } from '@tutor/shared';
-import { problemsOf } from './problems';
+import { itemStatus, needsConfirm, problemsOf, truthOf, verifyItem, type GradedItem } from '@tutor/shared';
 
-export { questionScore } from './problems';
+export { questionScore, homeworkAttempts, type AttemptInput } from '@tutor/shared';
 
 export type Lang = 'zh' | 'en';
 export type RegradeInput = { n: number; question: string; answer: string };
@@ -80,15 +79,3 @@ export const practiceFromCheck = (r: { subject: 'math' | 'english'; title: strin
     mistakes: wrong.slice(0, 10).map(({ question, student, correct }) => ({ question, student, correct })),
   };
 };
-
-export type AttemptInput = {
-  source: 'homework' | 'practice'; subject: 'math' | 'english'; skill: string; question: string; student: string;
-  correct: string; right: boolean; err: string; level?: number; worksheetId?: string;
-};
-
-// One attempt per problem, not per step.
-export const homeworkAttempts = (r: { worksheetId: string; subject: 'math' | 'english'; title: string; items: readonly GradedItem[] }): AttemptInput[] =>
-  problemsOf(r.items).map((p) => ({
-    source: 'homework', subject: r.subject, skill: p.skill || r.title, question: p.question, student: p.student,
-    correct: p.correct, right: p.right, err: p.err, worksheetId: r.worksheetId,
-  }));

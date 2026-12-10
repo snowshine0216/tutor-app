@@ -1,0 +1,58 @@
+import { describe, it, expect } from 'vitest';
+import type { GradedItem } from '@tutor/shared';
+import { confirmReading, newSheet, sheetAttempts, sheetForVoice } from './sheet';
+
+const arith = (q: string, expr: string, ans: string, conf = 0.95, extra: Partial<GradedItem> = {}): GradedItem => ({
+  question: q, student_answer: ans, read_confidence: conf, correct_answer: '', is_correct: true,
+  check: { kind: 'arith', expr }, skill: '20以内的进位加法', explain_zh: `讲解${q}`, hint_zh: `提示${q}`, ...extra,
+});
+const base = (items: GradedItem[]) => newSheet({ worksheetId: 'w1', subject: 'math', title: '口算', items, skipped: ['第9题'] });
+
+describe('homework sheet for the voice tutor', () => {
+  it('re-verifies every item with the calculator (the browser copy is not trusted)', () => {
+    const s = base([arith('8+5=', '8+5', '12')]); // the model said right; the calculator says 13
+    expect(s.items[0]).toMatchObject({ is_correct: false, correct_answer: '13', verified: true });
+  });
+  it('unsure readings come first, with no verdict, so the cat confirms them before marking', () => {
+    const v = sheetForVoice(base([arith('8+5=', '8+5', '13'), arith('15-9=', '15-9', '7', 0.4)]));
+    expect(v.confirm_first).toEqual([{ id: 2, question: '15-9=', read_as: '7' }]);
+    expect(v.items[1]).toEqual({ id: 2, question: '15-9=', read_as: '7', status: 'needs_confirm' });
+    expect(v.items[0]).toMatchObject({ id: 1, status: 'right', her_answer: '13' });
+    expect(v.items[0]).not.toHaveProperty('correct_answer');
+    expect(v.skipped).toEqual(['第9题']);
+    expect(v.counts).toEqual({ right: 1, wrong: 0, blank: 0, needs_confirm: 1 });
+  });
+  it('wrong and blank items carry the answer, explanation and hint', () => {
+    const v = sheetForVoice(base([arith('8+5=', '8+5', '12'), arith('9+4=', '9+4', '')]));
+    expect(v.items[0]).toMatchObject({ status: 'wrong', correct_answer: '13', explain: '讲解8+5=', hint: '提示8+5=' });
+    expect(v.items[1]).toMatchObject({ status: 'blank', correct_answer: '13' });
+  });
+  it('a confirmed or corrected reading is re-marked by the calculator', () => {
+    const s = base([arith('15-9=', '15-9', '7', 0.4)]);
+    const kept = confirmReading(s, 1, '7');
+    expect(kept.verdict).toMatchObject({ id: 1, right: false, correct_answer: '6', checked_by: 'calculator' });
+    const fixed = confirmReading(s, 1, '6');
+    expect(fixed.verdict).toMatchObject({ id: 1, right: true });
+    expect(fixed.sheet.confirmed).toEqual([1]);
+    expect(sheetForVoice(fixed.sheet).items[0]).toMatchObject({ status: 'right', her_answer: '6' });
+    expect(s.confirmed).toEqual([]); // not mutated
+  });
+  it('a corrected non-math reading is compared with the answer key', () => {
+    const word: GradedItem = { question: 'apple 的意思', student_answer: '香焦', read_confidence: 0.5, correct_answer: '苹果', is_correct: false, check: { kind: 'none' } };
+    expect(confirmReading(base([word]), 1, ' 苹果 ').verdict).toMatchObject({ right: true, checked_by: 'answer key' });
+  });
+  it('an unknown id is an error result, not a crash', () => {
+    expect(confirmReading(base([arith('8+5=', '8+5', '13')]), 7, '1').verdict).toEqual({ error: '没有第 7 题' });
+  });
+  it('saves one attempt per problem, leaving out problems whose reading was never confirmed', () => {
+    const s = base([
+      arith('8+5=', '8+5', '13'),
+      arith('15-9=', '15-9', '7', 0.4),
+      { ...arith('飞镖', '19-7', '12'), n: 3, part: '算式', check: { kind: 'arith', expr: '19-7' } },
+      { ...arith('飞镖', '6', '5', 0.3), n: 3, part: '答', check: { kind: 'arith', expr: '6' } },
+    ]);
+    expect(sheetAttempts(s).map((a) => a.question)).toEqual(['8+5=']);
+    const done = confirmReading(confirmReading(s, 4, '6').sheet, 2, '7').sheet;
+    expect(sheetAttempts(done).map((a) => [a.question, a.right, a.worksheetId])).toEqual([['8+5=', true, 'w1'], ['15-9=', false, 'w1'], ['飞镖', true, 'w1']]);
+  });
+});

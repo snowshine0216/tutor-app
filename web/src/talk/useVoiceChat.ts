@@ -6,6 +6,7 @@ import { makePlayer, type Player } from '../audio/player';
 import { captionsReduce, EMPTY, type RelayEvent } from './captions';
 import { openVoiceSocket, type RelayMessage, type VoiceSocket } from './connection';
 import { shouldSend } from './gate';
+import { NO_TOOLS, toolsReduce, type ToolEvent } from './tools';
 
 export type Phase = 'idle' | 'connecting' | 'live';
 type Io = { ctx: AudioContext; player: Player; mic?: Mic; socket?: VoiceSocket };
@@ -20,6 +21,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
   const [muted, setMutedState] = useState(false);
   const [bargeIn, setBargeIn] = useState(true);
   const [captions, dispatch] = useReducer(captionsReduce, EMPTY);
+  const [tools, toolDispatch] = useReducer(toolsReduce, NO_TOOLS);
   const io = useRef<Io | null>(null);
   const gate = useRef({ muted: false, bargeIn: true });
   const hooksRef = useRef(hooks);
@@ -32,7 +34,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     if (!cur) return;
     cur.mic?.stop(); cur.player.flush(); cur.socket?.close(); void cur.ctx.close();
     hooksRef.current.onPlaying(false); hooksRef.current.onConnecting(false);
-    setPhase('idle'); setMutedState(false);
+    setPhase('idle'); setMutedState(false); toolDispatch({ type: 'ended' });
   }, []);
 
   const onMessage = useCallback((m: RelayMessage, cur: Io) => {
@@ -40,6 +42,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     if (m.type === 'error') setError(m.message ?? '出错了');
     if (m.type === 'ready') { hooksRef.current.onConnecting(false); setPhase('live'); }
     dispatch(m as RelayEvent);
+    toolDispatch(m as ToolEvent);
   }, []);
 
   // Mic first (the permission prompt must not keep a paid voice session waiting), then the socket.
@@ -65,9 +68,15 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
   }, [meter, onMessage, stop]);
 
   const setMuted = useCallback((on: boolean) => { setMutedState(on); io.current?.socket?.send({ type: on ? 'mute' : 'unmute' }); }, []);
+  // The page's answer to a tool it runs (check_homework): the photo panel closes as soon as she picked a photo.
+  const photoTaken = useCallback(() => toolDispatch({ type: 'photoSent' }), []);
+  const answerTool = useCallback((callId: string, result: object) => {
+    toolDispatch({ type: 'photoSent' });
+    io.current?.socket?.send({ type: 'toolResult', callId, result });
+  }, []);
   const interrupt = useCallback(() => { io.current?.player.flush(); io.current?.socket?.send({ type: 'interrupt' }); }, []);
 
   useEffect(() => stop, [stop]); // leaving the page ends the session (and its cost)
 
-  return { phase, error, muted, bargeIn, captions, start, stop, setMuted, interrupt, setBargeIn };
+  return { phase, error, muted, bargeIn, captions, tools, start, stop, setMuted, interrupt, setBargeIn, photoTaken, answerTool };
 };

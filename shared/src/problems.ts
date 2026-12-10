@@ -1,5 +1,6 @@
 // One problem = all steps (算式 / 答 …) of one printed question. Steps share n.
-import { itemStatus, type GradedItem } from '@tutor/shared';
+import { itemStatus } from './verify';
+import type { GradedItem, Subject } from './types';
 
 export type Problem = {
   question: string; skill: string; right: boolean; err: string; student: string; correct: string;
@@ -39,3 +40,15 @@ export const questionScore = (items: readonly GradedItem[]) => {
   const ps = groupSteps(items);
   return { right: ps.filter((steps) => steps.every((it) => it.is_correct)).length, total: ps.length };
 };
+
+export type AttemptInput = {
+  source: 'homework' | 'practice'; subject: Subject; skill: string; question: string; student: string;
+  correct: string; right: boolean; err: string; level?: number; worksheetId?: string;
+};
+
+// One attempt per problem, not per step.
+export const homeworkAttempts = (r: { worksheetId: string; subject: Subject; title: string; items: readonly GradedItem[] }): AttemptInput[] =>
+  problemsOf(r.items).map((p) => ({
+    source: 'homework', subject: r.subject, skill: p.skill || r.title, question: p.question, student: p.student,
+    correct: p.correct, right: p.right, err: p.err, worksheetId: r.worksheetId,
+  }));

@@ -1,0 +1,57 @@
+// What the Talk page shows while the tutor uses its tools (pure reducer over relay messages; see voice/relay.ts).
+import type { GradedItem } from '@tutor/shared';
+import type { PracticeSet } from '../api';
+
+export type Mark = 'right' | 'hint' | 'wrong';
+export type ToolView = {
+  busy: string[];
+  photo: { callId: string } | null; // check_homework is waiting for her photo
+  sheet: { subject: 'math' | 'english'; title: string; items: GradedItem[]; pending: number[] } | null;
+  practice: { set: PracticeSet; marks: Record<number, Mark> } | null;
+};
+type Verdict = { right?: boolean; hint?: string; correct_answer?: string; error?: string };
+export type ToolEvent =
+  | { type: 'tool'; name: string; callId: string }
+  | { type: 'toolDone'; names: string[] }
+  | { type: 'photoSent' }
+  | { type: 'ended' }
+  | { type: 'show'; view: 'sheet'; subject: 'math' | 'english'; title: string; items: GradedItem[]; pending: number[] }
+  | { type: 'show'; view: 'practice'; set: PracticeSet }
+  | { type: 'show'; view: 'practiceMark'; id: number; verdict: Verdict }
+  | { type: string };
+
+export const NO_TOOLS: ToolView = { busy: [], photo: null, sheet: null, practice: null };
+const QUICK = new Set(['record_attempt']);
+
+export const practiceMark = (v: Verdict | undefined): Mark | '' =>
+  !v || v.error ? '' : v.right ? 'right' : v.correct_answer ? 'wrong' : v.hint ? 'hint' : '';
+
+const show = (s: ToolView, ev: Extract<ToolEvent, { type: 'show' }>): ToolView => {
+  if ('pending' in ev) return { ...s, sheet: { subject: ev.subject, title: ev.title, items: ev.items, pending: ev.pending } };
+  if ('set' in ev) return { ...s, practice: { set: ev.set, marks: {} } };
+  if ('verdict' in ev && s.practice) {
+    const m = practiceMark(ev.verdict);
+    return m ? { ...s, practice: { ...s.practice, marks: { ...s.practice.marks, [ev.id]: m } } } : s;
+  }
+  return s;
+};
+
+export const toolsReduce = (s: ToolView, ev: ToolEvent): ToolView => {
+  if (ev.type === 'tool' && 'name' in ev) {
+    const busy = QUICK.has(ev.name) ? s.busy : [...s.busy, ev.name];
+    return { ...s, busy, photo: ev.name === 'check_homework' ? { callId: ev.callId } : s.photo };
+  }
+  if (ev.type === 'toolDone' && 'names' in ev) {
+    return { ...s, busy: s.busy.filter((n) => !ev.names.includes(n)), photo: ev.names.includes('check_homework') ? null : s.photo };
+  }
+  if (ev.type === 'photoSent') return { ...s, photo: null };
+  if (ev.type === 'ended') return { ...s, busy: [], photo: null };
+  if (ev.type === 'show') return show(s, ev as Extract<ToolEvent, { type: 'show' }>);
+  return s;
+};
+
+const STATUS: Record<string, string> = {
+  check_homework: '喵老师在看你的作业…', make_practice: '喵老师在出题…', get_learner_summary: '喵老师在翻学习记录…',
+};
+export const toolStatus = (s: ToolView): string =>
+  s.photo ? '拍一张作业照片给喵老师看吧 📷' : s.busy.map((n) => STATUS[n]).find(Boolean) ?? '';

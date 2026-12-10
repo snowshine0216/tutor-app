@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { parseClientMessage, startRelay } from './relay';
 import { fakeVoice, FAKE_USAGE } from './fake-provider';
 import type { UsageRow } from '../usage/ledger';
+import { summarize } from '../memory/summary';
+import type { AttemptInput } from '@tutor/shared';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -12,6 +14,8 @@ describe('parseClientMessage (browser → relay control messages)', () => {
     expect(parseClientMessage('{"type":"say","text":""}')).toBeNull();
     expect(parseClientMessage('{"type":"rm -rf"}')).toBeNull();
     expect(parseClientMessage('not json')).toBeNull();
+    expect(parseClientMessage('{"type":"toolResult","callId":"c1","result":{"ok":false,"reason":"cancelled"}}'))
+      .toEqual({ type: 'toolResult', callId: 'c1', result: { ok: false, reason: 'cancelled' } });
   });
 });
 
@@ -63,5 +67,45 @@ describe('startRelay (browser ↔ voice session)', () => {
     await startRelay({ socket: b.socket, provider: fakeVoice({ fail: 'InvalidSpeaker' }).provider, settings, record: () => undefined, now: () => new Date() });
     expect(b.json).toEqual([{ type: 'error', message: 'InvalidSpeaker' }]);
     expect(b.closed()).toBe(true);
+  });
+});
+
+describe('relay voice tools', () => {
+  const sheet = { worksheetId: 'w1', subject: 'math', title: '口算', skipped: [],
+    items: [{ question: '8+5=', student_answer: '13', read_confidence: 0.9, correct_answer: '13', is_correct: true, check: { kind: 'arith', expr: '8+5' } }] };
+  const toolDeps = (saved: AttemptInput[][]) => ({
+    practice: async () => { throw new Error('unused'); }, learner: () => summarize([], new Date()), save: (l: AttemptInput[]) => { saved.push(l); },
+  });
+
+  it('declares the tools, asks the page for the photo, and answers the model with one combined tool result', async () => {
+    const f = fakeVoice(); const b = browser(); const saved: AttemptInput[][] = [];
+    const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools: toolDeps(saved) });
+    expect(f.opened[0].tools?.map((t) => t.name)).toContain('check_homework');
+    f.emit().toolCalls?.([{ callId: 'k1', name: 'check_homework', args: {} }, { callId: 'k2', name: 'get_learner_summary', args: {} }]);
+    await sleep(5);
+    expect(b.json).toContainEqual({ type: 'tool', name: 'check_homework', callId: 'k1' });
+    expect(f.raw).toEqual([]); // still waiting for the photo
+    r.onText(JSON.stringify({ type: 'toolResult', callId: 'k1', result: { ok: true, sheet } }));
+    await sleep(5);
+    expect(f.raw).toHaveLength(1);
+    expect(f.raw[0]).toMatchObject({ type: 'conversation.item.create', items: [{ call_id: 'k1', role: 'tool' }, { call_id: 'k2', role: 'tool' }] });
+    expect(b.json).toContainEqual({ type: 'toolDone', names: ['check_homework', 'get_learner_summary'] });
+    await r.onClose();
+    expect(saved).toEqual([[expect.objectContaining({ question: '8+5=', right: true, worksheetId: 'w1' })]]);
+  });
+  it('closing while the page is taking the photo still answers the model and closes cleanly', async () => {
+    const f = fakeVoice(); const b = browser();
+    const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools: toolDeps([]) });
+    f.emit().toolCalls?.([{ callId: 'k1', name: 'check_homework', args: {} }]);
+    await r.onClose();
+    await sleep(5);
+    expect(f.closed()).toBe(1);
+  });
+  it('a photo that never comes times out into an error result', async () => {
+    const f = fakeVoice(); const b = browser();
+    await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools: toolDeps([]), toolTimeoutMs: 10 });
+    f.emit().toolCalls?.([{ callId: 'k1', name: 'check_homework', args: {} }]);
+    await sleep(30);
+    expect(JSON.parse((f.raw[0] as { items: Array<{ content: Array<{ text: string }> }> }).items[0].content[0].text)).toMatchObject({ error: expect.stringContaining('没有收到照片') });
   });
 });

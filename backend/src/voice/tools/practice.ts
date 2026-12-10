@@ -1,0 +1,38 @@
+// A practice set inside a voice session (pure). The voice model gets questions and hints, never answers:
+// her spoken answer is judged by shared/verify (rightAnswer). Same rules as the Practice page: hint after the
+// first miss, the answer after the second; saved once, right only on the first try.
+import { rightAnswer, type AttemptInput, type PracticeItem } from '@tutor/shared';
+import type { PracticeSet } from '../../brain/practice';
+
+export type PracticeState = { set: PracticeSet; tries: Readonly<Record<number, number>>; done: readonly number[] };
+
+export const startPractice = (set: PracticeSet): PracticeState => ({ set, tries: {}, done: [] });
+
+const question = (it: PracticeItem, set: PracticeSet) => (set.subject === 'english' ? it.q_en || it.q_zh : it.q_zh || it.q_en);
+const hint = (it: PracticeItem, set: PracticeSet) => (set.subject === 'english' ? it.hint_en || it.hint_zh : it.hint_zh || it.hint_en) ?? '';
+
+export const practiceForVoice = (set: PracticeSet) => ({
+  subject: set.subject, skill: set.skill,
+  items: set.items.map((it, i) => ({ id: i + 1, level: it.level, question: question(it, set), hint: hint(it, set) })),
+  next: '题目已经显示在屏幕上。从第 1 题开始，一次读一题，等她回答；她说出答案后调用 record_attempt(source=practice, id, answer)，按返回的结果说对错。',
+});
+
+const attemptOf = (s: PracticeState, it: PracticeItem, answer: string, right: boolean): AttemptInput => ({
+  source: 'practice', subject: s.set.subject, skill: s.set.skill, question: question(it, s.set),
+  student: answer, correct: it.answer, right, err: right ? '' : 'careless', level: it.level,
+});
+
+export const answerPractice = (s: PracticeState | undefined, id: number, answer: string) => {
+  if (!s) return { state: s, verdict: { error: '还没有出练习题，先调用 make_practice' } };
+  const it = s.set.items[id - 1];
+  if (!it) return { state: s, verdict: { error: `没有第 ${id} 题` } };
+  if (s.done.includes(id)) return { state: s, verdict: { id, done: true, next: '这题已经做完了，接着做下一题。' } };
+  const tries = (s.tries[id] ?? 0) + 1;
+  const ok = rightAnswer(it, answer);
+  const finished = ok || tries >= 2;
+  const state: PracticeState = { ...s, tries: { ...s.tries, [id]: tries }, done: finished ? [...s.done, id] : s.done };
+  const attempt = finished ? attemptOf(s, it, answer, ok && tries === 1) : undefined;
+  if (ok) return { state, attempt, verdict: { id, right: true, tries, next: '具体地夸她，然后读下一题。' } };
+  if (!finished) return { state, attempt, verdict: { id, right: false, tries, hint: hint(it, s.set), next: '不要说答案，用提示引导她再想一次。' } };
+  return { state, attempt, verdict: { id, right: false, tries, correct_answer: it.answer, next: '温柔地告诉她答案，一步一步讲清楚为什么，然后读下一题。' } };
+};

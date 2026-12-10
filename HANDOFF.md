@@ -6,8 +6,8 @@
 - Spec and ticket links: `docs/SPEC.md`, `tasks/plan.md`, `tasks/todo.md` (T1–T17 ticked), vendor docs `docs/vendor/`.
 - Integration branch and current commit: `feat/tutor-v1` (from `spec/tutor-v1`); last commit: T9 (see `git log`).
 - 2026-12-10 parent-report batch done: D15 grading per blank / no guessing, keep page state across tabs, D16 printable sheet v2, D17 trace page.
-- 2026-12-10 later: D18–D19 (skills 移多补少/解决问题, photo-hash worksheet ids, one problem per multi-step question, fuzzy same-question dedupe in 学习情况), print one question per row, T18 done (D20 read-aloud, D21 relay), T19 done (D22 Talk page).
-- Ready: T20 voice tools. Parent check for T19: open 聊一聊 on the Mac, chat in Chinese and English with a real mic, try interrupting. Checkpoint E (check → practice → print → dashboard) needs the parent's run-through. Checkpoint D reached (settings drive calls; costs visible). Checkpoint C (parent Lab runs on real sheets) still open. Blocked: none. Owner: Claude (single agent, no worktrees).
+- 2026-12-10 later: D18–D19 (skills 移多补少/解决问题, photo-hash worksheet ids, one problem per multi-step question, fuzzy same-question dedupe in 学习情况), print one question per row, T18 done (D20 read-aloud, D21 relay), T19 done (D22 Talk page), T20 done (D23 voice tools).
+- Ready: T21 iPad HTTPS + run-through (needs the parent: Tailscale on the Mac + iPad). Parent checks for T19/T20: on 聊一聊 chat in Chinese and English with a real mic, interrupt the tutor, say “帮我看看作业” and photograph a real sheet, answer the tutor's confirmation, ask for practice and answer a question by voice. Checkpoint E (check → practice → print → dashboard) needs the parent's run-through. Checkpoint D reached (settings drive calls; costs visible). Checkpoint C (parent Lab runs on real sheets) still open. Blocked: none. Owner: Claude (single agent, no worktrees).
 
 ## Evidence and decisions
 
@@ -38,6 +38,9 @@
 - Headless Chrome on this Mac cannot open a mic (getUserMedia hangs even with fake-device flags) and its audio clock
   stays at 0 unless launched with `--disable-audio-output`. Browser voice tests inject a mic instead: override
   `navigator.mediaDevices.getUserMedia` (Page.addScriptToEvaluateOnNewDocument) to return a MediaStreamDestination playing q1.wav.
+  Extra child lines: `say -v Tingting -o x.aiff "…" && afconvert -f WAVE -d LEI16@16000 -c 1 x.aiff x.wav`; the photo goes in with
+  DOM.setFileInputFiles. A voice homework check saves attempts at session end: delete synthetic-sheet rows after a test
+  (2026-12-10: 5 rows of worksheet b0a1950f61fdea6d removed, backup `backend/data/backup-2026-12-10-before-t20-test-cleanup.sqlite`).
 
 ## Known gaps and questions (need parent)
 
@@ -50,7 +53,7 @@
 
 ## Resume
 
-- Remaining work in dependency order: T20 voice tools →
+- Remaining work in dependency order:
   T21 iPad HTTPS → T22 review + PR.
 - Environment facts: `.env` at repo root with DOUBAO_API_KEY, DEEPSEEK_API_KEY, DASHSCOPE_API_KEY (+ optional
   DASHSCOPE_BASE_URL). Node 24, `ve` CLI installed globally. Test assets (git-ignored): `backend/data/spike/{q1,q2}.wav`,
