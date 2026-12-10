@@ -2,6 +2,8 @@
 
 ## Active work
 
+- **v0.2 (2026-12-10):** spec `docs/SPEC-v0.2.md` (D27–D34), plan `tasks/plan-v0.2.md`, tasks `tasks/todo-v0.2.md` (T23–T37) — DRAFT, awaiting parent approval + answers Q1–Q4. Branch `snowshine0216/speed-up-grade-and` reset onto `main` (v0.1.0 merged). Baseline: grading 22.7 s avg over 19 live calls (Qwen low, ~1 800 output tokens). Next: on approval, start T23.
+
 - Goal and accepted scope: 喵老师 v1 web tutor — `docs/SPEC.md` (approved 2026-12-10 with `tasks/plan.md`, `tasks/todo.md`).
 - Spec and ticket links: `docs/SPEC.md`, `tasks/plan.md`, `tasks/todo.md` (T1–T17 ticked), vendor docs `docs/vendor/`.
 - Integration branch and current commit: `feat/tutor-v1` (from `spec/tutor-v1`); last commit: T9 (see `git log`).
