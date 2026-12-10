@@ -25,7 +25,8 @@ const mistakesOf = (src: PracticeSource): Mistake[] =>
 
 const mistakeLine = (ms: Mistake[]) => {
   if (!ms.length) return '';
-  const list = ms.map((m) => `"${m.question}" (child wrote "${m.student ?? ''}", correct "${m.correct ?? ''}")`).join('; ');
+  const wrote = (m: Mistake) => (m.student?.trim() ? `child wrote "${m.student}"` : 'child left it blank');
+  const list = ms.map((m) => `"${m.question}" (${wrote(m)}, correct "${m.correct ?? ''}")`).join('; ');
   return ms.length === 1 ? `They just got this wrong: ${list}. Target the same idea.`
     : `They just got these wrong on their homework: ${list}. Target the same ideas, mixing them across the levels.`;
 };

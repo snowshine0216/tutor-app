@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { GradedItem } from '@tutor/shared';
-import { itemClass, applyEdits, mergeRegrade, explainText, allRight, practiceSeed, practiceFromCheck, homeworkAttempts, markOf, showQuestion, skippedNote } from './view';
+import { itemClass, applyEdits, mergeRegrade, explainText, allRight, practiceSeed, practiceFromCheck, homeworkAttempts, markOf, needsHelp, showQuestion, skippedNote } from './view';
 
 const arith = (p: Partial<GradedItem>): GradedItem => ({
   n: 1, question: '8 + 5 =', student_answer: '12', correct_answer: '13', is_correct: false,
@@ -108,11 +108,19 @@ describe('blank answers and multi-step questions', () => {
     expect(markOf(arith({ is_correct: true }))).toBe('✓');
     expect(markOf(arith({ suspect: true }))).toBe('?');
   });
-  it('blank items are not saved as attempts and not practised as mistakes', () => {
-    const r = { worksheetId: 'w', subject: 'math' as const, title: '加法', items: [blank, arith({ n: 2 })] };
-    expect(homeworkAttempts(r)).toHaveLength(1);
-    expect(practiceFromCheck(r)?.mistakes).toHaveLength(1);
-    expect(practiceFromCheck({ ...r, items: [blank] })).toBeNull();
+  it('a blank is a mistake: saved as an attempt with err=blank and practised', () => {
+    const r = { worksheetId: 'w', subject: 'math' as const, title: '加法', items: [arith({ is_correct: true, student_answer: '13' }), blank] };
+    expect(homeworkAttempts(r)).toEqual([
+      expect.objectContaining({ right: true }),
+      expect.objectContaining({ right: false, err: 'blank', student: '', correct: '13' }),
+    ]);
+    expect(practiceFromCheck(r)?.mistakes).toEqual([{ question: '8 + 5 =', student: '', correct: '13' }]);
+  });
+  it('a blank shows its solution and the explain/practice buttons, like a wrong answer', () => {
+    expect(needsHelp(blank)).toBe(true);
+    expect(needsHelp(arith({}))).toBe(true);
+    expect(needsHelp(arith({ is_correct: true }))).toBe(false);
+    expect(needsHelp(arith({ suspect: true }))).toBe(false);
   });
   it('the question text shows once for the steps of one question', () => {
     const steps = [arith({ n: 1, part: '算式' }), arith({ n: 1, part: '答' }), arith({ n: 2 })];

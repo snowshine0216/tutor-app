@@ -26,8 +26,9 @@ export const skippedNote = (skipped: readonly string[], lang: Lang): string => {
     : `有 ${skipped.length} 道题没拍全，没有批改：${list}。请重新拍一张。`;
 };
 
-// Only finished answers count: blanks and calculator-suspect items are left out.
-const answered = (it: GradedItem) => { const s = itemStatus(it); return s === 'right' || s === 'wrong'; };
+// A blank is a mistake too (err "blank"): it is saved, practised and explained. Only calculator-suspect items are left out.
+export const needsHelp = (it: GradedItem): boolean => { const s = itemStatus(it); return s === 'wrong' || s === 'blank'; };
+const markable = (it: GradedItem) => itemStatus(it) !== 'suspect';
 
 const isMath = (it: GradedItem) => truthOf(it.check) !== null;
 
@@ -68,7 +69,7 @@ export type PracticeRequest = { subject: 'math' | 'english'; skill: string; mist
 
 // Wrong items from the latest checked sheet → the default practice set. Suspect items have no trustworthy answer.
 export const practiceFromCheck = (r: { subject: 'math' | 'english'; title: string; items: readonly GradedItem[] }): PracticeRequest | null => {
-  const wrong = r.items.filter((it) => itemStatus(it) === 'wrong');
+  const wrong = r.items.filter(needsHelp);
   if (!wrong.length) return null;
   return {
     subject: r.subject,
@@ -83,7 +84,7 @@ export type AttemptInput = {
 };
 
 export const homeworkAttempts = (r: { worksheetId: string; subject: 'math' | 'english'; title: string; items: readonly GradedItem[] }): AttemptInput[] =>
-  r.items.filter(answered).map((it) => ({
+  r.items.filter(markable).map((it) => ({
     source: 'homework', subject: r.subject, skill: it.skill || r.title, question: it.question, student: it.student_answer,
-    correct: it.correct_answer, right: it.is_correct, err: it.is_correct ? '' : it.error_type || 'careless', worksheetId: r.worksheetId,
+    correct: it.correct_answer, right: it.is_correct, err: it.is_correct ? '' : itemStatus(it) === 'blank' ? 'blank' : it.error_type || 'careless', worksheetId: r.worksheetId,
   }));

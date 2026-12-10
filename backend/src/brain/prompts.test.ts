@@ -12,6 +12,10 @@ describe('prompts (ported from reference/prototype.html)', () => {
     const p = practicePrompt({ subject: 'math', skill: '20以内的进位加法', question: '8 + 5 =', student: '12', correct: '13' });
     expect(p).toContain('They just got this wrong: "8 + 5 ="');
   });
+  it('a blank mistake reads as "left it blank"', () => {
+    const p = practicePrompt({ subject: 'math', skill: '移多补少', mistakes: [{ question: 'Benny 给 Casey ___ 支飞镖', student: '', correct: '3' }] });
+    expect(p).toContain('child left it blank, correct "3"');
+  });
   it('practice prompt asks for a short printed tip with worked examples and one common mistake', () => {
     const p = practicePrompt({ subject: 'math', skill: '20以内的进位加法' });
     expect(p).toContain('"tip":{"zh"');

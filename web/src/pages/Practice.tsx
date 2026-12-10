@@ -50,7 +50,9 @@ export const Practice = () => {
       return;
     }
     const last = lastCheck.last;
-    if (!seed && last && last.id !== lastCheck.usedId) {
+    // The ref stops a second run before markUsed lands (React StrictMode runs effects twice → two paid calls).
+    if (!seed && last && last.id !== lastCheck.usedId && madeFor.current !== last.id) {
+      madeFor.current = last.id;
       lastCheck.markUsed(last.id);
       void make(last.req);
     }
