@@ -1,0 +1,44 @@
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
+import { Cat } from './components/Cat';
+import { CHILD_TABS, PARENT_TABS } from './nav';
+import { Placeholder } from './pages/Placeholder';
+
+const TabLink = ({ to, label }: { to: string; label: string }) => (
+  <NavLink to={to} role="tab" className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>{label}</NavLink>
+);
+
+const ParentNav = () => (
+  <nav className="subnav" aria-label="家长">
+    {PARENT_TABS.map((t) => <TabLink key={t.path} to={t.path} label={t.zh} />)}
+  </nav>
+);
+
+export const App = () => {
+  const inParent = useLocation().pathname.startsWith('/parent');
+  return (
+    <>
+      <header className="top">
+        <div className="bar"><h1>喵老师作业辅导</h1></div>
+        <div className="stage">
+          <Cat />
+          <div className="bubble" aria-live="polite">你好！我是喵老师。把作业拍下来给我看看吧～</div>
+        </div>
+        <nav className="tabs" role="tablist">
+          {CHILD_TABS.map((t) => <TabLink key={t.path} to={t.path} label={t.zh} />)}
+          <TabLink to="/parent/dashboard" label="家长" />
+        </nav>
+      </header>
+      <main>
+        {inParent && <ParentNav />}
+        <Routes>
+          <Route path="/" element={<Navigate to="/check" replace />} />
+          {[...CHILD_TABS, ...PARENT_TABS].map((t) => (
+            <Route key={t.path} path={t.path} element={<Placeholder title={t.zh} />} />
+          ))}
+          <Route path="/parent" element={<Navigate to="/parent/dashboard" replace />} />
+          <Route path="*" element={<Navigate to="/check" replace />} />
+        </Routes>
+      </main>
+    </>
+  );
+};

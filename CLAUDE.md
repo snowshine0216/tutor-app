@@ -19,9 +19,9 @@ both interactive and printable. Family use only, never published to the App Stor
 
 | Role | Job | Default | Swappable to |
 |---|---|---|---|
-| Ears + mouth | Real-time, interruptible voice conversation | Doubao realtime voice (Seeduplex) | Qwen-Omni-Realtime (Singapore) |
-| Eyes + brain | Read worksheet photos, mark, explain, generate practice | Claude Sonnet 5.5 (vision) | Qwen-VL / Doubao Seed |
-| Calculator | Verify every math answer | Code in `backend/src/verify.ts` | — |
+| Ears + mouth | Real-time, interruptible voice conversation | Doubao realtime voice 3.0 (Seeduplex, function calling) | Qwen-Omni-Realtime (Singapore) |
+| Eyes + brain | Read worksheet photos, mark, explain, generate practice | DeepSeek Flash `deepseek-flash` (vision) | Qwen 3.8 Flash `qwen3.8-flash` (switch in Settings) |
+| Calculator | Verify every math answer | Code in `shared/src/verify.ts` | — |
 | Memory | Attempts, skills mastery, learner summary | SQLite in backend | — |
 
 How they connect: the voice model is given tools. When she says "帮我看看作业", the voice model calls
@@ -35,39 +35,41 @@ Voice-model tools:
 - `get_learner_summary()`: weak skills, recent mistakes, what to review first
 - `record_attempt(...)`: save a result
 
-## Repository layout (target)
+## Repository layout
+Decisions and full detail: `docs/SPEC.md`; tasks: `tasks/plan.md`, `tasks/todo.md`.
+v1 is a **web app** (iPad Safari + Mac) served by the backend; SwiftUI is a later milestone on the same API.
 ```
 tutor-app/
   CLAUDE.md
   .env.example          # copy to .env and fill in yourself; .env is git-ignored
-  backend/              # Node + TypeScript (Fastify). Runs on the Mac first, can move to a small server later
-    src/server.ts       # HTTP + WebSocket
-    src/voice/doubao.ts # relay: app audio <-> Doubao realtime, injects persona prompt + tools
-    src/voice/qwen.ts   # same interface, Qwen-Omni-Realtime
-    src/brain/claude.ts # grade(photo), explain(item), practice(skill)
-    src/verify.ts       # ported from reference/prototype.html
-    src/memory.ts       # SQLite: attempts, settings, learner summary
-    src/prompts/        # grading + practice prompts (start from the prototype's)
-  app/                  # SwiftUI multiplatform: iPhone, iPad, macOS
-    Camera (VisionKit document scanner), mic streaming, animated cat, worksheet view,
-    practice (tap / Apple Pencil / voice), printable PDF, parent dashboard, settings
+  shared/src/           # verify.ts (calculator, ported from the prototype), shared types, skills
+  backend/src/          # Node 24 + TypeScript + Fastify, node:sqlite
+    brain/              # DeepSeek / Qwen adapters, effort mapping, prompts, grade, practice
+    voice/              # Seeduplex client + relay, persona, tools
+    usage/ lab/ memory/ settings/ store/ routes/
+  backend/data/         # git-ignored: SQLite DB, Lab photos (the child's handwriting never enters git)
+  web/src/              # Vite + React: Check, Practice, Talk; parent Dashboard, Settings, Lab, Costs
+  docs/                 # SPEC.md, vendor/ (Doubao API docs)
   reference/prototype.html  # the working web prototype: UI flow, prompts, verifier, sample data
 ```
 
-## Milestones
-1. **Voice test harness (terminal)**: `backend` relays the Mac's mic to Doubao and plays replies.
-   Persona prompt + the four tools stubbed. Goal: she can chat with the cat in Chinese and English.
-2. **Brain + calculator**: `/grade` and `/practice` endpoints using the prototype's prompts and verifier;
-   unit tests for `verify.ts` (8+5, 15-9 blanks, 9 ○ 6+4, Chinese numerals 十三).
-3. **Wire tools**: voice model calls `check_homework` / `make_practice`; results spoken back.
-4. **SwiftUI app**: camera on the iPad stand, live voice, worksheet marking view, practice, PDF printing.
-5. **Memory + parent dashboard**: SQLite attempts, accuracy by skill, common mistakes, settings.
-6. **Voice bake-off**: same 10 real worksheets through Doubao and Qwen; she picks her favourite.
+## Commands
+`npm run dev` (backend :8787 + web :5173) · `npm test` · `npm run typecheck` · `npm run build && npm start` ·
+`npm run voice:spike -- file.wav` · `LIVE=1 npm run test:live -- deepseek|qwen` (costs money, ask first).
+
+## Milestones (v1 = web app; task-level detail in `tasks/todo.md`)
+1. **Foundation**: monorepo, calculator (`verify`: 8+5, 15-9 blanks, 9 ○ 6+4, 十三), SQLite, config.
+2. **Voice spike**: Seeduplex round trip from the terminal, real event shapes recorded.
+3. **Brain + Lab**: DeepSeek / Qwen adapters, `/api/grade`, handwriting Lab with ground truth and accuracy.
+4. **Parent controls**: Settings (model, effort, voice) and Costs (tokens, ¥ and $).
+5. **Child flow**: Check, Practice, printable sheet, Dashboard.
+6. **Voice**: relay, Talk page, tools (`check_homework`, `make_practice`, `get_learner_summary`, `record_attempt`), iPad over HTTPS.
+7. Later: SwiftUI app on the same API; Qwen-Omni voice bake-off.
 
 ## Working rules for Claude Code
 - Read `reference/prototype.html` before writing prompts or the verifier; port, don't reinvent.
 - Keep the voice layer behind one interface so Doubao and Qwen are interchangeable.
-- Before integrating a provider, ask the user to paste the provider's API doc text (never the key).
-  Doubao doc to request: 端到端实时语音大模型API接入文档 (Volcano Engine, Doubao realtime voice 3.0 / Seeduplex).
+- Provider docs come first: Doubao Seeduplex docs are saved in `docs/vendor/`; for DeepSeek / Qwen read the official
+  docs before coding an adapter. Never ask for or handle the keys themselves.
 - Read secrets with `process.env` from `.env` only. If a key is missing, fail with a clear message naming the variable.
 - Small, testable steps; run tests after each change.
