@@ -133,3 +133,21 @@ tr.failed td{color:var(--soft)}
 .chip{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-size:15px}
 .mist{font-size:15px;padding:6px 0;border-bottom:1px solid var(--line)}
 @media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.sk{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
+
+/* 调用记录 (trace) */
+.trace .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.trace-split{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:1100px){.trace-split{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.tablewrap{overflow-x:auto}
+.trace-list tbody tr{cursor:pointer}.trace-list tbody tr:hover{background:var(--line)}
+.trace-list tr.on{background:rgba(255,190,70,.22);outline:2px solid #ffb84d;outline-offset:-2px}.trace-list small{color:var(--soft)}
+.bad-text{color:var(--red)}
+.trace-detail{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;min-width:0}
+.trace-detail h3{margin:0 0 8px}
+.trace-params{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 10px;font-size:14px}
+.trace-params dt{color:var(--soft)}.trace-params dd{margin:0;overflow-wrap:anywhere}
+.trace-photos{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.trace-photos img{max-width:220px;max-height:220px;border-radius:10px;border:1px solid var(--line)}
+.trace-detail details{margin:8px 0}.trace-detail summary{cursor:pointer;font-weight:700}
+.trace-pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;background:#fbf8f2;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;line-height:1.5;color:#2a241d}
+.replay{margin-top:10px}

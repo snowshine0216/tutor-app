@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildServer } from '../server';
-import { loadConfig } from '../config';
+import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
 import { fakeProvider } from '../brain/fake';
 import { settingsBrainFor } from '../settings/brain';
@@ -14,7 +14,7 @@ const setup = () => {
   const db = openDb(':memory:');
   const provider = { ...fakeProvider([reply], 'qwen3.8-flash'), id: 'qwen' as const };
   const pick = () => ({ provider, effort: 'low' as const });
-  const deps: AppDeps = { config: loadConfig({}), db, pickBrain: pick, brainFor: settingsBrainFor(db, pick) };
+  const deps: AppDeps = { config: testConfig({}), db, pickBrain: pick, brainFor: settingsBrainFor(db, pick) };
   return { provider, app: buildServer(deps) };
 };
 const grade = (a: Awaited<ReturnType<typeof setup>['app']>) =>

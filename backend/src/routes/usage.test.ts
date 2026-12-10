@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { buildServer } from '../server';
-import { loadConfig } from '../config';
+import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
 import { recordUsage } from '../usage/ledger';
 import type { AppDeps } from '../deps';
 
 const setup = () => {
   const db = openDb(':memory:');
-  const deps: AppDeps = { config: loadConfig({}), db, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) };
+  const deps: AppDeps = { config: testConfig({}), db, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) };
   [0.001, 0.002, 0.004].forEach((cost, i) =>
     recordUsage(db, { ts: Date.now() - i * 1000, kind: 'brain', provider: 'deepseek', model: 'deepseek-flash', purpose: 'grade', cost, currency: 'USD', ok: true }));
   return buildServer(deps);

@@ -11,8 +11,8 @@ export const periodStart = (period: Period, now: Date): number => {
   return new Date(y, m, period === '7d' ? d - 6 : d).getTime();
 };
 
-const CHILD = "AND purpose NOT IN ('lab','ping')";
-const LAB = "AND purpose IN ('lab','ping')";
+const CHILD = "AND purpose NOT IN ('lab','ping','replay')";
+const LAB = "AND purpose IN ('lab','ping','replay')";
 const WORKSHEET = "AND purpose IN ('grade','regrade') AND ref IS NOT NULL";
 
 type Query = { period: Period; now: Date; fx: number; budgetCny: number };

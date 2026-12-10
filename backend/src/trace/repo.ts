@@ -1,0 +1,35 @@
+// The trace page reads the usage ledger: one row per model call, with the prompt/reply/photo names in meta.
+import type { Db } from '../store/db';
+
+type Meta = { prompt?: string; reply?: string; images?: string[] };
+type Raw = Record<string, unknown>;
+
+const metaOf = (r: Raw): Meta => (typeof r.meta === 'string' ? JSON.parse(r.meta) as Meta : {});
+
+const summaryOf = (r: Raw) => {
+  const m = metaOf(r);
+  return {
+    id: r.id as number, ts: r.ts as number, kind: r.kind as string, provider: r.provider as string, model: r.model as string,
+    effort: (r.effort as string | null) ?? '', purpose: r.purpose as string, ref: (r.ref as string | null) ?? '',
+    inputTokens: r.input_tokens as number, outputTokens: r.output_tokens as number, reasoningTokens: r.reasoning_tokens as number,
+    cost: r.cost as number, currency: r.currency as string, latencyMs: (r.latency_ms as number | null) ?? 0,
+    ok: r.ok === 1, error: (r.error as string | null) ?? '', hasPrompt: Boolean(m.prompt), imageCount: m.images?.length ?? 0,
+  };
+};
+export type TraceSummary = ReturnType<typeof summaryOf>;
+export type Trace = TraceSummary & { prompt: string; reply: string; images: string[] };
+
+export const listTraces = (db: Db, q: { limit: number; before?: number }): TraceSummary[] =>
+  (db.prepare('SELECT * FROM usage WHERE id < ? ORDER BY id DESC LIMIT ?').all(q.before ?? Number.MAX_SAFE_INTEGER, q.limit) as Raw[])
+    .map(summaryOf);
+
+export const getTrace = (db: Db, id: number): Trace | null => {
+  const r = db.prepare('SELECT * FROM usage WHERE id = ?').get(id) as Raw | undefined;
+  if (!r) return null;
+  const m = metaOf(r);
+  return { ...summaryOf(r), prompt: m.prompt ?? '', reply: m.reply ?? '', images: m.images ?? [] };
+};
+
+// Costs stay (the Costs page needs them); only the texts and photo names go.
+export const clearTraceText = (db: Db): number =>
+  Number(db.prepare('UPDATE usage SET meta = NULL WHERE meta IS NOT NULL').run().changes);

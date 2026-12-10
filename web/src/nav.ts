@@ -11,4 +11,5 @@ export const PARENT_TABS: readonly Tab[] = [
   { path: '/parent/settings', zh: '设置', en: 'Settings' },
   { path: '/parent/lab', zh: '识别测试', en: 'Handwriting lab' },
   { path: '/parent/costs', zh: '费用', en: 'Costs' },
+  { path: '/parent/trace', zh: '调用记录', en: 'Model calls' },
 ];

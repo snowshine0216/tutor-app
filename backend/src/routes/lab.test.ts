@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildServer } from '../server';
-import { loadConfig } from '../config';
+import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
 import { fakeProvider } from '../brain/fake';
 import { recentUsage } from '../usage/ledger';
@@ -15,7 +15,7 @@ const setup = () => {
   const db = openDb(':memory:');
   const providers = { deepseek: fakeProvider([reply('>')]), qwen: fakeProvider([reply('<')], 'qwen3.8-flash') };
   const deps: AppDeps = {
-    config: loadConfig({ DEEPSEEK_API_KEY: 'k' }), db,
+    config: testConfig({ DEEPSEEK_API_KEY: 'k' }), db,
     brainFor: () => ({ missing: 'X' }),
     pickBrain: (c) => ({ provider: providers[c.provider], effort: c.effort }),
   };
@@ -59,13 +59,10 @@ describe('GET /api/brain/models', () => {
 
 describe('Lab fixtures and accuracy (T11)', () => {
   const tmpSetup = async () => {
-    const { mkdtempSync } = await import('node:fs');
-    const { tmpdir } = await import('node:os');
-    const { join } = await import('node:path');
     const db = openDb(':memory:');
     const providers = { deepseek: fakeProvider([reply('>')]), qwen: fakeProvider([reply('<')], 'qwen3.8-flash') };
     const deps: AppDeps = {
-      config: { ...loadConfig({}), dataDir: mkdtempSync(join(tmpdir(), 'labr-')) }, db,
+      config: testConfig(), db,
       brainFor: () => ({ missing: 'X' }),
       pickBrain: (c) => ({ provider: providers[c.provider], effort: c.effort }),
     };

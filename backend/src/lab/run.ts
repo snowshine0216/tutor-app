@@ -9,7 +9,7 @@ import type { Currency } from '../usage/prices';
 import { gradePhoto } from '../brain/grade';
 import { FriendlyError } from '../brain/call';
 
-export type LabDeps = { pick: (c: BrainChoice) => BrainPick; record: (r: UsageRow) => void; now: () => Date };
+export type LabDeps = { pick: (c: BrainChoice) => BrainPick; record: (r: UsageRow) => void; now: () => Date; keepImage?: (img: ImageInput) => string };
 export type LabInput = { runId: string; image: ImageInput; subject: GradeSubject; choices: readonly BrainChoice[] };
 
 type Spend = { inputTokens: number; outputTokens: number; reasoningTokens: number; cost: number; currency: Currency; latencyMs: number };
@@ -45,7 +45,7 @@ const runColumn = async (d: LabDeps, input: LabInput, choice: BrainChoice): Prom
   const rows: UsageRow[] = []; // this column's calls, collected at the I/O edge
   const record = (r: UsageRow) => { rows.push(r); d.record(r); };
   try {
-    const g = await gradePhoto({ ...pick, record, now: d.now },
+    const g = await gradePhoto({ ...pick, record, now: d.now, keepImage: d.keepImage },
       { image: input.image, subject: input.subject, purpose: 'lab', worksheetId: input.runId });
     return { ...head, ...sumSpend(rows), ok: true, subject: g.subject, title: g.title, items: g.items };
   } catch (e) {

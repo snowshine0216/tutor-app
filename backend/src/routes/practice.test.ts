@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildServer } from '../server';
-import { loadConfig } from '../config';
+import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
 import { fakeProvider } from '../brain/fake';
 import type { AppDeps } from '../deps';
@@ -11,7 +11,7 @@ const reply = JSON.stringify({ items: [1, 2, 3, 4, 5, 6].map((l) => ({
 
 const setup = (provider: ReturnType<typeof fakeProvider> | null) => {
   const deps: AppDeps = {
-    config: loadConfig({}), db: openDb(':memory:'),
+    config: testConfig({}), db: openDb(':memory:'),
     brainFor: (slot) => (provider && slot === 'practice' ? { provider, effort: 'off' } : { missing: 'DEEPSEEK_API_KEY' }),
     pickBrain: () => ({ missing: 'X' }),
   };

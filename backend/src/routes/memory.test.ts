@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { buildServer } from '../server';
-import { loadConfig } from '../config';
+import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
 import type { AppDeps } from '../deps';
 
 const setup = () => {
-  const deps: AppDeps = { config: loadConfig({}), db: openDb(':memory:'), brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) };
+  const deps: AppDeps = { config: testConfig({}), db: openDb(':memory:'), brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) };
   return buildServer(deps);
 };
 const att = (right: boolean) => ({ source: 'homework', subject: 'math', skill: '进位加法', question: '8 + 5 =', student: right ? '13' : '12', correct: '13', right, err: right ? '' : 'careless', worksheetId: 'w1' });

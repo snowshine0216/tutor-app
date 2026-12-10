@@ -6,6 +6,7 @@ import { FriendlyError, type BrainDeps } from '../brain/call';
 import { recordUsage } from '../usage/ledger';
 import { loadSettings } from '../settings/repo';
 import { makeGradeCache } from '../brain/cache';
+import { keepImage } from '../trace/images';
 
 const gradeBody = z.object({
   image: z.string().min(1), mime: z.string().default('image/jpeg'),
@@ -26,7 +27,7 @@ export const sendError = (reply: FastifyReply, e: unknown) => {
 export const brainDeps = (deps: AppDeps, slot: 'grading' | 'practice'): BrainDeps => {
   const pick = deps.brainFor(slot);
   if ('missing' in pick) throw Object.assign(new FriendlyError('provider_unavailable', `Missing ${pick.missing}`), { missing: pick.missing });
-  return { ...pick, record: (r) => recordUsage(deps.db, r), now: () => new Date() };
+  return { ...pick, record: (r) => recordUsage(deps.db, r), now: () => new Date(), keepImage: keepImage(deps.config.dataDir) };
 };
 
 export const unavailable = (reply: FastifyReply, e: unknown) =>

@@ -28,6 +28,17 @@ describe('gradePhoto', () => {
       inputTokens: 1000, outputTokens: 500, cost: 0.00045, currency: 'USD', ok: true, ref: out.worksheetId, latencyMs: 1234,
     })]);
   });
+  it('the usage row keeps the full prompt, the reply and the saved photo name for the trace page', async () => {
+    const rows: UsageRow[] = [];
+    const d = { ...deps(fakeProvider([reply([wrongVerdict])]), rows), keepImage: () => 'abc.jpg' };
+    await gradePhoto(d, { image: photo, subject: 'math' });
+    expect(rows[0].meta).toMatchObject({ prompt: expect.stringContaining('Grade 1'), images: ['abc.jpg'], reply: expect.stringContaining('加法') });
+  });
+  it('a failed call still keeps the prompt', async () => {
+    const rows: UsageRow[] = [];
+    await gradePhoto(deps(fakeProvider([new Error('boom')]), rows), { image: photo, subject: 'math' }).catch(() => undefined);
+    expect(rows[0].meta).toMatchObject({ prompt: expect.any(String), images: [] });
+  });
   it('retries once on invalid JSON (DeepSeek returns blanks), then succeeds', async () => {
     const rows: UsageRow[] = [];
     const out = await gradePhoto(deps(fakeProvider(['   ', reply([wrongVerdict])]), rows), { image: photo, subject: 'auto' });
@@ -78,7 +89,7 @@ describe('usage log keeps the raw model reply (local DB only) for later diagnosi
     const reply = JSON.stringify({ subject: 'math', title: 't', items: [{ n: 1, question: 'q', student_answer: '1', correct_answer: '1', is_correct: true }] });
     const d = { provider: fakeProvider([reply]), effort: 'off' as const, record: (r: import('../usage/ledger').UsageRow) => { rows.push(r); }, now: () => new Date() };
     await gradePhoto(d, { image: { mime: 'image/jpeg', base64: 'AAA' }, subject: 'auto' });
-    expect(rows[0].meta).toEqual({ reply });
+    expect(rows[0].meta).toMatchObject({ reply });
   });
 });
 

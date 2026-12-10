@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildServer } from '../server';
-import { loadConfig } from '../config';
+import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
 import { fakeProvider } from '../brain/fake';
 import { recentUsage } from '../usage/ledger';
@@ -19,7 +19,7 @@ const setup = (env: Record<string, string> = { DEEPSEEK_API_KEY: 'k', DASHSCOPE_
     qwen: { ...fakeProvider([gradeReply], 'qwen3.8-flash'), id: 'qwen' as const },
   };
   const pickBrain = (c: BrainChoice) => ({ provider: providers[c.provider], effort: c.effort });
-  const deps: AppDeps = { config: loadConfig(env), db, pickBrain, brainFor: settingsBrainFor(db, pickBrain) };
+  const deps: AppDeps = { config: testConfig(env), db, pickBrain, brainFor: settingsBrainFor(db, pickBrain) };
   return { db, app: buildServer(deps) };
 };
 
@@ -60,7 +60,7 @@ describe('POST /api/settings/ping', () => {
   });
   it('503 naming the env var when the key is missing', async () => {
     const db = openDb(':memory:');
-    const deps: AppDeps = { config: loadConfig({}), db, pickBrain: () => ({ missing: 'DASHSCOPE_API_KEY' }), brainFor: () => ({ missing: 'X' }) };
+    const deps: AppDeps = { config: testConfig({}), db, pickBrain: () => ({ missing: 'DASHSCOPE_API_KEY' }), brainFor: () => ({ missing: 'X' }) };
     const res = await (await buildServer(deps)).inject({ method: 'POST', url: '/api/settings/ping', payload: { provider: 'qwen' } });
     expect(res.statusCode).toBe(503);
     expect(res.json()).toMatchObject({ missing: 'DASHSCOPE_API_KEY' });

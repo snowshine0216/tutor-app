@@ -41,6 +41,12 @@ describe('usageSummary', () => {
     expect(s.lab.calls).toBe(2);
     expect(s.lab.usd).toBeCloseTo(0.00401, 10);
   });
+  it('a trace replay is parent spend, not the child\'s', () => {
+    const db = seed();
+    recordUsage(db, row({ purpose: 'replay', cost: 0.002 }));
+    const s = usageSummary(db, { period: 'today', now, fx: 7.1, budgetCny: 0 });
+    expect([s.child.calls, s.lab.calls]).toEqual([5, 3]);
+  });
   it('breaks the child spend down by model, purpose and day, and averages cost per worksheet', () => {
     const s = usageSummary(seed(), { period: 'today', now, fx: 7.1, budgetCny: 0 });
     expect(s.byPurpose.map((p) => p.key).sort()).toEqual(['grade', 'practice', 'regrade', 'voice']);

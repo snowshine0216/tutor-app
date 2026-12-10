@@ -5,6 +5,7 @@
 - Goal and accepted scope: 喵老师 v1 web tutor — `docs/SPEC.md` (approved 2026-12-10 with `tasks/plan.md`, `tasks/todo.md`).
 - Spec and ticket links: `docs/SPEC.md`, `tasks/plan.md`, `tasks/todo.md` (T1–T17 ticked), vendor docs `docs/vendor/`.
 - Integration branch and current commit: `feat/tutor-v1` (from `spec/tutor-v1`); last commit: T9 (see `git log`).
+- 2026-12-10 parent-report batch done: D15 grading per blank / no guessing, keep page state across tabs, D16 printable sheet v2, D17 trace page.
 - Ready: T18 voice relay. Checkpoint E (check → practice → print → dashboard) needs the parent's run-through. Checkpoint D reached (settings drive calls; costs visible). Checkpoint C (parent Lab runs on real sheets) still open. Blocked: none. Owner: Claude (single agent, no worktrees).
 
 ## Evidence and decisions
@@ -57,6 +58,14 @@
 - Also 2026-12-10 (D14): practice default → DeepSeek low (parent's live setting updated too), drop practice questions
   whose AI answer ≠ calculator, grading cache (`brain/cache.ts`, migration 2, `GET/DELETE /api/cache`, setting
   `cacheGrading` off), Settings re-apply name/language to the header on save (hot).
+- D15–D17 (2026-12-10): grade prompt = one item per blank (`part` 算式 with `equation` check, 答 with arith), answers without
+  notes, cut-off questions → `skipped` (never guessed); blanks grey ○ 还没写 and excluded from attempts/practice. `useKept`
+  (`web/src/keep.tsx`) keeps Check/Practice state across tabs. Practice reply has `tip` (examples calculator-checked,
+  `shared/src/tip.ts`); print sheet v2 verified as a 2-page A4 PDF in headless Chrome with an intercepted `/api/practice`.
+  Trace page `/parent/trace` (`backend/src/trace/*`, `routes/trace.ts`); route tests now use `testConfig()` (temp dataDir)
+  so tests never write into `backend/data`. Not yet verified live: the new grade prompt on the real darts photo (photo
+  was not saved before D17 — parent to re-upload; it will then appear in 调用记录 and can be replayed), and the model
+  actually returning `tip` (sheet hides the box if absent).
 - Exact next command or action: implement T18 per `tasks/todo.md` (Seeduplex relay; also read-aloud via
   `speech_text_buffer.replacement.*` to replace browser TTS — parent dislikes the browser voice).
 - Parent asked about the voice (browser TTS sounds bad); offered to pull Doubao read-aloud forward (Seeduplex

@@ -5,6 +5,7 @@ import { providerStatus } from '../config';
 import { BRAIN_MODELS } from '../brain/registry';
 import { EFFORTS } from '../brain/types';
 import { newId } from '../brain/call';
+import { keepImage } from '../trace/images';
 import { recordUsage } from '../usage/ledger';
 import { runLab, type LabColumn } from '../lab/run';
 import { disagreements } from '../lab/compare';
@@ -42,7 +43,7 @@ const runPhoto = async (deps: AppDeps, p: Photo, runs: RunBody['runs']) => {
   const runId = newId();
   const now = () => new Date();
   const columns = (await runLab(
-    { pick: deps.pickBrain, record: (r) => recordUsage(deps.db, r), now },
+    { pick: deps.pickBrain, record: (r) => recordUsage(deps.db, r), now, keepImage: keepImage(deps.config.dataDir) },
     { runId, image: { mime: p.mime, base64: p.image }, subject: p.subject, choices: runs },
   )).map(withScore(p.truth));
   saveLabRuns(deps.db, { runId, ts: now().getTime(), fixtureId: p.fixtureId, columns });

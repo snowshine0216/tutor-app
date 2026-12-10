@@ -96,3 +96,15 @@ export type LearnerSummary = {
   reviewFirst: SkillStat[];
 };
 export const getSummary = () => call<LearnerSummary>('/api/summary');
+
+export type TraceRow = {
+  id: number; ts: number; kind: string; provider: string; model: string; effort: string; purpose: string; ref: string;
+  inputTokens: number; outputTokens: number; reasoningTokens: number; cost: number; currency: 'USD' | 'CNY'; latencyMs: number;
+  ok: boolean; error: string; hasPrompt: boolean; imageCount: number;
+};
+export type TraceDetail = TraceRow & { prompt: string; reply: string; images: string[] };
+export const getTraces = (before?: number) => call<{ rows: TraceRow[] }>(`/api/trace?limit=50${before ? `&before=${before}` : ''}`);
+export const getTrace = (id: number) => call<TraceDetail>(`/api/trace/${id}`);
+export const traceImageUrl = (name: string) => `/api/trace/image/${name}`;
+export const replayTrace = (id: number) => post<{ reply: string; model: string }>(`/api/trace/${id}/replay`, {});
+export const clearTraces = () => call<{ calls: number; photos: number }>('/api/trace', { method: 'DELETE' });

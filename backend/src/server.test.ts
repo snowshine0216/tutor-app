@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { buildServer } from './server';
-import { loadConfig } from './config';
+import { testConfig } from './test-config';
 import { openDb } from './store/db';
 
-const deps = (env: Record<string, string> = {}) => ({ config: loadConfig(env), db: openDb(':memory:'), brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) });
+const deps = (env: Record<string, string> = {}) => ({ config: testConfig(env), db: openDb(':memory:'), brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) });
 
 describe('GET /api/health', () => {
   it('reports ok and provider availability as booleans', async () => {
