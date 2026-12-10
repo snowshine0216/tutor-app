@@ -21,6 +21,12 @@ describe('makePractice', () => {
     expect(r.items[0]).toMatchObject({ level: 1, answer: '2' });
     expect(r).toMatchObject({ subject: 'math', skill: '20以内的进位加法', model: 'deepseek-flash' });
     expect(rows.map((x) => x.purpose)).toEqual(['practice']);
+    expect(r.tip).toBeNull();
+  });
+  it('carries the printed tip', async () => {
+    const { d } = deps(JSON.stringify({ tip: { zh: '先凑十', examples: ['9 + 1 = 10'] }, items: [1, 2, 3].map((l) => q(l)) }));
+    const r = await makePractice(d, { subject: 'math', skill: '加法' });
+    expect(r.tip).toEqual({ zh: '先凑十', examples: ['9 + 1 = 10'], mistake: '' });
   });
   it('builds the prompt from a mistake when one is given', async () => {
     const { d } = deps(JSON.stringify({ items: [1, 2, 3].map((l) => q(l)) }));

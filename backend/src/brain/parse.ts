@@ -1,6 +1,6 @@
 // Tolerant JSON extraction + zod validation of model replies. Math truth still comes from @tutor/shared verify.
 import { z } from 'zod';
-import { fixItem, type GradedItem, type PracticeItem } from '@tutor/shared';
+import { cleanTip, fixItem, type GradedItem, type PracticeItem, type Tip } from '@tutor/shared';
 
 export const extractJson = (text: string): unknown => {
   const a = text.indexOf('{'), b = text.lastIndexOf('}');
@@ -37,13 +37,17 @@ const gradeReply = z.object({
 export type GradeReply = { subject: 'math' | 'english'; title: string; skipped: string[]; items: GradedItem[] };
 export const parseGrade = (raw: string): GradeReply => gradeReply.parse(extractJson(raw));
 
-const practiceReply = z.object({ items: z.array(z.record(z.string(), z.unknown())) });
+const practiceReply = z.object({ tip: z.unknown().optional(), items: z.array(z.record(z.string(), z.unknown())) });
 
-export const parsePractice = (raw: string): PracticeItem[] =>
-  practiceReply.parse(extractJson(raw)).items
+export type PracticeReply = { items: PracticeItem[]; tip: Tip | null };
+export const parsePractice = (raw: string): PracticeReply => {
+  const r = practiceReply.parse(extractJson(raw));
+  const items = r.items
     .map((x) => fixItem({ ...x, level: Number(x.level) || 0 } as Parameters<typeof fixItem>[0]))
     .filter((x): x is PracticeItem => x !== null)
     .slice(0, 6);
+  return { items, tip: cleanTip(r.tip) };
+};
 
 const regradeReply = z.object({
   items: z.array(z.object({ n: z.coerce.number(), is_correct: bool, correct_answer: text, error_type: errorType })),

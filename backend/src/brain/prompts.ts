@@ -33,9 +33,9 @@ const mistakeLine = (ms: Mistake[]) => {
 export const practicePrompt = (src: PracticeSource) => `Make 6 practice questions for a Grade 1 child (Chinese 人教版 curriculum). Subject: ${src.subject}. Skill: ${src.skill}.
 ${mistakeLine(mistakesOf(src))}
 Levels 1-2 easier (smaller numbers, or dots like ●●● as picture help), levels 3-4 the same difficulty, levels 5-6 a bit harder or a very short word problem with animals.
-Return ONLY JSON: {"items":[{"level":1,"q_zh":"question in Simplified Chinese","q_en":"question in simple English","answer":"...","check":{...},"choices":[],"hint_zh":"...","hint_en":"..."}]}
+Return ONLY JSON: {"tip":{"zh":"one short method line in Chinese a 7-year-old understands","examples":["1-2 worked examples, e.g. 9 + 4 → 9 + 1 = 10，10 + 3 = 13"],"mistake":"one common wrong answer and why, e.g. 9 + 4 = 12 忘了把 3 加上"},"items":[{"level":1,"q_zh":"question in Simplified Chinese","q_en":"question in simple English","answer":"...","check":{...},"choices":[],"hint_zh":"...","hint_en":"..."}]}
 ${CHECK_SPEC}
-Maths answers are whole numbers, or >, < or = for comparisons. For English questions give 3 short choices and the answer must be exactly one of them; q_en is the main question and q_zh a Chinese helper line. Keep every question short.`;
+Maths answers are whole numbers, or >, < or = for comparisons. For English questions give 3 short choices and the answer must be exactly one of them; q_en is the main question and q_zh a Chinese helper line. Keep every question short. The tip is printed on the practice sheet: every equation in examples must be true; if a mistake was given, base the mistake line on it.`;
 
 export type RegradeInput = { n: number; question: string; answer: string };
 

@@ -12,6 +12,12 @@ describe('prompts (ported from reference/prototype.html)', () => {
     const p = practicePrompt({ subject: 'math', skill: '20以内的进位加法', question: '8 + 5 =', student: '12', correct: '13' });
     expect(p).toContain('They just got this wrong: "8 + 5 ="');
   });
+  it('practice prompt asks for a short printed tip with worked examples and one common mistake', () => {
+    const p = practicePrompt({ subject: 'math', skill: '20以内的进位加法' });
+    expect(p).toContain('"tip":{"zh"');
+    expect(p).toMatch(/"examples"/);
+    expect(p).toMatch(/"mistake"/);
+  });
   it('regrade prompt embeds the corrected answers', () => {
     expect(regradePrompt([{ n: 3, question: 'c_t', answer: 'cat' }])).toContain('"answer":"cat"');
   });

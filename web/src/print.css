@@ -1,14 +1,44 @@
-/* Printable practice sheet: A4, question page + answer-key page. */
+/* Printable practice sheet: one compact, lively A4 question page + an answer-key page. */
 .print-sheet{display:none}
 @media print{
-  @page{size:A4;margin:18mm}
-  body{background:#fff !important;color:#222 !important}
+  @page{size:A4;margin:12mm 14mm 16mm}
+  html,body{background:#fff !important;color:#2a241d !important}
   #root{display:none !important}
-  .print-sheet{display:block;font:18px/1.7 "PingFang SC","Microsoft YaHei",sans-serif;color:#222}
-  .print-sheet h1{font-size:26px;margin:0}
-  .print-sheet .meta{display:flex;gap:40px;margin:8px 0 18px;font-size:16px}
-  .print-sheet li{margin:0 0 22px;padding-bottom:10px;border-bottom:1px dashed #bbb;break-inside:avoid}
-  .print-sheet .s{color:#666;font-size:15px;margin:0}.print-sheet .l{color:#999}
+  .print-sheet{display:block;font:16px/1.55 "PingFang SC","Microsoft YaHei",sans-serif;color:#2a241d;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .print-sheet h1,.print-sheet h2,.print-sheet p{margin:0}
+
+  .print-sheet .band{display:flex;align-items:center;gap:14px;padding:8px 18px;border-radius:18px;background:linear-gradient(100deg,#ffb36b,#ffd77a 60%,#ffe9a8)}
+  .print-sheet .band .cat{width:68px;height:62px;flex:none}
+  .print-sheet .band small{font-size:13px;letter-spacing:.2em;color:#8a4b10}
+  .print-sheet .band h1{font-size:28px;line-height:1.2;color:#5a2d00}
+
+  .print-sheet .meta{display:flex;gap:36px;margin:10px 4px 10px;font-size:15px}
+  .print-sheet .line{display:inline-block;width:110px;border-bottom:1.5px solid #2a241d;vertical-align:-3px}
+  .print-sheet .line.short{width:60px}
+
+  .print-sheet .tip{border:2px dashed #f0b400;background:#fff8d9;border-radius:14px;padding:8px 14px;margin-bottom:12px;font-size:15px}
+  .print-sheet .tip h2{font-size:16px;color:#a06a00;margin-bottom:2px}
+  .print-sheet .tip .tip-ex{color:#2f6f3a}
+  .print-sheet .tip .oops{color:#c2333f}
+
+  .print-sheet .sec{margin-bottom:10px}
+  .print-sheet .sec h2{display:flex;align-items:center;gap:8px;font-size:17px;margin:0 0 8px}
+  .print-sheet .badge{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ff9f43;color:#fff;font-size:15px}
+  .print-sheet .sec:nth-of-type(odd) .badge{background:#5aa9e6}
+
+  .print-sheet .qgrid{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .print-sheet .qcard{display:flex;gap:10px;align-items:flex-start;border:1.5px solid #e6dccb;border-radius:12px;padding:10px 12px;min-height:64px;break-inside:avoid}
+  .print-sheet .qn{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff1de;color:#c96a12;font-weight:700;font-size:14px}
+  .print-sheet .qt{font-size:18px}
+  .print-sheet .qw{font-size:16px;margin-top:6px}
+  .print-sheet .box.wide{width:7em}
+  .print-sheet .qs{font-size:13px;color:#777}
+  .print-sheet .qc{display:flex;gap:18px;font-size:16px;margin-top:4px}
+  .print-sheet .box{display:inline-block;width:2.6em;height:1.35em;border:1.5px solid #2a241d;border-radius:6px;vertical-align:-4px;margin:0 3px}
+
+  .print-sheet .foot{position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:12px;color:#a08f78}
+
   .print-sheet .key{break-before:page}
-  .print-sheet .key li{border:0;margin:0 0 6px;padding:0}
+  .print-sheet .key h2{font-size:18px;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #ffd77a}
+  .print-sheet .key ol{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px 18px;font-size:16px}
 }

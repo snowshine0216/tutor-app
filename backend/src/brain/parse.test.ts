@@ -45,7 +45,15 @@ describe('parsePractice', () => {
       { level: 2 },
       { level: 3, q_zh: '9 + 3 = ?', answer: '13', check: { kind: 'arith', expr: '9+3' } },
     ] }));
-    expect(r).toEqual([expect.objectContaining({ answer: '11', choices: [] })]);
+    expect(r.items).toEqual([expect.objectContaining({ answer: '11', choices: [] })]);
+    expect(r.tip).toBeNull();
+  });
+  it('reads the printed tip and drops a false worked example', () => {
+    const r = parsePractice(JSON.stringify({
+      tip: { zh: '凑十法', examples: ['9 + 4 → 9 + 1 = 10，10 + 3 = 13', '8 + 5 = 12'], mistake: '9 + 4 = 12 ✗ 忘了加 3' },
+      items: [{ level: 1, q_zh: '9 + 2 = ?', answer: '11', check: { kind: 'arith', expr: '9+2' } }],
+    }));
+    expect(r.tip).toEqual({ zh: '凑十法', examples: ['9 + 4 → 9 + 1 = 10，10 + 3 = 13'], mistake: '9 + 4 = 12 ✗ 忘了加 3' });
   });
 });
 
