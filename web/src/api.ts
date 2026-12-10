@@ -75,6 +75,8 @@ export type GradeResult = { worksheetId: string; subject: 'math' | 'english'; ti
 export const gradePhoto = (b: { image: string; mime: string; subject: Subject }) => post<GradeResult>('/api/grade', b);
 export const regradeItems = (b: { worksheetId: string; items: Array<{ n: number; question: string; answer: string }> }) =>
   post<{ items: Array<{ n: number; is_correct: boolean; correct_answer: string; error_type: string }> }>('/api/regrade', b);
+export const explainItems = (b: { worksheetId: string; subject: GradeResult['subject']; items: Array<{ question: string; student: string; correct: string; part?: string }> }) =>
+  post<{ items: import('./check/view').Explanation[] }>('/api/explain', b);
 
 export type PracticeSet = { setId: string; subject: 'math' | 'english'; skill: string; items: import('@tutor/shared').PracticeItem[]; tip?: import('@tutor/shared').Tip | null; model: string };
 export const makePractice = (b: {

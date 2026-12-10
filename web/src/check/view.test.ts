@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { GradedItem } from '@tutor/shared';
-import { itemClass, applyEdits, mergeRegrade, explainText, allRight, practiceSeed, practiceFromCheck, homeworkAttempts, markOf, needsHelp, questionScore, showQuestion, skippedNote } from './view';
+import { verifyItem, type GradedItem } from '@tutor/shared';
+import { itemClass, applyEdits, mergeRegrade, explainText, allRight, practiceSeed, practiceFromCheck, homeworkAttempts, markOf, needsHelp, questionScore, showQuestion, skippedNote, exKey, explainInput, toExplain, withExplanations } from './view';
 
 const arith = (p: Partial<GradedItem>): GradedItem => ({
   n: 1, question: '8 + 5 =', student_answer: '12', correct_answer: '13', is_correct: false,
@@ -158,5 +158,29 @@ describe('a multi-step question is one problem', () => {
   it('the score counts problems, not steps', () => {
     expect(questionScore(steps)).toEqual({ right: 0, total: 1 });
     expect(questionScore([arith({ n: 1, is_correct: true }), arith({ n: 2 }), arith({ n: 3, is_correct: true })])).toEqual({ right: 2, total: 3 });
+  });
+});
+
+describe('background explanations (D27)', () => {
+  const wrong = { n: 1, question: '8 + 5 =', student_answer: '12', correct_answer: '13', is_correct: false, check: { kind: 'arith' as const, expr: '8+5' } };
+  const right = { n: 2, question: '2 + 2 =', student_answer: '4', correct_answer: '4', is_correct: true, check: { kind: 'arith' as const, expr: '2+2' } };
+  const blank = { n: 3, part: '答', question: '一共几个？', student_answer: '', correct_answer: '7', is_correct: false };
+
+  it('explains only wrong and blank items that have no explanation yet and are not already asked for', () => {
+    const items = [wrong, right, blank].map((x) => verifyItem(x));
+    expect(toExplain(items, {}, []).map((x) => x.n)).toEqual([1, 3]);
+    expect(toExplain(items, { [exKey(items[0])]: { explain_zh: '凑十' } }, []).map((x) => x.n)).toEqual([3]);
+    expect(toExplain(items, {}, [exKey(items[2])]).map((x) => x.n)).toEqual([1]);
+  });
+  it('the key follows the reading: an edited answer needs a new explanation', () => {
+    expect(exKey({ ...wrong, student_answer: '11' })).not.toBe(exKey(wrong));
+  });
+  it('sends what she wrote and the right answer, with the step name', () => {
+    expect(explainInput(blank)).toEqual({ question: '一共几个？', student: '', correct: '7', part: '答' });
+  });
+  it('fills the explanations into the items by key, leaving others as they are', () => {
+    const out = withExplanations([wrong, right], { [exKey(wrong)]: { explain_zh: '凑十', hint_zh: '先凑十' } });
+    expect(out[0]).toMatchObject({ explain_zh: '凑十', hint_zh: '先凑十' });
+    expect(out[1]).toBe(right);
   });
 });

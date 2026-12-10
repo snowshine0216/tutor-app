@@ -1,14 +1,14 @@
 import { useNavigate } from 'react-router';
 import type { GradedItem } from '@tutor/shared';
-import { ApiError, gradePhoto, regradeItems, saveAttempts, type GradeResult, type Subject } from '../api';
+import { ApiError, explainItems, gradePhoto, regradeItems, saveAttempts, type GradeResult, type Subject } from '../api';
 import { shrinkPhoto, type Photo } from '../photo';
 import { t, type Key, type Lang } from '../i18n';
 import { useTutor } from '../tutor';
-import { allRight, applyEdits, explainText, homeworkAttempts, mergeRegrade, practiceFromCheck, practiceSeed, questionScore, skippedNote } from '../check/view';
+import { allRight, applyEdits, exKey, explainInput, explainText, homeworkAttempts, mergeRegrade, practiceFromCheck, practiceSeed, questionScore, skippedNote, toExplain, withExplanations, type Explanations } from '../check/view';
 import { useLastCheck } from '../check/LastCheck';
 import { useKept } from '../keep';
 import { PhotoPick } from '../components/PhotoPick';
-import { ConfirmList, ResultList } from '../check/Items';
+import { ConfirmList, listenKey, ResultList } from '../check/Items';
 
 type Phase = 'pick' | 'reading' | 'confirm' | 'marking' | 'done';
 
@@ -30,6 +30,27 @@ export const Check = () => {
   const [res, setRes] = useKept<GradeResult | null>('check.res', null);
   const [edits, setEdits] = useKept<Record<number, string>>('check.edits', {});
   const [status, setStatus] = useKept('check.status', '');
+  const [ex, setEx] = useKept<Explanations>('check.ex', {});
+  const [exPending, setExPending] = useKept<string[]>('check.exPending', []);
+  const [exFailed, setExFailed] = useKept<string[]>('check.exFailed', []);
+
+  // D27: explanations for wrong / blank items, fetched in the background; never blocks the marks.
+  const fetchExplanations = async (r: GradeResult, items: GradedItem[], have: Explanations, pending: string[]): Promise<Explanations> => {
+    const todo = toExplain(items, have, pending);
+    if (!todo.length) return {};
+    const keys = todo.map(exKey);
+    const without = (xs: string[]) => xs.filter((k) => !keys.includes(k));
+    setExPending((p) => [...p, ...keys]); setExFailed(without);
+    try {
+      const res = await explainItems({ worksheetId: r.worksheetId, subject: r.subject, items: todo.map(explainInput) });
+      const got: Explanations = Object.fromEntries(keys.map((k, i) => [k, res.items[i] ?? {}]));
+      setEx((e) => ({ ...e, ...got }));
+      return got;
+    } catch {
+      setExFailed((f) => [...f, ...keys]);
+      return {};
+    } finally { setExPending(without); }
+  };
 
   const onFile = async (f?: File) => {
     if (!f) return;
@@ -44,6 +65,8 @@ export const Check = () => {
     try {
       const r = await gradePhoto({ image: photo.base64, mime: photo.mime, subject });
       setRes(r); setPhase('confirm'); setStatus(r.cached ? '（这张照片之前批改过，用了缓存的结果）' : '');
+      setEx({}); setExPending([]); setExFailed([]);
+      void fetchExplanations(r, r.items, {}, []); // while she confirms her readings
       tutor.say(t(lang, 'confirmSay'), { speak: true });
     } catch (e) {
       const { key, parent } = errorKey(e);
@@ -61,6 +84,7 @@ export const Check = () => {
       : items;
     tutor.think(false);
     setRes({ ...res, items: marked }); setPhase('done');
+    void fetchExplanations(res, marked, ex, exPending); // readings she corrected into a mistake
     const toSave = homeworkAttempts({ ...res, items: marked }); // saved after confirmation (SPEC §4.1)
     if (toSave.length) void saveAttempts(toSave).catch(() => undefined);
     const req = practiceFromCheck({ ...res, items: marked });
@@ -68,7 +92,12 @@ export const Check = () => {
     tutor.say(t(lang, allRight(marked) ? 'allRight' : 'someWrong'), { speak: true });
   };
 
-  const explain = (it: GradedItem, l: Lang) => tutor.say(explainText(it, l), { speak: true, lang: l });
+  const explain = async (it: GradedItem, l: Lang) => {
+    const got = it.explain_zh || it.explain_en || !res ? {} : await fetchExplanations(res, [it], ex, exPending);
+    const full = withExplanations([it], got)[0];
+    const text = explainText(full, l) || `${t(l, 'should')} ${it.correct_answer}`;
+    tutor.say(text, { speak: true, lang: l, key: listenKey(it, l) });
+  };
   const practice = (it: GradedItem) => res && navigate('/practice', { state: practiceSeed(res.subject, res.title, it) });
   const reset = () => { setPhoto(null); setRes(null); setPhase('pick'); setStatus(''); tutor.say(''); };
 
@@ -118,7 +147,8 @@ export const Check = () => {
             <div><h2>{t(lang, 'resultTitle')}</h2><div className="disp score">{t(lang, 'score', { a: score.right, b: score.total })}</div></div>
             {allRight(res.items) && <div className="stamp">{t(lang, 'stamp')}</div>}
           </div>
-          <ResultList items={res.items} subject={res.subject} lang={lang} onExplain={explain} onPractice={practice} />
+          <ResultList items={withExplanations(res.items, ex)} subject={res.subject} lang={lang} onExplain={(it, l) => void explain(it, l)} onPractice={practice}
+            speech={tutor.speech} pending={exPending} failed={exFailed} />
           <div className="row" style={{ marginTop: 16 }}><button className="btn" onClick={reset}>{t(lang, 'again')}</button></div>
         </>
       )}

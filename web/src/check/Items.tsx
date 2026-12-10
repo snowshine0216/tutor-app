@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { GradedItem } from '@tutor/shared';
 import { t, type Lang } from '../i18n';
-import { explainText, itemClass, markOf, needsHelp, showQuestion } from './view';
+import { exKey, explainText, itemClass, markOf, needsHelp, showQuestion } from './view';
+import { ListenButton, listenState, type Speech } from '../components/ListenButton';
 
 const Question = ({ items, i }: { items: GradedItem[]; i: number }) => (
   <div className="q">{showQuestion(items, i) ? items[i].question : ''}{items[i].part && <span className="part-tag">{items[i].part}</span>}</div>
@@ -28,15 +29,25 @@ export const ConfirmList = ({ items, lang, edits, onEdit }: {
 type ResultProps = {
   items: GradedItem[]; subject: 'math' | 'english'; lang: Lang;
   onExplain: (it: GradedItem, lang: Lang) => void; onPractice: (it: GradedItem) => void;
+  speech: Speech; pending: readonly string[]; failed: readonly string[]; // D27 / D33
 };
 
-const ResultItem = ({ it, i, items, subject, lang, onExplain, onPractice }: ResultProps & { it: GradedItem; i: number }) => {
+// One read-aloud key per item and language, shared with Check.tsx.
+export const listenKey = (it: GradedItem, l: Lang) => `${exKey(it)}|${l}`;
+
+const ResultItem = ({ it, i, items, subject, lang, onExplain, onPractice, speech, pending, failed }: ResultProps & { it: GradedItem; i: number }) => {
   const [shown, setShown] = useState<Lang | null>(null);
   const explainLang: Lang = subject === 'english' ? 'en' : lang;
   const open = (l: Lang) => { setShown(l); onExplain(it, l); };
   const hint = shown === 'en' ? it.hint_en || it.hint_zh : it.hint_zh || it.hint_en;
   const cls = itemClass(it, true);
   const help = needsHelp(it);
+  const waiting = pending.includes(exKey(it));
+  const listen = (l: Lang, label: string, primary = false) => (
+    <ListenButton state={listenState(speech, listenKey(it, l), waiting)} label={label} primary={primary}
+      loading={t(lang, 'preparing')} playing={t(lang, 'speaking')} onClick={() => open(l)} />
+  );
+  const text = shown ? explainText(it, shown) : '';
   return (
     <div className={`it ${cls}`}>
       <div className="mark" aria-label={{ ok: '对', bad: '错', blank: '没写', unsure: '不确定', '': '' }[cls]}>{markOf(it)}</div>
@@ -51,16 +62,17 @@ const ResultItem = ({ it, i, items, subject, lang, onExplain, onPractice }: Resu
         {help && (
           <>
             <div className="row" style={{ marginTop: 8 }}>
-              <button className="btn sm pri" onClick={() => open(explainLang)}>{t(lang, 'listen')}</button>
-              {subject === 'english' && <button className="btn sm" onClick={() => open('zh')}>{t(lang, 'listenZh')}</button>}
+              {listen(explainLang, t(lang, 'listen'), true)}
+              {subject === 'english' && listen('zh', t(lang, 'listenZh'))}
               <button className="btn sm" onClick={() => onPractice(it)}>{t(lang, 'practiceThis')}</button>
             </div>
-            {shown && (
+            {shown && (text || hint) && (
               <div className="ex" key={`${i}-${shown}`}>
-                {explainText(it, shown)}
+                {text}
                 {hint && <div className="note">{t(lang, 'hint')}：{hint}</div>}
               </div>
             )}
+            {shown && !text && !waiting && failed.includes(exKey(it)) && <div className="note">{t(lang, 'explainFailed')}</div>}
           </>
         )}
       </div>

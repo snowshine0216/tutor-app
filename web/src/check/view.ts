@@ -79,3 +79,25 @@ export const practiceFromCheck = (r: { subject: 'math' | 'english'; title: strin
     mistakes: wrong.slice(0, 10).map(({ question, student, correct }) => ({ question, student, correct })),
   };
 };
+
+// D27: explanations come from /api/explain after the marks, keyed by the reading so an edited answer gets a new one.
+export type Explanation = { explain_zh?: string; explain_en?: string; hint_zh?: string; hint_en?: string };
+export type Explanations = Readonly<Record<string, Explanation>>;
+
+export const exKey = (it: GradedItem): string => JSON.stringify([it.n ?? '', it.part ?? '', it.question, it.student_answer.trim(), it.correct_answer]);
+
+export const toExplain = (items: readonly GradedItem[], have: Explanations, pending: readonly string[]): GradedItem[] => {
+  const seen = new Set([...Object.keys(have), ...pending]);
+  return items.filter((it) => {
+    const k = exKey(it);
+    if (!needsHelp(it) || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+};
+
+export const explainInput = (it: GradedItem) =>
+  ({ question: it.question, student: it.student_answer, correct: it.correct_answer, ...(it.part ? { part: it.part } : {}) });
+
+export const withExplanations = (items: readonly GradedItem[], have: Explanations): GradedItem[] =>
+  items.map((it) => { const e = have[exKey(it)]; return e ? { ...it, ...e } : it; });
