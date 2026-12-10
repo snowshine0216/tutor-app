@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toggleChoice, itemRows, fmtCost, fmtSec, sameChoice } from './view';
+import { toggleChoice, itemRows, fmtCost, fmtSec, sameChoice, truthFromColumn, setAnswer, fmtPct } from './view';
 
 describe('toggleChoice', () => {
   it('adds a missing choice and removes a present one, without mutating', () => {
@@ -31,4 +31,18 @@ describe('formatting', () => {
   it('shows USD costs in both currencies', () => expect(fmtCost(0.0014, 'USD', 7.1)).toBe('$0.00140 · ¥0.0099'));
   it('shows CNY costs in both currencies', () => expect(fmtCost(0.71, 'CNY', 7.1)).toBe('¥0.7100 · $0.10000'));
   it('seconds with one decimal', () => expect(fmtSec(4234)).toBe('4.2 s'));
+});
+
+describe('ground truth editing', () => {
+  const col = { ok: true, items: [{ n: 1, question: '8+5=', student_answer: '12' }, { question: '9○6+4', student_answer: '>' }] };
+  it('truthFromColumn pre-fills from a model reading, numbering by position when n is absent', () => {
+    expect(truthFromColumn(col as never)).toEqual([{ n: 1, question: '8+5=', answer: '12' }, { n: 2, question: '9○6+4', answer: '>' }]);
+  });
+  it('truthFromColumn of a failed column is empty', () => expect(truthFromColumn({ ok: false } as never)).toEqual([]));
+  it('setAnswer replaces one answer without mutating', () => {
+    const t = [{ n: 1, answer: '12' }, { n: 2, answer: '>' }];
+    expect(setAnswer(t, 2, '<')).toEqual([{ n: 1, answer: '12' }, { n: 2, answer: '<' }]);
+    expect(t[1].answer).toBe('>');
+  });
+  it('fmtPct rounds to whole percent', () => expect(fmtPct(0.666)).toBe('67%'));
 });

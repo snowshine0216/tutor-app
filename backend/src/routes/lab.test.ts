@@ -56,3 +56,44 @@ describe('GET /api/brain/models', () => {
     });
   });
 });
+
+describe('Lab fixtures and accuracy (T11)', () => {
+  const tmpSetup = async () => {
+    const { mkdtempSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const db = openDb(':memory:');
+    const providers = { deepseek: fakeProvider([reply('>')]), qwen: fakeProvider([reply('<')], 'qwen3.8-flash') };
+    const deps: AppDeps = {
+      config: { ...loadConfig({}), dataDir: mkdtempSync(join(tmpdir(), 'labr-')) }, db,
+      brainFor: () => ({ missing: 'X' }),
+      pickBrain: (c) => ({ provider: providers[c.provider], effort: c.effort }),
+    };
+    return { db, app: await buildServer(deps) };
+  };
+  const truth = [{ n: 1, question: '9 ○ 6+4', answer: '<' }];
+
+  it('saves a fixture, runs it by id, scores each column and stores accuracy; stats aggregate the runs', async () => {
+    const { db, app } = await tmpSetup();
+    const saved = await app.inject({ method: 'POST', url: '/api/lab/fixtures', payload: { image: 'AAA', mime: 'image/jpeg', subject: 'math', truth } });
+    expect(saved.statusCode).toBe(200);
+    const { id } = saved.json();
+    expect((await app.inject({ method: 'GET', url: '/api/lab/fixtures' })).json().fixtures).toHaveLength(1);
+
+    const run = await app.inject({ method: 'POST', url: '/api/lab/run', payload: { fixtureId: id, runs } });
+    expect(run.statusCode).toBe(200);
+    expect(run.json().columns.map((c: { score: { accuracy: number } }) => c.score.accuracy)).toEqual([0, 1]);
+    expect(listLabRuns(db, { runId: run.json().runId }).map((r) => [r.fixtureId, r.accuracy])).toEqual([[id, 0], [id, 1]]);
+
+    const stats = (await app.inject({ method: 'GET', url: '/api/lab/stats' })).json().stats;
+    expect(stats.map((s: { model: string; accuracy: number }) => [s.model, s.accuracy])).toEqual([['deepseek-flash', 0], ['qwen3.8-flash', 1]]);
+  });
+  it('404 for an unknown fixture; 400 with neither image nor fixtureId; delete works', async () => {
+    const { app } = await tmpSetup();
+    expect((await app.inject({ method: 'POST', url: '/api/lab/run', payload: { fixtureId: 'nope', runs } })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'POST', url: '/api/lab/run', payload: { runs } })).statusCode).toBe(400);
+    const { id } = (await app.inject({ method: 'POST', url: '/api/lab/fixtures', payload: { image: 'AAA', truth } })).json();
+    expect((await app.inject({ method: 'DELETE', url: `/api/lab/fixtures/${id}` })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: '/api/lab/fixtures' })).json().fixtures).toEqual([]);
+  });
+});

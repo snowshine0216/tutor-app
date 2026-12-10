@@ -6,17 +6,48 @@ import { BRAIN_MODELS } from '../brain/registry';
 import { EFFORTS } from '../brain/types';
 import { newId } from '../brain/call';
 import { recordUsage } from '../usage/ledger';
-import { runLab } from '../lab/run';
+import { runLab, type LabColumn } from '../lab/run';
 import { disagreements } from '../lab/compare';
-import { saveLabRuns } from '../lab/store';
+import { listFixtureRuns, saveLabRuns } from '../lab/store';
+import { aggregate, scoreRun, type TruthItem } from '../lab/score';
+import { deleteFixture, getFixture, listFixtures, saveFixture } from '../lab/fixtures';
 import { sendError } from './grade';
 
+const subject = z.enum(['auto', 'math', 'english']).default('auto');
 const choice = z.object({ provider: z.enum(['deepseek', 'qwen']), effort: z.enum(['off', 'low', 'medium', 'high']) });
 const runBody = z.object({
-  image: z.string().min(1), mime: z.string().default('image/jpeg'),
-  subject: z.enum(['auto', 'math', 'english']).default('auto'),
+  image: z.string().min(1).optional(), mime: z.string().default('image/jpeg'), subject,
+  fixtureId: z.string().optional(),
   runs: z.array(choice).min(1).max(8),
+}).refine((b) => b.image || b.fixtureId, { message: 'image or fixtureId is required' });
+const truthItem = z.object({ n: z.number().int(), question: z.string().optional(), answer: z.string() });
+const fixtureBody = z.object({
+  image: z.string().min(1), mime: z.string().default('image/jpeg'), subject,
+  truth: z.array(truthItem).min(1).max(30), note: z.string().max(200).optional(),
 });
+
+type Photo = { image: string; mime: string; subject: z.infer<typeof subject>; truth?: TruthItem[]; fixtureId: string | null };
+type RunBody = z.infer<typeof runBody>;
+
+const photoFor = (deps: AppDeps, b: RunBody): Photo | null => {
+  if (!b.fixtureId) return { image: b.image ?? '', mime: b.mime, subject: b.subject, fixtureId: null };
+  const f = getFixture(deps.db, b.fixtureId);
+  return f && { image: f.image, mime: f.mime, subject: f.subject as Photo['subject'], truth: f.truth, fixtureId: f.id };
+};
+
+const withScore = (truth?: TruthItem[]) => (c: LabColumn) =>
+  truth ? { ...c, score: scoreRun(truth, c.ok ? c.items : []) } : c;
+
+const runPhoto = async (deps: AppDeps, p: Photo, runs: RunBody['runs']) => {
+  const runId = newId();
+  const now = () => new Date();
+  const columns = (await runLab(
+    { pick: deps.pickBrain, record: (r) => recordUsage(deps.db, r), now },
+    { runId, image: { mime: p.mime, base64: p.image }, subject: p.subject, choices: runs },
+  )).map(withScore(p.truth));
+  saveLabRuns(deps.db, { runId, ts: now().getTime(), fixtureId: p.fixtureId, columns });
+  return { runId, fixtureId: p.fixtureId, columns, disagree: disagreements(columns) };
+};
 
 export const labRoutes = (app: FastifyInstance, deps: AppDeps) => {
   app.get('/api/brain/models', async () => {
@@ -26,14 +57,20 @@ export const labRoutes = (app: FastifyInstance, deps: AppDeps) => {
   app.post('/api/lab/run', async (req, reply) => {
     try {
       const body = runBody.parse(req.body);
-      const runId = newId();
-      const now = () => new Date();
-      const columns = await runLab(
-        { pick: deps.pickBrain, record: (r) => recordUsage(deps.db, r), now },
-        { runId, image: { mime: body.mime, base64: body.image }, subject: body.subject, choices: body.runs },
-      );
-      saveLabRuns(deps.db, { runId, ts: now().getTime(), fixtureId: null, columns });
-      return { runId, columns, disagree: disagreements(columns) };
+      const photo = photoFor(deps, body);
+      return photo ? await runPhoto(deps, photo, body.runs) : reply.code(404).send({ code: 'not_found' });
     } catch (e) { return sendError(reply, e); }
   });
+  app.get('/api/lab/fixtures', async () => ({ fixtures: listFixtures(deps.db) }));
+  app.post('/api/lab/fixtures', async (req, reply) => {
+    try {
+      const body = fixtureBody.parse(req.body);
+      return { id: saveFixture(deps.db, deps.config.dataDir, body, { id: newId(), ts: Date.now() }).id };
+    } catch (e) { return sendError(reply, e); }
+  });
+  app.delete<{ Params: { id: string } }>('/api/lab/fixtures/:id', async (req) => {
+    deleteFixture(deps.db, req.params.id);
+    return { ok: true };
+  });
+  app.get('/api/lab/stats', async () => ({ stats: aggregate(listFixtureRuns(deps.db)) }));
 };

@@ -29,3 +29,13 @@ export const fmtCost = (cost: number, currency: 'USD' | 'CNY', fx: number): stri
   currency === 'USD' ? `${usd(cost)} · ${cny(cost * fx)}` : `${cny(cost)} · ${usd(cost / fx)}`;
 
 export const fmtSec = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
+
+export type TruthItem = { n: number; question?: string; answer: string };
+
+export const truthFromColumn = (c: Col): TruthItem[] =>
+  c.ok ? (c.items ?? []).map((it, i) => ({ n: it.n ?? i + 1, question: it.question ?? '', answer: it.student_answer ?? '' })) : [];
+
+export const setAnswer = <T extends TruthItem>(truth: readonly T[], n: number, answer: string): T[] =>
+  truth.map((t) => (t.n === n ? { ...t, answer } : t));
+
+export const fmtPct = (x: number): string => `${Math.round(x * 100)}%`;

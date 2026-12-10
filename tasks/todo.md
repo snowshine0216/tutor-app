@@ -94,7 +94,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
   - Files: `backend/src/lab/run.ts(+test)`, `backend/src/routes/lab.ts`, `web/src/pages/Lab.tsx`, `web/src/api.ts`.
   - Deps: T9.
 
-- [ ] **T11 Lab: ground truth + accuracy** (M)
+- [x] **T11 Lab: ground truth + accuracy** (M) — verified via API 2026-12-10: synthetic fixture saved, rerun scored Qwen off 100%, DeepSeek off 80%
   - Save fixture (photo + typed true answers) to `backend/data/lab/`; `score.ts` (pure, normalized exact match per item); runs on fixtures store accuracy; aggregate table model × effort → accuracy, avg latency, avg cost.
   - Accept: score tests (item count mismatch, normalization of 十三/13, spacing, punctuation); manual: save 1 fixture, rerun, see accuracy.
   - Verify: `npm test`; manual.

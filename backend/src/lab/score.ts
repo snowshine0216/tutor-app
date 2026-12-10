@@ -1,0 +1,44 @@
+// Pure: score a model's readings against the parent's ground truth, and aggregate fixture runs.
+import { readingKey } from './compare';
+
+export type TruthItem = { n: number; question?: string; answer: string };
+type Reading = { n?: number; question?: string; student_answer: string };
+export type ItemScore = { n: number; expected: string; got: string | null; ok: boolean };
+export type RunScore = { correct: number; total: number; accuracy: number; extra: number; items: ItemScore[] };
+
+export const scoreRun = (truth: readonly TruthItem[], items: readonly Reading[]): RunScore => {
+  const got = new Map(items.map((it, i) => [it.n ?? i + 1, it.student_answer] as const));
+  const scored = truth.map((t) => {
+    const g = got.get(t.n) ?? null;
+    return { n: t.n, expected: t.answer, got: g, ok: g !== null && readingKey(g) === readingKey(t.answer) };
+  });
+  const correct = scored.filter((s) => s.ok).length;
+  const known = new Set(truth.map((t) => t.n));
+  return {
+    correct, total: truth.length, accuracy: truth.length ? correct / truth.length : 0,
+    extra: [...got.keys()].filter((n) => !known.has(n)).length, items: scored,
+  };
+};
+
+type RunRow = { model: string; effort: string; accuracy: number | null; latencyMs: number; cost: number; currency: string; ok: boolean };
+export type Stat = { model: string; effort: string; runs: number; failed: number; accuracy: number; latencyMs: number; cost: number; currency: string };
+
+const EFFORT_ORDER = ['off', 'low', 'medium', 'high'];
+const avg = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+
+const statOf = (rows: readonly RunRow[]): Stat => {
+  const ok = rows.filter((r) => r.ok);
+  return {
+    model: rows[0].model, effort: rows[0].effort, runs: rows.length, failed: rows.length - ok.length,
+    accuracy: avg(rows.map((r) => (r.ok ? r.accuracy ?? 0 : 0))),
+    latencyMs: avg(ok.map((r) => r.latencyMs)), // failures have no meaningful latency
+    cost: avg(rows.map((r) => r.cost)), // failed attempts still cost money
+    currency: rows[0].currency,
+  };
+};
+
+export const aggregate = (rows: readonly RunRow[]): Stat[] => {
+  const groups = Map.groupBy(rows, (r) => `${r.model}\u0000${r.effort}`);
+  return [...groups.values()].map(statOf).sort((a, b) =>
+    a.model.localeCompare(b.model) || EFFORT_ORDER.indexOf(a.effort) - EFFORT_ORDER.indexOf(b.effort));
+};

@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react';
-import { ApiError, getModels, runLab, type LabResponse, type ModelInfo, type Subject } from '../api';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ApiError, deleteFixture, getLabStats, getModels, listFixtures, runLab,
+  type Fixture, type LabResponse, type ModelInfo, type Stat, type Subject,
+} from '../api';
 import { shrinkPhoto, type Photo } from '../photo';
 import { sameChoice, toggleChoice, type Choice, type Effort } from '../lab/view';
-import { EFFORT_ZH, Items, Summary } from '../lab/LabTables';
+import { EFFORT_ZH, Items, Summary, colName } from '../lab/LabTables';
+import { TruthEditor } from '../lab/TruthEditor';
+import { Fixtures } from '../lab/Fixtures';
 
 const EFFORTS: readonly Effort[] = ['off', 'low', 'medium', 'high'];
 const DEFAULT_CHOICES: Choice[] = [{ provider: 'qwen', effort: 'low' }, { provider: 'deepseek', effort: 'low' }];
@@ -40,20 +45,36 @@ export const Lab = () => {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<LabResponse | null>(null);
   const [error, setError] = useState('');
+  const [fixtures, setFixtures] = useState<Fixture[]>([]);
+  const [stats, setStats] = useState<Stat[]>([]);
 
-  useEffect(() => { getModels().then((r) => setModels(r.models)).catch((e) => setError(errorText(e))); }, []);
+  const refresh = useCallback(() => {
+    listFixtures().then((r) => setFixtures(r.fixtures)).catch(() => undefined);
+    getLabStats().then((r) => setStats(r.stats)).catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    getModels().then((r) => setModels(r.models)).catch((e) => setError(errorText(e)));
+    refresh();
+  }, [refresh]);
 
   const onFile = async (f?: File) => {
     if (!f) return;
     setResult(null);
     setPhoto(await shrinkPhoto(f));
   };
-  const run = async () => {
-    if (!photo || !choices.length) return;
+  const go = async (req: Parameters<typeof runLab>[0]) => {
+    if (!choices.length) return;
     setBusy(true); setError('');
-    try { setResult(await runLab({ image: photo.base64, mime: photo.mime, subject, runs: choices })); }
+    try { setResult(await runLab(req)); refresh(); }
     catch (e) { setError(errorText(e)); }
     finally { setBusy(false); }
+  };
+  const run = () => photo && go({ image: photo.base64, mime: photo.mime, subject, runs: choices });
+  const runFixture = (fixtureId: string) => { setPhoto(null); go({ fixtureId, runs: choices }); };
+  const remove = async (id: string) => {
+    if (!window.confirm('删除这份标准答案和照片？')) return;
+    await deleteFixture(id).catch(() => undefined);
+    refresh();
   };
 
   return (
@@ -76,8 +97,13 @@ export const Lab = () => {
           <Summary cols={result.columns} models={models} fx={FX} />
           <h3>逐题对比{result.disagree.length ? `（${result.disagree.length} 题不一致）` : '（全部一致）'}</h3>
           <Items cols={result.columns} models={models} disagree={result.disagree} />
+          {photo && !result.fixtureId && (
+            <TruthEditor key={result.runId} result={result} photo={photo} subject={subject}
+              labels={result.columns.map((c) => colName(c, models))} onSaved={refresh} />
+          )}
         </>
       )}
+      <Fixtures fixtures={fixtures} stats={stats} models={models} fx={FX} busy={busy} onRun={runFixture} onDelete={remove} />
     </section>
   );
 };

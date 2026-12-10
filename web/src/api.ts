@@ -1,6 +1,6 @@
 // Thin fetch client for the backend API. No keys ever reach the browser.
 import type { GradedItem } from '@tutor/shared';
-import type { Choice, Effort, Provider } from './lab/view';
+import type { Choice, Effort, Provider, TruthItem } from './lab/view';
 
 export type ApiErrorBody = { code?: string; message?: string; missing?: string };
 export class ApiError extends Error {
@@ -20,11 +20,23 @@ export type ModelInfo = { id: Provider; model: string; label: string; available:
 export const getModels = () => call<{ efforts: Effort[]; models: ModelInfo[] }>('/api/brain/models');
 
 type Spend = { inputTokens: number; outputTokens: number; reasoningTokens: number; cost: number; currency: 'USD' | 'CNY'; latencyMs: number };
-export type LabColumn = Choice & Spend & { model: string } & (
+export type ItemScore = { n: number; expected: string; got: string | null; ok: boolean };
+export type RunScore = { correct: number; total: number; accuracy: number; extra: number; items: ItemScore[] };
+export type LabColumn = Choice & Spend & { model: string; score?: RunScore } & (
   | { ok: true; subject: 'math' | 'english'; title: string; items: GradedItem[] }
   | { ok: false; code: string; message: string; missing?: string }
 );
-export type LabResponse = { runId: string; columns: LabColumn[]; disagree: number[] };
+export type LabResponse = { runId: string; fixtureId: string | null; columns: LabColumn[]; disagree: number[] };
 export type Subject = 'auto' | 'math' | 'english';
 
-export const runLab = (b: { image: string; mime: string; subject: Subject; runs: Choice[] }) => post<LabResponse>('/api/lab/run', b);
+export const runLab = (b: { image?: string; mime?: string; subject?: Subject; fixtureId?: string; runs: Choice[] }) =>
+  post<LabResponse>('/api/lab/run', b);
+
+export type Fixture = { id: string; ts: number; subject: string; note: string | null; truth: TruthItem[] };
+export const listFixtures = () => call<{ fixtures: Fixture[] }>('/api/lab/fixtures');
+export const saveFixture = (b: { image: string; mime: string; subject: Subject; truth: TruthItem[]; note?: string }) =>
+  post<{ id: string }>('/api/lab/fixtures', b);
+export const deleteFixture = (id: string) => call<{ ok: true }>(`/api/lab/fixtures/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+export type Stat = { model: string; effort: Effort; runs: number; failed: number; accuracy: number; latencyMs: number; cost: number; currency: 'USD' | 'CNY' };
+export const getLabStats = () => call<{ stats: Stat[] }>('/api/lab/stats');

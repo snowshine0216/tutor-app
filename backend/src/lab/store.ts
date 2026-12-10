@@ -1,18 +1,20 @@
 import type { Db } from '../store/db';
 import type { LabColumn } from './run';
 
+export type ScoredColumn = LabColumn & { score?: { accuracy: number } };
+
 export type LabRunRow = {
   id: string; ts: number; fixtureId: string | null; provider: string; model: string; effort: string;
   items: unknown[] | null; accuracy: number | null; latencyMs: number; cost: number; currency: string; ok: boolean; error: string | null;
 };
 
-const toParams = (runId: string, ts: number, fixtureId: string | null) => (c: LabColumn, i: number) => [
+const toParams = (runId: string, ts: number, fixtureId: string | null) => (c: ScoredColumn, i: number) => [
   `${runId}:${i}`, ts, fixtureId, c.provider, c.model, c.effort,
-  c.ok ? JSON.stringify(c.items) : null, null, c.latencyMs, c.cost, c.currency, c.ok ? 1 : 0,
+  c.ok ? JSON.stringify(c.items) : null, c.score?.accuracy ?? null, c.latencyMs, c.cost, c.currency, c.ok ? 1 : 0,
   c.ok ? null : `${c.code}: ${c.message}`,
 ];
 
-export const saveLabRuns = (db: Db, run: { runId: string; ts: number; fixtureId: string | null; columns: readonly LabColumn[] }): void => {
+export const saveLabRuns = (db: Db, run: { runId: string; ts: number; fixtureId: string | null; columns: readonly ScoredColumn[] }): void => {
   const stmt = db.prepare(`INSERT INTO lab_runs (id, ts, fixture_id, provider, model, effort, items_json, accuracy,
     latency_ms, cost, currency, ok, error) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   run.columns.map(toParams(run.runId, run.ts, run.fixtureId)).forEach((p) => stmt.run(...p));
@@ -34,3 +36,6 @@ export const listLabRuns = (db: Db, q: { runId?: string; limit?: number } = {}):
     : db.prepare(`SELECT * FROM lab_runs ORDER BY ts DESC, id ASC LIMIT ?`).all(q.limit ?? 100);
   return (rows as Raw[]).map(fromRow);
 };
+
+export const listFixtureRuns = (db: Db): LabRunRow[] =>
+  (db.prepare('SELECT * FROM lab_runs WHERE fixture_id IS NOT NULL ORDER BY ts DESC').all() as Raw[]).map(fromRow);

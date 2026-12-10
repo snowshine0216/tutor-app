@@ -3,9 +3,9 @@
 ## Active work
 
 - Goal and accepted scope: 喵老师 v1 web tutor — `docs/SPEC.md` (approved 2026-12-10 with `tasks/plan.md`, `tasks/todo.md`).
-- Spec and ticket links: `docs/SPEC.md`, `tasks/plan.md`, `tasks/todo.md` (T1–T9 ticked), vendor docs `docs/vendor/`.
+- Spec and ticket links: `docs/SPEC.md`, `tasks/plan.md`, `tasks/todo.md` (T1–T11 ticked), vendor docs `docs/vendor/`.
 - Integration branch and current commit: `feat/tutor-v1` (from `spec/tutor-v1`); last commit: T9 (see `git log`).
-- Ready: T10 Lab runs (T9 grade/regrade API done: `POST /api/grade`, `POST /api/regrade`). Blocked: none. Owner: Claude (single agent, no worktrees).
+- Ready: T12 Settings. At Checkpoint C (parent runs 2–3 real worksheets in the Lab at `/parent/lab` and saves ground truth). Blocked: none. Owner: Claude (single agent, no worktrees).
 
 ## Evidence and decisions
 
@@ -13,7 +13,13 @@
   T4 Seeduplex spike (live session OK, tool call `check_homework` fired; frames in
   `backend/src/voice/seeduplex/__fixtures__/spike-session.jsonl`), T5 cost engine (DeepSeek peak, CNY voice; spike turns
   ¥0.10044 / ¥0.15592), T6 brain core, T7/T8 shared OpenAI-compatible adapter.
-- Verification: `npm test` (backend 97, shared 49, web 2 passing), `npm run typecheck` clean, as of `aabe5a5`.
+- T10/T11 Lab: `POST /api/lab/run` (image or fixtureId, parallel, purpose=lab, scored when a fixture), `GET/POST/DELETE /api/lab/fixtures`,
+  `GET /api/lab/stats`, `GET /api/brain/models`; Lab page `web/src/pages/Lab.tsx` + `web/src/lab/*`. Page not yet seen in a
+  browser (Chrome extension offline); API flow verified live.
+- Live Lab runs on the synthetic sheet: effort low — Qwen 19.8 s / $0.00082 (reasoning 637 tok), DeepSeek 16.5 s / $0.0023
+  (reasoning 2588 tok, item 4 read with 0.35 confidence → would be confirmed); effort off fixture rerun — Qwen 100% 18.5 s,
+  DeepSeek 80% 4.0 s (item 4 blank). Synthetic fixture kept in `backend/data/lab/`.
+- Verification: `npm test` (shared 53, backend 133, web 12), `npm run typecheck` clean, `npm run build -w @tutor/web` OK.
 - Live smoke on synthetic worksheet (`backend/data/spike/worksheet.jpg`, effort off):
   - DeepSeek Flash: 4.2 s, 1150 in / 892 out, $0.0014 (peak). **Misread item 4 ">" as "<" with confidence 0.85.**
   - Qwen 3.8 Flash: 11.6 s, 1560 in / 1027 out, all 5 readings right.
@@ -24,20 +30,20 @@
 
 ## Known gaps and questions (need parent)
 
-1. **DashScope key is China mainland (Beijing)**: 401 on the intl endpoint, 200 on `https://dashscope.aliyuncs.com/compatible-mode/v1`.
-   Choice: keep Beijing (add `DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1` to `.env`, price row
-   must switch to Beijing pricing) or create a Singapore key. Beijing row on the pricing page: $0.113 in / $0.382 out per 1M (page prints $ for every region; parent to confirm currency in console).
-2. DeepSeek's ">"/"<" misread at 0.85 confidence suggests raising the confirm threshold for compare items or defaulting
-   grading effort higher — decide after Lab data (T10/T11).
-3. Unknown whether DeepSeek `completion_tokens` includes reasoning tokens — check a Lab run at effort low.
+1. RESOLVED: Qwen defaults to the Beijing endpoint with Beijing prices ($0.113 / $0.382); parent still to confirm USD vs CNY
+   in the Bailian console. Qwen is the grading default, DeepSeek the practice default (`backend/src/brain/defaults.ts`).
+2. Grading latency: Qwen takes 12–20 s per sheet (DeepSeek off ≈ 4 s). Decide grading effort (off vs low) from real-sheet
+   Lab data; the Check page needs a good waiting animation either way.
+3. RESOLVED: both providers include reasoning tokens inside completion/output tokens (DeepSeek low: out 3490 incl. 2588
+   reasoning), so cost = output tokens × output rate is right; no double counting.
 
 ## Resume
 
-- Remaining work in dependency order: T10 Lab runs → T11 Lab ground truth → T12 Settings →
+- Remaining work in dependency order: T12 Settings →
   T13 Costs → T14 Check → T15 Practice → T16 print → T17 Dashboard → T18 voice relay → T19 Talk page → T20 voice tools →
   T21 iPad HTTPS → T22 review + PR.
 - Environment facts: `.env` at repo root with DOUBAO_API_KEY, DEEPSEEK_API_KEY, DASHSCOPE_API_KEY (+ optional
   DASHSCOPE_BASE_URL). Node 24, `ve` CLI installed globally. Test assets (git-ignored): `backend/data/spike/{q1,q2}.wav`,
   `worksheet.jpg` (generator script was in the session scratchpad; regenerate with Pillow if lost).
-- Brain selection lives in `backend/src/main.ts` `brainFor` (DeepSeek, effort low/off) until T12 Settings replaces it.
-- Exact next command or action: implement T10 per `tasks/todo.md` (start with `backend/src/lab/run.test.ts`).
+- Brain selection: `pickBrain(config, DEFAULT_BRAIN[slot])` in `backend/src/main.ts` until T12 Settings replaces it; Lab FX is a constant 7.1 in `web/src/pages/Lab.tsx` until T12.
+- Exact next command or action: implement T12 per `tasks/todo.md` (start with `backend/src/settings/schema.test.ts`).
