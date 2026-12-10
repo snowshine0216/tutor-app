@@ -29,3 +29,23 @@ describe('usage API', () => {
     expect(rows.map((r: { cost: number }) => r.cost)).toEqual([0.001, 0.002]);
   });
 });
+
+describe('GET /api/usage/calls and /api/usage/facets (D34)', () => {
+  it('pages with total and filters', async () => {
+    const app = await setup();
+    const p = (await app.inject({ method: 'GET', url: '/api/usage/calls?page=2&size=2' })).json();
+    expect(p).toMatchObject({ total: 3, page: 2, size: 2 });
+    expect(p.rows.map((r: { cost: number }) => r.cost)).toEqual([0.004]);
+    expect((await app.inject({ method: 'GET', url: '/api/usage/calls?purpose=practice' })).json().total).toBe(0);
+    expect((await app.inject({ method: 'GET', url: '/api/usage/calls?ok=true&model=deepseek-flash&kind=brain' })).json().total).toBe(3);
+  });
+  it('400 on a bad page, size, day or kind', async () => {
+    const app = await setup();
+    for (const q of ['page=0', 'size=500', 'from=12/10', 'kind=fax', 'ok=maybe']) {
+      expect((await app.inject({ method: 'GET', url: `/api/usage/calls?${q}` })).statusCode).toBe(400);
+    }
+  });
+  it('facets list the models and purposes for the filter menus', async () => {
+    expect((await (await setup()).inject({ method: 'GET', url: '/api/usage/facets' })).json()).toEqual({ models: ['deepseek-flash'], purposes: ['grade'] });
+  });
+});

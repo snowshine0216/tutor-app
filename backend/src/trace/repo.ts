@@ -6,12 +6,14 @@ type Raw = Record<string, unknown>;
 
 const metaOf = (r: Raw): Meta => (typeof r.meta === 'string' ? JSON.parse(r.meta) as Meta : {});
 
-const summaryOf = (r: Raw) => {
+export const summaryOf = (r: Raw) => {
   const m = metaOf(r);
   return {
     id: r.id as number, ts: r.ts as number, kind: r.kind as string, provider: r.provider as string, model: r.model as string,
     effort: (r.effort as string | null) ?? '', purpose: r.purpose as string, ref: (r.ref as string | null) ?? '',
-    inputTokens: r.input_tokens as number, outputTokens: r.output_tokens as number, reasoningTokens: r.reasoning_tokens as number,
+    inputTokens: r.input_tokens as number, cachedInputTokens: r.cached_input_tokens as number,
+    outputTokens: r.output_tokens as number, reasoningTokens: r.reasoning_tokens as number,
+    inputAudioTokens: r.input_audio_tokens as number, outputAudioTokens: r.output_audio_tokens as number,
     cost: r.cost as number, currency: r.currency as string, latencyMs: (r.latency_ms as number | null) ?? 0,
     ok: r.ok === 1, error: (r.error as string | null) ?? '', hasPrompt: Boolean(m.prompt), imageCount: m.images?.length ?? 0,
   };
