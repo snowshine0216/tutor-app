@@ -25,15 +25,19 @@ export const Talk = () => {
     chat.start();
   };
 
-  // A photo she gives on her own is graded now and handed over when the tutor calls check_homework.
+  // Every photo (asked for or offered) is graded at once and handed to the current check_homework call.
+  // A result that lands after the chat ended, or after a newer photo was picked, is dropped.
   const [held, setHeld] = useState<Held>(null);
-  const offerPhoto = async (f?: File) => {
+  const photoSeq = useRef(0);
+  useEffect(() => { if (!live) { photoSeq.current += 1; setHeld(null); } }, [live]);
+  const givePhoto = async (f?: File) => {
     if (!f) return;
+    const mine = ++photoSeq.current;
     setHeld({ state: 'grading' });
     const reply = await gradeForTool(f);
+    if (mine !== photoSeq.current) return;
     setHeld(reply.ok ? { state: 'ready', reply } : { state: 'failed', reason: reply.reason });
   };
-  useEffect(() => { if (chat.phase === 'idle') setHeld(null); }, [chat.phase]);
   const step = photoNext(live ? chat.tools.photo?.callId ?? null : null, held);
   const { photoTaken, answerTool } = chat;
   const handOver = step.do === 'answer' ? step : null;
@@ -72,8 +76,10 @@ export const Talk = () => {
       </label>
       {chat.error && <p className="bad" role="alert">{chat.error}</p>}
       {status && <div className="status" role="status">{status}</div>}
-      {step.do === 'ask' && <PhotoAsk callId={step.callId} taken={photoTaken} answer={answerTool} />}
-      {step.do === 'offer' && live && <PhotoOffer onFile={(f) => void offerPhoto(f)} />}
+      {step.do === 'ask' && (
+        <PhotoAsk onFile={(f) => void givePhoto(f)} cancel={() => answerTool(step.callId, { ok: false, reason: 'cancelled' })} />
+      )}
+      {step.do === 'offer' && live && <PhotoOffer onFile={(f) => void givePhoto(f)} />}
       {chat.tools.sheet && <SheetView sheet={chat.tools.sheet} />}
       {chat.tools.practice && <PracticeView practice={chat.tools.practice} />}
       <ol className="captions" aria-live="polite">

@@ -12,7 +12,15 @@ describe('Talk page tool view', () => {
     const sent = toolsReduce(asked, { type: 'photoSent' });
     expect(sent.photo).toBeNull();
     expect(toolStatus(sent)).toMatch(/在看/);
-    expect(toolStatus(toolsReduce(sent, { type: 'toolDone', names: ['check_homework'] }))).toBe('');
+    expect(toolStatus(toolsReduce(sent, { type: 'toolDone', names: ['check_homework'], callIds: ['c1'] }))).toBe('');
+  });
+  it('finishing an older check_homework does not hide the photo request of a newer one', () => {
+    const v = run([
+      { type: 'tool', name: 'check_homework', callId: 'a' },
+      { type: 'tool', name: 'check_homework', callId: 'b' },
+      { type: 'toolDone', names: ['check_homework'], callIds: ['a'] },
+    ]);
+    expect(v.photo).toEqual({ callId: 'b' });
   });
   it('shows the marked sheet with readings still to confirm', () => {
     const v = run([{ type: 'show', view: 'sheet', subject: 'math', title: '口算', items: [], pending: [2] }]);
@@ -22,7 +30,7 @@ describe('Talk page tool view', () => {
     const v = run([
       { type: 'tool', name: 'make_practice', callId: 'p' },
       { type: 'show', view: 'practice', set },
-      { type: 'toolDone', names: ['make_practice'] },
+      { type: 'toolDone', names: ['make_practice'], callIds: ['p'] },
       { type: 'show', view: 'practiceMark', id: 1, verdict: { right: true } },
       { type: 'show', view: 'practiceMark', id: 2, verdict: { right: false, hint: 'h' } },
       { type: 'show', view: 'practiceMark', id: 3, verdict: { right: false, correct_answer: '8' } },

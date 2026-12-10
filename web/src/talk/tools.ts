@@ -12,7 +12,7 @@ export type ToolView = {
 type Verdict = { right?: boolean; hint?: string; correct_answer?: string; error?: string };
 export type ToolEvent =
   | { type: 'tool'; name: string; callId: string }
-  | { type: 'toolDone'; names: string[] }
+  | { type: 'toolDone'; names: string[]; callIds: string[] }
   | { type: 'photoSent' }
   | { type: 'ended' }
   | { type: 'show'; view: 'sheet'; subject: 'math' | 'english'; title: string; items: GradedItem[]; pending: number[] }
@@ -42,7 +42,8 @@ export const toolsReduce = (s: ToolView, ev: ToolEvent): ToolView => {
     return { ...s, busy, photo: ev.name === 'check_homework' ? { callId: ev.callId } : s.photo };
   }
   if (ev.type === 'toolDone' && 'names' in ev) {
-    return { ...s, busy: s.busy.filter((n) => !ev.names.includes(n)), photo: ev.names.includes('check_homework') ? null : s.photo };
+    const photo = s.photo && ev.callIds.includes(s.photo.callId) ? null : s.photo; // a newer request stays open
+    return { ...s, busy: s.busy.filter((n) => !ev.names.includes(n)), photo };
   }
   if (ev.type === 'photoSent') return { ...s, photo: null };
   if (ev.type === 'ended') return { ...s, busy: [], photo: null };

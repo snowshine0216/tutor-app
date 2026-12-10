@@ -1,4 +1,4 @@
-// The checked worksheet inside a voice session (pure). Unsure readings are confirmed out loud before any verdict
+// The checked worksheet inside a voice session (pure). Unsure readings and wrong answers are confirmed out loud before any verdict
 // (CLAUDE.md); every verdict comes from the calculator (shared/verify.ts), never from the voice model.
 import {
   equationTrue, homeworkAttempts, itemStatus, needsConfirm, norm, truthOf, verifyItem,
@@ -10,8 +10,11 @@ export type Sheet = SheetInput & { skipped: string[]; confirmed: readonly number
 
 export const newSheet = (g: SheetInput): Sheet => ({ ...g, items: g.items.map(verifyItem), skipped: g.skipped ?? [], confirmed: [] });
 
+// Waiting for her to confirm the reading: unsure readings, and every wrong answer — nothing is marked wrong
+// before the reading is confirmed (CLAUDE.md), however sure the model was.
+const unconfirmed = (it: GradedItem) => needsConfirm(it) || itemStatus(it) === 'wrong';
 export const pendingIds = (s: Sheet): Set<number> =>
-  new Set(s.items.flatMap((it, i) => (needsConfirm(it) && !s.confirmed.includes(i + 1) ? [i + 1] : [])));
+  new Set(s.items.flatMap((it, i) => (unconfirmed(it) && !s.confirmed.includes(i + 1) ? [i + 1] : [])));
 
 const readAs = (it: GradedItem) => it.student_answer.trim() || '（空着）';
 const explainOf = (it: GradedItem, subject: Subject) =>

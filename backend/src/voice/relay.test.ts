@@ -89,7 +89,7 @@ describe('relay voice tools', () => {
     await sleep(5);
     expect(f.raw).toHaveLength(1);
     expect(f.raw[0]).toMatchObject({ type: 'conversation.item.create', items: [{ call_id: 'k1', role: 'tool' }, { call_id: 'k2', role: 'tool' }] });
-    expect(b.json).toContainEqual({ type: 'toolDone', names: ['check_homework', 'get_learner_summary'] });
+    expect(b.json).toContainEqual({ type: 'toolDone', names: ['check_homework', 'get_learner_summary'], callIds: ['k1', 'k2'] });
     await r.onClose();
     expect(saved).toEqual([[expect.objectContaining({ question: '8+5=', right: true, worksheetId: 'w1' })]]);
   });
@@ -100,6 +100,40 @@ describe('relay voice tools', () => {
     await r.onClose();
     await sleep(5);
     expect(f.closed()).toBe(1);
+  });
+  it('a newer check_homework supersedes the one still waiting for a photo: the old call is answered at once', async () => {
+    const f = fakeVoice(); const b = browser();
+    const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools: toolDeps([]) });
+    f.emit().toolCalls?.([{ callId: 'a', name: 'check_homework', args: {} }]);
+    await sleep(5);
+    f.emit().toolCalls?.([{ callId: 'b', name: 'check_homework', args: {} }]);
+    await sleep(5);
+    expect(f.raw).toHaveLength(1);
+    expect(f.raw[0]).toMatchObject({ items: [{ call_id: 'a' }] });
+    expect(b.json).toContainEqual({ type: 'toolDone', names: ['check_homework'], callIds: ['a'] });
+    r.onText(JSON.stringify({ type: 'toolResult', callId: 'b', result: { ok: true, sheet } }));
+    await sleep(5);
+    expect(f.raw[1]).toMatchObject({ items: [{ call_id: 'b' }] });
+  });
+  it('two check_homework calls in one batch do not hold the reply for the photo timeout', async () => {
+    const f = fakeVoice(); const b = browser();
+    const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools: toolDeps([]) });
+    f.emit().toolCalls?.([{ callId: 'a', name: 'check_homework', args: {} }, { callId: 'b', name: 'check_homework', args: {} }]);
+    await sleep(5);
+    r.onText(JSON.stringify({ type: 'toolResult', callId: 'b', result: { ok: true, sheet } }));
+    await sleep(5);
+    expect(f.raw).toHaveLength(1);
+    expect(f.raw[0]).toMatchObject({ items: [{ call_id: 'a' }, { call_id: 'b' }] });
+  });
+  it('tool calls that arrive after the page left are not run (no paid practice call, no new photo wait)', async () => {
+    const f = fakeVoice(); const b = browser(); let made = 0;
+    const deps = { ...toolDeps([]), practice: async () => { made += 1; throw new Error('x'); } };
+    const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools: deps });
+    await r.onClose();
+    f.emit().toolCalls?.([{ callId: 'p', name: 'make_practice', args: { skill: '加法' } }]);
+    await sleep(5);
+    expect(made).toBe(0);
+    expect(b.json.filter((m) => m.type === 'tool')).toEqual([]);
   });
   it('a photo that never comes times out into an error result', async () => {
     const f = fakeVoice(); const b = browser();

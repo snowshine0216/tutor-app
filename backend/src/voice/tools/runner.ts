@@ -27,11 +27,12 @@ const photoReply = z.union([
   z.object({ ok: z.literal(false), reason: z.string() }),
 ]);
 const practiceArgs = z.object({ skill: z.string().trim().min(1).max(60), subject: subject.optional(), from_mistake: z.boolean().optional() });
-const recordArgs = z.object({ source: z.enum(['homework', 'practice']), id: z.coerce.number().int(), answer: z.coerce.string().max(200) });
+const recordArgs = z.object({ source: z.enum(['homework', 'practice']), id: z.coerce.number().int(), answer: z.union([z.string(), z.number()]).transform(String).pipe(z.string().max(200)) }); // a number is fine; null is not an answer
 
 const NO_PHOTO: Record<string, string> = {
   cancelled: '她还没有拍照片。问问她要不要现在拍，准备好了再调用 check_homework。',
   timeout: '等了很久没有收到照片。问问她是不是还要检查作业。',
+  superseded: '这次调用已经被后面一次 check_homework 代替了，不用回应它。',
 };
 
 export const makeTools = (d: ToolDeps) => {

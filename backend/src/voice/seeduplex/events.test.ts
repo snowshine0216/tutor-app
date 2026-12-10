@@ -60,6 +60,10 @@ describe('parseServerEvent', () => {
     const raw = '{"type":"response.function_call_arguments.done","items":[{"call_id":"c1","name":"x","arguments":"{oops"}]}';
     expect(parseServerEvent(raw)).toMatchObject({ kind: 'toolCalls', calls: [{ callId: 'c1', name: 'x', args: {} }] });
   });
+  it('null or non-object entries in items are skipped, not a crash inside the socket listener', () => {
+    const raw = '{"type":"response.function_call_arguments.done","items":[null,7,{"call_id":"c1","name":"x","arguments":"{}"}]}';
+    expect(parseServerEvent(raw)).toMatchObject({ kind: 'toolCalls', calls: [{ callId: 'c1', name: 'x', args: {} }] });
+  });
   it('unknown events are kept, not dropped', () => {
     expect(parseServerEvent('{"type":"something.new","x":1}')).toMatchObject({ kind: 'other', type: 'something.new' });
   });

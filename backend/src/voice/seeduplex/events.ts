@@ -60,7 +60,7 @@ const safeJson = (s: string): Record<string, unknown> => {
 };
 
 const toolCalls = (raw: Raw): ToolCall[] =>
-  (Array.isArray(raw.items) ? raw.items : [raw]).map((it: Raw) => ({
+  (Array.isArray(raw.items) ? raw.items : [raw]).filter((it): it is Raw => Boolean(it) && typeof it === 'object').map((it) => ({
     callId: str(it.call_id), name: str(it.name),
     args: typeof it.arguments === 'string' ? safeJson(it.arguments) : ((it.arguments as Raw) ?? {}),
   }));

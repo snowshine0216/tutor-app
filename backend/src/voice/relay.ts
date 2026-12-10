@@ -53,7 +53,9 @@ const NOOP: Relay = { onBinary: () => undefined, onText: () => undefined, onClos
 const TOOL_TIMEOUT_MS = 5 * 60_000;
 
 // Client-side tools: the page answers with toolResult; a timeout or the end of the session answers for it.
+// One photo request at a time: a newer check_homework supersedes an older one, which is answered at once.
 const browserAsker = (pending: Pending, timeoutMs: number) => (callId: string) => new Promise<unknown>((resolve) => {
+  [...pending.entries()].forEach(([id, answer]) => { pending.delete(id); answer({ ok: false, reason: 'superseded' }); });
   const t = setTimeout(() => { pending.delete(callId); resolve({ ok: false, reason: 'timeout' }); }, timeoutMs);
   pending.set(callId, (r) => { clearTimeout(t); resolve(r); });
 });
@@ -69,12 +71,12 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
   });
 
   const onToolCalls = (calls: ToolCall[]) => {
-    if (!tools) return;
+    if (!tools || closed) return; // the page has left: no paid tool calls, no new photo wait
     calls.forEach((c) => socket.sendJson({ type: 'tool', name: c.name, callId: c.callId }));
     void tools.run(calls).then((out) => {
       if (closed) return;
       session.sendRaw(toolResults(out));
-      socket.sendJson({ type: 'toolDone', names: calls.map((c) => c.name) });
+      socket.sendJson({ type: 'toolDone', names: calls.map((c) => c.name), callIds: calls.map((c) => c.callId) });
     });
   };
 

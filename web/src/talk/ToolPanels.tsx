@@ -9,7 +9,6 @@ import type { PhotoReply } from './held';
 
 const PRACTICE_MARK: Record<Mark, string> = { right: '✓', hint: '💡', wrong: '✗' };
 
-type PhotoProps = { callId: string; taken: () => void; answer: (callId: string, result: object) => void };
 
 // Grade a photo through the normal Check pipeline and shape it as the check_homework tool reply.
 export const gradeForTool = async (f: File): Promise<PhotoReply> => {
@@ -22,19 +21,13 @@ export const gradeForTool = async (f: File): Promise<PhotoReply> => {
   }
 };
 
-export const PhotoAsk = ({ callId, taken, answer }: PhotoProps) => {
-  const onFile = async (f?: File) => {
-    if (!f) return;
-    taken();
-    answer(callId, await gradeForTool(f));
-  };
-  return (
-    <div className="talk-photo row">
-      <PhotoPick onFile={(f) => void onFile(f)} camera="拍作业" library="从相册选" />
-      <button className="btn" onClick={() => answer(callId, { ok: false, reason: 'cancelled' })}>先不拍</button>
-    </div>
-  );
-};
+// The tutor asked for a photo. The photo goes through the same held path as PhotoOffer (Talk.tsx).
+export const PhotoAsk = ({ onFile, cancel }: { onFile: (f?: File) => void; cancel: () => void }) => (
+  <div className="talk-photo row">
+    <PhotoPick onFile={onFile} camera="拍作业" library="从相册选" />
+    <button className="btn" onClick={cancel}>先不拍</button>
+  </div>
+);
 
 // Always on during a chat: she can give the homework photo before the tutor asks for it.
 export const PhotoOffer = ({ onFile }: { onFile: (f?: File) => void }) => (

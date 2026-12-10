@@ -36,13 +36,14 @@ const harness = (browserReply: unknown = { ok: true, sheet }) => {
 const call = (name: string, args: Record<string, unknown> = {}, callId = `c-${name}`): ToolCall => ({ callId, name, args });
 
 describe('voice tool runner', () => {
-  it('the recorded check_homework call asks the page for a photo and returns the sheet, unsure readings first', async () => {
+  it('the recorded check_homework call asks the page for a photo and returns the sheet, readings to confirm first', async () => {
     const h = harness();
     const [r] = await h.tools.run(fixtureCall());
     expect(h.asked).toEqual(['check_homework:7dd17578-53a4-4ad7-87b8-981e6f22d3d2']);
     expect(r.callId).toBe('7dd17578-53a4-4ad7-87b8-981e6f22d3d2');
-    expect(r.output).toMatchObject({ counts: { wrong: 1, needs_confirm: 1 }, confirm_first: [{ id: 2, read_as: '13' }] });
-    expect(h.shown.at(-1)).toMatchObject({ type: 'show', view: 'sheet', pending: [2] });
+    // 8+5=12 is wrong, so it waits for her confirmation too; 9+4=13 is an unsure reading.
+    expect(r.output).toMatchObject({ counts: { wrong: 0, needs_confirm: 2 }, confirm_first: [{ id: 1, read_as: '12' }, { id: 2, read_as: '13' }] });
+    expect(h.shown.at(-1)).toMatchObject({ type: 'show', view: 'sheet', pending: [1, 2] });
   });
   it('a cancelled or broken photo answer becomes an error result', async () => {
     expect((await harness({ ok: false, reason: 'cancelled' }).tools.run([call('check_homework')]))[0].output)
@@ -54,6 +55,7 @@ describe('voice tool runner', () => {
     await h.tools.run([call('check_homework')]);
     const [r] = await h.tools.run([call('record_attempt', { source: 'homework', id: 2, answer: '13' })]);
     expect(r.output).toMatchObject({ right: true, checked_by: 'calculator' });
+    await h.tools.run([call('record_attempt', { source: 'homework', id: 1, answer: '12' })]);
     expect(h.shown.at(-1)).toMatchObject({ type: 'show', view: 'sheet', items: expect.any(Array), pending: [] });
     expect(h.saved).toEqual([]);
     h.tools.flush(); h.tools.flush();
@@ -70,6 +72,12 @@ describe('voice tool runner', () => {
     const [a] = await h.tools.run([call('record_attempt', { source: 'practice', id: 1, answer: '5' })]);
     expect(a.output).toMatchObject({ right: true });
     expect(h.saved.at(-1)).toEqual([expect.objectContaining({ source: 'practice', right: true })]);
+  });
+  it('record_attempt with answer null is a bad-argument error, never graded as the text "null"', async () => {
+    const h = harness();
+    await h.tools.run([call('check_homework')]);
+    const [r] = await h.tools.run([call('record_attempt', { source: 'homework', id: 1, answer: null })]);
+    expect(r.output).toMatchObject({ error: expect.stringContaining('参数') });
   });
   it('parallel calls are all answered, in order, by call id', async () => {
     const h = harness();

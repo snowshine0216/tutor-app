@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { GradedItem } from '@tutor/shared';
-import { confirmReading, newSheet, sheetAttempts, sheetForVoice } from './sheet';
+import { confirmReading, newSheet, pendingIds, sheetAttempts, sheetForVoice } from './sheet';
 
 const arith = (q: string, expr: string, ans: string, conf = 0.95, extra: Partial<GradedItem> = {}): GradedItem => ({
   question: q, student_answer: ans, read_confidence: conf, correct_answer: '', is_correct: true,
@@ -22,8 +22,16 @@ describe('homework sheet for the voice tutor', () => {
     expect(v.skipped).toEqual(['第9题']);
     expect(v.counts).toEqual({ right: 1, wrong: 0, blank: 0, needs_confirm: 1 });
   });
-  it('wrong and blank items carry the answer, explanation and hint', () => {
-    const v = sheetForVoice(base([arith('8+5=', '8+5', '12'), arith('9+4=', '9+4', '')]));
+  it('a wrong answer is never marked before her reading is confirmed, however sure the reading (CLAUDE.md)', () => {
+    const s = base([arith('8+5=', '8+5', '12', 0.99)]);
+    const v = sheetForVoice(s);
+    expect(v.items[0]).toEqual({ id: 1, question: '8+5=', read_as: '12', status: 'needs_confirm' });
+    expect(v.confirm_first).toEqual([{ id: 1, question: '8+5=', read_as: '12' }]);
+    expect(JSON.stringify(v)).not.toContain('"13"'); // no answer leaks before the confirmation
+    expect([...pendingIds(s)]).toEqual([1]);
+  });
+  it('after confirmation, wrong and blank items carry the answer, explanation and hint', () => {
+    const v = sheetForVoice(confirmReading(base([arith('8+5=', '8+5', '12'), arith('9+4=', '9+4', '')]), 1, '12').sheet);
     expect(v.items[0]).toMatchObject({ status: 'wrong', correct_answer: '13', explain: '讲解8+5=', hint: '提示8+5=' });
     expect(v.items[1]).toMatchObject({ status: 'blank', correct_answer: '13' });
   });
