@@ -1,0 +1,25 @@
+import { describe, it, expect } from 'vitest';
+import { loadConfig, providerStatus } from './config';
+
+describe('loadConfig', () => {
+  it('marks providers available when their key is set', () => {
+    const cfg = loadConfig({ DEEPSEEK_API_KEY: 'sk-x', DASHSCOPE_API_KEY: 'dk', DOUBAO_API_KEY: 'vk' });
+    expect(providerStatus(cfg)).toEqual({
+      deepseek: { available: true }, qwen: { available: true }, doubao: { available: true },
+    });
+  });
+  it('names the missing env variable instead of crashing', () => {
+    const cfg = loadConfig({ DEEPSEEK_API_KEY: '  ' });
+    expect(providerStatus(cfg).deepseek).toEqual({ available: false, missing: 'DEEPSEEK_API_KEY' });
+    expect(providerStatus(cfg).doubao).toEqual({ available: false, missing: 'DOUBAO_API_KEY' });
+  });
+  it('never exposes key values in the status', () => {
+    const cfg = loadConfig({ DEEPSEEK_API_KEY: 'sk-secret' });
+    expect(JSON.stringify(providerStatus(cfg))).not.toContain('sk-secret');
+  });
+  it('defaults port and data dir', () => {
+    const cfg = loadConfig({});
+    expect(cfg.port).toBe(8787);
+    expect(cfg.dataDir).toMatch(/backend\/data$/);
+  });
+});

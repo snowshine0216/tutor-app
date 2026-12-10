@@ -1,0 +1,26 @@
+// Append-only: never edit a shipped migration, add a new one.
+export const MIGRATIONS: readonly string[] = [
+  `CREATE TABLE settings (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL);
+   CREATE TABLE attempts (
+     id TEXT PRIMARY KEY, ts INTEGER NOT NULL, day TEXT NOT NULL, source TEXT NOT NULL, subject TEXT NOT NULL,
+     skill TEXT NOT NULL, question TEXT NOT NULL, student TEXT NOT NULL, correct TEXT NOT NULL,
+     is_right INTEGER NOT NULL, err TEXT NOT NULL DEFAULT '', level INTEGER, worksheet_id TEXT);
+   CREATE INDEX attempts_ts ON attempts (ts);
+   CREATE TABLE usage (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, kind TEXT NOT NULL, provider TEXT NOT NULL,
+     model TEXT NOT NULL, effort TEXT, purpose TEXT NOT NULL,
+     input_tokens INTEGER NOT NULL DEFAULT 0, cached_input_tokens INTEGER NOT NULL DEFAULT 0,
+     output_tokens INTEGER NOT NULL DEFAULT 0, reasoning_tokens INTEGER NOT NULL DEFAULT 0,
+     input_audio_tokens INTEGER NOT NULL DEFAULT 0, cached_audio_tokens INTEGER NOT NULL DEFAULT 0,
+     output_audio_tokens INTEGER NOT NULL DEFAULT 0,
+     cost REAL NOT NULL DEFAULT 0, currency TEXT NOT NULL, latency_ms INTEGER, ok INTEGER NOT NULL,
+     error TEXT, ref TEXT, meta TEXT);
+   CREATE INDEX usage_ts ON usage (ts);
+   CREATE TABLE lab_fixtures (
+     id TEXT PRIMARY KEY, ts INTEGER NOT NULL, subject TEXT NOT NULL, image_path TEXT NOT NULL,
+     truth_json TEXT, note TEXT);
+   CREATE TABLE lab_runs (
+     id TEXT PRIMARY KEY, ts INTEGER NOT NULL, fixture_id TEXT, provider TEXT NOT NULL, model TEXT NOT NULL,
+     effort TEXT NOT NULL, items_json TEXT, accuracy REAL, latency_ms INTEGER, cost REAL, currency TEXT,
+     ok INTEGER NOT NULL, error TEXT);`,
+];

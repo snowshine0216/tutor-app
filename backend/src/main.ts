@@ -1,5 +1,10 @@
+import { join } from 'node:path';
 import { buildServer } from './server';
+import { loadConfig, providerStatus } from './config';
+import { openDb } from './store/db';
 
-const PORT = Number(process.env.PORT ?? 8787);
-const app = await buildServer({ serveWeb: process.env.NODE_ENV === 'production', logger: true });
-await app.listen({ port: PORT, host: '0.0.0.0' });
+const config = loadConfig(process.env);
+const db = openDb(join(config.dataDir, 'tutor.sqlite'));
+const app = await buildServer({ config, db }, { serveWeb: process.env.NODE_ENV === 'production', logger: true });
+app.log.info({ providers: providerStatus(config) }, 'provider availability');
+await app.listen({ port: config.port, host: '0.0.0.0' });
