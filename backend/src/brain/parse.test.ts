@@ -9,6 +9,11 @@ describe('extractJson', () => {
 });
 
 describe('parseGrade', () => {
+  it('accepts a compact reply without explanations or hints (D27)', () => {
+    const g = parseGrade('{"subject":"math","title":"t","items":[{"n":1,"question":"8+5=","student_answer":"12","read_confidence":0.9,"correct_answer":"13","is_correct":false,"check":{"kind":"arith","expr":"8+5"},"skill":"s","error_type":"careless"}]}');
+    expect(g.items[0]).toMatchObject({ student_answer: '12', correct_answer: '13', is_correct: false });
+    expect(g.items[0].explain_zh).toBeUndefined();
+  });
   const good = {
     subject: 'math', title: '进位加法',
     items: [{ n: 1, question: '8 + 5 =', student_answer: 12, read_confidence: 0.9, correct_answer: 13, is_correct: false,

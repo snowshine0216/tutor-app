@@ -1,6 +1,6 @@
 # Spec: 喵老师 v0.2 — faster grading, help questions on 聊一聊, 语文, listen button, parent lists
 
-Status: **Draft 2026-12-10, awaiting approval together with `tasks/plan-v0.2.md` and `tasks/todo-v0.2.md`.**
+Status: **Approved 2026-12-10 ("agree": Q1 hanzi-writer yes, Q2 ≈¥0.2 live spend yes, Q3 语文 practice yes, Q4 答题记录 replaces 最近错题 + filters drive KPIs).**
 Base: `main` @ v0.1.0 (`docs/SPEC.md` D1–D26 still apply; this file adds D27–D34). Tech stack, commands, code style,
 testing strategy and boundaries are unchanged from `docs/SPEC.md` §5–§10 unless noted here.
 

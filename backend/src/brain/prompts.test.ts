@@ -15,12 +15,10 @@ describe('prompts (ported from reference/prototype.html)', () => {
     expect(p).toMatch(/same skill/);
     expect(p).toMatch(/none fits/);
   });
-  it('grade prompt spells out how to explain to a 7-year-old', () => {
+  it('grade prompt asks only for readings and marks: no explanations or hints (D27, speed)', () => {
     const p = gradePrompt('math');
-    expect(p).toMatch(/question's own names and numbers/);
-    expect(p).toMatch(/one small step per sentence/i);
-    expect(p).toMatch(/praise it first/);
-    expect(p).toContain('小明比小红多 6 颗');
+    for (const f of ['explain_zh', 'explain_en', 'hint_zh', 'hint_en']) expect(p).not.toContain(f);
+    for (const f of ['student_answer', 'correct_answer', 'is_correct', 'error_type', 'skill']) expect(p).toContain(f);
   });
   it('practice prompt targets the mistake when given', () => {
     const p = practicePrompt({ subject: 'math', skill: '20以内的进位加法', question: '8 + 5 =', student: '12', correct: '13' });
