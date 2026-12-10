@@ -12,6 +12,7 @@ const KEY_VARS: Record<ProviderId, string> = {
 export type Config = {
   port: number;
   dataDir: string;
+  dashscopeBaseUrl?: string;
   keys: Readonly<Record<ProviderId, string | undefined>>;
 };
 
@@ -21,6 +22,7 @@ const clean = (v: string | undefined) => (v && v.trim() ? v.trim() : undefined);
 export const loadConfig = (env: Env): Config => ({
   port: Number(env.PORT ?? 8787),
   dataDir: env.TUTOR_DATA_DIR ?? DEFAULT_DATA_DIR,
+  dashscopeBaseUrl: clean(env.DASHSCOPE_BASE_URL),
   keys: {
     deepseek: clean(env[KEY_VARS.deepseek]),
     qwen: clean(env[KEY_VARS.qwen]),

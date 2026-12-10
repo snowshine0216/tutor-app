@@ -64,7 +64,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
   - Files: `backend/src/brain/{types,effort,prompts,parse}.ts(+tests)`.
   - Deps: T2.
 
-- [ ] **T7 DeepSeek adapter** (M)
+- [x] **T7 DeepSeek adapter** (M)
   - `openai` SDK, `baseURL https://api.deepseek.com`, model `deepseek-flash`, image content parts, `response_format: json_object`, thinking params via request body, usage incl. cache hit/miss → `usage` row.
   - Confirm image content-part format and usage field names from the official DeepSeek docs before coding (source-driven).
   - Accept: request-building and usage-extraction tests on recorded responses; one live smoke call returns valid JSON for a tiny image.
@@ -72,7 +72,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
   - Files: `backend/src/brain/providers/deepseek.ts(+test)`, fixtures, `backend/src/brain/registry.ts`.
   - Deps: T5, T6.
 
-- [ ] **T8 Qwen adapter** (M)
+- [x] **T8 Qwen adapter** (M)
   - Confirm from official Model Studio docs: intl compatible-mode base URL, `enable_thinking` / `thinking_budget`, image input format, usage fields.
   - Same shape as T7, model `qwen3.8-flash`.
   - Accept / Verify: as T7 with `-- qwen`.

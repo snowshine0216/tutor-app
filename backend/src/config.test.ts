@@ -17,6 +17,10 @@ describe('loadConfig', () => {
     const cfg = loadConfig({ DEEPSEEK_API_KEY: 'sk-secret' });
     expect(JSON.stringify(providerStatus(cfg))).not.toContain('sk-secret');
   });
+  it('reads an optional DashScope base URL override', () => {
+    expect(loadConfig({ DASHSCOPE_BASE_URL: 'https://ws1.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1' }).dashscopeBaseUrl)
+      .toBe('https://ws1.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1');
+  });
   it('defaults port and data dir', () => {
     const cfg = loadConfig({});
     expect(cfg.port).toBe(8787);

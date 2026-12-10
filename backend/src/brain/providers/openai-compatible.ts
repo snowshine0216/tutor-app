@@ -1,0 +1,54 @@
+// One adapter for OpenAI-compatible chat APIs (DeepSeek, Qwen). Pure request/usage helpers + one I/O call.
+import OpenAI from 'openai';
+import type { BrainProvider, BrainProviderId, CompleteRequest, Effort } from '../types';
+import type { BrainUsage } from '../../usage/cost';
+
+export type CompatConfig = {
+  id: BrainProviderId;
+  model: string;
+  baseURL: string;
+  effortBody: (e: Effort) => Record<string, unknown>;
+  thinkingBudget: (e: Effort) => number;
+};
+
+const ANSWER_TOKENS = 8192;
+
+const content = (req: CompleteRequest) => [
+  ...(req.images ?? []).map((im) => ({ type: 'image_url', image_url: { url: `data:${im.mime};base64,${im.base64}` } })),
+  { type: 'text', text: req.prompt },
+];
+
+export const buildBody = (cfg: CompatConfig, req: CompleteRequest) => ({
+  model: cfg.model,
+  messages: [{ role: 'user', content: content(req) }],
+  response_format: { type: 'json_object' },
+  max_tokens: req.maxTokens ?? ANSWER_TOKENS + cfg.thinkingBudget(req.effort),
+  ...cfg.effortBody(req.effort),
+});
+
+type RawUsage = {
+  prompt_tokens?: number; completion_tokens?: number; total_tokens?: number;
+  prompt_cache_hit_tokens?: number; prompt_cache_miss_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } | null;
+  completion_tokens_details?: { reasoning_tokens?: number } | null;
+} | undefined | null;
+
+export const extractUsage = (u: RawUsage): BrainUsage => ({
+  inputTokens: u?.prompt_tokens ?? 0,
+  cachedInputTokens: u?.prompt_tokens_details?.cached_tokens ?? u?.prompt_cache_hit_tokens ?? 0,
+  outputTokens: u?.completion_tokens ?? 0,
+  reasoningTokens: u?.completion_tokens_details?.reasoning_tokens ?? 0,
+});
+
+export const makeCompatProvider = (cfg: CompatConfig, apiKey: string): BrainProvider => {
+  const client = new OpenAI({ apiKey, baseURL: cfg.baseURL, timeout: 120_000, maxRetries: 1 });
+  return {
+    id: cfg.id,
+    model: cfg.model,
+    complete: async (req) => {
+      const t0 = Date.now();
+      // Provider-specific fields (thinking, enable_thinking, …) are top-level body properties in the Node SDK.
+      const res = await client.chat.completions.create(buildBody(cfg, req) as unknown as OpenAI.ChatCompletionCreateParamsNonStreaming);
+      return { text: res.choices[0]?.message?.content ?? '', usage: extractUsage(res.usage as RawUsage), latencyMs: Date.now() - t0 };
+    },
+  };
+};
