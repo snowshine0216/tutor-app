@@ -64,6 +64,19 @@ export const confirmReading = (s: Sheet, id: number, answer: string) => {
   return { sheet, verdict: { ...rest, right: itemStatus(next) === 'right', checked_by: isMath(next) ? 'calculator' : 'answer key' } };
 };
 
+// D28: wrong / blank items to explain in the background (ids are 1-based positions), and merging the result in.
+export type SheetExplanation = { explain_zh?: string; explain_en?: string; hint_zh?: string; hint_en?: string };
+const needsHelp = (it: GradedItem) => { const st = itemStatus(it); return st === 'wrong' || st === 'blank'; };
+
+export const explainNeeds = (s: Sheet) => s.items.flatMap((it, i) => (needsHelp(it)
+  ? [{ id: i + 1, input: { question: it.question, student: it.student_answer, correct: it.correct_answer, ...(it.part ? { part: it.part } : {}) } }]
+  : []));
+
+export const withSheetExplanations = (s: Sheet, ids: readonly number[], exps: readonly SheetExplanation[]): Sheet => {
+  const byId = new Map(ids.map((id, k) => [id, exps[k] ?? {}]));
+  return { ...s, items: s.items.map((it, i) => ({ ...it, ...byId.get(i + 1) })) };
+};
+
 // Steps of one printed question share n when they carry a part (same rule as problemsOf).
 const stepKey = (it: GradedItem, i: number) => (it.part && it.n !== undefined ? `n${it.n}` : `#${i}`);
 

@@ -16,6 +16,7 @@ import type { VoiceProvider } from '../voice/types';
 import { startRelay } from '../voice/relay';
 import type { ToolDeps } from '../voice/tools/runner';
 import { makePractice } from '../brain/practice';
+import { explainItems } from '../brain/explain';
 import { newId } from '../brain/call';
 import { listAttempts, saveAttempts, toAttempt } from '../memory/attempts';
 import { summarize } from '../memory/summary';
@@ -31,6 +32,7 @@ export const voiceOf = (deps: AppDeps) => (deps.voice ?? configVoice(deps.config
 // Server side of the voice tools. One save = one moment, so a checked sheet stays one check in 学习情况.
 const voiceTools = (deps: AppDeps): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
   practice: (src) => makePractice(brainDeps(deps, 'practice'), src),
+  explain: (subject, items, worksheetId) => explainItems(brainDeps(deps, 'practice'), { subject, items, worksheetId }),
   learner: () => summarize(listAttempts(deps.db), new Date()),
   save: (list) => { const now = new Date(); saveAttempts(deps.db, list.map((a) => toAttempt(a, now, newId()))); },
 });

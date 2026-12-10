@@ -5,9 +5,10 @@ import { z } from 'zod';
 import { isHelpQuestion, problemsOf, type AttemptInput } from '@tutor/shared';
 import type { ToolCall } from '../seeduplex/events';
 import type { PracticeSet } from '../../brain/practice';
-import type { PracticeSource } from '../../brain/prompts';
+import type { ExplainInput, PracticeSource } from '../../brain/prompts';
+import type { Subject } from '@tutor/shared';
 import type { LearnerSummary } from '../../memory/summary';
-import { confirmReading, newSheet, pendingIds, sheetAttempts, sheetForVoice, type Sheet } from './sheet';
+import { confirmReading, explainNeeds, newSheet, pendingIds, sheetAttempts, sheetForVoice, withSheetExplanations, type Sheet, type SheetExplanation } from './sheet';
 import { answerPractice, practiceForVoice, startPractice, type PracticeState } from './practice';
 import { summaryForVoice } from './summary';
 
@@ -17,6 +18,7 @@ export type ToolDeps = {
   learner: () => LearnerSummary;
   save: (list: AttemptInput[]) => void;
   show: (m: object) => void; // on-screen updates for the Talk page
+  explain?: (subject: Subject, items: ExplainInput[], worksheetId: string) => Promise<SheetExplanation[]>; // D28
 };
 export type ToolOutput = { callId: string; output: unknown };
 
@@ -60,6 +62,16 @@ export const makeTools = (d: ToolDeps) => {
   const showSheet = (s: Sheet) =>
     d.show({ type: 'show', view: 'sheet', subject: s.subject, title: s.title, items: s.items, pending: [...pendingIds(s)] });
 
+  // Wrong / blank items are explained while she confirms her readings; a newer sheet drops a late answer.
+  const explainLater = (s: Sheet) => {
+    const needs = explainNeeds(s);
+    const explain = d.explain;
+    if (!explain || !needs.length) return;
+    Promise.resolve().then(() => explain(s.subject, needs.map((x) => x.input), s.worksheetId)) // a missing key throws synchronously
+      .then((exps) => { if (sheet?.worksheetId === s.worksheetId) sheet = withSheetExplanations(sheet, needs.map((x) => x.id), exps); })
+      .catch(() => undefined); // the voice model explains by itself (persona)
+  };
+
   const checkHomework = async (callId: string) => {
     const reply = photoReply.safeParse(await d.askBrowser(callId, 'check_homework'));
     if (!reply.success) return { error: '照片批改的结果看不懂，请她再拍一次。' };
@@ -67,6 +79,7 @@ export const makeTools = (d: ToolDeps) => {
     flush(); // the previous sheet of this session is saved before the new one replaces it
     sheet = newSheet(reply.data.sheet as Parameters<typeof newSheet>[0]);
     showSheet(sheet);
+    explainLater(sheet);
     return sheetForVoice(sheet);
   };
 

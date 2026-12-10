@@ -23,15 +23,16 @@ const pset: PracticeSet = {
 };
 
 const harness = (browserReply: unknown = { ok: true, sheet }) => {
-  const saved: AttemptInput[][] = []; const shown: object[] = []; const asked: string[] = []; const made: PracticeSource[] = [];
+  const saved: AttemptInput[][] = []; const shown: object[] = []; const asked: string[] = []; const made: PracticeSource[] = []; const explained: string[][] = [];
   const deps: ToolDeps = {
     askBrowser: async (callId, name) => { asked.push(`${name}:${callId}`); return browserReply; },
     practice: async (src) => { made.push(src); return pset; },
     learner: () => summarize([], new Date()),
     save: (list) => { saved.push(list); },
     show: (m) => { shown.push(m); },
+    explain: async (_subject, items) => { explained.push(items.map((x) => x.question)); return items.map((x) => ({ explain_zh: `讲${x.question}` })); },
   };
-  return { tools: makeTools(deps), saved, shown, asked, made };
+  return { tools: makeTools(deps), saved, shown, asked, made, explained };
 };
 const call = (name: string, args: Record<string, unknown> = {}, callId = `c-${name}`): ToolCall => ({ callId, name, args });
 
@@ -100,6 +101,23 @@ describe('voice tool runner', () => {
     const h = harness();
     const out = await h.tools.run([call('show_writing', { text: '树木的树怎么写', kind: 'hanzi' }, 'a'), call('show_writing', { text: 'two words', kind: 'word' }, 'b'), call('show_writing', { text: '树', kind: 'word' }, 'c')]);
     out.forEach((o) => expect(o.output).toMatchObject({ error: expect.any(String) }));
+  });
+  it('explains the wrong items in the background; the verdict after her confirmation carries it (D28)', async () => {
+    const h = harness();
+    await h.tools.run([call('check_homework')]);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(h.explained).toEqual([['8+5=']]);
+    const [r] = await h.tools.run([call('record_attempt', { source: 'homework', id: 1, answer: '12' })]);
+    expect(r.output).toMatchObject({ right: false, explain: '讲8+5=' });
+  });
+  it('a failing explain call (even a synchronous throw) never breaks the homework check', async () => {
+    const h = harness();
+    const tools = makeTools({ askBrowser: async () => ({ ok: true, sheet }), practice: async () => pset, learner: () => summarize([], new Date()),
+      save: () => undefined, show: () => undefined, explain: () => { throw new Error('Missing DEEPSEEK_API_KEY'); } });
+    const [r] = await tools.run([call('check_homework')]);
+    expect(r.output).toMatchObject({ counts: expect.any(Object) });
+    await new Promise((res) => setTimeout(res, 0));
+    expect(h.saved).toEqual([]);
   });
   it('record_attempt with answer null is a bad-argument error, never graded as the text "null"', async () => {
     const h = harness();
