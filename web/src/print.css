@@ -1,0 +1,14 @@
+/* Printable practice sheet: A4, question page + answer-key page. */
+.print-sheet{display:none}
+@media print{
+  @page{size:A4;margin:18mm}
+  body{background:#fff !important;color:#222 !important}
+  #root{display:none !important}
+  .print-sheet{display:block;font:18px/1.7 "PingFang SC","Microsoft YaHei",sans-serif;color:#222}
+  .print-sheet h1{font-size:26px;margin:0}
+  .print-sheet .meta{display:flex;gap:40px;margin:8px 0 18px;font-size:16px}
+  .print-sheet li{margin:0 0 22px;padding-bottom:10px;border-bottom:1px dashed #bbb;break-inside:avoid}
+  .print-sheet .s{color:#666;font-size:15px;margin:0}.print-sheet .l{color:#999}
+  .print-sheet .key{break-before:page}
+  .print-sheet .key li{border:0;margin:0 0 6px;padding:0}
+}

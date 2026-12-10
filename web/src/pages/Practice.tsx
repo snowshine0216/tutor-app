@@ -6,6 +6,8 @@ import { t } from '../i18n';
 import { useTutor } from '../tutor';
 import type { PracticeSeed } from '../check/view';
 import { Question, type Feedback } from '../practice/Question';
+import { PrintSheet } from '../practice/PrintSheet';
+import { buildSheet } from '../practice/sheet';
 import { firstTryScore, hintOf, isDone, judge, next, praise, qText, start, type Lang } from '../practice/view';
 
 type Source = { subject: 'math' | 'english'; skill: string; question?: string; student?: string; correct?: string };
@@ -80,7 +82,12 @@ export const Practice = () => {
           <h2>{set?.skill ?? src?.skill ?? t(lang, 'practiceSkill')}</h2>
           {src?.question && <p className="note">{t(lang, 'fromMistake')}{src.question}</p>}
         </div>
-        {set && src && <button className="btn sm" onClick={() => make({ subject: src.subject, skill: src.skill })}>{t(lang, 'newSetBtn')}</button>}
+        {set && src && (
+          <div className="row">
+            <button className="btn sm" onClick={() => window.print()}>{t(lang, 'print')}</button>
+            <button className="btn sm" onClick={() => make({ subject: src.subject, skill: src.skill })}>{t(lang, 'newSetBtn')}</button>
+          </div>
+        )}
       </div>
       {status && <div className="status" role="status">{status}</div>}
       {!set && !status && <p className="note">{t(lang, 'practiceEmpty')}</p>}
@@ -96,6 +103,7 @@ export const Practice = () => {
         </div>
       )}
 
+      {set && <PrintSheet sheet={buildSheet(set, { childName: tutor.childName, date: new Date(), lang })} />}
       <details className="skillpick" open={!set}>
         <summary className="disp">{t(lang, 'practiceSkill')}</summary>
         {(['math', 'english'] as const).map((subject) => (

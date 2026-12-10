@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router';
 import { App } from './App';
 import { TutorProvider } from './tutor';
 import './styles.css';
+import './print.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

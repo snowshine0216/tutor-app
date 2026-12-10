@@ -137,7 +137,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
   - Files: `backend/src/brain/practice.ts(+test)`, `backend/src/routes/practice.ts`, `web/src/pages/Practice.tsx`.
   - Deps: T9.
 
-- [ ] **T16 Printable practice sheet** (S)
+- [x] **T16 Printable practice sheet** (S) — print CSS verified with headless Chrome → 2-page A4 PDF (questions, answer key), app root hidden; in-app print button not browser-checked
   - Print stylesheet + print view: A4, name / date / score, questions with answer lines or choices, answer key on a new page.
   - Accept: browser print preview shows 2 clean pages; tested helper builds the sheet model.
   - Verify: manual print preview → PDF.
