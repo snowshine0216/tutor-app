@@ -13,7 +13,7 @@ Rules:
 - Each blank, box or answer line the child must fill is its own item. A word problem with a formula box (列式/算式) and an answer line (答) gives TWO items with the same n: part "算式" with check {"kind":"equation"} (code checks the child's own formula is arithmetically true; is_correct says whether it is a right step) and part "答" with an arith check for the final number. Give credit for a correct first step even when the final answer is missing.
 - Only grade questions that are fully visible. If any part of a question is cut off, covered or too blurry, do NOT guess or complete it: leave it out and add a short note to "skipped", e.g. "第3题右边没拍全".
 - student_answer and correct_answer hold only the answer itself (number, symbol, word or formula), no notes or explanations. A blank answer is "" with error_type "blank".
-Math skills: ${SKILLS.math.join('; ')}. English skills: ${SKILLS.english.join('; ')}. At most 30 items. Write explanations as a kind teacher, never scold.`;
+Math skills: ${SKILLS.math.join('; ')}. English skills: ${SKILLS.english.join('; ')}. Pick the skill the question really trains (a word problem about giving items so two people end up equal or differ by some number is 移多补少; other word problems are 解决问题（应用题）, not an arithmetic skill). All parts of one question use the same skill. If none fits, write a short new Chinese skill name instead of forcing one. At most 30 items. Write explanations as a kind teacher, never scold.`;
 
 export type Mistake = { question: string; student?: string; correct?: string };
 export type PracticeSource = {

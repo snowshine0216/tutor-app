@@ -23,6 +23,14 @@ describe('POST /api/grade', () => {
     expect(res.json()).toMatchObject({ subject: 'math', items: [{ is_correct: false, correct_answer: '13', verified: true }] });
     expect(recentUsage(db, 5)).toHaveLength(1);
   });
+  it('the same photo gets the same worksheet id (so a re-check replaces it in 学习情况), another photo a new one', async () => {
+    const { app } = setup(fakeProvider([goodReply]));
+    const ids = await Promise.all(['AAA', 'AAA', 'BBB'].map(async (image) =>
+      (await (await app).inject({ method: 'POST', url: '/api/grade', payload: { image, mime: 'image/jpeg' } })).json().worksheetId));
+    expect(ids[0]).toBe(ids[1]);
+    expect(ids[2]).not.toBe(ids[0]);
+    expect(ids[0]).toMatch(/^[a-f0-9]{16}$/);
+  });
   it('400 when the image is missing', async () => {
     const { app } = setup(fakeProvider([goodReply]));
     const res = await (await app).inject({ method: 'POST', url: '/api/grade', payload: { subject: 'auto' } });

@@ -63,7 +63,7 @@ export const Check = () => {
     const toSave = homeworkAttempts({ ...res, items: marked }); // saved after confirmation (SPEC §4.1)
     if (toSave.length) void saveAttempts(toSave).catch(() => undefined);
     const req = practiceFromCheck({ ...res, items: marked });
-    lastCheck.remember(req && { id: res.worksheetId, req });
+    lastCheck.remember(req && { id: `${res.worksheetId}:${Date.now()}`, req }); // per check, not per sheet: re-checking a photo starts new practice
     tutor.say(t(lang, allRight(marked) ? 'allRight' : 'someWrong'), { speak: true });
   };
 

@@ -8,6 +8,13 @@ describe('prompts (ported from reference/prototype.html)', () => {
     expect(p).toContain('"kind":"arith"');
     expect(p).toContain('decide from the photo');
   });
+  it('grade prompt offers word-problem skills, one skill per question, and a short new name when none fits', () => {
+    const p = gradePrompt('math');
+    expect(p).toContain('移多补少');
+    expect(p).toContain('解决问题（应用题）');
+    expect(p).toMatch(/same skill/);
+    expect(p).toMatch(/none fits/);
+  });
   it('practice prompt targets the mistake when given', () => {
     const p = practicePrompt({ subject: 'math', skill: '20以内的进位加法', question: '8 + 5 =', student: '12', correct: '13' });
     expect(p).toContain('They just got this wrong: "8 + 5 ="');

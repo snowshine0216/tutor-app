@@ -65,6 +65,16 @@ describe('gradePhoto', () => {
     expect(out.items[0]).toMatchObject({ part: '算式', is_correct: true });
     expect(out.items[1]).toMatchObject({ part: '答', is_correct: false, error_type: 'blank', correct_answer: '3' });
   });
+  it('every step of one question gets the first step\'s skill', () => {
+    const steps = [
+      { n: 1, part: '算式', question: 'q', student_answer: '19-7=12', correct_answer: '19-7=12', is_correct: true, check: { kind: 'equation' }, skill: '移多补少' },
+      { n: 1, part: '答', question: 'q', student_answer: '3', correct_answer: '3', is_correct: true, check: { kind: 'none' }, skill: '20以内的退位减法' },
+      { n: 2, question: 'r', student_answer: '5', correct_answer: '5', is_correct: true, check: { kind: 'none' }, skill: '11～20的认识' },
+    ];
+    return gradePhoto(deps(fakeProvider([reply(steps)])), { image: photo, subject: 'math' }).then((out) => {
+      expect(out.items.map((x) => x.skill)).toEqual(['移多补少', '移多补少', '11～20的认识']);
+    });
+  });
   it('an old cached reply without skipped still works', async () => {
     const cache = { get: () => ({ subject: 'math', title: 't', items: [wrongVerdict] }), put: () => {}, stats: () => ({ entries: 1, hits: 1 }), clear: () => 0 } as never;
     const out = await gradePhoto(deps(fakeProvider([])), { image: photo, subject: 'math', cache });

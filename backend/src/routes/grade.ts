@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { AppDeps } from '../deps';
@@ -30,6 +31,9 @@ export const brainDeps = (deps: AppDeps, slot: 'grading' | 'practice'): BrainDep
   return { ...pick, record: (r) => recordUsage(deps.db, r), now: () => new Date(), keepImage: keepImage(deps.config.dataDir) };
 };
 
+// Same photo → same worksheet id, so checking it again replaces the earlier result in 学习情况.
+const sheetId = (base64: string) => createHash('sha256').update(base64).digest('hex').slice(0, 16);
+
 export const unavailable = (reply: FastifyReply, e: unknown) =>
   e instanceof FriendlyError && e.code === 'provider_unavailable'
     ? reply.code(503).send({ code: e.code, missing: (e as FriendlyError & { missing: string }).missing })
@@ -42,7 +46,7 @@ export const gradeRoutes = (app: FastifyInstance, deps: AppDeps) => {
     try {
       const body = gradeBody.parse(req.body);
       const cache = loadSettings(deps.db).cacheGrading ? makeGradeCache(deps.db) : undefined; // read per request: hot
-      return await gradePhoto(brainDeps(deps, 'grading'), { image: { mime: body.mime, base64: body.image }, subject: body.subject, cache });
+      return await gradePhoto(brainDeps(deps, 'grading'), { image: { mime: body.mime, base64: body.image }, subject: body.subject, cache, worksheetId: sheetId(body.image) });
     } catch (e) { return unavailable(reply, e); }
   });
   app.post('/api/regrade', async (req, reply) => {

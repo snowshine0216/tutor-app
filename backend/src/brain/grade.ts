@@ -13,6 +13,12 @@ type GradeInput = { image: ImageInput; subject: GradeSubject; purpose?: string; 
 const fresh = async (d: BrainDeps, input: GradeInput, prompt: string, worksheetId: string): Promise<GradeReply> =>
   callAndParse(d, { prompt, images: [input.image] }, parseGrade, { purpose: input.purpose ?? 'grade', ref: worksheetId });
 
+// The steps of one question (算式 / 答) belong to one skill: the first step's.
+const unifySkills = (items: readonly GradedItem[]): GradedItem[] => {
+  const first = new Map(items.filter((it) => it.n !== undefined && it.skill).toReversed().map((it) => [it.n, it.skill]));
+  return items.map((it) => (it.n !== undefined && first.has(it.n) ? { ...it, skill: first.get(it.n) } : it));
+};
+
 export const gradePhoto = async (d: BrainDeps, input: GradeInput): Promise<GradeResult> => {
   const worksheetId = input.worksheetId ?? newId();
   const prompt = gradePrompt(input.subject);
@@ -22,7 +28,7 @@ export const gradePhoto = async (d: BrainDeps, input: GradeInput): Promise<Grade
   if (!reply.items.length) throw new FriendlyError('no_items', 'No questions found in the photo');
   if (key && !hit) input.cache?.put(key, reply, { model: d.provider.model, effort: d.effort, ts: d.now().getTime() });
   // Cached replies are re-verified too, so calculator fixes always apply.
-  return { worksheetId, subject: reply.subject, title: reply.title, items: reply.items.map(verifyItem), skipped: reply.skipped ?? [], model: d.provider.model, cached: Boolean(hit) };
+  return { worksheetId, subject: reply.subject, title: reply.title, items: unifySkills(reply.items.map(verifyItem)), skipped: reply.skipped ?? [], model: d.provider.model, cached: Boolean(hit) };
 };
 
 export const regrade = (d: BrainDeps, input: { items: RegradeInput[]; worksheetId: string }): Promise<RegradeResult[]> =>
