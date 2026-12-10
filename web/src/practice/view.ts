@@ -37,3 +37,13 @@ export const hintOf = (it: PracticeItem, subject: Subject, lang: Lang) =>
 
 const PRAISE = { zh: ['太棒了！', '答对啦，真厉害！', '完全正确！', '你真会动脑筋！'], en: ['Great job!', 'Correct, well done!', 'Perfect!', 'Super thinking!'] };
 export const praise = (lang: Lang, r: number) => PRAISE[lang][Math.min(PRAISE[lang].length - 1, Math.floor(r * PRAISE[lang].length))];
+
+export const practiceAttempt = (
+  set: { subject: Subject; skill: string }, it: PracticeItem, value: string, s: PState, lang: Lang,
+) => {
+  const right = s.res[s.i] === true;
+  return {
+    source: 'practice' as const, subject: set.subject, skill: set.skill, question: qText(it, set.subject, lang),
+    student: value, correct: it.answer, right, err: right ? '' : 'careless', level: it.level,
+  };
+};

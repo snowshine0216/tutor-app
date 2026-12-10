@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { PracticeItem } from '@tutor/shared';
-import { start, judge, next, qText, qSub, hintOf, praise, firstTryScore, isDone } from './view';
+import { start, judge, next, qText, qSub, hintOf, praise, firstTryScore, isDone, practiceAttempt } from './view';
 
 const item = (p: Partial<PracticeItem> = {}): PracticeItem => ({
   level: 1, q_zh: '8 + 5 = ?', q_en: '8 + 5 = ?', answer: '13', check: { kind: 'arith', expr: '8+5' }, choices: [], hint_zh: '凑十', hint_en: 'make ten', ...p,
@@ -50,5 +50,16 @@ describe('question text', () => {
   it('praise picks from the list deterministically given a number', () => {
     expect(praise('zh', 0)).toBe('太棒了！');
     expect(praise('en', 0.99)).toBe('Super thinking!');
+  });
+});
+
+describe('practiceAttempt', () => {
+  it('records the first-try result, the level and careless on a miss', () => {
+    const s = judge(start(), set, '12').state;
+    expect(practiceAttempt({ subject: 'math', skill: '进位加法' }, set[0], '13', s, 'zh')).toEqual({
+      source: 'practice', subject: 'math', skill: '进位加法', question: '8 + 5 = ?', student: '13', correct: '13', right: false, err: 'careless', level: 1,
+    });
+    const ok = judge(start(), set, '13').state;
+    expect(practiceAttempt({ subject: 'math', skill: 'x' }, set[0], '13', ok, 'zh')).toMatchObject({ right: true, err: '' });
   });
 });

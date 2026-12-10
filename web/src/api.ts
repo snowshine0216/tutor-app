@@ -86,3 +86,13 @@ export const makePractice = (b: {
 export type CacheStats = { entries: number; hits: number; bytes: number };
 export const getCacheStats = () => call<CacheStats>('/api/cache');
 export const clearCache = () => call<{ removed: number }>('/api/cache', { method: 'DELETE' });
+
+export const saveAttempts = (attempts: import('./check/view').AttemptInput[]) => post<{ saved: number }>('/api/attempts', { attempts });
+export type SkillStat = { skill: string; subject: 'math' | 'english'; n: number; ok: number; p: number };
+export type LearnerSummary = {
+  total: number; accuracy: number | null; days14: number; weakest: string | null; bySkill: SkillStat[];
+  errors: Array<{ err: string; count: number }>;
+  recentMistakes: Array<{ question: string; student: string; correct: string; skill: string; subject: 'math' | 'english'; day: string }>;
+  reviewFirst: SkillStat[];
+};
+export const getSummary = () => call<LearnerSummary>('/api/summary');

@@ -55,3 +55,14 @@ export const practiceFromCheck = (r: { subject: 'math' | 'english'; title: strin
     mistakes: wrong.slice(0, 10).map((it) => ({ question: it.question, student: it.student_answer, correct: it.correct_answer })),
   };
 };
+
+export type AttemptInput = {
+  source: 'homework' | 'practice'; subject: 'math' | 'english'; skill: string; question: string; student: string;
+  correct: string; right: boolean; err: string; level?: number; worksheetId?: string;
+};
+
+export const homeworkAttempts = (r: { worksheetId: string; subject: 'math' | 'english'; title: string; items: readonly GradedItem[] }): AttemptInput[] =>
+  r.items.filter((it) => !it.suspect).map((it) => ({
+    source: 'homework', subject: r.subject, skill: it.skill || r.title, question: it.question, student: it.student_answer,
+    correct: it.correct_answer, right: it.is_correct, err: it.is_correct ? '' : it.error_type || 'careless', worksheetId: r.worksheetId,
+  }));

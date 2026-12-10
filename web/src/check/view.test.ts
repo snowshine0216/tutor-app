@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { GradedItem } from '@tutor/shared';
-import { itemClass, applyEdits, mergeRegrade, explainText, allRight, practiceSeed, practiceFromCheck } from './view';
+import { itemClass, applyEdits, mergeRegrade, explainText, allRight, practiceSeed, practiceFromCheck, homeworkAttempts } from './view';
 
 const arith = (p: Partial<GradedItem>): GradedItem => ({
   n: 1, question: '8 + 5 =', student_answer: '12', correct_answer: '13', is_correct: false,
@@ -86,5 +86,15 @@ describe('practiceFromCheck (Practice defaults to the latest sheet\'s mistakes)'
   });
   it('falls back to the first mistake skill when there is no title', () => {
     expect(practiceFromCheck({ subject: 'math', title: '', items: [arith({ skill: '进位加法' })] })?.skill).toBe('进位加法');
+  });
+});
+
+describe('homeworkAttempts', () => {
+  it('one attempt per confirmed item, skipping calculator-suspect items', () => {
+    const items = [arith({ skill: '进位加法', error_type: 'careless' }), arith({ n: 2, is_correct: true, student_answer: '13' }), arith({ n: 3, suspect: true })];
+    expect(homeworkAttempts({ worksheetId: 'w1', subject: 'math', title: '加法', items })).toEqual([
+      { source: 'homework', subject: 'math', skill: '进位加法', question: '8 + 5 =', student: '12', correct: '13', right: false, err: 'careless', worksheetId: 'w1' },
+      { source: 'homework', subject: 'math', skill: '加法', question: '8 + 5 =', student: '13', correct: '13', right: true, err: '', worksheetId: 'w1' },
+    ]);
   });
 });

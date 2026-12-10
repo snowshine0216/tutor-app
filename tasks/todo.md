@@ -144,7 +144,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
   - Files: `web/src/practice/sheet.ts(+test)`, `web/src/pages/PrintSheet.tsx`, `web/src/print.css`.
   - Deps: T15.
 
-- [ ] **T17 Attempts + parent Dashboard** (M)
+- [x] **T17 Attempts + parent Dashboard** (M) — API verified on a throwaway DB (3 attempts → summary); page not browser-checked
   - `memory/attempts.ts` (save after confirm / practice answer), `memory/summary.ts` (pure: KPIs, accuracy by skill, error types, recent mistakes, weakest-first); `GET /api/summary`; Dashboard page ported from prototype.
   - Accept: summary tests with seeded attempts; manual check after a graded worksheet.
   - Verify: `npm test`; manual.

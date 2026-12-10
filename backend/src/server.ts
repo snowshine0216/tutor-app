@@ -9,6 +9,7 @@ import { labRoutes } from './routes/lab';
 import { settingsRoutes } from './routes/settings';
 import { usageRoutes } from './routes/usage';
 import { practiceRoutes } from './routes/practice';
+import { memoryRoutes } from './routes/memory';
 
 const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
@@ -30,6 +31,7 @@ export const buildServer = async (deps: AppDeps, opts: ServerOptions = {}): Prom
   settingsRoutes(app, deps);
   usageRoutes(app, deps);
   practiceRoutes(app, deps);
+  memoryRoutes(app, deps);
   if (opts.serveWeb) await registerWeb(app);
   return app;
 };

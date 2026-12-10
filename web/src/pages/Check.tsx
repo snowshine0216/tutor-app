@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { GradedItem } from '@tutor/shared';
-import { ApiError, gradePhoto, regradeItems, type GradeResult, type Subject } from '../api';
+import { ApiError, gradePhoto, regradeItems, saveAttempts, type GradeResult, type Subject } from '../api';
 import { shrinkPhoto, type Photo } from '../photo';
 import { t, type Key, type Lang } from '../i18n';
 import { useTutor } from '../tutor';
-import { allRight, applyEdits, explainText, mergeRegrade, practiceFromCheck, practiceSeed } from '../check/view';
+import { allRight, applyEdits, explainText, homeworkAttempts, mergeRegrade, practiceFromCheck, practiceSeed } from '../check/view';
 import { useLastCheck } from '../check/LastCheck';
 import { ConfirmList, ResultList } from '../check/Items';
 
@@ -60,6 +60,8 @@ export const Check = () => {
       : items;
     tutor.think(false);
     setRes({ ...res, items: marked }); setPhase('done');
+    const toSave = homeworkAttempts({ ...res, items: marked }); // saved after confirmation (SPEC §4.1)
+    if (toSave.length) void saveAttempts(toSave).catch(() => undefined);
     const req = practiceFromCheck({ ...res, items: marked });
     lastCheck.remember(req && { id: res.worksheetId, req });
     tutor.say(t(lang, allRight(marked) ? 'allRight' : 'someWrong'), { speak: true });
