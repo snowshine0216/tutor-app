@@ -1,0 +1,253 @@
+# Spec: 喵老师 v1 — web tutor with switchable brain models, voice, OCR lab and cost tracker
+
+Status: **Answers received 2026-12-10, awaiting approval together with `tasks/plan.md`.**
+Vendor docs (fetched 2026-12-10, source of truth for voice): `docs/vendor/doubao-seeduplex-api.md`,
+`docs/vendor/doubao-seeduplex-must-read.md`, `docs/vendor/doubao-realtime-api.md` (older O2.0 protocol, fallback only).
+
+## 1. Objective
+
+Build the family tutor described in `CLAUDE.md` as a **web app** the child uses on the iPad and the parent tunes from
+the Mac, with these parent requests on top:
+
+1. **Voice** via Doubao realtime voice 3.0 (Seeduplex): listens, speaks, can be interrupted, and calls our tools.
+2. **Brain** (reading worksheets, marking, explanations, practice questions) switchable between:
+
+   | Model | ID | Price per 1M tokens | Verified |
+   |---|---|---|---|
+   | **DeepSeek Flash (default)** | `deepseek-flash` (V4.1-Flash, vision) | in $0.15 / out $0.60 off-peak; $0.30 / $1.20 peak; cache hit $0.003 / $0.006 | api-docs.deepseek.com pricing, 2026-12-10 |
+   | Qwen 3.8 Flash | `qwen3.8-flash` (Singapore / International) | in $0.15 / out $0.47 | Alibaba Cloud model pricing, 2026-12-10 |
+
+   DeepSeek peak = Mon–Fri 01:00–04:00 and 06:00–10:00 UTC. Both accept images and have a thinking mode.
+   Claude Haiku 5.5 is **out of v1** (parent decision); the provider interface keeps a slot for adding it back.
+3. **Settings page**: switch brain model and thinking effort (per task) and the voice, plus the prototype's settings.
+4. **Handwriting test page ("Lab")**: one worksheet photo through both models side by side; readings, speed, cost;
+   saved ground truth turns it into a measured accuracy comparison.
+5. **Cost / token tracker** covering brain calls and voice sessions.
+
+**Success looks like:** the child photographs a worksheet, the cat reads it back, marks it (calculator-verified),
+explains out loud, and makes six practice questions; the parent sees what each worksheet and each chat cost, and which
+model reads her handwriting best.
+
+Users: the child (7, Grade 1, Chinese-first) and the parent (engineer, admin). One family, one Mac, never published.
+
+## 2. Capability map
+
+| Module id | Responsibility | Depends on |
+|---|---|---|
+| `verify` | Deterministic math checking, ported from prototype (`evalExpr`, `toNum`, `truthOf`, `verify`, `rightAnswer`) | — |
+| `store` | SQLite (`node:sqlite`) schema + migrations; `config` (env, provider availability) | — |
+| `usage` | Price table, pure cost calculation (USD + CNY), ledger writes and aggregate queries | `store` |
+| `brain` | `BrainProvider` interface, DeepSeek + Qwen adapters, effort mapping, prompts, `grade` / `regrade` / `practice` services | `verify`, `usage`, `store` |
+| `settings` | Typed settings with defaults + validation, read/write API | `store` |
+| `lab` | Side-by-side model runs, ground-truth fixtures, accuracy scoring | `brain`, `usage`, `store` |
+| `memory` | Attempts, skill mastery, learner summary | `store` |
+| `voice` | `VoiceProvider` interface, Seeduplex client + relay, persona, tool bridge | `brain`, `memory`, `settings`, `usage` |
+| `web` | Child UI (Check, Practice, Talk) + parent UI (Dashboard, Settings, Lab, Costs) | HTTP/WS APIs |
+
+Build order: `verify`, `store` → voice spike (fail fast on the riskiest integration) → `usage` → `brain` → `lab`
+→ `settings`, Costs → Check, Practice, Dashboard → `voice` relay, Talk page, tools → iPad HTTPS.
+
+## 3. Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | **Web app first** (Vite + React + TS, served by the backend); SwiftUI deferred to a later milestone on the same API. | Parent accepted 2026-12-10. Parent pages are naturally web; one codebase ships sooner. |
+| D2 | **Brain default = DeepSeek Flash**, alternative Qwen 3.8 Flash; Claude out of v1. Two settings slots: **Grading (vision)** and **Practice & explanations**, each with model + effort. | Parent decision 2026-12-10. |
+| D3 | **Unified effort** `off / low / medium / high`, mapped by one pure function (table below). Defaults: grading **low**, practice **off**. | One control for the parent; the calculator catches math errors so practice can stay cheap. |
+| D4 | DeepSeek and Qwen via the `openai` SDK with `baseURL` (both OpenAI-compatible). JSON replies validated with `zod`; invalid → one retry → friendly error. The model's verdict never overrides `verify`. | One adapter shape, typed validation. |
+| D5 | **Voice = Seeduplex** (`wss://openspeech.bytedance.com/api/v3/duplex/realtime/dialogue`, header `X-Api-Key`, `session.model = "1.2.6.1"`, JSON text frames, Base64 audio). Uses native **function calling** for the four tools. | The only Doubao realtime version with function calling; JSON frames are far simpler than the O2.0 binary protocol. |
+| D6 | Fallback if the key is not enabled for Seeduplex: O2.0 binary protocol + keyword intents + `ChatTTSText` (designed, not built in v1). | Keeps a path open without building it twice. |
+| D7 | Costs stored in their native currency (USD for brain, CNY for voice); pages show both using an editable FX rate setting (default 7.10 CNY/USD). | Prices are quoted in different currencies; no silent conversion at write time. |
+| D8 | `node:sqlite` (Node 24 built in); DB and lab photos in `backend/data/`, git-ignored. | No native build; the child's handwriting never enters git. |
+| D9 | npm workspaces: `shared/` (verify + types, used by backend and browser), `backend/`, `web/`. | Practice answers are checked instantly in the browser by the same code. |
+| D10 | iPad access over HTTPS via `tailscale serve` (installed on this Mac). | Safari only allows the microphone in a secure context. |
+| D11 | Monthly budget warning exists but is **off by default** (0 = off). | Parent answer Q4. |
+
+Effort mapping (Qwen parameter names and intl base URL are confirmed from official docs in task 8):
+
+| Level | DeepSeek Flash | Qwen 3.8 Flash |
+|---|---|---|
+| off | `thinking:{type:"disabled"}` | `enable_thinking:false` |
+| low | `thinking:{type:"enabled"}`, `reasoning_effort:"low"` | `enable_thinking:true`, `thinking_budget:1024` |
+| medium | enabled, `reasoning_effort:"high"` | `thinking_budget:4096` |
+| high | enabled, `reasoning_effort:"max"` | `thinking_budget:16384` |
+
+## 4. Feature requirements
+
+### 4.1 Check page (grading flow)
+- Photo (camera or file) → shrink to 1600 px long side, JPEG 0.85 (prototype `shrink`) → `POST /api/grade`.
+- Backend calls the grading model with the prototype's `gradePrompt` → zod-validated items → `verify` each.
+- **Confirm step first**: items with `read_confidence < 0.75` are yellow; readings can be corrected; changed non-math
+  items are re-marked with the prototype's regrade prompt; math is re-verified by code only.
+- Results: ✓/✗, "已用计算器复核" tag, explanation (zh; en too for English items), hint, "练一练" per wrong item.
+  Explanations are spoken by the cat's voice when a Talk session is open, else by browser speech synthesis.
+- Attempts saved after confirmation.
+
+### 4.2 Practice page
+- 6 questions, levels 1–6, from a skill or a mistake (prototype `pracPrompt` + `fixItem`).
+- Answers checked in the browser by `shared/verify`; hint after the first miss, answer after the second, never scolding.
+- **Printable** A4 sheet (name / date / score + answer-key page) via print CSS → "Save as PDF".
+
+### 4.3 Settings page (parent)
+| Setting | Values | Default |
+|---|---|---|
+| Grading model | DeepSeek Flash, Qwen 3.8 Flash (greyed out with "set `X` in .env" when the key is missing) | DeepSeek Flash |
+| Grading effort | off / low / medium / high | low |
+| Practice & explanations model | same | DeepSeek Flash |
+| Practice effort | off / low / medium / high | off |
+| Voice | curated child-friendly list (below) | Vivi 2.0 |
+| Speech speed | −50 … 100 (Seeduplex `speed`) | −10 (a little slower for a 7-year-old) |
+| Child's name, tutor's name, UI language, daily limit (0 = off) | as prototype | —, 喵老师, 中文, 0 |
+| FX rate CNY per USD | number | 7.10 |
+| Monthly budget warning (CNY, 0 = off) | number | 0 |
+
+A "test" button next to each model makes a tiny call and shows latency and cost. Settings save immediately.
+
+Voice list (from `docs/6561/1257544`, the voices marked for S2S full-duplex; characters from existing cartoons
+are excluded per `CLAUDE.md`): Vivi 2.0 `zh_female_vv_uranus_bigtts`, 小何 2.0 `zh_female_xiaohe_uranus_bigtts`,
+云舟 2.0 `zh_male_m191_uranus_bigtts`, 小天 2.0 `zh_male_taocheng_uranus_bigtts`, 儿童绘本 2.0
+`zh_female_xiaoxue_uranus_bigtts`, Tina老师 2.0 `zh_female_yingyujiaoxue_uranus_bigtts`, 温柔妈妈 2.0
+`zh_female_wenroumama_uranus_bigtts`, 邻家女孩 2.0 `zh_female_linjianvhai_uranus_bigtts`, Dacey
+`en_female_dacey_uranus_bigtts`, Stokie `en_female_stokie_uranus_bigtts`, Tim `en_male_tim_uranus_bigtts`.
+
+### 4.4 Handwriting Lab page (parent)
+- Upload a photo (or pick a saved fixture), choose subject, tick one or both models with an effort each → parallel runs.
+- One column per run: each item's question / student answer / confidence, plus latency, tokens, cost. Disagreements
+  between columns are highlighted.
+- **Ground truth**: the parent types the true answers once → saved as a fixture (`backend/data/lab/<id>.{jpg,json}`).
+  Runs on a fixture show **reading accuracy** (normalized exact match per item); an aggregate table shows
+  model × effort → accuracy, avg latency, avg cost per worksheet across all fixtures.
+- Lab calls are logged with `purpose = lab`, kept apart from the child's usage on the Costs page.
+
+### 4.5 Costs page (parent)
+- **Brain calls**: one `usage` row per call — time, provider, model, effort, purpose (`grade|regrade|practice|lab|ping`),
+  input / cached-input / output / reasoning tokens (as reported), cost + currency (computed at call time, incl. DeepSeek
+  peak/off-peak), latency, ok/error, worksheet or session id.
+- **Voice**: one row per Seeduplex `response.done` usage report, priced from the parent's console price table
+  (CNY per token, 2026-12-10):
+
+  | Token type | ¥ / token | ¥ / 1M |
+  |---|---|---|
+  | input text | 0.00001 | 10 |
+  | input audio | 0.00008 | 80 |
+  | cached text | 0.000005 | 5 |
+  | cached audio | 0.000005 | 5 |
+  | output text | 0.00008 | 80 |
+  | output audio | 0.0003 | 300 |
+
+  Usage field names come from the O2.0 doc (`input_text_tokens`, `input_audio_tokens`, `cached_text_tokens`,
+  `cached_audio_tokens`, `output_text_tokens`, `output_audio_tokens`); the Seeduplex `response.done` shape is captured
+  in the voice spike (task 4) before pricing code relies on it. Voice session minutes are logged as well.
+- Page: today / 7 days / this month in CNY and USD; breakdown by model and by purpose; cost per worksheet; cost per
+  voice minute; daily bar chart; recent-calls table.
+- All prices live in one file (`backend/src/usage/prices.ts`) with source and date per row.
+
+### 4.6 Talk page (voice)
+- Browser mic → AudioWorklet → 16 kHz int16 PCM in 20 ms packets → our WebSocket → backend relay → Seeduplex
+  (`input_audio_buffer.append`, real-time pacing, as the doc requires). Output `pcm_s16le` 24 kHz → browser playback.
+- Interrupting: when `conversation.item.input_audio_transcription.started` arrives, the browser drops queued audio.
+  Mic off → `input_audio_mute.commit`; on → `input_audio_unmute.commit` (the doc's keep-alive rule).
+  Close with `session.close` and wait for `session.closed` before closing the socket (avoids error 55000001).
+- Persona in `session.instructions`: the `CLAUDE.md` non-negotiables (Chinese default, English lessons in English,
+  never scold, confirm readings before marking wrong, short warm sentences).
+- Tools declared in `session.update.tools`; results returned with `conversation.item.create` (`role: "tool"`, same
+  `call_id`, JSON string output):
+  - `check_homework()` → the screen asks for a photo → grade → result lists low-confidence readings first so the cat
+    confirms them out loud; the marked worksheet shows on screen.
+  - `make_practice(skill, from_mistake?)` → six questions on screen; the cat reads the first one.
+  - `get_learner_summary()` → weak skills, recent mistakes, what to review first.
+  - `record_attempt(...)` → saves a result.
+- The cat SVG animates while speaking (prototype CSS). Behind a `VoiceProvider` interface (Qwen-Omni later).
+
+### 4.7 Parent dashboard
+Prototype parent tab from real `attempts`: total, accuracy, active days (14 d), weakest skill, accuracy by skill,
+common error types, recent mistakes, "practice this" buttons.
+
+## 5. Tech stack
+Node 24 + TypeScript (ESM, strict); Fastify 5 (`@fastify/websocket`, `@fastify/static`, `@fastify/multipart`);
+`openai` SDK (DeepSeek, Qwen); `ws` (Seeduplex client); `zod`; `node:sqlite`; `dotenv`; Vite + React 19 +
+React Router; Vitest. No CSS framework — port the prototype's CSS tokens and components.
+
+## 6. Commands
+```
+npm install                      # root; installs all workspaces
+npm run dev                      # backend (tsx watch, :8787) + web (vite, :5173, proxies /api and /ws)
+npm test                         # vitest run in shared, backend, web — no network
+npm run typecheck                # tsc --noEmit in every workspace
+npm run test:live -- <provider>  # opt-in live smoke test (costs money; LIVE=1 + key)
+npm run voice:spike -- <file.wav># terminal Seeduplex round trip; prints events, saves fixtures
+npm run build && npm start       # web build served by backend on :8787
+tailscale serve --bg 8787        # HTTPS for the iPad
+```
+
+## 7. Project structure
+```
+tutor-app/
+  .env                          # yours, git-ignored (template: .env.example)
+  shared/src/verify.ts, types.ts, skills.ts
+  backend/src/
+    server.ts, config.ts
+    store/db.ts, migrations.ts
+    usage/prices.ts, cost.ts (pure), ledger.ts
+    brain/types.ts, effort.ts (pure), prompts.ts, parse.ts, providers/deepseek.ts, qwen.ts, registry.ts, grade.ts, practice.ts
+    settings/schema.ts, repo.ts
+    lab/score.ts (pure), fixtures.ts, run.ts
+    memory/attempts.ts, summary.ts (pure)
+    voice/types.ts, persona.ts, tools.ts, seeduplex/events.ts (pure), seeduplex/client.ts, relay.ts
+    routes/*.ts
+  backend/scripts/voice-spike.ts
+  backend/data/                 # git-ignored: tutor.sqlite, lab/
+  web/src/pages/{Check,Practice,Talk,Dashboard,Settings,Lab,Costs}.tsx, components/Cat.tsx, audio/*, api.ts, i18n.ts
+  docs/SPEC.md, docs/vendor/*, tasks/plan.md, tasks/todo.md
+  reference/prototype.html      # unchanged
+```
+
+## 8. Code style
+Functional core, imperative shell. Example:
+```ts
+// brain/effort.ts — pure, unit-tested; adapters only spread the result into their request body
+export type Effort = 'off' | 'low' | 'medium' | 'high';
+const DEEPSEEK_EFFORT = { low: 'low', medium: 'high', high: 'max' } as const;
+export const deepseekEffort = (e: Effort) =>
+  e === 'off'
+    ? { thinking: { type: 'disabled' as const } }
+    : { thinking: { type: 'enabled' as const }, reasoning_effort: DEEPSEEK_EFFORT[e] };
+```
+Files < 200 lines, functions < 20 lines where practical, no stateful classes, I/O only in `providers/`, `store/`,
+`routes/`, `seeduplex/client.ts`, `relay.ts`, and web `api.ts` / `audio/`.
+
+## 9. Testing strategy
+- **TDD**: Vitest, test next to source (`foo.ts` → `foo.test.ts`).
+- Pure unit tests (no mocks): `verify` (CLAUDE.md cases 8+5, 15−9 blanks, 9 ○ 6+4, 十三, plus prototype samples),
+  effort mapping, costs incl. DeepSeek peak boundaries and CNY voice pricing, zod parsing of good/garbled output,
+  lab scoring, learner summary, Seeduplex event builders/parsers (vectors from the doc + spike recordings).
+- Adapter tests on **recorded** responses (`__fixtures__/`); `npm test` never touches the network.
+- Route tests with Fastify `inject`, a fake `BrainProvider`, in-memory SQLite.
+- Live smoke (`npm run test:live`): one tiny call per provider, only with the parent's go-ahead.
+- UI: pure view helpers unit-tested; pages checked in the browser at iPad width.
+
+## 10. Boundaries
+- **Always:** keys only from `.env` via `config.ts`; `npm test` + `npm run typecheck` before each commit; math verified
+  in code; every model call and voice turn logged to `usage`; photos and DB out of git; small commits on a feature branch.
+- **Ask first:** dependencies beyond §5; live API runs beyond one smoke call per provider; schema changes after v1;
+  persona rule changes; adding a model or provider.
+- **Never:** commit `.env`, photos or the DB; print keys; let a model verdict override `verify`; use an existing cartoon
+  character or its voice; push to `main` or merge without the parent's go-ahead.
+
+## 11. Success criteria (v1 done)
+1. `npm test` and `npm run typecheck` pass; `verify` covers every CLAUDE.md case.
+2. On the iPad (Tailscale HTTPS URL): photo → readings confirmed → marked results with explanations in < 20 s with the
+   default model; a math item the model mis-marks is corrected by the calculator and tagged.
+3. Practice makes 6 levelled questions, checks answers instantly, and prints a clean A4 sheet with an answer key.
+4. Settings switches model and effort per slot; the next call uses them (visible in the Costs recent-calls table).
+5. Lab runs one photo through both models in parallel and shows readings, latency, tokens and cost side by side; with
+   ground truth saved it shows accuracy per model × effort across fixtures.
+6. Costs totals equal the sum of logged rows; hand checks match to ¥0.0001 for one DeepSeek peak row, one off-peak
+   row, one Qwen row and one voice row.
+7. Talk: the child holds a Chinese and an English conversation with the cat, interrupts it, and asks it to check
+   homework (tool call → photo → spoken result); the voice and speed can be changed in Settings.
+8. A missing key disables only that provider, with a message naming the env variable.
+
+## 12. Open questions
+- **Q7 Seeduplex access**: is "豆包实时语音模型 3.0 (Seeduplex)" enabled for your key in the new console? The voice spike
+  (task 4) answers this for certain; if not, either enable it or we fall back per D6.
