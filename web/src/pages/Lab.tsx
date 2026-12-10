@@ -7,6 +7,7 @@ import { shrinkPhoto, type Photo } from '../photo';
 import { sameChoice, toggleChoice, type Choice, type Effort } from '../lab/view';
 import { EFFORT_ZH, Items, Summary, colName } from '../lab/LabTables';
 import { TruthEditor } from '../lab/TruthEditor';
+import { PhotoPick } from '../components/PhotoPick';
 import { Fixtures } from '../lab/Fixtures';
 
 const EFFORTS: readonly Effort[] = ['off', 'low', 'medium', 'high'];
@@ -83,7 +84,7 @@ export const Lab = () => {
       <h2>识别测试</h2>
       <p className="note">同一张作业照片同时交给几个模型，比较读得准不准、快不快、花多少钱。读法不一致的题会标红。</p>
       <div className="row">
-        <label className="btn">选照片<input type="file" accept="image/*" capture="environment" hidden onChange={(e) => onFile(e.target.files?.[0])} /></label>
+        <PhotoPick onFile={onFile} camera="拍照" library="从相册选" primary={false} />
         <select value={subject} onChange={(e) => setSubject(e.target.value as Subject)} aria-label="科目">
           <option value="auto">自动判断科目</option><option value="math">数学</option><option value="english">英语</option>
         </select>

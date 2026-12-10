@@ -84,7 +84,9 @@ td.misread{outline:3px solid var(--red);outline-offset:-3px}
 tr.failed td{color:var(--soft)}
 /* Check (ported from the prototype) */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.drop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;border:3px dashed var(--blue);border-radius:20px;padding:18px;background:var(--card);cursor:pointer;margin-bottom:14px}
+.drop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;border:3px dashed var(--blue);border-radius:20px;padding:18px;background:var(--card);margin-bottom:14px}
+.drop .pick{margin-top:12px}
+.btn:has(input:disabled){opacity:.5;pointer-events:none}
 .drop strong{font-family:"ZCOOL KuaiLe",sans-serif;font-size:24px;display:block;font-weight:400}
 .drop img{max-height:120px;max-width:160px;border-radius:10px;border:2px solid var(--line)}
 .drop:focus-within{outline:3px solid var(--blue);outline-offset:2px}

@@ -2,6 +2,7 @@
 import { itemStatus, type GradedItem } from '@tutor/shared';
 import { gradePhoto } from '../api';
 import { shrinkPhoto } from '../photo';
+import { PhotoPick } from '../components/PhotoPick';
 import { markOf } from '../check/view';
 import type { Mark, ToolView } from './tools';
 
@@ -23,9 +24,7 @@ export const PhotoAsk = ({ callId, taken, answer }: PhotoProps) => {
   };
   return (
     <div className="talk-photo row">
-      <label className="btn pri">📷 拍作业
-        <input className="sr" type="file" accept="image/*" capture="environment" onChange={(e) => void onFile(e.target.files?.[0])} />
-      </label>
+      <PhotoPick onFile={(f) => void onFile(f)} camera="拍作业" library="从相册选" />
       <button className="btn" onClick={() => answer(callId, { ok: false, reason: 'cancelled' })}>先不拍</button>
     </div>
   );

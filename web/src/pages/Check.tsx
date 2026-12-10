@@ -7,6 +7,7 @@ import { useTutor } from '../tutor';
 import { allRight, applyEdits, explainText, homeworkAttempts, mergeRegrade, practiceFromCheck, practiceSeed, questionScore, skippedNote } from '../check/view';
 import { useLastCheck } from '../check/LastCheck';
 import { useKept } from '../keep';
+import { PhotoPick } from '../components/PhotoPick';
 import { ConfirmList, ResultList } from '../check/Items';
 
 type Phase = 'pick' | 'reading' | 'confirm' | 'marking' | 'done';
@@ -78,11 +79,13 @@ export const Check = () => {
     <section className="card check">
       {phase !== 'done' && (
         <>
-          <label className="drop">
-            <span><strong>{t(lang, 'upTitle')}</strong><span>{t(lang, 'upHint')}</span></span>
+          <div className="drop">
+            <span>
+              <strong>{t(lang, 'upTitle')}</strong><span>{t(lang, 'upHint')}</span>
+              <span className="row pick"><PhotoPick onFile={onFile} camera={t(lang, 'camera')} library={t(lang, 'library')} disabled={busy} primary={!photo} /></span>
+            </span>
             {photo && <img src={photo.dataUrl} alt="" />}
-            <input className="sr" type="file" accept="image/*" capture="environment" onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
-          </label>
+          </div>
           <div className="row">
             <div className="seg" role="group" aria-label="科目">
               {(['auto', 'math', 'english'] as const).map((s) => (

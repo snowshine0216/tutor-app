@@ -21,3 +21,8 @@ iPad address: from `tailscale serve status` (see README, "Use on the iPad").
 
 ## Parent run on the iPad (fill in)
 For each ⏳ row: date, what happened, time taken, a screenshot or the Costs row id.
+
+### 2026-12-10 — iPad findings
+- Photo library could not be used: every photo input had `capture="environment"`, which on iPad Safari opens the camera
+  directly (its library thumbnail does nothing). Fixed: Check, 聊一聊 and Lab now show 📷 拍照 and 🖼️ 从相册选 as two buttons
+  (`web/src/components/PhotoPick.tsx`, test in `PhotoPick.test.tsx`).
