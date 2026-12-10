@@ -1,8 +1,8 @@
 // Pure practice flow (SPEC §4.2): instant check by shared/verify, hint after the 1st miss, answer after the 2nd.
-import { rightAnswer, type PracticeItem } from '@tutor/shared';
+import { rightAnswer, type PracticeItem, type Subject } from '@tutor/shared';
 
 export type Lang = 'zh' | 'en';
-export type Subject = 'math' | 'english';
+export type { Subject } from '@tutor/shared';
 export type PState = { i: number; tries: number; res: Array<boolean | undefined>; answered: boolean };
 export type Outcome = 'right' | 'hint' | 'reveal' | 'blank';
 

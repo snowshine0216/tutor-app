@@ -86,7 +86,7 @@ export const Lab = () => {
       <div className="row">
         <PhotoPick onFile={onFile} camera="拍照" library="从相册选" primary={false} />
         <select value={subject} onChange={(e) => setSubject(e.target.value as Subject)} aria-label="科目">
-          <option value="auto">自动判断科目</option><option value="math">数学</option><option value="english">英语</option>
+          <option value="auto">自动判断科目</option><option value="math">数学</option><option value="chinese">语文</option><option value="english">英语</option>
         </select>
         <button className="btn pri" disabled={!photo || !choices.length || busy} onClick={run}>{busy ? '识别中…' : '开始识别'}</button>
       </div>

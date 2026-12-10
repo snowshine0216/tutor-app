@@ -1,8 +1,9 @@
 // Every answered question (homework item after confirmation, practice question when finished).
+import type { Subject } from '@tutor/shared';
 import type { Db } from '../store/db';
 
 export type AttemptInput = {
-  source: 'homework' | 'practice'; subject: 'math' | 'english'; skill: string; question: string;
+  source: 'homework' | 'practice'; subject: Subject; skill: string; question: string;
   student: string; correct: string; right: boolean; err: string; level?: number; worksheetId?: string;
 };
 export type Attempt = AttemptInput & { id: string; ts: number; day: string };

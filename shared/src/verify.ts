@@ -1,5 +1,6 @@
 // Deterministic math checking, ported from reference/prototype.html. The AI verdict never overrides these.
 import type { Check, Cmp, GradedItem, PracticeItem } from './types';
+import { samePinyin } from './pinyin';
 
 const cleanExpr = (src: string) =>
   src.replace(/[×xX*]/g, '*').replace(/[÷/]/g, '/').replace(/[−－]/g, '-').replace(/＋/g, '+')
@@ -144,8 +145,12 @@ export const rightAnswer = (it: Pick<PracticeItem, 'answer' | 'check'>, val: str
   const kind = it.check?.kind;
   if (kind === 'arith') return toNum(val) !== null && toNum(val) === toNum(it.answer);
   if (kind === 'compare') return normCmp(val) === it.answer;
-  return norm(val) === norm(it.answer);
+  return answerKeyMatch(val, it.answer);
 };
+
+// A non-maths answer against the answer key: same text, or the same pinyin written another way (shu4 = shù).
+export const answerKeyMatch = (answer: string, key: string): boolean =>
+  norm(answer) !== '' && (norm(answer) === norm(key) || samePinyin(answer, key));
 
 // The model's own answer must match the calculator; a blank model answer defers to the calculator.
 const agrees = (answer: unknown, truth: number | Cmp): boolean => {

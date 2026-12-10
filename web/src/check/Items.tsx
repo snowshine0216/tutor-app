@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { GradedItem } from '@tutor/shared';
+import type { GradedItem, Subject } from '@tutor/shared';
 import { t, type Lang } from '../i18n';
 import { exKey, explainText, itemClass, markOf, needsHelp, showQuestion } from './view';
 import { ListenButton, listenState, type Speech } from '../components/ListenButton';
@@ -27,7 +27,7 @@ export const ConfirmList = ({ items, lang, edits, onEdit }: {
 );
 
 type ResultProps = {
-  items: GradedItem[]; subject: 'math' | 'english'; lang: Lang;
+  items: GradedItem[]; subject: Subject; lang: Lang;
   onExplain: (it: GradedItem, lang: Lang) => void; onPractice: (it: GradedItem) => void;
   speech: Speech; pending: readonly string[]; failed: readonly string[]; // D27 / D33
 };

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ERROR_LABELS } from '@tutor/shared';
+import { ERROR_LABELS, type Subject } from '@tutor/shared';
 import { getSummary, type LearnerSummary } from '../api';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -16,7 +16,7 @@ export const Dashboard = () => {
   if (!s) return <section className="card"><h2>学习情况</h2><p className="note">加载中…</p></section>;
   if (!s.total) return <section className="card"><h2>学习情况</h2><p className="note">还没有记录。检查一次作业或做一组练习后，这里会显示真实的学习情况。</p></section>;
 
-  const practise = (subject: 'math' | 'english', skill: string) => navigate('/practice', { state: { subject, skill } });
+  const practise = (subject: Subject, skill: string) => navigate('/practice', { state: { subject, skill } });
   const kpis: Array<[string, string]> = [
     [String(s.total), '做过的题'], [s.accuracy === null ? '—' : pct(s.accuracy), '正确率'],
     [String(s.days14), '近 14 天学习天数'], [s.weakest ?? '—', '最需要练'],

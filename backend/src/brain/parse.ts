@@ -1,6 +1,6 @@
 // Tolerant JSON extraction + zod validation of model replies. Math truth still comes from @tutor/shared verify.
 import { z } from 'zod';
-import { cleanTip, fixItem, type GradedItem, type PracticeItem, type Tip } from '@tutor/shared';
+import { cleanTip, fixItem, SUBJECTS, type GradedItem, type PracticeItem, type Subject, type Tip } from '@tutor/shared';
 
 export const extractJson = (text: string): unknown => {
   const a = text.indexOf('{'), b = text.lastIndexOf('}');
@@ -28,13 +28,13 @@ const gradeItem = z.object({
 });
 
 const gradeReply = z.object({
-  subject: z.enum(['math', 'english']).catch('math'),
+  subject: z.enum(SUBJECTS).catch('math'),
   title: text,
   skipped: z.array(text).catch([]).default([]),
   items: z.array(gradeItem).transform((xs) => xs.slice(0, 30)),
 });
 
-export type GradeReply = { subject: 'math' | 'english'; title: string; skipped: string[]; items: GradedItem[] };
+export type GradeReply = { subject: Subject; title: string; skipped: string[]; items: GradedItem[] };
 export const parseGrade = (raw: string): GradeReply => gradeReply.parse(extractJson(raw));
 
 const practiceReply = z.object({ tip: z.unknown().optional(), items: z.array(z.record(z.string(), z.unknown())) });

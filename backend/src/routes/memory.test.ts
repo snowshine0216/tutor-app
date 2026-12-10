@@ -18,6 +18,11 @@ describe('attempts + summary API', () => {
     const s = (await app.inject({ method: 'GET', url: '/api/summary' })).json();
     expect(s).toMatchObject({ total: 2, accuracy: 0.5, weakest: '进位加法', recentMistakes: [{ question: '8 + 5 =', student: '12' }] });
   });
+  it('saves 语文 attempts (subject chinese, D31)', async () => {
+    const app = await setup();
+    const res = await app.inject({ method: 'POST', url: '/api/attempts', payload: { attempts: [{ ...att(false, '写“树”'), subject: 'chinese', skill: '写字（笔画笔顺）' }] } });
+    expect(res.json()).toEqual({ saved: 1 });
+  });
   it('400 on a malformed attempt or more than 50', async () => {
     const app = await setup();
     expect((await app.inject({ method: 'POST', url: '/api/attempts', payload: { attempts: [{ ...att(true), right: 'yes' }] } })).statusCode).toBe(400);

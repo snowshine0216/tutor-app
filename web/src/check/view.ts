@@ -1,5 +1,5 @@
 // Pure helpers for the Check page (grading flow, SPEC §4.1).
-import { itemStatus, needsConfirm, problemsOf, truthOf, verifyItem, type GradedItem } from '@tutor/shared';
+import { answerKeyMatch, itemStatus, needsConfirm, problemsOf, truthOf, verifyItem, type GradedItem, type Subject } from '@tutor/shared';
 
 export { questionScore, homeworkAttempts, type AttemptInput } from '@tutor/shared';
 
@@ -38,12 +38,15 @@ const isMath = (it: GradedItem) => truthOf(it.check) !== null;
 export const applyEdits = (items: readonly GradedItem[], edits: Readonly<Record<number, string>>) => {
   const next = items.map((it, i) => {
     const answer = edits[i] ?? it.student_answer;
-    const item = verifyItem({ ...it, n: it.n ?? i + 1, student_answer: answer });
-    return { item, changed: answer !== it.student_answer };
+    const checked = verifyItem({ ...it, n: it.n ?? i + 1, student_answer: answer });
+    const changed = answer !== it.student_answer;
+    // A non-maths edit that matches the answer key is right without a model call (pinyin: shu4 = shù).
+    const keyOk = changed && !isMath(checked) && answerKeyMatch(answer, it.correct_answer);
+    return { item: keyOk ? { ...checked, is_correct: true, error_type: '' } : checked, changed, keyOk };
   });
   return {
     items: next.map((x) => x.item),
-    redo: next.filter((x) => x.changed && !isMath(x.item))
+    redo: next.filter((x) => x.changed && !x.keyOk && !isMath(x.item))
       .map(({ item }) => ({ n: item.n ?? 0, question: item.question, answer: item.student_answer })),
   };
 };
@@ -61,16 +64,16 @@ export const explainText = (it: GradedItem, lang: Lang): string =>
 
 export const allRight = (items: readonly GradedItem[]) => items.length > 0 && items.every((x) => x.is_correct);
 
-export type PracticeSeed = { subject: 'math' | 'english'; skill: string; question: string; student: string; correct: string };
-export const practiceSeed = (subject: 'math' | 'english', title: string, it: GradedItem): PracticeSeed => ({
+export type PracticeSeed = { subject: Subject; skill: string; question: string; student: string; correct: string };
+export const practiceSeed = (subject: Subject, title: string, it: GradedItem): PracticeSeed => ({
   subject, skill: it.skill || title, question: it.question, student: it.student_answer, correct: it.correct_answer,
 });
 
 export type Mistake = { question: string; student: string; correct: string };
-export type PracticeRequest = { subject: 'math' | 'english'; skill: string; mistakes: Mistake[] };
+export type PracticeRequest = { subject: Subject; skill: string; mistakes: Mistake[] };
 
 // Wrong problems from the latest checked sheet → the default practice set (full question + the wrong steps).
-export const practiceFromCheck = (r: { subject: 'math' | 'english'; title: string; items: readonly GradedItem[] }): PracticeRequest | null => {
+export const practiceFromCheck = (r: { subject: Subject; title: string; items: readonly GradedItem[] }): PracticeRequest | null => {
   const wrong = problemsOf(r.items).filter((p) => !p.right);
   if (!wrong.length) return null;
   return {

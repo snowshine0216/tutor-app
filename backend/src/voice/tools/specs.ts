@@ -14,7 +14,7 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
     description: '出一组练习题（6 道，从易到难），题目会显示在屏幕上。她想练习、或者讲完错题后调用。返回题目和提示，不含答案：她答题后用 record_attempt 判断对错。',
     parameters: obj({
       skill: { type: 'string', description: '知识点，例如“20以内的退位减法”“比大小”“移多补少”' },
-      subject: { type: 'string', enum: ['math', 'english'], description: '数学 math，英语 english' },
+      subject: { type: 'string', enum: ['math', 'english', 'chinese'], description: '数学 math，英语 english，语文 chinese' },
       from_mistake: { type: 'boolean', description: 'true = 照着最近做错的题出类似的题' },
     }, ['skill']),
   },

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { SKILLS } from '@tutor/shared';
+import { SKILLS, SUBJECTS, type Subject } from '@tutor/shared';
 import { makePractice, saveAttempts, type PracticeSet } from '../api';
 import { t } from '../i18n';
 import { useTutor } from '../tutor';
@@ -12,7 +12,7 @@ import { PrintSheet } from '../practice/PrintSheet';
 import { buildSheet } from '../practice/sheet';
 import { firstTryScore, hintOf, isDone, judge, next, practiceAttempt, praise, qText, start, type Lang } from '../practice/view';
 
-type Source = { subject: 'math' | 'english'; skill: string; question?: string; student?: string; correct?: string; mistakes?: Mistake[] };
+type Source = { subject: Subject; skill: string; question?: string; student?: string; correct?: string; mistakes?: Mistake[] };
 
 export const Practice = () => {
   const tutor = useTutor();
@@ -124,7 +124,7 @@ export const Practice = () => {
       {set && <PrintSheet sheet={buildSheet(set, { childName: tutor.childName, date: new Date(), lang })} />}
       <details className="skillpick" open={!set}>
         <summary className="disp">{t(lang, 'practiceSkill')}</summary>
-        {(['math', 'english'] as const).map((subject) => (
+        {SUBJECTS.map((subject) => (
           <div key={subject} className="skills">
             {SKILLS[subject].map((skill) => <button key={skill} className="btn sm" onClick={() => make({ subject, skill })}>{skill}</button>)}
           </div>

@@ -25,6 +25,11 @@ describe('POST /api/explain', () => {
     expect(slots).toEqual(['practice']);
     expect(recentUsage(db, 5)[0]).toMatchObject({ purpose: 'explain', ref: 'w1' });
   });
+  it('accepts 语文 (subject chinese, D31)', async () => {
+    const { app } = setup(fakeProvider([JSON.stringify({ items: [{ i: 0, explain_zh: '木字旁' }] })]));
+    const res = await (await app).inject({ method: 'POST', url: '/api/explain', payload: { ...payload, subject: 'chinese', items: [{ question: '写“树”', student: '村', correct: '树' }] } });
+    expect(res.statusCode).toBe(200);
+  });
   it('400 on an empty list', async () => {
     const { app } = setup(fakeProvider(['{}']));
     const res = await (await app).inject({ method: 'POST', url: '/api/explain', payload: { ...payload, items: [] } });

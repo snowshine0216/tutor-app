@@ -25,15 +25,23 @@ describe('itemClass', () => {
 });
 
 describe('applyEdits (confirm step)', () => {
+  it('a 语文 reading corrected to the answer key (pinyin written another way) is right without asking the model (D31)', () => {
+    const it0: GradedItem = { n: 1, question: '树 的拼音', student_answer: 'shu', correct_answer: 'shù', is_correct: false, check: { kind: 'none' } };
+    const { items, redo } = applyEdits([it0], { 0: 'shu4' });
+    expect(items[0]).toMatchObject({ is_correct: true, error_type: '' });
+    expect(redo).toEqual([]);
+  });
   it('re-verifies edited math answers with the calculator and needs no model call', () => {
     const { items, redo } = applyEdits([arith({})], { 0: '13' });
     expect(items[0]).toMatchObject({ student_answer: '13', is_correct: true, verified: true });
     expect(redo).toEqual([]);
   });
-  it('edited non-math answers are sent for regrade; unedited ones are not', () => {
+  it('edited non-math answers are sent for regrade unless they match the answer key; unedited ones are not', () => {
     const items = [arith({}), word({})];
-    const r = applyEdits(items, { 1: 'cat' });
-    expect(r.redo).toEqual([{ n: 2, question: 'c_t (cat)', answer: 'cat' }]);
+    expect(applyEdits(items, { 1: 'cut' }).redo).toEqual([{ n: 2, question: 'c_t (cat)', answer: 'cut' }]);
+    const key = applyEdits(items, { 1: 'cat' });
+    expect(key.redo).toEqual([]);
+    expect(key.items[1]).toMatchObject({ is_correct: true });
     expect(applyEdits(items, { 1: 'cot' }).redo).toEqual([]);
   });
   it('does not mutate the input', () => {

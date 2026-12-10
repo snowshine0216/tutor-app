@@ -2,7 +2,7 @@
 // this closure (I/O edge); the logic is in sheet.ts / practice.ts / summary.ts. Every failure becomes an
 // { error } result so the model can say something kind — a tool never crashes the conversation.
 import { z } from 'zod';
-import { isHelpQuestion, problemsOf, type AttemptInput } from '@tutor/shared';
+import { isHelpQuestion, problemsOf, SUBJECTS, type AttemptInput } from '@tutor/shared';
 import type { ToolCall } from '../seeduplex/events';
 import type { PracticeSet } from '../../brain/practice';
 import type { ExplainInput, PracticeSource } from '../../brain/prompts';
@@ -22,7 +22,7 @@ export type ToolDeps = {
 };
 export type ToolOutput = { callId: string; output: unknown };
 
-const subject = z.enum(['math', 'english']);
+const subject = z.enum(SUBJECTS);
 const gradedItem = z.object({ question: z.string(), student_answer: z.string(), correct_answer: z.string(), is_correct: z.boolean() }).passthrough();
 const photoReply = z.union([
   z.object({ ok: z.literal(true), sheet: z.object({ worksheetId: z.string(), subject, title: z.string(), items: z.array(gradedItem).min(1), skipped: z.array(z.string()).optional() }) }),
@@ -83,7 +83,7 @@ export const makeTools = (d: ToolDeps) => {
     return sheetForVoice(sheet);
   };
 
-  const mistakesFor = (subj: 'math' | 'english', fromMistake?: boolean) => {
+  const mistakesFor = (subj: Subject, fromMistake?: boolean) => {
     if (!fromMistake) return [];
     if (sheet) return problemsOf(sheet.items).filter((p) => !p.right).map(({ question, student, correct }) => ({ question, student, correct }));
     return d.learner().recentMistakes.filter((m) => m.subject === subj).slice(0, 5)

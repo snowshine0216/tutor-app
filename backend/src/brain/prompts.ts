@@ -1,12 +1,12 @@
 // Ported from reference/prototype.html (gradePrompt, pracPrompt, regrade prompt). Keep wording in sync with it.
-import { SKILLS } from '@tutor/shared';
+import { SKILLS, type Subject } from '@tutor/shared';
 
 export const CHECK_SPEC = '"check" lets code verify maths: {"kind":"arith","expr":"8+5"} where expr uses only digits + - × ÷ ( ) and evaluates to the correct answer of the blank (for "8+□=13" write "13-8"); {"kind":"compare","left":"9","right":"6+4"} for filling >, < or =; {"kind":"none"} for anything else.';
 
 // How to explain to a 7-year-old (D19); used by explainPrompt (D27).
 export const EXPLAIN_RULES = `Talk to her as "你". Use the question's own names and numbers. Write one small step per sentence, 3-6 short sentences. Make it something she can act out or picture: take away, give, count, line up (draw ● dots for numbers up to 10). No grown-up words (差, 平均分, 移多补少, 等量) unless you show them as an action. Write each calculation with its result and what it means ("19 - 7 = 12，Casey 有 12 支。"). If a step of the question was right, praise it first. End with the answer in a full sentence and one cheering line. For a multi-step question, put the whole explanation on the step that is wrong or blank. Example (different numbers): 小明有 10 颗糖，小红有 4 颗，小明给小红几颗，两人就一样多？ → "小明比小红多 6 颗。把这 6 颗分成一样多的两堆，每堆 3 颗。小明拿一堆给小红，就是给 3 颗。现在小明 7 颗，小红也是 7 颗，一样多啦！你真棒！"`;
 
-export type GradeSubject = 'auto' | 'math' | 'english';
+export type GradeSubject = 'auto' | Subject;
 
 export const gradePrompt = (subj: GradeSubject) => `You are a warm, patient tutor checking a Grade 1 worksheet (Chinese 人教版 curriculum) that a parent photographed. Subject: ${subj === 'auto' ? 'decide from the photo (math or english)' : subj}.
 Read every question and the child's handwritten answer. A 7-year-old's handwriting is messy: never guess silently, give read_confidence from 0 to 1.
@@ -21,7 +21,7 @@ Math skills: ${SKILLS.math.join('; ')}. English skills: ${SKILLS.english.join(';
 export type ExplainInput = { question: string; student: string; correct: string; part?: string };
 
 // D27: explanations for the wrong / blank items only, written after the marks (text only, no photo).
-export const explainPrompt = (subject: 'math' | 'english', items: readonly ExplainInput[]) => {
+export const explainPrompt = (subject: Subject, items: readonly ExplainInput[]) => {
   const en = subject === 'english';
   const fields = en
     ? '"explain_zh":"explanation in Chinese","explain_en":"the same explanation in very simple English","hint_zh":"one short question in Chinese that points to the next step, never the answer","hint_en":"one short hint in English"'
@@ -35,7 +35,7 @@ Return ONLY JSON: {"items":[{"i":0,${fields}}]} with one entry per item, same i.
 
 export type Mistake = { question: string; student?: string; correct?: string };
 export type PracticeSource = {
-  subject: 'math' | 'english'; skill: string; question?: string; student?: string; correct?: string; mistakes?: Mistake[];
+  subject: Subject; skill: string; question?: string; student?: string; correct?: string; mistakes?: Mistake[];
 };
 
 const mistakesOf = (src: PracticeSource): Mistake[] =>

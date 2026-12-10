@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { SUBJECTS } from '@tutor/shared';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { AppDeps } from '../deps';
@@ -11,7 +12,7 @@ import { keepImage } from '../trace/images';
 
 const gradeBody = z.object({
   image: z.string().min(1), mime: z.string().default('image/jpeg'),
-  subject: z.enum(['auto', 'math', 'english']).default('auto'),
+  subject: z.enum(['auto', ...SUBJECTS]).default('auto'),
 });
 const regradeBody = z.object({
   worksheetId: z.string(), items: z.array(z.object({ n: z.number(), question: z.string(), answer: z.string() })).min(1),

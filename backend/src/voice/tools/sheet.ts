@@ -1,7 +1,7 @@
 // The checked worksheet inside a voice session (pure). Unsure readings and wrong answers are confirmed out loud before any verdict
 // (CLAUDE.md); every verdict comes from the calculator (shared/verify.ts), never from the voice model.
 import {
-  equationTrue, homeworkAttempts, itemStatus, needsConfirm, norm, truthOf, verifyItem,
+  answerKeyMatch, equationTrue, homeworkAttempts, itemStatus, needsConfirm, truthOf, verifyItem,
   type AttemptInput, type GradedItem, type Subject,
 } from '@tutor/shared';
 
@@ -49,7 +49,7 @@ const isMath = (it: GradedItem) => truthOf(it.check) !== null;
 const remark = (it: GradedItem, answer: string): GradedItem => {
   const next = verifyItem({ ...it, student_answer: answer });
   if (answer === it.student_answer || isMath(next) || !answer) return next;
-  const keyOk = norm(answer) === norm(it.correct_answer) && (it.check?.kind !== 'equation' || equationTrue(answer) !== false);
+  const keyOk = answerKeyMatch(answer, it.correct_answer) && (it.check?.kind !== 'equation' || equationTrue(answer) !== false);
   return { ...next, is_correct: keyOk, error_type: keyOk ? '' : it.error_type || 'careless' };
 };
 

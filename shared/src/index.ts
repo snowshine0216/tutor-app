@@ -4,3 +4,4 @@ export * from './skills';
 export * from './tip';
 export * from './problems';
 export * from './help';
+export * from './pinyin';

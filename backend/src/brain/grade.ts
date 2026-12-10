@@ -1,4 +1,4 @@
-import { verifyItem, type GradedItem } from '@tutor/shared';
+import { verifyItem, type GradedItem, type Subject } from '@tutor/shared';
 import { callAndParse, FriendlyError, newId, type BrainDeps } from './call';
 import { gradePrompt, regradePrompt, type GradeSubject, type RegradeInput } from './prompts';
 import { parseGrade, parseRegrade, type GradeReply, type RegradeResult } from './parse';
@@ -6,7 +6,7 @@ import { cacheKey, type GradeCache } from './cache';
 import type { ImageInput } from './types';
 
 export type GradeResult = {
-  worksheetId: string; subject: 'math' | 'english'; title: string; items: GradedItem[]; skipped: string[]; model: string; cached: boolean;
+  worksheetId: string; subject: Subject; title: string; items: GradedItem[]; skipped: string[]; model: string; cached: boolean;
 };
 type GradeInput = { image: ImageInput; subject: GradeSubject; purpose?: string; worksheetId?: string; cache?: GradeCache };
 

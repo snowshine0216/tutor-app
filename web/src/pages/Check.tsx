@@ -10,6 +10,8 @@ import { useKept } from '../keep';
 import { PhotoPick } from '../components/PhotoPick';
 import { ConfirmList, listenKey, ResultList } from '../check/Items';
 
+const SUBJ_KEY = { auto: 'subjAuto', math: 'subjMath', chinese: 'subjChi', english: 'subjEng' } as const;
+
 type Phase = 'pick' | 'reading' | 'confirm' | 'marking' | 'done';
 
 const errorKey = (e: unknown): { key: Key; parent?: string } => {
@@ -117,9 +119,9 @@ export const Check = () => {
           </div>
           <div className="row">
             <div className="seg" role="group" aria-label="科目">
-              {(['auto', 'math', 'english'] as const).map((s) => (
+              {(['auto', 'math', 'chinese', 'english'] as const).map((s) => (
                 <button key={s} aria-pressed={subject === s} onClick={() => setSubject(s)} disabled={busy}>
-                  {t(lang, s === 'auto' ? 'subjAuto' : s === 'math' ? 'subjMath' : 'subjEng')}
+                  {t(lang, SUBJ_KEY[s])}
                 </button>
               ))}
             </div>
