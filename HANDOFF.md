@@ -7,7 +7,7 @@
 - Integration branch and current commit: `feat/tutor-v1` (from `spec/tutor-v1`); last commit: T9 (see `git log`).
 - 2026-12-10 parent-report batch done: D15 grading per blank / no guessing, keep page state across tabs, D16 printable sheet v2, D17 trace page.
 - 2026-12-10 later: D18–D19 (skills 移多补少/解决问题, photo-hash worksheet ids, one problem per multi-step question, fuzzy same-question dedupe in 学习情况), print one question per row, T18 done (D20 read-aloud, D21 relay), T19 done (D22 Talk page), T20 done (D23 voice tools).
-- Ready: T22 review + PR (`code-review-and-quality`, simplification pass, v0.1.0 + CHANGELOG, push branch, open PR; merge to main only on the parent's go-ahead). T21 done 2026-12-10: iPad over `tailscale serve` (HTTPS, tailnet only), server on 127.0.0.1 (D24), parent ran SPEC §11 on the iPad — all fine (docs/v1-verification.md). iPad fixes: 从相册选 button (PhotoPick), photo entry on 聊一聊 (held photo → next check_homework). Follow-ups: grading 20–35 s vs the 20 s target; Settings switch and Lab left no log rows in the iPad run.
+- Done: v1 backlog (T1–T22). T22: review fixes (D25 request guard, D26 voice/calculator), v0.1.0 + CHANGELOG, branch pushed and PR opened — merge to main ONLY on the parent's go-ahead; tag v0.1.0 on main after the merge. After the merge, the running `npm start` must be restarted to pick up the fixes. Follow-ups: grading 20–35 s vs 20 s target; Settings switch / Lab not seen in iPad logs.
 
 ## Evidence and decisions
 

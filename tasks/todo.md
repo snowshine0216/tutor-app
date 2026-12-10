@@ -187,4 +187,4 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
 
 ## Release
 
-- [ ] **T22 Review + PR** — `code-review-and-quality`, simplification pass, `git-workflow-and-versioning` (v0.1.0, CHANGELOG), push branch, open PR; merge only on the parent's go-ahead.
+- [x] **T22 Review + PR** — done 2026-12-10: three-way review (voice / backend core / web), 8/8 mutations caught, fixes D25 (request guard) and D26 (voice + calculator review fixes); v0.1.0 + CHANGELOG; PR open, merge waits for the parent — `code-review-and-quality`, simplification pass, `git-workflow-and-versioning` (v0.1.0, CHANGELOG), push branch, open PR; merge only on the parent's go-ahead.
