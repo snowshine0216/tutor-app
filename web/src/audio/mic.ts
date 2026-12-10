@@ -24,9 +24,14 @@ export const openMic = async (ctx: AudioContext, onFrame: (f: Int16Array) => voi
     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
   });
   const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
-  try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
-  const src = ctx.createMediaStreamSource(stream);
-  const tap = new AudioWorkletNode(ctx, 'mic-tap');
+  const build = async () => {
+    try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+    return { src: ctx.createMediaStreamSource(stream), tap: new AudioWorkletNode(ctx, 'mic-tap') };
+  };
+  const { src, tap } = await build().catch((e: unknown) => {
+    stream.getTracks().forEach((t) => t.stop()); // never leave the mic light on when setup fails
+    throw e;
+  });
   let carry: Int16Array = new Int16Array(0); // I/O edge: leftover samples between worklet posts
   tap.port.onmessage = (e: MessageEvent<Float32Array>) => {
     onLevel(level(e.data));

@@ -9,7 +9,8 @@ import { shouldSend } from './gate';
 import { NO_TOOLS, toolsReduce, type ToolEvent } from './tools';
 
 export type Phase = 'idle' | 'connecting' | 'live';
-type Io = { ctx: AudioContext; player: Player; mic?: Mic; socket?: VoiceSocket };
+type Io = { ctx: AudioContext; player: Player; mic?: Mic; socket?: VoiceSocket; ready?: boolean };
+const HIDDEN_GRACE_MS = 2 * 60_000;
 type Hooks = { onPlaying: (on: boolean) => void; onConnecting: (on: boolean) => void };
 
 const micError = (e: unknown) =>
@@ -26,6 +27,8 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
   const gate = useRef({ muted: false, bargeIn: true });
   const hooksRef = useRef(hooks);
   hooksRef.current = hooks;
+  const meterRef = useRef(meter);
+  meterRef.current = meter;
   gate.current = { muted, bargeIn };
 
   const stop = useCallback(() => {
@@ -33,14 +36,14 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     io.current = null;
     if (!cur) return;
     cur.mic?.stop(); cur.player.flush(); cur.socket?.close(); void cur.ctx.close();
-    hooksRef.current.onPlaying(false); hooksRef.current.onConnecting(false);
+    hooksRef.current.onPlaying(false); hooksRef.current.onConnecting(false); meterRef.current(0);
     setPhase('idle'); setMutedState(false); toolDispatch({ type: 'ended' });
   }, []);
 
   const onMessage = useCallback((m: RelayMessage, cur: Io) => {
     if (m.type === 'speechStarted' && gate.current.bargeIn) cur.player.flush();
     if (m.type === 'error') setError(m.message ?? '出错了');
-    if (m.type === 'ready') { hooksRef.current.onConnecting(false); setPhase('live'); }
+    if (m.type === 'ready') { cur.ready = true; hooksRef.current.onConnecting(false); setPhase('live'); }
     dispatch(m as RelayEvent);
     toolDispatch(m as ToolEvent);
   }, []);
@@ -62,7 +65,11 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
       cur.socket = openVoiceSocket({
         message: (m) => { if (io.current === cur) onMessage(m, cur); },
         audio: (pcm) => { if (io.current === cur) cur.player.play(pcm); },
-        closed: () => { if (io.current === cur) stop(); },
+        closed: () => {
+          if (io.current !== cur) return;
+          if (!cur.ready) setError((prev) => prev || '连不上喵老师，过一会儿再试试。'); // never silently back to idle
+          stop();
+        },
       });
     }).catch((e) => { if (io.current === cur) { setError(micError(e)); stop(); } });
   }, [meter, onMessage, stop]);
@@ -77,6 +84,22 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
   const interrupt = useCallback(() => { io.current?.player.flush(); io.current?.socket?.send({ type: 'interrupt' }); }, []);
 
   useEffect(() => stop, [stop]); // leaving the page ends the session (and its cost)
+  // So does a page left hidden (background tab, minimised window). The grace period covers the camera or photo
+  // picker, which may hide the page on the iPad while she takes the homework photo.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onVisibility = () => {
+      clearTimeout(timer);
+      if (document.visibilityState === 'hidden') timer = setTimeout(stop, HIDDEN_GRACE_MS);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', stop);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', stop);
+    };
+  }, [stop]);
 
   return { phase, error, muted, bargeIn, captions, tools, start, stop, setMuted, interrupt, setBargeIn, photoTaken, answerTool };
 };

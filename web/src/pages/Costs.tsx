@@ -49,8 +49,12 @@ export const Costs = () => {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    getUsageSummary(period).then(setSum).catch(() => setError('连不上后端'));
-    getRecentUsage(50).then((r) => setRecent(r.rows)).catch(() => undefined);
+    let current = true; // a slower answer for the previous tab must not overwrite this one
+    getUsageSummary(period)
+      .then((s) => { if (current) { setSum(s); setError(''); } })
+      .catch(() => { if (current) setError('连不上后端'); });
+    getRecentUsage(50).then((r) => { if (current) setRecent(r.rows); }).catch(() => undefined);
+    return () => { current = false; };
   }, [period]);
 
   return (
