@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { AppDeps } from './deps';
 import { providerStatus } from './config';
+import { gradeRoutes } from './routes/grade';
 
 const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
@@ -18,8 +19,9 @@ const registerWeb = async (app: FastifyInstance) => {
 };
 
 export const buildServer = async (deps: AppDeps, opts: ServerOptions = {}): Promise<FastifyInstance> => {
-  const app = Fastify({ logger: opts.logger ?? false });
+  const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 15 * 1024 * 1024 });
   app.get('/api/health', async () => ({ ok: true, providers: providerStatus(deps.config) }));
+  gradeRoutes(app, deps);
   if (opts.serveWeb) await registerWeb(app);
   return app;
 };

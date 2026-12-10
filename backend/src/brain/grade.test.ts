@@ -1,0 +1,58 @@
+import { describe, it, expect } from 'vitest';
+import { gradePhoto, regrade } from './grade';
+import { fakeProvider } from './fake';
+import type { UsageRow } from '../usage/ledger';
+
+const reply = (items: object[]) => JSON.stringify({ subject: 'math', title: '加法', items });
+const wrongVerdict = { n: 1, question: '8 + 5 =', student_answer: '12', read_confidence: 0.9, correct_answer: '12', is_correct: true, check: { kind: 'arith', expr: '8+5' } };
+const deps = (provider: ReturnType<typeof fakeProvider>, rows: UsageRow[] = []) => ({
+  provider, effort: 'low' as const, record: (r: UsageRow) => { rows.push(r); }, now: () => new Date('2026-12-12T02:00:00Z'),
+});
+const photo = { mime: 'image/jpeg', base64: 'AAA' };
+
+describe('gradePhoto', () => {
+  it('the calculator overrides a wrong AI verdict', async () => {
+    const out = await gradePhoto(deps(fakeProvider([reply([wrongVerdict])])), { image: photo, subject: 'auto' });
+    expect(out.items[0]).toMatchObject({ is_correct: false, correct_answer: '13', calcFixed: true });
+  });
+  it('sends the photo and the effort to the provider', async () => {
+    const p = fakeProvider([reply([wrongVerdict])]);
+    await gradePhoto(deps(p), { image: photo, subject: 'math' });
+    expect(p.calls[0]).toMatchObject({ images: [photo], effort: 'low' });
+  });
+  it('writes one usage row per call with cost and a worksheet id', async () => {
+    const rows: UsageRow[] = [];
+    const out = await gradePhoto(deps(fakeProvider([reply([wrongVerdict])]), rows), { image: photo, subject: 'auto' });
+    expect(rows).toEqual([expect.objectContaining({
+      kind: 'brain', provider: 'deepseek', model: 'deepseek-flash', effort: 'low', purpose: 'grade',
+      inputTokens: 1000, outputTokens: 500, cost: 0.00045, currency: 'USD', ok: true, ref: out.worksheetId, latencyMs: 1234,
+    })]);
+  });
+  it('retries once on invalid JSON (DeepSeek returns blanks), then succeeds', async () => {
+    const rows: UsageRow[] = [];
+    const out = await gradePhoto(deps(fakeProvider(['   ', reply([wrongVerdict])]), rows), { image: photo, subject: 'auto' });
+    expect(out.items).toHaveLength(1);
+    expect(rows).toHaveLength(2);
+  });
+  it('gives a friendly error after two bad replies', async () => {
+    await expect(gradePhoto(deps(fakeProvider(['nope', 'still nope'])), { image: photo, subject: 'auto' }))
+      .rejects.toMatchObject({ code: 'unreadable' });
+  });
+  it('records a failed row and a friendly error when the provider throws', async () => {
+    const rows: UsageRow[] = [];
+    await expect(gradePhoto(deps(fakeProvider([new Error('429 busy')]), rows), { image: photo, subject: 'auto' }))
+      .rejects.toMatchObject({ code: 'provider_error' });
+    expect(rows[0]).toMatchObject({ ok: false, error: '429 busy', cost: 0 });
+  });
+  it('an empty worksheet is a friendly error', async () => {
+    await expect(gradePhoto(deps(fakeProvider([reply([])])), { image: photo, subject: 'auto' })).rejects.toMatchObject({ code: 'no_items' });
+  });
+});
+
+describe('regrade', () => {
+  it('re-marks corrected non-math readings by number', async () => {
+    const p = fakeProvider(['{"items":[{"n":2,"is_correct":true,"correct_answer":"cat","error_type":"none"}]}']);
+    const out = await regrade(deps(p), { items: [{ n: 2, question: 'c _ t', answer: 'cat' }], worksheetId: 'w1' });
+    expect(out).toEqual([{ n: 2, is_correct: true, correct_answer: 'cat', error_type: '' }]);
+  });
+});

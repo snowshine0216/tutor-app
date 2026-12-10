@@ -79,7 +79,7 @@ green, one scoped commit. "Manual" checks run in the browser at iPad width (1024
   - Files: `backend/src/brain/providers/qwen.ts(+test)`, fixtures, `registry.ts`.
   - Deps: T5, T6.
 
-- [ ] **T9 Grade + regrade API** (M)
+- [x] **T9 Grade + regrade API** (M)
   - `grade.ts`: photo → provider → parse → `verify` each item → result with `calcFixed` flags; logs usage with a worksheet id. `regrade.ts` for corrected non-math readings.
   - `POST /api/grade` (multipart photo + subject), `POST /api/regrade`.
   - Accept: route tests with a fake provider: calculator overrides a wrong AI verdict; invalid JSON → one retry → friendly error; usage row written per call.

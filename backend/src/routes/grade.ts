@@ -1,0 +1,48 @@
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import { z } from 'zod';
+import type { AppDeps } from '../deps';
+import { gradePhoto, regrade } from '../brain/grade';
+import { FriendlyError, type BrainDeps } from '../brain/call';
+import { recordUsage } from '../usage/ledger';
+
+const gradeBody = z.object({
+  image: z.string().min(1), mime: z.string().default('image/jpeg'),
+  subject: z.enum(['auto', 'math', 'english']).default('auto'),
+});
+const regradeBody = z.object({
+  worksheetId: z.string(), items: z.array(z.object({ n: z.number(), question: z.string(), answer: z.string() })).min(1),
+});
+
+const STATUS = { provider_unavailable: 503, provider_error: 502, unreadable: 502, no_items: 422 } as const;
+
+export const sendError = (reply: FastifyReply, e: unknown) => {
+  if (e instanceof z.ZodError) return reply.code(400).send({ code: 'bad_request', issues: e.issues });
+  if (e instanceof FriendlyError) return reply.code(STATUS[e.code]).send({ code: e.code, message: e.message });
+  throw e;
+};
+
+export const brainDeps = (deps: AppDeps, slot: 'grading' | 'practice'): BrainDeps => {
+  const pick = deps.brainFor(slot);
+  if ('missing' in pick) throw Object.assign(new FriendlyError('provider_unavailable', `Missing ${pick.missing}`), { missing: pick.missing });
+  return { ...pick, record: (r) => recordUsage(deps.db, r), now: () => new Date() };
+};
+
+const unavailable = (reply: FastifyReply, e: unknown) =>
+  e instanceof FriendlyError && e.code === 'provider_unavailable'
+    ? reply.code(503).send({ code: e.code, missing: (e as FriendlyError & { missing: string }).missing })
+    : sendError(reply, e);
+
+export const gradeRoutes = (app: FastifyInstance, deps: AppDeps) => {
+  app.post('/api/grade', async (req, reply) => {
+    try {
+      const body = gradeBody.parse(req.body);
+      return await gradePhoto(brainDeps(deps, 'grading'), { image: { mime: body.mime, base64: body.image }, subject: body.subject });
+    } catch (e) { return unavailable(reply, e); }
+  });
+  app.post('/api/regrade', async (req, reply) => {
+    try {
+      const body = regradeBody.parse(req.body);
+      return { items: await regrade(brainDeps(deps, 'grading'), body) };
+    } catch (e) { return unavailable(reply, e); }
+  });
+};

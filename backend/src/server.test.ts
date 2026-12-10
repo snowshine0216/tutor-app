@@ -3,7 +3,7 @@ import { buildServer } from './server';
 import { loadConfig } from './config';
 import { openDb } from './store/db';
 
-const deps = (env: Record<string, string> = {}) => ({ config: loadConfig(env), db: openDb(':memory:') });
+const deps = (env: Record<string, string> = {}) => ({ config: loadConfig(env), db: openDb(':memory:'), brainFor: () => ({ missing: 'X' }) });
 
 describe('GET /api/health', () => {
   it('reports ok and provider availability as booleans', async () => {
