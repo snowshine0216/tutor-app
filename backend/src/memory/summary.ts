@@ -3,6 +3,7 @@
 import type { Attempt } from './attempts';
 import { localDay } from './attempts';
 import { sameQuestion } from './question';
+import { filterAttempts, type AttemptFilter } from './filter';
 
 export type SkillStat = { skill: string; subject: Attempt['subject']; n: number; ok: number; p: number };
 
@@ -28,7 +29,7 @@ const byLatestQuestion = (list: readonly Attempt[]): Attempt[] => {
   return list.filter((a) => !isHomework(a) || keep.has(a));
 };
 
-const latestHomework = (list: readonly Attempt[]): Attempt[] => {
+export const latestHomework = (list: readonly Attempt[]): Attempt[] => {
   const last = lastCheckOf(list);
   return byLatestQuestion(list.filter((a) => !isHomework(a) || !a.worksheetId || a.ts === last.get(a.worksheetId)));
 };
@@ -52,8 +53,9 @@ const daysIn14 = (list: readonly Attempt[], today: Date) => {
   return new Set(list.map((a) => a.day).filter((d) => d >= from)).size;
 };
 
-export const summarize = (all: readonly Attempt[], today: Date) => {
-  const list = latestHomework(all);
+// De-duplicate first, then filter (D34): a sheet re-checked on a later day only counts on that later day.
+export const summarize = (all: readonly Attempt[], today: Date, filter: AttemptFilter = {}) => {
+  const list = filterAttempts(latestHomework(all), filter);
   const skills = bySkill(list);
   const right = list.filter((a) => a.right).length;
   return {

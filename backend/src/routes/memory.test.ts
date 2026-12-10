@@ -28,4 +28,20 @@ describe('attempts + summary API', () => {
     expect((await app.inject({ method: 'POST', url: '/api/attempts', payload: { attempts: [{ ...att(true), right: 'yes' }] } })).statusCode).toBe(400);
     expect((await app.inject({ method: 'POST', url: '/api/attempts', payload: { attempts: Array(51).fill(att(true)) } })).statusCode).toBe(400);
   });
+  it('GET /api/attempts pages and filters the history; GET /api/summary takes the same day/subject filter (D34)', async () => {
+    const app = await setup();
+    await app.inject({ method: 'POST', url: '/api/attempts', payload: { attempts: [att(true, '9 + 4 ='), att(false), { ...att(false, '写“树”'), subject: 'chinese', worksheetId: 'w2' }] } });
+    const h = (await app.inject({ method: 'GET', url: '/api/attempts?result=wrong&size=1' })).json();
+    expect(h).toMatchObject({ total: 2, page: 1, size: 1 });
+    expect(h.rows).toHaveLength(1);
+    expect((await app.inject({ method: 'GET', url: '/api/attempts?subject=chinese' })).json().total).toBe(1);
+    expect((await app.inject({ method: 'GET', url: '/api/summary?subject=math' })).json().total).toBe(2);
+  });
+  it('400 on bad history filters', async () => {
+    const app = await setup();
+    for (const q of ['page=0', 'size=101', 'from=yesterday', 'result=maybe', 'subject=art']) {
+      expect((await app.inject({ method: 'GET', url: `/api/attempts?${q}` })).statusCode).toBe(400);
+    }
+    expect((await app.inject({ method: 'GET', url: '/api/summary?from=x' })).statusCode).toBe(400);
+  });
 });
