@@ -2,6 +2,27 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [0.2.0] - 2026-12-10
+
+### Added
+- **语文 on 检查作业:** subject 语文 (also auto-detected) with Grade 1 skills; handwritten pinyin and characters are copied
+  exactly (a missing tone is never added) and confirmed before any mark. Every 语文 item has **怎么写** (stroke-order
+  animation, replay or one stroke at a time) and **怎么拼** (声母 + 韵母 → 音节, tone and 标调 rules, read aloud).
+  Pinyin typed as `shu4` / `lv4` counts the same as `shù` / `lǜ`. 练一练 also makes 3-choice 语文 practice.
+- **聊一聊 help questions:** "这题什么意思？" gets the meaning (no answer), "apple 怎么读？" a slow reading sound by sound,
+  "树木的树怎么写？" the character on screen with its stroke order (new tool `show_writing`). A question she asks is never
+  recorded as an answer — a code check refuses it even if the voice model tries.
+- **Parent lists:** 学习情况 (答题记录, mistakes by default), 费用 · 调用明细 and 调用记录 show 20 rows per page with a total
+  and filter by day range, subject / 用途, model, kind, result and skill; 学习情况's day range and subject also drive the
+  numbers and the skill table. Filters stay in the address, so refresh and back keep them.
+
+### Changed
+- **Faster grading:** the photo call returns readings and marks only; explanations come from a separate, text-only
+  call for the wrong / blank items while she confirms her readings (also in 聊一聊). Real photos: median ≈ 29 s → ≈ 17.5 s.
+  Explanation calls show as 讲解错题 in 费用 and count toward the cost per worksheet.
+- **Listen buttons** show 准备中… while the voice is prepared and 正在讲… while it plays, and ignore further taps.
+- A corrected reading that matches the answer key is marked right without another model call.
+
 ## [0.1.0] - 2026-12-10
 
 First version for the family: a web app on the Mac and on the iPad (Safari over Tailscale HTTPS).
