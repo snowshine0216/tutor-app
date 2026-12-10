@@ -22,3 +22,17 @@ describe('GET /api/health', () => {
     await app.close();
   });
 });
+
+describe('request guard (no login: only this Mac and the tailnet)', () => {
+  it('refuses a foreign Host (DNS rebinding) and a foreign Origin (another web page), including WebSocket upgrades', async () => {
+    const app = await buildServer(deps());
+    const get = (headers: Record<string, string>, url = '/api/health') => app.inject({ method: 'GET', url, headers });
+    expect((await get({ host: 'localhost:8787' })).statusCode).toBe(200);
+    expect((await get({ host: 'mac.tail1.ts.net', origin: 'https://mac.tail1.ts.net' })).statusCode).toBe(200);
+    expect((await get({ host: 'evil.example' })).statusCode).toBe(403);
+    expect((await get({ host: 'localhost:8787', origin: 'https://evil.example' })).statusCode).toBe(403);
+    const ws = await get({ host: 'localhost:8787', origin: 'https://evil.example', connection: 'upgrade', upgrade: 'websocket', 'sec-websocket-version': '13', 'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==' }, '/ws/voice');
+    expect(ws.statusCode).toBe(403);
+    await app.close();
+  });
+});

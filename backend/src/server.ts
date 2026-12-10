@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { AppDeps } from './deps';
 import { providerStatus } from './config';
+import { allowedRequest } from './guard';
 import { gradeRoutes } from './routes/grade';
 import { labRoutes } from './routes/lab';
 import { settingsRoutes } from './routes/settings';
@@ -28,6 +29,9 @@ const registerWeb = async (app: FastifyInstance) => {
 
 export const buildServer = async (deps: AppDeps, opts: ServerOptions = {}): Promise<FastifyInstance> => {
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 15 * 1024 * 1024 });
+  app.addHook('onRequest', async (req, reply) => {
+    if (!allowedRequest({ host: req.headers.host, origin: req.headers.origin })) return reply.code(403).send({ error: 'forbidden' });
+  });
   await app.register(fastifyWebsocket, { options: { maxPayload: 1024 * 1024 } });
   app.get('/api/health', async () => ({ ok: true, providers: providerStatus(deps.config) }));
   gradeRoutes(app, deps);

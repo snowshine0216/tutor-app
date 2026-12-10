@@ -56,7 +56,7 @@ describe('/ws/voice relay', () => {
   // Collect every frame from the first one: the server speaks as soon as the socket opens.
   const connect = async (server: Awaited<ReturnType<typeof buildServer>>) => {
     const json: Array<Record<string, unknown>> = []; const bin: Buffer[] = [];
-    const ws = await server.injectWS('/ws/voice', {}, {
+    const ws = await server.injectWS('/ws/voice', { headers: { host: 'localhost:8787' } }, { // a browser always sends Host
       onInit: (w) => w.on('message', (d, isBin) => { if (isBin) bin.push(d as Buffer); else json.push(JSON.parse(d.toString())); }),
     });
     return { ws, json, bin };
