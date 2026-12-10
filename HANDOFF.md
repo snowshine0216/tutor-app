@@ -3,7 +3,7 @@
 ## Active work
 
 - Goal and accepted scope: 喵老师 v1 web tutor — `docs/SPEC.md` (approved 2026-12-10 with `tasks/plan.md`, `tasks/todo.md`).
-- Spec and ticket links: `docs/SPEC.md`, `tasks/plan.md`, `tasks/todo.md` (T1–T8 ticked), vendor docs `docs/vendor/`.
+- Spec and ticket links: `docs/SPEC.md`, `tasks/plan.md`, `tasks/todo.md` (T1–T9 ticked), vendor docs `docs/vendor/`.
 - Integration branch and current commit: `feat/tutor-v1` (from `spec/tutor-v1`); last commit: T9 (see `git log`).
 - Ready: T10 Lab runs (T9 grade/regrade API done: `POST /api/grade`, `POST /api/regrade`). Blocked: none. Owner: Claude (single agent, no worktrees).
 
@@ -13,7 +13,7 @@
   T4 Seeduplex spike (live session OK, tool call `check_homework` fired; frames in
   `backend/src/voice/seeduplex/__fixtures__/spike-session.jsonl`), T5 cost engine (DeepSeek peak, CNY voice; spike turns
   ¥0.10044 / ¥0.15592), T6 brain core, T7/T8 shared OpenAI-compatible adapter.
-- Verification: `npm test` (backend 85, shared 49, web 2 passing), `npm run typecheck` clean, as of `a96945c`.
+- Verification: `npm test` (backend 97, shared 49, web 2 passing), `npm run typecheck` clean, as of `aabe5a5`.
 - Live smoke on synthetic worksheet (`backend/data/spike/worksheet.jpg`, effort off):
   - DeepSeek Flash: 4.2 s, 1150 in / 892 out, $0.0014 (peak). **Misread item 4 ">" as "<" with confidence 0.85.**
   - Qwen 3.8 Flash: 11.6 s, 1560 in / 1027 out, all 5 readings right.
