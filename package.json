@@ -27,6 +27,8 @@
     "evidence:log": "npm run evidence:log -w @tutor/qa --",
     "merge:safe": "npm run merge:safe -w @tutor/qa --",
     "eval": "npm run -s eval -w @tutor/qa --",
+    "eval:compare": "npm run -s eval:compare -w @tutor/qa --",
+    "eval:baseline": "npm run -s eval:baseline -w @tutor/qa --",
     "qa:serve": "npm run qa:serve -w @tutor/qa",
     "qa:smoke": "npm run qa:smoke -w @tutor/qa",
     "verify:e2e": "npm run build && npm run verify:e2e -w @tutor/qa --"

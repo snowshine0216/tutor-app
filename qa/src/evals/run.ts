@@ -16,7 +16,9 @@ import { estimateCny, liveRefusal } from './budget';
 import { labReplies, loadSynthetic, openLab, realCases } from './cases';
 import { runJobs, type EvalCase, type Job } from './grading';
 import { metrics } from './metrics';
+import { noiseOf, type EvalFile } from './baseline';
 import { evalMarkdown, liveJobs, replayJobs } from './plan';
+import { fromCaller, SYNTHETIC_REPLIES } from './paths';
 import type { Recorded } from './replies';
 
 const git = (...a: string[]) => spawnSync('git', a, { encoding: 'utf8' }).stdout.trim();
@@ -24,20 +26,18 @@ const root = git('rev-parse', '--show-toplevel');
 const ENV_FILE = join(root, '.env');
 const envFileText = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, 'utf8') : '';
 const FX = DEFAULT_SETTINGS.fxRate; // ¥ per $, as the Costs page assumes until the parent changes it
-// Written by the baseline run (T52); the parent commits it with the baselines.
-const SYNTHETIC_REPLIES = join(root, 'qa/evals/baselines/grading-synthetic-replies.json');
 
 const stop = (msg: string): never => { console.error(msg); process.exit(1); };
 
 type Loaded = { cases: EvalCase[]; recorded?: () => { recorded: Recorded[]; incomplete: string[] } };
 const load = (a: EvalArgs): Loaded => {
   if (a.set === 'synthetic') return { cases: loadSynthetic() };
-  const db = openLab(a.data ?? loadConfig(process.env).dataDir);
+  const db = openLab(a.data ? fromCaller(a.data) : loadConfig(process.env).dataDir);
   return { cases: realCases(db), recorded: () => labReplies(db) };
 };
 
 const recordedFor = (a: EvalArgs, l: Loaded) => {
-  if (a.from) return { recorded: JSON.parse(readFileSync(a.from, 'utf8')) as Recorded[], incomplete: [] };
+  if (a.from) return { recorded: JSON.parse(readFileSync(fromCaller(a.from), 'utf8')) as Recorded[], incomplete: [] };
   if (l.recorded) return l.recorded();
   if (existsSync(SYNTHETIC_REPLIES)) return { recorded: JSON.parse(readFileSync(SYNTHETIC_REPLIES, 'utf8')) as Recorded[], incomplete: [] };
   return stop('No recorded replies for the synthetic set yet: the baseline run (T52) records them. Pass --from qa/runs/<run>/replies.json.');
@@ -75,12 +75,16 @@ const main = async () => {
   const { jobs, notes } = plan(a, loaded);
   if (!jobs.length) stop([`Nothing to ${a.mode}: no recorded runs match the ${a.set} set.`, ...notes].join('\n'));
   const out = await runJobs(jobs, a.mode === 'live' ? { now: () => new Date(), budgetCny: a.budgetCny, fx: FX } : { now: () => new Date(), replay: true, fx: FX });
-  const rows = metrics(loaded.cases.map((c) => c.truth), out.runs);
-  const allNotes = [...notes, ...(out.stopped ? [out.stopped] : [])];
+  const truths = loaded.cases.map((c) => c.truth);
+  const rows = metrics(truths, out.runs);
+  const noise = noiseOf(truths, out.runs);
+  const bands = noise.filter((x) => x.accuracyRange !== null).map((x) => `${x.model}/${x.effort}: accuracy moves ${((x.accuracyRange ?? 0) * 100).toFixed(1)} points across ${x.repeats} repeats (the noise band)`);
+  const allNotes = [...notes, ...bands, ...(out.stopped ? [out.stopped] : [])];
   const dir = join(root, 'qa', 'runs', `${runDirName(at, sha)}-eval-${a.suite}-${a.set}-${a.mode}`);
   mkdirSync(dir, { recursive: true });
   const spentCny = a.mode === 'live' ? out.spentCny : 0;
-  writeFileSync(join(dir, 'eval.json'), `${JSON.stringify({ suite: a.suite, set: a.set, mode: a.mode, sha, dirty: git('status', '--porcelain') !== '', at, spentCny, metrics: rows, runs: out.runs, notes: allNotes }, null, 2)}\n`);
+  const file: EvalFile = { suite: a.suite, set: a.set, mode: a.mode, sha, dirty: git('status', '--porcelain') !== '', at, spentCny, metrics: rows, noise, runs: out.runs, notes: allNotes };
+  writeFileSync(join(dir, 'eval.json'), `${JSON.stringify(file, null, 2)}\n`);
   if (a.mode === 'live') writeFileSync(join(dir, 'replies.json'), `${JSON.stringify(out.recorded, null, 2)}\n`);
   const md = evalMarkdown({ suite: a.suite, set: a.set, mode: a.mode, sha: sha.slice(0, 7), at, metrics: rows, spentCny, notes: allNotes });
   writeFileSync(join(dir, 'report.md'), md);
