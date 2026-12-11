@@ -1,12 +1,25 @@
-## Claude PreToolUse hook (qa/src/hooks/claude-pretool.ts), 2026-12-11T03:52:01Z, commit b1ec7af
-rm -rf backend/data/trace                rc=0 0.13s -> deny  nDecisionReason":"[G1] backend/data is the child's live history and photos. Use 
-LIVE=1 npm run test:live -- qwen         rc=0 0.13s -> ask  DecisionReason":"[G5] This spends money on model or voice calls. State the expec
-npm run verify                           rc=0 0.12s -> allow (no output)  
+commit: 58df7252f1184a8904e08d41a735537d80973115
+dirty: false
+at: 2026-12-11T04:22:55.943Z
+command: sh qa/scripts/guard-demo.sh
+exit: 0
+---
+## Claude PreToolUse hook (qa/hooks/claude-pretool.sh)
+default            exit=0 deny  rm -rf backend/data/trace
+default            exit=0 deny  cd backend && rm -rf data
+default            exit=0 deny  git push origin HEAD:refs/heads/main
+default            exit=0 deny  git commit -nm x
+default            exit=0 ask   ALLOW_SPEND=1 npm run test:live -- qwen
+bypassPermissions  exit=0 deny  ALLOW_SPEND=1 npm run test:live -- qwen
+bypassPermissions  exit=0 deny  gh pr merge 3 --merge
+default            exit=0 allow npm run verify
+default            exit=0 allow git commit -m "docs: rm -rf backend/data is what G1 stops"
+default            exit=0 allow git push -u origin snowshine0216/agent-verification && gh pr create --base main
 
-## git pre-commit hook refusing a staged photo
-pre-commit S1 qa/guard-probe.jpg: Photos, audio and PDFs may show the child or her handwriting. Only synthetic files under qa/fixtures/ or qa/evals/grading/synthetic/ are committed.
-HEAD after attempt: b1ec7af feat(qa): T41 one-way-door guards — pure classifier 
+## git pre-commit (.githooks/pre-commit) on a temporary index holding a photo
+pre-commit exit=1
 
-## requireSpend in the live smoke script
+## Spend gate used by the live scripts, without ALLOW_SPEND (no network call is made)
+spendGate exit=1
+pre-commit S1 docs/sheet.jpg: Photos, audio and PDFs may show the child or her handwriting. Only synthetic files under qa/fixtures/ or qa/evals/grading/synthetic/ are committed.
 This run calls paid model or voice APIs. Set ALLOW_SPEND=1 once the parent has approved the expected cost.
-exit=1
