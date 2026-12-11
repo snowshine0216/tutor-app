@@ -10,12 +10,14 @@ import glob
 import hashlib
 import json
 import os
+import sys
 import random
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 SEED = 20261211
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "images")
+# --out DIR writes elsewhere: the pre-commit hook regenerates into a temp folder and compares bytes (QD16).
+OUT = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join(os.path.dirname(os.path.abspath(__file__)), "images")
 
 PRINTED = ["/System/Library/Fonts/STHeiti Medium.ttc", "/System/Library/Fonts/Songti.ttc"]
 HAND = sorted(glob.glob("/System/Library/AssetsV2/*/*/AssetData/Kaiti.ttc")) + sorted(glob.glob("/System/Library/AssetsV2/*/*/AssetData/Kai.ttf")) + PRINTED

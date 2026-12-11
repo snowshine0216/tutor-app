@@ -30,6 +30,8 @@ type Line = { path: string; text: string };
 export type Staged = {
   paths: readonly string[]; deleted: readonly string[]; added: readonly Line[]; removed: readonly Line[];
   manifests?: Readonly<Record<string, Readonly<Record<string, string>>>>; blobSha?: Readonly<Record<string, string>>;
+  /** sha256 of what the folder's generator writes for each staged synthetic media path (QD16); absent = not written. */
+  regenerated?: Readonly<Record<string, string>>;
 };
 export type StagedFinding = { rule: string; path?: string; reason: string };
 
@@ -37,6 +39,13 @@ const SYNTHETIC_DIRS = ['qa/fixtures/', 'qa/evals/grading/synthetic/'];
 export const MEDIA = /\.(png|jpe?g|heic|heif|webp|avif|gif|bmp|tiff?|pdf|wav|aiff?|mp3|m4a|aac|ogg|opus|flac|mp4|m4v|mov|webm|3gp)$/i;
 const PASTED_IMAGE = /data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/]{100,}/i;
 export const isSyntheticPath = (p: string) => SYNTHETIC_DIRS.some((d) => p.startsWith(d));
+// QD16: the generator of each synthetic folder is fixed here, so a MANIFEST cannot name a different one.
+const GENERATORS: Readonly<Record<string, string>> = {
+  'qa/fixtures/images': 'qa/fixtures/make-images.py',
+  'qa/fixtures/audio': 'qa/fixtures/make-audio.py',
+  'qa/evals/grading/synthetic': 'qa/evals/grading/make-set.py',
+};
+export const generatorFor = (p: string): string | undefined => GENERATORS[p.slice(0, p.lastIndexOf('/'))];
 type ManifestEntry = { file: string; sha256: string };
 // A synthetic folder's MANIFEST.json lists its files under "images" (worksheets) or "files" (audio), file → sha256.
 export const manifestEntries = (m: unknown): Record<string, string> => {
@@ -66,6 +75,12 @@ const unlistedSynthetic = (s: Staged, p: string) => {
   const listed = s.manifests?.[dirOf(p)]?.[p.slice(dirOf(p).length + 1)];
   return listed === undefined || listed !== s.blobSha?.[p];
 };
+const S1_REGEN = 'A synthetic media file must be exactly what its folder\'s generator writes (QD16): the hook ran the generator and the bytes differ, or it wrote no such file. A MANIFEST entry alone does not make a file synthetic.';
+const notRegenerated = (s: Staged, p: string) => s.regenerated?.[p] === undefined || s.regenerated[p] !== s.blobSha?.[p];
+const syntheticFinding = (s: Staged, p: string): StagedFinding[] => {
+  if (unlistedSynthetic(s, p)) return [{ rule: 'S1', path: p, reason: S1_MANIFEST }];
+  return notRegenerated(s, p) ? [{ rule: 'S1', path: p, reason: S1_REGEN }] : [];
+};
 const S2 = 'The DB, backend/data and .env never enter git (her history, her photos, the keys).';
 const S3 = 'This line looks like a real key. Keys live only in .env.';
 const S4 = 'Changing a baseline, a gate, a check, a correction row, or adding a qa-allow exception moves the goalposts. The parent commits it with QA_APPROVED_GATE_CHANGE=1.';
@@ -81,7 +96,7 @@ export const classifyStaged = (s: Staged, approved: boolean): StagedFinding[] =>
   const all: StagedFinding[] = [
     ...s.paths.flatMap((p) => { const f = pathFinding(p); return f ? [f] : []; }),
     ...s.deleted.filter((p) => p.startsWith('qa/src/checks/')).map((p) => ({ rule: 'S4', path: p, reason: S4 })),
-    ...s.paths.filter((p) => MEDIA.test(p) && isSyntheticPath(p) && unlistedSynthetic(s, p)).map((p) => ({ rule: 'S1', path: p, reason: S1_MANIFEST })),
+    ...s.paths.filter((p) => MEDIA.test(p) && isSyntheticPath(p)).flatMap((p) => syntheticFinding(s, p)),
     ...s.added.filter((l) => PASTED_IMAGE.test(l.text)).map((l) => ({ rule: 'S1', path: l.path, reason: S1 })),
     ...s.added.filter((l) => KEY_VALUE.test(l.text)).map((l) => ({ rule: 'S3', path: l.path, reason: S3 })),
     ...deletedRows(s).map((l) => ({ rule: 'S4', path: l.path, reason: S4 })),

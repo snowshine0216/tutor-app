@@ -9,12 +9,14 @@ Usage: python3 qa/fixtures/make-audio.py   (macOS: say + afconvert; writes qa/fi
 import hashlib
 import json
 import os
+import sys
 import subprocess
 import tempfile
 import wave
 
 VOICE = "Tingting"
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "audio")
+# --out DIR writes elsewhere: the pre-commit hook regenerates into a temp folder and compares bytes (QD16).
+OUT = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join(os.path.dirname(os.path.abspath(__file__)), "audio")
 LINES = {
     "check.wav": "喵老师，帮我看看今天的数学作业，好不好呀？",
     "thirteen.wav": "是十三。",

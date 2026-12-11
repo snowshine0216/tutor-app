@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyCommand, classifyStaged, classifyToolUse, manifestEntries } from './guard';
+import { classifyCommand, classifyStaged, classifyToolUse, generatorFor, manifestEntries } from './guard';
 
 const LIVE = '/Users/me/Documents/Repository/tutor-app/backend/data';
 
@@ -163,7 +163,7 @@ const L = (path: string, ...texts: string[]) => texts.map((text) => ({ path, tex
 
 describe('classifyStaged: one-way doors at commit time (git pre-commit)', () => {
   it('refuses photos, audio and PDFs outside the synthetic fixture folders', () => {
-    const synthetic = { manifests: { 'qa/fixtures/images': { 'sheet-1.png': 'aa11' } }, blobSha: { 'qa/fixtures/images/sheet-1.png': 'aa11' } };
+    const synthetic = { manifests: { 'qa/fixtures/images': { 'sheet-1.png': 'aa11' } }, blobSha: { 'qa/fixtures/images/sheet-1.png': 'aa11' }, regenerated: { 'qa/fixtures/images/sheet-1.png': 'aa11' } };
     const r = classifyStaged(staged({ paths: ['backend/src/x.jpg', 'docs/sheet.PNG', 'qa/fixtures/images/sheet-1.png', 'q1.wav', 'out.pdf'], ...synthetic }), false);
     expect(r.map((x) => `${x.rule} ${x.path}`)).toEqual(['S1 backend/src/x.jpg', 'S1 docs/sheet.PNG', 'S1 q1.wav', 'S1 out.pdf']);
   });
@@ -171,6 +171,19 @@ describe('classifyStaged: one-way doors at commit time (git pre-commit)', () => 
     const path = 'qa/fixtures/images/kid.jpg';
     expect(classifyStaged(staged({ paths: [path], blobSha: { [path]: 'bb22' } }), false)).toEqual([expect.objectContaining({ rule: 'S1', path, reason: expect.stringMatching(/MANIFEST/) })]);
     expect(classifyStaged(staged({ paths: [path], manifests: { 'qa/fixtures/images': { 'kid.jpg': 'aa11' } }, blobSha: { [path]: 'bb22' } }), false).map((x) => x.rule)).toEqual(['S1']);
+  });
+  it('QD16 (P2 review #9): a listed synthetic file is refused unless its folder\'s generator writes the same bytes', () => {
+    const path = 'qa/fixtures/images/sheet-9.png';
+    const listed = { paths: [path], manifests: { 'qa/fixtures/images': { 'sheet-9.png': 'aa11' } }, blobSha: { [path]: 'aa11' } };
+    expect(classifyStaged(staged({ ...listed, regenerated: { [path]: 'aa11' } }), false)).toEqual([]);
+    expect(classifyStaged(staged({ ...listed, regenerated: { [path]: 'cc33' } }), false)).toEqual([expect.objectContaining({ rule: 'S1', path, reason: expect.stringMatching(/generator/) })]);
+    expect(classifyStaged(staged({ ...listed, regenerated: {} }), false)).toEqual([expect.objectContaining({ rule: 'S1', path, reason: expect.stringMatching(/generator/) })]);
+  });
+  it('QD16: each synthetic folder has a fixed generator (not the one its MANIFEST names)', () => {
+    expect(generatorFor('qa/fixtures/images/sheet-1.png')).toBe('qa/fixtures/make-images.py');
+    expect(generatorFor('qa/fixtures/audio/check.wav')).toBe('qa/fixtures/make-audio.py');
+    expect(generatorFor('qa/evals/grading/synthetic/s01-add.png')).toBe('qa/evals/grading/make-set.py');
+    expect(generatorFor('qa/fixtures/other/x.png')).toBeUndefined();
   });
   it('T47: a MANIFEST.json lists its synthetic files under "images" or "files" (audio); anything else lists nothing', () => {
     expect(manifestEntries({ images: [{ file: 'a.png', sha256: '1' }] })).toEqual({ 'a.png': '1' });
