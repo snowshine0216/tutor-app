@@ -64,10 +64,14 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     J3 counts PDF pages from `page.pdf` (A4, CSS page size); `window.print` is replaced by a counter. Journeys also record failed requests.
   - Found by J2: an interrupted read-aloud revoked a `blob:` URL the audio element was still loading (console error, flaky 2/3). Fixed in `web/src/voice/playback.ts`.
   - Red checks: J3 with the answer-key page break removed → 1 page (red). Evidence: qa/evidence/T45.yaml.
-- [ ] **T46 J7 settings → next grade, J8 Lab, J9 parent lists** (M)
+- [x] **T46 J7 settings → next grade, J8 Lab, J9 parent lists** (M)
   - Mac viewport; J9 includes URL filter state, paging, empty state, 390 px no horizontal scroll. J7 cross-checks the trace row's model (side effect, not just the screen).
   - Accept: green with screenshots (ui); J7 side-effect check (api).
   - Files: `qa/e2e/journeys/{j7,j8,j9}*.spec.ts`, feature files.
+  - Built: the fake server starts with placeholder keys (`fake-placeholder`, built from `KEY_VARS`) so both models are selectable; the seed has 24 calls (two pages).
+    J9 takes expected counts from the API, because all journeys share one server per run. `net::ERR_ABORTED` (cancelled font loads) is not an error.
+  - Red check: grading hard-wired to Qwen → J7 fails at step 4. Seen, not asserted: the 逐题对比 header columns in 识别测试 do not line up with the body.
+  - Evidence: qa/evidence/T46.yaml.
 - [ ] **T47 J4 voice homework check, J5 voice help** (L→ split if needed)
   - Mic injection fixture (`getUserMedia` → MediaStreamDestination playing a WAV); scripted fake voice emitting `check_homework` / `show_writing` tool calls.
   - Accept: J4 marks on screen and in captions, attempts saved in the temp DB (ui, api); J5 strokes shown, no attempt saved (ui, api). Fallback per plan risk if blocked.

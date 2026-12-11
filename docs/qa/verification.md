@@ -69,3 +69,11 @@ them in one pass.
 - **QD12 (parent agreed):** dependency manifests no longer stale earlier logs.
 - **QD13 (agent decision):** right after QD12, `verify:done T45` said T45 "changed the harness". Its diff ran from its first commit to HEAD, so it included T55a's gate change. Now a task's diff is its own commits plus unnamed follow-ups. Ending at the task's last commit was not enough: re-capture commits mention tasks in passing ("…after T44").
 - **The guard blocked an edit script again.** A Python heredoc wrote files and mentioned the main checkout's data folder in a sentence. G1 cannot tell prose from a path inside code, so the sentence was reworded. Kept conservative on purpose, since code bodies are not parsed.
+
+## T46 (2026-12-11): parent pages
+
+- **The commit door caught a key look-alike.** `DEEPSEEK_API_KEY: 'fake-…'` in `qa/e2e/server.ts` was refused by S3. The placeholders are now built from the backend's `KEY_VARS`, so no line pairs a key name with a value. The rule stayed as it is.
+- **Shared server, shared state.** J9 passed alone and failed in the full run (58 calls, not 24). The expected counts now come from the API, so the journey compares the screen with the server in any order.
+- **Cancelled font loads.** Navigating away cancels Google Fonts requests (`net::ERR_ABORTED`). These are no longer counted, but every other failed request still is. Side note for the parent: the app loads fonts from Google, which may be slow or blocked in China; it falls back to system fonts.
+- **Red check:** J7 with grading hard-wired to Qwen fails at step 4 (the ledger shows `fake-qwen`).
+- **Seen, not asserted:** in 识别测试, the 逐题对比 header columns do not line up with the body columns.
