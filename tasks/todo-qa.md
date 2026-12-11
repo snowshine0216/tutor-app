@@ -175,7 +175,7 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     asks the practice model for every skill × K sets and explains the synthetic sheets' wrong answers (parent runs it).
   - Checks also: three choices for English/语文, a hint that gives the answer (practice and explain), answer-first,
     ends with the answer, 3–6 sentences, sentences ≤ 30 characters (● dots not counted).
-  - First replay (13 of her app's calls): **25 of 36 practice hints give the answer** ("8-4=4，4 分成 2 和 2，给 2 个");
+  - First replay (13 of her app's calls): **25 of 36 Chinese practice hints give the answer** (33 counting the English ones) ("8-4=4，4 分成 2 和 2，给 2 个");
     explanations: 1 of 7 clean (long or too many sentences). Evidence: qa/evidence/T53a.yaml.
 - [ ] **T53c Practice hint never gives the answer** (S) — R30, parent 2026-12-12 (prompt rule + code guard)
   - `shared/src/hint.ts` givesAnswer + withoutAnswerHints; `fixItem` removes a hint that gives the answer; the practice
