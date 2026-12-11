@@ -49,6 +49,10 @@ describe('grade prompt rules (2026-12-10 darts report)', () => {
     expect(p).toContain('"skipped"');
     expect(p).toMatch(/do NOT guess/);
   });
+  it('T52b (R6): a question cut by the photo edge is skipped even when its answer can still be read', () => {
+    expect(p).toMatch(/cut by the edge of the photo .*even if you can read/);
+    expect(p).toMatch(/whole question, from its number to its answer/);
+  });
   it('student_answer and correct_answer carry no notes', () => {
     expect(p).toMatch(/no notes/);
   });
