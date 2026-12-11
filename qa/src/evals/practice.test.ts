@@ -72,7 +72,9 @@ describe('checkPractice: the deterministic checks of one practice set (docs/SPEC
 
   it('a hint shown after a wrong answer must not give the answer away', () => {
     const r = checkPractice(SRC, reply([...GOOD.slice(0, 5), item(6, '9+9', 18, { hint_zh: '9+9=18，所以是 18。' })]));
-    expect(r.findings.map((f) => f.check)).toEqual(['hint-answer']);
+    expect(r.findings.map((f) => f.check)).toEqual(['hint-answer']); // the model tried: counted from its reply
+    expect(r.items[5]).not.toHaveProperty('hint_zh'); // T53c: the app removes it, so she never sees it
     expect(checks(reply([...GOOD.slice(0, 5), item(6, '9+9', 18, { hint_zh: '先算 9+1=10，再加 8。' })]))).toEqual([]);
+    expect(checks(reply([...GOOD.slice(0, 5), item(6, '9+9', 18, { hint_en: '9 + 9 = 18' })]))).toEqual(['hint-answer']);
   });
 });

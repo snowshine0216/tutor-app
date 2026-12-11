@@ -1,11 +1,10 @@
 // Pure: the deterministic checks of the explanations for one checked sheet (docs/SPEC-qa.md Rule 2, T53): short Chinese
 // sentences, step by step rather than the answer at once, every calculation true, a hint that never gives the answer.
 // Whether the wording suits a 7-year-old is for the rubric judge (T53b).
-import { exampleTrue, type Subject } from '@tutor/shared';
+import { exampleTrue, givesAnswer, type Subject } from '@tutor/shared';
 import { alignExplanations, type Explanation } from '../../../backend/src/brain/explain';
 import { parseExplain } from '../../../backend/src/brain/parse';
 import type { ExplainInput } from '../../../backend/src/brain/prompts';
-import { givesAnswer } from './practice';
 
 export type ExplainSource = { subject: Subject; items: readonly ExplainInput[] };
 export type ExplainCheck = 'unparsed' | 'missing' | 'sentences' | 'long-sentence' | 'equation' | 'answer-first' | 'no-answer' | 'hint-answer';
@@ -21,10 +20,14 @@ export const sentencesOf = (text: string): string[] => text.split(/[。！？!?]
 // ● dots are picture help the rules ask for (EXPLAIN_RULES), not words to read.
 const width = (s: string) => s.replace(/[\s●]/g, '').length;
 
+// Whether a sentence names the answer: as the hint guard judges it, and for a 语文 answer (characters) by inclusion.
+const mentions = (text: string, answer: string) =>
+  givesAnswer(text, answer) || (/\p{Script=Han}/u.test(answer) && text.replace(/\s/g, '').includes(answer.replace(/\s/g, '')));
+
 // A formula step ("15-9=6") may end with the formula itself or with its result ("所以 Linda 摘了 6 个").
 const endsWith = (sentence: string, correct: string) => {
   const result = correct.includes('=') ? correct.split(/[=＝]/).pop()?.trim() ?? '' : '';
-  return givesAnswer(sentence, correct) || (result !== '' && givesAnswer(sentence, result));
+  return mentions(sentence, correct) || (result !== '' && mentions(sentence, result));
 };
 
 const textFindings = (label: string, it: ExplainInput, e: Explanation): ExplainFinding[] => {
@@ -32,12 +35,12 @@ const textFindings = (label: string, it: ExplainInput, e: Explanation): ExplainF
   const ss = sentencesOf(zh);
   const long = ss.filter((s) => width(s) > MAX_SENTENCE);
   const wrong = [zh, e.hint_zh ?? ''].flatMap(sentencesOf).filter((s) => !exampleTrue(s));
-  const inQuestion = givesAnswer(it.question, it.correct);
+  const inQuestion = mentions(it.question, it.correct);
   return [
     ...(ss.length < MIN_SENTENCES || ss.length > MAX_SENTENCES ? [{ check: 'sentences' as const, detail: `${label}: ${ss.length} sentences` }] : []),
     ...long.map((s) => ({ check: 'long-sentence' as const, detail: `${label}: ${width(s)} characters: ${s}` })),
     ...wrong.map((s) => ({ check: 'equation' as const, detail: `${label}: the calculator rejects "${s}"` })),
-    ...(!inQuestion && ss.length && givesAnswer(ss[0], it.correct) ? [{ check: 'answer-first' as const, detail: `${label}: the first sentence gives ${it.correct}` }] : []),
+    ...(!inQuestion && ss.length && mentions(ss[0], it.correct) ? [{ check: 'answer-first' as const, detail: `${label}: the first sentence gives ${it.correct}` }] : []),
     ...(ss.slice(-LAST).some((s) => endsWith(s, it.correct)) ? [] : [{ check: 'no-answer' as const, detail: `${label}: does not end with the answer ${it.correct}` }]),
     ...(givesAnswer(e.hint_zh ?? '', it.correct) ? [{ check: 'hint-answer' as const, detail: `${label}: the hint "${e.hint_zh}" gives ${it.correct}` }] : []),
   ];

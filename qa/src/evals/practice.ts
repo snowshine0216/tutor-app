@@ -1,7 +1,7 @@
 // Pure: the deterministic checks of one practice set (docs/SPEC-qa.md Rule 2, T53). They read the model's raw reply,
 // so a question the app drops (D14) still counts against the model, and judge what she would see after the app's own
 // clean-up (fixItem, cleanTip). Wording and clarity are for the rubric judge (T53b).
-import { cleanTip, exampleTrue, fixItem, plausible, truthOf, type Check, type PracticeItem, type Subject } from '@tutor/shared';
+import { cleanTip, exampleTrue, fixItem, givesAnswer, plausible, truthOf, type Check, type PracticeItem, type Subject } from '@tutor/shared';
 import { extractJson } from '../../../backend/src/brain/parse';
 
 export type PracticeSource = { subject: Subject; skill: string };
@@ -20,16 +20,6 @@ const numbersIn = (s: string) => (s.match(/\d+/g) ?? []).map(Number);
 
 /** The largest number the skill names ("20以内" → 20, "6～10" → 10); Grade 1 never goes past 100. */
 export const rangeCap = (skill: string): number => Math.min(GRADE_1_MAX, Math.max(0, ...numbersIn(skill)) || GRADE_1_MAX);
-
-const squeeze = (s: string) => s.replace(/\s/g, '').replace(/＝/g, '=');
-
-/** A standalone occurrence of the answer: "18" in "所以是 18", not in "118" or "1.8". */
-export const givesAnswer = (text: string, answer: string): boolean => {
-  const a = answer.trim();
-  if (!a || !text) return false;
-  if (!/^\d+$/.test(a)) return squeeze(text).includes(squeeze(a));
-  return new RegExp(`(?<![\\d.])${a}(?![\\d.])`).test(text);
-};
 
 const rawItems = (raw: string): { items: Raw[]; tip: unknown } | null => {
   try {
@@ -107,9 +97,11 @@ const choiceFindings = (src: PracticeSource, raw: readonly Raw[]): Finding[] => 
   });
 };
 
-const hintFindings = (items: readonly PracticeItem[]): Finding[] =>
-  items.flatMap((x, k) => (givesAnswer(x.hint_zh ?? '', x.answer)
-    ? [{ check: 'hint-answer' as const, detail: `${label(k)}: the hint "${x.hint_zh}" gives the answer ${x.answer}` }] : []));
+// Measured on the reply as sent: the app removes such a hint (T53c), so this counts how often the model still tried.
+const answerOf = (x: Raw) => { const t = truthOf(x.check as Check | undefined); return t === null ? str(x.answer) : String(t); };
+const hintFindings = (raw: readonly Raw[]): Finding[] =>
+  raw.flatMap((x, k) => [str(x.hint_zh), str(x.hint_en)].filter((h) => givesAnswer(h, answerOf(x)))
+    .map((h) => ({ check: 'hint-answer' as const, detail: `${label(k)}: the hint "${h}" gives the answer ${answerOf(x)}` })));
 
 export const checkPractice = (src: PracticeSource, raw: string): PracticeResult => {
   const r = rawItems(raw);
@@ -121,7 +113,7 @@ export const checkPractice = (src: PracticeSource, raw: string): PracticeResult 
     items,
     findings: [
       ...count, ...calculatorFindings(r.items), ...levelFindings(items), ...mathFindings(src, items), ...skillFindings(src, items),
-      ...duplicateFindings(items), ...tipFindings(r.tip), ...choiceFindings(src, r.items), ...hintFindings(items),
+      ...duplicateFindings(items), ...tipFindings(r.tip), ...choiceFindings(src, r.items), ...hintFindings(r.items),
     ],
   };
 };

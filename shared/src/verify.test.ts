@@ -111,6 +111,12 @@ describe('fixItem (practice)', () => {
     expect(fixItem({ level: 2, q_zh: 'x', answer: '1' })?.choices).toEqual([]);
   });
   it('drops items with no question text', () => expect(fixItem({ level: 1, answer: '1' })).toBeNull());
+  it('T53c: a hint that gives the answer is removed, so she never sees the answer after a wrong try', () => {
+    const out = fixItem({ level: 1, q_zh: '8 和 4，给几个一样多？', answer: '2', check: { kind: 'arith', expr: '(8-4)÷2' }, hint_zh: '8-4=4，4 分成 2 和 2，给 2 个。', hint_en: 'How many more does 8 have?' });
+    expect(out).not.toHaveProperty('hint_zh');
+    expect(out?.hint_en).toBe('How many more does 8 have?');
+    expect(fixItem({ level: 1, q_zh: '9 + 4 = ?', answer: '13', check: { kind: 'arith', expr: '9+4' }, hint_zh: '先凑十：9 + 1 = 10。' })?.hint_zh).toBe('先凑十：9 + 1 = 10。');
+  });
 });
 
 describe('prototype sample data', () => {

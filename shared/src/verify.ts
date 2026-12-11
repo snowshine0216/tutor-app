@@ -1,6 +1,7 @@
 // Deterministic math checking, ported from reference/prototype.html. The AI verdict never overrides these.
 import type { Check, Cmp, GradedItem, PracticeItem } from './types';
 import { samePinyin } from './pinyin';
+import { withoutAnswerHints } from './hint';
 
 const cleanExpr = (src: string) =>
   src.replace(/[×xX*]/g, '*').replace(/[÷/]/g, '/').replace(/[−－]/g, '-').replace(/＋/g, '+')
@@ -167,13 +168,13 @@ export const fixItem = (x: RawPractice): PracticeItem | null => {
   if (truth !== null && !agrees(x.answer, truth)) return null; // broken question or formula: never show a wrong key
   const answer = String(truth ?? x.answer ?? '');
   const choices = Array.isArray(x.choices) ? x.choices.map(String) : [];
-  return {
+  return withoutAnswerHints({ // T53c: a hint never gives the answer away
     ...x,
     q_zh: x.q_zh ?? '',
     q_en: x.q_en ?? '',
     answer,
     choices: choices.length && !choices.includes(answer) ? [...choices, answer] : choices,
-  };
+  });
 };
 
 // SPEC §4.1: readings below this confidence are shown yellow and confirmed before marking.

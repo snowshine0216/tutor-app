@@ -34,6 +34,11 @@ describe('prompts (ported from reference/prototype.html)', () => {
     expect(p).toMatch(/"examples"/);
     expect(p).toMatch(/"mistake"/);
   });
+  it('T53c: a practice hint points to the next step and never gives the answer (25 of 36 hints did)', () => {
+    const p = practicePrompt({ subject: 'math', skill: '移多补少' });
+    expect(p).toMatch(/"hint_zh":"one short question in Chinese that points to the next step, never the answer"/);
+    expect(p).toMatch(/hint is shown after a wrong try.*never contains the answer.*finished calculation/);
+  });
   it('regrade prompt embeds the corrected answers', () => {
     expect(regradePrompt([{ n: 3, question: 'c_t', answer: 'cat' }])).toContain('"answer":"cat"');
   });
