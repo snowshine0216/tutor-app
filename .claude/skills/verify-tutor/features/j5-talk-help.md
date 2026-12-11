@@ -8,7 +8,7 @@ tutor answers it, and nothing is marked or saved (D29).
 
 - `j5-write` handles `show_writing(text, kind: hanzi)`: `.talk-panel.writing` shows `怎么写 · 田` with the stroke animation.
 - `j5-not-an-answer` handles `record_attempt` with a help question: the result is `not_an_answer`, so the tutor answers her question and nothing is marked.
-- `j5-no-save` saves no attempt when the chat ends.
+- `j5-no-save`: when the chat ends, her question is not saved as the answer of the item that was waiting.
 - Not driven yet: `show_writing(kind: word)` (an English word's spelling), and 怎么拼 by voice.
 
 ## How to get to it (user POV)
@@ -26,12 +26,13 @@ Preconditions:
 
 - **Live.** On `/talk`, click `🎙️ 开始聊天`.
 - **怎么写.** `sayLine(page, 'tian.wav')`. The captions show `田字怎么写？`, `.talk-panel.writing h3` reads `怎么写 · 田`, `“田”的笔顺` has an `svg`, and the tutor says `田字一共五笔…`.
-- **怎么读.** `sayLine(page, 'read.wav')`. The captions show `这个字怎么读？` and `这个字读 tián…`, and there is no `.talk-list` (nothing marked).
-- **End.** Click `结束`. No attempt has a `ts` after the start.
+- **Sheet.** `sayLine(page, 'check.wav')`, then `pickPhoto(page, 'sheet-1.png')`. There are 5 items, item 2 is unsure at `12`, and the tutor asks to confirm it.
+- **怎么读.** `sayLine(page, 'read.wav')`, asked while item 2 waits for her answer. The captions show `这个字怎么读？` and `这个字读 tián…`, and item 2 is still unsure at `12`.
+- **End.** Click `结束`. Exactly 4 attempts are saved (the settled items); item 2 (never confirmed) is not saved, and no row holds `怎么读`.
 
 ## Gotchas
 
-- The "no attempt saved" check is weak on its own (no sheet was checked in this chat). The real check is the reply: the scripted
-  tutor says `这个字读 tián` only when the tool returned `not_an_answer`. Red check done: with the help-question test disabled in
-  `backend/src/voice/tools/runner.ts`, the reply is `我们先把题目读一读。` and J5 fails at step 3.
+- The save check is real only because a sheet is checked first: with the help-question check disabled in
+  `backend/src/voice/tools/runner.ts`, her question becomes item 2's answer and a fifth row is saved (red check, P2 review #10).
+- An unconfirmed reading is never saved; that is the "never mark before confirming" rule, not a lost row.
 - The stroke data is synthetic (2 strokes); do not assert real stroke counts.
