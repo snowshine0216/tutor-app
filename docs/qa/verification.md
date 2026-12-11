@@ -175,3 +175,13 @@ functions on edge inputs.
   replay showed 38 % accuracy and 2 silent misreads per model; after, 94–100 % at high effort and none.
 - **Pre-existing Lab bugs found, not fixed (product, not harness):** `setAnswer` edits every item with the same n, so
   editing one step of a two-step label overwrites the other; `lab/score.ts` scores by n only. Her labels are intact.
+
+## T51b (2026-12-11): Lab word problems
+
+- **Root cause:** the Lab used the question number as an item's identity in four places (label editor, scoring,
+  model comparison, table). A word problem's 算式 and 答 share a number. One rule now lives in `shared/src/items.ts`
+  (number plus order, or number plus step name when the label has names), and the eval metrics use it too.
+- **Proof:** unit tests per place, and J10 on a new synthetic sheet-5 (two word problems, one 答 misread). On the old code
+  J10 fails at its first step (3 rows instead of 5).
+- **Ordering trap:** 准确率汇总 averages every re-run on the journey server and cannot be cleared, so J10 is scripted to
+  the same 80% as J8. A sheet scored differently would make J8's check depend on which journey ran first.

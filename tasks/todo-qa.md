@@ -131,10 +131,18 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     steps of one question by n and order. New: `qa/src/evidence-files.test.ts` (every evidence file must parse).
   - Real replay (free): 12 Lab runs on 6 of the 7 labelled photos; high effort 94–100 %, no silent misreads; the Lab files
     byte-identical after. The 7th photo's two runs predate the kept reply text.
-  - Found (pre-existing, Lab, not fixed): editing a two-step label sets both steps (`setAnswer` by n,
+  - Found (pre-existing, Lab): editing a two-step label sets both steps (`setAnswer` by n,
     `web/src/lab/TruthEditor.tsx`); `lab/score.ts` scores by n only, so a two-step question's 算式 is compared with the
-    答 reading. Her 7 labels are intact (no step copied over the other).
+    答 reading. Her 7 labels are intact (no step copied over the other). Fixed in T51b.
   - Evidence: qa/evidence/T51.yaml. Open for the parent: H1 (review the eval runner).
+- [x] **T51b Lab word problems: a row, a label and a mark per step** (S) — the parent asked 2026-12-11 ("fix the 2 existing lab bugs")
+  - One rule, `shared/src/items.ts`: an item is its n and its order among the items with that n (`itemKeys`); expected
+    items that name their step match by step (`pairItems`). Used by the Lab's scoring, model comparison, table and
+    label editor, and by the eval metrics. Labels now keep `part`; older labels pair by order.
+  - The same root cause also collapsed a word problem's two steps into one row of 逐题对比 and hid a 算式 disagreement.
+  - J10 (new; sheet-5 with two word problems, scripted to 80% like J8 so the shared 准确率汇总 does not depend on order).
+    Red on the old code: 3 rows instead of 5. CLAUDE.md R29.
+  - Evidence: qa/evidence/T51b.yaml. Open for the parent: H1 (review J10, sheet-5 and the metrics change).
 - [ ] **T52 Baselines** (S) — spends ≈ ¥2 (approved Q3); needs H1 for the real set
   - Qwen low and DeepSeek low, N=3, synthetic + real; commit baselines; record the measured noise band; vet latency with the benchmark checklist questions.
   - Accept: baseline files committed (eval); report in `docs/qa/baseline-2026-12.md` with spend (eval).
