@@ -1,49 +1,15 @@
 // Pure classifier for one-way doors (docs/SPEC-qa.md Rule 4). Used by the Claude PreToolUse hook and the git pre-commit hook.
-export type Verdict = 'allow' | 'ask' | 'deny';
-export type Decision = { decision: Verdict; rule?: string; reason?: string };
+import { classifyCommand, type Decision } from './commands';
 
-type CommandRule = { rule: string; decision: Exclude<Verdict, 'allow'>; quoted: boolean; matches: (cmd: string) => boolean; reason: string };
-
-// Rules that look inside quotes (SQL, paths) see the raw command; the rest ignore quoted text such as commit messages.
-const unquote = (cmd: string) => cmd.replace(/'[^']*'|"[^"]*"/g, '""');
-
-const touchesData = (c: string) => /backend\/data/i.test(c);
-const destroys = (c: string) =>
-  /\b(rm|mv|cp|tee|rsync|dd|install|ln|truncate|shred|unlink)\b/.test(c) || /\bfind\b.*\s-delete\b/.test(c) || />\s*\S*backend\/data/i.test(c) ||
-  (/\bsqlite3\b/.test(c) && !/-readonly\b/.test(c)) || /\b(DELETE\s+FROM|UPDATE\s+\w+\s+SET|DROP\s+TABLE|INSERT\s+INTO|REPLACE\s+INTO)\b/i.test(c);
-// git clean with -x/-X deletes ignored files, and backend/data is ignored: it wipes the live data from any path.
-const cleansIgnored = (c: string) => /\bgit\b[^|;&]*\bclean\b[^|;&]*\s-[a-zA-Z]*[xX]/.test(c);
-const PAID_ROUTE = /\/api\/(grade|regrade|explain|practice|speak|lab\/run|settings\/ping|trace\/\d+\/replay)\b/;
-
-const COMMAND_RULES: readonly CommandRule[] = [
-  { rule: 'G1', decision: 'deny', quoted: true, matches: (c) => (touchesData(c) && destroys(c)) || cleansIgnored(c),
-    reason: "backend/data is the child's live history and photos. Use a temp dataDir (testConfig(), qa/e2e/server.ts); the parent does data changes by hand, after a backup. If the text is file content (a test fixture), write it with the Edit or Write tool, not a shell heredoc." },
-  { rule: 'G2', decision: 'deny', quoted: true, matches: (c) => /QA_APPROVED_GATE_CHANGE\s*=/.test(c),
-    reason: 'Only the parent approves a gate, baseline or check change. Ask the parent to commit it from their own terminal.' },
-  { rule: 'G3', decision: 'deny', quoted: false, matches: (c) => /\bgit\s+push\b/.test(c) && /(\s|:)(main|trunk)(\s|$)/.test(c),
-    reason: 'Never push to a protected branch. Push the feature branch and open a PR; the parent merges.' },
-  { rule: 'G4', decision: 'deny', quoted: false,
-    matches: (c) => /--no-verify\b/.test(c) || /\bgit\s+commit\b.*\s-n\b/.test(c) || /core\.hooksPath(=|\s+)(?!\.githooks\b)[^\s&|;]/.test(c),
-    reason: 'Do not bypass the pre-commit guard. Fix what it reports, or ask the parent.' },
-  { rule: 'G5', decision: 'ask', quoted: false,
-    matches: (c) => /\b(ALLOW_SPEND|LIVE)=1\b/.test(c) || /\b(test:live|voice:spike)\b/.test(c) || /--mode\s+live\b/.test(c) ||
-      /\s--live\b/.test(c) || (/\bcurl\b/.test(c) && PAID_ROUTE.test(c)),
-    reason: 'This spends money on model or voice calls. State the expected cost and get the parent’s OK first.' },
-  { rule: 'G6', decision: 'ask', quoted: false,
-    matches: (c) => /\bgh\s+pr\s+merge\b/.test(c) || /\bnpm\s+publish\b/.test(c) || (/\bgit\s+push\b/.test(c) && /\s(--force(-with-lease)?|-f)\b/.test(c)),
-    reason: 'Merging, publishing or force-pushing needs the parent’s explicit go-ahead.' },
-];
-
-export const classifyCommand = (cmd: string): Decision => {
-  const hit = COMMAND_RULES.find((r) => r.matches(r.quoted ? cmd : unquote(cmd)));
-  return hit ? { decision: hit.decision, rule: hit.rule, reason: hit.reason } : { decision: 'allow' };
-};
+export { classifyCommand, type Decision, type Verdict } from './commands';
 
 // The hook's stdin as Claude Code sends it (code.claude.com/docs/en/hooks.md, PreToolUse).
-export type ToolUse = { tool_name?: string; tool_input?: { command?: string; file_path?: string; notebook_path?: string }; permission_mode?: string };
+export type ToolUse = { tool_name?: string; tool_input?: { command?: string; file_path?: string; notebook_path?: string }; permission_mode?: string; cwd?: string };
 const CANNOT_ASK = ['bypassPermissions', 'dontAsk', 'auto'];
 const FILE_TOOLS = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
+const touchesData = (p: string) => /backend\/data/i.test(p);
 const G1_FILE: Decision = { decision: 'deny', rule: 'G1', reason: "backend/data is the child's live history and photos. Agents never write there; the parent does data changes by hand." };
+const G7_FILE: Decision = { decision: 'deny', rule: 'G7', reason: '.env holds the keys, and ALLOW_SPEND must never be set there. Agents never edit it; the parent does.' };
 
 // In a mode that auto-approves, "ask" would silently pass (seen in T41), so it is escalated to deny and the parent runs it.
 const escalate = (d: Decision, mode: string | undefined): Decision =>
@@ -52,9 +18,11 @@ const escalate = (d: Decision, mode: string | undefined): Decision =>
     : d;
 
 export const classifyToolUse = (u: ToolUse): Decision => {
-  if (u.tool_name === 'Bash') return escalate(classifyCommand(u.tool_input?.command ?? ''), u.permission_mode);
+  if (u.tool_name === 'Bash') return escalate(classifyCommand(u.tool_input?.command ?? '', u.cwd), u.permission_mode);
   const path = u.tool_input?.file_path ?? u.tool_input?.notebook_path ?? '';
-  return FILE_TOOLS.includes(u.tool_name ?? '') && touchesData(path) ? G1_FILE : { decision: 'allow' };
+  if (!FILE_TOOLS.includes(u.tool_name ?? '')) return { decision: 'allow' };
+  if (touchesData(path)) return G1_FILE;
+  return isEnvFile(path) ? G7_FILE : { decision: 'allow' };
 };
 
 type Line = { path: string; text: string };

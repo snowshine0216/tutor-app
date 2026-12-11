@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { extractHeredocs, nestedCommands, parseSegment, splitCommand, tokenize } from './shell';
+
+describe('extractHeredocs', () => {
+  it('lifts each heredoc body out and leaves a numbered marker', () => {
+    const r = extractHeredocs("cat > a.md <<'EOF'\nit's text; rm -rf x\nEOF\necho done");
+    expect(r).toEqual({ text: 'cat > a.md <<__HEREDOC0__\necho done', bodies: ["it's text; rm -rf x"] });
+  });
+  it('leaves an unterminated << alone, and ignores here-strings', () => {
+    expect(extractHeredocs('echo "a << b"').bodies).toEqual([]);
+    expect(extractHeredocs('cat <<< "x"').bodies).toEqual([]);
+  });
+});
+
+describe('splitCommand', () => {
+  it('splits pipelines on && || ; & and newlines, and segments on |, but not inside quotes or $( )', () => {
+    expect(splitCommand('a && b | c; d "x;y" || e $(f; g) 2>&1 &\nh')).toEqual([['a'], ['b', 'c'], ['d "x;y"'], ['e $(f; g) 2>&1'], ['h']]);
+  });
+});
+
+describe('tokenize and parseSegment', () => {
+  it('drops quotes and keeps their content', () => {
+    expect(tokenize(`git commit -m "a b" 'c'`)).toEqual(['git', 'commit', '-m', 'a b', 'c']);
+  });
+  it('finds the program after env assignments, wrappers and a subshell paren', () => {
+    expect(parseSegment('(FOO=1 sudo -E rm -rf x')).toMatchObject({ envs: ['FOO=1'], program: 'rm', args: ['-rf', 'x'] });
+    expect(parseSegment('xargs -0 rm')).toMatchObject({ program: 'rm', viaXargs: true });
+  });
+});
+
+describe('nestedCommands', () => {
+  it('returns $( ), backtick and sh -c bodies', () => {
+    expect(nestedCommands(parseSegment('echo "$(rm x)" `ls y`'))).toEqual(['rm x', 'ls y']);
+    expect(nestedCommands(parseSegment('bash -c "cd b && rm d"'))).toEqual(['cd b && rm d']);
+  });
+});

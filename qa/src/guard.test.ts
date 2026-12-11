@@ -61,6 +61,65 @@ describe('classifyCommand: one-way doors for the agent (Claude PreToolUse)', () 
     expect(classifyCommand(cmd)).toMatchObject({ decision: 'deny', rule });
   });
 
+  it.each([
+    'git push -u origin snowshine0216/x && gh pr create --base main --title "QA harness"',
+    'git commit -m "docs: never rm -rf backend/data; git clean -x wipes it"',
+    "cat > notes.md <<'EOF'\nrm -rf backend/data\nEOF",
+    'git commit -F - <<EOF\nQA_APPROVED_GATE_CHANGE=1 is for the parent\nEOF',
+    "git commit -m \"$(cat <<'EOF'\nfix: G1 mentions backend/data and git clean -x\nEOF\n)\"",
+    `cp ${LIVE}/tutor.sqlite /tmp/backup.sqlite`,
+    `ls ${LIVE}/trace | tee /tmp/list.txt`,
+    `grep -rn "rm" ${LIVE}/notes.txt`,
+    'git commit -m "test: mention --live and ALLOW_SPEND in a message"',
+    `for c in 'gh pr merge 3' 'ALLOW_SPEND=1 npm run test:live'; do echo "$c"; done`,
+  ])('review #10: allows %s (each segment is read on its own; messages and file content are not commands)', (cmd) => {
+    expect(classifyCommand(cmd)).toMatchObject({ decision: 'allow' });
+  });
+
+  it.each([
+    ['cd ~/Documents/Repository/tutor-app/backend && rm -rf data', 'G1'],
+    ['(cd backend; rm -rf ./data/trace)', 'G1'],
+    [`node -e "require('fs').rmSync('${LIVE}', { recursive: true })"`, 'G1'],
+    [`python3 - <<'EOF'\nimport shutil\nshutil.rmtree('${LIVE}')\nEOF`, 'G1'],
+    [`cat <<'EOF' | sh\nrm -rf ${LIVE}\nEOF`, 'G1'],
+    ['bash -c "cd backend && rm -rf data"', 'G1'],
+    [`echo "$(rm -rf ${LIVE})"`, 'G1'],
+    [`find ${LIVE} -name '*.jpg' | xargs rm`, 'G1'],
+    ['git push origin "main"', 'G3'],
+    ["git push origin 'trunk'", 'G3'],
+    ['git push origin HEAD:refs/heads/main', 'G3'],
+    ['git push origin +main', 'G3'],
+    ['git push origin --delete main', 'G3'],
+    ['git push --all origin', 'G3'],
+    ['git commit -nm x', 'G4'],
+    ['git config --unset core.hooksPath', 'G4'],
+    ['git config core.hookspath /tmp/x', 'G4'],
+    ['git -c core.hooksPath= commit -m x', 'G4'],
+    ['GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m x', 'G4'],
+    ['git push --no-verify origin snowshine0216/x', 'G4'],
+  ])('review #3 #7: denies the variant %s (%s)', (cmd, rule) => {
+    expect(classifyCommand(cmd)).toMatchObject({ decision: 'deny', rule });
+  });
+
+  it.each([
+    ['curl -X POST "http://127.0.0.1:8787/api/grade"', 'G5'],
+    ["curl 'localhost:8787/api/practice'", 'G5'],
+    ['git push origin +snowshine0216/x', 'G6'],
+    ['export ALLOW_SPEND=1', 'G5'],
+    ['npx tsx backend/scripts/live-smoke.ts --live', 'G5'],
+    ['npm run eval -- --mode=live', 'G5'],
+    ['cd backend && npm run voice:spike -- a.wav', 'G5'],
+    ['sudo npm publish', 'G6'],
+  ])('review #7: asks before the quoted or refspec variant %s (%s)', (cmd, rule) => {
+    expect(classifyCommand(cmd)).toMatchObject({ decision: 'ask', rule });
+  });
+
+  it('review #3: knows the working directory the hook reports', () => {
+    expect(classifyCommand('rm -rf data/trace', '/Users/me/tutor-app/backend')).toMatchObject({ decision: 'deny', rule: 'G1' });
+    expect(classifyCommand('rm -rf *', '/Users/me/tutor-app/backend/data/trace')).toMatchObject({ decision: 'deny', rule: 'G1' });
+    expect(classifyCommand('rm -rf data/trace', '/Users/me/tutor-app/qa').decision).toBe('allow');
+  });
+
   it('every block carries a reason that says what to do instead', () => {
     expect(classifyCommand('rm -rf backend/data').reason).toMatch(/temp|testConfig|parent/);
   });
@@ -80,6 +139,14 @@ describe('classifyToolUse: the hook input as Claude Code sends it', () => {
   it('review #3: Write, Edit and NotebookEdit into backend/data are denied; elsewhere allowed', () => {
     expect(classifyToolUse({ tool_name: 'Write', tool_input: { file_path: `${LIVE}/tutor.sqlite` } })).toMatchObject({ decision: 'deny', rule: 'G1' });
     expect(classifyToolUse({ tool_name: 'Edit', tool_input: { file_path: '/repo/qa/src/guard.ts' } }).decision).toBe('allow');
+  });
+  it('passes the hook cwd to the command classifier', () => {
+    expect(classifyToolUse({ tool_name: 'Bash', tool_input: { command: 'rm -rf data' }, cwd: '/repo/backend' })).toMatchObject({ decision: 'deny', rule: 'G1' });
+  });
+  it('G7: the agent never writes .env (keys, and ALLOW_SPEND must not hide there); .env.example is fine', () => {
+    expect(classifyToolUse({ tool_name: 'Edit', tool_input: { file_path: '/repo/.env' } })).toMatchObject({ decision: 'deny', rule: 'G7' });
+    expect(classifyToolUse({ tool_name: 'Write', tool_input: { file_path: '/repo/backend/.env.local' } })).toMatchObject({ decision: 'deny', rule: 'G7' });
+    expect(classifyToolUse({ tool_name: 'Write', tool_input: { file_path: '/repo/.env.example' } }).decision).toBe('allow');
   });
   it('an unknown tool or empty input is allowed', () => {
     expect(classifyToolUse({}).decision).toBe('allow');
