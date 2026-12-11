@@ -1,14 +1,60 @@
-## verify:done on the committed tree, 2026-12-11T03:52:38Z, HEAD 049fe82
+commit: 47fb1f47eb204c8b56f0ecdafd67c33bec43c91e
+dirty: false
+at: 2026-12-11T04:23:07.621Z
+command: rc=0; for t in T38 T39 T40 T41; do npm run -s verify:done -- $t || rc=1; done; exit $rc
+exit: 0
+---
 # T38: PROVEN
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-035222-049fe82/report.json (commit 049fe82)
-# T39: PROVEN
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-035222-049fe82/report.json (commit 049fe82)
-# T40: PROVEN
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-035222-049fe82/report.json (commit 049fe82)
-# T41: PROVEN
-- AC4 in a new session (bypass mode), the Claude hook's "ask" prompts or not — observed and recorded (here it did not prompt; requireSpend stopped the spend)
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-035222-049fe82/report.json (commit 049fe82)
 
-## same gate with an uncommitted change in the tree (must be NOT PROVEN)
-# T38: NOT PROVEN
-- commit your changes first, then run npm run verify
+| AC | Kind | Evidence |
+|---|---|---|
+| AC1 report builder is pure and unit-tested; a failing or skipped step makes the run not ok and is named | unit | test: qa/src/report.test.ts :: names every failed step and is not ok<br>test: qa/src/report.test.ts :: treats a skipped step as not proven |
+| AC2 a real verify run writes report.json and report.md with sha and dirty flag | api | log: @run/report.md |
+| H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) | human | for the parent |
+
+Still for the parent:
+- H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
+
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-042301-47fb1f4/report.json (commit 47fb1f4, 830 tests, task diff since d2fe304b)
+# T39: PROVEN
+
+| AC | Kind | Evidence |
+|---|---|---|
+| AC1 C1 C2 C3 C7 each have should-fail and should-pass tests, and errors name the fix | unit | test: qa/src/checks/checks.test.ts :: names the fix in its message<br>test: qa/src/checks/checks.test.ts :: flags a key-like literal in any file<br>test: qa/src/checks/checks.test.ts :: flags .only, .skip, xit and xdescribe |
+| AC2 C3 fails on the real pre-D17 grade.test.ts (red first on a past mistake) | unit | test: qa/src/checks/checks.test.ts :: flags a server test built from loadConfig (the pre-D17 grade.test.ts) |
+| AC3 the repo is clean under all checks in the latest run | api | log: @run/report.md |
+| H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) | human | for the parent |
+
+Still for the parent:
+- H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
+
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-042301-47fb1f4/report.json (commit 47fb1f4, 830 tests, task diff since 3a68553b)
+# T40: PROVEN
+
+| AC | Kind | Evidence |
+|---|---|---|
+| AC1 C5 fails when a correction row's enforcer is missing, gone, or a planned task is already done | unit | test: qa/src/checks/ledger.test.ts :: fails when the named test is gone<br>test: qa/src/checks/ledger.test.ts :: fails when a planned task is already done |
+| AC2 C4 fails on the real pre-D13 App (page called as a function) | unit | test: qa/src/checks/ledger.test.ts :: flags the pre-D13 App that called a page from the PAGES map |
+| AC3 R11 had no enforcer; the new exKey test fails when n is put back into the key | unit | test: web/src/check/view.test.ts :: exKey ignores n |
+| AC4 all 21 ledger rows resolve in the latest run (C5 clean) | api | log: @run/report.md |
+| H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) | human | for the parent |
+
+Still for the parent:
+- H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
+
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-042301-47fb1f4/report.json (commit 47fb1f4, 830 tests, task diff since 03139fb2)
+# T41: PROVEN
+
+| AC | Kind | Evidence |
+|---|---|---|
+| AC1 every command and staged-file rule has should-block and should-pass tests | unit | test: qa/src/guard.test.ts :: denies %s (%s)<br>test: qa/src/guard.test.ts :: asks before %s (%s)<br>test: qa/src/guard.test.ts :: allows %s<br>test: qa/src/guard.test.ts :: editing a correction row in place is allowed; deleting it is not |
+| AC2 the real hooks block — Claude hook deny/ask/allow, pre-commit refuses a staged photo, the spend gate refuses without ALLOW_SPEND (qa/scripts/guard-demo.sh) | api | log: qa/evidence/logs/T41-guards.txt |
+| AC3 runtime guards — requireSpend and assertScratchDataDir; the child's server never needs ALLOW_SPEND | unit | test: backend/src/safety.test.ts :: refuses without it, and LIVE=1 alone is not enough<br>test: backend/src/safety.test.ts :: refuses backend/data and anything outside the scratch roots |
+| AC4 in a new session (bypass mode), the Claude hook's "ask" prompts or not — observed and recorded (here it did not prompt; requireSpend stopped the spend) | human | for the parent |
+| H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) | human | for the parent |
+
+Still for the parent:
+- AC4 in a new session (bypass mode), the Claude hook's "ask" prompts or not — observed and recorded (here it did not prompt; requireSpend stopped the spend)
+- H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
+
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-042301-47fb1f4/report.json (commit 47fb1f4, 830 tests, task diff since b1ec7af6)
