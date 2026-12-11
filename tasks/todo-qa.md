@@ -1,0 +1,109 @@
+# Tasks: QA harness (spec `docs/SPEC-qa.md`, plan `tasks/plan-qa.md`)
+
+Every task: TDD (red → green → refactor); evidence file `qa/evidence/T<n>.yaml` from T42 on; `npm run verify` green
+before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / `human`.
+
+## P1 — Gates and guards (Rules 1, 4, 5)
+- [ ] **T38 `qa` workspace + `npm run verify` report** (M)
+  - Workspace `@tutor/qa`; `verify` runs typecheck → test → build → checks (e2e added in T48), writes
+    `qa/runs/<ts>-<sha>/report.{json,md}` (sha, dirty flag, step status, duration); `qa/runs/` git-ignored.
+  - Accept: report builder is pure and unit-tested; a failing step → exit 1 and the report names it (unit); a real run report exists (api).
+  - Files: `package.json`, `qa/package.json`, `qa/src/report.ts(+test)`, `qa/src/verify.ts`, `.gitignore`, `qa/README.md`.
+- [ ] **T39 Repo checks runner + C1 C2 C3 C7** (M)
+  - Pure check functions over file contents with a runner `npm run verify:checks`; each error names the fix.
+  - Accept: each check has a should-fail and should-pass test; C3 shown failing on a pre-`testConfig()` snippet (unit).
+  - Files: `qa/src/checks/{index,env,keys,datadir,focus}.ts(+tests)`.
+- [ ] **T40 Corrections table + C4 C5 C8** (M)
+  - Seed about 15 rows from HANDOFF and verification docs, each with its ladder level and enforcer; add C4 (pages as components), C5 (every row's enforcer exists and runs), C8 (rationalizing comments).
+  - Accept: C5 fails when a row's enforcer is missing (unit); every seeded row resolves (api: checks run output); C4 shown failing on the pre-`pageFor` App code (unit).
+  - Files: `CLAUDE.md` (table, QD7) or `qa/corrections.yaml`, `qa/src/checks/{corrections,pages,comments}.ts(+tests)`.
+- [ ] **T41 One-way-door guards** (M)
+  - `qa/src/guard.ts` pure classifier: live spend, live data path, staged images / sqlite / keys, `gh pr merge`, baseline or threshold edits. Wired into `.githooks/pre-commit` (+ `npm run setup:hooks` setting `core.hooksPath`) and a `.claude/settings.json` `PreToolUse` hook. Runtime: `assertNotLiveDataDir`, `requireSpend()` in `test:live` and later eval/live journeys.
+  - Accept: should-block and should-pass table tests for every rule (unit); a staged `.jpg` is refused by the real hook (api); the production server starts without `ALLOW_SPEND` (unit).
+  - Files: `qa/src/guard.ts(+test)`, `qa/hooks/{pre-commit,claude-pretool}.ts`, `.githooks/pre-commit`, `.claude/settings.json`, `backend/src/guards.ts(+test)`, `backend/scripts/live-smoke.ts`.
+- [ ] **T42 Evidence gate `verify:done`** (M)
+  - Parse `qa/evidence/<task>.yaml`; check kind, artifact existence, freshness (report sha == HEAD, clean tree), green gates, path rule (eval evidence when brain or persona paths changed); list `human` ACs separately.
+  - Accept: rejects missing, stale and wrong-kind evidence and the path-rule case, one test each (unit); T38–T42 evidence files pass (api).
+  - Files: `qa/src/evidence.ts(+test)`, `qa/src/done.ts`, `qa/evidence/T38..T42.yaml`.
+- **Checkpoint P1:** `npm run verify` green on a fresh clone; fresh-context reviewer on the P1 diff (review); findings resolved.
+
+## P2 — Real-user journeys (Rule 2)
+- [ ] **T43 Fake-mode server + synthetic seed** (M) — highest risk, first
+  - `qa/e2e/server.ts` boots `buildServer` with fake `brainFor` / `pickBrain` / `voice`, temp dataDir (guarded), seeded synthetic settings, attempts and usage; fake brain replies keyed by image hash from `qa/fixtures/replies/`; 2–3 synthetic worksheet images (generator committed).
+  - Accept: `/api/grade` on a synthetic image returns the scripted reply marked by the real `verify` (api); no network and no keys needed (unit: boot with empty env).
+  - Files: `qa/e2e/{server,seed}.ts(+tests)`, `qa/fixtures/{replies,images}/`, `qa/fixtures/make-images.py`.
+- [ ] **T44 Playwright + `verify-tutor` skill + J1** (M)
+  - `@playwright/test` (`channel: 'chrome'`); skill with Launch / Doctor / Drive / Evidence / Cleanup / Helpers (QD6); feature files index; J1 check math sheet incl. confirm step, at iPad 820×1180; screenshot per step, video, trace, console errors = 0. Prove the skill once end to end, and confirm the evidence survives cleanup.
+  - Accept: J1 green with video (ui); console clean (ui); evidence present after cleanup (api).
+  - Files: `qa/e2e/playwright.config.ts`, `qa/e2e/journeys/j1-check.spec.ts`, `.claude/skills/verify-tutor/{SKILL.md,features/README.md,features/j1-check.md}`.
+- [ ] **T45 J2 correct reading, J3 practice + print, J6 语文 help** (M)
+  - Accept: each journey green with screenshots; J3 print = 2-page A4 PDF checked by page count (ui, api).
+  - Files: `qa/e2e/journeys/{j2,j3,j6}*.spec.ts`, feature files.
+- [ ] **T46 J7 settings → next grade, J8 Lab, J9 parent lists** (M)
+  - Mac viewport; J9 includes URL filter state, paging, empty state, 390 px no horizontal scroll. J7 cross-checks the trace row's model (side effect, not just the screen).
+  - Accept: green with screenshots (ui); J7 side-effect check (api).
+  - Files: `qa/e2e/journeys/{j7,j8,j9}*.spec.ts`, feature files.
+- [ ] **T47 J4 voice homework check, J5 voice help** (L→ split if needed)
+  - Mic injection fixture (`getUserMedia` → MediaStreamDestination playing a WAV); scripted fake voice emitting `check_homework` / `show_writing` tool calls.
+  - Accept: J4 marks on screen and in captions, attempts saved in the temp DB (ui, api); J5 strokes shown, no attempt saved (ui, api). Fallback per plan risk if blocked.
+  - Files: `qa/e2e/fixtures/mic.ts`, `qa/e2e/fake-voice-script.ts(+test)`, `qa/e2e/journeys/{j4,j5}*.spec.ts`.
+- [ ] **T48 C6 coverage + e2e in `verify`** (S)
+  - C6: every nav tab and `/api` / `/ws` route appears in the feature index; `verify` runs the journeys.
+  - Accept: C6 fails on an unmapped route (unit); full `verify` < 5 min, report links screenshots and videos (api).
+  - Files: `qa/src/checks/coverage.ts(+test)`, `qa/src/verify.ts`.
+- **Checkpoint P2:** parent watches J1's video (two minutes, human); fresh-context review (review).
+
+## P3 — Evals (the AI brain)
+- [ ] **T49 Synthetic grading set** (M)
+  - Generator: about 10 sheets (blanks, ○ >/</=, two-step word problems, a cut-off question, pinyin tones, characters), handwriting-like fonts, rotation, noise; `truth.json` per case; includes the ">" read as "<" case.
+  - Accept: generator deterministic (same seed → same bytes; unit); truth schema validated (unit).
+  - Files: `qa/evals/grading/{make-set.py,synthetic/}`, `qa/src/evals/truth.ts(+test)`.
+- [ ] **T50 Eval metrics + compare (pure)** (M)
+  - Accuracy per blank, silent misread (wrong and confidence ≥ `CONFIRM_BELOW`), confirm rate, guessed-skipped, extra items, run-to-run agreement, p50 / p90, cost per sheet; compare vs baseline with the spec gates.
+  - Accept: each metric unit-tested on hand-made runs; doctored run with one extra silent misread fails compare (unit).
+  - Files: `qa/src/evals/{metrics,compare}.ts(+tests)` (reuses `lab/score.ts`).
+- [ ] **T51 Eval runner (replay + live)** (M)
+  - `npm run eval -- grading --mode replay|live --models --effort --repeats --budget --set synthetic|real`; cache forced off; cost estimate before live; `requireSpend()`; real set read-only from `backend/data/lab`; results into `qa/runs/`.
+  - Accept: replay run free and green (api); live refuses without `ALLOW_SPEND` and over budget (unit).
+  - Files: `qa/src/evals/{run,grading}.ts(+tests)`.
+- [ ] **T52 Baselines** (S) — spends ≈ ¥2 (approved Q3); needs H1 for the real set
+  - Qwen low and DeepSeek low, N=3, synthetic + real; commit baselines; record the measured noise band; vet latency with the benchmark checklist questions.
+  - Accept: baseline files committed (eval); report in `docs/qa/baseline-2026-12.md` with spend (eval).
+  - Files: `qa/evals/baselines/*.json`, `docs/qa/baseline-2026-12.md`.
+- [ ] **T53 Practice + explain eval** (M)
+  - Deterministic checks (6 questions, levels non-decreasing, answer == calculator, Grade 1 range, skill, no duplicates, tip examples); rubric judge (different family from the generator); calibration vs H2 labels.
+  - Accept: deterministic checks unit-tested (unit); judge agreement reported; gate only if ≥ 80 % (eval).
+  - Files: `qa/src/evals/{practice,explain,judge}.ts(+tests)`, `qa/evals/practice/rubric.md`.
+- **Checkpoint P3:** baselines + compare shown failing on the doctored replay (eval); fresh-context review (review).
+
+## P4 — Independent grading (Rule 3)
+- [ ] **T54 Reviewer brief + `review:codex`** (S)
+  - `qa/prompts/review.md` (inputs: spec ACs, diff, evidence report; must list "tests that would pass with a wrong implementation"); script runs `codex exec`, refuses if the diff contains images, sqlite or `.env`.
+  - Accept: redaction refusal unit-tested (unit); one real Codex review saved (review).
+  - Files: `qa/prompts/review.md`, `qa/src/review-codex.ts(+test)`.
+- [ ] **T55 Mutation testing** (S)
+  - Stryker (vitest runner) on `shared/src/verify.ts`, `backend/src/brain/parse.ts`; add tests for surviving mutants.
+  - Accept: score ≥ 85 % on `verify.ts`, reported for `parse.ts` (unit).
+  - Files: `shared/stryker.config.json`, `shared/src/verify.test.ts`, `backend/src/brain/parse.test.ts`.
+- [ ] **T56 `verify:selftest`** (M)
+  - Seeded bug patches applied in a temp worktree (revert `pageFor`, flip ">", double the explain call, test writes to `backend/data`, unmapped route); each must make `verify` fail, naming the right check.
+  - Accept: every seeded bug caught (api).
+  - Files: `qa/selftest/*.patch`, `qa/src/selftest.ts`.
+- [ ] **T57 Dogfood review of the whole branch** (S)
+  - Fresh-context reviewer + Codex on `origin/main...HEAD`; each finding fixed test-first or rejected with a reason.
+  - Accept: review table in `docs/qa/verification.md` (review).
+- **Checkpoint P4.**
+
+## P5 — Learning loop
+- [ ] **T58 Agent scorecard** (S)
+  - From evidence files + git log: per task, gate green on first `verify`, reviewer findings, escapes (bugs found after done, tagged in commits `escape:`).
+  - Accept: scorecard generator unit-tested; `docs/qa/scorecard.md` produced (unit, api).
+  - Files: `qa/src/scorecard.ts(+test)`.
+- [ ] **T59 Playbook + release** (S)
+  - `docs/qa/playbook.md`: the concepts guide made project-agnostic, linking each rule to its file here; CHANGELOG, v0.3.0; `code-review-and-quality` → push → PR → `shipping-and-launch` checklist.
+  - Accept: parent reviews the playbook (human); PR open (api). Merge only on the parent's go-ahead.
+
+## Human tasks
+- [ ] **H1** Label the 7 photos in 识别测试 (before T52).
+- [ ] **H2** Label about 20 practice / explain items (before T53 closes).
+- [ ] **H3** Approve QD6–QD8 (pstack) with this plan.
