@@ -23,4 +23,5 @@ acs:
   - id: H1
     text: the parent reviews the metric definitions (qa/src/evals/metrics.ts, compare.ts) and commits qa/src/evals/gates.ts (proposal in docs/qa/verification.md, T50) with QA_APPROVED_GATE_CHANGE=1 before T51 uses it
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-11 committed qa/src/evals/gates.ts as proposed (cfa4c8a)"

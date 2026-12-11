@@ -40,7 +40,8 @@ acs:
   - id: H1
     text: the parent reviews the gate changes (journey refs for ui, C6 strict, journeys gate the e2e step, stale logs over the task's diff) and the .gitignore exception for synthetic audio
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-11 reviewed the gate changes and the synthetic audio .gitignore exception (ok)"
   - id: H2
     text: "the parent decides review #4 (widen the harness list), #8 (task ids only right after type(scope):) and #9 (MANIFEST self-vouching)"
     kind: human

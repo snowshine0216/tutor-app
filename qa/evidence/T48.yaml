@@ -24,4 +24,5 @@ acs:
   - id: H1
     text: the parent reviews the gate change (C6 in qa/src/checks/coverage.ts, the e2e step in qa/src/steps.ts and qa/src/verify.ts) and the "Not driven yet" list in the features README
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-11 reviewed the gate change, C6 and the e2e step (ok)"

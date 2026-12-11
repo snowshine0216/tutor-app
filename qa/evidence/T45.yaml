@@ -40,4 +40,5 @@ acs:
   - id: H1
     text: the parent reviews journeys J2, J3 and J6 (qa/e2e/journeys/j2-*, j3-*, j6-*), their scripted replies and feature files: harness since QD14
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-11 reviewed journeys J2, J3 and J6 (ok)"

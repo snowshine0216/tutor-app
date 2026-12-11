@@ -24,4 +24,5 @@ acs:
   - id: H1
     text: the parent glances at a few synthetic sheets (qa/evals/grading/synthetic/*.png) and says whether they look like her worksheets closely enough to be worth measuring
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-11 sheets look like hers"
