@@ -8,3 +8,4 @@ DerivedData/
 dist/
 backend/data/
 *.wav
+qa/runs/

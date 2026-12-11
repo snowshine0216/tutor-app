@@ -1,6 +1,6 @@
 # Spec: agent verification and evaluation for 喵老师 (QA harness)
 
-Status: **approved 2026-12-11** (Q1–Q7 = recommendations). §10 adds decisions; QD6–QD8 (pstack) await approval with `tasks/plan-qa.md`. Branch `snowshine0216/agent-verification` from `main` 049eacd.
+Status: **approved 2026-12-11** (Q1–Q7 = recommendations). §10 adds decisions; QD6–QD8 accepted 2026-12-11 with `tasks/plan-qa.md`. Branch `snowshine0216/agent-verification` from `main` 049eacd.
 
 Goal in one line: an agent working in this repo can **prove** its own work is done, the proof is checked by something
 other than the agent, and the parent only looks at the few things that cannot be undone.
@@ -300,6 +300,6 @@ the integration layer. `verify:selftest` is the end-to-end proof that the harnes
 | QD3 | `ALLOW_SPEND=1` gates **automated** spend only (`test:live`, `eval --mode live`, live journeys). The production server the child uses never needs it. | accepted |
 | QD4 | Real-photo eval cases are read in place from `backend/data/lab` (read-only open); they never move. | accepted |
 | QD5 | Eval latency is vetted with the benchmark checklist questions; grading cache (`cacheGrading`) is forced off in eval runs. | accepted |
-| QD6 | **pstack format for the journey map:** the feature map becomes a project verification skill `.claude/skills/verify-tutor/` (SKILL.md with Launch / Doctor / Drive / Evidence / Cleanup / Helpers, and `features/<id>.md` with the four H2s), replacing `qa/feature-map.yaml`. Check C6 parses `features/README.md`. | proposed |
-| QD7 | **pstack `/correct` ladder for corrections:** each correction is fixed at the highest level that works (architecture → types → check whose error names the fix → test → docs). The rule ↔ enforcer table lives in `CLAUDE.md` (agents read it every session) instead of `qa/corrections.yaml`; C5 parses that table. | proposed |
-| QD8 | **Cherry-pick, do not adopt, pstack:** copy `create-verification-skill`, `maintain-verification-skill`, `correct`, `benchmark-checklist`, `no-comments` (+ its comment-sicko prompt) into `~/.agents/skills/` with a source note (MIT). Do not install `poteto-mode` (a second router next to `using-agent-skills`). | proposed |
+| QD6 | **pstack format for the journey map:** the feature map becomes a project verification skill `.claude/skills/verify-tutor/` (SKILL.md with Launch / Doctor / Drive / Evidence / Cleanup / Helpers, and `features/<id>.md` with the four H2s), replacing `qa/feature-map.yaml`. Check C6 parses `features/README.md`. | accepted 2026-12-11 |
+| QD7 | **pstack `/correct` ladder for corrections:** each correction is fixed at the highest level that works (architecture → types → check whose error names the fix → test → docs). The rule ↔ enforcer table lives in `CLAUDE.md` (agents read it every session) instead of `qa/corrections.yaml`; C5 parses that table. | accepted 2026-12-11 |
+| QD8 | **Cherry-pick, do not adopt, pstack:** copy `create-verification-skill`, `maintain-verification-skill`, `correct`, `benchmark-checklist`, `no-comments` (+ its comment-sicko prompt) into `~/.agents/skills/` with a source note (MIT). Do not install `poteto-mode` (a second router next to `using-agent-skills`). | accepted 2026-12-11 |

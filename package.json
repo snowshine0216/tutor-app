@@ -6,7 +6,8 @@
   "workspaces": [
     "shared",
     "backend",
-    "web"
+    "web",
+    "qa"
   ],
   "engines": {
     "node": ">=24"
@@ -18,7 +19,8 @@
     "build": "npm run build -w web",
     "start": "npm start -w backend",
     "test:live": "npm run test:live -w backend --",
-    "voice:spike": "npm run voice:spike -w backend --"
+    "voice:spike": "npm run voice:spike -w backend --",
+    "verify": "npm run verify -w @tutor/qa"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
