@@ -14,7 +14,8 @@ const base = (over: Partial<JudgeInput> = {}): JudgeInput => ({
   headSha: 'abc123',
   treeClean: true,
   report,
-  taskPaths: ['backend/src/x.ts'],
+  taskPaths: ['backend/src/x.ts', 'qa/e2e/later.ts'],
+  ownPaths: ['backend/src/x.ts'],
   taskLines: [],
   tests: [{ file: 'qa/src/x.test.ts', name: 'report builds the report', status: 'passed' }],
   changedSince: (sha) => (sha === 'abc0000' ? ['qa/evidence/T99.yaml'] : undefined),
@@ -61,6 +62,10 @@ describe('judge: is the task proven?', () => {
     expect(problems(log('commit: fff9999\ndirty: false'))).toEqual(['AC2: log qa/evidence/logs/T99.txt names commit fff9999, which is not in this branch']);
     expect(problems(base({ changedSince: () => ['backend/src/x.ts', 'docs/a.md'] }))).toEqual(['AC2: log qa/evidence/logs/T99.txt is stale: backend/src/x.ts changed since abc0000; capture it again']);
     expect(ac.kind).toBe('api');
+  });
+  it('a log goes stale only when a file the task itself committed changes, not a later task\'s file', () => {
+    expect(problems(base({ changedSince: () => ['qa/e2e/later.ts'] }))).toEqual([]);
+    expect(problems(base({ changedSince: () => ['backend/src/x.ts'] }))).toEqual([expect.stringMatching(/stale: backend\/src\/x.ts/)]);
   });
   it('a log from the latest verify run (@run/) is fresh by construction: the run itself is pinned to HEAD', () => {
     const ac = base().file.acs[1];

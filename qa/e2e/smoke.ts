@@ -11,7 +11,7 @@ await s.app.listen({ port: 0, host: '127.0.0.1' });
 const base = `http://127.0.0.1:${(s.app.server.address() as AddressInfo).port}`;
 let failed = false;
 try {
-  const health = await (await fetch(`${base}/api/health`)).json();
+  const health = await (await fetch(`${base}/api/health`)).json() as { providers: unknown };
   console.log(`env: empty (no keys); providers: ${JSON.stringify(health.providers)}; dataDir: temp`);
   for (const sheet of ['sheet-1.png', 'sheet-2.png', 'sheet-3.png']) {
     const image = readFileSync(`${FIXTURES}/images/${sheet}`).toString('base64');

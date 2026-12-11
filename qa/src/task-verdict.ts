@@ -35,7 +35,9 @@ export const taskVerdict = (root: string, task: string): TaskVerdict | undefined
 
   // The task's diff runs from before its first commit (or `since:`) to HEAD, so a later commit without the task id
   // still counts (review #5). With no commit naming the task, the whole branch counts.
-  const firstTaskCommit = lines(git('log', '--reverse', '--format=%H', '-E', `--grep=(^|[^0-9A-Za-z])${task}([^0-9A-Za-z]|$)`))[0];
+  const grep = `--grep=(^|[^0-9A-Za-z])${task}([^0-9A-Za-z]|$)`;
+  const firstTaskCommit = lines(git('log', '--reverse', '--format=%H', '-E', grep))[0];
+  const ownPaths = [...new Set(lines(git('log', '-E', grep, '--name-only', '--format=')))];
   const since = file.since ?? (firstTaskCommit ? `${firstTaskCommit}^` : git('merge-base', 'HEAD', 'origin/main'));
   const taskPaths = lines(git('diff', '--name-only', since, 'HEAD'));
   const codeDiff = diffLines(run('diff', '-U0', '--no-color', '--no-ext-diff', since, 'HEAD', '--', '*.ts', '*.tsx').stdout);
@@ -43,7 +45,7 @@ export const taskVerdict = (root: string, task: string): TaskVerdict | undefined
 
   const verdict = judge({
     file, headSha: git('rev-parse', 'HEAD'), treeClean: git('status', '--porcelain') === '', report, tests,
-    taskPaths, taskLines: [...codeDiff.added, ...codeDiff.removed], changedSince, read,
+    taskPaths, ownPaths, taskLines: [...codeDiff.added, ...codeDiff.removed], changedSince, read,
   });
   return { file, verdict, report, reportFile, tests, since };
 };

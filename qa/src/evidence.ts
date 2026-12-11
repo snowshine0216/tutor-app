@@ -14,6 +14,8 @@ export type JudgeInput = {
   tests: readonly TestRow[] | undefined;
   /** Paths and changed lines of the task's diff (from before its first commit, or `since:`, to HEAD). */
   taskPaths: readonly string[];
+  /** Paths in the commits that name the task: a log goes stale only when one of these changes again. */
+  ownPaths: readonly string[];
   taskLines: readonly DiffLine[];
   /** Paths changed between a commit and HEAD; undefined if the commit is not in HEAD's history. */
   changedSince: (sha: string) => readonly string[] | undefined;
@@ -29,7 +31,8 @@ export const EVAL_PATHS = ['backend/src/brain/prompts.ts', 'backend/src/brain/pa
 const EVAL_LINE = /\bCONFIRM_BELOW\s*=/;
 // Changing these changes the gate itself, so the parent reviews it (spec §6 "moving the goalposts", review #6).
 export const HARNESS = ['qa/src/', 'qa/hooks/', '.githooks/', '.claude/settings.json', 'qa/vitest.config.ts'];
-// A committed log stays fresh while nothing the task touched changes, except its own evidence and prose.
+// A committed log stays fresh while no file the task itself committed changes again (a later task's files do not
+// count), except its own evidence and prose.
 // A log of the latest verify run (@run/…) is pinned to HEAD by the report checks already.
 const NOT_BEHAVIOUR = (p: string) => p.startsWith('qa/evidence/') || p.startsWith('tasks/') || p.endsWith('.md');
 
@@ -64,7 +67,7 @@ const logProblem = (ac: Ac, path: string, i: JudgeInput): string | null => {
   if (/^dirty:\s*true\s*$/m.test(text)) return `${ac.id}: log ${path} was captured on a dirty tree`;
   const changed = i.changedSince(sha);
   if (!changed) return `${ac.id}: log ${path} names commit ${sha}, which is not in this branch`;
-  const stale = changed.filter((p) => i.taskPaths.includes(p) && !NOT_BEHAVIOUR(p));
+  const stale = changed.filter((p) => i.ownPaths.includes(p) && !NOT_BEHAVIOUR(p));
   return stale.length ? `${ac.id}: log ${path} is stale: ${stale.join(', ')} changed since ${sha}; capture it again` : null;
 };
 
