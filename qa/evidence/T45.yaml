@@ -37,3 +37,7 @@ acs:
     kind: api
     evidence:
       - "log: qa/evidence/logs/T45-j2-repeat.txt"
+  - id: H1
+    text: the parent reviews journeys J2, J3 and J6 (qa/e2e/journeys/j2-*, j3-*, j6-*), their scripted replies and feature files: harness since QD14
+    kind: human
+    evidence: []

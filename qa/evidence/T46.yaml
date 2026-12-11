@@ -33,3 +33,7 @@ acs:
     evidence:
       - "test: qa/e2e/server.test.ts :: placeholder keys make the parent pages list both models"
       - "test: qa/e2e/seed.test.ts :: has more than one page"
+  - id: H1
+    text: the parent reviews journeys J7, J8 and J9 (qa/e2e/journeys/j7-*, j8-*, j9-*), the fake server's placeholder keys and the feature files: harness since QD14
+    kind: human
+    evidence: []
