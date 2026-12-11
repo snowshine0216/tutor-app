@@ -53,9 +53,13 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     Skill helpers `launch.sh`, `doctor.sh`, `cleanup.sh`, `prove.sh`. J1 also checks the side effect (`POST /api/attempts` → saved 5).
     Added `qa/fixtures/replies/explain.json` so 听讲解 does a real `/api/explain` round trip offline. Playwright ffmpeg (1.4 MB) downloaded once for video.
   - Evidence: qa/evidence/T44.yaml. H1 (parent watches the J1 video) is open.
-- [ ] **T45 J2 correct reading, J3 practice + print, J6 语文 help** (M)
+- [x] **T45 J2 correct reading, J3 practice + print, J6 语文 help** (M)
   - Accept: each journey green with screenshots; J3 print = 2-page A4 PDF checked by page count (ui, api).
   - Files: `qa/e2e/journeys/{j2,j3,j6}*.spec.ts`, feature files.
+  - Built: synthetic 语文 `sheet-4.png` (generator; sheets 1-3 unchanged) and scripted replies `sheet-4`, `explain-chinese`, `practice`; synthetic stroke data routed in place of jsDelivr.
+    J3 counts PDF pages from `page.pdf` (A4, CSS page size); `window.print` is replaced by a counter. Journeys also record failed requests.
+  - Found by J2: an interrupted read-aloud revoked a `blob:` URL the audio element was still loading (console error, flaky 2/3). Fixed in `web/src/voice/playback.ts`.
+  - Red checks: J3 with the answer-key page break removed → 1 page (red). Evidence: qa/evidence/T45.yaml.
 - [ ] **T46 J7 settings → next grade, J8 Lab, J9 parent lists** (M)
   - Mac viewport; J9 includes URL filter state, paging, empty state, 390 px no horizontal scroll. J7 cross-checks the trace row's model (side effect, not just the screen).
   - Accept: green with screenshots (ui); J7 side-effect check (api).

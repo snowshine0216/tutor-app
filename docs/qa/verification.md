@@ -56,3 +56,10 @@ them in one pass.
 - **The screenshots were read, not just counted.** `03-readings` shows item 2 (7 + 6, read as 12) in yellow. `05-explanation` shows the scripted explanation and its hint, so the explanation came from `/api/explain`, not from the grade reply.
 - **The doctor trusted a stale log.** After cleanup it reported the temp dataDir as "ok" from the old `server.log`. It now also checks that the folder exists.
 - **Recording video needs Playwright's ffmpeg** (1.4 MB, `npx playwright install ffmpeg`). Chrome itself is the installed one.
+
+## T45 (2026-12-11): the journeys found a real bug
+
+- **J2 failed 2 of 3 runs with `net::ERR_FILE_NOT_FOUND` in the console.** The journey recorded failed requests and showed a revoked `blob:` URL. When a read-aloud is cut off by the next one ("我先读一遍…" then "全对"), `playBlob` revoked the old clip's URL while the `<audio>` element was still loading it. Sound was unaffected, but the console error was real. Fix: revoke a clip's URL only once the element has moved on to the next clip. J2 then passed 10 of 10 repeats (log). Unit tests could not see this: it lives in the browser's media pipeline.
+- **The console bar paid off on its first day.** Without `expect(errors).toEqual([])`, J2 would have been green and flaky only in the console.
+- **TDD slip:** the scripted-reply files were written before their server tests. The tests were then shown red by hiding the two files, and green with them.
+- **Red checks:** J3 with the answer key's page break removed → 1 page (red). J1's had been done in T44.

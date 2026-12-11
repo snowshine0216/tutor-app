@@ -1,0 +1,28 @@
+commit: 21d0b1d2b2e09fbde6e217151a2a438f55eae7fb
+dirty: false
+at: 2026-12-11T06:02:48.799Z
+command: npm run -s verify:e2e
+exit: 0
+---
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 164 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                      0.76 kB │ gzip:   0.45 kB
+dist/assets/index-CV3VIE_B.css      20.98 kB │ gzip:   5.26 kB
+dist/assets/index.esm-Cnc3bvjN.js   35.08 kB │ gzip:  10.43 kB
+dist/assets/index-BSm0dfJh.js      352.69 kB │ gzip: 115.57 kB
+
+✓ built in 71ms
+
+Running 4 tests using 1 worker
+
+  ✓  1 e2e/journeys/j1-check.spec.ts:6:1 › J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation (1.4s)
+  ✓  2 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (935ms)
+  ✓  3 e2e/journeys/j3-practice.spec.ts:17:1 › J3 practice from the last mistakes: six questions easy to hard, a hint after a wrong answer, a 2-page A4 print (2.0s)
+  ✓  4 e2e/journeys/j6-chinese.spec.ts:7:1 › J6 语文 check: 怎么拼 spells dà, 怎么写 draws 田 stroke by stroke, 听讲解 explains (2.1s)
+
+  4 passed (8.5s)
+[WebServer] (node:93978) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)

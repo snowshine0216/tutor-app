@@ -1,0 +1,39 @@
+task: T45
+acs:
+  - id: AC1
+    text: J2 is green with screenshots — she corrects the misread 12 to 13, the calculator marks it right (5/5), the explanation for the misread is not shown, the attempt is saved as 13
+    kind: ui
+    evidence:
+      - "screenshot: qa/runs/20261211-060240-21d0b1d-e2e/journeys/j2-correct-J2-child-correc-498fe--old-explanation-is-dropped/02-corrected.png"
+      - "screenshot: qa/runs/20261211-060240-21d0b1d-e2e/journeys/j2-correct-J2-child-correc-498fe--old-explanation-is-dropped/03-marks.png"
+      - "video: qa/runs/20261211-060240-21d0b1d-e2e/journeys/j2-correct-J2-child-correc-498fe--old-explanation-is-dropped/video.webm"
+  - id: AC2
+    text: J3 is green with screenshots — practice from the sheet's mistake, levels 1-6, a hint after a wrong answer, the first-try score, and the print sheet
+    kind: ui
+    evidence:
+      - "screenshot: qa/runs/20261211-060240-21d0b1d-e2e/journeys/j3-practice-J3-practice-fr-ec96f-ng-answer-a-2-page-A4-print/02-practice-made.png"
+      - "screenshot: qa/runs/20261211-060240-21d0b1d-e2e/journeys/j3-practice-J3-practice-fr-ec96f-ng-answer-a-2-page-A4-print/03-hint-after-wrong.png"
+      - "screenshot: qa/runs/20261211-060240-21d0b1d-e2e/journeys/j3-practice-J3-practice-fr-ec96f-ng-answer-a-2-page-A4-print/05-print.png"
+  - id: AC3
+    text: the printed practice sheet is a 2-page A4 PDF (questions, then the answer key), checked by page count in J3; all four journeys pass with a clean console
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T45-journeys.txt"
+  - id: AC4
+    text: J6 is green with screenshots — 语文 marks, 怎么拼 (d + a → dà), 怎么写 (田 stroke by stroke), and the 语文 explanation
+    kind: ui
+    evidence:
+      - "screenshot: qa/runs/20261211-060240-21d0b1d-e2e/journeys/j6-chinese-J6-语文-check-怎么拼-e7f58-roke-by-stroke-听讲解-explains/02-how-to-spell.png"
+      - "screenshot: qa/runs/20261211-060240-21d0b1d-e2e/journeys/j6-chinese-J6-语文-check-怎么拼-e7f58-roke-by-stroke-听讲解-explains/03-how-to-write.png"
+      - "screenshot: qa/runs/20261211-060240-21d0b1d-e2e/journeys/j6-chinese-J6-语文-check-怎么拼-e7f58-roke-by-stroke-听讲解-explains/04-explanation.png"
+  - id: AC5
+    text: the fake server answers practice and 语文 grade/explain from scripted replies
+    kind: unit
+    evidence:
+      - "test: qa/e2e/server.test.ts :: /api/practice answers six questions"
+      - "test: qa/e2e/server.test.ts :: a 语文 sheet is graded as chinese"
+  - id: AC6
+    text: the read-aloud fix holds — J2 passes 10 of 10 repeats (before the fix it failed 2 of 3 with net::ERR_FILE_NOT_FOUND)
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T45-j2-repeat.txt"
