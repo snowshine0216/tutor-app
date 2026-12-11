@@ -1,6 +1,6 @@
-commit: bacccb6404d06af79f4fa34758d716f334a4f348
+commit: afe073697e3acb86097b941da61ba547f4106ff2
 dirty: false
-at: 2026-12-11T07:27:47.291Z
+at: 2026-12-11T07:44:47.198Z
 command: npm run -s verify:e2e -- --grep 'J4|J5' --repeat-each 5
 exit: 0
 ---
@@ -14,21 +14,21 @@ dist/assets/index-CV3VIE_B.css      20.98 kB │ gzip:   5.26 kB
 dist/assets/index.esm-Cnc3bvjN.js   35.08 kB │ gzip:  10.43 kB
 dist/assets/index-BSm0dfJh.js      352.69 kB │ gzip: 115.57 kB
 
-✓ built in 79ms
+✓ built in 82ms
 
 Running 10 tests using 1 worker
 
   ✓   1 e2e/journeys/j4-talk-homework.spec.ts:17:1 › J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved (8.8s)
-  ✓   2 e2e/journeys/j5-talk-help.spec.ts:17:1 › J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer (11.2s)
-  ✓   3 e2e/journeys/j4-talk-homework.spec.ts:17:1 › J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved (9.1s)
-  ✓   4 e2e/journeys/j5-talk-help.spec.ts:17:1 › J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer (11.1s)
+  ✓   2 e2e/journeys/j5-talk-help.spec.ts:17:1 › J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer (11.3s)
+  ✓   3 e2e/journeys/j4-talk-homework.spec.ts:17:1 › J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved (8.8s)
+  ✓   4 e2e/journeys/j5-talk-help.spec.ts:17:1 › J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer (11.2s)
   ✓   5 e2e/journeys/j4-talk-homework.spec.ts:17:1 › J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved (8.8s)
   ✓   6 e2e/journeys/j5-talk-help.spec.ts:17:1 › J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer (11.2s)
   ✓   7 e2e/journeys/j4-talk-homework.spec.ts:17:1 › J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved (8.9s)
   ✓   8 e2e/journeys/j5-talk-help.spec.ts:17:1 › J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer (11.2s)
-  ✓   9 e2e/journeys/j4-talk-homework.spec.ts:17:1 › J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved (8.8s)
-  ✓  10 e2e/journeys/j5-talk-help.spec.ts:17:1 › J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer (11.2s)
+  ✓   9 e2e/journeys/j4-talk-homework.spec.ts:17:1 › J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved (8.9s)
+  ✓  10 e2e/journeys/j5-talk-help.spec.ts:17:1 › J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer (11.3s)
 
   10 passed (1.8m)
-[WebServer] (node:77074) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+[WebServer] (node:16919) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
