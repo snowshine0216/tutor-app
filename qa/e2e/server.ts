@@ -1,5 +1,5 @@
 // QA-owned boot of the real app on scripted providers (QD2): real routes, real calculator, real SQLite in a temp
-// dataDir, seeded synthetic history. Brain replies come from qa/fixtures/replies/; voice is the in-memory fake.
+// dataDir, seeded synthetic history. Brain replies come from qa/fixtures/replies/; voice is scripted (fake-voice-script.ts).
 // backend/src/main.ts and every production path stay untouched. Run it: npm run qa:serve (port 8788).
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,7 +11,7 @@ import { KEY_VARS } from '../../backend/src/config';
 import { openDb } from '../../backend/src/store/db';
 import { settingsBrainFor } from '../../backend/src/settings/brain';
 import { loadSettings } from '../../backend/src/settings/repo';
-import { fakeVoice } from '../../backend/src/voice/fake-provider';
+import { scriptedVoice } from './fake-voice-script';
 import type { BrainProvider, BrainProviderId } from '../../backend/src/brain/types';
 import type { BrainChoice } from '../../backend/src/brain/defaults';
 import type { BrainSlot } from '../../backend/src/deps';
@@ -49,7 +49,7 @@ export const bootFakeServer = async (o: { env?: Record<string, string | undefine
   const brains: Record<BrainProviderId, BrainProvider> = { qwen: scriptedBrain(replies, 'qwen'), deepseek: scriptedBrain(replies, 'deepseek') };
   const pickBrain = (c: BrainChoice) => ({ provider: brains[c.provider], effort: c.effort });
   const brainFor = settingsBrainFor(db, pickBrain);
-  const app = await buildServer({ config, db, brainFor, pickBrain, voice: () => fakeVoice().provider }, { serveWeb: true });
+  const app = await buildServer({ config, db, brainFor, pickBrain, voice: () => scriptedVoice() }, { serveWeb: true });
   const brain = (slot: BrainSlot) => { const p = brainFor(slot); if ('missing' in p) throw new Error(p.missing); return p.provider; };
   const close = async () => { await app.close(); db.close(); rmSync(config.dataDir, { recursive: true, force: true }); };
   return { app, dataDir: config.dataDir, brain, settings: () => loadSettings(db), close };

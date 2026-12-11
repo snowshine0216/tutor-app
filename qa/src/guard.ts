@@ -37,6 +37,12 @@ const SYNTHETIC_DIRS = ['qa/fixtures/', 'qa/evals/grading/synthetic/'];
 export const MEDIA = /\.(png|jpe?g|heic|heif|webp|avif|gif|bmp|tiff?|pdf|wav|aiff?|mp3|m4a|aac|ogg|opus|flac|mp4|m4v|mov|webm|3gp)$/i;
 const PASTED_IMAGE = /data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/]{100,}/i;
 export const isSyntheticPath = (p: string) => SYNTHETIC_DIRS.some((d) => p.startsWith(d));
+type ManifestEntry = { file: string; sha256: string };
+// A synthetic folder's MANIFEST.json lists its files under "images" (worksheets) or "files" (audio), file → sha256.
+export const manifestEntries = (m: unknown): Record<string, string> => {
+  const j = (m ?? {}) as { images?: ManifestEntry[]; files?: ManifestEntry[] };
+  return Object.fromEntries([...(j.images ?? []), ...(j.files ?? [])].map((e) => [e.file, e.sha256]));
+};
 const DATA_FILE = /\.(sqlite|db)(-wal|-shm|-journal)?$/i;
 const isEnvFile = (p: string) => { const name = p.split('/').pop() ?? ''; return /^\.env(\..+)?$/.test(name) && name !== '.env.example'; };
 const GATE_FILE = (p: string) => p.startsWith('qa/evals/baselines/') || p === 'qa/src/evals/gates.ts';

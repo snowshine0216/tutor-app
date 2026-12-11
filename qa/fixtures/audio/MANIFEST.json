@@ -1,0 +1,31 @@
+{
+  "generator": "qa/fixtures/make-audio.py",
+  "synthetic": true,
+  "voice": "Tingting",
+  "files": [
+    {
+      "file": "check.wav",
+      "text": "喵老师，帮我看看今天的数学作业，好不好呀？",
+      "ms": 4903,
+      "sha256": "e960b5392ebe8798545e9e43545f032363db5218052925f4139c37cfe883a3c0"
+    },
+    {
+      "file": "thirteen.wav",
+      "text": "是十三。",
+      "ms": 1034,
+      "sha256": "ac69fdf4bb9627c62d11eb76f66e0f94334a7b77d12d07487b5eac44d4f3fedb"
+    },
+    {
+      "file": "tian.wav",
+      "text": "田字怎么写？",
+      "ms": 1257,
+      "sha256": "b9904075ebf8bd326c8b72b1eddae1cddb316c197e210d6d6fb2d7fe479eb88a"
+    },
+    {
+      "file": "read.wav",
+      "text": "这个字怎么读？",
+      "ms": 1311,
+      "sha256": "90ed315dd209fd663559bc62530b9b18826c921e97d395f19c1b2aeb21947f9c"
+    }
+  ]
+}

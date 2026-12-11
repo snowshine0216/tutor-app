@@ -62,8 +62,11 @@ QA_REUSE=1 npm run verify:e2e -w @tutor/qa -- --grep J1   # drive the instance l
   per journey when you need them.
 - Use roles and visible text: `getByRole('button', { name: '开始检查' })`, the photo input `input[type=file]:not([capture])`
   (从相册选), and item cards `.items .it` with state classes `unsure` / `ok` / `bad` / `blank`.
-- Photos: synthetic sheets only, from `qa/fixtures/images/sheet-{1,2,3}.png`. Each has a scripted reply in
+- Photos: synthetic sheets only, from `qa/fixtures/images/sheet-{1,2,3,4}.png`. Each has a scripted reply in
   `qa/fixtures/replies/` that matches by hash or pixel size.
+- Voice (聊一聊): `test.use(MIC_LAUNCH)`, `injectMic(page)`, then `sayLine(page, 'check.wav')` plays a synthetic child line
+  (`qa/fixtures/audio/`, macOS TTS) into an injected mic. The fake voice (`qa/e2e/fake-voice-script.ts`) picks its script by
+  the length of the first line, calls the tools, and answers from the tool results.
 - By hand: launch, doctor, then drive `http://127.0.0.1:8788` with Claude in Chrome. Capture a screenshot per action.
 
 ## Evidence

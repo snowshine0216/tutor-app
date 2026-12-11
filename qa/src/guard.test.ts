@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyCommand, classifyStaged, classifyToolUse } from './guard';
+import { classifyCommand, classifyStaged, classifyToolUse, manifestEntries } from './guard';
 
 const LIVE = '/Users/me/Documents/Repository/tutor-app/backend/data';
 
@@ -171,6 +171,12 @@ describe('classifyStaged: one-way doors at commit time (git pre-commit)', () => 
     const path = 'qa/fixtures/images/kid.jpg';
     expect(classifyStaged(staged({ paths: [path], blobSha: { [path]: 'bb22' } }), false)).toEqual([expect.objectContaining({ rule: 'S1', path, reason: expect.stringMatching(/MANIFEST/) })]);
     expect(classifyStaged(staged({ paths: [path], manifests: { 'qa/fixtures/images': { 'kid.jpg': 'aa11' } }, blobSha: { [path]: 'bb22' } }), false).map((x) => x.rule)).toEqual(['S1']);
+  });
+  it('T47: a MANIFEST.json lists its synthetic files under "images" or "files" (audio); anything else lists nothing', () => {
+    expect(manifestEntries({ images: [{ file: 'a.png', sha256: '1' }] })).toEqual({ 'a.png': '1' });
+    expect(manifestEntries({ files: [{ file: 'q.wav', sha256: '2' }] })).toEqual({ 'q.wav': '2' });
+    expect(manifestEntries({ audio: [{ file: 'q.wav', sha256: '2' }] })).toEqual({});
+    expect(manifestEntries(null)).toEqual({});
   });
   it('review #13: more media types, and an image pasted as base64 into a text file', () => {
     const r = classifyStaged(staged({ paths: ['a.avif', 'b.webm', 'c.ogg', 'd.flac', 'e.m4v', 'f.opus'] }), false);

@@ -1,0 +1,115 @@
+// Scripted fake voice for the Talk journeys (J4, J5): the voice model's side of a conversation, driven by the
+// child's injected mic audio (qa/e2e/journeys/mic.ts). It hears an utterance (loud frames, then 700 ms of quiet),
+// picks the script by the length of the session's first utterance (like scripted brain replies by photo size), and for
+// each turn shows her line as a caption, calls the turn's tool, waits for the tool result the relay sends back, and
+// answers with a line built from that result. Pure parts: hear, pickScript, toolOutput; scriptedVoice is the I/O edge.
+import type { VoiceEvents, VoiceProvider, VoiceSession } from '../../backend/src/voice/types';
+import { FAKE_USAGE } from '../../backend/src/voice/fake-provider';
+
+export type Seg = { inSpeech: boolean; speechMs: number; quietMs: number };
+export const SEG0: Seg = { inSpeech: false, speechMs: 0, quietMs: 0 };
+const LOUD_RMS = 500; // int16; the injected mic is exact zeros between lines
+const END_QUIET_MS = 700; // longer than the pauses inside a TTS sentence
+
+const rms = (pcm: Buffer): number => {
+  const n = Math.floor(pcm.length / 2);
+  if (!n) return 0;
+  const sum = Array.from({ length: n }, (_, i) => pcm.readInt16LE(i * 2) ** 2).reduce((a, b) => a + b, 0);
+  return Math.sqrt(sum / n);
+};
+
+/** One 16 kHz int16 frame in; an utterance's length out when 700 ms of quiet ends it. */
+export const hear = (s: Seg, frame: Buffer): { seg: Seg; utteranceMs?: number } => {
+  const ms = frame.length / 32;
+  const loud = rms(frame) > LOUD_RMS;
+  if (!s.inSpeech) return { seg: loud ? { inSpeech: true, speechMs: ms, quietMs: 0 } : s };
+  if (loud) return { seg: { inSpeech: true, speechMs: s.speechMs + s.quietMs + ms, quietMs: 0 } };
+  const quietMs = s.quietMs + ms;
+  return quietMs >= END_QUIET_MS ? { seg: SEG0, utteranceMs: s.speechMs } : { seg: { ...s, quietMs } };
+};
+
+/** The PCM samples of a WAV file (its "data" chunk). */
+export const wavPcm = (wav: Buffer): Buffer => {
+  const at = wav.indexOf('data', 12, 'latin1');
+  return at < 0 ? Buffer.alloc(0) : wav.subarray(at + 8, at + 8 + wav.readUInt32LE(at + 4));
+};
+
+type Out = Record<string, unknown> | undefined;
+export type Turn = { child: string; tool?: { name: string; args?: Record<string, unknown> }; reply: (out: Out) => string };
+export type Script = { name: string; minFirstMs: number; turns: readonly Turn[] };
+
+const firstToConfirm = (out: Out) => (out?.confirm_first as { id: number; read_as: string }[] | undefined)?.[0];
+
+// The child's lines are qa/fixtures/audio/*.wav (make-audio.py); sheet-1.png reads item 2 as 12 at confidence 0.6.
+export const SCRIPTS: readonly Script[] = [
+  {
+    name: 'homework', minFirstMs: 2500, turns: [
+      {
+        child: '喵老师，帮我看看今天的数学作业，好不好呀？', tool: { name: 'check_homework' },
+        reply: (out) => { const c = firstToConfirm(out); return c ? `我看到第 ${c.id} 题你写的是 ${c.read_as}，对吗？` : String(out?.error ?? '我们一起看看这张作业吧。'); },
+      },
+      {
+        child: '是十三。', tool: { name: 'record_attempt', args: { source: 'homework', id: 2, answer: '13' } },
+        reply: (out) => (out?.right ? '对啦，是 13！这张作业全对，真棒！' : '我们再一起看看这一题。'),
+      },
+    ],
+  },
+  {
+    name: 'help', minFirstMs: 0, turns: [
+      { child: '田字怎么写？', tool: { name: 'show_writing', args: { text: '田', kind: 'hanzi' } }, reply: () => '看屏幕，田字一共五笔：先写左边的竖，再写横折，然后中间的横和竖，最后封口的横。' },
+      {
+        child: '这个字怎么读？', tool: { name: 'record_attempt', args: { source: 'homework', id: 1, answer: '这个字怎么读' } },
+        reply: (out) => (out?.not_an_answer ? '这个字读 tián，田地的田。你跟我读一遍：tián。' : '我们先把题目读一读。'),
+      },
+    ],
+  },
+];
+
+export const pickScript = (scripts: readonly Script[], firstMs: number): Script | undefined =>
+  [...scripts].sort((a, b) => b.minFirstMs - a.minFirstMs).find((s) => firstMs >= s.minFirstMs);
+
+/** The output the relay sent back for one tool call (a Seeduplex conversation.item.create), if this event has it. */
+export const toolOutput = (ev: object, callId: string | undefined): Out | null => {
+  const items = (ev as { type?: string; items?: { call_id?: string; content?: { text?: string }[] }[] }).items ?? [];
+  const hit = callId ? items.find((it) => it.call_id === callId) : undefined;
+  const text = hit?.content?.[0]?.text;
+  return text === undefined ? null : (JSON.parse(text) as Out);
+};
+
+type Live = { seg: Seg; script?: Script; turn: number; calls: number; waiting?: { callId: string; reply: Turn['reply'] } };
+
+export const scriptedVoice = (scripts: readonly Script[] = SCRIPTS): VoiceProvider => ({
+  id: 'doubao', model: 'fake-seeduplex',
+  open: async (_opts, on: Partial<VoiceEvents>): Promise<VoiceSession> => {
+    const live: Live = { seg: SEG0, turn: 0, calls: 0 }; // I/O edge: one conversation's state
+    const speak = (text: string) => setTimeout(() => {
+      on.audio?.(Buffer.alloc(4800)); on.botText?.(text, true); on.audioDone?.(); on.usage?.(FAKE_USAGE);
+    }, 5);
+    const onUtterance = (ms: number) => {
+      live.script ??= pickScript(scripts, ms);
+      const t = live.script?.turns[live.turn];
+      live.turn += 1;
+      if (!t) { speak('嗯嗯，我在听。'); return; }
+      on.userText?.(t.child, true);
+      if (!t.tool) { speak(t.reply(undefined)); return; }
+      live.calls += 1;
+      live.waiting = { callId: `fake-call-${live.calls}`, reply: t.reply };
+      on.toolCalls?.([{ callId: live.waiting.callId, name: t.tool.name, args: t.tool.args ?? {} }]);
+    };
+    return {
+      sendAudio: (frame) => { const r = hear(live.seg, frame); live.seg = r.seg; if (r.utteranceMs !== undefined) onUtterance(r.utteranceMs); },
+      setMuted: () => undefined,
+      interrupt: () => undefined,
+      say: speak,
+      sendRaw: (ev) => {
+        const out = toolOutput(ev, live.waiting?.callId);
+        if (out === null || !live.waiting) return;
+        const { reply } = live.waiting;
+        live.waiting = undefined;
+        speak(reply(out));
+      },
+      sessionId: () => 'fake-voice-session',
+      close: async () => { on.closed?.(); },
+    };
+  },
+});

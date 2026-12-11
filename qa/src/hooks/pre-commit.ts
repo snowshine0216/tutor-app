@@ -1,7 +1,7 @@
 // git pre-commit: refuse one-way-door content (photos, DB, .env, keys, gate changes). Installed by `npm run setup:hooks`.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { classifyStaged, isSyntheticPath, MEDIA } from '../guard';
+import { classifyStaged, isSyntheticPath, manifestEntries, MEDIA } from '../guard';
 import { diffLines } from './staged';
 
 const git = (...args: string[]) => spawnSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout;
@@ -16,8 +16,7 @@ const blobSha = Object.fromEntries(synthetic.map((p) => [p, createHash('sha256')
 const manifests = Object.fromEntries([...new Set(synthetic.map(dirOf))].flatMap((dir) => {
   const r = staged(`${dir}/MANIFEST.json`);
   if (r.status !== 0) return [];
-  const images = (JSON.parse(r.stdout.toString('utf8')) as { images?: { file: string; sha256: string }[] }).images ?? [];
-  return [[dir, Object.fromEntries(images.map((e) => [e.file, e.sha256]))]];
+  return [[dir, manifestEntries(JSON.parse(r.stdout.toString('utf8')))]];
 }));
 
 const findings = classifyStaged(
