@@ -14,11 +14,15 @@ const base = (over: Partial<JudgeInput> = {}): JudgeInput => ({
   headSha: 'abc123',
   treeClean: true,
   report,
-  taskPaths: ['qa/src/x.ts'],
-  read: (p) => ({ 'qa/src/x.test.ts': "it('builds the report', () => {})", 'qa/evidence/logs/T99.txt': 'exit 1' } as Record<string, string>)[p],
+  taskPaths: ['backend/src/x.ts'],
+  taskLines: [],
+  tests: [{ file: 'qa/src/x.test.ts', name: 'report builds the report', status: 'passed' }],
+  changedSince: (sha) => (sha === 'abc0000' ? ['qa/evidence/T99.yaml'] : undefined),
+  read: (p) => ({ 'qa/src/x.test.ts': "it('builds the report', () => {})", 'qa/evidence/logs/T99.txt': 'commit: abc0000\ndirty: false\nexit: 1' } as Record<string, string>)[p],
   ...over,
 });
 const problems = (input: JudgeInput) => judge(input).problems;
+const withAcs = (input: JudgeInput, acs: JudgeInput['file']['acs']): JudgeInput => ({ ...input, file: { ...input.file, acs } });
 
 describe('judge: is the task proven?', () => {
   it('passes with fresh, existing, right-kind evidence and lists human ACs for the parent', () => {
@@ -38,10 +42,39 @@ describe('judge: is the task proven?', () => {
     expect(problems(base({ report: undefined }))[0]).toMatch(/npm run verify/);
   });
 
+  it('review #2: a test ref must match a test that passed in the same verify run', () => {
+    const ac = base().file.acs[0];
+    expect(problems(base({ tests: [{ file: 'qa/src/x.test.ts', name: 'report builds the report', status: 'failed' }] }))).toEqual([expect.stringMatching(/AC1: .*did not pass in this verify run/)]);
+    expect(problems(base({ tests: undefined }))).toEqual([expect.stringMatching(/no test results/)]);
+    expect(problems(withAcs(base(), [{ ...ac, evidence: ['test: qa/src/y.test.ts :: builds'] }]))[0]).toMatch(/AC1: test "builds" did not run in qa\/src\/y.test.ts/);
+  });
+  it('review #2: an it.each name with %s matches the expanded titles', () => {
+    const ac = base().file.acs[0];
+    const tests = [{ file: 'qa/src/g.test.ts', name: 'guard denies rm -rf x (G1)', status: 'passed' as const }];
+    expect(problems(withAcs(base({ tests }), [{ ...ac, evidence: ['test: qa/src/g.test.ts :: denies %s (%s)'] }]))).toEqual([]);
+  });
+  it('review #2: a log carries the commit it was captured at, from a clean tree, with nothing the task touched changed since', () => {
+    const ac = base().file.acs[1];
+    const log = (text: string) => base({ read: (p) => (p === 'qa/evidence/logs/T99.txt' ? text : base().read(p)) });
+    expect(problems(log('exit 1'))).toEqual(['AC2: log qa/evidence/logs/T99.txt has no "commit: <sha>" line; capture it with npm run evidence:log']);
+    expect(problems(log('commit: abc0000\ndirty: true'))).toEqual(['AC2: log qa/evidence/logs/T99.txt was captured on a dirty tree']);
+    expect(problems(log('commit: fff9999\ndirty: false'))).toEqual(['AC2: log qa/evidence/logs/T99.txt names commit fff9999, which is not in this branch']);
+    expect(problems(base({ changedSince: () => ['backend/src/x.ts', 'docs/a.md'] }))).toEqual(['AC2: log qa/evidence/logs/T99.txt is stale: backend/src/x.ts changed since abc0000; capture it again']);
+    expect(ac.kind).toBe('api');
+  });
+  it('review #5: the path rule reads the diff, including a CONFIRM_BELOW change in shared/src/verify.ts', () => {
+    expect(problems(base({ taskLines: [{ path: 'shared/src/verify.ts', text: 'export const CONFIRM_BELOW = 0.6;' }] }))).toEqual([expect.stringMatching(/eval.*CONFIRM_BELOW/)]);
+  });
+  it('review #6: a task that changed the harness (checks, guard, hooks, settings) needs a human AC for the parent', () => {
+    const [unit, api] = base().file.acs;
+    expect(problems(withAcs(base({ taskPaths: ['qa/src/checks/focus.ts', '.claude/settings.json'] }), [unit, api]))).toEqual([expect.stringMatching(/harness.*qa\/src\/checks\/focus.ts.*human AC/)]);
+    expect(problems(base({ taskPaths: ['qa/src/checks/focus.ts'] }))).toEqual([]);
+  });
+
   it('rejects missing evidence: no refs, a test name that is not there, a log file that does not exist', () => {
     const file = base().file;
     expect(problems(base({ file: { ...file, acs: [{ ...file.acs[0], evidence: [] }] } }))).toEqual(['AC1: no evidence']);
-    expect(problems(base({ file: { ...file, acs: [{ ...file.acs[0], evidence: ['test: qa/src/x.test.ts :: renders'] }] } }))[0]).toMatch(/AC1: test "renders" not found/);
+    expect(problems(base({ file: { ...file, acs: [{ ...file.acs[0], evidence: ['test: qa/src/x.test.ts :: renders'] }] } }))[0]).toMatch(/AC1: test "renders" did not run/);
     expect(problems(base({ file: { ...file, acs: [{ ...file.acs[1], evidence: ['log: qa/evidence/logs/none.txt'] }] } }))[0]).toMatch(/AC2: .*none.txt does not exist/);
   });
 

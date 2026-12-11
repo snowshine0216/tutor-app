@@ -8,7 +8,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "verify": "tsx src/verify.ts",
     "verify:checks": "tsx src/checks/run.ts",
-    "verify:done": "tsx src/done.ts"
+    "verify:done": "tsx src/done.ts",
+    "evidence:log": "tsx src/capture.ts"
   },
   "dependencies": {
     "@tutor/shared": "*"

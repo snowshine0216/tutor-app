@@ -9,6 +9,10 @@ describe('requireSpend (QD3: gates automated spend only)', () => {
     expect(() => requireSpend({})).toThrow(/ALLOW_SPEND=1/);
     expect(() => requireSpend({ LIVE: '1' })).toThrow(/ALLOW_SPEND=1/);
   });
+  it('review #1: refuses ALLOW_SPEND that comes from .env (it must be set for one run, on the command line)', () => {
+    expect(() => requireSpend({ ALLOW_SPEND: '1' }, 'QWEN_API_KEY=x\nALLOW_SPEND=1\n')).toThrow(/\.env/);
+    expect(() => requireSpend({ ALLOW_SPEND: '1' }, 'QWEN_API_KEY=x\n# ALLOW_SPEND=1\n')).not.toThrow();
+  });
 });
 
 describe('assertScratchDataDir (automated runs never write the live data)', () => {

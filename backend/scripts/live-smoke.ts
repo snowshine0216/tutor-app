@@ -9,9 +9,9 @@ import { gradePrompt } from '../src/brain/prompts';
 import { parseGrade } from '../src/brain/parse';
 import { brainCost } from '../src/usage/cost';
 import type { BrainProviderId } from '../src/brain/types';
-import { requireSpend } from '../src/safety';
+import { spendGate } from './spend-gate';
 
-try { requireSpend(process.env); } catch (e) { console.error((e as Error).message); process.exit(1); }
+spendGate();
 const image = readFileSync(fileURLToPath(new URL('../data/spike/worksheet.jpg', import.meta.url))).toString('base64');
 const ids = (process.argv.slice(2).length ? process.argv.slice(2) : ['deepseek', 'qwen']) as BrainProviderId[];
 const cfg = loadConfig(process.env);

@@ -1,14 +1,22 @@
 // Pure: decide whether a task is proven (docs/SPEC-qa.md Rule 1): right kind, existing, and fresh evidence.
 export type Kind = 'unit' | 'api' | 'ui' | 'eval' | 'review' | 'human';
 export type Ac = { id: string; text: string; kind: Kind; evidence: readonly string[] };
-export type EvidenceFile = { task: string; acs: readonly Ac[] };
+export type EvidenceFile = { task: string; since?: string; acs: readonly Ac[] };
 export type RunReport = { sha: string; dirty: boolean; ok: boolean };
+export type TestRow = { file: string; name: string; status: string };
+export type DiffLine = { path: string; text: string };
 export type JudgeInput = {
   file: EvidenceFile;
   headSha: string;
   treeClean: boolean;
   report: RunReport | undefined;
+  /** Every test of the latest verify run (vitest JSON), or undefined if the run recorded none. */
+  tests: readonly TestRow[] | undefined;
+  /** Paths and changed lines of the task's diff (from before its first commit, or `since:`, to HEAD). */
   taskPaths: readonly string[];
+  taskLines: readonly DiffLine[];
+  /** Paths changed between a commit and HEAD; undefined if the commit is not in HEAD's history. */
+  changedSince: (sha: string) => readonly string[] | undefined;
   read: (path: string) => string | undefined;
 };
 export type Verdict = { ok: boolean; problems: string[]; forParent: string[] };
@@ -18,45 +26,81 @@ const PROVES: Record<Kind, readonly string[]> = {
 };
 // Changing these changes what the model does, so the task must show an eval (spec Rule 1, path rule).
 export const EVAL_PATHS = ['backend/src/brain/prompts.ts', 'backend/src/brain/parse.ts', 'backend/src/brain/effort.ts', 'backend/src/brain/defaults.ts', 'backend/src/voice/persona.ts'];
+const EVAL_LINE = /\bCONFIRM_BELOW\s*=/;
+// Changing these changes the gate itself, so the parent reviews it (spec §6 "moving the goalposts", review #6).
+const HARNESS = ['qa/src/', 'qa/hooks/', '.githooks/', '.claude/settings.json', 'qa/vitest.config.ts'];
+// A log stays fresh while nothing the task touched changes, except its own evidence and prose.
+const NOT_BEHAVIOUR = (p: string) => p.startsWith('qa/evidence/') || p.startsWith('tasks/') || p.endsWith('.md');
 
 const reportProblems = (i: JudgeInput): string[] => {
   if (!i.treeClean) return ['commit your changes first, then run npm run verify'];
   if (!i.report) return ['no verify report: run npm run verify on the committed tree'];
   if (i.report.dirty) return ['the verify report came from a tree with uncommitted changes; run npm run verify again'];
   if (i.report.sha !== i.headSha) return [`stale report: verify ran on ${i.report.sha}, HEAD is ${i.headSha}; run npm run verify again`];
-  return i.report.ok ? [] : ['the verify report did not pass'];
+  if (!i.report.ok) return ['the verify report did not pass'];
+  return i.tests ? [] : ['the verify run recorded no test results; run npm run verify again'];
 };
 
-const refProblem = (ac: Ac, ref: string, read: JudgeInput['read']): string | null => {
+// "denies %s (%s)" names every case of an it.each; vitest reports the expanded titles.
+const namePattern = (fragment: string) =>
+  new RegExp(fragment.split(/%[sdifjo#%]/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*'));
+
+const testProblem = (ac: Ac, rest: string, tests: readonly TestRow[] | undefined): string | null => {
+  const [path, name = ''] = rest.split('::').map((x) => x.trim());
+  if (!name) return `${ac.id}: name the test (test: <file> :: <test name>)`;
+  if (!tests) return null;
+  const ran = tests.filter((t) => t.file === path && namePattern(name).test(t.name));
+  if (ran.length === 0) return `${ac.id}: test "${name}" did not run in ${path}`;
+  return ran.every((t) => t.status === 'passed') ? null : `${ac.id}: test "${name}" did not pass in this verify run`;
+};
+
+const logProblem = (ac: Ac, path: string, i: JudgeInput): string | null => {
+  const text = i.read(path);
+  if (text === undefined) return `${ac.id}: log ${path} does not exist`;
+  const sha = text.match(/^commit:\s*([0-9a-f]{7,40})\s*$/m)?.[1];
+  if (!sha) return `${ac.id}: log ${path} has no "commit: <sha>" line; capture it with npm run evidence:log`;
+  if (/^dirty:\s*true\s*$/m.test(text)) return `${ac.id}: log ${path} was captured on a dirty tree`;
+  const changed = i.changedSince(sha);
+  if (!changed) return `${ac.id}: log ${path} names commit ${sha}, which is not in this branch`;
+  const stale = changed.filter((p) => i.taskPaths.includes(p) && !NOT_BEHAVIOUR(p));
+  return stale.length ? `${ac.id}: log ${path} is stale: ${stale.join(', ')} changed since ${sha}; capture it again` : null;
+};
+
+const refProblem = (ac: Ac, ref: string, i: JudgeInput): string | null => {
   const m = ref.match(/^(\w+):\s*(.+)$/);
   if (!m) return `${ac.id}: cannot read evidence "${ref}" (use <type>: <path>)`;
   const [, type, rest] = m;
   if (!PROVES[ac.kind].includes(type)) return `${ac.id}: "${type}" evidence cannot prove a ${ac.kind} AC (use ${PROVES[ac.kind].join(', ')})`;
-  if (type === 'test') {
-    const [path, name = ''] = rest.split('::').map((x) => x.trim());
-    if (!name) return `${ac.id}: name the test (test: <file> :: <test name>)`;
-    return read(path)?.includes(name) ? null : `${ac.id}: test "${name}" not found in ${path}`;
-  }
-  return read(rest.trim()) !== undefined ? null : `${ac.id}: ${type} ${rest.trim()} does not exist`;
+  if (type === 'test') return testProblem(ac, rest, i.tests);
+  if (type === 'log') return logProblem(ac, rest.trim(), i);
+  return i.read(rest.trim()) !== undefined ? null : `${ac.id}: ${type} ${rest.trim()} does not exist`;
 };
 
-const acProblems = (ac: Ac, read: JudgeInput['read']): string[] => {
+const acProblems = (ac: Ac, i: JudgeInput): string[] => {
   if (!Object.hasOwn(PROVES, ac.kind)) return [`${ac.id}: unknown kind "${ac.kind}" (use ${Object.keys(PROVES).join(', ')})`];
   if (ac.kind === 'human') return [];
   if (ac.evidence.length === 0) return [`${ac.id}: no evidence`];
-  return ac.evidence.flatMap((ref) => { const p = refProblem(ac, ref, read); return p ? [p] : []; });
+  return ac.evidence.flatMap((ref) => { const p = refProblem(ac, ref, i); return p ? [p] : []; });
 };
 
 const pathRule = (i: JudgeInput): string[] => {
-  const touched = i.taskPaths.filter((p) => EVAL_PATHS.includes(p));
+  const touched = [...i.taskPaths.filter((p) => EVAL_PATHS.includes(p)), ...(i.taskLines.some((l) => EVAL_LINE.test(l.text)) ? ['CONFIRM_BELOW'] : [])];
   const hasEval = i.file.acs.some((ac) => ac.kind === 'eval');
   return touched.length && !hasEval ? [`add an AC with eval evidence: this task changed ${touched.join(', ')}, which changes what the model does`] : [];
+};
+
+const harnessRule = (i: JudgeInput): string[] => {
+  const touched = i.taskPaths.filter((p) => HARNESS.some((h) => p.startsWith(h)));
+  const hasHuman = i.file.acs.some((ac) => ac.kind === 'human');
+  return touched.length && !hasHuman ? [`this task changed the harness (${touched.join(', ')}); add a human AC so the parent reviews the change`] : [];
 };
 
 const NO_AGENT_AC = 'no agent-provable AC: a task needs at least one AC that is not human';
 
 export const judge = (i: JudgeInput): Verdict => {
   const agentAcs = i.file.acs.filter((ac) => ac.kind !== 'human');
-  const problems = [...reportProblems(i), ...(agentAcs.length ? [] : [NO_AGENT_AC]), ...i.file.acs.flatMap((ac) => acProblems(ac, i.read)), ...pathRule(i)];
+  const problems = [
+    ...reportProblems(i), ...(agentAcs.length ? [] : [NO_AGENT_AC]), ...i.file.acs.flatMap((ac) => acProblems(ac, i)), ...pathRule(i), ...harnessRule(i),
+  ];
   return { ok: problems.length === 0, problems, forParent: i.file.acs.filter((ac) => ac.kind === 'human').map((ac) => `${ac.id} ${ac.text}`) };
 };

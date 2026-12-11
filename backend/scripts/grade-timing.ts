@@ -11,10 +11,10 @@ import { gradePrompt } from '../src/brain/prompts';
 import { parseGrade } from '../src/brain/parse';
 import { brainCost } from '../src/usage/cost';
 import { readImage } from '../src/trace/images';
-import { requireSpend } from '../src/safety';
+import { spendGate } from './spend-gate';
 import type { BrainProvider, Effort, ImageInput } from '../src/brain/types';
 
-try { requireSpend(process.env); } catch (e) { console.error((e as Error).message); process.exit(1); }
+spendGate();
 const cfg = loadConfig(process.env);
 const n = Number(process.argv[2] ?? 5);
 const only = (process.env.TRACE_IDS ?? '').split(',').filter(Boolean).map(Number);

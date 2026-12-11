@@ -1,7 +1,10 @@
 // The gate an agent must pass before claiming a task done. Order: cheapest signal first.
+// Each workspace's vitest also writes its results as JSON; verify gathers them into the run's tests.json.
+export const TEST_RESULTS_FILE = '.vitest-results.json';
+
 export const VERIFY_STEPS = [
   { name: 'checks', command: 'npm run verify:checks' },
   { name: 'typecheck', command: 'npm run typecheck' },
-  { name: 'test', command: 'npm test' },
+  { name: 'test', command: `npm test --workspaces --if-present -- --reporter=default --reporter=json --outputFile.json=${TEST_RESULTS_FILE}` },
   { name: 'build', command: 'npm run build' },
 ] as const;
