@@ -28,3 +28,7 @@ acs:
     text: "a live practice run after T53c: how often DeepSeek still writes an answer into a hint (25 of 36 before, in her app), and none reach her"
     kind: eval
     evidence: []
+  - id: H1
+    text: "the parent reviews the hint rule (what counts as giving the answer, the 凑十 limit) and the eval measuring hints in the raw reply (harness since QD14)"
+    kind: human
+    evidence: []
