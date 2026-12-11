@@ -103,6 +103,7 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Also the gate itself (P1 review #8): `qa/src/commands.ts`, `qa/src/evidence.ts`, `qa/src/checks/corrections.ts`. And (review #2 rest) `verify:done` reconciles evidence AC ids with the task's Accept lines.
   - Accept: score ≥ 85 % on `verify.ts`, reported for `parse.ts` and the gate files (unit).
   - Files: `shared/stryker.config.json`, `shared/src/verify.test.ts`, `backend/src/brain/parse.test.ts`.
+  - Freshness tax (seen after T44): a shared manifest (`package.json`, `package-lock.json`, `qa/package.json`) changed by a later task stales every earlier log whose commits touched it, so all P1 logs had to be re-captured. Proposal: manifests are not a task's own paths (dependency drift is covered by `verify`). Harness change, so the parent decides.
 - [ ] **T56 `verify:selftest`** (M)
   - Seeded bug patches applied in a temp worktree (revert `pageFor`, flip ">", double the explain call, test writes to `backend/data`, unmapped route); each must make `verify` fail, naming the right check.
   - Accept: every seeded bug caught (api).
