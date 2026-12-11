@@ -139,3 +139,20 @@ functions on edge inputs.
   plus its own hash in the MANIFEST was refused. Residual: a change to a generator itself is caught only by the parent's review of
   `qa/fixtures/` (QD14); `qa/evals/grading/make-set.py` is outside the harness list.
 
+## T50 (2026-12-11): eval metrics and compare
+
+- **Silent misread is counted per blank:** a wrong reading at confidence ≥ `CONFIRM_BELOW` (0.75). A wrong reading below it is asked
+  about ("对吗？"), so it lowers accuracy but is not silent. A reading with no confidence counts as asked (as `needsConfirm` does).
+- **A failed run** counts its blanks as missed and its cost, but not its latency (as `lab/score.ts` does).
+- **Agreement** is measured only on cases run more than once; otherwise it is `null`, not 100%.
+- **The doctored replay** (one ">" read as "<" at 0.85 in one of three repeats) fails twice: silent misreads rise from 0.0% to 6.7%,
+  and accuracy falls 6.7 points. The same misread at 0.6 fails on accuracy only.
+- **The thresholds are the parent's.** `qa/src/evals/gates.ts` is a gate file (S4), so `compare` takes them as a parameter. Proposed
+  content for the parent to commit with `QA_APPROVED_GATE_CHANGE=1` (values from the spec; the accuracy band is revisited with the
+  measured noise in T52):
+
+  ```ts
+  import type { Gates } from './compare';
+  export const GATES: Gates = { accuracyDrop: 0.03, silentMisreadRise: 0, guessedSkipped: 0, confirmRateRise: 0.1 };
+  ```
+

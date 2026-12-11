@@ -1,0 +1,26 @@
+task: T50
+acs:
+  - id: AC1
+    text: each metric is unit-tested on hand-made runs (accuracy per blank, silent misread, confirm rate, guessed cut-off, extra and missed items, failed runs, agreement, p50/p90, cost per sheet, grouping)
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/metrics.test.ts :: reading accuracy per blank"
+      - "test: qa/src/evals/metrics.test.ts :: silent misread: a wrong reading at confidence"
+      - "test: qa/src/evals/metrics.test.ts :: confirm rate"
+      - "test: qa/src/evals/metrics.test.ts :: a cut-off question that was read is a guess (R6)"
+      - "test: qa/src/evals/metrics.test.ts :: a failed run counts its blanks as not read"
+      - "test: qa/src/evals/metrics.test.ts :: run-to-run agreement"
+      - "test: qa/src/evals/metrics.test.ts :: latency p50 / p90 by nearest rank"
+  - id: AC2
+    text: a doctored replay with one extra silent misread fails compare; accuracy outside the noise band and a guessed cut-off fail; a confirm-rate rise only warns; no baseline cannot pass
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/compare.test.ts :: R7: a doctored replay with one extra silent misread"
+      - "test: qa/src/evals/compare.test.ts :: accuracy may move within the noise band"
+      - "test: qa/src/evals/compare.test.ts :: R6: a guessed cut-off question fails"
+      - "test: qa/src/evals/compare.test.ts :: more \"对吗？\" prompts only warn"
+      - "test: qa/src/evals/compare.test.ts :: a model × effort with no baseline cannot pass"
+  - id: H1
+    text: the parent reviews the metric definitions (qa/src/evals/metrics.ts, compare.ts) and commits qa/src/evals/gates.ts (proposal in docs/qa/verification.md, T50) with QA_APPROVED_GATE_CHANGE=1 before T51 uses it
+    kind: human
+    evidence: []

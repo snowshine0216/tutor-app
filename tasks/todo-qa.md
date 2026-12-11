@@ -112,10 +112,13 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     correct > signs) now name these cases; their eval gate is T50. Truth `answer` + `n` fit `lab/score.ts`.
   - Red check: one mark flipped by hand in s03 → "marked wrong, but the calculator says right", and the byte comparison fails.
   - Evidence: qa/evidence/T49.yaml. Open for the parent: H1 (do the sheets look like hers?).
-- [ ] **T50 Eval metrics + compare (pure)** (M)
+- [x] **T50 Eval metrics + compare (pure)** (M)
   - Accuracy per blank, silent misread (wrong and confidence ≥ `CONFIRM_BELOW`), confirm rate, guessed-skipped, extra items, run-to-run agreement, p50 / p90, cost per sheet; compare vs baseline with the spec gates.
   - Accept: each metric unit-tested on hand-made runs; doctored run with one extra silent misread fails compare (unit).
   - Files: `qa/src/evals/{metrics,compare}.ts(+tests)` (reuses `lab/score.ts`).
+  - Built: `metrics(set, runs)` per model × effort; `compare(current, baseline, gates)` → failures and warnings. Matching reuses
+    `lab/compare.ts` `readingKey`; blanks key by n + part (word problems). `gates.ts` is proposed, not committed (S4: the parent's).
+  - Evidence: qa/evidence/T50.yaml. Open for the parent: H1 (review the metrics; commit gates.ts).
 - [ ] **T51 Eval runner (replay + live)** (M)
   - `npm run eval -- grading --mode replay|live --models --effort --repeats --budget --set synthetic|real`; cache forced off; cost estimate before live; `requireSpend()`; real set read-only from `backend/data/lab`; results into `qa/runs/`.
   - Accept: replay run free and green (api); live refuses without `ALLOW_SPEND` and over budget (unit).
