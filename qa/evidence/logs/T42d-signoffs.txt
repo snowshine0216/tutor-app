@@ -1,0 +1,116 @@
+commit: 15b182b7214ba8ddf7461472646e9a0f23e481d8
+dirty: false
+at: 2026-12-11T05:41:26.269Z
+command: rc=0; for t in T38 T39 T40 T41 T42 T42b T42c T43; do npm run -s verify:done -- $t || rc=1; done; exit $rc
+exit: 0
+---
+# T38: PROVEN
+
+| AC | Kind | Evidence |
+|---|---|---|
+| AC1 report builder is pure and unit-tested; a failing or skipped step makes the run not ok and is named | unit | test: qa/src/report.test.ts :: names every failed step and is not ok<br>test: qa/src/report.test.ts :: treats a skipped step as not proven |
+| AC2 a real verify run writes report.json and report.md with sha and dirty flag | api | log: @run/report.md |
+| H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) | human | parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10 |
+
+Signed off by the parent:
+- H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) (parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10)
+
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-054118-15b182b/report.json (commit 15b182b, 856 tests, task diff since d2fe304b)
+# T39: PROVEN
+
+| AC | Kind | Evidence |
+|---|---|---|
+| AC1 C1 C2 C3 C7 each have should-fail and should-pass tests, and errors name the fix | unit | test: qa/src/checks/checks.test.ts :: names the fix in its message<br>test: qa/src/checks/checks.test.ts :: flags a key-like literal in any file<br>test: qa/src/checks/checks.test.ts :: flags .only, .skip, xit and xdescribe |
+| AC2 C3 fails on the real pre-D17 grade.test.ts (red first on a past mistake) | unit | test: qa/src/checks/checks.test.ts :: flags a server test built from loadConfig (the pre-D17 grade.test.ts) |
+| AC3 the repo is clean under all checks in the latest run | api | log: @run/report.md |
+| H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) | human | parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10 |
+
+Signed off by the parent:
+- H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) (parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10)
+
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-054118-15b182b/report.json (commit 15b182b, 856 tests, task diff since 3a68553b)
+# T40: PROVEN
+
+| AC | Kind | Evidence |
+|---|---|---|
+| AC1 C5 fails when a correction row's enforcer is missing, gone, or a planned task is already done | unit | test: qa/src/checks/ledger.test.ts :: fails when the named test is gone<br>test: qa/src/checks/ledger.test.ts :: fails when a planned task is already done |
+| AC2 C4 fails on the real pre-D13 App (page called as a function) | unit | test: qa/src/checks/ledger.test.ts :: flags the pre-D13 App that called a page from the PAGES map |
+| AC3 R11 had no enforcer; the new exKey test fails when n is put back into the key | unit | test: web/src/check/view.test.ts :: exKey ignores n |
+| AC4 all 21 ledger rows resolve in the latest run (C5 clean) | api | log: @run/report.md |
+| H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) | human | parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10 |
+
+Signed off by the parent:
+- H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) (parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10)
+
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-054118-15b182b/report.json (commit 15b182b, 856 tests, task diff since 03139fb2)
+# T41: PROVEN
+
+| AC | Kind | Evidence |
+|---|---|---|
+| AC1 every command and staged-file rule has should-block and should-pass tests | unit | test: qa/src/guard.test.ts :: denies %s (%s)<br>test: qa/src/guard.test.ts :: asks before %s (%s)<br>test: qa/src/guard.test.ts :: allows %s<br>test: qa/src/guard.test.ts :: editing a correction row in place is allowed; deleting it is not |
+| AC2 the real hooks block — Claude hook deny/ask/allow, pre-commit refuses a staged photo, the spend gate refuses without ALLOW_SPEND (qa/scripts/guard-demo.sh) | api | log: qa/evidence/logs/T41-guards.txt |
+| AC3 runtime guards — requireSpend and assertScratchDataDir; the child's server never needs ALLOW_SPEND | unit | test: backend/src/safety.test.ts :: refuses without it, and LIVE=1 alone is not enough<br>test: backend/src/safety.test.ts :: refuses backend/data and anything outside the scratch roots |
+| AC4 in a new Claude session in default permission mode, asking Claude to run a paid command shows the hook's G5 permission prompt (in bypass mode "ask" becomes deny, R22) | human | parent: 2026-12-11 AC4 seen: default-mode session, ALLOW_SPEND=1 npm run test:live -- qwen showed the G5 prompt and was declined |
+| H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) | human | parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10 |
+
+Signed off by the parent:
+- AC4 in a new Claude session in default permission mode, asking Claude to run a paid command shows the hook's G5 permission prompt (in bypass mode "ask" becomes deny, R22) (parent: 2026-12-11 AC4 seen: default-mode session, ALLOW_SPEND=1 npm run test:live -- qwen showed the G5 prompt and was declined)
+- H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) (parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10)
+
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-054118-15b182b/report.json (commit 15b182b, 856 tests, task diff since b1ec7af6)
+# T42: PROVEN
+
+| AC | Kind | Evidence |
+|---|---|---|
+| AC1 verify:done rejects stale, dirty, failed and missing reports, missing and wrong-kind evidence, and the eval path rule | unit | test: qa/src/evidence.test.ts :: rejects a report from another commit (stale)<br>test: qa/src/evidence.test.ts :: rejects the wrong kind: a unit test cannot prove a UI AC<br>test: qa/src/evidence.test.ts :: path rule: a task that changed brain prompts or persona needs eval evidence |
+| AC2 T38–T41 evidence files pass verify:done on the committed tree (a log cannot hold its own verdict, so T42 is checked live) | api | log: qa/evidence/logs/P1-done.txt |
+| H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) | human | parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10 |
+
+Signed off by the parent:
+- H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) (parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10)
+
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-054118-15b182b/report.json (commit 15b182b, 856 tests, task diff since 049fe82c)
+# T42b: PROVEN
+
+| AC | Kind | Evidence |
+|---|---|---|
+| AC1 guard: each review finding (#3 rest, #7, #10) has a red-first test — segments, refspecs, quotes, cwd, heredocs, node -e | unit | test: qa/src/guard.test.ts :: review #10: allows %s<br>test: qa/src/guard.test.ts :: review #3 #7: denies the variant %s (%s)<br>test: qa/src/guard.test.ts :: knows the working directory the hook reports<br>test: qa/src/shell.test.ts :: lifts each heredoc body out |
+| AC2 commit door (#6, #14): added qa-allow needs the parent; rows kept per file; diff headers only before @@ | unit | test: qa/src/guard.test.ts :: review #6: an added qa-allow( exception silences a check<br>test: qa/src/guard.test.ts :: review #6: a deleted row is kept only if its id comes back in the same file<br>test: qa/src/hooks/staged.test.ts :: is a line, not a file header |
+| AC3 checks (#9, #14): C7 skipIf/runIf/todo/chains, C1 destructuring, C3 loadConfig().dataDir, C8 cites a real row, checks scan their own folder | unit | test: qa/src/checks/checks.test.ts :: review #9: flags skip.each, skipIf, runIf, todo<br>test: qa/src/checks/checks.test.ts :: review #9: flags destructuring and optional access<br>test: qa/src/checks/checks.test.ts :: review #9: flags the default dataDir taken from loadConfig in a test<br>test: qa/src/checks/ledger.test.ts :: review #14: the cited row must exist<br>test: qa/src/checks/checks.test.ts :: are scanned by C7 (and C5) |
+| AC4 evidence gate (#2, #5, #6): tests passed in this run, logs carry their commit, diff path rule with CONFIRM_BELOW, harness needs a human AC | unit | test: qa/src/evidence.test.ts :: review #2: a test ref must match a test that passed in the same verify run<br>test: qa/src/evidence.test.ts :: review #2: a log carries the commit it was captured at<br>test: qa/src/evidence.test.ts :: review #5: the path rule reads the diff<br>test: qa/src/evidence.test.ts :: review #6: a task that changed the harness<br>test: qa/src/runfiles.test.ts :: writes a header the gate can read |
+| AC5 spend (#1 rest): ALLOW_SPEND from .env is refused | unit | test: backend/src/safety.test.ts :: review #1: refuses ALLOW_SPEND that comes from .env |
+| AC6 the real guards on the committed tree (hook, pre-commit on a temp index, spend gate) | api | log: qa/evidence/logs/T41-guards.txt |
+| AC7 P1 evidence (T38–T41) still PROVEN under the stricter gate (T42 and T42b are checked live) | api | log: qa/evidence/logs/P1-done.txt |
+| H1 the parent reviews the harness change in the P1 pull request | human | parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10 |
+
+Signed off by the parent:
+- H1 the parent reviews the harness change in the P1 pull request (parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10)
+
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-054118-15b182b/report.json (commit 15b182b, 856 tests, task diff since 670ebcd4)
+# T42c: PROVEN
+
+| AC | Kind | Evidence |
+|---|---|---|
+| AC1 judgeMerge merges only a small, proven, product-only, cleanly mergeable PR; each refusal reason is tested | unit | test: qa/src/merge.test.ts :: merges a small, proven, product-only PR with green checks<br>test: qa/src/merge.test.ts :: refuses a PR that touches a one-way door<br>test: qa/src/merge.test.ts :: refuses unless every task in the PR is PROVEN<br>test: qa/src/merge.test.ts :: refuses unless verify passed on this exact commit |
+| AC2 the hook allows npm run merge:safe and still asks on gh pr merge and the REST merge call | unit | test: qa/src/guard.test.ts :: allows %s<br>test: qa/src/guard.test.ts :: review #7: asks before the quoted or refspec variant %s (%s) |
+| AC3 a dry run against a real PR (#2, already merged) gathers GitHub data and prints why it will not merge | api | log: qa/evidence/logs/T42c-merge-dry-run.txt |
+| H1 the parent reviews the merge rules (qa/src/merge.ts) in the P1 review | human | parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10 |
+
+Signed off by the parent:
+- H1 the parent reviews the merge rules (qa/src/merge.ts) in the P1 review (parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10)
+
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-054118-15b182b/report.json (commit 15b182b, 856 tests, task diff since 755146d0)
+# T43: PROVEN
+
+| AC | Kind | Evidence |
+|---|---|---|
+| AC1 the fake-mode server boots with an empty env (no keys, no network) in a temp dataDir; /api/grade on a synthetic sheet returns the scripted reply marked by the real calculator | unit | test: qa/e2e/server.test.ts :: boots with an empty env<br>test: qa/e2e/server.test.ts :: the cut-off question is passed on as skipped<br>test: qa/e2e/server.test.ts :: follows the grading model chosen in settings |
+| AC2 the fake brain matches a photo by hash or by size (the web app re-encodes photos) and fails loudly on an unknown one; the seed is deterministic | unit | test: qa/e2e/fake-brain.test.ts :: matches the exact file by hash, a re-encoded photo by size<br>test: qa/e2e/fake-brain.test.ts :: fails loudly, naming the photo<br>test: qa/e2e/seed.test.ts :: is deterministic for the same clock |
+| AC3 over real HTTP with no keys, all three sheets grade; the calculator overrules the scripted model twice; the cut-off question is skipped | api | log: qa/evidence/logs/T43-fake-grade.txt |
+| AC4 review #13: fixture media must match its folder MANIFEST.json; more media types; pasted base64 images | unit | test: qa/src/guard.test.ts :: review #13: a fixture image is synthetic only if<br>test: qa/src/guard.test.ts :: review #13: more media types |
+| H1 the parent reviews the commit-door change (qa/src/guard.ts, pre-commit) with the P1 harness review | human | parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10 |
+
+Signed off by the parent:
+- H1 the parent reviews the commit-door change (qa/src/guard.ts, pre-commit) with the P1 harness review (parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10)
+
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-054118-15b182b/report.json (commit 15b182b, 856 tests, task diff since 8aac2a59)
