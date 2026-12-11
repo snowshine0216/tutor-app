@@ -87,3 +87,18 @@ them in one pass.
 - **Red checks:** without the relay's `tools?.flush()`, J4 saw 0 attempts instead of 5. With the help-question check disabled, J5's caption read `我们先把题目读一读。`.
 - **Synthetic audio needed a guard change.** S1 only knew `images` in a MANIFEST. It now also reads `files`, and the WAVs went through the real pre-commit hook. This is a harness change, so T47 has a human AC.
 
+## T48 (2026-12-11): the map is checked, and verify drives the app
+
+- **C6 found a mistake on its first run.** The J8 entry named `/api/models`; the route is `/api/brain/models`. C6 checks both ways: every
+  tab and route must be in the map, and everything the map names must exist. The first run on the real repo gave 14 findings.
+- **Eleven routes are not driven by any journey.** Rather than mention them in passing (which C6 would have counted as covered), they
+  now sit under "Not driven yet", each with what a journey would have to do: regrade for 语文/English, deleting a standard answer,
+  the grading and read-aloud caches, 测试连接, and the 调用记录 detail, photo, replay and clear. This list is the honest coverage gap.
+- **C6 is path-level, not method-level.** `/api/cache` covers both GET and DELETE. Good enough to stop a new route landing unmapped;
+  not a claim that every method is driven.
+- **The first verify with C6 broke an older test.** A file set with no map made C6 report "map missing" even with nothing to cover.
+  It now speaks only when there are tabs or routes.
+- **verify now drives the app.** The journeys run after the build (about 30 s; the whole gate about 36 s) and write into the run's
+  `e2e/` folder. `report.md` links each journey's video, trace, end screenshot and step screenshots, so one run proves tests and UI.
+  Red check: with `itemClass` never returning `unsure`, verify failed at test and e2e, and the report showed J1 and J2 failed.
+

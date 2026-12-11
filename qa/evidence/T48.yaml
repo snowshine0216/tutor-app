@@ -1,0 +1,27 @@
+task: T48
+acs:
+  - id: AC1
+    text: C6 fails on an unmapped nav tab or /api, /ws route (at the line that declares it), and on a mapped path that does not exist; "Not driven yet" is an honest place for a route no journey drives
+    kind: unit
+    evidence:
+      - "test: qa/src/checks/coverage.test.ts :: flags a route the map does not name"
+      - "test: qa/src/checks/coverage.test.ts :: flags a nav tab the map does not name"
+      - "test: qa/src/checks/coverage.test.ts :: flags a path the map names that is neither a tab nor a route"
+      - "test: qa/src/checks/coverage.test.ts :: accepts a route listed under \"Not driven yet\""
+  - id: AC2
+    text: npm run verify runs the journeys after the build; the full run takes under 5 minutes and its report links each journey's video, trace and step screenshots
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T48-verify.txt"
+  - id: AC3
+    text: the report's journey rows come from Playwright's JSON (last attempt, nested describe blocks, links relative to the run folder) and the verify steps include e2e after build
+    kind: unit
+    evidence:
+      - "test: qa/src/journeys.test.ts :: lists the step screenshots in order"
+      - "test: qa/src/journeys.test.ts :: reports the last attempt and finds journeys inside describe blocks"
+      - "test: qa/src/report.test.ts :: T48: links each journey"
+      - "test: qa/src/steps.test.ts :: T48: runs the journeys, after the build they drive"
+  - id: H1
+    text: the parent reviews the gate change (C6 in qa/src/checks/coverage.ts, the e2e step in qa/src/steps.ts and qa/src/verify.ts) and the "Not driven yet" list in the features README
+    kind: human
+    evidence: []

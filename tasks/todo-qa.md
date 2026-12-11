@@ -80,10 +80,16 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     `qa/fixtures/audio/MANIFEST.json` under `files`; S1 now reads `files` as well as `images` (harness change, so H1 below). The fake voice picks its script by the length of the first line.
   - Red checks: relay `tools?.flush()` removed → J4 fails at step 5; the runner's help-question check disabled → J5 fails at step 3. J4/J5 repeated 5× green.
   - Evidence: qa/evidence/T47.yaml. H1 signed by the parent (2026-12-11).
-- [ ] **T48 C6 coverage + e2e in `verify`** (S)
+- [x] **T48 C6 coverage + e2e in `verify`** (S)
   - C6: every nav tab and `/api` / `/ws` route appears in the feature index; `verify` runs the journeys.
   - Accept: C6 fails on an unmapped route (unit); full `verify` < 5 min, report links screenshots and videos (api).
   - Files: `qa/src/checks/coverage.ts(+test)`, `qa/src/verify.ts`.
+  - Built: C6 reads the features README's Features and Not driven yet sections; a trailing `/*` covers a prefix; a named path that
+    is not a tab or route fails too (it caught `/api/models`, really `/api/brain/models`). Eleven routes are listed as not driven.
+    `verify` points Playwright into its own run folder (`e2e/`); `src/journeys.ts` turns `e2e.json` into the report's Journeys table.
+  - Red checks: C6 on the old map → 14 findings; `itemClass` never `unsure` → verify FAIL at test and e2e, J1 and J2 failed in the report.
+    Full verify ≈ 36 s.
+  - Evidence: qa/evidence/T48.yaml. Open for the parent: H1 (gate change and the Not driven yet list).
 - **Checkpoint P2:** parent watches J1's video (two minutes, human); fresh-context review (review).
 
 ## P3 — Evals (the AI brain)
