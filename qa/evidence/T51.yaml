@@ -1,0 +1,47 @@
+task: T51
+acs:
+  - id: AC1
+    text: replay is free and faithful — recorded replies go through today's parse and calculator code with no photo and no network; a live run's recording replays to the identical result, including retries and provider errors
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/grading.test.ts :: reproduces the live run exactly, without the photo"
+      - "test: qa/src/evals/grading.test.ts :: a recorded provider error fails again"
+      - "test: qa/src/evals/grading.test.ts :: runs out of recorded replies loudly instead of calling a model"
+      - "test: qa/src/evals/grading.test.ts :: is a silent misread (R7)"
+  - id: AC2
+    text: live refuses without ALLOW_SPEND on the command line, with ALLOW_SPEND standing in .env, and with an estimate over --budget; a running live eval stops before the next call at the budget
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/budget.test.ts :: refuses without ALLOW_SPEND"
+      - "test: qa/src/evals/budget.test.ts :: refuses a standing ALLOW_SPEND in .env"
+      - "test: qa/src/evals/budget.test.ts :: refuses an estimate over the budget"
+      - "test: qa/src/evals/grading.test.ts :: stops before the next call once the spend reaches the budget"
+  - id: AC3
+    text: the real set is read in place (QD4) — the Lab database opens read-only (a write fails, the file is unchanged); Lab runs link to labels by photo and replay to the Lab's own readings; a run without reply text is named
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/cases.test.ts :: opens the database read-only: a write fails and the file is unchanged"
+      - "test: qa/src/evals/cases.test.ts :: every Lab column on the same photo as a label is a recorded run"
+      - "test: qa/src/evals/cases.test.ts :: replaying a recorded Lab run gives the Lab's own readings"
+      - "test: qa/src/evals/cases.test.ts :: names a Lab run on a labelled photo whose reply text was not kept"
+  - id: AC4
+    text: a replay of her real Lab runs (12 runs on 6 labelled photos) is free and green, and leaves the Lab database and photos byte-identical
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T51-replay-real.txt"
+  - id: AC5
+    text: a Lab label (no parts) scores the two steps of a question by n and order; the spec's command line parses and bad flags are refused
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/metrics.test.ts :: a Lab label has no parts"
+      - "test: qa/src/evals/args.test.ts :: reads the spec's live command"
+      - "test: qa/src/evals/plan.test.ts :: replays every recorded run of a known case"
+  - id: AC6
+    text: every qa/evidence/*.yaml parses and names its own task (the T45/T46 slip fails npm test)
+    kind: unit
+    evidence:
+      - "test: qa/src/evidence-files.test.ts :: T45.yaml parses and names its own task"
+  - id: H1
+    text: the parent reviews the eval runner (qa/src/evals/{run,grading,cases,budget,replies,plan,args}.ts) — the read-only use of her Lab, linking Lab runs to labels by photo, pairing parts by order, and the per-call estimate — harness since QD14
+    kind: human
+    evidence: []

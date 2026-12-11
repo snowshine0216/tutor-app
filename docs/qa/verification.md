@@ -156,3 +156,22 @@ functions on edge inputs.
   export const GATES: Gates = { accuracyDrop: 0.03, silentMisreadRise: 0, guessedSkipped: 0, confirmRateRise: 0.1 };
   ```
 
+
+## T51 (2026-12-11): eval runner
+
+- **Replay is the default and is free.** A live run writes every call's raw reply (and each provider error) to
+  `replies.json`; replay feeds them back through `gradePhoto`, so today's parse and calculator code is measured over real
+  model output with no photo and no network. Replay prices the calls at today's rates.
+- **Live is guarded in order:** the estimate is printed from the model names alone (3,000 tokens in, 5,000 out per call,
+  a little above the Lab's averages), then `ALLOW_SPEND=1` on the command line and the budget are checked, and only then
+  are keys read. The run stops before the next call once the spend reaches `--budget`. The Claude hook already asks
+  before `--mode live`.
+- **The real set stays where it is (QD4).** The Lab database is opened read-only, and the photos are read only on this
+  Mac: to name them (sha256 of the photo, as the trace page does), and by a live run. Lab runs link to a label by that
+  name, before or after labelling. The two runs saved with a fixture id predate the kept reply text, so the fixture id
+  alone would have found nothing to replay.
+- **Lab labels have no parts.** A label is one model's item list in order (`truthFromColumn`), so a two-step question
+  is two items with the same n. `metrics` pairs them by n and order when a truth has no parts. Before this, the real
+  replay showed 38 % accuracy and 2 silent misreads per model; after, 94–100 % at high effort and none.
+- **Pre-existing Lab bugs found, not fixed (product, not harness):** `setAnswer` edits every item with the same n, so
+  editing one step of a two-step label overwrites the other; `lab/score.ts` scores by n only. Her labels are intact.

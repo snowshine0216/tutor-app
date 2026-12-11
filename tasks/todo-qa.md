@@ -119,10 +119,22 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Built: `metrics(set, runs)` per model × effort; `compare(current, baseline, gates)` → failures and warnings. Matching reuses
     `lab/compare.ts` `readingKey`; blanks key by n + part (word problems). `gates.ts` is proposed, not committed (S4: the parent's).
   - Evidence: qa/evidence/T50.yaml. H1 done: the parent committed qa/src/evals/gates.ts (cfa4c8a).
-- [ ] **T51 Eval runner (replay + live)** (M)
+- [x] **T51 Eval runner (replay + live)** (M)
   - `npm run eval -- grading --mode replay|live --models --effort --repeats --budget --set synthetic|real`; cache forced off; cost estimate before live; `requireSpend()`; real set read-only from `backend/data/lab`; results into `qa/runs/`.
   - Accept: replay run free and green (api); live refuses without `ALLOW_SPEND` and over budget (unit).
   - Files: `qa/src/evals/{run,grading}.ts(+tests)`.
+  - Built: `run.ts` (I/O edge) over `grading.ts` (each case through `gradePhoto`, no cache), `replies.ts` (record / replay
+    provider), `cases.ts` (synthetic set; real set read-only, Lab runs linked to labels by photo), `budget.ts`, `plan.ts`,
+    `args.ts`. Live prints the estimate from the model names before reading any key, then checks `ALLOW_SPEND` and
+    `--budget`, and writes `replies.json` so later replays are free. Synthetic replay waits for T52's recorded replies
+    (`qa/evals/baselines/grading-synthetic-replies.json`) or `--from`. Lab labels have no parts, so `metrics` pairs the
+    steps of one question by n and order. New: `qa/src/evidence-files.test.ts` (every evidence file must parse).
+  - Real replay (free): 12 Lab runs on 6 of the 7 labelled photos; high effort 94–100 %, no silent misreads; the Lab files
+    byte-identical after. The 7th photo's two runs predate the kept reply text.
+  - Found (pre-existing, Lab, not fixed): editing a two-step label sets both steps (`setAnswer` by n,
+    `web/src/lab/TruthEditor.tsx`); `lab/score.ts` scores by n only, so a two-step question's 算式 is compared with the
+    答 reading. Her 7 labels are intact (no step copied over the other).
+  - Evidence: qa/evidence/T51.yaml. Open for the parent: H1 (review the eval runner).
 - [ ] **T52 Baselines** (S) — spends ≈ ¥2 (approved Q3); needs H1 for the real set
   - Qwen low and DeepSeek low, N=3, synthetic + real; commit baselines; record the measured noise band; vet latency with the benchmark checklist questions.
   - Accept: baseline files committed (eval); report in `docs/qa/baseline-2026-12.md` with spend (eval).
