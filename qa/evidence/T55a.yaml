@@ -5,6 +5,16 @@ acs:
     kind: unit
     evidence:
       - "test: qa/src/evidence.test.ts :: QD12: shared dependency manifests are no task"
+  - id: AC2
+    text: a task's diff is its own commits plus the unnamed ones right after them; a later task never leaks in (QD13)
+    kind: unit
+    evidence:
+      - "test: qa/src/task-window.test.ts :: takes the commits naming the task"
+      - "test: qa/src/task-window.test.ts :: a later task never leaks into an earlier one"
+  - id: H2
+    text: the parent reviews the task-window rule (qa/src/task-window.ts, QD13) in the P1 pull request
+    kind: human
+    evidence: []
   - id: H1
     text: the parent agrees that manifests are not a task's own files (QD12)
     kind: human

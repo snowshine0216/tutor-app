@@ -39,6 +39,7 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Evidence: qa/evidence/T42d.yaml.
 - [x] **T55a Manifests are no task's own files** (XS): QD12, parent "agree" 2026-12-11
   - `package.json`, `package-lock.json` and workspace `package.json` no longer stale earlier logs (they changed in T44 and staled every P1 log). Dependency drift is still caught by `npm run verify`.
+  - Also QD13 (found while doing it): a task's diff is its own commits plus unnamed follow-ups, so T45 no longer inherits T55a's harness change.
   - Evidence: qa/evidence/T55a.yaml.
 - **Checkpoint P1:** `npm run verify` green; fresh-context review done 2026-12-11 (14 findings: 12 fixed in 670ebcd and T42b; #8 → T55, #13 → T43; `docs/qa/verification.md`). Still open: AC ids reconciled with the todo (#2 rest) → T55.
 

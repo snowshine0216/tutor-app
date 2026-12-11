@@ -63,3 +63,9 @@ them in one pass.
 - **The console bar paid off on its first day.** Without `expect(errors).toEqual([])`, J2 would have been green and flaky only in the console.
 - **TDD slip:** the scripted-reply files were written before their server tests. The tests were then shown red by hiding the two files, and green with them.
 - **Red checks:** J3 with the answer key's page break removed → 1 page (red). J1's had been done in T44.
+
+## T55a (2026-12-11): two rules about what a task owns
+
+- **QD12 (parent agreed):** dependency manifests no longer stale earlier logs.
+- **QD13 (agent decision):** right after QD12, `verify:done T45` said T45 "changed the harness". Its diff ran from its first commit to HEAD, so it included T55a's gate change. Now a task's diff is its own commits plus unnamed follow-ups. Ending at the task's last commit was not enough: re-capture commits mention tasks in passing ("…after T44").
+- **The guard blocked an edit script again.** A Python heredoc wrote files and mentioned the main checkout's data folder in a sentence. G1 cannot tell prose from a path inside code, so the sentence was reworded. Kept conservative on purpose, since code bodies are not parsed.

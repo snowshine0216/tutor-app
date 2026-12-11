@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 import { judge, type EvidenceFile, type RunReport, type TestRow, type Verdict } from './evidence';
 import { diffLines } from './hooks/staged';
+import { taskCommits } from './task-window';
 
 export type TaskVerdict = { file: EvidenceFile; verdict: Verdict; report?: RunReport; reportFile: string; tests?: TestRow[]; since: string };
 
@@ -33,19 +34,23 @@ export const taskVerdict = (root: string, task: string): TaskVerdict | undefined
   const report = readJson<RunReport>(reportFile);
   const tests = readJson<TestRow[]>(runDir && join(runDir, 'tests.json'));
 
-  // The task's diff runs from before its first commit (or `since:`) to HEAD, so a later commit without the task id
-  // still counts (review #5). With no commit naming the task, the whole branch counts.
+  // The task's diff is its own commits plus the unnamed ones right after them (QD13, task-window.ts); `since:` in
+  // the evidence file means everything from there to HEAD. With no commit naming the task, the whole branch counts.
   const grep = `--grep=(^|[^0-9A-Za-z])${task}([^0-9A-Za-z]|$)`;
-  const firstTaskCommit = lines(git('log', '--reverse', '--format=%H', '-E', grep))[0];
   const ownPaths = [...new Set(lines(git('log', '-E', grep, '--name-only', '--format=')))];
-  const since = file.since ?? (firstTaskCommit ? `${firstTaskCommit}^` : git('merge-base', 'HEAD', 'origin/main'));
-  const taskPaths = lines(git('diff', '--name-only', since, 'HEAD'));
-  const codeDiff = diffLines(run('diff', '-U0', '--no-color', '--no-ext-diff', since, 'HEAD', '--', '*.ts', '*.tsx').stdout);
+  const base = git('merge-base', 'HEAD', 'origin/main');
+  const branch = git('log', '--reverse', '--format=%H%x00%B%x1e', `${base}..HEAD`).split('\x1e').map((r) => r.trim()).filter(Boolean)
+    .map((r) => { const [sha, message = ''] = r.split('\0'); return { sha, message }; });
+  const shas = file.since ? [] : taskCommits(branch, task);
+  const since = file.since ?? (shas.length ? `${shas[0]}^` : base);
+  const ranges = shas.length ? shas.map((sha) => [`${sha}^`, sha]) : [[since, 'HEAD']];
+  const taskPaths = [...new Set(ranges.flatMap(([from, to]) => lines(git('diff', '--name-only', from, to))))];
+  const codeDiffs = ranges.map(([from, to]) => diffLines(run('diff', '-U0', '--no-color', '--no-ext-diff', from, to, '--', '*.ts', '*.tsx').stdout));
   const changedSince = (sha: string) => (run('merge-base', '--is-ancestor', sha, 'HEAD').status === 0 ? lines(git('diff', '--name-only', sha, 'HEAD')) : undefined);
 
   const verdict = judge({
     file, headSha: git('rev-parse', 'HEAD'), treeClean: git('status', '--porcelain') === '', report, tests,
-    taskPaths, ownPaths, taskLines: [...codeDiff.added, ...codeDiff.removed], changedSince, read,
+    taskPaths, ownPaths, taskLines: codeDiffs.flatMap((d) => [...d.added, ...d.removed]), changedSince, read,
   });
   return { file, verdict, report, reportFile, tests, since };
 };
