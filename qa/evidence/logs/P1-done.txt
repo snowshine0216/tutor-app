@@ -1,0 +1,14 @@
+## verify:done on the committed tree, 2026-12-11T03:52:38Z, HEAD 049fe82
+# T38: PROVEN
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-035222-049fe82/report.json (commit 049fe82)
+# T39: PROVEN
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-035222-049fe82/report.json (commit 049fe82)
+# T40: PROVEN
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-035222-049fe82/report.json (commit 049fe82)
+# T41: PROVEN
+- AC4 in a new session (bypass mode), the Claude hook's "ask" prompts or not — observed and recorded (here it did not prompt; requireSpend stopped the spend)
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-035222-049fe82/report.json (commit 049fe82)
+
+## same gate with an uncommitted change in the tree (must be NOT PROVEN)
+# T38: NOT PROVEN
+- commit your changes first, then run npm run verify
