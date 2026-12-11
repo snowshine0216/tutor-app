@@ -25,10 +25,21 @@ acs:
     evidence:
       - "test: qa/src/evals/practice.test.ts :: a hint shown after a wrong answer must not give the answer away"
   - id: AC5
-    text: "a live practice run after T53c: how often DeepSeek still writes an answer into a hint (25 of 36 before, in her app), and none reach her"
+    text: "a live practice run after T53c: DeepSeek wrote no hint that gives the answer (0 of 504 hints in 42 sets; 48 of 72 in her app's sets before), and none reach her"
     kind: eval
-    evidence: []
+    evidence:
+      - "eval: qa/evidence/logs/T53c-hints-before-after.txt"
+      - "eval: qa/evals/practice/live-20261212-63737ad-deepseek-low.replies.json"
+  - id: AC6
+    text: "the live run's false alarms fixed: a hint that repeats an operand of the question (either language, ● runs as numbers) is kept; a number ending an English sentence counts; unchecked only for a question that shows a calculation"
+    kind: unit
+    evidence:
+      - "test: shared/src/hint.test.ts :: a number the question already shows is an operand, not the answer"
+      - "test: shared/src/hint.test.ts :: removes each hint that gives the answer and keeps the others"
+      - "test: qa/src/evals/practice.test.ts :: T53c live run: a question with nothing to calculate"
+      - "test: qa/src/evals/practice.test.ts :: T53c live run: a hint that repeats an operand of the question does not give the answer"
+      - "test: qa/src/evals/practice.test.ts :: a question that shows a calculation but gives the calculator no check is a finding"
   - id: H1
-    text: "the parent reviews the hint rule (what counts as giving the answer, the 凑十 limit) and the eval measuring hints in the raw reply (harness since QD14)"
+    text: "the parent reviews the hint rule (what counts as giving the answer: more often than the question names it) and the eval measuring hints in the raw reply (harness since QD14)"
     kind: human
     evidence: []

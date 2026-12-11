@@ -1,0 +1,18 @@
+commit: 4353845f46bc5cf571570b8d0961da86a7d9eab4
+dirty: false
+at: 2026-12-11T22:38:34.598Z
+command: echo "== after T53c: the live run on 63737ad (DeepSeek low, 42 practice sets × 6 questions, Chinese and English hints)"; npm run -s eval -- practice --from qa/evals/practice/live-20261212-63737ad-deepseek-low.replies.json 2>/dev/null | sed -n "/^| Kind/,/^\$/p"; echo "== before: the app's own practice calls (old prompt; table only, the findings quote her homework)"; npm run -s eval -- practice --data /Users/snow/Documents/Repository/tutor-app/backend/data 2>/dev/null | sed -n "/^| Kind/,/^\$/p"
+exit: 0
+---
+== after T53c: the live run on 63737ad (DeepSeek low, 42 practice sets × 6 questions, Chinese and English hints)
+| Kind | Model | Effort | Runs | Clean | Findings |
+|---|---|---|---|---|---|
+| practice | deepseek-flash | low | 42 | 97.6% (41/42) | range 1 |
+| explain | deepseek-flash | low | 24 | 70.8% (17/24) | sentences 4, long-sentence 3, answer-first 1 |
+
+== before: the app's own practice calls (old prompt; table only, the findings quote her homework)
+| Kind | Model | Effort | Runs | Clean | Findings |
+|---|---|---|---|---|---|
+| practice | deepseek-flash | low | 6 | 16.7% (1/6) | hint-answer 48 |
+| explain | deepseek-flash | low | 7 | 28.6% (2/7) | long-sentence 3, sentences 2, answer-first 1 |
+

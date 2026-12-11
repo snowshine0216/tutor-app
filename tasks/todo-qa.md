@@ -175,13 +175,17 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     asks the practice model for every skill × K sets and explains the synthetic sheets' wrong answers (parent runs it).
   - Checks also: three choices for English/语文, a hint that gives the answer (practice and explain), answer-first,
     ends with the answer, 3–6 sentences, sentences ≤ 30 characters (● dots not counted).
-  - First replay (13 of her app's calls): **25 of 36 Chinese practice hints give the answer** (33 counting the English ones) ("8-4=4，4 分成 2 和 2，给 2 个");
+  - First replay (13 of her app's calls): **25 of 36 Chinese practice hints give the answer** (48 of 72 counting English hints, after T53c's count fix) ("8-4=4，4 分成 2 和 2，给 2 个");
     explanations: 1 of 7 clean (long or too many sentences). Evidence: qa/evidence/T53a.yaml.
-- [ ] **T53c Practice hint never gives the answer** (S) — R30, parent 2026-12-12 (prompt rule + code guard)
-  - `shared/src/hint.ts` givesAnswer + withoutAnswerHints; `fixItem` removes a hint that gives the answer; the practice
-    prompt asks for a hint that points to the next step (4e0a518). Known limit: when the answer is 10, a 凑十 hint
-    naming 10 ("8 和几凑成 10？") is removed too. Chinese-character answers are not judged.
-  - Open: the live practice run (eval AC). Evidence: qa/evidence/T53c.yaml.
+- [x] **T53c Practice hint never gives the answer** (S) — R30, parent 2026-12-12 (prompt rule + code guard)
+  - `shared/src/hint.ts`: a hint gives the answer when it names it more often than the question does (either language;
+    a run of ● is its number); `fixItem` removes such a hint; the practice prompt asks for a hint that points to the
+    next step (4e0a518, 1313467). Chinese-character answers are not judged.
+  - Live run on 63737ad (¥0.49 of an estimated ¥3.23; 42 practice sets × 6 and 24 explanations): **0 of 504 hints**
+    give the answer (her app before: 48 of 72, counting English hints ending in "N." that T53a's first count missed).
+    The run exposed false alarms, fixed: 8 operand hints ("□ + 2 = 4" → "去掉 2 个") would have been removed, and 40
+    clock / shape / counting questions were flagged unchecked. Left: one set of 6～10 used 14 (range); explanations
+    17 of 24 clean (7-sentence ones, long sentences). Replies: qa/evals/practice/live-20261212-63737ad-deepseek-low.replies.json.
 - [ ] **T53b Rubric judge + calibration** (M) — needs H2 labels and a live run
   - Judge from the other family (practice by DeepSeek → Qwen judges), rubric `qa/evals/practice/rubric.md`, agreement
     with ~20 parent labels; gate only if agreement ≥ 80 %.
