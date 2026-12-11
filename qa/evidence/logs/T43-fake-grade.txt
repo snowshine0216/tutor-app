@@ -1,6 +1,6 @@
-commit: 2dc9e36a05adbf2a5ae9c3a9fd62acd1cb0c6c21
+commit: c5a57831564bb509b7daf7fa6c0347e5ca361483
 dirty: false
-at: 2026-12-11T04:56:27.904Z
+at: 2026-12-11T04:57:25.532Z
 command: npm run -s qa:smoke
 exit: 0
 ---
@@ -26,5 +26,5 @@ sheet-3.png: HTTP 200 "口算"  skipped: 第4题右边没拍全
   3. 4 + 9 = wrote "12" (conf 0.92) → ✗ 13
 
 grading model (from settings): fake-qwen
-(node:4904) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:12457) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
