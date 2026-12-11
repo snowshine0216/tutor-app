@@ -72,10 +72,14 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     J9 takes expected counts from the API, because all journeys share one server per run. `net::ERR_ABORTED` (cancelled font loads) is not an error.
   - Red check: grading hard-wired to Qwen → J7 fails at step 4. Seen, not asserted: the 逐题对比 header columns in 识别测试 do not line up with the body.
   - Evidence: qa/evidence/T46.yaml.
-- [ ] **T47 J4 voice homework check, J5 voice help** (L→ split if needed)
+- [x] **T47 J4 voice homework check, J5 voice help** (L→ split if needed)
   - Mic injection fixture (`getUserMedia` → MediaStreamDestination playing a WAV); scripted fake voice emitting `check_homework` / `show_writing` tool calls.
   - Accept: J4 marks on screen and in captions, attempts saved in the temp DB (ui, api); J5 strokes shown, no attempt saved (ui, api). Fallback per plan risk if blocked.
   - Files: `qa/e2e/fixtures/mic.ts`, `qa/e2e/fake-voice-script.ts(+test)`, `qa/e2e/journeys/{j4,j5}*.spec.ts`.
+  - Built: the mic fixture is `qa/e2e/journeys/mic.ts` (not `fixtures/`). Child lines are macOS TTS WAVs (`qa/fixtures/make-audio.py`, deterministic) listed in
+    `qa/fixtures/audio/MANIFEST.json` under `files`; S1 now reads `files` as well as `images` (harness change, so H1 below). The fake voice picks its script by the length of the first line.
+  - Red checks: relay `tools?.flush()` removed → J4 fails at step 5; the runner's help-question check disabled → J5 fails at step 3. J4/J5 repeated 5× green.
+  - Evidence: qa/evidence/T47.yaml. Open for the parent: H1 (review the S1 `files` change).
 - [ ] **T48 C6 coverage + e2e in `verify`** (S)
   - C6: every nav tab and `/api` / `/ws` route appears in the feature index; `verify` runs the journeys.
   - Accept: C6 fails on an unmapped route (unit); full `verify` < 5 min, report links screenshots and videos (api).

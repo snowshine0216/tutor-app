@@ -77,3 +77,13 @@ them in one pass.
 - **Cancelled font loads.** Navigating away cancels Google Fonts requests (`net::ERR_ABORTED`). These are no longer counted, but every other failed request still is. Side note for the parent: the app loads fonts from Google, which may be slow or blocked in China; it falls back to system fonts.
 - **Red check:** J7 with grading hard-wired to Qwen fails at step 4 (the ledger shows `fake-qwen`).
 - **Seen, not asserted:** in 识别测试, the 逐题对比 header columns do not line up with the body columns.
+
+## T47 (2026-12-11): voice journeys
+
+- **A real mic, end to end.** `getUserMedia` returns a WebAudio stream that plays a synthetic child line, so the page's own capture, resampling and `/ws/voice` relay all run. Only the voice model is scripted. Headless Chrome needs `--disable-audio-output`, or its audio clock never starts and the mic sends silence.
+- **The fake voice listens.** It finds utterances by loudness (ended by 700 ms of quiet) and picks a script from the length of the first line. It answers from the tool results it gets back, so a wrong tool result changes what the tutor says.
+- **What is "saved" needed care.** `/api/summary` de-duplicates homework by question, so the total rose by 1, not 5, because the seed has the same questions. The journey now counts `/api/attempts` rows by `ts`. `/api/attempts?result=all` is rejected: leave `result` out.
+- **J5's "nothing saved" check is weak on its own.** No sheet was checked in that chat, so nothing could be saved anyway. The real check is the reply: the scripted tutor says `这个字读 tián` only when `record_attempt` returned `not_an_answer`.
+- **Red checks:** without the relay's `tools?.flush()`, J4 saw 0 attempts instead of 5. With the help-question check disabled, J5's caption read `我们先把题目读一读。`.
+- **Synthetic audio needed a guard change.** S1 only knew `images` in a MANIFEST. It now also reads `files`, and the WAVs went through the real pre-commit hook. This is a harness change, so T47 has a human AC.
+
