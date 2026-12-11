@@ -19,7 +19,7 @@ type RunInput = { provider: BrainProvider; effort: Effort; c: EvalCase; repeat: 
 const NO_PHOTO: ImageInput = { mime: 'image/png', base64: '' };
 
 const readingsOf = (items: readonly GradedItem[]): Reading[] =>
-  items.map(({ n, part, student_answer, read_confidence }) => ({ n, part, student_answer, read_confidence }));
+  items.map(({ n, part, question, student_answer, read_confidence }) => ({ n, part, question, student_answer, read_confidence }));
 
 export const runCase = async (input: RunInput): Promise<{ run: JobRun; recorded: Recorded }> => {
   const { provider, effort, c, repeat, now } = input;

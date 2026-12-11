@@ -5,9 +5,9 @@ import { readingKey } from '../../../backend/src/lab/compare';
 import type { Truth } from './truth';
 
 /** What scoring needs from a case's truth: the real set's Lab labels have no marks, the synthetic set's do. */
-export type EvalTruth = Pick<Truth, 'case' | 'skipped'> & { items: readonly Pick<Truth['items'][number], 'n' | 'part' | 'answer'>[] };
+export type EvalTruth = Pick<Truth, 'case' | 'skipped'> & { items: readonly (Pick<Truth['items'][number], 'n' | 'part' | 'answer'> & { question?: string })[] };
 
-export type Reading = { n?: number; part?: string; student_answer: string; read_confidence?: number };
+export type Reading = { n?: number; part?: string; question?: string; student_answer: string; read_confidence?: number };
 export type CaseRun = {
   case: string; model: string; effort: string; repeat: number; ok: boolean;
   latencyMs: number; cost: number; currency: string; items: readonly Reading[];

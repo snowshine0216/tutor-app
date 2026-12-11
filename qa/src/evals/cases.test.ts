@@ -85,6 +85,7 @@ describe('the real set, read in place from the Lab (QD4)', () => {
     const cases = realCases(db);
     expect(cases.map((c) => c.id)).toEqual(['real-fx1']);
     expect(cases[0].truth.items.map((it) => it.answer)).toEqual(['2', '3']);
+    expect(cases[0].truth.items.map((it) => it.question)).toEqual(['1 + 1 =', '2 + 1 =']); // T52: labels pair by question text
     expect(Buffer.from(cases[0].image().base64, 'base64').toString()).toBe('photo');
   });
 

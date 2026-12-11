@@ -27,4 +27,23 @@ describe('pairItems: each expected item with the reading it is scored against', 
   it('an item that was not read has no reading', () => {
     expect(pairItems(steps, [steps[0]]).map((p) => p.reading?.a)).toEqual(['15-6=9', undefined, undefined]);
   });
+
+  it('T52: numbering that differs from the label is paired by question text (spaces and punctuation ignored)', () => {
+    const label = [{ n: 1, question: '62 后面是', a: '63' }, { n: 1, question: '63 后面是', a: '64' }, { n: 1, question: '64 后面是', a: '65' }];
+    const readings = [{ n: 1, question: '62后面是', a: '63' }, { n: 2, question: '63 后面是，', a: '64' }, { n: 3, question: '64 后面是', a: '65' }];
+    expect(pairItems(label, readings).map((p) => p.reading?.a)).toEqual(['63', '64', '65']);
+  });
+
+  it('T52: the two steps of a word problem share the question text and pair by order within it', () => {
+    const label = [{ n: 6, question: '树上有15只鸟', a: 'f' }, { n: 6, question: '树上有15只鸟', a: 'd' }];
+    const readings = [{ n: 1, question: '树上有 15 只鸟', a: 'f' }, { n: 1, question: '树上有15只鸟', a: 'd' }];
+    expect(pairItems(label, readings).map((p) => p.reading?.a)).toEqual(['f', 'd']);
+  });
+
+  it('T52: a question read differently falls back to its number, and a reading is used once', () => {
+    const label = [{ n: 1, question: '8 + 5 =', a: '13' }, { n: 2, question: '7 + 6 =', a: '12' }];
+    const readings = [{ n: 1, question: '8 + 5 =', a: '13' }, { n: 2, question: '7 + 8 =', a: '12' }];
+    expect(pairItems(label, readings).map((p) => p.reading?.a)).toEqual(['13', '12']);
+    expect(pairItems([label[0], { n: 1, question: 'other', a: 'x' }], [readings[0]]).map((p) => p.reading?.a)).toEqual(['13', undefined]);
+  });
 });

@@ -36,7 +36,7 @@ const caseId = (fixtureId: string) => `real-${fixtureId}`;
 export const realCases = (db: DatabaseSync): EvalCase[] =>
   listFixtures(db).filter((f) => f.truth.length).sort((a, b) => a.ts - b.ts).map((f) => ({
     id: caseId(f.id), subject: f.subject as GradeSubject,
-    truth: { case: caseId(f.id), skipped: [], items: f.truth.map(({ n, answer }) => ({ n, answer })) },
+    truth: { case: caseId(f.id), skipped: [], items: f.truth.map(({ n, part, question, answer }) => ({ n, ...(part ? { part } : {}), ...(question ? { question } : {}), answer })) },
     image: () => {
       const full = getFixture(db, f.id);
       if (!full) throw new Error(`Lab photo ${f.id} is gone`);

@@ -28,6 +28,7 @@ describe('runCase: one case through the app\'s own grading path (reply → parse
     expect(run).toMatchObject({ case: S03.case, model: 'deepseek-flash', effort: 'low', repeat: 0, ok: true, latencyMs: 1234, currency: 'USD' });
     expect(run.cost).toBeGreaterThan(0);
     expect(run.items).toHaveLength(S03.items.length);
+    expect(run.items[0].question).toBe(S03.items[0].question); // T52: readings keep the question, so labels pair by text
     expect(metrics([S03], [run])[0]).toMatchObject({ accuracy: 1, silentMisreads: 0 });
   });
 
