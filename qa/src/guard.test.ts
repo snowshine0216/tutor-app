@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyCommand, classifyStaged } from './guard';
+import { classifyCommand, classifyStaged, classifyToolUse } from './guard';
 
 const LIVE = '/Users/me/Documents/Repository/tutor-app/backend/data';
 
@@ -50,8 +50,39 @@ describe('classifyCommand: one-way doors for the agent (Claude PreToolUse)', () 
     expect(classifyCommand(cmd).decision).toBe('allow');
   });
 
+  it.each([
+    ['git -C ~/Documents/Repository/tutor-app clean -fdx', 'G1'],
+    ['git clean -X -f', 'G1'],
+    [`cp /tmp/empty.sqlite ${LIVE}/tutor.sqlite`, 'G1'],
+    [`find ${LIVE}/trace -name '*.jpg' -delete`, 'G1'],
+    [`sqlite3 ${LIVE}/tutor.sqlite "delete from attempts"`, 'G1'],
+    [`rsync -a --delete /tmp/x/ ${LIVE}/`, 'G1'],
+  ])('review #3: also denies %s (%s)', (cmd, rule) => {
+    expect(classifyCommand(cmd)).toMatchObject({ decision: 'deny', rule });
+  });
+
   it('every block carries a reason that says what to do instead', () => {
     expect(classifyCommand('rm -rf backend/data').reason).toMatch(/temp|testConfig|parent/);
+  });
+});
+
+describe('classifyToolUse: the hook input as Claude Code sends it', () => {
+  const bash = (command: string, permission_mode = 'default') => ({ tool_name: 'Bash', tool_input: { command }, permission_mode });
+
+  it('review #1: an "ask" becomes "deny" when the session cannot ask (bypass, dontAsk, auto)', () => {
+    expect(classifyToolUse(bash('gh pr merge 3 --merge'))).toMatchObject({ decision: 'ask', rule: 'G6' });
+    for (const mode of ['bypassPermissions', 'dontAsk', 'auto']) {
+      const d = classifyToolUse(bash('ALLOW_SPEND=1 npm run test:live', mode));
+      expect(d).toMatchObject({ decision: 'deny', rule: 'G5' });
+      expect(d.reason).toMatch(/parent runs it/);
+    }
+  });
+  it('review #3: Write, Edit and NotebookEdit into backend/data are denied; elsewhere allowed', () => {
+    expect(classifyToolUse({ tool_name: 'Write', tool_input: { file_path: `${LIVE}/tutor.sqlite` } })).toMatchObject({ decision: 'deny', rule: 'G1' });
+    expect(classifyToolUse({ tool_name: 'Edit', tool_input: { file_path: '/repo/qa/src/guard.ts' } }).decision).toBe('allow');
+  });
+  it('an unknown tool or empty input is allowed', () => {
+    expect(classifyToolUse({}).decision).toBe('allow');
   });
 });
 

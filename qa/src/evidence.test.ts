@@ -58,6 +58,24 @@ describe('judge: is the task proven?', () => {
     expect(problems({ ...withEval, file: { ...file, acs: [...file.acs, { id: 'AC5', text: 'no regression', kind: 'eval', evidence: ['eval: qa/runs/e/eval.json'] }] } })).toEqual([]);
   });
 
+  it('review #2: rejects a task with no ACs or only human ACs, and a test ref without a name', () => {
+    const file = base().file;
+    expect(problems(base({ file: { ...file, acs: [] } }))).toEqual(['no agent-provable AC: a task needs at least one AC that is not human']);
+    expect(problems(base({ file: { ...file, acs: [file.acs[2]] } }))).toEqual(['no agent-provable AC: a task needs at least one AC that is not human']);
+    expect(problems(base({ file: { ...file, acs: [{ ...file.acs[0], evidence: ['test: qa/src/x.test.ts'] }] } }))[0]).toMatch(/AC1: name the test/);
+  });
+
+  it('review #12: an api AC needs a recorded log, not a unit test', () => {
+    const file = base().file;
+    expect(problems(base({ file: { ...file, acs: [{ ...file.acs[1], evidence: ['test: qa/src/x.test.ts :: builds'] }] } })))
+      .toEqual(['AC2: "test" evidence cannot prove a api AC (use log)']);
+  });
+
+  it('review #14: a kind that is an Object prototype key is unknown, not a crash', () => {
+    const file = base().file;
+    expect(problems(base({ file: { ...file, acs: [{ id: 'AC7', text: 'x', kind: 'toString' as never, evidence: ['test: a :: b'] }] } }))[0]).toMatch(/AC7: unknown kind/);
+  });
+
   it('rejects an unknown evidence type or kind', () => {
     const file = base().file;
     expect(problems(base({ file: { ...file, acs: [{ id: 'AC6', text: 'x', kind: 'vibes' as never, evidence: ['feeling: good'] }] } }))[0]).toMatch(/AC6: unknown kind/);

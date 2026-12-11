@@ -3,6 +3,12 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from './config';
+import { assertScratchDataDir } from './safety';
 
-export const testConfig = (env: Record<string, string | undefined> = {}) =>
-  ({ ...loadConfig(env), dataDir: mkdtempSync(join(tmpdir(), 'tutor-test-')) });
+const scratchDir = () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tutor-test-'));
+  assertScratchDataDir(dir, [tmpdir()]);
+  return dir;
+};
+
+export const testConfig = (env: Record<string, string | undefined> = {}) => ({ ...loadConfig(env), dataDir: scratchDir() });

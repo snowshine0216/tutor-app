@@ -7,14 +7,16 @@ type CommandRule = { rule: string; decision: Exclude<Verdict, 'allow'>; quoted: 
 // Rules that look inside quotes (SQL, paths) see the raw command; the rest ignore quoted text such as commit messages.
 const unquote = (cmd: string) => cmd.replace(/'[^']*'|"[^"]*"/g, '""');
 
-const touchesData = (c: string) => /backend\/data/.test(c);
+const touchesData = (c: string) => /backend\/data/i.test(c);
 const destroys = (c: string) =>
-  /\b(rm|mv|truncate|shred|unlink)\b/.test(c) || />\s*\S*backend\/data/.test(c) ||
-  (/\bsqlite3\b/.test(c) && !/-readonly\b/.test(c)) || /\b(DELETE|UPDATE|DROP|INSERT|REPLACE)\b/.test(c);
+  /\b(rm|mv|cp|tee|rsync|dd|install|ln|truncate|shred|unlink)\b/.test(c) || /\bfind\b.*\s-delete\b/.test(c) || />\s*\S*backend\/data/i.test(c) ||
+  (/\bsqlite3\b/.test(c) && !/-readonly\b/.test(c)) || /\b(DELETE\s+FROM|UPDATE\s+\w+\s+SET|DROP\s+TABLE|INSERT\s+INTO|REPLACE\s+INTO)\b/i.test(c);
+// git clean with -x/-X deletes ignored files, and backend/data is ignored: it wipes the live data from any path.
+const cleansIgnored = (c: string) => /\bgit\b[^|;&]*\bclean\b[^|;&]*\s-[a-zA-Z]*[xX]/.test(c);
 const PAID_ROUTE = /\/api\/(grade|regrade|explain|practice|speak|lab\/run|settings\/ping|trace\/\d+\/replay)\b/;
 
 const COMMAND_RULES: readonly CommandRule[] = [
-  { rule: 'G1', decision: 'deny', quoted: true, matches: (c) => touchesData(c) && destroys(c),
+  { rule: 'G1', decision: 'deny', quoted: true, matches: (c) => (touchesData(c) && destroys(c)) || cleansIgnored(c),
     reason: "backend/data is the child's live history and photos. Use a temp dataDir (testConfig(), qa/e2e/server.ts); the parent does data changes by hand, after a backup. If the text is file content (a test fixture), write it with the Edit or Write tool, not a shell heredoc." },
   { rule: 'G2', decision: 'deny', quoted: true, matches: (c) => /QA_APPROVED_GATE_CHANGE\s*=/.test(c),
     reason: 'Only the parent approves a gate, baseline or check change. Ask the parent to commit it from their own terminal.' },
@@ -35,6 +37,24 @@ const COMMAND_RULES: readonly CommandRule[] = [
 export const classifyCommand = (cmd: string): Decision => {
   const hit = COMMAND_RULES.find((r) => r.matches(r.quoted ? cmd : unquote(cmd)));
   return hit ? { decision: hit.decision, rule: hit.rule, reason: hit.reason } : { decision: 'allow' };
+};
+
+// The hook's stdin as Claude Code sends it (code.claude.com/docs/en/hooks.md, PreToolUse).
+export type ToolUse = { tool_name?: string; tool_input?: { command?: string; file_path?: string; notebook_path?: string }; permission_mode?: string };
+const CANNOT_ASK = ['bypassPermissions', 'dontAsk', 'auto'];
+const FILE_TOOLS = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
+const G1_FILE: Decision = { decision: 'deny', rule: 'G1', reason: "backend/data is the child's live history and photos. Agents never write there; the parent does data changes by hand." };
+
+// In a mode that auto-approves, "ask" would silently pass (seen in T41), so it is escalated to deny and the parent runs it.
+const escalate = (d: Decision, mode: string | undefined): Decision =>
+  d.decision === 'ask' && CANNOT_ASK.includes(mode ?? '')
+    ? { ...d, decision: 'deny', reason: `${d.reason} This session cannot ask, so it is blocked: the parent runs it with ! in the prompt.` }
+    : d;
+
+export const classifyToolUse = (u: ToolUse): Decision => {
+  if (u.tool_name === 'Bash') return escalate(classifyCommand(u.tool_input?.command ?? ''), u.permission_mode);
+  const path = u.tool_input?.file_path ?? u.tool_input?.notebook_path ?? '';
+  return FILE_TOOLS.includes(u.tool_name ?? '') && touchesData(path) ? G1_FILE : { decision: 'allow' };
 };
 
 type Line = { path: string; text: string };

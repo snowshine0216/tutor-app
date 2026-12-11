@@ -25,7 +25,10 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Parse `qa/evidence/<task>.yaml`; check kind, artifact existence, freshness (report sha == HEAD, clean tree), green gates, path rule (eval evidence when brain or persona paths changed); list `human` ACs separately.
   - Accept: rejects missing, stale and wrong-kind evidence and the path-rule case, one test each (unit); T38–T42 evidence files pass (api).
   - Files: `qa/src/evidence.ts(+test)`, `qa/src/done.ts`, `qa/evidence/T38..T42.yaml`.
-- **Checkpoint P1:** `npm run verify` green on a fresh clone; fresh-context reviewer on the P1 diff (review); findings resolved.
+- [ ] **T42b P1 hardening from the review** (M) — see `docs/qa/verification.md`
+  - Test refs must match a test that ran and passed in the same verify run (vitest JSON); logs carry the HEAD sha; path rule on the diff (+ `CONFIRM_BELOW`); goalposts door covers `qa/src/**`, hooks, settings and added `qa-allow(`; per-segment command classification; refspec and quote variants; C7/C1/C3 forms; `ALLOW_SPEND` refused from `.env`.
+  - Accept: one test per finding, red first (unit); P1 evidence still PROVEN (api).
+- **Checkpoint P1:** `npm run verify` green; fresh-context review done 2026-12-11 (14 findings: #1–#4, #11, #12 fixed, rest in T42b/T43/T55, `docs/qa/verification.md`).
 
 ## P2 — Real-user journeys (Rule 2)
 - [ ] **T43 Fake-mode server + synthetic seed** (M) — highest risk, first

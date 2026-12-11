@@ -11,4 +11,3 @@ acs:
     kind: api
     evidence:
       - "log: @run/report.md"
-      - "test: qa/src/report.test.ts :: keeps the dirty flag"

@@ -2,9 +2,9 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
         "hooks": [
-          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/node_modules/.bin/tsx \"$CLAUDE_PROJECT_DIR\"/qa/src/hooks/claude-pretool.ts", "timeout": 15 }
+          { "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR\"/qa/hooks/claude-pretool.sh", "timeout": 15 }
         ]
       }
     ]

@@ -106,3 +106,5 @@ Enforcer syntax: `C<n>` (repo check in `qa/src/checks/`), `test: <file> :: <test
 | R19 | QA 2026-12-11 | A focused or skipped test silently shrinks the suite | check | C7 |
 | R20 | QA 2026-12-11 | Comments used to explain a workaround away | check | C8 |
 | R21 | T41 2026-12-11 | The guard blocked reading `git config core.hooksPath` as if it changed it (a false block gets guards disabled) | test | test: qa/src/guard.test.ts :: git config core.hooksPath && git status |
+| R22 | P1 review #1 | A hook "ask" passed silently in bypass mode, so spend and merge were unguarded | test | test: qa/src/guard.test.ts :: an "ask" becomes "deny" when the session cannot ask |
+| R23 | P1 review #2 | verify:done said PROVEN for empty, unnamed or wrong-kind evidence | test | test: qa/src/evidence.test.ts :: review #2: rejects a task with no ACs or only human ACs |

@@ -14,8 +14,8 @@ const latestPath = join(root, 'qa', 'runs', 'latest');
 const runDir = existsSync(latestPath) ? readFileSync(latestPath, 'utf8').trim() : '';
 
 // "@run/…" names an artifact of the latest verify run (screenshots, videos and eval reports are git-ignored).
-const resolvePath = (p: string) => (p.startsWith('@run/') ? join(runDir, p.slice(5)) : join(root, p));
-const read = (p: string) => { const full = resolvePath(p); return existsSync(full) ? readFileSync(full, 'latin1') : undefined; };
+const resolvePath = (p: string) => (p.startsWith('@run/') ? (runDir ? join(runDir, p.slice(5)) : '') : join(root, p));
+const read = (p: string) => { const full = resolvePath(p); return full && existsSync(full) ? readFileSync(full, 'utf8') : undefined; };
 
 const evidencePath = join(root, 'qa', 'evidence', `${task}.yaml`);
 if (!existsSync(evidencePath)) { console.error(`no evidence file: qa/evidence/${task}.yaml`); process.exit(1); }

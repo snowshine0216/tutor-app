@@ -1,12 +1,17 @@
-// Claude Code PreToolUse hook for Bash: deny or ask on one-way doors (docs/SPEC-qa.md Rule 4). Wired in .claude/settings.json.
+// Claude Code PreToolUse hook: deny or ask on one-way doors (docs/SPEC-qa.md Rule 4). Wired in .claude/settings.json.
+// Fails closed: any error exits 2, which Claude Code treats as a block (review #4).
 import { readFileSync } from 'node:fs';
-import { classifyCommand } from '../guard';
+import { classifyToolUse, type ToolUse } from '../guard';
 
-const input = JSON.parse(readFileSync(0, 'utf8') || '{}') as { tool_input?: { command?: string } };
-const d = classifyCommand(input.tool_input?.command ?? '');
-if (d.decision !== 'allow') {
-  process.stdout.write(JSON.stringify({
-    hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: d.decision, permissionDecisionReason: `[${d.rule}] ${d.reason}` },
-  }));
+try {
+  const d = classifyToolUse(JSON.parse(readFileSync(0, 'utf8') || '{}') as ToolUse);
+  if (d.decision !== 'allow') {
+    process.stdout.write(JSON.stringify({
+      hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: d.decision, permissionDecisionReason: `[${d.rule}] ${d.reason}` },
+    }));
+  }
+  process.exit(0);
+} catch (e) {
+  process.stderr.write(`qa guard hook failed, so the call is blocked: ${(e as Error).message}\n`);
+  process.exit(2);
 }
-process.exit(0);
