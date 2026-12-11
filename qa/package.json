@@ -12,12 +12,14 @@
     "evidence:log": "tsx src/capture.ts",
     "merge:safe": "tsx src/merge-safe.ts",
     "qa:serve": "tsx e2e/server.ts",
-    "qa:smoke": "tsx e2e/smoke.ts"
+    "qa:smoke": "tsx e2e/smoke.ts",
+    "verify:e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "dependencies": {
     "@tutor/shared": "*"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.11",
     "tsx": "^4.23.15",
     "yaml": "^2.9.1"

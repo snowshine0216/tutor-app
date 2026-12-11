@@ -1,0 +1,107 @@
+---
+name: verify-tutor
+description: Drive the real 喵老师 tutor web app (iPad child pages and parent pages) in fake-provider mode with Playwright and installed Chrome, and capture screenshots, video and traces as proof. Use when a task changes anything a user sees or does in web/, a route in backend/src/routes/, or before saying a UI or journey change is done.
+---
+
+# Verify the tutor web app
+
+The app a 7-year-old uses on an iPad, served by the backend. Proof means driving the **built** app the way she or her
+parent would, on the fake-mode server: the real routes, real calculator and real SQLite, with scripted model replies
+(`qa/fixtures/replies/`), the in-memory fake voice, a synthetic seed DB and a temp dataDir. It needs no keys, spends
+nothing and never touches `backend/data`. The feature map in [`features/README.md`](features/README.md) lists every
+journey. Read it first, then the feature file you are proving.
+
+## Launch
+
+```sh
+.claude/skills/verify-tutor/scripts/launch.sh        # QA_PORT=8788 by default
+```
+
+- Builds `web/dist`, then starts `qa/e2e/server.ts` in the background. It writes `qa/runs/serve-<port>/pid` and `server.log`.
+- Ready when it prints `fake-mode tutor on http://127.0.0.1:8788 (dataDir …)`. The script waits for that line and
+  for `/api/health`.
+- An empty data dir is fine: every launch makes a fresh temp dataDir and seeds it.
+- The seed is 12 attempts over 3 days, 6 usage rows, and child name `测试宝贝`.
+- It refuses to start if the port already answers. Never drive an instance this run did not start.
+- Teardown: see Cleanup.
+
+Journeys (`npm run verify:e2e`) boot their own instance through Playwright's `webServer` and stop it afterwards. Use
+`launch.sh` when you want to drive by hand (Claude in Chrome) or reuse one instance (`QA_REUSE=1`).
+
+## Doctor
+
+```sh
+.claude/skills/verify-tutor/scripts/doctor.sh        # read-only; exit 0 = worth driving
+```
+
+Checks:
+- the port's listener is the pid `launch.sh` wrote;
+- `/api/health` answers;
+- `/api/settings` shows the synthetic child `测试宝贝`, so this is not the real app;
+- `/check` serves the web app;
+- the dataDir is a temp dir that exists;
+- `web/dist` is newer than the last `web/` or `shared/` commit.
+
+Run it first whenever anything looks off.
+
+## Drive
+
+Scripted journeys (Playwright, `channel: 'chrome'`, so no browser download):
+
+```sh
+npm run verify:e2e                                   # builds web, boots a fresh fake server, runs every journey
+npm run verify:e2e -- --grep J1 --headed             # one journey, visible
+QA_REUSE=1 npm run verify:e2e -w @tutor/qa -- --grep J1   # drive the instance launch.sh started
+```
+
+- Journeys live in `qa/e2e/journeys/<id>-*.spec.ts`; shared helpers are in `qa/e2e/journeys/steps.ts`.
+- Wrap each user action in `step(page, info, n, name, body)`, which screenshots after the step.
+- Collect `consoleErrors(page)` and end with `expect(errors).toEqual([])`.
+- Viewport is iPad 820×1180 for child pages. Parent pages use 1440×900 and the phone check uses 390 wide; add those
+  per journey when you need them.
+- Use roles and visible text: `getByRole('button', { name: '开始检查' })`, the photo input `input[type=file]:not([capture])`
+  (从相册选), and item cards `.items .it` with state classes `unsure` / `ok` / `bad` / `blank`.
+- Photos: synthetic sheets only, from `qa/fixtures/images/sheet-{1,2,3}.png`. Each has a scripted reply in
+  `qa/fixtures/replies/` that matches by hash or pixel size.
+- By hand: launch, doctor, then drive `http://127.0.0.1:8788` with Claude in Chrome. Capture a screenshot per action.
+
+## Evidence
+
+Output goes to `qa/runs/<time>-<sha>-e2e/`, which is git-ignored, outlives cleanup, and is named after the commit it proves:
+- `journeys/<test>/NN-<step>.png`: a full-page screenshot after each step;
+- `video.webm`, `trace.zip` (`npx playwright show-trace <path>`);
+- `test-finished-1.png`;
+- `e2e.json`.
+
+Proof standards:
+- Use the real user path: file input, buttons, visible text. No internal setters or test-only routes.
+- Capture the action and the resulting state, for example the readings before confirming and the marks after it.
+- Check side effects next to the screen, for example an attempt saved or a trace row. Say which.
+- The console must be clean. A journey that passes with errors in the console has not passed.
+- A journey that never failed proves nothing. When you add one, break the behaviour it guards once (rebuild!), show
+  it go red, then restore.
+- Only providers are faked, and only at the `AppDeps` boundary (QD2). Prompts, parsing and the calculator are real.
+
+## Cleanup
+
+```sh
+.claude/skills/verify-tutor/scripts/cleanup.sh
+```
+
+- Stops the pid `launch.sh` wrote, by pid and never by name. It sends TERM first, then KILL after 10 s.
+- Confirms the port is free and the temp dataDir is gone (the server removes it on TERM).
+- Lists the kept evidence folders and never deletes `qa/runs/*`.
+- Run it after every failed attempt too.
+
+## Helpers
+
+All of them are in `.claude/skills/verify-tutor/scripts/`, executable, and use `QA_PORT` (default 8788):
+
+| Script | Does |
+|---|---|
+| `launch.sh` | build web, start the fake server in the background, wait until ready |
+| `doctor.sh` | read-only health and identity check; exit 0 = drive it |
+| `cleanup.sh` | stop what launch.sh started, check port and dataDir, keep evidence |
+| `prove.sh [grep]` | launch → doctor → journey (default J1) → cleanup → check video, trace and screenshots survived |
+
+Re-run `prove.sh` after changing this skill. A skill that was never run end to end is only a draft.

@@ -31,6 +31,16 @@ describe('bootFakeServer: the real app on scripted providers (QD2)', () => {
     } finally { await s.close(); }
   });
 
+  it('/api/explain answers from the scripted explain reply (so 听讲解 works offline)', async () => {
+    const s = await bootFakeServer({ env: {}, now });
+    try {
+      const payload = { worksheetId: 'w1', subject: 'math', items: [{ question: '7 + 6 =', student: '12', correct: '13' }] };
+      const res = await s.app.inject({ method: 'POST', url: '/api/explain', headers: host, payload });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().items[0].explain_zh).toMatch(/凑成 10/);
+    } finally { await s.close(); }
+  });
+
   it('serves the seeded history and follows the grading model chosen in settings', async () => {
     const s = await bootFakeServer({ env: {}, now });
     try {
