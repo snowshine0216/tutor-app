@@ -1,12 +1,12 @@
-commit: 143231c24e7e785c9e618807979b27ec652b3ba5
+commit: e1a9a02bbdd4b28ef2ca9861c2478c86c05bb3ee
 dirty: false
-at: 2026-12-11T05:41:10.805Z
+at: 2026-12-11T05:48:12.593Z
 command: npm run -s merge:safe -- 2 --dry-run
 exit: 1
 ---
 # merge:safe PR #2: NEEDS THE PARENT
 tasks: T37; files: 100
 - PR #2 is MERGED, not open
-- check out the PR head 6374c033553248bf693734633c1c8e8dea2e0bb5 first (local HEAD is 143231c24e7e785c9e618807979b27ec652b3ba5)
+- check out the PR head 6374c033553248bf693734633c1c8e8dea2e0bb5 first (local HEAD is e1a9a02bbdd4b28ef2ca9861c2478c86c05bb3ee)
 - T37 is not proven: no evidence file qa/evidence/T37.yaml
 - the PR lists 100 files, so GitHub may have cut the list; the parent merges it
