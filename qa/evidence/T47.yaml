@@ -41,4 +41,5 @@ acs:
   - id: H1
     text: the parent reviews the guard change (manifestEntries in qa/src/guard.ts, used by qa/src/hooks/pre-commit.ts) that lets synthetic audio be committed
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-11 guard change reviewed (manifestEntries, MANIFEST files for synthetic audio)"

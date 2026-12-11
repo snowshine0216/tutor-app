@@ -79,7 +79,7 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Built: the mic fixture is `qa/e2e/journeys/mic.ts` (not `fixtures/`). Child lines are macOS TTS WAVs (`qa/fixtures/make-audio.py`, deterministic) listed in
     `qa/fixtures/audio/MANIFEST.json` under `files`; S1 now reads `files` as well as `images` (harness change, so H1 below). The fake voice picks its script by the length of the first line.
   - Red checks: relay `tools?.flush()` removed → J4 fails at step 5; the runner's help-question check disabled → J5 fails at step 3. J4/J5 repeated 5× green.
-  - Evidence: qa/evidence/T47.yaml. Open for the parent: H1 (review the S1 `files` change).
+  - Evidence: qa/evidence/T47.yaml. H1 signed by the parent (2026-12-11).
 - [ ] **T48 C6 coverage + e2e in `verify`** (S)
   - C6: every nav tab and `/api` / `/ws` route appears in the feature index; `verify` runs the journeys.
   - Accept: C6 fails on an unmapped route (unit); full `verify` < 5 min, report links screenshots and videos (api).
