@@ -1,6 +1,6 @@
 // Pure: grading eval metrics per model × effort over every case and repeat (docs/SPEC-qa.md Rule 4), weighted by harm:
 // a silent misread (wrong, and sure enough to skip "我看到你写的是…，对吗？") is the worst outcome for her.
-import { CONFIRM_BELOW, needsConfirm } from '@tutor/shared';
+import { CONFIRM_BELOW, needsConfirm, pairItems } from '@tutor/shared';
 import { readingKey } from '../../../backend/src/lab/compare';
 import type { Truth } from './truth';
 
@@ -22,7 +22,6 @@ export type Metrics = {
 };
 
 const EFFORT_ORDER = ['off', 'low', 'medium', 'high'];
-const key = (n: number | undefined, part?: string) => `${n ?? '?'}|${part ?? ''}`;
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 const ratio = (a: number, b: number) => (b ? a / b : 0);
 
@@ -33,16 +32,9 @@ export const percentile = (xs: readonly number[], p: number): number => {
 
 type RunScore = { blanks: number; correct: number; silent: number; guessed: number; extra: number; missed: number; doubtful: number; read: number };
 
-// Each truth blank with the reading it is scored against. A blank with a part (算式 / 答) matches by n + part. A Lab
-// label has no parts: it is one model's item list in order (web/src/lab/view.ts truthFromColumn), so the two steps of
-// a question are two blanks with the same n, matched by n and their order among the items with that n.
-const ordinal = (xs: readonly { n?: number }[], i: number) => xs.slice(0, i).filter((p) => p.n === xs[i].n).length;
-const pair = (t: EvalTruth, items: readonly Reading[]) => {
-  const byPart = t.items.some((b) => b.part);
-  const keyOf = (xs: readonly { n?: number; part?: string }[], i: number) => (byPart ? key(xs[i].n, xs[i].part) : `${xs[i].n ?? '?'}#${ordinal(xs, i)}`);
-  const got = new Map(items.map((it, i) => [keyOf(items, i), it] as const));
-  return t.items.map((b, i) => ({ b, it: got.get(keyOf(t.items, i)) }));
-};
+// Each truth blank with the reading it is scored against, by the app's own rule (shared/src/items.ts): by n + part when
+// the truth names its steps, else by n and order, as a Lab label (one model's item list) is (T51b).
+const pair = (t: EvalTruth, items: readonly Reading[]) => pairItems(t.items, items).map(({ expected, reading }) => ({ b: expected, it: reading }));
 
 const scoreRun = (t: EvalTruth, r: CaseRun): RunScore => {
   const items = r.ok ? r.items : [];

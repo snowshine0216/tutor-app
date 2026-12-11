@@ -85,6 +85,13 @@ describe('Lab fixtures and accuracy (T11)', () => {
     const stats = (await app.inject({ method: 'GET', url: '/api/lab/stats' })).json().stats;
     expect(stats.map((s: { model: string; accuracy: number }) => [s.model, s.accuracy])).toEqual([['deepseek-flash', 0], ['qwen3.8-flash', 1]]);
   });
+  it('T51b: a saved label keeps the name of each step of a word problem', async () => {
+    const { app } = await tmpSetup();
+    const steps = [{ n: 1, part: '算式', question: 'q', answer: '15-6=9' }, { n: 1, part: '答', question: 'q', answer: '9' }];
+    expect((await app.inject({ method: 'POST', url: '/api/lab/fixtures', payload: { image: 'AAA', truth: steps } })).statusCode).toBe(200);
+    const [f] = (await app.inject({ method: 'GET', url: '/api/lab/fixtures' })).json().fixtures;
+    expect(f.truth.map((t: { part?: string }) => t.part)).toEqual(['算式', '答']);
+  });
   it('404 for an unknown fixture; 400 with neither image nor fixtureId; delete works', async () => {
     const { app } = await tmpSetup();
     expect((await app.inject({ method: 'POST', url: '/api/lab/run', payload: { fixtureId: 'nope', runs } })).statusCode).toBe(404);

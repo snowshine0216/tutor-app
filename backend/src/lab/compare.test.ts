@@ -25,6 +25,12 @@ describe('disagreements across Lab columns', () => {
     const b = { ok: true, items: [item(1, '8+6=', '13')] };
     expect(disagreements([a, b])).toEqual([1]);
   });
+  it('T51b: compares a word problem step by step (the 算式 rows of two models, then their 答 rows)', () => {
+    const a = { ok: true, items: [item(1, 'q', '15-6=9'), item(1, 'q', '9'), item(2, 'r', '5')] };
+    const b = { ok: true, items: [item(1, 'q', '15-7=9'), item(1, 'q', '9'), item(2, 'r', '5')] }; // the 算式 differs, the 答 agrees
+    expect(disagreements([a, b])).toEqual([1]);
+    expect(disagreements([a, { ok: true, items: [item(1, 'q', '15-6=9'), item(1, 'q', '9'), item(2, 'r', '5')] }])).toEqual([]);
+  });
   it('flags items one column missed, numbering by position when n is absent', () => {
     const a = { ok: true, items: [{ question: 'x', student_answer: '1' }, { question: 'y', student_answer: '2' }] };
     const b = { ok: true, items: [{ question: 'x', student_answer: '1' }] };

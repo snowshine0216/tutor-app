@@ -22,7 +22,7 @@ const runBody = z.object({
   fixtureId: z.string().optional(),
   runs: z.array(choice).min(1).max(8),
 }).refine((b) => b.image || b.fixtureId, { message: 'image or fixtureId is required' });
-const truthItem = z.object({ n: z.number().int(), question: z.string().optional(), answer: z.string() });
+const truthItem = z.object({ n: z.number().int(), part: z.string().max(20).optional(), question: z.string().optional(), answer: z.string() });
 const fixtureBody = z.object({
   image: z.string().min(1), mime: z.string().default('image/jpeg'), subject,
   truth: z.array(truthItem).min(1).max(30), note: z.string().max(200).optional(),

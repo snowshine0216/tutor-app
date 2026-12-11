@@ -27,6 +27,15 @@ describe('itemRows lines up items by number across columns', () => {
   });
 });
 
+describe('T51b: itemRows gives each step of a word problem its own row', () => {
+  it('lines up the 算式 rows and the 答 rows of two models, named by step', () => {
+    const step = (part: string, a: string) => ({ n: 1, part, question: 'q', student_answer: a });
+    const rows = itemRows([{ ok: true, items: [step('算式', '15-6=9'), step('答', '9')] }, { ok: true, items: [step('算式', '15-6=9'), step('答', '8')] }] as never);
+    expect(rows.map((r) => [r.key, r.n, r.part])).toEqual([['1', 1, '算式'], ['1.2', 1, '答']]);
+    expect(rows[1].cells.map((c) => c?.student_answer)).toEqual(['9', '8']);
+  });
+});
+
 describe('formatting', () => {
   it('shows USD costs in both currencies', () => expect(fmtCost(0.0014, 'USD', 7.1)).toBe('$0.00140 · ¥0.0099'));
   it('shows CNY costs in both currencies', () => expect(fmtCost(0.71, 'CNY', 7.1)).toBe('¥0.7100 · $0.10000'));
@@ -41,8 +50,16 @@ describe('ground truth editing', () => {
   it('truthFromColumn of a failed column is empty', () => expect(truthFromColumn({ ok: false } as never)).toEqual([]));
   it('setAnswer replaces one answer without mutating', () => {
     const t = [{ n: 1, answer: '12' }, { n: 2, answer: '>' }];
-    expect(setAnswer(t, 2, '<')).toEqual([{ n: 1, answer: '12' }, { n: 2, answer: '<' }]);
+    expect(setAnswer(t, 1, '<')).toEqual([{ n: 1, answer: '12' }, { n: 2, answer: '<' }]);
     expect(t[1].answer).toBe('>');
+  });
+  it('T51b: editing one step of a word problem leaves the other step alone', () => {
+    const t = [{ n: 1, part: '算式', answer: '15-6=9' }, { n: 1, part: '答', answer: '8' }];
+    expect(setAnswer(t, 1, '9')).toEqual([{ n: 1, part: '算式', answer: '15-6=9' }, { n: 1, part: '答', answer: '9' }]);
+  });
+  it('T51b: truthFromColumn keeps each step\'s name, so the label is matched by step', () => {
+    const steps = { ok: true, items: [{ n: 1, part: '算式', question: 'q', student_answer: '15-6=9' }, { n: 1, part: '答', question: 'q', student_answer: '9' }] };
+    expect(truthFromColumn(steps as never).map((t) => t.part)).toEqual(['算式', '答']);
   });
   it('fmtPct rounds to whole percent', () => expect(fmtPct(0.666)).toBe('67%'));
 });

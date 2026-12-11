@@ -1,22 +1,24 @@
 // Pure: score a model's readings against the parent's ground truth, and aggregate fixture runs.
+import { pairItems } from '@tutor/shared';
 import { readingKey } from './compare';
 
-export type TruthItem = { n: number; question?: string; answer: string };
-type Reading = { n?: number; question?: string; student_answer: string };
-export type ItemScore = { n: number; expected: string; got: string | null; ok: boolean };
+export type TruthItem = { n: number; part?: string; question?: string; answer: string };
+type Reading = { n?: number; part?: string; question?: string; student_answer: string };
+export type ItemScore = { key: string; n: number; part?: string; expected: string; got: string | null; ok: boolean };
 export type RunScore = { correct: number; total: number; accuracy: number; extra: number; items: ItemScore[] };
 
+// The steps of a word problem share n, so items are paired by step (shared/src/items.ts), not by n alone (T51b).
 export const scoreRun = (truth: readonly TruthItem[], items: readonly Reading[]): RunScore => {
-  const got = new Map(items.map((it, i) => [it.n ?? i + 1, it.student_answer] as const));
-  const scored = truth.map((t) => {
-    const g = got.get(t.n) ?? null;
-    return { n: t.n, expected: t.answer, got: g, ok: g !== null && readingKey(g) === readingKey(t.answer) };
+  const pairs = pairItems(truth, items);
+  const scored = pairs.map(({ key, expected: t, reading }): ItemScore => {
+    const g = reading?.student_answer ?? null;
+    return { key, n: t.n, ...(t.part ? { part: t.part } : {}), expected: t.answer, got: g, ok: g !== null && readingKey(g) === readingKey(t.answer) };
   });
   const correct = scored.filter((s) => s.ok).length;
-  const known = new Set(truth.map((t) => t.n));
+  const used = new Set(pairs.map((p) => p.reading));
   return {
     correct, total: truth.length, accuracy: truth.length ? correct / truth.length : 0,
-    extra: [...got.keys()].filter((n) => !known.has(n)).length, items: scored,
+    extra: items.filter((it) => !used.has(it)).length, items: scored,
   };
 };
 

@@ -13,15 +13,23 @@ describe('scoreRun (normalized exact match per item)', () => {
     const s = scoreRun(truth, [read(1, '12'), read(2, '13'), read(3, 'apple'), read(4, '<')]);
     expect(s.correct).toBe(3);
     expect(s.accuracy).toBe(0.75);
-    expect(s.items[3]).toEqual({ n: 4, expected: '>', got: '<', ok: false });
+    expect(s.items[3]).toEqual({ key: '4', n: 4, expected: '>', got: '<', ok: false });
   });
   it('item count mismatch: missing items count wrong, extra items are counted separately', () => {
     const s = scoreRun(truth, [read(1, '12'), read(2, '13'), read(9, 'x'), read(10, 'y')]);
     expect(s).toMatchObject({ correct: 2, total: 4, accuracy: 0.5, extra: 2 });
-    expect(s.items[2]).toEqual({ n: 3, expected: 'Apple.', got: null, ok: false });
+    expect(s.items[2]).toEqual({ key: '3', n: 3, expected: 'Apple.', got: null, ok: false });
   });
   it('items without n are matched by position', () => {
     expect(scoreRun([{ n: 1, answer: '5' }], [{ question: 'q', student_answer: '5' }]).accuracy).toBe(1);
+  });
+  it('T51b: the two steps of a word problem are scored apart (算式 against 算式, 答 against 答), not both against the last', () => {
+    const steps = [{ n: 1, question: 'q', part: '算式', student_answer: '15-6=9' }, { n: 1, question: 'q', part: '答', student_answer: '8' }];
+    const older = scoreRun([{ n: 1, answer: '15-6=9' }, { n: 1, answer: '9' }], steps); // a label saved before parts were kept
+    expect(older.items.map((i) => [i.key, i.got, i.ok])).toEqual([['1', '15-6=9', true], ['1.2', '8', false]]);
+    const named = scoreRun([{ n: 1, part: '答', answer: '9' }, { n: 1, part: '算式', answer: '15-6=9' }], steps);
+    expect(named.items.map((i) => [i.part, i.got, i.ok])).toEqual([['答', '8', false], ['算式', '15-6=9', true]]);
+    expect(named).toMatchObject({ correct: 1, total: 2, extra: 0 });
   });
   it('an empty truth scores 0 of 0 with accuracy 0', () => {
     expect(scoreRun([], [])).toMatchObject({ correct: 0, total: 0, accuracy: 0 });
