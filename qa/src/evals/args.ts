@@ -36,7 +36,7 @@ export const parseEvalArgs = (argv: readonly string[]): EvalArgs => {
   })();
   const { values: v, positionals } = parsed;
   const suite = positionals[0] ?? 'grading';
-  if (suite === 'practice') fail('the practice eval comes with T53');
+  if (suite === 'practice') fail('practice has its own arguments (parsePracticeArgs, T53)');
   if (suite !== 'grading') fail(`unknown suite ${suite}`);
   return {
     suite: 'grading',

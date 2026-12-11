@@ -166,10 +166,20 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - DeepSeek low reads ○ answers (>, <, =) as "" at confidence 0.85–1 (s03 in 2 of 3 repeats), so she is never asked.
   - Options: a prompt rule for ○, or the calculator marking a blank ○ reading as unsure (deterministic, free to test).
   - Accept: a unit test on the chosen seam; a live synthetic run shows DeepSeek's silent misreads on s03 gone (eval).
-- [ ] **T53 Practice + explain eval** (M)
+- [ ] **T53 Practice + explain eval** (M) — split 2026-12-11 into T53a (free) and T53b (judge, needs H2 and a live run)
   - Deterministic checks (6 questions, levels non-decreasing, answer == calculator, Grade 1 range, skill, no duplicates, tip examples); rubric judge (different family from the generator); calibration vs H2 labels.
   - Accept: deterministic checks unit-tested (unit); judge agreement reported; gate only if ≥ 80 % (eval).
   - Files: `qa/src/evals/{practice,explain,judge}.ts(+tests)`, `qa/evals/practice/rubric.md`.
+- [x] **T53a Practice + explain deterministic checks** (S)
+  - `npm run eval -- practice`: replay of the app's own practice/explain calls (read-only) or a live run's replies; live
+    asks the practice model for every skill × K sets and explains the synthetic sheets' wrong answers (parent runs it).
+  - Checks also: three choices for English/语文, a hint that gives the answer (practice and explain), answer-first,
+    ends with the answer, 3–6 sentences, sentences ≤ 30 characters (● dots not counted).
+  - First replay (13 of her app's calls): **25 of 36 practice hints give the answer** ("8-4=4，4 分成 2 和 2，给 2 个");
+    explanations: 1 of 7 clean (long or too many sentences). Evidence: qa/evidence/T53a.yaml.
+- [ ] **T53b Rubric judge + calibration** (M) — needs H2 labels and a live run
+  - Judge from the other family (practice by DeepSeek → Qwen judges), rubric `qa/evals/practice/rubric.md`, agreement
+    with ~20 parent labels; gate only if agreement ≥ 80 %.
 - **Checkpoint P3:** baselines + compare shown failing on the doctored replay (eval); fresh-context review (review).
   - Baselines committed by the parent (c5faeda); doctored replays fail, undoctored passes: qa/evidence/logs/T52-p3-doctored-replay.txt. Fresh-context review still to do (after T53).
 

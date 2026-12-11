@@ -93,4 +93,6 @@ const main = async () => {
   if (out.stopped) process.exit(1);
 };
 
-await main().catch((e: Error) => stop(e.message));
+// `npm run eval -- practice …` has its own arguments and runner (T53).
+if (process.argv[2] === 'practice') await import('./practice-run').then((m) => m.runPractice(process.argv.slice(2))).catch((e: Error) => stop(e.message));
+else await main().catch((e: Error) => stop(e.message));

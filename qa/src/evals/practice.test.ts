@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { checkPractice, rangeCap, type PracticeSource } from './practice';
+
+const item = (level: number, expr: string, answer: string | number, over: Record<string, unknown> = {}) =>
+  ({ level, q_zh: `第${level}题 ${expr} = ___`, q_en: '', answer, check: { kind: 'arith', expr }, choices: [], hint_zh: '先数一数。', ...over });
+const GOOD = [item(1, '9+2', 11), item(2, '8+3', 11), item(3, '7+5', 12), item(4, '9+6', 15), item(5, '8+7', 15), item(6, '9+9', 18)];
+const TIP = { zh: '凑十法：先凑成 10。', examples: ['9 + 4 → 9 + 1 = 10，10 + 3 = 13'], mistake: '9 + 4 = 12 忘了加 3' };
+const reply = (items: unknown[], tip: unknown = TIP) => JSON.stringify({ tip, items });
+const SRC: PracticeSource = { subject: 'math', skill: '20以内的进位加法' };
+const checks = (raw: string, src = SRC) => checkPractice(src, raw).findings.map((f) => f.check);
+
+describe('checkPractice: the deterministic checks of one practice set (docs/SPEC-qa.md Rule 2, T53)', () => {
+  it('a good set has six questions and no findings', () => {
+    const r = checkPractice(SRC, reply(GOOD));
+    expect(r.items).toHaveLength(6);
+    expect(r.findings).toEqual([]);
+  });
+
+  it('a reply that is not JSON is one finding, not a crash', () => {
+    expect(checks('sorry, I cannot')).toEqual(['unparsed']);
+  });
+
+  it('counts the questions she gets: fewer than six usable is a finding', () => {
+    expect(checks(reply(GOOD.slice(0, 5)))).toEqual(['count']);
+  });
+
+  it('D14: a question whose answer key disagrees with the calculator is dropped and named', () => {
+    const r = checkPractice(SRC, reply([...GOOD.slice(0, 5), item(6, '9+9', 17)]));
+    expect(r.findings.map((f) => f.check).sort()).toEqual(['calculator', 'count']);
+    expect(r.findings.find((f) => f.check === 'calculator')?.detail).toMatch(/q6.*17.*18/);
+  });
+
+  it('a maths answer the calculator cannot check is a finding', () => {
+    expect(checks(reply([...GOOD.slice(0, 5), item(6, '', 18, { check: { kind: 'none' } })]))).toEqual(['unchecked']);
+  });
+
+  it('levels never go down and stay within 1–6', () => {
+    expect(checks(reply([GOOD[0], GOOD[2], GOOD[1], ...GOOD.slice(3)]))).toEqual(['levels']);
+    expect(checks(reply([...GOOD.slice(0, 5), item(7, '9+9', 18)]))).toEqual(['levels']);
+  });
+
+  it('numbers stay within the range the skill names (20以内 → 20; Grade 1 at most 100)', () => {
+    expect(checks(reply([...GOOD.slice(0, 5), item(6, '19+8', 27)]))).toEqual(['range']);
+    expect(rangeCap('5以内的加减法')).toBe(5);
+    expect(rangeCap('6～10的认识和加减法')).toBe(10);
+    expect(rangeCap('100以内的加减法')).toBe(100);
+    expect(rangeCap('猜数游戏（按条件找数）')).toBe(100);
+  });
+
+  it('skill: most questions of an addition, subtraction or comparison skill use its operation', () => {
+    const minus = GOOD.map((x, k) => (k < 3 ? item(x.level, '15-6', 9) : x));
+    expect(checks(reply(minus))).toEqual(['skill']);
+    expect(checks(reply(GOOD), { subject: 'math', skill: '20以内的退位减法' })).toEqual(['skill']);
+  });
+
+  it('no two questions are the same (spaces and punctuation ignored)', () => {
+    expect(checks(reply([...GOOD.slice(0, 5), { ...GOOD[4], level: 6 }]))).toEqual(['duplicate']);
+  });
+
+  it('the printed tip: missing, or a worked example the calculator rejects, is a finding', () => {
+    expect(checks(reply(GOOD, null))).toEqual(['tip']);
+    expect(checks(reply(GOOD, { ...TIP, examples: ['9 + 4 = 12'] }))).toEqual(['tip']);
+  });
+
+  it('English and 语文 questions have three choices, one of them the answer', () => {
+    const en = (choices: string[]) => ({ level: 1, q_zh: '红色', q_en: 'Which is red?', answer: 'red', choices });
+    const src: PracticeSource = { subject: 'english', skill: '颜色 Colours' };
+    const six = (x: object) => [1, 2, 3, 4, 5, 6].map((level) => ({ ...x, level, q_en: `Q${level}` }));
+    expect(checks(reply(six(en(['red', 'blue', 'green']))), src)).toEqual([]);
+    expect(checks(reply(six(en(['blue', 'green']))), src)).toEqual(Array(6).fill('choices'));
+  });
+
+  it('a hint shown after a wrong answer must not give the answer away', () => {
+    const r = checkPractice(SRC, reply([...GOOD.slice(0, 5), item(6, '9+9', 18, { hint_zh: '9+9=18，所以是 18。' })]));
+    expect(r.findings.map((f) => f.check)).toEqual(['hint-answer']);
+    expect(checks(reply([...GOOD.slice(0, 5), item(6, '9+9', 18, { hint_zh: '先算 9+1=10，再加 8。' })]))).toEqual([]);
+  });
+});

@@ -31,3 +31,20 @@ changes says so and is not accepted as evidence. Commit first, then run `verify`
 - `src/report.ts`: pure report builder; `src/journeys.ts`: journey rows from Playwright's JSON; `src/verify.ts`: the runner;
   `src/steps.ts`: the gate's steps.
 - `runs/`: git-ignored run output. `runs/latest` holds the path of the last run.
+
+## Evals (model quality; docs/SPEC-qa.md Rule 2)
+
+```
+npm run eval -- grading                       # free: the committed synthetic replies through today's parse + calculator
+npm run eval -- grading --set real --data <dataDir>   # free: her labelled Lab photos' recorded runs (read-only)
+npm run eval:compare -- qa/runs/<run>/eval.json       # against qa/evals/baselines/ under qa/src/evals/gates.ts
+npm run eval -- practice --data <dataDir>     # free: the app's own practice and explain calls, deterministic checks (T53)
+npm run eval -- practice --from qa/runs/<run>/replies.json   # free: a live practice run, re-checked
+ALLOW_SPEND=1 npm run eval -- practice --mode live --skills all --sets 3 --budget 2   # costs money: the parent runs it
+```
+
+Practice checks (report only, no gate yet): six questions, levels never go down, every answer equals the calculator's,
+numbers within the skill's range, the skill's operation, no duplicates, a printable tip with true examples, three
+choices for English and 语文, and a hint that does not give the answer. Explanation checks: 3–6 short sentences (● dots
+not counted), every calculation true, the answer not in the first sentence but at the end, a hint without the answer.
+Reports of the real set quote her homework: they stay in `qa/runs/` (git-ignored); evidence logs keep the table only.
