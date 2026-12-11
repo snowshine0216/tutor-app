@@ -1,0 +1,41 @@
+// Pure: compare an eval run's metrics with the committed baseline under the spec's gates (docs/SPEC-qa.md Rule 4).
+// The thresholds come in as `gates`; the real ones live in qa/src/evals/gates.ts, which only the parent commits (S4).
+import type { Metrics } from './metrics';
+
+export type Gates = {
+  /** Largest allowed fall in reading accuracy, as a fraction (0.03 = 3 points; the measured noise band). */
+  accuracyDrop: number;
+  /** Largest allowed rise in the silent misread rate (0: it must not rise at all). */
+  silentMisreadRise: number;
+  /** Cut-off questions a run may guess (0: never guess, D15/R6). */
+  guessedSkipped: number;
+  /** A rise in the confirm rate beyond this only warns (too many "对吗？" annoy a 7-year-old). */
+  confirmRateRise: number;
+};
+export type Comparison = { ok: boolean; failures: string[]; warnings: string[] };
+
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+const points = (x: number) => `${(x * 100).toFixed(1)} points`;
+const idOf = (m: Metrics) => `${m.model}/${m.effort}`;
+
+const failuresOf = (now: Metrics, base: Metrics, g: Gates): string[] => [
+  ...(now.silentMisreadRate > base.silentMisreadRate + g.silentMisreadRise
+    ? [`${idOf(now)}: silent misreads rose from ${pct(base.silentMisreadRate)} to ${pct(now.silentMisreadRate)} (a wrong reading she is never asked about)`] : []),
+  ...(base.accuracy - now.accuracy > g.accuracyDrop
+    ? [`${idOf(now)}: accuracy fell from ${pct(base.accuracy)} to ${pct(now.accuracy)}, more than ${points(g.accuracyDrop)}`] : []),
+  ...(now.guessedSkipped > g.guessedSkipped ? [`${idOf(now)}: guessed ${now.guessedSkipped} cut-off question(s) instead of skipping them`] : []),
+];
+
+const warningsOf = (now: Metrics, base: Metrics, g: Gates): string[] =>
+  now.confirmRate - base.confirmRate > g.confirmRateRise
+    ? [`${idOf(now)}: confirm rate rose from ${pct(base.confirmRate)} to ${pct(now.confirmRate)}`] : [];
+
+export const compare = (current: readonly Metrics[], baseline: readonly Metrics[], gates: Gates): Comparison => {
+  const results = current.map((now) => {
+    const base = baseline.find((b) => idOf(b) === idOf(now));
+    if (!base) return { failures: [`${idOf(now)}: no baseline to compare with; record one first (T52)`], warnings: [] };
+    return { failures: failuresOf(now, base, gates), warnings: warningsOf(now, base, gates) };
+  });
+  const failures = results.flatMap((r) => r.failures);
+  return { ok: failures.length === 0, failures, warnings: results.flatMap((r) => r.warnings) };
+};
