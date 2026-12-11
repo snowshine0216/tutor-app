@@ -112,3 +112,29 @@ them in one pass.
 - **Determinism is tested, not assumed.** The set test runs the generator into a temp folder and compares bytes with the committed set.
   It needs python3, Pillow and the macOS Chinese fonts (the family Mac); without them it fails, by design, rather than skipping.
 
+## Checkpoint P2 review (2026-12-11): 12 findings → T48b
+
+A fresh-context reviewer read the P2 diff with no access to my conclusions. It confirmed four findings by running the real
+functions on edge inputs.
+
+- **#3 (fixed) I reported something false.** The T47 lessons said the WAVs went through the pre-commit hook. They never did:
+  `.gitignore` has `*.wav`, so `git add -A` skipped them silently and J4/J5 would fail on any fresh checkout. A narrow exception now
+  admits `qa/fixtures/audio/*.wav` only; S1 still checks each against the MANIFEST (an unlisted WAV was refused when re-tested).
+  Lesson: "the hook accepted it" proves nothing about a file that was never staged; check `git ls-files`.
+- **#1 (fixed) ui evidence was any existing file.** `screenshot: package.json` passed. A ui AC now names a step of a journey that passed
+  in the verify run at HEAD (`journey: J4 :: 4 confirmed-by-voice`), the same rule as tests (R26).
+- **#2 (fixed) a focused or skipped journey passed verify.** `forbidOnly`, C7 over `.spec.ts` with `fixme`/`fail`, and verify fails the e2e
+  step unless every journey passed and every journey id in the map ran (red: J9 renamed → "J9 is in the verification map but did not run").
+- **#5 #11 (fixed) shared state.** `QA_REUSE` leaked into verify; verify now strips it and picks a free port. J7 puts the model back and
+  J8 removes its standard answers, so both repeat on one server.
+- **#6 (fixed) C6 was easy to satisfy.** Wildcards are refused (J9's `/api/usage/*` was hiding three routes, one of them called by no page);
+  routes are found with any receiver and quote style.
+- **#7 (fixed) stale logs ignored unnamed follow-ups.** A log is now judged against the task's whole diff. The old test had locked the bug in.
+- **#10 (fixed) J5's "nothing saved" could not fail.** It now asks its help question while item 2 of a checked sheet waits for an answer;
+  disabling the help check makes a fifth row appear (red), not just a different caption. A side lesson: an unconfirmed reading is never saved.
+- **J7** took the newest grade row, which could be J6's; it now looks for a row made after its own action.
+- **#12 (fixed)** doctor.sh now requires the dataDir to be under the system temp folder; two docs claimed a grading cache that is off by default.
+- **Open for the parent (T48b H2):** #4 the harness list (should `qa/e2e/`, `qa/fixtures/` and the skill need a human AC?), #8 task ids only
+  right after `type(scope):` (a passing mention of another task still ends a task's window), #9 a MANIFEST vouches for itself (a real
+  photo plus its hash in the MANIFEST would pass S1).
+
