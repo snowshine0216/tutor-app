@@ -49,3 +49,10 @@ them in one pass.
 - **T41 AC4 seen.** In a default-mode Claude session, `ALLOW_SPEND=1 npm run test:live -- qwen` showed the G5 permission prompt and the parent declined it. Run in the parent's own terminal earlier, the hook did not fire at all, because hooks only see Claude's tool calls. That run spent nothing because the worktree has no `.env`.
 - **Harness reviewed (option B).** The parent reviewed commands, merge rules, the commit door, the evidence gate and QD9/QD10 locally. The H1 ACs of T38–T43 carry the sign-off.
 - **How a sign-off is recorded (QD11).** A `parent: <date> <what was seen>` line goes under the human AC. The agent types it, so merge:safe never counts it, and T42d's own H1 (this rule) waits for the P1 PR.
+
+## T44 (2026-12-11): the first journey
+
+- **J1 was green on its first run, so it was broken on purpose.** `itemClass` was changed to never return `unsure`, the web app was rebuilt, and J1 failed at step 3 ("Expected: 1, Received: 0"). Then the code was restored. This was observed, not captured as a log: the mutation dirties the tree, and the log header would record that.
+- **The screenshots were read, not just counted.** `03-readings` shows item 2 (7 + 6, read as 12) in yellow. `05-explanation` shows the scripted explanation and its hint, so the explanation came from `/api/explain`, not from the grade reply.
+- **The doctor trusted a stale log.** After cleanup it reported the temp dataDir as "ok" from the old `server.log`. It now also checks that the folder exists.
+- **Recording video needs Playwright's ffmpeg** (1.4 MB, `npx playwright install ffmpeg`). Chrome itself is the installed one.

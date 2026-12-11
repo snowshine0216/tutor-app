@@ -45,10 +45,14 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Changed in the build: replies match by hash **or pixel size**, because `web/src/photo.ts` re-encodes every photo as JPEG (bytes change, size does not). Review #13 closed here: a fixture image must be listed with its sha256 in its folder's `MANIFEST.json`; more media types; pasted base64 images. `test:live` now uses `sheet-1.png` (it read a private file that no checkout has).
   - Accept: `/api/grade` on a synthetic image returns the scripted reply marked by the real `verify` (api); no network and no keys needed (unit: boot with empty env).
   - Files: `qa/e2e/{server,seed}.ts(+tests)`, `qa/fixtures/{replies,images}/`, `qa/fixtures/make-images.py`.
-- [ ] **T44 Playwright + `verify-tutor` skill + J1** (M)
+- [x] **T44 Playwright + `verify-tutor` skill + J1** (M)
   - `@playwright/test` (`channel: 'chrome'`); skill with Launch / Doctor / Drive / Evidence / Cleanup / Helpers (QD6); feature files index; J1 check math sheet incl. confirm step, at iPad 820×1180; screenshot per step, video, trace, console errors = 0. Prove the skill once end to end, and confirm the evidence survives cleanup.
   - Accept: J1 green with video (ui); console clean (ui); evidence present after cleanup (api).
   - Files: `qa/e2e/playwright.config.ts`, `qa/e2e/journeys/j1-check.spec.ts`, `.claude/skills/verify-tutor/{SKILL.md,features/README.md,features/j1-check.md}`.
+  - Built: `npm run verify:e2e` (builds web, boots a fresh fake server via Playwright `webServer`; `QA_REUSE=1` drives a launched one); output `qa/runs/<time>-<sha>-e2e/`.
+    Skill helpers `launch.sh`, `doctor.sh`, `cleanup.sh`, `prove.sh`. J1 also checks the side effect (`POST /api/attempts` → saved 5).
+    Added `qa/fixtures/replies/explain.json` so 听讲解 does a real `/api/explain` round trip offline. Playwright ffmpeg (1.4 MB) downloaded once for video.
+  - Evidence: qa/evidence/T44.yaml. H1 (parent watches the J1 video) is open.
 - [ ] **T45 J2 correct reading, J3 practice + print, J6 语文 help** (M)
   - Accept: each journey green with screenshots; J3 print = 2-page A4 PDF checked by page count (ui, api).
   - Files: `qa/e2e/journeys/{j2,j3,j6}*.spec.ts`, feature files.
