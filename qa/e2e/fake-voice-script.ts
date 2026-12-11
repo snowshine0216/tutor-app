@@ -40,14 +40,16 @@ export type Script = { name: string; minFirstMs: number; turns: readonly Turn[] 
 
 const firstToConfirm = (out: Out) => (out?.confirm_first as { id: number; read_as: string }[] | undefined)?.[0];
 
+const CHECK: Turn = {
+  child: '喵老师，帮我看看今天的数学作业，好不好呀？', tool: { name: 'check_homework' },
+  reply: (out) => { const c = firstToConfirm(out); return c ? `我看到第 ${c.id} 题你写的是 ${c.read_as}，对吗？` : String(out?.error ?? '我们一起看看这张作业吧。'); },
+};
+
 // The child's lines are qa/fixtures/audio/*.wav (make-audio.py); sheet-1.png reads item 2 as 12 at confidence 0.6.
 export const SCRIPTS: readonly Script[] = [
   {
     name: 'homework', minFirstMs: 2500, turns: [
-      {
-        child: '喵老师，帮我看看今天的数学作业，好不好呀？', tool: { name: 'check_homework' },
-        reply: (out) => { const c = firstToConfirm(out); return c ? `我看到第 ${c.id} 题你写的是 ${c.read_as}，对吗？` : String(out?.error ?? '我们一起看看这张作业吧。'); },
-      },
+      CHECK,
       {
         child: '是十三。', tool: { name: 'record_attempt', args: { source: 'homework', id: 2, answer: '13' } },
         reply: (out) => (out?.right ? '对啦，是 13！这张作业全对，真棒！' : '我们再一起看看这一题。'),
@@ -57,8 +59,10 @@ export const SCRIPTS: readonly Script[] = [
   {
     name: 'help', minFirstMs: 0, turns: [
       { child: '田字怎么写？', tool: { name: 'show_writing', args: { text: '田', kind: 'hanzi' } }, reply: () => '看屏幕，田字一共五笔：先写左边的竖，再写横折，然后中间的横和竖，最后封口的横。' },
+      CHECK,
+      // Asked while item 2 waits for her answer: if it were taken as one, it would be saved (P2 review #10).
       {
-        child: '这个字怎么读？', tool: { name: 'record_attempt', args: { source: 'homework', id: 1, answer: '这个字怎么读' } },
+        child: '这个字怎么读？', tool: { name: 'record_attempt', args: { source: 'homework', id: 2, answer: '这个字怎么读' } },
         reply: (out) => (out?.not_an_answer ? '这个字读 tián，田地的田。你跟我读一遍：tián。' : '我们先把题目读一读。'),
       },
     ],

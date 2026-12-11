@@ -64,10 +64,16 @@ describe('scriptedVoice: the voice model side of a Talk session', () => {
     expect(got.tools).toEqual([expect.objectContaining({ name: 'show_writing', args: { text: '田', kind: 'hanzi' } })]);
     session.sendRaw(toolResults([{ callId: got.tools[0].callId, output: { shown: true } }]));
     await settle();
-    say(wav('read.wav'));
-    session.sendRaw(toolResults([{ callId: got.tools[1].callId, output: { not_an_answer: true } }]));
+    say(wav('check.wav'));
+    expect(got.tools[1]).toMatchObject({ name: 'check_homework' });
+    session.sendRaw(toolResults([{ callId: got.tools[1].callId, output: { confirm_first: [{ id: 2, read_as: '12' }] } }]));
     await settle();
-    expect(got.bot[1]).toMatch(/tián/);
+    say(wav('read.wav'));
+    // P2 review #10: the help question is asked while item 2 of a checked sheet waits for an answer, so saving it would show.
+    expect(got.tools[2]).toMatchObject({ name: 'record_attempt', args: { source: 'homework', id: 2, answer: '这个字怎么读' } });
+    session.sendRaw(toolResults([{ callId: got.tools[2].callId, output: { not_an_answer: true } }]));
+    await settle();
+    expect(got.bot[2]).toMatch(/tián/);
   });
 
   it('a tool result for another call is ignored', async () => {

@@ -6,16 +6,23 @@ import { checkSheet, consoleErrors, MAC, step } from './steps';
 
 test.use(MAC);
 
-type Row = { purpose: string; model: string; ok: boolean };
+type Row = { ts: number; purpose: string; model: string; ok: boolean };
+
+// Put the default back, so the journey can run again on the same server (--repeat-each, QA_REUSE; P2 review #11).
+test.afterEach(async ({ request }) => {
+  await request.put('/api/settings', { data: { grading: { provider: 'qwen', effort: 'low' } } });
+});
 
 test('J7 parent switches the grading model: the next check uses it, and the call record shows it', async ({ page }, info) => {
   const errors = consoleErrors(page);
-  const lastGrade = async (): Promise<Row | undefined> =>
-    ((await (await page.request.get('/api/usage/calls?purpose=grade')).json()).rows as Row[])[0];
+  // The newest grade call made after `since`: an older row (J6's grade on the shared server) cannot pass for this one.
+  const gradeSince = async (since: number): Promise<Row | undefined> =>
+    ((await (await page.request.get('/api/usage/calls?purpose=grade')).json()).rows as Row[]).find((r) => r.ts >= since);
 
   await step(page, info, 1, 'graded-by-qwen', async () => {
+    const since = Date.now();
     await checkSheet(page, 'sheet-1.png');
-    expect(await lastGrade()).toMatchObject({ model: 'fake-qwen', ok: true }); // the default grading model
+    expect(await gradeSince(since)).toMatchObject({ model: 'fake-qwen', ok: true }); // the default grading model
   });
 
   const slot = page.getByRole('group', { name: '批改作业（看照片）' });
@@ -35,9 +42,10 @@ test('J7 parent switches the grading model: the next check uses it, and the call
   });
 
   await step(page, info, 4, 'graded-by-deepseek', async () => {
-    await checkSheet(page, 'sheet-2.png'); // a different photo: the same one would come from the grading cache
+    const since = Date.now();
+    await checkSheet(page, 'sheet-2.png'); // a different photo, so this check cannot be mistaken for step 1's
     await expect(page.getByText('答对 3 / 5 题')).toBeVisible();
-    expect(await lastGrade()).toMatchObject({ model: 'fake-deepseek', ok: true });
+    expect(await gradeSince(since)).toMatchObject({ model: 'fake-deepseek', ok: true });
   });
 
   await step(page, info, 5, 'call-record', async () => {

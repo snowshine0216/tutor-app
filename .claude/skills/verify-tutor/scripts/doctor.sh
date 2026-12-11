@@ -17,9 +17,14 @@ curl -fsS "$BASE/api/health" >/dev/null 2>&1 && ok "/api/health answers" || fail
 curl -fsS "$BASE/api/settings" 2>/dev/null | grep -q '测试宝贝' && ok "synthetic seed DB (child 测试宝贝)" || fail "not the synthetic seed: never drive the real app"
 curl -fsS "$BASE/check" 2>/dev/null | grep -q 'id="root"' && ok "web app served" || fail "web app not served: run npm run build, then launch again"
 dataDir=$(sed -n 's/.*(dataDir \(.*\)); Ctrl-C to stop$/\1/p' "$STATE/server.log" 2>/dev/null)
-case "$dataDir" in
-  "$ROOT"/*|'') fail "dataDir '${dataDir:-unknown}' is not a temp dir" ;;
-  *) [ -d "$dataDir" ] && ok "temp dataDir $dataDir" || fail "temp dataDir $dataDir does not exist (stale log?)" ;;
+# Under the system temp folder, resolved physically (/var to /private/var), not merely outside this repo: the real
+# app's data folder in another checkout is outside this repo too (P2 review #12).
+tmp=$(cd "${TMPDIR:-/tmp}" 2>/dev/null && pwd -P)
+real=$(cd "$dataDir" 2>/dev/null && pwd -P || true)
+case "$real" in
+  '') fail "dataDir '${dataDir:-unknown}' does not exist (stale log?)" ;;
+  "$tmp"/*|/private/tmp/*) ok "temp dataDir $real" ;;
+  *) fail "dataDir $real is not under the temp folder $tmp: never drive an instance with real data" ;;
 esac
 src=$(git -C "$ROOT" log -1 --format=%ct -- web/src shared/src)
 dist=$(stat -f %m "$ROOT/web/dist/index.html" 2>/dev/null || echo 0)

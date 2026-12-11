@@ -31,7 +31,8 @@ Preconditions:
 
 ## Gotchas
 
-- Re-checking the same photo comes from the grading cache (no model call), so use a different sheet after the switch.
+- The grading cache is off by default (`cacheGrading`), so the same photo would call the model again; a different sheet after the
+  switch keeps the two checks apart in the ledger. Find this journey's grade by `ts`, not by "newest row" (J6 grades on the same server).
 - The setting persists in the instance. J7 on a reused instance (`QA_REUSE=1`) starts at DeepSeek and fails its first check, so start fresh.
 - Fake models are named `fake-qwen` / `fake-deepseek` in records, while the dropdown shows the real labels.
 - Red check done: grading hard-wired to Qwen in `backend/src/settings/brain.ts` makes J7 fail at step 4.

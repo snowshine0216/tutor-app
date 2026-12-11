@@ -16,7 +16,8 @@ drives. Name each route exactly: wildcards are refused.
 
 ## Driving conventions
 
-- Start every journey from a fresh instance unless its preconditions say otherwise. A reused instance caches graded photos and keeps settings.
+- Start every journey from a fresh instance unless its preconditions say otherwise. A reused instance keeps settings, standard answers and saved attempts
+  (J7 and J8 clean up after themselves through the API, so they can repeat).
 - All journeys of one `verify:e2e` run share one server. Take expected counts from the API, not from the seed.
 - Nav tabs are `role="tab"` (`getByRole('tab', { name: '练一练' })`).
 - Prefer roles and visible Chinese labels (`开始检查`, `都对，开始批改`, `听讲解`) over CSS. Use CSS only for item state
