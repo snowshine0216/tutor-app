@@ -14,5 +14,6 @@ export const testDataDirCheck: Check = {
   run: (files) => files.filter((f) => isTest(f.path)).flatMap((f) => [
     ...serverFromLoadConfig(f),
     ...matchLines('C3', f, PATH_USE, `a test must not open, read or write backend/data: ${FIX}`),
+    ...matchLines('C3', f, /loadConfig\([^)]*\)\s*\.\s*dataDir\b/, `loadConfig().dataDir defaults to backend/data: ${FIX}`),
   ]).sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line),
 };

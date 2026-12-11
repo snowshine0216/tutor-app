@@ -26,7 +26,12 @@ describe('C8 commentCheck: no comments that rationalize a workaround', () => {
     expect(at(commentCheck.run(files))).toEqual(['backend/src/a.ts:1', 'backend/src/a.ts:2', 'backend/src/a.ts:3']);
   });
   it('allows the phrase when the comment cites a correction id, and ignores code and strings', () => {
-    expect(commentCheck.run([f('web/src/a.ts', '// for now the cache stays off (R7)', "const label = 'for now';")])).toEqual([]);
+    const ledger = f('CLAUDE.md', '| R7 | smoke | x | eval | planned: T49 |');
+    expect(commentCheck.run([ledger, f('web/src/a.ts', '// for now the cache stays off (R7)', "const label = 'for now';")])).toEqual([]);
+  });
+  it('review #14: the cited row must exist in the CLAUDE.md ledger', () => {
+    const ledger = f('CLAUDE.md', '| R7 | smoke | x | eval | planned: T49 |');
+    expect(at(commentCheck.run([ledger, f('web/src/a.ts', '// for now, see R99')]))).toEqual(['web/src/a.ts:1']);
   });
 });
 

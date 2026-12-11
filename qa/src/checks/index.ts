@@ -19,9 +19,15 @@ const isAllowed = (files: ReadonlyMap<string, string[]>, x: Finding) => {
   return [lines[x.line - 1], lines[x.line - 2]].some((l) => l !== undefined && allowMarker(x.check).test(l));
 };
 
+// The checks' own tests hold the other checks' violations as fixtures. C7 still scans them (a focused test there
+// would shrink the suite too), and C5 reads them to resolve ledger test refs.
+const FIXTURE_HOLDER = /^qa\/src\/checks\/.*\.test\.ts$/;
+const SCANS_FIXTURES = new Set(['C7', 'C5']);
+const scopeFor = (c: Check, files: readonly SourceFile[]) => (SCANS_FIXTURES.has(c.id) ? files : files.filter((f) => !FIXTURE_HOLDER.test(f.path)));
+
 export const runChecks = (checks: readonly Check[], files: readonly SourceFile[]): Finding[] => {
   const byPath = new Map(files.map((f) => [f.path, f.text.split('\n')] as const));
-  return checks.flatMap((c) => c.run(files)).filter((x) => !isAllowed(byPath, x));
+  return checks.flatMap((c) => c.run(scopeFor(c, files))).filter((x) => !isAllowed(byPath, x));
 };
 
 export const formatFinding = (x: Finding): string => `${x.check} ${x.path}:${x.line}  ${x.message}`;

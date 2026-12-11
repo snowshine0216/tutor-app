@@ -3,7 +3,7 @@ import { envCheck } from './env';
 import { webSecretsCheck } from './secrets';
 import { testDataDirCheck } from './datadir';
 import { focusCheck } from './focus';
-import { runChecks, formatFinding } from './index';
+import { CHECKS, runChecks, formatFinding } from './index';
 import type { Check, SourceFile } from './types';
 
 const f = (path: string, ...lines: string[]): SourceFile => ({ path, text: lines.join('\n') });
@@ -22,6 +22,9 @@ describe('C1 envCheck: key variables are read only in backend/src/config.ts', ()
       f('backend/scripts/live.ts', "if (process.env.LIVE !== '1') {}"),
       f('backend/src/x.test.ts', "loadConfig({ DEEPSEEK_API_KEY: 'k' })"),
     ])).toEqual([]);
+  });
+  it('review #9: flags destructuring and optional access', () => {
+    expect(ids(envCheck, [f('backend/scripts/s.ts', 'const { DEEPSEEK_API_KEY, PORT } = process.env;', 'const t = process.env?.DOUBAO_TOKEN;')])).toEqual(['backend/scripts/s.ts:1', 'backend/scripts/s.ts:2']);
   });
   it('names the fix in its message', () => {
     expect(envCheck.run([f('backend/src/a.ts', 'process.env.QWEN_API_KEY')])[0].message).toContain('loadConfig');
@@ -58,6 +61,9 @@ describe('C3 testDataDirCheck: tests never touch backend/data', () => {
       "readFileSync(join(root, 'backend/data/trace/x.jpg'))",
       "const cfg = loadConfig({ TUTOR_DATA_DIR: 'backend/data' });")])).toEqual(['backend/src/a.test.ts:1', 'backend/src/a.test.ts:2', 'backend/src/a.test.ts:3']);
   });
+  it('review #9: flags the default dataDir taken from loadConfig in a test', () => {
+    expect(ids(testDataDirCheck, [f('backend/src/a.test.ts', 'const db = openDb(loadConfig({}).dataDir);')])).toEqual(['backend/src/a.test.ts:1']);
+  });
   it('allows naming backend/data as data, e.g. in tests of the guards that protect it', () => {
     expect(ids(testDataDirCheck, [f('qa/src/guard.test.ts', "const LIVE = '/Users/me/tutor-app/backend/data';", "['rm backend/data/tutor.sqlite', 'G1'],")])).toEqual([]);
   });
@@ -74,8 +80,13 @@ describe('C7 focusCheck: no focused or skipped tests', () => {
   it('flags .only, .skip, xit and xdescribe in test files', () => {
     const only = ['it', 'only'].join('.');
     const skip = ['describe', 'skip'].join('.');
-    expect(ids(focusCheck, [f('web/src/a.test.tsx', `${only}('x', () => {});`, `${skip}('y', () => {});`, "xit('z', () => {});")]))
+    expect(ids(focusCheck, [f('web/src/a.test.tsx', `${only}('x', () => {});`, `${skip}('y', () => {});`, `${['x', 'it'].join('')}('z', () => {});`)]))
       .toEqual(['web/src/a.test.tsx:1', 'web/src/a.test.tsx:2', 'web/src/a.test.tsx:3']);
+  });
+  it('review #9: flags skip.each, skipIf, runIf, todo, chained modifiers and a skip inside the test', () => {
+    const calls = [['it', 'skip', 'each([1])'], ['it', 'skipIf(ci)'], ['describe', 'runIf(mac)'], ['test', 'todo'], ['describe', 'concurrent', 'only'], ['ctx', 'skip()']];
+    const src = calls.map((parts) => `${parts.join('.')}('x', () => {});`);
+    expect(ids(focusCheck, [f('web/src/a.test.ts', ...src)])).toHaveLength(6);
   });
   it('ignores non-test files and ordinary words', () => {
     expect(ids(focusCheck, [f('web/src/a.ts', "const only = list.skip(2);"), f('web/src/b.test.ts', "it('skips only blanks', () => {});")])).toEqual([]);
@@ -90,6 +101,10 @@ describe('runChecks', () => {
   it('does not honour a marker without a reason or for another check', () => {
     expect(runChecks([envCheck], [f('backend/src/a.ts', '// qa-allow(C1)', 'process.env.OLD_API_KEY')])).toHaveLength(1);
     expect(runChecks([envCheck], [f('backend/src/a.ts', '// qa-allow(C2): x', 'process.env.OLD_API_KEY')])).toHaveLength(1);
+  });
+  it('review #14: the checks\' own tests are scanned by C7 (and C5), not by the checks whose violations they hold as fixtures', () => {
+    const fixture = f('qa/src/checks/checks.test.ts', "openDb('backend/data/tutor.sqlite')", `${['it', 'only'].join('.')}('x', () => {});`);
+    expect(runChecks(CHECKS, [fixture]).map((x) => x.check)).toEqual(['C7', 'C5']);
   });
   it('formats a finding as check, location and message', () => {
     expect(formatFinding({ check: 'C1', path: 'a.ts', line: 3, message: 'm' })).toBe('C1 a.ts:3  m');
