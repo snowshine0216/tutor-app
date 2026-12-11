@@ -4,7 +4,7 @@ This directory is the maintained source for verifying what the child and the par
 Read this index before driving the app, then use the matching feature file as the recipe. Check C6 (T48) parses the
 Features and Not driven yet sections below. Every nav tab (`web/src/nav.ts`) and every `/api` and `/ws` route in
 `backend/src` must be named in one of them, and every path named there must exist. A path in Features is one a journey
-drives; a trailing `/*` covers a prefix.
+drives. Name each route exactly: wildcards are refused.
 
 ## Baseline preconditions
 
@@ -48,7 +48,7 @@ H2 sections in this order: `Sub-features`, `How to get to it (user POV)`, `Drivi
 - [J6 语文 check](./j6-chinese.md) covers 语文 marks, 怎么拼, 怎么写 (stroke order) and the 语文 explanation. Routes: `/check`, `/api/grade`, `/api/explain`, `/api/speak`.
 - [J7 Parent switches the grading model](./j7-model-switch.md) covers saving the 批改作业 model, the next grade using it (ledger cross-check), and 调用记录 showing it. Routes: `/parent/settings`, `/api/settings`, `/api/grade`, `/api/usage/calls`, `/parent/trace`.
 - [J8 识别测试](./j8-lab.md) covers comparing two models on a photo, saving a standard answer, re-running it, and accuracy. Routes: `/parent/lab`, `/api/brain/models`, `/api/lab/run`, `/api/lab/fixtures` (GET, POST), `/api/lab/stats`.
-- [J9 Parent lists](./j9-parent-lists.md) covers 费用, 调用记录 and 学习情况: filters and paging in the URL, empty states, and 390 px. Routes: `/parent/costs`, `/parent/trace`, `/parent/dashboard`, `/api/usage/*`, `/api/summary`, `/api/attempts`.
+- [J9 Parent lists](./j9-parent-lists.md) covers 费用, 调用记录 and 学习情况: filters and paging in the URL, empty states, and 390 px. Routes: `/parent/costs`, `/parent/trace`, `/parent/dashboard`, `/api/usage/summary`, `/api/usage/calls`, `/api/usage/facets`, `/api/summary`, `/api/attempts`.
 
 ## Not driven yet
 
@@ -59,6 +59,7 @@ No journey drives these. Each is unverified until one does; the reason says what
 - `/api/lab/fixtures/:id`: deleting a standard answer in 识别测试.
 - `/api/cache`: 设置 loads the grading cache stats (J7 opens 设置) but nothing checks them, and 清除 (DELETE) is not clicked.
 - `/api/settings/ping`: 设置 测试连接 (the fake providers have no scripted ping).
+- `/api/usage/recent`: no page calls it (recent calls, for the parent at the terminal).
 - `/api/speak/cache`: no page calls it (read-aloud cache stats and clear, for the parent at the terminal).
 - `/api/trace`: the list (GET) is not used by a page; 调用记录 清空 (DELETE) is not clicked.
 - `/api/trace/:id`, `/api/trace/image/:name`, `/api/trace/:id/replay`: 调用记录 detail, its photo, and 重放.

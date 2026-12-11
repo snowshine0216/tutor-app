@@ -8,12 +8,13 @@ const MAP_SECTIONS = ['Features', 'Not driven yet'];
 
 type Place = { path: string; line: number; name: string };
 
-const TAB = /\bpath:\s*'(\/[^']*)'/g;
-const ROUTE = /\bapp\.(?:get|post|put|patch|delete)(?:<[^>]*>)?\(\s*'(\/(?:api|ws)\/[^']*)'/g;
-const NAMED = /`(\/[^`\s]*)`/g;
+const TAB = /\bpath:\s*'(?<name>\/[^']*)'/g;
+// Any receiver (app, fastify, server…) and any quotes (P2 review #6).
+const ROUTE = /\b\w+\.(?:get|post|put|patch|delete)(?:<[^>]*>)?\(\s*(['"`])(?<name>\/(?:api|ws)\/[^'"`]*)\1/g;
+const NAMED = /`(?<name>\/[^`\s]*)`/g;
 
 const placesIn = (file: SourceFile, pattern: RegExp): Place[] =>
-  file.text.split('\n').flatMap((text, i) => [...text.matchAll(pattern)].map((m) => ({ path: file.path, line: i + 1, name: m[1] })));
+  file.text.split('\n').flatMap((text, i) => [...text.matchAll(pattern)].map((m) => ({ path: file.path, line: i + 1, name: m.groups?.name ?? '' })));
 
 // Lines of the map that belong to the sections C6 reads, with their 1-based line numbers.
 const sectionLines = (map: SourceFile): { text: string; line: number }[] =>
@@ -23,7 +24,8 @@ const sectionLines = (map: SourceFile): { text: string; line: number }[] =>
     return acc.inside ? { ...acc, lines: [...acc.lines, { text, line: i + 1 }] } : acc;
   }, { inside: false, lines: [] }).lines;
 
-const covers = (named: string, path: string) => (named.endsWith('/*') ? path.startsWith(named.slice(0, -1)) : named === path);
+// Exact names only: a wildcard would cover routes nobody has looked at (P2 review #6).
+const isWildcardPlace = (n: Place) => n.name.includes('*');
 
 const finding = (p: { path: string; line: number }, message: string): Finding => ({ check: 'C6', path: p.path, line: p.line, message });
 
@@ -32,13 +34,14 @@ const run = (files: readonly SourceFile[]): Finding[] => {
   const routes = files.filter((f) => f.path.startsWith('backend/src/') && !isTest(f.path)).flatMap((f) => placesIn(f, ROUTE));
   const map = files.find((f) => f.path === MAP_PATH);
   if (!map) return tabs.length + routes.length ? [finding({ path: MAP_PATH, line: 1 }, 'the verification map is missing: C6 reads its Features and Not driven yet sections')] : [];
-  const named = sectionLines(map).flatMap(({ text, line }) => [...text.matchAll(NAMED)].map((m) => ({ path: MAP_PATH, line, name: m[1] })));
-  const unnamed = (p: Place) => !named.some((n) => covers(n.name, p.name));
-  const exists = (n: Place) => [...tabs, ...routes].some((p) => covers(n.name, p.name));
+  const named = sectionLines(map).flatMap(({ text, line }) => placesIn({ path: MAP_PATH, text }, NAMED).map((n) => ({ ...n, line })));
+  const unnamed = (p: Place) => !named.some((n) => n.name === p.name);
+  const exists = (n: Place) => [...tabs, ...routes].some((p) => p.name === n.name);
   return [
     ...tabs.filter(unnamed).map((p) => finding(p, `tab ${p.name} is not in the verification map: add it to a journey's Routes, or to Not driven yet with the reason`)),
     ...routes.filter(unnamed).map((p) => finding(p, `${p.name} is not in the verification map: add it to a journey's Routes, or to Not driven yet with the reason`)),
-    ...named.filter((n) => !exists(n)).map((n) => finding(n, `${n.name} is named in the map but is not a tab or a route: fix or remove it`)),
+    ...named.filter(isWildcardPlace).map((n) => finding(n, `${n.name} is a wildcard: name each route`)),
+    ...named.filter((n) => !isWildcardPlace(n) && !exists(n)).map((n) => finding(n, `${n.name} is named in the map but is not a tab or a route: fix or remove it`)),
   ];
 };
 

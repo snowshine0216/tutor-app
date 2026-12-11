@@ -14,11 +14,11 @@ const routes = f('backend/src/routes/grade.ts',
   "  app.get('/api/usage/calls', async () => {",
   "  app.get('/api/usage/facets', async () => {");
 const map = (...features: string[]) => f(MAP_PATH, '# map', '', '## Features', '', ...features, '', '## Other', '- `/api/elsewhere`');
-const FULL = '- [J1](./j1.md) covers it. Routes: `/check`, `/talk`, `/parent/trace`, `/api/grade`, `/api/trace/:id`, `/ws/voice`, `/api/usage/*`.';
-const found = (files: SourceFile[]) => coverageCheck.run(files).map((x) => `${x.path}:${x.line} ${x.message.split(':')[0]}`);
+const FULL = '- [J1](./j1.md) covers it. Routes: `/check`, `/talk`, `/parent/trace`, `/api/grade`, `/api/trace/:id`, `/ws/voice`, `/api/usage/calls`, `/api/usage/facets`.';
+const found = (files: SourceFile[]) => coverageCheck.run(files).map((x) => `${x.path}:${x.line} ${x.message.split(': ')[0]}`);
 
 describe('C6 coverageCheck: the verification map names every nav tab and every /api and /ws route', () => {
-  it('is clean when every tab and route is named (a trailing /* covers a prefix)', () => {
+  it('is clean when every tab and route is named', () => {
     expect(found([nav, routes, map(FULL)])).toEqual([]);
   });
 
@@ -45,10 +45,24 @@ describe('C6 coverageCheck: the verification map names every nav tab and every /
   });
 
   it('flags a path the map names that is neither a tab nor a route (a stale or mistyped map)', () => {
-    const stale = FULL.replace('`/api/grade`', '`/api/grade`, `/api/models`').replace('`/api/usage/*`', '`/api/usage/*`, `/api/nothing/*`');
-    expect(found([nav, routes, map(stale)])).toEqual([
-      `${MAP_PATH}:5 /api/models is named in the map but is not a tab or a route`,
-      `${MAP_PATH}:5 /api/nothing/* is named in the map but is not a tab or a route`,
+    const stale = FULL.replace('`/api/grade`', '`/api/grade`, `/api/models`');
+    expect(found([nav, routes, map(stale)])).toEqual([`${MAP_PATH}:5 /api/models is named in the map but is not a tab or a route`]);
+  });
+
+  it('P2 review #6: finds routes declared with any receiver and any quotes', () => {
+    const more = f('backend/src/routes/more.ts', 'fastify.get("/api/double", h);', 'server.post(`/api/back`, h);', "  app.delete<{ P: 1 }>('/api/typed/:id', h);");
+    expect(found([nav, routes, more, map(FULL)])).toEqual([
+      'backend/src/routes/more.ts:1 /api/double is not in the verification map',
+      'backend/src/routes/more.ts:2 /api/back is not in the verification map',
+      'backend/src/routes/more.ts:3 /api/typed/:id is not in the verification map',
+    ]);
+  });
+
+  it('P2 review #6: refuses wildcards, which would cover routes nobody has looked at', () => {
+    const wild = f(MAP_PATH, map(FULL.replace('`/api/usage/calls`, `/api/usage/facets`', '`/api/usage/calls`')).text, '', '## Not driven yet', '', '- `/*`: everything else.');
+    expect(found([nav, routes, wild])).toEqual([
+      'backend/src/routes/grade.ts:5 /api/usage/facets is not in the verification map',
+      `${MAP_PATH}:12 /* is a wildcard`,
     ]);
   });
 
