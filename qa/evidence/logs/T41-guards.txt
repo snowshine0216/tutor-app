@@ -1,0 +1,12 @@
+## Claude PreToolUse hook (qa/src/hooks/claude-pretool.ts), 2026-12-11T03:52:01Z, commit b1ec7af
+rm -rf backend/data/trace                rc=0 0.13s -> deny  nDecisionReason":"[G1] backend/data is the child's live history and photos. Use 
+LIVE=1 npm run test:live -- qwen         rc=0 0.13s -> ask  DecisionReason":"[G5] This spends money on model or voice calls. State the expec
+npm run verify                           rc=0 0.12s -> allow (no output)  
+
+## git pre-commit hook refusing a staged photo
+pre-commit S1 qa/guard-probe.jpg: Photos, audio and PDFs may show the child or her handwriting. Only synthetic files under qa/fixtures/ or qa/evals/grading/synthetic/ are committed.
+HEAD after attempt: b1ec7af feat(qa): T41 one-way-door guards — pure classifier 
+
+## requireSpend in the live smoke script
+This run calls paid model or voice APIs. Set ALLOW_SPEND=1 once the parent has approved the expected cost.
+exit=1

@@ -21,7 +21,7 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - `qa/src/guard.ts` pure classifier: live spend, live data path, staged images / sqlite / keys, `gh pr merge`, baseline or threshold edits. Wired into `.githooks/pre-commit` (+ `npm run setup:hooks` setting `core.hooksPath`) and a `.claude/settings.json` `PreToolUse` hook. Runtime: `assertNotLiveDataDir`, `requireSpend()` in `test:live` and later eval/live journeys.
   - Accept: should-block and should-pass table tests for every rule (unit); a staged `.jpg` is refused by the real hook (api); the production server starts without `ALLOW_SPEND` (unit).
   - Files: `qa/src/guard.ts(+test)`, `qa/hooks/{pre-commit,claude-pretool}.ts`, `.githooks/pre-commit`, `.claude/settings.json`, `backend/src/guards.ts(+test)`, `backend/scripts/live-smoke.ts`.
-- [ ] **T42 Evidence gate `verify:done`** (M)
+- [x] **T42 Evidence gate `verify:done`** (M)
   - Parse `qa/evidence/<task>.yaml`; check kind, artifact existence, freshness (report sha == HEAD, clean tree), green gates, path rule (eval evidence when brain or persona paths changed); list `human` ACs separately.
   - Accept: rejects missing, stale and wrong-kind evidence and the path-rule case, one test each (unit); T38–T42 evidence files pass (api).
   - Files: `qa/src/evidence.ts(+test)`, `qa/src/done.ts`, `qa/evidence/T38..T42.yaml`.

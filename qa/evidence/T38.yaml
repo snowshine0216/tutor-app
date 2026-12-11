@@ -1,0 +1,14 @@
+task: T38
+acs:
+  - id: AC1
+    text: report builder is pure and unit-tested; a failing or skipped step makes the run not ok and is named
+    kind: unit
+    evidence:
+      - "test: qa/src/report.test.ts :: names every failed step and is not ok"
+      - "test: qa/src/report.test.ts :: treats a skipped step as not proven"
+  - id: AC2
+    text: a real verify run writes report.json and report.md with sha and dirty flag
+    kind: api
+    evidence:
+      - "log: @run/report.md"
+      - "test: qa/src/report.test.ts :: keeps the dirty flag"

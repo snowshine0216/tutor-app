@@ -1,0 +1,25 @@
+task: T41
+acs:
+  - id: AC1
+    text: every command and staged-file rule has should-block and should-pass tests
+    kind: unit
+    evidence:
+      - "test: qa/src/guard.test.ts :: denies %s (%s)"
+      - "test: qa/src/guard.test.ts :: asks before %s (%s)"
+      - "test: qa/src/guard.test.ts :: allows %s"
+      - "test: qa/src/guard.test.ts :: editing a correction row in place is allowed; deleting it is not"
+  - id: AC2
+    text: the real hooks block — Claude hook deny/ask/allow, pre-commit refuses a staged photo, live smoke refuses without ALLOW_SPEND
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T41-guards.txt"
+  - id: AC3
+    text: runtime guards — requireSpend and assertScratchDataDir; the child's server never needs ALLOW_SPEND
+    kind: unit
+    evidence:
+      - "test: backend/src/safety.test.ts :: refuses without it, and LIVE=1 alone is not enough"
+      - "test: backend/src/safety.test.ts :: refuses backend/data and anything outside the scratch roots"
+  - id: AC4
+    text: in a new session (bypass mode), the Claude hook's "ask" prompts or not — observed and recorded (here it did not prompt; requireSpend stopped the spend)
+    kind: human
+    evidence: []

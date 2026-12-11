@@ -1,0 +1,14 @@
+task: T42
+acs:
+  - id: AC1
+    text: verify:done rejects stale, dirty, failed and missing reports, missing and wrong-kind evidence, and the eval path rule
+    kind: unit
+    evidence:
+      - "test: qa/src/evidence.test.ts :: rejects a report from another commit (stale)"
+      - "test: qa/src/evidence.test.ts :: rejects the wrong kind: a unit test cannot prove a UI AC"
+      - "test: qa/src/evidence.test.ts :: path rule: a task that changed brain prompts or persona needs eval evidence"
+  - id: AC2
+    text: T38–T42 evidence files pass verify:done on the committed tree
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/P1-done.txt"

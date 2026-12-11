@@ -7,13 +7,15 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "verify": "tsx src/verify.ts",
-    "verify:checks": "tsx src/checks/run.ts"
+    "verify:checks": "tsx src/checks/run.ts",
+    "verify:done": "tsx src/done.ts"
   },
   "dependencies": {
     "@tutor/shared": "*"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "tsx": "^4.23.15",
-    "@types/node": "^26.6.11"
+    "yaml": "^2.9.1"
   }
 }
