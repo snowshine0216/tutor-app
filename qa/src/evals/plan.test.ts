@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeProvider } from '../../../backend/src/brain/fake';
 import type { EvalCase } from './grading';
 import type { Recorded } from './replies';
-import { evalMarkdown, liveJobs, replayJobs } from './plan';
+import { evalMarkdown, freeName, liveJobs, replayJobs } from './plan';
 import type { Metrics } from './metrics';
 
 const c = (id: string): EvalCase => ({ id, subject: 'math', truth: { case: id, skipped: [], items: [] }, image: () => ({ mime: 'image/png', base64: '' }) });
@@ -52,5 +52,13 @@ describe('evalMarkdown', () => {
 
   it('says plainly when nothing ran', () => {
     expect(evalMarkdown({ suite: 'grading', set: 'real', mode: 'replay', sha: 'x', at: 't', metrics: [], spentCny: 0, notes: [] })).toMatch(/No runs/);
+  });
+});
+
+describe('freeName: a run never overwrites another run started in the same second', () => {
+  it('T52: keeps a free name and numbers a taken one', () => {
+    expect(freeName('20261211-122239-302edb9-eval', () => false)).toBe('20261211-122239-302edb9-eval');
+    const taken = new Set(['a', 'a-2']);
+    expect(freeName('a', (n) => taken.has(n))).toBe('a-3');
   });
 });

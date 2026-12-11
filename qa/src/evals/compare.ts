@@ -11,6 +11,8 @@ export type Gates = {
   guessedSkipped: number;
   /** A rise in the confirm rate beyond this only warns (too many "对吗？" annoy a 7-year-old). */
   confirmRateRise: number;
+  /** Sets whose comparison only prints: their failures become warnings (T52: the real set is too small to gate). */
+  reportOnlySets?: readonly string[];
 };
 export type Comparison = { ok: boolean; failures: string[]; warnings: string[] };
 

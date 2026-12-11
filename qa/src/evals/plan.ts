@@ -44,3 +44,7 @@ export const evalMarkdown = (r: ReportInput): string => [
   ...(r.notes.length ? ['', ...r.notes.map((n) => `- ${n}`)] : []),
   '',
 ].join('\n');
+
+/** `name`, or `name-2`, `name-3`… when taken: two runs in the same second (same stamp and commit) keep both results. */
+export const freeName = (name: string, taken: (n: string) => boolean, k = 2): string =>
+  !taken(name) ? name : taken(`${name}-${k}`) ? freeName(name, taken, k + 1) : `${name}-${k}`;

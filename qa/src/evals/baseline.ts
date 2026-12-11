@@ -32,5 +32,27 @@ export const baselinesFrom = (f: EvalFile): Baseline[] => {
   }));
 };
 
-export const compareRun = (f: Pick<EvalFile, 'suite' | 'set' | 'metrics'>, baselines: readonly Baseline[], gates: Gates): Comparison =>
-  compare(f.metrics, baselines.filter((b) => b.suite === f.suite && b.set === f.set).map((b) => b.metrics), gates);
+/** The wider of the parent's gate and the baseline's own noise band; a cut-off guess stays absolute (T52, parent 2026-12-11). */
+export const widen = (gates: Gates, noise: Noise | null): Gates => ({
+  ...gates,
+  accuracyDrop: Math.max(gates.accuracyDrop, noise?.accuracyRange ?? 0),
+  silentMisreadRise: Math.max(gates.silentMisreadRise, noise?.silentMisreadRange ?? 0),
+});
+
+const byModel = (m: Metrics, b: Baseline) => b.model === m.model && b.effort === m.effort;
+
+const compareOne = (now: Metrics, own: readonly Baseline[], gates: Gates): Comparison => {
+  const base = own.find((b) => byModel(now, b));
+  return compare([now], base ? [base.metrics] : [], widen(gates, base?.noise ?? null));
+};
+
+const reportOnly = (set: string, c: Comparison): Comparison =>
+  ({ ok: true, failures: [], warnings: [...c.failures.map((f) => `report only (${set} set): ${f}`), ...c.warnings] });
+
+export const compareRun = (f: Pick<EvalFile, 'suite' | 'set' | 'metrics'>, baselines: readonly Baseline[], gates: Gates): Comparison => {
+  const own = baselines.filter((b) => b.suite === f.suite && b.set === f.set);
+  const parts = f.metrics.map((m) => compareOne(m, own, gates));
+  const failures = parts.flatMap((c) => c.failures);
+  const all = { ok: failures.length === 0, failures, warnings: parts.flatMap((c) => c.warnings) };
+  return gates.reportOnlySets?.includes(f.set) ? reportOnly(f.set, all) : all;
+};

@@ -39,6 +39,11 @@ describe('baselinesFrom: one baseline per model × effort, from a live run on a 
   });
 });
 
+// A baseline whose repeats moved by `acc` (accuracy) and `sm` (silent misread rate); 0 is a model that never varied.
+const banded = (acc: number | null, sm: number | null) =>
+  baselinesFrom(file()).map((b) => ({ ...b, noise: b.noise && { ...b.noise, accuracyRange: acc, silentMisreadRange: sm } }));
+const WORSE = file({ mode: 'replay', metrics: metrics(SET, [run(0, '7'), run(1, '7'), run(2, '2')]) }); // accuracy 5/6 → 4/6, silent misreads 1/6 → 2/6
+
 describe('compareRun: a run against the committed baselines of its own set', () => {
   it('passes the run the baseline came from', () => {
     expect(compareRun(file(), baselinesFrom(file()), GATES).ok).toBe(true);
@@ -46,7 +51,7 @@ describe('compareRun: a run against the committed baselines of its own set', () 
 
   it('fails a run with one more silent misread (R7)', () => {
     const worse = [run(0, '2'), run(1, '7'), run(2, '7')];
-    const r = compareRun(file({ mode: 'replay', metrics: metrics(SET, worse) }), baselinesFrom(file()), GATES);
+    const r = compareRun(file({ mode: 'replay', metrics: metrics(SET, worse) }), banded(0, 0), GATES);
     expect(r.ok).toBe(false);
     expect(r.failures.join('\n')).toMatch(/silent misreads rose/);
   });
@@ -54,5 +59,38 @@ describe('compareRun: a run against the committed baselines of its own set', () 
   it('ignores the baselines of the other set', () => {
     const real = baselinesFrom(file()).map((b) => ({ ...b, set: 'real' }));
     expect(compareRun(file(), real, GATES).failures.join('\n')).toMatch(/no baseline/);
+  });
+});
+
+describe('compareRun: the gate is the wider of the parent gate and the baseline noise band (T52, parent 2026-12-11)', () => {
+  it('T52: a fall within the measured noise band passes; the same fall beyond it fails', () => {
+    expect(compareRun(WORSE, banded(0.2, 0.2), GATES).ok).toBe(true);
+    const r = compareRun(WORSE, banded(0.1, 0.1), GATES);
+    expect(r.failures.join('\n')).toMatch(/accuracy fell/);
+    expect(r.failures.join('\n')).toMatch(/silent misreads rose/);
+  });
+
+  it('T52: a baseline with no band (a single repeat) keeps the parent\'s gates', () => {
+    expect(compareRun(WORSE, banded(null, null), GATES).ok).toBe(false);
+  });
+
+  it('T52 (R6): a guessed cut-off question fails whatever the noise band', () => {
+    const guessed = file({ mode: 'replay', metrics: [{ ...metrics(SET, RUNS)[0], guessedSkipped: 1 }] });
+    expect(compareRun(guessed, banded(1, 1), GATES).failures.join('\n')).toMatch(/guessed 1 cut-off/);
+  });
+});
+
+describe('compareRun: a report-only set prints its comparison and never fails (the real set: 7 photos, 10–15 points of noise)', () => {
+  it('T52: the failures of a report-only set become warnings', () => {
+    const real = (f: EvalFile) => ({ ...f, set: 'real' });
+    const base = banded(0, 0).map((b) => ({ ...b, set: 'real' }));
+    const r = compareRun(real(WORSE), base, { ...GATES, reportOnlySets: ['real'] });
+    expect(r.ok).toBe(true);
+    expect(r.failures).toEqual([]);
+    expect(r.warnings.join('\n')).toMatch(/report only \(real set\): .*accuracy fell/);
+  });
+
+  it('T52: a set that is not report-only still fails', () => {
+    expect(compareRun(WORSE, banded(0, 0), { ...GATES, reportOnlySets: ['real'] }).ok).toBe(false);
   });
 });
