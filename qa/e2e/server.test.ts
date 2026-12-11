@@ -41,6 +41,29 @@ describe('bootFakeServer: the real app on scripted providers (QD2)', () => {
     } finally { await s.close(); }
   });
 
+  it('/api/practice answers six questions, levels 1-6, every key agreeing with the calculator (J3)', async () => {
+    const s = await bootFakeServer({ env: {}, now });
+    try {
+      const res = await s.app.inject({ method: 'POST', url: '/api/practice', headers: host, payload: { subject: 'math', skill: '20以内的进位加法' } });
+      expect(res.statusCode).toBe(200);
+      const items = res.json().items as { level: number; answer: string }[];
+      expect(items.map((i) => i.level)).toEqual([1, 2, 3, 4, 5, 6]);
+      expect(items.map((i) => i.answer)).toEqual(['10', '10', '13', '13', '16', '14']);
+    } finally { await s.close(); }
+  });
+
+  it('a 语文 sheet is graded as chinese and its explanations come from the 语文 reply (J6)', async () => {
+    const s = await bootFakeServer({ env: {}, now });
+    try {
+      const grade = await s.app.inject({ method: 'POST', url: '/api/grade', headers: host, payload: { image: image('sheet-4.png'), mime: 'image/png' } });
+      expect(grade.json()).toMatchObject({ subject: 'chinese' });
+      expect((grade.json().items as { is_correct: boolean }[]).map((i) => i.is_correct)).toEqual([true, true, false, false]);
+      const payload = { worksheetId: 'w4', subject: 'chinese', items: [{ question: '给“大”注音', student: 'dā', correct: 'dà' }] };
+      const ex = await s.app.inject({ method: 'POST', url: '/api/explain', headers: host, payload });
+      expect(ex.json().items[0].explain_zh).toMatch(/第四声/);
+    } finally { await s.close(); }
+  });
+
   it('serves the seeded history and follows the grading model chosen in settings', async () => {
     const s = await bootFakeServer({ env: {}, now });
     try {

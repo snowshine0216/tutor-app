@@ -1,0 +1,15 @@
+{
+  "promptIncludes": "Make 6 practice questions",
+  "note": "Every practice call (J3) gets this set: 20以内的进位加法, levels 1-6, every answer key agrees with the calculator.",
+  "reply": {
+    "tip": { "zh": "凑十法：先凑成 10，再加剩下的。", "examples": ["7 + 6 → 7 + 3 = 10，10 + 3 = 13"], "mistake": "7 + 6 = 12 忘了把剩下的 3 加上" },
+    "items": [
+      { "level": 1, "q_zh": "9 + 1 =", "q_en": "9 + 1 =", "answer": "10", "check": { "kind": "arith", "expr": "9+1" }, "choices": [], "hint_zh": "9 再多 1 个是几？", "hint_en": "One more than 9?" },
+      { "level": 2, "q_zh": "8 + 2 =", "q_en": "8 + 2 =", "answer": "10", "check": { "kind": "arith", "expr": "8+2" }, "choices": [], "hint_zh": "8 和几凑成 10？", "hint_en": "8 and what make 10?" },
+      { "level": 3, "q_zh": "7 + 6 =", "q_en": "7 + 6 =", "answer": "13", "check": { "kind": "arith", "expr": "7+6" }, "choices": [], "hint_zh": "7 还差几个凑成 10？", "hint_en": "How many more does 7 need to make 10?" },
+      { "level": 4, "q_zh": "8 + 5 =", "q_en": "8 + 5 =", "answer": "13", "check": { "kind": "arith", "expr": "8+5" }, "choices": [], "hint_zh": "把 5 分成 2 和 3。", "hint_en": "Split 5 into 2 and 3." },
+      { "level": 5, "q_zh": "9 + 7 =", "q_en": "9 + 7 =", "answer": "16", "check": { "kind": "arith", "expr": "9+7" }, "choices": [], "hint_zh": "9 加 1 凑成 10，7 还剩几？", "hint_en": "9 + 1 = 10, what is left of 7?" },
+      { "level": 6, "q_zh": "小猫钓了 8 条鱼，又钓了 6 条，一共钓了几条？", "q_en": "A kitten caught 8 fish, then 6 more. How many in all?", "answer": "14", "check": { "kind": "arith", "expr": "8+6" }, "choices": [], "hint_zh": "8 + 6，先凑成 10。", "hint_en": "8 + 6: make 10 first." }
+    ]
+  }
+}

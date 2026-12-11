@@ -1,0 +1,14 @@
+{
+  "image": "sheet-4.png",
+  "note": "语文 (J6): item 3 has the wrong tone (dā for 大) and item 4 the wrong character (由 for tián), so 怎么拼 and 怎么写 both have something to show.",
+  "reply": {
+    "subject": "chinese",
+    "title": "语文：拼音和写字",
+    "items": [
+      { "n": 1, "question": "shān (  )", "student_answer": "山", "read_confidence": 0.95, "correct_answer": "山", "is_correct": true, "skill": "看拼音写汉字", "check": { "kind": "none" } },
+      { "n": 2, "question": "mù (  )", "student_answer": "木", "read_confidence": 0.94, "correct_answer": "木", "is_correct": true, "skill": "看拼音写汉字", "check": { "kind": "none" } },
+      { "n": 3, "question": "给“大”注音 (  )", "student_answer": "dā", "read_confidence": 0.9, "correct_answer": "dà", "is_correct": false, "skill": "声调", "error_type": "concept", "check": { "kind": "none" } },
+      { "n": 4, "question": "tián (  )", "student_answer": "由", "read_confidence": 0.92, "correct_answer": "田", "is_correct": false, "skill": "看拼音写汉字", "error_type": "careless", "check": { "kind": "none" } }
+    ]
+  }
+}

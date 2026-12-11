@@ -15,6 +15,7 @@ Features list below. Every nav tab and every `/api` and `/ws` route must appear 
 ## Driving conventions
 
 - Start every journey from a fresh instance unless its preconditions say otherwise. A reused instance caches graded photos.
+- Nav tabs are `role="tab"` (`getByRole('tab', { name: '练一练' })`).
 - Prefer roles and visible Chinese labels (`开始检查`, `都对，开始批改`, `听讲解`) over CSS. Use CSS only for item state
   classes (`.it.unsure|ok|bad|blank`).
 - One `step()` per user action, so each action gets its screenshot.
@@ -37,11 +38,11 @@ H2 sections in this order: `Sub-features`, `How to get to it (user POV)`, `Drivi
 ## Features
 
 - [J1 Check a math sheet](./j1-check.md) covers photo, readings, the confirm step for an unsure reading, marks with the calculator, and 听讲解. Routes: `/check`, `/api/grade`, `/api/explain`, `/api/attempts`, `/api/speak`.
-- J2 Correct a reading: planned, T45.
-- J3 Practice from mistakes and print: planned, T45.
+- [J2 Correct a reading](./j2-correct.md) covers editing a reading before marking, the calculator re-check, dropping the old explanation, and the saved attempts. Routes: `/check`, `/api/grade`, `/api/explain`, `/api/attempts` (`/api/regrade`, for a non-math correction, is not driven yet).
+- [J3 Practice from mistakes and print](./j3-practice.md) covers a set from the last sheet, levels 1–6, hint then answer, the score, and a 2-page A4 print. Routes: `/practice`, `/api/practice`, `/api/attempts`.
 - J4 Talk: check_homework by voice: planned, T47.
 - J5 Talk help questions: planned, T47.
-- J6 语文 check: 怎么拼 and 怎么写: planned, T45.
+- [J6 语文 check](./j6-chinese.md) covers 语文 marks, 怎么拼, 怎么写 (stroke order) and the 语文 explanation. Routes: `/check`, `/api/grade`, `/api/explain`, `/api/speak`.
 - J7 Parent switches the grading model: planned, T46.
 - J8 Lab: run a fixture: planned, T46.
 - J9 费用, 调用记录, 学习情况: planned, T46.

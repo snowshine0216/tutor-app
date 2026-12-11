@@ -31,6 +31,10 @@ SHEETS = {
     "sheet-3.png": {"size": (1000, 1200), "title": "口算", "rows": [
         ("1.  5 + 3 =", "8"), ("2.  11 - 2 =", "9"), ("3.  4 + 9 =", "12"), ("4.  小明有16个苹果，吃了7个，还剩几个苹果呢？", ""),
     ]},
+    # 语文 (J6): pinyin → character, and a character → pinyin. Item 3 has the wrong tone, item 4 the wrong character.
+    "sheet-4.png": {"size": (1000, 1100), "title": "语文：拼音和写字", "rows": [
+        ("1.  shān (    )", "山"), ("2.  mù (    )", "木"), ("3.  给“大”注音 (    )", "dā"), ("4.  tián (    )", "由"),
+    ]},
 }
 
 

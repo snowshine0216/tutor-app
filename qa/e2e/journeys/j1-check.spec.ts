@@ -1,10 +1,7 @@
 // J1 Child checks a math sheet (docs/SPEC-qa.md Rule 2; .claude/skills/verify-tutor/features/j1-check.md):
 // /check → photo → readings → the low-confidence item is yellow ("我看到你写的是 12") → confirm → marks → 听讲解.
-import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { consoleErrors, step } from './steps';
-
-const SHEET = fileURLToPath(new URL('../../fixtures/images/sheet-1.png', import.meta.url));
+import { consoleErrors, pickPhoto, step } from './steps';
 
 test('J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation', async ({ page }, info) => {
   const errors = consoleErrors(page);
@@ -15,7 +12,7 @@ test('J1 child checks a math sheet: confirm the unsure reading, see the marks, h
   });
 
   await step(page, info, 2, 'photo-picked', async () => {
-    await page.locator('input[type=file]:not([capture])').setInputFiles(SHEET);
+    await pickPhoto(page, 'sheet-1.png');
     await expect(page.locator('.drop img')).toBeVisible();
   });
 
