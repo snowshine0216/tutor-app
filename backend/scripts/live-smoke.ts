@@ -1,5 +1,5 @@
 // Opt-in live check: one grading call per provider on the synthetic worksheet. Costs a fraction of a cent.
-// Usage: LIVE=1 npm run test:live -- [deepseek|qwen ...]
+// Usage: ALLOW_SPEND=1 npm run test:live -- [deepseek|qwen ...]
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { verifyItem } from '@tutor/shared';
@@ -9,8 +9,9 @@ import { gradePrompt } from '../src/brain/prompts';
 import { parseGrade } from '../src/brain/parse';
 import { brainCost } from '../src/usage/cost';
 import type { BrainProviderId } from '../src/brain/types';
+import { requireSpend } from '../src/safety';
 
-if (process.env.LIVE !== '1') { console.error('Set LIVE=1 to run live API calls.'); process.exit(1); }
+try { requireSpend(process.env); } catch (e) { console.error((e as Error).message); process.exit(1); }
 const image = readFileSync(fileURLToPath(new URL('../data/spike/worksheet.jpg', import.meta.url))).toString('base64');
 const ids = (process.argv.slice(2).length ? process.argv.slice(2) : ['deepseek', 'qwen']) as BrainProviderId[];
 const cfg = loadConfig(process.env);

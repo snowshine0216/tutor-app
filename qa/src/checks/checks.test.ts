@@ -52,8 +52,14 @@ describe('C3 testDataDirCheck: tests never touch backend/data', () => {
       "const app = buildServer({ config: loadConfig({}), db });");
     expect(ids(testDataDirCheck, [preFix])).toEqual(['backend/src/routes/grade.test.ts:3']);
   });
-  it('flags a backend/data path in a test', () => {
-    expect(ids(testDataDirCheck, [f('backend/src/a.test.ts', "openDb('backend/data/tutor.sqlite')")])).toEqual(['backend/src/a.test.ts:1']);
+  it('flags a test that opens, reads or writes a backend/data path', () => {
+    expect(ids(testDataDirCheck, [f('backend/src/a.test.ts',
+      "openDb('backend/data/tutor.sqlite')",
+      "readFileSync(join(root, 'backend/data/trace/x.jpg'))",
+      "const cfg = loadConfig({ TUTOR_DATA_DIR: 'backend/data' });")])).toEqual(['backend/src/a.test.ts:1', 'backend/src/a.test.ts:2', 'backend/src/a.test.ts:3']);
+  });
+  it('allows naming backend/data as data, e.g. in tests of the guards that protect it', () => {
+    expect(ids(testDataDirCheck, [f('qa/src/guard.test.ts', "const LIVE = '/Users/me/tutor-app/backend/data';", "['rm backend/data/tutor.sqlite', 'G1'],")])).toEqual([]);
   });
   it('allows testConfig() servers and loadConfig without a server', () => {
     expect(ids(testDataDirCheck, [

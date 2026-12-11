@@ -4,20 +4,20 @@ Every task: TDD (red → green → refactor); evidence file `qa/evidence/T<n>.ya
 before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / `human`.
 
 ## P1 — Gates and guards (Rules 1, 4, 5)
-- [ ] **T38 `qa` workspace + `npm run verify` report** (M)
+- [x] **T38 `qa` workspace + `npm run verify` report** (M)
   - Workspace `@tutor/qa`; `verify` runs typecheck → test → build → checks (e2e added in T48), writes
     `qa/runs/<ts>-<sha>/report.{json,md}` (sha, dirty flag, step status, duration); `qa/runs/` git-ignored.
   - Accept: report builder is pure and unit-tested; a failing step → exit 1 and the report names it (unit); a real run report exists (api).
   - Files: `package.json`, `qa/package.json`, `qa/src/report.ts(+test)`, `qa/src/verify.ts`, `.gitignore`, `qa/README.md`.
-- [ ] **T39 Repo checks runner + C1 C2 C3 C7** (M)
+- [x] **T39 Repo checks runner + C1 C2 C3 C7** (M)
   - Pure check functions over file contents with a runner `npm run verify:checks`; each error names the fix.
   - Accept: each check has a should-fail and should-pass test; C3 shown failing on a pre-`testConfig()` snippet (unit).
   - Files: `qa/src/checks/{index,env,keys,datadir,focus}.ts(+tests)`.
-- [ ] **T40 Corrections table + C4 C5 C8** (M)
+- [x] **T40 Corrections table + C4 C5 C8** (M)
   - Seed about 15 rows from HANDOFF and verification docs, each with its ladder level and enforcer; add C4 (pages as components), C5 (every row's enforcer exists and runs), C8 (rationalizing comments).
   - Accept: C5 fails when a row's enforcer is missing (unit); every seeded row resolves (api: checks run output); C4 shown failing on the pre-`pageFor` App code (unit).
   - Files: `CLAUDE.md` (table, QD7) or `qa/corrections.yaml`, `qa/src/checks/{corrections,pages,comments}.ts(+tests)`.
-- [ ] **T41 One-way-door guards** (M)
+- [x] **T41 One-way-door guards** (M)
   - `qa/src/guard.ts` pure classifier: live spend, live data path, staged images / sqlite / keys, `gh pr merge`, baseline or threshold edits. Wired into `.githooks/pre-commit` (+ `npm run setup:hooks` setting `core.hooksPath`) and a `.claude/settings.json` `PreToolUse` hook. Runtime: `assertNotLiveDataDir`, `requireSpend()` in `test:live` and later eval/live journeys.
   - Accept: should-block and should-pass table tests for every rule (unit); a staged `.jpg` is refused by the real hook (api); the production server starts without `ALLOW_SPEND` (unit).
   - Files: `qa/src/guard.ts(+test)`, `qa/hooks/{pre-commit,claude-pretool}.ts`, `.githooks/pre-commit`, `.claude/settings.json`, `backend/src/guards.ts(+test)`, `backend/scripts/live-smoke.ts`.

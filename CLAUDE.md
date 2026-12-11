@@ -55,7 +55,7 @@ tutor-app/
 
 ## Commands
 `npm run dev` (backend :8787 + web :5173) · `npm test` · `npm run typecheck` · `npm run build && npm start` ·
-`npm run voice:spike -- file.wav` · `LIVE=1 npm run test:live -- deepseek|qwen` (costs money, ask first).
+`ALLOW_SPEND=1 npm run voice:spike -- file.wav` · `ALLOW_SPEND=1 npm run test:live -- deepseek|qwen` (costs money, ask first).
 
 ## Milestones (v1 = web app; task-level detail in `tasks/todo.md`)
 1. **Foundation**: monorepo, calculator (`verify`: 8+5, 15-9 blanks, 9 ○ 6+4, 十三), SQLite, config.
@@ -86,7 +86,7 @@ Enforcer syntax: `C<n>` (repo check in `qa/src/checks/`), `test: <file> :: <test
 | Id | Since | Mistake that happened | Level | Enforcer |
 |---|---|---|---|---|
 | R1 | D13 2026-12-10 | Pages were called as functions, so every page's hooks ran inside App | check | C4 |
-| R2 | D17 2026-12-10 | Route tests built servers from loadConfig({}) and wrote into backend/data | check | C3; planned: T41 |
+| R2 | D17 2026-12-10 | Route tests built servers from loadConfig({}) and wrote into backend/data | check | C3; test: backend/src/safety.test.ts :: refuses backend/data |
 | R3 | T18 2026-12-10 | Child speech deltas were appended, but Seeduplex sends them cumulative | test | test: web/src/talk/captions.test.ts :: child ASR deltas are cumulative |
 | R4 | D12 2026-12-10 | An impossible formula was marked instead of flagged as suspect | test | test: web/src/check/view.test.ts :: calculator-suspect item is unsure, not wrong |
 | R5 | D14 2026-12-10 | Practice kept questions whose AI answer key disagreed with the calculator | test | test: backend/src/brain/practice.test.ts :: drops questions whose answer key disagrees with the calculator |
@@ -102,6 +102,7 @@ Enforcer syntax: `C<n>` (repo check in `qa/src/checks/`), `test: <file> :: <test
 | R15 | T18 2026-12-10 | Closing voice right after a reply lost the last turn's bill (response.done arrives late) | test | test: backend/src/voice/seeduplex/provider.test.ts :: until the late response.done |
 | R16 | D25 2026-12-10 | Any web page could call the paid APIs (no request guard) | test | test: backend/src/guard.test.ts :: rejects cross-site requests |
 | R17 | CLAUDE.md | API keys must never leave backend config | check | C1; C2 |
-| R18 | QA 2026-12-11 | Child photos, the DB or keys must never be committed | hook | planned: T41 |
+| R18 | QA 2026-12-11 | Child photos, the DB or keys must never be committed | hook | test: qa/src/guard.test.ts :: refuses photos, audio and PDFs; test: qa/src/guard.test.ts :: refuses the DB |
 | R19 | QA 2026-12-11 | A focused or skipped test silently shrinks the suite | check | C7 |
 | R20 | QA 2026-12-11 | Comments used to explain a workaround away | check | C8 |
+| R21 | T41 2026-12-11 | The guard blocked reading `git config core.hooksPath` as if it changed it (a false block gets guards disabled) | test | test: qa/src/guard.test.ts :: git config core.hooksPath && git status |

@@ -1,6 +1,6 @@
 // Opt-in live measurement for D27: the same real photos (from 调用记录) graded with the stored old prompt and with the
 // current compact prompt, interleaved, then the wrong/blank items explained. Reads the DB read-only, writes nothing.
-// Usage: LIVE=1 TUTOR_DATA_DIR=<dir with tutor.sqlite and trace/> tsx --env-file=../.env scripts/grade-timing.ts [n=5]
+// Usage: ALLOW_SPEND=1 TUTOR_DATA_DIR=<dir with tutor.sqlite and trace/> tsx --env-file=../.env scripts/grade-timing.ts [n=5]
 import { DatabaseSync } from 'node:sqlite';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,9 +11,10 @@ import { gradePrompt } from '../src/brain/prompts';
 import { parseGrade } from '../src/brain/parse';
 import { brainCost } from '../src/usage/cost';
 import { readImage } from '../src/trace/images';
+import { requireSpend } from '../src/safety';
 import type { BrainProvider, Effort, ImageInput } from '../src/brain/types';
 
-if (process.env.LIVE !== '1') { console.error('Set LIVE=1 to run live API calls.'); process.exit(1); }
+try { requireSpend(process.env); } catch (e) { console.error((e as Error).message); process.exit(1); }
 const cfg = loadConfig(process.env);
 const n = Number(process.argv[2] ?? 5);
 const only = (process.env.TRACE_IDS ?? '').split(',').filter(Boolean).map(Number);
