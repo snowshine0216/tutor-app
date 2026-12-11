@@ -21,7 +21,7 @@ changes says so and is not accepted as evidence. Commit first, then run `verify`
 |---|---|
 | `unit` | A named test that fails on the old code and passes now |
 | `api` | A recorded request and response from a running server on fake providers, or a command's real output |
-| `ui` | Journey screenshots at iPad 820×1180 for each state the AC names, plus zero console errors; video for flows |
+| `ui` | `journey: <J-id> :: <step>` (or `:: video`): a step of a journey that passed in the verify run at HEAD, at iPad 820×1180, with zero console errors |
 | `eval` | An eval report that meets the gates against the committed baseline |
 | `review` | Findings from an independent reviewer (fresh context or Codex), each resolved or rejected with a reason |
 | `human` | Owned by the parent and never claimed by an agent |

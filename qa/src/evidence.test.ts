@@ -111,7 +111,30 @@ describe('judge: is the task proven?', () => {
   it('rejects the wrong kind: a unit test cannot prove a UI AC', () => {
     const file = base().file;
     expect(problems(base({ file: { ...file, acs: [{ id: 'AC4', text: 'page shows marks', kind: 'ui', evidence: ['test: qa/src/x.test.ts :: builds'] }] } })))
-      .toEqual(['AC4: "test" evidence cannot prove a ui AC (use screenshot, video)']);
+      .toEqual(['AC4: "test" evidence cannot prove a ui AC (use journey)']);
+  });
+
+  describe('P2 review #1: a ui AC is proven by a journey step that passed in this verify run, not by any file that exists', () => {
+    const j4 = { title: 'J4 talk', status: 'passed', durationMs: 1, steps: [{ name: '3 sheet-on-screen', path: 'e2e/j4/03.png' }, { name: '4 confirmed-by-voice', path: 'e2e/j4/04.png' }], video: 'e2e/j4/video.webm' };
+    const ui = (evidence: string[], journeys: unknown[] = [j4]) => {
+      const i = base({ report: { ...report, journeys } as JudgeInput['report'] });
+      return problems(withAcs(i, [{ id: 'AC5', text: 'marks by voice', kind: 'ui', evidence }]));
+    };
+    it('accepts a named step screenshot and the video of a passed journey', () => {
+      expect(ui(['journey: J4 :: 4 confirmed-by-voice', 'journey: J4 :: video'])).toEqual([]);
+    });
+    it('refuses a plain file path, even one that exists', () => {
+      expect(ui(['screenshot: qa/src/x.test.ts'])).toEqual(['AC5: "screenshot" evidence cannot prove a ui AC (use journey)']);
+    });
+    it('refuses a journey that failed or did not run, and a step it does not have', () => {
+      expect(ui(['journey: J4 :: 4 confirmed'], [{ ...j4, status: 'failed' }])).toEqual(['AC5: journey J4 did not pass in this verify run (failed)']);
+      expect(ui(['journey: J5 :: 2 how-to-write'])).toEqual(['AC5: journey J5 did not run in this verify run']);
+      expect(ui(['journey: J4 :: 9 nothing'])).toEqual(['AC5: journey J4 has no step "9 nothing" in this verify run']);
+      expect(ui(['journey: J4 :: video'], [{ ...j4, video: undefined }])).toEqual(['AC5: journey J4 has no video in this verify run']);
+    });
+    it('asks for the step', () => {
+      expect(ui(['journey: J4'])).toEqual(['AC5: name the step (journey: <J-id> :: <step> or video)']);
+    });
   });
 
   it('path rule: a task that changed brain prompts or persona needs eval evidence', () => {

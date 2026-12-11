@@ -74,7 +74,9 @@ QA_REUSE=1 npm run verify:e2e -w @tutor/qa -- --grep J1   # drive the instance l
 ## Evidence
 
 `npm run verify` runs every journey too, writing into `qa/runs/<time>-<sha>/e2e/`; its `report.md` has a Journeys table that
-links each journey's video, trace and step screenshots. Prefer those paths as `ui` evidence: the same run also proves the tests.
+links each journey's video, trace and step screenshots. A `ui` AC cites them as `journey: J4 :: 4 confirmed-by-voice`
+(a step name, or `video`): `verify:done` checks that journey passed in the verify run at HEAD and has that step. A file path is
+not accepted, since a file can be stale or come from a failed run (P2 review #1).
 
 On its own, `npm run verify:e2e` writes to `qa/runs/<time>-<sha>-e2e/`, which is git-ignored, outlives cleanup, and is named after the commit it proves:
 - `journeys/<test>/NN-<step>.png`: a full-page screenshot after each step;

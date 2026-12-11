@@ -1,8 +1,10 @@
 // Pure: decide whether a task is proven (docs/SPEC-qa.md Rule 1): right kind, existing, and fresh evidence.
+import type { Journey } from './journeys';
+
 export type Kind = 'unit' | 'api' | 'ui' | 'eval' | 'review' | 'human';
 export type Ac = { id: string; text: string; kind: Kind; evidence: readonly string[] };
 export type EvidenceFile = { task: string; since?: string; acs: readonly Ac[] };
-export type RunReport = { sha: string; dirty: boolean; ok: boolean };
+export type RunReport = { sha: string; dirty: boolean; ok: boolean; journeys?: readonly Journey[] };
 export type TestRow = { file: string; name: string; status: string };
 export type DiffLine = { path: string; text: string };
 export type JudgeInput = {
@@ -25,7 +27,7 @@ export type JudgeInput = {
 export type Verdict = { ok: boolean; problems: string[]; forParent: string[]; signed: string[] };
 
 const PROVES: Record<Kind, readonly string[]> = {
-  unit: ['test'], api: ['log'], ui: ['screenshot', 'video'], eval: ['eval'], review: ['review'], human: ['parent'],
+  unit: ['test'], api: ['log'], ui: ['journey'], eval: ['eval'], review: ['review'], human: ['parent'],
 };
 // Changing these changes what the model does, so the task must show an eval (spec Rule 1, path rule).
 export const EVAL_PATHS = ['backend/src/brain/prompts.ts', 'backend/src/brain/parse.ts', 'backend/src/brain/effort.ts', 'backend/src/brain/defaults.ts', 'backend/src/voice/persona.ts'];
@@ -61,6 +63,19 @@ const testProblem = (ac: Ac, rest: string, tests: readonly TestRow[] | undefined
   return ran.every((t) => t.status === 'passed') ? null : `${ac.id}: test "${name}" did not pass in this verify run`;
 };
 
+// P2 review #1: a ui AC names a step of a journey that passed in this verify run (the run verify:done requires at HEAD),
+// so a screenshot can be neither stale nor from a failed run, nor just any file that exists.
+const journeyProblem = (ac: Ac, rest: string, report: RunReport | undefined): string | null => {
+  const [id, step = ''] = rest.split('::').map((x) => x.trim());
+  if (!step) return `${ac.id}: name the step (journey: <J-id> :: <step> or video)`;
+  if (!report) return null;
+  const j = (report.journeys ?? []).find((x) => x.title.startsWith(`${id} `));
+  if (!j) return `${ac.id}: journey ${id} did not run in this verify run`;
+  if (j.status !== 'passed') return `${ac.id}: journey ${id} did not pass in this verify run (${j.status})`;
+  if (step === 'video') return j.video ? null : `${ac.id}: journey ${id} has no video in this verify run`;
+  return j.steps.some((x) => x.name.includes(step)) ? null : `${ac.id}: journey ${id} has no step "${step}" in this verify run`;
+};
+
 const logProblem = (ac: Ac, path: string, i: JudgeInput): string | null => {
   const text = i.read(path);
   if (text === undefined) return `${ac.id}: log ${path} does not exist`;
@@ -81,6 +96,7 @@ const refProblem = (ac: Ac, ref: string, i: JudgeInput): string | null => {
   if (!PROVES[ac.kind].includes(type)) return `${ac.id}: "${type}" evidence cannot prove a ${ac.kind} AC (use ${PROVES[ac.kind].join(', ')})`;
   if (type === 'test') return testProblem(ac, rest, i.tests);
   if (type === 'log') return logProblem(ac, rest.trim(), i);
+  if (type === 'journey') return journeyProblem(ac, rest, i.report);
   if (type === 'parent') return SIGN_OFF.test(rest) ? null : `${ac.id}: write a sign-off as "parent: YYYY-MM-DD <what the parent saw>"`;
   return i.read(rest.trim()) !== undefined ? null : `${ac.id}: ${type} ${rest.trim()} does not exist`;
 };

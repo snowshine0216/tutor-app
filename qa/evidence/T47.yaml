@@ -4,10 +4,10 @@ acs:
     text: J4 is green — 聊一聊 by voice asks for a photo (check_homework), shows the marks on screen and in the captions, asks to confirm the unsure reading, and her spoken answer updates the mark
     kind: ui
     evidence:
-      - "screenshot: qa/runs/20261211-063114-f134886-e2e/journeys/j4-talk-homework-J4-talk-s-f6826--and-the-attempts-are-saved/02-asked-for-photo.png"
-      - "screenshot: qa/runs/20261211-063114-f134886-e2e/journeys/j4-talk-homework-J4-talk-s-f6826--and-the-attempts-are-saved/03-sheet-on-screen.png"
-      - "screenshot: qa/runs/20261211-063114-f134886-e2e/journeys/j4-talk-homework-J4-talk-s-f6826--and-the-attempts-are-saved/04-confirmed-by-voice.png"
-      - "video: qa/runs/20261211-063114-f134886-e2e/journeys/j4-talk-homework-J4-talk-s-f6826--and-the-attempts-are-saved/video.webm"
+      - "journey: J4 :: 2 asked-for-photo"
+      - "journey: J4 :: 3 sheet-on-screen"
+      - "journey: J4 :: 4 confirmed-by-voice"
+      - "journey: J4 :: video"
   - id: AC2
     text: J4 side effect — nothing is saved during the chat; ending it saves the sheet's 5 attempts once (7 + 6 = / 13 / right) in the temp DB; without the relay flush it fails at step 5
     kind: api
@@ -18,9 +18,9 @@ acs:
     text: J5 is green — 田字怎么写 shows the stroke order (show_writing), and 这个字怎么读 is answered as a question, not marked
     kind: ui
     evidence:
-      - "screenshot: qa/runs/20261211-063114-f134886-e2e/journeys/j5-talk-help-J5-talk-help--3e3d3-thing-is-saved-as-an-answer/02-how-to-write.png"
-      - "screenshot: qa/runs/20261211-063114-f134886-e2e/journeys/j5-talk-help-J5-talk-help--3e3d3-thing-is-saved-as-an-answer/03-how-to-read.png"
-      - "video: qa/runs/20261211-063114-f134886-e2e/journeys/j5-talk-help-J5-talk-help--3e3d3-thing-is-saved-as-an-answer/video.webm"
+      - "journey: J5 :: 2 how-to-write"
+      - "journey: J5 :: 3 how-to-read"
+      - "journey: J5 :: video"
   - id: AC4
     text: J5 side effect — no attempt is saved; with the help-question check disabled in the runner it fails at step 3
     kind: api
