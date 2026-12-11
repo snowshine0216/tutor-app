@@ -18,6 +18,7 @@ export default defineConfig({
   testDir: 'journeys',
   outputDir: join(out, 'journeys'),
   fullyParallel: false,
+  forbidOnly: true, // a focused journey must fail the run, not shrink it (P2 review #2)
   workers: 1,
   retries: 0,
   timeout: 60_000,

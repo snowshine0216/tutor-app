@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { journeysFrom } from './journeys';
+import { featureIds, journeyGaps, journeysFrom } from './journeys';
 
 const RUN = '/repo/qa/runs/20261211-070000-abc1234';
 const J = `${RUN}/e2e/journeys/j1-check-J1-c1ddc`;
@@ -40,5 +40,26 @@ describe('journeysFrom: one row per journey from Playwright\'s JSON report, with
   it('is empty for anything that is not a Playwright report', () => {
     expect(journeysFrom(null, RUN)).toEqual([]);
     expect(journeysFrom({ suites: 'x' }, RUN)).toEqual([]);
+  });
+});
+
+describe('P2 review #2: journeyGaps — verify passes only if every journey passed and every mapped journey ran', () => {
+  const row = (title: string, status = 'passed') => ({ title, status, durationMs: 1, steps: [] });
+  it('is empty when every mapped journey ran and passed', () => {
+    expect(journeyGaps([row('J1 check'), row('J2 correct')], ['J1', 'J2'])).toEqual([]);
+  });
+  it('names a journey that did not pass, including a skipped one', () => {
+    expect(journeyGaps([row('J1 check', 'failed'), row('J2 correct', 'skipped')], ['J1', 'J2'])).toEqual(['J1 check: failed', 'J2 correct: skipped']);
+  });
+  it('names a mapped journey that did not run (a focused run, or a deleted spec)', () => {
+    expect(journeyGaps([row('J1 check')], ['J1', 'J4'])).toEqual(['J4 is in the verification map but did not run']);
+    expect(journeyGaps([], ['J1'])).toEqual(['J1 is in the verification map but did not run']);
+  });
+});
+
+describe('featureIds', () => {
+  it('reads the journey ids from the Features section of the verification map only', () => {
+    const map = ['# map', '## Features', '- [J1 Check](./j1.md) covers x.', '- [J10 Ten](./j10.md) y.', '## Not driven yet', '- [J9 later](./j9.md)'].join('\n');
+    expect(featureIds(map)).toEqual(['J1', 'J10']);
   });
 });

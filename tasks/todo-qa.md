@@ -90,7 +90,17 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Red checks: C6 on the old map → 14 findings; `itemClass` never `unsure` → verify FAIL at test and e2e, J1 and J2 failed in the report.
     Full verify ≈ 36 s.
   - Evidence: qa/evidence/T48.yaml. Open for the parent: H1 (gate change and the Not driven yet list).
-- **Checkpoint P2:** parent watches J1's video (two minutes, human); fresh-context review (review).
+- [ ] **T48b P2 hardening from the review** (M) — fresh-context review 2026-12-11, 12 findings (`docs/qa/verification.md`)
+  - #3 WAVs were git-ignored, never committed: fixed (1fe2a25, narrow `.gitignore` exception; S1 refusal re-checked).
+  - #2 a focused/skipped journey passed verify: `forbidOnly`, C7 over `.spec.ts` (+ `fixme`, `fail`), verify fails unless every journey passed and every Features J-id ran.
+  - #5 `QA_REUSE` leaked into verify; fixed port: verify strips `QA_REUSE` and picks a free port.
+  - #1 `ui` evidence accepted any existing file: a `journey:` ref must name a step screenshot of a journey that passed in the HEAD verify run.
+  - #7 stale-log paths ignored unnamed follow-ups: use the same task commits as the diff.
+  - #6 C6: any receiver and quote style; no wildcards.
+  - #10 J5 "nothing saved" could not fail; #11 J7/J8 order-dependent; J7 `lastGrade` could read J6's row; #12 doctor temp check, cache claims.
+  - Parent decisions (asked): #4 harness list to include `qa/e2e/`, `qa/fixtures/`, the skill; #8 task ids only right after `type(scope):`; #9 MANIFEST self-vouching.
+  - Accept: each fix has a failing-first unit test or a red journey run (unit, api); parent decides #4 #8 #9 (human).
+- **Checkpoint P2:** parent watches J1's video (two minutes, human) — done (T44 H1); fresh-context review (review) — done 2026-12-11, 12 findings → T48b.
 
 ## P3 — Evals (the AI brain)
 - [x] **T49 Synthetic grading set** (M)

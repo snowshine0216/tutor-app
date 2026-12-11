@@ -43,3 +43,17 @@ const journey = (spec: Spec, runDir: string): Journey[] => {
 
 export const journeysFrom = (json: unknown, runDir: string): Journey[] =>
   asArray<Suite>((json as { suites?: unknown } | null)?.suites).flatMap(specsIn).flatMap((s) => journey(s, runDir));
+
+/** The journey ids (J1, J2, …) listed under Features in the verification map: the journeys a verify run must drive. */
+export const featureIds = (map: string): string[] => map.split('\n').reduce<{ inside: boolean; ids: string[] }>((acc, line) => {
+  const heading = /^## (.+?)\s*$/.exec(line);
+  if (heading) return { ...acc, inside: heading[1] === 'Features' };
+  const id = acc.inside ? /^- \[(J\d+)\b/.exec(line)?.[1] : undefined;
+  return id ? { ...acc, ids: [...acc.ids, id] } : acc;
+}, { inside: false, ids: [] }).ids;
+
+/** Why the e2e step cannot count as passed: a journey that did not pass, or a mapped journey that did not run. */
+export const journeyGaps = (journeys: readonly Journey[], ids: readonly string[]): string[] => [
+  ...journeys.filter((j) => j.status !== 'passed').map((j) => `${j.title}: ${j.status}`),
+  ...ids.filter((id) => !journeys.some((j) => j.title.startsWith(`${id} `))).map((id) => `${id} is in the verification map but did not run`),
+];

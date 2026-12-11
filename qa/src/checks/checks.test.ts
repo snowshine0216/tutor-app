@@ -88,6 +88,11 @@ describe('C7 focusCheck: no focused or skipped tests', () => {
     const src = calls.map((parts) => `${parts.join('.')}('x', () => {});`);
     expect(ids(focusCheck, [f('web/src/a.test.ts', ...src)])).toHaveLength(6);
   });
+  it('P2 review #2: also scans Playwright journeys (.spec.ts) and flags fixme, fail and fails', () => {
+    const calls = [['test', 'only'], ['test', 'fixme'], ['test', 'describe', 'fixme'], ['test', 'fail'], ['it', 'fails']];
+    const src = calls.map((parts) => `${parts.join('.')}('x', async () => {});`);
+    expect(ids(focusCheck, [f('qa/e2e/journeys/j1.spec.ts', ...src, "await test.step('1 open', async () => {});")])).toHaveLength(5);
+  });
   it('ignores non-test files and ordinary words', () => {
     expect(ids(focusCheck, [f('web/src/a.ts', "const only = list.skip(2);"), f('web/src/b.test.ts', "it('skips only blanks', () => {});")])).toEqual([]);
   });
