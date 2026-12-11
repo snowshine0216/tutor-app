@@ -56,6 +56,8 @@ QA_REUSE=1 npm run verify:e2e -w @tutor/qa -- --grep J1   # drive the instance l
 ```
 
 - Journeys live in `qa/e2e/journeys/<id>-*.spec.ts`; shared helpers are in `qa/e2e/journeys/steps.ts`.
+- A new nav tab or `/api` / `/ws` route needs a line in `features/README.md`: in a journey's Routes once a journey drives
+  it, otherwise under Not driven yet with the reason. Check C6 fails until it is there.
 - Wrap each user action in `step(page, info, n, name, body)`, which screenshots after the step.
 - Collect `consoleErrors(page)` and end with `expect(errors).toEqual([])`.
 - Viewport is iPad 820×1180 for child pages. Parent pages use 1440×900 and the phone check uses 390 wide; add those
@@ -71,7 +73,10 @@ QA_REUSE=1 npm run verify:e2e -w @tutor/qa -- --grep J1   # drive the instance l
 
 ## Evidence
 
-Output goes to `qa/runs/<time>-<sha>-e2e/`, which is git-ignored, outlives cleanup, and is named after the commit it proves:
+`npm run verify` runs every journey too, writing into `qa/runs/<time>-<sha>/e2e/`; its `report.md` has a Journeys table that
+links each journey's video, trace and step screenshots. Prefer those paths as `ui` evidence: the same run also proves the tests.
+
+On its own, `npm run verify:e2e` writes to `qa/runs/<time>-<sha>-e2e/`, which is git-ignored, outlives cleanup, and is named after the commit it proves:
 - `journeys/<test>/NN-<step>.png`: a full-page screenshot after each step;
 - `video.webm`, `trace.zip` (`npx playwright show-trace <path>`);
 - `test-finished-1.png`;

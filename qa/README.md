@@ -5,8 +5,12 @@ Spec: `docs/SPEC-qa.md`. Reasoning behind every rule: `docs/qa/concepts.md`.
 ## The one command
 
 ```
-npm run verify      # typecheck → test → build → repo checks → journeys; writes qa/runs/<time>-<sha>/report.{json,md}
+npm run verify      # repo checks → typecheck → test → build → journeys; writes qa/runs/<time>-<sha>/report.{json,md}
 ```
+
+The journeys (J1–J9, about 30 s) run on the fake-mode server in installed Chrome. Their screenshots, videos and traces go
+into the run's `e2e/` folder, and `report.md` links them per journey. Port 8788 must be free (stop a `launch.sh` instance first).
+Check C6 fails when a nav tab or an `/api` / `/ws` route is missing from `.claude/skills/verify-tutor/features/README.md`.
 
 Exit 0 means every step passed. A step that was skipped counts as not proven. A report from a tree with uncommitted
 changes says so and is not accepted as evidence. Commit first, then run `verify`.
@@ -24,5 +28,6 @@ changes says so and is not accepted as evidence. Commit first, then run `verify`
 
 ## Layout
 
-- `src/report.ts`: pure report builder; `src/verify.ts`: the runner; `src/steps.ts`: the gate's steps.
+- `src/report.ts`: pure report builder; `src/journeys.ts`: journey rows from Playwright's JSON; `src/verify.ts`: the runner;
+  `src/steps.ts`: the gate's steps.
 - `runs/`: git-ignored run output. `runs/latest` holds the path of the last run.

@@ -75,4 +75,19 @@ describe('renderMarkdown', () => {
     expect(md).toContain('# verify: PASS');
     expect(md).not.toContain('uncommitted changes');
   });
+
+  it('T48: links each journey\'s step screenshots, end screenshot, video and trace, relative to the report', () => {
+    const journeys = [
+      { title: 'J1 checks a sheet', status: 'passed', durationMs: 1400, steps: [{ name: '1 check-page', path: 'e2e/j/1.png' }, { name: '2 photo', path: 'e2e/j/2.png' }], end: 'e2e/j/end.png', video: 'e2e/j/video.webm', trace: 'e2e/j/trace.zip' },
+      { title: 'J2 fails', status: 'failed', durationMs: 60000, steps: [] },
+    ];
+    const md = renderMarkdown(buildReport({ sha: 'abc', dirty: false, startedAt: 't', steps: [step('e2e', 'fail')], journeys }));
+    expect(md).toContain('## Journeys');
+    expect(md).toContain('| J1 checks a sheet | passed | 1.4 s | [video](<e2e/j/video.webm>) · [trace](<e2e/j/trace.zip>) · [end](<e2e/j/end.png>) · steps: [1 check-page](<e2e/j/1.png>), [2 photo](<e2e/j/2.png>) |');
+    expect(md).toContain('| J2 fails | failed | 60.0 s | no files |');
+  });
+
+  it('T48: has no Journeys section when no journeys were recorded', () => {
+    expect(renderMarkdown(buildReport({ sha: 'abc', dirty: false, startedAt: 't', steps: [step('test', 'pass')] }))).not.toContain('## Journeys');
+  });
 });

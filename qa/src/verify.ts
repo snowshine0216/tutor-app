@@ -1,18 +1,20 @@
 // I/O edge of `npm run verify`: run each step from the repo root, then write qa/runs/<run>/report.{json,md} and
 // tests.json (every test with its status, so verify:done can check that a cited test ran and passed in this run).
+// The journeys write their screenshots, videos and traces into the same run folder (e2e/), and the report links them.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { journeysFrom } from './journeys';
 import { buildReport, exitCode, renderMarkdown, runDirName, type Step } from './report';
 import { testRows } from './runfiles';
 import { TEST_RESULTS_FILE, VERIFY_STEPS } from './steps';
 
 const git = (root: string, args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'utf8' }).stdout.trim();
 
-const runStep = (root: string, s: { name: string; command: string }): Step => {
+const runStep = (root: string, env: NodeJS.ProcessEnv, s: { name: string; command: string }): Step => {
   process.stdout.write(`verify: ${s.name} … `);
   const t0 = performance.now();
-  const r = spawnSync(s.command, { cwd: root, shell: true, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(s.command, { cwd: root, env, shell: true, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const status = r.status === 0 ? 'pass' : 'fail';
   process.stdout.write(`${status}\n`);
   return { ...s, status, durationMs: Math.round(performance.now() - t0), output: `${r.stdout ?? ''}${r.stderr ?? ''}` };
@@ -26,13 +28,17 @@ resultFiles.forEach((f) => rmSync(f, { force: true }));
 const sha = git(root, ['rev-parse', 'HEAD']);
 const dirtyBefore = git(root, ['status', '--porcelain']).length > 0;
 const startedAt = new Date().toISOString();
-const steps = VERIFY_STEPS.map((s) => runStep(root, s));
+const dir = join(root, 'qa', 'runs', runDirName(startedAt, sha));
+const e2eDir = join(dir, 'e2e');
+mkdirSync(dir, { recursive: true });
+const env = { ...process.env, QA_E2E_OUT: e2eDir };
+const steps = VERIFY_STEPS.map((s) => runStep(root, env, s));
 // Sampled again after the steps: a step that rewrites a tracked file makes the run unfit as evidence (review #14).
 const dirty = dirtyBefore || git(root, ['status', '--porcelain']).length > 0;
 
-const report = buildReport({ sha, dirty, startedAt, steps });
-const dir = join(root, 'qa', 'runs', runDirName(startedAt, sha));
-mkdirSync(dir, { recursive: true });
+const e2eJson = join(e2eDir, 'e2e.json');
+const journeys = existsSync(e2eJson) ? journeysFrom(JSON.parse(readFileSync(e2eJson, 'utf8')), dir) : [];
+const report = buildReport({ sha, dirty, startedAt, steps, journeys });
 const tests = resultFiles.filter(existsSync).flatMap((f) => testRows(JSON.parse(readFileSync(f, 'utf8')), root));
 resultFiles.forEach((f) => rmSync(f, { force: true }));
 writeFileSync(join(dir, 'tests.json'), `${JSON.stringify(tests, null, 1)}\n`);
