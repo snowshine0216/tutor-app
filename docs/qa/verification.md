@@ -7,20 +7,20 @@ scheduled in a named task.
 
 | # | Sev | Finding | Disposition |
 |---|---|---|---|
-| 1 | high | "Ask" (G5 spend, G6 merge) does nothing in bypass mode; spend then depends only on `ALLOW_SPEND`, which the agent can set itself | **Fixed.** The hook reads `permission_mode` and escalates ask → deny in bypass/dontAsk/auto; the parent runs such commands with `!`. Test: `an "ask" becomes "deny"`. Row R22. Still open: `ALLOW_SPEND` in `.env` → T42b |
-| 2 | high | `verify:done` said PROVEN for empty ACs, human-only ACs, `test:` refs with no name, and any existing file as a log | **Partly fixed.** At least one agent-provable AC, a named test, api = log only. Still open (T42b): a test ref must match a test that ran and passed in the same run (vitest JSON); logs must carry the HEAD sha; AC ids reconciled with the todo |
-| 3 | high | G1 missed `git clean -x`, `cp`/`rsync`/`find -delete`, lowercase SQL and the Write/Edit tools; `assertScratchDataDir` was never called | **Fixed** for all of those, and `testConfig()` now asserts its temp dir. Still open (T42b): `cd …/backend && rm -rf data` and `node -e` writes (no literal path) |
+| 1 | high | "Ask" (G5 spend, G6 merge) does nothing in bypass mode; spend then depends only on `ALLOW_SPEND`, which the agent can set itself | **Fixed.** The hook reads `permission_mode` and escalates ask → deny in bypass/dontAsk/auto; the parent runs such commands with `!`. Test: `an "ask" becomes "deny"`. Row R22. T42b: `requireSpend` refuses `ALLOW_SPEND` from `.env`, and the hook denies Write/Edit to `.env` (G7). |
+| 2 | high | `verify:done` said PROVEN for empty ACs, human-only ACs, `test:` refs with no name, and any existing file as a log | **Partly fixed.** At least one agent-provable AC, a named test, api = log only. T42b: a test ref must match a test that ran and passed in the same verify run (`tests.json` from vitest JSON); a log carries its commit (`npm run evidence:log`) and goes stale when a task file changes after it. Open: AC ids reconciled with the todo → T55 |
+| 3 | high | G1 missed `git clean -x`, `cp`/`rsync`/`find -delete`, lowercase SQL and the Write/Edit tools; `assertScratchDataDir` was never called | **Fixed** for all of those, and `testConfig()` now asserts its temp dir. T42b: `cd` and the hook's `cwd` are followed; `node -e` / python writes, `| xargs rm`, `| sh` and heredocs fed to an interpreter are read |
 | 4 | med-high | The hook failed open (crash → exit 1, no tsx → 127; both let the call run) | **Fixed.** `qa/hooks/claude-pretool.sh` exits 2 when tsx is missing (only `npm install`/`npm ci` pass); the TS hook exits 2 on any error. Log: `qa/evidence/logs/P1-review-fixes.txt` |
-| 5 | med | The path rule reads commit messages, not the diff; `CONFIRM_BELOW` is not covered | T42b |
-| 6 | med | The goalposts door misses edits to checks, steps, guard, hooks and settings, and added `qa-allow(` lines; a deleted row counts as kept if its id appears in any file | T42b |
-| 7 | med | Quote stripping and refspec variants (`"…/api/grade"`, `'main'`, `HEAD:refs/heads/main`, `+main`, `-nm`, `--unset core.hooksPath`) | T42b |
+| 5 | med | The path rule reads commit messages, not the diff; `CONFIRM_BELOW` is not covered | **Fixed (T42b).** The task diff runs from before its first commit (or `since:`) to HEAD; a `CONFIRM_BELOW =` change in source needs an eval AC |
+| 6 | med | The goalposts door misses edits to checks, steps, guard, hooks and settings, and added `qa-allow(` lines; a deleted row counts as kept if its id appears in any file | **Fixed (T42b), QD9.** Added `qa-allow(Cn):` markers need the parent's commit; rows are kept only within the same file; any other harness change needs a `human` AC in `verify:done` (reviewed, not blocked) |
+| 7 | med | Quote stripping and refspec variants (`"…/api/grade"`, `'main'`, `HEAD:refs/heads/main`, `+main`, `-nm`, `--unset core.hooksPath`) | **Fixed (T42b).** `qa/src/shell.ts` tokenizes; G3/G4 read git arguments, G5/G6 read program and arguments |
 | 8 | med | Surviving mutants in guard, C5 and evidence tests | T55 (Stryker extended to `qa/src/guard.ts`, `evidence.ts`, `checks/corrections.ts`) |
-| 9 | med | C7 misses `.skip.each`, `skipIf`, `runIf`, `todo`; C1 misses destructuring; C3 misses `openDb(loadConfig({}).dataDir)` | T42b |
-| 10 | med | False positives: `git push -u origin x && gh pr create --base main`, commit messages that mention a path, heredoc file content | T42b: classify each `&&`/`;`/`\|` segment on its own; G3 looks only at `git push` arguments |
+| 9 | med | C7 misses `.skip.each`, `skipIf`, `runIf`, `todo`; C1 misses destructuring; C3 misses `openDb(loadConfig({}).dataDir)` | **Fixed (T42b).** Multi-line destructuring is still not seen by C1 |
+| 10 | med | False positives: `git push -u origin x && gh pr create --base main`, commit messages that mention a path, heredoc file content | **Fixed (T42b).** Each segment is classified on its own; message programs (`git commit`, `gh`, `echo`) and heredocs written to files are not commands; a heredoc fed to python or node is read as code |
 | 11 | low-med | `done.ts` read evidence as latin1, so non-ASCII test names failed | **Fixed** (utf8) |
 | 12 | low | `api` accepted `test:` | **Fixed** |
 | 13 | low | All of `qa/fixtures/` is exempt from the photo rule; missing media types; base64 images | T43: synthetic images need a provenance manifest (generator + seed); S1 exemption narrowed |
-| 14 | low | `kind: toString` crashed; `@run/` without a run dir resolved to cwd; C8 accepted any R-number; header parsing of `-- ` lines; `qa/src/checks/` skipped by C7; dirty flag sampled before the steps | **Fixed:** the first two. The rest → T42b |
+| 14 | low | `kind: toString` crashed; `@run/` without a run dir resolved to cwd; C8 accepted any R-number; header parsing of `-- ` lines; `qa/src/checks/` skipped by C7; dirty flag sampled before the steps | **Fixed:** the first two in 670ebcd, the rest in T42b (C8 needs an existing row; diff headers only before `@@`; checks scan `qa/src/checks/`, with its tests scanned by C7 and C5; dirty sampled before and after the steps) |
 
 What the reviewer checked and found sound: report builder, freshness order in `judge`, the pre-commit hook failing
 closed, `diffLines` filters, `requireSpend` placement in all live scripts, `assertScratchDataDir` path logic, the hook's JSON
@@ -28,3 +28,13 @@ shape (deny works in bypass), all 21 ledger rows resolving.
 
 Lesson for the playbook: the builder's own tests and three self-reviews missed every one of these. Independence found
 them in one pass.
+
+## T42b (2026-12-11): hardening, and what it showed
+
+- Twelve of the fourteen findings are now closed with a red-first test each (rows R24–R27 in `CLAUDE.md`). #8 (mutants) → T55; #13 (fixture provenance) → T43.
+- The new rules caught their builder three more times, all false positives found in real use and fixed at the rule:
+  - G6 denied a `for` loop whose quoted list *mentioned* `gh pr merge`. G5/G6 now read the program and its arguments, not text.
+  - The new S4 marker rule refused a commit whose *test title* contained the marker's name. It now matches only the form that silences a check, `qa-allow(C<n>):`.
+  - G1 read a Python heredoc (a docs edit whose strings quoted a `cd` and `rm`) as shell. Bodies fed to a shell are commands; bodies fed to python, node or sqlite3 are code, checked for a data path plus a write.
+- The stricter gate made every P1 task NOT PROVEN until its logs were re-captured with a commit header, and each got a `human` AC for the harness review (QD9). That is the gate working: the old evidence could not show which code it was about.
+- Lesson: every guard needs should-pass tests taken from real usage (the agent's own daily commands), not only attack cases. All three false positives came from real commands; none came from the review.

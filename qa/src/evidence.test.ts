@@ -62,8 +62,14 @@ describe('judge: is the task proven?', () => {
     expect(problems(base({ changedSince: () => ['backend/src/x.ts', 'docs/a.md'] }))).toEqual(['AC2: log qa/evidence/logs/T99.txt is stale: backend/src/x.ts changed since abc0000; capture it again']);
     expect(ac.kind).toBe('api');
   });
+  it('a log from the latest verify run (@run/) is fresh by construction: the run itself is pinned to HEAD', () => {
+    const ac = base().file.acs[1];
+    const input = base({ read: (p) => (p === '@run/report.md' ? '# verify: PASS' : base().read(p)) });
+    expect(problems(withAcs(input, [base().file.acs[0], { ...ac, evidence: ['log: @run/report.md'] }]))).toEqual([]);
+  });
   it('review #5: the path rule reads the diff, including a CONFIRM_BELOW change in shared/src/verify.ts', () => {
     expect(problems(base({ taskLines: [{ path: 'shared/src/verify.ts', text: 'export const CONFIRM_BELOW = 0.6;' }] }))).toEqual([expect.stringMatching(/eval.*CONFIRM_BELOW/)]);
+    expect(problems(base({ taskLines: [{ path: 'qa/src/evidence.test.ts', text: "text: 'export const CONFIRM_BELOW = 0.6;'" }] }))).toEqual([]);
   });
   it('review #6: a task that changed the harness (checks, guard, hooks, settings) needs a human AC for the parent', () => {
     const [unit, api] = base().file.acs;

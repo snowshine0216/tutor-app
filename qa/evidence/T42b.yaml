@@ -1,0 +1,54 @@
+task: T42b
+acs:
+  - id: AC1
+    text: "guard: each review finding (#3 rest, #7, #10) has a red-first test — segments, refspecs, quotes, cwd, heredocs, node -e"
+    kind: unit
+    evidence:
+      - "test: qa/src/guard.test.ts :: review #10: allows %s"
+      - "test: qa/src/guard.test.ts :: review #3 #7: denies the variant %s (%s)"
+      - "test: qa/src/guard.test.ts :: knows the working directory the hook reports"
+      - "test: qa/src/shell.test.ts :: lifts each heredoc body out"
+  - id: AC2
+    text: "commit door (#6, #14): added qa-allow needs the parent; rows kept per file; diff headers only before @@"
+    kind: unit
+    evidence:
+      - "test: qa/src/guard.test.ts :: review #6: an added qa-allow( exception silences a check"
+      - "test: qa/src/guard.test.ts :: review #6: a deleted row is kept only if its id comes back in the same file"
+      - "test: qa/src/hooks/staged.test.ts :: is a line, not a file header"
+  - id: AC3
+    text: "checks (#9, #14): C7 skipIf/runIf/todo/chains, C1 destructuring, C3 loadConfig().dataDir, C8 cites a real row, checks scan their own folder"
+    kind: unit
+    evidence:
+      - "test: qa/src/checks/checks.test.ts :: review #9: flags skip.each, skipIf, runIf, todo"
+      - "test: qa/src/checks/checks.test.ts :: review #9: flags destructuring and optional access"
+      - "test: qa/src/checks/checks.test.ts :: review #9: flags the default dataDir taken from loadConfig in a test"
+      - "test: qa/src/checks/ledger.test.ts :: review #14: the cited row must exist"
+      - "test: qa/src/checks/checks.test.ts :: are scanned by C7 (and C5)"
+  - id: AC4
+    text: "evidence gate (#2, #5, #6): tests passed in this run, logs carry their commit, diff path rule with CONFIRM_BELOW, harness needs a human AC"
+    kind: unit
+    evidence:
+      - "test: qa/src/evidence.test.ts :: review #2: a test ref must match a test that passed in the same verify run"
+      - "test: qa/src/evidence.test.ts :: review #2: a log carries the commit it was captured at"
+      - "test: qa/src/evidence.test.ts :: review #5: the path rule reads the diff"
+      - "test: qa/src/evidence.test.ts :: review #6: a task that changed the harness"
+      - "test: qa/src/runfiles.test.ts :: writes a header the gate can read"
+  - id: AC5
+    text: "spend (#1 rest): ALLOW_SPEND from .env is refused"
+    kind: unit
+    evidence:
+      - "test: backend/src/safety.test.ts :: review #1: refuses ALLOW_SPEND that comes from .env"
+  - id: AC6
+    text: the real guards on the committed tree (hook, pre-commit on a temp index, spend gate)
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T41-guards.txt"
+  - id: AC7
+    text: P1 evidence (T38–T41) still PROVEN under the stricter gate (T42 and T42b are checked live)
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/P1-done.txt"
+  - id: H1
+    text: the parent reviews the harness change in the P1 pull request
+    kind: human
+    evidence: []

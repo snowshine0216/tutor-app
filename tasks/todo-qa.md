@@ -25,10 +25,10 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Parse `qa/evidence/<task>.yaml`; check kind, artifact existence, freshness (report sha == HEAD, clean tree), green gates, path rule (eval evidence when brain or persona paths changed); list `human` ACs separately.
   - Accept: rejects missing, stale and wrong-kind evidence and the path-rule case, one test each (unit); T38–T42 evidence files pass (api).
   - Files: `qa/src/evidence.ts(+test)`, `qa/src/done.ts`, `qa/evidence/T38..T42.yaml`.
-- [ ] **T42b P1 hardening from the review** (M) — see `docs/qa/verification.md`
+- [x] **T42b P1 hardening from the review** (M) — see `docs/qa/verification.md`
   - Test refs must match a test that ran and passed in the same verify run (vitest JSON); logs carry the HEAD sha; path rule on the diff (+ `CONFIRM_BELOW`); goalposts door covers `qa/src/**`, hooks, settings and added `qa-allow(`; per-segment command classification; refspec and quote variants; C7/C1/C3 forms; `ALLOW_SPEND` refused from `.env`.
   - Accept: one test per finding, red first (unit); P1 evidence still PROVEN (api).
-- **Checkpoint P1:** `npm run verify` green; fresh-context review done 2026-12-11 (14 findings: #1–#4, #11, #12 fixed, rest in T42b/T43/T55, `docs/qa/verification.md`).
+- **Checkpoint P1:** `npm run verify` green; fresh-context review done 2026-12-11 (14 findings: 12 fixed in 670ebcd and T42b; #8 → T55, #13 → T43; `docs/qa/verification.md`). Still open: AC ids reconciled with the todo (#2 rest) → T55.
 
 ## P2 — Real-user journeys (Rule 2)
 - [ ] **T43 Fake-mode server + synthetic seed** (M) — highest risk, first
@@ -86,7 +86,8 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Files: `qa/prompts/review.md`, `qa/src/review-codex.ts(+test)`.
 - [ ] **T55 Mutation testing** (S)
   - Stryker (vitest runner) on `shared/src/verify.ts`, `backend/src/brain/parse.ts`; add tests for surviving mutants.
-  - Accept: score ≥ 85 % on `verify.ts`, reported for `parse.ts` (unit).
+  - Also the gate itself (P1 review #8): `qa/src/commands.ts`, `qa/src/evidence.ts`, `qa/src/checks/corrections.ts`. And (review #2 rest) `verify:done` reconciles evidence AC ids with the task's Accept lines.
+  - Accept: score ≥ 85 % on `verify.ts`, reported for `parse.ts` and the gate files (unit).
   - Files: `shared/stryker.config.json`, `shared/src/verify.test.ts`, `backend/src/brain/parse.test.ts`.
 - [ ] **T56 `verify:selftest`** (M)
   - Seeded bug patches applied in a temp worktree (revert `pageFor`, flip ">", double the explain call, test writes to `backend/data`, unmapped route); each must make `verify` fail, naming the right check.

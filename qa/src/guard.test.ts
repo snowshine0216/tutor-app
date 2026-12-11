@@ -72,6 +72,7 @@ describe('classifyCommand: one-way doors for the agent (Claude PreToolUse)', () 
     `grep -rn "rm" ${LIVE}/notes.txt`,
     'git commit -m "test: mention --live and ALLOW_SPEND in a message"',
     `for c in 'gh pr merge 3' 'ALLOW_SPEND=1 npm run test:live'; do echo "$c"; done`,
+    "python3 - <<'PY'\ns = s.replace('was: `cd …/backend && rm -rf data`', 'fixed')\nPY",
   ])('review #10: allows %s (each segment is read on its own; messages and file content are not commands)', (cmd) => {
     expect(classifyCommand(cmd)).toMatchObject({ decision: 'allow' });
   });

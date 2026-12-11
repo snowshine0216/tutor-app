@@ -108,3 +108,7 @@ Enforcer syntax: `C<n>` (repo check in `qa/src/checks/`), `test: <file> :: <test
 | R21 | T41 2026-12-11 | The guard blocked reading `git config core.hooksPath` as if it changed it (a false block gets guards disabled) | test | test: qa/src/guard.test.ts :: git config core.hooksPath && git status |
 | R22 | P1 review #1 | A hook "ask" passed silently in bypass mode, so spend and merge were unguarded | test | test: qa/src/guard.test.ts :: an "ask" becomes "deny" when the session cannot ask |
 | R23 | P1 review #2 | verify:done said PROVEN for empty, unnamed or wrong-kind evidence | test | test: qa/src/evidence.test.ts :: review #2: rejects a task with no ACs or only human ACs |
+| R24 | P1 review #10 | Guards blocked harmless commands that only mentioned a danger (commit messages, heredocs, a quoted loop list); a false block gets guards switched off | test | test: qa/src/guard.test.ts :: review #10: allows %s |
+| R25 | P1 review #7 | Quoted and refspec variants slipped past the push, hooks and spend rules ("main", HEAD:refs/heads/main, +main, -nm) | test | test: qa/src/guard.test.ts :: review #3 #7: denies the variant |
+| R26 | P1 review #2 | verify:done accepted a cited test that only existed in the file, not one that ran and passed | test | test: qa/src/evidence.test.ts :: review #2: a test ref must match a test that passed in the same verify run |
+| R27 | P1 review #6 | Harness changes (checks, guard, hooks, settings) could land without the parent seeing them | test | test: qa/src/evidence.test.ts :: review #6: a task that changed the harness |

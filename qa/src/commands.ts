@@ -142,6 +142,10 @@ const nextCwd = (s: Segment, cwd: string | undefined) => {
   return isAbsolute(to) || to.startsWith('~') || !cwd ? to : join(cwd, to);
 };
 
+// A body fed to python, node, sqlite3 … is code, not shell: it destroys data only if it names the path and writes.
+const codeDecision = (body: string): Decision =>
+  /backend\/data/i.test(body) && (CODE_WRITES.test(body) || SQL_WRITES.test(body) || /\brm\s+-\w*r/.test(body)) ? hit('G1', 'deny') : { decision: 'allow' };
+
 const RANK: Record<Verdict, number> = { allow: 0, ask: 1, deny: 2 };
 const worst = (ds: readonly Decision[]): Decision => ds.reduce((a, b) => (RANK[b.decision] > RANK[a.decision] ? b : a), { decision: 'allow' });
 
@@ -153,11 +157,13 @@ const collect = (cmd: string, cwd: string | undefined, depth: number): Decision[
   for (const pipeline of splitCommand(text)) {
     const segs = pipeline.map(parseSegment);
     const start = here;
-    const runsBodies = segs.some((s) => INTERPRETERS.has(s.program));
+    const bodyKind = segs.some((s) => SHELLS.has(s.program) || s.program === 'source' || s.program === '.') ? 'shell'
+      : segs.some((s) => INTERPRETERS.has(s.program)) ? 'code' : 'text';
     for (const s of segs) {
       out.push(segmentDecision(s, here), ...nestedCommands(s).flatMap((n) => collect(n, here, depth + 1)));
       const marks = [...s.raw.matchAll(HEREDOC_MARK)].map((m) => bodies[Number(m[1])]);
-      if (runsBodies) out.push(...marks.flatMap((b) => collect(b, here, depth + 1)));
+      if (bodyKind === 'shell') out.push(...marks.flatMap((b) => collect(b, here, depth + 1)));
+      if (bodyKind === 'code') out.push(...marks.map(codeDecision));
       here = nextCwd(s, here);
     }
     if (pipedIntoDestroyer(segs, start)) out.push(hit('G1', 'deny'));

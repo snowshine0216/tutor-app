@@ -17,3 +17,7 @@ acs:
     kind: api
     evidence:
       - "log: @run/report.md"
+  - id: H1
+    text: the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
+    kind: human
+    evidence: []

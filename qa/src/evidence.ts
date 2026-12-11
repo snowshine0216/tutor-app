@@ -29,7 +29,8 @@ export const EVAL_PATHS = ['backend/src/brain/prompts.ts', 'backend/src/brain/pa
 const EVAL_LINE = /\bCONFIRM_BELOW\s*=/;
 // Changing these changes the gate itself, so the parent reviews it (spec §6 "moving the goalposts", review #6).
 const HARNESS = ['qa/src/', 'qa/hooks/', '.githooks/', '.claude/settings.json', 'qa/vitest.config.ts'];
-// A log stays fresh while nothing the task touched changes, except its own evidence and prose.
+// A committed log stays fresh while nothing the task touched changes, except its own evidence and prose.
+// A log of the latest verify run (@run/…) is pinned to HEAD by the report checks already.
 const NOT_BEHAVIOUR = (p: string) => p.startsWith('qa/evidence/') || p.startsWith('tasks/') || p.endsWith('.md');
 
 const reportProblems = (i: JudgeInput): string[] => {
@@ -57,6 +58,7 @@ const testProblem = (ac: Ac, rest: string, tests: readonly TestRow[] | undefined
 const logProblem = (ac: Ac, path: string, i: JudgeInput): string | null => {
   const text = i.read(path);
   if (text === undefined) return `${ac.id}: log ${path} does not exist`;
+  if (path.startsWith('@run/')) return null;
   const sha = text.match(/^commit:\s*([0-9a-f]{7,40})\s*$/m)?.[1];
   if (!sha) return `${ac.id}: log ${path} has no "commit: <sha>" line; capture it with npm run evidence:log`;
   if (/^dirty:\s*true\s*$/m.test(text)) return `${ac.id}: log ${path} was captured on a dirty tree`;
@@ -84,7 +86,8 @@ const acProblems = (ac: Ac, i: JudgeInput): string[] => {
 };
 
 const pathRule = (i: JudgeInput): string[] => {
-  const touched = [...i.taskPaths.filter((p) => EVAL_PATHS.includes(p)), ...(i.taskLines.some((l) => EVAL_LINE.test(l.text)) ? ['CONFIRM_BELOW'] : [])];
+  const confirmChanged = i.taskLines.some((l) => EVAL_LINE.test(l.text) && !/\.test\.tsx?$/.test(l.path));
+  const touched = [...i.taskPaths.filter((p) => EVAL_PATHS.includes(p)), ...(confirmChanged ? ['CONFIRM_BELOW'] : [])];
   const hasEval = i.file.acs.some((ac) => ac.kind === 'eval');
   return touched.length && !hasEval ? [`add an AC with eval evidence: this task changed ${touched.join(', ')}, which changes what the model does`] : [];
 };

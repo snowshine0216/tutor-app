@@ -9,7 +9,7 @@ acs:
       - "test: qa/src/guard.test.ts :: allows %s"
       - "test: qa/src/guard.test.ts :: editing a correction row in place is allowed; deleting it is not"
   - id: AC2
-    text: the real hooks block — Claude hook deny/ask/allow, pre-commit refuses a staged photo, live smoke refuses without ALLOW_SPEND
+    text: the real hooks block — Claude hook deny/ask/allow, pre-commit refuses a staged photo, the spend gate refuses without ALLOW_SPEND (qa/scripts/guard-demo.sh)
     kind: api
     evidence:
       - "log: qa/evidence/logs/T41-guards.txt"
@@ -21,5 +21,9 @@ acs:
       - "test: backend/src/safety.test.ts :: refuses backend/data and anything outside the scratch roots"
   - id: AC4
     text: in a new session (bypass mode), the Claude hook's "ask" prompts or not — observed and recorded (here it did not prompt; requireSpend stopped the spend)
+    kind: human
+    evidence: []
+  - id: H1
+    text: the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
     kind: human
     evidence: []
