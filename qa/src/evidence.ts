@@ -31,7 +31,8 @@ const PROVES: Record<Kind, readonly string[]> = {
 export const EVAL_PATHS = ['backend/src/brain/prompts.ts', 'backend/src/brain/parse.ts', 'backend/src/brain/effort.ts', 'backend/src/brain/defaults.ts', 'backend/src/voice/persona.ts'];
 const EVAL_LINE = /\bCONFIRM_BELOW\s*=/;
 // Changing these changes the gate itself, so the parent reviews it (spec §6 "moving the goalposts", review #6).
-export const HARNESS = ['qa/src/', 'qa/hooks/', '.githooks/', '.claude/settings.json', 'qa/vitest.config.ts'];
+// QD14 (P2 review #4): since T48 the journeys run inside verify, so they, their fixtures and the map C6 reads are the gate too.
+export const HARNESS = ['qa/src/', 'qa/hooks/', '.githooks/', '.claude/settings.json', 'qa/vitest.config.ts', 'qa/e2e/', 'qa/fixtures/', '.claude/skills/verify-tutor/'];
 // A committed log stays fresh while no file in the task's diff (its commits and unnamed follow-ups, QD13) changes again;
 // a later task's files do not count, nor evidence and prose (P2 review #7).
 // A log of the latest verify run (@run/…) is pinned to HEAD by the report checks already.

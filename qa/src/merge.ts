@@ -56,5 +56,9 @@ export const judgeMerge = (i: MergeInput): { ok: boolean; reasons: string[] } =>
   return { ok: reasons.length === 0, reasons };
 };
 
+// QD15 (P2 review #8): a commit names its tasks right after "type(scope): ", as in "feat(qa): T50 …" or
+// "docs(qa): T43 T44 logs …". A passing mention elsewhere ("same bug as T18") names nothing.
+const NAMED_TASKS = /^[a-z]+(?:\([^)]*\))?!?:\s+((?:T\d+[a-z]?(?:[\s,]+|$))+)/;
+
 export const tasksIn = (messages: readonly string[]): string[] =>
-  [...new Set(messages.flatMap((m) => [...m.matchAll(/(?<![0-9A-Za-z])T\d+[a-z]?(?![0-9A-Za-z])/g)].map((x) => x[0])))];
+  [...new Set(messages.flatMap((m) => (NAMED_TASKS.exec(m.split('\n')[0])?.[1] ?? '').match(/T\d+[a-z]?/g) ?? []))];

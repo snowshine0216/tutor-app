@@ -14,7 +14,7 @@ const base = (over: Partial<JudgeInput> = {}): JudgeInput => ({
   headSha: 'abc123',
   treeClean: true,
   report,
-  taskPaths: ['backend/src/x.ts', 'qa/e2e/later.ts'],
+  taskPaths: ['backend/src/x.ts', 'web/src/later.ts'],
   taskLines: [],
   tests: [{ file: 'qa/src/x.test.ts', name: 'report builds the report', status: 'passed' }],
   changedSince: (sha) => (sha === 'abc0000' ? ['qa/evidence/T99.yaml'] : undefined),
@@ -81,7 +81,7 @@ describe('judge: is the task proven?', () => {
     expect(problems(base({ changedSince: () => ['backend/src/x.ts'] }))).toEqual([expect.stringMatching(/stale: backend\/src\/x.ts/)]);
   });
   it('P2 review #7: a file from the task\'s unnamed follow-up commit (in its diff, QD13) stales the log too', () => {
-    expect(problems(base({ changedSince: () => ['qa/e2e/later.ts'] }))).toEqual([expect.stringMatching(/stale: qa\/e2e\/later.ts/)]);
+    expect(problems(base({ changedSince: () => ['web/src/later.ts'] }))).toEqual([expect.stringMatching(/stale: web\/src\/later.ts/)]);
   });
   it('QD12: shared dependency manifests are no task\'s own files, so a later dependency change does not stale a log', () => {
     const owns = { taskPaths: ['backend/src/x.ts', 'package.json', 'package-lock.json', 'qa/package.json'] };
@@ -101,6 +101,12 @@ describe('judge: is the task proven?', () => {
     const [unit, api] = base().file.acs;
     expect(problems(withAcs(base({ taskPaths: ['qa/src/checks/focus.ts', '.claude/settings.json'] }), [unit, api]))).toEqual([expect.stringMatching(/harness.*qa\/src\/checks\/focus.ts.*human AC/)]);
     expect(problems(base({ taskPaths: ['qa/src/checks/focus.ts'] }))).toEqual([]);
+  });
+  it('QD14 (P2 review #4): the journeys, fixtures and the verify-tutor skill are harness too, since verify runs them', () => {
+    const [unit, api] = base().file.acs;
+    for (const path of ['qa/e2e/journeys/j1-check.spec.ts', 'qa/fixtures/replies/sheet-1.json', '.claude/skills/verify-tutor/features/README.md']) {
+      expect(problems(withAcs(base({ taskPaths: [path] }), [unit, api]))).toEqual([expect.stringMatching(/harness.*human AC/)]);
+    }
   });
 
   it('rejects missing evidence: no refs, a test name that is not there, a log file that does not exist', () => {

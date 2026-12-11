@@ -64,6 +64,10 @@ describe('judgeMerge: may the agent merge this PR without the parent?', () => {
 
 describe('tasksIn: task ids named in the PR commits', () => {
   it('finds T<n> and T<n><letter> once each, in order', () => {
-    expect(tasksIn(['feat(qa): T42b guard', 'fix: T43 server; see T42b', 'docs: 2026-12-11 notes', 'chore: GT5 is not a task', 'feat: T42c merge'])).toEqual(['T42b', 'T43', 'T42c']);
+    expect(tasksIn(['feat(qa): T42b guard', 'fix: T43 server', 'docs: 2026-12-11 notes', 'chore: GT5 is not a task', 'feat: T42c merge', 'docs(qa): T42b T43, T44 logs'])).toEqual(['T42b', 'T43', 'T42c', 'T44']);
+  });
+  it('QD15 (P2 review #8): reads only the ids right after "type(scope): ", never a passing mention', () => {
+    expect(tasksIn(['fix: T43 server; see T42b', 'docs(qa): logs re-captured after T47', 'fix: edge case, same bug as T18', 'feat(qa): T50 eval\n\nlike T18, see T49'])).toEqual(['T43', 'T50']);
+    expect(tasksIn(['T51 without a type', 'docs(qa): spec and tasks (T38–T59)'])).toEqual([]);
   });
 });
