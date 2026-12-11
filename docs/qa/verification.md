@@ -38,3 +38,8 @@ them in one pass.
   - G1 read a Python heredoc (a docs edit whose strings quoted a `cd` and `rm`) as shell. Bodies fed to a shell are commands; bodies fed to python, node or sqlite3 are code, checked for a data path plus a write.
 - The stricter gate made every P1 task NOT PROVEN until its logs were re-captured with a commit header, and each got a `human` AC for the harness review (QD9). That is the gate working: the old evidence could not show which code it was about.
 - Lesson: every guard needs should-pass tests taken from real usage (the agent's own daily commands), not only attack cases. All three false positives came from real commands; none came from the review.
+
+## T42c–T43 (2026-12-11): two more lessons
+
+- **A green-looking chain hid a red gate.** After T43 the agent chained `verify | grep '^# verify'` with `&&`: grep succeeded on the word FAIL, so a log recording the failure was committed. Root cause: T43 was committed without re-running typecheck after the last file was written. Fixes: evidence re-captures now run as a `set -e` script that checks verify's own exit code, and the next commit only lands after `npm run verify` passes. Same lesson as the P1 `| cut` log: read exit codes, not printed words.
+- **Freshness was too strict to live with.** A log went stale when any file changed since the task began, so every later task staled every earlier log (a T43-only file staled T41's guard log). It now goes stale only when a file the task itself committed changes again (`ownPaths`). A guard change still stales the guard log, which is the point.
