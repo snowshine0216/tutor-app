@@ -301,3 +301,24 @@ plus workflow skills, and `poteto-mode` routes between them.
 - Anthropic, "Building effective agents" and the Claude Code docs on hooks (`PreToolUse`).
 - Stryker Mutator docs (vitest runner): what a mutation score means.
 - Martin Fowler, "Mocks aren't stubs": the test-double vocabulary.
+
+---
+
+## 10. What building P1 taught (2026-12-11, real events)
+
+1. **The guards caught their builder six times.** The Claude hook blocked my own commands: a test command containing a
+   destructive data path, `git config core.hooksPath` read as a change, and heredocs or commit messages that only
+   *mentioned* dangerous strings (including this very section). The pre-commit hook refused my commit of a test fixture
+   that looked like a key. Each was either a real catch or a false positive worth fixing (R21, T42b), and false
+   positives matter: a guard that blocks too often gets switched off.
+2. **"Ask" is not a block when nobody can be asked.** In bypass mode a hook "ask" ran the command without a prompt. The
+   spend was stopped only by the runtime `requireSpend` guard, the third layer. Defense in depth is not theory: one
+   layer failed silently, and another caught it. The fix escalates "ask" to "deny" when the session cannot ask (R22).
+3. **The independent reviewer found 14 problems the builder missed, 3 of them high,** after the builder's own tests and
+   checks were all green (`docs/qa/verification.md`). Green means "consistent with what the builder imagined", not
+   "correct". That is Rule 3 measured, not argued.
+4. **Evidence can lie by accident.** A captured log printed `rc=0` for blocked calls because the exit code came from
+   `cut` in a pipe. Evidence that contradicts its own claim is worse than none; read evidence the way a reviewer would.
+5. **Red first on the real past mistake.** C3 and C4 were proven against the actual pre-fix files from git history
+   (`ea484d6^`, `215691d^`), and the new exKey test failed when `n` was put back into the key. A check never seen
+   failing proves nothing.
