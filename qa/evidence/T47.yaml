@@ -19,7 +19,7 @@ acs:
     kind: ui
     evidence:
       - "journey: J5 :: 2 how-to-write"
-      - "journey: J5 :: 3 how-to-read"
+      - "journey: J5 :: 4 how-to-read"
       - "journey: J5 :: video"
   - id: AC4
     text: J5 side effect — no attempt is saved; with the help-question check disabled in the runner it fails at step 3
