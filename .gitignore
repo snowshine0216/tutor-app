@@ -8,5 +8,7 @@ DerivedData/
 dist/
 backend/data/
 *.wav
+# Synthetic child lines (macOS TTS, qa/fixtures/make-audio.py); the commit door (S1) requires each in MANIFEST.json.
+!qa/fixtures/audio/*.wav
 qa/runs/
 .vitest-results.json
