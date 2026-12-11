@@ -1,32 +1,57 @@
 // Pure: does a hint give the answer away? A hint is shown after one wrong try, so it points to the next step and never
 // holds the answer (CLAUDE.md: guide step by step, never the answer at once). T53a found 25 of 36 practice hints did.
+// A hint gives the answer when it names it more often than the question does: in "□ + 2 = 4" (answer 2) the hint
+// "去掉 2 个" repeats an operand (T53c live run). A run of ● dots in the question is its number ("●●" is 2).
 // Chinese characters and words are not judged: 大 inside 大的数在左边 is no answer, and a lost good hint costs more.
 const CMP = ['>', '<', '='];
-const squeeze = (s: string) => s.replace(/\s/g, '').replace(/＝/g, '=').replace(/＞/g, '>').replace(/＜/g, '<');
 const CALCULATION = /\d+(?:[+\-−×÷]\d+)+=\d+/g;
+const squeeze = (s: string) => s.replace(/\s/g, '').replace(/＝/g, '=').replace(/＞/g, '>').replace(/＜/g, '<');
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const count = (text: string, re: RegExp) => (text.match(new RegExp(re.source, `${re.flags.replace('g', '')}g`)) ?? []).length;
+const dotRuns = (question: string, n: number) => (question.match(/●+/g) ?? []).filter((run) => run.length === n).length;
 
-export const givesAnswer = (text: string, answer: string): boolean => {
+const numberGiven = (text: string, a: string, question: string) => {
+  const re = new RegExp(`(?<!\\d|\\d\\.)${a}(?!\\d|\\.\\d)`); // "14." ends a sentence; "1.4" is a decimal
+  return count(text, re) > count(question, re) + dotRuns(question, Number(a));
+};
+
+const signGiven = (text: string, a: string, question: string) => {
+  const signs = (s: string) => squeeze(s).replace(CALCULATION, ''); // "5+3=8" is working, not the sign she must write
+  const t = signs(text);
+  if (CMP.filter((c) => c !== a && c !== '=').some((c) => t.includes(c))) return false; // "用 > 还是 <？" names both
+  return count(t, new RegExp(escape(a))) > count(signs(question), new RegExp(escape(a)));
+};
+
+export const givesAnswer = (text: string, answer: string, question = ''): boolean => {
   const a = answer.trim();
   if (!a || !text) return false;
-  if (/^\d+$/.test(a)) return new RegExp(`(?<![\\d.])${a}(?![\\d.])`).test(text);
-  if (CMP.includes(a)) {
-    const signs = squeeze(text).replace(CALCULATION, ''); // "5+3=8" is working, not the sign she must write
-    return signs.includes(a) && !CMP.filter((c) => c !== a && c !== '=').some((c) => signs.includes(c));
+  if (/^\d+$/.test(a)) return numberGiven(text, a, question);
+  if (CMP.includes(a)) return signGiven(text, a, question);
+  if (/^[A-Za-z][A-Za-z\s'-]*$/.test(a)) {
+    const re = new RegExp(`\\b${escape(a)}\\b`, 'i');
+    return count(text, re) > count(question, re);
   }
-  if (/^[A-Za-z][A-Za-z\s'-]*$/.test(a)) return new RegExp(`\\b${escape(a)}\\b`, 'i').test(text);
-  if (/[=+\-−×÷]/.test(a)) return squeeze(text).includes(squeeze(a));
+  if (/[=+\-−×÷]/.test(a)) return count(squeeze(text), new RegExp(escape(squeeze(a)))) > count(squeeze(question), new RegExp(escape(squeeze(a))));
   return false;
 };
 
-type Hinted = { answer: string; hint_zh?: string; hint_en?: string };
+type Hinted = { answer: string; q_zh?: string; q_en?: string; hint_zh?: string; hint_en?: string };
+
+// One question in two languages: a number is the question's own if either version shows it ("●●" in Chinese only).
+const given = (hint: string, it: Hinted) => {
+  const qs = [it.q_zh, it.q_en].filter((q): q is string => !!q);
+  return (qs.length ? qs : ['']).every((q) => givesAnswer(hint, it.answer, q));
+};
 
 /** The item without any hint that gives its answer. */
 export const withoutAnswerHints = <T extends Hinted>(it: T): T => {
   const { hint_zh, hint_en, ...rest } = it;
   return {
     ...rest,
-    ...(hint_zh && !givesAnswer(hint_zh, it.answer) ? { hint_zh } : {}),
-    ...(hint_en && !givesAnswer(hint_en, it.answer) ? { hint_en } : {}),
+    ...(hint_zh && !given(hint_zh, it) ? { hint_zh } : {}),
+    ...(hint_en && !given(hint_en, it) ? { hint_en } : {}),
   } as T;
 };
+
+/** Whether a hint of this item gives its answer (the eval counts what the model sent with this). */
+export const hintGivesAnswer = (hint: string, it: Hinted): boolean => !!hint && given(hint, it);

@@ -42,7 +42,7 @@ const textFindings = (label: string, it: ExplainInput, e: Explanation): ExplainF
     ...wrong.map((s) => ({ check: 'equation' as const, detail: `${label}: the calculator rejects "${s}"` })),
     ...(!inQuestion && ss.length && mentions(ss[0], it.correct) ? [{ check: 'answer-first' as const, detail: `${label}: the first sentence gives ${it.correct}` }] : []),
     ...(ss.slice(-LAST).some((s) => endsWith(s, it.correct)) ? [] : [{ check: 'no-answer' as const, detail: `${label}: does not end with the answer ${it.correct}` }]),
-    ...(givesAnswer(e.hint_zh ?? '', it.correct) ? [{ check: 'hint-answer' as const, detail: `${label}: the hint "${e.hint_zh}" gives ${it.correct}` }] : []),
+    ...(givesAnswer(e.hint_zh ?? '', it.correct, it.question) ? [{ check: 'hint-answer' as const, detail: `${label}: the hint "${e.hint_zh}" gives ${it.correct}` }] : []),
   ];
 };
 

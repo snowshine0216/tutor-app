@@ -29,6 +29,14 @@ describe('givesAnswer: does a hint (or a sentence) give the answer?', () => {
     expect(givesAnswer('大的数在左边。', '大')).toBe(false);
   });
 
+  it('a number the question already shows is an operand, not the answer (T53c live run: 8 good hints were removed)', () => {
+    expect(givesAnswer('一共 4 个，去掉 2 个，还剩几个？', '2', '□ + 2 = 4')).toBe(false);
+    expect(givesAnswer('先算10减7得几，再把个位的4加上去。', '7', '算一算：14 - 7 = □')).toBe(false);
+    expect(givesAnswer('从 4 开始往前数 2 下。', '2', '●●●● 去掉 ●● 还剩几个？')).toBe(false); // ●● is the number 2
+    expect(givesAnswer('8-4=4，4 分成 2 和 2，给 2 个。', '2', '第一行有 8 个●，第二行有 4 个●。移几个一样多？')).toBe(true);
+    expect(givesAnswer('7 + 7 = 14，所以是 14。', '14', '7 + 7 = □')).toBe(true);
+  });
+
   it('an empty answer or hint gives nothing', () => {
     expect(givesAnswer('', '3')).toBe(false);
     expect(givesAnswer('3', '')).toBe(false);
@@ -40,5 +48,10 @@ describe('withoutAnswerHints (T53c, parent 2026-12-12): she never sees the answe
     expect(withoutAnswerHints({ answer: '2', hint_zh: '8-4=4，4 分成 2 和 2，给 2 个。', hint_en: 'How many more does row 1 have?' }))
       .toEqual({ answer: '2', hint_en: 'How many more does row 1 have?' });
     expect(withoutAnswerHints({ answer: '2', hint_zh: '先算多几个，再分一半。' })).toEqual({ answer: '2', hint_zh: '先算多几个，再分一半。' });
+    const operand = { answer: '2', q_zh: '□ + 2 = 4', q_en: '□ + 2 = 4', hint_zh: '一共 4 个，去掉 2 个，还剩几个？', hint_en: '4 in all, take away 2.' };
+    expect(withoutAnswerHints(operand)).toEqual(operand);
+    const dots = { answer: '2', q_zh: '●●●● 去掉 ●● 还剩几个？', q_en: 'How many are left?', hint_en: 'Count back 2 from 4.' };
+    expect(withoutAnswerHints(dots)).toEqual(dots); // one question in two languages: the dots are its operands in both
+    expect(withoutAnswerHints({ answer: '14', q_zh: '7 + 7 = □', q_en: '7 + 7 = □', hint_en: 'So it is 14.' })).not.toHaveProperty('hint_en');
   });
 });

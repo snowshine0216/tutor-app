@@ -30,8 +30,18 @@ describe('checkPractice: the deterministic checks of one practice set (docs/SPEC
     expect(r.findings.find((f) => f.check === 'calculator')?.detail).toMatch(/q6.*17.*18/);
   });
 
-  it('a maths answer the calculator cannot check is a finding', () => {
-    expect(checks(reply([...GOOD.slice(0, 5), item(6, '', 18, { check: { kind: 'none' } })]))).toEqual(['unchecked']);
+  it('a question that shows a calculation but gives the calculator no check is a finding', () => {
+    expect(checks(reply([...GOOD.slice(0, 5), item(6, '', 18, { q_zh: '9 + 9 = ___', check: { kind: 'none' } })]))).toEqual(['unchecked']);
+  });
+
+  it('T53c live run: a question with nothing to calculate (a clock, a shape, counting dots) needs no check', () => {
+    const clock = item(6, '', '3时', { q_zh: '钟面上分针指着12，时针指着3，现在是几时？', check: { kind: 'none' } });
+    expect(checks(reply([...GOOD.slice(0, 5), clock]))).toEqual([]);
+  });
+
+  it('T53c live run: a hint that repeats an operand of the question does not give the answer', () => {
+    const operand = item(6, '4-2', 2, { q_zh: '□ + 2 = 4', hint_zh: '一共 4 个，去掉 2 个，还剩几个？' });
+    expect(checks(reply([...GOOD.slice(0, 5), operand]))).toEqual([]);
   });
 
   it('levels never go down and stay within 1–6', () => {

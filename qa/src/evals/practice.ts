@@ -1,7 +1,7 @@
 // Pure: the deterministic checks of one practice set (docs/SPEC-qa.md Rule 2, T53). They read the model's raw reply,
 // so a question the app drops (D14) still counts against the model, and judge what she would see after the app's own
 // clean-up (fixItem, cleanTip). Wording and clarity are for the rubric judge (T53b).
-import { cleanTip, exampleTrue, fixItem, givesAnswer, plausible, truthOf, type Check, type PracticeItem, type Subject } from '@tutor/shared';
+import { cleanTip, exampleTrue, fixItem, hintGivesAnswer, plausible, truthOf, type Check, type PracticeItem, type Subject } from '@tutor/shared';
 import { extractJson } from '../../../backend/src/brain/parse';
 
 export type PracticeSource = { subject: Subject; skill: string };
@@ -48,13 +48,16 @@ const levelFindings = (items: readonly PracticeItem[]): Finding[] => {
   return bad ? [{ check: 'levels', detail: `levels ${ls.join(', ')}` }] : [];
 };
 
+// "3 + 1 = □", "□ + 2 = 4", "9 ○ 6 + 4": a question she must calculate; a clock, a shape or counting dots has nothing to check.
+const SHOWS_CALCULATION = /[\d□_]\s*[+\-−×÷]\s*[\d□_]|○/;
+
 const checkText = (c: Check | undefined) => (c?.kind === 'arith' ? c.expr : c?.kind === 'compare' ? `${c.left} ${c.right}` : '');
 
 const mathFindings = (src: PracticeSource, items: readonly PracticeItem[]): Finding[] => {
   if (src.subject !== 'math') return [];
   const cap = rangeCap(src.skill);
   return items.flatMap((x, k) => {
-    const unchecked = !x.check || truthOf(x.check) === null
+    const unchecked = SHOWS_CALCULATION.test(`${x.q_zh} ${x.q_en}`) && (!x.check || truthOf(x.check) === null)
       ? [{ check: 'unchecked' as const, detail: `${label(k)}: answer ${x.answer} is not checked by the calculator` }] : [];
     const over = numbersIn(`${checkText(x.check)} ${x.answer}`).filter((n) => n > cap);
     const range = over.length ? [{ check: 'range' as const, detail: `${label(k)}: ${over.join(', ')} > ${cap} (${src.skill})` }] : [];
@@ -100,7 +103,8 @@ const choiceFindings = (src: PracticeSource, raw: readonly Raw[]): Finding[] => 
 // Measured on the reply as sent: the app removes such a hint (T53c), so this counts how often the model still tried.
 const answerOf = (x: Raw) => { const t = truthOf(x.check as Check | undefined); return t === null ? str(x.answer) : String(t); };
 const hintFindings = (raw: readonly Raw[]): Finding[] =>
-  raw.flatMap((x, k) => [str(x.hint_zh), str(x.hint_en)].filter((h) => givesAnswer(h, answerOf(x)))
+  raw.flatMap((x, k) => [str(x.hint_zh), str(x.hint_en)]
+    .filter((h) => hintGivesAnswer(h, { answer: answerOf(x), q_zh: str(x.q_zh), q_en: str(x.q_en) }))
     .map((h) => ({ check: 'hint-answer' as const, detail: `${label(k)}: the hint "${h}" gives the answer ${answerOf(x)}` })));
 
 export const checkPractice = (src: PracticeSource, raw: string): PracticeResult => {
