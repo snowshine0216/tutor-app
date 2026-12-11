@@ -6,7 +6,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
-    "verify": "tsx src/verify.ts"
+    "verify": "tsx src/verify.ts",
+    "verify:checks": "tsx src/checks/run.ts"
   },
   "dependencies": {
     "@tutor/shared": "*"

@@ -20,7 +20,8 @@
     "start": "npm start -w backend",
     "test:live": "npm run test:live -w backend --",
     "voice:spike": "npm run voice:spike -w backend --",
-    "verify": "npm run verify -w @tutor/qa"
+    "verify": "npm run verify -w @tutor/qa",
+    "verify:checks": "npm run verify:checks -w @tutor/qa"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",

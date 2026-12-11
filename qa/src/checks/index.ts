@@ -1,0 +1,23 @@
+// The repo checks run by `npm run verify:checks`, and the inline exception rule shared by all of them.
+import { envCheck } from './env';
+import { webSecretsCheck } from './secrets';
+import { testDataDirCheck } from './datadir';
+import { focusCheck } from './focus';
+import type { Check, Finding, SourceFile } from './types';
+
+export const CHECKS: readonly Check[] = [envCheck, webSecretsCheck, testDataDirCheck, focusCheck];
+
+// An exception sits on the offending line or the line above, names the check, and gives a reason.
+const allowMarker = (id: string) => new RegExp(`qa-allow\\(${id}\\):\\s*\\S`);
+
+const isAllowed = (files: ReadonlyMap<string, string[]>, x: Finding) => {
+  const lines = files.get(x.path) ?? [];
+  return [lines[x.line - 1], lines[x.line - 2]].some((l) => l !== undefined && allowMarker(x.check).test(l));
+};
+
+export const runChecks = (checks: readonly Check[], files: readonly SourceFile[]): Finding[] => {
+  const byPath = new Map(files.map((f) => [f.path, f.text.split('\n')] as const));
+  return checks.flatMap((c) => c.run(files)).filter((x) => !isAllowed(byPath, x));
+};
+
+export const formatFinding = (x: Finding): string => `${x.check} ${x.path}:${x.line}  ${x.message}`;
