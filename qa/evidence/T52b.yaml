@@ -8,4 +8,6 @@ acs:
   - id: AC2
     text: "the live synthetic run after T52b guesses no cut-off question (Qwen low guessed s05 #6 in 2 of 3 repeats before), and nothing else got worse"
     kind: eval
-    evidence: []
+    evidence:
+      - "eval: docs/qa/baseline-2026-12.md"
+      - "eval: qa/evals/baselines/grading-synthetic-qwen3.8-flash-low.json"

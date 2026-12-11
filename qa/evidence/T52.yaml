@@ -16,14 +16,27 @@ acs:
       - "test: shared/src/items.test.ts :: T52: the two steps of a word problem share the question text"
       - "test: shared/src/items.test.ts :: T52: a question read differently falls back to its number"
   - id: AC3
-    text: baselines for Qwen low and DeepSeek low, N=3, synthetic and real, from one live run on a clean tree after T52b, committed by the parent (S4)
+    text: baselines for Qwen low and DeepSeek low, N=3, synthetic and real, from live runs on the clean tree 302edb9 after T52b, committed by the parent (S4)
     kind: eval
-    evidence: []
+    evidence:
+      - "eval: qa/evals/baselines/grading-synthetic-qwen3.8-flash-low.json"
+      - "eval: qa/evals/baselines/grading-synthetic-deepseek-flash-low.json"
+      - "eval: qa/evals/baselines/grading-real-qwen3.8-flash-low.json"
+      - "eval: qa/evals/baselines/grading-real-deepseek-flash-low.json"
   - id: AC4
-    text: docs/qa/baseline-2026-12.md reports the metrics before and after T52b, the noise bands and the spend
+    text: docs/qa/baseline-2026-12.md reports the metrics before and after T52b, the noise bands, the spend and the known weaknesses
     kind: eval
-    evidence: []
+    evidence:
+      - "eval: docs/qa/baseline-2026-12.md"
+  - id: AC5
+    text: "compare widens each gate to the baseline's own noise band, a cut-off guess stays absolute, a report-only set only warns (parent 2026-12-11); runs started in the same second keep both results"
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/baseline.test.ts :: T52: a fall within the measured noise band passes"
+      - "test: qa/src/evals/baseline.test.ts :: T52 (R6): a guessed cut-off question fails whatever the noise band"
+      - "test: qa/src/evals/baseline.test.ts :: T52: the failures of a report-only set become warnings"
+      - "test: qa/src/evals/plan.test.ts :: T52: keeps a free name and numbers a taken one"
   - id: H1
-    text: the parent reviews eval:baseline / eval:compare and the text-first pairing (harness since QD14) and commits the baselines
+    text: the parent reviews eval:baseline / eval:compare, the noise-aware gate and the text-first pairing (harness since QD14) and commits gates.ts and the baselines
     kind: human
     evidence: []

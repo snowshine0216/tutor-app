@@ -155,10 +155,17 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     guessedSkipped 0 stays absolute, parent 2026-12-11), and the real set paired by number alone mis-scored relabelled
     sheets. Fixed: text-first pairing (c86e013; free re-score of the real replies: Qwen 82.9% → 84.6%, silent misreads
     6 → 1) and T52b. Baselines come from a fresh live run after T52b. Evidence: qa/evidence/T52.yaml.
-- [ ] **T52b Cut-off prompt** (XS) — R6
+  - Baseline run (302edb9, ¥0.82): report in docs/qa/baseline-2026-12.md. The noise was wider than the fixed gates
+    (DeepSeek synthetic 6.4 points, real set 10–15), so (parent 2026-12-11) each baseline widens the gates to its own
+    band, a cut-off guess stays absolute and the real set is report-only (7d223ea; gates.ts with the parent).
+- [x] **T52b Cut-off prompt** (XS) — R6
   - The grading prompt skips a question cut by the photo edge even when its answer can be read (4653868).
   - Accept: prompt test (unit, red on the old prompt); the next live synthetic run guesses no cut-off question (eval).
-  - Evidence: qa/evidence/T52b.yaml.
+  - Evidence: qa/evidence/T52b.yaml. Confirmed live on 302edb9: Qwen low guessed 0 cut-off questions in 3 repeats.
+- [ ] **T52c DeepSeek blank ○** (S) — opened 2026-12-11 (parent), not started
+  - DeepSeek low reads ○ answers (>, <, =) as "" at confidence 0.85–1 (s03 in 2 of 3 repeats), so she is never asked.
+  - Options: a prompt rule for ○, or the calculator marking a blank ○ reading as unsure (deterministic, free to test).
+  - Accept: a unit test on the chosen seam; a live synthetic run shows DeepSeek's silent misreads on s03 gone (eval).
 - [ ] **T53 Practice + explain eval** (M)
   - Deterministic checks (6 questions, levels non-decreasing, answer == calculator, Grade 1 range, skill, no duplicates, tip examples); rubric judge (different family from the generator); calibration vs H2 labels.
   - Accept: deterministic checks unit-tested (unit); judge agreement reported; gate only if ≥ 80 % (eval).
