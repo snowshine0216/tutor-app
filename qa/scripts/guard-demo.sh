@@ -34,6 +34,15 @@ echo "pre-commit exit=$?"
 rm -rf "$tmp"
 
 echo
+echo '## git pre-commit on a temporary index: an image in qa/fixtures/images/ that MANIFEST.json does not list (review #13)'
+tmp=$(mktemp -d)
+GIT_INDEX_FILE="$tmp/index" git read-tree HEAD
+GIT_INDEX_FILE="$tmp/index" git update-index --add --cacheinfo "100644,$blob,qa/fixtures/images/unlisted.jpg"
+GIT_INDEX_FILE="$tmp/index" sh .githooks/pre-commit
+echo "pre-commit exit=$?"
+rm -rf "$tmp"
+
+echo
 echo '## Spend gate used by the live scripts, without ALLOW_SPEND (no network call is made)'
 env -u ALLOW_SPEND node_modules/.bin/tsx -e "import('./backend/scripts/spend-gate.ts').then((m) => m.spendGate())"
 echo "spendGate exit=$?"
