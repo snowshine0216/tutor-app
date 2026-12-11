@@ -1,0 +1,29 @@
+task: T52
+acs:
+  - id: AC1
+    text: eval:baseline keeps the metrics and the noise band per model × effort, refuses a replay or a dirty tree; eval:compare fails a run that got worse than its set's baselines under GATES
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/baseline.test.ts :: keeps the metrics and the noise band"
+      - "test: qa/src/evals/baseline.test.ts :: refuses a replay (it measured no model) and a dirty tree"
+      - "test: qa/src/evals/baseline.test.ts :: fails a run with one more silent misread (R7)"
+      - "test: qa/src/evals/compare.test.ts :: R6: a guessed cut-off question fails whatever the baseline did"
+  - id: AC2
+    text: items pair by question text first, then by number (a label copies one model's numbering; another run numbers the sheet differently); the real set and the readings keep their question text
+    kind: unit
+    evidence:
+      - "test: shared/src/items.test.ts :: T52: numbering that differs from the label is paired by question text"
+      - "test: shared/src/items.test.ts :: T52: the two steps of a word problem share the question text"
+      - "test: shared/src/items.test.ts :: T52: a question read differently falls back to its number"
+  - id: AC3
+    text: baselines for Qwen low and DeepSeek low, N=3, synthetic and real, from one live run on a clean tree after T52b, committed by the parent (S4)
+    kind: eval
+    evidence: []
+  - id: AC4
+    text: docs/qa/baseline-2026-12.md reports the metrics before and after T52b, the noise bands and the spend
+    kind: eval
+    evidence: []
+  - id: H1
+    text: the parent reviews eval:baseline / eval:compare and the text-first pairing (harness since QD14) and commits the baselines
+    kind: human
+    evidence: []

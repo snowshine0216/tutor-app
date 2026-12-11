@@ -1,0 +1,11 @@
+task: T52b
+acs:
+  - id: AC1
+    text: "R6: the grading prompt says a question cut by the edge of the photo is skipped even when its numbers or her answer can still be read"
+    kind: unit
+    evidence:
+      - "test: backend/src/brain/prompts.test.ts :: T52b (R6): a question cut by the photo edge"
+  - id: AC2
+    text: "the live synthetic run after T52b guesses no cut-off question (Qwen low guessed s05 #6 in 2 of 3 repeats before), and nothing else got worse"
+    kind: eval
+    evidence: []

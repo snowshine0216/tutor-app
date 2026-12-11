@@ -151,6 +151,14 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     band per model × effort; the synthetic replies for free replays) and `npm run eval:compare -- <run>/eval.json`
     (against its set's baselines under GATES). Estimate ≈ ¥2.06 off-peak (synthetic ¥1.21, real ¥0.85), ≈ ¥3.31 at
     DeepSeek's peak. Waiting for the parent to run the two live commands (keys and ALLOW_SPEND are theirs).
+  - First live run (c61c9fb, ¥0.72): Qwen low guessed the cut-off s05 #6 in 2 of 3 synthetic repeats (gate
+    guessedSkipped 0 stays absolute, parent 2026-12-11), and the real set paired by number alone mis-scored relabelled
+    sheets. Fixed: text-first pairing (c86e013; free re-score of the real replies: Qwen 82.9% → 84.6%, silent misreads
+    6 → 1) and T52b. Baselines come from a fresh live run after T52b. Evidence: qa/evidence/T52.yaml.
+- [ ] **T52b Cut-off prompt** (XS) — R6
+  - The grading prompt skips a question cut by the photo edge even when its answer can be read (4653868).
+  - Accept: prompt test (unit, red on the old prompt); the next live synthetic run guesses no cut-off question (eval).
+  - Evidence: qa/evidence/T52b.yaml.
 - [ ] **T53 Practice + explain eval** (M)
   - Deterministic checks (6 questions, levels non-decreasing, answer == calculator, Grade 1 range, skill, no duplicates, tip examples); rubric judge (different family from the generator); calibration vs H2 labels.
   - Accept: deterministic checks unit-tested (unit); judge agreement reported; gate only if ≥ 80 % (eval).
