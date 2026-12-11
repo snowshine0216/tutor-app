@@ -49,6 +49,7 @@ H2 sections in this order: `Sub-features`, `How to get to it (user POV)`, `Drivi
 - [J6 语文 check](./j6-chinese.md) covers 语文 marks, 怎么拼, 怎么写 (stroke order) and the 语文 explanation. Routes: `/check`, `/api/grade`, `/api/explain`, `/api/speak`.
 - [J7 Parent switches the grading model](./j7-model-switch.md) covers saving the 批改作业 model, the next grade using it (ledger cross-check), and 调用记录 showing it. Routes: `/parent/settings`, `/api/settings`, `/api/grade`, `/api/usage/calls`, `/parent/trace`.
 - [J8 识别测试](./j8-lab.md) covers comparing two models on a photo, saving a standard answer, re-running it, and accuracy. Routes: `/parent/lab`, `/api/brain/models`, `/api/lab/run`, `/api/lab/fixtures` (GET, POST), `/api/lab/stats`.
+- [J10 识别测试 word problems](./j10-lab-two-step.md) covers a row, a standard answer and a mark for each step (算式 / 答) of a word problem. Routes: `/parent/lab`, `/api/lab/run`, `/api/lab/fixtures` (GET, POST).
 - [J9 Parent lists](./j9-parent-lists.md) covers 费用, 调用记录 and 学习情况: filters and paging in the URL, empty states, and 390 px. Routes: `/parent/costs`, `/parent/trace`, `/parent/dashboard`, `/api/usage/summary`, `/api/usage/calls`, `/api/usage/facets`, `/api/summary`, `/api/attempts`.
 
 ## Not driven yet

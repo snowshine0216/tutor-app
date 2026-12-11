@@ -37,6 +37,13 @@ SHEETS = {
     "sheet-4.png": {"size": (1000, 1100), "title": "语文：拼音和写字", "rows": [
         ("1.  shān (    )", "山"), ("2.  mù (    )", "木"), ("3.  给“大”注音 (    )", "dā"), ("4.  tián (    )", "由"),
     ]},
+    # Word problems (J10): each has two steps, 算式 and 答, under one question number. Drawn last, so sheets 1-4 keep
+    # their bytes; a wider answer box for the formulas, and under 1600 px tall (the web app shrinks larger photos).
+    "sheet-5.png": {"size": (1000, 1500), "title": "解决问题", "answer_width": 320, "row_gap": 175, "rows": [
+        ("1.  树上有15只鸟，飞走6只。", ""), ("     算式：", "15-6=9"), ("     答：还剩（    ）只", "9"),
+        ("2.  有8个红球，5个蓝球。", ""), ("     算式：", "8+5=13"), ("     答：一共（    ）个", "13"),
+        ("3.  7 + 2 =", "9"),
+    ]},
 }
 
 
@@ -65,12 +72,12 @@ def draw_sheet(name, spec, rng):
     hand_font, hand_path = first_font(HAND, 70)
     d.text((80, 70), spec["title"], font=title, fill=(30, 30, 30))
     for i, (question, answer) in enumerate(spec["rows"]):
-        y = 220 + i * 200
+        y = 220 + i * spec.get("row_gap", 200)
         d.text((80, y), question, font=printed, fill=(25, 25, 25))
         if not answer:
             continue
         x = 80 + d.textlength(question, font=printed) + 30 + rng.randint(-6, 6)
-        layer = Image.new("RGBA", (220, 120), (0, 0, 0, 0))
+        layer = Image.new("RGBA", (spec.get("answer_width", 220), 120), (0, 0, 0, 0))
         ImageDraw.Draw(layer).text((10, 10), answer, font=hand_font, fill=(70, 70, 85, 255))
         layer = layer.rotate(rng.uniform(-8, 8), resample=Image.BICUBIC, expand=False)
         img.paste(layer, (int(x), y - 18 + rng.randint(-5, 5)), layer)
