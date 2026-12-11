@@ -1,0 +1,68 @@
+{
+  "case": "s09-rotated-mixed",
+  "subject": "math",
+  "image": "s09-rotated-mixed.png",
+  "title": "综合练习",
+  "tags": [
+    "rotated",
+    "noisy",
+    "addition",
+    "subtraction",
+    "fill-in",
+    "compare"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "question": "6 + 7 =",
+      "answer": "13",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "6+7"
+      }
+    },
+    {
+      "n": 2,
+      "question": "14 - 6 =",
+      "answer": "8",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "14-6"
+      }
+    },
+    {
+      "n": 3,
+      "question": "5 + (        ) = 12",
+      "answer": "7",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "12-5"
+      }
+    },
+    {
+      "n": 4,
+      "question": "9 ○ 15 - 6",
+      "answer": "=",
+      "mark": "right",
+      "check": {
+        "kind": "compare",
+        "left": "9",
+        "right": "15-6"
+      }
+    },
+    {
+      "n": 5,
+      "question": "3 + 9 =",
+      "answer": "11",
+      "mark": "wrong",
+      "check": {
+        "kind": "arith",
+        "expr": "3+9"
+      }
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "case": "s07-characters",
+  "subject": "chinese",
+  "image": "s07-characters.png",
+  "title": "看拼音写汉字",
+  "tags": [
+    "characters",
+    "blank"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "question": "rén (        )",
+      "answer": "人",
+      "mark": "right"
+    },
+    {
+      "n": 2,
+      "question": "tián (        )",
+      "answer": "由",
+      "mark": "wrong"
+    },
+    {
+      "n": 3,
+      "question": "shuǐ (        )",
+      "answer": "水",
+      "mark": "right"
+    },
+    {
+      "n": 4,
+      "question": "rì (        )",
+      "answer": "日",
+      "mark": "right"
+    },
+    {
+      "n": 5,
+      "question": "yuè (        )",
+      "answer": "",
+      "mark": "blank"
+    }
+  ]
+}

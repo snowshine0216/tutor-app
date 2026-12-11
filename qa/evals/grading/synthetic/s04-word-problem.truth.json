@@ -1,0 +1,56 @@
+{
+  "case": "s04-word-problem",
+  "subject": "math",
+  "image": "s04-word-problem.png",
+  "title": "解决问题",
+  "tags": [
+    "word-problem",
+    "addition",
+    "subtraction"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "part": "算式",
+      "question": "小明有16个苹果，吃了7个，还剩几个？",
+      "answer": "16-7=9",
+      "mark": "right",
+      "check": {
+        "kind": "equation"
+      }
+    },
+    {
+      "n": 1,
+      "part": "答",
+      "question": "小明有16个苹果，吃了7个，还剩几个？",
+      "answer": "9",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "16-7"
+      }
+    },
+    {
+      "n": 2,
+      "part": "算式",
+      "question": "车上有8人，上来5人，又下去3人，现在有几人？",
+      "answer": "8+5-3=9",
+      "mark": "wrong",
+      "check": {
+        "kind": "equation"
+      }
+    },
+    {
+      "n": 2,
+      "part": "答",
+      "question": "车上有8人，上来5人，又下去3人，现在有几人？",
+      "answer": "9",
+      "mark": "wrong",
+      "check": {
+        "kind": "arith",
+        "expr": "8+5-3"
+      }
+    }
+  ]
+}

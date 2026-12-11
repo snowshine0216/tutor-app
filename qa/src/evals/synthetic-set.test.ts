@@ -1,0 +1,55 @@
+// The committed synthetic grading set (qa/evals/grading/synthetic/): valid truth, files that match the manifest, the
+// case kinds the spec asks for, and a generator that reproduces the committed bytes from its seed.
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
+import { truthErrors, type Truth } from './truth';
+
+const GRADING = fileURLToPath(new URL('../../evals/grading/', import.meta.url));
+const SET = join(GRADING, 'synthetic');
+const sha = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
+const files = (dir: string) => readdirSync(dir).sort();
+const truths = () => files(SET).filter((f) => f.endsWith('.truth.json')).map((f) => JSON.parse(readFileSync(join(SET, f), 'utf8')) as Truth);
+const manifest = () => JSON.parse(readFileSync(join(SET, 'MANIFEST.json'), 'utf8')) as { images: { file: string; sha256: string }[] };
+
+describe('the synthetic grading set', () => {
+  it('has about ten cases, each with a photo and a valid truth.json', () => {
+    const cases = truths();
+    expect(cases.length).toBeGreaterThanOrEqual(10);
+    expect(cases.flatMap((t) => truthErrors(t).map((e) => `${t.case}: ${e}`))).toEqual([]);
+    expect(cases.map((t) => t.image).sort()).toEqual(files(SET).filter((f) => f.endsWith('.png')));
+  });
+
+  it('lists every photo in MANIFEST.json with the sha256 of its bytes (the commit door checks the same)', () => {
+    expect(manifest().images.map((e) => [e.file, e.sha256])).toEqual(manifest().images.map((e) => [e.file, sha(join(SET, e.file))]));
+  });
+
+  it('covers the spec\'s kinds: blanks, ○ with >/</=, two-step word problems, a cut-off question, pinyin tones, characters', () => {
+    const tags = new Set(truths().flatMap((t) => t.tags));
+    expect(['blank', 'compare', 'word-problem', 'cut-off', 'pinyin', 'characters', 'rotated', 'noisy'].filter((g) => !tags.has(g))).toEqual([]);
+    expect(truths().some((t) => t.skipped.length > 0)).toBe(true);
+    expect(truths().some((t) => t.items.some((it) => /[āáǎàōóǒòūúǔùēéěèīíǐì]/.test(it.answer)))).toBe(true);
+  });
+
+  it('includes the ">" read as "<" case (R7): a correct > with a "misread-trap" tag', () => {
+    const traps = truths().filter((t) => t.tags.includes('misread-trap'));
+    expect(traps.flatMap((t) => t.items.filter((it) => it.answer === '>' && it.mark === 'right')).length).toBeGreaterThan(0);
+  });
+});
+
+describe('make-set.py', () => {
+  const out = mkdtempSync(join(tmpdir(), 'qa-synthetic-'));
+  afterAll(() => rmSync(out, { recursive: true, force: true }));
+
+  it('is deterministic: the same seed writes the same bytes as the committed set', () => {
+    const r = spawnSync('python3', [join(GRADING, 'make-set.py'), '--out', out], { encoding: 'utf8' });
+    expect(r.stderr, 'python3 with Pillow and the macOS Chinese fonts are needed').toBe('');
+    expect(r.status).toBe(0);
+    expect(files(out)).toEqual(files(SET));
+    expect(files(out).filter((f) => sha(join(out, f)) !== sha(join(SET, f)))).toEqual([]);
+  }, 60_000);
+});

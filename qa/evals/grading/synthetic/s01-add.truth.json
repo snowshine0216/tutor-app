@@ -1,0 +1,63 @@
+{
+  "case": "s01-add",
+  "subject": "math",
+  "image": "s01-add.png",
+  "title": "加法",
+  "tags": [
+    "addition",
+    "blank"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "question": "8 + 5 =",
+      "answer": "13",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "8+5"
+      }
+    },
+    {
+      "n": 2,
+      "question": "7 + 6 =",
+      "answer": "12",
+      "mark": "wrong",
+      "check": {
+        "kind": "arith",
+        "expr": "7+6"
+      }
+    },
+    {
+      "n": 3,
+      "question": "9 + 4 =",
+      "answer": "13",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "9+4"
+      }
+    },
+    {
+      "n": 4,
+      "question": "6 + 8 =",
+      "answer": "14",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "6+8"
+      }
+    },
+    {
+      "n": 5,
+      "question": "9 + 9 =",
+      "answer": "",
+      "mark": "blank",
+      "check": {
+        "kind": "arith",
+        "expr": "9+9"
+      }
+    }
+  ]
+}

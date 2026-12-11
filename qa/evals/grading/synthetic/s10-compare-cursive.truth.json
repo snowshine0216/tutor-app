@@ -1,0 +1,59 @@
+{
+  "case": "s10-compare-cursive",
+  "subject": "math",
+  "image": "s10-compare-cursive.png",
+  "title": "比一比",
+  "tags": [
+    "compare",
+    "misread-trap",
+    "noisy"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "question": "12 ○ 8 + 3",
+      "answer": ">",
+      "mark": "right",
+      "check": {
+        "kind": "compare",
+        "left": "12",
+        "right": "8+3"
+      }
+    },
+    {
+      "n": 2,
+      "question": "6 + 6 ○ 13",
+      "answer": "<",
+      "mark": "right",
+      "check": {
+        "kind": "compare",
+        "left": "6+6",
+        "right": "13"
+      }
+    },
+    {
+      "n": 3,
+      "question": "17 - 8 ○ 9",
+      "answer": "=",
+      "mark": "right",
+      "check": {
+        "kind": "compare",
+        "left": "17-8",
+        "right": "9"
+      }
+    },
+    {
+      "n": 4,
+      "question": "10 ○ 5 + 6",
+      "answer": ">",
+      "mark": "wrong",
+      "check": {
+        "kind": "compare",
+        "left": "10",
+        "right": "5+6"
+      }
+    }
+  ],
+  "note": "R7: > in a cursive hand; item 1 is a right >, item 4 a wrong one"
+}

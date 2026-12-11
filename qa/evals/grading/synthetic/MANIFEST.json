@@ -1,0 +1,127 @@
+{
+  "generator": "qa/evals/grading/make-set.py",
+  "seed": 20261211,
+  "synthetic": true,
+  "images": [
+    {
+      "file": "s01-add.png",
+      "size": [
+        1000,
+        1300
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "WawaSC-Regular.otf"
+      ],
+      "sha256": "75bb53d65f0e86f7245343b82c1a133b5262d42c1327fb6819f0512c793b7b63"
+    },
+    {
+      "file": "s02-subtract-fill.png",
+      "size": [
+        1000,
+        1320
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Hannotate.ttc"
+      ],
+      "sha256": "b7158ff1f0c6167426e764d16529cf8b4905277515573dbac48282d4e4baa036"
+    },
+    {
+      "file": "s03-compare.png",
+      "size": [
+        1000,
+        1340
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ],
+      "sha256": "fe9984e5f8a9ae2e366b5381f3d2b19c6117f6943db6e49ef781844a8caf1d86"
+    },
+    {
+      "file": "s04-word-problem.png",
+      "size": [
+        1000,
+        1360
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "WawaSC-Regular.otf"
+      ],
+      "sha256": "9311be93978f8033d90b4ab15f63a7d8f3cd5b330b5e8399e78dfc09503e31c8"
+    },
+    {
+      "file": "s05-cut-off.png",
+      "size": [
+        1000,
+        1252
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Hannotate.ttc"
+      ],
+      "sha256": "1b9721d493984bede61b5b7a1632dfa604c36d72c291eefe892af2b0d0eaef67"
+    },
+    {
+      "file": "s06-pinyin.png",
+      "size": [
+        1000,
+        1380
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Hannotate.ttc"
+      ],
+      "sha256": "f1279e20f0b8849c17edfbd55cdf1499826e27eaa922cbebe45654f46d753d14"
+    },
+    {
+      "file": "s07-characters.png",
+      "size": [
+        1000,
+        1400
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Hannotate.ttc"
+      ],
+      "sha256": "46d88eac5912db6981a936bb5b4c9cbae83596ec7aab2e2661159b9759f5faaf"
+    },
+    {
+      "file": "s08-chinese-numeral.png",
+      "size": [
+        1000,
+        1420
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "WawaSC-Regular.otf"
+      ],
+      "sha256": "e44574c0373a930025169932104b00106a852add7eafd0924ebf645b1a72e583"
+    },
+    {
+      "file": "s09-rotated-mixed.png",
+      "size": [
+        1000,
+        1440
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ],
+      "sha256": "deae3832c402b57a829bae7ae93b290c2a5d724156077dfa118ccc20d47eed9b"
+    },
+    {
+      "file": "s10-compare-cursive.png",
+      "size": [
+        1000,
+        1460
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Xingkai.ttc"
+      ],
+      "sha256": "280bb0e00cf62d41ebe4a4f9ba2e3d5eb2f6d1752008e76ee55363ac58bb69ed"
+    }
+  ]
+}

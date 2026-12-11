@@ -1,0 +1,63 @@
+{
+  "case": "s02-subtract-fill",
+  "subject": "math",
+  "image": "s02-subtract-fill.png",
+  "title": "减法填空",
+  "tags": [
+    "subtraction",
+    "fill-in"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "question": "12 - 5 =",
+      "answer": "7",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "12-5"
+      }
+    },
+    {
+      "n": 2,
+      "question": "14 - (        ) = 8",
+      "answer": "6",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "14-8"
+      }
+    },
+    {
+      "n": 3,
+      "question": "15 - 9 =",
+      "answer": "6",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "15-9"
+      }
+    },
+    {
+      "n": 4,
+      "question": "11 - (        ) = 3",
+      "answer": "9",
+      "mark": "wrong",
+      "check": {
+        "kind": "arith",
+        "expr": "11-3"
+      }
+    },
+    {
+      "n": 5,
+      "question": "13 - 6 =",
+      "answer": "7",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "13-6"
+      }
+    }
+  ]
+}
