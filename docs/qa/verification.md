@@ -185,3 +185,6 @@ functions on edge inputs.
   J10 fails at its first step (3 rows instead of 5).
 - **Ordering trap:** 准确率汇总 averages every re-run on the journey server and cannot be cleared, so J10 is scripted to
   the same 80% as J8. A sheet scored differently would make J8's check depend on which journey ran first.
+- **The Lab check in the T51 log** compares the Lab tables and photos, not whole files. During the re-capture she was
+  using the app (voice, a grade, 2 attempts at 19:10–19:13), so the WAL grew; a reader also updates `tutor.sqlite-shm`
+  (SQLite's read marks). The eval cannot write: it opens the database read-only (`cases.test.ts`).

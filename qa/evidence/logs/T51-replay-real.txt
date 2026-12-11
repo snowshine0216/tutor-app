@@ -1,12 +1,12 @@
-commit: f987a14e3f00c69d8b0b1532d7a6ba31936cabc3
+commit: 0d34503d60a2fcf9ceb47e29385eef2a4fa1191f
 dirty: false
-at: 2026-12-11T10:48:58.528Z
-command: L=/Users/snow/Documents/Repository/tutor-app/backend/data; B=$(shasum -a 256 $L/tutor.sqlite* $L/lab/* | cut -c1-64); npm run -s eval -- grading --set real --data $L && A=$(shasum -a 256 $L/tutor.sqlite* $L/lab/* | cut -c1-64) && [ "$B" = "$A" ] && echo "Lab database and photos byte-identical before and after the replay ($(echo "$A" | wc -l | tr -d " ") files)"
+at: 2026-12-11T11:13:59.814Z
+command: L=/Users/snow/Documents/Repository/tutor-app/backend/data; lab() { { sqlite3 -readonly $L/tutor.sqlite ".dump lab_fixtures lab_runs"; cat $L/lab/*; } | shasum -a 256; }; B=$(lab); npm run -s eval -- grading --set real --data $L && A=$(lab) && [ "$B" = "$A" ] && echo "Lab tables (lab_fixtures, lab_runs) and Lab photos ($(ls $L/lab | wc -l | tr -d " ")) identical before and after the replay. The app may write its own tables meanwhile: she uses it."
 exit: 0
 ---
 # eval grading: real set, replay
 
-Commit `f987a14` · 2026-12-11T10:48:58.473Z · spent ¥0.0000 (replay is free; cost per sheet is what the recorded calls cost)
+Commit `0d34503` · 2026-12-11T11:13:59.758Z · spent ¥0.0000 (replay is free; cost per sheet is what the recorded calls cost)
 
 | Model | Effort | Silent misreads | Accuracy per blank | Confirm rate | Guessed cut-off | Extra / missed | Agreement | p50 / p90 | Cost per sheet | Runs |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -15,7 +15,7 @@ Commit `f987a14` · 2026-12-11T10:48:58.473Z · spent ¥0.0000 (replay is free; 
 | qwen3.8-flash | low | 0 (0.0%) | 76.9% (10/13) | 30.8% | 0 | 2 / 2 | — | 13.8 s / 19.7 s | 0.0067 CNY | 2 (0 failed) |
 | qwen3.8-flash | high | 0 (0.0%) | 94.1% (32/34) | 35.3% | 0 | 0 / 0 | — | 18.5 s / 46.5 s | 0.0086 CNY | 5 (0 failed) |
 
-results: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-104858-f987a14-eval-grading-real-replay
-Lab database and photos byte-identical before and after the replay (10 files)
-(node:96833) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+results: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-111359-0d34503-eval-grading-real-replay
+Lab tables (lab_fixtures, lab_runs) and Lab photos (7) identical before and after the replay. The app may write its own tables meanwhile: she uses it.
+(node:41028) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)

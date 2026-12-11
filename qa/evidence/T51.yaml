@@ -25,7 +25,7 @@ acs:
       - "test: qa/src/evals/cases.test.ts :: replaying a recorded Lab run gives the Lab's own readings"
       - "test: qa/src/evals/cases.test.ts :: names a Lab run on a labelled photo whose reply text was not kept"
   - id: AC4
-    text: a replay of her real Lab runs (12 runs on 6 labelled photos) is free and green, and leaves the Lab database and photos byte-identical
+    text: a replay of her real Lab runs (12 runs on 6 labelled photos) is free and green, and leaves the Lab tables (lab_fixtures, lab_runs) and photos unchanged (the app itself may write other tables meanwhile)
     kind: api
     evidence:
       - "log: qa/evidence/logs/T51-replay-real.txt"
