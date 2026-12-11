@@ -177,6 +177,11 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     ends with the answer, 3–6 sentences, sentences ≤ 30 characters (● dots not counted).
   - First replay (13 of her app's calls): **25 of 36 practice hints give the answer** ("8-4=4，4 分成 2 和 2，给 2 个");
     explanations: 1 of 7 clean (long or too many sentences). Evidence: qa/evidence/T53a.yaml.
+- [ ] **T53c Practice hint never gives the answer** (S) — R30, parent 2026-12-12 (prompt rule + code guard)
+  - `shared/src/hint.ts` givesAnswer + withoutAnswerHints; `fixItem` removes a hint that gives the answer; the practice
+    prompt asks for a hint that points to the next step (4e0a518). Known limit: when the answer is 10, a 凑十 hint
+    naming 10 ("8 和几凑成 10？") is removed too. Chinese-character answers are not judged.
+  - Open: the live practice run (eval AC). Evidence: qa/evidence/T53c.yaml.
 - [ ] **T53b Rubric judge + calibration** (M) — needs H2 labels and a live run
   - Judge from the other family (practice by DeepSeek → Qwen judges), rubric `qa/evals/practice/rubric.md`, agreement
     with ~20 parent labels; gate only if agreement ≥ 80 %.
