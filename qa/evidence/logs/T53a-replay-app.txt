@@ -1,16 +1,16 @@
-commit: f1dbc148c1082076df53927c504de745a85a33ac
+commit: 2882d06c0a1fec64811f368505781ca289b3fe98
 dirty: false
-at: 2026-12-11T13:12:08.755Z
+at: 2026-12-11T22:16:48.537Z
 command: npm run -s eval -- practice --data /Users/snow/Documents/Repository/tutor-app/backend/data 2>/dev/null | sed "/^## Findings/,\$d" && echo "(findings quote her homework: kept in qa/runs/, not here)"
 exit: 0
 ---
 # eval practice: real set, replay
 
-Commit `f1dbc14` · 2026-12-11T13:12:08.722Z · spent ¥0.0000
+Commit `2882d06` · 2026-12-11T22:16:48.503Z · spent ¥0.0000
 
 | Kind | Model | Effort | Runs | Clean | Findings |
 |---|---|---|---|---|---|
-| practice | deepseek-flash | low | 6 | 16.7% (1/6) | hint-answer 25 |
+| practice | deepseek-flash | low | 6 | 16.7% (1/6) | hint-answer 33 |
 | explain | deepseek-flash | low | 7 | 28.6% (2/7) | long-sentence 3, sentences 2, answer-first 1 |
 
 - 13 recorded calls of the app; 11 older calls skipped (logged without their prompt or reply, so the skill is unknown)
