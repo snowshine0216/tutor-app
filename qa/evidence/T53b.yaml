@@ -1,0 +1,34 @@
+task: T53b
+acs:
+  - id: AC1
+    text: "one rubric (4 yes/no criteria for a practice set, 4 for an explanation) for the parent's labels and the judge's prompt; the label sheet shows each item as she would see it, reads back yes / no and refuses anything else"
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/labels.test.ts :: has four yes/no questions per kind"
+      - "test: qa/src/evals/labels.test.ts :: takes the first set of each skill and the first explanation of each sheet"
+      - "test: qa/src/evals/labels.test.ts :: a practice set is shown after the app's clean-up"
+      - "test: qa/src/evals/labels.test.ts :: round-trips"
+      - "test: qa/src/evals/labels.test.ts :: refuses an answer that is not yes / no"
+  - id: AC2
+    text: "the judge is the other model family, answers each criterion (a skipped one is no verdict, not a pass), its replies are recorded and replay to the same verdicts, and the budget stops it"
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/judge.test.ts :: DeepSeek is judged by Qwen and Qwen by DeepSeek"
+      - "test: qa/src/evals/judge.test.ts :: a criterion the judge skipped is no verdict, not a pass"
+      - "test: qa/src/evals/judge-jobs.test.ts :: a replay of the recorded replies gives the same verdicts"
+      - "test: qa/src/evals/judge-jobs.test.ts :: stops at the budget"
+  - id: AC3
+    text: "agreement with the parent per criterion and overall; usable as a gate only with ≥ 20 labelled cells and ≥ 80 %"
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/judge.test.ts :: counts the cells both answered, per criterion and overall"
+      - "test: qa/src/evals/judge.test.ts :: may gate only with at least 20 labelled cells"
+      - "test: qa/src/evals/judge-report.test.ts :: shows the judge's yes rate and its agreement per criterion"
+  - id: AC4
+    text: "a live judge run (Qwen) on the parent's labelled sheet: agreement reported; the judge gates only if ≥ 80 %"
+    kind: eval
+    evidence: []
+  - id: H1
+    text: "the parent labels qa/evals/practice/labels.yaml (H2: 22 items, 88 yes/no answers) and reviews the rubric (harness since QD14)"
+    kind: human
+    evidence: []

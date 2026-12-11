@@ -31,7 +31,9 @@
     "eval:baseline": "npm run -s eval:baseline -w @tutor/qa --",
     "qa:serve": "npm run qa:serve -w @tutor/qa",
     "qa:smoke": "npm run qa:smoke -w @tutor/qa",
-    "verify:e2e": "npm run build && npm run verify:e2e -w @tutor/qa --"
+    "verify:e2e": "npm run build && npm run verify:e2e -w @tutor/qa --",
+    "eval:labels": "npm run eval:labels -w @tutor/qa --",
+    "eval:judge": "npm run eval:judge -w @tutor/qa --"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",

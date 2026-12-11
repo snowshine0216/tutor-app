@@ -189,6 +189,9 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
 - [ ] **T53b Rubric judge + calibration** (M) — needs H2 labels and a live run
   - Judge from the other family (practice by DeepSeek → Qwen judges), rubric `qa/evals/practice/rubric.md`, agreement
     with ~20 parent labels; gate only if agreement ≥ 80 %.
+  - Built: `qa/src/evals/{rubric,labels,judge,judge-jobs,judge-report,judge-cli}.ts`; `npm run eval:labels` wrote
+    `qa/evals/practice/labels.yaml` (14 practice sets, 8 explanations from the live run; 88 yes/no cells).
+  - Open: the parent fills the sheet (H2), then the live judge run (22 Qwen calls, well under ¥1). Evidence: qa/evidence/T53b.yaml.
 - **Checkpoint P3:** baselines + compare shown failing on the doctored replay (eval); fresh-context review (review).
   - Baselines committed by the parent (c5faeda); doctored replays fail, undoctored passes: qa/evidence/logs/T52-p3-doctored-replay.txt. Fresh-context review still to do (after T53).
 
@@ -223,5 +226,5 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
 
 ## Human tasks
 - [x] **H1** Label the 7 photos in 识别测试 (before T52). Done 2026-12-11: 7 lab fixtures, all with ground truth (41 answers, all math), in the main checkout's lab store (never in git).
-- [ ] **H2** Label about 20 practice / explain items (before T53 closes).
+- [ ] **H2** Label about 20 practice / explain items (before T53 closes). Sheet ready: `qa/evals/practice/labels.yaml` (22 items, yes/no).
 - [x] **H3** Approve QD6–QD8 (pstack) with this plan. Approved 2026-12-11.

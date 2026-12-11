@@ -41,6 +41,9 @@ npm run eval:compare -- qa/runs/<run>/eval.json       # against qa/evals/baselin
 npm run eval -- practice --data <dataDir>     # free: the app's own practice and explain calls, deterministic checks (T53)
 npm run eval -- practice --from qa/runs/<run>/replies.json   # free: a live practice run, re-checked
 ALLOW_SPEND=1 npm run eval -- practice --mode live --skills all --sets 3 --budget 2   # costs money: the parent runs it
+npm run eval:labels                           # the parent's yes/no sheet qa/evals/practice/labels.yaml (T53b, H2)
+ALLOW_SPEND=1 npm run eval:judge -- --mode live --budget 1   # the other family judges the sheet; agreement with the parent
+npm run eval:judge -- --from qa/runs/<judge run>/replies.json   # free: re-read a judge run
 ```
 
 Practice checks (report only, no gate yet): six questions, levels never go down, every answer equals the calculator's,

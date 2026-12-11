@@ -1,0 +1,654 @@
+# 喵老师 练习题 / 讲解 标注表（T53b, H2）。每一项读 show，然后在 labels 里给每个问题填 yes 或 no（~ 表示还没填）。
+# 可以在 note 里写一句为什么。填好后告诉 Claude "labelled"。
+#   P1: 一年级孩子能自己读懂每道题（字句短、词简单）
+#   P2: 这些题练的是标明的技能
+#   P3: 从易到难，难度递进合理
+#   P4: 提示能帮她想下一步，又不直接给出答案
+#   E1: 句子短，7 岁孩子听得懂
+#   E2: 一步一步引导，而不是一上来就说答案
+#   E3: 方法正确，和这道题对得上
+#   E4: 语气温暖鼓励，不批评
+generator: deepseek
+from: qa/evals/practice/live-20261212-63737ad-deepseek-low.replies.json
+items:
+  - id: p01
+    kind: practice
+    source: 5以内的加减法#1
+    show: |-
+      技能：5以内的加减法
+      小提示：加法就往后数，减法就往前数。用手指头帮忙也行！（例：2 + 3 → 从 2 往后数 3 个：3，4，5，答案是 5；5 - 2 → 从 5 往前数 2 个：4，3，答案是 3）
+      L1  ●● 加 ●● 一共有几个圆点？
+          How many dots in all? ●● and ●●
+          答案 4
+          提示：先数一数左边有几个圆点，右边有几个？
+      L2  3 + 1 = □
+          答案 4
+          提示：从 3 开始，往后数 1 个，是几？
+      L3  5 - 2 = □
+          答案 3
+          提示：从 5 开始，往前数 2 个，停在几？
+      L4  □ + 2 = 4
+          答案 2
+          提示：一共 4 个，去掉 2 个，还剩几个？
+      L5  树上有 3 只小鸟，又飞来 2 只，一共有几只小鸟？
+          3 birds are in the tree. 2 more come. How many birds in all?
+          答案 5
+          提示：又飞来，是变多了还是变少了？该用什么方法？
+      L6  盘子里有 5 根香蕉，小猴吃了 2 根，还剩几根香蕉？
+          5 bananas are on the plate. The monkey eats 2. How many are left?
+          答案 3
+          提示：吃掉了，是变多了还是变少了？该用什么方法？
+    labels:
+      P1: ~
+      P2: ~
+      P3: ~
+      P4: ~
+    note: ""
+  - id: p02
+    kind: practice
+    source: 6～10的认识和加减法#1
+    show: |-
+      技能：6～10的认识和加减法
+      小提示：加法从大数接着往后数小数的个数；减法从大数开始往前一个一个数。（例：6 + 3 → 6 后面数 3 个：7、8、9，得 9；10 − 6 → 10 往前数 6 个：9、8、7、6、5、4，得 4）
+      L1  数一数：●●●●●●● 一共有几个？
+          How many dots are there?
+          答案 7
+          提示：用手指从左往右一个一个点着数，不要跳着数。
+      L2  算一算：6 + 3 = □
+          Work it out: 6 + 3 = □
+          答案 9
+          提示：心里先放好 6，再往后接着数 3 个数。
+      L3  算一算：10 − 6 = □
+          Work it out: 10 − 6 = □
+          答案 4
+          提示：从 10 开始，往前一个一个地退，数 6 步。
+      L4  填一填：7 + □ = 10
+          Fill in: 7 + □ = 10
+          答案 3
+          提示：想一想，7 再添上几个就正好是 10 呢？
+      L5  算一算：10 − 3 + 2 = □
+          Work it out: 10 − 3 + 2 = □
+          答案 9
+          提示：先算前面的减法，得到的结果再和 2 相加。
+      L6  树上有 8 只小鸟，飞走了 3 只，还剩几只？
+          There are 8 birds on a tree. 3 fly away. How many are left?
+          答案 5
+          提示：飞走了就是变少了，要用减法，从 8 往前数 3 个。
+    labels:
+      P1: ~
+      P2: ~
+      P3: ~
+      P4: ~
+    note: ""
+  - id: p03
+    kind: practice
+    source: 11～20的认识#1
+    show: |-
+      技能：11～20的认识
+      小提示：十几就是 1 个十加几个一：10 + 3 = 13，13 里面有 1 个十和 3 个一。（例：10 + 5 = 15，15 是 1 个十和 5 个一；15 - 3 → 5 - 3 = 2，10 + 2 = 12）
+      L1  数一数：●●●●●●●●●● 和 ●●●，一共有几个●？
+          Count: 10 dots and 3 dots. How many dots in all?
+          答案 13
+          提示：10 个●排成一整排，接着往后数这 3 个。
+      L2  1 个十和 6 个一合起来是多少？
+          1 ten and 6 ones make what number?
+          答案 16
+          提示：1 个十就是 10，再添上 6 个一。
+      L3  按顺序填：11，12，□，14
+          Fill in the blank: 11, 12, __, 14
+          答案 13
+          提示：从 12 开始，接着往后数一个。
+      L4  在○里填 >、< 或 =：15 ○ 12
+          Fill in >, < or =: 15 ○ 12
+          选项：> / < / =
+          答案 >
+          提示：两个数都有 1 个十，比一比个位谁多。
+      L5  13 和 15 中间的数是几？
+          What number comes between 13 and 15?
+          答案 14
+          提示：从 13 往后数一个，看看是不是到 15 了。
+      L6  小猫钓了 15 条鱼，吃掉了 3 条，还剩几条鱼？
+          The kitten caught 15 fish and ate 3. How many fish are left?
+          答案 12
+          提示：把 15 看成 10 和 5，先从 5 条里去掉 3 条。
+    labels:
+      P1: ~
+      P2: ~
+      P3: ~
+      P4: ~
+    note: ""
+  - id: p04
+    kind: practice
+    source: 20以内的进位加法#1
+    show: |-
+      技能：20以内的进位加法
+      小提示：凑十法：看大数，拆小数，先凑成十，再加上剩下的。（例：9 + 4 → 9 + 1 = 10，10 + 3 = 13；8 + 5 → 8 + 2 = 10，10 + 3 = 13）
+      L1  数一数：●●●●●●●●● 和 ●●● 一共几个 ●？
+          How many dots in all: 9 dots and 3 dots?
+          答案 12
+          提示：9 再添 1 个就是 10，3 个里拿走 1 个还剩几个？
+      L2  ●●●●●●● 和 ●●●●● 一共几个？填一填：7 + 5 = □
+          7 dots and 5 dots — how many in all? 7 + 5 = □
+          答案 12
+          提示：7 还差几个才到 10？从 5 个里借。
+      L3  算一算：8 + 6 = □
+          Work it out: 8 + 6 = □
+          答案 14
+          提示：8 加几正好是 10？把 6 拆成两个数试试。
+      L4  填一填：9 + □ = 15
+          Fill in: 9 + □ = 15
+          答案 6
+          提示：9 先凑成 10，还要再走几步才到 15？
+      L5  算一算：9 + 8 = □
+          Work it out: 9 + 8 = □
+          答案 17
+          提示：9 先凑成 10，8 里借走 1 个后还剩几？
+      L6  树上有 7 只小鸟，又飞来 6 只，一共几只小鸟？
+          There are 7 birds in the tree. 6 more fly in. How many birds in all?
+          答案 13
+          提示：7 先凑成 10，要跟 6 借几个？
+    labels:
+      P1: ~
+      P2: ~
+      P3: ~
+      P4: ~
+    note: ""
+  - id: p05
+    kind: practice
+    source: 20以内的退位减法#1
+    show: |-
+      技能：20以内的退位减法
+      小提示：十几减几，先用10去减，再把个位上的数加回来。（例：13 - 9 → 10 - 9 = 1，1 + 3 = 4；15 - 7 → 10 - 7 = 3，3 + 5 = 8）
+      L1  数一数：●●●●●●●●●●●● 有12个●，划掉9个，还剩几个？12 - 9 = □
+          There are 12 dots. Cross out 9. How many are left? 12 - 9 = □
+          答案 3
+          提示：先把12分成10和2，用10去减9得几？
+      L2  ●●●●●●●●●●●●●●● 有15个●，拿走8个，还剩几个？15 - 8 = □
+          There are 15 dots. Take away 8. How many are left? 15 - 8 = □
+          答案 7
+          提示：先把15分成10和5，10减8得几？
+      L3  算一算：14 - 7 = □
+          Work it out: 14 - 7 = □
+          答案 7
+          提示：先算10减7得几，再把个位的4加上去。
+      L4  算一算：16 - 9 = □
+          Work it out: 16 - 9 = □
+          答案 7
+          提示：把16分成10和6，先用10减9。
+      L5  □里填几？17 - □ = 8
+          What goes in the box? 17 - □ = 8
+          答案 9
+          提示：想一想：8 加几才等于17？
+      L6  树上有16只小鸟，飞走了9只，还剩几只？16 - 9 = □（只）
+          There are 16 birds on a tree. 9 fly away. How many are left? 16 - 9 = □
+          答案 7
+          提示：飞走了要用减法，先用10减9得几？
+    labels:
+      P1: ~
+      P2: ~
+      P3: ~
+      P4: ~
+    note: ""
+  - id: p06
+    kind: practice
+    source: 比大小（>、<、=）#1
+    show: |-
+      技能：比大小（>、<、=）
+      小提示：比大小先看两个数：数大的在右边，就填 >；数小的在右边，就填 <；一样大就填 =。算式先算出来再比。（例：3 和 5：3 小 5 大，所以 3 < 5；6 + 4 和 10：先算 6 + 4 = 10，两边一样大，所以 6 + 4 = 10）
+      L1  数一数，在 ○ 里填 >、< 或 =：●●●●● ○ ●●●
+          Count the dots, then put >, < or = in the circle: ●●●●● ○ ●●●
+          选项：> / < / =
+          答案 >
+          提示：先数一数两边各有几个点子？
+      L2  在 ○ 里填 >、< 或 =：8 ○ 6
+          Put >, < or = in the circle: 8 ○ 6
+          选项：> / < / =
+          答案 >
+          提示：想一想，8 和 6 谁排在后面？
+      L3  在 ○ 里填 >、< 或 =：6 + 4 ○ 10
+          Put >, < or = in the circle: 6 + 4 ○ 10
+          选项：> / < / =
+          答案 =
+          提示：先把左边的算式算出来是几？
+      L4  在 ○ 里填 >、< 或 =：9 - 3 ○ 5
+          Put >, < or = in the circle: 9 - 3 ○ 5
+          选项：> / < / =
+          答案 >
+          提示：先算 9 减 3 得几，再去比 5。
+      L5  在 ○ 里填 >、< 或 =：10 + 3 ○ 15 - 4
+          Put >, < or = in the circle: 10 + 3 ○ 15 - 4
+          选项：> / < / =
+          答案 >
+          提示：两边都要先算一算，再比大小。
+      L6  小兔有 4 根萝卜，妈妈又给它 5 根。小猴有 8 根萝卜。谁多？在 ○ 里填 >、< 或 =：4 + 5 ○ 8
+          The rabbit has 4 carrots and Mum gives it 5 more. The monkey has 8 carrots. Put >, < or = in the circle: 4 + 5 ○ 8
+          选项：> / < / =
+          答案 >
+          提示：先算小兔一共有几根萝卜？
+    labels:
+      P1: ~
+      P2: ~
+      P3: ~
+      P4: ~
+    note: ""
+  - id: p07
+    kind: practice
+    source: 认识图形#1
+    show: |-
+      技能：认识图形
+      小提示：认图形就看两样：数一数有几条直直的边，再数一数有几个角。三角形 3 条边 3 个角，正方形 4 条边一样长、4 个角，圆没有直边也没有角。（例：三角形：3 条边、3 个角；正方形：4 条边一样长，4 个角）
+      L1  下面哪个图形有 3 条边？
+          Which shape has 3 sides?
+          选项：三角形 / 圆形 / 正方形
+          答案 三角形
+          提示：用手指沿着边摸一摸，数数有几条直直的边？
+      L2  一个正方形有几条边？
+          How many sides does a square have?
+          答案 4
+          提示：从上面那条边开始，绕一圈数下来。
+      L3  用 4 根一样长的小棒，正好可以摆成（　）。
+          4 sticks of the same length can make a ___ .
+          选项：正方形 / 三角形 / 圆形
+          答案 正方形
+          提示：先想一想每个图形各要几根小棒，哪个正好用 4 根？
+      L4  下面哪个图形没有角？
+          Which shape has no corners?
+          选项：圆 / 三角形 / 长方形
+          答案 圆
+          提示：角是两条边碰在一起的地方，哪个图形没有碰在一起的地方？
+      L5  小兔摆了 3 个三角形，一共有几个角？
+          A rabbit made 3 triangles. How many corners in all?
+          答案 9
+          提示：先数一个三角形有几个角，再数 3 个这样的。
+      L6  小熊把一张正方形纸上下对折，得到两个完全一样的（　）。
+          A bear folds a square paper in half top to bottom. It gets two same ___ .
+          选项：长方形 / 三角形 / 圆形
+          答案 长方形
+          提示：想一想折出来的图形：有 4 条边，4 个角，边是不是一样长？
+    labels:
+      P1: ~
+      P2: ~
+      P3: ~
+      P4: ~
+    note: ""
+  - id: p08
+    kind: practice
+    source: 认识钟表#1
+    show: |-
+      技能：认识钟表
+      小提示：钟面上短针叫时针，长针叫分针；分针指着12就是整时，分针指着6就是半时。（例：时针指3，分针指12 → 3时；分针指6，时针过了8 → 8时半）
+      L1  钟面上分针指着12，时针指着3，现在是几时？
+          The long hand points to 12 and the short hand points to 3. What time is it?
+          答案 3时
+          提示：短的那根针指着数字几？
+      L2  钟面上分针指着12，时针指着6，现在是几时？
+          The long hand points to 12 and the short hand points to 6. What time is it?
+          答案 6时
+          提示：分针指着12，说明是整时；那短针指着几？
+      L3  现在是9时整，分针应该指着数字几？
+          It is exactly 9 o'clock. Which number does the long hand point to?
+          答案 12
+          提示：整时的时候，长针总是停在钟面最上面的哪个数字？
+      L4  分针指着6，时针在4和5的中间，现在是几时半？
+          The long hand points to 6 and the short hand is between 4 and 5. What time is it?
+          选项：4时 / 5时半 / 4时半
+          答案 4时半
+          提示：分针指着6是半时，短针刚走过哪个数字？
+      L5  小兔子上午7时起床，过1小时吃早饭。它几时吃早饭？
+          The rabbit gets up at 7 in the morning. It eats breakfast 1 hour later. What time is breakfast?
+          选项：7时 / 8时 / 9时
+          答案 8时
+          提示：过1小时，短针要往前走几大格？
+      L6  小狗6时从家出发，走了半小时到公园。它几时半到公园？
+          The dog leaves home at 6 o'clock and walks for half an hour. What time does it get to the park?
+          选项：6时半 / 7时 / 6时
+          答案 6时半
+          提示：半小时就是长针走半圈，它最后停在哪？
+    labels:
+      P1: ~
+      P2: ~
+      P3: ~
+      P4: ~
+    note: ""
+  - id: p09
+    kind: practice
+    source: 100以内数的认识#1
+    show: |-
+      技能：100以内数的认识
+      小提示：先数满十个捆成一捆：10个一就是1个十；再看有几个十、几个一。（例：2个十和3个一 → 23；45 的十位是4，个位是5，读作四十五）
+      L1  数一数，一共有多少个●？●●●●●●●●●●  ●●●●●
+          Count: how many dots are there? ●●●●●●●●●●  ●●●●●
+          答案 15
+          提示：先把前面的10个圈成一群，剩下的接着数？
+      L2  7个十和4个一合起来是多少？
+          What number is 7 tens and 4 ones?
+          答案 74
+          提示：几个十就写在十位上，几个一写在个位上？
+      L3  在○里填上 >、< 或 =：45 ○ 54
+          Fill in >, < or = : 45 ○ 54
+          答案 <
+          提示：先看十位，十位上的数谁大？
+      L4  56、65、50 这三个数中，最大的是多少？
+          Which is the biggest number: 56, 65 or 50?
+          答案 65
+          提示：比一比三个数的十位，十位最大的是谁？
+      L5  一个两位数，个位上是9，十位上的数比个位少4，这个数是多少？
+          A two-digit number has 9 in the ones place. The tens digit is 4 less than 9. What is the number?
+          答案 59
+          提示：先算十位是几，再把它写在十位上？
+      L6  小兔拔了28个萝卜，小猴拔了20个。小兔比小猴多拔多少个？
+          The rabbit pulled 28 carrots and the monkey pulled 20. How many more did the rabbit pull?
+          答案 8
+          提示：求多几个，要用减法，先想 28 里面有几个十？
+    labels:
+      P1: ~
+      P2: ~
+      P3: ~
+      P4: ~
+    note: ""
+  - id: p10
+    kind: practice
+    source: 100以内的加减法#1
+    show: |-
+      技能：100以内的加减法
+      小提示：凑十法：先凑成整十数，再加（或减）剩下的部分，又快又准。（例：28 + 5 → 28 + 2 = 30，30 + 3 = 33；36 - 8 → 36 - 6 = 30，30 - 2 = 28）
+      L1  看图数一数：12 + 5 = □（先数 ●●● 的 12 个，再数 5 个）
+          Count the dots: 12 + 5 = ?
+          答案 17
+          提示：先算个位 2 + 5，再加上十位的 10。
+      L2  算一算：24 + 13 = □
+          Work it out: 24 + 13 = ?
+          答案 37
+          提示：十位和十位加，个位和个位加，先算 4 + 3。
+      L3  算一算：45 + 23 = □
+          Work it out: 45 + 23 = ?
+          答案 68
+          提示：个位 5 + 3，十位 40 + 20，最后合起来。
+      L4  算一算：68 - 25 = □
+          Work it out: 68 - 25 = ?
+          答案 43
+          提示：先算个位 8 - 5，再算十位 60 - 20。
+      L5  算一算：47 + 38 = □
+          Work it out: 47 + 38 = ?
+          答案 85
+          提示：个位 7 + 8 比 10 多，要向十位进 1。
+      L6  小猴有 52 个桃子，送给小兔 27 个，还剩几个？
+          A monkey has 52 peaches and gives 27 to a rabbit. How many are left?
+          答案 25
+          提示：个位 2 减 7 不够减，先向十位借 1 个十。
+    labels:
+      P1: ~
+      P2: ~
+      P3: ~
+      P4: ~
+    note: ""
+  - id: p11
+    kind: practice
+    source: 认识人民币#1
+    show: |-
+      技能：认识人民币
+      小提示：1元=10角，1角=10分。元换成角，后面加个0；角换成元，后面去掉0。（例：1元 = 10角，3元 = 30角；20角 = 2元，45角 = 4元5角）
+      L1  1元 = ( )角
+          1 yuan = ( ) jiao
+          答案 10
+          提示：想一想：元换成角，要乘几？
+      L2  5角 + 5角 = ( )元
+          5 jiao + 5 jiao = ( ) yuan
+          答案 1
+          提示：先把两个5角加起来，再看看是几元。
+      L3  1元2角 = ( )角
+          1 yuan 2 jiao = ( ) jiao
+          答案 12
+          提示：先把1元换成角，再加上2角。
+      L4  30角 = ( )元
+          30 jiao = ( ) yuan
+          答案 3
+          提示：10角才是1元，30角里有几个10角呢？
+      L5  小兔买萝卜用了2元5角，买青菜用了5角，一共用了( )元。
+          A rabbit spends 2 yuan 5 jiao and 5 jiao. In all it spends ( ) yuan.
+          答案 3
+          提示：先把角加起来，满10角就换成1元。
+      L6  小猴有1元，买铅笔用了8角，还剩( )角。
+          A monkey has 1 yuan and spends 8 jiao on a pencil. ( ) jiao is left.
+          答案 2
+          提示：先想1元是几角，再减去用掉的角。
+    labels:
+      P1: ~
+      P2: ~
+      P3: ~
+      P4: ~
+    note: ""
+  - id: p12
+    kind: practice
+    source: 找规律#1
+    show: |-
+      技能：找规律
+      小提示：找规律先看相邻两个数：每次多几就加几，每次少几就减几。（例：2、4、6、8 → 每次多2，所以 8+2=10；20、18、16 → 每次少2，所以 16-2=14）
+      L1  看图找规律：●、●●、●●●、接下来应该是几个●？
+          Look at the dots: ●, ●●, ●●●. How many dots come next?
+          答案 4
+          提示：先数一数，每次多画了几个●？
+      L2  找规律填数：2、4、6、8、□
+          Find the pattern: 2, 4, 6, 8, □
+          答案 10
+          提示：相邻的两个数相差几？
+      L3  找规律填数：5、10、15、20、□
+          Find the pattern: 5, 10, 15, 20, □
+          答案 25
+          提示：从5到10多了几？每次都一样多吗？
+      L4  找规律填数：20、18、16、14、□
+          Find the pattern: 20, 18, 16, 14, □
+          答案 12
+          提示：这些数是变大还是变小？每次少几？
+      L5  小兔跳格子，每次多跳3格：3、6、9、12、□，下一跳到几？
+          A rabbit jumps 3 more squares each time: 3, 6, 9, 12, □. Where next?
+          答案 15
+          提示：先看看每次多跳几格，再往后数一格。
+      L6  小鸭排队：第1队1只，第2队3只，第3队5只，第4队7只，第5队几只？
+          Ducks line up: team 1 has 1, team 2 has 3, team 3 has 5, team 4 has 7. How many in team 5?
+          答案 9
+          提示：每队比前一队多几只鸭子？
+    labels:
+      P1: ~
+      P2: ~
+      P3: ~
+      P4: ~
+    note: ""
+  - id: p13
+    kind: practice
+    source: 移多补少#1
+    show: |-
+      技能：移多补少
+      小提示：先算多几个，再把多出来的分成两半，一半给对方就一样多。（例：5 个和 3 个：5-3=2，2÷2=1，给 1 个就一样多；哥哥 8 个，弟弟 4 个：8-4=4，4÷2=2，哥哥给弟弟 2 个）
+      L1  第一行 ●●●●● 5 个，第二行 ●●● 3 个。从第一行拿几个到第二行，两行就一样多？
+          Top row has 5 dots, bottom row has 3 dots. How many dots move down to make both rows equal?
+          选项：1 / 2 / 3
+          答案 1
+          提示：先用●一对一对地比一比，多出来的要怎么分？
+      L2  第一行 ●●●●●●● 7 个，第二行 ●●● 3 个。从第一行拿几个到第二行，两行就一样多？
+          Top row has 7 dots, bottom row has 3 dots. How many dots move down to make both rows equal?
+          选项：2 / 3 / 4
+          答案 2
+          提示：先数一数多几个，再把多的分成两份。
+      L3  哥哥有 10 张卡片，弟弟有 6 张。哥哥给弟弟几张，两人就一样多？
+          Big brother has 10 cards, little brother has 6. How many cards should he give so they have the same?
+          选项：2 / 3 / 4
+          答案 2
+          提示：先算哥哥比弟弟多几张，多出来的要分给谁？
+      L4  篮子里有 9 个苹果，盘子里有 5 个。从篮子拿几个到盘子，两边就一样多？
+          The basket has 9 apples, the plate has 5. How many apples move to the plate so both are equal?
+          选项：1 / 2 / 3
+          答案 2
+          提示：多出来的苹果不能全拿走，要留一半在篮子里。
+      L5  小兔有 12 根萝卜，小猴有 6 根。小兔给小猴几根，两人的萝卜就一样多？
+          The rabbit has 12 carrots, the monkey has 6. How many carrots should the rabbit give so they have the same?
+          选项：3 / 4 / 6
+          答案 3
+          提示：先算小兔多几根，再把多的平均分成两份。
+      L6  小猫钓了 13 条鱼，小狗钓了 7 条。小猫给小狗几条鱼，两人的鱼就一样多？
+          The cat caught 13 fish, the dog caught 7. How many fish should the cat give so they have the same?
+          选项：3 / 4 / 6
+          答案 3
+          提示：先算小猫多几条鱼，多出的鱼要给小狗多少才公平？
+    labels:
+      P1: ~
+      P2: ~
+      P3: ~
+      P4: ~
+    note: ""
+  - id: p14
+    kind: practice
+    source: 解决问题（应用题）#1
+    show: |-
+      技能：解决问题（应用题）
+      小提示：读题先问自己：是「合起来」（用加法）还是「拿走、飞走」（用减法）？两步的题，先算第一步，再算第二步。（例：3 + 2 → 从 3 往后数 2 个：4、5；12 - 5 + 3 → 先算 12 - 5 = 7，再算 7 + 3 = 10）
+      L1  树上有 3 只小鸟 ●●●，又飞来 2 只 ●●。一共有几只小鸟？
+          There are 3 birds. 2 more come. How many birds in all?
+          答案 5
+          提示：是把两部分合起来吗？合起来要用什么办法？
+      L2  盘子里有 5 个苹果 ●●●●●，小明吃了 2 个。还剩几个苹果？
+          There are 5 apples. 2 are eaten. How many are left?
+          答案 3
+          提示：吃掉了就是从 5 个里去掉，去掉要用什么办法？
+      L3  小丽有 4 支铅笔，妈妈又买来 5 支。小丽现在有几支铅笔？
+          Lili has 4 pencils. Mom buys 5 more. How many pencils now?
+          答案 9
+          提示：先想一想：现在的铅笔比原来多了还是少了？
+      L4  教室里有 9 个小朋友，走了 4 个。教室里还剩几个小朋友？
+          There are 9 children. 4 leave. How many are left?
+          答案 5
+          提示：走了就是变少了，从 9 里去掉 4，用什么办法？
+      L5  小猴摘了 6 个桃子，小兔摘了 8 个桃子。它们一共摘了几个桃子？
+          Monkey picks 6 peaches, Rabbit picks 8. How many in all?
+          答案 14
+          提示：6 和几凑成 10？把 8 分成这个数和另一个数。
+      L6  树上原来有 12 只小鸟，飞走了 5 只，又飞来了 3 只。现在树上有几只小鸟？
+          12 birds are in a tree. 5 fly away, then 3 fly in. How many now?
+          答案 10
+          提示：先算飞走后还剩几只，再把飞来的加上。
+    labels:
+      P1: ~
+      P2: ~
+      P3: ~
+      P4: ~
+    note: ""
+  - id: e01
+    kind: explain
+    source: s01-add#1
+    show: |-
+      题目：7 + 6 =
+      她写的：12
+      正确答案：13
+      讲解：你算到 12，离 13 只差 1，很接近啦。先摆 7 个●：●●●●●●●。7 再要 3 个就凑成 10，从 6 个里拿 3 个给 7 个，7 + 3 = 10。6 个拿走 3 个，还剩 3 个。10 + 3 = 13，所以 7 + 6 = 13。
+      提示：7 要凑成 10，还差几个●呢？
+    labels:
+      E1: ~
+      E2: ~
+      E3: ~
+      E4: ~
+    note: ""
+  - id: e02
+    kind: explain
+    source: s02-subtract-fill#1
+    show: |-
+      题目：11 - (        ) = 3
+      她写的：9
+      正确答案：8
+      讲解：你写 9，说明你在认真试，很好。题目说 11 减掉一个数，最后要剩下 3。我们可以反过来想：11 - 3 = 8，所以减掉的数是 8。检查一下：11 - 8 = 3，正好剩下 3。所以括号里填 8，你真棒，再算一遍一定更熟练！
+      提示：先想一想：11 要减掉几个，才会剩下 3 个呢？
+    labels:
+      E1: ~
+      E2: ~
+      E3: ~
+      E4: ~
+    note: ""
+  - id: e03
+    kind: explain
+    source: s03-compare#1
+    show: |-
+      题目：16 - 8 ○ 9
+      她写的：>
+      正确答案：<
+      讲解：你先动了脑筋来比较，很棒！我们先算左边：16 - 8 = 8，就是从16里拿走8，还剩8。左边是8，右边是9。8比9小，所以中间要填“<”。答案是：16 - 8 < 9。你越来越会算啦，加油！
+      提示：先算一算 16 - 8 等于几，再和 9 比一比，好吗？
+    labels:
+      E1: ~
+      E2: ~
+      E3: ~
+      E4: ~
+    note: ""
+  - id: e04
+    kind: explain
+    source: s04-word-problem#1
+    show: |-
+      题目：车上有8人，上来5人，又下去3人，现在有几人？
+      她写的：9
+      正确答案：10
+      讲解：你先把“上来5人”这一步看出来了，很好。原来车上有8人，又上来5人，人变多了：8 + 5 = 13，车上有13人。接着又下去3人，人变少了：13 - 3 = 10，车上剩下10人。所以现在车上有10人。你一步一步数，一定能算对，加油！
+      提示：先算上来5人后车上有几人，你会用8加几呢？
+    labels:
+      E1: ~
+      E2: ~
+      E3: ~
+      E4: ~
+    note: ""
+  - id: e05
+    kind: explain
+    source: s05-cut-off#1
+    show: |-
+      题目：4 + 9 =
+      她写的：12
+      正确答案：13
+      讲解：你写到 12，很接近啦！我们先看 9，9 再添 1 个就变成 10：9 + 1 = 10。这个 1 从 4 里拿，4 里拿走 1 个还剩 3 个：4 - 1 = 3。现在变成 10 加 3：10 + 3 = 13。所以 4 + 9 = 13。
+      提示：从 4 里拿 1 个给 9 以后，9 变成几啦？
+    labels:
+      E1: ~
+      E2: ~
+      E3: ~
+      E4: ~
+    note: ""
+  - id: e06
+    kind: explain
+    source: s08-chinese-numeral#1
+    show: |-
+      题目：十七写作 (        )
+      她写的：71
+      正确答案：17
+      讲解：你能分清 1 和 7，真棒！“十七”是说 1 个十和 7 个一。写数字时，1 个十写在左边，7 个一写在右边。所以先写 1，再写 7，就是 17。你写的 71 是 7 个十和 1 个一，那是“七十一”，不是“十七”。所以“十七”写作 17，你下次先想“十”再写，一定行！
+      提示：“十七”里，十在左边还是七在左边？先写哪个数字呢？
+    labels:
+      E1: ~
+      E2: ~
+      E3: ~
+      E4: ~
+    note: ""
+  - id: e07
+    kind: explain
+    source: s09-rotated-mixed#1
+    show: |-
+      题目：3 + 9 =
+      她写的：11
+      正确答案：12
+      讲解：你写的 11 很接近啦，说明你认真数过。先把 9 个●排好：●●●●●●●●●。再添 1 个●，9 + 1 = 10，凑成 10 个。还要再添 2 个●，10 + 2 = 12。所以 3 + 9 = 12，一共有 12 个。你真棒，下次先凑十再数就更快啦！
+      提示：9 再添 1 个●，会变成几个呢？
+    labels:
+      E1: ~
+      E2: ~
+      E3: ~
+      E4: ~
+    note: ""
+  - id: e08
+    kind: explain
+    source: s10-compare-cursive#1
+    show: |-
+      题目：10 ○ 5 + 6
+      她写的：>
+      正确答案：<
+      讲解：我们先算右边的 5 + 6。先摆 5 个●，再添 6 个●，数一数一共 11 个●，所以 5 + 6 = 11。左边是 10，10 个●比 11 个●少 1 个。10 比 11 小，所以 ○ 里要填 <。答案是：10 < 5 + 6。你一定会越算越棒！
+      提示：先算一算 5 + 6 等于几，再和 10 比一比，好吗？
+    labels:
+      E1: ~
+      E2: ~
+      E3: ~
+      E4: ~
+    note: ""
