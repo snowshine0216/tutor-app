@@ -42,4 +42,5 @@ acs:
   - id: H1
     text: "the parent reviews the hint rule (what counts as giving the answer: more often than the question names it) and the eval measuring hints in the raw reply (harness since QD14)"
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-12 signed off the hint rule (more often than the question names it) and the eval measuring hints in the raw reply in session (ok)"

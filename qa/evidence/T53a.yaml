@@ -41,4 +41,5 @@ acs:
   - id: H1
     text: the parent reviews the practice and explain checks and their thresholds (30 characters, 3–6 sentences, 4 of 6 for the skill), harness since QD14
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-12 signed off the practice and explain checks and their thresholds (30 characters, 3–6 sentences, 4 of 6 for the skill) in session (ok)"
