@@ -36,6 +36,11 @@ acs:
       - "test: qa/src/evals/baseline.test.ts :: T52 (R6): a guessed cut-off question fails whatever the noise band"
       - "test: qa/src/evals/baseline.test.ts :: T52: the failures of a report-only set become warnings"
       - "test: qa/src/evals/plan.test.ts :: T52: keeps a free name and numbers a taken one"
+  - id: AC6
+    text: "Checkpoint P3: eval:compare fails a replay doctored with one silent misread (R7) or one guessed cut-off question (R6) and passes the committed replies undoctored"
+    kind: eval
+    evidence:
+      - "eval: qa/evidence/logs/T52-p3-doctored-replay.txt"
   - id: H1
     text: the parent reviews eval:baseline / eval:compare, the noise-aware gate and the text-first pairing (harness since QD14) and commits gates.ts and the baselines
     kind: human

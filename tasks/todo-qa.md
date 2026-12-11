@@ -143,7 +143,7 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - J10 (new; sheet-5 with two word problems, scripted to 80% like J8 so the shared 准确率汇总 does not depend on order).
     Red on the old code: 3 rows instead of 5. CLAUDE.md R29.
   - Evidence: qa/evidence/T51b.yaml. Open for the parent: H1 (review J10, sheet-5 and the metrics change).
-- [ ] **T52 Baselines** (S) — spends ≈ ¥2 (approved Q3); needs H1 for the real set
+- [x] **T52 Baselines** (S) — spends ≈ ¥2 (approved Q3); needs H1 for the real set
   - Qwen low and DeepSeek low, N=3, synthetic + real; commit baselines; record the measured noise band; vet latency with the benchmark checklist questions.
   - Accept: baseline files committed (eval); report in `docs/qa/baseline-2026-12.md` with spend (eval).
   - Files: `qa/evals/baselines/*.json`, `docs/qa/baseline-2026-12.md`.
@@ -171,6 +171,7 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Accept: deterministic checks unit-tested (unit); judge agreement reported; gate only if ≥ 80 % (eval).
   - Files: `qa/src/evals/{practice,explain,judge}.ts(+tests)`, `qa/evals/practice/rubric.md`.
 - **Checkpoint P3:** baselines + compare shown failing on the doctored replay (eval); fresh-context review (review).
+  - Baselines committed by the parent (c5faeda); doctored replays fail, undoctored passes: qa/evidence/logs/T52-p3-doctored-replay.txt. Fresh-context review still to do (after T53).
 
 ## P4 — Independent grading (Rule 3)
 - [ ] **T54 Reviewer brief + `review:codex`** (S)
