@@ -196,3 +196,12 @@ describe('background explanations (D27)', () => {
     expect(out[1]).toBe(right);
   });
 });
+
+describe('exKey (R11)', () => {
+  it('exKey ignores n, so the confirm step filling in n does not start a second paid explain call', () => {
+    expect(exKey(arith({ n: undefined }))).toBe(exKey(arith({ n: 3 })));
+  });
+  it('a changed reading gets a new key', () => {
+    expect(exKey(arith({ student_answer: '13' }))).not.toBe(exKey(arith({})));
+  });
+});

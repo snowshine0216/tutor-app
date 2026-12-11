@@ -3,9 +3,13 @@ import { envCheck } from './env';
 import { webSecretsCheck } from './secrets';
 import { testDataDirCheck } from './datadir';
 import { focusCheck } from './focus';
+import { pageCallCheck } from './pages';
+import { commentCheck } from './comments';
+import { correctionsCheck } from './corrections';
 import type { Check, Finding, SourceFile } from './types';
 
-export const CHECKS: readonly Check[] = [envCheck, webSecretsCheck, testDataDirCheck, focusCheck];
+const BASE: readonly Check[] = [envCheck, webSecretsCheck, testDataDirCheck, pageCallCheck, focusCheck, commentCheck];
+export const CHECKS: readonly Check[] = [...BASE, correctionsCheck([...BASE.map((c) => c.id), 'C5'])];
 
 // An exception sits on the offending line or the line above, names the check, and gives a reason.
 const allowMarker = (id: string) => new RegExp(`qa-allow\\(${id}\\):\\s*\\S`);

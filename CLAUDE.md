@@ -73,3 +73,35 @@ tutor-app/
   docs before coding an adapter. Never ask for or handle the keys themselves.
 - Read secrets with `process.env` from `.env` only. If a key is missing, fail with a clear message naming the variable.
 - Small, testable steps; run tests after each change.
+
+## Proving work (QA harness: `docs/SPEC-qa.md`, `qa/README.md`)
+- "Done" needs `npm run verify` green on a committed tree; its report in `qa/runs/` is the evidence. A skipped step is not proven.
+- When the parent corrects something, fix it at the highest level that works (architecture → types → check → test → docs),
+  add a row below, and show the new check failing on the old code. `npm run verify:checks` (C5) fails a row whose enforcer is missing.
+
+## Rules and enforcers
+
+Enforcer syntax: `C<n>` (repo check in `qa/src/checks/`), `test: <file> :: <test name fragment>`, `planned: T<n>` (open task in `tasks/todo-qa.md`). Several are separated by `;`.
+
+| Id | Since | Mistake that happened | Level | Enforcer |
+|---|---|---|---|---|
+| R1 | D13 2026-12-10 | Pages were called as functions, so every page's hooks ran inside App | check | C4 |
+| R2 | D17 2026-12-10 | Route tests built servers from loadConfig({}) and wrote into backend/data | check | C3; planned: T41 |
+| R3 | T18 2026-12-10 | Child speech deltas were appended, but Seeduplex sends them cumulative | test | test: web/src/talk/captions.test.ts :: child ASR deltas are cumulative |
+| R4 | D12 2026-12-10 | An impossible formula was marked instead of flagged as suspect | test | test: web/src/check/view.test.ts :: calculator-suspect item is unsure, not wrong |
+| R5 | D14 2026-12-10 | Practice kept questions whose AI answer key disagreed with the calculator | test | test: backend/src/brain/practice.test.ts :: drops questions whose answer key disagrees with the calculator |
+| R6 | D15 2026-12-10 | Cut-off questions were guessed instead of skipped | test, eval | test: backend/src/brain/grade.test.ts :: passes the skipped notes through; planned: T49 |
+| R7 | smoke 2026-12-10 | DeepSeek read ">" as "<" with confidence 0.85 (a silent misread) | eval | planned: T49 |
+| R8 | v0.2 review #1 | isHelpQuestion was too wide ("How are you?" counted as a help question) | test | test: backend/src/voice/tools/runner.test.ts :: review: "How are you?" |
+| R9 | v0.2 review #2 | 怎么拼 accepted English words as pinyin | test | test: shared/src/pinyin.test.ts :: English words are not pinyin |
+| R10 | v0.2 review #5 | A 1-based explain reply shifted every explanation | test | test: backend/src/brain/explain.test.ts :: numbered from 1 instead of 0 |
+| R11 | v0.2 review #6 | Confirming a reading started a second paid explain call (n was in the key) | test | test: web/src/check/view.test.ts :: exKey ignores n |
+| R12 | v0.2 review #8 | A cached re-check counted as an extra worksheet in the cost per sheet | test | test: backend/src/usage/summary.test.ts :: cached re-check) is not counted as a worksheet |
+| R13 | v0.2 review #4 | Voice explained a reading she had already corrected | test | test: backend/src/voice/tools/sheet.test.ts :: a reading she has since corrected is not used |
+| R14 | v0.2 review #7 | jv / jü did not equal ju | test | test: shared/src/pinyin.test.ts :: ['jú', 'jv2'] |
+| R15 | T18 2026-12-10 | Closing voice right after a reply lost the last turn's bill (response.done arrives late) | test | test: backend/src/voice/seeduplex/provider.test.ts :: until the late response.done |
+| R16 | D25 2026-12-10 | Any web page could call the paid APIs (no request guard) | test | test: backend/src/guard.test.ts :: rejects cross-site requests |
+| R17 | CLAUDE.md | API keys must never leave backend config | check | C1; C2 |
+| R18 | QA 2026-12-11 | Child photos, the DB or keys must never be committed | hook | planned: T41 |
+| R19 | QA 2026-12-11 | A focused or skipped test silently shrinks the suite | check | C7 |
+| R20 | QA 2026-12-11 | Comments used to explain a workaround away | check | C8 |
