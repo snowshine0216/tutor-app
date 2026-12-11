@@ -14,12 +14,13 @@ Features list below. Every nav tab and every `/api` and `/ws` route must appear 
 
 ## Driving conventions
 
-- Start every journey from a fresh instance unless its preconditions say otherwise. A reused instance caches graded photos.
+- Start every journey from a fresh instance unless its preconditions say otherwise. A reused instance caches graded photos and keeps settings.
+- All journeys of one `verify:e2e` run share one server. Take expected counts from the API, not from the seed.
 - Nav tabs are `role="tab"` (`getByRole('tab', { name: '练一练' })`).
 - Prefer roles and visible Chinese labels (`开始检查`, `都对，开始批改`, `听讲解`) over CSS. Use CSS only for item state
   classes (`.it.unsure|ok|bad|blank`).
 - One `step()` per user action, so each action gets its screenshot.
-- Child pages run at iPad 820×1180, parent pages at Mac 1440×900.
+- Child pages run at iPad 820×1180, parent pages at Mac 1440×900 (`test.use(MAC)` from `steps.ts`).
 
 ## Proof and skip reporting
 
@@ -43,6 +44,6 @@ H2 sections in this order: `Sub-features`, `How to get to it (user POV)`, `Drivi
 - J4 Talk: check_homework by voice: planned, T47.
 - J5 Talk help questions: planned, T47.
 - [J6 语文 check](./j6-chinese.md) covers 语文 marks, 怎么拼, 怎么写 (stroke order) and the 语文 explanation. Routes: `/check`, `/api/grade`, `/api/explain`, `/api/speak`.
-- J7 Parent switches the grading model: planned, T46.
-- J8 Lab: run a fixture: planned, T46.
-- J9 费用, 调用记录, 学习情况: planned, T46.
+- [J7 Parent switches the grading model](./j7-model-switch.md) covers saving the 批改作业 model, the next grade using it (ledger cross-check), and 调用记录 showing it. Routes: `/parent/settings`, `/api/settings`, `/api/grade`, `/api/usage/calls`, `/parent/trace`.
+- [J8 识别测试](./j8-lab.md) covers comparing two models on a photo, saving a standard answer, re-running it, and accuracy. Routes: `/parent/lab`, `/api/models`, `/api/lab/run`, `/api/lab/fixtures` (GET, POST), `/api/lab/stats` (DELETE of a standard answer is not driven yet).
+- [J9 Parent lists](./j9-parent-lists.md) covers 费用, 调用记录 and 学习情况: filters and paging in the URL, empty states, and 390 px. Routes: `/parent/costs`, `/parent/trace`, `/parent/dashboard`, `/api/usage/*`, `/api/summary`, `/api/attempts`.

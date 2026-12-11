@@ -27,4 +27,7 @@ describe('seed: synthetic history so the parent pages have something to show', (
     expect(listAttempts(db)).toHaveLength(seedAttempts(now).length);
     expect(recentUsage(db, 100)).toHaveLength(seedUsage(now).length);
   });
+  it('has more than one page (20 rows) of model calls, so the parent lists can be paged (J9)', () => {
+    expect(seedUsage(now).length).toBeGreaterThan(20);
+  });
 });

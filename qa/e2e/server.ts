@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../../backend/src/server';
 import { testConfig } from '../../backend/src/test-config';
+import { KEY_VARS } from '../../backend/src/config';
 import { openDb } from '../../backend/src/store/db';
 import { settingsBrainFor } from '../../backend/src/settings/brain';
 import { loadSettings } from '../../backend/src/settings/repo';
@@ -30,6 +31,11 @@ export const loadReplies = (dir = join(FIXTURES, 'replies')): ScriptedReply[] =>
     return { id: f, sha256: sha256Of(base64), size: imageSize(base64), text };
   });
 
+// Placeholder values (never real keys) so the parent pages list both models as available and can switch between
+// them (J7, J8). Every provider is injected below, so nothing ever sends these anywhere.
+export const PLACEHOLDER_KEYS: Readonly<Record<string, string>> =
+  Object.fromEntries(Object.values(KEY_VARS).map((name) => [name, 'fake-placeholder']));
+
 export type FakeServer = {
   app: FastifyInstance; dataDir: string;
   brain: (slot: BrainSlot) => BrainProvider; settings: () => ReturnType<typeof loadSettings>; close: () => Promise<void>;
@@ -52,7 +58,7 @@ export const bootFakeServer = async (o: { env?: Record<string, string | undefine
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const port = Number(process.env.QA_PORT ?? 8788);
   if (!existsSync(fileURLToPath(new URL('../../web/dist', import.meta.url)))) console.warn('web/dist is missing: run npm run build first to serve the app');
-  const s = await bootFakeServer();
+  const s = await bootFakeServer({ env: PLACEHOLDER_KEYS });
   await s.app.listen({ port, host: '127.0.0.1' });
   console.log(`fake-mode tutor on http://127.0.0.1:${port} (dataDir ${s.dataDir}); Ctrl-C to stop`);
   const stop = async () => { await s.close(); process.exit(0); };

@@ -21,7 +21,8 @@ journey. Read it first, then the feature file you are proving.
 - Ready when it prints `fake-mode tutor on http://127.0.0.1:8788 (dataDir …)`. The script waits for that line and
   for `/api/health`.
 - An empty data dir is fine: every launch makes a fresh temp dataDir and seeds it.
-- The seed is 12 attempts over 3 days, 6 usage rows, and child name `测试宝贝`.
+- The seed is 12 attempts over 3 days, 24 model calls (more than one page), and child name `测试宝贝`.
+- It starts with placeholder keys (`fake-…`, never real), so the parent pages can choose either model. Every provider is scripted.
 - It refuses to start if the port already answers. Never drive an instance this run did not start.
 - Teardown: see Cleanup.
 

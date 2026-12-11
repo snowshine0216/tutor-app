@@ -43,6 +43,8 @@ export const seedUsage = (now: Date): UsageRow[] => {
     brain(t(1, 39), 'explain', 'deepseek-flash', 0.003),
     { ...brain(t(0, 20), 'grade', 'qwen3.8-flash', 0), ok: false, error: 'provider_error (synthetic)' },
     { ts: t(0, 10), kind: 'voice', provider: 'doubao', model: 'seeduplex', purpose: 'talk', inputAudioTokens: 3000, outputAudioTokens: 2500, cost: 0.08, currency: 'CNY', ok: true },
+    // Older practice calls, three a day over days 3-8, so the parent lists have a second page (J9).
+    ...Array.from({ length: 18 }, (_, k) => brain(t(3 + Math.floor(k / 3), 60 + k), 'practice', 'deepseek-flash', 0.004)),
   ];
 };
 

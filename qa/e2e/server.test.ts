@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { describe, expect, it } from 'vitest';
-import { bootFakeServer, FIXTURES } from './server';
+import { bootFakeServer, FIXTURES, PLACEHOLDER_KEYS } from './server';
 
 const image = (name: string) => readFileSync(`${FIXTURES}/images/${name}`).toString('base64');
 const now = new Date('2026-12-11T10:00:00+08:00');
@@ -61,6 +61,17 @@ describe('bootFakeServer: the real app on scripted providers (QD2)', () => {
       const payload = { worksheetId: 'w4', subject: 'chinese', items: [{ question: '给“大”注音', student: 'dā', correct: 'dà' }] };
       const ex = await s.app.inject({ method: 'POST', url: '/api/explain', headers: host, payload });
       expect(ex.json().items[0].explain_zh).toMatch(/第四声/);
+    } finally { await s.close(); }
+  });
+
+  it('placeholder keys make the parent pages list both models as available, while every call still goes to a scripted brain (J7, J8)', async () => {
+    const s = await bootFakeServer({ env: PLACEHOLDER_KEYS, now });
+    try {
+      const models = (await s.app.inject({ method: 'GET', url: '/api/settings', headers: host })).json().models as { id: string; available: boolean }[];
+      expect(models.map((m) => [m.id, m.available])).toEqual([['deepseek', true], ['qwen', true]]);
+      expect(Object.values(PLACEHOLDER_KEYS).every((v) => v.startsWith('fake-'))).toBe(true);
+      await s.app.inject({ method: 'PUT', url: '/api/settings', headers: host, payload: { grading: { provider: 'deepseek', effort: 'low' } } });
+      expect(s.brain('grading').model).toBe('fake-deepseek');
     } finally { await s.close(); }
   });
 
