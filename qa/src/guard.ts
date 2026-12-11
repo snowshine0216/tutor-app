@@ -37,16 +37,19 @@ const GATE_FILE = (p: string) => p.startsWith('qa/evals/baselines/') || p === 'q
 const KEY_VALUE = /\bsk-[A-Za-z0-9]{20,}|(API_KEY|TOKEN|SECRET)\s*[=:]\s*['"]?[A-Za-z0-9_-]{16,}/;
 const LEDGER_ROW = /^\|\s*(R\d+)\s*\|/;
 const rowId = (line: Line) => line.text.match(LEDGER_ROW)?.[1];
-// A row whose id is still present in the added lines was edited in place; C5 still checks its enforcer.
+// A row whose id comes back in the same file was edited in place; C5 still checks its enforcer (review #6).
 const deletedRows = (s: Staged) => {
-  const kept = new Set(s.added.map(rowId).filter(Boolean));
-  return s.removed.filter((l) => { const id = rowId(l); return id !== undefined && !kept.has(id); });
+  const kept = new Set(s.added.flatMap((l) => { const id = rowId(l); return id ? [`${l.path}#${id}`] : []; }));
+  return s.removed.filter((l) => { const id = rowId(l); return id !== undefined && !kept.has(`${l.path}#${id}`); });
 };
+// An exception marker (the form checks/index.ts honours) silences a check. The checks' own tests hold markers as fixtures.
+const ALLOW_MARKER = /qa-allow\(C\d+\):/;
+const addedExceptions = (s: Staged) => s.added.filter((l) => ALLOW_MARKER.test(l.text) && !/^qa\/src\/checks\/.*\.test\.ts$/.test(l.path));
 
 const S1 = 'Photos, audio and PDFs may show the child or her handwriting. Only synthetic files under qa/fixtures/ or qa/evals/grading/synthetic/ are committed.';
 const S2 = 'The DB, backend/data and .env never enter git (her history, her photos, the keys).';
 const S3 = 'This line looks like a real key. Keys live only in .env.';
-const S4 = 'Changing a baseline, a gate, a check, or a correction row moves the goalposts. The parent commits it with QA_APPROVED_GATE_CHANGE=1.';
+const S4 = 'Changing a baseline, a gate, a check, a correction row, or adding a qa-allow exception moves the goalposts. The parent commits it with QA_APPROVED_GATE_CHANGE=1.';
 
 const pathFinding = (p: string): StagedFinding | null => {
   if (MEDIA.test(p) && !SYNTHETIC_DIRS.some((d) => p.startsWith(d))) return { rule: 'S1', path: p, reason: S1 };
@@ -61,6 +64,7 @@ export const classifyStaged = (s: Staged, approved: boolean): StagedFinding[] =>
     ...s.deleted.filter((p) => p.startsWith('qa/src/checks/')).map((p) => ({ rule: 'S4', path: p, reason: S4 })),
     ...s.added.filter((l) => KEY_VALUE.test(l.text)).map((l) => ({ rule: 'S3', path: l.path, reason: S3 })),
     ...deletedRows(s).map((l) => ({ rule: 'S4', path: l.path, reason: S4 })),
+    ...addedExceptions(s).map((l) => ({ rule: 'S4', path: l.path, reason: S4 })),
   ];
   return approved ? all.filter((f) => f.rule !== 'S4') : all;
 };

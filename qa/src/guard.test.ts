@@ -182,6 +182,16 @@ describe('classifyStaged: one-way doors at commit time (git pre-commit)', () => 
     expect(classifyStaged(edited, false)).toEqual([]);
     expect(classifyStaged(staged({ removed: L('CLAUDE.md', '| R2 | D17 | x | check | C3 |') }), false).map((x) => x.rule)).toEqual(['S4']);
   });
+  it('review #6: an added qa-allow( exception silences a check, so it needs the parent; fixtures in the checks tests do not', () => {
+    const marker = ['qa', 'allow(C1): reads the old key name'].join('-');
+    expect(classifyStaged(staged({ added: L('backend/src/a.ts', `// ${marker}`) }), false)).toEqual([expect.objectContaining({ rule: 'S4', path: 'backend/src/a.ts' })]);
+    expect(classifyStaged(staged({ added: L('qa/src/checks/checks.test.ts', `f('a.ts', '// ${marker}')`) }), false)).toEqual([]);
+    expect(classifyStaged(staged({ added: L('docs/qa/concepts.md', 'an exception is written qa-allow(<check id>): reason') }), false)).toEqual([]);
+  });
+  it('review #6: a deleted row is kept only if its id comes back in the same file', () => {
+    const s = staged({ removed: L('CLAUDE.md', '| R7 | smoke | x | eval | planned: T49 |'), added: L('docs/qa/verification.md', '| R7 | moved |') });
+    expect(classifyStaged(s, false).map((x) => `${x.rule} ${x.path}`)).toEqual(['S4 CLAUDE.md']);
+  });
   it('allows ordinary code and doc changes', () => {
     expect(classifyStaged(staged({ paths: ['qa/src/guard.ts', 'CLAUDE.md'], added: L('CLAUDE.md', '| R21 | x | y | test | C7 |') }), false)).toEqual([]);
   });
