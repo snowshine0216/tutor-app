@@ -1,6 +1,6 @@
-commit: 0e4c3b5ad0489bda10e3191d5e11346aa5aac6c1
+commit: 2dc9e36a05adbf2a5ae9c3a9fd62acd1cb0c6c21
 dirty: false
-at: 2026-12-11T04:50:04.431Z
+at: 2026-12-11T04:56:29.701Z
 command: sh qa/scripts/guard-demo.sh
 exit: 0
 ---
@@ -19,7 +19,11 @@ default            exit=0 allow git push -u origin snowshine0216/agent-verificat
 ## git pre-commit (.githooks/pre-commit) on a temporary index holding a photo
 pre-commit exit=1
 
+## git pre-commit on a temporary index: an image in qa/fixtures/images/ that MANIFEST.json does not list (review #13)
+pre-commit exit=1
+
 ## Spend gate used by the live scripts, without ALLOW_SPEND (no network call is made)
 spendGate exit=1
 pre-commit S1 docs/sheet.jpg: Photos, audio and PDFs may show the child or her handwriting. Only synthetic files under qa/fixtures/ or qa/evals/grading/synthetic/ are committed.
+pre-commit S1 qa/fixtures/images/unlisted.jpg: A media file in a synthetic folder must be listed, with its sha256, in that folder's MANIFEST.json, written by the generator (review #13). Run the generator again, or move a real photo out.
 This run calls paid model or voice APIs. Set ALLOW_SPEND=1 once the parent has approved the expected cost.

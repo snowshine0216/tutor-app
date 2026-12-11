@@ -1,0 +1,30 @@
+commit: 2dc9e36a05adbf2a5ae9c3a9fd62acd1cb0c6c21
+dirty: false
+at: 2026-12-11T04:56:27.904Z
+command: npm run -s qa:smoke
+exit: 0
+---
+env: empty (no keys); providers: {"deepseek":{"available":false,"missing":"DEEPSEEK_API_KEY"},"qwen":{"available":false,"missing":"DASHSCOPE_API_KEY"},"doubao":{"available":false,"missing":"DOUBAO_API_KEY"}}; dataDir: temp
+
+sheet-1.png: HTTP 200 "加法练习"
+  1. 8 + 5 = wrote "13" (conf 0.95) → ✓ 13
+  2. 7 + 6 = wrote "12" (conf 0.6) → ✗ 13
+  3. 9 + 4 = wrote "13" (conf 0.93) → ✓ 13
+  4. 15 - 9 = wrote "6" (conf 0.92) → ✓ 6
+  5. 9 ○ 6 + 4 wrote "<" (conf 0.9) → ✓ <
+
+sheet-2.png: HTTP 200 "减法和填空"
+  1. 12 - 5 = wrote "8" (conf 0.94) → ✗ 7  [calculator overruled the model]
+  2. 14 - (  ) = 8 wrote "6" (conf 0.9) → ✓ 6
+  3. 十三写作 (  ) wrote "13" (conf 0.95) → ✓ 13
+  4. 6 + 7 = wrote "13" (conf 0.93) → ✓ 13
+  5. 10 ○ 3 + 8 wrote ">" (conf 0.9) → ✗ <  [calculator overruled the model]
+
+sheet-3.png: HTTP 200 "口算"  skipped: 第4题右边没拍全
+  1. 5 + 3 = wrote "8" (conf 0.95) → ✓ 8
+  2. 11 - 2 = wrote "9" (conf 0.94) → ✓ 9
+  3. 4 + 9 = wrote "12" (conf 0.92) → ✗ 13
+
+grading model (from settings): fake-qwen
+(node:4904) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
