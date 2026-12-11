@@ -19,4 +19,5 @@ acs:
   - id: H1
     text: the parent reviews the sign-off rule (qa/src/evidence.ts, qa/src/merge.ts, QD11) in the P1 pull request
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-11 sign-off rule reviewed (evidence.ts, merge.ts, QD11)"
