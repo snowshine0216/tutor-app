@@ -1,6 +1,6 @@
-commit: 47fb1f47eb204c8b56f0ecdafd67c33bec43c91e
+commit: 762e935601140d56544fd678b6f2248a9d395b33
 dirty: false
-at: 2026-12-11T04:23:07.621Z
+at: 2026-12-11T04:50:10.497Z
 command: rc=0; for t in T38 T39 T40 T41; do npm run -s verify:done -- $t || rc=1; done; exit $rc
 exit: 0
 ---
@@ -15,7 +15,7 @@ exit: 0
 Still for the parent:
 - H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
 
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-042301-47fb1f4/report.json (commit 47fb1f4, 830 tests, task diff since d2fe304b)
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-045004-762e935/report.json (commit 762e935, 841 tests, task diff since d2fe304b)
 # T39: PROVEN
 
 | AC | Kind | Evidence |
@@ -28,7 +28,7 @@ Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-04
 Still for the parent:
 - H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
 
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-042301-47fb1f4/report.json (commit 47fb1f4, 830 tests, task diff since 3a68553b)
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-045004-762e935/report.json (commit 762e935, 841 tests, task diff since 3a68553b)
 # T40: PROVEN
 
 | AC | Kind | Evidence |
@@ -42,7 +42,7 @@ Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-04
 Still for the parent:
 - H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
 
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-042301-47fb1f4/report.json (commit 47fb1f4, 830 tests, task diff since 03139fb2)
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-045004-762e935/report.json (commit 762e935, 841 tests, task diff since 03139fb2)
 # T41: PROVEN
 
 | AC | Kind | Evidence |
@@ -57,4 +57,4 @@ Still for the parent:
 - AC4 in a new session (bypass mode), the Claude hook's "ask" prompts or not — observed and recorded (here it did not prompt; requireSpend stopped the spend)
 - H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
 
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-042301-47fb1f4/report.json (commit 47fb1f4, 830 tests, task diff since b1ec7af6)
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-045004-762e935/report.json (commit 762e935, 841 tests, task diff since b1ec7af6)
