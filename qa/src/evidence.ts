@@ -35,7 +35,9 @@ export const HARNESS = ['qa/src/', 'qa/hooks/', '.githooks/', '.claude/settings.
 // A committed log stays fresh while no file the task itself committed changes again (a later task's files do not
 // count), except its own evidence and prose.
 // A log of the latest verify run (@run/…) is pinned to HEAD by the report checks already.
-const NOT_BEHAVIOUR = (p: string) => p.startsWith('qa/evidence/') || p.startsWith('tasks/') || p.endsWith('.md');
+// Dependency manifests are shared by every task; their drift is covered by `npm run verify`, not by old logs (QD12).
+const MANIFEST = /(^|\/)package(-lock)?\.json$/;
+const NOT_BEHAVIOUR = (p: string) => p.startsWith('qa/evidence/') || p.startsWith('tasks/') || p.endsWith('.md') || MANIFEST.test(p);
 
 const reportProblems = (i: JudgeInput): string[] => {
   if (!i.treeClean) return ['commit your changes first, then run npm run verify'];

@@ -37,6 +37,9 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     verify:done lists it under "Signed off by the parent" instead of "Still for the parent". A malformed sign-off is a problem.
   - merge:safe still refuses any task with a human AC, signed or not: the agent writes the sign-off, so it is the parent's word, not proof.
   - Evidence: qa/evidence/T42d.yaml.
+- [x] **T55a Manifests are no task's own files** (XS): QD12, parent "agree" 2026-12-11
+  - `package.json`, `package-lock.json` and workspace `package.json` no longer stale earlier logs (they changed in T44 and staled every P1 log). Dependency drift is still caught by `npm run verify`.
+  - Evidence: qa/evidence/T55a.yaml.
 - **Checkpoint P1:** `npm run verify` green; fresh-context review done 2026-12-11 (14 findings: 12 fixed in 670ebcd and T42b; #8 → T55, #13 → T43; `docs/qa/verification.md`). Still open: AC ids reconciled with the todo (#2 rest) → T55.
 
 ## P2 — Real-user journeys (Rule 2)
@@ -107,7 +110,7 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Also the gate itself (P1 review #8): `qa/src/commands.ts`, `qa/src/evidence.ts`, `qa/src/checks/corrections.ts`. And (review #2 rest) `verify:done` reconciles evidence AC ids with the task's Accept lines.
   - Accept: score ≥ 85 % on `verify.ts`, reported for `parse.ts` and the gate files (unit).
   - Files: `shared/stryker.config.json`, `shared/src/verify.test.ts`, `backend/src/brain/parse.test.ts`.
-  - Freshness tax (seen after T44): a shared manifest (`package.json`, `package-lock.json`, `qa/package.json`) changed by a later task stales every earlier log whose commits touched it, so all P1 logs had to be re-captured. Proposal: manifests are not a task's own paths (dependency drift is covered by `verify`). Harness change, so the parent decides.
+  - Done as T55a (QD12). Freshness tax (seen after T44): a shared manifest (`package.json`, `package-lock.json`, `qa/package.json`) changed by a later task stales every earlier log whose commits touched it, so all P1 logs had to be re-captured. Proposal: manifests are not a task's own paths (dependency drift is covered by `verify`). Harness change, so the parent decides.
 - [ ] **T56 `verify:selftest`** (M)
   - Seeded bug patches applied in a temp worktree (revert `pageFor`, flip ">", double the explain call, test writes to `backend/data`, unmapped route); each must make `verify` fail, naming the right check.
   - Accept: every seeded bug caught (api).
@@ -127,6 +130,6 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Accept: parent reviews the playbook (human); PR open (api). Merge only on the parent's go-ahead.
 
 ## Human tasks
-- [ ] **H1** Label the 7 photos in 识别测试 (before T52).
+- [x] **H1** Label the 7 photos in 识别测试 (before T52). Done 2026-12-11: 7 lab fixtures, all with ground truth (41 answers, all math), in the main checkout's lab store (never in git).
 - [ ] **H2** Label about 20 practice / explain items (before T53 closes).
-- [ ] **H3** Approve QD6–QD8 (pstack) with this plan.
+- [x] **H3** Approve QD6–QD8 (pstack) with this plan. Approved 2026-12-11.

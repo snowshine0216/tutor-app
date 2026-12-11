@@ -1,0 +1,12 @@
+task: T55a
+acs:
+  - id: AC1
+    text: a later change to package.json, package-lock.json or a workspace package.json does not stale a log; a change to a task's real file still does
+    kind: unit
+    evidence:
+      - "test: qa/src/evidence.test.ts :: QD12: shared dependency manifests are no task"
+  - id: H1
+    text: the parent agrees that manifests are not a task's own files (QD12)
+    kind: human
+    evidence:
+      - "parent: 2026-12-11 agreed to the T55 proposal (agree with T55 proposal)"

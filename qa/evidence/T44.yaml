@@ -25,4 +25,5 @@ acs:
   - id: H1
     text: the parent watches the J1 video once and says whether it matches how she uses the check page
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-11 watched the J1 video, no objections raised"
