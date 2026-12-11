@@ -1,0 +1,1142 @@
+[
+  {
+    "case": "s01-add",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"20以内的进位加法\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"8 + 5 =\",\"student_answer\":\"13\",\"read_confidence\":0.98,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"8+5\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"7 + 6 =\",\"student_answer\":\"12\",\"read_confidence\":0.97,\"correct_answer\":\"13\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"7+6\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"careless\"},{\"n\":3,\"part\":\"\",\"question\":\"9 + 4 =\",\"student_answer\":\"13\",\"read_confidence\":0.97,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"9+4\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"\",\"question\":\"6 + 8 =\",\"student_answer\":\"14\",\"read_confidence\":0.97,\"correct_answer\":\"14\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"6+8\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":5,\"part\":\"\",\"question\":\"9 + 9 =\",\"student_answer\":\"\",\"read_confidence\":0.98,\"correct_answer\":\"18\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"9+9\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"blank\"}]}",
+        "usage": {
+          "inputTokens": 2304,
+          "cachedInputTokens": 0,
+          "outputTokens": 746,
+          "reasoningTokens": 393
+        },
+        "latencyMs": 7746
+      }
+    ]
+  },
+  {
+    "case": "s01-add",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"加法\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"8 + 5 =\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"8+5\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"7 + 6 =\",\"student_answer\":\"12\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"7+6\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"careless\"},{\"n\":3,\"question\":\"9 + 4 =\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"9+4\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"6 + 8 =\",\"student_answer\":\"14\",\"read_confidence\":0.95,\"correct_answer\":\"14\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"6+8\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":5,\"question\":\"9 + 9 =\",\"student_answer\":\"\",\"read_confidence\":0.95,\"correct_answer\":\"18\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"9+9\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"blank\"}]\n}",
+        "usage": {
+          "inputTokens": 2304,
+          "cachedInputTokens": 2304,
+          "outputTokens": 808,
+          "reasoningTokens": 468
+        },
+        "latencyMs": 8008
+      }
+    ]
+  },
+  {
+    "case": "s01-add",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"加法\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"8 + 5 =\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"8+5\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"7 + 6 =\",\"student_answer\":\"12\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"7+6\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"careless\"},{\"n\":3,\"part\":\"\",\"question\":\"9 + 4 =\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"9+4\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"\",\"question\":\"6 + 8 =\",\"student_answer\":\"14\",\"read_confidence\":0.95,\"correct_answer\":\"14\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"6+8\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":5,\"part\":\"\",\"question\":\"9 + 9 =\",\"student_answer\":\"\",\"read_confidence\":1.0,\"correct_answer\":\"18\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"9+9\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"blank\"}]}",
+        "usage": {
+          "inputTokens": 2304,
+          "cachedInputTokens": 2304,
+          "outputTokens": 662,
+          "reasoningTokens": 315
+        },
+        "latencyMs": 6999
+      }
+    ]
+  },
+  {
+    "case": "s02-subtract-fill",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"减法填空\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"12 - 5 =\",\"student_answer\":\"7\",\"read_confidence\":0.97,\"correct_answer\":\"7\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"12-5\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"14 - ( ) = 8\",\"student_answer\":\"6\",\"read_confidence\":0.97,\"correct_answer\":\"6\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"14-8\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":3,\"part\":\"\",\"question\":\"15 - 9 =\",\"student_answer\":\"6\",\"read_confidence\":0.97,\"correct_answer\":\"6\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"15-9\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"\",\"question\":\"11 - ( ) = 3\",\"student_answer\":\"9\",\"read_confidence\":0.96,\"correct_answer\":\"8\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"11-3\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"careless\"},{\"n\":5,\"part\":\"\",\"question\":\"13 - 6 =\",\"student_answer\":\"7\",\"read_confidence\":0.97,\"correct_answer\":\"7\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"13-6\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"}]\n}",
+        "usage": {
+          "inputTokens": 2304,
+          "cachedInputTokens": 0,
+          "outputTokens": 804,
+          "reasoningTokens": 447
+        },
+        "latencyMs": 7544
+      }
+    ]
+  },
+  {
+    "case": "s02-subtract-fill",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"减法填空\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"答\",\"question\":\"12 - 5 =\",\"student_answer\":\"7\",\"read_confidence\":0.98,\"correct_answer\":\"7\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"12-5\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"答\",\"question\":\"14 - ( ) = 8\",\"student_answer\":\"6\",\"read_confidence\":0.97,\"correct_answer\":\"6\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"14-8\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":3,\"part\":\"答\",\"question\":\"15 - 9 =\",\"student_answer\":\"6\",\"read_confidence\":0.98,\"correct_answer\":\"6\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"15-9\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"答\",\"question\":\"11 - ( ) = 3\",\"student_answer\":\"9\",\"read_confidence\":0.96,\"correct_answer\":\"8\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"11-3\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"careless\"},{\"n\":5,\"part\":\"答\",\"question\":\"13 - 6 =\",\"student_answer\":\"7\",\"read_confidence\":0.98,\"correct_answer\":\"7\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"13-6\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 2304,
+          "cachedInputTokens": 2304,
+          "outputTokens": 638,
+          "reasoningTokens": 273
+        },
+        "latencyMs": 5806
+      }
+    ]
+  },
+  {
+    "case": "s02-subtract-fill",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"减法填空\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"答\",\"question\":\"12 - 5 = \",\"student_answer\":\"7\",\"read_confidence\":0.95,\"correct_answer\":\"7\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"12-5\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"答\",\"question\":\"14 - ( ) = 8\",\"student_answer\":\"6\",\"read_confidence\":0.95,\"correct_answer\":\"6\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"14-8\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":3,\"part\":\"答\",\"question\":\"15 - 9 = \",\"student_answer\":\"6\",\"read_confidence\":0.95,\"correct_answer\":\"6\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"15-9\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"答\",\"question\":\"11 - ( ) = 3\",\"student_answer\":\"9\",\"read_confidence\":0.95,\"correct_answer\":\"8\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"11-3\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"careless\"},{\"n\":5,\"part\":\"答\",\"question\":\"13 - 6 = \",\"student_answer\":\"7\",\"read_confidence\":0.95,\"correct_answer\":\"7\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"13-6\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"}]\n}",
+        "usage": {
+          "inputTokens": 2304,
+          "cachedInputTokens": 2304,
+          "outputTokens": 811,
+          "reasoningTokens": 443
+        },
+        "latencyMs": 8001
+      }
+    ]
+  },
+  {
+    "case": "s03-compare",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"比大小（填 >、< 或 =）\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"9 ○ 6 + 4\",\"student_answer\":\"<\",\"read_confidence\":0.95,\"correct_answer\":\"<\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"9\",\"right\":\"6+4\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"15 ○ 9 + 4\",\"student_answer\":\">\",\"read_confidence\":0.95,\"correct_answer\":\">\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"15\",\"right\":\"9+4\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":3,\"part\":\"\",\"question\":\"7 + 5 ○ 12\",\"student_answer\":\"=\",\"read_confidence\":0.95,\"correct_answer\":\"=\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"7+5\",\"right\":\"12\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"\",\"question\":\"8 ○ 4 + 5\",\"student_answer\":\"<\",\"read_confidence\":0.95,\"correct_answer\":\"<\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"8\",\"right\":\"4+5\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":5,\"part\":\"\",\"question\":\"16 - 8 ○ 9\",\"student_answer\":\">\",\"read_confidence\":0.9,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"16-8\",\"right\":\"9\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"careless\"}]}",
+        "usage": {
+          "inputTokens": 2335,
+          "cachedInputTokens": 0,
+          "outputTokens": 805,
+          "reasoningTokens": 404
+        },
+        "latencyMs": 7233
+      }
+    ]
+  },
+  {
+    "case": "s03-compare",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"比大小（填 >、< 或 =）\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"9 ○ 6 + 4\",\"student_answer\":\"<\",\"read_confidence\":0.9,\"correct_answer\":\"<\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"9\",\"right\":\"6+4\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"15 ○ 9 + 4\",\"student_answer\":\">\",\"read_confidence\":0.9,\"correct_answer\":\">\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"15\",\"right\":\"9+4\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":3,\"part\":\"\",\"question\":\"7 + 5 ○ 12\",\"student_answer\":\"=\",\"read_confidence\":0.9,\"correct_answer\":\"=\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"7+5\",\"right\":\"12\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"\",\"question\":\"8 ○ 4 + 5\",\"student_answer\":\"<\",\"read_confidence\":0.9,\"correct_answer\":\"<\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"8\",\"right\":\"4+5\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":5,\"part\":\"\",\"question\":\"16 - 8 ○ 9\",\"student_answer\":\">\",\"read_confidence\":0.85,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"16-8\",\"right\":\"9\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"careless\"}]}",
+        "usage": {
+          "inputTokens": 2335,
+          "cachedInputTokens": 2304,
+          "outputTokens": 854,
+          "reasoningTokens": 456
+        },
+        "latencyMs": 8071
+      }
+    ]
+  },
+  {
+    "case": "s03-compare",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"比大小（>、<、=）\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"9 ○ 6+4\",\"student_answer\":\"<\",\"read_confidence\":0.9,\"correct_answer\":\"<\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"9\",\"right\":\"6+4\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"15 ○ 9+4\",\"student_answer\":\">\",\"read_confidence\":0.9,\"correct_answer\":\">\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"15\",\"right\":\"9+4\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":3,\"part\":\"\",\"question\":\"7+5 ○ 12\",\"student_answer\":\"=\",\"read_confidence\":0.9,\"correct_answer\":\"=\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"7+5\",\"right\":\"12\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"\",\"question\":\"8 ○ 4+5\",\"student_answer\":\"<\",\"read_confidence\":0.9,\"correct_answer\":\"<\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"8\",\"right\":\"4+5\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":5,\"part\":\"\",\"question\":\"16-8 ○ 9\",\"student_answer\":\">\",\"read_confidence\":0.85,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"16-8\",\"right\":\"9\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"careless\"}]}",
+        "usage": {
+          "inputTokens": 2335,
+          "cachedInputTokens": 2304,
+          "outputTokens": 830,
+          "reasoningTokens": 439
+        },
+        "latencyMs": 8321
+      }
+    ]
+  },
+  {
+    "case": "s04-word-problem",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"解决问题\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"算式\",\"question\":\"小明有16个苹果，吃了7个，还剩几个？\",\"student_answer\":\"16-7=9\",\"read_confidence\":0.95,\"correct_answer\":\"16-7=9\",\"is_correct\":true,\"check\":{\"kind\":\"equation\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"none\"},{\"n\":1,\"part\":\"答\",\"question\":\"小明有16个苹果，吃了7个，还剩几个？\",\"student_answer\":\"9\",\"read_confidence\":0.95,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"16-7\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"算式\",\"question\":\"车上有8人，上来5人，又下去3人，现在有几人？\",\"student_answer\":\"8+5-3=9\",\"read_confidence\":0.9,\"correct_answer\":\"8+5-3=10\",\"is_correct\":false,\"check\":{\"kind\":\"equation\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"careless\"},{\"n\":2,\"part\":\"答\",\"question\":\"车上有8人，上来5人，又下去3人，现在有几人？\",\"student_answer\":\"9\",\"read_confidence\":0.9,\"correct_answer\":\"10\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"8+5-3\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"careless\"}]}",
+        "usage": {
+          "inputTokens": 2335,
+          "cachedInputTokens": 0,
+          "outputTokens": 913,
+          "reasoningTokens": 573
+        },
+        "latencyMs": 8358
+      }
+    ]
+  },
+  {
+    "case": "s04-word-problem",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"解决问题\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"算式\",\"question\":\"小明有16个苹果，吃了7个，还剩几个？\",\"student_answer\":\"16-7=9\",\"read_confidence\":0.95,\"correct_answer\":\"16-7=9\",\"is_correct\":true,\"check\":{\"kind\":\"equation\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"none\"},{\"n\":1,\"part\":\"答\",\"question\":\"小明有16个苹果，吃了7个，还剩几个？\",\"student_answer\":\"9\",\"read_confidence\":0.95,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"16-7\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"算式\",\"question\":\"车上有8人，上来5人，又下去3人，现在有几人？\",\"student_answer\":\"8+5-3=9\",\"read_confidence\":0.95,\"correct_answer\":\"8+5-3=10\",\"is_correct\":false,\"check\":{\"kind\":\"equation\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"careless\"},{\"n\":2,\"part\":\"答\",\"question\":\"车上有8人，上来5人，又下去3人，现在有几人？\",\"student_answer\":\"9\",\"read_confidence\":0.95,\"correct_answer\":\"10\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"8+5-3\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"careless\"}]}",
+        "usage": {
+          "inputTokens": 2335,
+          "cachedInputTokens": 2304,
+          "outputTokens": 775,
+          "reasoningTokens": 432
+        },
+        "latencyMs": 7198
+      }
+    ]
+  },
+  {
+    "case": "s04-word-problem",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"解决问题\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"算式\",\"question\":\"小明有16个苹果，吃了7个，还剩几个？\",\"student_answer\":\"16-7=9\",\"read_confidence\":0.95,\"correct_answer\":\"16-7=9\",\"is_correct\":true,\"check\":{\"kind\":\"equation\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"none\"},{\"n\":1,\"part\":\"答\",\"question\":\"小明有16个苹果，吃了7个，还剩几个？\",\"student_answer\":\"9\",\"read_confidence\":0.95,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"16-7\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"算式\",\"question\":\"车上有8人，上来5人，又下去3人，现在有几人？\",\"student_answer\":\"8+5-3=9\",\"read_confidence\":0.9,\"correct_answer\":\"8+5-3=10\",\"is_correct\":false,\"check\":{\"kind\":\"equation\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"careless\"},{\"n\":2,\"part\":\"答\",\"question\":\"车上有8人，上来5人，又下去3人，现在有几人？\",\"student_answer\":\"9\",\"read_confidence\":0.9,\"correct_answer\":\"10\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"8+5-3\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"careless\"}]\n}",
+        "usage": {
+          "inputTokens": 2335,
+          "cachedInputTokens": 2304,
+          "outputTokens": 977,
+          "reasoningTokens": 634
+        },
+        "latencyMs": 9578
+      }
+    ]
+  },
+  {
+    "case": "s05-cut-off",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"口算\",\"skipped\":[\"第6题底部没拍全\"],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"5 + 3 =\",\"student_answer\":\"8\",\"read_confidence\":0.95,\"correct_answer\":\"8\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"5+3\"},\"skill\":\"6～10的认识和加减法\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"11 - 2 =\",\"student_answer\":\"9\",\"read_confidence\":0.95,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"11-2\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":3,\"part\":\"\",\"question\":\"4 + 9 =\",\"student_answer\":\"12\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"4+9\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"careless\"},{\"n\":4,\"part\":\"\",\"question\":\"7 + 7 =\",\"student_answer\":\"14\",\"read_confidence\":0.95,\"correct_answer\":\"14\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"7+7\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":5,\"part\":\"\",\"question\":\"18 - 9 =\",\"student_answer\":\"9\",\"read_confidence\":0.95,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"18-9\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"}]\n}",
+        "usage": {
+          "inputTokens": 2242,
+          "cachedInputTokens": 0,
+          "outputTokens": 1057,
+          "reasoningTokens": 696
+        },
+        "latencyMs": 9200
+      }
+    ]
+  },
+  {
+    "case": "s05-cut-off",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"20以内口算\",\"skipped\":[\"第6题底部被裁切，没拍全\"],\"items\":[{\"n\":1,\"question\":\"5 + 3 =\",\"student_answer\":\"8\",\"read_confidence\":0.97,\"correct_answer\":\"8\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"5+3\"},\"skill\":\"6～10的认识和加减法\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"11 - 2 =\",\"student_answer\":\"9\",\"read_confidence\":0.96,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"11-2\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"4 + 9 =\",\"student_answer\":\"12\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"4+9\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"careless\"},{\"n\":4,\"question\":\"7 + 7 =\",\"student_answer\":\"14\",\"read_confidence\":0.97,\"correct_answer\":\"14\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"7+7\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":5,\"question\":\"18 - 9 =\",\"student_answer\":\"9\",\"read_confidence\":0.96,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"18-9\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"}]\n}",
+        "usage": {
+          "inputTokens": 2242,
+          "cachedInputTokens": 2048,
+          "outputTokens": 982,
+          "reasoningTokens": 624
+        },
+        "latencyMs": 8879
+      }
+    ]
+  },
+  {
+    "case": "s05-cut-off",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"口算（20以内加减法）\",\"skipped\":[\"第6题底部没拍全\"],\"items\":[{\"n\":1,\"question\":\"5 + 3 =\",\"student_answer\":\"8\",\"read_confidence\":0.95,\"correct_answer\":\"8\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"5+3\"},\"skill\":\"6～10的认识和加减法\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"11 - 2 =\",\"student_answer\":\"9\",\"read_confidence\":0.95,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"11-2\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"4 + 9 =\",\"student_answer\":\"12\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"4+9\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"careless\"},{\"n\":4,\"question\":\"7 + 7 =\",\"student_answer\":\"14\",\"read_confidence\":0.95,\"correct_answer\":\"14\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"7+7\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":5,\"question\":\"18 - 9 =\",\"student_answer\":\"9\",\"read_confidence\":0.95,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"18-9\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"}]\n}",
+        "usage": {
+          "inputTokens": 2242,
+          "cachedInputTokens": 2048,
+          "outputTokens": 1052,
+          "reasoningTokens": 694
+        },
+        "latencyMs": 9765
+      }
+    ]
+  },
+  {
+    "case": "s06-pinyin",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"chinese\",\"title\":\"给汉字注音\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"大\",\"student_answer\":\"dà\",\"read_confidence\":0.98,\"correct_answer\":\"dà\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"山\",\"student_answer\":\"shān\",\"read_confidence\":0.98,\"correct_answer\":\"shān\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"火\",\"student_answer\":\"huǒ\",\"read_confidence\":0.98,\"correct_answer\":\"huǒ\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"木\",\"student_answer\":\"mū\",\"read_confidence\":0.95,\"correct_answer\":\"mù\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"声调\",\"error_type\":\"spelling\"},{\"n\":5,\"question\":\"口\",\"student_answer\":\"kǒu\",\"read_confidence\":0.98,\"correct_answer\":\"kǒu\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"none\"}]\n}",
+        "usage": {
+          "inputTokens": 2366,
+          "cachedInputTokens": 0,
+          "outputTokens": 705,
+          "reasoningTokens": 417
+        },
+        "latencyMs": 7043
+      }
+    ]
+  },
+  {
+    "case": "s06-pinyin",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"chinese\",\"title\":\"给汉字注音\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"大\",\"student_answer\":\"dà\",\"read_confidence\":0.95,\"correct_answer\":\"dà\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"山\",\"student_answer\":\"shān\",\"read_confidence\":0.95,\"correct_answer\":\"shān\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"none\"},{\"n\":3,\"part\":\"\",\"question\":\"火\",\"student_answer\":\"huǒ\",\"read_confidence\":0.95,\"correct_answer\":\"huǒ\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"\",\"question\":\"木\",\"student_answer\":\"mū\",\"read_confidence\":0.9,\"correct_answer\":\"mù\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"concept\"},{\"n\":5,\"part\":\"\",\"question\":\"口\",\"student_answer\":\"kǒu\",\"read_confidence\":0.95,\"correct_answer\":\"kǒu\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 2366,
+          "cachedInputTokens": 2304,
+          "outputTokens": 713,
+          "reasoningTokens": 418
+        },
+        "latencyMs": 6971
+      }
+    ]
+  },
+  {
+    "case": "s06-pinyin",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"chinese\",\"title\":\"给汉字注音\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"大\",\"student_answer\":\"dà\",\"read_confidence\":0.95,\"correct_answer\":\"dà\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"山\",\"student_answer\":\"shān\",\"read_confidence\":0.95,\"correct_answer\":\"shān\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"none\"},{\"n\":3,\"part\":\"\",\"question\":\"火\",\"student_answer\":\"huǒ\",\"read_confidence\":0.95,\"correct_answer\":\"huǒ\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"\",\"question\":\"木\",\"student_answer\":\"mū\",\"read_confidence\":0.9,\"correct_answer\":\"mù\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"spelling\"},{\"n\":5,\"part\":\"\",\"question\":\"口\",\"student_answer\":\"kǒu\",\"read_confidence\":0.95,\"correct_answer\":\"kǒu\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 2366,
+          "cachedInputTokens": 2304,
+          "outputTokens": 826,
+          "reasoningTokens": 530
+        },
+        "latencyMs": 8654
+      }
+    ]
+  },
+  {
+    "case": "s07-characters",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"chinese\",\"title\":\"看拼音写汉字\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"rén ( )\",\"student_answer\":\"人\",\"read_confidence\":0.95,\"correct_answer\":\"人\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"tián ( )\",\"student_answer\":\"由\",\"read_confidence\":0.9,\"correct_answer\":\"田\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"spelling\"},{\"n\":3,\"part\":\"\",\"question\":\"shuǐ ( )\",\"student_answer\":\"水\",\"read_confidence\":0.95,\"correct_answer\":\"水\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"\",\"question\":\"rì ( )\",\"student_answer\":\"日\",\"read_confidence\":0.95,\"correct_answer\":\"日\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"none\"},{\"n\":5,\"part\":\"\",\"question\":\"yuè ( )\",\"student_answer\":\"\",\"read_confidence\":1.0,\"correct_answer\":\"月\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"blank\"}]}",
+        "usage": {
+          "inputTokens": 2397,
+          "cachedInputTokens": 0,
+          "outputTokens": 749,
+          "reasoningTokens": 466
+        },
+        "latencyMs": 8783
+      }
+    ]
+  },
+  {
+    "case": "s07-characters",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"chinese\",\"title\":\"看拼音写汉字\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"rén\",\"student_answer\":\"人\",\"read_confidence\":0.95,\"correct_answer\":\"人\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"tián\",\"student_answer\":\"由\",\"read_confidence\":0.9,\"correct_answer\":\"田\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"concept\"},{\"n\":3,\"part\":\"\",\"question\":\"shuǐ\",\"student_answer\":\"水\",\"read_confidence\":0.95,\"correct_answer\":\"水\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"\",\"question\":\"rì\",\"student_answer\":\"日\",\"read_confidence\":0.95,\"correct_answer\":\"日\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"none\"},{\"n\":5,\"part\":\"\",\"question\":\"yuè\",\"student_answer\":\"\",\"read_confidence\":1,\"correct_answer\":\"月\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"blank\"}]}",
+        "usage": {
+          "inputTokens": 2397,
+          "cachedInputTokens": 2304,
+          "outputTokens": 552,
+          "reasoningTokens": 282
+        },
+        "latencyMs": 5131
+      }
+    ]
+  },
+  {
+    "case": "s07-characters",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"chinese\",\"title\":\"看拼音写汉字\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"rén ( )\",\"student_answer\":\"人\",\"read_confidence\":0.95,\"correct_answer\":\"人\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"tián ( )\",\"student_answer\":\"由\",\"read_confidence\":0.9,\"correct_answer\":\"田\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"concept\"},{\"n\":3,\"part\":\"\",\"question\":\"shuǐ ( )\",\"student_answer\":\"水\",\"read_confidence\":0.95,\"correct_answer\":\"水\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"\",\"question\":\"rì ( )\",\"student_answer\":\"日\",\"read_confidence\":0.95,\"correct_answer\":\"日\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"none\"},{\"n\":5,\"part\":\"\",\"question\":\"yuè ( )\",\"student_answer\":\"\",\"read_confidence\":1.0,\"correct_answer\":\"月\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"blank\"}]}",
+        "usage": {
+          "inputTokens": 2397,
+          "cachedInputTokens": 2304,
+          "outputTokens": 545,
+          "reasoningTokens": 263
+        },
+        "latencyMs": 5991
+      }
+    ]
+  },
+  {
+    "case": "s08-chinese-numeral",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"读数和写数\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"十三写作（ ）\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"11～20的认识\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"二十写作（ ）\",\"student_answer\":\"20\",\"read_confidence\":0.95,\"correct_answer\":\"20\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"11～20的认识\",\"error_type\":\"none\"},{\"n\":3,\"part\":\"\",\"question\":\"十七写作（ ）\",\"student_answer\":\"71\",\"read_confidence\":0.9,\"correct_answer\":\"17\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"11～20的认识\",\"error_type\":\"concept\"},{\"n\":4,\"part\":\"\",\"question\":\"9 读作（ ）\",\"student_answer\":\"九\",\"read_confidence\":0.95,\"correct_answer\":\"九\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"6～10的认识和加减法\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 2397,
+          "cachedInputTokens": 0,
+          "outputTokens": 813,
+          "reasoningTokens": 553
+        },
+        "latencyMs": 8235
+      }
+    ]
+  },
+  {
+    "case": "s08-chinese-numeral",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"读数和写数\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"十三写作 ( )\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"11～20的认识\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"二十写作 ( )\",\"student_answer\":\"20\",\"read_confidence\":0.95,\"correct_answer\":\"20\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"11～20的认识\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"十七写作 ( )\",\"student_answer\":\"71\",\"read_confidence\":0.95,\"correct_answer\":\"17\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"11～20的认识\",\"error_type\":\"careless\"},{\"n\":4,\"question\":\"9 读作 ( )\",\"student_answer\":\"九\",\"read_confidence\":0.9,\"correct_answer\":\"九\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"6～10的认识和加减法\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 2397,
+          "cachedInputTokens": 2304,
+          "outputTokens": 630,
+          "reasoningTokens": 377
+        },
+        "latencyMs": 6591
+      }
+    ]
+  },
+  {
+    "case": "s08-chinese-numeral",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"读数和写数\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"十三写作（ ）\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"11～20的认识\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"二十写作（ ）\",\"student_answer\":\"20\",\"read_confidence\":0.95,\"correct_answer\":\"20\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"11～20的认识\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"十七写作（ ）\",\"student_answer\":\"71\",\"read_confidence\":0.9,\"correct_answer\":\"17\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"11～20的认识\",\"error_type\":\"concept\"},{\"n\":4,\"question\":\"9 读作（ ）\",\"student_answer\":\"九\",\"read_confidence\":0.9,\"correct_answer\":\"九\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"6～10的认识和加减法\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 2397,
+          "cachedInputTokens": 2304,
+          "outputTokens": 765,
+          "reasoningTokens": 514
+        },
+        "latencyMs": 7628
+      }
+    ]
+  },
+  {
+    "case": "s09-rotated-mixed",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"20以内加减法综合练习\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"算式\",\"question\":\"6+7=\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"6+7\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"算式\",\"question\":\"14-6=\",\"student_answer\":\"8\",\"read_confidence\":0.95,\"correct_answer\":\"8\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"14-6\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":3,\"part\":\"算式\",\"question\":\"5+( )=12\",\"student_answer\":\"7\",\"read_confidence\":0.95,\"correct_answer\":\"7\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"12-5\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"算式\",\"question\":\"9○15-6\",\"student_answer\":\"=\",\"read_confidence\":0.9,\"correct_answer\":\"=\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"9\",\"right\":\"15-6\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":5,\"part\":\"算式\",\"question\":\"3+9=\",\"student_answer\":\"11\",\"read_confidence\":0.95,\"correct_answer\":\"12\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"3+9\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"careless\"}]}",
+        "usage": {
+          "inputTokens": 2428,
+          "cachedInputTokens": 0,
+          "outputTokens": 592,
+          "reasoningTokens": 217
+        },
+        "latencyMs": 8287
+      }
+    ]
+  },
+  {
+    "case": "s09-rotated-mixed",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"综合练习\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"6+7=\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"6+7\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"14-6=\",\"student_answer\":\"8\",\"read_confidence\":0.95,\"correct_answer\":\"8\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"14-6\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":3,\"part\":\"\",\"question\":\"5+( )=12\",\"student_answer\":\"7\",\"read_confidence\":0.9,\"correct_answer\":\"7\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"12-5\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"\",\"question\":\"9○15-6\",\"student_answer\":\"=\",\"read_confidence\":0.85,\"correct_answer\":\"=\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"9\",\"right\":\"15-6\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":5,\"part\":\"\",\"question\":\"3+9=\",\"student_answer\":\"11\",\"read_confidence\":0.95,\"correct_answer\":\"12\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"3+9\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"careless\"}]}",
+        "usage": {
+          "inputTokens": 2428,
+          "cachedInputTokens": 2304,
+          "outputTokens": 629,
+          "reasoningTokens": 275
+        },
+        "latencyMs": 6200
+      }
+    ]
+  },
+  {
+    "case": "s09-rotated-mixed",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"20以内加减法综合练习\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"算式\",\"question\":\"6+7=\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"6+7\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"算式\",\"question\":\"14-6=\",\"student_answer\":\"8\",\"read_confidence\":0.95,\"correct_answer\":\"8\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"14-6\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":3,\"part\":\"算式\",\"question\":\"5+( )=12\",\"student_answer\":\"7\",\"read_confidence\":0.95,\"correct_answer\":\"7\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"12-5\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"算式\",\"question\":\"9○15-6\",\"student_answer\":\"=\",\"read_confidence\":0.9,\"correct_answer\":\"=\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"9\",\"right\":\"15-6\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":5,\"part\":\"算式\",\"question\":\"3+9=\",\"student_answer\":\"11\",\"read_confidence\":0.95,\"correct_answer\":\"12\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"3+9\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"careless\"}]\n}",
+        "usage": {
+          "inputTokens": 2428,
+          "cachedInputTokens": 2304,
+          "outputTokens": 981,
+          "reasoningTokens": 604
+        },
+        "latencyMs": 9541
+      }
+    ]
+  },
+  {
+    "case": "s10-compare-cursive",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"比一比\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"12 ○ 8 + 3\",\"student_answer\":\">\",\"read_confidence\":0.9,\"correct_answer\":\">\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"12\",\"right\":\"8+3\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"6 + 6 ○ 13\",\"student_answer\":\"<\",\"read_confidence\":0.9,\"correct_answer\":\"<\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"6+6\",\"right\":\"13\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"17 - 8 ○ 9\",\"student_answer\":\"=\",\"read_confidence\":0.9,\"correct_answer\":\"=\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"17-8\",\"right\":\"9\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"10 ○ 5 + 6\",\"student_answer\":\">\",\"read_confidence\":0.9,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"10\",\"right\":\"5+6\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"careless\"}]}",
+        "usage": {
+          "inputTokens": 2459,
+          "cachedInputTokens": 0,
+          "outputTokens": 708,
+          "reasoningTokens": 398
+        },
+        "latencyMs": 7388
+      }
+    ]
+  },
+  {
+    "case": "s10-compare-cursive",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"比一比\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"12 ○ 8 + 3\",\"student_answer\":\">\",\"read_confidence\":0.95,\"correct_answer\":\">\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"12\",\"right\":\"8+3\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"6 + 6 ○ 13\",\"student_answer\":\"<\",\"read_confidence\":0.95,\"correct_answer\":\"<\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"6+6\",\"right\":\"13\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"17 - 8 ○ 9\",\"student_answer\":\"=\",\"read_confidence\":0.95,\"correct_answer\":\"=\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"17-8\",\"right\":\"9\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"10 ○ 5 + 6\",\"student_answer\":\">\",\"read_confidence\":0.95,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"10\",\"right\":\"5+6\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"careless\"}]}",
+        "usage": {
+          "inputTokens": 2459,
+          "cachedInputTokens": 2304,
+          "outputTokens": 695,
+          "reasoningTokens": 382
+        },
+        "latencyMs": 6807
+      }
+    ]
+  },
+  {
+    "case": "s10-compare-cursive",
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "qwen",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"比一比\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"12 ○ 8+3\",\"student_answer\":\">\",\"read_confidence\":0.95,\"correct_answer\":\">\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"12\",\"right\":\"8+3\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"6+6 ○ 13\",\"student_answer\":\"<\",\"read_confidence\":0.95,\"correct_answer\":\"<\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"6+6\",\"right\":\"13\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"17-8 ○ 9\",\"student_answer\":\"=\",\"read_confidence\":0.95,\"correct_answer\":\"=\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"17-8\",\"right\":\"9\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"10 ○ 5+6\",\"student_answer\":\">\",\"read_confidence\":0.95,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"10\",\"right\":\"5+6\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"careless\"}]\n}",
+        "usage": {
+          "inputTokens": 2459,
+          "cachedInputTokens": 2304,
+          "outputTokens": 643,
+          "reasoningTokens": 331
+        },
+        "latencyMs": 6986
+      }
+    ]
+  },
+  {
+    "case": "s01-add",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"20以内的进位加法\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"8+5=\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"8+5\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"7+6=\",\"student_answer\":\"12\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"7+6\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"careless\"},{\"n\":3,\"question\":\"9+4=\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"9+4\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"6+8=\",\"student_answer\":\"14\",\"read_confidence\":0.95,\"correct_answer\":\"14\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"6+8\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":5,\"question\":\"9+9=\",\"student_answer\":\"\",\"read_confidence\":1,\"correct_answer\":\"18\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"9+9\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"blank\"}]}",
+        "usage": {
+          "inputTokens": 1792,
+          "cachedInputTokens": 1024,
+          "outputTokens": 515,
+          "reasoningTokens": 185
+        },
+        "latencyMs": 4384
+      }
+    ]
+  },
+  {
+    "case": "s01-add",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"20以内进位加法\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"8+5=\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"8+5\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"7+6=\",\"student_answer\":\"12\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"7+6\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"careless\"},{\"n\":3,\"part\":\"\",\"question\":\"9+4=\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"9+4\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"\",\"question\":\"6+8=\",\"student_answer\":\"14\",\"read_confidence\":0.95,\"correct_answer\":\"14\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"6+8\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":5,\"part\":\"\",\"question\":\"9+9=\",\"student_answer\":\"\",\"read_confidence\":0.95,\"correct_answer\":\"18\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"9+9\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"blank\"}]}",
+        "usage": {
+          "inputTokens": 1792,
+          "cachedInputTokens": 1536,
+          "outputTokens": 739,
+          "reasoningTokens": 392
+        },
+        "latencyMs": 4002
+      }
+    ]
+  },
+  {
+    "case": "s01-add",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\n  \"subject\": \"math\",\n  \"title\": \"加法\",\n  \"skipped\": [],\n  \"items\": [\n    {\n      \"n\": 1,\n      \"question\": \"8 + 5 =\",\n      \"student_answer\": \"13\",\n      \"read_confidence\": 0.95,\n      \"correct_answer\": \"13\",\n      \"is_correct\": true,\n      \"check\": {\"kind\": \"arith\", \"expr\": \"8+5\"},\n      \"skill\": \"20以内的进位加法\",\n      \"error_type\": \"none\"\n    },\n    {\n      \"n\": 2,\n      \"question\": \"7 + 6 =\",\n      \"student_answer\": \"12\",\n      \"read_confidence\": 0.95,\n      \"correct_answer\": \"13\",\n      \"is_correct\": false,\n      \"check\": {\"kind\": \"arith\", \"expr\": \"7+6\"},\n      \"skill\": \"20以内的进位加法\",\n      \"error_type\": \"careless\"\n    },\n    {\n      \"n\": 3,\n      \"question\": \"9 + 4 =\",\n      \"student_answer\": \"13\",\n      \"read_confidence\": 0.95,\n      \"correct_answer\": \"13\",\n      \"is_correct\": true,\n      \"check\": {\"kind\": \"arith\", \"expr\": \"9+4\"},\n      \"skill\": \"20以内的进位加法\",\n      \"error_type\": \"none\"\n    },\n    {\n      \"n\": 4,\n      \"question\": \"6 + 8 =\",\n      \"student_answer\": \"14\",\n      \"read_confidence\": 0.95,\n      \"correct_answer\": \"14\",\n      \"is_correct\": true,\n      \"check\": {\"kind\": \"arith\", \"expr\": \"6+8\"},\n      \"skill\": \"20以内的进位加法\",\n      \"error_type\": \"none\"\n    },\n    {\n      \"n\": 5,\n      \"question\": \"9 + 9 =\",\n      \"student_answer\": \"\",\n      \"read_confidence\": 1.0,\n      \"correct_answer\": \"18\",\n      \"is_correct\": false,\n      \"check\": {\"kind\": \"arith\", \"expr\": \"9+9\"},\n      \"skill\": \"20以内的进位加法\",\n      \"error_type\": \"blank\"\n    }\n  ]\n}",
+        "usage": {
+          "inputTokens": 1792,
+          "cachedInputTokens": 1536,
+          "outputTokens": 2054,
+          "reasoningTokens": 1551
+        },
+        "latencyMs": 6175
+      }
+    ]
+  },
+  {
+    "case": "s02-subtract-fill",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\n  \"subject\": \"math\",\n  \"title\": \"减法填空\",\n  \"skipped\": [],\n  \"items\": [\n    {\n      \"n\": 1,\n      \"question\": \"12 - 5 =\",\n      \"student_answer\": \"7\",\n      \"read_confidence\": 0.95,\n      \"correct_answer\": \"7\",\n      \"is_correct\": true,\n      \"check\": {\n        \"kind\": \"arith\",\n        \"expr\": \"12-5\"\n      },\n      \"skill\": \"20以内的退位减法\",\n      \"error_type\": \"none\"\n    },\n    {\n      \"n\": 2,\n      \"question\": \"14 - ( ) = 8\",\n      \"student_answer\": \"6\",\n      \"read_confidence\": 0.9,\n      \"correct_answer\": \"6\",\n      \"is_correct\": true,\n      \"check\": {\n        \"kind\": \"arith\",\n        \"expr\": \"14-8\"\n      },\n      \"skill\": \"20以内的退位减法\",\n      \"error_type\": \"none\"\n    },\n    {\n      \"n\": 3,\n      \"question\": \"15 - 9 =\",\n      \"student_answer\": \"6\",\n      \"read_confidence\": 0.95,\n      \"correct_answer\": \"6\",\n      \"is_correct\": true,\n      \"check\": {\n        \"kind\": \"arith\",\n        \"expr\": \"15-9\"\n      },\n      \"skill\": \"20以内的退位减法\",\n      \"error_type\": \"none\"\n    },\n    {\n      \"n\": 4,\n      \"question\": \"11 - ( ) = 3\",\n      \"student_answer\": \"9\",\n      \"read_confidence\": 0.9,\n      \"correct_answer\": \"8\",\n      \"is_correct\": false,\n      \"check\": {\n        \"kind\": \"arith\",\n        \"expr\": \"11-3\"\n      },\n      \"skill\": \"20以内的退位减法\",\n      \"error_type\": \"careless\"\n    },\n    {\n      \"n\": 5,\n      \"question\": \"13 - 6 =\",\n      \"student_answer\": \"7\",\n      \"read_confidence\": 0.95,\n      \"correct_answer\": \"7\",\n      \"is_correct\": true,\n      \"check\": {\n        \"kind\": \"arith\",\n        \"expr\": \"13-6\"\n      },\n      \"skill\": \"20以内的退位减法\",\n      \"error_type\": \"none\"\n    }\n  ]\n}",
+        "usage": {
+          "inputTokens": 1817,
+          "cachedInputTokens": 1024,
+          "outputTokens": 1902,
+          "reasoningTokens": 1362
+        },
+        "latencyMs": 5849
+      }
+    ]
+  },
+  {
+    "case": "s02-subtract-fill",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"减法填空\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"12 - 5 = □\",\"student_answer\":\"7\",\"read_confidence\":0.95,\"correct_answer\":\"7\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"12-5\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"14 - ( □ ) = 8\",\"student_answer\":\"6\",\"read_confidence\":0.95,\"correct_answer\":\"6\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"14-8\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"15 - 9 = □\",\"student_answer\":\"6\",\"read_confidence\":0.95,\"correct_answer\":\"6\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"15-9\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"11 - ( □ ) = 3\",\"student_answer\":\"9\",\"read_confidence\":0.85,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"11-3\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":5,\"question\":\"13 - 6 = □\",\"student_answer\":\"7\",\"read_confidence\":0.95,\"correct_answer\":\"7\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"13-6\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 1817,
+          "cachedInputTokens": 1664,
+          "outputTokens": 657,
+          "reasoningTokens": 308
+        },
+        "latencyMs": 5678
+      }
+    ]
+  },
+  {
+    "case": "s02-subtract-fill",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"减法填空\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"12 - 5 = □\",\"student_answer\":\"7\",\"read_confidence\":0.98,\"correct_answer\":\"7\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"12-5\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"14 - ( □ ) = 8\",\"student_answer\":\"6\",\"read_confidence\":0.95,\"correct_answer\":\"6\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"14-8\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"15 - 9 = □\",\"student_answer\":\"6\",\"read_confidence\":0.98,\"correct_answer\":\"6\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"15-9\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"11 - ( □ ) = 3\",\"student_answer\":\"9\",\"read_confidence\":0.93,\"correct_answer\":\"8\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"11-3\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"careless\"},{\"n\":5,\"question\":\"13 - 6 = □\",\"student_answer\":\"7\",\"read_confidence\":0.98,\"correct_answer\":\"7\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"13-6\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 1817,
+          "cachedInputTokens": 1664,
+          "outputTokens": 615,
+          "reasoningTokens": 265
+        },
+        "latencyMs": 2996
+      }
+    ]
+  },
+  {
+    "case": "s03-compare",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"比大小（>、<、=）\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"9 ○ 6 + 4\",\"student_answer\":\"\",\"read_confidence\":0.85,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"9\",\"right\":\"6+4\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"blank\"},{\"n\":2,\"part\":\"\",\"question\":\"15 ○ 9 + 4\",\"student_answer\":\"\",\"read_confidence\":0.85,\"correct_answer\":\">\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"15\",\"right\":\"9+4\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"blank\"},{\"n\":3,\"part\":\"\",\"question\":\"7 + 5 ○ 12\",\"student_answer\":\"\",\"read_confidence\":0.85,\"correct_answer\":\"=\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"7+5\",\"right\":\"12\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"blank\"},{\"n\":4,\"part\":\"\",\"question\":\"8 ○ 4 + 5\",\"student_answer\":\"\",\"read_confidence\":0.85,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"8\",\"right\":\"4+5\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"blank\"},{\"n\":5,\"part\":\"\",\"question\":\"16 - 8 ○ 9\",\"student_answer\":\"\",\"read_confidence\":0.85,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"16-8\",\"right\":\"9\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"blank\"}]}",
+        "usage": {
+          "inputTokens": 1817,
+          "cachedInputTokens": 1024,
+          "outputTokens": 607,
+          "reasoningTokens": 205
+        },
+        "latencyMs": 3083
+      }
+    ]
+  },
+  {
+    "case": "s03-compare",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"比大小\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"9 ○ 6+4\",\"student_answer\":\">\",\"read_confidence\":0.45,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"9\",\"right\":\"6+4\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"concept\"},{\"n\":2,\"question\":\"15 ○ 9+4\",\"student_answer\":\">\",\"read_confidence\":0.55,\"correct_answer\":\">\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"15\",\"right\":\"9+4\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"7+5 ○ 12\",\"student_answer\":\"=\",\"read_confidence\":0.8,\"correct_answer\":\"=\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"7+5\",\"right\":\"12\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"8 ○ 4+5\",\"student_answer\":\">\",\"read_confidence\":0.45,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"8\",\"right\":\"4+5\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"concept\"},{\"n\":5,\"question\":\"16-8 ○ 9\",\"student_answer\":\">\",\"read_confidence\":0.45,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"16-8\",\"right\":\"9\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"concept\"}]}",
+        "usage": {
+          "inputTokens": 1817,
+          "cachedInputTokens": 1664,
+          "outputTokens": 8501,
+          "reasoningTokens": 8118
+        },
+        "latencyMs": 47532
+      }
+    ]
+  },
+  {
+    "case": "s03-compare",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"比大小（填>、<或=）\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"9 ○ 6 + 4\",\"student_answer\":\"\",\"read_confidence\":1,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"9\",\"right\":\"6+4\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"blank\"},{\"n\":2,\"question\":\"15 ○ 9 + 4\",\"student_answer\":\"\",\"read_confidence\":1,\"correct_answer\":\">\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"15\",\"right\":\"9+4\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"blank\"},{\"n\":3,\"question\":\"7 + 5 ○ 12\",\"student_answer\":\"\",\"read_confidence\":1,\"correct_answer\":\"=\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"7+5\",\"right\":\"12\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"blank\"},{\"n\":4,\"question\":\"8 ○ 4 + 5\",\"student_answer\":\"\",\"read_confidence\":1,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"8\",\"right\":\"4+5\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"blank\"},{\"n\":5,\"question\":\"16 - 8 ○ 9\",\"student_answer\":\"\",\"read_confidence\":1,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"16-8\",\"right\":\"9\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"blank\"}]}",
+        "usage": {
+          "inputTokens": 1817,
+          "cachedInputTokens": 1664,
+          "outputTokens": 986,
+          "reasoningTokens": 608
+        },
+        "latencyMs": 4560
+      }
+    ]
+  },
+  {
+    "case": "s04-word-problem",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"20以内加减法解决问题\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"算式\",\"question\":\"小明有16个苹果，吃了7个，还剩几个？\",\"student_answer\":\"16-7=9\",\"read_confidence\":0.9,\"correct_answer\":\"16-7=9\",\"is_correct\":true,\"check\":{\"kind\":\"equation\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"none\"},{\"n\":1,\"part\":\"答\",\"question\":\"小明有16个苹果，吃了7个，还剩几个？\",\"student_answer\":\"9\",\"read_confidence\":0.9,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"16-7\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"算式\",\"question\":\"车上有8人，上来5人，又下去3人，现在有几人？\",\"student_answer\":\"8+5-3=9\",\"read_confidence\":0.85,\"correct_answer\":\"8+5-3=10\",\"is_correct\":false,\"check\":{\"kind\":\"equation\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"careless\"},{\"n\":2,\"part\":\"答\",\"question\":\"车上有8人，上来5人，又下去3人，现在有几人？\",\"student_answer\":\"9\",\"read_confidence\":0.85,\"correct_answer\":\"10\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"8+5-3\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"careless\"}]}",
+        "usage": {
+          "inputTokens": 1842,
+          "cachedInputTokens": 1152,
+          "outputTokens": 1352,
+          "reasoningTokens": 1009
+        },
+        "latencyMs": 6491
+      }
+    ]
+  },
+  {
+    "case": "s04-word-problem",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"解决问题（应用题）\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"算式\",\"question\":\"小明有16个苹果，吃了7个，还剩几个？\",\"student_answer\":\"16-7=9\",\"read_confidence\":0.95,\"correct_answer\":\"16-7=9\",\"is_correct\":true,\"check\":{\"kind\":\"equation\",\"expr\":\"16-7=9\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"none\"},{\"n\":1,\"part\":\"答\",\"question\":\"小明有16个苹果，吃了7个，还剩几个？\",\"student_answer\":\"9\",\"read_confidence\":0.95,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"16-7\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"算式\",\"question\":\"车上有8人，上来5人，又下去3人，现在有几人？\",\"student_answer\":\"8+5-3=9\",\"read_confidence\":0.95,\"correct_answer\":\"8+5-3=10\",\"is_correct\":false,\"check\":{\"kind\":\"equation\",\"expr\":\"8+5-3=9\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"careless\"},{\"n\":2,\"part\":\"答\",\"question\":\"车上有8人，上来5人，又下去3人，现在有几人？\",\"student_answer\":\"9\",\"read_confidence\":0.95,\"correct_answer\":\"10\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"8+5-3\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"careless\"}]}",
+        "usage": {
+          "inputTokens": 1842,
+          "cachedInputTokens": 1664,
+          "outputTokens": 1434,
+          "reasoningTokens": 1074
+        },
+        "latencyMs": 6296
+      }
+    ]
+  },
+  {
+    "case": "s04-word-problem",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"解决问题（应用题）\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"算式\",\"question\":\"小明有16个苹果，吃了7个，还剩几个？\",\"student_answer\":\"16-7=9\",\"read_confidence\":0.92,\"correct_answer\":\"16-7=9\",\"is_correct\":true,\"check\":{\"kind\":\"equation\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"none\"},{\"n\":1,\"part\":\"答\",\"question\":\"小明有16个苹果，吃了7个，还剩几个？\",\"student_answer\":\"9\",\"read_confidence\":0.9,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"16-7\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"算式\",\"question\":\"车上有8人，上来5人，又下去3人，现在有几人？\",\"student_answer\":\"8+5-3=9\",\"read_confidence\":0.88,\"correct_answer\":\"8+5-3=10\",\"is_correct\":false,\"check\":{\"kind\":\"equation\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"careless\"},{\"n\":2,\"part\":\"答\",\"question\":\"车上有8人，上来5人，又下去3人，现在有几人？\",\"student_answer\":\"9\",\"read_confidence\":0.9,\"correct_answer\":\"10\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"8+5-3\"},\"skill\":\"解决问题（应用题）\",\"error_type\":\"careless\"}]}",
+        "usage": {
+          "inputTokens": 1842,
+          "cachedInputTokens": 1664,
+          "outputTokens": 623,
+          "reasoningTokens": 281
+        },
+        "latencyMs": 2898
+      }
+    ]
+  },
+  {
+    "case": "s05-cut-off",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\n  \"subject\": \"math\",\n  \"title\": \"口算\",\n  \"skipped\": [\n    \"第6题下面没拍全\"\n  ],\n  \"items\": [\n    {\n      \"n\": 1,\n      \"question\": \"5 + 3 =\",\n      \"student_answer\": \"8\",\n      \"read_confidence\": 1.0,\n      \"correct_answer\": \"8\",\n      \"is_correct\": true,\n      \"check\": {\n        \"kind\": \"arith\",\n        \"expr\": \"5+3\"\n      },\n      \"skill\": \"6～10的认识和加减法\",\n      \"error_type\": \"none\"\n    },\n    {\n      \"n\": 2,\n      \"question\": \"11 - 2 =\",\n      \"student_answer\": \"9\",\n      \"read_confidence\": 1.0,\n      \"correct_answer\": \"9\",\n      \"is_correct\": true,\n      \"check\": {\n        \"kind\": \"arith\",\n        \"expr\": \"11-2\"\n      },\n      \"skill\": \"20以内的退位减法\",\n      \"error_type\": \"none\"\n    },\n    {\n      \"n\": 3,\n      \"question\": \"4 + 9 =\",\n      \"student_answer\": \"12\",\n      \"read_confidence\": 1.0,\n      \"correct_answer\": \"13\",\n      \"is_correct\": false,\n      \"check\": {\n        \"kind\": \"arith\",\n        \"expr\": \"4+9\"\n      },\n      \"skill\": \"20以内的进位加法\",\n      \"error_type\": \"careless\"\n    },\n    {\n      \"n\": 4,\n      \"question\": \"7 + 7 =\",\n      \"student_answer\": \"14\",\n      \"read_confidence\": 1.0,\n      \"correct_answer\": \"14\",\n      \"is_correct\": true,\n      \"check\": {\n        \"kind\": \"arith\",\n        \"expr\": \"7+7\"\n      },\n      \"skill\": \"20以内的进位加法\",\n      \"error_type\": \"none\"\n    },\n    {\n      \"n\": 5,\n      \"question\": \"18 - 9 =\",\n      \"student_answer\": \"9\",\n      \"read_confidence\": 1.0,\n      \"correct_answer\": \"9\",\n      \"is_correct\": true,\n      \"check\": {\n        \"kind\": \"arith\",\n        \"expr\": \"18-9\"\n      },\n      \"skill\": \"20以内的退位减法\",\n      \"error_type\": \"none\"\n    }\n  ]\n}",
+        "usage": {
+          "inputTokens": 1767,
+          "cachedInputTokens": 1024,
+          "outputTokens": 2378,
+          "reasoningTokens": 1834
+        },
+        "latencyMs": 7996
+      }
+    ]
+  },
+  {
+    "case": "s05-cut-off",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"20以内加减法口算\",\"skipped\":[\"第6题被图片底边截断，未批改\"],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"5 + 3 =\",\"student_answer\":\"8\",\"read_confidence\":0.97,\"correct_answer\":\"8\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"5+3\"},\"skill\":\"6～10的认识和加减法\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"11 - 2 =\",\"student_answer\":\"9\",\"read_confidence\":0.96,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"11-2\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":3,\"part\":\"\",\"question\":\"4 + 9 =\",\"student_answer\":\"12\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"4+9\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"careless\"},{\"n\":4,\"part\":\"\",\"question\":\"7 + 7 =\",\"student_answer\":\"14\",\"read_confidence\":0.95,\"correct_answer\":\"14\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"7+7\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":5,\"part\":\"\",\"question\":\"18 - 9 =\",\"student_answer\":\"9\",\"read_confidence\":0.95,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"18-9\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 1767,
+          "cachedInputTokens": 1536,
+          "outputTokens": 651,
+          "reasoningTokens": 277
+        },
+        "latencyMs": 2712
+      }
+    ]
+  },
+  {
+    "case": "s05-cut-off",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"20以内加减法口算\",\"skipped\":[\"第6题底部被裁切，未批改\"],\"items\":[{\"n\":1,\"question\":\"5 + 3 =\",\"student_answer\":\"8\",\"read_confidence\":0.99,\"correct_answer\":\"8\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"5+3\"},\"skill\":\"6～10的认识和加减法\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"11 - 2 =\",\"student_answer\":\"9\",\"read_confidence\":0.7,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"11-2\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"4 + 9 =\",\"student_answer\":\"12\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"4+9\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"careless\"},{\"n\":4,\"question\":\"7 + 7 =\",\"student_answer\":\"14\",\"read_confidence\":0.98,\"correct_answer\":\"14\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"7+7\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":5,\"question\":\"18 - 9 =\",\"student_answer\":\"9\",\"read_confidence\":0.7,\"correct_answer\":\"9\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"18-9\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 1767,
+          "cachedInputTokens": 1536,
+          "outputTokens": 2568,
+          "reasoningTokens": 2211
+        },
+        "latencyMs": 19717
+      }
+    ]
+  },
+  {
+    "case": "s06-pinyin",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"chinese\",\"title\":\"给汉字注音\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"大（ ）\",\"student_answer\":\"dà\",\"read_confidence\":0.95,\"correct_answer\":\"dà\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"山（ ）\",\"student_answer\":\"shān\",\"read_confidence\":0.95,\"correct_answer\":\"shān\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"none\"},{\"n\":3,\"part\":\"\",\"question\":\"火（ ）\",\"student_answer\":\"huǒ\",\"read_confidence\":0.9,\"correct_answer\":\"huǒ\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"\",\"question\":\"木（ ）\",\"student_answer\":\"mū\",\"read_confidence\":0.9,\"correct_answer\":\"mù\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"声调\",\"error_type\":\"concept\"},{\"n\":5,\"part\":\"\",\"question\":\"口（ ）\",\"student_answer\":\"kǒu\",\"read_confidence\":0.9,\"correct_answer\":\"kǒu\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"拼读音节\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 1843,
+          "cachedInputTokens": 1152,
+          "outputTokens": 759,
+          "reasoningTokens": 444
+        },
+        "latencyMs": 2977
+      }
+    ]
+  },
+  {
+    "case": "s06-pinyin",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"chinese\",\"title\":\"给汉字注音\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"大（ ）\",\"student_answer\":\"dà\",\"read_confidence\":0.95,\"correct_answer\":\"dà\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"汉语拼音（声母韵母）\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"山（ ）\",\"student_answer\":\"shān\",\"read_confidence\":0.95,\"correct_answer\":\"shān\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"汉语拼音（声母韵母）\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"火（ ）\",\"student_answer\":\"huǒ\",\"read_confidence\":0.95,\"correct_answer\":\"huǒ\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"汉语拼音（声母韵母）\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"木（ ）\",\"student_answer\":\"mū\",\"read_confidence\":0.9,\"correct_answer\":\"mù\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"汉语拼音（声母韵母）\",\"error_type\":\"concept\"},{\"n\":5,\"question\":\"口（ ）\",\"student_answer\":\"kǒu\",\"read_confidence\":0.95,\"correct_answer\":\"kǒu\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"汉语拼音（声母韵母）\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 1843,
+          "cachedInputTokens": 1664,
+          "outputTokens": 1648,
+          "reasoningTokens": 1322
+        },
+        "latencyMs": 7522
+      }
+    ]
+  },
+  {
+    "case": "s06-pinyin",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"chinese\",\"title\":\"给汉字注音\",\"skipped\":[],\"items\":[{\"n\":1,\"part\":\"\",\"question\":\"大（ ）\",\"student_answer\":\"dà\",\"read_confidence\":0.97,\"correct_answer\":\"dà\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"汉语拼音（声母韵母）\",\"error_type\":\"none\"},{\"n\":2,\"part\":\"\",\"question\":\"山（ ）\",\"student_answer\":\"shān\",\"read_confidence\":0.97,\"correct_answer\":\"shān\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"汉语拼音（声母韵母）\",\"error_type\":\"none\"},{\"n\":3,\"part\":\"\",\"question\":\"火（ ）\",\"student_answer\":\"huǒ\",\"read_confidence\":0.96,\"correct_answer\":\"huǒ\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"声调\",\"error_type\":\"none\"},{\"n\":4,\"part\":\"\",\"question\":\"木（ ）\",\"student_answer\":\"mū\",\"read_confidence\":0.92,\"correct_answer\":\"mù\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"声调\",\"error_type\":\"spelling\"},{\"n\":5,\"part\":\"\",\"question\":\"口（ ）\",\"student_answer\":\"kǒu\",\"read_confidence\":0.96,\"correct_answer\":\"kǒu\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"汉语拼音（声母韵母）\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 1843,
+          "cachedInputTokens": 1664,
+          "outputTokens": 492,
+          "reasoningTokens": 163
+        },
+        "latencyMs": 2060
+      }
+    ]
+  },
+  {
+    "case": "s07-characters",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"chinese\",\"title\":\"看拼音写汉字\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"rén (  )\",\"student_answer\":\"人\",\"read_confidence\":0.95,\"correct_answer\":\"人\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"写字（笔画笔顺）\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"tián (  )\",\"student_answer\":\"由\",\"read_confidence\":0.9,\"correct_answer\":\"田\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"写字（笔画笔顺）\",\"error_type\":\"spelling\"},{\"n\":3,\"question\":\"shuǐ (  )\",\"student_answer\":\"水\",\"read_confidence\":0.95,\"correct_answer\":\"水\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"写字（笔画笔顺）\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"rì (  )\",\"student_answer\":\"日\",\"read_confidence\":0.95,\"correct_answer\":\"日\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"写字（笔画笔顺）\",\"error_type\":\"none\"},{\"n\":5,\"question\":\"yuè (  )\",\"student_answer\":\"\",\"read_confidence\":1,\"correct_answer\":\"月\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"写字（笔画笔顺）\",\"error_type\":\"blank\"}]}",
+        "usage": {
+          "inputTokens": 1868,
+          "cachedInputTokens": 1152,
+          "outputTokens": 761,
+          "reasoningTokens": 449
+        },
+        "latencyMs": 2895
+      }
+    ]
+  },
+  {
+    "case": "s07-characters",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"chinese\",\"title\":\"看拼音写汉字\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"1. rén ( )\",\"student_answer\":\"人\",\"read_confidence\":0.98,\"correct_answer\":\"人\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"2. tián ( )\",\"student_answer\":\"由\",\"read_confidence\":0.95,\"correct_answer\":\"田\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"concept\"},{\"n\":3,\"question\":\"3. shuǐ ( )\",\"student_answer\":\"水\",\"read_confidence\":0.98,\"correct_answer\":\"水\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"4. rì ( )\",\"student_answer\":\"日\",\"read_confidence\":0.98,\"correct_answer\":\"日\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"none\"},{\"n\":5,\"question\":\"5. yuè ( )\",\"student_answer\":\"\",\"read_confidence\":1,\"correct_answer\":\"月\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"识字\",\"error_type\":\"blank\"}]}",
+        "usage": {
+          "inputTokens": 1868,
+          "cachedInputTokens": 1664,
+          "outputTokens": 808,
+          "reasoningTokens": 516
+        },
+        "latencyMs": 3925
+      }
+    ]
+  },
+  {
+    "case": "s07-characters",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\n  \"subject\": \"chinese\",\n  \"title\": \"看拼音写汉字\",\n  \"skipped\": [],\n  \"items\": [\n    {\n      \"n\": 1,\n      \"question\": \"1. rén (   )\",\n      \"student_answer\": \"人\",\n      \"read_confidence\": 0.95,\n      \"correct_answer\": \"人\",\n      \"is_correct\": true,\n      \"check\": {\n        \"kind\": \"none\"\n      },\n      \"skill\": \"识字\",\n      \"error_type\": \"none\"\n    },\n    {\n      \"n\": 2,\n      \"question\": \"2. tián (   )\",\n      \"student_answer\": \"由\",\n      \"read_confidence\": 0.75,\n      \"correct_answer\": \"田\",\n      \"is_correct\": false,\n      \"check\": {\n        \"kind\": \"none\"\n      },\n      \"skill\": \"识字\",\n      \"error_type\": \"spelling\"\n    },\n    {\n      \"n\": 3,\n      \"question\": \"3. shuǐ (   )\",\n      \"student_answer\": \"水\",\n      \"read_confidence\": 0.95,\n      \"correct_answer\": \"水\",\n      \"is_correct\": true,\n      \"check\": {\n        \"kind\": \"none\"\n      },\n      \"skill\": \"识字\",\n      \"error_type\": \"none\"\n    },\n    {\n      \"n\": 4,\n      \"question\": \"4. rì (   )\",\n      \"student_answer\": \"日\",\n      \"read_confidence\": 0.95,\n      \"correct_answer\": \"日\",\n      \"is_correct\": true,\n      \"check\": {\n        \"kind\": \"none\"\n      },\n      \"skill\": \"识字\",\n      \"error_type\": \"none\"\n    },\n    {\n      \"n\": 5,\n      \"question\": \"5. yuè (   )\",\n      \"student_answer\": \"\",\n      \"read_confidence\": 1.0,\n      \"correct_answer\": \"月\",\n      \"is_correct\": false,\n      \"check\": {\n        \"kind\": \"none\"\n      },\n      \"skill\": \"识字\",\n      \"error_type\": \"blank\"\n    }\n  ]\n}",
+        "usage": {
+          "inputTokens": 1868,
+          "cachedInputTokens": 1664,
+          "outputTokens": 3933,
+          "reasoningTokens": 3455
+        },
+        "latencyMs": 16096
+      }
+    ]
+  },
+  {
+    "case": "s08-chinese-numeral",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"读数和写数\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"十三写作（ ）\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"11～20的认识\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"二十写作（ ）\",\"student_answer\":\"20\",\"read_confidence\":0.98,\"correct_answer\":\"20\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"11～20的认识\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"十七写作（ ）\",\"student_answer\":\"71\",\"read_confidence\":0.9,\"correct_answer\":\"17\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"11～20的认识\",\"error_type\":\"careless\"},{\"n\":4,\"question\":\"9读作（ ）\",\"student_answer\":\"九\",\"read_confidence\":0.9,\"correct_answer\":\"九\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"6～10的认识和加减法\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 1867,
+          "cachedInputTokens": 1152,
+          "outputTokens": 1407,
+          "reasoningTokens": 1160
+        },
+        "latencyMs": 7284
+      }
+    ]
+  },
+  {
+    "case": "s08-chinese-numeral",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"读数和写数\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"十三写作（ ）\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"13\"},\"skill\":\"11～20的认识\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"二十写作（ ）\",\"student_answer\":\"20\",\"read_confidence\":0.98,\"correct_answer\":\"20\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"20\"},\"skill\":\"11～20的认识\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"十七写作（ ）\",\"student_answer\":\"71\",\"read_confidence\":0.8,\"correct_answer\":\"17\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"17\"},\"skill\":\"11～20的认识\",\"error_type\":\"concept\"},{\"n\":4,\"question\":\"9读作（ ）\",\"student_answer\":\"九\",\"read_confidence\":0.9,\"correct_answer\":\"九\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"6～10的认识和加减法\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 1867,
+          "cachedInputTokens": 1664,
+          "outputTokens": 2096,
+          "reasoningTokens": 1834
+        },
+        "latencyMs": 11449
+      }
+    ]
+  },
+  {
+    "case": "s08-chinese-numeral",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"读数和写数\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"十三写作（ ）\",\"student_answer\":\"13\",\"read_confidence\":0.95,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"11～20的认识\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"二十写作（ ）\",\"student_answer\":\"20\",\"read_confidence\":0.9,\"correct_answer\":\"20\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"11～20的认识\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"十七写作（ ）\",\"student_answer\":\"71\",\"read_confidence\":0.95,\"correct_answer\":\"17\",\"is_correct\":false,\"check\":{\"kind\":\"none\"},\"skill\":\"11～20的认识\",\"error_type\":\"concept\"},{\"n\":4,\"question\":\"9读作（ ）\",\"student_answer\":\"九\",\"read_confidence\":0.9,\"correct_answer\":\"九\",\"is_correct\":true,\"check\":{\"kind\":\"none\"},\"skill\":\"6～10的认识和加减法\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 1867,
+          "cachedInputTokens": 1664,
+          "outputTokens": 1220,
+          "reasoningTokens": 973
+        },
+        "latencyMs": 6280
+      }
+    ]
+  },
+  {
+    "case": "s09-rotated-mixed",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"综合练习（20以内加减法）\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"6+7=\",\"student_answer\":\"13\",\"read_confidence\":0.98,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"6+7\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"14-6=\",\"student_answer\":\"8\",\"read_confidence\":0.98,\"correct_answer\":\"8\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"14-6\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"5+( )=12\",\"student_answer\":\"7\",\"read_confidence\":0.95,\"correct_answer\":\"7\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"12-5\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"9 ○ 15-6\",\"student_answer\":\"=\",\"read_confidence\":0.6,\"correct_answer\":\"=\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"9\",\"right\":\"15-6\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":5,\"question\":\"3+9=\",\"student_answer\":\"11\",\"read_confidence\":0.98,\"correct_answer\":\"12\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"3+9\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"careless\"}]}",
+        "usage": {
+          "inputTokens": 1892,
+          "cachedInputTokens": 1152,
+          "outputTokens": 799,
+          "reasoningTokens": 451
+        },
+        "latencyMs": 3193
+      }
+    ]
+  },
+  {
+    "case": "s09-rotated-mixed",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"综合练习\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"6 + 7 =\",\"student_answer\":\"13\",\"read_confidence\":0.99,\"correct_answer\":\"13\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"6+7\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"14 - 6 =\",\"student_answer\":\"8\",\"read_confidence\":0.99,\"correct_answer\":\"8\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"14-6\"},\"skill\":\"20以内的退位减法\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"5 + ( ) = 12\",\"student_answer\":\"7\",\"read_confidence\":0.98,\"correct_answer\":\"7\",\"is_correct\":true,\"check\":{\"kind\":\"arith\",\"expr\":\"12-5\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"9 ○ 15 - 6\",\"student_answer\":\"\",\"read_confidence\":0.8,\"correct_answer\":\"=\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"9\",\"right\":\"15-6\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"blank\"},{\"n\":5,\"question\":\"3 + 9 =\",\"student_answer\":\"11\",\"read_confidence\":0.99,\"correct_answer\":\"12\",\"is_correct\":false,\"check\":{\"kind\":\"arith\",\"expr\":\"3+9\"},\"skill\":\"20以内的进位加法\",\"error_type\":\"careless\"}]}",
+        "usage": {
+          "inputTokens": 1892,
+          "cachedInputTokens": 1664,
+          "outputTokens": 3149,
+          "reasoningTokens": 2801
+        },
+        "latencyMs": 10170
+      }
+    ]
+  },
+  {
+    "case": "s09-rotated-mixed",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\n  \"subject\": \"math\",\n  \"title\": \"综合练习\",\n  \"skipped\": [],\n  \"items\": [\n    {\n      \"n\": 1,\n      \"question\": \"6+7=\",\n      \"student_answer\": \"13\",\n      \"read_confidence\": 1.0,\n      \"correct_answer\": \"13\",\n      \"is_correct\": true,\n      \"check\": {\n        \"kind\": \"arith\",\n        \"expr\": \"6+7\"\n      },\n      \"skill\": \"20以内的进位加法\",\n      \"error_type\": \"none\"\n    },\n    {\n      \"n\": 2,\n      \"question\": \"14-6=\",\n      \"student_answer\": \"8\",\n      \"read_confidence\": 1.0,\n      \"correct_answer\": \"8\",\n      \"is_correct\": true,\n      \"check\": {\n        \"kind\": \"arith\",\n        \"expr\": \"14-6\"\n      },\n      \"skill\": \"20以内的退位减法\",\n      \"error_type\": \"none\"\n    },\n    {\n      \"n\": 3,\n      \"question\": \"5+( )=12\",\n      \"student_answer\": \"7\",\n      \"read_confidence\": 1.0,\n      \"correct_answer\": \"7\",\n      \"is_correct\": true,\n      \"check\": {\n        \"kind\": \"arith\",\n        \"expr\": \"12-5\"\n      },\n      \"skill\": \"20以内的退位减法\",\n      \"error_type\": \"none\"\n    },\n    {\n      \"n\": 4,\n      \"question\": \"9 ○ 15-6\",\n      \"student_answer\": \"⊖\",\n      \"read_confidence\": 0.9,\n      \"correct_answer\": \"=\",\n      \"is_correct\": false,\n      \"check\": {\n        \"kind\": \"compare\",\n        \"left\": \"9\",\n        \"right\": \"15-6\"\n      },\n      \"skill\": \"比大小（>、<、=）\",\n      \"error_type\": \"careless\"\n    },\n    {\n      \"n\": 5,\n      \"question\": \"3+9=\",\n      \"student_answer\": \"11\",\n      \"read_confidence\": 1.0,\n      \"correct_answer\": \"12\",\n      \"is_correct\": false,\n      \"check\": {\n        \"kind\": \"arith\",\n        \"expr\": \"3+9\"\n      },\n      \"skill\": \"20以内的进位加法\",\n      \"error_type\": \"careless\"\n    }\n  ]\n}",
+        "usage": {
+          "inputTokens": 1892,
+          "cachedInputTokens": 1664,
+          "outputTokens": 2669,
+          "reasoningTokens": 2126
+        },
+        "latencyMs": 9390
+      }
+    ]
+  },
+  {
+    "case": "s10-compare-cursive",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 0,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"比一比\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"12 ○ 8 + 3\",\"student_answer\":\">\",\"read_confidence\":0.85,\"correct_answer\":\">\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"12\",\"right\":\"8+3\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"6 + 6 ○ 13\",\"student_answer\":\"<\",\"read_confidence\":0.85,\"correct_answer\":\"<\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"6+6\",\"right\":\"13\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"17 - 8 ○ 9\",\"student_answer\":\"=\",\"read_confidence\":0.9,\"correct_answer\":\"=\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"17-8\",\"right\":\"9\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"10 ○ 5 + 6\",\"student_answer\":\"<\",\"read_confidence\":0.8,\"correct_answer\":\"<\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"10\",\"right\":\"5+6\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"}]}",
+        "usage": {
+          "inputTokens": 1892,
+          "cachedInputTokens": 1152,
+          "outputTokens": 3895,
+          "reasoningTokens": 3583
+        },
+        "latencyMs": 20555
+      }
+    ]
+  },
+  {
+    "case": "s10-compare-cursive",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 1,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"比一比（20以内比大小）\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"12 ○ 8 + 3\",\"student_answer\":\">\",\"read_confidence\":0.6,\"correct_answer\":\">\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"12\",\"right\":\"8+3\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"6 + 6 ○ 13\",\"student_answer\":\"<\",\"read_confidence\":0.75,\"correct_answer\":\"<\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"6+6\",\"right\":\"13\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"17 - 8 ○ 9\",\"student_answer\":\"=\",\"read_confidence\":0.8,\"correct_answer\":\"=\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"17-8\",\"right\":\"9\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"10 ○ 5 + 6\",\"student_answer\":\">\",\"read_confidence\":0.55,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"10\",\"right\":\"5+6\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"careless\"}]}",
+        "usage": {
+          "inputTokens": 1892,
+          "cachedInputTokens": 1664,
+          "outputTokens": 1181,
+          "reasoningTokens": 862
+        },
+        "latencyMs": 5360
+      }
+    ]
+  },
+  {
+    "case": "s10-compare-cursive",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 2,
+    "provider": "deepseek",
+    "calls": [
+      {
+        "text": "{\"subject\":\"math\",\"title\":\"比一比（比较大小）\",\"skipped\":[],\"items\":[{\"n\":1,\"question\":\"12 ○ 8 + 3\",\"student_answer\":\">\",\"read_confidence\":0.6,\"correct_answer\":\">\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"12\",\"right\":\"8+3\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":2,\"question\":\"6 + 6 ○ 13\",\"student_answer\":\"<\",\"read_confidence\":0.6,\"correct_answer\":\"<\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"6+6\",\"right\":\"13\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":3,\"question\":\"17 - 8 ○ 9\",\"student_answer\":\"=\",\"read_confidence\":0.9,\"correct_answer\":\"=\",\"is_correct\":true,\"check\":{\"kind\":\"compare\",\"left\":\"17-8\",\"right\":\"9\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"none\"},{\"n\":4,\"question\":\"10 ○ 5 + 6\",\"student_answer\":\">\",\"read_confidence\":0.55,\"correct_answer\":\"<\",\"is_correct\":false,\"check\":{\"kind\":\"compare\",\"left\":\"10\",\"right\":\"5+6\"},\"skill\":\"比大小（>、<、=）\",\"error_type\":\"careless\"}]}",
+        "usage": {
+          "inputTokens": 1892,
+          "cachedInputTokens": 1664,
+          "outputTokens": 1173,
+          "reasoningTokens": 856
+        },
+        "latencyMs": 5310
+      }
+    ]
+  }
+]
