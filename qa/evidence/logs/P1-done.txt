@@ -1,10 +1,10 @@
-commit: f3f14db0e70161ba2a36fb10067e6ec93f6e4740
+commit: 4169255ab48e3a85c4d9bc5c47615c9d35171ad5
 dirty: false
-at: 2026-12-11T04:56:38.065Z
+at: 2026-12-11T04:57:35.461Z
 command: rc=0; for t in T38 T39 T40 T41; do npm run -s verify:done -- $t || rc=1; done; exit $rc
-exit: 1
+exit: 0
 ---
-# T38: NOT PROVEN
+# T38: PROVEN
 
 | AC | Kind | Evidence |
 |---|---|---|
@@ -12,14 +12,11 @@ exit: 1
 | AC2 a real verify run writes report.json and report.md with sha and dirty flag | api | log: @run/report.md |
 | H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) | human | for the parent |
 
-Problems:
-- the verify report did not pass
-
 Still for the parent:
 - H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
 
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-045631-f3f14db/report.json (commit f3f14db, 853 tests, task diff since d2fe304b)
-# T39: NOT PROVEN
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-045729-4169255/report.json (commit 4169255, 854 tests, task diff since d2fe304b)
+# T39: PROVEN
 
 | AC | Kind | Evidence |
 |---|---|---|
@@ -28,14 +25,11 @@ Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-04
 | AC3 the repo is clean under all checks in the latest run | api | log: @run/report.md |
 | H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) | human | for the parent |
 
-Problems:
-- the verify report did not pass
-
 Still for the parent:
 - H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
 
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-045631-f3f14db/report.json (commit f3f14db, 853 tests, task diff since 3a68553b)
-# T40: NOT PROVEN
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-045729-4169255/report.json (commit 4169255, 854 tests, task diff since 3a68553b)
+# T40: PROVEN
 
 | AC | Kind | Evidence |
 |---|---|---|
@@ -45,14 +39,11 @@ Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-04
 | AC4 all 21 ledger rows resolve in the latest run (C5 clean) | api | log: @run/report.md |
 | H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) | human | for the parent |
 
-Problems:
-- the verify report did not pass
-
 Still for the parent:
 - H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
 
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-045631-f3f14db/report.json (commit f3f14db, 853 tests, task diff since 03139fb2)
-# T41: NOT PROVEN
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-045729-4169255/report.json (commit 4169255, 854 tests, task diff since 03139fb2)
+# T41: PROVEN
 
 | AC | Kind | Evidence |
 |---|---|---|
@@ -62,11 +53,8 @@ Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-04
 | AC4 in a new session (bypass mode), the Claude hook's "ask" prompts or not — observed and recorded (here it did not prompt; requireSpend stopped the spend) | human | for the parent |
 | H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) | human | for the parent |
 
-Problems:
-- the verify report did not pass
-
 Still for the parent:
 - AC4 in a new session (bypass mode), the Claude hook's "ask" prompts or not — observed and recorded (here it did not prompt; requireSpend stopped the spend)
 - H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
 
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-045631-f3f14db/report.json (commit f3f14db, 853 tests, task diff since b1ec7af6)
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-045729-4169255/report.json (commit 4169255, 854 tests, task diff since b1ec7af6)
