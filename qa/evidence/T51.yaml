@@ -44,4 +44,5 @@ acs:
   - id: H1
     text: the parent reviews the eval runner (qa/src/evals/{run,grading,cases,budget,replies,plan,args}.ts) — the read-only use of her Lab, linking Lab runs to labels by photo, pairing parts by order, and the per-call estimate — harness since QD14
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-11 signed off the eval runner (read-only Lab use, runs linked to labels by photo, parts paired by order, the per-call estimate) in session (ok)"

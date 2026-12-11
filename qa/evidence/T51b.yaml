@@ -36,4 +36,5 @@ acs:
   - id: H1
     text: the parent reviews J10 and sheet-5 (qa/e2e/journeys/j10-*, qa/fixtures/make-images.py, qa/fixtures/replies/sheet-5.json) and the metrics change (harness since QD14)
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-11 signed off J10, sheet-5 and the metrics change in session (ok)"

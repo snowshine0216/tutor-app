@@ -44,4 +44,5 @@ acs:
   - id: H1
     text: the parent reviews eval:baseline / eval:compare, the noise-aware gate and the text-first pairing (harness since QD14) and commits gates.ts and the baselines
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-11 signed off eval:baseline / eval:compare, the noise-aware gate and the text-first pairing in session; committed gates and baselines (c5faeda) (ok)"
