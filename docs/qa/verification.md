@@ -134,7 +134,8 @@ functions on edge inputs.
   disabling the help check makes a fifth row appear (red), not just a different caption. A side lesson: an unconfirmed reading is never saved.
 - **J7** took the newest grade row, which could be J6's; it now looks for a row made after its own action.
 - **#12 (fixed)** doctor.sh now requires the dataDir to be under the system temp folder; two docs claimed a grading cache that is off by default.
-- **Open for the parent (T48b H2):** #4 the harness list (should `qa/e2e/`, `qa/fixtures/` and the skill need a human AC?), #8 task ids only
-  right after `type(scope):` (a passing mention of another task still ends a task's window), #9 a MANIFEST vouches for itself (a real
-  photo plus its hash in the MANIFEST would pass S1).
+- **Parent decisions (2026-12-11, "agree"):** QD14 `qa/e2e/`, `qa/fixtures/` and the skill are harness; QD15 a commit names its tasks only
+  right after `type(scope): `; QD16 the commit door regenerates staged synthetic media and compares bytes. Live probe: a non-generated image
+  plus its own hash in the MANIFEST was refused. Residual: a change to a generator itself is caught only by the parent's review of
+  `qa/fixtures/` (QD14); `qa/evals/grading/make-set.py` is outside the harness list.
 

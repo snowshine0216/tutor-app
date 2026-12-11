@@ -90,7 +90,7 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Red checks: C6 on the old map → 14 findings; `itemClass` never `unsure` → verify FAIL at test and e2e, J1 and J2 failed in the report.
     Full verify ≈ 36 s.
   - Evidence: qa/evidence/T48.yaml. Open for the parent: H1 (gate change and the Not driven yet list).
-- [x] **T48b P2 hardening from the review** (M) — fixes done; parent decisions #4 #8 #9 open (H2) — fresh-context review 2026-12-11, 12 findings (`docs/qa/verification.md`)
+- [x] **T48b P2 hardening from the review** (M) — all 12 done; #4 #8 #9 decided by the parent (QD14–QD16) — fresh-context review 2026-12-11, 12 findings (`docs/qa/verification.md`)
   - #3 WAVs were git-ignored, never committed: fixed (1fe2a25, narrow `.gitignore` exception; S1 refusal re-checked).
   - #2 a focused/skipped journey passed verify: `forbidOnly`, C7 over `.spec.ts` (+ `fixme`, `fail`), verify fails unless every journey passed and every Features J-id ran.
   - #5 `QA_REUSE` leaked into verify; fixed port: verify strips `QA_REUSE` and picks a free port.

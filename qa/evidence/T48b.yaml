@@ -44,4 +44,14 @@ acs:
   - id: H2
     text: "the parent decides review #4 (widen the harness list), #8 (task ids only right after type(scope):) and #9 (MANIFEST self-vouching)"
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-11 agreed to the three recommendations (QD14 harness list, QD15 task ids, QD16 regenerate synthetic media)"
+  - id: AC7
+    text: "QD14 journeys, fixtures and the skill need a human AC; QD15 a passing mention names no task; QD16 a synthetic file must be what its generator writes"
+    kind: unit
+    evidence:
+      - "test: qa/src/evidence.test.ts :: QD14 (P2 review #4)"
+      - "test: qa/src/merge.test.ts :: QD15 (P2 review #8)"
+      - "test: qa/src/task-window.test.ts :: QD15 (P2 review #8)"
+      - "test: qa/src/guard.test.ts :: QD16 (P2 review #9)"
+      - "test: qa/src/guard.test.ts :: QD16: each synthetic folder has a fixed generator"
