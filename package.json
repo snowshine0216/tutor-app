@@ -25,7 +25,9 @@
     "setup:hooks": "git config core.hooksPath .githooks",
     "verify:done": "npm run verify:done -w @tutor/qa --",
     "evidence:log": "npm run evidence:log -w @tutor/qa --",
-    "merge:safe": "npm run merge:safe -w @tutor/qa --"
+    "merge:safe": "npm run merge:safe -w @tutor/qa --",
+    "qa:serve": "npm run qa:serve -w @tutor/qa",
+    "qa:smoke": "npm run qa:smoke -w @tutor/qa"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",

@@ -1,0 +1,15 @@
+{
+  "image": "sheet-2.png",
+  "note": "The scripted model is wrong twice on purpose (items 1 and 5); the calculator must override it.",
+  "reply": {
+    "subject": "math",
+    "title": "减法和填空",
+    "items": [
+      { "n": 1, "question": "12 - 5 =", "student_answer": "8", "read_confidence": 0.94, "correct_answer": "8", "is_correct": true, "skill": "20以内的退位减法", "check": { "kind": "arith", "expr": "12-5" } },
+      { "n": 2, "question": "14 - (  ) = 8", "student_answer": "6", "read_confidence": 0.9, "correct_answer": "6", "is_correct": true, "skill": "20以内的退位减法", "check": { "kind": "equation" } },
+      { "n": 3, "question": "十三写作 (  )", "student_answer": "13", "read_confidence": 0.95, "correct_answer": "13", "is_correct": true, "skill": "11～20的认识", "check": { "kind": "none" } },
+      { "n": 4, "question": "6 + 7 =", "student_answer": "13", "read_confidence": 0.93, "correct_answer": "13", "is_correct": true, "skill": "20以内的进位加法", "check": { "kind": "arith", "expr": "6+7" } },
+      { "n": 5, "question": "10 ○ 3 + 8", "student_answer": ">", "read_confidence": 0.9, "correct_answer": ">", "is_correct": true, "skill": "比大小（>、<、=）", "check": { "kind": "compare", "left": "10", "right": "3+8" } }
+    ]
+  }
+}

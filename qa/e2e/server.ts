@@ -1,0 +1,61 @@
+// QA-owned boot of the real app on scripted providers (QD2): real routes, real calculator, real SQLite in a temp
+// dataDir, seeded synthetic history. Brain replies come from qa/fixtures/replies/; voice is the in-memory fake.
+// backend/src/main.ts and every production path stay untouched. Run it: npm run qa:serve (port 8788).
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { FastifyInstance } from 'fastify';
+import { buildServer } from '../../backend/src/server';
+import { testConfig } from '../../backend/src/test-config';
+import { openDb } from '../../backend/src/store/db';
+import { settingsBrainFor } from '../../backend/src/settings/brain';
+import { loadSettings } from '../../backend/src/settings/repo';
+import { fakeVoice } from '../../backend/src/voice/fake-provider';
+import type { BrainProvider, BrainProviderId } from '../../backend/src/brain/types';
+import type { BrainChoice } from '../../backend/src/brain/defaults';
+import type { BrainSlot } from '../../backend/src/deps';
+import { imageSize, scriptedBrain, sha256Of, type ScriptedReply } from './fake-brain';
+import { applySeed } from './seed';
+
+export const FIXTURES = fileURLToPath(new URL('../fixtures', import.meta.url));
+
+type ReplyFile = { image?: string; promptIncludes?: string; reply: unknown };
+
+export const loadReplies = (dir = join(FIXTURES, 'replies')): ScriptedReply[] =>
+  readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => {
+    const r = JSON.parse(readFileSync(join(dir, f), 'utf8')) as ReplyFile;
+    const text = typeof r.reply === 'string' ? r.reply : JSON.stringify(r.reply);
+    if (!r.image) return { id: f, promptIncludes: r.promptIncludes, text };
+    const base64 = readFileSync(join(FIXTURES, 'images', r.image)).toString('base64');
+    return { id: f, sha256: sha256Of(base64), size: imageSize(base64), text };
+  });
+
+export type FakeServer = {
+  app: FastifyInstance; dataDir: string;
+  brain: (slot: BrainSlot) => BrainProvider; settings: () => ReturnType<typeof loadSettings>; close: () => Promise<void>;
+};
+
+export const bootFakeServer = async (o: { env?: Record<string, string | undefined>; now?: Date } = {}): Promise<FakeServer> => {
+  const config = testConfig(o.env ?? {}); // a fresh temp dataDir, asserted to be scratch (R2)
+  const db = openDb(join(config.dataDir, 'tutor.sqlite'));
+  applySeed(db, o.now ?? new Date());
+  const replies = loadReplies();
+  const brains: Record<BrainProviderId, BrainProvider> = { qwen: scriptedBrain(replies, 'qwen'), deepseek: scriptedBrain(replies, 'deepseek') };
+  const pickBrain = (c: BrainChoice) => ({ provider: brains[c.provider], effort: c.effort });
+  const brainFor = settingsBrainFor(db, pickBrain);
+  const app = await buildServer({ config, db, brainFor, pickBrain, voice: () => fakeVoice().provider }, { serveWeb: true });
+  const brain = (slot: BrainSlot) => { const p = brainFor(slot); if ('missing' in p) throw new Error(p.missing); return p.provider; };
+  const close = async () => { await app.close(); db.close(); rmSync(config.dataDir, { recursive: true, force: true }); };
+  return { app, dataDir: config.dataDir, brain, settings: () => loadSettings(db), close };
+};
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const port = Number(process.env.QA_PORT ?? 8788);
+  if (!existsSync(fileURLToPath(new URL('../../web/dist', import.meta.url)))) console.warn('web/dist is missing: run npm run build first to serve the app');
+  const s = await bootFakeServer();
+  await s.app.listen({ port, host: '127.0.0.1' });
+  console.log(`fake-mode tutor on http://127.0.0.1:${port} (dataDir ${s.dataDir}); Ctrl-C to stop`);
+  const stop = async () => { await s.close(); process.exit(0); };
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
+}

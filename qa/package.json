@@ -10,7 +10,9 @@
     "verify:checks": "tsx src/checks/run.ts",
     "verify:done": "tsx src/done.ts",
     "evidence:log": "tsx src/capture.ts",
-    "merge:safe": "tsx src/merge-safe.ts"
+    "merge:safe": "tsx src/merge-safe.ts",
+    "qa:serve": "tsx e2e/server.ts",
+    "qa:smoke": "tsx e2e/smoke.ts"
   },
   "dependencies": {
     "@tutor/shared": "*"

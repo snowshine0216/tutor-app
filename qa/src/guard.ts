@@ -26,11 +26,17 @@ export const classifyToolUse = (u: ToolUse): Decision => {
 };
 
 type Line = { path: string; text: string };
-export type Staged = { paths: readonly string[]; deleted: readonly string[]; added: readonly Line[]; removed: readonly Line[] };
+// manifests: staged MANIFEST.json of each synthetic folder (file → sha256); blobSha: sha256 of each staged media file there.
+export type Staged = {
+  paths: readonly string[]; deleted: readonly string[]; added: readonly Line[]; removed: readonly Line[];
+  manifests?: Readonly<Record<string, Readonly<Record<string, string>>>>; blobSha?: Readonly<Record<string, string>>;
+};
 export type StagedFinding = { rule: string; path?: string; reason: string };
 
 const SYNTHETIC_DIRS = ['qa/fixtures/', 'qa/evals/grading/synthetic/'];
-const MEDIA = /\.(png|jpe?g|heic|heif|webp|gif|bmp|tiff?|pdf|wav|aiff?|mp3|m4a|mp4|mov)$/i;
+export const MEDIA = /\.(png|jpe?g|heic|heif|webp|avif|gif|bmp|tiff?|pdf|wav|aiff?|mp3|m4a|aac|ogg|opus|flac|mp4|m4v|mov|webm|3gp)$/i;
+const PASTED_IMAGE = /data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/]{100,}/i;
+export const isSyntheticPath = (p: string) => SYNTHETIC_DIRS.some((d) => p.startsWith(d));
 const DATA_FILE = /\.(sqlite|db)(-wal|-shm|-journal)?$/i;
 const isEnvFile = (p: string) => { const name = p.split('/').pop() ?? ''; return /^\.env(\..+)?$/.test(name) && name !== '.env.example'; };
 const GATE_FILE = (p: string) => p.startsWith('qa/evals/baselines/') || p === 'qa/src/evals/gates.ts';
@@ -47,12 +53,19 @@ const ALLOW_MARKER = /qa-allow\(C\d+\):/;
 const addedExceptions = (s: Staged) => s.added.filter((l) => ALLOW_MARKER.test(l.text) && !/^qa\/src\/checks\/.*\.test\.ts$/.test(l.path));
 
 const S1 = 'Photos, audio and PDFs may show the child or her handwriting. Only synthetic files under qa/fixtures/ or qa/evals/grading/synthetic/ are committed.';
+const S1_MANIFEST = 'A media file in a synthetic folder must be listed, with its sha256, in that folder\'s MANIFEST.json, written by the generator (review #13). Run the generator again, or move a real photo out.';
+const dirOf = (p: string) => p.slice(0, p.lastIndexOf('/'));
+// Review #13: the folder alone does not make a file synthetic; its generator's manifest does.
+const unlistedSynthetic = (s: Staged, p: string) => {
+  const listed = s.manifests?.[dirOf(p)]?.[p.slice(dirOf(p).length + 1)];
+  return listed === undefined || listed !== s.blobSha?.[p];
+};
 const S2 = 'The DB, backend/data and .env never enter git (her history, her photos, the keys).';
 const S3 = 'This line looks like a real key. Keys live only in .env.';
 const S4 = 'Changing a baseline, a gate, a check, a correction row, or adding a qa-allow exception moves the goalposts. The parent commits it with QA_APPROVED_GATE_CHANGE=1.';
 
 const pathFinding = (p: string): StagedFinding | null => {
-  if (MEDIA.test(p) && !SYNTHETIC_DIRS.some((d) => p.startsWith(d))) return { rule: 'S1', path: p, reason: S1 };
+  if (MEDIA.test(p) && !isSyntheticPath(p)) return { rule: 'S1', path: p, reason: S1 };
   if (p.startsWith('backend/data/') || DATA_FILE.test(p) || isEnvFile(p)) return { rule: 'S2', path: p, reason: S2 };
   if (GATE_FILE(p)) return { rule: 'S4', path: p, reason: S4 };
   return null;
@@ -62,6 +75,8 @@ export const classifyStaged = (s: Staged, approved: boolean): StagedFinding[] =>
   const all: StagedFinding[] = [
     ...s.paths.flatMap((p) => { const f = pathFinding(p); return f ? [f] : []; }),
     ...s.deleted.filter((p) => p.startsWith('qa/src/checks/')).map((p) => ({ rule: 'S4', path: p, reason: S4 })),
+    ...s.paths.filter((p) => MEDIA.test(p) && isSyntheticPath(p) && unlistedSynthetic(s, p)).map((p) => ({ rule: 'S1', path: p, reason: S1_MANIFEST })),
+    ...s.added.filter((l) => PASTED_IMAGE.test(l.text)).map((l) => ({ rule: 'S1', path: l.path, reason: S1 })),
     ...s.added.filter((l) => KEY_VALUE.test(l.text)).map((l) => ({ rule: 'S3', path: l.path, reason: S3 })),
     ...deletedRows(s).map((l) => ({ rule: 'S4', path: l.path, reason: S4 })),
     ...addedExceptions(s).map((l) => ({ rule: 'S4', path: l.path, reason: S4 })),

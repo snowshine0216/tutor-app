@@ -113,3 +113,4 @@ Enforcer syntax: `C<n>` (repo check in `qa/src/checks/`), `test: <file> :: <test
 | R25 | P1 review #7 | Quoted and refspec variants slipped past the push, hooks and spend rules ("main", HEAD:refs/heads/main, +main, -nm) | test | test: qa/src/guard.test.ts :: review #3 #7: denies the variant |
 | R26 | P1 review #2 | verify:done accepted a cited test that only existed in the file, not one that ran and passed | test | test: qa/src/evidence.test.ts :: review #2: a test ref must match a test that passed in the same verify run |
 | R27 | P1 review #6 | Harness changes (checks, guard, hooks, settings) could land without the parent seeing them | test | test: qa/src/evidence.test.ts :: review #6: a task that changed the harness |
+| R28 | P1 review #13 | Any file under qa/fixtures/ counted as synthetic, so a real photo saved there could be committed | test | test: qa/src/guard.test.ts :: review #13: a fixture image is synthetic only if |

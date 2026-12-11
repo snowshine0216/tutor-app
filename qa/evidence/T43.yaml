@@ -1,0 +1,31 @@
+task: T43
+acs:
+  - id: AC1
+    text: the fake-mode server boots with an empty env (no keys, no network) in a temp dataDir; /api/grade on a synthetic sheet returns the scripted reply marked by the real calculator
+    kind: unit
+    evidence:
+      - "test: qa/e2e/server.test.ts :: boots with an empty env"
+      - "test: qa/e2e/server.test.ts :: the cut-off question is passed on as skipped"
+      - "test: qa/e2e/server.test.ts :: follows the grading model chosen in settings"
+  - id: AC2
+    text: the fake brain matches a photo by hash or by size (the web app re-encodes photos) and fails loudly on an unknown one; the seed is deterministic
+    kind: unit
+    evidence:
+      - "test: qa/e2e/fake-brain.test.ts :: matches the exact file by hash, a re-encoded photo by size"
+      - "test: qa/e2e/fake-brain.test.ts :: fails loudly, naming the photo"
+      - "test: qa/e2e/seed.test.ts :: is deterministic for the same clock"
+  - id: AC3
+    text: over real HTTP with no keys, all three sheets grade; the calculator overrules the scripted model twice; the cut-off question is skipped
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T43-fake-grade.txt"
+  - id: AC4
+    text: "review #13: fixture media must match its folder MANIFEST.json; more media types; pasted base64 images"
+    kind: unit
+    evidence:
+      - "test: qa/src/guard.test.ts :: review #13: a fixture image is synthetic only if"
+      - "test: qa/src/guard.test.ts :: review #13: more media types"
+  - id: H1
+    text: the parent reviews the commit-door change (qa/src/guard.ts, pre-commit) with the P1 harness review
+    kind: human
+    evidence: []

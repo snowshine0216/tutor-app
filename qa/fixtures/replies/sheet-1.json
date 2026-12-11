@@ -1,0 +1,15 @@
+{
+  "image": "sheet-1.png",
+  "note": "Item 2 is read with low confidence, so the app must confirm the reading before marking it (J2).",
+  "reply": {
+    "subject": "math",
+    "title": "加法练习",
+    "items": [
+      { "n": 1, "question": "8 + 5 =", "student_answer": "13", "read_confidence": 0.95, "correct_answer": "13", "is_correct": true, "skill": "20以内的进位加法", "check": { "kind": "arith", "expr": "8+5" } },
+      { "n": 2, "question": "7 + 6 =", "student_answer": "12", "read_confidence": 0.6, "correct_answer": "13", "is_correct": false, "skill": "20以内的进位加法", "error_type": "careless", "check": { "kind": "arith", "expr": "7+6" }, "explain_zh": "7 加 3 凑成 10，10 再加 3 是 13。" },
+      { "n": 3, "question": "9 + 4 =", "student_answer": "13", "read_confidence": 0.93, "correct_answer": "13", "is_correct": true, "skill": "20以内的进位加法", "check": { "kind": "arith", "expr": "9+4" } },
+      { "n": 4, "question": "15 - 9 =", "student_answer": "6", "read_confidence": 0.92, "correct_answer": "6", "is_correct": true, "skill": "20以内的退位减法", "check": { "kind": "arith", "expr": "15-9" } },
+      { "n": 5, "question": "9 ○ 6 + 4", "student_answer": "<", "read_confidence": 0.9, "correct_answer": "<", "is_correct": true, "skill": "比大小（>、<、=）", "check": { "kind": "compare", "left": "9", "right": "6+4" } }
+    ]
+  }
+}

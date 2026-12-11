@@ -163,8 +163,20 @@ const L = (path: string, ...texts: string[]) => texts.map((text) => ({ path, tex
 
 describe('classifyStaged: one-way doors at commit time (git pre-commit)', () => {
   it('refuses photos, audio and PDFs outside the synthetic fixture folders', () => {
-    const r = classifyStaged(staged({ paths: ['backend/src/x.jpg', 'docs/sheet.PNG', 'qa/fixtures/images/sheet-1.png', 'q1.wav', 'out.pdf'] }), false);
+    const synthetic = { manifests: { 'qa/fixtures/images': { 'sheet-1.png': 'aa11' } }, blobSha: { 'qa/fixtures/images/sheet-1.png': 'aa11' } };
+    const r = classifyStaged(staged({ paths: ['backend/src/x.jpg', 'docs/sheet.PNG', 'qa/fixtures/images/sheet-1.png', 'q1.wav', 'out.pdf'], ...synthetic }), false);
     expect(r.map((x) => `${x.rule} ${x.path}`)).toEqual(['S1 backend/src/x.jpg', 'S1 docs/sheet.PNG', 'S1 q1.wav', 'S1 out.pdf']);
+  });
+  it('review #13: a fixture image is synthetic only if its folder MANIFEST.json lists it with the same sha256', () => {
+    const path = 'qa/fixtures/images/kid.jpg';
+    expect(classifyStaged(staged({ paths: [path], blobSha: { [path]: 'bb22' } }), false)).toEqual([expect.objectContaining({ rule: 'S1', path, reason: expect.stringMatching(/MANIFEST/) })]);
+    expect(classifyStaged(staged({ paths: [path], manifests: { 'qa/fixtures/images': { 'kid.jpg': 'aa11' } }, blobSha: { [path]: 'bb22' } }), false).map((x) => x.rule)).toEqual(['S1']);
+  });
+  it('review #13: more media types, and an image pasted as base64 into a text file', () => {
+    const r = classifyStaged(staged({ paths: ['a.avif', 'b.webm', 'c.ogg', 'd.flac', 'e.m4v', 'f.opus'] }), false);
+    expect(r.map((x) => x.rule)).toEqual(['S1', 'S1', 'S1', 'S1', 'S1', 'S1']);
+    const pasted = `const img = 'data:image/jpeg;base64,${'A'.repeat(200)}';`;
+    expect(classifyStaged(staged({ added: L('web/src/a.ts', pasted) }), false)).toEqual([expect.objectContaining({ rule: 'S1', path: 'web/src/a.ts' })]);
   });
   it('refuses the DB, anything under backend/data, and .env files but not .env.example', () => {
     const r = classifyStaged(staged({ paths: ['backend/data/lab/a.json', 'x.sqlite', 'y.sqlite-wal', '.env', '.env.local', '.env.example'] }), false);

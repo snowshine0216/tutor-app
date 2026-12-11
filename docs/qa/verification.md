@@ -19,7 +19,7 @@ scheduled in a named task.
 | 10 | med | False positives: `git push -u origin x && gh pr create --base main`, commit messages that mention a path, heredoc file content | **Fixed (T42b).** Each segment is classified on its own; message programs (`git commit`, `gh`, `echo`) and heredocs written to files are not commands; a heredoc fed to python or node is read as code |
 | 11 | low-med | `done.ts` read evidence as latin1, so non-ASCII test names failed | **Fixed** (utf8) |
 | 12 | low | `api` accepted `test:` | **Fixed** |
-| 13 | low | All of `qa/fixtures/` is exempt from the photo rule; missing media types; base64 images | T43: synthetic images need a provenance manifest (generator + seed); S1 exemption narrowed |
+| 13 | low | All of `qa/fixtures/` is exempt from the photo rule; missing media types; base64 images | **Fixed (T43).** A media file under a synthetic folder must be listed with its sha256 in that folder's `MANIFEST.json` (written by the generator); more media types; base64 images pasted into text |
 | 14 | low | `kind: toString` crashed; `@run/` without a run dir resolved to cwd; C8 accepted any R-number; header parsing of `-- ` lines; `qa/src/checks/` skipped by C7; dirty flag sampled before the steps | **Fixed:** the first two in 670ebcd, the rest in T42b (C8 needs an existing row; diff headers only before `@@`; checks scan `qa/src/checks/`, with its tests scanned by C7 and C5; dirty sampled before and after the steps) |
 
 What the reviewer checked and found sound: report builder, freshness order in `judge`, the pre-commit hook failing

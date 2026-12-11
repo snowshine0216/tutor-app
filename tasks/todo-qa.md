@@ -35,8 +35,9 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
 - **Checkpoint P1:** `npm run verify` green; fresh-context review done 2026-12-11 (14 findings: 12 fixed in 670ebcd and T42b; #8 → T55, #13 → T43; `docs/qa/verification.md`). Still open: AC ids reconciled with the todo (#2 rest) → T55.
 
 ## P2 — Real-user journeys (Rule 2)
-- [ ] **T43 Fake-mode server + synthetic seed** (M) — highest risk, first
+- [x] **T43 Fake-mode server + synthetic seed** (M) — highest risk, first
   - `qa/e2e/server.ts` boots `buildServer` with fake `brainFor` / `pickBrain` / `voice`, temp dataDir (guarded), seeded synthetic settings, attempts and usage; fake brain replies keyed by image hash from `qa/fixtures/replies/`; 2–3 synthetic worksheet images (generator committed).
+  - Changed in the build: replies match by hash **or pixel size**, because `web/src/photo.ts` re-encodes every photo as JPEG (bytes change, size does not). Review #13 closed here: a fixture image must be listed with its sha256 in its folder's `MANIFEST.json`; more media types; pasted base64 images. `test:live` now uses `sheet-1.png` (it read a private file that no checkout has).
   - Accept: `/api/grade` on a synthetic image returns the scripted reply marked by the real `verify` (api); no network and no keys needed (unit: boot with empty env).
   - Files: `qa/e2e/{server,seed}.ts(+tests)`, `qa/fixtures/{replies,images}/`, `qa/fixtures/make-images.py`.
 - [ ] **T44 Playwright + `verify-tutor` skill + J1** (M)
