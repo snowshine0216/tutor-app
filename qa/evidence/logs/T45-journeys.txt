@@ -1,6 +1,6 @@
-commit: 21d0b1d2b2e09fbde6e217151a2a438f55eae7fb
+commit: 6b78610184866f5949ff31f08842c481a63c7fb8
 dirty: false
-at: 2026-12-11T06:02:48.799Z
+at: 2026-12-11T06:18:12.166Z
 command: npm run -s verify:e2e
 exit: 0
 ---
@@ -14,15 +14,18 @@ dist/assets/index-CV3VIE_B.css      20.98 kB │ gzip:   5.26 kB
 dist/assets/index.esm-Cnc3bvjN.js   35.08 kB │ gzip:  10.43 kB
 dist/assets/index-BSm0dfJh.js      352.69 kB │ gzip: 115.57 kB
 
-✓ built in 71ms
+✓ built in 64ms
 
-Running 4 tests using 1 worker
+Running 7 tests using 1 worker
 
   ✓  1 e2e/journeys/j1-check.spec.ts:6:1 › J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation (1.4s)
-  ✓  2 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (935ms)
-  ✓  3 e2e/journeys/j3-practice.spec.ts:17:1 › J3 practice from the last mistakes: six questions easy to hard, a hint after a wrong answer, a 2-page A4 print (2.0s)
+  ✓  2 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (983ms)
+  ✓  3 e2e/journeys/j3-practice.spec.ts:17:1 › J3 practice from the last mistakes: six questions easy to hard, a hint after a wrong answer, a 2-page A4 print (1.9s)
   ✓  4 e2e/journeys/j6-chinese.spec.ts:7:1 › J6 语文 check: 怎么拼 spells dà, 怎么写 draws 田 stroke by stroke, 听讲解 explains (2.1s)
+  ✓  5 e2e/journeys/j7-model-switch.spec.ts:11:1 › J7 parent switches the grading model: the next check uses it, and the call record shows it (1.6s)
+  ✓  6 e2e/journeys/j8-lab.spec.ts:9:1 › J8 lab: compare two models on a photo, save the standard answer, re-run it and see the accuracy (1.4s)
+  ✓  7 e2e/journeys/j9-parent-lists.spec.ts:27:1 › J9 parent lists: filters and pages in the URL, empty states, no sideways scroll on a phone (2.1s)
 
-  4 passed (8.5s)
-[WebServer] (node:93978) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+  7 passed (14.3s)
+[WebServer] (node:53602) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)

@@ -1,23 +1,23 @@
-commit: 21d0b1d2b2e09fbde6e217151a2a438f55eae7fb
+commit: 6b78610184866f5949ff31f08842c481a63c7fb8
 dirty: false
-at: 2026-12-11T06:03:07.306Z
+at: 2026-12-11T06:18:30.401Z
 command: npm run -s verify:e2e -w @tutor/qa -- --grep J2 --repeat-each 10
 exit: 0
 ---
 
 Running 10 tests using 1 worker
 
-  ✓   1 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.2s)
-  ✓   2 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.0s)
+  ✓   1 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.1s)
+  ✓   2 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.1s)
   ✓   3 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.1s)
-  ✓   4 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.0s)
-  ✓   5 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.1s)
-  ✓   6 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.0s)
+  ✓   4 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.2s)
+  ✓   5 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.0s)
+  ✓   6 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.1s)
   ✓   7 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.1s)
-  ✓   8 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.1s)
-  ✓   9 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (997ms)
-  ✓  10 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.1s)
+  ✓   8 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.0s)
+  ✓   9 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.0s)
+  ✓  10 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.0s)
 
-  10 passed (17.9s)
-[WebServer] (node:94337) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+  10 passed (17.7s)
+[WebServer] (node:54019) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)

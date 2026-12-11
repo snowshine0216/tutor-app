@@ -1,16 +1,16 @@
-commit: f3c3eaa40067b13d78bea20ad4f11eca0f61ccb3
+commit: 6b78610184866f5949ff31f08842c481a63c7fb8
 dirty: false
-at: 2026-12-11T06:03:49.220Z
+at: 2026-12-11T06:17:56.984Z
 command: .claude/skills/verify-tutor/scripts/prove.sh J1
 exit: 0
 ---
-fake-mode tutor on http://127.0.0.1:8788 (dataDir /var/folders/p8/j82vcmq17xndjwtkfs5hvtg40000gn/T/tutor-test-IcGGmz); Ctrl-C to stop
-pid 99930; next: .claude/skills/verify-tutor/scripts/doctor.sh
-ok    port 8788 is ours (pid 99930)
+fake-mode tutor on http://127.0.0.1:8788 (dataDir /var/folders/p8/j82vcmq17xndjwtkfs5hvtg40000gn/T/tutor-test-xsHFat); Ctrl-C to stop
+pid 52948; next: .claude/skills/verify-tutor/scripts/doctor.sh
+ok    port 8788 is ours (pid 52948)
 ok    /api/health answers
 ok    synthetic seed DB (child 测试宝贝)
 ok    web app served
-ok    temp dataDir /var/folders/p8/j82vcmq17xndjwtkfs5hvtg40000gn/T/tutor-test-IcGGmz
+ok    temp dataDir /var/folders/p8/j82vcmq17xndjwtkfs5hvtg40000gn/T/tutor-test-xsHFat
 ok    web/dist is newer than the last web/shared commit
 
 Running 1 test using 1 worker
@@ -18,15 +18,15 @@ Running 1 test using 1 worker
   ✓  1 e2e/journeys/j1-check.spec.ts:6:1 › J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation (1.4s)
 
   1 passed (2.1s)
-stopped pid 99930
+stopped pid 52948
 ok    port 8788 is free
 ok    temp dataDir removed
 evidence kept:
-  qa/runs/20261211-060240-21d0b1d-e2e
-  qa/runs/20261211-060249-21d0b1d-e2e
-  qa/runs/20261211-060345-f3c3eaa-e2e
-evidence after cleanup in qa/runs/20261211-060345-f3c3eaa-e2e:
-  ok  journeys/j1-check-J1-child-checks-a-c1ddc--marks-hear-the-explanation/video.webm (331270 bytes)
-  ok  journeys/j1-check-J1-child-checks-a-c1ddc--marks-hear-the-explanation/trace.zip (4356871 bytes)
+  qa/runs/20261211-061545-fd0ca5f-e2e
+  qa/runs/20261211-061700-8d2df4b-e2e
+  qa/runs/20261211-061752-6b78610-e2e
+evidence after cleanup in qa/runs/20261211-061752-6b78610-e2e:
+  ok  journeys/j1-check-J1-child-checks-a-c1ddc--marks-hear-the-explanation/video.webm (354314 bytes)
+  ok  journeys/j1-check-J1-child-checks-a-c1ddc--marks-hear-the-explanation/trace.zip (4331662 bytes)
   ok  journeys/j1-check-J1-child-checks-a-c1ddc--marks-hear-the-explanation/01-check-page.png (73303 bytes)
   ok  journeys/j1-check-J1-child-checks-a-c1ddc--marks-hear-the-explanation/05-explanation.png (106715 bytes)
