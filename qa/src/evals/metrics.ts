@@ -4,6 +4,9 @@ import { CONFIRM_BELOW, needsConfirm } from '@tutor/shared';
 import { readingKey } from '../../../backend/src/lab/compare';
 import type { Truth } from './truth';
 
+/** What scoring needs from a case's truth: the real set's Lab labels have no marks, the synthetic set's do. */
+export type EvalTruth = Pick<Truth, 'case' | 'skipped'> & { items: readonly Pick<Truth['items'][number], 'n' | 'part' | 'answer'>[] };
+
 export type Reading = { n?: number; part?: string; student_answer: string; read_confidence?: number };
 export type CaseRun = {
   case: string; model: string; effort: string; repeat: number; ok: boolean;
@@ -30,10 +33,20 @@ export const percentile = (xs: readonly number[], p: number): number => {
 
 type RunScore = { blanks: number; correct: number; silent: number; guessed: number; extra: number; missed: number; doubtful: number; read: number };
 
-const scoreRun = (t: Truth, r: CaseRun): RunScore => {
+// Each truth blank with the reading it is scored against. A blank with a part (算式 / 答) matches by n + part. A Lab
+// label has no parts: it is one model's item list in order (web/src/lab/view.ts truthFromColumn), so the two steps of
+// a question are two blanks with the same n, matched by n and their order among the items with that n.
+const ordinal = (xs: readonly { n?: number }[], i: number) => xs.slice(0, i).filter((p) => p.n === xs[i].n).length;
+const pair = (t: EvalTruth, items: readonly Reading[]) => {
+  const byPart = t.items.some((b) => b.part);
+  const keyOf = (xs: readonly { n?: number; part?: string }[], i: number) => (byPart ? key(xs[i].n, xs[i].part) : `${xs[i].n ?? '?'}#${ordinal(xs, i)}`);
+  const got = new Map(items.map((it, i) => [keyOf(items, i), it] as const));
+  return t.items.map((b, i) => ({ b, it: got.get(keyOf(t.items, i)) }));
+};
+
+const scoreRun = (t: EvalTruth, r: CaseRun): RunScore => {
   const items = r.ok ? r.items : [];
-  const got = new Map(items.map((it) => [key(it.n, it.part), it] as const));
-  const scored = t.items.map((b) => ({ b, it: got.get(key(b.n, b.part)) }));
+  const scored = pair(t, items);
   const wrong = scored.filter(({ b, it }) => it && readingKey(it.student_answer) !== readingKey(b.answer));
   const known = new Set(t.items.map((b) => b.n));
   return {
@@ -49,23 +62,20 @@ const scoreRun = (t: Truth, r: CaseRun): RunScore => {
 };
 
 // For each case run more than once: [blanks read identically in every repeat, blanks].
-const agreementOf = (truths: ReadonlyMap<string, Truth>, runs: readonly CaseRun[]): number | null => {
+const agreementOf = (truths: ReadonlyMap<string, EvalTruth>, runs: readonly CaseRun[]): number | null => {
   const byCase = [...Map.groupBy(runs, (r) => r.case)].filter(([, rs]) => rs.length > 1);
   if (!byCase.length) return null;
   const counts = byCase.map(([c, rs]) => {
-    const t = truths.get(c) as Truth;
-    const readingOf = (r: CaseRun, n: number, part?: string) => {
-      const it = r.ok ? r.items.find((x) => key(x.n, x.part) === key(n, part)) : undefined;
-      return it ? readingKey(it.student_answer) : '∅';
-    };
-    const same = t.items.filter((b) => new Set(rs.map((r) => readingOf(r, b.n, b.part))).size === 1).length;
+    const t = truths.get(c) as EvalTruth;
+    const readings = rs.map((r) => pair(t, r.ok ? r.items : []).map(({ it }) => (it ? readingKey(it.student_answer) : '∅')));
+    const same = t.items.filter((_, i) => new Set(readings.map((rd) => rd[i])).size === 1).length;
     return [same, t.items.length];
   });
   return ratio(sum(counts.map(([s]) => s)), sum(counts.map(([, n]) => n)));
 };
 
-const rowOf = (truths: ReadonlyMap<string, Truth>, runs: readonly CaseRun[]): Metrics => {
-  const s = runs.map((r) => scoreRun(truths.get(r.case) as Truth, r));
+const rowOf = (truths: ReadonlyMap<string, EvalTruth>, runs: readonly CaseRun[]): Metrics => {
+  const s = runs.map((r) => scoreRun(truths.get(r.case) as EvalTruth, r));
   const total = (f: keyof RunScore) => sum(s.map((x) => x[f]));
   const latencies = runs.filter((r) => r.ok).map((r) => r.latencyMs);
   return {
@@ -79,7 +89,7 @@ const rowOf = (truths: ReadonlyMap<string, Truth>, runs: readonly CaseRun[]): Me
   };
 };
 
-export const metrics = (set: readonly Truth[], runs: readonly CaseRun[]): Metrics[] => {
+export const metrics = (set: readonly EvalTruth[], runs: readonly CaseRun[]): Metrics[] => {
   const truths = new Map(set.map((t) => [t.case, t] as const));
   const scored = runs.filter((r) => truths.has(r.case));
   return [...Map.groupBy(scored, (r) => `${r.model}\u0000${r.effort}`).values()].map((rs) => rowOf(truths, rs))

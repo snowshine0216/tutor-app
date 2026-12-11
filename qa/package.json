@@ -13,7 +13,8 @@
     "merge:safe": "tsx src/merge-safe.ts",
     "qa:serve": "tsx e2e/server.ts",
     "qa:smoke": "tsx e2e/smoke.ts",
-    "verify:e2e": "playwright test -c e2e/playwright.config.ts"
+    "verify:e2e": "playwright test -c e2e/playwright.config.ts",
+    "eval": "tsx src/evals/run.ts"
   },
   "dependencies": {
     "@tutor/shared": "*"

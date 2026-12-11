@@ -1,0 +1,30 @@
+// Pure: what a live grading eval is expected to cost, and whether it may start (docs/SPEC-qa.md Rule 4, QD3).
+import { requireSpend } from '../../../backend/src/safety';
+import { brainCost, toBoth } from '../../../backend/src/usage/cost';
+
+// One grading call, a little above what the Lab measured on her sheets in 2026-12 (Qwen ≈ 2.4k in / 1.8k out,
+// DeepSeek ≈ 1.6k in / 4.8k out on average). The budget check during the run catches a longer reply.
+const PER_CALL = { inputTokens: 3000, cachedInputTokens: 0, outputTokens: 5000 };
+
+type Calls = { model: string; calls: number };
+
+export const estimateCny = (plan: readonly Calls[], o: { fx: number; at: Date }): number =>
+  plan.reduce((sum, p) => {
+    const c = brainCost(p.model, PER_CALL, o.at);
+    if (c.unpriced) throw new Error(`no price for ${p.model} in backend/src/usage/prices.ts, so its cost cannot be estimated`);
+    return sum + toBoth(c.cost, c.currency, o.fx).cny * p.calls;
+  }, 0);
+
+type LiveInput = { env: Record<string, string | undefined>; envFileText: string; estimateCny: number; budgetCny: number };
+
+/** Why a live run may not start, or null when it may. */
+export const liveRefusal = (i: LiveInput): string | null => {
+  try {
+    requireSpend(i.env, i.envFileText);
+  } catch (e) {
+    return (e as Error).message;
+  }
+  return i.estimateCny > i.budgetCny
+    ? `The estimated ¥${i.estimateCny.toFixed(2)} is over the budget of ¥${i.budgetCny}. Raise --budget only after the parent agrees.`
+    : null;
+};

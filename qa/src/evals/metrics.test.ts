@@ -23,6 +23,12 @@ describe('metrics: one row per model × effort over every case and repeat', () =
     expect(m).toMatchObject({ blanks: 5, correct: 4, accuracy: 0.8 });
   });
 
+  it('a Lab label has no parts: its two steps of one question match by n and order (truthFromColumn keeps the model\'s order)', () => {
+    const lab = { case: 'real-x', skipped: [], items: [{ n: 1, answer: '19-7=12' }, { n: 1, answer: '' }, { n: 2, answer: '5' }] };
+    const m = metrics([lab], [run('real-x', [read(1, '19-7=12', 0.9, '算式'), read(1, '', 0.9, '答'), read(2, '6')])])[0];
+    expect(m).toMatchObject({ blanks: 3, correct: 2, missed: 0, silentMisreads: 1 });
+  });
+
   it('silent misread: a wrong reading at confidence ≥ CONFIRM_BELOW (no confirm step); a doubtful wrong one is not silent', () => {
     const m = one([run('s01', [read(1, '13'), read(2, '13', 0.85), read(3, '>', 0.6)]), run('s04', S04_RIGHT)]);
     expect(m).toMatchObject({ silentMisreads: 1, silentMisreadRate: 0.2 });
