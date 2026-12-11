@@ -147,6 +147,10 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Qwen low and DeepSeek low, N=3, synthetic + real; commit baselines; record the measured noise band; vet latency with the benchmark checklist questions.
   - Accept: baseline files committed (eval); report in `docs/qa/baseline-2026-12.md` with spend (eval).
   - Files: `qa/evals/baselines/*.json`, `docs/qa/baseline-2026-12.md`.
+  - Free part done (8e9c70b): `npm run eval:baseline -- <run>/eval.json` (live, clean tree only; totals and the noise
+    band per model × effort; the synthetic replies for free replays) and `npm run eval:compare -- <run>/eval.json`
+    (against its set's baselines under GATES). Estimate ≈ ¥2.06 off-peak (synthetic ¥1.21, real ¥0.85), ≈ ¥3.31 at
+    DeepSeek's peak. Waiting for the parent to run the two live commands (keys and ALLOW_SPEND are theirs).
 - [ ] **T53 Practice + explain eval** (M)
   - Deterministic checks (6 questions, levels non-decreasing, answer == calculator, Grade 1 range, skill, no duplicates, tip examples); rubric judge (different family from the generator); calibration vs H2 labels.
   - Accept: deterministic checks unit-tested (unit); judge agreement reported; gate only if ≥ 80 % (eval).
