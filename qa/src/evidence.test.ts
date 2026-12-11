@@ -84,7 +84,7 @@ describe('judge: is the task proven?', () => {
     expect(problems(base({ changedSince: () => ['qa/e2e/later.ts'] }))).toEqual([expect.stringMatching(/stale: qa\/e2e\/later.ts/)]);
   });
   it('QD12: shared dependency manifests are no task\'s own files, so a later dependency change does not stale a log', () => {
-    const owns = { ownPaths: ['backend/src/x.ts', 'package.json', 'package-lock.json', 'qa/package.json'] };
+    const owns = { taskPaths: ['backend/src/x.ts', 'package.json', 'package-lock.json', 'qa/package.json'] };
     expect(problems(base({ ...owns, changedSince: () => ['package.json', 'package-lock.json', 'qa/package.json'] }))).toEqual([]);
     expect(problems(base({ ...owns, changedSince: () => ['package.json', 'backend/src/x.ts'] }))).toEqual([expect.stringMatching(/stale: backend\/src\/x.ts changed/)]);
   });
