@@ -93,10 +93,15 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
 - **Checkpoint P2:** parent watches J1's video (two minutes, human); fresh-context review (review).
 
 ## P3 — Evals (the AI brain)
-- [ ] **T49 Synthetic grading set** (M)
+- [x] **T49 Synthetic grading set** (M)
   - Generator: about 10 sheets (blanks, ○ >/</=, two-step word problems, a cut-off question, pinyin tones, characters), handwriting-like fonts, rotation, noise; `truth.json` per case; includes the ">" read as "<" case.
   - Accept: generator deterministic (same seed → same bytes; unit); truth schema validated (unit).
   - Files: `qa/evals/grading/{make-set.py,synthetic/}`, `qa/src/evals/truth.ts(+test)`.
+  - Built: 10 cases `s01`–`s10` (flat folder: `<case>.png`, `<case>.truth.json`, `MANIFEST.json`), fonts 娃娃体 / 手札体 / 楷体 / 行楷, one random
+    stream per case. Answers sit inside the ○ and the ( ), as on her sheets. R6 (s05, question 6 cut by the bottom edge) and R7 (s03, s10,
+    correct > signs) now name these cases; their eval gate is T50. Truth `answer` + `n` fit `lab/score.ts`.
+  - Red check: one mark flipped by hand in s03 → "marked wrong, but the calculator says right", and the byte comparison fails.
+  - Evidence: qa/evidence/T49.yaml. Open for the parent: H1 (do the sheets look like hers?).
 - [ ] **T50 Eval metrics + compare (pure)** (M)
   - Accuracy per blank, silent misread (wrong and confidence ≥ `CONFIRM_BELOW`), confirm rate, guessed-skipped, extra items, run-to-run agreement, p50 / p90, cost per sheet; compare vs baseline with the spec gates.
   - Accept: each metric unit-tested on hand-made runs; doctored run with one extra silent misread fails compare (unit).

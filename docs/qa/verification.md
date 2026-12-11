@@ -102,3 +102,13 @@ them in one pass.
   `e2e/` folder. `report.md` links each journey's video, trace, end screenshot and step screenshots, so one run proves tests and UI.
   Red check: with `itemClass` never returning `unsure`, verify failed at test and e2e, and the report showed J1 and J2 failed.
 
+## T49 (2026-12-11): the synthetic grading set
+
+- **The pictures had to be looked at.** The first render passed every test and was still wrong: the word problems ran off the right edge
+  (a model could fairly call them cut off, against the truth file), the signs sat after the ○ instead of inside it, and the tilt moved
+  each answer up to 24 px because it was drawn in a corner of the layer that was rotated. Tests check the truth; only looking checks the photo.
+- **The calculator checks the truth file.** Marks are written by hand in the generator; `truth.ts` recomputes every math mark. A flipped
+  mark fails with the item and both verdicts.
+- **Determinism is tested, not assumed.** The set test runs the generator into a temp folder and compares bytes with the committed set.
+  It needs python3, Pillow and the macOS Chinese fonts (the family Mac); without them it fails, by design, rather than skipping.
+
