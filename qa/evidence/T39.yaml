@@ -20,4 +20,5 @@ acs:
   - id: H1
     text: the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10"

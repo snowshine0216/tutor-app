@@ -27,7 +27,7 @@ const pr: PrInfo = {
 const root = git('rev-parse', '--show-toplevel');
 const tasks: TaskResult[] = tasksIn(raw.commits.flatMap((c) => [c.messageHeadline, c.messageBody])).map((task) => {
   const t = taskVerdict(root, task);
-  return t ? { task, ...t.verdict } : { task, ok: false, problems: [`no evidence file qa/evidence/${task}.yaml`], forParent: [] };
+  return t ? { task, ...t.verdict } : { task, ok: false, problems: [`no evidence file qa/evidence/${task}.yaml`], forParent: [], signed: [] };
 });
 
 const verdict = judgeMerge({ pr, headSha: git('rev-parse', 'HEAD'), treeClean: git('status', '--porcelain') === '', report: latestReport(root), tasks });

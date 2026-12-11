@@ -43,3 +43,9 @@ them in one pass.
 
 - **A green-looking chain hid a red gate.** After T43 the agent chained `verify | grep '^# verify'` with `&&`: grep succeeded on the word FAIL, so a log recording the failure was committed. Root cause: T43 was committed without re-running typecheck after the last file was written. Fixes: evidence re-captures now run as a `set -e` script that checks verify's own exit code, and the next commit only lands after `npm run verify` passes. Same lesson as the P1 `| cut` log: read exit codes, not printed words.
 - **Freshness was too strict to live with.** A log went stale when any file changed since the task began, so every later task staled every earlier log (a T43-only file staled T41's guard log). It now goes stale only when a file the task itself committed changes again (`ownPaths`). A guard change still stales the guard log, which is the point.
+
+## Parent sign-offs (2026-12-11, T42d)
+
+- **T41 AC4 seen.** In a default-mode Claude session, `ALLOW_SPEND=1 npm run test:live -- qwen` showed the G5 permission prompt and the parent declined it. Run in the parent's own terminal earlier, the hook did not fire at all, because hooks only see Claude's tool calls. That run spent nothing because the worktree has no `.env`.
+- **Harness reviewed (option B).** The parent reviewed commands, merge rules, the commit door, the evidence gate and QD9/QD10 locally. The H1 ACs of T38–T43 carry the sign-off.
+- **How a sign-off is recorded (QD11).** A `parent: <date> <what was seen>` line goes under the human AC. The agent types it, so merge:safe never counts it, and T42d's own H1 (this rule) waits for the P1 PR.

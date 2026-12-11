@@ -32,6 +32,11 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - `npm run merge:safe -- <pr> [--dry-run]`: pure `judgeMerge` (PR state, proof on the PR head, tasks PROVEN with no human AC, no one-way-door files, ≤ 400 lines); G6 also asks on the REST merge call.
   - Accept: every refusal reason unit-tested (unit); a dry run against a real PR prints its reasons (api); parent reviews (human).
   - Files: `qa/src/{merge,merge-safe,task-verdict}.ts`, `qa/src/merge.test.ts`, `qa/src/commands.ts`.
+- [x] **T42d Parent sign-off for human ACs** (XS) — QD11; after "AC4 seen" and "harness reviewed" 2026-12-11
+  - The gate had no way to record that a human AC was done. Now a human AC may carry `parent: YYYY-MM-DD <what the parent saw>`;
+    verify:done lists it under "Signed off by the parent" instead of "Still for the parent". A malformed sign-off is a problem.
+  - merge:safe still refuses any task with a human AC, signed or not: the agent writes the sign-off, so it is the parent's word, not proof.
+  - Evidence: qa/evidence/T42d.yaml.
 - **Checkpoint P1:** `npm run verify` green; fresh-context review done 2026-12-11 (14 findings: 12 fixed in 670ebcd and T42b; #8 → T55, #13 → T43; `docs/qa/verification.md`). Still open: AC ids reconciled with the todo (#2 rest) → T55.
 
 ## P2 — Real-user journeys (Rule 2)

@@ -22,4 +22,5 @@ acs:
   - id: H1
     text: the parent reviews the merge rules (qa/src/merge.ts) in the P1 review
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10"

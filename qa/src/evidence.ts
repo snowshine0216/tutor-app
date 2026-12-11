@@ -21,10 +21,11 @@ export type JudgeInput = {
   changedSince: (sha: string) => readonly string[] | undefined;
   read: (path: string) => string | undefined;
 };
-export type Verdict = { ok: boolean; problems: string[]; forParent: string[] };
+/** forParent: human ACs still waiting; signed: human ACs the parent signed off ("parent: <date> <what they saw>"). */
+export type Verdict = { ok: boolean; problems: string[]; forParent: string[]; signed: string[] };
 
 const PROVES: Record<Kind, readonly string[]> = {
-  unit: ['test'], api: ['log'], ui: ['screenshot', 'video'], eval: ['eval'], review: ['review'], human: [],
+  unit: ['test'], api: ['log'], ui: ['screenshot', 'video'], eval: ['eval'], review: ['review'], human: ['parent'],
 };
 // Changing these changes what the model does, so the task must show an eval (spec Rule 1, path rule).
 export const EVAL_PATHS = ['backend/src/brain/prompts.ts', 'backend/src/brain/parse.ts', 'backend/src/brain/effort.ts', 'backend/src/brain/defaults.ts', 'backend/src/voice/persona.ts'];
@@ -78,13 +79,16 @@ const refProblem = (ac: Ac, ref: string, i: JudgeInput): string | null => {
   if (!PROVES[ac.kind].includes(type)) return `${ac.id}: "${type}" evidence cannot prove a ${ac.kind} AC (use ${PROVES[ac.kind].join(', ')})`;
   if (type === 'test') return testProblem(ac, rest, i.tests);
   if (type === 'log') return logProblem(ac, rest.trim(), i);
+  if (type === 'parent') return SIGN_OFF.test(rest) ? null : `${ac.id}: write a sign-off as "parent: YYYY-MM-DD <what the parent saw>"`;
   return i.read(rest.trim()) !== undefined ? null : `${ac.id}: ${type} ${rest.trim()} does not exist`;
 };
 
+// The agent writes the sign-off on the parent's word in the session; merge:safe never treats it as enough (merge.ts).
+const SIGN_OFF = /^\s*\d{4}-\d{2}-\d{2}\s+\S/;
+
 const acProblems = (ac: Ac, i: JudgeInput): string[] => {
   if (!Object.hasOwn(PROVES, ac.kind)) return [`${ac.id}: unknown kind "${ac.kind}" (use ${Object.keys(PROVES).join(', ')})`];
-  if (ac.kind === 'human') return [];
-  if (ac.evidence.length === 0) return [`${ac.id}: no evidence`];
+  if (ac.evidence.length === 0) return ac.kind === 'human' ? [] : [`${ac.id}: no evidence`];
   return ac.evidence.flatMap((ref) => { const p = refProblem(ac, ref, i); return p ? [p] : []; });
 };
 
@@ -108,5 +112,10 @@ export const judge = (i: JudgeInput): Verdict => {
   const problems = [
     ...reportProblems(i), ...(agentAcs.length ? [] : [NO_AGENT_AC]), ...i.file.acs.flatMap((ac) => acProblems(ac, i)), ...pathRule(i), ...harnessRule(i),
   ];
-  return { ok: problems.length === 0, problems, forParent: i.file.acs.filter((ac) => ac.kind === 'human').map((ac) => `${ac.id} ${ac.text}`) };
+  const human = i.file.acs.filter((ac) => ac.kind === 'human');
+  return {
+    ok: problems.length === 0, problems,
+    forParent: human.filter((ac) => ac.evidence.length === 0).map((ac) => `${ac.id} ${ac.text}`),
+    signed: human.filter((ac) => ac.evidence.length > 0).map((ac) => `${ac.id} ${ac.text} (${ac.evidence.join('; ')})`),
+  };
 };

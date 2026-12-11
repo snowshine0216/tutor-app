@@ -20,10 +20,12 @@ acs:
       - "test: backend/src/safety.test.ts :: refuses without it, and LIVE=1 alone is not enough"
       - "test: backend/src/safety.test.ts :: refuses backend/data and anything outside the scratch roots"
   - id: AC4
-    text: in a new session (bypass mode), the Claude hook's "ask" prompts or not — observed and recorded (here it did not prompt; requireSpend stopped the spend)
+    text: in a new Claude session in default permission mode, asking Claude to run a paid command shows the hook's G5 permission prompt (in bypass mode "ask" becomes deny, R22)
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-11 AC4 seen: default-mode session, ALLOW_SPEND=1 npm run test:live -- qwen showed the G5 prompt and was declined"
   - id: H1
     text: the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10"

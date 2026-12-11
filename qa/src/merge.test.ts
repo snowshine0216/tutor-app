@@ -11,7 +11,7 @@ const base = (over: Partial<MergeInput> = {}): MergeInput => ({
   headSha: sha,
   treeClean: true,
   report: { sha, dirty: false, ok: true },
-  tasks: [{ task: 'T60', ok: true, problems: [], forParent: [] }],
+  tasks: [{ task: 'T60', ok: true, problems: [], forParent: [], signed: [] }],
   ...over,
 });
 const reasons = (i: MergeInput) => judgeMerge(i).reasons;
@@ -40,8 +40,10 @@ describe('judgeMerge: may the agent merge this PR without the parent?', () => {
   });
 
   it('refuses unless every task in the PR is PROVEN with no AC left for the parent', () => {
-    expect(reasons(base({ tasks: [{ task: 'T60', ok: false, problems: ['AC1: no evidence'], forParent: [] }] }))).toEqual(['T60 is not proven: AC1: no evidence']);
-    expect(reasons(base({ tasks: [{ task: 'T60', ok: true, problems: [], forParent: ['H1 parent listens'] }] }))).toEqual(['T60 has a human AC for the parent: H1 parent listens']);
+    expect(reasons(base({ tasks: [{ task: 'T60', ok: false, problems: ['AC1: no evidence'], forParent: [], signed: [] }] }))).toEqual(['T60 is not proven: AC1: no evidence']);
+    expect(reasons(base({ tasks: [{ task: 'T60', ok: true, problems: [], forParent: ['H1 parent listens'], signed: [] }] }))).toEqual(['T60 has a human AC for the parent: H1 parent listens']);
+    expect(reasons(base({ tasks: [{ task: 'T60', ok: true, problems: [], forParent: [], signed: ['H1 x (parent: 2026-12-11 ok)'] }] })))
+      .toEqual(['T60 has a human AC (signed off: H1 x (parent: 2026-12-11 ok)); a sign-off is the parent\'s word, so the parent merges']);
   });
 
   it('refuses a PR that touches a one-way door: harness, baselines, prompts, calculator, schema, dependencies', () => {

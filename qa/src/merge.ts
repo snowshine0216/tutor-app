@@ -7,7 +7,7 @@ export type PrInfo = {
   number: number; state: string; baseRefName: string; headRefOid: string; isDraft: boolean;
   mergeable: string; mergeStateStatus: string; checks: readonly { name: string; state: string }[]; files: readonly PrFile[];
 };
-export type TaskResult = { task: string; ok: boolean; problems: readonly string[]; forParent: readonly string[] };
+export type TaskResult = { task: string; ok: boolean; problems: readonly string[]; forParent: readonly string[]; signed: readonly string[] };
 export type MergeInput = { pr: PrInfo; headSha: string; treeClean: boolean; report: RunReport | undefined; tasks: readonly TaskResult[] };
 
 export const MAX_LINES = 400;
@@ -38,6 +38,7 @@ const proofProblems = (i: MergeInput): string[] => {
 const taskProblems = (i: MergeInput): string[] => i.tasks.flatMap((t) => [
   ...(t.ok ? [] : [`${t.task} is not proven: ${t.problems.join('; ')}`]),
   ...(t.forParent.length ? [`${t.task} has a human AC for the parent: ${t.forParent.join('; ')}`] : []),
+  ...(t.signed.length ? [`${t.task} has a human AC (signed off: ${t.signed.join('; ')}); a sign-off is the parent's word, so the parent merges`] : []),
 ]);
 
 const diffProblems = ({ pr }: MergeInput): string[] => {

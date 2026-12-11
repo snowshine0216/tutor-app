@@ -1,0 +1,22 @@
+task: T42d
+acs:
+  - id: AC1
+    text: a dated parent sign-off closes a human AC; a malformed one or another kind of evidence is a problem
+    kind: unit
+    evidence:
+      - "test: qa/src/evidence.test.ts :: a human AC the parent signed off"
+      - "test: qa/src/evidence.test.ts :: a sign-off needs a date and what was seen"
+  - id: AC2
+    text: merge:safe still refuses a task whose human AC is signed off
+    kind: unit
+    evidence:
+      - "test: qa/src/merge.test.ts :: refuses unless every task in the PR is PROVEN with no AC left for the parent"
+  - id: AC3
+    text: verify:done on the P1 tasks shows the recorded sign-offs and nothing left for the parent
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T42d-signoffs.txt"
+  - id: H1
+    text: the parent reviews the sign-off rule (qa/src/evidence.ts, qa/src/merge.ts, QD11) in the P1 pull request
+    kind: human
+    evidence: []
