@@ -36,8 +36,6 @@ export const taskVerdict = (root: string, task: string): TaskVerdict | undefined
 
   // The task's diff is its own commits plus the unnamed ones right after them (QD13, task-window.ts); `since:` in
   // the evidence file means everything from there to HEAD. With no commit naming the task, the whole branch counts.
-  const grep = `--grep=(^|[^0-9A-Za-z])${task}([^0-9A-Za-z]|$)`;
-  const ownPaths = [...new Set(lines(git('log', '-E', grep, '--name-only', '--format=')))];
   const base = git('merge-base', 'HEAD', 'origin/main');
   const branch = git('log', '--reverse', '--format=%H%x00%B%x1e', `${base}..HEAD`).split('\x1e').map((r) => r.trim()).filter(Boolean)
     .map((r) => { const [sha, message = ''] = r.split('\0'); return { sha, message }; });
@@ -50,7 +48,7 @@ export const taskVerdict = (root: string, task: string): TaskVerdict | undefined
 
   const verdict = judge({
     file, headSha: git('rev-parse', 'HEAD'), treeClean: git('status', '--porcelain') === '', report, tests,
-    taskPaths, ownPaths, taskLines: codeDiffs.flatMap((d) => [...d.added, ...d.removed]), changedSince, read,
+    taskPaths, taskLines: codeDiffs.flatMap((d) => [...d.added, ...d.removed]), changedSince, read,
   });
   return { file, verdict, report, reportFile, tests, since };
 };

@@ -15,7 +15,6 @@ const base = (over: Partial<JudgeInput> = {}): JudgeInput => ({
   treeClean: true,
   report,
   taskPaths: ['backend/src/x.ts', 'qa/e2e/later.ts'],
-  ownPaths: ['backend/src/x.ts'],
   taskLines: [],
   tests: [{ file: 'qa/src/x.test.ts', name: 'report builds the report', status: 'passed' }],
   changedSince: (sha) => (sha === 'abc0000' ? ['qa/evidence/T99.yaml'] : undefined),
@@ -77,9 +76,12 @@ describe('judge: is the task proven?', () => {
     expect(problems(base({ changedSince: () => ['backend/src/x.ts', 'docs/a.md'] }))).toEqual(['AC2: log qa/evidence/logs/T99.txt is stale: backend/src/x.ts changed since abc0000; capture it again']);
     expect(ac.kind).toBe('api');
   });
-  it('a log goes stale only when a file the task itself committed changes, not a later task\'s file', () => {
-    expect(problems(base({ changedSince: () => ['qa/e2e/later.ts'] }))).toEqual([]);
+  it('a log goes stale only when a file in the task\'s diff changes, not a later task\'s file', () => {
+    expect(problems(base({ changedSince: () => ['web/src/other-task.ts'] }))).toEqual([]);
     expect(problems(base({ changedSince: () => ['backend/src/x.ts'] }))).toEqual([expect.stringMatching(/stale: backend\/src\/x.ts/)]);
+  });
+  it('P2 review #7: a file from the task\'s unnamed follow-up commit (in its diff, QD13) stales the log too', () => {
+    expect(problems(base({ changedSince: () => ['qa/e2e/later.ts'] }))).toEqual([expect.stringMatching(/stale: qa\/e2e\/later.ts/)]);
   });
   it('QD12: shared dependency manifests are no task\'s own files, so a later dependency change does not stale a log', () => {
     const owns = { ownPaths: ['backend/src/x.ts', 'package.json', 'package-lock.json', 'qa/package.json'] };
