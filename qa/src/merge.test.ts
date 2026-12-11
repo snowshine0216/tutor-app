@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { judgeMerge, tasksIn, type MergeInput } from './merge';
+
+const sha = 'a1b2c3d4e5f6';
+const base = (over: Partial<MergeInput> = {}): MergeInput => ({
+  pr: {
+    number: 5, state: 'OPEN', baseRefName: 'main', headRefOid: sha, isDraft: false, mergeable: 'MERGEABLE', mergeStateStatus: 'CLEAN',
+    checks: [{ name: 'ci', state: 'SUCCESS' }],
+    files: [{ path: 'web/src/check/view.ts', additions: 30, deletions: 4 }, { path: 'web/src/check/view.test.ts', additions: 40, deletions: 0 }],
+  },
+  headSha: sha,
+  treeClean: true,
+  report: { sha, dirty: false, ok: true },
+  tasks: [{ task: 'T60', ok: true, problems: [], forParent: [] }],
+  ...over,
+});
+const reasons = (i: MergeInput) => judgeMerge(i).reasons;
+const withFiles = (files: MergeInput['pr']['files']) => base({ pr: { ...base().pr, files } });
+
+describe('judgeMerge: may the agent merge this PR without the parent?', () => {
+  it('merges a small, proven, product-only PR with green checks', () => {
+    expect(judgeMerge(base())).toEqual({ ok: true, reasons: [] });
+  });
+
+  it('refuses a PR that is not open, not into main, a draft, not mergeable, behind, or with a failing check', () => {
+    expect(reasons(base({ pr: { ...base().pr, state: 'MERGED' } }))).toEqual(['PR #5 is MERGED, not open']);
+    expect(reasons(base({ pr: { ...base().pr, baseRefName: 'release' } }))).toEqual(['PR #5 targets release; merge:safe only merges into main']);
+    expect(reasons(base({ pr: { ...base().pr, isDraft: true } }))).toEqual(['PR #5 is a draft']);
+    expect(reasons(base({ pr: { ...base().pr, mergeable: 'CONFLICTING', mergeStateStatus: 'DIRTY' } }))).toEqual(['PR #5 is not cleanly mergeable (CONFLICTING, DIRTY): update the branch']);
+    expect(reasons(base({ pr: { ...base().pr, mergeStateStatus: 'BEHIND' } }))).toEqual(['PR #5 is not cleanly mergeable (MERGEABLE, BEHIND): update the branch']);
+    expect(reasons(base({ pr: { ...base().pr, checks: [{ name: 'ci', state: 'FAILURE' }, { name: 'lint', state: 'SKIPPED' }] } }))).toEqual(['check ci is FAILURE']);
+  });
+
+  it('refuses unless verify passed on this exact commit, checked out clean', () => {
+    expect(reasons(base({ headSha: 'ffff' }))).toEqual([`check out the PR head ${sha} first (local HEAD is ffff)`]);
+    expect(reasons(base({ treeClean: false }))).toEqual(['the working tree has uncommitted changes']);
+    expect(reasons(base({ report: undefined }))).toEqual(['no verify report: run npm run verify']);
+    expect(reasons(base({ report: { sha: 'old', dirty: false, ok: true } }))).toEqual(['the verify report is from old, not the PR head: run npm run verify']);
+    expect(reasons(base({ report: { sha, dirty: false, ok: false } }))).toEqual(['npm run verify did not pass']);
+  });
+
+  it('refuses unless every task in the PR is PROVEN with no AC left for the parent', () => {
+    expect(reasons(base({ tasks: [{ task: 'T60', ok: false, problems: ['AC1: no evidence'], forParent: [] }] }))).toEqual(['T60 is not proven: AC1: no evidence']);
+    expect(reasons(base({ tasks: [{ task: 'T60', ok: true, problems: [], forParent: ['H1 parent listens'] }] }))).toEqual(['T60 has a human AC for the parent: H1 parent listens']);
+  });
+
+  it('refuses a PR that touches a one-way door: harness, baselines, prompts, calculator, schema, dependencies', () => {
+    const paths = ['qa/src/merge.ts', '.claude/settings.json', 'qa/evals/baselines/g.json', 'backend/src/brain/prompts.ts', 'backend/src/voice/persona.ts',
+      'shared/src/verify.ts', 'backend/src/store/migrations.ts', 'package.json', 'web/package-lock.json'];
+    const r = reasons(withFiles(paths.map((path) => ({ path, additions: 1, deletions: 0 }))));
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatch(/^the PR touches files the parent reviews: /);
+    paths.forEach((p) => expect(r[0]).toContain(p));
+  });
+
+  it('refuses more than 400 changed lines, and a file list GitHub may have cut at 100', () => {
+    expect(reasons(withFiles([{ path: 'web/src/a.ts', additions: 300, deletions: 101 }]))).toEqual(['the PR changes 401 lines; merge:safe takes at most 400']);
+    const many = Array.from({ length: 100 }, (_, n) => ({ path: `web/src/f${n}.ts`, additions: 1, deletions: 0 }));
+    expect(reasons(withFiles(many))).toEqual(['the PR lists 100 files, so GitHub may have cut the list; the parent merges it']);
+  });
+});
+
+describe('tasksIn: task ids named in the PR commits', () => {
+  it('finds T<n> and T<n>b once each, in order', () => {
+    expect(tasksIn(['feat(qa): T42b guard', 'fix: T43 server; see T42b', 'docs: 2026-12-11 notes', 'chore: GT5 is not a task'])).toEqual(['T42b', 'T43']);
+  });
+});

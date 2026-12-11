@@ -1,0 +1,42 @@
+// I/O edge of `npm run merge:safe -- <pr> [--dry-run]`: gather the PR, the local proof and each task's verdict, judge
+// (qa/src/merge.ts), and squash-merge only a low-risk PR. A bare `gh pr merge` still needs the parent (G6).
+import { spawnSync } from 'node:child_process';
+import { judgeMerge, tasksIn, type PrInfo, type TaskResult } from './merge';
+import { latestReport, taskVerdict } from './task-verdict';
+
+const [prArg, flag] = process.argv.slice(2);
+if (!/^\d+$/.test(prArg ?? '')) { console.error('usage: npm run merge:safe -- <pr number> [--dry-run]'); process.exit(2); }
+const dryRun = flag === '--dry-run';
+
+// GH_TOKEN would override the account chosen with `gh auth switch` (see ~/.claude/CLAUDE.md).
+const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !['GH_TOKEN', 'GITHUB_TOKEN'].includes(k)));
+const gh = (...args: string[]) => spawnSync('gh', args, { encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 });
+const git = (...args: string[]) => spawnSync('git', args, { encoding: 'utf8' }).stdout.trim();
+
+type RawCheck = { name?: string; context?: string; conclusion?: string; state?: string; status?: string };
+type RawPr = Omit<PrInfo, 'checks'> & { statusCheckRollup: RawCheck[]; commits: { messageHeadline: string; messageBody: string }[] };
+
+const view = gh('pr', 'view', prArg, '--json', 'number,state,baseRefName,headRefOid,isDraft,mergeable,mergeStateStatus,statusCheckRollup,files,commits');
+if (view.status !== 0) { console.error(view.stderr.trim()); process.exit(1); }
+const raw = JSON.parse(view.stdout) as RawPr;
+const pr: PrInfo = {
+  ...raw,
+  checks: raw.statusCheckRollup.map((c) => ({ name: c.name ?? c.context ?? '?', state: c.conclusion || c.state || c.status || 'PENDING' })),
+};
+
+const root = git('rev-parse', '--show-toplevel');
+const tasks: TaskResult[] = tasksIn(raw.commits.flatMap((c) => [c.messageHeadline, c.messageBody])).map((task) => {
+  const t = taskVerdict(root, task);
+  return t ? { task, ...t.verdict } : { task, ok: false, problems: [`no evidence file qa/evidence/${task}.yaml`], forParent: [] };
+});
+
+const verdict = judgeMerge({ pr, headSha: git('rev-parse', 'HEAD'), treeClean: git('status', '--porcelain') === '', report: latestReport(root), tasks });
+console.log(`# merge:safe PR #${pr.number}: ${verdict.ok ? 'LOW RISK' : 'NEEDS THE PARENT'}`);
+console.log(`tasks: ${tasks.map((t) => t.task).join(', ') || 'none named'}; files: ${pr.files.length}`);
+verdict.reasons.forEach((r) => console.log(`- ${r}`));
+if (!verdict.ok) process.exit(1);
+if (dryRun) { console.log('dry run: not merging'); process.exit(0); }
+
+const merged = gh('pr', 'merge', prArg, '--squash', '--match-head-commit', pr.headRefOid);
+process.stdout.write(merged.stdout + merged.stderr);
+process.exit(merged.status ?? 1);

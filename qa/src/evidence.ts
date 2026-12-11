@@ -28,7 +28,7 @@ const PROVES: Record<Kind, readonly string[]> = {
 export const EVAL_PATHS = ['backend/src/brain/prompts.ts', 'backend/src/brain/parse.ts', 'backend/src/brain/effort.ts', 'backend/src/brain/defaults.ts', 'backend/src/voice/persona.ts'];
 const EVAL_LINE = /\bCONFIRM_BELOW\s*=/;
 // Changing these changes the gate itself, so the parent reviews it (spec §6 "moving the goalposts", review #6).
-const HARNESS = ['qa/src/', 'qa/hooks/', '.githooks/', '.claude/settings.json', 'qa/vitest.config.ts'];
+export const HARNESS = ['qa/src/', 'qa/hooks/', '.githooks/', '.claude/settings.json', 'qa/vitest.config.ts'];
 // A committed log stays fresh while nothing the task touched changes, except its own evidence and prose.
 // A log of the latest verify run (@run/…) is pinned to HEAD by the report checks already.
 const NOT_BEHAVIOUR = (p: string) => p.startsWith('qa/evidence/') || p.startsWith('tasks/') || p.endsWith('.md');

@@ -28,6 +28,10 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
 - [x] **T42b P1 hardening from the review** (M) — see `docs/qa/verification.md`
   - Test refs must match a test that ran and passed in the same verify run (vitest JSON); logs carry the HEAD sha; path rule on the diff (+ `CONFIRM_BELOW`); goalposts door covers `qa/src/**`, hooks, settings and added `qa-allow(`; per-segment command classification; refspec and quote variants; C7/C1/C3 forms; `ALLOW_SPEND` refused from `.env`.
   - Accept: one test per finding, red first (unit); P1 evidence still PROVEN (api).
+- [x] **T42c Low-risk auto-merge** (S) — QD10, parent "agree" 2026-12-11
+  - `npm run merge:safe -- <pr> [--dry-run]`: pure `judgeMerge` (PR state, proof on the PR head, tasks PROVEN with no human AC, no one-way-door files, ≤ 400 lines); G6 also asks on the REST merge call.
+  - Accept: every refusal reason unit-tested (unit); a dry run against a real PR prints its reasons (api); parent reviews (human).
+  - Files: `qa/src/{merge,merge-safe,task-verdict}.ts`, `qa/src/merge.test.ts`, `qa/src/commands.ts`.
 - **Checkpoint P1:** `npm run verify` green; fresh-context review done 2026-12-11 (14 findings: 12 fixed in 670ebcd and T42b; #8 → T55, #13 → T43; `docs/qa/verification.md`). Still open: AC ids reconciled with the todo (#2 rest) → T55.
 
 ## P2 — Real-user journeys (Rule 2)

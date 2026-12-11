@@ -44,6 +44,8 @@ describe('classifyCommand: one-way doors for the agent (Claude PreToolUse)', () 
     'git commit -m "docs: mention --live mode"',
     'curl -s http://127.0.0.1:8787/api/health',
     'npm run setup:hooks',
+    'npm run merge:safe -- 5',
+    'gh api repos/snowshine0216/tutor-app/pulls/5/merge',
     'git config core.hooksPath && git status',
     'git config core.hooksPath .githooks',
   ])('allows %s', (cmd) => {
@@ -111,6 +113,8 @@ describe('classifyCommand: one-way doors for the agent (Claude PreToolUse)', () 
     ['npm run eval -- --mode=live', 'G5'],
     ['cd backend && npm run voice:spike -- a.wav', 'G5'],
     ['sudo npm publish', 'G6'],
+    ['gh api -X PUT repos/snowshine0216/tutor-app/pulls/5/merge', 'G6'],
+    ['gh api --method PUT /repos/o/r/pulls/5/merge -f merge_method=squash', 'G6'],
   ])('review #7: asks before the quoted or refspec variant %s (%s)', (cmd, rule) => {
     expect(classifyCommand(cmd)).toMatchObject({ decision: 'ask', rule });
   });

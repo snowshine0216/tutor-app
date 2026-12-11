@@ -9,7 +9,8 @@
     "verify": "tsx src/verify.ts",
     "verify:checks": "tsx src/checks/run.ts",
     "verify:done": "tsx src/done.ts",
-    "evidence:log": "tsx src/capture.ts"
+    "evidence:log": "tsx src/capture.ts",
+    "merge:safe": "tsx src/merge-safe.ts"
   },
   "dependencies": {
     "@tutor/shared": "*"

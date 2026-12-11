@@ -1,0 +1,25 @@
+task: T42c
+acs:
+  - id: AC1
+    text: judgeMerge merges only a small, proven, product-only, cleanly mergeable PR; each refusal reason is tested
+    kind: unit
+    evidence:
+      - "test: qa/src/merge.test.ts :: merges a small, proven, product-only PR with green checks"
+      - "test: qa/src/merge.test.ts :: refuses a PR that touches a one-way door"
+      - "test: qa/src/merge.test.ts :: refuses unless every task in the PR is PROVEN"
+      - "test: qa/src/merge.test.ts :: refuses unless verify passed on this exact commit"
+  - id: AC2
+    text: the hook allows npm run merge:safe and still asks on gh pr merge and the REST merge call
+    kind: unit
+    evidence:
+      - "test: qa/src/guard.test.ts :: allows %s"
+      - "test: qa/src/guard.test.ts :: review #7: asks before the quoted or refspec variant %s (%s)"
+  - id: AC3
+    text: a dry run against a real PR (#2, already merged) gathers GitHub data and prints why it will not merge
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T42c-merge-dry-run.txt"
+  - id: H1
+    text: the parent reviews the merge rules (qa/src/merge.ts) in the P1 review
+    kind: human
+    evidence: []

@@ -76,6 +76,7 @@ tutor-app/
 
 ## Proving work (QA harness: `docs/SPEC-qa.md`, `qa/README.md`)
 - "Done" needs `npm run verify` green on a committed tree; its report in `qa/runs/` is the evidence. A skipped step is not proven.
+- Merging: a low-risk PR may be merged with `npm run merge:safe -- <pr>` (rules in `qa/src/merge.ts`, QD10); anything else waits for the parent. Deploying stays manual.
 - When the parent corrects something, fix it at the highest level that works (architecture → types → check → test → docs),
   add a row below, and show the new check failing on the old code. `npm run verify:checks` (C5) fails a row whose enforcer is missing.
 

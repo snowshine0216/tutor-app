@@ -12,7 +12,7 @@ export const REASONS = {
   G3: 'Never push to a protected branch. Push the feature branch and open a PR; the parent merges.',
   G4: 'Do not bypass the pre-commit guard. Fix what it reports, or ask the parent.',
   G5: 'This spends money on model or voice calls. State the expected cost and get the parent’s OK first.',
-  G6: 'Merging, publishing or force-pushing needs the parent’s explicit go-ahead.',
+  G6: 'Merging, publishing or force-pushing needs the parent’s explicit go-ahead. A low-risk PR goes through npm run merge:safe -- <pr> instead (QD10).',
 } as const;
 type Rule = keyof typeof REASONS;
 const hit = (rule: Rule, decision: Exclude<Verdict, 'allow'>): Decision => ({ decision, rule, reason: REASONS[rule] });
@@ -121,8 +121,14 @@ const spends = (s: Segment) => {
       (args.includes('--live') || args.includes('--mode=live') || args.some((a, i) => a === '--mode' && args[i + 1] === 'live'))) ||
     (HTTP_CLIENTS.has(s.program) && args.some((a) => PAID_ROUTE.test(a)));
 };
+// The REST merge endpoint is the same door as `gh pr merge`. Only `npm run merge:safe` merges without the parent (QD10).
+const apiMerge = (s: Segment) => {
+  const m = s.args.findIndex((a) => a === '-X' || a === '--method');
+  const method = (m >= 0 ? s.args[m + 1] : s.args.find((a) => /^(-X|--method=)/.test(a))?.replace(/^(-X|--method=)/, '')) ?? '';
+  return s.program === 'gh' && s.args[0] === 'api' && method.toUpperCase() === 'PUT' && s.args.some((a) => /\/pulls\/\d+\/merge\b/.test(a));
+};
 const merges = (s: Segment) =>
-  (s.program === 'gh' && s.args[0] === 'pr' && s.args[1] === 'merge') || (PACKAGE_RUNNERS.has(s.program) && s.args[0] === 'publish');
+  (s.program === 'gh' && s.args[0] === 'pr' && s.args[1] === 'merge') || apiMerge(s) || (PACKAGE_RUNNERS.has(s.program) && s.args[0] === 'publish');
 
 const segmentDecision = (s: Segment, cwd: string | undefined): Decision => {
   const git = s.program === 'git' ? gitParts(s.args) : undefined;
