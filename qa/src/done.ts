@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { taskVerdict } from './task-verdict';
 
 const task = process.argv[2];
-if (!/^T\d+b?$/.test(task ?? '')) { console.error('usage: npm run verify:done -- T<n>'); process.exit(2); }
+if (!/^T\d+[a-z]?$/.test(task ?? '')) { console.error('usage: npm run verify:done -- T<n>'); process.exit(2); }
 
 const root = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout.trim();
 const t = taskVerdict(root, task);

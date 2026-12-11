@@ -61,7 +61,7 @@ describe('judgeMerge: may the agent merge this PR without the parent?', () => {
 });
 
 describe('tasksIn: task ids named in the PR commits', () => {
-  it('finds T<n> and T<n>b once each, in order', () => {
-    expect(tasksIn(['feat(qa): T42b guard', 'fix: T43 server; see T42b', 'docs: 2026-12-11 notes', 'chore: GT5 is not a task'])).toEqual(['T42b', 'T43']);
+  it('finds T<n> and T<n><letter> once each, in order', () => {
+    expect(tasksIn(['feat(qa): T42b guard', 'fix: T43 server; see T42b', 'docs: 2026-12-11 notes', 'chore: GT5 is not a task', 'feat: T42c merge'])).toEqual(['T42b', 'T43', 'T42c']);
   });
 });

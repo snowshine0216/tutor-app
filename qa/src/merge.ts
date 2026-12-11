@@ -56,4 +56,4 @@ export const judgeMerge = (i: MergeInput): { ok: boolean; reasons: string[] } =>
 };
 
 export const tasksIn = (messages: readonly string[]): string[] =>
-  [...new Set(messages.flatMap((m) => [...m.matchAll(/(?<![0-9A-Za-z])T\d+b?(?![0-9A-Za-z])/g)].map((x) => x[0])))];
+  [...new Set(messages.flatMap((m) => [...m.matchAll(/(?<![0-9A-Za-z])T\d+[a-z]?(?![0-9A-Za-z])/g)].map((x) => x[0])))];
