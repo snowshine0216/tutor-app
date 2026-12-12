@@ -1,20 +1,35 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { LEARNING_STATES, SUBJECTS } from '@tutor/shared';
+import { LEARNING_STATES, NOTE_LIMITS, SUBJECTS } from '@tutor/shared';
 import type { AppDeps } from '../deps';
-import { listKnowledge, saveKnowledge } from '../memory/knowledge';
+import { knowledgePage, saveKnowledge } from '../memory/knowledge';
 
-const body = z.object({
-  subject: z.enum(SUBJECTS), topic: z.string().trim().min(1).max(400),
-  note: z.string().trim().max(160).default(''), state: z.enum(LEARNING_STATES),
-  suggested: z.boolean().default(false),
+const subject = z.enum(SUBJECTS);
+const state = z.enum(LEARNING_STATES);
+const id = z.number().int().positive();
+const query = z.object({
+  id: z.coerce.number().pipe(id).optional(), page: z.coerce.number().int().min(1).max(1e7).default(1),
+  state: state.optional(), subject: subject.optional(), learnedOn: z.iso.date().optional(), q: z.string().trim().max(5000).optional(),
 });
+const body = z.object({
+  subject, state, id: id.optional(), learnedOn: z.iso.date().optional(),
+  topic: z.string().trim().min(1).max(NOTE_LIMITS.topic),
+  note: z.string().max(NOTE_LIMITS.note).default(''), pitfalls: z.string().max(NOTE_LIMITS.pitfalls).optional(),
+  suggested: z.boolean().default(false),
+}).refine(k => !(k.id && k.suggested));
 
 export const knowledgeRoutes = (app: FastifyInstance, { db }: AppDeps) => {
-  app.get('/api/knowledge', async () => ({ entries: listKnowledge(db) }));
+  app.get('/api/knowledge', async (req, reply) => {
+    const parsed = query.safeParse(req.query);
+    if (!parsed.success) return reply.code(400).send({ code: 'bad_request' });
+    return knowledgePage(db, parsed.data);
+  });
   app.post('/api/knowledge', async (req, reply) => {
     const parsed = body.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ code: 'bad_request' });
-    return saveKnowledge(db, parsed.data, parsed.data.suggested, Date.now());
+    const saved = saveKnowledge(db, parsed.data, parsed.data.suggested, Date.now());
+    if (saved === 'missing') return reply.code(404).send({ code: 'missing' });
+    if (saved === 'duplicate') return reply.code(409).send({ code: 'duplicate' });
+    return saved;
   });
 };
