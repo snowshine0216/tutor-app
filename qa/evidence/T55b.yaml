@@ -1,0 +1,21 @@
+task: T55b
+acs:
+  - id: AC1
+    text: "commands.ts 63.9 % → 93.7 % (reported in docs/qa/verification.md), with a test for each real gap: list members, SQL forms, git global options, cd/pushd, anchors, and the quoted redirect bypass (R37)"
+    kind: unit
+    evidence:
+      - "test: qa/src/commands.test.ts :: denies a redirect into the data"
+      - "test: qa/src/commands.test.ts :: denies SQL that writes, however it is spaced"
+      - "test: qa/src/commands.test.ts :: a heredoc fed to"
+      - "test: qa/src/commands.test.ts :: knows the working directory"
+      - "test: qa/src/commands.test.ts :: denies git --no-pager push origin main"
+      - "test: qa/src/commands.test.ts :: allows git commit --message -n"
+  - id: AC2
+    text: "the mutate log shows commands.ts at the new score"
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T55b-mutate.txt"
+  - id: H1
+    text: "the parent reviews the guard change (the quoted redirect fix and the dead-code removals in qa/src/commands.ts, R37) and the two gaps left open (fail-open depth cap, curl to the merge endpoint)"
+    kind: human
+    evidence: []

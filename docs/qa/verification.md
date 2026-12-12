@@ -314,7 +314,7 @@ log-header regexes. `parse.ts:20` (`{kind:'none'}` → `{kind:''}`) is a **stati
 surviving, but applying it by hand fails two tests. vitest keeps the module cached, so a value built at load time
 never changes between mutants.
 
-**`commands.ts` (proposed T55b).** It has 252 survivors: 85 regex, 72 string literals (mostly members of allow and deny lists:
+**`commands.ts` (proposed T55b; done below).** It has 252 survivors: 85 regex, 72 string literals (mostly members of allow and deny lists:
 `echo`/`printf`/`gh` as harmless programs, interpreter names, SQL verbs, `--mode=live` forms) and 48 conditions. Each
 needs its own should-block and should-pass case; Stryker counts 167 static mutants in this run, so some survivors may be
 the cache artifact above. That is a task of its own on the guard's table tests.
@@ -351,3 +351,35 @@ capitalised map entry (`Page()`, `PAGES[path]()`, `Page?.()`) anywhere in `web/s
 `element={…}`. Hooks (`useTutor()`), methods (`w.hideCharacter()`), constructors (`new Date()`) and calls with
 arguments stay allowed; the current tree has no finding. The sixth seed `pagefor-inline` is now caught by checks
 naming C4, where before it passed checks (the T56 one-off run above).
+
+## T55b (2026-12-12): mutation gaps in the guard (`qa/src/commands.ts`)
+
+**Before: 63.9 %, 252 survivors + 21 uncovered.** All 273 were applied again by hand against `guard.test.ts`: 270
+still survived, so the vitest module cache was not the story (only 3 were cache artifacts). The guard's table was
+missing whole groups: most allow and deny list members, the SQL write forms, global git options before the
+subcommand, `cd` and `pushd` paths, and every anchor.
+
+**After: 93.7 %, 43 survivors + 4 uncovered.** `qa/src/commands.test.ts` (new, mirrors the file) adds one
+should-block or should-pass case per real gap: 130 cases.
+
+**A real bypass it found (R37).** For message programs (echo, printf, gh, git commit, log, show…), the guard blanked
+every quoted string, so the text of a commit message would not count. That also blanked a quoted redirect target, so
+`echo x > "<live data>/tutor.sqlite"`, `printf x >> '<live data>/a.txt'` and `git log > "<live data>/log.txt"` were
+allowed. Shown failing first (5 of 5 cases), then fixed: a quoted string right after `>` is kept.
+
+**Simplified (dead code that could only make equivalent mutants).** Shells, `source` and `.` left INTERPRETERS (the
+shell check runs first); the `GIT_CONFIG_…hookspath` test went (`/hookspath/i` already covers it); the second
+pattern for the bare data path went (the first already ends in `$`).
+
+**Equivalent mutants left (47).** Defaults that never fire (`?? ''` → any string, `cfg = []` → a filled array, the
+`{ decision: 'allow' }` seed of `worst`, the `'text'` body kind, `'""'` vs `''` as the blank); `\D*` vs `\d*` before
+`>`; `\S*` vs `\s*` before `=` (the shell allows no space there); `m >= 0` vs `m > 0` (`-X` is never `args[0]` after
+`api`); the depth cap's own mutants (`depth - 1`, `[]` contents, `> 4` → `false`), which only differ on nesting deeper
+than four. **Equivalent in practice**, each needs a contrived spelling: a non-git program whose first word is
+`commit`/`log`/…; a program other than `gh` whose first word is `api` or `pr merge`; branch names containing `+`,
+`refs/heads/` or `-f`-like flags with digits; `xcore.hookspath`, `core.hookspathX`; `LIVE=1x`; `npx test:live`.
+
+**Two gaps noted, not changed (guard behaviour, the parent's call).**
+1. Nesting deeper than four `$(…)` levels is not read and returns allow: the cap fails open. Failing closed would
+   deny an odd but harmless command.
+2. Only `gh` is gated for the GitHub merge endpoint; `curl -X PUT …/pulls/5/merge` with a token is the same door.

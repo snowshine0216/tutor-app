@@ -19,15 +19,17 @@ const hit = (rule: Rule, decision: Exclude<Verdict, 'allow'>): Decision => ({ de
 
 const PROTECTED = new Set(['main', 'trunk']);
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash']);
-const INTERPRETERS = new Set([...SHELLS, 'python', 'python3', 'node', 'tsx', 'deno', 'bun', 'perl', 'ruby', 'sqlite3', 'psql', 'source', '.']);
+// Programs whose heredoc body is code. Shells, `source` and `.` are read as shell before this set is asked.
+const INTERPRETERS = new Set(['python', 'python3', 'node', 'tsx', 'deno', 'bun', 'perl', 'ruby', 'sqlite3', 'psql']);
 const ALWAYS_DESTROYS = new Set(['rm', 'rmdir', 'mv', 'tee', 'dd', 'truncate', 'shred', 'unlink']);
 const TARGET_LAST = new Set(['cp', 'rsync', 'install', 'ln']);
 const CODE_WRITES = /\b(shutil\.rmtree|rmtree|os\.remove|os\.unlink|write_text|write_bytes)\b|\b(rm|rmdir|unlink|writeFile|appendFile|rename|copyFile|cp|truncate)(Sync)?\(|\bopen\([^)]*,\s*['"][wa+]/;
 const SQL_WRITES = /\b(DELETE\s+FROM|UPDATE\s+\w+\s+SET|DROP\s+TABLE|INSERT\s+INTO|REPLACE\s+INTO)\b/i;
 const PAID_ROUTE = /\/api\/(grade|regrade|explain|practice|speak|lab\/run|settings\/ping|trace\/\d+\/replay)\b/;
 
-// Text a message program carries (commit messages, echo) is not run, so its quoted parts are blanked.
-const blank = (raw: string) => raw.replace(/'[^']*'|"(?:[^"\\$`]|\\.)*"/g, '""');
+// Text a message program carries (commit messages, echo) is not run, so its quoted parts are blanked. A quoted
+// redirect target is not text: `echo x > "<data>/a"` writes there, so it is kept (T55b).
+const blank = (raw: string) => raw.replace(/(>\s*)?('[^']*'|"(?:[^"\\$`]|\\.)*")/g, (m, redirect?: string) => (redirect ? m : '""'));
 const gitParts = (args: readonly string[]) => {
   const cfg: string[] = [];
   let i = 0;
@@ -43,7 +45,7 @@ const viewOf = (s: Segment) => (isMessageProgram(s) ? blank(s.raw) : s.raw);
 
 // --- G1: the live data -------------------------------------------------------------------------------------------
 const isDataPath = (p: string, cwd: string | undefined) =>
-  /backend\/data(\/|$|\s|['"])/i.test(p) || /backend\/data$/i.test(p) ||
+  /backend\/data(\/|$|\s|['"])/i.test(p) ||
   (!!cwd && /(^|\/)backend\/?$/.test(cwd) && /^(\.\/)?data(\/|$)/.test(p));
 const inDataDir = (cwd: string | undefined) => !!cwd && /backend\/data(\/|$)/.test(cwd);
 const touchesData = (s: Segment, cwd: string | undefined) =>
@@ -98,7 +100,7 @@ const configBypasses = (rest: readonly string[]) => {
   return badHooksValue(rest[k + 1]);
 };
 const bypassesHooks = (s: Segment) => {
-  const envBypass = [...s.envs, ...(s.program === 'export' ? s.args : [])].some((e) => /^GIT_CONFIG_\w+=.*hookspath/i.test(e) || /hookspath/i.test(e));
+  const envBypass = [...s.envs, ...(s.program === 'export' ? s.args : [])].some((e) => /hookspath/i.test(e));
   if (envBypass) return true;
   if (s.program !== 'git') return false;
   const g = gitParts(s.args);
