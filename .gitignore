@@ -14,3 +14,4 @@ qa/runs/
 .vitest-results.json
 # Stryker sandboxes (npm run mutate)
 .stryker-tmp/
+output/playwright/

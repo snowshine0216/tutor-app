@@ -46,6 +46,13 @@ test('J10 lab word problems: each step has its own row, standard answer and mark
     expect(fixtures[0].truth.map((t) => [t.part ?? '', t.answer])).toEqual([['算式', '15-6=9'], ['答', '9'], ['算式', '8+5=13'], ['答', '13'], ['', '9']]);
   });
 
+  const aligned = async () => {
+    const edges = await Promise.all(['thead tr', 'tbody tr:first-child'].map((row) =>
+      page.locator(`table.grid.items ${row} > *`).evaluateAll((cells) =>
+        cells.map((cell) => Math.round(cell.getBoundingClientRect().left)))));
+    expect(edges[0]).toEqual(edges[1]);
+  };
+
   await step(page, info, 3, 'scored-by-step', async () => {
     await page.getByRole('button', { name: '用所选模型再测' }).click();
     await expect(page.getByRole('heading', { name: '准确率汇总（只算有标准答案的测试）' })).toBeVisible();
@@ -55,12 +62,14 @@ test('J10 lab word problems: each step has its own row, standard answer and mark
     await expect(items.nth(0).locator('.read b')).toHaveText(['15-6=9', '15-6=9']);
     await expect(items.nth(0).locator('.misread')).toHaveCount(0);
     await expect(items.nth(1).locator('.misread .read b')).toHaveText(['8', '8']);
+    await aligned();
   });
 
   await step(page, info, 4, 'phone-lab', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(items.nth(1).locator('.misread .read b')).toHaveText(['8', '8']);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await aligned();
+    expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
   expect(errors).toEqual([]);
