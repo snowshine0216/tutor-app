@@ -1,0 +1,13 @@
+{
+  "promptIncludes": "Skill: 移多补少.",
+  "reply": {
+    "items": [
+      {"level":1,"q_zh":"红盒有8个球，蓝盒有4个球，移几个就一样多？","answer":"2","check":{"kind":"arith","expr":"(8-4)/2"}},
+      {"level":2,"q_zh":"送出2本后，两人一样多，原来相差几本？","answer":"4","check":{"kind":"arith","expr":"2+2"}},
+      {"level":3,"q_zh":"姐姐比妹妹多8颗糖，给妹妹3颗，现在还多几颗？","answer":"2","check":{"kind":"arith","expr":"8-3-3"}},
+      {"level":4,"q_zh":"明明送出3张后有6张，原来有几张？","answer":"9","check":{"kind":"arith","expr":"6+3"}},
+      {"level":5,"q_zh":"大篮12只梨，小篮8只梨，移到一样多，每边有几只？","answer":"10","check":{"kind":"arith","expr":"(12+8)/2"}},
+      {"level":6,"q_zh":"甲比乙多12枚邮票，甲给乙几枚就会多2枚？","answer":"5","check":{"kind":"arith","expr":"(12-2)/2"}}
+    ]
+  }
+}

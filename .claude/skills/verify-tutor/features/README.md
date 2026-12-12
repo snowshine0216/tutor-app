@@ -52,7 +52,14 @@ H2 sections in this order: `Sub-features`, `How to get to it (user POV)`, `Drivi
 - [J10 识别测试 word problems](./j10-lab-two-step.md) covers a row, a standard answer and a mark for each step (算式 / 答) of a word problem. Routes: `/parent/lab`, `/api/lab/run`, `/api/lab/fixtures` (GET, POST).
 - [J9 Parent lists](./j9-parent-lists.md) covers 费用, 调用记录 and 学习情况: filters and paging in the URL, empty states, and 390 px. Routes: `/parent/costs`, `/parent/trace`, `/parent/dashboard`, `/api/usage/summary`, `/api/usage/calls`, `/api/usage/facets`, `/api/summary`, `/api/attempts`.
 
+- [J11 Photo reading](./j11-reading.md) covers the keyword, sentence, voice and parent review flow. Routes include `/read`, `/api/read`, `/api/read/ask`, `/ws/voice`, `/parent/knowledge`, `/api/knowledge`, `/api/video/status`.
+- [J12 Selected mistakes](./j12-selected.md) covers filtering by variant and creating a printable set from selected questions on `/parent/dashboard`, `/practice` and `/api/practice`.
+
+- [J13 Worksheet grading](./j13-grading.md) checks four expression answers and two crossing lines on `/check` through `/api/grade`.
+
 ## Not driven yet
+
+- `/api/video` and `/api/video/:taskId` require a configured paid video provider. Route tests use scripted transport.
 
 No journey drives these. Each is unverified until one does; the reason says what a journey would have to do.
 
