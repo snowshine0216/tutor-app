@@ -19,6 +19,7 @@ export default defineConfig({
   outputDir: join(out, 'journeys'),
   fullyParallel: false,
   forbidOnly: true, // a focused journey must fail the run, not shrink it (P2 review #2)
+  globalSetup: './global-setup.ts', // the server must be the seeded fake instance, reused or not (T57)
   workers: 1,
   retries: 0,
   timeout: 60_000,
