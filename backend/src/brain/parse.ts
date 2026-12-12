@@ -16,6 +16,8 @@ const errorType = z.preprocess((v) => (v === 'none' || v === null || v === undef
 const check = z.union([
   z.object({ kind: z.literal('arith'), expr: z.coerce.string() }),
   z.object({ kind: z.literal('compare'), left: z.coerce.string(), right: z.coerce.string() }),
+  z.object({ kind: z.literal('representation'), target: z.coerce.string(), form: z.enum(['addition', 'subtraction', 'predecessor']) }),
+  z.object({ kind: z.literal('match'), expected: z.coerce.string() }),
   z.object({ kind: z.literal('equation') }),
   z.object({ kind: z.literal('none') }),
 ]).catch({ kind: 'none' });
@@ -27,14 +29,21 @@ const gradeItem = z.object({
   explain_zh: optText, explain_en: optText, hint_zh: optText, hint_en: optText,
 });
 
+const matchingSection = z.object({
+  section: text, options: z.array(text).max(30),
+  rows: z.array(z.object({ n: z.coerce.number(), left: text, selected: z.array(text).optional(), expected: optText, read_confidence: z.coerce.number().optional().catch(undefined) })).max(30),
+});
+export type MatchingSection = z.infer<typeof matchingSection>;
+
 const gradeReply = z.object({
   subject: z.enum(SUBJECTS).catch('math'),
   title: text,
   skipped: z.array(text).catch([]).default([]),
+  rightOptions: z.array(text).optional(), matching: z.array(matchingSection).optional(),
   items: z.array(gradeItem).transform((xs) => xs.slice(0, 30)),
 });
 
-export type GradeReply = { subject: Subject; title: string; skipped: string[]; items: GradedItem[] };
+export type GradeReply = { subject: Subject; title: string; skipped: string[]; items: GradedItem[]; rightOptions?: string[]; matching?: MatchingSection[] };
 export const parseGrade = (raw: string): GradeReply => gradeReply.parse(extractJson(raw));
 
 const practiceReply = z.object({ tip: z.unknown().optional(), items: z.array(z.record(z.string(), z.unknown())) });

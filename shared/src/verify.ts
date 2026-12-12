@@ -3,6 +3,7 @@ import type { Check, Cmp, GradedItem, PracticeItem } from './types';
 import { samePinyin } from './pinyin';
 import { withoutAnswerHints } from './hint';
 import { chineseToNum } from './numerals';
+import { verifyRepresentation } from './representation';
 import { displayedAnswerAgrees } from './practice-question';
 
 const cleanExpr = (src: string) =>
@@ -70,6 +71,7 @@ export const norm = (s: unknown) =>
 export const truthOf = (c: Check | undefined): number | Cmp | null => {
   if (!c) return null;
   if (c.kind === 'arith') return evalExpr(c.expr);
+  if (c.kind === 'representation') return evalExpr(c.target);
   if (c.kind !== 'compare') return null;
   const l = evalExpr(c.left), r = evalExpr(c.right);
   if (l === null || r === null) return null;
@@ -105,12 +107,25 @@ const verifyEquation = (it: GradedItem): GradedItem => {
   return { ...it, verified: true, is_correct: false, calcFixed: it.is_correct ? true : it.calcFixed, error_type: 'careless' };
 };
 
+const verifyMatch = (it: GradedItem): GradedItem => {
+  if (it.check?.kind !== 'match') return it;
+  const answer = String(it.student_answer ?? '').trim().toLowerCase();
+  const expected = it.check.expected.trim().toLowerCase();
+  if (!/^[a-z]$/.test(expected) || (answer && !/^[a-z]$/.test(answer))) return { ...it, suspect: true };
+  if (!answer) return { ...it, is_correct: false, error_type: 'blank', correct_answer: expected };
+  const ok = answer === expected;
+  return { ...it, suspect: false, verified: true, is_correct: ok, correct_answer: expected, error_type: ok ? '' : 'reading' };
+};
+
 const DECIMAL = /\d+\.\d+/;
 
 const computable = (c: Check | undefined) => c?.kind === 'arith' || c?.kind === 'compare';
 
 export const verifyItem = (input: GradedItem): GradedItem => {
   const it = input.error_type === 'none' ? { ...input, error_type: '' } : { ...input };
+  const representation = verifyRepresentation(it, evalExpr, toNum);
+  if (representation) return representation;
+  if (it.check?.kind === 'match') return verifyMatch(it);
   const truth = truthOf(it.check);
   // The model's formula can't be computed, or gives no Grade 1 answer: never keep its verdict — a grown-up looks.
   if (truth === null && computable(it.check)) return { ...it, suspect: true };
