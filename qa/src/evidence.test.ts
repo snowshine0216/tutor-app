@@ -47,6 +47,16 @@ describe('judge: is the task proven?', () => {
     expect(problems(human(['test: qa/src/x.test.ts :: builds']))).toEqual([expect.stringMatching(/AC3: "test" evidence cannot prove a human AC/)]);
   });
 
+  it('T57 (X12-15): an impossible date does not sign, and a rejected sign-off never shows as signed', () => {
+    const human = (evidence: string[]) => withAcs(base(), [...base().file.acs.slice(0, 2), { id: 'AC3', text: 'x', kind: 'human', evidence }]);
+    expect(problems(human(['parent: 2026-02-30 watched J1']))).toEqual([expect.stringMatching(/AC3.*parent: YYYY-MM-DD/)]);
+    expect(problems(human(['parent: 2026-13-01 watched J1']))).toEqual([expect.stringMatching(/AC3.*parent: YYYY-MM-DD/)]);
+    const wrongKind = judge(human(['test: qa/src/x.test.ts :: builds']));
+    expect(wrongKind.signed).toEqual([]);
+    expect(wrongKind.forParent).toEqual(['AC3 x']);
+    expect(judge(human(['parent: 2028-02-29 watched J1'])).signed).toEqual(['AC3 x (parent: 2028-02-29 watched J1)']);
+  });
+
   it('rejects a report from another commit (stale)', () => {
     expect(problems(base({ headSha: 'def456' }))).toEqual([expect.stringMatching(/stale.*abc123.*def456/)]);
   });
@@ -147,6 +157,10 @@ describe('judge: is the task proven?', () => {
       expect(ui(['journey: J4 :: 9 nothing'])).toEqual(['AC5: journey J4 has no step "9 nothing" in this verify run']);
       expect(ui(['journey: J4 :: video'], [{ ...j4, video: undefined }])).toEqual(['AC5: journey J4 has no video in this verify run']);
     });
+    it('T57 (C3-8): the step is named exactly, not by a fragment of another step', () => {
+      expect(ui(['journey: J4 :: 4 confirmed'])).toEqual(['AC5: journey J4 has no step "4 confirmed" in this verify run']);
+      expect(ui(['journey: J4 :: 3'])).toEqual(['AC5: journey J4 has no step "3" in this verify run']);
+    });
     it('asks for the step', () => {
       expect(ui(['journey: J4'])).toEqual(['AC5: name the step (journey: <J-id> :: <step> or video)']);
     });
@@ -206,6 +220,10 @@ describe('T55: evidence reconciled with the todo', () => {
     expect(acceptKinds(block)).toEqual(['unit', 'review', 'human']);
     expect(acceptKinds('- [ ] **T1 X**\n  - Accept: a real run exists (api: checks run output).')).toEqual(['api']);
     expect(acceptKinds('- [x] **T53c X**\n  - no accept line')).toEqual([]);
+  });
+  it('T57 (X4-6): acceptKinds reads an Accept line wrapped onto the next lines, and stops at the next bullet', () => {
+    const block = '- [ ] **T60 X** (S)\n  - Accept: refusal tested (unit); a real run\n    exists (api); parent reviews\n    (human).\n  - Files: x (eval).';
+    expect(acceptKinds(block)).toEqual(['unit', 'api', 'human']);
   });
 
   it('a kind the Accept line names but no AC proves is a problem', () => {

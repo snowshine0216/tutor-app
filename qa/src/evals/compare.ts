@@ -50,10 +50,18 @@ const optionalGate = (what: string, from: number, to: number, gate: number | und
   return gate === undefined ? { failures: [], warnings: [`${line} (no gate set yet in gates.ts)`] } : { failures: [line], warnings: [] };
 };
 
+const hasMarks = (m: Metrics): m is Metrics & { silentWrongMarkRate: number } => typeof m.silentWrongMarkRate === 'number';
+
+// A run with no marks against a baseline that has them would switch the gate off unseen (T57 C3-1, X3-4).
+const noMarks = (now: Metrics, g: Gates): Found => {
+  const line = `${idOf(now)}: this run measured no marks, but the baseline has them; the silent wrong mark gate cannot be checked`;
+  return g.silentWrongMarkRise === undefined ? { failures: [], warnings: [`${line} (no gate set yet in gates.ts)`] } : { failures: [line], warnings: [] };
+};
+
 const marksFound = (now: Metrics, base: Metrics, g: Gates): Found => {
-  if (now.silentWrongMarkRate === null || now.silentWrongMarkRate === undefined) return NONE;
-  if (base.silentWrongMarkRate === null || base.silentWrongMarkRate === undefined) {
-    return { failures: [], warnings: [`${idOf(now)}: the baseline has no marks yet (recorded before T52d); add them with eval:baseline -- --add-marks <replay eval.json>`] };
+  if (!hasMarks(now)) return hasMarks(base) ? noMarks(now, g) : NONE;
+  if (!hasMarks(base)) {
+    return { failures: [], warnings: [`${idOf(now)}: the baseline has no marks yet (recorded before T52d); add them with eval:baseline -- --add-marks <replay eval.json> --live <live eval.json>`] };
   }
   return optionalGate(`${idOf(now)}: silent wrong marks`, base.silentWrongMarkRate, now.silentWrongMarkRate, g.silentWrongMarkRise, ' (a right answer shown ✗ without asking)');
 };

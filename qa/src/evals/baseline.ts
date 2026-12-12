@@ -59,16 +59,29 @@ export const widen = (gates: Gates, noise: Noise | null, run: { mode: string; re
 
 const SAME_READINGS = ['runs', 'failed', 'blanks', 'correct', 'silentMisreads', 'guessedSkipped'] as const;
 
+// Each call of one model × effort as its readings, so two runs compare blank by blank (T57 X3-5, C3-6).
+const readingsOf = (runs: readonly CaseRun[], b: Pick<Baseline, 'model' | 'effort'>): Map<string, string> =>
+  new Map(runs.filter((r) => byModel(r, b)).map((r) => [`case ${r.case}, repeat ${r.repeat}`,
+    JSON.stringify([r.ok, r.items.map((it) => [it.n, it.part, it.student_answer, it.read_confidence])])]));
+
+const firstDifference = (a: Map<string, string>, b: Map<string, string>): string | undefined =>
+  [...new Set([...a.keys(), ...b.keys()])].sort().find((k) => a.get(k) !== b.get(k));
+
 /**
  * T52d: a live baseline recorded before marks were measured gains them from a free replay of its own replies. The
- * replay must read exactly as the baseline did (else it replayed other replies); the live sha, readings and bands stay.
+ * replay must read exactly as the live run the baseline came from did, call by call and blank by blank (T57 X3-5:
+ * equal totals are not the same replies); the live sha, readings and bands stay.
  */
-export const withMarks = (b: Baseline, replay: Pick<EvalFile, 'mode' | 'metrics' | 'noise'>): Baseline => {
+export const withMarks = (b: Baseline, replay: Pick<EvalFile, 'mode' | 'metrics' | 'noise' | 'runs'>, live: Pick<EvalFile, 'mode' | 'sha' | 'runs'>): Baseline => {
   if (replay.mode !== 'replay') throw new Error('Marks are added from a replay of the baseline\'s own replies, not a new live run.');
+  if (live.mode !== 'live') throw new Error('Name the live run the baseline came from (--live <eval.json>).');
+  if (live.sha !== b.sha) throw new Error(`The baseline came from ${b.sha}, the named live run from ${live.sha}: name the live run it came from.`);
   const m = replay.metrics.find((x) => byModel(x, b));
   if (!m) throw new Error(`The replay has no ${b.model}/${b.effort}.`);
   const differ = SAME_READINGS.filter((k) => m[k] !== b.metrics[k]);
   if (differ.length) throw new Error(`The replay read differently from the baseline (${differ.join(', ')}): it is not a replay of this baseline's replies.`);
+  const call = firstDifference(readingsOf(replay.runs, b), readingsOf(live.runs, b));
+  if (call) throw new Error(`The replay read differently from the live run at ${call}: it is not a replay of this baseline's replies.`);
   const n = replay.noise.find((x) => byModel(x, b));
   return {
     ...b,
@@ -77,14 +90,28 @@ export const withMarks = (b: Baseline, replay: Pick<EvalFile, 'mode' | 'metrics'
   };
 };
 
+/** Every baseline gains its marks, or the first refusal throws and none changes (T57 X3-5). */
+export const marksForAll = (bs: readonly Baseline[], replay: Pick<EvalFile, 'mode' | 'metrics' | 'noise' | 'runs'>, live: Pick<EvalFile, 'mode' | 'sha' | 'runs'>): Baseline[] =>
+  bs.map((b) => withMarks(b, replay, live));
+
 const byModel = (m: Pick<Metrics, 'model' | 'effort'>, b: Pick<Baseline, 'model' | 'effort'>) => b.model === m.model && b.effort === m.effort;
 
 type Run = Pick<EvalFile, 'suite' | 'set' | 'mode' | 'metrics' | 'noise'>;
 
+// T57 X3-3: rates over a cut-down run can pass, so a run must cover as many calls and blanks per repeat as its baseline.
+const coverage = (now: Metrics, nowRepeats: number, base: Baseline): string[] => {
+  const baseRepeats = base.noise?.repeats ?? 1;
+  const per = (x: number, r: number) => x / Math.max(1, r);
+  const same = per(now.runs, nowRepeats) === per(base.metrics.runs, baseRepeats) && per(now.blanks, nowRepeats) === per(base.metrics.blanks, baseRepeats);
+  return same ? [] : [`${now.model}/${now.effort}: the run covers ${per(now.runs, nowRepeats)} call(s) and ${per(now.blanks, nowRepeats)} blank(s) per repeat, the baseline ${per(base.metrics.runs, baseRepeats)} and ${per(base.metrics.blanks, baseRepeats)}: compare the whole set`];
+};
+
 const compareOne = (now: Metrics, own: readonly Baseline[], gates: Gates, f: Run): Comparison => {
   const base = own.find((b) => byModel(now, b));
   const repeats = f.noise.find((n) => byModel(now, n))?.repeats ?? 1;
-  return compare([now], base ? [base.metrics] : [], widen(gates, base?.noise ?? null, { mode: f.mode, repeats }));
+  const c = compare([now], base ? [base.metrics] : [], widen(gates, base?.noise ?? null, { mode: f.mode, repeats }));
+  const short = base ? coverage(now, repeats, base) : [];
+  return { ok: c.ok && short.length === 0, failures: [...short, ...c.failures], warnings: c.warnings };
 };
 
 const reportOnly = (set: string, c: Comparison): Comparison =>
@@ -94,7 +121,8 @@ export const compareRun = (f: Run, baselines: readonly Baseline[], gates: Gates)
   const own = baselines.filter((b) => b.suite === f.suite && b.set === f.set);
   const parts = f.metrics.map((m) => compareOne(m, own, gates, f));
   const missing = own.filter((b) => !f.metrics.some((m) => byModel(m, b))).map((b) => `${b.model}/${b.effort}: the run has no result for this baseline`);
-  const failures = [...missing, ...parts.flatMap((c) => c.failures)];
+  const empty = f.metrics.length ? [] : ['the run has no results to compare'];
+  const failures = [...empty, ...missing, ...parts.flatMap((c) => c.failures)];
   const all = { ok: failures.length === 0, failures, warnings: parts.flatMap((c) => c.warnings) };
   return gates.reportOnlySets?.includes(f.set) ? reportOnly(f.set, all) : all;
 };

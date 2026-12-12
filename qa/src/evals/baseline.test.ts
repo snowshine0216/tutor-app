@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Baseline, baselinesFrom, baselineFile, compareRun, noiseOf, withMarks, type EvalFile } from './baseline';
+import { type Baseline, baselinesFrom, baselineFile, compareRun, marksForAll, noiseOf, withMarks, type EvalFile } from './baseline';
 import { metrics, type CaseRun, type EvalTruth } from './metrics';
 import type { Gates } from './compare';
 
@@ -62,6 +62,20 @@ describe('compareRun: a run against the committed baselines of its own set', () 
     expect(r.failures.join('\n')).toMatch(/qwen3.8-flash\/low: the run has no result for this baseline/);
   });
 
+  it('T57 (X3-3): a run that covers fewer cases per repeat than its baseline fails, whatever its rates', () => {
+    const TWO: EvalTruth[] = [...SET, { case: 'b', skipped: [], items: [{ n: 1, answer: '3' }] }];
+    const both = (repeat: number): CaseRun[] => [run(repeat, '2'), { ...run(repeat, '2'), case: 'b', items: [{ n: 1, student_answer: '3', read_confidence: 0.9 }] }];
+    const full = file({ metrics: metrics(TWO, [...both(0), ...both(1)]), noise: noiseOf(TWO, [...both(0), ...both(1)]) });
+    const cut = file({ mode: 'replay', metrics: metrics(TWO, [run(0, '2'), run(1, '2')]), noise: noiseOf(TWO, [run(0, '2'), run(1, '2')]) });
+    expect(compareRun(cut, baselinesFrom(full), GATES).failures).toEqual([expect.stringMatching(/qwen3.8-flash\/low: the run covers 1 call\(s\) and 2 blank\(s\) per repeat, the baseline 2 and 3/)]);
+    const fewerRepeats = file({ metrics: metrics(TWO, both(0)), noise: noiseOf(TWO, both(0)) });
+    expect(compareRun(fewerRepeats, baselinesFrom(full), GATES).ok).toBe(true);
+  });
+
+  it('T57 (X3-3): an empty run fails, even with no baseline for its set', () => {
+    expect(compareRun(file({ metrics: [], noise: [] }), [], GATES).failures).toEqual(['the run has no results to compare']);
+  });
+
   it('ignores the baselines of the other set', () => {
     const real = baselinesFrom(file()).map((b) => ({ ...b, set: 'real' }));
     expect(compareRun(file(), real, GATES).failures.join('\n')).toMatch(/no baseline/);
@@ -117,20 +131,41 @@ describe('T52d: marks added to a live baseline from a replay of its own replies 
   const replayOf = (runs: CaseRun[]): EvalFile => file({ mode: 'replay', metrics: metrics(MARKED_SET, runs), noise: noiseOf(MARKED_SET, runs), runs });
   const OLD = baselinesFrom(file()).map((b) => ({ ...b, metrics: { ...b.metrics, marked: undefined, silentWrongMarkRate: undefined } }))[0] as unknown as Baseline;
 
+  const LIVE = file();
   it('takes the mark metrics and their noise band from the replay, keeping the live sha and readings', () => {
-    const b = withMarks(OLD, replayOf([markedRun(0, '2', 'right'), markedRun(1, '7', 'wrong'), markedRun(2, '2', 'right')]));
+    const b = withMarks(OLD, replayOf([markedRun(0, '2', 'right'), markedRun(1, '7', 'wrong'), markedRun(2, '2', 'right')]), LIVE);
     expect(b.sha).toBe('abc');
     expect(b.metrics).toMatchObject({ accuracy: 5 / 6, marked: 6, wrongMarks: 1, silentWrongMarks: 1, silentWrongMarkRate: 1 / 6 });
     expect(b.noise?.silentWrongMarkRange).toBeCloseTo(0.5);
   });
 
   it('refuses a replay that read differently (not this baseline\'s replies) or a live run', () => {
-    expect(() => withMarks(OLD, replayOf([markedRun(0, '7', 'wrong'), markedRun(1, '7', 'wrong'), markedRun(2, '2', 'right')]))).toThrow(/read differently/);
-    expect(() => withMarks(OLD, { ...replayOf([markedRun(0, '2', 'right')]), mode: 'live' })).toThrow(/replay/);
+    expect(() => withMarks(OLD, replayOf([markedRun(0, '7', 'wrong'), markedRun(1, '7', 'wrong'), markedRun(2, '2', 'right')]), LIVE)).toThrow(/read differently/);
+    expect(() => withMarks(OLD, { ...replayOf([markedRun(0, '2', 'right')]), mode: 'live' }, LIVE)).toThrow(/replay/);
+  });
+
+  it('T57 (X3-5, C3-6): refuses a replay whose totals match but whose readings moved between blanks or repeats', () => {
+    // The misread moves from repeat 1 to repeat 0: every total is the same, the readings are not.
+    const moved = replayOf([markedRun(0, '7', 'wrong'), markedRun(1, '2', 'right'), markedRun(2, '2', 'right')]);
+    expect(moved.metrics[0]).toMatchObject({ runs: 3, correct: 5, silentMisreads: 1 });
+    expect(() => withMarks(OLD, moved, LIVE)).toThrow(/read differently.*case a, repeat 0/);
+  });
+
+  it('T57 (X3-5): refuses a live run that is not the one the baseline came from', () => {
+    const replay = replayOf([markedRun(0, '2', 'right'), markedRun(1, '7', 'wrong'), markedRun(2, '2', 'right')]);
+    expect(() => withMarks(OLD, replay, file({ sha: 'other' }))).toThrow(/baseline came from abc/);
+    expect(() => withMarks(OLD, replay, { ...LIVE, mode: 'replay' })).toThrow(/live run/);
+  });
+
+  it('T57 (X3-5): marksForAll changes every baseline or none', () => {
+    const replay = replayOf([markedRun(0, '2', 'right'), markedRun(1, '7', 'wrong'), markedRun(2, '2', 'right')]);
+    const other = { ...OLD, model: 'deepseek-flash' };
+    expect(() => marksForAll([OLD, other], replay, LIVE)).toThrow(/no deepseek-flash\/low/);
+    expect(marksForAll([OLD], replay, LIVE).map((b) => b.metrics.marked)).toEqual([6]);
   });
 
   it('a live run widens the silent-wrong-mark gate by its band ÷ √repeats; unset stays unset (warn only)', () => {
-    const base = withMarks(OLD, replayOf([markedRun(0, '2', 'right'), markedRun(1, '7', 'wrong'), markedRun(2, '2', 'right')]));
+    const base = withMarks(OLD, replayOf([markedRun(0, '2', 'right'), markedRun(1, '7', 'wrong'), markedRun(2, '2', 'right')]), LIVE);
     const worse = file({ metrics: [{ ...base.metrics, silentWrongMarkRate: base.metrics.silentWrongMarkRate! + 0.2 }] });
     expect(compareRun(worse, [base], { ...GATES, silentWrongMarkRise: 0 }).ok).toBe(true); // band 0.5 ÷ √3 = 0.29
     expect(compareRun({ ...worse, mode: 'replay' }, [base], { ...GATES, silentWrongMarkRise: 0 }).ok).toBe(false);

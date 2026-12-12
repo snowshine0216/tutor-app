@@ -58,6 +58,13 @@ describe('compare: a new eval run against the committed baseline', () => {
     expect(compare(row({ silentWrongMarkRate: 0.1 }), old, { ...GATES, silentWrongMarkRise: 0 })).toMatchObject({ ok: true, warnings: [expect.stringMatching(/baseline has no marks/)] });
   });
 
+  it('T57 (C3-1, X3-4): a run that measured no marks against a marked baseline fails the gate, and warns with none set', () => {
+    const r = compare(row({ silentWrongMarkRate: null }), row({ silentWrongMarkRate: 0 }), { ...GATES, silentWrongMarkRise: 0 });
+    expect(r.failures).toEqual([expect.stringMatching(/measured no marks/)]);
+    expect(compare(row({ silentWrongMarkRate: null }), row({ silentWrongMarkRate: 0 }), GATES)).toMatchObject({ ok: true, warnings: [expect.stringMatching(/measured no marks/)] });
+    expect(compare(row({ silentWrongMarkRate: null }), row({ silentWrongMarkRate: null }), { ...GATES, silentWrongMarkRise: 0 }).ok).toBe(true);
+  });
+
   it('T52d (P3 review #8): failed calls may not rise beyond the gate', () => {
     const r = compare(row({ failed: 1, runs: 10 }), row({ failed: 0, runs: 10 }), { ...GATES, failedRise: 0 });
     expect(r.failures).toEqual([expect.stringMatching(/failed calls rose from 0\.0% to 10\.0%/)]);

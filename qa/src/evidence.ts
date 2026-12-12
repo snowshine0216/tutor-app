@@ -67,7 +67,8 @@ const testProblem = (ac: Ac, rest: string, tests: readonly TestRow[] | undefined
 };
 
 // P2 review #1: a ui AC names a step of a journey that passed in this verify run (the run verify:done requires at HEAD),
-// so a screenshot can be neither stale nor from a failed run, nor just any file that exists.
+// so a screenshot can be neither stale nor from a failed run, nor just any file that exists. The step is named exactly
+// (T57 C3-8): "3" must not pass on "3 readings" of another step.
 const journeyProblem = (ac: Ac, rest: string, report: RunReport | undefined): string | null => {
   const [id, step = ''] = rest.split('::').map((x) => x.trim());
   if (!step) return `${ac.id}: name the step (journey: <J-id> :: <step> or video)`;
@@ -76,7 +77,7 @@ const journeyProblem = (ac: Ac, rest: string, report: RunReport | undefined): st
   if (!j) return `${ac.id}: journey ${id} did not run in this verify run`;
   if (j.status !== 'passed') return `${ac.id}: journey ${id} did not pass in this verify run (${j.status})`;
   if (step === 'video') return j.video ? null : `${ac.id}: journey ${id} has no video in this verify run`;
-  return j.steps.some((x) => x.name.includes(step)) ? null : `${ac.id}: journey ${id} has no step "${step}" in this verify run`;
+  return j.steps.some((x) => x.name === step) ? null : `${ac.id}: journey ${id} has no step "${step}" in this verify run`;
 };
 
 // A captured log or a run's eval.json names its commit; it goes stale when a file of the task changes after it.
@@ -129,13 +130,19 @@ const refProblem = (ac: Ac, ref: string, i: JudgeInput): string | null => {
   if (type === 'test') return testProblem(ac, rest, i.tests);
   if (type === 'log') return logProblem(ac, rest.trim(), i);
   if (type === 'journey') return journeyProblem(ac, rest, i.report);
-  if (type === 'parent') return SIGN_OFF.test(rest) ? null : `${ac.id}: write a sign-off as "parent: YYYY-MM-DD <what the parent saw>"`;
+  if (type === 'parent') return isSignOff(rest) ? null : `${ac.id}: write a sign-off as "parent: YYYY-MM-DD <what the parent saw>"`;
   if (type === 'eval') return evalProblem(ac, rest.trim(), i);
   return i.read(rest.trim()) !== undefined ? null : `${ac.id}: ${type} ${rest.trim()} does not exist`;
 };
 
 // The agent writes the sign-off on the parent's word in the session; merge:safe never treats it as enough (merge.ts).
-const SIGN_OFF = /^\s*\d{4}-\d{2}-\d{2}\s+\S/;
+// The date must be a real day: 2026-02-30 does not sign (T57 X12-15).
+const SIGN_OFF = /^\s*(\d{4}-\d{2}-\d{2})\s+\S/;
+const isRealDay = (day: string): boolean => {
+  const d = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === day;
+};
+const isSignOff = (rest: string): boolean => { const m = SIGN_OFF.exec(rest); return m !== null && isRealDay(m[1]); };
 
 const acProblems = (ac: Ac, i: JudgeInput): string[] => {
   if (!Object.hasOwn(PROVES, ac.kind)) return [`${ac.id}: unknown kind "${ac.kind}" (use ${Object.keys(PROVES).join(', ')})`];
@@ -160,9 +167,18 @@ const harnessRule = (i: JudgeInput): string[] => {
 const NO_AGENT_AC = 'no agent-provable AC: a task needs at least one AC that is not human';
 
 const KINDS = Object.keys(PROVES) as Kind[];
+// The Accept lines with their wrapped continuations: deeper-indented lines that are not a new bullet (T57 X4-6).
+const indent = (l: string) => l.length - l.trimStart().length;
+const acceptText = (block: string): string =>
+  block.split('\n').reduce<{ bullet: number | null; parts: string[] }>((acc, l) => {
+    if (/^\s*- Accept:/.test(l)) return { bullet: indent(l), parts: [...acc.parts, l] };
+    const continues = acc.bullet !== null && l.trim() !== '' && indent(l) > acc.bullet && !/^\s*- /.test(l);
+    return continues ? { ...acc, parts: [...acc.parts, l] } : { ...acc, bullet: null };
+  }, { bullet: null, parts: [] }).parts.join(' ');
+
 /** The proof kinds named in parentheses on a todo entry's Accept lines: "(unit)", "(api: run output)", "(human, at the PR)". */
 export const acceptKinds = (block: string): Kind[] => {
-  const accept = block.split('\n').filter((l) => /^\s*- Accept:/.test(l)).join(' ');
+  const accept = acceptText(block);
   const named = [...accept.matchAll(/\((\w+)\b/g)].map((m) => m[1] as Kind).filter((k) => KINDS.includes(k));
   return [...new Set(named)];
 };
@@ -180,10 +196,12 @@ export const judge = (i: JudgeInput): Verdict => {
   const problems = [
     ...reportProblems(i), ...(agentAcs.length ? [] : [NO_AGENT_AC]), ...i.file.acs.flatMap((ac) => acProblems(ac, i)), ...pathRule(i), ...harnessRule(i), ...todoRule(i),
   ];
+  // Signed only when the sign-off itself holds: a rejected one is still waiting for the parent (T57 X12-15).
   const human = i.file.acs.filter((ac) => ac.kind === 'human');
+  const isSigned = (ac: Ac) => ac.evidence.length > 0 && acProblems(ac, i).length === 0;
   return {
     ok: problems.length === 0, problems,
-    forParent: human.filter((ac) => ac.evidence.length === 0).map((ac) => `${ac.id} ${ac.text}`),
-    signed: human.filter((ac) => ac.evidence.length > 0).map((ac) => `${ac.id} ${ac.text} (${ac.evidence.join('; ')})`),
+    forParent: human.filter((ac) => !isSigned(ac)).map((ac) => `${ac.id} ${ac.text}`),
+    signed: human.filter(isSigned).map((ac) => `${ac.id} ${ac.text} (${ac.evidence.join('; ')})`),
   };
 };
