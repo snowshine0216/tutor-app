@@ -1,0 +1,47 @@
+task: T55
+acs:
+  - id: AC1
+    text: "mutation score ≥ 85 % on shared/src/verify.ts (94.9 %, the run breaks below 85 %); new tests kill the surviving mutants that were real gaps"
+    kind: unit
+    evidence:
+      - "test: shared/src/verify.test.ts :: reads decimals with more than one digit after the point"
+      - "test: shared/src/verify.test.ts :: reads a leading and an inner unary minus"
+      - "test: shared/src/verify.test.ts :: reads hundreds with a digit before 百"
+      - "test: shared/src/verify.test.ts :: compare: a bigger left side is >"
+      - "test: shared/src/verify.test.ts :: compare answered right is right"
+      - "test: shared/src/verify.test.ts :: 0 is a Grade 1 answer"
+      - "test: shared/src/verify.test.ts :: an item with no check at all keeps the model verdict"
+      - "test: shared/src/verify.test.ts :: a blank non-maths answer is"
+      - "test: shared/src/verify.test.ts :: a null, empty or blank model answer defers to the calculator"
+      - "test: shared/src/verify.test.ts :: keeps the question text"
+  - id: AC2
+    text: "scores reported for parse.ts (96.7 %) and the gate files (evidence.ts 90.5 %, corrections.ts 93.1 %, commands.ts 63.9 %) by npm run mutate"
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T55-mutate.txt"
+  - id: AC3
+    text: "tests for the surviving mutants of parse.ts and the gate files (P1 review #8)"
+    kind: unit
+    evidence:
+      - "test: backend/src/brain/parse.test.ts :: a null or missing text field is empty"
+      - "test: backend/src/brain/parse.test.ts :: or missing is empty; a real type is kept"
+      - "test: backend/src/brain/parse.test.ts :: a malformed check falls back to exactly"
+      - "test: backend/src/brain/parse.test.ts :: extractJson names the problem"
+      - "test: qa/src/evidence.test.ts :: a task with a problem is not ok"
+      - "test: qa/src/evidence.test.ts :: every test the name matches must pass"
+      - "test: qa/src/evidence.test.ts :: a review AC is proven by an existing review file"
+      - "test: qa/src/evidence.test.ts :: path rule: changing %s needs eval evidence"
+      - "test: qa/src/evidence.test.ts :: a log stays fresh when only evidence, tasks, prose or manifests"
+      - "test: qa/src/checks/ledger.test.ts :: a check id must be exactly C<n>"
+      - "test: qa/src/checks/ledger.test.ts :: findings are C5 findings on CLAUDE.md"
+  - id: AC4
+    text: "verify:done reconciles each evidence file with its todo entry: every proof kind named on the Accept lines needs an AC of that kind; a task with no todo entry is a problem (P1 review #2 rest)"
+    kind: unit
+    evidence:
+      - "test: qa/src/evidence.test.ts :: acceptKinds reads the proof kinds in parentheses"
+      - "test: qa/src/evidence.test.ts :: a kind the Accept line names but no AC proves is a problem"
+      - "test: qa/src/evidence.test.ts :: a task with no todo entry is a problem"
+  - id: H1
+    text: "the parent reviews the gate change (todo reconcile in evidence.ts / task-verdict.ts), the equivalent-mutant list, the wrongType dead-code removal in verify.ts (behaviour unchanged), and whether commands.ts gets its own task (T55b) and npm run mutate a place in verify"
+    kind: human
+    evidence: []

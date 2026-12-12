@@ -68,3 +68,16 @@ named, not sent. The script refuses the whole range, sending nothing, if it chan
 the synthetic folders, the DB, `backend/data`, `.env`, binary bytes, a pasted image or a key-like line. Codex runs in
 an empty temp folder with a read-only sandbox and is told to use the prompt alone; its sandbox can still read the
 disk, so the brief is what keeps it off the repository.
+
+## Mutation testing (docs/SPEC-qa.md Rule 3.3)
+
+```
+npm run mutate        # ≈ 30 s: shared/src/verify.ts (fails below 85 %), then parse.ts and the gate files (reported)
+```
+
+Configs: `shared/`, `backend/` and `qa/stryker.config.json`. Each runs from the repo root, because TypeScript 7 has no
+JS API for Stryker's tsconfig rewrite and a workspace sandbox would lose `../tsconfig.base.json`. Each copies an
+allow-list into `.stryker-tmp/` and never copies `.env`, the child's data folder or `qa/runs`. Survivors are in
+`qa/runs/mutation/*.json` (git-ignored). A survivor is either a missing test (add one) or an equivalent mutant (list
+it in `docs/qa/verification.md`). A static mutant (a value built when the module loads) can survive a test that
+does catch it, because vitest keeps the module cached. Check it by applying the mutant by hand.

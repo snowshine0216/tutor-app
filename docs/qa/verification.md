@@ -277,3 +277,49 @@ Each round found narrower holes: round 1 had the design flaw, round 3 had encodi
 residual risk is written in `qa/README.md`: Codex's read-only sandbox can still read the disk, so the brief is what
 keeps it off the repository, and the screen is a pattern backstop behind pre-commit, not proof that nothing private
 can pass.
+
+## T55 (2026-12-12): mutation testing, and evidence reconciled with the todo
+
+`npm run mutate` (Stryker 10.1.1, vitest runner, ≈ 30 s). Scores before → after the new tests:
+
+| File | Before | After | Gate |
+|---|---|---|---|
+| `shared/src/verify.ts` | 82.9 % | **94.9 %** | ≥ 85 %, breaks the run |
+| `backend/src/brain/parse.ts` | 72.8 % | **96.7 %** | reported |
+| `qa/src/evidence.ts` | 82.4 % | 90.5 % | reported |
+| `qa/src/checks/corrections.ts` | 72.6 % | 93.1 % | reported |
+| `qa/src/commands.ts` | 63.9 % | 63.9 % | reported; follow-up proposed |
+
+What the survivors showed:
+- **The calculator** had no test for unary minus (`-3+5`, `2×-3`), decimals with two digits (`1.25`), `二百`, a `>`
+  comparison, an unreadable compare side, `0` as a Grade 1 answer, a correctly answered `○` (the compare branch
+  never ran on a right answer), an item with no `check` (would have crashed on `c.kind`), a null, empty or blank
+  model answer in practice, or `fixItem` keeping the question text. The `'blank'` branch of `wrongType` could never
+  run (blanks return earlier), so it was removed, which made the blank-handling mutants observable. Behaviour unchanged.
+- **The reply parser** had no test for null or missing fields becoming `''` rather than `"null"`, `" True "`, `error_type`
+  `none`/null, the exact `{kind:'none'}` fallback, a malformed `skipped`, or the exact "no JSON" message (`/JSON/`
+  also matched `JSON.parse`'s own error).
+- **The gate:** `verdict.ok` was never asserted false (`ok: true` always survived). A test name matching several tests
+  passed if any one passed (`every` → `some` survived). There was no test of a `review` AC, a missing eval file, a non-JSON
+  `eval.json`, a ref without `<type>:`, a sign-off not starting with its date, freshness ignoring evidence/tasks/prose,
+  or `parse.ts`/`effort.ts`/`defaults.ts` in the eval path rule. C5 had no test of the row anchor, `;` splitting,
+  `C4x`, `planned: T49 later`, or a planned task in no todo list.
+
+Equivalent mutants left (no behaviour can tell them apart): the parser's internal error messages; `?? ''` defaults that
+never fire (`split` always returns strings; `null` never survives JSON); `/\s+/` vs `/\s/` when replacing with `''`;
+`DECIMAL` variants under `.test`; `< 1e-9` vs `<= 1e-9` after rounding to 3 places; `b <= a` in `extractJson` (equal
+only when both are −1); `runOf`'s `catch` returning `undefined` vs `null`; `onlyRecorded` for non-eval refs (only
+`eval:` is stripped before the path test); the `', '` joins in gate messages; anchor and whitespace variants of the
+log-header regexes. `parse.ts:20` (`{kind:'none'}` → `{kind:''}`) is a **static** mutant: Stryker reports it as
+surviving, but applying it by hand fails two tests. vitest keeps the module cached, so a value built at load time
+never changes between mutants.
+
+**`commands.ts` (proposed T55b).** It has 252 survivors: 85 regex, 72 string literals (mostly members of allow and deny lists:
+`echo`/`printf`/`gh` as harmless programs, interpreter names, SQL verbs, `--mode=live` forms) and 48 conditions. Each
+needs its own should-block and should-pass case; Stryker counts 167 static mutants in this run, so some survivors may be
+the cache artifact above. That is a task of its own on the guard's table tests.
+
+**P1 review #2 rest (closed).** `verify:done` now reconciles each evidence file with its todo entry: every proof kind
+named in parentheses on the task's `Accept:` lines needs an AC of that kind, and a task with no todo entry is a
+problem. The 29 existing evidence files all pass. Nine todo entries written mid-flight (T42d, T51b, T52d, T53a–e,
+T55a) have no `Accept:` line and so promise nothing to reconcile: new tasks should keep writing one.

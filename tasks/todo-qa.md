@@ -248,11 +248,12 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Accept: redaction refusal unit-tested (unit); one real Codex review saved (review).
   - Files: `qa/prompts/review.md`, `qa/src/review-codex.ts(+test)`, `qa/src/review-codex-cli.ts(+test)`.
   - Done 2026-12-12: three Codex rounds on its own commits (10 + 9 + 7 findings; 24 fixed, 2 rejected with reasons), table in `docs/qa/verification.md`. The final prompt is screened, not just the diff; the key/image matchers pre-commit shares got stricter. `--prompt-only` gives the fresh-context Claude reviewer the same prompt (T57). Whole branch: 930 KB prompt, under the 1024 KB default. Evidence: qa/evidence/T54.yaml. H1 signed by the parent 2026-12-12.
-- [ ] **T55 Mutation testing** (S)
+- [x] **T55 Mutation testing** (S)
   - Stryker (vitest runner) on `shared/src/verify.ts`, `backend/src/brain/parse.ts`; add tests for surviving mutants.
   - Also the gate itself (P1 review #8): `qa/src/commands.ts`, `qa/src/evidence.ts`, `qa/src/checks/corrections.ts`. And (review #2 rest) `verify:done` reconciles evidence AC ids with the task's Accept lines.
   - Accept: score ≥ 85 % on `verify.ts`, reported for `parse.ts` and the gate files (unit).
   - Files: `shared/stryker.config.json`, `shared/src/verify.test.ts`, `backend/src/brain/parse.test.ts`.
+  - Done 2026-12-12: `npm run mutate` (≈ 30 s). verify.ts 82.9 → 94.9 % (breaks below 85 %), parse.ts 72.8 → 96.7 %, evidence.ts 90.5 %, corrections.ts 93.1 %, commands.ts 63.9 % (252 survivors → proposed T55b). verify:done now reconciles evidence with the Accept lines (review #2 rest closed). Table and equivalent mutants: `docs/qa/verification.md`. Evidence: qa/evidence/T55.yaml; H1 open for the parent.
   - Done as T55a (QD12). Freshness tax (seen after T44): a shared manifest (`package.json`, `package-lock.json`, `qa/package.json`) changed by a later task stales every earlier log whose commits touched it, so all P1 logs had to be re-captured. Proposal: manifests are not a task's own paths (dependency drift is covered by `verify`). Harness change, so the parent decides.
 - [ ] **T56 `verify:selftest`** (M)
   - Seeded bug patches applied in a temp worktree (revert `pageFor`, flip ">", double the explain call, test writes to `backend/data`, unmapped route); each must make `verify` fail, naming the right check.
