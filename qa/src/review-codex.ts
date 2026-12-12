@@ -1,11 +1,17 @@
 // Pure: what `npm run review:codex` may send to Codex and the prompt it sends (docs/SPEC-qa.md Rule 3, Q7). Codex sees
 // code and synthetic fixtures only: never her photos, the DB, backend/data or keys, and not the builder's summary.
-import { DATA_FILE, isEnvFile, isSyntheticPath, KEY_VALUE, MEDIA, PASTED_IMAGE } from './guard';
+import { DATA_FILE, isEnvFile, isSyntheticPath, KEY_VALUE, looksLikeKey, MEDIA, PASTED_IMAGE, QUOTED_KEY } from './guard';
 
 const PRIVACY = 'Codex sees code and synthetic fixtures only (Q7); remove it from the range or review a narrower one.';
 
-const pathRefusal = (p: string): string | null => {
-  if (MEDIA.test(p) && !isSyntheticPath(p)) return `${p}: a photo, recording or PDF outside the synthetic folders may show the child. ${PRIVACY}`;
+/** Is this path a synthetic file? By default its folder; the CLI passes "listed with its sha256 in the folder's MANIFEST at head" (R28). */
+export type IsSynthetic = (path: string) => boolean;
+
+// Round 2 #7: a message never repeats a key it found, even one in a file name.
+const redact = (s: string) => s.replace(new RegExp(KEY_VALUE.source, 'g'), '[redacted]').replace(new RegExp(QUOTED_KEY.source, 'gi'), '[redacted]');
+
+const pathRefusal = (p: string, isSynthetic: IsSynthetic): string | null => {
+  if (MEDIA.test(p) && !isSynthetic(p)) return `${p}: a photo, recording or PDF that is not a listed synthetic fixture may show the child. ${PRIVACY}`;
   if (p.startsWith('backend/data/') || DATA_FILE.test(p)) return `${p}: the DB and backend/data hold her history and photos. ${PRIVACY}`;
   return isEnvFile(p) ? `${p}: .env holds the keys. ${PRIVACY}` : null;
 };
@@ -15,26 +21,26 @@ const pathRefusal = (p: string): string | null => {
 const fileLines = (diff: string): { path: string; text: string }[] => {
   let path = '';
   return diff.split('\n').map((text) => {
-    const head = text.match(/^diff --git "?a\/(.+?)"? "?b\//);
+    const head = text.match(/^diff --git "?a\/(.+?)"? "?b\//) ?? text.match(/^diff --git "?([^" ]+)/);
     if (head) path = head[1];
     return { path, text };
   });
 };
 
-const BINARY = /^Binary files (?:"?a\/.+?"?|\/dev\/null) and (?:"?b\/(.+?)"?|\/dev\/null) differ$/;
+const BINARY = /^Binary files .+ and .+ differ$/;
 const NUL = '\u0000';
 
 /** Every reason the range may not go to Codex; empty means it may. paths: every path the range changes (renames split). */
-export const refusals = (paths: readonly string[], diff: string): string[] => {
+export const refusals = (paths: readonly string[], diff: string, isSynthetic: IsSynthetic = isSyntheticPath): string[] => {
   const lines = fileLines(diff);
   return [
-    ...paths.flatMap((p) => { const r = pathRefusal(p); return r ? [r] : []; }),
+    ...paths.flatMap((p) => { const r = pathRefusal(p, isSynthetic); return r ? [r] : []; }),
     ...(/^GIT binary patch$/m.test(diff) ? [`the diff carries binary bytes (GIT binary patch). ${PRIVACY}`] : []),
     ...(diff.includes(NUL) ? [`the diff carries a NUL byte (binary content shown as text). ${PRIVACY}`] : []),
-    ...lines.filter((l) => BINARY.test(l.text) && !isSyntheticPath(l.path)).map((l) => `${l.path || '(unreadable path)'}: a binary file outside the synthetic folders may be a photo. ${PRIVACY}`),
+    ...lines.filter((l) => BINARY.test(l.text) && !isSynthetic(l.path)).map((l) => `${l.path || '(unreadable path)'}: a binary file that is not a listed synthetic fixture may be a photo. ${PRIVACY}`),
     ...lines.filter((l) => PASTED_IMAGE.test(l.text)).map((l) => `${l.path}: a pasted image (data:image base64). ${PRIVACY}`),
-    ...lines.filter((l) => KEY_VALUE.test(l.text)).map((l) => `${l.path}: a line that looks like a real key. Keys live only in .env.`),
-  ];
+    ...lines.filter((l) => looksLikeKey(l.text)).map((l) => `${l.path}: a line that looks like a real key. Keys live only in .env.`),
+  ].map(redact);
 };
 
 /** The last screen, over exactly what is sent: the brief, rules, task entries, evidence and diff (T54 Codex review #3). */
@@ -42,7 +48,7 @@ export const promptRefusals = (prompt: string): string[] =>
   prompt.split('\n').flatMap((text, k) => {
     if (text.includes(NUL)) return [`line ${k + 1} of the prompt: a NUL byte. ${PRIVACY}`];
     if (PASTED_IMAGE.test(text)) return [`line ${k + 1} of the prompt: a pasted image (data:image base64). ${PRIVACY}`];
-    return KEY_VALUE.test(text) ? [`line ${k + 1} of the prompt: a line that looks like a real key. Keys live only in .env.`] : [];
+    return looksLikeKey(text) ? [`line ${k + 1} of the prompt: a line that looks like a real key. Keys live only in .env.`] : [];
   });
 
 /** stdout of a finished command, or a throw: a cut-off output (ENOBUFS, a signal) must never be screened as if whole (#7). */
@@ -55,8 +61,9 @@ export const checked = (r: { status: number | null; stdout: string; stderr?: str
 // Recorded data (model replies, real-set baselines, the parent's labels, captured logs) and lockfiles are not code:
 // they are listed by name, not sent. Generators and rubrics under qa/evals/ are code and prose, so they go.
 const RECORDED_EVAL = (p: string) => p.startsWith('qa/evals/') && !/\.(py|md)$/.test(p);
+const LOCKFILE = /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml)$/;
 export const isSentToReviewer = (p: string): boolean =>
-  !RECORDED_EVAL(p) && !p.startsWith('qa/evidence/logs/') && !/(^|\/)package-lock\.json$/.test(p);
+  !RECORDED_EVAL(p) && !p.endsWith('.replies.json') && !p.startsWith('qa/evidence/logs/') && !LOCKFILE.test(p);
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -65,7 +72,7 @@ export const taskBlock = (todo: string, id: string): string | undefined => {
   const lines = todo.split('\n');
   const start = lines.findIndex((l) => new RegExp(`^- \\[[ x]\\] \\*\\*${escape(id)}\\b`).test(l));
   if (start < 0) return undefined;
-  const end = lines.findIndex((l, k) => k > start && !/^\s+\S/.test(l));
+  const end = lines.findIndex((l, k) => k > start && l.trim() !== '' && !/^\s/.test(l));
   return lines.slice(start, end < 0 ? undefined : end).join('\n').trimEnd();
 };
 

@@ -99,6 +99,7 @@ describe('buildPrompt: the brief plus the inputs, never the builder\'s summary',
     expect(order.every((at, k) => at > (order[k - 1] ?? 0))).toBe(true);
     expect(p).toContain('package-lock.json');
     expect(p).toContain('+++ b/qa/src/x.ts');
+    expect(p).toContain('```yaml\ntask: T54\n```');
   });
 
   it('says so when no task is named, instead of leaving the section empty', () => {
@@ -184,5 +185,46 @@ describe('checked: a git output is screened only when git finished (T54 Codex re
     expect(() => checked({ status: null, stdout: 'partial', error: Object.assign(new Error('spawnSync git ENOBUFS'), { code: 'ENOBUFS' }) }, 'git diff')).toThrow(/ENOBUFS/);
     expect(() => checked({ status: 128, stdout: '', stderr: 'bad revision' }, 'git diff')).toThrow(/exit 128\): bad revision/);
     expect(() => checked({ status: null, stdout: 'partial' }, 'git diff')).toThrow(/exit null/);
+  });
+});
+
+describe('T54 Codex review round 2', () => {
+  it('r2 #1: a data URI with a parameter before ;base64 is refused', () => {
+    expect(refusals(['x.ts'], fileDiff('x.ts', [`"data:image/png;name=worksheet.png;base64,${'A'.repeat(120)}"`]))).toHaveLength(1);
+  });
+
+  it('r2 #2: a lowercase api_key with a quoted opaque value is refused; ordinary code is not', () => {
+    expect(refusals(['a.json'], fileDiff('a.json', [`  "api_${'key'}": "${'q7'.repeat(16)}",`]))).toHaveLength(1);
+    expect(refusals(['a.ts'], fileDiff('a.ts', ['const token = randomTokenGenerator(seed);', 'const secretSauce = buildTheSecretSauceNow();']))).toEqual([]);
+  });
+
+  it('r2 #3: media under a synthetic folder counts as synthetic only when the caller says so (its MANIFEST at head)', () => {
+    const notListed = () => false;
+    const png = 'qa/fixtures/images/her-sheet.jpg';
+    expect(refusals([png], `diff --git a/${png} b/${png}\nBinary files /dev/null and b/${png} differ`, notListed)).toHaveLength(2);
+    expect(refusals([png], `diff --git a/${png} b/${png}\nBinary files /dev/null and b/${png} differ`, (p) => p === png)).toEqual([]);
+  });
+
+  it('r2 #5: recorded replies anywhere and every lockfile are withheld', () => {
+    ['docs/run.replies.json', 'npm-shrinkwrap.json', 'web/yarn.lock', 'pnpm-lock.yaml'].forEach((p) => expect(isSentToReviewer(p)).toBe(false));
+  });
+
+  it('r2 #6: a blank line inside a task entry does not cut off its Accept line', () => {
+    const todo = '- [ ] **T7 X** (S)\n  - intro.\n\n  - Accept: KEEP ME (unit).\n- [ ] **T8 Y** (S)\n  - other\n';
+    expect(taskBlock(todo, 'T7')).toBe('- [ ] **T7 X** (S)\n  - intro.\n\n  - Accept: KEEP ME (unit).');
+    expect(taskBlock('- [ ] **T7 X** (S)\n  - a\n\n## Next\n', 'T7')).toBe('- [ ] **T7 X** (S)\n  - a');
+  });
+
+  it('r2 #7: a refusal never prints the key it found, even in a file name', () => {
+    const key = `sk-proj-${'Rr4_'.repeat(8)}`;
+    const name = `notes-${key}.txt`;
+    const msgs = refusals([name], fileDiff(name, ['hello']));
+    expect(msgs.length).toBeGreaterThan(0);
+    msgs.forEach((m) => expect(m).not.toContain(key));
+    expect(promptRefusals(`a\n${key}`).join('')).not.toContain(key);
+  });
+
+  it('r2 #4: a binary notice without a/ b/ prefixes is still a binary file', () => {
+    expect(refusals(['blob.bin'], 'diff --git blob.bin blob.bin\nBinary files blob.bin and blob.bin differ')).toHaveLength(1);
   });
 });

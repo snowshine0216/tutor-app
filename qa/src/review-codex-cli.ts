@@ -4,11 +4,13 @@
 // the fresh-context Claude reviewer.
 // T54 Codex review: renames are split (#1), paths are read raw (-z, #5) and literal (#8), every git output is complete
 // (#7), the task entries come from the reviewed head (#9), the final prompt is screened (#3), --out is no symlink (#10).
+// Round 2: prefixes are forced (#4), synthetic media must be in their MANIFEST at head (#3), the save is a rename (#8, #9).
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
+import { isSyntheticPath, manifestEntries } from './guard';
 import { tasksIn } from './merge';
 import {
   buildPrompt, checked, isSentToReviewer, parseReviewArgs, promptRefusals, refusals, reviewDocument, reviewFileName, section, taskBlock,
@@ -31,7 +33,7 @@ const sha = (ref: string) => { const r = gitRaw('rev-parse', '--verify', '--quie
 const baseSha = sha(opts.base);
 const headSha = sha(opts.head);
 const range = `${baseSha}...${headSha}`;
-const DIFF = ['diff', '--no-renames', '--no-color', '--no-ext-diff', '--no-textconv', range];
+const DIFF = ['diff', '--no-renames', '--no-color', '--no-ext-diff', '--no-textconv', '--src-prefix=a/', '--dst-prefix=b/', range];
 
 // --out is checked before anything is sent: inside qa/reviews/ on disk too, and never a symlink (#10).
 const out = opts.out ?? reviewFileName(git('rev-parse', '--abbrev-ref', 'HEAD').trim());
@@ -39,18 +41,33 @@ const outPath = join(root, out);
 mkdirSync(dirname(outPath), { recursive: true });
 const isLink = (p: string) => { try { return lstatSync(p).isSymbolicLink(); } catch { return false; } };
 if (isLink(outPath)) die(`${out} is a symlink; review:codex writes only a plain file inside qa/reviews/`, 2);
-if (!realpathSync(dirname(outPath)).startsWith(join(realpathSync(root), 'qa', 'reviews'))) die(`${out} resolves outside qa/reviews/ (a symlinked folder)`, 2);
+const reviews = join(realpathSync(root), 'qa', 'reviews');
+const outDir = realpathSync(dirname(outPath));
+if (outDir !== reviews && !outDir.startsWith(reviews + sep)) die(`${out} resolves outside qa/reviews/ (a symlinked folder)`, 2);
+
+const atRef = (ref: string, p: string) => { const r = gitRaw('show', `${ref}:${p}`); return r.status === 0 ? r.stdout : undefined; };
+const blobSha = (p: string) => {
+  const r = spawnSync('git', [...GIT, 'show', `${headSha}:${p}`], { cwd: root, maxBuffer: 256 * 1024 * 1024 });
+  return r.status === 0 ? createHash('sha256').update(r.stdout).digest('hex') : undefined;
+};
+// R28: a file is synthetic when its folder's MANIFEST at the reviewed head lists it with the sha256 of its bytes there.
+const listedSynthetic = (p: string) => {
+  if (!isSyntheticPath(p)) return false;
+  const dir = p.slice(0, p.lastIndexOf('/'));
+  const manifest = (() => { try { return manifestEntries(JSON.parse(atRef(headSha, `${dir}/MANIFEST.json`) ?? 'null')); } catch { return {}; } })();
+  const listed = manifest[p.slice(dir.length + 1)];
+  return listed !== undefined && listed === blobSha(p);
+};
 
 const paths = zList(git('diff', '--no-renames', '--name-only', '-z', range));
 if (paths.length === 0) die(`nothing to review: ${opts.base}...${opts.head} changes no file`);
-const refused = refusals(paths, git(...DIFF));
+const refused = refusals(paths, git(...DIFF), listedSynthetic);
 if (refused.length) die(`review:codex REFUSED, nothing was sent:\n${refused.map((r) => `- ${r}`).join('\n')}`);
 
 const sent = paths.filter(isSentToReviewer);
 const withheld = paths.filter((p) => !isSentToReviewer(p));
 const diff = sent.length ? git(...DIFF, '--', ...sent) : '';
 
-const atRef = (ref: string, p: string) => { const r = gitRaw('show', `${ref}:${p}`); return r.status === 0 ? r.stdout : undefined; };
 const messages = git('log', '--format=%B%x1e', `${baseSha}..${headSha}`).split('\x1e').map((m) => m.trim()).filter(Boolean);
 const tasks = tasksIn(messages);
 const todos = zList(git('ls-tree', '-z', '--name-only', headSha, 'tasks/')).filter((f) => f.endsWith('.md')).map((f) => atRef(headSha, f) ?? '');
@@ -97,5 +114,8 @@ const doc = (() => {
     });
   } catch (e) { return die((e as Error).message); }
 })();
-writeFileSync(outPath, doc);
+// A rename replaces the directory entry: it never writes through a hard link or a symlink swapped in meanwhile.
+const tmp = `${outPath}.${process.pid}.tmp`;
+writeFileSync(tmp, doc, { flag: 'wx' });
+renameSync(tmp, outPath);
 console.log(`review:codex: saved ${out}`);

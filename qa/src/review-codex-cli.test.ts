@@ -1,7 +1,8 @@
 // Integration: the review:codex CLI on throwaway git repos, with a stub codex that records whether it was called and
 // what it was sent (T54 Codex review #1 #3 #5 #8 #9 #10: the refusals must hold on what the CLI really sends).
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { chmodSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -55,6 +56,63 @@ const review = (repo: string, ...args: string[]) => {
 };
 
 describe('review:codex CLI on a real repo with a stub codex', () => {
+  it('r2 #3: an image under qa/fixtures/images not listed in its MANIFEST is refused', () => {
+    const repo = makeRepo();
+    put(repo, 'qa/fixtures/images/her-sheet.jpg', 'pretend photo');
+    put(repo, 'src/a.ts', 'export const a = 9;\n');
+    commit(repo, 'feat(x): T1 add');
+    const r = review(repo, 'HEAD~1', '--prompt-only');
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('qa/fixtures/images/her-sheet.jpg');
+  }, 30000);
+
+  it('r2 #3: a synthetic image listed with its sha256 in the MANIFEST passes', () => {
+    const repo = makeRepo();
+    const bytes = 'synthetic bytes';
+    put(repo, 'qa/fixtures/images/s.png', bytes);
+    put(repo, 'qa/fixtures/images/MANIFEST.json', JSON.stringify({ images: [{ file: 's.png', sha256: createHash('sha256').update(bytes).digest('hex') }] }));
+    commit(repo, 'feat(x): T1 add');
+    const r = review(repo, 'HEAD~1', '--prompt-only');
+    expect(r.status, r.out).toBe(0);
+  }, 30000);
+
+  it('r2 #4: diff.noprefix in the repo config does not hide a binary file', () => {
+    const repo = makeRepo();
+    sh(repo, 'config', 'diff.noprefix', 'true');
+    put(repo, 'blob.bin', 'a\u0000b\u0000c');
+    commit(repo, 'feat(x): T1 add');
+    const r = review(repo, 'HEAD~1', '--prompt-only');
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('blob.bin');
+  }, 30000);
+
+  it('r2 #8: a review path hard-linked to another file is replaced, not written through', () => {
+    const repo = makeRepo();
+    put(repo, 'src/a.ts', 'export const a = 6;\n');
+    commit(repo, 'feat(x): T1 change a');
+    const target = join(repo, 'precious.sqlite');
+    writeFileSync(target, 'DB BYTES');
+    mkdirSync(join(repo, 'qa/reviews'), { recursive: true });
+    linkSync(target, join(repo, 'qa/reviews/t.md'));
+    const r = review(repo, 'HEAD~1', '--out', 'qa/reviews/t.md');
+    expect(r.status, r.out).toBe(0);
+    expect(readFileSync(target, 'utf8')).toBe('DB BYTES');
+    expect(readFileSync(join(repo, 'qa/reviews/t.md'), 'utf8')).toContain('Verdict: OK — stub.');
+  }, 30000);
+
+  it('r2 #9: a folder inside qa/reviews linked to a sibling named reviews-… is refused', () => {
+    const repo = makeRepo();
+    put(repo, 'src/a.ts', 'export const a = 7;\n');
+    commit(repo, 'feat(x): T1 change a');
+    mkdirSync(join(repo, 'qa/reviews-copy'), { recursive: true });
+    mkdirSync(join(repo, 'qa/reviews'), { recursive: true });
+    symlinkSync(join(repo, 'qa/reviews-copy'), join(repo, 'qa/reviews/archive'));
+    const r = review(repo, 'HEAD~1', '--out', 'qa/reviews/archive/t.md');
+    expect(r.status).toBe(2);
+    expect(r.called).toBe(false);
+    expect(existsSync(join(repo, 'qa/reviews-copy/t.md'))).toBe(false);
+  }, 30000);
+
   it('sends the brief, rules, task entry and diff, and saves the reply', () => {
     const repo = makeRepo();
     put(repo, 'src/a.ts', 'export const a = 2;\n');
@@ -68,14 +126,14 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
 
   it('#1: a tracked .env renamed to an innocent name is refused, and codex is never called', () => {
     const repo = makeRepo();
-    put(repo, '.env', `OPENAI=${KEY}\n`);
+    put(repo, '.env', 'HELLO=1\n');
     commit(repo, 'chore: env');
     renameSync(join(repo, '.env'), join(repo, 'notes.txt'));
     commit(repo, 'feat(x): T1 rename');
     const r = review(repo, 'HEAD~1', '--out', 'qa/reviews/t.md');
     expect(r.status).toBe(1);
     expect(r.out).toContain('REFUSED');
-    expect(r.out).toContain('.env');
+    expect(r.out).toContain('.env: .env holds the keys');
     expect(r.called).toBe(false);
   }, 30000);
 
