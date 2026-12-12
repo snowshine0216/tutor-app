@@ -1,6 +1,6 @@
-commit: c69b64157539cfe60ade39c7142e42dd1e3260c7
+commit: e9c101a52a77f1a85e00432a7f07304d41c28945
 dirty: false
-at: 2026-12-12T02:11:04.219Z
+at: 2026-12-12T02:39:09.638Z
 command: npm run -s eval -- practice --from qa/evals/practice/live-20261212-63737ad-deepseek-low.replies.json 2>/dev/null | sed -n "/^| Kind/,/^\$/p;/crosses ten/p"
 exit: 0
 ---
