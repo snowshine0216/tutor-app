@@ -1,0 +1,44 @@
+commit: 76d2182f18be266e76d9f55141606a9081a3ad09
+dirty: false
+at: 2026-12-12T02:06:19.183Z
+command: npm run -s eval:judge -- --from qa/evals/practice/judge-live-20261212-220f040-qwen-low.replies.json 2>/dev/null | sed "/^results: /d"
+exit: 0
+---
+# eval judge: qwen3.8-flash, replay
+
+Commit `76d2182` · 2026-12-12T02:06:19.170Z · spent ¥0.0000
+
+| Criterion | Question | Judge says yes | Agrees with the parent |
+|---|---|---|---|
+| P1 | 一年级孩子能自己读懂每道题（字句短、词简单） | 92.9% (13/14) | 92.9% (13/14) |
+| P2 | 这些题练的是标明的技能 | 92.9% (13/14) | 92.9% (13/14) |
+| P3 | 从易到难，难度递进合理 | 100.0% (14/14) | 92.9% (13/14) |
+| P4 | 提示能帮她想下一步，又不直接给出答案 | 50.0% (7/14) | 50.0% (7/14) |
+| E1 | 句子短，7 岁孩子听得懂 | 100.0% (8/8) | 75.0% (6/8) |
+| E2 | 一步一步引导，而不是一上来就说答案 | 100.0% (8/8) | 87.5% (7/8) |
+| E3 | 方法正确，和这道题对得上 | 100.0% (8/8) | 87.5% (7/8) |
+| E4 | 语气温暖鼓励，不批评 | 100.0% (8/8) | 100.0% (8/8) |
+
+Overall agreement: 84.1% (74/88). Not usable as a gate: kappa -0.08 < 0.4; caught 0 of 5 parent noes (needs half).
+
+- A judge that always says yes would agree 94.3% (83/88).
+- Kappa (agreement beyond chance): -0.08 (needs ≥ 0.4).
+- Parent noes the judge also caught: 0 of 5 (needs half).
+
+## Disagreements
+
+- p01 P1: parent yes, judge no (L5/L6 contain characters like 盘、蕉、猴 that a typical Grade 1 人教版 student may not yet read independently, making pure self-reading difficult.)
+- p05 P4: parent yes, judge no (L5 hint '8加几才等于17' essentially restates the answer path so directly that a child who follows it can compute 8+9=17 without independent reasoning, leaking the answer.)
+- p06 P4: parent yes, judge no (小提示规则写反了（'数大的在右边就填 >'应为 <），与示例矛盾，会误导孩子。)
+- p07 P2: parent yes, judge no (L5 (3 triangles × corners = ?) primarily trains multiplication/repeated addition rather than shape recognition itself.)
+- p07 P4: parent yes, judge no (L4's hint defines 角 and asks which shape lacks one, essentially restating the answer (the round shape has no meeting points) rather than guiding a discoverable step.)
+- p08 P4: parent yes, judge no (L1's hint '短的那根针指着数字几？' directly yields the answer 3, effectively giving away the solution rather than guiding a next step.)
+- p10 P4: parent yes, judge no (L5's hint '个位 7+8 比 10 多，要向十位进 1' states the carry digit (1) outright, and L1's '先算个位 2+5，再加上十位的10' practically walks through every step, nearly giving away the answer rather than prompting the next move.)
+- p11 P4: parent yes, judge no (L1's hint '元换成角要乘几' directly yields 10, which is the answer itself, so it hands her the solution rather than pointing to a next step.)
+- p12 P4: parent yes, judge no (L1 hint asks her to count and say the step size, which basically reveals the rule (多1) and makes the answer (4) trivially derivable in one mental step; L5 hint says 再往后数一格, which for a child who knows the step is 3 is nearly a direct instruction to add 3, leaving almost no reasoning left.)
+- p13 P3: parent no, judge yes (Progresses from dot visuals (L1-L2) to word problems (L3-L6) with steadily increasing numbers, a natural Grade 1 ramp.)
+- e02 E1: parent no, judge yes (All sentences are short, concrete, and easy to follow when read aloud to a 7-year-old.)
+- e02 E2: parent no, judge yes (It walks through: restate problem → introduce reverse-thinking method → execute → verify, rather than just stating the answer.)
+- e03 E1: parent no, judge yes (句子短且用了'从16里拿走8，还剩8'等口语化表达，适合朗读)
+- e08 E3: parent no, judge yes (5+6=11, 10<11, so 10<5+6; method matches the compare-type question perfectly.)
+

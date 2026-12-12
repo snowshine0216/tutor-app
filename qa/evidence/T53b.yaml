@@ -18,17 +18,23 @@ acs:
       - "test: qa/src/evals/judge-jobs.test.ts :: a replay of the recorded replies gives the same verdicts"
       - "test: qa/src/evals/judge-jobs.test.ts :: stops at the budget"
   - id: AC3
-    text: "agreement with the parent per criterion and overall; usable as a gate only with ≥ 20 labelled cells and ≥ 80 %"
+    text: "agreement with the parent per criterion and overall; usable as a gate only with ≥ 20 labelled cells, ≥ 80 %, kappa ≥ 0.4 and half the parent's noes caught (R31, parent 2026-12-12); the report shows the always-yes baseline, kappa and the noes caught"
     kind: unit
     evidence:
       - "test: qa/src/evals/judge.test.ts :: counts the cells both answered, per criterion and overall"
       - "test: qa/src/evals/judge.test.ts :: may gate only with at least 20 labelled cells"
+      - "test: qa/src/evals/judge.test.ts :: T53b (R31): a judge that says yes to everything is not a gate"
+      - "test: qa/src/evals/judge.test.ts :: a parent who said no to nothing leaves no kappa and no gate"
+      - "test: qa/src/evals/judge.test.ts :: kappa corrects agreement for chance"
       - "test: qa/src/evals/judge-report.test.ts :: shows the judge's yes rate and its agreement per criterion"
   - id: AC4
-    text: "a live judge run (Qwen) on the parent's labelled sheet: agreement reported; the judge gates only if ≥ 80 %"
+    text: "a live judge run (Qwen) on the parent's labelled sheet: agreement reported; the judge gates only if usable (AC3). Result: 84.1 % agreement but kappa −0.08 and 0 of 5 noes caught, so report only"
     kind: eval
-    evidence: []
+    evidence:
+      - "eval: qa/evidence/logs/T53b-judge-live-replay.txt"
+      - "eval: qa/evals/practice/judge-live-20261212-220f040-qwen-low.replies.json"
   - id: H1
     text: "the parent labels qa/evals/practice/labels.yaml (H2: 22 items, 88 yes/no answers) and reviews the rubric (harness since QD14)"
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-12 labelled the 88 cells (H2) and reviewed the judge result; chose the stricter gate (kappa ≥ 0.4, half the noes caught, judge report-only) and T53d for rubric E3 / the explain method, in session (labelled and ran)"
