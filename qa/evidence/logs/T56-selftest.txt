@@ -1,0 +1,23 @@
+commit: d2c6595943a4c50b6c71c1674c6ace825028b771
+dirty: false
+at: 2026-12-12T05:14:18.336Z
+command: npm run -s verify:selftest
+exit: 0
+---
+selftest: compare-flip … caught
+selftest: explain-twice … caught
+selftest: pagefor-revert … caught
+selftest: test-live-data … caught
+selftest: unmapped-route … caught
+
+| Seed | Bug | Must fail at | Result | Why |
+|---|---|---|---|---|
+| compare-flip | the calculator says ">" where the answer is "<" (flipped comparison in truthOf) | test | caught | test failed and named src/verify.test.ts > truthOf > compare: 9 ○ 6+4 is < |
+| explain-twice | confirming a reading starts a second paid explain call, because n is part of the explain key (R11) | test | caught | test failed and named exKey ignores n |
+| pagefor-revert | App calls each page as a function again, so its hooks run inside App (R1, D13: the pageFor fix reverted) | checks | caught | checks failed and named C4 web/src/App.tsx |
+| test-live-data | a route test builds its server from loadConfig({}), whose dataDir is the live child data (R2, D17) | checks | caught | checks failed and named C3 backend/src/routes/explain.test.ts |
+| unmapped-route | a new /api route lands that no journey drives and the verification map does not name (QD6) | checks | caught | checks failed and named C6 backend/src/routes/explain.ts, /api/explain/count is not in the verification map |
+
+# selftest: PASS (5 of 5 seeded bugs caught) at d2c6595
+
+reports: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/selftest/20261212-050616-d2c6595
