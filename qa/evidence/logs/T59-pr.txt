@@ -1,0 +1,7 @@
+commit: 3014dec7796488e1240aa7aeb9b12fbaa102d2c0
+dirty: false
+at: 2026-12-12T10:51:37.450Z
+command: env -u GH_TOKEN -u GITHUB_TOKEN gh pr view 3 --repo snowshine0216/tutor-app --json number,state,isDraft,baseRefName,headRefName,url --jq 'if .state == "OPEN" and .baseRefName == "main" and .headRefName == "snowshine0216/agent-verification" then . else error("Unexpected PR state or refs") end'
+exit: 0
+---
+{"baseRefName":"main","headRefName":"snowshine0216/agent-verification","isDraft":true,"number":3,"state":"OPEN","url":"https://github.com/snowshine0216/tutor-app/pull/3"}
