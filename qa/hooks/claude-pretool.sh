@@ -4,10 +4,10 @@
 root="${CLAUDE_PROJECT_DIR:-.}"
 tsx="$root/node_modules/.bin/tsx"
 if [ ! -x "$tsx" ]; then
-  input=$(cat)
-  case "$input" in
-    *'"command":"npm install'*|*'"command":"npm ci'*) exit 0 ;;
-  esac
+  if node -e '
+    const { tool_name, tool_input } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+    process.exit(tool_name === "Bash" && ["npm install", "npm ci"].includes(tool_input?.command) ? 0 : 2);
+  '; then exit 0; fi
   echo "qa guard hook: $tsx is missing, so every tool call is blocked. Run npm install first." >&2
   exit 2
 fi

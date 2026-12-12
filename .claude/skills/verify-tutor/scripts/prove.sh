@@ -6,8 +6,9 @@ ROOT=$(git rev-parse --show-toplevel)
 HERE=$(cd "$(dirname "$0")" && pwd)
 GREP=${1:-J1}
 OUT="$ROOT/qa/runs/$(date -u +%Y%m%d-%H%M%S)-$(git -C "$ROOT" rev-parse --short=7 HEAD)-e2e"
-trap '"$HERE/cleanup.sh" >/dev/null 2>&1 || true' EXIT
+export QA_OWNER=$(node -p 'crypto.randomUUID()')
 "$HERE/launch.sh"
+trap '"$HERE/cleanup.sh" >/dev/null 2>&1 || true' EXIT
 "$HERE/doctor.sh"
 (cd "$ROOT" && QA_REUSE=1 QA_E2E_OUT="$OUT" npm run -s verify:e2e -w @tutor/qa -- --grep "$GREP")
 trap - EXIT

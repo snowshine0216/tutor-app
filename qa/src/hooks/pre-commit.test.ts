@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -44,4 +45,18 @@ describe('pre-commit (the real hook on a staged index)', () => {
     expect(r.stderr).toBe('');
     expect(r.status).toBe(0);
   });
+});
+
+it.each([['staged', 0], ['unstaged', 1]])('T57 X3-13: validates %s bytes against the indexed generator', (bytes, status) => {
+  const generator = 'qa/fixtures/make-images.py';
+  const script = (text: string) => `import sys, pathlib\n(pathlib.Path(sys.argv[2]) / "test.png").write_text("${text}")\n`;
+  const sha256 = createHash('sha256').update(bytes).digest('hex');
+  const dir = repoWith({
+    [generator]: script('staged'),
+    'qa/fixtures/images/test.png': bytes,
+    'qa/fixtures/images/MANIFEST.json': JSON.stringify({ images: [{ file: 'test.png', sha256 }] }),
+  });
+  writeFileSync(join(dir, generator), script('unstaged'));
+  const r = runHook(dir);
+  expect(r.status, r.stderr).toBe(status);
 });

@@ -24,7 +24,9 @@ const regenerate = (dir: string, generator: string | undefined): [string, string
   if (!generator) return [];
   const out = mkdtempSync(join(tmpdir(), 'qa-regen-'));
   try {
-    const r = spawnSync('python3', [generator, '--out', out], { encoding: 'utf8' });
+    const indexed = staged(generator);
+    if (indexed.status !== 0) return [];
+    const r = spawnSync('python3', ['-', '--out', out], { input: indexed.stdout, cwd: out, encoding: 'utf8' });
     if (r.status !== 0) { console.error(`pre-commit: ${generator} failed: ${(r.stderr ?? '').slice(-300)}`); return []; }
     return readdirSync(out).filter((f) => MEDIA.test(f)).map((f) => [`${dir}/${f}`, sha(readFileSync(join(out, f)))]);
   } finally { rmSync(out, { recursive: true, force: true }); }
