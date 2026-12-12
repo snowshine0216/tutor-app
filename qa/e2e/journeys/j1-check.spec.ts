@@ -45,8 +45,12 @@ test('J1 child checks a math sheet: confirm the unsure reading, see the marks, h
   });
 
   await step(page, info, 5, 'explanation', async () => {
+    const spoken = page.waitForResponse((r) => r.url().endsWith('/api/speak') && r.request().method() === 'POST', { timeout: 5000 });
     await page.locator('.it.bad').getByRole('button', { name: '听讲解' }).click();
     await expect(page.locator('.it.bad .ex')).toContainText('凑成 10');
+    const audio = await spoken;
+    expect(audio.status()).toBe(200);
+    expect((await audio.body()).length).toBeGreaterThan(0);
   });
 
   expect(errors).toEqual([]);

@@ -38,8 +38,12 @@ test('J6 语文 check: 怎么拼 spells dà, 怎么写 draws 田 stroke by strok
   });
 
   await step(page, info, 4, 'explanation', async () => {
+    const spoken = page.waitForResponse((r) => r.url().endsWith('/api/speak') && r.request().method() === 'POST', { timeout: 5000 });
     await char.getByRole('button', { name: '听讲解' }).click();
     await expect(char.locator('.ex').last()).toContainText('中间是一个“十”');
+    const audio = await spoken;
+    expect(audio.status()).toBe(200);
+    expect((await audio.body()).length).toBeGreaterThan(0);
   });
 
   expect(errors).toEqual([]);
