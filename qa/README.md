@@ -8,7 +8,8 @@ Spec: `docs/SPEC-qa.md`. Reasoning behind every rule: `docs/qa/concepts.md`.
 npm run verify      # repo checks → typecheck → test → mutate → build → journeys; writes qa/runs/<time>-<sha>/report.{json,md}
 ```
 
-The journeys (J1–J9, about 30 s) run on the fake-mode server in installed Chrome. Their screenshots, videos and traces go
+J3 uses Poppler (`pdfinfo` and `pdftotext`, installed with `brew install poppler`) to verify both A4 pages and their contents.
+The journeys (J1–J10, about 30 s) run on the fake-mode server in installed Chrome. Their screenshots, videos and traces go
 into the run's `e2e/` folder, and `report.md` links them per journey. Port 8788 must be free (stop a `launch.sh` instance first).
 Check C6 fails when a nav tab or an `/api` / `/ws` route is missing from `.claude/skills/verify-tutor/features/README.md`.
 
@@ -55,19 +56,18 @@ Reports of the real set quote her homework: they stay in `qa/runs/` (git-ignored
 
 ## Independent review (docs/SPEC-qa.md Rule 3)
 
+The parent suspended external reviews on 2026-12-12 (T57 C4-7). Keep prompts local. The read-only sandbox
+can read files outside the prompt, including family data. Resume only after verifying stronger filesystem isolation.
+
 ```
-npm run review:codex                          # Codex reviews origin/main...HEAD → qa/reviews/<branch>-codex.md
-npm run review:codex -- <base> --out qa/reviews/T54-codex.md   # a narrower range (a task's commits)
-npm run review:codex -- --prompt-only > prompt.md   # the same prompt, for a fresh-context Claude reviewer
+npm run review:codex -- --prompt-only > qa/runs/prompt.md
 ```
 
 The brief `prompts/review.md` is written once and used verbatim by both reviewers. The prompt is the brief plus the
 range's task entries from `tasks/`, their `qa/evidence/*.yaml`, the latest verify report, the CLAUDE.md
 non-negotiables and the diff; never the builder's summary. Recorded model replies, captured logs and lockfiles are
 named, not sent. The script refuses the whole range, sending nothing, if it changes a photo, recording or PDF outside
-the synthetic folders, the DB, `backend/data`, `.env`, binary bytes, a pasted image or a key-like line. Codex runs in
-an empty temp folder with a read-only sandbox and is told to use the prompt alone; its sandbox can still read the
-disk, so the brief is what keeps it off the repository.
+the synthetic folders, the DB, `backend/data`, `.env`, binary bytes, a pasted image or a key-like line.
 
 ## Mutation testing (docs/SPEC-qa.md Rule 3.3)
 

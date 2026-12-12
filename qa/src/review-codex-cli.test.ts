@@ -50,7 +50,17 @@ const review = (repo: string, ...args: string[]) => reviewWith(repo, {}, ...args
 const reviewWith = (repo: string, extra: Record<string, string>, ...args: string[]) => {
   const mark = join(repo, '.stub-called');
   const prompt = join(repo, '.stub-prompt');
-  const r = spawnSync(TSX, [CLI, ...args], {
+  const entry = extra.LOCAL_REVIEW ? join(repo, 'offline.mts') : CLI;
+  if (extra.LOCAL_REVIEW) put(repo, 'offline.mts', `
+    import { reviewLocally } from '${CLI}';
+    import { execFileSync } from 'node:child_process';
+    import { readFileSync } from 'node:fs';
+    reviewLocally((input) => {
+      execFileSync(process.env.CODEX_BIN, ['-o', 'stub-reply'], { input });
+      return { tool: 'stub', reply: readFileSync('stub-reply', 'utf8') };
+    });
+  `);
+  const r = spawnSync(TSX, [entry, ...args], {
     cwd: repo, encoding: 'utf8',
     env: { ...process.env, CODEX_BIN: stub(repo), STUB_MARK: mark, STUB_PROMPT: prompt, ...extra },
   });
@@ -102,7 +112,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     put(repo, 'qa/reviews/archive/keep.md', 'x');
     put(repo, 'qa/reviews-copy/t.md', 'SENTINEL');
     const hook = `rm -rf '${join(repo, 'qa/reviews/archive')}' && ln -s '${join(repo, 'qa/reviews-copy')}' '${join(repo, 'qa/reviews/archive')}'`;
-    const r = reviewWith(repo, { STUB_HOOK: hook }, 'HEAD~1', '--out', 'qa/reviews/archive/t.md');
+    const r = reviewWith(repo, { LOCAL_REVIEW: '1', STUB_HOOK: hook }, 'HEAD~1', '--out', 'qa/reviews/archive/t.md');
     expect(r.status).toBe(2);
     expect(readFileSync(join(repo, 'qa/reviews-copy/t.md'), 'utf8')).toBe('SENTINEL');
   }, 30000);
@@ -145,7 +155,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     writeFileSync(target, 'DB BYTES');
     mkdirSync(join(repo, 'qa/reviews'), { recursive: true });
     linkSync(target, join(repo, 'qa/reviews/t.md'));
-    const r = review(repo, 'HEAD~1', '--out', 'qa/reviews/t.md');
+    const r = reviewWith(repo, { LOCAL_REVIEW: '1' }, 'HEAD~1', '--out', 'qa/reviews/t.md');
     expect(r.status, r.out).toBe(0);
     expect(readFileSync(target, 'utf8')).toBe('DB BYTES');
     expect(readFileSync(join(repo, 'qa/reviews/t.md'), 'utf8')).toContain('Verdict: OK — stub.');
@@ -168,7 +178,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     const repo = makeRepo();
     put(repo, 'src/a.ts', 'export const a = 2;\n');
     commit(repo, 'feat(x): T1 change a');
-    const r = review(repo, 'HEAD~1', '--out', 'qa/reviews/t.md');
+    const r = reviewWith(repo, { LOCAL_REVIEW: '1' }, 'HEAD~1', '--out', 'qa/reviews/t.md');
     expect(r.status, r.out).toBe(0);
     expect(r.called).toBe(true);
     ['# BRIEF', 'RULE ONE', '| R1 | x |', 'TASK ONE AC', '+export const a = 2;'].forEach((s) => expect(r.sent).toContain(s));
@@ -244,4 +254,14 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     expect(r.called).toBe(false);
     expect(readFileSync(target, 'utf8')).toBe('DB BYTES');
   }, 30000);
+});
+
+it('T57 C4-7: external reviews are suspended even with CODEX_BIN set', () => {
+  const repo = makeRepo();
+  put(repo, 'src/a.ts', 'export const a = 2;\n');
+  commit(repo, 'feat(x): T1 change a');
+  const r = review(repo, 'HEAD~1');
+  expect(r.called).toBe(false);
+  expect(r.status).toBe(2);
+  expect(r.out).toContain('external reviews are suspended');
 });

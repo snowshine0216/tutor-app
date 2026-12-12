@@ -1,15 +1,12 @@
-// I/O edge of `npm run review:codex -- [base] …`: collect the range's diff, ACs, evidence and verify report, refuse
-// anything private (review-codex.ts), and run `codex exec` with the brief in an empty temp folder, so the reply comes
-// from the prompt alone. Writes qa/reviews/<branch>-codex.md (or --out). --prompt-only prints the prompt instead, for
-// the fresh-context Claude reviewer.
+// Prepare a screened prompt locally. T57 C4-7 suspends external launches pending filesystem isolation.
 // T54 Codex review: renames are split (#1), paths are read raw (-z, #5) and literal (#8), every git output is complete
 // (#7), the task entries come from the reviewed head (#9), the final prompt is screened (#3), --out is no symlink (#10).
 // Round 2: prefixes are forced (#4), synthetic media must be in their MANIFEST at head (#3), the save is a rename (#8, #9).
 // Round 3: a file renamed from a withheld path stays withheld (#5), a missing task entry is named (#6), the folder is checked again before the save (#7).
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { lstatSync, mkdirSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { dirname, join, sep } from 'node:path';
 import { isSyntheticPath, manifestEntries } from './guard';
 import { tasksIn } from './merge';
@@ -105,32 +102,26 @@ if (opts.promptOnly) {
   process.exit(0);
 }
 
-// `codex` on PATH can be a broken npm shim; CODEX_BIN, then PATH, then the standalone install.
-const codex = [process.env.CODEX_BIN, 'codex', join(homedir(), '.local', 'bin', 'codex')]
-  .filter((c): c is string => Boolean(c)).find((c) => run(c, ['--version']).status === 0)
-  ?? die('codex not found or not working: install it or set CODEX_BIN');
-const tool = run(codex, ['--version']).stdout.trim();
+// Only an explicitly supplied in-process reviewer can exercise the save path in offline integration tests.
+// There is no CLI option or environment variable for turning an external provider back on.
+if (fileURLToPath(import.meta.url) === process.argv[1]) {
+  die('review:codex: external reviews are suspended pending stronger isolation. Use --prompt-only locally.', 2);
+}
 
-const work = mkdtempSync(join(tmpdir(), 'review-codex-'));
-const replyFile = join(work, 'reply.md');
-console.error(`review:codex: ${rangeText}, prompt ${promptKb} KB, ${withheld.length} withheld; running ${tool} in an empty folder…`);
-const res = spawnSync(codex, ['exec', '--skip-git-repo-check', '--ephemeral', '-s', 'read-only', '-C', work, '-o', replyFile, '-'],
-  { input: prompt, encoding: 'utf8', stdio: ['pipe', 'ignore', 'inherit'], timeout: 45 * 60 * 1000 });
-const reply = res.status === 0 ? (() => { try { return readFileSync(replyFile, 'utf8'); } catch { return ''; } })() : '';
-rmSync(work, { recursive: true, force: true });
-if (res.status !== 0) die(`codex exec failed (exit ${res.status ?? res.signal}); nothing saved`);
-
-const doc = (() => {
-  try {
-    return reviewDocument({
-      range: rangeText, branch: git('rev-parse', '--abbrev-ref', 'HEAD').trim(), tool, at: new Date().toISOString(),
-      briefSha: createHash('sha256').update(brief).digest('hex').slice(0, 12), tasks, promptKb, withheld: withheld.length, reply,
-    });
-  } catch (e) { return die((e as Error).message); }
-})();
-// A rename replaces the directory entry: it never writes through a hard link or a symlink swapped in meanwhile.
-checkOut();
-const tmp = `${outPath}.${process.pid}.tmp`;
-writeFileSync(tmp, doc, { flag: 'wx' });
-renameSync(tmp, outPath);
-console.log(`review:codex: saved ${out}`);
+export const reviewLocally = (reviewer: (prompt: string) => { reply: string; tool: string }) => {
+  const { reply, tool } = reviewer(prompt);
+  const doc = (() => {
+    try {
+      return reviewDocument({
+        range: rangeText, branch: git('rev-parse', '--abbrev-ref', 'HEAD').trim(), tool, at: new Date().toISOString(),
+        briefSha: createHash('sha256').update(brief).digest('hex').slice(0, 12), tasks, promptKb, withheld: withheld.length, reply,
+      });
+    } catch (e) { return die((e as Error).message); }
+  })();
+  // A rename replaces the directory entry: it never writes through a hard link or a symlink swapped in meanwhile.
+  checkOut();
+  const tmp = `${outPath}.${process.pid}.tmp`;
+  writeFileSync(tmp, doc, { flag: 'wx' });
+  renameSync(tmp, outPath);
+  console.log(`review:codex: saved ${out}`);
+};
