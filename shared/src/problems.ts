@@ -1,5 +1,6 @@
 // One problem = all steps (算式 / 答 …) of one printed question. Steps share n.
-import { itemStatus } from './verify';
+import { answerKeyMatch, itemStatus } from './verify';
+import { isHelpQuestion } from './help';
 import type { GradedItem, Subject } from './types';
 
 export type Problem = {
@@ -46,9 +47,17 @@ export type AttemptInput = {
   correct: string; right: boolean; err: string; level?: number; worksheetId?: string;
 };
 
+const submittedAnswer = (it: GradedItem) => Boolean(it.student_answer.trim())
+  && (answerKeyMatch(it.student_answer, it.correct_answer) || !isHelpQuestion(it.student_answer));
+
+// A photo can be a question for the tutor. Only problems containing a submitted answer count.
+// Incomplete multi-step work retains its written steps and the remaining blanks.
+const answeredItems = (items: readonly GradedItem[]) => groupSteps(items)
+  .filter((steps) => steps.some(submittedAnswer)).flat();
+
 // One attempt per problem, not per step.
 export const homeworkAttempts = (r: { worksheetId: string; subject: Subject; title: string; items: readonly GradedItem[] }): AttemptInput[] =>
-  problemsOf(r.items).map((p) => ({
+  problemsOf(answeredItems(r.items)).map((p) => ({
     source: 'homework', subject: r.subject, skill: p.skill || r.title, question: p.question, student: p.student,
     correct: p.correct, right: p.right, err: p.err, worksheetId: r.worksheetId,
   }));

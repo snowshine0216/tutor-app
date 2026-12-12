@@ -63,6 +63,12 @@ export const Practice = () => {
     const it = set.items[st.i];
     const r = judge(st, set.items, value);
     if (r.outcome === 'blank') return;
+    if (r.outcome === 'help') {
+      const text = hintOf(it, set.subject, lang) || (lang === 'en' ? 'Let’s look at the question together.' : '我们一起看看题目。');
+      setFeedback({ kind: 'help', text });
+      tutor.say(text, { speak: true, lang: lessonLang(set) });
+      return;
+    }
     setSt(r.state);
     if (r.state.answered) void saveAttempts([practiceAttempt(set, it, value, r.state, lang)]).catch(() => undefined);
     const L = lessonLang(set);

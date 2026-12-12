@@ -3,7 +3,7 @@ import type { PracticeItem } from '@tutor/shared';
 import { t, type Lang } from '../i18n';
 import { qSub, qText, type PState, type Subject } from './view';
 
-export type Feedback = { kind: 'ok' | 'bad'; text: string } | null;
+export type Feedback = { kind: 'ok' | 'bad' | 'help'; text: string } | null;
 
 type Props = {
   it: PracticeItem; st: PState; total: number; subject: Subject; lang: Lang; feedback: Feedback;

@@ -1,0 +1,21 @@
+# J15 Help questions and answer history
+
+A parent or child can ask about a photo, or ask for a hint while practising, without adding an incorrect answer to the dashboard. Confirmed written homework answers and submitted practice answers still count.
+
+## Sub-features
+
+- `j15-unanswered` clears the five readings on a synthetic homework photo, confirms them, and checks there are no attempt writes or changes to the summary.
+- `j15-typed-help` asks how to solve a practice question twice and sees help while the question remains unanswered.
+- `j15-answer-after-help` submits the real answer and verifies it is saved as right on the first try.
+
+## Driving it with Playwright
+
+Run `npm run verify:e2e -- --grep 'J15 '` on the isolated fake server. Each action is captured as a step screenshot, video and trace. The journey uses the real form controls, `/api/attempts` writes and `/api/summary` statistics. It collects console errors.
+
+1. `unanswered-photo` uses sheet-1.png and removes the recognized answers through the visible confirmation fields.
+2. `typed-help` opens practice and submits 这题怎么做？ twice without consuming a try.
+3. `answer-after-help` submits 10 and checks a single correct practice attempt.
+
+## Other evidence
+
+Shared tests cover the screenshot's blank matching question, question-shaped answer keys, actual wrong answers and incomplete multi-step homework. Voice runner tests cover a question-only photo followed by a help request and session flush. J11 covers typed and voice follow-up from the photo reader without assessment.

@@ -161,3 +161,13 @@ it('recalls exact right-side options across turns and drops them when the sheet 
   await tools.run([call('check_homework')]);
   expect((await tools.run([call('read_options')]))[0].output).toMatchObject({ rightOptions: [] });
 });
+
+it('flushing a question-only photo never saves its unanswered matching items', async () => {
+  const h = harness({ ok: true, sheet: { worksheetId: 'matching-help', subject: 'english', title: 'Matching', items: [
+    { question: 'blocks — match the word to its meaning', student_answer: '', correct_answer: 'h', is_correct: false, check: { kind: 'none' } },
+  ] } });
+  await h.tools.run([call('check_homework')]);
+  await h.tools.run([call('record_attempt', { source: 'homework', id: 1, answer: 'blocks 是什么意思？' })]);
+  h.tools.flush();
+  expect(h.saved).toEqual([]);
+});
