@@ -235,6 +235,13 @@ describe('T54 Codex review round 3', () => {
     expect(refusals(['c.ts'], fileDiff('c.ts', ['const headers = { token: accessTokenFromHeader };', 'secret = loadTheSecretFromVault(path);']))).toEqual([]);
   });
 
+  it('T57 (C4-4): identifiers with digits are not keys either: a code statement ending in ; and a SCREAMING_SNAKE constant', () => {
+    expect(refusals(['c.ts'], fileDiff('c.ts', ['const secret = hmacSha256OfPayloadBody;', 'const t = { token: TOKEN_REFRESH_INTERVAL_MS_30 };']))).toEqual([]);
+    expect(refusals(['c.env'], fileDiff('c.env', [`TOKEN=${'Ab3x'.repeat(6)}`]))).toHaveLength(1);
+    expect(refusals(['c.yaml'], fileDiff('c.yaml', [`secret: ${'k9Q'.repeat(8)}`]))).toHaveLength(1);
+    expect(refusals(['c.yaml'], fileDiff('c.yaml', [`token: ghp_${'A1b2'.repeat(8)}`]))).toHaveLength(1);
+  });
+
   it('r3 #4: invalid UTF-8 shown as text (decoded to U+FFFD) is refused', () => {
     expect(refusals(['blob.bin'], fileDiff('blob.bin', ['ab\uFFFDcd']))).toEqual([expect.stringContaining('UTF-8')]);
   });

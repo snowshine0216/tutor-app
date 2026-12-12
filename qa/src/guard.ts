@@ -60,7 +60,8 @@ export const KEY_VALUE = /\bsk-[A-Za-z0-9_-]{20,}|(API_KEY|TOKEN|SECRET)['"]?\s*
 // Round 2 #2: a lowercase name counts when its value is a quoted opaque string, so code like `token = makeToken()` does not.
 export const QUOTED_KEY = /(?:api[_-]?key|secret|token)['"]?\s*[=:]\s*['"][A-Za-z0-9_-]{16,}['"]/i;
 // Round 3 #1: unquoted too (YAML), when the value mixes letters and digits, so identifiers like accessTokenFromHeader do not.
-export const BARE_KEY = /(?:api[_-]?key|secret|token)['"]?\s*[=:]\s*(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}(?![A-Za-z0-9_(-])/i;
+// A SCREAMING_SNAKE constant and a code identifier followed by `;` are names, not values (T57 C4-4).
+export const BARE_KEY = /(?:api[_-]?key|secret|token)['"]?\s*[=:]\s*(?!(?-i:[A-Z0-9]+(?:_[A-Z0-9]+)+)(?![A-Za-z0-9_-]))(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}(?![A-Za-z0-9_(;-])/i;
 export const looksLikeKey = (text: string) => KEY_VALUE.test(text) || QUOTED_KEY.test(text) || BARE_KEY.test(text);
 const LEDGER_ROW = /^\|\s*(R\d+)\s*\|/;
 const rowId = (line: Line) => line.text.match(LEDGER_ROW)?.[1];
