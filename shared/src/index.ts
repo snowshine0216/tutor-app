@@ -8,3 +8,4 @@ export * from './pinyin';
 export * from './items';
 export * from './hint';
 export * from './lab-rows';
+export * from './learning';

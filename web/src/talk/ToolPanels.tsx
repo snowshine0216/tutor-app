@@ -16,7 +16,7 @@ export const gradeForTool = async (f: File): Promise<PhotoReply> => {
   try {
     const p = await shrinkPhoto(f);
     const r = await gradePhoto({ image: p.base64, mime: p.mime, subject: 'auto' });
-    return { ok: true, sheet: { worksheetId: r.worksheetId, subject: r.subject, title: r.title, items: r.items, skipped: r.skipped ?? [] } };
+    return { ok: true, sheet: { worksheetId: r.worksheetId, subject: r.subject, title: r.title, rightOptions: r.rightOptions, items: r.items, skipped: r.skipped ?? [] } };
   } catch (e) {
     return { ok: false, reason: (e as Error).message || '批改失败' };
   }
@@ -44,6 +44,8 @@ const multiStep = (items: readonly GradedItem[], it: GradedItem) => Boolean(it.p
 export const SheetView = ({ sheet }: { sheet: NonNullable<ToolView['sheet']> }) => (
   <div className="talk-panel">
     <h3>{sheet.title || '作业'}</h3>
+    {sheet.rightOptions?.length ? <details><summary>右边的选项</summary>
+      {sheet.rightOptions.map((line, i) => <div key={i}>{line}</div>)}</details> : null}
     <ol className="talk-list">
       {sheet.items.map((it, i) => {
         const unsure = sheet.pending.includes(i + 1);

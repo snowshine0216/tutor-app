@@ -9,10 +9,12 @@ import { Check } from './pages/Check';
 import { Practice } from './pages/Practice';
 import { Dashboard } from './pages/Dashboard';
 import { Trace } from './pages/Trace';
+import { Knowledge } from './pages/Knowledge';
+import { Read } from './pages/Read';
 import { Talk } from './pages/Talk';
 import { useTutor } from './tutor';
 
-const PAGES: Record<string, () => React.JSX.Element | null> = { '/parent/lab': Lab, '/parent/settings': Settings, '/parent/costs': Costs, '/check': Check, '/practice': Practice, '/parent/dashboard': Dashboard, '/parent/trace': Trace, '/talk': Talk };
+const PAGES: Record<string, () => React.JSX.Element | null> = { '/read': Read, '/parent/knowledge': Knowledge, '/parent/lab': Lab, '/parent/settings': Settings, '/parent/costs': Costs, '/check': Check, '/practice': Practice, '/parent/dashboard': Dashboard, '/parent/trace': Trace, '/talk': Talk };
 
 const TabLink = ({ to, label }: { to: string; label: string }) => (
   <NavLink to={to} role="tab" className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>{label}</NavLink>

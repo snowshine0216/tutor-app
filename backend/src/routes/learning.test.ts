@@ -1,0 +1,73 @@
+import { it, expect } from 'vitest';
+import { buildServer } from '../server';
+import { testConfig } from '../test-config';
+import { openDb } from '../store/db';
+import { fakeProvider } from '../brain/fake';
+
+const setup = async (replies: string[]) => {
+  const db = openDb(':memory:');
+  const provider = fakeProvider(replies);
+  const app = await buildServer({ db, config: testConfig({}), pickBrain: () => ({ missing: 'X' }),
+    brainFor: () => ({ provider, effort: 'off' }) });
+  const post = (url: string, payload: object) => app.inject({ method: 'POST', url, payload });
+  return { db, provider, app, post };
+};
+
+const entry = { subject: 'math', topic: '凑十法', state: 'learned', note: '先摆十格框' };
+
+it('updates knowledge without changing accuracy and consults it before explaining', async () => {
+  const { db, provider, app, post } = await setup(['{"items":[{"i":0,"hint_zh":"先看十格框？"}]}']);
+  expect((await post('/api/knowledge', { ...entry, state: 'review' })).statusCode).toBe(200);
+  await post('/api/knowledge', entry);
+  await post('/api/knowledge', { ...entry, subject: 'english', topic: 'polite', note: 'another subject' });
+  expect((await app.inject('/api/knowledge')).json().entries).toHaveLength(2);
+  expect((await post('/api/knowledge', { ...entry, topic: ' ' })).statusCode).toBe(400);
+  expect((await post('/api/knowledge', { ...entry, state: 'unknown', suggested: true })).json().state).toBe('learned');
+  await post('/api/explain', { subject: 'math', worksheetId: 'x', items: [{ question: '8+4', student: '10', correct: '12' }] });
+  expect(provider.calls[0].prompt).toContain(entry.note);
+  expect(provider.calls[0].prompt).not.toContain('another subject');
+  expect(db.prepare('SELECT count(*) AS n FROM attempts').get()).toMatchObject({ n: 0 });
+  await app.close();
+  db.close();
+});
+
+const lesson = {
+  subject: 'english', sentence: 'Match the word.', keywords: [{ word: 'Match', meaning: '配对' }],
+  meaning: '把单词和意思连起来。', prompt: '你想先看哪个词？', options: ['h. toys you can build with', 'c. not kind'],
+};
+
+it('reads once, keeps printed choices and prior turns, and never records a help request as an attempt', async () => {
+  const { post, provider, db, app } = await setup([JSON.stringify(lesson), '{"reply":"build 是搭建。你会搭什么？"}']);
+  const result = await post('/api/read', { image: 'photo', focus: '第1题' });
+  expect(result.statusCode).toBe(200);
+  expect(result.json()).toMatchObject(lesson);
+  const { id } = result.json();
+  await post('/api/read/ask', { id, question: 'build 是什么意思？' });
+  await post('/api/read/ask', { id, question: '再举个例子' });
+  expect(provider.calls[0].prompt).toContain('第1题');
+  expect(provider.calls[2].images).toBeUndefined();
+  expect(provider.calls[2].prompt).toContain('h. toys you can build with');
+  expect(provider.calls[2].prompt).toContain('你会搭什么');
+  expect((await post('/api/read/ask', { id: 'other', question: 'hi' })).statusCode).toBe(404);
+  expect(db.prepare('SELECT count(*) AS n FROM attempts').get()).toMatchObject({ n: 0 });
+  await app.close();
+  db.close();
+});
+
+it('rejects an English explanation without keywords or a readable question', async () => {
+  const { post, app, db } = await setup([JSON.stringify({ ...lesson, keywords: [] })]);
+  expect((await post('/api/read', { image: 'photo' })).statusCode).toBe(502);
+  await app.close();
+  db.close();
+});
+
+it('retries a truncated matching lesson before showing it and reads the second option without solving', async () => {
+  const { post, app, db, provider } = await setup([JSON.stringify({ ...lesson, options: [], prompt: '你觉得它大概是' }), JSON.stringify(lesson)]);
+  const result = (await post('/api/read', { image: 'photo' })).json();
+  expect(result.options).toEqual(lesson.options);
+  const turn = await post('/api/read/ask', { id: result.id, question: '右边第二个选项是什么？' });
+  expect(turn.json().reply).toBe('c. not kind。你想先读哪个词？');
+  expect(provider.calls).toHaveLength(2);
+  await app.close();
+  db.close();
+});

@@ -16,8 +16,8 @@ export const parseRelay = (text: string): RelayMessage | null => {
 export type VoiceSocket = { send: (m: object) => void; sendAudio: (frame: Int16Array) => void; close: () => void };
 export type SocketHandlers = { message: (m: RelayMessage) => void; audio: (pcm: ArrayBuffer) => void; closed: () => void };
 
-export const openVoiceSocket = (h: SocketHandlers): VoiceSocket => {
-  const ws = new WebSocket(voiceUrl(location));
+export const openVoiceSocket = (h: SocketHandlers, reading?: string): VoiceSocket => {
+  const ws = new WebSocket(voiceUrl(location) + (reading ? '?reading=' + encodeURIComponent(reading) : ''));
   ws.binaryType = 'arraybuffer';
   ws.onmessage = (e) => {
     if (typeof e.data === 'string') { const m = parseRelay(e.data); if (m) h.message(m); }

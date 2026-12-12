@@ -40,4 +40,9 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
       kind: { type: 'string', enum: ['hanzi', 'word'], description: 'hanzi = 汉字，word = 英语单词' },
     }, ['text', 'kind']),
   },
+  {
+    name: 'read_options',
+    description: '回答当前照片右侧选项的问题之前，取回原文、字母和纸上的顺序，不用重拍。',
+    parameters: obj({}),
+  },
 ];

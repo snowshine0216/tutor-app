@@ -149,3 +149,15 @@ describe('voice tool runner', () => {
     expect(h.saved).toEqual([]);
   });
 });
+
+it('recalls exact right-side options across turns and drops them when the sheet changes', async () => {
+  const rightOptions = ['e. happy and smiling', 'h. toys you can build with', 'c. not kind'];
+  const photo = { ok: true, sheet: { ...sheet, rightOptions } };
+  const { tools } = harness(photo);
+  expect((await tools.run([call('check_homework')]))[0].output).toMatchObject({ rightOptions });
+  await tools.run([call('get_learner_summary')]);
+  expect((await tools.run([call('read_options')]))[0].output).toMatchObject({ rightOptions });
+  photo.sheet = { ...sheet, rightOptions: [] };
+  await tools.run([call('check_homework')]);
+  expect((await tools.run([call('read_options')]))[0].output).toMatchObject({ rightOptions: [] });
+});

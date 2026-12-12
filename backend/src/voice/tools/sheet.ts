@@ -5,7 +5,7 @@ import {
   type AttemptInput, type GradedItem, type Subject,
 } from '@tutor/shared';
 
-export type SheetInput = { worksheetId: string; subject: Subject; title: string; items: GradedItem[]; skipped?: string[] };
+export type SheetInput = { rightOptions?: string[]; worksheetId: string; subject: Subject; title: string; items: GradedItem[]; skipped?: string[] };
 export type Sheet = SheetInput & { skipped: string[]; confirmed: readonly number[] }; // ids are 1-based item positions
 
 export const newSheet = (g: SheetInput): Sheet => ({ ...g, items: g.items.map(verifyItem), skipped: g.skipped ?? [], confirmed: [] });
@@ -34,7 +34,7 @@ export const sheetForVoice = (s: Sheet) => {
     (pending.has(i + 1) ? { id: i + 1, question: it.question, read_as: readAs(it), status: 'needs_confirm' as const } : settled(it, i + 1, s.subject)));
   const count = (st: string) => items.filter((x) => x.status === st).length;
   return {
-    subject: s.subject, title: s.title,
+    subject: s.subject, title: s.title, rightOptions: s.rightOptions ?? [],
     counts: { right: count('right'), wrong: count('wrong'), blank: count('blank'), needs_confirm: pending.size },
     confirm_first: items.filter((x) => x.status === 'needs_confirm').map(({ id, question, read_as }) => ({ id, question, read_as })),
     items, skipped: s.skipped,
@@ -48,7 +48,7 @@ const isMath = (it: GradedItem) => truthOf(it.check) !== null;
 // A changed reading of a non-calculator item is compared with the answer key (no extra paid model call).
 const remark = (it: GradedItem, answer: string): GradedItem => {
   const next = verifyItem({ ...it, student_answer: answer });
-  if (answer === it.student_answer || isMath(next) || !answer) return next;
+  if (answer === it.student_answer || isMath(next) || next.check?.kind === 'match' || !answer) return next;
   const keyOk = answerKeyMatch(answer, it.correct_answer) && (it.check?.kind !== 'equation' || equationTrue(answer) !== false);
   return { ...next, is_correct: keyOk, error_type: keyOk ? '' : it.error_type || 'careless' };
 };
