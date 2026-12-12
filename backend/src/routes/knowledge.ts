@@ -1,3 +1,4 @@
+import { setLink, withStats } from '../memory/links';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { LEARNING_STATES, NOTE_LIMITS, SUBJECTS } from '@tutor/shared';
@@ -22,7 +23,15 @@ export const knowledgeRoutes = (app: FastifyInstance, { db }: AppDeps) => {
   app.get('/api/knowledge', async (req, reply) => {
     const parsed = query.safeParse(req.query);
     if (!parsed.success) return reply.code(400).send({ code: 'bad_request' });
-    return knowledgePage(db, parsed.data);
+    const page = knowledgePage(db, parsed.data);
+    return { ...page, entries: withStats(db, page.entries) };
+  });
+  app.post('/api/knowledge/link', async (req, reply) => {
+    const change = z.object({ attemptId: z.string().min(1), knowledgeId: id, linked: z.boolean() }).safeParse(req.body);
+    if (!change.success || !setLink(db, change.data.attemptId, change.data.knowledgeId, change.data.linked)) {
+      return reply.code(400).send({ code: 'invalid_link' });
+    }
+    return { saved: true };
   });
   app.post('/api/knowledge', async (req, reply) => {
     const parsed = body.safeParse(req.body);

@@ -41,4 +41,8 @@ export const MIGRATIONS: readonly string[] = [
      INSERT INTO knowledge_details(subject,topic,learnedOn)
        VALUES(new.subject,new.topic,date(new.updated/1000,'unixepoch','localtime'));
    END;`,
+  `CREATE TABLE IF NOT EXISTS knowledge_links (
+     attemptId TEXT REFERENCES attempts(id) ON DELETE CASCADE,
+     knowledgeId INTEGER REFERENCES knowledge_details(id) ON DELETE CASCADE,
+     linked INTEGER NOT NULL, PRIMARY KEY(attemptId,knowledgeId));`,
 ];

@@ -60,3 +60,39 @@ it('filters all 45 records before pagination by learning date', async () => {
     expect((await get('/api/knowledge?subject=english')).total).toBe(0);
   } finally { await close(); }
 });
+
+const answer = { source: 'practice', subject: 'math', skill: '认识图形', question: '三角形有几个角？', student: '4', correct: '3', right: false };
+it('links backfilled topics both ways and keeps suggestions and manual corrections distinct', async () => {
+  const { get, post, close } = await setup();
+  try {
+    await post({ attempts: [answer] }, '/api/attempts');
+    const first = (await post(record)).json();
+    const second = (await post({ ...record, topic: '三角形' })).json();
+    const other = (await post({ ...record, subject: 'english' })).json();
+    const [row] = (await get('/api/attempts')).rows;
+    expect(row.links).toMatchObject([{ id: first.id }]);
+    expect(row.suggestions).toMatchObject([{ id: second.id }]);
+    const toggle = (knowledgeId: number, linked: boolean) => post({ attemptId: row.id, knowledgeId, linked }, '/api/knowledge/link');
+    expect((await toggle(other.id, true)).statusCode).toBe(400);
+    expect((await toggle(second.id, true)).statusCode).toBe(200);
+    expect((await get('/api/attempts')).rows[0].links).toHaveLength(2);
+    await toggle(first.id, false);
+    expect((await get('/api/attempts?knowledgeId=' + first.id)).total).toBe(0);
+    await post({ ...record, id: second.id, topic: '数一数角' });
+    const entry = (await get('/api/knowledge?id=' + second.id)).entries[0];
+    expect(entry.stats).toMatchObject({ total: 1, wrong: 1, recent: [{ question: answer.question }] });
+    expect(entry.state).toBe('review');
+    expect((await get('/api/attempts')).rows[0].links).toMatchObject([{ id: second.id, topic: '数一数角' }]);
+  } finally { await close(); }
+});
+
+it('links generated practice to its original entry even with a different skill', async () => {
+  const { get, post, close } = await setup();
+  try {
+    const entry = (await post(record)).json();
+    const generated = { ...answer, skill: '知识库综合练习', knowledgeId: entry.id };
+    await post({ attempts: [generated, { ...generated, student: '3', right: true }] }, '/api/attempts');
+    expect((await get()).entries[0].stats).toMatchObject({ total: 2, wrong: 1 });
+    expect((await get('/api/attempts?knowledgeId=' + entry.id + '&result=wrong')).total).toBe(1);
+  } finally { await close(); }
+});

@@ -1,3 +1,4 @@
+import { forTopic, setLink, withTopics } from '../memory/links';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { SUBJECTS, TRANSFER_VARIANTS } from '@tutor/shared';
@@ -9,7 +10,7 @@ import { attemptHistory } from '../memory/history';
 import { sendError } from './grade';
 
 const attempt = z.object({
-  source: z.enum(['homework', 'practice']), subject: z.enum(SUBJECTS), skill: z.string().max(80),
+  knowledgeId: z.number().int().positive().optional(), source: z.enum(['homework', 'practice']), subject: z.enum(SUBJECTS), skill: z.string().max(80),
   question: z.string().max(600), student: z.string().max(200), correct: z.string().max(200), right: z.boolean(),
   err: z.string().max(20).default(''), level: z.number().int().min(0).max(10).optional(), worksheetId: z.string().max(80).optional(),
 });
@@ -17,7 +18,7 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const summaryQuery = z.object({ from: day.optional(), to: day.optional(), subject: z.enum(SUBJECTS).optional() });
 const historyQuery = summaryQuery.extend({
   source: z.enum(['homework', 'practice']).optional(), result: z.enum(['right', 'wrong']).optional(), skill: z.string().max(80).optional(),
-  variant: z.enum(TRANSFER_VARIANTS).optional(),
+  knowledgeId: z.coerce.number().int().positive().optional(), variant: z.enum(TRANSFER_VARIANTS).optional(),
   page: z.coerce.number().int().min(1).default(1), size: z.coerce.number().int().min(1).max(100).default(20),
 });
 const body = z.object({ attempts: z.array(attempt).min(1).max(50) });
@@ -26,8 +27,12 @@ export const memoryRoutes = (app: FastifyInstance, deps: AppDeps) => {
   app.post('/api/attempts', async (req, reply) => {
     try {
       const now = new Date();
-      const list = body.parse(req.body).attempts.map((a) => toAttempt(a, now, newId()));
+      const inputs = body.parse(req.body).attempts;
+      const list = inputs.map((a) => toAttempt(a, now, newId()));
       saveAttempts(deps.db, list);
+      inputs.forEach(({ knowledgeId }, i) => {
+        if (knowledgeId) setLink(deps.db, list[i].id, knowledgeId, true);
+      });
       return { saved: list.length };
     } catch (e) { return sendError(reply, e); }
   });
@@ -36,8 +41,10 @@ export const memoryRoutes = (app: FastifyInstance, deps: AppDeps) => {
   });
   app.get('/api/attempts', async (req, reply) => {
     try {
-      const { page, size, ...filter } = historyQuery.parse(req.query);
-      return attemptHistory(listAttempts(deps.db), filter, { page, size });
+      const { page, size, knowledgeId, ...filter } = historyQuery.parse(req.query);
+      const attempts = knowledgeId ? forTopic(deps.db, knowledgeId) : listAttempts(deps.db);
+      const history = attemptHistory(attempts, filter, { page, size });
+      return { ...history, rows: withTopics(deps.db, history.rows) };
     } catch (e) { return sendError(reply, e); }
   });
 };
