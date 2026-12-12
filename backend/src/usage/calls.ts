@@ -2,7 +2,7 @@
 import type { Db } from '../store/db';
 import { summaryOf, type TraceSummary } from '../trace/repo';
 
-export type CallFilter = { from?: string; to?: string; purpose?: string; model?: string; kind?: 'brain' | 'voice'; ok?: boolean };
+export type CallFilter = { from?: string; to?: string; purpose?: string; model?: string; kind?: 'brain' | 'voice' | 'video'; ok?: boolean };
 export type Paging = { page: number; size: number };
 export type CallPage = { rows: TraceSummary[]; total: number } & Paging;
 

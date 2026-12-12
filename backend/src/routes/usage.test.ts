@@ -49,3 +49,9 @@ describe('GET /api/usage/calls and /api/usage/facets (D34)', () => {
     expect((await (await setup()).inject({ method: 'GET', url: '/api/usage/facets' })).json()).toEqual({ models: ['deepseek-flash'], purposes: ['grade'] });
   });
 });
+
+it('can filter the cost ledger by optional video demonstrations', async () => {
+  const app = await setup();
+  expect((await app.inject('/api/usage/calls?kind=video')).json()).toMatchObject({ total: 0 });
+  await app.close();
+});

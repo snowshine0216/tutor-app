@@ -11,7 +11,7 @@ const summaryQuery = z.object({ period: z.enum(['today', '7d', 'month']).default
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const callsQuery = z.object({
   from: day.optional(), to: day.optional(), purpose: z.string().max(40).optional(), model: z.string().max(80).optional(),
-  kind: z.enum(['brain', 'voice']).optional(), ok: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+  kind: z.enum(['brain', 'voice', 'video']).optional(), ok: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
   page: z.coerce.number().int().min(1).default(1), size: z.coerce.number().int().min(1).max(100).default(20),
 });
 const recentQuery = z.object({ limit: z.coerce.number().int().min(1).max(500).default(50) });
