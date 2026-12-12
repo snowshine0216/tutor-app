@@ -62,6 +62,18 @@
         "STHeiti Medium.ttc",
         "Kaiti.ttc"
       ]
+    },
+    {
+      "file": "sheet-6.png",
+      "size": [
+        1000,
+        1350
+      ],
+      "sha256": "0927f7384d048d4bdf5d2c693e36b9659c6741070b9325e462d103a335a1b7b7",
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ]
     }
   ]
 }

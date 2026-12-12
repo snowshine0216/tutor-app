@@ -5,6 +5,8 @@ import { consoleErrors, pickPhoto, step } from './steps';
 
 test('J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation', async ({ page }, info) => {
   const errors = consoleErrors(page);
+  const saves: string[] = [];
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/attempts')) saves.push(r.url()); });
 
   await step(page, info, 1, 'check-page', async () => {
     await page.goto('/check');
@@ -27,6 +29,9 @@ test('J1 child checks a math sheet: confirm the unsure reading, see the marks, h
   });
 
   await step(page, info, 4, 'marks', async () => {
+    expect(saves).toEqual([]);
+    await expect(page.locator('.it.ok, .it.bad, .it.blank, .stamp, .mark[aria-label]')).toHaveCount(0);
+    await expect(page.locator('.it .mark')).toHaveText(['1', '2', '3', '4', '5']);
     const saving = page.waitForResponse((r) => r.url().endsWith('/api/attempts') && r.request().method() === 'POST');
     await page.getByRole('button', { name: '都对，开始批改' }).click();
     await expect(page.getByText('答对 4 / 5 题')).toBeVisible();

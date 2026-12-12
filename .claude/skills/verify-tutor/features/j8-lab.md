@@ -23,7 +23,7 @@ Preconditions:
 - Mac viewport. Spec: `qa/e2e/journeys/j8-lab.spec.ts`. Run: `npm run verify:e2e -- --grep J8`.
 
 - **Empty.** `/parent/lab` shows `标准答案（0）` and `还没有。识别一张照片后，在结果下面保存标准答案。`. `开始识别` is disabled.
-- **Compare.** Pick `sheet-1.png` (preview `作业照片预览`) and click `开始识别`. The heading reads `逐题对比（全部一致）`, and the summary has 2 rows, each `5 题，1 题需确认`.
+- **Compare.** Pick `sheet-6.png` (preview `作业照片预览`) and click `开始识别`. The heading reads `逐题对比（全部一致）`, and the summary has 2 rows, each `5 题，1 题需确认`.
 - **Standard answer.** Open `保存为标准答案`. `第 2 题孩子写的答案` is pre-filled `12`; change it to `13` and click `保存标准答案`. The page shows `标准答案（1）` and `数学 · 5 题`.
 - **Accuracy.** Click `用所选模型再测`. The summary shows `80%（4/5）`, and 准确率汇总 has 2 rows at `80%`.
 

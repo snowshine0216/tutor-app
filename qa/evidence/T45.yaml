@@ -1,7 +1,7 @@
 task: T45
 acs:
   - id: AC1
-    text: J2 is green with screenshots — she corrects the misread 12 to 13, the calculator marks it right (5/5), the explanation for the misread is not shown, the attempt is saved as 13
+    text: J2 is green with screenshots — she corrects the misread 12 to 13, the calculator marks it right (4/5, one other mistake remains), the explanation for the misread is not shown, the attempt is saved as 13
     kind: ui
     evidence:
       - "journey: J2 :: 2 corrected"
@@ -15,7 +15,7 @@ acs:
       - "journey: J3 :: 3 hint-after-wrong"
       - "journey: J3 :: 5 print"
   - id: AC3
-    text: the printed practice sheet is a 2-page A4 PDF (questions, then the answer key), checked by page count in J3; all four journeys pass with a clean console
+    text: the printed practice sheet is a 2-page A4 PDF (questions, then the answer key), checked by page size and extracted text in J3; all four journeys pass with a clean console
     kind: api
     evidence:
       - "log: qa/evidence/logs/T45-journeys.txt"

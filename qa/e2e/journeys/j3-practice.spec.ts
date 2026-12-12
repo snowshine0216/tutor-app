@@ -1,18 +1,17 @@
 // J3 Practice from the last mistakes (docs/SPEC-qa.md Rule 2; .claude/skills/verify-tutor/features/j3-practice.md):
 // check a sheet with a mistake → 练一练 makes 6 questions from it, easy → hard → she answers (one wrong first, then a
 // hint) → score → 打印练习卷 → a 2-page A4 sheet (questions, then the answer key for the parent).
+import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { consoleErrors, pickPhoto, step } from './steps';
 
-const ANSWERS = ['10', '10', '13', '13', '16', '14'];
+import { ANSWERS, printProblems } from '../practice-print';
 
 const answer = async (page: Page, value: string) => {
   await page.getByRole('textbox', { name: '在这里写答案' }).fill(value);
   await page.getByRole('button', { name: '检查', exact: true }).click();
 };
-
-const pdfPages = (pdf: Buffer): number => (pdf.toString('latin1').match(/\/Type\s*\/Page(?!s)/g) ?? []).length;
 
 test('J3 practice from the last mistakes: six questions easy to hard, a hint after a wrong answer, a 2-page A4 print', async ({ page }, info) => {
   const errors = consoleErrors(page);
@@ -71,7 +70,9 @@ test('J3 practice from the last mistakes: six questions easy to hard, a hint aft
     const path = info.outputPath('practice-sheet.pdf');
     writeFileSync(path, pdf);
     await info.attach('practice-sheet.pdf', { path, contentType: 'application/pdf' });
-    expect(pdfPages(pdf)).toBe(2); // the questions on one A4 page, the answer key on the next
+    const infoText = execFileSync('pdfinfo', ['-f', '1', '-l', '2', path], { encoding: 'utf8' });
+    const text = execFileSync('pdftotext', ['-layout', path, '-'], { encoding: 'utf8' });
+    expect(printProblems(infoText, text)).toEqual([]);
   });
 
   expect(errors).toEqual([]);

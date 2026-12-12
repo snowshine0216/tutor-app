@@ -23,7 +23,7 @@ test('J8 lab: compare two models on a photo, save the standard answer, re-run it
   });
 
   await step(page, info, 2, 'compared', async () => {
-    await pickPhoto(page, 'sheet-1.png');
+    await pickPhoto(page, 'sheet-6.png');
     await expect(page.getByRole('img', { name: '作业照片预览' })).toBeVisible();
     await page.getByRole('button', { name: '开始识别' }).click();
     await expect(page.getByRole('heading', { name: '逐题对比（全部一致）' })).toBeVisible();

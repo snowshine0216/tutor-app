@@ -16,6 +16,10 @@ export const consoleErrors = (page: Page): string[] => {
   const errors: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('response', (r) => {
+    const path = new URL(r.url()).pathname;
+    if (path.startsWith('/api/') && r.status() >= 400) errors.push(`HTTP ${r.status()} ${path}`);
+  });
   // net::ERR_ABORTED is the browser cancelling in-flight requests (fonts) when the journey navigates away: not an app error.
   page.on('requestfailed', (r) => {
     const why = r.failure()?.errorText ?? '';
