@@ -13,15 +13,15 @@ Status: **fixed** (commit), **fix** (to do, test-first), **parent** (a gate or p
 |---|---|---|
 | X12-2 | pre-commit read git's quoted names: a photo named `练习.jpg` passed S1 | fixed 11481dc (real hook in a throwaway repo) |
 | X12-1, C12-4 | `QA_REUSE=1` journeys accept any healthy server (could drive her app) | fixed 837ef38 (globalSetup: seeded child, never :8787) |
-| X3-1 | J8/J10 cleanup deletes every Lab fixture, even one it did not make | fix (delete only its own); the risk is gone with 837ef38 |
-| X4-1 | review screen and pre-commit miss `Authorization: Bearer <opaque key>` | fix |
-| X4-2 | a data-URL photo split over concatenated lines passes the image screen | fix (refuse the `data:image/…;base64,` prefix in the review screen) |
+| X3-1 | J8/J10 cleanup deletes every Lab fixture, even one it did not make | fixed (only its own; and 837ef38 means only the seeded server) |
+| X4-1 | review screen and pre-commit miss `Authorization: Bearer <opaque key>` | fixed f72c1c3 |
+| X4-2 | a data-URL photo split over concatenated lines passes the image screen | fixed f72c1c3 (a cut or line-ending prefix is refused, in both screens) |
 
 ## P1
 
 | Id | Finding | Status |
 |---|---|---|
-| C4-1 | R37 follow-up: `--output="<data>"` and `>\| "<data>"` are still blanked | fix |
+| C4-1 | R37 follow-up: `--output="<data>"` and `>\| "<data>"` are still blanked | fixed 5afdd42 (also `&>`, which was missed even unquoted) |
 | C3-1, X3-4 | silent-wrong-mark gate passes a run that measured no marks | fix |
 | C12-3, X12-6 | merge:safe merges a PR that names no task | fix (refuse); empty PR checks: parent |
 | C12-2, X12-7 | HARNESS omits `qa/e2e/`, `qa/fixtures/replies/`, the features README (QD14 says harness) | fix |
@@ -79,5 +79,5 @@ Status: **fixed** (commit), **fix** (to do, test-first), **parent** (a gate or p
 | C4-6 | HANDOFF stale | fix |
 | C4-7 | Codex's read-only sandbox can read the disk | parent (sign off on the risk, or a stricter sandbox) |
 | C4 (tests) | steps test does not pin mutate before build | fix |
-| C4 (question) | `ls <data> \| source /dev/stdin` | fix (source and `.` destroy in a pipe) |
+| C4 (question) | `ls <data> \| source /dev/stdin` | fixed 5afdd42 |
 | C4 (question) | selftest env could carry TUTOR_DATA_DIR | fix (strip it) |
