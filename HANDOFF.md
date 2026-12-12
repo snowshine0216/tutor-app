@@ -4,7 +4,7 @@
 
 - **QA harness through T58, 2026-12-12.** Work on `snowshine0216/agent-verification` in the walleye checkout.
   [Approved spec](docs/SPEC-qa.md) · [plan](tasks/plan-qa.md) · [tasks](tasks/todo-qa.md) · [review table](docs/qa/verification.md#t57-branch-review-and-verification-2026-12-12) · [all 70 findings](docs/qa/T57-triage.md).
-  The parent signed T55b H1, T56b H1 and T57 H1 on 2026-12-12. T55a H2 remains open for the PR. T58 H1 covers the scorecard rules and historical attribution.
+  The parent signed T55b H1, T56b H1 and T57 H1 on 2026-12-12. T55a H2 remains open for the PR. T58 H1 was signed on 2026-12-12.
 - **T58.** [Agent scorecard](docs/qa/scorecard.md) and [collection instructions](qa/README.md#agent-scorecard).
   The first run at `bebb3eb` passed 1,585 tests and 10 browser journeys. Run `npm run scorecard -- --check` to reproduce
   the report using Git and committed evidence. T43 and T48 failed on their first recorded attempts. The 137 observations

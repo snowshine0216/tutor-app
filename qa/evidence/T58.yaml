@@ -20,4 +20,5 @@ acs:
   - id: H1
     text: "The parent reviews the scorecard rules and historical finding attribution in qa/evidence/scorecard/history.yaml."
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-12 signed off T58 H1 in session on the scorecard rules and historical finding attribution"
