@@ -108,7 +108,7 @@ export const makeTools = (d: ToolDeps) => {
   };
 
   const record = (args: z.infer<typeof recordArgs>) => {
-    if (!matchesItem(args) && isHelpQuestion(args.answer)) return NOT_AN_ANSWER;
+    if (!args.answer.trim() || (!matchesItem(args) && isHelpQuestion(args.answer))) return NOT_AN_ANSWER;
     if (args.source === 'practice') {
       const r = answerPractice(practice, args.id, args.answer);
       practice = r.state;

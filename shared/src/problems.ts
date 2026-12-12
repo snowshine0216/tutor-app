@@ -53,7 +53,8 @@ const submittedAnswer = (it: GradedItem) => Boolean(it.student_answer.trim())
 // A photo can be a question for the tutor. Only problems containing a submitted answer count.
 // Incomplete multi-step work retains its written steps and the remaining blanks.
 const answeredItems = (items: readonly GradedItem[]) => groupSteps(items)
-  .filter((steps) => steps.some(submittedAnswer)).flat();
+  .filter((steps) => steps.some(submittedAnswer))
+  .flatMap((steps) => steps.filter((it) => !it.student_answer.trim() || submittedAnswer(it)));
 
 // One attempt per problem, not per step.
 export const homeworkAttempts = (r: { worksheetId: string; subject: Subject; title: string; items: readonly GradedItem[] }): AttemptInput[] =>

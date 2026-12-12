@@ -21,3 +21,8 @@ it('a submitted wrong answer is still saved alongside an unanswered question', (
 it('an incomplete multi-step problem keeps its actual submitted answer', () => {
   expect(attempts([item('8-3=5', { n: 1, part: '算式' }), item('', { n: 1, part: '答' })])).toHaveLength(1);
 });
+it('help written into one step is excluded while another submitted step is retained', () => {
+  const rows = attempts([item('8-3=5', { n: 1, part: '算式' }), item('这题怎么做？', { n: 1, part: '答' })]);
+  expect(rows).toHaveLength(1);
+  expect(rows[0].student).not.toContain('怎么做');
+});

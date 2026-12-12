@@ -171,3 +171,15 @@ it('flushing a question-only photo never saves its unanswered matching items', a
   h.tools.flush();
   expect(h.saved).toEqual([]);
 });
+
+it('a voice tool call without an answer consumes no practice tries or accuracy', async () => {
+  const h = harness();
+  await h.tools.run([call('make_practice', { skill: '加法' })]);
+  for (let i = 0; i < 2; i++) {
+    expect((await h.tools.run([call('record_attempt', { source: 'practice', id: 1, answer: ' ' })]))[0].output)
+      .toMatchObject({ not_an_answer: true });
+  }
+  expect(h.saved).toEqual([]);
+  await h.tools.run([call('record_attempt', { source: 'practice', id: 1, answer: '5' })]);
+  expect(h.saved.flat()).toEqual([expect.objectContaining({ right: true })]);
+});
