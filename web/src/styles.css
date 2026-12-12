@@ -51,7 +51,7 @@ main{max-width:1180px;margin:0 auto;padding:22px max(4vw,16px) 48px}
 table.grid{border-collapse:collapse;width:100%;background:var(--card);font-size:15px}
 .grid th,.grid td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
 .grid thead th{background:var(--paper);white-space:nowrap}
-.items td{min-width:12em}.items .q{color:var(--soft);font-size:14px}.items .read b{font-size:19px}
+.items td:has(.read){min-width:12em}.items th[scope=row]{white-space:nowrap}.items .q{color:var(--soft);font-size:14px}.items .read b{font-size:19px}
 .conf{display:inline-block;font-size:12px;border-radius:8px;padding:0 6px;margin-right:6px;background:var(--paper)}
 .conf.unsure{background:var(--warn);font-weight:700}
 tr.dis th,tr.dis td{box-shadow:inset 0 0 0 9999px color-mix(in srgb,var(--red) 10%,transparent)}
@@ -94,7 +94,7 @@ tr.failed td{color:var(--soft)}
 .seg button{border:0;background:none;min-height:44px;padding:4px 14px;cursor:pointer;font-weight:700}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .status{font-weight:700;color:var(--blue);margin:10px 0}
-.items{display:grid;gap:10px}
+div.items{display:grid;gap:10px}
 .it{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 16px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start}
 .mark{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:22px;color:#fff;background:var(--soft)}
 .it.ok .mark{background:var(--green)}.it.bad .mark{background:var(--red)}.it.bad{border-color:var(--red)}

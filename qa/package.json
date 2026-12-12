@@ -1,0 +1,35 @@
+{
+  "name": "@tutor/qa",
+  "private": true,
+  "version": "0.3.0",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "verify": "tsx src/verify.ts",
+    "verify:checks": "tsx src/checks/run.ts",
+    "scorecard": "tsx src/scorecard-cli.ts",
+    "verify:done": "tsx src/done.ts",
+    "verify:selftest": "tsx src/selftest-cli.ts",
+    "evidence:log": "tsx src/capture.ts",
+    "merge:safe": "tsx src/merge-safe.ts",
+    "qa:serve": "tsx e2e/server.ts",
+    "qa:smoke": "tsx e2e/smoke.ts",
+    "verify:e2e": "playwright test -c e2e/playwright.config.ts",
+    "eval": "tsx src/evals/run.ts",
+    "eval:compare": "tsx src/evals/compare-cli.ts",
+    "eval:baseline": "tsx src/evals/baseline-cli.ts",
+    "eval:labels": "tsx src/evals/judge-cli.ts labels",
+    "eval:judge": "tsx src/evals/judge-cli.ts judge",
+    "review:codex": "tsx src/review-codex-cli.ts"
+  },
+  "dependencies": {
+    "@tutor/shared": "*"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "yaml": "^2.9.1"
+  }
+}

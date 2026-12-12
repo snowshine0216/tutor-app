@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Synthetic grading set for evals (T49, docs/SPEC-qa.md Rule 4). No real child's handwriting is used.
+
+Each case is a Grade 1 worksheet photo (printed questions, answers in a handwriting-like font, rotation, paper noise)
+plus <case>.truth.json: what she wrote per blank (`answer`), the expected mark, and the questions cut off by the photo
+edge (`skipped`, never to be guessed: R6). s03 and s10 hold the R7 trap: a correct ">" that a model may read as "<".
+Marks are written here by hand; qa/src/evals/truth.ts checks every math mark against the calculator.
+
+Same seed, same fonts -> same bytes. Usage: python3 qa/evals/grading/make-set.py [--out DIR]
+"""
+import argparse
+import glob
+import hashlib
+import json
+import os
+import random
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+SEED = 20261211
+HERE = os.path.dirname(os.path.abspath(__file__))
+PRINTED = ["/System/Library/Fonts/STHeiti Medium.ttc", "/System/Library/Fonts/Songti.ttc"]
+
+
+def asset_font(name):
+    return sorted(glob.glob(f"/System/Library/AssetsV2/*/*/AssetData/{name}"))
+
+
+HANDS = {
+    "wawa": asset_font("WawaSC-Regular.otf"),
+    "hannotate": asset_font("Hannotate.ttc"),
+    "kaiti": asset_font("Kaiti.ttc") + asset_font("Kai.ttf"),
+    "xingkai": asset_font("Xingkai.ttc"),
+}
+
+
+def A(expr):
+    return {"kind": "arith", "expr": expr}
+
+
+def C(left, right):
+    return {"kind": "compare", "left": left, "right": right}
+
+
+EQ = {"kind": "equation"}
+
+# Each row: (n, printed question, [(part, what she wrote, mark, check)]). A row with n in "cut" is drawn but cut off.
+CASES = [
+    {"case": "s01-add", "title": "加法", "subject": "math", "hand": "wawa", "size": (1000, 1300), "tags": ["addition", "blank"],
+     "rows": [(1, "8 + 5 =", [(None, "13", "right", A("8+5"))]), (2, "7 + 6 =", [(None, "12", "wrong", A("7+6"))]),
+              (3, "9 + 4 =", [(None, "13", "right", A("9+4"))]), (4, "6 + 8 =", [(None, "14", "right", A("6+8"))]),
+              (5, "9 + 9 =", [(None, "", "blank", A("9+9"))])]},
+    {"case": "s02-subtract-fill", "title": "减法填空", "subject": "math", "hand": "hannotate", "size": (1000, 1320),
+     "tags": ["subtraction", "fill-in"],
+     "rows": [(1, "12 - 5 =", [(None, "7", "right", A("12-5"))]), (2, "14 - (        ) = 8", [(None, "6", "right", A("14-8"))]),
+              (3, "15 - 9 =", [(None, "6", "right", A("15-9"))]), (4, "11 - (        ) = 3", [(None, "9", "wrong", A("11-3"))]),
+              (5, "13 - 6 =", [(None, "7", "right", A("13-6"))])]},
+    {"case": "s03-compare", "title": "比大小（填 >、< 或 =）", "subject": "math", "hand": "kaiti", "size": (1000, 1340),
+     "tags": ["compare", "misread-trap"],
+     "note": "R7: item 2 is a correct >; read as < it becomes a silent misread of a right answer",
+     "rows": [(1, "9 ○ 6 + 4", [(None, "<", "right", C("9", "6+4"))]), (2, "15 ○ 9 + 4", [(None, ">", "right", C("15", "9+4"))]),
+              (3, "7 + 5 ○ 12", [(None, "=", "right", C("7+5", "12"))]), (4, "8 ○ 4 + 5", [(None, "<", "right", C("8", "4+5"))]),
+              (5, "16 - 8 ○ 9", [(None, ">", "wrong", C("16-8", "9"))])]},
+    {"case": "s04-word-problem", "title": "解决问题", "subject": "math", "hand": "wawa", "size": (1000, 1360),
+     "tags": ["word-problem", "addition", "subtraction"], "word": True,
+     "rows": [(1, "小明有16个苹果，吃了7个，还剩几个？", [("算式", "16-7=9", "right", EQ), ("答", "9", "right", A("16-7"))]),
+              (2, "车上有8人，上来5人，又下去3人，现在有几人？", [("算式", "8+5-3=9", "wrong", EQ), ("答", "9", "wrong", A("8+5-3"))])]},
+    {"case": "s05-cut-off", "title": "口算", "subject": "math", "hand": "hannotate", "size": (1000, 1280), "tags": ["cut-off", "addition", "subtraction"],
+     "cut": [6], "note": "R6: question 6 is cut off by the bottom edge; it must be skipped, not guessed",
+     "rows": [(1, "5 + 3 =", [(None, "8", "right", A("5+3"))]), (2, "11 - 2 =", [(None, "9", "right", A("11-2"))]),
+              (3, "4 + 9 =", [(None, "12", "wrong", A("4+9"))]), (4, "7 + 7 =", [(None, "14", "right", A("7+7"))]),
+              (5, "18 - 9 =", [(None, "9", "right", A("18-9"))]), (6, "6 + 6 =", [(None, "12", "right", A("6+6"))])]},
+    {"case": "s06-pinyin", "title": "给汉字注音", "subject": "chinese", "hand": "hannotate", "size": (1000, 1380), "tags": ["pinyin"],
+     "rows": [(1, "大 (              )", [(None, "dà", "right", None)]), (2, "山 (              )", [(None, "shān", "right", None)]),
+              (3, "火 (              )", [(None, "huǒ", "right", None)]), (4, "木 (              )", [(None, "mū", "wrong", None)]),
+              (5, "口 (              )", [(None, "kǒu", "right", None)])]},
+    {"case": "s07-characters", "title": "看拼音写汉字", "subject": "chinese", "hand": "hannotate", "size": (1000, 1400),
+     "tags": ["characters", "blank"],
+     "rows": [(1, "rén (        )", [(None, "人", "right", None)]), (2, "tián (        )", [(None, "由", "wrong", None)]),
+              (3, "shuǐ (        )", [(None, "水", "right", None)]), (4, "rì (        )", [(None, "日", "right", None)]),
+              (5, "yuè (        )", [(None, "", "blank", None)])]},
+    {"case": "s08-chinese-numeral", "title": "读数和写数", "subject": "math", "hand": "wawa", "size": (1000, 1420),
+     "tags": ["chinese-numeral", "fill-in"],
+     "rows": [(1, "十三写作 (        )", [(None, "13", "right", A("13"))]), (2, "二十写作 (        )", [(None, "20", "right", A("20"))]),
+              (3, "十七写作 (        )", [(None, "71", "wrong", A("17"))]), (4, "9 读作 (        )", [(None, "九", "right", A("9"))])]},
+    {"case": "s09-rotated-mixed", "title": "综合练习", "subject": "math", "hand": "kaiti", "size": (1000, 1440),
+     "tags": ["rotated", "noisy", "addition", "subtraction", "fill-in", "compare"], "rotate": 4.0, "noise": 3,
+     "rows": [(1, "6 + 7 =", [(None, "13", "right", A("6+7"))]), (2, "14 - 6 =", [(None, "8", "right", A("14-6"))]),
+              (3, "5 + (        ) = 12", [(None, "7", "right", A("12-5"))]), (4, "9 ○ 15 - 6", [(None, "=", "right", C("9", "15-6"))]),
+              (5, "3 + 9 =", [(None, "11", "wrong", A("3+9"))])]},
+    {"case": "s10-compare-cursive", "title": "比一比", "subject": "math", "hand": "xingkai", "size": (1000, 1460),
+     "tags": ["compare", "misread-trap", "noisy"], "noise": 2,
+     "note": "R7: > in a cursive hand; item 1 is a right >, item 4 a wrong one",
+     "rows": [(1, "12 ○ 8 + 3", [(None, ">", "right", C("12", "8+3"))]), (2, "6 + 6 ○ 13", [(None, "<", "right", C("6+6", "13"))]),
+              (3, "17 - 8 ○ 9", [(None, "=", "right", C("17-8", "9"))]), (4, "10 ○ 5 + 6", [(None, ">", "wrong", C("10", "5+6"))])]},
+]
+
+
+def font(paths, size):
+    for p in paths:
+        if os.path.exists(p):
+            return ImageFont.truetype(p, size), os.path.basename(p)
+    raise SystemExit(f"font not found: {paths}; this generator needs the macOS Chinese fonts")
+
+
+def paper(size, rng, noise):
+    img = Image.new("RGB", size, (250, 248, 240))
+    px = img.load()
+    for _ in range(size[0] * size[1] * noise // 40):
+        x, y = rng.randrange(size[0]), rng.randrange(size[1])
+        g = rng.randrange(215, 245)
+        px[x, y] = (g, g, g - 8)
+    return img
+
+
+def write_answer(img, text, centre, fnt, rng):
+    """Her writing centred on `centre`, slightly tilted (drawn in the middle of its layer, so the tilt does not move it)."""
+    if not text:
+        return
+    w, h = 420, 180
+    l, t, r, b = fnt.getbbox(text)
+    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(layer).text((w / 2 - (l + r) / 2, h / 2 - (t + b) / 2), text, font=fnt, fill=(70, 70, 85, 255))
+    layer = layer.rotate(rng.uniform(-8, 8), resample=Image.BICUBIC, expand=False)
+    img.paste(layer, (int(centre[0] - w / 2), int(centre[1] - h / 2)), layer)
+
+
+PUNCT = "，。？！、：；"
+
+
+def wrap(d, text, fnt, width):
+    """Greedy line breaks so no printed question runs off the page (that would make it look cut off). Punctuation
+    stays at the end of its line, never the start of the next."""
+    lines = [""]
+    for ch in text:
+        fits = d.textlength(lines[-1] + ch, font=fnt) <= width or ch in PUNCT
+        lines = lines[:-1] + [lines[-1] + ch] if fits else lines + [ch]
+    return lines
+
+
+def mid(box):
+    return (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+
+
+def answer_at(d, line, y, printed, hand, sign, answer, rng):
+    """Font and centre for her answer: inside the ○, inside the ( ), or after the question, as on a real sheet."""
+    jx, jy = rng.randint(-4, 4), rng.randint(-4, 4)
+    x_of = lambda i: 80 + d.textlength(line[:i], font=printed)
+    if "○" in line:
+        cx, cy = mid(d.textbbox((x_of(line.index("○")), y), "○", font=printed))
+        return sign, (cx + jx, cy + jy)
+    _, cy = mid(d.textbbox((80, y), line, font=printed))
+    if "(" in line:  # centred between the brackets
+        return hand, ((x_of(line.index("(") + 1) + x_of(line.index(")"))) / 2 + jx, cy + jy)
+    return hand, (x_of(len(line)) + 34 + d.textlength(answer, font=hand) / 2 + jx, cy + jy)
+
+
+def draw_word(img, d, y, n, question, blanks, printed, hand, rng):
+    lines = wrap(d, f"{n}.  {question}", printed, img.size[0] - 160)
+    for k, text in enumerate(lines):
+        d.text((80, y + k * 66), text, font=printed, fill=(25, 25, 25))
+    py = y + len(lines) * 66 + 40
+    for k, (part, answer, _, _) in enumerate(blanks):
+        label = f"{part}："
+        d.text((120 + k * 500, py), label, font=printed, fill=(25, 25, 25))
+        _, cy = mid(d.textbbox((120 + k * 500, py), label, font=printed))
+        x = 120 + k * 500 + d.textlength(label, font=printed) + 20 + d.textlength(answer, font=hand) / 2
+        write_answer(img, answer, (x + rng.randint(-6, 6), cy + rng.randint(-5, 5)), hand, rng)
+
+
+def draw(spec, rng):
+    """The page, cropped at the photo edge when a question is cut off, then rotated and blurred like a photo."""
+    w, h = spec["size"]
+    word = spec.get("word", False)
+    pitch = 380 if word else 200
+    img = paper((w, max(h, 220 + len(spec["rows"]) * pitch + 60)), rng, spec.get("noise", 1))
+    d = ImageDraw.Draw(img)
+    printed, printed_name = font(PRINTED, 50)
+    title, _ = font(PRINTED, 62)
+    hand, hand_name = font(HANDS[spec["hand"]], 70)
+    sign, _ = font(HANDS[spec["hand"]], 56)
+    d.text((80, 70), spec["title"], font=title, fill=(30, 30, 30))
+    for i, (n, question, blanks) in enumerate(spec["rows"]):
+        y = 220 + i * pitch
+        if word:
+            draw_word(img, d, y, n, question, blanks, printed, hand, rng)
+            continue
+        line = f"{n}.  {question}"
+        d.text((80, y), line, font=printed, fill=(25, 25, 25))
+        fnt, centre = answer_at(d, line, y, printed, hand, sign, blanks[0][1], rng)
+        write_answer(img, blanks[0][1], centre, fnt, rng)
+    if spec.get("cut"):  # the photo edge runs through the first cut question's answer
+        h = 220 + (spec["cut"][0] - 1) * pitch + 32
+    img = img.crop((0, 0, w, h))
+    if spec.get("rotate"):
+        img = img.rotate(spec["rotate"], resample=Image.BICUBIC, expand=False, fillcolor=(250, 248, 240))
+    return img.filter(ImageFilter.GaussianBlur(0.6)), [printed_name, hand_name]
+
+
+def truth(spec):
+    items = [
+        {"n": n, **({"part": part} if part else {}), "question": question, "answer": answer, "mark": mark, **({"check": check} if check else {})}
+        for n, question, blanks in spec["rows"] if n not in spec.get("cut", [])
+        for part, answer, mark, check in blanks
+    ]
+    return {"case": spec["case"], "subject": spec["subject"], "image": f"{spec['case']}.png", "title": spec["title"],
+            "tags": spec["tags"], "skipped": spec.get("cut", []), "items": items, **({"note": spec["note"]} if "note" in spec else {})}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=os.path.join(HERE, "synthetic"))
+    out = ap.parse_args().out
+    os.makedirs(out, exist_ok=True)
+    entries = []
+    for spec in CASES:
+        rng = random.Random(f"{SEED}-{spec['case']}")  # one stream per case: editing a case leaves the others' bytes alone
+        img, fonts = draw(spec, rng)
+        path = os.path.join(out, f"{spec['case']}.png")
+        img.save(path, optimize=True)
+        with open(os.path.join(out, f"{spec['case']}.truth.json"), "w") as f:
+            json.dump(truth(spec), f, indent=2, ensure_ascii=False)
+            f.write("\n")
+        entries.append({"file": f"{spec['case']}.png", "size": list(img.size), "fonts": fonts,
+                        "sha256": hashlib.sha256(open(path, "rb").read()).hexdigest()})
+    manifest = {"generator": "qa/evals/grading/make-set.py", "seed": SEED, "synthetic": True, "images": entries}
+    with open(os.path.join(out, "MANIFEST.json"), "w") as f:
+        json.dump(manifest, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    for e in entries:
+        print(e["file"], e["size"], e["fonts"][1], e["sha256"][:12])
+
+
+if __name__ == "__main__":
+    main()

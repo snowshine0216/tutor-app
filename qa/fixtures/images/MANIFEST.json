@@ -1,0 +1,79 @@
+{
+  "generator": "qa/fixtures/make-images.py",
+  "seed": 20261211,
+  "synthetic": true,
+  "images": [
+    {
+      "file": "sheet-1.png",
+      "size": [
+        1000,
+        1400
+      ],
+      "sha256": "93741d8b3280eb607ac684b3df259e063140d97b8796f0c5c29892aa68c99c9c",
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ]
+    },
+    {
+      "file": "sheet-2.png",
+      "size": [
+        1000,
+        1300
+      ],
+      "sha256": "b81781504212183ff2153dcf0fd7ba7273a9e3d53b7b13e1118862b80bd8ccfa",
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ]
+    },
+    {
+      "file": "sheet-3.png",
+      "size": [
+        1000,
+        1200
+      ],
+      "sha256": "820e900fb58585158e8f44225aa4824bf408ffc1f36633ddc07203d6ab0bb30c",
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ]
+    },
+    {
+      "file": "sheet-4.png",
+      "size": [
+        1000,
+        1100
+      ],
+      "sha256": "b9cafee5546e5b4c62a1e982fac96c9683f4dd10c1f02c6899a660f68c73cd30",
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ]
+    },
+    {
+      "file": "sheet-5.png",
+      "size": [
+        1000,
+        1500
+      ],
+      "sha256": "119a7e6cad45fb3b7c034788b7f90464ed64ebf76625d96e125066a360745dcd",
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ]
+    },
+    {
+      "file": "sheet-6.png",
+      "size": [
+        1000,
+        1350
+      ],
+      "sha256": "0927f7384d048d4bdf5d2c693e36b9659c6741070b9325e462d103a335a1b7b7",
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ]
+    }
+  ]
+}

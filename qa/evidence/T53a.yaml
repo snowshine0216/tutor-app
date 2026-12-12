@@ -1,0 +1,45 @@
+task: T53a
+acs:
+  - id: AC1
+    text: "practice checks: six questions, levels never go down, answer == calculator (dropped questions named), Grade 1 / skill range, the skill's operation, no duplicates, printable tip with true examples, three choices, a hint that does not give the answer"
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/practice.test.ts :: a good set has six questions and no findings"
+      - "test: qa/src/evals/practice.test.ts :: D14: a question whose answer key disagrees with the calculator"
+      - "test: qa/src/evals/practice.test.ts :: levels never go down"
+      - "test: qa/src/evals/practice.test.ts :: numbers stay within the range the skill names"
+      - "test: qa/src/evals/practice.test.ts :: skill: most questions"
+      - "test: qa/src/evals/practice.test.ts :: no two questions are the same"
+      - "test: qa/src/evals/practice.test.ts :: the printed tip"
+      - "test: qa/src/evals/practice.test.ts :: English and 语文 questions have three choices"
+      - "test: qa/src/evals/practice.test.ts :: a hint shown after a wrong answer must not give the answer away"
+  - id: AC2
+    text: "explain checks: 3–6 short sentences (● dots not counted), every calculation true, the answer not first but at the end (a formula step may end with its result), a hint without the answer"
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/explain.test.ts :: a short, step-by-step explanation"
+      - "test: qa/src/evals/explain.test.ts :: every calculation in the explanation and the hint is checked by the calculator"
+      - "test: qa/src/evals/explain.test.ts :: step by step: the answer is not in the first sentence"
+      - "test: qa/src/evals/explain.test.ts :: the hint never gives the answer"
+      - "test: qa/src/evals/explain.test.ts :: dots drawn as picture help"
+      - "test: qa/src/evals/explain.test.ts :: a formula step may end with the formula or with its result"
+  - id: AC3
+    text: "sources and runner: the app's own calls read back from their prompts, skills × sets and the synthetic sheets' wrong answers for live; each job goes through makePractice / explainItems with every reply recorded; replay gives the live findings; the budget stops a live run"
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/practice-cases.test.ts :: reads the subject and skill of a practice prompt"
+      - "test: qa/src/evals/practice-cases.test.ts :: explains the wrong and blank maths answers of a synthetic sheet"
+      - "test: qa/src/evals/practice-jobs.test.ts :: checks what the model sent"
+      - "test: qa/src/evals/practice-jobs.test.ts :: stops at the budget before the next call"
+      - "test: qa/src/evals/practice-jobs.test.ts :: gives the same findings as the live run"
+      - "test: qa/src/evals/practice-args.test.ts :: refuses"
+  - id: AC4
+    text: "npm run eval -- practice replays the app's own recorded calls read-only and reports clean runs and findings per kind × model (the log keeps the table only: the findings quote her homework)"
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T53a-replay-app.txt"
+  - id: H1
+    text: the parent reviews the practice and explain checks and their thresholds (30 characters, 3–6 sentences, 4 of 6 for the skill), harness since QD14
+    kind: human
+    evidence:
+      - "parent: 2026-12-12 signed off the practice and explain checks and their thresholds (30 characters, 3–6 sentences, 4 of 6 for the skill) in session (ok)"

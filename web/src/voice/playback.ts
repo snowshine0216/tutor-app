@@ -14,12 +14,18 @@ const unlockOnce = () => {
 };
 unlockOnce();
 
+// A stopped clip may still be loading, and revoking its URL then logs net::ERR_FILE_NOT_FOUND (journey J2 caught it).
+// So a clip's URL is revoked only once the element has moved on to the next clip: at most one URL stays alive.
+const clip = { url: '' };
+
 const playBlob = (blob: Blob, onEnd: () => void) => {
   if (!audioEl) { onEnd(); return { stop: () => undefined }; }
   const url = URL.createObjectURL(blob);
-  const done = () => { URL.revokeObjectURL(url); audioEl.onended = null; audioEl.onerror = null; onEnd(); };
+  const done = () => { audioEl.onended = null; audioEl.onerror = null; onEnd(); };
   audioEl.onended = done; audioEl.onerror = done;
   audioEl.src = url;
+  if (clip.url) URL.revokeObjectURL(clip.url);
+  clip.url = url;
   void audioEl.play().catch(done);
   return { stop: () => { audioEl.pause(); done(); } };
 };

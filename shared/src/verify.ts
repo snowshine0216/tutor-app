@@ -1,6 +1,9 @@
 // Deterministic math checking, ported from reference/prototype.html. The AI verdict never overrides these.
 import type { Check, Cmp, GradedItem, PracticeItem } from './types';
 import { samePinyin } from './pinyin';
+import { withoutAnswerHints } from './hint';
+import { chineseToNum } from './numerals';
+import { displayedAnswerAgrees } from './practice-question';
 
 const cleanExpr = (src: string) =>
   src.replace(/[×xX*]/g, '*').replace(/[÷/]/g, '/').replace(/[−－]/g, '-').replace(/＋/g, '+')
@@ -45,18 +48,6 @@ export const evalExpr = (src: unknown): number | null => {
   }
 };
 
-const DIGIT: Record<string, number> = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
-
-const chineseToNum = (zh: string): number => {
-  const [hPart, afterH] = zh.includes('百') ? zh.split('百') : ['', zh];
-  const hundreds = zh.includes('百') ? (DIGIT[hPart ?? ''] ?? 1) * 100 : 0;
-  const rest = afterH ?? '';
-  const [tPart, afterT] = rest.includes('十') ? rest.split('十') : ['', rest];
-  const tens = rest.includes('十') ? (tPart === '' ? 1 : (DIGIT[tPart ?? ''] ?? 0)) * 10 : 0;
-  const ones = afterT ? (DIGIT[afterT.replace('零', '')] ?? 0) : 0;
-  return hundreds + tens + ones;
-};
-
 export const toNum = (a: unknown): number | null => {
   const s = String(a ?? '').trim();
   const m = s.match(/-?\d+(\.\d+)?/);
@@ -88,8 +79,8 @@ export const truthOf = (c: Check | undefined): number | Cmp | null => {
 const isRight = (c: Check, student: string, truth: number | Cmp) =>
   c.kind === 'arith' ? toNum(student) === truth : normCmp(student) === truth;
 
-const wrongType = (it: GradedItem) =>
-  it.error_type || (String(it.student_answer ?? '').trim() ? 'careless' : 'blank');
+// Only reached for written answers: blanks return earlier in verifyItem (T55: the 'blank' branch here could never run).
+const wrongType = (it: GradedItem) => it.error_type || 'careless';
 
 // Grade 1 maths only has whole numbers ≥ 0. Anything else means the model wrote the wrong formula
 // (2026-12-10: "(19-7-1)÷2" = 5.5 for a 移多补少 word problem), so the calculator must not use it.
@@ -166,14 +157,15 @@ export const fixItem = (x: RawPractice): PracticeItem | null => {
   if (truth !== null && !plausible(truth)) return null;
   if (truth !== null && !agrees(x.answer, truth)) return null; // broken question or formula: never show a wrong key
   const answer = String(truth ?? x.answer ?? '');
+  if (![x.q_zh, x.q_en].every((q) => displayedAnswerAgrees(q ?? '', answer, evalExpr))) return null;
   const choices = Array.isArray(x.choices) ? x.choices.map(String) : [];
-  return {
+  return withoutAnswerHints({ // T53c: a hint never gives the answer away
     ...x,
     q_zh: x.q_zh ?? '',
     q_en: x.q_en ?? '',
     answer,
     choices: choices.length && !choices.includes(answer) ? [...choices, answer] : choices,
-  };
+  });
 };
 
 // SPEC §4.1: readings below this confidence are shown yellow and confirmed before marking.

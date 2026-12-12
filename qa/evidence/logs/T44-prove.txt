@@ -1,0 +1,34 @@
+commit: 2d020797ff0bf4a2f747674a68334e7feb27a910
+dirty: false
+at: 2026-12-12T06:49:45.535Z
+command: QA_PORT=18802 .claude/skills/verify-tutor/scripts/prove.sh 'J1 child'
+exit: 0
+---
+fake-mode tutor on http://127.0.0.1:18802 (dataDir /var/folders/p8/j82vcmq17xndjwtkfs5hvtg40000gn/T/tutor-test-8wFL1w); Ctrl-C to stop
+pid 21372; next: .claude/skills/verify-tutor/scripts/doctor.sh
+ok    port 18802 is ours (pid 21372)
+ok    /api/health answers
+ok    synthetic seed DB (child 测试宝贝)
+ok    web app served
+ok    temp dataDir /private/var/folders/p8/j82vcmq17xndjwtkfs5hvtg40000gn/T/tutor-test-8wFL1w
+ok    web/dist is newer than the last web/shared commit
+
+Running 1 test using 1 worker
+
+  ✓  1 e2e/journeys/j1-check.spec.ts:6:1 › J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation (2.1s)
+
+  1 passed (3.7s)
+stopped pid 21372
+ok    port 18802 is free
+ok    temp dataDir removed
+evidence kept:
+  qa/runs/20261212-064917-77c32af-e2e
+  qa/runs/20261212-064922-77c32af-e2e
+  qa/runs/20261212-064939-2d02079-e2e
+evidence after cleanup in qa/runs/20261212-064939-2d02079-e2e:
+  ok  journeys/j1-check-J1-child-checks-a-c1ddc--marks-hear-the-explanation/video.webm (461794 bytes)
+  ok  journeys/j1-check-J1-child-checks-a-c1ddc--marks-hear-the-explanation/trace.zip (5325993 bytes)
+  ok  journeys/j1-check-J1-child-checks-a-c1ddc--marks-hear-the-explanation/01-check-page.png (73303 bytes)
+  ok  journeys/j1-check-J1-child-checks-a-c1ddc--marks-hear-the-explanation/05-explanation.png (106050 bytes)
+(node:21566) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)

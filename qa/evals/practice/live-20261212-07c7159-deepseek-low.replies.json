@@ -1,0 +1,782 @@
+[
+  {
+    "id": "20以内的退位减法#1",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "20以内的退位减法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"退位减法用“破十法”：先减到 10，再减剩下的部分。\",\"examples\":[\"12 - 5 → 12 - 2 = 10，10 - 3 = 7\",\"16 - 9 → 16 - 6 = 10，10 - 3 = 7\"],\"mistake\":\"16 - 9 = 10，减到 10 就停了，忘了还要再减 3\"},\"items\":[{\"level\":1,\"q_zh\":\"看图算：●●●●●●●●●●●● 一共有 12 个，划掉 5 个，还剩几个？\",\"q_en\":\"Look at the dots: 12 in all. Take away 5. How many are left?\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"12-5\"},\"choices\":[],\"hint_zh\":\"先想 12 减几能变成 10？\",\"hint_en\":\"What can you take from 12 to make 10?\"},{\"level\":2,\"q_zh\":\"算一算：14 - 8 = □\",\"q_en\":\"Work it out: 14 - 8 = □\",\"answer\":\"6\",\"check\":{\"kind\":\"arith\",\"expr\":\"14-8\"},\"choices\":[],\"hint_zh\":\"先减到 10，还要再减几个？\",\"hint_en\":\"Get down to 10 first, then how many more?\"},{\"level\":3,\"q_zh\":\"算一算：16 - 9 = □\",\"q_en\":\"Work it out: 16 - 9 = □\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"16-9\"},\"choices\":[],\"hint_zh\":\"先想 16 减几能变成 10？\",\"hint_en\":\"Which number comes off 16 to make 10?\"},{\"level\":4,\"q_zh\":\"算一算：15 - 7 = □\",\"q_en\":\"Work it out: 15 - 7 = □\",\"answer\":\"8\",\"check\":{\"kind\":\"arith\",\"expr\":\"15-7\"},\"choices\":[],\"hint_zh\":\"个位 5 不够减 7，先凑成 10 再减。\",\"hint_en\":\"5 is too small to take away 7. Go to 10 first.\"},{\"level\":5,\"q_zh\":\"小狗有 16 根骨头，吃了 7 根，还剩几根？\",\"q_en\":\"A dog has 16 bones and eats 7. How many bones are left?\",\"answer\":\"9\",\"check\":{\"kind\":\"arith\",\"expr\":\"16-7\"},\"choices\":[],\"hint_zh\":\"先想 16 减几能剩 10，再把剩下的减掉。\",\"hint_en\":\"Get from 16 down to 10 first, then take off the rest.\"},{\"level\":6,\"q_zh\":\"树上有 17 只小鸟，飞走了 8 只，还剩几只？\",\"q_en\":\"17 birds are on a tree. 8 fly away. How many birds are left?\",\"answer\":\"9\",\"check\":{\"kind\":\"arith\",\"expr\":\"17-8\"},\"choices\":[],\"hint_zh\":\"从 17 里先拿走几个能凑成 10？\",\"hint_en\":\"What do you take from 17 first to reach 10?\"}]}",
+        "usage": {
+          "inputTokens": 555,
+          "cachedInputTokens": 384,
+          "outputTokens": 2404,
+          "reasoningTokens": 1677
+        },
+        "latencyMs": 9599
+      }
+    ]
+  },
+  {
+    "id": "20以内的退位减法#2",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "20以内的退位减法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"退位减法用破十法：先减到10，再减剩下的。\",\"examples\":[\"13 - 8 → 13 - 3 = 10，10 - 5 = 5\",\"15 - 7 → 15 - 5 = 10，10 - 2 = 8\"],\"mistake\":\"15 - 7 = 9：破十后把剩下的5当成6，多加了1。\"},\"items\":[{\"level\":1,\"q_zh\":\"●●●●●●●●●●●● 一共有12个●，拿走9个，还剩几个？\",\"q_en\":\"There are 12 dots. Take away 9. How many are left?\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"12-9\"},\"choices\":[],\"hint_zh\":\"先减到10，还要再拿走几个？\",\"hint_en\":\"First get to 10. How many more dots do you take away?\"},{\"level\":2,\"q_zh\":\"□ + 8 = 13，□里填几？\",\"q_en\":\"What number goes in the box? □ + 8 = 13\",\"answer\":\"5\",\"check\":{\"kind\":\"arith\",\"expr\":\"13-8\"},\"choices\":[],\"hint_zh\":\"想：8加几到10？再到13还要几？\",\"hint_en\":\"Think: 8 plus what makes 10? Then what makes 13?\"},{\"level\":3,\"q_zh\":\"16 - 9 = □\",\"q_en\":\"16 minus 9 equals what?\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"16-9\"},\"choices\":[],\"hint_zh\":\"把9分成6和几？先减到10。\",\"hint_en\":\"Split 9 into 6 and what? First get to 10.\"},{\"level\":4,\"q_zh\":\"17 - 8 = □\",\"q_en\":\"17 minus 8 equals what?\",\"answer\":\"9\",\"check\":{\"kind\":\"arith\",\"expr\":\"17-8\"},\"choices\":[],\"hint_zh\":\"把8分成7和几？先减到10。\",\"hint_en\":\"Split 8 into 7 and what? First get to 10.\"},{\"level\":5,\"q_zh\":\"18 - 9 = □\",\"q_en\":\"18 minus 9 equals what?\",\"answer\":\"9\",\"check\":{\"kind\":\"arith\",\"expr\":\"18-9\"},\"choices\":[],\"hint_zh\":\"破十法：10减9得几？再加8。\",\"hint_en\":\"Use make-10: what is 10 minus 9? Then add 8.\"},{\"level\":6,\"q_zh\":\"池塘边有15只小鸭，游走7只，还剩几只？\",\"q_en\":\"There are 15 ducks. 7 swim away. How many are left?\",\"answer\":\"8\",\"check\":{\"kind\":\"arith\",\"expr\":\"15-7\"},\"choices\":[],\"hint_zh\":\"先想15减5到10，还要再减几只？\",\"hint_en\":\"First go from 15 to 10. How many more ducks leave?\"}]}",
+        "usage": {
+          "inputTokens": 555,
+          "cachedInputTokens": 384,
+          "outputTokens": 2382,
+          "reasoningTokens": 1704
+        },
+        "latencyMs": 10717
+      }
+    ]
+  },
+  {
+    "id": "20以内的退位减法#3",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "20以内的退位减法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"退位减法用破十法：先从十几里拿出 10 去减，再把剩下的一起加上。\",\"examples\":[\"13 - 5 → 10 - 5 = 5，5 + 3 = 8\",\"16 - 9 → 16 - 10 = 6，6 + 1 = 7\"],\"mistake\":\"16 - 9 = 6，减 10 的时候忘了把多减的 1 加回来\"},\"items\":[{\"level\":1,\"q_zh\":\"11 - 3 = □　●●●●●●●●●●●\",\"q_en\":\"What is 11 - 3?\",\"answer\":\"8\",\"check\":{\"kind\":\"arith\",\"expr\":\"11-3\"},\"choices\":[],\"hint_zh\":\"先把 11 分成 10 和 1，10 - 3 得几？\",\"hint_en\":\"Split 11 into 10 and 1. What is 10 - 3?\"},{\"level\":2,\"q_zh\":\"14 - 6 = □　●●●●●●●●●●●●●●\",\"q_en\":\"What is 14 - 6?\",\"answer\":\"8\",\"check\":{\"kind\":\"arith\",\"expr\":\"14-6\"},\"choices\":[],\"hint_zh\":\"把 14 分成 10 和 4，先算 10 - 6 试试。\",\"hint_en\":\"Split 14 into 10 and 4. Try 10 - 6 first.\"},{\"level\":3,\"q_zh\":\"15 - 8 = □\",\"q_en\":\"What is 15 - 8?\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"15-8\"},\"choices\":[],\"hint_zh\":\"把 15 分成 10 和 5，10 - 8 得几？\",\"hint_en\":\"Split 15 into 10 and 5. What is 10 - 8?\"},{\"level\":4,\"q_zh\":\"17 - 9 = □\",\"q_en\":\"What is 17 - 9?\",\"answer\":\"8\",\"check\":{\"kind\":\"arith\",\"expr\":\"17-9\"},\"choices\":[],\"hint_zh\":\"先算 17 - 10，再想想多减了几个？\",\"hint_en\":\"First do 17 - 10. Then how many did you take away too many?\"},{\"level\":5,\"q_zh\":\"16 - 7 = □\",\"q_en\":\"What is 16 - 7?\",\"answer\":\"9\",\"check\":{\"kind\":\"arith\",\"expr\":\"16-7\"},\"choices\":[],\"hint_zh\":\"先减到 10：16 - 6 得 10，还要再减几个？\",\"hint_en\":\"Get down to 10 first: 16 - 6. How many more must you take away?\"},{\"level\":6,\"q_zh\":\"树上有 15 只小鸟，飞走了 7 只，还剩几只？\",\"q_en\":\"15 birds sit in a tree. 7 fly away. How many are left?\",\"answer\":\"8\",\"check\":{\"kind\":\"arith\",\"expr\":\"15-7\"},\"choices\":[],\"hint_zh\":\"飞走了要用减法，把 15 分成 10 和 5 试试。\",\"hint_en\":\"Fly away means subtract. Try splitting 15 into 10 and 5.\"}]}",
+        "usage": {
+          "inputTokens": 555,
+          "cachedInputTokens": 384,
+          "outputTokens": 3035,
+          "reasoningTokens": 2304
+        },
+        "latencyMs": 10905
+      }
+    ]
+  },
+  {
+    "id": "s01-add#1",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "7 + 6 =",
+          "student": "12",
+          "correct": "13"
+        },
+        {
+          "question": "9 + 9 =",
+          "student": "",
+          "correct": "18"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"我们用凑十法来算 7 + 6。把 6 分成 3 和 3。7 + 3 = 10，先凑成十啦。10 + 3 = 13，所以 7 + 6 = 13。你写 12 很接近，再凑十就对了。\",\"hint_zh\":\"7 加几才能凑成 10 呢？\"},{\"i\":1,\"explain_zh\":\"我们用凑十法来算 9 + 9。把第二个 9 分成 1 和 8。9 + 1 = 10，先凑成十啦。10 + 8 = 18，所以 9 + 9 = 18。\",\"hint_zh\":\"9 加几才能凑成 10 呢？\"}]}",
+        "usage": {
+          "inputTokens": 653,
+          "cachedInputTokens": 0,
+          "outputTokens": 536,
+          "reasoningTokens": 345
+        },
+        "latencyMs": 3008
+      }
+    ]
+  },
+  {
+    "id": "s01-add#2",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "7 + 6 =",
+          "student": "12",
+          "correct": "13"
+        },
+        {
+          "question": "9 + 9 =",
+          "student": "",
+          "correct": "18"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"7 + 6 可以这样想：7 再添 3 就凑成 10。把 6 分成 3 和 3。7 + 3 = 10。10 + 3 = 13。所以 7 + 6 = 13。你差一点点就对了，真棒，加油！\",\"hint_zh\":\"7 要凑成 10，还差几呢？\"},{\"i\":1,\"explain_zh\":\"9 + 9 可以这样想：第一个 9 再添 1 就凑成 10。把第二个 9 分成 1 和 8。9 + 1 = 10。10 + 8 = 18。所以 9 + 9 = 18。你把这个空补上，一定很有成就感，加油！\",\"hint_zh\":\"第一个 9 要凑成 10，还差几呢？\"}]}",
+        "usage": {
+          "inputTokens": 653,
+          "cachedInputTokens": 512,
+          "outputTokens": 895,
+          "reasoningTokens": 681
+        },
+        "latencyMs": 4081
+      }
+    ]
+  },
+  {
+    "id": "s01-add#3",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "7 + 6 =",
+          "student": "12",
+          "correct": "13"
+        },
+        {
+          "question": "9 + 9 =",
+          "student": "",
+          "correct": "18"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你写的 12 很接近啦，只差一点点！7 + 6，先看前面的 7，它还差 3 就到 10。把后面的 6 分成 3 和 3。7 + 3 = 10，先凑成 10。10 再加剩下的 3，10 + 3 = 13。所以 7 + 6 = 13。\",\"hint_zh\":\"7 再添上几，就正好变成 10 呀？\"},{\"i\":1,\"explain_zh\":\"这道题空着不要紧，我们一起来凑十。9 + 9，先看前面的 9，它只差 1 就到 10。把后面的 9 分成 1 和 8。9 + 1 = 10，凑成 10 啦。10 再加剩下的 8，10 + 8 = 18。所以 9 + 9 = 18。\",\"hint_zh\":\"前面的 9 再添上几个就变成 10 呢？\"}]}",
+        "usage": {
+          "inputTokens": 653,
+          "cachedInputTokens": 512,
+          "outputTokens": 634,
+          "reasoningTokens": 392
+        },
+        "latencyMs": 2445
+      }
+    ]
+  },
+  {
+    "id": "s02-subtract-fill#1",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "11 - (        ) = 3",
+          "student": "9",
+          "correct": "8"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你会用减法来想，很棒。想：11 减掉多少会剩 3？先减到 10：11 - 1 = 10。再从 10 减到 3：10 - 3 = 7。一共减了 1 + 7 = 8；检查一下，11 - 8 = 3，所以括号里填 8。你下次先减到 10，再接着减，就能自己找到答案啦！\",\"hint_zh\":\"11 先减几会变成 10 呢？\"}]}",
+        "usage": {
+          "inputTokens": 636,
+          "cachedInputTokens": 0,
+          "outputTokens": 821,
+          "reasoningTokens": 687
+        },
+        "latencyMs": 3858
+      }
+    ]
+  },
+  {
+    "id": "s02-subtract-fill#2",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "11 - (        ) = 3",
+          "student": "9",
+          "correct": "8"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你写 9，很接近，说明你在认真想。看 11 - (        ) = 3，就是从 11 里拿走一些，还剩 3。11 先拿走 1 个，变成 10。10 再拿走 7 个，变成 3。一共拿走 1 + 7 = 8 个，所以括号里填 8。11 - 8 = 3，正好剩 3 个，答案就是 8，你真棒！\",\"hint_zh\":\"先想一想：11 拿走几个就变成 10 呢？\"}]}",
+        "usage": {
+          "inputTokens": 636,
+          "cachedInputTokens": 384,
+          "outputTokens": 649,
+          "reasoningTokens": 507
+        },
+        "latencyMs": 4906
+      }
+    ]
+  },
+  {
+    "id": "s02-subtract-fill#3",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "11 - (        ) = 3",
+          "student": "9",
+          "correct": "8"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你先想到用减法，真棒。11 减掉一个数要变成 3。先减 1：11 - 1 = 10。10 再减 7：10 - 7 = 3。一共减了 1 + 7 = 8，所以括号里是 8。11 - 8 = 3，正好对啦，你真棒！\",\"hint_zh\":\"想一想，11 先减几就变成 10 呢？\"}]}",
+        "usage": {
+          "inputTokens": 636,
+          "cachedInputTokens": 384,
+          "outputTokens": 574,
+          "reasoningTokens": 456
+        },
+        "latencyMs": 2691
+      }
+    ]
+  },
+  {
+    "id": "s03-compare#1",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "16 - 8 ○ 9",
+          "student": ">",
+          "correct": "<"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"我们先算左边 16 - 8。把 16 分成 10 和 6。10 - 8 = 2。2 + 6 = 8，所以 16 - 8 = 8。8 比 9 少，所以圆圈里要填 <。你下次先算出左边，再和 9 比一比，就能做对啦！\",\"hint_zh\":\"16 - 8 算出来以后，它和 9 比，谁多谁少呢？\"}]}",
+        "usage": {
+          "inputTokens": 635,
+          "cachedInputTokens": 0,
+          "outputTokens": 489,
+          "reasoningTokens": 363
+        },
+        "latencyMs": 2787
+      }
+    ]
+  },
+  {
+    "id": "s03-compare#2",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "16 - 8 ○ 9",
+          "student": ">",
+          "correct": "<"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"我们先算左边 16 - 8。把 16 分成 10 和 6。10 - 8 = 2。2 + 6 = 8，所以 16 - 8 = 8。再把 8 和 9 比一比：8 比 9 小，要写 <。所以 16 - 8 < 9。\",\"hint_zh\":\"左边算出来是 8，8 和 9 谁小呢？\"}]}",
+        "usage": {
+          "inputTokens": 635,
+          "cachedInputTokens": 384,
+          "outputTokens": 394,
+          "reasoningTokens": 274
+        },
+        "latencyMs": 2128
+      }
+    ]
+  },
+  {
+    "id": "s03-compare#3",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "16 - 8 ○ 9",
+          "student": ">",
+          "correct": "<"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"先算左边：16 分成 10 和 6。10 - 8 = 2。2 + 6 = 8，所以 16 - 8 = 8。左边是 8，右边是 9。8 个●比 9 个●少 1 个，所以 8 < 9。答案是 16 - 8 < 9。你愿意再试一次，真棒！\",\"hint_zh\":\"先算一算 16 - 8 等于几呢？\"}]}",
+        "usage": {
+          "inputTokens": 635,
+          "cachedInputTokens": 384,
+          "outputTokens": 454,
+          "reasoningTokens": 325
+        },
+        "latencyMs": 2466
+      }
+    ]
+  },
+  {
+    "id": "s04-word-problem#1",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "车上有8人，上来5人，又下去3人，现在有几人？",
+          "student": "9",
+          "correct": "10"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你已经在想车上的人先变多、再变少，真用心。先看车上有8人，又上来5人，要把人加上去：把5分成2和3，8 + 2 = 10，10 + 3 = 13，车上有13人。接着又下去3人，就要把3人减掉：13 - 3 = 10，车上剩下10人。现在车上有10人。你一步步算清楚，真棒！\",\"hint_zh\":\"上来5人以后，车上先变成几人呢？\"}]}",
+        "usage": {
+          "inputTokens": 646,
+          "cachedInputTokens": 0,
+          "outputTokens": 570,
+          "reasoningTokens": 435
+        },
+        "latencyMs": 3229
+      }
+    ]
+  },
+  {
+    "id": "s04-word-problem#2",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "车上有8人，上来5人，又下去3人，现在有几人？",
+          "student": "9",
+          "correct": "10"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你知道上来人要加上、下去人要减去，这个想法很棒。先算上来后：把 5 分成 2 和 3。8 + 2 = 10，先凑成 10 人。10 + 3 = 13，上来后车上有 13 人。再算下去：13 - 3 = 10，现在车上有 10 人。所以现在车上有 10 人，你真棒，继续加油！\",\"hint_zh\":\"上来 5 人时，先把 5 分成 2 和 3，8 加 2 会变成几人呢？\"}]}",
+        "usage": {
+          "inputTokens": 646,
+          "cachedInputTokens": 512,
+          "outputTokens": 828,
+          "reasoningTokens": 677
+        },
+        "latencyMs": 3734
+      }
+    ]
+  },
+  {
+    "id": "s04-word-problem#3",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "车上有8人，上来5人，又下去3人，现在有几人？",
+          "student": "9",
+          "correct": "10"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你先想到车上有 8 人，又上来 5 人，这一步很好。把 5 分成 2 和 3。8 + 2 = 10，先凑成 10 人。10 + 3 = 13，上来 5 人后一共 13 人。又下去 3 人，13 - 3 = 10，现在车上剩 10 人。所以现在车上有 10 人。你一步一步算，真棒！\",\"hint_zh\":\"先把 5 分成 2 和 3，8 加 2 能凑成几呢？\"}]}",
+        "usage": {
+          "inputTokens": 646,
+          "cachedInputTokens": 512,
+          "outputTokens": 705,
+          "reasoningTokens": 552
+        },
+        "latencyMs": 3261
+      }
+    ]
+  },
+  {
+    "id": "s05-cut-off#1",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "4 + 9 =",
+          "student": "12",
+          "correct": "13"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"我们先用凑十法。把 9 分成 6 和 3。4 + 6 = 10。10 + 3 = 13。所以 4 + 9 = 13。\",\"hint_zh\":\"4 再加几就凑成 10 呢？\"}]}",
+        "usage": {
+          "inputTokens": 633,
+          "cachedInputTokens": 0,
+          "outputTokens": 332,
+          "reasoningTokens": 253
+        },
+        "latencyMs": 1590
+      }
+    ]
+  },
+  {
+    "id": "s05-cut-off#2",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "4 + 9 =",
+          "student": "12",
+          "correct": "13"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你写 12，已经很接近啦。4 + 9，先看 4 差 6 就到 10。把 9 分成 6 和 3。4 + 6 = 10。10 + 3 = 13。所以 4 + 9 = 13，一共有 13。你一定会越算越棒！\",\"hint_zh\":\"想一想，9 可以分成几和几，先让 4 凑成 10 呢？\"}]}",
+        "usage": {
+          "inputTokens": 633,
+          "cachedInputTokens": 384,
+          "outputTokens": 446,
+          "reasoningTokens": 325
+        },
+        "latencyMs": 2508
+      }
+    ]
+  },
+  {
+    "id": "s05-cut-off#3",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "4 + 9 =",
+          "student": "12",
+          "correct": "13"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你写的 12 很接近啦，我们再一起凑十。把 4 分成 1 和 3。9 + 1 = 10，先凑成十。10 + 3 = 13，所以 4 + 9 = 13。答案是 4 + 9 = 13，你真棒，下次先凑十就不难啦！\",\"hint_zh\":\"9 还差几个就能凑成 10 呢？\"}]}",
+        "usage": {
+          "inputTokens": 633,
+          "cachedInputTokens": 384,
+          "outputTokens": 592,
+          "reasoningTokens": 478
+        },
+        "latencyMs": 4584
+      }
+    ]
+  },
+  {
+    "id": "s08-chinese-numeral#1",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "十七写作 (        )",
+          "student": "71",
+          "correct": "17"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"“十七”里有一个十和七个一。一个十就是 10，再加 7 个一：10 + 7 = 17。写数时，十位写 1，个位写 7，就是 17。你写的 71 是七个十和一个一，那是“七十一”。所以“十七”写作 17。你一定会越写越准，加油！\",\"hint_zh\":\"先想“十七”里有几个十、几个一，再想十位和个位各写几呢？\"}]}",
+        "usage": {
+          "inputTokens": 633,
+          "cachedInputTokens": 0,
+          "outputTokens": 578,
+          "reasoningTokens": 447
+        },
+        "latencyMs": 3256
+      }
+    ]
+  },
+  {
+    "id": "s08-chinese-numeral#2",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "十七写作 (        )",
+          "student": "71",
+          "correct": "17"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你会写数字 7 和 1，真棒！不过“十七”要先说“十”，再说“七”。十写作 10，七写作 7，合起来就是 17。不是先写 7 再写 1 哦。所以“十七”写作 17。你一定能记住这个顺序！\",\"hint_zh\":\"“十七”里面，先说的是“十”还是“七”呢？\"}]}",
+        "usage": {
+          "inputTokens": 633,
+          "cachedInputTokens": 384,
+          "outputTokens": 285,
+          "reasoningTokens": 177
+        },
+        "latencyMs": 2223
+      }
+    ]
+  },
+  {
+    "id": "s08-chinese-numeral#3",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "十七写作 (        )",
+          "student": "71",
+          "correct": "17"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"“十七”里面先有“十”，再有“七”。十就是 10，七就是 7。把 10 和 7 合起来：10 + 7 = 17。所以十七写作 17。答案：十七写作 17。你已经会认“十”和“七”啦，真棒！\",\"hint_zh\":\"先看“十七”的第一个字是什么？\"}]}",
+        "usage": {
+          "inputTokens": 633,
+          "cachedInputTokens": 384,
+          "outputTokens": 358,
+          "reasoningTokens": 256
+        },
+        "latencyMs": 2076
+      }
+    ]
+  },
+  {
+    "id": "s09-rotated-mixed#1",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "3 + 9 =",
+          "student": "11",
+          "correct": "12"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你算得很接近啦，只差一点点。我们先把 3 凑成 10：3 要加 7 才是 10。所以把 9 分成 7 和 2。3 + 7 = 10。10 再加剩下的 2，就是 10 + 2 = 12。所以 3 + 9 = 12。你真棒，下次先凑十就清楚啦！\",\"hint_zh\":\"3 要加几才能变成 10 呢？\"}]}",
+        "usage": {
+          "inputTokens": 633,
+          "cachedInputTokens": 0,
+          "outputTokens": 354,
+          "reasoningTokens": 229
+        },
+        "latencyMs": 2006
+      }
+    ]
+  },
+  {
+    "id": "s09-rotated-mixed#2",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "3 + 9 =",
+          "student": "11",
+          "correct": "12"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你写的是 11，很接近啦，说明你在认真算。我们可以把 9 分成 7 和 2。先算 3 + 7 = 10。再算 10 + 2 = 12。所以 3 + 9 = 12，答案是 12。你真棒，下次先凑成 10 就好算啦！\",\"hint_zh\":\"3 先加几，就能凑成 10 呢？\"}]}",
+        "usage": {
+          "inputTokens": 633,
+          "cachedInputTokens": 384,
+          "outputTokens": 326,
+          "reasoningTokens": 211
+        },
+        "latencyMs": 1647
+      }
+    ]
+  },
+  {
+    "id": "s09-rotated-mixed#3",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "3 + 9 =",
+          "student": "11",
+          "correct": "12"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你离答案只差一点啦！3 + 9 用凑十法，把 9 分成 7 和 2。3 + 7 = 10，先凑成一个十。10 再加 2，就是 12。所以 3 + 9 = 12，答案是 12。你真棒，下次先凑十！\",\"hint_zh\":\"9 要分出几，才能和 3 凑成 10 呢？\"}]}",
+        "usage": {
+          "inputTokens": 633,
+          "cachedInputTokens": 384,
+          "outputTokens": 458,
+          "reasoningTokens": 342
+        },
+        "latencyMs": 1848
+      }
+    ]
+  },
+  {
+    "id": "s10-compare-cursive#1",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "10 ○ 5 + 6",
+          "student": ">",
+          "correct": "<"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"我们先看右边：5 + 6 = 11，右边一共有 11。左边是 10，可以画成 10 个●：●●●●●●●●●●。10 比 11 少，所以 10 < 11。圆圈里要填“<”，写成 10 < 5 + 6。你做得很认真，下次先算一算再比一比就很棒！\",\"hint_zh\":\"右边的 5 + 6 先算出来是多少呢？\"}]}",
+        "usage": {
+          "inputTokens": 635,
+          "cachedInputTokens": 0,
+          "outputTokens": 376,
+          "reasoningTokens": 256
+        },
+        "latencyMs": 2384
+      }
+    ]
+  },
+  {
+    "id": "s10-compare-cursive#2",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "10 ○ 5 + 6",
+          "student": ">",
+          "correct": "<"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你先看到左边是 10，真不错！我们先算右边：把 6 分成 5 和 1。5 + 5 = 10。10 + 1 = 11，所以 5 + 6 = 11，右边一共有 11。10 比 11 小。所以 10 < 5 + 6，○ 里要填 <。你一定能记住先算右边再比大小，真棒！\",\"hint_zh\":\"先算右边 5 + 6，你能把 6 分成 5 和 1 吗？\"}]}",
+        "usage": {
+          "inputTokens": 635,
+          "cachedInputTokens": 384,
+          "outputTokens": 670,
+          "reasoningTokens": 528
+        },
+        "latencyMs": 3530
+      }
+    ]
+  },
+  {
+    "id": "s10-compare-cursive#3",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "10 ○ 5 + 6",
+          "student": ">",
+          "correct": "<"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"我们先算右边的 5 + 6。5 添上 6，就是 11。左边是 10。10 比 11 少，所以中间的圈要填 <。写成 10 < 5 + 6。你下次先算右边，再比大小，就会啦！\",\"hint_zh\":\"比较之前，右边 5 + 6 要先算出几呢？\"}]}",
+        "usage": {
+          "inputTokens": 635,
+          "cachedInputTokens": 384,
+          "outputTokens": 480,
+          "reasoningTokens": 379
+        },
+        "latencyMs": 2958
+      }
+    ]
+  }
+]

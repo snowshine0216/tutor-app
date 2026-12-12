@@ -20,7 +20,7 @@ export type ModelInfo = { id: Provider; model: string; label: string; available:
 export const getModels = () => call<{ efforts: Effort[]; models: ModelInfo[] }>('/api/brain/models');
 
 type Spend = { inputTokens: number; outputTokens: number; reasoningTokens: number; cost: number; currency: 'USD' | 'CNY'; latencyMs: number };
-export type ItemScore = { n: number; expected: string; got: string | null; ok: boolean };
+export type ItemScore = { at: number | null; key: string; n: number; part?: string; expected: string; got: string | null; ok: boolean };
 export type RunScore = { correct: number; total: number; accuracy: number; extra: number; items: ItemScore[] };
 export type LabColumn = Choice & Spend & { model: string; score?: RunScore } & (
   | { ok: true; subject: SheetSubject; title: string; items: GradedItem[] }

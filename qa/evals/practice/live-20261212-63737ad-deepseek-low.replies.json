@@ -1,0 +1,1679 @@
+[
+  {
+    "id": "5以内的加减法#1",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "5以内的加减法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"加法就往后数，减法就往前数。用手指头帮忙也行！\",\"examples\":[\"2 + 3 → 从 2 往后数 3 个：3，4，5，答案是 5\",\"5 - 2 → 从 5 往前数 2 个：4，3，答案是 3\"],\"mistake\":\"5 - 2 = 7 是看错了符号，减号表示拿走，要往前数\"},\"items\":[{\"level\":1,\"q_zh\":\"●● 加 ●● 一共有几个圆点？\",\"q_en\":\"How many dots in all? ●● and ●●\",\"answer\":\"4\",\"check\":{\"kind\":\"arith\",\"expr\":\"2+2\"},\"choices\":[],\"hint_zh\":\"先数一数左边有几个圆点，右边有几个？\",\"hint_en\":\"Count the dots on the left, then the dots on the right.\"},{\"level\":2,\"q_zh\":\"3 + 1 = □\",\"q_en\":\"3 + 1 = □\",\"answer\":\"4\",\"check\":{\"kind\":\"arith\",\"expr\":\"3+1\"},\"choices\":[],\"hint_zh\":\"从 3 开始，往后数 1 个，是几？\",\"hint_en\":\"Start at 3 and count on 1 more.\"},{\"level\":3,\"q_zh\":\"5 - 2 = □\",\"q_en\":\"5 - 2 = □\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"5-2\"},\"choices\":[],\"hint_zh\":\"从 5 开始，往前数 2 个，停在几？\",\"hint_en\":\"Start at 5 and count back 2.\"},{\"level\":4,\"q_zh\":\"□ + 2 = 4\",\"q_en\":\"□ + 2 = 4\",\"answer\":\"2\",\"check\":{\"kind\":\"arith\",\"expr\":\"4-2\"},\"choices\":[],\"hint_zh\":\"一共 4 个，去掉 2 个，还剩几个？\",\"hint_en\":\"4 in all, take away 2 — how many are left?\"},{\"level\":5,\"q_zh\":\"树上有 3 只小鸟，又飞来 2 只，一共有几只小鸟？\",\"q_en\":\"3 birds are in the tree. 2 more come. How many birds in all?\",\"answer\":\"5\",\"check\":{\"kind\":\"arith\",\"expr\":\"3+2\"},\"choices\":[],\"hint_zh\":\"又飞来，是变多了还是变少了？该用什么方法？\",\"hint_en\":\"2 more come — more or fewer? Which operation do you need?\"},{\"level\":6,\"q_zh\":\"盘子里有 5 根香蕉，小猴吃了 2 根，还剩几根香蕉？\",\"q_en\":\"5 bananas are on the plate. The monkey eats 2. How many are left?\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"5-2\"},\"choices\":[],\"hint_zh\":\"吃掉了，是变多了还是变少了？该用什么方法？\",\"hint_en\":\"Some are eaten — more or fewer? Which operation do you need?\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 0,
+          "outputTokens": 1243,
+          "reasoningTokens": 558
+        },
+        "latencyMs": 3975
+      }
+    ]
+  },
+  {
+    "id": "5以内的加减法#2",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "5以内的加减法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\n  \"tip\": {\n    \"zh\": \"加法往后数，减法往前数，一个数一个数地点着手指头数。\",\n    \"examples\": [\n      \"1 + 2 → 从 1 往后数 2 下：2、3，得 3\",\n      \"5 - 4 → 从 5 往前数 4 下：4、3、2、1，得 1\"\n    ],\n    \"mistake\": \"5 - 4 = 9，看到减号还往后数，就越数越多了\"\n  },\n  \"items\": [\n    {\n      \"level\": 1,\n      \"q_zh\": \"●● 和 ● 合起来是几个？\",\n      \"q_en\": \"How many dots altogether?\",\n      \"answer\": \"3\",\n      \"check\": {\"kind\": \"arith\", \"expr\": \"2+1\"},\n      \"choices\": [\"2\", \"3\", \"4\"],\n      \"hint_zh\": \"先数左边有几个圆点，再一个点一个点往后数右边的。\",\n      \"hint_en\": \"Count the left dots first, then count on the right dot.\"\n    },\n    {\n      \"level\": 2,\n      \"q_zh\": \"●●●● 去掉 ●● 还剩几个？\",\n      \"q_en\": \"4 dots, take away 2. How many are left?\",\n      \"answer\": \"2\",\n      \"check\": {\"kind\": \"arith\", \"expr\": \"4-2\"},\n      \"choices\": [\"1\", \"2\", \"3\"],\n      \"hint_zh\": \"去掉就是变少，从 4 开始往前数 2 下。\",\n      \"hint_en\": \"Taking away means fewer, so count back 2 from 4.\"\n    },\n    {\n      \"level\": 3,\n      \"q_zh\": \"算一算：3 + 2 = □\",\n      \"q_en\": \"Work it out: 3 + 2 = □\",\n      \"answer\": \"5\",\n      \"check\": {\"kind\": \"arith\", \"expr\": \"3+2\"},\n      \"choices\": [\"4\", \"5\", \"6\"],\n      \"hint_zh\": \"从 3 开始，往后数 2 下，停在哪？\",\n      \"hint_en\": \"Start at 3 and count on 2. Where do you stop?\"\n    },\n    {\n      \"level\": 4,\n      \"q_zh\": \"算一算：5 - 3 = □\",\n      \"q_en\": \"Work it out: 5 - 3 = □\",\n      \"answer\": \"2\",\n      \"check\": {\"kind\": \"arith\", \"expr\": \"5-3\"},\n      \"choices\": [\"1\", \"2\", \"3\"],\n      \"hint_zh\": \"看到减号要往前数，从 5 开始数 3 下。\",\n      \"hint_en\": \"A minus sign means count back. Count back 3 from 5.\"\n    },\n    {\n      \"level\": 5,\n      \"q_zh\": \"□ + 2 = 5，□ 里填几？\",\n      \"q_en\": \"□ + 2 = 5. What goes in the box?\",\n      \"answer\": \"3\",\n      \"check\": {\"kind\": \"arith\", \"expr\": \"5-2\"},\n      \"choices\": [\"2\", \"3\", \"4\"],\n      \"hint_zh\": \"想一想：2 再添上几个才够 5 呢？\",\n      \"hint_en\": \"Think: how many more do you need to put with 2 to make 5?\"\n    },\n    {\n      \"level\": 6,\n      \"q_zh\": \"有 5 只小兔，跑走了 2 只，还剩几只？\",\n      \"q_en\": \"There are 5 rabbits. 2 run away. How many are left?\",\n      \"answer\": \"3\",\n      \"check\": {\"kind\": \"arith\", \"expr\": \"5-2\"},\n      \"choices\": [\"2\", \"3\", \"4\"],\n      \"hint_zh\": \"跑走了是变少，该用加法还是减法？\",\n      \"hint_en\": \"Running away means fewer. Should you add or subtract?\"\n    }\n  ]\n}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 384,
+          "outputTokens": 3074,
+          "reasoningTokens": 2134
+        },
+        "latencyMs": 10301
+      }
+    ]
+  },
+  {
+    "id": "5以内的加减法#3",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "5以内的加减法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"合起来用加法，拿走、飞走、吃掉用减法；数不清就伸出手指接着数。\",\"examples\":[\"3 + 2：从 3 后面接着数 4、5，所以 3 + 2 = 5\",\"5 - 2：从 5 倒着数 4、3，所以 5 - 2 = 3\"],\"mistake\":\"3 + 2 = 4 是少数了一个，从 3 后面要数两个数：4、5\"},\"items\":[{\"level\":1,\"q_zh\":\"数一数：●●● 和 ● 合起来，一共有几个 ●？\",\"q_en\":\"3 dots and 1 dot. How many dots in all?\",\"answer\":\"4\",\"check\":{\"kind\":\"arith\",\"expr\":\"3+1\"},\"choices\":[],\"hint_zh\":\"先数出前面一组有几个，再从它后面接着数。\",\"hint_en\":\"Count the first group, then keep counting on.\"},{\"level\":2,\"q_zh\":\"有 4 个 ●，划掉 2 个，还剩几个？\",\"q_en\":\"There are 4 dots. Cross out 2. How many are left?\",\"answer\":\"2\",\"check\":{\"kind\":\"arith\",\"expr\":\"4-2\"},\"choices\":[],\"hint_zh\":\"划掉的就是要拿走的，数一数没划掉的。\",\"hint_en\":\"Crossed out means taken away. Count the dots not crossed out.\"},{\"level\":3,\"q_zh\":\"3 + □ = 5，□ 里填几？\",\"q_en\":\"3 + □ = 5. What goes in the box?\",\"answer\":\"2\",\"check\":{\"kind\":\"arith\",\"expr\":\"5-3\"},\"choices\":[],\"hint_zh\":\"想一想，3 再添上几个才到 5？数一数中间差的那些。\",\"hint_en\":\"How many more to get from 3 to 5? Count the gap.\"},{\"level\":4,\"q_zh\":\"5 - 3 = □\",\"q_en\":\"5 - 3 = □\",\"answer\":\"2\",\"check\":{\"kind\":\"arith\",\"expr\":\"5-3\"},\"choices\":[],\"hint_zh\":\"从 5 开始，倒着一个一个数，一共数 3 下。\",\"hint_en\":\"Start at 5 and count backwards three steps.\"},{\"level\":5,\"q_zh\":\"4 + 1 - 2 = □\",\"q_en\":\"4 + 1 - 2 = □\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"4+1-2\"},\"choices\":[],\"hint_zh\":\"先算前面 4 加 1，再用算出的得数减 2。\",\"hint_en\":\"First do 4 plus 1, then take away 2 from that.\"},{\"level\":6,\"q_zh\":\"小兔先摘了 2 个萝卜，又摘了 3 个，后来吃掉 1 个，还剩几个？\",\"q_en\":\"A rabbit picked 2 carrots, then 3 more, then ate 1. How many are left?\",\"answer\":\"4\",\"check\":{\"kind\":\"arith\",\"expr\":\"2+3-1\"},\"choices\":[],\"hint_zh\":\"先算一共摘了几个，再算吃掉以后剩几个。\",\"hint_en\":\"First find how many in all, then take away the one eaten.\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 384,
+          "outputTokens": 3523,
+          "reasoningTokens": 2775
+        },
+        "latencyMs": 11722
+      }
+    ]
+  },
+  {
+    "id": "6～10的认识和加减法#1",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "6～10的认识和加减法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"加法从大数接着往后数小数的个数；减法从大数开始往前一个一个数。\",\"examples\":[\"6 + 3 → 6 后面数 3 个：7、8、9，得 9\",\"10 − 6 → 10 往前数 6 个：9、8、7、6、5、4，得 4\"],\"mistake\":\"10 − 6 算成 5，往前数的时候多数了一个，所以要数准个数\"},\"items\":[{\"level\":1,\"q_zh\":\"数一数：●●●●●●● 一共有几个？\",\"q_en\":\"How many dots are there?\",\"answer\":\"7\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"用手指从左往右一个一个点着数，不要跳着数。\",\"hint_en\":\"Point to each dot from left to right and count one by one.\"},{\"level\":2,\"q_zh\":\"算一算：6 + 3 = □\",\"q_en\":\"Work it out: 6 + 3 = □\",\"answer\":\"9\",\"check\":{\"kind\":\"arith\",\"expr\":\"6+3\"},\"choices\":[],\"hint_zh\":\"心里先放好 6，再往后接着数 3 个数。\",\"hint_en\":\"Start at 6 in your head, then count on 3 more.\"},{\"level\":3,\"q_zh\":\"算一算：10 − 6 = □\",\"q_en\":\"Work it out: 10 − 6 = □\",\"answer\":\"4\",\"check\":{\"kind\":\"arith\",\"expr\":\"10-6\"},\"choices\":[],\"hint_zh\":\"从 10 开始，往前一个一个地退，数 6 步。\",\"hint_en\":\"Start at 10 and step back one at a time, 6 steps.\"},{\"level\":4,\"q_zh\":\"填一填：7 + □ = 10\",\"q_en\":\"Fill in: 7 + □ = 10\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"10-7\"},\"choices\":[],\"hint_zh\":\"想一想，7 再添上几个就正好是 10 呢？\",\"hint_en\":\"Think: how many more does 7 need to make 10?\"},{\"level\":5,\"q_zh\":\"算一算：10 − 3 + 2 = □\",\"q_en\":\"Work it out: 10 − 3 + 2 = □\",\"answer\":\"9\",\"check\":{\"kind\":\"arith\",\"expr\":\"10-3+2\"},\"choices\":[],\"hint_zh\":\"先算前面的减法，得到的结果再和 2 相加。\",\"hint_en\":\"Do the subtraction first, then add 2 to that.\"},{\"level\":6,\"q_zh\":\"树上有 8 只小鸟，飞走了 3 只，还剩几只？\",\"q_en\":\"There are 8 birds on a tree. 3 fly away. How many are left?\",\"answer\":\"5\",\"check\":{\"kind\":\"arith\",\"expr\":\"8-3\"},\"choices\":[],\"hint_zh\":\"飞走了就是变少了，要用减法，从 8 往前数 3 个。\",\"hint_en\":\"Flying away means fewer, so subtract; count back 3 from 8.\"}]}",
+        "usage": {
+          "inputTokens": 557,
+          "cachedInputTokens": 0,
+          "outputTokens": 1809,
+          "reasoningTokens": 1093
+        },
+        "latencyMs": 7059
+      }
+    ]
+  },
+  {
+    "id": "6～10的认识和加减法#2",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "6～10的认识和加减法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"凑十法：看到 9 就想 1，把另一个数分成 1 和几，先凑成 10，再加剩下的。\",\"examples\":[\"9 + 4 → 9 + 1 = 10，10 + 3 = 13\",\"8 + 5 → 8 + 2 = 10，10 + 3 = 13\"],\"mistake\":\"9 + 4 = 12：把 4 分成了 1 和 2，少加了 1\"},\"items\":[{\"level\":1,\"q_zh\":\"数一数：●●●●●●● 一共有几个？\",\"q_en\":\"Count the dots: ●●●●●●● how many?\",\"answer\":\"7\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"用手指一个一个点着数，数到几？\",\"hint_en\":\"Point at each dot one by one — what number do you reach?\"},{\"level\":2,\"q_zh\":\"6 + 3 = □\",\"q_en\":\"6 + 3 = □\",\"answer\":\"9\",\"check\":{\"kind\":\"arith\",\"expr\":\"6+3\"},\"choices\":[],\"hint_zh\":\"从 6 开始，接着往后数 3 个数？\",\"hint_en\":\"Start at 6 and count on 3 more?\"},{\"level\":3,\"q_zh\":\"10 - 4 = □\",\"q_en\":\"10 - 4 = □\",\"answer\":\"6\",\"check\":{\"kind\":\"arith\",\"expr\":\"10-4\"},\"choices\":[],\"hint_zh\":\"从 10 往前数 4 个数，停在几？\",\"hint_en\":\"Count back 4 from 10 — where do you stop?\"},{\"level\":4,\"q_zh\":\"8 + □ = 10\",\"q_en\":\"8 + □ = 10\",\"answer\":\"2\",\"check\":{\"kind\":\"arith\",\"expr\":\"10-8\"},\"choices\":[],\"hint_zh\":\"8 再添几个就变成 10 了？\",\"hint_en\":\"How many more does 8 need to make 10?\"},{\"level\":5,\"q_zh\":\"9 + 5 = □\",\"q_en\":\"9 + 5 = □\",\"answer\":\"14\",\"check\":{\"kind\":\"arith\",\"expr\":\"9+5\"},\"choices\":[],\"hint_zh\":\"9 差几个到 10？先把 5 分成两部分。\",\"hint_en\":\"How far is 9 from 10? Split the 5 into two parts first.\"},{\"level\":6,\"q_zh\":\"树上有 10 只小鸟，飞走了 3 只，还剩几只？\",\"q_en\":\"There are 10 birds in a tree. 3 fly away. How many are left?\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"10-3\"},\"choices\":[],\"hint_zh\":\"飞走了，是变多还是变少？该用什么方法算？\",\"hint_en\":\"Birds fly away — more or fewer? Which operation do you use?\"}]}",
+        "usage": {
+          "inputTokens": 557,
+          "cachedInputTokens": 384,
+          "outputTokens": 1481,
+          "reasoningTokens": 821
+        },
+        "latencyMs": 5211
+      }
+    ]
+  },
+  {
+    "id": "6～10的认识和加减法#3",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "6～10的认识和加减法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"加法从大数往后数，减法从大数往前数。\",\"examples\":[\"7 + 2 = 9（从7往后数2个：8，9）\",\"10 - 6 = 4（从10往前数6个：9，8，7，6，5，4）\"],\"mistake\":\"10 - 6 = 5：往前数少了一步，要数6步\"},\"items\":[{\"level\":1,\"q_zh\":\"数一数：●●●●●● 一共有几个？\",\"q_en\":\"Count the dots: ●●●●●●. How many?\",\"answer\":\"6\",\"check\":{\"kind\":\"arith\",\"expr\":\"6\"},\"choices\":[],\"hint_zh\":\"先点第一个，再一个一个往后数，最后一个数到几？\",\"hint_en\":\"Point to the first dot, then count one by one. What number do you stop on?\"},{\"level\":2,\"q_zh\":\"3 + 4 = □\",\"q_en\":\"3 + 4 = □\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"3+4\"},\"choices\":[],\"hint_zh\":\"从3开始，接着往后数4个，你会数到几？\",\"hint_en\":\"Start at 3 and count on 4. What number do you reach?\"},{\"level\":3,\"q_zh\":\"7 + 2 = □\",\"q_en\":\"7 + 2 = □\",\"answer\":\"9\",\"check\":{\"kind\":\"arith\",\"expr\":\"7+2\"},\"choices\":[],\"hint_zh\":\"从7开始往后数，数2步，停在哪里？\",\"hint_en\":\"Start at 7 and count forward 2 steps. Where do you stop?\"},{\"level\":4,\"q_zh\":\"10 - 6 = □\",\"q_en\":\"10 - 6 = □\",\"answer\":\"4\",\"check\":{\"kind\":\"arith\",\"expr\":\"10-6\"},\"choices\":[],\"hint_zh\":\"从10开始往前数，数6步，最后停在哪个数？\",\"hint_en\":\"Start at 10 and count back 6 steps. What number do you stop on?\"},{\"level\":5,\"q_zh\":\"池塘里有9只小鸭，游走4只，还剩几只？\",\"q_en\":\"There are 9 ducks. 4 swim away. How many are left?\",\"answer\":\"5\",\"check\":{\"kind\":\"arith\",\"expr\":\"9-4\"},\"choices\":[],\"hint_zh\":\"游走了要变少，先看原来有几只，再减游走的。\",\"hint_en\":\"Swimming away means fewer. Start with how many there were, then subtract.\"},{\"level\":6,\"q_zh\":\"小猴有一些桃子，吃了2个，还剩5个，原来有几个？\",\"q_en\":\"A monkey had some peaches. It ate 2 and 5 were left. How many at first?\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"5+2\"},\"choices\":[],\"hint_zh\":\"还剩的加上吃掉的，就是原来的；先算5加2从哪开始数？\",\"hint_en\":\"Add what is left to what was eaten. Start at 5 and count on 2.\"}]}",
+        "usage": {
+          "inputTokens": 557,
+          "cachedInputTokens": 384,
+          "outputTokens": 4090,
+          "reasoningTokens": 3393
+        },
+        "latencyMs": 16019
+      }
+    ]
+  },
+  {
+    "id": "11～20的认识#1",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "11～20的认识"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"十几就是 1 个十加几个一：10 + 3 = 13，13 里面有 1 个十和 3 个一。\",\"examples\":[\"10 + 5 = 15，15 是 1 个十和 5 个一\",\"15 - 3 → 5 - 3 = 2，10 + 2 = 12\"],\"mistake\":\"13 写成 31，十位和个位站错位置了\"},\"items\":[{\"level\":1,\"q_zh\":\"数一数：●●●●●●●●●● 和 ●●●，一共有几个●？\",\"q_en\":\"Count: 10 dots and 3 dots. How many dots in all?\",\"answer\":\"13\",\"check\":{\"kind\":\"arith\",\"expr\":\"10+3\"},\"choices\":[],\"hint_zh\":\"10 个●排成一整排，接着往后数这 3 个。\",\"hint_en\":\"Ten dots make a full row — count on the last three.\"},{\"level\":2,\"q_zh\":\"1 个十和 6 个一合起来是多少？\",\"q_en\":\"1 ten and 6 ones make what number?\",\"answer\":\"16\",\"check\":{\"kind\":\"arith\",\"expr\":\"10+6\"},\"choices\":[],\"hint_zh\":\"1 个十就是 10，再添上 6 个一。\",\"hint_en\":\"One ten is 10 — then add the ones.\"},{\"level\":3,\"q_zh\":\"按顺序填：11，12，□，14\",\"q_en\":\"Fill in the blank: 11, 12, __, 14\",\"answer\":\"13\",\"check\":{\"kind\":\"arith\",\"expr\":\"13\"},\"choices\":[],\"hint_zh\":\"从 12 开始，接着往后数一个。\",\"hint_en\":\"Start at 12 and count on one more.\"},{\"level\":4,\"q_zh\":\"在○里填 >、< 或 =：15 ○ 12\",\"q_en\":\"Fill in >, < or =: 15 ○ 12\",\"answer\":\">\",\"check\":{\"kind\":\"compare\",\"left\":\"15\",\"right\":\"12\"},\"choices\":[\">\",\"<\",\"=\"],\"hint_zh\":\"两个数都有 1 个十，比一比个位谁多。\",\"hint_en\":\"Both numbers have one ten — compare the ones.\"},{\"level\":5,\"q_zh\":\"13 和 15 中间的数是几？\",\"q_en\":\"What number comes between 13 and 15?\",\"answer\":\"14\",\"check\":{\"kind\":\"arith\",\"expr\":\"14\"},\"choices\":[],\"hint_zh\":\"从 13 往后数一个，看看是不是到 15 了。\",\"hint_en\":\"Count on one from 13 — are you at 15 yet?\"},{\"level\":6,\"q_zh\":\"小猫钓了 15 条鱼，吃掉了 3 条，还剩几条鱼？\",\"q_en\":\"The kitten caught 15 fish and ate 3. How many fish are left?\",\"answer\":\"12\",\"check\":{\"kind\":\"arith\",\"expr\":\"15-3\"},\"choices\":[],\"hint_zh\":\"把 15 看成 10 和 5，先从 5 条里去掉 3 条。\",\"hint_en\":\"Split 15 into 10 and 5 — take 3 away from the 5.\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 0,
+          "outputTokens": 2589,
+          "reasoningTokens": 1850
+        },
+        "latencyMs": 9299
+      }
+    ]
+  },
+  {
+    "id": "11～20的认识#2",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "11～20的认识"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"看到11～20，先想1个十和几个一。\",\"examples\":[\"12 → 1个十和2个一\",\"10 + 3 = 13\"],\"mistake\":\"13写成3：忘了十位上的1表示10\"},\"items\":[{\"level\":1,\"q_zh\":\"数一数：●●●●●●●●●●●● 一共有多少个●？\",\"q_en\":\"Count the dots. How many dots are there?\",\"answer\":\"12\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"先圈出10个，再看剩下几个。\",\"hint_en\":\"Circle 10 first, then count the rest.\"},{\"level\":2,\"q_zh\":\"1个十和5个一合起来是多少？\",\"q_en\":\"What number is 1 ten and 5 ones?\",\"answer\":\"15\",\"check\":{\"kind\":\"arith\",\"expr\":\"10+5\"},\"choices\":[],\"hint_zh\":\"十个一就是10，再添上5个一。\",\"hint_en\":\"Ten ones make 10. Add 5 ones.\"},{\"level\":3,\"q_zh\":\"比13大1的数是几？\",\"q_en\":\"What number is 1 more than 13?\",\"answer\":\"14\",\"check\":{\"kind\":\"arith\",\"expr\":\"13+1\"},\"choices\":[],\"hint_zh\":\"大1就是再添1，想13后面是几。\",\"hint_en\":\"1 more means add 1. What comes after 13?\"},{\"level\":4,\"q_zh\":\"在○里填 > 或 <：18 ○ 20\",\"q_en\":\"Fill in > or <: 18 ○ 20\",\"answer\":\"<\",\"check\":{\"kind\":\"compare\",\"left\":\"18\",\"right\":\"20\"},\"choices\":[],\"hint_zh\":\"先比十位，十位相同再比个位。\",\"hint_en\":\"Compare the tens first. If same, compare the ones.\"},{\"level\":5,\"q_zh\":\"□ + 5 = 14，□里填几？\",\"q_en\":\"Fill in the box: □ + 5 = 14\",\"answer\":\"9\",\"check\":{\"kind\":\"arith\",\"expr\":\"14-5\"},\"choices\":[],\"hint_zh\":\"想14减去5，或用5凑到14。\",\"hint_en\":\"Think 14 minus 5, or count on from 5 to 14.\"},{\"level\":6,\"q_zh\":\"小猴有12个桃子，送给小兔2个，还剩几个？\",\"q_en\":\"A monkey has 12 peaches. It gives 2 to a rabbit. How many are left?\",\"answer\":\"10\",\"check\":{\"kind\":\"arith\",\"expr\":\"12-2\"},\"choices\":[],\"hint_zh\":\"送走了就要从12里去掉2个。\",\"hint_en\":\"Giving away means take 2 away from 12.\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 384,
+          "outputTokens": 2195,
+          "reasoningTokens": 1567
+        },
+        "latencyMs": 8615
+      }
+    ]
+  },
+  {
+    "id": "11～20的认识#3",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "11～20的认识"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\n  \"tip\": {\n    \"zh\": \"11～20 的数 = 1 个十 + 几个一，先凑成十，再数剩下的几个。\",\n    \"examples\": [\n      \"10 + 4 → 1 个十和 4 个一，是 14\",\n      \"13 + 4 → 从 13 往后数 4 个：14、15、16、17\"\n    ],\n    \"mistake\": \"13 写成 31，十位和个位写反了\"\n  },\n  \"items\": [\n    {\n      \"level\": 1,\n      \"q_zh\": \"数一数：●●●●●●●●●●●● 一共有多少个圆点？\",\n      \"q_en\": \"Count the dots: how many dots are there?\",\n      \"answer\": \"12\",\n      \"check\": { \"kind\": \"none\" },\n      \"choices\": [],\n      \"hint_zh\": \"先把十个圈成一堆，再数剩下的几个？\",\n      \"hint_en\": \"Circle ten first, then count what is left over?\"\n    },\n    {\n      \"level\": 2,\n      \"q_zh\": \"10 + 5 = （ ）\",\n      \"q_en\": \"10 + 5 = ( )\",\n      \"answer\": \"15\",\n      \"check\": { \"kind\": \"arith\", \"expr\": \"10+5\" },\n      \"choices\": [],\n      \"hint_zh\": \"1 个十再加上 5 个一，是十几呢？\",\n      \"hint_en\": \"One ten plus 5 ones makes a teen number — which one?\"\n    },\n    {\n      \"level\": 3,\n      \"q_zh\": \"1 个十和 8 个一合起来是（ ）。\",\n      \"q_en\": \"1 ten and 8 ones make ( ).\",\n      \"answer\": \"18\",\n      \"check\": { \"kind\": \"arith\", \"expr\": \"10+8\" },\n      \"choices\": [],\n      \"hint_zh\": \"1 个十就是 10，再接着数 8 个。\",\n      \"hint_en\": \"One ten is 10, then count on 8 more.\"\n    },\n    {\n      \"level\": 4,\n      \"q_zh\": \"在 ○ 里填 >、< 或 =：12 ○ 10 + 3\",\n      \"q_en\": \"Fill in >, < or = : 12 ○ 10 + 3\",\n      \"answer\": \"<\",\n      \"check\": { \"kind\": \"compare\", \"left\": \"12\", \"right\": \"10+3\" },\n      \"choices\": [],\n      \"hint_zh\": \"先把右边的算式算出结果，再和 12 比一比。\",\n      \"hint_en\": \"Work out the right side first, then compare it with 12.\"\n    },\n    {\n      \"level\": 5,\n      \"q_zh\": \"比 13 大 4 的数是（ ）。\",\n      \"q_en\": \"The number 4 more than 13 is ( ).\",\n      \"answer\": \"17\",\n      \"check\": { \"kind\": \"arith\", \"expr\": \"13+4\" },\n      \"choices\": [],\n      \"hint_zh\": \"从 13 开始，往后数 4 个数。\",\n      \"hint_en\": \"Start at 13 and count on 4 numbers.\"\n    },\n    {\n      \"level\": 6,\n      \"q_zh\": \"树上有 15 只小鸟，飞走了 5 只，还剩多少只？\",\n      \"q_en\": \"There are 15 birds in the tree. 5 fly away. How many are left?\",\n      \"answer\": \"10\",\n      \"check\": { \"kind\": \"arith\", \"expr\": \"15-5\" },\n      \"choices\": [],\n      \"hint_zh\": \"飞走了就要拿走，用减法算一算。\",\n      \"hint_en\": \"Birds flying away means take away — use subtraction.\"\n    }\n  ]\n}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 384,
+          "outputTokens": 2016,
+          "reasoningTokens": 1130
+        },
+        "latencyMs": 6948
+      }
+    ]
+  },
+  {
+    "id": "20以内的进位加法#1",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "20以内的进位加法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"凑十法：看大数，拆小数，先凑成十，再加上剩下的。\",\"examples\":[\"9 + 4 → 9 + 1 = 10，10 + 3 = 13\",\"8 + 5 → 8 + 2 = 10，10 + 3 = 13\"],\"mistake\":\"9 + 4 = 12：凑成 10 后还剩 3 个，却只加了 2 个。\"},\"items\":[{\"level\":1,\"q_zh\":\"数一数：●●●●●●●●● 和 ●●● 一共几个 ●？\",\"q_en\":\"How many dots in all: 9 dots and 3 dots?\",\"answer\":\"12\",\"check\":{\"kind\":\"arith\",\"expr\":\"9+3\"},\"choices\":[],\"hint_zh\":\"9 再添 1 个就是 10，3 个里拿走 1 个还剩几个？\",\"hint_en\":\"9 and 1 more makes 10 — how many are left from the 3?\"},{\"level\":2,\"q_zh\":\"●●●●●●● 和 ●●●●● 一共几个？填一填：7 + 5 = □\",\"q_en\":\"7 dots and 5 dots — how many in all? 7 + 5 = □\",\"answer\":\"12\",\"check\":{\"kind\":\"arith\",\"expr\":\"7+5\"},\"choices\":[],\"hint_zh\":\"7 还差几个才到 10？从 5 个里借。\",\"hint_en\":\"How many more does 7 need to make 10? Borrow from the 5.\"},{\"level\":3,\"q_zh\":\"算一算：8 + 6 = □\",\"q_en\":\"Work it out: 8 + 6 = □\",\"answer\":\"14\",\"check\":{\"kind\":\"arith\",\"expr\":\"8+6\"},\"choices\":[],\"hint_zh\":\"8 加几正好是 10？把 6 拆成两个数试试。\",\"hint_en\":\"What goes with 8 to make 10? Split the 6 into two parts.\"},{\"level\":4,\"q_zh\":\"填一填：9 + □ = 15\",\"q_en\":\"Fill in: 9 + □ = 15\",\"answer\":\"6\",\"check\":{\"kind\":\"arith\",\"expr\":\"15-9\"},\"choices\":[],\"hint_zh\":\"9 先凑成 10，还要再走几步才到 15？\",\"hint_en\":\"Go from 9 up to 10 first, then how many more steps to 15?\"},{\"level\":5,\"q_zh\":\"算一算：9 + 8 = □\",\"q_en\":\"Work it out: 9 + 8 = □\",\"answer\":\"17\",\"check\":{\"kind\":\"arith\",\"expr\":\"9+8\"},\"choices\":[],\"hint_zh\":\"9 先凑成 10，8 里借走 1 个后还剩几？\",\"hint_en\":\"Make 10 with the 9 first — what is left of the 8?\"},{\"level\":6,\"q_zh\":\"树上有 7 只小鸟，又飞来 6 只，一共几只小鸟？\",\"q_en\":\"There are 7 birds in the tree. 6 more fly in. How many birds in all?\",\"answer\":\"13\",\"check\":{\"kind\":\"arith\",\"expr\":\"7+6\"},\"choices\":[],\"hint_zh\":\"7 先凑成 10，要跟 6 借几个？\",\"hint_en\":\"Make 10 with the 7 — how many do you borrow from the 6?\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 0,
+          "outputTokens": 1741,
+          "reasoningTokens": 955
+        },
+        "latencyMs": 5772
+      }
+    ]
+  },
+  {
+    "id": "20以内的进位加法#2",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "20以内的进位加法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"凑十法：先看大数还差几就到 10，把小数拆开补上，最后加上剩下的。\",\"examples\":[\"9 + 4 → 9 + 1 = 10，10 + 3 = 13\",\"8 + 7 → 8 + 2 = 10，10 + 5 = 15\"],\"mistake\":\"9 + 4 = 12，凑成 10 以后忘了把剩下的 3 加上\"},\"items\":[{\"level\":1,\"q_zh\":\"数一数点子：●●●●●●●●● 和 ●●，9 + 2 = □\",\"q_en\":\"Count the dots: 9 + 2 = □\",\"answer\":\"11\",\"check\":{\"kind\":\"arith\",\"expr\":\"9+2\"},\"choices\":[],\"hint_zh\":\"9 还差几个才到 10？\",\"hint_en\":\"How many more does 9 need to make 10?\"},{\"level\":2,\"q_zh\":\"数一数点子：●●●●●●●● 和 ●●●●，8 + 4 = □\",\"q_en\":\"Count the dots: 8 + 4 = □\",\"answer\":\"12\",\"check\":{\"kind\":\"arith\",\"expr\":\"8+4\"},\"choices\":[],\"hint_zh\":\"8 要加几才变成 10？把 4 拆成几和几？\",\"hint_en\":\"What does 8 need to become 10? Split 4 into two parts.\"},{\"level\":3,\"q_zh\":\"7 + 5 = □\",\"q_en\":\"7 + 5 = □\",\"answer\":\"12\",\"check\":{\"kind\":\"arith\",\"expr\":\"7+5\"},\"choices\":[],\"hint_zh\":\"先把 7 凑成 10，5 要拆出几给它？\",\"hint_en\":\"Make 10 with 7 first — how much of the 5 goes to 7?\"},{\"level\":4,\"q_zh\":\"6 + □ = 13\",\"q_en\":\"6 + □ = 13\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"13-6\"},\"choices\":[],\"hint_zh\":\"6 到 10 还差几？13 还比 10 多几？\",\"hint_en\":\"How far is 6 from 10? How far is 13 from 10?\"},{\"level\":5,\"q_zh\":\"9 + 8 = □\",\"q_en\":\"9 + 8 = □\",\"answer\":\"17\",\"check\":{\"kind\":\"arith\",\"expr\":\"9+8\"},\"choices\":[],\"hint_zh\":\"9 差 1 就到 10，8 拆开后还剩几？\",\"hint_en\":\"9 needs 1 to reach 10 — how much of the 8 is left after that?\"},{\"level\":6,\"q_zh\":\"小猴有 8 个桃子，又摘了 6 个，一共有多少个桃子？\",\"q_en\":\"A little monkey has 8 peaches and picks 6 more. How many peaches in all?\",\"answer\":\"14\",\"check\":{\"kind\":\"arith\",\"expr\":\"8+6\"},\"choices\":[],\"hint_zh\":\"求一共要把 8 和 6 合起来，先让 8 变成 10，6 还剩几？\",\"hint_en\":\"Put 8 and 6 together. Make 10 with the 8 first — how much of the 6 is left?\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 384,
+          "outputTokens": 1984,
+          "reasoningTokens": 1234
+        },
+        "latencyMs": 6374
+      }
+    ]
+  },
+  {
+    "id": "20以内的进位加法#3",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "20以内的进位加法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"凑十法：看大数，拆小数，先凑成10，再把剩下的加上。\",\"examples\":[\"9 + 4 → 9 + 1 = 10，10 + 3 = 13\",\"8 + 7 → 8 + 2 = 10，10 + 5 = 15\"],\"mistake\":\"9 + 4 = 12，忘了把拆剩下的3全加上\"},\"items\":[{\"level\":1,\"q_zh\":\"看图算一算：●●●●●●●● 和 ●●●●● 一共几个？8 + 5 = □\",\"q_en\":\"Count the dots: 8 + 5 = ?\",\"answer\":\"13\",\"check\":{\"kind\":\"arith\",\"expr\":\"8+5\"},\"choices\":[],\"hint_zh\":\"8再添几个就到10啦？\",\"hint_en\":\"How many more does 8 need to make 10?\"},{\"level\":2,\"q_zh\":\"●●●●●●●●● 加上 ●●●：9 + 3 = □\",\"q_en\":\"9 + 3 = ?\",\"answer\":\"12\",\"check\":{\"kind\":\"arith\",\"expr\":\"9+3\"},\"choices\":[],\"hint_zh\":\"9先凑成10，要从3里拿几个？\",\"hint_en\":\"To make 10 with 9, how many do you take from 3?\"},{\"level\":3,\"q_zh\":\"7 + 6 = □\",\"q_en\":\"7 + 6 = ?\",\"answer\":\"13\",\"check\":{\"kind\":\"arith\",\"expr\":\"7+6\"},\"choices\":[],\"hint_zh\":\"7差几个就到10？\",\"hint_en\":\"How far is 7 from 10?\"},{\"level\":4,\"q_zh\":\"6 + □ = 14\",\"q_en\":\"6 + ? = 14\",\"answer\":\"8\",\"check\":{\"kind\":\"arith\",\"expr\":\"14-6\"},\"choices\":[],\"hint_zh\":\"先想6加几正好是10？\",\"hint_en\":\"First think: 6 plus what makes 10?\"},{\"level\":5,\"q_zh\":\"8 + 8 = □\",\"q_en\":\"8 + 8 = ?\",\"answer\":\"16\",\"check\":{\"kind\":\"arith\",\"expr\":\"8+8\"},\"choices\":[],\"hint_zh\":\"把一个8凑成10，要从另一个8里拿几个？\",\"hint_en\":\"Make one 8 into 10 — how many do you take from the other 8?\"},{\"level\":6,\"q_zh\":\"小兔有7个胡萝卜，妈妈又给它5个，一共有几个？\",\"q_en\":\"A rabbit has 7 carrots, Mum gives it 5 more. How many in all?\",\"answer\":\"12\",\"check\":{\"kind\":\"arith\",\"expr\":\"7+5\"},\"choices\":[],\"hint_zh\":\"7加几就变成10了？\",\"hint_en\":\"7 plus what makes 10?\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 384,
+          "outputTokens": 1269,
+          "reasoningTokens": 635
+        },
+        "latencyMs": 4170
+      }
+    ]
+  },
+  {
+    "id": "20以内的退位减法#1",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "20以内的退位减法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"十几减几，先用10去减，再把个位上的数加回来。\",\"examples\":[\"13 - 9 → 10 - 9 = 1，1 + 3 = 4\",\"15 - 7 → 10 - 7 = 3，3 + 5 = 8\"],\"mistake\":\"13 - 9 写成 6，是只算了 10 - 9，忘了把个位的 3 加回来\"},\"items\":[{\"level\":1,\"q_zh\":\"数一数：●●●●●●●●●●●● 有12个●，划掉9个，还剩几个？12 - 9 = □\",\"q_en\":\"There are 12 dots. Cross out 9. How many are left? 12 - 9 = □\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"12-9\"},\"choices\":[],\"hint_zh\":\"先把12分成10和2，用10去减9得几？\",\"hint_en\":\"Split 12 into 10 and 2. What is 10 take away 9?\"},{\"level\":2,\"q_zh\":\"●●●●●●●●●●●●●●● 有15个●，拿走8个，还剩几个？15 - 8 = □\",\"q_en\":\"There are 15 dots. Take away 8. How many are left? 15 - 8 = □\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"15-8\"},\"choices\":[],\"hint_zh\":\"先把15分成10和5，10减8得几？\",\"hint_en\":\"Split 15 into 10 and 5. What is 10 take away 8?\"},{\"level\":3,\"q_zh\":\"算一算：14 - 7 = □\",\"q_en\":\"Work it out: 14 - 7 = □\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"14-7\"},\"choices\":[],\"hint_zh\":\"先算10减7得几，再把个位的4加上去。\",\"hint_en\":\"First do 10 take away 7, then add the 4 ones.\"},{\"level\":4,\"q_zh\":\"算一算：16 - 9 = □\",\"q_en\":\"Work it out: 16 - 9 = □\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"16-9\"},\"choices\":[],\"hint_zh\":\"把16分成10和6，先用10减9。\",\"hint_en\":\"Split 16 into 10 and 6, and take 9 from the 10 first.\"},{\"level\":5,\"q_zh\":\"□里填几？17 - □ = 8\",\"q_en\":\"What goes in the box? 17 - □ = 8\",\"answer\":\"9\",\"check\":{\"kind\":\"arith\",\"expr\":\"17-8\"},\"choices\":[],\"hint_zh\":\"想一想：8 加几才等于17？\",\"hint_en\":\"Think: 8 plus what makes 17?\"},{\"level\":6,\"q_zh\":\"树上有16只小鸟，飞走了9只，还剩几只？16 - 9 = □（只）\",\"q_en\":\"There are 16 birds on a tree. 9 fly away. How many are left? 16 - 9 = □\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"16-9\"},\"choices\":[],\"hint_zh\":\"飞走了要用减法，先用10减9得几？\",\"hint_en\":\"Birds flying away means subtraction. What is 10 take away 9 first?\"}]}",
+        "usage": {
+          "inputTokens": 555,
+          "cachedInputTokens": 128,
+          "outputTokens": 2078,
+          "reasoningTokens": 1298
+        },
+        "latencyMs": 7107
+      }
+    ]
+  },
+  {
+    "id": "20以内的退位减法#2",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "20以内的退位减法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"退位减法：先减到 10，再减剩下的。13 减 5，就把 5 分成 3 和 2。\",\"examples\":[\"13 - 5 → 13 - 3 = 10，10 - 2 = 8\",\"16 - 9 → 16 - 6 = 10，10 - 3 = 7\"],\"mistake\":\"12 - 5 = 10，减到 10 就停了，忘了把剩下的 3 再减掉\"},\"items\":[{\"level\":1,\"q_zh\":\"12 - 4 = □　（●●●●●● ●●●●●● 划掉 4 个）\",\"q_en\":\"12 - 4 = □\",\"answer\":8,\"check\":{\"kind\":\"arith\",\"expr\":\"12-4\"},\"choices\":[],\"hint_zh\":\"把 4 分成 2 和几？先减到 10 再说。\",\"hint_en\":\"Split 4 into 2 and how many? Get to 10 first.\"},{\"level\":2,\"q_zh\":\"11 - 3 = □　（●●●●●● ●●●●● 划掉 3 个）\",\"q_en\":\"11 - 3 = □\",\"answer\":8,\"check\":{\"kind\":\"arith\",\"expr\":\"11-3\"},\"choices\":[],\"hint_zh\":\"把 3 分成 1 和几？先减到 10。\",\"hint_en\":\"Split 3 into 1 and how many? Get to 10 first.\"},{\"level\":3,\"q_zh\":\"15 - 7 = □\",\"q_en\":\"15 - 7 = □\",\"answer\":8,\"check\":{\"kind\":\"arith\",\"expr\":\"15-7\"},\"choices\":[],\"hint_zh\":\"把 7 分成 5 和几？先减到 10。\",\"hint_en\":\"Split 7 into 5 and how many? Get to 10 first.\"},{\"level\":4,\"q_zh\":\"16 - 8 = □\",\"q_en\":\"16 - 8 = □\",\"answer\":8,\"check\":{\"kind\":\"arith\",\"expr\":\"16-8\"},\"choices\":[],\"hint_zh\":\"把 8 分成 6 和几？减到 10 以后还要再减。\",\"hint_en\":\"Split 8 into 6 and how many? After 10 you still subtract.\"},{\"level\":5,\"q_zh\":\"17 - □ = 8\",\"q_en\":\"17 - □ = 8\",\"answer\":9,\"check\":{\"kind\":\"arith\",\"expr\":\"17-8\"},\"choices\":[],\"hint_zh\":\"先想 17 减几到 10，再减掉另一半。\",\"hint_en\":\"First get from 17 down to 10, then take away the rest.\"},{\"level\":6,\"q_zh\":\"池塘里有 14 只小鸭，游走了 6 只，还剩几只？\",\"q_en\":\"There are 14 ducks. 6 swim away. How many are left?\",\"answer\":8,\"check\":{\"kind\":\"arith\",\"expr\":\"14-6\"},\"choices\":[],\"hint_zh\":\"把 6 分成 4 和几？先减到 10。\",\"hint_en\":\"Split 6 into 4 and how many? Get to 10 first.\"}]}",
+        "usage": {
+          "inputTokens": 555,
+          "cachedInputTokens": 384,
+          "outputTokens": 2615,
+          "reasoningTokens": 1886
+        },
+        "latencyMs": 9152
+      }
+    ]
+  },
+  {
+    "id": "20以内的退位减法#3",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "20以内的退位减法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"遇到退位减法，先把大数拆成 10 和几，用 10 去减，最后把剩下的几加上。\",\"examples\":[\"13 - 8 → 10 - 8 = 2，2 + 3 = 5\",\"16 - 9 → 10 - 9 = 1，1 + 6 = 7\"],\"mistake\":\"13 - 8 = 2，算完 10 - 8 就忘了把拆出来的 3 加上\"},\"items\":[{\"level\":1,\"q_zh\":\"●●●●●●●●●●●● 一共有 12 个圆点，去掉 5 个，12 - 5 = □\",\"q_en\":\"There are 12 dots. Take away 5. 12 - 5 = □\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"12-5\"},\"choices\":[],\"hint_zh\":\"把 12 拆成 10 和 2，先算 10 减 5 得几？\",\"hint_en\":\"Split 12 into 10 and 2. What is 10 minus 5?\"},{\"level\":2,\"q_zh\":\"●●●●●●●●●●●●●●● 15 - 7 = □\",\"q_en\":\"15 - 7 = □\",\"answer\":\"8\",\"check\":{\"kind\":\"arith\",\"expr\":\"15-7\"},\"choices\":[],\"hint_zh\":\"把 15 拆成 10 和 5，先算 10 减 7 得几？\",\"hint_en\":\"Split 15 into 10 and 5. What is 10 minus 7?\"},{\"level\":3,\"q_zh\":\"16 - 9 = □\",\"q_en\":\"16 - 9 = □\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"16-9\"},\"choices\":[],\"hint_zh\":\"把 16 拆成 10 和 6，先算 10 减 9 得几？\",\"hint_en\":\"Split 16 into 10 and 6. What is 10 minus 9?\"},{\"level\":4,\"q_zh\":\"17 - □ = 8，□ 里填几？\",\"q_en\":\"17 - □ = 8. What goes in the box?\",\"answer\":\"9\",\"check\":{\"kind\":\"arith\",\"expr\":\"17-8\"},\"choices\":[],\"hint_zh\":\"想一想：8 加几才是 17？\",\"hint_en\":\"Think: 8 plus what makes 17?\"},{\"level\":5,\"q_zh\":\"15 - 8 ○ 6　在 ○ 里填 >、< 或 =\",\"q_en\":\"15 - 8 ○ 6. Write >, < or =\",\"answer\":\">\",\"check\":{\"kind\":\"compare\",\"left\":\"15-8\",\"right\":\"6\"},\"choices\":[],\"hint_zh\":\"先把左边的算式算出来，再和 6 比一比谁大。\",\"hint_en\":\"Work out the left side first, then compare it with 6.\"},{\"level\":6,\"q_zh\":\"树上有 16 只小鸟，飞走了 9 只，还剩几只？\",\"q_en\":\"There are 16 birds in the tree. 9 fly away. How many are left?\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"16-9\"},\"choices\":[],\"hint_zh\":\"飞走了就变少，要从 16 里去掉 9，先算 10 减 9。\",\"hint_en\":\"Flying away means fewer. Take 9 from 16 — start with 10 minus 9.\"}]}",
+        "usage": {
+          "inputTokens": 555,
+          "cachedInputTokens": 384,
+          "outputTokens": 2455,
+          "reasoningTokens": 1660
+        },
+        "latencyMs": 8618
+      }
+    ]
+  },
+  {
+    "id": "比大小（>、<、=）#1",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "比大小（>、<、=）"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"比大小先看两个数：数大的在右边，就填 >；数小的在右边，就填 <；一样大就填 =。算式先算出来再比。\",\"examples\":[\"3 和 5：3 小 5 大，所以 3 < 5\",\"6 + 4 和 10：先算 6 + 4 = 10，两边一样大，所以 6 + 4 = 10\"],\"mistake\":\"9 - 4 ○ 6 填成 >，因为忘了先算 9 - 4 = 5，5 比 6 小，应该填 <\"},\"items\":[{\"level\":1,\"q_zh\":\"数一数，在 ○ 里填 >、< 或 =：●●●●● ○ ●●●\",\"q_en\":\"Count the dots, then put >, < or = in the circle: ●●●●● ○ ●●●\",\"answer\":\">\",\"check\":{\"kind\":\"compare\",\"left\":\"5\",\"right\":\"3\"},\"choices\":[\">\",\"<\",\"=\"],\"hint_zh\":\"先数一数两边各有几个点子？\",\"hint_en\":\"How many dots are on each side?\"},{\"level\":2,\"q_zh\":\"在 ○ 里填 >、< 或 =：8 ○ 6\",\"q_en\":\"Put >, < or = in the circle: 8 ○ 6\",\"answer\":\">\",\"check\":{\"kind\":\"compare\",\"left\":\"8\",\"right\":\"6\"},\"choices\":[\">\",\"<\",\"=\"],\"hint_zh\":\"想一想，8 和 6 谁排在后面？\",\"hint_en\":\"Which number comes later when you count?\"},{\"level\":3,\"q_zh\":\"在 ○ 里填 >、< 或 =：6 + 4 ○ 10\",\"q_en\":\"Put >, < or = in the circle: 6 + 4 ○ 10\",\"answer\":\"=\",\"check\":{\"kind\":\"compare\",\"left\":\"6+4\",\"right\":\"10\"},\"choices\":[\">\",\"<\",\"=\"],\"hint_zh\":\"先把左边的算式算出来是几？\",\"hint_en\":\"First work out the left side.\"},{\"level\":4,\"q_zh\":\"在 ○ 里填 >、< 或 =：9 - 3 ○ 5\",\"q_en\":\"Put >, < or = in the circle: 9 - 3 ○ 5\",\"answer\":\">\",\"check\":{\"kind\":\"compare\",\"left\":\"9-3\",\"right\":\"5\"},\"choices\":[\">\",\"<\",\"=\"],\"hint_zh\":\"先算 9 减 3 得几，再去比 5。\",\"hint_en\":\"Work out 9 take away 3 first, then compare with 5.\"},{\"level\":5,\"q_zh\":\"在 ○ 里填 >、< 或 =：10 + 3 ○ 15 - 4\",\"q_en\":\"Put >, < or = in the circle: 10 + 3 ○ 15 - 4\",\"answer\":\">\",\"check\":{\"kind\":\"compare\",\"left\":\"10+3\",\"right\":\"15-4\"},\"choices\":[\">\",\"<\",\"=\"],\"hint_zh\":\"两边都要先算一算，再比大小。\",\"hint_en\":\"Work out both sides first, then compare.\"},{\"level\":6,\"q_zh\":\"小兔有 4 根萝卜，妈妈又给它 5 根。小猴有 8 根萝卜。谁多？在 ○ 里填 >、< 或 =：4 + 5 ○ 8\",\"q_en\":\"The rabbit has 4 carrots and Mum gives it 5 more. The monkey has 8 carrots. Put >, < or = in the circle: 4 + 5 ○ 8\",\"answer\":\">\",\"check\":{\"kind\":\"compare\",\"left\":\"4+5\",\"right\":\"8\"},\"choices\":[\">\",\"<\",\"=\"],\"hint_zh\":\"先算小兔一共有几根萝卜？\",\"hint_en\":\"First find how many carrots the rabbit has in all.\"}]}",
+        "usage": {
+          "inputTokens": 559,
+          "cachedInputTokens": 0,
+          "outputTokens": 1905,
+          "reasoningTokens": 1037
+        },
+        "latencyMs": 6853
+      }
+    ]
+  },
+  {
+    "id": "比大小（>、<、=）#2",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "比大小（>、<、=）"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"比大小先看两个数：哪个数大，开口就朝它；一样大就写 =。\",\"examples\":[\"6+1=7，7 比 9 小，所以 6+1 < 9\",\"10 和 4+5：4+5=9，10 比 9 大，所以 10 > 4+5\"],\"mistake\":\"8 ○ 9 写成 >，因为觉得 8 在前面就用 >；其实开口要朝着大的数 9，应写 8 < 9\"},\"items\":[{\"level\":1,\"q_zh\":\"●●● 和 ●●●●● 比一比：3 ○ 5\",\"q_en\":\"Count the dots: 3 ○ 5\",\"answer\":\"<\",\"check\":{\"kind\":\"compare\",\"left\":\"3\",\"right\":\"5\"},\"choices\":[],\"hint_zh\":\"先数一数两边各有几个●？哪边的多？\",\"hint_en\":\"Count the dots on each side. Which side has more?\"},{\"level\":2,\"q_zh\":\"★★★★★★★ 和 ★★★★ 比一比：7 ○ 4\",\"q_en\":\"Count the stars: 7 ○ 4\",\"answer\":\">\",\"check\":{\"kind\":\"compare\",\"left\":\"7\",\"right\":\"4\"},\"choices\":[],\"hint_zh\":\"先数一数两边各有几个★？开口要朝哪个数？\",\"hint_en\":\"Count the stars. Which number should the open mouth face?\"},{\"level\":3,\"q_zh\":\"算一算再比：6+2 ○ 9\",\"q_en\":\"Work it out: 6+2 ○ 9\",\"answer\":\"<\",\"check\":{\"kind\":\"compare\",\"left\":\"6+2\",\"right\":\"9\"},\"choices\":[],\"hint_zh\":\"先算 6+2 是几，再和 9 比一比。\",\"hint_en\":\"First work out 6+2, then compare with 9.\"},{\"level\":4,\"q_zh\":\"算一算再比：10 ○ 4+5\",\"q_en\":\"Work it out: 10 ○ 4+5\",\"answer\":\">\",\"check\":{\"kind\":\"compare\",\"left\":\"10\",\"right\":\"4+5\"},\"choices\":[],\"hint_zh\":\"先算 4+5 是几，再和 10 比一比。\",\"hint_en\":\"First work out 4+5, then compare with 10.\"},{\"level\":5,\"q_zh\":\"算一算再比：12-3 ○ 5+4\",\"q_en\":\"Work it out: 12-3 ○ 5+4\",\"answer\":\"=\",\"check\":{\"kind\":\"compare\",\"left\":\"12-3\",\"right\":\"5+4\"},\"choices\":[],\"hint_zh\":\"两边都先算出结果，再看两个数是不是一样大。\",\"hint_en\":\"Work out both sides first, then see if they are the same.\"},{\"level\":6,\"q_zh\":\"树上原来有 13 只小鸟，又飞来 2 只；草地上有 14 只小鸡。小鸟和小鸡比：13+2 ○ 14\",\"q_en\":\"13 birds plus 2 more, and 14 chicks: 13+2 ○ 14\",\"answer\":\">\",\"check\":{\"kind\":\"compare\",\"left\":\"13+2\",\"right\":\"14\"},\"choices\":[],\"hint_zh\":\"小鸟一共有几只？算出来再和小鸡的 14 只比一比。\",\"hint_en\":\"How many birds in all? Work it out, then compare with 14 chicks.\"}]}",
+        "usage": {
+          "inputTokens": 559,
+          "cachedInputTokens": 384,
+          "outputTokens": 1735,
+          "reasoningTokens": 961
+        },
+        "latencyMs": 6569
+      }
+    ]
+  },
+  {
+    "id": "比大小（>、<、=）#3",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "比大小（>、<、=）"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"比大小先看清两边各是几；开口朝大数，尖尖对小数字。\",\"examples\":[\"5 ○ 3 → 5 比 3 大，填 >\",\"3+4 ○ 8 → 先算 3+4=7，7 比 8 小，填 <\"],\"mistake\":\"7 ○ 9 填了 >，看反了：开口要朝大数 9，应该填 <\"},\"items\":[{\"level\":1,\"q_zh\":\"数一数：●●●●● ○ ○ ○，中间填 >、< 还是 =？\",\"q_en\":\"Count the dots: 5 dots and 3 dots. Which sign? >, < or = ?\",\"answer\":\">\",\"check\":{\"kind\":\"compare\",\"left\":\"5\",\"right\":\"3\"},\"choices\":[],\"hint_zh\":\"先数左边几个点，再数右边几个点。\",\"hint_en\":\"First count the dots on the left, then the dots on the right.\"},{\"level\":2,\"q_zh\":\"6 ○ 9 里填 >、< 还是 =？\",\"q_en\":\"Fill in >, < or = : 6 ○ 9\",\"answer\":\"<\",\"check\":{\"kind\":\"compare\",\"left\":\"6\",\"right\":\"9\"},\"choices\":[],\"hint_zh\":\"哪个数离 10 更近呢？\",\"hint_en\":\"Which number is closer to 10?\"},{\"level\":3,\"q_zh\":\"3+4 ○ 8 里填 >、< 还是 =？\",\"q_en\":\"Fill in >, < or = : 3+4 ○ 8\",\"answer\":\"<\",\"check\":{\"kind\":\"compare\",\"left\":\"3+4\",\"right\":\"8\"},\"choices\":[],\"hint_zh\":\"先算左边 3+4 得几，再和 8 比。\",\"hint_en\":\"Work out 3+4 first, then compare with 8.\"},{\"level\":4,\"q_zh\":\"10-3 ○ 7 里填 >、< 还是 =？\",\"q_en\":\"Fill in >, < or = : 10-3 ○ 7\",\"answer\":\"=\",\"check\":{\"kind\":\"compare\",\"left\":\"10-3\",\"right\":\"7\"},\"choices\":[],\"hint_zh\":\"先算 10-3 得几，再看看和右边是不是一样多。\",\"hint_en\":\"Work out 10-3, then see if it is the same as the right side.\"},{\"level\":5,\"q_zh\":\"2+5 ○ 9-1 里填 >、< 还是 =？\",\"q_en\":\"Fill in >, < or = : 2+5 ○ 9-1\",\"answer\":\"<\",\"check\":{\"kind\":\"compare\",\"left\":\"2+5\",\"right\":\"9-1\"},\"choices\":[],\"hint_zh\":\"两边都要先算出来，再比一比。\",\"hint_en\":\"Work out both sides first, then compare.\"},{\"level\":6,\"q_zh\":\"树上原来有 7 只小鸟，又飞来 2 只。现在的小鸟和 10 只比，填 >、< 还是 =？\",\"q_en\":\"There are 7 birds on a tree, then 2 more fly in. Compare the birds now with 10: >, < or = ?\",\"answer\":\"<\",\"check\":{\"kind\":\"compare\",\"left\":\"7+2\",\"right\":\"10\"},\"choices\":[],\"hint_zh\":\"先算现在一共有几只小鸟？\",\"hint_en\":\"First work out how many birds there are now.\"}]}",
+        "usage": {
+          "inputTokens": 559,
+          "cachedInputTokens": 384,
+          "outputTokens": 1610,
+          "reasoningTokens": 832
+        },
+        "latencyMs": 5781
+      }
+    ]
+  },
+  {
+    "id": "认识图形#1",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "认识图形"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"认图形就看两样：数一数有几条直直的边，再数一数有几个角。三角形 3 条边 3 个角，正方形 4 条边一样长、4 个角，圆没有直边也没有角。\",\"examples\":[\"三角形：3 条边、3 个角\",\"正方形：4 条边一样长，4 个角\"],\"mistake\":\"说“圆有 1 条边”——圆没有直直的边，也没有角，摸上去是弯弯的\"},\"items\":[{\"level\":1,\"q_zh\":\"下面哪个图形有 3 条边？\",\"q_en\":\"Which shape has 3 sides?\",\"answer\":\"三角形\",\"check\":{\"kind\":\"none\"},\"choices\":[\"三角形\",\"圆形\",\"正方形\"],\"hint_zh\":\"用手指沿着边摸一摸，数数有几条直直的边？\",\"hint_en\":\"Run your finger along each side and count the straight ones.\"},{\"level\":2,\"q_zh\":\"一个正方形有几条边？\",\"q_en\":\"How many sides does a square have?\",\"answer\":4,\"check\":{\"kind\":\"arith\",\"expr\":\"4\"},\"choices\":[],\"hint_zh\":\"从上面那条边开始，绕一圈数下来。\",\"hint_en\":\"Start at the top side and count all the way around.\"},{\"level\":3,\"q_zh\":\"用 4 根一样长的小棒，正好可以摆成（　）。\",\"q_en\":\"4 sticks of the same length can make a ___ .\",\"answer\":\"正方形\",\"check\":{\"kind\":\"none\"},\"choices\":[\"正方形\",\"三角形\",\"圆形\"],\"hint_zh\":\"先想一想每个图形各要几根小棒，哪个正好用 4 根？\",\"hint_en\":\"Think how many sticks each shape needs — which one needs exactly 4?\"},{\"level\":4,\"q_zh\":\"下面哪个图形没有角？\",\"q_en\":\"Which shape has no corners?\",\"answer\":\"圆\",\"check\":{\"kind\":\"none\"},\"choices\":[\"圆\",\"三角形\",\"长方形\"],\"hint_zh\":\"角是两条边碰在一起的地方，哪个图形没有碰在一起的地方？\",\"hint_en\":\"A corner is where two sides meet — which shape has none?\"},{\"level\":5,\"q_zh\":\"小兔摆了 3 个三角形，一共有几个角？\",\"q_en\":\"A rabbit made 3 triangles. How many corners in all?\",\"answer\":9,\"check\":{\"kind\":\"arith\",\"expr\":\"3×3\"},\"choices\":[],\"hint_zh\":\"先数一个三角形有几个角，再数 3 个这样的。\",\"hint_en\":\"First count the corners in one triangle, then in three of them.\"},{\"level\":6,\"q_zh\":\"小熊把一张正方形纸上下对折，得到两个完全一样的（　）。\",\"q_en\":\"A bear folds a square paper in half top to bottom. It gets two same ___ .\",\"answer\":\"长方形\",\"check\":{\"kind\":\"none\"},\"choices\":[\"长方形\",\"三角形\",\"圆形\"],\"hint_zh\":\"想一想折出来的图形：有 4 条边，4 个角，边是不是一样长？\",\"hint_en\":\"Think about the folded shape: 4 sides, 4 corners — are all sides equal?\"}]}",
+        "usage": {
+          "inputTokens": 552,
+          "cachedInputTokens": 0,
+          "outputTokens": 2611,
+          "reasoningTokens": 1902
+        },
+        "latencyMs": 10292
+      }
+    ]
+  },
+  {
+    "id": "认识图形#2",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "认识图形"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"数图形时用手指按顺序点着数，数过的画个小勾，这样不会多数也不会漏数。\",\"examples\":[\"●●●● → 1、2、3、4，一共4个\",\"▲▲▲ 和 ▲▲ → 3 + 2 = 5，一共5个\"],\"mistake\":\"常见错误：把 ■ 和 ▭ 都叫正方形，忘了正方形的4条边要一样长\"},\"items\":[{\"level\":1,\"q_zh\":\"像 ● 这样的图形叫什么？\",\"q_en\":\"What is a shape like ● called?\",\"answer\":\"圆形\",\"check\":{\"kind\":\"none\"},\"choices\":[\"圆形\",\"正方形\",\"三角形\"],\"hint_zh\":\"摸一摸它，有尖尖的角吗？\",\"hint_en\":\"Does it have any sharp corners?\"},{\"level\":2,\"q_zh\":\"数一数：●●●●● 一共有几个圆？\",\"q_en\":\"Count: ●●●●● How many circles are there?\",\"answer\":\"5\",\"check\":{\"kind\":\"arith\",\"expr\":\"5\"},\"choices\":[\"4\",\"5\",\"6\"],\"hint_zh\":\"点一个数一个，数到最后一个时是几？\",\"hint_en\":\"Touch each one and count. What number do you say last?\"},{\"level\":3,\"q_zh\":\"下面哪种物体放在桌上，怎么放都能滚？\",\"q_en\":\"Which one can roll no matter how you put it down?\",\"answer\":\"皮球\",\"check\":{\"kind\":\"none\"},\"choices\":[\"皮球\",\"魔方\",\"文具盒\"],\"hint_zh\":\"把它换个方向放，它还滚得动吗？\",\"hint_en\":\"Turn it another way. Can it still roll?\"},{\"level\":4,\"q_zh\":\"哪个图形有4条边，而且4条边一样长？\",\"q_en\":\"Which shape has 4 sides that are all the same length?\",\"answer\":\"正方形\",\"check\":{\"kind\":\"none\"},\"choices\":[\"正方形\",\"长方形\",\"三角形\",\"圆\"],\"hint_zh\":\"用手指比一比它的4条边，哪条长哪条短？\",\"hint_en\":\"Compare its 4 sides with your fingers. Which are longer?\"},{\"level\":5,\"q_zh\":\"小兔用3个三角形和2个圆拼了一只小猫，一共用了几个图形？\",\"q_en\":\"A rabbit used 3 triangles and 2 circles. How many shapes did it use in all?\",\"answer\":\"5\",\"check\":{\"kind\":\"arith\",\"expr\":\"3+2\"},\"choices\":[\"4\",\"5\",\"6\"],\"hint_zh\":\"两种图形要合起来，用加法还是减法？\",\"hint_en\":\"Do you put the two kinds together, or take some away?\"},{\"level\":6,\"q_zh\":\"小猴有5个图形，其中2个是圆，剩下的都是三角形。三角形有几个？\",\"q_en\":\"A monkey has 5 shapes. 2 are circles and the rest are triangles. How many triangles?\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"5-2\"},\"choices\":[\"2\",\"3\",\"4\"],\"hint_zh\":\"从一共的5个里去掉圆，用什么方法算？\",\"hint_en\":\"Take the circles away from 5. Which way do you work it out?\"}]}",
+        "usage": {
+          "inputTokens": 552,
+          "cachedInputTokens": 384,
+          "outputTokens": 2478,
+          "reasoningTokens": 1767
+        },
+        "latencyMs": 9568
+      }
+    ]
+  },
+  {
+    "id": "认识图形#3",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "认识图形"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"数图形时用手指点着一个一个数，数过的就不再数，别多数也别漏数。\",\"examples\":[\"△ △ △ → 1、2、3，一共 3 个三角形\",\"□ 有 4 条边、4 个角，4 条边一样长\"],\"mistake\":\"看到 4 条边就说是长方形，忘了 4 条边一样长的叫正方形\"},\"items\":[{\"level\":1,\"q_zh\":\"数一数，图中有几个三角形？　△ △ △ △\",\"q_en\":\"Count the triangles: △ △ △ △\",\"answer\":\"4\",\"check\":{\"kind\":\"arith\",\"expr\":\"4\"},\"choices\":[],\"hint_zh\":\"用手指点着三角形，一个一个数。\",\"hint_en\":\"Point at each triangle and count one by one.\"},{\"level\":2,\"q_zh\":\"下面哪个图形是圆形的？\",\"q_en\":\"Which shape is a circle?\",\"answer\":\"○\",\"check\":{\"kind\":\"none\"},\"choices\":[\"△\",\"□\",\"○\"],\"hint_zh\":\"圆形没有角，它的边是弯弯的。\",\"hint_en\":\"A circle has no corners; its side is curved.\"},{\"level\":3,\"q_zh\":\"正方形有几条边？\",\"q_en\":\"How many sides does a square have?\",\"answer\":\"4\",\"check\":{\"kind\":\"arith\",\"expr\":\"4\"},\"choices\":[],\"hint_zh\":\"用手指沿着正方形的边绕一圈，边数边记。\",\"hint_en\":\"Trace around the square with your finger and count the sides.\"},{\"level\":4,\"q_zh\":\"数一数，图中有几个正方形？　○ □ △ □\",\"q_en\":\"Count the squares: ○ □ △ □\",\"answer\":\"2\",\"check\":{\"kind\":\"arith\",\"expr\":\"2\"},\"choices\":[],\"hint_zh\":\"先看清哪个图形 4 条边一样长、4 个角都是直的。\",\"hint_en\":\"First find the shape with 4 equal sides and 4 straight corners.\"},{\"level\":5,\"q_zh\":\"小猴有 3 个三角形积木，小熊又送给它 2 个。现在一共有几个三角形积木？\",\"q_en\":\"The monkey has 3 triangle blocks. The bear gives it 2 more. How many triangle blocks now?\",\"answer\":\"5\",\"check\":{\"kind\":\"arith\",\"expr\":\"3+2\"},\"choices\":[],\"hint_zh\":\"把两堆积木合在一起，用什么方法算？\",\"hint_en\":\"Put the two groups together — which operation do you use?\"},{\"level\":6,\"q_zh\":\"一个三角形用 3 根小棒，一个正方形用 4 根小棒。小兔摆了 2 个三角形和 1 个正方形，一共用了几根小棒？\",\"q_en\":\"A triangle uses 3 sticks and a square uses 4 sticks. The rabbit makes 2 triangles and 1 square. How many sticks in all?\",\"answer\":\"10\",\"check\":{\"kind\":\"arith\",\"expr\":\"2×3+4\"},\"choices\":[],\"hint_zh\":\"先算 2 个三角形一共用几根小棒，再加上正方形的。\",\"hint_en\":\"First work out the sticks for the 2 triangles, then add the square's sticks.\"}]}",
+        "usage": {
+          "inputTokens": 552,
+          "cachedInputTokens": 384,
+          "outputTokens": 2570,
+          "reasoningTokens": 1852
+        },
+        "latencyMs": 10339
+      }
+    ]
+  },
+  {
+    "id": "认识钟表#1",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "认识钟表"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"钟面上短针叫时针，长针叫分针；分针指着12就是整时，分针指着6就是半时。\",\"examples\":[\"时针指3，分针指12 → 3时\",\"分针指6，时针过了8 → 8时半\"],\"mistake\":\"分针指12、时针指3，却写成12时——长针和短针看反了。\"},\"items\":[{\"level\":1,\"q_zh\":\"钟面上分针指着12，时针指着3，现在是几时？\",\"q_en\":\"The long hand points to 12 and the short hand points to 3. What time is it?\",\"answer\":\"3时\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"短的那根针指着数字几？\",\"hint_en\":\"Which number is the short hand pointing to?\"},{\"level\":2,\"q_zh\":\"钟面上分针指着12，时针指着6，现在是几时？\",\"q_en\":\"The long hand points to 12 and the short hand points to 6. What time is it?\",\"answer\":\"6时\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"分针指着12，说明是整时；那短针指着几？\",\"hint_en\":\"The long hand on 12 means a whole hour. Which number is the short hand on?\"},{\"level\":3,\"q_zh\":\"现在是9时整，分针应该指着数字几？\",\"q_en\":\"It is exactly 9 o'clock. Which number does the long hand point to?\",\"answer\":\"12\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"整时的时候，长针总是停在钟面最上面的哪个数字？\",\"hint_en\":\"At a whole hour, which number is at the very top of the clock?\"},{\"level\":4,\"q_zh\":\"分针指着6，时针在4和5的中间，现在是几时半？\",\"q_en\":\"The long hand points to 6 and the short hand is between 4 and 5. What time is it?\",\"answer\":\"4时半\",\"check\":{\"kind\":\"none\"},\"choices\":[\"4时\",\"5时半\",\"4时半\"],\"hint_zh\":\"分针指着6是半时，短针刚走过哪个数字？\",\"hint_en\":\"Long hand on 6 means half past. Which number has the short hand just passed?\"},{\"level\":5,\"q_zh\":\"小兔子上午7时起床，过1小时吃早饭。它几时吃早饭？\",\"q_en\":\"The rabbit gets up at 7 in the morning. It eats breakfast 1 hour later. What time is breakfast?\",\"answer\":\"8时\",\"check\":{\"kind\":\"none\"},\"choices\":[\"7时\",\"8时\",\"9时\"],\"hint_zh\":\"过1小时，短针要往前走几大格？\",\"hint_en\":\"After 1 hour, how many big steps does the short hand move forward?\"},{\"level\":6,\"q_zh\":\"小狗6时从家出发，走了半小时到公园。它几时半到公园？\",\"q_en\":\"The dog leaves home at 6 o'clock and walks for half an hour. What time does it get to the park?\",\"answer\":\"6时半\",\"check\":{\"kind\":\"none\"},\"choices\":[\"6时半\",\"7时\",\"6时\"],\"hint_zh\":\"半小时就是长针走半圈，它最后停在哪？\",\"hint_en\":\"Half an hour is half a turn of the long hand. Where does it stop?\"}]}",
+        "usage": {
+          "inputTokens": 553,
+          "cachedInputTokens": 0,
+          "outputTokens": 2173,
+          "reasoningTokens": 1399
+        },
+        "latencyMs": 8277
+      }
+    ]
+  },
+  {
+    "id": "认识钟表#2",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "认识钟表"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"看钟表：分针指着12就是几时，分针指着6就是几时半；时针在两个数中间时，读前面那个小的数。\",\"examples\":[\"分针指12，时针指3 → 3时\",\"分针指6，时针在7和8中间 → 7时半\"],\"mistake\":\"写成 8时半——时针还在7和8中间，还没走到8，所以是7时半\"},\"items\":[{\"level\":1,\"q_zh\":\"钟面上分针指着12，时针指着3。现在是几时？\",\"q_en\":\"The minute hand points to 12 and the hour hand points to 3. What time is it?\",\"answer\":\"3时\",\"check\":{\"kind\":\"none\"},\"choices\":[\"3时\",\"4时\",\"12时\"],\"hint_zh\":\"先看分针是不是正好指着12？\",\"hint_en\":\"First check: is the minute hand pointing straight at 12?\"},{\"level\":2,\"q_zh\":\"钟面上分针指着12，时针指着8。现在是几时？\",\"q_en\":\"The minute hand points to 12 and the hour hand points to 8. What time is it?\",\"answer\":\"8时\",\"check\":{\"kind\":\"none\"},\"choices\":[\"8时\",\"7时\",\"9时\"],\"hint_zh\":\"分针指着12，时针指着哪个数，就读哪个数，时针现在指着几？\",\"hint_en\":\"When the minute hand points to 12, read the number the hour hand points to. Which number is it on?\"},{\"level\":3,\"q_zh\":\"钟面上分针指着6，时针在7和8中间。现在是几时？\",\"q_en\":\"The minute hand points to 6 and the hour hand is between 7 and 8. What time is it?\",\"answer\":\"7时半\",\"check\":{\"kind\":\"none\"},\"choices\":[\"7时半\",\"8时半\",\"6时半\"],\"hint_zh\":\"分针指着6是半时，那先看看时针的前面是几？\",\"hint_en\":\"The minute hand on 6 means half past. Which number is the hour hand just after?\"},{\"level\":4,\"q_zh\":\"钟面上分针指着6，时针在9和10中间。现在是几时？\",\"q_en\":\"The minute hand points to 6 and the hour hand is between 9 and 10. What time is it?\",\"answer\":\"9时半\",\"check\":{\"kind\":\"none\"},\"choices\":[\"9时半\",\"10时半\",\"9时\"],\"hint_zh\":\"时针还没走过哪个数？那就读它前面那个数。\",\"hint_en\":\"Which number has the hour hand not reached yet? Read the number before it.\"},{\"level\":5,\"q_zh\":\"小明早上7时起床，1时后是几时？\",\"q_en\":\"Xiaoming gets up at 7 o'clock. What time is it 1 hour later?\",\"answer\":\"8时\",\"check\":{\"kind\":\"arith\",\"expr\":\"7+1\"},\"choices\":[\"8时\",\"7时\",\"6时\"],\"hint_zh\":\"再过1时，就是钟面上7后面紧挨着的那个整点，是几？\",\"hint_en\":\"One hour later is the very next o'clock after 7 on the clock. Which one?\"},{\"level\":6,\"q_zh\":\"小狗上午10时半出门，过了1时回家。它几时回家？\",\"q_en\":\"The puppy leaves at half past 10 in the morning and comes home 1 hour later. What time does it come home?\",\"answer\":\"11时半\",\"check\":{\"kind\":\"none\"},\"choices\":[\"11时半\",\"10时半\",\"12时半\"],\"hint_zh\":\"先想10时半再过半时到几时，再过半时又到几时？\",\"hint_en\":\"Half an hour after 10:30 is what time? Then half an hour more?\"}]}",
+        "usage": {
+          "inputTokens": 553,
+          "cachedInputTokens": 384,
+          "outputTokens": 1984,
+          "reasoningTokens": 1129
+        },
+        "latencyMs": 7103
+      }
+    ]
+  },
+  {
+    "id": "认识钟表#3",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "认识钟表"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"看钟先看长针：长针指12是整时，短针指几就是几时；长针指6是半时，短针走过几就是几时半。\",\"examples\":[\"短针指3，长针指12 → 3时\",\"短针在7和8中间，长针指6 → 7时半\"],\"mistake\":\"长针指6时说成“3时”——忘了长针指6是半时，短针刚走过3，要说3时半\"},\"items\":[{\"level\":1,\"q_zh\":\"钟面上短针指着8，长针指着12，现在是几时？\",\"q_en\":\"The short hand points to 8 and the long hand points to 12. What time is it?\",\"answer\":\"8时\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"长针指着12的时候，只用看短针指着哪个数字？\",\"hint_en\":\"When the long hand points to 12, which number does the short hand point to?\"},{\"level\":2,\"q_zh\":\"钟面上长针指着12，短针也指着12，现在是几时？\",\"q_en\":\"Both hands point to 12. What time is it?\",\"answer\":\"12时\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"长针指12就是整时，先看看短针指着哪个数字？\",\"hint_en\":\"Long hand on 12 means a whole hour. Which number is the short hand on?\"},{\"level\":3,\"q_zh\":\"钟面上长针指着6，短针在7和8中间，现在是几时？\",\"q_en\":\"The long hand points to 6 and the short hand is between 7 and 8. What time is it?\",\"answer\":\"7时半\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"长针指6是半时，短针刚走过哪个数字？\",\"hint_en\":\"Long hand on 6 means half past. Which number has the short hand just passed?\"},{\"level\":4,\"q_zh\":\"钟面上长针指着6，短针在10和11中间，现在是几时？\",\"q_en\":\"The long hand points to 6 and the short hand is between 10 and 11. What time is it?\",\"answer\":\"10时半\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"短针走过10还没到11，这是几时半？先数短针走过的数字。\",\"hint_en\":\"The short hand has passed 10 but not reached 11. Which number did it pass?\"},{\"level\":5,\"q_zh\":\"小兔早上7时起床，小猫比小兔晚1小时起床。小猫几时起床？\",\"q_en\":\"The rabbit gets up at 7 o'clock. The cat gets up 1 hour later. What time does the cat get up?\",\"answer\":\"8时\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"晚1小时就在钟面上往后再数1个数字，7后面是几？\",\"hint_en\":\"One hour later means one more number on the clock. What comes after 7?\"},{\"level\":6,\"q_zh\":\"小猴3时半去摘桃子，摘了1小时才回家。小猴几时回家？\",\"q_en\":\"The monkey goes to pick peaches at half past 3 and comes home 1 hour later. What time does it come home?\",\"answer\":\"4时半\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"过了1小时，半时还是半时，只要把时数往后再数1个数字。\",\"hint_en\":\"After 1 hour it is still half past; just count one more number for the hour.\"}]}",
+        "usage": {
+          "inputTokens": 553,
+          "cachedInputTokens": 384,
+          "outputTokens": 2679,
+          "reasoningTokens": 1854
+        },
+        "latencyMs": 10370
+      }
+    ]
+  },
+  {
+    "id": "100以内数的认识#1",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "100以内数的认识"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"先数满十个捆成一捆：10个一就是1个十；再看有几个十、几个一。\",\"examples\":[\"2个十和3个一 → 23\",\"45 的十位是4，个位是5，读作四十五\"],\"mistake\":\"把 45 看成 54——十位和个位看反了\"},\"items\":[{\"level\":1,\"q_zh\":\"数一数，一共有多少个●？●●●●●●●●●●  ●●●●●\",\"q_en\":\"Count: how many dots are there? ●●●●●●●●●●  ●●●●●\",\"answer\":\"15\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"先把前面的10个圈成一群，剩下的接着数？\",\"hint_en\":\"Circle the first ten as one group, then keep counting the rest?\"},{\"level\":2,\"q_zh\":\"7个十和4个一合起来是多少？\",\"q_en\":\"What number is 7 tens and 4 ones?\",\"answer\":\"74\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"几个十就写在十位上，几个一写在个位上？\",\"hint_en\":\"How many tens go in the tens place, and how many ones in the ones place?\"},{\"level\":3,\"q_zh\":\"在○里填上 >、< 或 =：45 ○ 54\",\"q_en\":\"Fill in >, < or = : 45 ○ 54\",\"answer\":\"<\",\"check\":{\"kind\":\"compare\",\"left\":\"45\",\"right\":\"54\"},\"choices\":[],\"hint_zh\":\"先看十位，十位上的数谁大？\",\"hint_en\":\"Look at the tens digit first — which one is bigger?\"},{\"level\":4,\"q_zh\":\"56、65、50 这三个数中，最大的是多少？\",\"q_en\":\"Which is the biggest number: 56, 65 or 50?\",\"answer\":\"65\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"比一比三个数的十位，十位最大的是谁？\",\"hint_en\":\"Compare the tens digits — which number has the biggest tens digit?\"},{\"level\":5,\"q_zh\":\"一个两位数，个位上是9，十位上的数比个位少4，这个数是多少？\",\"q_en\":\"A two-digit number has 9 in the ones place. The tens digit is 4 less than 9. What is the number?\",\"answer\":\"59\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"先算十位是几，再把它写在十位上？\",\"hint_en\":\"Work out the tens digit first, then write it in the tens place?\"},{\"level\":6,\"q_zh\":\"小兔拔了28个萝卜，小猴拔了20个。小兔比小猴多拔多少个？\",\"q_en\":\"The rabbit pulled 28 carrots and the monkey pulled 20. How many more did the rabbit pull?\",\"answer\":\"8\",\"check\":{\"kind\":\"arith\",\"expr\":\"28-20\"},\"choices\":[],\"hint_zh\":\"求多几个，要用减法，先想 28 里面有几个十？\",\"hint_en\":\"To find how many more, subtract. First think how many tens are in 28?\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 0,
+          "outputTokens": 2325,
+          "reasoningTokens": 1609
+        },
+        "latencyMs": 9485
+      }
+    ]
+  },
+  {
+    "id": "100以内数的认识#2",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "100以内数的认识"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"几个十就是几十，几个一就是几个：先看十位，再看个位。\",\"examples\":[\"3个十和4个一 → 30 + 4 = 34\",\"58 → 5个十和8个一\"],\"mistake\":\"把「3个十和5个一」写成 53，十位和个位写反了，应该是 35\"},\"items\":[{\"level\":1,\"q_zh\":\"数一数：●●●●●●●●● 一共有几个●？\",\"q_en\":\"Count the dots. How many ● are there?\",\"answer\":\"9\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"用手指一个一个点着数，数到最后一个。\",\"hint_en\":\"Point at each dot and count one by one.\"},{\"level\":2,\"q_zh\":\"1个十和6个一合起来是多少？\",\"q_en\":\"What number is 1 ten and 6 ones?\",\"answer\":\"16\",\"check\":{\"kind\":\"arith\",\"expr\":\"10+6\"},\"choices\":[],\"hint_zh\":\"1个十就是10，再添上6个一。\",\"hint_en\":\"1 ten is 10. Then add the 6 ones.\"},{\"level\":3,\"q_zh\":\"在○里填 >、< 或 =：37 ○ 73\",\"q_en\":\"Fill in >, < or = : 37 ○ 73\",\"answer\":\"<\",\"check\":{\"kind\":\"compare\",\"left\":\"37\",\"right\":\"73\"},\"choices\":[],\"hint_zh\":\"先比十位，十位上的数谁小？\",\"hint_en\":\"Compare the tens digits first. Which tens digit is smaller?\"},{\"level\":4,\"q_zh\":\"48 里面有 4 个十和几个一？\",\"q_en\":\"48 has 4 tens and how many ones?\",\"answer\":\"8\",\"check\":{\"kind\":\"arith\",\"expr\":\"48-40\"},\"choices\":[],\"hint_zh\":\"4个十是40，48比40多几？\",\"hint_en\":\"4 tens is 40. How much more than 40 is 48?\"},{\"level\":5,\"q_zh\":\"一个两位数，十位上是8，个位上的数比十位上的数多1，这个数是多少？\",\"q_en\":\"A two-digit number has 8 in the tens place. The ones digit is 1 more than the tens digit. What is the number?\",\"answer\":\"89\",\"check\":{\"kind\":\"arith\",\"expr\":\"80+9\"},\"choices\":[],\"hint_zh\":\"十位是8就先写80，个位上的数比8多1是几？\",\"hint_en\":\"8 tens means 80. What ones digit is 1 more than 8?\"},{\"level\":6,\"q_zh\":\"小兔拔了20个萝卜，小猴摘了7个桃子，一共有多少个？\",\"q_en\":\"The rabbit picked 20 carrots and the monkey picked 7 peaches. How many in all?\",\"answer\":\"27\",\"check\":{\"kind\":\"arith\",\"expr\":\"20+7\"},\"choices\":[],\"hint_zh\":\"把两部分合起来，用加法还是减法？\",\"hint_en\":\"Putting two parts together — add or subtract?\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 384,
+          "outputTokens": 2911,
+          "reasoningTokens": 2207
+        },
+        "latencyMs": 11882
+      }
+    ]
+  },
+  {
+    "id": "100以内数的认识#3",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "100以内数的认识"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"几个十就是几十，几个一就是几个：3个十和5个一就是 30+5=35。\",\"examples\":[\"10个一捆成1捆就是1个十：10+3=13\",\"6个十和2个一：60+2=62\"],\"mistake\":\"把 5 个十和 3 个一写成 8，因为忘了十位上的 5 表示 50，不是 5\"},\"items\":[{\"level\":1,\"q_zh\":\"数一数：●●●●●●●●●● ●●● 一共有多少个●？\",\"q_en\":\"Count: ●●●●●●●●●● ●●● How many dots?\",\"answer\":13,\"check\":{\"kind\":\"arith\",\"expr\":\"10+3\"},\"choices\":[],\"hint_zh\":\"左边那一堆是几个十？\",\"hint_en\":\"How many tens are in the left group?\"},{\"level\":2,\"q_zh\":\"4个十和6个一合起来是多少？\",\"q_en\":\"4 tens and 6 ones make what number?\",\"answer\":46,\"check\":{\"kind\":\"arith\",\"expr\":\"40+6\"},\"choices\":[],\"hint_zh\":\"4个十是多少？\",\"hint_en\":\"What number is 4 tens?\"},{\"level\":3,\"q_zh\":\"比一比：38 ○ 83，填 >、< 或 =。\",\"q_en\":\"Compare: 38 ○ 83. Write >, < or =.\",\"answer\":\"<\",\"check\":{\"kind\":\"compare\",\"left\":\"38\",\"right\":\"83\"},\"choices\":[],\"hint_zh\":\"先看十位上的数，哪个小？\",\"hint_en\":\"Look at the tens digit first — which one is smaller?\"},{\"level\":4,\"q_zh\":\"72 里面有 7 个十和几个一？\",\"q_en\":\"72 has 7 tens and how many ones?\",\"answer\":2,\"check\":{\"kind\":\"arith\",\"expr\":\"72-70\"},\"choices\":[],\"hint_zh\":\"十位上的 7 表示多少？\",\"hint_en\":\"What does the 7 in the tens place stand for?\"},{\"level\":5,\"q_zh\":\"一个数比 60 大、比 70 小，个位是 7，这个数是多少？\",\"q_en\":\"A number is bigger than 60 and smaller than 70. Its ones digit is 7. What is it?\",\"answer\":67,\"check\":{\"kind\":\"arith\",\"expr\":\"60+7\"},\"choices\":[],\"hint_zh\":\"这个数的十位上是几？\",\"hint_en\":\"What digit is in the tens place?\"},{\"level\":6,\"q_zh\":\"小兔拔萝卜，10个装一筐，装满了5筐，还剩4个。一共拔了多少个萝卜？\",\"q_en\":\"The rabbit packs radishes 10 to a basket. It fills 5 baskets and has 4 left. How many radishes in all?\",\"answer\":54,\"check\":{\"kind\":\"arith\",\"expr\":\"50+4\"},\"choices\":[],\"hint_zh\":\"5筐一共有多少个？\",\"hint_en\":\"How many radishes in the 5 baskets?\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 384,
+          "outputTokens": 2257,
+          "reasoningTokens": 1565
+        },
+        "latencyMs": 9363
+      }
+    ]
+  },
+  {
+    "id": "100以内的加减法#1",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "100以内的加减法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"凑十法：先凑成整十数，再加（或减）剩下的部分，又快又准。\",\"examples\":[\"28 + 5 → 28 + 2 = 30，30 + 3 = 33\",\"36 - 8 → 36 - 6 = 30，30 - 2 = 28\"],\"mistake\":\"28 + 5 = 23：个位 8 + 5 = 13，忘了向十位进 1\"},\"items\":[{\"level\":1,\"q_zh\":\"看图数一数：12 + 5 = □（先数 ●●● 的 12 个，再数 5 个）\",\"q_en\":\"Count the dots: 12 + 5 = ?\",\"answer\":\"17\",\"check\":{\"kind\":\"arith\",\"expr\":\"12+5\"},\"choices\":[],\"hint_zh\":\"先算个位 2 + 5，再加上十位的 10。\",\"hint_en\":\"Add the ones first: 2 + 5, then add the 10.\"},{\"level\":2,\"q_zh\":\"算一算：24 + 13 = □\",\"q_en\":\"Work it out: 24 + 13 = ?\",\"answer\":\"37\",\"check\":{\"kind\":\"arith\",\"expr\":\"24+13\"},\"choices\":[],\"hint_zh\":\"十位和十位加，个位和个位加，先算 4 + 3。\",\"hint_en\":\"Add tens to tens and ones to ones; start with 4 + 3.\"},{\"level\":3,\"q_zh\":\"算一算：45 + 23 = □\",\"q_en\":\"Work it out: 45 + 23 = ?\",\"answer\":\"68\",\"check\":{\"kind\":\"arith\",\"expr\":\"45+23\"},\"choices\":[],\"hint_zh\":\"个位 5 + 3，十位 40 + 20，最后合起来。\",\"hint_en\":\"Ones: 5 + 3; tens: 40 + 20; then put them together.\"},{\"level\":4,\"q_zh\":\"算一算：68 - 25 = □\",\"q_en\":\"Work it out: 68 - 25 = ?\",\"answer\":\"43\",\"check\":{\"kind\":\"arith\",\"expr\":\"68-25\"},\"choices\":[],\"hint_zh\":\"先算个位 8 - 5，再算十位 60 - 20。\",\"hint_en\":\"First do the ones 8 - 5, then the tens 60 - 20.\"},{\"level\":5,\"q_zh\":\"算一算：47 + 38 = □\",\"q_en\":\"Work it out: 47 + 38 = ?\",\"answer\":\"85\",\"check\":{\"kind\":\"arith\",\"expr\":\"47+38\"},\"choices\":[],\"hint_zh\":\"个位 7 + 8 比 10 多，要向十位进 1。\",\"hint_en\":\"7 + 8 is more than 10, so carry 1 to the tens.\"},{\"level\":6,\"q_zh\":\"小猴有 52 个桃子，送给小兔 27 个，还剩几个？\",\"q_en\":\"A monkey has 52 peaches and gives 27 to a rabbit. How many are left?\",\"answer\":\"25\",\"check\":{\"kind\":\"arith\",\"expr\":\"52-27\"},\"choices\":[],\"hint_zh\":\"个位 2 减 7 不够减，先向十位借 1 个十。\",\"hint_en\":\"2 - 7 is not enough; borrow 1 ten from the tens place first.\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 0,
+          "outputTokens": 1983,
+          "reasoningTokens": 1197
+        },
+        "latencyMs": 7011
+      }
+    ]
+  },
+  {
+    "id": "100以内的加减法#2",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "100以内的加减法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"凑十法：先凑成10，再加剩下的。减的时候可以先减到整十。\",\"examples\":[\"9 + 4 → 9 + 1 = 10，10 + 3 = 13\",\"15 - 8 → 15 - 5 = 10，10 - 3 = 7\"],\"mistake\":\"9 + 4 = 12，忘了把凑十剩下的 3 加上\"},\"items\":[{\"level\":1,\"q_zh\":\"数一数：●●●●● 和 ●●● 一共有几个？\",\"q_en\":\"How many dots in all? ●●●●● and ●●●\",\"answer\":\"8\",\"check\":{\"kind\":\"arith\",\"expr\":\"5+3\"},\"choices\":[],\"hint_zh\":\"先数出前一堆有几个，再一个一个往后数？\",\"hint_en\":\"Count the first group, then keep counting on one by one.\"},{\"level\":2,\"q_zh\":\"13 + 4 = □\",\"q_en\":\"13 + 4 = □\",\"answer\":\"17\",\"check\":{\"kind\":\"arith\",\"expr\":\"13+4\"},\"choices\":[],\"hint_zh\":\"个位先加，十位不变，是几？\",\"hint_en\":\"Add the ones first; the tens stay the same.\"},{\"level\":3,\"q_zh\":\"26 + 7 = □\",\"q_en\":\"26 + 7 = □\",\"answer\":\"33\",\"check\":{\"kind\":\"arith\",\"expr\":\"26+7\"},\"choices\":[],\"hint_zh\":\"26 再加几个就凑成 30 了？\",\"hint_en\":\"How many more to get from 26 up to 30?\"},{\"level\":4,\"q_zh\":\"52 - 6 = □\",\"q_en\":\"52 - 6 = □\",\"answer\":\"46\",\"check\":{\"kind\":\"arith\",\"expr\":\"52-6\"},\"choices\":[],\"hint_zh\":\"先减到 50，还要再减几个？\",\"hint_en\":\"Take away down to 50 first, then how many more?\"},{\"level\":5,\"q_zh\":\"□ + 27 = 65，□ 里填几？\",\"q_en\":\"□ + 27 = 65. What goes in the box?\",\"answer\":\"38\",\"check\":{\"kind\":\"arith\",\"expr\":\"65-27\"},\"choices\":[],\"hint_zh\":\"倒着想：先减整十，再减个位？\",\"hint_en\":\"Work backwards: take away the tens first, then the ones.\"},{\"level\":6,\"q_zh\":\"池塘里有 40 只小鸭，游走了 6 只，还剩多少只？\",\"q_en\":\"There are 40 ducks. 6 swim away. How many are left?\",\"answer\":\"34\",\"check\":{\"kind\":\"arith\",\"expr\":\"40-6\"},\"choices\":[],\"hint_zh\":\"是变多了还是变少了？该用加法还是减法？\",\"hint_en\":\"Is it more or fewer now? Add or subtract?\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 384,
+          "outputTokens": 2103,
+          "reasoningTokens": 1452
+        },
+        "latencyMs": 7813
+      }
+    ]
+  },
+  {
+    "id": "100以内的加减法#3",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "100以内的加减法"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"加法先加整十，再加个位；减法个位不够减，就向十位借 1。\",\"examples\":[\"36 + 27 → 36 + 20 = 56，56 + 7 = 63\",\"52 - 28 → 52 - 20 = 32，32 - 8 = 24\"],\"mistake\":\"52 - 28 = 36，个位 2 减 8 不够减，忘了向十位借 1\"},\"items\":[{\"level\":1,\"q_zh\":\"●●●●● 和 ●●● 一共有多少个圆点？\",\"q_en\":\"How many dots are there in all? ●●●●● and ●●●\",\"answer\":\"8\",\"check\":{\"kind\":\"arith\",\"expr\":\"5+3\"},\"choices\":[],\"hint_zh\":\"先数一数左边有几个圆点？\",\"hint_en\":\"First count the dots on the left.\"},{\"level\":2,\"q_zh\":\"24 + 5 = □\",\"q_en\":\"24 + 5 = □\",\"answer\":\"29\",\"check\":{\"kind\":\"arith\",\"expr\":\"24+5\"},\"choices\":[],\"hint_zh\":\"个位 4 加 5 够不够 10？\",\"hint_en\":\"Does 4 plus 5 make 10 or more?\"},{\"level\":3,\"q_zh\":\"36 + 27 = □\",\"q_en\":\"36 + 27 = □\",\"answer\":\"63\",\"check\":{\"kind\":\"arith\",\"expr\":\"36+27\"},\"choices\":[],\"hint_zh\":\"先加整十的 20，再加上 7。\",\"hint_en\":\"Add the 20 first, then add the 7.\"},{\"level\":4,\"q_zh\":\"52 - 28 = □\",\"q_en\":\"52 - 28 = □\",\"answer\":\"24\",\"check\":{\"kind\":\"arith\",\"expr\":\"52-28\"},\"choices\":[],\"hint_zh\":\"个位 2 减 8 不够，先向十位借 1。\",\"hint_en\":\"2 minus 8 is not enough, borrow 1 from the tens first.\"},{\"level\":5,\"q_zh\":\"45 + □ = 62\",\"q_en\":\"45 + □ = 62\",\"answer\":\"17\",\"check\":{\"kind\":\"arith\",\"expr\":\"62-45\"},\"choices\":[],\"hint_zh\":\"用 62 减去 45，就能找到空格里的数。\",\"hint_en\":\"Take 45 away from 62 to find the missing number.\"},{\"level\":6,\"q_zh\":\"树上有 62 只小鸟，飞走了 35 只，还剩多少只？\",\"q_en\":\"There are 62 birds in a tree. 35 fly away. How many are left?\",\"answer\":\"27\",\"check\":{\"kind\":\"arith\",\"expr\":\"62-35\"},\"choices\":[],\"hint_zh\":\"飞走了是变少，想一想该用加法还是减法？\",\"hint_en\":\"Birds flew away, so is it adding or taking away?\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 384,
+          "outputTokens": 1353,
+          "reasoningTokens": 694
+        },
+        "latencyMs": 5025
+      }
+    ]
+  },
+  {
+    "id": "认识人民币#1",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "认识人民币"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"1元=10角，1角=10分。元换成角，后面加个0；角换成元，后面去掉0。\",\"examples\":[\"1元 = 10角，3元 = 30角\",\"20角 = 2元，45角 = 4元5角\"],\"mistake\":\"1元2角 = 3角 —— 把1元和2角直接加起来，忘了1元要先换成10角\"},\"items\":[{\"level\":1,\"q_zh\":\"1元 = ( )角\",\"q_en\":\"1 yuan = ( ) jiao\",\"answer\":\"10\",\"check\":{\"kind\":\"arith\",\"expr\":\"1×10\"},\"choices\":[],\"hint_zh\":\"想一想：元换成角，要乘几？\",\"hint_en\":\"Think: to change yuan into jiao, what do you times by?\"},{\"level\":2,\"q_zh\":\"5角 + 5角 = ( )元\",\"q_en\":\"5 jiao + 5 jiao = ( ) yuan\",\"answer\":\"1\",\"check\":{\"kind\":\"arith\",\"expr\":\"(5+5)÷10\"},\"choices\":[],\"hint_zh\":\"先把两个5角加起来，再看看是几元。\",\"hint_en\":\"First add the two 5 jiao, then see how many yuan that is.\"},{\"level\":3,\"q_zh\":\"1元2角 = ( )角\",\"q_en\":\"1 yuan 2 jiao = ( ) jiao\",\"answer\":\"12\",\"check\":{\"kind\":\"arith\",\"expr\":\"1×10+2\"},\"choices\":[],\"hint_zh\":\"先把1元换成角，再加上2角。\",\"hint_en\":\"First change 1 yuan into jiao, then add the 2 jiao.\"},{\"level\":4,\"q_zh\":\"30角 = ( )元\",\"q_en\":\"30 jiao = ( ) yuan\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"30÷10\"},\"choices\":[],\"hint_zh\":\"10角才是1元，30角里有几个10角呢？\",\"hint_en\":\"10 jiao make 1 yuan. How many 10 jiao are in 30 jiao?\"},{\"level\":5,\"q_zh\":\"小兔买萝卜用了2元5角，买青菜用了5角，一共用了( )元。\",\"q_en\":\"A rabbit spends 2 yuan 5 jiao and 5 jiao. In all it spends ( ) yuan.\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"(2×10+5+5)÷10\"},\"choices\":[],\"hint_zh\":\"先把角加起来，满10角就换成1元。\",\"hint_en\":\"First add the jiao; every 10 jiao becomes 1 yuan.\"},{\"level\":6,\"q_zh\":\"小猴有1元，买铅笔用了8角，还剩( )角。\",\"q_en\":\"A monkey has 1 yuan and spends 8 jiao on a pencil. ( ) jiao is left.\",\"answer\":\"2\",\"check\":{\"kind\":\"arith\",\"expr\":\"1×10-8\"},\"choices\":[],\"hint_zh\":\"先想1元是几角，再减去用掉的角。\",\"hint_en\":\"First think how many jiao 1 yuan is, then take away the jiao spent.\"}]}",
+        "usage": {
+          "inputTokens": 552,
+          "cachedInputTokens": 0,
+          "outputTokens": 2644,
+          "reasoningTokens": 1919
+        },
+        "latencyMs": 9785
+      }
+    ]
+  },
+  {
+    "id": "认识人民币#2",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "认识人民币"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"记住：1元=10角，1角=10分。算钱时先把钱换成一样的单位，再加减。\",\"examples\":[\"5角 + 5角 = 10角 = 1元\",\"1元 - 3角 → 10角 - 3角 = 7角\"],\"mistake\":\"1元 - 3角 = 7元，忘了1元=10角，单位弄错了\"},\"items\":[{\"level\":1,\"q_zh\":\"每枚硬币是1角：● ● ●　一共是几角？\",\"q_en\":\"Each coin is 1 jiao: ● ● ●  How many jiao in all?\",\"answer\":3,\"check\":{\"kind\":\"arith\",\"expr\":\"1+1+1\"},\"choices\":[],\"hint_zh\":\"用手指点着硬币，一枚一枚数一数。\",\"hint_en\":\"Point at each coin and count them one by one.\"},{\"level\":2,\"q_zh\":\"2角 + 3角 = （ ）角\",\"q_en\":\"2 jiao + 3 jiao = ( ) jiao\",\"answer\":5,\"check\":{\"kind\":\"arith\",\"expr\":\"2+3\"},\"choices\":[],\"hint_zh\":\"单位都是角，把两个数合起来算。\",\"hint_en\":\"Both are jiao, so just put the two numbers together.\"},{\"level\":3,\"q_zh\":\"1元 = （ ）角\",\"q_en\":\"1 yuan = ( ) jiao\",\"answer\":10,\"check\":{\"kind\":\"arith\",\"expr\":\"10\"},\"choices\":[],\"hint_zh\":\"想想1元里面有几个1角，数一数。\",\"hint_en\":\"Think: how many 1-jiao coins make 1 yuan? Count them.\"},{\"level\":4,\"q_zh\":\"买一块橡皮要2角，付了5角，应找回几角？\",\"q_en\":\"An eraser costs 2 jiao. You pay 5 jiao. How many jiao change?\",\"answer\":3,\"check\":{\"kind\":\"arith\",\"expr\":\"5-2\"},\"choices\":[],\"hint_zh\":\"付的钱减去东西的价钱，就是找回的钱。\",\"hint_en\":\"Take the price away from the money you paid.\"},{\"level\":5,\"q_zh\":\"2元5角 = （ ）角\",\"q_en\":\"2 yuan 5 jiao = ( ) jiao\",\"answer\":25,\"check\":{\"kind\":\"arith\",\"expr\":\"10+10+5\"},\"choices\":[],\"hint_zh\":\"先把2元换成角，别忘了再加上5角。\",\"hint_en\":\"Change the 2 yuan into jiao first, then add the 5 jiao.\"},{\"level\":6,\"q_zh\":\"小兔有1元，买了2根萝卜，每根3角，还剩几角？\",\"q_en\":\"The rabbit has 1 yuan. It buys 2 carrots at 3 jiao each. How many jiao are left?\",\"answer\":4,\"check\":{\"kind\":\"arith\",\"expr\":\"10-3-3\"},\"choices\":[],\"hint_zh\":\"先算2根萝卜一共几角，再从1元里去掉。\",\"hint_en\":\"First find the cost of 2 carrots, then take it away from 1 yuan.\"}]}",
+        "usage": {
+          "inputTokens": 552,
+          "cachedInputTokens": 384,
+          "outputTokens": 3712,
+          "reasoningTokens": 2998
+        },
+        "latencyMs": 15116
+      }
+    ]
+  },
+  {
+    "id": "认识人民币#3",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "认识人民币"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"1元 = 10角，1角 = 10分。大单位换小单位，数字后面添个0。\",\"examples\":[\"1元 = 10角，2元 = 20角\",\"1角 = 10分，5角 = 50分\"],\"mistake\":\"写成 1元 = 100角 就错啦：1元 = 10角，1元 = 100分。\"},\"items\":[{\"level\":1,\"q_zh\":\"1元 = ( )角\",\"q_en\":\"1 yuan = how many jiao?\",\"answer\":\"10\",\"check\":{\"kind\":\"arith\",\"expr\":\"1×10\"},\"choices\":[],\"hint_zh\":\"1元可以换几个1角硬币？数一数。\",\"hint_en\":\"How many 1-jiao coins make 1 yuan? Count them.\"},{\"level\":2,\"q_zh\":\"1角 = ( )分\",\"q_en\":\"1 jiao = how many fen?\",\"answer\":\"10\",\"check\":{\"kind\":\"arith\",\"expr\":\"1×10\"},\"choices\":[],\"hint_zh\":\"1角硬币能换几个1分硬币？\",\"hint_en\":\"How many 1-fen coins make 1 jiao?\"},{\"level\":3,\"q_zh\":\"2元 = ( )角\",\"q_en\":\"2 yuan = how many jiao?\",\"answer\":\"20\",\"check\":{\"kind\":\"arith\",\"expr\":\"2×10\"},\"choices\":[],\"hint_zh\":\"1元是10角，那2元是几个10角？\",\"hint_en\":\"1 yuan is 10 jiao. How many 10s are in 2 yuan?\"},{\"level\":4,\"q_zh\":\"1元 = ( )分\",\"q_en\":\"1 yuan = how many fen?\",\"answer\":\"100\",\"check\":{\"kind\":\"arith\",\"expr\":\"10×10\"},\"choices\":[],\"hint_zh\":\"先想1元是几角，再想1角是几分。\",\"hint_en\":\"First find how many jiao in 1 yuan, then how many fen in 1 jiao.\"},{\"level\":5,\"q_zh\":\"小兔买一根胡萝卜用了5角，又买一个蘑菇用了3角。一共用了( )角。\",\"q_en\":\"The rabbit spends 5 jiao on a carrot and 3 jiao on a mushroom. How many jiao in all?\",\"answer\":\"8\",\"check\":{\"kind\":\"arith\",\"expr\":\"5+3\"},\"choices\":[],\"hint_zh\":\"两个钱都是角，把它们合起来。\",\"hint_en\":\"Both are jiao, so put the two together.\"},{\"level\":6,\"q_zh\":\"小熊买蜂蜜用了2元5角，付了5元，应找回( )角。\",\"q_en\":\"The bear pays 5 yuan for honey costing 2 yuan 5 jiao. How many jiao change?\",\"answer\":\"25\",\"check\":{\"kind\":\"arith\",\"expr\":\"50-25\"},\"choices\":[],\"hint_zh\":\"先把几元几角都换成角，再算找回多少角。\",\"hint_en\":\"Change the money into jiao first, then find the change in jiao.\"}]}",
+        "usage": {
+          "inputTokens": 552,
+          "cachedInputTokens": 384,
+          "outputTokens": 2598,
+          "reasoningTokens": 1903
+        },
+        "latencyMs": 9706
+      }
+    ]
+  },
+  {
+    "id": "找规律#1",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "找规律"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"找规律先看相邻两个数：每次多几就加几，每次少几就减几。\",\"examples\":[\"2、4、6、8 → 每次多2，所以 8+2=10\",\"20、18、16 → 每次少2，所以 16-2=14\"],\"mistake\":\"2、4、6、8、□ 写成 9：忘了每次是加2，当成每次加1了\"},\"items\":[{\"level\":1,\"q_zh\":\"看图找规律：●、●●、●●●、接下来应该是几个●？\",\"q_en\":\"Look at the dots: ●, ●●, ●●●. How many dots come next?\",\"answer\":\"4\",\"check\":{\"kind\":\"arith\",\"expr\":\"3+1\"},\"choices\":[],\"hint_zh\":\"先数一数，每次多画了几个●？\",\"hint_en\":\"Count first: how many more dots each time?\"},{\"level\":2,\"q_zh\":\"找规律填数：2、4、6、8、□\",\"q_en\":\"Find the pattern: 2, 4, 6, 8, □\",\"answer\":\"10\",\"check\":{\"kind\":\"arith\",\"expr\":\"8+2\"},\"choices\":[],\"hint_zh\":\"相邻的两个数相差几？\",\"hint_en\":\"How far apart are two numbers next to each other?\"},{\"level\":3,\"q_zh\":\"找规律填数：5、10、15、20、□\",\"q_en\":\"Find the pattern: 5, 10, 15, 20, □\",\"answer\":\"25\",\"check\":{\"kind\":\"arith\",\"expr\":\"20+5\"},\"choices\":[],\"hint_zh\":\"从5到10多了几？每次都一样多吗？\",\"hint_en\":\"How much do you add from 5 to 10? Is it the same every time?\"},{\"level\":4,\"q_zh\":\"找规律填数：20、18、16、14、□\",\"q_en\":\"Find the pattern: 20, 18, 16, 14, □\",\"answer\":\"12\",\"check\":{\"kind\":\"arith\",\"expr\":\"14-2\"},\"choices\":[],\"hint_zh\":\"这些数是变大还是变小？每次少几？\",\"hint_en\":\"Are the numbers going up or down? By how much each time?\"},{\"level\":5,\"q_zh\":\"小兔跳格子，每次多跳3格：3、6、9、12、□，下一跳到几？\",\"q_en\":\"A rabbit jumps 3 more squares each time: 3, 6, 9, 12, □. Where next?\",\"answer\":\"15\",\"check\":{\"kind\":\"arith\",\"expr\":\"12+3\"},\"choices\":[],\"hint_zh\":\"先看看每次多跳几格，再往后数一格。\",\"hint_en\":\"See how many squares it adds each jump, then go one step more.\"},{\"level\":6,\"q_zh\":\"小鸭排队：第1队1只，第2队3只，第3队5只，第4队7只，第5队几只？\",\"q_en\":\"Ducks line up: team 1 has 1, team 2 has 3, team 3 has 5, team 4 has 7. How many in team 5?\",\"answer\":\"9\",\"check\":{\"kind\":\"arith\",\"expr\":\"7+2\"},\"choices\":[],\"hint_zh\":\"每队比前一队多几只鸭子？\",\"hint_en\":\"How many more ducks does each team have than the one before?\"}]}",
+        "usage": {
+          "inputTokens": 552,
+          "cachedInputTokens": 0,
+          "outputTokens": 2389,
+          "reasoningTokens": 1609
+        },
+        "latencyMs": 8563
+      }
+    ]
+  },
+  {
+    "id": "找规律#2",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "找规律"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"找规律先看每次多几或少几，再接着往下数。\",\"examples\":[\"2、4、6、8 → 每次都多 2，下一个是 10\",\"10、8、6 → 每次都少 2，下一个是 4\"],\"mistake\":\"1、3、6、10 写成 13——忘了每次多的数在变大（多2、多3、多4），下次要多 5。\"},\"items\":[{\"level\":1,\"q_zh\":\"找规律填数：2、4、6、8、□\",\"q_en\":\"Find the pattern: 2, 4, 6, 8, □\",\"answer\":\"10\",\"check\":{\"kind\":\"arith\",\"expr\":\"8+2\"},\"choices\":[],\"hint_zh\":\"每次比前一个数多了几？\",\"hint_en\":\"How much more is each number than the one before?\"},{\"level\":2,\"q_zh\":\"看●找规律：●●、●●●●、●●●●●●，下一组画几个●？\",\"q_en\":\"Look at the dots: ●●, ●●●●, ●●●●●●. How many dots come next?\",\"answer\":\"8\",\"check\":{\"kind\":\"arith\",\"expr\":\"6+2\"},\"choices\":[],\"hint_zh\":\"数一数每组比前一组多了几个●？\",\"hint_en\":\"Count how many more dots each group has than the one before.\"},{\"level\":3,\"q_zh\":\"找规律填数：20、18、16、14、□\",\"q_en\":\"Find the pattern: 20, 18, 16, 14, □\",\"answer\":\"12\",\"check\":{\"kind\":\"arith\",\"expr\":\"14-2\"},\"choices\":[],\"hint_zh\":\"数在变大还是变小？每次少了几？\",\"hint_en\":\"Are the numbers getting bigger or smaller? By how much each time?\"},{\"level\":4,\"q_zh\":\"找规律填数：5、10、15、20、□\",\"q_en\":\"Find the pattern: 5, 10, 15, 20, □\",\"answer\":\"25\",\"check\":{\"kind\":\"arith\",\"expr\":\"20+5\"},\"choices\":[],\"hint_zh\":\"从5到10多了几？每次都是这么多吗？\",\"hint_en\":\"How much do you add to get from 5 to 10? Is it the same every time?\"},{\"level\":5,\"q_zh\":\"找规律填数：1、3、6、10、□\",\"q_en\":\"Find the pattern: 1, 3, 6, 10, □\",\"answer\":\"15\",\"check\":{\"kind\":\"arith\",\"expr\":\"10+5\"},\"choices\":[],\"hint_zh\":\"先看每次多几：多2、多3、多4，那这次该多几？\",\"hint_en\":\"Check the steps: +2, +3, +4. What step comes next?\"},{\"level\":6,\"q_zh\":\"小狗每次多叼3根骨头：2、5、8、11、□，下一次叼几根？\",\"q_en\":\"The puppy carries 3 more bones each time: 2, 5, 8, 11, □. How many next?\",\"answer\":\"14\",\"check\":{\"kind\":\"arith\",\"expr\":\"11+3\"},\"choices\":[],\"hint_zh\":\"2到5多了几根？照这样从11再数一次。\",\"hint_en\":\"How many more from 2 to 5? Count on the same way from 11.\"}]}",
+        "usage": {
+          "inputTokens": 552,
+          "cachedInputTokens": 384,
+          "outputTokens": 2363,
+          "reasoningTokens": 1592
+        },
+        "latencyMs": 9083
+      }
+    ]
+  },
+  {
+    "id": "找规律#3",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "找规律"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"先看每次多几个或少几个，再照着往下数一格。\",\"examples\":[\"1、2、3、4 → 每次多 1，后面是 5\",\"10、9、8 → 每次少 1，后面是 7\"],\"mistake\":\"看到 2、4、6 就写 7，忘记每次要多 2 个\"},\"items\":[{\"level\":1,\"q_zh\":\"1、2、3、4、□，□里填几？\",\"q_en\":\"What goes in the blank? 1, 2, 3, 4, ___\",\"answer\":\"5\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"2 比 1 多几个？每次都一样吗？\",\"hint_en\":\"How many more is 2 than 1? Is it the same each time?\"},{\"level\":2,\"q_zh\":\"2、4、6、8、□，□里填几？\",\"q_en\":\"What goes in the blank? 2, 4, 6, 8, ___\",\"answer\":\"10\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"4 比 2 多几个？6 比 4 呢？\",\"hint_en\":\"How many more is 4 than 2? And 6 than 4?\"},{\"level\":3,\"q_zh\":\"10、9、8、7、□，□里填几？\",\"q_en\":\"What goes in the blank? 10, 9, 8, 7, ___\",\"answer\":\"6\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"数越变越小，每次少几个？\",\"hint_en\":\"The numbers get smaller. How many less each time?\"},{\"level\":4,\"q_zh\":\"1、3、5、7、□，□里填几？\",\"q_en\":\"What goes in the blank? 1, 3, 5, 7, ___\",\"answer\":\"9\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"3 比 1 多几个？每次加的都一样吗？\",\"hint_en\":\"How many more is 3 than 1? Is it the same jump each time?\"},{\"level\":5,\"q_zh\":\"5、10、15、20、□，□里填几？\",\"q_en\":\"What goes in the blank? 5, 10, 15, 20, ___\",\"answer\":\"25\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"10 比 5 多几个？试一试 5 个 5 个地数。\",\"hint_en\":\"How many more is 10 than 5? Try counting by fives.\"},{\"level\":6,\"q_zh\":\"小兔跳格子，从 2 开始，每次多跳 3 格：2、5、8、□。下一格是几？\",\"q_en\":\"A bunny jumps 3 squares more each time: 2, 5, 8, ___. Which square next?\",\"answer\":\"11\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"2 到 5 多了几格？5 到 8 呢？跳的一样多吗？\",\"hint_en\":\"How many squares from 2 to 5? And 5 to 8? Is the jump the same?\"}]}",
+        "usage": {
+          "inputTokens": 552,
+          "cachedInputTokens": 384,
+          "outputTokens": 2309,
+          "reasoningTokens": 1557
+        },
+        "latencyMs": 8027
+      }
+    ]
+  },
+  {
+    "id": "移多补少#1",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "移多补少"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"先算多几个，再把多出来的分成两半，一半给对方就一样多。\",\"examples\":[\"5 个和 3 个：5-3=2，2÷2=1，给 1 个就一样多\",\"哥哥 8 个，弟弟 4 个：8-4=4，4÷2=2，哥哥给弟弟 2 个\"],\"mistake\":\"多 4 个就把 4 个全给弟弟（8-4=4，给 4 个），这样弟弟反而多了，只能给一半。\"},\"items\":[{\"level\":1,\"q_zh\":\"第一行 ●●●●● 5 个，第二行 ●●● 3 个。从第一行拿几个到第二行，两行就一样多？\",\"q_en\":\"Top row has 5 dots, bottom row has 3 dots. How many dots move down to make both rows equal?\",\"answer\":\"1\",\"check\":{\"kind\":\"arith\",\"expr\":\"(5-3)÷2\"},\"choices\":[\"1\",\"2\",\"3\"],\"hint_zh\":\"先用●一对一对地比一比，多出来的要怎么分？\",\"hint_en\":\"Match the dots one by one, then share what is left over.\"},{\"level\":2,\"q_zh\":\"第一行 ●●●●●●● 7 个，第二行 ●●● 3 个。从第一行拿几个到第二行，两行就一样多？\",\"q_en\":\"Top row has 7 dots, bottom row has 3 dots. How many dots move down to make both rows equal?\",\"answer\":\"2\",\"check\":{\"kind\":\"arith\",\"expr\":\"(7-3)÷2\"},\"choices\":[\"2\",\"3\",\"4\"],\"hint_zh\":\"先数一数多几个，再把多的分成两份。\",\"hint_en\":\"First find how many more, then split that into two equal parts.\"},{\"level\":3,\"q_zh\":\"哥哥有 10 张卡片，弟弟有 6 张。哥哥给弟弟几张，两人就一样多？\",\"q_en\":\"Big brother has 10 cards, little brother has 6. How many cards should he give so they have the same?\",\"answer\":\"2\",\"check\":{\"kind\":\"arith\",\"expr\":\"(10-6)÷2\"},\"choices\":[\"2\",\"3\",\"4\"],\"hint_zh\":\"先算哥哥比弟弟多几张，多出来的要分给谁？\",\"hint_en\":\"First find how many more he has, then share that amount.\"},{\"level\":4,\"q_zh\":\"篮子里有 9 个苹果，盘子里有 5 个。从篮子拿几个到盘子，两边就一样多？\",\"q_en\":\"The basket has 9 apples, the plate has 5. How many apples move to the plate so both are equal?\",\"answer\":\"2\",\"check\":{\"kind\":\"arith\",\"expr\":\"(9-5)÷2\"},\"choices\":[\"1\",\"2\",\"3\"],\"hint_zh\":\"多出来的苹果不能全拿走，要留一半在篮子里。\",\"hint_en\":\"Do not move all the extra apples; keep half in the basket.\"},{\"level\":5,\"q_zh\":\"小兔有 12 根萝卜，小猴有 6 根。小兔给小猴几根，两人的萝卜就一样多？\",\"q_en\":\"The rabbit has 12 carrots, the monkey has 6. How many carrots should the rabbit give so they have the same?\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"(12-6)÷2\"},\"choices\":[\"3\",\"4\",\"6\"],\"hint_zh\":\"先算小兔多几根，再把多的平均分成两份。\",\"hint_en\":\"Find how many more the rabbit has, then split it into two equal parts.\"},{\"level\":6,\"q_zh\":\"小猫钓了 13 条鱼，小狗钓了 7 条。小猫给小狗几条鱼，两人的鱼就一样多？\",\"q_en\":\"The cat caught 13 fish, the dog caught 7. How many fish should the cat give so they have the same?\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"(13-7)÷2\"},\"choices\":[\"3\",\"4\",\"6\"],\"hint_zh\":\"先算小猫多几条鱼，多出的鱼要给小狗多少才公平？\",\"hint_en\":\"Find how many more fish the cat has, then share it fairly.\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 128,
+          "outputTokens": 2637,
+          "reasoningTokens": 1663
+        },
+        "latencyMs": 9408
+      }
+    ]
+  },
+  {
+    "id": "移多补少#2",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "移多补少"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"先算多几个，再把多出来的平均分成两份，给对方一份，两人就一样多。\",\"examples\":[\"7 个和 3 个：7 - 3 = 4，4 ÷ 2 = 2，给 2 个就一样多。\",\"12 和 8：12 - 8 = 4，4 ÷ 2 = 2，给 2 个就一样多。\"],\"mistake\":\"把多的全给对方：7 个和 3 个，给 4 个，变成 3 和 7，还是不一样多。\"},\"items\":[{\"level\":1,\"q_zh\":\"●●●●●● 小明有 6 个，小红有 ●●●● 4 个。小明给小红几个，两人就一样多？\",\"q_en\":\"Ming has 6 dots, Hong has 4 dots. How many dots should Ming give Hong so they have the same?\",\"answer\":\"1\",\"check\":{\"kind\":\"arith\",\"expr\":\"(6-4)÷2\"},\"choices\":[],\"hint_zh\":\"先算小明比小红多几个？多出来的要分成两份，一份是几？\",\"hint_en\":\"First find how many more Ming has. Then split the extra into two equal parts.\"},{\"level\":2,\"q_zh\":\"第一行摆 ●●●●●●●● 8 个，第二行摆 ●●●● 4 个。从第一行拿几个到第二行，两行一样多？\",\"q_en\":\"Row 1 has 8 dots, row 2 has 4 dots. How many dots move from row 1 to row 2 so the rows match?\",\"answer\":\"2\",\"check\":{\"kind\":\"arith\",\"expr\":\"(8-4)÷2\"},\"choices\":[],\"hint_zh\":\"第一行比第二行多几个？这些要平均分成两份。\",\"hint_en\":\"How many more does row 1 have? Share that extra into two equal parts.\"},{\"level\":3,\"q_zh\":\"哥哥有 12 张卡片，弟弟有 8 张卡片。哥哥给弟弟几张，两人就一样多？\",\"q_en\":\"Big brother has 12 cards, little brother has 8. How many cards should he give so they have the same?\",\"answer\":\"2\",\"check\":{\"kind\":\"arith\",\"expr\":\"(12-8)÷2\"},\"choices\":[],\"hint_zh\":\"先算哥哥比弟弟多几张，再想多出来的怎么分？\",\"hint_en\":\"First find how many more he has, then think how to share the extra.\"},{\"level\":4,\"q_zh\":\"甲盒有 15 颗糖，乙盒有 9 颗糖。从甲盒拿几颗放进乙盒，两盒一样多？\",\"q_en\":\"Box A has 15 sweets, box B has 9. How many move from A to B so both boxes are equal?\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"(15-9)÷2\"},\"choices\":[],\"hint_zh\":\"两盒相差几颗？相差的要分成两份，每份是几？\",\"hint_en\":\"What is the difference? Split that difference into two equal parts.\"},{\"level\":5,\"q_zh\":\"小兔有 14 根萝卜，小猴有 6 根萝卜。小兔给小猴几根，两只小动物就一样多？\",\"q_en\":\"The rabbit has 14 carrots, the monkey has 6. How many carrots should the rabbit give so they have the same?\",\"answer\":\"4\",\"check\":{\"kind\":\"arith\",\"expr\":\"(14-6)÷2\"},\"choices\":[],\"hint_zh\":\"小兔比小猴多几根？多出来的要一人一半。\",\"hint_en\":\"How many more carrots does the rabbit have? Split the extra in half.\"},{\"level\":6,\"q_zh\":\"小红给小明 3 张画片后，两人的画片一样多。小红原来比小明多几张？\",\"q_en\":\"After Hong gives Ming 3 cards, they have the same number. How many more cards did Hong have at first?\",\"answer\":\"6\",\"check\":{\"kind\":\"arith\",\"expr\":\"3×2\"},\"choices\":[],\"hint_zh\":\"小红给出去 3 张，自己就少 3 张，小明多 3 张，一共拉开几张？\",\"hint_en\":\"She loses 3 and he gains 3. How far apart did they move in all?\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 384,
+          "outputTokens": 2191,
+          "reasoningTokens": 1211
+        },
+        "latencyMs": 7502
+      }
+    ]
+  },
+  {
+    "id": "移多补少#3",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "移多补少"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"先算多几个，再把多出来的分一半给对方，两人就一样多。\",\"examples\":[\"10 - 6 = 4，4 ÷ 2 = 2，给 2 个：10 - 2 = 8，6 + 2 = 8\",\"8 - 4 = 4，4 ÷ 2 = 2，给 2 个：8 - 2 = 6，4 + 2 = 6\"],\"mistake\":\"多 4 个就把 4 个全给对方：10 - 4 = 6，6 + 4 = 10，结果还是不一样多——多出来的要分一半才对。\"},\"items\":[{\"level\":1,\"q_zh\":\"第一行有 ●●●●●●●（7 个），第二行有 ●●●（3 个）。从第一行移几个 ● 到第二行，两行就一样多？\",\"q_en\":\"Row 1 has 7 dots, Row 2 has 3 dots. Move how many dots so both rows are equal?\",\"answer\":\"2\",\"check\":{\"kind\":\"arith\",\"expr\":\"(7-3)÷2\"},\"choices\":[],\"hint_zh\":\"先数一数第一行比第二行多几个 ●？\",\"hint_en\":\"First count how many more dots Row 1 has.\"},{\"level\":2,\"q_zh\":\"小明有 8 朵花，小红有 4 朵花。小明给小红几朵，两人就一样多？\",\"q_en\":\"Ming has 8 flowers and Hong has 4. How many should Ming give Hong so they are equal?\",\"answer\":\"2\",\"check\":{\"kind\":\"arith\",\"expr\":\"(8-4)÷2\"},\"choices\":[],\"hint_zh\":\"先算小明比小红多几朵花？\",\"hint_en\":\"First find how many more flowers Ming has.\"},{\"level\":3,\"q_zh\":\"哥哥有 12 颗糖，弟弟有 6 颗糖。哥哥给弟弟几颗，两人的糖就一样多？\",\"q_en\":\"Brother has 12 sweets and younger brother has 6. How many should he give so they are equal?\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"(12-6)÷2\"},\"choices\":[],\"hint_zh\":\"先算哥哥比弟弟多几颗糖？\",\"hint_en\":\"First find how many more sweets the older brother has.\"},{\"level\":4,\"q_zh\":\"甲筐有 15 个苹果，乙筐有 9 个苹果。从甲筐拿几个放到乙筐，两筐就一样多？\",\"q_en\":\"Basket A has 15 apples and Basket B has 9. How many to move so both are equal?\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"(15-9)÷2\"},\"choices\":[],\"hint_zh\":\"先算甲筐比乙筐多几个苹果？\",\"hint_en\":\"First find how many more apples Basket A has.\"},{\"level\":5,\"q_zh\":\"小猴有 18 个桃子，小兔有 10 个桃子。小猴给小兔几个桃子，两人的桃子就一样多？\",\"q_en\":\"The monkey has 18 peaches and the rabbit has 10. How many should the monkey give so they are equal?\",\"answer\":\"4\",\"check\":{\"kind\":\"arith\",\"expr\":\"(18-10)÷2\"},\"choices\":[],\"hint_zh\":\"先算小猴比小兔多几个桃子？多出来的要给两个人分。\",\"hint_en\":\"First find how many more peaches the monkey has, then share the extra.\"},{\"level\":6,\"q_zh\":\"哥哥给弟弟 3 颗糖以后，两人的糖一样多。哥哥原来比弟弟多几颗糖？\",\"q_en\":\"After giving his brother 3 sweets, they have the same. How many more did he have at first?\",\"answer\":\"6\",\"check\":{\"kind\":\"arith\",\"expr\":\"3×2\"},\"choices\":[],\"hint_zh\":\"给出去的只是多出来的一半，那一共多几颗呢？\",\"hint_en\":\"What he gave away is only half of the extra. So how many more in all?\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 384,
+          "outputTokens": 2543,
+          "reasoningTokens": 1621
+        },
+        "latencyMs": 8229
+      }
+    ]
+  },
+  {
+    "id": "解决问题（应用题）#1",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "解决问题（应用题）"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"读题先问自己：是「合起来」（用加法）还是「拿走、飞走」（用减法）？两步的题，先算第一步，再算第二步。\",\"examples\":[\"3 + 2 → 从 3 往后数 2 个：4、5\",\"12 - 5 + 3 → 先算 12 - 5 = 7，再算 7 + 3 = 10\"],\"mistake\":\"12 - 5 + 3 = 7，只算了飞走的，忘了再把飞来的 3 只加上\"},\"items\":[{\"level\":1,\"q_zh\":\"树上有 3 只小鸟 ●●●，又飞来 2 只 ●●。一共有几只小鸟？\",\"q_en\":\"There are 3 birds. 2 more come. How many birds in all?\",\"answer\":\"5\",\"check\":{\"kind\":\"arith\",\"expr\":\"3+2\"},\"choices\":[],\"hint_zh\":\"是把两部分合起来吗？合起来要用什么办法？\",\"hint_en\":\"Are the two parts joining together? Which way joins them?\"},{\"level\":2,\"q_zh\":\"盘子里有 5 个苹果 ●●●●●，小明吃了 2 个。还剩几个苹果？\",\"q_en\":\"There are 5 apples. 2 are eaten. How many are left?\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"5-2\"},\"choices\":[],\"hint_zh\":\"吃掉了就是从 5 个里去掉，去掉要用什么办法？\",\"hint_en\":\"Eating means taking away from 5. Which way takes away?\"},{\"level\":3,\"q_zh\":\"小丽有 4 支铅笔，妈妈又买来 5 支。小丽现在有几支铅笔？\",\"q_en\":\"Lili has 4 pencils. Mom buys 5 more. How many pencils now?\",\"answer\":\"9\",\"check\":{\"kind\":\"arith\",\"expr\":\"4+5\"},\"choices\":[],\"hint_zh\":\"先想一想：现在的铅笔比原来多了还是少了？\",\"hint_en\":\"Think first: does she have more or fewer pencils now?\"},{\"level\":4,\"q_zh\":\"教室里有 9 个小朋友，走了 4 个。教室里还剩几个小朋友？\",\"q_en\":\"There are 9 children. 4 leave. How many are left?\",\"answer\":\"5\",\"check\":{\"kind\":\"arith\",\"expr\":\"9-4\"},\"choices\":[],\"hint_zh\":\"走了就是变少了，从 9 里去掉 4，用什么办法？\",\"hint_en\":\"Leaving means fewer. Which way takes 4 away from 9?\"},{\"level\":5,\"q_zh\":\"小猴摘了 6 个桃子，小兔摘了 8 个桃子。它们一共摘了几个桃子？\",\"q_en\":\"Monkey picks 6 peaches, Rabbit picks 8. How many in all?\",\"answer\":\"14\",\"check\":{\"kind\":\"arith\",\"expr\":\"6+8\"},\"choices\":[],\"hint_zh\":\"6 和几凑成 10？把 8 分成这个数和另一个数。\",\"hint_en\":\"What goes with 6 to make 10? Split 8 into that and the rest.\"},{\"level\":6,\"q_zh\":\"树上原来有 12 只小鸟，飞走了 5 只，又飞来了 3 只。现在树上有几只小鸟？\",\"q_en\":\"12 birds are in a tree. 5 fly away, then 3 fly in. How many now?\",\"answer\":\"10\",\"check\":{\"kind\":\"arith\",\"expr\":\"12-5+3\"},\"choices\":[],\"hint_zh\":\"先算飞走后还剩几只，再把飞来的加上。\",\"hint_en\":\"First find how many are left after they fly away, then add the ones that come.\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 0,
+          "outputTokens": 2034,
+          "reasoningTokens": 1196
+        },
+        "latencyMs": 6821
+      }
+    ]
+  },
+  {
+    "id": "解决问题（应用题）#2",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "解决问题（应用题）"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"读题先圈关键词：一共、又、飞来、多几只 → 把这些数合起来想；还剩、飞走、送走、少 → 从大数里去掉一些。\",\"examples\":[\"飞来又多了 → 3 + 4 = 7\",\"还剩要拿走 → 9 − 5 = 4\"],\"mistake\":\"看到两个数字就乱加：还剩 7 − 3，却算成 7 + 3 = 10，问“还剩”要从多的里面去掉，用减法\"},\"items\":[{\"level\":1,\"q_zh\":\"小明有 3 个苹果 ●●●，妈妈又给他 2 个 ●●，一共有几个苹果？\",\"q_en\":\"Ming has 3 apples. Mum gives him 2 more. How many apples in all?\",\"answer\":\"5\",\"check\":{\"kind\":\"arith\",\"expr\":\"3+2\"},\"choices\":[],\"hint_zh\":\"“一共”是把两堆合起来，还是拿走一些？\",\"hint_en\":\"Does “in all” put the two groups together, or take some away?\"},{\"level\":2,\"q_zh\":\"树上有 7 只小鸟 ●●●●●●●，飞走了 3 只，还剩几只？\",\"q_en\":\"There are 7 birds on the tree. 3 fly away. How many are left?\",\"answer\":\"4\",\"check\":{\"kind\":\"arith\",\"expr\":\"7-3\"},\"choices\":[],\"hint_zh\":\"“飞走了”是变多了还是变少了？\",\"hint_en\":\"Do the birds flying away make more or fewer?\"},{\"level\":3,\"q_zh\":\"教室里有 12 个小朋友，其中 5 个是男生，女生有几个？\",\"q_en\":\"There are 12 children in the classroom. 5 are boys. How many are girls?\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"12-5\"},\"choices\":[],\"hint_zh\":\"从总人数里去掉男生，剩下的就是谁？\",\"hint_en\":\"Take the boys away from the whole group — who is left?\"},{\"level\":4,\"q_zh\":\"停车场有 9 辆车，又开来 6 辆，现在一共有几辆？\",\"q_en\":\"There are 9 cars in the car park. 6 more come. How many cars now?\",\"answer\":\"15\",\"check\":{\"kind\":\"arith\",\"expr\":\"9+6\"},\"choices\":[],\"hint_zh\":\"“又开来”是变多，原来的和新来的怎么办？\",\"hint_en\":\"“6 more” means more cars — what do you do with the old and the new?\"},{\"level\":5,\"q_zh\":\"小猴摘了 12 个桃子，小兔摘了 7 个。小猴比小兔多摘几个？\",\"q_en\":\"Monkey picks 12 peaches, Rabbit picks 7. How many more does Monkey pick?\",\"answer\":\"5\",\"check\":{\"kind\":\"arith\",\"expr\":\"12-7\"},\"choices\":[],\"hint_zh\":\"“比…多几个”就是问两个数相差多少。\",\"hint_en\":\"“How many more” asks how far apart the two numbers are.\"},{\"level\":6,\"q_zh\":\"树上有 5 只小鸟，飞来了 3 只，后来又飞走了 2 只。现在树上有几只小鸟？\",\"q_en\":\"5 birds are on the tree. 3 fly in, then 2 fly away. How many birds now?\",\"answer\":\"6\",\"check\":{\"kind\":\"arith\",\"expr\":\"5+3-2\"},\"choices\":[],\"hint_zh\":\"先算飞来以后有几只，再算飞走以后。\",\"hint_en\":\"First find how many after the 3 fly in, then take away the 2.\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 384,
+          "outputTokens": 1925,
+          "reasoningTokens": 1099
+        },
+        "latencyMs": 7170
+      }
+    ]
+  },
+  {
+    "id": "解决问题（应用题）#3",
+    "kind": "practice",
+    "practice": {
+      "subject": "math",
+      "skill": "解决问题（应用题）"
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"读题先想：合起来（一共、又来了）用加法；去掉一部分（飞走、吃掉、还剩）用减法。\",\"examples\":[\"3 + 2 = 5，● ● ● 和 ● ● 合起来是 5 个\",\"8 - 3 = 5，8 只飞走 3 只，还剩 5 只\"],\"mistake\":\"看到“还剩”还去加：8 - 3 写成 8 + 3 = 11，飞走了应该变少，要用减法\"},\"items\":[{\"level\":1,\"q_zh\":\"看图：●●● 和 ●● 合起来，一共有几个？\",\"q_en\":\"●●● and ●● together — how many dots?\",\"answer\":5,\"check\":{\"kind\":\"arith\",\"expr\":\"3+2\"},\"choices\":[],\"hint_zh\":\"要把两部分合起来，用加法还是减法？\",\"hint_en\":\"Two parts join together — add or subtract?\"},{\"level\":2,\"q_zh\":\"小明有 4 个苹果，妈妈又给他 3 个，现在一共有几个？\",\"q_en\":\"Ming has 4 apples. Mum gives him 3 more. How many now?\",\"answer\":7,\"check\":{\"kind\":\"arith\",\"expr\":\"4+3\"},\"choices\":[],\"hint_zh\":\"又给他，东西变多了还是变少了？用哪种方法？\",\"hint_en\":\"He gets more — does the number grow or shrink? Which way?\"},{\"level\":3,\"q_zh\":\"树上有 8 只小鸟，飞走了 3 只，还剩几只？\",\"q_en\":\"8 birds are on a tree. 3 fly away. How many are left?\",\"answer\":5,\"check\":{\"kind\":\"arith\",\"expr\":\"8-3\"},\"choices\":[],\"hint_zh\":\"飞走了，总数要去掉一部分，用加法还是减法？\",\"hint_en\":\"They fly away, so part is taken off. Add or subtract?\"},{\"level\":4,\"q_zh\":\"篮子里有 9 个球，4 个是红的，其余是黄的，黄球有几个？\",\"q_en\":\"9 balls in a basket, 4 are red, the rest are yellow. How many yellow?\",\"answer\":5,\"check\":{\"kind\":\"arith\",\"expr\":\"9-4\"},\"choices\":[],\"hint_zh\":\"9 是总数，从总数里去掉红球，剩下的怎么求？\",\"hint_en\":\"9 is the whole. Take away the red ones — what is left?\"},{\"level\":5,\"q_zh\":\"小猴摘了 5 个桃子，小兔比小猴多摘 3 个，小兔摘了几个？\",\"q_en\":\"A monkey picked 5 peaches. A rabbit picked 3 more. How many did the rabbit pick?\",\"answer\":8,\"check\":{\"kind\":\"arith\",\"expr\":\"5+3\"},\"choices\":[],\"hint_zh\":\"“比小猴多”是比 5 多还是比 5 少？多的怎么算？\",\"hint_en\":\"“3 more than the monkey” is more than 5 or less? Which way?\"},{\"level\":6,\"q_zh\":\"池塘里有 12 只小鸭，先游走 4 只，又游走 3 只，还剩几只？\",\"q_en\":\"12 ducks in a pond. 4 swim away, then 3 more. How many are left?\",\"answer\":5,\"check\":{\"kind\":\"arith\",\"expr\":\"12-4-3\"},\"choices\":[],\"hint_zh\":\"先算第一次游走后还剩几只，再算第二次。\",\"hint_en\":\"First find how many are left after the first 4 go, then take away 3.\"}]}",
+        "usage": {
+          "inputTokens": 554,
+          "cachedInputTokens": 384,
+          "outputTokens": 2154,
+          "reasoningTokens": 1332
+        },
+        "latencyMs": 7948
+      }
+    ]
+  },
+  {
+    "id": "s01-add#1",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "7 + 6 =",
+          "student": "12",
+          "correct": "13"
+        },
+        {
+          "question": "9 + 9 =",
+          "student": "",
+          "correct": "18"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你算到 12，离 13 只差 1，很接近啦。先摆 7 个●：●●●●●●●。7 再要 3 个就凑成 10，从 6 个里拿 3 个给 7 个，7 + 3 = 10。6 个拿走 3 个，还剩 3 个。10 + 3 = 13，所以 7 + 6 = 13。\",\"hint_zh\":\"7 要凑成 10，还差几个●呢？\"},{\"i\":1,\"explain_zh\":\"这题你留空了，我们一起摆一摆。先摆 9 个●：●●●●●●●●●。9 再要 1 个就凑成 10，从另一个 9 里拿 1 个。另一个 9 拿走 1 个，还剩 8 个。10 + 8 = 18，所以 9 + 9 = 18。\",\"hint_zh\":\"一个 9 要凑成 10，还缺几个●呢？\"}]}",
+        "usage": {
+          "inputTokens": 488,
+          "cachedInputTokens": 0,
+          "outputTokens": 751,
+          "reasoningTokens": 492
+        },
+        "latencyMs": 2792
+      }
+    ]
+  },
+  {
+    "id": "s01-add#2",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "7 + 6 =",
+          "student": "12",
+          "correct": "13"
+        },
+        {
+          "question": "9 + 9 =",
+          "student": "",
+          "correct": "18"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你算得很快，先把7和6合起来，很棒！先给7添3个●，7就变成10啦。这3个是从6里拿出来的，6还剩3个。10再加剩下的3个，就是13。7 + 6 = 13，所以7加6等于13。答案是13，你下次也能自己算出来！\",\"hint_zh\":\"给7添几个●，它就能变成10呢？\"},{\"i\":1,\"explain_zh\":\"这道题空着没关系，我们一起来数。先给第一个9添1个●，9就变成10啦。这1个是从第二个9里拿出来的，第二个9还剩8个。10再加剩下的8个，就是18。9 + 9 = 18，所以两个9合起来是18。答案是18，你一定能记住！\",\"hint_zh\":\"第一个9要添几个●，才能变成10呢？\"}]}",
+        "usage": {
+          "inputTokens": 488,
+          "cachedInputTokens": 256,
+          "outputTokens": 761,
+          "reasoningTokens": 548
+        },
+        "latencyMs": 3108
+      }
+    ]
+  },
+  {
+    "id": "s01-add#3",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "7 + 6 =",
+          "student": "12",
+          "correct": "13"
+        },
+        {
+          "question": "9 + 9 =",
+          "student": "",
+          "correct": "18"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你数字看得很准，7 和 6 都找对啦，只差最后一点点。我们先画 7 个 ●：●●●●●●●。再画 6 个 ●：●●●●●●。7 再添 3 个就到 10 了，所以把 6 分成 3 和 3。7 + 3 = 10，10 再添 3 个是 13。7 + 6 = 13，一共有 13 个 ●，比你写的 12 多 1 个哦。你再数一遍，一定数得又快又准！\",\"hint_zh\":\"6 可以分成 3 和几呢？\"},{\"i\":1,\"explain_zh\":\"这道题空着没关系，我们一起画一画。先画 9 个 ●：●●●●●●●●●。再画 9 个 ●：●●●●●●●●●。9 再添 1 个就到 10 了，所以把后面的 9 分成 1 和 8。9 + 1 = 10，10 再添 8 个是 18。9 + 9 = 18，一共有 18 个 ●。你自己动手数一数，真棒！\",\"hint_zh\":\"9 再添几个就到 10 了？\"}]}",
+        "usage": {
+          "inputTokens": 488,
+          "cachedInputTokens": 256,
+          "outputTokens": 959,
+          "reasoningTokens": 654
+        },
+        "latencyMs": 3655
+      }
+    ]
+  },
+  {
+    "id": "s02-subtract-fill#1",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "11 - (        ) = 3",
+          "student": "9",
+          "correct": "8"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你写 9，说明你在认真试，很好。题目说 11 减掉一个数，最后要剩下 3。我们可以反过来想：11 - 3 = 8，所以减掉的数是 8。检查一下：11 - 8 = 3，正好剩下 3。所以括号里填 8，你真棒，再算一遍一定更熟练！\",\"hint_zh\":\"先想一想：11 要减掉几个，才会剩下 3 个呢？\"}]}",
+        "usage": {
+          "inputTokens": 471,
+          "cachedInputTokens": 0,
+          "outputTokens": 743,
+          "reasoningTokens": 622
+        },
+        "latencyMs": 3244
+      }
+    ]
+  },
+  {
+    "id": "s02-subtract-fill#2",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "11 - (        ) = 3",
+          "student": "9",
+          "correct": "8"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你很会做减法，这次我们一起看看空格里该填几。先摆 11 颗小豆子，拿走一些，最后要剩下 3 颗。我们从 11 颗里留下 3 颗，拿走的就有 8 颗，因为 3 + 8 = 11。所以空格里填 8，11 - 8 = 3，拿走 8 颗就剩 3 颗。你再来摆一遍，一定能自己找到答案！\",\"hint_zh\":\"先想 3 加上几等于 11，你能试着数一数吗？\"}]}",
+        "usage": {
+          "inputTokens": 471,
+          "cachedInputTokens": 256,
+          "outputTokens": 761,
+          "reasoningTokens": 618
+        },
+        "latencyMs": 3201
+      }
+    ]
+  },
+  {
+    "id": "s02-subtract-fill#3",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "11 - (        ) = 3",
+          "student": "9",
+          "correct": "8"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你想到用减法去找拿走的数，这个想法很棒！先摆出 11 颗 ●，一颗一颗拿走，直到剩下 3 颗。数一数拿走的有 8 颗。因为 11 - 8 = 3，拿走 8 颗就剩下 3 颗。括号里应该填 8。你真棒，继续加油！\",\"hint_zh\":\"从 11 颗里拿走几颗，才会正好剩下 3 颗呢？\"}]}",
+        "usage": {
+          "inputTokens": 471,
+          "cachedInputTokens": 256,
+          "outputTokens": 438,
+          "reasoningTokens": 318
+        },
+        "latencyMs": 2167
+      }
+    ]
+  },
+  {
+    "id": "s03-compare#1",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "16 - 8 ○ 9",
+          "student": ">",
+          "correct": "<"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你先动了脑筋来比较，很棒！我们先算左边：16 - 8 = 8，就是从16里拿走8，还剩8。左边是8，右边是9。8比9小，所以中间要填“<”。答案是：16 - 8 < 9。你越来越会算啦，加油！\",\"hint_zh\":\"先算一算 16 - 8 等于几，再和 9 比一比，好吗？\"}]}",
+        "usage": {
+          "inputTokens": 470,
+          "cachedInputTokens": 0,
+          "outputTokens": 332,
+          "reasoningTokens": 219
+        },
+        "latencyMs": 1647
+      }
+    ]
+  },
+  {
+    "id": "s03-compare#2",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "16 - 8 ○ 9",
+          "student": ">",
+          "correct": "<"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"我们先算一算 16 - 8。16 减 8 等于 8，可以数一数：●●●●●●●● 是 8 个。现在拿 8 和 9 比一比。9 比 8 多 1，所以 8 比 9 小。小的一边要张开嘴巴，8 < 9，所以圆圈里填“<”。你做得很认真，继续加油！\",\"hint_zh\":\"8 和 9 比一比，谁更大呢？\"}]}",
+        "usage": {
+          "inputTokens": 470,
+          "cachedInputTokens": 256,
+          "outputTokens": 338,
+          "reasoningTokens": 208
+        },
+        "latencyMs": 1879
+      }
+    ]
+  },
+  {
+    "id": "s03-compare#3",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "16 - 8 ○ 9",
+          "student": ">",
+          "correct": "<"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"我们先算左边：16 - 8 = 8，就是从 16 里拿走 8 个，还剩 8 个。再把 8 和右边的 9 比一比。8 比 9 少，所以 ○ 里要填“<”。答案是：16 - 8 < 9。你下次先算一算，再比大小，就能做对啦！\",\"hint_zh\":\"先算一算 16 - 8 等于几呢？\"}]}",
+        "usage": {
+          "inputTokens": 470,
+          "cachedInputTokens": 256,
+          "outputTokens": 423,
+          "reasoningTokens": 302
+        },
+        "latencyMs": 1971
+      }
+    ]
+  },
+  {
+    "id": "s04-word-problem#1",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "车上有8人，上来5人，又下去3人，现在有几人？",
+          "student": "9",
+          "correct": "10"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你先把“上来5人”这一步看出来了，很好。原来车上有8人，又上来5人，人变多了：8 + 5 = 13，车上有13人。接着又下去3人，人变少了：13 - 3 = 10，车上剩下10人。所以现在车上有10人。你一步一步数，一定能算对，加油！\",\"hint_zh\":\"先算上来5人后车上有几人，你会用8加几呢？\"}]}",
+        "usage": {
+          "inputTokens": 481,
+          "cachedInputTokens": 0,
+          "outputTokens": 485,
+          "reasoningTokens": 364
+        },
+        "latencyMs": 2454
+      }
+    ]
+  },
+  {
+    "id": "s04-word-problem#2",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "车上有8人，上来5人，又下去3人，现在有几人？",
+          "student": "9",
+          "correct": "10"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"车上原来有8人。上来5人，先算8 + 5 = 13，车上有13人。你想到要把上来的人加起来，这一步很棒。又下去3人，再算13 - 3 = 10，现在有10人。所以现在车上有10人。你真棒，继续加油！\",\"hint_zh\":\"先上来5人后，车上变成几人呢？\"}]}",
+        "usage": {
+          "inputTokens": 481,
+          "cachedInputTokens": 256,
+          "outputTokens": 407,
+          "reasoningTokens": 305
+        },
+        "latencyMs": 1938
+      }
+    ]
+  },
+  {
+    "id": "s04-word-problem#3",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "车上有8人，上来5人，又下去3人，现在有几人？",
+          "student": "9",
+          "correct": "10"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你先想到车上原来有8人，真棒。车上原来8人，上来5人，就变成8+5=13，车上有13人。又下去3人，就从13人里拿走3人，13-3=10，现在车上有10人。你可以用手比一比：先伸出8根手指，再添5根，然后拿走3根。现在车上有10人。你一步一步算，真棒，加油！\",\"hint_zh\":\"先算上来5人后车上有几人，再想下去3人要怎么减，好不好？\"}]}",
+        "usage": {
+          "inputTokens": 481,
+          "cachedInputTokens": 256,
+          "outputTokens": 529,
+          "reasoningTokens": 392
+        },
+        "latencyMs": 2600
+      }
+    ]
+  },
+  {
+    "id": "s05-cut-off#1",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "4 + 9 =",
+          "student": "12",
+          "correct": "13"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你写到 12，很接近啦！我们先看 9，9 再添 1 个就变成 10：9 + 1 = 10。这个 1 从 4 里拿，4 里拿走 1 个还剩 3 个：4 - 1 = 3。现在变成 10 加 3：10 + 3 = 13。所以 4 + 9 = 13。\",\"hint_zh\":\"从 4 里拿 1 个给 9 以后，9 变成几啦？\"}]}",
+        "usage": {
+          "inputTokens": 468,
+          "cachedInputTokens": 0,
+          "outputTokens": 384,
+          "reasoningTokens": 244
+        },
+        "latencyMs": 1811
+      }
+    ]
+  },
+  {
+    "id": "s05-cut-off#2",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "4 + 9 =",
+          "student": "12",
+          "correct": "13"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你算到 12，离正确答案只差一点，很棒！先看 4 + 9：9 再添 1 就是 10。从 4 个●里拿出 1 个●给 9，4 就剩下 3 个●，9 变成 10 个●。再把 3 和 10 合起来：3 + 10 = 13。所以 4 + 9 = 13，一共有 13 个。答案是 13，你真棒，继续加油！\",\"hint_zh\":\"你能从 4 个●里拿出 1 个●，让 9 先变成 10 吗？\"}]}",
+        "usage": {
+          "inputTokens": 468,
+          "cachedInputTokens": 256,
+          "outputTokens": 534,
+          "reasoningTokens": 371
+        },
+        "latencyMs": 2252
+      }
+    ]
+  },
+  {
+    "id": "s05-cut-off#3",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "4 + 9 =",
+          "student": "12",
+          "correct": "13"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你算到12，很接近啦！先看9，再拿1个和它凑成10。4可以分成1和3，把1给9，9+1=10。还剩3个，10+3=13。所以4+9=13，答案是13。你下次可以先把9凑成10，再数剩下的。\",\"hint_zh\":\"9要凑成10，还缺几个呢？\"}]}",
+        "usage": {
+          "inputTokens": 468,
+          "cachedInputTokens": 256,
+          "outputTokens": 451,
+          "reasoningTokens": 343
+        },
+        "latencyMs": 2665
+      }
+    ]
+  },
+  {
+    "id": "s08-chinese-numeral#1",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "十七写作 (        )",
+          "student": "71",
+          "correct": "17"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你能分清 1 和 7，真棒！“十七”是说 1 个十和 7 个一。写数字时，1 个十写在左边，7 个一写在右边。所以先写 1，再写 7，就是 17。你写的 71 是 7 个十和 1 个一，那是“七十一”，不是“十七”。所以“十七”写作 17，你下次先想“十”再写，一定行！\",\"hint_zh\":\"“十七”里，十在左边还是七在左边？先写哪个数字呢？\"}]}",
+        "usage": {
+          "inputTokens": 468,
+          "cachedInputTokens": 0,
+          "outputTokens": 722,
+          "reasoningTokens": 572
+        },
+        "latencyMs": 3183
+      }
+    ]
+  },
+  {
+    "id": "s08-chinese-numeral#2",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "十七写作 (        )",
+          "student": "71",
+          "correct": "17"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你已经会把数字写出来啦，很棒！十七就是“一个十”和“七个一”。先写表示十的 1，再写表示七的 7。合起来就是 17。你写的 71 是“七个十和一个一”，读作七十一，和十七不一样哦。所以“十七”写作 17。你一定能记住，加油！\",\"hint_zh\":\"写“十七”时，先写表示十的数字，还是先写表示七的数字呢？\"}]}",
+        "usage": {
+          "inputTokens": 468,
+          "cachedInputTokens": 256,
+          "outputTokens": 432,
+          "reasoningTokens": 311
+        },
+        "latencyMs": 2269
+      }
+    ]
+  },
+  {
+    "id": "s08-chinese-numeral#3",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "十七写作 (        )",
+          "student": "71",
+          "correct": "17"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你会写数字 7 和 1，这两个数字都写对啦。十七表示 1 个十和 7 个一，可以想成左边一个格子放“十”，右边一个格子放“一”。左边格子里放 1，右边格子里放 7，从左往右写就是 17。你写的 71 是 7 在左边、1 在右边，那读作七十一，不是十七。所以“十七”写作 17，你下次先看“十”再写左边，就能写对啦！\",\"hint_zh\":\"先看“十七”里的“十”，左边的小格子里应该放几呢？\"}]}",
+        "usage": {
+          "inputTokens": 468,
+          "cachedInputTokens": 256,
+          "outputTokens": 653,
+          "reasoningTokens": 492
+        },
+        "latencyMs": 3269
+      }
+    ]
+  },
+  {
+    "id": "s09-rotated-mixed#1",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "3 + 9 =",
+          "student": "11",
+          "correct": "12"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你写的 11 很接近啦，说明你认真数过。先把 9 个●排好：●●●●●●●●●。再添 1 个●，9 + 1 = 10，凑成 10 个。还要再添 2 个●，10 + 2 = 12。所以 3 + 9 = 12，一共有 12 个。你真棒，下次先凑十再数就更快啦！\",\"hint_zh\":\"9 再添 1 个●，会变成几个呢？\"}]}",
+        "usage": {
+          "inputTokens": 468,
+          "cachedInputTokens": 0,
+          "outputTokens": 789,
+          "reasoningTokens": 652
+        },
+        "latencyMs": 3003
+      }
+    ]
+  },
+  {
+    "id": "s09-rotated-mixed#2",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "3 + 9 =",
+          "student": "11",
+          "correct": "12"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你算到 11，很接近啦，真棒！9 再加 3，可以先把 9 补成 10：从 3 里拿 1 给 9，9 + 1 = 10。3 拿掉 1 还剩 2，再把 10 和 2 合起来，10 + 2 = 12。所以 3 + 9 = 12，一共有 12。答案是 3 + 9 = 12。你越来越会算啦！\",\"hint_zh\":\"从 3 里拿 1 给 9 以后，3 还剩几呢？\"}]}",
+        "usage": {
+          "inputTokens": 468,
+          "cachedInputTokens": 256,
+          "outputTokens": 536,
+          "reasoningTokens": 382
+        },
+        "latencyMs": 2889
+      }
+    ]
+  },
+  {
+    "id": "s09-rotated-mixed#3",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "3 + 9 =",
+          "student": "11",
+          "correct": "12"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你先写了11，说明你认真算过了，真不错。我们摆9个●，再添3个●。从9接着往后数：10、11、12。3 + 9 = 12，意思是3个加9个一共12个。所以3 + 9 = 12。你数得真仔细，继续加油！\",\"hint_zh\":\"从9开始往后数3个数，你会数到几呢？\"}]}",
+        "usage": {
+          "inputTokens": 468,
+          "cachedInputTokens": 256,
+          "outputTokens": 349,
+          "reasoningTokens": 239
+        },
+        "latencyMs": 1832
+      }
+    ]
+  },
+  {
+    "id": "s10-compare-cursive#1",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "10 ○ 5 + 6",
+          "student": ">",
+          "correct": "<"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"我们先算右边的 5 + 6。先摆 5 个●，再添 6 个●，数一数一共 11 个●，所以 5 + 6 = 11。左边是 10，10 个●比 11 个●少 1 个。10 比 11 小，所以 ○ 里要填 <。答案是：10 < 5 + 6。你一定会越算越棒！\",\"hint_zh\":\"先算一算 5 + 6 等于几，再和 10 比一比，好吗？\"}]}",
+        "usage": {
+          "inputTokens": 470,
+          "cachedInputTokens": 0,
+          "outputTokens": 452,
+          "reasoningTokens": 307
+        },
+        "latencyMs": 2143
+      }
+    ]
+  },
+  {
+    "id": "s10-compare-cursive#2",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "10 ○ 5 + 6",
+          "student": ">",
+          "correct": "<"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"先算右边的 5 + 6。5 个●和 6 个●合起来，数一数：5 + 6 = 11。左边是 10 个●，右边是 11 个●。10 比 11 少，所以中间要填小于号“<”。所以 10 < 5 + 6，你下次先算右边的加法就好啦！你一定能做对，加油！\",\"hint_zh\":\"右边 5 + 6 先算一算，等于几呢？\"}]}",
+        "usage": {
+          "inputTokens": 470,
+          "cachedInputTokens": 256,
+          "outputTokens": 522,
+          "reasoningTokens": 390
+        },
+        "latencyMs": 2284
+      }
+    ]
+  },
+  {
+    "id": "s10-compare-cursive#3",
+    "kind": "explain",
+    "explain": {
+      "subject": "math",
+      "items": [
+        {
+          "question": "10 ○ 5 + 6",
+          "student": ">",
+          "correct": "<"
+        }
+      ]
+    },
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"先算右边：5 + 6 = 11。左边是10。你可以画10个●，再画11个●，比一比，10个少1个。所以10比11小，要填“<”。你写的“>”是把10和5比了，下次先把5+6算完再比。答案是：10 < 5 + 6。你真棒，继续加油！\",\"hint_zh\":\"先算一算5+6等于几，再来和10比一比，好吗？\"}]}",
+        "usage": {
+          "inputTokens": 470,
+          "cachedInputTokens": 256,
+          "outputTokens": 386,
+          "reasoningTokens": 259
+        },
+        "latencyMs": 1747
+      }
+    ]
+  }
+]

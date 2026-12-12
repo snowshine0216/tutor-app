@@ -34,6 +34,11 @@ describe('prompts (ported from reference/prototype.html)', () => {
     expect(p).toMatch(/"examples"/);
     expect(p).toMatch(/"mistake"/);
   });
+  it('T53c: a practice hint points to the next step and never gives the answer (25 of 36 hints did)', () => {
+    const p = practicePrompt({ subject: 'math', skill: '移多补少' });
+    expect(p).toMatch(/"hint_zh":"one short question in Chinese that points to the next step, never the answer"/);
+    expect(p).toMatch(/hint is shown after a wrong try.*never contains the answer.*finished calculation/);
+  });
   it('regrade prompt embeds the corrected answers', () => {
     expect(regradePrompt([{ n: 3, question: 'c_t', answer: 'cat' }])).toContain('"answer":"cat"');
   });
@@ -48,6 +53,10 @@ describe('grade prompt rules (2026-12-10 darts report)', () => {
   it('never guesses hidden questions and reports them in skipped', () => {
     expect(p).toContain('"skipped"');
     expect(p).toMatch(/do NOT guess/);
+  });
+  it('T52b (R6): a question cut by the photo edge is skipped even when its answer can still be read', () => {
+    expect(p).toMatch(/cut by the edge of the photo .*even if you can read/);
+    expect(p).toMatch(/whole question, from its number to its answer/);
   });
   it('student_answer and correct_answer carry no notes', () => {
     expect(p).toMatch(/no notes/);
@@ -75,6 +84,18 @@ describe('语文 prompts (D31, D32)', () => {
     expect(p).toMatch(/声母/);
     expect(p).toMatch(/标调/);
     expect(p).not.toContain('explain_en');
+  });
+  it('T53d: an explanation that crosses ten teaches 凑十法 / 破十法 through 10, not counting one by one', () => {
+    const p = explainPrompt('math', [{ question: '10 ○ 5 + 6', student: '>', correct: '<' }]);
+    expect(p).toMatch(/凑十法/);
+    expect(p).toMatch(/破十法/);
+    expect(p).toContain('8 + 2 = 10');
+    expect(p).toContain('10 - 7 = 3');
+    expect(p).toMatch(/never by counting one by one/);
+    expect(p).toMatch(/missing number.*through 10/);
+    // one small step per sentence: comma-joined examples were copied into 31-46 character sentences (live run b45b6ef)
+    expect(p).toContain('8 + 2 = 10。10 + 2 = 12。');
+    expect(p).toMatch(/each step its own short sentence/);
   });
   it('语文 practice uses 3 choices with the Chinese question as the main line', () => {
     const p = practicePrompt({ subject: 'chinese', skill: '声调' });

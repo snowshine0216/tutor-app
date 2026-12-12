@@ -48,7 +48,8 @@ const Cell = ({ it, wrong }: { it: Partial<GradedItem> | null; wrong?: boolean }
   );
 };
 
-const scoreOf = (c: LabColumn, n: number) => c.score?.items.find((s) => s.n === n);
+// By item key, so each step of a word problem has its own standard answer and mark (T51b).
+const scoreOf = (c: LabColumn, key: string) => c.score?.items.find((s) => s.key === key);
 
 export const Items = ({ cols, models, disagree }: { cols: LabColumn[]; models: readonly ModelInfo[]; disagree: number[] }) => {
   const truthCol = cols.find((c) => c.score);
@@ -58,10 +59,10 @@ export const Items = ({ cols, models, disagree }: { cols: LabColumn[]; models: r
       <thead><tr><th>#</th>{truthCol && <th>标准答案</th>}{cols.map((c, i) => <th key={i}>{colName(c, models)}</th>)}</tr></thead>
       <tbody>
         {itemRows(cols).map((r) => (
-          <tr key={r.n} className={disagree.includes(r.n) ? 'dis' : undefined}>
-            <th scope="row">{r.n}{disagree.includes(r.n) && <div className="tag">不一致</div>}</th>
-            {truthCol && <td><b>{scoreOf(truthCol, r.n)?.expected ?? '—'}</b></td>}
-            {r.cells.map((it, i) => <Cell key={i} it={it} wrong={scoreOf(cols[i], r.n)?.ok === false} />)}
+          <tr key={r.key} className={disagree.includes(r.n) ? 'dis' : undefined}>
+            <th scope="row">{r.n}{r.part && <span className="part-tag">{r.part}</span>}{disagree.includes(r.n) && <div className="tag">不一致</div>}</th>
+            {truthCol && <td><b>{scoreOf(truthCol, r.key)?.expected ?? '—'}</b></td>}
+            {r.cells.map((it, i) => <Cell key={i} it={it} wrong={scoreOf(cols[i], r.key)?.ok === false} />)}
           </tr>
         ))}
       </tbody>

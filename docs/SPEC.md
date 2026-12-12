@@ -191,7 +191,7 @@ npm install                      # root; installs all workspaces
 npm run dev                      # backend (tsx watch, :8787) + web (vite, :5173, proxies /api and /ws)
 npm test                         # vitest run in shared, backend, web — no network
 npm run typecheck                # tsc --noEmit in every workspace
-npm run test:live -- <provider>  # opt-in live smoke test (costs money; LIVE=1 + key)
+npm run test:live -- <provider>  # opt-in live smoke test (costs money; ALLOW_SPEND=1 + key)
 npm run voice:spike -- <file.wav># terminal Seeduplex round trip; prints events, saves fixtures
 npm run build && npm start       # web build served by backend on :8787
 tailscale serve --bg 8787        # HTTPS for the iPad

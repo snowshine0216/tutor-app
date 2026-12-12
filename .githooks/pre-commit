@@ -1,0 +1,3 @@
+#!/bin/sh
+# One-way-door guard (docs/SPEC-qa.md Rule 4). Installed with: npm run setup:hooks
+exec node_modules/.bin/tsx qa/src/hooks/pre-commit.ts

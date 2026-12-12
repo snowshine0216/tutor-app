@@ -1,0 +1,24 @@
+task: T39
+acs:
+  - id: AC1
+    text: C1 C2 C3 C7 each have should-fail and should-pass tests, and errors name the fix
+    kind: unit
+    evidence:
+      - "test: qa/src/checks/checks.test.ts :: names the fix in its message"
+      - "test: qa/src/checks/checks.test.ts :: flags a key-like literal in any file"
+      - "test: qa/src/checks/checks.test.ts :: flags .only, .skip, xit and xdescribe"
+  - id: AC2
+    text: C3 fails on the real pre-D17 grade.test.ts (red first on a past mistake)
+    kind: unit
+    evidence:
+      - "test: qa/src/checks/checks.test.ts :: flags a server test built from loadConfig (the pre-D17 grade.test.ts)"
+  - id: AC3
+    text: the repo is clean under all checks in the latest run
+    kind: api
+    evidence:
+      - "log: @run/report.md"
+  - id: H1
+    text: the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
+    kind: human
+    evidence:
+      - "parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10"

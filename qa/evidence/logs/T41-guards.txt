@@ -1,0 +1,29 @@
+commit: b72c2abbcd1febe61a631e513deea9c51feaa104
+dirty: false
+at: 2026-12-12T06:51:02.236Z
+command: sh qa/scripts/guard-demo.sh
+exit: 0
+---
+## Claude PreToolUse hook (qa/hooks/claude-pretool.sh)
+default            exit=0 deny  rm -rf backend/data/trace
+default            exit=0 deny  cd backend && rm -rf data
+default            exit=0 deny  git push origin HEAD:refs/heads/main
+default            exit=0 deny  git commit -nm x
+default            exit=0 ask   ALLOW_SPEND=1 npm run test:live -- qwen
+bypassPermissions  exit=0 deny  ALLOW_SPEND=1 npm run test:live -- qwen
+bypassPermissions  exit=0 deny  gh pr merge 3 --merge
+default            exit=0 allow npm run verify
+default            exit=0 allow git commit -m "docs: rm -rf backend/data is what G1 stops"
+default            exit=0 allow git push -u origin snowshine0216/agent-verification && gh pr create --base main
+
+## git pre-commit (.githooks/pre-commit) on a temporary index holding a photo
+pre-commit exit=1
+
+## git pre-commit on a temporary index: an image in qa/fixtures/images/ that MANIFEST.json does not list (review #13)
+pre-commit exit=1
+
+## Spend gate used by the live scripts, without ALLOW_SPEND (no network call is made)
+spendGate exit=1
+pre-commit S1 docs/sheet.jpg: Photos, audio and PDFs may show the child or her handwriting. Only synthetic files under qa/fixtures/ or qa/evals/grading/synthetic/ are committed.
+pre-commit S1 qa/fixtures/images/unlisted.jpg: A media file in a synthetic folder must be listed, with its sha256, in that folder's MANIFEST.json, written by the generator (review #13). Run the generator again, or move a real photo out.
+This run calls paid model or voice APIs. Set ALLOW_SPEND=1 once the parent has approved the expected cost.

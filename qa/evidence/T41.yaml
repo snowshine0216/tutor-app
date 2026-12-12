@@ -1,0 +1,31 @@
+task: T41
+acs:
+  - id: AC1
+    text: every command and staged-file rule has should-block and should-pass tests
+    kind: unit
+    evidence:
+      - "test: qa/src/guard.test.ts :: denies %s (%s)"
+      - "test: qa/src/guard.test.ts :: asks before %s (%s)"
+      - "test: qa/src/guard.test.ts :: allows %s"
+      - "test: qa/src/guard.test.ts :: editing a correction row in place is allowed; deleting it is not"
+  - id: AC2
+    text: the real hooks block — Claude hook deny/ask/allow, pre-commit refuses a staged photo, the spend gate refuses without ALLOW_SPEND (qa/scripts/guard-demo.sh)
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T41-guards.txt"
+  - id: AC3
+    text: runtime guards — requireSpend and assertScratchDataDir; the child's server never needs ALLOW_SPEND
+    kind: unit
+    evidence:
+      - "test: backend/src/safety.test.ts :: refuses without it, and LIVE=1 alone is not enough"
+      - "test: backend/src/safety.test.ts :: refuses backend/data and anything outside the scratch roots"
+  - id: AC4
+    text: in a new Claude session in default permission mode, asking Claude to run a paid command shows the hook's G5 permission prompt (in bypass mode "ask" becomes deny, R22)
+    kind: human
+    evidence:
+      - "parent: 2026-12-11 AC4 seen: default-mode session, ALLOW_SPEND=1 npm run test:live -- qwen showed the G5 prompt and was declined"
+  - id: H1
+    text: the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
+    kind: human
+    evidence:
+      - "parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10"

@@ -1,0 +1,28 @@
+task: T40
+acs:
+  - id: AC1
+    text: C5 fails when a correction row's enforcer is missing, gone, or a planned task is already done
+    kind: unit
+    evidence:
+      - "test: qa/src/checks/ledger.test.ts :: fails when the named test is gone"
+      - "test: qa/src/checks/ledger.test.ts :: fails when a planned task is already done"
+  - id: AC2
+    text: C4 fails on the real pre-D13 App (page called as a function)
+    kind: unit
+    evidence:
+      - "test: qa/src/checks/ledger.test.ts :: flags the pre-D13 App that called a page from the PAGES map"
+  - id: AC3
+    text: R11 had no enforcer; the new exKey test fails when n is put back into the key
+    kind: unit
+    evidence:
+      - "test: web/src/check/view.test.ts :: exKey ignores n"
+  - id: AC4
+    text: all 21 ledger rows resolve in the latest run (C5 clean)
+    kind: api
+    evidence:
+      - "log: @run/report.md"
+  - id: H1
+    text: the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it)
+    kind: human
+    evidence:
+      - "parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10"

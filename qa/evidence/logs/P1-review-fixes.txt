@@ -1,0 +1,18 @@
+## Fail-closed hook (qa/hooks/claude-pretool.sh), 2026-12-11T04:01:39Z, commit 1717302 + working tree
+Exit 2 = Claude Code blocks the call. Exit 0 with a deny JSON = blocked by decision.
+
+### gh pr merge in bypass mode (expect deny JSON)
+exit code: 0
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"[G6] Merging, publishing or forc
+
+### malformed input (expect exit 2)
+exit code: 2
+qa guard hook failed, so the call is blocked: Unexpected token 'o', "not json" is not valid JSON
+
+### tsx missing (expect exit 2)
+exit code: 2
+qa guard hook: /nonexistent/node_modules/.bin/tsx is missing, so every tool call is blocked. Run npm install first.
+
+### tsx missing but npm install (expect exit 0, no output)
+exit code: 0
+

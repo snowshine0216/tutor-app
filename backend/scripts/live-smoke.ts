@@ -1,5 +1,5 @@
-// Opt-in live check: one grading call per provider on the synthetic worksheet. Costs a fraction of a cent.
-// Usage: LIVE=1 npm run test:live -- [deepseek|qwen ...]
+// Opt-in live check: one grading call per provider on the synthetic worksheet (qa/fixtures/images/sheet-1.png). Costs a fraction of a cent.
+// Usage: ALLOW_SPEND=1 npm run test:live -- [deepseek|qwen ...]
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { verifyItem } from '@tutor/shared';
@@ -9,9 +9,11 @@ import { gradePrompt } from '../src/brain/prompts';
 import { parseGrade } from '../src/brain/parse';
 import { brainCost } from '../src/usage/cost';
 import type { BrainProviderId } from '../src/brain/types';
+import { spendGate } from './spend-gate';
 
-if (process.env.LIVE !== '1') { console.error('Set LIVE=1 to run live API calls.'); process.exit(1); }
-const image = readFileSync(fileURLToPath(new URL('../data/spike/worksheet.jpg', import.meta.url))).toString('base64');
+spendGate();
+// A committed synthetic sheet (qa/fixtures/make-images.py), so the smoke runs in any checkout without private data.
+const image = readFileSync(fileURLToPath(new URL('../../qa/fixtures/images/sheet-1.png', import.meta.url))).toString('base64');
 const ids = (process.argv.slice(2).length ? process.argv.slice(2) : ['deepseek', 'qwen']) as BrainProviderId[];
 const cfg = loadConfig(process.env);
 
@@ -19,7 +21,7 @@ for (const id of ids) {
   const p = makeProvider(id, cfg);
   if (!p) { console.log(`${id}: no key`); continue; }
   try {
-    const r = await p.complete({ prompt: gradePrompt('math'), images: [{ mime: 'image/jpeg', base64: image }], effort: 'off' });
+    const r = await p.complete({ prompt: gradePrompt('math'), images: [{ mime: 'image/png', base64: image }], effort: 'off' });
     const g = parseGrade(r.text);
     const items = g.items.map(verifyItem);
     console.log(`\n== ${p.model}  ${r.latencyMs} ms  usage ${JSON.stringify(r.usage)}  cost $${brainCost(p.model, r.usage, new Date()).cost.toFixed(6)}`);

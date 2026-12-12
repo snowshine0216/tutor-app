@@ -37,10 +37,10 @@ export const TruthEditor = ({ result, photo, subject, labels, onSaved }: Props) 
         <input placeholder="备注（如：第 3 页）" value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
       <ol className="truth-list">
-        {truth.map((t) => (
-          <li key={t.n} value={t.n}>
-            <span className="q">{t.question}</span>
-            <input aria-label={`第 ${t.n} 题孩子写的答案`} value={t.answer} onChange={(e) => setTruth((tr) => setAnswer(tr, t.n, e.target.value))} />
+        {truth.map((t, i) => (
+          <li key={i} value={t.n}>
+            <span className="q">{t.question}{t.part && <span className="part-tag">{t.part}</span>}</span>
+            <input aria-label={`第 ${t.n} 题${t.part ? `（${t.part}）` : ''}孩子写的答案`} value={t.answer} onChange={(e) => setTruth((tr) => setAnswer(tr, i, e.target.value))} />
           </li>
         ))}
       </ol>

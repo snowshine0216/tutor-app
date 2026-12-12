@@ -1,0 +1,40 @@
+task: T51b
+acs:
+  - id: AC1
+    text: one rule for which item is which (shared/src/items.ts) — an item is its number and its order among the items with that number; expected items that name their step are matched by step
+    kind: unit
+    evidence:
+      - "test: shared/src/items.test.ts :: numbers the steps of a word problem"
+      - "test: shared/src/items.test.ts :: a label without parts (older Lab labels) pairs the steps by order"
+      - "test: shared/src/items.test.ts :: are matched by step, whatever the order of the readings"
+  - id: AC2
+    text: "bug 1 — editing one step of a word problem's label leaves the other step alone, and the saved label keeps the step names"
+    kind: unit
+    evidence:
+      - "test: web/src/lab/view.test.ts :: T51b: editing one step of a word problem leaves the other step alone"
+      - "test: web/src/lab/view.test.ts :: T51b: truthFromColumn keeps each step"
+      - "test: backend/src/routes/lab.test.ts :: T51b: a saved label keeps the name of each step of a word problem"
+  - id: AC3
+    text: "bug 2 — the Lab scores and compares a word problem step by step (older labels without names by order), and its table gives each step a row"
+    kind: unit
+    evidence:
+      - "test: backend/src/lab/score.test.ts :: T51b: the two steps of a word problem are scored apart"
+      - "test: backend/src/lab/compare.test.ts :: T51b: compares a word problem step by step"
+      - "test: web/src/lab/view.test.ts :: lines up the 算式 rows and the 答 rows of two models, named by step"
+  - id: AC4
+    text: J10 is green — a row per step with its step tag, correcting the 答 leaves the 算式, the label keeps the names, each step scored on its own (80% (4/5); the old code shows 3 rows instead of 5)
+    kind: ui
+    evidence:
+      - "journey: J10 :: 1 step-rows"
+      - "journey: J10 :: 2 correct-one-step"
+      - "journey: J10 :: 3 scored-by-step"
+  - id: AC5
+    text: the eval metrics use the same rule (a Lab label without parts still pairs by order)
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/metrics.test.ts :: a Lab label has no parts"
+  - id: H1
+    text: the parent reviews J10 and sheet-5 (qa/e2e/journeys/j10-*, qa/fixtures/make-images.py, qa/fixtures/replies/sheet-5.json) and the metrics change (harness since QD14)
+    kind: human
+    evidence:
+      - "parent: 2026-12-11 signed off J10, sheet-5 and the metrics change in session (ok)"

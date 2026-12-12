@@ -1,0 +1,35 @@
+{
+  "suite": "grading",
+  "set": "real",
+  "model": "deepseek-flash",
+  "effort": "low",
+  "sha": "302edb9144e49b672b1194e66da2a21e9bcb599f",
+  "at": "2026-12-11T12:06:26.778Z",
+  "metrics": {
+    "model": "deepseek-flash",
+    "effort": "low",
+    "runs": 21,
+    "failed": 0,
+    "blanks": 123,
+    "correct": 92,
+    "accuracy": 0.7479674796747967,
+    "silentMisreads": 12,
+    "silentMisreadRate": 0.0975609756097561,
+    "confirmRate": 0.23728813559322035,
+    "guessedSkipped": 0,
+    "extra": 4,
+    "missed": 10,
+    "agreement": 0.6341463414634146,
+    "p50Ms": 17598,
+    "p90Ms": 34398,
+    "costPerSheet": 0.002700593714285714,
+    "currency": "USD"
+  },
+  "noise": {
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeats": 3,
+    "accuracyRange": 0.14634146341463405,
+    "silentMisreadRange": 0.1951219512195122
+  }
+}

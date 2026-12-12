@@ -1,0 +1,47 @@
+commit: 2d020797ff0bf4a2f747674a68334e7feb27a910
+dirty: false
+at: 2026-12-12T06:50:17.003Z
+command: QA_PORT=18802 npm run -s verify:e2e -w @tutor/qa -- --grep J2 --repeat-each 10
+exit: 0
+---
+
+Running 10 tests using 1 worker
+
+  ✓   1 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.2s)
+  ✓   2 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.4s)
+  ✓   3 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (2.6s)
+  ✓   4 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (2.5s)
+  ✓   5 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (2.7s)
+  ✓   6 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (2.5s)
+  ✓   7 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.2s)
+  ✓   8 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.3s)
+  ✓   9 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.3s)
+  ✓  10 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (1.3s)
+
+  10 passed (30.7s)
+[WebServer] (node:21939) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:21993) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:21995) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:21996) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23149) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23374) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23453) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23517) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23606) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24907) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25404) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25563) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25645) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)

@@ -1,0 +1,29 @@
+task: T44
+acs:
+  - id: AC1
+    text: J1 is green on the built app at iPad 820x1180, with a screenshot per step, a video and a trace (readings with the unsure item, confirm, marks, attempts saved, explanation)
+    kind: ui
+    evidence:
+      - "journey: J1 :: video"
+      - "journey: J1 :: 3 readings"
+      - "journey: J1 :: 5 explanation"
+  - id: AC2
+    text: the console is clean (J1 ends with expect(errors).toEqual([]) over console errors and page errors)
+    kind: ui
+    evidence:
+      - "journey: J1 :: 5 explanation"
+  - id: AC3
+    text: the skill proved end to end (launch, doctor, J1 on the launched instance, cleanup); after cleanup the port is free, the temp dataDir is gone and the video, trace and screenshots are still there
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T44-prove.txt"
+  - id: AC4
+    text: the fake-mode server answers /api/explain from a scripted reply, so the explanation works offline
+    kind: unit
+    evidence:
+      - "test: qa/e2e/server.test.ts :: /api/explain answers from the scripted explain reply"
+  - id: H1
+    text: the parent watches the J1 video once and says whether it matches how she uses the check page
+    kind: human
+    evidence:
+      - "parent: 2026-12-11 watched the J1 video, no objections raised"

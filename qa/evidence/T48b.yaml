@@ -1,0 +1,58 @@
+task: T48b
+acs:
+  - id: AC1
+    text: "#2 verify fails on a focused, skipped or missing journey: forbidOnly, C7 over journeys (fixme, fail), and every journey in the map must run and pass"
+    kind: unit
+    evidence:
+      - "test: qa/src/checks/checks.test.ts :: P2 review #2: also scans Playwright journeys"
+      - "test: qa/src/journeys.test.ts :: names a journey that did not pass, including a skipped one"
+      - "test: qa/src/journeys.test.ts :: names a mapped journey that did not run"
+  - id: AC2
+    text: "#1 a ui AC is proven only by a step of a journey that passed in the HEAD verify run, never by a file path"
+    kind: unit
+    evidence:
+      - "test: qa/src/evidence.test.ts :: refuses a plain file path, even one that exists"
+      - "test: qa/src/evidence.test.ts :: refuses a journey that failed or did not run"
+  - id: AC3
+    text: "#7 a log goes stale when any file in the task's diff changes, including an unnamed follow-up's"
+    kind: unit
+    evidence:
+      - "test: qa/src/evidence.test.ts :: P2 review #7: a file from the task's unnamed follow-up commit"
+  - id: AC4
+    text: "#6 C6 finds routes with any receiver and quotes, and refuses wildcards"
+    kind: unit
+    evidence:
+      - "test: qa/src/checks/coverage.test.ts :: finds routes declared with any receiver and any quotes"
+      - "test: qa/src/checks/coverage.test.ts :: refuses wildcards"
+  - id: AC5
+    text: "#3 #5 #10 #11 the voice journeys run from committed audio on a fresh server at a free port; J5's save check can fail (red: 5 rows); J7/J8 repeat on one server"
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T48b-journeys.txt"
+      - "log: qa/evidence/logs/T48b-repeat.txt"
+  - id: AC6
+    text: J5 proves her help question is not saved as an answer, on a checked sheet
+    kind: ui
+    evidence:
+      - "journey: J5 :: 3 sheet-on-screen"
+      - "journey: J5 :: 4 how-to-read"
+      - "journey: J5 :: 5 ended-question-not-saved"
+  - id: H1
+    text: the parent reviews the gate changes (journey refs for ui, C6 strict, journeys gate the e2e step, stale logs over the task's diff) and the .gitignore exception for synthetic audio
+    kind: human
+    evidence:
+      - "parent: 2026-12-11 reviewed the gate changes and the synthetic audio .gitignore exception (ok)"
+  - id: H2
+    text: "the parent decides review #4 (widen the harness list), #8 (task ids only right after type(scope):) and #9 (MANIFEST self-vouching)"
+    kind: human
+    evidence:
+      - "parent: 2026-12-11 agreed to the three recommendations (QD14 harness list, QD15 task ids, QD16 regenerate synthetic media)"
+  - id: AC7
+    text: "QD14 journeys, fixtures and the skill need a human AC; QD15 a passing mention names no task; QD16 a synthetic file must be what its generator writes"
+    kind: unit
+    evidence:
+      - "test: qa/src/evidence.test.ts :: QD14 (P2 review #4)"
+      - "test: qa/src/merge.test.ts :: QD15 (P2 review #8)"
+      - "test: qa/src/task-window.test.ts :: QD15 (P2 review #8)"
+      - "test: qa/src/guard.test.ts :: QD16 (P2 review #9)"
+      - "test: qa/src/guard.test.ts :: QD16: each synthetic folder has a fixed generator"

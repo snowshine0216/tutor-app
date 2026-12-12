@@ -1,0 +1,20 @@
+task: T56b
+acs:
+  - id: AC1
+    text: "C4 flags a page called inside a helper (Page ? Page() : …) and optional calls (PAGES[path]?.(), Page?.()), and still allows hooks, methods, constructors, calls with arguments, and the current tree"
+    kind: unit
+    evidence:
+      - "test: qa/src/checks/ledger.test.ts :: T56b: flags a page called inside a helper like pageFor"
+      - "test: qa/src/checks/ledger.test.ts :: T56b: flags optional calls of a page"
+      - "test: qa/src/checks/ledger.test.ts :: T56b: allows hooks, methods, constructors and calls with arguments"
+      - "test: qa/src/selftest-files.test.ts :: the pageFor variant C4 used to miss"
+  - id: AC2
+    text: "the sixth seed pagefor-inline is caught by the checks step naming C4 (before T56b it passed checks and only J3's timeout caught it)"
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T56b-selftest.txt"
+  - id: H1
+    text: "the parent reviews the widened C4 pattern in qa/src/checks/pages.ts (a gate change)"
+    kind: human
+    evidence:
+      - "parent: 2026-12-12 signed off T56b H1 in session on the widened C4 page-call check"

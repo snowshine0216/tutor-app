@@ -1,6 +1,6 @@
 # 喵老师 — family homework tutor
 
-A patient AI tutor for one Grade 1 child (Math and English): checks a photographed worksheet, explains by voice,
+A patient AI tutor for one Grade 1 child (Math, English and 语文): checks a photographed worksheet, explains by voice,
 and makes practice sheets. Family use only. Project rules: `CLAUDE.md`; decisions: `docs/SPEC.md`.
 
 ## Run on the Mac
@@ -41,3 +41,19 @@ iPad's requests locally. To stop sharing completely: `tailscale serve reset`.
 - Page does not load: is Tailscale on (both devices) and is `npm start` running? `curl -s localhost:8787/api/health`.
 - "not found" instead of the app: the dev server is running, not `npm start` — the dev server does not serve the page.
 - No microphone on 聊一聊: Safari → Settings for this website → Microphone → Allow.
+
+## Verify changes
+
+Use Node 24 on macOS. The full suite uses installed Chrome, Playwright's FFmpeg, Python 3 with Pillow,
+the system Chinese fonts and Poppler (`pdfinfo` and `pdftotext`). No provider keys are needed for verification.
+
+```bash
+npm ci
+npx playwright install ffmpeg
+npm run verify
+npm run scorecard -- --check
+```
+
+Check the [QA guide](qa/README.md) for setup, evidence and free model replays.
+The [playbook](docs/qa/playbook.md) explains the five rules with examples.
+See the [changelog](CHANGELOG.md) for the pending v0.3.0 changes.

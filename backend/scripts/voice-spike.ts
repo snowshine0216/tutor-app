@@ -6,6 +6,7 @@ import { loadConfig, requireKey } from '../src/config';
 import { connectSeeduplex } from '../src/voice/seeduplex/client';
 import { sessionCreate, audioAppend, toolResult, PACKET_BYTES, OUTPUT_RATE, type ServerEvent } from '../src/voice/seeduplex/events';
 import { pcmFromWav, wavFromPcm, chunkPcm } from '../src/voice/wav';
+import { spendGate } from './spend-gate';
 
 const dataDir = fileURLToPath(new URL('../data/spike/', import.meta.url));
 const fixtureDir = fileURLToPath(new URL('../src/voice/seeduplex/__fixtures__/', import.meta.url));
@@ -99,4 +100,5 @@ const main = async () => {
   console.log(`reply audio: ${(Buffer.concat(audioOut).length / 2 / OUTPUT_RATE).toFixed(1)} s → data/spike/reply.wav`);
 };
 
+spendGate();
 main().catch((e) => { console.error('SPIKE FAILED:', e.message); process.exit(1); });

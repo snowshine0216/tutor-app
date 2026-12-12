@@ -1,0 +1,42 @@
+{
+  "case": "s06-pinyin",
+  "subject": "chinese",
+  "image": "s06-pinyin.png",
+  "title": "给汉字注音",
+  "tags": [
+    "pinyin"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "question": "大 (              )",
+      "answer": "dà",
+      "mark": "right"
+    },
+    {
+      "n": 2,
+      "question": "山 (              )",
+      "answer": "shān",
+      "mark": "right"
+    },
+    {
+      "n": 3,
+      "question": "火 (              )",
+      "answer": "huǒ",
+      "mark": "right"
+    },
+    {
+      "n": 4,
+      "question": "木 (              )",
+      "answer": "mū",
+      "mark": "wrong"
+    },
+    {
+      "n": 5,
+      "question": "口 (              )",
+      "answer": "kǒu",
+      "mark": "right"
+    }
+  ]
+}

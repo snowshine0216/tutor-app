@@ -1,0 +1,10 @@
+commit: a2724a7045f0e666a33a4396b37bbdce7a18baf2
+dirty: false
+at: 2026-12-12T06:46:58.430Z
+command: npm run -s eval -- grading --from qa/evals/baselines/grading-synthetic-replies.json 2>/dev/null | grep -E "^\| (Model|---|deepseek|qwen)"; R=$(ls -td qa/runs/*-eval-grading-synthetic-replay | head -1); npm run -s eval:compare -- $R/eval.json
+exit: 0
+---
+| Model | Effort | Silent misreads | Accuracy per blank | Confirm rate | Guessed cut-off | Extra / missed | Agreement | p50 / p90 | Cost per sheet | Runs | Wrong marks: silent / all | Mistakes marked right |
+| deepseek-flash | low | 13 (9.2%) | 89.4% (126/141) | 8.5% | 0 | 0 / 0 | 85.1% | 5.7 s / 16.1 s | 0.0011 USD | 30 (0 failed) | 1 (0.7%) / 3 | 1 |
+| qwen3.8-flash | low | 0 (0.0%) | 100.0% (141/141) | 0.0% | 0 | 0 / 0 | 100.0% | 7.6 s / 9.2 s | 0.0029 CNY | 30 (0 failed) | 0 (0.0%) / 0 | 0 |
+eval:compare PASS (synthetic set, 2 model × effort)

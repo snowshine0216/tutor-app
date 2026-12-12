@@ -1,0 +1,48 @@
+commit: a2724a7045f0e666a33a4396b37bbdce7a18baf2
+dirty: false
+at: 2026-12-12T06:49:16.873Z
+command: QA_PORT=18797 npm run -s verify:e2e -- --grep 'J4|J5' --repeat-each 5
+exit: 0
+---
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 169 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                      0.76 kB │ gzip:   0.45 kB
+dist/assets/index-KpIOWcdA.css      21.04 kB │ gzip:   5.28 kB
+dist/assets/index.esm-Cnc3bvjN.js   35.08 kB │ gzip:  10.43 kB
+dist/assets/index-C981r_VJ.js      354.57 kB │ gzip: 116.27 kB
+
+✓ built in 119ms
+
+Running 10 tests using 1 worker
+
+  ✓   1 e2e/journeys/j4-talk-homework.spec.ts:17:1 › J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved (8.8s)
+  ✓   2 e2e/journeys/j5-talk-help.spec.ts:17:1 › J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer (11.6s)
+  ✓   3 e2e/journeys/j4-talk-homework.spec.ts:17:1 › J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved (8.8s)
+  ✓   4 e2e/journeys/j5-talk-help.spec.ts:17:1 › J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer (11.7s)
+  ✓   5 e2e/journeys/j4-talk-homework.spec.ts:17:1 › J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved (10.2s)
+  ✓   6 e2e/journeys/j5-talk-help.spec.ts:17:1 › J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer (11.3s)
+  ✓   7 e2e/journeys/j4-talk-homework.spec.ts:17:1 › J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved (8.9s)
+  ✓   8 e2e/journeys/j5-talk-help.spec.ts:17:1 › J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer (11.2s)
+  ✓   9 e2e/journeys/j4-talk-homework.spec.ts:17:1 › J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved (8.8s)
+  ✓  10 e2e/journeys/j5-talk-help.spec.ts:17:1 › J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer (11.2s)
+
+  10 passed (1.8m)
+[WebServer] (node:40344) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:40420) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:40421) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:40423) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:51478) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:77060) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:83793) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:84467) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)

@@ -1,0 +1,34 @@
+task: T53d
+acs:
+  - id: AC1
+    text: "the explain prompt teaches crossing ten through 10 (凑十法 / 破十法, a missing number too), never counting one by one, with examples that are not in the synthetic set"
+    kind: unit
+    evidence:
+      - "test: backend/src/brain/prompts.test.ts :: T53d: an explanation that crosses ten teaches"
+    # each 凑十 step its own sentence (07c7159): asserted inside the same test
+  - id: AC2
+    text: "a make-ten explain check: a question whose formula crosses ten (a + b, a − b, a missing number solved) needs an explanation that goes through 10; counting on or comparing with 10 does not count; rubric E3 asks the same"
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/explain.test.ts :: T53d: a calculation that crosses ten is explained through 10"
+      - "test: qa/src/evals/explain.test.ts :: T53d: a missing number and a subtraction that cross ten count too"
+      - "test: qa/src/evals/make-ten.test.ts :: 11 - (        ) = 3 → 11 - 3"
+      - "test: qa/src/evals/make-ten.test.ts :: 先给7添3个●，7就变成10啦"
+      - "test: qa/src/evals/make-ten.test.ts :: not: 从9接着往后数"
+      - "test: qa/src/evals/judge.test.ts :: T53d: E3 asks whether crossing ten goes through 10"
+  - id: AC3
+    text: "before: on the 63737ad live run (old prompt) the make-ten check finds 10 of 24 explanations counting past ten, including the parent's three noes"
+    kind: eval
+    evidence:
+      - "eval: qa/evidence/logs/T53d-make-ten-before.txt"
+  - id: AC4
+    text: "after: a live explain re-run on the new prompt (parent, 07c7159, ¥0.10): make-ten 2 of 24 (10 before; both \"10 ○ 5 + 6\" stating 5 + 6 = 11 in a comparison), clean explanations 16 of 24 (8 before); replies stored in qa/evals/practice/"
+    kind: eval
+    evidence:
+      - "eval: qa/evidence/logs/T53d-make-ten-after.txt"
+      - "eval: qa/evals/practice/live-20261212-07c7159-deepseek-low.replies.json"
+  - id: H1
+    text: "the parent reviews the method rule, the make-ten check and E3 (harness and EVAL_PATHS)"
+    kind: human
+    evidence:
+      - "parent: 2026-12-12 signed off the method rule (凑十 / 破十, one step per sentence), the make-ten check and rubric E3 after the 07c7159 live result, in session (sign off T53d H1)"

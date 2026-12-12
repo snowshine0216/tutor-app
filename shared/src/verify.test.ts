@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { evalExpr, toNum, normCmp, truthOf, verifyItem, rightAnswer, fixItem, needsConfirm, itemStatus, answerKeyMatch } from './verify';
+import { evalExpr, toNum, normCmp, truthOf, verifyItem, rightAnswer, fixItem, needsConfirm, itemStatus, answerKeyMatch, equationTrue, norm } from './verify';
 import type { GradedItem } from './types';
 
 const item = (over: Partial<GradedItem>): GradedItem => ({
@@ -111,6 +111,12 @@ describe('fixItem (practice)', () => {
     expect(fixItem({ level: 2, q_zh: 'x', answer: '1' })?.choices).toEqual([]);
   });
   it('drops items with no question text', () => expect(fixItem({ level: 1, answer: '1' })).toBeNull());
+  it('T53c: a hint that gives the answer is removed, so she never sees the answer after a wrong try', () => {
+    const out = fixItem({ level: 1, q_zh: '8 和 4，给几个一样多？', answer: '2', check: { kind: 'arith', expr: '(8-4)÷2' }, hint_zh: '8-4=4，4 分成 2 和 2，给 2 个。', hint_en: 'How many more does 8 have?' });
+    expect(out).not.toHaveProperty('hint_zh');
+    expect(out?.hint_en).toBe('How many more does 8 have?');
+    expect(fixItem({ level: 1, q_zh: '9 + 4 = ?', answer: '13', check: { kind: 'arith', expr: '9+4' }, hint_zh: '先凑十：9 + 1 = 10。' })?.hint_zh).toBe('先凑十：9 + 1 = 10。');
+  });
 });
 
 describe('prototype sample data', () => {
@@ -230,5 +236,133 @@ describe('answerKeyMatch (non-maths answers, D31)', () => {
   });
   it('rightAnswer uses it for choice / free-text practice answers', () => {
     expect(rightAnswer({ answer: 'shù', check: { kind: 'none' } }, 'shu4')).toBe(true);
+  });
+});
+
+// T55: cases the mutation run (Stryker) showed no test pinned down. Each names what a wrong calculator would do.
+describe('T55 mutation gaps: the calculator', () => {
+  it('reads decimals with more than one digit after the point', () => {
+    expect(evalExpr('1.25 + 1.5')).toBe(2.75);
+    expect(toNum('1.25')).toBe(1.25);
+  });
+  it('reads a leading and an inner unary minus', () => {
+    expect(evalExpr('-3+5')).toBe(2);
+    expect(evalExpr('2×-3')).toBe(-6);
+    expect(evalExpr('-(2+1)')).toBe(-3);
+  });
+  it('reads hundreds with a digit before 百, and 百 alone', () => {
+    expect(toNum('二百')).toBe(200);
+    expect(toNum('三百二十')).toBe(320);
+    expect(toNum('百')).toBe(100);
+  });
+  it('compare: a bigger left side is >, and an unreadable side gives no truth', () => {
+    expect(truthOf({ kind: 'compare', left: '10', right: '9' })).toBe('>');
+    expect(truthOf({ kind: 'compare', left: '?', right: '5' })).toBeNull();
+    expect(truthOf({ kind: 'compare', left: '5', right: '?' })).toBeNull();
+  });
+  it('equationTrue: true, false, and null for no equation, two = or an unreadable side', () => {
+    expect([equationTrue('19-7=12'), equationTrue('19-7=11')]).toEqual([true, false]);
+    expect(equationTrue('12')).toBeNull();
+    expect(equationTrue('1+1=2=2')).toBeNull();
+    expect(equationTrue('abc=2')).toBeNull();
+    expect(equationTrue('2=abc')).toBeNull();
+  });
+  it('norm lowercases, drops punctuation, keeps one space between words, and reads a missing value as empty', () => {
+    expect(norm(' Red  Apple. ')).toBe('red apple');
+    expect(norm(undefined)).toBe('');
+  });
+});
+
+describe('T55 mutation gaps: marking', () => {
+  it('compare answered right is right (the compare branch is not the arithmetic one)', () => {
+    const out = verifyItem(item({ student_answer: '<', is_correct: true, check: { kind: 'compare', left: '9', right: '6+4' } }));
+    expect(out).toMatchObject({ is_correct: true, verified: true, error_type: '' });
+  });
+  it('0 is a Grade 1 answer: 5-5 answered 0 is right, not suspect', () => {
+    const out = verifyItem(item({ student_answer: '0', check: { kind: 'arith', expr: '5-5' } }));
+    expect(out).toMatchObject({ is_correct: true });
+    expect(out.suspect).toBeUndefined();
+  });
+  it('an item with no check at all keeps the model verdict (and does not crash)', () => {
+    const it0 = item({ student_answer: 'cat', is_correct: true, correct_answer: 'cat' });
+    expect(verifyItem(it0)).toEqual({ ...it0, error_type: undefined });
+  });
+  it('a model correct_answer with a decimal does not make a computable item suspect', () => {
+    const out = verifyItem(item({ student_answer: '13', correct_answer: '13.0', check: { kind: 'arith', expr: '8+5' } }));
+    expect(out).toMatchObject({ is_correct: true, correct_answer: '13' });
+    expect(out.suspect).toBeUndefined();
+  });
+  it('a blank non-maths answer is "not written yet", whatever the model said, and keeps its key', () => {
+    const out = verifyItem(item({ student_answer: '', is_correct: true, correct_answer: 'cat', check: { kind: 'none' } }));
+    expect(out).toMatchObject({ is_correct: false, error_type: 'blank', correct_answer: 'cat' });
+  });
+  it('a blank answer is not verified as wrong: no verified flag, error type blank', () => {
+    const out = verifyItem(item({ student_answer: '', check: { kind: 'arith', expr: '15-9' } }));
+    expect(out.verified).toBeUndefined();
+    expect(out.error_type).toBe('blank');
+  });
+  it('a missing student answer counts as blank', () => {
+    const out = verifyItem(item({ student_answer: undefined as unknown as string, check: { kind: 'arith', expr: '8+5' } }));
+    expect(out).toMatchObject({ is_correct: false, error_type: 'blank', correct_answer: '13' });
+  });
+  it('when the calculator agrees with the model, calcFixed is not set', () => {
+    expect(verifyItem(item({ student_answer: '13', is_correct: true, check: { kind: 'arith', expr: '8+5' } })).calcFixed).toBeUndefined();
+  });
+  it('equation: an answer that is not an equation is left to the model', () => {
+    const it0 = item({ student_answer: '12', is_correct: true, part: '算式', check: { kind: 'equation' } });
+    expect(verifyItem(it0)).toEqual({ ...it0, error_type: undefined });
+  });
+  it('equation: a restored step clears calcFixed', () => {
+    const misread = verifyItem(item({ student_answer: '19-7=11', is_correct: true, check: { kind: 'equation' } }));
+    expect(verifyItem({ ...misread, student_answer: '19-7=12' })).toMatchObject({ is_correct: true, calcFixed: false });
+  });
+});
+
+describe('T55 mutation gaps: practice', () => {
+  it('rightAnswer with no check compares text, and an arithmetic key that is not a number accepts nothing', () => {
+    expect(rightAnswer({ answer: 'cat' } as never, 'Cat')).toBe(true);
+    expect(rightAnswer({ answer: '?', check: { kind: 'arith', expr: '1+1' } }, 'x')).toBe(false);
+  });
+  it('a null, empty or blank model answer defers to the calculator', () => {
+    for (const answer of [null, '', '  ']) {
+      expect(fixItem({ level: 1, q_zh: '9 + 2 = ?', answer: answer as never, check: { kind: 'arith', expr: '9+2' } })?.answer).toBe('11');
+    }
+  });
+  it('a compare question whose model answer agrees is kept', () => {
+    expect(fixItem({ level: 1, q_zh: '9 ○ 10', answer: '<', check: { kind: 'compare', left: '9', right: '10' } })?.answer).toBe('<');
+  });
+  it('a question with no check keeps its answer, whatever it says', () => {
+    expect(fixItem({ level: 1, q_en: 'Which sign means less?', answer: '<' })?.answer).toBe('<');
+  });
+  it('keeps the question text, and fills the other language and a missing answer with empty strings', () => {
+    const out = fixItem({ level: 1, q_zh: '小猫有几只？' });
+    expect(out).toMatchObject({ q_zh: '小猫有几只？', q_en: '', answer: '' });
+    expect(fixItem({ level: 1, q_en: 'How many cats?', answer: '2' })?.q_zh).toBe('');
+  });
+});
+
+
+describe('T57 X3-9: the practice answer also solves the exercise she sees', () => {
+  it.each([
+    ['9 + 9 = ___', { kind: 'arith', expr: '9+8' }, '17'],
+    ['9 ○ 6 + 4', { kind: 'compare', left: '9', right: '6+3' }, '='],
+    ['8 - □ = 4', { kind: 'arith', expr: '8-3' }, '5'],
+    ['□ + 2 = 4', { kind: 'arith', expr: '4-1' }, '3'],
+  ])('drops %s when the model check describes another exercise', (q_zh, check, answer) => {
+    expect(fixItem({ level: 1, q_zh, check, answer } as Parameters<typeof fixItem>[0])).toBeNull();
+  });
+  it.each([
+    ['9 + 9 = ___', { kind: 'arith', expr: '9+9' }, '18'],
+    ['8 - □ = 4', { kind: 'arith', expr: '8-4' }, '4'],
+    ['□ + 2 = 4', { kind: 'arith', expr: '4-2' }, '2'],
+    ['What number goes in the box? □ + 8 = 13', { kind: 'arith', expr: '13-8' }, '5'],
+    ['Question 1 9 + 9 = ?', { kind: 'arith', expr: '9+9' }, '18'],
+    ['（ ）＋２＝４', { kind: 'arith', expr: '4-2' }, '2'],
+    ['9 ○ 6 + 4', { kind: 'compare', left: '9', right: '6+4' }, '<'],
+  ])('keeps %s when the answer solves the shown exercise', (q_zh, check, answer) => {
+    expect(fixItem({ level: 1, q_zh, check, answer } as Parameters<typeof fixItem>[0])?.answer).toBe(answer);
+  });
+  it('checks both languages when both display an exercise', () => {
+    expect(fixItem({ level: 1, q_zh: '9 + 9 = ___', q_en: '9 + 8 = ___', check: { kind: 'arith', expr: '9+9' }, answer: '18' })).toBeNull();
   });
 });

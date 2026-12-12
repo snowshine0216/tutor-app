@@ -1,0 +1,16 @@
+# bug: the calculator says ">" where the answer is "<" (flipped comparison in truthOf)
+# step: test
+# expect: src/verify.test.ts > truthOf > compare: 9 ○ 6+4 is <
+diff --git a/shared/src/verify.ts b/shared/src/verify.ts
+index 8325127..5cc23be 100644
+--- a/shared/src/verify.ts
++++ b/shared/src/verify.ts
+@@ -83,7 +83,7 @@ export const truthOf = (c: Check | undefined): number | Cmp | null => {
+   if (c.kind !== 'compare') return null;
+   const l = evalExpr(c.left), r = evalExpr(c.right);
+   if (l === null || r === null) return null;
+-  return l > r ? '>' : l < r ? '<' : '=';
++  return l > r ? '<' : l < r ? '>' : '=';
+ };
+ 
+ const isRight = (c: Check, student: string, truth: number | Cmp) =>

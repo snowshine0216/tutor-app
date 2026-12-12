@@ -1,0 +1,16 @@
+# bug: App calls each page as a function again, so its hooks run inside App (R1, D13: the pageFor fix reverted)
+# step: checks
+# expect: C4 web/src/App.tsx
+diff --git a/web/src/App.tsx b/web/src/App.tsx
+index e8ad5b6..544eb44 100644
+--- a/web/src/App.tsx
++++ b/web/src/App.tsx
+@@ -51,7 +51,7 @@ export const App = () => {
+         <Routes>
+           <Route path="/" element={<Navigate to="/check" replace />} />
+           {[...CHILD_TABS, ...PARENT_TABS].map((t) => (
+-            <Route key={t.path} path={t.path} element={pageFor(t.path, t.zh)} />
++            <Route key={t.path} path={t.path} element={PAGES[t.path] ? PAGES[t.path]() : <Placeholder title={t.zh} />} />
+           ))}
+           <Route path="/parent" element={<Navigate to="/parent/dashboard" replace />} />
+           <Route path="*" element={<Navigate to="/check" replace />} />

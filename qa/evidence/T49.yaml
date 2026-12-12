@@ -1,0 +1,28 @@
+task: T49
+acs:
+  - id: AC1
+    text: the generator is deterministic — the same seed writes the same bytes, equal to the committed set (a hand-edited truth or photo fails)
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/synthetic-set.test.ts :: is deterministic: the same seed writes the same bytes"
+      - "test: qa/src/evals/synthetic-set.test.ts :: lists every photo in MANIFEST.json with the sha256"
+  - id: AC2
+    text: the truth schema is validated — shape, image name, repeated or skipped-and-graded items, blank marks, and every math mark agrees with the calculator
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/truth.test.ts :: names missing or mistyped fields"
+      - "test: qa/src/evals/truth.test.ts :: refuses a right mark on a wrong sum"
+      - "test: qa/src/evals/truth.test.ts :: refuses a repeated item and a skipped question that is also graded"
+      - "test: qa/src/evals/truth.test.ts :: a blank answer is marked blank"
+      - "test: qa/src/evals/synthetic-set.test.ts :: has about ten cases, each with a photo and a valid truth.json"
+  - id: AC3
+    text: the set has about 10 sheets covering blanks, ○ with >/</=, two-step word problems, a cut-off question, pinyin tones, characters, rotation and noise, and includes the ">" read as "<" case
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/synthetic-set.test.ts :: covers the spec's kinds"
+      - "test: qa/src/evals/synthetic-set.test.ts :: includes the \">\" read as \"<\" case"
+  - id: H1
+    text: the parent glances at a few synthetic sheets (qa/evals/grading/synthetic/*.png) and says whether they look like her worksheets closely enough to be worth measuring
+    kind: human
+    evidence:
+      - "parent: 2026-12-11 sheets look like hers"

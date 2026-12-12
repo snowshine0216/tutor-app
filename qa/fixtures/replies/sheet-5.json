@@ -1,0 +1,16 @@
+{
+  "image": "sheet-5.png",
+  "itemOrder": { "deepseek": [1, 0, 3, 2, 4] },
+  "note": "Word problems with two steps under one number (J10). Both models read question 1's 答 as 8; she wrote 9. With each step scored on its own that is 4 of 5 (80%); scored by number alone it was 2 of 5.",
+  "reply": {
+    "subject": "math",
+    "title": "解决问题",
+    "items": [
+      { "n": 1, "part": "算式", "question": "树上有15只鸟，飞走6只，还剩几只？", "student_answer": "15-6=9", "read_confidence": 0.95, "correct_answer": "15-6=9", "is_correct": true, "skill": "20以内的退位减法", "check": { "kind": "equation" } },
+      { "n": 1, "part": "答", "question": "树上有15只鸟，飞走6只，还剩几只？", "student_answer": "8", "read_confidence": 0.9, "correct_answer": "9", "is_correct": false, "skill": "20以内的退位减法", "error_type": "careless", "check": { "kind": "arith", "expr": "15-6" } },
+      { "n": 2, "part": "算式", "question": "有8个红球，5个蓝球，一共有几个？", "student_answer": "8+5=13", "read_confidence": 0.95, "correct_answer": "8+5=13", "is_correct": true, "skill": "20以内的进位加法", "check": { "kind": "equation" } },
+      { "n": 2, "part": "答", "question": "有8个红球，5个蓝球，一共有几个？", "student_answer": "13", "read_confidence": 0.95, "correct_answer": "13", "is_correct": true, "skill": "20以内的进位加法", "check": { "kind": "arith", "expr": "8+5" } },
+      { "n": 3, "question": "7 + 2 =", "student_answer": "9", "read_confidence": 0.95, "correct_answer": "9", "is_correct": true, "skill": "10以内的加法", "check": { "kind": "arith", "expr": "7+2" } }
+    ]
+  }
+}

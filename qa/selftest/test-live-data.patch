@@ -1,0 +1,24 @@
+# bug: a route test builds its server from loadConfig({}), whose dataDir is the live child data (R2, D17)
+# step: checks
+# expect: C3 backend/src/routes/explain.test.ts
+diff --git a/backend/src/routes/explain.test.ts b/backend/src/routes/explain.test.ts
+index 6d44f94..d5b6d41 100644
+--- a/backend/src/routes/explain.test.ts
++++ b/backend/src/routes/explain.test.ts
+@@ -1,6 +1,6 @@
+ import { describe, it, expect } from 'vitest';
+ import { buildServer } from '../server';
+-import { testConfig } from '../test-config';
++import { loadConfig } from '../config';
+ import { openDb } from '../store/db';
+ import { fakeProvider } from '../brain/fake';
+ import { recentUsage } from '../usage/ledger';
+@@ -9,7 +9,7 @@ const setup = (provider: ReturnType<typeof fakeProvider> | null) => {
+   const db = openDb(':memory:');
+   const slots: string[] = [];
+   const app = buildServer({
+-    config: testConfig({}), db, pickBrain: () => ({ missing: 'X' }),
++    config: loadConfig({}), db, pickBrain: () => ({ missing: 'X' }),
+     brainFor: (slot) => { slots.push(slot); return provider ? { provider, effort: 'off' } : { missing: 'DEEPSEEK_API_KEY' }; },
+   });
+   return { db, app, slots };

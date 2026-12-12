@@ -25,9 +25,20 @@ describe('disagreements across Lab columns', () => {
     const b = { ok: true, items: [item(1, '8+6=', '13')] };
     expect(disagreements([a, b])).toEqual([1]);
   });
+  it('T51b: compares a word problem step by step (the 算式 rows of two models, then their 答 rows)', () => {
+    const a = { ok: true, items: [item(1, 'q', '15-6=9'), item(1, 'q', '9'), item(2, 'r', '5')] };
+    const b = { ok: true, items: [item(1, 'q', '15-7=9'), item(1, 'q', '9'), item(2, 'r', '5')] }; // the 算式 differs, the 答 agrees
+    expect(disagreements([a, b])).toEqual([1]);
+    expect(disagreements([a, { ok: true, items: [item(1, 'q', '15-6=9'), item(1, 'q', '9'), item(2, 'r', '5')] }])).toEqual([]);
+  });
   it('flags items one column missed, numbering by position when n is absent', () => {
     const a = { ok: true, items: [{ question: 'x', student_answer: '1' }, { question: 'y', student_answer: '2' }] };
     const b = { ok: true, items: [{ question: 'x', student_answer: '1' }] };
     expect(disagreements([a, b])).toEqual([2]);
+  });
+  it('T57 (X3-7): two models that list the steps in opposite orders agree when they read the same', () => {
+    const step = (part: string, a: string) => ({ n: 1, part, question: 'q', student_answer: a });
+    expect(disagreements([{ ok: true, items: [step('算式', '15-6=9'), step('答', '9')] }, { ok: true, items: [step('答', '9'), step('算式', '15-6=9')] }])).toEqual([]);
+    expect(disagreements([{ ok: true, items: [step('算式', '15-6=9'), step('答', '9')] }, { ok: true, items: [step('答', '8'), step('算式', '15-6=9')] }])).toEqual([1]);
   });
 });

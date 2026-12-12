@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import { fakeInstanceProblem } from './identity';
+import { SEED_CHILD } from './seed';
+
+// T57 (P1–P2 review: Claude #4, Codex #1): with QA_REUSE=1 Playwright accepts any healthy server, so the journeys
+// could grade through paid models and write into her history. Before any journey runs, the server must be the seeded
+// fake instance, and never the family app's port.
+describe('fakeInstanceProblem', () => {
+  const seeded = { settings: { childName: SEED_CHILD } };
+
+  it('accepts the seeded fake instance', () => expect(fakeInstanceProblem(8788, seeded)).toBeNull());
+
+  it('refuses a server whose child is not the synthetic seed (her app)', () => {
+    expect(fakeInstanceProblem(9123, { settings: { childName: '小雪' } })).toMatch(/not the synthetic seed/);
+  });
+
+  it('refuses a reply with no settings at all', () => {
+    expect(fakeInstanceProblem(9123, { ok: true })).toMatch(/not the synthetic seed/);
+    expect(fakeInstanceProblem(9123, null)).toMatch(/not the synthetic seed/);
+  });
+
+  it('refuses the family app port 8787 even if it looks seeded', () => {
+    expect(fakeInstanceProblem(8787, seeded)).toMatch(/8787/);
+  });
+});

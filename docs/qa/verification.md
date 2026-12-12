@@ -1,0 +1,415 @@
+# QA harness — verification and review log
+
+## P1 checkpoint review (2026-12-11, fresh-context agent; brief = spec + diff only, not the builder's summary)
+
+The reviewer found 14 issues the builder had missed, 3 of them high severity. Each was fixed test-first now or
+scheduled in a named task.
+
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| 1 | high | "Ask" (G5 spend, G6 merge) does nothing in bypass mode; spend then depends only on `ALLOW_SPEND`, which the agent can set itself | **Fixed.** The hook reads `permission_mode` and escalates ask → deny in bypass/dontAsk/auto; the parent runs such commands with `!`. Test: `an "ask" becomes "deny"`. Row R22. T42b: `requireSpend` refuses `ALLOW_SPEND` from `.env`, and the hook denies Write/Edit to `.env` (G7). |
+| 2 | high | `verify:done` said PROVEN for empty ACs, human-only ACs, `test:` refs with no name, and any existing file as a log | **Partly fixed.** At least one agent-provable AC, a named test, api = log only. T42b: a test ref must match a test that ran and passed in the same verify run (`tests.json` from vitest JSON); a log carries its commit (`npm run evidence:log`) and goes stale when a task file changes after it. Open: AC ids reconciled with the todo → T55 |
+| 3 | high | G1 missed `git clean -x`, `cp`/`rsync`/`find -delete`, lowercase SQL and the Write/Edit tools; `assertScratchDataDir` was never called | **Fixed** for all of those, and `testConfig()` now asserts its temp dir. T42b: `cd` and the hook's `cwd` are followed; `node -e` / python writes, `| xargs rm`, `| sh` and heredocs fed to an interpreter are read |
+| 4 | med-high | The hook failed open (crash → exit 1, no tsx → 127; both let the call run) | **Fixed.** `qa/hooks/claude-pretool.sh` exits 2 when tsx is missing (only `npm install`/`npm ci` pass); the TS hook exits 2 on any error. Log: `qa/evidence/logs/P1-review-fixes.txt` |
+| 5 | med | The path rule reads commit messages, not the diff; `CONFIRM_BELOW` is not covered | **Fixed (T42b).** The task diff runs from before its first commit (or `since:`) to HEAD; a `CONFIRM_BELOW =` change in source needs an eval AC |
+| 6 | med | The goalposts door misses edits to checks, steps, guard, hooks and settings, and added `qa-allow(` lines; a deleted row counts as kept if its id appears in any file | **Fixed (T42b), QD9.** Added `qa-allow(Cn):` markers need the parent's commit; rows are kept only within the same file; any other harness change needs a `human` AC in `verify:done` (reviewed, not blocked) |
+| 7 | med | Quote stripping and refspec variants (`"…/api/grade"`, `'main'`, `HEAD:refs/heads/main`, `+main`, `-nm`, `--unset core.hooksPath`) | **Fixed (T42b).** `qa/src/shell.ts` tokenizes; G3/G4 read git arguments, G5/G6 read program and arguments |
+| 8 | med | Surviving mutants in guard, C5 and evidence tests | T55 (Stryker extended to `qa/src/guard.ts`, `evidence.ts`, `checks/corrections.ts`) |
+| 9 | med | C7 misses `.skip.each`, `skipIf`, `runIf`, `todo`; C1 misses destructuring; C3 misses `openDb(loadConfig({}).dataDir)` | **Fixed (T42b).** Multi-line destructuring is still not seen by C1 |
+| 10 | med | False positives: `git push -u origin x && gh pr create --base main`, commit messages that mention a path, heredoc file content | **Fixed (T42b).** Each segment is classified on its own; message programs (`git commit`, `gh`, `echo`) and heredocs written to files are not commands; a heredoc fed to python or node is read as code |
+| 11 | low-med | `done.ts` read evidence as latin1, so non-ASCII test names failed | **Fixed** (utf8) |
+| 12 | low | `api` accepted `test:` | **Fixed** |
+| 13 | low | All of `qa/fixtures/` is exempt from the photo rule; missing media types; base64 images | **Fixed (T43).** A media file under a synthetic folder must be listed with its sha256 in that folder's `MANIFEST.json` (written by the generator); more media types; base64 images pasted into text |
+| 14 | low | `kind: toString` crashed; `@run/` without a run dir resolved to cwd; C8 accepted any R-number; header parsing of `-- ` lines; `qa/src/checks/` skipped by C7; dirty flag sampled before the steps | **Fixed:** the first two in 670ebcd, the rest in T42b (C8 needs an existing row; diff headers only before `@@`; checks scan `qa/src/checks/`, with its tests scanned by C7 and C5; dirty sampled before and after the steps) |
+
+What the reviewer checked and found sound: report builder, freshness order in `judge`, the pre-commit hook failing
+closed, `diffLines` filters, `requireSpend` placement in all live scripts, `assertScratchDataDir` path logic, the hook's JSON
+shape (deny works in bypass), all 21 ledger rows resolving.
+
+Lesson for the playbook: the builder's own tests and three self-reviews missed every one of these. Independence found
+them in one pass.
+
+## T42b (2026-12-11): hardening, and what it showed
+
+- Twelve of the fourteen findings are now closed with a red-first test each (rows R24–R27 in `CLAUDE.md`). #8 (mutants) → T55; #13 (fixture provenance) → T43.
+- The new rules caught their builder three more times, all false positives found in real use and fixed at the rule:
+  - G6 denied a `for` loop whose quoted list *mentioned* `gh pr merge`. G5/G6 now read the program and its arguments, not text.
+  - The new S4 marker rule refused a commit whose *test title* contained the marker's name. It now matches only the form that silences a check, `qa-allow(C<n>):`.
+  - G1 read a Python heredoc (a docs edit whose strings quoted a `cd` and `rm`) as shell. Bodies fed to a shell are commands; bodies fed to python, node or sqlite3 are code, checked for a data path plus a write.
+- The stricter gate made every P1 task NOT PROVEN until its logs were re-captured with a commit header, and each got a `human` AC for the harness review (QD9). That is the gate working: the old evidence could not show which code it was about.
+- Lesson: every guard needs should-pass tests taken from real usage (the agent's own daily commands), not only attack cases. All three false positives came from real commands; none came from the review.
+
+## T42c–T43 (2026-12-11): two more lessons
+
+- **A green-looking chain hid a red gate.** After T43 the agent chained `verify | grep '^# verify'` with `&&`: grep succeeded on the word FAIL, so a log recording the failure was committed. Root cause: T43 was committed without re-running typecheck after the last file was written. Fixes: evidence re-captures now run as a `set -e` script that checks verify's own exit code, and the next commit only lands after `npm run verify` passes. Same lesson as the P1 `| cut` log: read exit codes, not printed words.
+- **Freshness was too strict to live with.** A log went stale when any file changed since the task began, so every later task staled every earlier log (a T43-only file staled T41's guard log). It now goes stale only when a file the task itself committed changes again (`ownPaths`). A guard change still stales the guard log, which is the point.
+
+## Parent sign-offs (2026-12-11, T42d)
+
+- **T41 AC4 seen.** In a default-mode Claude session, `ALLOW_SPEND=1 npm run test:live -- qwen` showed the G5 permission prompt and the parent declined it. Run in the parent's own terminal earlier, the hook did not fire at all, because hooks only see Claude's tool calls. That run spent nothing because the worktree has no `.env`.
+- **Harness reviewed (option B).** The parent reviewed commands, merge rules, the commit door, the evidence gate and QD9/QD10 locally. The H1 ACs of T38–T43 carry the sign-off.
+- **How a sign-off is recorded (QD11).** A `parent: <date> <what was seen>` line goes under the human AC. The agent types it, so merge:safe never counts it, and T42d's own H1 (this rule) waits for the P1 PR.
+
+## T44 (2026-12-11): the first journey
+
+- **J1 was green on its first run, so it was broken on purpose.** `itemClass` was changed to never return `unsure`, the web app was rebuilt, and J1 failed at step 3 ("Expected: 1, Received: 0"). Then the code was restored. This was observed, not captured as a log: the mutation dirties the tree, and the log header would record that.
+- **The screenshots were read, not just counted.** `03-readings` shows item 2 (7 + 6, read as 12) in yellow. `05-explanation` shows the scripted explanation and its hint, so the explanation came from `/api/explain`, not from the grade reply.
+- **The doctor trusted a stale log.** After cleanup it reported the temp dataDir as "ok" from the old `server.log`. It now also checks that the folder exists.
+- **Recording video needs Playwright's ffmpeg** (1.4 MB, `npx playwright install ffmpeg`). Chrome itself is the installed one.
+
+## T45 (2026-12-11): the journeys found a real bug
+
+- **J2 failed 2 of 3 runs with `net::ERR_FILE_NOT_FOUND` in the console.** The journey recorded failed requests and showed a revoked `blob:` URL. When a read-aloud is cut off by the next one ("我先读一遍…" then "全对"), `playBlob` revoked the old clip's URL while the `<audio>` element was still loading it. Sound was unaffected, but the console error was real. Fix: revoke a clip's URL only once the element has moved on to the next clip. J2 then passed 10 of 10 repeats (log). Unit tests could not see this: it lives in the browser's media pipeline.
+- **The console bar paid off on its first day.** Without `expect(errors).toEqual([])`, J2 would have been green and flaky only in the console.
+- **TDD slip:** the scripted-reply files were written before their server tests. The tests were then shown red by hiding the two files, and green with them.
+- **Red checks:** J3 with the answer key's page break removed → 1 page (red). J1's had been done in T44.
+
+## T55a (2026-12-11): two rules about what a task owns
+
+- **QD12 (parent agreed):** dependency manifests no longer stale earlier logs.
+- **QD13 (agent decision):** right after QD12, `verify:done T45` said T45 "changed the harness". Its diff ran from its first commit to HEAD, so it included T55a's gate change. Now a task's diff is its own commits plus unnamed follow-ups. Ending at the task's last commit was not enough: re-capture commits mention tasks in passing ("…after T44").
+- **The guard blocked an edit script again.** A Python heredoc wrote files and mentioned the main checkout's data folder in a sentence. G1 cannot tell prose from a path inside code, so the sentence was reworded. Kept conservative on purpose, since code bodies are not parsed.
+
+## T46 (2026-12-11): parent pages
+
+- **The commit door caught a key look-alike.** `DEEPSEEK_API_KEY: 'fake-…'` in `qa/e2e/server.ts` was refused by S3. The placeholders are now built from the backend's `KEY_VARS`, so no line pairs a key name with a value. The rule stayed as it is.
+- **Shared server, shared state.** J9 passed alone and failed in the full run (58 calls, not 24). The expected counts now come from the API, so the journey compares the screen with the server in any order.
+- **Cancelled font loads.** Navigating away cancels Google Fonts requests (`net::ERR_ABORTED`). These are no longer counted, but every other failed request still is. Side note for the parent: the app loads fonts from Google, which may be slow or blocked in China; it falls back to system fonts.
+- **Red check:** J7 with grading hard-wired to Qwen fails at step 4 (the ledger shows `fake-qwen`).
+- **Seen, not asserted:** in 识别测试, the 逐题对比 header columns do not line up with the body columns.
+
+## T47 (2026-12-11): voice journeys
+
+- **A real mic, end to end.** `getUserMedia` returns a WebAudio stream that plays a synthetic child line, so the page's own capture, resampling and `/ws/voice` relay all run. Only the voice model is scripted. Headless Chrome needs `--disable-audio-output`, or its audio clock never starts and the mic sends silence.
+- **The fake voice listens.** It finds utterances by loudness (ended by 700 ms of quiet) and picks a script from the length of the first line. It answers from the tool results it gets back, so a wrong tool result changes what the tutor says.
+- **What is "saved" needed care.** `/api/summary` de-duplicates homework by question, so the total rose by 1, not 5, because the seed has the same questions. The journey now counts `/api/attempts` rows by `ts`. `/api/attempts?result=all` is rejected: leave `result` out.
+- **J5's "nothing saved" check is weak on its own.** No sheet was checked in that chat, so nothing could be saved anyway. The real check is the reply: the scripted tutor says `这个字读 tián` only when `record_attempt` returned `not_an_answer`.
+- **Red checks:** without the relay's `tools?.flush()`, J4 saw 0 attempts instead of 5. With the help-question check disabled, J5's caption read `我们先把题目读一读。`.
+- **Synthetic audio needed a guard change.** S1 only knew `images` in a MANIFEST. It now also reads `files`, and the WAVs went through the real pre-commit hook. This is a harness change, so T47 has a human AC.
+
+## T48 (2026-12-11): the map is checked, and verify drives the app
+
+- **C6 found a mistake on its first run.** The J8 entry named `/api/models`; the route is `/api/brain/models`. C6 checks both ways: every
+  tab and route must be in the map, and everything the map names must exist. The first run on the real repo gave 14 findings.
+- **Eleven routes are not driven by any journey.** Rather than mention them in passing (which C6 would have counted as covered), they
+  now sit under "Not driven yet", each with what a journey would have to do: regrade for 语文/English, deleting a standard answer,
+  the grading and read-aloud caches, 测试连接, and the 调用记录 detail, photo, replay and clear. This list is the honest coverage gap.
+- **C6 is path-level, not method-level.** `/api/cache` covers both GET and DELETE. Good enough to stop a new route landing unmapped;
+  not a claim that every method is driven.
+- **The first verify with C6 broke an older test.** A file set with no map made C6 report "map missing" even with nothing to cover.
+  It now speaks only when there are tabs or routes.
+- **verify now drives the app.** The journeys run after the build (about 30 s; the whole gate about 36 s) and write into the run's
+  `e2e/` folder. `report.md` links each journey's video, trace, end screenshot and step screenshots, so one run proves tests and UI.
+  Red check: with `itemClass` never returning `unsure`, verify failed at test and e2e, and the report showed J1 and J2 failed.
+
+## T49 (2026-12-11): the synthetic grading set
+
+- **The pictures had to be looked at.** The first render passed every test and was still wrong: the word problems ran off the right edge
+  (a model could fairly call them cut off, against the truth file), the signs sat after the ○ instead of inside it, and the tilt moved
+  each answer up to 24 px because it was drawn in a corner of the layer that was rotated. Tests check the truth; only looking checks the photo.
+- **The calculator checks the truth file.** Marks are written by hand in the generator; `truth.ts` recomputes every math mark. A flipped
+  mark fails with the item and both verdicts.
+- **Determinism is tested, not assumed.** The set test runs the generator into a temp folder and compares bytes with the committed set.
+  It needs python3, Pillow and the macOS Chinese fonts (the family Mac); without them it fails, by design, rather than skipping.
+
+## Checkpoint P2 review (2026-12-11): 12 findings → T48b
+
+A fresh-context reviewer read the P2 diff with no access to my conclusions. It confirmed four findings by running the real
+functions on edge inputs.
+
+- **#3 (fixed) I reported something false.** The T47 lessons said the WAVs went through the pre-commit hook. They never did:
+  `.gitignore` has `*.wav`, so `git add -A` skipped them silently and J4/J5 would fail on any fresh checkout. A narrow exception now
+  admits `qa/fixtures/audio/*.wav` only; S1 still checks each against the MANIFEST (an unlisted WAV was refused when re-tested).
+  Lesson: "the hook accepted it" proves nothing about a file that was never staged; check `git ls-files`.
+- **#1 (fixed) ui evidence was any existing file.** `screenshot: package.json` passed. A ui AC now names a step of a journey that passed
+  in the verify run at HEAD (`journey: J4 :: 4 confirmed-by-voice`), the same rule as tests (R26).
+- **#2 (fixed) a focused or skipped journey passed verify.** `forbidOnly`, C7 over `.spec.ts` with `fixme`/`fail`, and verify fails the e2e
+  step unless every journey passed and every journey id in the map ran (red: J9 renamed → "J9 is in the verification map but did not run").
+- **#5 #11 (fixed) shared state.** `QA_REUSE` leaked into verify; verify now strips it and picks a free port. J7 puts the model back and
+  J8 removes its standard answers, so both repeat on one server.
+- **#6 (fixed) C6 was easy to satisfy.** Wildcards are refused (J9's `/api/usage/*` was hiding three routes, one of them called by no page);
+  routes are found with any receiver and quote style.
+- **#7 (fixed) stale logs ignored unnamed follow-ups.** A log is now judged against the task's whole diff. The old test had locked the bug in.
+- **#10 (fixed) J5's "nothing saved" could not fail.** It now asks its help question while item 2 of a checked sheet waits for an answer;
+  disabling the help check makes a fifth row appear (red), not just a different caption. A side lesson: an unconfirmed reading is never saved.
+- **J7** took the newest grade row, which could be J6's; it now looks for a row made after its own action.
+- **#12 (fixed)** doctor.sh now requires the dataDir to be under the system temp folder; two docs claimed a grading cache that is off by default.
+- **Parent decisions (2026-12-11, "agree"):** QD14 `qa/e2e/`, `qa/fixtures/` and the skill are harness; QD15 a commit names its tasks only
+  right after `type(scope): `; QD16 the commit door regenerates staged synthetic media and compares bytes. Live probe: a non-generated image
+  plus its own hash in the MANIFEST was refused. Residual: a change to a generator itself is caught only by the parent's review of
+  `qa/fixtures/` (QD14); `qa/evals/grading/make-set.py` is outside the harness list.
+
+## T50 (2026-12-11): eval metrics and compare
+
+- **Silent misread is counted per blank:** a wrong reading at confidence ≥ `CONFIRM_BELOW` (0.75). A wrong reading below it is asked
+  about ("对吗？"), so it lowers accuracy but is not silent. A reading with no confidence counts as asked (as `needsConfirm` does).
+- **A failed run** counts its blanks as missed and its cost, but not its latency (as `lab/score.ts` does).
+- **Agreement** is measured only on cases run more than once; otherwise it is `null`, not 100%.
+- **The doctored replay** (one ">" read as "<" at 0.85 in one of three repeats) fails twice: silent misreads rise from 0.0% to 6.7%,
+  and accuracy falls 6.7 points. The same misread at 0.6 fails on accuracy only.
+- **The thresholds are the parent's.** `qa/src/evals/gates.ts` is a gate file (S4), so `compare` takes them as a parameter. Proposed
+  content for the parent to commit with `QA_APPROVED_GATE_CHANGE=1` (values from the spec; the accuracy band is revisited with the
+  measured noise in T52):
+
+  ```ts
+  import type { Gates } from './compare';
+  export const GATES: Gates = { accuracyDrop: 0.03, silentMisreadRise: 0, guessedSkipped: 0, confirmRateRise: 0.1 };
+  ```
+
+
+## T51 (2026-12-11): eval runner
+
+- **Replay is the default and is free.** A live run writes every call's raw reply (and each provider error) to
+  `replies.json`; replay feeds them back through `gradePhoto`, so today's parse and calculator code is measured over real
+  model output with no photo and no network. Replay prices the calls at today's rates.
+- **Live is guarded in order:** the estimate is printed from the model names alone (3,000 tokens in, 5,000 out per call,
+  a little above the Lab's averages), then `ALLOW_SPEND=1` on the command line and the budget are checked, and only then
+  are keys read. The run stops before the next call once the spend reaches `--budget`. The Claude hook already asks
+  before `--mode live`.
+- **The real set stays where it is (QD4).** The Lab database is opened read-only, and the photos are read only on this
+  Mac: to name them (sha256 of the photo, as the trace page does), and by a live run. Lab runs link to a label by that
+  name, before or after labelling. The two runs saved with a fixture id predate the kept reply text, so the fixture id
+  alone would have found nothing to replay.
+- **Lab labels have no parts.** A label is one model's item list in order (`truthFromColumn`), so a two-step question
+  is two items with the same n. `metrics` pairs them by n and order when a truth has no parts. Before this, the real
+  replay showed 38 % accuracy and 2 silent misreads per model; after, 94–100 % at high effort and none.
+- **Pre-existing Lab bugs found, not fixed (product, not harness):** `setAnswer` edits every item with the same n, so
+  editing one step of a two-step label overwrites the other; `lab/score.ts` scores by n only. Her labels are intact.
+
+## T51b (2026-12-11): Lab word problems
+
+- **Root cause:** the Lab used the question number as an item's identity in four places (label editor, scoring,
+  model comparison, table). A word problem's 算式 and 答 share a number. One rule now lives in `shared/src/items.ts`
+  (number plus order, or number plus step name when the label has names), and the eval metrics use it too.
+- **Proof:** unit tests per place, and J10 on a new synthetic sheet-5 (two word problems, one 答 misread). On the old code
+  J10 fails at its first step (3 rows instead of 5).
+- **Ordering trap:** 准确率汇总 averages every re-run on the journey server and cannot be cleared, so J10 is scripted to
+  the same 80% as J8. A sheet scored differently would make J8's check depend on which journey ran first.
+- **The Lab check in the T51 log** compares the Lab tables and photos, not whole files. During the re-capture she was
+  using the app (voice, a grade, 2 attempts at 19:10–19:13), so the WAL grew; a reader also updates `tutor.sqlite-shm`
+  (SQLite's read marks). The eval cannot write: it opens the database read-only (`cases.test.ts`).
+
+## Checkpoint P3 review (2026-12-12): 15 findings → T53e (13), T52d (2)
+
+A fresh-context reviewer read the spec, the P3 ACs and evidence, and the P3 diff (c8cd8ce^..01b39b5), with none of my
+conclusions. It confirmed 14 findings by running the real functions on edge inputs. I re-read the two high ones in the
+code before fixing; each fix has a test that failed first.
+
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| 1 | high | `eval:` evidence passed for any existing file (eval: README.md) and was never stale | **Fixed** (R33): a captured log or a run's eval.json, checked for freshness; recorded data under qa/evals/ only alongside one |
+| 2 | high | A replay was widened by the live noise band (DeepSeek: 6.4 / 10.6 points), so doubled silent misreads passed; the band (single repeats) was also applied to a 3-repeat average | **Fixed** (R34, parent 2026-12-12): replay never widened; live widened by band ÷ √repeats. The P3 doctored log still fails both doctored replays and passes the undoctored one |
+| 3 | med | The judge gate could be passed by skipping the parent's noes (skipped cells dropped from every statistic) | **Fixed** (R35): a skipped cell is not caught; coverage below 100 % blocks the gate |
+| 4 | med | A guessed cut-off question was found by number only; a renumbered guess counted as `extra` (ungated) | **Fixed**: on a sheet with a cut-off question, any reading the truth cannot place is a guess. The stored synthetic replies still replay to 0 guesses |
+| 5 | med | Marks are never measured: a wrong `check` marking her right answer wrong is invisible | **T52d** (parent 2026-12-12) |
+| 6 | med | T52b AC2 claimed "nothing else got worse"; DeepSeek synthetic silent misreads went 7 → 13 | **Fixed**: AC and baseline report reworded (+4.2 points, inside band ÷ √3 = 6.1) |
+| 7 | med | judge-cli: a typo in --mode took the live path; `--budget 1O` (NaN) disabled the budget stop | **Fixed**: `parseJudgeArgs` refuses both; `liveRefusal` refuses a non-positive budget |
+| 8 | low | Failed calls lower the silent misread rate and are not gated | **T52d** |
+| 9 | low | eval:compare passed vacuously when the run left out a baselined model | **Fixed**: a baseline with no run row fails |
+| 10 | low | A drop of exactly 3 points failed (0.9 − 0.87 > 0.03 in floating point) | **Fixed**: compared with a 1e-9 margin |
+| 11 | low | Hint rule missed "答案是 4" when 4 is also an operand, full-width ８ / ＋, and flagged 第1步 | **Fixed**: NFKC, explicit answer phrases, 第N步 excluded |
+| 12 | low | make-ten did not read `?` as a blank | **Fixed** |
+| 13 | low | A practice reply with more than six questions raised no finding | **Fixed** |
+| 14 | low | The real-set practice report printed her homework; only a hand-written `sed` kept it out of logs | **Fixed**: the real set's report keeps the table; findings stay in eval.json (git-ignored) |
+| 15 | low | Baseline report counted blanks over 3 repeats as one pass | **Fixed**: "47 blanks × 3 repeats" |
+
+Tests the reviewer named as passing with a wrong implementation now have the missing cases: the exact-gate boundary,
+null verdicts in agreement, a renumbered cut-off guess, replay vs live widening, a partial run, `eval:` evidence that is
+any file, and more than six questions.
+
+## T54 (2026-12-12): the reviewer brief, and three Codex rounds on its own script
+
+`npm run review:codex` sends the brief (`qa/prompts/review.md`) with the range's task entries, evidence, verify report,
+CLAUDE.md rules and diff to `codex exec` in an empty temp folder. Its first job was reviewing itself: three rounds on
+`ae3e3ef...HEAD`, saved verbatim in `qa/reviews/T54-codex.md`, `-r2.md` and `-r3.md` (each about 35–40 k Codex tokens). Every
+fix has a test that failed first. CLI-level tests run the real script on throwaway repos with a stub codex that
+records whether it was called and what it was sent.
+
+The lesson of round 1: I screened one diff and then sent different bytes (renames collapsed, context lines unscreened,
+whole files added afterwards). The fix that closed the class: screen the final prompt itself (`promptRefusals`), and make
+the screened and the sent diff the same command.
+
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| 1 | P0 | A tracked `.env` renamed to `notes.txt` was screened as a rename, sent as an addition | **Fixed**: `--no-renames` everywhere; the `.env` side is refused by path (CLI test with a key-free `.env`, so the path rule alone must catch it) |
+| 2 | P0 | A key in an unchanged context line was not screened but was sent | **Fixed**: every diff line is screened |
+| 3 | P0 | The brief (working tree), rules and evidence went into the prompt unscreened | **Fixed**: `promptRefusals` over the final prompt; the brief is the one committed at HEAD |
+| 4 | P0 | `"OPENAI_API_KEY": "sk-proj-…"` and `data:image/jp2` passed both matchers | **Fixed** in `guard.ts` (pre-commit gets it too) |
+| 5 | P1 | Git's quoted display names were read as paths | **Fixed**: `-z`, `core.quotePath=false` |
+| 6 | P1 | `Binary files … differ` and NUL bytes in a text-forced hunk passed | **Fixed**: a binary file that is not a listed synthetic fixture, and any NUL, refuses the range |
+| 7 | P0 | A cut-off git output (ENOBUFS) would be screened as if whole | **Fixed**: `checked()` throws unless git exited 0 |
+| 8 | P1 | A file literally named `*.json` pulled the withheld lockfile in as a pathspec | **Fixed**: `--literal-pathspecs` |
+| 9 | P1 | Task entries were looked up in the working tree, not the reviewed head | **Fixed**: `git ls-tree` at head |
+| 10 | P0→P2 | `--out` through a symlink would overwrite its target | **Fixed** (refused). Severity overstated: nothing creates such a link |
+
+Round 2 (on the round-1 fixes):
+
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| 1 | P0 | `data:image/png;name=x;base64,` passed | **Fixed**: parameters allowed in the matcher |
+| 2 | P0 | Lowercase `"api_key": "<opaque>"` passed | **Fixed**: `QUOTED_KEY` (quoted value, so `token = makeToken()` stays allowed) |
+| 3 | P1 | Any media under a synthetic folder was trusted by its folder (R28 again) | **Fixed**: listed with its sha256 in the folder's MANIFEST at the reviewed head |
+| 4 | P1 | `diff.noprefix=true` hid a binary notice | **Fixed**: `--src-prefix=a/ --dst-prefix=b/` |
+| 5 | P1 | A reply moved out of `qa/evals/` was sent; `npm-shrinkwrap.json` was sent | **Fixed**: `*.replies.json` anywhere and every lockfile withheld (moves: round 3 #5) |
+| 6 | P1 | A blank line inside a task entry cut off its Accept line | **Fixed** |
+| 7 | P0 | A refusal message could print the key it found (in a file name) | **Fixed**: messages are redacted |
+| 8 | P0 | The save wrote through a hard link; a symlink swapped in during the run was followed | **Fixed**: temp file + rename |
+| 9 | P1 | `qa/reviews/archive → qa/reviews-copy` passed the prefix check | **Fixed**: `reviews + sep` |
+
+Round 3:
+
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| 1 | P0 | YAML `api_key: <unquoted opaque>` passed | **Fixed**: `BARE_KEY` (letters and digits, ≥ 20, not followed by `(`) |
+| 2 | P0 | A percent-encoded data URL (`%69VBOR…`) passed | **Rejected**: deliberate evasion, not an accident. Every committed line already passed the same matchers at pre-commit; this screen is a backstop for mistakes, and an encoding race has no end |
+| 3 | P1 | An unlisted old blob replaced by a listed synthetic one passed | **Rejected**: no bytes of either blob are sent (binary notice only), and the old blob is already in the base history |
+| 4 | P1 | Invalid UTF-8 without NUL, shown as a text hunk, passed | **Fixed**: U+FFFD in the diff refuses the range |
+| 5 | P1 | A log moved out of `qa/evidence/logs/` was sent under its new name | **Fixed**: a path renamed (git -M) from a withheld path stays withheld |
+| 6 | P1 | A task named by a commit with no entry read as "no task named" | **Fixed**: named as missing |
+| 7 | P1 | The output folder could be swapped while Codex ran | **Fixed**: checked again right before the save (a stub swaps it mid-run in the test) |
+
+Tests the reviewers named as passing with a wrong implementation now have the missing cases: the renamed `.env`
+without a key, the evidence YAML body in the prompt, a literal `*.json` at the root (my first version of that test
+put it under `cfg/`, where it could never match the lockfile, and so passed on the broken code), hard links, and a
+mid-run swap.
+
+Each round found narrower holes: round 1 had the design flaw, round 3 had encodings. I stopped after round 3. The
+residual risk is written in `qa/README.md`: Codex's read-only sandbox can still read the disk, so the brief is what
+keeps it off the repository, and the screen is a pattern backstop behind pre-commit, not proof that nothing private
+can pass.
+
+## T55 (2026-12-12): mutation testing, and evidence reconciled with the todo
+
+`npm run mutate` (Stryker 10.1.1, vitest runner, ≈ 30 s). Scores before → after the new tests:
+
+| File | Before | After | Gate |
+|---|---|---|---|
+| `shared/src/verify.ts` | 82.9 % | **94.9 %** | ≥ 85 %, breaks the run |
+| `backend/src/brain/parse.ts` | 72.8 % | **96.7 %** | reported |
+| `qa/src/evidence.ts` | 82.4 % | 90.5 % | reported |
+| `qa/src/checks/corrections.ts` | 72.6 % | 93.1 % | reported |
+| `qa/src/commands.ts` | 63.9 % | 63.9 % | reported; follow-up proposed |
+
+What the survivors showed:
+- **The calculator** had no test for unary minus (`-3+5`, `2×-3`), decimals with two digits (`1.25`), `二百`, a `>`
+  comparison, an unreadable compare side, `0` as a Grade 1 answer, a correctly answered `○` (the compare branch
+  never ran on a right answer), an item with no `check` (would have crashed on `c.kind`), a null, empty or blank
+  model answer in practice, or `fixItem` keeping the question text. The `'blank'` branch of `wrongType` could never
+  run (blanks return earlier), so it was removed, which made the blank-handling mutants observable. Behaviour unchanged.
+- **The reply parser** had no test for null or missing fields becoming `''` rather than `"null"`, `" True "`, `error_type`
+  `none`/null, the exact `{kind:'none'}` fallback, a malformed `skipped`, or the exact "no JSON" message (`/JSON/`
+  also matched `JSON.parse`'s own error).
+- **The gate:** `verdict.ok` was never asserted false (`ok: true` always survived). A test name matching several tests
+  passed if any one passed (`every` → `some` survived). There was no test of a `review` AC, a missing eval file, a non-JSON
+  `eval.json`, a ref without `<type>:`, a sign-off not starting with its date, freshness ignoring evidence/tasks/prose,
+  or `parse.ts`/`effort.ts`/`defaults.ts` in the eval path rule. C5 had no test of the row anchor, `;` splitting,
+  `C4x`, `planned: T49 later`, or a planned task in no todo list.
+
+Equivalent mutants left (no behaviour can tell them apart): the parser's internal error messages; `?? ''` defaults that
+never fire (`split` always returns strings; `null` never survives JSON); `/\s+/` vs `/\s/` when replacing with `''`;
+`DECIMAL` variants under `.test`; `< 1e-9` vs `<= 1e-9` after rounding to 3 places; `b <= a` in `extractJson` (equal
+only when both are −1); `runOf`'s `catch` returning `undefined` vs `null`; `onlyRecorded` for non-eval refs (only
+`eval:` is stripped before the path test); the `', '` joins in gate messages; anchor and whitespace variants of the
+log-header regexes. `parse.ts:20` (`{kind:'none'}` → `{kind:''}`) is a **static** mutant: Stryker reports it as
+surviving, but applying it by hand fails two tests. vitest keeps the module cached, so a value built at load time
+never changes between mutants.
+
+**`commands.ts` (proposed T55b; done below).** It has 252 survivors: 85 regex, 72 string literals (mostly members of allow and deny lists:
+`echo`/`printf`/`gh` as harmless programs, interpreter names, SQL verbs, `--mode=live` forms) and 48 conditions. Each
+needs its own should-block and should-pass case; Stryker counts 167 static mutants in this run, so some survivors may be
+the cache artifact above. That is a task of its own on the guard's table tests.
+
+**P1 review #2 rest (closed).** `verify:done` now reconciles each evidence file with its todo entry: every proof kind
+named in parentheses on the task's `Accept:` lines needs an AC of that kind, and a task with no todo entry is a
+problem. The 29 existing evidence files all pass. Nine todo entries written mid-flight (T42d, T51b, T52d, T53a–e,
+T55a) have no `Accept:` line and so promise nothing to reconcile: new tasks should keep writing one.
+
+## T56 (2026-12-12): verify:selftest, five seeded bugs
+
+`npm run verify:selftest` applies each `qa/selftest/*.patch` in a throwaway worktree at HEAD and runs the whole
+`npm run verify` there (≈ 2.5 min a seed). A seed is caught only if the step its header names failed and named the
+expected text.
+
+| Seed | Bug | Must fail at, naming | Also failed |
+|---|---|---|---|
+| pagefor-revert | the D13 line back: `PAGES[t.path]()` in the Route element (R1) | checks: `C4 web/src/App.tsx` | e2e (J3 times out) |
+| compare-flip | `truthOf` says ">" for "<" | test: `verify.test.ts > truthOf > compare: 9 ○ 6+4 is <` | mutate, e2e |
+| explain-twice | n in the explain key, so confirming a reading pays for a second explain (R11) | test: `exKey ignores n` | — |
+| test-live-data | a route test built from `loadConfig({})` (R2) | checks: `C3 backend/src/routes/explain.test.ts` | — |
+| unmapped-route | `GET /api/explain/count` that no journey or map entry names | checks: `C6 … is not in the verification map` | — |
+
+Result: 5 of 5 caught. `explain-twice`, `test-live-data` and `unmapped-route` each have a single line of defence.
+
+**Blind spot found (proposed T56b).** The same bug written inside `pageFor` (`return Page ? Page() : …`) or as
+`PAGES[path]?.()` passes C4: its pattern only looks inside `element={…}` or at a bare `{ Page() }`. A one-off seed of
+the first form was still caught, but only by the e2e step (J3 times out after 60 s), never by C4. Proposal: widen C4
+to any call of a `PAGES` entry or a component-named value with no arguments in `web/src/*.tsx`, and add that seed as
+a sixth. This changes a check, so the decision belongs to the parent.
+
+**T56b (parent said yes, 2026-12-12).** C4 now flags any no-argument call of a component-named value or a
+capitalised map entry (`Page()`, `PAGES[path]()`, `Page?.()`) anywhere in `web/src/*.tsx`, not only inside
+`element={…}`. Hooks (`useTutor()`), methods (`w.hideCharacter()`), constructors (`new Date()`) and calls with
+arguments stay allowed; the current tree has no finding. The sixth seed `pagefor-inline` is now caught by checks
+naming C4, where before it passed checks (the T56 one-off run above).
+
+## T55b (2026-12-12): mutation gaps in the guard (`qa/src/commands.ts`)
+
+**Before: 63.9 %, 252 survivors + 21 uncovered.** All 273 were applied again by hand against `guard.test.ts`: 270
+still survived, so the vitest module cache was not the story (only 3 were cache artifacts). The guard's table was
+missing whole groups: most allow and deny list members, the SQL write forms, global git options before the
+subcommand, `cd` and `pushd` paths, and every anchor.
+
+**After: 93.7 %, 43 survivors + 4 uncovered.** `qa/src/commands.test.ts` (new, mirrors the file) adds one
+should-block or should-pass case per real gap: 130 cases.
+
+**A real bypass it found (R37).** For message programs (echo, printf, gh, git commit, log, show…), the guard blanked
+every quoted string, so the text of a commit message would not count. That also blanked a quoted redirect target, so
+`echo x > "<live data>/tutor.sqlite"`, `printf x >> '<live data>/a.txt'` and `git log > "<live data>/log.txt"` were
+allowed. Shown failing first (5 of 5 cases), then fixed: a quoted string right after `>` is kept.
+
+**Simplified (dead code that could only make equivalent mutants).** Shells, `source` and `.` left INTERPRETERS (the
+shell check runs first); the `GIT_CONFIG_…hookspath` test went (`/hookspath/i` already covers it); the second
+pattern for the bare data path went (the first already ends in `$`).
+
+**Equivalent mutants left (47).** Defaults that never fire (`?? ''` → any string, `cfg = []` → a filled array, the
+`{ decision: 'allow' }` seed of `worst`, the `'text'` body kind, `'""'` vs `''` as the blank); `\D*` vs `\d*` before
+`>`; `\S*` vs `\s*` before `=` (the shell allows no space there); `m >= 0` vs `m > 0` (`-X` is never `args[0]` after
+`api`); the depth cap's own mutants (`depth - 1`, `[]` contents, `> 4` → `false`), which only differ on nesting deeper
+than four. **Equivalent in practice**, each needs a contrived spelling: a non-git program whose first word is
+`commit`/`log`/…; a program other than `gh` whose first word is `api` or `pr merge`; branch names containing `+`,
+`refs/heads/` or `-f`-like flags with digits; `xcore.hookspath`, `core.hookspathX`; `LIVE=1x`; `npx test:live`.
+
+**Two gaps noted, not changed (guard behaviour, the parent's call).**
+1. Nesting deeper than four `$(…)` levels is not read and returns allow: the cap fails open. Failing closed would
+   deny an odd but harmless command.
+2. Only `gh` is gated for the GitHub merge endpoint; `curl -X PUT …/pulls/5/merge` with a token is the same door.
+
+## T57 branch review and verification, 2026-12-12
+
+The two reviewers split the branch at the same commits so each prompt fit the review limit.
+The [finding ledger](T57-triage.md) gives the disposition and repair or rationale for each of the 70 numbered findings.
+The reviews end at `6ddd45f`. The subsequent repair commits were tested locally. External reviews are suspended
+by the parent's decision until a reviewer can be isolated from private files.
+
+| Range | Fresh-context review | Codex review | Main outcomes |
+|---|---|---|---|
+| `049eacd..a589852` | [13 findings](../../qa/reviews/T57-claude-p1p2.md) | [15 findings](../../qa/reviews/T57-codex-p1p2.md) | Protect staged files and the live server, check journey results and printed pages, refuse ambiguous merges, verify server ownership. |
+| `a589852..ae3e3ef` | [10 findings](../../qa/reviews/T57-claude-p3.md) | [16 findings](../../qa/reviews/T57-codex-p3.md) | Check retries and replay identity, preserve concurrent runs, align readings and labels, check displayed practice questions and hint wording. |
+| `ae3e3ef..6ddd45f` | [7 findings](../../qa/reviews/T57-claude-p4.md) | [9 findings](../../qa/reviews/T57-codex-p4.md) | Protect command targets and withheld files, catch more page calls, require a passing base for seeded tests and suspend external launches. |
+
+### Executed evidence
+
+| Check | Observed result |
+|---|---|
+| Integrated verification | `npm run verify` passed at `672fb98` in 85 seconds with 1,574 tests and 10 journeys. The latest report is named in `qa/runs/latest`. |
+| [Mutation scores](../../qa/evidence/logs/T55-mutate.txt) | Calculator 95.52% against an 85% minimum. Parser 96.74%, commands 93.01%, evidence 88.58% and corrections 89.47%. The earlier T55 and T55b sections report their original runs. |
+| [Seeded regressions](../../qa/evidence/logs/T56-selftest.txt) | All six bugs were caught at the expected steps at `a2724a7`. After the C4 extension, the [pageFor seed](../../qa/evidence/logs/T56b-selftest.txt) failed at checks with C4 again at `672fb98`. |
+| [Readings](../../qa/evidence/logs/T45-journeys.txt) and [Lab](../../qa/evidence/logs/T48b-repeat.txt) | J1 verifies no saved attempts or marks before confirmation. J2 replaces a genuine misread while another mistake still needs an explanation. J3 checks A4 size and content on each page. J10 checks opposite step orders and column alignment at 1440 and 390 px. |
+| Repetition | [J2](../../qa/evidence/logs/T45-j2-repeat.txt) passed 10/10, [J4 and J5](../../qa/evidence/logs/T47-voice-repeat.txt) passed 10/10 and [J5, J7, J8 and J10](../../qa/evidence/logs/T48b-repeat.txt) passed 12/12. |
+| [Grading replay](../../qa/evidence/logs/T52-p3-doctored-replay.txt) | The two deliberate regressions failed for silent misreading and guessing a cut-off item. Unaltered replies passed. The [real replay](../../qa/evidence/logs/T51-replay-real.txt) left Lab tables and photos unchanged. |
+| [Practice](../../qa/evidence/logs/T53c-hints-before-after.txt) | Two false alarms on grouping instructions led to regression tests. The stored 42 sets had no detected answer leaks after the fix. One separate range finding remains. |
+| [Judge calibration](../../qa/evidence/logs/T53b-judge-live-replay.txt) | Historical responses preserve their [original input and prompt identities](../../qa/evals/practice/judge-live-20261212-220f040-qwen-low.identity.md). Eight prompts differ today. Agreement was 74/88, with zero of five parent rejections caught. Report only. |
+
+The [six follow-ups](T57-triage.md#follow-ups-reserved-for-separate-review) record the parent's decisions.
+The automatic checks cannot judge the semantics of every word problem. A paid request already in flight can exceed its
+budget, though the runner now refuses to start another request once the recorded spend reaches that budget.

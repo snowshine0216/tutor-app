@@ -1,0 +1,19 @@
+commit: a2724a7045f0e666a33a4396b37bbdce7a18baf2
+dirty: false
+at: 2026-12-12T06:46:54.772Z
+command: L=/Users/snow/Documents/Repository/tutor-app/backend/data; lab() { { sqlite3 -readonly $L/tutor.sqlite ".dump lab_fixtures lab_runs"; cat $L/lab/*; } | shasum -a 256; }; B=$(lab); npm run -s eval -- grading --set real --data $L && A=$(lab) && [ "$B" = "$A" ] && echo "Lab tables (lab_fixtures, lab_runs) and Lab photos ($(ls $L/lab | wc -l | tr -d " ")) identical before and after the replay. The app may write its own tables meanwhile: she uses it."
+exit: 0
+---
+# eval grading: real set, replay
+
+Commit `a2724a7` · 2026-12-12T06:46:54.694Z · spent ¥0.0000 (replay is free; cost per sheet is what the recorded calls cost)
+
+| Model | Effort | Silent misreads | Accuracy per blank | Confirm rate | Guessed cut-off | Extra / missed | Agreement | p50 / p90 | Cost per sheet | Runs | Wrong marks: silent / all | Mistakes marked right |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| deepseek-flash | low | 0 (0.0%) | 53.8% (7/13) | 45.5% | 0 | 2 / 4 | — | 32.4 s / 33.9 s | 0.0037 USD | 2 (0 failed) | — | — |
+| deepseek-flash | high | 0 (0.0%) | 100.0% (26/26) | 23.1% | 0 | 0 / 0 | — | 52.7 s / 83.2 s | 0.0071 USD | 3 (0 failed) | — | — |
+| qwen3.8-flash | low | 0 (0.0%) | 76.9% (10/13) | 30.8% | 0 | 2 / 2 | — | 13.8 s / 19.7 s | 0.0067 CNY | 2 (0 failed) | — | — |
+| qwen3.8-flash | high | 0 (0.0%) | 94.1% (32/34) | 35.3% | 0 | 0 / 0 | — | 18.5 s / 46.5 s | 0.0086 CNY | 5 (0 failed) | — | — |
+
+results: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261212-064654-a2724a7-eval-grading-real-replay
+Lab tables (lab_fixtures, lab_runs) and Lab photos (7) identical before and after the replay. The app may write its own tables meanwhile: she uses it.

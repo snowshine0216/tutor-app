@@ -1,0 +1,24 @@
+task: T58
+acs:
+  - id: AC1
+    text: "The first attributable verify survives retries, unknowns stay outside the pass rate, review observations count once per source, and escape tags name the affected task."
+    kind: unit
+    evidence:
+      - "test: qa/src/scorecard.test.ts :: keeps the earliest clean result"
+      - "test: qa/src/scorecard.test.ts :: retains archived observations"
+      - "test: qa/src/scorecard.test.ts :: counts numbered findings only"
+      - "test: qa/src/scorecard.test.ts :: refuses missing or mismatched review data"
+      - "test: qa/src/scorecard.test.ts :: counts tagged escape commits by exact task"
+      - "test: qa/src/scorecard.test.ts :: attributes an explicit escape to the original task"
+      - "test: qa/src/scorecard.test.ts :: renders unknown first results outside the denominator"
+      - "test: qa/src/scorecard-cli.test.ts :: regenerates from tracked evidence and Git"
+  - id: AC2
+    text: "docs/qa/scorecard.md matches a fresh generation from portable evidence and Git history."
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T58-scorecard.txt"
+  - id: H1
+    text: "The parent reviews the scorecard rules and historical finding attribution in qa/evidence/scorecard/history.yaml."
+    kind: human
+    evidence:
+      - "parent: 2026-12-12 signed off T58 H1 in session on the scorecard rules and historical finding attribution"

@@ -1,0 +1,35 @@
+{
+  "suite": "grading",
+  "set": "real",
+  "model": "qwen3.8-flash",
+  "effort": "low",
+  "sha": "302edb9144e49b672b1194e66da2a21e9bcb599f",
+  "at": "2026-12-11T12:06:26.778Z",
+  "metrics": {
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "runs": 21,
+    "failed": 0,
+    "blanks": 123,
+    "correct": 106,
+    "accuracy": 0.8617886178861789,
+    "silentMisreads": 2,
+    "silentMisreadRate": 0.016260162601626018,
+    "confirmRate": 0.16806722689075632,
+    "guessedSkipped": 0,
+    "extra": 4,
+    "missed": 13,
+    "agreement": 0.7804878048780488,
+    "p50Ms": 13730,
+    "p90Ms": 19574,
+    "costPerSheet": 0.004555280952380954,
+    "currency": "CNY"
+  },
+  "noise": {
+    "model": "qwen3.8-flash",
+    "effort": "low",
+    "repeats": 3,
+    "accuracyRange": 0.09756097560975618,
+    "silentMisreadRange": 0.04878048780487805
+  }
+}

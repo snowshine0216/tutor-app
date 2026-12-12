@@ -1,0 +1,44 @@
+task: T53e
+acs:
+  - id: AC1
+    text: "eval evidence is a fresh captured log or a run's eval.json; recorded data alone proves nothing (P3 review #1, R33)"
+    kind: unit
+    evidence:
+      - "test: qa/src/evidence.test.ts :: P3 review #1: eval evidence is a fresh eval log or eval.json"
+      - "test: qa/src/evidence.test.ts :: path rule: a task that changed brain prompts or persona needs eval evidence"
+  - id: AC2
+    text: "compare: replay never widened, live widened by band ÷ √repeats (parent 2026-12-12, R34); a baseline the run left out fails; a drop of exactly the gate passes"
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/baseline.test.ts :: P3 review #2: a replay is not widened at all"
+      - "test: qa/src/evals/baseline.test.ts :: P3 review #2: a live run widens by the band ÷ √repeats"
+      - "test: qa/src/evals/baseline.test.ts :: P3 review #9: a baseline of the set that the run left out fails"
+      - "test: qa/src/evals/compare.test.ts :: P3 review #10: a drop of exactly the gate passes"
+  - id: AC3
+    text: "judge: a skipped cell is not caught and coverage must be full (R35); judge-cli refuses a bad --mode or --budget; liveRefusal refuses a non-positive budget"
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/judge.test.ts :: P3 review #3: a judge that skips the parent"
+      - "test: qa/src/evals/judge-args.test.ts :: P3 review #7: a typo in --mode is refused"
+      - "test: qa/src/evals/judge-args.test.ts :: P3 review #7: a budget that is not a positive number is refused"
+      - "test: qa/src/evals/budget.test.ts :: P3 review #7: refuses a budget that is not a positive number"
+  - id: AC4
+    text: "checks: a renumbered cut-off guess is a guess; hint rule NFKC / 答案是 N / 第N步; make-ten reads ?; more than six questions is a finding; the real set's practice report keeps the table only"
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/metrics.test.ts :: P3 review #4: on a sheet with a cut-off question"
+      - "test: shared/src/hint.test.ts :: P3 review #11: saying the answer outright gives it"
+      - "test: shared/src/hint.test.ts :: P3 review #11: full-width digits and signs count"
+      - "test: qa/src/evals/make-ten.test.ts :: 11 - ? = 3 → 11 - 3"
+      - "test: qa/src/evals/practice.test.ts :: P3 review #13: more than six questions"
+      - "test: qa/src/evals/practice-report.test.ts :: P3 review #14: the real set"
+  - id: AC5
+    text: "replays after the fixes: the stored synthetic grading replies still compare PASS (strict replay, 0 guesses) and the doctored ones FAIL; the hint counts on the stored practice runs"
+    kind: eval
+    evidence:
+      - "eval: qa/evidence/logs/T53e-replays.txt"
+  - id: H1
+    text: "the parent reviews the gate changes (harness: evidence.ts, baseline.ts, judge.ts) and the P3 review table in docs/qa/verification.md"
+    kind: human
+    evidence:
+      - "parent: 2026-12-12 signed off the P3 review fixes (eval evidence freshness, replay strict / live band ÷ √repeats, judge coverage) and the review table, in session (sign off T53e H1)"

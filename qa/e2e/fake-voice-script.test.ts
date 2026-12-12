@@ -1,0 +1,86 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { toolResults } from '../../backend/src/voice/seeduplex/events';
+import type { VoiceEvents } from '../../backend/src/voice/types';
+import { FIXTURES } from './server';
+import { hear, pickScript, SCRIPTS, scriptedVoice, SEG0, wavPcm } from './fake-voice-script';
+
+const FRAME = 640; // 20 ms of 16 kHz int16, what the page sends
+const tone = (ms: number, amp = 8000) => { const b = Buffer.alloc(ms * 32); for (let i = 0; i < b.length / 2; i++) b.writeInt16LE(Math.round(amp * Math.sin(i / 3)), i * 2); return b; };
+const frames = (b: Buffer) => Array.from({ length: Math.ceil(b.length / FRAME) }, (_, k) => b.subarray(k * FRAME, (k + 1) * FRAME));
+const utterances = (pcm: Buffer) => frames(pcm).reduce<{ seg: typeof SEG0; ms: number[] }>((acc, f) => {
+  const r = hear(acc.seg, f);
+  return { seg: r.seg, ms: r.utteranceMs === undefined ? acc.ms : [...acc.ms, r.utteranceMs] };
+}, { seg: SEG0, ms: [] }).ms;
+const wav = (name: string) => wavPcm(readFileSync(`${FIXTURES}/audio/${name}`));
+
+describe('hear: utterances in the mic stream', () => {
+  it('a loud stretch followed by 700 ms of quiet is one utterance, as long as the loud stretch', () => {
+    expect(utterances(Buffer.concat([tone(1000), Buffer.alloc(800 * 32)]))).toEqual([1000]);
+  });
+  it('quiet alone is nothing, and a short pause inside speech does not split it', () => {
+    expect(utterances(Buffer.alloc(2000 * 32))).toEqual([]);
+    expect(utterances(Buffer.concat([tone(600), Buffer.alloc(300 * 32), tone(600), Buffer.alloc(800 * 32)]))).toEqual([1500]);
+  });
+  it('the synthetic lines: J4 opens long (picks the homework script), J5 short (picks the help script)', () => {
+    const quiet = Buffer.alloc(1000 * 32);
+    const [check] = utterances(Buffer.concat([wav('check.wav'), quiet]));
+    const [tian] = utterances(Buffer.concat([wav('tian.wav'), quiet]));
+    expect(pickScript(SCRIPTS, check)?.name).toBe('homework');
+    expect(pickScript(SCRIPTS, tian)?.name).toBe('help');
+  });
+});
+
+describe('scriptedVoice: the voice model side of a Talk session', () => {
+  const open = async () => {
+    const got: { user: string[]; bot: string[]; tools: { callId: string; name: string; args: unknown }[] } = { user: [], bot: [], tools: [] };
+    const on: Partial<VoiceEvents> = {
+      userText: (t) => got.user.push(t), botText: (t) => got.bot.push(t), toolCalls: (c) => got.tools.push(...c),
+    };
+    const session = await scriptedVoice().open({ instructions: '', voice: 'v', speed: 0 }, on);
+    const say = (pcm: Buffer) => frames(Buffer.concat([pcm, Buffer.alloc(1000 * 32)])).forEach((f) => session.sendAudio(f));
+    return { got, session, say };
+  };
+  const settle = () => new Promise((r) => setTimeout(r, 30));
+
+  it('J4: hears the request, calls check_homework, and asks about the reading the tool result says to confirm', async () => {
+    const { got, session, say } = await open();
+    say(wav('check.wav'));
+    expect(got.user).toEqual([SCRIPTS[0].turns[0].child]);
+    expect(got.tools).toEqual([expect.objectContaining({ name: 'check_homework' })]);
+    session.sendRaw(toolResults([{ callId: got.tools[0].callId, output: { confirm_first: [{ id: 2, question: '7 + 6 =', read_as: '12' }] } }]));
+    await settle();
+    expect(got.bot).toEqual(['我看到第 2 题你写的是 12，对吗？']);
+    say(wav('thirteen.wav'));
+    expect(got.tools[1]).toMatchObject({ name: 'record_attempt', args: { source: 'homework', id: 2, answer: '13' } });
+    session.sendRaw(toolResults([{ callId: got.tools[1].callId, output: { right: true } }]));
+    await settle();
+    expect(got.bot[1]).toMatch(/13/);
+  });
+
+  it('J5: a short question shows the writing, and a help question gets an answer, not a mark', async () => {
+    const { got, session, say } = await open();
+    say(wav('tian.wav'));
+    expect(got.tools).toEqual([expect.objectContaining({ name: 'show_writing', args: { text: '田', kind: 'hanzi' } })]);
+    session.sendRaw(toolResults([{ callId: got.tools[0].callId, output: { shown: true } }]));
+    await settle();
+    say(wav('check.wav'));
+    expect(got.tools[1]).toMatchObject({ name: 'check_homework' });
+    session.sendRaw(toolResults([{ callId: got.tools[1].callId, output: { confirm_first: [{ id: 2, read_as: '12' }] } }]));
+    await settle();
+    say(wav('read.wav'));
+    // P2 review #10: the help question is asked while item 2 of a checked sheet waits for an answer, so saving it would show.
+    expect(got.tools[2]).toMatchObject({ name: 'record_attempt', args: { source: 'homework', id: 2, answer: '这个字怎么读' } });
+    session.sendRaw(toolResults([{ callId: got.tools[2].callId, output: { not_an_answer: true } }]));
+    await settle();
+    expect(got.bot[2]).toMatch(/tián/);
+  });
+
+  it('a tool result for another call is ignored', async () => {
+    const { got, session, say } = await open();
+    say(wav('tian.wav'));
+    session.sendRaw(toolResults([{ callId: 'someone-else', output: { shown: true } }]));
+    await settle();
+    expect(got.bot).toEqual([]);
+  });
+});

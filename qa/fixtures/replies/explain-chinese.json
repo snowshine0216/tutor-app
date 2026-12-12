@@ -1,0 +1,10 @@
+{
+  "promptIncludes": "Subject: chinese. She got these answers",
+  "note": "语文 explain calls (J6) get this reply, for sheet-4's items 3 and 4. Checked before explain.json (file names sort first).",
+  "reply": {
+    "items": [
+      { "i": 0, "explain_zh": "“大”读第四声 dà，声音从高往下落，像在说“大！”。", "hint_zh": "读一读：dà，声音是往上走还是往下落？" },
+      { "i": 1, "explain_zh": "tián 是“田”，像一块方方的田地，中间是一个“十”。“由”的竖要出头。", "hint_zh": "田里面的竖有没有出头？" }
+    ]
+  }
+}

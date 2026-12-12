@@ -1,0 +1,53 @@
+{
+  "case": "s08-chinese-numeral",
+  "subject": "math",
+  "image": "s08-chinese-numeral.png",
+  "title": "读数和写数",
+  "tags": [
+    "chinese-numeral",
+    "fill-in"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "question": "十三写作 (        )",
+      "answer": "13",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "13"
+      }
+    },
+    {
+      "n": 2,
+      "question": "二十写作 (        )",
+      "answer": "20",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "20"
+      }
+    },
+    {
+      "n": 3,
+      "question": "十七写作 (        )",
+      "answer": "71",
+      "mark": "wrong",
+      "check": {
+        "kind": "arith",
+        "expr": "17"
+      }
+    },
+    {
+      "n": 4,
+      "question": "9 读作 (        )",
+      "answer": "九",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "9"
+      }
+    }
+  ]
+}

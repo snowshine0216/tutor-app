@@ -1,0 +1,14 @@
+{
+  "image": "sheet-3.png",
+  "note": "Question 4 runs off the right edge; it is skipped, never guessed (D15).",
+  "reply": {
+    "subject": "math",
+    "title": "口算",
+    "skipped": ["第4题右边没拍全"],
+    "items": [
+      { "n": 1, "question": "5 + 3 =", "student_answer": "8", "read_confidence": 0.95, "correct_answer": "8", "is_correct": true, "skill": "6～10的认识和加减法", "check": { "kind": "arith", "expr": "5+3" } },
+      { "n": 2, "question": "11 - 2 =", "student_answer": "9", "read_confidence": 0.94, "correct_answer": "9", "is_correct": true, "skill": "20以内的退位减法", "check": { "kind": "arith", "expr": "11-2" } },
+      { "n": 3, "question": "4 + 9 =", "student_answer": "12", "read_confidence": 0.92, "correct_answer": "13", "is_correct": false, "skill": "20以内的进位加法", "error_type": "careless", "check": { "kind": "arith", "expr": "4+9" } }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "promptIncludes": "Explain each one so she can understand",
+  "note": "Every explain call (D27) gets this reply; item 0 is sheet-1's 7 + 6 and item 1 is the remaining mistake on sheet-6.",
+  "reply": {
+    "items": [
+      { "i": 0, "explain_zh": "7 + 6：把 6 分成 3 和 3，7 加 3 凑成 10，10 再加 3 是 13。", "hint_zh": "7 还差几个就凑成 10 了？" },
+      { "i": 1, "explain_zh": "9 + 4：把 4 分成 1 和 3，9 加 1 凑成 10，10 再加 3 是 13。" }
+    ]
+  }
+}

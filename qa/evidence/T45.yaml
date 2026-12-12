@@ -1,0 +1,44 @@
+task: T45
+acs:
+  - id: AC1
+    text: J2 is green with screenshots — she corrects the misread 12 to 13, the calculator marks it right (4/5, one other mistake remains), the explanation for the misread is not shown, the attempt is saved as 13
+    kind: ui
+    evidence:
+      - "journey: J2 :: 2 corrected"
+      - "journey: J2 :: 3 marks"
+      - "journey: J2 :: video"
+  - id: AC2
+    text: J3 is green with screenshots — practice from the sheet's mistake, levels 1-6, a hint after a wrong answer, the first-try score, and the print sheet
+    kind: ui
+    evidence:
+      - "journey: J3 :: 2 practice-made"
+      - "journey: J3 :: 3 hint-after-wrong"
+      - "journey: J3 :: 5 print"
+  - id: AC3
+    text: the printed practice sheet is a 2-page A4 PDF (questions, then the answer key), checked by page size and extracted text in J3; all four journeys pass with a clean console
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T45-journeys.txt"
+  - id: AC4
+    text: J6 is green with screenshots — 语文 marks, 怎么拼 (d + a → dà), 怎么写 (田 stroke by stroke), and the 语文 explanation
+    kind: ui
+    evidence:
+      - "journey: J6 :: 2 how-to-spell"
+      - "journey: J6 :: 3 how-to-write"
+      - "journey: J6 :: 4 explanation"
+  - id: AC5
+    text: the fake server answers practice and 语文 grade/explain from scripted replies
+    kind: unit
+    evidence:
+      - "test: qa/e2e/server.test.ts :: /api/practice answers six questions"
+      - "test: qa/e2e/server.test.ts :: a 语文 sheet is graded as chinese"
+  - id: AC6
+    text: the read-aloud fix holds — J2 passes 10 of 10 repeats (before the fix it failed 2 of 3 with net::ERR_FILE_NOT_FOUND)
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T45-j2-repeat.txt"
+  - id: H1
+    text: the parent reviews journeys J2, J3 and J6 (qa/e2e/journeys/j2-*, j3-*, j6-*), their scripted replies and feature files (harness since QD14)
+    kind: human
+    evidence:
+      - "parent: 2026-12-11 reviewed journeys J2, J3 and J6 (ok)"

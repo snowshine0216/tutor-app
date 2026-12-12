@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Synthetic Grade 1 worksheets for the fake-mode server and evals (T43). No real child's handwriting is used.
+
+Each sheet has a distinct pixel size: the web app re-encodes photos as JPEG (web/src/photo.ts), so bytes change but the
+size does not (all sides stay under its 1600 px limit). The fake brain matches a photo by hash, then by size.
+
+Usage: python3 qa/fixtures/make-images.py   (writes qa/fixtures/images/*.png and MANIFEST.json)
+"""
+import glob
+import hashlib
+import json
+import os
+import sys
+import random
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+SEED = 20261211
+# --out DIR writes elsewhere: the pre-commit hook regenerates into a temp folder and compares bytes (QD16).
+OUT = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join(os.path.dirname(os.path.abspath(__file__)), "images")
+
+PRINTED = ["/System/Library/Fonts/STHeiti Medium.ttc", "/System/Library/Fonts/Songti.ttc"]
+HAND = sorted(glob.glob("/System/Library/AssetsV2/*/*/AssetData/Kaiti.ttc")) + sorted(glob.glob("/System/Library/AssetsV2/*/*/AssetData/Kai.ttf")) + PRINTED
+
+# (question as printed, what she "wrote", x of the answer). A question past the right edge is cut off on purpose.
+SHEETS = {
+    "sheet-1.png": {"size": (1000, 1400), "title": "加法练习", "rows": [
+        ("1.  8 + 5 =", "13"), ("2.  7 + 6 =", "12"), ("3.  9 + 4 =", "13"), ("4.  15 - 9 =", "6"), ("5.  9 ○ 6 + 4", "<"),
+    ]},
+    "sheet-2.png": {"size": (1000, 1300), "title": "减法和填空", "rows": [
+        ("1.  12 - 5 =", "8"), ("2.  14 - (    ) = 8", "6"), ("3.  十三写作 (    )", "13"), ("4.  6 + 7 =", "13"), ("5.  10 ○ 3 + 8", ">"),
+    ]},
+    "sheet-3.png": {"size": (1000, 1200), "title": "口算", "rows": [
+        ("1.  5 + 3 =", "8"), ("2.  11 - 2 =", "9"), ("3.  4 + 9 =", "12"), ("4.  小明有16个苹果，吃了7个，还剩几个苹果呢？", ""),
+    ]},
+    # 语文 (J6): pinyin → character, and a character → pinyin. Item 3 has the wrong tone, item 4 the wrong character.
+    "sheet-4.png": {"size": (1000, 1100), "title": "语文：拼音和写字", "rows": [
+        ("1.  shān (    )", "山"), ("2.  mù (    )", "木"), ("3.  给“大”注音 (    )", "dā"), ("4.  tián (    )", "由"),
+    ]},
+    # Word problems (J10): each has two steps, 算式 and 答, under one question number. Drawn last, so sheets 1-4 keep
+    # their bytes; a wider answer box for the formulas, and under 1600 px tall (the web app shrinks larger photos).
+    "sheet-5.png": {"size": (1000, 1500), "title": "解决问题", "answer_width": 320, "row_gap": 175, "rows": [
+        ("1.  树上有15只鸟，飞走6只。", ""), ("     算式：", "15-6=9"), ("     答：还剩（    ）只", "9"),
+        ("2.  有8个红球，5个蓝球。", ""), ("     算式：", "8+5=13"), ("     答：一共（    ）个", "13"),
+        ("3.  7 + 2 =", "9"),
+    ]},
+    # J2 and J8: she wrote 13 on item 2, the model reads 12. Item 3 is a real mistake.
+    "sheet-6.png": {"size": (1000, 1350), "title": "加法练习", "rows": [
+        ("1.  8 + 5 =", "13"), ("2.  7 + 6 =", "13"), ("3.  9 + 4 =", "11"), ("4.  15 - 9 =", "6"), ("5.  9 ○ 6 + 4", "<"),
+    ]},
+}
+
+
+def first_font(paths, size):
+    for p in paths:
+        if os.path.exists(p):
+            return ImageFont.truetype(p, size), p
+    raise SystemExit("no Chinese font found; install one or edit PRINTED/HAND")
+
+
+def paper(size, rng):
+    img = Image.new("RGB", size, (250, 248, 240))
+    px = img.load()
+    for _ in range(size[0] * size[1] // 40):
+        x, y = rng.randrange(size[0]), rng.randrange(size[1])
+        g = rng.randrange(225, 245)
+        px[x, y] = (g, g, g - 8)
+    return img
+
+
+def draw_sheet(name, spec, rng):
+    img = paper(spec["size"], rng)
+    d = ImageDraw.Draw(img)
+    printed, printed_path = first_font(PRINTED, 54)
+    title, _ = first_font(PRINTED, 64)
+    hand_font, hand_path = first_font(HAND, 70)
+    d.text((80, 70), spec["title"], font=title, fill=(30, 30, 30))
+    for i, (question, answer) in enumerate(spec["rows"]):
+        y = 220 + i * spec.get("row_gap", 200)
+        d.text((80, y), question, font=printed, fill=(25, 25, 25))
+        if not answer:
+            continue
+        x = 80 + d.textlength(question, font=printed) + 30 + rng.randint(-6, 6)
+        layer = Image.new("RGBA", (spec.get("answer_width", 220), 120), (0, 0, 0, 0))
+        ImageDraw.Draw(layer).text((10, 10), answer, font=hand_font, fill=(70, 70, 85, 255))
+        layer = layer.rotate(rng.uniform(-8, 8), resample=Image.BICUBIC, expand=False)
+        img.paste(layer, (int(x), y - 18 + rng.randint(-5, 5)), layer)
+    img = img.filter(ImageFilter.GaussianBlur(0.6))
+    path = os.path.join(OUT, name)
+    img.save(path, optimize=True)
+    return {"file": name, "size": list(spec["size"]), "sha256": hashlib.sha256(open(path, "rb").read()).hexdigest(),
+            "fonts": [os.path.basename(printed_path), os.path.basename(hand_path)]}
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    rng = random.Random(SEED)
+    entries = [draw_sheet(name, spec, rng) for name, spec in SHEETS.items()]
+    manifest = {"generator": "qa/fixtures/make-images.py", "seed": SEED, "synthetic": True, "images": entries}
+    with open(os.path.join(OUT, "MANIFEST.json"), "w") as f:
+        json.dump(manifest, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    for e in entries:
+        print(e["file"], e["size"], e["sha256"][:12])
+
+
+if __name__ == "__main__":
+    main()
