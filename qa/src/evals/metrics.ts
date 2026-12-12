@@ -1,13 +1,14 @@
 // Pure: grading eval metrics per model × effort over every case and repeat (docs/SPEC-qa.md Rule 4), weighted by harm:
 // a silent misread (wrong, and sure enough to skip "我看到你写的是…，对吗？") is the worst outcome for her.
-import { CONFIRM_BELOW, needsConfirm, pairItems } from '@tutor/shared';
+import { CONFIRM_BELOW, needsConfirm, pairItems, type ItemStatus } from '@tutor/shared';
 import { readingKey } from '../../../backend/src/lab/compare';
 import type { Truth } from './truth';
 
 /** What scoring needs from a case's truth: the real set's Lab labels have no marks, the synthetic set's do. */
-export type EvalTruth = Pick<Truth, 'case' | 'skipped'> & { items: readonly (Pick<Truth['items'][number], 'n' | 'part' | 'answer'> & { question?: string })[] };
+export type EvalTruth = Pick<Truth, 'case' | 'skipped'> & { items: readonly (Pick<Truth['items'][number], 'n' | 'part' | 'answer'> & { question?: string; mark?: Truth['items'][number]['mark'] })[] };
 
-export type Reading = { n?: number; part?: string; question?: string; student_answer: string; read_confidence?: number };
+/** `mark` is what she is shown after the calculator (T52d); runs recorded before T52d have none. */
+export type Reading = { n?: number; part?: string; question?: string; student_answer: string; read_confidence?: number; mark?: ItemStatus };
 export type CaseRun = {
   case: string; model: string; effort: string; repeat: number; ok: boolean;
   latencyMs: number; cost: number; currency: string; items: readonly Reading[];
@@ -16,6 +17,8 @@ export type Metrics = {
   model: string; effort: string; runs: number; failed: number;
   blanks: number; correct: number; accuracy: number; silentMisreads: number; silentMisreadRate: number;
   confirmRate: number; guessedSkipped: number; extra: number; missed: number;
+  /** T52d: blanks with an expected mark and a shown one; a right answer shown ✗ (silent: not asked first); a wrong one shown ✓. */
+  marked: number; wrongMarks: number; silentWrongMarks: number; silentWrongMarkRate: number | null; missedMistakes: number;
   /** Share of blanks read the same way in every repeat; null when no case ran more than once. */
   agreement: number | null;
   p50Ms: number; p90Ms: number; costPerSheet: number; currency: string;
@@ -30,11 +33,27 @@ export const percentile = (xs: readonly number[], p: number): number => {
   return sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1)] : 0;
 };
 
-type RunScore = { blanks: number; correct: number; silent: number; guessed: number; extra: number; missed: number; doubtful: number; read: number };
+type RunScore = {
+  blanks: number; correct: number; silent: number; guessed: number; extra: number; missed: number; doubtful: number; read: number;
+  blanksRead: number; marked: number; wrongMarks: number; silentWrongMarks: number; missedMistakes: number;
+};
 
 // Each truth blank with the reading it is scored against, by the app's own rule (shared/src/items.ts): by n + part when
 // the truth names its steps, else by n and order, as a Lab label (one model's item list) is (T51b).
 const pair = (t: EvalTruth, items: readonly Reading[]) => pairItems(t.items, items).map(({ expected, reading }) => ({ b: expected, it: reading }));
+
+type Scored = { b: EvalTruth['items'][number]; it: Reading | undefined };
+
+// T52d (P3 review #5): a wrong `check` marks her right answer wrong even when the reading is right; only marks show it.
+const marksOf = (scored: readonly Scored[]) => {
+  const both = scored.filter(({ b, it }) => b.mark !== undefined && it?.mark !== undefined);
+  const wrong = both.filter(({ b, it }) => b.mark === 'right' && it?.mark === 'wrong');
+  return {
+    marked: both.length, wrongMarks: wrong.length,
+    silentWrongMarks: wrong.filter(({ it }) => it && !needsConfirm(it)).length,
+    missedMistakes: both.filter(({ b, it }) => b.mark === 'wrong' && it?.mark === 'right').length,
+  };
+};
 
 const scoreRun = (t: EvalTruth, r: CaseRun): RunScore => {
   const items = r.ok ? r.items : [];
@@ -54,6 +73,8 @@ const scoreRun = (t: EvalTruth, r: CaseRun): RunScore => {
     missed: scored.filter(({ it }) => !it).length,
     doubtful: items.filter(needsConfirm).length,
     read: items.length,
+    blanksRead: r.ok ? t.items.length : 0,
+    ...marksOf(scored),
   };
 };
 
@@ -77,8 +98,11 @@ const rowOf = (truths: ReadonlyMap<string, EvalTruth>, runs: readonly CaseRun[])
   return {
     model: runs[0].model, effort: runs[0].effort, runs: runs.length, failed: runs.filter((r) => !r.ok).length,
     blanks: total('blanks'), correct: total('correct'), accuracy: ratio(total('correct'), total('blanks')),
-    silentMisreads: total('silent'), silentMisreadRate: ratio(total('silent'), total('blanks')),
+    // P3 review #8: over the blanks of calls that answered, so a failed call cannot dilute the rate
+    silentMisreads: total('silent'), silentMisreadRate: ratio(total('silent'), total('blanksRead')),
     confirmRate: ratio(total('doubtful'), total('read')), guessedSkipped: total('guessed'), extra: total('extra'), missed: total('missed'),
+    marked: total('marked'), wrongMarks: total('wrongMarks'), silentWrongMarks: total('silentWrongMarks'),
+    silentWrongMarkRate: total('marked') ? total('silentWrongMarks') / total('marked') : null, missedMistakes: total('missedMistakes'),
     agreement: agreementOf(truths, runs),
     p50Ms: percentile(latencies, 0.5), p90Ms: percentile(latencies, 0.9),
     costPerSheet: ratio(sum(runs.map((r) => r.cost)), runs.length), currency: runs[0].currency,

@@ -32,6 +32,11 @@ describe('runCase: one case through the app\'s own grading path (reply → parse
     expect(metrics([S03], [run])[0]).toMatchObject({ accuracy: 1, silentMisreads: 0 });
   });
 
+  it('T52d: each reading keeps the mark she sees, after the calculator', async () => {
+    const { run } = await runCase({ provider: fakeProvider([exactReply(S03, () => ({ is_correct: false }))]), effort: 'low', c: caseOf(S03), repeat: 0, now: NOW });
+    expect(run.items.map((it) => it.mark)).toEqual(S03.items.map((it) => it.mark));
+  });
+
   it('a ">" read as "<" at 0.85 is a silent misread (R7)', async () => {
     const first = S03.items.find((it) => it.answer === '>') as Truth['items'][number];
     const reply = exactReply(S03, (it) => (it === first ? { student_answer: '<', read_confidence: 0.85 } : {}));

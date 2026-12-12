@@ -46,6 +46,24 @@ describe('compare: a new eval run against the committed baseline', () => {
     expect(compare(row({ silentMisreadRate: 0.13 }), row({ silentMisreadRate: 0.1 }), { ...GATES, silentMisreadRise: 0.03 }).ok).toBe(true);
   });
 
+  it('T52d: silent wrong marks may not rise beyond the parent\'s gate (a right answer shown as ✗)', () => {
+    const g = { ...GATES, silentWrongMarkRise: 0 };
+    const r = compare(row({ silentWrongMarkRate: 0.1 }), row({ silentWrongMarkRate: 0 }), g);
+    expect(r.failures).toEqual([expect.stringMatching(/silent wrong marks rose from 0\.0% to 10\.0%/)]);
+  });
+
+  it('T52d: with no gate set yet, or a baseline from before marks were measured, a change only warns', () => {
+    expect(compare(row({ silentWrongMarkRate: 0.1 }), row({ silentWrongMarkRate: 0 }), GATES)).toMatchObject({ ok: true, warnings: [expect.stringMatching(/silent wrong marks rose .*no gate set/)] });
+    const old = row({ silentWrongMarkRate: undefined as unknown as null });
+    expect(compare(row({ silentWrongMarkRate: 0.1 }), old, { ...GATES, silentWrongMarkRise: 0 })).toMatchObject({ ok: true, warnings: [expect.stringMatching(/baseline has no marks/)] });
+  });
+
+  it('T52d (P3 review #8): failed calls may not rise beyond the gate', () => {
+    const r = compare(row({ failed: 1, runs: 10 }), row({ failed: 0, runs: 10 }), { ...GATES, failedRise: 0 });
+    expect(r.failures).toEqual([expect.stringMatching(/failed calls rose from 0\.0% to 10\.0%/)]);
+    expect(compare(row({ failed: 1, runs: 10 }), row({ failed: 0, runs: 10 }), GATES).warnings).toEqual([expect.stringMatching(/failed calls rose .*no gate set/)]);
+  });
+
   it('R6: a guessed cut-off question fails whatever the baseline did', () => {
     expect(compare(row({ guessedSkipped: 1 }), row({ guessedSkipped: 1 }), GATES).failures).toEqual([expect.stringMatching(/guessed 1 cut-off question/)]);
   });

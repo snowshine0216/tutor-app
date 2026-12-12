@@ -27,9 +27,12 @@ type ReportInput = {
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+// T52d: a right answer shown ✗ (silent: not asked first), and a mistake shown ✓; "—" when nothing had an expected mark.
+const marks = (m: Metrics) => (m.marked && m.silentWrongMarkRate !== null
+  ? `${m.silentWrongMarks} (${pct(m.silentWrongMarkRate)}) / ${m.wrongMarks} | ${m.missedMistakes}` : '— | —');
 const row = (m: Metrics) => `| ${m.model} | ${m.effort} | ${m.silentMisreads} (${pct(m.silentMisreadRate)}) | ${pct(m.accuracy)} (${m.correct}/${m.blanks}) | ` +
   `${pct(m.confirmRate)} | ${m.guessedSkipped} | ${m.extra} / ${m.missed} | ${m.agreement === null ? '—' : pct(m.agreement)} | ` +
-  `${secs(m.p50Ms)} / ${secs(m.p90Ms)} | ${m.costPerSheet.toFixed(4)} ${m.currency} | ${m.runs} (${m.failed} failed) |`;
+  `${secs(m.p50Ms)} / ${secs(m.p90Ms)} | ${m.costPerSheet.toFixed(4)} ${m.currency} | ${m.runs} (${m.failed} failed) | ${marks(m)} |`;
 
 export const evalMarkdown = (r: ReportInput): string => [
   `# eval ${r.suite}: ${r.set} set, ${r.mode}`,
@@ -37,8 +40,8 @@ export const evalMarkdown = (r: ReportInput): string => [
   `Commit \`${r.sha}\` · ${r.at} · spent ¥${r.spentCny.toFixed(4)}${r.mode === 'replay' ? ' (replay is free; cost per sheet is what the recorded calls cost)' : ''}`,
   '',
   ...(r.metrics.length ? [
-    '| Model | Effort | Silent misreads | Accuracy per blank | Confirm rate | Guessed cut-off | Extra / missed | Agreement | p50 / p90 | Cost per sheet | Runs |',
-    '|---|---|---|---|---|---|---|---|---|---|---|',
+    '| Model | Effort | Silent misreads | Accuracy per blank | Confirm rate | Guessed cut-off | Extra / missed | Agreement | p50 / p90 | Cost per sheet | Runs | Wrong marks: silent / all | Mistakes marked right |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
     ...r.metrics.map(row),
   ] : ['No runs.']),
   ...(r.notes.length ? ['', ...r.notes.map((n) => `- ${n}`)] : []),

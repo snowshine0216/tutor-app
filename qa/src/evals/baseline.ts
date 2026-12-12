@@ -3,7 +3,11 @@
 import { compare, type Comparison, type Gates } from './compare';
 import { metrics, type CaseRun, type EvalTruth, type Metrics } from './metrics';
 
-export type Noise = { model: string; effort: string; repeats: number; accuracyRange: number | null; silentMisreadRange: number | null };
+export type Noise = {
+  model: string; effort: string; repeats: number; accuracyRange: number | null; silentMisreadRange: number | null;
+  /** T52d; absent in baselines recorded before marks were measured. */
+  silentWrongMarkRange?: number | null;
+};
 export type EvalFile = {
   suite: string; set: string; mode: string; sha: string; dirty: boolean; at: string; spentCny: number;
   metrics: Metrics[]; noise: Noise[]; runs: CaseRun[]; notes: string[];
@@ -17,7 +21,11 @@ export const noiseOf = (set: readonly EvalTruth[], runs: readonly CaseRun[]): No
   [...Map.groupBy(runs, (r) => `${r.model}\u0000${r.effort}`).values()].map((rs) => {
     const byRepeat = [...Map.groupBy(rs, (r) => r.repeat).values()].map((group) => metrics(set, group)[0]);
     const spread = (f: (m: Metrics) => number) => (byRepeat.length > 1 ? range(byRepeat.map(f)) : null);
-    return { model: rs[0].model, effort: rs[0].effort, repeats: byRepeat.length, accuracyRange: spread((m) => m.accuracy), silentMisreadRange: spread((m) => m.silentMisreadRate) };
+    const marked = byRepeat.some((m) => m.marked > 0);
+    return {
+      model: rs[0].model, effort: rs[0].effort, repeats: byRepeat.length, accuracyRange: spread((m) => m.accuracy), silentMisreadRange: spread((m) => m.silentMisreadRate),
+      silentWrongMarkRange: marked ? spread((m) => m.silentWrongMarkRate ?? 0) : null,
+    };
   });
 
 export const baselineFile = (b: Pick<Baseline, 'suite' | 'set' | 'model' | 'effort'>) => `${b.suite}-${b.set}-${b.model}-${b.effort}.json`;
@@ -45,6 +53,27 @@ export const widen = (gates: Gates, noise: Noise | null, run: { mode: string; re
     ...gates,
     accuracyDrop: Math.max(gates.accuracyDrop, (noise.accuracyRange ?? 0) / shrink),
     silentMisreadRise: Math.max(gates.silentMisreadRise, (noise.silentMisreadRange ?? 0) / shrink),
+    ...(gates.silentWrongMarkRise === undefined ? {} : { silentWrongMarkRise: Math.max(gates.silentWrongMarkRise, (noise.silentWrongMarkRange ?? 0) / shrink) }),
+  };
+};
+
+const SAME_READINGS = ['runs', 'failed', 'blanks', 'correct', 'silentMisreads', 'guessedSkipped'] as const;
+
+/**
+ * T52d: a live baseline recorded before marks were measured gains them from a free replay of its own replies. The
+ * replay must read exactly as the baseline did (else it replayed other replies); the live sha, readings and bands stay.
+ */
+export const withMarks = (b: Baseline, replay: Pick<EvalFile, 'mode' | 'metrics' | 'noise'>): Baseline => {
+  if (replay.mode !== 'replay') throw new Error('Marks are added from a replay of the baseline\'s own replies, not a new live run.');
+  const m = replay.metrics.find((x) => byModel(x, b));
+  if (!m) throw new Error(`The replay has no ${b.model}/${b.effort}.`);
+  const differ = SAME_READINGS.filter((k) => m[k] !== b.metrics[k]);
+  if (differ.length) throw new Error(`The replay read differently from the baseline (${differ.join(', ')}): it is not a replay of this baseline's replies.`);
+  const n = replay.noise.find((x) => byModel(x, b));
+  return {
+    ...b,
+    metrics: { ...b.metrics, marked: m.marked, wrongMarks: m.wrongMarks, silentWrongMarks: m.silentWrongMarks, silentWrongMarkRate: m.silentWrongMarkRate, missedMistakes: m.missedMistakes },
+    noise: b.noise && { ...b.noise, silentWrongMarkRange: n?.silentWrongMarkRange ?? null },
   };
 };
 

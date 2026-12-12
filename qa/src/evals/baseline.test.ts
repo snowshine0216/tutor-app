@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baselinesFrom, baselineFile, compareRun, noiseOf, type EvalFile } from './baseline';
+import { type Baseline, baselinesFrom, baselineFile, compareRun, noiseOf, withMarks, type EvalFile } from './baseline';
 import { metrics, type CaseRun, type EvalTruth } from './metrics';
 import type { Gates } from './compare';
 
@@ -17,7 +17,7 @@ const file = (over: Partial<EvalFile> = {}): EvalFile => ({
 
 describe('noiseOf: how much a model × effort moves between repeats (the noise band for the accuracy gate)', () => {
   it('is the spread of per-repeat accuracy and silent misread rate', () => {
-    expect(noiseOf(SET, RUNS)).toEqual([{ model: 'qwen3.8-flash', effort: 'low', repeats: 3, accuracyRange: 0.5, silentMisreadRange: 0.5 }]);
+    expect(noiseOf(SET, RUNS)).toEqual([{ model: 'qwen3.8-flash', effort: 'low', repeats: 3, accuracyRange: 0.5, silentMisreadRange: 0.5, silentWrongMarkRange: null }]); // no marks in these readings
   });
 
   it('has no band with a single repeat', () => {
@@ -105,5 +105,35 @@ describe('compareRun: a report-only set prints its comparison and never fails (t
 
   it('T52: a set that is not report-only still fails', () => {
     expect(compareRun(WORSE, banded(0, 0), { ...GATES, reportOnlySets: ['real'] }).ok).toBe(false);
+  });
+});
+
+describe('T52d: marks added to a live baseline from a replay of its own replies (free; S4: the parent commits the result)', () => {
+  const markedRun = (repeat: number, second: string, mark: 'right' | 'wrong'): CaseRun => {
+    const r = run(repeat, second);
+    return { ...r, items: r.items.map((it, k) => ({ ...it, mark: k === 1 ? mark : ('right' as const) })) };
+  };
+  const MARKED_SET: EvalTruth[] = [{ ...SET[0], items: SET[0].items.map((it) => ({ ...it, mark: 'right' as const })) }];
+  const replayOf = (runs: CaseRun[]): EvalFile => file({ mode: 'replay', metrics: metrics(MARKED_SET, runs), noise: noiseOf(MARKED_SET, runs), runs });
+  const OLD = baselinesFrom(file()).map((b) => ({ ...b, metrics: { ...b.metrics, marked: undefined, silentWrongMarkRate: undefined } }))[0] as unknown as Baseline;
+
+  it('takes the mark metrics and their noise band from the replay, keeping the live sha and readings', () => {
+    const b = withMarks(OLD, replayOf([markedRun(0, '2', 'right'), markedRun(1, '7', 'wrong'), markedRun(2, '2', 'right')]));
+    expect(b.sha).toBe('abc');
+    expect(b.metrics).toMatchObject({ accuracy: 5 / 6, marked: 6, wrongMarks: 1, silentWrongMarks: 1, silentWrongMarkRate: 1 / 6 });
+    expect(b.noise?.silentWrongMarkRange).toBeCloseTo(0.5);
+  });
+
+  it('refuses a replay that read differently (not this baseline\'s replies) or a live run', () => {
+    expect(() => withMarks(OLD, replayOf([markedRun(0, '7', 'wrong'), markedRun(1, '7', 'wrong'), markedRun(2, '2', 'right')]))).toThrow(/read differently/);
+    expect(() => withMarks(OLD, { ...replayOf([markedRun(0, '2', 'right')]), mode: 'live' })).toThrow(/replay/);
+  });
+
+  it('a live run widens the silent-wrong-mark gate by its band ÷ √repeats; unset stays unset (warn only)', () => {
+    const base = withMarks(OLD, replayOf([markedRun(0, '2', 'right'), markedRun(1, '7', 'wrong'), markedRun(2, '2', 'right')]));
+    const worse = file({ metrics: [{ ...base.metrics, silentWrongMarkRate: base.metrics.silentWrongMarkRate! + 0.2 }] });
+    expect(compareRun(worse, [base], { ...GATES, silentWrongMarkRise: 0 }).ok).toBe(true); // band 0.5 ÷ √3 = 0.29
+    expect(compareRun({ ...worse, mode: 'replay' }, [base], { ...GATES, silentWrongMarkRise: 0 }).ok).toBe(false);
+    expect(compareRun(worse, [base], GATES).ok).toBe(true);
   });
 });

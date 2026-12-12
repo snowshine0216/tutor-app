@@ -13,6 +13,10 @@ export type Gates = {
   confirmRateRise: number;
   /** Sets whose comparison only prints: their failures become warnings (T52: the real set is too small to gate). */
   reportOnlySets?: readonly string[];
+  /** T52d: largest allowed rise in silent wrong marks (a right answer shown ✗ without asking); unset only warns. */
+  silentWrongMarkRise?: number;
+  /** T52d (P3 review #8): largest allowed rise in the share of failed calls; unset only warns. */
+  failedRise?: number;
 };
 export type Comparison = { ok: boolean; failures: string[]; warnings: string[] };
 
@@ -36,11 +40,36 @@ const warningsOf = (now: Metrics, base: Metrics, g: Gates): string[] =>
   now.confirmRate - base.confirmRate > g.confirmRateRise
     ? [`${idOf(now)}: confirm rate rose from ${pct(base.confirmRate)} to ${pct(now.confirmRate)}`] : [];
 
+type Found = { failures: string[]; warnings: string[] };
+const NONE: Found = { failures: [], warnings: [] };
+
+// A gate the parent has not set yet only warns, so a new metric never fails a run before its threshold is agreed.
+const optionalGate = (what: string, from: number, to: number, gate: number | undefined, why = ''): Found => {
+  if (!beyond(to - from, gate ?? 0)) return NONE;
+  const line = `${what} rose from ${pct(from)} to ${pct(to)}${why}`;
+  return gate === undefined ? { failures: [], warnings: [`${line} (no gate set yet in gates.ts)`] } : { failures: [line], warnings: [] };
+};
+
+const marksFound = (now: Metrics, base: Metrics, g: Gates): Found => {
+  if (now.silentWrongMarkRate === null || now.silentWrongMarkRate === undefined) return NONE;
+  if (base.silentWrongMarkRate === null || base.silentWrongMarkRate === undefined) {
+    return { failures: [], warnings: [`${idOf(now)}: the baseline has no marks yet (recorded before T52d); add them with eval:baseline -- --add-marks <replay eval.json>`] };
+  }
+  return optionalGate(`${idOf(now)}: silent wrong marks`, base.silentWrongMarkRate, now.silentWrongMarkRate, g.silentWrongMarkRise, ' (a right answer shown ✗ without asking)');
+};
+
+const failedFound = (now: Metrics, base: Metrics, g: Gates): Found =>
+  optionalGate(`${idOf(now)}: failed calls`, base.runs ? base.failed / base.runs : 0, now.runs ? now.failed / now.runs : 0, g.failedRise);
+
 export const compare = (current: readonly Metrics[], baseline: readonly Metrics[], gates: Gates): Comparison => {
   const results = current.map((now) => {
     const base = baseline.find((b) => idOf(b) === idOf(now));
     if (!base) return { failures: [`${idOf(now)}: no baseline to compare with; record one first (T52)`], warnings: [] };
-    return { failures: failuresOf(now, base, gates), warnings: warningsOf(now, base, gates) };
+    const extra = [marksFound(now, base, gates), failedFound(now, base, gates)];
+    return {
+      failures: [...failuresOf(now, base, gates), ...extra.flatMap((f) => f.failures)],
+      warnings: [...warningsOf(now, base, gates), ...extra.flatMap((f) => f.warnings)],
+    };
   });
   const failures = results.flatMap((r) => r.failures);
   return { ok: failures.length === 0, failures, warnings: results.flatMap((r) => r.warnings) };

@@ -1,0 +1,30 @@
+task: T52d
+acs:
+  - id: AC1
+    text: "readings keep the mark she sees; metrics count right answers shown ✗ (silent when not asked), mistakes shown ✓, and silent misreads over the blanks of calls that answered (P3 review #5, #8)"
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/grading.test.ts :: T52d: each reading keeps the mark she sees"
+      - "test: qa/src/evals/metrics.test.ts :: a right answer marked wrong is a wrong mark"
+      - "test: qa/src/evals/metrics.test.ts :: a wrong answer marked right is a missed mistake"
+      - "test: qa/src/evals/metrics.test.ts :: readings without a mark"
+      - "test: qa/src/evals/metrics.test.ts :: P3 review #8: silent misreads are a share of the blanks read"
+      - "test: qa/src/evals/plan.test.ts :: T52d: shows the wrong marks she would see"
+  - id: AC2
+    text: "compare gates silent wrong marks and failed calls (unset gate or a baseline without marks only warns); live widens the marks gate by band ÷ √repeats; marks are added to a live baseline only from a replay that reads exactly as it did"
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/compare.test.ts :: T52d: silent wrong marks may not rise"
+      - "test: qa/src/evals/compare.test.ts :: T52d: with no gate set yet"
+      - "test: qa/src/evals/compare.test.ts :: T52d (P3 review #8): failed calls may not rise"
+      - "test: qa/src/evals/baseline.test.ts :: takes the mark metrics and their noise band from the replay"
+      - "test: qa/src/evals/baseline.test.ts :: refuses a replay that read differently"
+      - "test: qa/src/evals/baseline.test.ts :: a live run widens the silent-wrong-mark gate"
+  - id: AC3
+    text: "the stored synthetic replies replay with marks and compare PASS against the baselines with marks under the parent's new gates"
+    kind: eval
+    evidence: []
+  - id: H1
+    text: "the parent reviews the mark metrics, commits the two synthetic baselines with marks and gates.ts with silentWrongMarkRise / failedRise (S4)"
+    kind: human
+    evidence: []

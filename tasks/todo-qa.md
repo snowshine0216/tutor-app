@@ -231,6 +231,16 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     calculator-verified mark per item vs `truth.mark` (a "silent wrong mark": marked wrong at high confidence, truth right),
     count failed calls, compute silent misreads over blanks that were read. Gate proposals for gates.ts (parent commits,
     S4); baselines re-derived from the stored replies where possible (free), else one live run (≈ ¥1, parent).
+  - Built: readings keep the mark she sees (`itemStatus`, after the calculator); metrics `marked`, `wrongMarks`,
+    `silentWrongMarks` (+ rate, not asked first), `missedMistakes`; silent misreads over blanks of calls that answered;
+    compare gates `silentWrongMarkRise` and `failedRise` (optional: unset only warns; a baseline without marks only
+    warns); live widens the marks gate by its band ÷ √repeats; `eval:baseline -- --add-marks <replay eval.json>` adds
+    marks to a live baseline from a replay of its own replies (refused if the replay reads differently). Report columns.
+  - Synthetic replay (302edb9 replies): Qwen 0 wrong marks; DeepSeek 3 right answers shown ✗ (1 silent: s09 "=" read
+    "⊖" at 0.9; 2 asked: "<" read ">" at 0.45) and 1 mistake shown ✓ (s10 ">" read "<" at 0.8). All four come from
+    misreads; no wrong `check` on the synthetic set. Real set: Lab labels carry no marks, so no mark metrics there.
+  - Open (parent, S4): commit the two synthetic baselines with marks and gates.ts with the two new gates; then the
+    AC3 log. Evidence: qa/evidence/T52d.yaml.
 
 ## P4 — Independent grading (Rule 3)
 - [ ] **T54 Reviewer brief + `review:codex`** (S)

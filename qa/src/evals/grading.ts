@@ -1,6 +1,6 @@
 // Grading eval: each case goes through the app's own grading path (prompt → reply → parse → calculator), with no
 // grading cache, so the run measures the model and our code, not a stored answer (docs/SPEC-qa.md Rule 4).
-import type { GradedItem } from '@tutor/shared';
+import { itemStatus, type GradedItem } from '@tutor/shared';
 import { gradePhoto } from '../../../backend/src/brain/grade';
 import { sumSpend } from '../../../backend/src/lab/run';
 import { priceCurrency, toBoth } from '../../../backend/src/usage/cost';
@@ -19,7 +19,7 @@ type RunInput = { provider: BrainProvider; effort: Effort; c: EvalCase; repeat: 
 const NO_PHOTO: ImageInput = { mime: 'image/png', base64: '' };
 
 const readingsOf = (items: readonly GradedItem[]): Reading[] =>
-  items.map(({ n, part, question, student_answer, read_confidence }) => ({ n, part, question, student_answer, read_confidence }));
+  items.map((it) => ({ n: it.n, part: it.part, question: it.question, student_answer: it.student_answer, read_confidence: it.read_confidence, mark: itemStatus(it) }));
 
 export const runCase = async (input: RunInput): Promise<{ run: JobRun; recorded: Recorded }> => {
   const { provider, effort, c, repeat, now } = input;

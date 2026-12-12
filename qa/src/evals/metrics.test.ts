@@ -81,3 +81,32 @@ describe('metrics: one row per model × effort over every case and repeat', () =
     expect(one([run('s01', S01_RIGHT), run('zz', [read(1, '1')])]).runs).toBe(1);
   });
 });
+
+describe('T52d: the marks she sees, against the expected marks (P3 review #5)', () => {
+  const marked = (n: number, ans: string, mark: 'right' | 'wrong' | 'blank' | 'suspect', conf = 0.9) => ({ ...read(n, ans, conf), mark });
+  const S04_MARKED = S04_RIGHT.map((r) => ({ ...r, mark: 'right' as const }));
+
+  it('a right answer marked wrong is a wrong mark, silent unless the app asks her first', () => {
+    const m = one([run('s01', [marked(1, '13', 'wrong'), marked(2, '12', 'wrong', 0.5), marked(3, '<', 'right')]), run('s04', S04_MARKED)]);
+    expect(m).toMatchObject({ marked: 5, wrongMarks: 2, silentWrongMarks: 1, silentWrongMarkRate: 0.2, missedMistakes: 0 });
+  });
+
+  it('a wrong answer marked right is a missed mistake; a suspect mark is neither', () => {
+    const t = { ...SET[0], items: SET[0].items.map((it) => ({ ...it, mark: it.n === 1 ? ('wrong' as const) : it.mark })) };
+    const m = metrics([t], [run('s01', [marked(1, '13', 'right'), marked(2, '12', 'suspect'), marked(3, '<', 'right')])])[0];
+    expect(m).toMatchObject({ marked: 3, wrongMarks: 0, missedMistakes: 1 });
+  });
+
+  it('readings without a mark (runs recorded before T52d) or a truth without marks (a Lab label) count no marks', () => {
+    expect(one([run('s01', S01_RIGHT), run('s04', S04_RIGHT)])).toMatchObject({ marked: 0, silentWrongMarkRate: null });
+    const lab = { case: 'real-x', skipped: [], items: [{ n: 1, answer: '5' }] };
+    expect(metrics([lab], [run('real-x', [marked(1, '5', 'wrong')])])[0]).toMatchObject({ marked: 0, wrongMarks: 0 });
+  });
+
+  it('P3 review #8: silent misreads are a share of the blanks read, so a failed run does not lower the rate', () => {
+    const m = one([run('s01', [read(1, '13'), read(2, '13'), read(3, '<')]), run('s04', [], { ok: false })]);
+    expect(m.silentMisreads).toBe(1);
+    expect(m.silentMisreadRate).toBeCloseTo(1 / 3);
+    expect(m.accuracy).toBeCloseTo(2 / 5); // a failed run still costs accuracy: she got no marks at all
+  });
+});

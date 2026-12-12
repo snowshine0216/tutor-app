@@ -40,6 +40,7 @@ describe('evalMarkdown', () => {
   const m: Metrics = {
     model: 'qwen3.8-flash', effort: 'low', runs: 30, failed: 1, blanks: 120, correct: 114, accuracy: 0.95, silentMisreads: 2, silentMisreadRate: 2 / 120,
     confirmRate: 0.1, guessedSkipped: 0, extra: 1, missed: 3, agreement: 0.97, p50Ms: 9000, p90Ms: 15000, costPerSheet: 0.008, currency: 'CNY',
+    marked: 100, wrongMarks: 3, silentWrongMarks: 2, silentWrongMarkRate: 0.02, missedMistakes: 1,
   };
 
   it('shows the silent misreads first, then accuracy, and what the run cost', () => {
@@ -48,6 +49,13 @@ describe('evalMarkdown', () => {
     expect(md).toContain('97.0%');
     expect(md).toContain('spent ¥0.2400');
     expect(md).toContain('- stopped at the budget');
+  });
+
+  it('T52d: shows the wrong marks she would see (silent / all) and the mistakes marked right', () => {
+    const md = evalMarkdown({ suite: 'grading', set: 'synthetic', mode: 'replay', sha: 'x', at: 't', metrics: [m, { ...m, model: 'old', marked: 0, silentWrongMarkRate: null }], spentCny: 0, notes: [] });
+    expect(md).toContain('| Wrong marks: silent / all | Mistakes marked right |');
+    expect(md).toContain('| 2 (2.0%) / 3 | 1 |');
+    expect(md).toContain('| — | — |');
   });
 
   it('says plainly when nothing ran', () => {
