@@ -71,6 +71,30 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     expect(r.stdout).not.toContain('LOG-MARKER');
   }, 30000);
 
+  it('T57 (X4-4): a captured log copied elsewhere, with the original kept, stays withheld', () => {
+    const repo = makeRepo();
+    put(repo, 'qa/evidence/logs/run.txt', 'LOG-MARKER line one\nline two\nline three\n');
+    commit(repo, 'chore: log');
+    put(repo, 'docs/run.txt', 'LOG-MARKER line one\nline two\nline three\n');
+    commit(repo, 'feat(x): T1 copy');
+    const r = review(repo, 'HEAD~1', '--prompt-only');
+    expect(r.status, r.out).toBe(0);
+    expect(r.stdout).toContain('- docs/run.txt');
+    expect(r.stdout).not.toContain('LOG-MARKER');
+  }, 30000);
+
+  it('T57 (X4-5): --prompt-only into a slow pipe delivers the whole prompt, last diff line included', () => {
+    const repo = makeRepo();
+    put(repo, 'src/big.ts', `${Array.from({ length: 20000 }, (_, i) => `export const v${i} = ${i};`).join('\n')}\nexport const END_MARKER = 1;\n`);
+    commit(repo, 'feat(x): T1 big');
+    const out = join(repo, '.prompt-out');
+    const r = spawnSync('sh', ['-c', `"${TSX}" "${CLI}" HEAD~1 --prompt-only --max-kb 4096 | (sleep 2; cat > "${out}")`], { cwd: repo, encoding: 'utf8' });
+    expect(r.status, r.stderr).toBe(0);
+    const got = readFileSync(out, 'utf8');
+    expect(got.length).toBeGreaterThan(400_000);
+    expect(got).toContain('+export const END_MARKER = 1;');
+  }, 60000);
+
   it('r3 #7: a folder swapped for a symlink while codex runs is caught before the save', () => {
     const repo = makeRepo();
     put(repo, 'src/a.ts', 'export const a = 8;\n');

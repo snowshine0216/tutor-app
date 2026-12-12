@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPrompt, checked, isSentToReviewer, parseReviewArgs, promptRefusals, refusals, reviewDocument, reviewFileName, section, splitSent, taskBlock } from './review-codex';
+import { buildPrompt, checked, isSentToReviewer, parseReviewArgs, promptRefusals, refusals, reviewDocument, reviewFileName, section, splitSent, taskBlock, EMPTY_BLOB } from './review-codex';
 
 const fileDiff = (path: string, added: string[] = ['const x = 1;']) =>
   [`diff --git a/${path} b/${path}`, `--- a/${path}`, `+++ b/${path}`, '@@ -0,0 +1 @@', ...added.map((l) => `+${l}`)].join('\n');
@@ -262,6 +262,12 @@ describe('T54 Codex review round 3', () => {
   it('r3 #5: a file renamed from a withheld path stays withheld under its new name', () => {
     expect(splitSent(['qa/evidence/logs/run.txt', 'docs/run.txt', 'src/a.ts'], { 'docs/run.txt': 'qa/evidence/logs/run.txt' }))
       .toEqual({ sent: ['src/a.ts'], withheld: ['qa/evidence/logs/run.txt', 'docs/run.txt'] });
+  });
+
+  it('T57 (X4-4): a copy of a withheld file stays withheld, even when the original did not change in the range', () => {
+    const blobs = { 'qa/evidence/logs/run.txt': 'b1', 'docs/run.txt': 'b1', 'src/a.ts': 'b2', 'qa/evidence/logs/empty.txt': EMPTY_BLOB, 'src/empty.ts': EMPTY_BLOB };
+    expect(splitSent(['docs/run.txt', 'src/a.ts', 'src/empty.ts'], {}, blobs))
+      .toEqual({ sent: ['src/a.ts', 'src/empty.ts'], withheld: ['docs/run.txt'] });
   });
 
   it('r3 #6: a task named by a commit but with no entry is named as missing, not as "no task named"', () => {

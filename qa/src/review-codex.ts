@@ -66,9 +66,18 @@ const LOCKFILE = /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm
 export const isSentToReviewer = (p: string): boolean =>
   !RECORDED_EVAL(p) && !p.endsWith('.replies.json') && !p.startsWith('qa/evidence/logs/') && !LOCKFILE.test(p);
 
-/** Paths sent and withheld; a file renamed from a withheld path stays withheld (round 3 #5). renames: new path → old path (git -M). */
-export const splitSent = (paths: readonly string[], renames: Readonly<Record<string, string>>): { sent: string[]; withheld: string[] } => {
-  const sentOk = (p: string) => isSentToReviewer(p) && (renames[p] === undefined || isSentToReviewer(renames[p]));
+/** git's id of an empty file: it carries nothing, so it never ties a path to a withheld one. */
+export const EMPTY_BLOB = 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391';
+
+/**
+ * Paths sent and withheld; a file renamed from a withheld path stays withheld (round 3 #5), and so does a copy of one:
+ * a path whose content at the head is the same blob as any withheld file there (T57 X4-4). renames: new path → old
+ * path (git -M); blobs: path → blob id for every file at the head (git ls-tree -r).
+ */
+export const splitSent = (paths: readonly string[], renames: Readonly<Record<string, string>>, blobs: Readonly<Record<string, string>> = {}): { sent: string[]; withheld: string[] } => {
+  const withheldBlobs = new Set(Object.entries(blobs).filter(([p, b]) => !isSentToReviewer(p) && b !== EMPTY_BLOB).map(([, b]) => b));
+  const copied = (p: string) => blobs[p] !== undefined && withheldBlobs.has(blobs[p]);
+  const sentOk = (p: string) => isSentToReviewer(p) && (renames[p] === undefined || isSentToReviewer(renames[p])) && !copied(p);
   return { sent: paths.filter(sentOk), withheld: paths.filter((p) => !sentOk(p)) };
 };
 

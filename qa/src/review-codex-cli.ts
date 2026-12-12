@@ -68,7 +68,12 @@ if (paths.length === 0) die(`nothing to review: ${opts.base}...${opts.head} chan
 const refused = refusals(paths, git(...DIFF), listedSynthetic);
 if (refused.length) die(`review:codex REFUSED, nothing was sent:\n${refused.map((r) => `- ${r}`).join('\n')}`);
 
-const { sent, withheld } = splitSent(paths, renamesFrom(git('diff', '-M', '--name-status', '-z', range)));
+// Every file at the head as path → blob, so a copy of a withheld file is withheld too (T57 X4-4).
+const blobsAtHead = Object.fromEntries(zList(git('ls-tree', '-r', '-z', headSha)).flatMap((e) => {
+  const m = /^\d+ blob ([0-9a-f]+)\t(.+)$/s.exec(e);
+  return m ? [[m[2], m[1]]] : [];
+}));
+const { sent, withheld } = splitSent(paths, renamesFrom(git('diff', '-M', '--name-status', '-z', range)), blobsAtHead);
 const diff = sent.length ? git(...DIFF, '--', ...sent) : '';
 
 const messages = git('log', '--format=%B%x1e', `${baseSha}..${headSha}`).split('\x1e').map((m) => m.trim()).filter(Boolean);
@@ -94,7 +99,11 @@ const last = promptRefusals(prompt);
 if (last.length) die(`review:codex REFUSED, nothing was sent:\n${last.map((x) => `- ${x}`).join('\n')}`);
 const promptKb = Math.ceil(Buffer.byteLength(prompt) / 1024);
 if (promptKb > opts.maxKb) die(`the prompt is ${promptKb} KB, over --max-kb ${opts.maxKb}: review a narrower range (a task's commits) or raise --max-kb`);
-if (opts.promptOnly) { process.stdout.write(prompt); process.exit(0); }
+// Exit only once stdout has drained: a pipe to a slow reader took 64 KB and lost the rest (T57 X4-5).
+if (opts.promptOnly) {
+  await new Promise<void>((done, fail) => process.stdout.write(prompt, (e) => (e ? fail(e) : done())));
+  process.exit(0);
+}
 
 // `codex` on PATH can be a broken npm shim; CODEX_BIN, then PATH, then the standalone install.
 const codex = [process.env.CODEX_BIN, 'codex', join(homedir(), '.local', 'bin', 'codex')]
