@@ -14,4 +14,8 @@ describe('VERIFY_STEPS', () => {
     expect(names.indexOf('mutate')).toBeGreaterThan(names.indexOf('test'));
     expect(VERIFY_STEPS.find((s) => s.name === 'mutate')?.command).toBe('npm run -s mutate');
   });
+
+  it('T57 (C4 review): runs in the documented order, so mutate (minutes) goes before the build and the journeys', () => {
+    expect(VERIFY_STEPS.map((s) => s.name)).toEqual(['checks', 'typecheck', 'test', 'mutate', 'build', 'e2e']);
+  });
 });

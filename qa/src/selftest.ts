@@ -40,6 +40,17 @@ export const judgeSeed = (seed: Seed, run: SeedRun): Verdict => {
   return { caught: true, reason: `${seed.step} failed and named ${seed.expect.join(', ')}` };
 };
 
+/**
+ * T57 X4-8: a seed's expected text might already be in HEAD's own failures, so the seeds count only against a HEAD
+ * whose own verify passed on a clean tree. Returns why not, or null.
+ */
+export const headProblem = (report: { sha?: string; dirty?: boolean; ok?: boolean } | undefined, sha: string): string | null => {
+  if (!report) return 'no verify report: run npm run verify on the committed HEAD first';
+  if (!report.sha || (!sha.startsWith(report.sha) && !report.sha.startsWith(sha))) return `the latest verify ran at ${report.sha}, not HEAD ${sha}: run npm run verify first`;
+  if (report.dirty !== false) return 'the latest verify ran on a dirty tree: commit, then run npm run verify';
+  return report.ok ? null : 'the latest verify of HEAD did not pass: a seed is judged only against a passing HEAD';
+};
+
 export const selftestExit = (results: readonly SeedResult[]): number =>
   results.length > 0 && results.every((r) => r.verdict.caught) ? 0 : 1;
 

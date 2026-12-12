@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { judgeSeed, parseSeed, parseSelftestArgs, renderSelftest, selftestExit, type SeedRun } from './selftest';
+import { headProblem, judgeSeed, parseSeed, parseSelftestArgs, renderSelftest, selftestExit, type SeedRun } from './selftest';
 
 const patch = (header: string) => `${header}\ndiff --git a/x.ts b/x.ts\n--- a/x.ts\n+++ b/x.ts\n@@ -1 +1 @@\n-a\n+b\n`;
 const SEED = parseSeed('pagefor', patch('# bug: App calls a page as a function (R1)\n# step: checks\n# expect: C4 web/src/App.tsx'));
@@ -71,6 +71,18 @@ describe('judgeSeed', () => {
 
   it('is not caught when the report has no steps', () => {
     expect(judgeSeed(SEED, run({ ok: false, steps: [] })).caught).toBe(false);
+  });
+});
+
+describe('T57 (X4-8): headProblem: the seeds count only against a HEAD whose own verify passed', () => {
+  it('accepts a passing verify of HEAD on a clean tree', () => {
+    expect(headProblem({ sha: 'abc1234', dirty: false, ok: true }, 'abc1234')).toBeNull();
+  });
+  it('refuses no report, another commit, a dirty tree and a failed run', () => {
+    expect(headProblem(undefined, 'abc1234')).toMatch(/npm run verify/);
+    expect(headProblem({ sha: 'def5678', dirty: false, ok: true }, 'abc1234')).toMatch(/def5678.*abc1234/);
+    expect(headProblem({ sha: 'abc1234', dirty: true, ok: true }, 'abc1234')).toMatch(/dirty/);
+    expect(headProblem({ sha: 'abc1234', dirty: false, ok: false }, 'abc1234')).toMatch(/did not pass/);
   });
 });
 
