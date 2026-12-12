@@ -87,7 +87,7 @@ Enforcer syntax: `C<n>` (repo check in `qa/src/checks/`), `test: <file> :: <test
 | Id | Since | Mistake that happened | Level | Enforcer |
 |---|---|---|---|---|
 | R1 | D13 2026-12-10 | Pages were called as functions, so every page's hooks ran inside App | check | C4 |
-| R2 | D17 2026-12-10 | Route tests built servers from loadConfig({}) and wrote into backend/data | check | C3; test: backend/src/safety.test.ts :: refuses backend/data |
+| R2 | D17 2026-12-10 | Route tests built servers from loadConfig({}) and wrote into backend/data | check | C3; test: backend/src/safety.test.ts :: refuses backend/data; test: backend/src/safety.test.ts :: refuses a TMPDIR inside the live data folder |
 | R3 | T18 2026-12-10 | Child speech deltas were appended, but Seeduplex sends them cumulative | test | test: web/src/talk/captions.test.ts :: child ASR deltas are cumulative |
 | R4 | D12 2026-12-10 | An impossible formula was marked instead of flagged as suspect | test | test: web/src/check/view.test.ts :: calculator-suspect item is unsure, not wrong |
 | R5 | D14 2026-12-10 | Practice kept questions whose AI answer key disagreed with the calculator | test | test: backend/src/brain/practice.test.ts :: drops questions whose answer key disagrees with the calculator |
