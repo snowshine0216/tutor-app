@@ -7,13 +7,13 @@ export class ApiError extends Error {
   constructor(readonly status: number, readonly body: ApiErrorBody) { super(body.message ?? body.code ?? `HTTP ${status}`); }
 }
 
-const call = async <T>(path: string, init?: RequestInit): Promise<T> => {
+export const call = async <T>(path: string, init?: RequestInit): Promise<T> => {
   const res = await fetch(path, init);
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, body as ApiErrorBody);
   return body as T;
 };
-const post = <T>(path: string, body: unknown) =>
+export const post = <T>(path: string, body: unknown) =>
   call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 export type ModelInfo = { id: Provider; model: string; label: string; available: boolean; missing?: string };
@@ -97,6 +97,7 @@ export const getSummary = (q: Readonly<Record<string, string>> = {}) => call<Lea
 // D34: paged lists
 export type Page<T> = { rows: T[]; total: number; page: number; size: number };
 export type AttemptRow = {
+  links?: Entry[]; suggestions?: Entry[];
   id: string; ts: number; day: string; source: 'homework' | 'practice'; subject: SheetSubject; skill: string;
   question: string; student: string; correct: string; right: boolean; err: string;
 };
@@ -122,7 +123,11 @@ export const speakAudio = async (text: string): Promise<Blob> => {
   return res.blob();
 };
 
-export const getKnowledge = () => call<{ entries: Entry[] }>('/api/knowledge');
+export type Topic = Entry & { stats: { total: number; wrong: number; recent: { id: string; question: string; day: string }[] } };
+export const getKnowledge = (query: Readonly<Record<string, string>> = {}) =>
+  call<{ entries: Topic[]; page: number; size: number; total: number }>('/api/knowledge' + qs(query));
+export const setKnowledgeLink = (attemptId: string, knowledgeId: number, linked: boolean) =>
+  post('/api/knowledge/link', { attemptId, knowledgeId, linked });
 export const saveKnowledge = (entry: Knowledge, suggested = false) => post<Entry>('/api/knowledge', { ...entry, suggested });
 export const readPhoto = (photo: import('./photo').Photo, focus: string) =>
   post<Lesson>('/api/read', { image: photo.base64, mime: photo.mime, focus });
