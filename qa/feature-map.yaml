@@ -315,6 +315,73 @@ journeys:
       - 2 confirm-lines
       - 3 matched
     acIds: []
+  - id: J14
+    title: Answer management
+    result: edits, cancels and confirms a single deletion and removes a selected page on mobile.
+    subFeatures:
+      - j14-edit
+      - j14-single
+      - j14-bulk
+    routes:
+      - /parent/dashboard
+      - /api/attempts
+      - /api/summary
+      - /api/attempts/:id
+      - /api/attempts/delete
+    guide: .claude/skills/verify-tutor/features/j14-management.md
+    spec: qa/e2e/journeys/j14-management.spec.ts
+    steps:
+      - 1 edit-and-refresh-statistics
+      - 2 cancel-single-delete
+      - 3 phone-multiple-delete
+    acIds: []
+  - id: J15
+    title: Help questions
+    result: keeps unanswered photos and typed help out of assessment history.
+    subFeatures:
+      - j15-unanswered
+      - j15-typed-help
+      - j15-answer-after-help
+    routes:
+      - /check
+      - /practice
+      - /api/grade
+      - /api/attempts
+      - /api/summary
+      - /api/practice
+      - /api/explain
+    guide: .claude/skills/verify-tutor/features/j15-help-records.md
+    spec: qa/e2e/journeys/j15-help-records.spec.ts
+    steps:
+      - 1 unanswered-photo
+      - 2 typed-help
+      - 3 answer-after-help
+    acIds: []
+  - id: J16
+    title: Knowledge worksheets
+    result: backfills long notes, corrects historical associations and generates a multi-topic worksheet.
+    subFeatures:
+      - j16-lesson
+      - j16-links
+      - j16-selection
+      - j16-worksheet
+    routes:
+      - /parent/knowledge
+      - /parent/dashboard
+      - /api/knowledge
+      - /api/knowledge/link
+      - /api/attempts
+      - /practice
+      - /api/practice
+    guide: .claude/skills/verify-tutor/features/j16-notebook.md
+    spec: qa/e2e/journeys/j16-notebook.spec.ts
+    steps:
+      - 1 long-lesson
+      - 2 linked-mistake
+      - 3 multi-page
+      - 4 worksheet-options
+      - 5 worksheet-print
+    acIds: []
 notDriven:
   - routes:
       - /api/video

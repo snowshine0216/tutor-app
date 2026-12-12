@@ -26,3 +26,7 @@ it('help written into one step is excluded while another submitted step is retai
   expect(rows).toHaveLength(1);
   expect(rows[0].student).not.toContain('怎么做');
 });
+it('retains a whitespace-only second step as unanswered in an otherwise answered problem', () => {
+  const rows = attempts([item('5', { n: 1, part: '算式', is_correct: true }), item('   ', { n: 1, part: '答' })]);
+  expect(rows[0].student).toContain('空着');
+});
