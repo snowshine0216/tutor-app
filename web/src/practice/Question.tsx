@@ -3,7 +3,7 @@ import type { PracticeItem } from '@tutor/shared';
 import { t, type Lang } from '../i18n';
 import { qSub, qText, type PState, type Subject } from './view';
 
-export type Feedback = { kind: 'ok' | 'bad'; text: string } | null;
+export type Feedback = { kind: 'ok' | 'bad' | 'help'; text: string } | null;
 
 type Props = {
   it: PracticeItem; st: PState; total: number; subject: Subject; lang: Lang; feedback: Feedback;
@@ -22,6 +22,7 @@ export const Question = ({ it, st, total, subject, lang, feedback, onCheck, onHi
   return (
     <div className="pcard">
       <div className="lv">{t(lang, 'level')} {it.level || st.i + 1} <Dots st={st} total={total} /></div>
+      {it.topic && <p className="note">知识点 · {it.topic}</p>}
       <div className="pq">{qText(it, subject, lang)}</div>
       {sub && <div className="psub">{sub}</div>}
       {it.choices.length ? (

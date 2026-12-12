@@ -3,6 +3,21 @@
 import { createHash } from 'node:crypto';
 import type { BrainProvider, BrainProviderId, CompleteRequest } from '../../backend/src/brain/types';
 
+const customWorksheetReply = (prompt: string): string | undefined => {
+  if (!prompt.includes('[Knowledge worksheet]')) return undefined;
+  const count = Number(prompt.match(/^Make (\d+) practice questions/)?.[1] ?? 6);
+  const offset = Number(prompt.match(/Worksheet batch (\d+)/)?.[1] ?? 0);
+  const difficulty = prompt.match(/Requested difficulty: (\w+)/)?.[1];
+  const base = { basic: 1, medium: 3, challenge: 5 }[difficulty ?? ''];
+  const items = Array.from({ length: count }, (_, index) => {
+    const n = offset + index + 1;
+    const q_zh = [`${n}+1=?`, `□+1=${n + 2}`, `小猫有${n}条鱼，又得到1条，一共有几条？`][index % 3];
+    return { level: base ? base + index % 2 : index + 1, q_zh, q_en: '', answer: String(n + 1),
+      check: { kind: 'arith', expr: `${n}+1` }, choices: [] };
+  });
+  return JSON.stringify({ items, tip: { zh: '用小球摆出题意，先看数量怎么变。', examples: ['15 + 1 = 16'] } });
+};
+
 export type Size = { width: number; height: number };
 export type ScriptedReply = { id: string; sha256?: string; size?: Size; promptIncludes?: string; text: string };
 
@@ -49,6 +64,8 @@ export const scriptedBrain = (replies: readonly ScriptedReply[], id: BrainProvid
     id, model: `fake-${id}`, calls,
     complete: async (req) => {
       calls.push(req);
+      const custom = customWorksheetReply(req.prompt);
+      if (custom) return { text: custom, usage: { inputTokens: 1200, cachedInputTokens: 0, outputTokens: 300 }, latencyMs: 5 };
       const r = pick(replies, req);
       if (!r) throw new Error(`no scripted reply for ${describeRequest(req)}; add one to qa/fixtures/replies/`);
       return { text: r.text, usage: { inputTokens: 1200, cachedInputTokens: 0, outputTokens: 300 }, latencyMs: 5 };

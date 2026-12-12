@@ -30,4 +30,21 @@ export const MIGRATIONS: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS knowledge (
      subject TEXT NOT NULL, topic TEXT COLLATE NOCASE NOT NULL, state TEXT NOT NULL,
      note TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(subject, topic));`,
+  // Keep the original table writable by older servers. Identity follows subject/title edits.
+  `CREATE TABLE IF NOT EXISTS knowledge_details (
+     id INTEGER PRIMARY KEY, subject TEXT NOT NULL, topic TEXT COLLATE NOCASE NOT NULL,
+     learnedOn TEXT NOT NULL, pitfalls TEXT NOT NULL DEFAULT '', UNIQUE(subject,topic),
+     FOREIGN KEY(subject,topic) REFERENCES knowledge(subject,topic) ON UPDATE CASCADE ON DELETE CASCADE);
+   INSERT OR IGNORE INTO knowledge_details(subject,topic,learnedOn)
+     SELECT subject,topic,date(updated/1000,'unixepoch','localtime') FROM knowledge;
+   CREATE TRIGGER IF NOT EXISTS knowledge_insert AFTER INSERT ON knowledge BEGIN
+     INSERT INTO knowledge_details(subject,topic,learnedOn)
+       VALUES(new.subject,new.topic,date(new.updated/1000,'unixepoch','localtime'));
+   END;`,
+  `CREATE TABLE IF NOT EXISTS knowledge_links (
+     attemptId TEXT REFERENCES attempts(id) ON DELETE CASCADE,
+     knowledgeId INTEGER REFERENCES knowledge_details(id) ON DELETE CASCADE,
+     linked INTEGER NOT NULL, PRIMARY KEY(attemptId,knowledgeId));`,
+  `CREATE TABLE IF NOT EXISTS deleted_attempts (id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE);
+   CREATE TABLE IF NOT EXISTS attempt_originals (id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE, question TEXT NOT NULL, subject TEXT NOT NULL);`,
 ];

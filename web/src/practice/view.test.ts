@@ -63,3 +63,16 @@ describe('practiceAttempt', () => {
     expect(practiceAttempt({ subject: 'math', skill: 'x' }, set[0], '13', ok, 'zh')).toMatchObject({ right: true, err: '' });
   });
 });
+
+it('asking for help never consumes a typed practice try or changes first-try accuracy', () => {
+  const initial = start();
+  const help = judge(initial, set, '这题怎么做？');
+  expect(help.state).toEqual(initial);
+  expect(help.outcome).toBe('help');
+  expect(judge(help.state, set, '13').state.res).toEqual([true]);
+  const questionAnswer = item({ answer: 'How are you?', check: { kind: 'none' } });
+  expect(judge(initial, [questionAnswer], 'How are you?').outcome).toBe('right');
+});
+it('does not score an explanation request that mentions the numerical answer', () => {
+  expect(judge(start(), set, '为什么是13？').outcome).toBe('help');
+});

@@ -22,7 +22,7 @@ const lastCheckOf = (list: readonly Attempt[]): Map<string, number> =>
 // Newest first: keep an attempt unless a newer kept one is the same question (same subject).
 const firstOfEachQuestion = (newestFirst: readonly Attempt[]): Attempt[] =>
   newestFirst.reduce<Attempt[]>((kept, a) =>
-    (kept.some((k) => k.subject === a.subject && sameQuestion(k.question, a.question)) ? kept : [...kept, a]), []);
+    (kept.some((k) => (k.originalSubject ?? k.subject) === (a.originalSubject ?? a.subject) && sameQuestion(k.originalQuestion ?? k.question, a.originalQuestion ?? a.question)) ? kept : [...kept, a]), []);
 
 const byLatestQuestion = (list: readonly Attempt[]): Attempt[] => {
   const keep = new Set(firstOfEachQuestion([...list].filter(isHomework).sort((a, b) => b.ts - a.ts)));
@@ -31,7 +31,7 @@ const byLatestQuestion = (list: readonly Attempt[]): Attempt[] => {
 
 export const latestHomework = (list: readonly Attempt[]): Attempt[] => {
   const last = lastCheckOf(list);
-  return byLatestQuestion(list.filter((a) => !isHomework(a) || !a.worksheetId || a.ts === last.get(a.worksheetId)));
+  return byLatestQuestion(list.filter((a) => !isHomework(a) || !a.worksheetId || a.ts === last.get(a.worksheetId))).filter(a => !a.deleted);
 };
 
 

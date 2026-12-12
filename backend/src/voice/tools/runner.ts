@@ -2,7 +2,7 @@
 // this closure (I/O edge); the logic is in sheet.ts / practice.ts / summary.ts. Every failure becomes an
 // { error } result so the model can say something kind — a tool never crashes the conversation.
 import { z } from 'zod';
-import { answerKeyMatch, isHelpQuestion, problemsOf, rightAnswer, SUBJECTS, type AttemptInput } from '@tutor/shared';
+import { answerKeyMatch, isHelpQuestion, problemsOf, SUBJECTS, type AttemptInput } from '@tutor/shared';
 import type { ToolCall } from '../seeduplex/events';
 import type { PracticeSet } from '../../brain/practice';
 import type { ExplainInput, PracticeSource } from '../../brain/prompts';
@@ -104,11 +104,11 @@ export const makeTools = (d: ToolDeps) => {
   const matchesItem = (args: z.infer<typeof recordArgs>) => {
     if (args.source === 'homework') { const it = sheet?.items[args.id - 1]; return Boolean(it && answerKeyMatch(args.answer, it.correct_answer)); }
     const it = practice?.set.items[args.id - 1];
-    return Boolean(it && (rightAnswer(it, args.answer) || it.choices.includes(args.answer.trim())));
+    return Boolean(it && (answerKeyMatch(args.answer, it.answer) || it.choices.includes(args.answer.trim())));
   };
 
   const record = (args: z.infer<typeof recordArgs>) => {
-    if (!matchesItem(args) && isHelpQuestion(args.answer)) return NOT_AN_ANSWER;
+    if (!args.answer.trim() || (!matchesItem(args) && isHelpQuestion(args.answer))) return NOT_AN_ANSWER;
     if (args.source === 'practice') {
       const r = answerPractice(practice, args.id, args.answer);
       practice = r.state;

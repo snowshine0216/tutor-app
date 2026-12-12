@@ -49,12 +49,12 @@ export const parseGrade = (raw: string): GradeReply => gradeReply.parse(extractJ
 const practiceReply = z.object({ tip: z.unknown().optional(), items: z.array(z.record(z.string(), z.unknown())) });
 
 export type PracticeReply = { items: PracticeItem[]; tip: Tip | null };
-export const parsePractice = (raw: string): PracticeReply => {
+export const parsePractice = (raw: string, limit = 6): PracticeReply => {
   const r = practiceReply.parse(extractJson(raw));
   const items = r.items
-    .map((x) => fixItem({ ...x, level: Number(x.level) || 0 } as Parameters<typeof fixItem>[0]))
+    .map(({ knowledgeId: _id, topic: _topic, ...x }) => fixItem({ ...x, level: Number(x.level) || 0 } as Parameters<typeof fixItem>[0]))
     .filter((x): x is PracticeItem => x !== null)
-    .slice(0, 6);
+    .slice(0, limit);
   return { items, tip: cleanTip(r.tip) };
 };
 

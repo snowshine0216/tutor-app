@@ -161,3 +161,33 @@ it('recalls exact right-side options across turns and drops them when the sheet 
   await tools.run([call('check_homework')]);
   expect((await tools.run([call('read_options')]))[0].output).toMatchObject({ rightOptions: [] });
 });
+
+it('flushing a question-only photo never saves its unanswered matching items', async () => {
+  const h = harness({ ok: true, sheet: { worksheetId: 'matching-help', subject: 'english', title: 'Matching', items: [
+    { question: 'blocks — match the word to its meaning', student_answer: '', correct_answer: 'h', is_correct: false, check: { kind: 'none' } },
+  ] } });
+  await h.tools.run([call('check_homework')]);
+  await h.tools.run([call('record_attempt', { source: 'homework', id: 1, answer: 'blocks 是什么意思？' })]);
+  h.tools.flush();
+  expect(h.saved).toEqual([]);
+});
+
+it('a voice tool call without an answer consumes no practice tries or accuracy', async () => {
+  const h = harness();
+  await h.tools.run([call('make_practice', { skill: '加法' })]);
+  for (let i = 0; i < 2; i++) {
+    expect((await h.tools.run([call('record_attempt', { source: 'practice', id: 1, answer: ' ' })]))[0].output)
+      .toMatchObject({ not_an_answer: true });
+  }
+  expect(h.saved).toEqual([]);
+  await h.tools.run([call('record_attempt', { source: 'practice', id: 1, answer: '5' })]);
+  expect(h.saved.flat()).toEqual([expect.objectContaining({ right: true })]);
+});
+
+it('does not score spoken help containing the numerical answer', async () => {
+  const h = harness();
+  await h.tools.run([call('make_practice', { skill: '加法' })]);
+  const [r] = await h.tools.run([call('record_attempt', { source: 'practice', id: 1, answer: '为什么是5？' })]);
+  expect(r.output).toMatchObject({ not_an_answer: true });
+  expect(h.saved).toEqual([]);
+});

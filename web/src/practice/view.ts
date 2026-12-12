@@ -1,10 +1,10 @@
 // Pure practice flow (SPEC §4.2): instant check by shared/verify, hint after the 1st miss, answer after the 2nd.
-import { rightAnswer, type PracticeItem, type Subject } from '@tutor/shared';
+import { answerKeyMatch, isHelpQuestion, rightAnswer, type PracticeItem, type Subject } from '@tutor/shared';
 
 export type Lang = 'zh' | 'en';
 export type { Subject } from '@tutor/shared';
 export type PState = { i: number; tries: number; res: Array<boolean | undefined>; answered: boolean };
-export type Outcome = 'right' | 'hint' | 'reveal' | 'blank';
+export type Outcome = 'right' | 'hint' | 'reveal' | 'blank' | 'help';
 
 export const start = (): PState => ({ i: 0, tries: 0, res: [], answered: false });
 
@@ -14,6 +14,9 @@ const withRes = (res: PState['res'], i: number, v: boolean) =>
 export const judge = (s: PState, items: readonly PracticeItem[], value: string): { state: PState; outcome: Outcome } => {
   const it = items[s.i];
   if (!it || s.answered || !value.trim()) return { state: s, outcome: 'blank' };
+  if (isHelpQuestion(value) && !it.choices.includes(value.trim()) && !answerKeyMatch(value, it.answer)) {
+    return { state: s, outcome: 'help' };
+  }
   if (rightAnswer(it, value)) {
     return { state: { ...s, res: withRes(s.res, s.i, s.res[s.i] === undefined), answered: true }, outcome: 'right' };
   }
@@ -43,7 +46,8 @@ export const practiceAttempt = (
 ) => {
   const right = s.res[s.i] === true;
   return {
-    source: 'practice' as const, subject: set.subject, skill: set.skill, question: qText(it, set.subject, lang),
+    ...(it.knowledgeId ? { knowledgeId: it.knowledgeId } : {}),
+    source: 'practice' as const, subject: set.subject, skill: it.topic || set.skill, question: qText(it, set.subject, lang),
     student: value, correct: it.answer, right, err: right ? '' : 'careless', level: it.level,
   };
 };

@@ -6,7 +6,7 @@ export type AttemptInput = {
   source: 'homework' | 'practice'; subject: Subject; skill: string; question: string;
   student: string; correct: string; right: boolean; err: string; level?: number; worksheetId?: string;
 };
-export type Attempt = AttemptInput & { id: string; ts: number; day: string };
+export type Attempt = AttemptInput & { id: string; ts: number; day: string; deleted?: boolean; originalQuestion?: string; originalSubject?: Subject };
 
 const pad = (n: number) => String(n).padStart(2, '0');
 export const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -22,11 +22,15 @@ export const saveAttempts = (db: Db, list: readonly Attempt[]): void => {
 
 type Raw = Record<string, string | number | null>;
 const fromRow = (r: Raw): Attempt => ({
-  id: String(r.id), ts: Number(r.ts), day: String(r.day), source: r.source as Attempt['source'], subject: r.subject as Attempt['subject'],
+  originalQuestion: r.original_question == null ? undefined : String(r.original_question),
+  originalSubject: r.original_subject == null ? undefined : r.original_subject as Subject,
+  deleted: Number(r.deleted ?? 0) === 1, id: String(r.id), ts: Number(r.ts), day: String(r.day), source: r.source as Attempt['source'], subject: r.subject as Attempt['subject'],
   skill: String(r.skill), question: String(r.question), student: String(r.student), correct: String(r.correct),
   right: Number(r.is_right) === 1, err: String(r.err ?? ''),
   level: r.level === null ? undefined : Number(r.level), worksheetId: r.worksheet_id === null ? undefined : String(r.worksheet_id),
 });
 
 export const listAttempts = (db: Db, limit = 5000): Attempt[] =>
-  (db.prepare('SELECT * FROM attempts ORDER BY ts DESC, id DESC LIMIT ?').all(limit) as Raw[]).map(fromRow);
+  (db.prepare(`SELECT attempts.*, o.question AS original_question, o.subject AS original_subject,
+    EXISTS(SELECT 1 FROM deleted_attempts d WHERE d.id=attempts.id) AS deleted
+    FROM attempts LEFT JOIN attempt_originals o ON o.id=attempts.id ORDER BY ts DESC, attempts.id DESC LIMIT ?`).all(limit) as Raw[]).map(fromRow);

@@ -1,0 +1,63 @@
+import { expect, it } from 'vitest';
+import { buildServer } from '../server';
+import { testConfig } from '../test-config';
+import { openDb } from '../store/db';
+import { saveAttempts, toAttempt } from '../memory/attempts';
+
+const base = { source: 'homework' as const, subject: 'math' as const, skill: '加法', question: '8 + 5 =', student: '12', correct: '13', right: false, err: 'careless' };
+const setup = async () => {
+  const db = openDb(':memory:');
+  const app = await buildServer({ db, config: testConfig({}), brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) });
+  saveAttempts(db, [toAttempt(base, new Date('2026-12-10'), 'old'), toAttempt(base, new Date('2026-12-11'), 'new')]);
+  return { db, app };
+};
+
+it('edits one answer, preserves the date and recomputes accuracy with calculator safeguards', async () => {
+  const { app, db } = await setup();
+  const edit = { ...base, student: '13', right: true, day: '2026-11-01' };
+  const res = await app.inject({ method: 'PATCH', url: '/api/attempts/new', payload: edit });
+  expect(res.statusCode).toBe(200);
+  expect((await app.inject('/api/summary')).json()).toMatchObject({ total: 1, accuracy: 1 });
+  expect((await app.inject('/api/attempts')).json().rows[0]).toMatchObject({ day: '2026-11-01', right: true, err: '' });
+  expect((await app.inject({ method: 'PATCH', url: '/api/attempts/new', payload: { ...edit, correct: '15' } })).statusCode).toBe(400);
+  expect((await app.inject({ method: 'PATCH', url: '/api/attempts/new', payload: { ...edit, day: '2026-02-30' } })).statusCode).toBe(400);
+  await app.close(); db.close();
+});
+
+it('bulk deletion removes hidden older duplicates so deleted homework never reappears', async () => {
+  const { app, db } = await setup();
+  const res = await app.inject({ method: 'POST', url: '/api/attempts/delete', payload: { ids: ['new'] } });
+  expect(res.statusCode).toBe(200);
+  expect((await app.inject('/api/attempts')).json().total).toBe(0);
+  expect(db.prepare('SELECT count(*) AS n FROM attempts WHERE id NOT IN (SELECT id FROM deleted_attempts)').get()).toMatchObject({ n: 1 });
+  expect((await app.inject('/api/summary')).json().total).toBe(0);
+  expect((await app.inject({ method: 'POST', url: '/api/attempts/delete', payload: { ids: [] } })).statusCode).toBe(400);
+  expect((await app.inject({ method: 'POST', url: '/api/attempts/delete', payload: { ids: ['missing'] } })).statusCode).toBe(404);
+  await app.close(); db.close();
+});
+
+it('renaming duplicated homework preserves its identity without resurfacing the old answer', async () => {
+  const { app, db } = await setup();
+  const res = await app.inject({ method: 'PATCH', url: '/api/attempts/new', payload: { ...base, question: '9 + 4 =', student: '13', right: true, day: '2026-12-11' } });
+  expect(res.statusCode).toBe(200);
+  expect((await app.inject('/api/attempts')).json()).toMatchObject({ total: 1, rows: [{ id: 'new', question: '9 + 4 =' }] });
+  await app.inject({ method: 'POST', url: '/api/attempts/delete', payload: { ids: ['new'] } });
+  expect((await app.inject('/api/attempts')).json().total).toBe(0);
+  expect(db.prepare('SELECT count(*) AS n FROM attempts').get()).toMatchObject({ n: 2 });
+  await app.close(); db.close();
+});
+
+it('rechecks comparisons on edited answers and rejects partial bulk deletions', async () => {
+  const { app, db } = await setup();
+  try {
+    const patch = (correct: string) => app.inject({ method: 'PATCH', url: '/api/attempts/new', payload:
+      { ...base, day: '2026-11-30', question: '9 ○ 6+4', student: '<', correct, right: true } });
+    expect((await patch('>')).statusCode).toBe(400);
+    expect((await patch('<')).statusCode).toBe(200);
+    const remove = (ids: string[]) => app.inject({ method: 'POST', url: '/api/attempts/delete', payload: { ids } });
+    expect((await remove(['new', 'missing'])).statusCode).toBe(404);
+    expect((await app.inject('/api/attempts')).json().total).toBe(1);
+    expect((await remove(['new'])).json()).toEqual({ deleted: 1 });
+    expect((await patch('<')).statusCode).toBe(404);
+  } finally { await app.close(); db.close(); }
+});

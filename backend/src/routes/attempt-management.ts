@@ -1,0 +1,53 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { evalExpr, normCmp, SUBJECTS, truthOf } from '@tutor/shared';
+import type { AppDeps } from '../deps';
+
+const calendarDay = z.iso.date();
+const edit = z.object({
+  subject: z.enum(SUBJECTS), skill: z.string().trim().min(1).max(80), question: z.string().trim().min(1).max(600),
+  student: z.string().max(200), correct: z.string().max(200), right: z.boolean(), err: z.string().max(20).default(''), day: calendarDay,
+});
+const calculatorConflict = (value: z.infer<typeof edit>) => {
+  if (value.subject !== 'math') return false;
+  const sides = value.question.split(/[○◯〇]/);
+  const comparison = sides.length === 2 && truthOf({ kind: 'compare', left: sides[0], right: sides[1] });
+  if (comparison) return normCmp(value.correct) !== comparison || value.right !== (normCmp(value.student) === comparison);
+  const truth = evalExpr(value.question.replace(/\s*[=＝]\s*[?？_□]*\s*$/, ''));
+  return truth !== null && (evalExpr(value.correct) !== truth || value.right !== (evalExpr(value.student) === truth));
+};
+
+export const attemptManagementRoutes = (app: FastifyInstance, { db }: AppDeps) => {
+  const active = db.prepare('SELECT id,question,subject FROM attempts WHERE id=? AND NOT EXISTS(SELECT 1 FROM deleted_attempts WHERE id=attempts.id)');
+  app.patch<{ Params: { id: string } }>('/api/attempts/:id', async (req, reply) => {
+    const parsed = edit.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ code: 'bad_request' });
+    const previous = active.get(req.params.id);
+    if (!previous) return reply.code(404).send({ code: 'not_found' });
+    const value = parsed.data;
+    if (calculatorConflict(value)) {
+      return reply.code(400).send({ code: 'calculator_conflict', message: '答案或对错状态与计算器不一致，请检查。' });
+    }
+    db.exec('BEGIN');
+    try {
+      db.prepare('INSERT OR IGNORE INTO attempt_originals(id,question,subject) VALUES(?,?,?)').run(previous.id, previous.question, previous.subject);
+      db.prepare(`UPDATE attempts SET subject=?,skill=?,question=?,student=?,correct=?,is_right=?,err=?,day=? WHERE id=?`)
+        .run(value.subject, value.skill, value.question, value.student, value.correct, Number(value.right), value.right ? '' : value.err, value.day, previous.id);
+      db.exec('COMMIT');
+    } catch (error) { db.exec('ROLLBACK'); throw error; }
+    return { saved: 1 };
+  });
+  app.post('/api/attempts/delete', async (req, reply) => {
+    const parsed = z.object({ ids: z.array(z.string().min(1).max(100)).min(1).max(1000) }).safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ code: 'bad_request' });
+    const targets = [...new Set(parsed.data.ids)];
+    if (targets.some(id => !active.get(id))) return reply.code(404).send({ code: 'not_found' });
+    db.exec('BEGIN');
+    try {
+      const remove = db.prepare('INSERT INTO deleted_attempts(id) VALUES(?)');
+      targets.forEach(id => remove.run(id));
+      db.exec('COMMIT');
+    } catch (error) { db.exec('ROLLBACK'); throw error; }
+    return { deleted: targets.length };
+  });
+};

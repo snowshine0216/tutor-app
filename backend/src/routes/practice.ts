@@ -3,20 +3,46 @@ import { z } from 'zod';
 import { SUBJECTS } from '@tutor/shared';
 import type { AppDeps } from '../deps';
 import { makePractice } from '../brain/practice';
+import { makeWorksheet } from '../brain/worksheet';
+import { listKnowledge } from '../memory/knowledge';
+import { linkedMistakes } from '../memory/links';
 import { brainDeps, unavailable } from './grade';
 
 const body = z.object({
   subject: z.enum(SUBJECTS), skill: z.string().trim().min(1).max(80),
   question: z.string().max(600).optional(), student: z.string().max(200).optional(), correct: z.string().max(200).optional(),
-  focus: z.string().trim().min(1).max(600).optional(),
+  focus: z.string().trim().min(1).max(20000).optional(),
   mistakes: z.array(z.object({ question: z.string().max(600), student: z.string().max(200).optional(), correct: z.string().max(200).optional() }))
     .max(10).optional(),
+  knowledgeId: z.number().int().positive().optional(),
+  knowledgeIds: z.array(z.number().int().positive()).min(1).max(50).optional(),
+  count: z.number().int().min(1).max(50).optional(),
+  difficulty: z.enum(['basic', 'medium', 'challenge', 'progressive']).optional(),
+  requirements: z.string().max(5000).optional(),
+  includeSummary: z.boolean().optional(), includeHints: z.boolean().optional(), includeExamples: z.boolean().optional(),
+  usePitfalls: z.boolean().optional(), useMistakes: z.boolean().optional(), useMethods: z.boolean().optional(),
 });
 
 export const practiceRoutes = (app: FastifyInstance, deps: AppDeps) => {
   app.post('/api/practice', async (req, reply) => {
     try {
-      return await makePractice(brainDeps(deps, 'practice'), body.parse(req.body));
+      const data = body.parse(req.body);
+      if (!data.knowledgeIds) {
+        const entry = data.knowledgeId ? listKnowledge(deps.db).find(k => k.id === data.knowledgeId && k.subject === data.subject) : undefined;
+        if (data.knowledgeId && !entry) return reply.code(400).send({ code: 'bad_request' });
+        const focus = entry && [entry.topic, entry.note, entry.pitfalls].filter(Boolean).join(' · ');
+        const set = await makePractice(brainDeps(deps, 'practice'), focus ? { ...data, focus } : data);
+        return entry ? { ...set, items: set.items.map(item => ({ ...item, knowledgeId: entry.id, topic: entry.topic.split('\n')[0].slice(0, 80) })) } : set;
+      }
+      const ids = [...new Set(data.knowledgeIds)];
+      const all = listKnowledge(deps.db);
+      const entries = ids.map(id => all.find(k => k.id === id));
+      if (entries.some(k => !k || k.subject !== data.subject) || ids.length > (data.count ?? 6)) {
+        return reply.code(400).send({ code: 'bad_request', message: '请选择同一科目的知识点，题目数至少等于知识点数。' });
+      }
+      const selected = entries.filter(k => k !== undefined);
+      const mistakes = data.useMistakes ? linkedMistakes(deps.db, selected) : [];
+      return await makeWorksheet(brainDeps(deps, 'practice'), selected, data, mistakes);
     } catch (e) { return unavailable(reply, e); }
   });
 };

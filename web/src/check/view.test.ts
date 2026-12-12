@@ -116,11 +116,10 @@ describe('blank answers and multi-step questions', () => {
     expect(markOf(arith({ is_correct: true }))).toBe('✓');
     expect(markOf(arith({ suspect: true }))).toBe('?');
   });
-  it('a blank is a mistake: saved as an attempt with err=blank and practised', () => {
+  it('an unanswered question is available for practice without counting as an answer', () => {
     const r = { worksheetId: 'w', subject: 'math' as const, title: '加法', items: [arith({ is_correct: true, student_answer: '13' }), blank] };
     expect(homeworkAttempts(r)).toEqual([
       expect.objectContaining({ right: true }),
-      expect.objectContaining({ right: false, err: 'blank', student: '', correct: '13' }),
     ]);
     expect(practiceFromCheck(r)?.mistakes).toEqual([{ question: '8 + 5 =', student: '', correct: '13' }]);
   });

@@ -4,7 +4,7 @@ import { SKILLS, SUBJECTS, type Subject } from '@tutor/shared';
 import { makePractice, saveAttempts, type PracticeSet } from '../api';
 import { t } from '../i18n';
 import { useTutor } from '../tutor';
-import type { Mistake, PracticeSeed } from '../check/view';
+import type { PracticeSeed } from '../check/view';
 import { useLastCheck } from '../check/LastCheck';
 import { useKept } from '../keep';
 import { Question, type Feedback } from '../practice/Question';
@@ -12,7 +12,7 @@ import { PrintSheet } from '../practice/PrintSheet';
 import { buildSheet } from '../practice/sheet';
 import { firstTryScore, hintOf, isDone, judge, next, practiceAttempt, praise, qText, start, type Lang } from '../practice/view';
 
-type Source = { subject: Subject; skill: string; question?: string; student?: string; correct?: string; mistakes?: Mistake[]; focus?: string };
+type Source = Parameters<typeof makePractice>[0];
 
 export const Practice = () => {
   const tutor = useTutor();
@@ -63,6 +63,12 @@ export const Practice = () => {
     const it = set.items[st.i];
     const r = judge(st, set.items, value);
     if (r.outcome === 'blank') return;
+    if (r.outcome === 'help') {
+      const text = hintOf(it, set.subject, lang) || (lang === 'en' ? 'Let’s look at the question together.' : '我们一起看看题目。');
+      setFeedback({ kind: 'help', text });
+      tutor.say(text, { speak: true, lang: lessonLang(set) });
+      return;
+    }
     setSt(r.state);
     if (r.state.answered) void saveAttempts([practiceAttempt(set, it, value, r.state, lang)]).catch(() => undefined);
     const L = lessonLang(set);
@@ -111,6 +117,7 @@ export const Practice = () => {
         <div className="row"><button className="btn pri" onClick={() => lastCheck.last && make(lastCheck.last.req)}>{t(lang, 'sheetBtn')}（{lastCheck.last.req.mistakes.length}）</button></div>
       )}
 
+      {set?.intro && <section className="worksheet-intro" aria-label="卷首内容">{set.intro.map((part, i) => <article key={i}><h3>{part.title}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{part.body}</p></article>)}</section>}
       {set && !done && (
         <Question key={st.i} it={set.items[st.i]} st={st} total={set.items.length} subject={set.subject} lang={lang}
           feedback={feedback} onCheck={check} onHint={hint} onNext={goNext} />

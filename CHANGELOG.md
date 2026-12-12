@@ -2,6 +2,21 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [0.5.0] - 2026-12-13
+
+### Added
+- 家长 → 知识库 supports long multiline entries, learning dates, 易错点, search and pagination.
+- Select topics across pages to make one printable worksheet with 1–50 questions, difficulty, custom
+  requirements and optional summaries, hints and examples.
+- 家长 → 学习情况 supports editing answers and removing individual or selected records. Knowledge links
+  show related mistakes, with parent control over suggested and automatic matches.
+
+### Fixed
+- Unanswered photos and requests for help no longer count as submitted answers.
+- Renaming a knowledge record preserves its ID. Editing or removing homework keeps older copies hidden.
+
+See the [family upgrade and rollback guide](docs/qa/release-0.5.0.md).
+
 ## [0.4.0] - 2026-12-13
 
 ### Added

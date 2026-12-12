@@ -28,7 +28,7 @@ export const skippedNote = (skipped: readonly string[], lang: Lang): string => {
     : `有 ${skipped.length} 道题没拍全，没有批改：${list}。请重新拍一张。`;
 };
 
-// A blank is a mistake too (err "blank"): it is saved, practised and explained. Only calculator-suspect items are left out.
+// Unanswered questions can be explained and practised without adding an answer-history record.
 export const needsHelp = (it: GradedItem): boolean => { const s = itemStatus(it); return s === 'wrong' || s === 'blank'; };
 
 

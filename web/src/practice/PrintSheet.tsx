@@ -8,6 +8,7 @@ const QuestionCard = ({ q }: { q: SheetQuestion }) => (
   <li className="qcard">
     <span className="qn">{q.n}</span>
     <div>
+      {q.topic && <p className="qs">{q.topic}</p>}
       <p className="qt">{q.parts.map((p, i) => (p === null ? <Box key={i} /> : <span key={i}>{p}</span>))}{q.trailing && <> <Box /></>}</p>
       {q.word && <p className="qw">列式：<span className="box wide" /> 答：<Box /></p>}
       {q.sub && <p className="qs">{q.sub}</p>}
@@ -33,6 +34,7 @@ export const PrintSheet = ({ sheet }: { sheet: Sheet }) => createPortal(
       <div className="bt"><small>喵老师练习卷</small><h1>{sheet.title}</h1></div>
     </header>
     <div className="meta"><span>姓名：{sheet.name || <i className="line" />}</span><span>日期：{sheet.date}</span><span>得分：<i className="line short" /></span></div>
+    {sheet.intro?.map((part, i) => <section className="tip" key={i}><h2>{part.title}</h2><p style={{ whiteSpace: 'pre-wrap' }}>{part.body}</p></section>)}
     {sheet.tip && <TipBox tip={sheet.tip} />}
     {sheet.sections.map((s) => (
       <section key={s.key} className="sec">
