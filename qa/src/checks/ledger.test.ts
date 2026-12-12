@@ -34,6 +34,11 @@ describe('C4 pageCallCheck: pages render as components', () => {
     const bang = f('web/src/App.tsx', '  return PAGES[path]!();', '  const el = Page!();');
     expect(at(pageCallCheck.run([bang]))).toEqual(['web/src/App.tsx:1', 'web/src/App.tsx:2']);
   });
+  it('T57 (C4-2): flags parenthesized lookups and calls through a page namespace', () => {
+    const calls = f('web/src/App.tsx', 'return (PAGES[path])();', 'return Pages.Check();', 'return (Page)();');
+    expect(at(pageCallCheck.run([calls]))).toEqual(['web/src/App.tsx:1', 'web/src/App.tsx:2', 'web/src/App.tsx:3']);
+    expect(pageCallCheck.run([f('web/src/A.tsx', 'factory(Page)();', 'helpers.Check();', 'Date.now();')])).toEqual([]);
+  });
   it('T57 (C4-3, X4-9): allows the built-in globals and a method in element={…}', () => {
     const fine = f('web/src/a.tsx', 'const id = Symbol();', 'const now = Date();', 'throw Error();', 'const o = Object();',
       '<Route element={views.Render()} />', '<Route element={<Page />} />');

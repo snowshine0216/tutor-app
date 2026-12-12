@@ -5,7 +5,10 @@ import { isTest, matchLines, type Check } from './types';
 // wherever it is: T56 found the pageFor revert written inside the helper passed when only element={…} was searched
 // (T56b). A member call (views.Render()) is a method, and the built-in globals are not pages (T57 C4-2, C4-3, X4-9).
 const GLOBALS = 'Symbol|Date|Error|TypeError|RangeError|Object|Array|String|Number|Boolean|BigInt|Map|Set|WeakMap|WeakSet|Promise|RegExp|Function|URLSearchParams|AbortController';
-const CALLED_COMPONENT = new RegExp(String.raw`(?<![\w.$])(?<!new\s+)(?!(?:${GLOBALS})\s*\()[A-Z]\w*(?:\[[^\]]*\])?\s*(?:\?\.|!)?\(\s*\)`);
+// Pages.Check is a component reference just like PAGES[path]. Ordinary object methods remain outside C4.
+const PAGE = String.raw`(?:Pages\.)?[A-Z]\w*(?:\[[^\]]*\])?`;
+const TARGET = String.raw`(?:${PAGE}|\(\s*${PAGE}\s*\))`;
+const CALLED_COMPONENT = new RegExp(String.raw`(?<![\w.$])(?<!new\s+)(?!(?:${GLOBALS})\s*\()${TARGET}\s*(?:\?\.|!)?\(\s*\)`);
 
 export const pageCallCheck: Check = {
   id: 'C4',
