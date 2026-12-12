@@ -1,6 +1,6 @@
-commit: 03b312c6800a1b13366dc67ca407392a5e4d04bf
+commit: 6655504ed902769cf482ffe8a7ad0d91e3774838
 dirty: false
-at: 2026-12-12T03:24:05.228Z
+at: 2026-12-12T04:32:59.809Z
 command: echo "== the stored synthetic grading replies, replayed and compared strictly (P3 review #2, #4)"; npm run -s eval -- grading --from qa/evals/baselines/grading-synthetic-replies.json >/dev/null 2>&1; R=$(ls -td qa/runs/*-eval-grading-synthetic-replay | head -1); npm run -s eval:compare -- $R/eval.json; echo "== practice: the 63737ad live run (stored replies; hint-answer after P3 review #11)"; npm run -s eval -- practice --from qa/evals/practice/live-20261212-63737ad-deepseek-low.replies.json 2>/dev/null | sed -n "/^| Kind/,/^\$/p"; echo "== practice: her app (table only)"; npm run -s eval -- practice --data /Users/snow/Documents/Repository/tutor-app/backend/data 2>/dev/null | sed -n "/^| Kind/,/^\$/p"
 exit: 0
 ---
@@ -15,6 +15,6 @@ eval:compare PASS (synthetic set, 2 model × effort)
 == practice: her app (table only)
 | Kind | Model | Effort | Runs | Clean | Findings |
 |---|---|---|---|---|---|
-| practice | deepseek-flash | low | 9 | 44.4% (4/9) | hint-answer 48 |
-| explain | deepseek-flash | low | 14 | 21.4% (3/14) | long-sentence 14, no-answer 8, sentences 6, answer-first 1 |
+| practice | deepseek-flash | low | 10 | 40.0% (4/10) | hint-answer 56 |
+| explain | deepseek-flash | low | 16 | 18.8% (3/16) | long-sentence 19, no-answer 9, sentences 7, answer-first 1 |
 
