@@ -40,6 +40,12 @@ const LinkPicker = ({ row, refresh }: Props) => {
 export const KnowledgeLinks = ({ row, refresh }: Props) => {
   const navigate = useNavigate();
   const [open, toggle] = useState(false);
+  const [failed, fail] = useState(false);
+  const choose = async (id: number, linked: boolean) => {
+    fail(false);
+    try { await setKnowledgeLink(row.id, id, linked); refresh(); }
+    catch { fail(true); }
+  };
   const links = row.links ?? [];
   return <div className="knowledge-links">
     {links.length > 0 && <b>关联知识点</b>}
@@ -51,8 +57,10 @@ export const KnowledgeLinks = ({ row, refresh }: Props) => {
       {(k.note || k.pitfalls) && <details><summary>熟悉的方法与易错点</summary>
         {k.note && <p>{k.note}</p>}{k.pitfalls && <p>易错点　{k.pitfalls}</p>}</details>}
     </div>)}
-    {row.suggestions?.map(k => <div key={k.id} className="row">建议关联 · {k.topic}
-      <button className="btn sm" onClick={() => toggle(true)}>查看建议</button></div>)}
+    {row.suggestions?.map(k => <div key={k.id} className="row">建议关联 · {k.topic.slice(0, 80)}
+      <button className="btn sm" onClick={() => void choose(k.id, true)}>确认关联</button>
+      <button className="btn sm" onClick={() => void choose(k.id, false)}>忽略</button></div>)}
+    {failed && <p role="alert">关联失败，请重试。</p>}
     <button className="btn sm" aria-expanded={open} onClick={() => toggle(!open)}>
       {open ? '收起关联' : links.length ? '修改关联' : '关联知识点'}
     </button>

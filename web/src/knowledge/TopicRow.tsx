@@ -9,7 +9,7 @@ export const TopicRow = ({ entry: k, selected, disabled, busy, toggle, edit, lea
   const [expanded, expand] = useState(false);
   const navigate = useNavigate();
   const { total, wrong, recent } = k.stats;
-  const hasMore = k.topic.length > 80 || k.note || k.pitfalls || recent.length;
+  const hasMore = k.topic.length > 20 || k.topic.includes('\n') || k.note || k.pitfalls || recent.length;
   return <article className={'topic-row' + (selected ? ' selected' : '')}>
     <div className="row topic-line">
       <label><input type="checkbox" checked={selected} disabled={disabled} onChange={toggle} aria-label={'选择 ' + k.topic.slice(0, 80)} />

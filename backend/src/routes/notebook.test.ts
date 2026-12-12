@@ -144,3 +144,53 @@ it('prioritizes case-insensitive teaching matches and bounds long prompts withou
     expect(listKnowledge(db).at(-1)?.note).toBe(data.note);
   } finally { db.close(); }
 });
+
+it('preserves manual learning dates on suggestions and rolls back invalid writes', async () => {
+  const { get, post, close } = await setup();
+  try {
+    const saved = (await post(record)).json();
+    expect((await post({ ...record, learnedOn: '2026-12-01', suggested: true })).json()).toEqual(saved);
+    expect((await post({ ...record, id: saved.id })).statusCode).toBe(200);
+    const changed = (await post({ ...record, id: saved.id, topic: '图形' })).json();
+    expect(changed.topic).toBe('图形');
+    await post(record);
+    expect((await post({ ...record, id: saved.id })).json()).toEqual({ code: 'duplicate' });
+    expect((await get()).total).toBe(2);
+  } finally { await close(); }
+});
+
+it('matches full question text despite spacing and picks only three recent examples', async () => {
+  const { get, post, close } = await setup();
+  try {
+    const { id } = (await post({ ...record, topic: 'Shapes   study' })).json();
+    const attempts = Array.from({ length: 5 }, (_, i) => ({ ...answer, question: ' shapes STUDY ', skill: '英语', right: i === 0 }));
+    await post({ attempts }, '/api/attempts');
+    const { stats } = (await get()).entries[0];
+    expect(stats).toMatchObject({ total: 5, wrong: 4 });
+    expect(stats.recent).toHaveLength(3);
+    await post({ ...record, topic: '英语 课堂' });
+    const row = (await get('/api/attempts')).rows[0];
+    expect(row.suggestions).toMatchObject([{ topic: '英语 课堂' }]);
+    expect((await get('/api/attempts?knowledgeId=' + id)).total).toBe(5);
+  } finally { await close(); }
+});
+
+it('uses the original answer date when creating a suggested entry and includes only related errors', async () => {
+  const { linkedMistakes } = await import('../memory/links');
+  const { saveKnowledge } = await import('../memory/knowledge');
+  const { saveAttempts, toAttempt } = await import('../memory/attempts');
+  const db = openDb(':memory:');
+  try {
+    const k = { ...record, subject: 'math' as const, note: '', state: 'review' as const };
+    saveKnowledge(db, k, true, Date.now());
+    expect(listKnowledge(db)[0].learnedOn).toEqual(record.learnedOn);
+    saveAttempts(db, [true, false, false, false, false].map((right, i) => toAttempt({
+      ...answer, subject: 'math', source: 'practice', right, err: right ? '' : 'concept', student: String(i),
+    }, new Date(1000 - i), String(i))));
+    expect(linkedMistakes(db, listKnowledge(db)).map(m => m.student)).toEqual(['1', '2', '3']);
+    db.exec("CREATE TRIGGER reject_update BEFORE UPDATE ON knowledge_details BEGIN SELECT RAISE(ABORT, 'test failure'); END;");
+    expect(() => saveKnowledge(db, { ...k, note: 'changed' }, false, 5)).toThrow('test failure');
+    expect(listKnowledge(db)[0].note).toBe('');
+    expect(db.isTransaction).toBe(false);
+  } finally { db.close(); }
+});

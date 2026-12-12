@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SUBJECTS, SUBJECT_LABELS, ERROR_LABELS } from '@tutor/shared';
 import { post, call, type AttemptRow } from '../api';
 import './management.css';
@@ -6,10 +6,12 @@ import './management.css';
 export const deleteAttempts = (ids: string[]) => post<{ deleted: number }>('/api/attempts/delete', { ids });
 export const AttemptEditor = ({ row, close, saved }: { row: AttemptRow; close: () => void; saved: () => void }) => {
   const [value, set] = useState(row), [busy, wait] = useState(false), [error, show] = useState('');
+  const editor = useRef<HTMLFormElement>(null);
+  useEffect(() => { editor.current?.scrollIntoView({ block: 'start' }); }, []);
   const field = (key: 'skill' | 'question' | 'student' | 'correct' | 'day', label: string, max: number) => <label>{label}
     {key === 'day' ? <input type="date" required value={value[key]} onChange={e => set({ ...value, [key]: e.target.value })} />
       : <textarea required={key === 'skill' || key === 'question'} rows={key === 'question' ? 3 : 2} maxLength={max} value={value[key]} onChange={e => set({ ...value, [key]: e.target.value })} />}</label>;
-  return <form className="attempt-editor" aria-label="编辑答题记录" onSubmit={async e => {
+  return <form ref={editor} className="attempt-editor" aria-label="编辑答题记录" onSubmit={async e => {
     e.preventDefault(); wait(true); show('');
     try {
       await call(`/api/attempts/${encodeURIComponent(row.id)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) });

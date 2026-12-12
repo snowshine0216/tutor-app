@@ -99,7 +99,7 @@ export const getSummary = (q: Readonly<Record<string, string>> = {}) => call<Lea
 // D34: paged lists
 export type Page<T> = { rows: T[]; total: number; page: number; size: number };
 export type AttemptRow = {
-  links?: Entry[]; suggestions?: Entry[];
+  links?: Entry[]; suggestions?: Pick<Entry, 'id' | 'topic'>[];
   id: string; ts: number; day: string; source: 'homework' | 'practice'; subject: SheetSubject; skill: string;
   question: string; student: string; correct: string; right: boolean; err: string;
 };

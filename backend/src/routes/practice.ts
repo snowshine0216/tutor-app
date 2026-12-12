@@ -30,7 +30,8 @@ export const practiceRoutes = (app: FastifyInstance, deps: AppDeps) => {
       if (!data.knowledgeIds) {
         const entry = data.knowledgeId ? listKnowledge(deps.db).find(k => k.id === data.knowledgeId && k.subject === data.subject) : undefined;
         if (data.knowledgeId && !entry) return reply.code(400).send({ code: 'bad_request' });
-        const set = await makePractice(brainDeps(deps, 'practice'), data);
+        const focus = entry && [entry.topic, entry.note, entry.pitfalls].filter(Boolean).join(' · ');
+        const set = await makePractice(brainDeps(deps, 'practice'), focus ? { ...data, focus } : data);
         return entry ? { ...set, items: set.items.map(item => ({ ...item, knowledgeId: entry.id, topic: entry.topic.split('\n')[0].slice(0, 80) })) } : set;
       }
       const ids = [...new Set(data.knowledgeIds)];
@@ -40,7 +41,7 @@ export const practiceRoutes = (app: FastifyInstance, deps: AppDeps) => {
         return reply.code(400).send({ code: 'bad_request', message: '请选择同一科目的知识点，题目数至少等于知识点数。' });
       }
       const selected = entries.filter(k => k !== undefined);
-      const mistakes = data.useMistakes ? ids.flatMap(id => linkedMistakes(deps.db, id).slice(0, 3).map(m => ({ ...m, knowledgeId: id }))) : [];
+      const mistakes = data.useMistakes ? linkedMistakes(deps.db, selected) : [];
       return await makeWorksheet(brainDeps(deps, 'practice'), selected, data, mistakes);
     } catch (e) { return unavailable(reply, e); }
   });

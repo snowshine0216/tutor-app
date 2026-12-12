@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LEARNING_STATES, SUBJECT_LABELS, SUBJECTS, type Entry, type Knowledge as RecordInput } from '@tutor/shared';
 import { ApiError, saveKnowledge } from '../api';
 import { stateLabels } from '../reading/knowledge';
@@ -26,6 +26,9 @@ export const Knowledge = () => {
   const [selected, select] = useState<Entry[]>([]);
   const [settings, configure] = useState(false);
   const editor = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (list.query.id) document.getElementById('review')?.scrollIntoView();
+  }, [list.query.id]);
   const chosen = (k: Entry) => selected.some(e => e.id === k.id);
   const available = (k: Entry) => !selected.length || (selected[0].subject === k.subject && selected.length < 50);
   const onPage = page?.entries ?? [];

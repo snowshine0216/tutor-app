@@ -41,7 +41,7 @@ export const saveKnowledge = (db: Db, k: Knowledge, suggested: boolean, now: num
         ON CONFLICT(subject,topic) DO UPDATE SET state=excluded.state, note=excluded.note, updated=excluded.updated
         WHERE ? = 0`).run(k.subject, k.topic, k.state, k.note, now, Number(suggested));
     }
-    if (!suggested) db.prepare(`UPDATE knowledge_details SET learnedOn=coalesce(?,learnedOn), pitfalls=coalesce(?,pitfalls)
+    if (!suggested || !existing) db.prepare(`UPDATE knowledge_details SET learnedOn=coalesce(?,learnedOn), pitfalls=coalesce(?,pitfalls)
       WHERE subject=? AND topic=?`).run(k.learnedOn ?? null, k.pitfalls ?? null, k.subject, k.topic);
     const saved = db.prepare(`SELECT ${columns} FROM ${joined} WHERE k.subject=? AND k.topic=?`).get(k.subject, k.topic) as Entry;
     db.exec('COMMIT');

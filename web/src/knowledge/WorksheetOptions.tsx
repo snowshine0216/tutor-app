@@ -21,7 +21,7 @@ export const WorksheetOptions = ({ entries, close }: { entries: Entry[]; close: 
   return <section className="worksheet-options" aria-label="生成练习单设置">
     <h3>生成练习单</h3>
     <p>已选择 {entries.length} 个知识点。每个知识点至少安排一道题。</p>
-    <ul>{entries.map(k => <li key={k.id}>{k.topic}</li>)}</ul>
+    <ul>{entries.map(k => <li key={k.id}>{k.topic.length > 80 ? k.topic.slice(0, 80) + '…' : k.topic}</li>)}</ul>
     <form onSubmit={e => {
       e.preventDefault();
       if (valid) navigate('/practice', { state: { subject: entries[0].subject, skill: '知识库综合练习', knowledgeIds: entries.map(k => k.id), count, difficulty, requirements, ...options } });
@@ -35,6 +35,7 @@ export const WorksheetOptions = ({ entries, close }: { entries: Entry[]; close: 
       <fieldset><legend>练习重点</legend>{(['usePitfalls', 'useMistakes', 'useMethods'] as const).map(key => <label key={key}><input type="checkbox" checked={options[key]} onChange={e => setOptions({ ...options, [key]: e.target.checked })} />{labels[key]}</label>)}</fieldset>
       <fieldset><legend>卷首内容</legend>{(['includeSummary', 'includeHints', 'includeExamples'] as const).map(key => <label key={key}><input type="checkbox" checked={options[key]} onChange={e => setOptions({ ...options, [key]: e.target.checked })} />{labels[key]}</label>)}</fieldset>
       <label className="worksheet-requirements">其他出题要求（可选）<textarea rows={4} maxLength={5000} value={requirements} onChange={e => setRequirements(e.target.value)} placeholder="例如：数字控制在20以内，最后三题增加难度。" /><small>{requirements.length} / 5000</small></label>
+      {count > 50 && <p role="alert">每张练习单最多 50 道题。</p>}
       {!sameSubject && <p role="alert">请选择同一科目的知识点。</p>}
       {count < entries.length && <p role="alert">题目数至少等于知识点数。</p>}
       <div className="row"><button type="button" className="btn" onClick={close}>取消</button><button className="btn pri" disabled={!valid}>生成练习单</button></div>
