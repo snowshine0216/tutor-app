@@ -35,6 +35,7 @@ const label = (k: number) => `q${k + 1}`;
 const droppedReason = (x: Raw): string => {
   const truth = truthOf(x.check as Check | undefined);
   if (truth !== null && !plausible(truth)) return `the formula gives ${truth}, not a Grade 1 answer`;
+  if (truth !== null && str(x.answer) === String(truth)) return 'answer does not solve the displayed exercise';
   return `answer ${str(x.answer)} ≠ calculator ${truth}`;
 };
 

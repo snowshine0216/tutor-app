@@ -340,3 +340,29 @@ describe('T55 mutation gaps: practice', () => {
     expect(fixItem({ level: 1, q_en: 'How many cats?', answer: '2' })?.q_zh).toBe('');
   });
 });
+
+
+describe('T57 X3-9: the practice answer also solves the exercise she sees', () => {
+  it.each([
+    ['9 + 9 = ___', { kind: 'arith', expr: '9+8' }, '17'],
+    ['9 ○ 6 + 4', { kind: 'compare', left: '9', right: '6+3' }, '='],
+    ['8 - □ = 4', { kind: 'arith', expr: '8-3' }, '5'],
+    ['□ + 2 = 4', { kind: 'arith', expr: '4-1' }, '3'],
+  ])('drops %s when the model check describes another exercise', (q_zh, check, answer) => {
+    expect(fixItem({ level: 1, q_zh, check, answer } as Parameters<typeof fixItem>[0])).toBeNull();
+  });
+  it.each([
+    ['9 + 9 = ___', { kind: 'arith', expr: '9+9' }, '18'],
+    ['8 - □ = 4', { kind: 'arith', expr: '8-4' }, '4'],
+    ['□ + 2 = 4', { kind: 'arith', expr: '4-2' }, '2'],
+    ['What number goes in the box? □ + 8 = 13', { kind: 'arith', expr: '13-8' }, '5'],
+    ['Question 1 9 + 9 = ?', { kind: 'arith', expr: '9+9' }, '18'],
+    ['（ ）＋２＝４', { kind: 'arith', expr: '4-2' }, '2'],
+    ['9 ○ 6 + 4', { kind: 'compare', left: '9', right: '6+4' }, '<'],
+  ])('keeps %s when the answer solves the shown exercise', (q_zh, check, answer) => {
+    expect(fixItem({ level: 1, q_zh, check, answer } as Parameters<typeof fixItem>[0])?.answer).toBe(answer);
+  });
+  it('checks both languages when both display an exercise', () => {
+    expect(fixItem({ level: 1, q_zh: '9 + 9 = ___', q_en: '9 + 8 = ___', check: { kind: 'arith', expr: '9+9' }, answer: '18' })).toBeNull();
+  });
+});

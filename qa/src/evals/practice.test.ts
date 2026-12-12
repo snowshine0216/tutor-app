@@ -93,3 +93,19 @@ describe('checkPractice: the deterministic checks of one practice set (docs/SPEC
     expect(checks(reply([...GOOD.slice(0, 5), item(6, '9+9', 18, { hint_en: '9 + 9 = 18' })]))).toEqual(['hint-answer']);
   });
 });
+
+
+describe('T57 X3-9/X3-10: practice eval reports a misleading check or hint', () => {
+  it('drops and reports a question whose displayed sum disagrees with its own check', () => {
+    const r = checkPractice(SRC, reply([...GOOD.slice(0, 5), item(6, '9+8', 17, { q_zh: '9 + 9 = ___' })]));
+    expect(r.items).toHaveLength(5);
+    expect(r.findings.map((f) => f.check).sort()).toEqual(['calculator', 'count']);
+    expect(r.findings.find((f) => f.check === 'calculator')?.detail).toMatch(/displayed/);
+  });
+  it.each(['一共是 ●●●●●。', '答案是五。'])(
+    'counts the leaked answer in %s and removes it from the usable item', (hint_zh) => {
+      const r = checkPractice(SRC, reply([...GOOD.slice(0, 5), item(6, '2+3', 5, { hint_zh })]));
+      expect(r.findings.map((f) => f.check)).toEqual(['hint-answer']);
+      expect(r.items[5]).not.toHaveProperty('hint_zh');
+    });
+});

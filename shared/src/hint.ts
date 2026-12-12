@@ -2,7 +2,9 @@
 // holds the answer (CLAUDE.md: guide step by step, never the answer at once). T53a found 25 of 36 practice hints did.
 // A hint gives the answer when it names it more often than the question does: in "□ + 2 = 4" (answer 2) the hint
 // "去掉 2 个" repeats an operand (T53c live run). A run of ● dots in the question is its number ("●●" is 2).
-// Chinese characters and words are not judged: 大 inside 大的数在左边 is no answer, and a lost good hint costs more.
+// Numeric Chinese notation is checked, while other Chinese words remain outside this deterministic guard.
+import { chineseToNum } from './numerals';
+
 const CMP = ['>', '<', '='];
 const CALCULATION = /\d+(?:[+\-−×÷]\d+)+=\d+/g;
 const squeeze = (s: string) => s.replace(/\s/g, '').replace(/＝/g, '=').replace(/＞/g, '>').replace(/＜/g, '<');
@@ -11,28 +13,36 @@ const count = (text: string, re: RegExp) => (text.match(new RegExp(re.source, `$
 const dotRuns = (question: string, n: number) => (question.match(/●+/g) ?? []).filter((run) => run.length === n).length;
 
 // "答案是 4" / "填 4" says the answer even when the question shows 4 as an operand (P3 review #11).
-const SAYS = (a: string) => new RegExp(`(?:答案是|答案为|得数是|结果是|就填|填上|填)\\s*${a}(?!\\d|\\.\\d)`);
+const SAYS = (a: string) => new RegExp(`(?:答案是|答案为|得数是|结果是|所以是|一共是|[□_]\\s*里是|就填|填上|填)\\s*${a}(?!\\d|\\.\\d)`);
 
 const numberGiven = (text: string, a: string, question: string) => {
   // "14." ends a sentence; "1.4" is a decimal; "第1步" numbers a step
   const re = new RegExp(`(?<!\\d|\\d\\.|第\\s*)${a}(?!\\d|\\.\\d)`);
-  return SAYS(a).test(text) || count(text, re) > count(question, re) + dotRuns(question, Number(a));
+  return SAYS(a).test(text) || count(text, re) + dotRuns(text, Number(a)) > count(question, re) + dotRuns(question, Number(a));
 };
 
 const signGiven = (text: string, a: string, question: string) => {
   const signs = (s: string) => squeeze(s).replace(CALCULATION, ''); // "5+3=8" is working, not the sign she must write
   const t = signs(text);
-  if (CMP.filter((c) => c !== a && c !== '=').some((c) => t.includes(c))) return false; // "用 > 还是 <？" names both
+  if (SAYS(escape(a)).test(t) || new RegExp(`(?:不是[^。！？]*[，,]是|所以是)${escape(a)}`).test(t)) return true;
+  const offersChoices = /还是|或是|或者/.test(t) || /\bor\b/i.test(text);
+  if (offersChoices && CMP.filter((c) => c !== a).some((c) => t.includes(c))) return false;
   return count(t, new RegExp(escape(a))) > count(signs(question), new RegExp(escape(a)));
 };
 
 // Full-width digits and signs (８, ＋) are the same characters to her (P3 review #11).
 const nfkc = (s: string) => s.normalize('NFKC');
+// Keep idioms such as 一共/比一比 and words such as 两边 intact. They do not name a numeric quantity.
+const numericText = (s: string) => s.replace(/[零〇一二两三四五六七八九十百]+/g, (word, at: number) => {
+  const after = s.slice(at + word.length);
+  if (word.length === 1 && /^[起样边共些般定直下看想试遍比数]/.test(after)) return word;
+  return String(chineseToNum(word));
+});
 
 export const givesAnswer = (rawText: string, rawAnswer: string, rawQuestion = ''): boolean => {
   const [text, a, question] = [nfkc(rawText), nfkc(rawAnswer).trim(), nfkc(rawQuestion)];
   if (!a || !text) return false;
-  if (/^\d+$/.test(a)) return numberGiven(text, a, question);
+  if (/^\d+$/.test(a)) return numberGiven(numericText(text), a, numericText(question));
   if (CMP.includes(a)) return signGiven(text, a, question);
   if (/^[A-Za-z][A-Za-z\s'-]*$/.test(a)) {
     const re = new RegExp(`\\b${escape(a)}\\b`, 'i');

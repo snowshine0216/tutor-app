@@ -68,3 +68,25 @@ describe('withoutAnswerHints (T53c, parent 2026-12-12): she never sees the answe
     expect(withoutAnswerHints({ answer: '14', q_zh: '7 + 7 = □', q_en: '7 + 7 = □', hint_en: 'So it is 14.' })).not.toHaveProperty('hint_en');
   });
 });
+
+
+describe('T57 X3-10/C3-3: the answer has the same meaning in other hint spellings', () => {
+  it.each([
+    ['一共是 ●●●●●。', '5', '2 + 3 = □'],
+    ['答案是十三。', '13', '8 + 5 = □'],
+    ['答案是两。', '2', '□ + 2 = 4'],
+    ['□ 里是 4。', '4', '8 - □ = 4'],
+    ['不是 >，是 <。', '<', '9 ○ 10'],
+    ['填 >，别填 <。', '>', '8 ○ 3 + 3'],
+    ['所以是四。', '4', '8 - □ = 4'],
+  ])('detects %s', (hint, answer, question) => expect(givesAnswer(hint, answer, question)).toBe(true));
+  it.each([
+    ['用 > 还是 <？比一比。', '<', '9 ○ 10'],
+    ['Use > or <. Compare the two sides.', '<', '9 ○ 10'],
+    ['两边一样多吗？比一比。', '2', '8 - 6 = □'],
+    ['先数一数，再想一想。', '1', '4 - 3 = □'],
+    ['一共四个，去掉两个，还剩几个？', '2', '□ + 2 = 4'],
+    ['第一步：先看个位。', '1', '9 + 2 = □'],
+    ['看看 ●● 和 ●●● 哪组多？', '2', '●● 与 ●●● 比一比'],
+  ])('keeps useful guidance %s', (hint, answer, question) => expect(givesAnswer(hint, answer, question)).toBe(false));
+});
