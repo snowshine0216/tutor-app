@@ -1,5 +1,5 @@
 // Pure practice flow (SPEC §4.2): instant check by shared/verify, hint after the 1st miss, answer after the 2nd.
-import { isHelpQuestion, rightAnswer, type PracticeItem, type Subject } from '@tutor/shared';
+import { answerKeyMatch, isHelpQuestion, rightAnswer, type PracticeItem, type Subject } from '@tutor/shared';
 
 export type Lang = 'zh' | 'en';
 export type { Subject } from '@tutor/shared';
@@ -14,10 +14,12 @@ const withRes = (res: PState['res'], i: number, v: boolean) =>
 export const judge = (s: PState, items: readonly PracticeItem[], value: string): { state: PState; outcome: Outcome } => {
   const it = items[s.i];
   if (!it || s.answered || !value.trim()) return { state: s, outcome: 'blank' };
+  if (isHelpQuestion(value) && !it.choices.includes(value.trim()) && !answerKeyMatch(value, it.answer)) {
+    return { state: s, outcome: 'help' };
+  }
   if (rightAnswer(it, value)) {
     return { state: { ...s, res: withRes(s.res, s.i, s.res[s.i] === undefined), answered: true }, outcome: 'right' };
   }
-  if (!it.choices.includes(value.trim()) && isHelpQuestion(value)) return { state: s, outcome: 'help' };
   const tries = s.tries + 1;
   const res = withRes(s.res, s.i, false);
   return tries < 2

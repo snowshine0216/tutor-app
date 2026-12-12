@@ -183,3 +183,11 @@ it('a voice tool call without an answer consumes no practice tries or accuracy',
   await h.tools.run([call('record_attempt', { source: 'practice', id: 1, answer: '5' })]);
   expect(h.saved.flat()).toEqual([expect.objectContaining({ right: true })]);
 });
+
+it('does not score spoken help containing the numerical answer', async () => {
+  const h = harness();
+  await h.tools.run([call('make_practice', { skill: '加法' })]);
+  const [r] = await h.tools.run([call('record_attempt', { source: 'practice', id: 1, answer: '为什么是5？' })]);
+  expect(r.output).toMatchObject({ not_an_answer: true });
+  expect(h.saved).toEqual([]);
+});

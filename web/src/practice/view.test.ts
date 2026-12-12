@@ -73,3 +73,6 @@ it('asking for help never consumes a typed practice try or changes first-try acc
   const questionAnswer = item({ answer: 'How are you?', check: { kind: 'none' } });
   expect(judge(initial, [questionAnswer], 'How are you?').outcome).toBe('right');
 });
+it('does not score an explanation request that mentions the numerical answer', () => {
+  expect(judge(start(), set, '为什么是13？').outcome).toBe('help');
+});
