@@ -216,3 +216,64 @@ code before fixing; each fix has a test that failed first.
 Tests the reviewer named as passing with a wrong implementation now have the missing cases: the exact-gate boundary,
 null verdicts in agreement, a renumbered cut-off guess, replay vs live widening, a partial run, `eval:` evidence that is
 any file, and more than six questions.
+
+## T54 (2026-12-12): the reviewer brief, and three Codex rounds on its own script
+
+`npm run review:codex` sends the brief (`qa/prompts/review.md`) with the range's task entries, evidence, verify report,
+CLAUDE.md rules and diff to `codex exec` in an empty temp folder. Its first job was reviewing itself: three rounds on
+`ae3e3ef...HEAD`, saved verbatim in `qa/reviews/T54-codex.md`, `-r2.md` and `-r3.md` (each about 35–40 k Codex tokens). Every
+fix has a test that failed first. CLI-level tests run the real script on throwaway repos with a stub codex that
+records whether it was called and what it was sent.
+
+The lesson of round 1: I screened one diff and then sent different bytes (renames collapsed, context lines unscreened,
+whole files added afterwards). The fix that closed the class: screen the final prompt itself (`promptRefusals`), and make
+the screened and the sent diff the same command.
+
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| 1 | P0 | A tracked `.env` renamed to `notes.txt` was screened as a rename, sent as an addition | **Fixed**: `--no-renames` everywhere; the `.env` side is refused by path (CLI test with a key-free `.env`, so the path rule alone must catch it) |
+| 2 | P0 | A key in an unchanged context line was not screened but was sent | **Fixed**: every diff line is screened |
+| 3 | P0 | The brief (working tree), rules and evidence went into the prompt unscreened | **Fixed**: `promptRefusals` over the final prompt; the brief is the one committed at HEAD |
+| 4 | P0 | `"OPENAI_API_KEY": "sk-proj-…"` and `data:image/jp2` passed both matchers | **Fixed** in `guard.ts` (pre-commit gets it too) |
+| 5 | P1 | Git's quoted display names were read as paths | **Fixed**: `-z`, `core.quotePath=false` |
+| 6 | P1 | `Binary files … differ` and NUL bytes in a text-forced hunk passed | **Fixed**: a binary file that is not a listed synthetic fixture, and any NUL, refuses the range |
+| 7 | P0 | A cut-off git output (ENOBUFS) would be screened as if whole | **Fixed**: `checked()` throws unless git exited 0 |
+| 8 | P1 | A file literally named `*.json` pulled the withheld lockfile in as a pathspec | **Fixed**: `--literal-pathspecs` |
+| 9 | P1 | Task entries were looked up in the working tree, not the reviewed head | **Fixed**: `git ls-tree` at head |
+| 10 | P0→P2 | `--out` through a symlink would overwrite its target | **Fixed** (refused). Severity overstated: nothing creates such a link |
+
+Round 2 (on the round-1 fixes):
+
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| 1 | P0 | `data:image/png;name=x;base64,` passed | **Fixed**: parameters allowed in the matcher |
+| 2 | P0 | Lowercase `"api_key": "<opaque>"` passed | **Fixed**: `QUOTED_KEY` (quoted value, so `token = makeToken()` stays allowed) |
+| 3 | P1 | Any media under a synthetic folder was trusted by its folder (R28 again) | **Fixed**: listed with its sha256 in the folder's MANIFEST at the reviewed head |
+| 4 | P1 | `diff.noprefix=true` hid a binary notice | **Fixed**: `--src-prefix=a/ --dst-prefix=b/` |
+| 5 | P1 | A reply moved out of `qa/evals/` was sent; `npm-shrinkwrap.json` was sent | **Fixed**: `*.replies.json` anywhere and every lockfile withheld (moves: round 3 #5) |
+| 6 | P1 | A blank line inside a task entry cut off its Accept line | **Fixed** |
+| 7 | P0 | A refusal message could print the key it found (in a file name) | **Fixed**: messages are redacted |
+| 8 | P0 | The save wrote through a hard link; a symlink swapped in during the run was followed | **Fixed**: temp file + rename |
+| 9 | P1 | `qa/reviews/archive → qa/reviews-copy` passed the prefix check | **Fixed**: `reviews + sep` |
+
+Round 3:
+
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| 1 | P0 | YAML `api_key: <unquoted opaque>` passed | **Fixed**: `BARE_KEY` (letters and digits, ≥ 20, not followed by `(`) |
+| 2 | P0 | A percent-encoded data URL (`%69VBOR…`) passed | **Rejected**: deliberate evasion, not an accident. Every committed line already passed the same matchers at pre-commit; this screen is a backstop for mistakes, and an encoding race has no end |
+| 3 | P1 | An unlisted old blob replaced by a listed synthetic one passed | **Rejected**: no bytes of either blob are sent (binary notice only), and the old blob is already in the base history |
+| 4 | P1 | Invalid UTF-8 without NUL, shown as a text hunk, passed | **Fixed**: U+FFFD in the diff refuses the range |
+| 5 | P1 | A log moved out of `qa/evidence/logs/` was sent under its new name | **Fixed**: a path renamed (git -M) from a withheld path stays withheld |
+| 6 | P1 | A task named by a commit with no entry read as "no task named" | **Fixed**: named as missing |
+| 7 | P1 | The output folder could be swapped while Codex ran | **Fixed**: checked again right before the save (a stub swaps it mid-run in the test) |
+
+Tests the reviewers named as passing with a wrong implementation now have the missing cases: the renamed `.env`
+without a key, the evidence YAML body in the prompt, a literal `*.json` at the root (my first version of that test
+put it under `cfg/`, where it could never match the lockfile, and so passed on the broken code), hard links, and a
+mid-run swap.
+
+Each round found narrower holes: round 1 had the design flaw, round 3 had encodings. I stopped after round 3. The
+residual risk is written in `qa/README.md`: Codex's read-only sandbox can still read the disk, so the brief is what
+keeps it off the repository, and the screen is a pattern backstop behind pre-commit, not proof that nothing private
+can pass.
