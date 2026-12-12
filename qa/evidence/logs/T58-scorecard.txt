@@ -1,0 +1,7 @@
+commit: f8395ff430f93311e6c3a457d58400f56e5cc6d7
+dirty: false
+at: 2026-12-12T10:38:39.086Z
+command: npm run -s scorecard -- --check
+exit: 0
+---
+docs/qa/scorecard.md matches 36 tasks and 137 review observations.
