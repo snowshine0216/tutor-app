@@ -1,0 +1,31 @@
+task: T54
+acs:
+  - id: AC1
+    text: "review:codex refuses the whole range, sending nothing, when it changes a non-synthetic photo, recording or PDF, the DB or backend/data, .env, binary bytes, a pasted image or a key-like line (redaction refusal)"
+    kind: unit
+    evidence:
+      - "test: qa/src/review-codex.test.ts :: refuses an image, audio or PDF outside the synthetic folders (%s)"
+      - "test: qa/src/review-codex.test.ts :: refuses the DB or anything in backend/data (%s)"
+      - "test: qa/src/review-codex.test.ts :: refuses .env but not .env.example"
+      - "test: qa/src/review-codex.test.ts :: refuses binary bytes and a pasted image in the diff text"
+      - "test: qa/src/review-codex.test.ts :: refuses a line that looks like a real key, added or removed"
+      - "test: qa/src/review-codex.test.ts :: passes a diff of code and synthetic fixtures"
+  - id: AC2
+    text: "the prompt is the brief (qa/prompts/review.md) plus the range, project rules, task entries, evidence files, verify report, withheld paths and diff, never the builder's summary; recorded replies, logs and lockfiles are named, not sent; the brief requires 'tests that would pass with a wrong implementation'"
+    kind: unit
+    evidence:
+      - "test: qa/src/review-codex.test.ts :: puts the brief first and every input under its own heading"
+      - "test: qa/src/review-codex.test.ts :: says so when no task is named"
+      - "test: qa/src/review-codex.test.ts :: isSentToReviewer"
+      - "test: qa/src/review-codex.test.ts :: cuts one task out of a todo list"
+      - "test: qa/src/review-codex.test.ts :: keeps the review inside qa/reviews/"
+      - "test: qa/src/review-codex.test.ts :: refuses to save an empty reply as a review"
+  - id: AC3
+    text: "one real Codex review of T54's own commits saved, each finding fixed or rejected with a reason"
+    kind: review
+    evidence:
+      - "review: qa/reviews/T54-codex.md"
+  - id: H1
+    text: "the parent reviews the brief (qa/prompts/review.md) and what review:codex refuses or withholds (harness: qa/src/review-codex*.ts, guard.ts exports)"
+    kind: human
+    evidence: []
