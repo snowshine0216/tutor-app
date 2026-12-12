@@ -6,7 +6,7 @@ import { fakeProvider } from '../brain/fake';
 import type { AppDeps } from '../deps';
 
 const reply = JSON.stringify({ items: [1, 2, 3, 4, 5, 6].map((l) => ({
-  level: l, q_zh: `9 + ${l} = ?`, q_en: '', answer: String(9 + l), check: { kind: 'arith', expr: `9+${l}` }, choices: [],
+  level: l, q_zh: l % 3 === 1 ? `9 + ${l} = ?` : l % 3 === 2 ? `□ + 1 = ${10 + l}` : `小猫有9条鱼，又得到${l}条，一共有几条？`, q_en: '', answer: String(9 + l), check: { kind: 'arith', expr: `9+${l}` }, choices: [],
 })) });
 
 const setup = (provider: ReturnType<typeof fakeProvider> | null) => {

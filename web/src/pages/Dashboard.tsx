@@ -7,6 +7,8 @@ import { ATTEMPT_KEYS, attemptFields, historyParams, summaryParams } from '../li
 import { pageOf, toSearch } from '../list/query';
 import { useListQuery } from '../list/useListQuery';
 import { History } from '../dashboard/History';
+import { PracticeSelection } from '../dashboard/PracticeSelection';
+import { practiceForSelection, toggleMistake } from '../dashboard/selection';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -27,6 +29,7 @@ const useFetched = <T,>(load: () => Promise<T>, key: string) => {
 export const Dashboard = () => {
   const list = useListQuery(ATTEMPT_KEYS);
   const navigate = useNavigate();
+  const [selected, setSelected] = useState<AttemptRow[]>([]);
   const sq = summaryParams(list.query), hq = historyParams(list.query);
   const summary = useFetched<LearnerSummary>(() => getSummary(sq), toSearch(sq));
   const history = useFetched<Page<AttemptRow>>(() => getAttempts(hq), toSearch(hq));
@@ -48,6 +51,10 @@ export const Dashboard = () => {
     <section className="card dash">
       {head}
       <Filters fields={attemptFields(s.bySkill.map((r) => r.skill), list.query.skill)} query={list.query} onChange={list.change} onClear={list.clear} />
+      <PracticeSelection selected={selected} clear={() => setSelected([])} practise={() => {
+        const source = practiceForSelection(selected);
+        if (source) navigate('/practice', { state: source });
+      }} />
       <div className="kpis">
         {kpis.map(([v, l]) => <div key={l} className="kpi"><b className={v.length > 6 ? 'long' : undefined}>{v}</b><span>{l}</span></div>)}
       </div>
@@ -68,7 +75,7 @@ export const Dashboard = () => {
         </div>
         <div>
           <h3>答题记录</h3>
-          {h && h.rows.length ? <History rows={h.rows} /> : <p className="note">没有符合条件的记录。</p>}
+          {h && h.rows.length ? <History rows={h.rows} selected={selected} toggle={(row) => setSelected((rows) => toggleMistake(rows, row))} /> : <p className="note">没有符合条件的记录。</p>}
           {h && <Pager page={pageOf(list.query)} size={h.size} total={h.total} onPage={list.page} />}
         </div>
       </div>

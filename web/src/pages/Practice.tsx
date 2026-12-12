@@ -12,7 +12,7 @@ import { PrintSheet } from '../practice/PrintSheet';
 import { buildSheet } from '../practice/sheet';
 import { firstTryScore, hintOf, isDone, judge, next, practiceAttempt, praise, qText, start, type Lang } from '../practice/view';
 
-type Source = { subject: Subject; skill: string; question?: string; student?: string; correct?: string; mistakes?: Mistake[] };
+type Source = { subject: Subject; skill: string; question?: string; student?: string; correct?: string; mistakes?: Mistake[]; focus?: string };
 
 export const Practice = () => {
   const tutor = useTutor();
@@ -96,6 +96,7 @@ export const Practice = () => {
           <h2>{set?.skill ?? src?.skill ?? t(lang, 'practiceSkill')}</h2>
           {src?.mistakes?.length ? <p className="note">{t(lang, 'fromSheet', { n: src.mistakes.length })}</p>
             : src?.question && <p className="note">{t(lang, 'fromMistake')}{src.question}</p>}
+          {src?.focus && <p className="note">学习主题 · {src.focus}</p>}
         </div>
         {set && src && (
           <div className="row">

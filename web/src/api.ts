@@ -74,8 +74,8 @@ export const explainItems = (b: { worksheetId: string; subject: GradeResult['sub
 
 export type PracticeSet = { setId: string; subject: SheetSubject; skill: string; items: import('@tutor/shared').PracticeItem[]; tip?: import('@tutor/shared').Tip | null; model: string };
 export const makePractice = (b: {
-  subject: SheetSubject; skill: string; question?: string; student?: string; correct?: string;
-  mistakes?: Array<{ question: string; student: string; correct: string }>;
+  subject: SheetSubject; skill: string; question?: string; student?: string; correct?: string; focus?: string;
+  mistakes?: Array<{ question: string; student?: string; correct?: string }>;
 }) =>
   post<PracticeSet>('/api/practice', b);
 

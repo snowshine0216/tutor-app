@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { SUBJECTS } from '@tutor/shared';
+import { SUBJECTS, TRANSFER_VARIANTS } from '@tutor/shared';
 import type { AppDeps } from '../deps';
 import { newId } from '../brain/call';
 import { listAttempts, saveAttempts, toAttempt } from '../memory/attempts';
@@ -17,6 +17,7 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const summaryQuery = z.object({ from: day.optional(), to: day.optional(), subject: z.enum(SUBJECTS).optional() });
 const historyQuery = summaryQuery.extend({
   source: z.enum(['homework', 'practice']).optional(), result: z.enum(['right', 'wrong']).optional(), skill: z.string().max(80).optional(),
+  variant: z.enum(TRANSFER_VARIANTS).optional(),
   page: z.coerce.number().int().min(1).default(1), size: z.coerce.number().int().min(1).max(100).default(20),
 });
 const body = z.object({ attempts: z.array(attempt).min(1).max(50) });

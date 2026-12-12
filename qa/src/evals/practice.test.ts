@@ -3,7 +3,7 @@ import { checkPractice, rangeCap, type PracticeSource } from './practice';
 
 const item = (level: number, expr: string, answer: string | number, over: Record<string, unknown> = {}) =>
   ({ level, q_zh: `第${level}题 ${expr} = ___`, q_en: '', answer, check: { kind: 'arith', expr }, choices: [], hint_zh: '先数一数。', ...over });
-const GOOD = [item(1, '9+2', 11), item(2, '8+3', 11), item(3, '7+5', 12), item(4, '9+6', 15), item(5, '8+7', 15), item(6, '9+9', 18)];
+const GOOD = [item(1, '9+2', 11), item(2, '8+3', 11, { q_zh: '□ + 3 = 14' }), item(3, '7+5', 12, { q_zh: '7 + □ = 19' }), item(4, '9+6', 15, { q_zh: '从9开始，向前走6步，现在到了几？' }), item(5, '8+7', 15, { q_zh: '小猫有8条鱼，又得到7条，一共有几条鱼？' }), item(6, '9+9', 18)];
 const TIP = { zh: '凑十法：先凑成 10。', examples: ['9 + 4 → 9 + 1 = 10，10 + 3 = 13'], mistake: '9 + 4 = 12 忘了加 3' };
 const reply = (items: unknown[], tip: unknown = TIP) => JSON.stringify({ tip, items });
 const SRC: PracticeSource = { subject: 'math', skill: '20以内的进位加法' };
@@ -14,6 +14,10 @@ describe('checkPractice: the deterministic checks of one practice set (docs/SPEC
     const r = checkPractice(SRC, reply(GOOD));
     expect(r.items).toHaveLength(6);
     expect(r.findings).toEqual([]);
+  });
+  it('flags six number-swapped templates even when every answer is correct', () => {
+    const repeated = [item(1, '9+2', 11), item(2, '8+3', 11), item(3, '7+5', 12), item(4, '9+6', 15), item(5, '8+7', 15), item(6, '9+9', 18)];
+    expect(checks(reply(repeated))).toEqual(['diversity', 'diversity']);
   });
 
   it('a reply that is not JSON is one finding, not a crash', () => {
@@ -64,7 +68,7 @@ describe('checkPractice: the deterministic checks of one practice set (docs/SPEC
 
   it('skill: most questions of an addition, subtraction or comparison skill use its operation', () => {
     const minus = GOOD.map((x, k) => (k < 3 ? item(x.level, '15-6', 9) : x));
-    expect(checks(reply(minus))).toEqual(['skill']);
+    expect(checks(reply(minus))).toEqual(['skill', 'diversity']);
     expect(checks(reply(GOOD), { subject: 'math', skill: '20以内的退位减法' })).toEqual(['skill']);
   });
 
@@ -81,8 +85,8 @@ describe('checkPractice: the deterministic checks of one practice set (docs/SPEC
     const en = (choices: string[]) => ({ level: 1, q_zh: '红色', q_en: 'Which is red?', answer: 'red', choices });
     const src: PracticeSource = { subject: 'english', skill: '颜色 Colours' };
     const six = (x: object) => [1, 2, 3, 4, 5, 6].map((level) => ({ ...x, level, q_en: `Q${level}` }));
-    expect(checks(reply(six(en(['red', 'blue', 'green']))), src)).toEqual([]);
-    expect(checks(reply(six(en(['blue', 'green']))), src)).toEqual(Array(6).fill('choices'));
+    expect(checks(reply(six(en(['red', 'blue', 'green']))), src)).toEqual(['diversity', 'diversity']);
+    expect(checks(reply(six(en(['blue', 'green']))), src)).toEqual(['diversity', 'diversity', ...Array(6).fill('choices')]);
   });
 
   it('a hint shown after a wrong answer must not give the answer away', () => {

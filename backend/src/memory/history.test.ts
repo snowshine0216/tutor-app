@@ -15,6 +15,10 @@ const list = [
 ];
 
 describe('filterAttempts (pure, D34)', () => {
+  it('filters the question variant before paging', () => {
+    const transfer = [a({ skill: '移多补少', question: '小明有10个，小红有4个，给几个两人一样多？' }), a({ skill: '移多补少', question: '小明给小红3个后两人一样多，原来相差多少个？' })];
+    expect(attemptHistory(transfer, { variant: '求原来相差' }, { page: 1, size: 1 }).rows.map((x) => x.question)).toEqual([transfer[1].question]);
+  });
   it('filters by day range (inclusive), subject, source, result and skill', () => {
     const q = (f: Parameters<typeof filterAttempts>[1]) => filterAttempts(list, f).map((x) => x.ts);
     expect(q({})).toEqual([1, 2, 3, 4]);

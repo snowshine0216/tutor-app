@@ -41,7 +41,7 @@ Return ONLY JSON: {"items":[{"i":0,${fields}}]} with one entry per item, same i.
 
 export type Mistake = { question: string; student?: string; correct?: string };
 export type PracticeSource = {
-  subject: Subject; skill: string; question?: string; student?: string; correct?: string; mistakes?: Mistake[];
+  subject: Subject; skill: string; question?: string; student?: string; correct?: string; mistakes?: Mistake[]; focus?: string;
 };
 
 const mistakesOf = (src: PracticeSource): Mistake[] =>
@@ -57,6 +57,10 @@ const mistakeLine = (ms: Mistake[]) => {
 
 export const practicePrompt = (src: PracticeSource) => `Make 6 practice questions for a Grade 1 child (Chinese 人教版 curriculum). Subject: ${src.subject}. Skill: ${src.skill}.
 ${mistakeLine(mistakesOf(src))}
+${src.focus ? `Practice topic supplied by the learner or parent: ${JSON.stringify(src.focus)}. This is a learning topic, not evidence of an incorrect answer.` : ''}
+Plan six genuinely varied tasks. Use at least three task forms, with at most two questions sharing a stem after numbers are removed. Changing only numbers or names does not add variety. Mix a direct question, a missing part, a picture or grouping task, a short story, and a choice or explanation of a next step, while keeping one checkable answer per item. Preserve the target skill and Grade 1 methods.
+For 移多补少, include at least three different unknowns: how many to move to make equal, the original difference given how many moved, the remaining difference after moving, an original quantity, or each final quantity. A transfer changes both groups. Related variants of selected mistakes should appear, with both familiar and new contexts. Do not repeat the same give-some-to-make-equal story six times.
+For English vocabulary, use the target words across different tasks such as a short situation, a word meaning, a sentence blank and choosing the opposite. Keep each question answerable from its printed text.
 Levels 1-2 easier (smaller numbers, or dots like ●●● as picture help), levels 3-4 the same difficulty, levels 5-6 a bit harder or a very short word problem with animals.
 Return ONLY JSON: {"tip":{"zh":"one short method line in Chinese a 7-year-old understands","examples":["1-2 worked examples, e.g. 9 + 4 → 9 + 1 = 10，10 + 3 = 13"],"mistake":"one common wrong answer and why, e.g. 9 + 4 = 12 忘了把 3 加上"},"items":[{"level":1,"q_zh":"question in Simplified Chinese","q_en":"question in simple English","answer":"...","check":{...},"choices":[],"hint_zh":"one short question in Chinese that points to the next step, never the answer","hint_en":"the same hint in simple English"}]}
 ${CHECK_SPEC}

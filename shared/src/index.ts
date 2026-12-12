@@ -9,3 +9,4 @@ export * from './items';
 export * from './hint';
 export * from './lab-rows';
 export * from './learning';
+export * from './practice-diversity';
