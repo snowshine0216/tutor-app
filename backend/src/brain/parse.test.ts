@@ -89,3 +89,39 @@ describe('parseGrade: parts, equation checks and skipped questions', () => {
     expect(parseGrade(JSON.stringify({ subject: 'math', title: 't', items: [] })).skipped).toEqual([]);
   });
 });
+
+// T55: cases the mutation run (Stryker) showed no test pinned down.
+describe('T55 mutation gaps: reading a model reply', () => {
+  const one = (over: Record<string, unknown>) =>
+    parseGrade(JSON.stringify({ subject: 'math', title: 't', items: [{ n: 1, question: 'q', student_answer: '1', correct_answer: '1', is_correct: true, ...over }] })).items[0]!;
+
+  it('extractJson names the problem when there is no object, or the braces are the wrong way round', () => {
+    expect(() => extractJson('sorry')).toThrow('No JSON object in model reply');
+    expect(() => extractJson('} then {')).toThrow('No JSON object in model reply');
+  });
+  it('a null or missing text field is empty, never the word "null" or "undefined"', () => {
+    expect(one({ student_answer: null }).student_answer).toBe('');
+    expect(one({ student_answer: undefined }).student_answer).toBe('');
+  });
+  it('a null or missing optional field stays absent', () => {
+    const it0 = one({ explain_zh: null, skill: undefined });
+    expect(it0.explain_zh).toBeUndefined();
+    expect(it0.skill).toBeUndefined();
+  });
+  it('is_correct " True " (string, any case, padded) is true', () => {
+    expect(one({ is_correct: ' True ' }).is_correct).toBe(true);
+  });
+  it('error_type "none", null or missing is empty; a real type is kept', () => {
+    expect(one({ error_type: 'none' }).error_type).toBe('');
+    expect(one({ error_type: null }).error_type).toBe('');
+    expect(one({}).error_type).toBe('');
+    expect(one({ error_type: 'concept' }).error_type).toBe('concept');
+  });
+  it('a malformed check falls back to exactly { kind: "none" }', () => {
+    expect(one({ check: { kind: 'weird' } }).check).toEqual({ kind: 'none' });
+  });
+  it('a skipped field that is not a list reads as no skipped questions', () => {
+    const r = parseGrade(JSON.stringify({ subject: 'math', title: 't', skipped: 'q3 cut off', items: [] }));
+    expect(r.skipped).toEqual([]);
+  });
+});

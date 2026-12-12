@@ -1,0 +1,37 @@
+{
+  "$schema": "../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": {
+    "dir": "backend"
+  },
+  "mutate": [
+    "backend/src/brain/parse.ts"
+  ],
+  "ignorePatterns": [
+    "/*",
+    "!/backend",
+    "!/shared",
+    "!/tsconfig.base.json",
+    "!/package.json",
+    "/backend/data"
+  ],
+  "coverageAnalysis": "perTest",
+  "reporters": [
+    "clear-text",
+    "json"
+  ],
+  "jsonReporter": {
+    "fileName": "qa/runs/mutation/backend.json"
+  },
+  "thresholds": {
+    "high": 90,
+    "low": 85,
+    "break": null
+  },
+  "tempDirName": ".stryker-tmp",
+  "clearTextReporter": {
+    "reportMutants": false,
+    "reportTests": false
+  },
+  "logLevel": "warn"
+}

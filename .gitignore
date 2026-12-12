@@ -12,3 +12,5 @@ backend/data/
 !qa/fixtures/audio/*.wav
 qa/runs/
 .vitest-results.json
+# Stryker sandboxes (npm run mutate)
+.stryker-tmp/

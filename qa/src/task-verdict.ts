@@ -3,7 +3,9 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import { judge, type EvidenceFile, type RunReport, type TestRow, type Verdict } from './evidence';
+import { readdirSync } from 'node:fs';
+import { acceptKinds, judge, type EvidenceFile, type RunReport, type TestRow, type Verdict } from './evidence';
+import { taskBlock } from './review-codex';
 import { diffLines } from './hooks/staged';
 import { taskCommits } from './task-window';
 
@@ -46,9 +48,14 @@ export const taskVerdict = (root: string, task: string): TaskVerdict | undefined
   const codeDiffs = ranges.map(([from, to]) => diffLines(run('diff', '-U0', '--no-color', '--no-ext-diff', from, to, '--', '*.ts', '*.tsx').stdout));
   const changedSince = (sha: string) => (run('merge-base', '--is-ancestor', sha, 'HEAD').status === 0 ? lines(git('diff', '--name-only', sha, 'HEAD')) : undefined);
 
+  const todoDir = join(root, 'tasks');
+  const entry = (existsSync(todoDir) ? readdirSync(todoDir) : []).filter((f) => f.endsWith('.md'))
+    .map((f) => taskBlock(readFileSync(join(todoDir, f), 'utf8'), task)).find(Boolean);
+  const todo = { found: entry !== undefined, kinds: entry ? acceptKinds(entry) : [] };
+
   const verdict = judge({
     file, headSha: git('rev-parse', 'HEAD'), treeClean: git('status', '--porcelain') === '', report, tests,
-    taskPaths, taskLines: codeDiffs.flatMap((d) => [...d.added, ...d.removed]), changedSince, read,
+    taskPaths, taskLines: codeDiffs.flatMap((d) => [...d.added, ...d.removed]), changedSince, read, todo,
   });
   return { file, verdict, report, reportFile, tests, since };
 };

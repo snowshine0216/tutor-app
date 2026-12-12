@@ -1,0 +1,35 @@
+{
+  "$schema": "../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": {
+    "dir": "shared"
+  },
+  "mutate": [
+    "shared/src/verify.ts"
+  ],
+  "ignorePatterns": [
+    "/*",
+    "!/shared",
+    "!/tsconfig.base.json",
+    "!/package.json"
+  ],
+  "coverageAnalysis": "perTest",
+  "reporters": [
+    "clear-text",
+    "json"
+  ],
+  "jsonReporter": {
+    "fileName": "qa/runs/mutation/shared.json"
+  },
+  "thresholds": {
+    "high": 90,
+    "low": 85,
+    "break": 85
+  },
+  "tempDirName": ".stryker-tmp",
+  "clearTextReporter": {
+    "reportMutants": false,
+    "reportTests": false
+  },
+  "logLevel": "warn"
+}

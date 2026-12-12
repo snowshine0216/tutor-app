@@ -19,6 +19,8 @@ export type JudgeInput = {
   taskLines: readonly DiffLine[];
   /** Paths changed between a commit and HEAD; undefined if the commit is not in HEAD's history. */
   changedSince: (sha: string) => readonly string[] | undefined;
+  /** The task's todo entry: found, and the proof kinds its Accept lines name (T55, P1 review #2 rest). */
+  todo: { found: boolean; kinds: readonly Kind[] };
   read: (path: string) => string | undefined;
 };
 /** forParent: human ACs still waiting; signed: human ACs the parent signed off ("parent: <date> <what they saw>"). */
@@ -155,10 +157,26 @@ const harnessRule = (i: JudgeInput): string[] => {
 
 const NO_AGENT_AC = 'no agent-provable AC: a task needs at least one AC that is not human';
 
+const KINDS = Object.keys(PROVES) as Kind[];
+/** The proof kinds named in parentheses on a todo entry's Accept lines: "(unit)", "(api: run output)", "(human, at the PR)". */
+export const acceptKinds = (block: string): Kind[] => {
+  const accept = block.split('\n').filter((l) => /^\s*- Accept:/.test(l)).join(' ');
+  const named = [...accept.matchAll(/\((\w+)\b/g)].map((m) => m[1] as Kind).filter((k) => KINDS.includes(k));
+  return [...new Set(named)];
+};
+
+// An evidence file must not quietly drop a proof its task promised; an entry without an Accept line promises none.
+const todoRule = (i: JudgeInput): string[] => {
+  if (!i.todo.found) return [`${i.file.task} has no entry in tasks/: add one with its Accept lines`];
+  const have = new Set(i.file.acs.map((ac) => ac.kind));
+  return i.todo.kinds.filter((k) => !have.has(k))
+    .map((k) => `the todo entry asks for ${k} proof, but no AC has kind ${k} (reconcile qa/evidence/${i.file.task}.yaml with its Accept lines)`);
+};
+
 export const judge = (i: JudgeInput): Verdict => {
   const agentAcs = i.file.acs.filter((ac) => ac.kind !== 'human');
   const problems = [
-    ...reportProblems(i), ...(agentAcs.length ? [] : [NO_AGENT_AC]), ...i.file.acs.flatMap((ac) => acProblems(ac, i)), ...pathRule(i), ...harnessRule(i),
+    ...reportProblems(i), ...(agentAcs.length ? [] : [NO_AGENT_AC]), ...i.file.acs.flatMap((ac) => acProblems(ac, i)), ...pathRule(i), ...harnessRule(i), ...todoRule(i),
   ];
   const human = i.file.acs.filter((ac) => ac.kind === 'human');
   return {

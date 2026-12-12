@@ -34,9 +34,12 @@
     "verify:e2e": "npm run build && npm run verify:e2e -w @tutor/qa --",
     "eval:labels": "npm run eval:labels -w @tutor/qa --",
     "eval:judge": "npm run eval:judge -w @tutor/qa --",
-    "review:codex": "npm run -s review:codex -w @tutor/qa --"
+    "review:codex": "npm run -s review:codex -w @tutor/qa --",
+    "mutate": "stryker run shared/stryker.config.json && stryker run backend/stryker.config.json && stryker run qa/stryker.config.json"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "concurrently": "^10.1.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

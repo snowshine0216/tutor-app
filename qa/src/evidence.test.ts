@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { judge, type JudgeInput } from './evidence';
+import { acceptKinds, judge, type JudgeInput } from './evidence';
 
 const report = { sha: 'abc123', dirty: false, ok: true };
 const base = (over: Partial<JudgeInput> = {}): JudgeInput => ({
@@ -17,6 +17,7 @@ const base = (over: Partial<JudgeInput> = {}): JudgeInput => ({
   taskPaths: ['backend/src/x.ts', 'web/src/later.ts'],
   taskLines: [],
   tests: [{ file: 'qa/src/x.test.ts', name: 'report builds the report', status: 'passed' }],
+  todo: { found: true, kinds: [] },
   changedSince: (sha) => (sha === 'abc0000' ? ['qa/evidence/T99.yaml'] : undefined),
   read: (p) => ({ 'qa/src/x.test.ts': "it('builds the report', () => {})", 'qa/evidence/logs/T99.txt': 'commit: abc0000\ndirty: false\nexit: 1' } as Record<string, string>)[p],
   ...over,
@@ -189,5 +190,97 @@ describe('judge: is the task proven?', () => {
   it('rejects an unknown evidence type or kind', () => {
     const file = base().file;
     expect(problems(base({ file: { ...file, acs: [{ id: 'AC6', text: 'x', kind: 'vibes' as never, evidence: ['feeling: good'] }] } }))[0]).toMatch(/AC6: unknown kind/);
+  });
+});
+
+// T55 (P1 review #2 rest): the evidence file covers every kind of proof the task's Accept lines name.
+describe('T55: evidence reconciled with the todo', () => {
+  it('acceptKinds reads the proof kinds in parentheses of the Accept lines, once each', () => {
+    const block = '- [ ] **T54 X** (S)\n  - notes (eval) here are not an Accept line.\n  - Accept: refusal tested (unit); a review saved (review); parent (human, at the PR) (see the PR); again (unit).';
+    expect(acceptKinds(block)).toEqual(['unit', 'review', 'human']);
+    expect(acceptKinds('- [ ] **T1 X**\n  - Accept: a real run exists (api: checks run output).')).toEqual(['api']);
+    expect(acceptKinds('- [x] **T53c X**\n  - no accept line')).toEqual([]);
+  });
+
+  it('a kind the Accept line names but no AC proves is a problem', () => {
+    const p = problems(base({ todo: { found: true, kinds: ['unit', 'api', 'review'] } }));
+    expect(p).toEqual(['the todo entry asks for review proof, but no AC has kind review (reconcile qa/evidence/T99.yaml with its Accept lines)']);
+  });
+
+  it('extra kinds beyond the Accept line are fine, and an entry without an Accept line has nothing to reconcile', () => {
+    expect(problems(base({ todo: { found: true, kinds: ['unit'] } }))).toEqual([]);
+    expect(problems(base({ todo: { found: true, kinds: [] } }))).toEqual([]);
+  });
+
+  it('a task with no todo entry is a problem', () => {
+    expect(problems(base({ todo: { found: false, kinds: [] } }))).toEqual(['T99 has no entry in tasks/: add one with its Accept lines']);
+  });
+});
+
+// T55: cases the mutation run showed no test pinned down (P1 review #8: the gate's own tests).
+describe('T55 mutation gaps: the evidence gate', () => {
+  const ac = (kind: string, ...evidence: string[]) => ({ id: 'AC9', text: 'x', kind: kind as never, evidence });
+  const only = (a: ReturnType<typeof ac>, over: Partial<JudgeInput> = {}) => problems(withAcs(base(over), [a]));
+
+  it('a task with a problem is not ok; signed lists only human ACs that carry a sign-off', () => {
+    const v = judge(base({ treeClean: false }));
+    expect(v.ok).toBe(false);
+    expect(judge(base()).signed).toEqual([]);
+  });
+  it('every test the name matches must pass: one failed match among several is a problem', () => {
+    const tests = [{ file: 'qa/src/x.test.ts', name: 'builds a', status: 'passed' }, { file: 'qa/src/x.test.ts', name: 'builds b', status: 'failed' }];
+    expect(only(ac('unit', 'test: qa/src/x.test.ts :: builds'), { tests })).toEqual(['AC9: test "builds" did not pass in this verify run']);
+  });
+  it('a review AC is proven by an existing review file, and only by review evidence', () => {
+    const read = (p: string) => (p === 'qa/reviews/T99-codex.md' ? '## Findings' : undefined);
+    expect(only(ac('review', 'review: qa/reviews/T99-codex.md'), { read })).toEqual([]);
+    expect(only(ac('review', 'review: qa/reviews/missing.md'), { read })).toEqual(['AC9: review qa/reviews/missing.md does not exist']);
+    expect(only(ac('review', 'log: qa/reviews/T99-codex.md'), { read })).toEqual(['AC9: "log" evidence cannot prove a review AC (use review)']);
+  });
+  it.each(['backend/src/brain/parse.ts', 'backend/src/brain/effort.ts', 'backend/src/brain/defaults.ts'])('path rule: changing %s needs eval evidence', (path) => {
+    expect(problems(base({ taskPaths: [path] }))).toEqual([`add an AC with eval evidence: this task changed ${path}, which changes what the model does`]);
+  });
+  it('a log stays fresh when only evidence, tasks, prose or manifests of the task changed after it; code makes it stale', () => {
+    const taskPaths = ['qa/evidence/T99.yaml', 'tasks/todo-qa.md', 'docs/notes.md', 'package.json', 'backend/src/x.ts'];
+    const quiet = ['qa/evidence/T99.yaml', 'tasks/todo-qa.md', 'docs/notes.md', 'package.json'];
+    expect(problems(base({ taskPaths, changedSince: () => quiet }))).toEqual([]);
+    expect(problems(base({ taskPaths, changedSince: () => [...quiet, 'backend/src/x.ts'] })))
+      .toEqual(['AC2: log qa/evidence/logs/T99.txt is stale: backend/src/x.ts changed since abc0000; capture it again']);
+  });
+  it('with no verify report, a ui AC adds no second problem (and does not crash)', () => {
+    expect(only(ac('ui', 'journey: J1 :: marks'), { report: undefined })).toEqual(['no verify report: run npm run verify on the committed tree']);
+  });
+  it('eval evidence: a missing file, an eval.json that is not JSON, and a run artifact (@run/) that is not eval.json', () => {
+    const read = (p: string) => ({ 'qa/runs/x/eval.json': 'not json', '@run/eval/practice.md': '# report' } as Record<string, string>)[p];
+    expect(only(ac('eval', 'eval: qa/runs/nope/eval.json'), { read })).toEqual(['AC9: eval qa/runs/nope/eval.json does not exist']);
+    expect(only(ac('eval', 'eval: qa/runs/x/eval.json'), { read })).toEqual(['AC9: eval qa/runs/x/eval.json names no commit (sha)']);
+    expect(only(ac('eval', 'eval: @run/eval/practice.md'), { read })).toEqual([]);
+  });
+  it('a stale eval.json is named as eval evidence', () => {
+    const read = (p: string) => (p === 'qa/runs/x/eval.json' ? JSON.stringify({ sha: 'abc0000', dirty: false }) : undefined);
+    expect(only(ac('eval', 'eval: qa/runs/x/eval.json'), { read, taskPaths: ['backend/src/x.ts'], changedSince: () => ['backend/src/x.ts'] }))
+      .toEqual(['AC9: eval qa/runs/x/eval.json is stale: backend/src/x.ts changed since abc0000; capture it again']);
+  });
+  it('a reference without "<type>:" cannot be read', () => {
+    expect(only(ac('unit', 'qa/src/x.test.ts builds'))).toEqual(['AC9: cannot read evidence "qa/src/x.test.ts builds" (use <type>: <path>)']);
+  });
+  it('a sign-off starts with its date', () => {
+    expect(only(ac('human', 'parent: saw it on 2026-12-11 fine'))[0]).toBe('no agent-provable AC: a task needs at least one AC that is not human');
+    expect(problems(withAcs(base(), [base().file.acs[0], ac('human', 'parent: saw it on 2026-12-11 fine')]))).toEqual(['AC9: write a sign-off as "parent: YYYY-MM-DD <what the parent saw>"']);
+  });
+});
+
+describe('T55 mutation gaps: the evidence gate, round 2', () => {
+  const ac = (kind: string, ...evidence: string[]) => ({ id: 'AC9', text: 'x', kind: kind as never, evidence });
+  it('a log of the latest verify run (@run/) needs no commit line', () => {
+    const read = (p: string) => (p === '@run/checks.txt' ? 'all clean' : undefined);
+    expect(problems(withAcs(base({ read }), [ac('api', 'log: @run/checks.txt')]))).toEqual([]);
+  });
+  it('any file under tasks/ is planning, not behaviour, for freshness', () => {
+    expect(problems(base({ taskPaths: ['tasks/board.yaml'], changedSince: () => ['tasks/board.yaml'] }))).toEqual([]);
+  });
+  it('only an eval AC must name more than recorded data', () => {
+    const read = (p: string) => (p === 'qa/evals/practice/rubric.md' ? '# rubric' : undefined);
+    expect(problems(withAcs(base({ read }), [ac('review', 'review: qa/evals/practice/rubric.md')]))).toEqual([]);
   });
 });

@@ -89,8 +89,8 @@ export const truthOf = (c: Check | undefined): number | Cmp | null => {
 const isRight = (c: Check, student: string, truth: number | Cmp) =>
   c.kind === 'arith' ? toNum(student) === truth : normCmp(student) === truth;
 
-const wrongType = (it: GradedItem) =>
-  it.error_type || (String(it.student_answer ?? '').trim() ? 'careless' : 'blank');
+// Only reached for written answers: blanks return earlier in verifyItem (T55: the 'blank' branch here could never run).
+const wrongType = (it: GradedItem) => it.error_type || 'careless';
 
 // Grade 1 maths only has whole numbers ≥ 0. Anything else means the model wrote the wrong formula
 // (2026-12-10: "(19-7-1)÷2" = 5.5 for a 移多补少 word problem), so the calculator must not use it.

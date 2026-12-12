@@ -78,3 +78,40 @@ describe('C5 correctionsCheck: every correction has a live enforcer', () => {
     expect(at(c5.run(base(`${LEDGER}\n| R4 | x | y | docs |  |`)))).toEqual(['CLAUDE.md:8']);
   });
 });
+
+// T55: cases the mutation run showed no test pinned down (P1 review #8: the gate's own tests).
+describe('T55 mutation gaps: C5', () => {
+  const c5 = correctionsCheck(['C4', 'C12']);
+  const run = (rows: string[], todo = TODO_OPEN) => c5.run(base(['## Rules and enforcers', ...rows].join('\n'), todo));
+  const msgs = (rows: string[], todo?: string) => run(rows, todo).map((x) => x.message);
+
+  it('reads only lines that start with a row id; tolerates no spaces and two-digit ids', () => {
+    expect(parseLedger('text | R5 | mid-line | x | C4 |\n|R10|a|b|check|C4|').map((r) => r.id)).toEqual(['R10']);
+    expect(parseLedger('| R6  | a | b | check | C4 |')).toHaveLength(1);
+  });
+  it('splits enforcers on ;, trims them and drops empty ones', () => {
+    expect(parseLedger('| R1 | a | b | check |  C4 ;  ; test: a.test.ts :: x  |')[0].enforcers).toEqual(['C4', 'test: a.test.ts :: x']);
+  });
+  it('a check id must be exactly C<n>', () => {
+    expect(msgs(['| R1 | a | b | check | C12 |'])).toEqual([]);
+    expect(msgs(['| R1 | a | b | check | C4x |'])).toEqual(['R1: unknown enforcer "C4x" (use C<n>, test: <file> :: <name>, or planned: T<n>)']);
+    expect(msgs(['| R1 | a | b | check | xC4 |'])).toHaveLength(1);
+  });
+  it('test and planned enforcers are read with or without spaces, and nothing may trail them', () => {
+    expect(msgs(['| R1 | a | b | test | test:web/src/check/view.test.ts::exKey ignores n |'])).toEqual([]);
+    expect(msgs(['| R1 | a | b | eval | planned:T49 |'])).toEqual([]);
+    expect(msgs(['| R1 | a | b | eval | planned: T49 later |'])).toEqual(['R1: unknown enforcer "planned: T49 later" (use C<n>, test: <file> :: <name>, or planned: T<n>)']);
+  });
+  it('a planned task that is in no todo list is named as not open', () => {
+    expect(msgs(['| R1 | a | b | eval | planned: T50 |'])).toEqual(['R1: T50 is not an open task in tasks/todo-qa.md']);
+  });
+  it('findings are C5 findings on CLAUDE.md with a reason, and the check names itself', () => {
+    expect(run(['| R4 | x | y | docs |  |'])).toEqual([{ check: 'C5', path: 'CLAUDE.md', line: 2, message: 'R4: no enforcer; a correction without a check will happen again' }]);
+    expect(c5.id).toBe('C5');
+    expect(c5.title).toBe('Every correction row in CLAUDE.md has a live enforcer');
+  });
+  it('no CLAUDE.md at all asks for the table; no todo list means no planned task is open', () => {
+    expect(c5.run([])).toEqual([{ check: 'C5', path: 'CLAUDE.md', line: 1, message: 'add the "## Rules and enforcers" table (see docs/SPEC-qa.md QD7)' }]);
+    expect(c5.run([f('CLAUDE.md', '## Rules and enforcers\n| R1 | a | b | eval | planned: T49 |')]).map((x) => x.message)).toEqual(['R1: T49 is not an open task in tasks/todo-qa.md']);
+  });
+});
