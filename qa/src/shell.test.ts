@@ -16,6 +16,9 @@ describe('splitCommand', () => {
   it('splits pipelines on && || ; & and newlines, and segments on |, but not inside quotes or $( )', () => {
     expect(splitCommand('a && b | c; d "x;y" || e $(f; g) 2>&1 &\nh')).toEqual([['a'], ['b', 'c'], ['d "x;y"'], ['e $(f; g) 2>&1'], ['h']]);
   });
+  it('T57: >| is a redirect (noclobber override), not a pipe', () => {
+    expect(splitCommand('echo x >| out.txt | wc -l')).toEqual([['echo x >| out.txt', 'wc -l']]);
+  });
 });
 
 describe('tokenize and parseSegment', () => {

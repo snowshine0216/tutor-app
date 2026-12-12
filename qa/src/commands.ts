@@ -19,6 +19,8 @@ const hit = (rule: Rule, decision: Exclude<Verdict, 'allow'>): Decision => ({ de
 
 const PROTECTED = new Set(['main', 'trunk']);
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash']);
+// A shell, or `source` / `.`, runs what it is fed: a heredoc body or a pipe (T57).
+const runsShell = (s: Segment) => SHELLS.has(s.program) || s.program === 'source' || s.program === '.';
 // Programs whose heredoc body is code. Shells, `source` and `.` are read as shell before this set is asked.
 const INTERPRETERS = new Set(['python', 'python3', 'node', 'tsx', 'deno', 'bun', 'perl', 'ruby', 'sqlite3', 'psql']);
 const ALWAYS_DESTROYS = new Set(['rm', 'rmdir', 'mv', 'tee', 'dd', 'truncate', 'shred', 'unlink']);
@@ -29,7 +31,7 @@ const PAID_ROUTE = /\/api\/(grade|regrade|explain|practice|speak|lab\/run|settin
 
 // Text a message program carries (commit messages, echo) is not run, so its quoted parts are blanked. A quoted
 // redirect target is not text: `echo x > "<data>/a"` writes there, so it is kept (T55b).
-const blank = (raw: string) => raw.replace(/(>\s*)?('[^']*'|"(?:[^"\\$`]|\\.)*")/g, (m, redirect?: string) => (redirect ? m : '""'));
+const blank = (raw: string) => raw.replace(/(>\|?\s*)?('[^']*'|"(?:[^"\\$`]|\\.)*")/g, (m, redirect?: string) => (redirect ? m : '""'));
 const gitParts = (args: readonly string[]) => {
   const cfg: string[] = [];
   let i = 0;
@@ -51,7 +53,7 @@ const inDataDir = (cwd: string | undefined) => !!cwd && /backend\/data(\/|$)/.te
 const touchesData = (s: Segment, cwd: string | undefined) =>
   inDataDir(cwd) || /backend\/data/i.test(viewOf(s)) || s.tokens.some((t) => isDataPath(t, cwd)) ||
   (!!cwd && /(^|\/)backend\/?$/.test(cwd) && /['"](\.\/)?data(\/[^'"]*)?['"]/.test(s.raw));
-const redirectTargets = (view: string) => [...view.matchAll(/(?:^|[^<>&])\d*>>?\|?\s*([^\s;&|<>]+)/g)].map((m) => m[1].replace(/['"]/g, ''));
+const redirectTargets = (view: string) => [...view.matchAll(/(?:^|[^<>&])(?:\d+|&)?>>?\|?\s*([^\s;&|<>]+)/g)].map((m) => m[1].replace(/['"]/g, ''));
 const targetOf = (s: Segment) => {
   const t = s.args.findIndex((a) => a === '-t' || a === '--target-directory');
   return t >= 0 ? s.args[t + 1] ?? '' : [...s.args].reverse().find((a) => !a.startsWith('-')) ?? '';
@@ -60,8 +62,12 @@ const cleansIgnored = (s: Segment) => {
   const g = s.program === 'git' ? gitParts(s.args) : undefined;
   return !!g && g.sub === 'clean' && g.rest.some((a) => /^-[a-zA-Z]*[xX]/.test(a));
 };
+// git log/show/diff --output=<file> writes the file like a redirect does (T57 C4-1).
+const outputTargets = (s: Segment) => (s.program !== 'git' ? [] : s.args.flatMap((a, i) =>
+  a.startsWith('--output=') ? [a.slice('--output='.length)] : a === '--output' ? [s.args[i + 1] ?? ''] : []));
 const destroysData = (s: Segment, cwd: string | undefined): boolean => {
-  if (redirectTargets(viewOf(s)).some((t) => isDataPath(t, cwd) || (inDataDir(cwd) && !isAbsolute(t)))) return true;
+  const writes = [...redirectTargets(viewOf(s)), ...outputTargets(s)];
+  if (writes.some((t) => isDataPath(t, cwd) || (inDataDir(cwd) && !isAbsolute(t)))) return true;
   if (!touchesData(s, cwd)) return false;
   if (ALWAYS_DESTROYS.has(s.program)) return true;
   if (TARGET_LAST.has(s.program)) return isDataPath(targetOf(s), cwd) || inDataDir(cwd);
@@ -72,7 +78,7 @@ const destroysData = (s: Segment, cwd: string | undefined): boolean => {
 // `find backend/data … | xargs rm` and `ls … | sh`: the data path and the destroying command sit in different segments.
 const pipedIntoDestroyer = (segs: readonly Segment[], cwd: string | undefined) => {
   const first = segs.findIndex((s) => touchesData(s, cwd));
-  return first >= 0 && segs.slice(first + 1).some((s) => (s.viaXargs && (ALWAYS_DESTROYS.has(s.program) || TARGET_LAST.has(s.program))) || SHELLS.has(s.program));
+  return first >= 0 && segs.slice(first + 1).some((s) => (s.viaXargs && (ALWAYS_DESTROYS.has(s.program) || TARGET_LAST.has(s.program))) || runsShell(s));
 };
 
 // --- G3, G4, G6: git -------------------------------------------------------------------------------------------
@@ -165,7 +171,7 @@ const collect = (cmd: string, cwd: string | undefined, depth: number): Decision[
   for (const pipeline of splitCommand(text)) {
     const segs = pipeline.map(parseSegment);
     const start = here;
-    const bodyKind = segs.some((s) => SHELLS.has(s.program) || s.program === 'source' || s.program === '.') ? 'shell'
+    const bodyKind = segs.some(runsShell) ? 'shell'
       : segs.some((s) => INTERPRETERS.has(s.program)) ? 'code' : 'text';
     for (const s of segs) {
       out.push(segmentDecision(s, here), ...nestedCommands(s).flatMap((n) => collect(n, here, depth + 1)));

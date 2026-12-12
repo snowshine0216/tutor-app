@@ -33,6 +33,8 @@ describe('G1: every program that destroys or overwrites the live data', () => {
   it.each([
     `> ${D}/tutor.sqlite`, `echo x >${D}/a.txt`, `echo x > "${D}"`, `echo x > "${D}/tutor.sqlite"`, `printf x >> '${D}/a.txt'`,
     `git log > "${D}/log.txt"`, `echo x 2> "${D}/err.txt"`, `echo x >"${D}/a.txt"`,
+    `git log -1 --output="${D}/tutor.sqlite"`, `git show --output='${D}/x'`, `git diff --output=${D}/x`, `git log --output ${D}/x`,
+    `echo x >| "${D}/a.txt"`, `echo x &> "${D}/a.txt"`,
   ])('denies a redirect into the data: %s', (cmd) => expect(decide(cmd)).toMatchObject({ decision: 'deny', rule: 'G1' }));
 
   it.each([
@@ -51,7 +53,7 @@ describe('G1: every program that destroys or overwrites the live data', () => {
   ])('a heredoc fed to %s is read as shell', (opener) => {
     expect(decide(hd(opener, `mv ${D}/lab /tmp/lab`))).toMatchObject({ decision: 'deny', rule: 'G1' });
   });
-  it.each([['zsh'], ['dash']])('piping the data listing into %s is denied', (sh) => {
+  it.each([['zsh'], ['dash'], ['source /dev/stdin'], ['. /dev/stdin']])('piping the data listing into %s is denied', (sh) => {
     expect(decide(`ls ${D} | ${sh}`)).toMatchObject({ decision: 'deny', rule: 'G1' });
   });
   it.each([

@@ -47,6 +47,7 @@ export const splitCommand = (text: string): string[][] => {
     if (c === '$' && n === '(') { depth++; cur += '$('; i++; continue; }
     if (depth > 0) { if (c === '(') depth++; if (c === ')') depth--; cur += c; continue; }
     if ((c === '&' && n === '&') || (c === '|' && n === '|')) { endPipe(); i++; continue; }
+    if (c === '|' && cur.endsWith('>')) { cur += c; continue; } // >| is a redirect (T57)
     if (c === '|') { endSeg(); if (n === '&') i++; continue; }
     if (c === ';' || c === '\n' || (c === '&' && isSeparatorAmp(text, i))) { endPipe(); continue; }
     cur += c;
