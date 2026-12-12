@@ -35,11 +35,13 @@ const proofProblems = (i: MergeInput): string[] => {
   return i.report.ok ? [] : ['npm run verify did not pass'];
 };
 
-const taskProblems = (i: MergeInput): string[] => i.tasks.flatMap((t) => [
+const taskProblems = (i: MergeInput): string[] => (i.tasks.length === 0
+  ? ['no commit names a task (QD15), so nothing was proven: the parent merges it']
+  : i.tasks.flatMap((t) => [
   ...(t.ok ? [] : [`${t.task} is not proven: ${t.problems.join('; ')}`]),
   ...(t.forParent.length ? [`${t.task} has a human AC for the parent: ${t.forParent.join('; ')}`] : []),
   ...(t.signed.length ? [`${t.task} has a human AC (signed off: ${t.signed.join('; ')}); a sign-off is the parent's word, so the parent merges`] : []),
-]);
+]));
 
 const diffProblems = ({ pr }: MergeInput): string[] => {
   if (pr.files.length >= GH_FILE_LIMIT) return [`the PR lists ${pr.files.length} files, so GitHub may have cut the list; the parent merges it`];
@@ -58,7 +60,17 @@ export const judgeMerge = (i: MergeInput): { ok: boolean; reasons: string[] } =>
 
 // QD15 (P2 review #8): a commit names its tasks right after "type(scope): ", as in "feat(qa): T50 …" or
 // "docs(qa): T43 T44 logs …". A passing mention elsewhere ("same bug as T18") names nothing.
-const NAMED_TASKS = /^[a-z]+(?:\([^)]*\))?!?:\s+((?:T\d+[a-z]?(?:[\s,]+|$))+)/;
+// A colon or slash after an id, and no space after the colon, still name it (T57 C3-7).
+const NAMED_TASKS = /^[a-z]+(?:\([^)]*\))?!?:\s*((?:T\d+[a-z]?(?:[\s,/:]+|$))+)/;
 
 export const tasksIn = (messages: readonly string[]): string[] =>
   [...new Set(messages.flatMap((m) => (NAMED_TASKS.exec(m.split('\n')[0])?.[1] ?? '').match(/T\d+[a-z]?/g) ?? []))];
+
+// `npm run merge:safe -- <pr> [--dry-run]`; anything else is a usage error, so a typo never turns a preview into a merge (T57 X12-5).
+export const parseMergeArgs = (argv: readonly string[]): { pr: string; dryRun: boolean } => {
+  const [pr, flag, ...rest] = argv;
+  if (!/^\d+$/.test(pr ?? '') || rest.length || (flag !== undefined && flag !== '--dry-run')) {
+    throw new Error('usage: npm run merge:safe -- <pr number> [--dry-run]');
+  }
+  return { pr, dryRun: flag === '--dry-run' };
+};

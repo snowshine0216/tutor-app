@@ -89,6 +89,12 @@ describe('judge: is the task proven?', () => {
     expect(problems(base({ ...owns, changedSince: () => ['package.json', 'package-lock.json', 'qa/package.json'] }))).toEqual([]);
     expect(problems(base({ ...owns, changedSince: () => ['package.json', 'backend/src/x.ts'] }))).toEqual([expect.stringMatching(/stale: backend\/src\/x.ts changed/)]);
   });
+  it('T57 C12-13: a harness doc (the C6 map) is behaviour, so changing it stales the log; other prose does not', () => {
+    const map = '.claude/skills/verify-tutor/features/README.md';
+    const owns = { taskPaths: [map, 'docs/qa/notes.md'] };
+    expect(problems(base({ ...owns, changedSince: () => [map] }))).toEqual([expect.stringMatching(/stale: .*features\/README.md changed/)]);
+    expect(problems(base({ ...owns, changedSince: () => ['docs/qa/notes.md'] }))).toEqual([]);
+  });
   it('a log from the latest verify run (@run/) is fresh by construction: the run itself is pinned to HEAD', () => {
     const ac = base().file.acs[1];
     const input = base({ read: (p) => (p === '@run/report.md' ? '# verify: PASS' : base().read(p)) });

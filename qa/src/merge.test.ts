@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { judgeMerge, tasksIn, type MergeInput } from './merge';
+import { judgeMerge, parseMergeArgs, tasksIn, type MergeInput } from './merge';
 
 const sha = 'a1b2c3d4e5f6';
 const base = (over: Partial<MergeInput> = {}): MergeInput => ({
@@ -69,5 +69,24 @@ describe('tasksIn: task ids named in the PR commits', () => {
   it('QD15 (P2 review #8): reads only the ids right after "type(scope): ", never a passing mention', () => {
     expect(tasksIn(['fix: T43 server; see T42b', 'docs(qa): logs re-captured after T47', 'fix: edge case, same bug as T18', 'feat(qa): T50 eval\n\nlike T18, see T49'])).toEqual(['T43', 'T50']);
     expect(tasksIn(['T51 without a type', 'docs(qa): spec and tasks (T38–T59)'])).toEqual([]);
+  });
+});
+
+describe('T57 review: merge:safe holes', () => {
+  it('C12-3: refuses a PR whose commits name no task (nothing was judged)', () => {
+    expect(reasons(base({ tasks: [] }))).toEqual(['no commit names a task (QD15), so nothing was proven: the parent merges it']);
+  });
+
+  it('C3-7: a task id followed by a colon or a slash, or right after the colon, is named', () => {
+    expect(tasksIn(['feat(qa): T60: guard', 'docs(qa): T52/T52b logs', 'feat(qa):T61 x'])).toEqual(['T60', 'T52', 'T52b', 'T61']);
+    expect(tasksIn(['fix: same bug as T18'])).toEqual([]);
+  });
+
+  it('X12-5: only a number and --dry-run are understood; a typo is a usage error, never a real merge', () => {
+    expect(parseMergeArgs(['5', '--dry-run'])).toEqual({ pr: '5', dryRun: true });
+    expect(parseMergeArgs(['5'])).toEqual({ pr: '5', dryRun: false });
+    expect(() => parseMergeArgs(['5', '--dryrun'])).toThrow(/usage/);
+    expect(() => parseMergeArgs(['5', '--dry-run', 'x'])).toThrow(/usage/);
+    expect(() => parseMergeArgs(['x'])).toThrow(/usage/);
   });
 });

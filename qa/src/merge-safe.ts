@@ -1,12 +1,11 @@
 // I/O edge of `npm run merge:safe -- <pr> [--dry-run]`: gather the PR, the local proof and each task's verdict, judge
 // (qa/src/merge.ts), and squash-merge only a low-risk PR. A bare `gh pr merge` still needs the parent (G6).
 import { spawnSync } from 'node:child_process';
-import { judgeMerge, tasksIn, type PrInfo, type TaskResult } from './merge';
+import { judgeMerge, parseMergeArgs, tasksIn, type PrInfo, type TaskResult } from './merge';
 import { latestReport, taskVerdict } from './task-verdict';
 
-const [prArg, flag] = process.argv.slice(2);
-if (!/^\d+$/.test(prArg ?? '')) { console.error('usage: npm run merge:safe -- <pr number> [--dry-run]'); process.exit(2); }
-const dryRun = flag === '--dry-run';
+const args = (() => { try { return parseMergeArgs(process.argv.slice(2)); } catch (e) { console.error((e as Error).message); return process.exit(2); } })();
+const { pr: prArg, dryRun } = args;
 
 // GH_TOKEN would override the account chosen with `gh auth switch` (see ~/.claude/CLAUDE.md).
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !['GH_TOKEN', 'GITHUB_TOKEN'].includes(k)));
