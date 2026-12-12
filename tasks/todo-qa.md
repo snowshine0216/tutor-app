@@ -198,7 +198,7 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     **Not usable as a gate; report only.** Evidence: qa/evidence/T53b.yaml.
   - Her noes the judge missed: p13 P3 (the six levels feel the same; the hardest should be e.g. "猫要比狗多 2 条，
     该给几条？"); e02 E1/E2, e03 E1, e08 E3 (explanations count or reverse instead of 凑十 / 破十) → T53d.
-- [ ] **T53d Explanations teach the Grade 1 method** (S) — parent 2026-12-12 (from the T53b labels)
+- [x] **T53d Explanations teach the Grade 1 method** (S) — parent 2026-12-12 (from the T53b labels)
   - Crossing ten is taught by 凑十法 (5 + 6: 5 = 1 + 4, 4 + 6 = 10, 10 + 1 = 11) and 破十法 / 平十法 (16 − 8: 16 = 10 + 6,
     10 − 8 = 2, 2 + 6 = 8; 11 − □ = 3: 11 → 10 is 1, 10 → 3 is 7, so 8), never by counting one by one or by
     "reverse thinking" alone.
@@ -211,8 +211,10 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     3 → 8 (31–46 characters: the prompt's comma-joined 凑十 examples were copied) and 7–8 sentences 4 → 5. Examples now
     one step per sentence ("把 4 分成 2 和 2。8 + 2 = 10。10 + 2 = 12。"). One hint flagged because the answer (10)
     is also the 凑十 middle step: s04 "…8 + 2 = 10，10 + 3 是多少呢？".
-  - Open: live re-run on the split examples (parent, estimate ¥0.66), replies stored beside the first run, after-count
-    recorded. Evidence: qa/evidence/T53d.yaml.
+  - After (07c7159, ¥0.10; replies `qa/evals/practice/live-20261212-07c7159-deepseek-low.replies.json`): **make-ten 2 of
+    24** (10 before), explanations clean **16 of 24** (8 before), long sentences 2 (3 before), 7 sentences 5 (4 before).
+    The 2 left are both "10 ○ 5 + 6": in a comparison the model states "5 + 6 = 11" without making ten. Evidence:
+    qa/evidence/T53d.yaml.
 - **Checkpoint P3:** baselines + compare shown failing on the doctored replay (eval); fresh-context review (review).
   - Baselines committed by the parent (c5faeda); doctored replays fail, undoctored passes: qa/evidence/logs/T52-p3-doctored-replay.txt. Fresh-context review still to do (after T53).
 
