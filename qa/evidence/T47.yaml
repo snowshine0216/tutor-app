@@ -22,7 +22,7 @@ acs:
       - "journey: J5 :: 4 how-to-read"
       - "journey: J5 :: video"
   - id: AC4
-    text: J5 side effect — no attempt is saved; with the help-question check disabled in the runner it fails at step 3
+    text: J5 side effect — her help question is never saved as an answer; nothing is saved while item 2 waits (step 4), and ending saves only the 4 settled answers (step 5; her question taken as item 2's answer would be a fifth row). Text updated in T57 (C3-9) to match J5 after P2 review #10
     kind: api
     evidence:
       - "log: qa/evidence/logs/T47-journeys.txt"

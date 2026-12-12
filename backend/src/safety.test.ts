@@ -1,5 +1,10 @@
+import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { LIVE_DATA_DIR } from './config';
 import { assertScratchDataDir, requireSpend } from './safety';
+import { testConfig } from './test-config';
 
 describe('requireSpend (QD3: gates automated spend only)', () => {
   it('passes with ALLOW_SPEND=1', () => {
@@ -25,5 +30,28 @@ describe('assertScratchDataDir (automated runs never write the live data)', () =
     expect(() => assertScratchDataDir('/Users/me/Documents/Repository/tutor-app/backend/data', roots)).toThrow(/scratch/);
     expect(() => assertScratchDataDir('/repo/qa/runs/../../backend/data', roots)).toThrow(/scratch/);
     expect(() => assertScratchDataDir('/var/folders/xy/Tother', roots)).toThrow(/scratch/);
+  });
+  it('T57 (C12-12): refuses the live data folder even when a scratch root lies inside it (TMPDIR pointed there)', () => {
+    const live = '/repo/backend/data';
+    expect(() => assertScratchDataDir(`${live}/tmp/tutor-test-1`, [`${live}/tmp`], live)).toThrow(/live data/);
+    expect(() => assertScratchDataDir(live, [live, '/'], live)).toThrow(/live data/);
+    expect(() => assertScratchDataDir('/var/folders/xy/T/tutor-test-1', roots, live)).not.toThrow();
+  });
+});
+
+describe('T57 (C12-12): testConfig never makes its scratch folder inside the live data', () => {
+  it('refuses a TMPDIR inside the live data folder, before creating anything there', () => {
+    const before = process.env.TMPDIR;
+    const inLive = join(LIVE_DATA_DIR, 'tmp-never-created');
+    process.env.TMPDIR = inLive;
+    try {
+      expect(() => testConfig()).toThrow(/live data/);
+      expect(existsSync(inLive)).toBe(false);
+    } finally {
+      if (before === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = before;
+    }
+  });
+  it('makes a scratch folder under the usual temp folder', () => {
+    expect(testConfig().dataDir.startsWith(tmpdir())).toBe(true);
   });
 });

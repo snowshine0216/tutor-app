@@ -254,6 +254,7 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Accept: score ≥ 85 % on `verify.ts`, reported for `parse.ts` and the gate files (unit).
   - Files: `shared/stryker.config.json`, `shared/src/verify.test.ts`, `backend/src/brain/parse.test.ts`.
   - Done 2026-12-12: `npm run mutate` (≈ 30 s). verify.ts 82.9 → 94.9 % (breaks below 85 %), parse.ts 72.8 → 96.7 %, evidence.ts 90.5 %, corrections.ts 93.1 %, commands.ts 63.9 % (252 survivors → proposed T55b). verify:done now reconciles evidence with the Accept lines (review #2 rest closed). Table and equivalent mutants: `docs/qa/verification.md`. Evidence: qa/evidence/T55.yaml. H1 signed by the parent 2026-12-12 (yes to T55b and to mutate inside verify).
+  - Done as T55a (QD12). Freshness tax (seen after T44): a shared manifest (`package.json`, `package-lock.json`, `qa/package.json`) changed by a later task stales every earlier log whose commits touched it, so all P1 logs had to be re-captured. Proposal: manifests are not a task's own paths (dependency drift is covered by `verify`). Harness change, so the parent decides.
 - [x] **T55c `npm run mutate` inside `npm run verify`** (XS) — parent 2026-12-12
   - Step `mutate` after `test`, before `build`; verify fails when verify.ts drops below 85 %.
   - Accept: the step order is unit-tested (unit); a verify run at HEAD shows the step passing (api: @run/report.md); the parent's decision (human).
@@ -262,7 +263,6 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Done 2026-12-12: 63.9 → 93.7 % (`qa/src/commands.test.ts`, 130 cases); found and fixed a quoted-redirect bypass (R37); two gaps left for the parent (fail-open depth cap, curl to the merge endpoint). H1 open.
   - 252 surviving mutants (63.9 %): allow and deny list members (harmless programs, interpreters, SQL verbs, `--mode=live` forms), regexes and conditions. One should-block / should-pass case per real gap; equivalent and static mutants listed in `docs/qa/verification.md`.
   - Accept: commands.ts score reported before and after, with tests for the real gaps (unit); the mutate log shows the new score (api).
-  - Done as T55a (QD12). Freshness tax (seen after T44): a shared manifest (`package.json`, `package-lock.json`, `qa/package.json`) changed by a later task stales every earlier log whose commits touched it, so all P1 logs had to be re-captured. Proposal: manifests are not a task's own paths (dependency drift is covered by `verify`). Harness change, so the parent decides.
 - [x] **T56 `verify:selftest`** (M)
   - Seeded bug patches applied in a temp worktree (revert `pageFor`, flip ">", double the explain call, test writes to `backend/data`, unmapped route); each must make `verify` fail, naming the right check.
   - Accept: every seeded bug caught (api).

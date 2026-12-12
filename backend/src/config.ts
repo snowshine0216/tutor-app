@@ -18,6 +18,8 @@ export type Config = {
 };
 
 const DEFAULT_DATA_DIR = fileURLToPath(new URL('../data', import.meta.url));
+/** Her app's own data folder: automated runs never write inside it (safety.ts, test-config.ts). */
+export const LIVE_DATA_DIR = DEFAULT_DATA_DIR;
 const clean = (v: string | undefined) => (v && v.trim() ? v.trim() : undefined);
 
 export const loadConfig = (env: Env): Config => ({

@@ -19,7 +19,11 @@ const inside = (dir: string, root: string) => {
   return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
 };
 
-export const assertScratchDataDir = (dir: string, scratchRoots: readonly string[]): void => {
+// The live data folder is refused first: a scratch root can itself lie inside it (TMPDIR pointed there, T57 C12-12).
+export const assertScratchDataDir = (dir: string, scratchRoots: readonly string[], liveDataDir?: string): void => {
+  if (liveDataDir && (resolve(dir) === resolve(liveDataDir) || inside(dir, liveDataDir))) {
+    throw new Error(`Refusing dataDir ${dir}: it is inside the live data folder ${liveDataDir}; automated runs never write there.`);
+  }
   if (!scratchRoots.some((root) => inside(dir, root))) {
     throw new Error(`Refusing dataDir ${dir}: automated runs may only write inside a scratch root (${scratchRoots.join(', ')}), never backend/data.`);
   }
