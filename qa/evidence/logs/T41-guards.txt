@@ -1,6 +1,6 @@
-commit: 772481efda7b3d2425471661b2262bd6a0ca11e6
+commit: d10809bcb6967720357b8f9cf252690f59cf0b2a
 dirty: false
-at: 2026-12-12T04:43:47.326Z
+at: 2026-12-12T05:47:24.394Z
 command: sh qa/scripts/guard-demo.sh
 exit: 0
 ---

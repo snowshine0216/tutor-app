@@ -1,0 +1,41 @@
+commit: d10809bcb6967720357b8f9cf252690f59cf0b2a
+dirty: false
+at: 2026-12-12T05:48:22.023Z
+command: npm run -s mutate
+exit: 0
+---
+
+-----------|------------------|----------|-----------|------------|----------|----------|
+           | % Mutation score |          |           |            |          |          |
+File       |  total | covered | # killed | # timeout | # survived | # no cov | # errors |
+-----------|--------|---------|----------|-----------|------------|----------|----------|
+All files  |  94.85 |   96.80 |      418 |         6 |         14 |        9 |        0 |
+ verify.ts |  94.85 |   96.80 |      418 |         6 |         14 |        9 |        0 |
+-----------|--------|---------|----------|-----------|------------|----------|----------|
+[33m13:48:01 (94648) WARN MutantTestPlanner[39m Detected 29 static mutants (32% of total) that are estimated to take 57% of the time running the tests!
+  You might want to enable "ignoreStatic" to ignore these static mutants for your next run. 
+  For more information about static mutants visit: https://stryker-mutator.io/docs/mutation-testing-elements/static-mutants
+  (disable "warnings.slow" to ignore this warning)
+
+----------|------------------|----------|-----------|------------|----------|----------|
+          | % Mutation score |          |           |            |          |          |
+File      |  total | covered | # killed | # timeout | # survived | # no cov | # errors |
+----------|--------|---------|----------|-----------|------------|----------|----------|
+All files |  96.74 |   96.74 |       89 |         0 |          3 |        0 |        0 |
+ parse.ts |  96.74 |   96.74 |       89 |         0 |          3 |        0 |        0 |
+----------|--------|---------|----------|-----------|------------|----------|----------|
+[33m13:48:09 (95222) WARN MutantTestPlanner[39m Detected 165 static mutants (13% of total) that are estimated to take 56% of the time running the tests!
+  You might want to enable "ignoreStatic" to ignore these static mutants for your next run. 
+  For more information about static mutants visit: https://stryker-mutator.io/docs/mutation-testing-elements/static-mutants
+  (disable "warnings.slow" to ignore this warning)
+
+-----------------|------------------|----------|-----------|------------|----------|----------|
+                 | % Mutation score |          |           |            |          |          |
+File             |  total | covered | # killed | # timeout | # survived | # no cov | # errors |
+-----------------|--------|---------|----------|-----------|------------|----------|----------|
+All files        |  92.56 |   93.00 |     1194 |         1 |         90 |        6 |        0 |
+ checks          |  93.14 |   94.06 |       95 |         0 |          6 |        1 |        0 |
+  corrections.ts |  93.14 |   94.06 |       95 |         0 |          6 |        1 |        0 |
+ commands.ts     |  93.72 |   94.22 |      700 |         1 |         43 |        4 |        0 |
+ evidence.ts     |  90.48 |   90.68 |      399 |         0 |         41 |        1 |        0 |
+-----------------|--------|---------|----------|-----------|------------|----------|----------|
