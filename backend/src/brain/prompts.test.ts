@@ -102,3 +102,20 @@ describe('语文 prompts (D31, D32)', () => {
     expect(p).toMatch(/For 语文 questions give 3 short choices/);
   });
 });
+
+describe('worksheet instructions and matching coverage', () => {
+  it('reads the instruction and worked example before selecting an answer form', () => {
+    const p = gradePrompt('math');
+    expect(p).toMatch(/Read the instruction and worked example first/);
+    expect(p).toContain('"kind":"representation"');
+    expect(p).toContain('tens_ones');
+    expect(p).not.toMatch(/7\+7|15的前一个数|toys you can build with/);
+  });
+  it('requires every matching row and verbatim right-column options in printed order', () => {
+    const p = gradePrompt('english');
+    expect(p).toContain('"matching"');
+    expect(p).toMatch(/every left row/);
+    expect(p).toMatch(/verbatim.*printed order/);
+    expect(p).toMatch(/do not skip a whole matching section/);
+  });
+});

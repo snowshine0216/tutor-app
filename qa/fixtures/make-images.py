@@ -48,6 +48,15 @@ SHEETS = {
     "sheet-6.png": {"size": (1000, 1350), "title": "加法练习", "rows": [
         ("1.  8 + 5 =", "13"), ("2.  7 + 6 =", "13"), ("3.  9 + 4 =", "11"), ("4.  15 - 9 =", "6"), ("5.  9 ○ 6 + 4", "<"),
     ]},
+    "sheet-7.png": {"size": (1250, 900), "title": "Match the word", "row_gap": 150, "rows": [
+        ("Draw a line from each word to what it", ""), ("means.", ""),
+        ("1. cat", ""), ("2. apple", ""),
+    ]},
+    "sheet-8.png": {"size": (1050, 980), "title": "照样子写算式", "answer_width": 320, "row_gap": 160, "rows": [
+        ("例：用加法算式表示12：7+5", ""),
+        ("1. 用加法算式表示14：", "7+7"), ("2. 用减法算式表示14：", "15-1"),
+        ("3. 用加法算式表示19：", "9+10"), ("4. 用减法算式表示19：", "20-1"),
+    ]},
 }
 
 
@@ -85,6 +94,10 @@ def draw_sheet(name, spec, rng):
         ImageDraw.Draw(layer).text((10, 10), answer, font=hand_font, fill=(70, 70, 85, 255))
         layer = layer.rotate(rng.uniform(-8, 8), resample=Image.BICUBIC, expand=False)
         img.paste(layer, (int(x), y - 18 + rng.randint(-5, 5)), layer)
+    if name == "sheet-7.png":
+        for y, label in [(520, "b. a fruit"), (670, "a. a pet")]:
+            d.text((825, y), label, font=printed, fill=(25, 25, 25))
+            d.line((370, y + 28, 780, 1190 - y + 28), fill=(85, 85, 95), width=4)
     img = img.filter(ImageFilter.GaussianBlur(0.6))
     path = os.path.join(OUT, name)
     img.save(path, optimize=True)

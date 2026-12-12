@@ -3,10 +3,11 @@ import { callAndParse, FriendlyError, newId, type BrainDeps } from './call';
 import { gradePrompt, regradePrompt, type GradeSubject, type RegradeInput } from './prompts';
 import { parseGrade, parseRegrade, type GradeReply, type RegradeResult } from './parse';
 import { cacheKey, type GradeCache } from './cache';
+import { matchingItems, rightOptionsOf } from './matching';
 import type { ImageInput } from './types';
 
 export type GradeResult = {
-  worksheetId: string; subject: Subject; title: string; items: GradedItem[]; skipped: string[]; model: string; cached: boolean;
+  worksheetId: string; subject: Subject; title: string; items: GradedItem[]; skipped: string[]; model: string; cached: boolean; rightOptions?: string[];
 };
 type GradeInput = { image: ImageInput; subject: GradeSubject; purpose?: string; worksheetId?: string; cache?: GradeCache };
 
@@ -27,10 +28,11 @@ export const gradePhoto = async (d: BrainDeps, input: GradeInput): Promise<Grade
   const key = input.cache && cacheKey({ image: input.image.base64, subject: input.subject, model: d.provider.model, effort: d.effort, prompt });
   const hit = key ? input.cache?.get(key) ?? null : null;
   const reply = hit ?? await fresh(d, input, prompt, worksheetId);
-  if (!reply.items.length) throw new FriendlyError('no_items', 'No questions found in the photo');
+  const items = [...reply.items, ...matchingItems(reply.matching ?? [])];
+  if (!items.length) throw new FriendlyError('no_items', 'No questions found in the photo');
   if (key && !hit) input.cache?.put(key, reply, { model: d.provider.model, effort: d.effort, ts: d.now().getTime() });
   // Cached replies are re-verified too, so calculator fixes always apply.
-  return { worksheetId, subject: reply.subject, title: reply.title, items: unifySkills(reply.items.map(verifyItem)), skipped: reply.skipped ?? [], model: d.provider.model, cached: Boolean(hit) };
+  return { worksheetId, subject: reply.subject, title: reply.title, items: unifySkills(items.map(verifyItem)), skipped: reply.skipped ?? [], model: d.provider.model, cached: Boolean(hit), ...rightOptionsOf(reply) };
 };
 
 export const regrade = (d: BrainDeps, input: { items: RegradeInput[]; worksheetId: string }): Promise<RegradeResult[]> =>

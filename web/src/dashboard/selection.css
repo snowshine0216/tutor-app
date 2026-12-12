@@ -1,0 +1,6 @@
+.mistake-selection{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin:16px 0;padding:16px;border:2px solid var(--blue);border-radius:18px;background:color-mix(in srgb,var(--blue) 6%,var(--card))}
+.mistake-selection p{margin:6px 0}.mistake-selection .row{flex-wrap:wrap}
+.mist-choice{display:flex;align-items:flex-start;gap:10px;cursor:pointer;min-height:44px}
+.mist-choice input{flex:0 0 auto;width:22px;height:22px;margin:3px 0;accent-color:var(--blue)}
+.mist-choice span{min-width:0;overflow-wrap:anywhere}.mist .variant{display:inline-block;margin-top:5px;font-size:14px;color:var(--blue)}
+@media(max-width:520px){.mistake-selection .row{width:100%}.mistake-selection .btn{max-width:100%;white-space:normal}}

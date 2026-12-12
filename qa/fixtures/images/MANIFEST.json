@@ -74,6 +74,30 @@
         "STHeiti Medium.ttc",
         "Kaiti.ttc"
       ]
+    },
+    {
+      "file": "sheet-7.png",
+      "size": [
+        1250,
+        900
+      ],
+      "sha256": "7f5c618f13f3b4b042dd638738a8dfceda4f47e89b3b647b035b26a46b503e3f",
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ]
+    },
+    {
+      "file": "sheet-8.png",
+      "size": [
+        1050,
+        980
+      ],
+      "sha256": "76bd1cbf1a61635e5c56ed4fefa16a9f4b20c57548e1a554774d447c8c849183",
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ]
     }
   ]
 }

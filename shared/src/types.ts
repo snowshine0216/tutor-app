@@ -1,6 +1,8 @@
 export type Check =
   | { kind: 'arith'; expr: string }
   | { kind: 'compare'; left: string; right: string }
+  | { kind: 'representation'; target: string; form: 'addition' | 'subtraction' | 'predecessor' | 'tens_ones' }
+  | { kind: 'match'; expected: string }
   | { kind: 'equation' } // the child's own formula, e.g. 19-7=12, checked for arithmetic truth
   | { kind: 'none' };
 

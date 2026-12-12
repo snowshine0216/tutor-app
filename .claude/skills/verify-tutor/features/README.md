@@ -4,7 +4,9 @@ This directory is the maintained source for verifying what the child and the par
 Read this index before driving the app, then use the matching feature file as the recipe. Check C6 (T48) parses the
 Features and Not driven yet sections below. Every nav tab (`web/src/nav.ts`) and every `/api` and `/ws` route in
 `backend/src` must be named in one of them, and every path named there must exist. A path in Features is one a journey
-drives. Name each route exactly: wildcards are refused.
+drives. Name each route exactly. After editing the map, run `npm run feature-map` to refresh
+[`qa/feature-map.yaml`](../../../../qa/feature-map.yaml). The test suite checks this export against the map,
+the Playwright steps and the acceptance criteria that cite each journey.
 
 ## Baseline preconditions
 
@@ -41,21 +43,25 @@ H2 sections in this order: `Sub-features`, `How to get to it (user POV)`, `Drivi
 
 ## Features
 
-- [J1 Check a math sheet](./j1-check.md) covers photo, readings, the confirm step for an unsure reading, marks with the calculator, and 听讲解. Routes: `/check`, `/api/grade`, `/api/explain`, `/api/attempts`, `/api/speak`.
+- [J1 Check a math sheet](./j1-check.md) covers photo, readings, the confirm step for an unsure reading, marks with the calculator, and the first spoken hint before waiting for the child. Routes: `/check`, `/api/grade`, `/api/explain`, `/api/attempts`, `/api/speak`.
 - [J2 Correct a reading](./j2-correct.md) covers editing a reading before marking, the calculator re-check, dropping the old explanation, and the saved attempts. Routes: `/check`, `/api/grade`, `/api/explain`, `/api/attempts`.
-- [J3 Practice from mistakes and print](./j3-practice.md) covers a set from the last sheet, levels 1–6, hint then answer, the score, and a 2-page A4 print. Routes: `/practice`, `/api/practice`, `/api/attempts`.
+- [J3 Practice from mistakes and print](./j3-practice.md) covers a set from the last sheet, varied question forms, levels 1–6, a first-try hint, the score, and a 2-page A4 print. Routes: `/practice`, `/api/practice`, `/api/attempts`.
 - [J4 Talk: check homework by voice](./j4-talk-homework.md) covers the injected mic, the scripted voice, check_homework (photo), marks on screen and in captions, the spoken confirmation, and saving at the end. Routes: `/talk`, `/ws/voice`, `/api/grade`, `/api/attempts`.
 - [J5 Talk help questions](./j5-talk-help.md) covers show_writing (stroke order) and a help question that is not an answer (nothing saved). Routes: `/talk`, `/ws/voice`.
 - [J6 语文 check](./j6-chinese.md) covers 语文 marks, 怎么拼, 怎么写 (stroke order) and the 语文 explanation. Routes: `/check`, `/api/grade`, `/api/explain`, `/api/speak`.
 - [J7 Parent switches the grading model](./j7-model-switch.md) covers saving the 批改作业 model, the next grade using it (ledger cross-check), and 调用记录 showing it. Routes: `/parent/settings`, `/api/settings`, `/api/grade`, `/api/usage/calls`, `/parent/trace`.
 - [J8 识别测试](./j8-lab.md) covers comparing two models on a photo, saving a standard answer, re-running it, and accuracy. Routes: `/parent/lab`, `/api/brain/models`, `/api/lab/run`, `/api/lab/fixtures` (GET, POST), `/api/lab/stats`.
-- [J10 识别测试 word problems](./j10-lab-two-step.md) covers a row, a standard answer and a mark for each step (算式 / 答) of a word problem. Routes: `/parent/lab`, `/api/lab/run`, `/api/lab/fixtures` (GET, POST).
 - [J9 Parent lists](./j9-parent-lists.md) covers 费用, 调用记录 and 学习情况: filters and paging in the URL, empty states, and 390 px. Routes: `/parent/costs`, `/parent/trace`, `/parent/dashboard`, `/api/usage/summary`, `/api/usage/calls`, `/api/usage/facets`, `/api/summary`, `/api/attempts`.
+- [J10 识别测试 word problems](./j10-lab-two-step.md) covers a row, a standard answer and a mark for each step (算式 / 答) of a word problem. Routes: `/parent/lab`, `/api/lab/run`, `/api/lab/fixtures` (GET, POST).
+- [J11 Photo reading and 知识库](./j11-reading.md) shows English keywords before the sentence, accepts a typed question, opens voice with the same reading, retries the photo and generates practice from a saved word. The video action stays disabled without configuration. Routes: `/read`, `/api/read`, `/api/read/ask`, `/ws/voice`, `/parent/dashboard`, `/parent/knowledge`, `/api/knowledge`, `/api/video/status`, `/practice`, `/api/practice`.
+- [J12 Selected mistakes](./j12-selected.md) filters 移多补少 by the requested quantity, keeps the selected mistake on mobile and creates six printable questions. Routes: `/parent/dashboard`, `/api/attempts`, `/api/summary`, `/practice`, `/api/practice`.
+- [J13 Worksheet grading](./j13-grading.md) accepts four correct expressions, shows the right column in printed order and confirms two crossing lines before scoring. Routes: `/check`, `/api/grade`, `/api/attempts`.
 
 ## Not driven yet
 
-No journey drives these. Each is unverified until one does; the reason says what a journey would have to do.
+These routes lack a browser journey. Each entry explains which behavior still needs checking.
 
+- `/api/video` and `/api/video/:taskId` require a configured video provider. Route tests use scripted transport.
 - `/api/health`: polled by Playwright's `webServer` and `scripts/doctor.sh` before every run; no journey checks its body.
 - `/api/regrade`: correcting a 语文 or English reading (J2 corrects a math reading, which the calculator re-checks in the page).
 - `/api/lab/fixtures/:id`: deleting a standard answer in 识别测试.

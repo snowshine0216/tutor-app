@@ -39,9 +39,17 @@ describe('attempts + summary API', () => {
   });
   it('400 on bad history filters', async () => {
     const app = await setup();
-    for (const q of ['page=0', 'size=101', 'from=yesterday', 'result=maybe', 'subject=art']) {
+    for (const q of ['page=0', 'size=101', 'from=yesterday', 'result=maybe', 'subject=art', 'variant=unknown']) {
       expect((await app.inject({ method: 'GET', url: `/api/attempts?${q}` })).statusCode).toBe(400);
     }
     expect((await app.inject({ method: 'GET', url: '/api/summary?from=x' })).statusCode).toBe(400);
+  });
+  it('filters a transfer subtype through the API while preserving the broad skill', async () => {
+    const app = await setup();
+    const question = '小明给小红3个后两人一样多，原来相差多少个？';
+    await app.inject({ method: 'POST', url: '/api/attempts', payload: { attempts: [{ ...att(false, question), skill: '移多补少' }, { ...att(false, '小明有10个，小红有4个，给几个两人一样多？'), skill: '移多补少' }] } });
+    const response = await app.inject({ method: 'GET', url: `/api/attempts?variant=${encodeURIComponent('求原来相差')}&size=1` });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ total: 1, rows: [{ question, skill: '移多补少' }] });
   });
 });

@@ -1,12 +1,12 @@
 // Pure: the deterministic checks of one practice set (docs/SPEC-qa.md Rule 2, T53). They read the model's raw reply,
 // so a question the app drops (D14) still counts against the model, and judge what she would see after the app's own
 // clean-up (fixItem, cleanTip). Wording and clarity are for the rubric judge (T53b).
-import { cleanTip, exampleTrue, fixItem, hintGivesAnswer, plausible, truthOf, type Check, type PracticeItem, type Subject } from '@tutor/shared';
+import { cleanTip, exampleTrue, fixItem, hintGivesAnswer, plausible, practiceDiversity, truthOf, type Check, type PracticeItem, type Subject } from '@tutor/shared';
 import { extractJson } from '../../../backend/src/brain/parse';
 
 export type PracticeSource = { subject: Subject; skill: string };
 export type PracticeCheck =
-  | 'unparsed' | 'count' | 'calculator' | 'unchecked' | 'levels' | 'range' | 'skill' | 'duplicate' | 'tip' | 'choices' | 'hint-answer';
+  | 'unparsed' | 'count' | 'calculator' | 'unchecked' | 'levels' | 'range' | 'skill' | 'duplicate' | 'diversity' | 'tip' | 'choices' | 'hint-answer';
 export type Finding = { check: PracticeCheck; detail: string };
 export type PracticeResult = { items: PracticeItem[]; findings: Finding[] };
 
@@ -119,7 +119,8 @@ export const checkPractice = (src: PracticeSource, raw: string): PracticeResult 
     items,
     findings: [
       ...count, ...calculatorFindings(r.items), ...levelFindings(items), ...mathFindings(src, items), ...skillFindings(src, items),
-      ...duplicateFindings(items), ...tipFindings(r.tip), ...choiceFindings(src, r.items), ...hintFindings(r.items),
+      ...duplicateFindings(items), ...practiceDiversity(items, src.skill, src.subject).map((detail): Finding => ({ check: 'diversity', detail })),
+      ...tipFindings(r.tip), ...choiceFindings(src, r.items), ...hintFindings(r.items),
     ],
   };
 };

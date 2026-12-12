@@ -1,5 +1,5 @@
 // Thin fetch client for the backend API. No keys ever reach the browser.
-import type { GradedItem, Subject as SheetSubject } from '@tutor/shared';
+import type { Entry, Knowledge, Lesson, GradedItem, Subject as SheetSubject } from '@tutor/shared';
 import type { Choice, Effort, Provider, TruthItem } from './lab/view';
 
 export type ApiErrorBody = { code?: string; message?: string; missing?: string };
@@ -65,7 +65,7 @@ export type UsageSummary = {
 };
 export const getUsageSummary = (period: Period) => call<UsageSummary>(`/api/usage/summary?period=${period}`);
 
-export type GradeResult = { worksheetId: string; subject: SheetSubject; title: string; items: GradedItem[]; skipped?: string[]; model: string; cached?: boolean };
+export type GradeResult = { rightOptions?: string[]; worksheetId: string; subject: SheetSubject; title: string; items: GradedItem[]; skipped?: string[]; model: string; cached?: boolean };
 export const gradePhoto = (b: { image: string; mime: string; subject: Subject }) => post<GradeResult>('/api/grade', b);
 export const regradeItems = (b: { worksheetId: string; items: Array<{ n: number; question: string; answer: string }> }) =>
   post<{ items: Array<{ n: number; is_correct: boolean; correct_answer: string; error_type: string }> }>('/api/regrade', b);
@@ -74,8 +74,8 @@ export const explainItems = (b: { worksheetId: string; subject: GradeResult['sub
 
 export type PracticeSet = { setId: string; subject: SheetSubject; skill: string; items: import('@tutor/shared').PracticeItem[]; tip?: import('@tutor/shared').Tip | null; model: string };
 export const makePractice = (b: {
-  subject: SheetSubject; skill: string; question?: string; student?: string; correct?: string;
-  mistakes?: Array<{ question: string; student: string; correct: string }>;
+  subject: SheetSubject; skill: string; question?: string; student?: string; correct?: string; focus?: string;
+  mistakes?: Array<{ question: string; student?: string; correct?: string }>;
 }) =>
   post<PracticeSet>('/api/practice', b);
 
@@ -121,3 +121,9 @@ export const speakAudio = async (text: string): Promise<Blob> => {
   if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({})));
   return res.blob();
 };
+
+export const getKnowledge = () => call<{ entries: Entry[] }>('/api/knowledge');
+export const saveKnowledge = (entry: Knowledge, suggested = false) => post<Entry>('/api/knowledge', { ...entry, suggested });
+export const readPhoto = (photo: import('./photo').Photo, focus: string) =>
+  post<Lesson>('/api/read', { image: photo.base64, mime: photo.mime, focus });
+export const askReading = (id: string, question: string) => post<{ reply: string }>('/api/read/ask', { id, question });

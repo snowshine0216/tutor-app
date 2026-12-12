@@ -11,7 +11,7 @@ import { NO_TOOLS, toolsReduce, type ToolEvent } from './tools';
 export type Phase = 'idle' | 'connecting' | 'live';
 type Io = { ctx: AudioContext; player: Player; mic?: Mic; socket?: VoiceSocket; ready?: boolean };
 const HIDDEN_GRACE_MS = 2 * 60_000;
-type Hooks = { onPlaying: (on: boolean) => void; onConnecting: (on: boolean) => void };
+type Hooks = { reading?: string; onPlaying: (on: boolean) => void; onConnecting: (on: boolean) => void };
 
 const micError = (e: unknown) =>
   (e as Error)?.name === 'NotAllowedError' ? '需要允许使用麦克风哦（浏览器地址栏可以打开）。' : `麦克风打不开：${(e as Error)?.message ?? e}`;
@@ -70,7 +70,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
           if (!cur.ready) setError((prev) => prev || '连不上喵老师，过一会儿再试试。'); // never silently back to idle
           stop();
         },
-      });
+      }, hooksRef.current.reading);
     }).catch((e) => { if (io.current === cur) { setError(micError(e)); stop(); } });
   }, [meter, onMessage, stop]);
 

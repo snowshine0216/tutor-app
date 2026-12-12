@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { SUBJECTS } from '@tutor/shared';
 import type { AppDeps } from '../deps';
+import { teachingContext } from '../memory/knowledge';
 import { explainItems } from '../brain/explain';
 import { brainDeps, unavailable } from './grade';
 
@@ -17,7 +18,7 @@ export const explainRoutes = (app: FastifyInstance, deps: AppDeps) => {
   app.post('/api/explain', async (req, reply) => {
     try {
       const b = body.parse(req.body);
-      return { items: await explainItems(brainDeps(deps, 'practice'), b) };
+      return { items: await explainItems(brainDeps(deps, 'practice'), { ...b, context: teachingContext(deps.db, b.subject, b.items.map(i => i.question).join(' ')) }) };
     } catch (e) { return unavailable(reply, e); }
   });
 };

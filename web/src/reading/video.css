@@ -1,0 +1,4 @@
+.video-help{margin-top:20px;padding:16px;border:2px dashed var(--line);border-radius:16px;background:var(--card)}
+.video-help video{display:block;width:100%;max-width:480px;margin-top:12px;border-radius:12px}
+.video-help summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.video-help .btn{max-width:100%;white-space:normal}

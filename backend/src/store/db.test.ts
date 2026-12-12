@@ -16,3 +16,14 @@ describe('openDb', () => {
     expect(rows).toHaveLength(1);
   });
 });
+
+it('preserves the notebook when upgrading again after a schema 2 server restart', () => {
+  const db = openDb(':memory:');
+  try {
+    db.exec("INSERT INTO knowledge VALUES ('math', '凑十法', 'learned', '', 1)");
+    // The previous server writes its own schema version on startup, leaving newer tables intact.
+    db.exec('UPDATE schema_version SET version = 2');
+    migrate(db);
+    expect(db.prepare('SELECT topic FROM knowledge').get()?.topic).toBe('凑十法');
+  } finally { db.close(); }
+});

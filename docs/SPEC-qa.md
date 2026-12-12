@@ -67,8 +67,8 @@ called pages as functions, so every hook ran inside `App`, passed every unit tes
 wiring, layout, state kept across tabs, and timing.
 
 **How.**
-- `qa/feature-map.yaml` is a user-perspective inventory of journeys, each with steps, the observable result, covering
-  spec, and AC ids:
+- The [verification skill](../.claude/skills/verify-tutor/features/README.md) maintains the journey inventory (QD6).
+  `npm run feature-map` exports `qa/feature-map.yaml` with the steps, observable result, covering spec and cited AC IDs.
   - J1 Child checks a math sheet: /check → photo → readings → a low-confidence item asks "我看到你写的是 …，对吗？" → confirm → marks → 听讲解.
   - J2 Child corrects a reading → the mark changes, and the old explanation is dropped.
   - J3 Practice from the last mistakes → 6 questions, easy to hard → answer → print (2-page A4 PDF).
@@ -78,6 +78,10 @@ wiring, layout, state kept across tabs, and timing.
   - J7 Parent switches the grading model in 设置 → the next grade uses it (trace shows the model).
   - J8 Lab: run a fixture → accuracy shown.
   - J9 费用 / 调用记录 / 学习情况: filters, paging, filter state in the URL, empty states.
+  - J10 Lab scores each step of a word problem separately.
+  - J11 拍照读题 introduces keywords before sentence meaning and carries a saved word into practice via 知识库.
+  - J12 学习情况 filters 移多补少 variants and generates practice from selected mistakes.
+  - J13 检查作业 accepts valid expressions and checks individual matching lines.
 - **Coverage check.** Every nav tab (`web/src/nav.ts`) and every `/api` and `/ws` route must appear in the feature map,
   so a new page or route without a journey fails the gate.
 - **Harness.** Playwright (`@playwright/test`, `channel: 'chrome'` uses the installed Chrome, no browser download) drives
@@ -215,7 +219,7 @@ npm run test:mutation -w @tutor/shared
 ```
 qa/                         # new workspace @tutor/qa (TypeScript, tsx; imports backend and shared)
   README.md                 # proof kinds and "what good looks like", how to run, how to add a check
-  feature-map.yaml          # journeys J1… → steps, observable result, spec file, AC ids
+  feature-map.yaml          # generated from the verification skill, specs and cited ACs
   corrections.yaml          # correction → check id
   checks/                   # C1–C8, pure functions + tests, runner
   evidence/<task>.yaml      # AC → evidence refs (committed)

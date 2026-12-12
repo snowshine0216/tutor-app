@@ -73,7 +73,7 @@ describe('/ws/voice relay', () => {
     await until(() => c.json.length > 0);
     expect(c.json[0]).toEqual({ type: 'ready', sessionId: 'fake-session' });
     expect(f.opened[0].instructions).toContain('小雨');
-    expect(f.opened[0].tools?.map((t) => t.name)).toEqual(['check_homework', 'make_practice', 'get_learner_summary', 'record_attempt', 'show_writing']);
+    expect(f.opened[0].tools?.map((t) => t.name)).toEqual(['check_homework', 'make_practice', 'get_learner_summary', 'record_attempt', 'show_writing', 'read_options']);
     c.ws.send(Buffer.alloc(640, 1));
     c.ws.send(JSON.stringify({ type: 'say', text: '你好' }));
     await until(() => c.bin.length >= 2);

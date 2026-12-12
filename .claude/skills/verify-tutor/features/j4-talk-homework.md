@@ -12,6 +12,7 @@ her to confirm any reading it is unsure of ("我看到你写的是 …，对吗�
 - `j4-sheet` shows the graded sheet on screen (`.talk-panel`, an unsure reading marked `？`), and the tutor asks to confirm it.
 - `j4-confirm` turns her spoken correction into `record_attempt(homework, id, answer)`: the mark updates, and the captions show both sides.
 - `j4-save` saves nothing during the chat; 结束 saves the sheet's attempts once (relay `flush`).
+- `j4-options` On matching sheets, expand 右边的选项 to review the printed column. The `read_options` tool retrieves the current sheet in order and clears old options on replacement. The runner test in `backend/src/voice/tools/runner.test.ts` covers this separately from the J4 microphone script.
 - Not driven yet: 先不拍, PhotoOffer (giving a photo before being asked), barge-in, 静音, 老师停一下, make_practice by voice, get_learner_summary.
 
 ## How to get to it (user POV)

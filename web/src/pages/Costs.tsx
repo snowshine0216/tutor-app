@@ -21,7 +21,7 @@ const Breakdown = ({ title, rows, label }: { title: string; rows: Keyed[]; label
   </div>
 );
 
-const tokens = (r: TraceRow) => r.kind === 'voice'
+const tokens = (r: TraceRow) => r.kind === 'video' ? '—' : r.kind === 'voice'
   ? `音频 ${r.inputAudioTokens ?? 0} / ${r.outputAudioTokens ?? 0}`
   : `${r.inputTokens ?? 0} / ${r.outputTokens ?? 0}${r.reasoningTokens ? `（${r.reasoningTokens}）` : ''}`;
 

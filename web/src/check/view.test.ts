@@ -205,3 +205,12 @@ describe('exKey (R11)', () => {
     expect(exKey(arith({ student_answer: '13' }))).not.toBe(exKey(arith({})));
   });
 });
+
+describe('deterministic matching corrections', () => {
+  it('rechecks a wrong endpoint without sending it back to a paid model', () => {
+    const row: GradedItem = { n: 1, question: 'Match the word — blocks', student_answer: 'h', correct_answer: 'h', is_correct: true, check: { kind: 'match', expected: 'h' } };
+    const out = applyEdits([row], { 0: 'a' });
+    expect(out.items[0]).toMatchObject({ is_correct: false, verified: true });
+    expect(out.redo).toEqual([]);
+  });
+});

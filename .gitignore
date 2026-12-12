@@ -15,3 +15,6 @@ qa/runs/
 # Stryker sandboxes (npm run mutate)
 .stryker-tmp/
 output/playwright/
+
+# Family worksheet eval originals and private provider replies
+qa/evals/private/

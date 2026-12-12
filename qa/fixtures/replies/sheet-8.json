@@ -1,0 +1,57 @@
+{
+  "image": "sheet-8.png",
+  "reply": {
+    "subject": "math",
+    "title": "照样子写算式",
+    "items": [
+      {
+        "n": 1,
+        "question": "用加法算式表示14",
+        "student_answer": "7+7",
+        "correct_answer": "14",
+        "is_correct": false,
+        "read_confidence": 0.9,
+        "check": {
+          "kind": "arith",
+          "expr": "14"
+        }
+      },
+      {
+        "n": 2,
+        "question": "用减法算式表示14",
+        "student_answer": "15-1",
+        "correct_answer": "14",
+        "is_correct": false,
+        "read_confidence": 0.9,
+        "check": {
+          "kind": "arith",
+          "expr": "14"
+        }
+      },
+      {
+        "n": 3,
+        "question": "用加法算式表示19",
+        "student_answer": "9+10",
+        "correct_answer": "19",
+        "is_correct": false,
+        "read_confidence": 0.9,
+        "check": {
+          "kind": "arith",
+          "expr": "19"
+        }
+      },
+      {
+        "n": 4,
+        "question": "用减法算式表示19",
+        "student_answer": "20-1",
+        "correct_answer": "19",
+        "is_correct": false,
+        "read_confidence": 0.9,
+        "check": {
+          "kind": "arith",
+          "expr": "19"
+        }
+      }
+    ]
+  }
+}

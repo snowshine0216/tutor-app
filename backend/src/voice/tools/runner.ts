@@ -25,7 +25,7 @@ export type ToolOutput = { callId: string; output: unknown };
 const subject = z.enum(SUBJECTS);
 const gradedItem = z.object({ question: z.string(), student_answer: z.string(), correct_answer: z.string(), is_correct: z.boolean() }).passthrough();
 const photoReply = z.union([
-  z.object({ ok: z.literal(true), sheet: z.object({ worksheetId: z.string(), subject, title: z.string(), items: z.array(gradedItem).min(1), skipped: z.array(z.string()).optional() }) }),
+  z.object({ ok: z.literal(true), sheet: z.object({ worksheetId: z.string(), subject, title: z.string(), rightOptions: z.array(z.string()).optional(), items: z.array(gradedItem).min(1), skipped: z.array(z.string()).optional() }) }),
   z.object({ ok: z.literal(false), reason: z.string() }),
 ]);
 const practiceArgs = z.object({ skill: z.string().trim().min(1).max(60), subject: subject.optional(), from_mistake: z.boolean().optional() });
@@ -60,7 +60,7 @@ export const makeTools = (d: ToolDeps) => {
     if (list.length) d.save(list);
   };
   const showSheet = (s: Sheet) =>
-    d.show({ type: 'show', view: 'sheet', subject: s.subject, title: s.title, items: s.items, pending: [...pendingIds(s)] });
+    d.show({ type: 'show', view: 'sheet', subject: s.subject, title: s.title, rightOptions: s.rightOptions, items: s.items, pending: [...pendingIds(s)] });
 
   // Wrong / blank items are explained while she confirms her readings; a newer sheet drops a late answer.
   const explainLater = (s: Sheet) => {
@@ -132,6 +132,10 @@ export const makeTools = (d: ToolDeps) => {
     switch (c.name) {
       case 'check_homework': return checkHomework(c.callId);
       case 'make_practice': return withArgs(practiceArgs, c.args, makePracticeTool);
+      case 'read_options': return {
+        rightOptions: sheet?.rightOptions ?? [],
+        next: sheet?.rightOptions?.length ? '保留字母和原文，按纸上顺序，每次讲她问的那一项，再等她回答。' : '没有读到右栏，请她指出位置，不能猜。',
+      };
       case 'get_learner_summary': return summaryForVoice(d.learner());
       case 'record_attempt': return withArgs(recordArgs, c.args, record);
       case 'show_writing': return withArgs(writingArgs, c.args, (a) => {

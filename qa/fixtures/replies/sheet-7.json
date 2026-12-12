@@ -1,0 +1,54 @@
+{
+  "image": "sheet-7.png",
+  "reply": {
+    "subject": "english",
+    "sentence": "Draw a line from each word to what it means.",
+    "keywords": [
+      {
+        "word": "Draw a line",
+        "meaning": "画一条线"
+      },
+      {
+        "word": "each",
+        "meaning": "每一个"
+      }
+    ],
+    "meaning": "把每个单词和它的意思用线连起来。",
+    "prompt": "你想从哪个词开始呢？",
+    "options": [
+      "b. a fruit",
+      "a. a pet"
+    ],
+    "title": "Match the word",
+    "items": [],
+    "matching": [
+      {
+        "section": "Match the word",
+        "options": [
+          "b. a fruit",
+          "a. a pet"
+        ],
+        "rows": [
+          {
+            "n": 1,
+            "left": "cat",
+            "selected": [
+              "a"
+            ],
+            "expected": "a",
+            "read_confidence": 0.6
+          },
+          {
+            "n": 2,
+            "left": "apple",
+            "selected": [
+              "b"
+            ],
+            "expected": "b",
+            "read_confidence": 0.9
+          }
+        ]
+      }
+    ]
+  }
+}

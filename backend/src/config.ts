@@ -14,6 +14,7 @@ export type Config = {
   host: string;
   dataDir: string;
   dashscopeBaseUrl?: string;
+  happywanWorkspaceId?: string;
   keys: Readonly<Record<ProviderId, string | undefined>>;
 };
 
@@ -27,6 +28,7 @@ export const loadConfig = (env: Env): Config => ({
   host: clean(env.HOST) ?? '127.0.0.1',
   dataDir: env.TUTOR_DATA_DIR ?? DEFAULT_DATA_DIR,
   dashscopeBaseUrl: clean(env.DASHSCOPE_BASE_URL),
+  happywanWorkspaceId: clean(env.HAPPY_WAN_WORKSPACE_ID),
   keys: {
     deepseek: clean(env[KEY_VARS.deepseek]),
     qwen: clean(env[KEY_VARS.qwen]),

@@ -17,7 +17,7 @@ describe('runPracticeJobs: the app\'s own practice and explain path, each reply 
     const r = await runPracticeJobs([{ job: PRACTICE, provider: () => fakeProvider([SET]) }], { effort: 'low', now, fx: 7.1 });
     expect(r.runs[0]).toMatchObject({ id: PRACTICE.id, kind: 'practice', model: 'deepseek-flash', effort: 'low' });
     expect(r.runs[0].findings.map((f) => f.check).sort()).toEqual(['calculator', 'count']);
-    expect(r.recorded[0].calls).toHaveLength(1);
+    expect(r.recorded[0].calls).toHaveLength(2);
     expect(r.spentCny).toBeGreaterThan(0);
   });
 

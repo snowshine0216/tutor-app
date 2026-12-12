@@ -5,7 +5,7 @@ import { explainPrompt, type ExplainInput } from './prompts';
 import { parseExplain, type ExplainResult } from './parse';
 
 export type Explanation = { explain_zh?: string; explain_en?: string; hint_zh?: string; hint_en?: string };
-type Input = { subject: Subject; worksheetId: string; items: readonly ExplainInput[] };
+type Input = { context?: string; subject: Subject; worksheetId: string; items: readonly ExplainInput[] };
 
 const clean = ({ i: _i, ...e }: ExplainResult): Explanation =>
   Object.fromEntries(Object.entries(e).filter(([, v]) => typeof v === 'string' && v.trim())) as Explanation;
@@ -23,6 +23,6 @@ export const alignExplanations = (reply: readonly ExplainResult[], count: number
 };
 
 export const explainItems = async (d: BrainDeps, input: Input): Promise<Explanation[]> => {
-  const reply = await callAndParse(d, { prompt: explainPrompt(input.subject, input.items) }, parseExplain, { purpose: 'explain', ref: input.worksheetId });
+  const reply = await callAndParse(d, { prompt: explainPrompt(input.subject, input.items) + (input.context ?? '') }, parseExplain, { purpose: 'explain', ref: input.worksheetId });
   return alignExplanations(reply, input.items.length);
 };

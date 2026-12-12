@@ -26,7 +26,7 @@ Preconditions:
 - **Marks.** Pick `sheet-4.png`, click `语文`, `开始检查`, then `都对，开始批改`. The page shows `答对 2 / 4 题` and two `.it.bad`.
 - **怎么拼.** In the card containing `给“大”注音`, click `🔤 怎么拼`. `.pinyin-formula` reads `d + a → dà`, and the steps include `第四声，声调标在 a 上`.
 - **怎么写.** In the card containing `tián`, click `✍️ 怎么写`. The box labelled `“田”的笔顺` has an `svg`, and there is no `笔顺动画需要联网` note. Click `一笔一笔`; it reads `（第 1 / 2 笔）`.
-- **听讲解.** In the same card, click `听讲解`. `.ex` contains `中间是一个“十”`.
+- **听讲解.** In the same card, click `听讲解`, read the hint, then click `我试过了，下一步`. `.ex` contains `中间是一个“十”`.
 
 ## Gotchas
 

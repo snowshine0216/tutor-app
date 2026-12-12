@@ -1,7 +1,7 @@
 {
   "name": "tutor-app",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "workspaces": [
     "shared",
@@ -21,6 +21,7 @@
     "test:live": "npm run test:live -w backend --",
     "voice:spike": "npm run voice:spike -w backend --",
     "verify": "npm run verify -w @tutor/qa",
+    "feature-map": "tsx qa/src/feature-map.ts",
     "verify:checks": "npm run verify:checks -w @tutor/qa",
     "setup:hooks": "git config core.hooksPath .githooks",
     "scorecard": "npm run -s scorecard -w @tutor/qa --",
