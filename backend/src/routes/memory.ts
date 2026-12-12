@@ -8,6 +8,7 @@ import { listAttempts, saveAttempts, toAttempt } from '../memory/attempts';
 import { summarize } from '../memory/summary';
 import { attemptHistory } from '../memory/history';
 import { sendError } from './grade';
+import { attemptManagementRoutes } from './attempt-management';
 
 const attempt = z.object({
   knowledgeId: z.number().int().positive().optional(), source: z.enum(['homework', 'practice']), subject: z.enum(SUBJECTS), skill: z.string().max(80),
@@ -24,6 +25,7 @@ const historyQuery = summaryQuery.extend({
 const body = z.object({ attempts: z.array(attempt).min(1).max(50) });
 
 export const memoryRoutes = (app: FastifyInstance, deps: AppDeps) => {
+  attemptManagementRoutes(app, deps);
   app.post('/api/attempts', async (req, reply) => {
     try {
       const now = new Date();

@@ -4,14 +4,13 @@ import type { AttemptRow } from '../api';
 
 const SOURCE_ZH = { homework: '作业', practice: '练习' } as const;
 
-type Props = { rows: readonly AttemptRow[]; selected?: readonly AttemptRow[]; toggle?: (row: AttemptRow) => void };
-export const History = ({ rows, selected = [], toggle }: Props) => (
+type Props = { rows: readonly AttemptRow[]; selected?: readonly AttemptRow[]; toggle?: (row: AttemptRow) => void; edit?: (row: AttemptRow) => void; remove?: (row: AttemptRow) => void };
+export const History = ({ rows, selected = [], toggle, edit, remove }: Props) => (
   <div className="history">
     {rows.map((m) => (
       <div key={m.id} className={m.right ? 'mist ok' : 'mist'}>
-        {toggle && !m.right ? <label className="mist-choice">
-          <input type="checkbox" aria-label={`选择错题 ${m.question}`} checked={selected.some((x) => x.id === m.id)}
-            disabled={!selected.some((x) => x.id === m.id) && (selected.length >= 10 || selected.some((x) => x.subject !== m.subject))}
+        {toggle ? <label className="mist-choice">
+          <input type="checkbox" aria-label={`选择${m.right ? '记录' : '错题'} ${m.question}`} checked={selected.some((x) => x.id === m.id)}
             onChange={() => toggle(m)} />
           <span><b>{m.question}</b></span>
         </label> : <b>{m.question}</b>}
@@ -22,6 +21,7 @@ export const History = ({ rows, selected = [], toggle }: Props) => (
             : <><span className="was">✗ 她写的 {m.student || '空着'}</span><span className="should">✓ 应该是 {m.correct}</span></>}
         </div>
         <div className="note">{m.day} · {SUBJECT_LABELS[m.subject]?.[0] ?? m.subject} · {SOURCE_ZH[m.source]} · {m.skill}</div>
+        <div className="row">{edit && <button className="btn sm" onClick={() => edit(m)}>编辑</button>}{remove && <button className="btn sm" onClick={() => remove(m)}>删除</button>}</div>
       </div>
     ))}
   </div>
