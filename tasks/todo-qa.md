@@ -226,7 +226,7 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     the gate passes; #11 hint rule: NFKC, "答案是 / 填 N", 第N步; #12 `?` is a blank in make-ten; #13 more than six
     questions is a finding; #14 the real set's practice report keeps the table only; #15 blank counts per pass.
   - Evidence: qa/evidence/T53e.yaml.
-- [ ] **T52d Grading marks and failed calls** (M) — parent 2026-12-12 (P3 review #5, #8)
+- [x] **T52d Grading marks and failed calls** (M) — parent 2026-12-12 (P3 review #5, #8)
   - The eval scores readings only: a wrong `check` that marks her right answer wrong is invisible. Add the final,
     calculator-verified mark per item vs `truth.mark` (a "silent wrong mark": marked wrong at high confidence, truth right),
     count failed calls, compute silent misreads over blanks that were read. Gate proposals for gates.ts (parent commits,
@@ -239,8 +239,8 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Synthetic replay (302edb9 replies): Qwen 0 wrong marks; DeepSeek 3 right answers shown ✗ (1 silent: s09 "=" read
     "⊖" at 0.9; 2 asked: "<" read ">" at 0.45) and 1 mistake shown ✓ (s10 ">" read "<" at 0.8). All four come from
     misreads; no wrong `check` on the synthetic set. Real set: Lab labels carry no marks, so no mark metrics there.
-  - Open (parent, S4): commit the two synthetic baselines with marks and gates.ts with the two new gates; then the
-    AC3 log. Evidence: qa/evidence/T52d.yaml.
+  - The parent committed gates.ts (`silentWrongMarkRise: 0`, `failedRise: 0`) and the baselines with marks (3558bd2);
+    the stored replies compare PASS. Evidence: qa/evidence/T52d.yaml.
 
 ## P4 — Independent grading (Rule 3)
 - [ ] **T54 Reviewer brief + `review:codex`** (S)

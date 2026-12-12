@@ -23,8 +23,11 @@ acs:
   - id: AC3
     text: "the stored synthetic replies replay with marks and compare PASS against the baselines with marks under the parent's new gates"
     kind: eval
-    evidence: []
+    evidence:
+      - "eval: qa/evidence/logs/T52d-marks-replay.txt"
+      - "eval: qa/evals/baselines/grading-synthetic-deepseek-flash-low.json"
   - id: H1
     text: "the parent reviews the mark metrics, commits the two synthetic baselines with marks and gates.ts with silentWrongMarkRise / failedRise (S4)"
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-12 reviewed the mark metrics and committed gates.ts (silentWrongMarkRise 0, failedRise 0) and the two synthetic baselines with marks as 3558bd2 (QA_APPROVED_GATE_CHANGE=1)"
