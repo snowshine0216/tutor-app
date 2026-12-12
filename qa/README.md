@@ -52,3 +52,19 @@ numbers within the skill's range, the skill's operation, no duplicates, a printa
 choices for English and 语文, and a hint that does not give the answer. Explanation checks: 3–6 short sentences (● dots
 not counted), every calculation true, the answer not in the first sentence but at the end, a hint without the answer.
 Reports of the real set quote her homework: they stay in `qa/runs/` (git-ignored); evidence logs keep the table only.
+
+## Independent review (docs/SPEC-qa.md Rule 3)
+
+```
+npm run review:codex                          # Codex reviews origin/main...HEAD → qa/reviews/<branch>-codex.md
+npm run review:codex -- <base> --out qa/reviews/T54-codex.md   # a narrower range (a task's commits)
+npm run review:codex -- --prompt-only > prompt.md   # the same prompt, for a fresh-context Claude reviewer
+```
+
+The brief `prompts/review.md` is written once and used verbatim by both reviewers. The prompt is the brief plus the
+range's task entries from `tasks/`, their `qa/evidence/*.yaml`, the latest verify report, the CLAUDE.md
+non-negotiables and the diff; never the builder's summary. Recorded model replies, captured logs and lockfiles are
+named, not sent. The script refuses the whole range, sending nothing, if it changes a photo, recording or PDF outside
+the synthetic folders, the DB, `backend/data`, `.env`, binary bytes, a pasted image or a key-like line. Codex runs in
+an empty temp folder with a read-only sandbox and is told to use the prompt alone; its sandbox can still read the
+disk, so the brief is what keeps it off the repository.

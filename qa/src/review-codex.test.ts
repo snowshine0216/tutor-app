@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest';
+import { buildPrompt, isSentToReviewer, parseReviewArgs, refusals, reviewDocument, reviewFileName, section, taskBlock } from './review-codex';
+
+const fileDiff = (path: string, added: string[] = ['const x = 1;']) =>
+  [`diff --git a/${path} b/${path}`, `--- a/${path}`, `+++ b/${path}`, '@@ -0,0 +1 @@', ...added.map((l) => `+${l}`)].join('\n');
+
+describe('refusals: the Codex review never sends child data, the DB or keys (spec Rule 3, Q7)', () => {
+  it('passes a diff of code and synthetic fixtures', () => {
+    expect(refusals(['web/src/check/view.ts', 'qa/fixtures/images/sheet-a.png', 'qa/evals/grading/synthetic/s01-add.png'], fileDiff('web/src/check/view.ts'))).toEqual([]);
+  });
+
+  it.each([
+    ['backend/data/lab/photo-1.jpg'],
+    ['docs/her-worksheet.png'],
+    ['web/public/recording.m4a'],
+    ['scan.pdf'],
+  ])('refuses an image, audio or PDF outside the synthetic folders (%s)', (path) => {
+    expect(refusals([path], '')).toEqual([expect.stringContaining(path)]);
+  });
+
+  it.each([['backend/data/tutor.sqlite'], ['qa/tmp/copy.db-wal'], ['backend/data/notes.txt']])('refuses the DB or anything in backend/data (%s)', (path) => {
+    expect(refusals([path], '')).toEqual([expect.stringContaining(path)]);
+  });
+
+  it('refuses .env but not .env.example', () => {
+    expect(refusals(['.env'], '')).toEqual([expect.stringContaining('.env')]);
+    expect(refusals(['backend/.env.local'], '')).toHaveLength(1);
+    expect(refusals(['.env.example'], '')).toEqual([]);
+  });
+
+  it('refuses binary bytes and a pasted image in the diff text', () => {
+    expect(refusals(['a.bin'], 'diff --git a/a.bin b/a.bin\nGIT binary patch\nliteral 12')).toEqual([expect.stringContaining('binary')]);
+    expect(refusals(['web/src/x.ts'], fileDiff('web/src/x.ts', [`const img = "data:image/png;base64,${'A'.repeat(120)}";`]))).toEqual([expect.stringContaining('web/src/x.ts')]);
+  });
+
+  it('refuses a line that looks like a real key, added or removed', () => {
+    expect(refusals(['web/src/x.ts'], fileDiff('web/src/x.ts', [`const k = "sk-${'a1'.repeat(15)}";`]))).toEqual([expect.stringContaining('key')]);
+    const removed = ['diff --git a/b.ts b/b.ts', '--- a/b.ts', '+++ b/b.ts', '@@ -1 +0,0 @@', `-DEEPSEEK_API_${'KEY'}=${'abcdefgh'.repeat(2)}1234`].join('\n');
+    expect(refusals(['b.ts'], removed)).toEqual([expect.stringContaining('b.ts')]);
+  });
+
+  it('names every problem, not only the first', () => {
+    expect(refusals(['.env', 'backend/data/tutor.sqlite', 'her.jpg'], '')).toHaveLength(3);
+  });
+});
+
+describe('isSentToReviewer: recorded data and lockfiles stay out of the diff it reads', () => {
+  it.each([
+    ['qa/evals/practice/live-20261212-63737ad-deepseek-low.replies.json', false],
+    ['qa/evals/baselines/grading-real-qwen3.8-flash-low.json', false],
+    ['qa/evals/practice/labels.yaml', false],
+    ['qa/evidence/logs/T52-baselines.txt', false],
+    ['package-lock.json', false],
+    ['qa/evals/grading/make-set.py', true],
+    ['qa/evals/practice/rubric.md', true],
+    ['qa/evidence/T53e.yaml', true],
+    ['qa/src/evals/metrics.ts', true],
+  ])('%s → %s', (path, sent) => {
+    expect(isSentToReviewer(path)).toBe(sent);
+  });
+});
+
+const TODO = `## P4 — Independent grading
+- [ ] **T54 Reviewer brief + \`review:codex\`** (S)
+  - brief and script.
+  - Accept: redaction refusal unit-tested (unit).
+- [ ] **T55 Mutation testing** (S)
+  - Stryker.
+- **Checkpoint P4.**
+`;
+
+describe('taskBlock and section: the ACs and project rules come from the repo, not from the builder', () => {
+  it('cuts one task out of a todo list', () => {
+    expect(taskBlock(TODO, 'T54')).toBe('- [ ] **T54 Reviewer brief + `review:codex`** (S)\n  - brief and script.\n  - Accept: redaction refusal unit-tested (unit).');
+  });
+
+  it('does not take T5 for T54, and returns undefined for a task not there', () => {
+    expect(taskBlock(TODO, 'T5')).toBeUndefined();
+    expect(taskBlock(`- [x] **T5a Other** (S)\n  - x\n${TODO}`, 'T5a')).toBe('- [x] **T5a Other** (S)\n  - x');
+  });
+
+  it('cuts one ## section of a markdown file', () => {
+    expect(section('# T\n\n## Non-negotiables\n- one\n- two\n\n## Architecture\nx', 'Non-negotiables')).toBe('## Non-negotiables\n- one\n- two');
+    expect(section('# T', 'Non-negotiables')).toBeUndefined();
+  });
+});
+
+describe('buildPrompt: the brief plus the inputs, never the builder\'s summary', () => {
+  const input = {
+    brief: 'BRIEF TEXT', range: 'origin/main...HEAD (abc1234)', rules: '## Non-negotiables\n- rule',
+    acs: ['- [ ] **T54 x**'], evidence: [{ task: 'T54', text: 'task: T54' }], report: 'verify PASS at abc1234',
+    diff: fileDiff('qa/src/x.ts'), withheld: ['package-lock.json'],
+  };
+
+  it('puts the brief first and every input under its own heading', () => {
+    const p = buildPrompt(input);
+    expect(p.startsWith('BRIEF TEXT')).toBe(true);
+    const order = ['# Inputs', '## Range', '## Project rules', '## Acceptance criteria', '## Evidence', 'qa/evidence/T54.yaml', '## Verify report', '## Withheld from this diff', '## Diff'].map((h) => p.indexOf(h));
+    expect(order.every((at, k) => at > (order[k - 1] ?? 0))).toBe(true);
+    expect(p).toContain('package-lock.json');
+    expect(p).toContain('+++ b/qa/src/x.ts');
+  });
+
+  it('says so when no task is named, instead of leaving the section empty', () => {
+    expect(buildPrompt({ ...input, acs: [], evidence: [] })).toContain('No task is named by the commits in this range');
+  });
+});
+
+describe('parseReviewArgs and reviewFileName', () => {
+  it('defaults to origin/main and a file named after the branch', () => {
+    expect(parseReviewArgs([])).toEqual({ ok: true, base: 'origin/main', head: 'HEAD', promptOnly: false, maxKb: 1024 });
+    expect(reviewFileName('snowshine0216/agent-verification')).toBe('qa/reviews/snowshine0216-agent-verification-codex.md');
+  });
+
+  it('reads a base, --head, --out, --prompt-only and --max-kb', () => {
+    expect(parseReviewArgs(['abc123', '--head', 'def456', '--out', 'qa/reviews/T54-codex.md', '--prompt-only', '--max-kb', '300']))
+      .toEqual({ ok: true, base: 'abc123', head: 'def456', out: 'qa/reviews/T54-codex.md', promptOnly: true, maxKb: 300 });
+  });
+
+  it('refuses an unknown flag, a flag without its value and a size that is not a positive number', () => {
+    expect(parseReviewArgs(['--prompt'])).toMatchObject({ ok: false });
+    expect(parseReviewArgs(['--out'])).toMatchObject({ ok: false });
+    expect(parseReviewArgs(['--max-kb', '0'])).toMatchObject({ ok: false });
+    expect(parseReviewArgs(['a', 'b'])).toMatchObject({ ok: false });
+  });
+
+  it('keeps the review inside qa/reviews/', () => {
+    expect(parseReviewArgs(['--out', '../../etc/x.md'])).toMatchObject({ ok: false });
+    expect(parseReviewArgs(['--out', 'qa/reviews/../x.md'])).toMatchObject({ ok: false });
+  });
+});
+
+describe('reviewDocument: the saved review says what was reviewed and by what', () => {
+  it('heads the reply with the range, the commits, the tool and what was withheld', () => {
+    const doc = reviewDocument({
+      range: 'abc1234...def5678', branch: 'b', tool: 'codex-cli 0.177.3', at: '2026-12-12T11:00:00Z', briefSha: '0123456789ab',
+      tasks: ['T54'], promptKb: 42, withheld: 3, reply: '## Findings\n\nNone.\n\nVerdict: OK — fine.\n',
+    });
+    expect(doc).toMatch(/^# Codex review: abc1234\.\.\.def5678\n/);
+    ['branch: b', 'tool: codex-cli 0.177.3', 'brief: qa/prompts/review.md (sha256 0123456789ab)', 'tasks: T54', 'prompt: 42 KB', 'withheld: 3 paths'].forEach((s) => expect(doc).toContain(s));
+    expect(doc.endsWith('Verdict: OK — fine.\n')).toBe(true);
+  });
+
+  it('refuses to save an empty reply as a review', () => {
+    expect(() => reviewDocument({ range: 'a...b', branch: 'b', tool: 't', at: 'x', briefSha: 'y', tasks: [], promptKb: 1, withheld: 0, reply: '  \n' })).toThrow(/empty/);
+  });
+});

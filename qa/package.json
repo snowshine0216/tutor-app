@@ -18,7 +18,8 @@
     "eval:compare": "tsx src/evals/compare-cli.ts",
     "eval:baseline": "tsx src/evals/baseline-cli.ts",
     "eval:labels": "tsx src/evals/judge-cli.ts labels",
-    "eval:judge": "tsx src/evals/judge-cli.ts judge"
+    "eval:judge": "tsx src/evals/judge-cli.ts judge",
+    "review:codex": "tsx src/review-codex-cli.ts"
   },
   "dependencies": {
     "@tutor/shared": "*"

@@ -33,7 +33,8 @@
     "qa:smoke": "npm run qa:smoke -w @tutor/qa",
     "verify:e2e": "npm run build && npm run verify:e2e -w @tutor/qa --",
     "eval:labels": "npm run eval:labels -w @tutor/qa --",
-    "eval:judge": "npm run eval:judge -w @tutor/qa --"
+    "eval:judge": "npm run eval:judge -w @tutor/qa --",
+    "review:codex": "npm run -s review:codex -w @tutor/qa --"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
