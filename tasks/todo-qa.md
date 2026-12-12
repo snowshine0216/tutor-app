@@ -247,7 +247,7 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - `qa/prompts/review.md` (inputs: spec ACs, diff, evidence report; must list "tests that would pass with a wrong implementation"); script runs `codex exec`, refuses if the diff contains images, sqlite or `.env`.
   - Accept: redaction refusal unit-tested (unit); one real Codex review saved (review).
   - Files: `qa/prompts/review.md`, `qa/src/review-codex.ts(+test)`, `qa/src/review-codex-cli.ts(+test)`.
-  - Done 2026-12-12: three Codex rounds on its own commits (10 + 9 + 7 findings; 24 fixed, 2 rejected with reasons), table in `docs/qa/verification.md`. The final prompt is screened, not just the diff; the key/image matchers pre-commit shares got stricter. `--prompt-only` gives the fresh-context Claude reviewer the same prompt (T57). Whole branch: 930 KB prompt, under the 1024 KB default. Evidence: qa/evidence/T54.yaml; H1 open for the parent.
+  - Done 2026-12-12: three Codex rounds on its own commits (10 + 9 + 7 findings; 24 fixed, 2 rejected with reasons), table in `docs/qa/verification.md`. The final prompt is screened, not just the diff; the key/image matchers pre-commit shares got stricter. `--prompt-only` gives the fresh-context Claude reviewer the same prompt (T57). Whole branch: 930 KB prompt, under the 1024 KB default. Evidence: qa/evidence/T54.yaml. H1 signed by the parent 2026-12-12.
 - [ ] **T55 Mutation testing** (S)
   - Stryker (vitest runner) on `shared/src/verify.ts`, `backend/src/brain/parse.ts`; add tests for surviving mutants.
   - Also the gate itself (P1 review #8): `qa/src/commands.ts`, `qa/src/evidence.ts`, `qa/src/checks/corrections.ts`. And (review #2 rest) `verify:done` reconciles evidence AC ids with the task's Accept lines.

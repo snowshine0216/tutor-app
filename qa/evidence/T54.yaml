@@ -46,4 +46,5 @@ acs:
   - id: H1
     text: "the parent reviews the brief (qa/prompts/review.md), what review:codex refuses or withholds, the two rejected round-3 findings, and the stricter key/image matchers that pre-commit now shares (harness: qa/src/review-codex*.ts, qa/src/guard.ts)"
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-12 reviewed the brief, the refusal and withhold rules, the two rejected round-3 findings and the stricter key/image matchers shared with pre-commit, in session (sign off T54 H1)"
