@@ -23,13 +23,19 @@
     "p50Ms": 7628,
     "p90Ms": 9200,
     "costPerSheet": 0.0029155066666666667,
-    "currency": "CNY"
+    "currency": "CNY",
+    "marked": 141,
+    "wrongMarks": 0,
+    "silentWrongMarks": 0,
+    "silentWrongMarkRate": 0,
+    "missedMistakes": 0
   },
   "noise": {
     "model": "qwen3.8-flash",
     "effort": "low",
     "repeats": 3,
     "accuracyRange": 0,
-    "silentMisreadRange": 0
+    "silentMisreadRange": 0,
+    "silentWrongMarkRange": 0
   }
 }

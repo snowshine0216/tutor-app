@@ -23,13 +23,19 @@
     "p50Ms": 5678,
     "p90Ms": 16096,
     "costPerSheet": 0.0010928925999999998,
-    "currency": "USD"
+    "currency": "USD",
+    "marked": 141,
+    "wrongMarks": 3,
+    "silentWrongMarks": 1,
+    "silentWrongMarkRate": 0.0070921985815602835,
+    "missedMistakes": 1
   },
   "noise": {
     "model": "deepseek-flash",
     "effort": "low",
     "repeats": 3,
     "accuracyRange": 0.06382978723404253,
-    "silentMisreadRange": 0.10638297872340424
+    "silentMisreadRange": 0.10638297872340424,
+    "silentWrongMarkRange": 0.02127659574468085
   }
 }
