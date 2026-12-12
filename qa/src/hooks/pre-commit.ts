@@ -7,9 +7,10 @@ import { join } from 'node:path';
 import { classifyStaged, generatorFor, isSyntheticPath, manifestEntries, MEDIA } from '../guard';
 import { diffLines } from './staged';
 
-const git = (...args: string[]) => spawnSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout;
+// Raw UTF-8 paths: git quotes non-ASCII names by default, and "docs/\347…jpg" no longer ends in .jpg (T57).
+const git = (...args: string[]) => spawnSync('git', ['-c', 'core.quotePath=false', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout;
 const staged = (path: string) => spawnSync('git', ['show', `:${path}`], { maxBuffer: 256 * 1024 * 1024 });
-const names = (filter: string) => git('diff', '--cached', '--name-only', `--diff-filter=${filter}`).split('\n').filter(Boolean);
+const names = (filter: string) => git('diff', '--cached', '--name-only', '-z', `--diff-filter=${filter}`).split('\0').filter(Boolean);
 const dirOf = (p: string) => p.slice(0, p.lastIndexOf('/'));
 
 // Synthetic media must match its folder's staged MANIFEST.json (review #13), so hash the staged blobs, not the files.
