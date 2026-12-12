@@ -235,6 +235,19 @@ describe('T54 Codex review round 3', () => {
     expect(refusals(['c.ts'], fileDiff('c.ts', ['const headers = { token: accessTokenFromHeader };', 'secret = loadTheSecretFromVault(path);']))).toEqual([]);
   });
 
+  it('T57 (X4-1): an opaque Authorization: Bearer credential is a key; a template or a placeholder is not', () => {
+    expect(refusals(['d.md'], fileDiff('d.md', [`curl -H "Authorization: Bearer ${'Zx8q'.repeat(6)}" https://x`]))).toHaveLength(1);
+    expect(refusals(['a.ts'], fileDiff('a.ts', ['headers: { Authorization: `Bearer ${key}` },', 'Authorization: Bearer <your key>', 'a Bearer token from .env']))).toEqual([]);
+  });
+
+  it('T57 (X4-2): a data-URL image split over concatenated lines is refused; a template that builds one is not', () => {
+    const prefix = ['data', ':image/png;base64,'].join('');
+    expect(refusals(['a.ts'], fileDiff('a.ts', [`const img = '${prefix}' +`, `  '${'iVBO'.repeat(20)}' +`]))).toHaveLength(1);
+    expect(refusals(['a.ts'], fileDiff('a.ts', [`const img = '${prefix}iVBORw0K' +`]))).toHaveLength(1);
+    expect(refusals(['a.ts'], fileDiff('a.ts', [`const img = \`${prefix}`]))).toHaveLength(1);
+    expect(refusals(['a.ts'], fileDiff('a.ts', ['const url = `data:image/${mime};base64,${b64}`;', `{ url: '${prefix}AAA' }`]))).toEqual([]);
+  });
+
   it('T57 (C4-4): identifiers with digits are not keys either: a code statement ending in ; and a SCREAMING_SNAKE constant', () => {
     expect(refusals(['c.ts'], fileDiff('c.ts', ['const secret = hmacSha256OfPayloadBody;', 'const t = { token: TOKEN_REFRESH_INTERVAL_MS_30 };']))).toEqual([]);
     expect(refusals(['c.env'], fileDiff('c.env', [`TOKEN=${'Ab3x'.repeat(6)}`]))).toHaveLength(1);

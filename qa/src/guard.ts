@@ -37,7 +37,9 @@ export type StagedFinding = { rule: string; path?: string; reason: string };
 
 const SYNTHETIC_DIRS = ['qa/fixtures/', 'qa/evals/grading/synthetic/'];
 export const MEDIA = /\.(png|jpe?g|heic|heif|webp|avif|gif|bmp|tiff?|pdf|wav|aiff?|mp3|m4a|aac|ogg|opus|flac|mp4|m4v|mov|webm|3gp)$/i;
-export const PASTED_IMAGE = /data:image\/[a-z0-9+.-]+(?:;[a-z0-9-]+=[^;,]*)*;base64,[A-Za-z0-9+/]{100,}/i;
+// A long payload on the line, or a literal prefix whose string is cut and concatenated or runs to the end of the line
+// (an image split over lines, T57 X4-2). A template that builds one (`data:image/${mime};base64,${b64}`) is not.
+export const PASTED_IMAGE = /data:image\/[a-z0-9+.-]+(?:;[a-z0-9-]+=[^;,]*)*;base64,(?:[A-Za-z0-9+/]{100,}|[A-Za-z0-9+/]*['"`]\s*\+|[A-Za-z0-9+/]*\s*$)/i;
 export const isSyntheticPath = (p: string) => SYNTHETIC_DIRS.some((d) => p.startsWith(d));
 // QD16: the generator of each synthetic folder is fixed here, so a MANIFEST cannot name a different one.
 const GENERATORS: Readonly<Record<string, string>> = {
@@ -62,7 +64,9 @@ export const QUOTED_KEY = /(?:api[_-]?key|secret|token)['"]?\s*[=:]\s*['"][A-Za-
 // Round 3 #1: unquoted too (YAML), when the value mixes letters and digits, so identifiers like accessTokenFromHeader do not.
 // A SCREAMING_SNAKE constant and a code identifier followed by `;` are names, not values (T57 C4-4).
 export const BARE_KEY = /(?:api[_-]?key|secret|token)['"]?\s*[=:]\s*(?!(?-i:[A-Z0-9]+(?:_[A-Z0-9]+)+)(?![A-Za-z0-9_-]))(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}(?![A-Za-z0-9_(;-])/i;
-export const looksLikeKey = (text: string) => KEY_VALUE.test(text) || QUOTED_KEY.test(text) || BARE_KEY.test(text);
+// T57 X4-1: an opaque credential in an Authorization header, whatever its prefix; `Bearer ${key}` is a template.
+export const BEARER_KEY = /\bBearer\s+(?=[A-Za-z0-9._~+/-]*\d)[A-Za-z0-9._~+/-]{20,}=*(?![A-Za-z0-9._~+/$-])/;
+export const looksLikeKey = (text: string) => KEY_VALUE.test(text) || QUOTED_KEY.test(text) || BARE_KEY.test(text) || BEARER_KEY.test(text);
 const LEDGER_ROW = /^\|\s*(R\d+)\s*\|/;
 const rowId = (line: Line) => line.text.match(LEDGER_ROW)?.[1];
 // A row whose id comes back in the same file was edited in place; C5 still checks its enforcer (review #6).
