@@ -2,6 +2,28 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [0.3.0] - Unreleased
+
+### Added
+- A local verification command runs repository checks, type checks, tests, mutation testing, the web build
+  and ten browser journeys. Each journey records steps, screenshots, a trace and a video on synthetic data.
+- Grading and practice evaluations can replay recorded replies without provider calls. Grading comparisons
+  report silent misreads, incorrect marks, skipped questions and failed calls against the saved baselines.
+- A [verification playbook](docs/qa/playbook.md), [coding agent scorecard](docs/qa/scorecard.md)
+  and [task evidence guide](qa/README.md) document how to reproduce the results.
+
+### Changed
+- Grading asks the model to skip incomplete questions. Arithmetic explanations now ask for steps through
+  ten using 凑十法 or 破十法. Practice checks explicit equations against the displayed question and filters
+  hints that give away an answer.
+- Automated checks use temporary data and scripted providers. Paid scripts require separate authorization.
+  External code reviews are suspended pending stronger filesystem isolation.
+
+### Fixed
+- In 识别测试, editing a word problem's answer leaves its formula intact. The comparison table aligns
+  reordered steps, repeated numbers and recognition scores with the correct standard answers.
+- Interrupting read-aloud no longer revokes an audio clip while it is still loading.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added

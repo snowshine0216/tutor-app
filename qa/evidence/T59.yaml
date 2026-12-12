@@ -1,0 +1,11 @@
+task: T59
+acs:
+  - id: AC1
+    text: "The v0.3.0 branch has an open pull request targeting main."
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T59-pr.txt"
+  - id: H1
+    text: "The parent reviews docs/qa/playbook.md for the five rules, their rationale, practical steps and links to the implementation."
+    kind: human
+    evidence: []

@@ -2,6 +2,16 @@
 
 Spec: `docs/SPEC-qa.md`. Reasoning behind every rule: `docs/qa/concepts.md`.
 
+## Setup and safety
+
+Follow the [Mac prerequisites](../README.md#verify-changes). See the [portable playbook](../docs/qa/playbook.md)
+for the reasoning and [scorecard](../docs/qa/scorecard.md) for the results.
+
+In a standalone clone, `npm run setup:hooks` enables the local commit guard. Check the effective path with
+`git config --get core.hooksPath` and verify that its `pre-commit` is executable. Linked worktrees can share Git
+configuration. If the shared path is missing, use `git -c core.hooksPath=.githooks commit` in this checkout.
+Keep private worksheets, databases and credentials out of commits. Keep external reviews suspended.
+
 ## The one command
 
 ```
@@ -10,7 +20,7 @@ npm run verify      # repo checks → typecheck → test → mutate → build �
 
 J3 uses Poppler (`pdfinfo` and `pdftotext`, installed with `brew install poppler`) to verify both A4 pages and their contents.
 The journeys (J1–J10, about 30 s) run on the fake-mode server in installed Chrome. Their screenshots, videos and traces go
-into the run's `e2e/` folder, and `report.md` links them per journey. Port 8788 must be free (stop a `launch.sh` instance first).
+into the run's `e2e/` folder, and `report.md` links them per journey. Full verification picks a free port. Standalone journeys use port 8788 by default.
 Check C6 fails when a nav tab or an `/api` / `/ws` route is missing from `.claude/skills/verify-tutor/features/README.md`.
 
 Exit 0 means every step passed. A step that was skipped counts as not proven. A report from a tree with uncommitted
