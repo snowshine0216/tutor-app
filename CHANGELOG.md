@@ -2,7 +2,23 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
-## [0.3.0] - Unreleased
+## [0.4.0] - 2026-12-13
+
+### Added
+- 拍照读题 introduces keywords before sentence meaning and supports follow-up questions by text or voice.
+  Families can reuse the same photo, save vocabulary and keep teaching methods in 家长 → 知识库.
+- 家长 → 学习情况 filters 移多补少 variants and makes printable practice from selected mistakes.
+- Optional five-second 480P HappyWan demonstrations require a Beijing workspace and an explicit paid action.
+- The generated [feature map](qa/feature-map.yaml) covers 13 browser journeys. The private worksheet
+  evaluation keeps family photos outside Git.
+
+### Fixed
+- 检查作业 checks the requested expression, predecessor and place value against the example. Matching
+  rows survive grading and 聊一聊 can retrieve the printed choices in their original order.
+- Explanations pause between steps. Practice requests a new set if the six questions lack variety.
+- The notebook migration preserves saved entries when upgrading again after a rollback.
+
+## [0.3.0] - 2026-12-12
 
 ### Added
 - A local verification command runs repository checks, type checks, tests, mutation testing, the web build

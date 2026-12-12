@@ -56,4 +56,6 @@ npm run scorecard -- --check
 
 Check the [QA guide](qa/README.md) for setup, evidence and free model replays.
 The [playbook](docs/qa/playbook.md) explains the five rules with examples.
-See the [changelog](CHANGELOG.md) for the pending v0.3.0 changes.
+See the [changelog](CHANGELOG.md) for release history. The [worksheet guide](docs/worksheet-tutor.md)
+covers 拍照读题, 知识库, selected mistakes and private evals. [Video setup](docs/video-demonstrations.md)
+is optional. The [release checklist](docs/qa/release-0.4.0.md) covers the family server upgrade and rollback.
