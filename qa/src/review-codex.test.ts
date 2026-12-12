@@ -236,7 +236,7 @@ describe('T54 Codex review round 3', () => {
   });
 
   it('r3 #4: invalid UTF-8 shown as text (decoded to U+FFFD) is refused', () => {
-    expect(refusals(['blob.bin'], fileDiff('blob.bin', ['ab�cd']))).toEqual([expect.stringContaining('UTF-8')]);
+    expect(refusals(['blob.bin'], fileDiff('blob.bin', ['ab\uFFFDcd']))).toEqual([expect.stringContaining('UTF-8')]);
   });
 
   it('r3 #5: a file renamed from a withheld path stays withheld under its new name', () => {
