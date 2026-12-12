@@ -1,33 +1,34 @@
-commit: afe073697e3acb86097b941da61ba547f4106ff2
+commit: a26739b9f8e3cfc8d286995a6537ee66f6e6012f
 dirty: false
-at: 2026-12-11T07:42:59.530Z
+at: 2026-12-12T03:57:24.103Z
 command: npm run -s verify:e2e
 exit: 0
 ---
 vite v8.4.2 building client environment for production...
 transforming...
-✓ 164 modules transformed.
+✓ 166 modules transformed.
 rendering chunks...
 computing gzip size...
 dist/index.html                      0.76 kB │ gzip:   0.45 kB
 dist/assets/index-CV3VIE_B.css      20.98 kB │ gzip:   5.26 kB
 dist/assets/index.esm-Cnc3bvjN.js   35.08 kB │ gzip:  10.43 kB
-dist/assets/index-BSm0dfJh.js      352.69 kB │ gzip: 115.57 kB
+dist/assets/index-uLuMYjpD.js      353.20 kB │ gzip: 115.75 kB
 
-✓ built in 62ms
+✓ built in 65ms
 
-Running 9 tests using 1 worker
+Running 10 tests using 1 worker
 
-  ✓  1 e2e/journeys/j1-check.spec.ts:6:1 › J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation (1.4s)
-  ✓  2 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (949ms)
-  ✓  3 e2e/journeys/j3-practice.spec.ts:17:1 › J3 practice from the last mistakes: six questions easy to hard, a hint after a wrong answer, a 2-page A4 print (1.9s)
-  ✓  4 e2e/journeys/j6-chinese.spec.ts:7:1 › J6 语文 check: 怎么拼 spells dà, 怎么写 draws 田 stroke by stroke, 听讲解 explains (2.1s)
-  ✓  5 e2e/journeys/j4-talk-homework.spec.ts:17:1 › J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved (8.9s)
-  ✓  6 e2e/journeys/j5-talk-help.spec.ts:17:1 › J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer (11.1s)
-  ✓  7 e2e/journeys/j7-model-switch.spec.ts:16:1 › J7 parent switches the grading model: the next check uses it, and the call record shows it (1.5s)
-  ✓  8 e2e/journeys/j8-lab.spec.ts:15:1 › J8 lab: compare two models on a photo, save the standard answer, re-run it and see the accuracy (1.4s)
-  ✓  9 e2e/journeys/j9-parent-lists.spec.ts:27:1 › J9 parent lists: filters and pages in the URL, empty states, no sideways scroll on a phone (1.9s)
+  ✓   1 e2e/journeys/j1-check.spec.ts:6:1 › J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation (1.5s)
+  ✓   2 e2e/journeys/j2-correct.spec.ts:7:1 › J2 child corrects a misread answer: the mark changes and the old explanation is dropped (996ms)
+  ✓   3 e2e/journeys/j3-practice.spec.ts:17:1 › J3 practice from the last mistakes: six questions easy to hard, a hint after a wrong answer, a 2-page A4 print (2.0s)
+  ✓   4 e2e/journeys/j6-chinese.spec.ts:7:1 › J6 语文 check: 怎么拼 spells dà, 怎么写 draws 田 stroke by stroke, 听讲解 explains (2.3s)
+  ✓   5 e2e/journeys/j10-lab-two-step.spec.ts:15:1 › J10 lab word problems: each step has its own row, standard answer and mark (1.4s)
+  ✓   6 e2e/journeys/j7-model-switch.spec.ts:16:1 › J7 parent switches the grading model: the next check uses it, and the call record shows it (1.5s)
+  ✓   7 e2e/journeys/j8-lab.spec.ts:15:1 › J8 lab: compare two models on a photo, save the standard answer, re-run it and see the accuracy (1.5s)
+  ✓   8 e2e/journeys/j9-parent-lists.spec.ts:27:1 › J9 parent lists: filters and pages in the URL, empty states, no sideways scroll on a phone (2.1s)
+  ✓   9 e2e/journeys/j4-talk-homework.spec.ts:17:1 › J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved (9.0s)
+  ✓  10 e2e/journeys/j5-talk-help.spec.ts:17:1 › J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer (11.2s)
 
-  9 passed (35.2s)
-[WebServer] (node:16146) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+  10 passed (37.4s)
+[WebServer] (node:3467) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 [WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
