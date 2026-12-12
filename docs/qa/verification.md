@@ -383,3 +383,33 @@ than four. **Equivalent in practice**, each needs a contrived spelling: a non-gi
 1. Nesting deeper than four `$(…)` levels is not read and returns allow: the cap fails open. Failing closed would
    deny an odd but harmless command.
 2. Only `gh` is gated for the GitHub merge endpoint; `curl -X PUT …/pulls/5/merge` with a token is the same door.
+
+## T57 branch review and verification, 2026-12-12
+
+The two reviewers split the branch at the same commits so each prompt fit the review limit.
+The [finding ledger](T57-triage.md) gives the disposition and repair or rationale for each of the 70 numbered findings.
+The reviews end at `6ddd45f`. The subsequent repair commits were tested locally. External reviews are suspended
+by the parent's decision until a reviewer can be isolated from private files.
+
+| Range | Fresh-context review | Codex review | Main outcomes |
+|---|---|---|---|
+| `049eacd..a589852` | [13 findings](../../qa/reviews/T57-claude-p1p2.md) | [15 findings](../../qa/reviews/T57-codex-p1p2.md) | Protect staged files and the live server, check journey results and printed pages, refuse ambiguous merges, verify server ownership. |
+| `a589852..ae3e3ef` | [10 findings](../../qa/reviews/T57-claude-p3.md) | [16 findings](../../qa/reviews/T57-codex-p3.md) | Check retries and replay identity, preserve concurrent runs, align readings and labels, check displayed practice questions and hint wording. |
+| `ae3e3ef..6ddd45f` | [7 findings](../../qa/reviews/T57-claude-p4.md) | [9 findings](../../qa/reviews/T57-codex-p4.md) | Protect command targets and withheld files, catch more page calls, require a passing base for seeded tests and suspend external launches. |
+
+### Executed evidence
+
+| Check | Observed result |
+|---|---|
+| Integrated verification | `npm run verify` passed at `672fb98` in 85 seconds with 1,574 tests and 10 journeys. The latest report is named in `qa/runs/latest`. |
+| [Mutation scores](../../qa/evidence/logs/T55-mutate.txt) | Calculator 95.52% against an 85% minimum. Parser 96.74%, commands 93.01%, evidence 88.58% and corrections 89.47%. The earlier T55 and T55b sections report their original runs. |
+| [Seeded regressions](../../qa/evidence/logs/T56-selftest.txt) | All six bugs were caught at the expected steps at `a2724a7`. After the C4 extension, the [pageFor seed](../../qa/evidence/logs/T56b-selftest.txt) failed at checks with C4 again at `672fb98`. |
+| [Readings](../../qa/evidence/logs/T45-journeys.txt) and [Lab](../../qa/evidence/logs/T48b-repeat.txt) | J1 verifies no saved attempts or marks before confirmation. J2 replaces a genuine misread while another mistake still needs an explanation. J3 checks A4 size and content on each page. J10 checks opposite step orders and column alignment at 1440 and 390 px. |
+| Repetition | [J2](../../qa/evidence/logs/T45-j2-repeat.txt) passed 10/10, [J4 and J5](../../qa/evidence/logs/T47-voice-repeat.txt) passed 10/10 and [J5, J7, J8 and J10](../../qa/evidence/logs/T48b-repeat.txt) passed 12/12. |
+| [Grading replay](../../qa/evidence/logs/T52-p3-doctored-replay.txt) | The two deliberate regressions failed for silent misreading and guessing a cut-off item. Unaltered replies passed. The [real replay](../../qa/evidence/logs/T51-replay-real.txt) left Lab tables and photos unchanged. |
+| [Practice](../../qa/evidence/logs/T53c-hints-before-after.txt) | Two false alarms on grouping instructions led to regression tests. The stored 42 sets had no detected answer leaks after the fix. One separate range finding remains. |
+| [Judge calibration](../../qa/evidence/logs/T53b-judge-live-replay.txt) | Historical responses preserve their [original input and prompt identities](../../qa/evals/practice/judge-live-20261212-220f040-qwen-low.identity.md). Eight prompts differ today. Agreement was 74/88, with zero of five parent rejections caught. Report only. |
+
+The [six follow-ups](T57-triage.md#follow-ups-reserved-for-separate-review) record the parent's decisions.
+The automatic checks cannot judge the semantics of every word problem. A paid request already in flight can exceed its
+budget, though the runner now refuses to start another request once the recorded spend reaches that budget.

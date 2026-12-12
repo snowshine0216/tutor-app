@@ -1,0 +1,49 @@
+task: T57
+acs:
+  - id: AC1
+    text: "Both reviewers covered the three contiguous ranges through 6ddd45f. The review table links all 70 findings to fixes, reasons or follow-ups chosen by the parent."
+    kind: review
+    evidence:
+      - "review: docs/qa/verification.md"
+      - "review: docs/qa/T57-triage.md"
+      - "review: qa/reviews/T57-claude-p1p2.md"
+      - "review: qa/reviews/T57-codex-p1p2.md"
+      - "review: qa/reviews/T57-claude-p3.md"
+      - "review: qa/reviews/T57-codex-p3.md"
+      - "review: qa/reviews/T57-claude-p4.md"
+      - "review: qa/reviews/T57-codex-p4.md"
+  - id: AC2
+    text: "Regression tests cover the guards, review suspension, eval safety, practice and Lab fixes."
+    kind: unit
+    evidence:
+      - "test: qa/src/hooks/pre-commit.test.ts :: against the indexed generator"
+      - "test: qa/src/skill-scripts.test.ts :: a second prove.sh on a taken port"
+      - "test: qa/src/review-codex-cli.test.ts :: external reviews are suspended"
+      - "test: qa/src/checks/ledger.test.ts :: flags parenthesized lookups"
+      - "test: qa/src/evals/grading.test.ts :: an unreadable reply cannot start a paid retry"
+      - "test: qa/src/evals/judge-jobs.test.ts :: replay refuses a different exercise"
+      - "test: qa/src/evals/run-directory.test.ts :: concurrent writers preserve distinct complete artifact sets"
+      - "test: qa/src/evals/compare.test.ts :: a run that measured no marks"
+      - "test: shared/src/verify.test.ts :: the practice answer also solves the exercise she sees"
+      - "test: shared/src/hint.test.ts :: keeps a prompt about how to group objects"
+      - "test: web/src/lab/view.test.ts :: two models that list the steps of a word problem in opposite orders"
+      - "test: qa/e2e/practice-print.test.ts :: two pages alone cannot prove A4"
+  - id: AC3
+    text: "Confirm before marking, correct a genuine misread, show the remaining explanation, print the key separately, and compare reordered steps on desktop and phone."
+    kind: ui
+    evidence:
+      - "journey: J1 :: 4 marks"
+      - "journey: J1 :: 5 explanation"
+      - "journey: J2 :: 3 marks"
+      - "journey: J3 :: 5 print"
+      - "journey: J10 :: 3 scored-by-step"
+      - "journey: J10 :: 4 phone-lab"
+  - id: H1
+    text: "The parent reviews T57 harness and product repairs, including changes to evidence, selftests, fixture generation, Lab matching and practice hints."
+    kind: human
+    evidence: []
+  - id: H2
+    text: "The parent decides how to handle the outstanding policy findings."
+    kind: human
+    evidence:
+      - "parent: 2026-12-12 deferred five gate changes for separate review, suspended external reviews until stronger isolation is available, and kept the red ✗ metric with missed blanks tracked separately in follow-up work"

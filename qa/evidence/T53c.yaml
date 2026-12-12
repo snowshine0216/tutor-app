@@ -1,7 +1,7 @@
 task: T53c
 acs:
   - id: AC1
-    text: "one rule for whether a hint gives the answer (shared/src/hint.ts): a number standalone, a formula however spaced, an English word as a whole word, a comparison sign alone (a calculation's = is not the answer); Chinese characters are not judged"
+    text: "one rule for whether a hint gives the answer (shared/src/hint.ts): a number standalone, a formula however spaced, an English word as a whole word, a comparison sign alone (a calculation's = is not the answer); Chinese numerals count, ordinary Chinese words do not"
     kind: unit
     evidence:
       - "test: shared/src/hint.test.ts :: a number counts only standalone"
@@ -25,7 +25,7 @@ acs:
     evidence:
       - "test: qa/src/evals/practice.test.ts :: a hint shown after a wrong answer must not give the answer away"
   - id: AC5
-    text: "a live practice run after T53c: DeepSeek wrote no hint that gives the answer (0 of 504 hints in 42 sets; 48 of 72 in her app's sets before), and none reach her"
+    text: "a live practice run after T53c: DeepSeek wrote no hint that gives the answer (0 of 504 hints in 42 sets; the T57 read-only replay of 10 earlier app sets flags 54 hints), and none reach her"
     kind: eval
     evidence:
       - "eval: qa/evidence/logs/T53c-hints-before-after.txt"

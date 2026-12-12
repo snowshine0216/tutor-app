@@ -10,4 +10,3 @@ export const chineseToNum = (zh: string): number => {
   const ones = afterT ? (DIGIT[afterT.replace('零', '')] ?? 0) : 0;
   return hundreds + tens + ones;
 };
-

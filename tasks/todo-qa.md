@@ -56,9 +56,9 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Built: `npm run verify:e2e` (builds web, boots a fresh fake server via Playwright `webServer`; `QA_REUSE=1` drives a launched one); output `qa/runs/<time>-<sha>-e2e/`.
     Skill helpers `launch.sh`, `doctor.sh`, `cleanup.sh`, `prove.sh`. J1 also checks the side effect (`POST /api/attempts` → saved 5).
     Added `qa/fixtures/replies/explain.json` so 听讲解 does a real `/api/explain` round trip offline. Playwright ffmpeg (1.4 MB) downloaded once for video.
-  - Evidence: qa/evidence/T44.yaml. H1 (parent watches the J1 video) is open.
+  - Evidence: qa/evidence/T44.yaml. H1 is recorded in T44.yaml (2026-12-11).
 - [x] **T45 J2 correct reading, J3 practice + print, J6 语文 help** (M)
-  - Accept: each journey green with screenshots; J3 print = 2-page A4 PDF checked by page count (ui, api).
+  - Accept: each journey green with screenshots; J3 print = 2-page A4 PDF checked by size and content (ui, api).
   - Files: `qa/e2e/journeys/{j2,j3,j6}*.spec.ts`, feature files.
   - Built: synthetic 语文 `sheet-4.png` (generator; sheets 1-3 unchanged) and scripted replies `sheet-4`, `explain-chinese`, `practice`; synthetic stroke data routed in place of jsDelivr.
     J3 counts PDF pages from `page.pdf` (A4, CSS page size); `window.print` is replaced by a counter. Journeys also record failed requests.
@@ -244,7 +244,8 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
 
 ## P4 — Independent grading (Rule 3)
 - [x] **T54 Reviewer brief + `review:codex`** (S)
-  - `qa/prompts/review.md` (inputs: spec ACs, diff, evidence report; must list "tests that would pass with a wrong implementation"); script runs `codex exec`, refuses if the diff contains images, sqlite or `.env`.
+  - T57 suspended external launches on 2026-12-12. Only local `--prompt-only` preparation is available.
+  - Original design for `qa/prompts/review.md` (inputs: spec ACs, diff, evidence report; must list "tests that would pass with a wrong implementation"); script runs `codex exec`, refuses if the diff contains images, sqlite or `.env`.
   - Accept: redaction refusal unit-tested (unit); one real Codex review saved (review).
   - Files: `qa/prompts/review.md`, `qa/src/review-codex.ts(+test)`, `qa/src/review-codex-cli.ts(+test)`.
   - Done 2026-12-12: three Codex rounds on its own commits (10 + 9 + 7 findings; 24 fixed, 2 rejected with reasons), table in `docs/qa/verification.md`. The final prompt is screened, not just the diff; the key/image matchers pre-commit shares got stricter. `--prompt-only` gives the fresh-context Claude reviewer the same prompt (T57). Whole branch: 930 KB prompt, under the 1024 KB default. Evidence: qa/evidence/T54.yaml. H1 signed by the parent 2026-12-12.
@@ -267,12 +268,15 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Seeded bug patches applied in a temp worktree (revert `pageFor`, flip ">", double the explain call, test writes to `backend/data`, unmapped route); each must make `verify` fail, naming the right check.
   - Accept: every seeded bug caught (api).
   - Files: `qa/selftest/*.patch`, `qa/src/selftest.ts`.
-- [ ] **T56b C4 sees a page called inside pageFor** (S, parent said yes 2026-12-12)
+- [x] **T56b C4 sees a page called inside pageFor** (S, parent said yes 2026-12-12)
   - T56 found that `return Page ? Page() : …` in `pageFor` and `PAGES[path]?.()` pass C4; only J3's 60 s timeout catches them.
   - Accept: C4 flags both forms with no new finding on the current tree (unit); a sixth seed `pagefor-inline` is caught by checks naming C4 (api).
-- [ ] **T57 Dogfood review of the whole branch** (S)
+  - C4 caught the sixth seed at 672fb98. See `qa/evidence/T56b.yaml`. H1 remains open.
+- [x] **T57 Dogfood review of the whole branch** (S)
   - Fresh-context reviewer + Codex on `origin/main...HEAD`; each finding fixed test-first or rejected with a reason.
   - Accept: review table in `docs/qa/verification.md` (review).
+  - Six reviews through 6ddd45f. See `docs/qa/T57-triage.md` and `qa/evidence/T57.yaml`. H1 remains open.
+  - Parent decision on 2026-12-12 — defer the five gate changes and the separate missed-blank measure. Keep external reviews suspended until stronger isolation is available.
 - **Checkpoint P4.**
 
 ## P5 — Learning loop
@@ -286,5 +290,5 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
 
 ## Human tasks
 - [x] **H1** Label the 7 photos in 识别测试 (before T52). Done 2026-12-11: 7 lab fixtures, all with ground truth (41 answers, all math), in the main checkout's lab store (never in git).
-- [ ] **H2** Label about 20 practice / explain items (before T53 closes). Sheet ready: `qa/evals/practice/labels.yaml` (22 items, yes/no).
+- [x] **H2** Label about 20 practice / explain items (before T53 closes). Parent labelled 88 cells in `qa/evals/practice/labels.yaml` (22 items, yes/no).
 - [x] **H3** Approve QD6–QD8 (pstack) with this plan. Approved 2026-12-11.

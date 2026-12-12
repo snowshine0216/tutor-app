@@ -11,7 +11,7 @@ acs:
       - "test: qa/src/commands.test.ts :: denies git --no-pager push origin main"
       - "test: qa/src/commands.test.ts :: allows git commit --message -n"
   - id: AC2
-    text: "the mutate log shows commands.ts at the new score"
+    text: "the mutation log shows commands.ts at 93.01 % after T57 added guard cases, up from 63.9 % at T55"
     kind: api
     evidence:
       - "log: qa/evidence/logs/T55b-mutate.txt"

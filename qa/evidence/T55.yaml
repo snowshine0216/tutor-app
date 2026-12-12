@@ -1,7 +1,7 @@
 task: T55
 acs:
   - id: AC1
-    text: "mutation score ≥ 85 % on shared/src/verify.ts (94.9 %, the run breaks below 85 %); new tests kill the surviving mutants that were real gaps"
+    text: "mutation score ≥ 85 % on shared/src/verify.ts (94.9 % at T55 and 95.52 % at 672fb98, the run breaks below 85 %); new tests kill the surviving mutants that were real gaps"
     kind: unit
     evidence:
       - "test: shared/src/verify.test.ts :: reads decimals with more than one digit after the point"
@@ -15,7 +15,7 @@ acs:
       - "test: shared/src/verify.test.ts :: a null, empty or blank model answer defers to the calculator"
       - "test: shared/src/verify.test.ts :: keeps the question text"
   - id: AC2
-    text: "scores reported for parse.ts (96.7 %) and the gate files (evidence.ts 90.5 %, corrections.ts 93.1 %, commands.ts 63.9 %) by npm run mutate"
+    text: "the mutation step at 672fb98 reports parse.ts 96.74 %, evidence.ts 88.58 %, corrections.ts 89.47 % and commands.ts 93.01 %. The original T55 scores are in docs/qa/verification.md"
     kind: api
     evidence:
       - "log: qa/evidence/logs/T55-mutate.txt"

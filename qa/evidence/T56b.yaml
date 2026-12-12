@@ -12,7 +12,7 @@ acs:
     text: "the sixth seed pagefor-inline is caught by the checks step naming C4 (before T56b it passed checks and only J3's timeout caught it)"
     kind: api
     evidence:
-      - "log: qa/evidence/logs/T56-selftest.txt"
+      - "log: qa/evidence/logs/T56b-selftest.txt"
   - id: H1
     text: "the parent reviews the widened C4 pattern in qa/src/checks/pages.ts (a gate change)"
     kind: human

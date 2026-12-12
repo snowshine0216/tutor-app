@@ -1,6 +1,6 @@
-commit: ebe4ca14a04313da102b499c71054df8d3cc718c
+commit: a2724a7045f0e666a33a4396b37bbdce7a18baf2
 dirty: false
-at: 2026-12-12T05:36:06.326Z
+at: 2026-12-12T06:57:44.982Z
 command: npm run -s verify:selftest
 exit: 0
 ---
@@ -20,6 +20,6 @@ selftest: unmapped-route … caught
 | test-live-data | a route test builds its server from loadConfig({}), whose dataDir is the live child data (R2, D17) | checks | caught | checks failed and named C3 backend/src/routes/explain.test.ts |
 | unmapped-route | a new /api route lands that no journey drives and the verification map does not name (QD6) | checks | caught | checks failed and named C6 backend/src/routes/explain.ts, /api/explain/count is not in the verification map |
 
-# selftest: PASS (6 of 6 seeded bugs caught) at ebe4ca1
+# selftest: PASS (6 of 6 seeded bugs caught) at a2724a7
 
-reports: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/selftest/20261212-052537-ebe4ca1
+reports: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/selftest/20261212-064623-a2724a7

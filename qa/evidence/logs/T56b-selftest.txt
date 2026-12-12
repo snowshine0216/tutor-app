@@ -1,0 +1,15 @@
+commit: 672fb984f49b9f0211483729e6337b5f37bf0dff
+dirty: false
+at: 2026-12-12T06:55:56.380Z
+command: npm run -s verify:selftest -- --only pagefor-inline
+exit: 0
+---
+selftest: pagefor-inline … caught
+
+| Seed | Bug | Must fail at | Result | Why |
+|---|---|---|---|---|
+| pagefor-inline | pageFor itself calls the page as a function, the same R1 bug inside the helper (T56b: C4 used to miss it) | checks | caught | checks failed and named C4 web/src/App.tsx |
+
+# selftest: PASS (1 of 1 seeded bugs caught) at 672fb98
+
+reports: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/selftest/20261212-065235-672fb98
