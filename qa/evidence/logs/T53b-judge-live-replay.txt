@@ -1,12 +1,12 @@
-commit: 8459c746b34d5a279be74f08a44ad4a89f7e0627
+commit: a2724a7045f0e666a33a4396b37bbdce7a18baf2
 dirty: false
-at: 2026-12-12T03:04:51.410Z
+at: 2026-12-12T06:46:59.872Z
 command: npm run -s eval:judge -- --from qa/evals/practice/judge-live-20261212-220f040-qwen-low.replies.json 2>/dev/null | sed "/^results: /d"
 exit: 0
 ---
 # eval judge: qwen3.8-flash, replay
 
-Commit `8459c74` · 2026-12-12T03:04:51.396Z · spent ¥0.0000
+Commit `a2724a7` · 2026-12-12T06:46:59.836Z · spent ¥0.0000
 
 | Criterion | Question | Judge says yes | Agrees with the parent |
 |---|---|---|---|
@@ -19,11 +19,20 @@ Commit `8459c74` · 2026-12-12T03:04:51.396Z · spent ¥0.0000
 | E3 | 方法正确，和这道题对得上；过十的加减用凑十法 / 破十法，不是一个一个数 | 100.0% (8/8) | 87.5% (7/8) |
 | E4 | 语气温暖鼓励，不批评 | 100.0% (8/8) | 100.0% (8/8) |
 
-Overall agreement: 84.1% (74/88). Not usable as a gate: kappa -0.08 < 0.4; caught 0 of 5 parent noes (needs half).
+Overall agreement: 84.1% (74/88). Not usable as a gate: kappa -0.08 < 0.4; caught 0 of 5 parent noes (needs half); historical judge prompts differ from the current rubric; replay is report-only.
 
 - A judge that always says yes would agree 94.3% (83/88).
 - Kappa (agreement beyond chance): -0.08 (needs ≥ 0.4).
 - Parent noes the judge also caught: 0 of 5 (needs half).
+
+- e01: historical judge prompt differs from today's prompt; this verdict answers the recorded rubric at 220f040916ceaea4a2b00f1077bef6cf41831eaf
+- e02: historical judge prompt differs from today's prompt; this verdict answers the recorded rubric at 220f040916ceaea4a2b00f1077bef6cf41831eaf
+- e03: historical judge prompt differs from today's prompt; this verdict answers the recorded rubric at 220f040916ceaea4a2b00f1077bef6cf41831eaf
+- e04: historical judge prompt differs from today's prompt; this verdict answers the recorded rubric at 220f040916ceaea4a2b00f1077bef6cf41831eaf
+- e05: historical judge prompt differs from today's prompt; this verdict answers the recorded rubric at 220f040916ceaea4a2b00f1077bef6cf41831eaf
+- e06: historical judge prompt differs from today's prompt; this verdict answers the recorded rubric at 220f040916ceaea4a2b00f1077bef6cf41831eaf
+- e07: historical judge prompt differs from today's prompt; this verdict answers the recorded rubric at 220f040916ceaea4a2b00f1077bef6cf41831eaf
+- e08: historical judge prompt differs from today's prompt; this verdict answers the recorded rubric at 220f040916ceaea4a2b00f1077bef6cf41831eaf
 
 ## Disagreements
 

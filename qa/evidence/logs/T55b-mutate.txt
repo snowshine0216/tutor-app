@@ -1,18 +1,19 @@
-commit: d10809bcb6967720357b8f9cf252690f59cf0b2a
+commit: a2724a7045f0e666a33a4396b37bbdce7a18baf2
 dirty: false
-at: 2026-12-12T05:48:22.023Z
-command: npm run -s mutate
+at: 2026-12-12T06:47:46.142Z
+command: node -e 'const fs=require("fs"),dir=fs.readFileSync("qa/runs/latest","utf8").trim(),r=require(dir+"/report.json");if(r.dirty||!r.ok||r.sha!==require("child_process").execSync("git rev-parse HEAD",{encoding:"utf8"}).trim())process.exit(1);console.log("npm run verify at",r.sha,r.startedAt);process.stdout.write(r.steps.find(s=>s.name==="mutate").output);'
 exit: 0
 ---
+npm run verify at a2724a7045f0e666a33a4396b37bbdce7a18baf2 2026-12-12T06:45:04.041Z
 
 -----------|------------------|----------|-----------|------------|----------|----------|
            | % Mutation score |          |           |            |          |          |
 File       |  total | covered | # killed | # timeout | # survived | # no cov | # errors |
 -----------|--------|---------|----------|-----------|------------|----------|----------|
-All files  |  94.85 |   96.80 |      418 |         6 |         14 |        9 |        0 |
- verify.ts |  94.85 |   96.80 |      418 |         6 |         14 |        9 |        0 |
+All files  |  95.52 |   96.89 |      401 |         4 |         13 |        6 |        0 |
+ verify.ts |  95.52 |   96.89 |      401 |         4 |         13 |        6 |        0 |
 -----------|--------|---------|----------|-----------|------------|----------|----------|
-[33m13:48:01 (94648) WARN MutantTestPlanner[39m Detected 29 static mutants (32% of total) that are estimated to take 57% of the time running the tests!
+[33m14:45:24 (90907) WARN MutantTestPlanner[39m Detected 29 static mutants (32% of total) that are estimated to take 57% of the time running the tests!
   You might want to enable "ignoreStatic" to ignore these static mutants for your next run. 
   For more information about static mutants visit: https://stryker-mutator.io/docs/mutation-testing-elements/static-mutants
   (disable "warnings.slow" to ignore this warning)
@@ -24,7 +25,7 @@ File      |  total | covered | # killed | # timeout | # survived | # no cov | # 
 All files |  96.74 |   96.74 |       89 |         0 |          3 |        0 |        0 |
  parse.ts |  96.74 |   96.74 |       89 |         0 |          3 |        0 |        0 |
 ----------|--------|---------|----------|-----------|------------|----------|----------|
-[33m13:48:09 (95222) WARN MutantTestPlanner[39m Detected 165 static mutants (13% of total) that are estimated to take 56% of the time running the tests!
+[33m14:45:32 (91533) WARN MutantTestPlanner[39m Detected 170 static mutants (12% of total) that are estimated to take 56% of the time running the tests!
   You might want to enable "ignoreStatic" to ignore these static mutants for your next run. 
   For more information about static mutants visit: https://stryker-mutator.io/docs/mutation-testing-elements/static-mutants
   (disable "warnings.slow" to ignore this warning)
@@ -33,9 +34,9 @@ All files |  96.74 |   96.74 |       89 |         0 |          3 |        0 |   
                  | % Mutation score |          |           |            |          |          |
 File             |  total | covered | # killed | # timeout | # survived | # no cov | # errors |
 -----------------|--------|---------|----------|-----------|------------|----------|----------|
-All files        |  92.56 |   93.00 |     1194 |         1 |         90 |        6 |        0 |
- checks          |  93.14 |   94.06 |       95 |         0 |          6 |        1 |        0 |
-  corrections.ts |  93.14 |   94.06 |       95 |         0 |          6 |        1 |        0 |
- commands.ts     |  93.72 |   94.22 |      700 |         1 |         43 |        4 |        0 |
- evidence.ts     |  90.48 |   90.68 |      399 |         0 |         41 |        1 |        0 |
+All files        |  91.12 |   91.58 |     1261 |         1 |        116 |        7 |        0 |
+ checks          |  89.47 |   90.27 |      102 |         0 |         11 |        1 |        0 |
+  corrections.ts |  89.47 |   90.27 |      102 |         0 |         11 |        1 |        0 |
+ commands.ts     |  93.01 |   93.61 |      717 |         1 |         49 |        5 |        0 |
+ evidence.ts     |  88.58 |   88.76 |      442 |         0 |         56 |        1 |        0 |
 -----------------|--------|---------|----------|-----------|------------|----------|----------|

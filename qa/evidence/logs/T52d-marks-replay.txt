@@ -1,6 +1,6 @@
-commit: 3558bd2d829c9171bc244d1239e07cf1fac1a4d1
+commit: a2724a7045f0e666a33a4396b37bbdce7a18baf2
 dirty: false
-at: 2026-12-12T03:22:43.174Z
+at: 2026-12-12T06:46:58.430Z
 command: npm run -s eval -- grading --from qa/evals/baselines/grading-synthetic-replies.json 2>/dev/null | grep -E "^\| (Model|---|deepseek|qwen)"; R=$(ls -td qa/runs/*-eval-grading-synthetic-replay | head -1); npm run -s eval:compare -- $R/eval.json
 exit: 0
 ---
