@@ -20,7 +20,7 @@ export const Remember = ({ entry }: { entry: Knowledge }) => {
     {saved ? <>
       <span className="ok" role="status">已记入知识库 · {stateLabels[saved.state]}</span>
       <button className="btn sm" onClick={() => navigate('/practice', { state: practiseTopic(saved) })}>生成练习单</button>
-    </> : <button disabled={busy} className="btn sm" aria-label={label + ' ' + entry.topic} onClick={() => void save()}>{label}</button>}
+    </> : <button disabled={busy} className="btn sm" aria-label={label + ' ' + entry.topic} onClick={() => void save()}>{entry.state === 'unknown' && !entry.note ? `记为生词 · ${entry.topic}` : label}</button>}
     {error && <span role="alert">没能记下来，请再试试。</span>}
   </div>;
 };

@@ -2,15 +2,17 @@ import { it, expect } from 'vitest';
 import { buildServer } from '../server';
 import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
+import { fakeVoice } from '../voice/fake-provider';
 import { fakeProvider } from '../brain/fake';
 
 const setup = async (replies: string[]) => {
   const db = openDb(':memory:');
   const provider = fakeProvider(replies);
-  const app = await buildServer({ db, config: testConfig({}), pickBrain: () => ({ missing: 'X' }),
+  const voice = fakeVoice();
+  const app = await buildServer({ db, voice: () => voice.provider, config: testConfig({}), pickBrain: () => ({ missing: 'X' }),
     brainFor: () => ({ provider, effort: 'off' }) });
   const post = (url: string, payload: object) => app.inject({ method: 'POST', url, payload });
-  return { db, provider, app, post };
+  return { db, provider, app, post, voice };
 };
 
 const entry = { subject: 'math', topic: '凑十法', state: 'learned', note: '先摆十格框' };
@@ -87,4 +89,19 @@ it('retries an unfinished answer instead of displaying a fragment', async () => 
   const { id } = (await post('/api/read', { image: 'photo' })).json();
   expect((await post('/api/read/ask', { id, question: 'build 是什么意思？' })).json().reply).toContain('搭建');
   await app.close(); db.close();
+});
+
+it('starts a voice follow-up with the same choices, prior text question and saved methods, without grading tools', async () => {
+  const { app, post, db, voice } = await setup([JSON.stringify(lesson), '{"reply":"试试画一条线好吗？"}']);
+  await post('/api/knowledge', { subject: 'english', topic: 'Match', note: '用卡片配对', state: 'learned' });
+  const { id } = (await post('/api/read', { image: 'photo' })).json();
+  await post('/api/read/ask', { id, question: '可以用铅笔吗？' });
+  const socket = await app.injectWS('/ws/voice?reading=' + id, { headers: { host: 'localhost' } });
+  try {
+    const session = voice.opened[0];
+    expect(session.instructions).toContain('h. toys you can build with');
+    expect(session.instructions).toContain('可以用铅笔吗');
+    expect(session.instructions).toContain('用卡片配对');
+    expect(session.tools).toBeUndefined();
+  } finally { socket.terminate(); await app.close(); db.close(); }
 });

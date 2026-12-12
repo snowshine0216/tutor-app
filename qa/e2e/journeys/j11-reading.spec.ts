@@ -25,6 +25,7 @@ test('J11 read a photo, pause at words, ask by text or voice, review a saved wor
     await page.getByLabel('继续提问').fill('each 是什么意思？');
     await button('提问').click();
     await expect(page.getByText(/each 是每一个/)).toBeVisible();
+    await expect(button('记为生词 each')).toBeVisible();
     await page.getByText('右边的选项', { exact: false }).click();
     await expect(button('b. a fruit')).toBeVisible();
   });
@@ -51,6 +52,13 @@ test('J11 read a photo, pause at words, ask by text or voice, review a saved wor
     await expect(page.getByRole('status')).toContainText('已保存');
     await page.reload();
     await expect(card).toContainText('已学会');
+  });
+  await step(page, info, 7, 'word-practice', async () => {
+    const making = page.waitForRequest(r => r.url().endsWith('/api/practice'));
+    await page.getByRole('article').filter({ hasText: 'each' }).getByRole('button', { name: '生成练习单' }).click();
+    expect((await making).postDataJSON()).toMatchObject({ subject: 'english', skill: 'each', focus: 'each · 每一个' });
+    await expect(page.locator('.print-sheet .qcard')).toHaveCount(6);
+    await expect(page.locator('.print-sheet')).toContainText('Each child');
   });
   expect(errors).toEqual([]);
 });

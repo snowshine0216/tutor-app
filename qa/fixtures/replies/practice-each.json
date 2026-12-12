@@ -1,0 +1,13 @@
+{
+  "promptIncludes": "Skill: each.",
+  "reply": {
+    "items": [
+      {"level":1,"q_en":"What does each mean?","q_zh":"选词义。","answer":"每一个","choices":["每一个","没有","一些"]},
+      {"level":2,"q_en":"Pick the missing letter in ea_h.","q_zh":"补上字母。","answer":"c","choices":["t","c","b"]},
+      {"level":3,"q_en":"Each child has one red hat. Do all children have a hat?","q_zh":"每个人都有帽子吗？","answer":"Yes","choices":["Yes","No","Only one"]},
+      {"level":4,"q_en":"I give ___ puppy a toy.","q_zh":"给每只小狗玩具。","answer":"each","choices":["each","all","two"]},
+      {"level":5,"q_en":"Which is right?","q_zh":"选出正确的短语。","answer":"each bird","choices":["each bird","each birds","each two birds"]},
+      {"level":6,"q_en":"Two cats each get one ball. How many balls?","q_zh":"一共几个球？","answer":"two","choices":["two","one","three"]}
+    ]
+  }
+}
