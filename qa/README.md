@@ -5,7 +5,7 @@ Spec: `docs/SPEC-qa.md`. Reasoning behind every rule: `docs/qa/concepts.md`.
 ## The one command
 
 ```
-npm run verify      # repo checks → typecheck → test → build → journeys; writes qa/runs/<time>-<sha>/report.{json,md}
+npm run verify      # repo checks → typecheck → test → mutate → build → journeys; writes qa/runs/<time>-<sha>/report.{json,md}
 ```
 
 The journeys (J1–J9, about 30 s) run on the fake-mode server in installed Chrome. Their screenshots, videos and traces go

@@ -1,0 +1,17 @@
+task: T55c
+acs:
+  - id: AC1
+    text: "verify runs npm run -s mutate after the tests it grades and before the build"
+    kind: unit
+    evidence:
+      - "test: qa/src/steps.test.ts :: T55c: mutation testing runs inside verify"
+  - id: AC2
+    text: "a verify run at HEAD shows the mutate step passing"
+    kind: api
+    evidence:
+      - "log: @run/report.md"
+  - id: H1
+    text: "the parent decides that mutation testing runs inside verify (a gate change: verify fails below 85 % on verify.ts)"
+    kind: human
+    evidence:
+      - "parent: 2026-12-12 said yes to npm run mutate as a step of npm run verify, in session"

@@ -44,4 +44,5 @@ acs:
   - id: H1
     text: "the parent reviews the gate change (todo reconcile in evidence.ts / task-verdict.ts), the equivalent-mutant list, the wrongType dead-code removal in verify.ts (behaviour unchanged), and whether commands.ts gets its own task (T55b) and npm run mutate a place in verify"
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-12 reviewed the T55 results (gate reconcile change, equivalent mutants, wrongType dead code) and said yes to a T55b for commands.ts and to npm run mutate inside verify, in session (sign off T55 H1)"
