@@ -14,7 +14,8 @@ acs:
   - id: H2
     text: the parent reviews the task-window rule (qa/src/task-window.ts, QD13) in the P1 pull request
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-12 reviewed the QD13 task-window rule in qa/src/task-window.ts and signed off T55a H2 in session for PR #3"
   - id: H1
     text: the parent agrees that manifests are not a task's own files (QD12)
     kind: human

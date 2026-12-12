@@ -21,10 +21,14 @@ The scorecard counts a first passing verification for T59. It cannot authorize a
 Keep the generated checks and their raw logs intact. The historical patch fixtures and captured logs contain
 whitespace that a whole-branch `git diff --check` reports. T59's own changes pass that check.
 
+The repository link at `.agents/skills/verify-tutor` resolves to the existing verification skill.
+Its `prove.sh` ran the J1 check on `315faf3`, released the port, removed temporary data and kept the trace,
+video and screenshots.
+
 ## Before merging or deploying
 
-- [ ] Record the parent's review of [task ownership](../../qa/src/task-window.ts) for T55a H2
-  and the [playbook](playbook.md) for T59 H1 in the corresponding evidence files.
+- [x] On 2026-12-12 the parent reviewed and signed off on [task ownership](../../qa/src/task-window.ts) for T55a H2
+  and the [playbook](playbook.md) for T59 H1. Both decisions are recorded in the corresponding evidence files.
 - [ ] Verify the current PR head and inspect the local gate report. Confirm the [open PR](https://github.com/snowshine0216/tutor-app/pull/3)
   still targets `main`. A missing CI result supplies no independent evidence.
 - [ ] Obtain the parent's explicit authorization for the merge, version tag and family server restart.

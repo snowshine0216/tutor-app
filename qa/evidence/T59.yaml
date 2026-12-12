@@ -8,4 +8,5 @@ acs:
   - id: H1
     text: "The parent reviews docs/qa/playbook.md for the five rules, their rationale, practical steps and links to the implementation."
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-12 reviewed docs/qa/playbook.md and signed off T59 H1 in session for PR #3"

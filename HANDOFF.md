@@ -5,8 +5,8 @@
 - **v0.3.0 candidate, 2026-12-12.** [Draft PR #3](https://github.com/snowshine0216/tutor-app/pull/3)
   from `snowshine0216/agent-verification` to `main`. Keep this explicit base even though GitHub defaults to `trunk`.
   [Plan](tasks/plan-qa.md) · [tasks](tasks/todo-qa.md) · [playbook](docs/qa/playbook.md) · [pre-launch checklist and rollback](docs/qa/release-0.3.0.md).
-- **Reviews.** T58 H1 signed 2026-12-12. T55a H2 (task ownership) and T59 H1 (playbook) await the parent.
-  Record only explicit decisions. Merge, tagging and restarting the family server each need the parent's go-ahead.
+- **Reviews.** T58 H1 signed 2026-12-12. The parent reviewed and signed T55a H2 (task ownership) and T59 H1 (playbook) on 2026-12-12.
+  T59 and P5 preparation are complete. Merge, tagging and restarting the family server each need the parent's go-ahead.
 - **Evidence.** Fresh checkout `5906a26` passed all 1,586 tests and 10 journeys with no provider keys.
   The [scorecard](docs/qa/scorecard.md) includes T59. Run `npm run scorecard -- --check` to reproduce it.
   Run `npm run verify` on clean HEAD, then `npm run verify:done -- T59` and inspect any outstanding human criteria.
