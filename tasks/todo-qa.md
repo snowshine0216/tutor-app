@@ -207,8 +207,12 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     solved) needs an explanation that goes through 10. Word problems without a formula are left to the judge.
   - Before (63737ad live run, old prompt): **make-ten 10 of 24 explanations** (11 − □ = 3, 16 − 8, 5 + 6 every time;
     3 + 9 once); the check matches the parent's three noes (e02, e03, e08) and passes the 凑十 ones she said yes to.
-  - Open: live re-run on the new prompt (parent, estimate ¥0.66: 3 practice sets + 24 explanations), then the replies
-    are stored beside the first run and the after-count recorded. Evidence: qa/evidence/T53d.yaml.
+  - First live re-run (b45b6ef, ¥0.11): **make-ten 0 of 24**, explanations clean 12 of 24 (8 before), but long sentences
+    3 → 8 (31–46 characters: the prompt's comma-joined 凑十 examples were copied) and 7–8 sentences 4 → 5. Examples now
+    one step per sentence ("把 4 分成 2 和 2。8 + 2 = 10。10 + 2 = 12。"). One hint flagged because the answer (10)
+    is also the 凑十 middle step: s04 "…8 + 2 = 10，10 + 3 是多少呢？".
+  - Open: live re-run on the split examples (parent, estimate ¥0.66), replies stored beside the first run, after-count
+    recorded. Evidence: qa/evidence/T53d.yaml.
 - **Checkpoint P3:** baselines + compare shown failing on the doctored replay (eval); fresh-context review (review).
   - Baselines committed by the parent (c5faeda); doctored replays fail, undoctored passes: qa/evidence/logs/T52-p3-doctored-replay.txt. Fresh-context review still to do (after T53).
 

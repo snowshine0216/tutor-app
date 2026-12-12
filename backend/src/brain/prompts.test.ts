@@ -93,6 +93,9 @@ describe('语文 prompts (D31, D32)', () => {
     expect(p).toContain('10 - 7 = 3');
     expect(p).toMatch(/never by counting one by one/);
     expect(p).toMatch(/missing number.*through 10/);
+    // one small step per sentence: comma-joined examples were copied into 31-46 character sentences (live run b45b6ef)
+    expect(p).toContain('8 + 2 = 10。10 + 2 = 12。');
+    expect(p).toMatch(/each step its own short sentence/);
   });
   it('语文 practice uses 3 choices with the Chinese question as the main line', () => {
     const p = practicePrompt({ subject: 'chinese', skill: '声调' });
