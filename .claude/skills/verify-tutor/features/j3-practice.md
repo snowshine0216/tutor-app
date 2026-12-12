@@ -23,7 +23,7 @@ first-try score. 打印练习卷 prints a two-page A4 sheet: the tip and questio
 
 Preconditions:
 
-- A fresh fake-mode instance. `qa/fixtures/replies/practice.json` answers every practice prompt with 20以内的进位加法,
+- A fresh fake-mode instance. `qa/fixtures/replies/practice.json` answers the J3 practice prompt with 20以内的进位加法,
   levels 1–6, answers `10 10 13 13 16 14`.
 - Spec: `qa/e2e/journeys/j3-practice.spec.ts`. Run: `npm run verify:e2e -- --grep J3`.
 
@@ -39,5 +39,5 @@ Preconditions:
 - `window.print()` opens the OS dialog. Never let a journey call the real one.
 - The PDF page count depends on `web/src/print.css` (`.key{break-before:page}`). Removing that rule drops the PDF to 1
   page, and J3 goes red; this was checked on purpose.
-- The practice reply is the same for any skill or subject. Assert the request (what was asked for), not that the
-  questions match the skill.
+- The default fixture mixes sums, missing addends and stories. J11 uses `practice-each.json` and J12 uses
+  `practice-balance.json`. The diversity tests reject repeated number swaps and require three distinct unknowns for 移多补少.

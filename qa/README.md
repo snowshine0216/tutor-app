@@ -19,9 +19,14 @@ npm run verify      # repo checks → typecheck → test → mutate → build �
 ```
 
 J3 uses Poppler (`pdfinfo` and `pdftotext`, installed with `brew install poppler`) to verify both A4 pages and their contents.
-The journeys (J1–J10, about 30 s) run on the fake-mode server in installed Chrome. Their screenshots, videos and traces go
+The journeys (J1–J13) run on the fake-mode server in installed Chrome. Their screenshots, videos and traces go
 into the run's `e2e/` folder, and `report.md` links them per journey. Full verification picks a free port. Standalone journeys use port 8788 by default.
 Check C6 fails when a nav tab or an `/api` / `/ws` route is missing from `.claude/skills/verify-tutor/features/README.md`.
+
+The [verification map](../.claude/skills/verify-tutor/features/README.md) is the source for
+[feature-map.yaml](feature-map.yaml). Run `npm run feature-map` after changing journey entries, Playwright steps
+or journey evidence. The export lists the covering spec, steps, routes and observable result. An empty
+`acIds` means no task evidence file currently cites that journey. The test suite rejects stale exports.
 
 Exit 0 means every step passed. A step that was skipped counts as not proven. A report from a tree with uncommitted
 changes says so and is not accepted as evidence. Commit first, then run `verify`.
