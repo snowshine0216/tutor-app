@@ -5,12 +5,13 @@ type QuestionText = { q_zh: string; q_en: string };
 export const TRANSFER_VARIANTS = ['求移动数量', '求原来相差', '求移动后相差', '求原有数量', '求最后数量', '其他移多补少'] as const;
 
 export const transferVariant = (question: string): string => {
-  const q = question.replace(/\s/g, '');
+  const text = question.replace(/\s/g, '');
+  const q = text.split(/[。？！?，,；]/).findLast(part => /几|多少|相差|howmany|difference/i.test(part)) ?? text;
   if (/(?:原来|原先|起初|originally).*(?:相差|多几|少几|多多少|少多少|difference)/i.test(q)) return '求原来相差';
   if (/(?:原来|原先|起初).*(?:有几|有多少|几[个本支张颗条只块])/i.test(q)) return '求原有数量';
-  if (/(?:还|现在|后来|移动后|给.*后).*(?:相差|多几|少几|多多少|少多少)/.test(q)) return '求移动后相差';
+  if (/(?:还|现在|后来|移动后|给.*后).*(?:相差|多几|少几|多多少|少多少)/.test(q) || (/相差|多几|少几/.test(q) && /给|移|拿|送/.test(text))) return '求移动后相差';
   if (/(?:最后|现在|各有|每人|每边).*(?:有几|有多少|多少|几[个本支张颗条只块])/.test(q)) return '求最后数量';
-  if (/(?:给|移|拿|送|transfer|give|move).*(?:几|多少|howmany)/i.test(q)) return '求移动数量';
+  if (/(?:给|移|拿|送|transfer|give|move).*(?:几|多少|howmany)/i.test(q) || /howmany.*(?:give|move|transfer)/i.test(q)) return '求移动数量';
   return '其他移多补少';
 };
 
