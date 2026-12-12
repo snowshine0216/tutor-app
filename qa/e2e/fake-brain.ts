@@ -1,17 +1,22 @@
 // Pure: a BrainProvider that answers from scripted replies (qa/fixtures/replies/), for the fake-mode server (QD2).
 // A photo matches by exact hash, or by pixel size, because the web app re-encodes photos (web/src/photo.ts).
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import type { BrainProvider, BrainProviderId, CompleteRequest } from '../../backend/src/brain/types';
 
 const customWorksheetReply = (prompt: string): string | undefined => {
   if (!prompt.includes('[Knowledge worksheet]')) return undefined;
   const count = Number(prompt.match(/^Make (\d+) practice questions/)?.[1] ?? 6);
   const offset = Number(prompt.match(/Worksheet batch (\d+)/)?.[1] ?? 0);
-  const fixture = JSON.parse(readFileSync(new URL('../fixtures/replies/practice.json', import.meta.url), 'utf8'));
-  const reply = fixture.reply ?? fixture;
-  return JSON.stringify({ ...reply, items: Array.from({ length: count }, (_, index) => offset === 0 ? reply.items[index % reply.items.length] : { level: index + 1, q_zh: index % 3 === 0 ? `${offset + index}+1=?` : index % 3 === 1 ? `□+1=${offset + index + 2}` : `小猫有${offset + index}条鱼，又得到1条，一共有几条？`, q_en: '', answer: String(offset + index + 1), check: { kind: 'arith', expr: `${offset + index}+1` }, choices: [] }) });
+  const difficulty = prompt.match(/Requested difficulty: (\w+)/)?.[1];
+  const base = { basic: 1, medium: 3, challenge: 5 }[difficulty ?? ''];
+  const items = Array.from({ length: count }, (_, index) => {
+    const n = offset + index + 1;
+    const q_zh = [`${n}+1=?`, `□+1=${n + 2}`, `小猫有${n}条鱼，又得到1条，一共有几条？`][index % 3];
+    return { level: base ? base + index % 2 : index + 1, q_zh, q_en: '', answer: String(n + 1),
+      check: { kind: 'arith', expr: `${n}+1` }, choices: [] };
+  });
+  return JSON.stringify({ items, tip: { zh: '用小球摆出题意，先看数量怎么变。', examples: ['15 + 1 = 16'] } });
 };
-import type { BrainProvider, BrainProviderId, CompleteRequest } from '../../backend/src/brain/types';
 
 export type Size = { width: number; height: number };
 export type ScriptedReply = { id: string; sha256?: string; size?: Size; promptIncludes?: string; text: string };

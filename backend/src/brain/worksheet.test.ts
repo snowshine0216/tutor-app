@@ -4,9 +4,11 @@ import { fakeProvider } from './fake';
 import { makeWorksheet, worksheetIntro } from './worksheet';
 
 const entries: Entry[] = [1, 2, 3].map(id => ({ id, subject: 'math', topic: `知识点${id}`, note: `熟悉方法${id}`, pitfalls: `易错点${id}`, learnedOn: '2026-12-01', state: 'learned', updated: 1 }));
-const reply = JSON.stringify({ items: [1, 2, 3, 4].map(level => ({ level, q_zh: `${level}+1=?`, q_en: '', answer: String(level + 1), choices: [], check: { kind: 'arith', expr: `${level}+1` } })) });
+const replies = entries.map(({ id }) => JSON.stringify({ items: [1, 2, 3, 4].map(n => ({
+  level: 5 + n % 2, q_zh: `${n}+${id}=?`, q_en: '', answer: String(n + id), choices: [], check: { kind: 'arith', expr: `${n}+${id}` },
+})) }));
 it('covers every selected topic with twelve questions and preserves stable associations', async () => {
-  const provider = fakeProvider([reply]);
+  const provider = fakeProvider(replies);
   const set = await makeWorksheet({ provider, effort: 'off', record: () => {}, now: () => new Date() }, entries,
     { subject: 'math', count: 12, difficulty: 'challenge', requirements: '数字控制在20以内', useMethods: true, usePitfalls: true, useMistakes: true, includeSummary: true, includeHints: true },
     entries.map(k => ({ question: `old error${k.id}`, knowledgeId: k.id, student: '4', correct: '5' })));
@@ -25,7 +27,7 @@ it('covers every selected topic with twelve questions and preserves stable assoc
   }
 });
 it('omits disabled parent context and supports an uneven topic distribution', async () => {
-  const provider = fakeProvider([reply]);
+  const provider = fakeProvider(replies);
   const set = await makeWorksheet({ provider, effort: 'off', record: () => {}, now: () => new Date() }, entries,
     { subject: 'math', count: 10 }, [{ question: 'old error' }]);
   expect(set.items.map(it => it.knowledgeId)).toEqual([1, 1, 1, 1, 2, 2, 2, 3, 3, 3]);
@@ -67,4 +69,14 @@ it('keeps the introduction short, deduplicates pasted methods and respects exclu
   expect(intro[1].body).not.toContain('摆小球');
   const example = worksheetIntro([long], { subject: 'math', includeExamples: true });
   expect(example[0].body).toBe('摆小球');
+});
+
+it('retries repeated questions across topics and orders a progressive sheet by difficulty', async () => {
+  const question = (n: number, level: number) => JSON.stringify({ items: [{ q_zh: n + '+1=?', answer: String(n + 1), level, choices: [] }] });
+  const provider = fakeProvider([question(3, 5), question(3, 5), question(1, 1)]);
+  const set = await makeWorksheet({ provider, effort: 'off', record: () => {}, now: () => new Date() }, entries.slice(0, 2),
+    { subject: 'math', count: 2, difficulty: 'progressive' }, []);
+  expect(provider.calls).toHaveLength(3);
+  expect(set.items.map(it => it.q_zh)).toEqual(['1+1=?', '3+1=?']);
+  expect(set.items.map(it => it.knowledgeId)).toEqual([2, 1]);
 });

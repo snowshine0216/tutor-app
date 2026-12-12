@@ -45,18 +45,21 @@ export const makeWorksheet = async (deps: BrainDeps, entries: readonly Entry[], 
   mistakes: readonly (Mistake & { knowledgeId?: number })[]) => {
   const count = options.count ?? 6;
   const batches = [];
+  const previous: string[] = [];
   for (const [index, entry] of entries.entries()) {
     const amount = Math.floor(count / entries.length) + Number(index < count % entries.length);
     const focus = ['[Knowledge worksheet]', entry.topic, options.useMethods ? entry.note : '', options.usePitfalls ? `易错点：${entry.pitfalls}` : ''].filter(Boolean).join('\n');
     for (let offset = 0; offset < amount; offset += 6) {
-      const set = await makePractice(deps, { subject: options.subject, skill: labelOf(entry), focus: `${focus}\n[Worksheet batch ${offset}]`,
-        avoidQuestions: batches.filter(b => b.entry.id === entry.id).flatMap(b => b.set.items.map(it => options.subject === 'english' ? it.q_en || it.q_zh : it.q_zh || it.q_en)),
+      const set = await makePractice(deps, { subject: options.subject, skill: labelOf(entry), focus: `${focus}\n[Worksheet batch ${previous.length}]`,
+        avoidQuestions: [...previous],
         count: Math.min(6, amount - offset), difficulty: options.difficulty, requirements: options.requirements,
         mistakes: options.useMistakes ? mistakes.filter(m => m.knowledgeId === entry.id) : undefined });
+      previous.push(...set.items.map(it => options.subject === 'english' ? it.q_en || it.q_zh : it.q_zh || it.q_en));
       batches.push({ entry, set });
     }
   }
   const items = batches.flatMap(({ set, entry }) => set.items.map(item => ({ ...item, knowledgeId: entry.id, topic: labelOf(entry) })));
+  if (options.difficulty === 'progressive') items.sort((a, b) => a.level - b.level);
   return { ...batches[0].set, skill: entries.length === 1 ? labelOf(entries[0]) : '知识库综合练习', items, tip: null,
     intro: worksheetIntro(entries, options, items, new Map(batches.map(b => [b.entry.id, b.set.tip]))) };
 };
