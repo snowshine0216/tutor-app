@@ -201,9 +201,14 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
 - [ ] **T53d Explanations teach the Grade 1 method** (S) — parent 2026-12-12 (from the T53b labels)
   - Crossing ten is taught by 凑十法 (5 + 6: 5 = 1 + 4, 4 + 6 = 10, 10 + 1 = 11) and 破十法 / 平十法 (16 − 8: 16 = 10 + 6,
     10 − 8 = 2, 2 + 6 = 8; 11 − □ = 3: 11 → 10 is 1, 10 → 3 is 7, so 8), never by counting one by one or by
-    "reverse thinking" alone. Explain prompt rule (EVAL_PATHS) and rubric E3 say so.
-  - Accept: the explain prompt names the methods (unit); a live explain re-run (parent, ≈ ¥0.2) and re-judge, the
-    parent's E-labels on the new explanations (eval, human).
+    "reverse thinking" alone.
+  - Done: EXPLAIN_RULES says so, with examples not in the synthetic set (8 + 4, 13 − 7, 12 − □ = 4); rubric E3 asks it;
+    `make-ten` explain check (`qa/src/evals/make-ten.ts`): a question whose formula crosses ten (also a missing number,
+    solved) needs an explanation that goes through 10. Word problems without a formula are left to the judge.
+  - Before (63737ad live run, old prompt): **make-ten 10 of 24 explanations** (11 − □ = 3, 16 − 8, 5 + 6 every time;
+    3 + 9 once); the check matches the parent's three noes (e02, e03, e08) and passes the 凑十 ones she said yes to.
+  - Open: live re-run on the new prompt (parent, estimate ¥0.66: 3 practice sets + 24 explanations), then the replies
+    are stored beside the first run and the after-count recorded. Evidence: qa/evidence/T53d.yaml.
 - **Checkpoint P3:** baselines + compare shown failing on the doctored replay (eval); fresh-context review (review).
   - Baselines committed by the parent (c5faeda); doctored replays fail, undoctored passes: qa/evidence/logs/T52-p3-doctored-replay.txt. Fresh-context review still to do (after T53).
 

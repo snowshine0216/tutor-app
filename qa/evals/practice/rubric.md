@@ -11,7 +11,7 @@ The list lives in `qa/src/evals/rubric.ts`; this page says why each one is there
 | P4 | 提示能帮她想下一步，又不直接给出答案 | The hint follows a wrong try (R30: the guard removes hints that name the answer; this asks whether the rest help). |
 | E1 | 句子短，7 岁孩子听得懂 | Explanations are read aloud by the voice tutor. |
 | E2 | 一步一步引导，而不是一上来就说答案 | CLAUDE.md: guide step by step instead of giving the answer at once. |
-| E3 | 方法正确，和这道题对得上 | The calculator checks numbers, not whether the method fits the question. |
+| E3 | 方法正确，和这道题对得上；过十的加减用凑十法 / 破十法，不是一个一个数 | The calculator checks numbers, not whether the method fits the question. Crossing ten through 10 is the Grade 1 method (parent 2026-12-12, T53d); the deterministic `make-ten` check covers questions with a formula. |
 | E4 | 语气温暖鼓励，不批评 | CLAUDE.md: never scold. |
 
 The deterministic checks (T53a) cover what code can decide: counts, levels, the calculator, ranges, duplicates, sentence

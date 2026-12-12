@@ -1,13 +1,15 @@
 // Pure: the deterministic checks of the explanations for one checked sheet (docs/SPEC-qa.md Rule 2, T53): short Chinese
 // sentences, step by step rather than the answer at once, every calculation true, a hint that never gives the answer.
-// Whether the wording suits a 7-year-old is for the rubric judge (T53b).
+// A calculation that crosses ten goes through 10 (凑十 / 破十, T53d). Whether the wording suits a 7-year-old is for the
+// rubric judge (T53b).
 import { exampleTrue, givesAnswer, type Subject } from '@tutor/shared';
 import { alignExplanations, type Explanation } from '../../../backend/src/brain/explain';
 import { parseExplain } from '../../../backend/src/brain/parse';
 import type { ExplainInput } from '../../../backend/src/brain/prompts';
+import { crossingOf, throughTen } from './make-ten';
 
 export type ExplainSource = { subject: Subject; items: readonly ExplainInput[] };
-export type ExplainCheck = 'unparsed' | 'missing' | 'sentences' | 'long-sentence' | 'equation' | 'answer-first' | 'no-answer' | 'hint-answer';
+export type ExplainCheck = 'unparsed' | 'missing' | 'sentences' | 'long-sentence' | 'equation' | 'answer-first' | 'no-answer' | 'hint-answer' | 'make-ten';
 export type ExplainFinding = { check: ExplainCheck; detail: string };
 export type ExplainResult = { explanations: Explanation[]; findings: ExplainFinding[] };
 
@@ -36,12 +38,14 @@ const textFindings = (label: string, it: ExplainInput, e: Explanation): ExplainF
   const long = ss.filter((s) => width(s) > MAX_SENTENCE);
   const wrong = [zh, e.hint_zh ?? ''].flatMap(sentencesOf).filter((s) => !exampleTrue(s));
   const inQuestion = mentions(it.question, it.correct);
+  const crossing = crossingOf(it.question);
   return [
     ...(ss.length < MIN_SENTENCES || ss.length > MAX_SENTENCES ? [{ check: 'sentences' as const, detail: `${label}: ${ss.length} sentences` }] : []),
     ...long.map((s) => ({ check: 'long-sentence' as const, detail: `${label}: ${width(s)} characters: ${s}` })),
     ...wrong.map((s) => ({ check: 'equation' as const, detail: `${label}: the calculator rejects "${s}"` })),
     ...(!inQuestion && ss.length && mentions(ss[0], it.correct) ? [{ check: 'answer-first' as const, detail: `${label}: the first sentence gives ${it.correct}` }] : []),
     ...(ss.slice(-LAST).some((s) => endsWith(s, it.correct)) ? [] : [{ check: 'no-answer' as const, detail: `${label}: does not end with the answer ${it.correct}` }]),
+    ...(crossing && !throughTen(zh) ? [{ check: 'make-ten' as const, detail: `${label}: ${crossing} crosses ten but the explanation never goes through 10 (凑十 / 破十)` }] : []),
     ...(givesAnswer(e.hint_zh ?? '', it.correct, it.question) ? [{ check: 'hint-answer' as const, detail: `${label}: the hint "${e.hint_zh}" gives ${it.correct}` }] : []),
   ];
 };

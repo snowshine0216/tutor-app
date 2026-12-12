@@ -85,6 +85,15 @@ describe('语文 prompts (D31, D32)', () => {
     expect(p).toMatch(/标调/);
     expect(p).not.toContain('explain_en');
   });
+  it('T53d: an explanation that crosses ten teaches 凑十法 / 破十法 through 10, not counting one by one', () => {
+    const p = explainPrompt('math', [{ question: '10 ○ 5 + 6', student: '>', correct: '<' }]);
+    expect(p).toMatch(/凑十法/);
+    expect(p).toMatch(/破十法/);
+    expect(p).toContain('8 + 2 = 10');
+    expect(p).toContain('10 - 7 = 3');
+    expect(p).toMatch(/never by counting one by one/);
+    expect(p).toMatch(/missing number.*through 10/);
+  });
   it('语文 practice uses 3 choices with the Chinese question as the main line', () => {
     const p = practicePrompt({ subject: 'chinese', skill: '声调' });
     expect(p).toMatch(/For 语文 questions give 3 short choices/);

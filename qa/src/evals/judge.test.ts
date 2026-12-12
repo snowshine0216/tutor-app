@@ -12,6 +12,11 @@ describe('judgePrompt', () => {
     expect(p).not.toContain('"E1"');
     expect(p).toMatch(/Return ONLY JSON/);
   });
+
+  it('T53d: E3 asks whether crossing ten goes through 10 (凑十法 / 破十法), not counting one by one', () => {
+    const p = judgePrompt({ id: 'e01', kind: 'explain', source: 's01#1', show: '题目：10 ○ 5 + 6' });
+    expect(p).toMatch(/E3: .*make-ten.*凑十法.*破十法.*not counting one by one/);
+  });
 });
 
 describe('parseJudge', () => {

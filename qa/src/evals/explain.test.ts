@@ -68,4 +68,26 @@ describe('checkExplain: the deterministic checks of the explanations for one she
     const zh = '少 9 个，就是拿走 9 个。15 - 9 = 6，Linda 摘了 6 个。所以 Linda 摘了 6 个桃子。你一步一步来，真棒！';
     expect(checks(reply(ok({ explain_zh: zh, hint_zh: '少几个用加还是减？' })), [step])).toEqual([]);
   });
+
+  it('T53d: a calculation that crosses ten is explained through 10 (凑十 / 破十), not by counting', () => {
+    const item = { question: '10 ○ 5 + 6', student: '>', correct: '<' };
+    const counting = '我们先算右边的 5 + 6。先摆 5 个●，再添 6 个●，数一数一共 11 个●。所以 5 + 6 = 11。10 比 11 小，填 <。你真棒！';
+    const makeTen = '我们先算右边的 5 + 6。把 5 分成 1 和 4，4 + 6 = 10。10 + 1 = 11。10 比 11 小，填 <。你真棒！';
+    expect(checks(reply(ok({ explain_zh: counting, hint_zh: '6 再要几个就凑成十？' })), [item])).toEqual(['make-ten']);
+    expect(checks(reply(ok({ explain_zh: makeTen, hint_zh: '6 再要几个就凑成十？' })), [item])).toEqual([]);
+  });
+
+  it('T53d: a missing number and a subtraction that cross ten count too; no crossing or no formula is left alone', () => {
+    const blank = { question: '11 - (        ) = 3', student: '9', correct: '8' };
+    const reverse = '你写 9，很认真。11 减掉一个数剩下 3。反过来想：11 - 3 = 8。检查一下：11 - 8 = 3。所以填 8，你真棒！';
+    const viaTen = '你写 9，很认真。11 先减 1 是 10。10 再减 7 是 3：10 - 7 = 3。一共减了 1 + 7 = 8。所以填 8，你真棒！';
+    expect(checks(reply(ok({ explain_zh: reverse, hint_zh: '11 先到 10 要减几？' })), [blank])).toEqual(['make-ten']);
+    expect(checks(reply(ok({ explain_zh: viaTen, hint_zh: '11 先到 10 要减几？' })), [blank])).toEqual([]);
+    const breakTen = { question: '16 - 8 ○ 9', student: '>', correct: '<' };
+    expect(checks(reply(ok({ explain_zh: '先算 16 - 8。从 16 里拿走 8，还剩 8。8 比 9 小。所以填 <，加油！', hint_zh: '16 分成 10 和几？' })), [breakTen])).toEqual(['make-ten']);
+    const small = { question: '3 + 4 = ___', student: '6', correct: '7' };
+    expect(checks(reply(ok({ explain_zh: '先摆 3 个●。再添 4 个●。数一数，3 + 4 = 7。答案是 7，你真棒！', hint_zh: '再添 4 个是几个？' })), [small])).toEqual([]);
+    const words = { question: '车上有8人，上来5人，又下去3人，现在有几人？', student: '9', correct: '10' };
+    expect(checks(reply(ok({ explain_zh: '上来 5 人：8 + 5 = 13。下去 3 人：13 - 3 = 10。现在有 10 人。你真棒！', hint_zh: '先算上来后有几人？' })), [words])).toEqual([]);
+  });
 });
