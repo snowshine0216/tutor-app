@@ -108,8 +108,8 @@ describe('worksheet instructions and matching coverage', () => {
     const p = gradePrompt('math');
     expect(p).toMatch(/Read the instruction and worked example first/);
     expect(p).toContain('"kind":"representation"');
-    expect(p).toContain('7+7');
-    expect(p).toContain('15的前一个数');
+    expect(p).toContain('tens_ones');
+    expect(p).not.toMatch(/7\+7|15的前一个数|toys you can build with/);
   });
   it('requires every matching row and verbatim right-column options in printed order', () => {
     const p = gradePrompt('english');

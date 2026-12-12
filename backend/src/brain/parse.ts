@@ -16,7 +16,7 @@ const errorType = z.preprocess((v) => (v === 'none' || v === null || v === undef
 const check = z.union([
   z.object({ kind: z.literal('arith'), expr: z.coerce.string() }),
   z.object({ kind: z.literal('compare'), left: z.coerce.string(), right: z.coerce.string() }),
-  z.object({ kind: z.literal('representation'), target: z.coerce.string(), form: z.enum(['addition', 'subtraction', 'predecessor']) }),
+  z.object({ kind: z.literal('representation'), target: z.coerce.string(), form: z.enum(['addition', 'subtraction', 'predecessor', 'tens_ones']) }),
   z.object({ kind: z.literal('match'), expected: z.coerce.string() }),
   z.object({ kind: z.literal('equation') }),
   z.object({ kind: z.literal('none') }),

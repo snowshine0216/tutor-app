@@ -49,3 +49,8 @@ describe('explicit answer-form contracts', () => {
       check: { kind: 'representation', target: '?', form: 'addition' } })).toMatchObject({ suspect: true });
   });
 });
+
+it('checks tens and ones using the requested number, independently of the model verdict', () => {
+  expect(grade('用“几个十和几个一”表示14', '1个十和4个一', 14)).toMatchObject({ is_correct: true, verified: true });
+  expect(grade('用“几个十和几个一”表示14', '1个十和5个一', 14).is_correct).toBe(false);
+});

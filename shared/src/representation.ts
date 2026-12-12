@@ -1,12 +1,12 @@
 import type { GradedItem } from './types';
 
-type Form = 'addition' | 'subtraction' | 'predecessor';
+type Form = 'addition' | 'subtraction' | 'predecessor' | 'tens_ones';
 type Evaluate = (text: unknown) => number | null;
 
 const requested = (it: GradedItem): { form: Form; target: string } | null => {
   const q = it.question.replace(/\s/g, '');
   const target = q.match(/表示(?:中间的数)?[“”"「」]?([0-9]+)/)?.[1];
-  const form = /加法算式/.test(q) ? 'addition' : /减法算式/.test(q) ? 'subtraction' : /前一?个数/.test(q) ? 'predecessor' : null;
+  const form = /个十和.*个一/.test(q) ? 'tens_ones' : /加法算式/.test(q) ? 'addition' : /减法算式/.test(q) ? 'subtraction' : /前一?个数/.test(q) ? 'predecessor' : null;
   if (target && form) return { target, form };
   return it.check?.kind === 'representation' ? it.check : null;
 };
@@ -20,12 +20,17 @@ const expressionMatches = (answer: string, target: number, form: Form, evaluate:
 };
 
 const matches = (answer: string, target: number, form: Form, evaluate: Evaluate, number: Evaluate): boolean => {
+  if (form === 'tens_ones') {
+    const parts = answer.replace(/\s/g, '').match(/^([0-9零一二两三四五六七八九十]+)个十和([0-9零一二两三四五六七八九]+)个一$/);
+    return !!parts && number(parts[1]) === Math.floor(target / 10) && number(parts[2]) === target % 10;
+  }
   if (form !== 'predecessor') return expressionMatches(answer, target, form, evaluate);
   const description = answer.replace(/\s/g, '').match(/^([0-9零〇一二两三四五六七八九十百]+)的?前一?个数$/);
   return Boolean(description && number(description[1]) === target + 1);
 };
 
 const example = (target: number, form: Form): string => {
+  if (form === 'tens_ones') return `${Math.floor(target / 10)}个十和${target % 10}个一`;
   if (form === 'predecessor') return `${target + 1}的前一个数`;
   return form === 'addition' ? `${target}+0` : `${target + 1}-1`;
 };
