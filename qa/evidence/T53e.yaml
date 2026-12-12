@@ -40,4 +40,5 @@ acs:
   - id: H1
     text: "the parent reviews the gate changes (harness: evidence.ts, baseline.ts, judge.ts) and the P3 review table in docs/qa/verification.md"
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-12 signed off the P3 review fixes (eval evidence freshness, replay strict / live band ÷ √repeats, judge coverage) and the review table, in session (sign off T53e H1)"
