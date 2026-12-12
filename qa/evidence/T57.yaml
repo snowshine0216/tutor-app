@@ -41,7 +41,8 @@ acs:
   - id: H1
     text: "The parent reviews T57 harness and product repairs, including changes to evidence, selftests, fixture generation, Lab matching and practice hints."
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-12 signed off T57 H1 in session on the harness and product repairs, including evidence, selftests, fixtures, Lab matching and practice hints"
   - id: H2
     text: "The parent decides how to handle the outstanding policy findings."
     kind: human

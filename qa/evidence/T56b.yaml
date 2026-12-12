@@ -16,4 +16,5 @@ acs:
   - id: H1
     text: "the parent reviews the widened C4 pattern in qa/src/checks/pages.ts (a gate change)"
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-12 signed off T56b H1 in session on the widened C4 page-call check"

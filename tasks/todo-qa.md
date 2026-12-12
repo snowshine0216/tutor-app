@@ -261,7 +261,7 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Accept: the step order is unit-tested (unit); a verify run at HEAD shows the step passing (api: @run/report.md); the parent's decision (human).
   - Evidence: qa/evidence/T55c.yaml.
 - [x] **T55b Mutation gaps in the guard (`qa/src/commands.ts`)** (M) — parent 2026-12-12
-  - Done 2026-12-12: 63.9 → 93.7 % (`qa/src/commands.test.ts`, 130 cases); found and fixed a quoted-redirect bypass (R37); two gaps left for the parent (fail-open depth cap, curl to the merge endpoint). H1 open.
+  - Done 2026-12-12: 63.9 → 93.7 % (`qa/src/commands.test.ts`, 130 cases); found and fixed a quoted-redirect bypass (R37); two gaps left for the parent (fail-open depth cap, curl to the merge endpoint). H1 signed 2026-12-12.
   - 252 surviving mutants (63.9 %): allow and deny list members (harmless programs, interpreters, SQL verbs, `--mode=live` forms), regexes and conditions. One should-block / should-pass case per real gap; equivalent and static mutants listed in `docs/qa/verification.md`.
   - Accept: commands.ts score reported before and after, with tests for the real gaps (unit); the mutate log shows the new score (api).
 - [x] **T56 `verify:selftest`** (M)
@@ -271,11 +271,11 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
 - [x] **T56b C4 sees a page called inside pageFor** (S, parent said yes 2026-12-12)
   - T56 found that `return Page ? Page() : …` in `pageFor` and `PAGES[path]?.()` pass C4; only J3's 60 s timeout catches them.
   - Accept: C4 flags both forms with no new finding on the current tree (unit); a sixth seed `pagefor-inline` is caught by checks naming C4 (api).
-  - C4 caught the sixth seed at 672fb98. See `qa/evidence/T56b.yaml`. H1 remains open.
+  - C4 caught the sixth seed at 672fb98. See `qa/evidence/T56b.yaml`. H1 signed 2026-12-12.
 - [x] **T57 Dogfood review of the whole branch** (S)
   - Fresh-context reviewer + Codex on `origin/main...HEAD`; each finding fixed test-first or rejected with a reason.
   - Accept: review table in `docs/qa/verification.md` (review).
-  - Six reviews through 6ddd45f. See `docs/qa/T57-triage.md` and `qa/evidence/T57.yaml`. H1 remains open.
+  - Six reviews through 6ddd45f. See `docs/qa/T57-triage.md` and `qa/evidence/T57.yaml`. H1 signed 2026-12-12.
   - Parent decision on 2026-12-12 — defer the five gate changes and the separate missed-blank measure. Keep external reviews suspended until stronger isolation is available.
 - **Checkpoint P4.**
 

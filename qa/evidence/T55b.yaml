@@ -18,4 +18,5 @@ acs:
   - id: H1
     text: "the parent reviews the guard change (the quoted redirect fix and the dead-code removals in qa/src/commands.ts, R37) and the two gaps left open (fail-open depth cap, curl to the merge endpoint)"
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-12 signed off T55b H1 in session on the command guard changes, quoted redirect fix and the two remaining gaps (depth cap and curl merge endpoint)"

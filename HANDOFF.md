@@ -4,8 +4,7 @@
 
 - **QA harness through T57, 2026-12-12.** Work on `snowshine0216/agent-verification` in the walleye checkout.
   [Approved spec](docs/SPEC-qa.md) · [plan](tasks/plan-qa.md) · [tasks](tasks/todo-qa.md) · [review table](docs/qa/verification.md#t57-branch-review-and-verification-2026-12-12) · [all 70 findings](docs/qa/T57-triage.md).
-  T54, T55, T55c and T56 have parent sign-off. T56b, T55b and T57 have implementation and machine evidence.
-  The remaining human reviews are T55a H2 at the PR and T55b, T56b and T57 H1. T57 H2 records policy decisions only.
+  The parent signed T55b H1, T56b H1 and T57 H1 on 2026-12-12. T55a H2 remains open for the PR.
 - **Verification.** Clean run `672fb98` passed 1,574 tests and all 10 journeys. Current run location is in `qa/runs/latest`.
   Use `npm run verify:done -- T57` to check the current revision. For J3, Poppler's `pdfinfo` and `pdftotext` must be available.
   Replays are free. Keep raw family homework out of committed logs. No paid model run or release was requested for T57.
