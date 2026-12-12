@@ -30,6 +30,15 @@ describe('C4 pageCallCheck: pages render as components', () => {
     const fine = f('web/src/a.tsx', 'const tutor = useTutor();', 'w.hideCharacter();', 'const d = new Date();', 'x.Foo();', 'const s = String(n);', 'cleanups[i]();');
     expect(pageCallCheck.run([fine])).toEqual([]);
   });
+  it('T57 (C4-2): flags a non-null page call, PAGES[path]!() and Page!()', () => {
+    const bang = f('web/src/App.tsx', '  return PAGES[path]!();', '  const el = Page!();');
+    expect(at(pageCallCheck.run([bang]))).toEqual(['web/src/App.tsx:1', 'web/src/App.tsx:2']);
+  });
+  it('T57 (C4-3, X4-9): allows the built-in globals and a method in element={…}', () => {
+    const fine = f('web/src/a.tsx', 'const id = Symbol();', 'const now = Date();', 'throw Error();', 'const o = Object();',
+      '<Route element={views.Render()} />', '<Route element={<Page />} />');
+    expect(pageCallCheck.run([fine])).toEqual([]);
+  });
 });
 
 describe('C8 commentCheck: no comments that rationalize a workaround', () => {
@@ -82,6 +91,12 @@ describe('C5 correctionsCheck: every correction has a live enforcer', () => {
   });
   it('fails when the named test is gone', () => {
     expect(at(c5.run(base(LEDGER, TODO_OPEN, [])))).toEqual(['CLAUDE.md:6']);
+  });
+  it('T57 (X12-11): fails when the named test survives only in a comment', () => {
+    const line = f('web/src/check/view.test.ts', "// it('exKey ignores n, so …') was removed\nit('another test', () => {});");
+    const block = f('web/src/check/view.test.ts', "/* it('exKey ignores n, so …') */\nit('another test', () => {});");
+    expect(at(c5.run(base(LEDGER, TODO_OPEN, [line])))).toEqual(['CLAUDE.md:6']);
+    expect(at(c5.run(base(LEDGER, TODO_OPEN, [block])))).toEqual(['CLAUDE.md:6']);
   });
   it('fails when a planned task is already done, because the real enforcer must replace it', () => {
     expect(c5.run(base(LEDGER, '- [x] **T49 Synthetic grading set** (M)'))[0].message).toContain('T49 is done');

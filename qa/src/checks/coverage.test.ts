@@ -27,6 +27,18 @@ describe('C6 coverageCheck: the verification map names every nav tab and every /
     expect(found([nav, routes, map(missing)])).toEqual(['backend/src/routes/grade.ts:1 /api/grade is not in the verification map']);
   });
 
+  it('T57 (C6): flags a route with a nested generic type, or declared over several lines, at its line', () => {
+    const more = f('backend/src/routes/more.ts',
+      "  app.get<{ Querystring: Partial<Filters> }>('/api/nested', async () => {",
+      '  app.post(',
+      '    "/api/split",',
+      '    async () => {');
+    expect(found([nav, routes, more, map(FULL)])).toEqual([
+      'backend/src/routes/more.ts:1 /api/nested is not in the verification map',
+      'backend/src/routes/more.ts:2 /api/split is not in the verification map',
+    ]);
+  });
+
   it('flags a nav tab the map does not name', () => {
     const missing = FULL.replace(', `/talk`', '');
     expect(found([nav, routes, map(missing)])).toEqual(['web/src/nav.ts:1 tab /talk is not in the verification map']);

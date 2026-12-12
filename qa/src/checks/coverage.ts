@@ -9,9 +9,16 @@ const MAP_SECTIONS = ['Features', 'Not driven yet'];
 type Place = { path: string; line: number; name: string };
 
 const TAB = /\bpath:\s*'(?<name>\/[^']*)'/g;
-// Any receiver (app, fastify, server…) and any quotes (P2 review #6).
-const ROUTE = /\b\w+\.(?:get|post|put|patch|delete)(?:<[^>]*>)?\(\s*(['"`])(?<name>\/(?:api|ws)\/[^'"`]*)\1/g;
+// Any receiver (app, fastify, server…) and any quotes (P2 review #6); generic types nested three deep, and a
+// declaration spread over several lines (T57 C6): routes are read from the whole file, not line by line.
+const GENERIC = String.raw`<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>`;
+const ROUTE = new RegExp(String.raw`\b\w+\.(?:get|post|put|patch|delete)(?:${GENERIC})?\(\s*(['"\`])(?<name>\/(?:api|ws)\/[^'"\`]*)\1`, 'g');
 const NAMED = /`(?<name>\/[^`\s]*)`/g;
+
+const lineAt = (text: string, index: number): number => text.slice(0, index).split('\n').length;
+
+const placesInText = (file: SourceFile, pattern: RegExp): Place[] =>
+  [...file.text.matchAll(pattern)].map((m) => ({ path: file.path, line: lineAt(file.text, m.index), name: m.groups?.name ?? '' }));
 
 const placesIn = (file: SourceFile, pattern: RegExp): Place[] =>
   file.text.split('\n').flatMap((text, i) => [...text.matchAll(pattern)].map((m) => ({ path: file.path, line: i + 1, name: m.groups?.name ?? '' })));
@@ -31,7 +38,7 @@ const finding = (p: { path: string; line: number }, message: string): Finding =>
 
 const run = (files: readonly SourceFile[]): Finding[] => {
   const tabs = files.filter((f) => f.path === NAV_PATH).flatMap((f) => placesIn(f, TAB));
-  const routes = files.filter((f) => f.path.startsWith('backend/src/') && !isTest(f.path)).flatMap((f) => placesIn(f, ROUTE));
+  const routes = files.filter((f) => f.path.startsWith('backend/src/') && !isTest(f.path)).flatMap((f) => placesInText(f, ROUTE));
   const map = files.find((f) => f.path === MAP_PATH);
   if (!map) return tabs.length + routes.length ? [finding({ path: MAP_PATH, line: 1 }, 'the verification map is missing: C6 reads its Features and Not driven yet sections')] : [];
   const named = sectionLines(map).flatMap(({ text, line }) => placesIn({ path: MAP_PATH, text }, NAMED).map((n) => ({ ...n, line })));

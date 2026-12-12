@@ -15,13 +15,18 @@ export const parseLedger = (text: string): LedgerRow[] => text.split('\n').flatM
   return [{ id, line: i + 1, level, enforcers: enforcer.split(';').map((e) => e.trim()).filter(Boolean) }];
 });
 
+// Code without its comments: a test name left in a comment is not a test that runs (T57 X12-11). A `//` right after
+// a colon or a quote is part of a string (http://), so it stays.
+const withoutComments = (text: string): string =>
+  text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+
 type Ctx = { checkIds: readonly string[]; byPath: ReadonlyMap<string, string>; todo: string };
 
 // Returns why the enforcer does not hold, or null when it does.
 const problemOf = (e: string, ctx: Ctx): string | null => {
   if (/^C\d+$/.test(e)) return ctx.checkIds.includes(e) ? null : `check ${e} does not exist in qa/src/checks`;
   const test = e.match(/^test:\s*(\S+)\s*::\s*(.+)$/);
-  if (test) return ctx.byPath.get(test[1])?.includes(test[2]) ? null : `test "${test[2]}" not found in ${test[1]}`;
+  if (test) return withoutComments(ctx.byPath.get(test[1]) ?? '').includes(test[2]) ? null : `test "${test[2]}" not found in ${test[1]}`;
   const planned = e.match(/^planned:\s*(T\d+)$/);
   if (planned) {
     const t = planned[1];

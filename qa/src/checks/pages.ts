@@ -1,10 +1,11 @@
 // C4 (R1, D13): a page component called as a function runs its hooks inside the caller, so state breaks on tab switches.
 import { isTest, matchLines, type Check } from './types';
 
-// Any no-argument call of a component-named value or a PAGES-style entry (Page(), PAGES[path](), Page?.()), wherever
-// it is: T56 found the pageFor revert written inside the helper passed when only element={…} was searched (T56b).
-const CALLED_NAME = /(?<![\w.$])(?<!new\s+)[A-Z]\w*(?:\[[^\]]*\])?\s*(?:\?\.)?\(\s*\)/;
-const CALLED_COMPONENT = new RegExp(`element=\\{[^}]*(\\b[A-Z]\\w*|\\])\\(\\)|${CALLED_NAME.source}`);
+// Any no-argument call of a component-named value or a PAGES-style entry (Page(), PAGES[path](), Page?.(), Page!()),
+// wherever it is: T56 found the pageFor revert written inside the helper passed when only element={…} was searched
+// (T56b). A member call (views.Render()) is a method, and the built-in globals are not pages (T57 C4-2, C4-3, X4-9).
+const GLOBALS = 'Symbol|Date|Error|TypeError|RangeError|Object|Array|String|Number|Boolean|BigInt|Map|Set|WeakMap|WeakSet|Promise|RegExp|Function|URLSearchParams|AbortController';
+const CALLED_COMPONENT = new RegExp(String.raw`(?<![\w.$])(?<!new\s+)(?!(?:${GLOBALS})\s*\()[A-Z]\w*(?:\[[^\]]*\])?\s*(?:\?\.|!)?\(\s*\)`);
 
 export const pageCallCheck: Check = {
   id: 'C4',
