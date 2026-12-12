@@ -19,20 +19,22 @@ acs:
     text: baselines for Qwen low and DeepSeek low, N=3, synthetic and real, from live runs on the clean tree 302edb9 after T52b, committed by the parent (S4)
     kind: eval
     evidence:
+      - "eval: qa/evidence/logs/T52-baselines.txt"
       - "eval: qa/evals/baselines/grading-synthetic-qwen3.8-flash-low.json"
       - "eval: qa/evals/baselines/grading-synthetic-deepseek-flash-low.json"
       - "eval: qa/evals/baselines/grading-real-qwen3.8-flash-low.json"
       - "eval: qa/evals/baselines/grading-real-deepseek-flash-low.json"
   - id: AC4
-    text: docs/qa/baseline-2026-12.md reports the metrics before and after T52b, the noise bands, the spend and the known weaknesses
+    text: docs/qa/baseline-2026-12.md reports the metrics before and after T52b, the noise bands, the spend and the known weaknesses (its numbers are the committed baselines, printed in the log)
     kind: eval
     evidence:
-      - "eval: docs/qa/baseline-2026-12.md"
+      - "eval: qa/evidence/logs/T52-baselines.txt"
   - id: AC5
-    text: "compare widens each gate to the baseline's own noise band, a cut-off guess stays absolute, a report-only set only warns (parent 2026-12-11); runs started in the same second keep both results"
+    text: "compare widens each gate to the baseline's own noise band (since the P3 review: live only, band ÷ √repeats; a replay never), a cut-off guess stays absolute, a report-only set only warns (parent 2026-12-11); runs started in the same second keep both results"
     kind: unit
     evidence:
-      - "test: qa/src/evals/baseline.test.ts :: T52: a fall within the measured noise band passes"
+      - "test: qa/src/evals/baseline.test.ts :: P3 review #2: a live run widens by the band ÷ √repeats"
+      - "test: qa/src/evals/baseline.test.ts :: P3 review #2: a replay is not widened at all"
       - "test: qa/src/evals/baseline.test.ts :: T52 (R6): a guessed cut-off question fails whatever the noise band"
       - "test: qa/src/evals/baseline.test.ts :: T52: the failures of a report-only set become warnings"
       - "test: qa/src/evals/plan.test.ts :: T52: keeps a free name and numbers a taken one"
