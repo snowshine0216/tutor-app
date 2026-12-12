@@ -59,7 +59,9 @@ const GATE_FILE = (p: string) => p.startsWith('qa/evals/baselines/') || p === 'q
 export const KEY_VALUE = /\bsk-[A-Za-z0-9_-]{20,}|(API_KEY|TOKEN|SECRET)['"]?\s*[=:]\s*['"]?[A-Za-z0-9_-]{16,}/;
 // Round 2 #2: a lowercase name counts when its value is a quoted opaque string, so code like `token = makeToken()` does not.
 export const QUOTED_KEY = /(?:api[_-]?key|secret|token)['"]?\s*[=:]\s*['"][A-Za-z0-9_-]{16,}['"]/i;
-export const looksLikeKey = (text: string) => KEY_VALUE.test(text) || QUOTED_KEY.test(text);
+// Round 3 #1: unquoted too (YAML), when the value mixes letters and digits, so identifiers like accessTokenFromHeader do not.
+export const BARE_KEY = /(?:api[_-]?key|secret|token)['"]?\s*[=:]\s*(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}(?![A-Za-z0-9_(-])/i;
+export const looksLikeKey = (text: string) => KEY_VALUE.test(text) || QUOTED_KEY.test(text) || BARE_KEY.test(text);
 const LEDGER_ROW = /^\|\s*(R\d+)\s*\|/;
 const rowId = (line: Line) => line.text.match(LEDGER_ROW)?.[1];
 // A row whose id comes back in the same file was edited in place; C5 still checks its enforcer (review #6).

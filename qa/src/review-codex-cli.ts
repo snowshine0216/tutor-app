@@ -5,6 +5,7 @@
 // T54 Codex review: renames are split (#1), paths are read raw (-z, #5) and literal (#8), every git output is complete
 // (#7), the task entries come from the reviewed head (#9), the final prompt is screened (#3), --out is no symlink (#10).
 // Round 2: prefixes are forced (#4), synthetic media must be in their MANIFEST at head (#3), the save is a rename (#8, #9).
+// Round 3: a file renamed from a withheld path stays withheld (#5), a missing task entry is named (#6), the folder is checked again before the save (#7).
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -13,7 +14,7 @@ import { dirname, join, sep } from 'node:path';
 import { isSyntheticPath, manifestEntries } from './guard';
 import { tasksIn } from './merge';
 import {
-  buildPrompt, checked, isSentToReviewer, parseReviewArgs, promptRefusals, refusals, reviewDocument, reviewFileName, section, taskBlock,
+  buildPrompt, checked, parseReviewArgs, promptRefusals, refusals, renamesFrom, reviewDocument, reviewFileName, section, splitSent, taskBlock,
 } from './review-codex';
 import { latestReport } from './task-verdict';
 
@@ -40,10 +41,13 @@ const out = opts.out ?? reviewFileName(git('rev-parse', '--abbrev-ref', 'HEAD').
 const outPath = join(root, out);
 mkdirSync(dirname(outPath), { recursive: true });
 const isLink = (p: string) => { try { return lstatSync(p).isSymbolicLink(); } catch { return false; } };
-if (isLink(outPath)) die(`${out} is a symlink; review:codex writes only a plain file inside qa/reviews/`, 2);
 const reviews = join(realpathSync(root), 'qa', 'reviews');
-const outDir = realpathSync(dirname(outPath));
-if (outDir !== reviews && !outDir.startsWith(reviews + sep)) die(`${out} resolves outside qa/reviews/ (a symlinked folder)`, 2);
+const checkOut = () => {
+  if (isLink(outPath)) die(`${out} is a symlink; review:codex writes only a plain file inside qa/reviews/`, 2);
+  const outDir = realpathSync(dirname(outPath));
+  if (outDir !== reviews && !outDir.startsWith(reviews + sep)) die(`${out} resolves outside qa/reviews/ (a symlinked folder)`, 2);
+};
+checkOut();
 
 const atRef = (ref: string, p: string) => { const r = gitRaw('show', `${ref}:${p}`); return r.status === 0 ? r.stdout : undefined; };
 const blobSha = (p: string) => {
@@ -64,14 +68,15 @@ if (paths.length === 0) die(`nothing to review: ${opts.base}...${opts.head} chan
 const refused = refusals(paths, git(...DIFF), listedSynthetic);
 if (refused.length) die(`review:codex REFUSED, nothing was sent:\n${refused.map((r) => `- ${r}`).join('\n')}`);
 
-const sent = paths.filter(isSentToReviewer);
-const withheld = paths.filter((p) => !isSentToReviewer(p));
+const { sent, withheld } = splitSent(paths, renamesFrom(git('diff', '-M', '--name-status', '-z', range)));
 const diff = sent.length ? git(...DIFF, '--', ...sent) : '';
 
 const messages = git('log', '--format=%B%x1e', `${baseSha}..${headSha}`).split('\x1e').map((m) => m.trim()).filter(Boolean);
 const tasks = tasksIn(messages);
 const todos = zList(git('ls-tree', '-z', '--name-only', headSha, 'tasks/')).filter((f) => f.endsWith('.md')).map((f) => atRef(headSha, f) ?? '');
-const acs = tasks.flatMap((t) => todos.map((todo) => taskBlock(todo, t)).find(Boolean) ?? []);
+const entryOf = (t: string) => todos.map((todo) => taskBlock(todo, t)).find(Boolean);
+const acs = tasks.flatMap((t) => entryOf(t) ?? []);
+const missing = tasks.filter((t) => !entryOf(t));
 const evidence = tasks.flatMap((t) => { const text = atRef(headSha, `qa/evidence/${t}.yaml`); return text ? [{ task: t, text }] : []; });
 const claude = atRef(headSha, 'CLAUDE.md') ?? '';
 const rules = ['Non-negotiables', 'Rules and enforcers'].flatMap((t) => section(claude, t)?.replace(/^## /, '### ') ?? []).join('\n\n')
@@ -84,7 +89,7 @@ const report = !r ? 'No verify report.'
 // The brief as committed at HEAD: an uncommitted edit is neither reviewed nor sent.
 const brief = atRef('HEAD', 'qa/prompts/review.md') ?? die('qa/prompts/review.md is not committed at HEAD');
 const rangeText = `${opts.base}...${opts.head} = ${baseSha.slice(0, 7)}...${headSha.slice(0, 7)}, ${messages.length} commits, ${paths.length} files`;
-const prompt = buildPrompt({ brief, range: rangeText, rules, acs, evidence, report, diff, withheld });
+const prompt = buildPrompt({ brief, range: rangeText, rules, acs, missing, evidence, report, diff, withheld });
 const last = promptRefusals(prompt);
 if (last.length) die(`review:codex REFUSED, nothing was sent:\n${last.map((x) => `- ${x}`).join('\n')}`);
 const promptKb = Math.ceil(Buffer.byteLength(prompt) / 1024);
@@ -115,6 +120,7 @@ const doc = (() => {
   } catch (e) { return die((e as Error).message); }
 })();
 // A rename replaces the directory entry: it never writes through a hard link or a symlink swapped in meanwhile.
+checkOut();
 const tmp = `${outPath}.${process.pid}.tmp`;
 writeFileSync(tmp, doc, { flag: 'wx' });
 renameSync(tmp, outPath);

@@ -1,6 +1,6 @@
 // Pure: what `npm run review:codex` may send to Codex and the prompt it sends (docs/SPEC-qa.md Rule 3, Q7). Codex sees
 // code and synthetic fixtures only: never her photos, the DB, backend/data or keys, and not the builder's summary.
-import { DATA_FILE, isEnvFile, isSyntheticPath, KEY_VALUE, looksLikeKey, MEDIA, PASTED_IMAGE, QUOTED_KEY } from './guard';
+import { BARE_KEY, DATA_FILE, isEnvFile, isSyntheticPath, KEY_VALUE, looksLikeKey, MEDIA, PASTED_IMAGE, QUOTED_KEY } from './guard';
 
 const PRIVACY = 'Codex sees code and synthetic fixtures only (Q7); remove it from the range or review a narrower one.';
 
@@ -8,7 +8,7 @@ const PRIVACY = 'Codex sees code and synthetic fixtures only (Q7); remove it fro
 export type IsSynthetic = (path: string) => boolean;
 
 // Round 2 #7: a message never repeats a key it found, even one in a file name.
-const redact = (s: string) => s.replace(new RegExp(KEY_VALUE.source, 'g'), '[redacted]').replace(new RegExp(QUOTED_KEY.source, 'gi'), '[redacted]');
+const redact = (s: string) => [KEY_VALUE, QUOTED_KEY, BARE_KEY].reduce((t, re) => t.replace(new RegExp(re.source, `g${re.flags}`), '[redacted]'), s);
 
 const pathRefusal = (p: string, isSynthetic: IsSynthetic): string | null => {
   if (MEDIA.test(p) && !isSynthetic(p)) return `${p}: a photo, recording or PDF that is not a listed synthetic fixture may show the child. ${PRIVACY}`;
@@ -37,6 +37,7 @@ export const refusals = (paths: readonly string[], diff: string, isSynthetic: Is
     ...paths.flatMap((p) => { const r = pathRefusal(p, isSynthetic); return r ? [r] : []; }),
     ...(/^GIT binary patch$/m.test(diff) ? [`the diff carries binary bytes (GIT binary patch). ${PRIVACY}`] : []),
     ...(diff.includes(NUL) ? [`the diff carries a NUL byte (binary content shown as text). ${PRIVACY}`] : []),
+    ...(diff.includes('\uFFFD') ? [`the diff carries bytes that are not UTF-8 text (binary content shown as text). ${PRIVACY}`] : []),
     ...lines.filter((l) => BINARY.test(l.text) && !isSynthetic(l.path)).map((l) => `${l.path || '(unreadable path)'}: a binary file that is not a listed synthetic fixture may be a photo. ${PRIVACY}`),
     ...lines.filter((l) => PASTED_IMAGE.test(l.text)).map((l) => `${l.path}: a pasted image (data:image base64). ${PRIVACY}`),
     ...lines.filter((l) => looksLikeKey(l.text)).map((l) => `${l.path}: a line that looks like a real key. Keys live only in .env.`),
@@ -65,6 +66,22 @@ const LOCKFILE = /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm
 export const isSentToReviewer = (p: string): boolean =>
   !RECORDED_EVAL(p) && !p.endsWith('.replies.json') && !p.startsWith('qa/evidence/logs/') && !LOCKFILE.test(p);
 
+/** Paths sent and withheld; a file renamed from a withheld path stays withheld (round 3 #5). renames: new path → old path (git -M). */
+export const splitSent = (paths: readonly string[], renames: Readonly<Record<string, string>>): { sent: string[]; withheld: string[] } => {
+  const sentOk = (p: string) => isSentToReviewer(p) && (renames[p] === undefined || isSentToReviewer(renames[p]));
+  return { sent: paths.filter(sentOk), withheld: paths.filter((p) => !sentOk(p)) };
+};
+
+/** new path → old path, from `git diff -M --name-status -z`. */
+export const renamesFrom = (z: string): Record<string, string> => {
+  const f = z.split('\0');
+  const out: Record<string, string> = {};
+  for (let k = 0; k < f.length; k++) {
+    if (/^[RC]\d*$/.test(f[k])) { out[f[k + 2]] = f[k + 1]; k += 2; } else if (f[k]) k += 1;
+  }
+  return out;
+};
+
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The task's block in a todo list: its "- [ ] **T<n> …" line and the indented lines under it. */
@@ -86,17 +103,22 @@ export const section = (md: string, title: string): string | undefined => {
 };
 
 export type PromptInput = {
-  brief: string; range: string; rules: string; acs: readonly string[];
+  brief: string; range: string; rules: string; acs: readonly string[]; missing?: readonly string[];
   evidence: readonly { task: string; text: string }[]; report: string; diff: string; withheld: readonly string[];
 };
 
 const NO_TASK = 'No task is named by the commits in this range (QD15: "type(scope): T<n> …"). Judge the diff against the project rules and its own tests.';
 
+const acsSection = (i: PromptInput): string[] => {
+  const missing = (i.missing ?? []).map((t) => `${t}: named by a commit, but no entry in tasks/ at the reviewed head. Ask for its ACs.`);
+  return i.acs.length || missing.length ? [...i.acs, ...missing].join('\n\n').split('\n') : [NO_TASK];
+};
+
 export const buildPrompt = (i: PromptInput): string => [
   i.brief.trimEnd(), '', '# Inputs', '',
   '## Range', i.range, '',
   '## Project rules', i.rules, '',
-  '## Acceptance criteria', i.acs.length ? i.acs.join('\n\n') : NO_TASK, '',
+  '## Acceptance criteria', ...acsSection(i), '',
   '## Evidence', ...(i.evidence.length ? i.evidence.flatMap((e) => [`### qa/evidence/${e.task}.yaml`, '```yaml', e.text.trimEnd(), '```']) : ['None.']), '',
   '## Verify report', i.report, '',
   '## Withheld from this diff', i.withheld.length ? i.withheld.map((p) => `- ${p}`).join('\n') : 'Nothing.', '',

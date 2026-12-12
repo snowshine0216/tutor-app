@@ -38,6 +38,7 @@ const stub = (repo: string) => {
   dirs.push(bin);
   writeFileSync(bin, [
     '#!/bin/sh', 'if [ "$1" = "--version" ]; then echo "codex-stub 1"; exit 0; fi', 'echo called >> "$STUB_MARK"',
+    'if [ -n "$STUB_HOOK" ]; then sh -c "$STUB_HOOK"; fi',
     'out=""; while [ $# -gt 0 ]; do if [ "$1" = "-o" ]; then out="$2"; fi; shift; done',
     'cat > "$STUB_PROMPT"', 'printf "## Findings\\n\\nNone.\\n\\nVerdict: OK — stub.\\n" > "$out"', '',
   ].join('\n'));
@@ -45,17 +46,43 @@ const stub = (repo: string) => {
   return bin;
 };
 
-const review = (repo: string, ...args: string[]) => {
+const review = (repo: string, ...args: string[]) => reviewWith(repo, {}, ...args);
+const reviewWith = (repo: string, extra: Record<string, string>, ...args: string[]) => {
   const mark = join(repo, '.stub-called');
   const prompt = join(repo, '.stub-prompt');
   const r = spawnSync(TSX, [CLI, ...args], {
     cwd: repo, encoding: 'utf8',
-    env: { ...process.env, CODEX_BIN: stub(repo), STUB_MARK: mark, STUB_PROMPT: prompt },
+    env: { ...process.env, CODEX_BIN: stub(repo), STUB_MARK: mark, STUB_PROMPT: prompt, ...extra },
   });
   return { ...r, out: r.stdout + r.stderr, called: existsSync(mark), sent: existsSync(prompt) ? readFileSync(prompt, 'utf8') : '' };
 };
 
 describe('review:codex CLI on a real repo with a stub codex', () => {
+  it('r3 #5: a captured log moved out of qa/evidence/logs stays withheld', () => {
+    const repo = makeRepo();
+    put(repo, 'qa/evidence/logs/run.txt', 'LOG-MARKER line one\nline two\nline three\n');
+    commit(repo, 'chore: log');
+    mkdirSync(join(repo, 'docs'), { recursive: true });
+    renameSync(join(repo, 'qa/evidence/logs/run.txt'), join(repo, 'docs/run.txt'));
+    commit(repo, 'feat(x): T1 move');
+    const r = review(repo, 'HEAD~1', '--prompt-only');
+    expect(r.status, r.out).toBe(0);
+    expect(r.stdout).toContain('- docs/run.txt');
+    expect(r.stdout).not.toContain('LOG-MARKER');
+  }, 30000);
+
+  it('r3 #7: a folder swapped for a symlink while codex runs is caught before the save', () => {
+    const repo = makeRepo();
+    put(repo, 'src/a.ts', 'export const a = 8;\n');
+    commit(repo, 'feat(x): T1 change a');
+    put(repo, 'qa/reviews/archive/keep.md', 'x');
+    put(repo, 'qa/reviews-copy/t.md', 'SENTINEL');
+    const hook = `rm -rf '${join(repo, 'qa/reviews/archive')}' && ln -s '${join(repo, 'qa/reviews-copy')}' '${join(repo, 'qa/reviews/archive')}'`;
+    const r = reviewWith(repo, { STUB_HOOK: hook }, 'HEAD~1', '--out', 'qa/reviews/archive/t.md');
+    expect(r.status).toBe(2);
+    expect(readFileSync(join(repo, 'qa/reviews-copy/t.md'), 'utf8')).toBe('SENTINEL');
+  }, 30000);
+
   it('r2 #3: an image under qa/fixtures/images not listed in its MANIFEST is refused', () => {
     const repo = makeRepo();
     put(repo, 'qa/fixtures/images/her-sheet.jpg', 'pretend photo');

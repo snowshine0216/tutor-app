@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPrompt, checked, isSentToReviewer, parseReviewArgs, promptRefusals, refusals, reviewDocument, reviewFileName, section, taskBlock } from './review-codex';
+import { buildPrompt, checked, isSentToReviewer, parseReviewArgs, promptRefusals, refusals, reviewDocument, reviewFileName, section, splitSent, taskBlock } from './review-codex';
 
 const fileDiff = (path: string, added: string[] = ['const x = 1;']) =>
   [`diff --git a/${path} b/${path}`, `--- a/${path}`, `+++ b/${path}`, '@@ -0,0 +1 @@', ...added.map((l) => `+${l}`)].join('\n');
@@ -226,5 +226,27 @@ describe('T54 Codex review round 2', () => {
 
   it('r2 #4: a binary notice without a/ b/ prefixes is still a binary file', () => {
     expect(refusals(['blob.bin'], 'diff --git blob.bin blob.bin\nBinary files blob.bin and blob.bin differ')).toHaveLength(1);
+  });
+});
+
+describe('T54 Codex review round 3', () => {
+  it('r3 #1: a lowercase name with an unquoted opaque value (letters and digits) is a key; identifiers are not', () => {
+    expect(refusals(['c.yaml'], fileDiff('c.yaml', [`api_${'key'}: ${'k9'.repeat(16)}`]))).toHaveLength(1);
+    expect(refusals(['c.ts'], fileDiff('c.ts', ['const headers = { token: accessTokenFromHeader };', 'secret = loadTheSecretFromVault(path);']))).toEqual([]);
+  });
+
+  it('r3 #4: invalid UTF-8 shown as text (decoded to U+FFFD) is refused', () => {
+    expect(refusals(['blob.bin'], fileDiff('blob.bin', ['ab�cd']))).toEqual([expect.stringContaining('UTF-8')]);
+  });
+
+  it('r3 #5: a file renamed from a withheld path stays withheld under its new name', () => {
+    expect(splitSent(['qa/evidence/logs/run.txt', 'docs/run.txt', 'src/a.ts'], { 'docs/run.txt': 'qa/evidence/logs/run.txt' }))
+      .toEqual({ sent: ['src/a.ts'], withheld: ['qa/evidence/logs/run.txt', 'docs/run.txt'] });
+  });
+
+  it('r3 #6: a task named by a commit but with no entry is named as missing, not as "no task named"', () => {
+    const p = buildPrompt({ brief: 'B', range: 'r', rules: 'x', acs: [], missing: ['T9'], evidence: [], report: 'r', diff: '', withheld: [] });
+    expect(p).toContain('T9: named by a commit, but no entry in tasks/ at the reviewed head');
+    expect(p).not.toContain('No task is named');
   });
 });
