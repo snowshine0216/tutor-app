@@ -71,3 +71,20 @@ it('retries a truncated matching lesson before showing it and reads the second o
   await app.close();
   db.close();
 });
+
+it('limits a word-meaning question to its source line so other answers cannot leak', async () => {
+  const { post, provider, db, app } = await setup([JSON.stringify({ ...lesson, sentence: 'Match the word. 1. blocks' }), '{"reply":"build 是搭建。你会搭什么？"}']);
+  const { id } = (await post('/api/read', { image: 'photo' })).json();
+  await post('/api/read/ask', { id, question: '这里的 build 是什么意思？' });
+  expect(provider.calls[1].prompt).toContain('toys you can build with');
+  expect(provider.calls[1].prompt).not.toContain('blocks');
+  await app.close();
+  db.close();
+});
+
+it('retries an unfinished answer instead of displaying a fragment', async () => {
+  const { post, db, app } = await setup([JSON.stringify(lesson), '{"reply":"build 就是"}', '{"reply":"build 是搭建。你能搭一座桥吗？"}']);
+  const { id } = (await post('/api/read', { image: 'photo' })).json();
+  expect((await post('/api/read/ask', { id, question: 'build 是什么意思？' })).json().reply).toContain('搭建');
+  await app.close(); db.close();
+});

@@ -3,8 +3,9 @@ import type { GradedItem } from '@tutor/shared';
 import { ApiError, explainItems, gradePhoto, regradeItems, saveAttempts, type GradeResult, type Subject } from '../api';
 import { shrinkPhoto, type Photo } from '../photo';
 import { t, type Key, type Lang } from '../i18n';
+import { teachingSteps } from '../check/steps';
 import { useTutor } from '../tutor';
-import { allRight, applyEdits, exKey, explainInput, explainText, homeworkAttempts, mergeRegrade, practiceFromCheck, practiceSeed, questionScore, skippedNote, toExplain, withExplanations, type Explanations } from '../check/view';
+import { allRight, applyEdits, exKey, explainInput, homeworkAttempts, mergeRegrade, practiceFromCheck, practiceSeed, questionScore, skippedNote, toExplain, withExplanations, type Explanations } from '../check/view';
 import { useLastCheck } from '../check/LastCheck';
 import { useKept } from '../keep';
 import { PhotoPick } from '../components/PhotoPick';
@@ -94,10 +95,10 @@ export const Check = () => {
     tutor.say(t(lang, allRight(marked) ? 'allRight' : 'someWrong'), { speak: true });
   };
 
-  const explain = async (it: GradedItem, l: Lang) => {
+  const explain = async (it: GradedItem, l: Lang, index: number) => {
     const got = it.explain_zh || it.explain_en || !res ? {} : await fetchExplanations(res, [it], ex, exPending);
     const full = withExplanations([it], got)[0];
-    const text = explainText(full, l) || `${t(l, 'should')} ${it.correct_answer}`;
+    const text = teachingSteps(full, l)[index] || t(l, 'explainFailed');
     tutor.say(text, { speak: true, lang: l, key: listenKey(it, l) });
   };
   const practice = (it: GradedItem) => res && navigate('/practice', { state: practiceSeed(res.subject, res.title, it) });
@@ -136,6 +137,8 @@ export const Check = () => {
         <>
           <h2 style={{ marginTop: 16 }}>{t(lang, 'confirmTitle')}</h2>
           <p className="note">{t(lang, 'confirmHint')}</p>
+          {res.rightOptions?.length ? <details open className="choices-read"><summary>右边的选项 · 请确认连线的字母</summary>
+            {res.rightOptions.map((line, i) => <div key={i}>{line}</div>)}</details> : null}
           <ConfirmList items={res.items} lang={lang} edits={edits} onEdit={(i, v) => setEdits((e) => ({ ...e, [i]: v }))} />
           <div className="row" style={{ marginTop: 14 }}>
             <button className="btn pri" disabled={busy} onClick={confirm}>{t(lang, 'confirmGo')}</button>
@@ -149,7 +152,7 @@ export const Check = () => {
             <div><h2>{t(lang, 'resultTitle')}</h2><div className="disp score">{t(lang, 'score', { a: score.right, b: score.total })}</div></div>
             {allRight(res.items) && <div className="stamp">{t(lang, 'stamp')}</div>}
           </div>
-          <ResultList items={withExplanations(res.items, ex)} subject={res.subject} lang={lang} onExplain={(it, l) => void explain(it, l)} onPractice={practice}
+          <ResultList items={withExplanations(res.items, ex)} subject={res.subject} lang={lang} onExplain={(it, l, index) => void explain(it, l, index)} onPractice={practice}
             speech={tutor.speech} pending={exPending} failed={exFailed} onSay={(text, key) => tutor.say(text, { speak: true, lang: 'zh', key })} />
           <div className="row" style={{ marginTop: 16 }}><button className="btn" onClick={reset}>{t(lang, 'again')}</button></div>
         </>
