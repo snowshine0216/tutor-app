@@ -6,3 +6,13 @@
 .history-management{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:14px 0}
 .mist-choice input{flex-shrink:0}
 @media(max-width:600px){.attempt-editor{grid-template-columns:1fr;padding:14px}}
+.knowledge-links{margin:8px 0;font-size:15px;color:var(--ink);overflow-wrap:anywhere}
+.knowledge-links a{color:var(--blue);font-weight:600}
+.linked-topic{background:var(--paper);padding:10px 14px;border-left:4px solid var(--blue);margin:6px 0 10px}
+.linked-topic>a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.linked-topic summary{cursor:pointer}
+.linked-topic p{white-space:pre-wrap}
+.topic-picker{margin:10px 0;padding:10px;border:2px solid var(--line);border-radius:12px;max-height:390px;overflow:auto}
+.topic-picker input{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:8px;width:100%;min-height:44px}
+.topic-picker>div{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
+.topic-picker>div button{flex:none}

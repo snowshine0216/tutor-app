@@ -11,7 +11,7 @@ const pick = (q: Query, keys: readonly string[]) => Object.fromEntries(Object.en
 export const summaryParams = (q: Query): Query => pick(q, ['from', 'to', 'subject']);
 
 export const historyParams = (q: Query): Query => {
-  const { result, ...rest } = pick(q, [...ATTEMPT_KEYS, 'page']);
+  const { result, ...rest } = pick(q, [...ATTEMPT_KEYS, 'knowledgeId', 'page']);
   if (result === 'all') return rest;
   return { ...rest, result: result ?? 'wrong' };
 };

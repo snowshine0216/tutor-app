@@ -28,7 +28,7 @@ const useFetched = <T,>(load: () => Promise<T>, key: string) => {
 
 // Parent dashboard (ported from the prototype's renderParent); filters and pages per D34.
 export const Dashboard = () => {
-  const list = useListQuery(ATTEMPT_KEYS);
+  const list = useListQuery([...ATTEMPT_KEYS, 'knowledgeId']);
   const navigate = useNavigate();
   const [selected, setSelected] = useState<AttemptRow[]>([]);
   const [editing, edit] = useState<AttemptRow | null>(null);
@@ -94,8 +94,9 @@ export const Dashboard = () => {
         </div>
         <div>
           <h3>答题记录</h3>
+          {list.query.knowledgeId && <button className="btn sm" onClick={() => list.change('knowledgeId', '')}>取消知识库关联筛选</button>}
           {h && <div className="history-management"><label><input type="checkbox" aria-label="全选本页" checked={h.rows.length > 0 && h.rows.every(r => selected.some(s => s.id === r.id))} onChange={e => setSelected(s => e.target.checked ? [...s.filter(r => !h.rows.some(x => x.id === r.id)), ...h.rows] : s.filter(r => !h.rows.some(x => x.id === r.id)))} /> 全选本页</label><span>已选 {selected.length} 条记录</span><button className="btn sm" disabled={busy || !selected.length} onClick={() => void remove(selected)}>批量删除</button></div>}
-          {h && h.rows.length ? <History rows={h.rows} selected={selected} toggle={row => setSelected(rows => rows.some(r => r.id === row.id) ? rows.filter(r => r.id !== row.id) : [...rows, row])} edit={edit} remove={row => void remove([row])} /> : <p className="note">没有符合条件的记录。</p>}
+          {h && h.rows.length ? <History refresh={() => refresh(r => r + 1)} rows={h.rows} selected={selected} toggle={row => setSelected(rows => rows.some(r => r.id === row.id) ? rows.filter(r => r.id !== row.id) : [...rows, row])} edit={edit} remove={row => void remove([row])} /> : <p className="note">没有符合条件的记录。</p>}
           {h && <Pager page={pageOf(list.query)} size={h.size} total={h.total} onPage={list.page} />}
         </div>
       </div>

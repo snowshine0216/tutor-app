@@ -1,0 +1,38 @@
+.notebook-head{justify-content:space-between;margin-bottom:12px;scroll-margin:12px}
+.notebook-head h2{margin:0}
+.notebook a,.knowledge-links a{color:var(--blue);font-weight:600;text-underline-offset:4px}
+.notebook h3{margin:16px 0 12px}
+.lesson-editor,.topic-row{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:clamp(14px,2vw,22px)}
+.lesson-editor{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.lesson-editor label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.lesson-meta,.lesson-text.topic,.lesson-editor>.row{grid-column:1/-1}
+.lesson-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.lesson-editor>.row{justify-content:flex-end}
+.lesson-text span,.topic-line{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.lesson-text small,.topic-stats{color:var(--soft);font-weight:400;font-size:14px}
+.lesson-text textarea{box-sizing:border-box;resize:vertical;font:inherit;font-weight:400;color:inherit;background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:80px;max-height:60vh}
+.lesson-text textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.topic-row{margin:12px 0}
+.topic-row.selected{border-color:var(--blue)}
+.topic-line label,.topic-select label{display:flex;align-items:center;gap:9px;font-weight:600;cursor:pointer}
+.notebook input[type=checkbox]{width:21px;height:21px;min-height:21px;accent-color:var(--blue);margin:0}
+.topic-select{margin:16px 0 4px}
+.topic-select .pri{margin-left:auto}
+.topic-line{color:var(--soft);font-size:15px}
+.state-learned{color:var(--green)}
+.state-review{color:var(--blue)}
+.topic-detail strong,.topic-detail p{white-space:pre-wrap;margin:8px 0;display:block}
+.topic-detail strong{font-size:21px}
+.topic-detail p,.topic-recent{font-size:16px}
+.topic-detail b{color:var(--soft)}
+.topic-detail.compact>*{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.topic-actions{margin-top:12px}
+.topic-recent{border-left:4px solid var(--sun);padding-left:12px;margin:12px 0}
+.topic-recent p{margin:4px 0}
+@media(max-width:720px){
+  .lesson-editor,.lesson-meta{grid-template-columns:1fr}
+  .lesson-editor input,.lesson-editor select,.notebook-head input{width:100%}
+  .topic-select .pri{margin-left:0}
+  .lesson-text textarea{font-size:16px}
+  .notebook-head h3{margin-bottom:0}
+}
