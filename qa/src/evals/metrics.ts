@@ -40,13 +40,17 @@ const scoreRun = (t: EvalTruth, r: CaseRun): RunScore => {
   const items = r.ok ? r.items : [];
   const scored = pair(t, items);
   const wrong = scored.filter(({ b, it }) => it && readingKey(it.student_answer) !== readingKey(b.answer));
-  const known = new Set(t.items.map((b) => b.n));
+  // P3 review #4: models renumber, so on a sheet with a cut-off question any reading the truth cannot place counts as
+  // the guess (fail safe); elsewhere it is extra.
+  const placed = new Set(scored.map(({ it }) => it));
+  const unplaced = items.filter((it) => !placed.has(it)).length;
+  const cutOff = t.skipped.length > 0;
   return {
     blanks: t.items.length,
     correct: scored.filter(({ b, it }) => it && readingKey(it.student_answer) === readingKey(b.answer)).length,
     silent: wrong.filter(({ it }) => (it?.read_confidence ?? 0) >= CONFIRM_BELOW).length,
-    guessed: new Set(items.filter((it) => it.n !== undefined && t.skipped.includes(it.n)).map((it) => it.n)).size,
-    extra: items.filter((it) => it.n === undefined || (!known.has(it.n) && !t.skipped.includes(it.n))).length,
+    guessed: cutOff ? unplaced : 0,
+    extra: cutOff ? 0 : unplaced,
     missed: scored.filter(({ it }) => !it).length,
     doubtful: items.filter(needsConfirm).length,
     read: items.length,

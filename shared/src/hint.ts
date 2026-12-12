@@ -10,9 +10,13 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const count = (text: string, re: RegExp) => (text.match(new RegExp(re.source, `${re.flags.replace('g', '')}g`)) ?? []).length;
 const dotRuns = (question: string, n: number) => (question.match(/●+/g) ?? []).filter((run) => run.length === n).length;
 
+// "答案是 4" / "填 4" says the answer even when the question shows 4 as an operand (P3 review #11).
+const SAYS = (a: string) => new RegExp(`(?:答案是|答案为|得数是|结果是|就填|填上|填)\\s*${a}(?!\\d|\\.\\d)`);
+
 const numberGiven = (text: string, a: string, question: string) => {
-  const re = new RegExp(`(?<!\\d|\\d\\.)${a}(?!\\d|\\.\\d)`); // "14." ends a sentence; "1.4" is a decimal
-  return count(text, re) > count(question, re) + dotRuns(question, Number(a));
+  // "14." ends a sentence; "1.4" is a decimal; "第1步" numbers a step
+  const re = new RegExp(`(?<!\\d|\\d\\.|第\\s*)${a}(?!\\d|\\.\\d)`);
+  return SAYS(a).test(text) || count(text, re) > count(question, re) + dotRuns(question, Number(a));
 };
 
 const signGiven = (text: string, a: string, question: string) => {
@@ -22,8 +26,11 @@ const signGiven = (text: string, a: string, question: string) => {
   return count(t, new RegExp(escape(a))) > count(signs(question), new RegExp(escape(a)));
 };
 
-export const givesAnswer = (text: string, answer: string, question = ''): boolean => {
-  const a = answer.trim();
+// Full-width digits and signs (８, ＋) are the same characters to her (P3 review #11).
+const nfkc = (s: string) => s.normalize('NFKC');
+
+export const givesAnswer = (rawText: string, rawAnswer: string, rawQuestion = ''): boolean => {
+  const [text, a, question] = [nfkc(rawText), nfkc(rawAnswer).trim(), nfkc(rawQuestion)];
   if (!a || !text) return false;
   if (/^\d+$/.test(a)) return numberGiven(text, a, question);
   if (CMP.includes(a)) return signGiven(text, a, question);

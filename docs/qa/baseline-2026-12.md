@@ -12,9 +12,9 @@ Accuracy is per blank. A silent misread is a wrong reading at read_confidence �
 
 | Set | Model | Accuracy | Silent misreads | Guessed cut-off | Confirm rate | Noise (accuracy / silent) | p50 / p90 | Cost per sheet |
 |---|---|---|---|---|---|---|---|---|
-| synthetic (10 sheets, 141 blanks) | qwen3.8-flash | 100.0% | 0 | 0 | 0.0% | 0.0 / 0.0 points | 7.6 s / 9.2 s | ¥0.0029 |
+| synthetic (10 sheets, 47 blanks × 3 repeats = 141) | qwen3.8-flash | 100.0% | 0 | 0 | 0.0% | 0.0 / 0.0 points | 7.6 s / 9.2 s | ¥0.0029 |
 | synthetic | deepseek-flash | 89.4% | 13 (9.2%) | 0 | 8.5% | 6.4 / 10.6 points | 5.7 s / 16.1 s | $0.0011 |
-| real (7 photos, 123 blanks) | qwen3.8-flash | 86.2% | 2 (1.6%) | 0 | 16.8% | 9.8 / 4.9 points | 13.7 s / 19.6 s | ¥0.0046 |
+| real (7 photos, 41 blanks × 3 repeats = 123) | qwen3.8-flash | 86.2% | 2 (1.6%) | 0 | 16.8% | 9.8 / 4.9 points | 13.7 s / 19.6 s | ¥0.0046 |
 | real | deepseek-flash | 74.8% | 12 (9.8%) | 0 | 23.7% | 14.6 / 19.5 points | 17.6 s / 34.4 s | $0.0027 |
 
 Spend: synthetic ¥0.3203, real ¥0.4983 (the estimate was ¥2.06; the per-call estimate assumes 3000 in / 5000 out tokens).
@@ -24,7 +24,7 @@ Spend: synthetic ¥0.3203, real ¥0.4983 (the estimate was ¥2.06; the per-call 
 | Set | Model | First run (`c61c9fb`) | Baseline (`302edb9`) | What changed |
 |---|---|---|---|---|
 | synthetic | qwen3.8-flash | 100.0%, 0 silent, **2 cut-off guesses** | 100.0%, 0 silent, 0 guesses | T52b: the prompt skips a question cut by the photo edge even when its answer is readable |
-| synthetic | deepseek-flash | 88.7%, 7 silent | 89.4%, 13 silent | within its noise band (see T52c) |
+| synthetic | deepseek-flash | 88.7%, 7 silent | 89.4%, 13 silent | worse: silent misreads 5.0% → 9.2% (+4.2 points), inside its band ÷ √3 (6.1 points, P3 review #2/#6) but not "nothing worse"; watched in T52c |
 | real | qwen3.8-flash | 82.9%, 6 silent (84.6%, 1 when re-scored with text-first pairing) | 86.2%, 2 silent | pairing by question text, then by number |
 | real | deepseek-flash | 58.5%, 19 silent (60.2%, 13 re-scored) | 74.8%, 12 silent | pairing; the rest is noise (14.6 points) |
 

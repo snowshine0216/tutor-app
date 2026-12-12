@@ -6,7 +6,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseArgs, parseEnv } from 'node:util';
+import { parseEnv } from 'node:util';
 import { loadConfig } from '../../../backend/src/config';
 import { pickBrain } from '../../../backend/src/brain/defaults';
 import { BRAIN_MODELS } from '../../../backend/src/brain/registry';
@@ -15,6 +15,7 @@ import { runDirName } from '../report';
 import { estimateCny, liveRefusal } from './budget';
 import { agreement, judgeFamily } from './judge';
 import { replayJudge, runJudge, type JudgeRecorded } from './judge-jobs';
+import { parseJudgeArgs } from './judge-args';
 import { judgeMarkdown } from './judge-report';
 import { labelItems, readLabels, readSheet, renderSheet } from './labels';
 import { fromCaller, LABELS, LIVE_PRACTICE } from './paths';
@@ -28,8 +29,8 @@ const envFileText = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, 'utf8') : '';
 const FX = DEFAULT_SETTINGS.fxRate;
 const stop = (msg: string): never => { console.error(msg); process.exit(1); };
 
-const [cmd, ...rest] = process.argv.slice(2);
-const { values: v } = parseArgs({ args: rest, options: { from: { type: 'string' }, mode: { type: 'string' }, budget: { type: 'string' }, labels: { type: 'string' } } });
+const v = (() => { try { return parseJudgeArgs(process.argv.slice(2)); } catch (e) { return stop((e as Error).message); } })();
+const cmd = v.cmd;
 
 const writeLabels = () => {
   const from = v.from ? fromCaller(v.from) : LIVE_PRACTICE;
@@ -46,8 +47,7 @@ const judge = async () => {
   const sheetPath = v.labels ? fromCaller(v.labels) : LABELS;
   const text = readFileSync(sheetPath, 'utf8');
   const sheet = readSheet(text);
-  const mode = v.mode ?? 'replay';
-  const budgetCny = Number(v.budget ?? '1');
+  const { mode, budgetCny } = v;
   const judgeId = judgeFamily(sheet.generator);
   const out = await (async () => {
     if (mode === 'replay') {

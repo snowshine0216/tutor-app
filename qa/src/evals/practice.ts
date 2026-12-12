@@ -112,7 +112,8 @@ export const checkPractice = (src: PracticeSource, raw: string): PracticeResult 
   if (!r) return { items: [], findings: [{ check: 'unparsed', detail: 'no JSON with an items list' }] };
   const items = r.items.map((x) => fixItem({ ...x, level: Number(x.level) || 0 } as Parameters<typeof fixItem>[0]))
     .filter((x): x is PracticeItem => x !== null).slice(0, SIX);
-  const count = items.length < SIX ? [{ check: 'count' as const, detail: `${items.length} of ${SIX} questions usable (${r.items.length} in the reply)` }] : [];
+  const count = items.length < SIX ? [{ check: 'count' as const, detail: `${items.length} of ${SIX} questions usable (${r.items.length} in the reply)` }]
+    : r.items.length > SIX ? [{ check: 'count' as const, detail: `${r.items.length} questions in the reply, ${SIX} asked` }] : [];
   return {
     items,
     findings: [

@@ -63,7 +63,10 @@ const kappaOf = (both: readonly Pair[], po: number): number | null => {
   return (po - pe) / (1 - pe);
 };
 
-const blockersOf = (overall: Tally, kappa: number | null, noes: { caught: number; total: number }): string[] => [
+type Coverage = { answered: number; labelled: number };
+
+const blockersOf = (overall: Tally, kappa: number | null, noes: { caught: number; total: number }, cov: Coverage): string[] => [
+  ...(cov.answered < cov.labelled ? [`the judge answered ${cov.answered} of ${cov.labelled} labelled cells`] : []),
   ...(overall.total < MIN_CELLS ? [`${overall.total} labelled cells < ${MIN_CELLS}`] : []),
   ...(overall.rate < AGREEMENT_GATE ? [`agreement ${(overall.rate * 100).toFixed(1)}% < ${AGREEMENT_GATE * 100}%`] : []),
   ...(kappa === null ? ['no kappa (the parent gave every cell the same answer)'] : kappa < KAPPA_GATE ? [`kappa ${kappa.toFixed(2)} < ${KAPPA_GATE}`] : []),
@@ -79,9 +82,10 @@ export const agreement = (labels: readonly Label[], verdicts: readonly Verdict[]
   const overall = tally(both);
   const byCriterion = Object.fromEntries([...Map.groupBy(both, (b) => b.criterion)].map(([c, xs]) => [c, tally(xs)]));
   const kappa = kappaOf(both, overall.rate);
-  const noes = both.filter((b) => !b.parent);
-  const noesCaught = { caught: noes.filter((b) => !b.judge).length, total: noes.length };
-  const blockers = blockersOf(overall, kappa, noesCaught);
+  // P3 review #3: a cell the judge skipped is not caught, so skipping the hard noes cannot look perfect.
+  const labelled = labels.filter((l) => l.answer !== null);
+  const noesCaught = { caught: both.filter((b) => !b.parent && !b.judge).length, total: labelled.filter((l) => l.answer === false).length };
+  const blockers = blockersOf(overall, kappa, noesCaught, { answered: both.length, labelled: labelled.length });
   return {
     overall, byCriterion, alwaysYes: both.length ? both.filter((b) => b.parent).length / both.length : 0, kappa, noesCaught,
     usable: blockers.length === 0, blockers,

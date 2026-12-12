@@ -3,7 +3,7 @@
 // question that crosses ten, and whether an explanation goes through 10.
 type Calc = { a: number; op: '+' | '-'; b: number };
 
-const BLANK = String.raw`(?:□|_+|[(（] ?[)）])`;
+const BLANK = String.raw`(?:□|_+|[?？]|[(（] ?[)）])`;
 const N = String.raw`(\d{1,2})`;
 
 const crosses = ({ a, op, b }: Calc): boolean =>

@@ -77,6 +77,15 @@ describe('agreement: the judge against the parent\'s labels', () => {
     expect(a.blockers).toEqual([`kappa 0.00 < ${KAPPA_GATE}`, 'caught 0 of 2 parent noes (needs half)']);
   });
 
+  it('P3 review #3: a judge that skips the parent\'s hard noes cannot gate (a skipped cell is not caught, and coverage must be full)', () => {
+    const labels = Array.from({ length: 40 }, (_, k) => label(`p${k}`, 'P1', k >= 5));
+    const verdicts = Array.from({ length: 40 }, (_, k) => verdict(`p${k}`, 'P1', k === 0 ? false : k < 5 ? null : true));
+    const a = agreement(labels, verdicts);
+    expect(a.noesCaught).toEqual({ caught: 1, total: 5 });
+    expect(a.usable).toBe(false);
+    expect(a.blockers).toEqual(['the judge answered 36 of 40 labelled cells', 'caught 1 of 5 parent noes (needs half)']);
+  });
+
   it('a parent who said no to nothing leaves no kappa and no gate', () => {
     const a = cells(20, 0, []);
     expect(a.kappa).toBeNull();

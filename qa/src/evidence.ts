@@ -75,18 +75,47 @@ const journeyProblem = (ac: Ac, rest: string, report: RunReport | undefined): st
   return j.steps.some((x) => x.name.includes(step)) ? null : `${ac.id}: journey ${id} has no step "${step}" in this verify run`;
 };
 
-const logProblem = (ac: Ac, path: string, i: JudgeInput): string | null => {
+// A captured log or a run's eval.json names its commit; it goes stale when a file of the task changes after it.
+const freshness = (ac: Ac, label: string, path: string, sha: string, i: JudgeInput): string | null => {
+  const changed = i.changedSince(sha);
+  if (!changed) return `${ac.id}: ${label} ${path} names commit ${sha}, which is not in this branch`;
+  const stale = changed.filter((p) => i.taskPaths.includes(p) && !NOT_BEHAVIOUR(p));
+  return stale.length ? `${ac.id}: ${label} ${path} is stale: ${stale.join(', ')} changed since ${sha}; capture it again` : null;
+};
+
+const logProblem = (ac: Ac, path: string, i: JudgeInput, label = 'log'): string | null => {
   const text = i.read(path);
-  if (text === undefined) return `${ac.id}: log ${path} does not exist`;
+  if (text === undefined) return `${ac.id}: ${label} ${path} does not exist`;
   if (path.startsWith('@run/')) return null;
   const sha = text.match(/^commit:\s*([0-9a-f]{7,40})\s*$/m)?.[1];
-  if (!sha) return `${ac.id}: log ${path} has no "commit: <sha>" line; capture it with npm run evidence:log`;
-  if (/^dirty:\s*true\s*$/m.test(text)) return `${ac.id}: log ${path} was captured on a dirty tree`;
-  const changed = i.changedSince(sha);
-  if (!changed) return `${ac.id}: log ${path} names commit ${sha}, which is not in this branch`;
-  const stale = changed.filter((p) => i.taskPaths.includes(p) && !NOT_BEHAVIOUR(p));
-  return stale.length ? `${ac.id}: log ${path} is stale: ${stale.join(', ')} changed since ${sha}; capture it again` : null;
+  if (!sha) return `${ac.id}: ${label} ${path} has no "commit: <sha>" line; capture it with npm run evidence:log`;
+  if (/^dirty:\s*true\s*$/m.test(text)) return `${ac.id}: ${label} ${path} was captured on a dirty tree`;
+  return freshness(ac, label, path, sha, i);
 };
+
+const runOf = (text: string): { sha?: unknown; dirty?: unknown } | null => {
+  try { return JSON.parse(text) as { sha?: unknown; dirty?: unknown }; } catch { return null; }
+};
+
+// P3 review #1: eval evidence is what an eval measured at a known commit (a captured log or a run's eval.json, both
+// checked for freshness), or the recorded data such a run read (qa/evals/), which alone proves nothing.
+const RECORDED = (p: string) => p.startsWith('qa/evals/');
+const evalProblem = (ac: Ac, path: string, i: JudgeInput): string | null => {
+  const text = i.read(path);
+  if (text === undefined) return `${ac.id}: eval ${path} does not exist`;
+  if (/^commit:/m.test(text) || path.startsWith('@run/')) return logProblem(ac, path, i, 'eval');
+  if (path.endsWith('eval.json')) {
+    const run = runOf(text);
+    if (typeof run?.sha !== 'string') return `${ac.id}: eval ${path} names no commit (sha)`;
+    if (run.dirty !== false) return `${ac.id}: eval ${path} was run on a dirty tree`;
+    return freshness(ac, 'eval', path, run.sha, i);
+  }
+  return RECORDED(path) ? null : `${ac.id}: eval evidence is a captured eval log (npm run evidence:log), a run's eval.json, or recorded eval data under qa/evals/; ${path} is none`;
+};
+
+const onlyRecorded = (ac: Ac): string | null =>
+  ac.kind === 'eval' && ac.evidence.length > 0 && ac.evidence.every((r) => RECORDED(r.replace(/^eval:\s*/, '').trim()))
+    ? `${ac.id}: name an eval log or a run's eval.json, not only recorded data` : null;
 
 const refProblem = (ac: Ac, ref: string, i: JudgeInput): string | null => {
   const m = ref.match(/^(\w+):\s*(.+)$/);
@@ -97,6 +126,7 @@ const refProblem = (ac: Ac, ref: string, i: JudgeInput): string | null => {
   if (type === 'log') return logProblem(ac, rest.trim(), i);
   if (type === 'journey') return journeyProblem(ac, rest, i.report);
   if (type === 'parent') return SIGN_OFF.test(rest) ? null : `${ac.id}: write a sign-off as "parent: YYYY-MM-DD <what the parent saw>"`;
+  if (type === 'eval') return evalProblem(ac, rest.trim(), i);
   return i.read(rest.trim()) !== undefined ? null : `${ac.id}: ${type} ${rest.trim()} does not exist`;
 };
 
@@ -106,7 +136,8 @@ const SIGN_OFF = /^\s*\d{4}-\d{2}-\d{2}\s+\S/;
 const acProblems = (ac: Ac, i: JudgeInput): string[] => {
   if (!Object.hasOwn(PROVES, ac.kind)) return [`${ac.id}: unknown kind "${ac.kind}" (use ${Object.keys(PROVES).join(', ')})`];
   if (ac.evidence.length === 0) return ac.kind === 'human' ? [] : [`${ac.id}: no evidence`];
-  return ac.evidence.flatMap((ref) => { const p = refProblem(ac, ref, i); return p ? [p] : []; });
+  const recorded = onlyRecorded(ac);
+  return [...(recorded ? [recorded] : []), ...ac.evidence.flatMap((ref) => { const p = refProblem(ac, ref, i); return p ? [p] : []; })];
 };
 
 const pathRule = (i: JudgeInput): string[] => {

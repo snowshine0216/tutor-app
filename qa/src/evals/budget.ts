@@ -24,6 +24,7 @@ export const liveRefusal = (i: LiveInput): string | null => {
   } catch (e) {
     return (e as Error).message;
   }
+  if (!Number.isFinite(i.budgetCny) || i.budgetCny <= 0) return `The budget must be a positive number of ¥ (got ${i.budgetCny}).`;
   return i.estimateCny > i.budgetCny
     ? `The estimated ¥${i.estimateCny.toFixed(2)} is over the budget of ¥${i.budgetCny}. Raise --budget only after the parent agrees.`
     : null;

@@ -108,7 +108,7 @@ ground truth, metrics weighted by harm to the child, repeats to see the noise, a
   | Metric | Why it matters | Gate |
   |---|---|---|
   | **Silent misread rate**: a wrong reading with confidence ≥ `CONFIRM_BELOW` (0.75), so no confirm step | She is told a right answer is wrong. The worst outcome. | Must not rise above the baseline. Target 0. |
-  | Reading accuracy per blank | Core quality | Drop > 3 percentage points fails (noise band measured from repeats) |
+  | Reading accuracy per blank | Core quality | Drop > 3 percentage points fails; a live run widens it by the baseline's noise band ÷ √repeats, a replay never (parent 2026-12-12, P3 review) |
   | Confirm rate | Too many "对吗？" prompts annoy a 7-year-old | Reported, with a soft warning |
   | Invented or missed items, cut-off question guessed | D15: never guess | A guessed cut-off question fails |
   | Run-to-run agreement | Stability | Reported |

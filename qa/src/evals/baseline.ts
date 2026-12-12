@@ -32,27 +32,40 @@ export const baselinesFrom = (f: EvalFile): Baseline[] => {
   }));
 };
 
-/** The wider of the parent's gate and the baseline's own noise band; a cut-off guess stays absolute (T52, parent 2026-12-11). */
-export const widen = (gates: Gates, noise: Noise | null): Gates => ({
-  ...gates,
-  accuracyDrop: Math.max(gates.accuracyDrop, noise?.accuracyRange ?? 0),
-  silentMisreadRise: Math.max(gates.silentMisreadRise, noise?.silentMisreadRange ?? 0),
-});
+/**
+ * The wider of the parent's gate and the baseline's noise band; a cut-off guess stays absolute (T52, parent 2026-12-11).
+ * The band is the spread of single repeats, and a live run is compared as the average of its `repeats`, so the band
+ * shrinks by √repeats. A replay is never widened: nothing in it is random, so a change is our code (P3 review #2, parent
+ * 2026-12-12).
+ */
+export const widen = (gates: Gates, noise: Noise | null, run: { mode: string; repeats: number }): Gates => {
+  if (run.mode !== 'live' || !noise) return gates;
+  const shrink = Math.sqrt(Math.max(1, run.repeats));
+  return {
+    ...gates,
+    accuracyDrop: Math.max(gates.accuracyDrop, (noise.accuracyRange ?? 0) / shrink),
+    silentMisreadRise: Math.max(gates.silentMisreadRise, (noise.silentMisreadRange ?? 0) / shrink),
+  };
+};
 
-const byModel = (m: Metrics, b: Baseline) => b.model === m.model && b.effort === m.effort;
+const byModel = (m: Pick<Metrics, 'model' | 'effort'>, b: Pick<Baseline, 'model' | 'effort'>) => b.model === m.model && b.effort === m.effort;
 
-const compareOne = (now: Metrics, own: readonly Baseline[], gates: Gates): Comparison => {
+type Run = Pick<EvalFile, 'suite' | 'set' | 'mode' | 'metrics' | 'noise'>;
+
+const compareOne = (now: Metrics, own: readonly Baseline[], gates: Gates, f: Run): Comparison => {
   const base = own.find((b) => byModel(now, b));
-  return compare([now], base ? [base.metrics] : [], widen(gates, base?.noise ?? null));
+  const repeats = f.noise.find((n) => byModel(now, n))?.repeats ?? 1;
+  return compare([now], base ? [base.metrics] : [], widen(gates, base?.noise ?? null, { mode: f.mode, repeats }));
 };
 
 const reportOnly = (set: string, c: Comparison): Comparison =>
   ({ ok: true, failures: [], warnings: [...c.failures.map((f) => `report only (${set} set): ${f}`), ...c.warnings] });
 
-export const compareRun = (f: Pick<EvalFile, 'suite' | 'set' | 'metrics'>, baselines: readonly Baseline[], gates: Gates): Comparison => {
+export const compareRun = (f: Run, baselines: readonly Baseline[], gates: Gates): Comparison => {
   const own = baselines.filter((b) => b.suite === f.suite && b.set === f.set);
-  const parts = f.metrics.map((m) => compareOne(m, own, gates));
-  const failures = parts.flatMap((c) => c.failures);
+  const parts = f.metrics.map((m) => compareOne(m, own, gates, f));
+  const missing = own.filter((b) => !f.metrics.some((m) => byModel(m, b))).map((b) => `${b.model}/${b.effort}: the run has no result for this baseline`);
+  const failures = [...missing, ...parts.flatMap((c) => c.failures)];
   const all = { ok: failures.length === 0, failures, warnings: parts.flatMap((c) => c.warnings) };
   return gates.reportOnlySets?.includes(f.set) ? reportOnly(f.set, all) : all;
 };

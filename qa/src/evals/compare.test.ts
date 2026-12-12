@@ -38,6 +38,14 @@ describe('compare: a new eval run against the committed baseline', () => {
     expect(compare(row({ accuracy: BASE[0].accuracy - 0.04 }), BASE, GATES).failures).toEqual([expect.stringMatching(/accuracy fell from 100\.0% to 96\.0%/)]);
   });
 
+  it('P3 review #10: a drop of exactly the gate passes (only more than it fails; no floating-point slip)', () => {
+    const base = row({ accuracy: 0.9 });
+    expect(compare(row({ accuracy: 0.87 }), base, GATES).ok).toBe(true);
+    expect(compare(row({ accuracy: 0.869 }), base, GATES).ok).toBe(false);
+    expect(compare(row({ silentMisreadRate: 0.1 }), row({ silentMisreadRate: 0.1 }), { ...GATES, silentMisreadRise: 0.03 }).ok).toBe(true);
+    expect(compare(row({ silentMisreadRate: 0.13 }), row({ silentMisreadRate: 0.1 }), { ...GATES, silentMisreadRise: 0.03 }).ok).toBe(true);
+  });
+
   it('R6: a guessed cut-off question fails whatever the baseline did', () => {
     expect(compare(row({ guessedSkipped: 1 }), row({ guessedSkipped: 1 }), GATES).failures).toEqual([expect.stringMatching(/guessed 1 cut-off question/)]);
   });

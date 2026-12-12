@@ -188,3 +188,31 @@ functions on edge inputs.
 - **The Lab check in the T51 log** compares the Lab tables and photos, not whole files. During the re-capture she was
   using the app (voice, a grade, 2 attempts at 19:10–19:13), so the WAL grew; a reader also updates `tutor.sqlite-shm`
   (SQLite's read marks). The eval cannot write: it opens the database read-only (`cases.test.ts`).
+
+## Checkpoint P3 review (2026-12-12): 15 findings → T53e (13), T52d (2)
+
+A fresh-context reviewer read the spec, the P3 ACs and evidence, and the P3 diff (c8cd8ce^..01b39b5), with none of my
+conclusions. It confirmed 14 findings by running the real functions on edge inputs. I re-read the two high ones in the
+code before fixing; each fix has a test that failed first.
+
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| 1 | high | `eval:` evidence passed for any existing file (eval: README.md) and was never stale | **Fixed** (R33): a captured log or a run's eval.json, checked for freshness; recorded data under qa/evals/ only alongside one |
+| 2 | high | A replay was widened by the live noise band (DeepSeek: 6.4 / 10.6 points), so doubled silent misreads passed; the band (single repeats) was also applied to a 3-repeat average | **Fixed** (R34, parent 2026-12-12): replay never widened; live widened by band ÷ √repeats. The P3 doctored log still fails both doctored replays and passes the undoctored one |
+| 3 | med | The judge gate could be passed by skipping the parent's noes (skipped cells dropped from every statistic) | **Fixed** (R35): a skipped cell is not caught; coverage below 100 % blocks the gate |
+| 4 | med | A guessed cut-off question was found by number only; a renumbered guess counted as `extra` (ungated) | **Fixed**: on a sheet with a cut-off question, any reading the truth cannot place is a guess. The stored synthetic replies still replay to 0 guesses |
+| 5 | med | Marks are never measured: a wrong `check` marking her right answer wrong is invisible | **T52d** (parent 2026-12-12) |
+| 6 | med | T52b AC2 claimed "nothing else got worse"; DeepSeek synthetic silent misreads went 7 → 13 | **Fixed**: AC and baseline report reworded (+4.2 points, inside band ÷ √3 = 6.1) |
+| 7 | med | judge-cli: a typo in --mode took the live path; `--budget 1O` (NaN) disabled the budget stop | **Fixed**: `parseJudgeArgs` refuses both; `liveRefusal` refuses a non-positive budget |
+| 8 | low | Failed calls lower the silent misread rate and are not gated | **T52d** |
+| 9 | low | eval:compare passed vacuously when the run left out a baselined model | **Fixed**: a baseline with no run row fails |
+| 10 | low | A drop of exactly 3 points failed (0.9 − 0.87 > 0.03 in floating point) | **Fixed**: compared with a 1e-9 margin |
+| 11 | low | Hint rule missed "答案是 4" when 4 is also an operand, full-width ８ / ＋, and flagged 第1步 | **Fixed**: NFKC, explicit answer phrases, 第N步 excluded |
+| 12 | low | make-ten did not read `?` as a blank | **Fixed** |
+| 13 | low | A practice reply with more than six questions raised no finding | **Fixed** |
+| 14 | low | The real-set practice report printed her homework; only a hand-written `sed` kept it out of logs | **Fixed**: the real set's report keeps the table; findings stay in eval.json (git-ignored) |
+| 15 | low | Baseline report counted blanks over 3 repeats as one pass | **Fixed**: "47 blanks × 3 repeats" |
+
+Tests the reviewer named as passing with a wrong implementation now have the missing cases: the exact-gate boundary,
+null verdicts in agreement, a renumbered cut-off guess, replay vs live widening, a partial run, `eval:` evidence that is
+any file, and more than six questions.

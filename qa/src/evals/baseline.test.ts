@@ -56,6 +56,12 @@ describe('compareRun: a run against the committed baselines of its own set', () 
     expect(r.failures.join('\n')).toMatch(/silent misreads rose/);
   });
 
+  it('P3 review #9: a baseline of the set that the run left out fails (no vacuous pass)', () => {
+    const r = compareRun(file({ metrics: [] }), baselinesFrom(file()), GATES);
+    expect(r.ok).toBe(false);
+    expect(r.failures.join('\n')).toMatch(/qwen3.8-flash\/low: the run has no result for this baseline/);
+  });
+
   it('ignores the baselines of the other set', () => {
     const real = baselinesFrom(file()).map((b) => ({ ...b, set: 'real' }));
     expect(compareRun(file(), real, GATES).failures.join('\n')).toMatch(/no baseline/);
@@ -63,9 +69,16 @@ describe('compareRun: a run against the committed baselines of its own set', () 
 });
 
 describe('compareRun: the gate is the wider of the parent gate and the baseline noise band (T52, parent 2026-12-11)', () => {
-  it('T52: a fall within the measured noise band passes; the same fall beyond it fails', () => {
-    expect(compareRun(WORSE, banded(0.2, 0.2), GATES).ok).toBe(true);
-    const r = compareRun(WORSE, banded(0.1, 0.1), GATES);
+  it('P3 review #2: a live run widens by the band ÷ √repeats, since it is compared as the average of its repeats', () => {
+    const live = { ...WORSE, mode: 'live' }; // 3 repeats: a fall of 16.7 points passes a band of 30 (17.3 after ÷ √3), not 20 (11.5)
+    expect(compareRun(live, banded(0.3, 0.3), GATES).ok).toBe(true);
+    const r = compareRun(live, banded(0.2, 0.2), GATES);
+    expect(r.failures.join('\n')).toMatch(/accuracy fell/);
+    expect(r.failures.join('\n')).toMatch(/silent misreads rose/);
+  });
+
+  it('P3 review #2: a replay is not widened at all (nothing in it is random; a change is our code)', () => {
+    const r = compareRun(WORSE, banded(1, 1), GATES);
     expect(r.failures.join('\n')).toMatch(/accuracy fell/);
     expect(r.failures.join('\n')).toMatch(/silent misreads rose/);
   });

@@ -216,7 +216,21 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     The 2 left are both "10 ○ 5 + 6": in a comparison the model states "5 + 6 = 11" without making ten. Evidence:
     qa/evidence/T53d.yaml.
 - **Checkpoint P3:** baselines + compare shown failing on the doctored replay (eval); fresh-context review (review).
-  - Baselines committed by the parent (c5faeda); doctored replays fail, undoctored passes: qa/evidence/logs/T52-p3-doctored-replay.txt. Fresh-context review still to do (after T53).
+  - Baselines committed by the parent (c5faeda); doctored replays fail, undoctored passes: qa/evidence/logs/T52-p3-doctored-replay.txt.
+  - Fresh-context review done 2026-12-12: 15 findings (table in docs/qa/verification.md) → T53e (13 fixed) and T52d (#5, #8).
+- [x] **T53e Checkpoint P3 review fixes** (M) — parent 2026-12-12 (replay strict, live band ÷ √repeats)
+  - #1 `eval:` evidence is a fresh captured log or a run's eval.json (recorded data under qa/evals/ only alongside one);
+    #2 replay never widened, live widened by band ÷ √repeats; #3 a judge cell it skipped is not caught and coverage must be
+    full; #4 on a cut-off sheet any reading the truth cannot place is a guess; #6 T52b AC2 reworded; #7 judge-cli refuses a
+    bad --mode / --budget, liveRefusal a non-positive budget; #9 a baseline with no run row fails; #10 a drop of exactly
+    the gate passes; #11 hint rule: NFKC, "答案是 / 填 N", 第N步; #12 `?` is a blank in make-ten; #13 more than six
+    questions is a finding; #14 the real set's practice report keeps the table only; #15 blank counts per pass.
+  - Evidence: qa/evidence/T53e.yaml.
+- [ ] **T52d Grading marks and failed calls** (M) — parent 2026-12-12 (P3 review #5, #8)
+  - The eval scores readings only: a wrong `check` that marks her right answer wrong is invisible. Add the final,
+    calculator-verified mark per item vs `truth.mark` (a "silent wrong mark": marked wrong at high confidence, truth right),
+    count failed calls, compute silent misreads over blanks that were read. Gate proposals for gates.ts (parent commits,
+    S4); baselines re-derived from the stored replies where possible (free), else one live run (≈ ¥1, parent).
 
 ## P4 — Independent grading (Rule 3)
 - [ ] **T54 Reviewer brief + `review:codex`** (S)

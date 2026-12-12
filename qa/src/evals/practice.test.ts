@@ -24,6 +24,11 @@ describe('checkPractice: the deterministic checks of one practice set (docs/SPEC
     expect(checks(reply(GOOD.slice(0, 5)))).toEqual(['count']);
   });
 
+  it('P3 review #13: more than six questions in the reply is a finding too (the app shows the first six)', () => {
+    const r = checkPractice(SRC, reply([...GOOD, GOOD[0], GOOD[1]].map((x, k) => ({ ...x, level: Math.min(6, k + 1) }))));
+    expect(r.findings.filter((f) => f.check === 'count')).toEqual([{ check: 'count', detail: '8 questions in the reply, 6 asked' }]);
+  });
+
   it('D14: a question whose answer key disagrees with the calculator is dropped and named', () => {
     const r = checkPractice(SRC, reply([...GOOD.slice(0, 5), item(6, '9+9', 17)]));
     expect(r.findings.map((f) => f.check).sort()).toEqual(['calculator', 'count']);

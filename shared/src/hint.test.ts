@@ -37,6 +37,19 @@ describe('givesAnswer: does a hint (or a sentence) give the answer?', () => {
     expect(givesAnswer('7 + 7 = 14，所以是 14。', '14', '7 + 7 = □')).toBe(true);
   });
 
+  it('P3 review #11: saying the answer outright gives it, even when the question shows the same number', () => {
+    expect(givesAnswer('答案是 4。', '4', '□ + 4 = 8')).toBe(true);
+    expect(givesAnswer('填 4 就对了。', '4', '8 - □ = 4')).toBe(true);
+    expect(givesAnswer('结果是 4 哦。', '4', '8 - □ = 4')).toBe(true);
+    expect(givesAnswer('4 个加几个是 8？', '4', '□ + 4 = 8')).toBe(false);
+  });
+
+  it('P3 review #11: full-width digits and signs count; a step number (第1步) is no answer', () => {
+    expect(givesAnswer('所以是 ８。', '8')).toBe(true);
+    expect(givesAnswer('5＋3＝8', '5+3=8')).toBe(true);
+    expect(givesAnswer('第1步：先看个位。', '1')).toBe(false);
+  });
+
   it('an empty answer or hint gives nothing', () => {
     expect(givesAnswer('', '3')).toBe(false);
     expect(givesAnswer('3', '')).toBe(false);

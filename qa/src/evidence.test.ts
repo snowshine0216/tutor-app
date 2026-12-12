@@ -147,9 +147,25 @@ describe('judge: is the task proven?', () => {
 
   it('path rule: a task that changed brain prompts or persona needs eval evidence', () => {
     expect(problems(base({ taskPaths: ['backend/src/brain/prompts.ts'] }))).toEqual([expect.stringMatching(/eval.*backend\/src\/brain\/prompts.ts/)]);
-    const withEval = base({ taskPaths: ['backend/src/voice/persona.ts'], read: (p) => (p === 'qa/runs/e/eval.json' ? '{}' : base().read(p)) });
+    const withEval = base({ taskPaths: ['backend/src/voice/persona.ts'], read: (p) => (p === 'qa/runs/e/eval.json' ? '{"sha":"abc0000","dirty":false}' : base().read(p)) });
     const file = withEval.file;
     expect(problems({ ...withEval, file: { ...file, acs: [...file.acs, { id: 'AC5', text: 'no regression', kind: 'eval', evidence: ['eval: qa/runs/e/eval.json'] }] } })).toEqual([]);
+  });
+
+  it('P3 review #1: eval evidence is a fresh eval log or eval.json, not any file that exists', () => {
+    const files: Record<string, string> = {
+      'README.md': '# readme', 'qa/evals/practice/r.json': '[]', 'qa/runs/e/eval.json': '{"sha":"abc0000","dirty":true}',
+    };
+    const input = (evidence: string[], over: Partial<JudgeInput> = {}) => {
+      const b = base({ read: (p) => files[p] ?? base().read(p), ...over });
+      return withAcs(b, [...b.file.acs, { id: 'AC5', text: 'eval', kind: 'eval', evidence }]);
+    };
+    expect(problems(input(['eval: README.md']))).toEqual([expect.stringMatching(/AC5: eval evidence is a captured eval log .* README.md is none/)]);
+    expect(problems(input(['eval: qa/evals/practice/r.json']))).toEqual(['AC5: name an eval log or a run\'s eval.json, not only recorded data']);
+    expect(problems(input(['eval: qa/runs/e/eval.json']))).toEqual(['AC5: eval qa/runs/e/eval.json was run on a dirty tree']);
+    const stale = input(['eval: qa/evidence/logs/T99.txt', 'eval: qa/evals/practice/r.json'], { changedSince: () => ['backend/src/x.ts'] });
+    expect(problems(stale)).toContainEqual('AC5: eval qa/evidence/logs/T99.txt is stale: backend/src/x.ts changed since abc0000; capture it again');
+    expect(problems(input(['eval: qa/evidence/logs/T99.txt', 'eval: qa/evals/practice/r.json']))).toEqual([]);
   });
 
   it('review #2: rejects a task with no ACs or only human ACs, and a test ref without a name', () => {

@@ -4,7 +4,7 @@ import { crossingOf, throughTen } from './make-ten';
 describe('crossingOf: the calculation in a question that crosses ten (T53d)', () => {
   it.each([
     ['8 + 5 = ___', '8 + 5'], ['10 ○ 5 + 6', '5 + 6'], ['16 − 8 ○ 9', '16 - 8'],
-    ['11 - (        ) = 3', '11 - 3'], ['□ + 5 = 13', '13 - 5'], ['7 + □ = 15', '15 - 7'], ['□ - 6 = 7', '6 + 7'],
+    ['11 - (        ) = 3', '11 - 3'], ['□ + 5 = 13', '13 - 5'], ['7 + □ = 15', '15 - 7'], ['□ - 6 = 7', '6 + 7'], ['11 - ? = 3', '11 - 3'], ['？ + 5 = 13', '13 - 5'],
   ])('%s → %s', (q, calc) => {
     expect(crossingOf(q)).toBe(calc);
   });

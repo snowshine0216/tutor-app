@@ -20,10 +20,14 @@ const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const points = (x: number) => `${(x * 100).toFixed(1)} points`;
 const idOf = (m: Metrics) => `${m.model}/${m.effort}`;
 
+// Rates are fractions of counts, so 0.9 − 0.87 is 0.030000000000000027: a gate is only exceeded beyond a hair.
+const EPS = 1e-9;
+const beyond = (x: number, gate: number) => x > gate + EPS;
+
 const failuresOf = (now: Metrics, base: Metrics, g: Gates): string[] => [
-  ...(now.silentMisreadRate > base.silentMisreadRate + g.silentMisreadRise
+  ...(beyond(now.silentMisreadRate - base.silentMisreadRate, g.silentMisreadRise)
     ? [`${idOf(now)}: silent misreads rose from ${pct(base.silentMisreadRate)} to ${pct(now.silentMisreadRate)} (a wrong reading she is never asked about)`] : []),
-  ...(base.accuracy - now.accuracy > g.accuracyDrop
+  ...(beyond(base.accuracy - now.accuracy, g.accuracyDrop)
     ? [`${idOf(now)}: accuracy fell from ${pct(base.accuracy)} to ${pct(now.accuracy)}, more than ${points(g.accuracyDrop)}`] : []),
   ...(now.guessedSkipped > g.guessedSkipped ? [`${idOf(now)}: guessed ${now.guessedSkipped} cut-off question(s) instead of skipping them`] : []),
 ];

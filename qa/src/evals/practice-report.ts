@@ -32,5 +32,7 @@ export const practiceMarkdown = (r: ReportInput): string => [
   '| Kind | Model | Effort | Runs | Clean | Findings |', '|---|---|---|---|---|---|',
   ...summarize(r.runs).map((s) => `| ${s.kind} | ${s.model} | ${s.effort} | ${s.runs} | ${pct(s.clean, s.runs)} | ${checksCell(s.byCheck)} |`), '',
   ...(r.notes.length ? [...r.notes.map((n) => `- ${n}`), ''] : []),
-  '## Findings', '', ...findingLines(r.runs), '',
+  '## Findings', '',
+  // P3 review #14: her own questions and answers never reach a report that could be pasted into an evidence log.
+  ...(r.set === 'real' ? ['(the real set\'s findings quote her homework: they stay in eval.json in this run\'s folder, git-ignored)'] : findingLines(r.runs)), '',
 ].join('\n');

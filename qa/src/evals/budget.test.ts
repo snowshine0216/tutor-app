@@ -26,6 +26,10 @@ describe('liveRefusal: a live run starts only with ALLOW_SPEND=1 on the command 
   it('allows a run within budget', () => expect(liveRefusal(ok)).toBeNull());
   it('refuses without ALLOW_SPEND', () => expect(liveRefusal({ ...ok, env: {} })).toMatch(/ALLOW_SPEND=1/));
   it('refuses a standing ALLOW_SPEND in .env', () => expect(liveRefusal({ ...ok, envFileText: 'ALLOW_SPEND=1\n' })).toMatch(/in \.env/));
+  it('P3 review #7: refuses a budget that is not a positive number (NaN would never stop a run)', () => {
+    expect(liveRefusal({ ...ok, budgetCny: Number.NaN })).toMatch(/budget/);
+    expect(liveRefusal({ ...ok, budgetCny: 0 })).toMatch(/budget/);
+  });
   it('refuses an estimate over the budget', () =>
     expect(liveRefusal({ ...ok, estimateCny: 6.5 })).toMatch(/estimated ¥6\.50 is over the budget of ¥5/));
 });

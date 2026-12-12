@@ -40,8 +40,16 @@ describe('metrics: one row per model × effort over every case and repeat', () =
   });
 
   it('a cut-off question that was read is a guess (R6); an item not in the truth is extra; a blank not read is missed', () => {
-    const m = one([run('s01', [...S01_RIGHT.slice(0, 2), read(4, '12'), read(9, '7')]), run('s04', S04_RIGHT)]);
+    const m = one([run('s01', [...S01_RIGHT.slice(0, 2), read(4, '12')]), run('s04', [...S04_RIGHT, read(9, '7')])]);
     expect(m).toMatchObject({ guessedSkipped: 1, extra: 1, missed: 1, correct: 4 });
+  });
+
+  it('P3 review #4: on a sheet with a cut-off question, a reading the truth cannot place is a guess whatever its number', () => {
+    const renumbered = { n: 7, student_answer: '12', read_confidence: 0.9 };
+    const unnumbered = { student_answer: '12', read_confidence: 0.9 } as unknown as ReturnType<typeof read>;
+    expect(one([run('s01', [...S01_RIGHT, renumbered]), run('s04', S04_RIGHT)])).toMatchObject({ guessedSkipped: 1, extra: 0 });
+    expect(one([run('s01', [...S01_RIGHT, unnumbered]), run('s04', S04_RIGHT)])).toMatchObject({ guessedSkipped: 1, extra: 0 });
+    expect(one([run('s01', S01_RIGHT), run('s04', [...S04_RIGHT, read(2, '3')])])).toMatchObject({ guessedSkipped: 0, extra: 1 });
   });
 
   it('a failed run counts its blanks as not read, and its cost, but not its latency', () => {
