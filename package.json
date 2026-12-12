@@ -23,6 +23,7 @@
     "verify": "npm run verify -w @tutor/qa",
     "verify:checks": "npm run verify:checks -w @tutor/qa",
     "setup:hooks": "git config core.hooksPath .githooks",
+    "scorecard": "npm run -s scorecard -w @tutor/qa --",
     "verify:done": "npm run verify:done -w @tutor/qa --",
     "verify:selftest": "npm run -s verify:selftest -w @tutor/qa --",
     "evidence:log": "npm run evidence:log -w @tutor/qa --",

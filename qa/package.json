@@ -8,6 +8,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "verify": "tsx src/verify.ts",
     "verify:checks": "tsx src/checks/run.ts",
+    "scorecard": "tsx src/scorecard-cli.ts",
     "verify:done": "tsx src/done.ts",
     "verify:selftest": "tsx src/selftest-cli.ts",
     "evidence:log": "tsx src/capture.ts",

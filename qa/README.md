@@ -96,3 +96,29 @@ makes a throwaway git worktree at HEAD, clones `node_modules` into it, applies t
 somewhere else counts as escaped. The seeded runs never see `.env` or `ALLOW_SPEND`. Their reports are kept in
 `runs/selftest/<run>/`. A seed that no longer applies fails `src/selftest-files.test.ts` in normal verify, so it
 gets refreshed before it silently stops testing anything.
+
+## Agent scorecard
+
+[The scorecard](../docs/qa/scorecard.md) covers each task with a `qa/evidence/T*.yaml` file. It measures
+the coding workflow and has no effect on task verdicts, merge eligibility or tutor quality gates.
+
+- Run `npm run scorecard` to regenerate from the recorded evidence and Git history.
+- Run `npm run scorecard -- --check` for a read-only comparison with the committed Markdown.
+- After running `npm run verify` on a new task, use `npm run scorecard -- --collect`. Commit the resulting
+  `qa/evidence/scorecard/first-runs.json` and Markdown together. The archive contains only the revision,
+  timestamp and result. Step output and screenshots stay local.
+
+Collection uses each task's commits and unnamed follow-ups (QD13 and QD15). Only normal, clean verify reports
+in `qa/runs/<timestamp>-<sha>/` qualify. The earliest available attempt wins, even if a retry passed at the same
+revision. Missing local history cannot establish the first-ever attempt. A documented earlier failure can be
+recorded under `earlyFailures` in [history.yaml](evidence/scorecard/history.yaml) with its source and timestamp.
+
+Link a standalone report from a review AC as `review: qa/reviews/<name>.md`. Number its findings consecutively
+under `## Findings`, or write `None.` there. Multiple references to the same file count once. A single-task
+review defaults to the citing task. For a multi-task report, list the primary task for each finding in order
+under `owners` in history.yaml. P1–P3 predate these files and use the numbered checkpoint records there.
+A count measures observations, including duplicates across reviewers and findings rejected with reasons.
+
+For a bug discovered after a task was done, add a line such as `escape: T45` to the repair commit body.
+Use the original task ID even if the repair has its own ticket. Each commit counts once per tagged task.
+An ordinary fix without this tag adds nothing to the count.

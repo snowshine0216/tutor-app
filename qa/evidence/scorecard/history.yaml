@@ -1,0 +1,24 @@
+# One primary task per finding, in the order of the numbered findings (first entry = #1).
+# These are historical attributions by feature, not the later ticket that implemented the repair.
+# The P1–P3 checkpoints were recorded in docs/qa/verification.md, without standalone reports.
+checkpoints:
+  P1: [T41, T42, T41, T41, T42, T41, T41, T41, T39, T41, T42, T42, T41, T42]
+  P2: [T44, T48, T47, T48, T48, T48, T55a, T42c, T43, T47, T46, T44]
+  P3: [T42, T52, T53b, T50, T50, T52b, T53b, T50, T52, T50, T53c, T53d, T53a, T53a, T52]
+
+# Multi-task reviews need an explicit breakdown. T54's three single-task reports belong to T54.
+owners:
+  qa/reviews/T57-claude-p1p2.md: [T44, T48, T42c, T44, T48, T44, T45, T44, T43, T41, T41, T41, T42b]
+  qa/reviews/T57-codex-p1p2.md: [T48, T41, T42, T42, T42c, T42c, T48, T55a, T48, T48, T40, T45, T45, T44, T42d]
+  qa/reviews/T57-claude-p3.md: [T52d, T53e, T53c, T52d, T52, T52d, T48b, T48b, T47, T48b]
+  qa/reviews/T57-codex-p3.md: [T51b, T51, T52, T52d, T52d, T53e, T51b, T52, T53a, T53c, T53d, T53b, T48b, T51, T49, T48]
+  qa/reviews/T57-claude-p4.md: [T55b, T56b, T56b, T54, T55b, T55b, T54]
+  qa/reviews/T57-codex-p4.md: [T54, T54, T54, T54, T54, T55, T56, T56, T56b]
+
+# T48 is documented in the verification log. Its original failing run preceded the first commit.
+# f5ebf84 is the base of the dirty checkout. Do not charge the failure to T47, which owns that commit.
+earlyFailures:
+  T48: {sha: f5ebf84d12e1fcb45781df223da338a76fb961fd, startedAt: '2026-12-11T06:57:57.120Z', ok: false}
+notes:
+  - '- Only clean runs are attributed automatically. [T48](verification.md#t48-2026-12-11-the-map-is-checked-and-verify-drives-the-app) had a documented test failure before its first commit. The revision shown is the working tree base.'
+  - '- The [checkpoint reviews](verification.md) contributed 14, 12 and 15 findings. T54 contributed 26 across three rounds, and [T57](T57-triage.md) contributed 70 across six reviews. Overlapping reports count separately.'
