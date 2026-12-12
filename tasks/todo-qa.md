@@ -288,6 +288,7 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
 - [ ] **T59 Playbook + release** (S)
   - `docs/qa/playbook.md`: the concepts guide made project-agnostic, linking each rule to its file here; CHANGELOG, v0.3.0; `code-review-and-quality` → push → PR → `shipping-and-launch` checklist.
   - Accept: parent reviews the playbook (human); PR open (api). Merge only on the parent's go-ahead.
+  - Draft [PR #3](https://github.com/snowshine0216/tutor-app/pull/3) is open against main. [Checklist and rollback](../docs/qa/release-0.3.0.md). Evidence in `qa/evidence/T59.yaml`. Playbook review remains open.
 
 ## Human tasks
 - [x] **H1** Label the 7 photos in 识别测试 (before T52). Done 2026-12-11: 7 lab fixtures, all with ground truth (41 answers, all math), in the main checkout's lab store (never in git).

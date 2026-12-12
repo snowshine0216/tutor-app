@@ -2,22 +2,20 @@
 
 ## Active work
 
-- **QA harness through T58, 2026-12-12.** Work on `snowshine0216/agent-verification` in the walleye checkout.
-  [Approved spec](docs/SPEC-qa.md) · [plan](tasks/plan-qa.md) · [tasks](tasks/todo-qa.md) · [review table](docs/qa/verification.md#t57-branch-review-and-verification-2026-12-12) · [all 70 findings](docs/qa/T57-triage.md).
-  The parent signed T55b H1, T56b H1 and T57 H1 on 2026-12-12. T55a H2 remains open for the PR. T58 H1 was signed on 2026-12-12.
-- **T58.** [Agent scorecard](docs/qa/scorecard.md) and [collection instructions](qa/README.md#agent-scorecard).
-  The first run at `bebb3eb` passed 1,585 tests and 10 browser journeys. Run `npm run scorecard -- --check` to reproduce
-  the report using Git and committed evidence. T43 and T48 failed on their first recorded attempts. The 137 observations
-  include overlapping reports. Zero tagged escapes does not establish zero bugs.
-- **Verification.** The location of the latest full report is in `qa/runs/latest`. Use `npm run verify:done -- T58`
-  to check the current revision. J3 requires Poppler's `pdfinfo` and `pdftotext`. Replays are free.
-  Keep raw family homework out of committed logs. No paid model run or release was requested for T58.
-- **Privacy and gates.** External reviews are suspended until stronger isolation is verified. Use only local
-  `npm run review:codex -- --prompt-only` for screened prompts. The parent reserved five gate changes and separate
-  missed-blank tracking for [follow-up review](docs/qa/T57-triage.md#follow-ups-reserved-for-separate-review).
+- **v0.3.0 candidate, 2026-12-12.** [Draft PR #3](https://github.com/snowshine0216/tutor-app/pull/3)
+  from `snowshine0216/agent-verification` to `main`. Keep this explicit base even though GitHub defaults to `trunk`.
+  [Plan](tasks/plan-qa.md) · [tasks](tasks/todo-qa.md) · [playbook](docs/qa/playbook.md) · [pre-launch checklist and rollback](docs/qa/release-0.3.0.md).
+- **Reviews.** T58 H1 signed 2026-12-12. T55a H2 (task ownership) and T59 H1 (playbook) await the parent.
+  Record only explicit decisions. Merge, tagging and restarting the family server each need the parent's go-ahead.
+- **Evidence.** Fresh checkout `5906a26` passed all 1,586 tests and 10 journeys with no provider keys.
+  The [scorecard](docs/qa/scorecard.md) includes T59. Run `npm run scorecard -- --check` to reproduce it.
+  Run `npm run verify` on clean HEAD, then `npm run verify:done -- T59` and inspect any outstanding human criteria.
+  The latest run is named in `qa/runs/latest`.
+- **Safety.** External reviews are suspended until stronger isolation is verified. Keep the
+  [six follow-ups](docs/qa/T57-triage.md#follow-ups-reserved-for-separate-review) separate.
   Git's shared hooks path points to the main checkout, which currently lacks the hook. Use
-  `git -c core.hooksPath=.githooks commit` here. Avoid changing shared Git configuration or foreign worktrees.
-- **Next.** T59 covers the playbook and release. It has not started. Merging requires explicit parent approval.
+  `git -c core.hooksPath=.githooks commit` in this checkout. Leave shared configuration and foreign worktrees alone.
+- **Next.** Follow the pending steps in the release checklist. No merge, tag or deployment has taken place.
   Other open product work includes T52c (DeepSeek blank ○), the T53d comparison case (2/24) and p13 (practice levels).
   The previous provider's worktree has been left untouched. The shared fix and unfinished tests were recovered into this branch.
 
