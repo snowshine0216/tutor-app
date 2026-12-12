@@ -1,6 +1,6 @@
-commit: 9568c9a915fd7f2b54c43e6c20ab980e130a01e2
+commit: 03b312c6800a1b13366dc67ca407392a5e4d04bf
 dirty: false
-at: 2026-12-12T03:01:27.967Z
+at: 2026-12-12T03:24:05.228Z
 command: echo "== the stored synthetic grading replies, replayed and compared strictly (P3 review #2, #4)"; npm run -s eval -- grading --from qa/evals/baselines/grading-synthetic-replies.json >/dev/null 2>&1; R=$(ls -td qa/runs/*-eval-grading-synthetic-replay | head -1); npm run -s eval:compare -- $R/eval.json; echo "== practice: the 63737ad live run (stored replies; hint-answer after P3 review #11)"; npm run -s eval -- practice --from qa/evals/practice/live-20261212-63737ad-deepseek-low.replies.json 2>/dev/null | sed -n "/^| Kind/,/^\$/p"; echo "== practice: her app (table only)"; npm run -s eval -- practice --data /Users/snow/Documents/Repository/tutor-app/backend/data 2>/dev/null | sed -n "/^| Kind/,/^\$/p"
 exit: 0
 ---

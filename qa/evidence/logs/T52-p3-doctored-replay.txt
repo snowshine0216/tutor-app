@@ -1,11 +1,12 @@
-commit: 8459c746b34d5a279be74f08a44ad4a89f7e0627
+commit: 03b312c6800a1b13366dc67ca407392a5e4d04bf
 dirty: false
-at: 2026-12-12T03:04:50.162Z
+at: 2026-12-12T03:24:03.671Z
 command: T=$(mktemp -d); node -e 'const fs=require("fs");const [src,dir]=process.argv.slice(1);const all=JSON.parse(fs.readFileSync(src,"utf8"));const edit=(c,f,o)=>{const r=structuredClone(all);const rec=r.find((x)=>x.case===c&&x.model==="qwen3.8-flash"&&x.repeat===0);const b=JSON.parse(rec.calls[0].text);f(b);rec.calls[0].text=JSON.stringify(b);fs.writeFileSync(dir+"/"+o,JSON.stringify(r))};edit("s03-compare",(b)=>{const i=b.items.find((i)=>i.n===2);i.student_answer="<";i.read_confidence=0.85},"r7.json");edit("s05-cut-off",(b)=>{b.items.push({...b.items.at(-1),n:6,question:"7 + 5 =",student_answer:"12",read_confidence:0.95,check:{kind:"arith",expr:"7+5"},correct_answer:"12",is_correct:true});b.skipped=[]},"r6.json")' qa/evals/baselines/grading-synthetic-replies.json $T && for k in r7 r6; do echo "== doctored $k (r7: qwen s03 #2 \">\" read as \"<\" at 0.85; r6: qwen guesses the cut-off s05 #6)"; R=$(npm run -s eval -- grading --set synthetic --from $T/$k.json 2>/dev/null | sed -n "s/^results: //p"); npm run -s eval:compare -- $R/eval.json 2>/dev/null && exit 1 || echo "-> fails as it should"; done && echo "== the committed replies, undoctored" && R=$(npm run -s eval -- grading --set synthetic 2>/dev/null | sed -n "s/^results: //p") && npm run -s eval:compare -- $R/eval.json 2>/dev/null
 exit: 0
 ---
 == doctored r7 (r7: qwen s03 #2 ">" read as "<" at 0.85; r6: qwen guesses the cut-off s05 #6)
 FAIL: qwen3.8-flash/low: silent misreads rose from 0.0% to 0.7% (a wrong reading she is never asked about)
+FAIL: qwen3.8-flash/low: silent wrong marks rose from 0.0% to 0.7% (a right answer shown ✗ without asking)
 eval:compare FAIL
 -> fails as it should
 == doctored r6 (r7: qwen s03 #2 ">" read as "<" at 0.85; r6: qwen guesses the cut-off s05 #6)

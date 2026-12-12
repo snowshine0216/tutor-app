@@ -1,21 +1,21 @@
-commit: 8459c746b34d5a279be74f08a44ad4a89f7e0627
+commit: 03b312c6800a1b13366dc67ca407392a5e4d04bf
 dirty: false
-at: 2026-12-12T03:04:48.017Z
+at: 2026-12-12T03:24:01.297Z
 command: L=/Users/snow/Documents/Repository/tutor-app/backend/data; lab() { { sqlite3 -readonly $L/tutor.sqlite ".dump lab_fixtures lab_runs"; cat $L/lab/*; } | shasum -a 256; }; B=$(lab); npm run -s eval -- grading --set real --data $L && A=$(lab) && [ "$B" = "$A" ] && echo "Lab tables (lab_fixtures, lab_runs) and Lab photos ($(ls $L/lab | wc -l | tr -d " ")) identical before and after the replay. The app may write its own tables meanwhile: she uses it."
 exit: 0
 ---
 # eval grading: real set, replay
 
-Commit `8459c74` · 2026-12-12T03:04:47.959Z · spent ¥0.0000 (replay is free; cost per sheet is what the recorded calls cost)
+Commit `03b312c` · 2026-12-12T03:24:01.242Z · spent ¥0.0000 (replay is free; cost per sheet is what the recorded calls cost)
 
-| Model | Effort | Silent misreads | Accuracy per blank | Confirm rate | Guessed cut-off | Extra / missed | Agreement | p50 / p90 | Cost per sheet | Runs |
-|---|---|---|---|---|---|---|---|---|---|---|
-| deepseek-flash | low | 0 (0.0%) | 53.8% (7/13) | 45.5% | 0 | 2 / 4 | — | 32.4 s / 33.9 s | 0.0037 USD | 2 (0 failed) |
-| deepseek-flash | high | 0 (0.0%) | 100.0% (26/26) | 23.1% | 0 | 0 / 0 | — | 52.7 s / 83.2 s | 0.0071 USD | 3 (0 failed) |
-| qwen3.8-flash | low | 0 (0.0%) | 76.9% (10/13) | 30.8% | 0 | 2 / 2 | — | 13.8 s / 19.7 s | 0.0067 CNY | 2 (0 failed) |
-| qwen3.8-flash | high | 0 (0.0%) | 94.1% (32/34) | 35.3% | 0 | 0 / 0 | — | 18.5 s / 46.5 s | 0.0086 CNY | 5 (0 failed) |
+| Model | Effort | Silent misreads | Accuracy per blank | Confirm rate | Guessed cut-off | Extra / missed | Agreement | p50 / p90 | Cost per sheet | Runs | Wrong marks: silent / all | Mistakes marked right |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| deepseek-flash | low | 0 (0.0%) | 53.8% (7/13) | 45.5% | 0 | 2 / 4 | — | 32.4 s / 33.9 s | 0.0037 USD | 2 (0 failed) | — | — |
+| deepseek-flash | high | 0 (0.0%) | 100.0% (26/26) | 23.1% | 0 | 0 / 0 | — | 52.7 s / 83.2 s | 0.0071 USD | 3 (0 failed) | — | — |
+| qwen3.8-flash | low | 0 (0.0%) | 76.9% (10/13) | 30.8% | 0 | 2 / 2 | — | 13.8 s / 19.7 s | 0.0067 CNY | 2 (0 failed) | — | — |
+| qwen3.8-flash | high | 0 (0.0%) | 94.1% (32/34) | 35.3% | 0 | 0 / 0 | — | 18.5 s / 46.5 s | 0.0086 CNY | 5 (0 failed) | — | — |
 
-results: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261212-030447-8459c74-eval-grading-real-replay
+results: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261212-032401-03b312c-eval-grading-real-replay
 Lab tables (lab_fixtures, lab_runs) and Lab photos (7) identical before and after the replay. The app may write its own tables meanwhile: she uses it.
-(node:79548) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:72439) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
