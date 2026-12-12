@@ -51,3 +51,11 @@ describe('buildSheet', () => {
     expect(s.date).toBe('2026-01-02');
   });
 });
+
+it('carries the custom worksheet introduction before all printable questions', () => {
+  const intro = [{ title: '知识点总结', body: '加法\n\n减法' }, { title: '解题方法提示', body: '先读清题目。' }];
+  const sheet = buildSheet({ subject: 'math', skill: '知识库综合练习', intro, items: Array.from({ length: 12 }, () => it_({})) }, opts);
+  expect(sheet.intro).toEqual(intro);
+  expect(sheet.sections.flatMap(s => s.questions)).toHaveLength(12);
+  expect(sheet.answers).toHaveLength(12);
+});

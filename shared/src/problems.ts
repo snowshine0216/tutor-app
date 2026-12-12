@@ -43,7 +43,7 @@ export const questionScore = (items: readonly GradedItem[]) => {
 };
 
 export type AttemptInput = {
-  source: 'homework' | 'practice'; subject: Subject; skill: string; question: string; student: string;
+  knowledgeId?: number; source: 'homework' | 'practice'; subject: Subject; skill: string; question: string; student: string;
   correct: string; right: boolean; err: string; level?: number; worksheetId?: string;
 };
 

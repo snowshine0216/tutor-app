@@ -44,7 +44,8 @@ export const practiceAttempt = (
 ) => {
   const right = s.res[s.i] === true;
   return {
-    source: 'practice' as const, subject: set.subject, skill: set.skill, question: qText(it, set.subject, lang),
+    ...(it.knowledgeId ? { knowledgeId: it.knowledgeId } : {}),
+    source: 'practice' as const, subject: set.subject, skill: it.topic || set.skill, question: qText(it, set.subject, lang),
     student: value, correct: it.answer, right, err: right ? '' : 'careless', level: it.level,
   };
 };

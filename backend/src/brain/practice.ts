@@ -6,21 +6,21 @@ import { parsePractice } from './parse';
 
 export type PracticeSet = { setId: string; subject: Subject; skill: string; items: PracticeItem[]; tip: Tip | null; model: string };
 
-const REQUIRED_ITEMS = 6;
-
 const worksheetIssues = (items: readonly PracticeItem[], src: PracticeSource): string[] => [
-  ...(items.length < REQUIRED_ITEMS ? [`需要 6 道可用题目，这次只有 ${items.length} 道`] : []),
-  ...practiceDiversity(items, src.skill, src.subject),
+  ...(items.length < (src.count ?? 6) ? [`需要 ${src.count ?? 6} 道可用题目，这次只有 ${items.length} 道`] : []),
+  ...(items.some(it => src.avoidQuestions?.includes(src.subject === 'english' ? it.q_en || it.q_zh : it.q_zh || it.q_en)) ? ['不要重复本卷已有的题目'] : []),
+  ...Array.from({ length: Math.ceil(items.length / 6) }, (_, i) => practiceDiversity(items.slice(i * 6, i * 6 + 6), src.skill, src.subject)).flat(),
 ];
 
 export const makePractice = async (d: BrainDeps, src: PracticeSource): Promise<PracticeSet> => {
   const setId = newId();
   const prompt = practicePrompt(src);
   const meta = { purpose: 'practice', ref: setId };
-  let result = await callAndParse(d, { prompt }, parsePractice, meta);
+  const parse = (raw: string) => parsePractice(raw, src.count ?? 6);
+  let result = await callAndParse(d, { prompt }, parse, meta);
   const issues = worksheetIssues(result.items, src);
   if (issues.length) {
-    result = await callAndParse(d, { prompt: `${prompt}\nThe previous set failed worksheet variety: ${issues.join('。')}. Replace it with a varied set. Change the task form and the unknown, not just names or numbers.` }, parsePractice, meta);
+    result = await callAndParse(d, { prompt: `${prompt}\nThe previous set failed worksheet variety: ${issues.join('。')}. Replace it with a varied set. Change the task form and the unknown, not just names or numbers.` }, parse, meta);
   }
   const { items, tip } = result;
   const repeated = worksheetIssues(items, src);

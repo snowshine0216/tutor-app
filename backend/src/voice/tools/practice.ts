@@ -19,7 +19,8 @@ export const practiceForVoice = (set: PracticeSet) => ({
 });
 
 const attemptOf = (s: PracticeState, it: PracticeItem, answer: string, right: boolean): AttemptInput => ({
-  source: 'practice', subject: s.set.subject, skill: s.set.skill, question: question(it, s.set),
+  ...(it.knowledgeId ? { knowledgeId: it.knowledgeId } : {}),
+  source: 'practice', subject: s.set.subject, skill: it.topic || s.set.skill, question: question(it, s.set),
   student: answer, correct: it.answer, right, err: right ? '' : 'careless', level: it.level,
 });
 

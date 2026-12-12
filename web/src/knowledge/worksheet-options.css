@@ -1,0 +1,14 @@
+.worksheet-options{border:2px solid var(--line);border-radius:18px;padding:24px;margin:20px 0;background:var(--card);overflow-wrap:anywhere}
+.worksheet-options h3{margin-top:0}.worksheet-options ul{max-height:180px;overflow:auto;padding-left:24px}
+.worksheet-fields{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.worksheet-fields label,.worksheet-requirements{display:grid;gap:8px;font-weight:700}
+.worksheet-options select,.worksheet-options input[type=number],.worksheet-options textarea{width:100%;min-width:0;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:inherit;font:inherit}
+.worksheet-options textarea{resize:vertical;line-height:1.6}.worksheet-options small{font-weight:400;color:var(--soft)}
+.worksheet-options fieldset{display:flex;flex-wrap:wrap;gap:14px;margin:18px 0;border:1px solid var(--line);border-radius:10px;padding:14px}
+.worksheet-options fieldset label{display:flex;align-items:center;gap:8px;font-weight:400}
+.worksheet-options input[type=checkbox]{width:20px;height:20px;min-height:20px;accent-color:var(--blue);flex:none}
+.worksheet-options .row{margin-top:20px}.worksheet-intro{margin:18px 0;padding:18px;border:2px dashed var(--line);border-radius:14px;overflow-wrap:anywhere}
+.worksheet-intro h3{margin:12px 0 6px}.worksheet-intro p{line-height:1.7;margin:6px 0}
+@media(max-width:600px){.worksheet-options{padding:16px}.worksheet-fields{grid-template-columns:1fr}.worksheet-options fieldset{display:grid}}
+
+.lv-dots{flex-wrap:wrap;max-width:100%;gap:4px}.pcard .lv{flex-wrap:wrap}

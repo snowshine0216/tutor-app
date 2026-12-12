@@ -32,6 +32,7 @@ export type GradedItem = {
 };
 
 export type PracticeItem = {
+  knowledgeId?: number; topic?: string;
   level: number;
   q_zh: string;
   q_en: string;

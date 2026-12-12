@@ -1,6 +1,16 @@
 // Pure: a BrainProvider that answers from scripted replies (qa/fixtures/replies/), for the fake-mode server (QD2).
 // A photo matches by exact hash, or by pixel size, because the web app re-encodes photos (web/src/photo.ts).
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+
+const customWorksheetReply = (prompt: string): string | undefined => {
+  if (!prompt.includes('[Knowledge worksheet]')) return undefined;
+  const count = Number(prompt.match(/^Make (\d+) practice questions/)?.[1] ?? 6);
+  const offset = Number(prompt.match(/Worksheet batch (\d+)/)?.[1] ?? 0);
+  const fixture = JSON.parse(readFileSync(new URL('../fixtures/replies/practice.json', import.meta.url), 'utf8'));
+  const reply = fixture.reply ?? fixture;
+  return JSON.stringify({ ...reply, items: Array.from({ length: count }, (_, index) => offset === 0 ? reply.items[index % reply.items.length] : { level: index + 1, q_zh: index % 3 === 0 ? `${offset + index}+1=?` : index % 3 === 1 ? `□+1=${offset + index + 2}` : `小猫有${offset + index}条鱼，又得到1条，一共有几条？`, q_en: '', answer: String(offset + index + 1), check: { kind: 'arith', expr: `${offset + index}+1` }, choices: [] }) });
+};
 import type { BrainProvider, BrainProviderId, CompleteRequest } from '../../backend/src/brain/types';
 
 export type Size = { width: number; height: number };
@@ -49,6 +59,8 @@ export const scriptedBrain = (replies: readonly ScriptedReply[], id: BrainProvid
     id, model: `fake-${id}`, calls,
     complete: async (req) => {
       calls.push(req);
+      const custom = customWorksheetReply(req.prompt);
+      if (custom) return { text: custom, usage: { inputTokens: 1200, cachedInputTokens: 0, outputTokens: 300 }, latencyMs: 5 };
       const r = pick(replies, req);
       if (!r) throw new Error(`no scripted reply for ${describeRequest(req)}; add one to qa/fixtures/replies/`);
       return { text: r.text, usage: { inputTokens: 1200, cachedInputTokens: 0, outputTokens: 300 }, latencyMs: 5 };

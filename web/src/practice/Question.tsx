@@ -22,6 +22,7 @@ export const Question = ({ it, st, total, subject, lang, feedback, onCheck, onHi
   return (
     <div className="pcard">
       <div className="lv">{t(lang, 'level')} {it.level || st.i + 1} <Dots st={st} total={total} /></div>
+      {it.topic && <p className="note">知识点 · {it.topic}</p>}
       <div className="pq">{qText(it, subject, lang)}</div>
       {sub && <div className="psub">{sub}</div>}
       {it.choices.length ? (
