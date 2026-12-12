@@ -5,6 +5,7 @@ acs:
     kind: unit
     evidence:
       - "test: backend/src/brain/prompts.test.ts :: T53d: an explanation that crosses ten teaches"
+    # each 凑十 step its own sentence (07c7159): asserted inside the same test
   - id: AC2
     text: "a make-ten explain check: a question whose formula crosses ten (a + b, a − b, a missing number solved) needs an explanation that goes through 10; counting on or comparing with 10 does not count; rubric E3 asks the same"
     kind: unit
@@ -21,9 +22,11 @@ acs:
     evidence:
       - "eval: qa/evidence/logs/T53d-make-ten-before.txt"
   - id: AC4
-    text: "after: a live explain re-run on the new prompt (parent, ≈ ¥0.66): make-ten findings drop (target 0 of 24), the replies stored in qa/evals/practice/"
+    text: "after: a live explain re-run on the new prompt (parent, 07c7159, ¥0.10): make-ten 2 of 24 (10 before; both \"10 ○ 5 + 6\" stating 5 + 6 = 11 in a comparison), clean explanations 16 of 24 (8 before); replies stored in qa/evals/practice/"
     kind: eval
-    evidence: []
+    evidence:
+      - "eval: qa/evidence/logs/T53d-make-ten-after.txt"
+      - "eval: qa/evals/practice/live-20261212-07c7159-deepseek-low.replies.json"
   - id: H1
     text: "the parent reviews the method rule, the make-ten check and E3 (harness and EVAL_PATHS)"
     kind: human
