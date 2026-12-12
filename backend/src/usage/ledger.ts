@@ -3,7 +3,7 @@ import { toBoth } from './cost';
 import type { Currency } from './prices';
 
 export type UsageRow = {
-  ts: number; kind: 'brain' | 'voice'; provider: string; model: string; effort?: string; purpose: string;
+  ts: number; kind: 'brain' | 'voice' | 'video'; provider: string; model: string; effort?: string; purpose: string;
   inputTokens?: number; cachedInputTokens?: number; outputTokens?: number; reasoningTokens?: number;
   inputAudioTokens?: number; cachedAudioTokens?: number; outputAudioTokens?: number;
   cost: number; currency: Currency; latencyMs?: number; ok: boolean; error?: string; ref?: string; meta?: unknown;
