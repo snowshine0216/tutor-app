@@ -27,7 +27,7 @@ export const MIGRATIONS: readonly string[] = [
   `CREATE TABLE grade_cache (
      key TEXT PRIMARY KEY, ts INTEGER NOT NULL, model TEXT NOT NULL, effort TEXT NOT NULL,
      reply_json TEXT NOT NULL, hits INTEGER NOT NULL DEFAULT 0);`,
-  `CREATE TABLE knowledge (
+  `CREATE TABLE IF NOT EXISTS knowledge (
      subject TEXT NOT NULL, topic TEXT COLLATE NOCASE NOT NULL, state TEXT NOT NULL,
      note TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(subject, topic));`,
 ];
