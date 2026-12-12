@@ -30,4 +30,5 @@ acs:
   - id: H1
     text: "the parent reviews the method rule, the make-ten check and E3 (harness and EVAL_PATHS)"
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-12 signed off the method rule (凑十 / 破十, one step per sentence), the make-ten check and rubric E3 after the 07c7159 live result, in session (sign off T53d H1)"
