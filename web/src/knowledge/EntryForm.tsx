@@ -26,7 +26,7 @@ const TextField = ({ field, value, change }: { field: Field; value: string; chan
     box.style.height = (box.scrollHeight + 4) + 'px';
     box.setCustomValidity(count > max ? '字数超过上限，请缩短内容。' : '');
   }, [value, count, max]);
-  return <label className={'lesson-text ' + field}>
+  return <label className={'lesson-text field-' + field}>
     <span>{title}<small aria-hidden className={count > max ? 'bad' : ''}>{count} / {max}</small></span>
     <textarea ref={ref} rows={field === 'topic' ? 2 : 4} aria-label={title} required={field === 'topic'}
       placeholder={placeholder} value={value} onChange={e => change(e.target.value)} />

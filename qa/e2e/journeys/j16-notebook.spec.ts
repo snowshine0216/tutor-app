@@ -36,7 +36,14 @@ test('J16 backfill, link and combine topics across pages into a worksheet', asyn
     await expect(page.getByLabel('学习日期', { exact: true })).toHaveValue('2024-04-06');
   });
   await step(page, info, 2, 'linked-mistake', async () => {
-    await button('取消').click();
+    const title = page.getByLabel('知识点、词语或题目', { exact: true });
+    await title.fill(topic + '（上）');
+    await button('保存修改').click();
+    await expect(card).toContainText(topic + '（上）');
+    await card.getByRole('button', { name: '编辑' }).click();
+    await title.fill(topic);
+    await button('保存修改').click();
+    await expect(card).toContainText('2024-04-06');
     await card.getByRole('link', { name: '关联错题 1 道' }).click();
     await expect(page.getByText(question, { exact: true })).toBeVisible();
     await expect(page.getByText('关联知识点').first()).toBeVisible();
@@ -85,6 +92,7 @@ test('J16 backfill, link and combine topics across pages into a worksheet', asyn
     expect(opts).toMatchObject({ count: 12, includeSummary: true, includeExamples: true, requirements: '数字控制在20以内' });
     const { items } = await res.json();
     expect(items).toHaveLength(12);
+    expect(new Set(items.map((it: { q_zh: string }) => it.q_zh)).size).toBe(12);
     for (const id of opts.knowledgeIds) expect(items.filter((it: { knowledgeId: number }) => it.knowledgeId === id)).toHaveLength(4);
     await expect(page.getByRole('region', { name: '卷首内容' })).toContainText('解题方法提示');
     await expect(page.locator('.print-sheet .qcard')).toHaveCount(12);

@@ -194,3 +194,16 @@ it('uses the original answer date when creating a suggested entry and includes o
     expect(db.isTransaction).toBe(false);
   } finally { db.close(); }
 });
+
+it('limits suggestions to three and ignores single-letter skill fragments', async () => {
+  const { get, post, close } = await setup();
+  try {
+    await post({ ...record, topic: 'abc' });
+    await post({ attempts: [{ ...answer, question: 'a b c', skill: 'a' }] }, '/api/attempts');
+    expect((await get('/api/attempts')).rows[0]).toMatchObject({ links: [], suggestions: [] });
+    for (let i = 1; i <= 4; i++) await post({ ...record, topic: '应用 ' + i });
+    await post({ attempts: [{ ...answer, question: '例题', skill: '应用' }] }, '/api/attempts');
+    const rows = (await get('/api/attempts')).rows;
+    expect(rows.find((r: typeof answer) => r.skill === '应用').suggestions).toHaveLength(3);
+  } finally { await close(); }
+});

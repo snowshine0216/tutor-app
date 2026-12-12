@@ -36,7 +36,7 @@ export const Dashboard = () => {
   const [status, show] = useState('');
   const [busy, wait] = useState(false);
   const eligible = selected.filter(r => !r.right);
-  const practiceRows = eligible.length <= 10 && new Set(eligible.map(r => r.subject)).size <= 1 ? eligible : [];
+  const canPractise = eligible.length <= 10 && new Set(eligible.map(r => r.subject)).size <= 1;
   const remove = async (rows: AttemptRow[]) => {
     if (busy || !rows.length || !window.confirm(`确定删除选中的 ${rows.length} 条答题记录？删除后统计会更新。`)) return;
     wait(true);
@@ -51,6 +51,14 @@ export const Dashboard = () => {
   useEffect(() => {
     if (h && pageOf(list.query) > Math.max(1, Math.ceil(h.total / h.size))) list.page(Math.max(1, Math.ceil(h.total / h.size)));
   }, [h, list.query.page]);
+  const allSelected = Boolean(h?.rows.length && h.rows.every(r => selected.some(s => s.id === r.id)));
+  const togglePage = () => {
+    if (!h) return;
+    const rest = selected.filter(s => !h.rows.some(r => r.id === s.id));
+    setSelected(allSelected ? rest : [...rest, ...h.rows]);
+  };
+  const toggle = (row: AttemptRow) => setSelected(rows =>
+    rows.some(r => r.id === row.id) ? rows.filter(r => r.id !== row.id) : [...rows, row]);
   const error = summary.failed || history.failed ? '连不上后端' : '';
 
   const head = <h2>学习情况</h2>;
@@ -68,8 +76,8 @@ export const Dashboard = () => {
     <section className="card dash">
       {head}
       <Filters fields={attemptFields(s.bySkill.map((r) => r.skill), list.query.skill)} query={list.query} onChange={list.change} onClear={list.clear} />
-      <PracticeSelection selected={practiceRows} clear={() => setSelected([])} practise={() => {
-        const source = practiceForSelection(practiceRows);
+      <PracticeSelection selected={eligible} valid={canPractise} clear={() => setSelected([])} practise={() => {
+        const source = practiceForSelection(eligible);
         if (source) navigate('/practice', { state: source });
       }} />
       <p role="status">{status}</p>
@@ -95,8 +103,14 @@ export const Dashboard = () => {
         <div>
           <h3>答题记录</h3>
           {list.query.knowledgeId && <button className="btn sm" onClick={() => list.change('knowledgeId', '')}>取消知识库关联筛选</button>}
-          {h && <div className="history-management"><label><input type="checkbox" aria-label="全选本页" checked={h.rows.length > 0 && h.rows.every(r => selected.some(s => s.id === r.id))} onChange={e => setSelected(s => e.target.checked ? [...s.filter(r => !h.rows.some(x => x.id === r.id)), ...h.rows] : s.filter(r => !h.rows.some(x => x.id === r.id)))} /> 全选本页</label><span>已选 {selected.length} 条记录</span><button className="btn sm" disabled={busy || !selected.length} onClick={() => void remove(selected)}>批量删除</button></div>}
-          {h && h.rows.length ? <History refresh={() => refresh(r => r + 1)} rows={h.rows} selected={selected} toggle={row => setSelected(rows => rows.some(r => r.id === row.id) ? rows.filter(r => r.id !== row.id) : [...rows, row])} edit={edit} remove={row => void remove([row])} /> : <p className="note">没有符合条件的记录。</p>}
+          {h && <div className="history-management">
+            <label><input type="checkbox" aria-label="全选本页" checked={allSelected} onChange={togglePage} /> 全选本页</label>
+            <span>已选 {selected.length} 条记录</span>
+            <button className="btn sm" disabled={busy || !selected.length} onClick={() => void remove(selected)}>批量删除</button>
+            {selected.length > 0 && !eligible.length && <button className="btn sm" onClick={() => setSelected([])}>清空选择</button>}
+          </div>}
+          {h && h.rows.length ? <History refresh={() => refresh(r => r + 1)} rows={h.rows} selected={selected}
+            toggle={toggle} edit={edit} remove={row => void remove([row])} /> : <p className="note">没有符合条件的记录。</p>}
           {h && <Pager page={pageOf(list.query)} size={h.size} total={h.total} onPage={list.page} />}
         </div>
       </div>

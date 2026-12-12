@@ -42,3 +42,8 @@
   .print-sheet .key h2{font-size:18px;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #ffd77a}
   .print-sheet .key ol{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px 18px;font-size:16px}
 }
+@media print {
+  .print-sheet .tip,.print-sheet .qcard,.print-sheet .band,.print-sheet .key{overflow-wrap:anywhere}
+  .print-sheet .tip h2,.print-sheet .sec h2{break-after:avoid}
+  .print-sheet .key li{break-inside:avoid}
+}
