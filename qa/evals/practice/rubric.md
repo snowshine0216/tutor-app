@@ -16,4 +16,6 @@ The list lives in `qa/src/evals/rubric.ts`; this page says why each one is there
 
 The deterministic checks (T53a) cover what code can decide: counts, levels, the calculator, ranges, duplicates, sentence
 length, a hint naming the answer. The judge covers what it cannot. It comes from the other model family (DeepSeek writes,
-Qwen judges) and may gate only when it agrees with the parent on ≥ 20 labelled cells at ≥ 80 %.
+Qwen judges) and may gate only when, on ≥ 20 labelled cells, it agrees with the parent at ≥ 80 %, beyond chance
+(Cohen's kappa ≥ 0.4), and catches at least half of the cells she answered no (R31). Raw agreement alone was fooled:
+she said yes to 83 of 88 cells, so a judge that always says yes would score 94 %.

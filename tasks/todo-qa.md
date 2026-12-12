@@ -166,9 +166,10 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - DeepSeek low reads ○ answers (>, <, =) as "" at confidence 0.85–1 (s03 in 2 of 3 repeats), so she is never asked.
   - Options: a prompt rule for ○, or the calculator marking a blank ○ reading as unsure (deterministic, free to test).
   - Accept: a unit test on the chosen seam; a live synthetic run shows DeepSeek's silent misreads on s03 gone (eval).
-- [ ] **T53 Practice + explain eval** (M) — split 2026-12-11 into T53a (free) and T53b (judge, needs H2 and a live run)
+- [x] **T53 Practice + explain eval** (M) — split 2026-12-11 into T53a (free) and T53b (judge, needs H2 and a live run)
   - Deterministic checks (6 questions, levels non-decreasing, answer == calculator, Grade 1 range, skill, no duplicates, tip examples); rubric judge (different family from the generator); calibration vs H2 labels.
-  - Accept: deterministic checks unit-tested (unit); judge agreement reported; gate only if ≥ 80 % (eval).
+  - Accept: deterministic checks unit-tested (unit); judge agreement reported; gate only if ≥ 80 % (eval); since
+    2026-12-12 also kappa ≥ 0.4 and half the parent's noes caught (R31).
   - Files: `qa/src/evals/{practice,explain,judge}.ts(+tests)`, `qa/evals/practice/rubric.md`.
 - [x] **T53a Practice + explain deterministic checks** (S)
   - `npm run eval -- practice`: replay of the app's own practice/explain calls (read-only) or a live run's replies; live
@@ -186,12 +187,23 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
     The run exposed false alarms, fixed: 8 operand hints ("□ + 2 = 4" → "去掉 2 个") would have been removed, and 40
     clock / shape / counting questions were flagged unchecked. Left: one set of 6～10 used 14 (range); explanations
     17 of 24 clean (7-sentence ones, long sentences). Replies: qa/evals/practice/live-20261212-63737ad-deepseek-low.replies.json.
-- [ ] **T53b Rubric judge + calibration** (M) — needs H2 labels and a live run
+- [x] **T53b Rubric judge + calibration** (M) — parent 2026-12-12: stricter gate, judge report-only
   - Judge from the other family (practice by DeepSeek → Qwen judges), rubric `qa/evals/practice/rubric.md`, agreement
-    with ~20 parent labels; gate only if agreement ≥ 80 %.
+    with the parent's labels. Gate (R31): ≥ 20 labelled cells, ≥ 80 % agreement, kappa ≥ 0.4, half her noes caught.
   - Built: `qa/src/evals/{rubric,labels,judge,judge-jobs,judge-report,judge-cli}.ts`; `npm run eval:labels` wrote
-    `qa/evals/practice/labels.yaml` (14 practice sets, 8 explanations from the live run; 88 yes/no cells).
-  - Open: the parent fills the sheet (H2), then the live judge run (22 Qwen calls, well under ¥1). Evidence: qa/evidence/T53b.yaml.
+    `qa/evals/practice/labels.yaml` (14 practice sets, 8 explanations from the live run; 88 yes/no cells, parent-filled).
+  - Live judge (Qwen, ¥0.07; replies `qa/evals/practice/judge-live-20261212-220f040-qwen-low.replies.json`): 84.1 %
+    agreement, which passed the old ≥ 80 % rule, but the parent said yes to 83 of 88, so always-yes scores 94.3 %;
+    kappa −0.08, 0 of her 5 noes caught, 9 false alarms (7 on hints, P4: the judge is far stricter than she is).
+    **Not usable as a gate; report only.** Evidence: qa/evidence/T53b.yaml.
+  - Her noes the judge missed: p13 P3 (the six levels feel the same; the hardest should be e.g. "猫要比狗多 2 条，
+    该给几条？"); e02 E1/E2, e03 E1, e08 E3 (explanations count or reverse instead of 凑十 / 破十) → T53d.
+- [ ] **T53d Explanations teach the Grade 1 method** (S) — parent 2026-12-12 (from the T53b labels)
+  - Crossing ten is taught by 凑十法 (5 + 6: 5 = 1 + 4, 4 + 6 = 10, 10 + 1 = 11) and 破十法 / 平十法 (16 − 8: 16 = 10 + 6,
+    10 − 8 = 2, 2 + 6 = 8; 11 − □ = 3: 11 → 10 is 1, 10 → 3 is 7, so 8), never by counting one by one or by
+    "reverse thinking" alone. Explain prompt rule (EVAL_PATHS) and rubric E3 say so.
+  - Accept: the explain prompt names the methods (unit); a live explain re-run (parent, ≈ ¥0.2) and re-judge, the
+    parent's E-labels on the new explanations (eval, human).
 - **Checkpoint P3:** baselines + compare shown failing on the doctored replay (eval); fresh-context review (review).
   - Baselines committed by the parent (c5faeda); doctored replays fail, undoctored passes: qa/evidence/logs/T52-p3-doctored-replay.txt. Fresh-context review still to do (after T53).
 

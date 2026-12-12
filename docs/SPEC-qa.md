@@ -143,7 +143,8 @@ has levels: a fresh context, then a different brief author, then a different mod
 4. **Acceptance tests first** for high-risk tasks (prompts, `verify`, voice tools). A separate agent writes the
    acceptance tests from the ACs before the builder starts. The builder may not edit them without flagging it in review.
 5. **Eval judges** come from a different model family than the generator, and their agreement with the parent's labels
-   is measured.
+   is measured. A judge gates only with ≥ 20 labelled cells, ≥ 80 % agreement, Cohen's kappa ≥ 0.4 and at least half
+   of the parent's "no" cells caught (parent 2026-12-12, R31: raw agreement passed a judge that caught none).
 6. **Verify the verifier.** The harness ships with seeded known bugs (revert the `pageFor` fix, flip ">" in `verify`,
    double the explain call). `npm run verify:selftest` must see each one caught.
 

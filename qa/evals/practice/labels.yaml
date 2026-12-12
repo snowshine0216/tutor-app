@@ -39,10 +39,10 @@ items:
           答案 3
           提示：吃掉了，是变多了还是变少了？该用什么方法？
     labels:
-      P1: ~
-      P2: ~
-      P3: ~
-      P4: ~
+      P1: yes
+      P2: yes
+      P3: yes
+      P4: yes
     note: ""
   - id: p02
     kind: practice
@@ -75,10 +75,10 @@ items:
           答案 5
           提示：飞走了就是变少了，要用减法，从 8 往前数 3 个。
     labels:
-      P1: ~
-      P2: ~
-      P3: ~
-      P4: ~
+      P1: yes
+      P2: yes
+      P3: yes
+      P4: yes
     note: ""
   - id: p03
     kind: practice
@@ -112,10 +112,10 @@ items:
           答案 12
           提示：把 15 看成 10 和 5，先从 5 条里去掉 3 条。
     labels:
-      P1: ~
-      P2: ~
-      P3: ~
-      P4: ~
+      P1: yes
+      P2: yes
+      P3: yes
+      P4: yes
     note: ""
   - id: p04
     kind: practice
@@ -148,10 +148,10 @@ items:
           答案 13
           提示：7 先凑成 10，要跟 6 借几个？
     labels:
-      P1: ~
-      P2: ~
-      P3: ~
-      P4: ~
+      P1: yes
+      P2: yes
+      P3: yes
+      P4: yes
     note: ""
   - id: p05
     kind: practice
@@ -184,10 +184,10 @@ items:
           答案 7
           提示：飞走了要用减法，先用10减9得几？
     labels:
-      P1: ~
-      P2: ~
-      P3: ~
-      P4: ~
+      P1: yes
+      P2: yes
+      P3: yes
+      P4: yes
     note: ""
   - id: p06
     kind: practice
@@ -226,10 +226,10 @@ items:
           答案 >
           提示：先算小兔一共有几根萝卜？
     labels:
-      P1: ~
-      P2: ~
-      P3: ~
-      P4: ~
+      P1: yes
+      P2: yes
+      P3: yes
+      P4: yes
     note: ""
   - id: p07
     kind: practice
@@ -266,10 +266,10 @@ items:
           答案 长方形
           提示：想一想折出来的图形：有 4 条边，4 个角，边是不是一样长？
     labels:
-      P1: ~
-      P2: ~
-      P3: ~
-      P4: ~
+      P1: yes
+      P2: yes
+      P3: yes
+      P4: yes
     note: ""
   - id: p08
     kind: practice
@@ -305,10 +305,10 @@ items:
           答案 6时半
           提示：半小时就是长针走半圈，它最后停在哪？
     labels:
-      P1: ~
-      P2: ~
-      P3: ~
-      P4: ~
+      P1: yes
+      P2: yes
+      P3: yes
+      P4: yes
     note: ""
   - id: p09
     kind: practice
@@ -341,10 +341,10 @@ items:
           答案 8
           提示：求多几个，要用减法，先想 28 里面有几个十？
     labels:
-      P1: ~
-      P2: ~
-      P3: ~
-      P4: ~
+      P1: yes
+      P2: yes
+      P3: yes
+      P4: yes
     note: ""
   - id: p10
     kind: practice
@@ -377,10 +377,10 @@ items:
           答案 25
           提示：个位 2 减 7 不够减，先向十位借 1 个十。
     labels:
-      P1: ~
-      P2: ~
-      P3: ~
-      P4: ~
+      P1: yes
+      P2: yes
+      P3: yes
+      P4: yes
     note: ""
   - id: p11
     kind: practice
@@ -413,10 +413,10 @@ items:
           答案 2
           提示：先想1元是几角，再减去用掉的角。
     labels:
-      P1: ~
-      P2: ~
-      P3: ~
-      P4: ~
+      P1: yes
+      P2: yes
+      P3: yes
+      P4: yes
     note: ""
   - id: p12
     kind: practice
@@ -449,10 +449,10 @@ items:
           答案 9
           提示：每队比前一队多几只鸭子？
     labels:
-      P1: ~
-      P2: ~
-      P3: ~
-      P4: ~
+      P1: yes
+      P2: yes
+      P3: yes
+      P4: yes
     note: ""
   - id: p13
     kind: practice
@@ -491,11 +491,11 @@ items:
           答案 3
           提示：先算小猫多几条鱼，多出的鱼要给小狗多少才公平？
     labels:
-      P1: ~
-      P2: ~
-      P3: ~
-      P4: ~
-    note: ""
+      P1: yes
+      P2: yes
+      P3: no
+      P4: yes
+    note: "the 6 questions are kind of same levels the last one is not the hardest one, I think the hardest one is that what if the cat should have 2 more fish than the dog, how many fish should the cat give?"
   - id: p14
     kind: practice
     source: 解决问题（应用题）#1
@@ -527,10 +527,10 @@ items:
           答案 10
           提示：先算飞走后还剩几只，再把飞来的加上。
     labels:
-      P1: ~
-      P2: ~
-      P3: ~
-      P4: ~
+      P1: yes
+      P2: yes
+      P3: yes
+      P4: yes
     note: ""
   - id: e01
     kind: explain
@@ -542,10 +542,10 @@ items:
       讲解：你算到 12，离 13 只差 1，很接近啦。先摆 7 个●：●●●●●●●。7 再要 3 个就凑成 10，从 6 个里拿 3 个给 7 个，7 + 3 = 10。6 个拿走 3 个，还剩 3 个。10 + 3 = 13，所以 7 + 6 = 13。
       提示：7 要凑成 10，还差几个●呢？
     labels:
-      E1: ~
-      E2: ~
-      E3: ~
-      E4: ~
+      E1: yes
+      E2: yes
+      E3: yes
+      E4: yes
     note: ""
   - id: e02
     kind: explain
@@ -557,11 +557,11 @@ items:
       讲解：你写 9，说明你在认真试，很好。题目说 11 减掉一个数，最后要剩下 3。我们可以反过来想：11 - 3 = 8，所以减掉的数是 8。检查一下：11 - 8 = 3，正好剩下 3。所以括号里填 8，你真棒，再算一遍一定更熟练！
       提示：先想一想：11 要减掉几个，才会剩下 3 个呢？
     labels:
-      E1: ~
-      E2: ~
-      E3: ~
-      E4: ~
-    note: ""
+      E1: no
+      E2: no
+      E3: yes
+      E4: yes
+    note: "it's easy to understand for 7 years old child. She may not comprehend why 11 - x = 3  and to calculate x it requires 11 -3. I think the better way is that first we need to check how far it needs to go to 10 and from 10 how far it needs to go to 3. or the similiar method. "
   - id: e03
     kind: explain
     source: s03-compare#1
@@ -572,11 +572,11 @@ items:
       讲解：你先动了脑筋来比较，很棒！我们先算左边：16 - 8 = 8，就是从16里拿走8，还剩8。左边是8，右边是9。8比9小，所以中间要填“<”。答案是：16 - 8 < 9。你越来越会算啦，加油！
       提示：先算一算 16 - 8 等于几，再和 9 比一比，好吗？
     labels:
-      E1: ~
-      E2: ~
-      E3: ~
-      E4: ~
-    note: ""
+      E1: no
+      E2: yes
+      E3: yes
+      E4: yes
+    note: "so for 16 - 8,  it should first say how to calcualte 16 -8, i.e, first we devided 16 to 6 and 10, then 10 - 8 = 2, then 6 + 2 = 8, and 8 is less than 9. e.tc"
   - id: e04
     kind: explain
     source: s04-word-problem#1
@@ -587,10 +587,10 @@ items:
       讲解：你先把“上来5人”这一步看出来了，很好。原来车上有8人，又上来5人，人变多了：8 + 5 = 13，车上有13人。接着又下去3人，人变少了：13 - 3 = 10，车上剩下10人。所以现在车上有10人。你一步一步数，一定能算对，加油！
       提示：先算上来5人后车上有几人，你会用8加几呢？
     labels:
-      E1: ~
-      E2: ~
-      E3: ~
-      E4: ~
+      E1: yes
+      E2: yes
+      E3: yes
+      E4: yes
     note: ""
   - id: e05
     kind: explain
@@ -602,10 +602,10 @@ items:
       讲解：你写到 12，很接近啦！我们先看 9，9 再添 1 个就变成 10：9 + 1 = 10。这个 1 从 4 里拿，4 里拿走 1 个还剩 3 个：4 - 1 = 3。现在变成 10 加 3：10 + 3 = 13。所以 4 + 9 = 13。
       提示：从 4 里拿 1 个给 9 以后，9 变成几啦？
     labels:
-      E1: ~
-      E2: ~
-      E3: ~
-      E4: ~
+      E1: yes
+      E2: yes
+      E3: yes
+      E4: yes
     note: ""
   - id: e06
     kind: explain
@@ -617,10 +617,10 @@ items:
       讲解：你能分清 1 和 7，真棒！“十七”是说 1 个十和 7 个一。写数字时，1 个十写在左边，7 个一写在右边。所以先写 1，再写 7，就是 17。你写的 71 是 7 个十和 1 个一，那是“七十一”，不是“十七”。所以“十七”写作 17，你下次先想“十”再写，一定行！
       提示：“十七”里，十在左边还是七在左边？先写哪个数字呢？
     labels:
-      E1: ~
-      E2: ~
-      E3: ~
-      E4: ~
+      E1: yes
+      E2: yes
+      E3: yes
+      E4: yes
     note: ""
   - id: e07
     kind: explain
@@ -632,10 +632,10 @@ items:
       讲解：你写的 11 很接近啦，说明你认真数过。先把 9 个●排好：●●●●●●●●●。再添 1 个●，9 + 1 = 10，凑成 10 个。还要再添 2 个●，10 + 2 = 12。所以 3 + 9 = 12，一共有 12 个。你真棒，下次先凑十再数就更快啦！
       提示：9 再添 1 个●，会变成几个呢？
     labels:
-      E1: ~
-      E2: ~
-      E3: ~
-      E4: ~
+      E1: yes
+      E2: yes
+      E3: yes
+      E4: yes
     note: ""
   - id: e08
     kind: explain
@@ -647,8 +647,8 @@ items:
       讲解：我们先算右边的 5 + 6。先摆 5 个●，再添 6 个●，数一数一共 11 个●，所以 5 + 6 = 11。左边是 10，10 个●比 11 个●少 1 个。10 比 11 小，所以 ○ 里要填 <。答案是：10 < 5 + 6。你一定会越算越棒！
       提示：先算一算 5 + 6 等于几，再和 10 比一比，好吗？
     labels:
-      E1: ~
-      E2: ~
-      E3: ~
-      E4: ~
-    note: ""
+      E1: yes
+      E2: yes
+      E3: no
+      E4: yes
+    note: "for 5 + 6, we should calculate rather than count them. so 5 + 6, first we devide 5 into 1 and 4, 4 + 6 = 10, and add 1 and it's 11. and 10 is less than 11."

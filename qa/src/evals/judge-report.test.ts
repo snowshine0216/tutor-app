@@ -9,7 +9,10 @@ describe('judgeMarkdown', () => {
     const md = judgeMarkdown({ mode: 'replay', sha: 'abc', at: 't', judge: 'qwen3.8-flash', spentCny: 0, verdicts, agreement: agreement(labels, verdicts), notes: [] });
     expect(md).toMatch(/\| P1 \| .* \| 50\.0% \(1\/2\) \| 50\.0% \(1\/2\) \|/);
     expect(md).toMatch(/\| P2 \| .* \| —% \(0\/0\) \| no labels yet \|/);
-    expect(md).toMatch(/Not usable as a gate/);
+    expect(md).toMatch(/Not usable as a gate: /);
+    expect(md).toMatch(/A judge that always says yes would agree 100\.0% \(2\/2\)/);
+    expect(md).toMatch(/Kappa \(agreement beyond chance\): —/);
+    expect(md).toMatch(/Parent noes the judge also caught: 0 of 0/);
     expect(md).toMatch(/- p02 P1: parent yes, judge no \(long words\)/);
   });
 });

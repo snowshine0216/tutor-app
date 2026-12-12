@@ -44,6 +44,7 @@ ALLOW_SPEND=1 npm run eval -- practice --mode live --skills all --sets 3 --budge
 npm run eval:labels                           # the parent's yes/no sheet qa/evals/practice/labels.yaml (T53b, H2)
 ALLOW_SPEND=1 npm run eval:judge -- --mode live --budget 1   # the other family judges the sheet; agreement with the parent
 npm run eval:judge -- --from qa/runs/<judge run>/replies.json   # free: re-read a judge run
+# The judge gates only with ≥ 20 labelled cells, ≥ 80 % agreement, kappa ≥ 0.4 and half the parent's noes caught (R31).
 ```
 
 Practice checks (report only, no gate yet): six questions, levels never go down, every answer equals the calculator's,

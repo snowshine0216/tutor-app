@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agreement, judgeFamily, judgePrompt, parseJudge, AGREEMENT_GATE } from './judge';
+import { agreement, judgeFamily, judgePrompt, parseJudge, AGREEMENT_GATE, KAPPA_GATE, MIN_CELLS } from './judge';
 import type { LabelItem } from './labels';
 
 const P: LabelItem = { id: 'p01', kind: 'practice', source: '找规律#1', show: '技能：找规律\nL1  1、2、3、□\n    答案 4' };
@@ -50,13 +50,36 @@ describe('agreement: the judge against the parent\'s labels', () => {
     expect(a.disagreements).toEqual([{ item: 'p02', criterion: 'P1', parent: false, judge: true, why: '' }]);
   });
 
-  it(`may gate only with at least 20 labelled cells and ${AGREEMENT_GATE * 100}% agreement`, () => {
-    const many = (n: number, agreeing: number) => agreement(
-      Array.from({ length: n }, (_, k) => label(`p${k}`, 'P1', true)),
-      Array.from({ length: n }, (_, k) => verdict(`p${k}`, 'P1', k < agreeing)),
-    );
-    expect(many(20, 16).usable).toBe(true);
-    expect(many(20, 15).usable).toBe(false);
-    expect(many(10, 10).usable).toBe(false);
+  // Parent and judge over n cells: the parent says no on the first `noes`; the judge differs on the cells listed in `flip`.
+  const cells = (n: number, noes: number, flip: readonly number[]) => agreement(
+    Array.from({ length: n }, (_, k) => label(`p${k}`, 'P1', k >= noes)),
+    Array.from({ length: n }, (_, k) => verdict(`p${k}`, 'P1', flip.includes(k) ? k < noes : k >= noes)),
+  );
+
+  it(`may gate only with at least ${MIN_CELLS} labelled cells, ${AGREEMENT_GATE * 100}% agreement, kappa ≥ ${KAPPA_GATE} and half the parent's noes caught`, () => {
+    expect(cells(20, 10, [0, 1, 10, 11]).usable).toBe(true);
+    expect(cells(20, 10, [0, 1, 2, 10, 11]).usable).toBe(false);
+    expect(cells(10, 5, []).usable).toBe(false);
+  });
+
+  it('T53b (R31): a judge that says yes to everything is not a gate, even at 90% agreement', () => {
+    const a = cells(20, 2, [0, 1]);
+    expect(a.overall.rate).toBe(0.9);
+    expect(a.alwaysYes).toBe(0.9);
+    expect(a.kappa).toBe(0);
+    expect(a.noesCaught).toEqual({ caught: 0, total: 2 });
+    expect(a.usable).toBe(false);
+    expect(a.blockers).toEqual([`kappa 0.00 < ${KAPPA_GATE}`, 'caught 0 of 2 parent noes (needs half)']);
+  });
+
+  it('a parent who said no to nothing leaves no kappa and no gate', () => {
+    const a = cells(20, 0, []);
+    expect(a.kappa).toBeNull();
+    expect(a.usable).toBe(false);
+  });
+
+  it('kappa corrects agreement for chance', () => {
+    expect(cells(20, 10, [0, 1, 10, 11]).kappa).toBeCloseTo(0.6);
+    expect(cells(20, 10, [0, 1, 2, 3, 4, 10, 11, 12, 13, 14]).kappa).toBeCloseTo(0);
   });
 });
