@@ -24,4 +24,5 @@ acs:
   - id: H1
     text: "the parent reviews the harness change (qa/src/selftest.ts, selftest-cli.ts and the five seeds in qa/selftest/)"
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-12 reviewed the selftest (selftest.ts, selftest-cli.ts, the five seeds) and signed T56 H1, in session"

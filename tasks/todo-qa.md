@@ -262,11 +262,11 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - 252 surviving mutants (63.9 %): allow and deny list members (harmless programs, interpreters, SQL verbs, `--mode=live` forms), regexes and conditions. One should-block / should-pass case per real gap; equivalent and static mutants listed in `docs/qa/verification.md`.
   - Accept: commands.ts score reported before and after, with tests for the real gaps (unit); the mutate log shows the new score (api).
   - Done as T55a (QD12). Freshness tax (seen after T44): a shared manifest (`package.json`, `package-lock.json`, `qa/package.json`) changed by a later task stales every earlier log whose commits touched it, so all P1 logs had to be re-captured. Proposal: manifests are not a task's own paths (dependency drift is covered by `verify`). Harness change, so the parent decides.
-- [ ] **T56 `verify:selftest`** (M)
+- [x] **T56 `verify:selftest`** (M)
   - Seeded bug patches applied in a temp worktree (revert `pageFor`, flip ">", double the explain call, test writes to `backend/data`, unmapped route); each must make `verify` fail, naming the right check.
   - Accept: every seeded bug caught (api).
   - Files: `qa/selftest/*.patch`, `qa/src/selftest.ts`.
-- [ ] **T56b C4 sees a page called inside pageFor** (S, proposed 2026-12-12, needs the parent)
+- [ ] **T56b C4 sees a page called inside pageFor** (S, parent said yes 2026-12-12)
   - T56 found that `return Page ? Page() : …` in `pageFor` and `PAGES[path]?.()` pass C4; only J3's 60 s timeout catches them.
   - Accept: C4 flags both forms with no new finding on the current tree (unit); a sixth seed `pagefor-inline` is caught by checks naming C4 (api).
 - [ ] **T57 Dogfood review of the whole branch** (S)
