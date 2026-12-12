@@ -7,3 +7,4 @@ export * from './help';
 export * from './pinyin';
 export * from './items';
 export * from './hint';
+export * from './lab-rows';

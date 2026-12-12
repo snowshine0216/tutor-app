@@ -13,12 +13,12 @@ describe('scoreRun (normalized exact match per item)', () => {
     const s = scoreRun(truth, [read(1, '12'), read(2, '13'), read(3, 'apple'), read(4, '<')]);
     expect(s.correct).toBe(3);
     expect(s.accuracy).toBe(0.75);
-    expect(s.items[3]).toEqual({ key: '4', n: 4, expected: '>', got: '<', ok: false });
+    expect(s.items[3]).toEqual({ key: '4', n: 4, expected: '>', got: '<', ok: false, at: 3 });
   });
   it('item count mismatch: missing items count wrong, extra items are counted separately', () => {
     const s = scoreRun(truth, [read(1, '12'), read(2, '13'), read(9, 'x'), read(10, 'y')]);
     expect(s).toMatchObject({ correct: 2, total: 4, accuracy: 0.5, extra: 2 });
-    expect(s.items[2]).toEqual({ key: '3', n: 3, expected: 'Apple.', got: null, ok: false });
+    expect(s.items[2]).toEqual({ key: '3', n: 3, expected: 'Apple.', got: null, ok: false, at: null });
   });
   it('items without n are matched by position', () => {
     expect(scoreRun([{ n: 1, answer: '5' }], [{ question: 'q', student_answer: '5' }]).accuracy).toBe(1);
@@ -30,6 +30,10 @@ describe('scoreRun (normalized exact match per item)', () => {
     const named = scoreRun([{ n: 1, part: '答', answer: '9' }, { n: 1, part: '算式', answer: '15-6=9' }], steps);
     expect(named.items.map((i) => [i.part, i.got, i.ok])).toEqual([['答', '8', false], ['算式', '15-6=9', true]]);
     expect(named).toMatchObject({ correct: 1, total: 2, extra: 0 });
+  });
+  it('T57 (X3-7, C3-5): each score names the reading it was paired with (at: its index), so the Lab shows it on that row', () => {
+    const steps = [{ n: 1, question: 'q', part: '答', student_answer: '8' }, { n: 1, question: 'q', part: '算式', student_answer: '15-6=9' }];
+    expect(scoreRun([{ n: 1, part: '算式', answer: '15-6=9' }, { n: 1, part: '答', answer: '9' }], steps).items.map((i) => i.at)).toEqual([1, 0]);
   });
   it('an empty truth scores 0 of 0 with accuracy 0', () => {
     expect(scoreRun([], [])).toMatchObject({ correct: 0, total: 0, accuracy: 0 });

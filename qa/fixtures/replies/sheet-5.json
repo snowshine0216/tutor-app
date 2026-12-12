@@ -1,5 +1,6 @@
 {
   "image": "sheet-5.png",
+  "itemOrder": { "deepseek": [1, 0, 3, 2, 4] },
   "note": "Word problems with two steps under one number (J10). Both models read question 1's 答 as 8; she wrote 9. With each step scored on its own that is 4 of 5 (80%); scored by number alone it was 2 of 5.",
   "reply": {
     "subject": "math",

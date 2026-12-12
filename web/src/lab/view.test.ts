@@ -36,6 +36,27 @@ describe('T51b: itemRows gives each step of a word problem its own row', () => {
   });
 });
 
+describe('T57 (X3-7, C3-5): itemRows puts on one row the readings the scoring paired, not each column\'s own numbering', () => {
+  const step = (part: string, a: string, q = 'q') => ({ n: 1, part, question: q, student_answer: a });
+  it('two models that list the steps of a word problem in opposite orders share their rows by step', () => {
+    const rows = itemRows([{ ok: true, items: [step('算式', '15-6=9'), step('答', '9')] }, { ok: true, items: [step('答', '8'), step('算式', '15-6=9')] }] as never);
+    expect(rows.map((r) => r.cells.map((c) => c?.student_answer))).toEqual([['15-6=9', '15-6=9'], ['9', '8']]);
+  });
+  it('with a standard answer, each row is a label item and each cell the reading its score paired (score.at)', () => {
+    const label = { ok: true, items: [{ n: 1, question: '8+5=', student_answer: '13' }, { n: 1, question: '7+6=', student_answer: '13' }, { n: 1, question: '9-4=', student_answer: '5' }] };
+    const renumbered = { ok: true, items: [{ n: 1, question: '8+5=', student_answer: '13' }, { n: 2, question: '7+6=', student_answer: '12' }, { n: 3, question: '9-4=', student_answer: '5' }] };
+    const score = (gots: string[], oks: boolean[]) => ({ correct: 0, total: 3, accuracy: 0, extra: 0,
+      items: ['1', '1.2', '1.3'].map((key, i) => ({ key, n: 1, expected: ['13', '13', '5'][i], got: gots[i], ok: oks[i], at: i })) });
+    const rows = itemRows([{ ...label, score: score(['13', '13', '5'], [true, true, true]) }, { ...renumbered, score: score(['13', '12', '5'], [true, false, true]) }] as never);
+    expect(rows.map((r) => r.key)).toEqual(['1', '1.2', '1.3']);
+    expect(rows.map((r) => r.cells[1]?.student_answer)).toEqual(['13', '12', '5']);
+  });
+  it('a reading nothing was paired with gets a row of its own', () => {
+    const rows = itemRows([{ ok: true, items: [{ n: 1, question: 'a', student_answer: '1' }] }, { ok: true, items: [{ n: 1, question: 'a', student_answer: '1' }, { n: 2, question: 'b', student_answer: '2' }] }] as never);
+    expect(rows.map((r) => [r.n, r.cells.map((c) => c?.student_answer ?? null)])).toEqual([[1, ['1', '1']], [2, [null, '2']]]);
+  });
+});
+
 describe('formatting', () => {
   it('shows USD costs in both currencies', () => expect(fmtCost(0.0014, 'USD', 7.1)).toBe('$0.00140 · ¥0.0099'));
   it('shows CNY costs in both currencies', () => expect(fmtCost(0.71, 'CNY', 7.1)).toBe('¥0.7100 · $0.10000'));

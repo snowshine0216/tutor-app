@@ -36,4 +36,9 @@ describe('disagreements across Lab columns', () => {
     const b = { ok: true, items: [{ question: 'x', student_answer: '1' }] };
     expect(disagreements([a, b])).toEqual([2]);
   });
+  it('T57 (X3-7): two models that list the steps in opposite orders agree when they read the same', () => {
+    const step = (part: string, a: string) => ({ n: 1, part, question: 'q', student_answer: a });
+    expect(disagreements([{ ok: true, items: [step('算式', '15-6=9'), step('答', '9')] }, { ok: true, items: [step('答', '9'), step('算式', '15-6=9')] }])).toEqual([]);
+    expect(disagreements([{ ok: true, items: [step('算式', '15-6=9'), step('答', '9')] }, { ok: true, items: [step('答', '8'), step('算式', '15-6=9')] }])).toEqual([1]);
+  });
 });

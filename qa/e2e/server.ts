@@ -20,12 +20,15 @@ import { applySeed } from './seed';
 
 export const FIXTURES = fileURLToPath(new URL('../fixtures', import.meta.url));
 
-type ReplyFile = { image?: string; promptIncludes?: string; reply: unknown };
+type ReplyFile = { image?: string; promptIncludes?: string; reply: unknown; itemOrder?: Partial<Record<BrainProviderId, number[]>> };
 
-export const loadReplies = (dir = join(FIXTURES, 'replies')): ScriptedReply[] =>
+export const loadReplies = (dir = join(FIXTURES, 'replies'), provider: BrainProviderId = 'qwen'): ScriptedReply[] =>
   readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => {
     const r = JSON.parse(readFileSync(join(dir, f), 'utf8')) as ReplyFile;
-    const text = typeof r.reply === 'string' ? r.reply : JSON.stringify(r.reply);
+    const order = r.itemOrder?.[provider];
+    const sheet = r.reply as { items: unknown[] };
+    const reply = order ? { ...sheet, items: order.map((i) => sheet.items[i]) } : r.reply;
+    const text = typeof reply === 'string' ? reply : JSON.stringify(reply);
     if (!r.image) return { id: f, promptIncludes: r.promptIncludes, text };
     const base64 = readFileSync(join(FIXTURES, 'images', r.image)).toString('base64');
     return { id: f, sha256: sha256Of(base64), size: imageSize(base64), text };
@@ -45,8 +48,8 @@ export const bootFakeServer = async (o: { env?: Record<string, string | undefine
   const config = testConfig(o.env ?? {}); // a fresh temp dataDir, asserted to be scratch (R2)
   const db = openDb(join(config.dataDir, 'tutor.sqlite'));
   applySeed(db, o.now ?? new Date());
-  const replies = loadReplies();
-  const brains: Record<BrainProviderId, BrainProvider> = { qwen: scriptedBrain(replies, 'qwen'), deepseek: scriptedBrain(replies, 'deepseek') };
+  const brainForProvider = (id: BrainProviderId) => scriptedBrain(loadReplies(undefined, id), id);
+  const brains = { qwen: brainForProvider('qwen'), deepseek: brainForProvider('deepseek') };
   const pickBrain = (c: BrainChoice) => ({ provider: brains[c.provider], effort: c.effort });
   const brainFor = settingsBrainFor(db, pickBrain);
   const app = await buildServer({ config, db, brainFor, pickBrain, voice: () => scriptedVoice() }, { serveWeb: true });

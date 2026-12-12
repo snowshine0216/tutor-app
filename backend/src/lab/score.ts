@@ -4,21 +4,21 @@ import { readingKey } from './compare';
 
 export type TruthItem = { n: number; part?: string; question?: string; answer: string };
 type Reading = { n?: number; part?: string; question?: string; student_answer: string };
-export type ItemScore = { key: string; n: number; part?: string; expected: string; got: string | null; ok: boolean };
+export type ItemScore = { at: number | null; key: string; n: number; part?: string; expected: string; got: string | null; ok: boolean };
 export type RunScore = { correct: number; total: number; accuracy: number; extra: number; items: ItemScore[] };
 
 // The steps of a word problem share n, so items are paired by step (shared/src/items.ts), not by n alone (T51b).
 export const scoreRun = (truth: readonly TruthItem[], items: readonly Reading[]): RunScore => {
   const pairs = pairItems(truth, items);
-  const scored = pairs.map(({ key, expected: t, reading }): ItemScore => {
+  const scored = pairs.map(({ key, at, expected: t, reading }): ItemScore => {
     const g = reading?.student_answer ?? null;
-    return { key, n: t.n, ...(t.part ? { part: t.part } : {}), expected: t.answer, got: g, ok: g !== null && readingKey(g) === readingKey(t.answer) };
+    return { key, at, n: t.n, ...(t.part ? { part: t.part } : {}), expected: t.answer, got: g, ok: g !== null && readingKey(g) === readingKey(t.answer) };
   });
   const correct = scored.filter((s) => s.ok).length;
-  const used = new Set(pairs.map((p) => p.reading));
+  const used = pairs.filter((p) => p.at !== null).length;
   return {
     correct, total: truth.length, accuracy: truth.length ? correct / truth.length : 0,
-    extra: items.filter((it) => !used.has(it)).length, items: scored,
+    extra: items.length - used, items: scored,
   };
 };
 

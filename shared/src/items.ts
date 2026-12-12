@@ -39,5 +39,5 @@ export const pairItems = <E extends Numbered, R extends Numbered>(expected: read
     return { used: at === undefined ? acc.used : new Set([...acc.used, at]), at: [...acc.at, at] };
   }, { used: new Set(), at: [] });
   const keys = itemKeys(expected);
-  return expected.map((e, i) => ({ key: keys[i], expected: e, reading: picked.at[i] === undefined ? undefined : readings[picked.at[i] as number] }));
+  return expected.map((e, i) => ({ key: keys[i], expected: e, at: picked.at[i] ?? null, reading: picked.at[i] === undefined ? undefined : readings[picked.at[i] as number] }));
 };

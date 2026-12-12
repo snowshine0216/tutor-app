@@ -20,7 +20,10 @@ test('J10 lab word problems: each step has its own row, standard answer and mark
     await page.goto('/parent/lab');
     await expect(page.getByText('标准答案（0）')).toBeVisible();
     await pickPhoto(page, 'sheet-5.png');
+    const run = page.waitForResponse((r) => r.url().endsWith('/api/lab/run'));
     await page.getByRole('button', { name: '开始识别' }).click();
+    const { columns } = await (await run).json();
+    expect(columns.map((c: { items: { part: string }[] }) => c.items[0].part)).toEqual(['算式', '答']);
     await expect(page.getByRole('heading', { name: '逐题对比（全部一致）' })).toBeVisible();
     await expect(items).toHaveCount(5); // 1 算式, 1 答, 2 算式, 2 答, 3: no step hides another
     await expect(items.nth(0).locator('th')).toContainText('算式');
@@ -49,6 +52,15 @@ test('J10 lab word problems: each step has its own row, standard answer and mark
     await expect(page.locator('table.grid').first()).toContainText('80%（4/5）');
     await expect(items.nth(0).locator('td').first()).toHaveText('15-6=9'); // 标准答案 per step
     await expect(items.nth(1).locator('td').first()).toHaveText('9');
+    await expect(items.nth(0).locator('.read b')).toHaveText(['15-6=9', '15-6=9']);
+    await expect(items.nth(0).locator('.misread')).toHaveCount(0);
+    await expect(items.nth(1).locator('.misread .read b')).toHaveText(['8', '8']);
+  });
+
+  await step(page, info, 4, 'phone-lab', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(items.nth(1).locator('.misread .read b')).toHaveText(['8', '8']);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
   expect(errors).toEqual([]);

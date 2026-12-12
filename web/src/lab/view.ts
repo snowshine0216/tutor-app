@@ -1,5 +1,5 @@
 // Pure helpers for the Lab page.
-import { itemKeys, type GradedItem } from '@tutor/shared';
+import { labRows, type GradedItem } from '@tutor/shared';
 
 export type Provider = 'deepseek' | 'qwen';
 export type Effort = 'off' | 'low' | 'medium' | 'high';
@@ -11,26 +11,7 @@ export const toggleChoice = (list: readonly Choice[], c: Choice): Choice[] =>
   list.some((x) => sameChoice(x, c)) ? list.filter((x) => !sameChoice(x, c)) : [...list, c];
 
 type Col = { ok: boolean; items?: Array<Partial<GradedItem>> };
-export type ItemRow = { key: string; n: number; part?: string; cells: Array<Partial<GradedItem> | null> };
-
-// One row per item, keyed as shared/src/items.ts: the steps of a word problem (算式 / 答) share n but get a row each (T51b).
-const keyed = (c: Col): Map<string, Partial<GradedItem>> => {
-  const items = c.ok ? (c.items ?? []) : [];
-  const keys = itemKeys(items);
-  return new Map(items.map((it, i) => [keys[i], it] as const));
-};
-const order = (k: string) => k.split('.').map(Number);
-const byKey = (a: string, b: string) => order(a)[0] - order(b)[0] || (order(a)[1] ?? 1) - (order(b)[1] ?? 1);
-
-export const itemRows = (cols: readonly Col[]): ItemRow[] => {
-  const maps = cols.map(keyed);
-  const keys = [...new Set(maps.flatMap((m) => [...m.keys()]))].sort(byKey);
-  return keys.map((key) => {
-    const cells = maps.map((m) => m.get(key) ?? null);
-    const part = cells.find((c) => c?.part)?.part;
-    return { key, n: order(key)[0], ...(part ? { part } : {}), cells };
-  });
-};
+export const itemRows = labRows<Partial<GradedItem>>;
 
 const usd = (v: number) => `$${v.toFixed(5)}`;
 const cny = (v: number) => `¥${v.toFixed(4)}`;
