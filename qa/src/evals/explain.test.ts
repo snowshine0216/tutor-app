@@ -69,6 +69,14 @@ describe('checkExplain: the deterministic checks of the explanations for one she
     expect(checks(reply(ok({ explain_zh: zh, hint_zh: '少几个用加还是减？' })), [step])).toEqual([]);
   });
 
+  it('T57 X3-11: naming 凑十 without a step through ten is a finding', () => {
+    const item = { question: '8 + 5 = ___', student: '12', correct: '13' };
+    const bare = '先凑十。我们从 8 一个一个往后数。数到 13。答案是 13。';
+    const steps = '把 5 分成 2 和 3。8 + 2 = 10。10 + 3 = 13。答案是 13。';
+    expect(checks(reply(ok({ explain_zh: bare, hint_zh: '' })), [item])).toContain('make-ten');
+    expect(checks(reply(ok({ explain_zh: steps, hint_zh: '' })), [item])).not.toContain('make-ten');
+  });
+
   it('T53d: a calculation that crosses ten is explained through 10 (凑十 / 破十), not by counting', () => {
     const item = { question: '10 ○ 5 + 6', student: '>', correct: '<' };
     const counting = '我们先算右边的 5 + 6。先摆 5 个●，再添 6 个●，数一数一共 11 个●。所以 5 + 6 = 11。10 比 11 小，填 <。你真棒！';

@@ -2,7 +2,7 @@
 // today's parse and calculator code. Live costs money: it needs ALLOW_SPEND=1 on the command line and an estimate
 // within --budget, prints the estimate first, and stops at the budget. Results go to qa/runs/ (git-ignored).
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import { loadConfig } from '../../../backend/src/config';
@@ -17,7 +17,8 @@ import { labReplies, loadSynthetic, openLab, realCases } from './cases';
 import { runJobs, type EvalCase, type Job } from './grading';
 import { metrics } from './metrics';
 import { noiseOf, type EvalFile } from './baseline';
-import { evalMarkdown, freeName, liveJobs, replayJobs } from './plan';
+import { evalMarkdown, liveJobs, replayJobs } from './plan';
+import { reserveRunDir } from './run-directory';
 import { fromCaller, SYNTHETIC_REPLIES } from './paths';
 import type { Recorded } from './replies';
 
@@ -81,8 +82,7 @@ const main = async () => {
   const bands = noise.filter((x) => x.accuracyRange !== null).map((x) => `${x.model}/${x.effort}: accuracy moves ${((x.accuracyRange ?? 0) * 100).toFixed(1)} points across ${x.repeats} repeats (the noise band)`);
   const allNotes = [...notes, ...bands, ...(out.stopped ? [out.stopped] : [])];
   const runs = join(root, 'qa', 'runs');
-  const dir = join(runs, freeName(`${runDirName(at, sha)}-eval-${a.suite}-${a.set}-${a.mode}`, (n) => existsSync(join(runs, n))));
-  mkdirSync(dir, { recursive: true });
+  const dir = reserveRunDir(runs, `${runDirName(at, sha)}-eval-${a.suite}-${a.set}-${a.mode}`);
   const spentCny = a.mode === 'live' ? out.spentCny : 0;
   const file: EvalFile = { suite: a.suite, set: a.set, mode: a.mode, sha, dirty: git('status', '--porcelain') !== '', at, spentCny, metrics: rows, noise, runs: out.runs, notes: allNotes };
   writeFileSync(join(dir, 'eval.json'), `${JSON.stringify(file, null, 2)}\n`);

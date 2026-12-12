@@ -28,11 +28,11 @@ export const crossingOf = (question: string): string | null => {
   return c ? `${c.a} ${c.op} ${c.b}` : null;
 };
 
-// A step that makes 10 ("= 10", "变成 10"), uses 10 ("10 + 3", "3 + 10", "10 再加"), or names the method. Counting on
+// A step that makes 10 ("= 10", "变成 10"), uses 10 ("10 + 3", "3 + 10", "10 再加"), with a concrete step. Counting on
 // past ten ("10、11、12") or comparing with 10 ("10 比 11 小", "左边是 10") does not.
 const THROUGH_TEN = [
   /[=＝]\s*10(?![\d.])/, /(?<![\d.])10\s*[+\-−]\s*\d/, /[+＋]\s*10(?![\d.])/,
-  /(?:变成|凑成|凑够|凑满)\s*(?:10|十)/, /(?<![\d.])10\s*(?:个●*)?\s*再?[加减添拿]/, /凑十|破十|平十/,
+  /(?:变成|凑成|凑够|凑满)\s*(?:10|十)/, /(?<![\d.])10\s*(?:个●*)?\s*再?[加减添拿]/,
 ];
 
 /** Whether an explanation goes through 10, as 凑十法 / 破十法 do. */

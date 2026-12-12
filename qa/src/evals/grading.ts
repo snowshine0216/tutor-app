@@ -8,12 +8,13 @@ import type { GradeSubject } from '../../../backend/src/brain/prompts';
 import type { BrainProvider, Effort, ImageInput } from '../../../backend/src/brain/types';
 import type { UsageRow } from '../../../backend/src/usage/ledger';
 import type { CaseRun, EvalTruth, Reading } from './metrics';
+import { budgetProblem, withinBudget } from './budget';
 import { recording, type Recorded } from './replies';
 
 export type EvalCase = { id: string; subject: GradeSubject; truth: EvalTruth; image: () => ImageInput };
 export type Job = { c: EvalCase; repeat: number; effort: Effort; provider: () => BrainProvider };
 export type JobRun = CaseRun & { error?: string };
-type RunInput = { provider: BrainProvider; effort: Effort; c: EvalCase; repeat: number; now: () => Date; replay?: boolean };
+type RunInput = { provider: BrainProvider; effort: Effort; c: EvalCase; repeat: number; now: () => Date; replay?: boolean; budgetCny?: number; spentCny?: number; fx?: number };
 
 // Replay never reads the photo (the real set's photos stay where they are, QD4).
 const NO_PHOTO: ImageInput = { mime: 'image/png', base64: '' };
@@ -30,9 +31,10 @@ export const runCase = async (input: RunInput): Promise<{ run: JobRun; recorded:
     const s = sumSpend(rows);
     return { latencyMs: s.latencyMs, cost: s.cost, currency: rows.length ? s.currency : priceCurrency(provider.model) };
   };
+  const currentCny = () => { const s = spend(); return (input.spentCny ?? 0) + toBoth(s.cost, s.currency === 'CNY' ? 'CNY' : 'USD', input.fx ?? 7.1).cny; };
   const recorded = (): Recorded => ({ ...head, provider: provider.id, calls: rec.calls });
   try {
-    const g = await gradePhoto({ provider: rec.provider, effort, record: (r) => rows.push(r), now },
+    const g = await gradePhoto({ provider: withinBudget(rec.provider, currentCny, input.budgetCny), effort, record: (r) => rows.push(r), now },
       { image: input.replay ? NO_PHOTO : c.image(), subject: c.subject, purpose: 'eval' });
     return { run: { ...head, ok: true, ...spend(), items: readingsOf(g.items) }, recorded: recorded() };
   } catch (e) {
@@ -52,8 +54,9 @@ export const runJobs = async (jobs: readonly Job[], o: RunOptions): Promise<Jobs
     if (o.budgetCny !== undefined && acc.spentCny >= o.budgetCny) {
       return { ...acc, stopped: `stopped at the budget: spent ¥${acc.spentCny.toFixed(4)} of ¥${o.budgetCny}` };
     }
-    const { run, recorded } = await runCase({ provider: job.provider(), effort: job.effort, c: job.c, repeat: job.repeat, now: o.now, replay: o.replay });
-    return { runs: [...acc.runs, run], recorded: [...acc.recorded, recorded], spentCny: acc.spentCny + cnyOf(run, o.fx ?? 7.1) };
+    const { run, recorded } = await runCase({ provider: job.provider(), effort: job.effort, c: job.c, repeat: job.repeat, now: o.now, replay: o.replay, budgetCny: o.budgetCny, spentCny: acc.spentCny, fx: o.fx });
+    const spentCny = acc.spentCny + cnyOf(run, o.fx ?? 7.1);
+    return { runs: [...acc.runs, run], recorded: [...acc.recorded, recorded], spentCny, stopped: budgetProblem(spentCny, o.budgetCny) };
   };
   return jobs.reduce<Promise<JobsResult>>(async (acc, job) => step(await acc, job), Promise.resolve({ runs: [], recorded: [], spentCny: 0 }));
 };

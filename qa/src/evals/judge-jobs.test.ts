@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fakeProvider } from '../../../backend/src/brain/fake';
-import { replayJudge, runJudge } from './judge-jobs';
-import type { LabelItem } from './labels';
+import { judgeReplayNotes, replayJudge, runJudge, type JudgeRecorded } from './judge-jobs';
+import { readSheet, type LabelItem } from './labels';
 
 const items: LabelItem[] = [
   { id: 'p01', kind: 'practice', source: 'a#1', show: 'L1 1+1=□' },
@@ -32,8 +33,29 @@ describe('runJudge: one judge call per item, each reply recorded', () => {
     expect(r.stopped).toMatch(/budget/);
   });
 
+  it('T57 X3-12: replay refuses a different exercise under the same id', async () => {
+    const r = await runJudge(items, () => fakeProvider([reply], 'qwen3.8-flash'), { effort: 'low', now, fx: 7.1 });
+    expect(() => replayJudge([{ ...items[0], show: 'L1 9+9=□' }], r.recorded)).toThrow(/p01.*match/);
+    expect(() => replayJudge([{ ...items[0], kind: 'explain' }], r.recorded)).toThrow(/p01.*match/);
+    expect(() => replayJudge(items, r.recorded.map(({ inputHash: _hash, ...x }) => x))).toThrow(/match/);
+    expect(() => replayJudge(items, r.recorded.map(({ promptHash: _hash, ...x }) => x))).toThrow(/match/);
+  });
+
   it('a replay of the recorded replies gives the same verdicts', async () => {
     const r = await runJudge(items, () => fakeProvider([reply], 'qwen3.8-flash'), { effort: 'low', now, fx: 7.1 });
     expect(replayJudge(items, r.recorded)).toEqual(r.verdicts);
+  });
+});
+
+describe('T57 X3-12: verified historical judge recording', () => {
+  it('replays the original content and reports the changed E3 prompt', () => {
+    const base = new URL('../../evals/practice/', import.meta.url);
+    const sheet = readSheet(readFileSync(new URL('labels.yaml', base), 'utf8'));
+    const recorded = JSON.parse(readFileSync(new URL('judge-live-20261212-220f040-qwen-low.replies.json', base), 'utf8')) as JudgeRecorded[];
+    expect(replayJudge(sheet.items, recorded)).toHaveLength(88);
+    const notes = judgeReplayNotes(sheet.items, recorded);
+    expect(notes).toHaveLength(8);
+    expect(notes.every((note) => note.includes('historical') && note.includes('recorded rubric'))).toBe(true);
+    expect(() => replayJudge([{ ...sheet.items[0], show: 'different exercise' }], recorded)).toThrow(/match/);
   });
 });

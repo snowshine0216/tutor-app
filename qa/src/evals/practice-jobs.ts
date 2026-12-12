@@ -10,6 +10,7 @@ import type { UsageRow } from '../../../backend/src/usage/ledger';
 import { checkExplain, type ExplainSource } from './explain';
 import { checkPractice, type PracticeSource } from './practice';
 import type { CheckedRun } from './practice-report';
+import { budgetProblem, withinBudget } from './budget';
 import { recording, type RecordedCall } from './replies';
 
 export type PracticeJob = { id: string; kind: 'practice'; practice: PracticeSource } | { id: string; kind: 'explain'; explain: ExplainSource };
@@ -27,10 +28,11 @@ const appPath = (job: PracticeJob, d: Parameters<typeof makePractice>[0]) =>
 type Options = { effort: Effort; now: () => Date; fx: number; budgetCny?: number };
 export type PracticeJobsResult = { runs: CheckedRun[]; recorded: PracticeRecorded[]; spentCny: number; stopped?: string };
 
-const runOne = async (job: PracticeJob, provider: BrainProvider, o: Options) => {
+const runOne = async (job: PracticeJob, provider: BrainProvider, o: Options, spentCny: number) => {
   const rec = recording(provider);
   const rows: UsageRow[] = []; // this job's calls, kept here only
-  const error = await appPath(job, { provider: rec.provider, effort: o.effort, record: (r) => rows.push(r), now: o.now })
+  const spent = () => { const s = sumSpend(rows); return spentCny + toBoth(s.cost, rows.length ? s.currency : priceCurrency(provider.model), o.fx).cny; };
+  const error = await appPath(job, { provider: withinBudget(rec.provider, spent, o.budgetCny), effort: o.effort, record: (r) => rows.push(r), now: o.now })
     .then(() => undefined, (e: Error) => e.message);
   const raw = lastText(rec.calls);
   const s = sumSpend(rows);
@@ -48,8 +50,9 @@ export const runPracticeJobs = async (jobs: readonly { job: PracticeJob; provide
     const acc = await accP;
     if (acc.stopped) return acc;
     if (o.budgetCny !== undefined && acc.spentCny >= o.budgetCny) return { ...acc, stopped: `stopped at the budget: spent ¥${acc.spentCny.toFixed(4)} of ¥${o.budgetCny}` };
-    const r = await runOne(job, provider(), o);
-    return { runs: [...acc.runs, r.run], recorded: [...acc.recorded, r.recorded], spentCny: acc.spentCny + r.cny };
+    const r = await runOne(job, provider(), o, acc.spentCny);
+    const spentCny = acc.spentCny + r.cny;
+    return { runs: [...acc.runs, r.run], recorded: [...acc.recorded, r.recorded], spentCny, stopped: budgetProblem(spentCny, o.budgetCny) };
   }, Promise.resolve({ runs: [], recorded: [], spentCny: 0 }));
 
 /** Free: the recorded replies of a live run through today's checks. */

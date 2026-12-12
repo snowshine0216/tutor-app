@@ -1,5 +1,6 @@
 // Pure: what a live grading eval is expected to cost, and whether it may start (docs/SPEC-qa.md Rule 4, QD3).
 import { requireSpend } from '../../../backend/src/safety';
+import type { BrainProvider } from '../../../backend/src/brain/types';
 import { brainCost, toBoth } from '../../../backend/src/usage/cost';
 
 // One grading call, a little above what the Lab measured on her sheets in 2026-12 (Qwen ≈ 2.4k in / 1.8k out,
@@ -29,3 +30,17 @@ export const liveRefusal = (i: LiveInput): string | null => {
     ? `The estimated ¥${i.estimateCny.toFixed(2)} is over the budget of ¥${i.budgetCny}. Raise --budget only after the parent agrees.`
     : null;
 };
+
+/** Checked before every provider request, including the app's parse retry. */
+export const budgetProblem = (spentCny: number, budgetCny?: number): string | undefined =>
+  budgetCny !== undefined && spentCny >= budgetCny
+    ? `stopped at the budget: spent ¥${spentCny.toFixed(4)} of ¥${budgetCny}` : undefined;
+
+export const withinBudget = (provider: BrainProvider, spent: () => number, budgetCny?: number): BrainProvider => ({
+  ...provider,
+  complete: async (req) => {
+    const problem = budgetProblem(spent(), budgetCny);
+    if (problem) throw new Error(problem);
+    return provider.complete(req);
+  },
+});

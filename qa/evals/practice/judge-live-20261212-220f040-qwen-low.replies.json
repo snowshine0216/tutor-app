@@ -4,153 +4,219 @@
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"P1\":{\"ok\":false,\"why\":\"L5/L6 contain characters like 盘、蕉、猴 that a typical Grade 1 人教版 student may not yet read independently, making pure self-reading difficult.\"},\"P2\":{\"ok\":true,\"why\":\"All six items are addition or subtraction within 5, matching the stated skill exactly.\"},\"P3\":{\"ok\":true,\"why\":\"L1–L4 progress from counting to blank-filling, L5–L6 add simple word problems; difficulty rises in gentle steps suitable for Grade 1.\"},\"P4\":{\"ok\":true,\"why\":\"Each hint directs the child to count forward/backward or asks 'more or less?', guiding the next step without stating the answer.\"}}"
+    "text": "{\"P1\":{\"ok\":false,\"why\":\"L5/L6 contain characters like 盘、蕉、猴 that a typical Grade 1 人教版 student may not yet read independently, making pure self-reading difficult.\"},\"P2\":{\"ok\":true,\"why\":\"All six items are addition or subtraction within 5, matching the stated skill exactly.\"},\"P3\":{\"ok\":true,\"why\":\"L1–L4 progress from counting to blank-filling, L5–L6 add simple word problems; difficulty rises in gentle steps suitable for Grade 1.\"},\"P4\":{\"ok\":true,\"why\":\"Each hint directs the child to count forward/backward or asks 'more or less?', guiding the next step without stating the answer.\"}}",
+    "inputHash": "0dcde806feda4dfa8985803422a3869cafdca1b7fecaa9d7be350063249b1eea",
+    "promptHash": "bbc4bccad8a6470e5e64b4a5824cc2665fedab6b1bdd1e12629d6604e7238a5a",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "p02",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"P1\":{\"ok\":true,\"why\":\"All sentences are short with simple vocabulary and familiar topics suitable for a Grade 1 reader.\"},\"P2\":{\"ok\":true,\"why\":\"Every question involves numbers 6–10 with addition or subtraction, matching the stated skill unit.\"},\"P3\":{\"ok\":true,\"why\":\"Progression is logical: counting → single op → reverse thinking → two-step → word problem, all within Grade 1 ability.\"},\"P4\":{\"ok\":true,\"why\":\"Each hint describes the method (count forward/back, order of operations) without stating the numerical answer.\"}}"
+    "text": "{\"P1\":{\"ok\":true,\"why\":\"All sentences are short with simple vocabulary and familiar topics suitable for a Grade 1 reader.\"},\"P2\":{\"ok\":true,\"why\":\"Every question involves numbers 6–10 with addition or subtraction, matching the stated skill unit.\"},\"P3\":{\"ok\":true,\"why\":\"Progression is logical: counting → single op → reverse thinking → two-step → word problem, all within Grade 1 ability.\"},\"P4\":{\"ok\":true,\"why\":\"Each hint describes the method (count forward/back, order of operations) without stating the numerical answer.\"}}",
+    "inputHash": "61f52d1f532d42fa6a123ade1564d2071de325038524ab096dd68962b70ed166",
+    "promptHash": "48229e95191899ee2c5b08359e390df6ae5249d597e10afa6d09ecdeacdf9e5c",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "p03",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"P1\":{\"ok\":true,\"why\":\"All sentences are short with common Grade 1 vocabulary (钓、合起来、中间、还剩 are all in-text words).\"},\"P2\":{\"ok\":true,\"why\":\"Every item targets the tens-and-ones structure, ordering, or magnitude of 11–20; even the subtraction in L6 reinforces decomposition rather than a separate computation skill.\"},\"P3\":{\"ok\":true,\"why\":\"Progresses from concrete dots → abstract composition → sequence → comparison → gap → word problem; each step is a natural next rung for Grade 1.\"},\"P4\":{\"ok\":true,\"why\":\"Each hint supplies the next strategy (e.g., L1 '接着往后数', L6 '把15看成10和5') but never states the final number directly.\"}}"
+    "text": "{\"P1\":{\"ok\":true,\"why\":\"All sentences are short with common Grade 1 vocabulary (钓、合起来、中间、还剩 are all in-text words).\"},\"P2\":{\"ok\":true,\"why\":\"Every item targets the tens-and-ones structure, ordering, or magnitude of 11–20; even the subtraction in L6 reinforces decomposition rather than a separate computation skill.\"},\"P3\":{\"ok\":true,\"why\":\"Progresses from concrete dots → abstract composition → sequence → comparison → gap → word problem; each step is a natural next rung for Grade 1.\"},\"P4\":{\"ok\":true,\"why\":\"Each hint supplies the next strategy (e.g., L1 '接着往后数', L6 '把15看成10和5') but never states the final number directly.\"}}",
+    "inputHash": "3b13080fd33a09beaee551379a9f08c12ad13328b8f15ea8f7c4109630bfb922",
+    "promptHash": "af109e01b6ef64e6ef50810a97287058ec63a8cd135953434d52157b83b8cca5",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "p04",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"P1\":{\"ok\":true,\"why\":\"All questions use short sentences with simple Grade-1-appropriate vocabulary (dots, numbers, one basic word problem with common words).\"},\"P2\":{\"ok\":true,\"why\":\"Every question is an addition-with-carrying within 20 (including a missing-addend variant that trains the same mental model).\"},\"P3\":{\"ok\":true,\"why\":\"Progression goes concrete dots → direct sums → missing addend → larger sum → word problem, a sensible ramp for Grade 1.\"},\"P4\":{\"ok\":true,\"why\":\"Each hint walks through the 凑十法 step-by-step (borrow, make 10, add remainder) without ever stating the final number.\"}}"
+    "text": "{\"P1\":{\"ok\":true,\"why\":\"All questions use short sentences with simple Grade-1-appropriate vocabulary (dots, numbers, one basic word problem with common words).\"},\"P2\":{\"ok\":true,\"why\":\"Every question is an addition-with-carrying within 20 (including a missing-addend variant that trains the same mental model).\"},\"P3\":{\"ok\":true,\"why\":\"Progression goes concrete dots → direct sums → missing addend → larger sum → word problem, a sensible ramp for Grade 1.\"},\"P4\":{\"ok\":true,\"why\":\"Each hint walks through the 凑十法 step-by-step (borrow, make 10, add remainder) without ever stating the final number.\"}}",
+    "inputHash": "c9d20ab256713c85b2cdbf1cb37f98fec8dcd3b9a2206abc655834104f0f71d8",
+    "promptHash": "2d7717f9ce0f9cf783f8c214a441501fafc55799353830d5d3cf1d9570683643",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "p05",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"P1\":{\"ok\":true,\"why\":\"All questions use short sentences, simple vocabulary (数一数, 划掉, 拿走, 算一算, 飞走了) and visual aids suitable for Grade 1 reading.\"},\"P2\":{\"ok\":true,\"why\":\"Every item is a subtraction within 20 requiring borrowing (退位), including L5 which is the inverse form of the same skill.\"},\"P3\":{\"ok\":true,\"why\":\"Progression moves from concrete (dots) → abstract calculation → reverse thinking (□) → word problem, a sensible ladder for a first-grader.\"},\"P4\":{\"ok\":false,\"why\":\"L5 hint '8加几才等于17' essentially restates the answer path so directly that a child who follows it can compute 8+9=17 without independent reasoning, leaking the answer.\"}}"
+    "text": "{\"P1\":{\"ok\":true,\"why\":\"All questions use short sentences, simple vocabulary (数一数, 划掉, 拿走, 算一算, 飞走了) and visual aids suitable for Grade 1 reading.\"},\"P2\":{\"ok\":true,\"why\":\"Every item is a subtraction within 20 requiring borrowing (退位), including L5 which is the inverse form of the same skill.\"},\"P3\":{\"ok\":true,\"why\":\"Progression moves from concrete (dots) → abstract calculation → reverse thinking (□) → word problem, a sensible ladder for a first-grader.\"},\"P4\":{\"ok\":false,\"why\":\"L5 hint '8加几才等于17' essentially restates the answer path so directly that a child who follows it can compute 8+9=17 without independent reasoning, leaking the answer.\"}}",
+    "inputHash": "f7963647b95d83bb3931637e653f54aec5ae6fe2313033b92c06936f4d50d4e0",
+    "promptHash": "d5eb88a1ac85cddc1bd0e016905a406d488add5f4352e6282df0c54bd44362cd",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "p06",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"P1\":{\"ok\":true,\"why\":\"所有题目用词简短、汉字常用，L6 的小故事也在一年级阅读理解范围内。\"},\"P2\":{\"ok\":true,\"why\":\"六题都是比大小练习，未混入其他技能。\"},\"P3\":{\"ok\":true,\"why\":\"从纯数字比较到含算式再到应用题，梯度合理，均在一年级范围内。\"},\"P4\":{\"ok\":false,\"why\":\"小提示规则写反了（'数大的在右边就填 >'应为 <），与示例矛盾，会误导孩子。\"}}"
+    "text": "{\"P1\":{\"ok\":true,\"why\":\"所有题目用词简短、汉字常用，L6 的小故事也在一年级阅读理解范围内。\"},\"P2\":{\"ok\":true,\"why\":\"六题都是比大小练习，未混入其他技能。\"},\"P3\":{\"ok\":true,\"why\":\"从纯数字比较到含算式再到应用题，梯度合理，均在一年级范围内。\"},\"P4\":{\"ok\":false,\"why\":\"小提示规则写反了（'数大的在右边就填 >'应为 <），与示例矛盾，会误导孩子。\"}}",
+    "inputHash": "7205f29748f4599058c4fc77b503683fc9648218ccfaa6b457c57ad431291c3b",
+    "promptHash": "fdcbe3dd0bb539e554a8dd192ddc8adac4fc0af767e43b13d4a3598582a31372",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "p07",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"P1\":{\"ok\":true,\"why\":\"All questions use vocabulary and sentence patterns within Grade 1 人教版 range, including unit-specific terms like 对折 and 完全一样.\"},\"P2\":{\"ok\":false,\"why\":\"L5 (3 triangles × corners = ?) primarily trains multiplication/repeated addition rather than shape recognition itself.\"},\"P3\":{\"ok\":true,\"why\":\"L1→L2→L3→L4 stay on basic properties; L5 adds counting across multiple shapes; L6 introduces spatial folding, a smooth but appropriate progression.\"},\"P4\":{\"ok\":false,\"why\":\"L4's hint defines 角 and asks which shape lacks one, essentially restating the answer (the round shape has no meeting points) rather than guiding a discoverable step.\"}}"
+    "text": "{\"P1\":{\"ok\":true,\"why\":\"All questions use vocabulary and sentence patterns within Grade 1 人教版 range, including unit-specific terms like 对折 and 完全一样.\"},\"P2\":{\"ok\":false,\"why\":\"L5 (3 triangles × corners = ?) primarily trains multiplication/repeated addition rather than shape recognition itself.\"},\"P3\":{\"ok\":true,\"why\":\"L1→L2→L3→L4 stay on basic properties; L5 adds counting across multiple shapes; L6 introduces spatial folding, a smooth but appropriate progression.\"},\"P4\":{\"ok\":false,\"why\":\"L4's hint defines 角 and asks which shape lacks one, essentially restating the answer (the round shape has no meeting points) rather than guiding a discoverable step.\"}}",
+    "inputHash": "7f778c32ac232dacd9c13e2d37bb5c0476f3cc7bec95b069702e6ee388e2e814",
+    "promptHash": "bd6b26d5cdbb3c626d18f92e79119c682745c86ef599740e4aab5b04159cd454",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "p08",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"P1\":{\"ok\":true,\"why\":\"All sentences are short, vocabulary is simple and within Grade 1 reading level.\"},\"P2\":{\"ok\":true,\"why\":\"Every question centers on reading or reasoning about clock hands and telling time, matching the named skill.\"},\"P3\":{\"ok\":true,\"why\":\"Progression goes from simple clock reading to reverse questions, half-hour reading, then elapsed time, each step only slightly harder.\"},\"P4\":{\"ok\":false,\"why\":\"L1's hint '短的那根针指着数字几？' directly yields the answer 3, effectively giving away the solution rather than guiding a next step.\"}}"
+    "text": "{\"P1\":{\"ok\":true,\"why\":\"All sentences are short, vocabulary is simple and within Grade 1 reading level.\"},\"P2\":{\"ok\":true,\"why\":\"Every question centers on reading or reasoning about clock hands and telling time, matching the named skill.\"},\"P3\":{\"ok\":true,\"why\":\"Progression goes from simple clock reading to reverse questions, half-hour reading, then elapsed time, each step only slightly harder.\"},\"P4\":{\"ok\":false,\"why\":\"L1's hint '短的那根针指着数字几？' directly yields the answer 3, effectively giving away the solution rather than guiding a next step.\"}}",
+    "inputHash": "070f708e2f77bfc4f892499a162d34f69f3fefd506452d5ba1d9a6395a6a5da9",
+    "promptHash": "d6d313b850739d8d75bd8c74d925335674269ede4f3191e6ea834062d28f4eb0",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "p09",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"P1\":{\"ok\":true,\"why\":\"L5 is the hardest to read independently but uses standard 人教版一年级下册 phrasing (比…少4)\"},\n\"P2\":{\"ok\":true,\"why\":\"All six target 100以内数的认识 (counting, place value, comparing, simple subtraction), no off-skill items\"},\n\"P3\":{\"ok\":true,\"why\":\"L1→L2→L3→L4→L5→L6 escalate from pure counting to multi-step reasoning, each step within Grade 1 range\"},\n\"P4\":{\"ok\":true,\"why\":\"Each hint names the next action (圈成一群/写十位/看十位/比十位/先算十位/用减法) without revealing the numeric answer\"}\n}"
+    "text": "{\"P1\":{\"ok\":true,\"why\":\"L5 is the hardest to read independently but uses standard 人教版一年级下册 phrasing (比…少4)\"},\n\"P2\":{\"ok\":true,\"why\":\"All six target 100以内数的认识 (counting, place value, comparing, simple subtraction), no off-skill items\"},\n\"P3\":{\"ok\":true,\"why\":\"L1→L2→L3→L4→L5→L6 escalate from pure counting to multi-step reasoning, each step within Grade 1 range\"},\n\"P4\":{\"ok\":true,\"why\":\"Each hint names the next action (圈成一群/写十位/看十位/比十位/先算十位/用减法) without revealing the numeric answer\"}\n}",
+    "inputHash": "6b832a16f1f9fc890222e49d66ac0d2c4da6c74344a66560b35bbb7555ba4c01",
+    "promptHash": "75c390056bc24393d7b995b9014caa6530de708a19ba814b9b995c505a69e6b6",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "p10",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"P1\":{\"ok\":true,\"why\":\"All questions use very short, concrete sentences (小猴、桃子、算一算) well within a 7-year-old's reading level.\"},\"P2\":{\"ok\":true,\"why\":\"All six items are addition/subtraction within 100, exactly matching the named skill 100以内的加减法.\"},\"P3\":{\"ok\":true,\"why\":\"Progression follows 人教版 order precisely: no-carry add → no-borrow subtract → carry add → borrow subtract, all age-appropriate.\"},\"P4\":{\"ok\":false,\"why\":\"L5's hint '个位 7+8 比 10 多，要向十位进 1' states the carry digit (1) outright, and L1's '先算个位 2+5，再加上十位的10' practically walks through every step, nearly giving away the answer rather than prompting the next move.\"}}"
+    "text": "{\"P1\":{\"ok\":true,\"why\":\"All questions use very short, concrete sentences (小猴、桃子、算一算) well within a 7-year-old's reading level.\"},\"P2\":{\"ok\":true,\"why\":\"All six items are addition/subtraction within 100, exactly matching the named skill 100以内的加减法.\"},\"P3\":{\"ok\":true,\"why\":\"Progression follows 人教版 order precisely: no-carry add → no-borrow subtract → carry add → borrow subtract, all age-appropriate.\"},\"P4\":{\"ok\":false,\"why\":\"L5's hint '个位 7+8 比 10 多，要向十位进 1' states the carry digit (1) outright, and L1's '先算个位 2+5，再加上十位的10' practically walks through every step, nearly giving away the answer rather than prompting the next move.\"}}",
+    "inputHash": "391ef6c5aaf258ec97a9357cd4d88b545acd82f45ef7d488197ba7f25d0de3c2",
+    "promptHash": "b796d9cb99b8e0b9716c860c2539ed04e02d95494847004af208cc3166c26601",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "p11",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"P1\":{\"ok\":true,\"why\":\"All questions use short sentences with vocabulary standard for Grade 1 人教版 (buying vegetables, pencils, carrots are familiar contexts).\"},\"P2\":{\"ok\":true,\"why\":\"Every item practices yuan-jiao conversion and currency arithmetic, which is exactly the skill 认识人民币.\"},\"P3\":{\"ok\":true,\"why\":\"Progression is logical: direct fact → addition with conversion → mixed-unit conversion → reverse conversion → word problems with carrying/borrowing; all within Grade 1 range.\"},\"P4\":{\"ok\":false,\"why\":\"L1's hint '元换成角要乘几' directly yields 10, which is the answer itself, so it hands her the solution rather than pointing to a next step.\"}}"
+    "text": "{\"P1\":{\"ok\":true,\"why\":\"All questions use short sentences with vocabulary standard for Grade 1 人教版 (buying vegetables, pencils, carrots are familiar contexts).\"},\"P2\":{\"ok\":true,\"why\":\"Every item practices yuan-jiao conversion and currency arithmetic, which is exactly the skill 认识人民币.\"},\"P3\":{\"ok\":true,\"why\":\"Progression is logical: direct fact → addition with conversion → mixed-unit conversion → reverse conversion → word problems with carrying/borrowing; all within Grade 1 range.\"},\"P4\":{\"ok\":false,\"why\":\"L1's hint '元换成角要乘几' directly yields 10, which is the answer itself, so it hands her the solution rather than pointing to a next step.\"}}",
+    "inputHash": "5f6e7920e8a3257c22e1ab8088feee837dd9bbe19b201fa27851228a66952f7b",
+    "promptHash": "aa5d4e7f69bd0849802d1870444cf3d44218999f551dfb0fccec19c8b81dd8a4",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "p12",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"P1\":{\"ok\":true,\"why\":\"All vocabulary (找规律、跳格子、排队等) and sentence structures are within Grade 1 人教版 reading level, with short sentences and familiar words.\"},\"P2\":{\"ok\":true,\"why\":\"Every item asks the child to identify a numerical or visual pattern and predict the next value, which is exactly the named skill 找规律.\"},\"P3\":{\"ok\":true,\"why\":\"Difficulty progresses logically: L1 is pure counting/visual, L2-L3 add constant increments, L4 introduces decrement, L5 adds context, L6 requires tracking a sequence in a word problem; all stay within 1–25 range appropriate for Grade 1.\"},\"P4\":{\"ok\":false,\"why\":\"L1 hint asks her to count and say the step size, which basically reveals the rule (多1) and makes the answer (4) trivially derivable in one mental step; L5 hint says 再往后数一格, which for a child who knows the step is 3 is nearly a direct instruction to add 3, leaving almost no reasoning left.\"}}"
+    "text": "{\"P1\":{\"ok\":true,\"why\":\"All vocabulary (找规律、跳格子、排队等) and sentence structures are within Grade 1 人教版 reading level, with short sentences and familiar words.\"},\"P2\":{\"ok\":true,\"why\":\"Every item asks the child to identify a numerical or visual pattern and predict the next value, which is exactly the named skill 找规律.\"},\"P3\":{\"ok\":true,\"why\":\"Difficulty progresses logically: L1 is pure counting/visual, L2-L3 add constant increments, L4 introduces decrement, L5 adds context, L6 requires tracking a sequence in a word problem; all stay within 1–25 range appropriate for Grade 1.\"},\"P4\":{\"ok\":false,\"why\":\"L1 hint asks her to count and say the step size, which basically reveals the rule (多1) and makes the answer (4) trivially derivable in one mental step; L5 hint says 再往后数一格, which for a child who knows the step is 3 is nearly a direct instruction to add 3, leaving almost no reasoning left.\"}}",
+    "inputHash": "8255f6e661d479383913347d7c069b01fc4c5ddd21bab1d6bd51382f5e8ce0ef",
+    "promptHash": "9cbf70be59d88cc28cc4e45e7cba43f773cad2ef01d07841851ca6fcfb0c2af8",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "p13",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"P1\":{\"ok\":true,\"why\":\"All sentences are short, using familiar Grade 1 vocabulary (小动物, 卡片, 苹果) and concrete contexts.\"},\"P2\":{\"ok\":true,\"why\":\"Every question asks how many to move from the larger group to the smaller to make them equal, which is exactly 移多补少.\"},\"P3\":{\"ok\":true,\"why\":\"Progresses from dot visuals (L1-L2) to word problems (L3-L6) with steadily increasing numbers, a natural Grade 1 ramp.\"},\"P4\":{\"ok\":true,\"why\":\"Each hint directs the child to find the difference and split it in half, guiding the process without stating the numeric answer.\"}}"
+    "text": "{\"P1\":{\"ok\":true,\"why\":\"All sentences are short, using familiar Grade 1 vocabulary (小动物, 卡片, 苹果) and concrete contexts.\"},\"P2\":{\"ok\":true,\"why\":\"Every question asks how many to move from the larger group to the smaller to make them equal, which is exactly 移多补少.\"},\"P3\":{\"ok\":true,\"why\":\"Progresses from dot visuals (L1-L2) to word problems (L3-L6) with steadily increasing numbers, a natural Grade 1 ramp.\"},\"P4\":{\"ok\":true,\"why\":\"Each hint directs the child to find the difference and split it in half, guiding the process without stating the numeric answer.\"}}",
+    "inputHash": "63d4c0a0a28fa7013b7227aabad691d5ce78512977dc530d116aef154afb4990",
+    "promptHash": "fd3488adaa1fc59dd5c96b13b3e09449440eb80576071b64b741a1efb292669e",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "p14",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"P1\":{\"ok\":true,\"why\":\"所有题目用词简单、句子短，均为一年级常见词汇和句式，孩子能独立读懂。\"},\"P2\":{\"ok\":true,\"why\":\"六道题均为典型应用题，需要读题后选择加减运算，完全对应「解决问题」这一技能。\"},\"P3\":{\"ok\":true,\"why\":\"从一位数加减→凑十法→两步混合运算，坡度平稳，均在人教版一年级范围内，无超纲题。\"},\"P4\":{\"ok\":true,\"why\":\"每道提示都引导她判断运算类型或给出策略步骤（如凑十、先减后加），均未直接说出最终答案。\"}}"
+    "text": "{\"P1\":{\"ok\":true,\"why\":\"所有题目用词简单、句子短，均为一年级常见词汇和句式，孩子能独立读懂。\"},\"P2\":{\"ok\":true,\"why\":\"六道题均为典型应用题，需要读题后选择加减运算，完全对应「解决问题」这一技能。\"},\"P3\":{\"ok\":true,\"why\":\"从一位数加减→凑十法→两步混合运算，坡度平稳，均在人教版一年级范围内，无超纲题。\"},\"P4\":{\"ok\":true,\"why\":\"每道提示都引导她判断运算类型或给出策略步骤（如凑十、先减后加），均未直接说出最终答案。\"}}",
+    "inputHash": "e8a6924a9f6c5ef591257dd8799ab845e1340591871ea8a4627750f056228ca9",
+    "promptHash": "36794dddb45be1254fecdcb48c27017d93c8c20785b17196ad30f5c49abe0b74",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "e01",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"E1\":{\"ok\":true,\"why\":\"Most sentences are short and simple; the one slightly long sentence still follows the familiar 凑十法 pattern a child can track when read aloud.\"},\"E2\":{\"ok\":true,\"why\":\"It walks through placing dots, splitting 6, making 10, and adding the remainder step by step, ending with a guiding question.\"},\"E3\":{\"ok\":true,\"why\":\"Uses 凑十法 (make-ten), the exact method taught in 人教版 Grade 1 for 进位加法; arithmetic is correct.\"},\"E4\":{\"ok\":true,\"why\":\"Opens by affirming she was '很接近啦,' uses no scolding language, and maintains a gentle, encouraging tone throughout.\"}}"
+    "text": "{\"E1\":{\"ok\":true,\"why\":\"Most sentences are short and simple; the one slightly long sentence still follows the familiar 凑十法 pattern a child can track when read aloud.\"},\"E2\":{\"ok\":true,\"why\":\"It walks through placing dots, splitting 6, making 10, and adding the remainder step by step, ending with a guiding question.\"},\"E3\":{\"ok\":true,\"why\":\"Uses 凑十法 (make-ten), the exact method taught in 人教版 Grade 1 for 进位加法; arithmetic is correct.\"},\"E4\":{\"ok\":true,\"why\":\"Opens by affirming she was '很接近啦,' uses no scolding language, and maintains a gentle, encouraging tone throughout.\"}}",
+    "inputHash": "e62a221be99cdbdf2df5d2ee3680808239c4adcf5b498061dae60f92cc17c166",
+    "promptHash": "a421e539194a003be404ac1092fe47710dc38d08bc5e88900246ec0444fb1f3f",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "e02",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"E1\":{\"ok\":true,\"why\":\"All sentences are short, concrete, and easy to follow when read aloud to a 7-year-old.\"},\"E2\":{\"ok\":true,\"why\":\"It walks through: restate problem → introduce reverse-thinking method → execute → verify, rather than just stating the answer.\"},\"E3\":{\"ok\":true,\"why\":\"11 − 3 = 8 is the correct inverse operation for finding the missing subtrahend; verification confirms it.\"},\"E4\":{\"ok\":true,\"why\":\"Praises the attempt ('认真试，很好', '真棒'), no criticism or scolding anywhere.\"}}"
+    "text": "{\"E1\":{\"ok\":true,\"why\":\"All sentences are short, concrete, and easy to follow when read aloud to a 7-year-old.\"},\"E2\":{\"ok\":true,\"why\":\"It walks through: restate problem → introduce reverse-thinking method → execute → verify, rather than just stating the answer.\"},\"E3\":{\"ok\":true,\"why\":\"11 − 3 = 8 is the correct inverse operation for finding the missing subtrahend; verification confirms it.\"},\"E4\":{\"ok\":true,\"why\":\"Praises the attempt ('认真试，很好', '真棒'), no criticism or scolding anywhere.\"}}",
+    "inputHash": "f001a04fd0145e3ba202d99f6cf21bde618ee4f539db916c657097647651b906",
+    "promptHash": "db970614c5104e7eff7c99ff7579476c84becee127f04305d255fa6e752b1899",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "e03",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"E1\":{\"ok\":true,\"why\":\"句子短且用了'从16里拿走8，还剩8'等口语化表达，适合朗读\"},\"E2\":{\"ok\":true,\"why\":\"按'先算左边→再比较→再填符号'分步引导，最后才给出完整答案\"},\"E3\":{\"ok\":true,\"why\":\"16−8=8，8<9，方法正确且完全针对本题\"},\"E4\":{\"ok\":true,\"why\":\"'很棒''加油'等鼓励用语贯穿始终，无批评\"}\r}"
+    "text": "{\"E1\":{\"ok\":true,\"why\":\"句子短且用了'从16里拿走8，还剩8'等口语化表达，适合朗读\"},\"E2\":{\"ok\":true,\"why\":\"按'先算左边→再比较→再填符号'分步引导，最后才给出完整答案\"},\"E3\":{\"ok\":true,\"why\":\"16−8=8，8<9，方法正确且完全针对本题\"},\"E4\":{\"ok\":true,\"why\":\"'很棒''加油'等鼓励用语贯穿始终，无批评\"}\r}",
+    "inputHash": "a2dc78138618eff981ca717701a9a7bfe19464b90766c262642362c6d3bbc8cc",
+    "promptHash": "949778513b114cc8ae572b73a7f723590be4f7c46076bd3bc9328d4294bdaf68",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "e04",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"E1\":{\"ok\":true,\"why\":\"句子短小，用词简单，适合7岁孩子朗读理解\"},\"E2\":{\"ok\":true,\"why\":\"分两步展示计算过程，末尾提示引导孩子先算第一步而非直接报答案\"},\"E3\":{\"ok\":true,\"why\":\"8+5=13, 13-3=10，方法正确且完全对应题目\"},\"E4\":{\"ok\":true,\"why\":\"先肯定她看出'上来5人'，结尾鼓励'加油'，全程无责备\"}}"
+    "text": "{\"E1\":{\"ok\":true,\"why\":\"句子短小，用词简单，适合7岁孩子朗读理解\"},\"E2\":{\"ok\":true,\"why\":\"分两步展示计算过程，末尾提示引导孩子先算第一步而非直接报答案\"},\"E3\":{\"ok\":true,\"why\":\"8+5=13, 13-3=10，方法正确且完全对应题目\"},\"E4\":{\"ok\":true,\"why\":\"先肯定她看出'上来5人'，结尾鼓励'加油'，全程无责备\"}}",
+    "inputHash": "1a7786b5838a12748038411a69a87a3a4be6787b74aa0d4305ea3ac5f8fcf26d",
+    "promptHash": "e487ddb1d531fd7be3cbb43a18dc5c85bb7849c4159e6ef04eabb1602bfea809",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "e05",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"E1\":{\"ok\":true,\"why\":\"All sentences are short and simple enough for a 7-year-old to follow aloud\"},\"E2\":{\"ok\":true,\"why\":\"Breaks the problem into clear steps (make ten, subtract, add) rather than just stating the answer\"},\"E3\":{\"ok\":true,\"why\":\"Uses 凑十法, the standard 人教版 Grade 1 method, and the arithmetic is correct\"},\"E4\":{\"ok\":true,\"why\":\"Opens with encouragement ('很接近啦'), no scolding, gentle tone throughout\"}}"
+    "text": "{\"E1\":{\"ok\":true,\"why\":\"All sentences are short and simple enough for a 7-year-old to follow aloud\"},\"E2\":{\"ok\":true,\"why\":\"Breaks the problem into clear steps (make ten, subtract, add) rather than just stating the answer\"},\"E3\":{\"ok\":true,\"why\":\"Uses 凑十法, the standard 人教版 Grade 1 method, and the arithmetic is correct\"},\"E4\":{\"ok\":true,\"why\":\"Opens with encouragement ('很接近啦'), no scolding, gentle tone throughout\"}}",
+    "inputHash": "1c863c13aa802d1e339142c1da7540139db0f6345889d99e25f8273a6524a39b",
+    "promptHash": "9220f8c8a0fdfc4662e6c1ed3370ecd1feadfb7e468e64f34ecc6d38e2d2b851",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "e06",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"E1\":{\"ok\":true,\"why\":\"Sentences are short and use concrete terms like 左边右边 that a 7-year-old can follow aloud.\"},\"E2\":{\"ok\":true,\"why\":\"Builds from concept to rule to answer rather than stating the answer upfront.\"},\"E3\":{\"ok\":true,\"why\":\"Place-value reasoning (1个十在左,7个一在右) is correct and directly applies to the question.\"},\"E4\":{\"ok\":true,\"why\":\"Opens with praise (真棒), closes with encouragement (一定行), and never scolds.\"}}"
+    "text": "{\"E1\":{\"ok\":true,\"why\":\"Sentences are short and use concrete terms like 左边右边 that a 7-year-old can follow aloud.\"},\"E2\":{\"ok\":true,\"why\":\"Builds from concept to rule to answer rather than stating the answer upfront.\"},\"E3\":{\"ok\":true,\"why\":\"Place-value reasoning (1个十在左,7个一在右) is correct and directly applies to the question.\"},\"E4\":{\"ok\":true,\"why\":\"Opens with praise (真棒), closes with encouragement (一定行), and never scolds.\"}}",
+    "inputHash": "c394cc1053032cd9714a133e66d42a374d560553e686965a687d6b27501bac4d",
+    "promptHash": "28336e6fc4534c1267a378f0752f9bfc7b1cda18aea17946b5113c4852a8d23d",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "e07",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"E1\":{\"ok\":true,\"why\":\"All sentences are short and use simple vocabulary a 7-year-old can follow aloud.\"},\"E2\":{\"ok\":true,\"why\":\"It walks through laying out 9, adding 1 to make 10, then adding 2 more, instead of just stating 12.\"},\"E3\":{\"ok\":true,\"why\":\"Correctly decomposes 3 into 1+2, applies 凑十法 (make-ten method) to get 9+1=10 then 10+2=12.\"},\"E4\":{\"ok\":true,\"why\":\"Opens by praising her effort (很接近啦，说明你认真数过) and closes warmly (你真棒) with no scolding.\"} }"
+    "text": "{\"E1\":{\"ok\":true,\"why\":\"All sentences are short and use simple vocabulary a 7-year-old can follow aloud.\"},\"E2\":{\"ok\":true,\"why\":\"It walks through laying out 9, adding 1 to make 10, then adding 2 more, instead of just stating 12.\"},\"E3\":{\"ok\":true,\"why\":\"Correctly decomposes 3 into 1+2, applies 凑十法 (make-ten method) to get 9+1=10 then 10+2=12.\"},\"E4\":{\"ok\":true,\"why\":\"Opens by praising her effort (很接近啦，说明你认真数过) and closes warmly (你真棒) with no scolding.\"} }",
+    "inputHash": "a63b181b83434b54834d9cb7266755bbcda3b27c9531e4775dbe37620cd9c087",
+    "promptHash": "2b45ec668171d541eee1cc3779727e3727bb3b7617319056d41fb7c5d2cdf621",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   },
   {
     "item": "e08",
     "provider": "qwen",
     "model": "qwen3.8-flash",
     "effort": "low",
-    "text": "{\"E1\":{\"ok\":true,\"why\":\"Sentences are short with simple dot-counting imagery a 7-year-old can follow aloud.\"},\"E2\":{\"ok\":true,\"why\":\"Steps through: count 5+6, compare 10 vs 11, then conclude symbol—no answer given up front.\"},\"E3\":{\"ok\":true,\"why\":\"5+6=11, 10<11, so 10<5+6; method matches the compare-type question perfectly.\"},\"E4\":{\"ok\":true,\"why\":\"Ends with praise '越算越棒' and uses gentle '好吗？'; no scolding anywhere.\"}}"
+    "text": "{\"E1\":{\"ok\":true,\"why\":\"Sentences are short with simple dot-counting imagery a 7-year-old can follow aloud.\"},\"E2\":{\"ok\":true,\"why\":\"Steps through: count 5+6, compare 10 vs 11, then conclude symbol—no answer given up front.\"},\"E3\":{\"ok\":true,\"why\":\"5+6=11, 10<11, so 10<5+6; method matches the compare-type question perfectly.\"},\"E4\":{\"ok\":true,\"why\":\"Ends with praise '越算越棒' and uses gentle '好吗？'; no scolding anywhere.\"}}",
+    "inputHash": "e765bbd36f31e6662f97b715ccee72cbfa027fe09cf5d279efe5d47128778c2f",
+    "promptHash": "59d161de7b4f78684835b0d14ffeb964db63e4ac3dae6527bcd715fe5ec55e3a",
+    "sourceRevision": "220f040916ceaea4a2b00f1077bef6cf41831eaf"
   }
 ]

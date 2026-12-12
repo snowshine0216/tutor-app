@@ -83,6 +83,16 @@ describe('runJobs: one job after another, stopping at the budget', () => {
   const pricey = (): BrainProvider => fakeProvider([exactReply(S03)]);
   const jobs: Job[] = [0, 1, 2].map((repeat) => ({ c: caseOf(S03), repeat, effort: 'low', provider: pricey }));
 
+  it('T57 X3-2: an unreadable reply cannot start a paid retry after reaching the budget', async () => {
+    const p = fakeProvider(['not json', exactReply(S03)]);
+    const out = await runJobs([{ c: caseOf(S03), repeat: 0, effort: 'low', provider: () => p }], { now: NOW, budgetCny: 1e-9, fx: 7.1 });
+    expect(p.calls).toHaveLength(1);
+    expect(out.runs[0]).toMatchObject({ ok: false, error: expect.stringContaining('budget') });
+    expect(out.recorded[0].calls).toHaveLength(1);
+    expect(out.spentCny).toBeGreaterThan(0);
+    expect(out.stopped).toMatch(/budget/);
+  });
+
   it('runs every job when no budget is set (replay)', async () => {
     const out = await runJobs(jobs, { now: NOW });
     expect(out.runs.map((r) => r.repeat)).toEqual([0, 1, 2]);

@@ -33,6 +33,15 @@ describe('runPracticeJobs: the app\'s own practice and explain path, each reply 
     expect(r.runs[0].findings.map((f) => f.check)).toEqual(['unparsed']);
   });
 
+  it.each([PRACTICE, EXPLAIN])('T57 X3-2: no retry after the $kind reply reaches the budget', async (job) => {
+    const p = fakeProvider(['not json', job.kind === 'practice' ? SET : EXPLAINED]);
+    const r = await runPracticeJobs([{ job, provider: () => p }], { effort: 'low', now, fx: 7.1, budgetCny: 1e-9 });
+    expect(p.calls).toHaveLength(1);
+    expect(r.recorded[0].calls).toHaveLength(1);
+    expect(r.runs[0].error).toMatch(/budget/);
+    expect(r.stopped).toMatch(/budget/);
+  });
+
   it('stops at the budget before the next call', async () => {
     const jobs = [PRACTICE, PRACTICE].map((job) => ({ job, provider: () => fakeProvider([SET]) }));
     const r = await runPracticeJobs(jobs, { effort: 'low', now, fx: 7.1, budgetCny: 0.000001 });

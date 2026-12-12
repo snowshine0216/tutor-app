@@ -22,8 +22,8 @@ const label = (it: Obj) => `item ${String(it.n)}${typeof it.part === 'string' ? 
 
 /** The calculator's mark for her answer, or null when it cannot judge (no computable check). */
 export const calculatorMark = (it: { answer: string; check?: Check }): Mark | null => {
-  if (it.answer.trim() === '') return 'blank';
   const c = it.check;
+  if (it.answer.trim() === '') return c?.kind === 'equation' || truthOf(c) !== null ? 'blank' : null;
   if (c?.kind === 'equation') {
     const ok = equationTrue(it.answer);
     return ok === null ? null : ok ? 'right' : 'wrong';

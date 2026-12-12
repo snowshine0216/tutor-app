@@ -64,6 +64,10 @@ describe('truthErrors: a math mark must agree with the calculator (the generator
     expect(truthErrors(withItem(0, { check: { kind: 'arith', expr: '8+' } }))).toEqual(['item 1: the calculator cannot compute its check']);
   });
 
+  it.each([{ kind: 'arith', expr: '8+' }, { kind: 'compare', left: '9', right: '6+' }, { kind: 'none' }])('T57 X3-15: a blank still needs a computable check (%j)', (check) => {
+    expect(truthErrors(withItem(3, { check }))).toEqual(['item 5: the calculator cannot compute its check']);
+  });
+
   it('leaves 语文 marks to the case author (no calculator)', () => {
     const chinese = { ...good, case: 's06-pinyin', image: 's06-pinyin.png', subject: 'chinese', tags: ['pinyin'], skipped: [],
       items: [{ n: 1, question: '给“大”注音', answer: 'dā', mark: 'wrong' }] };

@@ -4,7 +4,7 @@
 // The judge is the other model family than the one that wrote the items. Live needs ALLOW_SPEND=1 and an estimate
 // within --budget (default ¥1). Results go to qa/runs/ (git-ignored).
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import { loadConfig } from '../../../backend/src/config';
@@ -14,12 +14,12 @@ import { DEFAULT_SETTINGS } from '../../../backend/src/settings/schema';
 import { runDirName } from '../report';
 import { estimateCny, liveRefusal } from './budget';
 import { agreement, judgeFamily } from './judge';
-import { replayJudge, runJudge, type JudgeRecorded } from './judge-jobs';
+import { judgeReplayNotes, replayJudge, runJudge, type JudgeRecorded } from './judge-jobs';
 import { parseJudgeArgs } from './judge-args';
 import { judgeMarkdown } from './judge-report';
 import { labelItems, readLabels, readSheet, renderSheet } from './labels';
 import { fromCaller, LABELS, LIVE_PRACTICE } from './paths';
-import { freeName } from './plan';
+import { reserveRunDir } from './run-directory';
 import type { PracticeRecorded } from './practice-jobs';
 
 const git = (...a: string[]) => spawnSync('git', a, { encoding: 'utf8' }).stdout.trim();
@@ -53,7 +53,7 @@ const judge = async () => {
     if (mode === 'replay') {
       if (!v.from) return stop('Replay needs --from qa/runs/<judge run>/replies.json (a live judge run writes it).');
       const recorded = JSON.parse(readFileSync(fromCaller(v.from), 'utf8')) as JudgeRecorded[];
-      return { verdicts: replayJudge(sheet.items, recorded), recorded: undefined, spentCny: 0, notes: [] as string[], judge: recorded[0]?.model ?? judgeId };
+      return { verdicts: replayJudge(sheet.items, recorded), recorded: undefined, spentCny: 0, notes: judgeReplayNotes(sheet.items, recorded), judge: recorded[0]?.model ?? judgeId };
     }
     const model = BRAIN_MODELS.find((m) => m.id === judgeId)?.model ?? judgeId;
     const estimate = estimateCny([{ model, calls: sheet.items.length }], { fx: FX, at: new Date() });
@@ -65,12 +65,14 @@ const judge = async () => {
     const r = await runJudge(sheet.items, () => pick.provider, { effort: 'low', now: () => new Date(), fx: FX, budgetCny });
     return { verdicts: r.verdicts, recorded: r.recorded, spentCny: r.spentCny, notes: [...r.errors.map((e) => `error: ${e}`), ...(r.stopped ? [r.stopped] : [])], judge: model };
   })();
-  const ag = agreement(readLabels(text), out.verdicts);
+  const measured = agreement(readLabels(text), out.verdicts);
+  const ag = mode === 'replay' && out.notes.length
+    ? { ...measured, usable: false, blockers: [...measured.blockers, 'historical judge prompts differ from the current rubric; replay is report-only'] }
+    : measured;
   const sha = git('rev-parse', 'HEAD');
   const at = new Date().toISOString();
   const runs = join(root, 'qa', 'runs');
-  const dir = join(runs, freeName(`${runDirName(at, sha)}-eval-judge-${mode}`, (n) => existsSync(join(runs, n))));
-  mkdirSync(dir, { recursive: true });
+  const dir = reserveRunDir(runs, `${runDirName(at, sha)}-eval-judge-${mode}`);
   writeFileSync(join(dir, 'judge.json'), `${JSON.stringify({ mode, sha, at, judge: out.judge, spentCny: out.spentCny, verdicts: out.verdicts, agreement: ag, notes: out.notes }, null, 2)}\n`);
   if (out.recorded) writeFileSync(join(dir, 'replies.json'), `${JSON.stringify(out.recorded, null, 2)}\n`);
   const md = judgeMarkdown({ mode, sha: sha.slice(0, 7), at, judge: out.judge, spentCny: out.spentCny, verdicts: out.verdicts, agreement: ag, notes: out.notes });

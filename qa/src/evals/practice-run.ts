@@ -3,7 +3,7 @@
 // replies. Live asks the practice model for every skill and explains the synthetic sheets' wrong answers; it needs
 // ALLOW_SPEND=1 on the command line and an estimate within --budget, and stops at the budget.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import { SKILLS } from '@tutor/shared';
@@ -15,7 +15,7 @@ import type { BrainProvider, BrainProviderId } from '../../../backend/src/brain/
 import { runDirName } from '../report';
 import { estimateCny, liveRefusal } from './budget';
 import { loadSynthetic, openLab } from './cases';
-import { freeName } from './plan';
+import { reserveRunDir } from './run-directory';
 import { fromCaller } from './paths';
 import { parsePracticeArgs, type PracticeArgs } from './practice-args';
 import { appCases, skillCases, syntheticExplainCases, type UsageMetaRow } from './practice-cases';
@@ -81,8 +81,7 @@ export const runPractice = async (argv: readonly string[]) => {
   const at = new Date().toISOString();
   const out = a.mode === 'live' ? await live(a) : a.set === 'real' ? replayReal(a) : replayFrom(a);
   const runs = join(root, 'qa', 'runs');
-  const dir = join(runs, freeName(`${runDirName(at, sha)}-eval-practice-${a.set}-${a.mode}`, (n) => existsSync(join(runs, n))));
-  mkdirSync(dir, { recursive: true });
+  const dir = reserveRunDir(runs, `${runDirName(at, sha)}-eval-practice-${a.set}-${a.mode}`);
   const dirty = git('status', '--porcelain') !== '';
   writeFileSync(join(dir, 'eval.json'), `${JSON.stringify({ suite: 'practice', set: a.set, mode: a.mode, sha, dirty, at, spentCny: out.spentCny, summaries: summarize(out.runs), runs: out.runs, notes: out.notes }, null, 2)}\n`);
   if (out.recorded) writeFileSync(join(dir, 'replies.json'), `${JSON.stringify(out.recorded, null, 2)}\n`);
