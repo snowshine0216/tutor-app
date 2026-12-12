@@ -85,7 +85,7 @@ does catch it, because vitest keeps the module cached. Check it by applying the 
 ## Verifying the verifier (docs/SPEC-qa.md Rule 3.6)
 
 ```
-npm run verify:selftest                         # ≈ 12 min: every seeded bug must make verify fail at the right step
+npm run verify:selftest                         # ≈ 15 min: every seeded bug must make verify fail at the right step
 npm run verify:selftest -- --only compare-flip  # one seed (≈ 2.5 min)
 ```
 

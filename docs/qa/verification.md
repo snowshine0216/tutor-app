@@ -345,3 +345,9 @@ Result: 5 of 5 caught. `explain-twice`, `test-live-data` and `unmapped-route` ea
 the first form was still caught, but only by the e2e step (J3 times out after 60 s), never by C4. Proposal: widen C4
 to any call of a `PAGES` entry or a component-named value with no arguments in `web/src/*.tsx`, and add that seed as
 a sixth. This changes a check, so the decision belongs to the parent.
+
+**T56b (parent said yes, 2026-12-12).** C4 now flags any no-argument call of a component-named value or a
+capitalised map entry (`Page()`, `PAGES[path]()`, `Page?.()`) anywhere in `web/src/*.tsx`, not only inside
+`element={…}`. Hooks (`useTutor()`), methods (`w.hideCharacter()`), constructors (`new Date()`) and calls with
+arguments stay allowed; the current tree has no finding. The sixth seed `pagefor-inline` is now caught by checks
+naming C4, where before it passed checks (the T56 one-off run above).

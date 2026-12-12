@@ -1,0 +1,16 @@
+# bug: pageFor itself calls the page as a function, the same R1 bug inside the helper (T56b: C4 used to miss it)
+# step: checks
+# expect: C4 web/src/App.tsx
+diff --git a/web/src/App.tsx b/web/src/App.tsx
+index e8ad5b6..8b23687 100644
+--- a/web/src/App.tsx
++++ b/web/src/App.tsx
+@@ -27,7 +27,7 @@ const ParentNav = () => (
+ // Render pages as components, never call them as functions (their hooks must not run inside App).
+ const pageFor = (path: string, title: string) => {
+   const Page = PAGES[path];
+-  return Page ? <Page /> : <Placeholder title={title} />;
++  return Page ? Page() : <Placeholder title={title} />;
+ };
+ 
+ export const App = () => {

@@ -18,6 +18,18 @@ describe('C4 pageCallCheck: pages render as components', () => {
   it('allows element={<Page />} and lowercase helpers like pageFor()', () => {
     expect(pageCallCheck.run([f('web/src/App.tsx', 'element={pageFor(t.path, t.zh)}', 'element={<Check />}', '{items.map((x) => <Row key={x} />)}')])).toEqual([]);
   });
+  it('T56b: flags a page called inside a helper like pageFor, outside any element={…}', () => {
+    const inHelper = f('web/src/App.tsx', 'const pageFor = (path: string, title: string) => {', '  const Page = PAGES[path];', '  return Page ? Page() : <Placeholder title={title} />;', '};');
+    expect(at(pageCallCheck.run([inHelper]))).toEqual(['web/src/App.tsx:3']);
+  });
+  it('T56b: flags optional calls of a page: PAGES[path]?.() and Page?.()', () => {
+    const optional = f('web/src/App.tsx', '  return PAGES[path]?.() ?? <Placeholder title={title} />;', '  const el = Page?.();');
+    expect(at(pageCallCheck.run([optional]))).toEqual(['web/src/App.tsx:1', 'web/src/App.tsx:2']);
+  });
+  it('T56b: allows hooks, methods, constructors and calls with arguments', () => {
+    const fine = f('web/src/a.tsx', 'const tutor = useTutor();', 'w.hideCharacter();', 'const d = new Date();', 'x.Foo();', 'const s = String(n);', 'cleanups[i]();');
+    expect(pageCallCheck.run([fine])).toEqual([]);
+  });
 });
 
 describe('C8 commentCheck: no comments that rationalize a workaround', () => {

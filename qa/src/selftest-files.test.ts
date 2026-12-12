@@ -12,8 +12,8 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const files = readdirSync(DIR).filter((f) => f.endsWith('.patch')).sort();
 
 describe('qa/selftest/*.patch', () => {
-  it('seeds the five bugs the spec names (Rule 3.6, T56)', () => {
-    expect(files).toEqual(['compare-flip.patch', 'explain-twice.patch', 'pagefor-revert.patch', 'test-live-data.patch', 'unmapped-route.patch']);
+  it('seeds the five bugs the spec names (Rule 3.6, T56) and the pageFor variant C4 used to miss (T56b)', () => {
+    expect(files).toEqual(['compare-flip.patch', 'explain-twice.patch', 'pagefor-inline.patch', 'pagefor-revert.patch', 'test-live-data.patch', 'unmapped-route.patch']);
   });
 
   it.each(files)('%s has a header verify:selftest can judge', (f) => {
