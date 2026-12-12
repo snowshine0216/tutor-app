@@ -2,58 +2,77 @@
 // anything private (review-codex.ts), and run `codex exec` with the brief in an empty temp folder, so the reply comes
 // from the prompt alone. Writes qa/reviews/<branch>-codex.md (or --out). --prompt-only prints the prompt instead, for
 // the fresh-context Claude reviewer.
+// T54 Codex review: renames are split (#1), paths are read raw (-z, #5) and literal (#8), every git output is complete
+// (#7), the task entries come from the reviewed head (#9), the final prompt is screened (#3), --out is no symlink (#10).
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { tasksIn } from './merge';
-import { buildPrompt, isSentToReviewer, parseReviewArgs, refusals, reviewDocument, reviewFileName, section, taskBlock } from './review-codex';
+import {
+  buildPrompt, checked, isSentToReviewer, parseReviewArgs, promptRefusals, refusals, reviewDocument, reviewFileName, section, taskBlock,
+} from './review-codex';
 import { latestReport } from './task-verdict';
 
-const args = parseReviewArgs(process.argv.slice(2));
-if (!args.ok) { console.error(args.error); process.exit(2); }
-
-const run = (cmd: string, argv: string[], opts: { cwd?: string; input?: string } = {}) =>
-  spawnSync(cmd, argv, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, ...opts });
-const gitRaw = (...a: string[]) => run('git', a, { cwd: root });
-const git = (...a: string[]) => gitRaw(...a).stdout.trim();
-const root = run('git', ['rev-parse', '--show-toplevel']).stdout.trim();
 const die = (msg: string, code = 1): never => { console.error(msg); process.exit(code); };
+const args = parseReviewArgs(process.argv.slice(2));
+if (!args.ok) die(args.error, 2);
+const opts = args.ok ? args : die('unreachable');
+
+const run = (cmd: string, argv: string[], cwd?: string) => spawnSync(cmd, argv, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+const root = run('git', ['rev-parse', '--show-toplevel']).stdout.trim() || die('not inside a git repository');
+const GIT = ['-c', 'core.quotePath=false', '--literal-pathspecs'];
+const gitRaw = (...a: string[]) => run('git', [...GIT, ...a], root);
+const git = (...a: string[]) => { try { return checked(gitRaw(...a), `git ${a[0]}`); } catch (e) { return die((e as Error).message); } };
+const zList = (text: string) => text.split('\0').filter(Boolean);
 
 const sha = (ref: string) => { const r = gitRaw('rev-parse', '--verify', '--quiet', `${ref}^{commit}`); return r.status === 0 ? r.stdout.trim() : die(`not a commit: ${ref}`, 2); };
-const baseSha = sha(args.base);
-const headSha = sha(args.head);
+const baseSha = sha(opts.base);
+const headSha = sha(opts.head);
 const range = `${baseSha}...${headSha}`;
-const DIFF = ['diff', '--no-color', '--no-ext-diff', '--no-textconv', range];
+const DIFF = ['diff', '--no-renames', '--no-color', '--no-ext-diff', '--no-textconv', range];
 
-const paths = git('diff', '--name-only', range).split('\n').filter(Boolean);
-if (paths.length === 0) die(`nothing to review: ${args.base}...${args.head} changes no file`);
-const refused = refusals(paths, gitRaw(...DIFF).stdout);
+// --out is checked before anything is sent: inside qa/reviews/ on disk too, and never a symlink (#10).
+const out = opts.out ?? reviewFileName(git('rev-parse', '--abbrev-ref', 'HEAD').trim());
+const outPath = join(root, out);
+mkdirSync(dirname(outPath), { recursive: true });
+const isLink = (p: string) => { try { return lstatSync(p).isSymbolicLink(); } catch { return false; } };
+if (isLink(outPath)) die(`${out} is a symlink; review:codex writes only a plain file inside qa/reviews/`, 2);
+if (!realpathSync(dirname(outPath)).startsWith(join(realpathSync(root), 'qa', 'reviews'))) die(`${out} resolves outside qa/reviews/ (a symlinked folder)`, 2);
+
+const paths = zList(git('diff', '--no-renames', '--name-only', '-z', range));
+if (paths.length === 0) die(`nothing to review: ${opts.base}...${opts.head} changes no file`);
+const refused = refusals(paths, git(...DIFF));
 if (refused.length) die(`review:codex REFUSED, nothing was sent:\n${refused.map((r) => `- ${r}`).join('\n')}`);
 
 const sent = paths.filter(isSentToReviewer);
 const withheld = paths.filter((p) => !isSentToReviewer(p));
-const diff = sent.length ? gitRaw(...DIFF, '--', ...sent).stdout : '';
+const diff = sent.length ? git(...DIFF, '--', ...sent) : '';
 
-const atHead = (p: string) => { const r = gitRaw('show', `${headSha}:${p}`); return r.status === 0 ? r.stdout : undefined; };
+const atRef = (ref: string, p: string) => { const r = gitRaw('show', `${ref}:${p}`); return r.status === 0 ? r.stdout : undefined; };
 const messages = git('log', '--format=%B%x1e', `${baseSha}..${headSha}`).split('\x1e').map((m) => m.trim()).filter(Boolean);
 const tasks = tasksIn(messages);
-const todos = readdirSync(join(root, 'tasks')).filter((f) => f.endsWith('.md')).map((f) => atHead(`tasks/${f}`) ?? '');
+const todos = zList(git('ls-tree', '-z', '--name-only', headSha, 'tasks/')).filter((f) => f.endsWith('.md')).map((f) => atRef(headSha, f) ?? '');
 const acs = tasks.flatMap((t) => todos.map((todo) => taskBlock(todo, t)).find(Boolean) ?? []);
-const evidence = tasks.flatMap((t) => { const text = atHead(`qa/evidence/${t}.yaml`); return text ? [{ task: t, text }] : []; });
-const rules = section(atHead('CLAUDE.md') ?? '', 'Non-negotiables')?.replace(/^## /, '### ') ?? 'CLAUDE.md has no Non-negotiables section at this commit.';
+const evidence = tasks.flatMap((t) => { const text = atRef(headSha, `qa/evidence/${t}.yaml`); return text ? [{ task: t, text }] : []; });
+const claude = atRef(headSha, 'CLAUDE.md') ?? '';
+const rules = ['Non-negotiables', 'Rules and enforcers'].flatMap((t) => section(claude, t)?.replace(/^## /, '### ') ?? []).join('\n\n')
+  || 'CLAUDE.md has no Non-negotiables or Rules and enforcers section at this commit.';
 
 const r = latestReport(root);
 const report = !r ? 'No verify report.'
   : `npm run verify ${r.ok ? 'PASS' : 'FAIL'} at ${r.sha}${r.dirty ? ' (dirty tree)' : ''}${r.sha === headSha ? '' : ` (not the reviewed head ${headSha})`}`;
 
-const brief = readFileSync(join(root, 'qa', 'prompts', 'review.md'), 'utf8');
-const rangeText = `${args.base}...${args.head} = ${baseSha.slice(0, 7)}...${headSha.slice(0, 7)}, ${messages.length} commits, ${paths.length} files`;
+// The brief as committed at HEAD: an uncommitted edit is neither reviewed nor sent.
+const brief = atRef('HEAD', 'qa/prompts/review.md') ?? die('qa/prompts/review.md is not committed at HEAD');
+const rangeText = `${opts.base}...${opts.head} = ${baseSha.slice(0, 7)}...${headSha.slice(0, 7)}, ${messages.length} commits, ${paths.length} files`;
 const prompt = buildPrompt({ brief, range: rangeText, rules, acs, evidence, report, diff, withheld });
+const last = promptRefusals(prompt);
+if (last.length) die(`review:codex REFUSED, nothing was sent:\n${last.map((x) => `- ${x}`).join('\n')}`);
 const promptKb = Math.ceil(Buffer.byteLength(prompt) / 1024);
-if (promptKb > args.maxKb) die(`the prompt is ${promptKb} KB, over --max-kb ${args.maxKb}: review a narrower range (a task's commits) or raise --max-kb`);
-if (args.promptOnly) { process.stdout.write(prompt); process.exit(0); }
+if (promptKb > opts.maxKb) die(`the prompt is ${promptKb} KB, over --max-kb ${opts.maxKb}: review a narrower range (a task's commits) or raise --max-kb`);
+if (opts.promptOnly) { process.stdout.write(prompt); process.exit(0); }
 
 // `codex` on PATH can be a broken npm shim; CODEX_BIN, then PATH, then the standalone install.
 const codex = [process.env.CODEX_BIN, 'codex', join(homedir(), '.local', 'bin', 'codex')]
@@ -62,19 +81,21 @@ const codex = [process.env.CODEX_BIN, 'codex', join(homedir(), '.local', 'bin', 
 const tool = run(codex, ['--version']).stdout.trim();
 
 const work = mkdtempSync(join(tmpdir(), 'review-codex-'));
-const last = join(work, 'reply.md');
+const replyFile = join(work, 'reply.md');
 console.error(`review:codex: ${rangeText}, prompt ${promptKb} KB, ${withheld.length} withheld; running ${tool} in an empty folder…`);
-const res = spawnSync(codex, ['exec', '--skip-git-repo-check', '--ephemeral', '-s', 'read-only', '-C', work, '-o', last, '-'],
+const res = spawnSync(codex, ['exec', '--skip-git-repo-check', '--ephemeral', '-s', 'read-only', '-C', work, '-o', replyFile, '-'],
   { input: prompt, encoding: 'utf8', stdio: ['pipe', 'ignore', 'inherit'], timeout: 45 * 60 * 1000 });
-const reply = res.status === 0 ? (() => { try { return readFileSync(last, 'utf8'); } catch { return ''; } })() : '';
+const reply = res.status === 0 ? (() => { try { return readFileSync(replyFile, 'utf8'); } catch { return ''; } })() : '';
 rmSync(work, { recursive: true, force: true });
 if (res.status !== 0) die(`codex exec failed (exit ${res.status ?? res.signal}); nothing saved`);
 
-const out = args.out ?? reviewFileName(git('rev-parse', '--abbrev-ref', 'HEAD'));
-const doc = reviewDocument({
-  range: rangeText, branch: git('rev-parse', '--abbrev-ref', 'HEAD'), tool, at: new Date().toISOString(),
-  briefSha: createHash('sha256').update(brief).digest('hex').slice(0, 12), tasks, promptKb, withheld: withheld.length, reply,
-});
-mkdirSync(dirname(join(root, out)), { recursive: true });
-writeFileSync(join(root, out), doc);
+const doc = (() => {
+  try {
+    return reviewDocument({
+      range: rangeText, branch: git('rev-parse', '--abbrev-ref', 'HEAD').trim(), tool, at: new Date().toISOString(),
+      briefSha: createHash('sha256').update(brief).digest('hex').slice(0, 12), tasks, promptKb, withheld: withheld.length, reply,
+    });
+  } catch (e) { return die((e as Error).message); }
+})();
+writeFileSync(outPath, doc);
 console.log(`review:codex: saved ${out}`);

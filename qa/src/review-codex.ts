@@ -10,28 +10,46 @@ const pathRefusal = (p: string): string | null => {
   return isEnvFile(p) ? `${p}: .env holds the keys. ${PRIVACY}` : null;
 };
 
-// Changed lines (added or removed) with the file they belong to; headers are not content.
-const changedLines = (diff: string): { path: string; text: string }[] => {
-  const out: { path: string; text: string }[] = [];
+// Every line of the diff with the file it belongs to: context lines are sent too (T54 Codex review #2). A header whose
+// path cannot be read gives '', which no rule treats as synthetic.
+const fileLines = (diff: string): { path: string; text: string }[] => {
   let path = '';
-  for (const line of diff.split('\n')) {
-    const head = line.match(/^diff --git a\/(.+?) b\//);
-    if (head) { path = head[1]; continue; }
-    if (/^(\+\+\+|---) /.test(line)) continue;
-    if (line.startsWith('+') || line.startsWith('-')) out.push({ path, text: line.slice(1) });
-  }
-  return out;
+  return diff.split('\n').map((text) => {
+    const head = text.match(/^diff --git "?a\/(.+?)"? "?b\//);
+    if (head) path = head[1];
+    return { path, text };
+  });
 };
 
-/** Every reason the range may not go to Codex; empty means it may. paths: every path the range changes. */
+const BINARY = /^Binary files (?:"?a\/.+?"?|\/dev\/null) and (?:"?b\/(.+?)"?|\/dev\/null) differ$/;
+const NUL = '\u0000';
+
+/** Every reason the range may not go to Codex; empty means it may. paths: every path the range changes (renames split). */
 export const refusals = (paths: readonly string[], diff: string): string[] => {
-  const lines = changedLines(diff);
+  const lines = fileLines(diff);
   return [
     ...paths.flatMap((p) => { const r = pathRefusal(p); return r ? [r] : []; }),
     ...(/^GIT binary patch$/m.test(diff) ? [`the diff carries binary bytes (GIT binary patch). ${PRIVACY}`] : []),
+    ...(diff.includes(NUL) ? [`the diff carries a NUL byte (binary content shown as text). ${PRIVACY}`] : []),
+    ...lines.filter((l) => BINARY.test(l.text) && !isSyntheticPath(l.path)).map((l) => `${l.path || '(unreadable path)'}: a binary file outside the synthetic folders may be a photo. ${PRIVACY}`),
     ...lines.filter((l) => PASTED_IMAGE.test(l.text)).map((l) => `${l.path}: a pasted image (data:image base64). ${PRIVACY}`),
     ...lines.filter((l) => KEY_VALUE.test(l.text)).map((l) => `${l.path}: a line that looks like a real key. Keys live only in .env.`),
   ];
+};
+
+/** The last screen, over exactly what is sent: the brief, rules, task entries, evidence and diff (T54 Codex review #3). */
+export const promptRefusals = (prompt: string): string[] =>
+  prompt.split('\n').flatMap((text, k) => {
+    if (text.includes(NUL)) return [`line ${k + 1} of the prompt: a NUL byte. ${PRIVACY}`];
+    if (PASTED_IMAGE.test(text)) return [`line ${k + 1} of the prompt: a pasted image (data:image base64). ${PRIVACY}`];
+    return KEY_VALUE.test(text) ? [`line ${k + 1} of the prompt: a line that looks like a real key. Keys live only in .env.`] : [];
+  });
+
+/** stdout of a finished command, or a throw: a cut-off output (ENOBUFS, a signal) must never be screened as if whole (#7). */
+export const checked = (r: { status: number | null; stdout: string; stderr?: string; error?: Error }, what: string): string => {
+  if (r.error) throw new Error(`${what} failed: ${r.error.message}`);
+  if (r.status !== 0) throw new Error(`${what} failed (exit ${r.status}): ${(r.stderr ?? '').trim()}`);
+  return r.stdout;
 };
 
 // Recorded data (model replies, real-set baselines, the parent's labels, captured logs) and lockfiles are not code:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPrompt, isSentToReviewer, parseReviewArgs, refusals, reviewDocument, reviewFileName, section, taskBlock } from './review-codex';
+import { buildPrompt, checked, isSentToReviewer, parseReviewArgs, promptRefusals, refusals, reviewDocument, reviewFileName, section, taskBlock } from './review-codex';
 
 const fileDiff = (path: string, added: string[] = ['const x = 1;']) =>
   [`diff --git a/${path} b/${path}`, `--- a/${path}`, `+++ b/${path}`, '@@ -0,0 +1 @@', ...added.map((l) => `+${l}`)].join('\n');
@@ -143,5 +143,46 @@ describe('reviewDocument: the saved review says what was reviewed and by what', 
 
   it('refuses to save an empty reply as a review', () => {
     expect(() => reviewDocument({ range: 'a...b', branch: 'b', tool: 't', at: 'x', briefSha: 'y', tasks: [], promptKb: 1, withheld: 0, reply: '  \n' })).toThrow(/empty/);
+  });
+});
+
+describe('T54 Codex review: what the first refusals missed', () => {
+  const key = `sk-proj-${'Ab3_'.repeat(8)}`;
+  const context = ['diff --git a/c.ts b/c.ts', '--- a/c.ts', '+++ b/c.ts', '@@ -1,2 +1,2 @@', ` const k = "${key}";`, '-const a = 1;', '+const a = 2;'].join('\n');
+
+  it('#2: a key in an unchanged context line is refused too, since the context is sent', () => {
+    expect(refusals(['c.ts'], context)).toEqual([expect.stringContaining('c.ts')]);
+  });
+
+  it('#4: a project-format key in JSON and a data URI whose subtype has a digit are refused', () => {
+    expect(refusals(['a.json'], fileDiff('a.json', [`  "OPENAI_API_${'KEY'}": "${key}",`]))).toHaveLength(1);
+    expect(refusals(['a.json'], fileDiff('a.json', [`  "DEEPSEEK_API_${'KEY'}": "${'x9'.repeat(10)}",`]))).toHaveLength(1);
+    expect(refusals(['x.ts'], fileDiff('x.ts', [`"data:image/jp2;base64,${'A'.repeat(120)}"`]))).toHaveLength(1);
+  });
+
+  it('#6: a binary file outside the synthetic folders is refused; a synthetic one is not', () => {
+    expect(refusals(['blob.bin'], 'diff --git a/blob.bin b/blob.bin\nBinary files a/blob.bin and b/blob.bin differ')).toEqual([expect.stringContaining('blob.bin')]);
+    expect(refusals(['blob.bin'], 'diff --git a/blob.bin b/blob.bin\nBinary files /dev/null and b/blob.bin differ')).toHaveLength(1);
+    expect(refusals(['qa/fixtures/images/a.png'], 'diff --git a/qa/fixtures/images/a.png b/qa/fixtures/images/a.png\nBinary files /dev/null and b/qa/fixtures/images/a.png differ')).toEqual([]);
+  });
+
+  it('#6: a NUL byte anywhere in the text is refused', () => {
+    expect(refusals(['t.txt'], fileDiff('t.txt', ['a\u0000b']))).toEqual([expect.stringContaining('NUL')]);
+  });
+
+  it('#3: promptRefusals scans every line of what is sent (brief, rules, evidence, diff)', () => {
+    expect(promptRefusals('# brief\nok\n')).toEqual([]);
+    expect(promptRefusals(`# brief\n## Evidence\nnote: ${key}\n`)).toEqual([expect.stringContaining('line 3')]);
+    expect(promptRefusals(`x data:image/png;base64,${'Q'.repeat(150)}`)).toHaveLength(1);
+    expect(promptRefusals('a\u0000')).toHaveLength(1);
+  });
+});
+
+describe('checked: a git output is screened only when git finished (T54 Codex review #7)', () => {
+  it('returns stdout of a clean exit and throws on an error, a non-zero exit or a signal', () => {
+    expect(checked({ status: 0, stdout: 'ok' }, 'git diff')).toBe('ok');
+    expect(() => checked({ status: null, stdout: 'partial', error: Object.assign(new Error('spawnSync git ENOBUFS'), { code: 'ENOBUFS' }) }, 'git diff')).toThrow(/ENOBUFS/);
+    expect(() => checked({ status: 128, stdout: '', stderr: 'bad revision' }, 'git diff')).toThrow(/exit 128\): bad revision/);
+    expect(() => checked({ status: null, stdout: 'partial' }, 'git diff')).toThrow(/exit null/);
   });
 });

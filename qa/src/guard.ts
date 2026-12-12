@@ -37,7 +37,7 @@ export type StagedFinding = { rule: string; path?: string; reason: string };
 
 const SYNTHETIC_DIRS = ['qa/fixtures/', 'qa/evals/grading/synthetic/'];
 export const MEDIA = /\.(png|jpe?g|heic|heif|webp|avif|gif|bmp|tiff?|pdf|wav|aiff?|mp3|m4a|aac|ogg|opus|flac|mp4|m4v|mov|webm|3gp)$/i;
-export const PASTED_IMAGE = /data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/]{100,}/i;
+export const PASTED_IMAGE = /data:image\/[a-z0-9+.-]+;base64,[A-Za-z0-9+/]{100,}/i;
 export const isSyntheticPath = (p: string) => SYNTHETIC_DIRS.some((d) => p.startsWith(d));
 // QD16: the generator of each synthetic folder is fixed here, so a MANIFEST cannot name a different one.
 const GENERATORS: Readonly<Record<string, string>> = {
@@ -55,7 +55,8 @@ export const manifestEntries = (m: unknown): Record<string, string> => {
 export const DATA_FILE = /\.(sqlite|db)(-wal|-shm|-journal)?$/i;
 export const isEnvFile = (p: string) => { const name = p.split('/').pop() ?? ''; return /^\.env(\..+)?$/.test(name) && name !== '.env.example'; };
 const GATE_FILE = (p: string) => p.startsWith('qa/evals/baselines/') || p === 'qa/src/evals/gates.ts';
-export const KEY_VALUE = /\bsk-[A-Za-z0-9]{20,}|(API_KEY|TOKEN|SECRET)\s*[=:]\s*['"]?[A-Za-z0-9_-]{16,}/;
+// T54 Codex review #4: project-format keys (sk-proj-…) and quoted JSON names ("X_API_KEY": "…") count too.
+export const KEY_VALUE = /\bsk-[A-Za-z0-9_-]{20,}|(API_KEY|TOKEN|SECRET)['"]?\s*[=:]\s*['"]?[A-Za-z0-9_-]{16,}/;
 const LEDGER_ROW = /^\|\s*(R\d+)\s*\|/;
 const rowId = (line: Line) => line.text.match(LEDGER_ROW)?.[1];
 // A row whose id comes back in the same file was edited in place; C5 still checks its enforcer (review #6).
