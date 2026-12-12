@@ -1,4 +1,4 @@
-import { givesAnswer, type Entry, type PracticeItem, type Subject } from '@tutor/shared';
+import { exampleTrue, givesAnswer, type Tip, type Entry, type PracticeItem, type Subject } from '@tutor/shared';
 import type { BrainDeps } from './call';
 import { makePractice } from './practice';
 import type { Mistake } from './prompts';
@@ -10,16 +10,36 @@ export type WorksheetOptions = {
 };
 export type FrontMatter = { title: string; body: string };
 const labelOf = (entry: Entry) => entry.topic.split('\n')[0].slice(0, 80);
-const safeMethod = (entry: Entry, items: readonly PracticeItem[]) => entry.note.split(/[。！？\n]/)
-  .filter(line => line.trim() && !/[=＝]/.test(line) && !items.some(item => givesAnswer(line, item.answer, `${item.q_zh} ${item.q_en}`)))
-  .join('。').slice(0, 600);
+const excerpt = (text: string, items: readonly PracticeItem[], example = false) => {
+  const parts = [...new Set(text.split(/[。！？\n]/).map(line => line.trim()).filter(Boolean))];
+  return parts.filter(line => example ? exampleTrue(line) : !/[=＝]/.test(line)
+    && !items.some(item => givesAnswer(line, item.answer, `${item.q_zh} ${item.q_en}`)))
+    .slice(0, 3).join('。').slice(0, 180);
+};
 
-export const worksheetIntro = (entries: readonly Entry[], options: WorksheetOptions, items: readonly PracticeItem[] = []): FrontMatter[] => [
-  ...(options.includeSummary ? [{ title: '知识点总结', body: entries.map(k => [k.topic,
-    options.useMethods && safeMethod(k, items), options.usePitfalls && k.pitfalls ? `提醒：${k.pitfalls}` : ''].filter(Boolean).join('\n')).join('\n\n') }] : []),
-  ...(options.includeHints ? [{ title: '解题方法提示', body: entries.map(k => `${labelOf(k)}：${safeMethod(k, items) || '先找出已知条件，再想一想这个知识点的解题步骤。'}`).join('\n\n') }] : []),
-  ...(options.includeExamples ? entries.filter(k => k.note.trim()).map(k => ({ title: `示例讲解 · ${labelOf(k)}`, body: k.note })) : []),
-];
+export const worksheetIntro = (entries: readonly Entry[], options: WorksheetOptions, items: readonly PracticeItem[] = [],
+  tips = new Map<number, Tip | null>()): FrontMatter[] => {
+  const summary = entries.map(k => {
+    const pitfall = options.usePitfalls && excerpt(k.pitfalls, items);
+    return [labelOf(k), excerpt(tips.get(k.id)?.zh ?? '', items), pitfall && '提醒：' + pitfall].filter(Boolean).join('\n');
+  });
+  const hints = entries.map(k => {
+    const method = options.useMethods !== false && excerpt(k.note, items);
+    const hint = items.find(it => it.knowledgeId === k.id)?.hint_zh;
+    const fallback = excerpt(hint ?? '', items) || '先找出已知条件，再想一想解题步骤。';
+    return labelOf(k) + '：' + (method || fallback);
+  });
+  const examples = entries.flatMap(k => {
+    const source = tips.get(k.id)?.examples.join('。') || (options.useMethods !== false ? k.note : '');
+    const body = excerpt(source, items, true);
+    return body ? [{ title: '示例讲解 · ' + labelOf(k), body }] : [];
+  });
+  return [
+    ...(options.includeSummary ? [{ title: '知识点总结', body: summary.join('\n\n') }] : []),
+    ...(options.includeHints ? [{ title: '解题方法提示', body: hints.join('\n\n') }] : []),
+    ...(options.includeExamples ? examples : []),
+  ];
+};
 
 export const makeWorksheet = async (deps: BrainDeps, entries: readonly Entry[], options: WorksheetOptions,
   mistakes: readonly (Mistake & { knowledgeId?: number })[]) => {
@@ -38,5 +58,5 @@ export const makeWorksheet = async (deps: BrainDeps, entries: readonly Entry[], 
   }
   const items = batches.flatMap(({ set, entry }) => set.items.map(item => ({ ...item, knowledgeId: entry.id, topic: labelOf(entry) })));
   return { ...batches[0].set, skill: entries.length === 1 ? labelOf(entries[0]) : '知识库综合练习', items, tip: null,
-    intro: worksheetIntro(entries, options, items) };
+    intro: worksheetIntro(entries, options, items, new Map(batches.map(b => [b.entry.id, b.set.tip]))) };
 };

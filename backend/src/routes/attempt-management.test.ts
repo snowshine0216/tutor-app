@@ -46,3 +46,18 @@ it('renaming duplicated homework preserves its identity without resurfacing the 
   expect(db.prepare('SELECT count(*) AS n FROM attempts').get()).toMatchObject({ n: 2 });
   await app.close(); db.close();
 });
+
+it('rechecks comparisons on edited answers and rejects partial bulk deletions', async () => {
+  const { app, db } = await setup();
+  try {
+    const patch = (correct: string) => app.inject({ method: 'PATCH', url: '/api/attempts/new', payload:
+      { ...base, day: '2026-11-30', question: '9 ○ 6+4', student: '<', correct, right: true } });
+    expect((await patch('>')).statusCode).toBe(400);
+    expect((await patch('<')).statusCode).toBe(200);
+    const remove = (ids: string[]) => app.inject({ method: 'POST', url: '/api/attempts/delete', payload: { ids } });
+    expect((await remove(['new', 'missing'])).statusCode).toBe(404);
+    expect((await app.inject('/api/attempts')).json().total).toBe(1);
+    expect((await remove(['new'])).json()).toEqual({ deleted: 1 });
+    expect((await patch('<')).statusCode).toBe(404);
+  } finally { await app.close(); db.close(); }
+});

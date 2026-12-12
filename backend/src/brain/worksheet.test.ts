@@ -60,3 +60,11 @@ it('keeps topic-specific hint methods while dropping equations and leaked answer
   expect(hints[0].body).not.toContain('答案是7');
   expect(hints[0].body).not.toContain('3+4=7');
 });
+it('keeps the introduction short, deduplicates pasted methods and respects excluded methods', () => {
+  const long = { ...entries[0], topic: '相差\n' + '复习'.repeat(800), note: '摆小球。'.repeat(500), pitfalls: '算反了。'.repeat(100) };
+  const intro = worksheetIntro([long], { subject: 'math', includeSummary: true, usePitfalls: true, includeHints: true, useMethods: false });
+  expect(intro[0].body.length).toBeLessThan(400);
+  expect(intro[1].body).not.toContain('摆小球');
+  const example = worksheetIntro([long], { subject: 'math', includeExamples: true });
+  expect(example[0].body).toBe('摆小球');
+});
