@@ -9,6 +9,7 @@
     "verify": "tsx src/verify.ts",
     "verify:checks": "tsx src/checks/run.ts",
     "verify:done": "tsx src/done.ts",
+    "verify:selftest": "tsx src/selftest-cli.ts",
     "evidence:log": "tsx src/capture.ts",
     "merge:safe": "tsx src/merge-safe.ts",
     "qa:serve": "tsx e2e/server.ts",

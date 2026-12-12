@@ -266,6 +266,9 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
   - Seeded bug patches applied in a temp worktree (revert `pageFor`, flip ">", double the explain call, test writes to `backend/data`, unmapped route); each must make `verify` fail, naming the right check.
   - Accept: every seeded bug caught (api).
   - Files: `qa/selftest/*.patch`, `qa/src/selftest.ts`.
+- [ ] **T56b C4 sees a page called inside pageFor** (S, proposed 2026-12-12, needs the parent)
+  - T56 found that `return Page ? Page() : …` in `pageFor` and `PAGES[path]?.()` pass C4; only J3's 60 s timeout catches them.
+  - Accept: C4 flags both forms with no new finding on the current tree (unit); a sixth seed `pagefor-inline` is caught by checks naming C4 (api).
 - [ ] **T57 Dogfood review of the whole branch** (S)
   - Fresh-context reviewer + Codex on `origin/main...HEAD`; each finding fixed test-first or rejected with a reason.
   - Accept: review table in `docs/qa/verification.md` (review).

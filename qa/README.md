@@ -81,3 +81,18 @@ allow-list into `.stryker-tmp/` and never copies `.env`, the child's data folder
 `qa/runs/mutation/*.json` (git-ignored). A survivor is either a missing test (add one) or an equivalent mutant (list
 it in `docs/qa/verification.md`). A static mutant (a value built when the module loads) can survive a test that
 does catch it, because vitest keeps the module cached. Check it by applying the mutant by hand.
+
+## Verifying the verifier (docs/SPEC-qa.md Rule 3.6)
+
+```
+npm run verify:selftest                         # ≈ 12 min: every seeded bug must make verify fail at the right step
+npm run verify:selftest -- --only compare-flip  # one seed (≈ 2.5 min)
+```
+
+Each `selftest/<name>.patch` seeds one known bug. Its header gives the bug (`# bug:`), the verify step that must
+fail (`# step:`) and the text that step's output must contain (`# expect:`, one or more). For each seed the script
+makes a throwaway git worktree at HEAD, clones `node_modules` into it, applies the patch and runs the whole
+`npm run verify` there. The seed counts as caught only if that step failed and named every expected text. A failure
+somewhere else counts as escaped. The seeded runs never see `.env` or `ALLOW_SPEND`. Their reports are kept in
+`runs/selftest/<run>/`. A seed that no longer applies fails `src/selftest-files.test.ts` in normal verify, so it
+gets refreshed before it silently stops testing anything.

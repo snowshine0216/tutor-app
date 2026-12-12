@@ -323,3 +323,25 @@ the cache artifact above. That is a task of its own on the guard's table tests.
 named in parentheses on the task's `Accept:` lines needs an AC of that kind, and a task with no todo entry is a
 problem. The 29 existing evidence files all pass. Nine todo entries written mid-flight (T42d, T51b, T52d, T53a–e,
 T55a) have no `Accept:` line and so promise nothing to reconcile: new tasks should keep writing one.
+
+## T56 (2026-12-12): verify:selftest, five seeded bugs
+
+`npm run verify:selftest` applies each `qa/selftest/*.patch` in a throwaway worktree at HEAD and runs the whole
+`npm run verify` there (≈ 2.5 min a seed). A seed is caught only if the step its header names failed and named the
+expected text.
+
+| Seed | Bug | Must fail at, naming | Also failed |
+|---|---|---|---|
+| pagefor-revert | the D13 line back: `PAGES[t.path]()` in the Route element (R1) | checks: `C4 web/src/App.tsx` | e2e (J3 times out) |
+| compare-flip | `truthOf` says ">" for "<" | test: `verify.test.ts > truthOf > compare: 9 ○ 6+4 is <` | mutate, e2e |
+| explain-twice | n in the explain key, so confirming a reading pays for a second explain (R11) | test: `exKey ignores n` | — |
+| test-live-data | a route test built from `loadConfig({})` (R2) | checks: `C3 backend/src/routes/explain.test.ts` | — |
+| unmapped-route | `GET /api/explain/count` that no journey or map entry names | checks: `C6 … is not in the verification map` | — |
+
+Result: 5 of 5 caught. `explain-twice`, `test-live-data` and `unmapped-route` each have a single line of defence.
+
+**Blind spot found (proposed T56b).** The same bug written inside `pageFor` (`return Page ? Page() : …`) or as
+`PAGES[path]?.()` passes C4: its pattern only looks inside `element={…}` or at a bare `{ Page() }`. A one-off seed of
+the first form was still caught, but only by the e2e step (J3 times out after 60 s), never by C4. Proposal: widen C4
+to any call of a `PAGES` entry or a component-named value with no arguments in `web/src/*.tsx`, and add that seed as
+a sixth. This changes a check, so the decision belongs to the parent.
