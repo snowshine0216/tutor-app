@@ -3,14 +3,14 @@
 // keeps the step names, and each step is scored on its own. sheet-5 is scripted to 4 / 5 = 80% (one 答 misread), the
 // same as J8's sheet, so the shared 准确率汇总 stays at 80% whichever journey runs first; scored by number alone it was 2 / 5.
 import { expect, test } from '@playwright/test';
+import { addedFixtures, labFixtureIds, removeFixtures } from '../lab-cleanup';
 import { consoleErrors, MAC, pickPhoto, step } from './steps';
 
 test.use(MAC);
 
-test.afterEach(async ({ request }) => {
-  const { fixtures } = (await (await request.get('/api/lab/fixtures')).json()) as { fixtures: { id: string }[] };
-  await Promise.all(fixtures.map((f) => request.delete(`/api/lab/fixtures/${encodeURIComponent(f.id)}`)));
-});
+let before: string[] = [];
+test.beforeEach(async ({ request }) => { before = await labFixtureIds(request); });
+test.afterEach(async ({ request }) => removeFixtures(request, addedFixtures(before, await labFixtureIds(request))));
 
 test('J10 lab word problems: each step has its own row, standard answer and mark', async ({ page, request }, info) => {
   const errors = consoleErrors(page);

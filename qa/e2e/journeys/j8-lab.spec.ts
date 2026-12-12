@@ -2,15 +2,15 @@
 // a photo → two models read it side by side → the parent saves what she really wrote as the standard answer →
 // 用所选模型再测 → accuracy per model (the scripted readers misread 7 + 6 as 12, so 4 / 5 = 80%).
 import { expect, test } from '@playwright/test';
+import { addedFixtures, labFixtureIds, removeFixtures } from '../lab-cleanup';
 import { consoleErrors, MAC, pickPhoto, step } from './steps';
 
 test.use(MAC);
 
 // Remove the standard answers this journey saved, so it can run again on the same server (P2 review #11).
-test.afterEach(async ({ request }) => {
-  const { fixtures } = (await (await request.get('/api/lab/fixtures')).json()) as { fixtures: { id: string }[] };
-  await Promise.all(fixtures.map((f) => request.delete(`/api/lab/fixtures/${encodeURIComponent(f.id)}`)));
-});
+let before: string[] = [];
+test.beforeEach(async ({ request }) => { before = await labFixtureIds(request); });
+test.afterEach(async ({ request }) => removeFixtures(request, addedFixtures(before, await labFixtureIds(request))));
 
 test('J8 lab: compare two models on a photo, save the standard answer, re-run it and see the accuracy', async ({ page }, info) => {
   const errors = consoleErrors(page);
