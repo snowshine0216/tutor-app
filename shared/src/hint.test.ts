@@ -90,3 +90,16 @@ describe('T57 X3-10/C3-3: the answer has the same meaning in other hint spelling
     ['看看 ●● 和 ●●● 哪组多？', '2', '●● 与 ●●● 比一比'],
   ])('keeps useful guidance %s', (hint, answer, question) => expect(givesAnswer(hint, answer, question)).toBe(false));
 });
+
+describe('T57: grouping instructions from the stored practice set', () => {
+  it.each([
+    '先用●一对一对地比一比，多出来的要怎么分？',
+    '先算小明比小红多几个？多出来的要分成两份，一份是几？',
+  ])('keeps a prompt about how to group objects: %s', (hint) => {
+    expect(givesAnswer(hint, '1')).toBe(false);
+  });
+  it('still catches an explicit quantity of one, in words or dots', () => {
+    expect(givesAnswer('答案是一份。', '1')).toBe(true);
+    expect(givesAnswer('还剩 ●。', '1')).toBe(true);
+  });
+});

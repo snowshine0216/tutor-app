@@ -33,8 +33,10 @@ const signGiven = (text: string, a: string, question: string) => {
 // Full-width digits and signs (８, ＋) are the same characters to her (P3 review #11).
 const nfkc = (s: string) => s.normalize('NFKC');
 // Keep idioms such as 一共/比一比 and words such as 两边 intact. They do not name a numeric quantity.
-const numericText = (s: string) => s.replace(/[零〇一二两三四五六七八九十百]+/g, (word, at: number) => {
-  const after = s.slice(at + word.length);
+// “一对一对” describes pairing and “一份是几” asks about a share. Neither states its size.
+const quantities = (s: string) => s.replace(/(?:用●)?一对一对/g, '成对').replace(/一份(?=是几|有几|是多少)/g, '每份');
+const numericText = (s: string) => quantities(s).replace(/[零〇一二两三四五六七八九十百]+/g, (word, at: number, text: string) => {
+  const after = text.slice(at + word.length);
   if (word.length === 1 && /^[起样边共些般定直下看想试遍比数]/.test(after)) return word;
   return String(chineseToNum(word));
 });
