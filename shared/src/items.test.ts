@@ -46,4 +46,16 @@ describe('pairItems: each expected item with the reading it is scored against', 
     expect(pairItems(label, readings).map((p) => p.reading?.a)).toEqual(['13', '12']);
     expect(pairItems([label[0], { n: 1, question: 'other', a: 'x' }], [readings[0]]).map((p) => p.reading?.a)).toEqual(['13', undefined]);
   });
+
+  it('T57 (X3-8): repeated unnamed numbers on a sheet with named steps still pair in order when their text was read differently', () => {
+    const label = [
+      { n: 1, part: '算式', question: '小明有 5 个', a: '5+3=8' }, { n: 1, part: '答', question: '小明有 5 个', a: '8' },
+      { n: 2, question: '9 - 4 =', a: '5' }, { n: 2, question: '6 + 7 =', a: '13' },
+    ];
+    const readings = [
+      { n: 1, part: '算式', question: '小明有 5 个', a: '5+3=8' }, { n: 1, part: '答', question: '小明有 5 个', a: '8' },
+      { n: 2, question: '9 - 1 =', a: '5' }, { n: 2, question: '8 + 7 =', a: '13' },
+    ];
+    expect(pairItems(label, readings).map((p) => p.reading?.a)).toEqual(['5+3=8', '8', '5', '13']);
+  });
 });

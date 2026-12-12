@@ -26,7 +26,8 @@ const withOrdinal = (keys: readonly (string | undefined)[]) =>
  */
 export const pairItems = <E extends Numbered, R extends Numbered>(expected: readonly E[], readings: readonly R[]) => {
   const byPart = expected.some((e) => e.part);
-  const numberKeys = (xs: readonly Numbered[]) => (byPart ? xs.map((x, i) => `${numberOf(x, i)}|${x.part ?? ''}`) : itemKeys(xs));
+  // With named steps, a number and step plus its order: two unnamed blanks numbered 2 stay two keys (T57 X3-8).
+  const numberKeys = (xs: readonly Numbered[]): string[] => (byPart ? withOrdinal(xs.map((x, i) => `${numberOf(x, i)}|${x.part ?? ''}`)) as string[] : itemKeys(xs));
   const textKeys = (xs: readonly Numbered[]) => withOrdinal(xs.map((x) => (textOf(x.question) ? `${textOf(x.question)}|${byPart ? x.part ?? '' : ''}` : undefined)));
   const index = (keys: readonly (string | undefined)[]) => new Map(keys.flatMap((k, i) => (k === undefined ? [] : [[k, i] as const])));
   const [byText, byNumber] = [index(textKeys(readings)), index(numberKeys(readings))];
