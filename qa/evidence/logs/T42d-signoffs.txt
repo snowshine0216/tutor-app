@@ -1,6 +1,6 @@
-commit: 7aa22c933764d0938c99308cbb2d4b875a6f294d
+commit: 26572482620854f7822fc649e28ab251edca9487
 dirty: false
-at: 2026-12-11T07:47:46.647Z
+at: 2026-12-12T03:07:08.646Z
 command: rc=0; for t in T38 T39 T40 T41 T42 T42b T42c T43; do npm run -s verify:done -- $t || rc=1; done; exit $rc
 exit: 0
 ---
@@ -15,7 +15,7 @@ exit: 0
 Signed off by the parent:
 - H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) (parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10)
 
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-074701-7aa22c9/report.json (commit 7aa22c9, 920 tests, task diff since c37e4914)
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261212-030621-2657248/report.json (commit 2657248, 1160 tests, task diff since c37e4914)
 # T39: PROVEN
 
 | AC | Kind | Evidence |
@@ -28,7 +28,7 @@ Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-07
 Signed off by the parent:
 - H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) (parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10)
 
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-074701-7aa22c9/report.json (commit 7aa22c9, 920 tests, task diff since 3a68553b)
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261212-030621-2657248/report.json (commit 2657248, 1160 tests, task diff since 3a68553b)
 # T40: PROVEN
 
 | AC | Kind | Evidence |
@@ -42,7 +42,7 @@ Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-07
 Signed off by the parent:
 - H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) (parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10)
 
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-074701-7aa22c9/report.json (commit 7aa22c9, 920 tests, task diff since 03139fb2)
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261212-030621-2657248/report.json (commit 2657248, 1160 tests, task diff since 03139fb2)
 # T41: PROVEN
 
 | AC | Kind | Evidence |
@@ -57,7 +57,7 @@ Signed off by the parent:
 - AC4 in a new Claude session in default permission mode, asking Claude to run a paid command shows the hook's G5 permission prompt (in bypass mode "ask" becomes deny, R22) (parent: 2026-12-11 AC4 seen: default-mode session, ALLOW_SPEND=1 npm run test:live -- qwen showed the G5 prompt and was declined)
 - H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) (parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10)
 
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-074701-7aa22c9/report.json (commit 7aa22c9, 920 tests, task diff since b1ec7af6)
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261212-030621-2657248/report.json (commit 2657248, 1160 tests, task diff since b1ec7af6)
 # T42: PROVEN
 
 | AC | Kind | Evidence |
@@ -69,7 +69,7 @@ Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-07
 Signed off by the parent:
 - H1 the parent reviews the harness change in the P1 pull request (the gate grades itself, so a person checks it) (parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10)
 
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-074701-7aa22c9/report.json (commit 7aa22c9, 920 tests, task diff since 049fe82c)
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261212-030621-2657248/report.json (commit 2657248, 1160 tests, task diff since 049fe82c)
 # T42b: PROVEN
 
 | AC | Kind | Evidence |
@@ -86,7 +86,7 @@ Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-07
 Signed off by the parent:
 - H1 the parent reviews the harness change in the P1 pull request (parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10)
 
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-074701-7aa22c9/report.json (commit 7aa22c9, 920 tests, task diff since 3741aa9c)
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261212-030621-2657248/report.json (commit 2657248, 1160 tests, task diff since 3741aa9c)
 # T42c: PROVEN
 
 | AC | Kind | Evidence |
@@ -99,7 +99,7 @@ Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-07
 Signed off by the parent:
 - H1 the parent reviews the merge rules (qa/src/merge.ts) in the P1 review (parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10)
 
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-074701-7aa22c9/report.json (commit 7aa22c9, 920 tests, task diff since 755146d0)
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261212-030621-2657248/report.json (commit 2657248, 1160 tests, task diff since 755146d0)
 # T43: PROVEN
 
 | AC | Kind | Evidence |
@@ -113,4 +113,4 @@ Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-07
 Signed off by the parent:
 - H1 the parent reviews the commit-door change (qa/src/guard.ts, pre-commit) with the P1 harness review (parent: 2026-12-11 harness reviewed locally (option B): commands, merge rules, commit door, evidence gate, QD9/QD10)
 
-Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261211-074701-7aa22c9/report.json (commit 7aa22c9, 920 tests, task diff since 8aac2a59)
+Verify report: /Users/snow/orca/workspaces/tutor-app/walleye/qa/runs/20261212-030621-2657248/report.json (commit 2657248, 1160 tests, task diff since 8aac2a59)
