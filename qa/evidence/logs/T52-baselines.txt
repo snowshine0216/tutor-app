@@ -1,0 +1,10 @@
+commit: 8459c746b34d5a279be74f08a44ad4a89f7e0627
+dirty: false
+at: 2026-12-12T03:02:59.700Z
+command: for f in qa/evals/baselines/grading-*-low.json; do node -e "const b=require(\"./\"+process.argv[1]);const m=b.metrics;const n=b.noise||{};console.log([b.set,b.model,b.effort,\"sha \"+b.sha.slice(0,7),\"accuracy \"+(m.accuracy*100).toFixed(1)+\"% (\"+m.correct+\"/\"+m.blanks+\")\",\"silent \"+m.silentMisreads,\"guessed \"+m.guessedSkipped,\"runs \"+m.runs,\"noise \"+((n.accuracyRange??0)*100).toFixed(1)+\" / \"+((n.silentMisreadRange??0)*100).toFixed(1)+\" points over \"+(n.repeats??1)+\" repeats\"].join(\" | \"))" "$f"; done
+exit: 0
+---
+real | deepseek-flash | low | sha 302edb9 | accuracy 74.8% (92/123) | silent 12 | guessed 0 | runs 21 | noise 14.6 / 19.5 points over 3 repeats
+real | qwen3.8-flash | low | sha 302edb9 | accuracy 86.2% (106/123) | silent 2 | guessed 0 | runs 21 | noise 9.8 / 4.9 points over 3 repeats
+synthetic | deepseek-flash | low | sha 302edb9 | accuracy 89.4% (126/141) | silent 13 | guessed 0 | runs 30 | noise 6.4 / 10.6 points over 3 repeats
+synthetic | qwen3.8-flash | low | sha 302edb9 | accuracy 100.0% (141/141) | silent 0 | guessed 0 | runs 30 | noise 0.0 / 0.0 points over 3 repeats

@@ -1,12 +1,12 @@
-commit: 76d2182f18be266e76d9f55141606a9081a3ad09
+commit: 8459c746b34d5a279be74f08a44ad4a89f7e0627
 dirty: false
-at: 2026-12-12T02:06:19.183Z
+at: 2026-12-12T03:04:51.410Z
 command: npm run -s eval:judge -- --from qa/evals/practice/judge-live-20261212-220f040-qwen-low.replies.json 2>/dev/null | sed "/^results: /d"
 exit: 0
 ---
 # eval judge: qwen3.8-flash, replay
 
-Commit `76d2182` · 2026-12-12T02:06:19.170Z · spent ¥0.0000
+Commit `8459c74` · 2026-12-12T03:04:51.396Z · spent ¥0.0000
 
 | Criterion | Question | Judge says yes | Agrees with the parent |
 |---|---|---|---|
@@ -16,7 +16,7 @@ Commit `76d2182` · 2026-12-12T02:06:19.170Z · spent ¥0.0000
 | P4 | 提示能帮她想下一步，又不直接给出答案 | 50.0% (7/14) | 50.0% (7/14) |
 | E1 | 句子短，7 岁孩子听得懂 | 100.0% (8/8) | 75.0% (6/8) |
 | E2 | 一步一步引导，而不是一上来就说答案 | 100.0% (8/8) | 87.5% (7/8) |
-| E3 | 方法正确，和这道题对得上 | 100.0% (8/8) | 87.5% (7/8) |
+| E3 | 方法正确，和这道题对得上；过十的加减用凑十法 / 破十法，不是一个一个数 | 100.0% (8/8) | 87.5% (7/8) |
 | E4 | 语气温暖鼓励，不批评 | 100.0% (8/8) | 100.0% (8/8) |
 
 Overall agreement: 84.1% (74/88). Not usable as a gate: kappa -0.08 < 0.4; caught 0 of 5 parent noes (needs half).
