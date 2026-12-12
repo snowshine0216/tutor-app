@@ -1,6 +1,6 @@
 # Coding agent scorecard
 
-**33 of 35 tasks passed on the first recorded verify (94.3%).** 1 unknown.
+**34 of 36 tasks passed on the first recorded verify (94.4%).** 0 unknown.
 137 reviewer findings and 0 tagged escapes across 36 tasks with evidence.
 
 | Task | First verify | Revision | Findings | Escapes |
@@ -40,7 +40,7 @@
 | [T56](../../qa/evidence/T56.yaml) `verify:selftest` | Pass | `daaaa4e` | 2 | 0 |
 | [T56b](../../qa/evidence/T56b.yaml) C4 sees a page called inside pageFor | Pass | `bd255a7` | 3 | 0 |
 | [T57](../../qa/evidence/T57.yaml) Dogfood review of the whole branch | Pass | `a2724a7` | 0 | 0 |
-| [T58](../../qa/evidence/T58.yaml) Agent scorecard | Unknown | — | 0 | 0 |
+| [T58](../../qa/evidence/T58.yaml) Agent scorecard | Pass | `bebb3eb` | 0 | 0 |
 
 ## Reading the results
 

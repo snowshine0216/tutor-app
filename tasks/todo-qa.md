@@ -280,10 +280,11 @@ before ticking. Proof kinds per AC: `unit` / `api` / `ui` / `eval` / `review` / 
 - **Checkpoint P4.**
 
 ## P5 — Learning loop
-- [ ] **T58 Agent scorecard** (S)
+- [x] **T58 Agent scorecard** (S)
   - From evidence files + git log: per task, gate green on first `verify`, reviewer findings, escapes (bugs found after done, tagged in commits `escape:`).
   - Accept: scorecard generator unit-tested; `docs/qa/scorecard.md` produced (unit, api).
-  - Files: `qa/src/scorecard.ts(+test)`.
+  - Files: `qa/src/scorecard.ts`, `qa/src/scorecard-cli.ts` and their tests.
+  - Done 2026-12-12. `npm run scorecard -- --check` reproduces `docs/qa/scorecard.md` from Git and portable evidence. H1 remains open for review of the attribution rules. See `qa/evidence/T58.yaml`.
 - [ ] **T59 Playbook + release** (S)
   - `docs/qa/playbook.md`: the concepts guide made project-agnostic, linking each rule to its file here; CHANGELOG, v0.3.0; `code-review-and-quality` → push → PR → `shipping-and-launch` checklist.
   - Accept: parent reviews the playbook (human); PR open (api). Merge only on the parent's go-ahead.
