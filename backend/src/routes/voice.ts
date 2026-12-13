@@ -23,6 +23,8 @@ import { newId } from '../brain/call';
 import { listAttempts, saveAttempts, toAttempt } from '../memory/attempts';
 import { summarize } from '../memory/summary';
 import { brainDeps } from './grade';
+import type { VideoService } from '../video/service';
+import type { Settings } from '../settings/schema';
 
 const speakBody = z.object({ text: z.string().trim().min(1).max(800) });
 
@@ -32,14 +34,15 @@ export const configVoice = (config: Config) => (): VoiceProvider | { missing: st
 export const voiceOf = (deps: AppDeps) => (deps.voice ?? configVoice(deps.config))();
 
 // Server side of the voice tools. One save = one moment, so a checked sheet stays one check in 学习情况.
-const voiceTools = (deps: AppDeps): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
+const voiceTools = (deps: AppDeps, s: Settings, video?: VideoService): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
+  ...(s.videoDemos && video && !video.missing ? { video: video.start } : {}),
   practice: (src) => makePractice(brainDeps(deps, 'practice'), src),
   explain: (subject, items, worksheetId) => explainItems(brainDeps(deps, 'practice'), { subject, items, worksheetId, context: teachingContext(deps.db, subject, items.map(i => i.question).join(" ")) }),
   learner: () => summarize(listAttempts(deps.db), new Date()),
   save: (list) => { const now = new Date(); saveAttempts(deps.db, list.map((a) => toAttempt(a, now, newId()))); },
 });
 
-export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: string) => Conversation | undefined) => {
+export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: string) => Conversation | undefined, video?: VideoService) => {
   app.get('/ws/voice', { websocket: true }, (socket, req) => {
     const provider = voiceOf(deps);
     if ('missing' in provider) {
@@ -60,7 +63,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
         close: () => socket.close(),
       },
       provider, settings: { ...s, knowledge: teachingContext(deps.db, page?.lesson.subject, page?.lesson.sentence),
-        reading: page ? JSON.stringify(page) : undefined }, record: (r) => recordUsage(deps.db, r), now: () => new Date(), tools: page ? undefined : voiceTools(deps),
+        reading: page ? JSON.stringify(page) : undefined }, record: (r) => recordUsage(deps.db, r), now: () => new Date(), tools: page ? undefined : voiceTools(deps, s, video),
     });
     // Messages that arrive while the session is opening wait for it, in order.
     socket.on('message', (data, isBinary) => {

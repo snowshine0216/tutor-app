@@ -11,6 +11,7 @@ import type { LearnerSummary } from '../../memory/summary';
 import { confirmReading, explainNeeds, newSheet, pendingIds, sheetAttempts, sheetForVoice, sheetText, withSheetExplanations, type Sheet, type SheetExplanation } from './sheet';
 import { answerPractice, practiceForVoice, startPractice, type PracticeState } from './practice';
 import { summaryForVoice } from './summary';
+import type { VideoTask } from '../../video/happywan';
 
 export type ToolDeps = {
   askBrowser: (callId: string, name: string) => Promise<unknown>; // check_homework: the page takes the photo and grades it
@@ -19,6 +20,7 @@ export type ToolDeps = {
   save: (list: AttemptInput[]) => void;
   show: (m: object) => void; // on-screen updates for the Talk page
   explain?: (subject: Subject, items: ExplainInput[], worksheetId: string) => Promise<SheetExplanation[]>; // D28
+  video?: (topic: string) => Promise<VideoTask>; // only while 视频小演示 is on (B2)
 };
 export type ToolOutput = { callId: string; output: unknown };
 
@@ -28,6 +30,7 @@ const photoReply = z.union([
   z.object({ ok: z.literal(true), sheet: z.object({ worksheetId: z.string(), subject, title: z.string(), rightOptions: z.array(z.string()).optional(), notes: z.array(z.string()).optional(), items: z.array(gradedItem).min(1), skipped: z.array(z.string()).optional() }) }),
   z.object({ ok: z.literal(false), reason: z.string() }),
 ]);
+const videoArgs = z.object({ topic: z.string().trim().min(1).max(300) });
 const sheetTextArgs = z.object({ n: z.coerce.number().int().optional() }).catch({});
 const practiceArgs = z.object({ skill: z.string().trim().min(1).max(60), subject: subject.optional(), from_mistake: z.boolean().optional() });
 const recordArgs = z.object({ source: z.enum(['homework', 'practice']), id: z.coerce.number().int(), answer: z.union([z.string(), z.number()]).transform(String).pipe(z.string().max(200)) }); // a number is fine; null is not an answer
@@ -101,6 +104,14 @@ export const makeTools = (d: ToolDeps) => {
     return practiceForVoice(set);
   };
 
+  const makeVideo = async ({ topic }: z.infer<typeof videoArgs>) => {
+    if (!d.video) return { error: '家长没有打开“视频小演示”，现在不能做视频。可以用积木或手指来演示。' };
+    const task = await d.video(topic).catch(() => null);
+    if (!task) return { error: '视频这次没做成。先用积木或手指演示一下吧。' };
+    d.show({ type: 'show', view: 'video', topic, task });
+    return { started: true, status: task.status, next: '视频正在制作，要等几分钟，做好会出现在屏幕上。先接着学，不用等它。' };
+  };
+
   // The item's own answer key or choices are always answers, however they sound ("How are you?", "为什么").
   const matchesItem = (args: z.infer<typeof recordArgs>) => {
     if (args.source === 'homework') { const it = sheet?.items[args.id - 1]; return Boolean(it && answerKeyMatch(args.answer, it.correct_answer, it.accepted_answers)); }
@@ -133,6 +144,7 @@ export const makeTools = (d: ToolDeps) => {
     switch (c.name) {
       case 'check_homework': return checkHomework(c.callId);
       case 'make_practice': return withArgs(practiceArgs, c.args, makePracticeTool);
+      case 'make_video': return withArgs(videoArgs, c.args, makeVideo);
       case 'read_sheet_text': return sheetText(sheet, sheetTextArgs.parse(c.args ?? {}).n);
       case 'get_learner_summary': return summaryForVoice(d.learner());
       case 'record_attempt': return withArgs(recordArgs, c.args, record);

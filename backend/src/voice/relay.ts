@@ -9,7 +9,7 @@ import type { VoiceProvider, VoiceSession } from './types';
 import { personaFor, type PersonaInput } from './persona';
 import { voiceRow } from './usage';
 import { toolResults, type ToolCall } from './seeduplex/events';
-import { TOOL_SPECS } from './tools/specs';
+import { toolSpecsFor } from './tools/specs';
 import { makeTools, type ToolDeps } from './tools/runner';
 
 const clientMessage = z.discriminatedUnion('type', [
@@ -84,7 +84,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     session = await d.provider.open(
       {
         instructions: personaFor(d.settings), voice: d.settings.voice, speed: d.settings.speed,
-        ...(tools ? { tools: TOOL_SPECS } : {}),
+        ...(tools ? { tools: toolSpecsFor({ video: Boolean(d.tools?.video) }) } : {}),
       },
       {
         audio: (pcm) => socket.sendBinary(pcm),

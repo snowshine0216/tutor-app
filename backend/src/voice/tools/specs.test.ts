@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TOOL_SPECS } from './specs';
+import { TOOL_SPECS, toolSpecsFor } from './specs';
 
 describe('voice tool declarations (session.tools)', () => {
   it('declares the SPEC tools plus show_writing (D30) with JSON-schema object parameters', () => {
@@ -13,6 +13,12 @@ describe('voice tool declarations (session.tools)', () => {
     const rec = TOOL_SPECS.find((t) => t.name === 'record_attempt');
     expect(rec?.parameters.required).toEqual(['source', 'id', 'answer']);
     expect(rec?.description).toMatch(/怎么写[^。]*不要调用/);
+  });
+  it('B2 (R53): make_video is declared only when 视频小演示 is on', () => {
+    expect(toolSpecsFor({ video: false })).toEqual(TOOL_SPECS);
+    const on = toolSpecsFor({ video: true });
+    expect(on.map((t) => t.name)).toContain('make_video');
+    expect(on.find((t) => t.name === 'make_video')?.parameters.required).toEqual(['topic']);
   });
   it('show_writing needs text and kind', () => {
     expect(TOOL_SPECS.find((t) => t.name === 'show_writing')?.parameters.required).toEqual(['text', 'kind']);

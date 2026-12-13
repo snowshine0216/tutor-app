@@ -1,6 +1,6 @@
 # Optional video demonstrations
 
-The photo reading page can request a five-second HappyWan demonstration. Each request uses 480P, the lowest supported resolution, and audio. The child or nearby parent explicitly presses the priced button. A small action and one question encourage the child to respond after watching.
+The parent turns on 设置 → 视频小演示 (off by default). While it is on, 检查作业 explanations, 练一练 hints and 拍照读题 offer a five-second HappyWan demonstration, and in 聊一聊 she or the parent can ask for one by voice (tool `make_video`). While it is off, no button exists, the voice tool is not declared and `POST /api/video` answers 403. Each request uses 480P, the lowest supported resolution, and audio. The child or nearby parent explicitly presses the priced button. A small action and one question encourage the child to respond after watching.
 
 Set `HAPPY_WAN_WORKSPACE_ID` and `DASHSCOPE_API_KEY` in the backend's gitignored `.env`, then restart the backend. The workspace and key must belong to Beijing. The host is constructed from the validated workspace ID. The photo itself is never sent for video generation. Only the selected short learning text is included.
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { PracticeItem } from '@tutor/shared';
 import { t, type Lang } from '../i18n';
 import { qSub, qText, type PState, type Subject } from './view';
+import { VideoHelp } from '../reading/VideoHelp';
 
 export type Feedback = { kind: 'ok' | 'bad' | 'help'; text: string } | null;
 
@@ -43,6 +44,7 @@ export const Question = ({ it, st, total, subject, lang, feedback, onCheck, onHi
         {!st.answered && <button className="btn" onClick={onHint}>{t(lang, 'hint')}</button>}
       </div>
       {feedback && <div className={`fb ${feedback.kind}`} aria-live="polite">{feedback.text}</div>}
+      {feedback && feedback.kind !== 'ok' && <VideoHelp topic={qText(it, subject, lang)} />}
     </div>
   );
 };

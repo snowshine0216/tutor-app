@@ -1,5 +1,5 @@
 export type VideoTask = { taskId: string; status: string; url?: string; estimateCny: number };
-export type VideoAvailability = { available: boolean; missing?: string; estimateCny: number };
+export type VideoAvailability = { available: boolean; enabled: boolean; missing?: string; estimateCny: number };
 
 const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
   const response = await fetch(path, init);

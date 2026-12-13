@@ -17,6 +17,7 @@ import type { BrainChoice } from '../../backend/src/brain/defaults';
 import type { BrainSlot } from '../../backend/src/deps';
 import { imageSize, scriptedBrain, sha256Of, type ScriptedReply } from './fake-brain';
 import { applySeed } from './seed';
+import { QA_VIDEO_WORKSPACE, scriptedVideoFetch } from './fake-video';
 
 export const FIXTURES = fileURLToPath(new URL('../fixtures', import.meta.url));
 
@@ -45,14 +46,14 @@ export type FakeServer = {
 };
 
 export const bootFakeServer = async (o: { env?: Record<string, string | undefined>; now?: Date } = {}): Promise<FakeServer> => {
-  const config = testConfig(o.env ?? {}); // a fresh temp dataDir, asserted to be scratch (R2)
+  const config = testConfig({ HAPPY_WAN_WORKSPACE_ID: QA_VIDEO_WORKSPACE, ...o.env }); // a fresh temp dataDir, asserted to be scratch (R2)
   const db = openDb(join(config.dataDir, 'tutor.sqlite'));
   applySeed(db, o.now ?? new Date());
   const brainForProvider = (id: BrainProviderId) => scriptedBrain(loadReplies(undefined, id), id);
   const brains = { qwen: brainForProvider('qwen'), deepseek: brainForProvider('deepseek') };
   const pickBrain = (c: BrainChoice) => ({ provider: brains[c.provider], effort: c.effort });
   const brainFor = settingsBrainFor(db, pickBrain);
-  const app = await buildServer({ config, db, brainFor, pickBrain, voice: () => scriptedVoice() }, { serveWeb: true });
+  const app = await buildServer({ config, db, brainFor, pickBrain, voice: () => scriptedVoice(), videoFetch: scriptedVideoFetch }, { serveWeb: true });
   const brain = (slot: BrainSlot) => { const p = brainFor(slot); if ('missing' in p) throw new Error(p.missing); return p.provider; };
   const close = async () => { await app.close(); db.close(); rmSync(config.dataDir, { recursive: true, force: true }); };
   return { app, dataDir: config.dataDir, brain, settings: () => loadSettings(db), close };

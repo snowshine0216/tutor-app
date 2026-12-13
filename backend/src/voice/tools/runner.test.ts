@@ -182,6 +182,16 @@ it('B3 (R49): with no sheet, read_sheet_text asks her to show the photo instead 
   expect((await tools.run([call('read_sheet_text')]))[0].output).toMatchObject({ questions: [], next: expect.stringMatching(/check_homework/) });
 });
 
+it('B2 (R53): make_video starts one clip for the asked topic and shows it on screen; without the toggle it is refused', async () => {
+  const started: string[] = []; const shown: object[] = [];
+  const base = { ...({} as ToolDeps), askBrowser: async () => ({}), practice: async () => pset, learner: () => summarize([], new Date()), save: () => undefined, show: (m: object) => { shown.push(m); } };
+  const on = makeTools({ ...base, video: async (topic) => { started.push(topic); return { taskId: 't1', status: 'PENDING', estimateCny: 1.5 }; } });
+  expect((await on.run([call('make_video', { topic: '用积木摆一摆 8 + 5' })]))[0].output).toMatchObject({ started: true, status: 'PENDING' });
+  expect(started).toEqual(['用积木摆一摆 8 + 5']);
+  expect(shown).toEqual([{ type: 'show', view: 'video', topic: '用积木摆一摆 8 + 5', task: { taskId: 't1', status: 'PENDING', estimateCny: 1.5 } }]);
+  expect((await makeTools(base).run([call('make_video', { topic: 'x' })]))[0].output).toMatchObject({ error: expect.stringMatching(/视频小演示/) });
+});
+
 it('flushing a question-only photo never saves its unanswered matching items', async () => {
   const h = harness({ ok: true, sheet: { worksheetId: 'matching-help', subject: 'english', title: 'Matching', items: [
     { question: 'blocks — match the word to its meaning', student_answer: '', correct_answer: 'h', is_correct: false, check: { kind: 'none' } },

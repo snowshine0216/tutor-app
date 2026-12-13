@@ -22,6 +22,11 @@ describe('Talk page tool view', () => {
     ]);
     expect(v.photo).toEqual({ callId: 'b' });
   });
+  it('B2 (R53): a clip started by make_video is shown with its topic', () => {
+    const task = { taskId: 't1', status: 'PENDING', estimateCny: 1.5 };
+    expect(run([{ type: 'show', view: 'video', topic: '用积木凑十', task }]).video).toEqual({ topic: '用积木凑十', task });
+    expect(NO_TOOLS.video).toBeNull();
+  });
   it('shows the marked sheet with readings still to confirm', () => {
     const v = run([{ type: 'show', view: 'sheet', subject: 'math', title: '口算', items: [], pending: [2] }]);
     expect(v.sheet).toEqual({ subject: 'math', title: '口算', items: [], pending: [2] });

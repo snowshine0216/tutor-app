@@ -9,9 +9,9 @@ import { pcmFromWav } from '../voice/wav';
 import { fakeVoice } from '../voice/fake-provider';
 import type { AppDeps } from '../deps';
 
-const setup = (voice: AppDeps['voice']) => {
+const setup = (voice: AppDeps['voice'], env: Record<string, string> = {}) => {
   const db = openDb(':memory:');
-  const deps: AppDeps = { config: testConfig({}), db, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }), voice };
+  const deps: AppDeps = { config: testConfig(env), db, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }), voice };
   return { db, app: buildServer(deps) };
 };
 
@@ -83,6 +83,17 @@ describe('/ws/voice relay', () => {
     c.ws.terminate();
     await until(() => f.closed() > 0);
     expect(f.closed()).toBe(1);
+  });
+  it('B2 (R53): declares make_video only when 视频小演示 is on and the video service is configured', async () => {
+    const f = fakeVoice();
+    const { db, app } = setup(() => f.provider, { DASHSCOPE_API_KEY: 'fake-key', HAPPY_WAN_WORKSPACE_ID: 'test-workspace' });
+    saveSettings(db, { ...DEFAULT_SETTINGS, videoDemos: true });
+    const server = await app;
+    await server.ready();
+    const c = await connect(server);
+    await until(() => c.json.length > 0);
+    expect(f.opened[0].tools?.map((t) => t.name)).toContain('make_video');
+    c.ws.terminate();
   });
   it('tells the browser which key is missing and closes', async () => {
     const { app } = setup(() => ({ missing: 'DOUBAO_API_KEY' }));

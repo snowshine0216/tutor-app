@@ -12,4 +12,5 @@ export type AppDeps = {
   brainFor: (slot: BrainSlot) => BrainPick;
   pickBrain: (choice: BrainChoice) => BrainPick;
   voice?: () => VoiceProvider | { missing: string }; // defaults to Seeduplex from config (routes/voice.ts)
+  videoFetch?: typeof fetch; // HappyWan transport; scripted in the QA server, the real fetch otherwise
 };

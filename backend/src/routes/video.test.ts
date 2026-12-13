@@ -4,12 +4,15 @@ import { videoRoutes } from './video';
 import { openDb } from '../store/db';
 import { testConfig } from '../test-config';
 import { recentUsage } from '../usage/ledger';
+import { saveSettings } from '../settings/repo';
+import { DEFAULT_SETTINGS } from '../settings/schema';
 
 const cleanups: Array<() => Promise<void>> = [];
 afterEach(async () => { await Promise.all(cleanups.splice(0).map(close => close())); });
-const setup = (replies: unknown[], configured = true) => {
+const setup = (replies: unknown[], configured = true, videoDemos = true) => {
   const app = Fastify();
   const db = openDb(':memory:');
+  saveSettings(db, { ...DEFAULT_SETTINGS, videoDemos });
   const config = testConfig(configured ? { DASHSCOPE_API_KEY: 'fake-key', HAPPY_WAN_WORKSPACE_ID: 'test-workspace' } : {});
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   const fetcher: typeof fetch = async (url, init) => {
@@ -25,6 +28,14 @@ const setup = (replies: unknown[], configured = true) => {
 const pending = { output: { task_id: 'task-1', task_status: 'PENDING' } };
 const generate = (app: ReturnType<typeof Fastify>, topic = '把两堆积木摆得一样多') =>
   app.inject({ method: 'POST', url: '/api/video', payload: { topic } });
+
+it('B2 (R53): with 视频小演示 off nothing is generated and the status says so', async () => {
+  const h = setup([pending], true, false);
+  expect((await h.app.inject('/api/video/status')).json()).toMatchObject({ available: true, enabled: false });
+  expect((await generate(h.app)).statusCode).toBe(403);
+  expect(h.calls).toEqual([]);
+  expect((await setup([], true, true).app.inject('/api/video/status')).json()).toMatchObject({ enabled: true });
+});
 
 it('needs configuration without making a provider call and rejects empty topics', async () => {
   const h = setup([], false);

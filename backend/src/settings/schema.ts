@@ -32,6 +32,7 @@ const FIELDS = {
   fxRate: z.number().gt(0).max(100),
   monthlyBudgetCny: z.number().min(0).max(100000),
   cacheGrading: z.boolean(),
+  videoDemos: z.boolean(), // 视频小演示: priced 5 s clips may be made on a tap or when asked by voice (B2)
   readAloud: z.enum(['doubao', 'browser']), // 豆包 voice (≈¥0.05–0.10 per new sentence, cached) or the free browser voice
 };
 
@@ -42,7 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
   grading: DEFAULT_BRAIN.grading, practice: DEFAULT_BRAIN.practice,
   voice: 'zh_female_vv_uranus_bigtts', speed: -10,
   childName: '', tutorName: '喵老师', uiLang: 'zh', dailyLimitMin: 0, fxRate: 7.1, monthlyBudgetCny: 0,
-  cacheGrading: false, readAloud: 'doubao',
+  cacheGrading: false, readAloud: 'doubao', videoDemos: false,
 };
 
 export type PatchResult = { ok: true; settings: Settings } | { ok: false; fields: Record<string, string> };

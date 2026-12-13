@@ -1,6 +1,7 @@
 // What the Talk page shows while the tutor uses its tools (pure reducer over relay messages; see voice/relay.ts).
 import type { GradedItem, Subject } from '@tutor/shared';
 import type { PracticeSet } from '../api';
+import type { VideoTask } from '../reading/video';
 
 export type Mark = 'right' | 'hint' | 'wrong';
 export type ToolView = {
@@ -9,6 +10,7 @@ export type ToolView = {
   sheet: { subject: Subject; title: string; items: GradedItem[]; rightOptions?: string[]; pending: number[] } | null;
   practice: { set: PracticeSet; marks: Record<number, Mark> } | null;
   writing: { kind: 'hanzi' | 'word'; text: string } | null; // show_writing (D30)
+  video: { topic: string; task: VideoTask } | null; // make_video (B2)
 };
 type Verdict = { right?: boolean; hint?: string; correct_answer?: string; error?: string };
 export type ToolEvent =
@@ -20,9 +22,10 @@ export type ToolEvent =
   | { type: 'show'; view: 'practice'; set: PracticeSet }
   | { type: 'show'; view: 'practiceMark'; id: number; verdict: Verdict }
   | { type: 'show'; view: 'writing'; kind: 'hanzi' | 'word'; text: string }
+  | { type: 'show'; view: 'video'; topic: string; task: VideoTask }
   | { type: string };
 
-export const NO_TOOLS: ToolView = { busy: [], photo: null, sheet: null, practice: null, writing: null };
+export const NO_TOOLS: ToolView = { busy: [], photo: null, sheet: null, practice: null, writing: null, video: null };
 const QUICK = new Set(['record_attempt']);
 
 export const practiceMark = (v: Verdict | undefined): Mark | '' =>
@@ -30,6 +33,7 @@ export const practiceMark = (v: Verdict | undefined): Mark | '' =>
 
 const show = (s: ToolView, ev: Extract<ToolEvent, { type: 'show' }>): ToolView => {
   if ('pending' in ev) return { ...s, sheet: { subject: ev.subject, title: ev.title, rightOptions: ev.rightOptions, items: ev.items, pending: ev.pending } };
+  if ('task' in ev) return { ...s, video: { topic: ev.topic, task: ev.task } };
   if ('kind' in ev) return { ...s, writing: { kind: ev.kind, text: ev.text } };
   if ('set' in ev) return { ...s, practice: { set: ev.set, marks: {} } };
   if ('verdict' in ev && s.practice) {

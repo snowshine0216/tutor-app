@@ -13,7 +13,7 @@ test('J11 read a photo, pause at words, ask by text or voice, review a saved wor
     await pickPhoto(page, 'sheet-7.png');
     await expect(page.getByText('画一条线')).toBeVisible();
     await expect(page.getByText('整句的意思')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /5 秒小演示/ })).toBeDisabled();
+    await expect(page.getByRole('button', { name: /5 秒小演示/ })).toHaveCount(0); // 视频小演示 is off by default (B2)
   });
   await step(page, info, 2, 'word', async () => {
     await button('下一个词').click();
