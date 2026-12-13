@@ -12,8 +12,8 @@ export type FrontMatter = { title: string; body: string };
 const labelOf = (entry: Entry) => entry.topic.split('\n')[0].slice(0, 80);
 const excerpt = (text: string, items: readonly PracticeItem[], example = false) => {
   const parts = [...new Set(text.split(/[。！？\n]/).map(line => line.trim()).filter(Boolean))];
-  return parts.filter(line => example ? exampleTrue(line) : !/[=＝]/.test(line)
-    && !items.some(item => givesAnswer(line, item.answer, `${item.q_zh} ${item.q_en}`)))
+  const leaks = (line: string) => items.some(item => givesAnswer(line, item.answer, `${item.q_zh} ${item.q_en}`));
+  return parts.filter(line => (example ? exampleTrue(line) : !/[=＝]/.test(line)) && !leaks(line))
     .slice(0, 3).join('。').slice(0, 180);
 };
 
@@ -48,7 +48,7 @@ export const makeWorksheet = async (deps: BrainDeps, entries: readonly Entry[], 
   const previous: string[] = [];
   for (const [index, entry] of entries.entries()) {
     const amount = Math.floor(count / entries.length) + Number(index < count % entries.length);
-    const focus = ['[Knowledge worksheet]', entry.topic, options.useMethods ? entry.note : '', options.usePitfalls ? `易错点：${entry.pitfalls}` : ''].filter(Boolean).join('\n');
+    const focus = ['[Knowledge worksheet]', entry.topic, options.useMethods !== false ? entry.note : '', options.usePitfalls ? `易错点：${entry.pitfalls}` : ''].filter(Boolean).join('\n');
     for (let offset = 0; offset < amount; offset += 6) {
       const set = await makePractice(deps, { subject: options.subject, skill: labelOf(entry), focus: `${focus}\n[Worksheet batch ${previous.length}]`,
         avoidQuestions: [...previous],

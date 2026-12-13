@@ -29,7 +29,7 @@ it('covers every selected topic with twelve questions and preserves stable assoc
 it('omits disabled parent context and supports an uneven topic distribution', async () => {
   const provider = fakeProvider(replies);
   const set = await makeWorksheet({ provider, effort: 'off', record: () => {}, now: () => new Date() }, entries,
-    { subject: 'math', count: 10 }, [{ question: 'old error' }]);
+    { subject: 'math', count: 10, useMethods: false }, [{ question: 'old error' }]);
   expect(set.items.map(it => it.knowledgeId)).toEqual([1, 1, 1, 1, 2, 2, 2, 3, 3, 3]);
   expect(set.intro).toEqual([]);
   for (const call of provider.calls) {
@@ -79,4 +79,14 @@ it('retries repeated questions across topics and orders a progressive sheet by d
   expect(provider.calls).toHaveLength(3);
   expect(set.items.map(it => it.q_zh)).toEqual(['1+1=?', '3+1=?']);
   expect(set.items.map(it => it.knowledgeId)).toEqual([2, 1]);
+});
+it('T69 (R54): a printed example that solves a question on the sheet is dropped; other true examples stay', () => {
+  const input = [{ ...entries[0], note: '3+4=7。2+6=8' }];
+  const intro = worksheetIntro(input, { subject: 'math', includeExamples: true }, [{ level: 1, answer: '7', q_zh: '3+4=?', q_en: '', choices: [] }]);
+  expect(intro[0].body).toBe('2+6=8');
+});
+it('T69 (R54): familiar methods are used by default in the prompt, as in the introduction', async () => {
+  const provider = fakeProvider([replies[0]]);
+  await makeWorksheet({ provider, effort: 'off', record: () => {}, now: () => new Date() }, [entries[0]], { subject: 'math', count: 4 }, []);
+  expect(provider.calls[0].prompt).toContain('熟悉方法1');
 });
