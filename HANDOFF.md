@@ -2,6 +2,15 @@
 
 ## Active work
 
+- **v0.6 (2026-12-13).** Branch `snowshine0216/v0.6-bilingual-video-voice` from `origin/main` 905642c (note: `origin/trunk` is only the init commit; base on `main`).
+  [Spec](docs/SPEC-v0.6.md) (approved; D36 changed by parent: 视频小演示 toggle, video everywhere, tap or voice request) · [tasks](tasks/todo-v0.6.md).
+  Done and committed: T60 part 1 (project CLAUDE.md slimmed, check-when table, plans moved to tasks/), T61 (global `~/.claude/CLAUDE.md` slimmed, backup `~/Archive/claude/CLAUDE.md.2026-12-13`),
+  T62 (B1 accepted_answers, R48), T63 (B3 options + notes, R49), T65–T67 (read_sheet_text, English first, continue prompt, why-wrong feedback, R50–R52),
+  T68 (video toggle + J17 journey, R53), T69 part 1 (example leak + useMethods default, R54).
+  Remaining: T69 eval (worksheet-level eval job + checks), T64 (synthetic 大小 sheet + English MC sheet with boxes, truth, live replies within the ¥2 budget),
+  T60 part 2 (move the ledger to `docs/qa/corrections.md`; the pre-commit guard S4 needs the parent to commit it with `QA_APPROVED_GATE_CHANGE=1`), T70 (`npm run verify`, review, 0.6.0, PR).
+- Commit with `git -c core.hooksPath=.githooks commit` (shared hooks path points at the main checkout).
+
 - **v0.3.0 candidate, 2026-12-12.** [Draft PR #3](https://github.com/snowshine0216/tutor-app/pull/3)
   from `snowshine0216/agent-verification` to `main`. Keep this explicit base even though GitHub defaults to `trunk`.
   [Plan](tasks/plan-qa.md) · [tasks](tasks/todo-qa.md) · [playbook](docs/qa/playbook.md) · [pre-launch checklist and rollback](docs/qa/release-0.3.0.md).
