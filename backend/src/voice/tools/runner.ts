@@ -25,7 +25,7 @@ export type ToolOutput = { callId: string; output: unknown };
 const subject = z.enum(SUBJECTS);
 const gradedItem = z.object({ question: z.string(), student_answer: z.string(), correct_answer: z.string(), is_correct: z.boolean() }).passthrough();
 const photoReply = z.union([
-  z.object({ ok: z.literal(true), sheet: z.object({ worksheetId: z.string(), subject, title: z.string(), rightOptions: z.array(z.string()).optional(), items: z.array(gradedItem).min(1), skipped: z.array(z.string()).optional() }) }),
+  z.object({ ok: z.literal(true), sheet: z.object({ worksheetId: z.string(), subject, title: z.string(), rightOptions: z.array(z.string()).optional(), notes: z.array(z.string()).optional(), items: z.array(gradedItem).min(1), skipped: z.array(z.string()).optional() }) }),
   z.object({ ok: z.literal(false), reason: z.string() }),
 ]);
 const practiceArgs = z.object({ skill: z.string().trim().min(1).max(60), subject: subject.optional(), from_mistake: z.boolean().optional() });

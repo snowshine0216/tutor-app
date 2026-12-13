@@ -53,6 +53,13 @@ describe('homework sheet for the voice tutor', () => {
     const word: GradedItem = { question: '图形是按照 ____ 分组的。', student_answer: '大', read_confidence: 0.5, correct_answer: 'size', accepted_answers: ['大小'], is_correct: false, check: { kind: 'none' } };
     expect(confirmReading(base([word]), 1, '大小').verdict).toMatchObject({ right: true, checked_by: 'answer key' });
   });
+  it('B3 (R49): the voice tutor gets each question\'s options and the sheet notes, also before a reading is confirmed', () => {
+    const q: GradedItem = { n: 1, question: 'A: Where are you from? B: ___', options: ['I am from Canada.', 'I live in China.'], student_answer: 'I live in China.', read_confidence: 0.5, correct_answer: 'I am from Canada.', is_correct: false, check: { kind: 'none' } };
+    const v = sheetForVoice(newSheet({ worksheetId: 'w', subject: 'english', title: 'My school', items: [q], notes: ['知识点总结: Where are you from? → I am from …'] }));
+    expect(v.notes).toEqual(['知识点总结: Where are you from? → I am from …']);
+    expect(v.items[0]).toMatchObject({ options: ['I am from Canada.', 'I live in China.'] });
+    expect(v.confirm_first[0]).toMatchObject({ options: ['I am from Canada.', 'I live in China.'] });
+  });
   it('an unknown id is an error result, not a crash', () => {
     expect(confirmReading(base([arith('8+5=', '8+5', '13')]), 7, '1').verdict).toEqual({ error: '没有第 7 题' });
   });

@@ -50,6 +50,12 @@ describe('prompts (ported from reference/prototype.html)', () => {
     expect(p).toContain('"accepted_answers":["大小"]');
     expect(p).toMatch(/either language/);
   });
+  it('B3 (R49): grading keeps printed options per question and the instruction and knowledge boxes verbatim', () => {
+    const p = gradePrompt('auto');
+    expect(p).toMatch(/"options":\[/);
+    expect(p).toMatch(/"notes":\[/);
+    expect(p).toMatch(/知识点[^\n]*verbatim|verbatim[^\n]*知识点/);
+  });
   it('regrade prompt embeds the corrected answers', () => {
     expect(regradePrompt([{ n: 3, question: 'c_t', answer: 'cat' }])).toContain('"answer":"cat"');
   });

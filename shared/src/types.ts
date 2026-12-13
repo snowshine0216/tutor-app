@@ -15,6 +15,7 @@ export type GradedItem = {
   n?: number;
   part?: string; // one blank of a multi-step question, e.g. 算式 / 答
   question: string;
+  options?: string[]; // the question's printed choices, verbatim (B3)
   student_answer: string;
   read_confidence?: number;
   correct_answer: string;

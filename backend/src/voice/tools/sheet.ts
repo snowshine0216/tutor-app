@@ -5,7 +5,7 @@ import {
   type AttemptInput, type GradedItem, type Subject,
 } from '@tutor/shared';
 
-export type SheetInput = { rightOptions?: string[]; worksheetId: string; subject: Subject; title: string; items: GradedItem[]; skipped?: string[] };
+export type SheetInput = { rightOptions?: string[]; notes?: string[]; worksheetId: string; subject: Subject; title: string; items: GradedItem[]; skipped?: string[] };
 export type Sheet = SheetInput & { skipped: string[]; confirmed: readonly number[] }; // ids are 1-based item positions
 
 export const newSheet = (g: SheetInput): Sheet => ({ ...g, items: g.items.map(verifyItem), skipped: g.skipped ?? [], confirmed: [] });
@@ -20,9 +20,11 @@ const readAs = (it: GradedItem) => it.student_answer.trim() || '（空着）';
 const explainOf = (it: GradedItem, subject: Subject) =>
   (subject === 'english' ? it.explain_en || it.explain_zh : it.explain_zh || it.explain_en) ?? '';
 
+const optionsOf = (it: GradedItem) => (it.options?.length ? { options: it.options } : {});
+
 const settled = (it: GradedItem, id: number, subject: Subject) => {
   const status = itemStatus(it);
-  const head = { id, ...(it.n !== undefined ? { n: it.n } : {}), ...(it.part ? { part: it.part } : {}), question: it.question, her_answer: readAs(it), status };
+  const head = { id, ...(it.n !== undefined ? { n: it.n } : {}), ...(it.part ? { part: it.part } : {}), question: it.question, ...optionsOf(it), her_answer: readAs(it), status };
   if (status === 'right') return head;
   if (status === 'suspect') return { ...head, note: '这题需要大人看一下，先跳过' };
   return { ...head, correct_answer: it.correct_answer, explain: explainOf(it, subject), hint: it.hint_zh || it.hint_en || '' };
@@ -31,12 +33,12 @@ const settled = (it: GradedItem, id: number, subject: Subject) => {
 export const sheetForVoice = (s: Sheet) => {
   const pending = pendingIds(s);
   const items = s.items.map((it, i) =>
-    (pending.has(i + 1) ? { id: i + 1, question: it.question, read_as: readAs(it), status: 'needs_confirm' as const } : settled(it, i + 1, s.subject)));
+    (pending.has(i + 1) ? { id: i + 1, question: it.question, ...optionsOf(it), read_as: readAs(it), status: 'needs_confirm' as const } : settled(it, i + 1, s.subject)));
   const count = (st: string) => items.filter((x) => x.status === st).length;
   return {
-    subject: s.subject, title: s.title, rightOptions: s.rightOptions ?? [],
+    subject: s.subject, title: s.title, notes: s.notes ?? [], rightOptions: s.rightOptions ?? [],
     counts: { right: count('right'), wrong: count('wrong'), blank: count('blank'), needs_confirm: pending.size },
-    confirm_first: items.filter((x) => x.status === 'needs_confirm').map(({ id, question, read_as }) => ({ id, question, read_as })),
+    confirm_first: items.filter((x) => x.status === 'needs_confirm').map(({ id, question, read_as, ...rest }) => ({ id, question, ...('options' in rest ? { options: rest.options } : {}), read_as })),
     items, skipped: s.skipped,
     next: '先一题一题确认 confirm_first 里的读数（“我看到你写的是…，对吗？”），她确认或更正后调用 record_attempt(source=homework)。'
       + '然后先夸做对的，再从错题开始，一步一步引导，不要一下子说出答案。skipped 是照片里没拍全的题，请她补拍。',

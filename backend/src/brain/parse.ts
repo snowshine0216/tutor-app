@@ -24,7 +24,7 @@ const check = z.union([
 
 const gradeItem = z.object({
   n: z.coerce.number().optional().catch(undefined), part: optText, // one odd field must not sink the whole reply
-  question: text, student_answer: text, read_confidence: z.coerce.number().optional().catch(undefined),
+  question: text, options: z.array(text).max(10).optional().catch(undefined), student_answer: text, read_confidence: z.coerce.number().optional().catch(undefined),
   correct_answer: text, accepted_answers: z.array(text).max(8).optional().catch(undefined), is_correct: bool, check, skill: optText, error_type: errorType,
   explain_zh: optText, explain_en: optText, hint_zh: optText, hint_en: optText,
 });
@@ -39,11 +39,12 @@ const gradeReply = z.object({
   subject: z.enum(SUBJECTS).catch('math'),
   title: text,
   skipped: z.array(text).catch([]).default([]),
+  notes: z.array(text).max(12).optional().catch(undefined),
   rightOptions: z.array(text).optional(), matching: z.array(matchingSection).optional(),
   items: z.array(gradeItem).transform((xs) => xs.slice(0, 30)),
 });
 
-export type GradeReply = { subject: Subject; title: string; skipped: string[]; items: GradedItem[]; rightOptions?: string[]; matching?: MatchingSection[] };
+export type GradeReply = { subject: Subject; title: string; skipped: string[]; notes?: string[]; items: GradedItem[]; rightOptions?: string[]; matching?: MatchingSection[] };
 export const parseGrade = (raw: string): GradeReply => gradeReply.parse(extractJson(raw));
 
 const practiceReply = z.object({ tip: z.unknown().optional(), items: z.array(z.record(z.string(), z.unknown())) });
