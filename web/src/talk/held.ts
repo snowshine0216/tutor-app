@@ -1,23 +1,17 @@
-// A photo the child gives on her own (before the tutor asks): graded at once and held until the tutor's
-// check_homework call arrives, which is then answered without a second photo.
+// The photo buttons during a chat. A graded photo is sent at once and starts a new conversation about it (F6, D45),
+// so nothing is held for a later check_homework call any more.
 export type PhotoReply = { ok: true; sheet: object } | { ok: false; reason: string };
-export type Held = { state: 'grading' } | { state: 'ready'; reply: PhotoReply } | { state: 'failed'; reason: string } | null;
+export type Held = { state: 'grading' } | { state: 'failed'; reason: string } | null;
 
-export type PhotoStep =
-  | { do: 'offer' } | { do: 'idle' } | { do: 'wait' }
-  | { do: 'ask'; callId: string }
-  | { do: 'answer'; callId: string; reply: PhotoReply };
+export type PhotoStep = { do: 'offer' } | { do: 'idle' } | { do: 'wait' } | { do: 'ask'; callId: string };
 
 export const photoNext = (callId: string | null, held: Held): PhotoStep => {
-  if (!callId) return held?.state === 'grading' ? { do: 'idle' } : { do: 'offer' };
-  if (held?.state === 'ready') return { do: 'answer', callId, reply: held.reply };
-  if (held?.state === 'grading') return { do: 'wait' };
-  return { do: 'ask', callId };
+  if (held?.state === 'grading') return callId ? { do: 'wait' } : { do: 'idle' };
+  return callId ? { do: 'ask', callId } : { do: 'offer' };
 };
 
 export const heldStatus = (held: Held): string => {
   if (!held) return '';
   if (held.state === 'grading') return '喵老师在看你的作业…';
-  if (held.state === 'failed') return `没看清：${held.reason}。再拍一张试试？`;
-  return '作业准备好啦 ✓ 跟喵老师说“帮我看看作业”吧！';
+  return `没看清：${held.reason}。再拍一张试试？`;
 };

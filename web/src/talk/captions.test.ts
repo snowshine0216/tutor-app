@@ -49,4 +49,8 @@ describe('captions (live ASR + reply text)', () => {
     run([{ type: 'userText', text: 'ab', final: true }], a);
     expect(JSON.stringify(a)).toBe(snap);
   });
+  it('F6 (R62): a new photo (reset) clears the lines but keeps the turn count for the cost', () => {
+    const c = run([{ type: 'botText', text: 'old sheet', done: true }, { type: 'reset' }]);
+    expect(c).toEqual({ lines: [], turns: 1 });
+  });
 });

@@ -81,6 +81,11 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     toolDispatch({ type: 'photoSent' });
     io.current?.socket?.send({ type: 'toolResult', callId, result });
   }, []);
+  // F6 (D45): a photo graded during the chat starts a new conversation about it (the relay replies with reset).
+  const sendSheet = useCallback((reply: object) => {
+    toolDispatch({ type: 'photoSent' });
+    io.current?.socket?.send({ type: 'sheet', reply });
+  }, []);
   const interrupt = useCallback(() => { io.current?.player.flush(); io.current?.socket?.send({ type: 'interrupt' }); }, []);
 
   useEffect(() => stop, [stop]); // leaving the page ends the session (and its cost)
@@ -101,5 +106,5 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     };
   }, [stop]);
 
-  return { phase, error, muted, bargeIn, captions, tools, start, stop, setMuted, interrupt, setBargeIn, photoTaken, answerTool };
+  return { phase, error, muted, bargeIn, captions, tools, start, stop, setMuted, interrupt, setBargeIn, photoTaken, answerTool, sendSheet };
 };

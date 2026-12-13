@@ -44,6 +44,8 @@ const multiStep = (items: readonly GradedItem[], it: GradedItem) => Boolean(it.p
 export const SheetView = ({ sheet }: { sheet: NonNullable<ToolView['sheet']> }) => (
   <div className="talk-panel">
     <h3>{sheet.title || '作业'}</h3>
+    {sheet.notes?.length ? <div className="talk-notes" aria-label="知识点">
+      {sheet.notes.map((line, i) => <p key={i} lang={sheet.subject === 'english' ? 'en' : undefined}>{line}</p>)}</div> : null}
     {sheet.rightOptions?.length ? <details><summary>右边的选项</summary>
       {sheet.rightOptions.map((line, i) => <div key={i}>{line}</div>)}</details> : null}
     <ol className="talk-list">
@@ -52,7 +54,8 @@ export const SheetView = ({ sheet }: { sheet: NonNullable<ToolView['sheet']> }) 
         return (
           <li key={i} className={`tl ${unsure ? 'unsure' : itemStatus(it)}`}>
             <span className="mk" aria-hidden="true">{unsure ? '？' : markOf(it)}</span>
-            <span>{multiStep(sheet.items, it) ? `${it.part}：` : ''}{it.question}</span>
+            <span>{multiStep(sheet.items, it) ? `${it.part}：` : ''}{it.question}
+              {it.options?.length ? <small className="talk-options">{it.options.map((o) => `○ ${o}`).join('　')}</small> : null}</span>
             <b>{it.student_answer.trim() || '空着'}</b>
           </li>
         );

@@ -26,28 +26,23 @@ export const Talk = () => {
     chat.start();
   };
 
-  // Every photo (asked for or offered) is graded at once and handed to the current check_homework call.
+  // F6 (D45): every photo (asked for or offered) is graded at once and starts a new conversation about it.
   // A result that lands after the chat ended, or after a newer photo was picked, is dropped.
   const [held, setHeld] = useState<Held>(null);
   const photoSeq = useRef(0);
   useEffect(() => { if (!live) { photoSeq.current += 1; setHeld(null); } }, [live]);
+  const { sendSheet, answerTool } = chat;
   const givePhoto = async (f?: File) => {
     if (!f) return;
     const mine = ++photoSeq.current;
     setHeld({ state: 'grading' });
     const reply = await gradeForTool(f);
     if (mine !== photoSeq.current) return;
-    setHeld(reply.ok ? { state: 'ready', reply } : { state: 'failed', reason: reply.reason });
+    if (!reply.ok) { setHeld({ state: 'failed', reason: reply.reason }); return; }
+    setHeld(null);
+    sendSheet(reply);
   };
   const step = photoNext(live ? chat.tools.photo?.callId ?? null : null, held);
-  const { photoTaken, answerTool } = chat;
-  const handOver = step.do === 'answer' ? step : null;
-  useEffect(() => {
-    if (!handOver) return;
-    photoTaken();
-    answerTool(handOver.callId, handOver.reply);
-    setHeld(null);
-  }, [handOver, photoTaken, answerTool]);
   const status = heldStatus(held) || toolStatus(chat.tools);
 
   const lastTutor = [...chat.captions.lines].reverse().find((l) => l.who === 'tutor')?.text;
@@ -75,6 +70,7 @@ export const Talk = () => {
       <label className="talk-opt">
         <input type="checkbox" checked={chat.bargeIn} onChange={(e) => chat.setBargeIn(e.target.checked)} /> 老师说话时也可以打断
       </label>
+      {chat.tools.sheet && <SheetView sheet={chat.tools.sheet} />}
       {chat.error && <p className="bad" role="alert">{chat.error}</p>}
       {status && <div className="status" role="status">{status}</div>}
       {step.do === 'ask' && (
@@ -83,7 +79,6 @@ export const Talk = () => {
       {step.do === 'offer' && live && <PhotoOffer onFile={(f) => void givePhoto(f)} />}
       {chat.tools.writing && <WritingView writing={chat.tools.writing} />}
       {chat.tools.video && <VideoHelp topic={chat.tools.video.topic} started={chat.tools.video.task} />}
-      {chat.tools.sheet && <SheetView sheet={chat.tools.sheet} />}
       {chat.tools.practice && <PracticeView practice={chat.tools.practice} />}
       <ol className="captions" aria-live="polite">
         {chat.captions.lines.map((l, i) => (
