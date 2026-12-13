@@ -1,5 +1,5 @@
 // Pure helpers for the Check page (grading flow, SPEC §4.1).
-import { answerKeyMatch, SUBJECT_LABELS, itemStatus, needsConfirm, problemsOf, truthOf, verifyItem, type GradedItem, type Subject } from '@tutor/shared';
+import { acceptedOf, answerKeyMatch, SUBJECT_LABELS, itemStatus, needsConfirm, problemsOf, truthOf, verifyItem, type GradedItem, type Subject } from '@tutor/shared';
 
 export { questionScore, homeworkAttempts, type AttemptInput } from '@tutor/shared';
 
@@ -47,7 +47,7 @@ export const applyEdits = (items: readonly GradedItem[], edits: Readonly<Record<
     const checked = verifyItem({ ...it, n: it.n ?? i + 1, student_answer: answer });
     const changed = answer !== it.student_answer;
     // A non-maths edit that matches the answer key is right without a model call (pinyin: shu4 = shù).
-    const keyOk = changed && !checkedByCode(checked) && answerKeyMatch(answer, it.correct_answer, it.accepted_answers);
+    const keyOk = changed && !checkedByCode(checked) && answerKeyMatch(answer, it.correct_answer, acceptedOf(it));
     return { item: keyOk ? { ...checked, is_correct: true, error_type: '' } : checked, changed, keyOk };
   });
   return {

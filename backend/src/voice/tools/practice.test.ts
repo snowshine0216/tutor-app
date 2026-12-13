@@ -41,6 +41,7 @@ describe('practice inside a voice session', () => {
     expect(v.next).toMatch(/why[^]*watch/i);
     expect(v.next).toMatch(/Do you understand\?/);
     expect(v.next).toMatch(/do not just read the question again/i);
+    expect(v.next).not.toMatch(/next one|下一题/); // review #4: one step, then one question: her second try comes first
     expect(practiceForVoice(en).next).toMatch(/as printed[^]*not translate/i);
   });
   it('right after a hint counts as not first-try right', () => {

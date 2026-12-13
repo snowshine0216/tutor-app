@@ -30,6 +30,12 @@ describe('parseGrade', () => {
     expect(g.notes).toEqual(['知识点总结: Where are you from? → I am from + 国家']);
     expect(g.items[0].options).toEqual(['I am from Canada.', 'I live in China.', 'I am in the U.K.']);
   });
+  it('review: a list over its limit keeps its first entries instead of vanishing', () => {
+    const many = (k: number) => Array.from({ length: k }, (_, i) => `o${i}`);
+    const g = parseGrade(JSON.stringify({ subject: 'english', title: 't', notes: many(13), items: [
+      { n: 1, question: 'q', options: many(11), student_answer: 'a', correct_answer: 'a', accepted_answers: many(9), is_correct: true, check: { kind: 'none' } }] }));
+    expect([g.notes?.length, g.items[0].options?.length, g.items[0].accepted_answers?.length]).toEqual([12, 10, 8]);
+  });
   it('a numeric arith expr is kept as a formula, not dropped to kind none', () => {
     const r = parseGrade(JSON.stringify({ ...good, items: [{ ...good.items[0], check: { kind: 'arith', expr: 13 } }] }));
     expect(r.items[0].check).toEqual({ kind: 'arith', expr: '13' });

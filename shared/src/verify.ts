@@ -135,7 +135,7 @@ export const verifyItem = (input: GradedItem): GradedItem => {
     return { ...it, is_correct: false, error_type: 'blank', correct_answer: truth !== null ? String(truth) : it.correct_answer };
   }
   if (it.check?.kind === 'equation') return verifyEquation(it);
-  if (truth === null && !it.is_correct && (it.accepted_answers ?? []).length && answerKeyMatch(it.student_answer, it.correct_answer, it.accepted_answers)) {
+  if (truth === null && !it.is_correct && acceptedOf(it).some((k) => matchesKey(it.student_answer, k)) && norm(it.student_answer) !== '') {
     return { ...it, is_correct: true, error_type: '' };
   }
   if (truth === null || !it.check) return it;
@@ -158,6 +158,16 @@ export const rightAnswer = (it: Pick<PracticeItem, 'answer' | 'check'>, val: str
 };
 
 const matchesKey = (answer: string, key: string) => norm(answer) === norm(key) || samePinyin(answer, key);
+const TONED = /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/;
+const LATIN = /^[\x20-\x7e]+$/;
+
+/** The model's accepted_answers that may count as the same answer (R48, review #2): never another printed choice, and
+ *  never a plain-Latin form of a toned pinyin key (a missing tone mark stays wrong). */
+export const acceptedOf = (it: { correct_answer: string; accepted_answers?: string[]; options?: string[] }): string[] => {
+  const others = (it.options ?? []).filter((o) => !matchesKey(o, it.correct_answer)).map(norm);
+  return (it.accepted_answers ?? []).filter((k) => norm(k) !== '' && !others.includes(norm(k))
+    && !(TONED.test(it.correct_answer) && LATIN.test(k)));
+};
 
 // A non-maths answer against the answer key: same text, the same pinyin written another way (shu4 = shù), or one of the
 // accepted forms the instruction lists in its other language (大小 for size, B1).

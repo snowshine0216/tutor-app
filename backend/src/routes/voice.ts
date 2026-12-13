@@ -33,9 +33,13 @@ export const configVoice = (config: Config) => (): VoiceProvider | { missing: st
 
 export const voiceOf = (deps: AppDeps) => (deps.voice ?? configVoice(deps.config))();
 
+// A clip costs money: the toggle is read again on every request, so turning it off mid-conversation stops it (review #1).
+const videoTool = (deps: AppDeps, video: VideoService) => (topic: string) =>
+  (loadSettings(deps.db).videoDemos ? video.start(topic) : Promise.reject(new Error('video_off')));
+
 // Server side of the voice tools. One save = one moment, so a checked sheet stays one check in 学习情况.
-const voiceTools = (deps: AppDeps, s: Settings, video?: VideoService): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
-  ...(s.videoDemos && video && !video.missing ? { video: video.start } : {}),
+export const voiceTools = (deps: AppDeps, s: Settings, video?: VideoService): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
+  ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
   practice: (src) => makePractice(brainDeps(deps, 'practice'), src),
   explain: (subject, items, worksheetId) => explainItems(brainDeps(deps, 'practice'), { subject, items, worksheetId, context: teachingContext(deps.db, subject, items.map(i => i.question).join(" ")) }),
   learner: () => summarize(listAttempts(deps.db), new Date()),

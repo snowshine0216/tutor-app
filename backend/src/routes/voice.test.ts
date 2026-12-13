@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildServer } from '../server';
+import { voiceTools } from './voice';
 import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
 import { recentUsage } from '../usage/ledger';
@@ -102,5 +103,19 @@ describe('/ws/voice relay', () => {
     const c = await connect(server);
     await until(() => c.json.length > 0);
     expect(c.json[0]).toEqual({ type: 'error', code: 'provider_unavailable', missing: 'DOUBAO_API_KEY' });
+  });
+});
+
+describe('voiceTools video (review #1)', () => {
+  it('re-reads 视频小演示 on every request: off mid-conversation means no paid clip', async () => {
+    const { db } = setup(() => fakeVoice().provider);
+    saveSettings(db, { ...DEFAULT_SETTINGS, videoDemos: true });
+    const started: string[] = [];
+    const video = { start: async (topic: string) => { started.push(topic); return { id: 't1', topic, status: 'PENDING' } as never; }, poll: async () => null };
+    const deps = { config: testConfig({}), db, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) } as unknown as AppDeps;
+    const tools = voiceTools(deps, { ...DEFAULT_SETTINGS, videoDemos: true }, video);
+    saveSettings(db, { ...DEFAULT_SETTINGS, videoDemos: false });
+    await expect(tools.video?.('凑十法')).rejects.toThrow('video_off');
+    expect(started).toEqual([]);
   });
 });

@@ -66,10 +66,11 @@ const live = async (v: { budget?: string; models?: string; effort?: string }): P
   if (refusal) stop(refusal);
   const cfg = loadConfig({ ...parseEnv(envFileText), ...process.env });
   const results = [];
-  for (const id of ids) {
+  for (const id of ids) { // each model starts from the run's total so far: one budget for the whole run
     const pick = pickBrain(cfg, { provider: id, effort });
+    const spentCny: number = results.at(-1)?.spentCny ?? 0;
     if ('missing' in pick) stop(`${id} needs ${pick.missing} in .env`);
-    else results.push(await runSheetCases(SHEET_CASES, pick.provider, { effort, now, fx: FX, budgetCny }));
+    else results.push(await runSheetCases(SHEET_CASES, pick.provider, { effort, now, fx: FX, budgetCny, spentCny }));
   }
-  return { runs: results.flatMap((r) => r.runs), recorded: results.flatMap((r) => r.recorded), spentCny: results.reduce((s, r) => s + r.spentCny, 0), notes: results.flatMap((r) => (r.stopped ? [r.stopped] : [])) };
+  return { runs: results.flatMap((r) => r.runs), recorded: results.flatMap((r) => r.recorded), spentCny: results.at(-1)?.spentCny ?? 0, notes: results.flatMap((r) => (r.stopped ? [r.stopped] : [])) };
 };

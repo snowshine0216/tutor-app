@@ -1,7 +1,7 @@
 // The checked worksheet inside a voice session (pure). Unsure readings and wrong answers are confirmed out loud before any verdict
 // (CLAUDE.md); every verdict comes from the calculator (shared/verify.ts), never from the voice model.
 import {
-  answerKeyMatch, equationTrue, homeworkAttempts, itemStatus, needsConfirm, truthOf, verifyItem,
+  acceptedOf, answerKeyMatch, equationTrue, homeworkAttempts, itemStatus, needsConfirm, truthOf, verifyItem,
   type AttemptInput, type GradedItem, type Subject,
 } from '@tutor/shared';
 import { afterRight, afterWrong, askNext, READ_ENGLISH } from './turns';
@@ -54,14 +54,14 @@ const isMath = (it: GradedItem) => truthOf(it.check) !== null;
 const remark = (it: GradedItem, answer: string): GradedItem => {
   const next = verifyItem({ ...it, student_answer: answer });
   if (answer === it.student_answer || isMath(next) || next.check?.kind === 'match' || !answer) return next;
-  const keyOk = answerKeyMatch(answer, it.correct_answer, it.accepted_answers) && (it.check?.kind !== 'equation' || equationTrue(answer) !== false);
+  const keyOk = answerKeyMatch(answer, it.correct_answer, acceptedOf(it)) && (it.check?.kind !== 'equation' || equationTrue(answer) !== false);
   return { ...next, is_correct: keyOk, error_type: keyOk ? '' : it.error_type || 'careless' };
 };
 
 const verdictNext = (it: GradedItem, subject: Subject) => {
   const status = itemStatus(it);
   if (status === 'right') return afterRight(subject);
-  return status === 'suspect' ? `这题需要大人看一下，先跳过。${askNext(subject)}` : afterWrong(subject);
+  return status === 'suspect' ? `这题需要大人看一下，先跳过。${askNext(subject)}` : afterWrong(subject, { onPaper: true });
 };
 
 // B3: the photo's own text for the voice tutor, verbatim and in printed order: questions, options, notes, right column.

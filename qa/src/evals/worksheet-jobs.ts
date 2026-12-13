@@ -14,7 +14,8 @@ import { checkSheet, type SheetFinding, type SheetResult } from './worksheet-che
 import type { SheetCase } from './worksheet-cases';
 
 export type SheetRun = { id: string; model: string; effort: string; findings: SheetFinding[]; cost?: number; currency?: string; error?: string };
-type Options = { effort: Effort; now: () => Date; fx: number; budgetCny?: number };
+/** spentCny: what earlier models in the same run already spent (review #5). */
+type Options = { effort: Effort; now: () => Date; fx: number; budgetCny?: number; spentCny?: number };
 
 const appPath = async (c: SheetCase, d: BrainDeps): Promise<SheetResult> => {
   if (c.kind === 'worksheet') return makeWorksheet(d, c.entries, c.options, c.mistakes);
@@ -47,7 +48,7 @@ export const runSheetCases = async (cases: readonly SheetCase[], provider: Brain
     const r = await runOne(c, provider, o, acc.spentCny);
     const spentCny = acc.spentCny + r.cny;
     return { runs: [...acc.runs, r.run], recorded: [...acc.recorded, r.recorded], spentCny, stopped: budgetProblem(spentCny, o.budgetCny) };
-  }, Promise.resolve({ runs: [], recorded: [], spentCny: 0 }));
+  }, Promise.resolve({ runs: [], recorded: [], spentCny: o.spentCny ?? 0, stopped: budgetProblem(o.spentCny ?? 0, o.budgetCny) }));
 
 /** Free: recorded replies through today's makeWorksheet / makePractice and checks. */
 export const replaySheets = async (recorded: readonly Recorded[], cases: readonly SheetCase[], now: () => Date): Promise<SheetRun[]> =>

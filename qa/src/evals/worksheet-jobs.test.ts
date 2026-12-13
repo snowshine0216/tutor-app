@@ -32,4 +32,10 @@ describe('worksheet eval jobs (I3, T69)', () => {
     expect(r.runs).toHaveLength(1);
     expect(r.stopped).toMatch(/budget/);
   });
+  it('review #5: a second model starts from what the first one spent, so the budget covers the whole run', async () => {
+    const ok = reply([[1, 3, 4], [2, 12, 5], [3, 7, 5], [4, 14, 6], [5, 9, 7], [6, 15, 9]]);
+    const r = await runSheetCases([selection], fakeProvider([ok]), { effort: 'low', now, fx: 7.1, budgetCny: 1, spentCny: 1 });
+    expect(r.runs).toHaveLength(0);
+    expect(r.stopped).toMatch(/budget/);
+  });
 });

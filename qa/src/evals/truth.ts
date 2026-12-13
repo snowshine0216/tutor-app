@@ -4,7 +4,7 @@
 import { equationTrue, normCmp, toNum, truthOf, type Check } from '@tutor/shared';
 
 export type Mark = 'right' | 'wrong' | 'blank';
-/** `accepted`: other spellings of a right answer (大小 = size, R48); `options`: the question's printed choices (R49). */
+/** `accepted`: the right answer in forms other than what she wrote (大小 = size, R48); `options`: the printed choices (R49). */
 export type TruthItem = { n: number; part?: string; question: string; answer: string; mark: Mark; check?: Check; accepted?: string[]; options?: string[] };
 export type Truth = {
   case: string; subject: 'math' | 'chinese' | 'english'; image: string; title: string;

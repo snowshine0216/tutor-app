@@ -56,6 +56,9 @@ describe('prompts (ported from reference/prototype.html)', () => {
     expect(p).toMatch(/"notes":\[/);
     expect(p).toMatch(/知识点[^\n]*verbatim|verbatim[^\n]*知识点/);
   });
+  it('review #3: a choice she answers by writing its letter is read as the letter she wrote', () => {
+    expect(gradePrompt('auto')).toMatch(/writes a letter[^\n]*student_answer is that letter/);
+  });
   it('B5b (R52): an explanation of a wrong answer starts with why it does not fit and what to watch, without the answer', () => {
     const p = explainPrompt('english', [{ question: 'A: Where are you from? B: ___', student: 'I live in China.', correct: 'I am from Canada.' }]);
     expect(p).toMatch(/why her answer does not fit/);

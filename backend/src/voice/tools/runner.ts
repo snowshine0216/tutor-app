@@ -2,7 +2,7 @@
 // this closure (I/O edge); the logic is in sheet.ts / practice.ts / summary.ts. Every failure becomes an
 // { error } result so the model can say something kind — a tool never crashes the conversation.
 import { z } from 'zod';
-import { answerKeyMatch, isHelpQuestion, problemsOf, SUBJECTS, type AttemptInput } from '@tutor/shared';
+import { acceptedOf, answerKeyMatch, isHelpQuestion, problemsOf, SUBJECTS, type AttemptInput } from '@tutor/shared';
 import type { ToolCall } from '../seeduplex/events';
 import type { PracticeSet } from '../../brain/practice';
 import type { ExplainInput, PracticeSource } from '../../brain/prompts';
@@ -30,8 +30,10 @@ const photoReply = z.union([
   z.object({ ok: z.literal(true), sheet: z.object({ worksheetId: z.string(), subject, title: z.string(), rightOptions: z.array(z.string()).optional(), notes: z.array(z.string()).optional(), items: z.array(gradedItem).min(1), skipped: z.array(z.string()).optional() }) }),
   z.object({ ok: z.literal(false), reason: z.string() }),
 ]);
+const VIDEO_OFF = '家长没有打开“视频小演示”，现在不能做视频。可以用积木或手指来演示。';
 const videoArgs = z.object({ topic: z.string().trim().min(1).max(300) });
-const sheetTextArgs = z.object({ n: z.coerce.number().int().optional() }).catch({});
+// n: null or "" means the whole sheet (review #6); coercing them would ask for question 0.
+const sheetTextArgs = z.object({ n: z.preprocess((v) => (v === null || v === '' ? undefined : v), z.coerce.number().int().positive().optional()) }).catch({});
 const practiceArgs = z.object({ skill: z.string().trim().min(1).max(60), subject: subject.optional(), from_mistake: z.boolean().optional() });
 const recordArgs = z.object({ source: z.enum(['homework', 'practice']), id: z.coerce.number().int(), answer: z.union([z.string(), z.number()]).transform(String).pipe(z.string().max(200)) }); // a number is fine; null is not an answer
 
@@ -105,8 +107,9 @@ export const makeTools = (d: ToolDeps) => {
   };
 
   const makeVideo = async ({ topic }: z.infer<typeof videoArgs>) => {
-    if (!d.video) return { error: '家长没有打开“视频小演示”，现在不能做视频。可以用积木或手指来演示。' };
-    const task = await d.video(topic).catch(() => null);
+    if (!d.video) return { error: VIDEO_OFF };
+    const task = await d.video(topic).catch((e: Error) => (e.message === 'video_off' ? 'off' as const : null));
+    if (task === 'off') return { error: VIDEO_OFF };
     if (!task) return { error: '视频这次没做成。先用积木或手指演示一下吧。' };
     d.show({ type: 'show', view: 'video', topic, task });
     return { started: true, status: task.status, next: '视频正在制作，要等几分钟，做好会出现在屏幕上。先接着学，不用等它。' };
@@ -114,7 +117,7 @@ export const makeTools = (d: ToolDeps) => {
 
   // The item's own answer key or choices are always answers, however they sound ("How are you?", "为什么").
   const matchesItem = (args: z.infer<typeof recordArgs>) => {
-    if (args.source === 'homework') { const it = sheet?.items[args.id - 1]; return Boolean(it && answerKeyMatch(args.answer, it.correct_answer, it.accepted_answers)); }
+    if (args.source === 'homework') { const it = sheet?.items[args.id - 1]; return Boolean(it && answerKeyMatch(args.answer, it.correct_answer, acceptedOf(it))); }
     const it = practice?.set.items[args.id - 1];
     return Boolean(it && (answerKeyMatch(args.answer, it.answer) || it.choices.includes(args.answer.trim())));
   };

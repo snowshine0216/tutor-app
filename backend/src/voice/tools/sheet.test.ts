@@ -71,6 +71,7 @@ describe('homework sheet for the voice tutor', () => {
     const v = confirmReading(s, 1, 'I live in China.').verdict as { next: string; hint: string };
     expect(v.hint).toBe('Is it asking where you live, or where you are from?');
     expect(v.next).toMatch(/why[^]*watch/i);
+    expect(v.next).toMatch(/only after she has fixed it[^]*Shall we do the next one/i); // review #4
     expect(v.next).toMatch(/Do you understand\?/);
     expect(v.next).toMatch(/Chinese only if/i);
     expect(v.next).toMatch(/do not just read the question again/i);

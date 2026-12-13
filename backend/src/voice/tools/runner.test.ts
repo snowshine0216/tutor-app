@@ -192,6 +192,19 @@ it('B2 (R53): make_video starts one clip for the asked topic and shows it on scr
   expect((await makeTools(base).run([call('make_video', { topic: 'x' })]))[0].output).toMatchObject({ error: expect.stringMatching(/视频小演示/) });
 });
 
+it('review #1: a clip refused because 视频小演示 was turned off mid-conversation says so', async () => {
+  const base = { ...({} as ToolDeps), askBrowser: async () => ({}), practice: async () => pset, learner: () => summarize([], new Date()), save: () => undefined, show: () => undefined };
+  const off = makeTools({ ...base, video: async () => { throw new Error('video_off'); } });
+  expect((await off.run([call('make_video', { topic: 'x' })]))[0].output).toMatchObject({ error: expect.stringMatching(/视频小演示/) });
+});
+
+it('review #6: read_sheet_text with n null or empty reads the whole sheet, not question 0', async () => {
+  const item = { n: 1, question: 'What is this?', options: ['A hoop.', 'A shelf.'], student_answer: 'A hoop.', correct_answer: 'A hoop.', is_correct: true, check: { kind: 'none' } };
+  const { tools } = harness({ ok: true, sheet: { worksheetId: 'n0', subject: 'english', title: 'x', items: [item] } });
+  await tools.run([call('check_homework')]);
+  for (const n of [null, '']) expect((await tools.run([call('read_sheet_text', { n })]))[0].output).toMatchObject({ questions: [{ n: 1 }] });
+});
+
 it('flushing a question-only photo never saves its unanswered matching items', async () => {
   const h = harness({ ok: true, sheet: { worksheetId: 'matching-help', subject: 'english', title: 'Matching', items: [
     { question: 'blocks — match the word to its meaning', student_answer: '', correct_answer: 'h', is_correct: false, check: { kind: 'none' } },
