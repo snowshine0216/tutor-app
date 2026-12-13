@@ -84,6 +84,14 @@ describe('grade prompt rules (2026-12-10 darts report)', () => {
     expect(p).toMatch(/cut by the edge of the photo .*even if you can read/);
     expect(p).toMatch(/whole question, from its number to its answer/);
   });
+  it('v0.6 live (R6): the cut-off rule comes first, before the longer v0.6 rules, and names the last row at the bottom edge', () => {
+    const rules = p.slice(p.indexOf('Rules:')).split('\n- ').slice(1);
+    expect(rules[0]).toMatch(/^Only grade questions that are fully visible/);
+    expect(rules[0]).toMatch(/last row[^.]*bottom edge[^.]*skipped/i);
+  });
+  it('v0.6 live (B3): notes never repeat the title', () => {
+    expect(p).toMatch(/never the title/);
+  });
   it('student_answer and correct_answer carry no notes', () => {
     expect(p).toMatch(/no notes/);
   });
