@@ -16,4 +16,4 @@
   - Accept: the parent picks an effort from the A/B report (human, parent's budget).
 - [x] **T78 Settings switch and Lab on the iPad (F3, D51).** Ledger: 34 Lab runs, effort low → medium on 2026-12-11. J7/J8 at 820 × 1180 passed (`qa/runs/20261213-102517-6932542-e2e`).
   - Accept: ledger evidence in the spec; J7/J8 at iPad size (ui). Open: the parent glances at both on the real iPad (human).
-- [ ] **T79 Verify.** `npm run verify` on the committed tree.
+- [x] **T79 Verify.** `npm run verify` PASS on f220da7 (`qa/runs/20261213-102733-f220da7/report.md`): 1760 tests, mutate, 17 journeys.
