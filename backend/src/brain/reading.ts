@@ -9,6 +9,7 @@ const lesson = z.object({
   subject: z.enum(SUBJECTS), sentence: line(400), meaning: line(160), prompt: line(100),
   keywords: z.array(z.object({ word: line(60), meaning: line(100) })).max(5),
   options: z.array(line(180)).max(30),
+  points: z.array(z.object({ text: line(400), explain: line(200) })).max(6).default([]), // F4: the page's knowledge boxes
 }).refine(x => x.subject !== 'english' || x.keywords.length > 0)
   .refine(x => !/match the word|连线|连一连/i.test(x.sentence) || x.options.length > 0)
   .refine(x => /[？?！!。.]$/.test(x.prompt));
@@ -22,7 +23,8 @@ export const readLesson = async (d: BrainDeps, image: ImageInput, focus: string,
   const id = newId();
   const prompt = `拍照读题。先读题干和例子。${rules} ${knowledge}
 请读指定的题（未指定则读最清楚的第一道完整题），要求：${JSON.stringify(focus)}。
-只返回 JSON {"subject":"english|math|chinese","options":["按纸上顺序逐字抄写所有右侧选项，保留字母"],"sentence":"题目原文，最多400字","keywords":[{"word":"原文关键词","meaning":"简短中文意思"}],"meaning":"整句在问什么，用简单中文说，不解题","prompt":"请她尝试的一个小问题，以问号结尾"}。
+纸上有知识点总结、解题方法提示这样的框时，把每个框逐字抄进 points（text 以框的标题开头），再用一两句简单中文讲它的意思（explain），像老师一样，不解题；她会先学这些再看题。没有就给空数组。
+只返回 JSON {"subject":"english|math|chinese","points":[{"text":"框里的原文","explain":"简单讲解"}],"options":["按纸上顺序逐字抄写所有右侧选项，保留字母"],"sentence":"题目原文，最多400字","keywords":[{"word":"原文关键词","meaning":"简短中文意思"}],"meaning":"整句在问什么，用简单中文说，不解题","prompt":"请她尝试的一个小问题，以问号结尾"}。
 英语优先讲题干中影响理解的动词、关键词或短语（1到5个），保留英文拼写，再解释整句。数学用中文。连线题必须有完整的右栏选项，先按从上到下的顺序抄写，不要按字母排序。无选项给空数组。读不清或指定题缺失返回 {"unreadable":true}，不要猜。`;
   const result = await callAndParse(quick(d), { prompt, images: [image] }, raw => lesson.parse(extractJson(raw)), { purpose: 'read', ref: id });
   return { ...result, id };

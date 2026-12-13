@@ -11,6 +11,9 @@ test('J11 read a photo, pause at words, ask by text or voice, review a saved wor
   await step(page, info, 1, 'photo', async () => {
     await page.goto('/read');
     await pickPhoto(page, 'sheet-7.png');
+    await expect(page.getByText('先学知识点', { exact: false })).toBeVisible(); // F4 (R61): the knowledge box comes first
+    await expect(page.getByText('连线题就是把左边的词')).toBeVisible();
+    await button('学会了，看题目').click();
     await expect(page.getByText('画一条线')).toBeVisible();
     await expect(page.getByText('整句的意思')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /5 秒小演示/ })).toHaveCount(0); // 视频小演示 is off by default (B2)
@@ -40,6 +43,7 @@ test('J11 read a photo, pause at words, ask by text or voice, review a saved wor
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByLabel('想看哪一题？').fill('第1题');
     await button('重新识别').click();
+    await button('学会了，看题目').click();
     await expect(page.getByText('画一条线')).toBeVisible();
     expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(390);
   });

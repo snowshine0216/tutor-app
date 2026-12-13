@@ -105,3 +105,14 @@ it('starts a voice follow-up with the same choices, prior text question and save
     expect(session.tools).toBeUndefined();
   } finally { socket.terminate(); await app.close(); db.close(); }
 });
+
+it('F4 (R61): the knowledge boxes on the page come back as points, are asked for in the prompt, and are optional', async () => {
+  const points = [{ text: '知识点总结 Where are you from? → I am from + 国家', explain: '别人问你从哪里来，就用 I am from 加国家来回答。' }];
+  const { post, provider, app, db } = await setup([JSON.stringify({ ...lesson, points }), JSON.stringify(lesson)]);
+  const read = await post('/api/read', { image: 'photo', focus: '' });
+  expect(read.json()).toMatchObject({ points });
+  expect(provider.calls[0].prompt).toMatch(/知识点总结[^\n]*解题方法提示[^\n]*points/);
+  expect((await post('/api/read', { image: 'photo', focus: '' })).json()).toMatchObject({ points: [] });
+  await app.close();
+  db.close();
+});
