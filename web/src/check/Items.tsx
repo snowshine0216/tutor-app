@@ -5,6 +5,7 @@ import { teachingSteps } from './steps';
 import { exKey, itemClass, markOf, needsHelp, showQuestion } from './view';
 import { ListenButton, listenState, type Speech } from '../components/ListenButton';
 import { ChineseHelp } from './ChineseHelp';
+import { VideoHelp } from '../reading/VideoHelp';
 
 const Question = ({ items, i }: { items: GradedItem[]; i: number }) => (
   <div className="q">{showQuestion(items, i) ? items[i].question : ''}{items[i].part && <span className="part-tag">{items[i].part}</span>}</div>
@@ -81,6 +82,7 @@ const ResultItem = ({ it, i, items, subject, lang, onExplain, onPractice, speech
               </div>
             )}
             {shown && !text && !waiting && failed.includes(exKey(it)) && <div className="note">{t(lang, 'explainFailed')}</div>}
+            {shown && <VideoHelp topic={it.question} />}
           </>
         )}
       </div>

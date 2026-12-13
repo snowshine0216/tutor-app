@@ -44,7 +44,7 @@ export const getLabStats = () => call<{ stats: Stat[] }>('/api/lab/stats');
 export type Settings = {
   grading: Choice; practice: Choice; voice: string; speed: number;
   childName: string; tutorName: string; uiLang: 'zh' | 'en'; dailyLimitMin: number; fxRate: number; monthlyBudgetCny: number;
-  cacheGrading: boolean; readAloud: 'doubao' | 'browser';
+  cacheGrading: boolean; readAloud: 'doubao' | 'browser'; videoDemos: boolean;
 };
 export type Voice = { id: string; label: string; lang: 'zh' | 'en' };
 export type SettingsResponse = { settings: Settings; voices: Voice[]; efforts: Effort[]; models: ModelInfo[] };
@@ -65,9 +65,9 @@ export type UsageSummary = {
 };
 export const getUsageSummary = (period: Period) => call<UsageSummary>(`/api/usage/summary?period=${period}`);
 
-export type GradeResult = { rightOptions?: string[]; worksheetId: string; subject: SheetSubject; title: string; items: GradedItem[]; skipped?: string[]; model: string; cached?: boolean };
+export type GradeResult = { rightOptions?: string[]; notes?: string[]; worksheetId: string; subject: SheetSubject; title: string; items: GradedItem[]; skipped?: string[]; model: string; cached?: boolean };
 export const gradePhoto = (b: { image: string; mime: string; subject: Subject }) => post<GradeResult>('/api/grade', b);
-export const regradeItems = (b: { worksheetId: string; items: Array<{ n: number; question: string; answer: string }> }) =>
+export const regradeItems = (b: { worksheetId: string; items: Array<{ n: number; question: string; answer: string; correct_answer?: string; accepted_answers?: string[] }> }) =>
   post<{ items: Array<{ n: number; is_correct: boolean; correct_answer: string; error_type: string }> }>('/api/regrade', b);
 export const explainItems = (b: { worksheetId: string; subject: GradeResult['subject']; items: Array<{ question: string; student: string; correct: string; part?: string }> }) =>
   post<{ items: import('./check/view').Explanation[] }>('/api/explain', b);

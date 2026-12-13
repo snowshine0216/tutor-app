@@ -2,15 +2,16 @@
 // this closure (I/O edge); the logic is in sheet.ts / practice.ts / summary.ts. Every failure becomes an
 // { error } result so the model can say something kind — a tool never crashes the conversation.
 import { z } from 'zod';
-import { answerKeyMatch, isHelpQuestion, problemsOf, SUBJECTS, type AttemptInput } from '@tutor/shared';
+import { acceptedOf, answerKeyMatch, isHelpQuestion, problemsOf, SUBJECTS, type AttemptInput } from '@tutor/shared';
 import type { ToolCall } from '../seeduplex/events';
 import type { PracticeSet } from '../../brain/practice';
 import type { ExplainInput, PracticeSource } from '../../brain/prompts';
 import type { Subject } from '@tutor/shared';
 import type { LearnerSummary } from '../../memory/summary';
-import { confirmReading, explainNeeds, newSheet, pendingIds, sheetAttempts, sheetForVoice, withSheetExplanations, type Sheet, type SheetExplanation } from './sheet';
+import { confirmReading, explainNeeds, newSheet, pendingIds, sheetAttempts, sheetForVoice, sheetText, withSheetExplanations, type Sheet, type SheetExplanation } from './sheet';
 import { answerPractice, practiceForVoice, startPractice, type PracticeState } from './practice';
 import { summaryForVoice } from './summary';
+import type { VideoTask } from '../../video/happywan';
 
 export type ToolDeps = {
   askBrowser: (callId: string, name: string) => Promise<unknown>; // check_homework: the page takes the photo and grades it
@@ -19,15 +20,20 @@ export type ToolDeps = {
   save: (list: AttemptInput[]) => void;
   show: (m: object) => void; // on-screen updates for the Talk page
   explain?: (subject: Subject, items: ExplainInput[], worksheetId: string) => Promise<SheetExplanation[]>; // D28
+  video?: (topic: string) => Promise<VideoTask>; // only while 视频小演示 is on (B2)
 };
 export type ToolOutput = { callId: string; output: unknown };
 
 const subject = z.enum(SUBJECTS);
 const gradedItem = z.object({ question: z.string(), student_answer: z.string(), correct_answer: z.string(), is_correct: z.boolean() }).passthrough();
 const photoReply = z.union([
-  z.object({ ok: z.literal(true), sheet: z.object({ worksheetId: z.string(), subject, title: z.string(), rightOptions: z.array(z.string()).optional(), items: z.array(gradedItem).min(1), skipped: z.array(z.string()).optional() }) }),
+  z.object({ ok: z.literal(true), sheet: z.object({ worksheetId: z.string(), subject, title: z.string(), rightOptions: z.array(z.string()).optional(), notes: z.array(z.string()).optional(), items: z.array(gradedItem).min(1), skipped: z.array(z.string()).optional() }) }),
   z.object({ ok: z.literal(false), reason: z.string() }),
 ]);
+const VIDEO_OFF = '家长没有打开“视频小演示”，现在不能做视频。可以用积木或手指来演示。';
+const videoArgs = z.object({ topic: z.string().trim().min(1).max(300) });
+// n: null or "" means the whole sheet (review #6); coercing them would ask for question 0.
+const sheetTextArgs = z.object({ n: z.preprocess((v) => (v === null || v === '' ? undefined : v), z.coerce.number().int().positive().optional()) }).catch({});
 const practiceArgs = z.object({ skill: z.string().trim().min(1).max(60), subject: subject.optional(), from_mistake: z.boolean().optional() });
 const recordArgs = z.object({ source: z.enum(['homework', 'practice']), id: z.coerce.number().int(), answer: z.union([z.string(), z.number()]).transform(String).pipe(z.string().max(200)) }); // a number is fine; null is not an answer
 
@@ -100,9 +106,18 @@ export const makeTools = (d: ToolDeps) => {
     return practiceForVoice(set);
   };
 
+  const makeVideo = async ({ topic }: z.infer<typeof videoArgs>) => {
+    if (!d.video) return { error: VIDEO_OFF };
+    const task = await d.video(topic).catch((e: Error) => (e.message === 'video_off' ? 'off' as const : null));
+    if (task === 'off') return { error: VIDEO_OFF };
+    if (!task) return { error: '视频这次没做成。先用积木或手指演示一下吧。' };
+    d.show({ type: 'show', view: 'video', topic, task });
+    return { started: true, status: task.status, next: '视频正在制作，要等几分钟，做好会出现在屏幕上。先接着学，不用等它。' };
+  };
+
   // The item's own answer key or choices are always answers, however they sound ("How are you?", "为什么").
   const matchesItem = (args: z.infer<typeof recordArgs>) => {
-    if (args.source === 'homework') { const it = sheet?.items[args.id - 1]; return Boolean(it && answerKeyMatch(args.answer, it.correct_answer)); }
+    if (args.source === 'homework') { const it = sheet?.items[args.id - 1]; return Boolean(it && answerKeyMatch(args.answer, it.correct_answer, acceptedOf(it))); }
     const it = practice?.set.items[args.id - 1];
     return Boolean(it && (answerKeyMatch(args.answer, it.answer) || it.choices.includes(args.answer.trim())));
   };
@@ -132,10 +147,8 @@ export const makeTools = (d: ToolDeps) => {
     switch (c.name) {
       case 'check_homework': return checkHomework(c.callId);
       case 'make_practice': return withArgs(practiceArgs, c.args, makePracticeTool);
-      case 'read_options': return {
-        rightOptions: sheet?.rightOptions ?? [],
-        next: sheet?.rightOptions?.length ? '保留字母和原文，按纸上顺序，每次讲她问的那一项，再等她回答。' : '没有读到右栏，请她指出位置，不能猜。',
-      };
+      case 'make_video': return withArgs(videoArgs, c.args, makeVideo);
+      case 'read_sheet_text': return sheetText(sheet, sheetTextArgs.parse(c.args ?? {}).n);
       case 'get_learner_summary': return summaryForVoice(d.learner());
       case 'record_attempt': return withArgs(recordArgs, c.args, record);
       case 'show_writing': return withArgs(writingArgs, c.args, (a) => {

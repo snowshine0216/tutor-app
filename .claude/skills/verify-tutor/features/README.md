@@ -53,18 +53,19 @@ H2 sections in this order: `Sub-features`, `How to get to it (user POV)`, `Drivi
 - [J8 识别测试](./j8-lab.md) covers comparing two models on a photo, saving a standard answer, re-running it, and accuracy. Routes: `/parent/lab`, `/api/brain/models`, `/api/lab/run`, `/api/lab/fixtures` (GET, POST), `/api/lab/stats`.
 - [J9 Parent lists](./j9-parent-lists.md) covers 费用, 调用记录 and 学习情况: filters and paging in the URL, empty states, and 390 px. Routes: `/parent/costs`, `/parent/trace`, `/parent/dashboard`, `/api/usage/summary`, `/api/usage/calls`, `/api/usage/facets`, `/api/summary`, `/api/attempts`.
 - [J10 识别测试 word problems](./j10-lab-two-step.md) covers a row, a standard answer and a mark for each step (算式 / 答) of a word problem. Routes: `/parent/lab`, `/api/lab/run`, `/api/lab/fixtures` (GET, POST).
-- [J11 Photo reading and 知识库](./j11-reading.md) shows English keywords before the sentence, accepts a typed question, opens voice with the same reading, retries the photo and generates practice from a saved word. The video action stays disabled without configuration. Routes: `/read`, `/api/read`, `/api/read/ask`, `/ws/voice`, `/parent/dashboard`, `/parent/knowledge`, `/api/knowledge`, `/api/video/status`, `/practice`, `/api/practice`.
+- [J11 Photo reading and 知识库](./j11-reading.md) shows English keywords before the sentence, accepts a typed question, opens voice with the same reading, retries the photo and generates practice from a saved word. The video button stays hidden while 视频小演示 is off. Routes: `/read`, `/api/read`, `/api/read/ask`, `/ws/voice`, `/parent/dashboard`, `/parent/knowledge`, `/api/knowledge`, `/api/video/status`, `/practice`, `/api/practice`.
 - [J12 Selected mistakes](./j12-selected.md) filters 移多补少 by the requested quantity, keeps the selected mistake on mobile and creates six printable questions. Routes: `/parent/dashboard`, `/api/attempts`, `/api/summary`, `/practice`, `/api/practice`.
 - [J13 Worksheet grading](./j13-grading.md) accepts four correct expressions, shows the right column in printed order and confirms two crossing lines before scoring. Routes: `/check`, `/api/grade`, `/api/attempts`.
 - [J14 Answer management](./j14-management.md) edits, cancels and confirms a single deletion and removes a selected page on mobile. Routes: `/parent/dashboard`, `/api/attempts`, `/api/summary`, `/api/attempts/:id`, `/api/attempts/delete`.
 - [J15 Help questions](./j15-help-records.md) keeps unanswered photos and typed help out of assessment history. Routes: `/check`, `/practice`, `/api/grade`, `/api/attempts`, `/api/summary`, `/api/practice`, `/api/explain`.
+- [J17 Video demos](./j17-video.md) keeps video off by default, turns 视频小演示 on in 设置, and offers the priced clip under a 检查作业 explanation and a 练一练 hint, posting only on a tap. Routes: `/parent/settings`, `/api/settings`, `/check`, `/practice`, `/api/video/status`, `/api/video`.
 - [J16 Knowledge worksheets](./j16-notebook.md) backfills long notes, corrects historical associations and generates a multi-topic worksheet. Routes: `/parent/knowledge`, `/parent/dashboard`, `/api/knowledge`, `/api/knowledge/link`, `/api/attempts`, `/practice`, `/api/practice`.
 
 ## Not driven yet
 
 These routes lack a browser journey. Each entry explains which behavior still needs checking.
 
-- `/api/video` and `/api/video/:taskId` require a configured video provider. Route tests use scripted transport.
+- `/api/video/:taskId`: polling a clip (every 15 s) and a finished clip; the scripted transport stays PENDING. Route tests cover polling.
 - `/api/health`: polled by Playwright's `webServer` and `scripts/doctor.sh` before every run; no journey checks its body.
 - `/api/regrade`: correcting a 语文 or English reading (J2 corrects a math reading, which the calculator re-checks in the page).
 - `/api/lab/fixtures/:id`: deleting a standard answer in 识别测试.

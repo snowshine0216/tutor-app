@@ -3,6 +3,7 @@
 // first miss, the answer after the second; saved once, right only on the first try.
 import { rightAnswer, type AttemptInput, type PracticeItem } from '@tutor/shared';
 import type { PracticeSet } from '../../brain/practice';
+import { afterReveal, afterRight, afterWrong, READ_ENGLISH } from './turns';
 
 export type PracticeState = { set: PracticeSet; tries: Readonly<Record<number, number>>; done: readonly number[] };
 
@@ -14,7 +15,7 @@ const hint = (it: PracticeItem, set: PracticeSet) => (set.subject === 'english' 
 export const practiceForVoice = (set: PracticeSet) => ({
   subject: set.subject, skill: set.skill,
   items: set.items.map((it, i) => ({ id: i + 1, level: it.level, question: question(it, set), hint: hint(it, set), ...(it.choices.length ? { choices: it.choices } : {}) })),
-  next: '题目已经显示在屏幕上。从第 1 题开始，一次读一题，等她回答；她说出答案后调用 record_attempt(source=practice, id, answer)，按返回的结果说对错。'
+  next: (set.subject === 'english' ? READ_ENGLISH : '') + '题目已经显示在屏幕上。从第 1 题开始，一次读一题，等她回答；每题结束后问她要不要做下一题，不要默默停下。她说出答案后调用 record_attempt(source=practice, id, answer)，按返回的结果说对错。'
     + '有 choices 的题，把选项也读出来；她说“第几个”时，就把“第几个”原样作为 answer。',
 });
 
@@ -43,7 +44,7 @@ export const answerPractice = (s: PracticeState | undefined, id: number, answer:
   const finished = ok || tries >= 2;
   const state: PracticeState = { ...s, tries: { ...s.tries, [id]: tries }, done: finished ? [...s.done, id] : s.done };
   const attempt = finished ? attemptOf(s, it, answer, ok && tries === 1) : undefined;
-  if (ok) return { state, attempt, verdict: { id, right: true, tries, next: '具体地夸她，然后读下一题。' } };
-  if (!finished) return { state, attempt, verdict: { id, right: false, tries, hint: hint(it, s.set), next: '不要说答案，用提示引导她再想一次。' } };
-  return { state, attempt, verdict: { id, right: false, tries, correct_answer: it.answer, next: '温柔地告诉她答案，一步一步讲清楚为什么，然后读下一题。' } };
+  if (ok) return { state, attempt, verdict: { id, right: true, tries, next: afterRight(s.set.subject) } };
+  if (!finished) return { state, attempt, verdict: { id, right: false, tries, hint: hint(it, s.set), next: afterWrong(s.set.subject) } };
+  return { state, attempt, verdict: { id, right: false, tries, correct_answer: it.answer, next: afterReveal(s.set.subject) } };
 };

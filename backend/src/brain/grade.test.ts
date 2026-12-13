@@ -70,6 +70,12 @@ describe('gradePhoto', () => {
     expect(out.items[0]).toMatchObject({ part: '算式', is_correct: true });
     expect(out.items[1]).toMatchObject({ part: '答', is_correct: false, error_type: 'blank', correct_answer: '3' });
   });
+  it('B3 (R49): passes the sheet notes and each question\'s options through', async () => {
+    const r = JSON.stringify({ subject: 'english', title: 'My school', notes: ['解题方法提示: Where do you live? → I live in …'], items: [{ n: 3, question: 'It is round. You can throw it. What is this?', options: ['A hoop.', 'A shelf.', 'A marker.'], student_answer: 'A hoop.', correct_answer: 'A hoop.', is_correct: true, check: { kind: 'none' } }] });
+    const out = await gradePhoto(deps(fakeProvider([r])), { image: photo, subject: 'auto' });
+    expect(out.notes).toEqual(['解题方法提示: Where do you live? → I live in …']);
+    expect(out.items[0].options).toEqual(['A hoop.', 'A shelf.', 'A marker.']);
+  });
   it('every step of one question gets the first step\'s skill', () => {
     const steps = [
       { n: 1, part: '算式', question: 'q', student_answer: '19-7=12', correct_answer: '19-7=12', is_correct: true, check: { kind: 'equation' }, skill: '移多补少' },

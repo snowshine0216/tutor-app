@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildServer } from '../server';
+import { voiceTools } from './voice';
 import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
 import { recentUsage } from '../usage/ledger';
@@ -9,9 +10,9 @@ import { pcmFromWav } from '../voice/wav';
 import { fakeVoice } from '../voice/fake-provider';
 import type { AppDeps } from '../deps';
 
-const setup = (voice: AppDeps['voice']) => {
+const setup = (voice: AppDeps['voice'], env: Record<string, string> = {}) => {
   const db = openDb(':memory:');
-  const deps: AppDeps = { config: testConfig({}), db, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }), voice };
+  const deps: AppDeps = { config: testConfig(env), db, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }), voice };
   return { db, app: buildServer(deps) };
 };
 
@@ -73,7 +74,7 @@ describe('/ws/voice relay', () => {
     await until(() => c.json.length > 0);
     expect(c.json[0]).toEqual({ type: 'ready', sessionId: 'fake-session' });
     expect(f.opened[0].instructions).toContain('小雨');
-    expect(f.opened[0].tools?.map((t) => t.name)).toEqual(['check_homework', 'make_practice', 'get_learner_summary', 'record_attempt', 'show_writing', 'read_options']);
+    expect(f.opened[0].tools?.map((t) => t.name)).toEqual(['check_homework', 'make_practice', 'get_learner_summary', 'record_attempt', 'show_writing', 'read_sheet_text']);
     c.ws.send(Buffer.alloc(640, 1));
     c.ws.send(JSON.stringify({ type: 'say', text: '你好' }));
     await until(() => c.bin.length >= 2);
@@ -84,6 +85,17 @@ describe('/ws/voice relay', () => {
     await until(() => f.closed() > 0);
     expect(f.closed()).toBe(1);
   });
+  it('B2 (R53): declares make_video only when 视频小演示 is on and the video service is configured', async () => {
+    const f = fakeVoice();
+    const { db, app } = setup(() => f.provider, { DASHSCOPE_API_KEY: 'fake-key', HAPPY_WAN_WORKSPACE_ID: 'test-workspace' });
+    saveSettings(db, { ...DEFAULT_SETTINGS, videoDemos: true });
+    const server = await app;
+    await server.ready();
+    const c = await connect(server);
+    await until(() => c.json.length > 0);
+    expect(f.opened[0].tools?.map((t) => t.name)).toContain('make_video');
+    c.ws.terminate();
+  });
   it('tells the browser which key is missing and closes', async () => {
     const { app } = setup(() => ({ missing: 'DOUBAO_API_KEY' }));
     const server = await app;
@@ -91,5 +103,19 @@ describe('/ws/voice relay', () => {
     const c = await connect(server);
     await until(() => c.json.length > 0);
     expect(c.json[0]).toEqual({ type: 'error', code: 'provider_unavailable', missing: 'DOUBAO_API_KEY' });
+  });
+});
+
+describe('voiceTools video (review #1)', () => {
+  it('re-reads 视频小演示 on every request: off mid-conversation means no paid clip', async () => {
+    const { db } = setup(() => fakeVoice().provider);
+    saveSettings(db, { ...DEFAULT_SETTINGS, videoDemos: true });
+    const started: string[] = [];
+    const video = { start: async (topic: string) => { started.push(topic); return { id: 't1', topic, status: 'PENDING' } as never; }, poll: async () => null };
+    const deps = { config: testConfig({}), db, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) } as unknown as AppDeps;
+    const tools = voiceTools(deps, { ...DEFAULT_SETTINGS, videoDemos: true }, video);
+    saveSettings(db, { ...DEFAULT_SETTINGS, videoDemos: false });
+    await expect(tools.video?.('凑十法')).rejects.toThrow('video_off');
+    expect(started).toEqual([]);
   });
 });

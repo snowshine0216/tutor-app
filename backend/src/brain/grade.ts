@@ -7,7 +7,7 @@ import { matchingItems, rightOptionsOf } from './matching';
 import type { ImageInput } from './types';
 
 export type GradeResult = {
-  worksheetId: string; subject: Subject; title: string; items: GradedItem[]; skipped: string[]; model: string; cached: boolean; rightOptions?: string[];
+  worksheetId: string; subject: Subject; title: string; items: GradedItem[]; skipped: string[]; model: string; cached: boolean; rightOptions?: string[]; notes?: string[];
 };
 type GradeInput = { image: ImageInput; subject: GradeSubject; purpose?: string; worksheetId?: string; cache?: GradeCache };
 
@@ -32,7 +32,7 @@ export const gradePhoto = async (d: BrainDeps, input: GradeInput): Promise<Grade
   if (!items.length) throw new FriendlyError('no_items', 'No questions found in the photo');
   if (key && !hit) input.cache?.put(key, reply, { model: d.provider.model, effort: d.effort, ts: d.now().getTime() });
   // Cached replies are re-verified too, so calculator fixes always apply.
-  return { worksheetId, subject: reply.subject, title: reply.title, items: unifySkills(items.map(verifyItem)), skipped: reply.skipped ?? [], model: d.provider.model, cached: Boolean(hit), ...rightOptionsOf(reply) };
+  return { worksheetId, subject: reply.subject, title: reply.title, items: unifySkills(items.map(verifyItem)), skipped: reply.skipped ?? [], model: d.provider.model, cached: Boolean(hit), ...rightOptionsOf(reply), ...(reply.notes?.length ? { notes: reply.notes } : {}) };
 };
 
 export const regrade = (d: BrainDeps, input: { items: RegradeInput[]; worksheetId: string }): Promise<RegradeResult[]> =>

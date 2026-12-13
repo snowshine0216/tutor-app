@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { getVideo, pendingVideo, startVideo, videoAvailable, videoMessage, type VideoAvailability, type VideoTask } from './video';
 import './video.css';
 
-export const VideoHelp = ({ topic }: { topic: string }) => {
-  const [availability, setAvailability] = useState<VideoAvailability | null>(null);
-  const [task, setTask] = useState<VideoTask | null>(null);
+type Props = { topic: string; started?: VideoTask; initialAvailability?: VideoAvailability };
+
+// B2: the priced button exists only while the parent's 视频小演示 toggle is on; a clip the voice tutor started is always shown.
+export const VideoHelp = ({ topic, started, initialAvailability }: Props) => {
+  const [availability, setAvailability] = useState<VideoAvailability | null>(initialAvailability ?? null);
+  const [task, setTask] = useState<VideoTask | null>(started ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [poll, setPoll] = useState(0);
@@ -17,9 +20,9 @@ export const VideoHelp = ({ topic }: { topic: string }) => {
   }, []);
   useEffect(() => {
     generation.current += 1;
-    setTask(null); setBusy(false); setError('');
+    setTask(started ?? null); setBusy(false); setError('');
     return () => { generation.current += 1; };
-  }, [topic]);
+  }, [topic, started]);
   useEffect(() => {
     if (!task || !pendingVideo(task)) return;
     let active = true;
@@ -36,12 +39,13 @@ export const VideoHelp = ({ topic }: { topic: string }) => {
     catch (e) { if (mine === generation.current) setError((e as Error).message); }
     finally { if (mine === generation.current) setBusy(false); }
   };
+  if (!task && !availability?.enabled) return null;
   return (
     <aside className="video-help" aria-label="可选的小演示">
-      <button className="btn sm" disabled={!topic.trim() || !availability?.available || busy || Boolean(task && pendingVideo(task))}
-        onClick={() => void make()}>生成 5 秒小演示 · 约 ¥{(availability?.estimateCny ?? 1.5).toFixed(2)}</button>
-      <p className="note">请家长一起点。最低清晰度 480P，生成需要等一会儿。</p>
-      {availability && !availability.available && <details>
+      {!started && <button className="btn sm" disabled={!topic.trim() || !availability?.available || busy || Boolean(task && pendingVideo(task))}
+        onClick={() => void make()}>生成 5 秒小演示 · 约 ¥{(availability?.estimateCny ?? 1.5).toFixed(2)}</button>}
+      {!started && <p className="note">请家长一起点。最低清晰度 480P，生成需要等一会儿。</p>}
+      {availability && !availability.available && !started && <details>
         <summary>给家长的设置说明</summary>
         <p className="note">在服务器的 .env 中配置 {availability.missing}，再重新启动服务。视频使用北京的百炼业务空间。</p>
       </details>}

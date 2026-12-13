@@ -18,3 +18,4 @@ output/playwright/
 
 # Family worksheet eval originals and private provider replies
 qa/evals/private/
+qa/test-results/

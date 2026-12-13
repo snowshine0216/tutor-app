@@ -156,10 +156,53 @@ it('recalls exact right-side options across turns and drops them when the sheet 
   const { tools } = harness(photo);
   expect((await tools.run([call('check_homework')]))[0].output).toMatchObject({ rightOptions });
   await tools.run([call('get_learner_summary')]);
-  expect((await tools.run([call('read_options')]))[0].output).toMatchObject({ rightOptions });
+  expect((await tools.run([call('read_sheet_text')]))[0].output).toMatchObject({ rightOptions });
   photo.sheet = { ...sheet, rightOptions: [] };
   await tools.run([call('check_homework')]);
-  expect((await tools.run([call('read_options')]))[0].output).toMatchObject({ rightOptions: [] });
+  expect((await tools.run([call('read_sheet_text')]))[0].output).toMatchObject({ rightOptions: [] });
+});
+
+it('B3 (R49): read_sheet_text returns the printed question, its options and the knowledge boxes, verbatim', async () => {
+  const q = (n: number, question: string, options: string[]) => ({ n, question, options, student_answer: options[0], correct_answer: options[0], is_correct: true, check: { kind: 'none' } });
+  const notes = ['知识点总结: Where are you from? → I am from + 国家', '解题方法提示: What is this?'];
+  const { tools } = harness({ ok: true, sheet: { worksheetId: 'mc', subject: 'english', title: 'My school', notes, items: [
+    q(1, 'A: Where are you from? B: ___', ['I am from Canada.', 'I live in China.', 'I am in the U.K.']),
+    q(3, 'It is round. You can throw it. What is this?', ['A hoop.', 'A shelf.', 'A marker.']),
+  ] } });
+  await tools.run([call('check_homework')]);
+  const all = (await tools.run([call('read_sheet_text')]))[0].output as { notes: string[]; questions: unknown[]; next: string };
+  expect(all.notes).toEqual(notes);
+  expect(all.questions).toHaveLength(2);
+  expect(all.next).not.toMatch(/看不到|没有读到/);
+  expect((await tools.run([call('read_sheet_text', { n: 3 })]))[0].output).toMatchObject({ questions: [{ n: 3, question: 'It is round. You can throw it. What is this?', options: ['A hoop.', 'A shelf.', 'A marker.'] }] });
+});
+
+it('B3 (R49): with no sheet, read_sheet_text asks her to show the photo instead of guessing', async () => {
+  const { tools } = harness();
+  expect((await tools.run([call('read_sheet_text')]))[0].output).toMatchObject({ questions: [], next: expect.stringMatching(/check_homework/) });
+});
+
+it('B2 (R53): make_video starts one clip for the asked topic and shows it on screen; without the toggle it is refused', async () => {
+  const started: string[] = []; const shown: object[] = [];
+  const base = { ...({} as ToolDeps), askBrowser: async () => ({}), practice: async () => pset, learner: () => summarize([], new Date()), save: () => undefined, show: (m: object) => { shown.push(m); } };
+  const on = makeTools({ ...base, video: async (topic) => { started.push(topic); return { taskId: 't1', status: 'PENDING', estimateCny: 1.5 }; } });
+  expect((await on.run([call('make_video', { topic: '用积木摆一摆 8 + 5' })]))[0].output).toMatchObject({ started: true, status: 'PENDING' });
+  expect(started).toEqual(['用积木摆一摆 8 + 5']);
+  expect(shown).toEqual([{ type: 'show', view: 'video', topic: '用积木摆一摆 8 + 5', task: { taskId: 't1', status: 'PENDING', estimateCny: 1.5 } }]);
+  expect((await makeTools(base).run([call('make_video', { topic: 'x' })]))[0].output).toMatchObject({ error: expect.stringMatching(/视频小演示/) });
+});
+
+it('review #1: a clip refused because 视频小演示 was turned off mid-conversation says so', async () => {
+  const base = { ...({} as ToolDeps), askBrowser: async () => ({}), practice: async () => pset, learner: () => summarize([], new Date()), save: () => undefined, show: () => undefined };
+  const off = makeTools({ ...base, video: async () => { throw new Error('video_off'); } });
+  expect((await off.run([call('make_video', { topic: 'x' })]))[0].output).toMatchObject({ error: expect.stringMatching(/视频小演示/) });
+});
+
+it('review #6: read_sheet_text with n null or empty reads the whole sheet, not question 0', async () => {
+  const item = { n: 1, question: 'What is this?', options: ['A hoop.', 'A shelf.'], student_answer: 'A hoop.', correct_answer: 'A hoop.', is_correct: true, check: { kind: 'none' } };
+  const { tools } = harness({ ok: true, sheet: { worksheetId: 'n0', subject: 'english', title: 'x', items: [item] } });
+  await tools.run([call('check_homework')]);
+  for (const n of [null, '']) expect((await tools.run([call('read_sheet_text', { n })]))[0].output).toMatchObject({ questions: [{ n: 1 }] });
 });
 
 it('flushing a question-only photo never saves its unanswered matching items', async () => {

@@ -244,8 +244,8 @@ journeys:
   - id: J11
     title: Photo reading and 知识库
     result: shows English keywords before the sentence, accepts a typed question, opens voice with the same
-      reading, retries the photo and generates practice from a saved word. The video action stays disabled
-      without configuration.
+      reading, retries the photo and generates practice from a saved word. The video button stays hidden while
+      视频小演示 is off.
     subFeatures:
       - j11-photo
       - j11-meaning
@@ -357,6 +357,30 @@ journeys:
       - 2 typed-help
       - 3 answer-after-help
     acIds: []
+  - id: J17
+    title: Video demos
+    result: keeps video off by default, turns 视频小演示 on in 设置, and offers the priced clip under a 检查作业 explanation
+      and a 练一练 hint, posting only on a tap.
+    subFeatures:
+      - j17-off
+      - j17-toggle
+      - j17-check
+      - j17-practice
+    routes:
+      - /parent/settings
+      - /api/settings
+      - /check
+      - /practice
+      - /api/video/status
+      - /api/video
+    guide: .claude/skills/verify-tutor/features/j17-video.md
+    spec: qa/e2e/journeys/j17-video.spec.ts
+    steps:
+      - 1 off-by-default
+      - 2 turned-on
+      - 3 check-explanation
+      - 4 practice-hint
+    acIds: []
   - id: J16
     title: Knowledge worksheets
     result: backfills long notes, corrects historical associations and generates a multi-topic worksheet.
@@ -384,9 +408,9 @@ journeys:
     acIds: []
 notDriven:
   - routes:
-      - /api/video
       - /api/video/:taskId
-    reason: require a configured video provider. Route tests use scripted transport.
+    reason: polling a clip (every 15 s) and a finished clip; the scripted transport stays PENDING. Route tests
+      cover polling.
   - routes:
       - /api/health
     reason: polled by Playwright's `webServer` and `scripts/doctor.sh` before every run; no journey checks its body.

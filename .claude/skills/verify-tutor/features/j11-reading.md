@@ -9,7 +9,7 @@ The child opens a photo without starting a chat. She works through English keywo
 - `j11-follow-up` offers typed questions, the original right-hand choices and a voice session tied to this reading.
 - `j11-notebook` saves a word as 还不认识, persists 已学会 after reload and passes the topic to practice.
 - `j11-teaching-context` The tutor consults the learning records before explaining. Route tests check the teaching notes in the model context.
-- `j11-video` The optional demonstration stays disabled when the server has no HappyWan workspace.
+- `j11-video` The optional demonstration button is hidden while the parent's 视频小演示 setting is off (J17 turns it on).
 - The parent can also enter a method or edit notes directly. The child can save a whole question with 记为待复习题. These entry points are outside the scripted journey.
 
 ## How to get to it (user POV)
@@ -20,7 +20,7 @@ Open 拍照读题 → 从相册选. Tap 下一个词, then 记为生词. Continu
 
 Run `npm run verify:e2e -- --grep 'J11 '` with the synthetic seed and injected mic. See `qa/e2e/journeys/j11-reading.spec.ts`.
 
-1. Pick `sheet-7.png`. Check that 画一条线 appears before 整句的意思 and that the unconfigured video action is disabled.
+1. Pick `sheet-7.png`. Check that 画一条线 appears before 整句的意思 and that no video button is shown (视频小演示 is off).
 2. Save the second keyword, `each`. Check the 知识库 confirmation.
 3. Open the sentence, ask “each 是什么意思？” and expand 右边的选项. Check the reply, the save action and `b. a fruit`.
 4. Start voice, check that the socket URL carries the reading ID and wait for 我在听，你说吧。 End voice.

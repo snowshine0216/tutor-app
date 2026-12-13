@@ -39,6 +39,32 @@ describe('prompts (ported from reference/prototype.html)', () => {
     expect(p).toMatch(/"hint_zh":"one short question in Chinese that points to the next step, never the answer"/);
     expect(p).toMatch(/hint is shown after a wrong try.*never contains the answer.*finished calculation/);
   });
+  it('B1 (R48): grading accepts an answer in the instruction\'s other language and lists it in accepted_answers', () => {
+    const p = gradePrompt('auto');
+    expect(p).toContain('accepted_answers');
+    expect(p).toMatch(/size[^\n]*大小/);
+    expect(p).toMatch(/Never list the other choices/);
+  });
+  it('B1 (R48): regrade sees the key and the accepted answers and accepts either language', () => {
+    const p = regradePrompt([{ n: 1, question: '图形是按照 ____ 分组的。', answer: '大小', correct_answer: 'size', accepted_answers: ['大小'] }]);
+    expect(p).toContain('"accepted_answers":["大小"]');
+    expect(p).toMatch(/either language/);
+  });
+  it('B3 (R49): grading keeps printed options per question and the instruction and knowledge boxes verbatim', () => {
+    const p = gradePrompt('auto');
+    expect(p).toMatch(/"options":\[/);
+    expect(p).toMatch(/"notes":\[/);
+    expect(p).toMatch(/知识点[^\n]*verbatim|verbatim[^\n]*知识点/);
+  });
+  it('review #3: a choice she answers by writing its letter is read as the letter she wrote', () => {
+    expect(gradePrompt('auto')).toMatch(/writes a letter[^\n]*student_answer is that letter/);
+  });
+  it('B5b (R52): an explanation of a wrong answer starts with why it does not fit and what to watch, without the answer', () => {
+    const p = explainPrompt('english', [{ question: 'A: Where are you from? B: ___', student: 'I live in China.', correct: 'I am from Canada.' }]);
+    expect(p).toMatch(/why her answer does not fit/);
+    expect(p).toMatch(/one thing to watch/);
+    expect(p).toMatch(/not a re-reading of the question/);
+  });
   it('regrade prompt embeds the corrected answers', () => {
     expect(regradePrompt([{ n: 3, question: 'c_t', answer: 'cat' }])).toContain('"answer":"cat"');
   });
@@ -57,6 +83,14 @@ describe('grade prompt rules (2026-12-10 darts report)', () => {
   it('T52b (R6): a question cut by the photo edge is skipped even when its answer can still be read', () => {
     expect(p).toMatch(/cut by the edge of the photo .*even if you can read/);
     expect(p).toMatch(/whole question, from its number to its answer/);
+  });
+  it('v0.6 live (R6): the cut-off rule comes first, before the longer v0.6 rules, and names the last row at the bottom edge', () => {
+    const rules = p.slice(p.indexOf('Rules:')).split('\n- ').slice(1);
+    expect(rules[0]).toMatch(/^Only grade questions that are fully visible/);
+    expect(rules[0]).toMatch(/last row[^.]*bottom edge[^.]*skipped/i);
+  });
+  it('v0.6 live (B3): notes never repeat the title', () => {
+    expect(p).toMatch(/never the title/);
   });
   it('student_answer and correct_answer carry no notes', () => {
     expect(p).toMatch(/no notes/);

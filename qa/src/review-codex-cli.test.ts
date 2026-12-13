@@ -26,7 +26,8 @@ const makeRepo = () => {
   sh(repo, 'config', 'user.name', 'qa');
   sh(repo, 'config', 'commit.gpgsign', 'false');
   put(repo, 'qa/prompts/review.md', '# BRIEF\n');
-  put(repo, 'CLAUDE.md', '# P\n\n## Non-negotiables\n- RULE ONE\n\n## Rules and enforcers\n| R1 | x |\n');
+  put(repo, 'CLAUDE.md', '# P\n\n## Non-negotiables\n- RULE ONE\n');
+  put(repo, 'docs/qa/corrections.md', '# Ledger\n\n## Rules and enforcers\n| R1 | x |\n');
   put(repo, 'tasks/todo.md', '- [ ] **T1 Thing** (S)\n  - Accept: TASK ONE AC.\n');
   put(repo, 'src/a.ts', 'export const a = 1;\n');
   commit(repo, 'chore: base');

@@ -1,5 +1,5 @@
 // One problem = all steps (算式 / 答 …) of one printed question. Steps share n.
-import { answerKeyMatch, itemStatus } from './verify';
+import { acceptedOf, answerKeyMatch, itemStatus } from './verify';
 import { isHelpQuestion } from './help';
 import type { GradedItem, Subject } from './types';
 
@@ -48,7 +48,7 @@ export type AttemptInput = {
 };
 
 const submittedAnswer = (it: GradedItem) => Boolean(it.student_answer.trim())
-  && (answerKeyMatch(it.student_answer, it.correct_answer) || !isHelpQuestion(it.student_answer));
+  && (answerKeyMatch(it.student_answer, it.correct_answer, acceptedOf(it)) || !isHelpQuestion(it.student_answer));
 
 // A photo can be a question for the tutor. Only problems containing a submitted answer count.
 // Incomplete multi-step work retains its written steps and the remaining blanks.

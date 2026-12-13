@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { evalExpr, toNum, normCmp, truthOf, verifyItem, rightAnswer, fixItem, needsConfirm, itemStatus, answerKeyMatch, equationTrue, norm } from './verify';
+import { acceptedOf, evalExpr, toNum, normCmp, truthOf, verifyItem, rightAnswer, fixItem, needsConfirm, itemStatus, answerKeyMatch, equationTrue, norm } from './verify';
 import type { GradedItem } from './types';
 
 const item = (over: Partial<GradedItem>): GradedItem => ({
@@ -233,6 +233,29 @@ describe('answerKeyMatch (non-maths answers, D31)', () => {
     expect(answerKeyMatch('树', '树')).toBe(true);
     expect(answerKeyMatch('木', '树')).toBe(false);
     expect(answerKeyMatch('', '')).toBe(false);
+  });
+  it('B1 (R48): an answer in the instruction\'s other language is accepted (大小 for size), another choice is not', () => {
+    expect(answerKeyMatch('大小', 'size', ['大小'])).toBe(true);
+    expect(answerKeyMatch('颜色', 'size', ['大小'])).toBe(false);
+    expect(answerKeyMatch('大小', 'size')).toBe(false);
+  });
+  it('B1 (R48): verifyItem keeps an accepted equivalent right even when the model said wrong', () => {
+    const it0: GradedItem = { n: 1, question: '图形是按照 ____ 分组的。', student_answer: '大小', correct_answer: 'size', accepted_answers: ['大小'], is_correct: false, error_type: 'concept', check: { kind: 'none' } };
+    expect(verifyItem(it0)).toMatchObject({ is_correct: true, error_type: '' });
+    expect(verifyItem({ ...it0, student_answer: '颜色' }).is_correct).toBe(false);
+  });
+  it('review #2: the model\'s accepted list cannot turn a wrong answer right', () => {
+    const base: GradedItem = { n: 1, question: 'big / small → ( )', student_answer: 'colour', correct_answer: 'size', accepted_answers: ['大小', 'colour'],
+      options: ['shape', 'size', 'colour'], is_correct: false, error_type: 'concept', check: { kind: 'none' } };
+    expect(verifyItem(base).is_correct).toBe(false); // another printed choice is never an equivalent
+    expect(verifyItem({ ...base, student_answer: '大小' }).is_correct).toBe(true);
+    // Only an accepted form flips the model's verdict, not the key itself: a case-only difference stays the model's call.
+    expect(verifyItem({ ...base, options: undefined, student_answer: 'Size', accepted_answers: ['大小'] }).is_correct).toBe(false);
+    // A toneless form of a pinyin key is not an equivalent: a missing tone mark stays wrong.
+    const pinyin: GradedItem = { ...base, options: undefined, question: '书 ( )', student_answer: 'shu', correct_answer: 'shū', accepted_answers: ['shu'] };
+    expect(verifyItem(pinyin).is_correct).toBe(false);
+    expect(acceptedOf(pinyin)).toEqual([]);
+    expect(acceptedOf(base)).toEqual(['大小']);
   });
   it('rightAnswer uses it for choice / free-text practice answers', () => {
     expect(rightAnswer({ answer: 'shù', check: { kind: 'none' } }, 'shu4')).toBe(true);

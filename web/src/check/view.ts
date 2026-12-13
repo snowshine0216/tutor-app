@@ -1,5 +1,5 @@
 // Pure helpers for the Check page (grading flow, SPEC §4.1).
-import { answerKeyMatch, SUBJECT_LABELS, itemStatus, needsConfirm, problemsOf, truthOf, verifyItem, type GradedItem, type Subject } from '@tutor/shared';
+import { acceptedOf, answerKeyMatch, SUBJECT_LABELS, itemStatus, needsConfirm, problemsOf, truthOf, verifyItem, type GradedItem, type Subject } from '@tutor/shared';
 
 export { questionScore, homeworkAttempts, type AttemptInput } from '@tutor/shared';
 
@@ -34,6 +34,12 @@ export const needsHelp = (it: GradedItem): boolean => { const s = itemStatus(it)
 
 const checkedByCode = (it: GradedItem) => truthOf(it.check) !== null || it.check?.kind === 'match';
 
+// The regrade sees the key and its accepted forms, so 大小 is not re-marked wrong against size (B1).
+const keyOf = (it: GradedItem) => ({
+  ...(it.correct_answer ? { correct_answer: it.correct_answer } : {}),
+  ...(it.accepted_answers?.length ? { accepted_answers: it.accepted_answers } : {}),
+});
+
 // Apply the child's/parent's corrections: math is re-checked by the calculator, other edits go to the model.
 export const applyEdits = (items: readonly GradedItem[], edits: Readonly<Record<number, string>>) => {
   const next = items.map((it, i) => {
@@ -41,13 +47,13 @@ export const applyEdits = (items: readonly GradedItem[], edits: Readonly<Record<
     const checked = verifyItem({ ...it, n: it.n ?? i + 1, student_answer: answer });
     const changed = answer !== it.student_answer;
     // A non-maths edit that matches the answer key is right without a model call (pinyin: shu4 = shù).
-    const keyOk = changed && !checkedByCode(checked) && answerKeyMatch(answer, it.correct_answer);
+    const keyOk = changed && !checkedByCode(checked) && answerKeyMatch(answer, it.correct_answer, acceptedOf(it));
     return { item: keyOk ? { ...checked, is_correct: true, error_type: '' } : checked, changed, keyOk };
   });
   return {
     items: next.map((x) => x.item),
     redo: next.filter((x) => x.changed && !x.keyOk && !checkedByCode(x.item))
-      .map(({ item }) => ({ n: item.n ?? 0, question: item.question, answer: item.student_answer })),
+      .map(({ item }) => ({ n: item.n ?? 0, question: item.question, answer: item.student_answer, ...keyOf(item) })),
   };
 };
 

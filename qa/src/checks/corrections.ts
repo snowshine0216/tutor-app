@@ -1,9 +1,9 @@
-// C5: every correction in the CLAUDE.md "Rules and enforcers" table has an enforcer that exists and runs (QD7).
+// C5: every correction in the docs/qa/corrections.md "Rules and enforcers" table has an enforcer that exists and runs (QD7).
 import type { Check, Finding, SourceFile } from './types';
 
 export type LedgerRow = { id: string; line: number; level: string; enforcers: string[] };
 
-const LEDGER_FILE = 'CLAUDE.md';
+export const LEDGER_FILE = 'docs/qa/corrections.md';
 const TODO_FILE = 'tasks/todo-qa.md';
 const HEADING = '## Rules and enforcers';
 
@@ -44,7 +44,7 @@ const rowFindings = (row: LedgerRow, ctx: Ctx): Finding[] => {
 
 export const correctionsCheck = (checkIds: readonly string[]): Check => ({
   id: 'C5',
-  title: 'Every correction row in CLAUDE.md has a live enforcer',
+  title: 'Every correction row in docs/qa/corrections.md has a live enforcer',
   run: (files: readonly SourceFile[]) => {
     const byPath = new Map(files.map((f) => [f.path, f.text] as const));
     const ledger = byPath.get(LEDGER_FILE) ?? '';

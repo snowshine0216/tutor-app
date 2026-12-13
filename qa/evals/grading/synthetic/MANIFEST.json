@@ -122,6 +122,30 @@
         "Xingkai.ttc"
       ],
       "sha256": "280bb0e00cf62d41ebe4a4f9ba2e3d5eb2f6d1752008e76ee55363ac58bb69ed"
+    },
+    {
+      "file": "s11-bilingual.png",
+      "size": [
+        1000,
+        1320
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "WawaSC-Regular.otf"
+      ],
+      "sha256": "b9d46c2872231ef0628bb4a8236079d4abba3bc9990603c89adca1c01948bacf"
+    },
+    {
+      "file": "s12-english-options.png",
+      "size": [
+        1000,
+        1500
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Hannotate.ttc"
+      ],
+      "sha256": "79c81a14352b8949cca772087c63cd9c64997c257d3192d70598b760d1f19ba6"
     }
   ]
 }

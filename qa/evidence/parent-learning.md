@@ -1,6 +1,6 @@
 # Parent learning verification map
 
-The [approved plan](../../docs/plan-parent-learning.md) and [checklist](../../docs/todo-parent-learning.md) cover the parent workflows. Run `npm run verify` from a clean commit. The result in `qa/runs/latest` points at a folder containing report.md, report.json, tests.json and e2e/. Browser proof uses real routes and SQLite with synthetic data, scripted generation, and fake voice.
+The [approved plan](../../tasks/plan-parent-learning.md) and [checklist](../../tasks/todo-parent-learning.md) cover the parent workflows. Run `npm run verify` from a clean commit. The result in `qa/runs/latest` points at a folder containing report.md, report.json, tests.json and e2e/. Browser proof uses real routes and SQLite with synthetic data, scripted generation, and fake voice.
 
 | Acceptance | Automated evidence |
 |---|---|

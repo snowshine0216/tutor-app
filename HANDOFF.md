@@ -2,6 +2,19 @@
 
 ## Active work
 
+- **v0.6 (2026-12-13).** [PR #6](https://github.com/snowshine0216/tutor-app/pull/6) from `snowshine0216/v0.6-bilingual-video-voice` to `main` (base on `main`; `origin/trunk` is only the init commit).
+  [Spec](docs/SPEC-v0.6.md) · [tasks](tasks/todo-v0.6.md) · [upgrade guide](docs/qa/release-0.6.0.md). Version 0.6.0, CHANGELOG written.
+  Done: T61, T62–T63, T65–T68, T69 code (`npm run eval -- worksheets`), T64 sheets s11/s12, T70 review (6 findings fixed in 8c9cc6c, R55 R56).
+  `npm run verify` PASS on 8c9cc6c (`qa/runs/20261213-060816-8c9cc6c/report.md`).
+  Waiting for the parent:
+  1. Live runs (guard G5 blocks agent spend; ¥2 approved), run with `!`:
+     `ALLOW_SPEND=1 npm run eval -- worksheets --mode live --budget 1.5`, then commit its `replies.json` as `qa/evals/worksheet/replies.json`;
+     `ALLOW_SPEND=1 npm run eval -- grading --set synthetic --mode live --budget 0.5` to record s11/s12 (baseline/replies changes are the parent's).
+  2. The original 大小 photo goes only into the ignored `qa/evals/private/`.
+  3. T60 part 2: the ledger move to `docs/qa/corrections.md` is prepared in the working tree; commit it with `QA_APPROVED_GATE_CHANGE=1` (guard S4).
+  4. Merge PR #6 and restart the family server only on the parent's go-ahead.
+- Commit with `git -c core.hooksPath=.githooks commit` (shared hooks path points at the main checkout).
+
 - **v0.3.0 candidate, 2026-12-12.** [Draft PR #3](https://github.com/snowshine0216/tutor-app/pull/3)
   from `snowshine0216/agent-verification` to `main`. Keep this explicit base even though GitHub defaults to `trunk`.
   [Plan](tasks/plan-qa.md) · [tasks](tasks/todo-qa.md) · [playbook](docs/qa/playbook.md) · [pre-launch checklist and rollback](docs/qa/release-0.3.0.md).

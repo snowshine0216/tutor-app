@@ -1,0 +1,48 @@
+{
+  "case": "s12-english-options",
+  "subject": "english",
+  "image": "s12-english-options.png",
+  "title": "Unit 1 Practice",
+  "tags": [
+    "options",
+    "fill-in"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "question": "(      ) are shelves.  A. This  B. These",
+      "answer": "B",
+      "mark": "right",
+      "options": [
+        "A. This",
+        "B. These"
+      ]
+    },
+    {
+      "n": 2,
+      "question": "(      ) is a hoop.  A. This  B. These",
+      "answer": "B",
+      "mark": "wrong",
+      "options": [
+        "A. This",
+        "B. These"
+      ]
+    },
+    {
+      "n": 3,
+      "question": "(      ) is red.  A. It  B. They",
+      "answer": "A",
+      "mark": "right",
+      "options": [
+        "A. It",
+        "B. They"
+      ]
+    }
+  ],
+  "notes": [
+    "知识点总结：this 指一个，these 指多个。",
+    "解题方法提示：先看名词是一个还是多个。"
+  ],
+  "note": "R49: the knowledge boxes and each question's printed options must reach the voice tutor verbatim"
+}

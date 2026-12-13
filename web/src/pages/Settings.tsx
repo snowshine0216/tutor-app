@@ -93,6 +93,12 @@ export const Settings = () => {
         <NumberField label="每天时长（分钟，0 = 不限）" value={s.dailyLimitMin} step="5" onSave={saveNum('dailyLimitMin')} />
       </div>
 
+      <h3>视频小演示</h3>
+      <label className="row">
+        <input type="checkbox" checked={s.videoDemos} onChange={(e) => save({ videoDemos: e.target.checked })} />
+        打开后，检查作业、练一练和拍照读题的讲解下面会出现“生成 5 秒小演示”（每个约 ¥1.50，480P），在聊一聊里也可以说“做个小视频”。关着时不会生成任何视频。
+      </label>
+
       <CacheSection enabled={s.cacheGrading} onToggle={(cacheGrading) => save({ cacheGrading })} />
 
       <h3>费用</h3>

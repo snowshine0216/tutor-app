@@ -16,7 +16,7 @@ export const gradeForTool = async (f: File): Promise<PhotoReply> => {
   try {
     const p = await shrinkPhoto(f);
     const r = await gradePhoto({ image: p.base64, mime: p.mime, subject: 'auto' });
-    return { ok: true, sheet: { worksheetId: r.worksheetId, subject: r.subject, title: r.title, rightOptions: r.rightOptions, items: r.items, skipped: r.skipped ?? [] } };
+    return { ok: true, sheet: { worksheetId: r.worksheetId, subject: r.subject, title: r.title, rightOptions: r.rightOptions, ...(r.notes?.length ? { notes: r.notes } : {}), items: r.items, skipped: r.skipped ?? [] } };
   } catch (e) {
     return { ok: false, reason: (e as Error).message || '批改失败' };
   }
