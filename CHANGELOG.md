@@ -2,6 +2,24 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [0.6.0] - 2026-12-13
+
+### Added
+- 设置 → 视频小演示 (off by default). When on, a priced 5-second demonstration can be made with a tap under
+  检查作业 explanations, 练一练 hints and 拍照读题, or by asking in 聊一聊 (voice tool `make_video`).
+- 聊一聊 reads a photo's 知识点总结, 解题方法提示 and each question's printed options verbatim (`read_sheet_text`).
+- `npm run eval -- worksheets` checks the 知识库 and 学习情况 worksheet options: several topics, count,
+  difficulty, requirements, sections and selected mistakes. Two new synthetic grading sheets: a bilingual
+  blank answered 大小, and an English options sheet with knowledge boxes.
+
+### Fixed
+- A bilingual blank answered in the other language (大小 for size) is right in grading, confirming, regrading and voice.
+- The voice tutor reads English questions and options in English first, asks before the next question instead of
+  stopping, and after a wrong answer says why and what to watch, asks "Do you understand?", and only then uses Chinese.
+- Worksheet examples no longer solve a printed question, and 常用方法 is used unless the parent turns it off.
+
+See the [family upgrade and rollback guide](docs/qa/release-0.6.0.md).
+
 ## [0.5.0] - 2026-12-13
 
 ### Added
