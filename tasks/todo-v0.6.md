@@ -32,7 +32,7 @@ Each task starts with a failing test, ends with `npm test` and `npm run typechec
 
 - [x] **T68 Video in teaching (B2, D36).** Setting 视频小演示 (default off). When on, `VideoHelp` appears under 检查作业 explanations, 练一练 hints and 拍照读题. Voice tool `make_video(topic)` generates on request in 聊一聊 and shows the clip.
   - Accept: off → no button and no tool, no `/api/video` POST (unit, ui). On → the button in all three places, and no POST before a tap (ui). `make_video` is declared only when on and calls the provider once per request (unit). The features README and `feature-map` are updated (api).
-- [ ] **T69 Worksheet eval (I3, D42).** Code done (9e913c6, 9627682); the live run waits for the parent (guard G5). Full request in eval sources. Worksheet-level job and `checkWorksheet`. Fix the example leak and the `useMethods` default, test-first.
+- [x] **T69 Worksheet eval (I3, D42).** Code 9e913c6, 9627682; the parent's live run on 146d7fb (¥0.11) is committed in `qa/evals/worksheet/replies.json` and replays free. Full request in eval sources. Worksheet-level job and `checkWorksheet`. Fix the example leak and the `useMethods` default, test-first.
   - Accept: replay of a 12-question, 3-topic progressive fixture reports count, coverage and level spread (unit). An example that solves a printed question is flagged and removed (unit). The live run on four cases stays within budget (eval, parent's budget).
 
 ## Phase E: release
