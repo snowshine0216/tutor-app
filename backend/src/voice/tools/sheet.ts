@@ -4,6 +4,7 @@ import {
   answerKeyMatch, equationTrue, homeworkAttempts, itemStatus, needsConfirm, truthOf, verifyItem,
   type AttemptInput, type GradedItem, type Subject,
 } from '@tutor/shared';
+import { afterRight, afterWrong, askNext, READ_ENGLISH } from './turns';
 
 export type SheetInput = { rightOptions?: string[]; notes?: string[]; worksheetId: string; subject: Subject; title: string; items: GradedItem[]; skipped?: string[] };
 export type Sheet = SheetInput & { skipped: string[]; confirmed: readonly number[] }; // ids are 1-based item positions
@@ -27,7 +28,8 @@ const settled = (it: GradedItem, id: number, subject: Subject) => {
   const head = { id, ...(it.n !== undefined ? { n: it.n } : {}), ...(it.part ? { part: it.part } : {}), question: it.question, ...optionsOf(it), her_answer: readAs(it), status };
   if (status === 'right') return head;
   if (status === 'suspect') return { ...head, note: '这题需要大人看一下，先跳过' };
-  return { ...head, correct_answer: it.correct_answer, explain: explainOf(it, subject), hint: it.hint_zh || it.hint_en || '' };
+  const hint = subject === 'english' ? it.hint_en || it.hint_zh : it.hint_zh || it.hint_en;
+  return { ...head, correct_answer: it.correct_answer, explain: explainOf(it, subject), hint: hint ?? '' };
 };
 
 export const sheetForVoice = (s: Sheet) => {
@@ -40,8 +42,9 @@ export const sheetForVoice = (s: Sheet) => {
     counts: { right: count('right'), wrong: count('wrong'), blank: count('blank'), needs_confirm: pending.size },
     confirm_first: items.filter((x) => x.status === 'needs_confirm').map(({ id, question, read_as, ...rest }) => ({ id, question, ...('options' in rest ? { options: rest.options } : {}), read_as })),
     items, skipped: s.skipped,
-    next: '先一题一题确认 confirm_first 里的读数（“我看到你写的是…，对吗？”），她确认或更正后调用 record_attempt(source=homework)。'
-      + '然后先夸做对的，再从错题开始，一步一步引导，不要一下子说出答案。skipped 是照片里没拍全的题，请她补拍。',
+    next: (s.subject === 'english' ? READ_ENGLISH : '')
+      + '先一题一题确认 confirm_first 里的读数（“我看到你写的是…，对吗？”），她确认或更正后调用 record_attempt(source=homework)。'
+      + '然后先夸做对的，再从错题开始，一步一步引导，不要一下子说出答案。每题讲完问她要不要做下一题。skipped 是照片里没拍全的题，请她补拍。',
   };
 };
 
@@ -55,6 +58,24 @@ const remark = (it: GradedItem, answer: string): GradedItem => {
   return { ...next, is_correct: keyOk, error_type: keyOk ? '' : it.error_type || 'careless' };
 };
 
+const verdictNext = (it: GradedItem, subject: Subject) => {
+  const status = itemStatus(it);
+  if (status === 'right') return afterRight(subject);
+  return status === 'suspect' ? `这题需要大人看一下，先跳过。${askNext(subject)}` : afterWrong(subject);
+};
+
+// B3: the photo's own text for the voice tutor, verbatim and in printed order: questions, options, notes, right column.
+export const sheetText = (s: Sheet | undefined, n?: number) => {
+  if (!s) return { notes: [], questions: [], rightOptions: [], next: '还没有作业照片。请她拍一张，再调用 check_homework。' };
+  const questions = s.items.map((it, i) => ({ id: i + 1, ...(it.n !== undefined ? { n: it.n } : {}), ...(it.part ? { part: it.part } : {}), question: it.question, ...optionsOf(it) }))
+    .filter((q) => n === undefined || q.n === n);
+  const notes = s.notes ?? [];
+  const rightOptions = s.rightOptions ?? [];
+  const found = questions.length > 0 || notes.length > 0 || rightOptions.length > 0;
+  const read = (s.subject === 'english' ? READ_ENGLISH : '') + '这是照片上的原文。按原文和纸上顺序读，保留字母，每次讲她问的那一项，再等她回答。';
+  return { notes, questions, rightOptions, next: found ? read : `照片上没有读到${n === undefined ? '这部分' : `第 ${n} 题`}的文字。请她指一指在哪里，或者重新拍这一块，不能猜。` };
+};
+
 export const confirmReading = (s: Sheet, id: number, answer: string) => {
   const it = s.items[id - 1];
   if (!Number.isInteger(id) || !it) return { sheet: s, verdict: { error: `没有第 ${id} 题` } };
@@ -64,7 +85,7 @@ export const confirmReading = (s: Sheet, id: number, answer: string) => {
     ...s, items: s.items.map((x, i) => (i === id - 1 ? next : x)), confirmed: [...new Set([...s.confirmed, id])],
   };
   const { status: _s, ...rest } = settled(next, id, s.subject);
-  return { sheet, verdict: { ...rest, right: itemStatus(next) === 'right', checked_by: isMath(next) ? 'calculator' : 'answer key' } };
+  return { sheet, verdict: { ...rest, right: itemStatus(next) === 'right', checked_by: isMath(next) ? 'calculator' : 'answer key', next: verdictNext(next, s.subject) } };
 };
 
 // D28: wrong / blank items to explain in the background (ids are 1-based positions), and merging the result in.

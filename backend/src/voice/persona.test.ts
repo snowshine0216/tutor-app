@@ -24,6 +24,22 @@ describe('personaFor (voice instructions from Settings)', () => {
     expect(p).toMatch(/怎么写[^\n]*show_writing/);
     expect(p).toMatch(/提问不是答案[^\n]*不要调用 record_attempt/);
   });
+  it('B4 (R50): English questions and options are read in English as printed, never translated first', () => {
+    expect(p).toMatch(/英语题[^\n]*英文原文[^\n]*不要先翻译/);
+  });
+  it('B5a (R51): never stops silently between questions; asks whether to go on', () => {
+    expect(p).toMatch(/不要默默停下[^\n]*要做下一题吗/);
+    expect(p).toContain('Shall we do the next one?');
+  });
+  it('B5b (R52): a wrong answer gets why and what to watch, then "Do you understand?", Chinese only after no', () => {
+    expect(p).toMatch(/答错[^\n]*为什么不对[^\n]*注意/);
+    expect(p).toMatch(/不要只是把题再读一遍/);
+    expect(p).toMatch(/Do you understand\?[^\n]*不懂[^\n]*中文/);
+  });
+  it('B3 (R49): photo text comes from read_sheet_text, and the tutor never says it cannot see text the tool has', () => {
+    expect(p).toMatch(/知识点[^\n]*read_sheet_text[^\n]*原文/);
+    expect(p).toMatch(/不要说“看不到”/);
+  });
   it('works without a child name', () => {
     expect(personaFor({ tutorName: '喵老师', childName: '' })).toContain('小朋友');
   });

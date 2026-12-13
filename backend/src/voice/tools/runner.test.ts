@@ -156,10 +156,30 @@ it('recalls exact right-side options across turns and drops them when the sheet 
   const { tools } = harness(photo);
   expect((await tools.run([call('check_homework')]))[0].output).toMatchObject({ rightOptions });
   await tools.run([call('get_learner_summary')]);
-  expect((await tools.run([call('read_options')]))[0].output).toMatchObject({ rightOptions });
+  expect((await tools.run([call('read_sheet_text')]))[0].output).toMatchObject({ rightOptions });
   photo.sheet = { ...sheet, rightOptions: [] };
   await tools.run([call('check_homework')]);
-  expect((await tools.run([call('read_options')]))[0].output).toMatchObject({ rightOptions: [] });
+  expect((await tools.run([call('read_sheet_text')]))[0].output).toMatchObject({ rightOptions: [] });
+});
+
+it('B3 (R49): read_sheet_text returns the printed question, its options and the knowledge boxes, verbatim', async () => {
+  const q = (n: number, question: string, options: string[]) => ({ n, question, options, student_answer: options[0], correct_answer: options[0], is_correct: true, check: { kind: 'none' } });
+  const notes = ['知识点总结: Where are you from? → I am from + 国家', '解题方法提示: What is this?'];
+  const { tools } = harness({ ok: true, sheet: { worksheetId: 'mc', subject: 'english', title: 'My school', notes, items: [
+    q(1, 'A: Where are you from? B: ___', ['I am from Canada.', 'I live in China.', 'I am in the U.K.']),
+    q(3, 'It is round. You can throw it. What is this?', ['A hoop.', 'A shelf.', 'A marker.']),
+  ] } });
+  await tools.run([call('check_homework')]);
+  const all = (await tools.run([call('read_sheet_text')]))[0].output as { notes: string[]; questions: unknown[]; next: string };
+  expect(all.notes).toEqual(notes);
+  expect(all.questions).toHaveLength(2);
+  expect(all.next).not.toMatch(/看不到|没有读到/);
+  expect((await tools.run([call('read_sheet_text', { n: 3 })]))[0].output).toMatchObject({ questions: [{ n: 3, question: 'It is round. You can throw it. What is this?', options: ['A hoop.', 'A shelf.', 'A marker.'] }] });
+});
+
+it('B3 (R49): with no sheet, read_sheet_text asks her to show the photo instead of guessing', async () => {
+  const { tools } = harness();
+  expect((await tools.run([call('read_sheet_text')]))[0].output).toMatchObject({ questions: [], next: expect.stringMatching(/check_homework/) });
 });
 
 it('flushing a question-only photo never saves its unanswered matching items', async () => {

@@ -41,8 +41,8 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
     }, ['text', 'kind']),
   },
   {
-    name: 'read_options',
-    description: '回答当前照片右侧选项的问题之前，取回原文、字母和纸上的顺序，不用重拍。',
-    parameters: obj({}),
+    name: 'read_sheet_text',
+    description: '取回当前作业照片上的原文：题目、每题的选项、说明、知识点总结和方法提示、连线题右栏，按纸上的顺序。她问“这题有哪些选项”“再读一遍”“知识点是什么”时调用，不用重拍。',
+    parameters: obj({ n: { type: 'integer', description: '只要某一题时填题号；不填就返回整页' } }),
   },
 ];

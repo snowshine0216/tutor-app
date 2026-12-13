@@ -28,6 +28,21 @@ describe('practice inside a voice session', () => {
     expect(late.verdict).toMatchObject({ done: true });
     expect(late.attempt).toBeUndefined();
   });
+  it('B5a (R51): after a question is finished the tutor asks whether to go on instead of stopping', () => {
+    expect((answerPractice(startPractice(set), 1, '9').verdict as { next: string }).next).toMatch(/要做下一题吗/);
+    const s1 = answerPractice(startPractice(set), 1, '7').state;
+    expect((answerPractice(s1, 1, '6').verdict as { next: string }).next).toMatch(/要做下一题吗/);
+    expect(practiceForVoice(set).next).toMatch(/不要默默停下/);
+  });
+  it('B5b (R52): a first English miss explains why and what to watch, asks "Do you understand?", and does not just re-read', () => {
+    const en = { ...set, subject: 'english' as const, items: [{ level: 1, q_zh: '这些是什么？', q_en: 'What are these? ___ are shelves.', answer: 'These', check: { kind: 'none' } as const, choices: ['These', 'This', 'It'], hint_en: 'Look at "are": one thing or many?' }] };
+    const v = answerPractice(startPractice(en), 1, 'This').verdict as { next: string; hint: string };
+    expect(v.hint).toBe('Look at "are": one thing or many?');
+    expect(v.next).toMatch(/why[^]*watch/i);
+    expect(v.next).toMatch(/Do you understand\?/);
+    expect(v.next).toMatch(/do not just read the question again/i);
+    expect(practiceForVoice(en).next).toMatch(/as printed[^]*not translate/i);
+  });
   it('right after a hint counts as not first-try right', () => {
     const r = answerPractice(answerPractice(startPractice(set), 2, '9').state, 2, '8');
     expect(r.verdict).toMatchObject({ right: true });

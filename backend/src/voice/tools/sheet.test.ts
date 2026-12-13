@@ -60,6 +60,22 @@ describe('homework sheet for the voice tutor', () => {
     expect(v.items[0]).toMatchObject({ options: ['I am from Canada.', 'I live in China.'] });
     expect(v.confirm_first[0]).toMatchObject({ options: ['I am from Canada.', 'I live in China.'] });
   });
+  it('B5a (R51): every homework verdict ends by asking whether to go on', () => {
+    const v = confirmReading(base([arith('8+5=', '8+5', '13')]), 1, '13').verdict as { next: string };
+    expect(v.next).toMatch(/要做下一题吗/);
+  });
+  it('B4 B5b (R50, R52): an English wrong answer: why and what to watch in English, "Do you understand?", Chinese only after no, no plain re-read', () => {
+    const q: GradedItem = { n: 1, question: 'A: Where are you from? B: ___', options: ['I am from Canada.', 'I live in China.'], student_answer: 'I live in China.', read_confidence: 0.95, correct_answer: 'I am from Canada.', is_correct: false, check: { kind: 'none' }, hint_zh: '看问的是哪里来', hint_en: 'Is it asking where you live, or where you are from?' };
+    const s = newSheet({ worksheetId: 'w', subject: 'english', title: 'My school', items: [q] });
+    expect(sheetForVoice(s).next).toMatch(/English[^]*as printed[^]*not translate/i);
+    const v = confirmReading(s, 1, 'I live in China.').verdict as { next: string; hint: string };
+    expect(v.hint).toBe('Is it asking where you live, or where you are from?');
+    expect(v.next).toMatch(/why[^]*watch/i);
+    expect(v.next).toMatch(/Do you understand\?/);
+    expect(v.next).toMatch(/Chinese only if/i);
+    expect(v.next).toMatch(/do not just read the question again/i);
+    expect(v.next).toMatch(/Shall we do the next one\?/);
+  });
   it('an unknown id is an error result, not a crash', () => {
     expect(confirmReading(base([arith('8+5=', '8+5', '13')]), 7, '1').verdict).toEqual({ error: '没有第 7 题' });
   });

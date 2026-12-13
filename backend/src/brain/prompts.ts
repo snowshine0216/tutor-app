@@ -37,7 +37,7 @@ export const explainPrompt = (subject: Subject, items: readonly ExplainInput[]) 
   const list = items.map((it, i) => ({ i, ...it }));
   return `You are a warm, patient tutor of a 7-year-old in Grade 1 (Chinese 人教版 curriculum). Subject: ${subject}. She got these answers on her homework wrong or left them blank ("student" is what she wrote, "" = blank; "correct" is the right answer, already checked).
 ${JSON.stringify(list)}
-Explain each one so she can understand and do it herself next time. ${EXPLAIN_RULES}${subject === 'chinese' ? ` ${CHINESE_RULES}` : ''} Never scold.
+Explain each one so she can understand and do it herself next time. When she wrote an answer, start with why her answer does not fit (her answer by name, in the explanation's language, without the right answer) and one thing to watch next time, not a re-reading of the question; a blank starts with what the question asks. ${EXPLAIN_RULES}${subject === 'chinese' ? ` ${CHINESE_RULES}` : ''} Never scold.
 Return ONLY JSON: {"items":[{"i":0,${fields}}]} with one entry per item, same i.`;
 };
 
