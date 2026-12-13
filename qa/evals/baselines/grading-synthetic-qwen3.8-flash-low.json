@@ -3,8 +3,8 @@
   "set": "synthetic",
   "model": "qwen3.8-flash",
   "effort": "low",
-  "sha": "c587a80b4e271abeff34195b6e61cc5047589e98",
-  "at": "2026-12-13T07:46:25.332Z",
+  "sha": "4e2bd6ca0c3f9ffe72a5acce98abe6b0ede5cd25",
+  "at": "2026-12-13T08:23:05.206Z",
   "metrics": {
     "model": "qwen3.8-flash",
     "effort": "low",
@@ -16,7 +16,7 @@
     "silentMisreads": 0,
     "silentMisreadRate": 0,
     "confirmRate": 0,
-    "guessedSkipped": 1,
+    "guessedSkipped": 0,
     "extra": 0,
     "missed": 0,
     "marked": 162,
@@ -25,9 +25,9 @@
     "silentWrongMarkRate": 0,
     "missedMistakes": 0,
     "agreement": 1,
-    "p50Ms": 7977,
-    "p90Ms": 11512,
-    "costPerSheet": 0.003195313888888889,
+    "p50Ms": 8038,
+    "p90Ms": 12284,
+    "costPerSheet": 0.0033567722222222224,
     "currency": "CNY"
   },
   "noise": {
