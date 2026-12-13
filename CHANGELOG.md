@@ -2,6 +2,20 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [0.6.1] - 2026-12-13
+
+### Fixed
+- 聊一聊 and 拍照读题 teach the page's 知识点总结 / 解题方法提示 boxes first, then the questions.
+- After a wrong answer to an options question, 聊一聊 explains why each other option does not fit, not only the right one.
+- Each new photo in 聊一聊 starts a clean conversation about that photo, with its sheet (notes and options) on top.
+- An option she says as her answer ("Take a photo.") is taken as her answer, not as a command to photograph homework.
+- 识别测试 and the real-set eval no longer score a correct reading as wrong when the model lists a question's two blanks
+  in the other order or writes 9,10,11 for 9 10 11.
+
+### Changed
+- HANDOFF states the CLAUDE.md merge rule (`npm run merge:safe` for low-risk PRs).
+- Grading latency was measured on the family's Lab photos (Qwen off / low / medium); the grading effort stays low.
+
 ## [0.6.0] - 2026-12-13
 
 ### Added

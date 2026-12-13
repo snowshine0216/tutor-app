@@ -2,19 +2,18 @@
 
 ## Active work
 
-- **v0.6.1 (2026-12-13, in progress).** Branch `snowshine0216/v0.6.1-teach-options-photo` from `main` @ 6aa3d39.
+- **v0.6.1 (2026-12-13, release).** Branch `snowshine0216/v0.6.1-teach-options-photo` from `main` @ 6aa3d39.
   [Spec](docs/SPEC-v0.6.1.md) · [tasks](tasks/todo-v0.6.1.md). The parent's evening report F1–F7: HANDOFF merge rule, grading latency,
   Settings/Lab on the iPad, knowledge boxes taught first (拍照读题 and 聊一聊), every option explained after a miss, one photo = one
   conversation in 聊一聊, an option ("Take a photo.") is an answer, not a command. Ledger rows R58–R62.
+  Done with the parent 2026-12-13: grading effort kept **low** (A/B in spec D50, scored with the R63 pairing, T80); iPad
+  check of 设置 and 识别测试 passed; version 0.6.1, [release note](docs/qa/release-0.6.1.md), PR to `main` merged on the parent's go-ahead.
   Waiting for the parent:
-  1. F2: the parent ran the real-set A/B on 2026-12-13 (results in spec D50; the eval needs `--data <main checkout>/backend/data`).
-     Low: 87.0 % per blank, 1.6 % silent, p90 18.9 s; medium: 89.4 %, 0.8 %, p90 41.6 s; off fails confirm-first. The family
-     database's 设置 shows Qwen low. The parent picks the effort (T77). Scores use the R63 pairing (T80).
-  2. F3: a glance at 设置 and 识别测试 on the real iPad (they pass at iPad size in Chrome).
-  3. A live 聊一聊 try of F4–F7 on the family server after the restart.
+  1. Restart the family server on 0.6.1 (release note), then a live 聊一聊 try of F4–F7.
+  2. In 识别测试, change the bigger sheet's `20 ○ 11` label from `>` to empty: she left the circle empty.
 - **v0.6.0 (2026-12-13).** [PR #6](https://github.com/snowshine0216/tutor-app/pull/6) **merged** to `main` as 6aa3d39 (08:40).
-  Still open from it: `ALLOW_SPEND=1 npm run eval -- grading --set synthetic --mode live --budget 0.5` to record s11/s12 live
-  (baselines are the parent's); the original 大小 photo goes only into the ignored `qa/evals/private/`.
+  s11/s12 were recorded live and rebaselined by the parent (6932542). Still open: the original 大小 photo goes only into the
+  ignored `qa/evals/private/`.
 - **Merging and deploying (CLAUDE.md).** `npm run merge:safe -- <pr>` merges a low-risk PR on its own (`qa/src/merge.ts`
   decides). Any other PR, tags, deploys and restarting the family server wait for the parent's go-ahead.
 - Commit with `git -c core.hooksPath=.githooks commit` (shared hooks path points at the main checkout).
