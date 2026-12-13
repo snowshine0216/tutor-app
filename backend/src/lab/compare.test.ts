@@ -9,6 +9,11 @@ describe('readingKey (what the model read, normalized)', () => {
   ])('%s reads the same as %s', (a, b) => expect(readingKey(a)).toBe(readingKey(b)));
   it('keeps different symbols apart', () => expect(readingKey('>')).not.toBe(readingKey('<')));
   it('keeps different numbers apart', () => expect(readingKey('12')).not.toBe(readingKey('13')));
+  it('v0.6.1 (R63): a list of numbers reads the same with spaces, commas or 、 between them', () => {
+    expect(readingKey('9 10 11 12 13')).toBe(readingKey('9,10,11,12,13'));
+    expect(readingKey('9、10，11')).toBe(readingKey('9 10 11'));
+    expect(readingKey('9 10')).not.toBe(readingKey('910'));
+  });
 });
 
 describe('disagreements across Lab columns', () => {

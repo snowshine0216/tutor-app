@@ -7,9 +7,9 @@
   Settings/Lab on the iPad, knowledge boxes taught first (拍照读题 and 聊一聊), every option explained after a miss, one photo = one
   conversation in 聊一聊, an option ("Take a photo.") is an answer, not a command. Ledger rows R58–R62.
   Waiting for the parent:
-  1. F2 live A/B on the real set (≈ ¥0.5), run with `!` for each effort:
-     `ALLOW_SPEND=1 npm run eval -- grading --set real --mode live --models qwen --effort <off|low|medium> --repeats 3 --budget 0.3`,
-     then pick the grading effort in 设置 (the family server runs medium today; low met the 20 s target before v0.6).
+  1. F2: the parent ran the real-set A/B on 2026-12-13 (results in spec D50; the eval needs `--data <main checkout>/backend/data`).
+     Low: 87.0 % per blank, 1.6 % silent, p90 18.9 s; medium: 89.4 %, 0.8 %, p90 41.6 s; off fails confirm-first. The family
+     database's 设置 shows Qwen low. The parent picks the effort (T77). Scores use the R63 pairing (T80).
   2. F3: a glance at 设置 and 识别测试 on the real iPad (they pass at iPad size in Chrome).
   3. A live 聊一聊 try of F4–F7 on the family server after the restart.
 - **v0.6.0 (2026-12-13).** [PR #6](https://github.com/snowshine0216/tutor-app/pull/6) **merged** to `main` as 6aa3d39 (08:40).

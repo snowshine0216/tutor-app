@@ -12,8 +12,10 @@
   - Accept: points parsed and optional (unit). ReadAlong shows the first point before the key words (ui J11). Reading persona rule (prompt test, R61).
 - [x] **T76 One photo = one conversation (F6, D45).** `sheet` client message, relay session reset, `reset` to the page, captions cleared, sheet panel on top with notes and options.
   - Accept: second sheet → old attempts saved, old session closed, new session's instructions hold only the new sheet, page gets `reset` (unit, R62). Page clears captions on reset (unit). J4 step (ui).
-- [ ] **T77 Grading latency (F2, D50).** Ledger analysis in the spec (done); live A/B on the real set staged for the parent (≈ ¥0.5).
+- [ ] **T77 Grading latency (F2, D50).** Ledger analysis in the spec (done); live A/B on the real set run by the parent 2026-12-13 (¥0.32, results in D50: off 78.0 % / 3.3 % silent, low 87.0 % / 1.6 %, medium 89.4 % / 0.8 % but p90 41.6 s).
   - Accept: the parent picks an effort from the A/B report (human, parent's budget).
+- [x] **T80 Pair a label's shared-number blanks by answer (R63).** `pairItems(…, sameAnswer)` in the Lab scorer and the eval metrics; number lists read the same with spaces, commas or 、.
+  - Accept: swapped blanks of one number pair with their own; a misread one takes the reading left over; no pairing across numbers (unit). Lab rows unchanged (no match passed). Synthetic replay unchanged and `eval:compare` PASS.
 - [x] **T78 Settings switch and Lab on the iPad (F3, D51).** Ledger: 34 Lab runs, effort low → medium on 2026-12-11. J7/J8 at 820 × 1180 passed (`qa/runs/20261213-102517-6932542-e2e`).
   - Accept: ledger evidence in the spec; J7/J8 at iPad size (ui). Open: the parent glances at both on the real iPad (human).
 - [x] **T79 Verify.** `npm run verify` PASS on f220da7 (`qa/runs/20261213-102733-f220da7/report.md`): 1760 tests, mutate, 17 journeys.

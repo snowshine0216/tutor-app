@@ -23,6 +23,12 @@ describe('metrics: one row per model × effort over every case and repeat', () =
     expect(m).toMatchObject({ blanks: 5, correct: 4, accuracy: 0.8 });
   });
 
+  it('v0.6.1 (R63): a Lab label\'s two blanks of one number, read in the other order and with commas, both count right', () => {
+    const lab = { case: 'real-y', skipped: [], items: [{ n: 4, answer: '9 10 11 12 13' }, { n: 4, answer: '5' }] };
+    const m = metrics([lab], [run('real-y', [read(4, '5'), read(4, '9,10,11,12,13')])])[0];
+    expect(m).toMatchObject({ blanks: 2, correct: 2, extra: 0, missed: 0, silentMisreads: 0 });
+  });
+
   it('a Lab label has no parts: its two steps of one question match by n and order (truthFromColumn keeps the model\'s order)', () => {
     const lab = { case: 'real-x', skipped: [], items: [{ n: 1, answer: '19-7=12' }, { n: 1, answer: '' }, { n: 2, answer: '5' }] };
     const m = metrics([lab], [run('real-x', [read(1, '19-7=12', 0.9, '算式'), read(1, '', 0.9, '答'), read(2, '6')])])[0];

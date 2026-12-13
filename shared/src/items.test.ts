@@ -58,4 +58,25 @@ describe('pairItems: each expected item with the reading it is scored against', 
     ];
     expect(pairItems(label, readings).map((p) => p.reading?.a)).toEqual(['5+3=8', '8', '5', '13']);
   });
+
+  describe('v0.6.1 (R63): blanks that share a number pair by matching answer when the caller gives a match', () => {
+    const same = (e: { a: string }, r: { a: string }) => e.a === r.a;
+    const label = [{ n: 4, question: '写出所有的数', a: '9 10' }, { n: 4, question: '一共有几个数', a: '5' }];
+
+    it('a reader that lists the two blanks of a number in the other order still pairs each with its own', () => {
+      const readings = [{ n: 4, question: '一共有（）个数', a: '5' }, { n: 4, question: '按顺序写', a: '9 10' }];
+      expect(pairItems(label, readings, same).map((p) => p.reading?.a)).toEqual(['9 10', '5']);
+      expect(pairItems(label, readings).map((p) => p.reading?.a)).toEqual(['5', '9 10']); // no match given: by order, as before
+    });
+
+    it('a misread blank of a swapped pair still pairs with the reading left over for its number', () => {
+      const readings = [{ n: 4, question: 'x', a: '6' }, { n: 4, question: 'y', a: '9 10' }];
+      expect(pairItems(label, readings, same).map((p) => p.reading?.a)).toEqual(['9 10', '6']);
+    });
+
+    it('an answer match never crosses question numbers', () => {
+      const two = [{ n: 1, a: '5' }, { n: 2, a: '7' }];
+      expect(pairItems(two, [{ n: 2, a: '5' }, { n: 1, a: '7' }], same).map((p) => p.reading?.a)).toEqual(['7', '5']);
+    });
+  });
 });

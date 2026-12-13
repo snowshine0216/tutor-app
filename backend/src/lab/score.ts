@@ -7,9 +7,11 @@ type Reading = { n?: number; part?: string; question?: string; student_answer: s
 export type ItemScore = { at: number | null; key: string; n: number; part?: string; expected: string; got: string | null; ok: boolean };
 export type RunScore = { correct: number; total: number; accuracy: number; extra: number; items: ItemScore[] };
 
-// The steps of a word problem share n, so items are paired by step (shared/src/items.ts), not by n alone (T51b).
+// The steps of a word problem share n, so items are paired by step (shared/src/items.ts), not by n alone (T51b); blanks
+// that share a number pair by matching answer first, since a model may list them in another order (R63).
+const sameAnswer = (t: TruthItem, r: Reading) => readingKey(r.student_answer) === readingKey(t.answer);
 export const scoreRun = (truth: readonly TruthItem[], items: readonly Reading[]): RunScore => {
-  const pairs = pairItems(truth, items);
+  const pairs = pairItems(truth, items, sameAnswer);
   const scored = pairs.map(({ key, at, expected: t, reading }): ItemScore => {
     const g = reading?.student_answer ?? null;
     return { key, at, n: t.n, ...(t.part ? { part: t.part } : {}), expected: t.answer, got: g, ok: g !== null && readingKey(g) === readingKey(t.answer) };

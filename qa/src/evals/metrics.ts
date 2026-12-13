@@ -39,8 +39,11 @@ type RunScore = {
 };
 
 // Each truth blank with the reading it is scored against, by the app's own rule (shared/src/items.ts): by n + part when
-// the truth names its steps, else by n and order, as a Lab label (one model's item list) is (T51b).
-const pair = (t: EvalTruth, items: readonly Reading[]) => pairItems(t.items, items).map(({ expected, reading }) => ({ b: expected, it: reading }));
+// the truth names its steps, else by n and order, as a Lab label (one model's item list) is (T51b). Blanks that share a
+// number pair by matching answer first: a model may list them in another order (R63).
+type Blank = EvalTruth['items'][number];
+const sameAnswer = (b: Blank, it: Reading) => readingKey(it.student_answer) === readingKey(b.answer);
+const pair = (t: EvalTruth, items: readonly Reading[]) => pairItems(t.items, items, sameAnswer).map(({ expected, reading }) => ({ b: expected, it: reading }));
 
 type Scored = { b: EvalTruth['items'][number]; it: Reading | undefined };
 
