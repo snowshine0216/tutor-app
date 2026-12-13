@@ -127,7 +127,7 @@ types, a static check, a behavioral test or a documented human decision. Keep on
 still work. Run both before and after the fix. Link the correction to its enforcement point. Review that
 link when code moves or a check is removed.
 
-**Here.** The [correction ledger](../../CLAUDE.md#rules-and-enforcers) connects each incident to a check.
+**Here.** The [correction ledger](corrections.md#rules-and-enforcers) connects each incident to a check.
 [The ledger check](../../qa/src/checks/corrections.ts) detects missing references. The
 [page-call tests](../../qa/src/checks/ledger.test.ts) include examples of both invalid calls and ordinary
 methods that must remain valid.

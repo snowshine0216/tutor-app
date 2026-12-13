@@ -52,11 +52,11 @@ describe('C8 commentCheck: no comments that rationalize a workaround', () => {
     expect(at(commentCheck.run(files))).toEqual(['backend/src/a.ts:1', 'backend/src/a.ts:2', 'backend/src/a.ts:3']);
   });
   it('allows the phrase when the comment cites a correction id, and ignores code and strings', () => {
-    const ledger = f('CLAUDE.md', '| R7 | smoke | x | eval | planned: T49 |');
+    const ledger = f('docs/qa/corrections.md', '| R7 | smoke | x | eval | planned: T49 |');
     expect(commentCheck.run([ledger, f('web/src/a.ts', '// for now the cache stays off (R7)', "const label = 'for now';")])).toEqual([]);
   });
-  it('review #14: the cited row must exist in the CLAUDE.md ledger', () => {
-    const ledger = f('CLAUDE.md', '| R7 | smoke | x | eval | planned: T49 |');
+  it('review #14: the cited row must exist in the ledger', () => {
+    const ledger = f('docs/qa/corrections.md', '| R7 | smoke | x | eval | planned: T49 |');
     expect(at(commentCheck.run([ledger, f('web/src/a.ts', '// for now, see R99')]))).toEqual(['web/src/a.ts:1']);
   });
 });
@@ -73,7 +73,7 @@ const LEDGER = [
 const TODO_OPEN = '- [ ] **T49 Synthetic grading set** (M)';
 const TEST_FILE = f('web/src/check/view.test.ts', "it('exKey ignores n, so …', () => {});");
 const base = (claude: string, todo = TODO_OPEN, extra: SourceFile[] = [TEST_FILE]) =>
-  [f('CLAUDE.md', claude), f('tasks/todo-qa.md', todo), ...extra];
+  [f('docs/qa/corrections.md', claude), f('tasks/todo-qa.md', todo), ...extra];
 
 describe('C5 correctionsCheck: every correction has a live enforcer', () => {
   const c5 = correctionsCheck(['C4']);
@@ -88,26 +88,26 @@ describe('C5 correctionsCheck: every correction has a live enforcer', () => {
   it('passes when every enforcer resolves', () => {
     expect(c5.run(base(LEDGER))).toEqual([]);
   });
-  it('fails when the CLAUDE.md table is missing', () => {
+  it('fails when the ledger table is missing', () => {
     expect(c5.run(base('# no table'))[0].message).toContain('Rules and enforcers');
   });
   it('fails on an unknown check id', () => {
-    expect(at(correctionsCheck([]).run(base(LEDGER)))).toEqual(['CLAUDE.md:5']);
+    expect(at(correctionsCheck([]).run(base(LEDGER)))).toEqual(['docs/qa/corrections.md:5']);
   });
   it('fails when the named test is gone', () => {
-    expect(at(c5.run(base(LEDGER, TODO_OPEN, [])))).toEqual(['CLAUDE.md:6']);
+    expect(at(c5.run(base(LEDGER, TODO_OPEN, [])))).toEqual(['docs/qa/corrections.md:6']);
   });
   it('T57 (X12-11): fails when the named test survives only in a comment', () => {
     const line = f('web/src/check/view.test.ts', "// it('exKey ignores n, so …') was removed\nit('another test', () => {});");
     const block = f('web/src/check/view.test.ts', "/* it('exKey ignores n, so …') */\nit('another test', () => {});");
-    expect(at(c5.run(base(LEDGER, TODO_OPEN, [line])))).toEqual(['CLAUDE.md:6']);
-    expect(at(c5.run(base(LEDGER, TODO_OPEN, [block])))).toEqual(['CLAUDE.md:6']);
+    expect(at(c5.run(base(LEDGER, TODO_OPEN, [line])))).toEqual(['docs/qa/corrections.md:6']);
+    expect(at(c5.run(base(LEDGER, TODO_OPEN, [block])))).toEqual(['docs/qa/corrections.md:6']);
   });
   it('fails when a planned task is already done, because the real enforcer must replace it', () => {
     expect(c5.run(base(LEDGER, '- [x] **T49 Synthetic grading set** (M)'))[0].message).toContain('T49 is done');
   });
   it('fails on a row with no enforcer', () => {
-    expect(at(c5.run(base(`${LEDGER}\n| R4 | x | y | docs |  |`)))).toEqual(['CLAUDE.md:8']);
+    expect(at(c5.run(base(`${LEDGER}\n| R4 | x | y | docs |  |`)))).toEqual(['docs/qa/corrections.md:8']);
   });
 });
 
@@ -137,13 +137,13 @@ describe('T55 mutation gaps: C5', () => {
   it('a planned task that is in no todo list is named as not open', () => {
     expect(msgs(['| R1 | a | b | eval | planned: T50 |'])).toEqual(['R1: T50 is not an open task in tasks/todo-qa.md']);
   });
-  it('findings are C5 findings on CLAUDE.md with a reason, and the check names itself', () => {
-    expect(run(['| R4 | x | y | docs |  |'])).toEqual([{ check: 'C5', path: 'CLAUDE.md', line: 2, message: 'R4: no enforcer; a correction without a check will happen again' }]);
+  it('findings are C5 findings on docs/qa/corrections.md with a reason, and the check names itself', () => {
+    expect(run(['| R4 | x | y | docs |  |'])).toEqual([{ check: 'C5', path: 'docs/qa/corrections.md', line: 2, message: 'R4: no enforcer; a correction without a check will happen again' }]);
     expect(c5.id).toBe('C5');
-    expect(c5.title).toBe('Every correction row in CLAUDE.md has a live enforcer');
+    expect(c5.title).toBe('Every correction row in docs/qa/corrections.md has a live enforcer');
   });
-  it('no CLAUDE.md at all asks for the table; no todo list means no planned task is open', () => {
-    expect(c5.run([])).toEqual([{ check: 'C5', path: 'CLAUDE.md', line: 1, message: 'add the "## Rules and enforcers" table (see docs/SPEC-qa.md QD7)' }]);
-    expect(c5.run([f('CLAUDE.md', '## Rules and enforcers\n| R1 | a | b | eval | planned: T49 |')]).map((x) => x.message)).toEqual(['R1: T49 is not an open task in tasks/todo-qa.md']);
+  it('no ledger file at all asks for the table; no todo list means no planned task is open', () => {
+    expect(c5.run([])).toEqual([{ check: 'C5', path: 'docs/qa/corrections.md', line: 1, message: 'add the "## Rules and enforcers" table (see docs/SPEC-qa.md QD7)' }]);
+    expect(c5.run([f('docs/qa/corrections.md', '## Rules and enforcers\n| R1 | a | b | eval | planned: T49 |')]).map((x) => x.message)).toEqual(['R1: T49 is not an open task in tasks/todo-qa.md']);
   });
 });

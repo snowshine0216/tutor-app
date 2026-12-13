@@ -14,6 +14,7 @@ import {
   buildPrompt, checked, parseReviewArgs, promptRefusals, refusals, renamesFrom, reviewDocument, reviewFileName, section, splitSent, taskBlock,
 } from './review-codex';
 import { latestReport } from './task-verdict';
+import { LEDGER_FILE } from './checks/corrections';
 
 const die = (msg: string, code = 1): never => { console.error(msg); process.exit(code); };
 const args = parseReviewArgs(process.argv.slice(2));
@@ -81,8 +82,9 @@ const acs = tasks.flatMap((t) => entryOf(t) ?? []);
 const missing = tasks.filter((t) => !entryOf(t));
 const evidence = tasks.flatMap((t) => { const text = atRef(headSha, `qa/evidence/${t}.yaml`); return text ? [{ task: t, text }] : []; });
 const claude = atRef(headSha, 'CLAUDE.md') ?? '';
-const rules = ['Non-negotiables', 'Rules and enforcers'].flatMap((t) => section(claude, t)?.replace(/^## /, '### ') ?? []).join('\n\n')
-  || 'CLAUDE.md has no Non-negotiables or Rules and enforcers section at this commit.';
+const ledger = atRef(headSha, LEDGER_FILE) ?? '';
+const rules = [section(claude, 'Non-negotiables'), section(ledger, 'Rules and enforcers')].flatMap((x) => x?.replace(/^## /, '### ') ?? []).join('\n\n')
+  || `CLAUDE.md has no Non-negotiables and ${LEDGER_FILE} no Rules and enforcers section at this commit.`;
 
 const r = latestReport(root);
 const report = !r ? 'No verify report.'

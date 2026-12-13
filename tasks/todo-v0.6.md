@@ -5,7 +5,7 @@ Each task starts with a failing test, ends with `npm test` and `npm run typechec
 
 ## Phase A: instructions (no product change)
 
-- [ ] **T60 Ledger and layout (I1, D43, D44).** Layout, plan move and CLAUDE.md rewrite done; the ledger move is in the working tree for the parent to commit with `QA_APPROVED_GATE_CHANGE=1` (guard S4). Move the Rules and enforcers table to `docs/qa/corrections.md`. Point C5, C8, the review prompt and the playbook link there. Move the parent-learning plan and checklist to `tasks/`. Rewrite `./CLAUDE.md` with a folder rule and the "which check when" table (spec §4).
+- [x] **T60 Ledger and layout (I1, D43, D44).** The ledger is in `docs/qa/corrections.md` (committed by the parent with `QA_APPROVED_GATE_CHANGE=1`, guard S4); `./CLAUDE.md` is 53 lines. Move the Rules and enforcers table to `docs/qa/corrections.md`. Point C5, C8, the review prompt and the playbook link there. Move the parent-learning plan and checklist to `tasks/`. Rewrite `./CLAUDE.md` with a folder rule and the "which check when" table (spec §4).
   - Accept: C5 fails when the ledger loses an enforcer, using the new path (unit). `npm run verify:checks` green (api). `./CLAUDE.md` ≤ 80 lines (api).
 - [x] **T61 Global contract (I1).** Replace `~/.claude/CLAUDE.md` with the slim version (scratchpad draft). Keep a backup at `~/Archive/claude/CLAUDE.md.2026-12-13`.
   - Accept: the parent reads the diff (human).

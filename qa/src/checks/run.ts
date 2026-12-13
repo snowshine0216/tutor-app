@@ -4,11 +4,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CHECKS, formatFinding, runChecks } from './index';
 import { MAP_PATH } from './coverage';
+import { LEDGER_FILE } from './corrections';
 import { isCode } from './types';
 
 // All code, including qa/src/checks/ (index.ts decides which checks see the fixture holders). C5 and C8 read the
 // ledger; C6 reads the verification map.
-const DOC_INPUTS = ['CLAUDE.md', 'tasks/todo-qa.md', MAP_PATH];
+const DOC_INPUTS = [LEDGER_FILE, 'tasks/todo-qa.md', MAP_PATH];
 const SCANNED = (path: string) => isCode(path) || DOC_INPUTS.includes(path);
 
 const root = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout.trim();
