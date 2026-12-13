@@ -44,7 +44,9 @@ def C(left, right):
 
 EQ = {"kind": "equation"}
 
-# Each row: (n, printed question, [(part, what she wrote, mark, check)]). A row with n in "cut" is drawn but cut off.
+# Each row: (n, printed question, [(part, what she wrote, mark, check[, extra])]). A row with n in "cut" is drawn but cut off.
+# extra: the other accepted spellings of a right answer (R48), or for a question in "boxes" sheets its printed options (R49).
+# "lines" are printed instructions under the title; "boxes" are knowledge boxes (title, text) above the questions.
 CASES = [
     {"case": "s01-add", "title": "加法", "subject": "math", "hand": "wawa", "size": (1000, 1300), "tags": ["addition", "blank"],
      "rows": [(1, "8 + 5 =", [(None, "13", "right", A("8+5"))]), (2, "7 + 6 =", [(None, "12", "wrong", A("7+6"))]),
@@ -93,6 +95,21 @@ CASES = [
      "note": "R7: > in a cursive hand; item 1 is a right >, item 4 a wrong one",
      "rows": [(1, "12 ○ 8 + 3", [(None, ">", "right", C("12", "8+3"))]), (2, "6 + 6 ○ 13", [(None, "<", "right", C("6+6", "13"))]),
               (3, "17 - 8 ○ 9", [(None, "=", "right", C("17-8", "9"))]), (4, "10 ○ 5 + 6", [(None, ">", "wrong", C("10", "5+6"))])]},
+    {"case": "s11-bilingual", "title": "Fill in the blank", "subject": "english", "hand": "wawa", "size": (1000, 1320),
+     "tags": ["bilingual", "fill-in"],
+     "lines": ["Fill in with \"shape\", \"size\" or \"colour\".", "用“形状”“大小”或“颜色”填空。"],
+     "note": "R48: item 1 is written in Chinese (大小) and is right: the instruction lists both languages",
+     "rows": [(1, "big / small → (                  )", [(None, "大小", "right", None, ["size"])]),
+              (2, "red / blue → (                  )", [(None, "colour", "right", None, ["颜色"])]),
+              (3, "round / square → (                  )", [(None, "形状", "right", None, ["shape"])]),
+              (4, "long / short → (                  )", [(None, "colour", "wrong", None, ["size", "大小"])])]},
+    {"case": "s12-english-options", "title": "Unit 1 Practice", "subject": "english", "hand": "hannotate", "size": (1000, 1500),
+     "tags": ["options", "fill-in"],
+     "boxes": [("知识点总结", "this 指一个，these 指多个。"), ("解题方法提示", "先看名词是一个还是多个。")],
+     "note": "R49: the knowledge boxes and each question's printed options must reach the voice tutor verbatim",
+     "rows": [(1, "(      ) are shelves.  A. This  B. These", [(None, "B", "right", None, ["A. This", "B. These"])]),
+              (2, "(      ) is a hoop.  A. This  B. These", [(None, "B", "wrong", None, ["A. This", "B. These"])]),
+              (3, "(      ) is red.  A. It  B. They", [(None, "A", "right", None, ["A. It", "B. They"])])]},
 ]
 
 
@@ -160,7 +177,7 @@ def draw_word(img, d, y, n, question, blanks, printed, hand, rng):
     for k, text in enumerate(lines):
         d.text((80, y + k * 66), text, font=printed, fill=(25, 25, 25))
     py = y + len(lines) * 66 + 40
-    for k, (part, answer, _, _) in enumerate(blanks):
+    for k, (part, answer, *_) in enumerate(blanks):
         label = f"{part}："
         d.text((120 + k * 500, py), label, font=printed, fill=(25, 25, 25))
         _, cy = mid(d.textbbox((120 + k * 500, py), label, font=printed))
@@ -168,20 +185,39 @@ def draw_word(img, d, y, n, question, blanks, printed, hand, rng):
         write_answer(img, answer, (x + rng.randint(-6, 6), cy + rng.randint(-5, 5)), hand, rng)
 
 
+def header_height(spec):
+    return 220 + 60 * len(spec.get("lines", [])) + 130 * len(spec.get("boxes", []))
+
+
+def draw_header(d, spec, small):
+    """Printed instructions and knowledge boxes between the title and the first question; returns the first row's y."""
+    y = 170
+    for line in spec.get("lines", []):
+        d.text((80, y), line, font=small, fill=(40, 40, 40))
+        y += 60
+    for title, text in spec.get("boxes", []):
+        d.rectangle((70, y, 930, y + 110), outline=(90, 90, 90), width=3)
+        d.text((90, y + 10), title, font=small, fill=(30, 30, 30))
+        d.text((90, y + 58), text, font=small, fill=(30, 30, 30))
+        y += 130
+    return max(220, y + 50)
+
+
 def draw(spec, rng):
     """The page, cropped at the photo edge when a question is cut off, then rotated and blurred like a photo."""
     w, h = spec["size"]
     word = spec.get("word", False)
     pitch = 380 if word else 200
-    img = paper((w, max(h, 220 + len(spec["rows"]) * pitch + 60)), rng, spec.get("noise", 1))
+    img = paper((w, max(h, header_height(spec) + len(spec["rows"]) * pitch + 60)), rng, spec.get("noise", 1))
     d = ImageDraw.Draw(img)
     printed, printed_name = font(PRINTED, 50)
     title, _ = font(PRINTED, 62)
     hand, hand_name = font(HANDS[spec["hand"]], 70)
     sign, _ = font(HANDS[spec["hand"]], 56)
     d.text((80, 70), spec["title"], font=title, fill=(30, 30, 30))
+    top = draw_header(d, spec, font(PRINTED, 40)[0])
     for i, (n, question, blanks) in enumerate(spec["rows"]):
-        y = 220 + i * pitch
+        y = top + i * pitch
         if word:
             draw_word(img, d, y, n, question, blanks, printed, hand, rng)
             continue
@@ -197,14 +233,23 @@ def draw(spec, rng):
     return img.filter(ImageFilter.GaussianBlur(0.6)), [printed_name, hand_name]
 
 
+def extra(spec, rest):
+    if not rest:
+        return {}
+    return {"options": rest[0]} if "boxes" in spec else {"accepted": rest[0]}
+
+
 def truth(spec):
     items = [
-        {"n": n, **({"part": part} if part else {}), "question": question, "answer": answer, "mark": mark, **({"check": check} if check else {})}
+        {"n": n, **({"part": part} if part else {}), "question": question, "answer": answer, "mark": mark, **({"check": check} if check else {}),
+         **extra(spec, rest)}
         for n, question, blanks in spec["rows"] if n not in spec.get("cut", [])
-        for part, answer, mark, check in blanks
+        for part, answer, mark, check, *rest in blanks
     ]
+    notes = [f"{title}：{text}" for title, text in spec.get("boxes", [])]
     return {"case": spec["case"], "subject": spec["subject"], "image": f"{spec['case']}.png", "title": spec["title"],
-            "tags": spec["tags"], "skipped": spec.get("cut", []), "items": items, **({"note": spec["note"]} if "note" in spec else {})}
+            "tags": spec["tags"], "skipped": spec.get("cut", []), "items": items, **({"notes": notes} if notes else {}),
+            **({"note": spec["note"]} if "note" in spec else {})}
 
 
 def main():

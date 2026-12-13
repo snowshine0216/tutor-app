@@ -1,0 +1,51 @@
+{
+  "case": "s11-bilingual",
+  "subject": "english",
+  "image": "s11-bilingual.png",
+  "title": "Fill in the blank",
+  "tags": [
+    "bilingual",
+    "fill-in"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "question": "big / small → (                  )",
+      "answer": "大小",
+      "mark": "right",
+      "accepted": [
+        "size"
+      ]
+    },
+    {
+      "n": 2,
+      "question": "red / blue → (                  )",
+      "answer": "colour",
+      "mark": "right",
+      "accepted": [
+        "颜色"
+      ]
+    },
+    {
+      "n": 3,
+      "question": "round / square → (                  )",
+      "answer": "形状",
+      "mark": "right",
+      "accepted": [
+        "shape"
+      ]
+    },
+    {
+      "n": 4,
+      "question": "long / short → (                  )",
+      "answer": "colour",
+      "mark": "wrong",
+      "accepted": [
+        "size",
+        "大小"
+      ]
+    }
+  ],
+  "note": "R48: item 1 is written in Chinese (大小) and is right: the instruction lists both languages"
+}

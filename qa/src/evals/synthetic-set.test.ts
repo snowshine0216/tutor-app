@@ -39,6 +39,17 @@ describe('the synthetic grading set', () => {
     const traps = truths().filter((t) => t.tags.includes('misread-trap'));
     expect(traps.flatMap((t) => t.items.filter((it) => it.answer === '>' && it.mark === 'right')).length).toBeGreaterThan(0);
   });
+
+  it('T64 (R48): includes a bilingual blank answered in Chinese (大小) and marked right', () => {
+    const bilingual = truths().filter((t) => t.tags.includes('bilingual'));
+    expect(bilingual.flatMap((t) => t.items.filter((it) => it.answer === '大小' && it.mark === 'right')).length).toBeGreaterThan(0);
+  });
+
+  it('T64 (R49): includes a sheet with knowledge boxes and printed options per question', () => {
+    const sheet = truths().find((t) => t.tags.includes('options')) as Truth;
+    expect(sheet.notes?.some((n) => n.startsWith('知识点总结'))).toBe(true);
+    expect(sheet.items.every((it) => (it.options ?? []).length >= 2)).toBe(true);
+  });
 });
 
 describe('make-set.py', () => {

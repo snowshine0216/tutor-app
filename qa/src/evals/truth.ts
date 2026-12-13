@@ -4,14 +4,17 @@
 import { equationTrue, normCmp, toNum, truthOf, type Check } from '@tutor/shared';
 
 export type Mark = 'right' | 'wrong' | 'blank';
-export type TruthItem = { n: number; part?: string; question: string; answer: string; mark: Mark; check?: Check };
+/** `accepted`: other spellings of a right answer (大小 = size, R48); `options`: the question's printed choices (R49). */
+export type TruthItem = { n: number; part?: string; question: string; answer: string; mark: Mark; check?: Check; accepted?: string[]; options?: string[] };
 export type Truth = {
   case: string; subject: 'math' | 'chinese' | 'english'; image: string; title: string;
   tags: string[]; skipped: number[]; items: TruthItem[]; note?: string;
+  /** The sheet's printed knowledge boxes, verbatim (R49). */
+  notes?: string[];
 };
 
 export const TAGS = ['addition', 'subtraction', 'fill-in', 'blank', 'compare', 'word-problem', 'cut-off', 'chinese-numeral',
-  'pinyin', 'characters', 'misread-trap', 'rotated', 'noisy'] as const;
+  'pinyin', 'characters', 'misread-trap', 'rotated', 'noisy', 'bilingual', 'options'] as const;
 const SUBJECTS = ['math', 'chinese', 'english'];
 const MARKS = ['right', 'wrong', 'blank'];
 
