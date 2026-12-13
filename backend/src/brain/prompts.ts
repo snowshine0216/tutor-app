@@ -23,11 +23,14 @@ Rules:
 - student_answer and correct_answer hold only the answer itself (number, symbol, word or formula), no notes or explanations. A blank answer is "" with error_type "blank".
 Math skills: ${SKILLS.math.join('; ')}. 语文 skills: ${SKILLS.chinese.join('; ')}. English skills: ${SKILLS.english.join('; ')}. Pick the skill the question really trains (a word problem about giving items so two people end up equal or differ by some number is 移多补少; other word problems are 解决问题（应用题）, not an arithmetic skill). All parts of one question use the same skill. If none fits, write a short new Chinese skill name instead of forcing one. At most 30 items. Explanations are written later, so keep the JSON short: no commentary and no fields beyond these.`;
 
-export type ExplainInput = { question: string; student: string; correct: string; part?: string };
+export type ExplainInput = { question: string; student: string; correct: string; part?: string; options?: string[] };
 
 // D27: explanations for the wrong / blank items only, written after the marks (text only, no photo).
 // D32: how to teach writing a character and spelling pinyin to a Grade 1 child.
 const CHINESE_RULES = '语文: for a character, say its 结构 (左右 / 上下 / 独体…), its 偏旁 and what it hints at, which part to write first (笔顺, e.g. 先写左边的“木”，再写右边的“对”), and one 组词. For pinyin, spell it as 声母 + 韵母 + 声调 (sh + ù → shù), and say where the tone mark goes using the 标调 rule (有 a 不放过，没 a 找 o e，i u 并列标在后; ü 遇到 j q x y 去掉两点).';
+
+// F5 (D49): with printed options, every option is explained, not only the right one.
+export const OPTIONS_RULE = 'When an item has "options", also go through every other option in printed order, one short sentence each: what it means in simple words and why it does not fit here, then one thing to watch when choosing.';
 
 export const explainPrompt = (subject: Subject, items: readonly ExplainInput[]) => {
   const en = subject === 'english';
@@ -37,7 +40,7 @@ export const explainPrompt = (subject: Subject, items: readonly ExplainInput[]) 
   const list = items.map((it, i) => ({ i, ...it }));
   return `You are a warm, patient tutor of a 7-year-old in Grade 1 (Chinese 人教版 curriculum). Subject: ${subject}. She got these answers on her homework wrong or left them blank ("student" is what she wrote, "" = blank; "correct" is the right answer, already checked).
 ${JSON.stringify(list)}
-Explain each one so she can understand and do it herself next time. When she wrote an answer, start with why her answer does not fit (her answer by name, in the explanation's language, without the right answer) and one thing to watch next time, not a re-reading of the question; a blank starts with what the question asks. ${EXPLAIN_RULES}${subject === 'chinese' ? ` ${CHINESE_RULES}` : ''} Never scold.
+Explain each one so she can understand and do it herself next time. When she wrote an answer, start with why her answer does not fit (her answer by name, in the explanation's language, without the right answer) and one thing to watch next time, not a re-reading of the question; a blank starts with what the question asks. ${OPTIONS_RULE} ${EXPLAIN_RULES}${subject === 'chinese' ? ` ${CHINESE_RULES}` : ''} Never scold.
 Return ONLY JSON: {"items":[{"i":0,${fields}}]} with one entry per item, same i.`;
 };
 

@@ -6,7 +6,7 @@ const obj = (properties: Record<string, unknown>, required: string[] = []) => ({
 export const TOOL_SPECS: readonly ToolSpec[] = [
   {
     name: 'check_homework',
-    description: '孩子想让你看作业、检查作业、批改作业时调用。屏幕会请她拍一张作业照片，批改后返回每道题：读到的答案、要不要先确认、计算器核对过的对错和讲解。',
+    description: '孩子明确说想让你看作业、检查作业、批改作业时调用。她说的话是正在做的题的一个选项（比如 “Take a photo.”）时不要调用：那是她的答案，用 record_attempt。屏幕会请她拍一张作业照片，批改后返回每道题：读到的答案、要不要先确认、计算器核对过的对错和讲解。',
     parameters: obj({}),
   },
   {

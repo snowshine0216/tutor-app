@@ -66,4 +66,19 @@ describe('practice inside a voice session', () => {
       items: [{ level: 1, q_zh: '', q_en: 'How many?', answer: '3', check: { kind: 'none' as const }, choices: ['2', '3', '4'] }] };
     expect(answerPractice(startPractice(set), 1, '2').verdict).toMatchObject({ right: false });
   });
+  it('F5 (R59): an options question: first miss says what her choice means; the reveal goes through every choice', () => {
+    const choices = ['Click the mouse.', 'Put on the headphones.', 'Take a photo.'];
+    const mc: PracticeItem = { level: 1, q_zh: '', q_en: 'Amy wants to see the next picture. What does she do?', answer: 'Click the mouse.', check: { kind: 'none' }, choices };
+    const en = { ...set, subject: 'english' as const, items: [mc] };
+    const one = answerPractice(startPractice(en), 1, 'Take a photo.');
+    expect(one.verdict.next).toMatch(/option she chose means/);
+    const two = answerPractice(one.state, 1, 'Put on the headphones.');
+    expect(two.verdict).toMatchObject({ correct_answer: 'Click the mouse.', choices, next: expect.stringMatching(/every option/) });
+    const late = answerPractice(answerPractice(startPractice(en), 1, 'Take a photo.').state, 1, 'Click the mouse.');
+    expect(late.verdict.next).toMatch(/every option/);
+  });
+  it('F5 (R59): a question without choices keeps the old texts', () => {
+    const two = answerPractice(answerPractice(startPractice(set), 2, '9').state, 2, '7');
+    expect(two.verdict.next).not.toMatch(/every option|每个选项/);
+  });
 });

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { GradedItem } from '@tutor/shared';
-import { confirmReading, explainNeeds, newSheet, pendingIds, sheetAttempts, sheetForVoice, withSheetExplanations } from './sheet';
+import { confirmReading, explainNeeds, newSheet, pendingIds, sheetAttempts, sheetForVoice, sheetOpener, sheetText, withSheetExplanations } from './sheet';
 
 const arith = (q: string, expr: string, ans: string, conf = 0.95, extra: Partial<GradedItem> = {}): GradedItem => ({
   question: q, student_answer: ans, read_confidence: conf, correct_answer: '', is_correct: true,
@@ -115,5 +115,50 @@ describe('explanations for the voice sheet (D28)', () => {
     const s = withSheetExplanations(base([bare('8+5=', '8+5', '12')]), [1], [{ explain_zh: '你写的 12…', hint_zh: 'h' }], ['12']);
     expect(confirmReading(s, 1, '11').verdict).toMatchObject({ explain: '', hint: '' });
     expect(confirmReading(s, 1, '12').verdict).toMatchObject({ explain: '你写的 12…' });
+  });
+});
+
+describe('v0.6.1 (F4, F5): knowledge boxes first, every option explained', () => {
+  const notes = ['知识点总结 My school – U.S.A, U.K, China, Canada. Where are you from? → I am from + 国家', '解题方法提示 Where do you live?'];
+  const opts = ['I am from Canada.', 'I live in China.', 'I am in the U.K.'];
+  const mc = (ans: string, extra: Partial<GradedItem> = {}): GradedItem => ({ n: 1, question: 'A: Where are you from? B: ___', options: opts,
+    student_answer: ans, read_confidence: 0.95, correct_answer: 'I am from Canada.', is_correct: ans === 'I am from Canada.', check: { kind: 'none' }, ...extra });
+  const english = (items: GradedItem[], withNotes = true) =>
+    newSheet({ worksheetId: 'e1', subject: 'english', title: 'My school', items, ...(withNotes ? { notes } : {}) });
+
+  it('F4 (R60): a sheet with knowledge boxes hands them over as teach_first, and next teaches them before any question', () => {
+    const v = sheetForVoice(english([mc('I live in China.')]));
+    expect(v.teach_first).toEqual(notes);
+    expect(v.next.indexOf('teach_first')).toBeLessThan(v.next.indexOf('confirm_first'));
+    expect(v.next).toMatch(/never skip/i);
+  });
+  it('F4 (R60): no boxes, no teach_first and no teaching step', () => {
+    const v = sheetForVoice(english([mc('I am from Canada.')], false));
+    expect(v).not.toHaveProperty('teach_first');
+    expect(v.next).not.toContain('teach_first');
+  });
+  it('F4 (R60): read_sheet_text for the whole sheet teaches the boxes first; one question does not', () => {
+    const s = english([mc('I live in China.')]);
+    expect(sheetText(s).next).toMatch(/读题之前先.*notes|notes.*读题之前先/);
+    expect(sheetText(s, 1).next).not.toMatch(/notes/);
+  });
+  it('F6 (R62): the opener of a new photo starts with the boxes when there are any, in the sheet\'s language', () => {
+    expect(sheetOpener(english([mc('I live in China.')]))).toMatch(/key points/);
+    expect(sheetOpener(english([mc('I live in China.')], false))).toMatch(/question 1/);
+    expect(sheetOpener(base([arith('8+5=', '8+5', '13')]))).toMatch(/第一题/);
+  });
+  it('F5 (R59): a wrong options answer says what her option means; once she fixes it every option is gone through', () => {
+    const s = english([mc('I live in China.')]);
+    const wrong = confirmReading(s, 1, 'I live in China.');
+    expect(wrong.verdict).toMatchObject({ options: opts, next: expect.stringMatching(/option she chose means/) });
+    const fixed = confirmReading(wrong.sheet, 1, 'I am from Canada.');
+    expect(fixed.verdict).toMatchObject({ right: true, next: expect.stringMatching(/every option/) });
+  });
+  it('F5 (R59): a first-try right answer does not lecture through the options', () => {
+    const r = confirmReading(english([mc('I am from Canada.')]), 1, 'I am from Canada.');
+    expect(r.verdict).not.toMatchObject({ next: expect.stringMatching(/every option/) });
+  });
+  it('F5 (R59): the background explanation gets the options', () => {
+    expect(explainNeeds(english([mc('I live in China.')]))[0].input).toMatchObject({ options: opts });
   });
 });

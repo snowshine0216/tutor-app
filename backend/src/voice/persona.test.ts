@@ -40,6 +40,20 @@ describe('personaFor (voice instructions from Settings)', () => {
     expect(p).toMatch(/知识点[^\n]*read_sheet_text[^\n]*原文/);
     expect(p).toMatch(/不要说“看不到”/);
   });
+  it('F4 (R60): when she asks to read the questions, the knowledge boxes are taught first and never skipped', () => {
+    expect(p).toMatch(/读题[^\n]*知识点总结[^\n]*先[^\n]*像老师[^\n]*不能跳过/);
+  });
+  it('F5 (R59): a wrong answer to an options question goes through every option, its meaning and why not', () => {
+    expect(p).toMatch(/选项的题[^\n]*每个选项[^\n]*意思[^\n]*为什么不选/);
+  });
+  it('F7 (R58): words that repeat an option are her answer, never a command; check_homework only on a clear request', () => {
+    expect(p).toMatch(/选项一样[^\n]*答案[^\n]*record_attempt[^\n]*不要当成/);
+    expect(p).toMatch(/Take a photo/);
+  });
+  it('F4 (R61): in 拍照读题 the knowledge points on the page are taught before the question', () => {
+    const r = personaFor({ tutorName: '喵老师', childName: '小雨', reading: '{"lesson":{}}' });
+    expect(r).toMatch(/points[^\n]*知识点[^\n]*先讲/);
+  });
   it('works without a child name', () => {
     expect(personaFor({ tutorName: '喵老师', childName: '' })).toContain('小朋友');
   });
