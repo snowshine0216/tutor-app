@@ -49,7 +49,7 @@ const isMath = (it: GradedItem) => truthOf(it.check) !== null;
 const remark = (it: GradedItem, answer: string): GradedItem => {
   const next = verifyItem({ ...it, student_answer: answer });
   if (answer === it.student_answer || isMath(next) || next.check?.kind === 'match' || !answer) return next;
-  const keyOk = answerKeyMatch(answer, it.correct_answer) && (it.check?.kind !== 'equation' || equationTrue(answer) !== false);
+  const keyOk = answerKeyMatch(answer, it.correct_answer, it.accepted_answers) && (it.check?.kind !== 'equation' || equationTrue(answer) !== false);
   return { ...next, is_correct: keyOk, error_type: keyOk ? '' : it.error_type || 'careless' };
 };
 

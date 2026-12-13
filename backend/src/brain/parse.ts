@@ -25,7 +25,7 @@ const check = z.union([
 const gradeItem = z.object({
   n: z.coerce.number().optional().catch(undefined), part: optText, // one odd field must not sink the whole reply
   question: text, student_answer: text, read_confidence: z.coerce.number().optional().catch(undefined),
-  correct_answer: text, is_correct: bool, check, skill: optText, error_type: errorType,
+  correct_answer: text, accepted_answers: z.array(text).max(8).optional().catch(undefined), is_correct: bool, check, skill: optText, error_type: errorType,
   explain_zh: optText, explain_en: optText, hint_zh: optText, hint_en: optText,
 });
 

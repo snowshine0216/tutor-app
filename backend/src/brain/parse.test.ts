@@ -19,6 +19,11 @@ describe('parseGrade', () => {
     items: [{ n: 1, question: '8 + 5 =', student_answer: 12, read_confidence: 0.9, correct_answer: 13, is_correct: false,
       check: { kind: 'arith', expr: '8+5' }, skill: '20以内的进位加法', error_type: 'careless', explain_zh: '凑十法', hint_zh: '先凑十' }],
   };
+  it('B1 (R48): keeps accepted_answers; a malformed list is dropped, not fatal', () => {
+    const item = (acc: string) => `{"subject":"english","title":"t","items":[{"n":1,"question":"q","student_answer":"大小","correct_answer":"size","accepted_answers":${acc},"is_correct":true,"check":{"kind":"none"}}]}`;
+    expect(parseGrade(item('["大小"]')).items[0].accepted_answers).toEqual(['大小']);
+    expect(parseGrade(item('"大小"')).items[0].accepted_answers).toBeUndefined();
+  });
   it('a numeric arith expr is kept as a formula, not dropped to kind none', () => {
     const r = parseGrade(JSON.stringify({ ...good, items: [{ ...good.items[0], check: { kind: 'arith', expr: 13 } }] }));
     expect(r.items[0].check).toEqual({ kind: 'arith', expr: '13' });

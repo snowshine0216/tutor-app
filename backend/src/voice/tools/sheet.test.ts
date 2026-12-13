@@ -49,6 +49,10 @@ describe('homework sheet for the voice tutor', () => {
     const word: GradedItem = { question: 'apple 的意思', student_answer: '香焦', read_confidence: 0.5, correct_answer: '苹果', is_correct: false, check: { kind: 'none' } };
     expect(confirmReading(base([word]), 1, ' 苹果 ').verdict).toMatchObject({ right: true, checked_by: 'answer key' });
   });
+  it('B1 (R48): a corrected reading in the instruction\'s other language is right by the accepted answers', () => {
+    const word: GradedItem = { question: '图形是按照 ____ 分组的。', student_answer: '大', read_confidence: 0.5, correct_answer: 'size', accepted_answers: ['大小'], is_correct: false, check: { kind: 'none' } };
+    expect(confirmReading(base([word]), 1, '大小').verdict).toMatchObject({ right: true, checked_by: 'answer key' });
+  });
   it('an unknown id is an error result, not a crash', () => {
     expect(confirmReading(base([arith('8+5=', '8+5', '13')]), 7, '1').verdict).toEqual({ error: '没有第 7 题' });
   });

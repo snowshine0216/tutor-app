@@ -39,6 +39,17 @@ describe('prompts (ported from reference/prototype.html)', () => {
     expect(p).toMatch(/"hint_zh":"one short question in Chinese that points to the next step, never the answer"/);
     expect(p).toMatch(/hint is shown after a wrong try.*never contains the answer.*finished calculation/);
   });
+  it('B1 (R48): grading accepts an answer in the instruction\'s other language and lists it in accepted_answers', () => {
+    const p = gradePrompt('auto');
+    expect(p).toContain('accepted_answers');
+    expect(p).toMatch(/size[^\n]*大小/);
+    expect(p).toMatch(/Never list the other choices/);
+  });
+  it('B1 (R48): regrade sees the key and the accepted answers and accepts either language', () => {
+    const p = regradePrompt([{ n: 1, question: '图形是按照 ____ 分组的。', answer: '大小', correct_answer: 'size', accepted_answers: ['大小'] }]);
+    expect(p).toContain('"accepted_answers":["大小"]');
+    expect(p).toMatch(/either language/);
+  });
   it('regrade prompt embeds the corrected answers', () => {
     expect(regradePrompt([{ n: 3, question: 'c_t', answer: 'cat' }])).toContain('"answer":"cat"');
   });

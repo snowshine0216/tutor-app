@@ -102,7 +102,7 @@ export const makeTools = (d: ToolDeps) => {
 
   // The item's own answer key or choices are always answers, however they sound ("How are you?", "为什么").
   const matchesItem = (args: z.infer<typeof recordArgs>) => {
-    if (args.source === 'homework') { const it = sheet?.items[args.id - 1]; return Boolean(it && answerKeyMatch(args.answer, it.correct_answer)); }
+    if (args.source === 'homework') { const it = sheet?.items[args.id - 1]; return Boolean(it && answerKeyMatch(args.answer, it.correct_answer, it.accepted_answers)); }
     const it = practice?.set.items[args.id - 1];
     return Boolean(it && (answerKeyMatch(args.answer, it.answer) || it.choices.includes(args.answer.trim())));
   };

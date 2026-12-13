@@ -18,6 +18,7 @@ export type GradedItem = {
   student_answer: string;
   read_confidence?: number;
   correct_answer: string;
+  accepted_answers?: string[]; // the same answer in the instruction's other language or spelling (大小 for size, B1)
   is_correct: boolean;
   check?: Check;
   skill?: string;

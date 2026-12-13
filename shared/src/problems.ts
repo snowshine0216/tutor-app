@@ -48,7 +48,7 @@ export type AttemptInput = {
 };
 
 const submittedAnswer = (it: GradedItem) => Boolean(it.student_answer.trim())
-  && (answerKeyMatch(it.student_answer, it.correct_answer) || !isHelpQuestion(it.student_answer));
+  && (answerKeyMatch(it.student_answer, it.correct_answer, it.accepted_answers) || !isHelpQuestion(it.student_answer));
 
 // A photo can be a question for the tutor. Only problems containing a submitted answer count.
 // Incomplete multi-step work retains its written steps and the remaining blanks.

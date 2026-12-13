@@ -38,11 +38,18 @@ describe('applyEdits (confirm step)', () => {
   });
   it('edited non-math answers are sent for regrade unless they match the answer key; unedited ones are not', () => {
     const items = [arith({}), word({})];
-    expect(applyEdits(items, { 1: 'cut' }).redo).toEqual([{ n: 2, question: 'c_t (cat)', answer: 'cut' }]);
+    expect(applyEdits(items, { 1: 'cut' }).redo).toEqual([{ n: 2, question: 'c_t (cat)', answer: 'cut', correct_answer: 'cat' }]);
     const key = applyEdits(items, { 1: 'cat' });
     expect(key.redo).toEqual([]);
     expect(key.items[1]).toMatchObject({ is_correct: true });
     expect(applyEdits(items, { 1: 'cot' }).redo).toEqual([]);
+  });
+  it('B1 (R48): an edit to the other-language form of the key (大小 for size) is right; another edit sends key and accepted answers to the regrade', () => {
+    const it0 = word({ n: 1, question: 'Fill in with shape, size or colour / 用形状、大小或颜色填空。图形是按照 ____ 分组的。', student_answer: '大', correct_answer: 'size', accepted_answers: ['大小'] });
+    const ok = applyEdits([it0], { 0: '大小' });
+    expect(ok.items[0]).toMatchObject({ is_correct: true, error_type: '' });
+    expect(ok.redo).toEqual([]);
+    expect(applyEdits([it0], { 0: '颜色' }).redo).toEqual([{ n: 1, question: it0.question, answer: '颜色', correct_answer: 'size', accepted_answers: ['大小'] }]);
   });
   it('does not mutate the input', () => {
     const items = [arith({})];

@@ -234,6 +234,16 @@ describe('answerKeyMatch (non-maths answers, D31)', () => {
     expect(answerKeyMatch('木', '树')).toBe(false);
     expect(answerKeyMatch('', '')).toBe(false);
   });
+  it('B1 (R48): an answer in the instruction\'s other language is accepted (大小 for size), another choice is not', () => {
+    expect(answerKeyMatch('大小', 'size', ['大小'])).toBe(true);
+    expect(answerKeyMatch('颜色', 'size', ['大小'])).toBe(false);
+    expect(answerKeyMatch('大小', 'size')).toBe(false);
+  });
+  it('B1 (R48): verifyItem keeps an accepted equivalent right even when the model said wrong', () => {
+    const it0: GradedItem = { n: 1, question: '图形是按照 ____ 分组的。', student_answer: '大小', correct_answer: 'size', accepted_answers: ['大小'], is_correct: false, error_type: 'concept', check: { kind: 'none' } };
+    expect(verifyItem(it0)).toMatchObject({ is_correct: true, error_type: '' });
+    expect(verifyItem({ ...it0, student_answer: '颜色' }).is_correct).toBe(false);
+  });
   it('rightAnswer uses it for choice / free-text practice answers', () => {
     expect(rightAnswer({ answer: 'shù', check: { kind: 'none' } }, 'shu4')).toBe(true);
   });
