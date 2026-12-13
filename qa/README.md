@@ -57,6 +57,9 @@ npm run eval:compare -- qa/runs/<run>/eval.json       # against qa/evals/baselin
 npm run eval -- practice --data <dataDir>     # free: the app's own practice and explain calls, deterministic checks (T53)
 npm run eval -- practice --from qa/runs/<run>/replies.json   # free: a live practice run, re-checked
 ALLOW_SPEND=1 npm run eval -- practice --mode live --skills all --sets 3 --budget 2   # costs money: the parent runs it
+npm run eval -- worksheets                      # free: the committed 知识库/学习情况 worksheet replies (qa/evals/worksheet/), re-checked (T69)
+npm run eval -- worksheets --from qa/runs/<run>/replies.json   # free: a live worksheet run, re-checked
+ALLOW_SPEND=1 npm run eval -- worksheets --mode live --budget 1.5   # costs money: several topics, count, difficulty, requirements, sections, selected mistakes
 npm run eval:labels                           # the parent's yes/no sheet qa/evals/practice/labels.yaml (T53b, H2)
 ALLOW_SPEND=1 npm run eval:judge -- --mode live --budget 1   # the other family judges the sheet; agreement with the parent
 npm run eval:judge -- --from qa/runs/<judge run>/replies.json   # free: re-read a judge run
