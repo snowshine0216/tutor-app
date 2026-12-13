@@ -2,24 +2,28 @@
 
 ## Active work
 
-- **v0.6 (2026-12-13).** [PR #6](https://github.com/snowshine0216/tutor-app/pull/6) from `snowshine0216/v0.6-bilingual-video-voice` to `main` (base on `main`; `origin/trunk` is only the init commit).
-  [Spec](docs/SPEC-v0.6.md) · [tasks](tasks/todo-v0.6.md) · [upgrade guide](docs/qa/release-0.6.0.md). Version 0.6.0, CHANGELOG written.
-  Done: T61, T62–T63, T65–T68, T69 code (`npm run eval -- worksheets`), T64 sheets s11/s12, T70 review (6 findings fixed in 8c9cc6c, R55 R56).
-  `npm run verify` PASS on 8c9cc6c (`qa/runs/20261213-060816-8c9cc6c/report.md`).
+- **v0.6.1 (2026-12-13, in progress).** Branch `snowshine0216/v0.6.1-teach-options-photo` from `main` @ 6aa3d39.
+  [Spec](docs/SPEC-v0.6.1.md) · [tasks](tasks/todo-v0.6.1.md). The parent's evening report F1–F7: HANDOFF merge rule, grading latency,
+  Settings/Lab on the iPad, knowledge boxes taught first (拍照读题 and 聊一聊), every option explained after a miss, one photo = one
+  conversation in 聊一聊, an option ("Take a photo.") is an answer, not a command. Ledger rows R58–R62.
   Waiting for the parent:
-  1. Live runs (guard G5 blocks agent spend; ¥2 approved), run with `!`:
-     `ALLOW_SPEND=1 npm run eval -- worksheets --mode live --budget 1.5`, then commit its `replies.json` as `qa/evals/worksheet/replies.json`;
-     `ALLOW_SPEND=1 npm run eval -- grading --set synthetic --mode live --budget 0.5` to record s11/s12 (baseline/replies changes are the parent's).
-  2. The original 大小 photo goes only into the ignored `qa/evals/private/`.
-  3. T60 part 2: the ledger move to `docs/qa/corrections.md` is prepared in the working tree; commit it with `QA_APPROVED_GATE_CHANGE=1` (guard S4).
-  4. Merge PR #6 and restart the family server only on the parent's go-ahead.
+  1. F2 live A/B on the real set (≈ ¥0.5), run with `!` for each effort:
+     `ALLOW_SPEND=1 npm run eval -- grading --set real --mode live --models qwen --effort <off|low|medium> --repeats 3 --budget 0.3`,
+     then pick the grading effort in 设置 (the family server runs medium today; low met the 20 s target before v0.6).
+  2. F3: a glance at 设置 and 识别测试 on the real iPad (they pass at iPad size in Chrome).
+  3. A live 聊一聊 try of F4–F7 on the family server after the restart.
+- **v0.6.0 (2026-12-13).** [PR #6](https://github.com/snowshine0216/tutor-app/pull/6) **merged** to `main` as 6aa3d39 (08:40).
+  Still open from it: `ALLOW_SPEND=1 npm run eval -- grading --set synthetic --mode live --budget 0.5` to record s11/s12 live
+  (baselines are the parent's); the original 大小 photo goes only into the ignored `qa/evals/private/`.
+- **Merging and deploying (CLAUDE.md).** `npm run merge:safe -- <pr>` merges a low-risk PR on its own (`qa/src/merge.ts`
+  decides). Any other PR, tags, deploys and restarting the family server wait for the parent's go-ahead.
 - Commit with `git -c core.hooksPath=.githooks commit` (shared hooks path points at the main checkout).
 
 - **v0.3.0 candidate, 2026-12-12.** [Draft PR #3](https://github.com/snowshine0216/tutor-app/pull/3)
   from `snowshine0216/agent-verification` to `main`. Keep this explicit base even though GitHub defaults to `trunk`.
   [Plan](tasks/plan-qa.md) · [tasks](tasks/todo-qa.md) · [playbook](docs/qa/playbook.md) · [pre-launch checklist and rollback](docs/qa/release-0.3.0.md).
 - **Reviews.** T58 H1 signed 2026-12-12. The parent reviewed and signed T55a H2 (task ownership) and T59 H1 (playbook) on 2026-12-12.
-  T59 and P5 preparation are complete. Merge, tagging and restarting the family server each need the parent's go-ahead.
+  T59 and P5 preparation are complete. Merging follows the rule above (merge:safe for low-risk PRs); tagging and restarting the family server need the parent's go-ahead.
 - **Evidence.** Fresh checkout `5906a26` passed all 1,586 tests and 10 journeys with no provider keys.
   The [scorecard](docs/qa/scorecard.md) includes T59. Run `npm run scorecard -- --check` to reproduce it.
   Run `npm run verify` on clean HEAD, then `npm run verify:done -- T59` and inspect any outstanding human criteria.
@@ -28,7 +32,7 @@
   [six follow-ups](docs/qa/T57-triage.md#follow-ups-reserved-for-separate-review) separate.
   Git's shared hooks path points to the main checkout, which currently lacks the hook. Use
   `git -c core.hooksPath=.githooks commit` in this checkout. Leave shared configuration and foreign worktrees alone.
-- **Next.** Follow the pending steps in the release checklist. No merge, tag or deployment has taken place.
+- **Next (v0.3, historical).** Superseded by the merges of PR #5 and PR #6.
   Other open product work includes T52c (DeepSeek blank ○), the T53d comparison case (2/24) and p13 (practice levels).
   The previous provider's worktree has been left untouched. The shared fix and unfinished tests were recovered into this branch.
 
@@ -46,7 +50,7 @@
 - Integration branch and current commit: `feat/tutor-v1` (from `spec/tutor-v1`); last commit: T9 (see `git log`).
 - 2026-12-10 parent-report batch done: D15 grading per blank / no guessing, keep page state across tabs, D16 printable sheet v2, D17 trace page.
 - 2026-12-10 later: D18–D19 (skills 移多补少/解决问题, photo-hash worksheet ids, one problem per multi-step question, fuzzy same-question dedupe in 学习情况), print one question per row, T18 done (D20 read-aloud, D21 relay), T19 done (D22 Talk page), T20 done (D23 voice tools).
-- Done: v1 backlog (T1–T22). T22: review fixes (D25 request guard, D26 voice/calculator), v0.1.0 + CHANGELOG, branch pushed and PR opened — merge to main ONLY on the parent's go-ahead; tag v0.1.0 on main after the merge. After the merge, the running `npm start` must be restarted to pick up the fixes. Follow-ups: grading 20–35 s vs 20 s target; Settings switch / Lab not seen in iPad logs.
+- Done: v1 backlog (T1–T22). T22: review fixes (D25 request guard, D26 voice/calculator), v0.1.0 + CHANGELOG (historical; merged long since). Its follow-ups moved to v0.6.1: grading latency is F2, Settings/Lab on the iPad is F3.
 
 ## Evidence and decisions
 
