@@ -1,7 +1,8 @@
 // J4 Talk: check homework by voice (docs/SPEC-qa.md Rule 2; .claude/skills/verify-tutor/features/j4-talk-homework.md):
 // injected mic → the scripted voice hears "帮我看看作业" → check_homework → the page asks for a photo → it is graded →
 // the tutor asks to confirm the unsure reading → she says "是十三" → record_attempt → marks on screen and in captions →
-// 结束 → her attempts are saved, as one check.
+// 结束 → her attempts are saved, as one check. F6 (R62): every photo starts a clean conversation about that photo — the
+// captions clear, the new sheet is on top, and the previous sheet is saved at that moment.
 import { expect, test, type Page } from '@playwright/test';
 import { consoleErrors, pickPhoto, step } from './steps';
 import { injectMic, MIC_LAUNCH, sayLine } from './mic';
@@ -38,6 +39,7 @@ test('J4 talk: she asks 喵老师 to check her homework, confirms a reading by v
     await expect(page.locator('.talk-list li')).toHaveCount(5);
     await expect(page.locator('.talk-list li.unsure')).toContainText('12');
     await expect(captions(page)).toContainText('我看到第 2 题你写的是 12，对吗？');
+    await expect(captions(page)).not.toContainText('帮我看看今天的数学作业'); // a new conversation about this photo (F6)
   });
 
   await step(page, info, 4, 'confirmed-by-voice', async () => {
@@ -49,11 +51,19 @@ test('J4 talk: she asks 喵老师 to check her homework, confirms a reading by v
     expect(await savedSince(page, since)).toEqual([]); // nothing saved while the conversation is still going
   });
 
-  await step(page, info, 5, 'ended-and-saved', async () => {
+  await step(page, info, 5, 'new-photo-new-chat', async () => {
+    await pickPhoto(page, 'sheet-2.png');
+    await expect(page.locator('.talk-panel h3')).toHaveText('减法和填空');
+    await expect(captions(page)).toContainText('我看到第 1 题你写的是 8，对吗？');
+    await expect(captions(page)).not.toContainText('对啦，是 13'); // nothing of the previous photo's conversation (F6)
+    await expect.poll(async () => (await savedSince(page, since)).length).toBe(5); // the first sheet, saved as one check
+    expect(await savedSince(page, since)).toContainEqual(expect.objectContaining({ question: '7 + 6 =', student: '13', right: true }));
+  });
+
+  await step(page, info, 6, 'ended-and-saved', async () => {
     await page.getByRole('button', { name: '结束' }).click();
     await expect(page.getByRole('button', { name: '🎙️ 开始聊天' })).toBeVisible();
-    await expect.poll(async () => (await savedSince(page, since)).length).toBe(5); // saved at the end of the chat, as one check
-    expect(await savedSince(page, since)).toContainEqual(expect.objectContaining({ question: '7 + 6 =', student: '13', right: true }));
+    await expect.poll(async () => (await savedSince(page, since)).length).toBe(8); // + the second sheet's 3 settled answers
   });
 
   expect(errors).toEqual([]);

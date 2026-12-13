@@ -6,6 +6,7 @@ import type { PracticeSet } from '../../brain/practice';
 import type { PracticeSource } from '../../brain/prompts';
 import { summarize } from '../../memory/summary';
 import { makeTools, type ToolDeps } from './runner';
+import { optionSaid } from './said';
 
 const fixtureCall = (): ToolCall[] => {
   const lines = readFileSync(new URL('../seeduplex/__fixtures__/spike-session.jsonl', import.meta.url), 'utf8').split('\n');
@@ -22,7 +23,7 @@ const pset: PracticeSet = {
   items: [{ level: 1, q_zh: '2+3=', q_en: '', answer: '5', check: { kind: 'arith', expr: '2+3' }, choices: [] }],
 };
 
-const harness = (browserReply: unknown = { ok: true, sheet }) => {
+const harness = (browserReply: unknown = { ok: true, sheet }, heard = '') => {
   const saved: AttemptInput[][] = []; const shown: object[] = []; const asked: string[] = []; const made: PracticeSource[] = []; const explained: string[][] = [];
   const deps: ToolDeps = {
     askBrowser: async (callId, name) => { asked.push(`${name}:${callId}`); return browserReply; },
@@ -31,6 +32,7 @@ const harness = (browserReply: unknown = { ok: true, sheet }) => {
     save: (list) => { saved.push(list); },
     show: (m) => { shown.push(m); },
     explain: async (_subject, items) => { explained.push(items.map((x) => x.question)); return items.map((x) => ({ explain_zh: `讲${x.question}` })); },
+    heard: () => heard,
   };
   return { tools: makeTools(deps), saved, shown, asked, made, explained };
 };
@@ -233,4 +235,38 @@ it('does not score spoken help containing the numerical answer', async () => {
   const [r] = await h.tools.run([call('record_attempt', { source: 'practice', id: 1, answer: '为什么是5？' })]);
   expect(r.output).toMatchObject({ not_an_answer: true });
   expect(h.saved).toEqual([]);
+});
+
+describe('F7 (R58): her answer is never taken as a command', () => {
+  const choiceSet: PracticeSet = { setId: 'p2', subject: 'english', skill: 'computer words', tip: null, model: 'm', items: [
+    { level: 1, q_zh: '', q_en: 'Amy wants to see the next picture. What does she do?', answer: 'Click the mouse.', check: { kind: 'none' }, choices: ['Click the mouse.', 'Put on the headphones.', 'Take a photo.'] },
+  ] };
+  const withSet = (heard: string) => {
+    const h = harness({ ok: true, sheet }, heard);
+    return { ...h, run: async (c: ToolCall) => (await h.tools.run([c]))[0].output };
+  };
+  it('matches the current practice choices and sheet options, case and punctuation ignored', async () => {
+    const sheetItems = [{ question: 'Q', options: ['I am from Canada.', 'I live in China.'], student_answer: '', correct_answer: 'I am from Canada.', is_correct: false }] as GradedItem[];
+    expect(optionSaid('take a photo', undefined, choiceSet)).toEqual({ source: 'practice', id: 1, option: 'Take a photo.' });
+    expect(optionSaid('I live in China', sheetItems, undefined)).toEqual({ source: 'homework', id: 1, option: 'I live in China.' });
+    expect(optionSaid('我拍好了，帮我看看作业', sheetItems, choiceSet)).toBeNull();
+    expect(optionSaid('', sheetItems, choiceSet)).toBeNull();
+  });
+  it('check_homework right after she said a choice of the open practice set is refused and asks for no photo', async () => {
+    const asked: string[] = [];
+    const tools = makeTools({
+      askBrowser: async (_c, n) => { asked.push(n); return { ok: true, sheet }; },
+      practice: async () => choiceSet, learner: () => summarize([], new Date()), save: () => undefined, show: () => undefined,
+      heard: () => 'Take a photo.',
+    });
+    await tools.run([call('make_practice', { skill: 'computer words', subject: 'english' })]);
+    const [r] = await tools.run([call('check_homework')]);
+    expect(asked).toEqual([]);
+    expect(r.output).toMatchObject({ not_a_request: true, answer_of: { source: 'practice', id: 1 }, next: expect.stringContaining('record_attempt') });
+  });
+  it('a real request ("帮我看看作业") still asks the page for the photo', async () => {
+    const h = withSet('帮我看看作业');
+    await h.run(call('check_homework'));
+    expect(h.asked).toHaveLength(1);
+  });
 });

@@ -6,6 +6,7 @@ export type RelayEvent =
   | { type: 'userText'; text: string; final: boolean }
   | { type: 'botText'; text: string; done: boolean }
   | { type: 'speechStarted' }
+  | { type: 'reset' } // F6: a new photo started a new conversation
   | { type: string };
 
 export const MAX_LINES = 8;
@@ -33,5 +34,6 @@ export const captionsReduce = (c: Captions, ev: RelayEvent): Captions => {
     return { lines, turns: c.turns + (ev.done ? 1 : 0) };
   }
   if (ev.type === 'speechStarted') return { ...c, lines: closeTutor(c.lines) };
+  if (ev.type === 'reset') return { ...c, lines: [] };
   return c;
 };

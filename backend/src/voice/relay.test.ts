@@ -143,3 +143,70 @@ describe('relay voice tools', () => {
     expect(JSON.parse((f.raw[0] as { items: Array<{ content: Array<{ text: string }> }> }).items[0].content[0].text)).toMatchObject({ error: expect.stringContaining('没有收到照片') });
   });
 });
+
+describe('v0.6.1 relay: one photo = one conversation (F6), her answer is not a command (F7)', () => {
+  const sheet = { worksheetId: 'w1', subject: 'math', title: '口算', skipped: [],
+    items: [{ question: '8+5=', student_answer: '13', read_confidence: 0.9, correct_answer: '13', is_correct: true, check: { kind: 'arith', expr: '8+5' } }] };
+  const english = { worksheetId: 'w2', subject: 'english', title: 'My school', notes: ['知识点总结 Where are you from? → I am from …'],
+    items: [{ n: 1, question: 'Where are you from?', options: ['I am from Canada.', 'I live in China.'], student_answer: 'I am from Canada.', read_confidence: 0.95, correct_answer: 'I am from Canada.', is_correct: true, check: { kind: 'none' } }] };
+  const sheetMsg = (sh: object) => JSON.stringify({ type: 'sheet', reply: { ok: true, sheet: sh } });
+  const deps = (saved: AttemptInput[][]) => ({
+    practice: async () => { throw new Error('unused'); }, learner: () => summarize([], new Date()), save: (l: AttemptInput[]) => { saved.push(l); },
+  });
+
+  it('parses the sheet message', () => {
+    expect(parseClientMessage(sheetMsg(english))).toMatchObject({ type: 'sheet', reply: { ok: true } });
+  });
+  it('F6 (R62): a new photo saves the old sheet, closes the old session and opens a clean one that knows only the new sheet', async () => {
+    const f = fakeVoice(); const b = browser(); const saved: AttemptInput[][] = [];
+    const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools: deps(saved) });
+    r.onText(sheetMsg(sheet));
+    await sleep(5);
+    expect(f.opened).toHaveLength(2);
+    expect(f.opened[1].instructions).toContain('口算');
+    f.emit().toolCalls?.([{ callId: 'h', name: 'record_attempt', args: { source: 'homework', id: 1, answer: '13' } }]);
+    await sleep(5);
+    r.onText(sheetMsg(english));
+    await sleep(5);
+    expect(saved).toEqual([[expect.objectContaining({ question: '8+5=', worksheetId: 'w1' })]]); // the first sheet, saved once
+    expect(f.closed()).toBe(2);
+    expect(f.opened).toHaveLength(3);
+    expect(f.opened[2].instructions).toContain('My school');
+    expect(f.opened[2].instructions).not.toContain('口算');
+    expect(f.opened[2].instructions).toContain('teach_first');
+    expect(b.json.filter((m) => m.type === 'reset')).toHaveLength(2);
+    const reset = b.json.findLastIndex((m) => m.type === 'reset');
+    expect(b.json.slice(reset)).toContainEqual(expect.objectContaining({ type: 'show', view: 'sheet', title: 'My school', notes: english.notes }));
+    expect(f.said.at(-1)).toMatch(/key points/);
+    await r.onClose();
+    expect(saved).toHaveLength(2);
+  });
+  it('F6 (R62): events of the retired session never reach the page', async () => {
+    const f = fakeVoice(); const b = browser();
+    const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools: deps([]) });
+    const old = f.emit();
+    r.onText(sheetMsg(english));
+    await sleep(5);
+    const before = b.json.length;
+    old.botText?.('old sheet talk', true);
+    expect(b.json.length).toBe(before);
+  });
+  it('F6: a broken sheet message is an error and keeps the session', async () => {
+    const f = fakeVoice(); const b = browser();
+    const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools: deps([]) });
+    r.onText(JSON.stringify({ type: 'sheet', reply: { nonsense: 1 } }));
+    await sleep(5);
+    expect(f.opened).toHaveLength(1);
+    expect(b.json).toContainEqual(expect.objectContaining({ type: 'error' }));
+  });
+  it('F7 (R58): after she said an option of the sheet, check_homework asks the page for no photo', async () => {
+    const f = fakeVoice(); const b = browser();
+    const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools: deps([]) });
+    r.onText(sheetMsg(english));
+    await sleep(5);
+    f.emit().userText?.('I live in China.', true);
+    f.emit().toolCalls?.([{ callId: 'x', name: 'check_homework', args: {} }]);
+    await sleep(5);
+    expect(f.raw.at(-1)).toMatchObject({ items: [{ call_id: 'x', content: [{ text: expect.stringContaining('not_a_request') }] }] });
+  });
+});

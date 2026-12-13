@@ -24,3 +24,8 @@ describe('voice tool declarations (session.tools)', () => {
     expect(TOOL_SPECS.find((t) => t.name === 'show_writing')?.parameters.required).toEqual(['text', 'kind']);
   });
 });
+
+it('F7 (R58): check_homework is not called when her words are an option of the open question', () => {
+  const d = TOOL_SPECS.find((t) => t.name === 'check_homework')?.description ?? '';
+  expect(d).toMatch(/选项[^。]*不要调用[^。]*record_attempt/);
+});

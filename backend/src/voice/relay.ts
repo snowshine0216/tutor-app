@@ -1,11 +1,13 @@
 // /ws/voice relay: the browser speaks a tiny protocol, the relay owns the voice session.
 // Browser → relay: binary = 16 kHz int16 mic audio; JSON = mute | unmute | interrupt | say | close.
 //   + toolResult {callId, result}: the page's answer to a tool it runs (check_homework: photo → /api/grade).
+//   + sheet {reply}: a photo graded during the chat. It starts a new voice session about that photo (F6, D45).
 // Relay → browser: binary = 24 kHz int16 audio; JSON = ready | userText | botText | speechStarted | audioDone | error | closed
-//   + tool {name, callId} (a tool started) | toolDone {names} | show {view: sheet | practice | practiceMark, …}.
+//   + tool {name, callId} (a tool started) | toolDone {names} | show {view: sheet | practice | practiceMark, …}
+//   + reset (a new photo started a new conversation: clear the captions and panels).
 import { z } from 'zod';
 import type { UsageRow } from '../usage/ledger';
-import type { VoiceProvider, VoiceSession } from './types';
+import type { VoiceEvents, VoiceProvider, VoiceSession } from './types';
 import { personaFor, type PersonaInput } from './persona';
 import { voiceRow } from './usage';
 import { toolResults, type ToolCall } from './seeduplex/events';
@@ -19,6 +21,7 @@ const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('close') }),
   z.object({ type: z.literal('say'), text: z.string().trim().min(1).max(800) }),
   z.object({ type: z.literal('toolResult'), callId: z.string().min(1).max(200), result: z.unknown() }),
+  z.object({ type: z.literal('sheet'), reply: z.unknown() }),
 ]);
 export type ClientMessage = z.infer<typeof clientMessage>;
 
@@ -38,7 +41,7 @@ export type Relay = { onBinary: (b: Buffer) => void; onText: (t: string) => void
 
 type Pending = Map<string, (result: unknown) => void>;
 
-const apply = (s: VoiceSession, m: ClientMessage, pending: Pending) => {
+const apply = (s: VoiceSession, m: Exclude<ClientMessage, { type: 'sheet' }>, pending: Pending) => {
   switch (m.type) {
     case 'mute': return s.setMuted(true);
     case 'unmute': return s.setMuted(false);
@@ -60,60 +63,107 @@ const browserAsker = (pending: Pending, timeoutMs: number) => (callId: string) =
   pending.set(callId, (r) => { clearTimeout(t); resolve(r); });
 });
 
+// F6 (D45): the new session's instructions hold the new sheet, so nothing of the previous photo or conversation remains.
+export const NEW_PHOTO = '她刚拍了一张新作业。之前的作业和对话都已经结束，只讲这一张。';
+const withSheet = (persona: string, voice: object) => `${persona}
+${NEW_PHOTO}这张已经批改好了，不用再调用 check_homework（除非她要拍新的）。
+下面是这张作业的批改结果（和 check_homework 返回的一样），照里面的 next 做：
+${JSON.stringify(voice)}`;
+
 export const startRelay = async (d: RelayDeps): Promise<Relay> => {
   const { socket } = d;
-  let sessionId: string | undefined;
-  let session: VoiceSession;
+  let session: VoiceSession | null = null; // null while a new photo's session is opening
+  let generation = 0; // only the current session's events reach the page
   let closed = false;
+  let heard = ''; // her last finished sentence (F7)
   const pending: Pending = new Map();
   const tools = d.tools && makeTools({
-    ...d.tools, askBrowser: browserAsker(pending, d.toolTimeoutMs ?? TOOL_TIMEOUT_MS), show: (m) => socket.sendJson(m),
+    ...d.tools, askBrowser: browserAsker(pending, d.toolTimeoutMs ?? TOOL_TIMEOUT_MS), show: (m) => socket.sendJson(m), heard: () => heard,
   });
+  const persona = personaFor(d.settings);
 
-  const onToolCalls = (calls: ToolCall[]) => {
+  const onToolCalls = (calls: ToolCall[], g: number) => {
     if (!tools || closed) return; // the page has left: no paid tool calls, no new photo wait
     calls.forEach((c) => socket.sendJson({ type: 'tool', name: c.name, callId: c.callId }));
     void tools.run(calls).then((out) => {
-      if (closed) return;
-      session.sendRaw(toolResults(out));
+      if (closed || g !== generation) return; // a newer photo replaced this session
+      session?.sendRaw(toolResults(out));
       socket.sendJson({ type: 'toolDone', names: calls.map((c) => c.name), callIds: calls.map((c) => c.callId) });
     });
   };
 
-  try {
-    session = await d.provider.open(
-      {
-        instructions: personaFor(d.settings), voice: d.settings.voice, speed: d.settings.speed,
-        ...(tools ? { tools: toolSpecsFor({ video: Boolean(d.tools?.video) }) } : {}),
-      },
-      {
-        audio: (pcm) => socket.sendBinary(pcm),
-        userText: (text, final) => socket.sendJson({ type: 'userText', text, final }),
-        botText: (text, done) => socket.sendJson({ type: 'botText', text, done }),
-        speechStarted: () => socket.sendJson({ type: 'speechStarted' }),
-        audioDone: () => socket.sendJson({ type: 'audioDone' }),
-        toolCalls: onToolCalls,
-        usage: (u) => d.record(voiceRow(u, { model: d.provider.model, purpose: 'voice', ref: sessionId, now: d.now() })),
-        error: (message) => socket.sendJson({ type: 'error', message }),
-        closed: () => socket.sendJson({ type: 'closed' }),
-      },
+  const listeners = (g: number, sid: () => string | undefined): Partial<VoiceEvents> => {
+    const live = () => g === generation;
+    const json = (m: object) => { if (live()) socket.sendJson(m); };
+    return {
+      audio: (pcm) => { if (live()) socket.sendBinary(pcm); },
+      userText: (text, final) => { if (!live()) return; if (final) heard = text; socket.sendJson({ type: 'userText', text, final }); },
+      botText: (text, done) => json({ type: 'botText', text, done }),
+      speechStarted: () => json({ type: 'speechStarted' }),
+      audioDone: () => json({ type: 'audioDone' }),
+      toolCalls: (calls) => { if (live()) onToolCalls(calls, g); },
+      usage: (u) => d.record(voiceRow(u, { model: d.provider.model, purpose: 'voice', ref: sid(), now: d.now() })), // every session is billed
+      error: (message) => json({ type: 'error', message }),
+      closed: () => json({ type: 'closed' }),
+    };
+  };
+
+  const open = async (instructions: string) => {
+    const g = ++generation;
+    let s: VoiceSession | undefined;
+    s = await d.provider.open(
+      { instructions, voice: d.settings.voice, speed: d.settings.speed, ...(tools ? { tools: toolSpecsFor({ video: Boolean(d.tools?.video) }) } : {}) },
+      listeners(g, () => s?.sessionId()),
     );
+    return s;
+  };
+
+  const answerPending = (reason: string) => {
+    [...pending.values()].forEach((answer) => answer({ ok: false, reason }));
+    pending.clear();
+  };
+
+  const newPhoto = async (reply: unknown) => {
+    if (!tools || closed) return;
+    socket.sendJson({ type: 'reset' });
+    const r = tools.newPhoto(reply);
+    if ('error' in r) { socket.sendJson({ type: 'error', message: r.error }); return; }
+    answerPending('superseded');
+    const old = session;
+    session = null;
+    void old?.close();
+    try {
+      const s = await open(withSheet(persona, r.voice));
+      if (closed) { void s.close(); return; }
+      session = s;
+      socket.sendJson({ type: 'ready', sessionId: s.sessionId() });
+      s.say(r.opener);
+    } catch (e) {
+      socket.sendJson({ type: 'error', message: (e as Error).message });
+      socket.close();
+    }
+  };
+
+  try {
+    session = await open(persona);
   } catch (e) {
     socket.sendJson({ type: 'error', message: (e as Error).message });
     socket.close();
     return NOOP;
   }
-  sessionId = session.sessionId();
-  socket.sendJson({ type: 'ready', sessionId });
+  socket.sendJson({ type: 'ready', sessionId: session.sessionId() });
   return {
-    onBinary: (b) => session.sendAudio(b),
-    onText: (t) => { const m = parseClientMessage(t); if (m) apply(session, m, pending); },
-    onClose: () => {
+    onBinary: (b) => session?.sendAudio(b),
+    onText: (t) => {
+      const m = parseClientMessage(t);
+      if (m?.type === 'sheet') void newPhoto(m.reply);
+      else if (m && session) apply(session, m, pending);
+    },
+    onClose: async () => {
       closed = true;
-      [...pending.values()].forEach((answer) => answer({ ok: false, reason: 'closed' }));
-      pending.clear();
+      answerPending('closed');
       tools?.flush(); // homework confirmed in this conversation is saved now, as one check
-      return session.close();
+      await session?.close();
     },
   };
 };

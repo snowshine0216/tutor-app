@@ -3,7 +3,7 @@
 // first miss, the answer after the second; saved once, right only on the first try.
 import { rightAnswer, type AttemptInput, type PracticeItem } from '@tutor/shared';
 import type { PracticeSet } from '../../brain/practice';
-import { afterReveal, afterRight, afterWrong, READ_ENGLISH } from './turns';
+import { afterFixed, afterReveal, afterRight, afterWrong, READ_ENGLISH } from './turns';
 
 export type PracticeState = { set: PracticeSet; tries: Readonly<Record<number, number>>; done: readonly number[] };
 
@@ -44,7 +44,9 @@ export const answerPractice = (s: PracticeState | undefined, id: number, answer:
   const finished = ok || tries >= 2;
   const state: PracticeState = { ...s, tries: { ...s.tries, [id]: tries }, done: finished ? [...s.done, id] : s.done };
   const attempt = finished ? attemptOf(s, it, answer, ok && tries === 1) : undefined;
-  if (ok) return { state, attempt, verdict: { id, right: true, tries, next: afterRight(s.set.subject) } };
-  if (!finished) return { state, attempt, verdict: { id, right: false, tries, hint: hint(it, s.set), next: afterWrong(s.set.subject) } };
-  return { state, attempt, verdict: { id, right: false, tries, correct_answer: it.answer, next: afterReveal(s.set.subject) } };
+  const turn = { options: it.choices.length > 0 };
+  if (ok) return { state, attempt, verdict: { id, right: true, tries, next: tries > 1 ? afterFixed(s.set.subject, turn) : afterRight(s.set.subject) } };
+  if (!finished) return { state, attempt, verdict: { id, right: false, tries, hint: hint(it, s.set), next: afterWrong(s.set.subject, turn) } };
+  const choices = turn.options ? { choices: it.choices } : {};
+  return { state, attempt, verdict: { id, right: false, tries, correct_answer: it.answer, ...choices, next: afterReveal(s.set.subject, turn) } };
 };

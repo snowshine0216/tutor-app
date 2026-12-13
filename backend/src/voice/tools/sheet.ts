@@ -4,7 +4,7 @@ import {
   acceptedOf, answerKeyMatch, equationTrue, homeworkAttempts, itemStatus, needsConfirm, truthOf, verifyItem,
   type AttemptInput, type GradedItem, type Subject,
 } from '@tutor/shared';
-import { afterRight, afterWrong, askNext, READ_ENGLISH } from './turns';
+import { afterFixed, afterRight, afterWrong, askNext, READ_ENGLISH, TEACH_FIRST } from './turns';
 
 export type SheetInput = { rightOptions?: string[]; notes?: string[]; worksheetId: string; subject: Subject; title: string; items: GradedItem[]; skipped?: string[] };
 export type Sheet = SheetInput & { skipped: string[]; confirmed: readonly number[] }; // ids are 1-based item positions
@@ -32,6 +32,8 @@ const settled = (it: GradedItem, id: number, subject: Subject) => {
   return { ...head, correct_answer: it.correct_answer, explain: explainOf(it, subject), hint: hint ?? '' };
 };
 
+const teachFirst = (s: Sheet) => (s.notes?.length ? { teach_first: s.notes } : {});
+
 export const sheetForVoice = (s: Sheet) => {
   const pending = pendingIds(s);
   const items = s.items.map((it, i) =>
@@ -41,8 +43,8 @@ export const sheetForVoice = (s: Sheet) => {
     subject: s.subject, title: s.title, notes: s.notes ?? [], rightOptions: s.rightOptions ?? [],
     counts: { right: count('right'), wrong: count('wrong'), blank: count('blank'), needs_confirm: pending.size },
     confirm_first: items.filter((x) => x.status === 'needs_confirm').map(({ id, question, read_as, ...rest }) => ({ id, question, ...('options' in rest ? { options: rest.options } : {}), read_as })),
-    items, skipped: s.skipped,
-    next: (s.subject === 'english' ? READ_ENGLISH : '')
+    items, skipped: s.skipped, ...teachFirst(s),
+    next: (s.subject === 'english' ? READ_ENGLISH : '') + (s.notes?.length ? TEACH_FIRST : '')
       + '先一题一题确认 confirm_first 里的读数（“我看到你写的是…，对吗？”），她确认或更正后调用 record_attempt(source=homework)。'
       + '然后先夸做对的，再从错题开始，一步一步引导，不要一下子说出答案。每题讲完问她要不要做下一题。skipped 是照片里没拍全的题，请她补拍。',
   };
@@ -58,10 +60,12 @@ const remark = (it: GradedItem, answer: string): GradedItem => {
   return { ...next, is_correct: keyOk, error_type: keyOk ? '' : it.error_type || 'careless' };
 };
 
-const verdictNext = (it: GradedItem, subject: Subject) => {
+// missed = she had confirmed a wrong answer to this question before (F5: then every option is gone through).
+const verdictNext = (it: GradedItem, subject: Subject, missed: boolean) => {
   const status = itemStatus(it);
-  if (status === 'right') return afterRight(subject);
-  return status === 'suspect' ? `这题需要大人看一下，先跳过。${askNext(subject)}` : afterWrong(subject, { onPaper: true });
+  const options = Boolean(it.options?.length);
+  if (status === 'right') return missed ? afterFixed(subject, { options }) : afterRight(subject);
+  return status === 'suspect' ? `这题需要大人看一下，先跳过。${askNext(subject)}` : afterWrong(subject, { onPaper: true, options });
 };
 
 // B3: the photo's own text for the voice tutor, verbatim and in printed order: questions, options, notes, right column.
@@ -72,8 +76,16 @@ export const sheetText = (s: Sheet | undefined, n?: number) => {
   const notes = s.notes ?? [];
   const rightOptions = s.rightOptions ?? [];
   const found = questions.length > 0 || notes.length > 0 || rightOptions.length > 0;
-  const read = (s.subject === 'english' ? READ_ENGLISH : '') + '这是照片上的原文。按原文和纸上顺序读，保留字母，每次讲她问的那一项，再等她回答。';
+  const boxesFirst = n === undefined && notes.length ? 'notes 是纸上的知识点和方法提示：读题之前先像老师一样把它们一个一个讲清楚，不能跳过。' : '';
+  const read = (s.subject === 'english' ? READ_ENGLISH : '') + boxesFirst + '这是照片上的原文。按原文和纸上顺序读，保留字母，每次讲她问的那一项，再等她回答。';
   return { notes, questions, rightOptions, next: found ? read : `照片上没有读到${n === undefined ? '这部分' : `第 ${n} 题`}的文字。请她指一指在哪里，或者重新拍这一块，不能猜。` };
+};
+
+// F6 (D45): the tutor's first line about a new photo; the knowledge boxes come first when the sheet has them (F4).
+export const sheetOpener = (s: Sheet) => {
+  const boxes = Boolean(s.notes?.length);
+  if (s.subject === 'english') return `I can see your new worksheet! ${boxes ? "Let's learn the key points at the top first. Ready?" : 'Shall we start with question 1?'}`;
+  return `新作业我看到啦！${boxes ? '我们先学一学上面的知识点，好吗？' : '我们从第一题开始，好吗？'}`;
 };
 
 export const confirmReading = (s: Sheet, id: number, answer: string) => {
@@ -84,8 +96,9 @@ export const confirmReading = (s: Sheet, id: number, answer: string) => {
   const sheet: Sheet = {
     ...s, items: s.items.map((x, i) => (i === id - 1 ? next : x)), confirmed: [...new Set([...s.confirmed, id])],
   };
+  const missed = s.confirmed.includes(id) && itemStatus(it) === 'wrong';
   const { status: _s, ...rest } = settled(next, id, s.subject);
-  return { sheet, verdict: { ...rest, right: itemStatus(next) === 'right', checked_by: isMath(next) ? 'calculator' : 'answer key', next: verdictNext(next, s.subject) } };
+  return { sheet, verdict: { ...rest, right: itemStatus(next) === 'right', checked_by: isMath(next) ? 'calculator' : 'answer key', next: verdictNext(next, s.subject, missed) } };
 };
 
 // D28: wrong / blank items to explain in the background (ids are 1-based positions), and merging the result in.
@@ -93,7 +106,7 @@ export type SheetExplanation = { explain_zh?: string; explain_en?: string; hint_
 const needsHelp = (it: GradedItem) => { const st = itemStatus(it); return st === 'wrong' || st === 'blank'; };
 
 export const explainNeeds = (s: Sheet) => s.items.flatMap((it, i) => (needsHelp(it)
-  ? [{ id: i + 1, input: { question: it.question, student: it.student_answer, correct: it.correct_answer, ...(it.part ? { part: it.part } : {}) } }]
+  ? [{ id: i + 1, input: { question: it.question, student: it.student_answer, correct: it.correct_answer, ...(it.part ? { part: it.part } : {}), ...optionsOf(it) } }]
   : []));
 
 // readAs = the reading each explanation was written for: a reading she has corrected since keeps none (review).

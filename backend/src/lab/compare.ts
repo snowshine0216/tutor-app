@@ -3,8 +3,12 @@ import { labRows, norm, normCmp, toNum } from '@tutor/shared';
 
 const CMP_ONLY = /^([<>=＞＜＝]|大于|小于|等于)$/;
 const NUMBER_ONLY = /^(-?\d+(\.\d+)?|[零〇一二两三四五六七八九十百]+)$/;
+// "9 10 11", "9,10,11" and "9、10、11" are one list of numbers (R63).
+const NUMBER_LIST = /^\d+([\s,，、]+\d+)+$/;
 
 export const readingKey = (s: unknown): string => {
+  const trimmed = String(s ?? '').trim();
+  if (NUMBER_LIST.test(trimmed)) return trimmed.split(/[\s,，、]+/).join(',');
   const flat = String(s ?? '').replace(/\s+/g, '');
   if (CMP_ONLY.test(flat)) return normCmp(flat) ?? flat;
   if (NUMBER_ONLY.test(flat)) return String(toNum(flat));

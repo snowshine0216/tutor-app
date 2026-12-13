@@ -7,7 +7,7 @@ export type Mark = 'right' | 'hint' | 'wrong';
 export type ToolView = {
   busy: string[];
   photo: { callId: string } | null; // check_homework is waiting for her photo
-  sheet: { subject: Subject; title: string; items: GradedItem[]; rightOptions?: string[]; pending: number[] } | null;
+  sheet: { subject: Subject; title: string; items: GradedItem[]; rightOptions?: string[]; notes?: string[]; pending: number[] } | null;
   practice: { set: PracticeSet; marks: Record<number, Mark> } | null;
   writing: { kind: 'hanzi' | 'word'; text: string } | null; // show_writing (D30)
   video: { topic: string; task: VideoTask } | null; // make_video (B2)
@@ -18,7 +18,8 @@ export type ToolEvent =
   | { type: 'toolDone'; names: string[]; callIds: string[] }
   | { type: 'photoSent' }
   | { type: 'ended' }
-  | { type: 'show'; view: 'sheet'; subject: Subject; title: string; items: GradedItem[]; rightOptions?: string[]; pending: number[] }
+  | { type: 'reset' }
+  | { type: 'show'; view: 'sheet'; subject: Subject; title: string; items: GradedItem[]; rightOptions?: string[]; notes?: string[]; pending: number[] }
   | { type: 'show'; view: 'practice'; set: PracticeSet }
   | { type: 'show'; view: 'practiceMark'; id: number; verdict: Verdict }
   | { type: 'show'; view: 'writing'; kind: 'hanzi' | 'word'; text: string }
@@ -32,7 +33,7 @@ export const practiceMark = (v: Verdict | undefined): Mark | '' =>
   !v || v.error ? '' : v.right ? 'right' : v.correct_answer ? 'wrong' : v.hint ? 'hint' : '';
 
 const show = (s: ToolView, ev: Extract<ToolEvent, { type: 'show' }>): ToolView => {
-  if ('pending' in ev) return { ...s, sheet: { subject: ev.subject, title: ev.title, rightOptions: ev.rightOptions, items: ev.items, pending: ev.pending } };
+  if ('pending' in ev) return { ...s, sheet: { subject: ev.subject, title: ev.title, rightOptions: ev.rightOptions, notes: ev.notes, items: ev.items, pending: ev.pending } };
   if ('task' in ev) return { ...s, video: { topic: ev.topic, task: ev.task } };
   if ('kind' in ev) return { ...s, writing: { kind: ev.kind, text: ev.text } };
   if ('set' in ev) return { ...s, practice: { set: ev.set, marks: {} } };
@@ -54,6 +55,7 @@ export const toolsReduce = (s: ToolView, ev: ToolEvent): ToolView => {
   }
   if (ev.type === 'photoSent') return { ...s, photo: null };
   if (ev.type === 'ended') return { ...s, busy: [], photo: null };
+  if (ev.type === 'reset') return NO_TOOLS; // F6: the new photo's sheet follows
   if (ev.type === 'show') return show(s, ev as Extract<ToolEvent, { type: 'show' }>);
   return s;
 };

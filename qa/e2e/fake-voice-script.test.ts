@@ -4,6 +4,7 @@ import { toolResults } from '../../backend/src/voice/seeduplex/events';
 import type { VoiceEvents } from '../../backend/src/voice/types';
 import { FIXTURES } from './server';
 import { hear, pickScript, SCRIPTS, scriptedVoice, SEG0, wavPcm } from './fake-voice-script';
+import { NEW_PHOTO } from '../../backend/src/voice/relay';
 
 const FRAME = 640; // 20 ms of 16 kHz int16, what the page sends
 const tone = (ms: number, amp = 8000) => { const b = Buffer.alloc(ms * 32); for (let i = 0; i < b.length / 2; i++) b.writeInt16LE(Math.round(amp * Math.sin(i / 3)), i * 2); return b; };
@@ -26,8 +27,15 @@ describe('hear: utterances in the mic stream', () => {
     const quiet = Buffer.alloc(1000 * 32);
     const [check] = utterances(Buffer.concat([wav('check.wav'), quiet]));
     const [tian] = utterances(Buffer.concat([wav('tian.wav'), quiet]));
-    expect(pickScript(SCRIPTS, check)?.name).toBe('homework');
-    expect(pickScript(SCRIPTS, tian)?.name).toBe('help');
+    const first = SCRIPTS.filter((x) => !x.afterPhoto);
+    expect(pickScript(first, check)?.name).toBe('homework');
+    expect(pickScript(first, tian)?.name).toBe('help');
+  });
+  it('after a new photo (F6): J4 answers "是十三" (photo script), J5 asks "这个字怎么读" (photo-help script)', () => {
+    const quiet = Buffer.alloc(1000 * 32);
+    const photo = SCRIPTS.filter((x) => x.afterPhoto);
+    expect(pickScript(photo, utterances(Buffer.concat([wav('thirteen.wav'), quiet]))[0])?.name).toBe('photo');
+    expect(pickScript(photo, utterances(Buffer.concat([wav('read.wav'), quiet]))[0])?.name).toBe('photo-help');
   });
 });
 
@@ -76,6 +84,16 @@ describe('scriptedVoice: the voice model side of a Talk session', () => {
     expect(got.bot[2]).toMatch(/tián/);
   });
 
+  it('F6 (R62): a session opened for a new photo opens by confirming its first unsure reading, then takes her answer', async () => {
+    const got: string[] = []; const tools: { name: string }[] = [];
+    const sheet = { confirm_first: [{ id: 2, question: '7 + 6 =', read_as: '12' }] };
+    const instructions = `persona\n${NEW_PHOTO}…\n${JSON.stringify(sheet)}`;
+    const session = await scriptedVoice().open({ instructions, voice: 'v', speed: 0 }, { botText: (t) => got.push(t), toolCalls: (c) => tools.push(...c) });
+    await settle();
+    expect(got).toEqual(['我看到第 2 题你写的是 12，对吗？']);
+    frames(Buffer.concat([wavPcm(readFileSync(new URL('../fixtures/audio/thirteen.wav', import.meta.url))), Buffer.alloc(1000 * 32)])).forEach((f) => session.sendAudio(f));
+    expect(tools).toEqual([expect.objectContaining({ name: 'record_attempt' })]);
+  });
   it('a tool result for another call is ignored', async () => {
     const { got, session, say } = await open();
     say(wav('tian.wav'));

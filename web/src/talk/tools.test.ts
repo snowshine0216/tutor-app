@@ -59,3 +59,13 @@ describe('Talk page tool view', () => {
     expect(toolsReduce(a, { type: 'show', view: 'writing', kind: 'word', text: 'apple' } as ToolEvent).writing).toEqual({ kind: 'word', text: 'apple' });
   });
 });
+
+describe('F6 (R62): a new photo', () => {
+  it('reset clears every panel and the photo request; the new sheet then shows with its boxes', () => {
+    const before = run([{ type: 'tool', name: 'check_homework', callId: 'c1' }, { type: 'show', view: 'practice', set }]);
+    const after = run([{ type: 'reset' }, { type: 'show', view: 'sheet', subject: 'english', title: 'My school', notes: ['知识点总结 …'], items: [], pending: [] }], before);
+    expect(after.practice).toBeNull();
+    expect(after.photo).toBeNull();
+    expect(after.sheet).toMatchObject({ title: 'My school', notes: ['知识点总结 …'] });
+  });
+});

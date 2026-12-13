@@ -8,9 +8,10 @@ import type { PracticeSet } from '../../brain/practice';
 import type { ExplainInput, PracticeSource } from '../../brain/prompts';
 import type { Subject } from '@tutor/shared';
 import type { LearnerSummary } from '../../memory/summary';
-import { confirmReading, explainNeeds, newSheet, pendingIds, sheetAttempts, sheetForVoice, sheetText, withSheetExplanations, type Sheet, type SheetExplanation } from './sheet';
+import { confirmReading, explainNeeds, newSheet, pendingIds, sheetAttempts, sheetForVoice, sheetOpener, sheetText, withSheetExplanations, type Sheet, type SheetExplanation } from './sheet';
 import { answerPractice, practiceForVoice, startPractice, type PracticeState } from './practice';
 import { summaryForVoice } from './summary';
+import { notARequest, optionSaid } from './said';
 import type { VideoTask } from '../../video/happywan';
 
 export type ToolDeps = {
@@ -21,6 +22,7 @@ export type ToolDeps = {
   show: (m: object) => void; // on-screen updates for the Talk page
   explain?: (subject: Subject, items: ExplainInput[], worksheetId: string) => Promise<SheetExplanation[]>; // D28
   video?: (topic: string) => Promise<VideoTask>; // only while 视频小演示 is on (B2)
+  heard?: () => string; // her last finished sentence (F7)
 };
 export type ToolOutput = { callId: string; output: unknown };
 
@@ -66,7 +68,7 @@ export const makeTools = (d: ToolDeps) => {
     if (list.length) d.save(list);
   };
   const showSheet = (s: Sheet) =>
-    d.show({ type: 'show', view: 'sheet', subject: s.subject, title: s.title, rightOptions: s.rightOptions, items: s.items, pending: [...pendingIds(s)] });
+    d.show({ type: 'show', view: 'sheet', subject: s.subject, title: s.title, rightOptions: s.rightOptions, notes: s.notes ?? [], items: s.items, pending: [...pendingIds(s)] });
 
   // Wrong / blank items are explained while she confirms her readings; a newer sheet drops a late answer.
   const explainLater = (s: Sheet) => {
@@ -78,15 +80,31 @@ export const makeTools = (d: ToolDeps) => {
       .catch(() => undefined); // the voice model explains by itself (persona)
   };
 
-  const checkHomework = async (callId: string) => {
-    const reply = photoReply.safeParse(await d.askBrowser(callId, 'check_homework'));
+  // A graded photo becomes the session's sheet; the previous sheet is saved first (one check per photo).
+  const load = (raw: unknown) => {
+    const reply = photoReply.safeParse(raw);
     if (!reply.success) return { error: '照片批改的结果看不懂，请她再拍一次。' };
     if (!reply.data.ok) return { error: NO_PHOTO[reply.data.reason] ?? `这次没批改成：${reply.data.reason}` };
-    flush(); // the previous sheet of this session is saved before the new one replaces it
-    sheet = newSheet(reply.data.sheet as Parameters<typeof newSheet>[0]);
-    showSheet(sheet);
-    explainLater(sheet);
-    return sheetForVoice(sheet);
+    flush();
+    const s = newSheet(reply.data.sheet as Parameters<typeof newSheet>[0]);
+    sheet = s;
+    showSheet(s);
+    explainLater(s);
+    return { voice: sheetForVoice(s), opener: sheetOpener(s) };
+  };
+
+  const checkHomework = async (callId: string) => {
+    const said = optionSaid(d.heard?.() ?? '', sheet?.items, practice?.set);
+    if (said) return notARequest(said); // F7: "Take a photo." is her answer to the open question
+    const r = load(await d.askBrowser(callId, 'check_homework'));
+    return 'error' in r ? r : r.voice;
+  };
+
+  // F6 (D45): a photo taken during the chat starts a new conversation about it; the practice set of the old one ends.
+  const newPhoto = (raw: unknown) => {
+    const r = load(raw);
+    if (!('error' in r)) practice = undefined;
+    return r;
   };
 
   const mistakesFor = (subj: Subject, fromMistake?: boolean) => {
@@ -166,5 +184,6 @@ export const makeTools = (d: ToolDeps) => {
     run: (calls: readonly ToolCall[]): Promise<ToolOutput[]> =>
       Promise.all(calls.map(async (c) => ({ callId: c.callId, output: await safe(c) }))),
     flush,
+    newPhoto,
   };
 };

@@ -153,3 +153,9 @@ describe('worksheet instructions and matching coverage', () => {
     expect(p).toMatch(/do not skip a whole matching section/);
   });
 });
+
+it('F5 (R59): an explanation of an options question goes through every other option, its meaning and why it does not fit', () => {
+  const p = explainPrompt('english', [{ question: 'Where are you from?', student: 'I live in China.', correct: 'I am from Canada.', options: ['I am from Canada.', 'I live in China.', 'I am in the U.K.'] }]);
+  expect(p).toContain('"options":["I am from Canada.","I live in China.","I am in the U.K."]');
+  expect(p).toMatch(/every other option.*what it means.*why it does not fit/);
+});

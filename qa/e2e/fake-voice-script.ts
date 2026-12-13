@@ -5,6 +5,7 @@
 // answers with a line built from that result. Pure parts: hear, pickScript, toolOutput; scriptedVoice is the I/O edge.
 import type { VoiceEvents, VoiceProvider, VoiceSession } from '../../backend/src/voice/types';
 import { FAKE_USAGE } from '../../backend/src/voice/fake-provider';
+import { NEW_PHOTO } from '../../backend/src/voice/relay';
 
 export type Seg = { inSpeech: boolean; speechMs: number; quietMs: number };
 export const SEG0: Seg = { inSpeech: false, speechMs: 0, quietMs: 0 };
@@ -36,37 +37,41 @@ export const wavPcm = (wav: Buffer): Buffer => {
 
 type Out = Record<string, unknown> | undefined;
 export type Turn = { child: string; tool?: { name: string; args?: Record<string, unknown> }; reply: (out: Out) => string };
-export type Script = { name: string; minFirstMs: number; turns: readonly Turn[] };
+// afterPhoto: a script for a session opened for a new photo (F6). Such a session opens by confirming the sheet's first
+// unsure reading, then picks among the afterPhoto scripts by her first line, like any session.
+export type Script = { name: string; minFirstMs: number; turns: readonly Turn[]; afterPhoto?: true };
 
 const firstToConfirm = (out: Out) => (out?.confirm_first as { id: number; read_as: string }[] | undefined)?.[0];
 
-const CHECK: Turn = {
-  child: '喵老师，帮我看看今天的数学作业，好不好呀？', tool: { name: 'check_homework' },
-  reply: (out) => { const c = firstToConfirm(out); return c ? `我看到第 ${c.id} 题你写的是 ${c.read_as}，对吗？` : String(out?.error ?? '我们一起看看这张作业吧。'); },
+const confirmLine = (out: Out) => { const c = firstToConfirm(out); return c ? `我看到第 ${c.id} 题你写的是 ${c.read_as}，对吗？` : String(out?.error ?? '我们一起看看这张作业吧。'); };
+const CONFIRM_13: Turn = {
+  child: '是十三。', tool: { name: 'record_attempt', args: { source: 'homework', id: 2, answer: '13' } },
+  reply: (out) => (out?.right ? '对啦，是 13！这张作业全对，真棒！' : '我们再一起看看这一题。'),
 };
+// Asked while item 2 waits for her answer: if it were taken as one, it would be saved (P2 review #10).
+const READ_HELP: Turn = {
+  child: '这个字怎么读？', tool: { name: 'record_attempt', args: { source: 'homework', id: 2, answer: '这个字怎么读' } },
+  reply: (out) => (out?.not_an_answer ? '这个字读 tián，田地的田。你跟我读一遍：tián。' : '我们先把题目读一读。'),
+};
+const CHECK: Turn = { child: '喵老师，帮我看看今天的数学作业，好不好呀？', tool: { name: 'check_homework' }, reply: confirmLine };
 
 // The child's lines are qa/fixtures/audio/*.wav (make-audio.py); sheet-1.png reads item 2 as 12 at confidence 0.6.
 export const SCRIPTS: readonly Script[] = [
   {
     name: 'homework', minFirstMs: 2500, turns: [
       CHECK,
-      {
-        child: '是十三。', tool: { name: 'record_attempt', args: { source: 'homework', id: 2, answer: '13' } },
-        reply: (out) => (out?.right ? '对啦，是 13！这张作业全对，真棒！' : '我们再一起看看这一题。'),
-      },
+      CONFIRM_13,
     ],
   },
   {
     name: 'help', minFirstMs: 0, turns: [
       { child: '田字怎么写？', tool: { name: 'show_writing', args: { text: '田', kind: 'hanzi' } }, reply: () => '看屏幕，田字一共五笔：先写左边的竖，再写横折，然后中间的横和竖，最后封口的横。' },
       CHECK,
-      // Asked while item 2 waits for her answer: if it were taken as one, it would be saved (P2 review #10).
-      {
-        child: '这个字怎么读？', tool: { name: 'record_attempt', args: { source: 'homework', id: 2, answer: '这个字怎么读' } },
-        reply: (out) => (out?.not_an_answer ? '这个字读 tián，田地的田。你跟我读一遍：tián。' : '我们先把题目读一读。'),
-      },
+      READ_HELP,
     ],
   },
+  { name: 'photo', minFirstMs: 0, afterPhoto: true, turns: [CONFIRM_13] }, // thirteen.wav (≈ 0.8 s of speech)
+  { name: 'photo-help', minFirstMs: 950, afterPhoto: true, turns: [READ_HELP] }, // read.wav (≈ 1.1 s of speech)
 ];
 
 export const pickScript = (scripts: readonly Script[], firstMs: number): Script | undefined =>
@@ -80,17 +85,24 @@ export const toolOutput = (ev: object, callId: string | undefined): Out | null =
   return text === undefined ? null : (JSON.parse(text) as Out);
 };
 
+/** The sheet a session for a new photo was opened with (the last line of its instructions, relay.ts withSheet). */
+export const photoSheet = (instructions: string): Out | null =>
+  (instructions.includes(NEW_PHOTO) ? (JSON.parse(instructions.slice(instructions.lastIndexOf('\n') + 1)) as Out) : null);
+
 type Live = { seg: Seg; script?: Script; turn: number; calls: number; waiting?: { callId: string; reply: Turn['reply'] } };
 
 export const scriptedVoice = (scripts: readonly Script[] = SCRIPTS): VoiceProvider => ({
   id: 'doubao', model: 'fake-seeduplex',
-  open: async (_opts, on: Partial<VoiceEvents>): Promise<VoiceSession> => {
+  open: async (opts, on: Partial<VoiceEvents>): Promise<VoiceSession> => {
+    const sheet = photoSheet(opts.instructions);
+    const pool = scripts.filter((x) => Boolean(x.afterPhoto) === Boolean(sheet));
     const live: Live = { seg: SEG0, turn: 0, calls: 0 }; // I/O edge: one conversation's state
     const speak = (text: string) => setTimeout(() => {
       on.audio?.(Buffer.alloc(4800)); on.botText?.(text, true); on.audioDone?.(); on.usage?.(FAKE_USAGE);
     }, 5);
+    if (sheet) speak(confirmLine(sheet));
     const onUtterance = (ms: number) => {
-      live.script ??= pickScript(scripts, ms);
+      live.script ??= pickScript(pool, ms);
       const t = live.script?.turns[live.turn];
       live.turn += 1;
       if (!t) { speak('嗯嗯，我在听。'); return; }

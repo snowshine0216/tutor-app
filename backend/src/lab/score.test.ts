@@ -20,6 +20,11 @@ describe('scoreRun (normalized exact match per item)', () => {
     expect(s).toMatchObject({ correct: 2, total: 4, accuracy: 0.5, extra: 2 });
     expect(s.items[2]).toEqual({ key: '3', n: 3, expected: 'Apple.', got: null, ok: false, at: null });
   });
+  it('v0.6.1 (R63): the two blanks of one number listed in the other order are each scored against their own', () => {
+    const label = [{ n: 4, answer: '9 10 11' }, { n: 4, answer: '3' }];
+    const s = scoreRun(label, [{ n: 4, question: 'a', student_answer: '3' }, { n: 4, question: 'b', student_answer: '9,10,11' }]);
+    expect(s).toMatchObject({ correct: 2, extra: 0 });
+  });
   it('items without n are matched by position', () => {
     expect(scoreRun([{ n: 1, answer: '5' }], [{ question: 'q', student_answer: '5' }]).accuracy).toBe(1);
   });

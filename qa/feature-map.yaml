@@ -79,13 +79,16 @@ journeys:
   - id: J4
     title: "Talk: check homework by voice"
     result: covers the injected mic, the scripted voice, check_homework (photo), marks on screen and in captions,
-      the spoken confirmation, and saving at the end.
+      the spoken confirmation, a second photo starting a clean conversation (the first sheet saved then), and
+      saving at the end.
     subFeatures:
       - j4-live
       - j4-ask-photo
       - j4-sheet
       - j4-confirm
       - j4-save
+      - j4-new-photo
+      - j4-answer-not-command
       - j4-options
     routes:
       - /talk
@@ -99,7 +102,8 @@ journeys:
       - 2 asked-for-photo
       - 3 sheet-on-screen
       - 4 confirmed-by-voice
-      - 5 ended-and-saved
+      - 5 new-photo-new-chat
+      - 6 ended-and-saved
     acIds:
       - T47.AC1
   - id: J5
@@ -243,11 +247,12 @@ journeys:
       - T57.AC3
   - id: J11
     title: Photo reading and 知识库
-    result: shows English keywords before the sentence, accepts a typed question, opens voice with the same
-      reading, retries the photo and generates practice from a saved word. The video button stays hidden while
-      视频小演示 is off.
+    result: teaches the page's knowledge boxes first, then English keywords before the sentence, accepts a typed
+      question, opens voice with the same reading, retries the photo and generates practice from a saved word.
+      The video button stays hidden while 视频小演示 is off.
     subFeatures:
       - j11-photo
+      - j11-points
       - j11-meaning
       - j11-follow-up
       - j11-notebook
