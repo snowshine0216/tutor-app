@@ -19,7 +19,7 @@ describe('personaFor (voice instructions from Settings)', () => {
     expect(p).toMatch(/我拍好了[^\n]*check_homework/); // she can give the photo first, then say so
   });
   it('has three help modes that are never marked (D29): meaning, pronunciation, writing', () => {
-    expect(p).toMatch(/什么意思[^\n]*只讲题目/);
+    expect(p).toMatch(/什么意思[^\n]*只读题/);
     expect(p).toMatch(/怎么读[^\n]*慢慢/);
     expect(p).toMatch(/怎么写[^\n]*show_writing/);
     expect(p).toMatch(/提问不是答案[^\n]*不要调用 record_attempt/);
@@ -53,6 +53,20 @@ describe('personaFor (voice instructions from Settings)', () => {
   it('F4 (R61): in 拍照读题 the knowledge points on the page are taught before the question', () => {
     const r = personaFor({ tutorName: '喵老师', childName: '小雨', reading: '{"lesson":{}}' });
     expect(r).toMatch(/points[^\n]*知识点[^\n]*先讲/);
+  });
+  it('H1 (R69): asked to read a question or what it says, the tutor only reads it; tips only when she asks how', () => {
+    [p, personaFor({ tutorName: '喵老师', childName: '小雨', reading: '{"lesson":{}}' })].forEach((x) => {
+      expect(x).toMatch(/读题[^\n]*什么意思[^\n]*只读题[^\n]*不讲方法/);
+      expect(x).toMatch(/英文写的数学题[^\n]*先用英语读[^\n]*中文[^\n]*意思/);
+      expect(x).toMatch(/考英语的题[^\n]*英语[^\n]*所有选项[^\n]*不加解释/);
+      expect(x).toMatch(/怎么做[^\n]*我不会[^\n]*才[^\n]*提示/);
+      expect(x).toMatch(/读纸上原文[^\n]*不算在两句/);
+      expect(x).not.toMatch(/她问题目时，不要直接说答案：先问她怎么想/);
+      expect(x).not.toMatch(/只讲题目在问什么/);
+    });
+  });
+  it('H2 (R70): numbers inside English sentences are said in English', () => {
+    expect(p).toMatch(/英语句子里的数字[^\n]*英语[^\n]*eight cards/);
   });
   it('works without a child name', () => {
     expect(personaFor({ tutorName: '喵老师', childName: '' })).toContain('小朋友');

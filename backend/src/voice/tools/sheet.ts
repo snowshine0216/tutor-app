@@ -68,6 +68,11 @@ const verdictNext = (it: GradedItem, subject: Subject, missed: boolean) => {
   return status === 'suspect' ? `这题需要大人看一下，先跳过。${askNext(subject)}` : afterWrong(subject, { onPaper: true, options });
 };
 
+// H1 (D58, R69): reading a question is just reading it; method and tips wait until she asks how.
+const readOnly = (subject: Subject) => '她请你读题或问题目意思时，只读题，不讲方法、不给提示：'
+  + (subject === 'english' ? '题目和所有选项都用英语读一遍，不加解释。' : '英文写的题先用英语读原文，再用一两句中文说说题目的意思。')
+  + '她问怎么做、说不会时，才给一个小提示。';
+
 // B3: the photo's own text for the voice tutor, verbatim and in printed order: questions, options, notes, right column.
 export const sheetText = (s: Sheet | undefined, n?: number) => {
   if (!s) return { notes: [], questions: [], rightOptions: [], next: '还没有作业照片。请她拍一张，再调用 check_homework。' };
@@ -77,7 +82,8 @@ export const sheetText = (s: Sheet | undefined, n?: number) => {
   const rightOptions = s.rightOptions ?? [];
   const found = questions.length > 0 || notes.length > 0 || rightOptions.length > 0;
   const boxesFirst = n === undefined && notes.length ? 'notes 是纸上的知识点和方法提示：读题之前先像老师一样把它们一个一个讲清楚，不能跳过。' : '';
-  const read = (s.subject === 'english' ? READ_ENGLISH : '') + boxesFirst + '这是照片上的原文。按原文和纸上顺序读，保留字母，每次讲她问的那一项，再等她回答。';
+  const read = (s.subject === 'english' ? READ_ENGLISH : '') + boxesFirst + '这是照片上的原文。按原文和纸上顺序读，保留字母，每次读她问的那一项。'
+    + readOnly(s.subject) + '读完等她回答。';
   return { notes, questions, rightOptions, next: found ? read : `照片上没有读到${n === undefined ? '这部分' : `第 ${n} 题`}的文字。请她指一指在哪里，或者重新拍这一块，不能猜。` };
 };
 

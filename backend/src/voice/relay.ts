@@ -10,6 +10,7 @@ import type { UsageRow } from '../usage/ledger';
 import type { VoiceEvents, VoiceProvider, VoiceSession } from './types';
 import { personaFor, type PersonaInput } from './persona';
 import { voiceRow } from './usage';
+import { spokenDeep, spokenNumbers } from '@tutor/shared';
 import { toolResults, type ToolCall } from './seeduplex/events';
 import { toolSpecsFor } from './tools/specs';
 import { makeTools, type ToolDeps } from './tools/runner';
@@ -68,7 +69,7 @@ export const NEW_PHOTO = '她刚拍了一张新作业。之前的作业和对话
 const withSheet = (persona: string, voice: object) => `${persona}
 ${NEW_PHOTO}这张已经批改好了，不用再调用 check_homework（除非她要拍新的）。
 下面是这张作业的批改结果（和 check_homework 返回的一样），照里面的 next 做：
-${JSON.stringify(voice)}`;
+${JSON.stringify(spokenDeep(voice))}`; // H2 (R70): English numbers spelled
 
 export const startRelay = async (d: RelayDeps): Promise<Relay> => {
   const { socket } = d;
@@ -137,7 +138,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
       if (closed) { void s.close(); return; }
       session = s;
       socket.sendJson({ type: 'ready', sessionId: s.sessionId() });
-      s.say(r.opener);
+      s.say(spokenNumbers(r.opener));
     } catch (e) {
       socket.sendJson({ type: 'error', message: (e as Error).message });
       socket.close();

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildServer } from '../server';
-import { voiceTools } from './voice';
+import { readingFor, voiceTools } from './voice';
 import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
 import { recentUsage } from '../usage/ledger';
@@ -117,5 +117,14 @@ describe('voiceTools video (review #1)', () => {
     saveSettings(db, { ...DEFAULT_SETTINGS, videoDemos: false });
     await expect(tools.video?.('凑十法')).rejects.toThrow('video_off');
     expect(started).toEqual([]);
+  });
+});
+
+describe('readingFor (拍照读题 page for the voice model)', () => {
+  it('H2 (R70): spells the numbers inside the page\'s English text', () => {
+    const page = { lesson: { subject: 'english', sentence: 'I have 8 cards.' }, turns: [{ q: '这句什么意思', a: '我有 8 张卡片' }] };
+    const r = JSON.parse(readingFor(page as never));
+    expect(r.lesson.sentence).toBe('I have eight cards.');
+    expect(r.turns[0].a).toBe('我有 8 张卡片');
   });
 });

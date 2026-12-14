@@ -12,3 +12,4 @@ export * from './learning';
 export * from './practice-diversity';
 export * from './choice';
 export * from './match';
+export * from './spoken';

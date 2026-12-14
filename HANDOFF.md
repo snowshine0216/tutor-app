@@ -2,6 +2,11 @@
 
 ## Active work
 
+- **v0.6.3 (2026-12-14, release prepared).** Branch `snowshine0216/v0.6.3-short-reading` from `main` @ 8a7acd7 (0.6.2 merged).
+  [Spec](docs/SPEC-v0.6.3.md) · [tasks](tasks/todo-v0.6.3.md) · [release note](docs/qa/release-0.6.3.md). H1 reading a question is
+  just reading it (R69), H2 numbers in English text spoken in English via `shared/src/spoken.ts` (R70). Parent 2026-12-14: R60/R61
+  box teaching stays; one rule for 聊一聊 and 拍照读题. Waiting for the parent: merge the PR (persona change, so likely not
+  `merge:safe`), restart the family server, live 聊一聊 smoke test from the release note.
 - **v0.6.2 (2026-12-14, release prepared).** Branch `snowshine0216/v0.6.2-choice-boxes-matching` from `main` @ ce549dd.
   [Spec](docs/SPEC-v0.6.2.md) · [tasks](tasks/todo-v0.6.2.md) · [release note](docs/qa/release-0.6.2.md). Fixes G1–G3 and R68
   (ledger R64–R68). Live synthetic eval 15 sheets × 3: Qwen (6bb9486, ¥0.16) and DeepSeek (b009e72, ¥0.24) both 99.0 %, 0 silent

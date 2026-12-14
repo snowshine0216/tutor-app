@@ -25,6 +25,7 @@ import { summarize } from '../memory/summary';
 import { brainDeps } from './grade';
 import type { VideoService } from '../video/service';
 import type { Settings } from '../settings/schema';
+import { spokenDeep } from '@tutor/shared';
 
 const speakBody = z.object({ text: z.string().trim().min(1).max(800) });
 
@@ -45,6 +46,9 @@ export const voiceTools = (deps: AppDeps, s: Settings, video?: VideoService): Om
   learner: () => summarize(listAttempts(deps.db), new Date()),
   save: (list) => { const now = new Date(); saveAttempts(deps.db, list.map((a) => toAttempt(a, now, newId()))); },
 });
+
+// H2 (R70): the 拍照读题 page for the voice model, numbers in its English text spelled ("8 cards" → "eight cards").
+export const readingFor = (page: Conversation): string => JSON.stringify(spokenDeep(page));
 
 export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: string) => Conversation | undefined, video?: VideoService) => {
   app.get('/ws/voice', { websocket: true }, (socket, req) => {
@@ -67,7 +71,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
         close: () => socket.close(),
       },
       provider, settings: { ...s, knowledge: teachingContext(deps.db, page?.lesson.subject, page?.lesson.sentence),
-        reading: page ? JSON.stringify(page) : undefined }, record: (r) => recordUsage(deps.db, r), now: () => new Date(), tools: page ? undefined : voiceTools(deps, s, video),
+        reading: page ? readingFor(page) : undefined }, record: (r) => recordUsage(deps.db, r), now: () => new Date(), tools: page ? undefined : voiceTools(deps, s, video),
     });
     // Messages that arrive while the session is opening wait for it, in order.
     socket.on('message', (data, isBinary) => {

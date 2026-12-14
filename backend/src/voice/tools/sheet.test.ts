@@ -142,6 +142,15 @@ describe('v0.6.1 (F4, F5): knowledge boxes first, every option explained', () =>
     expect(sheetText(s).next).toMatch(/读题之前先.*notes|notes.*读题之前先/);
     expect(sheetText(s, 1).next).not.toMatch(/notes/);
   });
+  it('H1 (R69): read_sheet_text says read it as printed, no method or tips unless she asks how', () => {
+    const t = sheetText(english([mc('I live in China.')]), 1).next;
+    expect(t).toMatch(/只读题[^]*不讲方法/);
+    expect(t).toMatch(/所有选项[^]*英语[^]*不加解释/);
+    expect(t).toMatch(/怎么做[^]*才[^]*提示/);
+    expect(t).not.toMatch(/每次讲/);
+    const math = newSheet({ worksheetId: 'm1', subject: 'math', title: 'Count', items: [mc('I live in China.', { question: 'Tom has 8 cards. How many are left?', options: [] })] });
+    expect(sheetText(math, 1).next).toMatch(/英文[^]*先用英语读[^]*中文[^]*意思/);
+  });
   it('F6 (R62): the opener of a new photo starts with the boxes when there are any, in the sheet\'s language', () => {
     expect(sheetOpener(english([mc('I live in China.')]))).toMatch(/key points/);
     expect(sheetOpener(english([mc('I live in China.')], false))).toMatch(/question 1/);

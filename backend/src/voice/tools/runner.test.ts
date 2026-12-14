@@ -270,3 +270,11 @@ describe('F7 (R58): her answer is never taken as a command', () => {
     expect(h.asked).toHaveLength(1);
   });
 });
+
+it('H2 (R70): tool results reach the voice model with numbers in English text spelled out ("8 cards" → "eight cards")', async () => {
+  const q = { n: 1, question: 'Tom has 8 cards. He gives away 3. How many cards are left?', student_answer: '5', read_confidence: 0.95, correct_answer: '5', is_correct: true, check: { kind: 'none' } };
+  const { tools } = harness({ ok: true, sheet: { worksheetId: 'cards', subject: 'math', title: 'Cards', items: [q] } });
+  await tools.run([call('check_homework')]);
+  const out = (await tools.run([call('read_sheet_text', { n: 1 })]))[0].output as { questions: Array<{ question: string }> };
+  expect(out.questions[0].question).toBe('Tom has eight cards. He gives away three. How many cards are left?');
+});
