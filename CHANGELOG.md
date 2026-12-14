@@ -2,6 +2,19 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [0.6.4] - 2026-12-14
+
+### Fixed
+- A 聊一聊 that goes silent after her line no longer stays silent. If nothing comes for 8 s after she speaks, the page says
+  "喵老师没听到，再说一次好吗？" and reconnects by itself, keeping the mic and the photo on screen. The new conversation is
+  about the same photo, and the sheet still counts once in 学习情况.
+
+### Added
+- The family server's terminal logs each voice session: start, Doubao log id, reconnects, errors and end. Only ids and codes
+  are logged, never what she or the tutor said.
+
+See the [family upgrade and rollback guide](docs/qa/release-0.6.4.md).
+
 ## [0.6.3] - 2026-12-14
 
 ### Fixed

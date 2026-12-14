@@ -11,4 +11,5 @@
     because clearing on the tutor's line hid it within milliseconds (J18 caught it). A per-chat save dedup (D64) was tried and dropped, because 学习情况 already counts
     only the latest check of a sheet (D18), and the dedup hid 4 answers (J18 caught it).
 - [ ] **T94 Verify and release 0.6.4.** `npm run verify` on the committed tree; version, CHANGELOG, release note, PR.
+  - Done: version 0.6.4, CHANGELOG, `docs/qa/release-0.6.4.md`.
   - Open (parent): the merge, the family server restart, then a live 聊一聊 try on the iPad.
