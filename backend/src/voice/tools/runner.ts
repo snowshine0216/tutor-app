@@ -2,7 +2,7 @@
 // this closure (I/O edge); the logic is in sheet.ts / practice.ts / summary.ts. Every failure becomes an
 // { error } result so the model can say something kind — a tool never crashes the conversation.
 import { z } from 'zod';
-import { acceptedOf, answerKeyMatch, isHelpQuestion, problemsOf, SUBJECTS, type AttemptInput } from '@tutor/shared';
+import { acceptedOf, answerKeyMatch, isHelpQuestion, problemsOf, spokenDeep, SUBJECTS, type AttemptInput } from '@tutor/shared';
 import type { ToolCall } from '../seeduplex/events';
 import type { PracticeSet } from '../../brain/practice';
 import type { ExplainInput, PracticeSource } from '../../brain/prompts';
@@ -182,7 +182,7 @@ export const makeTools = (d: ToolDeps) => {
 
   return {
     run: (calls: readonly ToolCall[]): Promise<ToolOutput[]> =>
-      Promise.all(calls.map(async (c) => ({ callId: c.callId, output: await safe(c) }))),
+      Promise.all(calls.map(async (c) => ({ callId: c.callId, output: spokenDeep(await safe(c)) }))), // H2 (R70)
     flush,
     newPhoto,
   };

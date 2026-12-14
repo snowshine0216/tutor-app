@@ -181,6 +181,17 @@ describe('v0.6.1 relay: one photo = one conversation (F6), her answer is not a c
     await r.onClose();
     expect(saved).toHaveLength(2);
   });
+  it('H2 (R70): the sheet of a new photo and the opener reach the voice model with English numbers spelled', async () => {
+    const f = fakeVoice(); const b = browser();
+    const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools: deps([]) });
+    const cards = { ...english, notes: [], items: [{ ...english.items[0], question: 'Tom has 8 cards.', options: ['I have 2 cards.', 'I have 10 cards.'] }] };
+    r.onText(sheetMsg(cards));
+    await sleep(5);
+    expect(f.opened[1].instructions).toContain('Tom has eight cards.');
+    expect(f.opened[1].instructions).toContain('I have ten cards.');
+    expect(f.opened[1].instructions).not.toContain('Tom has 8 cards');
+    expect(f.said.at(-1)).toContain('question one');
+  });
   it('F6 (R62): events of the retired session never reach the page', async () => {
     const f = fakeVoice(); const b = browser();
     const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools: deps([]) });
