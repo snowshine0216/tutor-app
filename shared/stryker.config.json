@@ -5,7 +5,9 @@
     "dir": "shared"
   },
   "mutate": [
-    "shared/src/verify.ts"
+    "shared/src/verify.ts",
+    "shared/src/choice.ts",
+    "shared/src/match.ts"
   ],
   "ignorePatterns": [
     "/*",

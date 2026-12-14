@@ -413,3 +413,14 @@ by the parent's decision until a reviewer can be isolated from private files.
 The [six follow-ups](T57-triage.md#follow-ups-reserved-for-separate-review) record the parent's decisions.
 The automatic checks cannot judge the semantics of every word problem. A paid request already in flight can exceed its
 budget, though the runner now refuses to start another request once the recorded spend reaches that budget.
+
+## v0.6.2 mutation run (2026-12-14, T83 T84)
+
+`shared/stryker.config.json` now also mutates `shared/src/choice.ts` (R65) and `shared/src/match.ts` (R66; `verifyMatch` moved out
+of `verify.ts`, so it stays under mutation testing). Shared **94.51 %** (choice 99.15 %, match 100 %, verify 92.77 %, no new
+verify.ts survivor), parser 90.99 % (all 10 survivors on lines this release did not touch), qa 91.12 %; every config is above its
+85 % break.
+
+| Survivor | Reason |
+|---|---|
+| `choice.ts:9` `toLowerCase()` → `toUpperCase()` | Equivalent: `flat` folds both texts the same way before comparing them, so the direction of the case fold cannot change a result. |

@@ -14,7 +14,7 @@ export type Truth = {
 };
 
 export const TAGS = ['addition', 'subtraction', 'fill-in', 'blank', 'compare', 'word-problem', 'cut-off', 'chinese-numeral',
-  'pinyin', 'characters', 'misread-trap', 'rotated', 'noisy', 'bilingual', 'options'] as const;
+  'pinyin', 'characters', 'misread-trap', 'rotated', 'noisy', 'bilingual', 'options', 'tick', 'char-boxes', 'matching'] as const;
 const SUBJECTS = ['math', 'chinese', 'english'];
 const MARKS = ['right', 'wrong', 'blank'];
 

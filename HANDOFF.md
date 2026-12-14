@@ -2,6 +2,14 @@
 
 ## Active work
 
+- **v0.6.2 (2026-12-14, release prepared).** Branch `snowshine0216/v0.6.2-choice-boxes-matching` from `main` @ ce549dd.
+  [Spec](docs/SPEC-v0.6.2.md) · [tasks](tasks/todo-v0.6.2.md) · [release note](docs/qa/release-0.6.2.md). Fixes G1–G3 and R68
+  (ledger R64–R68). Live synthetic eval 15 sheets × 3: Qwen (6bb9486, ¥0.16) and DeepSeek (b009e72, ¥0.24) both 99.0 %, 0 silent
+  misreads, 0 wrong marks. Version 0.6.2 committed (66e6f7e). Waiting for the parent:
+  1. Commit the re-recorded baselines (left in the working tree; guard G2 lets only the parent commit them):
+     `git add qa/evals/baselines && QA_APPROVED_GATE_CHANGE=1 git -c core.hooksPath=.githooks commit -m "test(eval): T88 rebaseline the synthetic grading set with s13–s15"`.
+  2. Then the agent runs `npm run verify` on that head, pushes and opens the PR to `main`; the parent merges (it touches
+     `verify.ts` and the grading prompt, so `merge:safe` refuses), restarts the family server and re-checks the two photos.
 - **v0.6.1 (2026-12-13, release).** Branch `snowshine0216/v0.6.1-teach-options-photo` from `main` @ 6aa3d39.
   [Spec](docs/SPEC-v0.6.1.md) · [tasks](tasks/todo-v0.6.1.md). The parent's evening report F1–F7: HANDOFF merge rule, grading latency,
   Settings/Lab on the iPad, knowledge boxes taught first (拍照读题 and 聊一聊), every option explained after a miss, one photo = one

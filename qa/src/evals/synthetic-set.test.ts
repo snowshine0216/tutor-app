@@ -50,6 +50,16 @@ describe('the synthetic grading set', () => {
     expect(sheet.notes?.some((n) => n.startsWith('知识点总结'))).toBe(true);
     expect(sheet.items.every((it) => (it.options ?? []).length >= 2)).toBe(true);
   });
+
+  it('v0.6.2 (R65 R66 R67): includes a ticked choice, the boxes of one blank as one item, and an unlettered 连一连', () => {
+    const tagged = (tag: string) => truths().find((t) => t.tags.includes(tag)) as Truth;
+    expect(tagged('tick').items.find((it) => it.answer === 'shū')).toMatchObject({ mark: 'right', options: ['sū', 'shū'] });
+    expect(tagged('char-boxes').items.map((it) => it.answer)).toContain('是东');
+    expect(tagged('char-boxes').items.every((it) => !it.question.includes('□'))).toBe(true);
+    const lines = tagged('matching').items;
+    expect(lines.filter((it) => it.mark === 'right').length).toBeGreaterThan(0);
+    expect(lines.filter((it) => it.mark === 'wrong').length).toBeGreaterThan(0);
+  });
 });
 
 describe('make-set.py', () => {

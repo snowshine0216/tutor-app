@@ -49,3 +49,13 @@ describe('POST /api/grade', () => {
     expect(res.json()).toMatchObject({ code: 'unreadable' });
   });
 });
+
+describe('POST /api/regrade', () => {
+  it('G1b (R64): accepts each item\'s position, part and options and returns the position with every result', async () => {
+    const { app } = setup(fakeProvider(['{"items":[{"n":2,"is_correct":true,"correct_answer":"shū","error_type":"none"}]}']));
+    const items = [{ i: 7, n: 2, part: '叔叔', question: '读生字选一选：叔叔', answer: 'shū', correct_answer: 'shū', options: ['sū', 'shū'] }];
+    const res = await (await app).inject({ method: 'POST', url: '/api/regrade', payload: { worksheetId: 'w1', items } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ items: [{ i: 7, n: 2, is_correct: true, correct_answer: 'shū', error_type: '' }] });
+  });
+});

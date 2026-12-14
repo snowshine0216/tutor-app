@@ -15,7 +15,10 @@ const gradeBody = z.object({
   subject: z.enum(['auto', ...SUBJECTS]).default('auto'),
 });
 const regradeBody = z.object({
-  worksheetId: z.string(), items: z.array(z.object({ n: z.number(), question: z.string(), answer: z.string(), correct_answer: z.string().optional(), accepted_answers: z.array(z.string()).max(8).optional() })).min(1),
+  worksheetId: z.string(), items: z.array(z.object({
+    i: z.number().int().min(0).optional(), n: z.number(), part: z.string().optional(), question: z.string(), answer: z.string(),
+    correct_answer: z.string().optional(), accepted_answers: z.array(z.string()).max(8).optional(), options: z.array(z.string()).max(10).optional(),
+  })).min(1),
 });
 
 const STATUS = { provider_unavailable: 503, provider_error: 502, unreadable: 502, no_items: 422 } as const;
