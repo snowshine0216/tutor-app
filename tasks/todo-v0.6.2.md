@@ -1,0 +1,16 @@
+# Tasks: v0.6.2 (spec `docs/SPEC-v0.6.2.md`)
+
+- [x] **T82 Regrade results land on their own item (G1b, D53, R64).** `i` in regrade input/result, merge by `i`, part and options sent.
+  - Accept: two edited items with the same `n` get their own results (unit, web/src/check/view.test.ts); prompt asks to echo `i` (prompt test); route accepts `i`, `part`, `options` (unit).
+- [x] **T83 A ticked choice is one choice (G1a, D54 D55, R65).** Prompt rule; `shared/src/choice.ts` via `verifyItem`.
+  - Done: mutation shared 94.51 % (choice 99.15 %, match 100 %), one equivalent survivor explained in `docs/qa/verification.md`.
+  - Accept: key "shū shu" with options [sū, shū] → key shū and her shū right; reading "sū shū" → suspect, not ✗; labels ② / B; multi-choice ①②⑤ untouched (unit). Prompt test. `npm run mutate` survivors handled.
+- [x] **T84 Unlettered 连一连 (G2, D56, R66).** `matchingItems` text keys, `verifyMatch` text keys, prompt rule, skill by subject.
+  - Accept: the G2 reply shape → four rows right, no "连线看不清" (unit); unknown text → 连线看不清 (unit); lettered sections unchanged (existing tests). Prompt test.
+- [x] **T85 Character boxes of one blank are one item (G3, D57, R67).** Prompt rule.
+  - Accept: prompt test; free replay `npm run eval -- grading` unchanged (2026-12-14: synthetic replay `eval:compare` PASS; real-set
+    replay from the Lab is report-only and has no option or matching replies, so this release cannot move it).
+  - Open (parent's budget): a live run that records s13–s15 and re-grades the two original photos.
+- [x] **T86 Synthetic look-alikes s13–s15.** `make-set.py` cases with a drawn tick, 田字格 boxes and drawn lines; tags `tick`, `char-boxes`, `matching`.
+  - Accept: `qa/src/evals/synthetic-set.test.ts` (deterministic bytes, valid truth, new kinds covered). Originals copied into `qa/evals/private/grading/` (ignored). Live recording waits for the parent.
+- [ ] **T87 Verify and release 0.6.2.** `npm run verify` on the committed tree; version, CHANGELOG, release note, PR.
