@@ -1,0 +1,48 @@
+{
+  "case": "s14-char-boxes",
+  "subject": "chinese",
+  "image": "s14-char-boxes.png",
+  "title": "背一背，填一填",
+  "tags": [
+    "char-boxes",
+    "characters"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "part": "前面___",
+      "question": "前面___，后面___。",
+      "answer": "是东",
+      "mark": "right"
+    },
+    {
+      "n": 1,
+      "part": "后面___",
+      "question": "前面___，后面___。",
+      "answer": "是西",
+      "mark": "right"
+    },
+    {
+      "n": 2,
+      "part": "___面是北",
+      "question": "___面是北，___面是南。",
+      "answer": "左",
+      "mark": "right"
+    },
+    {
+      "n": 2,
+      "part": "___面是南",
+      "question": "___面是北，___面是南。",
+      "answer": "右",
+      "mark": "right"
+    },
+    {
+      "n": 3,
+      "question": "太阳从___边升起。",
+      "answer": "西",
+      "mark": "wrong"
+    }
+  ],
+  "note": "R67: the boxes of one blank are one item (是东), each blank with its own key in printed order"
+}

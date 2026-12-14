@@ -1,0 +1,45 @@
+{
+  "case": "s13-tick-choice",
+  "subject": "chinese",
+  "image": "s13-tick-choice.png",
+  "title": "读生字选一选",
+  "tags": [
+    "tick",
+    "options",
+    "pinyin"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "question": "叔叔（sū    shū）",
+      "answer": "shū",
+      "mark": "right",
+      "options": [
+        "sū",
+        "shū"
+      ]
+    },
+    {
+      "n": 2,
+      "question": "奶奶（lǎi    nǎi）",
+      "answer": "nǎi",
+      "mark": "right",
+      "options": [
+        "lǎi",
+        "nǎi"
+      ]
+    },
+    {
+      "n": 3,
+      "question": "哥哥（gē    gé）",
+      "answer": "gé",
+      "mark": "wrong",
+      "options": [
+        "gē",
+        "gé"
+      ]
+    }
+  ],
+  "note": "R65: a tick on one printed choice is her answer, and the key is that one choice (shū), not the word's pinyin"
+}

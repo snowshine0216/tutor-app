@@ -1,0 +1,37 @@
+{
+  "case": "s15-matching-zh",
+  "subject": "chinese",
+  "image": "s15-matching-zh.png",
+  "title": "背一背，连一连",
+  "tags": [
+    "matching"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "question": "背一背，连一连 — 千里之行",
+      "answer": "始于足下",
+      "mark": "right"
+    },
+    {
+      "n": 2,
+      "question": "背一背，连一连 — 种瓜得瓜",
+      "answer": "种豆得豆",
+      "mark": "right"
+    },
+    {
+      "n": 3,
+      "question": "背一背，连一连 — 百尺竿头",
+      "answer": "后人乘凉",
+      "mark": "wrong"
+    },
+    {
+      "n": 4,
+      "question": "背一背，连一连 — 前人栽树",
+      "answer": "更进一步",
+      "mark": "wrong"
+    }
+  ],
+  "note": "R66: the bottom row has no letters; lines cross; rows 3 and 4 are swapped (wrong)"
+}

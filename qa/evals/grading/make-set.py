@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import random
+import re
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -110,6 +111,24 @@ CASES = [
      "rows": [(1, "(      ) are shelves.  A. This  B. These", [(None, "B", "right", None, ["A. This", "B. These"])]),
               (2, "(      ) is a hoop.  A. This  B. These", [(None, "B", "wrong", None, ["A. This", "B. These"])]),
               (3, "(      ) is red.  A. It  B. They", [(None, "A", "right", None, ["A. It", "B. They"])])]},
+    # v0.6.2 look-alikes of the 2026-12-14 语文园地七 photos (G1–G3). Their replies are recorded by a live run on the parent's budget.
+    {"case": "s13-tick-choice", "title": "读生字选一选", "subject": "chinese", "hand": "hannotate", "size": (1000, 1100),
+     "tags": ["tick", "options", "pinyin"], "kind": "tick", "lines": ["正确的读音打“√”。"],
+     "note": "R65: a tick on one printed choice is her answer, and the key is that one choice (shū), not the word's pinyin",
+     "rows": [(1, "叔叔（sū    shū）", [(None, "shū", "right", None, ["sū", "shū"])]),
+              (2, "奶奶（lǎi    nǎi）", [(None, "nǎi", "right", None, ["lǎi", "nǎi"])]),
+              (3, "哥哥（gē    gé）", [(None, "gé", "wrong", None, ["gē", "gé"])])]},
+    {"case": "s14-char-boxes", "title": "背一背，填一填", "subject": "chinese", "hand": "kaiti", "size": (1000, 1100),
+     "tags": ["char-boxes", "characters"], "kind": "boxes",
+     "note": "R67: the boxes of one blank are one item (是东), each blank with its own key in printed order",
+     "rows": [(1, "前面□□，后面□□。", [("前面___", "是东", "right", None), ("后面___", "是西", "right", None)]),
+              (2, "□面是北，□面是南。", [("___面是北", "左", "right", None), ("___面是南", "右", "right", None)]),
+              (3, "太阳从□边升起。", [(None, "西", "wrong", None)])]},
+    {"case": "s15-matching-zh", "title": "背一背，连一连", "subject": "chinese", "hand": "wawa", "size": (1000, 900),
+     "tags": ["matching"], "kind": "match", "bottom": ["种豆得豆", "始于足下", "后人乘凉", "更进一步"],
+     "note": "R66: the bottom row has no letters; lines cross; rows 3 and 4 are swapped (wrong)",
+     "rows": [(1, "千里之行", [(None, "始于足下", "right", None)]), (2, "种瓜得瓜", [(None, "种豆得豆", "right", None)]),
+              (3, "百尺竿头", [(None, "后人乘凉", "wrong", None)]), (4, "前人栽树", [(None, "更进一步", "wrong", None)])]},
 ]
 
 
@@ -185,6 +204,59 @@ def draw_word(img, d, y, n, question, blanks, printed, hand, rng):
         write_answer(img, answer, (x + rng.randint(-6, 6), cy + rng.randint(-5, 5)), hand, rng)
 
 
+INK = (70, 70, 85)
+
+
+def draw_tick(img, d, y, n, question, blanks, printed, hand, rng):
+    """A hand-drawn check mark over the printed choice she picked (G1)."""
+    line = f"{n}.  {question}"
+    d.text((80, y), line, font=printed, fill=(25, 25, 25))
+    answer = blanks[0][1]
+    at = line.index(answer, line.index("（"))
+    x0, x1 = 80 + d.textlength(line[:at], font=printed), 80 + d.textlength(line[:at + len(answer)], font=printed)
+    cx, cy = (x0 + x1) / 2 + rng.randint(-5, 5), mid(d.textbbox((80, y), line, font=printed))[1] + rng.randint(-4, 4)
+    d.line([(cx - 32, cy), (cx - 8, cy + 30), (cx + 40, cy - 38)], fill=INK, width=6, joint="curve")
+
+
+def grid_box(d, x, top, size):
+    """A 田字格: the square with a dotted cross."""
+    d.rectangle((x, top, x + size, top + size), outline=(60, 60, 60), width=3)
+    for k in range(0, size, 12):
+        d.line([(x + size / 2, top + k), (x + size / 2, top + k + 5)], fill=(150, 150, 150), width=1)
+        d.line([(x + k, top + size / 2), (x + k + 5, top + size / 2)], fill=(150, 150, 150), width=1)
+
+
+def draw_boxes(img, d, y, n, question, blanks, printed, hand, rng):
+    """A sentence whose blanks are runs of 田字格 boxes, one handwritten character per box (G3)."""
+    chars = iter("".join(answer for _, answer, *_ in blanks))
+    x, size = 80, 88
+    cy = mid(d.textbbox((80, y), "前", font=printed))[1]
+    for ch in f"{n}.  {question}":
+        if ch != "□":
+            d.text((x, y), ch, font=printed, fill=(25, 25, 25))
+            x += d.textlength(ch, font=printed)
+            continue
+        grid_box(d, x + 4, cy - size / 2, size)
+        write_answer(img, next(chars), (x + 4 + size / 2 + rng.randint(-4, 4), cy + rng.randint(-4, 4)), hand, rng)
+        x += size + 8
+
+
+def draw_match(img, d, top, spec, printed, rng):
+    """Two rows of phrases without letters, her lines from each top phrase to the bottom phrase she chose (G2)."""
+    small = font(PRINTED, 40)[0]
+    centres = [170, 390, 610, 830]
+    y_top, y_bottom = top + 20, top + 360
+    for k, (_, left, _) in enumerate(spec["rows"]):
+        d.text((centres[k] - d.textlength(left, font=small) / 2, y_top), left, font=small, fill=(25, 25, 25))
+    for k, right in enumerate(spec["bottom"]):
+        d.text((centres[k] - d.textlength(right, font=small) / 2, y_bottom), right, font=small, fill=(25, 25, 25))
+    for k, (_, _, blanks) in enumerate(spec["rows"]):
+        to = spec["bottom"].index(blanks[0][1])
+        start = (centres[k] + rng.randint(-10, 10), y_top + 62)
+        end = (centres[to] + rng.randint(-10, 10), y_bottom - 14)
+        d.line([start, end], fill=INK, width=4)
+
+
 def header_height(spec):
     return 220 + 60 * len(spec.get("lines", [])) + 130 * len(spec.get("boxes", []))
 
@@ -216,10 +288,15 @@ def draw(spec, rng):
     sign, _ = font(HANDS[spec["hand"]], 56)
     d.text((80, 70), spec["title"], font=title, fill=(30, 30, 30))
     top = draw_header(d, spec, font(PRINTED, 40)[0])
-    for i, (n, question, blanks) in enumerate(spec["rows"]):
+    if spec.get("kind") == "match":
+        draw_match(img, d, top, spec, printed, rng)
+    for i, (n, question, blanks) in enumerate(spec["rows"] if spec.get("kind") != "match" else []):
         y = top + i * pitch
         if word:
             draw_word(img, d, y, n, question, blanks, printed, hand, rng)
+            continue
+        if spec.get("kind") in ("tick", "boxes"):
+            (draw_tick if spec["kind"] == "tick" else draw_boxes)(img, d, y, n, question, blanks, printed, hand, rng)
             continue
         line = f"{n}.  {question}"
         d.text((80, y), line, font=printed, fill=(25, 25, 25))
@@ -236,13 +313,20 @@ def draw(spec, rng):
 def extra(spec, rest):
     if not rest:
         return {}
-    return {"options": rest[0]} if "boxes" in spec else {"accepted": rest[0]}
+    return {"options": rest[0]} if "boxes" in spec or spec.get("kind") == "tick" else {"accepted": rest[0]}
+
+
+def printed_question(spec, question):
+    """The question as truth names it: a blank's boxes are ___, a 连线 row is the instruction and its left phrase."""
+    if spec.get("kind") == "boxes":
+        return re.sub("□+", "___", question)
+    return f"{spec['title']} — {question}" if spec.get("kind") == "match" else question
 
 
 def truth(spec):
     items = [
-        {"n": n, **({"part": part} if part else {}), "question": question, "answer": answer, "mark": mark, **({"check": check} if check else {}),
-         **extra(spec, rest)}
+        {"n": n, **({"part": part} if part else {}), "question": printed_question(spec, question), "answer": answer, "mark": mark,
+         **({"check": check} if check else {}), **extra(spec, rest)}
         for n, question, blanks in spec["rows"] if n not in spec.get("cut", [])
         for part, answer, mark, check, *rest in blanks
     ]

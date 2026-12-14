@@ -146,6 +146,42 @@
         "Hannotate.ttc"
       ],
       "sha256": "79c81a14352b8949cca772087c63cd9c64997c257d3192d70598b760d1f19ba6"
+    },
+    {
+      "file": "s13-tick-choice.png",
+      "size": [
+        1000,
+        1100
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Hannotate.ttc"
+      ],
+      "sha256": "01992b06cdf8c196af34ec68777afacc601ea3a410206953b4e0aa3daafd9573"
+    },
+    {
+      "file": "s14-char-boxes.png",
+      "size": [
+        1000,
+        1100
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ],
+      "sha256": "b7ef479b3545d09a5c9a422526ad9594d4d5b5f8aa2e965121e9f2bdf83b7b35"
+    },
+    {
+      "file": "s15-matching-zh.png",
+      "size": [
+        1000,
+        900
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "WawaSC-Regular.otf"
+      ],
+      "sha256": "15ca66b6de262829d16f6858e45b5446be5f26cae6b986af9c53ac9410f5872c"
     }
   ]
 }
