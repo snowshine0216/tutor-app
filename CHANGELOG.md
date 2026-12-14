@@ -2,6 +2,16 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [0.6.3] - 2026-12-14
+
+### Fixed
+- Asked to read a question or what it is about, 聊一聊 and 拍照读题 only read it: maths written in English is read in English,
+  then its meaning is said in Chinese in a sentence or two; an English question is read with all its options in English, with no
+  explanation. Methods and tips come only when she asks how to do it. The 知识点 boxes are still taught first.
+- Numbers inside English text are spoken in English ("8 cards" is "eight cards", not 八 cards).
+
+See the [family upgrade and rollback guide](docs/qa/release-0.6.3.md).
+
 ## [0.6.2] - 2026-12-14
 
 ### Fixed

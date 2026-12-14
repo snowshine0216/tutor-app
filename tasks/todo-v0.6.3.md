@@ -8,3 +8,4 @@
   - Accept: "8 cards" → "eight cards", 0–100, times/decimals/ordinals/Chinese untouched (unit); tool results, new-photo sheet and 拍照读题 page reach the voice model spelled (unit); persona rule (prompt test).
   - Done: all red on 0.6.2 (spoken.ts missing, digits reached the model), green after.
 - [ ] **T91 Verify and release 0.6.3.** `npm run verify` on the committed tree; version, CHANGELOG, release note, PR.
+  - Done: version 0.6.3, CHANGELOG, `docs/qa/release-0.6.3.md`.
