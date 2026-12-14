@@ -17,4 +17,6 @@
   - Accept: the s15 #0 shape → 4 rows, not 8; another answer or another section stays (unit). Replay of the live replies: extras 6 → 2 (the 2 left are s14's one-blank item named by the model, a scoring pairing, its reading right).
 - [ ] **T87 Verify and release 0.6.2.** `npm run verify` on the committed tree; version, CHANGELOG, release note, PR.
   - Done: `npm run verify` PASS on 989a7f2 (`qa/runs/20261214-112200-989a7f2/report.md`): 1811 tests, mutate, 17 journeys.
-  - Open: version, CHANGELOG, release note and PR wait for the parent's go-ahead (after the live check in HANDOFF).
+  - Live: Qwen (6bb9486, ¥0.16) and DeepSeek (b009e72, ¥0.24) 15 sheets × 3, both 99.0 %, 0 silent misreads, 0 wrong marks;
+    the parent asked to rebaseline and release (2026-12-14). Version 0.6.2, CHANGELOG, `docs/qa/release-0.6.2.md`.
+  - Open: the parent commits the baselines (guard G2), then verify on that head, PR, the parent's merge and server restart.

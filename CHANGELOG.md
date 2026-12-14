@@ -2,6 +2,23 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [0.6.2] - 2026-12-14
+
+### Fixed
+- A tick on one printed choice (读生字选一选, 叔叔(sū shū)) is read as that choice and checked against that one choice, not the
+  word's whole pinyin. A reading that names several choices is confirmed first, never marked ✗.
+- Correcting two readings of one question (叔叔 and 奶奶) re-marks each against its own question; before, the second took the
+  first one's answer key.
+- A 连一连 with no letters on the right (背一背，连一连, top row to bottom row) is read and marked line by line instead of
+  showing 连线看不清, and each line is counted once even when the model lists it twice.
+- The 田字格 boxes of one blank (前面[是][东]) are one answer with its own key, so the keys no longer shift from box to box.
+
+### Changed
+- Three new synthetic grading sheets (a ticked choice, character boxes, an unlettered 连一连); the synthetic baselines were
+  re-recorded live with Qwen and DeepSeek at low effort.
+
+See the [family upgrade and rollback guide](docs/qa/release-0.6.2.md).
+
 ## [0.6.1] - 2026-12-13
 
 ### Fixed
