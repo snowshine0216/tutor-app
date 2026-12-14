@@ -5,6 +5,8 @@ import { withoutAnswerHints } from './hint';
 import { chineseToNum } from './numerals';
 import { verifyRepresentation } from './representation';
 import { displayedAnswerAgrees } from './practice-question';
+import { verifyChoice } from './choice';
+import { verifyMatch } from './match';
 
 const cleanExpr = (src: string) =>
   src.replace(/[×xX*]/g, '*').replace(/[÷/]/g, '/').replace(/[−－]/g, '-').replace(/＋/g, '+')
@@ -107,16 +109,6 @@ const verifyEquation = (it: GradedItem): GradedItem => {
   return { ...it, verified: true, is_correct: false, calcFixed: it.is_correct ? true : it.calcFixed, error_type: 'careless' };
 };
 
-const verifyMatch = (it: GradedItem): GradedItem => {
-  if (it.check?.kind !== 'match') return it;
-  const answer = String(it.student_answer ?? '').trim().toLowerCase();
-  const expected = it.check.expected.trim().toLowerCase();
-  if (!/^[a-z]$/.test(expected) || (answer && !/^[a-z]$/.test(answer))) return { ...it, suspect: true };
-  if (!answer) return { ...it, is_correct: false, error_type: 'blank', correct_answer: expected };
-  const ok = answer === expected;
-  return { ...it, suspect: false, verified: true, is_correct: ok, correct_answer: expected, error_type: ok ? '' : 'reading' };
-};
-
 const DECIMAL = /\d+\.\d+/;
 
 const computable = (c: Check | undefined) => c?.kind === 'arith' || c?.kind === 'compare';
@@ -135,6 +127,10 @@ export const verifyItem = (input: GradedItem): GradedItem => {
     return { ...it, is_correct: false, error_type: 'blank', correct_answer: truth !== null ? String(truth) : it.correct_answer };
   }
   if (it.check?.kind === 'equation') return verifyEquation(it);
+  if (truth === null && it.options?.length) {
+    const chosen = verifyChoice(it); // R65: one printed choice each, her reading and the key
+    if (chosen !== it) return chosen;
+  }
   if (truth === null && !it.is_correct && acceptedOf(it).some((k) => matchesKey(it.student_answer, k)) && norm(it.student_answer) !== '') {
     return { ...it, is_correct: true, error_type: '' };
   }

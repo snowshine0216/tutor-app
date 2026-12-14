@@ -60,7 +60,7 @@ export const parsePractice = (raw: string, limit = 6): PracticeReply => {
 };
 
 const regradeReply = z.object({
-  items: z.array(z.object({ n: z.coerce.number(), is_correct: bool, correct_answer: text, error_type: errorType })),
+  items: z.array(z.object({ i: z.coerce.number().optional().catch(undefined), n: z.coerce.number(), is_correct: bool, correct_answer: text, error_type: errorType })),
 });
 export type RegradeResult = z.infer<typeof regradeReply>['items'][number];
 export const parseRegrade = (raw: string): RegradeResult[] => regradeReply.parse(extractJson(raw)).items;

@@ -38,7 +38,7 @@ describe('applyEdits (confirm step)', () => {
   });
   it('edited non-math answers are sent for regrade unless they match the answer key; unedited ones are not', () => {
     const items = [arith({}), word({})];
-    expect(applyEdits(items, { 1: 'cut' }).redo).toEqual([{ n: 2, question: 'c_t (cat)', answer: 'cut', correct_answer: 'cat' }]);
+    expect(applyEdits(items, { 1: 'cut' }).redo).toEqual([{ i: 1, n: 2, question: 'c_t (cat)', answer: 'cut', correct_answer: 'cat' }]);
     const key = applyEdits(items, { 1: 'cat' });
     expect(key.redo).toEqual([]);
     expect(key.items[1]).toMatchObject({ is_correct: true });
@@ -49,7 +49,7 @@ describe('applyEdits (confirm step)', () => {
     const ok = applyEdits([it0], { 0: '大小' });
     expect(ok.items[0]).toMatchObject({ is_correct: true, error_type: '' });
     expect(ok.redo).toEqual([]);
-    expect(applyEdits([it0], { 0: '颜色' }).redo).toEqual([{ n: 1, question: it0.question, answer: '颜色', correct_answer: 'size', accepted_answers: ['大小'] }]);
+    expect(applyEdits([it0], { 0: '颜色' }).redo).toEqual([{ i: 0, n: 1, question: it0.question, answer: '颜色', correct_answer: 'size', accepted_answers: ['大小'] }]);
   });
   it('does not mutate the input', () => {
     const items = [arith({})];
@@ -63,6 +63,22 @@ describe('mergeRegrade', () => {
     const out = mergeRegrade([arith({}), word({ student_answer: 'cat' })], [{ n: 2, is_correct: true, correct_answer: 'cat', error_type: '' }]);
     expect(out[1]).toMatchObject({ is_correct: true, correct_answer: 'cat', error_type: '' });
     expect(out[0]).toMatchObject({ is_correct: false });
+  });
+  it('G1b (R64): two corrected items of one question (same n) each get their own result, by position', () => {
+    const shu = word({ n: 2, part: '叔叔', question: '读生字选一选：叔叔', student_answer: 'shū', correct_answer: 'shū shu' });
+    const nai = word({ n: 2, part: '奶奶', question: '读生字选一选：奶奶', student_answer: 'nǎi', correct_answer: 'nǎi nai' });
+    const out = mergeRegrade([arith({}), shu, nai], [
+      { i: 1, n: 2, is_correct: true, correct_answer: 'shū', error_type: '' },
+      { i: 2, n: 2, is_correct: true, correct_answer: 'nǎi', error_type: '' },
+    ]);
+    expect(out[1]).toMatchObject({ is_correct: true, correct_answer: 'shū' });
+    expect(out[2]).toMatchObject({ is_correct: true, correct_answer: 'nǎi' });
+  });
+  it('G1b (R64): the regrade gets each edit\'s position, part and printed options', () => {
+    const choice = word({ n: 2, part: '叔叔', question: '读生字选一选：叔叔', student_answer: 'sū shū', correct_answer: 'shū', options: ['sū', 'shū'] });
+    expect(applyEdits([arith({}), choice], { 1: 'sū' }).redo).toEqual([
+      { i: 1, n: 2, part: '叔叔', question: '读生字选一选：叔叔', answer: 'sū', correct_answer: 'shū', options: ['sū', 'shū'] },
+    ]);
   });
   it('never lets the model override a calculator-verified item', () => {
     const out = mergeRegrade([arith({ n: 1, verified: true })], [{ n: 1, is_correct: true, correct_answer: '12', error_type: '' }]);

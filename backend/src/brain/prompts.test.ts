@@ -39,6 +39,26 @@ describe('prompts (ported from reference/prototype.html)', () => {
     expect(p).toMatch(/"hint_zh":"one short question in Chinese that points to the next step, never the answer"/);
     expect(p).toMatch(/hint is shown after a wrong try.*never contains the answer.*finished calculation/);
   });
+  it('G1a (R65): a tick on one printed choice is her answer, and the key is one printed choice, not the word\'s pinyin', () => {
+    const p = gradePrompt('chinese');
+    expect(p).toMatch(/叔叔\(sū shū\)/);
+    expect(p).toMatch(/tick \(✓\), circle or underline on one choice IS her answer/);
+    expect(p).toMatch(/never all of them/);
+    expect(p).toMatch(/correct_answer is exactly one printed choice \(shū, not the whole word's pinyin shū shu\)/);
+  });
+  it('G3 (R67): the character boxes of one blank are one item, named by the printed words next to it', () => {
+    const p = gradePrompt('chinese');
+    expect(p).toMatch(/boxes \(田字格 \/ 方格\) that fill ONE blank are ONE item/);
+    expect(p).toMatch(/"是东"/);
+    expect(p).toMatch(/part names the blank by the printed words next to it \(前面___, ___面是北\)/);
+    expect(p).toMatch(/blank by blank in printed order/);
+  });
+  it('G2 (R66): an unlettered 连线 uses the option text, and a top row / bottom row layout is left / right', () => {
+    const p = gradePrompt('chinese');
+    expect(p).toMatch(/no letters.*selected and expected hold the option text verbatim/);
+    expect(p).toMatch(/top row is the left column and the bottom row the options/);
+    expect(p).toMatch(/options holds only the right \(or bottom\) column/);
+  });
   it('B1 (R48): grading accepts an answer in the instruction\'s other language and lists it in accepted_answers', () => {
     const p = gradePrompt('auto');
     expect(p).toContain('accepted_answers');
@@ -64,6 +84,13 @@ describe('prompts (ported from reference/prototype.html)', () => {
     expect(p).toMatch(/why her answer does not fit/);
     expect(p).toMatch(/one thing to watch/);
     expect(p).toMatch(/not a re-reading of the question/);
+  });
+  it('G1b (R64): regrade sees each item\'s position, part and options and echoes the position', () => {
+    const p = regradePrompt([{ i: 3, n: 2, part: '叔叔', question: '读生字选一选：叔叔', answer: 'shū', correct_answer: 'shū', options: ['sū', 'shū'] }]);
+    expect(p).toContain('"i":3');
+    expect(p).toContain('"options":["sū","shū"]');
+    expect(p).toMatch(/with its i and n: \{"items":\[\{"i":0,"n":1,"is_correct"/);
+    expect(p).toMatch(/one of the printed options/);
   });
   it('regrade prompt embeds the corrected answers', () => {
     expect(regradePrompt([{ n: 3, question: 'c_t', answer: 'cat' }])).toContain('"answer":"cat"');

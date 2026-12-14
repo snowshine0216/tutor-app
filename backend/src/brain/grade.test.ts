@@ -110,6 +110,12 @@ describe('regrade', () => {
     const out = await regrade(deps(p), { items: [{ n: 2, question: 'c _ t', answer: 'cat' }], worksheetId: 'w1' });
     expect(out).toEqual([{ n: 2, is_correct: true, correct_answer: 'cat', error_type: '' }]);
   });
+  it('G1b (R64): each result carries the position it was sent with, echoed or taken from the reply order', async () => {
+    const p = fakeProvider(['{"items":[{"i":4,"n":2,"is_correct":true,"correct_answer":"shū","error_type":"none"},{"n":2,"is_correct":false,"correct_answer":"nǎi","error_type":"reading"}]}']);
+    const items = [{ i: 4, n: 2, question: '叔叔', answer: 'shū' }, { i: 5, n: 2, question: '奶奶', answer: 'lǎi' }];
+    const out = await regrade(deps(p), { items, worksheetId: 'w1' });
+    expect(out.map((r) => [r.i, r.correct_answer])).toEqual([[4, 'shū'], [5, 'nǎi']]);
+  });
 });
 
 describe('usage log keeps the raw model reply (local DB only) for later diagnosis', () => {

@@ -1,19 +1,30 @@
-import type { GradedItem } from '@tutor/shared';
+import { optionIndex, optionText, UNCLEAR_LINE, type GradedItem, type Subject } from '@tutor/shared';
 import type { GradeReply, MatchingSection } from './parse';
 
-const optionLabel = (line: string): string | undefined => line.trim().match(/^([a-z])[.)、:\s]/i)?.[1]?.toLowerCase();
+// A lettered option ("b. a pet") is keyed by its letter; an unlettered one (语文 背一背，连一连) by its text (R66).
+const letterOf = (line: string): string | undefined => line.trim().match(/^([a-z])[.)、:\s]/i)?.[1]?.toLowerCase();
+const keysOf = (options: readonly string[]) => options.map((o) => letterOf(o) ?? optionText(o));
 
-export const matchingItems = (sections: readonly MatchingSection[]): GradedItem[] => sections.flatMap((section) => {
-  const labels = section.options.map(optionLabel).filter((x): x is string => Boolean(x));
+const resolve = (s: string | undefined, options: readonly string[], keys: readonly string[]): string | undefined => {
+  const x = s?.trim() ?? '';
+  if (/^[a-z]$/i.test(x) && keys.includes(x.toLowerCase())) return x.toLowerCase();
+  const k = x ? optionIndex(x, options) : -1;
+  return k >= 0 ? keys[k] : undefined;
+};
+
+const skillOf = (subject: Subject) => (subject === 'english' ? '英语词义连线' : '连线');
+
+export const matchingItems = (sections: readonly MatchingSection[], subject: Subject = 'english'): GradedItem[] => sections.flatMap((section) => {
+  const keys = keysOf(section.options);
   return section.rows.map((row) => {
-    const selected = row.selected?.map((x) => x.trim().toLowerCase());
-    const key = row.expected?.trim().toLowerCase() ?? '';
-    const expected = labels.includes(key) ? key : '';
-    const uncertain = !selected || selected.length > 1 || selected.some((x) => !labels.includes(x)) || !labels.includes(expected);
+    const selected = row.selected?.map((x) => resolve(x, section.options, keys));
+    const expected = resolve(row.expected, section.options, keys) ?? '';
+    const unread = !selected || selected.some((x) => x === undefined);
+    const uncertain = unread || selected.length > 1 || !expected;
     return {
-      n: row.n, question: `${section.section} — ${row.left}`, student_answer: selected?.some((x) => !labels.includes(x)) ? '连线看不清' : selected?.join(', ') ?? '连线看不清',
+      n: row.n, question: `${section.section} — ${row.left}`, student_answer: unread ? UNCLEAR_LINE : selected.join(', '),
       correct_answer: expected, is_correct: false, read_confidence: uncertain ? Math.min(row.read_confidence ?? 0, 0.5) : row.read_confidence,
-      check: { kind: 'match' as const, expected }, skill: '英语词义连线', ...(uncertain ? { suspect: true } : {}),
+      check: { kind: 'match' as const, expected }, skill: skillOf(subject), ...(uncertain ? { suspect: true } : {}),
     };
   });
 });

@@ -45,3 +45,38 @@ describe('matching evidence after correction', () => {
     expect(out.items[1]).toMatchObject({ suspect: true });
   });
 });
+
+// G2: 语文园地七(2) 背一背，连一连 — no letters; the top row is the left column (2026-12-14 reply shape).
+const zhOptions = ['始于足下', '种豆得豆', '后人乘凉', '更进一步'];
+const zhRows = [['千里之行', '始于足下'], ['种瓜得瓜', '种豆得豆'], ['百尺竿头', '更进一步'], ['前人栽树', '后人乘凉']]
+  .map(([left, right], i) => ({ n: i + 1, left, selected: [right], expected: right, read_confidence: 0.7 }));
+const zh = (matching: object[]) => JSON.stringify({ subject: 'chinese', title: '语文园地七(2)', items: [], matching });
+
+describe('G2 (R66): a 连一连 whose right column has no letters', () => {
+  it('G2 (R66): marks lines to unlettered options by their text, never as 连线看不清', async () => {
+    const out = await run(zh([{ section: '三 背一背，连一连。', options: zhOptions, rows: zhRows }]));
+    expect(out.items.map((it) => [it.student_answer, it.correct_answer, it.is_correct, Boolean(it.suspect)])).toEqual(
+      zhRows.map((r) => [r.expected, r.expected, true, false]));
+    expect(out.items.every((it) => it.skill === '连线')).toBe(true);
+  });
+  it('a wrong line is wrong, an endpoint that is no option stays unclear', async () => {
+    const rows = [{ ...zhRows[2], selected: ['后人乘凉'] }, { ...zhRows[3], selected: ['种豆得瓜'] }];
+    const out = await run(zh([{ section: '三', options: zhOptions, rows }]));
+    expect(out.items[0]).toMatchObject({ student_answer: '后人乘凉', correct_answer: '更进一步', is_correct: false });
+    expect(out.items[1]).toMatchObject({ student_answer: '连线看不清', suspect: true });
+  });
+  it('reads a numbered option by its text or its number', async () => {
+    const out = await run(zh([{ section: '三', options: ['1. 始于足下', '2. 种豆得豆'], rows: [{ n: 1, left: '千里之行', selected: ['始于足下'], expected: '1', read_confidence: 0.9 }] }]));
+    expect(out.items[0]).toMatchObject({ is_correct: true });
+  });
+  it('a parent-corrected text endpoint is re-checked by code', async () => {
+    const { verifyItem } = await import('@tutor/shared');
+    const out = await run(zh([{ section: '三', options: zhOptions, rows: [{ ...zhRows[0], selected: ['种豆得豆', '始于足下'] }] }]));
+    expect(out.items[0]).toMatchObject({ suspect: true });
+    expect(verifyItem({ ...out.items[0]!, student_answer: '始于足下' })).toMatchObject({ suspect: false, is_correct: true });
+  });
+  it('an English section keeps its skill', async () => {
+    const out = await run(input([{ section: 'Match the word', options, rows }]));
+    expect(out.items[0]?.skill).toBe('英语词义连线');
+  });
+});
