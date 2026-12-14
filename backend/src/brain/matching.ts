@@ -29,6 +29,16 @@ export const matchingItems = (sections: readonly MatchingSection[], subject: Sub
   });
 });
 
+// R68: the model sometimes lists a 连线 row among the ordinary items too. A copy names the row's left phrase and gives the
+// same endpoint; it is dropped so the line is shown, scored and saved once. Any other item stays.
+const flat = (s: string) => s.toLowerCase().replace(/[\s.!?。！？,，、:：;；()（）_—-]/g, '');
+const copies = (it: GradedItem, row: MatchingSection['rows'][number]) =>
+  flat(row.left) !== '' && flat(it.question).includes(flat(row.left))
+  && (row.selected ?? []).some((s) => flat(s) !== '' && flat(s) === flat(it.student_answer));
+
+export const withoutMatchingCopies = (items: readonly GradedItem[], sections: readonly MatchingSection[]): GradedItem[] =>
+  items.filter((it) => !sections.some((s) => s.rows.some((row) => copies(it, row))));
+
 export const rightOptionsOf = (reply: Pick<GradeReply, 'matching' | 'rightOptions'>): { rightOptions?: string[] } => {
   const options = reply.matching?.length ? reply.matching.flatMap((s) => s.options) : reply.rightOptions;
   return options?.length ? { rightOptions: options } : {};

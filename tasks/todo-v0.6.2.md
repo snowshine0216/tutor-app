@@ -13,6 +13,8 @@
   - Open (parent's budget): a live run that records s13–s15 and re-grades the two original photos.
 - [x] **T86 Synthetic look-alikes s13–s15.** `make-set.py` cases with a drawn tick, 田字格 boxes and drawn lines; tags `tick`, `char-boxes`, `matching`.
   - Accept: `qa/src/evals/synthetic-set.test.ts` (deterministic bytes, valid truth, new kinds covered). Originals copied into `qa/evals/private/grading/` (ignored). Live recording waits for the parent.
+- [x] **T88 A 连线 row is graded once (R68).** Live eval 2026-12-14 (`qa/runs/20261214-113033-6bb9486-eval-grading-synthetic-live`, ¥0.16): s15 repeat #0 listed the rows in items too. `withoutMatchingCopies` drops an item naming a row's left phrase with the same endpoint.
+  - Accept: the s15 #0 shape → 4 rows, not 8; another answer or another section stays (unit). Replay of the live replies: extras 6 → 2 (the 2 left are s14's one-blank item named by the model, a scoring pairing, its reading right).
 - [ ] **T87 Verify and release 0.6.2.** `npm run verify` on the committed tree; version, CHANGELOG, release note, PR.
   - Done: `npm run verify` PASS on 989a7f2 (`qa/runs/20261214-112200-989a7f2/report.md`): 1811 tests, mutate, 17 journeys.
   - Open: version, CHANGELOG, release note and PR wait for the parent's go-ahead (after the live check in HANDOFF).

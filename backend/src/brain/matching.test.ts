@@ -80,3 +80,22 @@ describe('G2 (R66): a 连一连 whose right column has no letters', () => {
     expect(out.items[0]?.skill).toBe('英语词义连线');
   });
 });
+
+// s15 live repeat #0 (2026-12-14): Qwen put the four 连线 rows in items as well as in matching.
+const copyOf = (left: string, answer: string) => ({ n: 1, question: `${left} 连一连`, options: zhOptions, student_answer: answer, correct_answer: answer, is_correct: true, check: { kind: 'none' } });
+
+describe('R68: a 连线 row is graded once', () => {
+  it('R68: drops an ordinary item that repeats a 连线 row (same left phrase, same endpoint)', async () => {
+    const copies = zhRows.map((r) => copyOf(r.left, r.expected));
+    const raw = JSON.stringify({ subject: 'chinese', title: '背一背，连一连', items: copies, matching: [{ section: '背一背，连一连', options: zhOptions, rows: zhRows }] });
+    const out = await run(raw);
+    expect(out.items).toHaveLength(4);
+    expect(out.items.every((it) => it.check?.kind === 'match')).toBe(true);
+  });
+  it('keeps an item that names a left phrase with another answer, and items of other sections', async () => {
+    const other = { n: 4, question: '早晨起来，面向太阳。前面___', part: '前面___', student_answer: '是东', correct_answer: '是东', is_correct: true };
+    const raw = JSON.stringify({ subject: 'chinese', title: 't', items: [copyOf('千里之行', '种豆得豆'), other], matching: [{ section: '三', options: zhOptions, rows: zhRows.slice(0, 1) }] });
+    const out = await run(raw);
+    expect(out.items.map((it) => it.student_answer)).toEqual(['种豆得豆', '是东', '始于足下']);
+  });
+});
