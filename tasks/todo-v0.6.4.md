@@ -12,4 +12,5 @@
     only the latest check of a sheet (D18), and the dedup hid 4 answers (J18 caught it).
 - [ ] **T94 Verify and release 0.6.4.** `npm run verify` on the committed tree; version, CHANGELOG, release note, PR.
   - Done: version 0.6.4, CHANGELOG, `docs/qa/release-0.6.4.md`.
+  - Done: `npm run verify` PASS on 1c27374 (`qa/runs/20261214-124734-1c27374/report.md`): checks, typecheck, 1,831 tests, mutate, build, e2e J1–J18.
   - Open (parent): the merge, the family server restart, then a live 聊一聊 try on the iPad.

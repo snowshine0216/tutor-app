@@ -2,6 +2,13 @@
 
 ## Active work
 
+- **v0.6.4 (2026-12-14, release prepared).** Branch `snowshine0216/v0.6.4-voice-watchdog` from the 0.6.3 branch (a0f204e).
+  [Spec](docs/SPEC-v0.6.4.md) · [tasks](tasks/todo-v0.6.4.md) · [release note](docs/qa/release-0.6.4.md). The parent's report: after a
+  photo in 聊一聊, "yes go on" got no answer (R71). Three live runs (parent-approved) could not reproduce it on the server. So the
+  page now notices 8 s of silence after her line, says 喵老师没听到 and reconnects about the same photo (T93, J18), and the server logs each
+  voice session by ids and codes (T92). A save dedup (D64) was tried and dropped, because D18 already counts a sheet once.
+  Verify PASS on 1c27374. Waiting for the parent: the merge, the family server restart, then a live iPad try (release note).
+  If it happens again, the server lines (`voice …`) go into R71.
 - **v0.6.3 (2026-12-14, release prepared).** Branch `snowshine0216/v0.6.3-short-reading` from `main` @ 8a7acd7 (0.6.2 merged).
   [Spec](docs/SPEC-v0.6.3.md) · [tasks](tasks/todo-v0.6.3.md) · [release note](docs/qa/release-0.6.3.md). H1 reading a question is
   just reading it (R69), H2 numbers in English text spoken in English via `shared/src/spoken.ts` (R70). Parent 2026-12-14: R60/R61
