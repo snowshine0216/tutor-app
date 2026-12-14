@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { toolResults } from '../../backend/src/voice/seeduplex/events';
 import type { VoiceEvents } from '../../backend/src/voice/types';
 import { FIXTURES } from './server';
-import { hear, pickScript, SCRIPTS, scriptedVoice, SEG0, wavPcm } from './fake-voice-script';
+import { hear, pickScript, SCRIPTS, scriptedVoice, SEG0, STALL_LINE, wavPcm } from './fake-voice-script';
 import { NEW_PHOTO } from '../../backend/src/voice/relay';
 
 const FRAME = 640; // 20 ms of 16 kHz int16, what the page sends
@@ -36,6 +36,11 @@ describe('hear: utterances in the mic stream', () => {
     const photo = SCRIPTS.filter((x) => x.afterPhoto);
     expect(pickScript(photo, utterances(Buffer.concat([wav('thirteen.wav'), quiet]))[0])?.name).toBe('photo');
     expect(pickScript(photo, utterances(Buffer.concat([wav('read.wav'), quiet]))[0])?.name).toBe('photo-help');
+  });
+  it('R71 (J18): after a new photo, a long first line (check.wav) picks the stall script', () => {
+    const quiet = Buffer.alloc(1000 * 32);
+    const photo = SCRIPTS.filter((x) => x.afterPhoto);
+    expect(pickScript(photo, utterances(Buffer.concat([wav('check.wav'), quiet]))[0])?.name).toBe('photo-stall');
   });
 });
 
@@ -100,5 +105,22 @@ describe('scriptedVoice: the voice model side of a Talk session', () => {
     session.sendRaw(toolResults([{ callId: 'someone-else', output: { shown: true } }]));
     await settle();
     expect(got.bot).toEqual([]);
+  });
+});
+
+describe('R71 (J18): a stalled session', () => {
+  it('shows her line as unfinished and then says nothing at all', async () => {
+    const events: string[] = [];
+    const on: Partial<VoiceEvents> = {
+      userText: (t, final) => events.push(`user:${final}:${t}`), botText: (t) => events.push(`bot:${t}`),
+      toolCalls: () => events.push('tool'), audio: () => events.push('audio'),
+    };
+    const sheet = { confirm_first: [{ id: 2, question: '7 + 6 =', read_as: '12' }] };
+    const session = await scriptedVoice().open({ instructions: `${NEW_PHOTO}\n${JSON.stringify(sheet)}`, voice: 'v', speed: 0 }, on);
+    await new Promise((r) => setTimeout(r, 30));
+    events.length = 0; // the opener
+    frames(Buffer.concat([wav('check.wav'), Buffer.alloc(1000 * 32)])).forEach((f) => session.sendAudio(f));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(events).toEqual([`user:false:${STALL_LINE}`]);
   });
 });

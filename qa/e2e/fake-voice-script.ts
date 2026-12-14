@@ -39,7 +39,9 @@ type Out = Record<string, unknown> | undefined;
 export type Turn = { child: string; tool?: { name: string; args?: Record<string, unknown> }; reply: (out: Out) => string };
 // afterPhoto: a script for a session opened for a new photo (F6). Such a session opens by confirming the sheet's first
 // unsure reading, then picks among the afterPhoto scripts by her first line, like any session.
-export type Script = { name: string; minFirstMs: number; turns: readonly Turn[]; afterPhoto?: true };
+// stall (R71, J18): she is heard, her line is shown unfinished, and then nothing ever comes (a link that carries nothing).
+export type Script = { name: string; minFirstMs: number; turns: readonly Turn[]; afterPhoto?: true; stall?: true };
+export const STALL_LINE = 'yes go on';
 
 const firstToConfirm = (out: Out) => (out?.confirm_first as { id: number; read_as: string }[] | undefined)?.[0];
 
@@ -72,6 +74,7 @@ export const SCRIPTS: readonly Script[] = [
   },
   { name: 'photo', minFirstMs: 0, afterPhoto: true, turns: [CONFIRM_13] }, // thirteen.wav (≈ 0.8 s of speech)
   { name: 'photo-help', minFirstMs: 950, afterPhoto: true, turns: [READ_HELP] }, // read.wav (≈ 1.1 s of speech)
+  { name: 'photo-stall', minFirstMs: 2500, afterPhoto: true, stall: true, turns: [] }, // check.wav after a photo (J18)
 ];
 
 export const pickScript = (scripts: readonly Script[], firstMs: number): Script | undefined =>
@@ -103,6 +106,7 @@ export const scriptedVoice = (scripts: readonly Script[] = SCRIPTS): VoiceProvid
     if (sheet) speak(confirmLine(sheet));
     const onUtterance = (ms: number) => {
       live.script ??= pickScript(pool, ms);
+      if (live.script?.stall) { on.userText?.(STALL_LINE, false); return; }
       const t = live.script?.turns[live.turn];
       live.turn += 1;
       if (!t) { speak('嗯嗯，我在听。'); return; }

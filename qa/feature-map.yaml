@@ -411,6 +411,28 @@ journeys:
       - 4 worksheet-options
       - 5 worksheet-print
     acIds: []
+  - id: J18
+    title: "Talk: a silent chat says so and comes back"
+    result: covers the 8 s watchdog after her line, the 喵老师没听到 notice, the reconnect about the same photo, and
+      saving the sheet once across the reconnect.
+    subFeatures:
+      - j18-stall
+      - j18-same-photo
+      - j18-counted-once
+    routes:
+      - /talk
+      - /ws/voice
+      - /api/grade
+      - /api/attempts
+    guide: .claude/skills/verify-tutor/features/j18-talk-stall.md
+    spec: qa/e2e/journeys/j18-talk-stall.spec.ts
+    steps:
+      - 1 photo-chat
+      - 2 stalled
+      - 3 reconnected-same-photo
+      - 4 answered
+      - 5 ended-saved-once
+    acIds: []
 notDriven:
   - routes:
       - /api/video/:taskId

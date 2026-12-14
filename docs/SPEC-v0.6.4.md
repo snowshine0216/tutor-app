@@ -25,8 +25,13 @@ Base: `snowshine0216/v0.6.3-short-reading` @ a0f204e (= `main` c487471 + hand-of
 | Id | Decision |
 |---|---|
 | D61 (I1) | Pure `stalled(last, now)` in `web/src/talk/watchdog.ts`: true when the last relay message the page got was her `userText` (finished or not) and nothing has arrived for `STALL_MS` = 8 s. Live replies start 1–4 s after her line ends (live logs). A tool call sends `tool` at once, so a slow tool does not count as a stall. |
-| D62 (I1) | On a stall, `useVoiceChat` shows the notice "喵老师没听到，再说一次好吗？", closes the stalled socket without ending the chat, and opens a new one. It keeps the mic and the speaker. After `ready`, it sends the last photo's sheet again, which opens a new conversation about that photo (the F6 rule), and re-sends mute if the mic is muted. The notice clears when the tutor speaks. A new socket that cannot connect ends the chat with the existing "连不上喵老师" error, so it never loops. |
+| D62 (I1) | On a stall, `useVoiceChat` shows the notice "喵老师没听到，再说一次好吗？", closes the stalled socket without ending the chat, and opens a new one. It keeps the mic and the speaker. After `ready`, it sends the last photo's sheet again, which opens a new conversation about that photo (the F6 rule), and re-sends mute if the mic is muted. The notice stays until she speaks again: the new session's first line comes within milliseconds, so clearing on the tutor's line would hide it. A new socket that cannot connect ends the chat with the existing "连不上喵老师" error, so it never loops. |
 | D63 (I2) | `VoiceEvents.log(event, fields)`: the provider reports `voice connected` {logid, reconnect}, `voice upstream closed` {code}, `voice server error` {code}, `voice reconnect` {attempt} and `voice failed` {message}. The relay adds `voice session ready` {sessionId, photo} and `voice session ended` {sessionId}. `/ws/voice` writes them with `req.log.info`, so they go to the family server's terminal. No transcript, prompt, sheet or key is ever logged. |
+
+Saving across a reconnect needs no change. When the stalled connection closes it saves the sheet's settled answers, and the
+new one saves the sheet again when the chat ends. 学习情况 counts only the latest check of a sheet (D18, worksheet id = photo
+hash), so the sheet counts once. A D64 that skipped answers already saved was tried and dropped: it made the latest check
+hold only the new answers, which hid the rest (J18 caught it).
 
 ## 4. Tests and evals
 

@@ -60,6 +60,7 @@ H2 sections in this order: `Sub-features`, `How to get to it (user POV)`, `Drivi
 - [J15 Help questions](./j15-help-records.md) keeps unanswered photos and typed help out of assessment history. Routes: `/check`, `/practice`, `/api/grade`, `/api/attempts`, `/api/summary`, `/api/practice`, `/api/explain`.
 - [J17 Video demos](./j17-video.md) keeps video off by default, turns 视频小演示 on in 设置, and offers the priced clip under a 检查作业 explanation and a 练一练 hint, posting only on a tap. Routes: `/parent/settings`, `/api/settings`, `/check`, `/practice`, `/api/video/status`, `/api/video`.
 - [J16 Knowledge worksheets](./j16-notebook.md) backfills long notes, corrects historical associations and generates a multi-topic worksheet. Routes: `/parent/knowledge`, `/parent/dashboard`, `/api/knowledge`, `/api/knowledge/link`, `/api/attempts`, `/practice`, `/api/practice`.
+- [J18 Talk: a silent chat says so and comes back](./j18-talk-stall.md) covers the 8 s watchdog after her line, the 喵老师没听到 notice, the reconnect about the same photo, and saving the sheet once across the reconnect. Routes: `/talk`, `/ws/voice`, `/api/grade`, `/api/attempts`.
 
 ## Not driven yet
 

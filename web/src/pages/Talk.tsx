@@ -43,7 +43,7 @@ export const Talk = () => {
     sendSheet(reply);
   };
   const step = photoNext(live ? chat.tools.photo?.callId ?? null : null, held);
-  const status = heldStatus(held) || toolStatus(chat.tools);
+  const status = chat.notice || heldStatus(held) || toolStatus(chat.tools); // R71: a stalled chat says so
 
   const lastTutor = [...chat.captions.lines].reverse().find((l) => l.who === 'tutor')?.text;
   const { say } = tutor;
