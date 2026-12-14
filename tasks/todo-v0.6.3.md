@@ -9,3 +9,5 @@
   - Done: all red on 0.6.2 (spoken.ts missing, digits reached the model), green after.
 - [ ] **T91 Verify and release 0.6.3.** `npm run verify` on the committed tree; version, CHANGELOG, release note, PR.
   - Done: version 0.6.3, CHANGELOG, `docs/qa/release-0.6.3.md`.
+  - Done: `npm run verify` PASS on 391e794 (`qa/runs/20261214-120703-391e794/report.md`): checks, typecheck, tests, mutate, build, e2e.
+  - Open: the parent merges the PR, restarts the family server and runs the live 聊一聊 smoke test (release note).
