@@ -7,7 +7,7 @@
 //   + reset (a new photo started a new conversation: clear the captions and panels).
 import { z } from 'zod';
 import type { UsageRow } from '../usage/ledger';
-import type { VoiceEvents, VoiceProvider, VoiceSession } from './types';
+import type { VoiceEvents, VoiceLog, VoiceProvider, VoiceSession } from './types';
 import { personaFor, type PersonaInput } from './persona';
 import { voiceRow } from './usage';
 import { spokenDeep, spokenNumbers } from '@tutor/shared';
@@ -37,6 +37,7 @@ export type RelayDeps = {
   record: (r: UsageRow) => void; now: () => Date;
   tools?: Omit<ToolDeps, 'askBrowser' | 'show'>; // server side of the voice tools; without it no tools are declared
   toolTimeoutMs?: number; // how long the page may take to photograph the homework
+  log?: VoiceLog; // R71 (D63): the server log; ids and codes only
 };
 export type Relay = { onBinary: (b: Buffer) => void; onText: (t: string) => void; onClose: () => Promise<void> };
 
@@ -106,6 +107,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
       usage: (u) => d.record(voiceRow(u, { model: d.provider.model, purpose: 'voice', ref: sid(), now: d.now() })), // every session is billed
       error: (message) => json({ type: 'error', message }),
       closed: () => json({ type: 'closed' }),
+      log: (event, fields) => d.log?.(event, { sessionId: sid(), ...fields }), // every session, current or not
     };
   };
 
@@ -137,6 +139,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
       const s = await open(withSheet(persona, r.voice));
       if (closed) { void s.close(); return; }
       session = s;
+      d.log?.('voice session ready', { sessionId: s.sessionId(), photo: true });
       socket.sendJson({ type: 'ready', sessionId: s.sessionId() });
       s.say(spokenNumbers(r.opener));
     } catch (e) {
@@ -152,6 +155,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     socket.close();
     return NOOP;
   }
+  d.log?.('voice session ready', { sessionId: session.sessionId(), photo: false });
   socket.sendJson({ type: 'ready', sessionId: session.sessionId() });
   return {
     onBinary: (b) => session?.sendAudio(b),
@@ -162,6 +166,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     },
     onClose: async () => {
       closed = true;
+      d.log?.('voice session ended', { sessionId: session?.sessionId() });
       answerPending('closed');
       tools?.flush(); // homework confirmed in this conversation is saved now, as one check
       await session?.close();

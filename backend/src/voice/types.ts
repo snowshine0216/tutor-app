@@ -16,7 +16,10 @@ export type VoiceEvents = {
   usage: (u: VoiceUsage) => void;
   error: (message: string) => void;
   closed: () => void;
+  log: VoiceLog; // R71 (D63): session ids, codes and Doubao log ids for the server log, never what was said
 };
+
+export type VoiceLog = (event: string, fields?: Record<string, unknown>) => void;
 
 export type VoiceSession = {
   sendAudio: (pcm16k: Buffer) => void;

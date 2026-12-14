@@ -221,3 +221,23 @@ describe('v0.6.1 relay: one photo = one conversation (F6), her answer is not a c
     expect(f.raw.at(-1)).toMatchObject({ items: [{ call_id: 'x', content: [{ text: expect.stringContaining('not_a_request') }] }] });
   });
 });
+
+describe('R71 (I2): the relay logs each voice session by id, never what was said', () => {
+  it('logs ready (plain and photo) and the end with the session id; no transcript, reply or sheet in any field', async () => {
+    const f = fakeVoice(); const b = browser(); const lines: Array<{ event: string; fields: Record<string, unknown> }> = [];
+    const log = (event: string, fields: Record<string, unknown> = {}) => lines.push({ event, fields });
+    const tools = { practice: async () => { throw new Error('unused'); }, learner: () => summarize([], new Date()), save: () => undefined };
+    const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools, log });
+    f.emit().userText?.('我的秘密话', true); f.emit().botText?.('老师的回答', true);
+    r.onText(JSON.stringify({ type: 'sheet', reply: { ok: true, sheet: { worksheetId: 'w9', subject: 'math', title: '口算秘密', items: [{ question: '8+5=', student_answer: '13', read_confidence: 0.9, correct_answer: '13', is_correct: true, check: { kind: 'arith', expr: '8+5' } }] } } }));
+    await sleep(5);
+    f.emit().log?.('voice connected', { logid: 'L1', reconnect: 0 });
+    await r.onClose();
+    expect(lines.map((x) => x.event)).toEqual(['voice session ready', 'voice session ready', 'voice connected', 'voice session ended']);
+    expect(lines[0].fields).toEqual({ sessionId: 'fake-session', photo: false });
+    expect(lines[1].fields).toEqual({ sessionId: 'fake-session', photo: true });
+    expect(lines[2].fields).toEqual({ sessionId: 'fake-session', logid: 'L1', reconnect: 0 });
+    expect(JSON.stringify(lines)).not.toMatch(/秘密|老师的回答/);
+  });
+});
+

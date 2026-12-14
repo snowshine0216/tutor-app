@@ -82,6 +82,7 @@ export const seeduplexProvider = (cfg: { apiKey: string; url?: string; openTimeo
     const fail = (message: string) => {
       if (closing) return;
       closing = true;
+      on.log?.('voice failed', { message });
       pacer.stop();
       clearTimeout(timer);
       drop();
@@ -93,6 +94,7 @@ export const seeduplexProvider = (cfg: { apiKey: string; url?: string; openTimeo
       if (closing) return;
       if (reconnects >= MAX_RECONNECTS) return fail('voice connection lost');
       reconnects += 1;
+      on.log?.('voice reconnect', { attempt: reconnects });
       drop();
       try { await connect(); } catch (e) { fail((e as Error).message); }
     };
@@ -105,7 +107,12 @@ export const seeduplexProvider = (cfg: { apiKey: string; url?: string; openTimeo
         if (!opened) { opened = true; clearTimeout(timer); resolve(session); }
         return;
       }
-      if (ev.kind === 'error') return isServerError(errorCode(ev)) ? void reconnect() : fail(ev.message);
+      if (ev.kind === 'error') {
+        const code = errorCode(ev);
+        if (!isServerError(code)) return fail(ev.message);
+        on.log?.('voice server error', { code });
+        return void reconnect();
+      }
       if (REPLYING.has(ev.kind)) awaitingUsage = true;
       if (ev.kind === 'responseDone') { awaitingUsage = false; usageArrived(); }
       dispatch(ev, on);
@@ -117,10 +124,11 @@ export const seeduplexProvider = (cfg: { apiKey: string; url?: string; openTimeo
       const c = await connectSeeduplex({
         apiKey: cfg.apiKey, url: cfg.url,
         onEvent: (ev) => { if (mine === generation) onEvent(ev); }, // still current while closing: the late usage arrives then
-        onClose: () => { if (current() && opened) void reconnect(); },
+        onClose: (code) => { if (current() && opened) { on.log?.('voice upstream closed', { code }); void reconnect(); } },
       });
       if (!current()) return void c.close(500); // timed out or closed while the handshake was in flight
       conn = c;
+      on.log?.('voice connected', { logid: c.logId(), reconnect: reconnects });
       send(sessionCreate({ ...o, sessionId }));
     };
 

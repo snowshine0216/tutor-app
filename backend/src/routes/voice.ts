@@ -72,6 +72,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
       },
       provider, settings: { ...s, knowledge: teachingContext(deps.db, page?.lesson.subject, page?.lesson.sentence),
         reading: page ? readingFor(page) : undefined }, record: (r) => recordUsage(deps.db, r), now: () => new Date(), tools: page ? undefined : voiceTools(deps, s, video),
+      log: (event, fields) => req.log.info(fields ?? {}, event), // R71 (D63): the family server's terminal
     });
     // Messages that arrive while the session is opening wait for it, in order.
     socket.on('message', (data, isBinary) => {
