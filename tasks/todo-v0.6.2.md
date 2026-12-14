@@ -14,3 +14,5 @@
 - [x] **T86 Synthetic look-alikes s13–s15.** `make-set.py` cases with a drawn tick, 田字格 boxes and drawn lines; tags `tick`, `char-boxes`, `matching`.
   - Accept: `qa/src/evals/synthetic-set.test.ts` (deterministic bytes, valid truth, new kinds covered). Originals copied into `qa/evals/private/grading/` (ignored). Live recording waits for the parent.
 - [ ] **T87 Verify and release 0.6.2.** `npm run verify` on the committed tree; version, CHANGELOG, release note, PR.
+  - Done: `npm run verify` PASS on 989a7f2 (`qa/runs/20261214-112200-989a7f2/report.md`): 1811 tests, mutate, 17 journeys.
+  - Open: version, CHANGELOG, release note and PR wait for the parent's go-ahead (after the live check in HANDOFF).

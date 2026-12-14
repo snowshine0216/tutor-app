@@ -2,6 +2,15 @@
 
 ## Active work
 
+- **v0.6.2 (2026-12-14, fixes committed, not released).** Branch `snowshine0216/v0.6.2-choice-boxes-matching` from `main` @ ce549dd.
+  [Spec](docs/SPEC-v0.6.2.md) · [tasks](tasks/todo-v0.6.2.md). The parent's two 语文园地七 photos (G1–G3): a ticked pinyin choice
+  marked ✗, an unlettered 连一连 shown as 连线看不清, 田字格 boxes with shifted keys. Root causes from the family `grade_cache`
+  (read-only); ledger rows R64–R67. `npm run verify` PASS on 989a7f2 (`qa/runs/20261214-112200-989a7f2/report.md`).
+  Originals in the ignored `qa/evals/private/grading/`. Waiting for the parent:
+  1. Live recording of s13–s15 and a re-grade of the two photos (prompt rules D54/D56/D57 are unproven on Qwen until then):
+     `ALLOW_SPEND=1 npm run eval -- grading --mode live --models qwen --effort low --repeats 3 --budget 0.3` (≈ ¥0.15), then the
+     parent rebaselines.
+  2. T87 release: version 0.6.2, CHANGELOG, release note, PR to `main`, family-server restart.
 - **v0.6.1 (2026-12-13, release).** Branch `snowshine0216/v0.6.1-teach-options-photo` from `main` @ 6aa3d39.
   [Spec](docs/SPEC-v0.6.1.md) · [tasks](tasks/todo-v0.6.1.md). The parent's evening report F1–F7: HANDOFF merge rule, grading latency,
   Settings/Lab on the iPad, knowledge boxes taught first (拍照读题 and 聊一聊), every option explained after a miss, one photo = one
