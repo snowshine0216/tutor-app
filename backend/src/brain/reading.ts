@@ -16,7 +16,8 @@ const question = z.object({
   n: z.coerce.number().int().positive().optional().catch(undefined), sentence: line(400), meaning: line(160), prompt: line(100),
   keywords: z.array(z.object({ word: line(60), meaning: line(100) })).max(5).default([]),
   options: z.array(line(180)).max(30).default([]),
-  answer: z.preprocess((v) => (v === null || v === undefined ? '' : String(v)), z.string().trim().max(180)), check: check.default({ kind: 'none' }),
+  answer: z.preprocess((v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : ''), z.string().trim().max(180)).catch(''), // no key, never a failed read
+  check: check.default({ kind: 'none' }),
 }).refine(x => !/match the word|连线|连一连/i.test(x.sentence) || x.options.length > 0)
   .refine(x => /[？?！!。.]$/.test(x.prompt));
 // A one-question reply in the old flat shape (sentence at the top) is question 1.

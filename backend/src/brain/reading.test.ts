@@ -32,6 +32,10 @@ describe('parseLesson (D66: every question on the photo)', () => {
     expect(maths('5', { kind: 'arith', expr: '11÷2' })).toBe('');
     expect(maths('grandfather', { kind: 'none' })).toBe('grandfather');
   });
+  it('an odd answer key never sinks the read: too long or not text means no key', () => {
+    const l = parseLesson(reply({ questions: [q(1, { answer: '长'.repeat(300) }), q(2, { answer: { x: 1 } })] }));
+    expect(l.questions.map((x) => x.answer)).toEqual(['', '']);
+  });
   it('a truncated question or an English page with no key words is unreadable (the call retries)', () => {
     expect(() => parseLesson(reply({ questions: [q(1), q(2, { prompt: '你觉得它大概是' })] }))).toThrow();
     expect(() => parseLesson(reply({ questions: [q(1, { keywords: [] })] }))).toThrow();
