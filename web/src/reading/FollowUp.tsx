@@ -14,7 +14,7 @@ const SaveWord = ({ text }: { text: string }) => {
   return word ? <Remember entry={{ subject: 'english', topic: word, note: '', state: 'unknown' }} /> : null;
 };
 
-export const FollowUp = ({ id }: { id: string }) => {
+export const FollowUp = ({ id, n }: { id: string; n?: number }) => {
   const tutor = useTutor();
   const chat = useVoiceChat({ onPlaying: tutor.talk, onConnecting: tutor.think, reading: id }, () => {});
   const [question, type] = useState('');
@@ -24,7 +24,7 @@ export const FollowUp = ({ id }: { id: string }) => {
   const ask = async () => {
     wait(true); fail('');
     try {
-      const { reply } = await askReading(id, question);
+      const { reply } = await askReading(id, question, n);
       append(h => [...h.slice(-5), { question, reply }]);
       type('');
     } catch (e) {

@@ -241,3 +241,17 @@ describe('R71 (I2): the relay logs each voice session by id, never what was said
   });
 });
 
+
+describe('D69 relay: a 拍照读题 session has its own tool kit', () => {
+  it('declares the kit tools only and answers the model with the kit result', async () => {
+    const f = fakeVoice(); const b = browser();
+    const kit = { specs: [{ name: 'check_answer', description: 'd', parameters: {} }], run: async (calls: readonly { callId: string }[]) => calls.map((c) => ({ callId: c.callId, output: { right: true } })) };
+    const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), kit });
+    expect(f.opened[0].tools?.map((t) => t.name)).toEqual(['check_answer']);
+    f.emit().toolCalls?.([{ callId: 'c1', name: 'check_answer', args: { n: 1, answer: 'grandfather' } }]);
+    await sleep(5);
+    expect(f.raw[0]).toMatchObject({ type: 'conversation.item.create', items: [{ call_id: 'c1', role: 'tool' }] });
+    expect(b.json).toContainEqual({ type: 'toolDone', names: ['check_answer'], callIds: ['c1'] });
+    await r.onClose();
+  });
+});

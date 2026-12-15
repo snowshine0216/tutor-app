@@ -40,6 +40,11 @@ test('J11 read a photo, go question by question, pause at words, ask by text or 
     await expect(page.locator('.question-card .original')).toHaveText(['Which one is a pet?']); // question 1 is gone
     await expect(page.locator('.bubble')).toContainText('Which one is a pet? cat. apple.');
     await expect(button('下一题')).toHaveCount(0); // the last question
+    const asked = page.waitForRequest(r => r.url().endsWith('/api/read/ask'));
+    await page.getByLabel('继续提问').fill('cat 对吗？');
+    await button('提问').click();
+    expect((await asked).postDataJSON()).toMatchObject({ n: 2, question: 'cat 对吗？' }); // D69: the question on screen
+    await expect(page.getByText(/对啦！cat 是宠物/)).toBeVisible(); // code checked it; the tutor explains
   });
   await step(page, info, 5, 'voice', async () => {
     const socket = page.waitForEvent('websocket');

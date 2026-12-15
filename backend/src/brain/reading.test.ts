@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseLesson, publicLesson, readPrompt } from './reading';
+import { askLesson, parseLesson, publicLesson, readPrompt, verdictRule } from './reading';
+import { fakeProvider } from './fake';
 
 const q = (n: number, more: object = {}) => ({
   n, sentence: `My father's father is my ___. (${n})`, options: ['sister', 'grandfather', 'uncle'],
@@ -57,5 +58,46 @@ describe('readPrompt (D66)', () => {
     expect(p).toContain('"kind":"arith"');
     expect(p).toContain('"第 2 题"');
     expect(p).not.toContain('未指定则读最清楚的第一道完整题');
+  });
+});
+
+describe('verdictRule (D69: how to explain a checked answer)', () => {
+  const options = ['sister', 'grandfather', 'uncle'];
+  it('right: praise and say why it fits', () => {
+    const r = verdictRule({ answer: 'grandfather', right: true, correct: 'grandfather' }, options, false);
+    expect(r).toMatch(/答对了[^\n]*为什么/);
+    expect(r).not.toContain('每个选项');
+  });
+  it('wrong: why hers does not fit, why the right one does, then every option', () => {
+    const r = verdictRule({ answer: 'uncle', right: false, correct: 'grandfather' }, options, false);
+    expect(r).toMatch(/“uncle”[^\n]*不对[^\n]*“grandfather”[^\n]*对/);
+    expect(r).toMatch(/每个选项[^\n]*sister \/ grandfather \/ uncle/);
+  });
+  it('an English question is explained in simple English, Chinese only when she does not understand', () => {
+    expect(verdictRule({ answer: 'uncle', right: false, correct: 'grandfather' }, options, true)).toMatch(/简单的英语[^\n]*听不懂[^\n]*中文/);
+  });
+});
+
+describe('askLesson (D69: the text follow-up checks her answer by code)', () => {
+  const keyed = { id: 'r1', ...parseLesson(reply({ questions: [q(1), q(2, { sentence: "This is my father's sister. She is my ___.", options: ['aunt', 'uncle', 'cousin'], answer: 'aunt' })] })) };
+  const ask = async (question: string, n?: number) => {
+    const provider = fakeProvider(['{"reply":"Yes! Shall we do the next one?"}']);
+    await askLesson({ provider, effort: 'off', now: () => new Date(), record: () => undefined }, { lesson: keyed, turns: [] }, question, '', n);
+    return provider.calls[0].prompt;
+  };
+  it('her answer gets the verdict from code, and the prompt never holds the answer key otherwise', async () => {
+    const p = await ask('Is that correct to select grandfather?', 1);
+    expect(p).toContain('代码已经核对');
+    expect(p).toContain('"right":true');
+    expect(await ask('uncle 对吗？', 2)).toMatch(/“uncle”[^\n]*不对[^\n]*“aunt”/);
+  });
+  it('a help question gets no verdict and no answer key', async () => {
+    const p = await ask('what does uncle mean?', 1);
+    expect(p).not.toContain('代码已经核对');
+    expect(p).not.toContain('"answer"');
+    expect(p).toMatch(/不要告诉她选哪一个/);
+  });
+  it('an English page is explained in simple English first', async () => {
+    expect(await ask('what does uncle mean?', 1)).toMatch(/英语题[^\n]*简单的英语[^\n]*听不懂[^\n]*中文/);
   });
 });

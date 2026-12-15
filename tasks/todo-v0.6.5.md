@@ -19,9 +19,13 @@
   - Done: `steps.test.ts` (7 tests) red before, green after. J11 now runs a 2-question `sheet-7`: open options, the bubble reads the question and
     options on the tap, 下一题 → only question 2 on screen, 想看哪一题 第2题 puts it first. The J11 screenshot caught question 1 left on screen
     (two siblings shared a React key); the new "question 1 is gone" check failed before the key fix. Feature file, README, feature map updated.
-- [ ] **T99 Text and voice check her answer (J2c, D69).** `askLesson`, `/api/read/ask`, reading tool `check_answer`, relay tool kit, persona.
+- [x] **T99 Text and voice check her answer (J2c, D69).** `askLesson`, `/api/read/ask`, reading tool `check_answer`, relay tool kit, persona.
   - Accept: the follow-up prompt holds the verdict when found (unit); `check_answer` right / wrong / no answer (unit); persona has no 不判分 in
     reading mode (unit); J11: typed "grandfather 对吗？" gets the verdict.
+  - Done: red before, green after: `verdictRule` and `askLesson` (6 in `reading.test.ts`), `readingKit` (4, new file), the relay kit test, the
+    persona D69 test, and two route tests (`learning.test.ts`, also red with the wiring removed). The relay runs a `ToolKit` when there are no Talk
+    tools. J11 types "cat 对吗？" on question 2: the request carries n 2 and the code-checked reply shows. Ledger R73, R74. No free replay covers
+    the reading or voice prompts; the live check in T101 does.
 - [ ] **T100 Voice follows the page and never goes silent unseen (J2b J2d, D70).** `FollowUp`, `useVoiceChat`, voice route `q`.
   - Accept: J11: voice opens with `q=2`; 下一题 while live sends `say`; the notice shows on a stall (unit or J18-style fake script).
 - [ ] **T101 Verify and release 0.6.5.** `npm run verify`, version, CHANGELOG, release note, PR. Live checks wait for the parent's budget.

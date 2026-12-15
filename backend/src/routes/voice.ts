@@ -17,6 +17,7 @@ import { startRelay } from '../voice/relay';
 import type { ToolDeps } from '../voice/tools/runner';
 import { makePractice } from '../brain/practice';
 import { publicLesson, type Conversation } from '../brain/reading';
+import { readingKit } from '../voice/tools/reading';
 import { teachingContext } from '../memory/knowledge';
 import { explainItems } from '../brain/explain';
 import { newId } from '../brain/call';
@@ -71,7 +72,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
         close: () => socket.close(),
       },
       provider, settings: { ...s, knowledge: teachingContext(deps.db, page?.lesson.subject, page?.lesson.questions.map((q) => q.sentence).join(' ')),
-        reading: page ? readingFor(page) : undefined }, record: (r) => recordUsage(deps.db, r), now: () => new Date(), tools: page ? undefined : voiceTools(deps, s, video),
+        reading: page ? readingFor(page) : undefined }, record: (r) => recordUsage(deps.db, r), now: () => new Date(), tools: page ? undefined : voiceTools(deps, s, video), kit: page ? readingKit(page.lesson) : undefined,
       log: (event, fields) => req.log.info(fields ?? {}, event), // R71 (D63): the family server's terminal
     });
     // Messages that arrive while the session is opening wait for it, in order.

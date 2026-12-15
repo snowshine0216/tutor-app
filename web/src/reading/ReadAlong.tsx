@@ -87,7 +87,7 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
         {next >= 0 && <button className="btn pri" onClick={() => go(next)}>下一题</button>}
       </div>
     </div>
-    <FollowUp id={lesson.id} />
+    <FollowUp id={lesson.id} n={current.n} />
     <div className="study-later">
       <strong>想再练一练吗？</strong>
       <p className="note">记下生词或题目，再点「生成练习单」。也可以在家长的知识库里复习。</p>

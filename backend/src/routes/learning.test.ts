@@ -93,7 +93,7 @@ it('retries an unfinished answer instead of displaying a fragment', async () => 
   await app.close(); db.close();
 });
 
-it('starts a voice follow-up with the same choices, prior text question and saved methods, without grading tools', async () => {
+it('starts a voice follow-up with the same choices, prior text question and saved methods; its only tool is check_answer (D69)', async () => {
   const { app, post, db, voice } = await setup([JSON.stringify(lesson), '{"reply":"试试画一条线好吗？"}']);
   await post('/api/knowledge', { subject: 'english', topic: 'Match', note: '用卡片配对', state: 'learned' });
   const { id } = (await post('/api/read', { image: 'photo' })).json();
@@ -104,8 +104,20 @@ it('starts a voice follow-up with the same choices, prior text question and save
     expect(session.instructions).toContain('h. toys you can build with');
     expect(session.instructions).toContain('可以用铅笔吗');
     expect(session.instructions).toContain('用卡片配对');
-    expect(session.tools).toBeUndefined();
+    expect(session.tools?.map((t) => t.name)).toEqual(['check_answer']); // no grading, practice or photo tools
+    expect(session.instructions).not.toContain('"answer"'); // the key stays on the server
   } finally { socket.terminate(); await app.close(); db.close(); }
+});
+
+it('D69: the text follow-up checks her answer for the question she is on', async () => {
+  const two = { subject: 'english', points: [], questions: [
+    { n: 1, sentence: "My father's father is my ___.", options: ['sister', 'grandfather', 'uncle'], keywords: [{ word: 'father', meaning: '爸爸' }], meaning: '爸爸的爸爸', prompt: '选哪个？', answer: 'grandfather' },
+    { n: 2, sentence: "My father's sister is my ___.", options: ['aunt', 'uncle'], keywords: [], meaning: '爸爸的姐妹', prompt: '选哪个？', answer: 'aunt' }] };
+  const { post, provider, app, db } = await setup([JSON.stringify(two), '{"reply":"Not quite. Do you understand?"}']);
+  const { id } = (await post('/api/read', { image: 'photo' })).json();
+  expect((await post('/api/read/ask', { id, n: 2, question: 'uncle 对吗？' })).statusCode).toBe(200);
+  expect(provider.calls[1].prompt).toMatch(/第 2 题[^\n]*代码已经核对[^\n]*"right":false/);
+  await app.close(); db.close();
 });
 
 it('F4 (R61): the knowledge boxes on the page come back as points, are asked for in the prompt, and are optional', async () => {
