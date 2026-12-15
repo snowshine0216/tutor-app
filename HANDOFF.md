@@ -2,6 +2,15 @@
 
 ## Active work
 
+- **v0.6.5 (2026-12-15, release prepared).** Branch `snowshine0216/v0.6.5-reading-next` from `main` @ c7fc654 (0.6.4 merged).
+  [Spec](docs/SPEC-v0.6.5.md) · [tasks](tasks/todo-v0.6.5.md) · [release note](docs/qa/release-0.6.5.md). Parent's report: a 语文 sub-question saved
+  under the wrong stem (R72, fixed in `groupSteps`), and 拍照读题 read only question 1, never read options, could not check her answer and went
+  silent (R73–R75). Now: every question with 下一题, options read on the tap, answers checked by code (text and the voice tool `check_answer`),
+  voice at the question on screen, the stall notice shown. Verify PASS on 591d7c1. Waiting for the parent:
+  1. The live read (about ¥0.10; guard G5 blocks the agent):
+     `! ALLOW_SPEND=1 npx tsx ~/Work/agent/tutor-v065/live-read.ts qa/runs/20261215-t96-live-read.json`, then compare with the release note.
+  2. The merge (the PR touches prompts, so `merge:safe` should refuse), the family server restart, the iPad smoke test in the release note.
+  3. Why the voice went silent is still unknown: if it happens again, the server's `voice …` lines go into R75.
 - **v0.6.4 (2026-12-14, release prepared).** Branch `snowshine0216/v0.6.4-voice-watchdog` from the 0.6.3 branch (a0f204e).
   [Spec](docs/SPEC-v0.6.4.md) · [tasks](tasks/todo-v0.6.4.md) · [release note](docs/qa/release-0.6.4.md). The parent's report: after a
   photo in 聊一聊, "yes go on" got no answer (R71). Three live runs (parent-approved) could not reproduce it on the server. So the

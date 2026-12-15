@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { homeworkAttempts } from './problems';
+import { homeworkAttempts, questionScore } from './problems';
 import type { GradedItem } from './types';
 
 const item = (student_answer: string, more: Partial<GradedItem> = {}): GradedItem => ({
@@ -29,4 +29,41 @@ it('help written into one step is excluded while another submitted step is retai
 it('retains a whitespace-only second step as unanswered in an otherwise answered problem', () => {
   const rows = attempts([item('5', { n: 1, part: '算式', is_correct: true }), item('   ', { n: 1, part: '答' })]);
   expect(rows[0].student).toContain('空着');
+});
+
+// R72 (J1, 2026-12-14): 2(1)–2(3) each have two blanks under one n. They were one problem, so 2(2)'s wrong 第五笔
+// was saved under 2(1)'s "我" stem, and 4(1)'s 时间 under 4(2)'s stem.
+const zh = (n: number, part: string, question: string, student_answer: string, correct_answer: string): GradedItem =>
+  ({ n, part, question, student_answer, correct_answer, is_correct: student_answer === correct_answer, check: { kind: 'none' } });
+const strokeSheet = [
+  zh(2, '(1)第一空', '“我”字共___笔，第五笔是___', '7', '7'),
+  zh(2, '(1)第二空', '“我”字共___笔，第五笔是___', '斜钩', '斜钩'),
+  zh(2, '(2)第一空', '“里”字共___笔，第五笔是___', '7', '7'),
+  zh(2, '(2)第二空', '“里”字共___笔，第五笔是___', '一', '竖（丨）'),
+  zh(4, '(1)第一空', '“明、晚、昨、春”都含有“日”字，意思都和___有关', 'shí间', '太阳'),
+  zh(4, '(2)第一空', '“妈、姐、妹”的偏旁都是___，含有这个偏旁的字意思都和___有关', '女', '女'),
+  zh(4, '(2)第二空', '“妈、姐、妹”的偏旁都是___，含有这个偏旁的字意思都和___有关', '女性', '女性'),
+];
+const chinese = (items: GradedItem[]) => homeworkAttempts({ worksheetId: 'strokes', subject: 'chinese', title: '第七单元', items });
+
+it('R72: each sub-question (1)(2) of one numbered question is its own problem, saved under its own stem', () => {
+  const wrong = chinese(strokeSheet).filter((a) => !a.right);
+  expect(wrong).toEqual([
+    expect.objectContaining({ question: '“里”字共___笔，第五笔是___', student: '(2)第二空：一', correct: '(2)第二空：竖（丨）' }),
+    expect.objectContaining({ question: '“明、晚、昨、春”都含有“日”字，意思都和___有关', student: 'shí间', correct: '太阳' }),
+  ]);
+  expect(chinese(strokeSheet)).toHaveLength(4);
+  expect(questionScore(strokeSheet)).toEqual({ right: 2, total: 4 });
+});
+it('R72: sub-questions under one shared heading still split by their (k) label', () => {
+  const heading = strokeSheet.slice(0, 4).map((it) => ({ ...it, question: '笔顺、笔画填一填' }));
+  expect(chinese(heading).map((a) => a.right)).toEqual([true, false]);
+});
+it('R72: a word problem whose steps share n and text stays one problem', () => {
+  const steps = [zh(1, '算式', '小明有16个苹果，吃了7个，还剩几个？', '16-7=9', '16-7=9'), zh(1, '答', '小明有16个苹果，吃了7个，还剩几个？', '9', '9')];
+  expect(questionScore(steps)).toEqual({ right: 1, total: 1 });
+});
+it('R72: unlabelled sub-questions split where a blank name repeats', () => {
+  const plain = strokeSheet.slice(0, 4).map((it) => ({ ...it, part: it.part?.replace(/^\(\d\)/, '') }));
+  expect(chinese(plain).map((a) => a.question)).toEqual(['“我”字共___笔，第五笔是___', '“里”字共___笔，第五笔是___']);
 });

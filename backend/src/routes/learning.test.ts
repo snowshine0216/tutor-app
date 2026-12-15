@@ -42,7 +42,9 @@ it('reads once, keeps printed choices and prior turns, and never records a help 
   const { post, provider, db, app } = await setup([JSON.stringify(lesson), '{"reply":"build 是搭建。你会搭什么？"}']);
   const result = await post('/api/read', { image: 'photo', focus: '第1题' });
   expect(result.statusCode).toBe(200);
-  expect(result.json()).toMatchObject(lesson);
+  const { subject, ...question } = lesson; // a flat one-question reply is question 1 (D66)
+  expect(result.json()).toMatchObject({ subject, questions: [{ n: 1, ...question }] });
+  expect(result.json().questions[0]).not.toHaveProperty('answer');
   const { id } = result.json();
   await post('/api/read/ask', { id, question: 'build 是什么意思？' });
   await post('/api/read/ask', { id, question: '再举个例子' });
@@ -66,7 +68,7 @@ it('rejects an English explanation without keywords or a readable question', asy
 it('retries a truncated matching lesson before showing it and reads the second option without solving', async () => {
   const { post, app, db, provider } = await setup([JSON.stringify({ ...lesson, options: [], prompt: '你觉得它大概是' }), JSON.stringify(lesson)]);
   const result = (await post('/api/read', { image: 'photo' })).json();
-  expect(result.options).toEqual(lesson.options);
+  expect(result.questions[0].options).toEqual(lesson.options);
   const turn = await post('/api/read/ask', { id: result.id, question: '右边第二个选项是什么？' });
   expect(turn.json().reply).toBe('c. not kind。你想先读哪个词？');
   expect(provider.calls).toHaveLength(2);
@@ -91,7 +93,7 @@ it('retries an unfinished answer instead of displaying a fragment', async () => 
   await app.close(); db.close();
 });
 
-it('starts a voice follow-up with the same choices, prior text question and saved methods, without grading tools', async () => {
+it('starts a voice follow-up with the same choices, prior text question and saved methods; its only tool is check_answer (D69)', async () => {
   const { app, post, db, voice } = await setup([JSON.stringify(lesson), '{"reply":"试试画一条线好吗？"}']);
   await post('/api/knowledge', { subject: 'english', topic: 'Match', note: '用卡片配对', state: 'learned' });
   const { id } = (await post('/api/read', { image: 'photo' })).json();
@@ -102,8 +104,20 @@ it('starts a voice follow-up with the same choices, prior text question and save
     expect(session.instructions).toContain('h. toys you can build with');
     expect(session.instructions).toContain('可以用铅笔吗');
     expect(session.instructions).toContain('用卡片配对');
-    expect(session.tools).toBeUndefined();
+    expect(session.tools?.map((t) => t.name)).toEqual(['check_answer']); // no grading, practice or photo tools
+    expect(session.instructions).not.toContain('"answer"'); // the key stays on the server
   } finally { socket.terminate(); await app.close(); db.close(); }
+});
+
+it('D69: the text follow-up checks her answer for the question she is on', async () => {
+  const two = { subject: 'english', points: [], questions: [
+    { n: 1, sentence: "My father's father is my ___.", options: ['sister', 'grandfather', 'uncle'], keywords: [{ word: 'father', meaning: '爸爸' }], meaning: '爸爸的爸爸', prompt: '选哪个？', answer: 'grandfather' },
+    { n: 2, sentence: "My father's sister is my ___.", options: ['aunt', 'uncle'], keywords: [], meaning: '爸爸的姐妹', prompt: '选哪个？', answer: 'aunt' }] };
+  const { post, provider, app, db } = await setup([JSON.stringify(two), '{"reply":"Not quite. Do you understand?"}']);
+  const { id } = (await post('/api/read', { image: 'photo' })).json();
+  expect((await post('/api/read/ask', { id, n: 2, question: 'uncle 对吗？' })).statusCode).toBe(200);
+  expect(provider.calls[1].prompt).toMatch(/第 2 题[^\n]*代码已经核对[^\n]*"right":false/);
+  await app.close(); db.close();
 });
 
 it('F4 (R61): the knowledge boxes on the page come back as points, are asked for in the prompt, and are optional', async () => {

@@ -133,4 +133,4 @@ export const setKnowledgeLink = (attemptId: string, knowledgeId: number, linked:
 export const saveKnowledge = (entry: Knowledge, suggested = false) => post<Entry>('/api/knowledge', { ...entry, suggested });
 export const readPhoto = (photo: import('./photo').Photo, focus: string) =>
   post<Lesson>('/api/read', { image: photo.base64, mime: photo.mime, focus });
-export const askReading = (id: string, question: string) => post<{ reply: string }>('/api/read/ask', { id, question });
+export const askReading = (id: string, question: string, n?: number) => post<{ reply: string }>('/api/read/ask', { id, question, n }); // n: the question on screen (D69)

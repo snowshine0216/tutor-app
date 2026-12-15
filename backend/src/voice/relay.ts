@@ -8,12 +8,13 @@
 import { z } from 'zod';
 import type { UsageRow } from '../usage/ledger';
 import type { VoiceEvents, VoiceLog, VoiceProvider, VoiceSession } from './types';
+import type { ToolSpec } from './seeduplex/events';
 import { personaFor, type PersonaInput } from './persona';
 import { voiceRow } from './usage';
 import { spokenDeep, spokenNumbers } from '@tutor/shared';
 import { toolResults, type ToolCall } from './seeduplex/events';
 import { toolSpecsFor } from './tools/specs';
-import { makeTools, type ToolDeps } from './tools/runner';
+import { makeTools, type ToolDeps, type ToolOutput } from './tools/runner';
 
 const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('mute') }),
@@ -38,7 +39,9 @@ export type RelayDeps = {
   tools?: Omit<ToolDeps, 'askBrowser' | 'show'>; // server side of the voice tools; without it no tools are declared
   toolTimeoutMs?: number; // how long the page may take to photograph the homework
   log?: VoiceLog; // R71 (D63): the server log; ids and codes only
+  kit?: ToolKit; // D69: a 拍照读题 session's own tools (check_answer), used when there are no Talk tools
 };
+export type ToolKit = { specs: readonly ToolSpec[]; run: (calls: readonly ToolCall[]) => Promise<ToolOutput[]> };
 export type Relay = { onBinary: (b: Buffer) => void; onText: (t: string) => void; onClose: () => Promise<void> };
 
 type Pending = Map<string, (result: unknown) => void>;
@@ -48,7 +51,7 @@ const apply = (s: VoiceSession, m: Exclude<ClientMessage, { type: 'sheet' }>, pe
     case 'mute': return s.setMuted(true);
     case 'unmute': return s.setMuted(false);
     case 'interrupt': return s.interrupt();
-    case 'say': return s.say(m.text);
+    case 'say': return s.say(spokenNumbers(m.text)); // H2 (R70): the page's English line, numbers spelled
     case 'close': return void s.close();
     case 'toolResult': { const done = pending.get(m.callId); pending.delete(m.callId); return done?.(m.result); }
   }
@@ -83,11 +86,12 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     ...d.tools, askBrowser: browserAsker(pending, d.toolTimeoutMs ?? TOOL_TIMEOUT_MS), show: (m) => socket.sendJson(m), heard: () => heard,
   });
   const persona = personaFor(d.settings);
+  const runner: ToolKit | undefined = tools ? { specs: toolSpecsFor({ video: Boolean(d.tools?.video) }), run: tools.run } : d.kit;
 
   const onToolCalls = (calls: ToolCall[], g: number) => {
-    if (!tools || closed) return; // the page has left: no paid tool calls, no new photo wait
+    if (!runner || closed) return; // the page has left: no paid tool calls, no new photo wait
     calls.forEach((c) => socket.sendJson({ type: 'tool', name: c.name, callId: c.callId }));
-    void tools.run(calls).then((out) => {
+    void runner.run(calls).then((out) => {
       if (closed || g !== generation) return; // a newer photo replaced this session
       session?.sendRaw(toolResults(out));
       socket.sendJson({ type: 'toolDone', names: calls.map((c) => c.name), callIds: calls.map((c) => c.callId) });
@@ -115,7 +119,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     const g = ++generation;
     let s: VoiceSession | undefined;
     s = await d.provider.open(
-      { instructions, voice: d.settings.voice, speed: d.settings.speed, ...(tools ? { tools: toolSpecsFor({ video: Boolean(d.tools?.video) }) } : {}) },
+      { instructions, voice: d.settings.voice, speed: d.settings.speed, ...(runner ? { tools: runner.specs } : {}) },
       listeners(g, () => s?.sessionId()),
     );
     return s;

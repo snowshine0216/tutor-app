@@ -16,7 +16,8 @@ import type { VoiceProvider } from '../voice/types';
 import { startRelay } from '../voice/relay';
 import type { ToolDeps } from '../voice/tools/runner';
 import { makePractice } from '../brain/practice';
-import type { Conversation } from '../brain/reading';
+import { publicLesson, type Conversation } from '../brain/reading';
+import { readingKit } from '../voice/tools/reading';
 import { teachingContext } from '../memory/knowledge';
 import { explainItems } from '../brain/explain';
 import { newId } from '../brain/call';
@@ -48,7 +49,9 @@ export const voiceTools = (deps: AppDeps, s: Settings, video?: VideoService): Om
 });
 
 // H2 (R70): the 拍照读题 page for the voice model, numbers in its English text spelled ("8 cards" → "eight cards").
-export const readingFor = (page: Conversation): string => JSON.stringify(spokenDeep(page));
+// D66: no answer key. D70: at = the question on screen when the chat opened.
+export const readingFor = (page: Conversation, at?: number): string =>
+  JSON.stringify(spokenDeep({ ...page, lesson: publicLesson(page.lesson), ...(at ? { at } : {}) }));
 
 export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: string) => Conversation | undefined, video?: VideoService) => {
   app.get('/ws/voice', { websocket: true }, (socket, req) => {
@@ -57,7 +60,8 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
       socket.send(JSON.stringify({ type: 'error', code: 'provider_unavailable', missing: provider.missing }));
       return socket.close();
     }
-    const { reading } = req.query as { reading?: string };
+    const { reading, q } = req.query as { reading?: string; q?: string };
+    const at = Number(q) > 0 ? Math.floor(Number(q)) : undefined;
     const page = reading ? lookup(reading) : undefined;
     if (reading && !page) {
       socket.send(JSON.stringify({ type: 'error', message: '请点“重新识别”再提问。' }));
@@ -70,8 +74,8 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
         sendBinary: (b) => { if (socket.readyState === socket.OPEN) socket.send(b); },
         close: () => socket.close(),
       },
-      provider, settings: { ...s, knowledge: teachingContext(deps.db, page?.lesson.subject, page?.lesson.sentence),
-        reading: page ? readingFor(page) : undefined }, record: (r) => recordUsage(deps.db, r), now: () => new Date(), tools: page ? undefined : voiceTools(deps, s, video),
+      provider, settings: { ...s, knowledge: teachingContext(deps.db, page?.lesson.subject, page?.lesson.questions.map((q) => q.sentence).join(' ')),
+        reading: page ? readingFor(page, at) : undefined }, record: (r) => recordUsage(deps.db, r), now: () => new Date(), tools: page ? undefined : voiceTools(deps, s, video), kit: page ? readingKit(page.lesson) : undefined,
       log: (event, fields) => req.log.info(fields ?? {}, event), // R71 (D63): the family server's terminal
     });
     // Messages that arrive while the session is opening wait for it, in order.

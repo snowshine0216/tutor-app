@@ -1,10 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { voiceUrl, parseRelay } from './connection';
+import { voicePath, voiceUrl, parseRelay } from './connection';
 
 describe('voice connection helpers', () => {
   it('uses wss on https (iPad over Tailscale) and ws on http', () => {
     expect(voiceUrl({ protocol: 'https:', host: 'mac.ts.net' })).toBe('wss://mac.ts.net/ws/voice');
     expect(voiceUrl({ protocol: 'http:', host: 'localhost:5173' })).toBe('ws://localhost:5173/ws/voice');
+  });
+  it('D70: a 拍照读题 chat names its reading and the question on screen', () => {
+    expect(voicePath()).toBe('');
+    expect(voicePath('r 1')).toBe('?reading=r%201');
+    expect(voicePath('r1', 2)).toBe('?reading=r1&q=2');
   });
   it('parses relay JSON, null for junk', () => {
     expect(parseRelay('{"type":"ready","sessionId":"s"}')).toEqual({ type: 'ready', sessionId: 's' });

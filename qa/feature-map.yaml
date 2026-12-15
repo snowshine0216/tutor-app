@@ -247,14 +247,17 @@ journeys:
       - T57.AC3
   - id: J11
     title: Photo reading and 知识库
-    result: teaches the page's knowledge boxes first, then English keywords before the sentence, accepts a typed
-      question, opens voice with the same reading, retries the photo and generates practice from a saved word.
-      The video button stays hidden while 视频小演示 is off.
+    result: teaches the page's knowledge boxes first, then goes question by question (each read with its options,
+      下一题), English keywords before the sentence, accepts a typed question, opens voice with the same reading,
+      retries the photo and generates practice from a saved word. The video button stays hidden while 视频小演示 is
+      off.
     subFeatures:
       - j11-photo
+      - j11-questions
       - j11-points
       - j11-meaning
       - j11-follow-up
+      - j11-voice-question
       - j11-notebook
       - j11-teaching-context
       - j11-video
@@ -275,10 +278,11 @@ journeys:
       - 1 photo
       - 2 word
       - 3 sentence
-      - 4 voice
-      - 5 retry-phone
-      - 6 notebook
-      - 7 word-practice
+      - 4 next-question
+      - 5 voice
+      - 6 retry-phone
+      - 7 notebook
+      - 8 word-practice
     acIds: []
   - id: J12
     title: Selected mistakes

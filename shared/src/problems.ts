@@ -8,9 +8,21 @@ export type Problem = {
 };
 
 // Only steps marked with a part (算式 / 答) are grouped by n: two sections may both have a "1.".
+// R72: within one n, a new sub-question starts when the label ((1), (2) …) changes or a step name repeats (a second
+// 第一空), so 2(1) and 2(2) stay apart. Question text is not used: a 答 step often has its own short sentence.
 // Keeps first-seen order; no Map.groupBy (older iPad Safari).
+const LABEL = /^\s*[(（]\s*(\d+)\s*[)）]\s*/;
+type Open = { sub: string; names: string[]; k: number };
+const stepKeys = (items: readonly GradedItem[]): string[] => items.reduce<{ keys: string[]; open: Record<string, Open> }>((acc, it, i) => {
+  if (!it.part || it.n === undefined) return { ...acc, keys: [...acc.keys, `#${i}`] };
+  const [sub, name] = [it.part.match(LABEL)?.[1] ?? '', it.part.replace(LABEL, '')];
+  const prev = acc.open[it.n];
+  const fresh = !prev || prev.sub !== sub || prev.names.includes(name);
+  const cur = fresh ? { sub, names: [name], k: (prev?.k ?? -1) + 1 } : { ...prev, names: [...prev.names, name] };
+  return { keys: [...acc.keys, `n${it.n}.${cur.k}`], open: { ...acc.open, [it.n]: cur } };
+}, { keys: [], open: {} }).keys;
 const groupSteps = (items: readonly GradedItem[]): GradedItem[][] => {
-  const keys = items.map((it, i) => (it.part && it.n !== undefined ? `n${it.n}` : `#${i}`));
+  const keys = stepKeys(items);
   return [...new Set(keys)].map((k) => items.filter((_, i) => keys[i] === k));
 };
 
