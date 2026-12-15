@@ -9,8 +9,11 @@
   - Done: `reading.test.ts` (8 tests) red before, green after. The answer key stays on the server: `/api/read` and the voice page get
     `publicLesson` (unit, `learning.test.ts`, `voice.test.ts`). A flat one-question reply still parses as question 1, so `sheet-7` and J11 are
     unchanged; the page shows question 1 until T98. `npm test`, typecheck, J11 and J13 green.
-- [ ] **T97 `judgeReading` (J2c, D68).** `shared/src/reading-check.ts`.
+- [x] **T97 `answerIn` and `judgeReading` (J2c, D68).** `shared/src/reading-check.ts`.
   - Accept: grandfather vs grandmother, "dining room", a number, two options named → no answer, nothing named → no answer (unit).
+  - Done: 9 tests. Written before the module but first run after it, so three hand mutations stood in for red: dropping the
+    containment rule, the whole-word rule or the help-question rule each fails a test (the first two survived until the
+    "apple pie" and "I think on" cases were added).
 - [ ] **T98 The page goes question by question and reads options (J2a J2b, D67).** `web/src/reading/steps.ts`, `ReadAlong`.
   - Accept: steps per question and the next-question index (unit); J11: question 1's options read on the tap, 下一题 → question 2.
 - [ ] **T99 Text and voice check her answer (J2c, D69).** `askLesson`, `/api/read/ask`, reading tool `check_answer`, relay tool kit, persona.

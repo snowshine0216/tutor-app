@@ -13,3 +13,4 @@ export * from './practice-diversity';
 export * from './choice';
 export * from './match';
 export * from './spoken';
+export * from './reading-check';
