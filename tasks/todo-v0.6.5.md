@@ -38,10 +38,11 @@
     想看哪一题 use the label (unit); the card shows the label (J11). Then the full verify and a live read by the parent (about ¥0.01).
   - Done: 8 backend + 3 web tests and the J11 label step red before, green after. The persona and `check_answer` text say n is the position
     and label the paper's number; a not-marked answer gets "不要说对或错…怎么想". `npm run verify` PASS on c8424eb
-    (`qa/runs/20261215-041039-c8424eb/report.md`, 1,886 tests). Free replay `npm run eval -- grading` ran. Open: the parent's live re-read.
+    (`qa/runs/20261215-041039-c8424eb/report.md`, 1,886 tests). Free replay `npm run eval -- grading` ran. Live re-read by the parent PASS, ¥0.0094 (`qa/runs/20261215-t102-live-read.json`).
 - [ ] **T101 Verify and release 0.6.5.** `npm run verify`, version, CHANGELOG, release note, PR. Live checks wait for the parent's budget.
   - Done: review fix (an odd answer key no longer fails the read, test red first); version 0.6.5, CHANGELOG, `docs/qa/release-0.6.5.md`.
   - Done: `npm run verify` PASS on 591d7c1 (`qa/runs/20261215-012612-591d7c1/report.md`): checks, typecheck, 1,875 tests, mutate, build, e2e J1–J18.
   - Done: live read by the parent, ¥0.0088 (`qa/runs/20261215-t96-live-read.json`): English 5/5 keys right; 语文 sub-questions packed as
     options, one key per multi-blank question (4 → 时间, the teacher marked 太阳). Details in the release note; fix proposed as T102.
   - Open (parent): the merge, the family server restart, the iPad smoke test, one live voice "is grandfather right?".
+    Total live spend on 0.6.5: ¥0.0181 of the ¥0.10 budget.
