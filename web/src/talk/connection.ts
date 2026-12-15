@@ -6,6 +6,10 @@ export type RelayMessage = RelayEvent & { sessionId?: string; message?: string }
 export const voiceUrl = (loc: { protocol: string; host: string }) =>
   `${loc.protocol === 'https:' ? 'wss' : 'ws'}://${loc.host}/ws/voice`;
 
+// D70: a 拍照读题 chat names its reading and the question on screen.
+export const voicePath = (reading?: string, q?: number) =>
+  (reading ? `?reading=${encodeURIComponent(reading)}${q ? `&q=${q}` : ''}` : '');
+
 export const parseRelay = (text: string): RelayMessage | null => {
   try {
     const m = JSON.parse(text) as unknown;
@@ -16,8 +20,8 @@ export const parseRelay = (text: string): RelayMessage | null => {
 export type VoiceSocket = { send: (m: object) => void; sendAudio: (frame: Int16Array) => void; close: () => void };
 export type SocketHandlers = { message: (m: RelayMessage) => void; audio: (pcm: ArrayBuffer) => void; closed: () => void };
 
-export const openVoiceSocket = (h: SocketHandlers, reading?: string): VoiceSocket => {
-  const ws = new WebSocket(voiceUrl(location) + (reading ? '?reading=' + encodeURIComponent(reading) : ''));
+export const openVoiceSocket = (h: SocketHandlers, reading?: string, q?: number): VoiceSocket => {
+  const ws = new WebSocket(voiceUrl(location) + voicePath(reading, q));
   ws.binaryType = 'arraybuffer';
   ws.onmessage = (e) => {
     if (typeof e.data === 'string') { const m = parseRelay(e.data); if (m) h.message(m); }

@@ -17,7 +17,7 @@ type Io = {
 };
 const heard = (type: string): LastHeard => ({ type, at: Date.now() });
 const HIDDEN_GRACE_MS = 2 * 60_000;
-type Hooks = { reading?: string; onPlaying: (on: boolean) => void; onConnecting: (on: boolean) => void };
+type Hooks = { reading?: string; question?: number; onPlaying: (on: boolean) => void; onConnecting: (on: boolean) => void };
 
 const micError = (e: unknown) =>
   (e as Error)?.name === 'NotAllowedError' ? '需要允许使用麦克风哦（浏览器地址栏可以打开）。' : `麦克风打不开：${(e as Error)?.message ?? e}`;
@@ -75,7 +75,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
         if (!cur.ready) setError((prev) => prev || '连不上喵老师，过一会儿再试试。'); // never silently back to idle
         stop();
       },
-    }, hooksRef.current.reading);
+    }, hooksRef.current.reading, hooksRef.current.question); // a reconnect opens at the question on screen now
     cur.socket = socket;
   }, [onMessage, stop]);
 
@@ -126,6 +126,8 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     if (io.current) io.current.sheet = reply; // R71: sent again if the link is replaced
     io.current?.socket?.send({ type: 'sheet', reply });
   }, []);
+  // D70: the voice tutor reads this line (下一题 while the chat is live), so the page's speech never talks over it.
+  const say = useCallback((text: string) => io.current?.socket?.send({ type: 'say', text }), []);
   const interrupt = useCallback(() => { io.current?.player.flush(); io.current?.socket?.send({ type: 'interrupt' }); }, []);
 
   useEffect(() => stop, [stop]); // leaving the page ends the session (and its cost)
@@ -146,5 +148,5 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     };
   }, [stop]);
 
-  return { phase, error, notice, muted, bargeIn, captions, tools, start, stop, setMuted, interrupt, setBargeIn, photoTaken, answerTool, sendSheet };
+  return { phase, error, notice, muted, bargeIn, captions, tools, start, stop, setMuted, interrupt, setBargeIn, photoTaken, answerTool, sendSheet, say };
 };

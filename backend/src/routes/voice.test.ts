@@ -126,6 +126,8 @@ describe('readingFor (拍照读题 page for the voice model)', () => {
     const r = JSON.parse(readingFor(page as never));
     expect(r.lesson.questions[0].sentence).toBe('I have eight cards.');
     expect(r.lesson.questions[0]).not.toHaveProperty('answer'); // D66: the voice model never gets the key
+    expect(JSON.parse(readingFor(page as never, 1)).at).toBe(1); // D70: the question on screen
+    expect(JSON.parse(readingFor(page as never))).not.toHaveProperty('at');
     expect(r.turns[0].a).toBe('我有 8 张卡片');
   });
 });

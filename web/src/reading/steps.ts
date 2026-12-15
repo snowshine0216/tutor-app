@@ -42,3 +42,7 @@ const ended = (s: string) => (/[.?!。？！]$/.test(s) ? s : s + (/[A-Za-z]/.te
 
 /** What is read aloud when a question opens: the question, then every option in printed order. */
 export const spokenQuestion = (q: LessonQuestion): string => [q.sentence, ...q.options.map(ended)].join(' ');
+
+/** D70: what the voice tutor says on 下一题 while the chat is live: the question's number, then the question and its options. */
+export const voiceNext = (q: LessonQuestion, english: boolean): string =>
+  `${english ? `Question ${q.n}.` : `第 ${q.n} 题。`}${english ? ' ' : ''}${spokenQuestion(q)}`;

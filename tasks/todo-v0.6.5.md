@@ -26,6 +26,9 @@
     persona D69 test, and two route tests (`learning.test.ts`, also red with the wiring removed). The relay runs a `ToolKit` when there are no Talk
     tools. J11 types "cat 对吗？" on question 2: the request carries n 2 and the code-checked reply shows. Ledger R73, R74. No free replay covers
     the reading or voice prompts; the live check in T101 does.
-- [ ] **T100 Voice follows the page and never goes silent unseen (J2b J2d, D70).** `FollowUp`, `useVoiceChat`, voice route `q`.
+- [x] **T100 Voice follows the page and never goes silent unseen (J2b J2d, D70).** `FollowUp`, `useVoiceChat`, voice route `q`.
   - Accept: J11: voice opens with `q=2`; 下一题 while live sends `say`; the notice shows on a stall (unit or J18-style fake script).
+  - Done: red before, green after: `voicePath`, `voiceNext`, relay `say` spells numbers, `readingFor` `at`, persona `at`, `VoiceBar` notice (component
+    test, chosen over a second 8 s stall journey). The chat moved from `FollowUp` up to `ReadAlong`. J11: `q=2` in the socket URL; 下一题 while
+    live → the voice caption "Question one. Draw a line…", the bubble unchanged. J4, J5, J13, J18 still pass. Ledger R75.
 - [ ] **T101 Verify and release 0.6.5.** `npm run verify`, version, CHANGELOG, release note, PR. Live checks wait for the parent's budget.

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import type { Lesson, LessonQuestion } from '@tutor/shared';
 import { useTutor } from '../tutor';
+import { useVoiceChat } from '../talk/useVoiceChat';
 import { Remember } from './Remember';
 import { FollowUp } from './FollowUp';
 import { VideoHelp } from './VideoHelp';
-import { focusOrder, nextQuestion, questionOf, readSteps, spokenQuestion, type ReadStep } from './steps';
+import { focusOrder, nextQuestion, questionOf, readSteps, spokenQuestion, voiceNext, type ReadStep } from './steps';
 
 type Say = (text: string, en?: boolean) => void;
 
@@ -47,16 +48,21 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
   const { subject, questions } = lesson;
   const [steps] = useState(() => readSteps(lesson, focusOrder(lesson, focus)));
   const [index, move] = useState(0);
-  const { say } = useTutor();
+  const tutor = useTutor();
+  const { say } = tutor;
   const step = steps[index] ?? steps[steps.length - 1];
   const current = questions[questionOf(steps, index)];
+  const chat = useVoiceChat({ onPlaying: tutor.talk, onConnecting: tutor.think, reading: lesson.id, question: current.n }, () => {});
   const english = subject === 'english';
   const speak: Say = (text, en = false) => say(text, { speak: true, lang: en ? 'en' : 'zh' });
   // A tap that opens a question reads it and every option (D67); a fresh photo is not read by itself (iPad needs a tap).
+  // During a live voice chat the voice tutor reads it instead, so two voices never talk at once (D70).
   const go = (i: number) => {
     move(i);
     const s = steps[i];
-    if (s?.kind === 'question') speak(spokenQuestion(questions[s.q]), english);
+    if (s?.kind !== 'question') return;
+    if (chat.phase === 'live') chat.say(voiceNext(questions[s.q], english));
+    else speak(spokenQuestion(questions[s.q]), english);
   };
   const points = steps.filter((x) => x.kind === 'point').length;
   const words = step.kind === 'word' ? current.keywords : [];
@@ -87,7 +93,7 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
         {next >= 0 && <button className="btn pri" onClick={() => go(next)}>下一题</button>}
       </div>
     </div>
-    <FollowUp id={lesson.id} n={current.n} />
+    <FollowUp id={lesson.id} n={current.n} chat={chat} />
     <div className="study-later">
       <strong>想再练一练吗？</strong>
       <p className="note">记下生词或题目，再点「生成练习单」。也可以在家长的知识库里复习。</p>

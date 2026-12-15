@@ -49,7 +49,7 @@ test('J11 read a photo, go question by question, pause at words, ask by text or 
   await step(page, info, 5, 'voice', async () => {
     const socket = page.waitForEvent('websocket');
     await button('语音追问').click();
-    expect((await socket).url()).toContain('/ws/voice?reading=');
+    expect((await socket).url()).toMatch(/\/ws\/voice\?reading=[^&]+&q=2$/); // D70: opens at the question on screen
     await expect(page.getByText('我在听，你说吧。')).toBeVisible();
     await button('结束语音').click();
   });
@@ -59,7 +59,12 @@ test('J11 read a photo, go question by question, pause at words, ask by text or 
     await button('重新识别').click();
     await button('学会了，看题目').click();
     await expect(page.locator('.question-card .original')).toHaveText('Which one is a pet?'); // the question she asked for comes first
-    await button('下一题').click();
+    await button('语音追问').click();
+    await expect(page.getByText('我在听，你说吧。')).toBeVisible();
+    await button('下一题').click(); // D70: while the chat is live the voice tutor reads the next question, not the page
+    await expect(page.getByText(/Question one\. Draw a line from each word/)).toBeVisible();
+    await expect(page.locator('.bubble')).toContainText('Which one is a pet?');
+    await button('结束语音').click();
     await button('看关键词').click();
     await expect(page.getByText('画一条线')).toBeVisible();
     expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(390);

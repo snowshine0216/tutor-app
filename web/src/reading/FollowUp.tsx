@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { Turn } from '@tutor/shared';
 import { askReading, ApiError } from '../api';
-import { useVoiceChat } from '../talk/useVoiceChat';
+import type { useVoiceChat } from '../talk/useVoiceChat';
+import { VoiceBar } from './VoiceBar';
 import { useTutor } from '../tutor';
 import { Remember } from './Remember';
 import { readAloud } from '../voice/playback';
@@ -14,9 +15,9 @@ const SaveWord = ({ text }: { text: string }) => {
   return word ? <Remember entry={{ subject: 'english', topic: word, note: '', state: 'unknown' }} /> : null;
 };
 
-export const FollowUp = ({ id, n }: { id: string; n?: number }) => {
+// D70: the voice chat belongs to ReadAlong, so 下一题 can hand the next question to the voice tutor.
+export const FollowUp = ({ id, n, chat }: { id: string; n?: number; chat: ReturnType<typeof useVoiceChat> }) => {
   const tutor = useTutor();
-  const chat = useVoiceChat({ onPlaying: tutor.talk, onConnecting: tutor.think, reading: id }, () => {});
   const [question, type] = useState('');
   const [history, append] = useState<Turn[]>([]);
   const [busy, wait] = useState(false);
@@ -50,11 +51,7 @@ export const FollowUp = ({ id, n }: { id: string; n?: number }) => {
       <input value={question} disabled={busy} maxLength={300} aria-label="继续提问" placeholder="还有哪里不明白？" onChange={e => type(e.target.value)} />
       <button className="btn pri" disabled={busy || !question.trim()}>{busy ? '想一想…' : '提问'}</button>
       <button className="btn" type="button" disabled={busy} onClick={start}>语音追问</button>
-    </form> : <div className="row">
-      <span role="status">{chat.phase === 'live' ? '我在听，你说吧。' : '正在打开麦克风…'}</span>
-      <button className="btn sm" onClick={chat.interrupt}>老师停一下</button>
-      <button className="btn sm" onClick={chat.stop}>结束语音</button>
-    </div>}
+    </form> : <VoiceBar chat={chat} />}
     {(error || chat.error) && <p className="bad" role="alert">{error || chat.error}</p>}
   </section>;
 };

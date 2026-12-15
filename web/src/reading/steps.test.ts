@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Lesson, LessonQuestion } from '@tutor/shared';
-import { focusOrder, nextQuestion, questionOf, readSteps, spokenQuestion } from './steps';
+import { focusOrder, nextQuestion, questionOf, readSteps, spokenQuestion, voiceNext } from './steps';
 
 const q = (n: number, more: Partial<LessonQuestion> = {}): LessonQuestion => ({ n, sentence: `Question ${n}?`, meaning: '问你从哪里来', prompt: '你会怎么回答？',
   keywords: [{ word: 'from', meaning: '来自' }], options: [], ...more });
@@ -48,5 +48,12 @@ describe('spokenQuestion (D67)', () => {
     expect(spokenQuestion(q(1, { sentence: "My father's father is my ___.", options: ['sister', 'grandfather', 'uncle'] })))
       .toBe("My father's father is my ___. sister. grandfather. uncle.");
     expect(spokenQuestion(q(2, { sentence: '8 + 5 = ?' }))).toBe('8 + 5 = ?');
+  });
+});
+
+describe('voiceNext (D70: 下一题 while the voice chat is live)', () => {
+  it('names the question, then reads it with its options, in the page language', () => {
+    expect(voiceNext(q(2, { sentence: 'Which one is a pet?', options: ['cat', 'apple'] }), true)).toBe('Question 2. Which one is a pet? cat. apple.');
+    expect(voiceNext(q(4, { sentence: '“里”字共___笔' }), false)).toBe('第 4 题。“里”字共___笔');
   });
 });

@@ -255,3 +255,13 @@ describe('D69 relay: a 拍照读题 session has its own tool kit', () => {
     await r.onClose();
   });
 });
+
+describe('D70 relay: say', () => {
+  it('numbers in an English line the page asks the tutor to say are spelled (H2)', async () => {
+    const f = fakeVoice(); const b = browser();
+    const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date() });
+    r.onText(JSON.stringify({ type: 'say', text: 'Question 2. I have 8 cards.' }));
+    expect(f.said).toContain('Question two. I have eight cards.');
+    await r.onClose();
+  });
+});

@@ -51,7 +51,7 @@ const apply = (s: VoiceSession, m: Exclude<ClientMessage, { type: 'sheet' }>, pe
     case 'mute': return s.setMuted(true);
     case 'unmute': return s.setMuted(false);
     case 'interrupt': return s.interrupt();
-    case 'say': return s.say(m.text);
+    case 'say': return s.say(spokenNumbers(m.text)); // H2 (R70): the page's English line, numbers spelled
     case 'close': return void s.close();
     case 'toolResult': { const done = pending.get(m.callId); pending.delete(m.callId); return done?.(m.result); }
   }

@@ -14,6 +14,8 @@ The child opens a photo without starting a chat. Every complete question on the 
   ("cat 对吗？"), code checks it against the key the read kept on the server and the tutor explains: right → why; wrong → why hers does not fit,
   why the right one does, every option (D69). English questions are explained in simple English, Chinese once she does not understand. The voice
   session's only tool is `check_answer`. Help questions ("what does uncle mean?") are never judged.
+- `j11-voice-question` (D70) 语音追问 opens at the question on screen (`&q=n`). 下一题 while the chat is live hands the next question to the voice
+  tutor (`say`, numbers spelled) instead of the page's speech. A silent chat shows 喵老师没听到，再说一次好吗？ and reconnects (R71 watchdog, R75).
 - `j11-notebook` saves a word as 还不认识, persists 已学会 after reload and passes the topic to practice.
 - `j11-teaching-context` The tutor consults the learning records before explaining. Route tests check the teaching notes in the model context.
 - `j11-video` The optional demonstration button is hidden while the parent's 视频小演示 setting is off (J17 turns it on).
@@ -33,8 +35,9 @@ Run `npm run verify:e2e -- --grep 'J11 '` with the synthetic seed and injected m
 3. Open the sentence, ask “each 是什么意思？”. Check the reply and the save action.
 4. Tap 下一题: 第 2 / 2 题, only question 2 on screen, the bubble reads "Which one is a pet? cat. apple.", and no 下一题 on the last question.
    Type "cat 对吗？": the request carries n 2 and the code-checked reply (fixture `read-ask-checked.json`) shows.
-5. Start voice, check that the socket URL carries the reading ID and wait for 我在听，你说吧。 End voice.
-6. At 390 × 844 enter 第2题 and retry without picking a new file. Question 2 comes first; 下一题 → question 1's keyword. Verify the page width.
+5. Start voice on question 2, check that the socket URL carries the reading ID and `q=2`, and wait for 我在听，你说吧。 End voice.
+6. At 390 × 844 enter 第2题 and retry without picking a new file. Question 2 comes first. Start voice and tap 下一题: the voice caption reads
+   "Question one. Draw a line…" and the bubble keeps question 2 (no page speech). End voice; 看关键词 → question 1's keyword. Verify the page width.
 7. In 知识库 change the word from 还不认识 to 已学会. Reload to confirm persistence.
 8. Generate practice. Check the English focus `each · 每一个`, six printable questions and the phrase `Each child`.
 
