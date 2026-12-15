@@ -25,6 +25,10 @@ This release comes from the parent's report of 2026-12-15 (J1, J2). A 语文 sub
   question 4 was marked wrong against 时间. Fixed in T102 (D71, R76).
 - **T102 live re-check (needs the parent, about ¥0.01, cap ¥0.05):** the same command again. Check: English as before with kind
   choose and keys; 语文 7 questions labelled 1, 2(1), 2(2), 2(3), 3, 4(1), 4(2), every 语文 key empty (fill, match or many).
+  **Run 2026-12-15 by the parent, ¥0.0094 (`qa/runs/20261215-t102-live-read.json`): PASS.** English 5 × choose with keys grandfather,
+  aunt, bedroom, dining room, aunt (7.9 s). 语文 exactly as expected (9.9 s): 1 many, 2(1)–2(3) fill, 3 match, 4(1)–4(2) fill, no keys,
+  each sub-question led by its stem. Seen, not fixed: question 3's options hold both 连线 columns (5 characters + 5 radicals), read in
+  printed order and never marked.
 
 ## Before switching
 
