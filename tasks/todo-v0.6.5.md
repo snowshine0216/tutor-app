@@ -33,4 +33,5 @@
     live → the voice caption "Question one. Draw a line…", the bubble unchanged. J4, J5, J13, J18 still pass. Ledger R75.
 - [ ] **T101 Verify and release 0.6.5.** `npm run verify`, version, CHANGELOG, release note, PR. Live checks wait for the parent's budget.
   - Done: review fix (an odd answer key no longer fails the read, test red first); version 0.6.5, CHANGELOG, `docs/qa/release-0.6.5.md`.
+  - Done: `npm run verify` PASS on 591d7c1 (`qa/runs/20261215-012612-591d7c1/report.md`): checks, typecheck, 1,875 tests, mutate, build, e2e J1–J18.
   - Open (parent): the live read (guard G5 blocks the agent; command in the release note), the merge, the family server restart, the iPad smoke test.
