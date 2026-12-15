@@ -2,6 +2,22 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [0.6.5] - 2026-12-15
+
+### Fixed
+- 学习情况 saves each sub-question of a numbered question on its own. 语文 2(1)–2(3) used to be one record, so 2(2)'s wrong
+  第五笔 showed under 2(1)'s "我" stem (R72). Word problems (算式 + 答) still count as one.
+- 拍照读题 reads every complete question on the photo, not only the first. 下一题 is on screen whenever there is a next one, and
+  想看哪一题 puts a chosen question first (R74).
+- Opening a question reads it and every option aloud, English in English. The options are shown open (R74).
+- Asked "is grandfather right?", the tutor checks her answer by code and explains it, by text or by voice. Right: why it fits.
+  Wrong: why hers does not, why the right one does, then every option. English questions are explained in simple English,
+  and in Chinese once she says she does not understand (R73). Questions she asks ("what does uncle mean?") are never judged.
+- A silent 语音追问 now shows "喵老师没听到，再说一次好吗？" while it reconnects, like 聊一聊 (R75). The voice session starts
+  at the question on screen, and 下一题 during a voice chat is read by the voice tutor so two voices never overlap.
+
+See the [family upgrade and rollback guide](docs/qa/release-0.6.5.md).
+
 ## [0.6.4] - 2026-12-14
 
 ### Fixed

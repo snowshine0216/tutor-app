@@ -1,6 +1,6 @@
 # Spec: 喵老师 v0.6.5 — every sub-question saved under its own stem; 拍照读题 goes question by question and checks her answer
 
-Status: **J1 fixed (bug, T95). J2 waiting for the parent's approval (D66–D70).**
+Status: **Approved by the parent 2026-12-15 ("agree", live budget about ¥0.10). T95–T100 done; T101 release prepared.**
 Base: `main` @ c7fc654 (0.6.4 merged); branch `snowshine0216/v0.6.5-reading-next`. `docs/SPEC-v0.6.4.md` still applies.
 
 ## 1. Objective

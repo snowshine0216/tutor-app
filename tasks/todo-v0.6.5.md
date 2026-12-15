@@ -32,3 +32,5 @@
     test, chosen over a second 8 s stall journey). The chat moved from `FollowUp` up to `ReadAlong`. J11: `q=2` in the socket URL; 下一题 while
     live → the voice caption "Question one. Draw a line…", the bubble unchanged. J4, J5, J13, J18 still pass. Ledger R75.
 - [ ] **T101 Verify and release 0.6.5.** `npm run verify`, version, CHANGELOG, release note, PR. Live checks wait for the parent's budget.
+  - Done: review fix (an odd answer key no longer fails the read, test red first); version 0.6.5, CHANGELOG, `docs/qa/release-0.6.5.md`.
+  - Open (parent): the live read (guard G5 blocks the agent; command in the release note), the merge, the family server restart, the iPad smoke test.
