@@ -161,3 +161,53 @@ describe('seeduplexProvider', () => {
     await s.close();
   });
 });
+
+describe('R71 (I2): the voice session is logged by ids and codes, never by content', () => {
+  type Line = { event: string; fields: Record<string, unknown> };
+  const logger = () => { const lines: Line[] = []; return { lines, log: (event: string, fields: Record<string, unknown> = {}) => lines.push({ event, fields }) }; };
+  it('logs the connection with its Doubao log id, a 5xx with its code, and the reconnect', async () => {
+    const script: FakeScript = (ev, reply, socket, conn) => {
+      if (ev.type === 'session.create' && conn === 0) {
+        reply({ type: 'session.created', session: { id: 'sess-1' } });
+        setTimeout(() => { reply({ type: 'error', error: { code: '55000001', message: 'ServerError' } }); socket.close(); }, 10);
+        return;
+      }
+      defaultScript(ev, reply, socket, conn);
+    };
+    const f = await fake(script);
+    const l = logger();
+    const s = await seeduplexProvider({ apiKey: 'k', url: f.url }).open({ ...opts, muted: true }, { log: l.log });
+    await sleep(150);
+    expect(l.lines.map((x) => x.event)).toEqual(['voice connected', 'voice server error', 'voice reconnect', 'voice connected']);
+    expect(l.lines[0].fields).toEqual({ logid: 'fake-logid', reconnect: 0 });
+    expect(l.lines[1].fields).toEqual({ code: '55000001' });
+    expect(l.lines[2].fields).toEqual({ attempt: 1 });
+    await s.close();
+  });
+  it('logs a fatal error once, with its message', async () => {
+    const script: FakeScript = (ev, reply) => {
+      if (ev.type !== 'session.create') return;
+      reply({ type: 'session.created', session: { id: 'sess-1' } });
+      setTimeout(() => reply({ type: 'error', error: { code: '45000002', message: 'BadRequest' } }), 10);
+    };
+    const f = await fake(script);
+    const l = logger();
+    await seeduplexProvider({ apiKey: 'k', url: f.url }).open({ ...opts, muted: true }, { log: l.log });
+    await sleep(100);
+    const failed = l.lines.filter((x) => x.event === 'voice failed');
+    expect(failed).toHaveLength(1);
+    expect(String(failed[0].fields.message)).toMatch(/BadRequest/);
+  });
+  it('logs the upstream close code when Doubao drops the line', async () => {
+    const script: FakeScript = (ev, reply, socket, conn) => {
+      defaultScript(ev, reply, socket, conn);
+      if (ev.type === 'session.create' && conn === 0) setTimeout(() => socket.close(4001), 10);
+    };
+    const f = await fake(script);
+    const l = logger();
+    const s = await seeduplexProvider({ apiKey: 'k', url: f.url }).open({ ...opts, muted: true }, { log: l.log });
+    await sleep(150);
+    expect(l.lines).toContainEqual({ event: 'voice upstream closed', fields: { code: 4001 } });
+    await s.close();
+  });
+});

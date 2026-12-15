@@ -7,9 +7,15 @@ import { captionsReduce, EMPTY, type RelayEvent } from './captions';
 import { openVoiceSocket, type RelayMessage, type VoiceSocket } from './connection';
 import { shouldSend } from './gate';
 import { NO_TOOLS, toolsReduce, type ToolEvent } from './tools';
+import { STALL_NOTICE, stalled, type LastHeard } from './watchdog';
 
 export type Phase = 'idle' | 'connecting' | 'live';
-type Io = { ctx: AudioContext; player: Player; mic?: Mic; socket?: VoiceSocket; ready?: boolean };
+// last: the last thing the relay sent (R71 watchdog); sheet: the last photo's reply, sent again after a reconnect.
+type Io = {
+  ctx: AudioContext; player: Player; mic?: Mic; socket?: VoiceSocket; ready?: boolean;
+  last: LastHeard; sheet?: object; resend?: boolean;
+};
+const heard = (type: string): LastHeard => ({ type, at: Date.now() });
 const HIDDEN_GRACE_MS = 2 * 60_000;
 type Hooks = { reading?: string; onPlaying: (on: boolean) => void; onConnecting: (on: boolean) => void };
 
@@ -19,6 +25,7 @@ const micError = (e: unknown) =>
 export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [muted, setMutedState] = useState(false);
   const [bargeIn, setBargeIn] = useState(true);
   const [captions, dispatch] = useReducer(captionsReduce, EMPTY);
@@ -37,16 +44,56 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     if (!cur) return;
     cur.mic?.stop(); cur.player.flush(); cur.socket?.close(); void cur.ctx.close();
     hooksRef.current.onPlaying(false); hooksRef.current.onConnecting(false); meterRef.current(0);
-    setPhase('idle'); setMutedState(false); toolDispatch({ type: 'ended' });
+    setPhase('idle'); setMutedState(false); setNotice(''); toolDispatch({ type: 'ended' });
   }, []);
 
+  // After a reconnect (R71, D62): the photo on screen starts the new conversation, and a muted mic stays muted.
+  const resume = (cur: Io) => {
+    if (cur.resend && cur.sheet) cur.socket?.send({ type: 'sheet', reply: cur.sheet });
+    cur.resend = false;
+    if (gate.current.muted) cur.socket?.send({ type: 'mute' });
+  };
+
   const onMessage = useCallback((m: RelayMessage, cur: Io) => {
+    cur.last = heard(m.type);
     if (m.type === 'speechStarted' && gate.current.bargeIn) cur.player.flush();
     if (m.type === 'error') setError(m.message ?? '出错了');
-    if (m.type === 'ready') { cur.ready = true; hooksRef.current.onConnecting(false); setPhase('live'); }
+    if (m.type === 'ready') { cur.ready = true; resume(cur); hooksRef.current.onConnecting(false); setPhase('live'); }
+    if (m.type === 'userText') setNotice(''); // R71: "再说一次" stays until she speaks again
     dispatch(m as RelayEvent);
     toolDispatch(m as ToolEvent);
   }, []);
+
+  // Events of a socket that was replaced (R71 reconnect) or of an ended chat are ignored.
+  const connect = useCallback((cur: Io) => {
+    const mine = () => io.current === cur && cur.socket === socket;
+    const socket: VoiceSocket = openVoiceSocket({
+      message: (m) => { if (mine()) onMessage(m, cur); },
+      audio: (pcm) => { if (mine()) { cur.last = heard('audio'); cur.player.play(pcm); } },
+      closed: () => {
+        if (!mine()) return;
+        if (!cur.ready) setError((prev) => prev || '连不上喵老师，过一会儿再试试。'); // never silently back to idle
+        stop();
+      },
+    }, hooksRef.current.reading);
+    cur.socket = socket;
+  }, [onMessage, stop]);
+
+  // R71 (D62): a stalled link is replaced by a new one; the chat, mic and speaker stay.
+  const reconnect = useCallback((cur: Io) => {
+    const old = cur.socket;
+    setNotice(STALL_NOTICE);
+    cur.player.flush();
+    Object.assign(cur, { ready: false, resend: true, last: heard('reconnect') });
+    connect(cur);
+    old?.close();
+  }, [connect]);
+
+  useEffect(() => {
+    if (phase !== 'live') return undefined;
+    const t = setInterval(() => { const cur = io.current; if (cur?.ready && stalled(cur.last, Date.now())) reconnect(cur); }, 1000);
+    return () => clearInterval(t);
+  }, [phase, reconnect]);
 
   // Mic first (the permission prompt must not keep a paid voice session waiting), then the socket.
   const start = useCallback(() => {
@@ -55,24 +102,16 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     setPhase('connecting'); hooksRef.current.onConnecting(true);
     const ctx = new AudioContext(); // created inside the tap, so iPad Safari lets it play
     void ctx.resume();
-    const cur: Io = { ctx, player: makePlayer(ctx, (on) => hooksRef.current.onPlaying(on)) };
+    const cur: Io = { ctx, player: makePlayer(ctx, (on) => hooksRef.current.onPlaying(on)), last: heard('start') };
     io.current = cur;
     openMic(ctx, (f) => {
       if (shouldSend({ ...gate.current, playing: cur.player.playing() })) cur.socket?.sendAudio(f);
     }, meter).then((mic) => {
       if (io.current !== cur) { mic.stop(); return; }
       cur.mic = mic;
-      cur.socket = openVoiceSocket({
-        message: (m) => { if (io.current === cur) onMessage(m, cur); },
-        audio: (pcm) => { if (io.current === cur) cur.player.play(pcm); },
-        closed: () => {
-          if (io.current !== cur) return;
-          if (!cur.ready) setError((prev) => prev || '连不上喵老师，过一会儿再试试。'); // never silently back to idle
-          stop();
-        },
-      }, hooksRef.current.reading);
+      connect(cur);
     }).catch((e) => { if (io.current === cur) { setError(micError(e)); stop(); } });
-  }, [meter, onMessage, stop]);
+  }, [meter, connect, stop]);
 
   const setMuted = useCallback((on: boolean) => { setMutedState(on); io.current?.socket?.send({ type: on ? 'mute' : 'unmute' }); }, []);
   // The page's answer to a tool it runs (check_homework): the photo panel closes as soon as she picked a photo.
@@ -84,6 +123,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
   // F6 (D45): a photo graded during the chat starts a new conversation about it (the relay replies with reset).
   const sendSheet = useCallback((reply: object) => {
     toolDispatch({ type: 'photoSent' });
+    if (io.current) io.current.sheet = reply; // R71: sent again if the link is replaced
     io.current?.socket?.send({ type: 'sheet', reply });
   }, []);
   const interrupt = useCallback(() => { io.current?.player.flush(); io.current?.socket?.send({ type: 'interrupt' }); }, []);
@@ -106,5 +146,5 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     };
   }, [stop]);
 
-  return { phase, error, muted, bargeIn, captions, tools, start, stop, setMuted, interrupt, setBargeIn, photoTaken, answerTool, sendSheet };
+  return { phase, error, notice, muted, bargeIn, captions, tools, start, stop, setMuted, interrupt, setBargeIn, photoTaken, answerTool, sendSheet };
 };
