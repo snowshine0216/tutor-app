@@ -12,7 +12,7 @@ export const CHECK_ANSWER: ToolSpec = {
   parameters: {
     type: 'object', required: ['n', 'answer'],
     properties: {
-      n: { type: 'integer', description: '题号：lesson.questions 里的 n' },
+      n: { type: 'integer', description: '第几道：lesson.questions 里的 n，不是 label（纸上的题号）' },
       answer: { type: 'string', description: '她的答案：她说的那个选项、数字或词' },
     },
   },
@@ -22,7 +22,7 @@ const args = z.object({
   n: z.coerce.number().int().optional().catch(undefined),
   answer: z.union([z.string(), z.number()]).transform(String).catch(''),
 });
-const NOT_CHECKED = '这道题没有能核对的答案（或者没听清她的答案）。不要自己判断对错：请她再说一次答案，或者问问她是怎么想的。';
+const NOT_CHECKED = '这道题代码不核对（填空、连线、一题好几处要答），或者没听清她的答案。不要说对或错：问问她是怎么想的，按题目讲讲思路，请她自己再检查一遍；没听清就请她再说一次。'; // D71
 
 const checkAnswer = (lesson: KeyedLesson, raw: Record<string, unknown>) => {
   const a = args.parse(raw);

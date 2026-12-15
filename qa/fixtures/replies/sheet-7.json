@@ -11,6 +11,8 @@
     "questions": [
       {
         "n": 1,
+        "label": "1",
+        "kind": "match",
         "sentence": "Draw a line from each word to what it means.",
         "options": [
           "b. a fruit",
@@ -35,6 +37,8 @@
       },
       {
         "n": 2,
+        "label": "2(1)",
+        "kind": "choose",
         "sentence": "Which one is a pet?",
         "options": [
           "cat",

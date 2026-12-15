@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Lesson, LessonQuestion } from '@tutor/shared';
-import { focusOrder, nextQuestion, questionOf, readSteps, spokenQuestion, voiceNext } from './steps';
+import { focusOrder, labelOf, nextQuestion, questionOf, readSteps, spokenQuestion, voiceNext } from './steps';
 
 const q = (n: number, more: Partial<LessonQuestion> = {}): LessonQuestion => ({ n, sentence: `Question ${n}?`, meaning: '问你从哪里来', prompt: '你会怎么回答？',
   keywords: [{ word: 'from', meaning: '来自' }], options: [], ...more });
@@ -25,6 +25,13 @@ describe('readSteps (拍照读题 order)', () => {
     expect(focusOrder(three, '')).toEqual([0, 1, 2]);
     expect(focusOrder(three, '第 9 题')).toEqual([0, 1, 2]);
     expect(readSteps(three, focusOrder(three, '3'))[0]).toEqual({ kind: 'question', q: 2 });
+  });
+  it('D71: 想看哪一题 finds a sub-question by its paper label, or the first part of that number', () => {
+    const parts: Lesson = { ...lesson, questions: [q(1, { label: '1' }), q(2, { label: '2(1)' }), q(3, { label: '2(2)' }), q(4, { label: '3' })] };
+    expect(focusOrder(parts, '第2(2)题')[0]).toBe(2);
+    expect(focusOrder(parts, '2（2）')[0]).toBe(2);
+    expect(focusOrder(parts, '第 2 题')[0]).toBe(1);
+    expect(focusOrder(parts, '第 3 题')[0]).toBe(3);
   });
 });
 
@@ -55,5 +62,14 @@ describe('voiceNext (D70: 下一题 while the voice chat is live)', () => {
   it('names the question, then reads it with its options, in the page language', () => {
     expect(voiceNext(q(2, { sentence: 'Which one is a pet?', options: ['cat', 'apple'] }), true)).toBe('Question 2. Which one is a pet? cat. apple.');
     expect(voiceNext(q(4, { sentence: '“里”字共___笔' }), false)).toBe('第 4 题。“里”字共___笔');
+  });
+  it('D71: a sub-question is named by its paper label', () => {
+    expect(voiceNext(q(3, { label: '2(2)', sentence: '“里”字共___笔' }), false)).toBe('第 2 题第 2 小题。“里”字共___笔');
+    expect(voiceNext(q(3, { label: '2(2)', sentence: 'Which one?' }), true)).toBe('Question 2, part 2. Which one?');
+    expect(voiceNext(q(5, { label: '4', sentence: 'Which one?' }), true)).toBe('Question 4. Which one?');
+  });
+  it('D71: the label shown is the paper\'s, or the position when there is none', () => {
+    expect(labelOf(q(3, { label: '2(2)' }))).toBe('2(2)');
+    expect(labelOf(q(3))).toBe('3');
   });
 });

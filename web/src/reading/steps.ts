@@ -8,12 +8,23 @@ export type ReadStep =
   | { kind: 'word'; q: number; word: string; meaning: string }
   | { kind: 'meaning'; q: number };
 
-const firstNumber = (s: string) => Number(s.match(/\d+/)?.[0] ?? NaN);
+// D71: the paper's number ("3", "2(2)"); n is only the position.
+const norm = (label: string) => label.replace(/\s/g, '').replace(/（/g, '(').replace(/）/g, ')');
+export const labelOf = (q: LessonQuestion): string => q.label ?? String(q.n);
+const partOf = (label: string) => norm(label).match(/(\d+)\((\d+)\)/);
+
+const wanted = (l: Lesson, focus: string): number => {
+  const part = partOf(focus);
+  const exact = part ? l.questions.findIndex((q) => norm(labelOf(q)) === `${part[1]}(${part[2]})`) : -1;
+  if (exact >= 0) return exact;
+  const n = focus.match(/\d+/)?.[0];
+  return n ? l.questions.findIndex((q) => labelOf(q).match(/^\s*(\d+)/)?.[1] === n) : -1;
+};
 
 /** Question indexes, starting at the one she asked for (想看哪一题) and going round. */
 export const focusOrder = (l: Lesson, focus: string): number[] => {
   const all = l.questions.map((_, i) => i);
-  const at = l.questions.findIndex((q) => q.n === firstNumber(focus));
+  const at = wanted(l, focus);
   return at > 0 ? [...all.slice(at), ...all.slice(0, at)] : all;
 };
 
@@ -43,6 +54,12 @@ const ended = (s: string) => (/[.?!。？！]$/.test(s) ? s : s + (/[A-Za-z]/.te
 /** What is read aloud when a question opens: the question, then every option in printed order. */
 export const spokenQuestion = (q: LessonQuestion): string => [q.sentence, ...q.options.map(ended)].join(' ');
 
-/** D70: what the voice tutor says on 下一题 while the chat is live: the question's number, then the question and its options. */
+const spokenLabel = (label: string, english: boolean): string => {
+  const part = partOf(label);
+  if (part) return english ? `Question ${part[1]}, part ${part[2]}.` : `第 ${part[1]} 题第 ${part[2]} 小题。`;
+  return english ? `Question ${label}.` : `第 ${label} 题。`;
+};
+
+/** D70: what the voice tutor says on 下一题 while the chat is live: the question's paper number (D71), then the question and its options. */
 export const voiceNext = (q: LessonQuestion, english: boolean): string =>
-  `${english ? `Question ${q.n}.` : `第 ${q.n} 题。`}${english ? ' ' : ''}${spokenQuestion(q)}`;
+  `${spokenLabel(labelOf(q), english)}${english ? ' ' : ''}${spokenQuestion(q)}`;
