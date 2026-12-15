@@ -1,0 +1,18 @@
+# Tasks: v0.6.5 (spec `docs/SPEC-v0.6.5.md`)
+
+- [x] **T95 Each sub-question is its own record (J1, D65, R72).** `shared/src/problems.ts` `groupSteps`.
+  - Accept: 2(1)–2(3) and 4(1)–4(2) of the 语文 sheet give 4 records, the two wrong ones under their own stems; a shared heading still splits by (k);
+    unlabelled blanks split where a name repeats; a 算式 / 答 pair stays one problem, even when 答 has its own sentence (unit).
+  - Done: three R72 tests red on the old code, green after; the 算式 / 答 tests green both times. `npm test` and `npm run typecheck` green.
+- [ ] **T96 One read gives every question, with a calculator-checked answer (J2a, D66).** `backend/src/brain/reading.ts`, `shared` `Lesson`, fake brain.
+  - Accept: parse keeps up to 10 questions; an arith answer the model got wrong is replaced by `verify.ts` (unit); prompt test.
+- [ ] **T97 `judgeReading` (J2c, D68).** `shared/src/reading-check.ts`.
+  - Accept: grandfather vs grandmother, "dining room", a number, two options named → no answer, nothing named → no answer (unit).
+- [ ] **T98 The page goes question by question and reads options (J2a J2b, D67).** `web/src/reading/steps.ts`, `ReadAlong`.
+  - Accept: steps per question and the next-question index (unit); J11: question 1's options read on the tap, 下一题 → question 2.
+- [ ] **T99 Text and voice check her answer (J2c, D69).** `askLesson`, `/api/read/ask`, reading tool `check_answer`, relay tool kit, persona.
+  - Accept: the follow-up prompt holds the verdict when found (unit); `check_answer` right / wrong / no answer (unit); persona has no 不判分 in
+    reading mode (unit); J11: typed "grandfather 对吗？" gets the verdict.
+- [ ] **T100 Voice follows the page and never goes silent unseen (J2b J2d, D70).** `FollowUp`, `useVoiceChat`, voice route `q`.
+  - Accept: J11: voice opens with `q=2`; 下一题 while live sends `say`; the notice shows on a stall (unit or J18-style fake script).
+- [ ] **T101 Verify and release 0.6.5.** `npm run verify`, version, CHANGELOG, release note, PR. Live checks wait for the parent's budget.
