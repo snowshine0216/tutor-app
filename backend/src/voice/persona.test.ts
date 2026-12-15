@@ -61,6 +61,7 @@ describe('personaFor (voice instructions from Settings)', () => {
     expect(r).toMatch(/拍照读题[^\n]*答错[^\n]*正确答案[^\n]*每个选项/);
     expect(r).toMatch(/lesson\.questions[^\n]*每一道题/);
     expect(r).toMatch(/at[^\n]*屏幕上[^\n]*第 at 题/); // D70
+    expect(r).toMatch(/n 是第几道[^\n]*label 是纸上的题号[^\n]*2\(1\)[^\n]*第 2 题第 1 小题/); // D71
     expect(personaFor({ tutorName: '喵老师', childName: '小雨' })).not.toMatch(/check_answer/);
   });
   it('H1 (R69): asked to read a question or what it says, the tutor only reads it; tips only when she asks how', () => {

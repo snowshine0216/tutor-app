@@ -2,6 +2,10 @@
 
 ## Active work
 
+- **v0.6.6 (2026-12-15, release prepared).** Branch `snowshine0216/v0.6.6-sub-questions` from `main` @ ffc2f4c (0.6.5 merged as PR #11
+  before T102 was pushed). T102 (D71, R76): sub-questions are their own questions; only a choose-one or maths answer is marked.
+  [Release note](docs/qa/release-0.6.6.md). Live re-read PASS (¥0.0094). Waiting for the parent: the merge, the family server restart,
+  the iPad smoke test (both sheets).
 - **v0.6.5 (2026-12-15, release prepared).** Branch `snowshine0216/v0.6.5-reading-next` from `main` @ c7fc654 (0.6.4 merged).
   [Spec](docs/SPEC-v0.6.5.md) · [tasks](tasks/todo-v0.6.5.md) · [release note](docs/qa/release-0.6.5.md). Parent's report: a 语文 sub-question saved
   under the wrong stem (R72, fixed in `groupSteps`), and 拍照读题 read only question 1, never read options, could not check her answer and went

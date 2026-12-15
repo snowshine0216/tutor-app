@@ -8,9 +8,10 @@ export type Knowledge = {
 };
 export type Entry = Knowledge & { id: number; learnedOn: string; pitfalls: string; updated: number };
 
+// D71: n is the position (1…N); label is the paper's number ("3", "2(2)").
 // D66: one photo = every complete question on it. The page and the voice model get no answer key (KeyedLesson is server-only).
 export type LessonQuestion = {
-  n: number; sentence: string; keywords: { word: string; meaning: string }[];
+  n: number; label?: string; sentence: string; keywords: { word: string; meaning: string }[];
   meaning: string; prompt: string; options: string[];
 };
 export type Lesson = {

@@ -36,7 +36,7 @@ test('J11 read a photo, go question by question, pause at words, ask by text or 
   });
   await step(page, info, 4, 'next-question', async () => {
     await button('下一题').click();
-    await expect(page.getByText('第 2 / 2 题')).toBeVisible();
+    await expect(page.locator('.question-card h3 small')).toHaveText('第 2 / 2 题 · 纸上第 2(1) 题'); // D71: the paper's sub-question label
     await expect(page.locator('.question-card .original')).toHaveText(['Which one is a pet?']); // question 1 is gone
     await expect(page.locator('.bubble')).toContainText('Which one is a pet? cat. apple.');
     await expect(button('下一题')).toHaveCount(0); // the last question
