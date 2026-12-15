@@ -6,14 +6,16 @@ The child opens a photo without starting a chat. Every complete question on the 
 
 - `j11-photo` starts reading as soon as a photo is picked. 重新识别 reuses it; a question number in 想看哪一题 puts that question first.
 - `j11-questions` (D67) shows 第 k / N 题 with the question and every option open. A tap that opens a question reads it and all its options
-  aloud (English in English); 读题目和选项 reads them again. 下一题 is on every step of a question that has a next one.
+  aloud (English in English); 读题目和选项 reads them again. 下一题 is on every step of a question that has a next one. Each sub-question
+  (1)(2)(3) is its own question (D71): the card adds the paper's number ("第 2 / 2 题 · 纸上第 2(1) 题"), and 想看哪一题 accepts "2(2)".
 - `j11-points` (F4, R61) teaches the page's knowledge boxes (知识点总结, 解题方法提示) first, like a teacher: each box as printed, its
   explanation, 读原文 / 听讲解, then 学会了，看题目. Never skipped. The reading voice persona also teaches `points` first.
 - `j11-meaning` pauses at each keyword. The sentence appears after the child continues.
 - `j11-follow-up` offers typed questions and a voice session tied to this reading, about the question on screen. When she gives an answer
   ("cat 对吗？"), code checks it against the key the read kept on the server and the tutor explains: right → why; wrong → why hers does not fit,
   why the right one does, every option (D69). English questions are explained in simple English, Chinese once she does not understand. The voice
-  session's only tool is `check_answer`. Help questions ("what does uncle mean?") are never judged.
+  session's only tool is `check_answer`. Help questions ("what does uncle mean?") are never judged. Only a choose-one question or calculator
+  maths is marked (D71, R76): a fill-in, a 连线 or a several-part question is explained but never called right or wrong.
 - `j11-voice-question` (D70) 语音追问 opens at the question on screen (`&q=n`). 下一题 while the chat is live hands the next question to the voice
   tutor (`say`, numbers spelled) instead of the page's speech. A silent chat shows 喵老师没听到，再说一次好吗？ and reconnects (R71 watchdog, R75).
 - `j11-notebook` saves a word as 还不认识, persists 已学会 after reload and passes the topic to practice.
@@ -33,7 +35,7 @@ Run `npm run verify:e2e -- --grep 'J11 '` with the synthetic seed and injected m
    option `b. a fruit` and the bubble reading the question and both options. Tap 看关键词: 画一条线 appears before 整句的意思, and no video button is shown (视频小演示 is off).
 2. Save the second keyword, `each`. Check the 知识库 confirmation.
 3. Open the sentence, ask “each 是什么意思？”. Check the reply and the save action.
-4. Tap 下一题: 第 2 / 2 题, only question 2 on screen, the bubble reads "Which one is a pet? cat. apple.", and no 下一题 on the last question.
+4. Tap 下一题: 第 2 / 2 题 · 纸上第 2(1) 题, only question 2 on screen, the bubble reads "Which one is a pet? cat. apple.", and no 下一题 on the last question.
    Type "cat 对吗？": the request carries n 2 and the code-checked reply (fixture `read-ask-checked.json`) shows.
 5. Start voice on question 2, check that the socket URL carries the reading ID and `q=2`, and wait for 我在听，你说吧。 End voice.
 6. At 390 × 844 enter 第2题 and retry without picking a new file. Question 2 comes first. Start voice and tap 下一题: the voice caption reads

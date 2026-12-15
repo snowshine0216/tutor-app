@@ -4,17 +4,17 @@ import { fakeProvider } from './fake';
 
 const q = (n: number, more: object = {}) => ({
   n, sentence: `My father's father is my ___. (${n})`, options: ['sister', 'grandfather', 'uncle'],
-  keywords: [{ word: 'father', meaning: '爸爸' }], meaning: '爸爸的爸爸是谁？', prompt: '你选哪个？', answer: 'grandfather', ...more,
+  keywords: [{ word: 'father', meaning: '爸爸' }], meaning: '爸爸的爸爸是谁？', prompt: '你选哪个？', answer: 'grandfather', kind: 'choose', ...more,
 });
 const reply = (o: object) => JSON.stringify({ subject: 'english', points: [], ...o });
 
 describe('parseLesson (D66: every question on the photo)', () => {
   it('keeps every question in printed order with its number and answer key', () => {
-    const l = parseLesson(reply({ questions: [q(1), q(2, { answer: 'aunt' }), q(3)] }));
+    const l = parseLesson(reply({ questions: [q(1), q(2, { options: ['aunt', 'uncle'], answer: 'aunt' }), q(3)] }));
     expect(l.questions.map((x) => [x.n, x.answer])).toEqual([[1, 'grandfather'], [2, 'aunt'], [3, 'grandfather']]);
   });
-  it('keeps at most 10 questions', () => {
-    expect(parseLesson(reply({ questions: Array.from({ length: 12 }, (_, i) => q(i + 1)) })).questions).toHaveLength(10);
+  it('keeps at most 15 questions', () => {
+    expect(parseLesson(reply({ questions: Array.from({ length: 17 }, (_, i) => q(i + 1)) })).questions).toHaveLength(15);
   });
   it('numbers questions by position when the model leaves n out', () => {
     const { n: _a, ...one } = q(1); const { n: _b, ...two } = q(2);
@@ -43,7 +43,43 @@ describe('parseLesson (D66: every question on the photo)', () => {
   });
 });
 
+// The 2026-12-15 live read of the 语文 sheet, split the D71 way: a sub-question per question, the model's keys left in.
+const yuwen = (kinds: Partial<Record<string, string>> = {}) => JSON.stringify({ subject: 'chinese', points: [], questions: [
+  { n: 1, label: '1', sentence: '给加点字选择正确的读音，打“√”。', options: ['闪电(sǎn shǎn)', '小船(cuán chuán)'], answer: '闪电(sǎn shǎn)', kind: kinds.one ?? 'many' },
+  { n: 2, label: '2(1)', sentence: '填一填。(1)“我”字共___笔，第五笔是___。', answer: '7', kind: 'fill' },
+  { n: 2, label: '2(2)', sentence: '填一填。(2)“里”字共___笔，第五笔是___。', answer: '7 / 竖', kind: 'fill' },
+  { n: 3, label: '3', sentence: '把汉字和对应的偏旁连一连。', options: ['月', '女', '门'], answer: '门', kind: 'match' },
+  { n: 4, label: '4(1)', sentence: '填一填。(1)“明、晚、昨、春”都含有“日”字，意思都和___有关。', answer: '时间', kind: 'fill' },
+  { n: 4, sentence: '填一填。(2)“妈、姐、妹”的偏旁都是___。', answer: '女字旁' },
+].map((x) => ({ options: [], keywords: [], meaning: '这题在问什么', prompt: '你想先填哪个？', ...x })) });
+
+describe('R76 (D71): sub-questions are their own questions; only a choose-one or maths answer is kept', () => {
+  it('each sub-question is its own question with the paper label; n is the position', () => {
+    const l = parseLesson(yuwen());
+    expect(l.questions.map((x) => [x.n, x.label])).toEqual([[1, '1'], [2, '2(1)'], [3, '2(2)'], [4, '3'], [5, '4(1)'], [6, '4']]);
+  });
+  it('the label falls back to the position when the model gives neither label nor number', () => {
+    const { n: _n, ...one } = q(1);
+    expect(parseLesson(reply({ questions: [one] })).questions[0]).toMatchObject({ n: 1, label: '1' });
+  });
+  it('a fill-in, a 连线, a several-part question, a missing kind or a key off the options has no answer key', () => {
+    expect(parseLesson(yuwen()).questions.map((x) => x.answer)).toEqual(['', '', '', '', '', '']);
+    expect(parseLesson(yuwen({ one: 'choose' })).questions[0].answer).toBe('闪电(sǎn shǎn)');
+    expect(parseLesson(reply({ questions: [q(1, { answer: 'grandpa' })] })).questions[0].answer).toBe('');
+  });
+  it('a choose question keeps its key as the printed option; calculator maths keeps the calculator\'s whatever the kind', () => {
+    expect(parseLesson(reply({ questions: [q(1, { options: ['A. sister', 'B. grandfather'], answer: 'B' })] })).questions[0].answer).toBe('B. grandfather');
+    const sum = JSON.stringify({ subject: 'math', questions: [{ ...q(1), keywords: [], options: [], kind: 'fill', answer: '12', check: { kind: 'arith', expr: '8+5' } }] });
+    expect(parseLesson(sum).questions[0].answer).toBe('13');
+  });
+});
+
 describe('publicLesson (D66)', () => {
+  it('D71: the page gets the label but not the kind', () => {
+    const [first] = publicLesson({ id: 'r', ...parseLesson(yuwen()) }).questions;
+    expect(first).toHaveProperty('label', '1');
+    expect(first).not.toHaveProperty('kind');
+  });
   it('the page and the voice model never get the answer key', () => {
     const keyed = { id: 'x', ...parseLesson(reply({ questions: [q(1, { check: { kind: 'none' } })] })) };
     const shown = JSON.stringify(publicLesson(keyed));
@@ -62,6 +98,14 @@ describe('readPrompt (D66)', () => {
     expect(p).toContain('"kind":"arith"');
     expect(p).toContain('"第 2 题"');
     expect(p).not.toContain('未指定则读最清楚的第一道完整题');
+  });
+  it('D71: asks for each sub-question on its own with its paper label and a kind; a key only for choose', () => {
+    const p = readPrompt('', '');
+    expect(p).toMatch(/小题[^\n]*单独[^\n]*label[^\n]*2\(1\)/);
+    expect(p).toMatch(/kind[^\n]*choose[^\n]*match[^\n]*fill[^\n]*many/);
+    expect(p).toMatch(/answer[^\n]*choose[^\n]*选项[^\n]*其它[^\n]*空/);
+    expect(p).toContain('"label":"1"');
+    expect(p).toContain('最多15道');
   });
 });
 

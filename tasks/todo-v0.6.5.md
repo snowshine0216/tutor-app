@@ -31,6 +31,11 @@
   - Done: red before, green after: `voicePath`, `voiceNext`, relay `say` spells numbers, `readingFor` `at`, persona `at`, `VoiceBar` notice (component
     test, chosen over a second 8 s stall journey). The chat moved from `FollowUp` up to `ReadAlong`. J11: `q=2` in the socket URL; 下一题 while
     live → the voice caption "Question one. Draw a line…", the bubble unchanged. J4, J5, J13, J18 still pass. Ledger R75.
+- [ ] **T102 Sub-questions are their own questions; only a choose-one or maths answer is marked (J2e, D71, R76).** `backend/src/brain/reading.ts`,
+  `shared` `LessonQuestion.label`, `web/src/reading/steps.ts` and `ReadAlong.tsx`, persona, `check_answer` text, J11.
+  - Accept: a 语文-like reply gives one question per sub-question with labels and positions; a fill-in, 连线, many-part or off-option key is
+    dropped, maths keeps the calculator's (unit); voice "太阳" on 4(1) gives `checked: false` (unit, red on the old code); the voice line and
+    想看哪一题 use the label (unit); the card shows the label (J11). Then the full verify and a live read by the parent (about ¥0.01).
 - [ ] **T101 Verify and release 0.6.5.** `npm run verify`, version, CHANGELOG, release note, PR. Live checks wait for the parent's budget.
   - Done: review fix (an odd answer key no longer fails the read, test red first); version 0.6.5, CHANGELOG, `docs/qa/release-0.6.5.md`.
   - Done: `npm run verify` PASS on 591d7c1 (`qa/runs/20261215-012612-591d7c1/report.md`): checks, typecheck, 1,875 tests, mutate, build, e2e J1–J18.

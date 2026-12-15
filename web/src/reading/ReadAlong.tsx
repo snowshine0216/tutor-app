@@ -5,7 +5,7 @@ import { useVoiceChat } from '../talk/useVoiceChat';
 import { Remember } from './Remember';
 import { FollowUp } from './FollowUp';
 import { VideoHelp } from './VideoHelp';
-import { focusOrder, nextQuestion, questionOf, readSteps, spokenQuestion, voiceNext, type ReadStep } from './steps';
+import { focusOrder, labelOf, nextQuestion, questionOf, readSteps, spokenQuestion, voiceNext, type ReadStep } from './steps';
 
 type Say = (text: string, en?: boolean) => void;
 
@@ -20,11 +20,15 @@ const PointStep = ({ step, at, of, speak, english }: { step: Extract<ReadStep, {
   </div>
 </>;
 
+// D71: 第 k / N 题, plus the paper's number when it differs ("纸上第 2(1) 题").
+const position = (q: LessonQuestion, at: number, of: number) =>
+  `第 ${at} / ${of} 题${labelOf(q) === String(at) ? '' : ` · 纸上第 ${labelOf(q)} 题`}`;
+
 // D67: the question on screen, with every option open (not folded away).
 const QuestionCard = ({ q, at, of, subject, speak }: { q: LessonQuestion; at: number; of: number; subject: Lesson['subject']; speak: Say }) => {
   const english = subject === 'english';
   return <section className="question-card">
-    <h3>题目原文　<small>第 {at} / {of} 题</small></h3>
+    <h3>题目原文　<small>{position(q, at, of)}</small></h3>
     <p className="original" lang={english ? 'en' : undefined}>{q.sentence}</p>
     <button className="btn sm" onClick={() => speak(spokenQuestion(q), english)}>读题目和选项</button>
     {q.options.length > 0 && <div className="choices-read" aria-label="选项">

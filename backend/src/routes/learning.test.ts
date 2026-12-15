@@ -111,8 +111,8 @@ it('starts a voice follow-up with the same choices, prior text question and save
 
 it('D69: the text follow-up checks her answer for the question she is on', async () => {
   const two = { subject: 'english', points: [], questions: [
-    { n: 1, sentence: "My father's father is my ___.", options: ['sister', 'grandfather', 'uncle'], keywords: [{ word: 'father', meaning: '爸爸' }], meaning: '爸爸的爸爸', prompt: '选哪个？', answer: 'grandfather' },
-    { n: 2, sentence: "My father's sister is my ___.", options: ['aunt', 'uncle'], keywords: [], meaning: '爸爸的姐妹', prompt: '选哪个？', answer: 'aunt' }] };
+    { n: 1, sentence: "My father's father is my ___.", options: ['sister', 'grandfather', 'uncle'], keywords: [{ word: 'father', meaning: '爸爸' }], meaning: '爸爸的爸爸', prompt: '选哪个？', answer: 'grandfather', kind: 'choose' },
+    { n: 2, sentence: "My father's sister is my ___.", options: ['aunt', 'uncle'], keywords: [], meaning: '爸爸的姐妹', prompt: '选哪个？', answer: 'aunt', kind: 'choose' }] };
   const { post, provider, app, db } = await setup([JSON.stringify(two), '{"reply":"Not quite. Do you understand?"}']);
   const { id } = (await post('/api/read', { image: 'photo' })).json();
   expect((await post('/api/read/ask', { id, n: 2, question: 'uncle 对吗？' })).statusCode).toBe(200);
