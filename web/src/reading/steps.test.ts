@@ -1,17 +1,52 @@
 import { describe, it, expect } from 'vitest';
-import type { Lesson } from '@tutor/shared';
-import { readSteps } from './steps';
+import type { Lesson, LessonQuestion } from '@tutor/shared';
+import { focusOrder, nextQuestion, questionOf, readSteps, spokenQuestion } from './steps';
 
-const lesson: Lesson = { id: 'l', subject: 'english', questions: [{ n: 1, sentence: 'Where are you from?', meaning: '问你从哪里来', prompt: '你会怎么回答？',
-  keywords: [{ word: 'from', meaning: '来自' }], options: [] }] };
+const q = (n: number, more: Partial<LessonQuestion> = {}): LessonQuestion => ({ n, sentence: `Question ${n}?`, meaning: '问你从哪里来', prompt: '你会怎么回答？',
+  keywords: [{ word: 'from', meaning: '来自' }], options: [], ...more });
+const lesson: Lesson = { id: 'l', subject: 'english', questions: [q(1)] };
+const three: Lesson = { ...lesson, questions: [q(1), q(2, { keywords: [] }), q(3)] };
 
 describe('readSteps (拍照读题 order)', () => {
-  it('F4 (R61): the knowledge boxes come first, then the key words, then the whole sentence', () => {
+  it('F4 (R61): the knowledge boxes come first, then the question, its key words and the whole sentence', () => {
     const points = [{ text: '知识点总结 Where are you from? → I am from + 国家', explain: '用 I am from 回答' }];
-    expect(readSteps({ ...lesson, points }).map((s) => s.kind)).toEqual(['point', 'word', 'meaning']);
+    expect(readSteps({ ...lesson, points }).map((s) => s.kind)).toEqual(['point', 'question', 'word', 'meaning']);
     expect(readSteps({ ...lesson, points })[0]).toMatchObject({ kind: 'point', text: points[0].text, explain: points[0].explain });
   });
-  it('a page without boxes starts with the key words', () => {
-    expect(readSteps(lesson).map((s) => s.kind)).toEqual(['word', 'meaning']);
+  it('a page without boxes starts with the question', () => {
+    expect(readSteps(lesson).map((s) => s.kind)).toEqual(['question', 'word', 'meaning']);
+  });
+  it('D67: every question on the photo gets its own steps, in order', () => {
+    expect(readSteps(three).map((s) => s.kind === 'point' ? 'p' : `${s.kind}${s.q}`))
+      .toEqual(['question0', 'word0', 'meaning0', 'question1', 'meaning1', 'question2', 'word2', 'meaning2']);
+  });
+  it('D67: the question she asked for comes first, the rest follow round', () => {
+    expect(focusOrder(three, '第 2 题')).toEqual([1, 2, 0]);
+    expect(focusOrder(three, '')).toEqual([0, 1, 2]);
+    expect(focusOrder(three, '第 9 题')).toEqual([0, 1, 2]);
+    expect(readSteps(three, focusOrder(three, '3'))[0]).toEqual({ kind: 'question', q: 2 });
+  });
+});
+
+describe('nextQuestion (D67: 下一题)', () => {
+  const steps = readSteps({ ...three, points: [{ text: 'box', explain: 'e' }] });
+  it('from any step of a question, the next question; none after the last', () => {
+    expect(nextQuestion(steps, 0)).toBe(1);
+    expect(nextQuestion(steps, 2)).toBe(4);
+    expect(nextQuestion(steps, 4)).toBe(6);
+    expect(nextQuestion(steps, 7)).toBe(-1);
+    expect(nextQuestion(steps, 8)).toBe(-1);
+  });
+  it('the question shown for a step: a knowledge box shows the first one', () => {
+    expect(questionOf(steps, 0)).toBe(0);
+    expect(questionOf(steps, 5)).toBe(1);
+  });
+});
+
+describe('spokenQuestion (D67)', () => {
+  it('reads the question, then every option in printed order', () => {
+    expect(spokenQuestion(q(1, { sentence: "My father's father is my ___.", options: ['sister', 'grandfather', 'uncle'] })))
+      .toBe("My father's father is my ___. sister. grandfather. uncle.");
+    expect(spokenQuestion(q(2, { sentence: '8 + 5 = ?' }))).toBe('8 + 5 = ?');
   });
 });

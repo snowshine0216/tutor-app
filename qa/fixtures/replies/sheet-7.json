@@ -2,28 +2,57 @@
   "image": "sheet-7.png",
   "reply": {
     "subject": "english",
-    "sentence": "Draw a line from each word to what it means.",
-    "keywords": [
-      {
-        "word": "Draw a line",
-        "meaning": "画一条线"
-      },
-      {
-        "word": "each",
-        "meaning": "每一个"
-      }
-    ],
-    "meaning": "把每个单词和它的意思用线连起来。",
-    "prompt": "你想从哪个词开始呢？",
     "points": [
       {
         "text": "知识点总结 Draw a line: 连线，把左边和右边配起来。",
         "explain": "连线题就是把左边的词和右边它的意思用一条线连起来。"
       }
     ],
-    "options": [
-      "b. a fruit",
-      "a. a pet"
+    "questions": [
+      {
+        "n": 1,
+        "sentence": "Draw a line from each word to what it means.",
+        "options": [
+          "b. a fruit",
+          "a. a pet"
+        ],
+        "keywords": [
+          {
+            "word": "Draw a line",
+            "meaning": "画一条线"
+          },
+          {
+            "word": "each",
+            "meaning": "每一个"
+          }
+        ],
+        "meaning": "把每个单词和它的意思用线连起来。",
+        "prompt": "你想从哪个词开始呢？",
+        "answer": "",
+        "check": {
+          "kind": "none"
+        }
+      },
+      {
+        "n": 2,
+        "sentence": "Which one is a pet?",
+        "options": [
+          "cat",
+          "apple"
+        ],
+        "keywords": [
+          {
+            "word": "pet",
+            "meaning": "宠物"
+          }
+        ],
+        "meaning": "问哪一个是宠物。",
+        "prompt": "你觉得是哪一个？",
+        "answer": "cat",
+        "check": {
+          "kind": "none"
+        }
+      }
     ],
     "title": "Match the word",
     "items": [],

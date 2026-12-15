@@ -4,7 +4,7 @@ import { injectMic, MIC_LAUNCH } from './mic';
 
 test.use(MIC_LAUNCH);
 
-test('J11 read a photo, pause at words, ask by text or voice, review a saved word', async ({ page }, info) => {
+test('J11 read a photo, go question by question, pause at words, ask by text or voice, review a saved word', async ({ page }, info) => {
   const errors = consoleErrors(page);
   await injectMic(page);
   const button = (name: string) => page.getByRole('button', { name, exact: true });
@@ -14,6 +14,10 @@ test('J11 read a photo, pause at words, ask by text or voice, review a saved wor
     await expect(page.getByText('先学知识点', { exact: false })).toBeVisible(); // F4 (R61): the knowledge box comes first
     await expect(page.getByText('连线题就是把左边的词')).toBeVisible();
     await button('学会了，看题目').click();
+    await expect(page.getByText('第 1 / 2 题')).toBeVisible(); // D67: every question on the photo
+    await expect(button('b. a fruit')).toBeVisible(); // the options are open, not folded away
+    await expect(page.locator('.bubble')).toContainText('Draw a line from each word to what it means. b. a fruit. a. a pet.'); // read on the tap
+    await button('看关键词').click();
     await expect(page.getByText('画一条线')).toBeVisible();
     await expect(page.getByText('整句的意思')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /5 秒小演示/ })).toHaveCount(0); // 视频小演示 is off by default (B2)
@@ -29,25 +33,33 @@ test('J11 read a photo, pause at words, ask by text or voice, review a saved wor
     await button('提问').click();
     await expect(page.getByText(/each 是每一个/)).toBeVisible();
     await expect(button('记为生词 each')).toBeVisible();
-    await page.getByText('右边的选项', { exact: false }).click();
-    await expect(button('b. a fruit')).toBeVisible();
   });
-  await step(page, info, 4, 'voice', async () => {
+  await step(page, info, 4, 'next-question', async () => {
+    await button('下一题').click();
+    await expect(page.getByText('第 2 / 2 题')).toBeVisible();
+    await expect(page.locator('.question-card .original')).toHaveText(['Which one is a pet?']); // question 1 is gone
+    await expect(page.locator('.bubble')).toContainText('Which one is a pet? cat. apple.');
+    await expect(button('下一题')).toHaveCount(0); // the last question
+  });
+  await step(page, info, 5, 'voice', async () => {
     const socket = page.waitForEvent('websocket');
     await button('语音追问').click();
     expect((await socket).url()).toContain('/ws/voice?reading=');
     await expect(page.getByText('我在听，你说吧。')).toBeVisible();
     await button('结束语音').click();
   });
-  await step(page, info, 5, 'retry-phone', async () => {
+  await step(page, info, 6, 'retry-phone', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByLabel('想看哪一题？').fill('第1题');
+    await page.getByLabel('想看哪一题？').fill('第2题');
     await button('重新识别').click();
     await button('学会了，看题目').click();
+    await expect(page.locator('.question-card .original')).toHaveText('Which one is a pet?'); // the question she asked for comes first
+    await button('下一题').click();
+    await button('看关键词').click();
     await expect(page.getByText('画一条线')).toBeVisible();
     expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(390);
   });
-  await step(page, info, 6, 'notebook', async () => {
+  await step(page, info, 7, 'notebook', async () => {
     await page.getByRole('tab', { name: '家长' }).click();
     await page.getByRole('tab', { name: '知识库' }).click();
     const card = page.getByRole('article').filter({ hasText: 'each' });
@@ -57,7 +69,7 @@ test('J11 read a photo, pause at words, ask by text or voice, review a saved wor
     await page.reload();
     await expect(card).toContainText('已学会');
   });
-  await step(page, info, 7, 'word-practice', async () => {
+  await step(page, info, 8, 'word-practice', async () => {
     const making = page.waitForRequest(r => r.url().endsWith('/api/practice'));
     await page.getByRole('article').filter({ hasText: 'each' }).getByRole('button', { name: '生成练习单' }).click();
     expect((await making).postDataJSON()).toMatchObject({ subject: 'english', skill: 'each', focus: 'each · 每一个' });

@@ -37,7 +37,7 @@ export const Read = () => {
         {error && <p role="alert" className="bad">{error}</p>}
       </div>
       {busy && <p role="status">正在读题目和选项…</p>}
-      {lesson && <ReadAlong key={lesson.id} lesson={lesson} />}
+      {lesson && <ReadAlong key={lesson.id} lesson={lesson} focus={focus} />}
     </div>
   </section>;
 };

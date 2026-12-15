@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import type { Lesson } from '@tutor/shared';
+import type { Lesson, LessonQuestion } from '@tutor/shared';
 import { useTutor } from '../tutor';
 import { Remember } from './Remember';
 import { FollowUp } from './FollowUp';
 import { VideoHelp } from './VideoHelp';
-import { readSteps, type ReadStep } from './steps';
+import { focusOrder, nextQuestion, questionOf, readSteps, spokenQuestion, type ReadStep } from './steps';
 
 type Say = (text: string, en?: boolean) => void;
 
@@ -19,33 +19,56 @@ const PointStep = ({ step, at, of, speak, english }: { step: Extract<ReadStep, {
   </div>
 </>;
 
-export const ReadAlong = ({ lesson }: { lesson: Lesson }) => {
-  const { subject } = lesson;
-  const { sentence, keywords, meaning, options, prompt } = lesson.questions[0]; // T98 adds 下一题
-  const [index, move] = useState(0);
-  const { say } = useTutor();
-  const steps = readSteps(lesson);
-  const step = steps[index] ?? steps[steps.length - 1];
-  const points = steps.filter((x) => x.kind === 'point').length;
-  const words = keywords.length;
+// D67: the question on screen, with every option open (not folded away).
+const QuestionCard = ({ q, at, of, subject, speak }: { q: LessonQuestion; at: number; of: number; subject: Lesson['subject']; speak: Say }) => {
   const english = subject === 'english';
-  const speak: Say = (text, en = false) => say(text, { speak: true, lang: en ? 'en' : 'zh' });
-  const nextLabel = step.kind === 'point' ? (index + 1 === points ? '学会了，看题目' : '下一个知识点')
-    : index + 1 === points + words ? '听懂了，看整句' : '下一个词';
-  return <div className="read-along">
-    <h3>题目原文</h3>
-    <p className="original">{sentence}</p>
-    <button className="btn sm" onClick={() => speak(sentence, english)}>读原文</button>
-    {options.length > 0 && <details className="choices-read"><summary>右边的选项 · {options.length}</summary>
-      {options.map((option, i) => <div className="row" key={i}>
+  return <section className="question-card">
+    <h3>题目原文　<small>第 {at} / {of} 题</small></h3>
+    <p className="original" lang={english ? 'en' : undefined}>{q.sentence}</p>
+    <button className="btn sm" onClick={() => speak(spokenQuestion(q), english)}>读题目和选项</button>
+    {q.options.length > 0 && <div className="choices-read" aria-label="选项">
+      {q.options.map((option, i) => <div className="row" key={i}>
         <button className="btn sm" onClick={() => speak(option, english)}>{option}</button>
         <Remember entry={{ subject, topic: option.replace(/^[a-z][.)]\s*/i, ''), note: '', state: 'unknown' }} />
       </div>)}
-    </details>}
+    </div>}
+  </section>;
+};
+
+const forwardLabel = (step: ReadStep, after: ReadStep | undefined): string | null => {
+  if (!after) return null;
+  if (step.kind === 'point') return after.kind === 'point' ? '下一个知识点' : '学会了，看题目';
+  if (after.kind === 'question') return null; // the next question is 下一题
+  if (step.kind === 'question') return after.kind === 'word' ? '看关键词' : '看整句意思';
+  return after.kind === 'word' ? '下一个词' : '听懂了，看整句';
+};
+
+export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: string }) => {
+  const { subject, questions } = lesson;
+  const [steps] = useState(() => readSteps(lesson, focusOrder(lesson, focus)));
+  const [index, move] = useState(0);
+  const { say } = useTutor();
+  const step = steps[index] ?? steps[steps.length - 1];
+  const current = questions[questionOf(steps, index)];
+  const english = subject === 'english';
+  const speak: Say = (text, en = false) => say(text, { speak: true, lang: en ? 'en' : 'zh' });
+  // A tap that opens a question reads it and every option (D67); a fresh photo is not read by itself (iPad needs a tap).
+  const go = (i: number) => {
+    move(i);
+    const s = steps[i];
+    if (s?.kind === 'question') speak(spokenQuestion(questions[s.q]), english);
+  };
+  const points = steps.filter((x) => x.kind === 'point').length;
+  const words = step.kind === 'word' ? current.keywords : [];
+  const forward = forwardLabel(step, steps[index + 1]);
+  const next = step.kind === 'point' ? -1 : nextQuestion(steps, index);
+  return <div className="read-along">
+    <QuestionCard key={`q${current.n}`} q={current} at={questions.indexOf(current) + 1} of={questions.length} subject={subject} speak={speak} />
     <div className="read-step" aria-live="polite">
       {step.kind === 'point' && <PointStep step={step} at={index + 1} of={points} speak={speak} english={english} />}
+      {step.kind === 'question' && <p>{english ? 'What is your answer?' : '你的答案是什么？'}</p>}
       {step.kind === 'word' && <>
-        <small>关键词　{index - points + 1} / {words}</small>
+        <small>关键词　{words.findIndex((k) => k.word === step.word) + 1} / {words.length}</small>
         <h3>{step.word}</h3><p>{step.meaning}</p>
         <div className="row">
           <button className="btn sm" onClick={() => speak(step.word, english)}>听读音</button>
@@ -55,20 +78,21 @@ export const ReadAlong = ({ lesson }: { lesson: Lesson }) => {
       </>}
       {step.kind === 'meaning' && <>
         <h3>整句的意思</h3>
-        <p>{meaning}</p><p>{prompt}</p>
-        <button className="btn sm" onClick={() => speak(meaning + ' ' + prompt)}>听讲解</button>
+        <p>{current.meaning}</p><p>{current.prompt}</p>
+        <button className="btn sm" onClick={() => speak(current.meaning + ' ' + current.prompt)}>听讲解</button>
       </>}
       <div className="row">
         {index > 0 && <button className="btn" onClick={() => move(index - 1)}>上一步</button>}
-        {step.kind !== 'meaning' && <button className="btn pri" onClick={() => move(index + 1)}>{nextLabel}</button>}
+        {forward && <button className="btn pri" onClick={() => go(index + 1)}>{forward}</button>}
+        {next >= 0 && <button className="btn pri" onClick={() => go(next)}>下一题</button>}
       </div>
     </div>
     <FollowUp id={lesson.id} />
     <div className="study-later">
       <strong>想再练一练吗？</strong>
       <p className="note">记下生词或题目，再点「生成练习单」。也可以在家长的知识库里复习。</p>
-      <Remember entry={{ subject, topic: sentence, note: meaning, state: 'review' }} />
+      <Remember key={current.n} entry={{ subject, topic: current.sentence, note: current.meaning, state: 'review' }} />
     </div>
-    <VideoHelp topic={sentence} />
+    <VideoHelp key={`v${current.n}`} topic={current.sentence} />
   </div>;
 };

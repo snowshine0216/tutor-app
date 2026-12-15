@@ -14,8 +14,11 @@
   - Done: 9 tests. Written before the module but first run after it, so three hand mutations stood in for red: dropping the
     containment rule, the whole-word rule or the help-question rule each fails a test (the first two survived until the
     "apple pie" and "I think on" cases were added).
-- [ ] **T98 The page goes question by question and reads options (J2a J2b, D67).** `web/src/reading/steps.ts`, `ReadAlong`.
+- [x] **T98 The page goes question by question and reads options (J2a J2b, D67).** `web/src/reading/steps.ts`, `ReadAlong`.
   - Accept: steps per question and the next-question index (unit); J11: question 1's options read on the tap, 下一题 → question 2.
+  - Done: `steps.test.ts` (7 tests) red before, green after. J11 now runs a 2-question `sheet-7`: open options, the bubble reads the question and
+    options on the tap, 下一题 → only question 2 on screen, 想看哪一题 第2题 puts it first. The J11 screenshot caught question 1 left on screen
+    (two siblings shared a React key); the new "question 1 is gone" check failed before the key fix. Feature file, README, feature map updated.
 - [ ] **T99 Text and voice check her answer (J2c, D69).** `askLesson`, `/api/read/ask`, reading tool `check_answer`, relay tool kit, persona.
   - Accept: the follow-up prompt holds the verdict when found (unit); `check_answer` right / wrong / no answer (unit); persona has no 不判分 in
     reading mode (unit); J11: typed "grandfather 对吗？" gets the verdict.
