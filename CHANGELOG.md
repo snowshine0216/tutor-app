@@ -2,6 +2,16 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [0.6.6] - 2026-12-15
+
+### Fixed
+- In 拍照读题 each sub-question (1)(2)(3) is its own question, so 下一题 stops at 2(2); the card shows the paper's number
+  ("纸上第 2(1) 题") and the voice says "第 2 题第 2 小题". Only a choose-one answer or calculator maths is marked: a fill-in,
+  a 连线 or a several-part question is explained but never called right or wrong, so a teacher-right 太阳 is never marked
+  wrong against the model's 时间 (R76).
+
+See the [family upgrade and rollback guide](docs/qa/release-0.6.6.md).
+
 ## [0.6.5] - 2026-12-15
 
 ### Fixed
@@ -15,11 +25,6 @@ All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/
   and in Chinese once she says she does not understand (R73). Questions she asks ("what does uncle mean?") are never judged.
 - A silent 语音追问 now shows "喵老师没听到，再说一次好吗？" while it reconnects, like 聊一聊 (R75). The voice session starts
   at the question on screen, and 下一题 during a voice chat is read by the voice tutor so two voices never overlap.
-- In 拍照读题 each sub-question (1)(2)(3) is its own question, so 下一题 stops at 2(2); the card shows the paper's number
-  ("纸上第 2(1) 题") and the voice says "第 2 题第 2 小题". Only a choose-one answer or calculator maths is marked: a fill-in,
-  a 连线 or a several-part question is explained but never called right or wrong, so a teacher-right 太阳 is never marked
-  wrong against the model's 时间 (R76).
-
 See the [family upgrade and rollback guide](docs/qa/release-0.6.5.md).
 
 ## [0.6.4] - 2026-12-14
