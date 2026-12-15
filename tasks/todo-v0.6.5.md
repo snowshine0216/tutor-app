@@ -34,4 +34,6 @@
 - [ ] **T101 Verify and release 0.6.5.** `npm run verify`, version, CHANGELOG, release note, PR. Live checks wait for the parent's budget.
   - Done: review fix (an odd answer key no longer fails the read, test red first); version 0.6.5, CHANGELOG, `docs/qa/release-0.6.5.md`.
   - Done: `npm run verify` PASS on 591d7c1 (`qa/runs/20261215-012612-591d7c1/report.md`): checks, typecheck, 1,875 tests, mutate, build, e2e J1–J18.
-  - Open (parent): the live read (guard G5 blocks the agent; command in the release note), the merge, the family server restart, the iPad smoke test.
+  - Done: live read by the parent, ¥0.0088 (`qa/runs/20261215-t96-live-read.json`): English 5/5 keys right; 语文 sub-questions packed as
+    options, one key per multi-blank question (4 → 时间, the teacher marked 太阳). Details in the release note; fix proposed as T102.
+  - Open (parent): the merge, the family server restart, the iPad smoke test, one live voice "is grandfather right?".

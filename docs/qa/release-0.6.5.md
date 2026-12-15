@@ -16,6 +16,12 @@ This release comes from the parent's report of 2026-12-15 (J1, J2). A 语文 sub
   `! ALLOW_SPEND=1 npx tsx ~/Work/agent/tutor-v065/live-read.ts qa/runs/20261215-t96-live-read.json`
   It prints each question with its options and answer key. Check: 5 English questions with answers grandfather, aunt, bedroom,
   dining room, aunt; on the 语文 sheet, 2(1)–2(3) and 4(1)–4(2) appear and 2(2)'s answer is 7 / 竖.
+- **Live read, 2026-12-15 (qwen3.8-flash, ¥0.0088, `qa/runs/20261215-t96-live-read.json`):** English PASS: 5 questions, keys
+  grandfather, aunt, bedroom, dining room, aunt (7.2 s). 语文 PARTIAL (10.0 s): 4 questions; the sub-questions 2(1)–2(3) and
+  4(1)–4(2) are there, but packed as the options of questions 2 and 4, so 下一题 can't step to 2(2). Each multi-blank question
+  got one key for its first blank only (2 → 7, 4 → 时间, while the teacher marked 太阳). Code finds no answer in a free-text
+  reply to these (no option is named), so no wrong verdict follows; the tutor explains without checking. Fix proposed as T102.
+  Voice "is grandfather right?" is still not seen live.
 
 ## Before switching
 
