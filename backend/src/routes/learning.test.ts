@@ -42,7 +42,9 @@ it('reads once, keeps printed choices and prior turns, and never records a help 
   const { post, provider, db, app } = await setup([JSON.stringify(lesson), '{"reply":"build 是搭建。你会搭什么？"}']);
   const result = await post('/api/read', { image: 'photo', focus: '第1题' });
   expect(result.statusCode).toBe(200);
-  expect(result.json()).toMatchObject(lesson);
+  const { subject, ...question } = lesson; // a flat one-question reply is question 1 (D66)
+  expect(result.json()).toMatchObject({ subject, questions: [{ n: 1, ...question }] });
+  expect(result.json().questions[0]).not.toHaveProperty('answer');
   const { id } = result.json();
   await post('/api/read/ask', { id, question: 'build 是什么意思？' });
   await post('/api/read/ask', { id, question: '再举个例子' });
@@ -66,7 +68,7 @@ it('rejects an English explanation without keywords or a readable question', asy
 it('retries a truncated matching lesson before showing it and reads the second option without solving', async () => {
   const { post, app, db, provider } = await setup([JSON.stringify({ ...lesson, options: [], prompt: '你觉得它大概是' }), JSON.stringify(lesson)]);
   const result = (await post('/api/read', { image: 'photo' })).json();
-  expect(result.options).toEqual(lesson.options);
+  expect(result.questions[0].options).toEqual(lesson.options);
   const turn = await post('/api/read/ask', { id: result.id, question: '右边第二个选项是什么？' });
   expect(turn.json().reply).toBe('c. not kind。你想先读哪个词？');
   expect(provider.calls).toHaveLength(2);

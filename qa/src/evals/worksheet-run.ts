@@ -61,7 +61,7 @@ const meaning = await askLesson(deps('followup'), { lesson, turns: [{ question: 
 const failures = {
   vocabulary: /搭|建|造/.test(meaning.reply) && !/blocks|应该连/i.test(meaning.reply) && /[?？]/.test(meaning.reply) ? [] : ['hint or turn'],
   expressions: expressionFailures(math.items), endpoints: matchFailures(english.items),
-  choices: optionFailures(english.rightOptions ?? []), reading: optionFailures(lesson.options),
+  choices: optionFailures(english.rightOptions ?? []), reading: optionFailures(lesson.questions[0].options),
   followup: /\bh\b/i.test(reply) && reply.includes('toys you can build with') && !/blocks|积木|应该连/i.test(reply) && /[?？]/.test(reply) ? [] : ['missing option or turn'],
 };
 const report = { mode, failures, costCny: spent - start, totalCny: spent, model: provider?.model, reply };

@@ -122,9 +122,10 @@ describe('voiceTools video (review #1)', () => {
 
 describe('readingFor (拍照读题 page for the voice model)', () => {
   it('H2 (R70): spells the numbers inside the page\'s English text', () => {
-    const page = { lesson: { subject: 'english', sentence: 'I have 8 cards.' }, turns: [{ q: '这句什么意思', a: '我有 8 张卡片' }] };
+    const page = { lesson: { subject: 'english', questions: [{ n: 1, sentence: 'I have 8 cards.', answer: '8', check: { kind: 'none' } }] }, turns: [{ q: '这句什么意思', a: '我有 8 张卡片' }] };
     const r = JSON.parse(readingFor(page as never));
-    expect(r.lesson.sentence).toBe('I have eight cards.');
+    expect(r.lesson.questions[0].sentence).toBe('I have eight cards.');
+    expect(r.lesson.questions[0]).not.toHaveProperty('answer'); // D66: the voice model never gets the key
     expect(r.turns[0].a).toBe('我有 8 张卡片');
   });
 });

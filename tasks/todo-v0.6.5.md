@@ -4,8 +4,11 @@
   - Accept: 2(1)–2(3) and 4(1)–4(2) of the 语文 sheet give 4 records, the two wrong ones under their own stems; a shared heading still splits by (k);
     unlabelled blanks split where a name repeats; a 算式 / 答 pair stays one problem, even when 答 has its own sentence (unit).
   - Done: three R72 tests red on the old code, green after; the 算式 / 答 tests green both times. `npm test` and `npm run typecheck` green.
-- [ ] **T96 One read gives every question, with a calculator-checked answer (J2a, D66).** `backend/src/brain/reading.ts`, `shared` `Lesson`, fake brain.
+- [x] **T96 One read gives every question, with a calculator-checked answer (J2a, D66).** `backend/src/brain/reading.ts`, `shared` `Lesson`, fake brain.
   - Accept: parse keeps up to 10 questions; an arith answer the model got wrong is replaced by `verify.ts` (unit); prompt test.
+  - Done: `reading.test.ts` (8 tests) red before, green after. The answer key stays on the server: `/api/read` and the voice page get
+    `publicLesson` (unit, `learning.test.ts`, `voice.test.ts`). A flat one-question reply still parses as question 1, so `sheet-7` and J11 are
+    unchanged; the page shows question 1 until T98. `npm test`, typecheck, J11 and J13 green.
 - [ ] **T97 `judgeReading` (J2c, D68).** `shared/src/reading-check.ts`.
   - Accept: grandfather vs grandmother, "dining room", a number, two options named → no answer, nothing named → no answer (unit).
 - [ ] **T98 The page goes question by question and reads options (J2a J2b, D67).** `web/src/reading/steps.ts`, `ReadAlong`.

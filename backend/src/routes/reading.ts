@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { askLesson, readLesson, type Conversation } from '../brain/reading';
+import { askLesson, publicLesson, questionAt, readLesson, type Conversation } from '../brain/reading';
 import type { AppDeps } from '../deps';
 import { teachingContext } from '../memory/knowledge';
 import { brainDeps, unavailable } from './grade';
@@ -21,7 +21,7 @@ export const readingRoutes = (app: FastifyInstance, deps: AppDeps) => {
       const lesson = await readLesson(brainDeps(deps, 'grading'), { base64: image, mime }, focus, context);
       if (conversations.size >= 32) conversations.delete(conversations.keys().next().value!);
       conversations.set(lesson.id, { lesson, turns: [] });
-      return lesson;
+      return publicLesson(lesson); // D66: the answer key stays on the server
     } catch (e) { return unavailable(reply, e); }
   });
   app.post('/api/read/ask', async (req, reply) => {
@@ -29,7 +29,7 @@ export const readingRoutes = (app: FastifyInstance, deps: AppDeps) => {
       const { id, question } = followup.parse(req.body);
       const context = conversations.get(id);
       if (!context) return reply.code(404).send({ code: 'expired' });
-      const knowledge = teachingContext(deps.db, context.lesson.subject, context.lesson.sentence + question);
+      const knowledge = teachingContext(deps.db, context.lesson.subject, questionAt(context.lesson).sentence + question);
       const result = await askLesson(brainDeps(deps, 'grading'), context, question, knowledge);
       conversations.set(id, { ...context, turns: [...context.turns.slice(-5), { question, ...result }] });
       return result;

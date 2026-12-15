@@ -16,7 +16,7 @@ import type { VoiceProvider } from '../voice/types';
 import { startRelay } from '../voice/relay';
 import type { ToolDeps } from '../voice/tools/runner';
 import { makePractice } from '../brain/practice';
-import type { Conversation } from '../brain/reading';
+import { publicLesson, type Conversation } from '../brain/reading';
 import { teachingContext } from '../memory/knowledge';
 import { explainItems } from '../brain/explain';
 import { newId } from '../brain/call';
@@ -48,7 +48,7 @@ export const voiceTools = (deps: AppDeps, s: Settings, video?: VideoService): Om
 });
 
 // H2 (R70): the 拍照读题 page for the voice model, numbers in its English text spelled ("8 cards" → "eight cards").
-export const readingFor = (page: Conversation): string => JSON.stringify(spokenDeep(page));
+export const readingFor = (page: Conversation): string => JSON.stringify(spokenDeep({ ...page, lesson: publicLesson(page.lesson) })); // D66: no answer key
 
 export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: string) => Conversation | undefined, video?: VideoService) => {
   app.get('/ws/voice', { websocket: true }, (socket, req) => {
@@ -70,7 +70,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
         sendBinary: (b) => { if (socket.readyState === socket.OPEN) socket.send(b); },
         close: () => socket.close(),
       },
-      provider, settings: { ...s, knowledge: teachingContext(deps.db, page?.lesson.subject, page?.lesson.sentence),
+      provider, settings: { ...s, knowledge: teachingContext(deps.db, page?.lesson.subject, page?.lesson.questions.map((q) => q.sentence).join(' ')),
         reading: page ? readingFor(page) : undefined }, record: (r) => recordUsage(deps.db, r), now: () => new Date(), tools: page ? undefined : voiceTools(deps, s, video),
       log: (event, fields) => req.log.info(fields ?? {}, event), // R71 (D63): the family server's terminal
     });

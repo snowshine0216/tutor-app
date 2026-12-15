@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import type { Lesson } from '@tutor/shared';
 import { readSteps } from './steps';
 
-const lesson: Lesson = { id: 'l', subject: 'english', sentence: 'Where are you from?', meaning: '问你从哪里来', prompt: '你会怎么回答？',
-  keywords: [{ word: 'from', meaning: '来自' }], options: [] };
+const lesson: Lesson = { id: 'l', subject: 'english', questions: [{ n: 1, sentence: 'Where are you from?', meaning: '问你从哪里来', prompt: '你会怎么回答？',
+  keywords: [{ word: 'from', meaning: '来自' }], options: [] }] };
 
 describe('readSteps (拍照读题 order)', () => {
   it('F4 (R61): the knowledge boxes come first, then the key words, then the whole sentence', () => {

@@ -20,7 +20,8 @@ const PointStep = ({ step, at, of, speak, english }: { step: Extract<ReadStep, {
 </>;
 
 export const ReadAlong = ({ lesson }: { lesson: Lesson }) => {
-  const { sentence, keywords, meaning, options, subject, prompt } = lesson;
+  const { subject } = lesson;
+  const { sentence, keywords, meaning, options, prompt } = lesson.questions[0]; // T98 adds 下一题
   const [index, move] = useState(0);
   const { say } = useTutor();
   const steps = readSteps(lesson);

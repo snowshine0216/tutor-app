@@ -8,6 +8,6 @@ export type ReadStep =
 
 export const readSteps = (l: Lesson): ReadStep[] => [
   ...(l.points ?? []).map((p) => ({ kind: 'point' as const, ...p })),
-  ...l.keywords.map((k) => ({ kind: 'word' as const, ...k })),
+  ...l.questions[0].keywords.map((k) => ({ kind: 'word' as const, ...k })),
   { kind: 'meaning' },
 ];
