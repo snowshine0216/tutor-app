@@ -21,7 +21,10 @@ This release comes from the parent's report of 2026-12-15 (J1, J2). A 语文 sub
   4(1)–4(2) are there, but packed as the options of questions 2 and 4, so 下一题 can't step to 2(2). Each multi-blank question
   got one key for its first blank only (2 → 7, 4 → 时间, while the teacher marked 太阳). Code finds no answer in a free-text
   reply to these (no option is named), so no wrong verdict follows; the tutor explains without checking. Fix proposed as T102.
-  Voice "is grandfather right?" is still not seen live.
+  Voice "is grandfather right?" is still not seen live. Review found the voice path did call it: `check_answer` with "太阳" on
+  question 4 was marked wrong against 时间. Fixed in T102 (D71, R76).
+- **T102 live re-check (needs the parent, about ¥0.01, cap ¥0.05):** the same command again. Check: English as before with kind
+  choose and keys; 语文 7 questions labelled 1, 2(1), 2(2), 2(3), 3, 4(1), 4(2), every 语文 key empty (fill, match or many).
 
 ## Before switching
 
