@@ -281,3 +281,19 @@ it('R82 speaks only the translation until a method is requested and advances onc
   expect(f.said.slice(1)).toEqual([translation,translation,translation,expect.stringContaining('画'),expect.stringContaining('划掉'),translation]);
   await r.onClose();
 });
+
+it('R84 discards late model captions and tools after a controlled turn, then resumes on the next question', async () => {
+  const f = fakeVoice({silent:true});
+  const b = browser();
+  const r = await startRelay({socket:b.socket,provider:f.provider,settings,record:()=>{},now:()=>new Date(),
+    kit:{specs:[],run:async()=>[],guide:t=>t==='读题'?'汤姆有几张卡片？':undefined}});
+  f.emit().userText?.('读题',true);
+  f.emit().botText?.('Tom has',false);
+  f.emit().toolCalls?.([{name:'check_answer',callId:'late',args:{}}]);
+  f.emit().audioDone?.();
+  f.emit().userText?.('我的答案是六',true);
+  f.emit().botText?.('答对啦！',true);
+  expect(b.json.filter(x=>x.type==='botText').map(x=>x.text)).toEqual(['汤姆有几张卡片？','答对啦！']);
+  expect(b.json.some(x=>x.type==='tool')).toBe(false);
+  await r.onClose();
+});

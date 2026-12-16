@@ -107,14 +107,17 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     heard = text;
     d.onFinal?.(text);
     const line = (tools ?? runner)?.guide?.(text, focus);
-    if (!line || !session) return;
+    if (!line || !session) return false;
     // Cancel the open-ended answer. Direct speech emits audio without a tutor transcript.
     session.interrupt();
     socket.sendJson({ type: 'botText', text: line, done: true });
     session.say(line);
+    return true;
   };
 
   const listeners = (g: number, sid: () => string | undefined): Partial<VoiceEvents> => {
+    // A canceled response can still deliver its queued text and tool calls after direct speech starts.
+    let controlled = false;
     const live = () => g === generation;
     const json = (m: object) => { if (live()) socket.sendJson(m); };
     return {
@@ -122,12 +125,12 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
       userText: (text, final) => {
         if (!live()) return;
         socket.sendJson({ type: 'userText', text, final });
-        if (final) respond(text);
+        if (final) controlled = respond(text);
       },
-      botText: (text, done) => json({ type: 'botText', text, done }),
+      botText: (text, done) => { if (!controlled) json({ type: 'botText', text, done }); },
       speechStarted: () => json({ type: 'speechStarted' }),
       audioDone: () => json({ type: 'audioDone' }),
-      toolCalls: (calls) => { if (live()) onToolCalls(calls, g); },
+      toolCalls: (calls) => { if (live() && !controlled) onToolCalls(calls, g); },
       usage: (u) => d.record(voiceRow(u, { model: d.provider.model, purpose: 'voice', ref: sid(), now: d.now() })), // every session is billed
       error: (message) => json({ type: 'error', message }),
       closed: () => json({ type: 'closed' }),
