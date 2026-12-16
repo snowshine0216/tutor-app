@@ -95,3 +95,5 @@ Enforcer syntax: `C<n>` (repo check in `qa/src/checks/`), `test: <file> :: <test
 | R83 | J4 J11 2026-12-16 | Voice read the answer line as underscore twice | check, test | test: shared/src/spoken.test.ts :: R83 speaks English answer lines |
 | R84 | J4 J11 2026-12-16 | Cancelled automatic answers left partial English captions after the correct Chinese audio started | test | test: backend/src/voice/relay.test.ts :: R84 discards late model captions |
 | R85 | J4 J11 2026-12-16 | A canceled Live Talk response had a caption and no audio. Retry silence only until the first frame, then warn if still silent | test | test: backend/src/voice/direct-speech.test.ts :: R85 retries silence once |
+| R86 | J12 2026-12-16 | Dashboard stopped at ten mistakes and skipped worksheet settings | test | test: backend/src/routes/practice.test.ts :: R86 accepts up to 50 mistakes |
+| R87 | J12 2026-12-16 | Topic accuracy ignored confirmed notebook links | test | test: backend/src/routes/notebook.test.ts :: R87 links backfilled |

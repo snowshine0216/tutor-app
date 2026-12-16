@@ -86,9 +86,9 @@ export const getCacheStats = () => call<CacheStats>('/api/cache');
 export const clearCache = () => call<{ removed: number }>('/api/cache', { method: 'DELETE' });
 
 export const saveAttempts = (attempts: import('./check/view').AttemptInput[]) => post<{ saved: number }>('/api/attempts', { attempts });
-export type SkillStat = { skill: string; subject: SheetSubject; n: number; ok: number; p: number };
+export type SkillStat = { knowledgeId?: number; skill: string; subject: SheetSubject; n: number; ok: number; p: number };
 export type LearnerSummary = {
-  total: number; accuracy: number | null; days14: number; weakest: string | null; bySkill: SkillStat[];
+  total: number; accuracy: number | null; days14: number; weakest: string | null; bySkill: SkillStat[]; historySkills: string[];
   errors: Array<{ err: string; count: number }>;
   recentMistakes: Array<{ question: string; student: string; correct: string; skill: string; subject: SheetSubject; day: string }>;
   reviewFirst: SkillStat[];

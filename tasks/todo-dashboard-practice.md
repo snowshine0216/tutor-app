@@ -1,0 +1,3 @@
+- [x] Selection and customization
+- [x] Linked accuracy
+- [x] Browser and regression checks

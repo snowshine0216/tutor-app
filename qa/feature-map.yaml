@@ -295,8 +295,8 @@ journeys:
     acIds: []
   - id: J12
     title: Selected mistakes
-    result: filters 移多补少 by the requested quantity, keeps the selected mistake on mobile and creates six printable
-      questions.
+    result: filters 移多补少 by the requested quantity, updates accuracy after topic linking and customizes printable
+      practice from up to 50 mistakes on desktop and mobile.
     subFeatures:
       - j12-variant
       - j12-select
@@ -313,6 +313,8 @@ journeys:
       - 1 select-variant
       - 2 phone
       - 3 worksheet
+      - 1 eleven-selected
+      - 2 eleven-printed
     acIds: []
   - id: J13
     title: Worksheet grading

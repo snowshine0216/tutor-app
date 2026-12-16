@@ -4,3 +4,4 @@
 .mist-choice input{flex:0 0 auto;width:22px;height:22px;margin:3px 0;accent-color:var(--blue)}
 .mist-choice span{min-width:0;overflow-wrap:anywhere}.mist .variant{display:inline-block;margin-top:5px;font-size:14px;color:var(--blue)}
 @media(max-width:520px){.mistake-selection .row{width:100%}.mistake-selection .btn{max-width:100%;white-space:normal}}
+.sk > span:first-child,.dash .kpi .long{overflow-wrap:anywhere}

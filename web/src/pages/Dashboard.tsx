@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ERROR_LABELS, type Subject } from '@tutor/shared';
 import { getAttempts, getSummary, type AttemptRow, type LearnerSummary, type Page } from '../api';
 import { Filters, Pager } from '../list/ListControls';
@@ -9,7 +9,7 @@ import { useListQuery } from '../list/useListQuery';
 import { History } from '../dashboard/History';
 import { PracticeSelection } from '../dashboard/PracticeSelection';
 import { AttemptEditor, deleteAttempts } from '../dashboard/AttemptEditor';
-import { practiceForSelection } from '../dashboard/selection';
+import { WorksheetOptions } from '../knowledge/WorksheetOptions';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -36,7 +36,9 @@ export const Dashboard = () => {
   const [status, show] = useState('');
   const [busy, wait] = useState(false);
   const eligible = selected.filter(r => !r.right);
-  const canPractise = eligible.length <= 10 && new Set(eligible.map(r => r.subject)).size <= 1;
+  const [settings, configure] = useState(false);
+  const canPractise = eligible.length <= 50 && new Set(eligible.map(r => r.subject)).size <= 1;
+  useEffect(() => configure(false), [selected]);
   const remove = async (rows: AttemptRow[]) => {
     if (busy || !rows.length || !window.confirm(`确定删除选中的 ${rows.length} 条答题记录？删除后统计会更新。`)) return;
     wait(true);
@@ -66,7 +68,7 @@ export const Dashboard = () => {
   if (!s) return <section className="card">{head}<p className="note">加载中…</p></section>;
   if (!s.total && !Object.keys(list.query).length) return <section className="card">{head}<p className="note">还没有记录。检查一次作业或做一组练习后，这里会显示真实的学习情况。</p></section>;
 
-  const practise = (subject: Subject, skill: string) => navigate('/practice', { state: { subject, skill } });
+  const practise = (subject: Subject, skill: string, knowledgeId?: number) => navigate('/practice', { state: { subject, skill: skill.trim().slice(0, 80), knowledgeId } });
   const kpis: Array<[string, string]> = [
     [String(s.total), '做过的题'], [s.accuracy === null ? '—' : pct(s.accuracy), '正确率'],
     [String(s.days14), '近 14 天学习天数'], [s.weakest ?? '—', '最需要练'],
@@ -75,11 +77,10 @@ export const Dashboard = () => {
   return (
     <section className="card dash">
       {head}
-      <Filters fields={attemptFields(s.bySkill.map((r) => r.skill), list.query.skill)} query={list.query} onChange={list.change} onClear={list.clear} />
-      <PracticeSelection selected={eligible} valid={canPractise} clear={() => setSelected([])} practise={() => {
-        const source = practiceForSelection(eligible);
-        if (source) navigate('/practice', { state: source });
-      }} />
+      <Filters fields={attemptFields(s.historySkills, list.query.skill)} query={list.query} onChange={list.change} onClear={list.clear} />
+      <PracticeSelection selected={eligible} valid={canPractise} clear={() => setSelected([])} practise={() => configure(true)} />
+      {settings && canPractise && eligible.length > 0 &&
+        <WorksheetOptions mistakes={eligible} close={() => configure(false)} />}
       <p role="status">{status}</p>
       {editing && <AttemptEditor key={editing.id} row={editing} close={() => edit(null)} saved={() => { edit(null); setSelected([]); refresh(r => r + 1); show('已保存修改'); }} />}
       <div className="kpis">
@@ -89,11 +90,11 @@ export const Dashboard = () => {
         <div>
           <h3>各知识点正确率（最弱的在上面）</h3>
           {s.bySkill.length ? s.bySkill.map((r) => (
-            <div key={r.skill} className={r.p < 0.75 ? 'sk weak' : 'sk'}>
-              <span>{r.skill}</span>
+            <div key={r.knowledgeId ?? r.subject + ':' + r.skill} className={r.p < 0.75 ? 'sk weak' : 'sk'}>
+              <span>{r.knowledgeId ? <Link to={'/parent/knowledge?id=' + r.knowledgeId + '#review'}>{r.skill}</Link> : r.skill}</span>
               <span className="tr"><i style={{ width: pct(r.p) }} /></span>
               <span className="v">{pct(r.p)} · {r.n} 题
-                {s.reviewFirst.some((x) => x.skill === r.skill) && <button className="btn sm" onClick={() => practise(r.subject, r.skill)}>练一练</button>}
+                {s.reviewFirst.some((x) => x.knowledgeId === r.knowledgeId && x.subject === r.subject && x.skill === r.skill) && <button className="btn sm" onClick={() => practise(r.subject, r.skill, r.knowledgeId)}>练一练</button>}
               </span>
             </div>
           )) : '—'}

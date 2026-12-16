@@ -33,11 +33,15 @@ describe('POST /api/practice', () => {
 });
 
 describe('POST /api/practice with mistakes', () => {
-  it('accepts up to 10 mistakes', async () => {
+  it('R86 accepts up to 50 mistakes with worksheet options', async () => {
     const mistakes = [{ question: '8 + 5 =', student: '12', correct: '13' }];
     const res = await (await setup(fakeProvider([reply]))).inject({ method: 'POST', url: '/api/practice', payload: { subject: 'math', skill: '加法', mistakes } });
     expect(res.statusCode).toBe(200);
-    const many = Array.from({ length: 11 }, () => mistakes[0]);
+    const many = Array.from({ length: 50 }, () => mistakes[0]);
+    const custom = await (await setup(fakeProvider([reply]))).inject({ method: 'POST', url: '/api/practice',
+      payload: { subject: 'math', skill: '加法', mistakes: many, count: 6, includeHints: true } });
+    expect(custom.json().intro).toMatchObject([{ title: '解题方法提示' }]);
+    many.push(mistakes[0]);
     expect((await (await setup(fakeProvider([reply]))).inject({ method: 'POST', url: '/api/practice', payload: { subject: 'math', skill: '加法', mistakes: many } })).statusCode).toBe(400);
   });
 });

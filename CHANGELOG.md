@@ -2,6 +2,15 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [0.6.8] - 2026-12-16
+
+### Fixed
+- 学习情况 opens the 知识库 worksheet settings for up to 50 selected mistakes in one subject.
+- 各知识点正确率 follows confirmed topic links. A question counts once per linked topic and once overall.
+
+### Verification
+- J12 checks automatic accuracy updates, phone settings and an 11-question desktop worksheet.
+
 ## [0.6.7] - 2026-12-16
 
 ### Fixed

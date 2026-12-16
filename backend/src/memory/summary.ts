@@ -5,7 +5,7 @@ import { localDay } from './attempts';
 import { sameQuestion } from './question';
 import { filterAttempts, type AttemptFilter } from './filter';
 
-export type SkillStat = { skill: string; subject: Attempt['subject']; n: number; ok: number; p: number };
+export type SkillStat = { knowledgeId?: number; skill: string; subject: Attempt['subject']; n: number; ok: number; p: number };
 
 const REVIEW_BELOW = 0.9;
 
@@ -35,13 +35,23 @@ export const latestHomework = (list: readonly Attempt[]): Attempt[] => {
 };
 
 
-const bySkill = (list: readonly Attempt[]): SkillStat[] =>
-  [...Map.groupBy(list, (a) => a.skill || '—').entries()]
-    .map(([skill, xs]) => {
-      const ok = xs.filter((x) => x.right).length;
-      return { skill, subject: xs[0].subject, n: xs.length, ok, p: ok / xs.length };
+type Topics = (row: Attempt) => readonly { id: number; topic: string }[];
+
+const bySkill = (list: readonly Attempt[], topics: Topics): SkillStat[] => {
+  const groups = list.flatMap(row => {
+    const links = topics(row);
+    const labels = links.length ? links.map(k => ({ skill: k.topic, knowledgeId: k.id }))
+      : [{ skill: row.skill || '—', knowledgeId: undefined }];
+    return labels.map(label => ({ ...label, subject: row.subject, right: row.right }));
+  });
+  return [...Map.groupBy(groups, x => x.knowledgeId ?? x.subject + ':' + x.skill).values()]
+    .map(xs => {
+      const { skill, subject, knowledgeId } = xs[0];
+      const ok = xs.filter(x => x.right).length;
+      return { skill, subject, knowledgeId, n: xs.length, ok, p: ok / xs.length };
     })
     .sort((a, b) => a.p - b.p || b.n - a.n);
+};
 
 const errorCounts = (list: readonly Attempt[]) =>
   [...Map.groupBy(list.filter((a) => !a.right && a.err), (a) => a.err).entries()]
@@ -54,9 +64,9 @@ const daysIn14 = (list: readonly Attempt[], today: Date) => {
 };
 
 // De-duplicate first, then filter (D34): a sheet re-checked on a later day only counts on that later day.
-export const summarize = (all: readonly Attempt[], today: Date, filter: AttemptFilter = {}) => {
+export const summarize = (all: readonly Attempt[], today: Date, filter: AttemptFilter = {}, topics: Topics = () => []) => {
   const list = filterAttempts(latestHomework(all), filter);
-  const skills = bySkill(list);
+  const skills = bySkill(list, topics);
   const right = list.filter((a) => a.right).length;
   return {
     total: list.length,
@@ -64,6 +74,7 @@ export const summarize = (all: readonly Attempt[], today: Date, filter: AttemptF
     days14: daysIn14(list, today),
     weakest: skills[0]?.skill ?? null,
     bySkill: skills,
+    historySkills: [...new Set(list.map(a => a.skill).filter(Boolean))],
     errors: errorCounts(list),
     recentMistakes: firstOfEachQuestion([...list].filter((a) => !a.right).sort((a, b) => b.ts - a.ts)).slice(0, 6)
       .map(({ question, student, correct, skill, subject, day }) => ({ question, student, correct, skill, subject, day })),

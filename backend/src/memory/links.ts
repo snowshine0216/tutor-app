@@ -31,6 +31,12 @@ const matcher = (db: Db) => {
   };
 };
 
+export const topicLookup = (db: Db) => {
+  const entries = listKnowledge(db);
+  const match = matcher(db);
+  return (row: Answer) => entries.filter(entry => match(row, entry) === true);
+};
+
 export const withTopics = (db: Db, rows: Answer[]) => {
   const entries = listKnowledge(db);
   const match = matcher(db);

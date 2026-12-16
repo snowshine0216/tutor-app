@@ -1,4 +1,4 @@
-import { forTopic, setLink, withTopics } from '../memory/links';
+import { forTopic, topicLookup, setLink, withTopics } from '../memory/links';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { SUBJECTS, TRANSFER_VARIANTS } from '@tutor/shared';
@@ -39,7 +39,7 @@ export const memoryRoutes = (app: FastifyInstance, deps: AppDeps) => {
     } catch (e) { return sendError(reply, e); }
   });
   app.get('/api/summary', async (req, reply) => {
-    try { return summarize(listAttempts(deps.db), new Date(), summaryQuery.parse(req.query)); } catch (e) { return sendError(reply, e); }
+    try { return summarize(listAttempts(deps.db), new Date(), summaryQuery.parse(req.query), topicLookup(deps.db)); } catch (e) { return sendError(reply, e); }
   });
   app.get('/api/attempts', async (req, reply) => {
     try {
