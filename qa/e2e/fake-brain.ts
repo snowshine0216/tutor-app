@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import type { BrainProvider, BrainProviderId, CompleteRequest } from '../../backend/src/brain/types';
 
 const customWorksheetReply = (prompt: string): string | undefined => {
-  if (!prompt.includes('[Knowledge worksheet]')) return undefined;
+  if (!prompt.includes('[Knowledge worksheet]') || prompt.includes('Skill: 移多补少.')) return undefined;
   const count = Number(prompt.match(/^Make (\d+) practice questions/)?.[1] ?? 6);
   const offset = Number(prompt.match(/Worksheet batch (\d+)/)?.[1] ?? 0);
   const difficulty = prompt.match(/Requested difficulty: (\w+)/)?.[1];

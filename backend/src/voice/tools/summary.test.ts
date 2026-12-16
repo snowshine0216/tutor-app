@@ -4,7 +4,7 @@ import type { LearnerSummary } from '../../memory/summary';
 
 const sum = (over: Partial<LearnerSummary> = {}): LearnerSummary => ({
   total: 10, accuracy: 0.7, days14: 3, weakest: '移多补少',
-  bySkill: [], errors: [],
+  historySkills: [], bySkill: [], errors: [],
   recentMistakes: Array.from({ length: 6 }, (_, i) => ({ question: `q${i}`, student: `s${i}`, correct: `c${i}`, skill: '移多补少', subject: 'math' as const, day: '2026-12-10' })),
   reviewFirst: [{ skill: '移多补少', subject: 'math', n: 4, ok: 1, p: 0.25 }],
   ...over,

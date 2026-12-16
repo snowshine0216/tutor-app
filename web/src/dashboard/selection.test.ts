@@ -14,8 +14,9 @@ describe('selected mistakes for a varied worksheet', () => {
     expect(toggleMistake([], attempt('1', { right: true }))).toEqual([]);
     const first = [attempt('1')];
     expect(toggleMistake(first, attempt('2', { subject: 'english' }))).toEqual(first);
-    const ten = Array.from({ length: 10 }, (_, i) => attempt(String(i)));
-    expect(toggleMistake(ten, attempt('11'))).toEqual(ten);
+    const fifty = Array.from({ length: 50 }, (_, i) => attempt(String(i)));
+    expect(toggleMistake(fifty.slice(0, 49), fifty[49])).toEqual(fifty);
+    expect(toggleMistake(fifty, attempt('51'))).toEqual(fifty);
     expect(practiceForSelection([])).toBeNull();
   });
 });

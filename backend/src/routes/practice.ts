@@ -5,7 +5,8 @@ import type { AppDeps } from '../deps';
 import { makePractice } from '../brain/practice';
 import { makeWorksheet } from '../brain/worksheet';
 import { listKnowledge } from '../memory/knowledge';
-import { linkedMistakes } from '../memory/links';
+import { listAttempts } from '../memory/attempts';
+import { linkedMistakes, topicLookup } from '../memory/links';
 import { brainDeps, unavailable } from './grade';
 
 const body = z.object({
@@ -13,7 +14,8 @@ const body = z.object({
   question: z.string().max(600).optional(), student: z.string().max(200).optional(), correct: z.string().max(200).optional(),
   focus: z.string().trim().min(1).max(20000).optional(),
   mistakes: z.array(z.object({ question: z.string().max(600), student: z.string().max(200).optional(), correct: z.string().max(200).optional() }))
-    .max(10).optional(),
+    .max(50).optional(),
+  attemptIds: z.array(z.string().max(100)).max(50).optional(),
   knowledgeId: z.number().int().positive().optional(),
   knowledgeIds: z.array(z.number().int().positive()).min(1).max(50).optional(),
   count: z.number().int().min(1).max(50).optional(),
@@ -27,6 +29,19 @@ export const practiceRoutes = (app: FastifyInstance, deps: AppDeps) => {
   app.post('/api/practice', async (req, reply) => {
     try {
       const data = body.parse(req.body);
+      if (data.mistakes?.length && data.count && !data.knowledgeIds && !data.knowledgeId) {
+        const ids = new Set(data.attemptIds);
+        const lookup = topicLookup(deps.db);
+        const linked = listAttempts(deps.db).filter(a => ids.has(a.id) && !a.deleted && a.subject === data.subject).flatMap(lookup);
+        const entries = [...new Map(linked.map(k => [k.id, k])).values()];
+        const extra = data.useMistakes && entries.length ? linkedMistakes(deps.db, entries)
+          .filter(m => !data.mistakes?.some(s => s.question === m.question)).slice(0, 3) : [];
+        const topic = { topic: data.skill,
+          note: entries.map(k => k.note).filter(Boolean).join('。').slice(0, 5000),
+          pitfalls: entries.map(k => k.pitfalls).filter(Boolean).join('。').slice(0, 5000) };
+        const sources = [...data.mistakes, ...extra.map(({ question, student, correct }) => ({ question, student, correct }))];
+        return await makeWorksheet(brainDeps(deps, 'practice'), [topic], data, sources);
+      }
       if (!data.knowledgeIds) {
         const entry = data.knowledgeId ? listKnowledge(deps.db).find(k => k.id === data.knowledgeId && k.subject === data.subject) : undefined;
         if (data.knowledgeId && !entry) return reply.code(400).send({ code: 'bad_request' });

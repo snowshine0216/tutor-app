@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { Entry } from '@tutor/shared';
+import type { AttemptRow } from '../api';
+import { practiceForSelection } from '../dashboard/selection';
 import './worksheet-options.css';
 
 type Difficulty = 'basic' | 'medium' | 'challenge' | 'progressive';
@@ -10,21 +12,28 @@ const labels: Record<keyof typeof initial, string> = {
   usePitfalls: '结合知识库中的易错点', useMistakes: '参考孩子以前的错题', useMethods: '使用孩子熟悉的方法',
 };
 
-export const WorksheetOptions = ({ entries, close }: { entries: Entry[]; close: () => void }) => {
+type Props = { close: () => void } & ({ entries: Entry[]; mistakes?: never } | { mistakes: AttemptRow[]; entries?: never });
+
+export const WorksheetOptions = ({ entries = [], mistakes, close }: Props) => {
+  const source = mistakes ? practiceForSelection(mistakes) : {
+    subject: entries[0]?.subject, skill: '知识库综合练习', knowledgeIds: entries.map(k => k.id),
+  };
+  const labelsList = mistakes?.map(m => ({ id: m.id, topic: m.question })) ?? entries;
   const navigate = useNavigate();
-  const [count, setCount] = useState(Math.max(6, entries.length));
+  const [count, setCount] = useState(Math.max(6, labelsList.length));
   const [difficulty, setDifficulty] = useState<Difficulty>('progressive');
   const [requirements, setRequirements] = useState('');
   const [options, setOptions] = useState(initial);
-  const sameSubject = entries.length > 0 && entries.every(k => k.subject === entries[0].subject);
-  const valid = sameSubject && count >= entries.length && count <= 50 && Number.isInteger(count);
+  const sameSubject = mistakes ? Boolean(source) : entries.length > 0 && entries.every(k => k.subject === entries[0].subject);
+  const valid = sameSubject && count >= Math.max(1, entries.length) && count <= 50 && Number.isInteger(count);
   return <section className="worksheet-options" aria-label="生成练习单设置">
     <h3>生成练习单</h3>
-    <p>已选择 {entries.length} 个知识点。每个知识点至少安排一道题。</p>
-    <ul>{entries.map(k => <li key={k.id}>{k.topic.length > 80 ? k.topic.slice(0, 80) + '…' : k.topic}</li>)}</ul>
+    {mistakes ? <p>已选择 {mistakes.length} 道错题。取消参考以前的错题仍会保留本次选择。</p>
+      : <p>已选择 {entries.length} 个知识点。每个知识点至少安排一道题。</p>}
+    <ul>{labelsList.map(k => <li key={k.id}>{k.topic.length > 80 ? k.topic.slice(0, 80) + '…' : k.topic}</li>)}</ul>
     <form onSubmit={e => {
       e.preventDefault();
-      if (valid) navigate('/practice', { state: { subject: entries[0].subject, skill: '知识库综合练习', knowledgeIds: entries.map(k => k.id), count, difficulty, requirements, ...options } });
+      if (valid) navigate('/practice', { state: { ...source, count, difficulty, requirements, ...options } });
     }}>
       <div className="worksheet-fields">
         <label>难度<select value={difficulty} onChange={e => setDifficulty(e.target.value as Difficulty)}>

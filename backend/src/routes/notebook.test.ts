@@ -62,7 +62,7 @@ it('filters all 45 records before pagination by learning date', async () => {
 });
 
 const answer = { source: 'practice', subject: 'math', skill: '认识图形', question: '三角形有几个角？', student: '4', correct: '3', right: false };
-it('links backfilled topics both ways and keeps suggestions and manual corrections distinct', async () => {
+it('R87 links backfilled topics both ways and keeps suggestions and manual corrections distinct', async () => {
   const { get, post, close } = await setup();
   try {
     await post({ attempts: [answer] }, '/api/attempts');
@@ -76,10 +76,14 @@ it('links backfilled topics both ways and keeps suggestions and manual correctio
     expect((await toggle(other.id, true)).statusCode).toBe(400);
     expect((await toggle(second.id, true)).statusCode).toBe(200);
     expect((await get('/api/attempts')).rows[0].links).toHaveLength(2);
+    const summary = await get('/api/summary');
+    expect(summary.total).toBe(1);
+    expect(summary.bySkill.map((x: { knowledgeId: number }) => x.knowledgeId).sort()).toEqual([first.id, second.id]);
     await toggle(first.id, false);
     expect((await get('/api/attempts?knowledgeId=' + first.id)).total).toBe(0);
     await post({ ...record, id: second.id, topic: '数一数角' });
     const entry = (await get('/api/knowledge?id=' + second.id)).entries[0];
+    expect((await get('/api/summary')).bySkill).toEqual([{ knowledgeId: second.id, skill: '数一数角', subject: 'math', n: 1, ok: 0, p: 0 }]);
     expect(entry.stats).toMatchObject({ total: 1, wrong: 1, recent: [{ question: answer.question }] });
     expect(entry.state).toBe('review');
     expect((await get('/api/attempts')).rows[0].links).toMatchObject([{ id: second.id, topic: '数一数角' }]);
