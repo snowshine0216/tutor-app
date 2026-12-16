@@ -29,8 +29,8 @@ export const focusOrder = (l: Lesson, focus: string): number[] => {
 };
 
 export const readSteps = (l: Lesson, order: readonly number[] = l.questions.map((_, i) => i)): ReadStep[] => [
-  ...(l.points ?? []).map((p) => ({ kind: 'point' as const, ...p })),
-  ...order.flatMap((q): ReadStep[] => [
+  ...(l.subject === 'math' ? [] : l.points ?? []).map((p) => ({ kind: 'point' as const, ...p })),
+  ...order.flatMap((q): ReadStep[] => translated(l.questions[q], l.subject) ? [{ kind: 'question', q }] : [
     { kind: 'question', q },
     ...l.questions[q].keywords.map((k) => ({ kind: 'word' as const, q, ...k })),
     { kind: 'meaning', q },
@@ -52,7 +52,11 @@ export const questionOf = (steps: readonly ReadStep[], at: number): number => {
 const ended = (s: string) => (/[.?!。？！]$/.test(s) ? s : s + (/[A-Za-z]/.test(s) ? '.' : '。'));
 
 /** What is read aloud when a question opens: the question, then every option in printed order. */
-export const spokenQuestion = (q: LessonQuestion): string => [q.sentence, ...q.options.map(ended)].join(' ');
+export const translated = (q: LessonQuestion, subject?: Lesson['subject']) =>
+  subject === 'math' && /[a-z]{2,}/i.test(q.sentence);
+
+export const spokenQuestion = (q: LessonQuestion, subject?: Lesson['subject']): string =>
+  translated(q, subject) ? q.meaning : [q.sentence, ...q.options.map(ended)].join(' ');
 
 const spokenLabel = (label: string, english: boolean): string => {
   const part = partOf(label);
@@ -61,5 +65,5 @@ const spokenLabel = (label: string, english: boolean): string => {
 };
 
 /** D70: what the voice tutor says on 下一题 while the chat is live: the question's paper number (D71), then the question and its options. */
-export const voiceNext = (q: LessonQuestion, english: boolean): string =>
-  `${spokenLabel(labelOf(q), english)}${english ? ' ' : ''}${spokenQuestion(q)}`;
+export const voiceNext = (q: LessonQuestion, english: boolean, subject?: Lesson['subject']): string =>
+  `${spokenLabel(labelOf(q), english)}${english ? ' ' : ''}${spokenQuestion(q, subject)}`;

@@ -1,5 +1,6 @@
 // D69: the one voice tool of a 拍照读题 session. She says an answer or asks "is grandfather right?": the model calls
 // check_answer and code marks it against the key the read kept on the server. Every failure is a result, never a throw.
+import { mathVoice } from '../../brain/math-reading';
 import { z } from 'zod';
 import { answerIn, judgeReading, spokenDeep } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
@@ -24,21 +25,27 @@ const args = z.object({
 });
 const NOT_CHECKED = '这道题代码不核对（填空、连线、一题好几处要答），或者没听清她的答案。不要说对或错：问问她是怎么想的，按题目讲讲思路，请她自己再检查一遍；没听清就请她再说一次。'; // D71
 
-const checkAnswer = (lesson: KeyedLesson, raw: Record<string, unknown>) => {
+type OnAnswer = (n: number, answer: string) => void;
+
+const checkAnswer = (lesson: KeyedLesson, raw: Record<string, unknown>, onAnswer?: OnAnswer) => {
   const a = args.parse(raw);
   const q = questionAt(lesson, a.n);
   const verdict = judgeReading(q, answerIn(q, a.answer) ?? a.answer);
   if (!verdict) return { checked: false, n: q.n, next: NOT_CHECKED };
+  onAnswer?.(q.n, verdict.answer);
   return {
     checked: true, n: q.n, right: verdict.right, her_answer: verdict.answer, correct_answer: verdict.correct, options: q.options,
-    next: verdictRule(verdict, q.options, lesson.subject === 'english'),
+    next: lesson.subject === 'math'
+      ? '只说对错，答错请她再试。不说正确答案或方法，明确问怎么做才给下一步提示。'
+      : verdictRule(verdict, q.options, lesson.subject === 'english'),
   };
 };
 
-export const readingKit = (lesson: KeyedLesson) => ({
+export const readingKit = (lesson: KeyedLesson, onAnswer?: OnAnswer) => ({
+  guide: lesson.subject === 'math' ? mathVoice(lesson.questions) : undefined,
   specs: [CHECK_ANSWER] as readonly ToolSpec[],
   run: async (calls: readonly ToolCall[]): Promise<ToolOutput[]> => calls.map((c) => ({
     callId: c.callId,
-    output: spokenDeep(c.name === 'check_answer' ? checkAnswer(lesson, c.args ?? {}) : { error: `unknown tool ${c.name}` }), // H2 (R70)
+    output: spokenDeep(c.name === 'check_answer' ? checkAnswer(lesson, c.args ?? {}, onAnswer) : { error: `unknown tool ${c.name}` }), // H2 (R70)
   })),
 });

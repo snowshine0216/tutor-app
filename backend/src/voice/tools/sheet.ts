@@ -32,7 +32,7 @@ const settled = (it: GradedItem, id: number, subject: Subject) => {
   return { ...head, correct_answer: it.correct_answer, explain: explainOf(it, subject), hint: hint ?? '' };
 };
 
-const teachFirst = (s: Sheet) => (s.notes?.length ? { teach_first: s.notes } : {});
+const teachFirst = (s: Sheet) => (s.subject !== 'math' && s.notes?.length ? { teach_first: s.notes } : {});
 
 export const sheetForVoice = (s: Sheet) => {
   const pending = pendingIds(s);
@@ -44,7 +44,7 @@ export const sheetForVoice = (s: Sheet) => {
     counts: { right: count('right'), wrong: count('wrong'), blank: count('blank'), needs_confirm: pending.size },
     confirm_first: items.filter((x) => x.status === 'needs_confirm').map(({ id, question, read_as, ...rest }) => ({ id, question, ...('options' in rest ? { options: rest.options } : {}), read_as })),
     items, skipped: s.skipped, ...teachFirst(s),
-    next: (s.subject === 'english' ? READ_ENGLISH : '') + (s.notes?.length ? TEACH_FIRST : '')
+    next: (s.subject === 'english' ? READ_ENGLISH : '') + (s.subject !== 'math' && s.notes?.length ? TEACH_FIRST : '')
       + '先一题一题确认 confirm_first 里的读数（“我看到你写的是…，对吗？”），她确认或更正后调用 record_attempt(source=homework)。'
       + '然后先夸做对的，再从错题开始，一步一步引导，不要一下子说出答案。每题讲完问她要不要做下一题。skipped 是照片里没拍全的题，请她补拍。',
   };
@@ -70,8 +70,8 @@ const verdictNext = (it: GradedItem, subject: Subject, missed: boolean) => {
 
 // H1 (D58, R69): reading a question is just reading it; method and tips wait until she asks how.
 const readOnly = (subject: Subject) => '她请你读题或问题目意思时，只读题，不讲方法、不给提示：'
-  + (subject === 'english' ? '题目和所有选项都用英语读一遍，不加解释。' : '英文写的题先用英语读原文，再用一两句中文说说题目的意思。')
-  + '她问怎么做、说不会时，才给一个小提示。';
+  + (subject === 'english' ? '题目和所有选项都用英语读一遍，不加解释。' : '英文写的数学题先只用中文逐句翻译完整题意，然后停下。')
+  + '从第一句读完整，不能省略背景。她明确问怎么做时，才给一个小提示。';
 
 // B3: the photo's own text for the voice tutor, verbatim and in printed order: questions, options, notes, right column.
 export const sheetText = (s: Sheet | undefined, n?: number) => {
@@ -81,7 +81,7 @@ export const sheetText = (s: Sheet | undefined, n?: number) => {
   const notes = s.notes ?? [];
   const rightOptions = s.rightOptions ?? [];
   const found = questions.length > 0 || notes.length > 0 || rightOptions.length > 0;
-  const boxesFirst = n === undefined && notes.length ? 'notes 是纸上的知识点和方法提示：读题之前先像老师一样把它们一个一个讲清楚，不能跳过。' : '';
+  const boxesFirst = s.subject !== 'math' && n === undefined && notes.length ? 'notes 是纸上的知识点和方法提示：读题之前先像老师一样把它们一个一个讲清楚，不能跳过。' : '';
   const read = (s.subject === 'english' ? READ_ENGLISH : '') + boxesFirst + '这是照片上的原文。按原文和纸上顺序读，保留字母，每次读她问的那一项。'
     + readOnly(s.subject) + '读完等她回答。';
   return { notes, questions, rightOptions, next: found ? read : `照片上没有读到${n === undefined ? '这部分' : `第 ${n} 题`}的文字。请她指一指在哪里，或者重新拍这一块，不能猜。` };
@@ -89,7 +89,7 @@ export const sheetText = (s: Sheet | undefined, n?: number) => {
 
 // F6 (D45): the tutor's first line about a new photo; the knowledge boxes come first when the sheet has them (F4).
 export const sheetOpener = (s: Sheet) => {
-  const boxes = Boolean(s.notes?.length);
+  const boxes = s.subject !== 'math' && Boolean(s.notes?.length);
   if (s.subject === 'english') return `I can see your new worksheet! ${boxes ? "Let's learn the key points at the top first. Ready?" : 'Shall we start with question 1?'}`;
   return `新作业我看到啦！${boxes ? '我们先学一学上面的知识点，好吗？' : '我们从第一题开始，好吗？'}`;
 };

@@ -1,6 +1,7 @@
 // Talk session hook: wires mic → socket → player and keeps the captions. All audio/socket objects live in refs
 // (I/O edge); React state holds only what the page shows.
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { activityAfter, type Activity } from './activity';
 import { openMic, type Mic } from '../audio/mic';
 import { makePlayer, type Player } from '../audio/player';
 import { captionsReduce, EMPTY, type RelayEvent } from './captions';
@@ -23,6 +24,7 @@ const micError = (e: unknown) =>
   (e as Error)?.name === 'NotAllowedError' ? '需要允许使用麦克风哦（浏览器地址栏可以打开）。' : `麦克风打不开：${(e as Error)?.message ?? e}`;
 
 export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
+  const [activity, setActivity] = useState<Activity>('listening');
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -44,7 +46,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     if (!cur) return;
     cur.mic?.stop(); cur.player.flush(); cur.socket?.close(); void cur.ctx.close();
     hooksRef.current.onPlaying(false); hooksRef.current.onConnecting(false); meterRef.current(0);
-    setPhase('idle'); setMutedState(false); setNotice(''); toolDispatch({ type: 'ended' });
+    setActivity('listening'); setPhase('idle'); setMutedState(false); setNotice(''); toolDispatch({ type: 'ended' });
   }, []);
 
   // After a reconnect (R71, D62): the photo on screen starts the new conversation, and a muted mic stays muted.
@@ -56,10 +58,12 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
 
   const onMessage = useCallback((m: RelayMessage, cur: Io) => {
     cur.last = heard(m.type);
+    if (m.type === 'userText' && 'final' in m && m.final && (!('text' in m) || !String(m.text).trim())) setNotice('没有听清你说的话，请再说一次。');
     if (m.type === 'speechStarted' && gate.current.bargeIn) cur.player.flush();
-    if (m.type === 'error') setError(m.message ?? '出错了');
+    setActivity(a => activityAfter(a, m));
+    if (m.type === 'error') setError(m.message || '语音连接失败，请检查网络和语音设置后重试。');
     if (m.type === 'ready') { cur.ready = true; resume(cur); hooksRef.current.onConnecting(false); setPhase('live'); }
-    if (m.type === 'userText') setNotice(''); // R71: "再说一次" stays until she speaks again
+    if (m.type === 'userText' && 'text' in m && m.text) setNotice(''); // R71: "再说一次" stays until she speaks again
     dispatch(m as RelayEvent);
     toolDispatch(m as ToolEvent);
   }, []);
@@ -72,7 +76,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
       audio: (pcm) => { if (mine()) { cur.last = heard('audio'); cur.player.play(pcm); } },
       closed: () => {
         if (!mine()) return;
-        if (!cur.ready) setError((prev) => prev || '连不上喵老师，过一会儿再试试。'); // never silently back to idle
+        setError((prev) => prev || (cur.ready ? '语音连接已断开，请检查网络后重新开始。' : '连不上喵老师，请检查网络后重试。')); // never silently back to idle
         stop();
       },
     }, hooksRef.current.reading, hooksRef.current.question); // a reconnect opens at the question on screen now
@@ -83,6 +87,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
   const reconnect = useCallback((cur: Io) => {
     const old = cur.socket;
     setNotice(STALL_NOTICE);
+    setPhase('connecting');
     cur.player.flush();
     Object.assign(cur, { ready: false, resend: true, last: heard('reconnect') });
     connect(cur);
@@ -102,7 +107,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     setPhase('connecting'); hooksRef.current.onConnecting(true);
     const ctx = new AudioContext(); // created inside the tap, so iPad Safari lets it play
     void ctx.resume();
-    const cur: Io = { ctx, player: makePlayer(ctx, (on) => hooksRef.current.onPlaying(on)), last: heard('start') };
+    const cur: Io = { ctx, player: makePlayer(ctx, (on) => { setActivity(on ? 'speaking' : 'listening'); hooksRef.current.onPlaying(on); }), last: heard('start') };
     io.current = cur;
     openMic(ctx, (f) => {
       if (shouldSend({ ...gate.current, playing: cur.player.playing() })) cur.socket?.sendAudio(f);
@@ -127,8 +132,25 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     io.current?.socket?.send({ type: 'sheet', reply });
   }, []);
   // D70: the voice tutor reads this line (下一题 while the chat is live), so the page's speech never talks over it.
-  const say = useCallback((text: string) => io.current?.socket?.send({ type: 'say', text }), []);
+  const say = useCallback((text: string) => { setActivity('thinking'); io.current?.socket?.send({ type: 'say', text }); }, []);
   const interrupt = useCallback(() => { io.current?.player.flush(); io.current?.socket?.send({ type: 'interrupt' }); }, []);
+
+  useEffect(() => {
+    if (phase !== 'live' || !hooks.reading || !hooks.question) return;
+    io.current?.socket?.send({ type: 'focus', n: hooks.question });
+  }, [phase, hooks.reading, hooks.question]);
+
+  useEffect(() => {
+    if (phase !== 'connecting') return;
+    const timer = setTimeout(() => { setError('语音连接超时，请检查网络后重试。'); stop(); }, 20_000);
+    return () => clearTimeout(timer);
+  }, [phase, stop]);
+
+  useEffect(() => {
+    if (phase !== 'live' || activity !== 'hearing') return;
+    const timer = setTimeout(() => { setNotice('没有听清你说的话，请再说一次。'); setActivity('listening'); }, 12_000);
+    return () => clearTimeout(timer);
+  }, [phase, activity]);
 
   useEffect(() => stop, [stop]); // leaving the page ends the session (and its cost)
   // So does a page left hidden (background tab, minimised window). The grace period covers the camera or photo
@@ -148,5 +170,5 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     };
   }, [stop]);
 
-  return { phase, error, notice, muted, bargeIn, captions, tools, start, stop, setMuted, interrupt, setBargeIn, photoTaken, answerTool, sendSheet, say };
+  return { phase, activity, error, notice, muted, bargeIn, captions, tools, start, stop, setMuted, interrupt, setBargeIn, photoTaken, answerTool, sendSheet, say };
 };

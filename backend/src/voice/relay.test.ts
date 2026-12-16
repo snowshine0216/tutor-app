@@ -265,3 +265,35 @@ describe('D70 relay: say', () => {
     await r.onClose();
   });
 });
+
+it('R82 speaks only the translation until a method is requested and advances once per final turn', async () => {
+  const f = fakeVoice({silent:true});
+  const b = browser();
+  const translation = '汤姆有八张卡片，送出两张，还剩几张？';
+  const r = await startRelay({ socket:b.socket,provider:f.provider,settings,record:()=>{},now:()=>new Date(),
+    tools:{save:()=>{}, learner:()=>summarize([],new Date()),practice:async()=>{throw Error()}} });
+  r.onText(JSON.stringify({type:'sheet',reply:{ok:true,sheet:{subject:'math',title:'Cards',worksheetId:'cards',items:[
+    {n:1,question:'Tom gives away 2 of 8 cards. How many remain?',translation,student_answer:'',correct_answer:'6',is_correct:false,check:{kind:'arith',expr:'8-2'}},
+  ]}}}));
+  await sleep(5);
+  f.emit().userText?.('怎么做',false);
+  for (const text of ['请读题','What does it mean?', '我不懂', '这题怎么做？', '我画好了，下一步呢？', '题目是什么意思']) f.emit().userText?.(text,true);
+  expect(f.said.slice(1)).toEqual([translation,translation,translation,expect.stringContaining('画'),expect.stringContaining('划掉'),translation]);
+  await r.onClose();
+});
+
+it('R84 discards late model captions and tools after a controlled turn, then resumes on the next question', async () => {
+  const f = fakeVoice({silent:true});
+  const b = browser();
+  const r = await startRelay({socket:b.socket,provider:f.provider,settings,record:()=>{},now:()=>new Date(),
+    kit:{specs:[],run:async()=>[],guide:t=>t==='读题'?'汤姆有几张卡片？':undefined}});
+  f.emit().userText?.('读题',true);
+  f.emit().botText?.('Tom has',false);
+  f.emit().toolCalls?.([{name:'check_answer',callId:'late',args:{}}]);
+  f.emit().audioDone?.();
+  f.emit().userText?.('我的答案是六',true);
+  f.emit().botText?.('答对啦！',true);
+  expect(b.json.filter(x=>x.type==='botText').map(x=>x.text)).toEqual(['汤姆有几张卡片？','答对啦！']);
+  expect(b.json.some(x=>x.type==='tool')).toBe(false);
+  await r.onClose();
+});

@@ -29,6 +29,8 @@ describe('ListenButton', () => {
     expect(html('playing')).toContain('disabled');
     expect(html('playing')).toContain('正在讲…');
     expect(html('blocked')).toContain('disabled');
+    expect(html('blocked')).toContain('spinner');
+    expect(html('blocked')).toContain('请稍等');
   });
   it('is a normal button when idle', () => {
     const h = html('idle');

@@ -1,6 +1,6 @@
 ---
 name: verify-tutor
-description: Drive the real 喵老师 tutor web app (iPad child pages and parent pages) in fake-provider mode with Playwright and installed Chrome, and capture screenshots, video and traces as proof. Use when a task changes anything a user sees or does in web/, a route in backend/src/routes/, or before saying a UI or journey change is done.
+description: Drive the real 喵老师 tutor web app (iPad child pages and parent pages) in fake-provider mode with Playwright and installed Chrome, and capture screenshots, video and traces as proof. Use when a task changes anything a user sees or does in web/, a route in backend/src/routes/, when evaluating photo reading, translation, hint progression or multi-turn voice behavior, or before saying a UI or journey change is done.
 ---
 
 # Verify the tutor web app
@@ -10,6 +10,23 @@ parent would, on the fake-mode server: the real routes, real calculator and real
 (`qa/fixtures/replies/`), the in-memory fake voice, a synthetic seed DB and a temp dataDir. It needs no keys, spends
 nothing and never touches `backend/data`. The feature map in [`features/README.md`](features/README.md) lists every
 journey. Read it first, then the feature file you are proving.
+
+## Required reading and voice checks
+
+Apply these checks when changing photo extraction, read-aloud, reading memory, teaching prompts, answer tools,
+translation, hint timing or voice turns. Use [J11](features/j11-reading.md), [J4](features/j4-talk-homework.md)
+and [J18](features/j18-talk-stall.md). The [reading eval guide](reading-eval.md) defines the cases and evidence.
+
+1. Run `npm run eval -- reading` and `npm run verify` on the committed revision. Check the reading eval's
+   three result groups and the J11, J4 and J18 journeys. A missing group or failed check needs investigation.
+2. Verify the whole multiline story, the blank and every option in order through both photo paths. Confirm
+   the first three math turns only translate. Require two distinct, single-step hints after explicit requests.
+3. Check that a request for meaning and an incorrect answer create one 学习情况 record for the active question.
+   Verify the first answer and available key survive a correction. Check vocabulary still goes to 知识库.
+   On desktop and phone check pending indicators, duplicate taps, unclear speech and connection recovery.
+4. For model claims follow the guide's budgeted live run and score the two actual voice transcripts separately.
+   Never spend without the parent's approval. Report unavailable live or audio evidence as unverified.
+   Keep the commit, run directories, per-mode failures, spend and human listening notes separate.
 
 ## Launch
 

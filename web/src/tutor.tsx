@@ -1,5 +1,5 @@
 // The cat + speech bubble, shared by every page. Spoken lines use Doubao read-aloud (or the browser voice, per Settings).
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getSettings, type Settings } from './api';
 import type { CatMood } from './components/Cat';
 import { t, type Lang } from './i18n';
@@ -22,6 +22,7 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
   const [mood, setMood] = useState<CatMood>('idle');
   const [speech, setSpeech] = useState<Speech>({ key: '', state: 'idle' });
 
+  const preparing = useRef(false);
   const applySettings = useCallback((s: Settings) => setPrefs({ lang: s.uiLang, tutorName: s.tutorName, childName: s.childName, readAloud: s.readAloud }), []);
   useEffect(() => { getSettings().then(({ settings }) => applySettings(settings)).catch(() => undefined); }, [applySettings]);
 
@@ -31,10 +32,12 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
   }, [prefs]);
 
   const say = useCallback((text: string, opts: SayOpts = {}) => {
+    if (opts.speak && preparing.current) return;
     setBubble(text);
-    if (!opts.speak) return;
+    if (!opts.speak || !text) return;
+    preparing.current = true;
     const key = opts.key ?? '';
-    readAloud(text, opts.lang ?? prefs.lang, prefs.readAloud, () => setMood('talk'), () => setMood('idle'), (state) => setSpeech({ key, state }));
+    readAloud(text, opts.lang ?? prefs.lang, prefs.readAloud, () => setMood('talk'), () => setMood('idle'), (state) => { preparing.current = state === 'loading'; setSpeech({ key, state }); });
   }, [prefs.lang, prefs.readAloud]);
   const think = useCallback((on: boolean) => setMood(on ? 'think' : 'idle'), []);
   const talk = useCallback((on: boolean) => setMood(on ? 'talk' : 'idle'), []);

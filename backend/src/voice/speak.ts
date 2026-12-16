@@ -1,5 +1,6 @@
 // Read-aloud through Doubao: a short muted session speaks the given text exactly, then closes.
 // Replaces the browser's speech voice for explanations, hints and praise.
+import { spokenBlanks } from '@tutor/shared';
 import type { VoiceProvider } from './types';
 import type { VoiceUsage } from './seeduplex/events';
 import { READ_ALOUD } from './persona';
@@ -22,7 +23,7 @@ export const speakText = async (p: VoiceProvider, input: SpeakInput, o: { timeou
   });
   const timer = setTimeout(() => failed(new Error('read-aloud timed out')), o.timeoutMs ?? TIMEOUT_MS);
   try {
-    session.say(input.text);
+    session.say(spokenBlanks(input.text));
     await done;
     return { pcm: Buffer.concat(chunks), usage };
   } finally {

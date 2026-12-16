@@ -67,9 +67,9 @@ describe('personaFor (voice instructions from Settings)', () => {
   it('H1 (R69): asked to read a question or what it says, the tutor only reads it; tips only when she asks how', () => {
     [p, personaFor({ tutorName: '喵老师', childName: '小雨', reading: '{"lesson":{}}' })].forEach((x) => {
       expect(x).toMatch(/读题[^\n]*什么意思[^\n]*只读题[^\n]*不讲方法/);
-      expect(x).toMatch(/英文写的数学题[^\n]*先用英语读[^\n]*中文[^\n]*意思/);
+      expect(x).toMatch(/英文写的数学题[^\n]*先只用中文逐句翻译完整题意/);
       expect(x).toMatch(/考英语的题[^\n]*英语[^\n]*所有选项[^\n]*不加解释/);
-      expect(x).toMatch(/怎么做[^\n]*我不会[^\n]*才[^\n]*提示/);
+      expect(x).toMatch(/怎么做[^\n]*才[^\n]*提示[^\n]*我不会/);
       expect(x).toMatch(/读纸上原文[^\n]*不算在两句/);
       expect(x).not.toMatch(/她问题目时，不要直接说答案：先问她怎么想/);
       expect(x).not.toMatch(/只讲题目在问什么/);

@@ -16,9 +16,12 @@ const WORD = /[A-Za-z]{2,}/;
 // A stand-alone whole number: not part of a time (7:30), decimal (2.5), fraction (1/2), dash form (8-3) or word (8cm, 1st).
 const NUMBER = /(?<![\d:./-])\b(\d{1,3})\b(?![:/-]|[.,]\d)/g;
 
+export const spokenBlanks = (text: string) =>
+  WORD.test(text) ? text.replace(/_{2,}|□+|\[填空\]/g, 'blank') : text;
+
 export const spokenNumbers = (text: string): string => {
   if (CJK.test(text) || !WORD.test(text)) return text;
-  return text.replace(NUMBER, (m, d: string) => (Number(d) <= 100 ? numberWord(Number(d)) : m));
+  return spokenBlanks(text).replace(NUMBER, (m, d: string) => (Number(d) <= 100 ? numberWord(Number(d)) : m));
 };
 
 export const spokenDeep = <T>(v: T): T => {

@@ -149,7 +149,7 @@ describe('v0.6.1 (F4, F5): knowledge boxes first, every option explained', () =>
     expect(t).toMatch(/怎么做[^]*才[^]*提示/);
     expect(t).not.toMatch(/每次讲/);
     const math = newSheet({ worksheetId: 'm1', subject: 'math', title: 'Count', items: [mc('I live in China.', { question: 'Tom has 8 cards. How many are left?', options: [] })] });
-    expect(sheetText(math, 1).next).toMatch(/英文[^]*先用英语读[^]*中文[^]*意思/);
+    expect(sheetText(math, 1).next).toMatch(/英文[^]*先只用中文逐句翻译完整题意/);
   });
   it('F6 (R62): the opener of a new photo starts with the boxes when there are any, in the sheet\'s language', () => {
     expect(sheetOpener(english([mc('I live in China.')]))).toMatch(/key points/);

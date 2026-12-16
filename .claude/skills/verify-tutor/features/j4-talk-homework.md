@@ -7,6 +7,11 @@ her to confirm any reading it is unsure of ("我看到你写的是 …，对吗�
 
 ## Sub-features
 
+- `j4-full-passage` checks the complete story and ordered options returned by read_sheet_text.
+- `j4-math-turns` checks math classification, Chinese-only reading and one hint per explicit request in one continuing math session.
+
+See the [reading eval guide](../reading-eval.md) for model and voice evidence beyond the scripted journey.
+
 - `j4-live` starts the chat (🎙️ 开始聊天 → `说吧，老师在听！`); the mic streams 16 kHz audio over `/ws/voice`.
 - `j4-ask-photo` handles a `check_homework` call: the status reads `拍一张作业照片给喵老师看吧 📷`, with 拍作业 / 从相册选 / 先不拍.
 - `j4-sheet` shows the graded sheet on screen (`.talk-panel`, an unsure reading marked `？`), and the tutor asks to confirm it.

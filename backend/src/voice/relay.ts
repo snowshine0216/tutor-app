@@ -5,6 +5,7 @@
 // Relay → browser: binary = 24 kHz int16 audio; JSON = ready | userText | botText | speechStarted | audioDone | error | closed
 //   + tool {name, callId} (a tool started) | toolDone {names} | show {view: sheet | practice | practiceMark, …}
 //   + reset (a new photo started a new conversation: clear the captions and panels).
+import { directSpeech } from './direct-speech';
 import { z } from 'zod';
 import type { UsageRow } from '../usage/ledger';
 import type { VoiceEvents, VoiceLog, VoiceProvider, VoiceSession } from './types';
@@ -17,6 +18,7 @@ import { toolSpecsFor } from './tools/specs';
 import { makeTools, type ToolDeps, type ToolOutput } from './tools/runner';
 
 const clientMessage = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('focus'), n: z.number().int().positive() }),
   z.object({ type: z.literal('mute') }),
   z.object({ type: z.literal('unmute') }),
   z.object({ type: z.literal('interrupt') }),
@@ -39,9 +41,12 @@ export type RelayDeps = {
   tools?: Omit<ToolDeps, 'askBrowser' | 'show'>; // server side of the voice tools; without it no tools are declared
   toolTimeoutMs?: number; // how long the page may take to photograph the homework
   log?: VoiceLog; // R71 (D63): the server log; ids and codes only
+  initialFocus?: number;
+  focus?: (n: number) => void;
+  onFinal?: (text: string) => void;
   kit?: ToolKit; // D69: a 拍照读题 session's own tools (check_answer), used when there are no Talk tools
 };
-export type ToolKit = { specs: readonly ToolSpec[]; run: (calls: readonly ToolCall[]) => Promise<ToolOutput[]> };
+export type ToolKit = { guide?: (text: string, focus?: number) => string | undefined; specs: readonly ToolSpec[]; run: (calls: readonly ToolCall[]) => Promise<ToolOutput[]> };
 export type Relay = { onBinary: (b: Buffer) => void; onText: (t: string) => void; onClose: () => Promise<void> };
 
 type Pending = Map<string, (result: unknown) => void>;
@@ -80,6 +85,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
   let session: VoiceSession | null = null; // null while a new photo's session is opening
   let generation = 0; // only the current session's events reach the page
   let closed = false;
+  let focus = d.initialFocus;
   let heard = ''; // her last finished sentence (F7)
   const pending: Pending = new Map();
   const tools = d.tools && makeTools({
@@ -98,16 +104,44 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     });
   };
 
+  const speech = directSpeech(() => socket.sendJson({
+    type: 'error', message: '朗读没有声音，请检查连接后再试一次。',
+  }));
+
+  const respond = (text: string) => {
+    heard = text;
+    d.onFinal?.(text);
+    const line = (tools ?? runner)?.guide?.(text, focus);
+    if (!line || !session) return false;
+    // Cancel the open-ended answer. Direct speech emits audio without a tutor transcript.
+    session.interrupt();
+    socket.sendJson({ type: 'botText', text: line, done: true });
+    speech.start(() => session?.say(line));
+    return true;
+  };
+
   const listeners = (g: number, sid: () => string | undefined): Partial<VoiceEvents> => {
-    const live = () => g === generation;
+    // A canceled response can still deliver its queued text and tool calls after direct speech starts.
+    let controlled = false;
+    const live = () => !closed && g === generation;
     const json = (m: object) => { if (live()) socket.sendJson(m); };
     return {
-      audio: (pcm) => { if (live()) socket.sendBinary(pcm); },
-      userText: (text, final) => { if (!live()) return; if (final) heard = text; socket.sendJson({ type: 'userText', text, final }); },
-      botText: (text, done) => json({ type: 'botText', text, done }),
+      audio: (pcm) => {
+        if (!live()) return;
+        if (pcm.length) speech.cancel();
+        socket.sendBinary(pcm);
+      },
+      userText: (text, final) => {
+        if (!live()) return;
+        // A stray speechStarted without a transcript can be the cancellation echo.
+        if (text.trim()) speech.cancel();
+        socket.sendJson({ type: 'userText', text, final });
+        if (final) controlled = respond(text);
+      },
+      botText: (text, done) => { if (!controlled) json({ type: 'botText', text, done }); },
       speechStarted: () => json({ type: 'speechStarted' }),
       audioDone: () => json({ type: 'audioDone' }),
-      toolCalls: (calls) => { if (live()) onToolCalls(calls, g); },
+      toolCalls: (calls) => { if (live() && !controlled) onToolCalls(calls, g); },
       usage: (u) => d.record(voiceRow(u, { model: d.provider.model, purpose: 'voice', ref: sid(), now: d.now() })), // every session is billed
       error: (message) => json({ type: 'error', message }),
       closed: () => json({ type: 'closed' }),
@@ -132,6 +166,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
 
   const newPhoto = async (reply: unknown) => {
     if (!tools || closed) return;
+    speech.cancel();
     socket.sendJson({ type: 'reset' });
     const r = tools.newPhoto(reply);
     if ('error' in r) { socket.sendJson({ type: 'error', message: r.error }); return; }
@@ -165,10 +200,13 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     onBinary: (b) => session?.sendAudio(b),
     onText: (t) => {
       const m = parseClientMessage(t);
-      if (m?.type === 'sheet') void newPhoto(m.reply);
+      if (m && ['interrupt', 'close', 'say', 'focus'].includes(m.type)) speech.cancel();
+      if (m?.type === 'focus') { focus = m.n; d.focus?.(m.n); }
+      else if (m?.type === 'sheet') void newPhoto(m.reply);
       else if (m && session) apply(session, m, pending);
     },
     onClose: async () => {
+      speech.cancel();
       closed = true;
       d.log?.('voice session ended', { sessionId: session?.sessionId() });
       answerPending('closed');

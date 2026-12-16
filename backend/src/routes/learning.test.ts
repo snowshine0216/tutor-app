@@ -38,7 +38,7 @@ const lesson = {
   meaning: '把单词和意思连起来。', prompt: '你想先看哪个词？', options: ['h. toys you can build with', 'c. not kind'],
 };
 
-it('reads once, keeps printed choices and prior turns, and never records a help request as an attempt', async () => {
+it('reads once, keeps printed choices and prior turns, and saves a help request once in learning history', async () => {
   const { post, provider, db, app } = await setup([JSON.stringify(lesson), '{"reply":"build 是搭建。你会搭什么？"}']);
   const result = await post('/api/read', { image: 'photo', focus: '第1题' });
   expect(result.statusCode).toBe(200);
@@ -53,7 +53,9 @@ it('reads once, keeps printed choices and prior turns, and never records a help 
   expect(provider.calls[2].prompt).toContain('h. toys you can build with');
   expect(provider.calls[2].prompt).toContain('你会搭什么');
   expect((await post('/api/read/ask', { id: 'other', question: 'hi' })).statusCode).toBe(404);
-  expect(db.prepare('SELECT count(*) AS n FROM attempts').get()).toMatchObject({ n: 0 });
+  expect((await post('/api/read/review', { id, n: 1 })).statusCode).toBe(200);
+  expect(db.prepare('SELECT student, question FROM attempts').all()).toEqual([{ student: '', question: lesson.sentence }]);
+  expect(db.prepare('SELECT * FROM knowledge').all()).toEqual([]);
   await app.close();
   db.close();
 });
@@ -129,4 +131,23 @@ it('F4 (R61): the knowledge boxes on the page come back as points, are asked for
   expect((await post('/api/read', { image: 'photo', focus: '' })).json()).toMatchObject({ points: [] });
   await app.close();
   db.close();
+});
+
+it('R77 voice help follows the active question and a correction preserves the first try', async () => {
+  const second = { ...lesson, sentence: 'Jack is my ___.', options: ['uncle', 'cousin'], kind: 'choose', answer: 'cousin' };
+  const { app, db, post, voice } = await setup([JSON.stringify({subject:'english', questions:[lesson,second]})]);
+  const { id } = (await post('/api/read', { image: 'photo' })).json();
+  const socket = await app.injectWS('/ws/voice?reading=' + id, { headers: { host: 'localhost' } });
+  try {
+    socket.send(JSON.stringify({type:'focus',n:2}));
+    socket.send(Buffer.from([1,2]));
+    await expect.poll(() => voice.audio.length).toBe(1);
+    voice.emit().userText?.("I don't understand", true);
+    const rows = () => db.prepare('SELECT question,student,correct FROM attempts').all();
+    expect(rows()).toEqual([{question:second.sentence,student:'',correct:'cousin'}]);
+    for (const answer of second.options) {
+      voice.emit().toolCalls?.([{name:'check_answer',callId:answer,args:{n:2,answer}}]);
+    }
+    expect(rows()).toEqual([{question:second.sentence,student:'uncle',correct:'cousin'}]);
+  } finally { socket.terminate(); await app.close(); db.close(); }
 });

@@ -23,3 +23,9 @@ describe('spokenNumbers (D59, R70): numbers inside English text are spoken in En
     expect(spokenDeep(null)).toBeNull();
   });
 });
+
+it('R83 speaks English answer lines as blank while retaining the printed question', () => {
+  const input = { sentence:'Dan is my ___.' };
+  expect(spokenDeep(input).sentence).toBe('Dan is my blank.');
+  expect(input.sentence).toBe('Dan is my ___.');
+});
