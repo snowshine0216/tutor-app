@@ -24,11 +24,11 @@ const capture = z.object({
 });
 const read = (file: string) => JSON.parse(readFileSync(fromCaller(file), 'utf8'));
 
-const maxCalls = 10;
+const maxCalls = 8;
 const live = (budgetCny: number) => {
   const path = join(root, '.env');
   const envFileText = existsSync(path) ? readFileSync(path, 'utf8') : '';
-  // Three photos and two requests for hints, each with at most one retry.
+  // Four photo requests, each with at most one retry.
   const cost = estimateCny([{model:'qwen3.8-flash',calls:maxCalls}], {fx,at:new Date()});
   console.log(`Estimated ¥${cost.toFixed(4)} for up to ${maxCalls} brain calls. Voice is scored separately.`);
   const refusal = liveRefusal({env:process.env,envFileText,estimateCny:cost,budgetCny});

@@ -27,19 +27,20 @@ it('rejects premature hints, solution leaks, repetitions, skipped turns and miss
   expect(checkTurns(script.slice(1))).toContain('turn-order');
 });
 
-it('passes both photos through production paths and gives the second hint the preceding turn', async () => {
+it('passes both photos through production paths and stages both hints without extra model calls', async () => {
   const provider = scripted();
   const result = await readingJobs({ provider, now: () => new Date(), record: () => {}, effort:'low' });
   expect(result.failures).toEqual({ reading:[],talk:[],math:[] });
-  expect(provider.calls).toHaveLength(5);
-  expect(provider.calls[4].prompt).toContain(script[3].reply);
-  expect(provider.calls[4].prompt).toContain(script[4].question);
+  expect(provider.calls).toHaveLength(4);
+  expect(result.turns[3].reply).toContain('画');
+  expect(result.turns[4].reply).toContain('划掉');
 });
 
 it('scores actual spoken content independently of correct tool inputs', () => {
   const passage = story + ' cousin, uncle, brother.';
   expect(checkVoice({passage,turns:script})).toEqual([]);
   expect(checkVoice({passage:passage.slice(30),turns:script})).toContain('passage');
+  expect(checkVoice({passage:passage.replace('___','underscore underscore'),turns:script})).toContain('spoken-underscore');
   expect(checkVoice({passage:story,turns:script})).toContain('choices');
   expect(checkVoice({passage,turns:script.toReversed()})).toContain('turn-order');
 });

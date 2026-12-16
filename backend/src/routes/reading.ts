@@ -40,7 +40,7 @@ export const readingRoutes = (app: FastifyInstance, deps: AppDeps) => {
       recordReading(deps.db, context.lesson, n, question);
       const knowledge = teachingContext(deps.db, context.lesson.subject, questionAt(context.lesson, n).sentence + question);
       const result = await askLesson(brainDeps(deps, 'grading'), context, question, knowledge, n);
-      conversations.set(id, { ...context, turns: [...context.turns.slice(-5), { question, ...result }] });
+      conversations.set(id, { ...context, turns: [...context.turns.slice(-5), { n: questionAt(context.lesson, n).n, question, ...result }] });
       return result;
     } catch (e) { return unavailable(reply, e); }
   });

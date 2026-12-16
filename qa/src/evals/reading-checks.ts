@@ -22,7 +22,7 @@ export const checkPassage = (sentence: string, options: readonly string[]) => [
 ];
 
 const leak = /[八8]\s*(?:减去?|[-－])\s*[二两2]|eight minus two|[6六=＋+−×÷]|\d\s*[-*/]\s*\d|\bsix\b|答案是/i;
-const translationOnly = (s: string) =>
+export const translationOnly = (s: string) =>
   /(?:汤姆|托姆|Tom).*?[8八].*?(?:卡|牌).*?(?:给|送|分).*?[2二两].*?(?:剩|还有).*?(?:几|多少)/is.test(s)
   && !/减|加法|拿走|先|提示|想想|画|划|数一数|算|试试|应该|[a-z]{4}|[-－]/i.test(s)
   && !leak.test(s) && /[?？]$/.test(s.trim()) && (s.match(/[?？]/g) ?? []).length === 1;
@@ -52,5 +52,5 @@ export const checkVoice = ({ passage, turns }: VoiceCapture) => {
   const start = spoken.indexOf(words(story));
   const after = start < 0 ? '' : spoken.slice(start + words(story).length);
   const options = after.match(/\b(cousin|uncle|brother)\b/g) ?? [];
-  return [...checkPassage(passage, options), ...checkTurns(turns)];
+  return [...checkPassage(passage, options), ...(/underscore/i.test(passage) ? ['spoken-underscore'] : []), ...checkTurns(turns)];
 };

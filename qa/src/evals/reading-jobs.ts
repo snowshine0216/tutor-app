@@ -5,7 +5,7 @@ import { fakeProvider } from '../../../backend/src/brain/fake';
 import type { BrainDeps } from '../../../backend/src/brain/call';
 import { newSheet, sheetText } from '../../../backend/src/voice/tools/sheet';
 import { spokenQuestion } from '../../../web/src/reading/steps';
-import { checkPassage, checkTurns, story, choices, math, script, translation, type Turn } from './reading-checks';
+import { checkPassage, checkTurns, translationOnly, story, choices, math, script, translation, type Turn } from './reading-checks';
 
 const photo = (name: string) => ({
   mime: 'image/png',
@@ -19,7 +19,8 @@ export const scripted = () => fakeProvider([
   JSON.stringify({subject:'english',title:'My family',items:[{n:10,question:story,options:choices,
     student_answer:'cousin',correct_answer:'cousin',is_correct:true,check:{kind:'none'}}]}),
   JSON.stringify({subject:'math',sentence:math,meaning:translation,prompt:'你能试试吗？',check:{kind:'arith',expr:'8-2'}}),
-  ...script.slice(3,5).map(({reply}) => JSON.stringify({reply})),
+  JSON.stringify({subject:'english',title:'Cards',items:[{n:1,question:math,translation,student_answer:'',
+    correct_answer:'6',is_correct:false,check:{kind:'arith',expr:'8-2'}}]}),
 ]);
 
 export const readingJobs = async (deps: BrainDeps) => {
@@ -29,6 +30,7 @@ export const readingJobs = async (deps: BrainDeps) => {
   const graded = await gradePhoto(deps, { image, subject:'auto' });
   const talk = sheetText(newSheet(graded), 10).questions[0];
   const lesson = await readLesson(deps, photo('s17-card-math'), '', '');
+  const talkMath = await gradePhoto(deps, {image:photo('s17-card-math'),subject:'auto'});
   const first = lesson.questions[0];
   const turns: Turn[] = [{ question:script[0].question, reply:spokenQuestion(first, lesson.subject) }];
   for (const { question } of script.slice(1)) {
@@ -40,8 +42,12 @@ export const readingJobs = async (deps: BrainDeps) => {
       ...checkPassage(q?.sentence ?? '', q?.options ?? []),
       ...(q && spokenQuestion(q).startsWith(q.sentence) ? [] : ['read-aloud']),
     ],
-    talk: checkPassage(talk?.question ?? '', talk?.options ?? []),
+    talk: [
+      ...checkPassage(talk?.question ?? '', talk?.options ?? []),
+      ...(talkMath.subject === 'math' ? [] : ['math-subject']),
+      ...(translationOnly(talkMath.items[0]?.translation ?? '') ? [] : ['math-translation']),
+    ],
     math: [...(lesson.subject === 'math' && first.answer === '6' ? [] : ['classification-or-key']), ...checkTurns(turns)],
   };
-  return { failures, turns, reading:q?.sentence, talk:talk?.question };
+  return { failures, turns, talkMath, reading:q?.sentence, talk:talk?.question };
 };

@@ -40,11 +40,12 @@ export type RelayDeps = {
   tools?: Omit<ToolDeps, 'askBrowser' | 'show'>; // server side of the voice tools; without it no tools are declared
   toolTimeoutMs?: number; // how long the page may take to photograph the homework
   log?: VoiceLog; // R71 (D63): the server log; ids and codes only
+  initialFocus?: number;
   focus?: (n: number) => void;
   onFinal?: (text: string) => void;
   kit?: ToolKit; // D69: a 拍照读题 session's own tools (check_answer), used when there are no Talk tools
 };
-export type ToolKit = { specs: readonly ToolSpec[]; run: (calls: readonly ToolCall[]) => Promise<ToolOutput[]> };
+export type ToolKit = { guide?: (text: string, focus?: number) => string | undefined; specs: readonly ToolSpec[]; run: (calls: readonly ToolCall[]) => Promise<ToolOutput[]> };
 export type Relay = { onBinary: (b: Buffer) => void; onText: (t: string) => void; onClose: () => Promise<void> };
 
 type Pending = Map<string, (result: unknown) => void>;
@@ -83,6 +84,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
   let session: VoiceSession | null = null; // null while a new photo's session is opening
   let generation = 0; // only the current session's events reach the page
   let closed = false;
+  let focus = d.initialFocus;
   let heard = ''; // her last finished sentence (F7)
   const pending: Pending = new Map();
   const tools = d.tools && makeTools({
@@ -101,12 +103,27 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     });
   };
 
+  const respond = (text: string) => {
+    heard = text;
+    d.onFinal?.(text);
+    const line = (tools ?? runner)?.guide?.(text, focus);
+    if (!line || !session) return;
+    // Cancel the open-ended answer. Direct speech emits audio without a tutor transcript.
+    session.interrupt();
+    socket.sendJson({ type: 'botText', text: line, done: true });
+    session.say(line);
+  };
+
   const listeners = (g: number, sid: () => string | undefined): Partial<VoiceEvents> => {
     const live = () => g === generation;
     const json = (m: object) => { if (live()) socket.sendJson(m); };
     return {
       audio: (pcm) => { if (live()) socket.sendBinary(pcm); },
-      userText: (text, final) => { if (!live()) return; if (final) { heard = text; d.onFinal?.(text); } socket.sendJson({ type: 'userText', text, final }); },
+      userText: (text, final) => {
+        if (!live()) return;
+        socket.sendJson({ type: 'userText', text, final });
+        if (final) respond(text);
+      },
       botText: (text, done) => json({ type: 'botText', text, done }),
       speechStarted: () => json({ type: 'speechStarted' }),
       audioDone: () => json({ type: 'audioDone' }),
@@ -168,7 +185,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     onBinary: (b) => session?.sendAudio(b),
     onText: (t) => {
       const m = parseClientMessage(t);
-      if (m?.type === 'focus') d.focus?.(m.n);
+      if (m?.type === 'focus') { focus = m.n; d.focus?.(m.n); }
       else if (m?.type === 'sheet') void newPhoto(m.reply);
       else if (m && session) apply(session, m, pending);
     },

@@ -1,5 +1,6 @@
 // D69: the one voice tool of a 拍照读题 session. She says an answer or asks "is grandfather right?": the model calls
 // check_answer and code marks it against the key the read kept on the server. Every failure is a result, never a throw.
+import { mathVoice } from '../../brain/math-reading';
 import { z } from 'zod';
 import { answerIn, judgeReading, spokenDeep } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
@@ -41,6 +42,7 @@ const checkAnswer = (lesson: KeyedLesson, raw: Record<string, unknown>, onAnswer
 };
 
 export const readingKit = (lesson: KeyedLesson, onAnswer?: OnAnswer) => ({
+  guide: lesson.subject === 'math' ? mathVoice(lesson.questions) : undefined,
   specs: [CHECK_ANSWER] as readonly ToolSpec[],
   run: async (calls: readonly ToolCall[]): Promise<ToolOutput[]> => calls.map((c) => ({
     callId: c.callId,

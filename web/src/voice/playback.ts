@@ -1,5 +1,6 @@
 // Browser audio edges for the reader: one shared <audio> element (unlocked on the first tap, which iPad Safari
 // requires before audio can start after a network wait) and the browser's speech voice as the fallback.
+import { spokenBlanks } from '@tutor/shared';
 import { speakAudio } from '../api';
 import { makeReader, type Lang } from './reader';
 
@@ -34,7 +35,7 @@ const browserVoice = (text: string, lang: Lang, onStart: () => void, onEnd: () =
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
   if (!synth) { onEnd(); return { stop: () => undefined }; }
   synth.cancel();
-  const u = new SpeechSynthesisUtterance(text.slice(0, 1500));
+  const u = new SpeechSynthesisUtterance(spokenBlanks(text).slice(0, 1500));
   u.lang = lang === 'en' ? 'en-US' : 'zh-CN';
   u.rate = 0.9;
   u.onstart = onStart; u.onend = onEnd; u.onerror = onEnd;

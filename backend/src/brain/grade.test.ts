@@ -149,3 +149,12 @@ describe('gradePhoto with the grading cache', () => {
     expect(second.worksheetId).not.toBe(first.worksheetId);
   });
 });
+
+it('R81 recognizes a calculation even when the English story is labeled English', async () => {
+  const translation = '汤姆有八张卡片，送出两张，还剩几张？';
+  const item = { ...wrongVerdict, question:'Tom has 8 cards. He gives away 2. How many remain?', translation, check:{kind:'arith',expr:'8-2'} };
+  const raw = JSON.stringify({subject:'english', title:'Cards',items:[item]});
+  const out = await gradePhoto(deps(fakeProvider([raw])), {image:photo,subject:'auto'});
+  expect(out.subject).toBe('math');
+  expect(out.items[0]).toMatchObject({translation,correct_answer:'6'});
+});

@@ -8,7 +8,7 @@ her to confirm any reading it is unsure of ("我看到你写的是 …，对吗�
 ## Sub-features
 
 - `j4-full-passage` checks the complete story and ordered options returned by read_sheet_text.
-- `j4-math-turns` checks spoken translation and progressive hints in one continuing math session.
+- `j4-math-turns` checks math classification, Chinese-only reading and one hint per explicit request in one continuing math session.
 
 See the [reading eval guide](../reading-eval.md) for model and voice evidence beyond the scripted journey.
 

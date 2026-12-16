@@ -160,5 +160,12 @@ it('R79 translates English math without a hint before an explicit method request
   for (const question of ['什么意思？','I don’t understand','8 是什么意思？']) {
     expect(await askLesson(deps,{lesson, turns:[]},question,'')).toEqual({reply:meaning});
   }
-  expect(await askLesson(deps,{lesson, turns:[]},'怎么做？','')).toEqual({reply:'先看看原来有几张？'});
+  const question = '怎么做？';
+  const { reply } = await askLesson(deps, {lesson, turns:[]}, question, '');
+  expect(reply).toContain('画');
+  expect(reply).not.toMatch(/减|划掉|还剩/);
+  const next = await askLesson(deps, {lesson, turns:[{question, reply}]}, '下一步呢？', '');
+  expect(next.reply).toContain('划掉');
+  expect(next.reply).not.toMatch(/数一数|还剩|6/);
+  expect(provider.calls).toHaveLength(0);
 });

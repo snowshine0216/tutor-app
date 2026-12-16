@@ -4,7 +4,7 @@ The child opens a photo without starting a chat. Every complete question on the 
 
 ## Sub-features
 
-- `j11-full-passage` checks all of Q10 including its opening, blank and options.
+- `j11-full-passage` checks all of Q10 including its opening, spoken “blank” and options. Keep the printed underscores on screen.
 - `j11-progressive-math` starts with a Chinese translation. Meaning and confusion do not unlock hints. Each method request unlocks one new step.
 - `j11-first-answer` keeps the first answer and the available key in 学习情况 across corrections.
 - `j11-pending` shows reading progress and prevents duplicate requests on desktop and phone.

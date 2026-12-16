@@ -1,4 +1,5 @@
 import { answerIn, judgeReading, optionIndex, plausible, SUBJECTS, truthOf, type Lesson, type LessonQuestion, type ReadingVerdict, type Turn } from '@tutor/shared';
+import { mathHint, mathSubject } from './math-reading';
 import { asksMethod, needsHelp } from './reading-intent';
 import { z } from 'zod';
 import { callAndParse, newId, type BrainDeps } from './call';
@@ -35,7 +36,7 @@ const lesson = z.preprocess(flatToQuestions, z.object({
   subject: z.enum(SUBJECTS),
   questions: z.array(question).min(1).transform((xs) => xs.slice(0, 15)),
   points: z.array(z.object({ text: line(400), explain: line(200) })).max(6).default([]), // F4: the page's knowledge boxes
-})).refine(x => x.subject !== 'english' || x.questions.some(q => q.keywords.length > 0));
+})).refine(x => mathSubject(x.subject, x.questions) !== 'english' || x.questions.some(q => q.keywords.length > 0));
 
 type Check = z.infer<typeof check>;
 type Kind = typeof KINDS[number];
@@ -54,7 +55,7 @@ const keyOf = (q: { answer: string; check: Check; kind: Kind; options: string[] 
 // D71: n is the position, so each sub-question has its own id; the paper's number lives in label.
 export const parseLesson = (raw: string): Omit<KeyedLesson, 'id'> => {
   const l = lesson.parse(extractJson(raw));
-  return { ...l, questions: l.questions.map((q, i) => ({ ...q, n: i + 1, label: q.label ?? String(q.n ?? i + 1), answer: keyOf(q) })) };
+  return { ...l, subject: mathSubject(l.subject, l.questions), questions: l.questions.map((q, i) => ({ ...q, n: i + 1, label: q.label ?? String(q.n ?? i + 1), answer: keyOf(q) })) };
 };
 
 // D66: what the page and the voice model see — no answer key.
@@ -83,7 +84,7 @@ export const readLesson = async (d: BrainDeps, image: ImageInput, focus: string,
   return { ...result, id };
 };
 
-export type Conversation = { lesson: KeyedLesson; turns: Turn[] };
+export type Conversation = { lesson: KeyedLesson; turns: (Turn & { n?: number })[] };
 
 // The question she is on (D67); an unknown number falls back to the first.
 export const questionAt = (l: KeyedLesson, n?: number): KeyedQuestion => l.questions.find((q) => q.n === n) ?? l.questions[0];
@@ -115,6 +116,10 @@ export const askLesson = async (d: BrainDeps, context: Conversation, question: s
   if (read) return read;
   const math = context.lesson.subject === 'math';
   const method = math && asksMethod(question);
+  if (method && /[a-z]{2,}/i.test(current.sentence)) {
+    const stage = context.turns.filter(t => (t.n ?? current.n) === current.n && asksMethod(t.question)).length;
+    return { reply: mathHint(current, stage) };
+  }
   if (math && !method && (needsHelp(question) || /读题|read it/i.test(question))) return { reply: current.meaning };
   const found = math && needsHelp(question) ? null : answerIn(current, question);
   const verdict = found === null ? null : judgeReading(current, found); // D69: code decides, never the model

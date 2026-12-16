@@ -1,6 +1,7 @@
 // Runs the voice model's tool calls for one Talk session. The session's checked sheet and practice set live in
 // this closure (I/O edge); the logic is in sheet.ts / practice.ts / summary.ts. Every failure becomes an
 // { error } result so the model can say something kind — a tool never crashes the conversation.
+import { mathVoice } from '../../brain/math-reading';
 import { z } from 'zod';
 import { acceptedOf, answerKeyMatch, isHelpQuestion, problemsOf, spokenDeep, SUBJECTS, type AttemptInput } from '@tutor/shared';
 import type { ToolCall } from '../seeduplex/events';
@@ -58,6 +59,7 @@ const NO_PHOTO: Record<string, string> = {
 };
 
 export const makeTools = (d: ToolDeps) => {
+  let guide: ReturnType<typeof mathVoice> | undefined;
   let sheet: Sheet | undefined;
   let practice: PracticeState | undefined;
 
@@ -88,6 +90,9 @@ export const makeTools = (d: ToolDeps) => {
     flush();
     const s = newSheet(reply.data.sheet as Parameters<typeof newSheet>[0]);
     sheet = s;
+    guide = s.subject === 'math' ? mathVoice(s.items.map(i => ({
+      sentence: i.question, meaning: i.translation, check: i.check, label: String(i.n),
+    }))) : undefined;
     showSheet(s);
     explainLater(s);
     return { voice: sheetForVoice(s), opener: sheetOpener(s) };
@@ -181,6 +186,7 @@ export const makeTools = (d: ToolDeps) => {
     ({ error: e.message.startsWith('出题失败') ? e.message : `工具出错了：${e.message}` }));
 
   return {
+    guide: (text: string) => practice ? undefined : guide?.(text),
     run: (calls: readonly ToolCall[]): Promise<ToolOutput[]> =>
       Promise.all(calls.map(async (c) => ({ callId: c.callId, output: spokenDeep(await safe(c)) }))), // H2 (R70)
     flush,

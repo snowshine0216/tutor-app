@@ -72,6 +72,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
     const s = loadSettings(deps.db); // read when the conversation starts: hot
     let current = at;
     const relay = startRelay({
+      initialFocus: at,
       focus: n => { if (page?.lesson.questions.some(q => q.n === n)) current = n; },
       onFinal: text => {
         if (page && needsHelp(text)) recordReading(deps.db, page.lesson, current, text);

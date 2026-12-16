@@ -15,7 +15,7 @@ Run `npm run eval -- reading`. It uses scripted replies through readLesson, grad
 
 ## Live photo and text checks
 
-First obtain a parent-approved budget. The command below uses the existing spend guard for up to ten Qwen brain calls including retries. It never starts a voice session. Running it without ALLOW_SPEND prints the estimate and refuses paid calls. Replace the variables with the approved CNY amount and the resulting run directory.
+First obtain a parent-approved budget. The command below uses the existing spend guard for up to eight Qwen brain calls covering both subjects in both photo paths including retries. It never starts a voice session. Running it without ALLOW_SPEND prints the estimate and refuses paid calls. Replace the variables with the approved CNY amount and the resulting run directory.
 
 ```sh
 ALLOW_SPEND=1 npm run eval -- reading --mode live --budget "$APPROVED_CNY"
@@ -26,7 +26,7 @@ Replay reprocesses a recording. Only a fresh live run tests a changed prompt aga
 
 ## Spoken evidence
 
-Voice use requires separate parent approval. For each of 拍照读题 and 聊一聊, capture the full s16 read-aloud and then the six s17 turns. Start a fresh conversation for each mode. Do not reset between math turns. Copy the blank template into the ignored run folder. Fill `reading` and `talk` separately. Put the spoken story and options in `passage`, using “blank” for an audible blank. Leave each scripted `question` intact. Transcribe the whole tutor response in `reply`, including unsolicited hints. Leave silence empty. If the wrong prompt was heard or a turn was missed, flag it and repeat the session separately.
+Voice use requires separate parent approval. For each of 拍照读题 and 聊一聊, capture the full s16 read-aloud and then the six s17 turns. Start a fresh conversation for each mode. Do not reset between math turns. Copy the blank template into the ignored run folder. Fill `reading` and `talk` separately. Put the spoken story and options in `passage`, using “blank” for an audible blank. Record a spoken “underscore” literally so it fails the check. Leave each scripted `question` intact. Transcribe the whole tutor response in `reply`, including unsolicited hints. Leave silence empty. If the wrong prompt was heard or a turn was missed, flag it and repeat the session separately.
 
 ```sh
 npm run eval -- reading --mode voice --voice "$RUN/voice.json"

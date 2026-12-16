@@ -1,3 +1,4 @@
+import { mathSubject } from './math-reading';
 import { verifyItem, type GradedItem, type Subject } from '@tutor/shared';
 import { callAndParse, FriendlyError, newId, type BrainDeps } from './call';
 import { gradePrompt, regradePrompt, type GradeSubject, type RegradeInput } from './prompts';
@@ -32,7 +33,7 @@ export const gradePhoto = async (d: BrainDeps, input: GradeInput): Promise<Grade
   if (!items.length) throw new FriendlyError('no_items', 'No questions found in the photo');
   if (key && !hit) input.cache?.put(key, reply, { model: d.provider.model, effort: d.effort, ts: d.now().getTime() });
   // Cached replies are re-verified too, so calculator fixes always apply.
-  return { worksheetId, subject: reply.subject, title: reply.title, items: unifySkills(items.map(verifyItem)), skipped: reply.skipped ?? [], model: d.provider.model, cached: Boolean(hit), ...rightOptionsOf(reply), ...(reply.notes?.length ? { notes: reply.notes } : {}) };
+  return { worksheetId, subject: input.subject === 'auto' ? mathSubject(reply.subject, items) : reply.subject, title: reply.title, items: unifySkills(items.map(verifyItem)), skipped: reply.skipped ?? [], model: d.provider.model, cached: Boolean(hit), ...rightOptionsOf(reply), ...(reply.notes?.length ? { notes: reply.notes } : {}) };
 };
 
 // R64: every result carries the position it was sent with: the model's echo, else its place in the reply.
