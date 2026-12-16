@@ -94,3 +94,4 @@ Enforcer syntax: `C<n>` (repo check in `qa/src/checks/`), `test: <file> :: <test
 | R82 | J4 J11 2026-12-16 | Live voice read English and gave methods on confusion, and text jumped ahead | architecture, test | test: backend/src/voice/relay.test.ts :: R82 speaks only the translation; test: backend/src/brain/reading.test.ts :: R79 translates English math |
 | R83 | J4 J11 2026-12-16 | Voice read the answer line as underscore twice | check, test | test: shared/src/spoken.test.ts :: R83 speaks English answer lines |
 | R84 | J4 J11 2026-12-16 | Cancelled automatic answers left partial English captions after the correct Chinese audio started | test | test: backend/src/voice/relay.test.ts :: R84 discards late model captions |
+| R85 | J4 J11 2026-12-16 | A canceled Live Talk response had a caption and no audio. Retry silence only until the first frame, then warn if still silent | test | test: backend/src/voice/direct-speech.test.ts :: R85 retries silence once |

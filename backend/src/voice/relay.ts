@@ -5,6 +5,7 @@
 // Relay → browser: binary = 24 kHz int16 audio; JSON = ready | userText | botText | speechStarted | audioDone | error | closed
 //   + tool {name, callId} (a tool started) | toolDone {names} | show {view: sheet | practice | practiceMark, …}
 //   + reset (a new photo started a new conversation: clear the captions and panels).
+import { directSpeech } from './direct-speech';
 import { z } from 'zod';
 import type { UsageRow } from '../usage/ledger';
 import type { VoiceEvents, VoiceLog, VoiceProvider, VoiceSession } from './types';
@@ -103,6 +104,10 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     });
   };
 
+  const speech = directSpeech(() => socket.sendJson({
+    type: 'error', message: '朗读没有声音，请检查连接后再试一次。',
+  }));
+
   const respond = (text: string) => {
     heard = text;
     d.onFinal?.(text);
@@ -111,19 +116,25 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     // Cancel the open-ended answer. Direct speech emits audio without a tutor transcript.
     session.interrupt();
     socket.sendJson({ type: 'botText', text: line, done: true });
-    session.say(line);
+    speech.start(() => session?.say(line));
     return true;
   };
 
   const listeners = (g: number, sid: () => string | undefined): Partial<VoiceEvents> => {
     // A canceled response can still deliver its queued text and tool calls after direct speech starts.
     let controlled = false;
-    const live = () => g === generation;
+    const live = () => !closed && g === generation;
     const json = (m: object) => { if (live()) socket.sendJson(m); };
     return {
-      audio: (pcm) => { if (live()) socket.sendBinary(pcm); },
+      audio: (pcm) => {
+        if (!live()) return;
+        if (pcm.length) speech.cancel();
+        socket.sendBinary(pcm);
+      },
       userText: (text, final) => {
         if (!live()) return;
+        // A stray speechStarted without a transcript can be the cancellation echo.
+        if (text.trim()) speech.cancel();
         socket.sendJson({ type: 'userText', text, final });
         if (final) controlled = respond(text);
       },
@@ -155,6 +166,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
 
   const newPhoto = async (reply: unknown) => {
     if (!tools || closed) return;
+    speech.cancel();
     socket.sendJson({ type: 'reset' });
     const r = tools.newPhoto(reply);
     if ('error' in r) { socket.sendJson({ type: 'error', message: r.error }); return; }
@@ -188,11 +200,13 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     onBinary: (b) => session?.sendAudio(b),
     onText: (t) => {
       const m = parseClientMessage(t);
+      if (m && ['interrupt', 'close', 'say', 'focus'].includes(m.type)) speech.cancel();
       if (m?.type === 'focus') { focus = m.n; d.focus?.(m.n); }
       else if (m?.type === 'sheet') void newPhoto(m.reply);
       else if (m && session) apply(session, m, pending);
     },
     onClose: async () => {
+      speech.cancel();
       closed = true;
       d.log?.('voice session ended', { sessionId: session?.sessionId() });
       answerPending('closed');
