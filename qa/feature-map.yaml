@@ -80,8 +80,10 @@ journeys:
     title: "Talk: check homework by voice"
     result: covers the injected mic, the scripted voice, check_homework (photo), marks on screen and in captions,
       the spoken confirmation, a second photo starting a clean conversation (the first sheet saved then), and
-      saving at the end.
+      saving at the end. The reading eval separately checks the full story and spoken hints.
     subFeatures:
+      - j4-full-passage
+      - j4-math-turns
       - j4-live
       - j4-ask-photo
       - j4-sheet
@@ -247,12 +249,17 @@ journeys:
       - T57.AC3
   - id: J11
     title: Photo reading and 知识库
-    result: teaches the page's knowledge boxes first, then goes question by question (each read with its options,
+    result: teaches non-math knowledge boxes first, then goes question by question (each read with its options,
       下一题), English keywords before the sentence, shows pending read progress and blocks duplicate requests,
-      saves reading difficulties in 学习情况, translates English math before hints, accepts a typed question,
-      opens voice with the same reading, retries the photo and generates practice from a saved word. The video
-      button stays hidden while 视频小演示 is off.
+      saves reading difficulties in 学习情况, translates English math before hints and uses the reading eval for
+      full passages and progressive voice turns, accepts a typed question, opens voice with the same reading,
+      retries the photo and generates practice from a saved word. The video button stays hidden while 视频小演示 is
+      off.
     subFeatures:
+      - j11-full-passage
+      - j11-progressive-math
+      - j11-first-answer
+      - j11-pending
       - j11-photo
       - j11-questions
       - j11-points

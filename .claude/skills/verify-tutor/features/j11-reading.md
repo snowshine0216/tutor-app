@@ -4,6 +4,13 @@ The child opens a photo without starting a chat. Every complete question on the 
 
 ## Sub-features
 
+- `j11-full-passage` checks all of Q10 including its opening, blank and options.
+- `j11-progressive-math` starts with a Chinese translation. Meaning and confusion do not unlock hints. Each method request unlocks one new step.
+- `j11-first-answer` keeps the first answer and the available key in 学习情况 across corrections.
+- `j11-pending` shows reading progress and prevents duplicate requests on desktop and phone.
+
+See the [reading eval guide](../reading-eval.md) for model and voice evidence beyond the scripted journey.
+
 - `j11-photo` starts reading as soon as a photo is picked. 重新识别 reuses it; a question number in 想看哪一题 puts that question first.
 - `j11-questions` (D67) shows 第 k / N 题 with the question and every option open. A tap that opens a question reads it and all its options
   aloud (English in English); 读题目和选项 reads them again. 下一题 is on every step of a question that has a next one. Each sub-question
@@ -34,7 +41,7 @@ Run `npm run verify:e2e -- --grep 'J11 '` with the synthetic seed and injected m
 1. Pick `sheet-7.png` (two questions). Check that 先学知识点 and the box's explanation come first; tap 学会了，看题目. Check 第 1 / 2 题, the open
    option `b. a fruit` and the bubble reading the question and both options. Tap 看关键词: 画一条线 appears before 整句的意思, and no video button is shown (视频小演示 is off).
 2. Save the second keyword, `each`. Check the 知识库 confirmation.
-3. Open the sentence, ask “each 是什么意思？”. Check the reply and the save action.
+3. Open the sentence, ask “each 是什么意思？”. Check the reply, the unanswered 学习情况 record and the manual save confirmation.
 4. Tap 下一题: 第 2 / 2 题 · 纸上第 2(1) 题, only question 2 on screen, the bubble reads "Which one is a pet? cat. apple.", and no 下一题 on the last question.
    Type "cat 对吗？": the request carries n 2 and the code-checked reply (fixture `read-ask-checked.json`) shows.
 5. Start voice on question 2, check that the socket URL carries the reading ID and `q=2`, and wait for 我在听，你说吧。 End voice.

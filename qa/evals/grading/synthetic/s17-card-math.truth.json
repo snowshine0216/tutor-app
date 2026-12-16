@@ -1,0 +1,23 @@
+{
+  "case": "s17-card-math",
+  "subject": "math",
+  "image": "s17-card-math.png",
+  "title": "Cards",
+  "tags": [
+    "word-problem",
+    "subtraction"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "question": "Tom has 8 cards. He gives away 2 cards. How many cards are left?",
+      "answer": "",
+      "mark": "blank",
+      "check": {
+        "kind": "arith",
+        "expr": "8-2"
+      }
+    }
+  ]
+}

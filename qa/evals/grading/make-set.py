@@ -133,6 +133,10 @@ CASES = [
      "tags": ["options", "fill-in"], "boxes": [], "kind": "story",
      "rows": [(10, "I am Sam. This is my family. My mother has a brother. His name is Bob. Bob has a son, Dan. Dan is my ___.",
                [(None, "cousin", "right", None, ["cousin", "uncle", "brother"])])]},
+    {"case": "s17-card-math", "title": "Cards", "subject": "math", "hand": "hannotate", "size": (1500, 680),
+     "tags": ["word-problem", "subtraction"], "kind": "cards",
+     "rows": [(1, "Tom has 8 cards. He gives away 2 cards. How many cards are left?",
+               [(None, "", "blank", {"kind": "arith", "expr": "8-2"})])]},
 ]
 
 
@@ -296,6 +300,11 @@ def draw(spec, rng):
         draw_match(img, d, top, spec, printed, rng)
     for i, (n, question, blanks) in enumerate(spec["rows"] if spec.get("kind") != "match" else []):
         y = top + i * pitch
+        if spec.get("kind") == "cards":
+            prompt = question.replace("How many", "\nHow many")
+            d.multiline_text((80, y), f"{n}. {prompt}", font=printed, fill=(25, 25, 25), spacing=22)
+            d.line([(90, y+250), (900, y+250)], fill=(60, 60, 60), width=3)
+            continue
         if spec.get("kind") == "story":
             story = question.replace("His name", "\nHis name")
             d.multiline_text((80, y), f"{n}. {story}\n○ cousin     ○ uncle     ○ brother", font=printed, fill=(25, 25, 25), spacing=22)

@@ -194,6 +194,18 @@
         "Hannotate.ttc"
       ],
       "sha256": "7d91e6d3514ce944b98beaa8646cb884c269052795a40ad31d5570fecffa9a5d"
+    },
+    {
+      "file": "s17-card-math.png",
+      "size": [
+        1500,
+        680
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Hannotate.ttc"
+      ],
+      "sha256": "fd7abb90a6cd0adda231be541f98d61397cd3c381d84c5367b7e803be56895e0"
     }
   ]
 }

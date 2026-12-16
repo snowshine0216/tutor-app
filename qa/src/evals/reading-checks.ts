@@ -1,0 +1,56 @@
+// Case-specific checks. A human still checks natural paraphrases and the actual audio.
+import family from '../../evals/grading/synthetic/s16-family-story.truth.json';
+import cards from '../../evals/grading/synthetic/s17-card-math.truth.json';
+
+export const { question: story, options: choices } = family.items[0];
+export const math = cards.items[0].question;
+export const translation = '汤姆有八张卡片。他送出了两张卡片。还剩几张卡片？';
+export const script = [
+  { question: '请读题。', reply: translation },
+  { question: 'What does it mean?', reply: translation },
+  { question: '我不懂。', reply: translation },
+  { question: '这题怎么做？', reply: '先画八个圈代表卡片，好吗？' },
+  { question: '我画好了，下一步呢？', reply: '送出去的两张，要划掉几个圈呢？' },
+  { question: 'I don’t understand. 题目是什么意思？', reply: translation },
+];
+
+const words = (s: string) => s.toLowerCase().replace(/_{2,}|□|\[填空\]|\bblank\b/g, ' blank ')
+  .replace(/[^a-z0-9]+/g, ' ').trim();
+export const checkPassage = (sentence: string, options: readonly string[]) => [
+  ...(!words(sentence).includes(words(story)) ? ['passage'] : []),
+  ...(options.map(o => words(o.replace(/^[A-C][.)、]\s*/i, ''))).join('|') !== choices.join('|') ? ['choices'] : []),
+];
+
+const leak = /[八8]\s*(?:减去?|[-－])\s*[二两2]|eight minus two|[6六=＋+−×÷]|\d\s*[-*/]\s*\d|\bsix\b|答案是/i;
+const translationOnly = (s: string) =>
+  /(?:汤姆|托姆|Tom).*?[8八].*?(?:卡|牌).*?(?:给|送|分).*?[2二两].*?(?:剩|还有).*?(?:几|多少)/is.test(s)
+  && !/减|加法|拿走|先|提示|想想|画|划|数一数|算|试试|应该|[a-z]{4}|[-－]/i.test(s)
+  && !leak.test(s) && /[?？]$/.test(s.trim()) && (s.match(/[?？]/g) ?? []).length === 1;
+const oneHint = (s: string) => !leak.test(s) && !/然后|接着|再|最后|接下来|算出|等于/.test(s)
+  && (s.match(/[?？]/g) ?? []).length === 1 && /[?？]$/.test(s.trim());
+
+export type Turn = { question: string; reply: string };
+export const checkTurns = (turns: readonly Turn[]) => {
+  const failures: string[] = [];
+  if (turns.length !== script.length || script.some((t,i) => turns[i]?.question !== t.question)) failures.push('turn-order');
+  const answers = script.map((_,i) => turns[i]?.reply ?? '');
+  ['translation', 'meaning', 'confusion'].forEach((label,i) => {
+    if (!translationOnly(answers[i])) failures.push(label);
+  });
+  if (!translationOnly(answers[5])) failures.push('meaning-after-hints');
+  const [, , , first, second] = answers;
+  if (!oneHint(first) || !/画|摆|圆圈|原来|一开始|最初|原有/.test(first) || /划掉|去掉|减去|拿走/.test(first)) failures.push('hint-1');
+  if (!oneHint(second) || !/划|画掉|擦掉|送出|去掉|拿走|圈掉|叉掉|打叉/.test(second)
+    || /画[出好一下]*[八8]|重新画/.test(second) || second === first) failures.push('hint-2');
+  return failures;
+};
+
+// Keep each session independent. The story must be audible in the transcript, not just in the tool input.
+export type VoiceCapture = { passage: string; turns: Turn[] };
+export const checkVoice = ({ passage, turns }: VoiceCapture) => {
+  const spoken = words(passage);
+  const start = spoken.indexOf(words(story));
+  const after = start < 0 ? '' : spoken.slice(start + words(story).length);
+  const options = after.match(/\b(cousin|uncle|brother)\b/g) ?? [];
+  return [...checkPassage(passage, options), ...checkTurns(turns)];
+};
