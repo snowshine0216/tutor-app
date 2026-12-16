@@ -58,9 +58,9 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
 
   const onMessage = useCallback((m: RelayMessage, cur: Io) => {
     cur.last = heard(m.type);
-    setActivity(a => activityAfter(a, m));
     if (m.type === 'userText' && 'final' in m && m.final && (!('text' in m) || !String(m.text).trim())) setNotice('没有听清你说的话，请再说一次。');
     if (m.type === 'speechStarted' && gate.current.bargeIn) cur.player.flush();
+    setActivity(a => activityAfter(a, m));
     if (m.type === 'error') setError(m.message ?? '出错了');
     if (m.type === 'ready') { cur.ready = true; resume(cur); hooksRef.current.onConnecting(false); setPhase('live'); }
     if (m.type === 'userText' && 'text' in m && m.text) setNotice(''); // R71: "再说一次" stays until she speaks again

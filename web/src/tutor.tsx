@@ -34,7 +34,7 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
   const say = useCallback((text: string, opts: SayOpts = {}) => {
     if (opts.speak && preparing.current) return;
     setBubble(text);
-    if (!opts.speak) return;
+    if (!opts.speak || !text) return;
     preparing.current = true;
     const key = opts.key ?? '';
     readAloud(text, opts.lang ?? prefs.lang, prefs.readAloud, () => setMood('talk'), () => setMood('idle'), (state) => { preparing.current = state === 'loading'; setSpeech({ key, state }); });
