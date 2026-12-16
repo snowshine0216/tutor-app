@@ -49,3 +49,5 @@ Run `npm run verify:e2e -- --grep 'J11 '` with the synthetic seed and injected m
 - The socket test verifies session startup. The route tests check that the voice provider receives the text, choices and teaching notes. No live voice or paid video runs here.
 - The optional HappyWan clip is five seconds at 480P. Creation and polling have separate mocked route tests. See `docs/video-demonstrations.md`.
 - The private worksheet eval runs separately. Keep family photos out of browser fixtures.
+
+Read buttons show 正在准备朗读… while audio is loading. Other read buttons wait with 请稍等… and a spinner. Typed questions show 正在处理，请稍等… and cannot be sent twice. A failed request explicitly asks to check the connection and retry. J11 also holds the speech response on desktop and phone to verify these states.

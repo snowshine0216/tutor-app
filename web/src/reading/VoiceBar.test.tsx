@@ -11,3 +11,10 @@ it('R75 (D70): a silent voice chat in 拍照读题 says so (the watchdog notice)
   expect(renderToStaticMarkup(<VoiceBar chat={chat('live')} />)).toContain('我在听，你说吧。');
   expect(renderToStaticMarkup(<VoiceBar chat={chat('connecting')} />)).toContain('正在打开麦克风');
 });
+
+it('shows response processing and keeps stop available while connecting', () => {
+  expect(renderToStaticMarkup(<VoiceBar chat={{ ...chat('live'), activity: 'thinking' }} />)).toContain('正在想一想，请稍等…');
+  const connecting = renderToStaticMarkup(<VoiceBar chat={chat('connecting')} />);
+  expect(connecting).toContain('disabled');
+  expect(connecting).toContain('结束语音');
+});

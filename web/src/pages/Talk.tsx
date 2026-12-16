@@ -6,6 +6,7 @@ import { useVoiceChat } from '../talk/useVoiceChat';
 import { toolStatus } from '../talk/tools';
 import { PhotoAsk, PhotoOffer, PracticeView, SheetView, WritingView, gradeForTool } from '../talk/ToolPanels';
 import { VideoHelp } from '../reading/VideoHelp';
+import { activityLabel } from '../talk/activity';
 import { heldStatus, photoNext, type Held } from '../talk/held';
 
 // Measured live: a plain exchange ≈ ¥0.08 (T18); with a checked sheet in the conversation ≈ ¥0.20 (T20).
@@ -43,7 +44,7 @@ export const Talk = () => {
     sendSheet(reply);
   };
   const step = photoNext(live ? chat.tools.photo?.callId ?? null : null, held);
-  const status = chat.notice || heldStatus(held) || toolStatus(chat.tools); // R71: a stalled chat says so
+  const status = chat.notice || heldStatus(held) || toolStatus(chat.tools) || (live && chat.activity !== 'listening' ? activityLabel(chat.activity) : ''); // R71: a stalled chat says so
 
   const lastTutor = [...chat.captions.lines].reverse().find((l) => l.who === 'tutor')?.text;
   const { say } = tutor;

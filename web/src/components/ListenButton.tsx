@@ -15,8 +15,8 @@ export const listenState = (speech: Speech, key: string, pending = false): Liste
 type Props = { state: ListenState; label: string; loading: string; playing: string; onClick: () => void; primary?: boolean };
 
 export const ListenButton = ({ state, label, loading, playing, onClick, primary }: Props) => (
-  <button className={primary ? 'btn sm pri' : 'btn sm'} disabled={state !== 'idle'} aria-busy={state === 'loading'} onClick={onClick}>
-    {state === 'loading' && <span className="spinner" aria-hidden="true" />}
-    {state === 'loading' ? loading : state === 'playing' ? playing : label}
+  <button className={primary ? 'btn sm pri' : 'btn sm'} disabled={state !== 'idle'} aria-busy={state === 'loading' || state === 'blocked'} onClick={onClick}>
+    {(state === 'loading' || state === 'blocked') && <span className="spinner" aria-hidden="true" />}
+    {state === 'blocked' ? '请稍等…' : state === 'loading' ? loading : state === 'playing' ? playing : label}
   </button>
 );

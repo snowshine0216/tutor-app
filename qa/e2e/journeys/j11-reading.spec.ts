@@ -88,3 +88,31 @@ test('J11 read a photo, go question by question, pause at words, ask by text or 
   });
   expect(errors).toEqual([]);
 });
+
+// Pending read-aloud must be visible and cannot submit another paid request.
+test('J11 pending reading shows progress and blocks duplicate taps on desktop and phone', async ({ page }, info) => {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/read');
+    await pickPhoto(page, 'sheet-7.png');
+    let calls = 0;
+    let handled: () => void = () => {};
+    const finished = new Promise<void>(resolve => { handled = resolve; });
+    let release: () => void = () => {};
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/api/speak', async route => {
+      calls += 1;
+      await pending;
+      await route.abort();
+      handled();
+    });
+    await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
+    await expect(page.getByRole('button', { name: '正在准备朗读…', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: '请稍等…', exact: true }).first()).toBeDisabled();
+    await expect.poll(() => calls).toBe(1);
+    await page.screenshot({ path: `${info.outputDir}/pending-${width}.png`, fullPage: true });
+    release();
+    await finished;
+    await page.unroute('**/api/speak');
+  }
+});

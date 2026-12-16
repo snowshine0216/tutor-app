@@ -248,9 +248,9 @@ journeys:
   - id: J11
     title: Photo reading and 知识库
     result: teaches the page's knowledge boxes first, then goes question by question (each read with its options,
-      下一题), English keywords before the sentence, accepts a typed question, opens voice with the same reading,
-      retries the photo and generates practice from a saved word. The video button stays hidden while 视频小演示 is
-      off.
+      下一题), English keywords before the sentence, shows pending read progress and blocks duplicate requests,
+      accepts a typed question, opens voice with the same reading, retries the photo and generates practice
+      from a saved word. The video button stays hidden while 视频小演示 is off.
     subFeatures:
       - j11-photo
       - j11-questions
