@@ -1,0 +1,24 @@
+{
+  "case": "s16-family-story",
+  "subject": "english",
+  "image": "s16-family-story.png",
+  "title": "My family",
+  "tags": [
+    "options",
+    "fill-in"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 10,
+      "question": "I am Sam. This is my family. My mother has a brother. His name is Bob. Bob has a son, Dan. Dan is my ___.",
+      "answer": "cousin",
+      "mark": "right",
+      "options": [
+        "cousin",
+        "uncle",
+        "brother"
+      ]
+    }
+  ]
+}

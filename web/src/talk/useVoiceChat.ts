@@ -61,7 +61,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     if (m.type === 'userText' && 'final' in m && m.final && (!('text' in m) || !String(m.text).trim())) setNotice('没有听清你说的话，请再说一次。');
     if (m.type === 'speechStarted' && gate.current.bargeIn) cur.player.flush();
     setActivity(a => activityAfter(a, m));
-    if (m.type === 'error') setError(m.message ?? '出错了');
+    if (m.type === 'error') setError(m.message || '语音连接失败，请检查网络和语音设置后重试。');
     if (m.type === 'ready') { cur.ready = true; resume(cur); hooksRef.current.onConnecting(false); setPhase('live'); }
     if (m.type === 'userText' && 'text' in m && m.text) setNotice(''); // R71: "再说一次" stays until she speaks again
     dispatch(m as RelayEvent);
@@ -87,6 +87,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
   const reconnect = useCallback((cur: Io) => {
     const old = cur.socket;
     setNotice(STALL_NOTICE);
+    setPhase('connecting');
     cur.player.flush();
     Object.assign(cur, { ready: false, resend: true, last: heard('reconnect') });
     connect(cur);

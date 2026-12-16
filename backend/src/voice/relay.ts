@@ -17,6 +17,7 @@ import { toolSpecsFor } from './tools/specs';
 import { makeTools, type ToolDeps, type ToolOutput } from './tools/runner';
 
 const clientMessage = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('focus'), n: z.number().int().positive() }),
   z.object({ type: z.literal('mute') }),
   z.object({ type: z.literal('unmute') }),
   z.object({ type: z.literal('interrupt') }),
@@ -39,6 +40,8 @@ export type RelayDeps = {
   tools?: Omit<ToolDeps, 'askBrowser' | 'show'>; // server side of the voice tools; without it no tools are declared
   toolTimeoutMs?: number; // how long the page may take to photograph the homework
   log?: VoiceLog; // R71 (D63): the server log; ids and codes only
+  focus?: (n: number) => void;
+  onFinal?: (text: string) => void;
   kit?: ToolKit; // D69: a 拍照读题 session's own tools (check_answer), used when there are no Talk tools
 };
 export type ToolKit = { specs: readonly ToolSpec[]; run: (calls: readonly ToolCall[]) => Promise<ToolOutput[]> };
@@ -103,7 +106,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     const json = (m: object) => { if (live()) socket.sendJson(m); };
     return {
       audio: (pcm) => { if (live()) socket.sendBinary(pcm); },
-      userText: (text, final) => { if (!live()) return; if (final) heard = text; socket.sendJson({ type: 'userText', text, final }); },
+      userText: (text, final) => { if (!live()) return; if (final) { heard = text; d.onFinal?.(text); } socket.sendJson({ type: 'userText', text, final }); },
       botText: (text, done) => json({ type: 'botText', text, done }),
       speechStarted: () => json({ type: 'speechStarted' }),
       audioDone: () => json({ type: 'audioDone' }),
@@ -165,7 +168,8 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     onBinary: (b) => session?.sendAudio(b),
     onText: (t) => {
       const m = parseClientMessage(t);
-      if (m?.type === 'sheet') void newPhoto(m.reply);
+      if (m?.type === 'focus') d.focus?.(m.n);
+      else if (m?.type === 'sheet') void newPhoto(m.reply);
       else if (m && session) apply(session, m, pending);
     },
     onClose: async () => {

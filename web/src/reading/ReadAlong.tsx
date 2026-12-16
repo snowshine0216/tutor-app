@@ -6,7 +6,7 @@ import { useVoiceChat } from '../talk/useVoiceChat';
 import { Remember } from './Remember';
 import { FollowUp } from './FollowUp';
 import { VideoHelp } from './VideoHelp';
-import { focusOrder, labelOf, nextQuestion, questionOf, readSteps, spokenQuestion, voiceNext, type ReadStep } from './steps';
+import { focusOrder, labelOf, nextQuestion, questionOf, readSteps, spokenQuestion, translated, voiceNext, type ReadStep } from './steps';
 
 type Say = (text: string, en?: boolean) => void;
 
@@ -31,7 +31,7 @@ const QuestionCard = ({ q, at, of, subject }: { q: LessonQuestion; at: number; o
   return <section className="question-card">
     <h3>题目原文　<small>{position(q, at, of)}</small></h3>
     <p className="original" lang={english ? 'en' : undefined}>{q.sentence}</p>
-    <ReadButton text={spokenQuestion(q)} english={english}>读题目和选项</ReadButton>
+    <ReadButton text={spokenQuestion(q, subject)} english={english}>{translated(q, subject) ? '听中文题意' : '读题目和选项'}</ReadButton>
     {q.options.length > 0 && <div className="choices-read" aria-label="选项">
       {q.options.map((option, i) => <div className="row" key={i}>
         <ReadButton text={option} english={english}>{option}</ReadButton>
@@ -67,8 +67,8 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
     move(i);
     const s = steps[i];
     if (s?.kind !== 'question') return;
-    if (chat.phase === 'live') chat.say(voiceNext(questions[s.q], english));
-    else speak(spokenQuestion(questions[s.q]), english);
+    if (chat.phase === 'live') chat.say(voiceNext(questions[s.q], english, subject));
+    else speak(spokenQuestion(questions[s.q], subject), english);
   };
   const points = steps.filter((x) => x.kind === 'point').length;
   const words = step.kind === 'word' ? current.keywords : [];
@@ -78,7 +78,7 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
     <QuestionCard key={`q${current.n}`} q={current} at={questions.indexOf(current) + 1} of={questions.length} subject={subject} />
     <div className="read-step" aria-live="polite">
       {step.kind === 'point' && <PointStep step={step} at={index + 1} of={points} english={english} />}
-      {step.kind === 'question' && <p>{english ? 'What is your answer?' : '你的答案是什么？'}</p>}
+      {step.kind === 'question' && <p>{translated(current, subject) ? current.meaning : english ? 'What is your answer?' : '你的答案是什么？'}</p>}
       {step.kind === 'word' && <>
         <small>关键词　{words.findIndex((k) => k.word === step.word) + 1} / {words.length}</small>
         <h3>{step.word}</h3><p>{step.meaning}</p>
@@ -90,8 +90,8 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
       </>}
       {step.kind === 'meaning' && <>
         <h3>整句的意思</h3>
-        <p>{current.meaning}</p><p>{current.prompt}</p>
-        <ReadButton text={current.meaning + ' ' + current.prompt}>听讲解</ReadButton>
+        <p>{current.meaning}</p>{subject !== 'math' && <p>{current.prompt}</p>}
+        <ReadButton text={subject === 'math' ? current.meaning : current.meaning + ' ' + current.prompt}>听讲解</ReadButton>
       </>}
       <div className="row">
         {(tutor.speech.state === 'loading' || chat.activity === 'thinking') && <span role="status">正在准备，请稍等…</span>}
@@ -103,8 +103,8 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
     <FollowUp id={lesson.id} n={current.n} chat={chat} />
     <div className="study-later">
       <strong>想再练一练吗？</strong>
-      <p className="note">记下生词或题目，再点「生成练习单」。也可以在家长的知识库里复习。</p>
-      <Remember key={current.n} entry={{ subject, topic: current.sentence, note: current.meaning, state: 'review' }} />
+      <p className="note">答错或没听懂的题会记入「学习情况」。生词保存在「知识库」。</p>
+      <Remember key={current.n} review={{ id: lesson.id, n: current.n }} entry={{ subject, topic: current.sentence, note: current.meaning, state: 'review' }} />
     </div>
     <VideoHelp key={`v${current.n}`} topic={current.sentence} />
   </div>;

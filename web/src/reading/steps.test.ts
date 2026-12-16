@@ -73,3 +73,9 @@ describe('voiceNext (D70: 下一题 while the voice chat is live)', () => {
     expect(labelOf(q(3))).toBe('3');
   });
 });
+
+it('R79 starts English math with the Chinese translation and no method box', () => {
+  const math = { ...lesson, subject: 'math' as const, points: [{ text: 'Hint', explain: '用减法' }] };
+  expect(readSteps(math)).toEqual([{kind:'question',q:0}]);
+  expect(spokenQuestion(math.questions[0], math.subject)).toBe(math.questions[0].meaning);
+});

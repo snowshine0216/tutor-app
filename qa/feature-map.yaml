@@ -249,8 +249,9 @@ journeys:
     title: Photo reading and 知识库
     result: teaches the page's knowledge boxes first, then goes question by question (each read with its options,
       下一题), English keywords before the sentence, shows pending read progress and blocks duplicate requests,
-      accepts a typed question, opens voice with the same reading, retries the photo and generates practice
-      from a saved word. The video button stays hidden while 视频小演示 is off.
+      saves reading difficulties in 学习情况, translates English math before hints, accepts a typed question,
+      opens voice with the same reading, retries the photo and generates practice from a saved word. The video
+      button stays hidden while 视频小演示 is off.
     subFeatures:
       - j11-photo
       - j11-questions
@@ -265,6 +266,7 @@ journeys:
       - /read
       - /api/read
       - /api/read/ask
+      - /api/read/review
       - /ws/voice
       - /parent/dashboard
       - /parent/knowledge

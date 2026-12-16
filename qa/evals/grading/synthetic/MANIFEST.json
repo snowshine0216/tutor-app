@@ -182,6 +182,18 @@
         "WawaSC-Regular.otf"
       ],
       "sha256": "15ca66b6de262829d16f6858e45b5446be5f26cae6b986af9c53ac9410f5872c"
+    },
+    {
+      "file": "s16-family-story.png",
+      "size": [
+        1550,
+        800
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Hannotate.ttc"
+      ],
+      "sha256": "7d91e6d3514ce944b98beaa8646cb884c269052795a40ad31d5570fecffa9a5d"
     }
   ]
 }

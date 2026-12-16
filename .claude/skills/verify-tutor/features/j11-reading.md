@@ -9,7 +9,7 @@ The child opens a photo without starting a chat. Every complete question on the 
   aloud (English in English); 读题目和选项 reads them again. 下一题 is on every step of a question that has a next one. Each sub-question
   (1)(2)(3) is its own question (D71): the card adds the paper's number ("第 2 / 2 题 · 纸上第 2(1) 题"), and 想看哪一题 accepts "2(2)".
 - `j11-points` (F4, R61) teaches the page's knowledge boxes (知识点总结, 解题方法提示) first, like a teacher: each box as printed, its
-  explanation, 读原文 / 听讲解, then 学会了，看题目. Never skipped. The reading voice persona also teaches `points` first.
+  explanation, 读原文 / 听讲解, then 学会了，看题目. Math skips these boxes until she asks for a method. The reading voice persona also teaches `points` first.
 - `j11-meaning` pauses at each keyword. The sentence appears after the child continues.
 - `j11-follow-up` offers typed questions and a voice session tied to this reading, about the question on screen. When she gives an answer
   ("cat 对吗？"), code checks it against the key the read kept on the server and the tutor explains: right → why; wrong → why hers does not fit,
@@ -21,7 +21,7 @@ The child opens a photo without starting a chat. Every complete question on the 
 - `j11-notebook` saves a word as 还不认识, persists 已学会 after reload and passes the topic to practice.
 - `j11-teaching-context` The tutor consults the learning records before explaining. Route tests check the teaching notes in the model context.
 - `j11-video` The optional demonstration button is hidden while the parent's 视频小演示 setting is off (J17 turns it on).
-- The parent can also enter a method or edit notes directly. The child can save a whole question with 记为待复习题. These entry points are outside the scripted journey.
+- The parent can also enter a method or edit notes directly. Help and wrong answers save the question in 学习情况 with the first answer. 记为待复习题 also saves it there. English math starts with the translation and waits for a method request.
 
 ## How to get to it (user POV)
 

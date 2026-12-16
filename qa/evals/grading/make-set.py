@@ -129,6 +129,10 @@ CASES = [
      "note": "R66: the bottom row has no letters; lines cross; rows 3 and 4 are swapped (wrong)",
      "rows": [(1, "千里之行", [(None, "始于足下", "right", None)]), (2, "种瓜得瓜", [(None, "种豆得豆", "right", None)]),
               (3, "百尺竿头", [(None, "后人乘凉", "wrong", None)]), (4, "前人栽树", [(None, "更进一步", "wrong", None)])]},
+    {"case": "s16-family-story", "title": "My family", "subject": "english", "hand": "hannotate", "size": (1550, 800),
+     "tags": ["options", "fill-in"], "boxes": [], "kind": "story",
+     "rows": [(10, "I am Sam. This is my family. My mother has a brother. His name is Bob. Bob has a son, Dan. Dan is my ___.",
+               [(None, "cousin", "right", None, ["cousin", "uncle", "brother"])])]},
 ]
 
 
@@ -292,6 +296,11 @@ def draw(spec, rng):
         draw_match(img, d, top, spec, printed, rng)
     for i, (n, question, blanks) in enumerate(spec["rows"] if spec.get("kind") != "match" else []):
         y = top + i * pitch
+        if spec.get("kind") == "story":
+            story = question.replace("His name", "\nHis name")
+            d.multiline_text((80, y), f"{n}. {story}\n○ cousin     ○ uncle     ○ brother", font=printed, fill=(25, 25, 25), spacing=22)
+            d.line([(70, y+180), (95, y+204), (135, y+146)], fill=INK, width=5)
+            continue
         if word:
             draw_word(img, d, y, n, question, blanks, printed, hand, rng)
             continue

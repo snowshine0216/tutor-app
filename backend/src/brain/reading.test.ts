@@ -149,3 +149,16 @@ describe('askLesson (D69: the text follow-up checks her answer by code)', () => 
     expect(await ask('what does uncle mean?', 1)).toMatch(/英语题[^\n]*简单的英语[^\n]*听不懂[^\n]*中文/);
   });
 });
+
+it('R79 translates English math without a hint before an explicit method request', async () => {
+  const provider = fakeProvider(['{"reply":"先看看原来有几张？"}']);
+  const deps = { provider, effort: 'off' as const, now: () => new Date(), record: () => undefined };
+  const meaning = '汤姆有八张卡片，给了妹妹两张，还剩几张？';
+  const lesson = { id:'m', ...parseLesson(JSON.stringify({subject:'math', questions:[
+    q(1,{sentence:'Tom has 8 cards. He gives away 2. How many remain?',meaning,options:[],check:{kind:'arith',expr:'8-2'}}),
+  ]})) };
+  for (const question of ['什么意思？','I don’t understand','8 是什么意思？']) {
+    expect(await askLesson(deps,{lesson, turns:[]},question,'')).toEqual({reply:meaning});
+  }
+  expect(await askLesson(deps,{lesson, turns:[]},'怎么做？','')).toEqual({reply:'先看看原来有几张？'});
+});

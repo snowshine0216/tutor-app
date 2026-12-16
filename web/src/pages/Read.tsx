@@ -20,7 +20,9 @@ export const Read = () => {
       if (!source) return;
       setPhoto(source);
       setLesson(await readPhoto(source, focus));
-    } catch { fail('这次没读清。可以填上题号，用这张照片再试一次。'); }
+    } catch (error) {
+      fail(error instanceof TypeError ? '连接失败，请检查网络后重新识别。' : '这次没读清。可以填上题号，用这张照片再试一次。');
+    }
     finally { wait(false); }
   };
   return <section className="card reading">

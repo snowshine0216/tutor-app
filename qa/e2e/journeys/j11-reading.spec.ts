@@ -32,6 +32,10 @@ test('J11 read a photo, go question by question, pause at words, ask by text or 
     await page.getByLabel('继续提问').fill('each 是什么意思？');
     await button('提问').click();
     await expect(page.getByText(/each 是每一个/)).toBeVisible();
+    const history = await (await page.request.get('/api/attempts')).json();
+    expect(history.rows).toContainEqual(expect.objectContaining({ question: 'Draw a line from each word to what it means.', student: '' }));
+    await page.getByRole('button', {name: /^记为待复习题/}).click();
+    await expect(page.getByText('已记入学习情况')).toBeVisible();
     await expect(button('记为生词 each')).toBeVisible();
   });
   await step(page, info, 4, 'next-question', async () => {
@@ -115,4 +119,22 @@ test('J11 pending reading shows progress and blocks duplicate taps on desktop an
     await finished;
     await page.unroute('**/api/speak');
   }
+});
+
+test('J11 English math starts with translation only and photo connection failures are explicit', async ({ page }) => {
+  const meaning = '汤姆有八张卡片，送出两张，还剩几张？';
+  const question = { n: 1, sentence: 'Tom has 8 cards. He gives away 2. How many remain?', meaning,
+    keywords: [], options: [], prompt: '你能用减法吗？' };
+  await page.route('**/api/read', route => route.fulfill({ json: { id: 'math', subject: 'math', questions: [question] } }));
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/read');
+    await pickPhoto(page, 'sheet-7.png');
+    await expect(page.getByText(meaning, {exact:true})).toBeVisible();
+    await expect(page.getByText(question.prompt)).toHaveCount(0);
+    await expect(page.getByRole('button', {name:'听中文题意'})).toBeVisible();
+  }
+  await page.route('**/api/read', route => route.abort());
+  await page.getByRole('button', {name:'重新识别'}).click();
+  await expect(page.getByRole('alert')).toContainText('连接失败');
 });

@@ -17,6 +17,8 @@ import { startRelay } from '../voice/relay';
 import type { ToolDeps } from '../voice/tools/runner';
 import { makePractice } from '../brain/practice';
 import { publicLesson, type Conversation } from '../brain/reading';
+import { needsHelp } from '../brain/reading-intent';
+import { recordReading } from '../memory/reading';
 import { readingKit } from '../voice/tools/reading';
 import { teachingContext } from '../memory/knowledge';
 import { explainItems } from '../brain/explain';
@@ -68,14 +70,19 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
       return socket.close();
     }
     const s = loadSettings(deps.db); // read when the conversation starts: hot
+    let current = at;
     const relay = startRelay({
+      focus: n => { if (page?.lesson.questions.some(q => q.n === n)) current = n; },
+      onFinal: text => {
+        if (page && needsHelp(text)) recordReading(deps.db, page.lesson, current, text);
+      },
       socket: {
         sendJson: (m) => { if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(m)); },
         sendBinary: (b) => { if (socket.readyState === socket.OPEN) socket.send(b); },
         close: () => socket.close(),
       },
       provider, settings: { ...s, knowledge: teachingContext(deps.db, page?.lesson.subject, page?.lesson.questions.map((q) => q.sentence).join(' ')),
-        reading: page ? readingFor(page, at) : undefined }, record: (r) => recordUsage(deps.db, r), now: () => new Date(), tools: page ? undefined : voiceTools(deps, s, video), kit: page ? readingKit(page.lesson) : undefined,
+        reading: page ? readingFor(page, at) : undefined }, record: (r) => recordUsage(deps.db, r), now: () => new Date(), tools: page ? undefined : voiceTools(deps, s, video), kit: page ? readingKit(page.lesson, (n, answer) => recordReading(deps.db, page.lesson, n, answer, true)) : undefined,
       log: (event, fields) => req.log.info(fields ?? {}, event), // R71 (D63): the family server's terminal
     });
     // Messages that arrive while the session is opening wait for it, in order.
