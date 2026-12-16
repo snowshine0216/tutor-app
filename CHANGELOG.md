@@ -2,6 +2,20 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [0.6.7] - 2026-12-16
+
+### Fixed
+- 拍照读题 saves requests for help and missed answers in 学习情况. Corrections preserve the first answer. Saved words stay in 知识库.
+- 拍照读题 and 聊一聊 keep multiline passages together and say “blank” for English answer lines.
+- English math starts with the Chinese translation. Asking how to solve unlocks one hint at a time.
+- Reading and voice controls show progress, block duplicate requests and warn about connection problems or unclear speech.
+  A silent guided response retries once. Canceled replies no longer leave partial captions.
+
+### Verification
+- Added reading evaluations for both photo paths and six-turn text and voice checks.
+
+See the [family upgrade and rollback guide](docs/qa/release-0.6.7.md).
+
 ## [0.6.6] - 2026-12-15
 
 ### Fixed
