@@ -36,16 +36,16 @@ describe('practice flow', () => {
 });
 
 describe('question text', () => {
-  it('math shows Chinese; English shows English with the Chinese gloss below', () => {
+  it('R94: math shows Chinese; English shows English with NO Chinese subtitle or Chinese hint fallback', () => {
     expect(qText(item({ q_zh: '中', q_en: 'en' }), 'math', 'zh')).toBe('中');
     expect(qText(item({ q_zh: '中', q_en: 'en' }), 'english', 'zh')).toBe('en');
-    expect(qSub(item({ q_zh: '中', q_en: 'en' }), 'english', 'zh')).toBe('中');
+    expect(qSub(item({ q_zh: '中', q_en: 'en' }), 'english', 'zh')).toBe('');
     expect(qSub(item({ q_zh: '中', q_en: 'en' }), 'math', 'zh')).toBe('');
   });
-  it('hints follow the lesson language with fallback', () => {
+  it('hints follow the lesson language and English never falls back to Chinese', () => {
     expect(hintOf(item(), 'math', 'zh')).toBe('凑十');
     expect(hintOf(item(), 'english', 'zh')).toBe('make ten');
-    expect(hintOf(item({ hint_en: '' }), 'english', 'zh')).toBe('凑十');
+    expect(hintOf(item({ hint_en: '' }), 'english', 'zh')).toBe('');
   });
   it('praise picks from the list deterministically given a number', () => {
     expect(praise('zh', 0)).toBe('太棒了！');

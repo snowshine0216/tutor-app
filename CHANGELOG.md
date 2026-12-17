@@ -2,6 +2,19 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [0.6.11] - 2026-12-17
+
+### Fixed
+- English worksheet generation now strictly enforces **no Chinese** across questions, choices, answers, hints, intro sections, and printed A4 sheet chrome (headers, sections, footer, answer key, R94).
+- Removed the hardcoded 3-choices-only rule for English and gave parent custom requirements explicit override precedence in `practicePrompt`, enabling open-ended (`choices: []`) questions alongside multiple-choice questions and genuine variety across fill-in-the-blank, dialogue, reading comprehension, and spelling.
+- Coordinated task-type and open-ended quotas across multi-topic batches in `makeWorksheet` with whole-sheet compliance repair and template-repetition checks across emojis and missing-letter blanks.
+- Stripped per-question knowledge-concept subtitles (`topic` and `qSub`) from both interactive practice and printable worksheets for **all subjects**, and stripped leaking vocabulary-list suffixes from intro headings.
+
+### Verification
+- Enhanced practice and worksheet evals (`no-chinese`, `diversity`, `requirement-options`, `requirement-types`), added committed custom-prompt case `english-custom-diverse-8`, verified live with `deepseek-flash` (¥0.2382, 5/5 clean on replay), and added J16 English custom-prompt A4 PDF E2E tests and ledger row `R94`.
+
+See the [family upgrade and rollback guide](docs/qa/release-0.6.11.md).
+
 ## [0.6.10] - 2026-12-17
 
 ### Fixed

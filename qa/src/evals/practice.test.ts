@@ -81,12 +81,24 @@ describe('checkPractice: the deterministic checks of one practice set (docs/SPEC
     expect(checks(reply(GOOD, { ...TIP, examples: ['9 + 4 = 12'] }))).toEqual(['tip']);
   });
 
-  it('English and 语文 questions have three choices, one of them the answer', () => {
-    const en = (choices: string[]) => ({ level: 1, q_zh: '红色', q_en: 'Which is red?', answer: 'red', choices });
-    const src: PracticeSource = { subject: 'english', skill: '颜色 Colours' };
-    const six = (x: object) => [1, 2, 3, 4, 5, 6].map((level) => ({ ...x, level, q_en: `Q${level}` }));
-    expect(checks(reply(six(en(['red', 'blue', 'green']))), src)).toEqual(['diversity', 'diversity']);
-    expect(checks(reply(six(en(['blue', 'green']))), src)).toEqual(['diversity', 'diversity', ...Array(6).fill('choices')]);
+  it('R94: English allows open-ended no-options questions, checks choices when present, and flags Chinese characters', () => {
+    const src: PracticeSource = { subject: 'english', skill: 'Food' };
+    const variedEn = [
+      { level: 1, q_zh: '', q_en: 'Fill in the blank: I like ___ for breakfast.', answer: 'bread', choices: [] },
+      { level: 2, q_zh: '', q_en: 'A: What do you want?\nB: I want some ___.', answer: 'salad', choices: ['salad', 'car', 'doll'] },
+      { level: 3, q_zh: '', q_en: 'Amy has an orange. She eats it.\nWhat does Amy eat?', answer: 'orange', choices: [] },
+      { level: 4, q_zh: '', q_en: 'Write the missing letter: d __ mplings', answer: 'u', choices: [] },
+      { level: 5, q_zh: '', q_en: 'A: Do you like bread?\nB: Yes, I ___.', answer: 'do', choices: [] },
+      { level: 6, q_zh: '', q_en: 'Which word is a fruit?', answer: 'orange', choices: ['orange', 'truck', 'doll'] },
+    ];
+    expect(checks(reply(variedEn, { zh: 'Read carefully.', examples: ['I like bread.'], mistake: '' }), src)).toEqual([]);
+    const withChinese = variedEn.map((x, k) => (k === 0 ? { ...x, q_zh: '看图填空' } : x));
+    expect(checks(reply(withChinese, { zh: 'Read carefully.', examples: [], mistake: '' }), src)).toContain('no-chinese');
+    const badChoices = variedEn.map((x, k) => (k === 1 ? { ...x, choices: ['car', 'doll'] } : x));
+    expect(checks(reply(badChoices, { zh: 'Read carefully.', examples: [], mistake: '' }), src)).toContain('choices');
+    const zh = (choices: string[]) => ({ level: 1, q_zh: '选出正确读音', q_en: '', answer: 'shū', choices });
+    const zhSix = (x: object) => [1, 2, 3, 4, 5, 6].map((level) => ({ ...x, level, q_zh: `第${level}题` }));
+    expect(checks(reply(zhSix(zh(['sū', 'shū']))), { subject: 'chinese', skill: '声调' })).toContain('choices');
   });
 
   it('a hint shown after a wrong answer must not give the answer away', () => {

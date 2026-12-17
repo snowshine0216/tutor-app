@@ -112,7 +112,7 @@ div.items{display:grid;gap:10px}
 .lv{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--soft)}.lv-dots{display:inline-flex;gap:8px}
 .lv i{width:22px;height:22px;border-radius:50%;border:2px solid var(--soft);display:inline-block}
 .lv i.now{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 25%,transparent)}.lv i.r{background:var(--green);border-color:var(--green)}.lv i.w{background:var(--red);border-color:var(--red)}
-.pq{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-size:clamp(28px,4.4vw,44px);line-height:1.25;overflow-wrap:anywhere}
+.pq{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-size:clamp(28px,4.4vw,44px);line-height:1.25;overflow-wrap:anywhere;white-space:pre-line}
 .psub{color:var(--soft);font-size:15px}
 .pin{width:min(240px,100%);min-height:64px;font-size:32px;text-align:center;border:3px solid var(--ink);border-radius:16px;background:var(--bg)}
 .choices{display:flex;flex-wrap:wrap;gap:10px}.choices .btn{font-size:22px;min-width:110px}

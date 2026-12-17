@@ -1,12 +1,15 @@
 // Pure: the deterministic checks of one practice set (docs/SPEC-qa.md Rule 2, T53). They read the model's raw reply,
 // so a question the app drops (D14) still counts against the model, and judge what she would see after the app's own
 // clean-up (fixItem, cleanTip). Wording and clarity are for the rubric judge (T53b).
-import { cleanTip, exampleTrue, fixItem, hintGivesAnswer, plausible, practiceDiversity, truthOf, type Check, type PracticeItem, type Subject } from '@tutor/shared';
+import {
+  cleanTip, exampleTrue, fixItem, hasChinese, hintGivesAnswer, plausible, practiceDiversity, truthOf,
+  type Check, type PracticeItem, type Subject,
+} from '@tutor/shared';
 import { extractJson } from '../../../backend/src/brain/parse';
 
 export type PracticeSource = { subject: Subject; skill: string };
 export type PracticeCheck =
-  | 'unparsed' | 'count' | 'calculator' | 'unchecked' | 'levels' | 'range' | 'skill' | 'duplicate' | 'diversity' | 'tip' | 'choices' | 'hint-answer';
+  | 'unparsed' | 'count' | 'calculator' | 'unchecked' | 'levels' | 'range' | 'skill' | 'duplicate' | 'diversity' | 'tip' | 'choices' | 'hint-answer' | 'no-chinese';
 export type Finding = { check: PracticeCheck; detail: string };
 export type PracticeResult = { items: PracticeItem[]; findings: Finding[] };
 
@@ -96,8 +99,23 @@ const choiceFindings = (src: PracticeSource, raw: readonly Raw[]): Finding[] => 
   if (src.subject === 'math') return [];
   return raw.flatMap((x, k) => {
     const choices = Array.isArray(x.choices) ? x.choices.map(str) : [];
+    if (src.subject === 'english') {
+      if (choices.length === 0) return [];
+      const unique = new Set(choices.map((c) => c.trim()).filter(Boolean));
+      return unique.size >= 2 && choices.includes(str(x.answer)) ? []
+        : [{ check: 'choices' as const, detail: `${label(k)}: choices ${JSON.stringify(choices)}, answer ${str(x.answer)}` }];
+    }
     return choices.length === 3 && choices.includes(str(x.answer)) ? []
       : [{ check: 'choices' as const, detail: `${label(k)}: choices ${JSON.stringify(choices)}, answer ${str(x.answer)}` }];
+  });
+};
+
+const noChineseFindings = (src: PracticeSource, raw: readonly Raw[]): Finding[] => {
+  if (src.subject !== 'english') return [];
+  return raw.flatMap((x, k) => {
+    const choices = Array.isArray(x.choices) ? x.choices.map(str) : [];
+    const fields = [str(x.q_zh), str(x.q_en), ...choices, str(x.answer), str(x.hint_en), str(x.hint_zh)];
+    return fields.some(hasChinese) ? [{ check: 'no-chinese' as const, detail: `${label(k)} contains Chinese characters` }] : [];
   });
 };
 
@@ -120,7 +138,7 @@ export const checkPractice = (src: PracticeSource, raw: string): PracticeResult 
     findings: [
       ...count, ...calculatorFindings(r.items), ...levelFindings(items), ...mathFindings(src, items), ...skillFindings(src, items),
       ...duplicateFindings(items), ...practiceDiversity(items, src.skill, src.subject).map((detail): Finding => ({ check: 'diversity', detail })),
-      ...tipFindings(r.tip), ...choiceFindings(src, r.items), ...hintFindings(r.items),
+      ...tipFindings(r.tip), ...choiceFindings(src, r.items), ...noChineseFindings(src, r.items), ...hintFindings(r.items),
     ],
   };
 };

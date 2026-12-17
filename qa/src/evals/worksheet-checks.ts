@@ -1,10 +1,15 @@
 // Pure: the deterministic checks of a generated worksheet against the options the parent chose (I3, T69). They read
 // what she would get after the app's own clean-up (makeWorksheet / makePractice). Report-only, like the practice eval.
-import { givesAnswer, hintGivesAnswer, type PracticeItem } from '@tutor/shared';
+import {
+  chineseContentIssues, englishTaskType, forbidsChinese, givesAnswer, hasChinese, hintGivesAnswer,
+  parseRequirementSpec, practiceDiversity, type PracticeItem, type Subject,
+} from '@tutor/shared';
 import type { FrontMatter } from '../../../backend/src/brain/worksheet';
 import type { SheetCase } from './worksheet-cases';
 
-export type SheetCheck = 'count' | 'coverage' | 'difficulty' | 'progressive' | 'requirement-range' | 'intro-leak' | 'hint-answer' | 'duplicate' | 'mistake-focus';
+export type SheetCheck =
+  | 'count' | 'coverage' | 'difficulty' | 'progressive' | 'requirement-range' | 'intro-leak' | 'hint-answer' | 'duplicate' | 'mistake-focus'
+  | 'no-chinese' | 'diversity' | 'requirement-options' | 'requirement-types';
 export type SheetFinding = { check: SheetCheck; detail: string };
 export type SheetResult = { items: readonly PracticeItem[]; intro?: readonly FrontMatter[] };
 
@@ -59,6 +64,43 @@ const duplicateFindings = (items: readonly PracticeItem[]): SheetFinding[] => {
   return keys.flatMap((key, k) => (keys.indexOf(key) < k ? [{ check: 'duplicate' as const, detail: `${label(k)} repeats ${label(keys.indexOf(key))}` }] : []));
 };
 
+const noChineseFindings = (subject: Subject, requirements: string | undefined, r: SheetResult): SheetFinding[] => {
+  const items = chineseContentIssues(r.items, subject, requirements).map((detail): SheetFinding => ({ check: 'no-chinese', detail }));
+  const forbid = subject === 'english' || forbidsChinese(requirements);
+  const intro = forbid
+    ? (r.intro ?? []).flatMap((sec) => (hasChinese(`${sec.title} ${sec.body}`)
+      ? [{ check: 'no-chinese' as const, detail: `intro "${sec.title}" contains Chinese characters` }] : []))
+    : [];
+  return [...items, ...intro];
+};
+
+const diversityFindings = (subject: Subject, skill: string, requirements: string | undefined, items: readonly PracticeItem[]): SheetFinding[] =>
+  practiceDiversity(items, skill, subject, requirements).map((detail): SheetFinding => ({ check: 'diversity', detail }));
+
+const customRequirementFindings = (subject: Subject, requirements: string | undefined, items: readonly PracticeItem[]): SheetFinding[] => {
+  const spec = parseRequirementSpec(requirements);
+  const findings: SheetFinding[] = [];
+  const openCount = items.filter((it) => it.choices.length === 0).length;
+  if (spec.optionsMode === 'none' && openCount < items.length) {
+    findings.push({ check: 'requirement-options', detail: `${items.length - openCount} question(s) include options despite no-options requirement` });
+  } else if (spec.optionsMode === 'mixed' && items.length >= 2) {
+    const minOpen = Math.max(1, Math.floor(items.length / 3));
+    if (openCount < minOpen) {
+      findings.push({ check: 'requirement-options', detail: `only ${openCount} open-ended question(s) without options (need at least ${minOpen})` });
+    }
+  } else if (spec.optionsMode === 'choices' && items.some((it) => it.choices.length < 2)) {
+    findings.push({ check: 'requirement-options', detail: 'some questions are missing options' });
+  }
+  if (spec.requestedTypes.length > 0 && subject === 'english' && items.length >= spec.requestedTypes.length) {
+    const present = new Set(items.map(englishTaskType));
+    const missing = spec.requestedTypes.filter((t) => !present.has(t));
+    if (missing.length) {
+      findings.push({ check: 'requirement-types', detail: `missing requested types: ${missing.join(', ')}` });
+    }
+  }
+  return findings;
+};
+
 // The operation she practises is the one printed in the question (□ + 5 = 11 is addition, though the calculator checks 11-5).
 const OPS = [{ re: /[-−]|减/, name: 'subtraction' }, { re: /\+|加/, name: 'addition' }] as const;
 const mistakeFindings = (c: Extract<SheetCase, { kind: 'selection' }>, items: readonly PracticeItem[]): SheetFinding[] =>
@@ -69,9 +111,25 @@ const mistakeFindings = (c: Extract<SheetCase, { kind: 'selection' }>, items: re
 
 export const checkSheet = (c: SheetCase, r: SheetResult): SheetFinding[] => {
   const common = [...hintFindings(r.items), ...duplicateFindings(r.items)];
-  if (c.kind === 'selection') return [...countFindings(r.items, 6), ...mistakeFindings(c, r.items), ...common];
+  if (c.kind === 'selection') {
+    return [
+      ...countFindings(r.items, 6),
+      ...mistakeFindings(c, r.items),
+      ...noChineseFindings(c.subject, undefined, r),
+      ...diversityFindings(c.subject, c.skill, undefined, r.items),
+      ...common,
+    ];
+  }
+  const skill = c.entries.length === 1 ? c.entries[0].topic : 'worksheet';
   return [
-    ...countFindings(r.items, c.options.count), ...coverageFindings(c, r.items), ...levelFindings(c.options.difficulty, r.items),
-    ...rangeFindings(c.options.requirements, r.items), ...introFindings(r.intro ?? [], r.items), ...common,
+    ...countFindings(r.items, c.options.count),
+    ...coverageFindings(c, r.items),
+    ...levelFindings(c.options.difficulty, r.items),
+    ...rangeFindings(c.options.requirements, r.items),
+    ...introFindings(r.intro ?? [], r.items),
+    ...noChineseFindings(c.options.subject, c.options.requirements, r),
+    ...diversityFindings(c.options.subject, skill, c.options.requirements, r.items),
+    ...customRequirementFindings(c.options.subject, c.options.requirements, r.items),
+    ...common,
   ];
 };

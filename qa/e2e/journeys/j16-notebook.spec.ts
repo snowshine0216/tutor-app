@@ -96,6 +96,8 @@ test('J16 backfill, link and combine topics across pages into a worksheet', asyn
     for (const id of opts.knowledgeIds) expect(items.filter((it: { knowledgeId: number }) => it.knowledgeId === id)).toHaveLength(4);
     await expect(page.getByRole('region', { name: '卷首内容' })).toContainText('解题方法提示');
     await expect(page.locator('.print-sheet .qcard')).toHaveCount(12);
+    await expect(page.locator('.print-sheet .qcard .qs')).toHaveCount(0);
+    await expect(page.locator('.pcard')).not.toContainText('知识点 ·');
     await expect(page.locator('.print-sheet .key li')).toHaveCount(12);
     const pdf = info.outputPath('three-topics.pdf');
     await page.pdf({ path: pdf, format: 'A4', preferCSSPageSize: true, printBackground: true });
@@ -113,6 +115,58 @@ test('J16 backfill, link and combine topics across pages into a worksheet', asyn
     expect((await saved).ok()).toBeTruthy();
     const history = await page.request.get('/api/attempts?knowledgeId=' + items[0].knowledgeId + '&result=right');
     expect((await history.json()).total).toBe(1);
+  });
+  expect(errors).toEqual([]);
+});
+
+test('J16 English custom-prompt worksheet has zero Chinese, no question subtitles, and diverse open-ended + choice questions', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  const foodTopic = 'Food – orange, bread, salad, dumplings';
+  const toysTopic = 'My toys – robot, car, plane, doll';
+  const customReq = '1. no more Chinese in the worksheet 2. Diversify the questions, to include 1) filling blanks - with or without options provided 2) dialogue - without or without options provided 3) Reading 4) spelling';
+  for (const [topic, note, pitfalls] of [
+    [foodTopic, 'I like bread and salad. 我喜欢吃面包。', 'dumplings 拼写'],
+    [toysTopic, 'This is a red car. My favorite toy is a robot.', 'car 和 cat 区别'],
+  ]) {
+    const res = await page.request.post('/api/knowledge', { data: { subject: 'english', state: 'learned', learnedOn: '2026-12-16', topic, note, pitfalls } });
+    expect(res.ok()).toBeTruthy();
+  }
+  await step(page, info, 1, 'english-worksheet-options', async () => {
+    await page.goto('/parent/knowledge');
+    await page.getByLabel('搜索知识点').fill('Food – orange');
+    await page.getByRole('article').filter({ hasText: foodTopic }).getByRole('checkbox').check();
+    await page.getByLabel('搜索知识点').fill('My toys – robot');
+    await page.getByRole('article').filter({ hasText: toysTopic }).getByRole('checkbox').check();
+    await page.getByRole('button', { name: '设置练习单', exact: true }).click();
+    const panel = page.getByRole('region', { name: '生成练习单设置' });
+    await panel.getByLabel('题目数量').fill('8');
+    await panel.getByLabel('其他出题要求').fill(customReq);
+  });
+  await step(page, info, 2, 'english-worksheet-print', async () => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    const response = page.waitForResponse(r => r.url().endsWith('/api/practice'));
+    await page.getByRole('region', { name: '生成练习单设置' }).getByRole('button', { name: '生成练习单', exact: true }).click();
+    const { items } = await (await response).json();
+    expect(items).toHaveLength(8);
+    expect(items.some((it: { choices: string[] }) => it.choices.length === 0)).toBe(true);
+    expect(items.some((it: { choices: string[] }) => it.choices.length > 0)).toBe(true);
+    await expect(page.locator('.print-sheet .qcard')).toHaveCount(8);
+    await expect(page.locator('.print-sheet .qcard .qs')).toHaveCount(0);
+    await expect(page.locator('.pcard')).not.toContainText('知识点 ·');
+    await expect(page.locator('.pcard')).not.toContainText(foodTopic);
+    const qcardTexts = await page.locator('.print-sheet .qcard').allTextContents();
+    for (const qt of qcardTexts) {
+      expect(qt).not.toContain(foodTopic);
+      expect(qt).not.toContain(toysTopic);
+      expect(qt).not.toMatch(/[\u4e00-\u9fff]/);
+    }
+    const pdf = info.outputPath('english-diverse.pdf');
+    await page.pdf({ path: pdf, format: 'A4', preferCSSPageSize: true, printBackground: true });
+    const printed = execFileSync('pdftotext', [pdf, '-'], { encoding: 'utf8' });
+    expect(printed).not.toMatch(/[\u4e00-\u9fff]/);
+    expect(printed).toContain('Meow Tutor Worksheet');
+    expect(printed).toContain('Answer Key');
+    await info.attach('english-diverse.pdf', { path: pdf, contentType: 'application/pdf' });
   });
   expect(errors).toEqual([]);
 });

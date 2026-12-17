@@ -44,6 +44,24 @@ export const SHEET_CASES: readonly SheetCase[] = [
     id: 'dashboard-two-mistakes', kind: 'selection', subject: 'math', skill: '选中错题综合练习',
     mistakes: [{ question: '7 + 6 =', student: '12', correct: '13' }, { question: '15 - 9 =', student: '7', correct: '6' }],
   },
+  {
+    id: 'english-custom-diverse-8', kind: 'worksheet',
+    entries: [
+      entry(6, 'english', 'Food – orange, bread, salad, dumplings', 'I like to eat bread and salad. What do you want to eat?', 'dumplings 拼写容易漏掉 u 或 s'),
+      entry(7, 'english', 'My toys – robot, tricycle, car, plane, doll, truck, blocks', 'What is your favorite toy? It is a red car.', 'car 和 cat 容易混淆'),
+    ],
+    options: {
+      subject: 'english',
+      count: 8,
+      difficulty: 'progressive',
+      requirements: '1. no more Chinese in the worksheet 2. Diversify the questions, to include 1) filling blanks - with or without options provided 2) dialogue - without or without options provided 3) Reading 4) spelling',
+      includeSummary: true,
+      includeHints: true,
+      usePitfalls: true,
+      useMethods: true,
+    },
+    mistakes: [],
+  },
 ];
 
 // Calls per case, as makeWorksheet splits it: batches of six per topic, each doubled for the app's single retry.

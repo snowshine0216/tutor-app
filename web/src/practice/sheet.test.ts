@@ -43,12 +43,22 @@ describe('buildSheet', () => {
     expect(s.sections[0].questions[0]).toMatchObject({ n: 1, parts: ['9 ○ 6'], trailing: false, choices: ['>', '<', '='] });
     expect(s.tip).toEqual(tip);
   });
-  it('english: English question with the Chinese gloss; blank name line when unset', () => {
-    const s = buildSheet({ subject: 'english', skill: '颜色 Colours', items: [it_({ q_en: 'What colour is the sky?', q_zh: '天空是什么颜色？', answer: 'blue' })] },
-      { ...opts, childName: '', date: new Date(2026, 0, 2) });
-    expect(s.sections[0].questions[0]).toMatchObject({ parts: ['What colour is the sky?'], sub: '天空是什么颜色？', trailing: true });
+  it('R94: english sheet has NO Chinese gloss, NO topic subtitle, and English section titles', () => {
+    const s = buildSheet({ subject: 'english', skill: '知识库综合练习', items: [
+      it_({ level: 1, topic: 'Food – orange, bread', q_en: 'What colour is the sky?', q_zh: '天空是什么颜色？', answer: 'blue' }),
+      it_({ level: 5, topic: 'My toys – car', q_en: 'Write the missing letter: c _ r', q_zh: '看图选字母', answer: 'a' }),
+    ] }, { ...opts, childName: '', date: new Date(2026, 0, 2) });
+    expect(s.title).toBe('English Practice Worksheet');
+    expect(s.sections.map((x) => x.title)).toEqual(['Warm-up', 'Challenge']);
+    expect(s.sections[0].questions[0]).toMatchObject({ parts: ['What colour is the sky?'], sub: '', trailing: true });
+    expect(s.sections[0].questions[0]).not.toHaveProperty('topic');
+    expect(s.sections[1].questions[0].parts).toEqual(['Write the missing letter: c ', null, ' r']);
     expect(s.name).toBe('');
     expect(s.date).toBe('2026-01-02');
+  });
+  it('R94: strips per-question topic subtitles for ALL subjects (math, chinese, english)', () => {
+    const s = buildSheet({ subject: 'math', skill: '20以内加法', items: [it_({ topic: '进位加法 · 凑十法' })] }, opts);
+    expect(s.sections[0].questions[0]).not.toHaveProperty('topic');
   });
 });
 

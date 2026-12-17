@@ -1,8 +1,8 @@
 // Original character: orange kitten with a pencil (ported from reference/prototype.html).
 export type CatMood = 'idle' | 'talk' | 'think';
 
-export const Cat = ({ mood = 'idle' }: { mood?: CatMood }) => (
-  <svg className={`cat ${mood === 'idle' ? '' : mood}`} viewBox="0 0 220 200" role="img" aria-label="猫咪老师">
+export const Cat = ({ mood = 'idle', label = '猫咪老师' }: { mood?: CatMood; label?: string }) => (
+  <svg className={`cat ${mood === 'idle' ? '' : mood}`} viewBox="0 0 220 200" role="img" aria-label={label}>
     <ellipse cx="110" cy="196" rx="80" ry="8" fill="#000" opacity=".12" />
     <path d="M38 88 L52 18 L98 56 Z" fill="#f28a2e" /><path d="M50 74 L58 36 L84 58 Z" fill="#ffb3c4" />
     <path d="M182 88 L168 18 L122 56 Z" fill="#f28a2e" /><path d="M170 74 L162 36 L136 58 Z" fill="#ffb3c4" />

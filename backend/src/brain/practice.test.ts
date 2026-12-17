@@ -37,7 +37,15 @@ describe('makePractice', () => {
     expect(set.items.map((x) => x.answer)).toEqual(['2', '3', '4', '5', '6', '7']);
   });
   it('treats an unfamiliar word as a learning topic without inventing a mistake', async () => {
-    const { d } = deps(JSON.stringify({ items: [1, 2, 3, 4, 5, 6].map(varied) }));
+    const enItems = [
+      { level: 1, q_zh: '', q_en: 'Fill in the blank: The dog is very ___.', answer: 'brave', check: { kind: 'none' }, choices: [], hint_en: 'Think of the new word.' },
+      { level: 2, q_zh: '', q_en: 'A: Are you scared?\nB: No, I am ___!', answer: 'brave', check: { kind: 'none' }, choices: ['brave', 'sad', 'small'], hint_en: 'Opposite of scared.' },
+      { level: 3, q_zh: '', q_en: 'Sam sees a big spider. He does not cry. He is brave.\nHow does Sam feel?', answer: 'brave', check: { kind: 'none' }, choices: [], hint_en: 'Check the last sentence.' },
+      { level: 4, q_zh: '', q_en: 'Write the missing letter: b r __ v e', answer: 'a', check: { kind: 'none' }, choices: [], hint_en: 'Say the word slowly.' },
+      { level: 5, q_zh: '', q_en: 'A: Who is brave in the story?\nB: ___ is brave.', answer: 'Sam', check: { kind: 'none' }, choices: ['Sam', 'Cat', 'Dog'], hint_en: 'Read the name.' },
+      { level: 6, q_zh: '', q_en: 'Choose the word that means not afraid.', answer: 'brave', check: { kind: 'none' }, choices: ['brave', 'sleepy', 'cold'], hint_en: 'Think of the meaning.' },
+    ];
+    const { d } = deps(JSON.stringify({ items: enItems }));
     await makePractice(d, { subject: 'english', skill: '常用词 Sight words', focus: 'brave' });
     const prompt = (d.provider as ReturnType<typeof fakeProvider>).calls[0].prompt;
     expect(prompt).toContain('brave');
@@ -72,5 +80,31 @@ describe('practice from several mistakes (default after a Check)', () => {
     const prompt = (d.provider as ReturnType<typeof fakeProvider>).calls[0].prompt;
     expect(prompt).toContain('8 + 5 =');
     expect(prompt).toContain('15 - 9 =');
+  });
+});
+
+describe('R94: English no-Chinese, no-options and custom requirement enforcement', () => {
+  const diverseEn = [
+    { level: 1, q_zh: '', q_en: 'Fill in the blank: I eat ___ for breakfast.', answer: 'bread', check: { kind: 'none' }, choices: [], hint_zh: '', hint_en: 'Think of a bakery food.' },
+    { level: 2, q_zh: '', q_en: 'A: What do you want?\nB: I want some ___.', answer: 'salad', check: { kind: 'none' }, choices: ['salad', 'car', 'doll'], hint_zh: '', hint_en: 'Pick a food word.' },
+    { level: 3, q_zh: '', q_en: 'Tom has a red car. He drives it on the rug.\nWhat color is Tom\'s car?', answer: 'red', check: { kind: 'none' }, choices: [], hint_zh: '', hint_en: 'Check the first sentence.' },
+    { level: 4, q_zh: '', q_en: 'Write the missing letter: d __ mplings', answer: 'u', check: { kind: 'none' }, choices: [], hint_zh: '', hint_en: 'Say the word aloud.' },
+  ];
+  it('R94: strips q_zh on English items and retries when Chinese appears inside q_en or choices', async () => {
+    const withChinese = diverseEn.map((it, k) => (k === 0 ? { ...it, q_en: 'Fill in: I eat ___ (面包).', q_zh: '填空' } : it));
+    const { d } = deps('');
+    d.provider = fakeProvider([JSON.stringify({ items: withChinese }), JSON.stringify({ items: diverseEn })]);
+    const set = await makePractice(d, { subject: 'english', skill: 'Food', count: 4 });
+    expect((d.provider as ReturnType<typeof fakeProvider>).calls).toHaveLength(2);
+    expect(set.items.every((it) => it.q_zh === '' && !/[\u4e00-\u9fff]/.test(it.q_en))).toBe(true);
+  });
+  it('R94: retries when all questions provide options despite a without-options requirement', async () => {
+    const req = '1. no more Chinese 2. Diversify: filling blanks with or without options, dialogue, reading, spelling';
+    const allWithChoices = diverseEn.map((it) => ({ ...it, choices: [it.answer, 'apple', 'book'] }));
+    const { d } = deps('');
+    d.provider = fakeProvider([JSON.stringify({ items: allWithChoices }), JSON.stringify({ items: diverseEn })]);
+    const set = await makePractice(d, { subject: 'english', skill: 'Food', count: 4, requirements: req });
+    expect((d.provider as ReturnType<typeof fakeProvider>).calls).toHaveLength(2);
+    expect(set.items.some((it) => it.choices.length === 0)).toBe(true);
   });
 });

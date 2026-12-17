@@ -186,3 +186,24 @@ it('F5 (R59): an explanation of an options question goes through every other opt
   expect(p).toContain('"options":["I am from Canada.","I live in China.","I am in the U.K."]');
   expect(p).toMatch(/every other option.*what it means.*why it does not fit/);
 });
+
+describe('R94: English worksheet prompts forbid Chinese, allow no-options questions, and prioritize parent requirements', () => {
+  it('R94: English practice prompt forbids Chinese and does not force 3 choices on every question', () => {
+    const p = practicePrompt({ subject: 'english', skill: 'Food' });
+    expect(p).not.toContain('For English questions give 3 short choices');
+    expect(p).not.toContain('q_zh a Chinese helper line');
+    expect(p).toMatch(/NO Chinese/i);
+    expect(p).toMatch(/"q_zh":""/);
+    expect(p).toMatch(/"choices":\s*\[\]/);
+  });
+  it('R94: parent requirements appear with override precedence and explicit checklist items', () => {
+    const req = '1. no more Chinese in the worksheet 2. Diversify the questions, to include 1) filling blanks - with or without options provided 2) dialogue - without or without options provided 3) Reading 4) spelling';
+    const p = practicePrompt({ subject: 'english', skill: 'Food', requirements: req });
+    expect(p).toContain(req);
+    expect(p).toMatch(/OVERRIDE/i);
+    expect(p).toMatch(/dialogue/i);
+    expect(p).toMatch(/reading/i);
+    expect(p).toMatch(/spelling/i);
+    expect(p.indexOf('MANDATORY PARENT REQUIREMENTS')).toBeGreaterThan(p.indexOf('Return ONLY JSON'));
+  });
+});

@@ -1,5 +1,5 @@
 // Ported from reference/prototype.html (gradePrompt, pracPrompt, regrade prompt). Keep wording in sync with it.
-import { SKILLS, type Subject } from '@tutor/shared';
+import { parseRequirementSpec, SKILLS, type Subject } from '@tutor/shared';
 
 export const CHECK_SPEC = '"check" lets code verify maths: {"kind":"arith","expr":"8+5"} where expr uses only digits + - × ÷ ( ) and evaluates to the correct answer of the blank (for "8+□=13" write "13-8"); {"kind":"compare","left":"9","right":"6+4"} for filling >, < or =; {"kind":"none"} for anything else.';
 
@@ -50,6 +50,7 @@ export type Mistake = { question: string; student?: string; correct?: string };
 export type PracticeSource = {
   subject: Subject; skill: string; question?: string; student?: string; correct?: string; mistakes?: Mistake[]; focus?: string;
   avoidQuestions?: string[]; count?: number; difficulty?: 'basic' | 'medium' | 'challenge' | 'progressive'; requirements?: string;
+  batchPlan?: string;
 };
 
 const mistakesOf = (src: PracticeSource): Mistake[] =>
@@ -63,19 +64,56 @@ const mistakeLine = (ms: Mistake[]) => {
     : `They just got these wrong on their homework: ${list}. Target the same ideas, mixing them across the levels.`;
 };
 
-export const practicePrompt = (src: PracticeSource) => `Make ${src.count ?? 6} practice questions for a Grade 1 child (Chinese 人教版 curriculum). Subject: ${src.subject}. Skill: ${src.skill}.
+const parentRequirementsBlock = (src: PracticeSource): string => {
+  if (!src.requirements && !src.batchPlan) return '';
+  const spec = parseRequirementSpec(src.requirements);
+  const bullets: string[] = [];
+  if (spec.noChinese || src.subject === 'english') {
+    bullets.push('- Output ZERO Chinese characters anywhere in questions, choices, answers, hints, or tips; set "q_zh":"" and "hint_zh":"".');
+  }
+  if (spec.optionsMode === 'none') {
+    bullets.push('- Provide NO options on ANY question: set "choices": [] on every item.');
+  } else if (spec.optionsMode === 'mixed') {
+    bullets.push('- Include BOTH questions with choices AND open-ended questions with NO options ("choices": []). Do NOT put choices on every question.');
+  } else if (spec.optionsMode === 'choices') {
+    bullets.push('- Provide 3 short choices on every question, with answer matching one choice.');
+  }
+  if (spec.requestedTypes.length) {
+    bullets.push(`- Cover ALL requested task types: ${spec.requestedTypes.join(', ')} (fill-blank with ___, 2-turn dialogue A:/B:, 2-3 sentence reading passage + question, spelling / missing letters).`);
+  }
+  return [
+    src.requirements
+      ? `MANDATORY PARENT REQUIREMENTS (these OVERRIDE any default format, choices, or language rules above; apply within safe Grade 1 teaching and checkable answers): ${JSON.stringify(src.requirements)}`
+      : '',
+    ...bullets,
+    src.batchPlan ? `Batch assignment: ${src.batchPlan}` : '',
+  ].filter(Boolean).join('\n');
+};
+
+export const practicePrompt = (src: PracticeSource) => {
+  const en = src.subject === 'english';
+  const count = src.count ?? 6;
+  const schema = en
+    ? 'Return ONLY JSON: {"tip":{"zh":"one short study tip in simple English (NO Chinese)","examples":["1-2 short English examples"],"mistake":"one common mistake in English"},"items":[{"level":1,"q_zh":"","q_en":"question in simple English (NO Chinese characters)","answer":"...","check":{"kind":"none"},"choices":["3 short choices for multiple-choice, OR [] for open-ended / no-options questions"],"hint_zh":"","hint_en":"one short hint question in simple English that points to the next step, never the answer"}]}'
+    : 'Return ONLY JSON: {"tip":{"zh":"one short method line in Chinese a 7-year-old understands","examples":["1-2 worked examples, e.g. 9 + 4 → 9 + 1 = 10，10 + 3 = 13"],"mistake":"one common wrong answer and why, e.g. 9 + 4 = 12 忘了把 3 加上"},"items":[{"level":1,"q_zh":"question in Simplified Chinese","q_en":"question in simple English","answer":"...","check":{...},"choices":[],"hint_zh":"one short question in Chinese that points to the next step, never the answer","hint_en":"the same hint in simple English"}]}';
+  const subjectRules = en
+    ? 'ENGLISH RULES (STRICT): Output English ONLY — NO Chinese characters anywhere in q_en, choices, answer, hint_en, or tip (even if the topic or notes contain Chinese). Always set "q_zh":"" and "hint_zh":"".\nDiversify BOTH task types AND option modes: do NOT give choices on every question. Mix questions with 3 short choices ("choices":["...","...","..."], answer is exactly one choice) AND open-ended questions with NO options ("choices": [], answer is a short unambiguous word, letter, or phrase). Vary across: (1) fill-in-the-blank (___, with or without options), (2) short dialogue (A: ...\\nB: ___, with or without options), (3) short reading comprehension (2–3 simple sentences + question, with or without options), and (4) spelling / missing letters (e.g. c __ r, usually with "choices": []). Never repeat the same template more than twice.'
+    : 'Maths answers are whole numbers, or >, < or = for comparisons. For 语文 questions give 3 short choices (characters, words or pinyin with tone marks) and the answer must be exactly one of them (unless parent requirements ask for open-ended / no-options questions); q_zh is the main question and q_en is "".';
+  const reqBlock = parentRequirementsBlock(src);
+  return `Make ${count} practice questions for a Grade 1 child (Chinese 人教版 curriculum). Subject: ${src.subject}. Skill: ${src.skill}.
 ${mistakeLine(mistakesOf(src))}
 ${src.avoidQuestions?.length ? `Questions already included in this worksheet. Do not repeat them: ${JSON.stringify(src.avoidQuestions)}` : ''}
 ${src.difficulty ? `Requested difficulty: ${src.difficulty}. basic = levels 1–2, medium = levels 3–4, challenge = levels 5–6, progressive = increase from easy to hard.` : ''}
-${src.requirements ? `Parent requirements (apply within safe Grade 1 teaching and answer verification): ${JSON.stringify(src.requirements)}` : ''}
 ${src.focus ? `Practice topic supplied by the learner or parent: ${JSON.stringify(src.focus)}. This is a learning topic, not evidence of an incorrect answer.` : ''}
-Plan genuinely varied tasks for the requested count. For every six questions, use varied forms. Use at least ${Math.min(3, src.count ?? 6)} task forms, with at most two questions sharing a stem after numbers are removed. Changing only numbers or names does not add variety. Mix a direct question, a missing part, a picture or grouping task, a short story, and a choice or explanation of a next step, while keeping one checkable answer per item. Preserve the target skill and Grade 1 methods.
-For 移多补少, include ${Math.min(3, src.count ?? 6)} different unknowns chosen from: how many to move to make equal, the original difference given how many moved, the remaining difference after moving, an original quantity, or each final quantity. A transfer changes both groups. Related variants of selected mistakes should appear, with both familiar and new contexts. Do not repeat the same give-some-to-make-equal story six times.
-For English vocabulary, use the target words across different tasks such as a short situation, a word meaning, a sentence blank and choosing the opposite. Keep each question answerable from its printed text.
+Plan genuinely varied tasks for the requested count. For every six questions, use varied forms. Use at least ${Math.min(3, count)} task forms, with at most two questions sharing a stem after numbers are removed. Changing only numbers or names does not add variety. Mix a direct question, a missing part, a picture or grouping task, a short story, and a choice or explanation of a next step, while keeping one checkable answer per item. Preserve the target skill and Grade 1 methods.
+For 移多补少, include ${Math.min(3, count)} different unknowns chosen from: how many to move to make equal, the original difference given how many moved, the remaining difference after moving, an original quantity, or each final quantity. A transfer changes both groups. Related variants of selected mistakes should appear, with both familiar and new contexts. Do not repeat the same give-some-to-make-equal story six times.
+${en ? 'For English topics, use the target words across genuinely different task types (fill-in-the-blank, short dialogue, short reading passage, spelling / missing letters). Keep each question answerable from its printed text without any Chinese translation.' : ''}
 ${src.difficulty && src.difficulty !== 'progressive' ? 'Keep every question at the requested difficulty. Use only the corresponding levels.' : 'Levels 1-2 easier (smaller numbers, or dots like ●●● as picture help), levels 3-4 the same difficulty, levels 5-6 a bit harder or a very short word problem with animals.'}
-Return ONLY JSON: {"tip":{"zh":"one short method line in Chinese a 7-year-old understands","examples":["1-2 worked examples, e.g. 9 + 4 → 9 + 1 = 10，10 + 3 = 13"],"mistake":"one common wrong answer and why, e.g. 9 + 4 = 12 忘了把 3 加上"},"items":[{"level":1,"q_zh":"question in Simplified Chinese","q_en":"question in simple English","answer":"...","check":{...},"choices":[],"hint_zh":"one short question in Chinese that points to the next step, never the answer","hint_en":"the same hint in simple English"}]}
+${schema}
 ${CHECK_SPEC}
-Maths answers are whole numbers, or >, < or = for comparisons. For English questions give 3 short choices and the answer must be exactly one of them; q_en is the main question and q_zh a Chinese helper line. For 语文 questions give 3 short choices (characters, words or pinyin with tone marks) and the answer must be exactly one of them; q_zh is the main question and q_en is "". Keep every question short. A hint is shown after a wrong try: it points to the next step and never contains the answer or the finished calculation (not "8-4=4，给 2 个", but "先算多几个，再分一半？"). The tip is printed on the practice sheet: every equation in examples must be true; if a mistake was given, base the mistake line on it.`;
+${subjectRules} Keep every question short. A hint is shown after a wrong try: it points to the next step and never contains the answer or the finished calculation (not "8-4=4，给 2 个", but "先算多几个，再分一半？"). The tip is printed on the practice sheet: every equation in examples must be true; if a mistake was given, base the mistake line on it.
+${reqBlock}`;
+};
 
 // i: the item's position on the sheet, so two blanks of one question (same n) keep their own results (R64).
 export type RegradeInput = { i?: number; n: number; part?: string; question: string; answer: string; correct_answer?: string; accepted_answers?: string[]; options?: string[] };

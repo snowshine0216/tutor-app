@@ -7,34 +7,34 @@
     "repeat": 1,
     "calls": [
       {
-        "text": "{\"tip\":{\"zh\":\"凑十法：先把这个数补到 10，再把剩下的加上去，别忘了最后那一步。\",\"examples\":[\"8 + 5 → 8 + 2 = 10，10 + 3 = 13\",\"7 + 6 → 7 + 3 = 10，10 + 3 = 13\"],\"mistake\":\"7 + 6 = 12，凑成 10 后忘了把拆出来的 3 加回去\"},\"items\":[{\"level\":1,\"q_zh\":\"看图算：●●●●●●●● 和 ●●●●●，8 + 5 = □\",\"q_en\":\"Count the dots: 8 + 5 = □\",\"answer\":\"13\",\"check\":{\"kind\":\"arith\",\"expr\":\"8+5\"},\"choices\":[],\"hint_zh\":\"8 再添几个就凑成 10？5 可以分成 2 和几？\",\"hint_en\":\"How many more does 8 need to make 10? Split 5 into 2 and what?\"},{\"level\":3,\"q_zh\":\"9 + 6，把 6 分成 1 和 □。\",\"q_en\":\"9 + 6: split 6 into 1 and □.\",\"answer\":\"5\",\"check\":{\"kind\":\"arith\",\"expr\":\"6-1\"},\"choices\":[],\"hint_zh\":\"9 还差几个才到 10？剩下的就写在方框里。\",\"hint_en\":\"How many more does 9 need to reach 10? The rest goes in the box.\"},{\"level\":4,\"q_zh\":\"算 8 + 7 时，先算 8 + 2 = 10，接下来算哪一道？\",\"q_en\":\"For 8 + 7, first do 8 + 2 = 10. What do you do next?\",\"answer\":\"10+5\",\"check\":{\"kind\":\"none\"},\"choices\":[\"10+5\",\"10+7\",\"8+5\"],\"hint_zh\":\"7 已经用掉 2 个，还剩下几个要加到 10 上？\",\"hint_en\":\"2 of the 7 are used. How many are left to add to 10?\"},{\"level\":5,\"q_zh\":\"小兔有 9 根胡萝卜，妈妈又给它 8 根，一共有多少根？\",\"q_en\":\"A rabbit has 9 carrots. Mom gives it 8 more. How many in all?\",\"answer\":\"17\",\"check\":{\"kind\":\"arith\",\"expr\":\"9+8\"},\"choices\":[],\"hint_zh\":\"先把 9 凑成 10，8 要分成 1 和几？\",\"hint_en\":\"Make 10 with the 9 first: split 8 into 1 and what?\"}]}",
+        "text": "{\"tip\":{\"zh\":\"用凑十法：先把一个数凑成 10，再别忘了把剩下的数加回去。\",\"examples\":[\"8 + 5 → 8 + 2 = 10，10 + 3 = 13\",\"9 + 4 → 9 + 1 = 10，10 + 3 = 13\"],\"mistake\":\"7 + 6 = 12：6 分成 3 和 3，7 + 3 = 10 对了，可是剩下的 3 忘了加回去。\"},\"items\":[{\"level\":1,\"q_zh\":\"算一算：8 + 5 = □（可以先画 ● 摆一摆）\",\"q_en\":\"Compute: 8 + 5 = ?\",\"answer\":13,\"check\":{\"kind\":\"arith\",\"expr\":\"8+5\"},\"choices\":[],\"hint_zh\":\"先把 5 分成几和几，让 8 凑成 10？\",\"hint_en\":\"How can you split 5 so that 8 makes 10?\"},{\"level\":2,\"q_zh\":\"9 + □ = 14，□ 里是几？\",\"q_en\":\"9 + □ = 14. What goes in the box?\",\"answer\":5,\"check\":{\"kind\":\"arith\",\"expr\":\"14-9\"},\"choices\":[],\"hint_zh\":\"先把 9 凑成 10，还要多放几个才到 14？\",\"hint_en\":\"Make 10 with 9 first, then how many more to reach 14?\"},{\"level\":3,\"q_zh\":\"用凑十法算 7 + 6：把 6 分成 3 和 3，先算 7 + 3 = 10，接着算什么？\",\"q_en\":\"To find 7 + 6, split 6 into 3 and 3. First 7 + 3 = 10. What do you do next?\",\"answer\":\"10 + 3\",\"check\":{\"kind\":\"none\"},\"choices\":[\"10 + 3\",\"10 + 6\",\"7 + 6\"],\"hint_zh\":\"10 已经凑好了，剩下那个 3 怎么办？\",\"hint_en\":\"You have made 10. What about the 3 that is left?\"},{\"level\":5,\"q_zh\":\"树上有 8 只小鸟，又飞来 7 只，一共有几只小鸟？\",\"q_en\":\"There are 8 birds in a tree. 7 more fly in. How many birds in all?\",\"answer\":15,\"check\":{\"kind\":\"arith\",\"expr\":\"8+7\"},\"choices\":[],\"hint_zh\":\"8 还差几就凑成 10？把 7 分成几和几？\",\"hint_en\":\"How many more does 8 need to make 10? Split 7 into two parts.\"}]}",
         "usage": {
-          "inputTokens": 950,
+          "inputTokens": 913,
           "cachedInputTokens": 0,
-          "outputTokens": 1396,
-          "reasoningTokens": 794
+          "outputTokens": 1741,
+          "reasoningTokens": 1125
         },
-        "latencyMs": 5387
+        "latencyMs": 10316
       },
       {
-        "text": "{\"tip\":{\"zh\":\"个位不够减，先用 10 去减，再把剩下的加上。\",\"examples\":[\"13 - 7 → 10 - 7 = 3，3 + 3 = 6\",\"16 - 9 → 10 - 9 = 1，1 + 6 = 7\"],\"mistake\":\"13 - 7 算成 7 - 3 = 4，个位不够减不能倒着减，要用破十法。\"},\"items\":[{\"level\":1,\"q_zh\":\"图中有 11 个 ●，拿走 8 个，还剩几个？11 - 8 = □\",\"q_en\":\"There are 11 dots. Take away 8. How many are left? 11 - 8 = □\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"11-8\"},\"choices\":[],\"hint_zh\":\"个位 1 不够减 8，先用 10 减 8 得几？再加上 1。\",\"hint_en\":\"1 is too small to take 8. First do 10 - 8, then add 1.\"},{\"level\":2,\"q_zh\":\"算 16 - 9 时，把 16 分成 10 和 □，先算 10 - 9 = 1，再算 1 + 6 = 7。□ 里填几？\",\"q_en\":\"To do 16 - 9, split 16 into 10 and □. First 10 - 9 = 1, then 1 + 6 = 7. What goes in □?\",\"answer\":\"6\",\"check\":{\"kind\":\"arith\",\"expr\":\"16-10\"},\"choices\":[],\"hint_zh\":\"16 分成 10 和几？看看 16 的个位。\",\"hint_en\":\"16 splits into 10 and what? Look at the ones digit of 16.\"},{\"level\":3,\"q_zh\":\"算 13 - 8，先算 10 - 8 = 2，接下来算哪一道？\",\"q_en\":\"For 13 - 8, first 10 - 8 = 2. Which do you do next?\",\"answer\":\"2 + 3\",\"check\":{\"kind\":\"none\"},\"choices\":[\"2 + 3\",\"8 - 3\",\"3 - 2\"],\"hint_zh\":\"破十法最后要把算出的 2 和 13 分出来的 3 怎么样？\",\"hint_en\":\"At the end, what do you do with the 2 and the 3 from 13?\"},{\"level\":5,\"q_zh\":\"小猴摘了 15 个桃子，送给小兔一些后还剩 7 个。小猴送给小兔几个？\",\"q_en\":\"A monkey picked 15 peaches. After giving some away, 7 are left. How many did it give away?\",\"answer\":\"8\",\"check\":{\"kind\":\"arith\",\"expr\":\"15-7\"},\"choices\":[],\"hint_zh\":\"一共 15 个，剩下 7 个，送出的要从 15 里怎样算？个位 5 不够减 7 怎么办？\",\"hint_en\":\"Start with 15, keep 7. How do you find what was given away? The ones digit 5 is too small for 7 — what method helps?\"}]}",
+        "text": "{\"tip\":{\"zh\":\"个位不够减，就用 10 去减，剩下的再和个位上的数合起来。\",\"examples\":[\"13 - 7 → 10 - 7 = 3，3 + 3 = 6\",\"15 - 8 → 10 - 8 = 2，2 + 5 = 7\"],\"mistake\":\"13 - 7 写成 7 - 3 = 4，个位不够减不能倒着减，要用 10 去减。\"},\"items\":[{\"level\":2,\"q_zh\":\"12 - 8 = □（可以画 12 个 ●，圈出 8 个再数一数）\",\"q_en\":\"12 - 8 = □ (draw 12 dots, circle 8, then count)\",\"answer\":\"4\",\"check\":{\"kind\":\"arith\",\"expr\":\"12-8\"},\"choices\":[],\"hint_zh\":\"先把 12 分成 10 和 2，用 10 减 8 得几？再和 2 合起来。\",\"hint_en\":\"Split 12 into 10 and 2. What is 10 minus 8? Then put the 2 back.\"},{\"level\":3,\"q_zh\":\"□ - 6 = 5，□ 里是几？\",\"q_en\":\"□ - 6 = 5. What number goes in the box?\",\"answer\":\"11\",\"check\":{\"kind\":\"arith\",\"expr\":\"5+6\"},\"choices\":[],\"hint_zh\":\"想：几减 6 剩 5？可以反过来用 5 加 6 试一试。\",\"hint_en\":\"Think: what minus 6 leaves 5? Try adding 5 and 6.\"},{\"level\":4,\"q_zh\":\"用破十法算 14 - 9：把 14 分成 10 和 4，先算 10 - 9 = 1，接着算什么？\",\"q_en\":\"Using the split-ten method for 14 - 9: split 14 into 10 and 4, first 10 - 9 = 1, what next?\",\"answer\":\"1 + 4\",\"check\":{\"kind\":\"none\"},\"choices\":[\"1 + 4\",\"4 - 1\",\"10 + 4\"],\"hint_zh\":\"剩下的 1 和个位上的 4 要合起来，还是相减？\",\"hint_en\":\"Should you join the 1 with the 4, or take away?\"},{\"level\":6,\"q_zh\":\"小明有 13 颗糖，吃了 8 颗，妈妈又给他 5 颗，现在有几颗糖？\",\"q_en\":\"Xiao Ming has 13 candies, eats 8, then mom gives him 5 more. How many candies now?\",\"answer\":\"10\",\"check\":{\"kind\":\"arith\",\"expr\":\"13-8+5\"},\"choices\":[],\"hint_zh\":\"先算吃完还剩几颗，再把妈妈给的 5 颗加上去。\",\"hint_en\":\"First find how many are left after eating, then add the 5 from mom.\"}]}",
         "usage": {
-          "inputTokens": 1023,
+          "inputTokens": 993,
           "cachedInputTokens": 0,
-          "outputTokens": 2278,
-          "reasoningTokens": 1549
+          "outputTokens": 1725,
+          "reasoningTokens": 1046
         },
-        "latencyMs": 8464
+        "latencyMs": 10518
       },
       {
-        "text": "{\"tip\":{\"zh\":\"先算多几个，再把多的分成两半，给一半就行。\",\"examples\":[\"哥哥 9 个，弟弟 5 个：9 - 5 = 4，4 分成 2 和 2，给 2 个两人就一样多。\"],\"mistake\":\"算到哥哥多 4 个，就把 4 个全给弟弟，结果弟弟反而比哥哥多了。\"},\"items\":[{\"level\":1,\"q_zh\":\"第一行有 ●●●●●● 6 个，第二行有 ●●●● 4 个。从第一行拿几个到第二行，两行就一样多？\",\"q_en\":\"Row 1 has 6 dots, row 2 has 4 dots. How many dots should move from row 1 to row 2 so both rows are equal?\",\"answer\":1,\"check\":{\"kind\":\"arith\",\"expr\":\"(6-4)÷2\"},\"choices\":[],\"hint_zh\":\"先看看第一行比第二行多几个，再把多的分成两份。\",\"hint_en\":\"First find how many more row 1 has, then split the extra into two equal parts.\"},{\"level\":3,\"q_zh\":\"哥哥有 12 颗糖，弟弟有 6 颗糖。哥哥给弟弟 2 颗后，哥哥比弟弟多几颗？\",\"q_en\":\"Big brother has 12 candies and little brother has 6. After big brother gives 2 to little brother, how many more does big brother have?\",\"answer\":2,\"check\":{\"kind\":\"arith\",\"expr\":\"12-2-(6+2)\"},\"choices\":[],\"hint_zh\":\"给出去以后，两个人手里的糖都变了，先算现在各有多少颗。\",\"hint_en\":\"After giving, both amounts change. First work out how many each one has now.\"},{\"level\":4,\"q_zh\":\"小华给小丽 3 张卡片后，两人的卡片一样多。原来小华比小丽多几张？\",\"q_en\":\"After Xiaohua gives Xiaoli 3 cards, they have the same number. How many more cards did Xiaohua have at first?\",\"answer\":6,\"check\":{\"kind\":\"arith\",\"expr\":\"3+3\"},\"choices\":[],\"hint_zh\":\"小华少了 3 张，小丽多了 3 张，两人之间的差改了几次？\",\"hint_en\":\"Xiaohua loses 3 and Xiaoli gains 3. How many times does the gap change?\"},{\"level\":6,\"q_zh\":\"小猴原来有 12 个桃子，它给小兔 2 个后，两人的桃子一样多。小兔原来有几个桃子？\",\"q_en\":\"Little monkey had 12 peaches. After giving 2 to the rabbit, they have the same number. How many peaches did the rabbit have at first?\",\"answer\":8,\"check\":{\"kind\":\"arith\",\"expr\":\"12-2-2\"},\"choices\":[],\"hint_zh\":\"小兔是得到 2 个以后才和小猴一样多的，要不要把那 2 个减回去？\",\"hint_en\":\"The rabbit only became equal after getting 2. Should you take those 2 back?\"}]}",
+        "text": "{\"tip\":{\"zh\":\"先算多几个，再把多的分成两半，给一半。\",\"examples\":[\"9和5：9-5=4，4分成2和2，给2个就一样多。\",\"8和6：8-6=2，给1个就一样多。\"],\"mistake\":\"把多的4个全给出去，错在没把多的分成两半。\"},\"items\":[{\"level\":1,\"q_zh\":\"小猴有6个●，小兔有4个●。小猴给小兔几个●，两人就一样多？\",\"q_en\":\"Monkey has 6 dots and rabbit has 4 dots. How many dots should monkey give rabbit so they have the same?\",\"answer\":\"1\",\"check\":{\"kind\":\"arith\",\"expr\":\"(6-4)÷2\"},\"choices\":[],\"hint_zh\":\"先算小猴比小兔多几个，再把多的分成两半。\",\"hint_en\":\"First find how many more dots monkey has, then split the extra in half.\"},{\"level\":2,\"q_zh\":\"小明给小红2颗糖后，两人的糖一样多。小明原来比小红多几颗糖？\",\"q_en\":\"After Ming gives Hong 2 candies, they have the same. How many more candies did Ming have at first?\",\"answer\":\"4\",\"check\":{\"kind\":\"arith\",\"expr\":\"2+2\"},\"choices\":[],\"hint_zh\":\"给出去1颗，两人相差会减少2颗；给2颗呢？\",\"hint_en\":\"Giving 1 candy makes the gap smaller by 2. What about giving 2?\"},{\"level\":3,\"q_zh\":\"红彩带长10格，蓝彩带长6格。要让两条一样长，应该怎么做？\",\"q_en\":\"Red ribbon is 10 squares long and blue is 6. Which way makes them the same length?\",\"answer\":\"把多的4格分成两半，给蓝彩带2格\",\"check\":{\"kind\":\"none\"},\"choices\":[\"把多的4格全给蓝彩带\",\"把多的4格分成两半，给蓝彩带2格\",\"给蓝彩带1格\"],\"hint_zh\":\"先算多几格，多出来的要全部给吗？\",\"hint_en\":\"First find how many more squares. Should all the extra be given?\"},{\"level\":4,\"q_zh\":\"小猫有7条鱼，小狗有3条鱼。小猫给小狗2条鱼后，现在小猫和小狗各有几条鱼？\",\"q_en\":\"Cat has 7 fish and dog has 3 fish. Cat gives dog 2 fish. How many fish does each have now?\",\"answer\":\"5\",\"check\":{\"kind\":\"arith\",\"expr\":\"7-2\"},\"choices\":[],\"hint_zh\":\"给完后两人的鱼一样多，先算小猫还剩几条。\",\"hint_en\":\"After giving, they have the same. First find how many cat has left.\"}]}",
         "usage": {
-          "inputTokens": 1122,
+          "inputTokens": 1074,
           "cachedInputTokens": 0,
-          "outputTokens": 3603,
-          "reasoningTokens": 2901
+          "outputTokens": 3658,
+          "reasoningTokens": 3019
         },
-        "latencyMs": 14275
+        "latencyMs": 25773
       }
     ]
   },
@@ -46,24 +46,24 @@
     "repeat": 1,
     "calls": [
       {
-        "text": "{\"tip\":{\"zh\":\"破十法：个位不够减，就把数分成10和几；先算10减，再把剩下的和个位相加。\",\"examples\":[\"13 - 8 → 10 - 8 = 2，2 + 3 = 5\",\"15 - 9 → 10 - 9 = 1，1 + 5 = 6\"],\"mistake\":\"13 - 8 = 2，只算了10-8，忘了把个位3加上。\"},\"items\":[{\"level\":5,\"q_zh\":\"16 - 9 = □\",\"q_en\":\"16 - 9 = □\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"16-9\"},\"choices\":[],\"hint_zh\":\"把16分成10和6，先算10减9。\",\"hint_en\":\"Split 16 into 10 and 6; first do 10 minus 9.\"},{\"level\":5,\"q_zh\":\"□ - 8 = 6，□里填几？\",\"q_en\":\"□ - 8 = 6. What number goes in the box?\",\"answer\":\"14\",\"check\":{\"kind\":\"arith\",\"expr\":\"6+8\"},\"choices\":[],\"hint_zh\":\"被减数可以用差加减数找回来，先加6和8。\",\"hint_en\":\"Use the difference plus the subtrahend: first add 6 and 8.\"},{\"level\":5,\"q_zh\":\"一盒装10个苹果，盒外还有4个，一共14个。吃掉8个，先算10-8=2，再算2+4=□。还剩几个？\",\"q_en\":\"A box has 10 apples and 4 more outside, 14 total. After eating 8, first 10-8=2, then 2+4=□. How many are left?\",\"answer\":\"6\",\"check\":{\"kind\":\"arith\",\"expr\":\"14-8\"},\"choices\":[],\"hint_zh\":\"盒外还有几个？把盒里剩下的和盒外的合起来。\",\"hint_en\":\"How many are outside the box? Put the box leftovers with the outside ones.\"},{\"level\":6,\"q_zh\":\"算13-8，用破十法：先算10-8=2，下一步算2+□。□是几？\",\"q_en\":\"To solve 13-8 with the make-ten method: first 10-8=2, next 2+□. What is □?\",\"answer\":\"3\",\"check\":{\"kind\":\"none\"},\"choices\":[\"3\",\"5\",\"8\"],\"hint_zh\":\"13的个位是几？先找一找。\",\"hint_en\":\"What is the ones digit of 13? Find it first.\"},{\"level\":6,\"q_zh\":\"小华有17颗糖，先吃了8颗，又吃了3颗，还剩几颗？\",\"q_en\":\"Xiaohua has 17 candies. He eats 8, then eats 3 more. How many are left?\",\"answer\":\"6\",\"check\":{\"kind\":\"arith\",\"expr\":\"17-8-3\"},\"choices\":[],\"hint_zh\":\"先算第一次吃完还剩几颗，再减第二次。\",\"hint_en\":\"First find how many are left after the first time, then subtract the second time.\"},{\"level\":6,\"q_zh\":\"在○里填 >、< 或 =：14-6 ○ 15-8\",\"q_en\":\"Fill in >, < or =: 14-6 ○ 15-8\",\"answer\":\">\",\"check\":{\"kind\":\"compare\",\"left\":\"14-6\",\"right\":\"15-8\"},\"choices\":[],\"hint_zh\":\"先分别算两边，再比大小。\",\"hint_en\":\"Work out each side first, then compare.\"}]}",
+        "text": "{\n  \"tip\": {\n    \"zh\": \"用破十法：先把十几分成 10 和几，先从 10 里减去要减的数，再把剩下的和个位加起来。\",\n    \"examples\": [\n      \"15 - 8 → 10 - 8 = 2，2 + 5 = 7\",\n      \"13 - 6 → 10 - 6 = 4，4 + 3 = 7\"\n    ],\n    \"mistake\": \"15 - 8 = 2（只算了 10 - 8 = 2，忘了把个位的 5 加上）\"\n  },\n  \"items\": [\n    {\n      \"level\": 5,\n      \"q_zh\": \"用破十法算：16 - 7 = □\",\n      \"q_en\": \"Use the break-ten method: 16 - 7 = ?\",\n      \"answer\": \"9\",\n      \"check\": {\"kind\": \"arith\", \"expr\": \"16-7\"},\n      \"choices\": [],\n      \"hint_zh\": \"把 16 分成 10 和 6，先从 10 里减 7，得到几？\",\n      \"hint_en\": \"Split 16 into 10 and 6. First subtract 7 from 10. What do you get?\"\n    },\n    {\n      \"level\": 5,\n      \"q_zh\": \"□ + 8 = 15，□ 里填几？\",\n      \"q_en\": \"□ + 8 = 15. What number goes in the box?\",\n      \"answer\": \"7\",\n      \"check\": {\"kind\": \"arith\", \"expr\": \"15-8\"},\n      \"choices\": [],\n      \"hint_zh\": \"想：15 减去 8 等于几？用破十法试试。\",\n      \"hint_en\": \"Think: what is 15 minus 8? Try the break-ten method.\"\n    },\n    {\n      \"level\": 6,\n      \"q_zh\": \"把 17 个圆片分成两堆，一堆有 9 个，另一堆有几个？\",\n      \"q_en\": \"17 counters are split into two piles. One pile has 9. How many are in the other pile?\",\n      \"answer\": \"8\",\n      \"check\": {\"kind\": \"arith\", \"expr\": \"17-9\"},\n      \"choices\": [],\n      \"hint_zh\": \"从 17 里去掉 9，先算 10 - 9。\",\n      \"hint_en\": \"Take 9 away from 17. Start with 10 - 9.\"\n    },\n    {\n      \"level\": 6,\n      \"q_zh\": \"小猴摘了 16 个桃子，先吃了 7 个，又吃了 3 个。还剩几个桃子？\",\n      \"q_en\": \"A monkey picked 16 peaches. It ate 7, then ate 3 more. How many peaches are left?\",\n      \"answer\": \"6\",\n      \"check\": {\"kind\": \"arith\", \"expr\": \"16-7-3\"},\n      \"choices\": [],\n      \"hint_zh\": \"先算吃掉 7 个后剩几个，再减 3。\",\n      \"hint_en\": \"First subtract 7, then subtract 3.\"\n    },\n    {\n      \"level\": 5,\n      \"q_zh\": \"计算 15 - 8，用破十法，第一步应该先算哪一步？\",\n      \"q_en\": \"To compute 15 - 8 with the break-ten method, which step comes first?\",\n      \"answer\": \"10 - 8 = 2\",\n      \"check\": {\"kind\": \"none\"},\n      \"choices\": [\"10 - 8 = 2\", \"15 - 10 = 5\", \"8 - 5 = 3\"],\n      \"hint_zh\": \"破十法要先把十几分成 10 和几，先从 10 里减。\",\n      \"hint_en\": \"Break-ten splits the teen number into 10 and some ones; subtract from 10 first.\"\n    },\n    {\n      \"level\": 6,\n      \"q_zh\": \"在 ○ 里填 >、< 或 =：15 - 7 ○ 9\",\n      \"q_en\": \"Fill in >, < or = : 15 - 7 ○ 9\",\n      \"answer\": \"<\",\n      \"check\": {\"kind\": \"compare\", \"left\": \"15-7\", \"right\": \"9\"},\n      \"choices\": [],\n      \"hint_zh\": \"先算 15 - 7 得几，再和 9 比一比。\",\n      \"hint_en\": \"First compute 15 - 7, then compare with 9.\"\n    }\n  ]\n}",
         "usage": {
-          "inputTokens": 835,
+          "inputTokens": 776,
           "cachedInputTokens": 0,
-          "outputTokens": 4360,
-          "reasoningTokens": 3535
+          "outputTokens": 3677,
+          "reasoningTokens": 2633
         },
-        "latencyMs": 16766
+        "latencyMs": 20236
       },
       {
-        "text": "{\"tip\":{\"zh\":\"破十法：先从10里减，再把个位加上。\",\"examples\":[\"12-5 → 10-5=5，5+2=7\",\"15-7 → 10-7=3，3+5=8\"],\"mistake\":\"12-5=5，忘了把个位2加上\"},\"items\":[{\"level\":5,\"q_zh\":\"算 12-5，下面哪种破十法是对的？\",\"q_en\":\"For 12-5, which break-ten method is correct?\",\"answer\":\"10-5=5，5+2=7\",\"check\":{\"kind\":\"none\"},\"choices\":[\"10-5=5，5+2=7\",\"5-2=3，10-3=7\",\"10-2=8，8+5=13\"],\"hint_zh\":\"第一步要从10里减去几？减完还要加哪个数？\",\"hint_en\":\"What do you subtract from 10 first? Then which number do you add back?\"}]}",
+        "text": "{\"tip\":{\"zh\":\"退位减法用破十法：先把十几分成 10 和几，从 10 里减，再把剩下的和个位加起来。\",\"examples\":[\"15 - 8 → 10 - 8 = 2，2 + 5 = 7\",\"17 - 9 → 10 - 9 = 1，1 + 7 = 8\"],\"mistake\":\"15 - 8 = 2，从 10 里减完就停下，忘了把个位的 5 加回去\"},\"items\":[{\"level\":5,\"q_zh\":\"小丽有 13 张卡片，她给弟弟 5 张后，两人的卡片就一样多了。弟弟原来有几张卡片？\",\"q_en\":\"Xiaoli has 13 cards. After she gives her younger brother 5 cards, they have the same number. How many cards did her brother have at first?\",\"answer\":\"3\",\"check\":{\"kind\":\"arith\",\"expr\":\"13-5-5\"},\"choices\":[],\"hint_zh\":\"先想一想：给完后小丽还剩几张，这时弟弟也有几张？\",\"hint_en\":\"First think: after giving, how many does Xiaoli have left? Then how many does her brother have?\"}]}",
         "usage": {
-          "inputTokens": 981,
+          "inputTokens": 909,
           "cachedInputTokens": 0,
-          "outputTokens": 1486,
-          "reasoningTokens": 1264
+          "outputTokens": 611,
+          "reasoningTokens": 340
         },
-        "latencyMs": 6748
+        "latencyMs": 4166
       }
     ]
   },
@@ -75,24 +75,24 @@
     "repeat": 1,
     "calls": [
       {
-        "text": "{\"tip\":{\"zh\":\"一个东西用 this（This is a…），很多东西用 these（These are…）。先数一数有几个！\",\"examples\":[\"一个圈：This is a hoop.\",\"很多书架：These are shelves.\"],\"mistake\":\"These is a hoop. — 只有一个东西，要用 this，不是 these。\"},\"items\":[{\"level\":1,\"q_zh\":\"看图：只有一个呼啦圈。哪一句是对的？\",\"q_en\":\"There is one hoop. Which sentence is right?\",\"answer\":\"This is a hoop.\",\"check\":{\"kind\":\"none\"},\"choices\":[\"This is a hoop.\",\"These are a hoop.\",\"These is hoop.\"],\"hint_zh\":\"先数一数：图里有几个呼啦圈？\",\"hint_en\":\"Count first: how many hoops are there?\"},{\"level\":1,\"q_zh\":\"选词填空：______ are shelves.\",\"q_en\":\"Fill in: ______ are shelves.\",\"answer\":\"These\",\"check\":{\"kind\":\"none\"},\"choices\":[\"These\",\"This\",\"It\"],\"hint_zh\":\"后面是 are，前面的词要说很多个东西。\",\"hint_en\":\"The word 'are' comes after, so the front word must mean many things.\"},{\"level\":2,\"q_zh\":\"图里有两支记号笔。别人问 What are these? 你怎么答？\",\"q_en\":\"There are two markers. What are these?\",\"answer\":\"These are markers.\",\"check\":{\"kind\":\"none\"},\"choices\":[\"These are markers.\",\"This is markers.\",\"It are markers.\"],\"hint_zh\":\"东西有两个，要用 these，后面的 be 动词用哪个？\",\"hint_en\":\"There are two things, so use 'these'. Which be-word goes with it?\"},{\"level\":2,\"q_zh\":\"Tom 指着操场上的一个攀爬架说话。他说哪一句？\",\"q_en\":\"Tom points to one jungle gym. What does he say?\",\"answer\":\"This is a jungle gym.\",\"check\":{\"kind\":\"none\"},\"choices\":[\"This is a jungle gym.\",\"These are a jungle gym.\",\"These is a jungle gym.\"],\"hint_zh\":\"他指的东西只有一个，用 this 还是 these？\",\"hint_en\":\"He points to only one thing. Use 'this' or 'these'?\"}]}",
+        "text": "{\"tip\":{\"zh\":\"Use 'this' for one thing and 'these' for many things.\",\"examples\":[\"This is a hoop.\",\"These are shelves.\"],\"mistake\":\"Do not say 'These is a hoop' or 'This are shelves.'\"},\"items\":[{\"level\":1,\"q_zh\":\"\",\"q_en\":\"Choose the right word: What is this? ___ is a hoop.\",\"answer\":\"This\",\"check\":{\"kind\":\"none\"},\"choices\":[\"This\",\"These\",\"They\"],\"hint_zh\":\"\",\"hint_en\":\"How many things are there?\"},{\"level\":1,\"q_zh\":\"\",\"q_en\":\"Write the whole word: m _ r k _ r s\",\"answer\":\"markers\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Listen for the vowel sounds in the word.\"},{\"level\":2,\"q_zh\":\"\",\"q_en\":\"A: What are these?\\nB: ___ are shelves.\",\"answer\":\"These\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Are there many shelves or one shelf?\"},{\"level\":2,\"q_zh\":\"\",\"q_en\":\"Read: I see one jungle gym. I see many markers. Which sentence is right?\",\"answer\":\"This is a jungle gym.\",\"check\":{\"kind\":\"none\"},\"choices\":[\"This is a jungle gym.\",\"These is a jungle gym.\",\"This are markers.\"],\"hint_zh\":\"\",\"hint_en\":\"Look at the words 'one' and 'many'.\"}]}",
         "usage": {
-          "inputTokens": 862,
+          "inputTokens": 1034,
           "cachedInputTokens": 0,
-          "outputTokens": 1055,
-          "reasoningTokens": 559
+          "outputTokens": 1540,
+          "reasoningTokens": 1202
         },
-        "latencyMs": 4401
+        "latencyMs": 10179
       },
       {
-        "text": "{\"tip\":{\"zh\":\"问“你来自哪里”用 Where are you from? 回答用 I am from + 国家；问“你住在哪”用 Where do you live? 回答用 I live in + 地方。\",\"examples\":[\"Where are you from? → I am from Canada.\",\"Where do you live? → I live in the U.K.\"],\"mistake\":\"I am China. ❌ 少了 from，要说 I am from China.\"},\"items\":[{\"level\":1,\"q_zh\":\"有人问你：Where are you from? 你该怎么回答？\",\"q_en\":\"— Where are you from? — ______\",\"answer\":\"I am from China.\",\"check\":{\"kind\":\"none\"},\"choices\":[\"I am from China.\",\"I am China.\",\"I from China.\"],\"hint_zh\":\"答句里也要有问句中的那个小词哦，国家名前要有它。\",\"hint_en\":\"Your answer needs the same little word as the question.\"},{\"level\":1,\"q_zh\":\"选出正确的词填进空格。\",\"q_en\":\"— Where are you from? — I am ______ Canada.\",\"answer\":\"from\",\"check\":{\"kind\":\"none\"},\"choices\":[\"from\",\"to\",\"at\"],\"hint_zh\":\"看看问句里用的是哪个词，答句就用同一个。\",\"hint_en\":\"Look at the question word and use the same one.\"},{\"level\":2,\"q_zh\":\"读小故事，选出 Ben 说的话。\",\"q_en\":\"Ben is from the U.S.A. A new friend asks, \\\"Where are you from?\\\" Ben says: ______\",\"answer\":\"I am from the U.S.A.\",\"check\":{\"kind\":\"none\"},\"choices\":[\"I am from the U.S.A.\",\"I am from Canada.\",\"I am from the U.K.\"],\"hint_zh\":\"先看第一句，Ben 是哪个国家的？\",\"hint_en\":\"Read the first sentence: which country is Ben from?\"},{\"level\":2,\"q_zh\":\"Ann 问的是“你住在哪里”，哪个回答最合适？\",\"q_en\":\"Ann asks, \\\"Where do you live?\\\" Which is a good answer?\",\"answer\":\"I live in China.\",\"check\":{\"kind\":\"none\"},\"choices\":[\"I live in China.\",\"I am from China.\",\"I like China.\"],\"hint_zh\":\"问句里用了 live，答句也要用同一个词。\",\"hint_en\":\"The question uses \\\"live\\\", so use the same word in your answer.\"}]}",
+        "text": "{\"tip\":{\"zh\":\"Use 'from' for your country and 'in' for the place you live.\",\"examples\":[\"I am from China.\",\"I live in Canada.\"],\"mistake\":\"Say 'I am from China,' not 'I am China.'\"},\"items\":[{\"level\":1,\"q_zh\":\"\",\"q_en\":\"Read: A: Where are you from?\\nB: I am from the U.K.\\nWhere is B from?\",\"answer\":\"the U.K.\",\"check\":{\"kind\":\"none\"},\"choices\":[\"the U.K.\",\"China\",\"Canada\"],\"hint_zh\":\"\",\"hint_en\":\"Look at B's answer. Which country comes after 'from'?\"},{\"level\":1,\"q_zh\":\"\",\"q_en\":\"Write the missing letters to make the country name: C h _ n _\",\"answer\":\"i, a\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Think of the country name China. Say the letters slowly.\"},{\"level\":2,\"q_zh\":\"\",\"q_en\":\"Read: I am Amy. I am from the U.S.A. I live in Canada.\\nWhere is Amy from?\",\"answer\":\"the U.S.A.\",\"check\":{\"kind\":\"none\"},\"choices\":[\"the U.S.A.\",\"Canada\",\"China\"],\"hint_zh\":\"\",\"hint_en\":\"Which sentence tells where Amy is from, not where she lives?\"},{\"level\":2,\"q_zh\":\"\",\"q_en\":\"Fill in the blank: I live ___ Canada.\",\"answer\":\"in\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Which small word goes before a place you live in?\"}]}",
         "usage": {
-          "inputTokens": 938,
+          "inputTokens": 1144,
           "cachedInputTokens": 0,
-          "outputTokens": 1680,
-          "reasoningTokens": 1139
+          "outputTokens": 2487,
+          "reasoningTokens": 2117
         },
-        "latencyMs": 6407
+        "latencyMs": 14758
       }
     ]
   },
@@ -104,24 +104,53 @@
     "repeat": 1,
     "calls": [
       {
-        "text": "{\"tip\":{\"zh\":\"加法用凑十：先凑成10，再加剩下的数。减法用破十：先用10去减，再把个位上的数加回来。\",\"examples\":[\"8 + 5 → 8 + 2 = 10，10 + 3 = 13\",\"14 - 8 → 10 - 8 = 2，2 + 4 = 6\"],\"mistake\":\"7 + 6 = 12：凑十后还剩3个，只加了2个，少加了1个，应该是13。\"},\"items\":[{\"level\":1,\"q_zh\":\"看图算一算：●●●●●●●● 和 ●●●●● 一共有几个？ 8 + 5 = □\",\"q_en\":\"Look at the dots: 8 dots and 5 dots. How many in all? 8 + 5 = □\",\"answer\":\"13\",\"check\":{\"kind\":\"arith\",\"expr\":\"8+5\"},\"choices\":[],\"hint_zh\":\"8 再添几个就正好是 10？剩下的还要加上吗？\",\"hint_en\":\"How many more does 8 need to make 10? Don't forget the rest!\"},{\"level\":2,\"q_zh\":\"填一填：8 + □ = 15\",\"q_en\":\"Fill in the blank: 8 + □ = 15\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"15-8\"},\"choices\":[],\"hint_zh\":\"想一想：8 加几才凑成 10？再数数还差几个。\",\"hint_en\":\"What goes with 8 to make 10? Then count how many are left.\"},{\"level\":3,\"q_zh\":\"算一算：16 - 9 = □\",\"q_en\":\"Calculate: 16 - 9 = □\",\"answer\":\"7\",\"check\":{\"kind\":\"arith\",\"expr\":\"16-9\"},\"choices\":[],\"hint_zh\":\"把 16 分成 10 和 6，先用 10 去减，别忘了还有 6。\",\"hint_en\":\"Split 16 into 10 and 6. Subtract from 10 first, then don't forget the 6.\"},{\"level\":4,\"q_zh\":\"小明算 15 - 9 = 7，小红算 15 - 9 = 6。谁算得对？\",\"q_en\":\"Xiaoming says 15 - 9 = 7. Xiaohong says 15 - 9 = 6. Who is right?\",\"answer\":\"小红\",\"check\":{\"kind\":\"none\"},\"choices\":[\"小红\",\"小明\",\"都对\"],\"hint_zh\":\"用 10 减 9 试一试，再加上个位上的 5。\",\"hint_en\":\"Try 10 minus 9 first, then add back the 5 from the ones place.\"},{\"level\":5,\"q_zh\":\"小猫钓了 9 条鱼，小狗钓了 8 条鱼。它们一共钓了几条鱼？\",\"q_en\":\"The cat caught 9 fish and the dog caught 8 fish. How many fish in all?\",\"answer\":\"17\",\"check\":{\"kind\":\"arith\",\"expr\":\"9+8\"},\"choices\":[],\"hint_zh\":\"9 和几凑成 10？把 8 拆开，先凑十再加。\",\"hint_en\":\"What makes 10 with 9? Split the 8 and make 10 first.\"},{\"level\":6,\"q_zh\":\"池塘里有 14 只小鸭，游走了 8 只。还剩几只小鸭？\",\"q_en\":\"There are 14 ducks in the pond. 8 swim away. How many ducks are left?\",\"answer\":\"6\",\"check\":{\"kind\":\"arith\",\"expr\":\"14-8\"},\"choices\":[],\"hint_zh\":\"把 14 分成 10 和 4，先用 10 减 8，剩下的 4 要加回来。\",\"hint_en\":\"Split 14 into 10 and 4. Do 10 minus 8 first, then add the 4 back.\"}]}",
+        "text": "{\"tip\":{\"zh\":\"凑十法：7+6，把 6 分成 3 和 3，7+3=10，10+3=13。减法用破十法：15-9，先 10-9=1，再 1+5=6。\",\"examples\":[\"7 + 6 → 7 + 3 = 10，10 + 3 = 13\",\"15 - 9 → 10 - 9 = 1，1 + 5 = 6\"],\"mistake\":\"7 + 6 = 12：多半把 6 看成了 5，或者数的时候漏了 1 个；15 - 9 = 7：是用 9 去减 5 了，应该先从 10 里减 9。\"},\"items\":[{\"level\":1,\"q_zh\":\"看图数一数：●●●●●●● 和 ●●●●●● 一共有多少个？ 7 + 6 = □\",\"q_en\":\"Count the dots: how many in all? 7 + 6 = □\",\"answer\":\"13\",\"check\":{\"kind\":\"arith\",\"expr\":\"7+6\"},\"choices\":[],\"hint_zh\":\"先把 7 凑成 10，还差几个圆点？\",\"hint_en\":\"First make 10 with 7 — how many more dots do you need?\"},{\"level\":2,\"q_zh\":\"9 + □ = 15，□ 里填几？\",\"q_en\":\"9 + □ = 15. What goes in the box?\",\"answer\":\"6\",\"check\":{\"kind\":\"arith\",\"expr\":\"15-9\"},\"choices\":[],\"hint_zh\":\"先让 9 变成 10，看看 15 里还剩下多少要补上。\",\"hint_en\":\"Make 9 into 10 first, then see how much of 15 is left to add.\"},{\"level\":3,\"q_zh\":\"15 - 9 = □\",\"q_en\":\"15 - 9 = □\",\"answer\":\"6\",\"check\":{\"kind\":\"arith\",\"expr\":\"15-9\"},\"choices\":[],\"hint_zh\":\"把 15 分成 10 和 5，先从 10 里减去 9。\",\"hint_en\":\"Split 15 into 10 and 5; take 9 away from the 10 first.\"},{\"level\":4,\"q_zh\":\"算 8 + 7 的时候，先做哪一步比较好？\",\"q_en\":\"When adding 8 + 7, which step is best to do first?\",\"answer\":\"先算 8 + 2 = 10\",\"check\":{\"kind\":\"none\"},\"choices\":[\"先算 8 + 2 = 10\",\"先算 8 + 7 = 14\",\"先算 7 - 2 = 5\"],\"hint_zh\":\"要让 8 变成 10，需要从 7 里拿出几个？\",\"hint_en\":\"To turn 8 into 10, how many do you take from the 7?\"},{\"level\":5,\"q_zh\":\"树上有 14 只小鸟，飞走了 9 只，还剩几只？\",\"q_en\":\"There were 14 birds in the tree. 9 flew away. How many are left?\",\"answer\":\"5\",\"check\":{\"kind\":\"arith\",\"expr\":\"14-9\"},\"choices\":[],\"hint_zh\":\"把 14 分成 10 和 4，先从 10 里减 9，再和 4 合起来。\",\"hint_en\":\"Split 14 into 10 and 4, take 9 from the 10, then join the 4.\"},{\"level\":6,\"q_zh\":\"小兔采了 15 个蘑菇，小猴采了 6 个蘑菇。小兔比小猴多采几个？\",\"q_en\":\"The rabbit picked 15 mushrooms and the monkey picked 6. How many more did the rabbit pick?\",\"answer\":\"9\",\"check\":{\"kind\":\"arith\",\"expr\":\"15-6\"},\"choices\":[],\"hint_zh\":\"求多几个用减法；把 15 分成 10 和 5，先从 10 里减 6。\",\"hint_en\":\"To find 'how many more', subtract. Split 15 into 10 and 5, take 6 from the 10 first.\"}]}",
         "usage": {
-          "inputTokens": 829,
+          "inputTokens": 769,
           "cachedInputTokens": 0,
-          "outputTokens": 3844,
-          "reasoningTokens": 2965
+          "outputTokens": 5999,
+          "reasoningTokens": 5055
         },
-        "latencyMs": 15711
+        "latencyMs": 34857
+      }
+    ]
+  },
+  {
+    "case": "english-custom-diverse-8",
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "repeat": 1,
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"\",\"examples\":[\"I like bread. I like salad, too.\",\"A: What do you want to eat? B: I want an orange.\"],\"mistake\":\"People often forget the 'u' or the 's' in dumplings.\"},\"items\":[{\"level\":1,\"q_zh\":\"\",\"q_en\":\"I like to eat an ___. (a yellow fruit)\",\"answer\":\"orange\",\"check\":{\"kind\":\"none\"},\"choices\":[\"orange\",\"bread\",\"salad\"],\"hint_zh\":\"\",\"hint_en\":\"Which of the three foods is a yellow fruit?\"},{\"level\":2,\"q_zh\":\"\",\"q_en\":\"A: What do you want to eat?\\nB: I want ___. (a green food)\",\"answer\":\"salad\",\"check\":{\"kind\":\"none\"},\"choices\":[\"salad\",\"dumplings\",\"orange\"],\"hint_zh\":\"\",\"hint_en\":\"Which food is green and made of vegetables?\"},{\"level\":3,\"q_zh\":\"\",\"q_en\":\"Tom likes bread. Amy likes dumplings. Question: What does Amy like?\",\"answer\":\"dumplings\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Read the second sentence again. Who is it about?\"},{\"level\":4,\"q_zh\":\"\",\"q_en\":\"Write the missing letter: d _ m p l i n g s\",\"answer\":\"u\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Say the word slowly: dum-pling. What vowel sound comes after the d?\"}]}",
+        "usage": {
+          "inputTokens": 1226,
+          "cachedInputTokens": 0,
+          "outputTokens": 1510,
+          "reasoningTokens": 1162
+        },
+        "latencyMs": 5834
       },
       {
-        "text": "{\"tip\":{\"zh\":\"加法先凑成 10 再加剩下的；减法先减到 10 再减剩下的。\",\"examples\":[\"7 + 6 → 7 + 3 = 10，10 + 3 = 13\",\"15 - 9 → 15 - 5 = 10，10 - 4 = 6\"],\"mistake\":\"7 + 6 = 12：只把 7 凑到 10（加了 3），却把 6 里剩下的 3 忘记加了\"},\"items\":[{\"level\":1,\"q_zh\":\"图上有 8 个 ●（●●●●●●●●），再画上 5 个 ●，一共有多少个 ●？\",\"q_en\":\"There are 8 dots. Add 5 more dots. How many dots in all?\",\"answer\":\"13\",\"check\":{\"kind\":\"arith\",\"expr\":\"8+5\"},\"choices\":[],\"hint_zh\":\"先凑满 10 个，还多出几个？\",\"hint_en\":\"Make 10 first — how many are left over?\"},{\"level\":2,\"q_zh\":\"□ + 7 = 15，□ 里应该填几？\",\"q_en\":\"□ + 7 = 15. What number goes in the box?\",\"answer\":\"8\",\"check\":{\"kind\":\"arith\",\"expr\":\"15-7\"},\"choices\":[],\"hint_zh\":\"从 15 里去掉 7，先减到 10 试试？\",\"hint_en\":\"Take 7 away from 15 — can you get to 10 first?\"},{\"level\":3,\"q_zh\":\"算 15 - 9：先算 15 - 5 = 10，接着还要再减几？\",\"q_en\":\"Work out 15 - 9. First 15 - 5 = 10. How much more do you subtract?\",\"answer\":\"4\",\"check\":{\"kind\":\"none\"},\"choices\":[\"2\",\"3\",\"4\"],\"hint_zh\":\"9 已经减掉 5 了，还剩几个没减？\",\"hint_en\":\"You already took away 5 of the 9 — how many of the 9 are left?\"},{\"level\":4,\"q_zh\":\"小兔拔了 14 个萝卜，送给小猴 8 个，还剩几个萝卜？\",\"q_en\":\"The rabbit picked 14 carrots and gave 8 to the monkey. How many carrots are left?\",\"answer\":\"6\",\"check\":{\"kind\":\"arith\",\"expr\":\"14-8\"},\"choices\":[],\"hint_zh\":\"先减到 10，还要再减几个？\",\"hint_en\":\"Get down to 10 first — then how many more?\"},{\"level\":5,\"q_zh\":\"树上有 13 只小鸟，飞走 6 只，又飞来 4 只，现在树上有几只小鸟？\",\"q_en\":\"13 birds are in the tree. 6 fly away, then 4 fly in. How many birds now?\",\"answer\":\"11\",\"check\":{\"kind\":\"arith\",\"expr\":\"13-6+4\"},\"choices\":[],\"hint_zh\":\"先算飞走后还剩几只，再算又飞来的。\",\"hint_en\":\"First find how many are left after 6 fly away, then add the 4.\"},{\"level\":6,\"q_zh\":\"小兔有 7 个蘑菇，小猴比小兔多 6 个，小猴有几个蘑菇？\",\"q_en\":\"The rabbit has 7 mushrooms. The monkey has 6 more than the rabbit. How many mushrooms does the monkey have?\",\"answer\":\"13\",\"check\":{\"kind\":\"arith\",\"expr\":\"7+6\"},\"choices\":[],\"hint_zh\":\"小猴先和小兔一样多，再多几个？\",\"hint_en\":\"Give the monkey the same as the rabbit first, then add the extra.\"}]}",
+        "text": "{\"tip\":{\"zh\":\"Say the last sound of a word clearly. Car ends with /r/; cat ends with /t/.\",\"examples\":[\"It is a red car.\",\"I like my blue plane.\"],\"mistake\":\"Mixing up car and cat: say the end sound slowly, car (ends in r) and cat (ends in t).\"},\"items\":[{\"level\":1,\"q_zh\":\"\",\"q_en\":\"I have a red ___. I sit in it and drive it on the road.\",\"answer\":\"car\",\"check\":{\"kind\":\"none\"},\"choices\":[\"car\",\"cat\",\"doll\"],\"hint_zh\":\"\",\"hint_en\":\"Which toy has wheels and moves on the road, not a pet?\"},{\"level\":2,\"q_zh\":\"\",\"q_en\":\"Write the missing letter: t r u c _\",\"answer\":\"k\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Say the word slowly. What sound is at the very end?\"},{\"level\":4,\"q_zh\":\"\",\"q_en\":\"A: I have a doll and blocks.\\nB: I have a plane and a tricycle.\\nQuestion: Does B have a doll?\",\"answer\":\"No\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Read line B again. Which two toys does B have?\"},{\"level\":5,\"q_zh\":\"\",\"q_en\":\"Sam has a small car and a white cat. The car is blue.\\nQuestion: What color is the car?\",\"answer\":\"blue\",\"check\":{\"kind\":\"none\"},\"choices\":[\"blue\",\"white\",\"red\"],\"hint_zh\":\"\",\"hint_en\":\"Look for the sentence about the car, not the cat.\"}]}",
         "usage": {
-          "inputTokens": 873,
-          "cachedInputTokens": 640,
-          "outputTokens": 4119,
-          "reasoningTokens": 3285
+          "inputTokens": 1326,
+          "cachedInputTokens": 0,
+          "outputTokens": 1355,
+          "reasoningTokens": 973
         },
-        "latencyMs": 16725
+        "latencyMs": 8255
+      },
+      {
+        "text": "{\"tip\":{\"zh\":\"\",\"examples\":[\"It is a red car.\",\"I have a blue robot.\"],\"mistake\":\"Do not mix up car and cat. A car has wheels and you ride in it; a cat is an animal.\"},\"items\":[{\"level\":1,\"q_zh\":\"\",\"q_en\":\"I have a red ___. It has four wheels. (a toy)\",\"answer\":\"car\",\"check\":{\"kind\":\"none\"},\"choices\":[\"car\",\"cat\",\"cup\"],\"hint_zh\":\"\",\"hint_en\":\"Which toy has wheels and can go fast?\"},{\"level\":2,\"q_zh\":\"\",\"q_en\":\"A: Do you like the doll?\\nB: ___, I do.\",\"answer\":\"Yes\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"A asks a yes or no question. Which word starts a yes answer?\"},{\"level\":3,\"q_zh\":\"\",\"q_en\":\"Tom has many blocks. He makes a big truck. Then he plays with his robot.\\nQuestion: What does Tom make with the blocks?\",\"answer\":\"A truck\",\"check\":{\"kind\":\"none\"},\"choices\":[\"A truck\",\"A doll\",\"A plane\"],\"hint_zh\":\"\",\"hint_en\":\"Read the second sentence again. Which toy does Tom build?\"},{\"level\":4,\"q_zh\":\"\",\"q_en\":\"Write the missing letter: t r i c _ c l e\",\"answer\":\"y\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Say the word slowly and listen to the middle sound.\"}]}",
+        "usage": {
+          "inputTokens": 1363,
+          "cachedInputTokens": 1152,
+          "outputTokens": 1054,
+          "reasoningTokens": 705
+        },
+        "latencyMs": 7131
       }
     ]
   }

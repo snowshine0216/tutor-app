@@ -1,5 +1,5 @@
 // Pure practice flow (SPEC §4.2): instant check by shared/verify, hint after the 1st miss, answer after the 2nd.
-import { answerKeyMatch, isHelpQuestion, rightAnswer, type PracticeItem, type Subject } from '@tutor/shared';
+import { answerKeyMatch, hasChinese, isHelpQuestion, rightAnswer, type PracticeItem, type Subject } from '@tutor/shared';
 
 export type Lang = 'zh' | 'en';
 export type { Subject } from '@tutor/shared';
@@ -35,9 +35,11 @@ export const firstTryScore = (s: PState) => s.res.filter((x) => x === true).leng
 const lessonEn = (subject: Subject, lang: Lang) => subject === 'english' || lang === 'en';
 export const qText = (it: PracticeItem, subject: Subject, lang: Lang) =>
   lessonEn(subject, lang) ? it.q_en || it.q_zh : it.q_zh || it.q_en;
-export const qSub = (it: PracticeItem, subject: Subject, lang: Lang) => (subject === 'english' && lang !== 'en' ? it.q_zh : '');
-export const hintOf = (it: PracticeItem, subject: Subject, lang: Lang) =>
-  lessonEn(subject, lang) ? it.hint_en || it.hint_zh || '' : it.hint_zh || it.hint_en || '';
+export const qSub = (_it: PracticeItem, _subject: Subject, _lang: Lang) => '';
+export const hintOf = (it: PracticeItem, subject: Subject, lang: Lang) => {
+  if (subject === 'english') return it.hint_en && !hasChinese(it.hint_en) ? it.hint_en : '';
+  return lessonEn(subject, lang) ? it.hint_en || it.hint_zh || '' : it.hint_zh || it.hint_en || '';
+};
 
 const PRAISE = { zh: ['太棒了！', '答对啦，真厉害！', '完全正确！', '你真会动脑筋！'], en: ['Great job!', 'Correct, well done!', 'Perfect!', 'Super thinking!'] };
 export const praise = (lang: Lang, r: number) => PRAISE[lang][Math.min(PRAISE[lang].length - 1, Math.floor(r * PRAISE[lang].length))];
