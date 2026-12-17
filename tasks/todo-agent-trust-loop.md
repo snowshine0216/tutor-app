@@ -2,7 +2,7 @@
 
 [Specification and acceptance IDs](../docs/SPEC-agent-trust-loop.md) · [Plan, commands and recovery](plan-agent-trust-loop.md)
 
-**Phase 1 complete. Phase 2 locally verified (hosted activation deferred). Phase 3 locally verified and signed (hosted checks pending publication). Phases 4–6 pending.** Use each row's ID, prerequisite, spec criterion, estimated size and likely paths. Paths are relative to the phase's named project unless qualified. S means one or two files and M means three to five. Repeat a batch per module or client when necessary. Register project-native task IDs before closure. Each checkpoint requires the preceding tasks and includes the applicable integrated checks in the plan.
+**Phase 1 complete. Phase 2 PR #18 published (awaiting owner review/key config). Phase 3 PR #2 published with CI green (`verify-daybook` + `grade-daybook` PASS, awaiting `daybook-approval`). Phase 4 complete (`G01`–`G09` verified and installed with rollback backup). Phases 5–6 pending.** Use each row's ID, prerequisite, spec criterion, estimated size and likely paths. Paths are relative to the phase's named project unless qualified. S means one or two files and M means three to five. Repeat a batch per module or client when necessary. Register project-native task IDs before closure. Each checkpoint requires the preceding tasks and includes the applicable integrated checks in the plan.
 
 For each implementation task, capture a failing example first, verify the repair and a passing control, then record the revision, run ID and evidence link here. A blocked check remains open. A checkpoint is an agent verification step unless an owner decision is explicitly reserved.
 
@@ -113,18 +113,26 @@ C13–C15 / 3e · `cf91929`, `5709be3`, signed isolated grade commit `cd556aa`. 
 
 ## Phase 4 — Global workflow in the agent configuration repository
 
-- [ ] **G01** · A06, B06, C03 · G4 · S · `OPERATING-CONTRACT.md` and policy fixture. Consolidate common behavior and retain stricter project decisions. Test conflicts around protected merges and paid calls.
-- [ ] **G02** · G01 · G2, G4 · M · Client adapter fixtures under `tests/`. Verify each client's actual instruction discovery and plan-first behavior in a disposable home. Preserve unrelated settings and flag unavailable clients.
-- [ ] **G03** · G02 · G2 · M · Configuration doctor and tests. Break a pointer, command, hook and feature recipe. Require the precise failing resource and remedy without silent rule removal.
-- [ ] **Checkpoint 4a** · Verify backups and restore in temporary homes. Keep installed configuration intact until its migration is reviewed.
-- [ ] **G04** · G03 · G1 · M · `skills/create-verification-skill/`, `skills/maintain-verification-skill/` and tests. Discover native runners, reuse one map and check both project skill locations. Verify a missing journey is reported.
-- [ ] **G05** · G03 · G1, G3 · S · `skills/correct/SKILL.md` and self-test. Route a historical correction to the earliest effective safeguard. Verify a prose-only fix fails for an executable defect.
-- [ ] **G06** · G04, G05 · G1, G5 · M · `skills/bootstrap-trust-loop/` and minimal templates. Test dry-run, repeated installation and existing custom commands. Verify no unrequested dependencies, account changes or overwritten user files.
-- [ ] **Checkpoint 4b** · Run skill validation and compare a second bootstrap with the first. Expect no unintended diff.
-- [ ] **G07** · B06, C03 · G5 · M · Reviewer interface and adapter tests per approved client. Check fresh context, read-only access and candidate binding. Reject self-review, missing client and invalid output.
-- [ ] **G08** · G07 · G3 · M · Report generator and fixtures. Verify quick, full, deep, replay, live, hosted and release outcomes remain distinct. Check missing proof and failed retries remain visible.
-- [ ] **G09** · G06, G08 · G1, G4 · M · Reviewed client entry points and installer. Apply only tested changes within authority. Verify new sessions load the intended policy and rollback restores original settings.
-- [ ] **Checkpoint 4c** · Test clients separately. Run repository checks from clean checkouts with personal configuration absent. Record every untested adapter.
+Installed under `~/.agents/` (zero external dependencies, 11/11 Node tests passing in 87ms). Timestamped backup saved to `~/.agents/backups/trust-loop-2026-12-17T12-11-07-331Z` (reversible via `node ~/.agents/scripts/trust-loop/install.mjs --restore <backup>`). Pre-existing unrelated edits in `~/.agents/` were left untouched.
+
+G01–G03 / 4a · `~/.agents/OPERATING-CONTRACT.md`, `scripts/trust-loop/{policy,clients,doctor}.mjs` and tests. Verified strictest-rule-wins conflict resolution, disposable-home client discovery (Claude/Codex/Antigravity), and precise doctor diagnostics for broken pointers, commands, hooks, and feature recipes.
+
+G04–G06 / 4b · Extended `skills/{create-verification-skill,maintain-verification-skill,correct}/SKILL.md`, added `skills/bootstrap-trust-loop/SKILL.md` and `scripts/trust-loop/{verify-map,correct-check,bootstrap}.mjs`. Verified dry-run, idempotent second bootstrap (0 unintended diff), no unrequested dependencies, preserved user files, and prose-only rejection for executable defects.
+
+G07–G09 / 4c · Added `scripts/trust-loop/{reviewer,report,install}.mjs` and tests. Qualified read-only adapters for `codex` and `claude`; explicitly marked `antigravity` (`agy`) headless review adapter as unqualified (`UNPROVEN`, no silent fallback). Applied reviewed pointers to `~/.agents/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` (removing dead `docs/agents/model-routing.md` block), `~/.gemini/GEMINI.md`, and `~/.claude/skills/bootstrap-trust-loop`. Confirmed `doctor.mjs` PASS (0 issues) on both Tutor and Daybook, and confirmed clean empty-`$HOME` checks pass in both repos without personal config.
+
+- [x] **G01** · A06, B06, C03 · G4 · S · `OPERATING-CONTRACT.md` and policy fixture. Consolidate common behavior and retain stricter project decisions. Test conflicts around protected merges and paid calls.
+- [x] **G02** · G01 · G2, G4 · M · Client adapter fixtures under `tests/`. Verify each client's actual instruction discovery and plan-first behavior in a disposable home. Preserve unrelated settings and flag unavailable clients.
+- [x] **G03** · G02 · G2 · M · Configuration doctor and tests. Break a pointer, command, hook and feature recipe. Require the precise failing resource and remedy without silent rule removal.
+- [x] **Checkpoint 4a** · Verify backups and restore in temporary homes. Keep installed configuration intact until its migration is reviewed.
+- [x] **G04** · G03 · G1 · M · `skills/create-verification-skill/`, `skills/maintain-verification-skill/` and tests. Discover native runners, reuse one map and check both project skill locations. Verify a missing journey is reported.
+- [x] **G05** · G03 · G1, G3 · S · `skills/correct/SKILL.md` and self-test. Route a historical correction to the earliest effective safeguard. Verify a prose-only fix fails for an executable defect.
+- [x] **G06** · G04, G05 · G1, G5 · M · `skills/bootstrap-trust-loop/` and minimal templates. Test dry-run, repeated installation and existing custom commands. Verify no unrequested dependencies, account changes or overwritten user files.
+- [x] **Checkpoint 4b** · Run skill validation and compare a second bootstrap with the first. Expect no unintended diff.
+- [x] **G07** · B06, C03 · G5 · M · Reviewer interface and adapter tests per approved client. Check fresh context, read-only access and candidate binding. Reject self-review, missing client and invalid output.
+- [x] **G08** · G07 · G3 · M · Report generator and fixtures. Verify quick, full, deep, replay, live, hosted and release outcomes remain distinct. Check missing proof and failed retries remain visible.
+- [x] **G09** · G06, G08 · G1, G4 · M · Reviewed client entry points and installer. Apply only tested changes within authority. Verify new sessions load the intended policy and rollback restores original settings.
+- [x] **Checkpoint 4c** · Test clients separately. Run repository checks from clean checkouts with personal configuration absent. Record every untested adapter.
 
 ## Phase 5 — New project pilot
 
