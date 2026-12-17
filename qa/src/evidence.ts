@@ -41,7 +41,7 @@ export const HARNESS = ['qa/src/', 'qa/hooks/', '.githooks/', '.claude/settings.
 // Dependency manifests are shared by every task; their drift is covered by `npm run verify`, not by old logs (QD12).
 const MANIFEST = /(^|\/)package(-lock)?\.json$/;
 // A harness doc is an input (the C6 map), so it is behaviour (T57 C12-13).
-const NOT_BEHAVIOUR = (p: string) => p.startsWith('qa/evidence/') || p.startsWith('tasks/') || MANIFEST.test(p) ||
+const NOT_BEHAVIOUR = (p: string) => p.startsWith('qa/evidence/') || p.startsWith('qa/verdicts/') || p.startsWith('tasks/') || MANIFEST.test(p) ||
   (p.endsWith('.md') && !HARNESS.some((h) => p.startsWith(h)));
 
 const reportProblems = (i: JudgeInput): string[] => {

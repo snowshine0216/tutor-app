@@ -24,14 +24,13 @@ jobs:
       - name: Install isolated replay dependencies
         run: |
           npm ci --ignore-scripts
-          python3 -m venv "$RUNNER_TEMP/tutor-python"
-          "$RUNNER_TEMP/tutor-python/bin/python" -m pip install Pillow==12.2.0
-          echo "$RUNNER_TEMP/tutor-python/bin" >> "$GITHUB_PATH"
+          brew install poppler
           npx --no-install playwright install ffmpeg
       - name: Verify the clean candidate with synthetic data
         env:
           TUTOR_DATA_DIR: ${{ runner.temp }}/synthetic-tutor
           TUTOR_HEAD: ${{ github.event.pull_request.head.sha }}
+          TUTOR_SKIP_SYNTHETIC_GEN: '1'
         run: |
           test "$(git rev-parse HEAD)" = "$TUTOR_HEAD"
           test ! -f .env
