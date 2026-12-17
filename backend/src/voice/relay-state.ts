@@ -1,8 +1,8 @@
 // Pure lifecycle decisions. Provider I/O and timers stay in the relay adapter.
-export type RelayState = Readonly<{ generation: number; closed: boolean; waiting: boolean }>;
+export type RelayState = Readonly<{ generation: number; closed: boolean; waiting: boolean; awaitingStart?: boolean }>;
 export type RelayEvent =
-  | { type: 'open' | 'close' | 'interrupt' | 'turn' }
-  | { type: 'output' | 'timeout'; generation: number };
+  | { type: 'open' | 'close' | 'interrupt' | 'turn' | 'cancel' }
+  | { type: 'output' | 'timeout' | 'audioStarted'; generation: number };
 type RelayEffect = 'armDeadline' | 'cancelDeadline' | 'warnTimeout';
 export const initialRelayState: RelayState = { generation: 0, closed: false, waiting: false };
 export const isLiveGeneration = (s: RelayState, generation: number) => !s.closed && s.generation === generation;
@@ -13,8 +13,12 @@ export const transitionRelay = (state: RelayState, event: RelayEvent): { state: 
     case 'open': return { state: { generation: state.generation + 1, closed: false, waiting: false }, effects: ['cancelDeadline'] };
     case 'close': return { state: { ...state, closed: true, waiting: false }, effects: ['cancelDeadline'] };
     case 'turn': return { state: { ...state, waiting: true }, effects: ['armDeadline'] };
+    case 'cancel': return { state: { ...state, waiting: false, awaitingStart: true }, effects: ['cancelDeadline'] };
+    case 'audioStarted': return { state: { ...state, awaitingStart: false }, effects: [] };
     case 'interrupt':
-    case 'output': return { state: { ...state, waiting: false }, effects: ['cancelDeadline'] };
+    case 'output': return event.type === 'output' && state.awaitingStart
+      ? { state, effects: [] }
+      : { state: { ...state, waiting: false }, effects: ['cancelDeadline'] };
     case 'timeout': return state.waiting
       ? { state: { ...state, waiting: false }, effects: ['cancelDeadline', 'warnTimeout'] }
       : { state, effects: [] };

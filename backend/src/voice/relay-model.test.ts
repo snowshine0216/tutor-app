@@ -57,3 +57,19 @@ it('B17 transitions preserve their immutable inputs and ignore stale deadline ca
   expect(transitionRelay(state, { type: 'timeout', generation: 1 })).toEqual({ state, effects: [] });
   expect(state.waiting).toBe(true);
 });
+
+it('checks late audio across a cancelled turn with and without a fresh start marker', () => {
+  for (const retired of [0, 1, 3]) for (const fresh of [false, true]) {
+    const next = (s: RelayState, e: RelayEvent) => transitionRelay(s, e).state;
+    const turn = next(initialRelayState, { type: 'turn' });
+    let state = next(next(turn, { type: 'cancel' }), { type: 'turn' });
+    for (let i = 0; i < retired; i++) state = next(state, { type: 'output', generation: 0 });
+    expect(state.waiting).toBe(true);
+    if (fresh) {
+      state = next(state, { type: 'audioStarted', generation: 0 });
+      state = next(state, { type: 'output', generation: 0 });
+    }
+    const end = transitionRelay(state, { type: 'timeout', generation: 0 });
+    expect(end.effects.includes('warnTimeout')).toBe(!fresh);
+  }
+});

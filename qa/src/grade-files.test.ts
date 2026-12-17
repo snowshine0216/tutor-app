@@ -17,7 +17,11 @@ const fixture = () => {
   mkdirSync(join(root, 'tasks'));
   writeFileSync(join(root, '.gitignore'), 'qa/runs/\n');
   writeFileSync(join(root, 'tasks/todo.md'), '- [ ] **T999** example\n  - Accept: rejects defects (unit)\n');
-  writeFileSync(join(root, 'qa/feature-map.yaml'), exampleProof('unused').get('qa/feature-map.yaml')!);
+  for (const [file, data] of exampleProof('unused')) {
+    if (file.startsWith('@run/')) continue;
+    mkdirSync(resolve(root, file, '..'), { recursive: true });
+    writeFileSync(join(root, file), data);
+  }
   writeFileSync(join(root, 'qa/src/gate.ts'), 'trusted policy');
   mkdirSync(join(root, '.claude/skills/verify-tutor'), { recursive: true });
   mkdirSync(join(root, 'docs/qa'), { recursive: true });
@@ -46,8 +50,7 @@ describe('grade CLI hosted boundary', () => {
       writeFileSync(join(root, file), 'changed policy');
       expect(gradePolicyDigest(root)).not.toBe(before);
     }
-    writeFileSync(join(root, 'qa/feature-map.yaml'), exampleProof('unused').get('qa/feature-map.yaml')!);
-  writeFileSync(join(root, 'qa/src/gate.ts'), 'weakened policy');
+    writeFileSync(join(root, 'qa/src/gate.ts'), 'weakened policy');
     expect(gradePolicyDigest(root)).not.toBe(first);
   });
   it('authenticates external hosted grade without ignored local reports, rejects tampering and missing trust', () => {

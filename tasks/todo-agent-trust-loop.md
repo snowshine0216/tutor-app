@@ -31,6 +31,10 @@ A06 / 1b · [Draft contract](../docs/qa/trust-baseline/operating-contract.draft.
 
 ## Phase 2 — Tutor
 
+Integration · [T103 evidence](../qa/evidence/T103.yaml) and [runbook](../docs/qa/trust-loop.md). The first clean run `20261217-103855-bc515dd` passed all seven steps with 25 browser cases and 97 named captures. The first verifier self-test reported 5/6 because terminal colors split the exact calculator failure text. Independent review also reproduced incomplete replay acceptance and a late frame clearing a newer response deadline. R110–R112 track the fixes. Use the clean report at the candidate revision in `qa/runs/latest` and the matching `qa/runs/selftest/` report. The historical result is insufficient for closure.
+
+Local implementation is separate from activation. Keep B08 and checkpoints 2c and 2g open until the owner has reviewed policy and the applicable hosted run and trusted grade are available. Discretionary changes to protections, release, live spend and family-server restart have not been made.
+
 B04 · Isolated linked worktree with copied dependencies and no .env, 8.41 seconds. Commands and checks in [local verification](../docs/qa/trust-loop.md). B08 local setup: relative hook resolution, clean pre-commit, rejection of an unverified push, and missing hosted envelope verified without pushing. Logs under ~/Work/qa-runs/trust2-58879f1/.
 
 B07–B08 · [Hosted workflow](../.github/workflows/verify.yml) and [activation plan](../docs/qa/trust-loop.md). Local tests reject absent, duplicate, skipped, neutral, stale and foreign results. B08 and 2c remain open for actual hosted enforcement and owner review.

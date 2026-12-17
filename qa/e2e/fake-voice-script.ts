@@ -106,6 +106,7 @@ export const scriptedVoice = (scripts: readonly Script[] = SCRIPTS): VoiceProvid
     ] }] : scripts.filter((x) => Boolean(x.afterPhoto) === Boolean(sheet));
     const live: Live = { seg: SEG0, turn: 0, calls: 0 }; // I/O edge: one conversation's state
     const speak = (text: string) => setTimeout(() => {
+      on.audioStarted?.();
       on.audio?.(Buffer.alloc(4800)); on.botText?.(text, true); on.audioDone?.(); on.usage?.(FAKE_USAGE);
     }, 5);
     if (sheet) speak(confirmLine(sheet));

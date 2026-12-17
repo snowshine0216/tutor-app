@@ -21,6 +21,7 @@ export const fakeVoice = (o: { fail?: string; silent?: boolean } = {}) => {
           said.push(text);
           if (o.silent) return;
           setTimeout(() => {
+            events.audioStarted?.();
             events.audio?.(Buffer.alloc(480, 1)); events.audio?.(Buffer.alloc(480, 2));
             events.botText?.(text, true); events.audioDone?.(); events.usage?.(FAKE_USAGE);
           }, 1);

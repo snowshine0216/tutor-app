@@ -208,5 +208,8 @@
   {"id":"R106","ref":"test: backend/src/brain/worksheet.test.ts :: B14: rejects a whole-worksheet repair that still omits the requested reading type","names":["B14: rejects a whole-worksheet repair that still omits the requested reading type"]},
   {"id":"R107","ref":"test: qa/src/evals/reading.test.ts :: B13: worksheet scorer rejects substituted text, repeated labels and unexpected extra questions","names":["B13: worksheet scorer rejects substituted text, repeated labels and unexpected extra questions"]},
   {"id":"R108","ref":"test: qa/src/selftest.test.ts :: never counts a skipped step as a detected seeded defect, even when its output names the check","names":["never counts a skipped step as a detected seeded defect, even when its output names the check"]},
-  {"id":"R109","ref":"test: qa/src/hosted.test.ts :: rejects missing, skipped, neutral, stale, duplicate and wrong-source hosted checks","names":["rejects missing, skipped, neutral, stale, duplicate and wrong-source hosted checks"]}
+  {"id":"R109","ref":"test: qa/src/hosted.test.ts :: rejects missing, skipped, neutral, stale, duplicate and wrong-source hosted checks","names":["rejects missing, skipped, neutral, stale, duplicate and wrong-source hosted checks"]},
+  {"id":"R110","ref":"test: qa/src/proof-coverage.test.ts :: rejects failed, missing and substituted replay cases but allows reported quality findings","names":["rejects failed, missing and substituted replay cases but allows reported quality findings"]},
+  {"id":"R111","ref":"test: backend/src/voice/relay-lifecycle.test.ts :: keeps the new turn deadline when a cancelled reply leaks another audio frame","names":["keeps the new turn deadline when a cancelled reply leaks another audio frame"]},
+  {"id":"R112","ref":"test: qa/src/selftest.test.ts :: recognizes an exact seed witness split by terminal color codes","names":["recognizes an exact seed witness split by terminal color codes"]}
 ]

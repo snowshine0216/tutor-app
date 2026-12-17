@@ -120,3 +120,31 @@ it('B18 audio settles a turn while interruption and provider close release pendi
   expect(trace.slice(before)).toEqual([{ usage: 'fake-session' }]);
   await r.onClose(); expect(f.closed()).toBe(1);
 });
+
+it('keeps the new turn deadline when a cancelled reply leaks another audio frame', async () => {
+  vi.useFakeTimers();
+  const f = fakeVoice({ silent: true });
+  const { r, trace } = await setup(f.provider);
+  f.emit().userText?.('first', true);
+  r.onText('{"type":"interrupt"}');
+  f.emit().userText?.('second', true);
+  f.emit().audio?.(Buffer.alloc(2));
+  await vi.advanceTimersByTimeAsync(8000);
+  expect(trace).toContainEqual(expect.objectContaining({ code: 'response_timeout' }));
+  expect(trace).not.toContainEqual({ audio: true });
+  await r.onClose();
+});
+
+it('lets fresh audio settle a turn after cancellation only after its start marker', async () => {
+  vi.useFakeTimers();
+  const f = fakeVoice({ silent: true });
+  const { r, trace } = await setup(f.provider);
+  r.onText('{"type":"interrupt"}');
+  f.emit().userText?.('next', true);
+  f.emit().audioStarted?.();
+  f.emit().audio?.(Buffer.alloc(2));
+  await vi.advanceTimersByTimeAsync(8000);
+  expect(trace).toContainEqual({ audio: true });
+  expect(trace).not.toContainEqual(expect.objectContaining({ code: 'response_timeout' }));
+  await r.onClose();
+});

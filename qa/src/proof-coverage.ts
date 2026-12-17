@@ -25,12 +25,44 @@ export const OFFLINE = {
 };
 export type Suite = keyof typeof OFFLINE;
 
-export const evalGaps = (suite: Suite, sha: string, value: unknown) => {
-  const result = z.object({
+export const replayInputs = {
+  grading: 'qa/evals/baselines/grading-synthetic-replies.json',
+  practice: OFFLINE.practice[3],
+  worksheets: 'qa/evals/worksheet/replies.json',
+};
+const text = z.string().min(1);
+const record = z.object({
+  id: text.optional(), case: text.optional(), repeat: z.number().int().optional(),
+  kind: text.optional(), model: text, effort: text,
+});
+type Replay = Exclude<Suite, 'reading'>;
+
+const identity = (suite: Replay, r: z.infer<typeof record>) => JSON.stringify([
+  r.model, r.effort, r.case ?? r.id, suite === 'grading' ? r.repeat : r.kind,
+]);
+
+const replayComplete = (suite: Replay, expected: unknown, runs: unknown) => {
+  const input = z.array(record).min(1).safeParse(expected);
+  const row = record.extend({
+    error: z.never().optional(), ok: z.literal(true).optional(),
+    ...(suite === 'grading' ? { case: text, repeat: z.number().int(), ok: z.literal(true), items: z.array(z.object({})).min(1) }
+      : { id: text, findings: z.array(z.object({ check: text })) }),
+  });
+  const output = z.array(row).min(1).safeParse(runs);
+  return input.success && output.success && sameSet(input.data.map(r => identity(suite, r)), output.data.map(r => identity(suite, r)));
+};
+
+const clean = z.array(z.unknown()).length(0);
+const script = z.object({
+  mode: z.literal('scripted'), passed: z.literal(true),
+  failures: z.object({ reading: clean, talk: clean, math: clean, worksheet: clean, explanation: clean }).strict(),
+});
+export const evalGaps = (suite: Suite, sha: string, value: unknown, expected?: unknown) => {
+  const header = z.object({
     suite: z.literal(suite), sha: z.literal(sha), spentCny: z.literal(0), dirty: z.literal(false),
-    ...(suite === 'reading' ? { mode: z.literal('scripted'), passed: z.literal(true) }
-      : { mode: z.literal('replay'), runs: z.array(z.object({})).min(1) }),
+    ...(suite === 'reading' ? script.shape : { mode: z.literal('replay'), runs: z.unknown() }),
     ...(['grading', 'practice'].includes(suite) ? { set: z.literal('synthetic') } : {}),
   }).safeParse(value);
-  return result.success ? [] : [suite + ': missing, stale or invalid offline evaluation'];
+  const valid = header.success && (suite === 'reading' || replayComplete(suite, expected, 'runs' in header.data ? header.data.runs : undefined));
+  return valid ? [] : [suite + ': missing, stale, failed or incomplete offline evaluation'];
 };

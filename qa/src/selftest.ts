@@ -1,6 +1,7 @@
 // Pure: T56 `npm run verify:selftest` verifies the verifier. Each qa/selftest/<name>.patch seeds one known bug; its
 // header says which verify step must fail and what that step's output must name. selftest-cli.ts applies each patch
 // in a throwaway worktree, runs the whole verify there, and these functions judge and report the runs.
+import { stripVTControlCharacters } from 'node:util';
 import { VERIFY_STEPS } from './steps';
 
 export type Seed = { name: string; bug: string; step: string; expect: string[] };
@@ -35,7 +36,7 @@ export const judgeSeed = (seed: Seed, run: SeedRun): Verdict => {
   if (run.report.ok && !failed.length) return { caught: false, reason: 'verify passed: the seeded bug escaped' };
   const at = failed.find((s) => s.status === 'fail' && s.name === seed.step);
   if (!at) return { caught: false, reason: `verify failed at ${failed.map((s) => s.name).join(', ') || 'no step'}, not at ${seed.step}` };
-  const unnamed = seed.expect.find((e) => !at.output.includes(e));
+  const unnamed = seed.expect.find((e) => !stripVTControlCharacters(at.output).includes(e));
   if (unnamed) return { caught: false, reason: `${seed.step} failed but did not name "${unnamed}"` };
   return { caught: true, reason: `${seed.step} failed and named ${seed.expect.join(', ')}` };
 };

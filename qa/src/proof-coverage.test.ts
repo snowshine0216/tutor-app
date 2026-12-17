@@ -12,13 +12,41 @@ it('rejects missing sibling cases, duplicate results, unmapped cases and missing
   expect(caseGaps(expected, [first, second], () => false).join()).toContain('x.png');
 });
 it('requires fresh offline evidence for each declared suite, including a nonempty replay', () => {
-  const good = { suite: 'practice', set: 'synthetic', sha: 'abc', mode: 'replay', runs: [{}], spentCny: 0, dirty: false };
-  const assess = (v: unknown) => evalGaps('practice', 'abc', v);
+  const good = { suite: 'practice', set: 'synthetic', sha: 'abc', mode: 'replay', runs: [{ id: 'a', model: 'm', effort: 'low', kind: 'practice', findings: [] }], spentCny: 0, dirty: false };
+  const assess = (v: unknown) => evalGaps('practice', 'abc', v, good.runs);
   expect(assess(good)).toEqual([]);
   for (const wrong of [undefined, {}, { runs: [] }, { sha: 'old' }, { mode: 'live' }, { dirty: true }, { suite: 'other' }]) {
     expect(assess(wrong === undefined ? wrong : Object.keys(wrong).length ? { ...good, ...wrong } : wrong).length).toBeGreaterThan(0);
   }
-  const reading = { ...good, suite: 'reading', mode: 'scripted' };
+  const reading = { ...good, suite: 'reading', mode: 'scripted', failures: { reading: [], talk: [], math: [], worksheet: [], explanation: [] } };
   expect(evalGaps('reading', 'abc', { ...reading, passed: false })).toHaveLength(1);
   expect(evalGaps('reading', 'abc', { ...reading, passed: true })).toEqual([]);
+});
+
+it('rejects failed, missing and substituted replay cases but allows reported quality findings', () => {
+  const rows = [{ id: 'a', model: 'm', effort: 'low', kind: 'practice', findings: [{ check: 'diversity' }] }];
+  const report = { suite: 'practice', sha: 'abc', set: 'synthetic', mode: 'replay', spentCny: 0 };
+  const check = (runs: unknown[]) => evalGaps('practice', 'abc', { ...report, dirty: false, runs }, rows);
+  for (const row of [{}, { ...rows[0], error: 'no reply recorded' }, { ...rows[0], id: 'b' }, { ...rows[0], ok: false }]) {
+    expect(check([row])).not.toEqual([]);
+  }
+  expect(check([...rows, ...rows])).not.toEqual([]);
+  expect(check(rows)).toEqual([]);
+});
+
+it('checks exact model, effort and repetition against recorded grading and worksheet cases', () => {
+  const row = { case: 'first', repeat: 1, model: 'm', effort: 'low' };
+  const metadata = { sha: 'abc', dirty: false, spentCny: 0, mode: 'replay', set: 'synthetic' };
+  const grade = (value: object) => evalGaps('grading', 'abc', { ...metadata, suite: 'grading', runs: [value] }, [row]);
+  const valid = { ...row, ok: true, items: [{ n: 1 }] };
+  expect(grade(valid)).toEqual([]);
+  for (const change of [{ ok: false }, { error: 'unreadable' }, { items: [] }, { repeat: 2 }, { model: 'other' }]) {
+    expect(grade({ ...valid, ...change })).not.toEqual([]);
+  }
+  const sheet = (value: object) => evalGaps('worksheets', 'abc', {
+    ...metadata, suite: 'worksheets', runs: [{ id: 'first', model: 'm', effort: 'low', findings: [], ...value }],
+  }, [row]);
+  expect(sheet({})).toEqual([]);
+  expect(sheet({ error: 'no such case' })).not.toEqual([]);
+  expect(sheet({ effort: 'different' })).not.toEqual([]);
 });

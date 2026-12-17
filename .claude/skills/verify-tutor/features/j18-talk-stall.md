@@ -64,3 +64,7 @@ Six of these seven probes fail against the original relay/runner at base `58879f
 control passes there. The fake provider now binds queued callbacks to their originating session. J18 additionally checks
 that recovery leaves no unfinished caption and never resurrects `yes go on` after the new answer. Run the bounded suite:
 `npm test -w backend -- src/voice/relay-lifecycle.test.ts src/voice/relay-model.test.ts src/voice/relay.test.ts`.
+
+### Cancellation boundary
+
+After an explicit browser interrupt, the relay discards residual audio until the provider's next audio-start marker. A partial frame alone cannot resolve a new turn's eight-second deadline. Six additional model cases combine zero, one or three residual frames with and without a new reply. The adapter assumes ordered start markers. Without a provider turn ID it cannot attribute frames arriving after a newer start marker. Live device behavior requires separate evidence.

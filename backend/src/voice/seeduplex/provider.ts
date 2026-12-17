@@ -18,6 +18,7 @@ const isServerError = (code: string) => code.startsWith('5');
 // Routes one server event to the listener callbacks (pure dispatch, no state).
 const dispatch = (ev: ServerEvent, on: Partial<VoiceEvents>) => {
   switch (ev.kind) {
+    case 'audioStarted': return on.audioStarted?.();
     case 'audio': return on.audio?.(ev.pcm);
     case 'userText': return on.userText?.(ev.text, ev.final);
     case 'asrFailed': return on.asrFailed?.();

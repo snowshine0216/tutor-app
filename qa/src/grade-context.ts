@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { parse } from 'yaml';
 import { z } from 'zod';
 import { gradeBytes, type GradeContext } from './grade';
-import { caseGaps, evalGaps, OFFLINE, type Suite } from './proof-coverage';
+import { caseGaps, evalGaps, replayInputs, OFFLINE, type Suite } from './proof-coverage';
 import { VERIFY_STEPS } from './steps';
 
 const text = z.string().trim().min(1);
@@ -53,7 +53,8 @@ export const prepareGradeContext = (i: GradeRequestInput): GradeContext => {
       z.object({ rows: z.number().positive(), problems: z.array(text).length(0) }).parse(JSON.parse(bytes.toString()));
     }
     const suite = suites.find(s => path === '@run/' + s + '.json');
-    if (suite && evalGaps(suite, i.candidate, JSON.parse(bytes.toString())).length) throw new Error('invalid ' + suite + ' evidence');
+    const expected = suite && suite !== 'reading' ? JSON.parse(i.readArtifact(replayInputs[suite])?.toString() ?? 'null') : undefined;
+    if (suite && evalGaps(suite, i.candidate, JSON.parse(bytes.toString()), expected).length) throw new Error('invalid ' + suite + ' evidence');
     return { path, digest: sha256(bytes) };
   });
   const evidenceDigest = sha256(gradeBytes({ evidence: sha256(i.evidenceBytes), report: sha256(i.reportBytes), tests: sha256(i.testsBytes), artifacts }));

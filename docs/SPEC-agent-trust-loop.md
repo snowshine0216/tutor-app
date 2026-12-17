@@ -1,6 +1,6 @@
 # Agent verification and trust loop — V1
 
-**Status** · Six-phase direction accepted on 2026-12-17. [Phase 1 baseline](qa/trust-baseline/README.md) completed. Phases 2–6 pending.
+**Status** · Six-phase direction accepted on 2026-12-17. [Phase 1 baseline](qa/trust-baseline/README.md) completed. Phase 2 local work and outstanding approvals are tracked in the checklist. Phases 3–6 pending.
 
 The merged draft incorporates a second design review. Specific tools, migration choices and hosted settings below are recommendations. This document grants no administrative or spending authority.
 

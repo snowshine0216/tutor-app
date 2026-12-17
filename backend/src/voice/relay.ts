@@ -189,8 +189,9 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     const live = () => isLiveGeneration(lifecycle, g);
     const json = (m: object) => { if (live()) socket.sendJson(m); };
     return {
+      audioStarted: () => step({ type: 'audioStarted', generation: g }),
       audio: (pcm) => {
-        if (!live()) return;
+        if (!live() || lifecycle.awaitingStart) return;
         if (pcm.length) { speech.cancel(); cancelFallback(); step({ type: 'output', generation: g }); }
         socket.sendBinary(pcm);
       },
@@ -296,7 +297,8 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
       const m = parseClientMessage(t);
       if (m && ['interrupt', 'close', 'say', 'focus'].includes(m.type)) { speech.cancel(); cancelFallback(); }
       if (m?.type === 'close') { void close(); return; }
-      if (m?.type === 'interrupt' || m?.type === 'focus') step({ type: 'interrupt' });
+      if (m?.type === 'interrupt') step({ type: 'cancel' });
+      if (m?.type === 'focus') step({ type: 'interrupt' });
       if (m?.type === 'say') step({ type: 'turn' });
       if (m?.type === 'focus') {
         focus = m.n;
