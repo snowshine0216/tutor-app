@@ -10,8 +10,10 @@ For each implementation task, capture a failing example first, verify the repair
 
 A01 · [Tutor inventory](../docs/qa/trust-baseline/tutor.md) · 32a4f01 · saved run 20261217-035259-a58a06f.
 
+A02 · [Daybook inventory](../docs/qa/trust-baseline/daybook.md) · a8fe744 · replay 20261217T045103Z and signed history 20261217T021936Z.
+
 - [x] **A01** · Start · B1 · S · Tutor `qa/feature-map.yaml`, `docs/qa/corrections.md`. Reconcile maps, routes, checks and results. Verify the inventory identifies the R14 and R24 source/runtime naming differences.
-- [ ] **A02** · Start · B1 · S · Daybook `verification/feature-map.md`, `verification/corrections.md`. Reconcile journeys, tasks, signed grades and corrections. Verify J7 and J17 match executed checks and record gaps.
+- [x] **A02** · Start · B1 · S · Daybook `verification/feature-map.md`, `verification/corrections.md`. Reconcile journeys, tasks, signed grades and corrections. Verify J7 and J17 match executed checks and record gaps.
 - [ ] **A03** · Start · B4 · S · Isolated policy comparison. Read global and repository entry points, hook configuration and worktree behavior. Verify each missing pointer, divergent permission and unsupported client has an explicit status.
 - [ ] **Checkpoint 1a** · Confirm both inventories have revision IDs, counts, omissions and no private data.
 - [ ] **A04** · A01–A03 · B2 · S · Baseline report. Record elapsed time, routine owner requests, escaped defects and available cost data. Verify a resumed example is counted once and unavailable minutes remain unknown.
