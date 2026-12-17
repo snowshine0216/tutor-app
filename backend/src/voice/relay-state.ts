@@ -1,0 +1,22 @@
+// Pure lifecycle decisions. Provider I/O and timers stay in the relay adapter.
+export type RelayState = Readonly<{ generation: number; closed: boolean; waiting: boolean }>;
+export type RelayEvent =
+  | { type: 'open' | 'close' | 'interrupt' | 'turn' }
+  | { type: 'output' | 'timeout'; generation: number };
+export type RelayEffect = 'armDeadline' | 'cancelDeadline' | 'warnTimeout';
+export const initialRelayState: RelayState = { generation: 0, closed: false, waiting: false };
+export const isLiveGeneration = (s: RelayState, generation: number) => !s.closed && s.generation === generation;
+export const transitionRelay = (state: RelayState, event: RelayEvent): { state: RelayState; effects: readonly RelayEffect[] } => {
+  if (state.closed) return { state, effects: [] };
+  if ('generation' in event && !isLiveGeneration(state, event.generation)) return { state, effects: [] };
+  switch (event.type) {
+    case 'open': return { state: { generation: state.generation + 1, closed: false, waiting: false }, effects: ['cancelDeadline'] };
+    case 'close': return { state: { ...state, closed: true, waiting: false }, effects: ['cancelDeadline'] };
+    case 'turn': return { state: { ...state, waiting: true }, effects: ['armDeadline'] };
+    case 'interrupt':
+    case 'output': return { state: { ...state, waiting: false }, effects: ['cancelDeadline'] };
+    case 'timeout': return state.waiting
+      ? { state: { ...state, waiting: false }, effects: ['cancelDeadline', 'warnTimeout'] }
+      : { state, effects: [] };
+  }
+};

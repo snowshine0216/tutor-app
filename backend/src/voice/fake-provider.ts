@@ -12,6 +12,7 @@ export const fakeVoice = (o: { fail?: string; silent?: boolean } = {}) => {
     open: async (opts, listeners) => {
       if (o.fail) throw new Error(o.fail);
       opened.push(opts); on = listeners;
+      const events = listeners; // queued callbacks belong to this session, even after another open
       const s: VoiceSession = {
         sendAudio: (b) => audio.push(b),
         setMuted: (m) => { muted = [...muted, m]; },
@@ -20,13 +21,13 @@ export const fakeVoice = (o: { fail?: string; silent?: boolean } = {}) => {
           said.push(text);
           if (o.silent) return;
           setTimeout(() => {
-            on.audio?.(Buffer.alloc(480, 1)); on.audio?.(Buffer.alloc(480, 2));
-            on.botText?.(text, true); on.audioDone?.(); on.usage?.(FAKE_USAGE);
+            events.audio?.(Buffer.alloc(480, 1)); events.audio?.(Buffer.alloc(480, 2));
+            events.botText?.(text, true); events.audioDone?.(); events.usage?.(FAKE_USAGE);
           }, 1);
         },
         sendRaw: (ev) => raw.push(ev),
         sessionId: () => 'fake-session',
-        close: async () => { closed += 1; on.closed?.(); },
+        close: async () => { closed += 1; events.closed?.(); },
       };
       return s;
     },

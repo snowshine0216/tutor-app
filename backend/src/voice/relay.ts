@@ -5,6 +5,7 @@
 // Relay → browser: binary = 24 kHz int16 audio; JSON = ready | userText | botText | speechStarted | audioDone | error | closed
 //   + tool {name, callId} (a tool started) | toolDone {names} | show {view: sheet | practice | practiceMark, …}
 //   + reset (a new photo started a new conversation: clear the captions and panels).
+import { initialRelayState, isLiveGeneration, transitionRelay, type RelayEvent } from './relay-state';
 import { directSpeech } from './direct-speech';
 import { z } from 'zod';
 import type { UsageRow } from '../usage/ledger';
@@ -91,8 +92,21 @@ ${JSON.stringify(spokenDeep(voice))}`; // H2 (R70): English numbers spelled
 export const startRelay = async (d: RelayDeps): Promise<Relay> => {
   const { socket } = d;
   let session: VoiceSession | null = null; // null while a new photo's session is opening
-  let generation = 0; // only the current session's events reach the page
-  let closed = false;
+  let lifecycle = initialRelayState;
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  const step = (event: RelayEvent) => {
+    const next = transitionRelay(lifecycle, event);
+    lifecycle = next.state;
+    for (const effect of next.effects) {
+      clearTimeout(deadline);
+      deadline = undefined;
+      if (effect === 'armDeadline') {
+        const generation = lifecycle.generation;
+        deadline = setTimeout(() => step({ type: 'timeout', generation }), 8000);
+      }
+      if (effect === 'warnTimeout') socket.sendJson({ type: 'warning', code: 'response_timeout', message: '喵老师没有回应，请再说一次或重新连接。' });
+    }
+  };
   let focus = d.initialFocus;
   let heard = ''; // her last finished sentence (F7)
   let botBuf = '';
@@ -101,18 +115,20 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
   const cancelFallback = () => { if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = undefined; } };
   const pending: Pending = new Map();
   const tools = d.tools && makeTools({
-    ...d.tools, askBrowser: browserAsker(pending, d.toolTimeoutMs ?? TOOL_TIMEOUT_MS), show: (m) => socket.sendJson(m), heard: () => heard,
+    ...d.tools, askBrowser: browserAsker(pending, d.toolTimeoutMs ?? TOOL_TIMEOUT_MS), show: (m) => { if (!lifecycle.closed) socket.sendJson(m); }, heard: () => heard,
   });
   const persona = personaFor(d.settings);
   const runner: ToolKit | undefined = tools ? { specs: toolSpecsFor({ video: Boolean(d.tools?.video) }), run: tools.run } : d.kit;
 
   const onToolCalls = (calls: ToolCall[], g: number) => {
-    if (!runner || closed) return; // the page has left: no paid tool calls, no new photo wait
+    if (!runner || lifecycle.closed) return; // the page has left: no paid tool calls, no new photo wait
     calls.forEach((c) => socket.sendJson({ type: 'tool', name: c.name, callId: c.callId }));
     void runner.run(calls).then((out) => {
-      if (closed || g !== generation) return; // a newer photo replaced this session
+      if (!isLiveGeneration(lifecycle, g)) return; // a newer photo replaced this session
       session?.sendRaw(toolResults(out));
       socket.sendJson({ type: 'toolDone', names: calls.map((c) => c.name), callIds: calls.map((c) => c.callId) });
+    }).catch(() => {
+      if (isLiveGeneration(lifecycle, g)) socket.sendJson({ type: 'error', message: '这次没有完成，请再试一次。' });
     });
   };
 
@@ -154,7 +170,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
       const capturedFocus = focus;
       fallbackTimer = setTimeout(() => {
         fallbackTimer = undefined;
-        if (closed || !session) return;
+        if (lifecycle.closed || !session) return;
         const reply = activeKit.directAnswer?.(text, capturedFocus);
         if (!reply) return;
         const spoken = spokenNumbers(reply);
@@ -170,12 +186,12 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
   const listeners = (g: number, sid: () => string | undefined): Partial<VoiceEvents> => {
     // A canceled response can still deliver its queued text and tool calls after direct speech starts.
     let controlled = false;
-    const live = () => !closed && g === generation;
+    const live = () => isLiveGeneration(lifecycle, g);
     const json = (m: object) => { if (live()) socket.sendJson(m); };
     return {
       audio: (pcm) => {
         if (!live()) return;
-        if (pcm.length) { speech.cancel(); cancelFallback(); }
+        if (pcm.length) { speech.cancel(); cancelFallback(); step({ type: 'output', generation: g }); }
         socket.sendBinary(pcm);
       },
       userText: (text, final) => {
@@ -183,34 +199,35 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
         // A stray speechStarted without a transcript can be the cancellation echo.
         if (text.trim()) speech.cancel();
         socket.sendJson({ type: 'userText', text, final });
-        if (final) controlled = respond(text);
+        if (final) { step({ type: 'turn' }); controlled = respond(text); }
       },
       asrFailed: () => json({ type: 'warning', code: 'asr_failed', message: '没有听清你说的话，请靠近麦克风再说一次。' }),
       botText: (text, done) => {
-        if (controlled) return;
+        if (!live() || controlled) return;
         cancelFallback();
         if (done) { lastBotText = text || botBuf; botBuf = ''; }
         else { botBuf += text; lastBotText = botBuf; }
         json({ type: 'botText', text, done });
       },
-      speechStarted: () => { cancelFallback(); json({ type: 'speechStarted' }); },
+      speechStarted: () => { if (!live()) return; cancelFallback(); json({ type: 'speechStarted' }); },
       audioDone: () => json({ type: 'audioDone' }),
       toolCalls: (calls) => { if (live() && !controlled) { cancelFallback(); onToolCalls(calls, g); } },
       usage: (u) => d.record(voiceRow(u, { model: d.provider.model, purpose: 'voice', ref: sid(), now: d.now() })), // every session is billed
       error: (message) => json({ type: 'error', message }),
-      closed: () => json({ type: 'closed' }),
+      closed: () => { if (live()) { json({ type: 'closed' }); void close(); } },
       log: (event, fields) => d.log?.(event, { sessionId: sid(), ...fields }), // every session, current or not
     };
   };
 
-  const open = async (instructions: string) => {
-    const g = ++generation;
+  const open = async (instructions: string, advance = true) => {
+    if (advance) step({ type: 'open' });
+    const g = lifecycle.generation;
     let s: VoiceSession | undefined;
     s = await d.provider.open(
       { instructions, voice: d.settings.voice, speed: d.settings.speed, ...(runner ? { tools: runner.specs } : {}) },
       listeners(g, () => s?.sessionId()),
     );
-    return s;
+    return { session: s, generation: g };
   };
 
   const answerPending = (reason: string) => {
@@ -219,31 +236,53 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
   };
 
   const newPhoto = async (reply: unknown) => {
-    if (!tools || closed) return;
+    if (!tools || lifecycle.closed) return;
     speech.cancel();
+    cancelFallback();
     socket.sendJson({ type: 'reset' });
     const r = tools.newPhoto(reply);
     if ('error' in r) { socket.sendJson({ type: 'error', message: r.error }); return; }
     answerPending('superseded');
     const old = session;
     session = null;
+    // Retire listeners before closing: close() may synchronously emit closed.
+    step({ type: 'open' });
+    heard = ''; botBuf = ''; lastBotText = '';
     void old?.close();
+    const expectedGeneration = lifecycle.generation;
     try {
-      const s = await open(withSheet(persona, r.voice));
-      if (closed) { void s.close(); return; }
+      const opened = await open(withSheet(persona, r.voice), false);
+      const s = opened.session;
+      if (!isLiveGeneration(lifecycle, opened.generation)) { void s.close(); return; }
       session = s;
       d.log?.('voice session ready', { sessionId: s.sessionId(), photo: true });
       socket.sendJson({ type: 'ready', sessionId: s.sessionId() });
       s.say(spokenNumbers(r.opener));
     } catch (e) {
+      if (!isLiveGeneration(lifecycle, expectedGeneration)) return;
+      void close();
       socket.sendJson({ type: 'error', message: (e as Error).message });
       socket.close();
     }
   };
 
+  const close = async () => {
+      if (lifecycle.closed) return;
+      cancelFallback();
+      speech.cancel();
+      step({ type: 'close' });
+      d.log?.('voice session ended', { sessionId: session?.sessionId() });
+      answerPending('closed');
+      tools?.flush(); // homework confirmed in this conversation is saved now, as one check
+      await session?.close();
+  };
+
   try {
-    session = await open(persona);
+    const opened = await open(persona);
+    if (!isLiveGeneration(lifecycle, opened.generation)) { await opened.session.close(); return NOOP; }
+    session = opened.session;
   } catch (e) {
+    await close();
     socket.sendJson({ type: 'error', message: (e as Error).message });
     socket.close();
     return NOOP;
@@ -251,10 +290,14 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
   d.log?.('voice session ready', { sessionId: session.sessionId(), photo: false });
   socket.sendJson({ type: 'ready', sessionId: session.sessionId() });
   return {
-    onBinary: (b) => session?.sendAudio(b),
+    onBinary: (b) => { if (!lifecycle.closed) session?.sendAudio(b); },
     onText: (t) => {
+      if (lifecycle.closed) return;
       const m = parseClientMessage(t);
       if (m && ['interrupt', 'close', 'say', 'focus'].includes(m.type)) { speech.cancel(); cancelFallback(); }
+      if (m?.type === 'close') { void close(); return; }
+      if (m?.type === 'interrupt' || m?.type === 'focus') step({ type: 'interrupt' });
+      if (m?.type === 'say') step({ type: 'turn' });
       if (m?.type === 'focus') {
         focus = m.n;
         d.focus?.(m.n);
@@ -263,14 +306,6 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
       else if (m?.type === 'sheet') void newPhoto(m.reply);
       else if (m && session) apply(session, m, pending);
     },
-    onClose: async () => {
-      cancelFallback();
-      speech.cancel();
-      closed = true;
-      d.log?.('voice session ended', { sessionId: session?.sessionId() });
-      answerPending('closed');
-      tools?.flush(); // homework confirmed in this conversation is saved now, as one check
-      await session?.close();
-    },
+    onClose: close,
   };
 };

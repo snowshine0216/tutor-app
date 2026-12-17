@@ -59,11 +59,13 @@ const NO_PHOTO: Record<string, string> = {
 };
 
 export const makeTools = (d: ToolDeps) => {
+  let epoch = 0; // invalidate async tools when a sheet is replaced or the relay closes
   let guide: ReturnType<typeof mathVoice> | undefined;
   let sheet: Sheet | undefined;
   let practice: PracticeState | undefined;
 
   const flush = () => {
+    epoch += 1;
     const done = sheet;
     sheet = undefined;
     const list = done ? sheetAttempts(done) : [];
@@ -120,18 +122,22 @@ export const makeTools = (d: ToolDeps) => {
   };
 
   const makePracticeTool = async (args: z.infer<typeof practiceArgs>) => {
+    const started = epoch;
     const subj = args.subject ?? sheet?.subject ?? 'math';
     const mistakes = mistakesFor(subj, args.from_mistake);
     const set = await d.practice({ subject: subj, skill: args.skill, ...(mistakes.length ? { mistakes } : {}) })
       .catch((e: Error) => { throw new Error(`出题失败了：${e.message}`); });
+    if (started !== epoch) return { error: '这次调用已经结束。' };
     practice = startPractice(set);
     d.show({ type: 'show', view: 'practice', set });
     return practiceForVoice(set);
   };
 
   const makeVideo = async ({ topic }: z.infer<typeof videoArgs>) => {
+    const started = epoch;
     if (!d.video) return { error: VIDEO_OFF };
     const task = await d.video(topic).catch((e: Error) => (e.message === 'video_off' ? 'off' as const : null));
+    if (started !== epoch) return { error: '这次调用已经结束。' };
     if (task === 'off') return { error: VIDEO_OFF };
     if (!task) return { error: '视频这次没做成。先用积木或手指演示一下吧。' };
     d.show({ type: 'show', view: 'video', topic, task });
