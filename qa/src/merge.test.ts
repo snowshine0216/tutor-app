@@ -5,6 +5,11 @@ const sha = 'a1b2c3d4e5f6';
 const base = (over: Partial<MergeInput> = {}): MergeInput => ({
   pr: {
     number: 5, state: 'OPEN', baseRefName: 'main', headRefOid: sha, isDraft: false, mergeable: 'MERGEABLE', mergeStateStatus: 'CLEAN',
+    hosted: {
+      path: '.github/workflows/verify.yml', head_sha: sha, event: 'pull_request',
+      status: 'completed', conclusion: 'success', pull_requests: [{ number: 5 }],
+      jobs: ['verify-tutor', 'grade-tutor', 'approve-tutor'].map(name => ({ name, conclusion: 'success' })),
+    },
     checks: [{ name: 'ci', state: 'SUCCESS' }],
     files: [{ path: 'web/src/check/view.ts', additions: 30, deletions: 4 }, { path: 'web/src/check/view.test.ts', additions: 40, deletions: 0 }],
   },
@@ -20,6 +25,11 @@ const withFiles = (files: MergeInput['pr']['files']) => base({ pr: { ...base().p
 describe('judgeMerge: may the agent merge this PR without the parent?', () => {
   it('merges a small, proven, product-only PR with green checks', () => {
     expect(judgeMerge(base())).toEqual({ ok: true, reasons: [] });
+  });
+
+  it('requires trusted workflow evidence even when the rollup is green or absent', () => {
+    expect(judgeMerge(base({ pr: { ...base().pr, hosted: undefined, checks: [] } })).ok).toBe(false);
+    expect(judgeMerge(base({ pr: { ...base().pr, hosted: undefined } })).ok).toBe(false);
   });
 
   it('refuses a PR that is not open, not into main, a draft, not mergeable, behind, or with a failing check', () => {
@@ -44,6 +54,11 @@ describe('judgeMerge: may the agent merge this PR without the parent?', () => {
     expect(reasons(base({ tasks: [{ task: 'T60', ok: true, problems: [], forParent: ['H1 parent listens'], signed: [] }] }))).toEqual(['T60 has a human AC for the parent: H1 parent listens']);
     expect(reasons(base({ tasks: [{ task: 'T60', ok: true, problems: [], forParent: [], signed: ['H1 x (parent: 2026-12-11 ok)'] }] })))
       .toEqual(['T60 has a human AC (signed off: H1 x (parent: 2026-12-11 ok)); a sign-off is the parent\'s word, so the parent merges']);
+  });
+
+  it('requires trusted workflow evidence even when the rollup is green or absent', () => {
+    expect(judgeMerge(base({ pr: { ...base().pr, hosted: undefined, checks: [] } })).ok).toBe(false);
+    expect(judgeMerge(base({ pr: { ...base().pr, hosted: undefined } })).ok).toBe(false);
   });
 
   it('refuses a PR that touches a one-way door: harness, baselines, prompts, calculator, schema, dependencies', () => {

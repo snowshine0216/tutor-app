@@ -18,7 +18,16 @@ type RawPr = Omit<PrInfo, 'checks'> & { statusCheckRollup: RawCheck[]; commits: 
 const view = gh('pr', 'view', prArg, '--json', 'number,state,baseRefName,headRefOid,isDraft,mergeable,mergeStateStatus,statusCheckRollup,files,commits');
 if (view.status !== 0) { console.error(view.stderr.trim()); process.exit(1); }
 const raw = JSON.parse(view.stdout) as RawPr;
+const api = (route: string) => {
+  const response = gh('api', 'repos/{owner}/{repo}/actions/' + route);
+  if (response.status !== 0) throw new Error('Cannot verify Tutor workflow: ' + response.stderr.trim());
+  return JSON.parse(response.stdout);
+};
+const runs = api('workflows/verify.yml/runs?event=pull_request&head_sha=' + raw.headRefOid);
+const run = runs.workflow_runs.find((r: { pull_requests: { number: number }[] }) =>
+  r.pull_requests.some(p => p.number === raw.number));
 const pr: PrInfo = {
+  hosted: run && { ...run, jobs: api('runs/' + run.id + '/attempts/' + run.run_attempt + '/jobs').jobs },
   ...raw,
   checks: raw.statusCheckRollup.map((c) => ({ name: c.name ?? c.context ?? '?', state: c.conclusion || c.state || c.status || 'PENDING' })),
 };

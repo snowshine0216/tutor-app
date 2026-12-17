@@ -56,3 +56,33 @@ it('scores actual spoken content independently of correct tool inputs', () => {
   expect(checkVoice({passage:story,turns:script})).toContain('choices');
   expect(checkVoice({passage,turns:script.toReversed()})).toContain('turn-order');
 });
+
+it('B13: worksheet scorer rejects substituted text, repeated labels and unexpected extra questions', () => {
+  const complete = {
+    points: worksheetTruth.notes.map(text => ({ text })),
+    questions: worksheetTruth.items.map(it => ({ label: String(it.n), sentence: it.question, options: it.options, answer: it.answer })),
+  };
+  expect(checkWorksheetRead(complete)).toEqual([]);
+  expect(checkWorksheetRead({ ...complete, questions: complete.questions.map((q, i) => i === 2 ? { ...q, sentence: 'A different invented question?' } : q) })).toContain('q3-text');
+  expect(checkWorksheetRead({ ...complete, questions: complete.questions.map(q => ({ ...q, label: '1' })) })).toContain('duplicate-labels');
+  expect(checkWorksheetRead({ ...complete, questions: [...complete.questions, complete.questions[0]] })).toContain('unexpected-questions(7/6)');
+});
+
+it('B13: production reading replay detects a page truncated after Q2 and an early method hint', async () => {
+  for (const fault of ['truncated', 'early-hint'] as const) {
+    const source = scripted();
+    const provider = { ...source, complete: async (request: Parameters<typeof source.complete>[0]) => {
+      const response = await source.complete(request);
+      if (source.calls.length === (fault === 'truncated' ? 5 : 3)) {
+        const value = JSON.parse(response.text);
+        if (fault === 'truncated') value.questions = value.questions.slice(0, 2);
+        else value.meaning += '先画八个圈，再划掉两个。';
+        return { ...response, text: JSON.stringify(value) };
+      }
+      return response;
+    } };
+    const result = await readingJobs({ provider, now: () => new Date(), record: () => {}, effort: 'low' });
+    if (fault === 'truncated') expect(result.failures.worksheet).toContain('missing-questions(2/6)');
+    else expect(result.failures.math).toContain('translation');
+  }
+});

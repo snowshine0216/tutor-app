@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { CHECKS, formatFinding, runChecks } from './index';
 import { MAP_PATH } from './coverage';
 import { LEDGER_FILE } from './corrections';
+import { architecture } from '../architecture';
 import { isCode } from './types';
 
 // All code, including qa/src/checks/ (index.ts decides which checks see the fixture holders). C5 and C8 read the
@@ -19,7 +20,8 @@ const files = paths.flatMap((path) => {
   try { return [{ path, text: readFileSync(join(root, path), 'utf8') }]; } catch { return []; } // deleted in the working tree
 });
 
-const findings = runChecks(CHECKS, files);
+const retained = readFileSync(join(root, 'qa/unused-exports.txt'), 'utf8').trim().split('\n');
+const findings = [...runChecks(CHECKS, files), ...architecture(files, retained)];
 findings.forEach((x) => console.log(formatFinding(x)));
-console.log(`verify:checks — ${CHECKS.map((c) => c.id).join(' ')} over ${files.length} files: ${findings.length ? `${findings.length} finding(s)` : 'clean'}`);
+console.log(`verify:checks — ${CHECKS.map((c) => c.id).join(' ')} C9 over ${files.length} files: ${findings.length ? `${findings.length} finding(s)` : 'clean'}`);
 process.exit(findings.length ? 1 : 0);

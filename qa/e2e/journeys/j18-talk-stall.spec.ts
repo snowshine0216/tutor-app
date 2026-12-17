@@ -43,6 +43,8 @@ test('J18 talk stall: a chat that goes silent after her line says so, reconnects
   await step(page, info, 4, 'answered', async () => {
     await sayLine(page, 'thirteen.wav');
     await expect(captions(page)).toContainText('对啦，是 13！这张作业全对，真棒！');
+    await expect(captions(page)).not.toContainText('yes go on'); // retired generation stays retired after recovery
+    await expect(page.locator('ol.captions li.cap.open')).toHaveCount(0);
     await expect(page.getByRole('status')).toHaveCount(0); // the notice cleared when she spoke again
   });
 

@@ -7,6 +7,7 @@ export type VoiceOpen = {
 };
 
 export type VoiceEvents = {
+  audioStarted?: () => void;
   audio: (pcm24k: Buffer) => void;
   userText: (text: string, final: boolean) => void;
   asrFailed: () => void;

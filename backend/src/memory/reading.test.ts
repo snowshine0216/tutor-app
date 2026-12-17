@@ -1,4 +1,7 @@
 import { it, expect } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { openDb } from '../store/db';
 import { listAttempts } from './attempts';
 import { recordReading } from './reading';
@@ -65,4 +68,82 @@ it('explicit manual review click (记为待复习题) ensures is_right=0 in 错�
   expect(manual).toMatchObject({ saved: true, updated: true, failCount: 1, n: 1 });
   expect(listAttempts(db)[0]).toMatchObject({ right: false, err: 'review' });
   db.close();
+});
+
+it('B11 persists repeat identity across reopen without overwriting the first answer', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tutor-attempt-'));
+  const path = join(dir, 'synthetic.sqlite');
+  let db = openDb(path);
+  try {
+    recordReading(db, { ...lesson, id: 'first' }, 1, 'uncle', true);
+    recordReading(db, { ...lesson, id: 'second' }, 1, 'brother', true);
+    db.close();
+    db = openDb(path);
+    // The session map is deliberately absent after restart.
+    recordReading(db, { ...lesson, id: 'second' }, 1, 'brother', true);
+    recordReading(db, { ...lesson, id: 'second' }, 1, 'cousin', true);
+    expect(listAttempts(db)).toMatchObject([{ student: 'uncle', right: false, failCount: 2 }]);
+    expect(listAttempts(db)).toHaveLength(1);
+    recordReading(db, { ...lesson, id: 'third' }, 1, 'brother', true);
+    expect(listAttempts(db)[0].failCount).toBe(3);
+  } finally { db.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+it('B11 rolls back an attempt when its durable identity cannot be saved', () => {
+  const db = openDb(':memory:');
+  try {
+    db.exec("CREATE TRIGGER fail_identity BEFORE INSERT ON reading_sessions BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END");
+    expect(() => recordReading(db, lesson, 1, 'uncle', true)).toThrow('synthetic failure');
+    expect(listAttempts(db)).toEqual([]);
+    db.exec('DROP TRIGGER fail_identity');
+    recordReading(db, lesson, 1, 'uncle', true);
+    expect(listAttempts(db)).toHaveLength(1);
+    db.exec('DELETE FROM attempts');
+    expect(db.prepare('SELECT * FROM reading_sessions').all()).toEqual([]);
+  } finally { db.close(); }
+});
+
+it('B11 ignores rereads and first correct answers but fills an unanswered help row once', () => {
+  const db = openDb(':memory:');
+  try {
+    for (const text of ['请再读一遍', 'cousin']) recordReading(db, lesson, 1, text);
+    expect(listAttempts(db)).toEqual([]);
+    recordReading(db, lesson, 1, '什么意思');
+    recordReading(db, lesson, 1, 'cousin');
+    recordReading(db, lesson, 1, 'uncle');
+    expect(listAttempts(db)).toMatchObject([{ student: 'cousin', right: true, err: 'help', failCount: 1 }]);
+  } finally { db.close(); }
+});
+
+it('B12 stores the calculator key when the supplied lesson answer disagrees', () => {
+  const db = openDb(':memory:');
+  const math = { id: 'math', ...parseLesson(JSON.stringify({ subject: 'math', questions: [{
+    sentence: '7 + 6 =', meaning: '七加六', prompt: '试试看？', answer: '12', check: { kind: 'arith', expr: '7+6' },
+  }] })) };
+  try {
+    recordReading(db, math, 1, '12', true);
+    recordReading(db, math, 1, '13', true);
+    expect(listAttempts(db)).toMatchObject([{ student: '12', correct: '13', right: false }]);
+  } finally { db.close(); }
+});
+
+it('B11 upgrades a legacy on-disk store and keeps its attempts and repeat counts', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tutor-legacy-'));
+  const path = join(dir, 'synthetic.sqlite');
+  let db = openDb(path);
+  try {
+    recordReading(db, lesson, 1, 'uncle', true);
+    // Emulate the previous schema, where the attempt exists without an alias table.
+    db.exec('DROP TABLE reading_sessions; UPDATE schema_version SET version=7');
+    db.close();
+    db = openDb(path);
+    expect(recordReading(db, lesson, 1, 'brother', true)).toBeNull();
+    recordReading(db, { ...lesson, id: 'new-photo' }, 1, 'brother', true);
+    expect(listAttempts(db)).toMatchObject([{ student: 'uncle', right: false, failCount: 2 }]);
+    db.close();
+    db = openDb(path);
+    recordReading(db, { ...lesson, id: 'new-photo' }, 1, 'brother', true);
+    expect(listAttempts(db)).toHaveLength(1);
+    expect(listAttempts(db)[0].failCount).toBe(2);
+  } finally { db.close(); rmSync(dir, { recursive: true, force: true }); }
 });

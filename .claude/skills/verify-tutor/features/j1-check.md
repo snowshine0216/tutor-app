@@ -42,3 +42,7 @@ Preconditions:
 - Changing `web/` needs a rebuild before driving: `npm run verify:e2e` builds; `launch.sh` builds; `QA_REUSE=1` does not.
 - The confirm step must come before marking (CLAUDE.md non-negotiable). A journey that clicks through without checking
   the `unsure` card misses the most important behaviour of this page.
+
+### Confirmation and stored calculator result (B12)
+
+`J1 B12 confirmation gates homework writes and the dashboard retains the calculator result` verifies that the unconfirmed photo changes no history. Confirmation stores the first written 12 for 7 + 6, with calculator answer 13. The dashboard retains one row after reload on desktop (1280 px) and phone (390 px).

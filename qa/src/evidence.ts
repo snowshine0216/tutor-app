@@ -73,11 +73,12 @@ const journeyProblem = (ac: Ac, rest: string, report: RunReport | undefined): st
   const [id, step = ''] = rest.split('::').map((x) => x.trim());
   if (!step) return `${ac.id}: name the step (journey: <J-id> :: <step> or video)`;
   if (!report) return null;
-  const j = (report.journeys ?? []).find((x) => x.title.startsWith(`${id} `));
-  if (!j) return `${ac.id}: journey ${id} did not run in this verify run`;
-  if (j.status !== 'passed') return `${ac.id}: journey ${id} did not pass in this verify run (${j.status})`;
-  if (step === 'video') return j.video ? null : `${ac.id}: journey ${id} has no video in this verify run`;
-  return j.steps.some((x) => x.name === step) ? null : `${ac.id}: journey ${id} has no step "${step}" in this verify run`;
+  const cases = (report.journeys ?? []).filter(x => x.title.startsWith(`${id} `));
+  if (!cases.length) return `${ac.id}: journey ${id} did not run in this verify run`;
+  const failed = cases.find(j => j.status !== 'passed');
+  if (failed) return `${ac.id}: journey ${id} did not pass in this verify run (${failed.status})`;
+  if (step === 'video') return cases.every(j => j.video) ? null : `${ac.id}: journey ${id} has no video in this verify run`;
+  return cases.some(j => j.steps.some(x => x.name === step)) ? null : `${ac.id}: journey ${id} has no step "${step}" in this verify run`;
 };
 
 // A captured log or a run's eval.json names its commit; it goes stale when a file of the task changes after it.

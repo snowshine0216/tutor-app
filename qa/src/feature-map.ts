@@ -29,9 +29,12 @@ const pendingEntry = (line: string) => {
 
 const stepsOf = (spec: string) => {
   const text = read(spec);
-  const pattern = /await step\(\s*page,\s*info,\s*(\d+),\s*['"]([^'"]+)['"]/g;
-  const steps = [...text.matchAll(pattern)].map(m => m[1] + ' ' + m[2]);
-  if (!steps.length || steps.length !== text.split('await step(').length - 1) {
+  const pattern = /await (step|viewportStep)\(\s*page,\s*info,\s*(\d+),\s*['"]([^'"]+)['"]/g;
+  const steps = [...text.matchAll(pattern)].flatMap(m => {
+    const label = m[2] + ' ' + m[3];
+    return m[1] === 'step' ? [label] : [label + '-1280', label + '-390'];
+  });
+  if (!steps.length || steps.length !== text.split('await step(').length - 1 + 2 * (text.split('await viewportStep(').length - 1)) {
     throw new Error('Could not read all Playwright steps in ' + spec);
   }
   return steps;
@@ -50,11 +53,13 @@ export const renderMap = () => {
     const text = read(guide);
     if (!text.startsWith('# ' + id + ' ')) throw new Error(guide + ' has the wrong journey ID');
     const path = 'qa/e2e/journeys/' + spec;
+    const cases = [...read(path).matchAll(/^test\('([^'\n]+)'/gm)].map(m => m[1]);
+    if (!cases.length || cases.some(name => !name.startsWith(id + ' '))) throw new Error('Invalid case titles in ' + path);
     const steps = stepsOf(path);
     const subFeatures = [...text.matchAll(/^- `(j\d+-[a-z0-9-]+)`/gm)].map(m => m[1]);
     const result = line.slice(link[0].length).split(' Routes:')[0].trim();
     const acIds = [...new Set(refs.filter(r => r.id === id).map(r => r.ac))];
-    return { id, title: link[2], result, subFeatures, routes: routes(line), guide, spec: path, steps, acIds };
+    return { id, title: link[2], result, subFeatures, routes: routes(line), guide, spec: path, cases, steps, acIds };
   });
   const pending = index.split('## Not driven yet\n')[1].split('\n').filter(s => s.startsWith('- '));
   const notDriven = pending.map(pendingEntry);

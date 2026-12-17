@@ -48,14 +48,15 @@ export const pairItems = <E extends Numbered, R extends Numbered>(expected: read
   const answered = expected.reduce<Pick>((acc, e, i) => {
     if (firstPass[i] !== undefined || !sameAnswer) return choose(acc, undefined);
     const taken = new Set([...acc.used, ...defined(firstPass)]);
-    return choose(acc, firstFree(readings.length, taken, (j) => sameGroup(i)(j) && sameAnswer(e, readings[j])));
+    return choose(acc, firstFree(readings.length, taken, (j) => sameGroup(i)(j) && readings[j] !== undefined && sameAnswer(e, readings[j])));
   }, { used: new Set(), at: [] });
   const reserved = new Set(defined([...firstPass, ...answered.at]));
   const picked = expected.reduce<Pick>((acc, _, i) => {
     const early = firstPass[i] ?? answered.at[i];
     if (early !== undefined) return choose(acc, early);
     const taken = new Set([...acc.used, ...reserved]);
-    const fallback = byNumber.get(eNumber[i]);
+    const number = eNumber[i];
+    const fallback = number === undefined ? undefined : byNumber.get(number);
     const exact = fallback !== undefined && !taken.has(fallback) ? fallback : undefined;
     return choose(acc, exact ?? (sameAnswer ? firstFree(readings.length, taken, sameGroup(i)) : undefined));
   }, { used: new Set(), at: [] });

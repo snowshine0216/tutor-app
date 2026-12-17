@@ -5,6 +5,11 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
+import { parse } from 'yaml';
+import { assessCorrections } from './correction-proof';
+import { parseLedger, LEDGER_FILE } from './checks/corrections';
+import { CHECKS } from './checks/index';
+import { caseGaps } from './proof-coverage';
 import { MAP_PATH } from './checks/coverage';
 import { featureIds, journeyGaps, journeysFrom } from './journeys';
 import { buildReport, exitCode, renderMarkdown, runDirName, type Step } from './report';
@@ -43,7 +48,12 @@ const freePort = () => new Promise<number>((resolve, reject) => {
 });
 const { QA_REUSE: _reuse, ...inherited } = process.env;
 const env = { ...inherited, QA_E2E_OUT: e2eDir, QA_PORT: String(await freePort()) };
-const ran = VERIFY_STEPS.map((s) => runStep(root, env, s));
+// A negative probe can stop after its designated step actually fails. A passing run always executes everything.
+const ran: Step[] = [];
+for (const s of VERIFY_STEPS) {
+  const caught = ran.some(r => r.name === process.env.QA_SEED_STEP && r.status === 'fail');
+  ran.push(caught ? { ...s, status: 'skip', durationMs: 0, output: 'Seed failure already observed' } : runStep(root, env, s));
+}
 // Sampled again after the steps: a step that rewrites a tracked file makes the run unfit as evidence (review #14).
 const dirty = dirtyBefore || git(root, ['status', '--porcelain']).length > 0;
 
@@ -51,9 +61,19 @@ const e2eJson = join(e2eDir, 'e2e.json');
 const journeys = existsSync(e2eJson) ? journeysFrom(JSON.parse(readFileSync(e2eJson, 'utf8')), dir) : [];
 // The e2e step passes only if every journey passed and every journey in the verification map ran (P2 review #2).
 const gaps = journeyGaps(journeys, featureIds(readFileSync(join(root, MAP_PATH), 'utf8')));
-const steps = ran.map((s): Step => (s.name === 'e2e' && gaps.length ? { ...s, status: 'fail', output: `${s.output}\njourney gaps:\n${gaps.join('\n')}` } : s));
-const report = buildReport({ sha, dirty, startedAt, steps, journeys });
 const tests = resultFiles.filter(existsSync).flatMap((f) => testRows(JSON.parse(readFileSync(f, 'utf8')), root));
+const read = (p: string) => readFileSync(join(root, p), 'utf8');
+const passed = ran.some(s => s.name === 'checks' && s.status === 'pass') ? CHECKS.map(c => c.id) : [];
+const proof = assessCorrections(parseLedger(read(LEDGER_FILE)), JSON.parse(read('qa/correction-cases.json')), tests, passed);
+writeFileSync(join(dir, 'corrections.json'), JSON.stringify(proof, null, 2));
+const problems = [...proof.problems, ...resultFiles.filter(f => !existsSync(f)).map(f => 'missing ' + f)];
+gaps.push(...caseGaps(parse(read('qa/feature-map.yaml')).journeys, journeys, p => existsSync(join(dir, p))));
+const steps = ran.map((s): Step => {
+  if (s.status === 'skip') return s;
+  const issues = s.name === 'e2e' ? gaps : s.name === 'test' ? problems : [];
+  return issues.length ? { ...s, status: 'fail', output: [s.output, ...issues].join('\n') } : s;
+});
+const report = buildReport({ sha, dirty, startedAt, steps, journeys });
 resultFiles.forEach((f) => rmSync(f, { force: true }));
 writeFileSync(join(dir, 'tests.json'), `${JSON.stringify(tests, null, 1)}\n`);
 writeFileSync(join(dir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);

@@ -56,4 +56,9 @@ export const MIGRATIONS: readonly string[] = [
      id TEXT PRIMARY KEY, name TEXT NOT NULL, prompt TEXT NOT NULL,
      subject TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL
    );`,
+  // 8: one reading occurrence per lesson/question, even when its mistake reuses an older row.
+  `CREATE TABLE IF NOT EXISTS reading_sessions (
+     id TEXT PRIMARY KEY,
+     attempt_id TEXT NOT NULL REFERENCES attempts(id) ON DELETE CASCADE
+   );`,
 ];

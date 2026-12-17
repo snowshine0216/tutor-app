@@ -1,11 +1,12 @@
 // Pure: may the agent merge this PR without the parent (QD10)? Low risk = proven, small, product-only, cleanly mergeable.
 // Merging is reversible (git revert) and does not reach the child until the parent pulls and restarts the app.
+import { hostedProblems, type HostedRun } from './hosted';
 import { EVAL_PATHS, HARNESS, type RunReport } from './evidence';
 
 export type PrFile = { path: string; additions: number; deletions: number };
 export type PrInfo = {
   number: number; state: string; baseRefName: string; headRefOid: string; isDraft: boolean;
-  mergeable: string; mergeStateStatus: string; checks: readonly { name: string; state: string }[]; files: readonly PrFile[];
+  hosted?: HostedRun; mergeable: string; mergeStateStatus: string; checks: readonly { name: string; state: string }[]; files: readonly PrFile[];
 };
 export type TaskResult = { task: string; ok: boolean; problems: readonly string[]; forParent: readonly string[]; signed: readonly string[] };
 export type MergeInput = { pr: PrInfo; headSha: string; treeClean: boolean; report: RunReport | undefined; tasks: readonly TaskResult[] };
@@ -15,6 +16,7 @@ const GH_FILE_LIMIT = 100;
 const GREEN = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED']);
 // The one-way doors of a merge: the gate itself, what the model is told, the calculator, the schema, dependencies.
 const PARENT_REVIEWS = (p: string) =>
+  p.startsWith('.github/') || p.startsWith('qa/') || p === 'docs/qa/corrections.md' ||
   HARNESS.some((h) => p.startsWith(h)) || p.startsWith('qa/evals/baselines/') || EVAL_PATHS.includes(p) ||
   p === 'shared/src/verify.ts' || p.startsWith('backend/src/store/') || /(^|\/)package(-lock)?\.json$/.test(p);
 
@@ -24,6 +26,7 @@ const prProblems = ({ pr }: MergeInput): string[] => [
   ...(pr.isDraft ? [`PR #${pr.number} is a draft`] : []),
   ...(pr.state === 'OPEN' && (pr.mergeable !== 'MERGEABLE' || pr.mergeStateStatus !== 'CLEAN')
     ? [`PR #${pr.number} is not cleanly mergeable (${pr.mergeable}, ${pr.mergeStateStatus}): update the branch`] : []),
+  ...hostedProblems(pr.hosted, pr.headRefOid, pr.number),
   ...pr.checks.filter((c) => !GREEN.has(c.state)).map((c) => `check ${c.name} is ${c.state}`),
 ];
 

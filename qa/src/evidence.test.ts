@@ -308,3 +308,21 @@ describe('T55 mutation gaps: the evidence gate, round 2', () => {
     expect(problems(withAcs(base({ read }), [ac('review', 'review: qa/evals/practice/rubric.md')]))).toEqual([]);
   });
 });
+
+it('T103 resolves a sibling step and rejects a failed sibling even if the first case passed', () => {
+  const first = { title: 'J1 one', status: 'passed', durationMs: 1, steps: [] };
+  const second = { ...first, title: 'J1 two', steps: [{ name: '2 phone', path: '2.png' }] };
+  const check = (status: string) => problems(withAcs(base({ report: { ...report, journeys: [first, { ...second, status }] } }),
+    [{ id: 'AC1', text: 'second case', kind: 'ui', evidence: ['journey: J1 :: 2 phone'] }]));
+  expect(check('passed')).toEqual([]);
+  expect(check('failed').join()).toContain('did not pass');
+});
+
+it('T103 requires a video from every sibling when video is promised', () => {
+  const first = { title: 'J1 first', status: 'passed', durationMs: 1, steps: [], video: '1.webm' };
+  const check = (video?: string) => problems(withAcs(base({ report: { ...report, journeys: [
+    first, { ...first, title: 'J1 second', video },
+  ] } }), [{ id: 'AC1', text: 'both videos', kind: 'ui', evidence: ['journey: J1 :: video'] }]));
+  expect(check().join()).toContain('has no video');
+  expect(check('2.webm')).toEqual([]);
+});

@@ -36,12 +36,15 @@ describe('seeduplexProvider', () => {
   });
   it('emits audio, text and usage; close waits for session.closed', async () => {
     const f = await fake();
+    const markers: number[] = [];
     const audio: Buffer[] = []; const usage: unknown[] = []; const texts: string[] = [];
     const s = await seeduplexProvider({ apiKey: 'k', url: f.url }).open({ ...opts, muted: true }, {
+      audioStarted: () => markers.push(audio.length),
       audio: (b) => audio.push(b), usage: (u) => usage.push(u), botText: (t, done) => { if (done) texts.push(t); },
     });
     s.say('你好呀');
     await sleep(60);
+    expect(markers).toEqual([0]);
     expect(Buffer.concat(audio).length).toBe(960);
     expect(texts).toEqual(['你好呀']);
     expect(usage).toEqual([{ inputText: 100, inputAudio: 20, cachedText: 0, cachedAudio: 0, outputText: 10, outputAudio: 50 }]);

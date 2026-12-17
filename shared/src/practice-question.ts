@@ -23,7 +23,7 @@ const comparisonAgrees = (left: string, right: string, answer: string, evaluate:
 
 export const displayedAnswerAgrees = (question: string, answer: string, evaluate: Evaluate): boolean =>
   [...normalize(question).matchAll(MATH)].every(([exercise]) => {
-    const [left, right] = exercise.split(/[=○]/);
+    const [left = '', right = ''] = exercise.split(/[=○]/);
     return exercise.includes('○') ? comparisonAgrees(left, right, answer, evaluate)
       : equationAgrees(left, right, answer, evaluate);
   });

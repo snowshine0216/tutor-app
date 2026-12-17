@@ -11,7 +11,7 @@ const unused = <T>(items: T[], indices: (number | null)[]) => items.filter((_, i
 const unscoredRows = <T extends Numbered>(columns: T[][], prefix: string): Row<T>[] => {
   const rows = columns.reduce<(Row<T> & { anchor: T })[]>((previous, items, i) => {
     const pairs = pairItems(previous.map((r) => r.anchor), items);
-    const aligned = previous.map((r, j) => ({ ...r, cells: [...r.cells, pairs[j].reading ?? null] }));
+    const aligned = previous.map((r, j) => ({ ...r, cells: [...r.cells, pairs[j]?.reading ?? null] }));
     const extra = items.flatMap((it, j) => {
       if (pairs.some((p) => p.at === j)) return [];
       const n = it.n ?? j + 1;
@@ -29,10 +29,10 @@ export const labRows = <T extends Numbered>(cols: readonly Column<T>[]): Row<T>[
   if (!label) return unscoredRows(items, '');
   const rows = label.items.map(({ key, n, part }, i) => ({
     key, n, part, cells: cols.map((col, j) => {
-      const at = col.score?.items[i].at;
-      return at == null ? null : items[j][at];
+      const at = col.score?.items[i]?.at;
+      return at == null ? null : items[j]?.[at] ?? null;
     }),
   }));
-  const extras = cols.map((c, j) => unused(items[j], c.score?.items.map((s) => s.at) ?? []));
+  const extras = cols.map((c, j) => unused(items[j] ?? [], c.score?.items.map((s) => s.at) ?? []));
   return [...rows, ...unscoredRows(extras, 'extra-')];
 };

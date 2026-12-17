@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { gradePhoto, regrade } from './grade';
+import { needsConfirm } from '@tutor/shared';
 import { fakeProvider } from './fake';
 import type { UsageRow } from '../usage/ledger';
 
@@ -157,4 +158,35 @@ it('R81 recognizes a calculation even when the English story is labeled English'
   const out = await gradePhoto(deps(fakeProvider([raw])), {image:photo,subject:'auto'});
   expect(out.subject).toBe('math');
   expect(out.items[0]).toMatchObject({translation,correct_answer:'6'});
+});
+
+describe('B13: malformed semantic grade controls', () => {
+  it('retries a structurally valid grade containing no readable question before accepting a checked control', async () => {
+    const provider = fakeProvider([reply([{ ...wrongVerdict, question: '   ' }]), reply([wrongVerdict])]);
+    const result = await gradePhoto(deps(provider), { image: photo, subject: 'math' });
+    expect(provider.calls).toHaveLength(2);
+    expect(result.items[0]).toMatchObject({ question: '8 + 5 =', correct_answer: '13', is_correct: false });
+  });
+  it('rejects a repeated grade with no readable question instead of publishing an empty incorrect answer', async () => {
+    const provider = fakeProvider([reply([{ ...wrongVerdict, question: '' }])]);
+    await expect(gradePhoto(deps(provider), { image: photo, subject: 'math' })).rejects.toMatchObject({ code: 'unreadable' });
+    expect(provider.calls).toHaveLength(2);
+  });
+});
+
+
+it('B13: uncertain arithmetic readings retain confirmation while calculator truth overrides the model', async () => {
+  const provider = fakeProvider([reply([{ ...wrongVerdict, read_confidence: 0.2 }])]);
+  const result = await gradePhoto(deps(provider), { image: photo, subject: 'math' });
+  expect(result.items[0]).toMatchObject({ correct_answer: '13', is_correct: false, read_confidence: 0.2 });
+  expect(needsConfirm(result.items[0])).toBe(true);
+});
+
+it('B13: a malformed cached question cannot bypass fresh-grade safety checks', async () => {
+  const { parseGrade } = await import('./parse');
+  const cached = parseGrade(reply([{ ...wrongVerdict, question: '' }]));
+  const provider = fakeProvider([]);
+  const cache = { get: () => cached, put: () => {}, stats: () => ({ entries: 1, hits: 1, bytes: 0 }), clear: () => 0 };
+  await expect(gradePhoto(deps(provider), { image: photo, subject: 'math', cache })).rejects.toMatchObject({ code: 'unreadable' });
+  expect(provider.calls).toHaveLength(0);
 });

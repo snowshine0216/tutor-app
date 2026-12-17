@@ -11,16 +11,16 @@ const same = (a: string, b: string) => (flat(a) !== '' && flat(a) === flat(b)) |
 
 const namesOf = (option: string): string[] => {
   const m = option.match(LABELLED);
-  return m ? [option, m[1] ?? m[2], m[3]] : [option];
+  return m ? [option, m[1] ?? m[2] ?? '', m[3] ?? ''] : [option];
 };
 
 /** An option without its label: "1. 始于足下" → 始于足下. */
-export const optionText = (option: string): string => option.match(LABELLED)?.[3].trim() || option.trim();
+export const optionText = (option: string): string => option.match(LABELLED)?.[3]?.trim() || option.trim();
 
 /** The option a text names (whole option, its label or its text without the label), or -1. */
 export const optionIndex = (text: string, options: readonly string[]): number => {
   const hits = options.flatMap((o, k) => (namesOf(o).some((x) => same(text, x)) ? [k] : []));
-  return hits.length === 1 ? hits[0] : -1;
+  return hits.length === 1 ? hits[0] ?? -1 : -1;
 };
 
 const partsOf = (token: string, options: readonly string[]): number[] => {
@@ -36,7 +36,10 @@ const keyIndex = (it: GradedItem, options: readonly string[]): { k: number; key:
   const direct = optionIndex(it.correct_answer, options);
   if (direct >= 0) return { k: direct, key: it.correct_answer };
   const inKey = pickedOptions(it.correct_answer, options);
-  return inKey.length === 1 ? { k: inKey[0], key: options[inKey[0]] } : null;
+  const [k] = inKey;
+  if (inKey.length !== 1 || k === undefined) return null;
+  const key = options[k];
+  return key === undefined ? null : { k, key };
 };
 
 const confirmFirst = (it: GradedItem, key: string): GradedItem =>
