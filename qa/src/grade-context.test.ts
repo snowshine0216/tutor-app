@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { prepareGradeContext } from './grade-context';
+import { VERIFY_STEPS } from './steps';
+
+const report = { sha: 'a'.repeat(40), dirty: false, ok: true, startedAt: '2026-12-17T00:00:00.000Z', steps: VERIFY_STEPS.map((s) => ({ ...s, status: 'pass' })), journeys: [] };
+const input = () => ({
+  task: 'T999', candidate: report.sha, builderId: 'builder', runId: 'test-run', policyDigest: 'b'.repeat(64),
+  evidenceBytes: 'task: T999\nacs:\n  - id: C1\n    kind: unit\n    text: proves behavior\n    evidence: ["test: qa/src/example.test.ts :: detects defect"]\n',
+  reportBytes: JSON.stringify(report), testsBytes: JSON.stringify([{ file: 'qa/src/example.test.ts', name: 'detects defect', status: 'passed' }]),
+  readArtifact: (path: string) => path === 'qa/src/example.test.ts' || path.startsWith('@run/') ? Buffer.from('test content') : undefined,
+});
+
+describe('grade request context', () => {
+  it('derives criterion identities and binds actual test artifact contents', () => {
+    const first = prepareGradeContext(input());
+    expect(first.criteria).toEqual(['C1']);
+    expect(prepareGradeContext({ ...input(), readArtifact: () => Buffer.from('tampered') }).evidenceDigest).not.toBe(first.evidenceDigest);
+  });
+  it.each([
+    { dirty: true }, { sha: 'c'.repeat(40) }, { ok: false }, { steps: report.steps.slice(1) },
+    { steps: [...report.steps, report.steps[0]] }, { steps: [{ ...report.steps[0], status: 'skip' }, ...report.steps.slice(1)] },
+  ])('rejects dirty, stale, partial or skipped reports %j', (change) => {
+    expect(() => prepareGradeContext({ ...input(), reportBytes: JSON.stringify({ ...report, ...change }) })).toThrow();
+  });
+  it('rejects missing or skipped results and missing artifacts', () => {
+    expect(() => prepareGradeContext({ ...input(), testsBytes: '[]' })).toThrow();
+    expect(() => prepareGradeContext({ ...input(), testsBytes: '[{"status":"skipped"}]' })).toThrow();
+    expect(() => prepareGradeContext({ ...input(), readArtifact: () => undefined })).toThrow();
+  });
+  it('rejects duplicate criterion IDs and wrong task', () => {
+    const i = input();
+    expect(() => prepareGradeContext({ ...i, evidenceBytes: i.evidenceBytes + i.evidenceBytes.split('acs:\n')[1] })).toThrow();
+    expect(() => prepareGradeContext({ ...i, task: 'T998' })).toThrow();
+  });
+  it('hashes report and execution results rather than their path alone', () => {
+    expect(prepareGradeContext({ ...input(), testsBytes: input().testsBytes + '\n' }).evidenceDigest).not.toBe(prepareGradeContext(input()).evidenceDigest);
+  });
+});
