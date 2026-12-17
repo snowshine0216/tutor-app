@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { consoleErrors, pickPhoto, step } from './steps';
-import { injectMic, MIC_LAUNCH } from './mic';
+import { injectMic, MIC_LAUNCH, sayLine } from './mic';
 
 test.use(MIC_LAUNCH);
 
@@ -146,4 +146,48 @@ test('J11 English math starts with translation only and photo connection failure
   await page.getByRole('button', {name:'重新识别'}).click();
   await expect(page.getByRole('alert')).toContainText('连不上服务器');
   await expect(page.getByRole('alert')).toHaveClass(/alert-banner/);
+});
+
+test('J11 B12 photo and direct voice preserve first misses in the dashboard on desktop and phone', async ({ page }, info) => {
+  await injectMic(page);
+  const rows = async () => (await (await page.request.get('/api/attempts?subject=english&result=wrong&size=100')).json()).rows
+    .filter((r: { question: string }) => r.question === 'Which one is a pet?');
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const before = (await rows())[0]?.failCount ?? 0;
+    await step(page, info, 8, 'first-answer-desktop-and-phone', async () => {
+      await page.goto('/read');
+      await pickPhoto(page, 'sheet-7.png');
+      await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
+      await page.getByRole('button', { name: '下一题', exact: true }).click();
+      await page.getByLabel('继续提问').fill('apple');
+      await page.getByRole('button', { name: '提问', exact: true }).click();
+      await expect.poll(async () => (await rows())[0]?.failCount).toBe(before + 1);
+      await page.getByLabel('继续提问').fill('cat');
+      await page.getByRole('button', { name: '提问', exact: true }).click();
+      await expect(page.getByText(/对啦！cat 是宠物/)).toBeVisible();
+      // Re-identification is a new occurrence; voice emits ASR only, without check_answer.
+      await page.getByRole('button', { name: '重新识别', exact: true }).click();
+      await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
+      await page.getByRole('button', { name: '下一题', exact: true }).click();
+      await page.getByRole('button', { name: '语音追问', exact: true }).click();
+      await expect(page.getByText('我在听，你说吧。')).toBeVisible();
+      await sayLine(page, 'thirteen.wav');
+      await expect.poll(async () => (await rows())[0]?.failCount).toBe(before + 2);
+      await sayLine(page, 'thirteen.wav');
+      await expect(page.getByText('Cat is a pet. Shall we try another one?', { exact: false })).toBeVisible();
+      await page.getByRole('button', { name: '结束语音', exact: true }).click();
+      expect(await rows()).toEqual([expect.objectContaining({ student: 'apple', right: false, failCount: before + 2 })]);
+      const knowledge = await (await page.request.get('/api/knowledge')).json();
+      expect(knowledge.entries.some((e: { topic: string }) => e.topic.includes('Which one is a pet'))).toBe(false);
+    });
+    await step(page, info, 9, 'dashboard-desktop-and-phone', async () => {
+      await page.goto('/parent/dashboard?subject=english&result=wrong');
+      const row = page.locator('.history .mist').filter({ hasText: 'Which one is a pet?' });
+      await expect(row).toHaveCount(1);
+      await expect(row).toContainText('她写的 apple');
+      await expect(row).toContainText(`错 ${before + 2} 次`);
+      await page.screenshot({ path: info.outputPath(`reading-dashboard-${width}.png`), fullPage: true });
+    });
+  }
 });

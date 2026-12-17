@@ -124,3 +124,17 @@ describe('R71 (J18): a stalled session', () => {
     expect(events).toEqual([`user:false:${STALL_LINE}`]);
   });
 });
+
+it('B12 reading transcripts arrive without check_answer tool calls', async () => {
+  const got: string[] = [];
+  const tools: unknown[] = [];
+  const session = await scriptedVoice().open({ instructions: '', voice: 'v', speed: 0,
+    tools: [{ name: 'check_answer', description: '', parameters: {} }] }, {
+    userText: text => got.push(text), toolCalls: calls => tools.push(...calls),
+  });
+  const loud = Buffer.alloc(32000); loud.fill(100);
+  for (let i = 0; i < 2; i++) { session.sendAudio(loud); session.sendAudio(Buffer.alloc(24000)); }
+  expect(got).toEqual(['apple', 'cat']);
+  expect(tools).toEqual([]);
+  await session.close();
+});

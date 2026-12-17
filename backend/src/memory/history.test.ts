@@ -54,3 +54,8 @@ describe('summarize with a filter (Q4: date and subject drive the KPIs)', () => 
     expect(r.total).toBe(0); // the 12-09 check was replaced by the 12-10 one, which is outside the range
   });
 });
+
+it('B12 exposes recurring mistakes and their counts to the dashboard', () => {
+  const row = a({ id: 'repeat', failCount: 3 });
+  expect(attemptHistory([row], {}, { page: 1, size: 20 }).rows[0]).toMatchObject({ failCount: 3 });
+});

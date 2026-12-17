@@ -98,7 +98,12 @@ export const scriptedVoice = (scripts: readonly Script[] = SCRIPTS): VoiceProvid
   id: 'doubao', model: 'fake-seeduplex',
   open: async (opts, on: Partial<VoiceEvents>): Promise<VoiceSession> => {
     const sheet = photoSheet(opts.instructions);
-    const pool = scripts.filter((x) => Boolean(x.afterPhoto) === Boolean(sheet));
+    // Reading journey: scripted final transcripts without any provider tool call.
+    const reading = opts.tools?.some(t => t.name === 'check_answer');
+    const pool: readonly Script[] = reading ? [{ name: 'reading-first-answer', minFirstMs: 0, turns: [
+      { child: 'apple', reply: () => 'Try again. Which one is a pet?' },
+      { child: 'cat', reply: () => 'Cat is a pet. Shall we try another one?' },
+    ] }] : scripts.filter((x) => Boolean(x.afterPhoto) === Boolean(sheet));
     const live: Live = { seg: SEG0, turn: 0, calls: 0 }; // I/O edge: one conversation's state
     const speak = (text: string) => setTimeout(() => {
       on.audio?.(Buffer.alloc(4800)); on.botText?.(text, true); on.audioDone?.(); on.usage?.(FAKE_USAGE);

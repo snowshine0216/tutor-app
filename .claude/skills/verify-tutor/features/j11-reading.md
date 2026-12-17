@@ -48,3 +48,9 @@ Run `npm run verify:e2e -- --grep 'J11 '` with the synthetic seed and injected m
 - The private worksheet eval runs separately. Keep family photos out of browser fixtures.
 
 Read buttons show 正在准备朗读… while audio is loading. Other read buttons wait with 请稍等… and a spinner. Typed questions show 正在处理，请稍等… and cannot be sent twice. Failed connections and unclear photos render evident `.alert-banner` warnings.
+
+### First-answer persistence (B11–B12)
+
+`J11 B12 photo and direct voice preserve first misses in the dashboard on desktop and phone` submits apple then cat to the same photo question. A new recognition repeats those answers through scripted final voice transcripts without a tool call. Desktop (1280 px) and phone (390 px) both show one dashboard row retaining apple, with exactly one additional failure per recognition. The question is absent from the knowledge store.
+
+The persistence boundary uses a pure typed reading decision and a transactional session alias. Synthetic SQLite tests reopen the file, replay the same occurrence, upgrade schema 7, and verify rollback and foreign-key cleanup. Correct answers after help retain the existing historical behavior; an explicit review click restores the row to the mistake list. Paid provider behavior remains untested by these offline scenarios.

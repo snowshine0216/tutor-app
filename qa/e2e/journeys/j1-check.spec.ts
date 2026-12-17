@@ -55,3 +55,36 @@ test('J1 child checks a math sheet: confirm the unsure reading, see the marks, h
 
   expect(errors).toEqual([]);
 });
+
+test('J1 B12 confirmation gates homework writes and the dashboard retains the calculator result', async ({ page }, info) => {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/check');
+    await pickPhoto(page, 'sheet-1.png');
+    await page.getByRole('button', { name: '开始检查', exact: true }).click();
+    await expect(page.getByRole('button', { name: '都对，开始批改' })).toBeVisible();
+    const before = (await (await page.request.get('/api/attempts?source=homework&size=100')).json()).rows;
+    await step(page, info, 6, 'unconfirmed-desktop-and-phone', async () => {
+      await expect(page.locator('.it.bad')).toHaveCount(0);
+      expect((await (await page.request.get('/api/attempts?source=homework&size=100')).json()).rows).toEqual(before);
+    });
+    const saving = page.waitForResponse(r => r.url().endsWith('/api/attempts') && r.request().method() === 'POST');
+    await page.getByRole('button', { name: '都对，开始批改', exact: true }).click();
+    expect((await saving).status()).toBe(200);
+    await expect(page.locator('.it.bad .calc-tag')).toBeVisible();
+    await step(page, info, 7, 'confirmed-dashboard-desktop-and-phone', async () => {
+      await page.getByRole('tab', { name: '家长', exact: true }).click();
+      const history = await (await page.request.get('/api/attempts?source=homework&size=100')).json();
+      expect(history.rows.filter((r: { question: string }) => r.question === '7 + 6 =')).toEqual([
+        expect.objectContaining({ student: '12', correct: '13', right: false }),
+      ]);
+      const row = page.locator('.history .mist').filter({ hasText: '7 + 6 =' });
+      await expect(row).toHaveCount(1);
+      await expect(row).toContainText('她写的 12');
+      await expect(row).toContainText('应该是 13');
+      await page.reload();
+      await expect(row).toHaveCount(1);
+      await page.screenshot({ path: info.outputPath(`homework-dashboard-${width}.png`), fullPage: true });
+    });
+  }
+});
