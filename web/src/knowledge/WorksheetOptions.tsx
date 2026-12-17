@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { Entry } from '@tutor/shared';
-import type { AttemptRow } from '../api';
+import { deleteCustomPrompt, getSavedPrompts, saveCustomPrompt, type AttemptRow, type SavedPrompt } from '../api';
 import { practiceForSelection } from '../dashboard/selection';
 import './worksheet-options.css';
 
@@ -24,6 +24,44 @@ export const WorksheetOptions = ({ entries = [], mistakes, close }: Props) => {
   const [difficulty, setDifficulty] = useState<Difficulty>('progressive');
   const [requirements, setRequirements] = useState('');
   const [options, setOptions] = useState(initial);
+  const [savedList, setSavedList] = useState<SavedPrompt[]>([]);
+  const [promptName, setPromptName] = useState('');
+  const [savingPrompt, setSavingPrompt] = useState(false);
+  const [promptStatus, setPromptStatus] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    getSavedPrompts().then(({ prompts }) => { if (active) setSavedList(prompts); }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
+  const handleSavePrompt = async () => {
+    const text = requirements.trim();
+    const name = promptName.trim() || text.slice(0, 16);
+    if (!text || savingPrompt) return;
+    setSavingPrompt(true);
+    setPromptStatus('');
+    try {
+      const saved = await saveCustomPrompt({ name, prompt: text, subject: source?.subject ?? '' });
+      setSavedList((prev) => [saved, ...prev.filter((p) => p.id !== saved.id)]);
+      setPromptName('');
+      setPromptStatus(`已保存常用要求“${saved.name}”`);
+    } catch {
+      setPromptStatus('保存失败，请检查网络连接后重试。');
+    } finally {
+      setSavingPrompt(false);
+    }
+  };
+
+  const handleDeletePrompt = async (id: string) => {
+    try {
+      await deleteCustomPrompt(id);
+      setSavedList((prev) => prev.filter((p) => p.id !== id));
+    } catch {
+      setPromptStatus('删除失败，请稍后重试。');
+    }
+  };
+
   const sameSubject = mistakes ? Boolean(source) : entries.length > 0 && entries.every(k => k.subject === entries[0].subject);
   const valid = sameSubject && count >= Math.max(1, entries.length) && count <= 50 && Number.isInteger(count);
   return <section className="worksheet-options" aria-label="生成练习单设置">
@@ -43,7 +81,23 @@ export const WorksheetOptions = ({ entries = [], mistakes, close }: Props) => {
       </div>
       <fieldset><legend>练习重点</legend>{(['usePitfalls', 'useMistakes', 'useMethods'] as const).map(key => <label key={key}><input type="checkbox" checked={options[key]} onChange={e => setOptions({ ...options, [key]: e.target.checked })} />{labels[key]}</label>)}</fieldset>
       <fieldset><legend>卷首内容</legend>{(['includeSummary', 'includeHints', 'includeExamples'] as const).map(key => <label key={key}><input type="checkbox" checked={options[key]} onChange={e => setOptions({ ...options, [key]: e.target.checked })} />{labels[key]}</label>)}</fieldset>
+      {savedList.length > 0 && <div className="saved-prompts" aria-label="已保存的出题要求">
+        <span className="saved-prompts-label">已保存的出题要求：</span>
+        <div className="saved-prompt-chips">
+          {savedList.map((p) => <span key={p.id} className="saved-prompt-chip">
+            <button type="button" className="btn sm" onClick={() => setRequirements(p.prompt)} title={p.prompt}>{p.name}</button>
+            <button type="button" className="btn sm danger-x" aria-label={`删除常用要求 ${p.name}`} onClick={() => void handleDeletePrompt(p.id)}>×</button>
+          </span>)}
+        </div>
+      </div>}
       <label className="worksheet-requirements">其他出题要求（可选）<textarea rows={4} maxLength={5000} value={requirements} onChange={e => setRequirements(e.target.value)} placeholder="例如：数字控制在20以内，最后三题增加难度。" /><small>{requirements.length} / 5000</small></label>
+      <div className="save-prompt-bar">
+        <input type="text" maxLength={80} value={promptName} onChange={e => setPromptName(e.target.value)} placeholder="起个名称保存此要求（可选）" aria-label="常用要求名称" />
+        <button type="button" className="btn sm" disabled={!requirements.trim() || savingPrompt} onClick={() => void handleSavePrompt()}>
+          {savingPrompt ? '正在保存…' : '保存自定义要求'}
+        </button>
+      </div>
+      {promptStatus && <p className="note" role="status">{promptStatus}</p>}
       {count > 50 && <p role="alert">每张练习单最多 50 道题。</p>}
       {!sameSubject && <p role="alert">请选择同一科目的知识点。</p>}
       {count < entries.length && <p role="alert">题目数至少等于知识点数。</p>}

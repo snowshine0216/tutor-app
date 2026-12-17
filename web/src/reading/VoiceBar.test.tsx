@@ -7,6 +7,7 @@ const chat = (phase: 'idle' | 'connecting' | 'live', notice = '') => ({ phase, n
 it('R75 (D70): a silent voice chat in 拍照读题 says so (the watchdog notice), like 聊一聊', () => {
   const html = renderToStaticMarkup(<VoiceBar chat={chat('live', '喵老师没听到，再说一次好吗？')} />);
   expect(html).toContain('喵老师没听到，再说一次好吗？');
+  expect(html).toContain('alert-banner');
   expect(html).toContain('结束语音');
   expect(renderToStaticMarkup(<VoiceBar chat={chat('live')} />)).toContain('我在听，你说吧。');
   expect(renderToStaticMarkup(<VoiceBar chat={chat('connecting')} />)).toContain('正在打开麦克风');

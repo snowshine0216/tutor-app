@@ -72,8 +72,8 @@ export const Talk = () => {
         <input type="checkbox" checked={chat.bargeIn} onChange={(e) => chat.setBargeIn(e.target.checked)} /> 老师说话时也可以打断
       </label>
       {chat.tools.sheet && <SheetView sheet={chat.tools.sheet} />}
-      {chat.error && <p className="bad" role="alert">{chat.error}</p>}
-      {status && <div className="status" role="status">{status}</div>}
+      {chat.error && <p className="alert-banner alert-error" role="alert">{chat.error}</p>}
+      {status && <div className={chat.notice || held?.state === 'failed' ? 'status alert-banner alert-warn' : 'status'} role="status">{status}</div>}
       {step.do === 'ask' && (
         <PhotoAsk onFile={(f) => void givePhoto(f)} cancel={() => answerTool(step.callId, { ok: false, reason: 'cancelled' })} />
       )}

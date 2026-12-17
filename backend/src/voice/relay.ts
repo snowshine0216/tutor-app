@@ -43,10 +43,18 @@ export type RelayDeps = {
   log?: VoiceLog; // R71 (D63): the server log; ids and codes only
   initialFocus?: number;
   focus?: (n: number) => void;
+  updateInstructions?: (n: number) => string;
   onFinal?: (text: string) => void;
+  fallbackDelayMs?: number;
   kit?: ToolKit; // D69: a 拍照读题 session's own tools (check_answer), used when there are no Talk tools
 };
-export type ToolKit = { guide?: (text: string, focus?: number) => string | undefined; specs: readonly ToolSpec[]; run: (calls: readonly ToolCall[]) => Promise<ToolOutput[]> };
+export type ToolKit = {
+  guide?: (text: string, focus?: number) => string | undefined;
+  autoAdvance?: (text: string, focus?: number, lastBotText?: string) => { nextN: number; speak: string } | undefined;
+  directAnswer?: (text: string, focus?: number) => string | undefined;
+  specs: readonly ToolSpec[];
+  run: (calls: readonly ToolCall[]) => Promise<ToolOutput[]>;
+};
 export type Relay = { onBinary: (b: Buffer) => void; onText: (t: string) => void; onClose: () => Promise<void> };
 
 type Pending = Map<string, (result: unknown) => void>;
@@ -87,6 +95,10 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
   let closed = false;
   let focus = d.initialFocus;
   let heard = ''; // her last finished sentence (F7)
+  let botBuf = '';
+  let lastBotText = '';
+  let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+  const cancelFallback = () => { if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = undefined; } };
   const pending: Pending = new Map();
   const tools = d.tools && makeTools({
     ...d.tools, askBrowser: browserAsker(pending, d.toolTimeoutMs ?? TOOL_TIMEOUT_MS), show: (m) => socket.sendJson(m), heard: () => heard,
@@ -109,15 +121,50 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
   }));
 
   const respond = (text: string) => {
+    cancelFallback();
     heard = text;
     d.onFinal?.(text);
+    const activeKit = tools ? undefined : runner;
+    const adv = activeKit?.autoAdvance?.(text, focus, lastBotText);
+    if (adv && session) {
+      focus = adv.nextN;
+      d.focus?.(adv.nextN);
+      if (d.updateInstructions) session.updateInstructions?.(d.updateInstructions(adv.nextN));
+      socket.sendJson({ type: 'show', view: 'nextQuestion', n: adv.nextN });
+      const line = spokenNumbers(adv.speak);
+      session.interrupt();
+      lastBotText = line;
+      botBuf = '';
+      socket.sendJson({ type: 'botText', text: line, done: true });
+      speech.start(() => session?.say(line));
+      return true;
+    }
     const line = (tools ?? runner)?.guide?.(text, focus);
-    if (!line || !session) return false;
-    // Cancel the open-ended answer. Direct speech emits audio without a tutor transcript.
-    session.interrupt();
-    socket.sendJson({ type: 'botText', text: line, done: true });
-    speech.start(() => session?.say(line));
-    return true;
+    if (line && session) {
+      // Cancel the open-ended answer. Direct speech emits audio without a tutor transcript.
+      session.interrupt();
+      lastBotText = line;
+      botBuf = '';
+      socket.sendJson({ type: 'botText', text: line, done: true });
+      speech.start(() => session?.say(line));
+      return true;
+    }
+    // If the child directly said a bare option/answer (e.g. "Yes, I am") and the voice model stays silent, respond automatically.
+    if (activeKit?.directAnswer && session) {
+      const capturedFocus = focus;
+      fallbackTimer = setTimeout(() => {
+        fallbackTimer = undefined;
+        if (closed || !session) return;
+        const reply = activeKit.directAnswer?.(text, capturedFocus);
+        if (!reply) return;
+        const spoken = spokenNumbers(reply);
+        lastBotText = spoken;
+        botBuf = '';
+        socket.sendJson({ type: 'botText', text: spoken, done: true });
+        speech.start(() => session?.say(spoken));
+      }, d.fallbackDelayMs ?? 2500);
+    }
+    return false;
   };
 
   const listeners = (g: number, sid: () => string | undefined): Partial<VoiceEvents> => {
@@ -128,7 +175,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     return {
       audio: (pcm) => {
         if (!live()) return;
-        if (pcm.length) speech.cancel();
+        if (pcm.length) { speech.cancel(); cancelFallback(); }
         socket.sendBinary(pcm);
       },
       userText: (text, final) => {
@@ -138,10 +185,17 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
         socket.sendJson({ type: 'userText', text, final });
         if (final) controlled = respond(text);
       },
-      botText: (text, done) => { if (!controlled) json({ type: 'botText', text, done }); },
-      speechStarted: () => json({ type: 'speechStarted' }),
+      asrFailed: () => json({ type: 'warning', code: 'asr_failed', message: '没有听清你说的话，请靠近麦克风再说一次。' }),
+      botText: (text, done) => {
+        if (controlled) return;
+        cancelFallback();
+        if (done) { lastBotText = text || botBuf; botBuf = ''; }
+        else { botBuf += text; lastBotText = botBuf; }
+        json({ type: 'botText', text, done });
+      },
+      speechStarted: () => { cancelFallback(); json({ type: 'speechStarted' }); },
       audioDone: () => json({ type: 'audioDone' }),
-      toolCalls: (calls) => { if (live() && !controlled) onToolCalls(calls, g); },
+      toolCalls: (calls) => { if (live() && !controlled) { cancelFallback(); onToolCalls(calls, g); } },
       usage: (u) => d.record(voiceRow(u, { model: d.provider.model, purpose: 'voice', ref: sid(), now: d.now() })), // every session is billed
       error: (message) => json({ type: 'error', message }),
       closed: () => json({ type: 'closed' }),
@@ -200,12 +254,17 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     onBinary: (b) => session?.sendAudio(b),
     onText: (t) => {
       const m = parseClientMessage(t);
-      if (m && ['interrupt', 'close', 'say', 'focus'].includes(m.type)) speech.cancel();
-      if (m?.type === 'focus') { focus = m.n; d.focus?.(m.n); }
+      if (m && ['interrupt', 'close', 'say', 'focus'].includes(m.type)) { speech.cancel(); cancelFallback(); }
+      if (m?.type === 'focus') {
+        focus = m.n;
+        d.focus?.(m.n);
+        if (d.updateInstructions) session?.updateInstructions?.(d.updateInstructions(m.n));
+      }
       else if (m?.type === 'sheet') void newPhoto(m.reply);
       else if (m && session) apply(session, m, pending);
     },
     onClose: async () => {
+      cancelFallback();
       speech.cancel();
       closed = true;
       d.log?.('voice session ended', { sessionId: session?.sessionId() });

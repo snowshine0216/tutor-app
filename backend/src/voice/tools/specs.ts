@@ -47,7 +47,7 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
   },
 ];
 
-const MAKE_VIDEO: ToolSpec = {
+export const MAKE_VIDEO: ToolSpec = {
   name: 'make_video',
   description: '她或家长说想看一个小视频、小动画演示时调用（每个约 ¥1.50，5 秒）。只在被要求时调用，不要主动做。视频要等几分钟，会出现在屏幕上。',
   parameters: obj({ topic: { type: 'string', description: '要演示的内容，一两句话，例如“用积木把 8 和 5 凑成 10 再加 3”。不要写答案。' } }, ['topic']),

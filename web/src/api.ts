@@ -101,7 +101,7 @@ export type Page<T> = { rows: T[]; total: number; page: number; size: number };
 export type AttemptRow = {
   links?: Entry[]; suggestions?: Pick<Entry, 'id' | 'topic'>[];
   id: string; ts: number; day: string; source: 'homework' | 'practice'; subject: SheetSubject; skill: string;
-  question: string; student: string; correct: string; right: boolean; err: string;
+  question: string; student: string; correct: string; right: boolean; err: string; failCount?: number;
 };
 export const getAttempts = (q: Readonly<Record<string, string>>) => call<Page<AttemptRow>>(`/api/attempts${qs(q)}`);
 export const getCalls = (q: Readonly<Record<string, string>>) => call<Page<TraceRow>>(`/api/usage/calls${qs(q)}`);
@@ -131,6 +131,13 @@ export const getKnowledge = (query: Readonly<Record<string, string>> = {}) =>
 export const setKnowledgeLink = (attemptId: string, knowledgeId: number, linked: boolean) =>
   post('/api/knowledge/link', { attemptId, knowledgeId, linked });
 export const saveKnowledge = (entry: Knowledge, suggested = false) => post<Entry>('/api/knowledge', { ...entry, suggested });
+export type ReadingMistake = { saved: true; updated: boolean; failCount: number; n: number; question: string };
 export const readPhoto = (photo: import('./photo').Photo, focus: string) =>
   post<Lesson>('/api/read', { image: photo.base64, mime: photo.mime, focus });
-export const askReading = (id: string, question: string, n?: number) => post<{ reply: string }>('/api/read/ask', { id, question, n }); // n: the question on screen (D69)
+export const askReading = (id: string, question: string, n?: number) => post<{ reply: string; mistake?: ReadingMistake }>('/api/read/ask', { id, question, n }); // n: the question on screen (D69)
+
+export type SavedPrompt = { id: string; name: string; prompt: string; subject: SheetSubject | ''; updated: number };
+export const getSavedPrompts = () => call<{ prompts: SavedPrompt[] }>('/api/prompts');
+export const saveCustomPrompt = (b: { id?: string; name: string; prompt: string; subject?: SheetSubject | '' }) =>
+  post<SavedPrompt>('/api/prompts', b);
+export const deleteCustomPrompt = (id: string) => call<{ deleted: true }>(`/api/prompts/${encodeURIComponent(id)}`, { method: 'DELETE' });

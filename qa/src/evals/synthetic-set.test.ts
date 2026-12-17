@@ -60,6 +60,13 @@ describe('the synthetic grading set', () => {
     expect(lines.filter((it) => it.mark === 'right').length).toBeGreaterThan(0);
     expect(lines.filter((it) => it.mark === 'wrong').length).toBeGreaterThan(0);
   });
+
+  it('includes a 6-question printed worksheet with 2 knowledge boxes and options (s18 regression look-alike)', () => {
+    const sheet = truths().find((t) => t.case === 's18-printed-practice-6q') as Truth;
+    expect(sheet.notes?.length).toBe(2);
+    expect(sheet.items).toHaveLength(6);
+    expect(sheet.items.every((it) => (it.options ?? []).length === 3)).toBe(true);
+  });
 });
 
 describe('make-set.py', () => {

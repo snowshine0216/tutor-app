@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { getVideo, pendingVideo, startVideo, videoAvailable, videoMessage, type VideoAvailability, type VideoTask } from './video';
 import './video.css';
 
-type Props = { topic: string; started?: VideoTask; initialAvailability?: VideoAvailability };
+type Props = { topic: string; started?: VideoTask; initialAvailability?: VideoAvailability; enabledOverride?: boolean };
 
 // B2: the priced button exists only while the parent's 视频小演示 toggle is on; a clip the voice tutor started is always shown.
-export const VideoHelp = ({ topic, started, initialAvailability }: Props) => {
+export const VideoHelp = ({ topic, started, initialAvailability, enabledOverride }: Props) => {
   const [availability, setAvailability] = useState<VideoAvailability | null>(initialAvailability ?? null);
   const [task, setTask] = useState<VideoTask | null>(started ?? null);
   const [busy, setBusy] = useState(false);
@@ -39,7 +39,8 @@ export const VideoHelp = ({ topic, started, initialAvailability }: Props) => {
     catch (e) { if (mine === generation.current) setError((e as Error).message); }
     finally { if (mine === generation.current) setBusy(false); }
   };
-  if (!task && !availability?.enabled) return null;
+  const enabled = enabledOverride ?? availability?.enabled ?? false;
+  if (!task && !enabled) return null;
   return (
     <aside className="video-help" aria-label="可选的小演示">
       {!started && <button className="btn sm" disabled={!topic.trim() || !availability?.available || busy || Boolean(task && pendingVideo(task))}

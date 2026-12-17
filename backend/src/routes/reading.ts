@@ -21,7 +21,7 @@ export const readingRoutes = (app: FastifyInstance, deps: AppDeps) => {
       const context = teachingContext(deps.db, undefined, focus);
       const lesson = await readLesson(brainDeps(deps, 'grading'), { base64: image, mime }, focus, context);
       if (conversations.size >= 32) conversations.delete(conversations.keys().next().value!);
-      conversations.set(lesson.id, { lesson, turns: [] });
+      conversations.set(lesson.id, { lesson, turns: [], recorded: new Map() });
       return publicLesson(lesson); // D66: the answer key stays on the server
     } catch (e) { return unavailable(reply, e); }
   });
@@ -29,19 +29,19 @@ export const readingRoutes = (app: FastifyInstance, deps: AppDeps) => {
     const { id, n } = followup.pick({ id: true, n: true }).required().parse(req.body);
     const page = conversations.get(id);
     if (!page?.lesson.questions.some(q => q.n === n)) return reply.code(404).send({ code: 'expired' });
-    recordReading(deps.db, page.lesson, n);
-    return { saved: true };
+    const mistake = recordReading(deps.db, page.lesson, n, undefined, false, new Date(), page.recorded);
+    return { saved: true, ...(mistake ? { mistake } : {}) };
   });
   app.post('/api/read/ask', async (req, reply) => {
     try {
       const { id, question, n } = followup.parse(req.body);
       const context = conversations.get(id);
       if (!context) return reply.code(404).send({ code: 'expired' });
-      recordReading(deps.db, context.lesson, n, question);
+      const mistake = recordReading(deps.db, context.lesson, n, question, false, new Date(), context.recorded);
       const knowledge = teachingContext(deps.db, context.lesson.subject, questionAt(context.lesson, n).sentence + question);
       const result = await askLesson(brainDeps(deps, 'grading'), context, question, knowledge, n);
       conversations.set(id, { ...context, turns: [...context.turns.slice(-5), { n: questionAt(context.lesson, n).n, question, ...result }] });
-      return result;
+      return { ...result, ...(mistake ? { mistake } : {}) };
     } catch (e) { return unavailable(reply, e); }
   });
   return (id: string) => conversations.get(id);

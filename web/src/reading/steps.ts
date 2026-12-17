@@ -1,11 +1,10 @@
 // The read-along order (pure): the page's knowledge boxes first, like a teacher (F4, D48); then for every question on the
-// photo (D67): the question with its options, its key words, the whole sentence. q is the question's index in the lesson.
+// photo (D67): the question with its options, then the whole sentence meaning. q is the question's index in the lesson.
 import type { Lesson, LessonQuestion } from '@tutor/shared';
 
 export type ReadStep =
   | { kind: 'point'; text: string; explain: string }
   | { kind: 'question'; q: number }
-  | { kind: 'word'; q: number; word: string; meaning: string }
   | { kind: 'meaning'; q: number };
 
 // D71: the paper's number ("3", "2(2)"); n is only the position.
@@ -32,7 +31,6 @@ export const readSteps = (l: Lesson, order: readonly number[] = l.questions.map(
   ...(l.subject === 'math' ? [] : l.points ?? []).map((p) => ({ kind: 'point' as const, ...p })),
   ...order.flatMap((q): ReadStep[] => translated(l.questions[q], l.subject) ? [{ kind: 'question', q }] : [
     { kind: 'question', q },
-    ...l.questions[q].keywords.map((k) => ({ kind: 'word' as const, q, ...k })),
     { kind: 'meaning', q },
   ]),
 ];

@@ -36,9 +36,9 @@ describe('parseLesson (D66: every question on the photo)', () => {
     const l = parseLesson(reply({ questions: [q(1, { answer: '长'.repeat(300) }), q(2, { answer: { x: 1 } })] }));
     expect(l.questions.map((x) => x.answer)).toEqual(['', '']);
   });
-  it('a truncated question or an English page with no key words is unreadable (the call retries)', () => {
+  it('a truncated question or an empty page is unreadable (the call retries); English no longer requires keywords', () => {
     expect(() => parseLesson(reply({ questions: [q(1), q(2, { prompt: '你觉得它大概是' })] }))).toThrow();
-    expect(() => parseLesson(reply({ questions: [q(1, { keywords: [] })] }))).toThrow();
+    expect(parseLesson(reply({ questions: [q(1, { keywords: [] })] })).questions).toHaveLength(1);
     expect(() => parseLesson(reply({ questions: [] }))).toThrow();
   });
 });
@@ -107,22 +107,31 @@ describe('readPrompt (D66)', () => {
     expect(p).toContain('"label":"1"');
     expect(p).toContain('最多15道');
   });
+  it('scans the full page top to bottom and omits keywords from the schema', () => {
+    const p = readPrompt('', '');
+    expect(p).toContain('从上到下扫描整张照片');
+    expect(p).toContain('不能只读前两道就停');
+    expect(p).not.toContain('"keywords"');
+  });
 });
 
-describe('verdictRule (D69: how to explain a checked answer)', () => {
+describe('verdictRule (D69: concise <=2-sentence interactive explanations)', () => {
   const options = ['sister', 'grandfather', 'uncle'];
-  it('right: praise and say why it fits', () => {
+  it('right: praise and say why it fits in <=2 short sentences', () => {
     const r = verdictRule({ answer: 'grandfather', right: true, correct: 'grandfather' }, options, false);
     expect(r).toMatch(/答对了[^\n]*为什么/);
+    expect(r).toContain('不超过两句');
     expect(r).not.toContain('每个选项');
   });
-  it('wrong: why hers does not fit, why the right one does, then every option', () => {
+  it('wrong: explains one short point (<=2 sentences) and checks understanding before remaining options', () => {
     const r = verdictRule({ answer: 'uncle', right: false, correct: 'grandfather' }, options, false);
     expect(r).toMatch(/“uncle”[^\n]*不对[^\n]*“grandfather”[^\n]*对/);
-    expect(r).toMatch(/每个选项[^\n]*sister \/ grandfather \/ uncle/);
+    expect(r).toContain('最多说两句短句');
+    expect(r).toMatch(/每个选项[^\n]*sister \/ grandfather \/ uncle[^\n]*逐个讲/);
   });
-  it('an English question is explained in simple English, Chinese only when she does not understand', () => {
-    expect(verdictRule({ answer: 'uncle', right: false, correct: 'grandfather' }, options, true)).toMatch(/简单的英语[^\n]*听不懂[^\n]*中文/);
+  it('an English question is explained in simple English, one point at a time, asking Do you understand?', () => {
+    const r = verdictRule({ answer: 'uncle', right: false, correct: 'grandfather' }, options, true);
+    expect(r).toMatch(/简单的英语[^\n]*Do you understand\?[^\n]*听不懂[^\n]*中文/);
   });
 });
 

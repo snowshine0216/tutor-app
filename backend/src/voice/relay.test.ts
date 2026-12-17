@@ -297,3 +297,43 @@ it('R84 discards late model captions and tools after a controlled turn, then res
   expect(b.json.some(x=>x.type==='tool')).toBe(false);
   await r.onClose();
 });
+
+it('falls back to directAnswer when the child gives a bare option answer and the voice model stays silent', async () => {
+  const f = fakeVoice({ silent: true });
+  const b = browser();
+  const r = await startRelay({
+    socket: b.socket, provider: f.provider, settings, record: () => {}, now: () => new Date(),
+    fallbackDelayMs: 20,
+    kit: {
+      specs: [], run: async () => [],
+      directAnswer: (text) => (text === 'Yes, I am' ? 'Not quite, "Yes, I am" does not fit. Do you understand?' : undefined),
+    },
+  });
+  f.emit().userText?.('Yes, I am', true);
+  await sleep(40);
+  expect(b.json).toContainEqual({ type: 'botText', text: 'Not quite, "Yes, I am" does not fit. Do you understand?', done: true });
+  expect(f.said).toContain('Not quite, "Yes, I am" does not fit. Do you understand?');
+  await r.onClose();
+});
+
+it('auto-advances to the next question on Yes after Shall we do the next one and sends warning on asrFailed', async () => {
+  const f = fakeVoice({ silent: true });
+  const b = browser();
+  const r = await startRelay({
+    socket: b.socket, provider: f.provider, settings, record: () => {}, now: () => new Date(),
+    initialFocus: 1,
+    kit: {
+      specs: [], run: async () => [],
+      autoAdvance: (text, focus, lastBot) => (focus === 1 && /next one/i.test(lastBot ?? '') && /^yes$/i.test(text)
+        ? { nextN: 2, speak: 'Question 2. My aunt lives in Canada.' }
+        : undefined),
+    },
+  });
+  f.emit().asrFailed?.();
+  expect(b.json).toContainEqual(expect.objectContaining({ type: 'warning', code: 'asr_failed' }));
+  f.emit().botText?.('Great job! Shall we do the next one?', true);
+  f.emit().userText?.('Yes', true);
+  expect(b.json).toContainEqual({ type: 'show', view: 'nextQuestion', n: 2 });
+  expect(f.said).toContain('Question two. My aunt lives in Canada.');
+  await r.onClose();
+});

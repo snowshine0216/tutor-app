@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Turn } from '@tutor/shared';
-import { askReading, ApiError } from '../api';
+import { askReading, ApiError, type ReadingMistake } from '../api';
 import type { useVoiceChat } from '../talk/useVoiceChat';
 import { VoiceBar } from './VoiceBar';
 import { useTutor } from '../tutor';
@@ -17,7 +17,9 @@ const SaveWord = ({ text }: { text: string }) => {
 };
 
 // D70: the voice chat belongs to ReadAlong, so 下一题 can hand the next question to the voice tutor.
-export const FollowUp = ({ id, n, chat }: { id: string; n?: number; chat: ReturnType<typeof useVoiceChat> }) => {
+export const FollowUp = ({ id, n, chat, onMistake }: {
+  id: string; n?: number; chat: ReturnType<typeof useVoiceChat>; onMistake?: (m: ReadingMistake) => void;
+}) => {
   const tutor = useTutor();
   const [question, type] = useState('');
   const [history, append] = useState<Turn[]>([]);
@@ -29,19 +31,22 @@ export const FollowUp = ({ id, n, chat }: { id: string; n?: number; chat: Return
     submitting.current = true;
     wait(true); fail('');
     try {
-      const { reply } = await askReading(id, question, n);
+      const { reply, mistake } = await askReading(id, question, n);
+      if (mistake) onMistake?.(mistake);
       append(h => [...h.slice(-5), { question, reply }]);
       type('');
     } catch (e) {
-      fail(e instanceof ApiError && e.status === 404 ? '请用原照片重新识别，再问一次。' : '连接失败，问题没有发送成功。请检查网络后重试。');
+      fail(e instanceof ApiError && e.status === 404 ? '请用原照片重新识别，再问一次。' : '连接服务器失败，问题没有发送成功。请检查网络后重试。');
     } finally { submitting.current = false; wait(false); }
   };
   const start = () => {
     readAloud('', 'zh', 'browser', () => {}, () => {});
     chat.start();
   };
+  const talking = chat.phase !== 'idle';
   return <section className="follow-up">
     <h3>轮到你啦</h3>
+    {(error || chat.error) && <p className="alert-banner alert-error" role="alert">{error || chat.error}</p>}
     <div aria-live="polite">
       {history.map(({ question, reply }, i) => <div key={i}>
         <p><b>我</b>　{question}</p>
@@ -51,11 +56,13 @@ export const FollowUp = ({ id, n, chat }: { id: string; n?: number; chat: Return
       {chat.captions.lines.map((l, i) => <div key={i}><b>{l.who === 'child' ? '我' : tutor.tutorName}</b>　{l.text}
         {l.who === 'child' && !l.open && <SaveWord key={l.text} text={l.text} />}</div>)}
     </div>
-    {chat.phase === 'idle' ? <form className="row" onSubmit={e => { e.preventDefault(); void ask(); }}>
+    {!talking ? <form className="row" onSubmit={e => { e.preventDefault(); void ask(); }}>
       <input value={question} disabled={busy} maxLength={300} aria-label="继续提问" placeholder="还有哪里不明白？" onChange={e => type(e.target.value)} />
-      <button className="btn pri" aria-busy={busy} disabled={busy || !question.trim()}>{busy && <span className="spinner" aria-hidden="true" />}{busy ? '正在处理，请稍等…' : '提问'}</button>
-      <button className="btn" type="button" disabled={busy} onClick={start}>语音追问</button>
-    </form> : <VoiceBar chat={chat} />}
-    {(error || chat.error) && <p className="bad" role="alert">{error || chat.error}</p>}
+      <button className="btn" aria-busy={busy} disabled={busy || !question.trim()}>{busy && <span className="spinner" aria-hidden="true" />}{busy ? '正在处理，请稍等…' : '提问'}</button>
+      <button className="btn pri voice-cta" type="button" disabled={busy} onClick={start}>语音追问</button>
+    </form> : <div className="voice-active-box">
+      <button className="btn pri voice-cta" type="button" disabled aria-disabled="true">语音追问</button>
+      <VoiceBar chat={chat} />
+    </div>}
   </section>;
 };

@@ -25,6 +25,12 @@ test('J12 select a specific mistake by variant and generate six printable questi
     await expect(page.getByRole('button', { name: '用选中的错题出练习' })).toBeEnabled();
     await page.getByRole('button', { name: '用选中的错题出练习' }).click();
     await page.getByLabel('其他出题要求').fill('数字在20以内');
+    await page.getByLabel('常用要求名称').fill('20以内');
+    await page.getByRole('button', { name: '保存自定义要求' }).click();
+    await expect(page.getByText('已保存常用要求“20以内”')).toBeVisible();
+    await page.getByLabel('其他出题要求').fill('');
+    await page.getByRole('button', { name: '20以内', exact: true }).click();
+    await expect(page.getByLabel('其他出题要求')).toHaveValue('数字在20以内');
     expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(390);
   });
   await step(page, info, 3, 'worksheet', async () => {
@@ -51,6 +57,12 @@ test('J12 customize eleven selected mistakes on desktop', async ({ page }, info)
     await expect(page.getByLabel('题目数量')).toHaveValue('11');
     await page.getByLabel('难度').selectOption('basic');
     await page.getByLabel('参考孩子以前的错题').uncheck();
+    // Saved prompt persists across visits and can be removed cleanly
+    const delBtn = page.getByRole('button', { name: '删除常用要求 20以内' });
+    if (await delBtn.count()) {
+      await delBtn.click();
+      await expect(delBtn).toHaveCount(0);
+    }
   });
   await step(page, info, 2, 'eleven-printed', async () => {
     const making = page.waitForRequest(r => r.url().endsWith('/api/practice'));

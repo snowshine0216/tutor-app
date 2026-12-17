@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { readingJobs, scripted } from './reading-jobs';
-import { checkVoice, checkPassage, checkTurns, script, story, choices, translation } from './reading-checks';
+import { checkConciseExplanation, checkVoice, checkPassage, checkTurns, checkWorksheetRead, script, story, choices, translation, worksheetTruth } from './reading-checks';
 
 it('requires the opening, middle, blank and ordered choices in both photo modes', () => {
   expect(checkPassage(story, choices)).toEqual([]);
@@ -27,13 +27,25 @@ it('rejects premature hints, solution leaks, repetitions, skipped turns and miss
   expect(checkTurns(script.slice(1))).toContain('turn-order');
 });
 
-it('passes both photos through production paths and stages both hints without extra model calls', async () => {
+it('passes all photos through production paths, stages both hints, and checks 6q worksheet + concise explanation', async () => {
   const provider = scripted();
   const result = await readingJobs({ provider, now: () => new Date(), record: () => {}, effort:'low' });
-  expect(result.failures).toEqual({ reading:[],talk:[],math:[] });
-  expect(provider.calls).toHaveLength(4);
+  expect(result.failures).toEqual({ reading:[],talk:[],math:[],worksheet:[],explanation:[] });
+  expect(provider.calls).toHaveLength(6);
   expect(result.turns[3].reply).toContain('画');
   expect(result.turns[4].reply).toContain('划掉');
+});
+
+it('catches a 2-question regression on the 6-question printed worksheet and flags explanations over 2 sentences', () => {
+  const partial = {
+    points: worksheetTruth.notes.map(text => ({ text })),
+    questions: worksheetTruth.items.slice(0, 2).map(it => ({ label: String(it.n), sentence: it.question, options: it.options, answer: it.answer })),
+  };
+  expect(checkWorksheetRead(partial)).toContain('missing-questions(2/6)');
+  expect(checkWorksheetRead(partial)).toContain('q3-missing');
+  expect(checkConciseExplanation("Grandpa is a 'he', so 'No, he isn't.' fits. Do you understand?", { english: true })).toEqual([]);
+  expect(checkConciseExplanation("Sentence one. Sentence two. Sentence three?", { english: true })).toContain('over-2-sentences');
+  expect(checkConciseExplanation("Grandpa is a he.", { english: true })).toContain('missing-question');
 });
 
 it('scores actual spoken content independently of correct tool inputs', () => {

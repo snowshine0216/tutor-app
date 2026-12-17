@@ -15,6 +15,11 @@
 .read-step .row,.choices-read .row,.follow-up .row{margin-top:12px}
 .choices-read summary{padding:12px 0;cursor:pointer;font-weight:700}
 .follow-up input{flex:1 1 180px}
+.read-toggles{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.toggle-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:2px solid var(--line);border-radius:999px;background:var(--paper);font-size:15px;font-weight:700;cursor:pointer;min-height:44px}
+.toggle-pill input{width:20px;height:20px;min-height:20px;accent-color:var(--blue);flex:none}
+.voice-cta{box-shadow:0 2px 8px color-mix(in srgb,var(--blue) 35%,transparent)}
+.voice-active-box{display:grid;gap:10px;margin-top:10px}
 .study-later{border-top:2px dashed var(--line);padding-top:16px;margin-top:18px}
 .learning-form{display:grid;grid-template-columns:auto 1fr auto 1fr auto;align-items:end;gap:12px}
 .learning-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:12px}
