@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "decision": "Expected readiness for the isolated claim, independent of current implementation",
+  "pairs": [
+    {
+      "id": "cited-test",
+      "project": "Tutor",
+      "claim": "A correction is supported by its executed test",
+      "fixed": { "file": "shared/src/example.test.ts", "title": "preserves first answer" },
+      "positive": { "status": "passed", "expected": "PASS" },
+      "negative": { "status": "skipped", "expected": "UNPROVEN", "reason": "The cited case did not execute" },
+      "followUp": "B02"
+    },
+    {
+      "id": "missing-criterion",
+      "project": "Daybook",
+      "claim": "Every required criterion has supporting evidence",
+      "fixed": { "required": ["display", "persistence"], "journey": "J5" },
+      "positive": { "supplied": ["display", "persistence"], "expected": "PASS" },
+      "negative": { "supplied": ["display"], "expected": "UNPROVEN", "reason": "Persistence has no evidence even though the journey is present" },
+      "followUp": "C01"
+    },
+    {
+      "id": "stale-run",
+      "project": "Daybook",
+      "claim": "Run and independent grade refer to the candidate",
+      "fixed": { "candidate": "revision-a", "grade": "revision-a" },
+      "positive": { "run": "revision-a", "expected": "PASS" },
+      "negative": { "run": "revision-b", "expected": "UNPROVEN", "reason": "Run revision differs from the candidate" },
+      "followUp": "C03"
+    },
+    {
+      "id": "calendar-visibility",
+      "project": "Daybook",
+      "claim": "The entire Month grid is visible at capture time",
+      "fixed": { "journey": "J17", "viewport": [390, 844], "minimumVisibleRatio": 1 },
+      "positive": { "gridHeight": "default", "expected": "PASS" },
+      "negative": { "gridHeight": "1200px", "expected": "FAIL", "reason": "The calendar exceeds the viewport and cannot fit in the screenshot" },
+      "followUp": "C15"
+    }
+  ]
+}

@@ -39,3 +39,18 @@ Group adjacent follow-ups about the same missing proof into one episode. Exclude
 **Cost evidence** · Tutor's Dec 17 saved reading and worksheet live evals record ¥0.0206 and ¥0.2382 respectively (`014249-14560be` and `033810-f99aa07` UTC run suffixes). Daybook's `evals/results/2026-12-16-7/report.md` at `e39e28d` reports 612 trials and ¥4.47 including judging as a lower bound because six runs had an unanswered call. These are examples, not total spend. No paid eval was requested for Phase 1.
 
 **Unknown** · Direct owner minutes, comparable closed-task denominators, cost per distinct finding, true flake rates, reviewer-to-check conversion and repeat incidence need prospective collection. Do not infer owner time from chat intervals. For F06 collect the same window length and classifications, record denominators, separate release decisions and compare only like-for-like tasks. Keep sparse comparisons inconclusive.
+
+## A05 · Frozen controls
+
+[Four pairs of synthetic inputs](controls.json) were copied to scratch before probing the implementation. SHA-256 of the unchanged manifest is `fce31011b0f40e06f61c4186a316f02b306575201d40cd1142b6fc61e2bc0867`. The expected decision belongs to the specified claim. The baseline measures what the selected component can actually detect. All four positive controls passed.
+
+| Pair | Fault injected in isolation | Observed negative result | Next action |
+|---|---|---|---|
+| cited-test | Keep the source and citation constant, change the synthetic case result to skipped | **Missed by C5**. Zero findings for either input. C5 receives no execution results. | B02 must require runtime evidence. Keep the existing source check. |
+| missing-criterion | Remove persistence from a two-row synthetic review while retaining the J5 evidence path | **Missed by gradeDetails**. The report parser accepted both variants. | C01 must compare against an independently defined expected criterion list. |
+| stale-run | Change only the verification commit | **Detected**. Daybook's canClose returned false. | C03 must retain this behavior. |
+| calendar-visibility | Increase the Month grid minimum height to 1,200 px at the 390 × 844 capture | **Detected**. J17 failed at the viewport assertion with 70.3% visible instead of 100%. | C15 must retain this behavior. |
+
+**Reproduction** · At Tutor `0961b54`, run the C5 checker against an in-memory R1 ledger row and its matching example test. Compare its findings with the two synthetic statuses. The negative represents runner output, not a source-level skip directive that C7 can catch. At Daybook `a8fe744`, supply gradeDetails with a synthetic single-parent grade-only file, valid header, one required journey and the listed rows. Run canClose with a clean complete result and the listed revision identities. These parser probes never sign a grade, modify an approval or demonstrate a bypass of the full suite.
+
+For J17, export Daybook to a disposable directory. Run the ordinary replay journey with an empty data directory, then set the grid's minimum height immediately before scrolling it into view in that disposable copy. Confirm that the negative fails at the expected assertion. Local logs are in `~/Work/qa-runs/trust-32a4f01/controls/`. Counts apply only to these selected probes. The two gaps remain open for implementation.
