@@ -1,4 +1,5 @@
 // Voice routes: POST /api/speak (Doubao read-aloud → WAV) and GET /ws/voice (Talk page relay, voice/relay.ts).
+import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AppDeps } from '../deps';
@@ -76,6 +77,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
     const notifyMistake = (m: ReadingMistakeEvent | null) => { if (m) sendJson({ type: 'mistakeSaved', ...m }); };
     const knowledge = teachingContext(deps.db, page?.lesson.subject, page?.lesson.questions.map((x) => x.sentence).join(' '));
     const relay = startRelay({
+      incidentDir: join(deps.config.dataDir, 'voice-incidents'),
       initialFocus: at,
       focus: n => { if (page?.lesson.questions.some(x => x.n === n)) current = n; },
       updateInstructions: page ? (n) => personaFor({ ...s, knowledge, reading: readingFor(page, n) }) : undefined,

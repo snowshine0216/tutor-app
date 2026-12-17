@@ -1,0 +1,35 @@
+{
+  "id": "voice-cancelled-reply-4baac12ebd34",
+  "trace": {
+    "version": 1,
+    "correlationId": "vc-4baac12ebd34",
+    "release": "0.6.11",
+    "capability": "voice.relay",
+    "scenario": "cancelled-reply",
+    "outcome": "timeout",
+    "expectedEffect": "warnTimeout",
+    "counters": {
+      "turns": 1,
+      "timeouts": 1,
+      "staleDropped": 1
+    },
+    "events": [
+      {
+        "tMs": 0,
+        "kind": "cancel"
+      },
+      {
+        "tMs": 0,
+        "kind": "turn"
+      },
+      {
+        "tMs": 30,
+        "kind": "output"
+      },
+      {
+        "tMs": 8000,
+        "kind": "timeout"
+      }
+    ]
+  }
+}

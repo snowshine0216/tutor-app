@@ -6,12 +6,16 @@
 
 ## Audit repairs
 
+R06 · Real relay → local incident → reviewed fixture → discovered regression. TDD reproduced the missing file. New tests cover cancellation, stale frames, no raw text/audio, disabled capture with persistent data and a broken transition. Two CLI promotions produced one fixture. 2,031 tests and type checks passed.
+
+R05 local controls · Pilot 4acb704, empty-home run 20261217T234850930289Z passed. The real gate rejected bad IDs, fast/empty steps, missing or duplicate checks, dirty CLI and stale revisions. Independent client qualification is tracked separately.
+
 - [ ] **R01** · Daybook D4. Keep a live writer exclusive beyond the old expiry and recover after crashes.
 - [ ] **R02** · Daybook D1/D7. Reject incomplete or invented evidence, unexecuted rules and unrelated mutation failures.
 - [ ] **R03** · Daybook D2/D3/D6. Enforce indirect import, clock alias, feasible schedule and runtime document controls.
 - [ ] **R04** · Global G01–G09. Repair grading, stage evidence, hook discovery, bootstrap and recovery. Version only the workflow files.
 - [ ] **R05** · Pilot P01–P03. Verify the actual tree, run, complete checks and independent client control matrix.
-- [ ] **R06** · Tutor F01–F02/F05. Attach metadata-only recording to the real relay and run promoted regressions.
+- [x] **R06** · Tutor F01–F02/F05. Attach metadata-only recording to the real relay and run promoted regressions.
 - [ ] **R07** · Daybook F03–F05. Redact real folded traces and exercise the CLI and permanent regressions.
 - [ ] **R08** · Rerun integrated checks and publish measured outcomes and remaining client or production gaps.
 
@@ -157,7 +161,7 @@ P03 / Checkpoint 5 · Fed four reusable improvements back into `~/.agents/script
 
 - [x] **P01** · G06, G08 · P1 · M · Disposable CLI project, fixture and journey. Bootstrap from scratch. Verify add/list persistence and duplicate-ID rejection through the executable interface.
 - [ ] **P02** · P01, G07 · P2 · M · Pilot control fixtures. Run good, broken, stale and missing-evidence cases per available client. Verify expected verdict and reason with zero routine owner actions.
-- [ ] **P03** · P02 · P3 · M · Pilot adoption report and template regression. Repeat from a fresh checkout with an empty test home. Record timings and prerequisites, retest changes in both original projects.
+- [x] **P03** · P02 · P3 · M · Pilot adoption report and template regression. Repeat from a fresh checkout with an empty test home. Record timings and prerequisites, retest changes in both original projects.
 - [ ] **Checkpoint 5** · Confirm no app-specific paths, real secrets or hidden personal setup. Separate successful shell checks from unverified client grades.
 
 ## Phase 6 — Runtime feedback
@@ -170,8 +174,8 @@ F03–F04 / Daybook F05 · Daybook branch `feat/daybook-runtime-feedback` (`0a8c
 
 F06 / Checkpoint 6b · Documented controlled vs production-window outcomes in [trust-outcome-report.md](../docs/qa/trust-outcome-report.md), explicitly marking unelapsed post-rollout 48h production windows inconclusive. No merge, deployment, live spend, or family-server restart performed.
 
-- [ ] **F01** · P03, B18 · F1, F4 · M · Tutor voice event adapter and privacy tests. Emit relative times and safe event kinds only. Inject synthetic audio, text and identifiers and verify none reaches the exported trace.
-- [ ] **F02** · F01 · F2 · M · Tutor replay harness and regression. Turn a cancelled-reply incident into a stable case. Verify failure before repair, success afterward and no duplicate fixture.
+- [x] **F01** · P03, B18 · F1, F4 · M · Tutor voice event adapter and privacy tests. Emit relative times and safe event kinds only. Inject synthetic audio, text and identifiers and verify none reaches the exported trace.
+- [x] **F02** · F01 · F2 · M · Tutor replay harness and regression. Turn a cancelled-reply incident into a stable case. Verify failure before repair, success afterward and no duplicate fixture.
 - [ ] **F03** · P03, C08 · F1, F4 · M · Daybook `server/replay.mjs`, `scripts/record-replay.mjs` and fixture tests. Reuse safe parsing. Verify unknown fields and sensitive trace payloads fail closed.
 - [ ] **Checkpoint 6a** · Check generated artifacts and logs for sensitive canaries. Ensure fixture creation cannot update gold or invoke a paid provider.
 - [ ] **F04** · F03 · F2, F4 · M · Daybook trace-to-test command and recurrence case. Replay a sanitized failure twice. Verify deterministic rejection before repair, success afterward and stable case identity.

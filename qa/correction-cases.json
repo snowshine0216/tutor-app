@@ -211,5 +211,7 @@
   {"id":"R109","ref":"test: qa/src/hosted.test.ts :: rejects missing, skipped, neutral, stale, duplicate and wrong-source hosted checks","names":["rejects missing, skipped, neutral, stale, duplicate and wrong-source hosted checks"]},
   {"id":"R110","ref":"test: qa/src/proof-coverage.test.ts :: rejects failed, missing and substituted replay cases but allows reported quality findings","names":["rejects failed, missing and substituted replay cases but allows reported quality findings"]},
   {"id":"R111","ref":"test: backend/src/voice/relay-lifecycle.test.ts :: keeps the new turn deadline when a cancelled reply leaks another audio frame","names":["keeps the new turn deadline when a cancelled reply leaks another audio frame"]},
-  {"id":"R112","ref":"test: qa/src/selftest.test.ts :: recognizes an exact seed witness split by terminal color codes","names":["recognizes an exact seed witness split by terminal color codes"]}
+  {"id":"R112","ref":"test: qa/src/selftest.test.ts :: recognizes an exact seed witness split by terminal color codes","names":["recognizes an exact seed witness split by terminal color codes"]},
+  {"id":"R113","ref":"test: backend/src/voice/incident-path.test.ts :: replays a real cancelled relay timeout from disk and disables capture without disrupting recovery","names":["replays a real cancelled relay timeout from disk and disables capture without disrupting recovery"]},
+  {"id":"R114","ref":"test: backend/src/voice/incident-path.test.ts :: executes every registered voice fixture against the current relay reducer","names":["executes every registered voice fixture against the current relay reducer"]}
 ]

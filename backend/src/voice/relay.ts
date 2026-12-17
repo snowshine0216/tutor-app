@@ -7,6 +7,7 @@
 //   + reset (a new photo started a new conversation: clear the captions and panels).
 import { initialRelayState, isLiveGeneration, transitionRelay, type RelayEvent } from './relay-state';
 import { directSpeech } from './direct-speech';
+import { timeoutObserver } from './incident-sink';
 import { z } from 'zod';
 import type { UsageRow } from '../usage/ledger';
 import type { VoiceEvents, VoiceLog, VoiceProvider, VoiceSession } from './types';
@@ -36,6 +37,7 @@ export const parseClientMessage = (text: string): ClientMessage | null => {
 
 export type BrowserSocket = { sendJson: (m: object) => void; sendBinary: (b: Buffer) => void; close: () => void };
 export type RelayDeps = {
+  incidentDir?: string;
   socket: BrowserSocket; provider: VoiceProvider;
   settings: PersonaInput & { voice: string; speed: number };
   record: (r: UsageRow) => void; now: () => Date;
@@ -93,9 +95,17 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
   const { socket } = d;
   let session: VoiceSession | null = null; // null while a new photo's session is opening
   let lifecycle = initialRelayState;
+  const observe = timeoutObserver(d.incidentDir, () => d.now().getTime());
+  const record = (event: RelayEvent, warned: boolean, stale = false) => {
+    try { observe?.(event, warned, stale); }
+    catch { d.log?.('voice incident unavailable', {}); }
+  };
   let deadline: ReturnType<typeof setTimeout> | undefined;
   const step = (event: RelayEvent) => {
     const next = transitionRelay(lifecycle, event);
+    if (!lifecycle.closed && (!('generation' in event) || event.generation === lifecycle.generation)) {
+      record(event, next.effects.includes('warnTimeout'));
+    }
     lifecycle = next.state;
     for (const effect of next.effects) {
       clearTimeout(deadline);
@@ -191,7 +201,11 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     return {
       audioStarted: () => step({ type: 'audioStarted', generation: g }),
       audio: (pcm) => {
-        if (!live() || lifecycle.awaitingStart) return;
+        if (!live()) return;
+        if (lifecycle.awaitingStart) {
+          if (pcm.length) record({ type: 'output', generation: g }, false, true);
+          return;
+        }
         if (pcm.length) { speech.cancel(); cancelFallback(); step({ type: 'output', generation: g }); }
         socket.sendBinary(pcm);
       },

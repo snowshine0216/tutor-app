@@ -44,9 +44,9 @@ export const parseSafeVoiceTrace = (raw: unknown): SafeVoiceTrace => {
   for (const k of Object.keys(raw)) if (!TOP_KEYS.has(k)) throw new Error(`unknown trace field: ${k}`);
   if (raw.version !== 1) throw new Error('unsupported trace version');
   if (typeof raw.correlationId !== 'string' || !CORR_RE.test(raw.correlationId)) throw new Error('invalid synthetic correlationId');
-  if (typeof raw.release !== 'string' || !raw.release || raw.release.length > 64) throw new Error('invalid release');
-  if (typeof raw.capability !== 'string' || !raw.capability || raw.capability.length > 64) throw new Error('invalid capability');
-  if (typeof raw.scenario !== 'string' || !/^[a-z0-9-]{2,64}$/.test(raw.scenario)) throw new Error('invalid scenario');
+  if (typeof raw.release !== 'string' || !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(raw.release)) throw new Error('invalid release');
+  if (raw.capability !== 'voice.relay') throw new Error('invalid capability');
+  if (typeof raw.scenario !== 'string' || !['silent-reply', 'cancelled-reply'].includes(raw.scenario)) throw new Error('invalid scenario');
   if (typeof raw.outcome !== 'string' || !OUTCOME_SET.has(raw.outcome)) throw new Error('invalid outcome');
   if (raw.expectedEffect !== undefined && (typeof raw.expectedEffect !== 'string' || !EFFECT_SET.has(raw.expectedEffect))) {
     throw new Error('invalid expectedEffect');
@@ -90,7 +90,7 @@ export const createVoiceTraceRecorder = (opts: {
   nowMs?: () => number;
   enabled?: boolean;
 }) => {
-  const enabled = opts.enabled ?? true;
+  const enabled = opts.enabled ?? isVoiceTraceEnabled();
   const now = opts.nowMs ?? (() => Date.now());
   const startedAt = now();
   const events: SafeVoiceEvent[] = [];
@@ -106,6 +106,7 @@ export const createVoiceTraceRecorder = (opts: {
       if (meta?.stale) staleDropped += 1;
       const tMs = Math.max(0, Math.round(now() - startedAt));
       const gen = isNonNegInt(meta?.generation) ? meta.generation : undefined;
+      if (events.at(-1)?.kind === kind && kind === 'output') return;
       events.push({ tMs, kind: kind as AllowedVoiceEvent, ...(gen !== undefined ? { generation: gen } : {}) });
     },
     exportTrace: (outcome: VoiceTraceOutcome, expectedEffect?: SafeVoiceTrace['expectedEffect']): SafeVoiceTrace | null => {

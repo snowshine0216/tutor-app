@@ -1,0 +1,63 @@
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { afterEach, expect, it, vi } from 'vitest';
+import { fakeVoice } from './fake-provider';
+import { startRelay } from './relay';
+import { openDb } from '../store/db';
+import { promoteVoiceIncident, loadVoiceCases, replayVoiceIncident } from './incident-replay';
+import { transitionRelay } from './relay-state';
+
+afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
+
+const exercise = async (dir: string) => {
+  const f = fakeVoice({ silent: true });
+  const warnings: object[] = [];
+  const relay = await startRelay({
+    incidentDir: dir, provider: f.provider, settings: { tutorName: 'Tutor', childName: 'secretXYZ', voice: 'v1', speed: 0 },
+    socket: { sendJson: e => warnings.push(e), sendBinary: () => undefined, close: () => undefined },
+    record: () => undefined, now: () => new Date(),
+  });
+  f.emit().userText?.('secretXYZ', true);
+  relay.onText('{"type":"interrupt"}');
+  f.emit().userText?.('another private phrase', true);
+  f.emit().audio?.(Buffer.from('secretXYZ'));
+  await vi.advanceTimersByTimeAsync(8001);
+  expect(warnings).toContainEqual(expect.objectContaining({ code: 'response_timeout' }));
+  await relay.onClose();
+};
+
+it('replays a real cancelled relay timeout from disk and disables capture without disrupting recovery', async () => {
+  vi.useFakeTimers();
+  const root = mkdtempSync(join(tmpdir(), 'relay-incident-'));
+  const db = openDb(join(root, 'test.db'));
+  const dir = join(root, 'voice-incidents');
+  try {
+    db.exec("INSERT INTO attempts(id,ts,day,source,subject,skill,question,student,correct,is_right) VALUES ('keep',1,'2026-12-18','photo','math','add','3+4','7','7',1)");
+    vi.stubEnv('TUTOR_VOICE_TRACE', '1');
+    await exercise(dir);
+    expect(readdirSync(dir)).toHaveLength(1);
+    const text = readFileSync(join(dir, readdirSync(dir)[0]), 'utf8');
+    expect(text).not.toMatch(/secretXYZ|private phrase|fake-session/);
+    const trace = JSON.parse(text);
+    expect(trace.counters.staleDropped).toBe(1);
+    const fixtures = join(root, 'fixtures');
+    expect(promoteVoiceIncident(trace, fixtures).created).toBe(true);
+    expect(promoteVoiceIncident(trace, fixtures).deduplicated).toBe(true);
+    const cases = loadVoiceCases(fixtures);
+    expect(cases).toHaveLength(1);
+    expect(replayVoiceIncident(cases[0].trace).ok).toBe(true);
+    expect(replayVoiceIncident(cases[0].trace, (s,e) =>
+      transitionRelay(e.type === 'output' ? { ...s, awaitingStart: false } : s, e)).ok).toBe(false);
+    vi.stubEnv('TUTOR_VOICE_TRACE', '0');
+    await exercise(dir);
+    expect(readdirSync(dir)).toHaveLength(1);
+    expect(db.prepare('SELECT student FROM attempts WHERE id=?').get('keep')).toEqual({ student: '7' });
+  } finally { db.close(); rmSync(root, { recursive: true, force: true }); }
+});
+
+it('executes every registered voice fixture against the current relay reducer', () => {
+  const fixtures = loadVoiceCases(join(import.meta.dirname, '../../../qa/fixtures/voice-incidents'));
+  expect(fixtures.some(f => f.trace.scenario === 'cancelled-reply')).toBe(true);
+  for (const { id, trace } of fixtures) expect(replayVoiceIncident(trace).ok, id).toBe(true);
+});
