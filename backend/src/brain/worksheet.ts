@@ -2,7 +2,7 @@ import {
   englishTaskType, exampleTrue, givesAnswer, hasChinese, parseRequirementSpec, practiceDiversity, requirementIssues,
   type Tip, type Entry, type PracticeItem, type Subject,
 } from '@tutor/shared';
-import type { BrainDeps } from './call';
+import { FriendlyError, type BrainDeps } from './call';
 import { makePractice } from './practice';
 import type { Mistake } from './prompts';
 
@@ -101,6 +101,7 @@ const worksheetTitle = (entries: readonly WorksheetTopic[], subject: Subject): s
 export const makeWorksheet = async (deps: BrainDeps, entries: readonly WorksheetTopic[], options: WorksheetOptions,
   mistakes: readonly (Mistake & { knowledgeId?: number })[]) => {
   const count = options.count ?? 6;
+  if (!entries.length || !Number.isInteger(count) || count < 1) throw new FriendlyError('no_items', 'Select a topic and a positive whole question count');
   const batches: Array<{ entry: WorksheetTopic; set: Awaited<ReturnType<typeof makePractice>>; req: Parameters<typeof makePractice>[1] }> = [];
   const previous: string[] = [];
   const coveredTypes = new Set<string>();
@@ -141,21 +142,23 @@ export const makeWorksheet = async (deps: BrainDeps, entries: readonly Worksheet
   let items = assemble();
   const skill = worksheetTitle(entries, options.subject);
 
-  if (batches.length > 1) {
-    const wholeIssues = [
-      ...requirementIssues(items, options.requirements, options.subject, { batch: false }),
-      ...(options.subject === 'english' ? practiceDiversity(items, skill, 'english', options.requirements) : []),
-    ];
-    if (wholeIssues.length) {
-      const last = batches[batches.length - 1];
-      const repaired = await makePractice(deps, {
-        ...last.req,
-        batchPlan: `${last.req.batchPlan ?? ''} Full-worksheet repair — fix these missing requirements across the worksheet: ${wholeIssues.join('; ')}.`.trim(),
-      });
-      batches[batches.length - 1] = { ...last, set: repaired };
-      items = assemble();
-    }
+  const wholeIssues = () => [
+    ...(items.length === count ? [] : [`需要 ${count} 道可用题目，这次只有 ${items.length} 道`]),
+    ...requirementIssues(items, options.requirements, options.subject, { batch: false }),
+    ...(options.subject === 'english' ? practiceDiversity(items, skill, 'english', options.requirements) : []),
+  ];
+  const issues = wholeIssues();
+  if (issues.length) {
+    const last = batches[batches.length - 1];
+    const repaired = await makePractice(deps, {
+      ...last.req,
+      batchPlan: `${last.req.batchPlan ?? ''} Full-worksheet repair — fix these missing requirements across the worksheet: ${issues.join('; ')}.`.trim(),
+    });
+    batches[batches.length - 1] = { ...last, set: repaired };
+    items = assemble();
   }
+  const remaining = wholeIssues();
+  if (remaining.length) throw new FriendlyError('no_items', remaining.join('。'));
 
   if (options.difficulty === 'progressive') items.sort((a, b) => a.level - b.level);
   return {

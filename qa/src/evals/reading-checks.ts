@@ -84,9 +84,13 @@ export const checkWorksheetRead = (lesson: { points?: readonly { text: string }[
   const points = lesson.points ?? [];
   if (points.length < 2) failures.push('missing-boxes');
   if (lesson.questions.length < worksheetTruth.items.length) failures.push(`missing-questions(${lesson.questions.length}/${worksheetTruth.items.length})`);
+  if (lesson.questions.length > worksheetTruth.items.length) failures.push(`unexpected-questions(${lesson.questions.length}/${worksheetTruth.items.length})`);
+  const indexed = lesson.questions.map((q, i) => ({ ...q, label: q.label ?? String(i + 1) }));
+  if (new Set(indexed.map(q => q.label)).size !== indexed.length) failures.push('duplicate-labels');
   for (const expected of worksheetTruth.items) {
-    const q = lesson.questions.find(x => x.label === String(expected.n)) ?? lesson.questions[expected.n - 1];
+    const q = indexed.find(x => x.label === String(expected.n));
     if (!q) { failures.push(`q${expected.n}-missing`); continue; }
+    if (words(q.sentence) !== words(expected.question)) failures.push(`q${expected.n}-text`);
     const gotOpts = q.options.map(o => words(o.replace(/^[A-C][.)、]\s*/i, '')));
     const expOpts = expected.options.map(o => words(o));
     if (gotOpts.join('|') !== expOpts.join('|')) failures.push(`q${expected.n}-options`);

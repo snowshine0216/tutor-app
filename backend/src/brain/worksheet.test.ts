@@ -152,3 +152,56 @@ it('R94: strips vocabulary list from intro heading when it would leak a spelling
   expect(intro.map((p) => p.body).join('\n')).not.toContain('markers');
   expect(intro[0].body).toContain('My school');
 });
+
+it('B14: rejects a whole-worksheet repair that still omits the requested reading type', async () => {
+  const first = [
+    { level: 1, q_en: 'Fill in the blank: I eat ___ for lunch.', answer: 'salad', choices: [] },
+    { level: 2, q_en: 'A: What do you want?\nB: I want ___.', answer: 'bread', choices: ['bread', 'car'] },
+  ];
+  const last = [
+    { level: 3, q_en: 'Write the missing letter: c __ r', answer: 'a', choices: [] },
+    { level: 4, q_en: 'Write the missing letter: r __ bot', answer: 'o', choices: [] },
+  ];
+  const provider = fakeProvider([JSON.stringify({ items: first }), JSON.stringify({ items: last })]);
+  await expect(makeWorksheet({ provider, effort: 'off', record: () => {}, now: () => new Date() }, entries.slice(0, 2),
+    { subject: 'english', count: 4, requirements: 'include fill-in-the-blank, dialogue, reading, spelling' }, []))
+    .rejects.toMatchObject({ code: 'no_items', message: expect.stringContaining('reading') });
+  expect(provider.calls).toHaveLength(3);
+});
+
+it('B14: a single batch cannot close with repeated templates or forbidden options', async () => {
+  const items = [1, 2, 3, 4].map(n => ({ level: 1, q_en: `Fill in the blank ${n}: I eat ___.`, answer: 'bread', choices: ['bread', 'car'] }));
+  const provider = fakeProvider([JSON.stringify({ items })]);
+  await expect(makeWorksheet({ provider, effort: 'off', record: () => {}, now: () => new Date() }, entries.slice(0, 1),
+    { subject: 'english', count: 4, requirements: 'all without options; English only' }, []))
+    .rejects.toMatchObject({ code: 'no_items' });
+  expect(provider.calls).toHaveLength(2);
+});
+
+it('B14: invalid worksheet counts and empty selections fail before model calls', async () => {
+  for (const [selected, count] of [[[], 6], [entries, 0], [entries, 1.5]] as const) {
+    const provider = fakeProvider([]);
+    await expect(makeWorksheet({ provider, effort: 'off', record: () => {}, now: () => new Date() }, selected, { subject: 'math', count }, []))
+      .rejects.toMatchObject({ code: 'no_items' });
+    expect(provider.calls).toHaveLength(0);
+  }
+});
+
+it('B14: a valid single English batch keeps exact count and language, options and requested variety constraints', async () => {
+  const items = [
+    { level: 1, q_en: 'Fill in the blank: I eat ___ for lunch.', answer: 'bread', choices: [] },
+    { level: 2, q_en: 'A: What do you want?\nB: I want ___.', answer: 'salad', choices: [] },
+    { level: 3, q_en: 'Ben has a red car. He likes his robot. What color is his car?', answer: 'red', choices: [] },
+    { level: 4, q_en: 'Write the missing letter: c __ r', answer: 'a', choices: [] },
+  ];
+  const requirements = 'English only; all without options; include fill in the blank, dialogue, reading, spelling';
+  const deps = (provider: ReturnType<typeof fakeProvider>) => ({ provider, effort: 'off' as const, record: () => {}, now: () => new Date() });
+  const provider = fakeProvider([JSON.stringify({ items })]);
+  const result = await makeWorksheet(deps(provider), entries.slice(0, 1), { subject: 'english', count: 4, requirements }, []);
+  expect(result.items).toHaveLength(4);
+  expect(result.items.every(q => q.q_zh === '' && q.choices.length === 0)).toBe(true);
+  expect(provider.calls).toHaveLength(1);
+  const forbidden = fakeProvider([JSON.stringify({ items: items.map(q => ({ ...q, choices: [q.answer, 'other'] })) })]);
+  await expect(makeWorksheet(deps(forbidden), entries.slice(0, 1), { subject: 'english', count: 4, requirements }, []))
+    .rejects.toMatchObject({ code: 'no_items', message: expect.stringContaining('NO options') });
+});
