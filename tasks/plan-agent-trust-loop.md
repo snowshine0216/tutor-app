@@ -2,7 +2,7 @@
 
 [Specification](../docs/SPEC-agent-trust-loop.md) · [Ordered checklist](todo-agent-trust-loop.md)
 
-**2026-12-17 · [Phase 1 baseline](../docs/qa/trust-baseline/README.md) completed. Phase 2 PR #18 published (awaiting owner review/key config). Phase 3 PR #2 published with CI green (awaiting `daybook-approval`). Phase 4 complete (`G01`–`G09`). Phase 5 complete ([pilot report](../docs/qa/trust-pilot-report.md)). Phase 6 pending.** The six phases remain in order. Begin with a cross-client baseline and a draft shared policy, prove the approach in Tutor and Daybook, then distribute it globally. No project changes, releases or global configuration changes are authorized by this document alone.
+**2026-12-17 · Six-phase V1 implementation locally complete ([baseline](../docs/qa/trust-baseline/README.md) · [pilot](../docs/qa/trust-pilot-report.md) · [outcome report](../docs/qa/trust-outcome-report.md)).** Owner publication/merge decisions remain open for Tutor PR #18 (`H1`/`B08`), Daybook PR #2 (`daybook-approval`), and Daybook Phase 6 branch (`feat/daybook-runtime-feedback`). No releases or merges are authorized by this document alone.
 
 ## Decisions from the combined review
 

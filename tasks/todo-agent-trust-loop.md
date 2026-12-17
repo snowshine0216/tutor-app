@@ -2,7 +2,7 @@
 
 [Specification and acceptance IDs](../docs/SPEC-agent-trust-loop.md) · [Plan, commands and recovery](plan-agent-trust-loop.md)
 
-**Phase 1 complete. Phase 2 PR #18 published (awaiting owner review/key config). Phase 3 PR #2 published with CI green (`verify-daybook` + `grade-daybook` PASS, awaiting `daybook-approval`). Phase 4 complete (`G01`–`G09`). Phase 5 complete (`P01`–`P03` + Checkpoint 5). Phase 6 pending.** Use each row's ID, prerequisite, spec criterion, estimated size and likely paths. Paths are relative to the phase's named project unless qualified. S means one or two files and M means three to five. Repeat a batch per module or client when necessary. Register project-native task IDs before closure. Each checkpoint requires the preceding tasks and includes the applicable integrated checks in the plan.
+**All 6 phases locally implemented and verified (`A01`–`A06`, `B01`–`B07`/`B09`–`B18`, `C01`–`C15`, `G01`–`G09`, `P01`–`P03`, `F01`–`F06`). Open owner-only publication items: Tutor `B08`/`2c`/`2g`/`T103` (PR #18) and Daybook PR #2 `daybook-approval` merge.** Use each row's ID, prerequisite, spec criterion, estimated size and likely paths. Paths are relative to the phase's named project unless qualified. S means one or two files and M means three to five. Repeat a batch per module or client when necessary. Register project-native task IDs before closure. Each checkpoint requires the preceding tasks and includes the applicable integrated checks in the plan.
 
 For each implementation task, capture a failing example first, verify the repair and a passing control, then record the revision, run ID and evidence link here. A blocked check remains open. A checkpoint is an agent verification step unless an owner decision is explicitly reserved.
 
@@ -149,11 +149,19 @@ P03 / Checkpoint 5 · Fed four reusable improvements back into `~/.agents/script
 
 ## Phase 6 — Runtime feedback
 
-- [ ] **F01** · P03, B18 · F1, F4 · M · Tutor voice event adapter and privacy tests. Emit relative times and safe event kinds only. Inject synthetic audio, text and identifiers and verify none reaches the exported trace.
-- [ ] **F02** · F01 · F2 · M · Tutor replay harness and regression. Turn a cancelled-reply incident into a stable case. Verify failure before repair, success afterward and no duplicate fixture.
-- [ ] **F03** · P03, C08 · F1, F4 · M · Daybook `server/replay.mjs`, `scripts/record-replay.mjs` and fixture tests. Reuse safe parsing. Verify unknown fields and sensitive trace payloads fail closed.
-- [ ] **Checkpoint 6a** · Check generated artifacts and logs for sensitive canaries. Ensure fixture creation cannot update gold or invoke a paid provider.
-- [ ] **F04** · F03 · F2, F4 · M · Daybook trace-to-test command and recurrence case. Replay a sanitized failure twice. Verify deterministic rejection before repair, success afterward and stable case identity.
-- [ ] **F05** · F02, F04 · F3 · S · Per-project recovery rehearsal. Disable new observation on synthetic stores. Verify data remains intact and previous mandatory checks remain active.
-- [ ] **F06** · F05, A04 · F3 · S · Outcome report. Compare equal windows by risk class, including routine interventions, escaped defects, repeat findings, sensitivity, latency and cost. Mark inadequate samples inconclusive.
-- [ ] **Checkpoint 6b** · Review both closed feedback loops, remaining risks and actual owner effort. No release is implied by completion.
+Outcome report: [docs/qa/trust-outcome-report.md](../docs/qa/trust-outcome-report.md).
+
+F01–F02 / Tutor F05 · `a96050e`. Added `backend/src/voice/incident-trace.ts`, `incident-replay.ts` and `incident-trace.test.ts` (4/4 tests, `npm run check:fast` clean, C9 clean). Verified allowlisted voice events, relative timings, canary redaction, fail-closed parsing, cancelled-reply failure-before/pass-after replay, deduplicated fixture promotion, refusal to write into `baselines`/`gold`, and `TUTOR_VOICE_TRACE=0` recovery with SQLite `attempts` intact.
+
+F03–F04 / Daybook F05 · Daybook branch `feat/daybook-runtime-feedback` (`0a8ca3d`, branched from `cd556aa` leaving PR #2 untouched). Updated `server/replay.mjs` and `scripts/record-replay.mjs` with fail-closed validation, added `scripts/incident-trace.mjs`, `scripts/trace-to-test.mjs` (`npm run trace:to-test`), and `tests/server/replay-feedback.test.mjs` (733 unit tests PASS, `check:fast` 7.3s, 14/14 mutants killed). Verified canary stripping, deduplicated recurrence fixture promotion, refusal to write into `evals/gold`, failure-before/pass-after replay, and `DAYBOOK_INCIDENT_CAPTURE=0` recovery with JSON store intact.
+
+F06 / Checkpoint 6b · Documented controlled vs production-window outcomes in [trust-outcome-report.md](../docs/qa/trust-outcome-report.md), explicitly marking unelapsed post-rollout 48h production windows inconclusive. No merge, deployment, live spend, or family-server restart performed.
+
+- [x] **F01** · P03, B18 · F1, F4 · M · Tutor voice event adapter and privacy tests. Emit relative times and safe event kinds only. Inject synthetic audio, text and identifiers and verify none reaches the exported trace.
+- [x] **F02** · F01 · F2 · M · Tutor replay harness and regression. Turn a cancelled-reply incident into a stable case. Verify failure before repair, success afterward and no duplicate fixture.
+- [x] **F03** · P03, C08 · F1, F4 · M · Daybook `server/replay.mjs`, `scripts/record-replay.mjs` and fixture tests. Reuse safe parsing. Verify unknown fields and sensitive trace payloads fail closed.
+- [x] **Checkpoint 6a** · Check generated artifacts and logs for sensitive canaries. Ensure fixture creation cannot update gold or invoke a paid provider.
+- [x] **F04** · F03 · F2, F4 · M · Daybook trace-to-test command and recurrence case. Replay a sanitized failure twice. Verify deterministic rejection before repair, success afterward and stable case identity.
+- [x] **F05** · F02, F04 · F3 · S · Per-project recovery rehearsal. Disable new observation on synthetic stores. Verify data remains intact and previous mandatory checks remain active.
+- [x] **F06** · F05, A04 · F3 · S · Outcome report. Compare equal windows by risk class, including routine interventions, escaped defects, repeat findings, sensitivity, latency and cost. Mark inadequate samples inconclusive.
+- [x] **Checkpoint 6b** · Review both closed feedback loops, remaining risks and actual owner effort. No release is implied by completion.

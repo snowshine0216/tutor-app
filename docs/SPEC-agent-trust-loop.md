@@ -1,6 +1,6 @@
 # Agent verification and trust loop — V1
 
-**Status** · Six-phase direction accepted on 2026-12-17. [Phase 1 baseline](qa/trust-baseline/README.md) completed. Phase 2 PR #18 published (awaiting owner review/key config). Phase 3 PR #2 published with CI green (awaiting `daybook-approval`). Phase 4 complete (`G01`–`G09`). Phase 5 complete ([pilot report](qa/trust-pilot-report.md)). Phase 6 pending.
+**Status** · Six-phase V1 implementation locally complete on 2026-12-17 ([baseline](qa/trust-baseline/README.md) · [pilot](qa/trust-pilot-report.md) · [outcome report](qa/trust-outcome-report.md)). Owner publication/merge decisions remain open for Tutor PR #18 (`H1`/`B08`), Daybook PR #2 (`daybook-approval`), and Daybook Phase 6 branch (`feat/daybook-runtime-feedback`).
 
 The merged draft incorporates a second design review. Specific tools, migration choices and hosted settings below are recommendations. This document grants no administrative or spending authority.
 
