@@ -27,6 +27,7 @@ describe('worksheet variety', () => {
   });
   it('R94: classifies English fill-blank, dialogue, reading, and spelling tasks', () => {
     expect(englishTaskType({ q_en: 'Fill in the blank: I eat ___ for breakfast.', q_zh: '' })).toBe('fill-blank');
+    expect(englishTaskType({ q_en: 'I have a red ___. I sit in it and drive it on the road.', q_zh: '' })).toBe('fill-blank');
     expect(englishTaskType({ q_en: 'A: Where are you from?\nB: I am from ___.', q_zh: '' })).toBe('dialogue');
     expect(englishTaskType({ q_en: 'Tom has a red car. He likes to play with his robot.\nWhat color is Tom\'s car?', q_zh: '' })).toBe('reading');
     expect(englishTaskType({ q_en: 'Write the missing letter: d __ mplings', q_zh: '' })).toBe('spelling');

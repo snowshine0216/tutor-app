@@ -144,3 +144,11 @@ it('R94: whole-sheet repair runs when multi-topic batches miss a requested quest
   expect(provider.calls[2].prompt).toMatch(/Full-worksheet repair.*reading/i);
   expect(set.items.some((it) => it.q_en.includes('Ben has a red car'))).toBe(true);
 });
+
+it('R94: strips vocabulary list from intro heading when it would leak a spelling answer', () => {
+  const school = { id: 4, subject: 'english' as const, topic: 'My school – hoop, shelves, jungle gym, markers', note: 'Use this for one and these for many.', pitfalls: '', learnedOn: '2026-12-01', state: 'learned' as const, updated: 1 };
+  const items = [{ level: 1, knowledgeId: 4, q_zh: '', q_en: 'Write the whole word: m _ r k _ r s', answer: 'markers', choices: [], hint_en: 'Listen for the vowel sounds.' }];
+  const intro = worksheetIntro([school], { subject: 'english', includeSummary: true, includeHints: true, useMethods: true }, items);
+  expect(intro.map((p) => p.body).join('\n')).not.toContain('markers');
+  expect(intro[0].body).toContain('My school');
+});

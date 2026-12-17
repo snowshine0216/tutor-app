@@ -26,9 +26,15 @@ const excerpt = (text: string, items: readonly PracticeItem[], example = false, 
 export const worksheetIntro = (entries: readonly WorksheetTopic[], options: WorksheetOptions, items: readonly PracticeItem[] = [],
   tips = new Map<number | undefined, Tip | null>()): FrontMatter[] => {
   const en = options.subject === 'english';
+  const leaksAny = (line: string) => items.some((item) => givesAnswer(line, item.answer, `${item.q_zh} ${item.q_en}`));
   const cleanLabel = (k: WorksheetTopic) => {
-    const raw = labelOf(k);
-    return en && hasChinese(raw) ? '' : raw;
+    let raw = labelOf(k);
+    if (en && hasChinese(raw)) return '';
+    if (leaksAny(raw)) {
+      const head = raw.split(/\s*[–—\-：:]\s*/)[0]?.trim() ?? '';
+      raw = head && !leaksAny(head) ? head : '';
+    }
+    return raw;
   };
   const summary = entries.map(k => {
     const pitfall = options.usePitfalls && excerpt(k.pitfalls, items, false, en);

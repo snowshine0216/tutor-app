@@ -64,7 +64,7 @@ export const englishTaskType = (item: Pick<QuestionText, 'q_zh' | 'q_en'>): Engl
   }
   const sentenceEnds = text.match(/[.!]/g)?.length ?? 0;
   if (/\bread\b.*(?:\bstory\b|\bpassage\b|\btext\b|\band answer\b)/i.test(text)
-    || (sentenceEnds >= 2 && /[?？]|__+|□/.test(text))) {
+    || (sentenceEnds >= 2 && /[?？]|\bquestion\s*:/i.test(text))) {
     return 'reading';
   }
   if (/__+|□|\(\s*\)|（\s*）|\bfill in\b|\bcomplete the sentence\b/i.test(text)) {
