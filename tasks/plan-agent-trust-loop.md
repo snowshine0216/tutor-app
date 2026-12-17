@@ -2,7 +2,7 @@
 
 [Specification](../docs/SPEC-agent-trust-loop.md) · [Ordered checklist](todo-agent-trust-loop.md)
 
-**Planning only · 2026-12-17.** The six phases remain in order. Begin with a cross-client baseline and a draft shared policy, prove the approach in Tutor and Daybook, then distribute it globally. No project changes, releases or global configuration changes are authorized by this document alone.
+**2026-12-17 · [Phase 1 baseline](../docs/qa/trust-baseline/README.md) completed. Phases 2–6 pending.** The six phases remain in order. Begin with a cross-client baseline and a draft shared policy, prove the approach in Tutor and Daybook, then distribute it globally. No project changes, releases or global configuration changes are authorized by this document alone.
 
 ## Decisions from the combined review
 

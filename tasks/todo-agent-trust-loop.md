@@ -2,7 +2,7 @@
 
 [Specification and acceptance IDs](../docs/SPEC-agent-trust-loop.md) · [Plan, commands and recovery](plan-agent-trust-loop.md)
 
-**Phase 1 in progress.** Use each row's ID, prerequisite, spec criterion, estimated size and likely paths. Paths are relative to the phase's named project unless qualified. S means one or two files and M means three to five. Repeat a batch per module or client when necessary. Register project-native task IDs before closure. Each checkpoint requires the preceding tasks and includes the applicable integrated checks in the plan.
+**Phase 1 complete. Phases 2–6 pending.** Use each row's ID, prerequisite, spec criterion, estimated size and likely paths. Paths are relative to the phase's named project unless qualified. S means one or two files and M means three to five. Repeat a batch per module or client when necessary. Register project-native task IDs before closure. Each checkpoint requires the preceding tasks and includes the applicable integrated checks in the plan.
 
 For each implementation task, capture a failing example first, verify the repair and a passing control, then record the revision, run ID and evidence link here. A blocked check remains open. A checkpoint is an agent verification step unless an owner decision is explicitly reserved.
 
@@ -18,14 +18,16 @@ A04 · [48-hour baseline](../docs/qa/trust-baseline/README.md) · inventories 0b
 
 A05 · [Frozen controls](../docs/qa/trust-baseline/controls.json) · 0961b54 and a8fe744 · trust-32a4f01/controls. Four positive controls accepted, two negative controls detected, two gaps recorded.
 
+A06 / 1b · [Draft contract](../docs/qa/trust-baseline/operating-contract.draft.md) and [permission walkthrough](../docs/qa/trust-baseline/README.md) · 7676251 base · trust-32a4f01/home. Three fixture pointers resolved. No real client installation.
+
 - [x] **A01** · Start · B1 · S · Tutor `qa/feature-map.yaml`, `docs/qa/corrections.md`. Reconcile maps, routes, checks and results. Verify the inventory identifies the R14 and R24 source/runtime naming differences.
 - [x] **A02** · Start · B1 · S · Daybook `verification/feature-map.md`, `verification/corrections.md`. Reconcile journeys, tasks, signed grades and corrections. Verify J7 and J17 match executed checks and record gaps.
 - [x] **A03** · Start · B4 · S · Isolated policy comparison. Read global and repository entry points, hook configuration and worktree behavior. Verify each missing pointer, divergent permission and unsupported client has an explicit status.
 - [x] **Checkpoint 1a** · Confirm both inventories have revision IDs, counts, omissions and no private data.
 - [x] **A04** · A01–A03 · B2 · S · Baseline report. Record elapsed time, routine owner requests, escaped defects and available cost data. Verify a resumed example is counted once and unavailable minutes remain unknown.
 - [x] **A05** · A01, A02 · B3 · M · Temporary fixture manifests. Pair successful controls with a skipped test, missing criterion, stale run and visible product defect. Verify expected outcomes are specified independently of current results.
-- [ ] **A06** · A03 · B4 · S · Contract draft in a disposable home. Include plan-first, binary evaluation and reserved actions. Walk through a conflict and verify the stricter applicable permission survives.
-- [ ] **Checkpoint 1b** · Freeze sanitized controls and a comparable baseline. No installed settings change during discovery.
+- [x] **A06** · A03 · B4 · S · Contract draft in a disposable home. Include plan-first, binary evaluation and reserved actions. Walk through a conflict and verify the stricter applicable permission survives.
+- [x] **Checkpoint 1b** · Freeze sanitized controls and a comparable baseline. No installed settings change during discovery.
 
 ## Phase 2 — Tutor
 

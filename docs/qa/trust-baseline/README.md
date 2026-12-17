@@ -54,3 +54,17 @@ Group adjacent follow-ups about the same missing proof into one episode. Exclude
 **Reproduction** · At Tutor `0961b54`, run the C5 checker against an in-memory R1 ledger row and its matching example test. Compare its findings with the two synthetic statuses. The negative represents runner output, not a source-level skip directive that C7 can catch. At Daybook `a8fe744`, supply gradeDetails with a synthetic single-parent grade-only file, valid header, one required journey and the listed rows. Run canClose with a clean complete result and the listed revision identities. These parser probes never sign a grade, modify an approval or demonstrate a bypass of the full suite.
 
 For J17, export Daybook to a disposable directory. Run the ordinary replay journey with an empty data directory, then set the grid's minimum height immediately before scrolling it into view in that disposable copy. Confirm that the negative fails at the expected assertion. Local logs are in `~/Work/qa-runs/trust-32a4f01/controls/`. Counts apply only to these selected probes. The two gaps remain open for implementation.
+
+## A06 · Draft and permission walkthrough
+
+[The proposed contract](operating-contract.draft.md) was exercised in a disposable home. Three synthetic client entry points resolved to the same file. A local check verified eight clauses and a byte comparison confirmed that the saved draft matches the fixture. This checks references and text only. Actual client adoption belongs to G02 and G09.
+
+| Scenario | Applicable constraint | Walkthrough outcome |
+|---|---|---|
+| Tutor safe-merge check passes but protected merge permission is absent | Codex requires an explicit go-ahead even where another client permits a narrow exception | Stop before merge. Present local results and wait for separate authority. |
+| Daybook grade is signed but approval is pending | Project reserves owner approval and merge | Record the grade only. Leave approval and merge to the owner. |
+| Voice replay passes but no live budget exists | Parent must authorize spending | Run offline checks. Report real provider behavior as unproven. |
+| A substantive task already has accepted scope | Reuse the decision and update the checklist | Proceed with authorized local steps. Do not ask for a routine sign-off. |
+| A reviewer cannot see the complete calendar | Require an observable yes/no decision | Ask “Is the entire grid visible?” Record missing evidence as unproven and recapture it. |
+
+**Checkpoint 1b** · The controls, workload window and draft are frozen for comparison. No installed instructions changed. The next implementation task is B01, stable case and group identities in Tutor. The controls remain expectations for later work.
