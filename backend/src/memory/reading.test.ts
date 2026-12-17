@@ -53,3 +53,16 @@ it('refreshes the added date and increments failCount when the same wrong questi
   expect(rows[0]).toMatchObject({ day: '2026-12-17', failCount: 2, student: 'uncle' });
   db.close();
 });
+
+it('explicit manual review click (记为待复习题) ensures is_right=0 in 错题库 even after a right answer with help', () => {
+  const db = openDb(':memory:');
+  const seen = new Map<number, string>();
+  recordReading(db, lesson, 1, 'what does it mean?', false, new Date('2026-12-17T09:00:00'), seen);
+  recordReading(db, lesson, 1, 'cousin', true, new Date('2026-12-17T09:01:00'), seen);
+  expect(listAttempts(db)[0]).toMatchObject({ right: true, student: 'cousin' });
+
+  const manual = recordReading(db, lesson, 1, undefined, false, new Date('2026-12-17T09:02:00'), seen);
+  expect(manual).toMatchObject({ saved: true, updated: true, failCount: 1, n: 1 });
+  expect(listAttempts(db)[0]).toMatchObject({ right: false, err: 'review' });
+  db.close();
+});

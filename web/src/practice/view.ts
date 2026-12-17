@@ -28,6 +28,7 @@ export const judge = (s: PState, items: readonly PracticeItem[], value: string):
 };
 
 export const next = (s: PState): PState => ({ ...s, i: s.i + 1, tries: 0, answered: false });
+export const shouldSavePractice = (prev: PState, cur: PState): boolean => prev.tries === 0 && (cur.answered || cur.tries > 0);
 export const isDone = (s: PState, items: readonly PracticeItem[]) => s.i >= items.length;
 export const firstTryScore = (s: PState) => s.res.filter((x) => x === true).length;
 

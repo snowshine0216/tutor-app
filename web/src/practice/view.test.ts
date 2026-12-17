@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { PracticeItem } from '@tutor/shared';
-import { start, judge, next, qText, qSub, hintOf, praise, firstTryScore, isDone, practiceAttempt } from './view';
+import { start, judge, next, qText, qSub, hintOf, praise, firstTryScore, isDone, practiceAttempt, shouldSavePractice } from './view';
 
 const item = (p: Partial<PracticeItem> = {}): PracticeItem => ({
   level: 1, q_zh: '8 + 5 = ?', q_en: '8 + 5 = ?', answer: '13', check: { kind: 'arith', expr: '8+5' }, choices: [], hint_zh: '凑十', hint_en: 'make ten', ...p,
@@ -61,6 +61,16 @@ describe('practiceAttempt', () => {
     });
     const ok = judge(start(), set, '13').state;
     expect(practiceAttempt({ subject: 'math', skill: 'x' }, set[0], '13', ok, 'zh')).toMatchObject({ right: true, err: '' });
+  });
+  it('saves immediately on a 1st-try miss (before try 2) and never duplicates on try 2 or saves help/blank', () => {
+    const s0 = start();
+    expect(shouldSavePractice(s0, judge(s0, set, '').state)).toBe(false);
+    expect(shouldSavePractice(s0, judge(s0, set, '这题怎么做？').state)).toBe(false);
+    expect(shouldSavePractice(s0, judge(s0, set, '13').state)).toBe(true);
+    const miss1 = judge(s0, set, '12').state;
+    expect(shouldSavePractice(s0, miss1)).toBe(true);
+    expect(shouldSavePractice(miss1, judge(miss1, set, '13').state)).toBe(false);
+    expect(shouldSavePractice(miss1, judge(miss1, set, '11').state)).toBe(false);
   });
 });
 

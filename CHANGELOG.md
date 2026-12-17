@@ -2,6 +2,19 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [0.6.10] - 2026-12-17
+
+### Fixed
+- Every incorrect question is now guaranteed to save strictly to 错题库 (`/api/attempts`, `is_right = 0`, visible on `/parent/dashboard`) and never to 知识库 (`/api/knowledge`, R93):
+  - 拍照读题 voice (`onFinal`) records direct spoken wrong answers even when Doubao responds verbally without calling `check_answer`.
+  - Clicking `记为待复习题` always ensures `is_right = 0` (even after a corrected answer with help) and surfaces the refreshed `错题本 · 第 N 次` count.
+  - 练一练 saves wrong 1st-try answers immediately (preserving the actual wrong 1st answer) without creating duplicates on try 2.
+
+### Verification
+- Enhanced `.claude/skills/verify-tutor/SKILL.md`, feature map (`J3`, `J11`, `qa/feature-map.yaml`), and ledger (`R93`) with explicit 错题库 vs 知识库 routing checks; verified end-to-end with `npm run verify` and `prove.sh`.
+
+See the [family upgrade and rollback guide](docs/qa/release-0.6.10.md).
+
 ## [0.6.9] - 2026-12-17
 
 ### Fixed

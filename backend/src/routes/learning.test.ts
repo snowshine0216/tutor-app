@@ -173,3 +173,26 @@ it('auto-adds wrong answers with mistake metadata on /api/read/ask and emits mis
     expect(received.find((m) => m.type === 'mistakeSaved')).toMatchObject({ saved: true, failCount: 1, n: 2 });
   } finally { socket.terminate(); await app.close(); db.close(); }
 });
+
+it('saves a direct spoken wrong answer in 拍照读题 voice to 错题库 (attempts) even without check_answer tool call and never to 知识库', async () => {
+  const one = { subject: 'english', points: [], questions: [
+    { n: 1, sentence: 'Mum: Is Grandpa in the garden? Ben: ___', options: ["No, he isn't.", 'Yes, I am.'], meaning: '爷爷在花园里吗？', prompt: '选哪个？', answer: "No, he isn't.", kind: 'choose' },
+  ] };
+  const { app, db, post, voice } = await setup([JSON.stringify(one)]);
+  const { id } = (await post('/api/read', { image: 'photo' })).json();
+  const socket = await app.injectWS('/ws/voice?reading=' + id + '&q=1', { headers: { host: 'localhost' } });
+  const received: Record<string, unknown>[] = [];
+  socket.on('message', (buf) => { try { received.push(JSON.parse(buf.toString())); } catch { /* audio */ } });
+  try {
+    expect(voice.opened).toHaveLength(1);
+    // Child speaks a wrong option directly; model replies verbally without calling check_answer
+    voice.emit().userText?.('Yes, I am', true);
+    voice.emit().botText?.("Not quite, Grandpa is a he. Do you understand?", true);
+    await expect.poll(() => received.some((m) => m.type === 'mistakeSaved')).toBe(true);
+    expect(received.find((m) => m.type === 'mistakeSaved')).toMatchObject({ saved: true, failCount: 1, n: 1 });
+    expect(db.prepare('SELECT question, student, is_right FROM attempts').all()).toEqual([
+      { question: one.questions[0].sentence, student: 'Yes, I am.', is_right: 0 },
+    ]);
+    expect(db.prepare('SELECT * FROM knowledge').all()).toEqual([]);
+  } finally { socket.terminate(); await app.close(); db.close(); }
+});

@@ -42,11 +42,22 @@ test('J3 practice from the last mistakes: six questions easy to hard, a hint aft
     await answer(page, '12'); // the same slip as on her homework
     await expect(page.locator('.fb.bad')).toContainText('差一点点！提示：');
     await expect(page.locator('.fb.bad')).toContainText('7 还差几个凑成 10？');
+    // Immediately saved to 错题库 (/api/attempts, right=false) on 1st-try miss, never to 知识库 (/api/knowledge).
+    await expect.poll(async () => {
+      const wrong = await (await page.request.get('/api/attempts?result=wrong&source=practice&size=50')).json();
+      return wrong.rows.some((r: { student: string; right: boolean }) => r.student === '12' && !r.right);
+    }).toBe(true);
+    const kb = await (await page.request.get('/api/knowledge')).json();
+    expect(kb.entries.some((e: { topic: string }) => e.topic.includes('7 + 6') || e.topic.includes('7+6'))).toBe(false);
   });
 
   await step(page, info, 4, 'all-answered', async () => {
+    const before = (await (await page.request.get('/api/attempts?result=wrong&source=practice&size=50')).json()).rows.length;
     await answer(page, ANSWERS[2]);
     await expect(page.locator('.fb.ok')).toBeVisible();
+    // Try 2 after a 1st-try miss must not create a duplicate wrong row.
+    const after = (await (await page.request.get('/api/attempts?result=wrong&source=practice&size=50')).json()).rows.length;
+    expect(after).toBe(before);
     for (const [k, value] of ANSWERS.slice(3).entries()) {
       await page.getByRole('button', { name: '下一题' }).click();
       await expect(page.locator('.lv')).toContainText(`难度 ${k + 4}`);

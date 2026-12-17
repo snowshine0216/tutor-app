@@ -186,7 +186,7 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
     <div className="study-later">
       <strong>想再练一练吗？</strong>
       <p className="note">答错或没听懂的题会自动记入「学习情况」并刷新错题次数。生词保存在「知识库」。</p>
-      <Remember key={current.n} review={{ id: lesson.id, n: current.n }} entry={{ subject, topic: current.sentence, note: current.meaning, state: 'review' }} />
+      <Remember key={current.n} review={{ id: lesson.id, n: current.n }} onMistake={handleMistakeSaved} entry={{ subject, topic: current.sentence, note: current.meaning, state: 'review' }} />
     </div>
     <VideoHelp key={`v${current.n}`} topic={chat.tools.video?.topic ?? current.sentence} started={chat.tools.video?.task} enabledOverride={videoEnabled} />
   </div>;
