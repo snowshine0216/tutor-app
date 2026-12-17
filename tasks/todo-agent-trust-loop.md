@@ -2,7 +2,7 @@
 
 [Specification and acceptance IDs](../docs/SPEC-agent-trust-loop.md) · [Plan, commands and recovery](plan-agent-trust-loop.md)
 
-**Phase 1 complete. Phases 2–6 pending.** Use each row's ID, prerequisite, spec criterion, estimated size and likely paths. Paths are relative to the phase's named project unless qualified. S means one or two files and M means three to five. Repeat a batch per module or client when necessary. Register project-native task IDs before closure. Each checkpoint requires the preceding tasks and includes the applicable integrated checks in the plan.
+**Phase 1 complete. Phase 2 in progress. Phases 3–6 pending.** Use each row's ID, prerequisite, spec criterion, estimated size and likely paths. Paths are relative to the phase's named project unless qualified. S means one or two files and M means three to five. Repeat a batch per module or client when necessary. Register project-native task IDs before closure. Each checkpoint requires the preceding tasks and includes the applicable integrated checks in the plan.
 
 For each implementation task, capture a failing example first, verify the repair and a passing control, then record the revision, run ID and evidence link here. A blocked check remains open. A checkpoint is an agent verification step unless an owner decision is explicitly reserved.
 
@@ -31,10 +31,15 @@ A06 / 1b · [Draft contract](../docs/qa/trust-baseline/operating-contract.draft.
 
 ## Phase 2 — Tutor
 
-- [ ] **B01** · A05, A06 · T1 · M · `qa/src/runfiles.ts`, `qa/src/checks/corrections.ts` and tests. Define stable case and group identities. Prove empty, ambiguous and duplicate mappings fail while parameterized groups resolve.
-- [ ] **B02** · B01 · T1 · M · Ledger, test declarations and `qa/src/verify.ts`. Migrate by group. Run against real results and show a cited title left in a string or a skipped group member cannot pass.
-- [ ] **B03** · B02 · T1, T3 · M · `qa/src/checks/coverage.ts`, feature recipes, task evidence tests. Remove a mapped journey or required eval in a fixture. Verify both prevent completion.
-- [ ] **Checkpoint 2a** · Compare all existing references with executed results. Resolve ambiguous groups and report planned exceptions separately.
+B01–B03 / 2a · [Exact case registry](../qa/correction-cases.json) and [coverage tests](../qa/src/proof-coverage.test.ts). Replayed 20261217-045812-58879f1, 94 rows, 195 groups, 258 members, no planned gaps. Injected skipped R14 failed. Missing sibling, artifact and eval tests passed. Full tests, types and mutation passed before integration.
+
+- [ ] **T103 Tutor trust loop** · Native verification task covering B01–B18. Track proof in `qa/evidence/T103.yaml`.
+  - Accept: unit, ui, eval, human. Require executed correction and journey checks, offline evals and owner review of harness changes before publication.
+
+- [x] **B01** · A05, A06 · T1 · M · `qa/src/runfiles.ts`, `qa/src/checks/corrections.ts` and tests. Define stable case and group identities. Prove empty, ambiguous and duplicate mappings fail while parameterized groups resolve.
+- [x] **B02** · B01 · T1 · M · Ledger, test declarations and `qa/src/verify.ts`. Migrate by group. Run against real results and show a cited title left in a string or a skipped group member cannot pass.
+- [x] **B03** · B02 · T1, T3 · M · `qa/src/checks/coverage.ts`, feature recipes, task evidence tests. Remove a mapped journey or required eval in a fixture. Verify both prevent completion.
+- [x] **Checkpoint 2a** · Compare all existing references with executed results. Resolve ambiguous groups and report planned exceptions separately.
 - [ ] **B04** · A04 · T3, G3 · M · `package.json`, `qa/src/steps.ts`, tests. Time the fast path in an isolated worktree. Verify full closure still runs mutation, build and every journey.
 - [ ] **B05** · B03, B04 · T3 · M · `qa/src/task-verdict.ts`, reviewer adapter and tests. Require a fresh criterion-level review. Reject dirty, stale, incomplete and self-graded runs.
 - [ ] **B06** · B05 · T3 · M · Attestation helper and tests. Use disposable keys outside candidate code. Alter artifact digest, policy or candidate and verify rejection. Preserve a valid signed control.

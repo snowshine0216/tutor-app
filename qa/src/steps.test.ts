@@ -16,6 +16,6 @@ describe('VERIFY_STEPS', () => {
   });
 
   it('T57 (C4 review): runs in the documented order, so mutate (minutes) goes before the build and the journeys', () => {
-    expect(VERIFY_STEPS.map((s) => s.name)).toEqual(['checks', 'typecheck', 'test', 'mutate', 'build', 'e2e']);
+    expect(VERIFY_STEPS.map((s) => s.name)).toEqual(['checks', 'typecheck', 'test', 'offline', 'mutate', 'build', 'e2e']);
   });
 });

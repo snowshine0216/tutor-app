@@ -18,6 +18,8 @@ journeys:
       - /api/speak
     guide: .claude/skills/verify-tutor/features/j1-check.md
     spec: qa/e2e/journeys/j1-check.spec.ts
+    cases:
+      - "J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation"
     steps:
       - 1 check-page
       - 2 photo-picked
@@ -44,6 +46,8 @@ journeys:
       - /api/attempts
     guide: .claude/skills/verify-tutor/features/j2-correct.md
     spec: qa/e2e/journeys/j2-correct.spec.ts
+    cases:
+      - "J2 child corrects a misread answer: the mark changes and the old explanation is dropped"
     steps:
       - 1 readings
       - 2 corrected
@@ -69,6 +73,9 @@ journeys:
       - /api/attempts
     guide: .claude/skills/verify-tutor/features/j3-practice.md
     spec: qa/e2e/journeys/j3-practice.spec.ts
+    cases:
+      - "J3 practice from the last mistakes: six questions easy to hard, a hint after a wrong answer, a 2-page
+        A4 print"
     steps:
       - 1 checked-sheet
       - 2 practice-made
@@ -101,6 +108,8 @@ journeys:
       - /api/attempts
     guide: .claude/skills/verify-tutor/features/j4-talk-homework.md
     spec: qa/e2e/journeys/j4-talk-homework.spec.ts
+    cases:
+      - "J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved"
     steps:
       - 1 live
       - 2 asked-for-photo
@@ -122,6 +131,9 @@ journeys:
       - /ws/voice
     guide: .claude/skills/verify-tutor/features/j5-talk-help.md
     spec: qa/e2e/journeys/j5-talk-help.spec.ts
+    cases:
+      - "J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not
+        saved as an answer"
     steps:
       - 1 live
       - 2 how-to-write
@@ -146,6 +158,8 @@ journeys:
       - /api/speak
     guide: .claude/skills/verify-tutor/features/j6-chinese.md
     spec: qa/e2e/journeys/j6-chinese.spec.ts
+    cases:
+      - "J6 语文 check: 怎么拼 spells dà, 怎么写 draws 田 stroke by stroke, 听讲解 explains"
     steps:
       - 1 marks
       - 2 how-to-spell
@@ -168,6 +182,8 @@ journeys:
       - /parent/trace
     guide: .claude/skills/verify-tutor/features/j7-model-switch.md
     spec: qa/e2e/journeys/j7-model-switch.spec.ts
+    cases:
+      - "J7 parent switches the grading model: the next check uses it, and the call record shows it"
     steps:
       - 1 graded-by-qwen
       - 2 settings-before
@@ -191,6 +207,8 @@ journeys:
       - /api/lab/stats
     guide: .claude/skills/verify-tutor/features/j8-lab.md
     spec: qa/e2e/journeys/j8-lab.spec.ts
+    cases:
+      - "J8 lab: compare two models on a photo, save the standard answer, re-run it and see the accuracy"
     steps:
       - 1 empty-lab
       - 2 compared
@@ -218,6 +236,8 @@ journeys:
       - /api/attempts
     guide: .claude/skills/verify-tutor/features/j9-parent-lists.md
     spec: qa/e2e/journeys/j9-parent-lists.spec.ts
+    cases:
+      - "J9 parent lists: filters and pages in the URL, empty states, no sideways scroll on a phone"
     steps:
       - 1 costs
       - 2 costs-filtered
@@ -241,6 +261,8 @@ journeys:
       - /api/lab/fixtures
     guide: .claude/skills/verify-tutor/features/j10-lab-two-step.md
     spec: qa/e2e/journeys/j10-lab-two-step.spec.ts
+    cases:
+      - "J10 lab word problems: each step has its own row, standard answer and mark"
     steps:
       - 1 step-rows
       - 2 correct-one-step
@@ -293,6 +315,11 @@ journeys:
       - /api/practice
     guide: .claude/skills/verify-tutor/features/j11-reading.md
     spec: qa/e2e/journeys/j11-reading.spec.ts
+    cases:
+      - J11 read a photo without keywords, auto-add mistakes, use auto/video toggles, ask by text or voice,
+        review a saved word
+      - J11 pending reading shows progress and blocks duplicate taps on desktop and phone
+      - J11 English math starts with translation only and photo connection failures are explicit
     steps:
       - 1 photo
       - 2 sentence
@@ -322,6 +349,9 @@ journeys:
       - /api/practice
     guide: .claude/skills/verify-tutor/features/j12-selected.md
     spec: qa/e2e/journeys/j12-selected.spec.ts
+    cases:
+      - J12 select a specific mistake by variant and generate six printable questions
+      - J12 customize eleven selected mistakes on desktop
     steps:
       - 1 select-variant
       - 2 phone
@@ -343,6 +373,8 @@ journeys:
       - /api/attempts
     guide: .claude/skills/verify-tutor/features/j13-grading.md
     spec: qa/e2e/journeys/j13-grading.spec.ts
+    cases:
+      - J13 grade formula boxes and matching rows without skipping either
     steps:
       - 1 expressions
       - 2 confirm-lines
@@ -363,6 +395,8 @@ journeys:
       - /api/attempts/delete
     guide: .claude/skills/verify-tutor/features/j14-management.md
     spec: qa/e2e/journeys/j14-management.spec.ts
+    cases:
+      - J14 parent edits answers and removes individual or selected records
     steps:
       - 1 edit-and-refresh-statistics
       - 2 cancel-single-delete
@@ -385,6 +419,8 @@ journeys:
       - /api/explain
     guide: .claude/skills/verify-tutor/features/j15-help-records.md
     spec: qa/e2e/journeys/j15-help-records.spec.ts
+    cases:
+      - J15 help questions leave answer history and first-try accuracy unchanged
     steps:
       - 1 unanswered-photo
       - 2 typed-help
@@ -408,6 +444,9 @@ journeys:
       - /api/video
     guide: .claude/skills/verify-tutor/features/j17-video.md
     spec: qa/e2e/journeys/j17-video.spec.ts
+    cases:
+      - "J17 video demos: off by default, on in 设置, offered under explanations and hints, generated only on a
+        tap"
     steps:
       - 1 off-by-default
       - 2 turned-on
@@ -432,6 +471,10 @@ journeys:
       - /api/practice
     guide: .claude/skills/verify-tutor/features/j16-notebook.md
     spec: qa/e2e/journeys/j16-notebook.spec.ts
+    cases:
+      - J16 backfill, link and combine topics across pages into a worksheet
+      - J16 English custom-prompt worksheet has zero Chinese, no question subtitles, and diverse open-ended +
+        choice questions
     steps:
       - 1 long-lesson
       - 2 linked-mistake
@@ -456,6 +499,9 @@ journeys:
       - /api/attempts
     guide: .claude/skills/verify-tutor/features/j18-talk-stall.md
     spec: qa/e2e/journeys/j18-talk-stall.spec.ts
+    cases:
+      - "J18 talk stall: a chat that goes silent after her line says so, reconnects about the same photo, and
+        counts it once"
     steps:
       - 1 photo-chat
       - 2 stalled

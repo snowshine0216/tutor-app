@@ -50,11 +50,13 @@ export const renderMap = () => {
     const text = read(guide);
     if (!text.startsWith('# ' + id + ' ')) throw new Error(guide + ' has the wrong journey ID');
     const path = 'qa/e2e/journeys/' + spec;
+    const cases = [...read(path).matchAll(/^test\('([^'\n]+)'/gm)].map(m => m[1]);
+    if (!cases.length || cases.some(name => !name.startsWith(id + ' '))) throw new Error('Invalid case titles in ' + path);
     const steps = stepsOf(path);
     const subFeatures = [...text.matchAll(/^- `(j\d+-[a-z0-9-]+)`/gm)].map(m => m[1]);
     const result = line.slice(link[0].length).split(' Routes:')[0].trim();
     const acIds = [...new Set(refs.filter(r => r.id === id).map(r => r.ac))];
-    return { id, title: link[2], result, subFeatures, routes: routes(line), guide, spec: path, steps, acIds };
+    return { id, title: link[2], result, subFeatures, routes: routes(line), guide, spec: path, cases, steps, acIds };
   });
   const pending = index.split('## Not driven yet\n')[1].split('\n').filter(s => s.startsWith('- '));
   const notDriven = pending.map(pendingEntry);
