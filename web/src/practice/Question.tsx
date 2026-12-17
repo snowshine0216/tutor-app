@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { PracticeItem } from '@tutor/shared';
 import { t, type Lang } from '../i18n';
-import { qSub, qText, type PState, type Subject } from './view';
+import { qText, type PState, type Subject } from './view';
 import { VideoHelp } from '../reading/VideoHelp';
 
 export type Feedback = { kind: 'ok' | 'bad' | 'help'; text: string } | null;
@@ -19,13 +19,10 @@ const Dots = ({ st, total }: { st: PState; total: number }) => (
 
 export const Question = ({ it, st, total, subject, lang, feedback, onCheck, onHint, onNext }: Props) => {
   const [value, setValue] = useState('');
-  const sub = qSub(it, subject, lang);
   return (
     <div className="pcard">
       <div className="lv">{t(lang, 'level')} {it.level || st.i + 1} <Dots st={st} total={total} /></div>
-      {it.topic && <p className="note">知识点 · {it.topic}</p>}
       <div className="pq">{qText(it, subject, lang)}</div>
-      {sub && <div className="psub">{sub}</div>}
       {it.choices.length ? (
         <div className="choices">
           {it.choices.map((c) => <button key={c} className="btn" aria-pressed={value === c} disabled={st.answered} onClick={() => setValue(c)}>{c}</button>)}

@@ -29,7 +29,7 @@
   .print-sheet .qgrid{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr;gap:10px}
   .print-sheet .qcard{display:flex;gap:10px;align-items:flex-start;border:1.5px solid #e6dccb;border-radius:12px;padding:12px 16px;min-height:72px;break-inside:avoid}
   .print-sheet .qn{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff1de;color:#c96a12;font-weight:700;font-size:14px}
-  .print-sheet .qt{font-size:18px}
+  .print-sheet .qt{font-size:18px;white-space:pre-line}
   .print-sheet .qw{font-size:16px;margin-top:6px}
   .print-sheet .box.wide{width:7em}
   .print-sheet .qs{font-size:13px;color:#777}

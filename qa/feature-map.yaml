@@ -438,6 +438,8 @@ journeys:
       - 3 multi-page
       - 4 worksheet-options
       - 5 worksheet-print
+      - 1 english-worksheet-options
+      - 2 english-worksheet-print
     acIds: []
   - id: J18
     title: "Talk: a silent chat says so and comes back"

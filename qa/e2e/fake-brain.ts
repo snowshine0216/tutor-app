@@ -3,12 +3,40 @@
 import { createHash } from 'node:crypto';
 import type { BrainProvider, BrainProviderId, CompleteRequest } from '../../backend/src/brain/types';
 
+const ENGLISH_POOL = [
+  { q_en: 'Fill in the blank: I eat ___ for breakfast.', answer: 'bread', choices: [], hint_en: 'Think of a warm bakery food.' },
+  { q_en: 'A: What do you want for lunch?\nB: I want some ___.', answer: 'salad', choices: ['salad', 'car', 'robot'], hint_en: 'Pick a food word.' },
+  { q_en: 'Amy has an orange in her bag. She eats it at school.\nWhat does Amy eat at school?', answer: 'orange', choices: [], hint_en: 'Read the first sentence again.' },
+  { q_en: 'Write the missing letter: d __ mplings', answer: 'u', choices: [], hint_en: 'Say the word slowly.' },
+  { q_en: 'Fill in the blank: The boy plays with his red ___.', answer: 'car', choices: ['car', 'bread', 'salad'], hint_en: 'It has four wheels.' },
+  { q_en: 'A: What is your favorite toy?\nB: My favorite toy is a ___.', answer: 'robot', choices: [], hint_en: 'Name one toy from the list.' },
+  { q_en: 'Ben has a blue plane and a small doll. He flies the plane in the park.\nWhere does Ben fly the plane?', answer: 'in the park', choices: ['in the park', 'in a bowl', 'on bread'], hint_en: 'Check the second sentence.' },
+  { q_en: 'Write the missing letter: c __ r', answer: 'a', choices: [], hint_en: 'Listen to the vowel sound.' },
+] as const;
+
 const customWorksheetReply = (prompt: string): string | undefined => {
   if (!prompt.includes('[Knowledge worksheet]') || prompt.includes('Skill: 移多补少.')) return undefined;
   const count = Number(prompt.match(/^Make (\d+) practice questions/)?.[1] ?? 6);
   const offset = Number(prompt.match(/Worksheet batch (\d+)/)?.[1] ?? 0);
   const difficulty = prompt.match(/Requested difficulty: (\w+)/)?.[1];
   const base = { basic: 1, medium: 3, challenge: 5 }[difficulty ?? ''];
+  if (prompt.includes('Subject: english.')) {
+    const items = Array.from({ length: count }, (_, index) => {
+      const tpl = ENGLISH_POOL[(offset + index) % ENGLISH_POOL.length];
+      const suffix = offset + index >= ENGLISH_POOL.length ? ` (${offset + index + 1})` : '';
+      return {
+        level: base ? base + (index % 2) : Math.min(6, Math.floor(((offset + index) * 6) / Math.max(count, 6)) + 1),
+        q_zh: '',
+        q_en: `${tpl.q_en}${suffix}`,
+        answer: tpl.answer,
+        check: { kind: 'none' },
+        choices: [...tpl.choices],
+        hint_zh: '',
+        hint_en: tpl.hint_en,
+      };
+    });
+    return JSON.stringify({ items, tip: { zh: 'Read each sentence carefully before answering.', examples: ['This is a car.'] } });
+  }
   const items = Array.from({ length: count }, (_, index) => {
     const n = offset + index + 1;
     const q_zh = [`${n}+1=?`, `□+1=${n + 2}`, `小猫有${n}条鱼，又得到1条，一共有几条？`][index % 3];

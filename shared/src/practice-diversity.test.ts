@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { practiceDiversity, questionVariant, transferVariant } from './practice-diversity';
+import {
+  chineseContentIssues, englishTaskType, parseRequirementSpec, practiceDiversity, questionVariant, requirementIssues, transferVariant,
+} from './practice-diversity';
 
 const questions = (texts: string[]) => texts.map((q_zh) => ({ q_zh, q_en: '' }));
 
@@ -10,6 +12,55 @@ describe('worksheet variety', () => {
   it('checks the English question even when Chinese helper lines differ', () => {
     const repeated = Array.from({ length: 6 }, (_, k) => ({ q_en: 'Which word means happy?', q_zh: `不同提示${k}` }));
     expect(practiceDiversity(repeated, '常用词 Sight words', 'english')).toContain('同一种题干最多出现 2 次');
+  });
+  it('R94: catches repeated English missing-letter templates even when emojis and words differ', () => {
+    const repeated = [
+      { q_en: 'Look at the picture 🥟. Choose the missing letter: d __ mplings', q_zh: '', choices: ['u', 'a', 'o'] },
+      { q_en: 'Look at the picture 🚗. Choose the missing letter: c __ r', q_zh: '', choices: ['a', 'e', 'o'] },
+      { q_en: 'Look at the picture 🍞. Choose the missing letter: br __ ad', q_zh: '', choices: ['e', 'a', 'i'] },
+      { q_en: 'Look at the picture 🤖. Choose the missing letter: r __ bot', q_zh: '', choices: ['o', 'a', 'u'] },
+    ];
+    const findings = practiceDiversity(repeated, 'Food', 'english');
+    expect(findings.length).toBeGreaterThan(0);
+    expect(findings.some((f) => /同一种题干|template|repeat/i.test(f))).toBe(true);
+    expect(findings.some((f) => /without options|open-ended|无选项/i.test(f))).toBe(true);
+  });
+  it('R94: classifies English fill-blank, dialogue, reading, and spelling tasks', () => {
+    expect(englishTaskType({ q_en: 'Fill in the blank: I eat ___ for breakfast.', q_zh: '' })).toBe('fill-blank');
+    expect(englishTaskType({ q_en: 'A: Where are you from?\nB: I am from ___.', q_zh: '' })).toBe('dialogue');
+    expect(englishTaskType({ q_en: 'Tom has a red car. He likes to play with his robot.\nWhat color is Tom\'s car?', q_zh: '' })).toBe('reading');
+    expect(englishTaskType({ q_en: 'Write the missing letter: d __ mplings', q_zh: '' })).toBe('spelling');
+  });
+  it('R94: flags Chinese characters on English worksheets and when requirements forbid Chinese', () => {
+    const withChinese = [
+      { q_en: 'Look at the picture 🥟. Choose the missing letter: d __ mplings (饺子)', q_zh: '看图片选字母', choices: ['u', 'a', 'o'], answer: 'u', hint_en: '想想饺子怎么拼' },
+    ];
+    expect(chineseContentIssues(withChinese, 'english')).not.toEqual([]);
+    expect(chineseContentIssues([{ q_en: 'Write the missing letter: c _ r', q_zh: '', choices: [], answer: 'a', hint_en: 'Think of the vowel sound.' }], 'english')).toEqual([]);
+    expect(chineseContentIssues([{ q_en: '', q_zh: '小猫有8条鱼，一共有几条？', choices: [], answer: '13' }], 'math', 'no more Chinese in the worksheet')).not.toEqual([]);
+  });
+  it('R94: parses and enforces custom requirements for no-options and requested question types', () => {
+    const req = '1. no more Chinese in the worksheet 2. Diversify the questions, to include 1) filling blanks - with or without options provided 2) dialogue - without or without options provided 3) Reading 4) spelling';
+    const spec = parseRequirementSpec(req);
+    expect(spec.noChinese).toBe(true);
+    expect(spec.optionsMode).toBe('mixed');
+    expect(spec.requestedTypes).toEqual(expect.arrayContaining(['fill-blank', 'dialogue', 'reading', 'spelling']));
+
+    const allChoices = [
+      { q_en: 'Fill in the blank: I like ___.', q_zh: '', choices: ['bread', 'car', 'doll'], answer: 'bread' },
+      { q_en: 'A: What is this?\nB: It is a ___.', q_zh: '', choices: ['car', 'bread', 'orange'], answer: 'car' },
+      { q_en: 'Amy has an orange. She eats it at school.\nWhat does Amy eat?', q_zh: '', choices: ['an orange', 'a car', 'a doll'], answer: 'an orange' },
+      { q_en: 'Choose the missing letter: c __ r', q_zh: '', choices: ['a', 'e', 'o'], answer: 'a' },
+    ];
+    expect(requirementIssues(allChoices, req, 'english').some((f) => /without options|choices: \[\]|无选项/i.test(f))).toBe(true);
+
+    const diverseMixed = [
+      { q_en: 'Fill in the blank: I like to eat ___ for lunch.', q_zh: '', choices: [], answer: 'salad' },
+      { q_en: 'A: What do you want?\nB: I want some ___.', q_zh: '', choices: ['bread', 'car', 'doll'], answer: 'bread' },
+      { q_en: 'Amy has an orange. She eats it at school.\nWhat does Amy eat?', q_zh: '', choices: [], answer: 'orange' },
+      { q_en: 'Spell the word for 🚗: c __ r', q_zh: '', choices: [], answer: 'a' },
+    ];
+    expect(requirementIssues(diverseMixed, req, 'english')).toEqual([]);
   });
   it('allows practice with a result blank, a missing addend and a short story', () => {
     expect(practiceDiversity(questions(['8+2=?', '7+3=?', '8+□=12', '7+□=13', '小猫有8条鱼，又得到4条，一共有几条？', '小猫有9条鱼，又得到6条，一共有几条？']))).toEqual([]);

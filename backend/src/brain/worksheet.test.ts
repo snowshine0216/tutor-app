@@ -90,3 +90,57 @@ it('T69 (R54): familiar methods are used by default in the prompt, as in the int
   await makeWorksheet({ provider, effort: 'off', record: () => {}, now: () => new Date() }, [entries[0]], { subject: 'math', count: 4 }, []);
   expect(provider.calls[0].prompt).toContain('熟悉方法1');
 });
+
+it('R94: English worksheet coordinates diversity and no-options across topics and keeps intro Chinese-free', async () => {
+  const enEntries: Entry[] = [
+    { id: 10, subject: 'english', topic: 'Food – orange, bread, dumplings', note: 'I like bread. 我喜欢面包。', pitfalls: 'dumplings 容易漏写 s', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
+    { id: 11, subject: 'english', topic: 'My toys – car, robot, doll', note: 'This is a car.', pitfalls: 'car 和 cat 分不清', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
+  ];
+  const req = '1. no more Chinese in the worksheet 2. Diversify the questions, to include 1) filling blanks - with or without options provided 2) dialogue - without or without options provided 3) Reading 4) spelling';
+  const batch1 = JSON.stringify({ items: [
+    { level: 1, q_zh: '', q_en: 'Fill in the blank: I like to eat ___ for breakfast.', answer: 'bread', choices: [], check: { kind: 'none' }, hint_en: 'It is baked.' },
+    { level: 2, q_zh: '', q_en: 'A: Do you want an orange?\nB: Yes, ___!', answer: 'please', choices: ['please', 'car', 'robot'], check: { kind: 'none' }, hint_en: 'Be polite.' },
+  ] });
+  const batch2 = JSON.stringify({ items: [
+    { level: 3, q_zh: '', q_en: 'Ben has a red car. He plays with his robot too.\nWhat color is Ben\'s car?', answer: 'red', choices: [], check: { kind: 'none' }, hint_en: 'Look at sentence one.' },
+    { level: 4, q_zh: '', q_en: 'Spell the word for 🚗: c __ r', answer: 'a', choices: [], check: { kind: 'none' }, hint_en: 'Think of the middle vowel.' },
+  ] });
+  const provider = fakeProvider([batch1, batch2]);
+  const set = await makeWorksheet({ provider, effort: 'off', record: () => {}, now: () => new Date() }, enEntries,
+    { subject: 'english', count: 4, difficulty: 'progressive', requirements: req, includeSummary: true, includeHints: true, usePitfalls: true, useMethods: true }, []);
+  expect(set.items).toHaveLength(4);
+  expect(set.skill).toBe('English Practice Worksheet');
+  expect(set.items.some((it) => it.choices.length === 0)).toBe(true);
+  expect(provider.calls[0].prompt).toMatch(/Batch assignment/i);
+  expect(provider.calls[1].prompt).toMatch(/Batch assignment/i);
+  for (const part of set.intro) {
+    expect(part.title).not.toMatch(/[\u4e00-\u9fff]/);
+    expect(part.body).not.toMatch(/[\u4e00-\u9fff]/);
+  }
+});
+
+it('R94: whole-sheet repair runs when multi-topic batches miss a requested question type across the full sheet', async () => {
+  const enEntries: Entry[] = [
+    { id: 10, subject: 'english', topic: 'Food – bread, salad', note: '', pitfalls: '', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
+    { id: 11, subject: 'english', topic: 'My toys – car, robot', note: '', pitfalls: '', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
+  ];
+  const req = 'no Chinese; include fill-in-the-blank (with or without options), dialogue, reading, spelling';
+  const batch1 = JSON.stringify({ items: [
+    { level: 1, q_zh: '', q_en: 'Fill in the blank: I like ___ for lunch.', answer: 'salad', choices: [], check: { kind: 'none' } },
+    { level: 2, q_zh: '', q_en: 'A: What do you want?\nB: I want ___.', answer: 'bread', choices: ['bread', 'car', 'doll'], check: { kind: 'none' } },
+  ] });
+  const badBatch2 = JSON.stringify({ items: [
+    { level: 3, q_zh: '', q_en: 'Write the missing letter: c __ r', answer: 'a', choices: [], check: { kind: 'none' } },
+    { level: 4, q_zh: '', q_en: 'Write the missing letter: r __ bot', answer: 'o', choices: ['o', 'a', 'e'], check: { kind: 'none' } },
+  ] });
+  const repairedBatch2 = JSON.stringify({ items: [
+    { level: 3, q_zh: '', q_en: 'Ben has a red car. He likes his robot.\nWhat color is Ben\'s car?', answer: 'red', choices: [], check: { kind: 'none' } },
+    { level: 4, q_zh: '', q_en: 'Write the missing letter: c __ r', answer: 'a', choices: [], check: { kind: 'none' } },
+  ] });
+  const provider = fakeProvider([batch1, badBatch2, repairedBatch2]);
+  const set = await makeWorksheet({ provider, effort: 'off', record: () => {}, now: () => new Date() }, enEntries,
+    { subject: 'english', count: 4, requirements: req }, []);
+  expect(provider.calls).toHaveLength(3);
+  expect(provider.calls[2].prompt).toMatch(/Full-worksheet repair.*reading/i);
+  expect(set.items.some((it) => it.q_en.includes('Ben has a red car'))).toBe(true);
+});
