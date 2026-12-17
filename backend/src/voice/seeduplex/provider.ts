@@ -4,7 +4,7 @@ import type { VoiceEvents, VoiceOpen, VoiceProvider, VoiceSession } from '../typ
 import { makePacer } from '../pacer';
 import { connectSeeduplex, type SeeduplexConn } from './client';
 import {
-  SEEDUPLEX_MODEL, audioAppend, mute, responseCancel, sayText, sessionCreate, unmute, voiceUsage, type ServerEvent,
+  SEEDUPLEX_MODEL, audioAppend, mute, responseCancel, sayText, sessionCreate, sessionUpdate, unmute, voiceUsage, type ServerEvent,
 } from './events';
 
 const OPEN_TIMEOUT_MS = 10_000;
@@ -20,6 +20,7 @@ const dispatch = (ev: ServerEvent, on: Partial<VoiceEvents>) => {
   switch (ev.kind) {
     case 'audio': return on.audio?.(ev.pcm);
     case 'userText': return on.userText?.(ev.text, ev.final);
+    case 'asrFailed': return on.asrFailed?.();
     case 'userSpeechStarted': return on.speechStarted?.();
     case 'botText': return on.botText?.(ev.text, false);
     case 'botTextDone': return on.botText?.(ev.text, true);
@@ -37,6 +38,7 @@ export const seeduplexProvider = (cfg: { apiKey: string; url?: string; openTimeo
     // I/O edge: connection state for this one session lives in this closure.
     let conn: SeeduplexConn | null = null;
     let sessionId: string | undefined;
+    let currentInstructions = o.instructions;
     let muted = Boolean(o.muted);
     let closing = false;
     let opened = false;
@@ -55,6 +57,7 @@ export const seeduplexProvider = (cfg: { apiKey: string; url?: string; openTimeo
       setMuted: (m) => { muted = m; pacer.setMuted(m); send(m ? mute() : unmute()); },
       interrupt: () => send(responseCancel()),
       say: (text) => send(sayText(text)),
+      updateInstructions: (instructions) => { currentInstructions = instructions; send(sessionUpdate({ ...o, instructions, sessionId })); },
       sendRaw: send,
       sessionId: () => sessionId,
       close: async () => {
@@ -129,7 +132,7 @@ export const seeduplexProvider = (cfg: { apiKey: string; url?: string; openTimeo
       if (!current()) return void c.close(500); // timed out or closed while the handshake was in flight
       conn = c;
       on.log?.('voice connected', { logid: c.logId(), reconnect: reconnects });
-      send(sessionCreate({ ...o, sessionId }));
+      send(sessionCreate({ ...o, instructions: currentInstructions, sessionId }));
     };
 
     timer = setTimeout(() => { if (!opened) fail('voice session did not start in time'); }, cfg.openTimeoutMs ?? OPEN_TIMEOUT_MS);

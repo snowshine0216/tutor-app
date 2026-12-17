@@ -8,17 +8,17 @@ const lesson: Lesson = { id: 'l', subject: 'english', questions: [q(1)] };
 const three: Lesson = { ...lesson, questions: [q(1), q(2, { keywords: [] }), q(3)] };
 
 describe('readSteps (拍照读题 order)', () => {
-  it('F4 (R61): the knowledge boxes come first, then the question, its key words and the whole sentence', () => {
+  it('F4 (R61): the knowledge boxes come first, then the question and the whole sentence (no inaccurate keywords step)', () => {
     const points = [{ text: '知识点总结 Where are you from? → I am from + 国家', explain: '用 I am from 回答' }];
-    expect(readSteps({ ...lesson, points }).map((s) => s.kind)).toEqual(['point', 'question', 'word', 'meaning']);
+    expect(readSteps({ ...lesson, points }).map((s) => s.kind)).toEqual(['point', 'question', 'meaning']);
     expect(readSteps({ ...lesson, points })[0]).toMatchObject({ kind: 'point', text: points[0].text, explain: points[0].explain });
   });
-  it('a page without boxes starts with the question', () => {
-    expect(readSteps(lesson).map((s) => s.kind)).toEqual(['question', 'word', 'meaning']);
+  it('a page without boxes starts with the question and omits keywords', () => {
+    expect(readSteps(lesson).map((s) => s.kind)).toEqual(['question', 'meaning']);
   });
   it('D67: every question on the photo gets its own steps, in order', () => {
     expect(readSteps(three).map((s) => s.kind === 'point' ? 'p' : `${s.kind}${s.q}`))
-      .toEqual(['question0', 'word0', 'meaning0', 'question1', 'meaning1', 'question2', 'word2', 'meaning2']);
+      .toEqual(['question0', 'meaning0', 'question1', 'meaning1', 'question2', 'meaning2']);
   });
   it('D67: the question she asked for comes first, the rest follow round', () => {
     expect(focusOrder(three, '第 2 题')).toEqual([1, 2, 0]);
@@ -39,14 +39,14 @@ describe('nextQuestion (D67: 下一题)', () => {
   const steps = readSteps({ ...three, points: [{ text: 'box', explain: 'e' }] });
   it('from any step of a question, the next question; none after the last', () => {
     expect(nextQuestion(steps, 0)).toBe(1);
-    expect(nextQuestion(steps, 2)).toBe(4);
-    expect(nextQuestion(steps, 4)).toBe(6);
-    expect(nextQuestion(steps, 7)).toBe(-1);
-    expect(nextQuestion(steps, 8)).toBe(-1);
+    expect(nextQuestion(steps, 1)).toBe(3);
+    expect(nextQuestion(steps, 3)).toBe(5);
+    expect(nextQuestion(steps, 5)).toBe(-1);
+    expect(nextQuestion(steps, 6)).toBe(-1);
   });
   it('the question shown for a step: a knowledge box shows the first one', () => {
     expect(questionOf(steps, 0)).toBe(0);
-    expect(questionOf(steps, 5)).toBe(1);
+    expect(questionOf(steps, 4)).toBe(1);
   });
 });
 

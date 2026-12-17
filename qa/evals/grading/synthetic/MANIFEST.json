@@ -206,6 +206,18 @@
         "Hannotate.ttc"
       ],
       "sha256": "fd7abb90a6cd0adda231be541f98d61397cd3c381d84c5367b7e803be56895e0"
+    },
+    {
+      "file": "s18-printed-practice-6q.png",
+      "size": [
+        1240,
+        2100
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Hannotate.ttc"
+      ],
+      "sha256": "7a17da8c29391c0142c5b391b37b0212990e6108a8ed7ab2d70bad3d1d761148"
     }
   ]
 }

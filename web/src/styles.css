@@ -205,3 +205,11 @@ div.items{display:grid;gap:10px}
 .filters input,.filters select{min-height:40px;padding:4px 8px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;max-width:100%}
 .pager{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:12px 0}
 .mist.ok b{font-weight:600}
+/* Evident warning / error / mistake-saved banners across all talking & photo modes */
+.alert-banner{margin:12px 0;padding:14px 18px;border-radius:14px;border:2px solid;font-size:18px;font-weight:700;line-height:1.5;box-shadow:0 3px 10px rgba(0,0,0,.08)}
+.alert-banner.alert-error{background:light-dark(#fff0f3,#4a1d28);border-color:var(--red);border-left-width:8px;color:light-dark(#a61b37,#ffd6de)}
+.alert-banner.alert-error::before{content:"⚠️ ";font-size:20px}
+.alert-banner.alert-warn{background:light-dark(#fff6d6,#4e3f16);border-color:#d97706;border-left-width:8px;color:light-dark(#92400e,#fde68a)}
+.alert-banner.alert-warn::before{content:"⚠️ ";font-size:20px}
+.alert-banner.alert-info{background:light-dark(#ecfdf5,#163d30);border-color:var(--green);border-left-width:8px;color:light-dark(#065f46,#a7f3d0)}
+.alert-banner.alert-info::before{content:"📌 ";font-size:19px}

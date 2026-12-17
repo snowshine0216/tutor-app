@@ -8,6 +8,14 @@
 .worksheet-options fieldset label{display:flex;align-items:center;gap:8px;font-weight:400}
 .worksheet-options input[type=checkbox]{width:20px;height:20px;min-height:20px;accent-color:var(--blue);flex:none}
 .worksheet-options .row{margin-top:20px}.worksheet-intro{margin:18px 0;padding:18px;border:2px dashed var(--line);border-radius:14px;overflow-wrap:anywhere}
+.saved-prompts{margin:12px 0;display:grid;gap:8px}
+.saved-prompts-label{font-weight:700;font-size:15px}
+.saved-prompt-chips{display:flex;flex-wrap:wrap;gap:8px}
+.saved-prompt-chip{display:inline-flex;align-items:center;gap:4px}
+.saved-prompt-chip .danger-x{padding:4px 10px;min-height:36px}
+.save-prompt-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+.save-prompt-bar input{flex:1 1 200px;min-width:0;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:inherit;font:inherit}
+.fail-count{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-weight:700;font-size:14px}
 .worksheet-intro h3{margin:12px 0 6px}.worksheet-intro p{line-height:1.7;margin:6px 0}
 @media(max-width:600px){.worksheet-options{padding:16px}.worksheet-fields{grid-template-columns:1fr}.worksheet-options fieldset{display:grid}}
 

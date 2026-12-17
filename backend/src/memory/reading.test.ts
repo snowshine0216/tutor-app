@@ -30,3 +30,26 @@ it('R77 keeps the first answer after help or a miss', () => {
 it('R78 requires the complete passage', () => {
   expect(readPrompt('', '')).toContain('从第一句');
 });
+
+it('refreshes the added date and increments failCount when the same wrong question recurs in a later session', () => {
+  const db = openDb(':memory:');
+  const day1 = new Date('2026-12-10T10:00:00');
+  const day2 = new Date('2026-12-17T09:00:00');
+  const seen1 = new Map<number, string>();
+  const first = recordReading(db, { ...lesson, id: 'photo-1' }, 1, 'uncle', true, day1, seen1);
+  expect(first).toMatchObject({ saved: true, updated: false, failCount: 1, n: 1 });
+  expect(listAttempts(db)).toMatchObject([{ day: '2026-12-10', failCount: 1, student: 'uncle' }]);
+
+  // Same session repeat does not double-count
+  expect(recordReading(db, { ...lesson, id: 'photo-1' }, 1, 'brother', true, day1, seen1)).toBeNull();
+  expect(listAttempts(db)[0].failCount).toBe(1);
+
+  // Later session refreshes date and increments failCount
+  const seen2 = new Map<number, string>();
+  const second = recordReading(db, { ...lesson, id: 'photo-2' }, 1, 'brother', true, day2, seen2);
+  expect(second).toMatchObject({ saved: true, updated: true, failCount: 2, n: 1 });
+  const rows = listAttempts(db);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ day: '2026-12-17', failCount: 2, student: 'uncle' });
+  db.close();
+});

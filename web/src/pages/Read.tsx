@@ -21,7 +21,7 @@ export const Read = () => {
       setPhoto(source);
       setLesson(await readPhoto(source, focus));
     } catch (error) {
-      fail(error instanceof TypeError ? '连接失败，请检查网络后重新识别。' : '这次没读清。可以填上题号，用这张照片再试一次。');
+      fail(error instanceof TypeError ? '连不上服务器，请检查网络连接后重试。' : '照片不够清晰或没有读全题目，请拿稳手机对准题目重新拍一张清晰的，也可以填上题号再试一次。');
     }
     finally { wait(false); }
   };
@@ -36,7 +36,7 @@ export const Read = () => {
           <PhotoPick onFile={file => { if (file) void read(file); }} disabled={busy} camera={photo ? '换一张' : '拍题目'} library="从相册选" primary={!photo} />
           {photo && <button className="btn pri" disabled={busy} onClick={() => void read()}>重新识别</button>}
         </div>
-        {error && <p role="alert" className="bad">{error}</p>}
+        {error && <p role="alert" className="alert-banner alert-error">{error}</p>}
       </div>
       {busy && <p role="status">正在读题目和选项…</p>}
       {lesson && <ReadAlong key={lesson.id} lesson={lesson} focus={focus} />}

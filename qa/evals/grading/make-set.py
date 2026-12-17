@@ -137,6 +137,19 @@ CASES = [
      "tags": ["word-problem", "subtraction"], "kind": "cards",
      "rows": [(1, "Tom has 8 cards. He gives away 2 cards. How many cards are left?",
                [(None, "", "blank", {"kind": "arith", "expr": "8-2"})])]},
+    {"case": "s18-printed-practice-6q", "title": "选中错题综合练习", "subject": "english", "hand": "hannotate",
+     "size": (1240, 2100), "tags": ["options", "fill-in"], "kind": "worksheet", "noise": 2,
+     "boxes": [("知识点总结", "选中错题综合练习  提醒：shelves"),
+               ("解题方法提示", "选中错题综合练习：- Who is he? - Do you have a sister? - Yes, I do.")],
+     "note": "Regression look-alike of printed 6-question worksheet: must read both boxes and all 6 questions 1-6",
+     "rows": [
+         (1, "Fill in: This is my mother's brother. He is my ___.", [(None, "uncle", "right", None, ["uncle", "aunt", "cousin"])]),
+         (2, "Fill in: My mother's sister is my ___.", [(None, "aunt", "right", None, ["aunt", "uncle", "cousin"])]),
+         (3, "Fill in the blank: I live ___ Canada.", [(None, "in", "right", None, ["in", "from", "do"])]),
+         (4, "My aunt lives ___ Canada.", [(None, "in", "right", None, ["in", "from", "on"])]),
+         (5, "Mum: Is Grandpa in the garden? Ben: ___ He is in the hall.", [(None, "No, he isn't.", "right", None, ["No, he isn't.", "Yes, he is.", "Yes, I am."])]),
+         (6, "Tom: Do you have a sister? Amy: ___ I have one sister.", [(None, "Yes, I do.", "right", None, ["Yes, I do.", "Yes, I am.", "No, I don't."])]),
+     ]},
 ]
 
 
@@ -283,9 +296,51 @@ def draw_header(d, spec, small):
     return max(220, y + 50)
 
 
+def draw_worksheet(img, d, spec, rng):
+    """A printed 喵老师练习卷 look-alike: two dashed boxes, section header A 基础练习, and 6 bordered option cards."""
+    w, _ = img.size
+    title_f = font(PRINTED, 44)[0]
+    small = font(PRINTED, 30)[0]
+    qfont = font(PRINTED, 32)[0]
+    d.rectangle((60, 60, w - 60, 175), fill=(195, 195, 198), outline=(140, 140, 145), width=2)
+    d.text((120, 82), "喵老师练习卷", font=small, fill=(45, 45, 45))
+    d.text((120, 120), spec["title"], font=title_f, fill=(20, 20, 20))
+    d.text((70, 195), "姓名：luna    日期：2026-12-16    得分：______", font=small, fill=(40, 40, 40))
+    y = 248
+    for box_title, box_text in spec.get("boxes", []):
+        d.rounded_rectangle((65, y, w - 65, y + 110), radius=12, outline=(120, 120, 120), width=2)
+        d.text((88, y + 14), box_title, font=small, fill=(25, 25, 25))
+        d.text((88, y + 58), box_text, font=small, fill=(45, 45, 45))
+        y += 132
+    d.text((70, y + 8), "A  基础练习", font=qfont, fill=(30, 30, 30))
+    y += 66
+    for n, question, blanks in spec["rows"]:
+        options = blanks[0][4]
+        answer = blanks[0][1]
+        d.rounded_rectangle((65, y, w - 65, y + 195), radius=14, outline=(180, 180, 180), width=2)
+        qline = question.replace("___", "[     ]")
+        d.text((95, y + 26), f"{n}   {qline}", font=qfont, fill=(25, 25, 25))
+        ox = 120
+        oy = y + 112
+        for opt in options:
+            label = f"○ {opt}"
+            d.text((ox, oy), label, font=qfont, fill=(35, 35, 35))
+            if opt == answer:
+                d.line([(ox - 8, oy + 26), (ox + 10, oy + 46), (ox + 38, oy - 8)], fill=INK, width=5, joint="curve")
+            ox += int(d.textlength(label, font=qfont)) + 56
+        y += 220
+
+
 def draw(spec, rng):
     """The page, cropped at the photo edge when a question is cut off, then rotated and blurred like a photo."""
     w, h = spec["size"]
+    if spec.get("kind") == "worksheet":
+        img = paper((w, h), rng, spec.get("noise", 1))
+        d = ImageDraw.Draw(img)
+        _, printed_name = font(PRINTED, 32)
+        _, hand_name = font(HANDS[spec["hand"]], 70)
+        draw_worksheet(img, d, spec, rng)
+        return img.filter(ImageFilter.GaussianBlur(0.5)), [printed_name, hand_name]
     word = spec.get("word", False)
     pitch = 380 if word else 200
     img = paper((w, max(h, header_height(spec) + len(spec["rows"]) * pitch + 60)), rng, spec.get("noise", 1))

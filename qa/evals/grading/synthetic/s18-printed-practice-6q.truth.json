@@ -1,0 +1,84 @@
+{
+  "case": "s18-printed-practice-6q",
+  "subject": "english",
+  "image": "s18-printed-practice-6q.png",
+  "title": "选中错题综合练习",
+  "tags": [
+    "options",
+    "fill-in"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "question": "Fill in: This is my mother's brother. He is my ___.",
+      "answer": "uncle",
+      "mark": "right",
+      "options": [
+        "uncle",
+        "aunt",
+        "cousin"
+      ]
+    },
+    {
+      "n": 2,
+      "question": "Fill in: My mother's sister is my ___.",
+      "answer": "aunt",
+      "mark": "right",
+      "options": [
+        "aunt",
+        "uncle",
+        "cousin"
+      ]
+    },
+    {
+      "n": 3,
+      "question": "Fill in the blank: I live ___ Canada.",
+      "answer": "in",
+      "mark": "right",
+      "options": [
+        "in",
+        "from",
+        "do"
+      ]
+    },
+    {
+      "n": 4,
+      "question": "My aunt lives ___ Canada.",
+      "answer": "in",
+      "mark": "right",
+      "options": [
+        "in",
+        "from",
+        "on"
+      ]
+    },
+    {
+      "n": 5,
+      "question": "Mum: Is Grandpa in the garden? Ben: ___ He is in the hall.",
+      "answer": "No, he isn't.",
+      "mark": "right",
+      "options": [
+        "No, he isn't.",
+        "Yes, he is.",
+        "Yes, I am."
+      ]
+    },
+    {
+      "n": 6,
+      "question": "Tom: Do you have a sister? Amy: ___ I have one sister.",
+      "answer": "Yes, I do.",
+      "mark": "right",
+      "options": [
+        "Yes, I do.",
+        "Yes, I am.",
+        "No, I don't."
+      ]
+    }
+  ],
+  "notes": [
+    "知识点总结：选中错题综合练习  提醒：shelves",
+    "解题方法提示：选中错题综合练习：- Who is he? - Do you have a sister? - Yes, I do."
+  ],
+  "note": "Regression look-alike of printed 6-question worksheet: must read both boxes and all 6 questions 1-6"
+}

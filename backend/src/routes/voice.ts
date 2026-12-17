@@ -14,11 +14,12 @@ import { wavFromPcm } from '../voice/wav';
 import { OUTPUT_RATE } from '../voice/seeduplex/events';
 import type { VoiceProvider } from '../voice/types';
 import { startRelay } from '../voice/relay';
+import { personaFor } from '../voice/persona';
 import type { ToolDeps } from '../voice/tools/runner';
 import { makePractice } from '../brain/practice';
 import { publicLesson, type Conversation } from '../brain/reading';
 import { needsHelp } from '../brain/reading-intent';
-import { recordReading } from '../memory/reading';
+import { recordReading, type ReadingMistakeEvent } from '../memory/reading';
 import { readingKit } from '../voice/tools/reading';
 import { teachingContext } from '../memory/knowledge';
 import { explainItems } from '../brain/explain';
@@ -62,8 +63,9 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
       socket.send(JSON.stringify({ type: 'error', code: 'provider_unavailable', missing: provider.missing }));
       return socket.close();
     }
-    const { reading, q } = req.query as { reading?: string; q?: string };
+    const { reading, q, auto } = req.query as { reading?: string; q?: string; auto?: string };
     const at = Number(q) > 0 ? Math.floor(Number(q)) : undefined;
+    const autoNext = auto === '1' || auto === 'true';
     const page = reading ? lookup(reading) : undefined;
     if (reading && !page) {
       socket.send(JSON.stringify({ type: 'error', message: '请点“重新识别”再提问。' }));
@@ -71,19 +73,33 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
     }
     const s = loadSettings(deps.db); // read when the conversation starts: hot
     let current = at;
+    const sendJson = (m: object) => { if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(m)); };
+    const notifyMistake = (m: ReadingMistakeEvent | null) => { if (m) sendJson({ type: 'mistakeSaved', ...m }); };
+    const knowledge = teachingContext(deps.db, page?.lesson.subject, page?.lesson.questions.map((x) => x.sentence).join(' '));
     const relay = startRelay({
       initialFocus: at,
-      focus: n => { if (page?.lesson.questions.some(q => q.n === n)) current = n; },
+      focus: n => { if (page?.lesson.questions.some(x => x.n === n)) current = n; },
+      updateInstructions: page ? (n) => personaFor({ ...s, knowledge, reading: readingFor(page, n) }) : undefined,
       onFinal: text => {
-        if (page && needsHelp(text)) recordReading(deps.db, page.lesson, current, text);
+        if (page && needsHelp(text)) notifyMistake(recordReading(deps.db, page.lesson, current, text, false, new Date(), page.recorded));
       },
       socket: {
-        sendJson: (m) => { if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(m)); },
+        sendJson,
         sendBinary: (b) => { if (socket.readyState === socket.OPEN) socket.send(b); },
         close: () => socket.close(),
       },
-      provider, settings: { ...s, knowledge: teachingContext(deps.db, page?.lesson.subject, page?.lesson.questions.map((q) => q.sentence).join(' ')),
-        reading: page ? readingFor(page, at) : undefined }, record: (r) => recordUsage(deps.db, r), now: () => new Date(), tools: page ? undefined : voiceTools(deps, s, video), kit: page ? readingKit(page.lesson, (n, answer) => recordReading(deps.db, page.lesson, n, answer, true)) : undefined,
+      provider,
+      settings: { ...s, knowledge, reading: page ? readingFor(page, at) : undefined },
+      record: (r) => recordUsage(deps.db, r),
+      now: () => new Date(),
+      tools: page ? undefined : voiceTools(deps, s, video),
+      kit: page ? readingKit(page.lesson, {
+        onAnswer: (n, answer) => notifyMistake(recordReading(deps.db, page.lesson, n, answer, true, new Date(), page.recorded)),
+        ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
+        show: sendJson,
+        autoNext,
+        focus: () => current,
+      }) : undefined,
       log: (event, fields) => req.log.info(fields ?? {}, event), // R71 (D63): the family server's terminal
     });
     // Messages that arrive while the session is opening wait for it, in order.

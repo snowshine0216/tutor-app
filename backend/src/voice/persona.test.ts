@@ -84,4 +84,11 @@ describe('personaFor (voice instructions from Settings)', () => {
   it('the read-aloud persona only reads the text as given', () => {
     expect(READ_ALOUD).toMatch(/一字不差/);
   });
+  it('in 拍照读题, bare option answers without 对吗 still call check_answer and record_attempt is not mentioned', () => {
+    const r = personaFor({ tutorName: '喵老师', childName: '小雨', reading: '{"lesson":{}}' });
+    expect(r).toContain('Yes, I am');
+    expect(r).toContain('就算没加“对吗”');
+    expect(r).not.toContain('record_attempt');
+    expect(r).toContain('每轮最多连续说两句短句');
+  });
 });

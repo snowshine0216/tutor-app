@@ -9,6 +9,7 @@ import { openVoiceSocket, type RelayMessage, type VoiceSocket } from './connecti
 import { shouldSend } from './gate';
 import { NO_TOOLS, toolsReduce, type ToolEvent } from './tools';
 import { STALL_NOTICE, stalled, type LastHeard } from './watchdog';
+import type { ReadingMistake } from '../api';
 
 export type Phase = 'idle' | 'connecting' | 'live';
 // last: the last thing the relay sent (R71 watchdog); sheet: the last photo's reply, sent again after a reconnect.
@@ -18,7 +19,12 @@ type Io = {
 };
 const heard = (type: string): LastHeard => ({ type, at: Date.now() });
 const HIDDEN_GRACE_MS = 2 * 60_000;
-type Hooks = { reading?: string; question?: number; onPlaying: (on: boolean) => void; onConnecting: (on: boolean) => void };
+type Hooks = {
+  reading?: string; question?: number; auto?: boolean;
+  onPlaying: (on: boolean) => void; onConnecting: (on: boolean) => void;
+  onNextQuestion?: (n: number) => void;
+  onMistakeSaved?: (m: ReadingMistake) => void;
+};
 
 const micError = (e: unknown) =>
   (e as Error)?.name === 'NotAllowedError' ? '需要允许使用麦克风哦（浏览器地址栏可以打开）。' : `麦克风打不开：${(e as Error)?.message ?? e}`;
@@ -59,6 +65,15 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
   const onMessage = useCallback((m: RelayMessage, cur: Io) => {
     cur.last = heard(m.type);
     if (m.type === 'userText' && 'final' in m && m.final && (!('text' in m) || !String(m.text).trim())) setNotice('没有听清你说的话，请再说一次。');
+    if (m.type === 'warning' && m.message) setNotice(m.message);
+    if (m.type === 'mistakeSaved' && m.saved && typeof m.n === 'number') {
+      hooksRef.current.onMistakeSaved?.({
+        saved: true, updated: Boolean(m.updated), failCount: m.failCount ?? 1, n: m.n, question: m.question ?? '',
+      });
+    }
+    if (m.type === 'show' && m.view === 'nextQuestion' && typeof m.n === 'number') {
+      hooksRef.current.onNextQuestion?.(m.n);
+    }
     if (m.type === 'speechStarted' && gate.current.bargeIn) cur.player.flush();
     setActivity(a => activityAfter(a, m));
     if (m.type === 'error') setError(m.message || '语音连接失败，请检查网络和语音设置后重试。');
@@ -79,7 +94,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
         setError((prev) => prev || (cur.ready ? '语音连接已断开，请检查网络后重新开始。' : '连不上喵老师，请检查网络后重试。')); // never silently back to idle
         stop();
       },
-    }, hooksRef.current.reading, hooksRef.current.question); // a reconnect opens at the question on screen now
+    }, hooksRef.current.reading, hooksRef.current.question, hooksRef.current.auto); // a reconnect opens at the question on screen now
     cur.socket = socket;
   }, [onMessage, stop]);
 

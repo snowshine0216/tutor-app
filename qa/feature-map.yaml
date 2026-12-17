@@ -250,14 +250,17 @@ journeys:
   - id: J11
     title: Photo reading and 知识库
     result: teaches non-math knowledge boxes first, then goes question by question (each read with its options,
-      下一题), English keywords before the sentence, shows pending read progress and blocks duplicate requests,
-      saves reading difficulties in 学习情况, translates English math before hints and uses the reading eval for
-      full passages and progressive voice turns, accepts a typed question, opens voice with the same reading,
-      retries the photo and generates practice from a saved word. The video button stays hidden while 视频小演示 is
-      off.
+      下一题) without the removed keywords section, highlights 读原文 and 语音追问 with an auto-voice/auto-next toggle
+      and on-page video toggle, shows pending read progress and blocks duplicate requests, auto-adds reading
+      difficulties/wrong answers to 学习情况 with fail count and date refresh and evident hint banners, translates
+      English math before hints and uses the reading eval for full passages, 6-question printed worksheets and
+      <=2-sentence interactive explanations, accepts a typed question, opens voice with the same reading,
+      retries the photo and generates practice from a saved word.
     subFeatures:
       - j11-full-passage
+      - j11-worksheet-6q
       - j11-progressive-math
+      - j11-concise-explain
       - j11-first-answer
       - j11-pending
       - j11-photo
@@ -265,6 +268,7 @@ journeys:
       - j11-points
       - j11-meaning
       - j11-follow-up
+      - j11-auto-mode
       - j11-voice-question
       - j11-notebook
       - j11-teaching-context
@@ -275,6 +279,7 @@ journeys:
       - /api/read/ask
       - /api/read/review
       - /ws/voice
+      - /api/settings
       - /parent/dashboard
       - /parent/knowledge
       - /api/knowledge
@@ -285,26 +290,29 @@ journeys:
     spec: qa/e2e/journeys/j11-reading.spec.ts
     steps:
       - 1 photo
-      - 2 word
-      - 3 sentence
-      - 4 next-question
-      - 5 voice
-      - 6 retry-phone
-      - 7 notebook
-      - 8 word-practice
+      - 2 sentence
+      - 3 next-question
+      - 4 voice
+      - 5 retry-phone
+      - 6 notebook
+      - 7 word-practice
     acIds: []
   - id: J12
     title: Selected mistakes
-    result: filters 移多补少 by the requested quantity, updates accuracy after topic linking and customizes printable
-      practice from up to 50 mistakes on desktop and mobile.
+    result: filters 移多补少 by the requested quantity, updates accuracy after topic linking, saves/applies/deletes
+      reusable custom worksheet prompts and customizes printable practice from up to 50 mistakes on desktop
+      and mobile.
     subFeatures:
       - j12-variant
       - j12-select
+      - j12-saved-prompts
       - j12-practice
     routes:
       - /parent/dashboard
       - /api/attempts
       - /api/summary
+      - /api/prompts
+      - /api/prompts/:id
       - /practice
       - /api/practice
     guide: .claude/skills/verify-tutor/features/j12-selected.md

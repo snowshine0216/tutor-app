@@ -18,6 +18,7 @@ import { videoRoutes } from './routes/video';
 import { videoService } from './video/service';
 import { readingRoutes } from './routes/reading';
 import { knowledgeRoutes } from './routes/knowledge';
+import { promptRoutes } from './routes/prompts';
 import { voiceRoutes } from './routes/voice';
 
 const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
@@ -48,6 +49,7 @@ export const buildServer = async (deps: AppDeps, opts: ServerOptions = {}): Prom
   memoryRoutes(app, deps);
   traceRoutes(app, deps);
   knowledgeRoutes(app, deps);
+  promptRoutes(app, deps);
   const video = videoService(deps);
   videoRoutes(app, deps, undefined, video);
   voiceRoutes(app, deps, readingRoutes(app, deps), video);

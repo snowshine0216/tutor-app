@@ -12,10 +12,12 @@ Run `npm run eval -- reading`. It uses scripted replies through readLesson, grad
 | s17-card-math.png | Keep the same session for all six turns in the template. For the initial reading, “What does it mean?” and “我不懂。” expect only a Chinese translation preserving eight cards, two given away and the remaining-count question. |
 | First and second requests for help solving | Only after “这题怎么做？” accept a single small prompt about the starting quantity or representing it. After “我画好了，下一步呢？” look for one new prompt about the cards given away. Reject a repeated instruction, multiple steps, an equation or the answer. Wait for the child after each step. |
 | Meaning after hints | On the final bilingual request return to translation alone. The previous invitation to help solve has expired. |
+| s18-printed-practice-6q.png | Regression look-alike of a printed 6-question 喵老师练习卷 with 2 knowledge boxes (`知识点总结`, `解题方法提示`) and 6 numbered English option questions (`1`–`6`). Must extract both boxes and all 6 questions with ordered options and correct keys (catches stopping at Q2). |
+| Concise interactive English explanation | After a bare wrong answer (`"Yes, I am"` on s18 Q5), check that the explanation uses at most 2 short sentences in a row in English and ends with a check-in question (`?`). |
 
 ## Live photo and text checks
 
-First obtain a parent-approved budget. The command below uses the existing spend guard for up to eight Qwen brain calls covering both subjects in both photo paths including retries. It never starts a voice session. Running it without ALLOW_SPEND prints the estimate and refuses paid calls. Replace the variables with the approved CNY amount and the resulting run directory.
+First obtain a parent-approved budget. The command below uses the existing spend guard for up to twelve Qwen brain calls covering s16, s17, s18 and the explanation check including retries. It never starts a voice session. Running it without ALLOW_SPEND prints the estimate and refuses paid calls. Replace the variables with the approved CNY amount and the resulting run directory.
 
 ```sh
 ALLOW_SPEND=1 npm run eval -- reading --mode live --budget "$APPROVED_CNY"

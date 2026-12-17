@@ -60,8 +60,9 @@ it('reads once, keeps printed choices and prior turns, and saves a help request 
   db.close();
 });
 
-it('rejects an English explanation without keywords or a readable question', async () => {
-  const { post, app, db } = await setup([JSON.stringify({ ...lesson, keywords: [] })]);
+it('accepts an English lesson without keywords and rejects an unreadable page', async () => {
+  const { post, app, db } = await setup([JSON.stringify({ ...lesson, keywords: [] }), '{"unreadable":true}']);
+  expect((await post('/api/read', { image: 'photo' })).statusCode).toBe(200);
   expect((await post('/api/read', { image: 'photo' })).statusCode).toBe(502);
   await app.close();
   db.close();
@@ -149,5 +150,26 @@ it('R77 voice help follows the active question and a correction preserves the fi
       voice.emit().toolCalls?.([{name:'check_answer',callId:answer,args:{n:2,answer}}]);
     }
     expect(rows()).toEqual([{question:second.sentence,student:'uncle',correct:'cousin'}]);
+  } finally { socket.terminate(); await app.close(); db.close(); }
+});
+
+it('auto-adds wrong answers with mistake metadata on /api/read/ask and emits mistakeSaved + auto/video tools on /ws/voice', async () => {
+  const two = { subject: 'english', points: [], questions: [
+    { n: 1, sentence: 'Mum: Is Grandpa in the garden? Ben: ___', options: ["No, he isn't.", 'Yes, I am.'], meaning: '爷爷在花园里吗？', prompt: '选哪个？', answer: "No, he isn't.", kind: 'choose' },
+    { n: 2, sentence: 'Tom: Do you have a sister? Amy: ___', options: ['Yes, I do.', 'Yes, I am.'], meaning: '你有姐妹吗？', prompt: '选哪个？', answer: 'Yes, I do.', kind: 'choose' },
+  ] };
+  const { app, db, post, voice } = await setup([JSON.stringify(two), '{"reply":"Not quite. Do you understand?"}']);
+  const { id } = (await post('/api/read', { image: 'photo' })).json();
+  const askRes = (await post('/api/read/ask', { id, n: 1, question: 'Yes, I am.' })).json();
+  expect(askRes.mistake).toMatchObject({ saved: true, updated: false, failCount: 1, n: 1 });
+
+  const socket = await app.injectWS('/ws/voice?reading=' + id + '&q=2&auto=1', { headers: { host: 'localhost' } });
+  const received: Record<string, unknown>[] = [];
+  socket.on('message', (buf) => { try { received.push(JSON.parse(buf.toString())); } catch { /* audio */ } });
+  try {
+    expect(voice.opened[0].tools?.map((t) => t.name)).toEqual(['check_answer', 'next_question']);
+    voice.emit().toolCalls?.([{ name: 'check_answer', callId: 'c2', args: { n: 2, answer: 'Yes, I am.' } }]);
+    await expect.poll(() => received.some((m) => m.type === 'mistakeSaved')).toBe(true);
+    expect(received.find((m) => m.type === 'mistakeSaved')).toMatchObject({ saved: true, failCount: 1, n: 2 });
   } finally { socket.terminate(); await app.close(); db.close(); }
 });

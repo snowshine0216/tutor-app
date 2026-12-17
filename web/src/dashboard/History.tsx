@@ -16,6 +16,7 @@ export const History = ({ rows, selected = [], toggle, edit, remove, refresh }: 
           <span><b>{m.question}</b></span>
         </label> : <b>{m.question}</b>}
         {questionVariant(m.skill, m.question) && <span className="variant">{questionVariant(m.skill, m.question)}</span>}
+        {!m.right && (m.failCount ?? 1) > 1 && <span className="fail-count">错 {m.failCount} 次</span>}
         <div className="mist-ans">
           {m.right
             ? <span className="should">✓ {m.student}</span>

@@ -1,7 +1,7 @@
 // Shrink a photo to ≤1600 px JPEG before upload (ported from the prototype's shrink()).
 export type Photo = { base64: string; mime: string; dataUrl: string };
 
-const MAX_SIDE = 1600;
+const MAX_SIDE = 2048;
 
 const toBlob = async (file: Blob): Promise<Blob> => {
   const url = URL.createObjectURL(file);

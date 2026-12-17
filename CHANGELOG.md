@@ -2,6 +2,26 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [0.6.9] - 2026-12-17
+
+### Fixed
+- 拍照读题 reads all knowledge boxes and all numbered questions on dense 6-question printed worksheets (restored configured effort, removed inaccurate keywords generation, raised photo upload resolution to 2048px, R88).
+- Direct bare-option answers in 拍照读题 (e.g. "Yes, I am" without "对吗") are now always checked and answered via updated prompts, live focus sync (`session.update`), and a server-side silent-model fallback (R89).
+- Explanations stay concise and interactive: at most 2 short sentences per turn, teaching one point at a time and checking understanding (`"Do you understand?"` / `"明白了吗？"`) before moving on (R90).
+- Talking-mode ASR failures (`conversation.item.input_audio_transcription.failed`), unclear snapshots, and server connection errors now render evident high-contrast alert banners across 拍照读题 and 聊一聊 (R92).
+
+### Added
+- Removed the inaccurate 关键词 section from 拍照读题, highlighted 读原文 and 语音追问 (disabled automatically while talking), and added a persisted 自动模式 toggle that auto-starts 语音追问 after reading a question and auto-advances to the next question on "yes".
+- Added an on-page 开启视频讲解 toggle in 拍照读题 (synced with 设置) and enabled the `make_video` voice tool inside 拍照读题 voice sessions.
+- Auto-added mistakes in 拍照读题 with an evident on-screen hint banner; repeat misses refresh the date and increment `fail_count` (`attempt_stats`), displayed as `错 N 次` on 学习情况 (R91).
+- Reusable saved custom worksheet prompt library (`/api/prompts`) shared across 学习情况 (`/parent/dashboard`) and 知识库 (`/parent/knowledge`).
+
+### Verification
+- Added synthetic 6-question worksheet `s18-printed-practice-6q` and concise ≤2-sentence explanation checks to the reading eval (scripted + live Qwen pass, ¥0.0206).
+- Updated J11, J12, feature map (`qa/feature-map.yaml`), and corrections ledger (R88–R92).
+
+See the [family upgrade and rollback guide](docs/qa/release-0.6.9.md).
+
 ## [0.6.8] - 2026-12-16
 
 ### Fixed

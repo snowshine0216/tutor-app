@@ -1,9 +1,11 @@
 // Case-specific checks. A human still checks natural paraphrases and the actual audio.
 import family from '../../evals/grading/synthetic/s16-family-story.truth.json';
 import cards from '../../evals/grading/synthetic/s17-card-math.truth.json';
+import worksheet6q from '../../evals/grading/synthetic/s18-printed-practice-6q.truth.json';
 
 export const { question: story, options: choices } = family.items[0];
 export const math = cards.items[0].question;
+export const worksheetTruth = worksheet6q;
 export const translation = '汤姆有八张卡片。他送出了两张卡片。还剩几张卡片？';
 export const script = [
   { question: '请读题。', reply: translation },
@@ -53,4 +55,42 @@ export const checkVoice = ({ passage, turns }: VoiceCapture) => {
   const after = start < 0 ? '' : spoken.slice(start + words(story).length);
   const options = after.match(/\b(cousin|uncle|brother)\b/g) ?? [];
   return [...checkPassage(passage, options), ...(/underscore/i.test(passage) ? ['spoken-underscore'] : []), ...checkTurns(turns)];
+};
+
+/** Sentence count for explanation brevity checks: strips abbreviations and punctuation inside quoted options. */
+export const sentenceCount = (text: string): number => {
+  const cleaned = text.trim()
+    .replace(/\b(?:Mr|Mrs|Ms|Dr|St|e\.g|i\.e)\./gi, 'ABBR')
+    .replace(/(["“'‘])([^"”'’]*?)[.?!。？！]+(\1|[”’])/g, '$1$2$3')
+    .replace(/\.\.\.|…/g, ' ');
+  if (!cleaned) return 0;
+  return cleaned.split(/[.?!。？！]+/).map(s => s.trim()).filter(Boolean).length;
+};
+
+/** Concise interactive explanation: at most 2 short sentences per turn, ending with a check-in question. */
+export const checkConciseExplanation = (reply: string, opts: { english?: boolean } = {}): string[] => {
+  const failures: string[] = [];
+  const trimmed = reply.trim();
+  if (!trimmed) return ['empty'];
+  if (sentenceCount(trimmed) > 2) failures.push('over-2-sentences');
+  if (!/[?？]$/.test(trimmed)) failures.push('missing-question');
+  if (opts.english && !/[a-z]{2,}/i.test(trimmed)) failures.push('expected-english');
+  return failures;
+};
+
+/** Regression check for 6-question printed worksheet (2 knowledge boxes + questions 1-6 with options and keys). */
+export const checkWorksheetRead = (lesson: { points?: readonly { text: string }[]; questions: readonly { label?: string; sentence: string; options: readonly string[]; answer?: string }[] }): string[] => {
+  const failures: string[] = [];
+  const points = lesson.points ?? [];
+  if (points.length < 2) failures.push('missing-boxes');
+  if (lesson.questions.length < worksheetTruth.items.length) failures.push(`missing-questions(${lesson.questions.length}/${worksheetTruth.items.length})`);
+  for (const expected of worksheetTruth.items) {
+    const q = lesson.questions.find(x => x.label === String(expected.n)) ?? lesson.questions[expected.n - 1];
+    if (!q) { failures.push(`q${expected.n}-missing`); continue; }
+    const gotOpts = q.options.map(o => words(o.replace(/^[A-C][.)、]\s*/i, '')));
+    const expOpts = expected.options.map(o => words(o));
+    if (gotOpts.join('|') !== expOpts.join('|')) failures.push(`q${expected.n}-options`);
+    if (words(q.answer ?? '') !== words(expected.answer)) failures.push(`q${expected.n}-key`);
+  }
+  return failures;
 };

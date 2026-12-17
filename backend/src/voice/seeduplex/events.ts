@@ -22,6 +22,7 @@ const session = (o: SessionOptions) => ({
 });
 
 export const sessionCreate = (o: SessionOptions) => ({ type: 'session.create', session: session(o) });
+export const sessionUpdate = (o: SessionOptions) => ({ type: 'session.update', session: session(o) });
 export const audioAppend = (pcm: Buffer) => ({ type: 'input_audio_buffer.append', audio: pcm.toString('base64') });
 export const sayText = (text: string) => ({ type: 'speech_text_buffer.commit', text });
 // Parallel calls in one response.function_call_arguments.done are answered together (must-read §Function Calling).
@@ -45,6 +46,7 @@ export type ServerEvent =
   | { kind: 'audioDone'; raw: Raw }
   | { kind: 'userSpeechStarted'; raw: Raw }
   | { kind: 'userText'; text: string; final: boolean; raw: Raw }
+  | { kind: 'asrFailed'; raw: Raw }
   | { kind: 'botText'; text: string; raw: Raw }
   | { kind: 'botTextDone'; text: string; raw: Raw }
   | { kind: 'audioStarted'; raw: Raw }
@@ -73,6 +75,7 @@ const PARSERS: Record<string, (raw: Raw) => ServerEvent> = {
   'conversation.item.input_audio_transcription.started': (raw) => ({ kind: 'userSpeechStarted', raw }),
   'conversation.item.input_audio_transcription.delta': (raw) => ({ kind: 'userText', text: str(raw.delta) || str(raw.text), final: false, raw }),
   'conversation.item.input_audio_transcription.completed': (raw) => ({ kind: 'userText', text: str(raw.transcript) || str(raw.text), final: true, raw }),
+  'conversation.item.input_audio_transcription.failed': (raw) => ({ kind: 'asrFailed', raw }),
   'response.output_text.delta': (raw) => ({ kind: 'botText', text: str(raw.delta) || str(raw.text), raw }),
   'response.output_text.done': (raw) => ({ kind: 'botTextDone', text: str(raw.text), raw }),
   'response.output_audio.started': (raw) => ({ kind: 'audioStarted', raw }),

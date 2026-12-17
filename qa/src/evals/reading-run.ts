@@ -24,7 +24,7 @@ const capture = z.object({
 });
 const read = (file: string) => JSON.parse(readFileSync(fromCaller(file), 'utf8'));
 
-const maxCalls = 8;
+const maxCalls = 12;
 const live = (budgetCny: number) => {
   const path = join(root, '.env');
   const envFileText = existsSync(path) ? readFileSync(path, 'utf8') : '';

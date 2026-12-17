@@ -47,4 +47,13 @@ export const MIGRATIONS: readonly string[] = [
      linked INTEGER NOT NULL, PRIMARY KEY(attemptId,knowledgeId));`,
   `CREATE TABLE IF NOT EXISTS deleted_attempts (id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE);
    CREATE TABLE IF NOT EXISTS attempt_originals (id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE, question TEXT NOT NULL, subject TEXT NOT NULL);`,
+  // 7: mistake fail_count for repeat misses (idempotent extension table) and saved custom worksheet prompts library.
+  `CREATE TABLE IF NOT EXISTS attempt_stats (
+     id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE,
+     fail_count INTEGER NOT NULL DEFAULT 1
+   );
+   CREATE TABLE IF NOT EXISTS saved_prompts (
+     id TEXT PRIMARY KEY, name TEXT NOT NULL, prompt TEXT NOT NULL,
+     subject TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL
+   );`,
 ];
