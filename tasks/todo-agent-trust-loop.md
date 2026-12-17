@@ -2,7 +2,7 @@
 
 [Specification and acceptance IDs](../docs/SPEC-agent-trust-loop.md) · [Plan, commands and recovery](plan-agent-trust-loop.md)
 
-**Phase 1 complete. Phase 2 PR #18 published (awaiting owner review/key config). Phase 3 PR #2 published with CI green (`verify-daybook` + `grade-daybook` PASS, awaiting `daybook-approval`). Phase 4 complete (`G01`–`G09` verified and installed with rollback backup). Phases 5–6 pending.** Use each row's ID, prerequisite, spec criterion, estimated size and likely paths. Paths are relative to the phase's named project unless qualified. S means one or two files and M means three to five. Repeat a batch per module or client when necessary. Register project-native task IDs before closure. Each checkpoint requires the preceding tasks and includes the applicable integrated checks in the plan.
+**Phase 1 complete. Phase 2 PR #18 published (awaiting owner review/key config). Phase 3 PR #2 published with CI green (`verify-daybook` + `grade-daybook` PASS, awaiting `daybook-approval`). Phase 4 complete (`G01`–`G09`). Phase 5 complete (`P01`–`P03` + Checkpoint 5). Phase 6 pending.** Use each row's ID, prerequisite, spec criterion, estimated size and likely paths. Paths are relative to the phase's named project unless qualified. S means one or two files and M means three to five. Repeat a batch per module or client when necessary. Register project-native task IDs before closure. Each checkpoint requires the preceding tasks and includes the applicable integrated checks in the plan.
 
 For each implementation task, capture a failing example first, verify the repair and a passing control, then record the revision, run ID and evidence link here. A blocked check remains open. A checkpoint is an agent verification step unless an owner decision is explicitly reserved.
 
@@ -136,10 +136,16 @@ G07–G09 / 4c · Added `scripts/trust-loop/{reviewer,report,install}.mjs` and t
 
 ## Phase 5 — New project pilot
 
-- [ ] **P01** · G06, G08 · P1 · M · Disposable CLI project, fixture and journey. Bootstrap from scratch. Verify add/list persistence and duplicate-ID rejection through the executable interface.
-- [ ] **P02** · P01, G07 · P2 · M · Pilot control fixtures. Run good, broken, stale and missing-evidence cases per available client. Verify expected verdict and reason with zero routine owner actions.
-- [ ] **P03** · P02 · P3 · M · Pilot adoption report and template regression. Repeat from a fresh checkout with an empty test home. Record timings and prerequisites, retest changes in both original projects.
-- [ ] **Checkpoint 5** · Confirm no app-specific paths, real secrets or hidden personal setup. Separate successful shell checks from unverified client grades.
+Pilot report: [docs/qa/trust-pilot-report.md](../docs/qa/trust-pilot-report.md). Disposable Python 3.14 stdlib-only CLI at `/Users/snow/Work/agent/trust-loop-pilot` (`571be6b`, run `20261217T121427Z`).
+
+P01–P02 · Bootstrapped from scratch (`cli.py`, `J0` subprocess journey, `verify.py`, `complete.py`). All four controls produced exact expected verdicts (`good` → PASS, `broken` → FAIL, `stale` → UNPROVEN, `missing check` → UNPROVEN) with zero routine owner steps. Real client-by-client reviews: `codex` PASS (38.7s), `claude` PASS (19.6s), `antigravity` UNPROVEN (unqualified, no silent fallback), `shell-only` UNPROVEN (deterministic checks PASS separately).
+
+P03 / Checkpoint 5 · Fed four reusable improvements back into `~/.agents/scripts/trust-loop/{verify-map,bootstrap,doctor}.mjs` (Makefile target precedence, `check-fast` wiring, existing `verify-*` detection across worktree folder names, Makefile doctor check). Repeated on a fresh empty-`$HOME` clone with zero Tutor/Daybook paths or secrets, and retested global suite (12/12 PASS), Tutor (`verify:checks` clean), and Daybook (`check:fast` 729 tests PASS).
+
+- [x] **P01** · G06, G08 · P1 · M · Disposable CLI project, fixture and journey. Bootstrap from scratch. Verify add/list persistence and duplicate-ID rejection through the executable interface.
+- [x] **P02** · P01, G07 · P2 · M · Pilot control fixtures. Run good, broken, stale and missing-evidence cases per available client. Verify expected verdict and reason with zero routine owner actions.
+- [x] **P03** · P02 · P3 · M · Pilot adoption report and template regression. Repeat from a fresh checkout with an empty test home. Record timings and prerequisites, retest changes in both original projects.
+- [x] **Checkpoint 5** · Confirm no app-specific paths, real secrets or hidden personal setup. Separate successful shell checks from unverified client grades.
 
 ## Phase 6 — Runtime feedback
 
