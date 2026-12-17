@@ -1,0 +1,102 @@
+# Agent trust loop — execution checklist
+
+[Specification and acceptance IDs](../docs/SPEC-agent-trust-loop.md) · [Plan, commands and recovery](plan-agent-trust-loop.md)
+
+**All work pending.** Use each row's ID, prerequisite, spec criterion, estimated size and likely paths. Paths are relative to the phase's named project unless qualified. S means one or two files and M means three to five. Repeat a batch per module or client when necessary. Register project-native task IDs before closure. Each checkpoint requires the preceding tasks and includes the applicable integrated checks in the plan.
+
+For each implementation task, capture a failing example first, verify the repair and a passing control, then record the revision, run ID and evidence link here. A blocked check remains open. A checkpoint is an agent verification step unless an owner decision is explicitly reserved.
+
+## Phase 1 — Baseline
+
+- [ ] **A01** · Start · B1 · S · Tutor `qa/feature-map.yaml`, `docs/qa/corrections.md`. Reconcile maps, routes, checks and results. Verify the inventory identifies the R14 and R24 source/runtime naming differences.
+- [ ] **A02** · Start · B1 · S · Daybook `verification/feature-map.md`, `verification/corrections.md`. Reconcile journeys, tasks, signed grades and corrections. Verify J7 and J17 match executed checks and record gaps.
+- [ ] **A03** · Start · B4 · S · Isolated policy comparison. Read global and repository entry points, hook configuration and worktree behavior. Verify each missing pointer, divergent permission and unsupported client has an explicit status.
+- [ ] **Checkpoint 1a** · Confirm both inventories have revision IDs, counts, omissions and no private data.
+- [ ] **A04** · A01–A03 · B2 · S · Baseline report. Record elapsed time, routine owner requests, escaped defects and available cost data. Verify a resumed example is counted once and unavailable minutes remain unknown.
+- [ ] **A05** · A01, A02 · B3 · M · Temporary fixture manifests. Pair successful controls with a skipped test, missing criterion, stale run and visible product defect. Verify expected outcomes are specified independently of current results.
+- [ ] **A06** · A03 · B4 · S · Contract draft in a disposable home. Include plan-first, binary evaluation and reserved actions. Walk through a conflict and verify the stricter applicable permission survives.
+- [ ] **Checkpoint 1b** · Freeze sanitized controls and a comparable baseline. No installed settings change during discovery.
+
+## Phase 2 — Tutor
+
+- [ ] **B01** · A05, A06 · T1 · M · `qa/src/runfiles.ts`, `qa/src/checks/corrections.ts` and tests. Define stable case and group identities. Prove empty, ambiguous and duplicate mappings fail while parameterized groups resolve.
+- [ ] **B02** · B01 · T1 · M · Ledger, test declarations and `qa/src/verify.ts`. Migrate by group. Run against real results and show a cited title left in a string or a skipped group member cannot pass.
+- [ ] **B03** · B02 · T1, T3 · M · `qa/src/checks/coverage.ts`, feature recipes, task evidence tests. Remove a mapped journey or required eval in a fixture. Verify both prevent completion.
+- [ ] **Checkpoint 2a** · Compare all existing references with executed results. Resolve ambiguous groups and report planned exceptions separately.
+- [ ] **B04** · A04 · T3, G3 · M · `package.json`, `qa/src/steps.ts`, tests. Time the fast path in an isolated worktree. Verify full closure still runs mutation, build and every journey.
+- [ ] **B05** · B03, B04 · T3 · M · `qa/src/task-verdict.ts`, reviewer adapter and tests. Require a fresh criterion-level review. Reject dirty, stale, incomplete and self-graded runs.
+- [ ] **B06** · B05 · T3 · M · Attestation helper and tests. Use disposable keys outside candidate code. Alter artifact digest, policy or candidate and verify rejection. Preserve a valid signed control.
+- [ ] **Checkpoint 2b** · Demonstrate a verified local candidate and a rejected tampered report. Check that signing material is absent from artifacts.
+- [ ] **B07** · B06 · T4 · M · `.github/workflows/verify.yml`, `qa/src/merge.ts`, tests. Isolate CI and enforce named checks. Simulate absent, skipped, neutral, wrong-source and previous-revision results.
+- [ ] **B08** · B07 · T4 · M · `.githooks/`, setup helper, proposed hosted policy and recovery notes. Test clean worktree installation and failure when local hooks are skipped. Verify remote enforcement only after explicit authorization and a real hosted run.
+- [ ] **Checkpoint 2c** · Review the policy diff and recovery procedure. Record local and hosted outcomes separately. Continue unrelated offline work if activation is pending.
+- [ ] **B09** · B04 · T7 · M · `tsconfig.base.json` and focused modules. Introduce stricter options per batch. Verify an unchecked lookup and fallthrough fail while guarded code passes.
+- [ ] **B10** · B09 · T7 · M · Boundary and unused-code configuration with test fixtures. Reject a frontend provider import, shared-to-backend leak and unused export. Preserve real dynamic entry points.
+- [ ] **B11** · B02 · T2 · M · `backend/src/memory/reading.ts`, learning route and tests. Define a single typed attempt-recording decision. Verify first-answer preservation and correct repeat handling on disk.
+- [ ] **Checkpoint 2d** · Review new static findings and confirm the learning store retains historical behavior on a synthetic database.
+- [ ] **B12** · B11 · T2 · M · Per-mode caller and `qa/e2e/journeys/` batches. Exercise photo, voice without a tool call, practice exit and homework confirmation. Verify dashboard destination, calculator authority and no duplicate writes.
+- [ ] **B13** · B04 · T6 · M · `backend/src/brain/grade.ts`, `reading.ts` and tests. Replay malformed grades, a six-question page truncated after Q2 and an early hint. Check safe recovery and no premature wrong verdict.
+- [ ] **B14** · B13 · T6 · M · `backend/src/brain/worksheet.ts`, `shared/src/practice-diversity.ts` and tests. Verify selected language, question count, option and variety constraints on valid and adversarial outputs without paid retry.
+- [ ] **Checkpoint 2e** · Run applicable offline model evals and desktop/mobile journeys. Distinguish replay from live evidence.
+- [ ] **B15** · B14 · T6 · M · `shared/src/` tests for arithmetic, pinyin, speech and worksheet diversity. Repeat seeded cases and save minimal counterexamples. Check at least one detected mutation per selected invariant.
+- [ ] **B16** · B04 · T5 · M · `backend/src/voice/relay.ts`, fake provider and tests. Capture current effects with a virtual clock. Reproduce cancellation, reconnect, new photo, timeout and late completion.
+- [ ] **B17** · B16 · T5 · M · Relay transition module, I/O adapter and tests. Move one transition family at a time. Compare effects against existing behavior and verify closed generations cannot publish stale output.
+- [ ] **Checkpoint 2f** · Confirm deterministic event traces, compatible public interfaces and passing valid behavior.
+- [ ] **B18** · B17 · T5 · M · Bounded voice model, regression fixtures and journey. Search reachable states under explicit provider and timer assumptions. Inject silent timeout and stale-caption faults. Verify both are detected and pending work is settled on close.
+- [ ] **Checkpoint 2g** · Run Tutor full verification and verifier self-test. Record the bounds, signed review and any unmet hosted or live conditions.
+
+## Phase 3 — Daybook
+
+- [ ] **C01** · A05, B03 · D1 · M · `tasks/plan.md`, `scripts/gate-policy.mjs` and tests. Register expected criterion IDs. Delete a criterion from an otherwise passing report and verify rejection.
+- [ ] **C02** · C01 · D1, D7 · M · `verification/corrections.md`, `scripts/complete.mjs` and tests. Link each correction to executed checks. Verify missing, skipped and stale evidence cannot close a task.
+- [ ] **C03** · C02 · D1, G3 · M · `package.json`, `scripts/gate.mjs`, gate tests. Add fast checks. Verify the fast result cannot substitute for the full run, signature or isolated grade commit.
+- [ ] **Checkpoint 3a** · Recheck signed happy path and tampered evidence with test keys. Preserve existing hosted owner review.
+- [ ] **C04** · A02 · D6 · M · `tsconfig.json`, `js/lib/time.js`, date helpers and type fixtures. Verify a minute/date mismatch fails checking and valid ESM runs without emitted files.
+- [ ] **C05** · C04 · D6 · M · `js/lib/schedule*.js` and `server/` batches. Add checked interfaces at model and persistence boundaries. Verify malformed payloads fail before writes and existing valid imports still work.
+- [ ] **C06** · C04 · D2, D6 · M · `scripts/rules.mjs`, `scripts/rules-baseline.json` and tests. Detect indirect I/O, provider aliases and prototype imports. Test harmless strings. Retire each resolved exception without growing the baseline.
+- [ ] **Checkpoint 3b** · Confirm no runtime build dependency, no new exceptions and passing rule checks from a clean worktree.
+- [ ] **C07** · C05 · D3 · M · `tests/lib/schedule.fuzz.test.mjs`, recurrence and availability tests. Extend generators to minute offsets, competing ranges, blocked days and caps. Verify repeatability and explicit unmet occurrences.
+- [ ] **C08** · C07 · D3 · M · Test-only exact reference and differential fixtures. Enumerate small feasible and infeasible schedules independently. Detect moved pins, midnight overflow and incorrect recurrence without rejecting legitimate manual overrides.
+- [ ] **C09** · C08, C02 · D7 · M · Mutation configuration and targeted tests. Mutate scheduling and gate decisions in separate batches. Kill selected defects and record remaining survivors with reasons.
+- [ ] **Checkpoint 3c** · Repeat failing seeds and compare with the exact reference. Time deep checks separately from the fast suite.
+- [ ] **C10** · A05 · D4 · S · Writer contract and model fixture. Enumerate read, write, replace and crash interleavings. Demonstrate a reproducible lost-update counterexample or report the tested bound.
+- [ ] **C11** · C10 · D4 · M · `server/store-fs.mjs`, CLI/server integration tests. Implement the chosen writer contract. Synchronize two writers on a temporary store and verify every success is durable and conflicts are visible.
+- [ ] **C12** · C11 · D4 · M · Temporary-store recovery tests. Interrupt writes at controlled points, reopen and compare with the model. Verify prior accepted data survives and retry is safe.
+- [ ] **Checkpoint 3d** · Confirm persistence tests never access real data. Retain counterexample and recovery evidence.
+- [ ] **C13** · C08 · D3, D5 · M · J15 and J16 journeys. Exercise minute edits, recurring plans, range changes and undo. Verify expected occurrences and persisted values after reload.
+- [ ] **C14** · C12 · D5 · M · J1 and J5 journeys. Compare proposal, accepted items, disk state and post-restart UI. A cosmetic-only success must fail.
+- [ ] **C15** · C03 · D5 · M · J7 and J17 fixtures and tests. Seed an overflowing title and off-screen calendar. Verify actual viewport and containment assertions fail on mobile and pass on good desktop/mobile captures.
+- [ ] **Checkpoint 3e** · Run Daybook's complete isolated suite and trusted grading flow. Record exact implementation and grade revisions and any unverified hosted state.
+
+## Phase 4 — Global workflow in the agent configuration repository
+
+- [ ] **G01** · A06, B06, C03 · G4 · S · `OPERATING-CONTRACT.md` and policy fixture. Consolidate common behavior and retain stricter project decisions. Test conflicts around protected merges and paid calls.
+- [ ] **G02** · G01 · G2, G4 · M · Client adapter fixtures under `tests/`. Verify each client's actual instruction discovery and plan-first behavior in a disposable home. Preserve unrelated settings and flag unavailable clients.
+- [ ] **G03** · G02 · G2 · M · Configuration doctor and tests. Break a pointer, command, hook and feature recipe. Require the precise failing resource and remedy without silent rule removal.
+- [ ] **Checkpoint 4a** · Verify backups and restore in temporary homes. Keep installed configuration intact until its migration is reviewed.
+- [ ] **G04** · G03 · G1 · M · `skills/create-verification-skill/`, `skills/maintain-verification-skill/` and tests. Discover native runners, reuse one map and check both project skill locations. Verify a missing journey is reported.
+- [ ] **G05** · G03 · G1, G3 · S · `skills/correct/SKILL.md` and self-test. Route a historical correction to the earliest effective safeguard. Verify a prose-only fix fails for an executable defect.
+- [ ] **G06** · G04, G05 · G1, G5 · M · `skills/bootstrap-trust-loop/` and minimal templates. Test dry-run, repeated installation and existing custom commands. Verify no unrequested dependencies, account changes or overwritten user files.
+- [ ] **Checkpoint 4b** · Run skill validation and compare a second bootstrap with the first. Expect no unintended diff.
+- [ ] **G07** · B06, C03 · G5 · M · Reviewer interface and adapter tests per approved client. Check fresh context, read-only access and candidate binding. Reject self-review, missing client and invalid output.
+- [ ] **G08** · G07 · G3 · M · Report generator and fixtures. Verify quick, full, deep, replay, live, hosted and release outcomes remain distinct. Check missing proof and failed retries remain visible.
+- [ ] **G09** · G06, G08 · G1, G4 · M · Reviewed client entry points and installer. Apply only tested changes within authority. Verify new sessions load the intended policy and rollback restores original settings.
+- [ ] **Checkpoint 4c** · Test clients separately. Run repository checks from clean checkouts with personal configuration absent. Record every untested adapter.
+
+## Phase 5 — New project pilot
+
+- [ ] **P01** · G06, G08 · P1 · M · Disposable CLI project, fixture and journey. Bootstrap from scratch. Verify add/list persistence and duplicate-ID rejection through the executable interface.
+- [ ] **P02** · P01, G07 · P2 · M · Pilot control fixtures. Run good, broken, stale and missing-evidence cases per available client. Verify expected verdict and reason with zero routine owner actions.
+- [ ] **P03** · P02 · P3 · M · Pilot adoption report and template regression. Repeat from a fresh checkout with an empty test home. Record timings and prerequisites, retest changes in both original projects.
+- [ ] **Checkpoint 5** · Confirm no app-specific paths, real secrets or hidden personal setup. Separate successful shell checks from unverified client grades.
+
+## Phase 6 — Runtime feedback
+
+- [ ] **F01** · P03, B18 · F1, F4 · M · Tutor voice event adapter and privacy tests. Emit relative times and safe event kinds only. Inject synthetic audio, text and identifiers and verify none reaches the exported trace.
+- [ ] **F02** · F01 · F2 · M · Tutor replay harness and regression. Turn a cancelled-reply incident into a stable case. Verify failure before repair, success afterward and no duplicate fixture.
+- [ ] **F03** · P03, C08 · F1, F4 · M · Daybook `server/replay.mjs`, `scripts/record-replay.mjs` and fixture tests. Reuse safe parsing. Verify unknown fields and sensitive trace payloads fail closed.
+- [ ] **Checkpoint 6a** · Check generated artifacts and logs for sensitive canaries. Ensure fixture creation cannot update gold or invoke a paid provider.
+- [ ] **F04** · F03 · F2, F4 · M · Daybook trace-to-test command and recurrence case. Replay a sanitized failure twice. Verify deterministic rejection before repair, success afterward and stable case identity.
+- [ ] **F05** · F02, F04 · F3 · S · Per-project recovery rehearsal. Disable new observation on synthetic stores. Verify data remains intact and previous mandatory checks remain active.
+- [ ] **F06** · F05, A04 · F3 · S · Outcome report. Compare equal windows by risk class, including routine interventions, escaped defects, repeat findings, sensitivity, latency and cost. Mark inadequate samples inconclusive.
+- [ ] **Checkpoint 6b** · Review both closed feedback loops, remaining risks and actual owner effort. No release is implied by completion.
