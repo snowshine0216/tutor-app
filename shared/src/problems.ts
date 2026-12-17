@@ -39,7 +39,7 @@ const toProblem = (steps: readonly GradedItem[]): Problem => {
     question: longest(steps.map((it) => it.question)),
     skill: steps.find((it) => it.skill)?.skill ?? '',
     right,
-    err: right ? '' : errOf(shown[0]),
+    err: right || !shown[0] ? '' : errOf(shown[0]),
     student: shown.map((it) => label(it, single ? it.student_answer : answerOf(it.student_answer))).join('；'),
     correct: shown.map((it) => label(it, it.correct_answer)).join('；'),
   };

@@ -1,0 +1,53 @@
+task: T103
+since: 58879f1
+acs:
+  - id: T1
+    text: Every cited case must pass once and sibling browser coverage must be complete.
+    kind: unit
+    evidence:
+      - "test: qa/src/correction-proof.test.ts :: requires each member to pass once"
+      - "test: qa/src/proof-coverage.test.ts :: rejects missing sibling cases"
+  - id: T2
+    text: Confirm homework and keep first mistakes across reading, voice and practice.
+    kind: ui
+    evidence:
+      - "journey: J1 :: 7 confirmed-dashboard-390"
+      - "journey: J11 :: 9 dashboard-1280"
+      - "journey: J11 :: 9 dashboard-390"
+      - "journey: J15 :: 4 practice-exit-390"
+      - "journey: J15 :: 5 practice-correction-1280"
+  - id: T3
+    text: Reject altered grades, absent trust and incomplete execution.
+    kind: unit
+    evidence:
+      - "test: qa/src/grade-files.test.ts :: authenticates external hosted grade"
+      - "test: qa/src/grade-context.test.ts :: rejects missing or skipped results"
+  - id: T4
+    text: Require the correct hosted workflow and exact revision in the merge judge.
+    kind: unit
+    evidence:
+      - "test: qa/src/hosted.test.ts :: rejects missing"
+  - id: T5
+    text: Retire old generations and surface silence in bounded voice scenarios.
+    kind: ui
+    evidence:
+      - "journey: J18 :: 3 reconnected-same-photo"
+      - "journey: J18 :: 5 ended-saved-once"
+  - id: T6
+    text: Execute all four offline suites and expose findings separately from live quality.
+    kind: eval
+    evidence:
+      - "eval: @run/grading.json"
+      - "eval: @run/practice.json"
+      - "eval: @run/reading.json"
+      - "eval: @run/worksheets.json"
+  - id: T7
+    text: Enforce import boundaries and identify unused exports.
+    kind: unit
+    evidence:
+      - "test: qa/src/architecture.test.ts :: rejects server and provider leaks"
+      - "test: qa/src/architecture.test.ts :: detects unused exports"
+  - id: H1
+    text: Parent reviews harness and policy changes before publication.
+    kind: human
+    evidence: []

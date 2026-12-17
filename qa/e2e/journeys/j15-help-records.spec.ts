@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { consoleErrors, pickPhoto, step } from './steps';
+import { consoleErrors, pickPhoto, step, viewportStep } from './steps';
 import { ANSWERS } from '../practice-print';
 
 test('J15 help questions leave answer history and first-try accuracy unchanged', async ({ page, request }, info) => {
@@ -57,7 +57,7 @@ test('J15 B12 a first practice miss survives immediate exit and a correction wit
     // Leave the question on its first hint; saving must not wait for Next or completion.
     await page.getByRole('tab', { name: '家长', exact: true }).click();
     expect((await saving).status()).toBe(200);
-    await step(page, info, 4, 'practice-exit-desktop-and-phone', async () => {
+    await viewportStep(page, info, 4, 'practice-exit', async () => {
       await expect(page.locator('.history .mist').filter({ hasText: '她写的 999' }).first()).toBeVisible();
       const history = await (await page.request.get('/api/attempts?source=practice&size=100')).json();
       expect(history.total).toBe(before + 1);
@@ -68,7 +68,7 @@ test('J15 B12 a first practice miss survives immediate exit and a correction wit
     await page.getByRole('textbox', { name: '在这里写答案' }).fill(ANSWERS[0]);
     await page.getByRole('button', { name: '检查', exact: true }).click();
     await expect(page.locator('.fb.ok')).toBeVisible();
-    await step(page, info, 5, 'practice-correction-desktop-and-phone', async () => {
+    await viewportStep(page, info, 5, 'practice-correction', async () => {
       await page.getByRole('tab', { name: '家长', exact: true }).click();
       const history = await (await page.request.get('/api/attempts?source=practice&size=100')).json();
       expect(history.total).toBe(before + 1);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { consoleErrors, pickPhoto, step } from './steps';
+import { consoleErrors, pickPhoto, step, viewportStep } from './steps';
 import { injectMic, MIC_LAUNCH, sayLine } from './mic';
 
 test.use(MIC_LAUNCH);
@@ -155,7 +155,7 @@ test('J11 B12 photo and direct voice preserve first misses in the dashboard on d
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
     const before = (await rows())[0]?.failCount ?? 0;
-    await step(page, info, 8, 'first-answer-desktop-and-phone', async () => {
+    await viewportStep(page, info, 8, 'first-answer', async () => {
       await page.goto('/read');
       await pickPhoto(page, 'sheet-7.png');
       await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
@@ -181,7 +181,7 @@ test('J11 B12 photo and direct voice preserve first misses in the dashboard on d
       const knowledge = await (await page.request.get('/api/knowledge')).json();
       expect(knowledge.entries.some((e: { topic: string }) => e.topic.includes('Which one is a pet'))).toBe(false);
     });
-    await step(page, info, 9, 'dashboard-desktop-and-phone', async () => {
+    await viewportStep(page, info, 9, 'dashboard', async () => {
       await page.goto('/parent/dashboard?subject=english&result=wrong');
       const row = page.locator('.history .mist').filter({ hasText: 'Which one is a pet?' });
       await expect(row).toHaveCount(1);

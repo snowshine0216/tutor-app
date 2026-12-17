@@ -46,3 +46,6 @@ export const checkSheet = async (page: Page, name: string): Promise<void> => {
   await page.getByRole('button', { name: '都对，开始批改' }).click();
   await page.getByText('批改结果').waitFor();
 };
+
+export const viewportStep = (page: Page, info: TestInfo, n: number, name: string, body: () => Promise<void>) =>
+  step(page, info, n, name + '-' + page.viewportSize()?.width, body);

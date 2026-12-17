@@ -48,7 +48,12 @@ const freePort = () => new Promise<number>((resolve, reject) => {
 });
 const { QA_REUSE: _reuse, ...inherited } = process.env;
 const env = { ...inherited, QA_E2E_OUT: e2eDir, QA_PORT: String(await freePort()) };
-const ran = VERIFY_STEPS.map((s) => runStep(root, env, s));
+// A negative probe can stop after its designated step actually fails. A passing run always executes everything.
+const ran: Step[] = [];
+for (const s of VERIFY_STEPS) {
+  const caught = ran.some(r => r.name === process.env.QA_SEED_STEP && r.status === 'fail');
+  ran.push(caught ? { ...s, status: 'skip', durationMs: 0, output: 'Seed failure already observed' } : runStep(root, env, s));
+}
 // Sampled again after the steps: a step that rewrites a tracked file makes the run unfit as evidence (review #14).
 const dirty = dirtyBefore || git(root, ['status', '--porcelain']).length > 0;
 
@@ -64,6 +69,7 @@ writeFileSync(join(dir, 'corrections.json'), JSON.stringify(proof, null, 2));
 const problems = [...proof.problems, ...resultFiles.filter(f => !existsSync(f)).map(f => 'missing ' + f)];
 gaps.push(...caseGaps(parse(read('qa/feature-map.yaml')).journeys, journeys, p => existsSync(join(dir, p))));
 const steps = ran.map((s): Step => {
+  if (s.status === 'skip') return s;
   const issues = s.name === 'e2e' ? gaps : s.name === 'test' ? problems : [];
   return issues.length ? { ...s, status: 'fail', output: [s.output, ...issues].join('\n') } : s;
 });

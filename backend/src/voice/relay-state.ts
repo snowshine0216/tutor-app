@@ -3,7 +3,7 @@ export type RelayState = Readonly<{ generation: number; closed: boolean; waiting
 export type RelayEvent =
   | { type: 'open' | 'close' | 'interrupt' | 'turn' }
   | { type: 'output' | 'timeout'; generation: number };
-export type RelayEffect = 'armDeadline' | 'cancelDeadline' | 'warnTimeout';
+type RelayEffect = 'armDeadline' | 'cancelDeadline' | 'warnTimeout';
 export const initialRelayState: RelayState = { generation: 0, closed: false, waiting: false };
 export const isLiveGeneration = (s: RelayState, generation: number) => !s.closed && s.generation === generation;
 export const transitionRelay = (state: RelayState, event: RelayEvent): { state: RelayState; effects: readonly RelayEffect[] } => {

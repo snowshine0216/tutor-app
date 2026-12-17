@@ -424,3 +424,7 @@ verify.ts survivor), parser 90.99 % (all 10 survivors on lines this release did 
 | Survivor | Reason |
 |---|---|
 | `choice.ts:9` `toLowerCase()` → `toUpperCase()` | Equivalent: `flat` folds both texts the same way before comparing them, so the direction of the case fold cannot change a result. |
+
+## T103 · Shared choice validation
+
+The stricter shared index checks expose defensive branches in `choice.ts`. The label pattern guarantees a label and body after a successful match. An array with one hit has a first element, and picked indices are drawn from the options array. Empty-string label defaults, the optional body access, the single-hit fallback and the out-of-range key guards cannot be triggered by a valid match and dense options. Retain these defensive checks even when removing them survives mutation. Existing case normalization treats both operands symmetrically. The standalone seeded property controls and their hand-reduced witnesses are documented in [phase2-properties.md](phase2-properties.md).

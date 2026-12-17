@@ -1,0 +1,76 @@
+name: Tutor verification
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: tutor-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    name: verify-tutor
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.19.0
+      - name: Install isolated replay dependencies
+        run: |
+          npm ci --ignore-scripts
+          python3 -m venv "$RUNNER_TEMP/tutor-python"
+          "$RUNNER_TEMP/tutor-python/bin/python" -m pip install Pillow==12.2.0
+          echo "$RUNNER_TEMP/tutor-python/bin" >> "$GITHUB_PATH"
+          npx --no-install playwright install ffmpeg
+      - name: Verify the clean candidate with synthetic data
+        env:
+          TUTOR_DATA_DIR: ${{ runner.temp }}/synthetic-tutor
+          TUTOR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$TUTOR_HEAD"
+          test ! -f .env
+          npm run verify
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const dir = readFileSync('qa/runs/latest','utf8').trim();
+          const r = JSON.parse(readFileSync(dir + '/report.json','utf8'));
+          if (r.sha !== process.env.TUTOR_HEAD || r.dirty || !r.ok || r.skipped.length) process.exit(1);
+          JS
+  grade:
+    name: grade-tutor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.19.0
+      - run: npm ci --ignore-scripts
+      - name: Authenticate independent task grades
+        env:
+          TUTOR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          TUTOR_SIGNED_GRADES: ${{ vars.TUTOR_SIGNED_GRADES }}
+          TUTOR_GRADE_PUBLIC_PEM: ${{ vars.TUTOR_GRADE_PUBLIC_PEM }}
+          TUTOR_REVIEWER_ID: ${{ vars.TUTOR_REVIEWER_ID }}
+          TUTOR_BUILDER_ID: ${{ vars.TUTOR_BUILDER_ID }}
+        run: |
+          git diff --name-only "$TUTOR_BASE_SHA"...HEAD -- .github .githooks .claude qa docs/qa package.json package-lock.json > "$GITHUB_STEP_SUMMARY"
+          node_modules/.bin/tsx qa/src/hosted-grade.ts
+  approve:
+    name: approve-tutor
+    needs: [verify, grade]
+    permissions: {}
+    environment: tutor-approval
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'Owner approval checkpoint only. No deployment.'

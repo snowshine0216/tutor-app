@@ -29,9 +29,12 @@ const pendingEntry = (line: string) => {
 
 const stepsOf = (spec: string) => {
   const text = read(spec);
-  const pattern = /await step\(\s*page,\s*info,\s*(\d+),\s*['"]([^'"]+)['"]/g;
-  const steps = [...text.matchAll(pattern)].map(m => m[1] + ' ' + m[2]);
-  if (!steps.length || steps.length !== text.split('await step(').length - 1) {
+  const pattern = /await (step|viewportStep)\(\s*page,\s*info,\s*(\d+),\s*['"]([^'"]+)['"]/g;
+  const steps = [...text.matchAll(pattern)].flatMap(m => {
+    const label = m[2] + ' ' + m[3];
+    return m[1] === 'step' ? [label] : [label + '-1280', label + '-390'];
+  });
+  if (!steps.length || steps.length !== text.split('await step(').length - 1 + 2 * (text.split('await viewportStep(').length - 1)) {
     throw new Error('Could not read all Playwright steps in ' + spec);
   }
   return steps;

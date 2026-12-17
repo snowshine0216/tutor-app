@@ -1,7 +1,7 @@
 // J1 Child checks a math sheet (docs/SPEC-qa.md Rule 2; .claude/skills/verify-tutor/features/j1-check.md):
 // /check → photo → readings → the low-confidence item is yellow ("我看到你写的是 12") → confirm → marks → 听讲解.
 import { expect, test } from '@playwright/test';
-import { consoleErrors, pickPhoto, step } from './steps';
+import { consoleErrors, pickPhoto, step, viewportStep } from './steps';
 
 test('J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation', async ({ page }, info) => {
   const errors = consoleErrors(page);
@@ -64,7 +64,7 @@ test('J1 B12 confirmation gates homework writes and the dashboard retains the ca
     await page.getByRole('button', { name: '开始检查', exact: true }).click();
     await expect(page.getByRole('button', { name: '都对，开始批改' })).toBeVisible();
     const before = (await (await page.request.get('/api/attempts?source=homework&size=100')).json()).rows;
-    await step(page, info, 6, 'unconfirmed-desktop-and-phone', async () => {
+    await viewportStep(page, info, 6, 'unconfirmed', async () => {
       await expect(page.locator('.it.bad')).toHaveCount(0);
       expect((await (await page.request.get('/api/attempts?source=homework&size=100')).json()).rows).toEqual(before);
     });
@@ -72,7 +72,7 @@ test('J1 B12 confirmation gates homework writes and the dashboard retains the ca
     await page.getByRole('button', { name: '都对，开始批改', exact: true }).click();
     expect((await saving).status()).toBe(200);
     await expect(page.locator('.it.bad .calc-tag')).toBeVisible();
-    await step(page, info, 7, 'confirmed-dashboard-desktop-and-phone', async () => {
+    await viewportStep(page, info, 7, 'confirmed-dashboard', async () => {
       await page.getByRole('tab', { name: '家长', exact: true }).click();
       const history = await (await page.request.get('/api/attempts?source=homework&size=100')).json();
       expect(history.rows.filter((r: { question: string }) => r.question === '7 + 6 =')).toEqual([

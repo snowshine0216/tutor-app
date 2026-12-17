@@ -1,3 +1,4 @@
+import { exampleJourney, exampleProof } from './grade-fixture';
 import { spawnSync } from 'node:child_process';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,6 +17,7 @@ const fixture = () => {
   mkdirSync(join(root, 'tasks'));
   writeFileSync(join(root, '.gitignore'), 'qa/runs/\n');
   writeFileSync(join(root, 'tasks/todo.md'), '- [ ] **T999** example\n  - Accept: rejects defects (unit)\n');
+  writeFileSync(join(root, 'qa/feature-map.yaml'), exampleProof('unused').get('qa/feature-map.yaml')!);
   writeFileSync(join(root, 'qa/src/gate.ts'), 'trusted policy');
   mkdirSync(join(root, '.claude/skills/verify-tutor'), { recursive: true });
   mkdirSync(join(root, 'docs/qa'), { recursive: true });
@@ -44,7 +46,8 @@ describe('grade CLI hosted boundary', () => {
       writeFileSync(join(root, file), 'changed policy');
       expect(gradePolicyDigest(root)).not.toBe(before);
     }
-    writeFileSync(join(root, 'qa/src/gate.ts'), 'weakened policy');
+    writeFileSync(join(root, 'qa/feature-map.yaml'), exampleProof('unused').get('qa/feature-map.yaml')!);
+  writeFileSync(join(root, 'qa/src/gate.ts'), 'weakened policy');
     expect(gradePolicyDigest(root)).not.toBe(first);
   });
   it('authenticates external hosted grade without ignored local reports, rejects tampering and missing trust', () => {
@@ -55,19 +58,22 @@ describe('grade CLI hosted boundary', () => {
     const grade = join(gradeDir, 'grade.json');
     const envelope = { statement, signature: sign(null, gradeBytes(statement), privateKey).toString('base64') };
     writeFileSync(grade, JSON.stringify(envelope));
-    const env = { ...process.env, TUTOR_GRADE_PUBLIC_KEY: publicKey.export({ type: 'spki', format: 'pem' }).toString(), TUTOR_REVIEWER_ID: 'trusted', TUTOR_BUILDER_ID: 'builder' };
+    const env = { ...process.env, TUTOR_GRADE_PUBLIC_PEM: publicKey.export({ type: 'spki', format: 'pem' }).toString(), TUTOR_REVIEWER_ID: 'trusted', TUTOR_BUILDER_ID: 'builder' };
     const run = (args: string[], overrides = {}) => spawnSync(process.execPath, [resolve(import.meta.dirname, '../../node_modules/tsx/dist/cli.mjs'), resolve(import.meta.dirname, 'grade-cli.ts'), ...args], { cwd: root, encoding: 'utf8', env: { ...env, ...overrides } });
     const good = run(['T999', '--hosted', '--grade', grade]);
     expect(good.stderr).toBe(''); expect(good.status).toBe(0); expect(good.stdout).toContain('AUTHENTICATED');
-    expect(run(['T999', '--hosted', '--grade', grade], { TUTOR_GRADE_PUBLIC_KEY: '' }).status).toBe(1);
+    expect(run(['T999', '--hosted', '--grade', grade], { TUTOR_GRADE_PUBLIC_PEM: '' }).status).toBe(1);
     expect(run(['T999', '--request']).status).toBe(1);
     // A complete synthetic local run can request a grade, but only its signed reply passes.
     const runDir = join(root, 'qa/runs/run-1'); mkdirSync(runDir, { recursive: true });
     writeFileSync(join(root, 'qa/runs/latest'), runDir);
-    writeFileSync(join(runDir, 'report.json'), JSON.stringify({ sha: candidate, dirty: false, ok: true, startedAt: statement.runStartedAt, journeys: [], steps: VERIFY_STEPS.map((step) => ({ ...step, status: 'pass' })) }));
+    writeFileSync(join(runDir, 'report.json'), JSON.stringify({ sha: candidate, dirty: false, ok: true, startedAt: statement.runStartedAt, journeys: [exampleJourney], steps: VERIFY_STEPS.map((step) => ({ ...step, status: 'pass' })) }));
     const tests = JSON.stringify([{ file: 'qa/src/gate.ts', name: 'rejects defects', status: 'passed' }]);
     writeFileSync(join(runDir, 'tests.json'), tests);
-    for (const file of ['corrections.json', 'grading.json', 'practice.json', 'reading.json', 'worksheets.json']) writeFileSync(join(runDir, file), '[]');
+    for (const [file, value] of exampleProof(candidate)) {
+      if (file.startsWith('@run/')) writeFileSync(join(runDir, file.slice(5)), value);
+    }
+    writeFileSync(join(runDir, 'screen.png'), 'fixture');
     const request = run(['T999', '--request']);
     expect(request.stderr).toBe(''); expect(request.status).toBe(1);
     const context = JSON.parse(request.stdout).context;
@@ -81,7 +87,8 @@ describe('grade CLI hosted boundary', () => {
     writeFileSync(grade, JSON.stringify({ ...envelope, statement: { ...statement, evidenceDigest: 'b'.repeat(64) } }));
     expect(run(['T999', '--hosted', '--grade', grade]).status).toBe(1);
     writeFileSync(grade, JSON.stringify(envelope));
-    writeFileSync(join(root, 'qa/src/gate.ts'), 'dirty policy');
+    writeFileSync(join(root, 'qa/feature-map.yaml'), exampleProof('unused').get('qa/feature-map.yaml')!);
+  writeFileSync(join(root, 'qa/src/gate.ts'), 'dirty policy');
     expect(run(['T999', '--hosted', '--grade', grade]).status).toBe(1);
   });
 });

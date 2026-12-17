@@ -118,3 +118,8 @@ describe('parseSelftestArgs', () => {
   it('refuses an unknown flag', () => expect(() => parseSelftestArgs(['--fast'])).toThrow(/unknown argument --fast/));
   it('refuses --only with no names', () => expect(() => parseSelftestArgs(['--only'])).toThrow(/--only needs/));
 });
+
+it('never counts a skipped step as a detected seeded defect, even when its output names the check', () => {
+  const skipped = { ...step('checks', 'fail', SEED.expect[0]), status: 'skip' };
+  expect(judgeSeed(SEED, run({ ok: false, steps: [skipped] })).caught).toBe(false);
+});

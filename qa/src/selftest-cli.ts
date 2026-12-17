@@ -45,7 +45,7 @@ const runSeed = (seed: HeadSeed, dir: string, keep: string): SeedRun => {
   if (applied.status !== 0) return { applied: false, applyError: applied.stderr };
   cloneModules(dir);
   process.stdout.write(`selftest: ${seed.name} … `);
-  sh('npm', ['run', '-s', 'verify'], dir, env);
+  sh('npm', ['run', '-s', 'verify'], dir, { ...env, QA_SEED_STEP: seed.step });
   const latest = join(dir, 'qa', 'runs', 'latest');
   const runDir = existsSync(latest) ? readFileSync(latest, 'utf8').trim() : '';
   const reportFile = join(runDir, 'report.json');
@@ -65,7 +65,6 @@ const inWorktree = (seed: HeadSeed, keep: string): SeedResult => {
   } finally {
     sh('git', ['worktree', 'remove', '--force', dir], root);
     rmSync(dir, { recursive: true, force: true });
-    sh('git', ['worktree', 'prune'], root);
   }
 };
 

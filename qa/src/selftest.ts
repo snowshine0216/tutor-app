@@ -33,7 +33,7 @@ export const judgeSeed = (seed: Seed, run: SeedRun): Verdict => {
   if (!run.report || !run.report.steps.length) return { caught: false, reason: 'verify wrote no report' };
   const failed = run.report.steps.filter((s) => s.status !== 'pass');
   if (run.report.ok && !failed.length) return { caught: false, reason: 'verify passed: the seeded bug escaped' };
-  const at = failed.find((s) => s.name === seed.step);
+  const at = failed.find((s) => s.status === 'fail' && s.name === seed.step);
   if (!at) return { caught: false, reason: `verify failed at ${failed.map((s) => s.name).join(', ') || 'no step'}, not at ${seed.step}` };
   const unnamed = seed.expect.find((e) => !at.output.includes(e));
   if (unnamed) return { caught: false, reason: `${seed.step} failed but did not name "${unnamed}"` };

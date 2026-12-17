@@ -31,35 +31,45 @@ A06 / 1b · [Draft contract](../docs/qa/trust-baseline/operating-contract.draft.
 
 ## Phase 2 — Tutor
 
+B04 · Isolated linked worktree with copied dependencies and no .env, 8.41 seconds. Commands and checks in [local verification](../docs/qa/trust-loop.md). B08 local setup: relative hook resolution, clean pre-commit, rejection of an unverified push, and missing hosted envelope verified without pushing. Logs under ~/Work/qa-runs/trust2-58879f1/.
+
+B07–B08 · [Hosted workflow](../.github/workflows/verify.yml) and [activation plan](../docs/qa/trust-loop.md). Local tests reject absent, duplicate, skipped, neutral, stale and foreign results. B08 and 2c remain open for actual hosted enforcement and owner review.
+
+B13–B18 / 2e and 2f · 355629e, 3e4816c and addc49c. Scripted reading and worksheet controls passed. Grading and practice replay retain findings. [Four targeted mutations](../docs/qa/phase2-properties.md) detected. J18 passed tablet, desktop and mobile checks. The bounded voice model exercised 137,257 traces including negative controls. No live provider or physical-device claim.
+
+B09–B12 / 2d · Strict compiler controls exposed a partial lab score crash. C9 checks imports and new unused exports against 83 recorded candidates. fed247d and 303b333 verified durable repeat identity, rollback and the dashboard counter. Eight affected browser cases passed, including desktop and phone captures under ~/Work/qa-runs/trust2-58879f1/learning/learning-final/.
+
+B05–B06 / 2b · [Grading protocol](../docs/qa/independent-grade.md), 0003126 plus integration tests. Disposable Ed25519 proof accepted in a synthetic clean repository. Missing trust, tampered evidence, dirty candidates, missing criteria and self-review rejected. No authority to sign a real T103 grade was assumed.
+
 B01–B03 / 2a · [Exact case registry](../qa/correction-cases.json) and [coverage tests](../qa/src/proof-coverage.test.ts). Replayed 20261217-045812-58879f1, 94 rows, 195 groups, 258 members, no planned gaps. Injected skipped R14 failed. Missing sibling, artifact and eval tests passed. Full tests, types and mutation passed before integration.
 
 - [ ] **T103 Tutor trust loop** · Native verification task covering B01–B18. Track proof in `qa/evidence/T103.yaml`.
-  - Accept: unit, ui, eval, human. Require executed correction and journey checks, offline evals and owner review of harness changes before publication.
+  - Accept: runtime controls (unit), real journeys (ui), offline replay (eval), owner review (human). Require executed correction and journey checks, offline evals and owner review of harness changes before publication.
 
 - [x] **B01** · A05, A06 · T1 · M · `qa/src/runfiles.ts`, `qa/src/checks/corrections.ts` and tests. Define stable case and group identities. Prove empty, ambiguous and duplicate mappings fail while parameterized groups resolve.
 - [x] **B02** · B01 · T1 · M · Ledger, test declarations and `qa/src/verify.ts`. Migrate by group. Run against real results and show a cited title left in a string or a skipped group member cannot pass.
 - [x] **B03** · B02 · T1, T3 · M · `qa/src/checks/coverage.ts`, feature recipes, task evidence tests. Remove a mapped journey or required eval in a fixture. Verify both prevent completion.
 - [x] **Checkpoint 2a** · Compare all existing references with executed results. Resolve ambiguous groups and report planned exceptions separately.
-- [ ] **B04** · A04 · T3, G3 · M · `package.json`, `qa/src/steps.ts`, tests. Time the fast path in an isolated worktree. Verify full closure still runs mutation, build and every journey.
-- [ ] **B05** · B03, B04 · T3 · M · `qa/src/task-verdict.ts`, reviewer adapter and tests. Require a fresh criterion-level review. Reject dirty, stale, incomplete and self-graded runs.
-- [ ] **B06** · B05 · T3 · M · Attestation helper and tests. Use disposable keys outside candidate code. Alter artifact digest, policy or candidate and verify rejection. Preserve a valid signed control.
-- [ ] **Checkpoint 2b** · Demonstrate a verified local candidate and a rejected tampered report. Check that signing material is absent from artifacts.
-- [ ] **B07** · B06 · T4 · M · `.github/workflows/verify.yml`, `qa/src/merge.ts`, tests. Isolate CI and enforce named checks. Simulate absent, skipped, neutral, wrong-source and previous-revision results.
+- [x] **B04** · A04 · T3, G3 · M · `package.json`, `qa/src/steps.ts`, tests. Time the fast path in an isolated worktree. Verify full closure still runs mutation, build and every journey.
+- [x] **B05** · B03, B04 · T3 · M · `qa/src/task-verdict.ts`, reviewer adapter and tests. Require a fresh criterion-level review. Reject dirty, stale, incomplete and self-graded runs.
+- [x] **B06** · B05 · T3 · M · Attestation helper and tests. Use disposable keys outside candidate code. Alter artifact digest, policy or candidate and verify rejection. Preserve a valid signed control.
+- [x] **Checkpoint 2b** · Demonstrate a verified local candidate and a rejected tampered report. Check that signing material is absent from artifacts.
+- [x] **B07** · B06 · T4 · M · `.github/workflows/verify.yml`, `qa/src/merge.ts`, tests. Isolate CI and enforce named checks. Simulate absent, skipped, neutral, wrong-source and previous-revision results.
 - [ ] **B08** · B07 · T4 · M · `.githooks/`, setup helper, proposed hosted policy and recovery notes. Test clean worktree installation and failure when local hooks are skipped. Verify remote enforcement only after explicit authorization and a real hosted run.
 - [ ] **Checkpoint 2c** · Review the policy diff and recovery procedure. Record local and hosted outcomes separately. Continue unrelated offline work if activation is pending.
-- [ ] **B09** · B04 · T7 · M · `tsconfig.base.json` and focused modules. Introduce stricter options per batch. Verify an unchecked lookup and fallthrough fail while guarded code passes.
-- [ ] **B10** · B09 · T7 · M · Boundary and unused-code configuration with test fixtures. Reject a frontend provider import, shared-to-backend leak and unused export. Preserve real dynamic entry points.
-- [ ] **B11** · B02 · T2 · M · `backend/src/memory/reading.ts`, learning route and tests. Define a single typed attempt-recording decision. Verify first-answer preservation and correct repeat handling on disk.
-- [ ] **Checkpoint 2d** · Review new static findings and confirm the learning store retains historical behavior on a synthetic database.
-- [ ] **B12** · B11 · T2 · M · Per-mode caller and `qa/e2e/journeys/` batches. Exercise photo, voice without a tool call, practice exit and homework confirmation. Verify dashboard destination, calculator authority and no duplicate writes.
-- [ ] **B13** · B04 · T6 · M · `backend/src/brain/grade.ts`, `reading.ts` and tests. Replay malformed grades, a six-question page truncated after Q2 and an early hint. Check safe recovery and no premature wrong verdict.
-- [ ] **B14** · B13 · T6 · M · `backend/src/brain/worksheet.ts`, `shared/src/practice-diversity.ts` and tests. Verify selected language, question count, option and variety constraints on valid and adversarial outputs without paid retry.
-- [ ] **Checkpoint 2e** · Run applicable offline model evals and desktop/mobile journeys. Distinguish replay from live evidence.
-- [ ] **B15** · B14 · T6 · M · `shared/src/` tests for arithmetic, pinyin, speech and worksheet diversity. Repeat seeded cases and save minimal counterexamples. Check at least one detected mutation per selected invariant.
-- [ ] **B16** · B04 · T5 · M · `backend/src/voice/relay.ts`, fake provider and tests. Capture current effects with a virtual clock. Reproduce cancellation, reconnect, new photo, timeout and late completion.
-- [ ] **B17** · B16 · T5 · M · Relay transition module, I/O adapter and tests. Move one transition family at a time. Compare effects against existing behavior and verify closed generations cannot publish stale output.
-- [ ] **Checkpoint 2f** · Confirm deterministic event traces, compatible public interfaces and passing valid behavior.
-- [ ] **B18** · B17 · T5 · M · Bounded voice model, regression fixtures and journey. Search reachable states under explicit provider and timer assumptions. Inject silent timeout and stale-caption faults. Verify both are detected and pending work is settled on close.
+- [x] **B09** · B04 · T7 · M · `tsconfig.base.json` and focused modules. Introduce stricter options per batch. Verify an unchecked lookup and fallthrough fail while guarded code passes.
+- [x] **B10** · B09 · T7 · M · Boundary and unused-code configuration with test fixtures. Reject a frontend provider import, shared-to-backend leak and unused export. Preserve real dynamic entry points.
+- [x] **B11** · B02 · T2 · M · `backend/src/memory/reading.ts`, learning route and tests. Define a single typed attempt-recording decision. Verify first-answer preservation and correct repeat handling on disk.
+- [x] **Checkpoint 2d** · Review new static findings and confirm the learning store retains historical behavior on a synthetic database.
+- [x] **B12** · B11 · T2 · M · Per-mode caller and `qa/e2e/journeys/` batches. Exercise photo, voice without a tool call, practice exit and homework confirmation. Verify dashboard destination, calculator authority and no duplicate writes.
+- [x] **B13** · B04 · T6 · M · `backend/src/brain/grade.ts`, `reading.ts` and tests. Replay malformed grades, a six-question page truncated after Q2 and an early hint. Check safe recovery and no premature wrong verdict.
+- [x] **B14** · B13 · T6 · M · `backend/src/brain/worksheet.ts`, `shared/src/practice-diversity.ts` and tests. Verify selected language, question count, option and variety constraints on valid and adversarial outputs without paid retry.
+- [x] **Checkpoint 2e** · Run applicable offline model evals and desktop/mobile journeys. Distinguish replay from live evidence.
+- [x] **B15** · B14 · T6 · M · `shared/src/` tests for arithmetic, pinyin, speech and worksheet diversity. Repeat seeded cases and save minimal counterexamples. Check at least one detected mutation per selected invariant.
+- [x] **B16** · B04 · T5 · M · `backend/src/voice/relay.ts`, fake provider and tests. Capture current effects with a virtual clock. Reproduce cancellation, reconnect, new photo, timeout and late completion.
+- [x] **B17** · B16 · T5 · M · Relay transition module, I/O adapter and tests. Move one transition family at a time. Compare effects against existing behavior and verify closed generations cannot publish stale output.
+- [x] **Checkpoint 2f** · Confirm deterministic event traces, compatible public interfaces and passing valid behavior.
+- [x] **B18** · B17 · T5 · M · Bounded voice model, regression fixtures and journey. Search reachable states under explicit provider and timer assumptions. Inject silent timeout and stale-caption faults. Verify both are detected and pending work is settled on close.
 - [ ] **Checkpoint 2g** · Run Tutor full verification and verifier self-test. Record the bounds, signed review and any unmet hosted or live conditions.
 
 ## Phase 3 — Daybook

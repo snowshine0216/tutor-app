@@ -43,7 +43,7 @@ export const authenticateGrade = (envelope: unknown, expected: GradeBinding, tru
   try {
     const key = createPublicKey(trust.publicKeyPem);
     if (key.asymmetricKeyType !== 'ed25519' || !verify(null, gradeBytes(s), key, Buffer.from(signature, 'base64'))) errors.push('invalid grade signature');
-  } catch { errors.push('missing or invalid external TUTOR_GRADE_PUBLIC_KEY'); }
+  } catch { errors.push('missing or invalid external TUTOR_GRADE_PUBLIC_PEM'); }
   if (!trust.reviewerId || s.reviewer.id !== trust.reviewerId) errors.push('untrusted reviewer');
   if (s.reviewer.id === s.builderId) errors.push('self-grading is forbidden');
   for (const field of ['task', 'candidate', 'policyDigest', 'builderId'] as const) {

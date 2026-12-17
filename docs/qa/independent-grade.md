@@ -8,7 +8,7 @@ npm run gate -- T999 --grade /outside-checkout/grade.json
 npm run gate -- T999 --hosted --grade /outside-checkout/grade.json
 ```
 
-The npm script delegates to `tsx qa/src/grade-cli.ts`. Set `TUTOR_BUILDER_ID` to the builder's externally controlled identity. Verification additionally requires `TUTOR_REVIEWER_ID` and `TUTOR_GRADE_PUBLIC_KEY` (an Ed25519 public key in PEM/SPKI format). The builder and reviewer must differ. These identities and the public key must come from trusted operator/CI configuration; values supplied by the candidate cannot establish independence. Missing trust or reviewer output fails closed as UNPROVEN.
+The npm script delegates to `tsx qa/src/grade-cli.ts`. Set `TUTOR_BUILDER_ID` to the builder's externally controlled identity. Verification additionally requires `TUTOR_REVIEWER_ID` and `TUTOR_GRADE_PUBLIC_PEM` (an Ed25519 public key in PEM/SPKI format). The builder and reviewer must differ. These identities and the public key must come from trusted operator/CI configuration; values supplied by the candidate cannot establish independence. Missing trust or reviewer output fails closed as UNPROVEN.
 
 `--request` emits `{status:"UNPROVEN",context:{...}}` and exits **1**, including when a valid request is produced. It requires clean committed task evidence, no outstanding parent acceptance, a clean passing report for HEAD, every full verification step and command, and passed execution results. It is a request for review, never a passing grade. Save its output outside the candidate checkout.
 

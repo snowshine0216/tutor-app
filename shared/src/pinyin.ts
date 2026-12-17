@@ -36,8 +36,9 @@ export const toneMarkPosition = (s: string): number => {
 export const markTone = (base: string, tone: number): string => {
   if (tone < 1 || tone > 4) return base;
   const at = toneMarkPosition(base);
-  const v = base[at];
-  return MARKS[v] ? base.slice(0, at) + MARKS[v][tone - 1] + base.slice(at + 1) : base;
+  const v = base.charAt(at);
+  const marked = MARKS[v]?.[tone - 1];
+  return marked ? base.slice(0, at) + marked + base.slice(at + 1) : base;
 };
 
 // One spelling for comparing: NFC, lower case, v / u: → ü, tone numbers → marks, no spaces.
@@ -65,7 +66,7 @@ export const splitPinyin = (s: string): PinyinParts | null => {
   if (!/[aoeiuü]/.test(written)) return null;
   const dotsDropped = ['j', 'q', 'x', 'y'].includes(initial) && written.startsWith('u');
   const final = dotsDropped ? `ü${written.slice(1)}` : written;
-  const markOn = tone ? final[toneMarkPosition(final)] : '';
+  const markOn = tone ? final.charAt(toneMarkPosition(final)) : '';
   return { syllable, initial, final, tone, markOn, whole: WHOLE.has(base), dotsDropped };
 };
 
