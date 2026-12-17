@@ -2,7 +2,7 @@
 
 [Specification and acceptance IDs](../docs/SPEC-agent-trust-loop.md) · [Plan, commands and recovery](plan-agent-trust-loop.md)
 
-**Phase 1 complete. Phase 2 in progress. Phases 3–6 pending.** Use each row's ID, prerequisite, spec criterion, estimated size and likely paths. Paths are relative to the phase's named project unless qualified. S means one or two files and M means three to five. Repeat a batch per module or client when necessary. Register project-native task IDs before closure. Each checkpoint requires the preceding tasks and includes the applicable integrated checks in the plan.
+**Phase 1 complete. Phase 2 locally verified (hosted activation deferred). Phase 3 locally verified and signed (hosted checks pending publication). Phases 4–6 pending.** Use each row's ID, prerequisite, spec criterion, estimated size and likely paths. Paths are relative to the phase's named project unless qualified. S means one or two files and M means three to five. Repeat a batch per module or client when necessary. Register project-native task IDs before closure. Each checkpoint requires the preceding tasks and includes the applicable integrated checks in the plan.
 
 For each implementation task, capture a failing example first, verify the repair and a passing control, then record the revision, run ID and evidence link here. A blocked check remains open. A checkpoint is an agent verification step unless an owner decision is explicitly reserved.
 
@@ -78,26 +78,38 @@ B01–B03 / 2a · [Exact case registry](../qa/correction-cases.json) and [covera
 
 ## Phase 3 — Daybook
 
-- [ ] **C01** · A05, B03 · D1 · M · `tasks/plan.md`, `scripts/gate-policy.mjs` and tests. Register expected criterion IDs. Delete a criterion from an otherwise passing report and verify rejection.
-- [ ] **C02** · C01 · D1, D7 · M · `verification/corrections.md`, `scripts/complete.mjs` and tests. Link each correction to executed checks. Verify missing, skipped and stale evidence cannot close a task.
-- [ ] **C03** · C02 · D1, G3 · M · `package.json`, `scripts/gate.mjs`, gate tests. Add fast checks. Verify the fast result cannot substitute for the full run, signature or isolated grade commit.
-- [ ] **Checkpoint 3a** · Recheck signed happy path and tampered evidence with test keys. Preserve existing hosted owner review.
-- [ ] **C04** · A02 · D6 · M · `tsconfig.json`, `js/lib/time.js`, date helpers and type fixtures. Verify a minute/date mismatch fails checking and valid ESM runs without emitted files.
-- [ ] **C05** · C04 · D6 · M · `js/lib/schedule*.js` and `server/` batches. Add checked interfaces at model and persistence boundaries. Verify malformed payloads fail before writes and existing valid imports still work.
-- [ ] **C06** · C04 · D2, D6 · M · `scripts/rules.mjs`, `scripts/rules-baseline.json` and tests. Detect indirect I/O, provider aliases and prototype imports. Test harmless strings. Retire each resolved exception without growing the baseline.
-- [ ] **Checkpoint 3b** · Confirm no runtime build dependency, no new exceptions and passing rule checks from a clean worktree.
-- [ ] **C07** · C05 · D3 · M · `tests/lib/schedule.fuzz.test.mjs`, recurrence and availability tests. Extend generators to minute offsets, competing ranges, blocked days and caps. Verify repeatability and explicit unmet occurrences.
-- [ ] **C08** · C07 · D3 · M · Test-only exact reference and differential fixtures. Enumerate small feasible and infeasible schedules independently. Detect moved pins, midnight overflow and incorrect recurrence without rejecting legitimate manual overrides.
-- [ ] **C09** · C08, C02 · D7 · M · Mutation configuration and targeted tests. Mutate scheduling and gate decisions in separate batches. Kill selected defects and record remaining survivors with reasons.
-- [ ] **Checkpoint 3c** · Repeat failing seeds and compare with the exact reference. Time deep checks separately from the fast suite.
-- [ ] **C10** · A05 · D4 · S · Writer contract and model fixture. Enumerate read, write, replace and crash interleavings. Demonstrate a reproducible lost-update counterexample or report the tested bound.
-- [ ] **C11** · C10 · D4 · M · `server/store-fs.mjs`, CLI/server integration tests. Implement the chosen writer contract. Synchronize two writers on a temporary store and verify every success is durable and conflicts are visible.
-- [ ] **C12** · C11 · D4 · M · Temporary-store recovery tests. Interrupt writes at controlled points, reopen and compare with the model. Verify prior accepted data survives and retry is safe.
-- [ ] **Checkpoint 3d** · Confirm persistence tests never access real data. Retain counterexample and recovery evidence.
-- [ ] **C13** · C08 · D3, D5 · M · J15 and J16 journeys. Exercise minute edits, recurring plans, range changes and undo. Verify expected occurrences and persisted values after reload.
-- [ ] **C14** · C12 · D5 · M · J1 and J5 journeys. Compare proposal, accepted items, disk state and post-restart UI. A cosmetic-only success must fail.
-- [ ] **C15** · C03 · D5 · M · J7 and J17 fixtures and tests. Seed an overflowing title and off-screen calendar. Verify actual viewport and containment assertions fail on mobile and pass on good desktop/mobile captures.
-- [ ] **Checkpoint 3e** · Run Daybook's complete isolated suite and trusted grading flow. Record exact implementation and grade revisions and any unverified hosted state.
+Worktree `/Users/snow/Work/agent/daybook-trust-loop`, branch `feat/daybook-trust-loop` from `a8fe744` (`main` untouched). Native task `TRUST` registered in Daybook's `tasks/plan.md` with criteria `D1`–`D7`. Approved `typescript@5.9.3` devDependency only (no runtime dependencies, no build step).
+
+C01–C03 / 3a · `e136e65` and `5709be3`. Registered `D1`–`D7` criteria with evidence types in `tasks/plan.md`, enforced criterion ID presence/uniqueness/evidence citations and step logs in `scripts/gate-policy.mjs` and `scripts/complete.mjs`, joined all 8 ledger corrections (`C1`–`C8`) to executed `unit-results.json` + journeys, and added `npm run check:fast` (5.9s, non-closing). First independent review on `cf91929` caught missing evidence-type enforcement and missing mutation step inside `verify.mjs`; both fixed at `5709be3`.
+
+C04–C06 / 3b · `6c7e408` and `0866016`. Enabled `tsconfig.json` (`allowJs`, `checkJs`, `noEmit`, `strict`), checked constructors (`asMinuteOfDay`, `asDurationMin`, `asDateKey`), runtime persistence payload validation in `server/collections.mjs`, AST boundary checks in `scripts/rules-ast.mjs` (indirect I/O, provider aliases, concatenated endpoints, prototype imports, harmless strings), and shrunk `scripts/rules-baseline.json` from 9 to 5 entries (0 new, 0 stale).
+
+C07–C09 / 3c · `582a003` and `5709be3`. Added 400 seeded minute-level fuzz cases + 100 recurrence seeds, independent test-only reference checker & small exact feasibility enumerator, and targeted mutation runner `scripts/mutate.mjs` (14/14 killed across `scheduling` and `gate` batches in 1.2s; mutation testing caught a real missing `recurring_duplicate` validator test, fixed in `tests/lib/schedule.test.mjs`).
+
+C10–C12 / 3d · `3ab2dc1`. Documented `docs/writer-contract.md`, proved unlocked lost-update counterexample (`['W1.read', 'W2.read', 'W1.commit', 'W2.commit']`) and locked+CAS+replace+crash safety in bounded model, implemented cross-process directory lock (`server/fs-lock.mjs`) + `fsync` in `server/store-fs.mjs`, and verified two live OS processes, CAS conflicts, pre-rename crashes, dead-PID stale lock reclamation, and interrupted `replaceAll` strictly in temp dirs.
+
+C13–C15 / 3e · `cf91929`, `5709be3`, signed isolated grade commit `cd556aa`. Strengthened reload/disk-match assertions in J1, J5, J15, J16 and seeded mobile overflow negative probes in J7 and J17. Full isolated `npm run gate -- TRUST` passed on run `20261217T115954Z` (5/5 steps: rules 304ms, typecheck 285ms, 729 unit tests 5.3s, 14/14 mutations 1.2s, 21 Playwright journeys 37.1s, 8/8 corrections verified, ¥0 live spend). Fresh read-only Codex review returned signed `PASS` (`verification/verdicts/TRUST.md`, Ed25519 verified, `npm run complete -- TRUST 20261217T115954Z` PASS). Hosted GitHub Actions checks, live provider models and owner merge approval remain unverified/local-only.
+
+- [x] **C01** · A05, B03 · D1 · M · `tasks/plan.md`, `scripts/gate-policy.mjs` and tests. Register expected criterion IDs. Delete a criterion from an otherwise passing report and verify rejection.
+- [x] **C02** · C01 · D1, D7 · M · `verification/corrections.md`, `scripts/complete.mjs` and tests. Link each correction to executed checks. Verify missing, skipped and stale evidence cannot close a task.
+- [x] **C03** · C02 · D1, G3 · M · `package.json`, `scripts/gate.mjs`, gate tests. Add fast checks. Verify the fast result cannot substitute for the full run, signature or isolated grade commit.
+- [x] **Checkpoint 3a** · Recheck signed happy path and tampered evidence with test keys. Preserve existing hosted owner review.
+- [x] **C04** · A02 · D6 · M · `tsconfig.json`, `js/lib/time.js`, date helpers and type fixtures. Verify a minute/date mismatch fails checking and valid ESM runs without emitted files.
+- [x] **C05** · C04 · D6 · M · `js/lib/schedule*.js` and `server/` batches. Add checked interfaces at model and persistence boundaries. Verify malformed payloads fail before writes and existing valid imports still work.
+- [x] **C06** · C04 · D2, D6 · M · `scripts/rules.mjs`, `scripts/rules-baseline.json` and tests. Detect indirect I/O, provider aliases and prototype imports. Test harmless strings. Retire each resolved exception without growing the baseline.
+- [x] **Checkpoint 3b** · Confirm no runtime build dependency, no new exceptions and passing rule checks from a clean worktree.
+- [x] **C07** · C05 · D3 · M · `tests/lib/schedule.fuzz.test.mjs`, recurrence and availability tests. Extend generators to minute offsets, competing ranges, blocked days and caps. Verify repeatability and explicit unmet occurrences.
+- [x] **C08** · C07 · D3 · M · Test-only exact reference and differential fixtures. Enumerate small feasible and infeasible schedules independently. Detect moved pins, midnight overflow and incorrect recurrence without rejecting legitimate manual overrides.
+- [x] **C09** · C08, C02 · D7 · M · Mutation configuration and targeted tests. Mutate scheduling and gate decisions in separate batches. Kill selected defects and record remaining survivors with reasons.
+- [x] **Checkpoint 3c** · Repeat failing seeds and compare with the exact reference. Time deep checks separately from the fast suite.
+- [x] **C10** · A05 · D4 · S · Writer contract and model fixture. Enumerate read, write, replace and crash interleavings. Demonstrate a reproducible lost-update counterexample or report the tested bound.
+- [x] **C11** · C10 · D4 · M · `server/store-fs.mjs`, CLI/server integration tests. Implement the chosen writer contract. Synchronize two writers on a temporary store and verify every success is durable and conflicts are visible.
+- [x] **C12** · C11 · D4 · M · Temporary-store recovery tests. Interrupt writes at controlled points, reopen and compare with the model. Verify prior accepted data survives and retry is safe.
+- [x] **Checkpoint 3d** · Confirm persistence tests never access real data. Retain counterexample and recovery evidence.
+- [x] **C13** · C08 · D3, D5 · M · J15 and J16 journeys. Exercise minute edits, recurring plans, range changes and undo. Verify expected occurrences and persisted values after reload.
+- [x] **C14** · C12 · D5 · M · J1 and J5 journeys. Compare proposal, accepted items, disk state and post-restart UI. A cosmetic-only success must fail.
+- [x] **C15** · C03 · D5 · M · J7 and J17 fixtures and tests. Seed an overflowing title and off-screen calendar. Verify actual viewport and containment assertions fail on mobile and pass on good desktop/mobile captures.
+- [x] **Checkpoint 3e** · Run Daybook's complete isolated suite and trusted grading flow. Record exact implementation and grade revisions and any unverified hosted state.
 
 ## Phase 4 — Global workflow in the agent configuration repository
 
