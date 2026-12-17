@@ -8,7 +8,7 @@ The child opens a photo without starting a chat. Every complete question on the 
 - `j11-worksheet-6q` reads all knowledge boxes and all 6 numbered questions of a printed worksheet (regression look-alike `s18-printed-practice-6q`).
 - `j11-progressive-math` starts with a Chinese translation. Meaning and confusion do not unlock hints. Each method request unlocks one new step.
 - `j11-concise-explain` keeps explanations interactive and concise (at most 2 short sentences per turn, checking understanding before moving on).
-- `j11-first-answer` keeps the first answer and the available key in 学习情况 across corrections, refreshes the date and increments `fail_count` when the same wrong question recurs in a later session, and shows an on-screen auto-added hint.
+- `j11-first-answer` keeps the first answer and the available key in 错题库 (`学习情况` / `/api/attempts`, never `/api/knowledge`) across typed answers, voice `check_answer`, direct spoken wrong answers even without tool calls, and explicit `记为待复习题` button clicks (which always ensure `is_right = 0`), refreshes the date and increments `fail_count` when the same wrong question recurs in a later session, and shows an on-screen auto-added hint.
 - `j11-pending` shows reading progress and prevents duplicate requests on desktop and phone.
 
 See the [reading eval guide](../reading-eval.md) for model and voice evidence beyond the scripted journey.
@@ -33,7 +33,7 @@ Open 拍照读题 → 从相册选. Learn each 知识点 with highlighted 读原
 Run `npm run verify:e2e -- --grep 'J11 '` with the synthetic seed and injected mic. See `qa/e2e/journeys/j11-reading.spec.ts`.
 
 1. Pick `sheet-7.png` (two questions). Check 先学知识点, highlighted 读原文, tap 学会了，看题目, verify 第 1 / 2 题, open options, no 看关键词 button, and test toggling 开启视频讲解 on and back off.
-2. Tap 看整句意思, ask “each 是什么意思？”. Check the reply, the auto-added mistake banner, the 学习情况 record, save `each` as 生词, and test 记为待复习题.
+2. Tap 看整句意思, ask “each 是什么意思？”. Check the reply, the auto-added mistake banner, the 错题库 (`/api/attempts?result=wrong`) record, save `each` as 生词, click `记为待复习题` and check `已记入学习情况（错题本 · 第 1 次）` while verifying the question never appears in `/api/knowledge`.
 3. Tap 下一题: 第 2 / 2 题 · 纸上第 2(1) 题, only question 2 on screen, type "cat 对吗？" and check the code-checked reply.
 4. Enable 自动模式, check highlighted 语音追问, start voice on question 2 (verifying `&q=2&auto=1` and disabled 语音追问 button while active), then end voice and turn off 自动模式.
 5. At 390 × 844 enter 第2题 and retry without picking a new file. Start voice, tap 下一题, end voice, tap 看整句意思, and verify no horizontal scroll.

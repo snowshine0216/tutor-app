@@ -8,7 +8,7 @@ first-try score. 打印练习卷 prints a two-page A4 sheet: the tip and questio
 
 - `j3-from-sheet` makes a set from the mistakes of the latest checked sheet automatically when she opens 练一练 (`根据刚才作业里的 N 道错题`).
 - `j3-ladder` shows six questions with levels 1–6 that never go down (`难度 N` and six dots).
-- `j3-hint` gives `差一点点！提示：…` after a first wrong answer and `没关系，正确答案是 …` after a second.
+- `j3-hint` gives `差一点点！提示：…` after a first wrong answer, saves that missed question immediately to 错题库 (`/api/attempts`, `right: false`, never `/api/knowledge`) with her wrong 1st-try answer without duplicating on try 2, and gives `没关系，正确答案是 …` after a second wrong try.
 - `j3-score` ends with `这一组做完啦！` and the first-try score; a full score also shows the stamp.
 - `j3-print` prints questions (with the child's name, date and tip) on one A4 page and the answer key on the next.
 - Also reachable but not driven here: 练一练 on a single wrong item (Check page) and the skill picker (`选一个知识点练习`).
@@ -29,8 +29,8 @@ Preconditions:
 
 - **Check a sheet.** Pick `sheet-1.png`, click `开始检查`, then `都对，开始批改`. The page shows `答对 4 / 5 题`.
 - **Open practice.** Click the tab `练一练` (role `tab`). The `/api/practice` request carries `mistakes: [{ question: '7 + 6 =', student: '12' }]`. The page shows `根据刚才作业里的 1 道错题`, `难度 1` and six dots.
-- **Wrong once.** Answer levels 1 and 2. At `难度 3`, fill `在这里写答案` with `12` and click `检查` (exact). `.fb.bad` shows `差一点点！提示：7 还差几个凑成 10？`.
-- **Finish.** Answer `13`, then levels 4–6 with `下一题` between them. The page shows `这一组做完啦！` and `答对 5 / 6 题`.
+- **Wrong once.** Answer levels 1 and 2. At `难度 3`, fill `在这里写答案` with `12` and click `检查` (exact). `.fb.bad` shows `差一点点！提示：7 还差几个凑成 10？`. Immediately verify `/api/attempts?result=wrong` already contains the level-3 mistake (`student: '12', right: false`) and `/api/knowledge` does not.
+- **Finish.** Answer `13`, then levels 4–6 with `下一题` between them. Verify no duplicate attempt was created for the level-3 question. The page shows `这一组做完啦！` and `答对 5 / 6 题`.
 - **Print.** Replace `window.print` with a counter, then click `打印练习卷`; the counter reads 1. `.print-sheet` has 6 `.qcard`, `姓名：测试宝贝` and 6 `.key li`. `page.pdf({ format: 'A4', preferCSSPageSize: true })` has exactly 2 pages, saved as `practice-sheet.pdf`.
 
 ## Gotchas

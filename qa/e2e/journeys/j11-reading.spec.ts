@@ -32,12 +32,15 @@ test('J11 read a photo without keywords, auto-add mistakes, use auto/video toggl
     await button('提问').click();
     await expect(page.getByText(/each 是每一个/)).toBeVisible();
     await expect(page.getByText(/已自动加入错题本/)).toBeVisible(); // auto-added mistake hint
-    const history = await (await page.request.get('/api/attempts')).json();
-    expect(history.rows).toContainEqual(expect.objectContaining({ question: 'Draw a line from each word to what it means.', student: '' }));
+    const history = await (await page.request.get('/api/attempts?result=wrong&size=50')).json();
+    expect(history.rows).toContainEqual(expect.objectContaining({ question: 'Draw a line from each word to what it means.', student: '', right: false }));
     await button('记为生词 each').click();
     await expect(page.getByText(/已记入知识库/)).toBeVisible();
     await page.getByRole('button', { name: /^记为待复习题/ }).click();
-    await expect(page.getByText('已记入学习情况')).toBeVisible();
+    await expect(page.getByText(/已记入学习情况（错题本 · 第 1 次）/)).toBeVisible();
+    // Questions go strictly to 错题库 (/api/attempts), never to 知识库 (/api/knowledge).
+    const knowledge = await (await page.request.get('/api/knowledge')).json();
+    expect(knowledge.entries.some((e: { topic: string }) => e.topic.includes('Draw a line'))).toBe(false);
   });
   await step(page, info, 3, 'next-question', async () => {
     await button('下一题').click();

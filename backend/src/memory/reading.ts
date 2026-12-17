@@ -31,17 +31,26 @@ export const recordReading = (
   if (!help && !verdict) return null;
 
   const sessionId = sessionSeen?.get(q.n) ?? `reading-${lesson.id}-${q.n}`;
-  const existingSessionRow = db.prepare(`SELECT a.id, a.student, COALESCE(st.fail_count, 1) AS fail_count
+  const existingSessionRow = db.prepare(`SELECT a.id, a.student, a.is_right, COALESCE(st.fail_count, 1) AS fail_count
     FROM attempts a LEFT JOIN attempt_stats st ON st.id=a.id WHERE a.id=?`).get(sessionId) as
-    | { id: string; student: string; fail_count: number }
+    | { id: string; student: string; is_right: number; fail_count: number }
     | undefined;
 
   if (existingSessionRow) {
+    const count = Math.max(1, Number(existingSessionRow.fail_count ?? 1));
+    if (said === undefined) {
+      // Explicit click on 记为待复习题 must ensure the question shows in Dashboard 错题库 (is_right = 0).
+      if (existingSessionRow.is_right === 1) {
+        db.prepare('UPDATE attempts SET is_right=0, err=?, ts=?, day=? WHERE id=?')
+          .run('review', now.getTime(), localDay(now), existingSessionRow.id);
+      }
+      return { saved: true, updated: true, failCount: count, n: q.n, question: q.sentence };
+    }
     if (verdict && existingSessionRow.student === '') {
       db.prepare("UPDATE attempts SET student=?, is_right=?, err=? WHERE id=? AND student=''")
         .run(verdict.answer, verdict.right ? 1 : 0, verdict.right ? 'help' : 'wrong', existingSessionRow.id);
       if (!verdict.right) {
-        return { saved: true, updated: true, failCount: Math.max(1, Number(existingSessionRow.fail_count ?? 1)), n: q.n, question: q.sentence };
+        return { saved: true, updated: true, failCount: count, n: q.n, question: q.sentence };
       }
     }
     return null;

@@ -18,7 +18,6 @@ import { personaFor } from '../voice/persona';
 import type { ToolDeps } from '../voice/tools/runner';
 import { makePractice } from '../brain/practice';
 import { publicLesson, type Conversation } from '../brain/reading';
-import { needsHelp } from '../brain/reading-intent';
 import { recordReading, type ReadingMistakeEvent } from '../memory/reading';
 import { readingKit } from '../voice/tools/reading';
 import { teachingContext } from '../memory/knowledge';
@@ -81,7 +80,8 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
       focus: n => { if (page?.lesson.questions.some(x => x.n === n)) current = n; },
       updateInstructions: page ? (n) => personaFor({ ...s, knowledge, reading: readingFor(page, n) }) : undefined,
       onFinal: text => {
-        if (page && needsHelp(text)) notifyMistake(recordReading(deps.db, page.lesson, current, text, false, new Date(), page.recorded));
+        // Save both help requests and direct spoken wrong answers to 错题库 (attempts), even if the voice model forgets to call check_answer.
+        if (page) notifyMistake(recordReading(deps.db, page.lesson, current, text, false, new Date(), page.recorded));
       },
       socket: {
         sendJson,

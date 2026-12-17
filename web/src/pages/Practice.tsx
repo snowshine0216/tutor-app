@@ -10,7 +10,7 @@ import { useKept } from '../keep';
 import { Question, type Feedback } from '../practice/Question';
 import { PrintSheet } from '../practice/PrintSheet';
 import { buildSheet } from '../practice/sheet';
-import { firstTryScore, hintOf, isDone, judge, next, practiceAttempt, praise, qText, start, type Lang } from '../practice/view';
+import { firstTryScore, hintOf, isDone, judge, next, practiceAttempt, praise, qText, shouldSavePractice, start, type Lang } from '../practice/view';
 
 type Source = Parameters<typeof makePractice>[0];
 
@@ -70,7 +70,7 @@ export const Practice = () => {
       return;
     }
     setSt(r.state);
-    if (r.state.answered) void saveAttempts([practiceAttempt(set, it, value, r.state, lang)]).catch(() => undefined);
+    if (shouldSavePractice(st, r.state)) void saveAttempts([practiceAttempt(set, it, value, r.state, lang)]).catch(() => undefined);
     const L = lessonLang(set);
     const text = r.outcome === 'right' ? praise(lang, Math.random())
       : r.outcome === 'hint' ? t(lang, 'wrong1') + hintOf(it, set.subject, lang)
