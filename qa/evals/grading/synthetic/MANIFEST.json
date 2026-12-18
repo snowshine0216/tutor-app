@@ -242,6 +242,18 @@
         "Hannotate.ttc"
       ],
       "sha256": "196527cf8a9ff0edd782ae36e610cbfe3704323f48b4769f4d302d77fc679b1a"
+    },
+    {
+      "file": "s21-two-passages.png",
+      "size": [
+        1160,
+        2000
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Hannotate.ttc"
+      ],
+      "sha256": "6d35089254f351cedf7780f313fd4141129cfd560507ce8d5aa26ba5d3c4afb0"
     }
   ]
 }

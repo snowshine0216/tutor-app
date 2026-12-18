@@ -1,3 +1,5 @@
+import passages from '../../fixtures/replies/read-passages.json';
+import portrait from '../../evals/grading/synthetic/s21-two-passages.truth.json';
 import { readFileSync } from 'node:fs';
 import { checkReadingRepairs, evidenceReading } from './reading-repair';
 import { gradePhoto } from '../../../backend/src/brain/grade';
@@ -52,6 +54,7 @@ export const scripted = () => fakeProvider([
     }),
   }),
   JSON.stringify(evidenceReading),
+  JSON.stringify(passages.reply),
 ]);
 
 export const readingJobs = async (deps: BrainDeps) => {
@@ -111,6 +114,10 @@ export const readingJobs = async (deps: BrainDeps) => {
   ];
   const repairLesson = await readLesson(deps, photo('s20-reading-answer-evidence'), '', '');
   const repairEvidence = checkReadingRepairs(repairLesson);
+  const pair = await readLesson(deps, photo('s21-two-passages'), '', '');
+  const complete = pair.questions.length === portrait.items.length && portrait.items.every((item, index) =>
+    pair.questions[index]?.label === String(item.n) &&
+    pair.questions[index]?.sentence.replace(/\s+/g, ' ').trim() === item.question);
   const failures = {
     reading: [
       ...checkPassage(q?.sentence ?? '', q?.options ?? []),
@@ -124,7 +131,7 @@ export const readingJobs = async (deps: BrainDeps) => {
       ...(translationOnly(talkMath.items[0]?.translation ?? '') ? [] : ['math-translation']),
     ],
     math: [...(lesson.subject === 'math' && first.answer === '6' ? [] : ['classification-or-key']), ...checkTurns(turns)],
-    worksheet: checkWorksheetRead(sheet6),
+    worksheet: [...checkWorksheetRead(sheet6), ...(complete ? [] : ['missing-or-altered-passage'])],
     explanation: checkConciseExplanation(explanation, { english: true }),
   };
   return { failures, repairEvidence, turns, talkMath, reading:q?.sentence, talk:talk?.question, sheet6: { points: sheet6.points?.length ?? 0, count: sheet6.questions.length }, explanation };

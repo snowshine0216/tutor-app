@@ -31,7 +31,7 @@ it('passes all photos through production paths, stages both hints, and checks 6q
   const provider = scripted();
   const result = await readingJobs({ provider, now: () => new Date(), record: () => {}, effort:'low' });
   expect(result.failures).toEqual({ reading:[],talk:[],math:[],worksheet:[],explanation:[] });
-  expect(provider.calls).toHaveLength(8);
+  expect(provider.calls).toHaveLength(9);
   expect(result.turns[3].reply).toContain('画');
   expect(result.turns[4].reply).toContain('划掉');
 });

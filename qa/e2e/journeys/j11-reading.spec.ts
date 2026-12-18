@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { consoleErrors, pickPhoto, sheet, step, viewportStep } from './steps';
 import { injectMic, MIC_LAUNCH, sayLine } from './mic';
@@ -202,7 +204,7 @@ test('J11 B12 photo and direct voice preserve first misses in the dashboard on d
   }
 });
 
-test('J11 manual Read stops live voice chat without reopening, and single-question auto mode reads once without opening mic', async ({ page }, info) => {
+test('J11 manual Read stops live voice chat without reopening, and refreshed single-question Read starts listening once', async ({ page }, info) => {
   const errors = consoleErrors(page);
   await injectMic(page);
   await page.setViewportSize({ width: 820, height: 1180 });
@@ -229,24 +231,23 @@ test('J11 manual Read stops live voice chat without reopening, and single-questi
   await expect(page.getByRole('button', { name: '结束语音', exact: true })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('manual-read-stops-chat.png'), fullPage: true });
 
-  // Single-question auto mode reads once without opening a WebSocket or mic.
+  // Use a real registered lesson and simulate a one-question extraction in the browser.
+  await page.reload();
   let wsOpened = 0;
   page.on('websocket', () => { wsOpened += 1; });
-  await page.route('**/api/read', (route) => route.fulfill({
-    json: {
-      id: 'single-q-auto',
-      subject: 'english',
-      points: [],
-      questions: [{ n: 1, label: '1', sentence: 'Look and complete: sou___', meaning: '补全单词 soup', prompt: '少了哪个字母？', keywords: [], options: [] }],
-    },
-  }));
-  await page.getByRole('button', { name: '重新识别', exact: true }).click();
-  await expect(page.locator('.question-card .original')).toHaveText('Look and complete: sou___');
-  await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
-  await page.waitForTimeout(500);
+  await page.route('**/api/read', async route => {
+    const response = await route.fetch();
+    const lesson = await response.json();
+    await route.fulfill({ response, json: { ...lesson, points: [], questions: lesson.questions.slice(0, 1) } });
+  });
+  await pickPhoto(page, 'sheet-7.png');
+  await expect(page.getByLabel(/自动模式/)).toBeChecked();
+  await expect(page.getByText('第 1 / 1 题')).toBeVisible();
   expect(wsOpened).toBe(0);
-  await expect(page.getByRole('button', { name: '结束语音', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '语音追问', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
+  await expect(page.getByText('我在听，你说吧。')).toBeVisible();
+  expect(wsOpened).toBe(1);
+  await page.getByRole('button', { name: '结束语音', exact: true }).click();
   await page.unroute('**/api/read');
   expect(errors).toEqual([]);
 });
@@ -544,6 +545,34 @@ test('J11 F4 help replaces next invitation and retry keeps current question on d
       await turn(page, 'thirteen.wav', /Question (?:5|five)/, NEXT);
       expect(await attempts(page)).toEqual(afterAnswer);
     });
+    await page.getByRole('button', { name: '结束语音', exact: true }).click();
+  }
+  expect(errors).toEqual([]);
+});
+
+test('J11 reload then read both numbered passages and start one conversation', async ({ page }, info) => {
+  const pair = JSON.parse(readFileSync(new URL('../../evals/grading/synthetic/s21-two-passages.truth.json', import.meta.url), 'utf8'));
+  const errors = consoleErrors(page);
+  await injectMic(page);
+  await page.goto('/read');
+  await page.evaluate(() => localStorage.setItem('tutor.read.autoVoice', '1'));
+  let sockets = 0;
+  page.on('websocket', () => { sockets++; });
+  for (const [index, width] of [1280, 390].entries()) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.reload();
+    if (index) await page.getByLabel('想看哪一题？').fill('20');
+    await page.locator('input[type=file]:not([capture])').setInputFiles(
+      fileURLToPath(new URL('../../evals/grading/synthetic/s21-two-passages.png', import.meta.url)));
+    const card = page.locator('.question-card .original');
+    await expect(card).toHaveText(pair.items[index].question);
+    expect(sockets).toBe(index);
+    await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
+    await expect(page.getByText('我在听，你说吧。')).toBeVisible();
+    expect(sockets).toBe(index + 1);
+    await page.getByRole('button', { name: '下一题', exact: true }).click();
+    await expect(card).toHaveText(pair.items[1 - index].question);
+    await page.screenshot({ path: info.outputPath('pair-' + width + '.png'), fullPage: true });
     await page.getByRole('button', { name: '结束语音', exact: true }).click();
   }
   expect(errors).toEqual([]);

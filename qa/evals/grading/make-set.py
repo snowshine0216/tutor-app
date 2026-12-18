@@ -168,6 +168,12 @@ CASES = [
          (2, "Mia likes fish and corn. What does Mia like? ____", [(None, "", "blank", None)]),
          (3, "Lucy washes her hands before dinner. What does Lucy do before dinner? ____", [(None, "", "blank", None)]),
      ]},
+    {"case": "s21-two-passages", "title": "Reading practice", "subject": "english", "hand": "hannotate",
+     "size": (1160, 2000), "tags": ["fill-in"], "kind": "worksheet", "no_options": True, "noise": 2,
+     "written": True, "rows": [
+         (19, "Read: Mia is short, but she is very smart. Today Ben has a hard maths question. Ben is tall, but he cannot do it. Mia helps him. Ben says, 'Thank you, Mia! You are smart!' Who is smart, Mia or Ben?", [(None, "Mia", "right", None)]),
+         (20, "Read: Bob is in the park. He falls down. His leg hurts. He says, 'Come and find me, Mum!' Mum comes with an ice-pack and a bandage. Bob says, 'I need the ice-pack, please.' What does Bob want, the ice-pack or the bandage?", [(None, "ice-pack", "right", None)]),
+     ]},
 ]
 
 
@@ -335,7 +341,8 @@ def draw_worksheet(img, d, spec, rng):
     for n, question, blanks in spec["rows"]:
         options = [] if spec.get("no_options") else blanks[0][4]
         answer = blanks[0][1]
-        d.rounded_rectangle((65, y, w - 65, y + 195), radius=14, outline=(180, 180, 180), width=2)
+        height = 345 if spec.get("written") else 195
+        d.rounded_rectangle((65, y, w - 65, y + height), radius=14, outline=(180, 180, 180), width=2)
         if spec.get("no_options"):
             max_w = w - 190
             words_list = f"{n}   {question}".split(" ")
@@ -349,7 +356,11 @@ def draw_worksheet(img, d, spec, rng):
                     cur = cand
             if cur:
                 lines.append(cur)
-            for li, line_text in enumerate(lines[:3]):
+            if spec.get("written"):
+                assert len(lines) <= 6
+                d.rounded_rectangle((720, y+282, 1030, y+337), radius=9, outline="gray", width=2)
+                d.text((738, y+280), answer, font=font(HANDS[spec["hand"]], 42)[0], fill=INK)
+            for li, line_text in enumerate(lines[:6 if spec.get("written") else 3]):
                 assert d.textlength(line_text, font=qfont) <= max_w, f"line exceeds card width: {line_text}"
                 d.text((95, y + 26 + li * 48), line_text, font=qfont, fill=(25, 25, 25))
         else:
@@ -363,7 +374,7 @@ def draw_worksheet(img, d, spec, rng):
                 if opt == answer:
                     d.line([(ox - 8, oy + 26), (ox + 10, oy + 46), (ox + 38, oy - 8)], fill=INK, width=5, joint="curve")
                 ox += int(d.textlength(label, font=qfont)) + 56
-        y += 220
+        y += height + 25
 
 
 def draw(spec, rng):

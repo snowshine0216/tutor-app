@@ -1,0 +1,36 @@
+{
+  "image": "../../evals/grading/synthetic/s21-two-passages.png",
+  "reply": {
+    "subject": "english",
+    "visibleLabels": [
+      "19",
+      "20"
+    ],
+    "questions": [
+      {
+        "label": "19",
+        "kind": "choose",
+        "sentence": "Read: Mia is short, but she is very smart. Today Ben has a hard maths question. Ben is tall, but he cannot do it. Mia helps him. Ben says, 'Thank you, Mia! You are smart!' Who is smart, Mia or Ben?",
+        "meaning": "谁聪明？",
+        "prompt": "What is your answer?",
+        "options": [
+          "Mia",
+          "Ben"
+        ],
+        "answer": "Mia"
+      },
+      {
+        "label": "20",
+        "kind": "choose",
+        "sentence": "Read: Bob is in the park. He falls down. His leg hurts. He says, 'Come and find me, Mum!' Mum comes with an ice-pack and a bandage. Bob says, 'I need the ice-pack, please.' What does Bob want, the ice-pack or the bandage?",
+        "meaning": "鲍勃想要什么？",
+        "prompt": "What is your answer?",
+        "options": [
+          "ice-pack",
+          "bandage"
+        ],
+        "answer": "ice-pack"
+      }
+    ]
+  }
+}
