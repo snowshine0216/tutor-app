@@ -55,3 +55,13 @@ it('does not strip an explicit Chinese denial or an extra item from a quoted lis
   }
   expect(assessReadingAnswer(q, '我觉得是 chicken dumplings 和 corn 对吗？')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
 });
+
+it('withholds credit for denied or competing bilingual contextual replies', () => {
+  const q = fill('How many fingers do you have? I have ten ____.', 'fingers');
+  for (const text of ['我没有 fingers', '我没有十根 I have ten fingers', '我不觉得是 fingers', 'fingers 或者 脚趾', 'fingers 是错的']) {
+    expect(assessReadingAnswer(q, text), text).not.toMatchObject({ kind: 'verdict' });
+    expect(judgeReading(q, text), text).toBeNull();
+  }
+  expect(assessReadingAnswer(q, '没错，是 fingers')).toMatchObject({ verdict: { right: true } });
+  expect(assessReadingAnswer(q, '我觉得是 fingers 对不对？')).toMatchObject({ verdict: { right: true } });
+});

@@ -2,6 +2,12 @@ import { buildEnglishFillSpec, englishTaskType, givesAnswer, hasChinese, type Pr
 
 const words = (s: string) => s.normalize('NFKC').replace(/[^a-zA-Z0-9'-]+/g, ' ').trim();
 
+// Keep an English vocabulary entry when its translation is a separate trailing gloss.
+const withoutGloss = (value: string) => {
+  const part = value.trim();
+  return part.match(/^([a-z][a-z' -]*?)(?:\s+\p{Script=Han}+|\s*[（(]\p{Script=Han}+[）)])$/iu)?.[1] ?? part;
+};
+
 const solutions = (item: PracticeItem) => {
   if (englishTaskType(item) !== 'spelling') return [item.answer];
   // A missing-letter answer like "u" also disallows the completed "d __ mplings".
@@ -28,7 +34,7 @@ export const englishSummary = (items: readonly PracticeItem[]) => {
       if (safe(line)) return [line];
       // Filter whole list entries, including multi-word expressions. Never splice
       // individual words out of a sentence to manufacture a new statement.
-      const parts = line.split(/[,，、;；：:–—]|\s+-\s+/).map(part => part.trim()).filter(safe);
+      const parts = line.split(/[,，、;；：:–—]|\s+-\s+/).map(withoutGloss).filter(safe);
       const kept = parts.join(', ');
       return kept && !leaks(kept) ? [kept] : [];
     });
@@ -36,7 +42,7 @@ export const englishSummary = (items: readonly PracticeItem[]) => {
 
   return (topic: string, note: string, tip: string, pitfall: string) => {
     const title = points(topic);
-    const detail = title.length <= 1 && !/[,;:–—]/.test(title[0] ?? '') ? points(note) : [];
+    const detail = points(note);
     const warnings = points(pitfall).map(line => 'Watch out: ' + line).filter(safe);
     const lines = [...new Set([...title, ...detail, ...points(tip), ...warnings])];
     return lines.join('\n');

@@ -455,9 +455,11 @@ test('J11 F3: spoken right answer then Yes advances through real readingKit with
 test('J11 save receipt appears beside controls and failed review save never implies success', async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto('/read');
-  await pickPhoto(page, 'sheet-7.png');
-  await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
-  await page.getByLabel('继续提问').fill('each 是什么意思？');
+  // Use a fresh question. Asking about a previously reviewed item does not create another receipt.
+  await page.locator('input[type=file]:not([capture])').setInputFiles(
+    fileURLToPath(new URL('../../evals/grading/synthetic/s19-english-fills.png', import.meta.url)));
+  await expect(page.locator('.question-card .original')).toContainText('Can I have some water');
+  await page.getByLabel('继续提问').fill('water 是什么意思？');
   await page.getByRole('button', { name: '提问', exact: true }).click();
   await expect(page.locator('.follow-up').getByRole('status')).toContainText(/已(?:自动记入|同步到)错题本/);
   await expect(page.locator('.study-later').getByRole('status')).toContainText('已自动加入学习情况');

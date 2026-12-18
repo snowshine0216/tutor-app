@@ -464,6 +464,9 @@ export const answerIn = (q: KeyedReading, said: string): string | null => {
   if (q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'context') {
     const text = answerAfterPrompt(q, said);
     const { accepted } = q.answerSpec;
+    // Check the whole assertion before isolating the English answer from surrounding speech.
+    const assertion = stripFraming(text).core.replace(/^(?:没错|非常)[，,、 ]*/, '');
+    if (/[不没無无非错]|还是|或者/.test(assertion)) return null;
     if (isGeneralHelp(text) || isHelpQuestion(text) || isNegatedGuess(text, accepted) || isQuestionEcho(q, text, accepted)) return null;
     return matchAcceptedIn(q.answerSpec, text);
   }

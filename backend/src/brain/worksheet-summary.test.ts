@@ -49,3 +49,13 @@ it('omits complete spelling solutions and punctuated answers from the first sect
   expect(section.body).toContain('bread');
   expect(section.body).not.toMatch(/dumplings|Sure, here you are/i);
 });
+
+it('retains safe note details alongside list headings and bilingual vocabulary', () => {
+  const entries = [entry('Food – orange, bread, salad', 1, 'peaches, beans, pears'),
+    entry('Lunch', 2, 'orange 橙子, bread 面包, salad 沙拉, green peppers（青椒）')];
+  const [section] = worksheetIntro(entries, summary, [item('bread')]);
+  const [food, lunch] = section.body.split('\n\n');
+  for (const word of ['orange', 'salad', 'peaches', 'beans', 'pears']) expect(food).toContain(word);
+  for (const word of ['orange', 'salad', 'green peppers']) expect(lunch).toContain(word);
+  expect(section.body).not.toMatch(/bread|[\u4e00-\u9fff]/);
+});
