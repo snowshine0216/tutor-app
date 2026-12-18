@@ -1,5 +1,6 @@
 import { mkdtempSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, expect, it, vi } from 'vitest';
 import { fakeVoice } from './fake-provider';
@@ -81,4 +82,53 @@ it('never reports corrupt or conflicting fixture contents as a duplicate', () =>
       expect(readFileSync(first.path, 'utf8')).toBe(bad);
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+it('redacts raw voice incident input from CLI stderr and emits safe reason codes on failure', () => {
+  const root = mkdtempSync(join(tmpdir(), 'voice-cli-safe-'));
+  const outDir = join(root, 'out');
+  const marker = 'PRIVATE_CANARY_VOICE_987';
+  const script = resolve(import.meta.dirname, '../../scripts/voice-to-test.ts');
+  const tsx = resolve(import.meta.dirname, '../../../node_modules/tsx/dist/cli.mjs');
+  const runCli = (args: string[]) => spawnSync(process.execPath, [tsx, script, ...args], {
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, TMPDIR: root, HOME: root },
+  });
+  try {
+    const cases: Array<[string, string, RegExp]> = [
+      ['malformed.json', marker, /invalid_json/],
+      ['unknown-key.json', JSON.stringify({ [marker]: 1 }), /invalid_voice_incident/],
+      ['bad-kind.json', JSON.stringify({
+        version: 1, correlationId: 'vc-probe-0001', release: '0.6.11', capability: 'voice.relay',
+        scenario: 'cancelled-reply', outcome: 'timeout', expectedEffect: 'warnTimeout',
+        counters: { turns: 1, timeouts: 1, staleDropped: 0 }, events: [{ tMs: 0, kind: marker }],
+      }), /invalid_voice_incident/],
+    ];
+    for (const [name, body, code] of cases) {
+      const file = join(root, name);
+      writeFileSync(file, body);
+      for (const args of [[file], [file, '--out-dir', outDir]]) {
+        const res = runCli(args);
+        expect(res.status, name).not.toBe(0);
+        expect(res.stdout, name).not.toContain(marker);
+        expect(res.stderr, name).not.toContain(marker);
+        expect(res.stderr, name).toMatch(code);
+      }
+    }
+    const missing = runCli([join(root, 'absent-' + marker + '.json'), '--out-dir', outDir]);
+    expect(missing.status).not.toBe(0);
+    expect(missing.stderr).not.toContain(marker);
+    expect(missing.stderr).toMatch(/input_read_failed/);
+    expect(() => readdirSync(outDir)).toThrow();
+    const [{ trace }] = loadVoiceCases(join(import.meta.dirname, '../../../qa/fixtures/voice-incidents'));
+    const validFile = join(root, 'valid.json');
+    writeFileSync(validFile, JSON.stringify(trace));
+    const ok1 = runCli([validFile, '--out-dir', outDir]);
+    expect(ok1.status).toBe(0);
+    expect(ok1.stdout).toContain('created');
+    expect(ok1.stderr).toBe('');
+    const ok2 = runCli([validFile, '--out-dir', outDir]);
+    expect(ok2.status).toBe(0);
+    expect(ok2.stdout).toContain('already registered');
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
