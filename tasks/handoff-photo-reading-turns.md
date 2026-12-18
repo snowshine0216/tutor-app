@@ -68,3 +68,11 @@ Stage policy: **quick required** (`check:fast`); **full required** (clean commit
 - New regression cases are bound to R137–R145. Full verification and independent review status are read from the exact-candidate artifacts specified in HANDOFF.md; device/live gaps remain explicit.
 
 Final-completion decision: a checked correct final answer uses server-owned completion prose and makes zero provider calls. This closes the invitation class structurally and satisfies the at-most-one-call efficiency requirement. Intermediate teaching remains provider-backed.
+
+## Publication registration
+
+- [ ] **T104 Photo-reading repair publication** · Existing accepted F1–F9 and evaluation scope; binds the full branch from c4ad805, not only the registration commit. Proof: `qa/evidence/T104.yaml`; required identities/types: `tasks/acceptance.yaml`.
+  - Accept: complete answer evidence, prompt-owned actions, final completion and scorer safeguards (unit); real desktop/phone audio, history and replacement controls (ui); all offline suites (eval); fresh candidate-bound independent assessment (review); owner authorization of publication and verification changes (human).
+  - Verify: reproduce publication task lookup failure, validate registry/evidence correspondence, run full verification on the committed candidate, run `verify:done -- T104`, and generate an unsigned request with the configured builder identity. A request is not a signed grade.
+  - Stage policy: quick/full/deep/replay required using native full verification; live pending approved budget/device access; hosted pending publication; release/merge authorized but gated on trusted signed grade and hosted checks. No deployment or service restart authorized.
+  - Owner instructed "ship pr and merge to main", then explicitly requested fixing task registration. Preserve this authorization; do not ask for it again. Trusted signing is a separate unresolved requirement.

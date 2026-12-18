@@ -40,3 +40,6 @@ T56b: [AC1:unit, AC2:api, H1:human]
 T57: [AC1:review, AC2:unit, AC3:ui, H1:human, H2:human]
 T58: [AC1:unit, AC2:api, H1:human]
 T59: [AC1:api, H1:human]
+
+# Photo-reading repair scope accepted in handoff; publication registration explicitly requested 2026-12-18.
+T104: [F1:unit, F2:unit, F3F4:unit, F5F6F7:ui, F8:unit, F9:unit, UI:ui, SCORER:unit, REPLAY:eval, REVIEW:review, H1:human]
