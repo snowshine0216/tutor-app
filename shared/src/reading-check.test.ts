@@ -278,7 +278,7 @@ describe('constrained English fill-in evidence and checking', () => {
     const milkQ = mkFill('Complete: m _ l k', 'i');
     expect(assessReadingAnswer(catQ, 'a dog')).toMatchObject({ kind: 'verdict', verdict: { right: false } });
     expect(assessReadingAnswer(milkQ, 'I guess o')).toMatchObject({ kind: 'confirm', reason: 'uncertain' });
-    expect(assessReadingAnswer(soupQ, 'b and p')).toMatchObject({ kind: 'confirm', reason: 'uncertain' });
+    expect(assessReadingAnswer(soupQ, 'b and p')).toMatchObject({ kind: 'confirm', reason: 'ambiguous' });
     // Single-letter key still matches lone letter or Chinese-framed lone letter
     expect(assessReadingAnswer(catQ, 'a 对吗')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
     expect(assessReadingAnswer(soupQ, '填 p')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
@@ -286,5 +286,32 @@ describe('constrained English fill-in evidence and checking', () => {
     // ASR-punctless interrogative echo returns none, never wrong
     const doQ = mkFill('Do you like pears? Yes, I ___.', 'do');
     expect(assessReadingAnswer(doQ, 'Do you like bananas')).toEqual({ kind: 'none' });
+  });
+
+  it('Cycle 3 D3/D4/D8 counterexamples: rejects ungrounded multi-word open dialogues, competing and/和/juxtaposed guesses, 不要 negation, and contradictory fullMatch evidence', () => {
+    // D3: open-ended dialogues stay unresolved even with A:/B: and 2+ answer words
+    for (const [sentence, answer] of [
+      ['A: What is your hobby? B: ___', 'playing football'],
+      ['A: What do you do after school? B: ___', 'I play football'],
+      ['A: How are you? B: ___', 'I am fine'],
+    ] as const) {
+      expect(buildEnglishFillSpec({ subject: 'english', kind: 'fill', sentence, options: [], answer })).toEqual({ kind: 'unresolved' });
+    }
+
+    // D4: competing guesses with 和 / and / juxtaposed nouns and 不要 negation never score right
+    const mathQ: KeyedReading = { sentence: '8 - 2 = ___', options: [], answer: '6', check: { kind: 'arith', expr: '8-2' } };
+    expect(judgeReading(mathQ, '6 和 7')).toMatchObject({ right: false });
+    expect(judgeReading(mathQ, '6 and 7')).toMatchObject({ right: false });
+    expect(assessReadingAnswer(mathQ, '不要 6')).toMatchObject({ kind: 'confirm', reason: 'negated' });
+
+    const fruitQ = mkFill('Mia likes oranges. What fruit does Mia like? ____', 'orange', [], 'Mia likes oranges');
+    expect(assessReadingAnswer(fruitQ, '我觉得是 orange 和 apple')).toMatchObject({ kind: 'confirm', reason: 'ambiguous' });
+    expect(assessReadingAnswer(fruitQ, 'apple orange')).toMatchObject({ kind: 'verdict', verdict: { right: false } });
+    expect(assessReadingAnswer(fruitQ, 'orange, apple')).toMatchObject({ kind: 'verdict', verdict: { right: false } });
+
+    // D8: contradictory evidence on fullMatch missing-letters stays unresolved
+    expect(buildEnglishFillSpec({
+      subject: 'english', kind: 'fill', sentence: 'Complete: c _ t', options: [], answer: 'cut', evidence: 'Look at the cat',
+    })).toEqual({ kind: 'unresolved' });
   });
 });

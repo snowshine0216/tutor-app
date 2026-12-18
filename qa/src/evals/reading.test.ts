@@ -94,6 +94,7 @@ it('scores closing actions accurately and catches skipped verdict, repeated ques
   expect(checkConciseExplanation('Great job, "cat" is right! You finished all the questions!', { english: true, closing: 'completed-final' })).toEqual([]);
   expect(checkConciseExplanation('Great job, "cat" is right! Shall we do the next one?', { english: true, closing: 'completed-final' })).toContain('spurious-next-prompt');
   expect(checkConciseExplanation('Try again?', { english: true, closing: 'completed-final' })).toContain('unexpected-question');
+  expect(checkConciseExplanation('Try again.', { english: true, closing: 'completed-final' })).toContain('incomplete-final');
   expect(checkConciseExplanation('No.', { english: true, closing: 'completed-final' })).toContain('incomplete-final');
 
   const ok = {
@@ -109,6 +110,7 @@ it('scores closing actions accurately and catches skipped verdict, repeated ques
   expect(checkFillSession({ ...ok, verdicts: [{ ...ok.verdicts[0], reply: 'That is incorrect.' }] })).toContain('skipped-verdict(3)');
   expect(checkFillSession({ ...ok, verdicts: [{ ...ok.verdicts[0], expectedRight: false, reply: 'That is not correct.' }] })).toEqual([]);
   expect(checkFillSession({ ...ok, verdicts: [{ ...ok.verdicts[0], expectedRight: false, reply: 'Great job! Not quite right.' }] })).toContain('contradictory-verdict(3)');
+  expect(checkFillSession({ ...ok, verdicts: [{ ...ok.verdicts[0], expectedRight: false, reply: 'Correct! Not quite.' }] })).toContain('contradictory-verdict(3)');
   expect(checkFillSession({ ...ok, verdicts: [{ ...ok.verdicts[0], reply: 'Write the missing letter. s o u ____ . Have some more ____, please.' }] })).toContain('repeated-question(3)');
   expect(checkFillSession({ ...ok, expectedVerdictLabels: ['3', '4'] })).toContain('missing-verdict(4)');
   expect(checkFillSession({ ...ok, verdicts: [ok.verdicts[0], ok.verdicts[0]] })).toContain('duplicate-verdict(3)');

@@ -244,6 +244,13 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       return { checked: false, stale: true, n: activeFocus, next: '孩子已经切到新的一题了，请只讲当前屏幕上这一题。' };
     }
     const q = questionAt(lesson, a.n ?? activeFocus);
+    const curState = getState(q.n);
+    if (curState.phase === 'awaiting_next' || curState.phase === 'finished') {
+      return {
+        checked: false, not_an_answer: true, n: q.n,
+        next: '这道题已经核对完成啦，不要再重复判分。',
+      };
+    }
     const isExactOption = q.options.length > 0 && optionIndex(a.answer, q.options) >= 0;
     if (!isExactOption && (isHelpQuestion(a.answer) || needsHelp(a.answer) || Boolean(extractMeaningWord(a.answer) || extractPronounceWord(a.answer)))) {
       return {
@@ -409,9 +416,10 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     const st = getState(q.n);
     const english = lesson.subject === 'english';
 
-    // 0. Ignore duplicate final navigation echo (e.g. a second final "Yes." arriving immediately after moving to q.n).
+    // 0. Ignore a one-shot duplicate final navigation echo (e.g. a second final "Yes." arriving immediately after moving to q.n).
     if (recentAdvance) {
       if (recentAdvance.to === q.n && norm(trimmed) === recentAdvance.normText) {
+        recentAdvance = undefined;
         return { kind: 'ignore' };
       }
       recentAdvance = undefined;
@@ -452,7 +460,13 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       };
     }
 
-    // 3. Declining a next-question prompt ("No" after praise): stay, zero DB write.
+    // 3. Declining a next-question prompt ("No" after praise), or closing Yes/No after finishing the final question: zero DB write.
+    if (st.phase === 'finished' && (PURE_YES.test(trimmed) || PURE_NO.test(trimmed))) {
+      return {
+        kind: 'reply',
+        speak: english ? 'You already finished all the questions! Great work!' : '这页的题都已经做完啦，真棒！',
+      };
+    }
     if ((st.phase === 'awaiting_next' || (lastPrompt?.n === q.n && lastPrompt.kind === 'next')) && PURE_NO.test(trimmed)) {
       resetQuestion(q.n);
       return {
@@ -461,7 +475,11 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       };
     }
 
-    // 4. Intermediate teaching affirmative ("Yes" to wrong-option breakdown): stay on current question, zero DB write.
+    // 4. Intermediate teaching responses ("Yes" or "No" to "Do you understand?"): stay on current question, zero DB write.
+    if (st.phase === 'awaiting_teaching' && PURE_NO.test(trimmed)) {
+      lastPrompt = undefined;
+      return { kind: 'continue' };
+    }
     if (st.phase === 'awaiting_teaching' && st.hasMoreTeaching && PURE_YES.test(trimmed)) {
       setState(q.n, { phase: 'awaiting_teaching', hasMoreTeaching: false });
       lastPrompt = undefined;

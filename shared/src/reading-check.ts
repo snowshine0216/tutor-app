@@ -140,6 +140,13 @@ const extractMasks = (sentence: string): { masks: string[]; remainder: string } 
   return { masks, remainder };
 };
 
+const evidenceContradicts = (evidence: string, fullWord: string, pattern: string, missing: string): boolean =>
+  Boolean(evidence) && /[a-z]{3,}/i.test(evidence)
+  && !evidence.toLowerCase().includes(fullWord)
+  && !evidence.toLowerCase().includes(pattern.toLowerCase())
+  && !evidence.toLowerCase().replace(/\s+/g, '').includes(pattern.toLowerCase())
+  && !wordBoundaryHas(evidence, missing);
+
 const standaloneBlanks = (text: string): number =>
   (text.match(/_{2,}|\(\s*\)|\[\s*\]/g) ?? []).length;
 
@@ -216,6 +223,7 @@ export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswe
     if (fullMatch) {
       const missing = fullMatch.slice(1).join('');
       if (!missing || missing.length > 8) return { kind: 'unresolved' };
+      if (evidenceContradicts(evidence, clean, pattern, missing)) return { kind: 'unresolved' };
       const accepted = uniqueNorm([answer, clean, missing, ...extra.filter((e) => {
         const ec = e.toLowerCase().replace(/[^a-z]/g, '');
         return ec === clean || ec === missing;
@@ -224,13 +232,7 @@ export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswe
     }
     if (gapCount === 1 && /^[a-z]{1,4}$/.test(clean)) {
       const fullWord = pattern.toLowerCase().replace(/_+/, clean);
-      if (evidence && /[a-z]{3,}/i.test(evidence)
-        && !evidence.toLowerCase().includes(fullWord)
-        && !evidence.toLowerCase().includes(pattern.toLowerCase())
-        && !evidence.toLowerCase().replace(/\s+/g, '').includes(pattern.toLowerCase())
-        && !wordBoundaryHas(evidence, clean)) {
-        return { kind: 'unresolved' };
-      }
+      if (evidenceContradicts(evidence, fullWord, pattern, clean)) return { kind: 'unresolved' };
       const accepted = uniqueNorm([answer, clean, fullWord, ...extra.filter((e) => {
         const ec = e.toLowerCase().replace(/[^a-z]/g, '');
         return ec === fullWord || ec === clean;
@@ -240,13 +242,7 @@ export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswe
     if (gapCount > 1 && clean.length === gapCount && /^[a-z]+$/.test(clean)) {
       let i = 0;
       const fullWord = pattern.toLowerCase().replace(/_+/g, () => clean[i++] ?? '');
-      if (evidence && /[a-z]{3,}/i.test(evidence)
-        && !evidence.toLowerCase().includes(fullWord)
-        && !evidence.toLowerCase().includes(pattern.toLowerCase())
-        && !evidence.toLowerCase().replace(/\s+/g, '').includes(pattern.toLowerCase())
-        && !wordBoundaryHas(evidence, clean)) {
-        return { kind: 'unresolved' };
-      }
+      if (evidenceContradicts(evidence, fullWord, pattern, clean)) return { kind: 'unresolved' };
       const accepted = uniqueNorm([answer, clean, fullWord, ...extra.filter((e) => {
         const ec = e.toLowerCase().replace(/[^a-z]/g, '');
         return ec === fullWord || ec === clean;
@@ -302,10 +298,7 @@ export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswe
     }
   }
   // 6. Standard single-response factual/sensory dialogue (e.g. "What do you taste with? I taste with my ___." -> "tongue")
-  const hasSpeaker = /(?:^|\s)[A-Z][a-z]{0,12}\s*[:：]/.test(input.sentence);
-  const factualDialogue = FACTUAL_SENSORY.test(input.sentence);
-  if (isDialogue && blanks === 1 && answerWords.length >= 1 && answerWords.length <= 8
-    && (factualDialogue || (answerWords.length >= 2 && (hasSpeaker || Boolean(evidence))))) {
+  if (isDialogue && blanks === 1 && FACTUAL_SENSORY.test(input.sentence) && answerWords.length >= 1 && answerWords.length <= 8) {
     const forms = answerWords.length === 1 && answerWords[0] ? singularPlural(answerWords[0]) : [];
     const base = uniqueNorm([answer, ...forms, ...prefixVariants]);
     const accepted = uniqueNorm([...base, ...supportedExtras(answer, base, extra)]);
@@ -337,14 +330,14 @@ const stripFraming = (said: string): { core: string; explicitFrame: boolean } =>
 
 const hasCompetingGuesses = (said: string, accepted: readonly string[] = []): boolean => {
   if (accepted.some((a) => norm(a) === norm(said))) return false;
-  if (/([a-zA-Z0-9\u4e00-\u9fff]+)\s*(?:还是|或者)\s*([a-zA-Z0-9\u4e00-\u9fff]+)/.test(said)) return true;
-  if (/\b([a-zA-Z0-9']+)\s+or\s+([a-zA-Z0-9']+)\b/i.test(said) && !accepted.some((a) => /\bor\b/i.test(a))) return true;
+  if (/([a-zA-Z0-9\u4e00-\u9fff]+)\s*(?:还是|或者|和)\s*([a-zA-Z0-9\u4e00-\u9fff]+)/.test(said) && !accepted.some((a) => /和/.test(a))) return true;
+  if (/\b([a-zA-Z0-9']+)\s+(?:or|and)\s+([a-zA-Z0-9']+)\b/i.test(said) && !accepted.some((a) => /\b(?:or|and)\b/i.test(a))) return true;
   return false;
 };
 
 const isNegatedGuess = (said: string, accepted: readonly string[] = []): boolean => {
   if (accepted.some((a) => norm(a) === norm(said))) return false;
-  if (/(?:不是|不选|不要选|不填|不应该填|不能填)\s*[a-zA-Z0-9\u4e00-\u9fff]/i.test(said)) return true;
+  if (/(?:不是|不选|不要选|不要|不填|不写|不对|不应该填|不能填)\s*[a-zA-Z0-9\u4e00-\u9fff]/i.test(said)) return true;
   const negMarkers = [/\bno[,\s]+[a-z]/i, /\bnot\b/i, /\bnever\b/i, /\bdon['’]?t\b/i, /\bdoesn['’]?t\b/i, /\bdidn['’]?t\b/i, /\bisn['’]?t\b/i, /\baren['’]?t\b/i, /\bcan['’]?t\b/i, /\bwon['’]?t\b/i];
   for (const re of negMarkers) {
     if (re.test(said) && !accepted.some((a) => re.test(a))) return true;
@@ -395,8 +388,12 @@ const matchAcceptedIn = (spec: Extract<ReadingAnswerSpec, { kind: 'english-fill'
       if (wordBoundaryHas(collapsed, cand)) return cand;
       continue;
     }
-    // Single-word accepted answer: only match inside Chinese framing or when core has at most 2 words, never plucked from an unrelated English sentence.
-    if ((hasCjk || coreWords.length <= 2) && wordBoundaryHas(core, cand)) return cand;
+    // Single-word accepted answer: only match when it is the sole English content word (with optional determiner/possessive or Chinese framing), never plucked from juxtaposed multi-word guesses ("apple orange").
+    const engTokens = core.match(/[a-zA-Z']+/g) ?? [];
+    const strippedEng = engTokens.length === 2 && /^(?:a|an|the|my|your|his|her|its|our|their|some)$/i.test(engTokens[0] ?? '')
+      ? [engTokens[1]!]
+      : engTokens;
+    if ((hasCjk ? strippedEng.length === 1 : coreWords.length <= 2 && strippedEng.length === 1) && norm(strippedEng[0] ?? '') === n) return cand;
   }
   return null;
 };

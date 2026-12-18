@@ -99,7 +99,7 @@ export const checkConciseExplanation = (
     if (NEXT_Q.test(trimmed)) failures.push('spurious-next-prompt');
     if (/[?？]$/.test(trimmed)) failures.push('unexpected-question');
     if (!/[.!。！]$/.test(trimmed)) failures.push('unfinished-sentence');
-    if (trimmed.length < 6 || /^(?:no|nope|not quite)[.!。！]?$/i.test(trimmed)) failures.push('incomplete-final');
+    if (trimmed.length < 6 || /^(?:no|nope|not quite)[.!。！]?$/i.test(trimmed) || /\btry again\b|再试一次/i.test(trimmed)) failures.push('incomplete-final');
   }
   if (opts.english && !/[a-z]{2,}/i.test(trimmed)) failures.push('expected-english');
   return failures;
@@ -114,7 +114,7 @@ export type FillSessionEvidence = {
 };
 
 const RIGHT_VERDICT = /\b(?:great job|is right|well done|correct)\b|答对/i;
-const PRAISE_VERDICT = /\b(?:great job|is right|well done|that'?s right|that'?s correct|you got it)\b|答对/i;
+const PRAISE_VERDICT = /\b(?:great job|is right|well done|that'?s right|that'?s correct|you got it)\b|(?<!\bnot\s)\bcorrect\s*!|答对/i;
 const WRONG_VERDICT = /\b(?:not quite|doesn't fit|incorrect|not right|not correct|wrong)\b|不对/i;
 
 /** Binary scorer for constrained English fill-in judging, word meaning, and Yes advancement. */

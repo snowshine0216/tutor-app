@@ -508,6 +508,9 @@ describe('photo-reading relay turn control, focus echo, interim recognition, and
       r.onText(JSON.stringify({ type: 'focus', n: 2 }));
       r.onText(JSON.stringify({ type: 'say', text: 'Question 2.' }));
       r.onText(JSON.stringify({ type: 'focus', n: 2 })); // React effect echo
+      // D6: Late Q1 audio arriving before Q2 audioStarted must be discarded and NOT cancel Q2's 8s deadline
+      f.emit().audio?.(Buffer.alloc(480, 7));
+      expect(b.bin).toHaveLength(0);
       await vi.advanceTimersByTimeAsync(8100);
       expect(b.json).toContainEqual(expect.objectContaining({ type: 'warning', code: 'response_timeout' }));
     } finally {

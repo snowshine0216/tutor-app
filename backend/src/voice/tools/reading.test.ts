@@ -347,4 +347,56 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     expect(amb2.kind === 'reply' && amb2.speak).not.toMatch(/Great job/i);
     expect(savedC2).toEqual([]);
   });
+
+  it('Cycle 3 D1/D2/D5/D7 counterexamples: finished Yes/No never writes a miss, awaiting_teaching No re-explains without grading, recentAdvance is one-shot, and completed questions reject late check_answer', async () => {
+    const single: KeyedLesson = { id: 'c3-one', ...parseLesson(JSON.stringify({
+      subject: 'english',
+      questions: [
+        { label: '1', kind: 'choose', sentence: 'Is Grandpa in the garden?', options: ['A. Yes', 'B. No'], meaning: '爷爷在花园里吗？', prompt: '选哪个？', answer: 'A. Yes' },
+      ],
+    })) };
+    const saved1: Array<[number, string]> = [];
+    const kit1 = readingKit(single, { onAnswer: (n, a) => saved1.push([n, a]) });
+    // D1: After right answer on final Yes/No question (phase: finished), saying "No" must NOT re-grade or write a miss
+    expect(kit1.resolveTurn('Yes', 1, '')).toMatchObject({ kind: 'reply' });
+    expect(saved1).toEqual([[1, 'A. Yes']]);
+    const afterDone = kit1.resolveTurn('No', 1, '');
+    expect(afterDone.kind).toBe('reply');
+    expect(afterDone.kind === 'reply' && afterDone.speak).not.toMatch(/Not quite/i);
+    expect(saved1).toEqual([[1, 'A. Yes']]);
+    // D7: Late check_answer on already-finished question is refused with zero write
+    const [lateTool] = await kit1.run([{ callId: 'late-1', name: 'check_answer', args: { n: 1, answer: 'No' } }]);
+    expect(lateTool.output).toMatchObject({ checked: false, not_an_answer: true });
+    expect(saved1).toEqual([[1, 'A. Yes']]);
+
+    // D2: In awaiting_teaching (after wrong option on ['A. Yes', 'B. No'] where key is B. No), saying "No" ("don't understand") stays for re-explanation and never falsely praises "No"
+    const keyNo: KeyedLesson = { id: 'c3-no', ...parseLesson(JSON.stringify({
+      subject: 'english',
+      questions: [
+        { label: '1', kind: 'choose', sentence: 'Is Grandpa in the garden?', options: ['A. Yes', 'B. No'], meaning: '爷爷在花园里吗？', prompt: '选哪个？', answer: 'B. No' },
+      ],
+    })) };
+    const saved2: Array<[number, string]> = [];
+    const kit2 = readingKit(keyNo, { onAnswer: (n, a) => saved2.push([n, a]) });
+    kit2.resolveTurn('Yes', 1, '');
+    expect(saved2).toEqual([[1, 'A. Yes']]);
+    expect(kit2.resolveTurn('No', 1, 'Not quite. Do you understand?')).toEqual({ kind: 'continue' });
+    expect(saved2).toEqual([[1, 'A. Yes']]);
+
+    // D5: recentAdvance is one-shot so a second barge-in "Yes" on Yes/No Q2 is graded rather than permanently swallowed
+    const two: KeyedLesson = { id: 'c3-two', ...parseLesson(JSON.stringify({
+      subject: 'english',
+      questions: [
+        { label: '1', kind: 'fill', sentence: 'Mia likes oranges. What fruit does Mia like? ____', options: [], meaning: '喜欢什么水果？', prompt: '填什么？', answer: 'orange', evidence: 'Mia likes oranges' },
+        { label: '2', kind: 'choose', sentence: 'Is Grandpa in the garden?', options: ['A. Yes', 'B. No'], meaning: '爷爷在花园里吗？', prompt: '选哪个？', answer: 'A. Yes' },
+      ],
+    })) };
+    const kit3 = readingKit(two, { autoNext: true });
+    kit3.resolveTurn('Orange', 1, '');
+    expect(kit3.resolveTurn('Yes', 1, '')).toMatchObject({ kind: 'advance', nextN: 2 });
+    expect(kit3.resolveTurn('Yes', 2, '')).toEqual({ kind: 'ignore' });
+    const bargeInYes = kit3.resolveTurn('Yes', 2, '');
+    expect(bargeInYes.kind).toBe('reply');
+    expect(bargeInYes.kind === 'reply' && bargeInYes.speak).toMatch(/Great job/i);
+  });
 });

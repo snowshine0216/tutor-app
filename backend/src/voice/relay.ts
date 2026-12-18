@@ -284,7 +284,12 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
         else { botBuf += text; lastBotText = botBuf; }
         json({ type: 'botText', text, done });
       },
-      speechStarted: () => { if (!live()) return; cancelFallback(); json({ type: 'speechStarted' }); },
+      speechStarted: () => {
+        if (!live()) return;
+        cancelFallback();
+        if (!tools) runner?.noteAudioDone?.();
+        json({ type: 'speechStarted' });
+      },
       audioDone: () => {
         if (!live() || lifecycle.awaitingStart) return;
         if (!tools) runner?.noteAudioDone?.();
@@ -383,7 +388,8 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
         if (m.n === focus) return;
         speech.cancel();
         cancelFallback();
-        step({ type: 'interrupt' });
+        session?.interrupt();
+        step({ type: 'cancel' });
         focus = m.n;
         lastBotText = '';
         botBuf = '';
