@@ -230,6 +230,18 @@
         "Hannotate.ttc"
       ],
       "sha256": "1ce23ba30f2fee3fb3a4d00f2f01a39ea6521c4af1ed03a5df47ed36c99b628a"
+    },
+    {
+      "file": "s20-reading-answer-evidence.png",
+      "size": [
+        1240,
+        1800
+      ],
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Hannotate.ttc"
+      ],
+      "sha256": "196527cf8a9ff0edd782ae36e610cbfe3704323f48b4769f4d302d77fc679b1a"
     }
   ]
 }

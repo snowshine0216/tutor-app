@@ -160,6 +160,14 @@ CASES = [
          (4, "Amy likes oranges very much. What fruit does Amy like? ___", [(None, "", "blank", None)]),
          (5, "Lucy washes her hands before dinner. What does Lucy do before dinner? ___", [(None, "", "blank", None)]),
      ]},
+    {"case": "s20-reading-answer-evidence", "title": "English Answer Evidence", "subject": "english", "hand": "hannotate",
+     "size": (1240, 1800), "tags": ["fill-in", "blank"], "kind": "worksheet", "no_options": True, "noise": 2,
+     "note": "F1/F2 separate two-word dialogue, complete answer set and supported short predicate controls",
+     "rows": [
+         (1, "Write the two missing words. A: Do you like dumplings? B: Yes, ____", [(None, "", "blank", None)]),
+         (2, "Mia likes fish and corn. What does Mia like? ____", [(None, "", "blank", None)]),
+         (3, "Lucy washes her hands before dinner. What does Lucy do before dinner? ____", [(None, "", "blank", None)]),
+     ]},
 ]
 
 

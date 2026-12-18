@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { checkReadingRepairs, evidenceReading } from './reading-repair';
 import { gradePhoto } from '../../../backend/src/brain/grade';
 import { readLesson, askLesson } from '../../../backend/src/brain/reading';
 import { fakeProvider } from '../../../backend/src/brain/fake';
@@ -50,6 +51,7 @@ export const scripted = () => fakeProvider([
       };
     }),
   }),
+  JSON.stringify(evidenceReading),
 ]);
 
 export const readingJobs = async (deps: BrainDeps) => {
@@ -89,7 +91,7 @@ export const readingJobs = async (deps: BrainDeps) => {
   const fillFailures = [
     ...checkFillSession({
       expectedVerdictLabels: ['1', '2', '3', '4', '5'],
-      expectedMoves: 2,
+      expectedAdvances: [{ from: 1, to: 2 }, { from: 4, to: 5 }],
       verdicts: [
         { label: '1', said: 'Sure, here you are', reply: r1, expectedRight: true, questionText: fillsLesson.questions[0]?.sentence ?? '' },
         { label: '2', said: 'Do', reply: r2, expectedRight: true, questionText: fillsLesson.questions[1]?.sentence ?? '' },
@@ -99,19 +101,22 @@ export const readingJobs = async (deps: BrainDeps) => {
       ],
       helpTurn: { word: 'before', reply: help5, answer: 'washes her hands', expectedMeaning: '之前', forbiddenMeaning: '之后' },
       advances: [
-        ...(adv1.kind === 'advance' ? [{ from: 1, to: adv1.nextN, expectedTo: 2 }] : []),
-        ...(adv4.kind === 'advance' ? [{ from: 4, to: adv4.nextN, expectedTo: 5 }] : []),
+        ...(adv1.kind === 'advance' ? [{ from: 1, to: adv1.nextN }] : []),
+        ...(adv4.kind === 'advance' ? [{ from: 4, to: adv4.nextN }] : []),
       ],
     }),
     ...(fillAnswers.some(([, a]) => /^yes$/i.test(a.trim())) ? ['yes-recorded-as-answer'] : []),
     ...checkConciseExplanation(r1, { english: true, closing: 'completed-next' }),
     ...checkConciseExplanation(r5Final, { english: true, closing: 'completed-final' }),
   ];
+  const repairLesson = await readLesson(deps, photo('s20-reading-answer-evidence'), '', '');
+  const repairEvidence = checkReadingRepairs(repairLesson);
   const failures = {
     reading: [
       ...checkPassage(q?.sentence ?? '', q?.options ?? []),
       ...(q && spokenQuestion(q).startsWith(q.sentence) ? [] : ['read-aloud']),
       ...fillFailures,
+      ...repairEvidence.failures,
     ],
     talk: [
       ...checkPassage(talk?.question ?? '', talk?.options ?? []),
@@ -122,5 +127,5 @@ export const readingJobs = async (deps: BrainDeps) => {
     worksheet: checkWorksheetRead(sheet6),
     explanation: checkConciseExplanation(explanation, { english: true }),
   };
-  return { failures, turns, talkMath, reading:q?.sentence, talk:talk?.question, sheet6: { points: sheet6.points?.length ?? 0, count: sheet6.questions.length }, explanation };
+  return { failures, repairEvidence, turns, talkMath, reading:q?.sentence, talk:talk?.question, sheet6: { points: sheet6.points?.length ?? 0, count: sheet6.questions.length }, explanation };
 };

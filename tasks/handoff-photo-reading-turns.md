@@ -46,3 +46,23 @@ npm run verify:e2e -- --grep 'J11'
 ```
 
 Refresh `npm run feature-map` when changing the journey map. Run `npm test` and `npm run typecheck` before implementation commits. Run `npm run mutate` for guard changes and `npm run verify` on the final clean committed revision. Inspect all five reading groups and J3, J4, J11, J12 and J18. Record the exact SHA, failures before repair, passing controls and new artifact paths. Report independent review, hosted CI, paid live behavior and device checks separately. Keep any unmeasured item marked **UNPROVEN**.
+
+## Resumed repair · 18 December 2026
+
+Accepted scope remains the findings and pass conditions in the 190256f report. Current base is `c399abc`; prior session left a clean tree. No new product decision is required.
+
+| Owner | Checkout / branch | Responsibility |
+|---|---|---|
+| root | walleye / fix/photo-reading-turns | F8, eval scorer/cases, integration, ledger, browser proof and final verification |
+| answer_evidence | ~/Work/agent/tutor-reading-answers / fix/photo-reading-answer-evidence | F1/F2 shared answer validation and parser regressions |
+| pending_actions | ~/Work/agent/tutor-reading-turns / fix/photo-reading-pending-actions | F3/F4 voice pending actions, real route/storage/audio regressions |
+
+Git commits and cherry-picks are serialized by root. Each worker edits only its registered checkout.
+
+Stage policy: **quick required** (`check:fast`); **full required** (clean committed `verify`); **deep required** (mutation plus bounded turn-state and variable-answer regressions); **replay required** (all five reading groups and grading replay); **live pending-authority** (paid provider budget, affected physical iPad unavailable); **hosted excluded** from this local repair; **release excluded** (no merge/deploy requested). Fresh read-only review is required at the integrated candidate.
+
+- [ ] Reproduce and repair F3/F4, preserving storage and audio controls.
+- [ ] Reproduce and repair F1/F2, preserving calculator and unresolved-question safeguards.
+- [ ] Reproduce and repair F8 without weakening intermediate teaching.
+- [ ] Independently expected movement evidence, synthetic eval counterexamples and J11 audio/storage assertions.
+- [ ] Bind new regression cases, run full verification and independent review, refresh handoff with evidence and remaining device/live gaps.

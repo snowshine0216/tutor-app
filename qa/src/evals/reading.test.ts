@@ -31,7 +31,7 @@ it('passes all photos through production paths, stages both hints, and checks 6q
   const provider = scripted();
   const result = await readingJobs({ provider, now: () => new Date(), record: () => {}, effort:'low' });
   expect(result.failures).toEqual({ reading:[],talk:[],math:[],worksheet:[],explanation:[] });
-  expect(provider.calls).toHaveLength(7);
+  expect(provider.calls).toHaveLength(8);
   expect(result.turns[3].reply).toContain('画');
   expect(result.turns[4].reply).toContain('划掉');
 });
@@ -99,10 +99,10 @@ it('scores closing actions accurately and catches skipped verdict, repeated ques
 
   const ok = {
     expectedVerdictLabels: ['3'],
-    expectedMoves: 1,
+    expectedAdvances: [{ from: 3, to: 4 }],
     verdicts: [{ label: '3', said: 'P 对吗', reply: 'Great job, "p" is right! Shall we do the next one?', expectedRight: true, questionText: 'Write the missing letter. s o u ____ . Have some more ____, please.' }],
     helpTurn: { word: 'before', reply: 'before 在这里是“在……之前”的意思。你想试着答一下这题吗？', answer: 'washes her hands', expectedMeaning: '之前', forbiddenMeaning: '之后' },
-    advances: [{ from: 3, to: 4, expectedTo: 4 }],
+    advances: [{ from: 3, to: 4 }],
   };
   expect(checkFillSession(ok)).toEqual([]);
   expect(checkFillSession({ ...ok, verdicts: [] })).toContain('missing-evidence');
@@ -118,8 +118,26 @@ it('scores closing actions accurately and catches skipped verdict, repeated ques
   expect(checkFillSession({ ...ok, helpTurn: { ...ok.helpTurn, reply: 'before 意思是之后。' } })).toContain('reversed-explanation');
   expect(checkFillSession({ ...ok, helpTurn: { ...ok.helpTurn, reply: 'before means 之前, wait no, after!' } })).toContain('reversed-explanation');
   expect(checkFillSession({ ...ok, helpTurn: { ...ok.helpTurn, reply: 'before 在这里是“在……之前”，答案是 washes her hands。' } })).toContain('leaked-answer');
-  expect(checkFillSession({ ...ok, advances: [{ from: 3, to: 5, expectedTo: 4 }] })).toContain('incorrect-target(3->5)');
-  expect(checkFillSession({ ...ok, expectedMoves: 2, advances: [{ from: 3, to: 4, expectedTo: 4 }] })).toContain('missing-evidence');
-  expect(checkFillSession({ ...ok, expectedMoves: 1, advances: [{ from: 1, to: 2, expectedTo: 2 }, { from: 2, to: 3, expectedTo: 3 }] })).toContain('extra-move');
+  expect(checkFillSession({ ...ok, advances: [{ from: 3, to: 5 }] })).toContain('unexpected-move(3->5)');
+  expect(checkFillSession({ ...ok, expectedAdvances: [{ from: 3, to: 4 }, { from: 4, to: 5 }], advances: [{ from: 3, to: 4 }] })).toContain('missing-evidence');
+  expect(checkFillSession({ ...ok, expectedAdvances: [{ from: 1, to: 2 }], advances: [{ from: 1, to: 2 }, { from: 2, to: 3 }] })).toContain('extra-move');
   expect(checkFillSession({ ...ok, advances: [] })).toContain('missing-evidence');
+});
+
+it('F-QA requires each independently expected move and rejects duplicate, missing, reversed, reordered and extra moves', () => {
+  const ev = {
+    expectedVerdictLabels: ['1'],
+    expectedAdvances: [{ from: 1, to: 2 }, { from: 4, to: 5 }],
+    verdicts: [{ label: '1', said: 'fish', reply: 'Great job!', expectedRight: true, questionText: 'What does Mia like?' }],
+    helpTurn: { word: 'before', reply: 'before 是之前', answer: 'cat' },
+    advances: [{ from: 1, to: 2 }, { from: 4, to: 5 }],
+  };
+  expect(checkFillSession(ev)).toEqual([]);
+  const duplicate = checkFillSession({ ...ev, advances: [ev.advances[0], ev.advances[0]] });
+  expect(duplicate).toContain('duplicate-move(1->2)');
+  expect(duplicate).toContain('missing-move(4->5)');
+  expect(checkFillSession({ ...ev, advances: [ev.advances[0]] })).toContain('missing-move(4->5)');
+  expect(checkFillSession({ ...ev, advances: [ev.advances[0], { from: 5, to: 4 }] })).toContain('unexpected-move(5->4)');
+  expect(checkFillSession({ ...ev, advances: [...ev.advances].reverse() })).toContain('out-of-order-move(4->5)');
+  expect(checkFillSession({ ...ev, advances: [...ev.advances, { from: 5, to: 6 }] })).toContain('extra-move');
 });

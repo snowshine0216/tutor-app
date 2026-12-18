@@ -107,10 +107,10 @@ export const checkConciseExplanation = (
 
 export type FillSessionEvidence = {
   expectedVerdictLabels?: readonly string[];
-  expectedMoves?: number;
+  expectedAdvances: ReadonlyArray<{ from: number; to: number }>;
   verdicts: ReadonlyArray<{ label: string; said: string; reply: string; expectedRight: boolean; questionText: string }>;
   helpTurn?: { word: string; reply: string; answer: string; expectedMeaning?: string; forbiddenMeaning?: string; forbiddenMeanings?: readonly string[] };
-  advances?: ReadonlyArray<{ from: number; to: number; expectedTo: number }>;
+  advances?: ReadonlyArray<{ from: number; to: number }>;
 };
 
 const RIGHT_VERDICT = /\b(?:great job|is right|well done|correct)\b|答对/i;
@@ -159,15 +159,20 @@ export const checkFillSession = (ev: FillSessionEvidence): string[] => {
       failures.push('leaked-answer');
     }
   }
-  const expectedMoves = ev.expectedMoves ?? 1;
-  if (!ev.advances || ev.advances.length < expectedMoves) {
-    failures.push('missing-evidence');
-  } else {
-    if (ev.advances.length > expectedMoves) failures.push('extra-move');
-    for (const a of ev.advances) {
-      if (a.to !== a.expectedTo) failures.push(`incorrect-target(${a.from}->${a.to})`);
-    }
+  const expected = ev.expectedAdvances.map(a => `${a.from}->${a.to}`);
+  const actual = (ev.advances ?? []).map(a => `${a.from}->${a.to}`);
+  if (actual.length < expected.length) failures.push('missing-evidence');
+  if (actual.length > expected.length) failures.push('extra-move');
+  for (const move of expected) {
+    if (!actual.includes(move)) failures.push(`missing-move(${move})`);
   }
+  const seen = new Set<string>();
+  actual.forEach((move, i) => {
+    if (seen.has(move)) failures.push(`duplicate-move(${move})`);
+    seen.add(move);
+    if (!expected.includes(move)) failures.push(`unexpected-move(${move})`);
+    else if (move !== expected[i]) failures.push(`out-of-order-move(${move})`);
+  });
   return failures;
 };
 
