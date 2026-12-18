@@ -53,4 +53,5 @@ acs:
   - id: H1
     text: Parent reviews harness and policy changes before publication.
     kind: human
-    evidence: []
+    evidence:
+      - "parent: 2026-12-18 owner approved T103 harness and policy changes on fix/trust-audit-3-6 (21b5085)"
