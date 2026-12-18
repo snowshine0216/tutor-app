@@ -304,4 +304,47 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     expect(wrongLast.kind === 'reply' && wrongLast.speak).toMatch(/Not quite/i);
     expect(wrongSaved).toEqual([[1, 'apple']]);
   });
+
+  it('Cycle 2 F2/F3/F4 counterexamples: labelled Yes/No check_answer, wrong-option intermediate teaching preserved across noteBotTurn, ambiguous confirm asks to pick one, and duplicate final returns ignore', async () => {
+    const l: KeyedLesson = { id: 'c2', ...parseLesson(JSON.stringify({
+      subject: 'english',
+      questions: [
+        { label: '1', kind: 'choose', sentence: 'Is Grandpa in the garden?', options: ['A. Yes', 'B. No'], meaning: '爷爷在花园里吗？', prompt: '选哪个？', answer: 'A. Yes' },
+        { label: '2', kind: 'fill', sentence: 'Write the missing letter. s o u ____ .', options: [], meaning: '补全单词 soup', prompt: '缺哪个字母？', answer: 'p' },
+      ],
+    })) };
+    let cur = 1;
+    const saved: Array<[number, string]> = [];
+    const kit = readingKit(l, { autoNext: true, focus: () => cur, onAdvance: (n) => { cur = n; }, onAnswer: (n, a) => saved.push([n, a]) });
+
+    // F4: labelled option check_answer({ n: 1, answer: 'Yes' }) on ['A. Yes', 'B. No'] must grade, not reject as not_an_answer
+    const [yesRes] = await kit.run([{ callId: 'c-yes', name: 'check_answer', args: { n: 1, answer: 'Yes' } }]);
+    expect(yesRes.output).toMatchObject({ checked: true, right: true, her_answer: 'A. Yes' });
+
+    // F4: wrong option via check_answer -> noteBotTurn(first explanation) -> child's first "Yes" stays on Q1 for remaining teaching!
+    const kitTeach = readingKit(l, { autoNext: true, focus: () => 1 });
+    const [noRes] = await kitTeach.run([{ callId: 'c-no', name: 'check_answer', args: { n: 1, answer: 'No' } }]);
+    expect(noRes.output).toMatchObject({ checked: true, right: false });
+    kitTeach.noteBotTurn('Not quite, "B. No" doesn\'t fit here. Do you understand?', 1);
+    const firstYes = kitTeach.resolveTurn('Yes', 1, 'Not quite, "B. No" doesn\'t fit here. Do you understand?');
+    expect(firstYes).toEqual({ kind: 'continue' });
+    // After second/final explanation ends, NEXT "Yes" advances to Q2
+    kitTeach.noteBotTurn('A. Yes fits because Grandpa is in the garden. Do you understand?', 1);
+    const secondYes = kitTeach.resolveTurn('Yes', 1, 'A. Yes fits because Grandpa is in the garden. Do you understand?');
+    expect(secondYes).toMatchObject({ kind: 'advance', nextN: 2 });
+
+    // F3: duplicate final "Yes." immediately after advance returns { kind: 'ignore' } (not 'continue')
+    const dupYes = kitTeach.resolveTurn('Yes', 2, '');
+    expect(dupYes).toEqual({ kind: 'ignore' });
+
+    // F2: competing guesses ("p or b") -> "Yes." must NOT praise as right or write a mistake; asks to choose one
+    const savedC2: Array<[number, string]> = [];
+    const kitAmb = readingKit(l, { onAnswer: (n, a) => savedC2.push([n, a]) });
+    const amb1 = kitAmb.resolveTurn('p or b', 2, '');
+    expect(amb1.kind).toBe('reply');
+    const amb2 = kitAmb.resolveTurn('Yes.', 2, '');
+    expect(amb2.kind).toBe('reply');
+    expect(amb2.kind === 'reply' && amb2.speak).not.toMatch(/Great job/i);
+    expect(savedC2).toEqual([]);
+  });
 });

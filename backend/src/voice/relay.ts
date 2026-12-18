@@ -56,6 +56,7 @@ export type ToolKit = {
   resolveTurn?: (text: string, focus?: number, lastBotText?: string) =>
     | { kind: 'advance'; nextN: number; speak: string }
     | { kind: 'reply'; speak: string }
+    | { kind: 'ignore' }
     | { kind: 'continue' };
   guide?: (text: string, focus?: number) => string | undefined;
   autoAdvance?: (text: string, focus?: number, lastBotText?: string) => { nextN: number; speak: string } | undefined;
@@ -177,25 +178,34 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     speech.start(() => session?.say(spoken));
   };
 
+  const applyTurnOutcome = (
+    text: string,
+    outcome: { kind: 'advance'; nextN: number; speak: string } | { kind: 'reply'; speak: string } | { kind: 'ignore' } | { kind: 'continue' },
+  ): boolean => {
+    cancelFallback();
+    heard = text;
+    if (outcome.kind === 'ignore') return true;
+    if (outcome.kind === 'advance' && session) {
+      focus = outcome.nextN;
+      d.focus?.(outcome.nextN);
+      if (d.updateInstructions) session.updateInstructions?.(d.updateInstructions(outcome.nextN));
+      socket.sendJson({ type: 'show', view: 'nextQuestion', n: outcome.nextN });
+      speakControlled(outcome.speak);
+      return true;
+    }
+    if (outcome.kind === 'reply' && session) {
+      speakControlled(outcome.speak);
+      return true;
+    }
+    return false;
+  };
+
   const respond = (text: string) => {
     cancelFallback();
     heard = text;
     const activeKit = tools ? undefined : runner;
     if (activeKit?.resolveTurn) {
-      const outcome = activeKit.resolveTurn(text, focus, lastBotText);
-      if (outcome.kind === 'advance' && session) {
-        focus = outcome.nextN;
-        d.focus?.(outcome.nextN);
-        if (d.updateInstructions) session.updateInstructions?.(d.updateInstructions(outcome.nextN));
-        socket.sendJson({ type: 'show', view: 'nextQuestion', n: outcome.nextN });
-        speakControlled(outcome.speak);
-        return true;
-      }
-      if (outcome.kind === 'reply' && session) {
-        speakControlled(outcome.speak);
-        return true;
-      }
-      return false;
+      return applyTurnOutcome(text, activeKit.resolveTurn(text, focus, lastBotText));
     }
     d.onFinal?.(text);
     const adv = activeKit?.autoAdvance?.(text, focus, lastBotText);
@@ -240,10 +250,27 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
       },
       userText: (text, final) => {
         if (!live()) return;
+        socket.sendJson({ type: 'userText', text, final });
+        if (final) {
+          const activeKit = tools ? undefined : runner;
+          if (activeKit?.resolveTurn) {
+            const outcome = activeKit.resolveTurn(text, focus, lastBotText);
+            if (outcome.kind === 'ignore') {
+              controlled = true;
+              return;
+            }
+            if (text.trim()) speech.cancel();
+            step({ type: 'turn' });
+            controlled = applyTurnOutcome(text, outcome);
+            return;
+          }
+          if (text.trim()) speech.cancel();
+          step({ type: 'turn' });
+          controlled = respond(text);
+          return;
+        }
         // A stray speechStarted without a transcript can be the cancellation echo.
         if (text.trim()) speech.cancel();
-        socket.sendJson({ type: 'userText', text, final });
-        if (final) { step({ type: 'turn' }); controlled = respond(text); }
       },
       asrFailed: () => json({ type: 'warning', code: 'asr_failed', message: '没有听清你说的话，请靠近麦克风再说一次。' }),
       botText: (text, done) => {

@@ -240,6 +240,13 @@ export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswe
     if (gapCount > 1 && clean.length === gapCount && /^[a-z]+$/.test(clean)) {
       let i = 0;
       const fullWord = pattern.toLowerCase().replace(/_+/g, () => clean[i++] ?? '');
+      if (evidence && /[a-z]{3,}/i.test(evidence)
+        && !evidence.toLowerCase().includes(fullWord)
+        && !evidence.toLowerCase().includes(pattern.toLowerCase())
+        && !evidence.toLowerCase().replace(/\s+/g, '').includes(pattern.toLowerCase())
+        && !wordBoundaryHas(evidence, clean)) {
+        return { kind: 'unresolved' };
+      }
       const accepted = uniqueNorm([answer, clean, fullWord, ...extra.filter((e) => {
         const ec = e.toLowerCase().replace(/[^a-z]/g, '');
         return ec === fullWord || ec === clean;
@@ -330,8 +337,8 @@ const stripFraming = (said: string): { core: string; explicitFrame: boolean } =>
 
 const hasCompetingGuesses = (said: string, accepted: readonly string[] = []): boolean => {
   if (accepted.some((a) => norm(a) === norm(said))) return false;
-  if (/([a-zA-Z\u4e00-\u9fff]+)\s*(?:还是|或者)\s*([a-zA-Z\u4e00-\u9fff]+)/.test(said)) return true;
-  if (/\b([a-zA-Z']+)\s+or\s+([a-zA-Z']+)\b/i.test(said) && !accepted.some((a) => /\bor\b/i.test(a))) return true;
+  if (/([a-zA-Z0-9\u4e00-\u9fff]+)\s*(?:还是|或者)\s*([a-zA-Z0-9\u4e00-\u9fff]+)/.test(said)) return true;
+  if (/\b([a-zA-Z0-9']+)\s+or\s+([a-zA-Z0-9']+)\b/i.test(said) && !accepted.some((a) => /\bor\b/i.test(a))) return true;
   return false;
 };
 
@@ -345,6 +352,8 @@ const isNegatedGuess = (said: string, accepted: readonly string[] = []): boolean
   return false;
 };
 
+const INTERROGATIVE_START = /^(?:do|does|did|is|are|can|what|where|when|who|which|why|how)$/;
+
 const isQuestionEcho = (q: KeyedReading, said: string, accepted: readonly string[]): boolean => {
   if (!q.sentence) return false;
   const ns = norm(said);
@@ -353,7 +362,8 @@ const isQuestionEcho = (q: KeyedReading, said: string, accepted: readonly string
   if (accepted.some((a) => norm(a) === ns)) return false;
   const nq = norm(q.sentence.replace(/_+/g, ' '));
   if (nq.includes(ns)) return true;
-  if (/[?？]$/.test(said.trim()) && q.sentence.includes('?') && sWords.length >= 3) {
+  if (q.sentence.includes('?') && sWords.length >= 3
+    && (/[?？]$/.test(said.trim()) || INTERROGATIVE_START.test(sWords[0] ?? ''))) {
     if (nq.includes(sWords.slice(0, 3).join(' '))) return true;
   }
   return false;
@@ -376,7 +386,8 @@ const matchAcceptedIn = (spec: Extract<ReadingAnswerSpec, { kind: 'english-fill'
     const n = norm(cand);
     if (!n) continue;
     if (n.length === 1) {
-      if (new RegExp(`(^|[^a-zA-Z])${escape(n)}($|[^a-zA-Z])`, 'i').test(core)) return cand;
+      const engWords = core.match(/[a-zA-Z']+/g) ?? [];
+      if (engWords.length === 1 && norm(engWords[0] ?? '') === n) return cand;
       continue;
     }
     // Multi-word accepted phrase can match inside Chinese framing or longer speech.
@@ -460,11 +471,14 @@ export const answerIn = (q: KeyedReading, said: string): string | null => {
 export const judgeReading = (q: KeyedReading, answer: string): ReadingVerdict | null => {
   if (!q.answer.trim() || !answer.trim()) return null;
   if (q.check?.kind === 'arith' || q.check?.kind === 'compare') {
+    if (isNegatedGuess(answer) || hasCompetingGuesses(answer)) {
+      return { answer: answer.trim(), right: false, correct: q.answer };
+    }
     return { answer: answer.trim(), right: rightAnswer({ answer: q.answer, check: q.check }, answer), correct: q.answer };
   }
   if (q.answerSpec?.kind === 'english-fill') {
     const spec = q.answerSpec;
-    if (isNegatedGuess(answer, spec.accepted)) {
+    if (isNegatedGuess(answer, spec.accepted) || hasCompetingGuesses(answer, spec.accepted)) {
       return { answer: answer.trim(), right: false, correct: spec.answer };
     }
     const matched = matchAcceptedIn(spec, answer);
@@ -475,6 +489,9 @@ export const judgeReading = (q: KeyedReading, answer: string): ReadingVerdict | 
   }
   const [mine, key] = [optionIndex(answer, q.options), optionIndex(q.answer, q.options)];
   const correct = key >= 0 ? q.options[key] ?? q.answer : q.answer;
+  if (isNegatedGuess(answer, q.options) || hasCompetingGuesses(answer, q.options)) {
+    return { answer: answer.trim(), right: false, correct };
+  }
   const picked = q.options[mine];
   if (picked !== undefined) return { answer: picked, right: key >= 0 ? mine === key : answerKeyMatch(picked, q.answer), correct };
   return { answer: answer.trim(), right: answerKeyMatch(answer, correct), correct };

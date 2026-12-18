@@ -2,7 +2,7 @@
 // One pure answer checker, one question order, and one turn state machine govern speech, tools and navigation.
 import { mathVoice } from '../../brain/math-reading';
 import { z } from 'zod';
-import { assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, judgeReading, norm, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
+import { assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, judgeReading, norm, optionIndex, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
 import { questionAt, verdictRule, type KeyedLesson, type KeyedQuestion } from '../../brain/reading';
 import { needsHelp } from '../../brain/reading-intent';
@@ -49,7 +49,8 @@ export type ReadingKitOptions = {
 };
 
 type TurnPhase = 'awaiting_answer' | 'awaiting_teaching' | 'awaiting_next' | 'awaiting_retry' | 'awaiting_confirm' | 'finished';
-type TurnState = { phase: TurnPhase; hasMoreTeaching: boolean; pendingCandidate?: string };
+type ConfirmReason = 'ambiguous' | 'negated' | 'uncertain';
+type TurnState = { phase: TurnPhase; hasMoreTeaching: boolean; pendingCandidate?: string; pendingReason?: ConfirmReason };
 type PromptRecord = { n: number; kind: 'next' | 'understand_done' | 'retry' };
 
 const ASKED_NEXT = /shall we (?:do|go to) the next|try another one|next one\??\s*$|要做下一题|下一题吗/i;
@@ -154,10 +155,16 @@ const shortPraise = (lesson: KeyedLesson, verdict: ReadingVerdict): string => {
     : `这题正确答案是“${verdict.correct}”。`;
 };
 
-const confirmPrompt = (subject: Subject, candidate: string): string =>
-  subject === 'english'
+const confirmPrompt = (subject: Subject, candidate: string, reason: ConfirmReason = 'uncertain'): string => {
+  if (reason === 'ambiguous') {
+    return subject === 'english'
+      ? 'You mentioned more than one answer—which single one do you choose?'
+      : '你说了不止一个答案，你最终选哪一个呢？';
+  }
+  return subject === 'english'
     ? `Did you say "${candidate}"? Please tell me your answer clearly.`
     : `你是说“${candidate}”吗？再告诉我一次你的答案好吗？`;
+};
 
 const GENERAL_MEANING = /什么意思|啥意思|意思呀|这题(?:是?什么|的)意思|what does (?:it|this|the question) mean/i;
 
@@ -237,7 +244,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       return { checked: false, stale: true, n: activeFocus, next: '孩子已经切到新的一题了，请只讲当前屏幕上这一题。' };
     }
     const q = questionAt(lesson, a.n ?? activeFocus);
-    const isExactOption = q.options.length > 0 && q.options.some((o) => o.trim().toLowerCase() === a.answer.trim().toLowerCase());
+    const isExactOption = q.options.length > 0 && optionIndex(a.answer, q.options) >= 0;
     if (!isExactOption && (isHelpQuestion(a.answer) || needsHelp(a.answer) || Boolean(extractMeaningWord(a.answer) || extractPronounceWord(a.answer)))) {
       return {
         checked: false, not_an_answer: true, n: q.n,
@@ -253,10 +260,12 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     }
     const assessment = assessReadingAnswer(q, a.answer);
     if (assessment.kind === 'confirm') {
-      setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate });
+      setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate, pendingReason: assessment.reason });
       return {
         checked: false, n: q.n, confirm: true,
-        next: `先确认她是不是想说“${assessment.candidate}”，不要判错也不要说答案。`,
+        next: assessment.reason === 'ambiguous'
+          ? '她说了不止一个答案，请她先选定一个再说，不要判对错也不要说答案。'
+          : `先确认她是不是想说“${assessment.candidate}”，不要判错也不要说答案。`,
       };
     }
     if (assessment.kind !== 'verdict') return { checked: false, n: q.n, next: NOT_CHECKED };
@@ -380,8 +389,8 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     if (extractMeaningWord(text) || needsHelp(text)) return undefined;
     const assessment = assessReadingAnswer(q, text);
     if (assessment.kind === 'confirm') {
-      setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate });
-      return confirmPrompt(lesson.subject, assessment.candidate);
+      setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate, pendingReason: assessment.reason });
+      return confirmPrompt(lesson.subject, assessment.candidate, assessment.reason);
     }
     if (assessment.kind !== 'verdict') return undefined;
     opts.onAnswer?.(q.n, assessment.verdict.answer);
@@ -393,7 +402,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     text: string,
     focus?: number,
     lastBotText = '',
-  ): { kind: 'advance'; nextN: number; speak: string } | { kind: 'reply'; speak: string } | { kind: 'continue' } => {
+  ): { kind: 'advance'; nextN: number; speak: string } | { kind: 'reply'; speak: string } | { kind: 'ignore' } | { kind: 'continue' } => {
     const trimmed = text.trim();
     if (!trimmed) return { kind: 'continue' };
     const q = questionAt(lesson, focus);
@@ -403,7 +412,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     // 0. Ignore duplicate final navigation echo (e.g. a second final "Yes." arriving immediately after moving to q.n).
     if (recentAdvance) {
       if (recentAdvance.to === q.n && norm(trimmed) === recentAdvance.normText) {
-        return { kind: 'continue' };
+        return { kind: 'ignore' };
       }
       recentAdvance = undefined;
     }
@@ -411,6 +420,9 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     // 1. Confirmation turn ("Did you say 'bee'?"): resolve confirmation before any persistence.
     if (st.phase === 'awaiting_confirm' && st.pendingCandidate) {
       if (PURE_YES.test(trimmed)) {
+        if (st.pendingReason === 'ambiguous') {
+          return { kind: 'reply', speak: confirmPrompt(lesson.subject, st.pendingCandidate, 'ambiguous') };
+        }
         const confirmed = st.pendingCandidate;
         setState(q.n, { phase: 'awaiting_answer', hasMoreTeaching: false });
         const verdict = judgeReading(q, confirmed);
@@ -451,8 +463,8 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
 
     // 4. Intermediate teaching affirmative ("Yes" to wrong-option breakdown): stay on current question, zero DB write.
     if (st.phase === 'awaiting_teaching' && st.hasMoreTeaching && PURE_YES.test(trimmed)) {
-      setState(q.n, { phase: 'awaiting_next', hasMoreTeaching: false });
-      lastPrompt = hasNextAfter(q.n) ? { n: q.n, kind: 'understand_done' } : undefined;
+      setState(q.n, { phase: 'awaiting_teaching', hasMoreTeaching: false });
+      lastPrompt = undefined;
       return { kind: 'continue' };
     }
 
@@ -502,7 +514,6 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
         return;
       }
       if (st.phase === 'awaiting_teaching' && st.hasMoreTeaching) {
-        setState(q.n, { phase: 'awaiting_teaching', hasMoreTeaching: false });
         return;
       }
       if (ASKED_NEXT.test(text)) {

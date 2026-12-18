@@ -292,3 +292,46 @@ it('F4: accepting a math retry prompt ("好") stays on the same question with ze
     ]);
   } finally { socket.terminate(); await app.close(); db.close(); }
 });
+
+it('Cycle 2 F3/Gap3: duplicate final Yes suppresses provider botText/toolCalls on Yes/No Q2, missing final does nothing, and reconnect starts clean at Q2', async () => {
+  const sheet = { subject: 'english', points: [], questions: [
+    { label: '1', kind: 'fill', sentence: 'Mia likes oranges. What fruit does Mia like? ____', options: [], meaning: '米娅喜欢什么水果？', prompt: '填什么？', answer: 'orange', evidence: 'Mia likes oranges' },
+    { label: '2', kind: 'choose', sentence: 'Is Grandpa in the garden?', options: ['A. Yes', 'B. No'], meaning: '爷爷在花园里吗？', prompt: '选哪个？', answer: 'B. No' },
+  ] };
+  const { app, db, post, voice } = await setup([JSON.stringify(sheet)]);
+  const { id } = (await post('/api/read', { image: 'photo' })).json();
+  const s1 = await app.injectWS(`/ws/voice?reading=${id}&q=1&auto=1`, { headers: { host: 'localhost' } });
+  const received1: Record<string, unknown>[] = [];
+  s1.on('message', (buf) => { try { received1.push(JSON.parse(buf.toString())); } catch { /* audio */ } });
+  const attempts = () => db.prepare('SELECT question, student, correct, is_right FROM attempts').all();
+  try {
+    // Missing final (interim only) produces zero grading, zero moves, zero attempts
+    voice.emit().userText?.('Orange', false);
+    expect(received1.filter((m) => m.type === 'show' && m.view === 'nextQuestion')).toHaveLength(0);
+    expect(attempts()).toEqual([]);
+
+    // Orange -> Yes. advances to Q2; duplicate final "Yes." arriving before Q2 finishes reading (before audioDone)
+    // must suppress provider botText & check_answer with zero mistakes written
+    voice.emit().userText?.('Orange', true);
+    voice.emit().userText?.('Yes.', true);
+    voice.emit().userText?.('Yes.', true);
+    voice.emit().botText?.('Not quite, No is right.', true);
+    voice.emit().toolCalls?.([{ callId: 'dup-yes-tool', name: 'check_answer', args: { n: 2, answer: 'Yes' } }]);
+    await expect.poll(() => received1.some((m) => m.type === 'show' && m.view === 'nextQuestion' && m.n === 2)).toBe(true);
+    await new Promise((r) => setTimeout(r, 25));
+    expect(received1.filter((m) => m.type === 'botText' && String(m.text).includes('Not quite'))).toHaveLength(0);
+    expect(received1.filter((m) => m.type === 'show' && m.view === 'nextQuestion')).toHaveLength(1);
+    expect(attempts()).toEqual([]);
+  } finally { s1.terminate(); }
+
+  // Reconnect at q=2 starts clean with no stale prompt from Q1; "Yes" grades Q2 as wrong (B. No) without jumping
+  const s2 = await app.injectWS(`/ws/voice?reading=${id}&q=2&auto=1`, { headers: { host: 'localhost' } });
+  const received2: Record<string, unknown>[] = [];
+  s2.on('message', (buf) => { try { received2.push(JSON.parse(buf.toString())); } catch { /* audio */ } });
+  try {
+    voice.emit().userText?.('No', true);
+    await expect.poll(() => received2.some((m) => m.type === 'botText')).toBe(true);
+    expect(received2.filter((m) => m.type === 'show' && m.view === 'nextQuestion')).toHaveLength(0);
+    expect(attempts()).toEqual([]);
+  } finally { s2.terminate(); await app.close(); db.close(); }
+});

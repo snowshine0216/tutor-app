@@ -262,4 +262,29 @@ describe('constrained English fill-in evidence and checking', () => {
     expect(extractPronounceWord('how do you read this word?')).toBeNull();
     expect(extractPronounceWord('how do you pronounce the word before?')).toBe('before');
   });
+
+  it('Cycle 2 F2 counterexamples: rejects negated/competing judgeReading across math & fills, blocks single-letter matches in multi-word phrases, and ignores punctless interrogative echoes', () => {
+    const mathQ: KeyedReading = { sentence: '8 - 2 = ___', options: [], answer: '6', check: { kind: 'arith', expr: '8-2' } };
+    expect(judgeReading(mathQ, '不是 6')).toMatchObject({ right: false });
+    expect(judgeReading(mathQ, '6 or 7')).toMatchObject({ right: false });
+
+    const soupQ = mkFill('Write the missing letter. s o u ____ . Have some more ____, please.', 'p');
+    const fruitQ = mkFill('Mia likes oranges. What fruit does Mia like? ____', 'orange', [], 'Mia likes oranges');
+    expect(judgeReading(soupQ, 'p or b')).toMatchObject({ right: false });
+    expect(judgeReading(fruitQ, 'orange 还是 apple')).toMatchObject({ right: false });
+
+    // Single-letter key must NOT match inside multi-word English phrases
+    const catQ = mkFill('Complete: c _ t', 'a');
+    const milkQ = mkFill('Complete: m _ l k', 'i');
+    expect(assessReadingAnswer(catQ, 'a dog')).toMatchObject({ kind: 'verdict', verdict: { right: false } });
+    expect(assessReadingAnswer(milkQ, 'I guess o')).toMatchObject({ kind: 'confirm', reason: 'uncertain' });
+    expect(assessReadingAnswer(soupQ, 'b and p')).toMatchObject({ kind: 'confirm', reason: 'uncertain' });
+    // Single-letter key still matches lone letter or Chinese-framed lone letter
+    expect(assessReadingAnswer(catQ, 'a 对吗')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+    expect(assessReadingAnswer(soupQ, '填 p')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+
+    // ASR-punctless interrogative echo returns none, never wrong
+    const doQ = mkFill('Do you like pears? Yes, I ___.', 'do');
+    expect(assessReadingAnswer(doQ, 'Do you like bananas')).toEqual({ kind: 'none' });
+  });
 });
