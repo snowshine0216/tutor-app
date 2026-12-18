@@ -283,9 +283,10 @@ export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswe
   const grounding = passageGrounding(input.sentence);
   const ground = grounding?.source ?? input.sentence;
   const predicate = grounding?.predicate ? shortPredicate(answer) : answer;
-  if (grounding && !grounding.predicate && /\band\b/.test(ground)) {
-    const objectWords = norm(ground.split(/\s+(?:before|after|at|in|on)\b/i)[0] ?? '').split(' ');
-    const keyWords = norm(answer).split(' ');
+  // A recognized question asks for the whole object/predicate, not an incidental word within it.
+  if (grounding?.source) {
+    const objectWords = norm(ground).split(' ');
+    const keyWords = norm(predicate).split(' ');
     if (objectWords.length !== keyWords.length || !keyWords.every((word, i) => singularPlural(word).includes(objectWords[i] ?? ''))) return { kind: 'unresolved' };
   }
   const answerWords = norm(predicate).split(' ').filter(Boolean);

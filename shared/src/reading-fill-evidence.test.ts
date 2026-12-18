@@ -97,3 +97,45 @@ describe('F1/F2 validated fill evidence', () => {
   });
 
 });
+
+it('F2 rejects negated passage evidence before a model key can create a false miss', () => {
+  for (const source of [
+    'Mia likes apples, not oranges.',
+    'Mia likes apples but not oranges.',
+    'Mia likes neither apples nor oranges.',
+    'Mia eats apples without oranges.',
+  ]) {
+    const relation = source.includes('eats') ? 'eat' : 'like';
+    const clause = source.replace(/^Mia (?:likes|eats) /, '').replace(/\.$/, '');
+    for (const key of ['oranges', clause]) {
+      const q = fill(`${source} What fruit does Mia ${relation}? ____`, key);
+      expect(q.answerSpec, source).toEqual({ kind: 'unresolved' });
+      expect(assessReadingAnswer(q, 'apples'), source).toEqual({ kind: 'none' });
+      expect(judgeReading(q, 'apples'), source).toBeNull();
+    }
+  }
+  right(fill('Mia likes apples. What fruit does Mia like? ____', 'apple'), 'apples');
+});
+
+it('F2 requires the complete coordinated predicate before trusting a short-answer key', () => {
+  const sentence = 'Lucy washes her hands and brushes her teeth. What does Lucy do? ____';
+  for (const key of ['She washes her hands.', 'brushes her teeth', 'hands']) {
+    expect(fill(sentence, key).answerSpec, key).toEqual({ kind: 'unresolved' });
+  }
+  const q = fill(sentence, 'She washes her hands and brushes her teeth.', ['wash her hands and brush her teeth']);
+  right(q, 'washes her hands and brushes her teeth');
+  right(q, 'wash her hands and brush her teeth');
+  expect(judgeReading(q, 'wash her hands')).not.toMatchObject({ right: true });
+});
+
+it('F2 does not trust a word from an adjunct or a fragment of the requested predicate', () => {
+  for (const [sentence, key] of [
+    ['Mia likes apples instead of oranges. What fruit does Mia like? ____', 'oranges'],
+    ['Mia likes apples at school. What does Mia like? ____', 'school'],
+    ['Mia eats apples after oranges. What does Mia eat? ____', 'oranges'],
+    ['Lucy washes her hands before dinner. What does Lucy do? ____', 'hands'],
+  ]) expect(fill(sentence!, key!).answerSpec, sentence).toEqual({ kind: 'unresolved' });
+  right(fill('Mia likes oranges very much. What fruit does Mia like? ____', 'orange'), 'oranges');
+  right(fill('Mia likes apples at school. What does Mia like? ____', 'apple'), 'apples');
+  right(fill('Lucy washes her hands before dinner. What does Lucy do before dinner? ____', 'washes her hands'), 'wash her hands');
+});

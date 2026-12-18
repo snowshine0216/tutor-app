@@ -46,10 +46,13 @@ export const passageGrounding = (sentence: string): { source: string; predicate:
   const candidates = clauses.flatMap((clause) => clause.match(pattern)?.[1] ?? []);
   if (candidates.length !== 1) return { source: '', predicate: verb === 'do' };
   const candidate = candidates[0]!;
+  // Unsupported negative/contrastive clauses cannot establish a positive answer key.
+  if (/\b(?:not|no|never|neither|nor|without|except|but|instead|rather)\b|n['’]t\b/i.test(candidate)) return { source: '', predicate: verb === 'do' };
   // A temporal/location qualifier in the question must also identify this same clause.
   const qualifier = norm(question[3] ?? '');
   if (qualifier && !norm(candidate).includes(qualifier)) return { source: '', predicate: verb === 'do' };
-  return { source: verb === 'do' ? candidate : candidate.replace(/^[a-z]+\s+/i, ''), predicate: verb === 'do' };
+  const core = candidate.replace(/\s+(?:before|after|at|in|on)\b.*$/i, '').replace(/\s+(?:very much|a lot)$/i, '');
+  return { source: verb === 'do' ? core : core.replace(/^[a-z]+\s+/i, ''), predicate: verb === 'do' };
 };
 
 export const shortPredicate = (answer: string): string =>

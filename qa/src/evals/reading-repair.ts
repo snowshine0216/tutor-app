@@ -56,10 +56,12 @@ export const checkReadingRepairs = (lesson: KeyedLesson) => {
   for (const [sentence, answer, said] of [
     ['Do you like apples? Yes, I ____.', 'does', 'Do'],
     ['Mia likes oranges. Ben likes apples. What fruit does Mia like? ____', 'apples', 'oranges'],
+    ['Mia likes apples, not oranges. What fruit does Mia like? ____', 'oranges', 'apples'],
+    ['Lucy washes her hands and brushes her teeth. What does Lucy do? ____', 'She washes her hands.', 'wash her hands'],
   ]) {
     const faulty = parseLesson(JSON.stringify({ subject: 'english', questions: [{ sentence, answer, kind: 'fill', options: [], meaning: '练习。', prompt: '试试？' }] }));
     const result = assessReadingAnswer(faulty.questions[0], said);
-    if (result.kind === 'verdict' && !result.verdict.right) failures.push('contradictory-key-false-miss');
+    if (result.kind === 'verdict') failures.push('unsupported-key-graded');
   }
   return { failures, turns, answers, helps };
 };
