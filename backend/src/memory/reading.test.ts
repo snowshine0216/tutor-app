@@ -4,7 +4,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDb } from '../store/db';
 import { listAttempts } from './attempts';
-import { recordReading } from './reading';
+import { recordTurn } from './reading';
+import { needsHelp } from '../brain/reading-intent';
+import { assessTurn, type KeyedLesson } from '../brain/reading';
+
+const recordReading = (
+  db: ReturnType<typeof openDb>, lesson: KeyedLesson, n: number, said?: string,
+  _checked = false, now = new Date(), recorded?: Map<number, string>,
+) => {
+  const page = { lesson, turns: [], recorded };
+  const assessment = assessTurn(page, said ?? '', n);
+  return recordTurn(db, page, n, said === undefined ? { kind: 'review' }
+    : assessment.kind === 'verdict' ? { kind: 'answer', ...assessment.verdict }
+    : { kind: needsHelp(said) ? 'help' : 'ignore' }, now);
+};
 import { parseLesson, readPrompt } from '../brain/reading';
 
 const sentence = 'I am Ben. This is my family photo. My father has a sister. Her name is Mary. Mary has a son, Jack. Jack is my ___.';
@@ -168,5 +181,19 @@ it('records 意思呀 and before 是什么意思 as help without grading surroun
     expect(helpRes).toMatchObject({ saved: true, updated: false, failCount: 1, n: 2 });
     const q2Row = listAttempts(db).find(a => a.question.includes('Lucy'));
     expect(q2Row).toMatchObject({ student: '', right: false, err: 'blank' });
+  } finally { db.close(); }
+});
+
+it('G4 help followed by success cannot refresh an earlier miss', () => {
+  const db = openDb(':memory:');
+  try {
+    recordReading(db, lesson, 1, 'uncle');
+    const before = listAttempts(db);
+    const next = { ...lesson, id: 'later' };
+    recordReading(db, next, 1, '什么意思');
+    recordReading(db, next, 1, 'cousin');
+    expect(listAttempts(db).filter(row => !row.right)).toEqual(before);
+    recordReading(db, next, 1, 'uncle');
+    expect(listAttempts(db)[0].failCount).toBe(2);
   } finally { db.close(); }
 });

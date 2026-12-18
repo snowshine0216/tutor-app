@@ -5,7 +5,7 @@
 - `j16-lesson` checks a long note with line breaks and emoji, the backfilled day and search after refresh.
 - `j16-links` follows the mistake count to the dashboard and removes and restores its link.
 - `j16-selection` selects three topics across three pages, then resizes to a phone.
-- `j16-worksheet` configures a 12-question math worksheet and an 8-question English custom-prompt worksheet; checks the introduction, topic IDs, submitted answer, no per-question topic subtitles on all subjects, zero Chinese characters and mixed open-ended/choice formats on English sheets, and A4 PDFs.
+- `j16-worksheet` configures a 12-question math worksheet and an 8-question English worksheet. It checks topic IDs, submitted answers, hidden topic subtitles and A4 PDFs. The English sheet mixes open-ended and choice formats with no Chinese text. Its first Key Points section keeps safe vocabulary from four selected topics, excludes answer words and an unselected topic, and retains that coverage after regeneration and in the PDF.
 
 ## How to get to it (user POV)
 

@@ -2,6 +2,17 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [0.6.12] - 2026-12-19
+
+### Fixed
+- Automatic conversation starts after a fresh question finishes reading, including a single question after reload. Manual interruptions still stop the microphone.
+- Photo reading checks the visible question numbers against the transcribed passages and retries detected mismatches.
+- English grading accepts supported dialogue replies, completed sentences and required lists. A correct first answer after help clears its mistake receipt and preserves earlier genuine misses.
+- Multi-topic English worksheets keep safe vocabulary and notes in Key Points while filtering answers from the final worksheet.
+
+### Verification
+- Added synthetic photo replays, property and model tests, targeted mutation checks and browser coverage for reading, history, worksheet preview and printed PDFs.
+
 ## [0.6.11] - 2026-12-17
 
 ### Fixed

@@ -1,6 +1,8 @@
+import { afterQuestion } from './auto-conversation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Lesson, LessonQuestion } from '@tutor/shared';
 import { getSettings, putSettings, type ReadingMistake } from '../api';
+import { rememberReceipt } from './receipts';
 import { ReadButton, ReadOwnerContext } from './ReadButton';
 import { useTutor } from '../tutor';
 import { useVoiceChat } from '../talk/useVoiceChat';
@@ -71,7 +73,8 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
   const { say, stopSpeech } = tutor;
   const step = steps[index] ?? steps[steps.length - 1];
   const current = questions[questionOf(steps, index)];
-  const currentMistake = savedMistakes[current.n] ?? null;
+  const receipt = savedMistakes[current.n];
+  const currentMistake = receipt?.status === 'resolved' ? null : receipt ?? null;
 
   useEffect(() => {
     let active = true;
@@ -105,7 +108,7 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
   }, [steps, questions]);
 
   const handleMistakeSaved = useCallback((m: ReadingMistake) => {
-    setSavedMistakes((prev) => ({ ...prev, [m.n]: m }));
+    setSavedMistakes((prev) => rememberReceipt(prev, m));
   }, []);
 
   const chat = useVoiceChat({
@@ -129,13 +132,13 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
     return false;
   }, []);
 
-  // Multi-question auto mode starts voice chat only when this specific read-aloud finishes naturally.
-  // Single-question auto mode reads once and stops without opening the mic.
-  const onQuestionReadComplete = useCallback(() => {
-    if (autoRef.current && questions.length > 1 && chatRef.current.phase === 'idle') {
-      chatRef.current.start();
-    }
-  }, [questions.length]);
+  // Only the current question's natural completion can hand audio over to the mic.
+  const activeQuestion = useRef(current);
+  activeQuestion.current = current;
+  const onQuestionReadComplete = (question: LessonQuestion) => afterQuestion(question, autoMode, () => ({
+    question: activeQuestion.current, enabled: autoRef.current,
+    idle: chatRef.current.phase === 'idle', start: chatRef.current.start,
+  }));
 
   const english = subject === 'english';
   // A tap that opens a question reads it and every option (D67); a fresh photo is not read by itself (iPad needs a tap).
@@ -151,7 +154,7 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
       say(spokenQuestion(questions[s.q], subject), {
         speak: true,
         lang: english ? 'en' : 'zh',
-        ...(!interrupted && autoMode && questions.length > 1 ? { onComplete: onQuestionReadComplete } : {}),
+        onComplete: interrupted ? undefined : onQuestionReadComplete(questions[s.q]),
       });
     }
   };
@@ -181,7 +184,7 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
         at={questions.indexOf(current) + 1}
         of={questions.length}
         subject={subject}
-        onReadComplete={autoMode && questions.length > 1 ? onQuestionReadComplete : undefined}
+        onReadComplete={onQuestionReadComplete(current)}
       />
       <div className="read-step" aria-live="polite">
         {step.kind === 'point' && <PointStep step={step} at={index + 1} of={points} english={english} />}
@@ -201,7 +204,7 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
       <FollowUp id={lesson.id} n={current.n} order={orderedNs} chat={chat} onMistake={handleMistakeSaved} savedMistake={currentMistake} />
       <div className="study-later">
         <strong>想再练一练吗？</strong>
-        <p className="note">答错或没听懂的题会自动记入「学习情况」并刷新错题次数。生词保存在「知识库」。</p>
+        <p className="note">答错或没听懂的题会自动记入「学习情况」。求助后第一次答对不算错。生词保存在「知识库」。</p>
         <Remember key={current.n} review={{ id: lesson.id, n: current.n }} autoSaved={currentMistake} onMistake={handleMistakeSaved} entry={{ subject, topic: current.sentence, note: current.meaning, state: 'review' }} />
       </div>
       <VideoHelp key={`v${current.n}`} topic={chat.tools.video?.topic ?? current.sentence} started={chat.tools.video?.task} enabledOverride={videoEnabled} />

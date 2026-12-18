@@ -1,8 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { askLesson, publicLesson, questionAt, readLesson, type Conversation } from '../brain/reading';
+import { askLesson, assessTurn, publicLesson, questionAt, readLesson, type Conversation } from '../brain/reading';
 import type { AppDeps } from '../deps';
-import { recordReading } from '../memory/reading';
+import { needsHelp } from '../brain/reading-intent';
+import { recordTurn } from '../memory/reading';
 import { teachingContext } from '../memory/knowledge';
 import { brainDeps, unavailable } from './grade';
 
@@ -26,7 +27,7 @@ export const readingRoutes = (app: FastifyInstance, deps: AppDeps) => {
       const context = teachingContext(deps.db, undefined, focus);
       const lesson = await readLesson(brainDeps(deps, 'grading'), { base64: image, mime }, focus, context);
       if (conversations.size >= 32) conversations.delete(conversations.keys().next().value!);
-      conversations.set(lesson.id, { lesson, turns: [], recorded: new Map() });
+      conversations.set(lesson.id, { lesson, turns: [], recorded: new Map(), solved: new Map() });
       return publicLesson(lesson); // D66: the answer key stays on the server
     } catch (e) { return unavailable(reply, e); }
   });
@@ -34,7 +35,7 @@ export const readingRoutes = (app: FastifyInstance, deps: AppDeps) => {
     const { id, n } = followup.pick({ id: true, n: true }).required().parse(req.body);
     const page = conversations.get(id);
     if (!page?.lesson.questions.some(q => q.n === n)) return reply.code(404).send({ code: 'expired' });
-    const mistake = recordReading(deps.db, page.lesson, n, undefined, false, new Date(), page.recorded);
+    const mistake = recordTurn(deps.db, page, n, { kind: 'review' });
     return { saved: true, ...(mistake ? { mistake } : {}) };
   });
   app.post('/api/read/ask', async (req, reply) => {
@@ -42,9 +43,11 @@ export const readingRoutes = (app: FastifyInstance, deps: AppDeps) => {
       const { id, question, n, order } = followup.parse(req.body);
       const context = conversations.get(id);
       if (!context) return reply.code(404).send({ code: 'expired' });
-      const mistake = recordReading(deps.db, context.lesson, n, question, false, new Date(), context.recorded);
+      const assessment = assessTurn(context, question, n);
+      const mistake = recordTurn(deps.db, context, questionAt(context.lesson, n).n, assessment.kind === 'verdict'
+        ? { kind: 'answer', ...assessment.verdict } : { kind: needsHelp(question) ? 'help' : 'ignore' });
       const knowledge = teachingContext(deps.db, context.lesson.subject, questionAt(context.lesson, n).sentence + question);
-      const result = await askLesson(brainDeps(deps, 'grading'), context, question, knowledge, n, order);
+      const result = await askLesson(brainDeps(deps, 'grading'), context, question, knowledge, n, order, assessment);
       conversations.set(id, { ...context, turns: [...context.turns.slice(-5), { n: questionAt(context.lesson, n).n, question, ...result }] });
       return { ...result, ...(mistake ? { mistake } : {}) };
     } catch (e) { return unavailable(reply, e); }

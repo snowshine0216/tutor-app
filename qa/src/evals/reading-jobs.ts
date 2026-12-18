@@ -1,3 +1,6 @@
+import contextual from '../../fixtures/replies/read-context.json';
+import passages from '../../fixtures/replies/read-passages.json';
+import portrait from '../../evals/grading/synthetic/s21-two-passages.truth.json';
 import { readFileSync } from 'node:fs';
 import { checkReadingRepairs, evidenceReading } from './reading-repair';
 import { gradePhoto } from '../../../backend/src/brain/grade';
@@ -52,6 +55,8 @@ export const scripted = () => fakeProvider([
     }),
   }),
   JSON.stringify(evidenceReading),
+  JSON.stringify(passages.reply),
+  JSON.stringify(contextual.reply),
 ]);
 
 export const readingJobs = async (deps: BrainDeps) => {
@@ -111,11 +116,23 @@ export const readingJobs = async (deps: BrainDeps) => {
   ];
   const repairLesson = await readLesson(deps, photo('s20-reading-answer-evidence'), '', '');
   const repairEvidence = checkReadingRepairs(repairLesson);
+  const pair = await readLesson(deps, photo('s21-two-passages'), '', '');
+  const complete = pair.questions.length === portrait.items.length && portrait.items.every((item, index) =>
+    pair.questions[index]?.label === String(item.n) &&
+    pair.questions[index]?.sentence.replace(/\s+/g, ' ').trim() === item.question);
+  const context = await readLesson(deps, photo('s22-context'), '', '');
+  const responses = ['Kind.', 'Sure, here you are, 对吗？', 'He likes chicken dumplings and corn.', 'I have ten fingers.', 'Bandage.'];
+  const missed = responses.flatMap((answer, i) => {
+    const turn = readingKit(context).resolveTurn(answer, i + 1);
+    return context.questions[i]?.label === contextual.reply.visibleLabels[i] && turn.kind === 'reply' && /Great job/.test(turn.speak)
+      ? [] : ['contextual-reply-' + (i + 1)];
+  });
   const failures = {
     reading: [
       ...checkPassage(q?.sentence ?? '', q?.options ?? []),
       ...(q && spokenQuestion(q).startsWith(q.sentence) ? [] : ['read-aloud']),
       ...fillFailures,
+      ...missed,
       ...repairEvidence.failures,
     ],
     talk: [
@@ -124,7 +141,7 @@ export const readingJobs = async (deps: BrainDeps) => {
       ...(translationOnly(talkMath.items[0]?.translation ?? '') ? [] : ['math-translation']),
     ],
     math: [...(lesson.subject === 'math' && first.answer === '6' ? [] : ['classification-or-key']), ...checkTurns(turns)],
-    worksheet: checkWorksheetRead(sheet6),
+    worksheet: [...checkWorksheetRead(sheet6), ...(complete ? [] : ['missing-or-altered-passage'])],
     explanation: checkConciseExplanation(explanation, { english: true }),
   };
   return { failures, repairEvidence, turns, talkMath, reading:q?.sentence, talk:talk?.question, sheet6: { points: sheet6.points?.length ?? 0, count: sheet6.questions.length }, explanation };

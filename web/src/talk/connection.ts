@@ -1,9 +1,10 @@
 // WebSocket edge to /ws/voice (see backend/src/voice/relay.ts for the protocol).
+import type { ReadingMistake } from '../api';
 import type { RelayEvent } from './captions';
 
 export type RelayMessage = RelayEvent & {
   sessionId?: string; message?: string; code?: string;
-  view?: string; n?: number; failCount?: number; updated?: boolean; saved?: boolean; question?: string;
+  status?: ReadingMistake['status']; view?: string; n?: number; failCount?: number; updated?: boolean; saved?: boolean; question?: string;
 };
 
 export const voiceUrl = (loc: { protocol: string; host: string }) =>

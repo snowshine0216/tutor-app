@@ -1,0 +1,24 @@
+{
+  "case": "s21-two-passages",
+  "subject": "english",
+  "image": "s21-two-passages.png",
+  "title": "Reading practice",
+  "tags": [
+    "fill-in"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 19,
+      "question": "Read: Mia is short, but she is very smart. Today Ben has a hard maths question. Ben is tall, but he cannot do it. Mia helps him. Ben says, 'Thank you, Mia! You are smart!' Who is smart, Mia or Ben?",
+      "answer": "Mia",
+      "mark": "right"
+    },
+    {
+      "n": 20,
+      "question": "Read: Bob is in the park. He falls down. His leg hurts. He says, 'Come and find me, Mum!' Mum comes with an ice-pack and a bandage. Bob says, 'I need the ice-pack, please.' What does Bob want, the ice-pack or the bandage?",
+      "answer": "ice-pack",
+      "mark": "right"
+    }
+  ]
+}

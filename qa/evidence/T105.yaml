@@ -1,0 +1,53 @@
+task: T105
+since: 7d833e8cfac24a66ca3ff221da1a96e50530591d
+acs:
+  - id: P1
+    text: "A portrait photo like #1 yields two separate complete passages with printed labels 19 and 20 in order. Mia and Bob stay with their own questions. Handwriting is excluded from prompts and answer authority. Both cards are reachable, and focusing 20 first retains 19."
+    kind: ui
+    evidence:
+      - "journey: J11 :: video"
+  - id: P2
+    text: "A known mismatch between visible question inventory and extracted questions never silently succeeds. A genuine single question remains usable. Nonconsecutive and high printed numbers are valid."
+    kind: unit
+    evidence:
+      - "test: backend/src/brain/reading-inventory.test.ts :: rejects missing, duplicated and reordered passages against the visible inventory"
+  - id: A1
+    text: "After a reload, upload and one Read tap with auto enabled, listening begins once after the last audio segment. Test one and two questions independently. No microphone opens on upload, cancellation, failed playback, stale completion, disabled auto or a reread interrupting a live chat. Mic denial offers an actionable retry."
+    kind: ui
+    evidence:
+      - "journey: J11 :: video"
+  - id: G1
+    text: "Accept “Kind.” in the sharing dialogue and both “Sure.” and “Sure, here you are, 对吗？” in the soup dialogue. “Sure” after a next-question invitation still advances once."
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/tools/reading-context.test.ts :: interprets Sure according to the current prompt"
+  - id: G2
+    text: "Accept the complete chicken, dumplings and corn response in #4, including the spoken restart and absent commas. Ask for missing items when incomplete. Never demand a single item here. Preserve clarification when a single-choice answer genuinely names competing options."
+    kind: unit
+    evidence:
+      - "test: shared/src/reading-context.test.ts :: accepts exactly the complete quoted set across generated permutations and restarts"
+  - id: G3
+    text: "Accept “fingers” and the completed “I have ten fingers” in #5, and “Bandage” after the translation request in #6, including surrounding Chinese speech. Reject shortcuts based on a matching substring, negated answers, contradictory speakers, unrelated guesses or question echoes."
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/tools/reading-context.test.ts :: keeps grounded positive responses available when the reader omitted its key"
+  - id: G4
+    text: "For G1–G3, speech and text acknowledge the correct answer once. No contrary hint, forced retry, false banner, wrong row or failure-count increase. Verify the displayed state and persisted attempts independently, including after reload. Uncertain evidence prompts clarification without a miss. Confirm the child's reading before marking a wrong answer."
+    kind: ui
+    evidence:
+      - "journey: J11 :: video"
+  - id: W1
+    text: "Multi-select Food, people and My body across filters. Every selected entry with safe details contributes those details to the first Key Points section in preview and printed PDF, even without a generated tip. Study Tips cannot satisfy this assertion. Keep summary-off behavior and exclude unselected entries."
+    kind: ui
+    evidence:
+      - "journey: J16 :: video"
+  - id: W2
+    text: "A single answer-bearing word cannot remove safe siblings or expose any final worksheet answer. Test multiline, long and bilingual entries, reordered selections and regeneration. Preserve question count, type diversity and existing language restrictions."
+    kind: unit
+    evidence:
+      - "test: backend/src/brain/worksheet-summary.test.ts :: preserves safe siblings under permutations of selection, separator and answer position"
+  - id: H1
+    text: Owner approves the scope and inclusion of property, model and mutation checks.
+    kind: human
+    evidence:
+      - 'parent: 2026-12-18 approved, proceed with the plan and include mutation, PBT and MBT tests'

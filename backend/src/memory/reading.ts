@@ -1,13 +1,11 @@
-import { assessReadingAnswer, judgeReading } from '@tutor/shared';
-import { questionAt, type KeyedLesson } from '../brain/reading';
-import { needsHelp } from '../brain/reading-intent';
+import { questionAt, type Conversation, type KeyedLesson } from '../brain/reading';
 import type { Db } from '../store/db';
 import { listAttempts, localDay, saveAttempts, toAttempt, type Attempt } from './attempts';
 import { decideReadingAttempt, type ReadingDecision, type ReadingObservation } from './reading-decision';
 import { sameQuestion } from './question';
 
 export type ReadingMistakeEvent = {
-  saved: true; updated: boolean; failCount: number; n: number; question: string;
+  saved: true; status: 'help' | 'resolved' | 'review' | 'wrong'; updated: boolean; failCount: number; n: number; question: string;
 };
 
 const persistDecision = (db: Db, decision: Exclude<ReadingDecision, { kind: 'ignore' }>, now: Date, id: string): Attempt => {
@@ -27,20 +25,21 @@ const persistDecision = (db: Db, decision: Exclude<ReadingDecision, { kind: 'ign
   return a;
 };
 
-// The SQL transaction keeps the write and its durable repeat identity together.
-export const recordReading = (
-  db: Db, lesson: KeyedLesson, n: number | undefined, said?: string,
-  checked = false, now = new Date(), sessionSeen?: Map<number, string>,
+// Carry the checked verdict across the transport boundary without parsing it as another utterance.
+export const recordTurn = (db: Db, page: Conversation, n: number, event: ReadingObservation, now = new Date()) => {
+  const solved = page.solved?.get(n);
+  if (event.kind === 'answer' && solved) return null;
+  const observation = (event.kind === 'help' || event.kind === 'review') && solved ? { ...event, solved } : event;
+  const receipt = persistObservation(db, page.lesson, n, observation, now, page.recorded);
+  if (event.kind === 'answer' && event.right && !solved) page.solved?.set(n, event.answer);
+  return receipt;
+};
+
+const persistObservation = (
+  db: Db, lesson: KeyedLesson, n: number, observation: ReadingObservation, now: Date, sessionSeen?: Map<number, string>,
 ): ReadingMistakeEvent | null => {
-  const q = questionAt(lesson, n);
-  const help = said === undefined || needsHelp(said);
-  const assessment = !said || help ? { kind: 'none' as const } : assessReadingAnswer(q, said);
-  const verdict = assessment.kind === 'verdict'
-    ? assessment.verdict
-    : (checked && said && !help ? judgeReading(q, said) : null);
-  const observation: ReadingObservation = said === undefined ? { kind: 'review' } : help ? { kind: 'help' }
-    : verdict ? { kind: 'answer', answer: verdict.answer, right: verdict.right } : { kind: 'ignore' };
   if (observation.kind === 'ignore') return null;
+  const q = questionAt(lesson, n);
   const key = `reading-${lesson.id}-${q.n}`;
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -53,7 +52,8 @@ export const recordReading = (
       && sameQuestion(a.originalQuestion ?? a.question, q.sentence));
     const decision = decideReadingAttempt(observation, {
       source: 'homework', subject: lesson.subject, skill: '拍照读题', question: q.sentence,
-      student: verdict?.answer ?? '', correct: q.answer, right: false, err: verdict ? 'wrong' : 'blank',
+      student: observation.kind === 'answer' ? observation.answer : observation.solved ?? '', correct: q.answer, right: false,
+      err: observation.kind === 'answer' ? 'wrong' : observation.kind === 'review' ? 'review' : 'blank',
     }, session, prior);
     if (decision.kind === 'ignore') { db.exec('COMMIT'); return null; }
     const saved = persistDecision(db, decision, now, key);
@@ -61,6 +61,8 @@ export const recordReading = (
     db.exec('COMMIT');
     sessionSeen?.set(q.n, saved.id);
     if (decision.kind !== 'create' && !decision.notify) return null;
-    return { saved: true, updated: decision.kind !== 'create', failCount: saved.failCount ?? 1, n: q.n, question: q.sentence };
+    const status = saved.right ? 'resolved' : observation.kind === 'review' || saved.err === 'review' ? 'review'
+      : observation.kind === 'help' ? 'help' : 'wrong';
+    return { saved: true, status, updated: decision.kind !== 'create', failCount: saved.failCount ?? 1, n: q.n, question: q.sentence };
   } catch (e) { db.exec('ROLLBACK'); throw e; }
 };

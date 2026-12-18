@@ -154,7 +154,7 @@ export const getKnowledge = (query: Readonly<Record<string, string>> = {}) =>
 export const setKnowledgeLink = (attemptId: string, knowledgeId: number, linked: boolean) =>
   post('/api/knowledge/link', { attemptId, knowledgeId, linked });
 export const saveKnowledge = (entry: Knowledge, suggested = false) => post<Entry>('/api/knowledge', { ...entry, suggested });
-export type ReadingMistake = { saved: true; updated: boolean; failCount: number; n: number; question: string };
+export type ReadingMistake = { status?: 'help' | 'review' | 'wrong' | 'resolved'; saved: true; updated: boolean; failCount: number; n: number; question: string };
 export const readPhoto = async (photo: import('./photo').Photo, focus: string, signal?: AbortSignal) => {
   const { signal: bound, clear } = timedSignal(45_000, signal);
   try {

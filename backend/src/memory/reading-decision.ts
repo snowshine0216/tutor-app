@@ -3,8 +3,8 @@ import type { Attempt, AttemptInput } from './attempts';
 
 export type ReadingObservation =
   | { kind: 'ignore' }
-  | { kind: 'review' }
-  | { kind: 'help' }
+  | { kind: 'review'; solved?: string }
+  | { kind: 'help'; solved?: string }
   | { kind: 'answer'; answer: string; right: boolean };
 
 export type ReadingDecision =
@@ -21,15 +21,20 @@ export const decideReadingAttempt = (
   if (observation.kind === 'ignore' || session?.deleted) return { kind: 'ignore' };
   if (session) {
     if (observation.kind === 'review') {
-      return { kind: 'review', attempt: { ...session, right: false, err: session.right ? 'review' : session.err }, notify: true, touchDate: session.right };
+      return { kind: 'review', attempt: { ...session, right: false, err: session.right || !session.student ? 'review' : session.err }, notify: true, touchDate: session.right };
     }
     if (observation.kind === 'answer' && !session.student) {
-      return { kind: 'fill', attempt: { ...session, student: observation.answer, right: observation.right,
-        err: observation.right ? 'help' : 'wrong' }, notify: !observation.right };
+      return { kind: 'fill', attempt: { ...session, student: observation.answer, right: observation.right && session.err !== 'review',
+        err: observation.right ? (session.err === 'review' ? 'review' : 'help') : 'wrong' }, notify: true };
     }
     return { kind: 'ignore' };
   }
   if (observation.kind === 'answer' && observation.right) return { kind: 'ignore' };
+  // A request for an explanation cannot increment an older failed attempt.
+  if (observation.kind === 'help') {
+    if (observation.solved) return { kind: 'create', input: { ...input, student: observation.solved, right: true, err: 'help' } };
+    if (prior) return { kind: 'ignore' };
+  }
   if (prior) {
     return { kind: 'refresh', attempt: { ...prior, failCount: (prior.failCount ?? 1) + 1,
       student: prior.student || input.student, err: prior.student ? prior.err : input.student ? 'wrong' : prior.err || 'blank' }, notify: true };

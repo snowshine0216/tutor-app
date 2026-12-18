@@ -19,7 +19,7 @@ import { personaFor } from '../voice/persona';
 import type { ToolDeps } from '../voice/tools/runner';
 import { makePractice } from '../brain/practice';
 import { publicLesson, type Conversation } from '../brain/reading';
-import { recordReading, type ReadingMistakeEvent } from '../memory/reading';
+import { recordTurn, type ReadingMistakeEvent } from '../memory/reading';
 import { readingKit } from '../voice/tools/reading';
 import { teachingContext } from '../memory/knowledge';
 import { explainItems } from '../brain/explain';
@@ -95,8 +95,8 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
       now: () => new Date(),
       tools: page ? undefined : voiceTools(deps, s, video),
       kit: page ? readingKit(page.lesson, {
-        onAnswer: (n, answer) => notifyMistake(recordReading(deps.db, page.lesson, n, answer, true, new Date(), page.recorded)),
-        onHelp: (n, text) => notifyMistake(recordReading(deps.db, page.lesson, n, text, false, new Date(), page.recorded)),
+        onAnswer: (n, _answer, verdict) => notifyMistake(recordTurn(deps.db, page, n, { kind: 'answer', ...verdict })),
+        onHelp: n => notifyMistake(recordTurn(deps.db, page, n, { kind: 'help' })),
         onAdvance: (n) => { current = n; },
         ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
         show: sendJson,

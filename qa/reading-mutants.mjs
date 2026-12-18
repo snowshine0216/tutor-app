@@ -1,0 +1,57 @@
+// Targeted fault injection complements Stryker's calculator, parser and gate coverage.
+// Run only in disposable source copies. A compiler crash or a missing test is never a kill.
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const cases = [
+  ['shared/src/reading-check', 'reading-context', '!hasClearContextAnswer(text, accepted)', 'false'],
+  ['backend/src/brain/worksheet-summary', 'worksheet-summary', 'const detail = points(note)', 'const detail = []'],
+  ['shared/src/reading-context', 'reading-context', 'fragments.some(fragment => !framing.test(fragment))', 'false'],
+  ['backend/src/brain/reading', 'reading-inventory', 'visibleLabels && (', 'false && ('],
+  ['web/src/reading/auto-conversation', 'auto-conversation', 'now.enabled && now.idle', 'now.idle'],
+  ['web/src/reading/auto-conversation', 'auto-conversation', 'now.question === question', 'true'],
+  ['web/src/reading/auto-conversation', 'auto-conversation', 'now.start();', 'return;'],
+  ['shared/src/reading-context', 'reading-context', 'items.length === required.length && required.every', 'required.some'],
+  ['shared/src/reading-context', 'reading-context', "key, 'I have ' + count[2] + ' ' + key", 'key'],
+  ['backend/src/brain/worksheet-summary', 'worksheet-summary', "parts.join(', ')", "parts[0] ?? ''"],
+  ['backend/src/brain/worksheet-summary', 'worksheet-summary', '&& !leaks(part)', '&& true'],
+  ['backend/src/memory/reading-decision', 'reading-model', "observation.right && session.err !== 'review'", 'false'],
+  ['web/src/reading/receipts', 'receipts', "last === 'resolved'", 'false'],
+];
+
+const root = process.cwd();
+function failedTests(dir, test) {
+  const run = spawnSync(process.execPath, [join(root, 'node_modules/vitest/vitest.mjs'), 'run', test + '.test.ts', '--reporter=json', '--outputFile=result.json'],
+    { cwd: dir, encoding: 'utf8', timeout: 60000 });
+  if (run.error || ![0, 1].includes(run.status)) throw run.error ?? Error(run.stderr);
+  const report = JSON.parse(readFileSync(join(dir, 'result.json'), 'utf8'));
+  rmSync(join(dir, 'result.json'));
+  const tests = report.testResults.flatMap(file => file.assertionResults);
+  if (!tests.length || tests.some(t => !['passed', 'failed'].includes(t.status))) throw Error('Incomplete suite ' + test);
+  return tests.filter(t => t.status === 'failed').map(t => t.fullName);
+}
+
+const dir = mkdtempSync(join(root, 'reading-mutants-'));
+try {
+  const checked = new Set();
+  for (const [file, test, from, to] of cases) {
+    const workspace = file.split('/')[0];
+    const target = join(dir, workspace);
+    if (!checked.has(workspace)) {
+      cpSync(join(root, workspace, 'src'), join(target, 'src'), { recursive: true });
+      checked.add(workspace);
+    }
+    const path = join(dir, file + '.ts');
+    const original = readFileSync(path, 'utf8');
+    if (original.split(from).length !== 2) throw Error('Update stale mutation in ' + file + ' for ' + from);
+    if (failedTests(target, test).length) throw Error('Baseline failed for ' + test);
+    writeFileSync(path, original.replace(from, to));
+    const killed = failedTests(target, test);
+    if (!killed.length) throw Error('Survived in ' + file + ' removing ' + from);
+    console.log('Killed', file, from, 'by', killed[0]);
+    writeFileSync(path, original);
+  }
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}

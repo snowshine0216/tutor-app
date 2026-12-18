@@ -1,0 +1,43 @@
+{
+  "case": "s22-context",
+  "subject": "english",
+  "image": "s22-context.png",
+  "title": "English practice",
+  "tags": [
+    "fill-in",
+    "blank"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 5,
+      "question": "Complete the dialogue. A: Is Tom mean? B: No, he is not. He is ____. He shares his toys with me.",
+      "answer": "",
+      "mark": "blank"
+    },
+    {
+      "n": 7,
+      "question": "Complete the dialogue. A: May I have some more soup, please? B: ____, here you are.",
+      "answer": "",
+      "mark": "blank"
+    },
+    {
+      "n": 15,
+      "question": "Read: Ben comes home late. He is hungry. He says, 'I like chicken, dumplings and corn.' What does Ben like?",
+      "answer": "",
+      "mark": "blank"
+    },
+    {
+      "n": 17,
+      "question": "Fill in the blank. How many fingers do you have? I have ten ____.",
+      "answer": "",
+      "mark": "blank"
+    },
+    {
+      "n": 14,
+      "question": "Read: Lily is in the garden. She falls down. Her knee hurts. Dad puts a bandage on it. What does Dad put on Lily’s knee?",
+      "answer": "",
+      "mark": "blank"
+    }
+  ]
+}

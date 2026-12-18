@@ -3,7 +3,7 @@
 import { mathVoice } from '../../brain/math-reading';
 import { AFFIRMATION as PURE_YES, DECLINE as PURE_NO, REREAD } from './reading-action';
 import { z } from 'zod';
-import { assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, judgeReading, norm, optionIndex, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
+import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, judgeReading, norm, optionIndex, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
 import { questionAt, verdictRule, type KeyedLesson, type KeyedQuestion } from '../../brain/reading';
 import { needsHelp } from '../../brain/reading-intent';
@@ -36,7 +36,7 @@ const args = z.object({
 const videoArgs = z.object({ topic: z.string().trim().min(1).max(300) });
 const NOT_CHECKED = '这道题代码不核对（填空、连线、一题好几处要答），或者没听清她的答案。不要说对或错：用一两句短话问问她是怎么想的，请她自己再检查一遍；没听清就请她再说一次。'; // D71
 
-export type OnReadingAnswer = (n: number, answer: string) => void;
+export type OnReadingAnswer = (n: number, answer: string, verdict: ReadingVerdict) => void;
 type OnReadingHelp = (n: number, text: string) => void;
 export type ReadingKitOptions = {
   onAnswer?: OnReadingAnswer;
@@ -255,7 +255,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       };
     }
     const isExactOption = q.options.length > 0 && optionIndex(a.answer, q.options) >= 0;
-    if (!isExactOption && (isHelpQuestion(a.answer) || needsHelp(a.answer) || Boolean(extractMeaningWord(a.answer) || extractPronounceWord(a.answer)))) {
+    if (!isExactOption && (isHelpQuestion(answerAfterPrompt(q, a.answer)) || needsHelp(a.answer) || Boolean(extractMeaningWord(a.answer) || extractPronounceWord(a.answer)))) {
       return {
         checked: false, not_an_answer: true, n: q.n,
         next: '她在提问，不是在作答。不要判对错，也不要泄露答案，先回答她的问题再请她试着作答。',
@@ -271,6 +271,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       };
     }
     const assessment = assessReadingAnswer(q, a.answer);
+    if (assessment.kind === 'retry') return { checked: false, n: q.n, next: assessment.prompt };
     if (assessment.kind === 'confirm') {
       setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate, pendingReason: assessment.reason });
       return {
@@ -282,7 +283,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     }
     if (assessment.kind !== 'verdict') return { checked: false, n: q.n, next: NOT_CHECKED };
     const verdict = assessment.verdict;
-    opts.onAnswer?.(q.n, verdict.answer);
+    opts.onAnswer?.(q.n, verdict.answer, verdict);
     recordVerdictPhase(q, verdict);
     const hasNext = hasNextAfter(q.n);
     return {
@@ -360,7 +361,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       if (prefix) {
         const assessment = assessReadingAnswer(q, prefix);
         if (assessment.kind === 'verdict') {
-          opts.onAnswer?.(q.n, assessment.verdict.answer);
+          opts.onAnswer?.(q.n, assessment.verdict.answer, assessment.verdict);
           const praise = shortPraise(lesson, assessment.verdict);
           resetQuestion(nextQ.n);
           recentAdvance = { to: nextQ.n, normText: norm(trimmed) };
@@ -398,12 +399,13 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     const q = questionAt(lesson, focus);
     if (extractMeaningWord(text) || needsHelp(text)) return undefined;
     const assessment = assessReadingAnswer(q, text);
+    if (assessment.kind === 'retry') return assessment.prompt;
     if (assessment.kind === 'confirm') {
       setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate, pendingReason: assessment.reason });
       return confirmPrompt(lesson.subject, assessment.candidate, assessment.reason);
     }
     if (assessment.kind !== 'verdict') return undefined;
-    opts.onAnswer?.(q.n, assessment.verdict.answer);
+    opts.onAnswer?.(q.n, assessment.verdict.answer, assessment.verdict);
     recordVerdictPhase(q, assessment.verdict);
     return conciseDirectReply(lesson, q, assessment.verdict, hasNextAfter(q.n));
   };
@@ -441,7 +443,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
         setState(q.n, { phase: 'awaiting_answer', hasMoreTeaching: false });
         const verdict = judgeReading(q, confirmed);
         if (verdict) {
-          opts.onAnswer?.(q.n, verdict.answer);
+          opts.onAnswer?.(q.n, verdict.answer, verdict);
           recordVerdictPhase(q, verdict);
           return { kind: 'reply', speak: conciseDirectReply(lesson, q, verdict, hasNextAfter(q.n)) };
         }

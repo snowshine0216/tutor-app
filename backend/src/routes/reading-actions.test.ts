@@ -73,7 +73,7 @@ it.each(['Yes.', 'No.'])('F4 route: help replaces praise before %s, stays at Q1 
   try {
     await s.say('Orange');
     expect(await s.say('before 是什么意思')).toContain('之前');
-    expect(s.rows()).toEqual([expect.objectContaining({ student: '', is_right: 0, fail_count: 1 })]);
+    expect(s.rows()).toEqual([expect.objectContaining({ student: 'orange', is_right: 1, fail_count: 1 })]);
     const before = s.rows();
     await s.say(answer);
     expect(s.moves()).toEqual([]);
@@ -91,5 +91,15 @@ it.each(['Yes.', 'No.'])('F4 route: help replaces praise before %s, stays at Q1 
     expect(await s.say('Yes, next one.')).toContain('Question two.');
     expect(s.moves()).toEqual([2]);
     expect(s.rows()).toEqual(afterRetry);
+  } finally { await s.close(); }
+});
+
+it('G4 delivers a resolution after help and a correct answer, without another wrong receipt', async () => {
+  const s = await setup();
+  try {
+    await s.say('before 是什么意思');
+    await s.say('Orange');
+    expect(s.frames.filter(m => m.type === 'mistakeSaved').map(m => m.status)).toEqual(['help', 'resolved']);
+    expect(s.rows()).toEqual([expect.objectContaining({ student: 'orange', is_right: 1, err: 'help' })]);
   } finally { await s.close(); }
 });

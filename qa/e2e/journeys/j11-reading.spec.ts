@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { consoleErrors, pickPhoto, sheet, step, viewportStep } from './steps';
 import { injectMic, MIC_LAUNCH, sayLine } from './mic';
@@ -87,7 +89,7 @@ test('J11 read a photo without keywords, auto-add mistakes, use auto/video toggl
   await step(page, info, 6, 'notebook', async () => {
     await page.getByRole('tab', { name: '家长' }).click();
     await page.getByRole('tab', { name: '知识库' }).click();
-    const card = page.getByRole('article').filter({ hasText: 'each' });
+    const card = page.getByRole('article').filter({ has: page.getByText('each', { exact: true }) });
     await expect(card).toContainText('还不认识');
     await card.getByRole('button', { name: '已学会' }).click();
     await expect(page.getByRole('status')).toContainText('已保存');
@@ -96,7 +98,7 @@ test('J11 read a photo without keywords, auto-add mistakes, use auto/video toggl
   });
   await step(page, info, 7, 'word-practice', async () => {
     const making = page.waitForRequest(r => r.url().endsWith('/api/practice'));
-    await page.getByRole('article').filter({ hasText: 'each' }).getByRole('button', { name: '生成练习单' }).click();
+    await page.getByRole('article').filter({ has: page.getByText('each', { exact: true }) }).getByRole('button', { name: '生成练习单' }).click();
     expect((await making).postDataJSON()).toMatchObject({ subject: 'english', skill: 'each', focus: 'each' });
     await expect(page.locator('.print-sheet .qcard')).toHaveCount(6);
     await expect(page.locator('.print-sheet')).toContainText('Each child');
@@ -202,7 +204,7 @@ test('J11 B12 photo and direct voice preserve first misses in the dashboard on d
   }
 });
 
-test('J11 manual Read stops live voice chat without reopening, and single-question auto mode reads once without opening mic', async ({ page }, info) => {
+test('J11 manual Read stops live voice chat without reopening, and refreshed single-question Read starts listening once', async ({ page }, info) => {
   const errors = consoleErrors(page);
   await injectMic(page);
   await page.setViewportSize({ width: 820, height: 1180 });
@@ -229,24 +231,23 @@ test('J11 manual Read stops live voice chat without reopening, and single-questi
   await expect(page.getByRole('button', { name: '结束语音', exact: true })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('manual-read-stops-chat.png'), fullPage: true });
 
-  // Single-question auto mode reads once without opening a WebSocket or mic.
+  // Use a real registered lesson and simulate a one-question extraction in the browser.
+  await page.reload();
   let wsOpened = 0;
   page.on('websocket', () => { wsOpened += 1; });
-  await page.route('**/api/read', (route) => route.fulfill({
-    json: {
-      id: 'single-q-auto',
-      subject: 'english',
-      points: [],
-      questions: [{ n: 1, label: '1', sentence: 'Look and complete: sou___', meaning: '补全单词 soup', prompt: '少了哪个字母？', keywords: [], options: [] }],
-    },
-  }));
-  await page.getByRole('button', { name: '重新识别', exact: true }).click();
-  await expect(page.locator('.question-card .original')).toHaveText('Look and complete: sou___');
-  await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
-  await page.waitForTimeout(500);
+  await page.route('**/api/read', async route => {
+    const response = await route.fetch();
+    const lesson = await response.json();
+    await route.fulfill({ response, json: { ...lesson, points: [], questions: lesson.questions.slice(0, 1) } });
+  });
+  await pickPhoto(page, 'sheet-7.png');
+  await expect(page.getByLabel(/自动模式/)).toBeChecked();
+  await expect(page.getByText('第 1 / 1 题')).toBeVisible();
   expect(wsOpened).toBe(0);
-  await expect(page.getByRole('button', { name: '结束语音', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '语音追问', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
+  await expect(page.getByText('我在听，你说吧。')).toBeVisible();
+  expect(wsOpened).toBe(1);
+  await page.getByRole('button', { name: '结束语音', exact: true }).click();
   await page.unroute('**/api/read');
   expect(errors).toEqual([]);
 });
@@ -454,9 +455,11 @@ test('J11 F3: spoken right answer then Yes advances through real readingKit with
 test('J11 save receipt appears beside controls and failed review save never implies success', async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto('/read');
-  await pickPhoto(page, 'sheet-7.png');
-  await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
-  await page.getByLabel('继续提问').fill('each 是什么意思？');
+  // Use a fresh question. Asking about a previously reviewed item does not create another receipt.
+  await page.locator('input[type=file]:not([capture])').setInputFiles(
+    fileURLToPath(new URL('../../evals/grading/synthetic/s19-english-fills.png', import.meta.url)));
+  await expect(page.locator('.question-card .original')).toContainText('Can I have some water');
+  await page.getByLabel('继续提问').fill('water 是什么意思？');
   await page.getByRole('button', { name: '提问', exact: true }).click();
   await expect(page.locator('.follow-up').getByRole('status')).toContainText(/已(?:自动记入|同步到)错题本/);
   await expect(page.locator('.study-later').getByRole('status')).toContainText('已自动加入学习情况');
@@ -530,16 +533,16 @@ test('J11 F4 help replaces next invitation and retry keeps current question on d
       await turn(page, 'thirteen.wav', /before.*之前/);
     });
     const afterHelp = await attempts(page);
-    const prior = before.find(row => row.question === FRUIT && !row.right);
-    const saved = afterHelp.find(row => row.question === FRUIT && !row.right);
-    expect(saved).toMatchObject({ student: prior?.student ?? '', right: false, failCount: (prior?.failCount ?? 0) + 1 });
+    const wrong = (rows: typeof before) => rows.filter(row => row.question === FRUIT && !row.right);
+    expect(wrong(afterHelp)).toEqual(wrong(before));
+    await expect(page.locator('.read-along')).not.toContainText('错题本');
     await viewportStep(page, info, 2, 'yes-retries-current', async () => {
       await turn(page, 'thirteen.wav', /try|试|answer/i);
       expect(await attempts(page)).toEqual(afterHelp);
     });
     await turn(page, 'thirteen.wav', /Great job/);
     const afterAnswer = await attempts(page);
-    expect(afterAnswer.find(row => row.id === saved?.id)?.failCount).toBe(saved?.failCount);
+    expect(afterAnswer).toEqual(afterHelp);
     await viewportStep(page, info, 3, 'new-completion-can-advance', async () => {
       await turn(page, 'thirteen.wav', /Question (?:5|five)/, NEXT);
       expect(await attempts(page)).toEqual(afterAnswer);
@@ -547,4 +550,91 @@ test('J11 F4 help replaces next invitation and retry keeps current question on d
     await page.getByRole('button', { name: '结束语音', exact: true }).click();
   }
   expect(errors).toEqual([]);
+});
+
+test('J11 reload then read both numbered passages and start one conversation', async ({ page }, info) => {
+  const pair = JSON.parse(readFileSync(new URL('../../evals/grading/synthetic/s21-two-passages.truth.json', import.meta.url), 'utf8'));
+  const errors = consoleErrors(page);
+  await injectMic(page);
+  await page.goto('/read');
+  await page.evaluate(() => localStorage.setItem('tutor.read.autoVoice', '1'));
+  let sockets = 0;
+  page.on('websocket', () => { sockets++; });
+  for (const [index, width] of [1280, 390].entries()) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.reload();
+    if (index) await page.getByLabel('想看哪一题？').fill('20');
+    await page.locator('input[type=file]:not([capture])').setInputFiles(
+      fileURLToPath(new URL('../../evals/grading/synthetic/s21-two-passages.png', import.meta.url)));
+    const card = page.locator('.question-card .original');
+    await expect(card).toHaveText(pair.items[index].question);
+    expect(sockets).toBe(index);
+    await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
+    await expect(page.getByText('我在听，你说吧。')).toBeVisible();
+    expect(sockets).toBe(index + 1);
+    await page.getByRole('button', { name: '下一题', exact: true }).click();
+    await expect(card).toHaveText(pair.items[1 - index].question);
+    await page.screenshot({ path: info.outputPath('pair-' + width + '.png'), fullPage: true });
+    await page.getByRole('button', { name: '结束语音', exact: true }).click();
+  }
+  expect(errors).toEqual([]);
+});
+
+test('J11 accepts five contextual replies and clears a help receipt without a new miss', async ({ page }) => {
+  const errors = consoleErrors(page);
+  await page.goto('/read');
+  const wrong = async () => (await attempts(page)).filter(a => !a.right);
+  const before = await wrong();
+  await page.locator('input[type=file]:not([capture])').setInputFiles(
+    fileURLToPath(new URL('../../evals/grading/synthetic/s22-context.png', import.meta.url)));
+  const ask = async (text: string) => {
+    const input = page.getByLabel('继续提问');
+    await input.fill(text);
+    await input.press('Enter');
+    await expect(input).toHaveValue('');
+  };
+  const answers = ['Kind.', 'Sure, here you are, 对吗？', 'He likes chicken dumplings and corn.', 'I have ten fingers.', 'Bandage.'];
+  for (const [index, text] of answers.entries()) {
+    if (index) await page.getByRole('button', { name: '下一题', exact: true }).click();
+    await expect(page.locator('.question-card')).toContainText('第 ' + (index + 1) + ' / 5');
+    if (index === 4) {
+      await ask('什么意思呀？');
+      await expect(page.locator('.alert-info')).toContainText('错题本');
+    }
+    await ask(text);
+    await expect(page.locator('.follow-up [aria-live] > div').last()).toContainText('Great job');
+    await expect(page.locator('.read-along')).not.toContainText('错题本');
+    expect(await wrong()).toEqual(before);
+  }
+  await page.reload();
+  expect(await wrong()).toEqual(before);
+  expect(errors).toEqual([]);
+});
+
+test('J11 auto mic denial gives a retry and an off setting survives reload', async ({ page }) => {
+  await injectMic(page);
+  await page.goto('/read');
+  await pickPhoto(page, 'sheet-7.png');
+  const auto = page.getByLabel(/自动模式/);
+  await auto.check();
+  await page.evaluate(`(() => {
+    const open = navigator.mediaDevices.getUserMedia;
+    navigator.mediaDevices.getUserMedia = async () => {
+      navigator.mediaDevices.getUserMedia = open;
+      throw new DOMException('denied', 'NotAllowedError');
+    };
+  })();`);
+  const read = page.getByRole('button', { name: '读题目和选项', exact: true });
+  await read.click();
+  await expect(page.getByRole('alert')).toContainText('需要允许使用麦克风');
+  await page.getByRole('button', { name: '语音追问', exact: true }).click();
+  await expect(page.getByText('我在听，你说吧。')).toBeVisible();
+  await page.getByRole('button', { name: '结束语音', exact: true }).click();
+  await auto.uncheck();
+  await page.reload();
+  await pickPhoto(page, 'sheet-7.png');
+  await expect(auto).not.toBeChecked();
+  await read.click();
+  await expect(read).toBeEnabled();
+  expect(await page.evaluate('window.__qaMic?.lastTracks.length')).toBe(0);
 });

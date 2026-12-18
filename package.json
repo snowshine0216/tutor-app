@@ -1,7 +1,7 @@
 {
   "name": "tutor-app",
   "private": true,
-  "version": "0.6.11",
+  "version": "0.6.12",
   "type": "module",
   "workspaces": [
     "shared",
@@ -41,7 +41,8 @@
     "eval:labels": "npm run eval:labels -w @tutor/qa --",
     "eval:judge": "npm run eval:judge -w @tutor/qa --",
     "review:codex": "npm run -s review:codex -w @tutor/qa --",
-    "mutate": "stryker run shared/stryker.config.json && stryker run backend/stryker.config.json && stryker run qa/stryker.config.json"
+    "mutate:reading": "node qa/reading-mutants.mjs",
+    "mutate": "npm run -s mutate:reading && stryker run shared/stryker.config.json && stryker run backend/stryker.config.json && stryker run qa/stryker.config.json"
   },
   "devDependencies": {
     "@stryker-mutator/core": "^10.1.1",

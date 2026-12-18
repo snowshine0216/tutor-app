@@ -77,7 +77,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     if (m.type === 'warning' && m.message) setNotice(m.message);
     if (m.type === 'mistakeSaved' && m.saved && typeof m.n === 'number') {
       hooksRef.current.onMistakeSaved?.({
-        saved: true, updated: Boolean(m.updated), failCount: m.failCount ?? 1, n: m.n, question: m.question ?? '',
+        saved: true, status: m.status, updated: Boolean(m.updated), failCount: m.failCount ?? 1, n: m.n, question: m.question ?? '',
       });
     }
     if (m.type === 'show' && m.view === 'nextQuestion' && typeof m.n === 'number') {

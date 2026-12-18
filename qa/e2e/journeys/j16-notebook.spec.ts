@@ -121,12 +121,15 @@ test('J16 backfill, link and combine topics across pages into a worksheet', asyn
 
 test('J16 English custom-prompt worksheet has zero Chinese, no question subtitles, and diverse open-ended + choice questions', async ({ page }, info) => {
   const errors = consoleErrors(page);
-  const foodTopic = 'Food – orange, bread, salad, dumplings';
+  const foodTopic = 'Food – orange, bread, salad, dumplings, peaches';
   const toysTopic = 'My toys – robot, car, plane, doll';
   const customReq = '1. no more Chinese in the worksheet 2. Diversify the questions, to include 1) filling blanks - with or without options provided 2) dialogue - without or without options provided 3) Reading 4) spelling';
   for (const [topic, note, pitfalls] of [
     [foodTopic, 'I like bread and salad. 我喜欢吃面包。', 'dumplings 拼写'],
     [toysTopic, 'This is a red car. My favorite toy is a robot.', 'car 和 cat 区别'],
+    ['people – polite, kind', 'What is Tom like?', ''],
+    ['My body – fingers, shoulders', 'I have ten fingers.', ''],
+    ['Unselected – telescope', 'Look at the stars.', ''],
   ]) {
     const res = await page.request.post('/api/knowledge', { data: { subject: 'english', state: 'learned', learnedOn: '2026-12-16', topic, note, pitfalls } });
     expect(res.ok()).toBeTruthy();
@@ -137,6 +140,10 @@ test('J16 English custom-prompt worksheet has zero Chinese, no question subtitle
     await page.getByRole('article').filter({ hasText: foodTopic }).getByRole('checkbox').check();
     await page.getByLabel('搜索知识点').fill('My toys – robot');
     await page.getByRole('article').filter({ hasText: toysTopic }).getByRole('checkbox').check();
+    for (const topic of ['people – polite', 'My body – fingers']) {
+      await page.getByLabel('搜索知识点').fill(topic);
+      await page.getByRole('article').filter({ hasText: topic }).getByRole('checkbox').check();
+    }
     await page.getByRole('button', { name: '设置练习单', exact: true }).click();
     const panel = page.getByRole('region', { name: '生成练习单设置' });
     await panel.getByLabel('题目数量').fill('8');
@@ -160,11 +167,26 @@ test('J16 English custom-prompt worksheet has zero Chinese, no question subtitle
       expect(qt).not.toContain(toysTopic);
       expect(qt).not.toMatch(/[\u4e00-\u9fff]/);
     }
+    const assertKeyPoints = (body: string) => {
+      for (const word of ['peaches', 'plane', 'polite', 'shoulders']) expect(body).toContain(word);
+      expect(body).not.toMatch(/bread|salad|dumplings|robot|telescope|\bcar\b/i);
+    };
+    const firstSection = page.locator('.worksheet-intro article').first();
+    await expect(firstSection.locator('h3')).toHaveText('Key Points');
+    assertKeyPoints(await firstSection.innerText());
+    const regenerated = page.waitForResponse(r => r.url().endsWith('/api/practice'));
+    await page.getByRole('button', { name: '再来一组' }).click();
+    expect((await regenerated).ok()).toBeTruthy();
+    await expect(firstSection.locator('h3')).toHaveText('Key Points');
+    assertKeyPoints(await firstSection.innerText());
     const pdf = info.outputPath('english-diverse.pdf');
     await page.pdf({ path: pdf, format: 'A4', preferCSSPageSize: true, printBackground: true });
     const printed = execFileSync('pdftotext', [pdf, '-'], { encoding: 'utf8' });
     expect(printed).not.toMatch(/[\u4e00-\u9fff]/);
     expect(printed).toContain('Meow Tutor Worksheet');
+    const points = printed.match(/Key Points([\s\S]*?)Study Tips/);
+    expect(points).not.toBeNull();
+    assertKeyPoints(points![1]);
     expect(printed).toContain('Answer Key');
     await info.attach('english-diverse.pdf', { path: pdf, contentType: 'application/pdf' });
   });
