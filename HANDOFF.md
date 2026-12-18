@@ -1,14 +1,21 @@
-# 拍照读题 · Open items
+# 拍照读题 · Open issues
 
-All deterministic findings **F1–F9** and the review counterexamples from [photo-reading-verification-f26840d.md](docs/qa/photo-reading-verification-f26840d.md) have been repaired on `fix/photo-reading-turns` with failing-first regression coverage bound to `R123`–`R136`.
+**Changes required before merge** · `fix/photo-reading-turns` · reviewed application `190256f`
 
-## Remaining UNPROVEN items (require device or owner approval)
+Start with [the offline reproduction](docs/qa/photo-reading-verification-190256f.md#offline-reproduction), then follow the [repair order and test commands](tasks/handoff-photo-reading-turns.md). The full suite passed but missed the following failures.
 
-| Area | Status | What is needed |
+| Priority | ID | Remaining problem |
 |---|---|---|
-| iPad Safari talking-mode volume & `audioSession` | **UNPROVEN** | Measure identical speech on the affected iPad in Safari with mic off, on, and stopped (check audible loudness, clipping, interruption, and `audioSession` restoration). |
-| iPad Safari camera/library photo picker | **UNPROVEN** | Verify `capture="environment"` vs photo library, same-file re-selection, and tab hide/resume on the physical iPad. |
-| Live paid vision / realtime voice | **UNPROVEN** | Owner-approved live spend for `s19-english-fills.png` vision recognition and live Doubao Seeduplex realtime turns. |
-| Hosted CI / formal signed grade / merge | **UNPROVEN** | Push, hosted `verify-tutor` / `grade-tutor`, owner review, and family-server deployment wait for owner authorization. |
+| P1 | F3 | After Orange, “Yes, please” creates a false mistake and “Yes, next one” stalls. “Repeat please” can also be graded and reveal the answer. |
+| P1 | F4 | After praise and a meaning request, Yes to trying the current question can skip to the next one. |
+| P1 | F1 | “Yes, ____” still drops the two-word key “I do” and gives no verdict for “Yes, I do.” |
+| P1 | F2 | Incomplete answers can receive full credit. Contradictory keys can mark a correct answer wrong without confirmation. |
+| P2 | F8 | A completed final text response can still ask “Do you understand?” or invite another question. |
+| QA | Eval coverage | Duplicate 1 → 2 moves can hide a missing 4 → 5. Add separate checks for every required move, actual audio starts and saved attempts. |
 
-See [repair order and test commands](tasks/handoff-photo-reading-turns.md) and [checklist](tasks/todo-photo-reading-turns.md).
+## Still unverified
+
+- On the affected iPad, check Safari talk volume, clipping, audio session restoration, camera/library selection, same-file retry and tab hide/resume.
+- Live vision and realtime voice need an approved budget. Hosted CI, signed grading, merge and deployment remain unverified.
+
+See the [verification report](docs/qa/photo-reading-verification-190256f.md) for evidence and acceptance criteria.

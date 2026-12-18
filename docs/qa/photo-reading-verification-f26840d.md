@@ -1,4 +1,6 @@
-# 拍照读题 verification report
+# 拍照读题 verification report · historical revision f26840d
+
+**Superseded by the [190256f verification report](photo-reading-verification-190256f.md).** Use the newer report for open issues, reproduction steps and current evidence. The observations below apply only to the earlier revision.
 
 **Changes required before merge** · 18 December 2026 · [Agent handoff](../../tasks/handoff-photo-reading-turns.md)
 
