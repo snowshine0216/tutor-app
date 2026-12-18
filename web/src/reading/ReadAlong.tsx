@@ -198,7 +198,7 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
           {next >= 0 && <button className="btn pri" disabled={tutor.speech.state === 'loading' || chat.activity === 'thinking'} onClick={() => go(next)}>下一题</button>}
         </div>
       </div>
-      <FollowUp id={lesson.id} n={current.n} chat={chat} onMistake={handleMistakeSaved} savedMistake={currentMistake} />
+      <FollowUp id={lesson.id} n={current.n} order={orderedNs} chat={chat} onMistake={handleMistakeSaved} savedMistake={currentMistake} />
       <div className="study-later">
         <strong>想再练一练吗？</strong>
         <p className="note">答错或没听懂的题会自动记入「学习情况」并刷新错题次数。生词保存在「知识库」。</p>

@@ -229,4 +229,34 @@ describe('constrained English fill-in parsing and public stripping', () => {
     expect(neg).not.toContain('代码已经核对');
     expect(neg).toMatch(/先确认/);
   });
+
+  it('F8: accepts a final completion statement without a question mark on the last question (including rotated order) and ends single-question math without inviting a next question', async () => {
+    const two = { id: 'two', ...parseLesson(JSON.stringify({
+      subject: 'english',
+      questions: [
+        q(1, { answer: 'grandfather' }),
+        q(2, { sentence: 'Which one is a pet?', options: ['cat', 'apple'], answer: 'cat' }),
+      ],
+    })) };
+    const provider = fakeProvider(['{"reply":"Great job! You finished all the questions!"}']);
+    const deps = { provider, effort: 'off' as const, now: () => new Date(), record: () => undefined };
+    const res = await askLesson(deps, { lesson: two, turns: [] }, 'cat', '', 2);
+    expect(res.reply).toBe('Great job! You finished all the questions!');
+    expect(provider.calls).toHaveLength(1);
+
+    // Rotated order [2, 1]: Q1 is last, so it also accepts a final statement without '?'
+    const rotProvider = fakeProvider(['{"reply":"Well done! All finished!"}']);
+    const rotRes = await askLesson({ ...deps, provider: rotProvider }, { lesson: two, turns: [] }, 'grandfather', '', 1, [2, 1]);
+    expect(rotRes.reply).toBe('Well done! All finished!');
+    expect(rotProvider.calls).toHaveLength(1);
+
+    // Single-question math right answer must NOT invite another question
+    const singleMath = { id: 'm1', ...parseLesson(JSON.stringify({
+      subject: 'math',
+      questions: [{ sentence: '8 + 5 = ___', options: [], meaning: '八加五', prompt: '等于几？', answer: '13', check: { kind: 'arith', expr: '8+5' } }],
+    })) };
+    const mathRes = await askLesson(deps, { lesson: singleMath, turns: [] }, '13', '', 1);
+    expect(mathRes.reply).toContain('答对');
+    expect(mathRes.reply).not.toMatch(/下一题/);
+  });
 });

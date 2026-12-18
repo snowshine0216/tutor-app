@@ -2,7 +2,7 @@
 // One pure answer checker, one question order, and one turn state machine govern speech, tools and navigation.
 import { mathVoice } from '../../brain/math-reading';
 import { z } from 'zod';
-import { answerIn, assessReadingAnswer, extractMeaningWord, judgeReading, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
+import { answerIn, assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, judgeReading, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
 import { questionAt, verdictRule, type KeyedLesson, type KeyedQuestion } from '../../brain/reading';
 import { needsHelp } from '../../brain/reading-intent';
@@ -160,6 +160,11 @@ const confirmPrompt = (subject: Subject, candidate: string): string =>
 const GENERAL_MEANING = /什么意思|啥意思|意思呀|这题(?:是?什么|的)意思|what does (?:it|this|the question) mean/i;
 
 const meaningGuide = (lesson: KeyedLesson, q: KeyedQuestion, text: string): string | undefined => {
+  const pronounce = extractPronounceWord(text);
+  if (pronounce) {
+    const spelled = pronounce.replace(/[^a-zA-Z]/g, '').split('').join('-');
+    return `慢慢跟我读：${pronounce}，${spelled}，${pronounce}。你跟着读一遍好吗？`;
+  }
   const word = extractMeaningWord(text);
   if (word) {
     const low = word.toLowerCase();
@@ -228,6 +233,13 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       return { checked: false, stale: true, n: activeFocus, next: '孩子已经切到新的一题了，请只讲当前屏幕上这一题。' };
     }
     const q = questionAt(lesson, a.n ?? activeFocus);
+    const isExactOption = q.options.length > 0 && q.options.some((o) => o.trim().toLowerCase() === a.answer.trim().toLowerCase());
+    if (!isExactOption && (isHelpQuestion(a.answer) || needsHelp(a.answer) || Boolean(extractMeaningWord(a.answer) || extractPronounceWord(a.answer)))) {
+      return {
+        checked: false, not_an_answer: true, n: q.n,
+        next: '她在提问，不是在作答。不要判对错，也不要泄露答案，先回答她的问题再请她试着作答。',
+      };
+    }
     const assessment = assessReadingAnswer(q, a.answer);
     if (assessment.kind === 'confirm') {
       setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate });
@@ -426,13 +438,14 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       return { kind: 'reply', speak: english ? 'That was the last question!' : '这已经是最后一题啦！' };
     }
 
-    // 6. Help / meaning / math translation guide before grading.
+    // 6. Help / pronunciation / meaning / math translation guide before grading.
+    const isHelp = needsHelp(trimmed) || Boolean(extractMeaningWord(trimmed) || extractPronounceWord(trimmed));
     const guided = guideFor(trimmed, q.n);
     if (guided) {
-      if (needsHelp(trimmed) || extractMeaningWord(trimmed)) opts.onHelp?.(q.n, trimmed);
+      if (isHelp) opts.onHelp?.(q.n, trimmed);
       return { kind: 'reply', speak: guided };
     }
-    if (needsHelp(trimmed) || extractMeaningWord(trimmed)) {
+    if (isHelp) {
       opts.onHelp?.(q.n, trimmed);
       return { kind: 'continue' };
     }

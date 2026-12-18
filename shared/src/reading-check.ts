@@ -83,15 +83,23 @@ const wordBoundaryHas = (haystack: string, needle: string): boolean => {
 
 /** Explicit English word whose meaning she is asking for ("before 是什么意思", "what does before mean?"). */
 export const extractMeaningWord = (said: string): string | null => {
-  const zh = said.match(/\b([a-zA-Z][a-zA-Z'-]{1,48})\s*(?:这个词)?(?:是?什么意思|啥意思|的意思|意思呀|怎么读|怎么念)/);
+  const zh = said.match(/\b([a-zA-Z][a-zA-Z'-]{1,48})\s*(?:这个词)?(?:是?什么意思|啥意思|的意思|意思呀)/);
   if (zh?.[1]) return zh[1];
   const en = said.match(/what does\s+["'“‘]?([a-zA-Z][a-zA-Z'-]{1,48})["'”’]?\s+mean/i)
     ?? said.match(/meaning of\s+["'“‘]?([a-zA-Z][a-zA-Z'-]{1,48})["'”’]?/i);
   return en?.[1] ?? null;
 };
 
+/** Explicit English word whose pronunciation she is asking for ("before 怎么读", "how do you pronounce before?"). */
+export const extractPronounceWord = (said: string): string | null => {
+  const zh = said.match(/\b([a-zA-Z][a-zA-Z'-]{1,48})\s*(?:这个词)?(?:怎么读|怎么念|读什么|念什么)/);
+  if (zh?.[1]) return zh[1];
+  const en = said.match(/(?:how (?:do you|to) (?:read|pronounce|say)|pronounce)\s+["'“‘]?([a-zA-Z][a-zA-Z'-]{1,48})["'”’]?/i);
+  return en?.[1] ?? null;
+};
+
 const isGeneralHelp = (said: string): boolean =>
-  Boolean(extractMeaningWord(said))
+  Boolean(extractMeaningWord(said) || extractPronounceWord(said))
   || /什么意思|啥意思|意思呀|的意思|不(?:太)?懂|没懂|没明白|听不明白|看不明白|没听懂|没看懂|不明白|不会|不知道|翻译|解释|讲的是什么|怎么(?:做|读|念|写|拼|算)|what.*mean|translate|don['’]?t (?:understand|know|get)|do not understand|confused|can['’]?t understand/i.test(said);
 
 const extractMasks = (sentence: string): { masks: string[]; remainder: string } => {

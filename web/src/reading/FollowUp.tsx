@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { extractMeaningWord, type Turn } from '@tutor/shared';
+import { extractMeaningWord, extractPronounceWord, type Turn } from '@tutor/shared';
 import { askReading, ApiError, type ReadingMistake } from '../api';
 import type { useVoiceChat } from '../talk/useVoiceChat';
 import { VoiceBar } from './VoiceBar';
@@ -8,13 +8,13 @@ import { Remember } from './Remember';
 import { ReadButton } from './ReadButton';
 
 const SaveWord = ({ text }: { text: string }) => {
-  const word = extractMeaningWord(text);
+  const word = extractMeaningWord(text) ?? extractPronounceWord(text);
   return word ? <Remember entry={{ subject: 'english', topic: word, note: '', state: 'unknown' }} /> : null;
 };
 
 // D70: the voice chat belongs to ReadAlong, so 下一题 can hand the next question to the voice tutor.
-export const FollowUp = ({ id, n, chat, onMistake, savedMistake }: {
-  id: string; n?: number; chat: ReturnType<typeof useVoiceChat>; onMistake?: (m: ReadingMistake) => void; savedMistake?: ReadingMistake | null;
+export const FollowUp = ({ id, n, order, chat, onMistake, savedMistake }: {
+  id: string; n?: number; order?: readonly number[]; chat: ReturnType<typeof useVoiceChat>; onMistake?: (m: ReadingMistake) => void; savedMistake?: ReadingMistake | null;
 }) => {
   const tutor = useTutor();
   const [question, type] = useState('');
@@ -27,7 +27,7 @@ export const FollowUp = ({ id, n, chat, onMistake, savedMistake }: {
     submitting.current = true;
     wait(true); fail('');
     try {
-      const { reply, mistake } = await askReading(id, question, n);
+      const { reply, mistake } = await askReading(id, question, n, order);
       if (mistake) onMistake?.(mistake);
       append(h => [...h.slice(-5), { question, reply }]);
       type('');

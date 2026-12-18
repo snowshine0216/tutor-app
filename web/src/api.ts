@@ -164,7 +164,8 @@ export const readPhoto = async (photo: import('./photo').Photo, focus: string, s
     });
   } finally { clear(); }
 };
-export const askReading = (id: string, question: string, n?: number) => post<{ reply: string; mistake?: ReadingMistake }>('/api/read/ask', { id, question, n }); // n: the question on screen (D69)
+export const askReading = (id: string, question: string, n?: number, order?: readonly number[]) =>
+  post<{ reply: string; mistake?: ReadingMistake }>('/api/read/ask', { id, question, n, ...(order && order.length > 1 ? { order } : {}) }); // n: the question on screen (D69)
 
 export type SavedPrompt = { id: string; name: string; prompt: string; subject: SheetSubject | ''; updated: number };
 export const getSavedPrompts = () => call<{ prompts: SavedPrompt[] }>('/api/prompts');

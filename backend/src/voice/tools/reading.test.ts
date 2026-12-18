@@ -189,4 +189,30 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     expect(skip?.nextN).toBe(3);
     expect(skipSaved).toEqual([]);
   });
+
+  it('F9: routes pronunciation ("before 怎么读") separately from definition and refuses to grade or leak keys when check_answer receives a help question', async () => {
+    const l: KeyedLesson = { id: 'f9', ...parseLesson(JSON.stringify({
+      subject: 'english',
+      questions: [
+        { label: '1', kind: 'choose', sentence: 'Lucy washes hands before dinner. Which one is a pet?', options: ['cat', 'apple'], meaning: '哪一个是宠物？', prompt: '选哪个？', answer: 'cat' },
+      ],
+    })) };
+    const saved: Array<[number, string]> = [];
+    const kit = readingKit(l, { onAnswer: (n, a) => saved.push([n, a]) });
+
+    // Pronunciation must give reading/spelling guidance, NOT the definition "在……之前"
+    const pron = kit.guide?.('before 怎么读', 1);
+    expect(pron).toBeDefined();
+    expect(pron).toContain('before');
+    expect(pron).toMatch(/读|b-e-f-o-r-e/i);
+    expect(pron).not.toContain('之前');
+
+    // Calling check_answer with a help question must NOT grade it wrong or disclose correct_answer
+    const [toolRes] = await kit.run([{ callId: 'h1', name: 'check_answer', args: { n: 1, answer: 'what does cat mean?' } }]);
+    const out = toolRes.output as Record<string, unknown>;
+    expect(out).toMatchObject({ checked: false, not_an_answer: true });
+    expect(out).not.toHaveProperty('correct_answer');
+    expect(out).not.toHaveProperty('right');
+    expect(saved).toEqual([]);
+  });
 });

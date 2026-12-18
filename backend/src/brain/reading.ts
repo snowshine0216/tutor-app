@@ -1,4 +1,4 @@
-import { assessReadingAnswer, buildEnglishFillSpec, extractMeaningWord, optionIndex, plausible, SUBJECTS, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type ReadingVerdict, type Subject, type Turn } from '@tutor/shared';
+import { assessReadingAnswer, buildEnglishFillSpec, extractMeaningWord, extractPronounceWord, optionIndex, plausible, SUBJECTS, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type ReadingVerdict, type Subject, type Turn } from '@tutor/shared';
 import { mathHint, mathSubject } from './math-reading';
 import { asksMethod, needsHelp } from './reading-intent';
 import { z } from 'zod';
@@ -151,11 +151,14 @@ const optionRow = (question: string, options: readonly string[]) => {
   return { reply: option ? `${option}。你想先读哪个词？` : '我没看到这个选项，可以告诉我它的字母吗？' };
 };
 
-export const askLesson = async (d: BrainDeps, context: Conversation, question: string, knowledge: string, n?: number) => {
+export const askLesson = async (d: BrainDeps, context: Conversation, question: string, knowledge: string, n?: number, order?: readonly number[]) => {
   const current = questionAt(context.lesson, n);
   const { options } = current;
   const read = optionRow(question, options);
   if (read) return read;
+  const seq = order && order.length ? order : context.lesson.questions.map((q) => q.n);
+  const seqIdx = seq.indexOf(current.n);
+  const hasNext = seqIdx >= 0 && seqIdx < seq.length - 1;
   const math = context.lesson.subject === 'math';
   const method = math && asksMethod(question);
   if (method && /[a-z]{2,}/i.test(current.sentence)) {
@@ -166,26 +169,38 @@ export const askLesson = async (d: BrainDeps, context: Conversation, question: s
   const assessment = math && needsHelp(question) ? { kind: 'none' as const } : assessReadingAnswer(current, question);
   const verdict = assessment.kind === 'verdict' ? assessment.verdict : null; // D69: code decides, never the model
   if (math && !method && !verdict) return { reply: current.meaning };
-  if (math && verdict) return { reply: verdict.right ? '答对啦！要做下一题吗？' : '这次还不对，再试一次好吗？' };
+  if (math && verdict) {
+    return {
+      reply: verdict.right
+        ? (hasNext ? '答对啦！要做下一题吗？' : '答对啦！这页的题都做完啦！')
+        : '这次还不对，再试一次好吗？',
+    };
+  }
   const english = context.lesson.subject === 'english';
-  const word = extractMeaningWord(question);
-  const source = word && options.find(s => s.toLowerCase().split(/[^a-z'-]+/).includes(word.toLowerCase()));
+  const pronounce = extractPronounceWord(question);
+  const word = pronounce ? null : extractMeaningWord(question);
+  const targetWord = pronounce ?? word;
+  const source = targetWord && options.find(s => s.toLowerCase().split(/[^a-z'-]+/).includes(targetWord.toLowerCase()));
   const material = source ? { source, turns: context.turns } : { lesson: publicLesson(context.lesson), turns: context.turns, n: current.n };
   const askedInChinese = /[\u4e00-\u9fff]/.test(question);
-  const hasNext = context.lesson.questions.length > 1 && context.lesson.questions[context.lesson.questions.length - 1]?.n !== current.n;
   const task = verdict
     ? `她给出了第 ${current.label ?? current.n} 题的答案，代码已经核对过：${JSON.stringify(verdict)}。对错以 right 为准，不要改判。${verdictRule(verdict, options, english, hasNext)}`
     : assessment.kind === 'confirm'
       ? `孩子的话（“${assessment.candidate}”）有犹豫、否定或听不太清。先确认她想填的答案是什么，不要直接判错或说答案，只用一句简短的话问清楚就停。`
+    : pronounce
+      ? `她在问英文单词 “${pronounce}” 怎么读。慢慢带她读并拆音拼读（如 ${pronounce.split('').join('-')}），不要当成释义题，也不要泄露本题答案，最后请她跟着读一遍。${HELP}`
     : word
       ? `她在问英文单词 “${word}” 的意思。第一句先直接结合当前题目上下文解释 “${word}” 在这里的意思${askedInChinese ? '（用简单中文，例如 “before 在这里是‘在……之前’。”）' : ''}，不要跳过这个词，也不要泄露本题答案；再请她试着作答。${HELP}${english ? ENGLISH : ''}`
     : method ? '只给下一步的一个小提示，结合她已经尝试的步骤，问一个问题就停。不要列出完整算式、后续步骤或答案。'
     : `${HELP}${english ? ENGLISH : ''}`;
   const max = verdict ? 200 : 160;
-  const allowStatement = Boolean(verdict?.right && context.lesson.questions.length === 1);
+  const allowStatement = Boolean(verdict?.right && !hasNext);
+  const endingHint = allowStatement
+    ? '最多两句短句：具体夸她完成本题和本页，不要再问下一题，以句号或感叹号结尾'
+    : '最多两句短句：先讲一个小点，再问她懂了吗或一个小问题，以问号结尾';
   const prompt = `读题追问。${verdict ? RULES_CHECKED : rules} ${knowledge}
 ${task}
 ${JSON.stringify({ ...material, question })}
-只返回 JSON {"reply":"最多两句短句：先讲一个小点，再问她懂了吗或一个小问题，以问号结尾，最多${max}字"}`;
+只返回 JSON {"reply":"${endingHint}，最多${max}字"}`;
   return callAndParse(quick(d), { prompt }, raw => z.object({ reply: line(max).regex(allowStatement ? /[?？!！。.]$/ : /[?？]/) }).parse(extractJson(raw)), { purpose: 'read-followup', ref: context.lesson.id });
 };
