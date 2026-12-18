@@ -159,4 +159,55 @@ describe('constrained English fill-in evidence and checking', () => {
     expect(assessReadingAnswer(soup, 'bee')).toMatchObject({ kind: 'confirm', reason: 'uncertain' });
     expect(assessReadingAnswer(soup, 'before 是什么意思，是 orange 吗')).toEqual({ kind: 'none' });
   });
+
+  it('F1: resolves spaced spelling masks (s o u ____, o r a n _ e, s a l _ _, m _ a t) with a context blank and sensory/taste dialogue fills', () => {
+    const spacedSoup = mkFill('Write the missing letter. s o u ____ . Have some more ____, please.', 'p');
+    const spacedSoupFull = mkFill('Write the missing letter. s o u ____ . Have some more ____, please.', 'soup');
+    const spacedOrange = mkFill('Complete: o r a n _ e', 'g');
+    const spacedSalad = mkFill('Complete: s a l _ _', 'salad');
+    const spacedMeat = mkFill('Complete: m _ a t', 'e');
+    const taste = mkFill('A: What do you taste with? B: I taste with my ___.', 'tongue');
+
+    for (const q of [spacedSoup, spacedSoupFull]) {
+      expect(q.answerSpec?.kind).toBe('english-fill');
+      expect(assessReadingAnswer(q, 'P 对吗？')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+      expect(assessReadingAnswer(q, 'soup')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+      expect(assessReadingAnswer(q, 'S O U P')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+      expect(assessReadingAnswer(q, 'b 对吗？')).toMatchObject({ kind: 'verdict', verdict: { right: false } });
+    }
+    expect(assessReadingAnswer(spacedOrange, 'g')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+    expect(assessReadingAnswer(spacedOrange, 'orange')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+    expect(assessReadingAnswer(spacedSalad, 'a d')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+    expect(assessReadingAnswer(spacedSalad, 'salad')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+    expect(assessReadingAnswer(spacedMeat, 'e')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+    expect(assessReadingAnswer(spacedMeat, 'meat')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+
+    expect(taste.answerSpec?.kind).toBe('english-fill');
+    expect(assessReadingAnswer(taste, 'tongue')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+    expect(assessReadingAnswer(taste, 'my tongue')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+    expect(assessReadingAnswer(taste, 'nose 对吗')).toMatchObject({ kind: 'verdict', verdict: { right: false } });
+  });
+
+  it('F2: rejects trailing negation ("I do not."), question echoes ("Do you like pears?"), unsupported accepted variants ("bread" for orange), and open name prompts', () => {
+    const doQ = mkFill('Do you like pears? Yes, I ___.', 'do');
+    expect(assessReadingAnswer(doQ, 'I do not.')).toMatchObject({ kind: 'confirm', reason: 'negated' });
+    expect(answerIn(doQ, 'I do not.')).toBeNull();
+    expect(assessReadingAnswer(doQ, 'Do you like pears?')).toEqual({ kind: 'none' });
+    expect(answerIn(doQ, 'Do you like pears?')).toBeNull();
+    expect(assessReadingAnswer(doQ, 'Do you like')).toEqual({ kind: 'none' });
+
+    // Unsupported model-supplied accepted variant ("bread") must be dropped
+    const fruitQ = mkFill('Mia likes oranges. What fruit does Mia like? ____', 'orange', ['bread', 'oranges'], 'Mia likes oranges');
+    expect(fruitQ.answerSpec?.kind).toBe('english-fill');
+    expect(assessReadingAnswer(fruitQ, 'bread')).toMatchObject({ kind: 'verdict', verdict: { right: false } });
+    expect(assessReadingAnswer(fruitQ, 'oranges')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+
+    // Open personal name / age / preference prompts stay unresolved so another valid name is never marked wrong
+    expect(buildEnglishFillSpec({
+      subject: 'english', kind: 'fill', sentence: 'A: What is your name? B: My name is ___.', options: [], answer: 'Tom',
+    })).toEqual({ kind: 'unresolved' });
+    expect(buildEnglishFillSpec({
+      subject: 'english', kind: 'fill', sentence: 'A: How old are you? B: I am ___ years old.', options: [], answer: 'seven',
+    })).toEqual({ kind: 'unresolved' });
+  });
 });
