@@ -220,5 +220,6 @@
   {"id":"R118","ref":"test: backend/src/voice/incident-path.test.ts :: never reports corrupt or conflicting fixture contents as a duplicate","names":["never reports corrupt or conflicting fixture contents as a duplicate"]},
   {"id":"R119","ref":"test: qa/src/grade-files.test.ts :: hashes the tracked verification skill link without following its directory","names":["hashes the tracked verification skill link without following its directory"]},
   {"id":"R120","ref":"test: backend/src/voice/incident-path.test.ts :: redacts raw voice incident input from CLI stderr and emits safe reason codes on failure","names":["redacts raw voice incident input from CLI stderr and emits safe reason codes on failure"]},
-  {"id":"R121","ref":"test: qa/src/grade-context.test.ts :: recomputes exact correction membership and rejects omitted, duplicated or summary-mismatched tests","names":["grade request context recomputes exact correction membership and rejects omitted, duplicated or summary-mismatched tests"]}
+  {"id":"R121","ref":"test: qa/src/grade-context.test.ts :: recomputes exact correction membership and rejects omitted, duplicated or summary-mismatched tests","names":["grade request context recomputes exact correction membership and rejects omitted, duplicated or summary-mismatched tests"]},
+  {"id":"R122","ref":"test: qa/src/architecture.test.ts :: rejects bare Node builtins in shared/web code and catches unused local export lists","names":["rejects bare Node builtins in shared/web code and catches unused local export lists"]}
 ]
