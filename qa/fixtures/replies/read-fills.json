@@ -1,0 +1,58 @@
+{
+  "image": "../../evals/grading/synthetic/s19-english-fills.png",
+  "reply": {
+    "subject": "english",
+    "questions": [
+      {
+        "label": "1",
+        "kind": "fill",
+        "sentence": "A: Can I have some water, please? B: ___",
+        "options": [],
+        "meaning": "请根据题目填空。",
+        "prompt": "你能试试吗？",
+        "answer": "Sure, here you are.",
+        "evidence": "A: Can I have some water, please? B: ___"
+      },
+      {
+        "label": "2",
+        "kind": "fill",
+        "sentence": "A: Do you like apples? B: Yes, I ___.",
+        "options": [],
+        "meaning": "请根据题目填空。",
+        "prompt": "你能试试吗？",
+        "answer": "do",
+        "evidence": "A: Do you like apples? B: Yes, I ___."
+      },
+      {
+        "label": "3",
+        "kind": "fill",
+        "sentence": "Write the missing letter. s o u ____ . Have some more ____, please.",
+        "options": [],
+        "meaning": "请根据题目填空。",
+        "prompt": "你能试试吗？",
+        "answer": "p",
+        "evidence": "Write the missing letter. s o u ____ . Have some more ____, please."
+      },
+      {
+        "label": "4",
+        "kind": "fill",
+        "sentence": "Amy likes oranges very much. What fruit does Amy like? ___",
+        "options": [],
+        "meaning": "请根据题目填空。",
+        "prompt": "你能试试吗？",
+        "answer": "orange",
+        "evidence": "Amy likes oranges very much. What fruit does Amy like? ___"
+      },
+      {
+        "label": "5",
+        "kind": "fill",
+        "sentence": "Lucy washes her hands before dinner. What does Lucy do before dinner? ___",
+        "options": [],
+        "meaning": "请根据题目填空。",
+        "prompt": "你能试试吗？",
+        "answer": "washes her hands",
+        "evidence": "Lucy washes her hands before dinner. What does Lucy do before dinner? ___"
+      }
+    ]
+  }
+}

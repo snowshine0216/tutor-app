@@ -138,3 +138,32 @@ it('B12 reading transcripts arrive without check_answer tool calls', async () =>
   expect(tools).toEqual([]);
   await session.close();
 });
+
+it('J11 action scripts emit only child transcripts so the real reading kit decides navigation and help', async () => {
+  const got: string[] = [];
+  const tools: unknown[] = [];
+  const session = await scriptedVoice().open({ instructions: 'Amy likes oranges very much', voice: 'v', speed: 0,
+    tools: [{ name: 'check_answer', description: '', parameters: {} }] }, {
+    userText: text => got.push(text), toolCalls: calls => tools.push(...calls),
+  });
+  const loud = Buffer.alloc(32000); loud.fill(100);
+  for (let i = 0; i < 5; i++) { session.sendAudio(loud); session.sendAudio(Buffer.alloc(24000)); }
+  expect(got).toEqual(['Orange', 'before 是什么意思', 'Yes.', 'Orange', 'Yes, next one.']);
+  expect(tools).toEqual([]);
+  await session.close();
+});
+
+it('J11 fake voice respects synchronous interruption of its natural response during a controlled answer', async () => {
+  const spoken: string[] = [];
+  let session: Awaited<ReturnType<ReturnType<typeof scriptedVoice>['open']>>;
+  session = await scriptedVoice().open({ instructions: 'Amy likes oranges very much', voice: 'v', speed: 0,
+    tools: [{ name: 'check_answer', description: '', parameters: {} }] }, {
+    userText: () => { session.interrupt(); session.say('Controlled answer.'); },
+    botText: text => spoken.push(text),
+  });
+  const loud = Buffer.alloc(32000); loud.fill(100);
+  session.sendAudio(loud); session.sendAudio(Buffer.alloc(24000));
+  await new Promise(resolve => setTimeout(resolve, 30));
+  expect(spoken).toEqual(['Controlled answer.']);
+  await session.close();
+});

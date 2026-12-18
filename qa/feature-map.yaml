@@ -291,9 +291,10 @@ journeys:
       receipts without faking success on failure, translates English math before hints and uses the reading
       eval for full passages, 6-question printed worksheets, constrained English fills (`s19-english-fills`),
       and <=2-sentence interactive explanations, accepts a typed question, opens voice with the same reading,
-      retries the photo and generates practice from a saved word. Photo text and voice transcripts without a
-      tool call retain the first miss and one repeat count per recognition in the dashboard on desktop and
-      phone.
+      retries the photo and generates practice from a saved word. Polite next confirmations, reread requests
+      and help interruptions preserve the active question and mistake rows with one measured playback start
+      per response on desktop and phone. Photo text and voice transcripts without a tool call retain the first
+      miss and one repeat count per recognition in the dashboard on desktop and phone.
     subFeatures:
       - j11-full-passage
       - j11-worksheet-6q
@@ -308,6 +309,7 @@ journeys:
       - j11-follow-up
       - j11-auto-mode
       - j11-audio-owner
+      - j11-turn-actions
       - j11-english-fills
       - j11-voice-question
       - j11-notebook
@@ -344,6 +346,9 @@ journeys:
         auto mode"
       - "J11 F3: spoken right answer then Yes advances through real readingKit with zero mistakes recorded"
       - J11 save receipt appears beside controls and failed review save never implies success
+      - J11 F3 polite confirmation preserves attempt rows and starts next audio once on desktop and phone
+      - J11 F3 reread before and after answer preserves attempts and starts audio once on desktop and phone
+      - J11 F4 help replaces next invitation and retry keeps current question on desktop and phone
     steps:
       - 1 photo
       - 2 sentence
@@ -356,6 +361,22 @@ journeys:
       - 8 first-answer-390
       - 9 dashboard-1280
       - 9 dashboard-390
+      - 1 answer-orange-1280
+      - 1 answer-orange-390
+      - 2 polite-next-once-1280
+      - 2 polite-next-once-390
+      - 1 repeat-before-answer-1280
+      - 1 repeat-before-answer-390
+      - 2 repeat-after-answer-1280
+      - 2 repeat-after-answer-390
+      - 3 yes-next-one-once-1280
+      - 3 yes-next-one-once-390
+      - 1 help-after-praise-1280
+      - 1 help-after-praise-390
+      - 2 yes-retries-current-1280
+      - 2 yes-retries-current-390
+      - 3 new-completion-can-advance-1280
+      - 3 new-completion-can-advance-390
     acIds:
       - T103.T2
   - id: J12

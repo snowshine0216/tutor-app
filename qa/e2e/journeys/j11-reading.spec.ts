@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import { consoleErrors, pickPhoto, sheet, step, viewportStep } from './steps';
 import { injectMic, MIC_LAUNCH, sayLine } from './mic';
 
+import { FRUIT, NEXT, attempts, open, turn, prepareReadingActions } from './reading-actions';
+
 test.use(MIC_LAUNCH);
 
 test('J11 read a photo without keywords, auto-add mistakes, use auto/video toggles, ask by text or voice, review a saved word', async ({ page }, info) => {
@@ -463,4 +465,84 @@ test('J11 save receipt appears beside controls and failed review save never impl
   await expect(page.locator('.study-later').getByRole('alert')).toContainText('没能记下来');
   await expect(page.locator('.study-later')).not.toContainText('生成练习单');
   await page.unroute('**/api/read/review');
+});
+
+
+test('J11 F3 polite confirmation preserves attempt rows and starts next audio once on desktop and phone', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const errors = consoleErrors(page);
+  await prepareReadingActions(page);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page);
+    const before = await attempts(page);
+    await viewportStep(page, info, 1, 'answer-orange', async () => {
+      await turn(page, 'check.wav', /Great job/);
+      expect(await attempts(page)).toEqual(before);
+    });
+    await viewportStep(page, info, 2, 'polite-next-once', async () => {
+      await turn(page, 'thirteen.wav', /Question (?:5|five)/, NEXT);
+      expect(await attempts(page)).toEqual(before);
+    });
+    await page.getByRole('button', { name: '结束语音', exact: true }).click();
+  }
+  expect(errors).toEqual([]);
+});
+
+test('J11 F3 reread before and after answer preserves attempts and starts audio once on desktop and phone', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const errors = consoleErrors(page);
+  await prepareReadingActions(page);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page);
+    const before = await attempts(page);
+    await viewportStep(page, info, 1, 'repeat-before-answer', async () => {
+      await turn(page, 'thirteen.wav', /Amy likes oranges/);
+      expect(await attempts(page)).toEqual(before);
+    });
+    await turn(page, 'thirteen.wav', /Great job/);
+    await viewportStep(page, info, 2, 'repeat-after-answer', async () => {
+      await turn(page, 'thirteen.wav', /Amy likes oranges/);
+      expect(await attempts(page)).toEqual(before);
+    });
+    await viewportStep(page, info, 3, 'yes-next-one-once', async () => {
+      await turn(page, 'thirteen.wav', /Question (?:5|five)/, NEXT);
+      expect(await attempts(page)).toEqual(before);
+    });
+    await page.getByRole('button', { name: '结束语音', exact: true }).click();
+  }
+  expect(errors).toEqual([]);
+});
+
+test('J11 F4 help replaces next invitation and retry keeps current question on desktop and phone', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const errors = consoleErrors(page);
+  await prepareReadingActions(page);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page);
+    const before = await attempts(page);
+    await turn(page, 'read.wav', /Great job/);
+    await viewportStep(page, info, 1, 'help-after-praise', async () => {
+      await turn(page, 'thirteen.wav', /before.*之前/);
+    });
+    const afterHelp = await attempts(page);
+    const prior = before.find(row => row.question === FRUIT && !row.right);
+    const saved = afterHelp.find(row => row.question === FRUIT && !row.right);
+    expect(saved).toMatchObject({ student: prior?.student ?? '', right: false, failCount: (prior?.failCount ?? 0) + 1 });
+    await viewportStep(page, info, 2, 'yes-retries-current', async () => {
+      await turn(page, 'thirteen.wav', /try|试|answer/i);
+      expect(await attempts(page)).toEqual(afterHelp);
+    });
+    await turn(page, 'thirteen.wav', /Great job/);
+    const afterAnswer = await attempts(page);
+    expect(afterAnswer.find(row => row.id === saved?.id)?.failCount).toBe(saved?.failCount);
+    await viewportStep(page, info, 3, 'new-completion-can-advance', async () => {
+      await turn(page, 'thirteen.wav', /Question (?:5|five)/, NEXT);
+      expect(await attempts(page)).toEqual(afterAnswer);
+    });
+    await page.getByRole('button', { name: '结束语音', exact: true }).click();
+  }
+  expect(errors).toEqual([]);
 });
