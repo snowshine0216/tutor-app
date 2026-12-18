@@ -157,7 +157,12 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     io.current?.socket?.send({ type: 'sheet', reply });
   }, []);
   // D70: the voice tutor reads this line (下一题 while the chat is live), so the page's speech never talks over it.
-  const say = useCallback((text: string) => { setActivity('thinking'); io.current?.socket?.send({ type: 'say', text }); }, []);
+  // Send focus synchronously before say so the subsequent React focus echo matches server focus and never cancels the say deadline.
+  const say = useCallback((text: string, nextFocus?: number) => {
+    setActivity('thinking');
+    if (nextFocus !== undefined) io.current?.socket?.send({ type: 'focus', n: nextFocus });
+    io.current?.socket?.send({ type: 'say', text });
+  }, []);
   const interrupt = useCallback(() => { io.current?.player.flush(); io.current?.socket?.send({ type: 'interrupt' }); }, []);
 
   useEffect(() => {

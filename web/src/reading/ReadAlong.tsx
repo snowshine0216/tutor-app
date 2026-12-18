@@ -145,7 +145,7 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
     move(i);
     const s = steps[i];
     if (s?.kind !== 'question') return;
-    if (chat.phase === 'live') chat.say(voiceNext(questions[s.q], english, subject));
+    if (chat.phase === 'live') chat.say(voiceNext(questions[s.q], english, subject), questions[s.q].n);
     else {
       const interrupted = stopChatBeforeRead();
       say(spokenQuestion(questions[s.q], subject), {

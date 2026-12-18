@@ -495,4 +495,24 @@ describe('photo-reading relay turn control, focus echo, interim recognition, and
     expect(helps).toEqual([]);
     await r.onClose();
   });
+
+  it('F6: focus-before-say keeps the silent-reply deadline armed across the subsequent focus echo', async () => {
+    vi.useFakeTimers();
+    const f = fakeVoice({ silent: true });
+    const b = browser();
+    const r = await startRelay({
+      socket: b.socket, provider: f.provider, settings, record: () => {}, now: () => new Date(),
+      initialFocus: 1,
+    });
+    try {
+      r.onText(JSON.stringify({ type: 'focus', n: 2 }));
+      r.onText(JSON.stringify({ type: 'say', text: 'Question 2.' }));
+      r.onText(JSON.stringify({ type: 'focus', n: 2 })); // React effect echo
+      await vi.advanceTimersByTimeAsync(8100);
+      expect(b.json).toContainEqual(expect.objectContaining({ type: 'warning', code: 'response_timeout' }));
+    } finally {
+      vi.useRealTimers();
+      await r.onClose();
+    }
+  });
 });

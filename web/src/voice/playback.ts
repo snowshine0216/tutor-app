@@ -20,7 +20,7 @@ unlockOnce();
 const clip = { url: '' };
 
 const playBlob = (blob: Blob, onEnd: () => void, onError?: () => void) => {
-  if (!audioEl) { onEnd(); return { stop: () => undefined }; }
+  if (!audioEl) { (onError ?? onEnd)(); return { stop: () => undefined }; }
   const url = URL.createObjectURL(blob);
   const finish = (cb: () => void) => { audioEl.onended = null; audioEl.onerror = null; cb(); };
   const done = () => finish(onEnd);
@@ -35,7 +35,7 @@ const playBlob = (blob: Blob, onEnd: () => void, onError?: () => void) => {
 
 const browserVoice = (text: string, lang: Lang, onStart: () => void, onEnd: () => void, onError?: () => void) => {
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
-  if (!synth) { onEnd(); return { stop: () => undefined }; }
+  if (!synth) { (onError ?? onEnd)(); return { stop: () => undefined }; }
   synth.cancel();
   const u = new SpeechSynthesisUtterance(spokenBlanks(text).slice(0, 1500));
   u.lang = lang === 'en' ? 'en-US' : 'zh-CN';
