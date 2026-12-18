@@ -57,6 +57,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     expect(kit.specs.map((s) => s.name)).toEqual(['check_answer', 'next_question']);
     expect(kit.autoAdvance?.('Yes, I am', 5, 'Great job! Shall we do the next one?')).toBeUndefined();
     expect(kit.autoAdvance?.('Yes', 5, 'What is your answer?')).toBeUndefined();
+    kit.noteBotTurn('Great job! Shall we do the next one?', 5);
     const adv = kit.autoAdvance?.('Yes', 5, 'Great job! Shall we do the next one?');
     expect(adv?.nextN).toBe(6);
     expect(adv?.speak).toContain('Question 6');
@@ -153,6 +154,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
 
     // Completed explanation ending with "Do you understand?" (no remaining teaching) -> Yes advances to Q3
     const kDone = readingKit(multi, { autoNext: false, order: [2, 3, 1] });
+    kDone.noteBotTurn('Cat is a pet, so "cat" is right. Do you understand?', 2);
     const advAfterUnderstand = kDone.autoAdvance?.('Yes', 2, 'Cat is a pet, so "cat" is right. Do you understand?');
     expect(advAfterUnderstand?.nextN).toBe(3);
 

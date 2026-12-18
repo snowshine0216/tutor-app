@@ -1,6 +1,7 @@
 // D69: the voice tools and turn controller of a 拍照读题 session.
 // One pure answer checker, one question order, and one turn state machine govern speech, tools and navigation.
 import { mathVoice } from '../../brain/math-reading';
+import { AFFIRMATION as PURE_YES, DECLINE as PURE_NO, REREAD } from './reading-action';
 import { z } from 'zod';
 import { assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, judgeReading, norm, optionIndex, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
@@ -55,10 +56,8 @@ type PromptRecord = { n: number; kind: 'next' | 'understand_done' | 'retry' };
 
 const ASKED_NEXT = /shall we (?:do|go to) the next|try another one|next one\??\s*$|要做下一题|下一题吗/i;
 const ASKED_UNDERSTAND = /do you understand\??\s*$|明白了吗[？?]?\s*$|听懂了吗[？?]?\s*$|懂了吗[？?]?\s*$/i;
-const ASKED_RETRY = /再试一次|try again/i;
+const ASKED_RETRY = /再试一次|try again|想试着答|want to try(?: answering)?/i;
 const VERDICT_EXPLAINED = /\b(?:is right|right answer|correct answer|great job|not quite|doesn't fit)\b|答对了|正确答案|还不太对/i;
-const PURE_YES = /^(?:yes|yeah|yep|yup|ok|okay|sure|got it|i understand|understand|next|next one|go on|好|好的|要|行|嗯|对|是的|懂了|明白了|明白|知道了|继续|下一题|可以)[.!。！？\s]*$/i;
-const PURE_NO = /^(?:no|nope|not yet|wait|nah|不|不是|不要|不用|不对|等一下|先不做|先不要)[.!。！？\s]*$/i;
 const CLEAR_SKIP = /^(?:(?:耶|好|嗯|那|走吧|继续)[，,\s]*)*(?:下一题|换下一题|跳过|跳过这题|next|next one|skip|go to the next one)(?:[，,\s]*(?:下一题|next|next one))*[.!。！？\s]*$/i;
 const TRAILING_NEXT = /(?:[，,\s]+|\b)(?:下一题|跳过|next one|next)[.!。！？\s]*$/i;
 
@@ -237,6 +236,10 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     lastPrompt = hasNext ? { n: q.n, kind: 'next' } : undefined;
   };
 
+  const acceptsActionAnswer = (q: KeyedQuestion, text: string): boolean =>
+    optionIndex(text, q.options) >= 0 || (q.answerSpec?.kind === 'english-fill'
+      && q.answerSpec.accepted.some((answer) => norm(answer) === norm(text)));
+
   const checkAnswer = (raw: Record<string, unknown>) => {
     const a = args.parse(raw);
     const activeFocus = opts.focus?.();
@@ -258,8 +261,10 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
         next: '她在提问，不是在作答。不要判对错，也不要泄露答案，先回答她的问题再请她试着作答。',
       };
     }
-    const acceptsYesNo = q.answerSpec?.kind === 'english-fill' && q.answerSpec.accepted.some((x) => /^(?:yes|no)$/i.test(x.trim()));
-    if (!isExactOption && !acceptsYesNo && (CLEAR_SKIP.test(a.answer) || PURE_YES.test(a.answer) || PURE_NO.test(a.answer))) {
+    const promptResponse = (curState.phase === 'awaiting_retry' || curState.phase === 'awaiting_teaching')
+      && (PURE_YES.test(a.answer) || PURE_NO.test(a.answer));
+    if (promptResponse || REREAD.test(a.answer) || (!acceptsActionAnswer(q, a.answer)
+      && (CLEAR_SKIP.test(a.answer) || PURE_YES.test(a.answer) || PURE_NO.test(a.answer)))) {
       return {
         checked: false, not_an_answer: true, n: q.n,
         next: '她不是在回答这道题，不要判错也不要泄露答案。',
@@ -340,7 +345,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     return meaningGuide(lesson, q, text);
   };
 
-  const advanceFor = (text: string, focus?: number, lastBotText = ''): { nextN: number; speak: string } | undefined => {
+  const advanceFor = (text: string, focus?: number, _lastBotText = ''): { nextN: number; speak: string } | undefined => {
     const trimmed = text.trim();
     if (!trimmed) return undefined;
     const q = questionAt(lesson, focus);
@@ -348,7 +353,8 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     const nextQ = nextQuestionOf(lesson, order, q.n);
 
     // 1. Explicit answer + 下一题 (e.g. "Orange 下一题"): grade first, then advance once (only when a next question exists).
-    if (TRAILING_NEXT.test(trimmed) && !CLEAR_SKIP.test(trimmed)) {
+    if (TRAILING_NEXT.test(trimmed) && !CLEAR_SKIP.test(trimmed)
+      && !(PURE_YES.test(trimmed) && st.phase === 'awaiting_next')) {
       if (!nextQ) return undefined;
       const prefix = trimmed.replace(TRAILING_NEXT, '').trim();
       if (prefix) {
@@ -379,11 +385,8 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       lastPrompt = hasNextAfter(q.n) ? { n: q.n, kind: 'understand_done' } : undefined;
       return undefined;
     }
-    const understoodDone = ASKED_UNDERSTAND.test(lastBotText) && !st.hasMoreTeaching
-      && (st.phase === 'awaiting_teaching' || st.phase === 'awaiting_next' || VERDICT_EXPLAINED.test(lastBotText));
     const boundPrompt = lastPrompt?.n === q.n
-      ? (lastPrompt.kind === 'next' || (lastPrompt.kind === 'understand_done' && !st.hasMoreTeaching))
-      : (!ASKED_RETRY.test(lastBotText) && (ASKED_NEXT.test(lastBotText) || understoodDone));
+      && (lastPrompt.kind === 'next' || (lastPrompt.kind === 'understand_done' && !st.hasMoreTeaching));
     const promptAllowsAdvance = st.phase === 'awaiting_next' || boundPrompt;
     if (!promptAllowsAdvance || !nextQ) return undefined;
     resetQuestion(nextQ.n);
@@ -424,6 +427,9 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       }
       recentAdvance = undefined;
     }
+
+    // A reread preserves the pending action and never passes through answer grading.
+    if (REREAD.test(trimmed)) return { kind: 'reply', speak: spokenNextLine(q, lesson.subject) };
 
     // 1. Confirmation turn ("Did you say 'bee'?"): resolve confirmation before any persistence.
     if (st.phase === 'awaiting_confirm' && st.pendingCandidate) {
@@ -505,12 +511,20 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     const isHelp = needsHelp(trimmed) || Boolean(extractMeaningWord(trimmed) || extractPronounceWord(trimmed));
     const guided = guideFor(trimmed, q.n);
     if (guided) {
+      setState(q.n, { phase: ASKED_RETRY.test(guided) ? 'awaiting_retry' : 'awaiting_answer', hasMoreTeaching: false });
+      lastPrompt = ASKED_RETRY.test(guided) ? { n: q.n, kind: 'retry' } : undefined;
       if (isHelp) opts.onHelp?.(q.n, trimmed);
       return { kind: 'reply', speak: guided };
     }
     if (isHelp) {
+      resetQuestion(q.n);
       opts.onHelp?.(q.n, trimmed);
       return { kind: 'continue' };
+    }
+
+    // Unbound acknowledgments are not wrong answers; printed dialogue responses remain gradeable.
+    if ((PURE_YES.test(trimmed) || PURE_NO.test(trimmed)) && !acceptsActionAnswer(q, trimmed)) {
+      return { kind: 'reply', speak: english ? 'What is your answer?' : '你觉得答案是什么？' };
     }
 
     // 7. Answer grading or uncertain confirmation.
@@ -526,7 +540,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     noteBotTurn: (text: string, focus?: number) => {
       const q = questionAt(lesson, focus);
       const st = getState(q.n);
-      if (ASKED_RETRY.test(text) && lesson.subject === 'math') {
+      if (ASKED_RETRY.test(text)) {
         setState(q.n, { phase: 'awaiting_retry', hasMoreTeaching: false });
         lastPrompt = { n: q.n, kind: 'retry' };
         return;
