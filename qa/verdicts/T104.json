@@ -1,0 +1,148 @@
+{
+  "statement": {
+    "task": "T104",
+    "candidate": "f8352d4af89b1f1a5815d4319717e9387e635cb6",
+    "builderId": "agent-builder",
+    "runId": "20261218-090231-f8352d4",
+    "policyDigest": "efa3c112061930d0a75b1f81924506b1d9e8b124d732617b78a7feff09b21b42",
+    "criteria": [
+      "F1",
+      "F2",
+      "F3F4",
+      "F5F6F7",
+      "F8",
+      "F9",
+      "UI",
+      "SCORER",
+      "REPLAY",
+      "REVIEW",
+      "H1"
+    ],
+    "evidenceDigest": "a4f657e61c3ae15b9a43c7aa6b039f69d6f8fedaabff418149fe3291db5b633e",
+    "runStartedAt": "2026-12-18T09:02:31.845Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "codex-independent-reviewer",
+      "sessionId": "ef62d7a2-4760-40dd-b1a2-99080b7b6cfa",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-18T09:12:33.761Z",
+    "counterexample": "I substituted Zoe’s kiwi for Ivy’s plum, he does for a printed No, and rice for milk and rice. Each invalid key stayed unresolved with no saved answer. Plum and milk and rice passed as complete controls. Replacing 3→4 with a second 2→3 in a three-move rotation produced missing, duplicate and ordering failures. The intact sequence passed with a supported help fixture.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "F1",
+        "status": "MET",
+        "finding": "Both forms of I do passed typed, spoken and answer-tool checks. The subject-free blank rejects Do alone and public output omits the key.",
+        "evidence": [
+          "@run/tests.json",
+          "backend/src/brain/reading.test.ts",
+          "shared/src/reading-fill-evidence.test.ts"
+        ]
+      },
+      {
+        "id": "F2",
+        "status": "MET",
+        "finding": "Eight mapped checks cover polarity, person, coordinated sets, particles, unsupported relations and persistence. Independent substituted keys stayed unresolved and invoked no answer callback.",
+        "evidence": [
+          "@run/tests.json",
+          "shared/src/reading-fill-evidence.test.ts",
+          "backend/src/brain/reading.test.ts"
+        ]
+      },
+      {
+        "id": "F3F4",
+        "status": "MET",
+        "finding": "Five injected voice-route cases compare stored records and counts while observing audio starts. Both polite confirmations advance once. Help consumes Yes or No on the current item. Reread preserves a confirmed miss.",
+        "evidence": [
+          "backend/src/routes/reading-actions.test.ts",
+          "backend/src/voice/tools/reading-actions.test.ts",
+          "@run/tests.json"
+        ]
+      },
+      {
+        "id": "F5F6F7",
+        "status": "MET",
+        "finding": "J11 covered interrupted upload, replacement during delayed speech and invalid playback with no microphone activation. The F6 relay test and bounded traces cover stale frames before a fresh start.",
+        "evidence": [
+          "@run/report.json J11 replacement and F5/F7",
+          "@run/tests.json F6 and B18",
+          "qa/e2e/journeys/j11-reading.spec.ts"
+        ]
+      },
+      {
+        "id": "F8",
+        "status": "MET",
+        "finding": "Final, rotated and single completions return fixed server prose despite scripted prompts. Call counts are zero for completion and one for a teaching question.",
+        "evidence": [
+          "backend/src/brain/reading-completion.test.ts",
+          "@run/tests.json"
+        ]
+      },
+      {
+        "id": "F9",
+        "status": "MET",
+        "finding": "Pronunciation gives reading guidance separately from meaning. Help through check_answer omits the key and grade. J11 exercises deliberate notebook saving.",
+        "evidence": [
+          "backend/src/voice/tools/reading.test.ts",
+          "@run/tests.json",
+          "@run/report.json J11 notebook"
+        ]
+      },
+      {
+        "id": "UI",
+        "status": "MET",
+        "finding": "All eight mapped steps matched. Desktop and phone J11 assertions compare attempts, focus, speaker-bound source starts and first misses. Browser evidence does not measure physical iPad output.",
+        "evidence": [
+          "@run/report.json J11 F3, F4, dashboard and notebook",
+          "qa/e2e/journeys/reading-actions.ts",
+          "qa/e2e/journeys/j11-reading.spec.ts"
+        ]
+      },
+      {
+        "id": "SCORER",
+        "status": "MET",
+        "finding": "The movement test uses an independent sequence and detects omitted, reversed, extra and duplicated moves. I separately displaced the middle move in a rotated sequence and verified detection.",
+        "evidence": [
+          "qa/src/evals/reading.test.ts",
+          "qa/src/evals/reading-repair.test.ts",
+          "@run/tests.json"
+        ]
+      },
+      {
+        "id": "REPLAY",
+        "status": "MET",
+        "finding": "Five scripted groups have empty failure lists. Replay includes 90 grading, 27 practice and 5 worksheet records. Grading noise remains reported. Live voice is explicitly unverified and spend is zero.",
+        "evidence": [
+          "@run/reading.json",
+          "@run/grading.json",
+          "@run/practice.json",
+          "@run/worksheets.json"
+        ]
+      },
+      {
+        "id": "REVIEW",
+        "status": "MET",
+        "finding": "I independently matched the clean candidate, seven passing steps, 2123 tests, 33 browser cases and zero correction gaps. Recomputed both digests over 357 policy files and 228 artifacts. The earlier unsigned review is supporting evidence only.",
+        "evidence": [
+          "qa/runs/photo-reading-publication/REVIEW.md",
+          "@run/report.json",
+          "@run/tests.json",
+          "@run/corrections.json",
+          "tasks/acceptance.yaml"
+        ]
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "finding": "Owner directions relayed for this review cover publication, task registration and replacement signer setup. Physical device, live provider and deployment readiness remain unproven.",
+        "evidence": [
+          "qa/evidence/T104.yaml H1",
+          "tasks/handoff-photo-reading-turns.md publication registration"
+        ]
+      }
+    ]
+  },
+  "signature": "MG25Ts+03+DOptjSw+UKS4qOIJy+fXgydYNO/t9aMPQ/m0IDFeC52Y2TaE3+W7GGA8syJQnN3C3MrX1NKCJrAQ=="
+}
