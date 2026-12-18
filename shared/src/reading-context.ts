@@ -71,7 +71,10 @@ const quotedList = (sentence: string, key: string): Context | undefined => {
 
 export const matchesList = ({ required, speaker, pronoun }: ListEvidence, said: string): boolean => {
   const text = said.toLowerCase().replace(/[，,]/g, ' ');
-  if (/[0-9]|(?:不是|不选|不要|不对|还是|或者)/.test(text)) return false;
+  // Strip only known framing, so a denial or extra food in Chinese cannot vanish.
+  const framing = /^(?:我(?:觉得|认为|想|说)(?:是)?|答案是|[他她]喜欢(?:用英语)?|的|和|还有|对吗|对不对|用英语)$/;
+  const fragments = text.match(/\p{Script=Han}+/gu) ?? [];
+  if (/[0-9]/.test(text) || fragments.some(fragment => !framing.test(fragment))) return false;
   const words = text.match(/[a-z'-]+/g) ?? [];
   const subjects = [speaker, pronoun];
   // Only discard restarts which repeat the same subject and a prefix of the final answer.

@@ -46,3 +46,12 @@ it('binds the object to the named recipient and giver', () => {
   expect(assessReadingAnswer(fill(passage, 'plaster'), 'A plaster')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
   for (const part of ['Anna', 'Mom', 'arm']) expect(fill(passage.replace(part, 'Other'), 'plaster').answerSpec).toEqual({ kind: 'unresolved' });
 });
+
+it('does not strip an explicit Chinese denial or an extra item from a quoted list', () => {
+  const q = fill('Ben says, "I like chicken, dumplings and corn." What does Ben like?', 'chicken, dumplings and corn');
+  for (const text of ['他不喜欢 chicken dumplings corn', '我没有说 chicken dumplings corn',
+    'chicken dumplings corn 和面包', 'chicken dumplings corn 是错的']) {
+    expect(assessReadingAnswer(q, text), text).not.toMatchObject({ kind: 'verdict' });
+  }
+  expect(assessReadingAnswer(q, '我觉得是 chicken dumplings 和 corn 对吗？')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+});

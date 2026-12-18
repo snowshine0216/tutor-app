@@ -385,6 +385,9 @@ journeys:
       - T103.T2
       - T104.F5F6F7
       - T104.UI
+      - T105.P1
+      - T105.A1
+      - T105.G4
   - id: J12
     title: Selected mistakes
     result: filters 移多补少 by the requested quantity, updates accuracy after topic linking, saves/applies/deletes
@@ -547,7 +550,8 @@ journeys:
       - 5 worksheet-print
       - 1 english-worksheet-options
       - 2 english-worksheet-print
-    acIds: []
+    acIds:
+      - T105.W1
   - id: J18
     title: "Talk: a silent chat says so and comes back"
     result: covers the 8 s watchdog after her line, the 喵老师没听到 notice, the reconnect about the same photo, and

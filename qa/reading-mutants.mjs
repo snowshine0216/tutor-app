@@ -5,6 +5,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { join } from 'node:path';
 
 const cases = [
+  ['shared/src/reading-context', 'reading-context', 'fragments.some(fragment => !framing.test(fragment))', 'false'],
   ['backend/src/brain/reading', 'reading-inventory', 'visibleLabels && (', 'false && ('],
   ['web/src/reading/auto-conversation', 'auto-conversation', 'now.enabled && now.idle', 'now.idle'],
   ['web/src/reading/auto-conversation', 'auto-conversation', 'now.question === question', 'true'],

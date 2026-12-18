@@ -89,7 +89,7 @@ test('J11 read a photo without keywords, auto-add mistakes, use auto/video toggl
   await step(page, info, 6, 'notebook', async () => {
     await page.getByRole('tab', { name: '家长' }).click();
     await page.getByRole('tab', { name: '知识库' }).click();
-    const card = page.getByRole('article').filter({ hasText: 'each' });
+    const card = page.getByRole('article').filter({ has: page.getByText('each', { exact: true }) });
     await expect(card).toContainText('还不认识');
     await card.getByRole('button', { name: '已学会' }).click();
     await expect(page.getByRole('status')).toContainText('已保存');
@@ -98,7 +98,7 @@ test('J11 read a photo without keywords, auto-add mistakes, use auto/video toggl
   });
   await step(page, info, 7, 'word-practice', async () => {
     const making = page.waitForRequest(r => r.url().endsWith('/api/practice'));
-    await page.getByRole('article').filter({ hasText: 'each' }).getByRole('button', { name: '生成练习单' }).click();
+    await page.getByRole('article').filter({ has: page.getByText('each', { exact: true }) }).getByRole('button', { name: '生成练习单' }).click();
     expect((await making).postDataJSON()).toMatchObject({ subject: 'english', skill: 'each', focus: 'each' });
     await expect(page.locator('.print-sheet .qcard')).toHaveCount(6);
     await expect(page.locator('.print-sheet')).toContainText('Each child');

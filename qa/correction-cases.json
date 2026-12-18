@@ -301,5 +301,6 @@
   {"id":"R150","ref":"test: web/src/reading/receipts.test.ts :: G4 keeps a late help receipt from reopening a solved or manually reviewed question","names":["G4 keeps a late help receipt from reopening a solved or manually reviewed question"]},
   {"id":"R151","ref":"test: backend/src/brain/worksheet-summary.test.ts :: retains safe details for each selected topic without generated tips","names":["retains safe details for each selected topic without generated tips"]},
   {"id":"R151","ref":"test: backend/src/brain/worksheet-summary.test.ts :: preserves safe siblings under permutations of selection, separator and answer position","names":["preserves safe siblings under permutations of selection, separator and answer position"]},
-  {"id":"R151","ref":"test: backend/src/brain/worksheet-summary.test.ts :: omits complete spelling solutions and punctuated answers from the first section","names":["omits complete spelling solutions and punctuated answers from the first section"]}
+  {"id":"R151","ref":"test: backend/src/brain/worksheet-summary.test.ts :: omits complete spelling solutions and punctuated answers from the first section","names":["omits complete spelling solutions and punctuated answers from the first section"]},
+  {"id":"R152","ref":"test: shared/src/reading-context.test.ts :: does not strip an explicit Chinese denial or an extra item from a quoted list","names":["does not strip an explicit Chinese denial or an extra item from a quoted list"]}
 ]
