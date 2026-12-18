@@ -125,7 +125,7 @@ export const readLesson = async (d: BrainDeps, image: ImageInput, focus: string,
   return { ...result, id };
 };
 
-export type Conversation = { lesson: KeyedLesson; turns: (Turn & { n?: number })[]; recorded?: Map<number, string> };
+export type Conversation = { lesson: KeyedLesson; turns: (Turn & { n?: number })[]; recorded?: Map<number, string>; solved?: Map<number, string> };
 
 // The question she is on (D67); an unknown number falls back to the first.
 export const questionAt = (l: KeyedLesson, n?: number): KeyedQuestion => l.questions.find((q) => q.n === n) ?? l.questions[0];
@@ -158,7 +158,11 @@ const optionRow = (question: string, options: readonly string[]) => {
   return { reply: option ? `${option}。你想先读哪个词？` : '我没看到这个选项，可以告诉我它的字母吗？' };
 };
 
-export const askLesson = async (d: BrainDeps, context: Conversation, question: string, knowledge: string, n?: number, order?: readonly number[]) => {
+export const assessTurn = (context: Conversation, question: string, n?: number) =>
+  needsHelp(question) ? { kind: 'none' as const } : assessReadingAnswer(questionAt(context.lesson, n), question);
+
+export const askLesson = async (d: BrainDeps, context: Conversation, question: string, knowledge: string, n?: number,
+  order?: readonly number[], assessment: ReturnType<typeof assessTurn> | { kind: 'retry'; prompt: string } = assessTurn(context, question, n)) => {
   const current = questionAt(context.lesson, n);
   const { options } = current;
   const read = optionRow(question, options);
@@ -175,7 +179,8 @@ export const askLesson = async (d: BrainDeps, context: Conversation, question: s
     return { reply: mathHint(current, stage) };
   }
   if (math && !method && (needsHelp(question) || /读题|read it/i.test(question))) return { reply: current.meaning };
-  const assessment = math && needsHelp(question) ? { kind: 'none' as const } : assessReadingAnswer(current, question);
+
+  if (assessment.kind === 'retry') return { reply: assessment.prompt };
   const verdict = assessment.kind === 'verdict' ? assessment.verdict : null; // D69: code decides, never the model
   if (math && !method && !verdict) return { reply: current.meaning };
   if (math && verdict) {
@@ -186,6 +191,9 @@ export const askLesson = async (d: BrainDeps, context: Conversation, question: s
     };
   }
   const english = context.lesson.subject === 'english';
+  if (verdict?.right && hasNext && current.answerSpec?.kind === 'english-fill') {
+    return { reply: `Great job, "${verdict.correct}" is right! Shall we do the next one?` };
+  }
   // The server owns the terminal action; free-form provider prose cannot reopen a completed lesson.
   if (verdict?.right && !hasNext) return {
     reply: english ? `Great job, "${verdict.correct}" is right! You finished all the questions!` : '答对啦！这页的题都做完啦！',

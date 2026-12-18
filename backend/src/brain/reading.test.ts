@@ -274,9 +274,10 @@ describe('F1/F2 validated answer evidence across entry points', () => {
     const lesson = page('Do you like dumplings? Yes, ____', 'I do', ['Yes, I do.']);
     expect(lesson.questions[0].answerSpec?.kind).toBe('english-fill');
     for (const said of ['I do', 'Yes, I do.']) {
-      const provider = fakeProvider(['{"reply":"Correct! Shall we do the next one?"}']);
-      await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, '', 1);
-      expect(provider.calls[0].prompt).toContain('"right":true');
+      const provider = fakeProvider(['{"reply":"Not quite! Try again?"}']);
+      const result = await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, '', 1);
+      expect(result.reply).toContain('is right! Shall we do the next one?');
+      expect(provider.calls).toHaveLength(0);
       expect(readingKit(lesson).resolveTurn(said, 1, '')).toMatchObject({ kind: 'reply', speak: expect.stringMatching(/right|correct|good|great/i) });
       const [checked] = await readingKit(lesson).run([{ name: 'check_answer', callId: 'two-word', args: { n: 1, answer: said } }]);
       expect(checked.output).toMatchObject({ checked: true, right: true });
@@ -286,7 +287,7 @@ describe('F1/F2 validated answer evidence across entry points', () => {
 
   it('discards contradictory dialogue and passage keys before text, voice, tools or storage can mark a false miss', async () => {
     const { readingKit } = await import('../voice/tools/reading');
-    const { recordReading } = await import('../memory/reading');
+    const { recordTurn } = await import('../memory/reading');
     const { listAttempts } = await import('../memory/attempts');
     const { openDb } = await import('../store/db');
     const db = openDb(':memory:');
@@ -304,12 +305,12 @@ describe('F1/F2 validated answer evidence across entry points', () => {
         const provider = fakeProvider(['{"reply":"Let us read that part together. What do you see?"}']);
         await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, '', 1);
         expect(provider.calls[0].prompt).not.toContain('代码已经核对');
-        const kit = readingKit(lesson, { onAnswer: (n, answer) => { recordReading(db, lesson, n, answer, true); } });
+        const kit = readingKit(lesson, { onAnswer: (n, _, verdict) => { recordTurn(db, { lesson, turns: [] }, n, { kind: 'answer', ...verdict }); } });
         const reply = kit.resolveTurn(said, 1, '');
         if (reply.kind === 'reply') expect(reply.speak).not.toMatch(/Not quite|Great job|right answer/);
         const [checked] = await kit.run([{ name: 'check_answer', callId: 'bad-key', args: { n: 1, answer: said } }]);
         expect(checked.output).toMatchObject({ checked: false });
-        recordReading(db, lesson, 1, said, true);
+
       }
       expect(listAttempts(db)).toEqual([]);
     } finally { db.close(); }

@@ -2,6 +2,7 @@ import { afterQuestion } from './auto-conversation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Lesson, LessonQuestion } from '@tutor/shared';
 import { getSettings, putSettings, type ReadingMistake } from '../api';
+import { rememberReceipt } from './receipts';
 import { ReadButton, ReadOwnerContext } from './ReadButton';
 import { useTutor } from '../tutor';
 import { useVoiceChat } from '../talk/useVoiceChat';
@@ -72,7 +73,8 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
   const { say, stopSpeech } = tutor;
   const step = steps[index] ?? steps[steps.length - 1];
   const current = questions[questionOf(steps, index)];
-  const currentMistake = savedMistakes[current.n] ?? null;
+  const receipt = savedMistakes[current.n];
+  const currentMistake = receipt?.status === 'resolved' ? null : receipt ?? null;
 
   useEffect(() => {
     let active = true;
@@ -106,7 +108,7 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
   }, [steps, questions]);
 
   const handleMistakeSaved = useCallback((m: ReadingMistake) => {
-    setSavedMistakes((prev) => ({ ...prev, [m.n]: m }));
+    setSavedMistakes((prev) => rememberReceipt(prev, m));
   }, []);
 
   const chat = useVoiceChat({
@@ -202,7 +204,7 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
       <FollowUp id={lesson.id} n={current.n} order={orderedNs} chat={chat} onMistake={handleMistakeSaved} savedMistake={currentMistake} />
       <div className="study-later">
         <strong>想再练一练吗？</strong>
-        <p className="note">答错或没听懂的题会自动记入「学习情况」并刷新错题次数。生词保存在「知识库」。</p>
+        <p className="note">答错或没听懂的题会自动记入「学习情况」。求助后第一次答对不算错。生词保存在「知识库」。</p>
         <Remember key={current.n} review={{ id: lesson.id, n: current.n }} autoSaved={currentMistake} onMistake={handleMistakeSaved} entry={{ subject, topic: current.sentence, note: current.meaning, state: 'review' }} />
       </div>
       <VideoHelp key={`v${current.n}`} topic={chat.tools.video?.topic ?? current.sentence} started={chat.tools.video?.task} enabledOverride={videoEnabled} />

@@ -36,7 +36,7 @@ const args = z.object({
 const videoArgs = z.object({ topic: z.string().trim().min(1).max(300) });
 const NOT_CHECKED = '这道题代码不核对（填空、连线、一题好几处要答），或者没听清她的答案。不要说对或错：用一两句短话问问她是怎么想的，请她自己再检查一遍；没听清就请她再说一次。'; // D71
 
-export type OnReadingAnswer = (n: number, answer: string) => void;
+export type OnReadingAnswer = (n: number, answer: string, verdict: ReadingVerdict) => void;
 type OnReadingHelp = (n: number, text: string) => void;
 export type ReadingKitOptions = {
   onAnswer?: OnReadingAnswer;
@@ -283,7 +283,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     }
     if (assessment.kind !== 'verdict') return { checked: false, n: q.n, next: NOT_CHECKED };
     const verdict = assessment.verdict;
-    opts.onAnswer?.(q.n, verdict.answer);
+    opts.onAnswer?.(q.n, verdict.answer, verdict);
     recordVerdictPhase(q, verdict);
     const hasNext = hasNextAfter(q.n);
     return {
@@ -361,7 +361,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       if (prefix) {
         const assessment = assessReadingAnswer(q, prefix);
         if (assessment.kind === 'verdict') {
-          opts.onAnswer?.(q.n, assessment.verdict.answer);
+          opts.onAnswer?.(q.n, assessment.verdict.answer, assessment.verdict);
           const praise = shortPraise(lesson, assessment.verdict);
           resetQuestion(nextQ.n);
           recentAdvance = { to: nextQ.n, normText: norm(trimmed) };
@@ -405,7 +405,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       return confirmPrompt(lesson.subject, assessment.candidate, assessment.reason);
     }
     if (assessment.kind !== 'verdict') return undefined;
-    opts.onAnswer?.(q.n, assessment.verdict.answer);
+    opts.onAnswer?.(q.n, assessment.verdict.answer, assessment.verdict);
     recordVerdictPhase(q, assessment.verdict);
     return conciseDirectReply(lesson, q, assessment.verdict, hasNextAfter(q.n));
   };
@@ -443,7 +443,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
         setState(q.n, { phase: 'awaiting_answer', hasMoreTeaching: false });
         const verdict = judgeReading(q, confirmed);
         if (verdict) {
-          opts.onAnswer?.(q.n, verdict.answer);
+          opts.onAnswer?.(q.n, verdict.answer, verdict);
           recordVerdictPhase(q, verdict);
           return { kind: 'reply', speak: conciseDirectReply(lesson, q, verdict, hasNextAfter(q.n)) };
         }
