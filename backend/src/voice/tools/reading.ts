@@ -36,8 +36,10 @@ const videoArgs = z.object({ topic: z.string().trim().min(1).max(300) });
 const NOT_CHECKED = '这道题代码不核对（填空、连线、一题好几处要答），或者没听清她的答案。不要说对或错：用一两句短话问问她是怎么想的，请她自己再检查一遍；没听清就请她再说一次。'; // D71
 
 export type OnReadingAnswer = (n: number, answer: string) => void;
+export type OnReadingHelp = (n: number, text: string) => void;
 export type ReadingKitOptions = {
   onAnswer?: OnReadingAnswer;
+  onHelp?: OnReadingHelp;
   video?: (topic: string) => Promise<VideoTask>;
   show?: (m: object) => void;
   autoNext?: boolean;
@@ -45,12 +47,15 @@ export type ReadingKitOptions = {
   focus?: () => number | undefined;
 };
 
-type TurnPhase = 'awaiting_answer' | 'awaiting_teaching' | 'awaiting_next' | 'finished';
-type TurnState = { phase: TurnPhase; hasMoreTeaching: boolean };
+type TurnPhase = 'awaiting_answer' | 'awaiting_teaching' | 'awaiting_next' | 'awaiting_retry' | 'awaiting_confirm' | 'finished';
+type TurnState = { phase: TurnPhase; hasMoreTeaching: boolean; pendingCandidate?: string };
+type PromptRecord = { n: number; kind: 'next' | 'understand_done' | 'retry' };
 
 const ASKED_NEXT = /shall we (?:do|go to) the next|try another one|next one\??\s*$|要做下一题|下一题吗/i;
 const ASKED_UNDERSTAND = /do you understand\??\s*$|明白了吗[？?]?\s*$|听懂了吗[？?]?\s*$|懂了吗[？?]?\s*$/i;
-const PURE_YES = /^(?:yes|yeah|yep|yup|ok|okay|sure|got it|i understand|understand|next|next one|go on|好|好的|要|行|嗯|懂了|明白了|明白|知道了|继续|下一题|可以)[.!。！？\s]*$/i;
+const ASKED_RETRY = /再试一次|try again/i;
+const PURE_YES = /^(?:yes|yeah|yep|yup|ok|okay|sure|got it|i understand|understand|next|next one|go on|好|好的|要|行|嗯|对|是的|懂了|明白了|明白|知道了|继续|下一题|可以)[.!。！？\s]*$/i;
+const PURE_NO = /^(?:no|nope|not yet|wait|nah|不|不是|不要|不用|不对|等一下|先不做|先不要)[.!。！？\s]*$/i;
 const CLEAR_SKIP = /^(?:(?:耶|好|嗯|那|走吧|继续)[，,\s]*)*(?:下一题|换下一题|跳过|跳过这题|next|next one|skip|go to the next one)(?:[，,\s]*(?:下一题|next|next one))*[.!。！？\s]*$/i;
 const TRAILING_NEXT = /(?:[，,\s]+|\b)(?:下一题|跳过|next one|next)[.!。！？\s]*$/i;
 
@@ -179,8 +184,13 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
   const order = normalizedOrder(lesson, opts.order);
   let autoNext = Boolean(opts.autoNext);
   const states = new Map<number, TurnState>();
+  let lastPrompt: PromptRecord | undefined;
   const getState = (n: number): TurnState => states.get(n) ?? { phase: 'awaiting_answer', hasMoreTeaching: false };
   const setState = (n: number, state: TurnState) => { states.set(n, state); };
+  const resetQuestion = (n: number) => {
+    setState(n, { phase: 'awaiting_answer', hasMoreTeaching: false });
+    lastPrompt = undefined;
+  };
 
   const specs: ToolSpec[] = [
     CHECK_ANSWER,
@@ -194,20 +204,33 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     const hasNext = hasNextAfter(q.n);
     if (verdict.right) {
       setState(q.n, { phase: hasNext ? 'awaiting_next' : 'finished', hasMoreTeaching: false });
+      lastPrompt = hasNext ? { n: q.n, kind: 'next' } : undefined;
+      return;
+    }
+    if (lesson.subject === 'math') {
+      setState(q.n, { phase: 'awaiting_retry', hasMoreTeaching: false });
+      lastPrompt = { n: q.n, kind: 'retry' };
       return;
     }
     if (q.options.length > 0) {
       setState(q.n, { phase: 'awaiting_teaching', hasMoreTeaching: true });
+      lastPrompt = undefined;
       return;
     }
     setState(q.n, { phase: hasNext ? 'awaiting_next' : 'finished', hasMoreTeaching: false });
+    lastPrompt = hasNext ? { n: q.n, kind: 'next' } : undefined;
   };
 
   const checkAnswer = (raw: Record<string, unknown>) => {
     const a = args.parse(raw);
-    const q = questionAt(lesson, a.n);
+    const activeFocus = opts.focus?.();
+    if (activeFocus !== undefined && a.n !== undefined && a.n !== activeFocus) {
+      return { checked: false, stale: true, n: activeFocus, next: '孩子已经切到新的一题了，请只讲当前屏幕上这一题。' };
+    }
+    const q = questionAt(lesson, a.n ?? activeFocus);
     const assessment = assessReadingAnswer(q, a.answer);
     if (assessment.kind === 'confirm') {
+      setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate });
       return {
         checked: false, n: q.n, confirm: true,
         next: `先确认她是不是想说“${assessment.candidate}”，不要判错也不要说答案。`,
@@ -236,10 +259,13 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       const curN = opts.focus?.();
       const nextQ = nextQuestionOf(lesson, order, curN);
       if (!nextQ) {
-        if (curN !== undefined) setState(curN, { phase: 'finished', hasMoreTeaching: false });
+        if (curN !== undefined) {
+          setState(curN, { phase: 'finished', hasMoreTeaching: false });
+          lastPrompt = undefined;
+        }
         return { moved: false, done: true, next: '已经是最后一题啦！用一句简短的话夸夸她全部做完了。' };
       }
-      setState(nextQ.n, { phase: 'awaiting_answer', hasMoreTeaching: false });
+      resetQuestion(nextQ.n);
       opts.show?.({ type: 'show', view: 'nextQuestion', n: nextQ.n });
       return {
         moved: true, n: nextQ.n, label: nextQ.label, sentence: nextQ.sentence, options: nextQ.options,
@@ -264,82 +290,190 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
 
   const mathGuide = lesson.subject === 'math' ? mathVoice(lesson.questions) : undefined;
 
+  const guideFor = (text: string, focus?: number): string | undefined => {
+    if (mathGuide) return mathGuide(text, focus);
+    const q = questionAt(lesson, focus);
+    return meaningGuide(lesson, q, text);
+  };
+
+  const advanceFor = (text: string, focus?: number, lastBotText = ''): { nextN: number; speak: string } | undefined => {
+    const trimmed = text.trim();
+    if (!trimmed) return undefined;
+    const q = questionAt(lesson, focus);
+    const st = getState(q.n);
+    const nextQ = nextQuestionOf(lesson, order, q.n);
+
+    // 1. Explicit answer + 下一题 (e.g. "Orange 下一题"): grade first, then advance once.
+    if (TRAILING_NEXT.test(trimmed) && !CLEAR_SKIP.test(trimmed)) {
+      const prefix = trimmed.replace(TRAILING_NEXT, '').trim();
+      if (prefix) {
+        const assessment = assessReadingAnswer(q, prefix);
+        if (assessment.kind === 'verdict') {
+          opts.onAnswer?.(q.n, assessment.verdict.answer);
+          const praise = shortPraise(lesson, assessment.verdict);
+          if (!nextQ) {
+            setState(q.n, { phase: 'finished', hasMoreTeaching: false });
+            lastPrompt = undefined;
+            return undefined;
+          }
+          resetQuestion(nextQ.n);
+          return { nextN: nextQ.n, speak: `${praise} ${spokenNextLine(nextQ, lesson.subject)}` };
+        }
+      }
+    }
+
+    // 2. Clear skip alone ("下一题", "耶下一题下一题", "跳过"): move once without creating a mistake.
+    if (CLEAR_SKIP.test(trimmed)) {
+      if (!nextQ) return undefined;
+      resetQuestion(nextQ.n);
+      return { nextN: nextQ.n, speak: spokenNextLine(nextQ, lesson.subject) };
+    }
+
+    // 3. Final affirmative ("Yes", "yes.", "好", "OK") only when bound to THIS question's completion prompt.
+    if (!PURE_YES.test(trimmed)) return undefined;
+    if (st.phase === 'awaiting_retry' || st.phase === 'awaiting_confirm') return undefined;
+    if (st.phase === 'awaiting_teaching' && st.hasMoreTeaching) {
+      setState(q.n, { phase: 'awaiting_next', hasMoreTeaching: false });
+      lastPrompt = hasNextAfter(q.n) ? { n: q.n, kind: 'understand_done' } : undefined;
+      return undefined;
+    }
+    const boundPrompt = lastPrompt?.n === q.n
+      ? (lastPrompt.kind === 'next' || (lastPrompt.kind === 'understand_done' && !st.hasMoreTeaching))
+      : (!ASKED_RETRY.test(lastBotText) && (ASKED_NEXT.test(lastBotText) || (ASKED_UNDERSTAND.test(lastBotText) && !st.hasMoreTeaching)));
+    const promptAllowsAdvance = st.phase === 'awaiting_next' || boundPrompt;
+    if (!promptAllowsAdvance || !nextQ) return undefined;
+    resetQuestion(nextQ.n);
+    return { nextN: nextQ.n, speak: spokenNextLine(nextQ, lesson.subject) };
+  };
+
+  const directAnswerFor = (text: string, focus?: number): string | undefined => {
+    const q = questionAt(lesson, focus);
+    if (extractMeaningWord(text) || needsHelp(text)) return undefined;
+    const assessment = assessReadingAnswer(q, text);
+    if (assessment.kind === 'confirm') {
+      setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate });
+      return confirmPrompt(lesson.subject, assessment.candidate);
+    }
+    if (assessment.kind !== 'verdict') return undefined;
+    opts.onAnswer?.(q.n, assessment.verdict.answer);
+    recordVerdictPhase(q, assessment.verdict);
+    return conciseDirectReply(lesson, q, assessment.verdict, hasNextAfter(q.n));
+  };
+
+  const resolveTurn = (
+    text: string,
+    focus?: number,
+    lastBotText = '',
+  ): { kind: 'advance'; nextN: number; speak: string } | { kind: 'reply'; speak: string } | { kind: 'continue' } => {
+    const trimmed = text.trim();
+    if (!trimmed) return { kind: 'continue' };
+    const q = questionAt(lesson, focus);
+    const st = getState(q.n);
+    const english = lesson.subject === 'english';
+
+    // 1. Confirmation turn ("Did you say 'bee'?"): resolve confirmation before any persistence.
+    if (st.phase === 'awaiting_confirm' && st.pendingCandidate) {
+      if (PURE_YES.test(trimmed)) {
+        const confirmed = st.pendingCandidate;
+        setState(q.n, { phase: 'awaiting_answer', hasMoreTeaching: false });
+        const verdict = judgeReading(q, confirmed);
+        if (verdict) {
+          opts.onAnswer?.(q.n, verdict.answer);
+          recordVerdictPhase(q, verdict);
+          return { kind: 'reply', speak: conciseDirectReply(lesson, q, verdict, hasNextAfter(q.n)) };
+        }
+        return { kind: 'reply', speak: english ? 'Got it! Try saying your answer again.' : '好，再告诉我一次你的答案吧。' };
+      }
+      if (PURE_NO.test(trimmed)) {
+        resetQuestion(q.n);
+        return { kind: 'reply', speak: english ? 'Okay, what is your answer?' : '好的，那你的答案是什么？' };
+      }
+      setState(q.n, { phase: 'awaiting_answer', hasMoreTeaching: false });
+    }
+
+    // 2. Retry acknowledgment (e.g. math wrong -> "好"): stay on same question, zero DB write.
+    if (st.phase === 'awaiting_retry' && (PURE_YES.test(trimmed) || PURE_NO.test(trimmed))) {
+      setState(q.n, { phase: 'awaiting_answer', hasMoreTeaching: false });
+      lastPrompt = undefined;
+      return {
+        kind: 'reply',
+        speak: PURE_YES.test(trimmed)
+          ? (english ? 'Great, try again! What is your answer?' : '好呀，再算算看，你觉得是多少？')
+          : (english ? 'Okay, ask me for a hint whenever you want.' : '没关系，需要提示随时告诉我。'),
+      };
+    }
+
+    // 3. Declining a next-question prompt ("No" after praise): stay, zero DB write.
+    if ((st.phase === 'awaiting_next' || (lastPrompt?.n === q.n && lastPrompt.kind === 'next')) && PURE_NO.test(trimmed)) {
+      resetQuestion(q.n);
+      return {
+        kind: 'reply',
+        speak: english ? 'Okay, take your time and tell me when you are ready.' : '好的，先不急，准备好了告诉我。',
+      };
+    }
+
+    // 4. Intermediate teaching affirmative ("Yes" to wrong-option breakdown): stay on current question, zero DB write.
+    if (st.phase === 'awaiting_teaching' && st.hasMoreTeaching && PURE_YES.test(trimmed)) {
+      setState(q.n, { phase: 'awaiting_next', hasMoreTeaching: false });
+      lastPrompt = hasNextAfter(q.n) ? { n: q.n, kind: 'understand_done' } : undefined;
+      return { kind: 'continue' };
+    }
+
+    // 5. Navigation: answer+next, clear skip, or bound final Yes.
+    const adv = advanceFor(trimmed, q.n, lastBotText);
+    if (adv) return { kind: 'advance', ...adv };
+    if (CLEAR_SKIP.test(trimmed)) {
+      return { kind: 'reply', speak: english ? 'That was the last question!' : '这已经是最后一题啦！' };
+    }
+
+    // 6. Help / meaning / math translation guide before grading.
+    const guided = guideFor(trimmed, q.n);
+    if (guided) {
+      if (needsHelp(trimmed) || extractMeaningWord(trimmed)) opts.onHelp?.(q.n, trimmed);
+      return { kind: 'reply', speak: guided };
+    }
+    if (needsHelp(trimmed) || extractMeaningWord(trimmed)) {
+      opts.onHelp?.(q.n, trimmed);
+      return { kind: 'continue' };
+    }
+
+    // 7. Answer grading or uncertain confirmation.
+    const direct = directAnswerFor(trimmed, q.n);
+    if (direct) return { kind: 'reply', speak: direct };
+
+    return { kind: 'continue' };
+  };
+
   return {
     setAutoNext: (on: boolean) => { autoNext = on; },
-    setFocus: (n: number) => { setState(n, { phase: 'awaiting_answer', hasMoreTeaching: false }); },
+    setFocus: (n: number) => { resetQuestion(n); },
     noteBotTurn: (text: string, focus?: number) => {
       const q = questionAt(lesson, focus);
       const st = getState(q.n);
+      if (ASKED_RETRY.test(text) && lesson.subject === 'math') {
+        setState(q.n, { phase: 'awaiting_retry', hasMoreTeaching: false });
+        lastPrompt = { n: q.n, kind: 'retry' };
+        return;
+      }
       if (st.phase === 'awaiting_teaching' && st.hasMoreTeaching) {
         setState(q.n, { phase: 'awaiting_teaching', hasMoreTeaching: false });
         return;
       }
       if (ASKED_NEXT.test(text)) {
-        setState(q.n, { phase: hasNextAfter(q.n) ? 'awaiting_next' : 'finished', hasMoreTeaching: false });
+        const hasNext = hasNextAfter(q.n);
+        setState(q.n, { phase: hasNext ? 'awaiting_next' : 'finished', hasMoreTeaching: false });
+        lastPrompt = hasNext ? { n: q.n, kind: 'next' } : undefined;
+        return;
+      }
+      if (ASKED_UNDERSTAND.test(text) && !st.hasMoreTeaching) {
+        const hasNext = hasNextAfter(q.n);
+        lastPrompt = hasNext ? { n: q.n, kind: 'understand_done' } : undefined;
       }
     },
-    guide: (text: string, focus?: number) => {
-      if (mathGuide) return mathGuide(text, focus);
-      const q = questionAt(lesson, focus);
-      return meaningGuide(lesson, q, text);
-    },
-    autoAdvance: (text: string, focus?: number, lastBotText = '') => {
-      const trimmed = text.trim();
-      if (!trimmed) return undefined;
-      const q = questionAt(lesson, focus);
-      const st = getState(q.n);
-      const nextQ = nextQuestionOf(lesson, order, q.n);
-
-      // 1. Explicit answer + 下一题 (e.g. "Orange 下一题"): grade first, then advance once.
-      if (TRAILING_NEXT.test(trimmed) && !CLEAR_SKIP.test(trimmed)) {
-        const prefix = trimmed.replace(TRAILING_NEXT, '').trim();
-        if (prefix) {
-          const assessment = assessReadingAnswer(q, prefix);
-          if (assessment.kind === 'verdict') {
-            opts.onAnswer?.(q.n, assessment.verdict.answer);
-            const praise = shortPraise(lesson, assessment.verdict);
-            if (!nextQ) {
-              setState(q.n, { phase: 'finished', hasMoreTeaching: false });
-              return undefined;
-            }
-            setState(nextQ.n, { phase: 'awaiting_answer', hasMoreTeaching: false });
-            return { nextN: nextQ.n, speak: `${praise} ${spokenNextLine(nextQ, lesson.subject)}` };
-          }
-        }
-      }
-
-      // 2. Clear skip alone ("下一题", "耶下一题下一题", "跳过"): move once without creating a mistake.
-      if (CLEAR_SKIP.test(trimmed)) {
-        if (!nextQ) return undefined;
-        setState(nextQ.n, { phase: 'awaiting_answer', hasMoreTeaching: false });
-        return { nextN: nextQ.n, speak: spokenNextLine(nextQ, lesson.subject) };
-      }
-
-      // 3. Final affirmative ("Yes", "yes.", "好", "OK") after completion prompt (even when auto-start is off).
-      if (!PURE_YES.test(trimmed)) return undefined;
-      if (st.phase === 'awaiting_teaching' && st.hasMoreTeaching) {
-        // Genuine intermediate teaching step remains: consume this affirmative without skipping.
-        setState(q.n, { phase: 'awaiting_next', hasMoreTeaching: false });
-        return undefined;
-      }
-      const promptAllowsAdvance =
-        st.phase === 'awaiting_next'
-        || ASKED_NEXT.test(lastBotText)
-        || (ASKED_UNDERSTAND.test(lastBotText) && !st.hasMoreTeaching);
-      if (!promptAllowsAdvance || !nextQ) return undefined;
-      setState(nextQ.n, { phase: 'awaiting_answer', hasMoreTeaching: false });
-      return { nextN: nextQ.n, speak: spokenNextLine(nextQ, lesson.subject) };
-    },
-    directAnswer: (text: string, focus?: number) => {
-      const q = questionAt(lesson, focus);
-      if (extractMeaningWord(text) || needsHelp(text)) return undefined;
-      const assessment = assessReadingAnswer(q, text);
-      if (assessment.kind === 'confirm') return confirmPrompt(lesson.subject, assessment.candidate);
-      if (assessment.kind !== 'verdict') return undefined;
-      opts.onAnswer?.(q.n, assessment.verdict.answer);
-      recordVerdictPhase(q, assessment.verdict);
-      return conciseDirectReply(lesson, q, assessment.verdict, hasNextAfter(q.n));
-    },
+    resolveTurn,
+    guide: guideFor,
+    autoAdvance: advanceFor,
+    directAnswer: directAnswerFor,
     specs: specs as readonly ToolSpec[],
     run: async (calls: readonly ToolCall[]): Promise<ToolOutput[]> => Promise.all(calls.map(async (c) => ({
       callId: c.callId,

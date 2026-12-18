@@ -53,6 +53,10 @@ export type RelayDeps = {
   kit?: ToolKit; // D69: a 拍照读题 session's own tools (check_answer), used when there are no Talk tools
 };
 export type ToolKit = {
+  resolveTurn?: (text: string, focus?: number, lastBotText?: string) =>
+    | { kind: 'advance'; nextN: number; speak: string }
+    | { kind: 'reply'; speak: string }
+    | { kind: 'continue' };
   guide?: (text: string, focus?: number) => string | undefined;
   autoAdvance?: (text: string, focus?: number, lastBotText?: string) => { nextN: number; speak: string } | undefined;
   directAnswer?: (text: string, focus?: number) => string | undefined;
@@ -150,44 +154,56 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     type: 'error', message: '朗读没有声音，请检查连接后再试一次。',
   }));
 
+  const speakControlled = (line: string) => {
+    if (!session) return;
+    const spoken = spokenNumbers(line);
+    session.interrupt();
+    lastBotText = spoken;
+    botBuf = '';
+    socket.sendJson({ type: 'botText', text: spoken, done: true });
+    speech.start(() => session?.say(spoken));
+  };
+
   const respond = (text: string) => {
     cancelFallback();
     heard = text;
-    d.onFinal?.(text);
     const activeKit = tools ? undefined : runner;
+    if (activeKit?.resolveTurn) {
+      const outcome = activeKit.resolveTurn(text, focus, lastBotText);
+      if (outcome.kind === 'advance' && session) {
+        focus = outcome.nextN;
+        d.focus?.(outcome.nextN);
+        if (d.updateInstructions) session.updateInstructions?.(d.updateInstructions(outcome.nextN));
+        socket.sendJson({ type: 'show', view: 'nextQuestion', n: outcome.nextN });
+        speakControlled(outcome.speak);
+        return true;
+      }
+      if (outcome.kind === 'reply' && session) {
+        speakControlled(outcome.speak);
+        return true;
+      }
+      return false;
+    }
+    d.onFinal?.(text);
     const adv = activeKit?.autoAdvance?.(text, focus, lastBotText);
     if (adv && session) {
       focus = adv.nextN;
       d.focus?.(adv.nextN);
       if (d.updateInstructions) session.updateInstructions?.(d.updateInstructions(adv.nextN));
       socket.sendJson({ type: 'show', view: 'nextQuestion', n: adv.nextN });
-      const line = spokenNumbers(adv.speak);
-      session.interrupt();
-      lastBotText = line;
-      botBuf = '';
-      socket.sendJson({ type: 'botText', text: line, done: true });
-      speech.start(() => session?.say(line));
+      speakControlled(adv.speak);
       return true;
     }
     const line = (tools ?? runner)?.guide?.(text, focus);
     if (line && session) {
       // Cancel the open-ended answer. Direct speech emits audio without a tutor transcript.
-      session.interrupt();
-      lastBotText = line;
-      botBuf = '';
-      socket.sendJson({ type: 'botText', text: line, done: true });
-      speech.start(() => session?.say(line));
+      speakControlled(line);
       return true;
     }
     // Controlled answer judgment runs before free-form replies so an unsolicited hint or omitted tool call never suppresses the verdict.
     const direct = activeKit?.directAnswer?.(text, focus);
     if (direct && session) {
-      const spoken = spokenNumbers(direct);
-      session.interrupt();
-      lastBotText = spoken;
-      botBuf = '';
-      socket.sendJson({ type: 'botText', text: spoken, done: true });
-      speech.start(() => session?.say(spoken));
+      speakControlled(direct);
       return true;
     }
     return false;
@@ -325,6 +341,8 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
         cancelFallback();
         step({ type: 'interrupt' });
         focus = m.n;
+        lastBotText = '';
+        botBuf = '';
         d.focus?.(m.n);
         if (!tools) runner?.setFocus?.(m.n);
         if (d.updateInstructions) session?.updateInstructions?.(d.updateInstructions(m.n));

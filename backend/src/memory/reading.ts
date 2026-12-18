@@ -37,7 +37,7 @@ export const recordReading = (
   const assessment = !said || help ? { kind: 'none' as const } : assessReadingAnswer(q, said);
   const verdict = assessment.kind === 'verdict'
     ? assessment.verdict
-    : (assessment.kind === 'none' && checked && said && !help ? judgeReading(q, said) : null);
+    : (checked && said && !help ? judgeReading(q, said) : null);
   const observation: ReadingObservation = said === undefined ? { kind: 'review' } : help ? { kind: 'help' }
     : verdict ? { kind: 'answer', answer: verdict.answer, right: verdict.right } : { kind: 'ignore' };
   if (observation.kind === 'ignore') return null;

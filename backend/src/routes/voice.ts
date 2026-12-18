@@ -84,10 +84,6 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
       initialFocus: at,
       focus: n => { if (page?.lesson.questions.some(x => x.n === n)) current = n; },
       updateInstructions: page ? (n) => personaFor({ ...s, knowledge, reading: readingFor(page, n) }) : undefined,
-      onFinal: text => {
-        // Save both help requests and direct spoken wrong answers to 错题库 (attempts), even if the voice model forgets to call check_answer.
-        if (page) notifyMistake(recordReading(deps.db, page.lesson, current, text, false, new Date(), page.recorded));
-      },
       socket: {
         sendJson,
         sendBinary: (b) => { if (socket.readyState === socket.OPEN) socket.send(b); },
@@ -100,6 +96,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
       tools: page ? undefined : voiceTools(deps, s, video),
       kit: page ? readingKit(page.lesson, {
         onAnswer: (n, answer) => notifyMistake(recordReading(deps.db, page.lesson, n, answer, true, new Date(), page.recorded)),
+        onHelp: (n, text) => notifyMistake(recordReading(deps.db, page.lesson, n, text, false, new Date(), page.recorded)),
         ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
         show: sendJson,
         autoNext,
