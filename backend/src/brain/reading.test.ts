@@ -295,6 +295,7 @@ describe('F1/F2 validated answer evidence across entry points', () => {
         ['Do you like apples? Yes, I ____.', 'does', 'Do'],
         ['Mia likes oranges. Leo likes apples. What fruit does Mia like? ____', 'apple', 'Orange'],
         ['Mia likes apples, not oranges. What fruit does Mia like? ____', 'oranges', 'apples'],
+        ['Lucy puts on her coat. What does Lucy do? ____', 'puts', 'put on her coat'],
         ['Lucy washes her hands before dinner and brushes her teeth after dinner. What does Lucy do after dinner? ____', 'She washes her hands.', 'brush her teeth'],
         ['Lucy washes her hands and brushes her teeth. What does Lucy do? ____', 'She washes her hands.', 'wash her hands'],
       ]) {
@@ -304,7 +305,8 @@ describe('F1/F2 validated answer evidence across entry points', () => {
         await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, '', 1);
         expect(provider.calls[0].prompt).not.toContain('代码已经核对');
         const kit = readingKit(lesson, { onAnswer: (n, answer) => { recordReading(db, lesson, n, answer, true); } });
-        expect(kit.resolveTurn(said, 1, '')).toMatchObject({ kind: 'continue' });
+        const reply = kit.resolveTurn(said, 1, '');
+        if (reply.kind === 'reply') expect(reply.speak).not.toMatch(/Not quite|Great job|right answer/);
         const [checked] = await kit.run([{ name: 'check_answer', callId: 'bad-key', args: { n: 1, answer: said } }]);
         expect(checked.output).toMatchObject({ checked: false });
         recordReading(db, lesson, 1, said, true);

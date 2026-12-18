@@ -57,6 +57,7 @@ export const checkReadingRepairs = (lesson: KeyedLesson) => {
     ['Do you like apples? Yes, I ____.', 'does', 'Do'],
     ['Mia likes oranges. Ben likes apples. What fruit does Mia like? ____', 'apples', 'oranges'],
     ['Mia likes apples, not oranges. What fruit does Mia like? ____', 'oranges', 'apples'],
+    ['Lucy puts on her coat. What does Lucy do? ____', 'puts', 'put on her coat'],
     ['Lucy washes her hands before dinner and brushes her teeth after dinner. What does Lucy do after dinner? ____', 'She washes her hands.', 'brush her teeth'],
     ['Lucy washes her hands and brushes her teeth. What does Lucy do? ____', 'She washes her hands.', 'wash her hands'],
   ]) {

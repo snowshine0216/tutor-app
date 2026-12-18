@@ -136,7 +136,7 @@ it('F2 does not trust a word from an adjunct or a fragment of the requested pred
     ['Lucy washes her hands before dinner. What does Lucy do? ____', 'hands'],
   ]) expect(fill(sentence!, key!).answerSpec, sentence).toEqual({ kind: 'unresolved' });
   right(fill('Mia likes oranges very much. What fruit does Mia like? ____', 'orange'), 'oranges');
-  right(fill('Mia likes apples at school. What does Mia like? ____', 'apple'), 'apples');
+  expect(fill('Mia likes apples at school. What does Mia like? ____', 'apple').answerSpec).toEqual({ kind: 'unresolved' });
   right(fill('Lucy washes her hands before dinner. What does Lucy do before dinner? ____', 'washes her hands'), 'wash her hands');
 });
 
@@ -153,4 +153,17 @@ it('F2 never drops a coordinated action while resolving a requested time qualifi
   }
   right(fill('Lucy washes her hands before dinner. What does Lucy do before dinner? ____', 'She washes her hands.'), 'wash her hands');
   right(fill('Lucy washes her hands and brushes her teeth. What does Lucy do? ____', 'She washes her hands and brushes her teeth.'), 'washes her hands and brushes her teeth');
+});
+
+it('F2 preserves required predicate particles and complements instead of truncating at prepositions', () => {
+  for (const [clause, partial, complete] of [
+    ['puts on her coat', 'puts', 'put on her coat'],
+    ['looks after her sister', 'looks', 'look after her sister'],
+    ['looks at the picture', 'looks', 'look at the picture'],
+    ['takes part in a game', 'takes part', 'take part in a game'],
+  ]) {
+    const sentence = `Lucy ${clause}. What does Lucy do? ____`;
+    expect(fill(sentence, partial!).answerSpec, sentence).toEqual({ kind: 'unresolved' });
+    right(fill(sentence, `She ${clause}.`), complete!);
+  }
 });

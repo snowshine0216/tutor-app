@@ -56,7 +56,8 @@ export const passageGrounding = (sentence: string): { source: string; predicate:
   if (adjuncts.length > 1) return { source: '', predicate: verb === 'do' };
   const qualifier = norm(question[3] ?? '');
   if (qualifier && !norm(candidate).includes(qualifier)) return { source: '', predicate: verb === 'do' };
-  const core = candidate.replace(/\s+(?:before|after|at|in|on)\b.*$/i, '').replace(/\s+(?:very much|a lot)$/i, '');
+  // Only a trailing, explicit mealtime qualifier is optional. Prepositions can be required verb particles.
+  const core = candidate.replace(/\s+(?:before|after)\s+(?:breakfast|lunch|dinner)\s*$/i, '').replace(/\s+(?:very much|a lot)$/i, '');
   return { source: verb === 'do' ? core : core.replace(/^[a-z]+\s+/i, ''), predicate: verb === 'do' };
 };
 
