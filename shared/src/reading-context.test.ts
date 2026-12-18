@@ -65,3 +65,12 @@ it('withholds credit for denied or competing bilingual contextual replies', () =
   expect(assessReadingAnswer(q, '没错，是 fingers')).toMatchObject({ verdict: { right: true } });
   expect(assessReadingAnswer(q, '我觉得是 fingers 对不对？')).toMatchObject({ verdict: { right: true } });
 });
+
+it('asks for clarification when a second guess surrounds a contextual answer', () => {
+  const q = fill('How many fingers do you have? I have ten ____.', 'fingers');
+  for (const text of ['fingers 或是脚趾', '也许是 fingers，也许是脚趾', '脚趾或 fingers', 'fingers 跟脚趾',
+    'I have ten fingers 或是脚趾', '也许是脚趾，也许是 I have ten fingers']) {
+    expect(assessReadingAnswer(q, text), text).toMatchObject({ kind: 'retry' });
+    expect(judgeReading(q, text), text).toBeNull();
+  }
+});

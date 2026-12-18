@@ -458,15 +458,24 @@ const extractWrongFillCandidate = (
   return { candidate: cleaned, uncertain: false };
 };
 
+const hasClearContextAnswer = (text: string, accepted: readonly string[]) => {
+  const core = stripFraming(text.replace(/^(?:没错|非常|我说|我认为)[，,、 ]*/, '')).core;
+  if (!CJK.test(core)) return true;
+  // A dictated complete sentence can follow several fragments of Chinese coaching.
+  // Never discard a trailing alternative, a denial, or a choice between candidates.
+  const dictation = core.match(/^([\p{Script=Han}，,、\s]+的)\s+(I have\s+.+)$/iu);
+  if (!dictation || /[不没無无非错或还也猜选]/.test(dictation[1]!)) return false;
+  return accepted.some(candidate => norm(candidate) === norm(dictation[2]!));
+};
+
 /** Her answer in what she said: the one option she names, a lone number/sign for maths, or a validated English fill-in;
  *  null when there is none, she is asking for help, or the utterance is negated / competing guesses. */
 export const answerIn = (q: KeyedReading, said: string): string | null => {
   if (q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'context') {
     const text = answerAfterPrompt(q, said);
     const { accepted } = q.answerSpec;
-    // Check the whole assertion before isolating the English answer from surrounding speech.
-    const assertion = stripFraming(text).core.replace(/^(?:没错|非常)[，,、 ]*/, '');
-    if (/[不没無无非错]|还是|或者/.test(assertion)) return null;
+    // Lists validate their own bilingual restarts. A word must stand alone after known framing.
+    if (!q.answerSpec.list && !hasClearContextAnswer(text, accepted)) return null;
     if (isGeneralHelp(text) || isHelpQuestion(text) || isNegatedGuess(text, accepted) || isQuestionEcho(q, text, accepted)) return null;
     return matchAcceptedIn(q.answerSpec, text);
   }

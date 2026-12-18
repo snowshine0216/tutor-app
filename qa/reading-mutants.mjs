@@ -5,7 +5,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { join } from 'node:path';
 
 const cases = [
-  ['shared/src/reading-check', 'reading-context', '/[不没無无非错]|还是|或者/.test(assertion)', 'false'],
+  ['shared/src/reading-check', 'reading-context', '!hasClearContextAnswer(text, accepted)', 'false'],
   ['backend/src/brain/worksheet-summary', 'worksheet-summary', 'const detail = points(note)', 'const detail = []'],
   ['shared/src/reading-context', 'reading-context', 'fragments.some(fragment => !framing.test(fragment))', 'false'],
   ['backend/src/brain/reading', 'reading-inventory', 'visibleLabels && (', 'false && ('],

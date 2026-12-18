@@ -304,5 +304,6 @@
   {"id":"R151","ref":"test: backend/src/brain/worksheet-summary.test.ts :: omits complete spelling solutions and punctuated answers from the first section","names":["omits complete spelling solutions and punctuated answers from the first section"]},
   {"id":"R152","ref":"test: shared/src/reading-context.test.ts :: does not strip an explicit Chinese denial or an extra item from a quoted list","names":["does not strip an explicit Chinese denial or an extra item from a quoted list"]},
   {"id":"R153","ref":"test: shared/src/reading-context.test.ts :: withholds credit for denied or competing bilingual contextual replies","names":["withholds credit for denied or competing bilingual contextual replies"]},
-  {"id":"R154","ref":"test: backend/src/brain/worksheet-summary.test.ts :: retains safe note details alongside list headings and bilingual vocabulary","names":["retains safe note details alongside list headings and bilingual vocabulary"]}
+  {"id":"R154","ref":"test: backend/src/brain/worksheet-summary.test.ts :: retains safe note details alongside list headings and bilingual vocabulary","names":["retains safe note details alongside list headings and bilingual vocabulary"]},
+  {"id":"R155","ref":"test: shared/src/reading-context.test.ts :: asks for clarification when a second guess surrounds a contextual answer","names":["asks for clarification when a second guess surrounds a contextual answer"]}
 ]
