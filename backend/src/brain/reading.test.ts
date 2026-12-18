@@ -219,13 +219,13 @@ describe('constrained English fill-in parsing and public stripping', () => {
     })) };
     const ask = async (question: string) => {
       const provider = fakeProvider(['{"reply":"Got it! Do you want to check?"}']);
-      await askLesson({ provider, effort: 'off', now: () => new Date(), record: () => undefined }, { lesson: l, turns: [] }, question, '', 1);
-      return provider.calls[0].prompt;
+      const result = await askLesson({ provider, effort: 'off', now: () => new Date(), record: () => undefined }, { lesson: l, turns: [] }, question, '', 1);
+      return { reply: result.reply, prompt: provider.calls[0]?.prompt ?? '' };
     };
-    expect(await ask('P 对吗？')).toContain('"right":true');
-    expect(await ask('S O U P')).toContain('"right":true');
-    expect(await ask('b 对吗？')).toContain('"right":false');
-    const neg = await ask('not p');
+    expect((await ask('P 对吗？')).reply).toContain('is right!');
+    expect((await ask('S O U P')).reply).toContain('is right!');
+    expect((await ask('b 对吗？')).prompt).toContain('"right":false');
+    const neg = (await ask('not p')).prompt;
     expect(neg).not.toContain('代码已经核对');
     expect(neg).toMatch(/先确认/);
   });
@@ -241,14 +241,14 @@ describe('constrained English fill-in parsing and public stripping', () => {
     const provider = fakeProvider(['{"reply":"Great job! You finished all the questions!"}']);
     const deps = { provider, effort: 'off' as const, now: () => new Date(), record: () => undefined };
     const res = await askLesson(deps, { lesson: two, turns: [] }, 'cat', '', 2);
-    expect(res.reply).toBe('Great job! You finished all the questions!');
-    expect(provider.calls).toHaveLength(1);
+    expect(res.reply).toBe('Great job, "cat" is right! You finished all the questions!');
+    expect(provider.calls).toHaveLength(0);
 
     // Rotated order [2, 1]: Q1 is last, so it also accepts a final statement without '?'
     const rotProvider = fakeProvider(['{"reply":"Well done! All finished!"}']);
     const rotRes = await askLesson({ ...deps, provider: rotProvider }, { lesson: two, turns: [] }, 'grandfather', '', 1, [2, 1]);
-    expect(rotRes.reply).toBe('Well done! All finished!');
-    expect(rotProvider.calls).toHaveLength(1);
+    expect(rotRes.reply).toBe('Great job, "grandfather" is right! You finished all the questions!');
+    expect(rotProvider.calls).toHaveLength(0);
 
     // Single-question math right answer must NOT invite another question
     const singleMath = { id: 'm1', ...parseLesson(JSON.stringify({
@@ -294,6 +294,8 @@ describe('F1/F2 validated answer evidence across entry points', () => {
       for (const [sentence, key, said] of [
         ['Do you like apples? Yes, I ____.', 'does', 'Do'],
         ['Mia likes oranges. Leo likes apples. What fruit does Mia like? ____', 'apple', 'Orange'],
+        ['Mia likes apples, not oranges. What fruit does Mia like? ____', 'oranges', 'apples'],
+        ['Lucy washes her hands and brushes her teeth. What does Lucy do? ____', 'She washes her hands.', 'wash her hands'],
       ]) {
         const lesson = page(sentence, key);
         expect(lesson.questions[0].answer).toBe('');

@@ -4,35 +4,35 @@ import { fakeProvider } from './fake';
 
 const item = { sentence: 'Mia likes oranges. What fruit does Mia like? ____', kind: 'fill', answer: 'orange', options: [], meaning: '米娅喜欢什么水果？', prompt: '你能试试吗？' };
 const lesson = (count: number) => ({ id: 'completion', ...parseLesson(JSON.stringify({ subject: 'english', questions: Array.from({ length: count }, () => item) })) });
-const good = 'Great job! You finished all the questions!';
+const good = 'Great job, "orange" is right! You finished all the questions!';
 const deps = (replies: string[]) => ({ provider: fakeProvider(replies.map(reply => JSON.stringify({ reply }))), effort: 'off' as const, now: () => new Date(0), record() {} });
 
 describe('F8 completed reading responses', () => {
   it('rejects next and comprehension invitations on final, rotated and single items', async () => {
     for (const [count, n, order] of [[2, 2, [1, 2]], [2, 1, [2, 1]], [1, 1, [1]]] as const) {
-      for (const bad of ['Great job! Shall we do the next one?', 'Great job! Do you understand?', '答对了！听懂了吗？', '答对了！要做下一题吗？', 'Great job! Tell me if you understand.', 'Great job! Let us do the next question.', 'Great job! Shall we continue.', '答对了！再做一道题吧。']) {
+      for (const bad of ['Great job! Shall we do the next one?', 'Great job! Do you understand?', '答对了！听懂了吗？', '答对了！要做下一题吗？', 'Great job! Tell me if you understand.', 'Great job! Let us do the next question.', 'Great job! Shall we continue.', '答对了！再做一道题吧。', 'Great job! Try one more.', 'Great job! Would you like to keep going.', '答对啦！我们接着练习吧。', 'Great job! Tell me if that makes sense.']) {
         const d = deps([bad, good]);
         expect(await askLesson(d, { lesson: lesson(count), turns: [] }, 'Orange', '', n, order), bad).toEqual({ reply: good });
-        expect(d.provider.calls).toHaveLength(2);
+        expect(d.provider.calls).toHaveLength(0);
       }
     }
   });
 
-  it('falls back to a completed statement after two invalid completions', async () => {
+  it('owns final completion even when the provider offers an invalid invitation', async () => {
     const d = deps(['Great job! Do you understand?']);
     const result = await askLesson(d, { lesson: lesson(1), turns: [] }, 'Orange', '', 1);
     expect(result.reply).toMatch(/finished|完成|做完/);
     expect(result.reply).not.toMatch(/[?？]|understand|next|下一|懂/);
-    expect(d.provider.calls).toHaveLength(2);
+    expect(d.provider.calls).toHaveLength(0);
   });
 
-  it('accepts a valid final statement in one call and retains intermediate teaching checks', async () => {
+  it('completes without a provider call and retains provider-backed intermediate teaching checks', async () => {
     const d = deps([good]);
     expect(await askLesson(d, { lesson: lesson(1), turns: [] }, 'Orange', '', 1)).toEqual({ reply: good });
-    expect(d.provider.calls).toHaveLength(1);
-    expect(d.provider.calls[0].prompt).not.toContain('就停下来问她懂了吗');
+    expect(d.provider.calls).toHaveLength(0);
     const teach = deps(['Before means earlier. Do you understand?']);
     expect((await askLesson(teach, { lesson: lesson(1), turns: [] }, 'What does before mean?', '', 1)).reply).toContain('Do you understand?');
+    expect(teach.provider.calls).toHaveLength(1);
   });
 });
 

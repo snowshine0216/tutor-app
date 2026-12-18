@@ -54,7 +54,7 @@ test('J11 read a photo without keywords, auto-add mistakes, use auto/video toggl
     await page.getByLabel('继续提问').fill('cat 对吗？');
     await button('提问').click();
     expect((await asked).postDataJSON()).toMatchObject({ n: 2, question: 'cat 对吗？' }); // D69: the question on screen
-    await expect(page.getByText('Great job, cat is a pet! You finished all the questions!')).toBeVisible();
+    await expect(page.getByText('Great job, "cat" is right! You finished all the questions!')).toBeVisible();
     await expect(page.getByText(/Shall we do the next one|Do you understand/)).toHaveCount(0); // completed final item
   });
   await step(page, info, 4, 'voice', async () => {
@@ -167,13 +167,14 @@ test('J11 B12 photo and direct voice preserve first misses in the dashboard on d
       await page.getByLabel('继续提问').fill('apple');
       await page.getByRole('button', { name: '提问', exact: true }).click();
       expect((await askApple).ok()).toBe(true);
+      await expect(page.getByText('Not quite, apple is a fruit. Do you understand?')).toBeVisible();
       await expect(page.getByLabel('继续提问')).toHaveValue('');
       await expect.poll(async () => (await rows())[0]?.failCount).toBe(before + 1);
       const askCat = page.waitForResponse((r) => r.url().endsWith('/api/read/ask'));
       await page.getByLabel('继续提问').fill('cat');
       await page.getByRole('button', { name: '提问', exact: true }).click();
       expect((await askCat).ok()).toBe(true);
-      await expect(page.getByText(/对啦！cat 是宠物/)).toHaveCount(2);
+      await expect(page.getByText('Great job, "cat" is right! You finished all the questions!')).toHaveCount(1);
       // Re-identification is a new occurrence; voice emits ASR only, without check_answer.
       await page.getByRole('button', { name: '重新识别', exact: true }).click();
       await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();

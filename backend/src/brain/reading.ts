@@ -2,7 +2,7 @@ import { assessReadingAnswer, buildEnglishFillSpec, extractMeaningWord, extractP
 import { mathHint, mathSubject } from './math-reading';
 import { asksMethod, needsHelp } from './reading-intent';
 import { z } from 'zod';
-import { callAndParse, FriendlyError, newId, type BrainDeps } from './call';
+import { callAndParse, newId, type BrainDeps } from './call';
 import { extractJson } from './parse';
 import { CHECK_SPEC } from './prompts';
 import type { ImageInput } from './types';
@@ -179,6 +179,10 @@ export const askLesson = async (d: BrainDeps, context: Conversation, question: s
     };
   }
   const english = context.lesson.subject === 'english';
+  // The server owns the terminal action; free-form provider prose cannot reopen a completed lesson.
+  if (verdict?.right && !hasNext) return {
+    reply: english ? `Great job, "${verdict.correct}" is right! You finished all the questions!` : '答对啦！这页的题都做完啦！',
+  };
   const pronounce = extractPronounceWord(question);
   const word = pronounce ? null : extractMeaningWord(question);
   const targetWord = pronounce ?? word;
@@ -196,22 +200,12 @@ export const askLesson = async (d: BrainDeps, context: Conversation, question: s
     : method ? '只给下一步的一个小提示，结合她已经尝试的步骤，问一个问题就停。不要列出完整算式、后续步骤或答案。'
     : `${HELP}${english ? ENGLISH : ''}`;
   const max = verdict ? 200 : 160;
-  const allowStatement = Boolean(verdict?.right && !hasNext);
-  const endingHint = allowStatement
-    ? '最多两句短句：具体夸她完成本题和本页，不要再问下一题，以句号或感叹号结尾'
+  const endingHint = verdict?.right
+    ? '最多两句短句：具体夸她，再问她要不要做下一题，以问号结尾'
     : '最多两句短句：先讲一个小点，再问她懂了吗或一个小问题，以问号结尾';
   const prompt = `读题追问。${verdict ? RULES_CHECKED : rules} ${knowledge}
 ${task}
 ${JSON.stringify({ ...material, question })}
 只返回 JSON {"reply":"${endingHint}，最多${max}字"}`;
-  const reply = allowStatement
-    ? line(max).regex(/[!！。.]$/).refine(text => !/[?？]|\b(?:understand|next|another|shall we|let us|let\x27s|continue|try again)\b|下一|再(?:来|做)|懂了?吗|明白|理解了吗/i.test(text))
-    : line(max).regex(/[?？]/);
-  try {
-    return await callAndParse(quick(d), { prompt }, raw => z.object({ reply }).parse(extractJson(raw)), { purpose: 'read-followup', ref: context.lesson.id });
-  } catch (error) {
-    // The deterministic verdict already establishes completion; invalid prose cannot reopen the lesson.
-    if (!allowStatement || !(error instanceof FriendlyError) || error.code !== 'unreadable') throw error;
-    return { reply: english ? 'Great job! You finished all the questions!' : '答对啦！这页的题都做完啦！' };
-  }
+  return callAndParse(quick(d), { prompt }, raw => z.object({ reply: line(max).regex(/[?？]/) }).parse(extractJson(raw)), { purpose: 'read-followup', ref: context.lesson.id });
 };
