@@ -21,6 +21,7 @@
     "test:live": "npm run test:live -w backend --",
     "voice:spike": "npm run voice:spike -w backend --",
     "gate": "tsx qa/src/grade-cli.ts",
+    "voice:to-test": "tsx backend/scripts/voice-to-test.ts",
     "check:fast": "npm run verify:checks && npm run typecheck && npm test -w shared && npm test -w qa -- coverage correction-proof steps merge grade architecture hosted publication",
     "verify": "npm run verify -w @tutor/qa",
     "feature-map": "tsx qa/src/feature-map.ts",

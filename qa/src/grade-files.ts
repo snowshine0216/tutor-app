@@ -1,9 +1,12 @@
 // I/O boundary for reproducible local requests and portable hosted authentication.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readlinkSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, isAbsolute, relative, resolve } from 'node:path';
 import { evidenceCriteria, prepareGradeContext, sha256 } from './grade-context';
 import { gradeBytes, type GradeBinding, type GradeContext } from './grade';
+import { parse } from 'yaml';
+import { isSignOff, type EvidenceFile } from './evidence';
+import { acceptedFor, REGISTRY, isPolicyInput } from './acceptance';
 import { latestRunDir, taskVerdict } from './task-verdict';
 
 export const gradeGit = (root: string, ...args: string[]): string => {
@@ -12,20 +15,33 @@ export const gradeGit = (root: string, ...args: string[]): string => {
   return result.stdout.trim();
 };
 const VERDICT_PATH = /^qa\/verdicts\/(T\d+[a-z]?)\.json$/;
-const policyPath = (path: string) => (path.startsWith('qa/') && !path.startsWith('qa/evidence/') && !path.startsWith('qa/runs/') && !path.startsWith('qa/verdicts/')) ||
-  path.startsWith('.claude/skills/verify-tutor/') || path === 'docs/qa/corrections.md' ||
-  path.startsWith('.githooks/') || path.startsWith('.github/workflows/') || path.startsWith('features/') ||
-  /(^|\/)(package(-lock)?\.json|tsconfig[^/]*\.json|CLAUDE\.md|AGENTS\.md)$/.test(path) ||
-  path === 'docs/SPEC-qa.md' || path === 'docs/SPEC-agent-trust-loop.md';
 export const gradePolicyDigest = (root: string): string => {
-  const files = gradeGit(root, 'ls-files', '-z').split('\0').filter(Boolean).filter(policyPath).sort();
+  const files = gradeGit(root, 'ls-files', '-z').split('\0').filter(Boolean).filter(isPolicyInput).sort();
   if (!files.length) throw new Error('no tracked grading policy');
-  return sha256(gradeBytes(files.map((path) => ({ path, digest: sha256(readFileSync(resolve(root, path))) }))));
+  return sha256(gradeBytes(files.map((path) => {
+    const file = resolve(root, path);
+    if (lstatSync(file).isSymbolicLink()) return { path, link: readlinkSync(file) };
+    return { path, digest: sha256(readFileSync(file)) };
+  })));
 };
-export const gradeBinding = (root: string, task: string, builderId: string, candidate = gradeGit(root, 'rev-parse', 'HEAD')): GradeBinding => ({
-  task, candidate, policyDigest: gradePolicyDigest(root), builderId,
-  criteria: evidenceCriteria(readFileSync(resolve(root, 'qa/evidence', `${task}.yaml`), 'utf8'), task),
-});
+export const gradeBinding = (
+  root: string,
+  task: string,
+  builderId: string,
+  base = 'origin/main',
+  candidate = gradeGit(root, 'rev-parse', 'HEAD'),
+): GradeBinding => {
+  const accepted = acceptedFor(readFileSync(resolve(root, REGISTRY), 'utf8'), task);
+  const bytes = readFileSync(resolve(root, 'qa/evidence', task + '.yaml'), 'utf8');
+  const criteria = evidenceCriteria(bytes, task, accepted);
+  const changes = gradeGit(root, 'diff', '--name-only', '--no-renames', '-z', base + '...' + candidate).split('\0');
+  if (changes.some(isPolicyInput)) {
+    const human = (parse(bytes) as EvidenceFile).acs.filter(a => a.kind === 'human');
+    if (!human.length || human.some(a => !a.evidence.length || !a.evidence.every(ref =>
+      ref.startsWith('parent: ') && isSignOff(ref.slice(8))))) throw new Error('policy changes require owner review');
+  }
+  return { task, candidate, policyDigest: gradePolicyDigest(root), builderId, criteria };
+};
 
 const parseSignedGradesEnv = (raw: string | undefined): Record<string, unknown> => {
   if (!raw || !raw.trim()) return {};

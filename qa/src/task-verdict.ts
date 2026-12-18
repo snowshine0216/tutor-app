@@ -7,6 +7,7 @@ import { readdirSync } from 'node:fs';
 import { acceptKinds, judge, type EvidenceFile, type RunReport, type TestRow, type Verdict } from './evidence';
 import { taskBlock } from './review-codex';
 import { diffLines } from './hooks/staged';
+import { acceptedFor, REGISTRY, isPolicyInput } from './acceptance';
 import { taskCommits } from './task-window';
 
 export type TaskVerdict = { file: EvidenceFile; verdict: Verdict; report?: RunReport; reportFile: string; tests?: TestRow[]; since: string };
@@ -32,6 +33,7 @@ export const taskVerdict = (root: string, task: string, targetSha?: string): Tas
   const evidencePath = join(root, 'qa', 'evidence', `${task}.yaml`);
   if (!existsSync(evidencePath)) return undefined;
   const file = parse(readFileSync(evidencePath, 'utf8')) as EvidenceFile;
+  if (file.task !== task) throw new Error('Task identity mismatch');
   const reportFile = runDir && join(runDir, 'report.json');
   const report = readJson<RunReport>(reportFile);
   const tests = readJson<TestRow[]>(runDir && join(runDir, 'tests.json'));
@@ -44,7 +46,14 @@ export const taskVerdict = (root: string, task: string, targetSha?: string): Tas
   const shas = file.since ? [] : taskCommits(branch, task);
   const since = file.since ?? (shas.length ? `${shas[0]}^` : base);
   const ranges = shas.length ? shas.map((sha) => [`${sha}^`, sha]) : [[since, 'HEAD']];
-  const taskPaths = [...new Set(ranges.flatMap(([from, to]) => lines(git('diff', '--name-only', from, to))))];
+  if (!base) throw new Error('Missing origin/main comparison base');
+  // Submitted since: or selective task commits must never hide branch-wide policy changes.
+  const policyDiff = run('diff', '--name-only', '--no-renames', '-z', base, 'HEAD');
+  if (policyDiff.status !== 0) throw new Error('Cannot establish policy diff');
+  const taskPaths = [...new Set([
+    ...ranges.flatMap(([from, to]) => lines(git('diff', '--name-only', from, to))),
+    ...policyDiff.stdout.split('\0').filter(isPolicyInput),
+  ])];
   const codeDiffs = ranges.map(([from, to]) => diffLines(run('diff', '-U0', '--no-color', '--no-ext-diff', from, to, '--', '*.ts', '*.tsx').stdout));
   const changedSince = (sha: string) => (run('merge-base', '--is-ancestor', sha, 'HEAD').status === 0 ? lines(git('diff', '--name-only', sha, 'HEAD')) : undefined);
 
@@ -54,6 +63,7 @@ export const taskVerdict = (root: string, task: string, targetSha?: string): Tas
   const todo = { found: entry !== undefined, kinds: entry ? acceptKinds(entry) : [] };
 
   const verdict = judge({
+    accepted: acceptedFor(read(REGISTRY) ?? '', task),
     file, headSha: targetSha ?? git('rev-parse', 'HEAD'), treeClean: git('status', '--porcelain') === '', report, tests,
     taskPaths, taskLines: codeDiffs.flatMap((d) => [...d.added, ...d.removed]), changedSince, read, todo,
   });

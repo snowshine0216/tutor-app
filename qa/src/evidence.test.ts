@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { acceptKinds, judge, type JudgeInput } from './evidence';
+import { acceptKinds, judge as judgeAgainstContract, type JudgeInput as ProductionInput } from './evidence';
+
+// These unit tests isolate individual evidence rules. Independent contract mismatch controls live in acceptance.test.ts.
+type JudgeInput = Omit<ProductionInput, 'accepted'>;
+const judge = (i: JudgeInput) => judgeAgainstContract({ ...i, accepted: i.file.acs.map(a => a.id + ':' + a.kind) });
 
 const report = { sha: 'abc123', dirty: false, ok: true };
 const base = (over: Partial<JudgeInput> = {}): JudgeInput => ({
@@ -191,7 +195,7 @@ describe('judge: is the task proven?', () => {
 
   it('review #2: rejects a task with no ACs or only human ACs, and a test ref without a name', () => {
     const file = base().file;
-    expect(problems(base({ file: { ...file, acs: [] } }))).toEqual(['no agent-provable AC: a task needs at least one AC that is not human']);
+    expect(problems(base({ file: { ...file, acs: [] } }))).toEqual(['no agent-provable AC: a task needs at least one AC that is not human', 'Missing independent task acceptance criteria']);
     expect(problems(base({ file: { ...file, acs: [file.acs[2]] } }))).toEqual(['no agent-provable AC: a task needs at least one AC that is not human']);
     expect(problems(base({ file: { ...file, acs: [{ ...file.acs[0], evidence: ['test: qa/src/x.test.ts'] }] } }))[0]).toMatch(/AC1: name the test/);
   });

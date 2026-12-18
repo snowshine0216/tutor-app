@@ -26,11 +26,13 @@ const makeRepo = () => {
   git('init', '-b', 'main');
   mkdirSync(join(root, 'qa/src'), { recursive: true });
   mkdirSync(join(root, 'qa/evidence'), { recursive: true });
+  mkdirSync(join(root, 'tasks'), { recursive: true });
   writeFileSync(join(root, 'qa/src/gate.ts'), 'base policy\n');
+  writeFileSync(join(root, 'tasks/acceptance.yaml'), 'T999: [C1:unit, H1:human]\n');
   const base = commit('init');
 
   git('checkout', '-b', 'feat/t999');
-  writeFileSync(join(root, 'qa/evidence/T999.yaml'), 'task: T999\nacs:\n  - id: C1\n    kind: unit\n    text: expected\n    evidence: ["test: qa/src/gate.ts :: works"]\n');
+  writeFileSync(join(root, 'qa/evidence/T999.yaml'), 'task: T999\nacs:\n  - id: C1\n    kind: unit\n    text: expected\n    evidence: ["test: qa/src/gate.ts :: works"]\n  - id: H1\n    kind: human\n    text: owner reviews policy\n    evidence: ["parent: 2026-12-18 reviewed"]\n');
   writeFileSync(join(root, 'qa/src/app.ts'), 'export const x = 1;\n');
   const candidate = commit('feat(qa): T999 add verified behavior');
   return { root, base, candidate, commit };
@@ -47,7 +49,7 @@ const signVerdict = (
     task: 'T999',
     candidate,
     policyDigest: gradePolicyDigest(root),
-    criteria: ['C1'],
+    criteria: ['C1', 'H1'],
     builderId: 'builder-agent',
     runId: '20261217-run',
     evidenceDigest: 'a'.repeat(64),
@@ -56,7 +58,10 @@ const signVerdict = (
     reviewer: { id: 'independent-reviewer', sessionId: 'fresh-1', freshContext: true, readOnly: true },
     counterexample: 'Rejected stale candidate',
     unresolvedRisks: [],
-    results: [{ id: 'C1', status: 'MET', evidence: ['tests.json'], finding: 'Checked passing test' }],
+    results: [
+      { id: 'C1', status: 'MET', evidence: ['tests.json'], finding: 'Checked passing test' },
+      { id: 'H1', status: 'MET', evidence: ['qa/evidence/T999.yaml'], finding: 'Checked owner sign-off' },
+    ],
     ...overrides,
   };
   return { statement, signature: sign(null, gradeBytes(statement), privateKey).toString('base64') };

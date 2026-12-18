@@ -18,13 +18,12 @@ const main = () => {
     const envelope = envelopes[task];
     if (!envelope) throw new Error(`UNPROVEN: ${task}: missing signed grade qa/verdicts/${task}.json`);
     const { reviewerId, builderId } = resolvePublishedIdentities(envelope, process.env.TUTOR_REVIEWER_ID, process.env.TUTOR_BUILDER_ID);
-    const binding = gradeBinding(root, task, builderId, candidate);
+    const binding = gradeBinding(root, task, builderId, base, candidate);
     const result = authenticateGrade(envelope, binding, { publicKeyPem, reviewerId });
     if (!result.ok) throw new Error(`UNPROVEN: ${task}: ${result.errors.join(', ')}`);
     console.log('Authenticated', task, binding.candidate);
   }
 };
-
 try { main(); } catch (error) {
   console.error(error instanceof Error ? error.message : 'UNPROVEN: hosted grade authentication failed');
   process.exitCode = 1;

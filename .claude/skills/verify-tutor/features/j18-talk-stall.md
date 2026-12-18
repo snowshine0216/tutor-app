@@ -68,3 +68,7 @@ that recovery leaves no unfinished caption and never resurrects `yes go on` afte
 ### Cancellation boundary
 
 After an explicit browser interrupt, the relay discards residual audio until the provider's next audio-start marker. A partial frame alone cannot resolve a new turn's eight-second deadline. Six additional model cases combine zero, one or three residual frames with and without a new reply. The adapter assumes ordered start markers. Without a provider turn ID it cannot attribute frames arriving after a newer start marker. Live device behavior requires separate evidence.
+
+### Incident regression
+
+A timed-out relay turn writes a metadata-only file to the configured data directory under `voice-incidents/`. Set `TUTOR_VOICE_TRACE=0` to disable it. Use a synthetic file or a reviewed local incident with `npm run voice:to-test -- FILE`. Review its sanitized fixture under `qa/fixtures/voice-incidents/` before committing. The backend suite discovers this directory. A failed or missing expected effect blocks verification. No raw speech, transcripts, session IDs or provider logs belong in fixtures.

@@ -2,7 +2,59 @@
 
 [Specification and acceptance IDs](../docs/SPEC-agent-trust-loop.md) · [Plan, commands and recovery](plan-agent-trust-loop.md)
 
-**Phase 1 complete. Phase 2 locally verified (hosted activation deferred). Phase 3 locally verified and signed (hosted checks pending publication). Phases 4–6 pending.** Use each row's ID, prerequisite, spec criterion, estimated size and likely paths. Paths are relative to the phase's named project unless qualified. S means one or two files and M means three to five. Repeat a batch per module or client when necessary. Register project-native task IDs before closure. Each checkpoint requires the preceding tasks and includes the applicable integrated checks in the plan.
+**Six-phase re-audit repairs verified locally · 2026-12-18.** The original completion notes below are historical. Reopened items supersede earlier PASS claims until the stated controls pass. Publication and paid services remain outside this work.
+
+## Six-phase re-audit
+
+Integrated Tutor `7dfc6c1` passed all seven stages in `20261218-005820-7dfc6c1` with 2,037 tests, 119 correction rows, 25 browser cases and 97 named steps. Self-test `20261218-010126-7dfc6c1` caught 6/6 seeded defects. The T103 gate stopped at missing owner review. Recorded grading misses and 12 practice findings remain visible. No comparable post-deployment window exists for owner effort or production escapes. Daybook also passed three integrated phone repetitions and the original paused-writer scenario. A contender arriving immediately timed out before any acknowledgment, while the contender arriving after 15.4 seconds preserved both writes. See `~/Work/qa-runs/reaudit-fixes/HANDOFF.md` for the final revision and evidence.
+
+The follow-up review reproduced a timing-only collision. R118 now accepts a one-millisecond variation with the same replay events, validates the stored trace and leaves the first capture intact. T103 follows the subject prefix required by the publication parser. Voice fixture promotion verifies existing regular files and preserves conflicts. Daybook accepts valid minutes-only entries through the real offline promotion CLI. The retained incident tests check private canaries, protected paths, duplicate identity, replay and disabled capture.
+
+Shared workflow `13439e1` passed 33 clean-clone tests. The original empty and invalid results, omitted correction flag, missing linked recipe, missing grader and empty map probes now fail. All three project doctors pass and dry runs propose zero files. Pilot `36121cf` passed isolated verification, 12 deterministic controls and six synthetic offline receipt controls. The earlier eight Claude/Codex decisions passed offline validation for their original revisions only. Discovery remains synthetic and Antigravity unqualified.
+
+Tutor now checks the accepted registry independently at local judgment and grade binding. The original omission and six policy probes failed as required, while the complete control passed. The focused suite passed 146 tests including disposable-signature and tamper controls. The legacy registry freezes the 37 prior task sets from `e9b9a51`. No real parent approval or new signature was issued.
+
+Daybook `434bf96` passed the isolated full run `20261218T005259Z` with 759 tests, 15 killed mutants, 21 browser cases and 20 linked corrections. J13 now forces a collection repaint during file selection. Before integration the red control failed, then 10 desktop and five mobile repetitions passed. The first mobile launch failed before execution and the retry corrected the server working directory. See `~/Work/qa-runs/reaudit-fixes/j13/` and `daybook-runs/`.
+
+Latest status supersedes the historical notes below. Reproduce each counterexample on its original boundary and keep regression checks. Existing release, spending and independent signing decisions remain separate.
+
+- [x] **RA1** · T3. Derive criterion IDs and types from task definitions. Reject omissions and policy changes missing owner review.
+- [x] **RA2** · G02–G05, G07–G08. Reject empty and invalid evidence, prose-only fallback, missing recipes, missing graders and empty coverage. Recheck saved pilot receipts offline.
+- [x] **RA3** · D2–D3. Detect bare builtins, Date calls and overlapping generated schedules with an independent reference.
+- [x] **RA4** · F02–F04. Verify existing Tutor fixture integrity and preserve Daybook minute-only unscheduled entries through the actual CLI.
+- [x] **RA5** · J13. Reproduce and repair import-preview synchronization, then repeat the browser journey.
+- [x] **RA6** · Run clean integrated suites, self-tests and focused counterexamples. Retain limitations and evidence.
+
+## Audit repairs
+
+Current revisions and controls are listed in the [outcome report](../docs/qa/trust-outcome-report.md). Earlier phase summaries below describe their original revisions only. The new Daybook checkout is `~/Work/agent/repair-3-6/daybook` on `fix/daybook-trust-audit`. The global workflow is on `fix/trust-workflow-audit` and the CLI pilot on `fix/pilot-evidence`. No new release authority accompanies these changes.
+
+R08 · [Outcome and limits](../docs/qa/trust-outcome-report.md) and [per-client decisions](../docs/qa/trust-pilot-report.md). Integrated deterministic suites passed under the recorded project revisions. Real human savings are inconclusive. A new signed Daybook grade remains separate from these checks, and no hosted change was requested.
+
+R07 · Daybook dbe0a5b plus 590fc69. Folded gateway data now flows through a nested field allowlist into repeatable fixtures. Both projects discover new cases. Broken transitions and validators were rejected. Capture-off tests preserved stores and recovery. No real personal inputs were used.
+
+R04 · Global 7f02f2a. Clean clone in a disposable home, 26 tests. Installation and interruption recovery rehearsed in disposable homes only. Native workflow doctor passed Tutor, Daybook and pilot, and dry bootstrap proposed zero new files. Tutor now resolves relative hooks using a checkout-specific Git include. Synthetic discovery checks passed on Claude and Codex. No claim of support for unqualified clients.
+
+R02/R03 · Daybook 590fc69 on fix/daybook-trust-audit. Clean TRUST run 20261218T000326Z, 754 tests, 21 journeys, 16 ledger corrections. All 14 selected mutations failed their specified assertions after passing controls. Signed synthetic acceptance and rejection tests passed. The prior real TRUST signature correctly failed against this changed candidate. 3e awaits a new authorized grade.
+
+R01 · Daybook 3725026. Repeated the original 18-second paused-writer test with the default timeout. Both records survived. Competing writers, process death and direct store validation have regression tests. Stop all older writers before adopting the new mutex.
+
+R05 / checkpoint 5 · 4acb704. Eight independent control receipts, two nonce-based instruction probes and 12 shell checks passed (2026-12-18). Claude and Codex both returned PASS / FAIL / UNPROVEN / UNPROVEN for good, broken, stale and missing evidence. Matrix under ~/Work/qa-runs/repair-3-6/client-matrix.json. Antigravity and shell-only independent grades remain UNPROVEN.
+
+R06 · Real relay → local incident → reviewed fixture → discovered regression. TDD reproduced the missing file. New tests cover cancellation, stale frames, no raw text/audio, disabled capture with persistent data and a broken transition. Two CLI promotions produced one fixture. 2,031 tests and type checks passed.
+
+R05 local controls · Pilot 4acb704, empty-home run 20261217T234850930289Z passed. The real gate rejected bad IDs, fast/empty steps, missing or duplicate checks, dirty CLI and stale revisions. Independent client qualification is tracked separately.
+
+- [x] **R01** · Daybook D4. Keep a live writer exclusive beyond the old expiry and recover after crashes.
+- [x] **R02** · Daybook D1/D7. Reject incomplete or invented evidence, unexecuted rules and unrelated mutation failures.
+- [x] **R03** · Daybook D2/D3/D6. Enforce indirect import, clock alias, feasible schedule and runtime document controls.
+- [x] **R04** · Global G01–G09. Repair grading, stage evidence, hook discovery, bootstrap and recovery. Version only the workflow files.
+- [x] **R05** · Pilot P01–P03. Verify the actual tree, run, complete checks and independent client control matrix.
+- [x] **R06** · Tutor F01–F02/F05. Attach metadata-only recording to the real relay and run promoted regressions.
+- [x] **R07** · Daybook F03–F05. Redact real folded traces and exercise the CLI and permanent regressions.
+- [x] **R08** · Rerun integrated checks and publish measured outcomes and remaining client or production gaps.
+
+Use each row's ID, prerequisite, spec criterion, estimated size and likely paths. Paths are relative to the phase's named project unless qualified. S means one or two files and M means three to five. Repeat a batch per module or client when necessary. Register project-native task IDs before closure. Each checkpoint requires the preceding tasks and includes the applicable integrated checks in the plan.
 
 For each implementation task, capture a failing example first, verify the repair and a passing control, then record the revision, run ID and evidence link here. A blocked check remains open. A checkpoint is an agent verification step unless an owner decision is explicitly reserved.
 
@@ -109,37 +161,59 @@ C13–C15 / 3e · `cf91929`, `5709be3`, signed isolated grade commit `cd556aa`. 
 - [x] **C13** · C08 · D3, D5 · M · J15 and J16 journeys. Exercise minute edits, recurring plans, range changes and undo. Verify expected occurrences and persisted values after reload.
 - [x] **C14** · C12 · D5 · M · J1 and J5 journeys. Compare proposal, accepted items, disk state and post-restart UI. A cosmetic-only success must fail.
 - [x] **C15** · C03 · D5 · M · J7 and J17 fixtures and tests. Seed an overflowing title and off-screen calendar. Verify actual viewport and containment assertions fail on mobile and pass on good desktop/mobile captures.
-- [x] **Checkpoint 3e** · Run Daybook's complete isolated suite and trusted grading flow. Record exact implementation and grade revisions and any unverified hosted state.
+- [ ] **Checkpoint 3e** · Run Daybook's complete isolated suite and trusted grading flow. Record exact implementation and grade revisions and any unverified hosted state.
 
 ## Phase 4 — Global workflow in the agent configuration repository
 
-- [ ] **G01** · A06, B06, C03 · G4 · S · `OPERATING-CONTRACT.md` and policy fixture. Consolidate common behavior and retain stricter project decisions. Test conflicts around protected merges and paid calls.
-- [ ] **G02** · G01 · G2, G4 · M · Client adapter fixtures under `tests/`. Verify each client's actual instruction discovery and plan-first behavior in a disposable home. Preserve unrelated settings and flag unavailable clients.
-- [ ] **G03** · G02 · G2 · M · Configuration doctor and tests. Break a pointer, command, hook and feature recipe. Require the precise failing resource and remedy without silent rule removal.
-- [ ] **Checkpoint 4a** · Verify backups and restore in temporary homes. Keep installed configuration intact until its migration is reviewed.
-- [ ] **G04** · G03 · G1 · M · `skills/create-verification-skill/`, `skills/maintain-verification-skill/` and tests. Discover native runners, reuse one map and check both project skill locations. Verify a missing journey is reported.
-- [ ] **G05** · G03 · G1, G3 · S · `skills/correct/SKILL.md` and self-test. Route a historical correction to the earliest effective safeguard. Verify a prose-only fix fails for an executable defect.
-- [ ] **G06** · G04, G05 · G1, G5 · M · `skills/bootstrap-trust-loop/` and minimal templates. Test dry-run, repeated installation and existing custom commands. Verify no unrequested dependencies, account changes or overwritten user files.
-- [ ] **Checkpoint 4b** · Run skill validation and compare a second bootstrap with the first. Expect no unintended diff.
-- [ ] **G07** · B06, C03 · G5 · M · Reviewer interface and adapter tests per approved client. Check fresh context, read-only access and candidate binding. Reject self-review, missing client and invalid output.
-- [ ] **G08** · G07 · G3 · M · Report generator and fixtures. Verify quick, full, deep, replay, live, hosted and release outcomes remain distinct. Check missing proof and failed retries remain visible.
-- [ ] **G09** · G06, G08 · G1, G4 · M · Reviewed client entry points and installer. Apply only tested changes within authority. Verify new sessions load the intended policy and rollback restores original settings.
-- [ ] **Checkpoint 4c** · Test clients separately. Run repository checks from clean checkouts with personal configuration absent. Record every untested adapter.
+Installed under `~/.agents/` (zero external dependencies, 11/11 Node tests passing in 87ms). Timestamped backup saved to `~/.agents/backups/trust-loop-2026-12-17T12-11-07-331Z` (reversible via `node ~/.agents/scripts/trust-loop/install.mjs --restore <backup>`). Pre-existing unrelated edits in `~/.agents/` were left untouched.
+
+G01–G03 / 4a · `~/.agents/OPERATING-CONTRACT.md`, `scripts/trust-loop/{policy,clients,doctor}.mjs` and tests. Verified strictest-rule-wins conflict resolution, disposable-home client discovery (Claude/Codex/Antigravity), and precise doctor diagnostics for broken pointers, commands, hooks, and feature recipes.
+
+G04–G06 / 4b · Extended `skills/{create-verification-skill,maintain-verification-skill,correct}/SKILL.md`, added `skills/bootstrap-trust-loop/SKILL.md` and `scripts/trust-loop/{verify-map,correct-check,bootstrap}.mjs`. Verified dry-run, idempotent second bootstrap (0 unintended diff), no unrequested dependencies, preserved user files, and prose-only rejection for executable defects.
+
+G07–G09 / 4c · Added `scripts/trust-loop/{reviewer,report,install}.mjs` and tests. Qualified read-only adapters for `codex` and `claude`; explicitly marked `antigravity` (`agy`) headless review adapter as unqualified (`UNPROVEN`, no silent fallback). Applied reviewed pointers to `~/.agents/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` (removing dead `docs/agents/model-routing.md` block), `~/.gemini/GEMINI.md`, and `~/.claude/skills/bootstrap-trust-loop`. Confirmed `doctor.mjs` PASS (0 issues) on both Tutor and Daybook, and confirmed clean empty-`$HOME` checks pass in both repos without personal config.
+
+- [x] **G01** · A06, B06, C03 · G4 · S · `OPERATING-CONTRACT.md` and policy fixture. Consolidate common behavior and retain stricter project decisions. Test conflicts around protected merges and paid calls.
+- [x] **G02** · G01 · G2, G4 · M · Client adapter fixtures under `tests/`. Verify each client's actual instruction discovery and plan-first behavior in a disposable home. Preserve unrelated settings and flag unavailable clients.
+- [x] **G03** · G02 · G2 · M · Configuration doctor and tests. Break a pointer, command, hook and feature recipe. Require the precise failing resource and remedy without silent rule removal.
+- [x] **Checkpoint 4a** · Verify backups and restore in temporary homes. Keep installed configuration intact until its migration is reviewed.
+- [x] **G04** · G03 · G1 · M · `skills/create-verification-skill/`, `skills/maintain-verification-skill/` and tests. Discover native runners, reuse one map and check both project skill locations. Verify a missing journey is reported.
+- [x] **G05** · G03 · G1, G3 · S · `skills/correct/SKILL.md` and self-test. Route a historical correction to the earliest effective safeguard. Verify a prose-only fix fails for an executable defect.
+- [x] **G06** · G04, G05 · G1, G5 · M · `skills/bootstrap-trust-loop/` and minimal templates. Test dry-run, repeated installation and existing custom commands. Verify no unrequested dependencies, account changes or overwritten user files.
+- [x] **Checkpoint 4b** · Run skill validation and compare a second bootstrap with the first. Expect no unintended diff.
+- [x] **G07** · B06, C03 · G5 · M · Reviewer interface and adapter tests per approved client. Check fresh context, read-only access and candidate binding. Reject self-review, missing client and invalid output.
+- [x] **G08** · G07 · G3 · M · Report generator and fixtures. Verify quick, full, deep, replay, live, hosted and release outcomes remain distinct. Check missing proof and failed retries remain visible.
+- [x] **G09** · G06, G08 · G1, G4 · M · Reviewed client entry points and installer. Apply only tested changes within authority. Verify new sessions load the intended policy and rollback restores original settings.
+- [x] **Checkpoint 4c** · Test clients separately. Run repository checks from clean checkouts with personal configuration absent. Record every untested adapter.
 
 ## Phase 5 — New project pilot
 
-- [ ] **P01** · G06, G08 · P1 · M · Disposable CLI project, fixture and journey. Bootstrap from scratch. Verify add/list persistence and duplicate-ID rejection through the executable interface.
-- [ ] **P02** · P01, G07 · P2 · M · Pilot control fixtures. Run good, broken, stale and missing-evidence cases per available client. Verify expected verdict and reason with zero routine owner actions.
-- [ ] **P03** · P02 · P3 · M · Pilot adoption report and template regression. Repeat from a fresh checkout with an empty test home. Record timings and prerequisites, retest changes in both original projects.
-- [ ] **Checkpoint 5** · Confirm no app-specific paths, real secrets or hidden personal setup. Separate successful shell checks from unverified client grades.
+Pilot report: [docs/qa/trust-pilot-report.md](../docs/qa/trust-pilot-report.md). Disposable Python 3.14 stdlib-only CLI at `/Users/snow/Work/agent/trust-loop-pilot` (`571be6b`, run `20261217T121427Z`).
+
+P01–P02 · Bootstrapped from scratch (`cli.py`, `J0` subprocess journey, `verify.py`, `complete.py`). All four controls produced exact expected verdicts (`good` → PASS, `broken` → FAIL, `stale` → UNPROVEN, `missing check` → UNPROVEN) with zero routine owner steps. Real client-by-client reviews: `codex` PASS (38.7s), `claude` PASS (19.6s), `antigravity` UNPROVEN (unqualified, no silent fallback), `shell-only` UNPROVEN (deterministic checks PASS separately).
+
+P03 / Checkpoint 5 · Fed four reusable improvements back into `~/.agents/scripts/trust-loop/{verify-map,bootstrap,doctor}.mjs` (Makefile target precedence, `check-fast` wiring, existing `verify-*` detection across worktree folder names, Makefile doctor check). Repeated on a fresh empty-`$HOME` clone with zero Tutor/Daybook paths or secrets, and retested global suite (12/12 PASS), Tutor (`verify:checks` clean), and Daybook (`check:fast` 729 tests PASS).
+
+- [x] **P01** · G06, G08 · P1 · M · Disposable CLI project, fixture and journey. Bootstrap from scratch. Verify add/list persistence and duplicate-ID rejection through the executable interface.
+- [x] **P02** · P01, G07 · P2 · M · Pilot control fixtures. Run good, broken, stale and missing-evidence cases per available client. Verify expected verdict and reason with zero routine owner actions.
+- [x] **P03** · P02 · P3 · M · Pilot adoption report and template regression. Repeat from a fresh checkout with an empty test home. Record timings and prerequisites, retest changes in both original projects.
+- [x] **Checkpoint 5** · Confirm no app-specific paths, real secrets or hidden personal setup. Separate successful shell checks from unverified client grades.
 
 ## Phase 6 — Runtime feedback
 
-- [ ] **F01** · P03, B18 · F1, F4 · M · Tutor voice event adapter and privacy tests. Emit relative times and safe event kinds only. Inject synthetic audio, text and identifiers and verify none reaches the exported trace.
-- [ ] **F02** · F01 · F2 · M · Tutor replay harness and regression. Turn a cancelled-reply incident into a stable case. Verify failure before repair, success afterward and no duplicate fixture.
-- [ ] **F03** · P03, C08 · F1, F4 · M · Daybook `server/replay.mjs`, `scripts/record-replay.mjs` and fixture tests. Reuse safe parsing. Verify unknown fields and sensitive trace payloads fail closed.
-- [ ] **Checkpoint 6a** · Check generated artifacts and logs for sensitive canaries. Ensure fixture creation cannot update gold or invoke a paid provider.
-- [ ] **F04** · F03 · F2, F4 · M · Daybook trace-to-test command and recurrence case. Replay a sanitized failure twice. Verify deterministic rejection before repair, success afterward and stable case identity.
-- [ ] **F05** · F02, F04 · F3 · S · Per-project recovery rehearsal. Disable new observation on synthetic stores. Verify data remains intact and previous mandatory checks remain active.
-- [ ] **F06** · F05, A04 · F3 · S · Outcome report. Compare equal windows by risk class, including routine interventions, escaped defects, repeat findings, sensitivity, latency and cost. Mark inadequate samples inconclusive.
-- [ ] **Checkpoint 6b** · Review both closed feedback loops, remaining risks and actual owner effort. No release is implied by completion.
+Outcome report: [docs/qa/trust-outcome-report.md](../docs/qa/trust-outcome-report.md).
+
+F01–F02 / Tutor F05 · `a96050e`. Added `backend/src/voice/incident-trace.ts`, `incident-replay.ts` and `incident-trace.test.ts` (4/4 tests, `npm run check:fast` clean, C9 clean). Verified allowlisted voice events, relative timings, canary redaction, fail-closed parsing, cancelled-reply failure-before/pass-after replay, deduplicated fixture promotion, refusal to write into `baselines`/`gold`, and `TUTOR_VOICE_TRACE=0` recovery with SQLite `attempts` intact.
+
+F03–F04 / Daybook F05 · Daybook branch `feat/daybook-runtime-feedback` (`0a8ca3d`, branched from `cd556aa` leaving PR #2 untouched). Updated `server/replay.mjs` and `scripts/record-replay.mjs` with fail-closed validation, added `scripts/incident-trace.mjs`, `scripts/trace-to-test.mjs` (`npm run trace:to-test`), and `tests/server/replay-feedback.test.mjs` (733 unit tests PASS, `check:fast` 7.3s, 14/14 mutants killed). Verified canary stripping, deduplicated recurrence fixture promotion, refusal to write into `evals/gold`, failure-before/pass-after replay, and `DAYBOOK_INCIDENT_CAPTURE=0` recovery with JSON store intact.
+
+F06 / Checkpoint 6b · Documented controlled vs production-window outcomes in [trust-outcome-report.md](../docs/qa/trust-outcome-report.md), explicitly marking unelapsed post-rollout 48h production windows inconclusive. No merge, deployment, live spend, or family-server restart performed.
+
+- [x] **F01** · P03, B18 · F1, F4 · M · Tutor voice event adapter and privacy tests. Emit relative times and safe event kinds only. Inject synthetic audio, text and identifiers and verify none reaches the exported trace.
+- [x] **F02** · F01 · F2 · M · Tutor replay harness and regression. Turn a cancelled-reply incident into a stable case. Verify failure before repair, success afterward and no duplicate fixture.
+- [x] **F03** · P03, C08 · F1, F4 · M · Daybook `server/replay.mjs`, `scripts/record-replay.mjs` and fixture tests. Reuse safe parsing. Verify unknown fields and sensitive trace payloads fail closed.
+- [x] **Checkpoint 6a** · Check generated artifacts and logs for sensitive canaries. Ensure fixture creation cannot update gold or invoke a paid provider.
+- [x] **F04** · F03 · F2, F4 · M · Daybook trace-to-test command and recurrence case. Replay a sanitized failure twice. Verify deterministic rejection before repair, success afterward and stable case identity.
+- [x] **F05** · F02, F04 · F3 · S · Per-project recovery rehearsal. Disable new observation on synthetic stores. Verify data remains intact and previous mandatory checks remain active.
+- [x] **F06** · F05, A04 · F3 · S · Outcome report. Compare equal windows by risk class, including routine interventions, escaped defects, repeat findings, sensitivity, latency and cost. Mark inadequate samples inconclusive.
+- [x] **Checkpoint 6b** · Review both closed feedback loops, remaining risks and actual owner effort. No release is implied by completion.

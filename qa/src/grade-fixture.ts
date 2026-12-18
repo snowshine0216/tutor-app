@@ -13,6 +13,7 @@ export const exampleProof = (sha: string) => {
     [replayInputs.grading]: [grade],
     [replayInputs.practice]: [practice],
     [replayInputs.worksheets]: [{ ...identity, case: 'test' }],
+    'tasks/acceptance.yaml': { T999: ['C1:unit'] },
     'qa/feature-map.yaml': { journeys: [{ id: 'J1', cases: ['J1 example'], steps: ['1 screen'] }] },
     '@run/corrections.json': { rows: 1, groups: 1, members: 1, problems: [] },
     '@run/grading.json': { ...replay, suite: 'grading', runs: [{ ...grade, ok: true, items: [{}] }] },

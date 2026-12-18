@@ -4,6 +4,7 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 import { gradeBytes, type GradeContext } from './grade';
 import { caseGaps, evalGaps, replayInputs, OFFLINE, type Suite } from './proof-coverage';
+import { acceptedFor, criterionProblems, REGISTRY } from './acceptance';
 import { VERIFY_STEPS } from './steps';
 
 const text = z.string().trim().min(1);
@@ -18,11 +19,13 @@ const reportSchema = z.object({
 });
 const testsSchema = z.array(z.object({ file: text, name: text, status: z.literal('passed') })).min(1);
 export const sha256 = (data: string | Buffer): string => createHash('sha256').update(data).digest('hex');
-export const evidenceCriteria = (bytes: string, task: string): string[] => {
+export const evidenceCriteria = (bytes: string, task: string, accepted: readonly string[]): string[] => {
   const evidence = evidenceSchema.parse(parse(bytes));
   const ids = evidence.acs.map((ac) => ac.id);
   if (evidence.task !== task || new Set(ids).size !== ids.length) throw new Error('wrong task or duplicate criterion IDs');
-  return ids;
+  const gaps = criterionProblems(accepted, evidence.acs);
+  if (gaps.length) throw new Error(gaps.join(', '));
+  return accepted.map(row => row.split(':')[0]);
 };
 export type GradeRequestInput = {
   task: string; candidate: string; builderId: string; runId: string; policyDigest: string;
@@ -30,7 +33,8 @@ export type GradeRequestInput = {
   readArtifact: (path: string) => Buffer | undefined;
 };
 export const prepareGradeContext = (i: GradeRequestInput): GradeContext => {
-  const criteria = evidenceCriteria(i.evidenceBytes, i.task);
+  const accepted = acceptedFor(i.readArtifact(REGISTRY)?.toString() ?? '', i.task);
+  const criteria = evidenceCriteria(i.evidenceBytes, i.task, accepted);
   const evidence = evidenceSchema.parse(parse(i.evidenceBytes));
   const report = reportSchema.parse(JSON.parse(i.reportBytes));
   testsSchema.parse(JSON.parse(i.testsBytes));

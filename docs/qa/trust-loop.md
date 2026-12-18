@@ -1,5 +1,7 @@
 # Tutor verification and publication
 
+Before implementation, register the approved IDs and proof kinds in [tasks/acceptance.yaml](../../tasks/acceptance.yaml). See [the independent grade protocol](independent-grade.md) for review boundaries. A passing machine check can still have outstanding owner criteria.
+
 ## Local checks
 
 Run `npm run check:fast` from an installed checkout. This runs the repository checks, type checks, shared tests and a focused QA selection. It does not write a full verification report. On a clean implementation commit run `npm run verify`, then `npm run verify:done -- T103` for task evidence and [the independent grade protocol](independent-grade.md) for closure. Missing authorization or trust leaves the affected stage unproven.

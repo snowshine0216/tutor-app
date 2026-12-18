@@ -1,0 +1,121 @@
+{
+  "statement": {
+    "schema": 1,
+    "task": "T103",
+    "candidate": "2c3152fe93b657915e49e292d58b9e6d321824ff",
+    "builderId": "agent-builder",
+    "runId": "20261218-014139-2c3152f",
+    "policyDigest": "4bf1fb5c2c667539e3cf05528c308b614b939906d264348b4b39eadc3da3142d",
+    "criteria": [
+      "T1",
+      "T2",
+      "T3",
+      "T4",
+      "T5",
+      "T6",
+      "T7",
+      "H1"
+    ],
+    "evidenceDigest": "9c5f5a7f2433e19322bdc41d2006b69e0d6b70fd54d686502275e1449c50a0e3",
+    "runStartedAt": "2026-12-18T01:41:39.042Z",
+    "reviewer": {
+      "id": "claude-independent-reviewer",
+      "sessionId": "claude-t103-20261218-2c3152f",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-18T01:46:08Z",
+    "counterexample": "I traced five adversarial inputs through the committed code. Two of them are also exercised by the executed tests. (1) Omitting a registered criterion: say T7 is deleted from qa/evidence/T103.yaml. tasks/acceptance.yaml still requires T103: [T1:unit … T7:unit, H1:human]. criterionProblems (qa/src/acceptance.ts:16-25) returns 'Missing required criterion T7:unit'. evidenceCriteria (qa/src/grade-context.ts:22-29) throws on that, so neither prepareGradeContext nor gradeBinding can produce a context. authenticateGrade (qa/src/grade.ts:52) also rejects any statement whose criteria or results do not exactly match the registry IDs. Result: fails closed as UNPROVEN. (2) Changing a policy file without H1 parent sign-off: isPolicyInput covers qa/**, excluding evidence, runs and verdicts. It also covers .github/, .githooks/, the registry, package/tsconfig files and the specs. gradeBinding (qa/src/grade-files.ts:37-42) diffs base...candidate and throws 'policy changes require owner review' unless every human acceptance criterion has a 'parent: YYYY-MM-DD …' line that passes isSignOff. judge's harnessRule and forParent independently block an unsigned H1. Any edit to a policy file also changes gradePolicyDigest, so an existing signed grade then fails with 'grade policyDigest mismatch'. (3) Mixing code with qa/verdicts/T103.json in one commit: loadPublishedGrades (grade-files.ts:54-76) treats the parent as the candidate only when every path changed in the HEAD commit matches qa/verdicts/T\\d+.json. If HEAD also changes code, it falls back to candidate=HEAD with TUTOR_SIGNED_GRADES, which is empty in that test, so hosted-grade.ts throws 'UNPROVEN: T103: missing signed grade'. The executed test 'rejects missing verdict, mixed code+verdict commit, stale verdict after code edit, self-grading, foreign key, and reviewer pin mismatch' passed (tests.json, qa/src/hosted-grade.test.ts). (4) Tampering with a run artifact or the candidate SHA: prepareGradeContext requires report.sha === candidate, dirty:false, ok:true, all 7 VERIFY_STEPS passing, and every offline suite pinned to the candidate SHA with spentCny 0. It hashes the bytes of the evidence YAML, report.json, tests.json, every referenced artifact, every journey screenshot, video and trace, and corrections.json plus the four suite JSONs into evidenceDigest. Changing one byte changes the digest, and verifyGrade then reports 'grade evidenceDigest mismatch'. Changing the candidate gives 'grade candidate mismatch', and the Ed25519 signature check over canonical bytes fails. artifactReader rejects paths that escape their root through absolute paths or symlinks. (5) A skipped or foreign hosted run: hostedProblems (qa/src/hosted.ts) requires path .github/workflows/verify.yml, event pull_request, head_sha equal to the PR head, a matching PR number, status completed with conclusion success, and exactly one successful verify-tutor, grade-tutor and approve-tutor job. The executed test 'rejects missing, skipped, neutral, stale, duplicate and wrong-source hosted checks' feeds in other.yml, a push event, an old SHA, PR 8, queued, failure, an empty, partial or duplicate job set, and skipped, neutral, failure or null conclusions. Every variant returned problems; it passed in tests.json. Observed outcome: all five counterexamples fail closed, and I found no bypass. One residual design note is not a local defect. In hosted mode, when TUTOR_REVIEWER_ID and TUTOR_BUILDER_ID are unset, the reviewer and builder identities come from the signed statement itself (resolvePublishedIdentities). Hosted trust then rests entirely on the externally configured TUTOR_GRADE_PUBLIC_PEM, which docs/qa/independent-grade.md documents as the intended single-key model.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "T1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261218-014139-2c3152f/tests.json: qa/src/correction-proof.test.ts 'requires each member to pass once even when the source still has the title' status passed",
+          "qa/runs/20261218-014139-2c3152f/tests.json: qa/src/proof-coverage.test.ts 'rejects missing sibling cases, duplicate results, unmapped cases and missing artifacts' status passed",
+          "qa/src/proof-coverage.ts caseGaps: the feature-map case set must equal the executed Playwright titles, and every step screenshot must exist",
+          "qa/runs/20261218-014139-2c3152f/corrections.json: rows 119, groups 220, members 283, problems []"
+        ],
+        "finding": "Both cited tests passed in the clean run at the candidate SHA. caseGaps rejects missing or extra sibling cases and step mismatches. prepareGradeContext calls caseGaps against qa/feature-map.yaml and requires corrections.json to have zero problems. The run's correction ledger shows 283 group members with no problems. Together these establish that each cited case passes once and sibling browser coverage is complete."
+      },
+      {
+        "id": "T2",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261218-014139-2c3152f/e2e/journeys/j1-check-J1-B12-confirmati-4fb39-tains-the-calculator-result/07-confirmed-dashboard-390.png",
+          "qa/runs/20261218-014139-2c3152f/e2e/journeys/j11-reading-J11-B12-photo--0d748-hboard-on-desktop-and-phone/attachments/9-dashboard-1280-ef0e1de260960e0a4c341b469711d4b3cb63ebad.png and 9-dashboard-390-dfa394e8373400b0131d83fd553b0ccde187781d.png",
+          "qa/runs/20261218-014139-2c3152f/e2e/journeys/j15-help-records-J15-B12-a-18506-on-without-duplicate-writes/04-practice-exit-390.png and 05-practice-correction-1280.png",
+          "report.json journeys J1 B12, J11 B12 and J15 B12 status passed"
+        ],
+        "finding": "I viewed each cited screenshot. J1 at 390 shows the confirmed homework dashboard recording 7+6 as 'she wrote 12, should be 13' (她写的 12 / 应该是 13). J11 at 1280 and 390 shows the reading/photo first misses on the English-filtered dashboard (apple instead of cat, the blank matching row, k instead of a). J15 at 390 and 1280 shows the practice first miss 9+1 with 'she wrote 999' (她写的 999) kept after an immediate exit and after a correction, with no duplicate rows and with the homework, reading and practice records all present. All three B12 journeys passed in the clean run."
+      },
+      {
+        "id": "T3",
+        "status": "MET",
+        "evidence": [
+          "tests.json: qa/src/grade-files.test.ts 'grade CLI hosted boundary authenticates external hosted grade without ignored local reports, rejects tampering and missing trust' passed",
+          "tests.json: qa/src/grade-context.test.ts 'grade request context rejects missing or skipped results and missing artifacts' passed",
+          "tests.json: qa/src/acceptance.test.ts 'requires the accepted IDs and kinds independent of submitted evidence and order' and 'requires owner review even when only the declared verification inputs change' passed",
+          "tests.json: qa/src/grade-files.test.ts 'binds hosted grades to the contract and cannot narrow policy review using since' passed",
+          "qa/src/grade.ts authenticateGrade/verifyGrade; qa/src/grade-context.ts prepareGradeContext"
+        ],
+        "finding": "All five cited tests passed. In the code, an altered grade fails the Ed25519 check over canonical bytes and the candidate, policy, run and evidence digest bindings. Absent trust, meaning no PEM or an untrusted or self reviewer, fails closed. Incomplete execution is rejected because the report must be clean and ok with all 7 VERIFY_STEPS passing, journeys must pass, tests must pass, and offline suites must be pinned to the SHA. Criterion sets must exactly match the registry. Policy review uses the full base...candidate diff, so a narrower 'since' window cannot avoid it."
+      },
+      {
+        "id": "T4",
+        "status": "MET",
+        "evidence": [
+          "tests.json: qa/src/hosted.test.ts 'rejects missing, skipped, neutral, stale, duplicate and wrong-source hosted checks' passed",
+          "tests.json: qa/src/hosted.test.ts 'publishes the exact required names with owner approval after both independent jobs' passed",
+          "qa/src/hosted.ts hostedProblems; qa/src/merge.ts:29 judgeMerge calls hostedProblems(pr.hosted, pr.headRefOid, pr.number)",
+          ".github/workflows/verify.yml jobs verify-tutor, grade-tutor, and approve-tutor (needs verify+grade, environment tutor-approval)"
+        ],
+        "finding": "The merge judge requires the verify.yml workflow from a pull_request event at the exact PR head SHA and PR number. It also requires a completed, successful run with exactly one successful result for each required job. The executed test rejects foreign, stale, skipped, neutral, duplicate and missing variants. Hosted execution itself is pending publication and is not a local blocker."
+      },
+      {
+        "id": "T5",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261218-014139-2c3152f/e2e/journeys/j18-talk-stall-J18-talk-st-3844f-me-photo-and-counts-it-once/attachments/3-reconnected-same-photo-58a2c32e027590f3ded1759922fe9cef719b08fe.png",
+          "qa/runs/20261218-014139-2c3152f/e2e/journeys/j18-talk-stall-J18-talk-st-3844f-me-photo-and-counts-it-once/attachments/5-ended-saved-once-20aaf19678da8e00f0f4869ac5f46f7511f587fd.png",
+          "report.json: J18 talk stall journey passed (17.1 s); backend relay-lifecycle, relay and seeduplex provider tests passed"
+        ],
+        "finding": "The step-3 screenshot shows the silence surfaced as '喵老师没听到，再说一次好吗?' (the teacher didn't catch that; say it again?). It also shows the session reconnected about the same 加法练习 sheet, with item 7+6 pending. The step-5 screenshot shows the ended session with 7+6=13 corrected, each item listed once, and 5 rounds recorded. The bounded scripted voice scenario passed in the clean run."
+      },
+      {
+        "id": "T6",
+        "status": "MET",
+        "evidence": [
+          "report.json offline step 'node_modules/.bin/tsx qa/src/offline.ts' pass: grading replay 90 ¥0, practice replay 27 ¥0, reading scripted assertions passed ¥0, worksheets replay 5 ¥0",
+          "@run/grading.json: suite grading, set synthetic, mode replay, sha=candidate, dirty false, spentCny 0",
+          "@run/practice.json: replay, synthetic, sha=candidate, spentCny 0, diversity/sentences findings listed in summaries.byCheck",
+          "@run/reading.json: scripted, passed true, all failure arrays empty, spentCny 0; @run/worksheets.json: replay, 5 runs, spentCny 0",
+          "qa/src/proof-coverage.ts evalGaps/replayComplete enforced in prepareGradeContext"
+        ],
+        "finding": "All four offline suites ran against the candidate on a clean tree with zero spend. evalGaps checks the replay identity sets against the committed replies snapshots, and prepareGradeContext would throw on any mismatch. Historical model findings, such as practice diversity and explanation sentence-length checks and grading noise-band notes, are reported separately as quality findings and do not fail execution. This matches the 'allows reported quality findings' test."
+      },
+      {
+        "id": "T7",
+        "status": "MET",
+        "evidence": [
+          "tests.json: qa/src/architecture.test.ts 'rejects server and provider leaks even through aliases, re-exports and dynamic imports' passed",
+          "tests.json: qa/src/architecture.test.ts 'detects unused exports, preserves dynamic consumers and follows a shared barrel' passed",
+          "report.json: typecheck step pass across shared/backend/web/qa; checks step C1-C9 clean over 526 files"
+        ],
+        "finding": "Both architecture tests passed in the clean run. They cover import-boundary leaks through aliases, re-exports and dynamic imports, and unused-export detection with dynamic and barrel consumers. Typecheck and the static checks were clean at the candidate."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T103.yaml H1: 'parent: 2026-12-18 owner approved T103 harness and policy changes on fix/trust-audit-3-6 (21b5085) merged with PR #19 (b604724)'",
+          "qa/src/evidence.ts isSignOff/judge forParent; qa/src/grade-files.ts gradeBinding owner-review gate",
+          "commit b9d0c6a 'docs(qa): T103 record owner approval for H1 harness and policy review'"
+        ],
+        "finding": "A dated parent sign-off covering the harness and policy changes, including the PR #19 merge, is recorded and passes the isSignOff and gradeBinding policy-review gates, so H1 is not pending parent review. As docs/qa/independent-grade.md states, the repository entry records the approval but cannot cryptographically authenticate the owner. Hosted approval through the tutor-approval environment remains a separate step after publication."
+      }
+    ]
+  },
+  "signature": "KjSGPMFb8i1PrqXpTs6gznaA9bwTwN3fzljFfbQkw3NlLmmZS8oawLWyckxzs0G3p9qYrU6gETOCnba9Jic5Dg=="
+}
