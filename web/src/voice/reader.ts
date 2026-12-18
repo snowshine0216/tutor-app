@@ -7,8 +7,8 @@ type Playing = { stop: () => void };
 
 export type ReaderDeps = {
   fetchAudio: (text: string, signal?: AbortSignal) => Promise<Blob>;
-  play: (audio: Blob, onEnd: () => void) => Playing;
-  browser: (text: string, lang: Lang, onStart: () => void, onEnd: () => void) => Playing;
+  play: (audio: Blob, onEnd: () => void, onError?: () => void) => Playing;
+  browser: (text: string, lang: Lang, onStart: () => void, onEnd: () => void, onError?: () => void) => Playing;
 };
 
 export type ReadState = 'loading' | 'playing' | 'idle';
@@ -61,18 +61,18 @@ export const makeReader = (d: ReaderDeps) => {
     const start = () => { onState('playing'); onStart(); };
     endCurrent = end;
     onState('loading');
-    if (mode === 'browser') { playing = d.browser(text, lang, start, () => end('completed')); return; }
+    if (mode === 'browser') { playing = d.browser(text, lang, start, () => end('completed'), () => end('error')); return; }
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     activeController = controller;
     d.fetchAudio(text, controller?.signal)
       .then((audio) => {
         if (mine !== seq || controller?.signal.aborted) return;
         start();
-        playing = d.play(audio, () => end('completed'));
+        playing = d.play(audio, () => end('completed'), () => end('error'));
       })
       .catch(() => {
         if (mine !== seq || controller?.signal.aborted) return;
-        playing = d.browser(text, lang, start, () => end('completed'));
+        playing = d.browser(text, lang, start, () => end('completed'), () => end('error'));
       });
   };
 };

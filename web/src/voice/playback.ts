@@ -19,26 +19,28 @@ unlockOnce();
 // So a clip's URL is revoked only once the element has moved on to the next clip: at most one URL stays alive.
 const clip = { url: '' };
 
-const playBlob = (blob: Blob, onEnd: () => void) => {
+const playBlob = (blob: Blob, onEnd: () => void, onError?: () => void) => {
   if (!audioEl) { onEnd(); return { stop: () => undefined }; }
   const url = URL.createObjectURL(blob);
-  const done = () => { audioEl.onended = null; audioEl.onerror = null; onEnd(); };
-  audioEl.onended = done; audioEl.onerror = done;
+  const finish = (cb: () => void) => { audioEl.onended = null; audioEl.onerror = null; cb(); };
+  const done = () => finish(onEnd);
+  const fail = () => finish(onError ?? onEnd);
+  audioEl.onended = done; audioEl.onerror = fail;
   audioEl.src = url;
   if (clip.url) URL.revokeObjectURL(clip.url);
   clip.url = url;
-  void audioEl.play().catch(done);
+  void audioEl.play().catch(fail);
   return { stop: () => { audioEl.pause(); done(); } };
 };
 
-const browserVoice = (text: string, lang: Lang, onStart: () => void, onEnd: () => void) => {
+const browserVoice = (text: string, lang: Lang, onStart: () => void, onEnd: () => void, onError?: () => void) => {
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
   if (!synth) { onEnd(); return { stop: () => undefined }; }
   synth.cancel();
   const u = new SpeechSynthesisUtterance(spokenBlanks(text).slice(0, 1500));
   u.lang = lang === 'en' ? 'en-US' : 'zh-CN';
   u.rate = 0.9;
-  u.onstart = onStart; u.onend = onEnd; u.onerror = onEnd;
+  u.onstart = onStart; u.onend = onEnd; u.onerror = onError ?? onEnd;
   synth.speak(u);
   return { stop: () => synth.cancel() };
 };

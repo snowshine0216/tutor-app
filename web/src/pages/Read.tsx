@@ -18,7 +18,7 @@ export const Read = () => {
   const tutor = useTutor();
   const [photo, setPhoto] = useKept<Photo | null>('read.photo', null);
   const [lesson, setLesson] = useKept<Lesson | null>('read.lesson', null);
-  const [busy, wait] = useKept('read.busy', false);
+  const [busy, wait] = useState(false);
   const [focus, setFocus] = useKept('read.focus', '');
   const [error, fail] = useState('');
   const requestId = useRef(0);
@@ -27,6 +27,7 @@ export const Read = () => {
   useEffect(() => () => {
     requestId.current += 1;
     controllerRef.current?.abort();
+    wait(false);
   }, []);
 
   const read = async (file?: File) => {

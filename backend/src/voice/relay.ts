@@ -158,6 +158,8 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     if (!session) return;
     const spoken = spokenNumbers(line);
     session.interrupt();
+    step({ type: 'cancel' });
+    step({ type: 'turn' });
     lastBotText = spoken;
     botBuf = '';
     socket.sendJson({ type: 'botText', text: spoken, done: true });

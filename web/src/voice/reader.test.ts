@@ -120,4 +120,19 @@ describe('makeReader cancellation, abort signal and completion outcome', () => {
     endPlay();
     expect(outcomes).toEqual(['slow:cancelled', 'fresh:completed']);
   });
+
+  it('F7: failed audio playback or speech synthesis reports error, never completed', async () => {
+    const outcomes: string[] = [];
+    const d: ReaderDeps = {
+      fetchAudio: async () => new Blob(['not-a-wav']),
+      play: (_b, _onEnd, onError) => { setTimeout(() => onError?.(), 0); return { stop: () => undefined }; },
+      browser: (_t, _l, onStart, _onEnd, onError) => { onStart(); setTimeout(() => onError?.(), 0); return { stop: () => undefined }; },
+    };
+    const read = makeReader(d);
+    read('bad wav', 'en', 'doubao', () => undefined, () => undefined, () => undefined, (o) => outcomes.push(`wav:${o}`));
+    await new Promise((r) => setTimeout(r, 15));
+    read('bad tts', 'en', 'browser', () => undefined, () => undefined, () => undefined, (o) => outcomes.push(`tts:${o}`));
+    await new Promise((r) => setTimeout(r, 15));
+    expect(outcomes).toEqual(['wav:error', 'tts:error']);
+  });
 });

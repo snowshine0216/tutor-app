@@ -403,4 +403,27 @@ describe('photo-reading relay turn control, focus echo, interim recognition, and
     expect(focused).toEqual([2]);
     await r.onClose();
   });
+
+  it('F6: discards stale audio leaked from a cancelled reply after a controlled turn and preserves silent-reply recovery until audioStarted', async () => {
+    const f = fakeVoice({ silent: true });
+    const b = browser();
+    const r = await startRelay({
+      socket: b.socket, provider: f.provider, settings, record: () => {}, now: () => new Date(),
+      initialFocus: 1,
+      kit: {
+        specs: [], run: async () => [],
+        resolveTurn: (text) => (text === 'P 对吗' ? { kind: 'reply', speak: 'Great job, "p" is right!' } : { kind: 'continue' }),
+      },
+    });
+    f.emit().userText?.('P 对吗', true);
+    // Late audio frame leaked from the cancelled provider reply BEFORE audioStarted of the new reply
+    f.emit().audio?.(Buffer.alloc(480, 9));
+    expect(b.bin).toHaveLength(0);
+    // Only after audioStarted for the new reply does audio reach the browser
+    f.emit().audioStarted?.();
+    f.emit().audio?.(Buffer.alloc(480, 5));
+    expect(b.bin).toHaveLength(1);
+    expect(b.bin[0][0]).toBe(5);
+    await r.onClose();
+  });
 });
