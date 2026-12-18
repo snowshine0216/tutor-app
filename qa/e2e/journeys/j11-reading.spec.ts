@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { consoleErrors, pickPhoto, step, viewportStep } from './steps';
+import { consoleErrors, pickPhoto, sheet, step, viewportStep } from './steps';
 import { injectMic, MIC_LAUNCH, sayLine } from './mic';
 
 test.use(MIC_LAUNCH);
@@ -207,16 +207,18 @@ test('J11 manual Read stops live voice chat without reopening, and single-questi
   await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
   await page.getByLabel(/自动模式/).check();
 
-  // Start live voice chat, then click manual Read: chat must stop and stay stopped after playback finishes.
-  const wsPromise = page.waitForEvent('websocket');
-  await page.getByRole('button', { name: '语音追问', exact: true }).click();
-  const ws = await wsPromise;
+  // Multi-question auto mode: natural read-aloud completion opens the voice socket/mic once
+  const autoWsPromise = page.waitForEvent('websocket');
+  await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
+  const autoWs = await autoWsPromise;
   let wsClosed = false;
-  ws.on('close', () => { wsClosed = true; });
+  autoWs.on('close', () => { wsClosed = true; });
   await expect(page.getByRole('button', { name: '结束语音', exact: true })).toBeVisible();
 
+  // Clicking manual Read while chat is live stops chat, ends mic tracks, and never reopens after playback finishes
   await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
   await expect.poll(() => wsClosed).toBe(true);
+  await expect.poll(() => page.evaluate('Boolean(window.__qaMic?.lastTracks?.length && window.__qaMic.lastTracks.every(t => t.readyState === "ended"))')).toBe(true);
   await expect(page.getByRole('button', { name: '结束语音', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '语音追问', exact: true })).toBeEnabled();
   await page.waitForTimeout(400);
@@ -316,8 +318,11 @@ test('J11 replacing photo A with photo B and back to A while A speech is delayed
     await expect(page.locator('.bubble')).toContainText('Photo B: Write the missing letter');
     await expect(page.getByRole('button', { name: '读题目和选项', exact: true })).toBeEnabled();
 
-    // Replace back with Photo A (A -> B -> A)
+    // Replace back with Photo A (A -> B -> A) and verify same-file re-selection via camera input works too
     await pickPhoto(page, 'sheet-7.png');
+    await expect(page.locator('.question-card .original')).toHaveText('Photo A: Can I have some water?');
+    await expect(page.getByRole('button', { name: '读题目和选项', exact: true })).toBeEnabled();
+    await page.locator('input[type=file][capture]').setInputFiles(sheet('sheet-7.png'));
     await expect(page.locator('.question-card .original')).toHaveText('Photo A: Can I have some water?');
     await expect(page.getByRole('button', { name: '读题目和选项', exact: true })).toBeEnabled();
 
@@ -390,9 +395,10 @@ test('J11 F3: spoken right answer then Yes advances through real readingKit with
   // Turn 1 (check.wav -> picks reading-yes-advance): child says "cat" -> praise, invites next
   await sayLine(page, 'check.wav');
   await expect(page.getByText('Great job, "cat" is right!', { exact: false })).toBeVisible();
-  // Turn 2 (thirteen.wav): child says "Yes." -> advances to Q1 in rotated order and reads it aloud
+  // Turn 2 (thirteen.wav): child says "Yes." -> advances to Q1 in rotated order and reads Q1 aloud once
   await sayLine(page, 'thirteen.wav');
   await expect(page.locator('.question-card .original')).toHaveText('Draw a line from each word to what it means.');
+  await expect(page.getByText('Question one. Draw a line from each word to what it means.', { exact: false })).toHaveCount(1);
   await page.getByRole('button', { name: '结束语音', exact: true }).click();
 
   // Verify ZERO new mistakes recorded in SQLite attempts after "cat" -> "Yes."

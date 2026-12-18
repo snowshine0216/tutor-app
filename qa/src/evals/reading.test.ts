@@ -94,6 +94,7 @@ it('scores closing actions accurately and catches skipped verdict, repeated ques
   expect(checkConciseExplanation('Great job, "cat" is right! You finished all the questions!', { english: true, closing: 'completed-final' })).toEqual([]);
   expect(checkConciseExplanation('Great job, "cat" is right! Shall we do the next one?', { english: true, closing: 'completed-final' })).toContain('spurious-next-prompt');
   expect(checkConciseExplanation('Try again?', { english: true, closing: 'completed-final' })).toContain('unexpected-question');
+  expect(checkConciseExplanation('No.', { english: true, closing: 'completed-final' })).toContain('incomplete-final');
 
   const ok = {
     expectedVerdictLabels: ['3'],
@@ -106,11 +107,13 @@ it('scores closing actions accurately and catches skipped verdict, repeated ques
   expect(checkFillSession({ ...ok, verdicts: [] })).toContain('missing-evidence');
   expect(checkFillSession({ ...ok, verdicts: [{ ...ok.verdicts[0], reply: '' }] })).toContain('skipped-verdict(3)');
   expect(checkFillSession({ ...ok, verdicts: [{ ...ok.verdicts[0], reply: 'That is incorrect.' }] })).toContain('skipped-verdict(3)');
+  expect(checkFillSession({ ...ok, verdicts: [{ ...ok.verdicts[0], expectedRight: false, reply: 'Great job! Not quite right.' }] })).toContain('contradictory-verdict(3)');
   expect(checkFillSession({ ...ok, verdicts: [{ ...ok.verdicts[0], reply: 'Write the missing letter. s o u ____ . Have some more ____, please.' }] })).toContain('repeated-question(3)');
   expect(checkFillSession({ ...ok, expectedVerdictLabels: ['3', '4'] })).toContain('missing-verdict(4)');
   expect(checkFillSession({ ...ok, verdicts: [ok.verdicts[0], ok.verdicts[0]] })).toContain('duplicate-verdict(3)');
   expect(checkFillSession({ ...ok, helpTurn: { ...ok.helpTurn, reply: 'Try reading the sentence again.' } })).toContain('missing-explanation');
   expect(checkFillSession({ ...ok, helpTurn: { ...ok.helpTurn, reply: 'before 意思是之后。' } })).toContain('reversed-explanation');
+  expect(checkFillSession({ ...ok, helpTurn: { ...ok.helpTurn, reply: 'before means 之前, wait no, after!' } })).toContain('reversed-explanation');
   expect(checkFillSession({ ...ok, helpTurn: { ...ok.helpTurn, reply: 'before 在这里是“在……之前”，答案是 washes her hands。' } })).toContain('leaked-answer');
   expect(checkFillSession({ ...ok, advances: [{ from: 3, to: 5, expectedTo: 4 }] })).toContain('incorrect-target(3->5)');
   expect(checkFillSession({ ...ok, expectedMoves: 2, advances: [{ from: 3, to: 4, expectedTo: 4 }] })).toContain('missing-evidence');

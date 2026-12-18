@@ -12,6 +12,7 @@ const INIT = `(() => {
   const ctx = new AudioContext();
   const dest = ctx.createMediaStreamDestination();
   window.__qaMic = {
+    lastTracks: [],
     play: async (b64) => {
       await ctx.resume();
       const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -22,7 +23,11 @@ const INIT = `(() => {
       await new Promise((done) => { src.onended = done; src.start(); });
     },
   };
-  navigator.mediaDevices.getUserMedia = async () => dest.stream;
+  navigator.mediaDevices.getUserMedia = async () => {
+    const stream = dest.stream.clone();
+    window.__qaMic.lastTracks = stream.getTracks();
+    return stream;
+  };
 })();`;
 
 export const injectMic = async (page: Page): Promise<void> => { await page.addInitScript(INIT); };

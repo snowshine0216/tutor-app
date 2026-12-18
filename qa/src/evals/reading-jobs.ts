@@ -70,31 +70,40 @@ export const readingJobs = async (deps: BrainDeps) => {
   const q5 = sheet6.questions.find(x => x.label === '5') ?? sheet6.questions[4];
   const explanation = q5 ? (await askLesson(deps, { lesson: sheet6, turns: [] }, 'Yes, I am', '', q5.n)).reply : '';
   const fillsLesson = await readLesson(deps, photo('s19-english-fills'), '', '');
-  const fillKit = readingKit(fillsLesson, { autoNext: false });
-  const r1 = fillKit.directAnswer?.('我觉得是 Sure, here you are', 1) ?? '';
-  const adv1 = fillKit.autoAdvance?.('Yes', 1, r1);
-  const r2 = fillKit.directAnswer?.('Do', 2) ?? '';
-  const r3 = fillKit.directAnswer?.('P 对吗', 3) ?? '';
-  const r4 = fillKit.directAnswer?.('Orange', 4) ?? '';
-  const adv4 = fillKit.autoAdvance?.('Yes', 4, r4);
-  const help5 = fillKit.guide?.('before 是什么意思', 5) ?? '';
-  const r5Final = fillKit.directAnswer?.('washes her hands', 5) ?? '';
+  const fillAnswers: Array<[number, string]> = [];
+  const fillKit = readingKit(fillsLesson, { autoNext: false, onAnswer: (n, a) => fillAnswers.push([n, a]) });
+  const turnText = (r: ReturnType<typeof fillKit.resolveTurn>) => (r.kind === 'reply' || r.kind === 'advance' ? r.speak : '');
+  const t1 = fillKit.resolveTurn('我觉得是 Sure, here you are', 1, '');
+  const r1 = turnText(t1);
+  const adv1 = fillKit.resolveTurn('Yes', 1, r1);
+  const t2 = fillKit.resolveTurn('Do', 2, '');
+  const r2 = turnText(t2);
+  const t3 = fillKit.resolveTurn('P 对吗', 3, '');
+  const r3 = turnText(t3);
+  const t4 = fillKit.resolveTurn('Orange', 4, '');
+  const r4 = turnText(t4);
+  const adv4 = fillKit.resolveTurn('Yes', 4, r4);
+  const help5 = turnText(fillKit.resolveTurn('before 是什么意思', 5, ''));
+  const t5Final = fillKit.resolveTurn('washes her hands', 5, '');
+  const r5Final = turnText(t5Final);
   const fillFailures = [
     ...checkFillSession({
-      expectedVerdictLabels: ['1', '2', '3', '4'],
+      expectedVerdictLabels: ['1', '2', '3', '4', '5'],
       expectedMoves: 2,
       verdicts: [
         { label: '1', said: 'Sure, here you are', reply: r1, expectedRight: true, questionText: fillsLesson.questions[0]?.sentence ?? '' },
         { label: '2', said: 'Do', reply: r2, expectedRight: true, questionText: fillsLesson.questions[1]?.sentence ?? '' },
         { label: '3', said: 'P 对吗', reply: r3, expectedRight: true, questionText: fillsLesson.questions[2]?.sentence ?? '' },
         { label: '4', said: 'Orange', reply: r4, expectedRight: true, questionText: fillsLesson.questions[3]?.sentence ?? '' },
+        { label: '5', said: 'washes her hands', reply: r5Final, expectedRight: true, questionText: fillsLesson.questions[4]?.sentence ?? '' },
       ],
       helpTurn: { word: 'before', reply: help5, answer: 'washes her hands', expectedMeaning: '之前', forbiddenMeaning: '之后' },
       advances: [
-        ...(adv1 ? [{ from: 1, to: adv1.nextN, expectedTo: 2 }] : []),
-        ...(adv4 ? [{ from: 4, to: adv4.nextN, expectedTo: 5 }] : []),
+        ...(adv1.kind === 'advance' ? [{ from: 1, to: adv1.nextN, expectedTo: 2 }] : []),
+        ...(adv4.kind === 'advance' ? [{ from: 4, to: adv4.nextN, expectedTo: 5 }] : []),
       ],
     }),
+    ...(fillAnswers.some(([, a]) => /^yes$/i.test(a.trim())) ? ['yes-recorded-as-answer'] : []),
     ...checkConciseExplanation(r1, { english: true, closing: 'completed-next' }),
     ...checkConciseExplanation(r5Final, { english: true, closing: 'completed-final' }),
   ];
