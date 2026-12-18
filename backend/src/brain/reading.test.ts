@@ -99,11 +99,12 @@ describe('readPrompt (D66)', () => {
     expect(p).toContain('"第 2 题"');
     expect(p).not.toContain('未指定则读最清楚的第一道完整题');
   });
-  it('D71: asks for each sub-question on its own with its paper label and a kind; a key only for choose', () => {
+  it('D71 revised: asks for each sub-question on its own with its paper label, kind, constrained English fill evidence and empty keys for ambiguous/Chinese fills', () => {
     const p = readPrompt('', '');
     expect(p).toMatch(/小题[^\n]*单独[^\n]*label[^\n]*2\(1\)/);
     expect(p).toMatch(/kind[^\n]*choose[^\n]*match[^\n]*fill[^\n]*many/);
-    expect(p).toMatch(/answer[^\n]*choose[^\n]*选项[^\n]*其它[^\n]*空/);
+    expect(p).toMatch(/answer[^\n]*choose[^\n]*选项/);
+    expect(p).toMatch(/accepted[^\n]*evidence/);
     expect(p).toContain('"label":"1"');
     expect(p).toContain('最多15道');
   });
@@ -177,4 +178,55 @@ it('R79 translates English math without a hint before an explicit method request
   expect(next.reply).toContain('划掉');
   expect(next.reply).not.toMatch(/数一数|还剩|6/);
   expect(provider.calls).toHaveLength(0);
+});
+
+describe('constrained English fill-in parsing and public stripping', () => {
+  it('keeps validated keys for Q5/Q13/Q14/Q15/Q17 English fills and strips answerSpec from publicLesson', () => {
+    const l = parseLesson(JSON.stringify({
+      subject: 'english',
+      points: [],
+      questions: [
+        { label: '5', kind: 'fill', sentence: 'A: Can I have some water, please? B: ___', options: [], meaning: '请给我点水', prompt: '你怎么礼貌回答？', answer: 'Sure, here you are.', accepted: ['Here you are.'] },
+        { label: '14', kind: 'fill', sentence: 'A: Do you like apples? B: Yes, I ___.', options: [], meaning: '你喜欢苹果吗？', prompt: '横线上填什么？', answer: 'do' },
+        { label: '15', kind: 'fill', sentence: 'Look and complete: sou___', options: [], meaning: '补全单词 soup', prompt: '少了哪个字母？', answer: 'p', accepted: ['soup'], evidence: 'soup' },
+        { label: '17', kind: 'fill', sentence: 'Amy likes oranges. What fruit does Amy like? ___', options: [], meaning: 'Amy 喜欢什么水果？', prompt: '填哪个水果？', answer: 'orange', evidence: 'Amy likes oranges' },
+        { label: '18', kind: 'fill', sentence: 'I like ___.', options: [], meaning: '开放造句', prompt: '你喜欢什么？', answer: 'apples' },
+        { label: '19', kind: 'fill', sentence: 'My name is ___ and I am ___ years old.', options: [], meaning: '两空填空', prompt: '填什么？', answer: 'Tom' },
+      ],
+    }));
+    expect(l.questions.map((x) => [x.label, x.answer, x.answerSpec?.kind])).toEqual([
+      ['5', 'Sure, here you are.', 'english-fill'],
+      ['14', 'do', 'english-fill'],
+      ['15', 'p', 'english-fill'],
+      ['17', 'orange', 'english-fill'],
+      ['18', '', 'unresolved'],
+      ['19', '', 'unresolved'],
+    ]);
+    const pub = JSON.stringify(publicLesson({ id: 'fill-test', ...l }));
+    expect(pub).not.toContain('answerSpec');
+    expect(pub).not.toContain('Sure, here you are');
+    expect(pub).not.toContain('"evidence"');
+    expect(pub).not.toContain('"accepted"');
+  });
+
+  it('checks English fill-in answers in askLesson without leaking speculative marks on ambiguous/negated speech', async () => {
+    const l = { id: 'f1', ...parseLesson(JSON.stringify({
+      subject: 'english',
+      points: [],
+      questions: [
+        { label: '15', kind: 'fill', sentence: 'Look and complete: sou___', options: [], meaning: '补全单词', prompt: '少了哪个字母？', answer: 'p', accepted: ['soup'], evidence: 'soup' },
+      ],
+    })) };
+    const ask = async (question: string) => {
+      const provider = fakeProvider(['{"reply":"Got it! Do you want to check?"}']);
+      await askLesson({ provider, effort: 'off', now: () => new Date(), record: () => undefined }, { lesson: l, turns: [] }, question, '', 1);
+      return provider.calls[0].prompt;
+    };
+    expect(await ask('P 对吗？')).toContain('"right":true');
+    expect(await ask('S O U P')).toContain('"right":true');
+    expect(await ask('b 对吗？')).toContain('"right":false');
+    const neg = await ask('not p');
+    expect(neg).not.toContain('代码已经核对');
+    expect(neg).toMatch(/先确认/);
+  });
 });

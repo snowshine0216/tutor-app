@@ -1,4 +1,4 @@
-import { answerIn, judgeReading } from '@tutor/shared';
+import { assessReadingAnswer, judgeReading } from '@tutor/shared';
 import { questionAt, type KeyedLesson } from '../brain/reading';
 import { needsHelp } from '../brain/reading-intent';
 import type { Db } from '../store/db';
@@ -34,8 +34,10 @@ export const recordReading = (
 ): ReadingMistakeEvent | null => {
   const q = questionAt(lesson, n);
   const help = said === undefined || needsHelp(said);
-  const answer = !said || help ? null : answerIn(q, said) ?? (checked ? said : null);
-  const verdict = answer ? judgeReading(q, answer) : null;
+  const assessment = !said || help ? { kind: 'none' as const } : assessReadingAnswer(q, said);
+  const verdict = assessment.kind === 'verdict'
+    ? assessment.verdict
+    : (assessment.kind === 'none' && checked && said && !help ? judgeReading(q, said) : null);
   const observation: ReadingObservation = said === undefined ? { kind: 'review' } : help ? { kind: 'help' }
     : verdict ? { kind: 'answer', answer: verdict.answer, right: verdict.right } : { kind: 'ignore' };
   if (observation.kind === 'ignore') return null;

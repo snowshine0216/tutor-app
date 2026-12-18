@@ -1,4 +1,4 @@
-import { answerIn, judgeReading, optionIndex, plausible, SUBJECTS, truthOf, type Lesson, type LessonQuestion, type ReadingVerdict, type Turn } from '@tutor/shared';
+import { assessReadingAnswer, buildEnglishFillSpec, extractMeaningWord, optionIndex, plausible, SUBJECTS, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type ReadingVerdict, type Subject, type Turn } from '@tutor/shared';
 import { mathHint, mathSubject } from './math-reading';
 import { asksMethod, needsHelp } from './reading-intent';
 import { z } from 'zod';
@@ -23,6 +23,8 @@ const question = z.object({
   keywords: z.array(z.object({ word: line(60), meaning: line(100) })).max(5).default([]),
   options: z.array(line(180)).max(30).default([]),
   answer: z.preprocess((v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : ''), z.string().trim().max(180)).catch(''), // no key, never a failed read
+  accepted: z.array(z.string().trim().min(1).max(120)).max(8).catch([]).default([]),
+  evidence: z.string().trim().max(240).optional().catch(undefined),
   check: check.default({ kind: 'none' }),
 }).refine(x => !/match the word|连线|连一连/i.test(x.sentence) || x.options.length > 0)
   .refine(x => /[？?！!。.]$/.test(x.prompt));
@@ -40,27 +42,57 @@ const lesson = z.preprocess(flatToQuestions, z.object({
 
 type Check = z.infer<typeof check>;
 type Kind = typeof KINDS[number];
-export type KeyedQuestion = LessonQuestion & { answer: string; check: Check; kind?: Kind };
+export type KeyedQuestion = LessonQuestion & { answer: string; check: Check; kind?: Kind; answerSpec?: ReadingAnswerSpec };
 export type KeyedLesson = Omit<Lesson, 'questions'> & { questions: KeyedQuestion[] };
 
-// The calculator's answer wins (CLAUDE.md); a formula with no Grade 1 answer leaves the key empty. D71 (R76): otherwise only a
-// choose question keeps a key, as the one printed option it names: a model's key for a blank can differ from the teacher's.
-const keyOf = (q: { answer: string; check: Check; kind: Kind; options: string[] }): string => {
+// The calculator's answer wins (CLAUDE.md); a formula with no Grade 1 answer leaves the key empty.
+// Choose keeps the printed option; constrained English fills validate against printed pattern, dialogue or passage.
+// Chinese fills (R76), matching, multi-part and ambiguous blanks remain unresolved with an empty key.
+const specOf = (
+  subject: Subject,
+  q: { sentence: string; answer: string; accepted: string[]; evidence?: string; check: Check; kind: Kind; options: string[] },
+): { answer: string; answerSpec: ReadingAnswerSpec } => {
   const truth = truthOf(q.check);
-  if (truth !== null) return plausible(truth) ? String(truth) : '';
-  const k = q.kind === 'choose' ? optionIndex(q.answer, q.options) : -1;
-  return k >= 0 ? q.options[k] : '';
+  if (truth !== null) {
+    if (!plausible(truth)) return { answer: '', answerSpec: { kind: 'unresolved' } };
+    const answer = String(truth);
+    if (q.check.kind === 'arith' || q.check.kind === 'compare') {
+      return { answer, answerSpec: { kind: 'calc', answer, check: q.check } };
+    }
+    return { answer, answerSpec: { kind: 'unresolved' } };
+  }
+  if (q.kind === 'choose') {
+    const k = optionIndex(q.answer, q.options);
+    if (k >= 0) return { answer: q.options[k], answerSpec: { kind: 'choice', answer: q.options[k], options: q.options } };
+  }
+  if (subject === 'english' && q.kind === 'fill') {
+    const spec = buildEnglishFillSpec({
+      subject, kind: q.kind, sentence: q.sentence, options: q.options,
+      answer: q.answer, accepted: q.accepted, evidence: q.evidence,
+    });
+    if (spec.kind === 'english-fill') return { answer: spec.answer, answerSpec: spec };
+  }
+  return { answer: '', answerSpec: { kind: 'unresolved' } };
 };
 
 // D71: n is the position, so each sub-question has its own id; the paper's number lives in label.
 export const parseLesson = (raw: string): Omit<KeyedLesson, 'id'> => {
   const l = lesson.parse(extractJson(raw));
-  return { ...l, subject: mathSubject(l.subject, l.questions), questions: l.questions.map((q, i) => ({ ...q, n: i + 1, label: q.label ?? String(q.n ?? i + 1), answer: keyOf(q) })) };
+  const subject = mathSubject(l.subject, l.questions);
+  return {
+    ...l,
+    subject,
+    questions: l.questions.map((q, i) => {
+      const { accepted: _acc, evidence: _ev, ...rest } = q;
+      const resolved = specOf(subject, q);
+      return { ...rest, n: i + 1, label: q.label ?? String(q.n ?? i + 1), ...resolved };
+    }),
+  };
 };
 
-// D66: what the page and the voice model see — no answer key.
+// D66: what the page and the voice model see — no answer key or answer evidence.
 export const publicLesson = (l: KeyedLesson): Lesson =>
-  ({ ...l, questions: l.questions.map(({ answer: _a, check: _c, kind: _k, ...q }) => q) });
+  ({ ...l, questions: l.questions.map(({ answer: _a, check: _c, kind: _k, answerSpec: _s, ...q }) => q) });
 
 // Reading and short follow-ups only need transcription and paraphrase. Grading keeps its configured effort.
 const quick = (d: BrainDeps): BrainDeps => ({ ...d, effort: 'off' });
@@ -74,9 +106,9 @@ export const readPrompt = (focus: string, knowledge: string) => `拍照读题。
 把照片上从第 1 题到最后 1 题的每一道完整的题按纸上顺序全部读出来，放进 questions（最多15道），绝对不能只读前两道就停；只有真正被纸边切掉、看不全的题才跳过。大题下面有 (1)(2)(3) 小题时，每个小题单独算一道题：label 写 "2(1)" 这样的题号，sentence 先抄大题题干再抄这个小题原文；没有小题时 label 就是纸上的题号，比如 "3"。她想先看：${JSON.stringify(focus)}（可为空）。
 纸上有知识点总结、解题方法提示这样的框时，把每个框逐字抄进 points（text 以框的标题开头），再用一两句简单中文讲它的意思（explain），像老师一样，不解题；她会先学这些再看题。没有就给空数组。
 跨行题、短文和对话必须从第一句开始逐字抄到最后一个空或问句，包含所有背景、人物关系和换行前的句子，不能只抄最后一行或把开头放到 points。英文数学题归 math，meaning 只逐句完整翻译题目和选项成中文，保留问题和数字，不加方法、算式或提示。
-每道题：sentence 是题目原文，最多400字；kind 是她要做什么：choose 从给出的选项里选一个（下面给了选项的 Fill in / Fill in the blank 也是 choose），match 连线，fill 自己写答案的填空，many 一题里有好几处要答（比如好几个词各选读音）；options 只抄 choose 的选项和连线的右栏，按纸上顺序逐字抄写，保留字母，其它题给空数组；meaning 用简单中文说这题在问什么，不解题；prompt 是请她尝试的一个小问题，以问号结尾；answer 只在 kind 是 choose 时逐字写正确的那个选项，数学题写答案并给 check，其它题给空字符串；check 让代码核对数学。answer 只给代码核对她的答案用，讲解里不要说出来。
+每道题：sentence 是题目原文，最多400字；kind 是她要做什么：choose 从给出的选项里选一个（下面给了选项的 Fill in / Fill in the blank 也是 choose），match 连线，fill 自己写答案的填空，many 一题里有好几处要答（比如好几个词各选读音）；options 只抄 choose 的选项和连线的右栏，按纸上顺序逐字抄写，保留字母，其它题给空数组；meaning 用简单中文说这题在问什么，不解题；prompt 是请她尝试的一个小问题，以问号结尾；answer 在 kind 是 choose 时逐字写正确的那个选项，数学题写答案并给 check，英语且有明确纸面依据的单空 fill（如补全字母 sou___、固定对话答句、短文细节词）写正确答案并用 accepted 给常见等价表达、evidence 抄支撑短语，语文填空、连线、多空题或开放填空给空字符串；check 让代码核对数学。answer 只给代码核对她的答案用，讲解里不要说出来。
 ${CHECK_SPEC}
-只返回 JSON {"subject":"english|math|chinese","points":[{"text":"框里的原文","explain":"简单讲解"}],"questions":[{"label":"1","kind":"choose","sentence":"题目原文","options":["选项原文"],"meaning":"这题在问什么","prompt":"一个小问题？","answer":"正确答案","check":{"kind":"none"}}]}。
+只返回 JSON {"subject":"english|math|chinese","points":[{"text":"框里的原文","explain":"简单讲解"}],"questions":[{"label":"1","kind":"choose","sentence":"题目原文","options":["选项原文"],"meaning":"这题在问什么","prompt":"一个小问题？","answer":"正确答案","accepted":[],"evidence":"","check":{"kind":"none"}}]}。
 数学用中文。连线题必须有完整的右栏选项，先按从上到下的顺序抄写，不要按字母排序。读不清或没有一道完整的题时返回 {"unreadable":true}，不要猜。`;
 
 export const readLesson = async (d: BrainDeps, image: ImageInput, focus: string, knowledge: string): Promise<KeyedLesson> => {
@@ -95,9 +127,17 @@ export const questionAt = (l: KeyedLesson, n?: number): KeyedQuestion => l.quest
 const ENGLISH = '这是英语题：用简单的英语讲，一次只讲一个知识点（最多两句短句），停下来问 “Do you understand?” 等她回答；她说听不懂、请你用中文时，再用中文解释。';
 
 /** How to explain an answer code has checked (text follow-up and the voice tool check_answer). */
-export const verdictRule = (v: ReadingVerdict, options: readonly string[], english: boolean): string => {
+export const verdictRule = (v: ReadingVerdict, options: readonly string[], english: boolean, hasNext = true): string => {
   const lang = english ? ENGLISH : '一次只讲一个点，最多连续说两句短句，然后停下来问她听懂了吗。';
-  if (v.right) return `她答对了（“${v.answer}”）。用一句简短的话具体夸她并说明为什么“${v.correct}”是对的，再问她要不要做下一题（英语题问 “Shall we do the next one?”）。总共不超过两句。${lang}`;
+  if (v.right) {
+    const rightLang = english
+      ? '这是英语题：用简单的英语讲（最多两句短句），不要再问 “Do you understand?”；她说听不懂时再用中文。'
+      : '最多说两句短句，不要再问她听懂了吗。';
+    const closing = hasNext
+      ? '再问她要不要做下一题（英语题问 “Shall we do the next one?”）'
+      : '并告诉她这页做完啦，不要再问要不要做下一题';
+    return `她答对了（“${v.answer}”）。用一句简短的话具体夸她并说明为什么“${v.correct}”是对的，${closing}。总共不超过两句。${rightLang}`;
+  }
   const every = options.length ? `再把每个选项（${options.join(' / ')}）留到她回应懂了之后按纸上顺序逐个讲，每次只讲一个选项。` : '';
   return `她的答案“${v.answer}”不对，正确答案是“${v.correct}”。这一轮最多说两句短句：先用一句短话说为什么“${v.answer}”不对（或“${v.correct}”为什么对），第二句停下来问她懂了吗（英语问 “Do you understand?”），绝对不要一口气讲完所有选项。${every}${lang}`;
 };
@@ -123,22 +163,29 @@ export const askLesson = async (d: BrainDeps, context: Conversation, question: s
     return { reply: mathHint(current, stage) };
   }
   if (math && !method && (needsHelp(question) || /读题|read it/i.test(question))) return { reply: current.meaning };
-  const found = math && needsHelp(question) ? null : answerIn(current, question);
-  const verdict = found === null ? null : judgeReading(current, found); // D69: code decides, never the model
+  const assessment = math && needsHelp(question) ? { kind: 'none' as const } : assessReadingAnswer(current, question);
+  const verdict = assessment.kind === 'verdict' ? assessment.verdict : null; // D69: code decides, never the model
   if (math && !method && !verdict) return { reply: current.meaning };
   if (math && verdict) return { reply: verdict.right ? '答对啦！要做下一题吗？' : '这次还不对，再试一次好吗？' };
   const english = context.lesson.subject === 'english';
-  const word = question.match(/([a-zA-Z'-]+)\s*(?:是?什么意|的意思|怎么读|怎么念)/)?.[1];
+  const word = extractMeaningWord(question);
   const source = word && options.find(s => s.toLowerCase().split(/[^a-z'-]+/).includes(word.toLowerCase()));
   const material = source ? { source, turns: context.turns } : { lesson: publicLesson(context.lesson), turns: context.turns, n: current.n };
+  const askedInChinese = /[\u4e00-\u9fff]/.test(question);
+  const hasNext = context.lesson.questions.length > 1 && context.lesson.questions[context.lesson.questions.length - 1]?.n !== current.n;
   const task = verdict
-    ? `她给出了第 ${current.label ?? current.n} 题的答案，代码已经核对过：${JSON.stringify(verdict)}。对错以 right 为准，不要改判。${verdictRule(verdict, options, english)}`
+    ? `她给出了第 ${current.label ?? current.n} 题的答案，代码已经核对过：${JSON.stringify(verdict)}。对错以 right 为准，不要改判。${verdictRule(verdict, options, english, hasNext)}`
+    : assessment.kind === 'confirm'
+      ? `孩子的话（“${assessment.candidate}”）有犹豫、否定或听不太清。先确认她想填的答案是什么，不要直接判错或说答案，只用一句简短的话问清楚就停。`
+    : word
+      ? `她在问英文单词 “${word}” 的意思。第一句先直接结合当前题目上下文解释 “${word}” 在这里的意思${askedInChinese ? '（用简单中文，例如 “before 在这里是‘在……之前’。”）' : ''}，不要跳过这个词，也不要泄露本题答案；再请她试着作答。${HELP}${english ? ENGLISH : ''}`
     : method ? '只给下一步的一个小提示，结合她已经尝试的步骤，问一个问题就停。不要列出完整算式、后续步骤或答案。'
     : `${HELP}${english ? ENGLISH : ''}`;
   const max = verdict ? 200 : 160;
+  const allowStatement = Boolean(verdict?.right && context.lesson.questions.length === 1);
   const prompt = `读题追问。${verdict ? RULES_CHECKED : rules} ${knowledge}
 ${task}
 ${JSON.stringify({ ...material, question })}
 只返回 JSON {"reply":"最多两句短句：先讲一个小点，再问她懂了吗或一个小问题，以问号结尾，最多${max}字"}`;
-  return callAndParse(quick(d), { prompt }, raw => z.object({ reply: line(max).regex(/[?？]/) }).parse(extractJson(raw)), { purpose: 'read-followup', ref: context.lesson.id });
+  return callAndParse(quick(d), { prompt }, raw => z.object({ reply: line(max).regex(allowStatement ? /[?？!！。.]$/ : /[?？]/) }).parse(extractJson(raw)), { purpose: 'read-followup', ref: context.lesson.id });
 };
