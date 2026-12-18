@@ -2,9 +2,11 @@
 
 [Specification and acceptance IDs](../docs/SPEC-agent-trust-loop.md) · [Plan, commands and recovery](plan-agent-trust-loop.md)
 
-**Six-phase re-audit repairs in progress · 2026-12-18.** The original completion notes below are historical. Reopened items supersede earlier PASS claims until the stated controls pass. Publication and paid services remain outside this work.
+**Six-phase re-audit repairs verified locally · 2026-12-18.** The original completion notes below are historical. Reopened items supersede earlier PASS claims until the stated controls pass. Publication and paid services remain outside this work.
 
 ## Six-phase re-audit
+
+Integrated Tutor `7dfc6c1` passed all seven stages in `20261218-005820-7dfc6c1` with 2,037 tests, 119 correction rows, 25 browser cases and 97 named steps. Self-test `20261218-010126-7dfc6c1` caught 6/6 seeded defects. The T103 gate stopped at missing owner review. Recorded grading misses and 12 practice findings remain visible. No comparable post-deployment window exists for owner effort or production escapes. Daybook also passed three integrated phone repetitions and the original paused-writer scenario. A contender arriving immediately timed out before any acknowledgment, while the contender arriving after 15.4 seconds preserved both writes. See `~/Work/qa-runs/reaudit-fixes/HANDOFF.md` for the final revision and evidence.
 
 Voice fixture promotion verifies existing regular files and preserves conflicts. Daybook accepts valid minutes-only entries through the real offline promotion CLI. The retained incident tests check private canaries, protected paths, duplicate identity, replay and disabled capture.
 
@@ -21,7 +23,7 @@ Latest status supersedes the historical notes below. Reproduce each counterexamp
 - [x] **RA3** · D2–D3. Detect bare builtins, Date calls and overlapping generated schedules with an independent reference.
 - [x] **RA4** · F02–F04. Verify existing Tutor fixture integrity and preserve Daybook minute-only unscheduled entries through the actual CLI.
 - [x] **RA5** · J13. Reproduce and repair import-preview synchronization, then repeat the browser journey.
-- [ ] **RA6** · Run clean integrated suites, self-tests and focused counterexamples. Retain limitations and evidence.
+- [x] **RA6** · Run clean integrated suites, self-tests and focused counterexamples. Retain limitations and evidence.
 
 ## Audit repairs
 
@@ -214,4 +216,4 @@ F06 / Checkpoint 6b · Documented controlled vs production-window outcomes in [t
 - [x] **F04** · F03 · F2, F4 · M · Daybook trace-to-test command and recurrence case. Replay a sanitized failure twice. Verify deterministic rejection before repair, success afterward and stable case identity.
 - [x] **F05** · F02, F04 · F3 · S · Per-project recovery rehearsal. Disable new observation on synthetic stores. Verify data remains intact and previous mandatory checks remain active.
 - [x] **F06** · F05, A04 · F3 · S · Outcome report. Compare equal windows by risk class, including routine interventions, escaped defects, repeat findings, sensitivity, latency and cost. Mark inadequate samples inconclusive.
-- [ ] **Checkpoint 6b** · Review both closed feedback loops, remaining risks and actual owner effort. No release is implied by completion.
+- [x] **Checkpoint 6b** · Review both closed feedback loops, remaining risks and actual owner effort. No release is implied by completion.
