@@ -531,16 +531,16 @@ test('J11 F4 help replaces next invitation and retry keeps current question on d
       await turn(page, 'thirteen.wav', /before.*之前/);
     });
     const afterHelp = await attempts(page);
-    const prior = before.find(row => row.question === FRUIT && !row.right);
-    const saved = afterHelp.find(row => row.question === FRUIT && !row.right);
-    expect(saved).toMatchObject({ student: prior?.student ?? '', right: false, failCount: (prior?.failCount ?? 0) + 1 });
+    const wrong = (rows: typeof before) => rows.filter(row => row.question === FRUIT && !row.right);
+    expect(wrong(afterHelp)).toEqual(wrong(before));
+    await expect(page.locator('.read-along')).not.toContainText('错题本');
     await viewportStep(page, info, 2, 'yes-retries-current', async () => {
       await turn(page, 'thirteen.wav', /try|试|answer/i);
       expect(await attempts(page)).toEqual(afterHelp);
     });
     await turn(page, 'thirteen.wav', /Great job/);
     const afterAnswer = await attempts(page);
-    expect(afterAnswer.find(row => row.id === saved?.id)?.failCount).toBe(saved?.failCount);
+    expect(afterAnswer).toEqual(afterHelp);
     await viewportStep(page, info, 3, 'new-completion-can-advance', async () => {
       await turn(page, 'thirteen.wav', /Question (?:5|five)/, NEXT);
       expect(await attempts(page)).toEqual(afterAnswer);
@@ -576,4 +576,63 @@ test('J11 reload then read both numbered passages and start one conversation', a
     await page.getByRole('button', { name: '结束语音', exact: true }).click();
   }
   expect(errors).toEqual([]);
+});
+
+test('J11 accepts five contextual replies and clears a help receipt without a new miss', async ({ page }) => {
+  const errors = consoleErrors(page);
+  await page.goto('/read');
+  const wrong = async () => (await attempts(page)).filter(a => !a.right);
+  const before = await wrong();
+  await page.locator('input[type=file]:not([capture])').setInputFiles(
+    fileURLToPath(new URL('../../evals/grading/synthetic/s22-context.png', import.meta.url)));
+  const ask = async (text: string) => {
+    const input = page.getByLabel('继续提问');
+    await input.fill(text);
+    await input.press('Enter');
+    await expect(input).toHaveValue('');
+  };
+  const answers = ['Kind.', 'Sure, here you are, 对吗？', 'He likes chicken dumplings and corn.', 'I have ten fingers.', 'Bandage.'];
+  for (const [index, text] of answers.entries()) {
+    if (index) await page.getByRole('button', { name: '下一题', exact: true }).click();
+    await expect(page.locator('.question-card')).toContainText('第 ' + (index + 1) + ' / 5');
+    if (index === 4) {
+      await ask('什么意思呀？');
+      await expect(page.locator('.alert-info')).toContainText('错题本');
+    }
+    await ask(text);
+    await expect(page.locator('.follow-up [aria-live] > div').last()).toContainText('Great job');
+    await expect(page.locator('.read-along')).not.toContainText('错题本');
+    expect(await wrong()).toEqual(before);
+  }
+  await page.reload();
+  expect(await wrong()).toEqual(before);
+  expect(errors).toEqual([]);
+});
+
+test('J11 auto mic denial gives a retry and an off setting survives reload', async ({ page }) => {
+  await injectMic(page);
+  await page.goto('/read');
+  await pickPhoto(page, 'sheet-7.png');
+  const auto = page.getByLabel(/自动模式/);
+  await auto.check();
+  await page.evaluate(`(() => {
+    const open = navigator.mediaDevices.getUserMedia;
+    navigator.mediaDevices.getUserMedia = async () => {
+      navigator.mediaDevices.getUserMedia = open;
+      throw new DOMException('denied', 'NotAllowedError');
+    };
+  })();`);
+  const read = page.getByRole('button', { name: '读题目和选项', exact: true });
+  await read.click();
+  await expect(page.getByRole('alert')).toContainText('需要允许使用麦克风');
+  await page.getByRole('button', { name: '语音追问', exact: true }).click();
+  await expect(page.getByText('我在听，你说吧。')).toBeVisible();
+  await page.getByRole('button', { name: '结束语音', exact: true }).click();
+  await auto.uncheck();
+  await page.reload();
+  await pickPhoto(page, 'sheet-7.png');
+  await expect(auto).not.toBeChecked();
+  await read.click();
+  await expect(read).toBeEnabled();
+  expect(await page.evaluate('window.__qaMic?.lastTracks.length')).toBe(0);
 });

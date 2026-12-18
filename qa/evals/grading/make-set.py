@@ -174,6 +174,15 @@ CASES = [
          (19, "Read: Mia is short, but she is very smart. Today Ben has a hard maths question. Ben is tall, but he cannot do it. Mia helps him. Ben says, 'Thank you, Mia! You are smart!' Who is smart, Mia or Ben?", [(None, "Mia", "right", None)]),
          (20, "Read: Bob is in the park. He falls down. His leg hurts. He says, 'Come and find me, Mum!' Mum comes with an ice-pack and a bandage. Bob says, 'I need the ice-pack, please.' What does Bob want, the ice-pack or the bandage?", [(None, "ice-pack", "right", None)]),
      ]},
+    {"case": "s22-context", "title": "English practice", "subject": "english", "hand": "hannotate",
+     "size": (1320, 1830), "tags": ["fill-in", "blank"], "kind": "worksheet", "no_options": True,
+     "rows": [
+         (5, "Complete the dialogue. A: Is Tom mean? B: No, he is not. He is ____. He shares his toys with me.", [(None, "", "blank", None)]),
+         (7, "Complete the dialogue. A: May I have some more soup, please? B: ____, here you are.", [(None, "", "blank", None)]),
+         (15, "Read: Ben comes home late. He is hungry. He says, 'I like chicken, dumplings and corn.' What does Ben like?", [(None, "", "blank", None)]),
+         (17, "Fill in the blank. How many fingers do you have? I have ten ____.", [(None, "", "blank", None)]),
+         (14, "Read: Lily is in the garden. She falls down. Her knee hurts. Dad puts a bandage on it. What does Dad put on Lily’s knee?", [(None, "", "blank", None)]),
+     ]},
 ]
 
 

@@ -1,6 +1,6 @@
 # Plan for photo reading and worksheet regressions
 
-Proposed at `7d833e8` on 18 December 2026. [Acceptance criteria](../docs/SPEC-reading-worksheet-regressions.md) · [Execution checklist](todo-reading-worksheet-regressions.md)
+Approved from `7d833e8` on 18 December 2026. [Acceptance criteria](../docs/SPEC-reading-worksheet-regressions.md) · [Execution checklist](todo-reading-worksheet-regressions.md)
 
 ## What the current code establishes
 

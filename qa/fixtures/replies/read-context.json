@@ -1,0 +1,55 @@
+{
+  "image": "../../evals/grading/synthetic/s22-context.png",
+  "reply": {
+    "subject": "english",
+    "visibleLabels": [
+      "5",
+      "7",
+      "15",
+      "17",
+      "14"
+    ],
+    "questions": [
+      {
+        "label": "5",
+        "sentence": "Complete the dialogue. A: Is Tom mean? B: No, he is not. He is ____. He shares his toys with me.",
+        "answer": "kind",
+        "kind": "fill",
+        "prompt": "Your answer?",
+        "meaning": "试一试。"
+      },
+      {
+        "label": "7",
+        "sentence": "Complete the dialogue. A: May I have some more soup, please? B: ____, here you are.",
+        "answer": "Sure",
+        "kind": "fill",
+        "prompt": "Your answer?",
+        "meaning": "试一试。"
+      },
+      {
+        "label": "15",
+        "sentence": "Read: Ben comes home late. He is hungry. He says, 'I like chicken, dumplings and corn.' What does Ben like?",
+        "answer": "chicken, dumplings and corn",
+        "kind": "fill",
+        "prompt": "Your answer?",
+        "meaning": "试一试。"
+      },
+      {
+        "label": "17",
+        "sentence": "Fill in the blank. How many fingers do you have? I have ten ____.",
+        "answer": "fingers",
+        "kind": "fill",
+        "prompt": "Your answer?",
+        "meaning": "试一试。"
+      },
+      {
+        "label": "14",
+        "sentence": "Read: Lily is in the garden. She falls down. Her knee hurts. Dad puts a bandage on it. What does Dad put on Lily’s knee?",
+        "answer": "bandage",
+        "kind": "fill",
+        "prompt": "Your answer?",
+        "meaning": "试一试。"
+      }
+    ]
+  }
+}

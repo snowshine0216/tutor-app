@@ -1,3 +1,4 @@
+import contextual from '../../fixtures/replies/read-context.json';
 import passages from '../../fixtures/replies/read-passages.json';
 import portrait from '../../evals/grading/synthetic/s21-two-passages.truth.json';
 import { readFileSync } from 'node:fs';
@@ -55,6 +56,7 @@ export const scripted = () => fakeProvider([
   }),
   JSON.stringify(evidenceReading),
   JSON.stringify(passages.reply),
+  JSON.stringify(contextual.reply),
 ]);
 
 export const readingJobs = async (deps: BrainDeps) => {
@@ -118,11 +120,19 @@ export const readingJobs = async (deps: BrainDeps) => {
   const complete = pair.questions.length === portrait.items.length && portrait.items.every((item, index) =>
     pair.questions[index]?.label === String(item.n) &&
     pair.questions[index]?.sentence.replace(/\s+/g, ' ').trim() === item.question);
+  const context = await readLesson(deps, photo('s22-context'), '', '');
+  const responses = ['Kind.', 'Sure, here you are, 对吗？', 'He likes chicken dumplings and corn.', 'I have ten fingers.', 'Bandage.'];
+  const missed = responses.flatMap((answer, i) => {
+    const turn = readingKit(context).resolveTurn(answer, i + 1);
+    return context.questions[i]?.label === contextual.reply.visibleLabels[i] && turn.kind === 'reply' && /Great job/.test(turn.speak)
+      ? [] : ['contextual-reply-' + (i + 1)];
+  });
   const failures = {
     reading: [
       ...checkPassage(q?.sentence ?? '', q?.options ?? []),
       ...(q && spokenQuestion(q).startsWith(q.sentence) ? [] : ['read-aloud']),
       ...fillFailures,
+      ...missed,
       ...repairEvidence.failures,
     ],
     talk: [

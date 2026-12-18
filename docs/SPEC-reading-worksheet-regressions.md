@@ -1,10 +1,10 @@
-# Photo reading and worksheet regressions · Proposed changes
+# Photo reading and worksheet regressions · Approved changes
 
-Status: proposed for review, 18 December 2026. No implementation approved.
+Status: approved on 18 December 2026.
 
 Extend [reading review](SPEC-reading-review.md), [photo reading](../tasks/plan-photo-reading-turns.md) and the [knowledge worksheet journey](../qa/e2e/journeys/j16-notebook.spec.ts). See the [implementation plan](../tasks/plan-reading-worksheet-regressions.md).
 
-## Decisions for review
+## Approved decisions
 
 1. **Automatic mode.** When enabled, tapping 读题目和选项 from idle and finishing naturally starts conversation even for a single recognized question. This narrowly supersedes the single-question exception in R127. The last question still has no next-question invitation. Keep the existing default and respect a saved off setting.
 2. **Help and mistakes.** Keep help available in learning history. Help followed by a correct first answer must leave no new wrong entry, increment or stale 错题本 receipt. Preserve genuine earlier misses and deliberate 记为待复习题 actions. No retroactive changes to family records.

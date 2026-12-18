@@ -162,7 +162,7 @@ export const assessTurn = (context: Conversation, question: string, n?: number) 
   needsHelp(question) ? { kind: 'none' as const } : assessReadingAnswer(questionAt(context.lesson, n), question);
 
 export const askLesson = async (d: BrainDeps, context: Conversation, question: string, knowledge: string, n?: number,
-  order?: readonly number[], assessment: ReturnType<typeof assessTurn> | { kind: 'retry'; prompt: string } = assessTurn(context, question, n)) => {
+  order?: readonly number[], assessment: ReturnType<typeof assessTurn> = assessTurn(context, question, n)) => {
   const current = questionAt(context.lesson, n);
   const { options } = current;
   const read = optionRow(question, options);

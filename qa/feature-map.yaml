@@ -351,6 +351,8 @@ journeys:
       - J11 F3 reread before and after answer preserves attempts and starts audio once on desktop and phone
       - J11 F4 help replaces next invitation and retry keeps current question on desktop and phone
       - J11 reload then read both numbered passages and start one conversation
+      - J11 accepts five contextual replies and clears a help receipt without a new miss
+      - J11 auto mic denial gives a retry and an off setting survives reload
     steps:
       - 1 photo
       - 2 sentence
