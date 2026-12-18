@@ -63,9 +63,12 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
       socket.send(JSON.stringify({ type: 'error', code: 'provider_unavailable', missing: provider.missing }));
       return socket.close();
     }
-    const { reading, q, auto } = req.query as { reading?: string; q?: string; auto?: string };
+    const { reading, q, auto, order: orderParam } = req.query as { reading?: string; q?: string; auto?: string; order?: string };
     const at = Number(q) > 0 ? Math.floor(Number(q)) : undefined;
     const autoNext = auto === '1' || auto === 'true';
+    const order = orderParam
+      ? orderParam.split(',').map((x) => Number(x.trim())).filter((n) => Number.isInteger(n) && n > 0)
+      : undefined;
     const page = reading ? lookup(reading) : undefined;
     if (reading && !page) {
       socket.send(JSON.stringify({ type: 'error', message: '请点“重新识别”再提问。' }));
@@ -100,6 +103,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
         ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
         show: sendJson,
         autoNext,
+        order,
         focus: () => current,
       }) : undefined,
       log: (event, fields) => req.log.info(fields ?? {}, event), // R71 (D63): the family server's terminal

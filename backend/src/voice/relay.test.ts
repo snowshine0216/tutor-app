@@ -337,3 +337,70 @@ it('auto-advances to the next question on Yes after Shall we do the next one and
   expect(f.said).toContain('Question two. My aunt lives in Canada.');
   await r.onClose();
 });
+
+describe('photo-reading relay turn control, focus echo, interim recognition, and live auto toggle', () => {
+  it('delivers server-verified verdict once even when the voice model emits a wrong unsolicited hint or duplicate check_answer', async () => {
+    const f = fakeVoice({ silent: true });
+    const b = browser();
+    let toolRuns = 0;
+    const r = await startRelay({
+      socket: b.socket, provider: f.provider, settings, record: () => {}, now: () => new Date(),
+      initialFocus: 1,
+      kit: {
+        specs: [{ name: 'check_answer', description: 'check', parameters: {} }],
+        run: async (calls) => { toolRuns += 1; return calls.map((c) => ({ callId: c.callId, output: { right: true } })); },
+        directAnswer: (text) => (text === 'P 对吗' ? 'Great job, "p" is right! Shall we do the next one?' : undefined),
+      },
+    });
+    f.emit().userText?.('P 对吗', true);
+    // Unsolicited wrong model hint & duplicate late tool call must be discarded!
+    f.emit().botText?.('Look at sou___ again. What letter is missing?', true);
+    f.emit().toolCalls?.([{ callId: 'dup1', name: 'check_answer', args: { n: 1, answer: 'p' } }]);
+    await sleep(10);
+    expect(b.json.filter((m) => m.type === 'botText').map((m) => m.text)).toEqual([
+      'Great job, "p" is right! Shall we do the next one?',
+    ]);
+    expect(toolRuns).toBe(0);
+    await r.onClose();
+  });
+
+  it('ignores interim Yes, advances once on final Yes, keeps focus echo from cancelling new audio, and acknowledges live auto toggle', async () => {
+    const f = fakeVoice({ silent: true });
+    const b = browser();
+    let autoState = false;
+    const focused: number[] = [];
+    const r = await startRelay({
+      socket: b.socket, provider: f.provider, settings, record: () => {}, now: () => new Date(),
+      initialFocus: 1,
+      focus: (n) => focused.push(n),
+      kit: {
+        specs: [], run: async () => [],
+        setAutoNext: (on) => { autoState = on; },
+        autoAdvance: (text, focus, lastBot) => (focus === 1 && /next one|understand/i.test(lastBot ?? '') && /^yes$/i.test(text)
+          ? { nextN: 2, speak: 'Question 2. Look and complete: sou___' }
+          : undefined),
+      },
+    });
+    // Live auto toggle acknowledged without reconnecting
+    r.onText(JSON.stringify({ type: 'auto', enabled: true }));
+    expect(autoState).toBe(true);
+    expect(b.json).toContainEqual({ type: 'autoAck', enabled: true });
+
+    // Interim "Yes" does NOT advance
+    f.emit().botText?.('Great job! Shall we do the next one?', true);
+    f.emit().userText?.('Yes', false);
+    expect(b.json.some((m) => m.type === 'show' && m.view === 'nextQuestion')).toBe(false);
+
+    // Final "Yes" advances once and starts reading Question 2
+    f.emit().userText?.('Yes', true);
+    expect(b.json.filter((m) => m.type === 'show' && m.view === 'nextQuestion')).toHaveLength(1);
+    const cancelsBeforeEcho = f.raw.filter((x) => (x as { type?: string }).type === 'response.cancel').length;
+
+    // Focus echo for the already-active question 2 must NOT cancel the new audio
+    r.onText(JSON.stringify({ type: 'focus', n: 2 }));
+    const cancelsAfterEcho = f.raw.filter((x) => (x as { type?: string }).type === 'response.cancel').length;
+    expect(cancelsAfterEcho).toBe(cancelsBeforeEcho);
+    expect(focused).toEqual([2]);
+    await r.onClose();
+  });
+});

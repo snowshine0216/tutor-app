@@ -21,6 +21,7 @@ import { makeTools, type ToolDeps, type ToolOutput } from './tools/runner';
 
 const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('focus'), n: z.number().int().positive() }),
+  z.object({ type: z.literal('auto'), enabled: z.boolean() }),
   z.object({ type: z.literal('mute') }),
   z.object({ type: z.literal('unmute') }),
   z.object({ type: z.literal('interrupt') }),
@@ -55,6 +56,9 @@ export type ToolKit = {
   guide?: (text: string, focus?: number) => string | undefined;
   autoAdvance?: (text: string, focus?: number, lastBotText?: string) => { nextN: number; speak: string } | undefined;
   directAnswer?: (text: string, focus?: number) => string | undefined;
+  setAutoNext?: (on: boolean) => void;
+  setFocus?: (n: number) => void;
+  noteBotTurn?: (text: string, focus?: number) => void;
   specs: readonly ToolSpec[];
   run: (calls: readonly ToolCall[]) => Promise<ToolOutput[]>;
 };
@@ -175,20 +179,16 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
       speech.start(() => session?.say(line));
       return true;
     }
-    // If the child directly said a bare option/answer (e.g. "Yes, I am") and the voice model stays silent, respond automatically.
-    if (activeKit?.directAnswer && session) {
-      const capturedFocus = focus;
-      fallbackTimer = setTimeout(() => {
-        fallbackTimer = undefined;
-        if (lifecycle.closed || !session) return;
-        const reply = activeKit.directAnswer?.(text, capturedFocus);
-        if (!reply) return;
-        const spoken = spokenNumbers(reply);
-        lastBotText = spoken;
-        botBuf = '';
-        socket.sendJson({ type: 'botText', text: spoken, done: true });
-        speech.start(() => session?.say(spoken));
-      }, d.fallbackDelayMs ?? 2500);
+    // Controlled answer judgment runs before free-form replies so an unsolicited hint or omitted tool call never suppresses the verdict.
+    const direct = activeKit?.directAnswer?.(text, focus);
+    if (direct && session) {
+      const spoken = spokenNumbers(direct);
+      session.interrupt();
+      lastBotText = spoken;
+      botBuf = '';
+      socket.sendJson({ type: 'botText', text: spoken, done: true });
+      speech.start(() => session?.say(spoken));
+      return true;
     }
     return false;
   };
@@ -220,7 +220,11 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
       botText: (text, done) => {
         if (!live() || controlled) return;
         cancelFallback();
-        if (done) { lastBotText = text || botBuf; botBuf = ''; }
+        if (done) {
+          lastBotText = text || botBuf;
+          botBuf = '';
+          if (!tools) runner?.noteBotTurn?.(lastBotText, focus);
+        }
         else { botBuf += text; lastBotText = botBuf; }
         json({ type: 'botText', text, done });
       },
@@ -309,17 +313,28 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     onText: (t) => {
       if (lifecycle.closed) return;
       const m = parseClientMessage(t);
-      if (m && ['interrupt', 'close', 'say', 'focus'].includes(m.type)) { speech.cancel(); cancelFallback(); }
-      if (m?.type === 'close') { void close(); return; }
-      if (m?.type === 'interrupt') step({ type: 'cancel' });
-      if (m?.type === 'focus') step({ type: 'interrupt' });
-      if (m?.type === 'say') step({ type: 'turn' });
+      if (m?.type === 'auto') {
+        if (!tools) runner?.setAutoNext?.(m.enabled);
+        socket.sendJson({ type: 'autoAck', enabled: m.enabled });
+        return;
+      }
       if (m?.type === 'focus') {
+        // Ignore a focus echo for the question the server is already on so it never cancels the new question's audio.
+        if (m.n === focus) return;
+        speech.cancel();
+        cancelFallback();
+        step({ type: 'interrupt' });
         focus = m.n;
         d.focus?.(m.n);
+        if (!tools) runner?.setFocus?.(m.n);
         if (d.updateInstructions) session?.updateInstructions?.(d.updateInstructions(m.n));
+        return;
       }
-      else if (m?.type === 'sheet') void newPhoto(m.reply);
+      if (m && ['interrupt', 'close', 'say'].includes(m.type)) { speech.cancel(); cancelFallback(); }
+      if (m?.type === 'close') { void close(); return; }
+      if (m?.type === 'interrupt') step({ type: 'cancel' });
+      if (m?.type === 'say') step({ type: 'turn' });
+      if (m?.type === 'sheet') void newPhoto(m.reply);
       else if (m && session) apply(session, m, pending);
     },
     onClose: close,
