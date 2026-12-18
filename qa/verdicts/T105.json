@@ -1,0 +1,141 @@
+{
+  "statement": {
+    "task": "T105",
+    "candidate": "335405673fec3bb364a49d0b3796f453cff8c077",
+    "builderId": "agent-builder",
+    "runId": "20261218-220843-3354056",
+    "policyDigest": "ac9a119b6f784a019a0a5e22de9a3a5909afe993fdd7dbb01c4979c2edaba124",
+    "criteria": [
+      "P1",
+      "P2",
+      "A1",
+      "G1",
+      "G2",
+      "G3",
+      "G4",
+      "W1",
+      "W2",
+      "H1"
+    ],
+    "evidenceDigest": "2a6e2db982ab08acc7dfc11c07f432e034646ae65d6a26ad2d1af92d53b6e1d8",
+    "runStartedAt": "2026-12-18T22:08:43.685Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "codex-independent-reviewer",
+      "sessionId": "59d97e3e-02e3-44e4-880a-677f12106bc9",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-18T22:14:21.646747Z",
+    "counterexample": "Independently reproduced the previous review inputs fingers 或是脚趾 and 也许是 fingers，也许是脚趾: both now retry instead of awarding credit. Also challenged I have ten fingers or toes and 我猜的 I have ten fingers (retry), not fingers (no verdict), and checked 没错，是 fingers / 我觉得是 fingers 对不对？ / supplied noisy Chinese dictation (all correct). Focused execution passed 23 tests; full clean run passed 2149 tests, 36 journeys and all 13 targeted mutation kills.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "P1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261218-220843-3354056/reading.json",
+          "qa/runs/20261218-220843-3354056/e2e/journeys/j11-reading-J11-reload-the-99eeb--and-start-one-conversation/pair-390.png",
+          "qa/runs/20261218-220843-3354056/e2e/e2e.json",
+          "qa/fixtures/replies/read-passages.json"
+        ],
+        "finding": "At the accepted synthetic-photo/scripted-provider UI boundary, complete Mia and Bob passages retain labels 19/20, own choices, order, reachability and focus-20 rotation. Read the truth/fixture, production parser and journey assertions, inspected the phone screenshot and passing execution. This establishes downstream handling; real vision recognition is separately unverified."
+      },
+      {
+        "id": "P2",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261218-220843-3354056/tests.json",
+          "backend/src/brain/reading-inventory.test.ts"
+        ],
+        "finding": "Executed missing, duplicate and reordered inventory counterexamples fail parsing; singleton, high and nonconsecutive printed labels succeed. Production parser throws on the detectable inventory mismatch without another paid call; no assertion that omissions from both inventory and extraction can be detected."
+      },
+      {
+        "id": "A1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261218-220843-3354056/tests.json",
+          "qa/runs/20261218-220843-3354056/e2e/e2e.json",
+          "web/src/reading/auto-conversation.test.ts",
+          "qa/e2e/journeys/j11-reading.spec.ts"
+        ],
+        "finding": "Read callback ownership and reader cancellation path; 2,401 bounded sequences and executed J11 cases establish one start after natural completion for fresh single and paired reads, no start for cancelled/error/stale/disabled reads or interrupted live chat, and actionable mic-denial retry. Actual browser audio/socket assertions run with scripted provider; physical iPad behavior remains outside the accepted offline boundary."
+      },
+      {
+        "id": "G1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261218-220843-3354056/tests.json",
+          "backend/src/voice/tools/reading-context.test.ts",
+          "qa/runs/20261218-220843-3354056/reading.json"
+        ],
+        "finding": "Executed direct-speech and check_answer controls accept Kind, Sure and polite bilingual Sure. The stateful Sure test advances exactly once only after the next-question invitation; parser evidence stays contextual."
+      },
+      {
+        "id": "G2",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261218-220843-3354056/tests.json",
+          "shared/src/reading-context.test.ts",
+          "backend/src/voice/tools/reading-context.test.ts"
+        ],
+        "finding": "Complete required lists, permutations, case, bilingual framing and spoken restart succeed; missing/extra/duplicate items, wrong speaker, denials and unrelated foods withhold a verdict. Partial response asks for all items. Existing genuine competing-choice controls remain in the full passing suite."
+      },
+      {
+        "id": "G3",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261218-220843-3354056/tests.json",
+          "shared/src/reading-context.test.ts",
+          "backend/src/voice/tools/reading-context.test.ts",
+          "/Users/snow/Work/qa-runs/tutor-T105-3354056/independent-review-notes.md"
+        ],
+        "finding": "Verified fingers, completed count sentence and Bandage after translated prompt through direct and tool paths, including omitted-key cases. Independent prior-review counterexamples now retry; negation, Chinese alternatives, unrelated guesses, source-speaker substitution and question-echo controls withhold credit. Intended bilingual positives continue to pass."
+      },
+      {
+        "id": "G4",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261218-220843-3354056/tests.json",
+          "qa/runs/20261218-220843-3354056/e2e/e2e.json",
+          "backend/src/routes/reading-actions.test.ts",
+          "backend/src/memory/reading-model.test.ts",
+          "qa/e2e/journeys/j11-reading.spec.ts"
+        ],
+        "finding": "One checked assessment crosses reply and persistence boundaries. Executed voice/tool, relay, text UI and isolated SQLite tests establish praise without contrary feedback, help-to-correct resolution, no new wrong attempt/count, reload persistence, preserved real earlier misses/manual review, failed-write behavior and stale receipt protection. Read displayed-state and independent attempts-API assertions; all pass."
+      },
+      {
+        "id": "W1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261218-220843-3354056/e2e/e2e.json",
+          "qa/runs/20261218-220843-3354056/e2e/journeys/j16-notebook-J16-English-c-131f3-open-ended-choice-questions/02-english-worksheet-print.png",
+          "qa/runs/20261218-220843-3354056/e2e/journeys/j16-notebook-J16-English-c-131f3-open-ended-choice-questions/english-diverse.pdf"
+        ],
+        "finding": "Executed cross-filter multi-selection includes Food, people and My body; preview and regenerated PDF first Key Points contain peaches, polite and shoulders, with plane from the fourth selected topic. Independently viewed preview and extracted PDF text before Study Tips; unselected telescope and final worksheet solutions are absent. No-tip and summary-off controls also pass."
+      },
+      {
+        "id": "W2",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261218-220843-3354056/tests.json",
+          "backend/src/brain/worksheet-summary.test.ts",
+          "qa/runs/20261218-220843-3354056/worksheets.json",
+          "qa/runs/20261218-220843-3354056/report.json"
+        ],
+        "finding": "Executed selection/order/separator/answer-position permutations, long lists, multiline and bilingual gloss controls preserve safe siblings while hiding final answers and complete spelling solutions. Regeneration and worksheet replay preserve count, diversity and English-only requirements. Read production final-item filtering and inspected targeted mutation kills for detail loss, sibling loss and answer leakage."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "docs/SPEC-reading-worksheet-regressions.md",
+          "tasks/plan-reading-worksheet-regressions.md",
+          "qa/evidence/T105.yaml"
+        ],
+        "finding": "Accepted parent instruction dated 2026-12-18 explicitly approves the scope and mutation, property and model tests; review assignment reaffirms all three. Reviewed the registered P1/P2/A1/G1-G4/W1-W2/H1 set in approved order and the approved scripted UI/live-device evidence boundary."
+      }
+    ]
+  },
+  "signature": "Wohv92uGhqxPZ7mdlKdHaDegEnO4wnQvbSNiek3MC/bpWxD40Qm8eclEPhbf5pBBVoqKyUycl14b0E6ULendBA=="
+}
