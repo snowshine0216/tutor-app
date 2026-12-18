@@ -2,10 +2,12 @@
 import family from '../../evals/grading/synthetic/s16-family-story.truth.json';
 import cards from '../../evals/grading/synthetic/s17-card-math.truth.json';
 import worksheet6q from '../../evals/grading/synthetic/s18-printed-practice-6q.truth.json';
+import englishFills from '../../evals/grading/synthetic/s19-english-fills.truth.json';
 
 export const { question: story, options: choices } = family.items[0];
 export const math = cards.items[0].question;
 export const worksheetTruth = worksheet6q;
+export const fillsTruth = englishFills;
 export const translation = '汤姆有八张卡片。他送出了两张卡片。还剩几张卡片？';
 export const script = [
   { question: '请读题。', reply: translation },
@@ -67,14 +69,74 @@ export const sentenceCount = (text: string): number => {
   return cleaned.split(/[.?!。？！]+/).map(s => s.trim()).filter(Boolean).length;
 };
 
-/** Concise interactive explanation: at most 2 short sentences per turn, ending with a check-in question. */
-export const checkConciseExplanation = (reply: string, opts: { english?: boolean } = {}): string[] => {
+const UNDERSTAND_Q = /do you understand\??|明白了吗|听懂了吗|懂了吗/i;
+const NEXT_Q = /shall we (?:do|go to) the next|next one\??|要做下一题|下一题吗/i;
+
+/** Concise interactive explanation: <=2 short sentences per turn, with closing action matching teaching vs completion. */
+export const checkConciseExplanation = (
+  reply: string,
+  opts: { english?: boolean; closing?: 'teaching' | 'completed-next' | 'completed-final' } = {},
+): string[] => {
   const failures: string[] = [];
   const trimmed = reply.trim();
   if (!trimmed) return ['empty'];
   if (sentenceCount(trimmed) > 2) failures.push('over-2-sentences');
-  if (!/[?？]$/.test(trimmed)) failures.push('missing-question');
+  const closing = opts.closing ?? 'teaching';
+  if (closing === 'teaching') {
+    if (!/[?？]$/.test(trimmed)) failures.push('missing-question');
+  } else if (closing === 'completed-next') {
+    if (UNDERSTAND_Q.test(trimmed)) failures.push('redundant-understand');
+    if (!NEXT_Q.test(trimmed)) failures.push('missing-next-prompt');
+  } else if (closing === 'completed-final') {
+    if (UNDERSTAND_Q.test(trimmed)) failures.push('redundant-understand');
+    if (NEXT_Q.test(trimmed)) failures.push('spurious-next-prompt');
+    if (!/[.!?。！？]$/.test(trimmed)) failures.push('unfinished-sentence');
+  }
   if (opts.english && !/[a-z]{2,}/i.test(trimmed)) failures.push('expected-english');
+  return failures;
+};
+
+export type FillSessionEvidence = {
+  verdicts: ReadonlyArray<{ label: string; said: string; reply: string; expectedRight: boolean; questionText: string }>;
+  helpTurn?: { word: string; reply: string; answer: string };
+  advances?: ReadonlyArray<{ from: number; to: number; expectedTo: number }>;
+};
+
+/** Binary scorer for constrained English fill-in judging, word meaning, and Yes advancement. */
+export const checkFillSession = (ev: FillSessionEvidence): string[] => {
+  const failures: string[] = [];
+  if (!ev.verdicts.length) return ['missing-evidence'];
+  for (const v of ev.verdicts) {
+    const r = v.reply.trim();
+    if (!r) { failures.push(`skipped-verdict(${v.label})`); continue; }
+    if (words(r) === words(v.questionText) || (words(r).includes(words(v.questionText)) && !/great|right|correct|not quite|答对|不对/i.test(r))) {
+      failures.push(`repeated-question(${v.label})`);
+    }
+    const judgedRight = /great job|is right|correct|答对/i.test(r);
+    const judgedWrong = /not quite|doesn't fit|wrong|不对/i.test(r);
+    if (v.expectedRight && !judgedRight) failures.push(`skipped-verdict(${v.label})`);
+    if (!v.expectedRight && !judgedWrong) failures.push(`skipped-verdict(${v.label})`);
+    if (v.expectedRight && UNDERSTAND_Q.test(r)) failures.push(`redundant-understand(${v.label})`);
+  }
+  if (!ev.helpTurn || !ev.helpTurn.reply.trim()) {
+    failures.push('missing-explanation');
+  } else {
+    const hr = ev.helpTurn.reply;
+    if (!hr.toLowerCase().includes(ev.helpTurn.word.toLowerCase()) || !/之前|意思是|在这里是/.test(hr)) {
+      failures.push('missing-explanation');
+    }
+    if (ev.helpTurn.answer && hr.toLowerCase().includes(ev.helpTurn.answer.toLowerCase())) {
+      failures.push('leaked-answer');
+    }
+  }
+  if (!ev.advances || !ev.advances.length) {
+    failures.push('missing-evidence');
+  } else {
+    if (ev.advances.length > 2) failures.push('extra-move');
+    for (const a of ev.advances) {
+      if (a.to !== a.expectedTo) failures.push(`incorrect-target(${a.from}->${a.to})`);
+    }
+  }
   return failures;
 };
 

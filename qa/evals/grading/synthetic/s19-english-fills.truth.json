@@ -1,0 +1,52 @@
+{
+  "case": "s19-english-fills",
+  "subject": "english",
+  "image": "s19-english-fills.png",
+  "title": "English Reading & Fill-in Practice",
+  "tags": [
+    "fill-in"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "question": "A: Can I have some water, please? B: ___",
+      "answer": "Sure, here you are.",
+      "mark": "right",
+      "accepted": [
+        "Here you are."
+      ]
+    },
+    {
+      "n": 2,
+      "question": "A: Do you like apples? B: Yes, I ___.",
+      "answer": "do",
+      "mark": "right"
+    },
+    {
+      "n": 3,
+      "question": "Look and complete the word: sou___",
+      "answer": "p",
+      "mark": "right",
+      "accepted": [
+        "soup"
+      ]
+    },
+    {
+      "n": 4,
+      "question": "Amy likes oranges very much. What fruit does Amy like? ___",
+      "answer": "orange",
+      "mark": "right",
+      "accepted": [
+        "oranges"
+      ]
+    },
+    {
+      "n": 5,
+      "question": "Lucy washes her hands before dinner. What does Lucy do before dinner? ___",
+      "answer": "washes her hands",
+      "mark": "right"
+    }
+  ],
+  "note": "Synthetic look-alike for constrained English fill-ins (polite reply, auxiliary, missing letters, passage word, word meaning)"
+}

@@ -4,8 +4,9 @@ import { readLesson, askLesson } from '../../../backend/src/brain/reading';
 import { fakeProvider } from '../../../backend/src/brain/fake';
 import type { BrainDeps } from '../../../backend/src/brain/call';
 import { newSheet, sheetText } from '../../../backend/src/voice/tools/sheet';
+import { readingKit } from '../../../backend/src/voice/tools/reading';
 import { spokenQuestion } from '../../../web/src/reading/steps';
-import { checkConciseExplanation, checkPassage, checkTurns, checkWorksheetRead, translationOnly, story, choices, math, script, translation, worksheetTruth, type Turn } from './reading-checks';
+import { checkConciseExplanation, checkFillSession, checkPassage, checkTurns, checkWorksheetRead, translationOnly, story, choices, math, script, translation, worksheetTruth, fillsTruth, type Turn } from './reading-checks';
 
 const photo = (name: string) => ({
   mime: 'image/png',
@@ -30,6 +31,22 @@ export const scripted = () => fakeProvider([
     })),
   }),
   JSON.stringify({ reply: "Grandpa is a he, not I, so the answer is 'No, he isn't.' Do you understand?" }),
+  JSON.stringify({
+    subject: 'english',
+    points: [],
+    questions: fillsTruth.items.map((it) => ({
+      label: String(it.n),
+      kind: 'fill',
+      sentence: it.question,
+      options: [],
+      meaning: `第${it.n}题英文填空。`,
+      prompt: '请回答？',
+      answer: it.answer,
+      accepted: 'accepted' in it ? it.accepted : [],
+      evidence: it.question,
+      check: { kind: 'none' },
+    })),
+  }),
 ]);
 
 export const readingJobs = async (deps: BrainDeps) => {
@@ -49,10 +66,38 @@ export const readingJobs = async (deps: BrainDeps) => {
   const sheet6 = await readLesson(deps, photo('s18-printed-practice-6q'), '', '');
   const q5 = sheet6.questions.find(x => x.label === '5') ?? sheet6.questions[4];
   const explanation = q5 ? (await askLesson(deps, { lesson: sheet6, turns: [] }, 'Yes, I am', '', q5.n)).reply : '';
+  const fillsLesson = await readLesson(deps, photo('s19-english-fills'), '', '');
+  const fillKit = readingKit(fillsLesson, { autoNext: false });
+  const r1 = fillKit.directAnswer?.('我觉得是 Sure, here you are', 1) ?? '';
+  const adv1 = fillKit.autoAdvance?.('Yes', 1, r1);
+  const r2 = fillKit.directAnswer?.('Do', 2) ?? '';
+  const r3 = fillKit.directAnswer?.('P 对吗', 3) ?? '';
+  const r4 = fillKit.directAnswer?.('Orange', 4) ?? '';
+  const adv4 = fillKit.autoAdvance?.('Yes', 4, r4);
+  const help5 = fillKit.guide?.('before 是什么意思', 5) ?? '';
+  const r5Final = fillKit.directAnswer?.('washes her hands', 5) ?? '';
+  const fillFailures = [
+    ...checkFillSession({
+      verdicts: [
+        { label: '1', said: 'Sure, here you are', reply: r1, expectedRight: true, questionText: fillsLesson.questions[0]?.sentence ?? '' },
+        { label: '2', said: 'Do', reply: r2, expectedRight: true, questionText: fillsLesson.questions[1]?.sentence ?? '' },
+        { label: '3', said: 'P 对吗', reply: r3, expectedRight: true, questionText: fillsLesson.questions[2]?.sentence ?? '' },
+        { label: '4', said: 'Orange', reply: r4, expectedRight: true, questionText: fillsLesson.questions[3]?.sentence ?? '' },
+      ],
+      helpTurn: { word: 'before', reply: help5, answer: 'washes her hands' },
+      advances: [
+        ...(adv1 ? [{ from: 1, to: adv1.nextN, expectedTo: 2 }] : []),
+        ...(adv4 ? [{ from: 4, to: adv4.nextN, expectedTo: 5 }] : []),
+      ],
+    }),
+    ...checkConciseExplanation(r1, { english: true, closing: 'completed-next' }),
+    ...checkConciseExplanation(r5Final, { english: true, closing: 'completed-final' }),
+  ];
   const failures = {
     reading: [
       ...checkPassage(q?.sentence ?? '', q?.options ?? []),
       ...(q && spokenQuestion(q).startsWith(q.sentence) ? [] : ['read-aloud']),
+      ...fillFailures,
     ],
     talk: [
       ...checkPassage(talk?.question ?? '', talk?.options ?? []),

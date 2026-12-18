@@ -150,6 +150,16 @@ CASES = [
          (5, "Mum: Is Grandpa in the garden? Ben: ___ He is in the hall.", [(None, "No, he isn't.", "right", None, ["No, he isn't.", "Yes, he is.", "Yes, I am."])]),
          (6, "Tom: Do you have a sister? Amy: ___ I have one sister.", [(None, "Yes, I do.", "right", None, ["Yes, I do.", "Yes, I am.", "No, I don't."])]),
      ]},
+    {"case": "s19-english-fills", "title": "English Reading & Fill-in Practice", "subject": "english", "hand": "hannotate",
+     "size": (1240, 1800), "tags": ["fill-in"], "kind": "worksheet", "no_options": True, "noise": 2,
+     "note": "Synthetic look-alike for constrained English fill-ins (polite reply, auxiliary, missing letters, passage word, word meaning)",
+     "rows": [
+         (1, "A: Can I have some water, please? B: ___", [(None, "Sure, here you are.", "right", None, ["Here you are."])]),
+         (2, "A: Do you like apples? B: Yes, I ___.", [(None, "do", "right", None)]),
+         (3, "Look and complete the word: sou___", [(None, "p", "right", None, ["soup"])]),
+         (4, "Amy likes oranges very much. What fruit does Amy like? ___", [(None, "orange", "right", None, ["oranges"])]),
+         (5, "Lucy washes her hands before dinner. What does Lucy do before dinner? ___", [(None, "washes her hands", "right", None)]),
+     ]},
 ]
 
 
@@ -315,10 +325,10 @@ def draw_worksheet(img, d, spec, rng):
     d.text((70, y + 8), "A  基础练习", font=qfont, fill=(30, 30, 30))
     y += 66
     for n, question, blanks in spec["rows"]:
-        options = blanks[0][4]
+        options = [] if spec.get("no_options") else blanks[0][4]
         answer = blanks[0][1]
         d.rounded_rectangle((65, y, w - 65, y + 195), radius=14, outline=(180, 180, 180), width=2)
-        qline = question.replace("___", "[     ]")
+        qline = question if spec.get("no_options") else question.replace("___", "[     ]")
         d.text((95, y + 26), f"{n}   {qline}", font=qfont, fill=(25, 25, 25))
         ox = 120
         oy = y + 112

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { readingJobs, scripted } from './reading-jobs';
-import { checkConciseExplanation, checkVoice, checkPassage, checkTurns, checkWorksheetRead, script, story, choices, translation, worksheetTruth } from './reading-checks';
+import { checkConciseExplanation, checkFillSession, checkVoice, checkPassage, checkTurns, checkWorksheetRead, script, story, choices, translation, worksheetTruth } from './reading-checks';
 
 it('requires the opening, middle, blank and ordered choices in both photo modes', () => {
   expect(checkPassage(story, choices)).toEqual([]);
@@ -31,7 +31,7 @@ it('passes all photos through production paths, stages both hints, and checks 6q
   const provider = scripted();
   const result = await readingJobs({ provider, now: () => new Date(), record: () => {}, effort:'low' });
   expect(result.failures).toEqual({ reading:[],talk:[],math:[],worksheet:[],explanation:[] });
-  expect(provider.calls).toHaveLength(6);
+  expect(provider.calls).toHaveLength(7);
   expect(result.turns[3].reply).toContain('画');
   expect(result.turns[4].reply).toContain('划掉');
 });
@@ -85,4 +85,27 @@ it('B13: production reading replay detects a page truncated after Q2 and an earl
     if (fault === 'truncated') expect(result.failures.worksheet).toContain('missing-questions(2/6)');
     else expect(result.failures.math).toContain('translation');
   }
+});
+
+it('scores closing actions accurately and catches skipped verdict, repeated question, wrong target, missing explanation, leaked answer, extra move, and missing evidence', () => {
+  // Appropriate closing actions (including no question on final completion)
+  expect(checkConciseExplanation('Great job, "p" is right! Shall we do the next one?', { english: true, closing: 'completed-next' })).toEqual([]);
+  expect(checkConciseExplanation('Great job, "p" is right! Do you understand?', { english: true, closing: 'completed-next' })).toContain('redundant-understand');
+  expect(checkConciseExplanation('Great job, "cat" is right! You finished all the questions!', { english: true, closing: 'completed-final' })).toEqual([]);
+  expect(checkConciseExplanation('Great job, "cat" is right! Shall we do the next one?', { english: true, closing: 'completed-final' })).toContain('spurious-next-prompt');
+
+  const ok = {
+    verdicts: [{ label: '3', said: 'P 对吗', reply: 'Great job, "p" is right! Shall we do the next one?', expectedRight: true, questionText: 'Look and complete the word: sou___' }],
+    helpTurn: { word: 'before', reply: 'before 在这里是“在……之前”的意思。你想试着答一下这题吗？', answer: 'washes her hands' },
+    advances: [{ from: 3, to: 4, expectedTo: 4 }],
+  };
+  expect(checkFillSession(ok)).toEqual([]);
+  expect(checkFillSession({ ...ok, verdicts: [] })).toContain('missing-evidence');
+  expect(checkFillSession({ ...ok, verdicts: [{ ...ok.verdicts[0], reply: '' }] })).toContain('skipped-verdict(3)');
+  expect(checkFillSession({ ...ok, verdicts: [{ ...ok.verdicts[0], reply: 'Look and complete the word: sou___' }] })).toContain('repeated-question(3)');
+  expect(checkFillSession({ ...ok, helpTurn: { ...ok.helpTurn, reply: 'Try reading the sentence again.' } })).toContain('missing-explanation');
+  expect(checkFillSession({ ...ok, helpTurn: { ...ok.helpTurn, reply: 'before 在这里是“在……之前”，答案是 washes her hands。' } })).toContain('leaked-answer');
+  expect(checkFillSession({ ...ok, advances: [{ from: 3, to: 5, expectedTo: 4 }] })).toContain('incorrect-target(3->5)');
+  expect(checkFillSession({ ...ok, advances: [{ from: 1, to: 2, expectedTo: 2 }, { from: 2, to: 3, expectedTo: 3 }, { from: 3, to: 4, expectedTo: 4 }] })).toContain('extra-move');
+  expect(checkFillSession({ ...ok, advances: [] })).toContain('missing-evidence');
 });

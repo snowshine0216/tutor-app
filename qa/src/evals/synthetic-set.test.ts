@@ -67,6 +67,13 @@ describe('the synthetic grading set', () => {
     expect(sheet.items).toHaveLength(6);
     expect(sheet.items.every((it) => (it.options ?? []).length === 3)).toBe(true);
   });
+
+  it('includes a 5-question constrained English fill-in worksheet without options (s19 regression look-alike)', () => {
+    const sheet = truths().find((t) => t.case === 's19-english-fills') as Truth;
+    expect(sheet.items).toHaveLength(5);
+    expect(sheet.items.every((it) => !(it.options ?? []).length)).toBe(true);
+    expect(sheet.items.map((it) => it.answer)).toEqual(['Sure, here you are.', 'do', 'p', 'orange', 'washes her hands']);
+  });
 });
 
 // GitHub's hosted macos-15 runner does not include Apple's on-demand Chinese font assets (/System/Library/AssetsV2/).

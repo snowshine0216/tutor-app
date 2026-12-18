@@ -180,7 +180,8 @@ test('J11 B12 photo and direct voice preserve first misses in the dashboard on d
       await sayLine(page, 'thirteen.wav');
       await expect.poll(async () => (await rows())[0]?.failCount).toBe(before + 2);
       await sayLine(page, 'thirteen.wav');
-      await expect(page.getByText('Cat is a pet. Shall we try another one?', { exact: false })).toBeVisible();
+      await expect(page.getByText('Great job, "cat" is right!', { exact: false })).toBeVisible();
+      await expect(page.getByText('Shall we do the next one?', { exact: false })).toHaveCount(0);
       await page.getByRole('button', { name: '结束语音', exact: true }).click();
       expect(await rows()).toEqual([expect.objectContaining({ student: 'apple', right: false, failCount: before + 2 })]);
       const knowledge = await (await page.request.get('/api/knowledge')).json();
@@ -195,4 +196,141 @@ test('J11 B12 photo and direct voice preserve first misses in the dashboard on d
       await page.screenshot({ path: info.outputPath(`reading-dashboard-${width}.png`), fullPage: true });
     });
   }
+});
+
+test('J11 manual Read stops live voice chat without reopening, and single-question auto mode reads once without opening mic', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await injectMic(page);
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto('/read');
+  await pickPhoto(page, 'sheet-7.png');
+  await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
+  await page.getByLabel(/自动模式/).check();
+
+  // Start live voice chat, then click manual Read: chat must stop and stay stopped after playback finishes.
+  const wsPromise = page.waitForEvent('websocket');
+  await page.getByRole('button', { name: '语音追问', exact: true }).click();
+  const ws = await wsPromise;
+  let wsClosed = false;
+  ws.on('close', () => { wsClosed = true; });
+  await expect(page.getByRole('button', { name: '结束语音', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
+  await expect.poll(() => wsClosed).toBe(true);
+  await expect(page.getByRole('button', { name: '结束语音', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '语音追问', exact: true })).toBeEnabled();
+  await page.waitForTimeout(400);
+  await expect(page.getByRole('button', { name: '结束语音', exact: true })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('manual-read-stops-chat.png'), fullPage: true });
+
+  // Single-question auto mode reads once without opening a WebSocket or mic.
+  let wsOpened = 0;
+  page.on('websocket', () => { wsOpened += 1; });
+  await page.route('**/api/read', (route) => route.fulfill({
+    json: {
+      id: 'single-q-auto',
+      subject: 'english',
+      points: [],
+      questions: [{ n: 1, label: '1', sentence: 'Look and complete: sou___', meaning: '补全单词 soup', prompt: '少了哪个字母？', keywords: [], options: [] }],
+    },
+  }));
+  await page.getByRole('button', { name: '重新识别', exact: true }).click();
+  await expect(page.locator('.question-card .original')).toHaveText('Look and complete: sou___');
+  await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
+  await page.waitForTimeout(500);
+  expect(wsOpened).toBe(0);
+  await expect(page.getByRole('button', { name: '结束语音', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '语音追问', exact: true })).toBeEnabled();
+  await page.unroute('**/api/read');
+  expect(errors).toEqual([]);
+});
+
+test('J11 replacing photo A with photo B and back to A while A speech is delayed keeps B controls responsive across desktop, tablet and phone', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  for (const width of [1280, 820, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/read');
+
+    let photoCall = 0;
+    await page.route('**/api/read', async (route) => {
+      photoCall += 1;
+      const isB = photoCall % 2 === 0;
+      await route.fulfill({
+        json: {
+          id: `lesson-${width}-${photoCall}`,
+          subject: 'english',
+          points: [],
+          questions: [{
+            n: 1,
+            label: '1',
+            sentence: isB ? 'Photo B: Look and complete: sou___' : 'Photo A: Can I have some water?',
+            meaning: isB ? '补全单词 soup' : '请问可以给我点水吗？',
+            prompt: '请回答？',
+            keywords: [],
+            options: [],
+          }],
+        },
+      });
+    });
+
+    let releaseA: () => void = () => {};
+    const holdA = new Promise<void>((resolve) => { releaseA = resolve; });
+    let speakCalls = 0;
+    await page.route('**/api/speak', async (route) => {
+      speakCalls += 1;
+      const body = route.request().postDataJSON() as { text?: string };
+      if (body?.text?.includes('Photo A')) {
+        await holdA;
+        await route.abort();
+        return;
+      }
+      await route.continue();
+    });
+
+    // Upload Photo A and trigger its delayed /api/speak request
+    await pickPhoto(page, 'sheet-7.png');
+    await expect(page.locator('.question-card .original')).toHaveText('Photo A: Can I have some water?');
+    await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
+    await expect(page.getByRole('button', { name: '正在准备朗读…', exact: true })).toBeDisabled();
+    await expect.poll(() => speakCalls).toBe(1);
+
+    // Replace with Photo B on the same mounted page while A's /api/speak is still held
+    await pickPhoto(page, 'sheet-1.png');
+    await expect(page.locator('.question-card .original')).toHaveText('Photo B: Look and complete: sou___');
+    await expect(page.getByRole('button', { name: '读题目和选项', exact: true })).toBeEnabled();
+    await page.screenshot({ path: info.outputPath(`replace-a-to-b-${width}.png`), fullPage: true });
+
+    // Releasing A's stale request does not alter B's UI or disable its controls
+    releaseA();
+    await page.waitForTimeout(100);
+    await expect(page.locator('.question-card .original')).toHaveText('Photo B: Look and complete: sou___');
+    await expect(page.getByRole('button', { name: '读题目和选项', exact: true })).toBeEnabled();
+
+    // Replace back with Photo A (A -> B -> A)
+    await pickPhoto(page, 'sheet-7.png');
+    await expect(page.locator('.question-card .original')).toHaveText('Photo A: Can I have some water?');
+    await expect(page.getByRole('button', { name: '读题目和选项', exact: true })).toBeEnabled();
+
+    await page.unroute('**/api/speak');
+    await page.unroute('**/api/read');
+  }
+  expect(errors).toEqual([]);
+});
+
+test('J11 save receipt appears beside controls and failed review save never implies success', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto('/read');
+  await pickPhoto(page, 'sheet-7.png');
+  await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
+  await page.getByLabel('继续提问').fill('each 是什么意思？');
+  await page.getByRole('button', { name: '提问', exact: true }).click();
+  await expect(page.locator('.follow-up').getByRole('status')).toContainText(/已(?:自动记入|同步到)错题本/);
+  await expect(page.locator('.study-later').getByRole('status')).toContainText('已自动加入学习情况');
+
+  // Failed /api/read/review must show alert and never pretend success
+  await page.route('**/api/read/review', (route) => route.fulfill({ status: 500, json: { error: 'db fail' } }));
+  await page.getByRole('button', { name: /^记为待复习题/ }).click();
+  await expect(page.locator('.study-later').getByRole('alert')).toContainText('没能记下来');
+  await expect(page.locator('.study-later')).not.toContainText('生成练习单');
+  await page.unroute('**/api/read/review');
 });
