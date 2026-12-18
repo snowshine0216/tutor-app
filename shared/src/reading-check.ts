@@ -2,6 +2,7 @@
 // options match the printed key, maths follows the calculator, and constrained English fill-ins validate against printed evidence.
 import { optionIndex, optionText } from './choice';
 import { isHelpQuestion } from './help';
+import { auxiliaryReplies, passageGrounding, shortPredicate } from './reading-fill-evidence';
 import { answerKeyMatch, norm, normCmp, rightAnswer } from './verify';
 import type { Check, Subject } from './types';
 
@@ -179,7 +180,7 @@ const supportedExtras = (
   polite = false,
 ): string[] => {
   const baseNorms = new Set(baseAccepted.map(norm));
-  const ansForms = new Set(norm(answer).split(' ').filter(Boolean).flatMap(singularPlural));
+  const answerWords = norm(answer).split(' ').filter(Boolean);
   return extra.filter((e) => {
     const ne = norm(e);
     if (!ne) return false;
@@ -187,7 +188,9 @@ const supportedExtras = (
     if (baseNorms.has(ne.replace(/^(?:a|an|the|my|your|his|her)\s+/i, ''))) return true;
     if (polite && POLITE_OFFER.test(e)) return true;
     const words = ne.replace(/^(?:a|an|the|my|your|his|her)\s+/i, '').split(' ').filter(Boolean);
-    return words.length > 0 && words.every((w) => ansForms.has(w));
+    const parts = norm(answer).split(' and ');
+    if (parts.length > 1 && ne.split(' and ').sort().join(' and ') === [...parts].sort().join(' and ')) return true;
+    return words.length === answerWords.length && words.every((w, i) => singularPlural(answerWords[i]!).includes(w));
   });
 };
 
@@ -264,10 +267,11 @@ export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswe
   // 4. Dialogue / auxiliary short answer / polite reply
   const isDialogue = /\?/.test(input.sentence) || /(?:^|\s)[A-Z][a-z]{0,12}\s*[:：]/.test(input.sentence) || /(?:Yes|No),\s*(?:I|you|he|she|it|we|they)\s+_{2,}/i.test(input.sentence);
   const prefixVariants = dialoguePrefixVariants(input.sentence, answer);
-  const auxCore = prefixVariants[0] ?? answer;
-  if (repeatedAux || (isDialogue && AUX.test(auxCore) && (prefixVariants.length > 0 || wordBoundaryHas(input.sentence, auxCore.replace(/n't$/i, ''))))) {
-    const base = uniqueNorm([answer, ...prefixVariants]);
-    const accepted = uniqueNorm([...base, ...supportedExtras(answer, base, extra)]);
+  const auxReplies = auxiliaryReplies(input.sentence, answer);
+  if (auxReplies) {
+    if (!auxReplies.length) return { kind: 'unresolved' };
+    const base = uniqueNorm([answer, ...auxReplies]);
+    const accepted = uniqueNorm([...base, ...extra.filter((value) => base.some((known) => norm(known) === norm(value)))]);
     return { kind: 'english-fill', mode: 'dialogue', answer, accepted, ...(evidence ? { evidence } : {}) };
   }
   if (isDialogue && POLITE_OFFER.test(answer)) {
@@ -276,12 +280,20 @@ export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswe
     return { kind: 'english-fill', mode: 'dialogue', answer, accepted, ...(evidence ? { evidence } : {}) };
   }
   const hasPassageContext = input.sentence.split(/[.!?]+/).map((s) => s.trim()).filter(Boolean).length >= 2;
-  const answerWords = norm(answer).split(' ').filter(Boolean);
+  const grounding = passageGrounding(input.sentence);
+  const ground = grounding?.source ?? input.sentence;
+  const predicate = grounding?.predicate ? shortPredicate(answer) : answer;
+  if (grounding && !grounding.predicate && /\band\b/.test(ground)) {
+    const objectWords = norm(ground.split(/\s+(?:before|after|at|in|on)\b/i)[0] ?? '').split(' ');
+    const keyWords = norm(answer).split(' ');
+    if (objectWords.length !== keyWords.length || !keyWords.every((word, i) => singularPlural(word).includes(objectWords[i] ?? ''))) return { kind: 'unresolved' };
+  }
+  const answerWords = norm(predicate).split(' ').filter(Boolean);
   // 5. Passage / reading comprehension word or phrase grounded in printed text
   if (answerWords.length === 1 && answerWords[0]) {
     const forms = singularPlural(answerWords[0]);
-    const groundedInSentence = forms.some((f) => wordBoundaryHas(input.sentence, f));
-    const groundedInEvidence = evidence ? forms.some((f) => wordBoundaryHas(evidence, f)) && wordBoundaryHas(input.sentence, evidence) : false;
+    const groundedInSentence = forms.some((f) => wordBoundaryHas(ground, f));
+    const groundedInEvidence = evidence ? forms.some((f) => wordBoundaryHas(evidence, f)) && wordBoundaryHas(ground, evidence) : false;
     if (groundedInSentence || groundedInEvidence) {
       const base = uniqueNorm([answer, ...forms, ...prefixVariants]);
       const accepted = uniqueNorm([...base, ...supportedExtras(answer, base, extra)]);
@@ -289,11 +301,13 @@ export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswe
     }
   }
   if (hasPassageContext && answerWords.length >= 2 && answerWords.length <= 8) {
-    const keyWords = answerWords.filter((w) => w.length >= 3);
-    const grounded = keyWords.length > 0 && keyWords.every((w) => singularPlural(w).some((f) => wordBoundaryHas(input.sentence, f)));
+    const keyWords = answerWords;
+    const sourceWords = norm(ground).split(' ').filter(Boolean);
+    const grounded = keyWords.length > 0 && sourceWords.some((_, start) => keyWords.every((w, i) => singularPlural(w).includes(sourceWords[start + i] ?? '')));
     if (grounded) {
-      const base = uniqueNorm([answer, ...prefixVariants]);
-      const accepted = uniqueNorm([...base, ...supportedExtras(answer, base, extra)]);
+      const verbForms = grounding?.predicate && answerWords[0] ? singularPlural(answerWords[0]).map((verb) => [verb, ...answerWords.slice(1)].join(' ')) : [];
+      const base = uniqueNorm([answer, predicate, ...verbForms, ...prefixVariants]);
+      const accepted = uniqueNorm([...base, ...supportedExtras(predicate, base, extra)]);
       return { kind: 'english-fill', mode: 'phrase', answer, accepted, ...(evidence ? { evidence } : {}) };
     }
   }
@@ -383,9 +397,10 @@ const matchAcceptedIn = (spec: Extract<ReadingAnswerSpec, { kind: 'english-fill'
       if (engWords.length === 1 && norm(engWords[0] ?? '') === n) return cand;
       continue;
     }
-    // Multi-word accepted phrase can match inside Chinese framing or longer speech.
+    // Chinese framing may surround a complete phrase; additional English content must not be discarded.
     if (n.includes(' ')) {
-      if (wordBoundaryHas(collapsed, cand)) return cand;
+      const english = core.match(/[a-zA-Z']+/g)?.join(' ') ?? '';
+      if (hasCjk && norm(english) === n) return cand;
       continue;
     }
     // Single-word accepted answer: only match when it is the sole English content word (with optional determiner/possessive or Chinese framing), never plucked from juxtaposed multi-word guesses ("apple orange").

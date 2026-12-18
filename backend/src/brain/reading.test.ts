@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askLesson, parseLesson, publicLesson, readPrompt, verdictRule } from './reading';
+import { askLesson, parseLesson, publicLesson, readPrompt, verdictRule, type KeyedLesson } from './reading';
 import { fakeProvider } from './fake';
 
 const q = (n: number, more: object = {}) => ({
@@ -258,5 +258,55 @@ describe('constrained English fill-in parsing and public stripping', () => {
     const mathRes = await askLesson(deps, { lesson: singleMath, turns: [] }, '13', '', 1);
     expect(mathRes.reply).toContain('答对');
     expect(mathRes.reply).not.toMatch(/下一题/);
+  });
+});
+
+describe('F1/F2 validated answer evidence across entry points', () => {
+  const page = (sentence: string, answer: string, accepted: string[] = []): KeyedLesson => ({ id: 'evidence-test', ...parseLesson(JSON.stringify({
+    subject: 'english', questions: [
+      { sentence, answer, accepted, kind: 'fill', meaning: '练习', prompt: '试试？', options: [] },
+      { sentence: 'Which is a pet?', answer: 'cat', kind: 'choose', meaning: '动物', prompt: '哪一个？', options: ['cat', 'apple'] },
+    ],
+  })) });
+
+  it('judges the complete two-word reply through text, voice and answer tools while keeping keys private', async () => {
+    const { readingKit } = await import('../voice/tools/reading');
+    const lesson = page('Do you like dumplings? Yes, ____', 'I do', ['Yes, I do.']);
+    expect(lesson.questions[0].answerSpec?.kind).toBe('english-fill');
+    for (const said of ['I do', 'Yes, I do.']) {
+      const provider = fakeProvider(['{"reply":"Correct! Shall we do the next one?"}']);
+      await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, '', 1);
+      expect(provider.calls[0].prompt).toContain('"right":true');
+      expect(readingKit(lesson).resolveTurn(said, 1, '')).toMatchObject({ kind: 'reply', speak: expect.stringMatching(/right|correct|good|great/i) });
+      const [checked] = await readingKit(lesson).run([{ name: 'check_answer', callId: 'two-word', args: { n: 1, answer: said } }]);
+      expect(checked.output).toMatchObject({ checked: true, right: true });
+    }
+    expect(JSON.stringify(publicLesson(lesson))).not.toMatch(/answerSpec|accepted|I do/);
+  });
+
+  it('discards contradictory dialogue and passage keys before text, voice, tools or storage can mark a false miss', async () => {
+    const { readingKit } = await import('../voice/tools/reading');
+    const { recordReading } = await import('../memory/reading');
+    const { listAttempts } = await import('../memory/attempts');
+    const { openDb } = await import('../store/db');
+    const db = openDb(':memory:');
+    try {
+      for (const [sentence, key, said] of [
+        ['Do you like apples? Yes, I ____.', 'does', 'Do'],
+        ['Mia likes oranges. Leo likes apples. What fruit does Mia like? ____', 'apple', 'Orange'],
+      ]) {
+        const lesson = page(sentence, key);
+        expect(lesson.questions[0].answer).toBe('');
+        const provider = fakeProvider(['{"reply":"Let us read that part together. What do you see?"}']);
+        await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, '', 1);
+        expect(provider.calls[0].prompt).not.toContain('代码已经核对');
+        const kit = readingKit(lesson, { onAnswer: (n, answer) => { recordReading(db, lesson, n, answer, true); } });
+        expect(kit.resolveTurn(said, 1, '')).toMatchObject({ kind: 'continue' });
+        const [checked] = await kit.run([{ name: 'check_answer', callId: 'bad-key', args: { n: 1, answer: said } }]);
+        expect(checked.output).toMatchObject({ checked: false });
+        recordReading(db, lesson, 1, said, true);
+      }
+      expect(listAttempts(db)).toEqual([]);
+    } finally { db.close(); }
   });
 });
