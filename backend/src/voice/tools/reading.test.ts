@@ -215,4 +215,93 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     expect(out).not.toHaveProperty('right');
     expect(saved).toEqual([]);
   });
+
+  it('F2/F3/F4/F9 review counterexamples: help Do-you-understand never skips unanswered Yes/No, check_answer blocks echoes/nav/missing-n, next_question blocks duplicate/premature calls, last-item answer+next writes once, and what-does-it-mean uses GENERAL_MEANING', async () => {
+    const l: KeyedLesson = { id: 'rev', ...parseLesson(JSON.stringify({
+      subject: 'english',
+      questions: [
+        { label: '1', kind: 'choose', sentence: 'Is Grandpa in the garden?', options: ['Yes', 'No'], meaning: '爷爷在花园里吗？', prompt: '选哪个？', answer: 'Yes' },
+        { label: '2', kind: 'fill', sentence: 'Mia likes oranges. What fruit does Mia like? ____', options: [], meaning: '米娅喜欢什么水果？', prompt: '填什么？', answer: 'orange', evidence: 'Mia likes oranges' },
+        { label: '3', kind: 'fill', sentence: 'Do you like pears? Yes, I ___.', options: [], meaning: '你喜欢梨吗？', prompt: '填什么？', answer: 'do' },
+      ],
+    })) };
+    let cur = 1;
+    const saved: Array<[number, string]> = [];
+    const shown: object[] = [];
+    const kit = readingKit(l, {
+      autoNext: true,
+      focus: () => cur,
+      onAdvance: (n) => { cur = n; },
+      onAnswer: (n, a) => saved.push([n, a]),
+      show: (m) => shown.push(m),
+    });
+
+    // F4: Help turn ending in "Do you understand?" before answering Q1 must NOT skip Q1 on "Yes"
+    expect(kit.resolveTurn('I do not understand.', 1, '')).toEqual({ kind: 'continue' });
+    kit.noteBotTurn('It asks if Grandpa is in the garden. Do you understand?', 1);
+    const yesOnQ1 = kit.resolveTurn('Yes', 1, 'It asks if Grandpa is in the garden. Do you understand?');
+    expect(yesOnQ1.kind).toBe('reply');
+    expect(yesOnQ1.kind === 'reply' && yesOnQ1.speak).toMatch(/Great job/i);
+    expect(saved).toEqual([[1, 'Yes']]);
+
+    // F4: next_question in parallel batch moves once and updates cur to 2 (duplicate ignored)
+    const batch = await kit.run([
+      { callId: 'n1', name: 'next_question', args: {} },
+      { callId: 'n2', name: 'next_question', args: {} },
+    ]);
+    expect(batch[0].output).toMatchObject({ moved: true, n: 2 });
+    expect(batch[1].output).toMatchObject({ moved: false });
+    expect(cur).toBe(2);
+    expect(shown.filter((m) => (m as { view?: string }).view === 'nextQuestion')).toHaveLength(1);
+
+    // F4: check_answer with omitted n while focused on Q2 is rejected as stale (no write)
+    const [missingN] = await kit.run([{ callId: 'm1', name: 'check_answer', args: { answer: 'orange' } }]);
+    expect(missingN.output).toMatchObject({ checked: false, stale: true });
+
+    // F3/F9: check_answer with navigation/echo ("Yes.", "skip", "Do you like pears?") refuses to grade or leak correct_answer
+    for (const [n, answer] of [[2, 'Yes.'], [2, 'skip'], [3, 'Do you like pears?']] as const) {
+      cur = n;
+      const [res] = await kit.run([{ callId: `bad-${n}-${answer}`, name: 'check_answer', args: { n, answer } }]);
+      const out = res.output as Record<string, unknown>;
+      expect(out).toMatchObject({ checked: false });
+      expect(out).not.toHaveProperty('correct_answer');
+      expect(out).not.toHaveProperty('right');
+    }
+    expect(saved).toEqual([[1, 'Yes']]);
+
+    // F2: Confirmed negation ("I do not." -> "Yes.") on Q3 must NOT praise as right
+    cur = 3;
+    const negAsk = kit.resolveTurn('I do not.', 3, '');
+    expect(negAsk.kind).toBe('reply');
+    expect(negAsk.kind === 'reply' && negAsk.speak).toMatch(/Did you say/i);
+    const negConf = kit.resolveTurn('Yes.', 3, '');
+    expect(negConf.kind).toBe('reply');
+    expect(negConf.kind === 'reply' && negConf.speak).toMatch(/Not quite/i);
+    expect(negConf.kind === 'reply' && negConf.speak).not.toMatch(/Great job/i);
+
+    // F9: "what does it mean?" falls through to GENERAL_MEANING; "how do you read this word?" does not spell "this"
+    expect(kit.guide('what does it mean?', 3)).toContain('你喜欢梨吗？');
+    expect(kit.guide('how do you read this word?', 3)).toBeUndefined();
+
+    // F3: Last-question "Orange 下一题" and "apple 下一题" call onAnswer once and return a controlled reply
+    const single: KeyedLesson = { id: 'one', ...parseLesson(JSON.stringify({
+      subject: 'english',
+      questions: [
+        { label: '1', kind: 'fill', sentence: 'Mia likes oranges. What fruit does Mia like? ____', options: [], meaning: '米娅喜欢什么水果？', prompt: '填什么？', answer: 'orange', evidence: 'Mia likes oranges' },
+      ],
+    })) };
+    const lastSaved: Array<[number, string]> = [];
+    const lastKit = readingKit(single, { onAnswer: (n, a) => lastSaved.push([n, a]) });
+    const rightLast = lastKit.resolveTurn('Orange 下一题', 1, '');
+    expect(rightLast.kind).toBe('reply');
+    expect(rightLast.kind === 'reply' && rightLast.speak).toMatch(/Great job/i);
+    expect(lastSaved).toEqual([[1, 'orange']]);
+
+    const wrongSaved: Array<[number, string]> = [];
+    const wrongKit = readingKit(single, { onAnswer: (n, a) => wrongSaved.push([n, a]) });
+    const wrongLast = wrongKit.resolveTurn('apple 下一题', 1, '');
+    expect(wrongLast.kind).toBe('reply');
+    expect(wrongLast.kind === 'reply' && wrongLast.speak).toMatch(/Not quite/i);
+    expect(wrongSaved).toEqual([[1, 'apple']]);
+  });
 });

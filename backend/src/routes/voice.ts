@@ -97,6 +97,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
       kit: page ? readingKit(page.lesson, {
         onAnswer: (n, answer) => notifyMistake(recordReading(deps.db, page.lesson, n, answer, true, new Date(), page.recorded)),
         onHelp: (n, text) => notifyMistake(recordReading(deps.db, page.lesson, n, text, false, new Date(), page.recorded)),
+        onAdvance: (n) => { current = n; },
         ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
         show: sendJson,
         autoNext,

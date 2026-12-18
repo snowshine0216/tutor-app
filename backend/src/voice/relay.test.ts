@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { parseClientMessage, startRelay } from './relay';
 import { fakeVoice, FAKE_USAGE } from './fake-provider';
 import { parseLesson } from '../brain/reading';
@@ -418,14 +418,29 @@ describe('photo-reading relay turn control, focus echo, interim recognition, and
       },
     });
     f.emit().userText?.('P 对吗', true);
-    // Late audio frame leaked from the cancelled provider reply BEFORE audioStarted of the new reply
+    // Late audio and audioDone leaked from the cancelled provider reply BEFORE audioStarted of the new reply
     f.emit().audio?.(Buffer.alloc(480, 9));
+    f.emit().audioDone?.();
     expect(b.bin).toHaveLength(0);
-    // Only after audioStarted for the new reply does audio reach the browser
+    expect(b.json.filter((m) => m.type === 'audioDone')).toHaveLength(0);
+    // If the new reply remains silent after late cancelled audio is dropped, silent-reply recovery still fires
+    vi.useFakeTimers();
+    try {
+      f.emit().userText?.('P 对吗', true);
+      f.emit().audio?.(Buffer.alloc(480, 9));
+      expect(b.bin).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(8100);
+      expect(b.json).toContainEqual(expect.objectContaining({ type: 'warning', code: 'response_timeout' }));
+    } finally {
+      vi.useRealTimers();
+    }
+    // Only after audioStarted for the new reply does audio and audioDone reach the browser
     f.emit().audioStarted?.();
     f.emit().audio?.(Buffer.alloc(480, 5));
+    f.emit().audioDone?.();
     expect(b.bin).toHaveLength(1);
     expect(b.bin[0][0]).toBe(5);
+    expect(b.json.filter((m) => m.type === 'audioDone')).toHaveLength(1);
     await r.onClose();
   });
 

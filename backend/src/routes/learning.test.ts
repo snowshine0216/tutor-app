@@ -203,17 +203,34 @@ it('F3/F4: real /ws/voice resolves navigation, decline, retry, confirmation, foc
     { label: '2', kind: 'choose', sentence: 'Is Grandpa in the garden?', options: ['Yes', 'No'], meaning: '爷爷在花园里吗？', prompt: '选哪个？', answer: 'Yes' },
     { label: '3', kind: 'fill', sentence: 'Look and complete: sou___', options: [], meaning: '补全单词 soup', prompt: '缺哪个字母？', answer: 'p', accepted: ['soup'], evidence: 'soup' },
   ] };
-  const { app, db, post, voice } = await setup([JSON.stringify(sheet)]);
+  const { app, db, post, voice } = await setup([
+    JSON.stringify(sheet),
+    JSON.stringify({ reply: 'What is your answer?' }),
+    JSON.stringify({ reply: 'What is your answer?' }),
+    JSON.stringify({ reply: 'What is your answer?' }),
+  ]);
   const { id } = (await post('/api/read', { image: 'photo' })).json();
   const socket = await app.injectWS(`/ws/voice?reading=${id}&q=1&auto=1`, { headers: { host: 'localhost' } });
   const received: Record<string, unknown>[] = [];
   socket.on('message', (buf) => { try { received.push(JSON.parse(buf.toString())); } catch { /* audio */ } });
   const attempts = () => db.prepare('SELECT question, student, correct, is_right FROM attempts').all();
   try {
-    // 1. Orange (correct) -> Yes. advances to Q2 with ZERO mistakes written
+    // 1. Orange (correct) -> Yes. advances to Q2 with ZERO mistakes written;
+    //    duplicate final "Yes." before Q2 finishes reading also creates ZERO mistakes, ZERO extra bot replies, and does NOT jump to Q3!
     voice.emit().userText?.('Orange', true);
     voice.emit().userText?.('Yes.', true);
     await expect.poll(() => received.some((m) => m.type === 'show' && m.view === 'nextQuestion' && m.n === 2)).toBe(true);
+    const botCountAfterMove = received.filter((m) => m.type === 'botText').length;
+    voice.emit().userText?.('Yes.', true);
+    expect(received.filter((m) => m.type === 'show' && m.view === 'nextQuestion')).toHaveLength(1);
+    expect(received.filter((m) => m.type === 'botText')).toHaveLength(botCountAfterMove);
+    expect(attempts()).toEqual([]);
+
+    // Text /api/read/ask with "Yes.", "skip", "next one" on fill Q1 creates ZERO mistakes
+    for (const nav of ['Yes.', 'skip', 'next one']) {
+      const res = await post('/api/read/ask', { id, n: 1, question: nav });
+      expect(res.statusCode).toBe(200);
+    }
     expect(attempts()).toEqual([]);
 
     // 2. Manual focus back to Q1 -> answer Orange -> manual focus to Q2 (Yes/No exercise) -> "Yes" must grade Q2, NOT jump to Q3!

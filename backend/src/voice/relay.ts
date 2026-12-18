@@ -63,6 +63,7 @@ export type ToolKit = {
   setAutoNext?: (on: boolean) => void;
   setFocus?: (n: number) => void;
   noteBotTurn?: (text: string, focus?: number) => void;
+  noteAudioDone?: () => void;
   specs: readonly ToolSpec[];
   run: (calls: readonly ToolCall[]) => Promise<ToolOutput[]>;
 };
@@ -143,6 +144,16 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     calls.forEach((c) => socket.sendJson({ type: 'tool', name: c.name, callId: c.callId }));
     void runner.run(calls).then((out) => {
       if (!isLiveGeneration(lifecycle, g)) return; // a newer photo replaced this session
+      for (let i = 0; i < calls.length; i += 1) {
+        if (calls[i]?.name === 'next_question') {
+          const res = out[i]?.output as { moved?: boolean; n?: number } | undefined;
+          if (res?.moved && typeof res.n === 'number') {
+            focus = res.n;
+            d.focus?.(res.n);
+            if (d.updateInstructions) session?.updateInstructions?.(d.updateInstructions(res.n));
+          }
+        }
+      }
       session?.sendRaw(toolResults(out));
       socket.sendJson({ type: 'toolDone', names: calls.map((c) => c.name), callIds: calls.map((c) => c.callId) });
     }).catch(() => {
@@ -247,7 +258,11 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
         json({ type: 'botText', text, done });
       },
       speechStarted: () => { if (!live()) return; cancelFallback(); json({ type: 'speechStarted' }); },
-      audioDone: () => json({ type: 'audioDone' }),
+      audioDone: () => {
+        if (!live() || lifecycle.awaitingStart) return;
+        if (!tools) runner?.noteAudioDone?.();
+        json({ type: 'audioDone' });
+      },
       toolCalls: (calls) => { if (live() && !controlled) { cancelFallback(); onToolCalls(calls, g); } },
       usage: (u) => d.record(voiceRow(u, { model: d.provider.model, purpose: 'voice', ref: sid(), now: d.now() })), // every session is billed
       error: (message) => json({ type: 'error', message }),
