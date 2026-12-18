@@ -54,4 +54,4 @@ acs:
     text: Parent reviews harness and policy changes before publication.
     kind: human
     evidence:
-      - "parent: 2026-12-18 owner approved T103 harness and policy changes on fix/trust-audit-3-6 (21b5085) merged with PR #19 (b604724)"
+      - "parent: 2026-12-18 owner approved T103 harness and policy changes on fix/trust-audit-3-6 (21b5085, PR #19 b604724, and audit High #1/#2 fixes 377f04f)"
