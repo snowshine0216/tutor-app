@@ -1,7 +1,8 @@
 // Pure: may the agent merge this PR without the parent (QD10)? Low risk = proven, small, product-only, cleanly mergeable.
 // Merging is reversible (git revert) and does not reach the child until the parent pulls and restarts the app.
 import { hostedProblems, type HostedRun } from './hosted';
-import { EVAL_PATHS, HARNESS, type RunReport } from './evidence';
+import { isPolicyInput } from './acceptance';
+import { EVAL_PATHS, type RunReport } from './evidence';
 
 export type PrFile = { path: string; additions: number; deletions: number };
 export type PrInfo = {
@@ -16,8 +17,7 @@ const GH_FILE_LIMIT = 100;
 const GREEN = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED']);
 // The one-way doors of a merge: the gate itself, what the model is told, the calculator, the schema, dependencies.
 const PARENT_REVIEWS = (p: string) =>
-  p.startsWith('.github/') || p.startsWith('qa/') || p === 'docs/qa/corrections.md' ||
-  HARNESS.some((h) => p.startsWith(h)) || p.startsWith('qa/evals/baselines/') || EVAL_PATHS.includes(p) ||
+  isPolicyInput(p) || p.startsWith('qa/') || EVAL_PATHS.includes(p) ||
   p === 'shared/src/verify.ts' || p.startsWith('backend/src/store/') || /(^|\/)package(-lock)?\.json$/.test(p);
 
 const prProblems = ({ pr }: MergeInput): string[] => [

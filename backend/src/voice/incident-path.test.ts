@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -60,4 +60,20 @@ it('executes every registered voice fixture against the current relay reducer', 
   const fixtures = loadVoiceCases(join(import.meta.dirname, '../../../qa/fixtures/voice-incidents'));
   expect(fixtures.some(f => f.trace.scenario === 'cancelled-reply')).toBe(true);
   for (const { id, trace } of fixtures) expect(replayVoiceIncident(trace).ok, id).toBe(true);
+});
+
+it('never reports corrupt or conflicting fixture contents as a duplicate', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tutor-dedup-'));
+  const [{ trace }] = loadVoiceCases(join(import.meta.dirname, '../../../qa/fixtures/voice-incidents'));
+  try {
+    const first = promoteVoiceIncident(trace, dir);
+    const valid = readFileSync(first.path, 'utf8');
+    expect(promoteVoiceIncident({ ...trace, correlationId: 'vc-other-01' }, dir).deduplicated).toBe(true);
+    for (const bad of ['partial synthetic file', valid.replace(first.id, 'wrong-id'),
+      JSON.stringify({ id: first.id, trace: { ...trace, outcome: 'ok' } })]) {
+      writeFileSync(first.path, bad);
+      expect(() => promoteVoiceIncident(trace, dir)).toThrow(/conflict/i);
+      expect(readFileSync(first.path, 'utf8')).toBe(bad);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

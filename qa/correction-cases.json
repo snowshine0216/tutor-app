@@ -213,5 +213,10 @@
   {"id":"R111","ref":"test: backend/src/voice/relay-lifecycle.test.ts :: keeps the new turn deadline when a cancelled reply leaks another audio frame","names":["keeps the new turn deadline when a cancelled reply leaks another audio frame"]},
   {"id":"R112","ref":"test: qa/src/selftest.test.ts :: recognizes an exact seed witness split by terminal color codes","names":["recognizes an exact seed witness split by terminal color codes"]},
   {"id":"R113","ref":"test: backend/src/voice/incident-path.test.ts :: replays a real cancelled relay timeout from disk and disables capture without disrupting recovery","names":["replays a real cancelled relay timeout from disk and disables capture without disrupting recovery"]},
-  {"id":"R114","ref":"test: backend/src/voice/incident-path.test.ts :: executes every registered voice fixture against the current relay reducer","names":["executes every registered voice fixture against the current relay reducer"]}
+  {"id":"R114","ref":"test: backend/src/voice/incident-path.test.ts :: executes every registered voice fixture against the current relay reducer","names":["executes every registered voice fixture against the current relay reducer"]},
+  {"id":"R115","ref":"test: qa/src/acceptance.test.ts :: requires the accepted IDs and kinds independent of submitted evidence and order","names":["requires the accepted IDs and kinds independent of submitted evidence and order"]},
+  {"id":"R116","ref":"test: qa/src/acceptance.test.ts :: requires owner review even when only the declared verification inputs change","names":["requires owner review even when only the declared verification inputs change"]},
+  {"id":"R117","ref":"test: qa/src/grade-files.test.ts :: binds hosted grades to the contract and cannot narrow policy review using since","names":["binds hosted grades to the contract and cannot narrow policy review using since"]},
+  {"id":"R118","ref":"test: backend/src/voice/incident-path.test.ts :: never reports corrupt or conflicting fixture contents as a duplicate","names":["never reports corrupt or conflicting fixture contents as a duplicate"]},
+  {"id":"R119","ref":"test: qa/src/grade-files.test.ts :: hashes the tracked verification skill link without following its directory","names":["hashes the tracked verification skill link without following its directory"]}
 ]

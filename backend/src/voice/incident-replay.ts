@@ -1,6 +1,7 @@
 // Deterministic voice incident replay & deduplicated fixture promotion (F02, F4).
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
+import { lstatSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { initialRelayState, transitionRelay, type RelayEvent, type RelayState } from './relay-state';
 import { parseSafeVoiceTrace, type SafeVoiceTrace } from './incident-trace';
@@ -12,6 +13,14 @@ export const incidentCaseId = (raw: unknown): string => {
     .digest('hex')
     .slice(0, 12);
   return `voice-${trace.scenario}-${digest}`;
+};
+
+const existingMatches = (path: string, fixture: { id: string; trace: SafeVoiceTrace }) => {
+  if (!lstatSync(path).isFile()) return false;
+  try {
+    const stored = JSON.parse(readFileSync(path, 'utf8'));
+    return isDeepStrictEqual(stored, fixture) && incidentCaseId(stored.trace) === fixture.id;
+  } catch { return false; }
 };
 
 export const promoteVoiceIncident = (raw: unknown, fixturesDir: string): { id: string; path: string; created: boolean; deduplicated: boolean } => {
@@ -26,12 +35,16 @@ export const promoteVoiceIncident = (raw: unknown, fixturesDir: string): { id: s
   if (!trace.expectedEffect) throw new Error('incident requires an observable expected effect');
   const id = incidentCaseId(trace);
   const filePath = join(abs, `${id}.json`);
-  const existed = existsSync(filePath);
-  if (!existed) {
-    mkdirSync(abs, { recursive: true });
-    writeFileSync(filePath, `${JSON.stringify({ id, trace: { ...trace, correlationId: 'vc-' + id.slice(-12) } }, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
+  const fixture = { id, trace: { ...trace, correlationId: 'vc-' + id.slice(-12) } };
+  mkdirSync(abs, { recursive: true });
+  try {
+    writeFileSync(filePath, JSON.stringify(fixture, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+    return { id, path: filePath, created: true, deduplicated: false };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    if (!existingMatches(filePath, fixture)) throw new Error('Conflicting voice fixture, review before recovery: ' + filePath);
+    return { id, path: filePath, created: false, deduplicated: true };
   }
-  return { id, path: filePath, created: !existed, deduplicated: existed };
 };
 
 export const replayVoiceIncident = (

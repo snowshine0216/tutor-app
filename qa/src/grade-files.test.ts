@@ -1,12 +1,13 @@
 import { exampleJourney, exampleProof } from './grade-fixture';
 import { spawnSync } from 'node:child_process';
 import { generateKeyPairSync, sign } from 'node:crypto';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { symlinkSync, readFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { gradeBytes } from './grade';
-import { gradePolicyDigest } from './grade-files';
+import { taskVerdict } from './task-verdict';
+import { gradeBinding, gradePolicyDigest } from './grade-files';
 import { VERIFY_STEPS } from './steps';
 
 const dirs: string[] = [];
@@ -91,7 +92,37 @@ describe('grade CLI hosted boundary', () => {
     expect(run(['T999', '--hosted', '--grade', grade]).status).toBe(1);
     writeFileSync(grade, JSON.stringify(envelope));
     writeFileSync(join(root, 'qa/feature-map.yaml'), exampleProof('unused').get('qa/feature-map.yaml')!);
-  writeFileSync(join(root, 'qa/src/gate.ts'), 'dirty policy');
+    writeFileSync(join(root, 'qa/src/gate.ts'), 'dirty policy');
     expect(run(['T999', '--hosted', '--grade', grade]).status).toBe(1);
   });
+});
+
+it('binds hosted grades to the contract and cannot narrow policy review using since', () => {
+  const { root } = fixture();
+  const git = (...args: string[]) => {
+    const r = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(r.stderr);
+  };
+  const submission = join(root, 'qa/evidence/T999.yaml');
+  const original = readFileSync(submission, 'utf8');
+  writeFileSync(submission, original.replace('id: C1', 'id: C2'));
+  expect(() => gradeBinding(root, 'T999', 'builder')).toThrow(/criterion/);
+  writeFileSync(submission, 'since: HEAD\n' + original);
+  writeFileSync(join(root, 'qa/correction-cases.json'), '[]');
+  git('add', '.');
+  git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-m', 'fixture policy change');
+  expect(() => gradeBinding(root, 'T999', 'builder')).toThrow(/owner review/);
+  expect(taskVerdict(root, 'T999')?.verdict.problems.join()).toContain('human AC');
+});
+
+it('hashes the tracked verification skill link without following its directory', () => {
+  const { root } = fixture();
+  const alias = '.agents/skills/verify-tutor';
+  mkdirSync(join(root, '.agents/skills'), { recursive: true });
+  symlinkSync('../../.claude/skills/verify-tutor', join(root, alias));
+  expect(spawnSync('git', ['add', alias], { cwd: root }).status).toBe(0);
+  const before = gradePolicyDigest(root);
+  rmSync(join(root, alias));
+  symlinkSync('../../.claude/skills', join(root, alias));
+  expect(gradePolicyDigest(root)).not.toBe(before);
 });

@@ -22,6 +22,9 @@ acs:
     evidence:
       - "test: qa/src/grade-files.test.ts :: authenticates external hosted grade"
       - "test: qa/src/grade-context.test.ts :: rejects missing or skipped results"
+      - "test: qa/src/acceptance.test.ts :: requires the accepted IDs and kinds"
+      - "test: qa/src/acceptance.test.ts :: requires owner review"
+      - "test: qa/src/grade-files.test.ts :: binds hosted grades to the contract"
   - id: T4
     text: Require the correct hosted workflow and exact revision in the merge judge.
     kind: unit

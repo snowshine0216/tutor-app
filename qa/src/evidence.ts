@@ -1,4 +1,5 @@
 // Pure: decide whether a task is proven (docs/SPEC-qa.md Rule 1): right kind, existing, and fresh evidence.
+import { criterionProblems, isPolicyInput } from './acceptance';
 import type { Journey } from './journeys';
 
 export type Kind = 'unit' | 'api' | 'ui' | 'eval' | 'review' | 'human';
@@ -8,6 +9,7 @@ export type RunReport = { sha: string; dirty: boolean; ok: boolean; journeys?: r
 export type TestRow = { file: string; name: string; status: string };
 export type DiffLine = { path: string; text: string };
 export type JudgeInput = {
+  accepted: readonly string[];
   file: EvidenceFile;
   headSha: string;
   treeClean: boolean;
@@ -34,7 +36,6 @@ export const EVAL_PATHS = ['backend/src/brain/prompts.ts', 'backend/src/brain/pa
 const EVAL_LINE = /\bCONFIRM_BELOW\s*=/;
 // Changing these changes the gate itself, so the parent reviews it (spec §6 "moving the goalposts", review #6).
 // QD14 (P2 review #4): since T48 the journeys run inside verify, so they, their fixtures and the map C6 reads are the gate too.
-export const HARNESS = ['qa/src/', 'qa/hooks/', '.githooks/', '.claude/settings.json', 'qa/vitest.config.ts', 'qa/e2e/', 'qa/fixtures/', '.claude/skills/verify-tutor/'];
 // A committed log stays fresh while no file in the task's diff (its commits and unnamed follow-ups, QD13) changes again;
 // a later task's files do not count, nor evidence and prose (P2 review #7).
 // A log of the latest verify run (@run/…) is pinned to HEAD by the report checks already.
@@ -42,7 +43,7 @@ export const HARNESS = ['qa/src/', 'qa/hooks/', '.githooks/', '.claude/settings.
 const MANIFEST = /(^|\/)package(-lock)?\.json$/;
 // A harness doc is an input (the C6 map), so it is behaviour (T57 C12-13).
 const NOT_BEHAVIOUR = (p: string) => p.startsWith('qa/evidence/') || p.startsWith('tasks/') || MANIFEST.test(p) ||
-  (p.endsWith('.md') && !HARNESS.some((h) => p.startsWith(h)));
+  (p.endsWith('.md') && !isPolicyInput(p));
 
 const reportProblems = (i: JudgeInput): string[] => {
   if (!i.treeClean) return ['commit your changes first, then run npm run verify'];
@@ -143,7 +144,7 @@ const isRealDay = (day: string): boolean => {
   const d = new Date(`${day}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === day;
 };
-const isSignOff = (rest: string): boolean => { const m = SIGN_OFF.exec(rest); return m !== null && isRealDay(m[1]); };
+export const isSignOff = (rest: string): boolean => { const m = SIGN_OFF.exec(rest); return m !== null && isRealDay(m[1]); };
 
 const acProblems = (ac: Ac, i: JudgeInput): string[] => {
   if (!Object.hasOwn(PROVES, ac.kind)) return [`${ac.id}: unknown kind "${ac.kind}" (use ${Object.keys(PROVES).join(', ')})`];
@@ -160,7 +161,7 @@ const pathRule = (i: JudgeInput): string[] => {
 };
 
 const harnessRule = (i: JudgeInput): string[] => {
-  const touched = i.taskPaths.filter((p) => HARNESS.some((h) => p.startsWith(h)));
+  const touched = i.taskPaths.filter(isPolicyInput);
   const hasHuman = i.file.acs.some((ac) => ac.kind === 'human');
   return touched.length && !hasHuman ? [`this task changed the harness (${touched.join(', ')}); add a human AC so the parent reviews the change`] : [];
 };
@@ -196,6 +197,7 @@ export const judge = (i: JudgeInput): Verdict => {
   const agentAcs = i.file.acs.filter((ac) => ac.kind !== 'human');
   const problems = [
     ...reportProblems(i), ...(agentAcs.length ? [] : [NO_AGENT_AC]), ...i.file.acs.flatMap((ac) => acProblems(ac, i)), ...pathRule(i), ...harnessRule(i), ...todoRule(i),
+    ...criterionProblems(i.accepted, i.file.acs),
   ];
   // Signed only when the sign-off itself holds: a rejected one is still waiting for the parent (T57 X12-15).
   const human = i.file.acs.filter((ac) => ac.kind === 'human');

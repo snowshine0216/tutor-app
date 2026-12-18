@@ -10,7 +10,7 @@ const t = taskVerdict(root, task);
 if (!t) { console.error(`no evidence file: qa/evidence/${task}.yaml`); process.exit(1); }
 const { file, verdict: v, report, reportFile, tests, since } = t;
 
-console.log(`# ${task}: ${v.ok ? 'PROVEN' : 'NOT PROVEN'}\n\n| AC | Kind | Evidence |\n|---|---|---|`);
+console.log(`# ${task}: ${!v.ok ? 'NOT PROVEN' : v.forParent.length ? 'MACHINE CHECKS PASSED / OWNER REVIEW PENDING' : 'PROVEN'}\n\n| AC | Kind | Evidence |\n|---|---|---|`);
 file.acs.forEach((ac) => console.log(`| ${ac.id} ${ac.text} | ${ac.kind} | ${ac.kind === 'human' && ac.evidence.length === 0 ? 'for the parent' : ac.evidence.join('<br>')} |`));
 if (v.problems.length) console.log(`\nProblems:\n${v.problems.map((p) => `- ${p}`).join('\n')}`);
 if (v.signed.length) console.log(`\nSigned off by the parent:\n${v.signed.map((p) => `- ${p}`).join('\n')}`);

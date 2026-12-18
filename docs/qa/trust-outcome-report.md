@@ -4,7 +4,17 @@
 
 The audit reproduced lost writes, private marker retention, false passes and missing runtime connections. The original completion report described helper tests as production coverage. This update separates executed synthetic evidence, independent review and operational outcomes.
 
-## Repaired paths
+## Six-phase re-audit follow-up
+
+The original findings and unsuccessful runs remain under `~/Work/qa-runs/reaudit-6-e9b9a51/`. The [checklist](../../tasks/todo-agent-trust-loop.md) tracks the follow-up. Evidence for the repairs is under `~/Work/qa-runs/reaudit-fixes/`.
+
+- Tutor now requires every approved criterion and proof kind and checks policy changes across the branch. The original omission example and all six missing-review probes were rejected. R115–R119 include conflict-safe incident promotion and hashing the tracked skill alias.
+- Daybook `434bf96` passed 759 tests, 15 mutation controls, 21 browser cases and 20 correction links. The scheduler reference detects overlapping generated blocks. The import journey forces a repaint while the chooser is open. The first mobile control could not start its server until the working directory was corrected. The subsequent five mobile repetitions and ten desktop repetitions passed.
+- Shared workflow `13439e1` passed 33 tests in a clean clone. All three project checks found the expected records and proposed no duplicate files. Pilot `36121cf` passed 12 deterministic and six synthetic reviewer controls with a separate trusted module. The eight stored client decisions apply to earlier fixtures only. No new subscription run was used.
+
+Independent signatures, hosted checks, a real-device exercise and production outcomes remain unverified. The following table preserves earlier runs for comparison.
+
+## Earlier repaired paths
 
 | Area | Executed evidence | Still outside the result |
 |---|---|---|

@@ -15,7 +15,7 @@ const trust = {
   reviewerId: process.env.TUTOR_REVIEWER_ID ?? '',
 };
 for (const task of tasks) {
-  const binding = gradeBinding(root, task, process.env.TUTOR_BUILDER_ID ?? '');
+  const binding = gradeBinding(root, task, process.env.TUTOR_BUILDER_ID ?? '', base);
   const result = authenticateGrade(envelopes[task], binding, trust);
   if (!result.ok) throw new Error(task + ': ' + result.errors.join(', '));
   console.log('Authenticated', task, binding.candidate);

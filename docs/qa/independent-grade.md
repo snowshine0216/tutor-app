@@ -2,6 +2,10 @@
 
 `gate` verifies an externally prepared, signed criterion review. It makes no model or network calls and never signs, commits, merges or authorizes release. `verify:done` remains the local evidence verdict. A complete task also needs the independent gate and any reserved human/hosted decisions.
 
+Register each task in [the acceptance registry](../../tasks/acceptance.yaml) before collecting evidence. Use one unique `id:kind` per approved criterion. The registry fixes the identities and proof types. The spec and task list define the intended outcomes. The 37 historical sets were frozen from `e9b9a51` and have not been independently reconstructed from their original specs. T103 follows the seven Tutor requirements plus H1. Do not regenerate expectations from a submission.
+
+Local judgment, grade requests and hosted authentication compare submitted IDs and kinds with the registry. The policy digest includes the registry, verification source, linked skill target, canonical skill files, baselines, correction and coverage records, hooks, workflows and build configuration. The full branch diff determines policy review even when a task declares a narrower evidence window. A dated parent entry records review in the existing workflow. It cannot independently authenticate the owner. Trusted signing and hosted approval remain separate requirements.
+
 ```sh
 npm run gate -- T999 --request
 npm run gate -- T999 --grade /outside-checkout/grade.json
