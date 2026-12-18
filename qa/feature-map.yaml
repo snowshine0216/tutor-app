@@ -379,6 +379,8 @@ journeys:
       - 3 new-completion-can-advance-390
     acIds:
       - T103.T2
+      - T104.F5F6F7
+      - T104.UI
   - id: J12
     title: Selected mistakes
     result: filters 移多补少 by the requested quantity, updates accuracy after topic linking, saves/applies/deletes
