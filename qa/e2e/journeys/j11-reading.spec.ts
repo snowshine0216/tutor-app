@@ -54,7 +54,8 @@ test('J11 read a photo without keywords, auto-add mistakes, use auto/video toggl
     await page.getByLabel('继续提问').fill('cat 对吗？');
     await button('提问').click();
     expect((await asked).postDataJSON()).toMatchObject({ n: 2, question: 'cat 对吗？' }); // D69: the question on screen
-    await expect(page.getByText(/对啦！cat 是宠物/)).toBeVisible(); // code checked it; the tutor explains
+    await expect(page.getByText('Great job, cat is a pet! You finished all the questions!')).toBeVisible();
+    await expect(page.getByText(/Shall we do the next one|Do you understand/)).toHaveCount(0); // completed final item
   });
   await step(page, info, 4, 'voice', async () => {
     await expect(button('语音追问')).toHaveClass(/\bpri\b/); // highlighted 语音追问
