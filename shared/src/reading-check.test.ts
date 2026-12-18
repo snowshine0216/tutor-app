@@ -210,4 +210,56 @@ describe('constrained English fill-in evidence and checking', () => {
       subject: 'english', kind: 'fill', sentence: 'A: How old are you? B: I am ___ years old.', options: [], answer: 'seven',
     })).toEqual({ kind: 'unresolved' });
   });
+
+  it('F1/F2/F9 review counterexamples: framed spaced pairs, no-prefix sensory dialogue, negated confirmation, open dialogues, echoes, navigation fillers, and pronoun help extraction', async () => {
+    const { extractMeaningWord, extractPronounceWord } = await import('./reading-check');
+
+    // F1: framed spaced pairs ("a d 对吗？", "我觉得是 a d") on s a l _ _ must score right, not mark 'd' wrong
+    const spacedSalad = mkFill('Complete: s a l _ _', 'salad');
+    expect(assessReadingAnswer(spacedSalad, 'a d 对吗？')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+    expect(assessReadingAnswer(spacedSalad, '我觉得是 a d')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+
+    // F1: two independent blanks ("I ___ a ___.") must NOT become a missing-letters mask
+    expect(buildEnglishFillSpec({
+      subject: 'english', kind: 'fill', sentence: 'I ___ a ___.', options: [], answer: 'ia',
+    })).toEqual({ kind: 'unresolved' });
+
+    // F1: factual sensory dialogue without A:/B: prefix or evidence still resolves
+    const tasteNoPrefix = mkFill('What do you taste with? I taste with my ___.', 'tongue');
+    expect(tasteNoPrefix.answerSpec?.kind).toBe('english-fill');
+    expect(assessReadingAnswer(tasteNoPrefix, 'tongue')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+
+    // F2: "No, I do." must NOT score right; confirmed judgeReading on "I do not." / "不是 orange" must NEVER score right
+    const doQ = mkFill('Do you like pears? Yes, I ___.', 'do');
+    expect(assessReadingAnswer(doQ, 'No, I do.')).toMatchObject({ kind: 'confirm', reason: 'negated' });
+    expect(judgeReading(doQ, 'I do not.')).toMatchObject({ right: false });
+    expect(judgeReading(doQ, 'No, I do.')).toMatchObject({ right: false });
+
+    const fruitQ = mkFill('Mia likes oranges. What fruit does Mia like? ____', 'orange', [], 'Mia likes oranges');
+    expect(judgeReading(fruitQ, '不是 orange')).toMatchObject({ right: false });
+
+    // F2: open personal dialogues (colour preference, best friend) stay unresolved so valid answers are never marked wrong
+    expect(buildEnglishFillSpec({
+      subject: 'english', kind: 'fill', sentence: 'A: What colour do you like? B: I like ___.', options: [], answer: 'red',
+    })).toEqual({ kind: 'unresolved' });
+    expect(buildEnglishFillSpec({
+      subject: 'english', kind: 'fill', sentence: 'A: Who is your best friend? B: My best friend is ___.', options: [], answer: 'Lily',
+    })).toEqual({ kind: 'unresolved' });
+
+    // F2: short stem echoes ("Yes, I") and interrogative frame echoes ("Do you like bananas?") return none, never wrong
+    expect(assessReadingAnswer(doQ, 'Yes, I')).toEqual({ kind: 'none' });
+    expect(assessReadingAnswer(doQ, 'Do you like bananas?')).toEqual({ kind: 'none' });
+
+    // F2/F3: navigation/affirmative fillers ("Yes.", "skip", "next one") on non-Yes/No fill return none, never wrong
+    for (const nav of ['Yes', 'Yes.', 'No.', 'skip', 'next one']) {
+      expect(assessReadingAnswer(fruitQ, nav)).toEqual({ kind: 'none' });
+    }
+
+    // F9: generic pronouns/determiners must NOT be extracted as meaning/pronunciation target words
+    expect(extractMeaningWord('what does it mean?')).toBeNull();
+    expect(extractMeaningWord('what does this mean?')).toBeNull();
+    expect(extractMeaningWord('what does the word before mean?')).toBe('before');
+    expect(extractPronounceWord('how do you read this word?')).toBeNull();
+    expect(extractPronounceWord('how do you pronounce the word before?')).toBe('before');
+  });
 });

@@ -156,7 +156,9 @@ export const askLesson = async (d: BrainDeps, context: Conversation, question: s
   const { options } = current;
   const read = optionRow(question, options);
   if (read) return read;
-  const seq = order && order.length ? order : context.lesson.questions.map((q) => q.n);
+  const validNs = new Set(context.lesson.questions.map((q) => q.n));
+  const picked = (order ?? []).filter((id, i, arr) => validNs.has(id) && arr.indexOf(id) === i);
+  const seq = [...picked, ...context.lesson.questions.map((q) => q.n).filter((id) => !picked.includes(id))];
   const seqIdx = seq.indexOf(current.n);
   const hasNext = seqIdx >= 0 && seqIdx < seq.length - 1;
   const math = context.lesson.subject === 'math';

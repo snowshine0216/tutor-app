@@ -155,8 +155,8 @@ it('records 意思呀 and before 是什么意思 as help without grading surroun
     { label: '16', kind: 'fill', sentence: 'Lucy washes her hands before dinner. What does Lucy do before dinner? ___', options: [], meaning: '露西晚饭前做什么？', prompt: '请回答？', answer: 'washes her hands', evidence: 'washes her hands' },
   ] })) };
   try {
-    // Uncertain / negated / competing / skip inputs create no mistake
-    for (const s of ['not p', 'p or b', 'bee', '下一题', '跳过']) {
+    // Uncertain / negated / competing / skip / navigation inputs create no mistake
+    for (const s of ['not p', 'p or b', 'bee', '下一题', '跳过', 'Yes', 'Yes.', 'No.', 'skip', 'next one']) {
       expect(recordReading(db, fillLesson, 1, s)).toBeNull();
     }
     expect(listAttempts(db)).toEqual([]);

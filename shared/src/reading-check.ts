@@ -58,9 +58,19 @@ const CJK = /[\u4e00-\u9fff]/;
 const AUX = /^(?:do|does|did|don't|doesn't|didn't|am|is|are|isn't|aren't|can|can't|have|has|haven't|hasn't|will|won't|would)$/i;
 const POLITE_OFFER = /^(?:(?:sure|yes|of course|ok|okay)[,\s]+)?here you are[.!]?$/i;
 const POLITE_EQUIV = ['Sure, here you are.', 'Here you are.', 'Yes, here you are.', 'Of course, here you are.'];
-const OPEN_PERSONAL = /\b(?:what(?:'s| is) your name|my name is\s+_{2,}|how old are you|i am\s+_{2,}\s+years old|where are you from|i am from\s+_{2,}|your favou?rite|what do you like\??\s*i like\s+_{2,}|^i like\s+_{2,})\b/i;
+const OPEN_PERSONAL = /\b(?:what(?:'s| is) your name|my name is\s+_{2,}|how old are you|i am\s+_{2,}\s+years old|where are you from|i am from\s+_{2,}|your favou?rite|my favou?rite\b[^_]*_{2,}|what\b[^?]{0,24}\bdo you like\??|who is your (?:best )?friend|my (?:best )?friend is\s+_{2,}|(?:^|[.?!:：]\s*)i (?:like|want|love)\s+_{2,})\b/i;
+const FACTUAL_SENSORY = /\b(?:taste|smell|see|hear|touch|feel)\s+with\b|\bwith\s+(?:my|your|our)\s+_{2,}|\bhow many\b|\bwhat day\b|\bwhat colou?r is (?:the|a|an)\b/i;
 const LETTER_HOMOPHONES = new Set(['pea', 'pee', 'bee', 'bea', 'see', 'sea', 'tea', 'tee', 'jay', 'kay', 'queue', 'cue', 'why', 'eye', 'oh', 'you', 'are']);
-const FILLER_WORDS = new Set(['um', 'uh', 'hmm', 'hm', 'er', 'ah', 'oh', 'wait', 'hello', 'hi', 'sorry', 'ok', 'okay', 'please', 'thanks', 'next']);
+const FILLER_WORDS = new Set([
+  'um', 'uh', 'hmm', 'hm', 'er', 'ah', 'oh', 'wait', 'hello', 'hi', 'sorry',
+  'ok', 'okay', 'please', 'thanks', 'next', 'next one', 'skip',
+  'yes', 'yeah', 'yep', 'yup', 'no', 'nope', 'nah', 'sure', 'go on', 'continue',
+  'got it', 'understand', 'i understand', 'not yet',
+]);
+const HELP_STOP_WORDS = new Set([
+  'it', 'this', 'that', 'these', 'those', 'they', 'them', 'the', 'a', 'an',
+  'word', 'sentence', 'question', 'one', 'here', 'there',
+]);
 
 const singularPlural = (w: string): string[] => {
   const low = w.toLowerCase().trim();
@@ -81,26 +91,29 @@ const wordBoundaryHas = (haystack: string, needle: string): boolean => {
   return new RegExp(`(^|[^a-z'])${escape(n)}($|[^a-z'])`, 'i').test(norm(haystack));
 };
 
+const usableHelpWord = (w?: string): string | null =>
+  (w && !HELP_STOP_WORDS.has(w.toLowerCase()) ? w : null);
+
 /** Explicit English word whose meaning she is asking for ("before 是什么意思", "what does before mean?"). */
 export const extractMeaningWord = (said: string): string | null => {
   const zh = said.match(/\b([a-zA-Z][a-zA-Z'-]{1,48})\s*(?:这个词)?(?:是?什么意思|啥意思|的意思|意思呀)/);
-  if (zh?.[1]) return zh[1];
-  const en = said.match(/what does\s+["'“‘]?([a-zA-Z][a-zA-Z'-]{1,48})["'”’]?\s+mean/i)
-    ?? said.match(/meaning of\s+["'“‘]?([a-zA-Z][a-zA-Z'-]{1,48})["'”’]?/i);
-  return en?.[1] ?? null;
+  if (usableHelpWord(zh?.[1])) return zh![1]!;
+  const en = said.match(/what does\s+(?:the\s+word\s+)?["'“‘]?([a-zA-Z][a-zA-Z'-]{1,48})["'”’]?\s+mean/i)
+    ?? said.match(/meaning of\s+(?:the\s+word\s+)?["'“‘]?([a-zA-Z][a-zA-Z'-]{1,48})["'”’]?/i);
+  return usableHelpWord(en?.[1]);
 };
 
 /** Explicit English word whose pronunciation she is asking for ("before 怎么读", "how do you pronounce before?"). */
 export const extractPronounceWord = (said: string): string | null => {
   const zh = said.match(/\b([a-zA-Z][a-zA-Z'-]{1,48})\s*(?:这个词)?(?:怎么读|怎么念|读什么|念什么)/);
-  if (zh?.[1]) return zh[1];
-  const en = said.match(/(?:how (?:do you|to) (?:read|pronounce|say)|pronounce)\s+["'“‘]?([a-zA-Z][a-zA-Z'-]{1,48})["'”’]?/i);
-  return en?.[1] ?? null;
+  if (usableHelpWord(zh?.[1])) return zh![1]!;
+  const en = said.match(/(?:how (?:do you|to) (?:read|pronounce|say)|pronounce)\s+(?:the\s+word\s+)?["'“‘]?([a-zA-Z][a-zA-Z'-]{1,48})["'”’]?/i);
+  return usableHelpWord(en?.[1]);
 };
 
 const isGeneralHelp = (said: string): boolean =>
   Boolean(extractMeaningWord(said) || extractPronounceWord(said))
-  || /什么意思|啥意思|意思呀|的意思|不(?:太)?懂|没懂|没明白|听不明白|看不明白|没听懂|没看懂|不明白|不会|不知道|翻译|解释|讲的是什么|怎么(?:做|读|念|写|拼|算)|what.*mean|translate|don['’]?t (?:understand|know|get)|do not understand|confused|can['’]?t understand/i.test(said);
+  || /什么意思|啥意思|意思呀|的意思|不(?:太)?懂|没懂|没明白|听不明白|看不明白|没听懂|没看懂|不明白|不会|不知道|翻译|解释|讲的是什么|怎么(?:做|读|念|写|拼|算)|what.*mean|how (?:do you|to) (?:read|pronounce|say)|pronounce|translate|don['’]?t (?:understand|know|get)|do not understand|confused|can['’]?t understand/i.test(said);
 
 const extractMasks = (sentence: string): { masks: string[]; remainder: string } => {
   const masks: string[] = [];
@@ -109,7 +122,8 @@ const extractMasks = (sentence: string): { masks: string[]; remainder: string } 
     const parts = seq.trim().split(/\s+/);
     const letterCount = parts.filter((p) => /^[a-zA-Z]$/.test(p)).length;
     const blankCount = parts.filter((p) => /^_+$/.test(p)).length;
-    if (letterCount >= 2 && blankCount >= 1 && letterCount + blankCount === parts.length) {
+    const multiBlankCount = parts.filter((p) => /^_{2,}$/.test(p)).length;
+    if (letterCount >= 2 && blankCount >= 1 && multiBlankCount <= 1 && letterCount + blankCount === parts.length) {
       masks.push(parts.join(''));
       return `${pre} `;
     }
@@ -280,8 +294,11 @@ export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswe
       return { kind: 'english-fill', mode: 'phrase', answer, accepted, ...(evidence ? { evidence } : {}) };
     }
   }
-  // 6. Standard single-response factual/sensory dialogue (e.g. "A: What do you taste with? B: I taste with my ___." -> "tongue")
-  if (isDialogue && blanks === 1 && answerWords.length >= 1 && answerWords.length <= 8 && (/(?:^|\s)[A-Z][a-z]{0,12}\s*[:：]/.test(input.sentence) || Boolean(evidence))) {
+  // 6. Standard single-response factual/sensory dialogue (e.g. "What do you taste with? I taste with my ___." -> "tongue")
+  const hasSpeaker = /(?:^|\s)[A-Z][a-z]{0,12}\s*[:：]/.test(input.sentence);
+  const factualDialogue = FACTUAL_SENSORY.test(input.sentence);
+  if (isDialogue && blanks === 1 && answerWords.length >= 1 && answerWords.length <= 8
+    && (factualDialogue || (answerWords.length >= 2 && (hasSpeaker || Boolean(evidence))))) {
     const forms = answerWords.length === 1 && answerWords[0] ? singularPlural(answerWords[0]) : [];
     const base = uniqueNorm([answer, ...forms, ...prefixVariants]);
     const accepted = uniqueNorm([...base, ...supportedExtras(answer, base, extra)]);
@@ -321,7 +338,7 @@ const hasCompetingGuesses = (said: string, accepted: readonly string[] = []): bo
 const isNegatedGuess = (said: string, accepted: readonly string[] = []): boolean => {
   if (accepted.some((a) => norm(a) === norm(said))) return false;
   if (/(?:不是|不选|不要选|不填|不应该填|不能填)\s*[a-zA-Z0-9\u4e00-\u9fff]/i.test(said)) return true;
-  const negMarkers = [/\bnot\b/i, /\bnever\b/i, /\bdon['’]?t\b/i, /\bdoesn['’]?t\b/i, /\bdidn['’]?t\b/i, /\bisn['’]?t\b/i, /\baren['’]?t\b/i, /\bcan['’]?t\b/i, /\bwon['’]?t\b/i];
+  const negMarkers = [/\bno[,\s]+[a-z]/i, /\bnot\b/i, /\bnever\b/i, /\bdon['’]?t\b/i, /\bdoesn['’]?t\b/i, /\bdidn['’]?t\b/i, /\bisn['’]?t\b/i, /\baren['’]?t\b/i, /\bcan['’]?t\b/i, /\bwon['’]?t\b/i];
   for (const re of negMarkers) {
     if (re.test(said) && !accepted.some((a) => re.test(a))) return true;
   }
@@ -331,17 +348,24 @@ const isNegatedGuess = (said: string, accepted: readonly string[] = []): boolean
 const isQuestionEcho = (q: KeyedReading, said: string, accepted: readonly string[]): boolean => {
   if (!q.sentence) return false;
   const ns = norm(said);
-  if (ns.split(' ').filter(Boolean).length < 2 || ns.length < 6) return false;
+  const sWords = ns.split(' ').filter(Boolean);
+  if (sWords.length < 2 || ns.length < 4) return false;
   if (accepted.some((a) => norm(a) === ns)) return false;
   const nq = norm(q.sentence.replace(/_+/g, ' '));
-  return nq.includes(ns);
+  if (nq.includes(ns)) return true;
+  if (/[?？]$/.test(said.trim()) && q.sentence.includes('?') && sWords.length >= 3) {
+    if (nq.includes(sWords.slice(0, 3).join(' '))) return true;
+  }
+  return false;
 };
 
 const matchAcceptedIn = (spec: Extract<ReadingAnswerSpec, { kind: 'english-fill' }>, said: string): string | null => {
-  const collapsed = collapseSpacedLetters(said, spec.mode === 'missing-letters');
-  const { core } = stripFraming(collapsed);
+  const allowPair = spec.mode === 'missing-letters';
+  const collapsed = collapseSpacedLetters(said, allowPair);
+  const { core: rawCore } = stripFraming(said);
+  const core = collapseSpacedLetters(rawCore, allowPair);
   const coreNoArticle = core.replace(/^(?:a|an|the)\s+/i, '');
-  const variants = uniqueNorm([said, collapsed, core, coreNoArticle]);
+  const variants = uniqueNorm([said, collapsed, rawCore, core, coreNoArticle]);
   const sorted = [...spec.accepted].sort((a, b) => b.length - a.length);
   for (const cand of sorted) {
     if (variants.some((v) => norm(v) === norm(cand))) return cand;
@@ -370,20 +394,23 @@ const extractWrongFillCandidate = (
   spec: Extract<ReadingAnswerSpec, { kind: 'english-fill' }>,
   said: string,
 ): { candidate: string; uncertain: boolean } | null => {
-  const collapsed = collapseSpacedLetters(said);
-  const { core, explicitFrame } = stripFraming(collapsed);
+  const allowPair = spec.mode === 'missing-letters';
+  const collapsed = collapseSpacedLetters(said, allowPair);
+  const { core: rawCore, explicitFrame } = stripFraming(said);
+  const core = collapseSpacedLetters(rawCore, allowPair);
   const cleaned = core.replace(/^(?:a|an|the)\s+/i, '').trim();
+  const isFiller = (s: string) => FILLER_WORDS.has(s) && !spec.accepted.some((a) => /^(?:yes|no)$/i.test(a.trim()));
   if (!cleaned || CJK.test(cleaned)) {
     const engTokens = collapsed.match(/[a-zA-Z][a-zA-Z']*(?:\s+[a-zA-Z][a-zA-Z']*){0,5}/g) ?? [];
-    const usable = engTokens.filter((t) => !FILLER_WORDS.has(t.toLowerCase()));
+    const usable = engTokens.filter((t) => !isFiller(t.toLowerCase()));
     if (usable.length === 1 && usable[0] && explicitFrame) {
       const c = usable[0].trim();
       return { candidate: c, uncertain: spec.mode === 'missing-letters' && LETTER_HOMOPHONES.has(c.toLowerCase()) };
     }
     return null;
   }
-  const low = cleaned.toLowerCase();
-  if (FILLER_WORDS.has(low)) return null;
+  const low = norm(cleaned);
+  if (isFiller(low)) return null;
   if (!/[a-zA-Z]/.test(cleaned)) return null;
   const words = cleaned.split(/\s+/);
   if (words.length > 6) return null;
@@ -437,9 +464,13 @@ export const judgeReading = (q: KeyedReading, answer: string): ReadingVerdict | 
   }
   if (q.answerSpec?.kind === 'english-fill') {
     const spec = q.answerSpec;
+    if (isNegatedGuess(answer, spec.accepted)) {
+      return { answer: answer.trim(), right: false, correct: spec.answer };
+    }
     const matched = matchAcceptedIn(spec, answer);
     if (matched !== null) return { answer: matched, right: true, correct: spec.answer };
-    const clean = stripFraming(collapseSpacedLetters(answer)).core || answer.trim();
+    const { core } = stripFraming(answer);
+    const clean = collapseSpacedLetters(core, spec.mode === 'missing-letters') || answer.trim();
     return { answer: clean, right: answerKeyMatch(clean, spec.answer, spec.accepted), correct: spec.answer };
   }
   const [mine, key] = [optionIndex(answer, q.options), optionIndex(q.answer, q.options)];
