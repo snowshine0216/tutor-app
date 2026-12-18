@@ -6,10 +6,17 @@ import { join, resolve, dirname } from 'node:path';
 import { initialRelayState, transitionRelay, type RelayEvent, type RelayState } from './relay-state';
 import { parseSafeVoiceTrace, type SafeVoiceTrace } from './incident-trace';
 
+// A replay advances on events, never on wall time. Preserve the first capture's diagnostics on disk.
+const replayKey = (trace: SafeVoiceTrace) => ({
+  scenario: trace.scenario,
+  expectedEffect: trace.expectedEffect ?? null,
+  events: trace.events.map((e) => [e.kind, e.generation ?? null]),
+});
+
 export const incidentCaseId = (raw: unknown): string => {
   const trace = parseSafeVoiceTrace(raw);
   const digest = createHash('sha256')
-    .update(JSON.stringify({ scenario: trace.scenario, expectedEffect: trace.expectedEffect ?? null, events: trace.events.map((e) => [e.kind, e.generation ?? null]) }))
+    .update(JSON.stringify(replayKey(trace)))
     .digest('hex')
     .slice(0, 12);
   return `voice-${trace.scenario}-${digest}`;
@@ -19,7 +26,10 @@ const existingMatches = (path: string, fixture: { id: string; trace: SafeVoiceTr
   if (!lstatSync(path).isFile()) return false;
   try {
     const stored = JSON.parse(readFileSync(path, 'utf8'));
-    return isDeepStrictEqual(stored, fixture) && incidentCaseId(stored.trace) === fixture.id;
+    const trace = parseSafeVoiceTrace(stored.trace);
+    return isDeepStrictEqual(stored, { id: fixture.id, trace }) &&
+      incidentCaseId(trace) === fixture.id && trace.correlationId === fixture.trace.correlationId &&
+      trace.outcome === fixture.trace.outcome && isDeepStrictEqual(replayKey(trace), replayKey(fixture.trace));
   } catch { return false; }
 };
 

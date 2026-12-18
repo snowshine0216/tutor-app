@@ -69,7 +69,12 @@ it('never reports corrupt or conflicting fixture contents as a duplicate', () =>
     const first = promoteVoiceIncident(trace, dir);
     const valid = readFileSync(first.path, 'utf8');
     expect(promoteVoiceIncident({ ...trace, correlationId: 'vc-other-01' }, dir).deduplicated).toBe(true);
+    const jitter = trace.events.map((event, i) => i === trace.events.length - 1 ? { ...event, tMs: event.tMs + 1 } : event);
+    expect(promoteVoiceIncident({ ...trace, events: jitter }, dir).deduplicated).toBe(true);
+    expect(readFileSync(first.path, 'utf8')).toBe(valid);
     for (const bad of ['partial synthetic file', valid.replace(first.id, 'wrong-id'),
+      valid.replace('"tMs": 0', '"tMs": -1'),
+      JSON.stringify({ ...JSON.parse(valid), unexpected: true }),
       JSON.stringify({ id: first.id, trace: { ...trace, outcome: 'ok' } })]) {
       writeFileSync(first.path, bad);
       expect(() => promoteVoiceIncident(trace, dir)).toThrow(/conflict/i);
