@@ -6,7 +6,7 @@ import type { BrainDeps } from '../../../backend/src/brain/call';
 import { newSheet, sheetText } from '../../../backend/src/voice/tools/sheet';
 import { readingKit } from '../../../backend/src/voice/tools/reading';
 import { spokenQuestion } from '../../../web/src/reading/steps';
-import { checkConciseExplanation, checkFillSession, checkPassage, checkTurns, checkWorksheetRead, translationOnly, story, choices, math, script, translation, worksheetTruth, fillsTruth, type Turn } from './reading-checks';
+import { checkConciseExplanation, checkFillSession, checkPassage, checkTurns, checkWorksheetRead, translationOnly, story, choices, math, script, translation, worksheetTruth, fillsTruth, fillsReferenceKeys, type Turn } from './reading-checks';
 
 const photo = (name: string) => ({
   mime: 'image/png',
@@ -34,18 +34,21 @@ export const scripted = () => fakeProvider([
   JSON.stringify({
     subject: 'english',
     points: [],
-    questions: fillsTruth.items.map((it) => ({
-      label: String(it.n),
-      kind: 'fill',
-      sentence: it.question,
-      options: [],
-      meaning: `第${it.n}题英文填空。`,
-      prompt: '请回答？',
-      answer: it.answer,
-      accepted: 'accepted' in it ? it.accepted : [],
-      evidence: it.question,
-      check: { kind: 'none' },
-    })),
+    questions: fillsTruth.items.map((it) => {
+      const ref = fillsReferenceKeys[it.n] ?? { answer: '' };
+      return {
+        label: String(it.n),
+        kind: 'fill',
+        sentence: it.question,
+        options: [],
+        meaning: `第${it.n}题英文填空。`,
+        prompt: '请回答？',
+        answer: ref.answer,
+        accepted: ref.accepted ?? [],
+        evidence: it.question,
+        check: { kind: 'none' },
+      };
+    }),
   }),
 ]);
 
@@ -78,13 +81,15 @@ export const readingJobs = async (deps: BrainDeps) => {
   const r5Final = fillKit.directAnswer?.('washes her hands', 5) ?? '';
   const fillFailures = [
     ...checkFillSession({
+      expectedVerdictLabels: ['1', '2', '3', '4'],
+      expectedMoves: 2,
       verdicts: [
         { label: '1', said: 'Sure, here you are', reply: r1, expectedRight: true, questionText: fillsLesson.questions[0]?.sentence ?? '' },
         { label: '2', said: 'Do', reply: r2, expectedRight: true, questionText: fillsLesson.questions[1]?.sentence ?? '' },
         { label: '3', said: 'P 对吗', reply: r3, expectedRight: true, questionText: fillsLesson.questions[2]?.sentence ?? '' },
         { label: '4', said: 'Orange', reply: r4, expectedRight: true, questionText: fillsLesson.questions[3]?.sentence ?? '' },
       ],
-      helpTurn: { word: 'before', reply: help5, answer: 'washes her hands' },
+      helpTurn: { word: 'before', reply: help5, answer: 'washes her hands', expectedMeaning: '之前', forbiddenMeaning: '之后' },
       advances: [
         ...(adv1 ? [{ from: 1, to: adv1.nextN, expectedTo: 2 }] : []),
         ...(adv4 ? [{ from: 4, to: adv4.nextN, expectedTo: 5 }] : []),

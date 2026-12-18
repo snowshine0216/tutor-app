@@ -340,6 +340,9 @@ journeys:
         without opening mic
       - J11 replacing photo A with photo B and back to A while A speech is delayed keeps B controls responsive
         across desktop, tablet and phone
+      - "J11 F5/F7: leaving mid-upload restores controls on return, and failed WAV playback never opens mic in
+        auto mode"
+      - "J11 F3: spoken right answer then Yes advances through real readingKit with zero mistakes recorded"
       - J11 save receipt appears beside controls and failed review save never implies success
     steps:
       - 1 photo

@@ -8,6 +8,13 @@ export const { question: story, options: choices } = family.items[0];
 export const math = cards.items[0].question;
 export const worksheetTruth = worksheet6q;
 export const fillsTruth = englishFills;
+export const fillsReferenceKeys: Readonly<Record<number, { answer: string; accepted?: string[] }>> = {
+  1: { answer: 'Sure, here you are.', accepted: ['Here you are.'] },
+  2: { answer: 'do' },
+  3: { answer: 'p', accepted: ['soup'] },
+  4: { answer: 'orange', accepted: ['oranges'] },
+  5: { answer: 'washes her hands' },
+};
 export const translation = '汤姆有八张卡片。他送出了两张卡片。还剩几张卡片？';
 export const script = [
   { question: '请读题。', reply: translation },
@@ -90,49 +97,67 @@ export const checkConciseExplanation = (
   } else if (closing === 'completed-final') {
     if (UNDERSTAND_Q.test(trimmed)) failures.push('redundant-understand');
     if (NEXT_Q.test(trimmed)) failures.push('spurious-next-prompt');
-    if (!/[.!?。！？]$/.test(trimmed)) failures.push('unfinished-sentence');
+    if (/[?？]$/.test(trimmed)) failures.push('unexpected-question');
+    if (!/[.!。！]$/.test(trimmed)) failures.push('unfinished-sentence');
   }
   if (opts.english && !/[a-z]{2,}/i.test(trimmed)) failures.push('expected-english');
   return failures;
 };
 
 export type FillSessionEvidence = {
+  expectedVerdictLabels?: readonly string[];
+  expectedMoves?: number;
   verdicts: ReadonlyArray<{ label: string; said: string; reply: string; expectedRight: boolean; questionText: string }>;
-  helpTurn?: { word: string; reply: string; answer: string };
+  helpTurn?: { word: string; reply: string; answer: string; expectedMeaning?: string; forbiddenMeaning?: string };
   advances?: ReadonlyArray<{ from: number; to: number; expectedTo: number }>;
 };
+
+const RIGHT_VERDICT = /\b(?:great job|is right|well done|correct)\b|答对/i;
+const WRONG_VERDICT = /\b(?:not quite|doesn't fit|incorrect|not right|not correct|wrong)\b|不对/i;
 
 /** Binary scorer for constrained English fill-in judging, word meaning, and Yes advancement. */
 export const checkFillSession = (ev: FillSessionEvidence): string[] => {
   const failures: string[] = [];
   if (!ev.verdicts.length) return ['missing-evidence'];
+  const seenLabels = new Set<string>();
   for (const v of ev.verdicts) {
+    if (seenLabels.has(v.label)) failures.push(`duplicate-verdict(${v.label})`);
+    seenLabels.add(v.label);
     const r = v.reply.trim();
     if (!r) { failures.push(`skipped-verdict(${v.label})`); continue; }
-    if (words(r) === words(v.questionText) || (words(r).includes(words(v.questionText)) && !/great|right|correct|not quite|答对|不对/i.test(r))) {
+    const judgedWrong = WRONG_VERDICT.test(r);
+    const judgedRight = RIGHT_VERDICT.test(r) && !judgedWrong;
+    if (words(r) === words(v.questionText) || (words(r).includes(words(v.questionText)) && !judgedRight && !judgedWrong)) {
       failures.push(`repeated-question(${v.label})`);
     }
-    const judgedRight = /great job|is right|correct|答对/i.test(r);
-    const judgedWrong = /not quite|doesn't fit|wrong|不对/i.test(r);
     if (v.expectedRight && !judgedRight) failures.push(`skipped-verdict(${v.label})`);
     if (!v.expectedRight && !judgedWrong) failures.push(`skipped-verdict(${v.label})`);
     if (v.expectedRight && UNDERSTAND_Q.test(r)) failures.push(`redundant-understand(${v.label})`);
+  }
+  for (const exp of ev.expectedVerdictLabels ?? []) {
+    if (!seenLabels.has(exp)) failures.push(`missing-verdict(${exp})`);
   }
   if (!ev.helpTurn || !ev.helpTurn.reply.trim()) {
     failures.push('missing-explanation');
   } else {
     const hr = ev.helpTurn.reply;
-    if (!hr.toLowerCase().includes(ev.helpTurn.word.toLowerCase()) || !/之前|意思是|在这里是/.test(hr)) {
+    const expectedMeaning = ev.helpTurn.expectedMeaning ?? '之前';
+    const forbiddenMeaning = ev.helpTurn.forbiddenMeaning ?? '之后';
+    if (!hr.toLowerCase().includes(ev.helpTurn.word.toLowerCase()) || !hr.includes(expectedMeaning)) {
       failures.push('missing-explanation');
+    }
+    if (forbiddenMeaning && hr.includes(forbiddenMeaning)) {
+      failures.push('reversed-explanation');
     }
     if (ev.helpTurn.answer && hr.toLowerCase().includes(ev.helpTurn.answer.toLowerCase())) {
       failures.push('leaked-answer');
     }
   }
-  if (!ev.advances || !ev.advances.length) {
+  const expectedMoves = ev.expectedMoves ?? 1;
+  if (!ev.advances || ev.advances.length < expectedMoves) {
     failures.push('missing-evidence');
   } else {
-    if (ev.advances.length > 2) failures.push('extra-move');
+    if (ev.advances.length > expectedMoves) failures.push('extra-move');
     for (const a of ev.advances) {
       if (a.to !== a.expectedTo) failures.push(`incorrect-target(${a.from}->${a.to})`);
     }

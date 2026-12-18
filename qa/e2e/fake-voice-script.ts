@@ -100,10 +100,16 @@ export const scriptedVoice = (scripts: readonly Script[] = SCRIPTS): VoiceProvid
     const sheet = photoSheet(opts.instructions);
     // Reading journey: scripted final transcripts without any provider tool call.
     const reading = opts.tools?.some(t => t.name === 'check_answer');
-    const pool: readonly Script[] = reading ? [{ name: 'reading-first-answer', minFirstMs: 0, turns: [
-      { child: 'apple', reply: () => 'Try again. Which one is a pet?' },
-      { child: 'cat', reply: () => 'Cat is a pet. Shall we try another one?' },
-    ] }] : scripts.filter((x) => Boolean(x.afterPhoto) === Boolean(sheet));
+    const pool: readonly Script[] = reading ? [
+      { name: 'reading-first-answer', minFirstMs: 0, turns: [
+        { child: 'apple', reply: () => 'Try again. Which one is a pet?' },
+        { child: 'cat', reply: () => 'Cat is a pet. Shall we try another one?' },
+      ] },
+      { name: 'reading-yes-advance', minFirstMs: 2500, turns: [
+        { child: 'cat', reply: () => 'Great job!' },
+        { child: 'Yes.', reply: () => 'Moving on.' },
+      ] },
+    ] : scripts.filter((x) => Boolean(x.afterPhoto) === Boolean(sheet));
     const live: Live = { seg: SEG0, turn: 0, calls: 0 }; // I/O edge: one conversation's state
     const speak = (text: string) => setTimeout(() => {
       on.audioStarted?.();

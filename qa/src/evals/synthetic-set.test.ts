@@ -72,7 +72,8 @@ describe('the synthetic grading set', () => {
     const sheet = truths().find((t) => t.case === 's19-english-fills') as Truth;
     expect(sheet.items).toHaveLength(5);
     expect(sheet.items.every((it) => !(it.options ?? []).length)).toBe(true);
-    expect(sheet.items.map((it) => it.answer)).toEqual(['Sure, here you are.', 'do', 'p', 'orange', 'washes her hands']);
+    expect(sheet.items.every((it) => it.mark === 'blank' && it.answer === '')).toBe(true);
+    expect(sheet.items[2]?.question).toContain('s o u ____');
   });
 });
 

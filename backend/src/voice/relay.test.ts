@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { parseClientMessage, startRelay } from './relay';
 import { fakeVoice, FAKE_USAGE } from './fake-provider';
+import { parseLesson } from '../brain/reading';
+import { readingKit } from './tools/reading';
 import type { UsageRow } from '../usage/ledger';
 import { summarize } from '../memory/summary';
 import type { AttemptInput } from '@tutor/shared';
@@ -424,6 +426,58 @@ describe('photo-reading relay turn control, focus echo, interim recognition, and
     f.emit().audio?.(Buffer.alloc(480, 5));
     expect(b.bin).toHaveLength(1);
     expect(b.bin[0][0]).toBe(5);
+    await r.onClose();
+  });
+
+  it('drives the real readingKit through startRelay across Yes, No, partial speech, manual focus, and spaced spelling with single audio starts', async () => {
+    const f = fakeVoice({ silent: true });
+    const b = browser();
+    const lesson = { id: 'real-kit', ...parseLesson(JSON.stringify({
+      subject: 'english',
+      questions: [
+        { label: '1', kind: 'fill', sentence: 'Mia likes oranges. What fruit does Mia like? ____', options: [], meaning: '喜欢什么水果？', prompt: '填什么？', answer: 'orange' },
+        { label: '2', kind: 'fill', sentence: 'Write the missing letter. s o u ____ . Have some more ____, please.', options: [], meaning: '补全单词 soup', prompt: '缺哪个字母？', answer: 'p' },
+      ],
+    })) };
+    let focus = 1;
+    const answers: Array<[number, string]> = [];
+    const helps: Array<[number, string]> = [];
+    const r = await startRelay({
+      socket: b.socket, provider: f.provider, settings, record: () => {}, now: () => new Date(),
+      initialFocus: focus,
+      focus: (n) => { focus = n; },
+      kit: readingKit(lesson, {
+        autoNext: false,
+        focus: () => focus,
+        onAnswer: (n, a) => answers.push([n, a]),
+        onHelp: (n, t) => helps.push([n, t]),
+      }),
+    });
+    // Partial speech does not trigger grading or navigation
+    f.emit().userText?.('Orange', false);
+    expect(f.said).toEqual([]);
+    // Final Orange -> single praise reply
+    f.emit().userText?.('Orange', true);
+    expect(f.said).toHaveLength(1);
+    expect(f.said[0]).toMatch(/Great job.*orange/i);
+    // Partial Yes does not advance
+    f.emit().userText?.('Yes', false);
+    expect(focus).toBe(1);
+    // Final Yes -> advances once to Q2 and speaks Q2 once; focus echo does not cancel
+    f.emit().userText?.('Yes.', true);
+    expect(focus).toBe(2);
+    expect(b.json.filter((m) => m.type === 'show' && m.view === 'nextQuestion')).toHaveLength(1);
+    expect(f.said).toHaveLength(2);
+    expect(f.said[1]).toContain('Question two');
+    r.onText(JSON.stringify({ type: 'focus', n: 2 }));
+    // Answer Q2 with P 对吗 -> single final praise without next-question prompt
+    f.emit().userText?.('P 对吗？', true);
+    expect(f.said).toHaveLength(3);
+    expect(f.said[2]).toMatch(/Great job/i);
+    expect(f.said[2]).not.toMatch(/next one/i);
+    // Only the two actual answers reached onAnswer (zero Yes/navigation rows)
+    expect(answers).toEqual([[1, 'orange'], [2, 'p']]);
+    expect(helps).toEqual([]);
     await r.onClose();
   });
 });

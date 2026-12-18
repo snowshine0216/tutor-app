@@ -36,7 +36,7 @@ const videoArgs = z.object({ topic: z.string().trim().min(1).max(300) });
 const NOT_CHECKED = '这道题代码不核对（填空、连线、一题好几处要答），或者没听清她的答案。不要说对或错：用一两句短话问问她是怎么想的，请她自己再检查一遍；没听清就请她再说一次。'; // D71
 
 export type OnReadingAnswer = (n: number, answer: string) => void;
-export type OnReadingHelp = (n: number, text: string) => void;
+type OnReadingHelp = (n: number, text: string) => void;
 export type ReadingKitOptions = {
   onAnswer?: OnReadingAnswer;
   onHelp?: OnReadingHelp;

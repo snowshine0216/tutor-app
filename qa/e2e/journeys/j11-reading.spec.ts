@@ -251,19 +251,24 @@ test('J11 replacing photo A with photo B and back to A while A speech is delayed
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/read');
 
-    let photoCall = 0;
+    // Identify Photo A vs Photo B from the actual uploaded image payload (never by call count).
+    let firstImageHash = '';
+    let seq = 0;
     await page.route('**/api/read', async (route) => {
-      photoCall += 1;
-      const isB = photoCall % 2 === 0;
+      seq += 1;
+      const body = route.request().postDataJSON() as { image?: string };
+      const img = body?.image ?? '';
+      if (!firstImageHash) firstImageHash = img;
+      const isB = img !== firstImageHash;
       await route.fulfill({
         json: {
-          id: `lesson-${width}-${photoCall}`,
+          id: `lesson-${width}-${seq}`,
           subject: 'english',
           points: [],
           questions: [{
             n: 1,
             label: '1',
-            sentence: isB ? 'Photo B: Look and complete: sou___' : 'Photo A: Can I have some water?',
+            sentence: isB ? 'Photo B: Write the missing letter. s o u ____ .' : 'Photo A: Can I have some water?',
             meaning: isB ? '补全单词 soup' : '请问可以给我点水吗？',
             prompt: '请回答？',
             keywords: [],
@@ -275,11 +280,12 @@ test('J11 replacing photo A with photo B and back to A while A speech is delayed
 
     let releaseA: () => void = () => {};
     const holdA = new Promise<void>((resolve) => { releaseA = resolve; });
-    let speakCalls = 0;
+    const spokenTexts: string[] = [];
     await page.route('**/api/speak', async (route) => {
-      speakCalls += 1;
       const body = route.request().postDataJSON() as { text?: string };
-      if (body?.text?.includes('Photo A')) {
+      const text = body?.text ?? '';
+      spokenTexts.push(text);
+      if (text.includes('Photo A')) {
         await holdA;
         await route.abort();
         return;
@@ -292,18 +298,22 @@ test('J11 replacing photo A with photo B and back to A while A speech is delayed
     await expect(page.locator('.question-card .original')).toHaveText('Photo A: Can I have some water?');
     await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
     await expect(page.getByRole('button', { name: '正在准备朗读…', exact: true })).toBeDisabled();
-    await expect.poll(() => speakCalls).toBe(1);
+    await expect.poll(() => spokenTexts.some((t) => t.includes('Photo A'))).toBe(true);
 
-    // Replace with Photo B on the same mounted page while A's /api/speak is still held
+    // Replace with Photo B on the same mounted page while A's /api/speak is still held, and PLAY Photo B!
     await pickPhoto(page, 'sheet-1.png');
-    await expect(page.locator('.question-card .original')).toHaveText('Photo B: Look and complete: sou___');
+    await expect(page.locator('.question-card .original')).toHaveText('Photo B: Write the missing letter. s o u ____ .');
     await expect(page.getByRole('button', { name: '读题目和选项', exact: true })).toBeEnabled();
+    await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
+    await expect.poll(() => spokenTexts.some((t) => t.includes('Photo B'))).toBe(true);
+    await expect(page.locator('.bubble')).toContainText('Photo B: Write the missing letter');
     await page.screenshot({ path: info.outputPath(`replace-a-to-b-${width}.png`), fullPage: true });
 
-    // Releasing A's stale request does not alter B's UI or disable its controls
+    // Releasing A's stale request does not alter B's UI, bubble or controls
     releaseA();
     await page.waitForTimeout(100);
-    await expect(page.locator('.question-card .original')).toHaveText('Photo B: Look and complete: sou___');
+    await expect(page.locator('.question-card .original')).toHaveText('Photo B: Write the missing letter. s o u ____ .');
+    await expect(page.locator('.bubble')).toContainText('Photo B: Write the missing letter');
     await expect(page.getByRole('button', { name: '读题目和选项', exact: true })).toBeEnabled();
 
     // Replace back with Photo A (A -> B -> A)
@@ -314,6 +324,80 @@ test('J11 replacing photo A with photo B and back to A while A speech is delayed
     await page.unroute('**/api/speak');
     await page.unroute('**/api/read');
   }
+  expect(errors).toEqual([]);
+});
+
+test('J11 F5/F7: leaving mid-upload restores controls on return, and failed WAV playback never opens mic in auto mode', async ({ page }) => {
+  const errors = consoleErrors(page);
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto('/read');
+
+  // F5: hold /api/read, navigate to 练一练, return to 拍照读题, release request -> uploader and retry must be enabled
+  let releaseRead: () => void = () => {};
+  const holdRead = new Promise<void>((resolve) => { releaseRead = resolve; });
+  let blockedOnce = false;
+  await page.route('**/api/read', async (route) => {
+    if (!blockedOnce) {
+      blockedOnce = true;
+      await holdRead;
+      await route.abort();
+      return;
+    }
+    await route.continue();
+  });
+  await pickPhoto(page, 'sheet-7.png');
+  await expect(page.getByText('正在读题目和选项…')).toBeVisible();
+  await page.getByRole('tab', { name: '练一练' }).click();
+  await page.getByRole('tab', { name: '拍照读题' }).click();
+  releaseRead();
+  await expect(page.getByText('正在读题目和选项…')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '重新识别', exact: true })).toBeEnabled();
+  await page.unroute('**/api/read');
+
+  // F7: multi-question auto mode with HTTP 200 invalid WAV bytes must NOT open voice socket / mic
+  await pickPhoto(page, 'sheet-7.png');
+  await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
+  await page.getByLabel(/自动模式/).check();
+  let wsOpened = 0;
+  page.on('websocket', () => { wsOpened += 1; });
+  await page.route('**/api/speak', (route) => route.fulfill({
+    status: 200,
+    contentType: 'audio/wav',
+    body: Buffer.from('not-a-valid-wav-payload'),
+  }));
+  await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
+  await page.waitForTimeout(500);
+  expect(wsOpened).toBe(0);
+  await expect(page.getByRole('button', { name: '结束语音', exact: true })).toHaveCount(0);
+  await page.unroute('**/api/speak');
+  expect(errors).toEqual([]);
+});
+
+test('J11 F3: spoken right answer then Yes advances through real readingKit with zero mistakes recorded', async ({ page }) => {
+  const errors = consoleErrors(page);
+  await injectMic(page);
+  await page.setViewportSize({ width: 820, height: 1180 });
+  const before = (await (await page.request.get('/api/attempts?subject=english&result=wrong&size=100')).json()).total as number;
+  await page.goto('/read');
+  await page.getByLabel('想看哪一题？').fill('第2题');
+  await pickPhoto(page, 'sheet-7.png');
+  await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
+  // Rotated start: Q2 ("Which one is a pet?") is first, Q1 ("Draw a line...") is next in rotated order!
+  await expect(page.locator('.question-card .original')).toHaveText('Which one is a pet?');
+  await page.getByRole('button', { name: '语音追问', exact: true }).click();
+  await expect(page.getByText('我在听，你说吧。')).toBeVisible();
+
+  // Turn 1 (check.wav -> picks reading-yes-advance): child says "cat" -> praise, invites next
+  await sayLine(page, 'check.wav');
+  await expect(page.getByText('Great job, "cat" is right!', { exact: false })).toBeVisible();
+  // Turn 2 (thirteen.wav): child says "Yes." -> advances to Q1 in rotated order and reads it aloud
+  await sayLine(page, 'thirteen.wav');
+  await expect(page.locator('.question-card .original')).toHaveText('Draw a line from each word to what it means.');
+  await page.getByRole('button', { name: '结束语音', exact: true }).click();
+
+  // Verify ZERO new mistakes recorded in SQLite attempts after "cat" -> "Yes."
+  const after = (await (await page.request.get('/api/attempts?subject=english&result=wrong&size=100')).json()).total as number;
+  expect(after).toBe(before);
   expect(errors).toEqual([]);
 });
 
