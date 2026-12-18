@@ -1,0 +1,48 @@
+import { expect, it } from 'vitest';
+import { assessReadingAnswer, buildEnglishFillSpec, judgeReading } from './reading-check';
+
+const fill = (sentence: string, answer: string) => {
+  const answerSpec = buildEnglishFillSpec({ subject: 'english', kind: 'fill', options: [], sentence, answer });
+  return { sentence, answer: answerSpec.kind === 'english-fill' ? answerSpec.answer : '', options: [], answerSpec };
+};
+const permutations = (items: string[]): string[][] => items.length === 0 ? [[]]
+  : items.flatMap((x, i) => permutations(items.filter((_, j) => j !== i)).map(rest => [x, ...rest]));
+
+it('accepts exactly the complete quoted set across generated permutations and restarts', () => {
+  for (const [speaker, foods] of [['Ben', ['fish', 'rice', 'beans']], ['Alice', ['corn', 'toast', 'ham', 'soup']]] as const) {
+    const key = foods.slice(0, -1).join(', ') + ' and ' + foods.at(-1);
+    const sentence = `${speaker} says, "I like ${key}." What does ${speaker} like?`;
+    const q = fill(sentence, key);
+    for (const ordered of permutations([...foods])) {
+      const object = ordered.slice(0, -1).join(' ') + ' and ' + ordered.at(-1);
+      for (const text of [object, '我觉得是 ' + object.toUpperCase(), speaker + ' likes ' + object]) {
+        expect(assessReadingAnswer(q, text), text).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+      }
+      for (const text of [ordered.slice(1).join(' '), object + ' cake', object + ' ' + ordered[0], 'not ' + object, 'Tim likes ' + object]) {
+        expect(assessReadingAnswer(q, text), text).not.toMatchObject({ kind: 'verdict' });
+      }
+    }
+    for (const wrong of [sentence.replace(speaker, 'Tim'), sentence.replace('I like', 'I dislike')]) {
+      expect(fill(wrong, key).answerSpec).toEqual({ kind: 'unresolved' });
+    }
+  }
+});
+
+it('uses a count blank and a contextual adjective without turning other possibilities into misses', () => {
+  const q = fill('How many toes do you have? I have ten ____.', 'toes');
+  for (const phrase of ['TOES', 'I have ten toes.', '我说 I have ten toes']) {
+    expect(assessReadingAnswer(q, phrase)).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+  }
+  for (const phrase of ['toe', 'I have ten toe', 'I have five toes', 'no toes', 'How many toes do you have?']) {
+    expect(assessReadingAnswer(q, phrase)).not.toMatchObject({ kind: 'verdict' });
+  }
+  const kind = fill('Is Jim mean? No, he is not. He is ____. He shares his books with me.', 'kind');
+  expect(assessReadingAnswer(kind, 'thoughtful')).toMatchObject({ kind: 'retry' });
+  expect(judgeReading(kind, 'kind')).toMatchObject({ right: true });
+});
+
+it('binds the object to the named recipient and giver', () => {
+  const passage = 'Anna is in the park. She falls down. Her arm hurts. Mom puts a plaster on it. What does Mom put on Anna’s arm?';
+  expect(assessReadingAnswer(fill(passage, 'plaster'), 'A plaster')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
+  for (const part of ['Anna', 'Mom', 'arm']) expect(fill(passage.replace(part, 'Other'), 'plaster').answerSpec).toEqual({ kind: 'unresolved' });
+});

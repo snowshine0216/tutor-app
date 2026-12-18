@@ -1,17 +1,18 @@
 // D68 (拍照读题): her answer to a question read from a photo, and whether it is right. Pure. Code decides, never a model:
 // options match the printed key, maths follows the calculator, and constrained English fill-ins validate against printed evidence.
+import { contextualReply, matchesList, type ListEvidence } from './reading-context';
 import { optionIndex, optionText } from './choice';
 import { isHelpQuestion } from './help';
 import { auxiliaryReplies, passageGrounding, shortPredicate } from './reading-fill-evidence';
 import { answerKeyMatch, norm, normCmp, rightAnswer } from './verify';
 import type { Check, Subject } from './types';
 
-type EnglishFillMode = 'missing-letters' | 'dialogue' | 'word' | 'phrase';
+type EnglishFillMode = 'context' | 'missing-letters' | 'dialogue' | 'word' | 'phrase';
 
 export type ReadingAnswerSpec =
   | { kind: 'calc'; answer: string; check: Extract<Check, { kind: 'arith' | 'compare' }> }
   | { kind: 'choice'; answer: string; options: readonly string[] }
-  | { kind: 'english-fill'; answer: string; accepted: readonly string[]; mode: EnglishFillMode; pattern?: string; evidence?: string }
+  | { kind: 'english-fill'; answer: string; accepted: readonly string[]; mode: EnglishFillMode; list?: ListEvidence; pattern?: string; evidence?: string }
   | { kind: 'unresolved' };
 
 export type KeyedReading = {
@@ -25,6 +26,7 @@ export type KeyedReading = {
 export type ReadingVerdict = { answer: string; right: boolean; correct: string };
 type ReadingAnswerAssessment =
   | { kind: 'none' }
+  | { kind: 'retry'; prompt: string }
   | { kind: 'confirm'; candidate: string; reason: 'ambiguous' | 'negated' | 'uncertain' }
   | { kind: 'verdict'; verdict: ReadingVerdict };
 
@@ -208,13 +210,14 @@ type BuildEnglishFillInput = {
 export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswerSpec => {
   if (input.subject !== 'english' || input.kind !== 'fill' || input.options.length > 0) return { kind: 'unresolved' };
   const answer = input.answer.trim();
-  if (!answer || answer.length > 120 || CJK.test(answer) || !/[a-zA-Z]/.test(answer)) return { kind: 'unresolved' };
+  if (answer.length > 120 || CJK.test(answer) || (answer && !/[a-zA-Z]/.test(answer))) return { kind: 'unresolved' };
   const extra = (input.accepted ?? []).map((x) => x.trim()).filter((x) => x && !CJK.test(x) && /[a-zA-Z]/.test(x));
   const evidence = (input.evidence ?? '').trim();
 
   // 1. Missing-letter spelling fill (attached like sou___ / t__gue, or spaced like s o u ____ / o r a n _ e / s a l _ _)
   // Allow at most one context blank in a follow-up clue sentence ("Have some more ____, please.").
   const { masks, remainder } = extractMasks(input.sentence);
+  if (!answer && masks.length) return { kind: 'unresolved' };
   if (masks.length > 1) return { kind: 'unresolved' };
   if (masks.length === 1 && masks[0]) {
     if (standaloneBlanks(remainder) > 1) return { kind: 'unresolved' };
@@ -263,6 +266,10 @@ export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswe
   // 3. Reject open personal/subjective prompts ("What is your name? My name is ___.") when not grounded in a printed passage.
   const hasThirdPersonPassage = /\b(?!(?:What|Where|When|Who|Which|Why|How|This|That|These|Those|There|Here|My|Your|His|Her|Our|Their|She|He|It|They|We)\b)[A-Z][a-z]{1,}\s+(?:likes?|has|is|washes|eats|plays|lives)\b/.test(input.sentence);
   if (OPEN_PERSONAL.test(input.sentence) && !hasThirdPersonPassage) return { kind: 'unresolved' };
+
+  const context = contextualReply(input.sentence, answer);
+  if (context) return { kind: 'english-fill', mode: 'context', answer: answer || context.accepted[0]!, ...context };
+  if (!answer) return { kind: 'unresolved' };
 
   // 4. Dialogue / auxiliary short answer / polite reply
   const isDialogue = /\?/.test(input.sentence) || /(?:^|\s)[A-Z][a-z]{0,12}\s*[:：]/.test(input.sentence) || /(?:Yes|No),\s*(?:I|you|he|she|it|we|they)\s+_{2,}/i.test(input.sentence);
@@ -378,6 +385,7 @@ const isQuestionEcho = (q: KeyedReading, said: string, accepted: readonly string
 };
 
 const matchAcceptedIn = (spec: Extract<ReadingAnswerSpec, { kind: 'english-fill' }>, said: string): string | null => {
+  if (spec.list) return matchesList(spec.list, said) ? spec.answer : null;
   const allowPair = spec.mode === 'missing-letters';
   const collapsed = collapseSpacedLetters(said, allowPair);
   const { core: rawCore } = stripFraming(said);
@@ -453,6 +461,12 @@ const extractWrongFillCandidate = (
 /** Her answer in what she said: the one option she names, a lone number/sign for maths, or a validated English fill-in;
  *  null when there is none, she is asking for help, or the utterance is negated / competing guesses. */
 export const answerIn = (q: KeyedReading, said: string): string | null => {
+  if (q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'context') {
+    const text = answerAfterPrompt(q, said);
+    const { accepted } = q.answerSpec;
+    if (isGeneralHelp(text) || isHelpQuestion(text) || isNegatedGuess(text, accepted) || isQuestionEcho(q, text, accepted)) return null;
+    return matchAcceptedIn(q.answerSpec, text);
+  }
   if (q.options.length) {
     const k = optionIndex(said, q.options);
     if (k >= 0) return q.options[k] ?? null;
@@ -491,6 +505,10 @@ export const judgeReading = (q: KeyedReading, answer: string): ReadingVerdict | 
   }
   if (q.answerSpec?.kind === 'english-fill') {
     const spec = q.answerSpec;
+    if (spec.mode === 'context') {
+      const hit = answerIn(q, answer);
+      return hit ? { answer: hit, right: true, correct: spec.answer } : null;
+    }
     if (isNegatedGuess(answer, spec.accepted) || hasCompetingGuesses(answer, spec.accepted)) {
       return { answer: answer.trim(), right: false, correct: spec.answer };
     }
@@ -510,15 +528,31 @@ export const judgeReading = (q: KeyedReading, answer: string): ReadingVerdict | 
   return { answer: answer.trim(), right: answerKeyMatch(answer, correct), correct };
 };
 
+// A separate Chinese prompt from the adult followed by a complete English answer.
+export const answerAfterPrompt = (q: KeyedReading, said: string): string => {
+  const text = said.trim();
+  const tail = text.match(/^[^a-z]*回答是什么[?？]\s*([a-z -]+[。.!]?)$/i)?.[1];
+  if (tail && q.answerSpec?.kind === 'english-fill' && !isGeneralHelp(text)
+    && q.answerSpec.accepted.some(value => norm(value) === norm(tail))) return tail;
+  return text;
+};
+
 /** Unified assessment used across voice, text and mistake recording: confirms ambiguous/negated/uncertain answers before recording a miss. */
 export const assessReadingAnswer = (q: KeyedReading, said: string): ReadingAnswerAssessment => {
-  const trimmed = said.trim();
+  const trimmed = answerAfterPrompt(q, said);
   if (!trimmed) return { kind: 'none' };
   if (q.options.length && optionIndex(trimmed, q.options) >= 0) {
     const v = judgeReading(q, trimmed);
     return v ? { kind: 'verdict', verdict: v } : { kind: 'none' };
   }
   if (isGeneralHelp(trimmed) || isHelpQuestion(trimmed)) return { kind: 'none' };
+  if (q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'context') {
+    const spec = q.answerSpec;
+    if (isNegatedGuess(trimmed, spec.accepted) || isQuestionEcho(q, trimmed, spec.accepted)) return { kind: 'none' };
+    const verdict = judgeReading(q, trimmed);
+    if (verdict) return { kind: 'verdict', verdict };
+    return { kind: 'retry', prompt: spec.list ? 'Can you tell me all the items together?' : 'Can you check the clues and try again?' };
+  }
   const accepted = q.answerSpec?.kind === 'english-fill' ? q.answerSpec.accepted : q.options;
   if (hasCompetingGuesses(trimmed, accepted)) return { kind: 'confirm', candidate: trimmed, reason: 'ambiguous' };
   if (isNegatedGuess(trimmed, accepted)) return { kind: 'confirm', candidate: trimmed, reason: 'negated' };
