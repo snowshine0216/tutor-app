@@ -1,0 +1,81 @@
+task: T104
+since: c4ad805bcb0977e55b380869c9bda7196b97efc7
+acs:
+  - id: F1
+    text: Complete two-word dialogue answers are checked across text, voice and tools while keys stay private.
+    kind: unit
+    evidence:
+      - "test: backend/src/brain/reading.test.ts :: judges the complete two-word reply through text, voice and answer tools while keeping keys private"
+      - "test: shared/src/reading-fill-evidence.test.ts :: keeps the complete two-word dialogue answer distinct from a single auxiliary blank"
+  - id: F2
+    text: Contradictory, partial, negated and unsupported relation keys cannot produce false verdicts or stored mistakes; supported controls remain valid.
+    kind: unit
+    evidence:
+      - "test: shared/src/reading-fill-evidence.test.ts :: validates dialogue subject, auxiliary agreement and printed polarity"
+      - "test: shared/src/reading-fill-evidence.test.ts :: never accepts incomplete sets"
+      - "test: shared/src/reading-fill-evidence.test.ts :: binds a passage key to the asked person"
+      - "test: shared/src/reading-fill-evidence.test.ts :: F2 rejects negated passage evidence"
+      - "test: shared/src/reading-fill-evidence.test.ts :: F2 requires the complete coordinated predicate"
+      - "test: shared/src/reading-fill-evidence.test.ts :: F2 never drops a coordinated action"
+      - "test: shared/src/reading-fill-evidence.test.ts :: F2 preserves required predicate particles"
+      - "test: backend/src/brain/reading.test.ts :: discards contradictory dialogue and passage keys before text, voice, tools or storage can mark a false miss"
+  - id: F3F4
+    text: Current prompt owns polite confirmations, reread and help retries; navigation preserves saved attempts and audio starts once.
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/tools/reading-actions.test.ts :: bounds praise, help and reread sequences by the latest pending action"
+      - "test: backend/src/voice/tools/reading-actions.test.ts :: consumes help retry Yes before a genuine Yes answer"
+      - "test: backend/src/routes/reading-actions.test.ts :: F3 route:"
+      - "test: backend/src/routes/reading-actions.test.ts :: F4 route:"
+  - id: F5F6F7
+    text: Photo replacement and playback cancellation recover controls and never activate the microphone on failed playback.
+    kind: ui
+    evidence:
+      - "journey: J11 :: video"
+  - id: F8
+    text: Final, single and rotated correct completions use server-owned prose with no provider call; intermediate teaching remains interactive.
+    kind: unit
+    evidence:
+      - "test: backend/src/brain/reading-completion.test.ts :: rejects next and comprehension invitations on final, rotated and single items"
+      - "test: backend/src/brain/reading-completion.test.ts :: completes without a provider call and retains provider-backed intermediate teaching checks"
+  - id: F9
+    text: Pronunciation and meaning are distinct, help precedes grading and vocabulary saving remains opt-in.
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/tools/reading.test.ts :: F9: routes pronunciation"
+  - id: UI
+    text: Real desktop and phone flows preserve focus, actual audio starts, full attempt records, first-answer history and vocabulary actions.
+    kind: ui
+    evidence:
+      - "journey: J11 :: 2 polite-next-once-1280"
+      - "journey: J11 :: 2 polite-next-once-390"
+      - "journey: J11 :: 1 repeat-before-answer-390"
+      - "journey: J11 :: 2 repeat-after-answer-1280"
+      - "journey: J11 :: 2 yes-retries-current-1280"
+      - "journey: J11 :: 2 yes-retries-current-390"
+      - "journey: J11 :: 9 dashboard-390"
+      - "journey: J11 :: 6 notebook"
+  - id: SCORER
+    text: Independently specified transitions reject missing, duplicate, reversed and extra moves.
+    kind: unit
+    evidence:
+      - "test: qa/src/evals/reading.test.ts :: F-QA requires each independently expected move"
+      - "test: qa/src/evals/reading-repair.test.ts :: F1-F4 replay observes two-word answers"
+  - id: REPLAY
+    text: All five scripted reading groups and existing offline grading, practice and worksheet suites execute with their recorded limitations visible.
+    kind: eval
+    evidence:
+      - "eval: @run/reading.json"
+      - "eval: @run/grading.json"
+      - "eval: @run/practice.json"
+      - "eval: @run/worksheets.json"
+  - id: REVIEW
+    text: Fresh independent review verifies criterion coverage and the exact candidate without representing an unsigned review as a signed grade.
+    kind: review
+    evidence:
+      - "review: qa/runs/photo-reading-publication/REVIEW.md"
+  - id: H1
+    text: Owner authorizes publication of the scoped repair and its verification changes; device, live-provider and deployment readiness remain unproven.
+    kind: human
+    evidence:
+      - 'parent: 2026-12-18 owner instructed "ship pr and merge to main" after the repair and independent-review report, then explicitly instructed "fix 1" to register the task and bind evidence. This records publication authorization, not physical-device, paid-provider or signed-grade evidence.'

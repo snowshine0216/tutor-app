@@ -119,10 +119,33 @@ export const traceImageUrl = (name: string) => `/api/trace/image/${name}`;
 export const replayTrace = (id: number) => post<{ reply: string; model: string }>(`/api/trace/${id}/replay`, {});
 export const clearTraces = () => call<{ calls: number; photos: number }>('/api/trace', { method: 'DELETE' });
 
-export const speakAudio = async (text: string): Promise<Blob> => {
-  const res = await fetch('/api/speak', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
-  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({})));
-  return res.blob();
+const timedSignal = (ms: number, outer?: AbortSignal): { signal: AbortSignal; clear: () => void } => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new DOMException('timeout', 'TimeoutError')), ms);
+  const onAbort = () => controller.abort(outer?.reason);
+  if (outer) {
+    if (outer.aborted) controller.abort(outer.reason);
+    else outer.addEventListener('abort', onAbort, { once: true });
+  }
+  return {
+    signal: controller.signal,
+    clear: () => {
+      clearTimeout(timer);
+      outer?.removeEventListener('abort', onAbort);
+    },
+  };
+};
+
+export const speakAudio = async (text: string, signal?: AbortSignal): Promise<Blob> => {
+  const { signal: bound, clear } = timedSignal(15_000, signal);
+  try {
+    const res = await fetch('/api/speak', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text }), signal: bound,
+    });
+    if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({})));
+    return await res.blob();
+  } finally { clear(); }
 };
 
 export type Topic = Entry & { stats: { total: number; wrong: number; recent: { id: string; question: string; day: string }[] } };
@@ -132,9 +155,17 @@ export const setKnowledgeLink = (attemptId: string, knowledgeId: number, linked:
   post('/api/knowledge/link', { attemptId, knowledgeId, linked });
 export const saveKnowledge = (entry: Knowledge, suggested = false) => post<Entry>('/api/knowledge', { ...entry, suggested });
 export type ReadingMistake = { saved: true; updated: boolean; failCount: number; n: number; question: string };
-export const readPhoto = (photo: import('./photo').Photo, focus: string) =>
-  post<Lesson>('/api/read', { image: photo.base64, mime: photo.mime, focus });
-export const askReading = (id: string, question: string, n?: number) => post<{ reply: string; mistake?: ReadingMistake }>('/api/read/ask', { id, question, n }); // n: the question on screen (D69)
+export const readPhoto = async (photo: import('./photo').Photo, focus: string, signal?: AbortSignal) => {
+  const { signal: bound, clear } = timedSignal(45_000, signal);
+  try {
+    return await call<Lesson>('/api/read', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ image: photo.base64, mime: photo.mime, focus }), signal: bound,
+    });
+  } finally { clear(); }
+};
+export const askReading = (id: string, question: string, n?: number, order?: readonly number[]) =>
+  post<{ reply: string; mistake?: ReadingMistake }>('/api/read/ask', { id, question, n, ...(order && order.length > 1 ? { order } : {}) }); // n: the question on screen (D69)
 
 export type SavedPrompt = { id: string; name: string; prompt: string; subject: SheetSubject | ''; updated: number };
 export const getSavedPrompts = () => call<{ prompts: SavedPrompt[] }>('/api/prompts');

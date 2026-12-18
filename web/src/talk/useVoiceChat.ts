@@ -20,7 +20,7 @@ type Io = {
 const heard = (type: string): LastHeard => ({ type, at: Date.now() });
 const HIDDEN_GRACE_MS = 2 * 60_000;
 type Hooks = {
-  reading?: string; question?: number; auto?: boolean;
+  reading?: string; question?: number; auto?: boolean; order?: readonly number[];
   onPlaying: (on: boolean) => void; onConnecting: (on: boolean) => void;
   onNextQuestion?: (n: number) => void;
   onMistakeSaved?: (m: ReadingMistake) => void;
@@ -28,6 +28,14 @@ type Hooks = {
 
 const micError = (e: unknown) =>
   (e as Error)?.name === 'NotAllowedError' ? '需要允许使用麦克风哦（浏览器地址栏可以打开）。' : `麦克风打不开：${(e as Error)?.message ?? e}`;
+
+// Safari AudioSession routing: set play-and-record while mic is active, restore playback when chat stops.
+const setAudioSession = (type: 'play-and-record' | 'playback') => {
+  try {
+    const session = (navigator as unknown as { audioSession?: { type?: string } }).audioSession;
+    if (session && typeof session === 'object') session.type = type;
+  } catch { /* unsupported browser */ }
+};
 
 export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
   const [activity, setActivity] = useState<Activity>('listening');
@@ -51,6 +59,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     io.current = null;
     if (!cur) return;
     cur.mic?.stop(); cur.player.flush(); cur.socket?.close(); void cur.ctx.close();
+    setAudioSession('playback');
     hooksRef.current.onPlaying(false); hooksRef.current.onConnecting(false); meterRef.current(0);
     setActivity('listening'); setPhase('idle'); setMutedState(false); setNotice(''); toolDispatch({ type: 'ended' });
   }, []);
@@ -94,7 +103,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
         setError((prev) => prev || (cur.ready ? '语音连接已断开，请检查网络后重新开始。' : '连不上喵老师，请检查网络后重试。')); // never silently back to idle
         stop();
       },
-    }, hooksRef.current.reading, hooksRef.current.question, hooksRef.current.auto); // a reconnect opens at the question on screen now
+    }, hooksRef.current.reading, hooksRef.current.question, hooksRef.current.auto, hooksRef.current.order); // a reconnect opens at the question on screen now
     cur.socket = socket;
   }, [onMessage, stop]);
 
@@ -119,6 +128,7 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
   const start = useCallback(() => {
     if (io.current) return;
     setError('');
+    setAudioSession('play-and-record');
     setPhase('connecting'); hooksRef.current.onConnecting(true);
     const ctx = new AudioContext(); // created inside the tap, so iPad Safari lets it play
     void ctx.resume();
@@ -147,13 +157,23 @@ export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
     io.current?.socket?.send({ type: 'sheet', reply });
   }, []);
   // D70: the voice tutor reads this line (下一题 while the chat is live), so the page's speech never talks over it.
-  const say = useCallback((text: string) => { setActivity('thinking'); io.current?.socket?.send({ type: 'say', text }); }, []);
+  // Send focus synchronously before say so the subsequent React focus echo matches server focus and never cancels the say deadline.
+  const say = useCallback((text: string, nextFocus?: number) => {
+    setActivity('thinking');
+    if (nextFocus !== undefined) io.current?.socket?.send({ type: 'focus', n: nextFocus });
+    io.current?.socket?.send({ type: 'say', text });
+  }, []);
   const interrupt = useCallback(() => { io.current?.player.flush(); io.current?.socket?.send({ type: 'interrupt' }); }, []);
 
   useEffect(() => {
     if (phase !== 'live' || !hooks.reading || !hooks.question) return;
     io.current?.socket?.send({ type: 'focus', n: hooks.question });
   }, [phase, hooks.reading, hooks.question]);
+
+  useEffect(() => {
+    if (phase !== 'live' || !hooks.reading || hooks.auto === undefined) return;
+    io.current?.socket?.send({ type: 'auto', enabled: hooks.auto });
+  }, [phase, hooks.reading, hooks.auto]);
 
   useEffect(() => {
     if (phase !== 'connecting') return;

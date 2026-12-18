@@ -11,6 +11,8 @@ describe('voice connection helpers', () => {
     expect(voicePath('r 1')).toBe('?reading=r%201');
     expect(voicePath('r1', 2)).toBe('?reading=r1&q=2');
     expect(voicePath('r1', 2, true)).toBe('?reading=r1&q=2&auto=1');
+    expect(voicePath('r1', 2, true, [2, 3, 1])).toBe('?reading=r1&q=2&auto=1&order=2,3,1');
+    expect(voicePath('r1', 2, true, [1, 2, 3])).toBe('?reading=r1&q=2&auto=1');
   });
   it('parses relay JSON, null for junk', () => {
     expect(parseRelay('{"type":"ready","sessionId":"s"}')).toEqual({ type: 'ready', sessionId: 's' });

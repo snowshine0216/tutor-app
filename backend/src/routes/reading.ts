@@ -10,7 +10,12 @@ const photo = z.object({
   image: z.string().min(1), mime: z.enum(['image/jpeg', 'image/png']).default('image/jpeg'),
   focus: z.string().trim().max(100).default(''),
 });
-const followup = z.object({ id: z.string(), question: z.string().trim().min(1).max(300), n: z.number().int().positive().optional() }); // n: the question on screen (D69)
+const followup = z.object({
+  id: z.string(),
+  question: z.string().trim().min(1).max(300),
+  n: z.number().int().positive().optional(),
+  order: z.array(z.number().int().positive()).max(15).optional(),
+}); // n: the question on screen (D69)
 
 export const readingRoutes = (app: FastifyInstance, deps: AppDeps) => {
   // Separate tabs and children never share a "last photo". Keep only text in the active window.
@@ -34,12 +39,12 @@ export const readingRoutes = (app: FastifyInstance, deps: AppDeps) => {
   });
   app.post('/api/read/ask', async (req, reply) => {
     try {
-      const { id, question, n } = followup.parse(req.body);
+      const { id, question, n, order } = followup.parse(req.body);
       const context = conversations.get(id);
       if (!context) return reply.code(404).send({ code: 'expired' });
       const mistake = recordReading(deps.db, context.lesson, n, question, false, new Date(), context.recorded);
       const knowledge = teachingContext(deps.db, context.lesson.subject, questionAt(context.lesson, n).sentence + question);
-      const result = await askLesson(brainDeps(deps, 'grading'), context, question, knowledge, n);
+      const result = await askLesson(brainDeps(deps, 'grading'), context, question, knowledge, n, order);
       conversations.set(id, { ...context, turns: [...context.turns.slice(-5), { n: questionAt(context.lesson, n).n, question, ...result }] });
       return { ...result, ...(mistake ? { mistake } : {}) };
     } catch (e) { return unavailable(reply, e); }

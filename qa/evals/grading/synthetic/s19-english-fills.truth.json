@@ -1,0 +1,44 @@
+{
+  "case": "s19-english-fills",
+  "subject": "english",
+  "image": "s19-english-fills.png",
+  "title": "English Reading & Fill-in Practice",
+  "tags": [
+    "fill-in",
+    "blank"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "question": "A: Can I have some water, please? B: ___",
+      "answer": "",
+      "mark": "blank"
+    },
+    {
+      "n": 2,
+      "question": "A: Do you like apples? B: Yes, I ___.",
+      "answer": "",
+      "mark": "blank"
+    },
+    {
+      "n": 3,
+      "question": "Write the missing letter. s o u ____ . Have some more ____, please.",
+      "answer": "",
+      "mark": "blank"
+    },
+    {
+      "n": 4,
+      "question": "Amy likes oranges very much. What fruit does Amy like? ___",
+      "answer": "",
+      "mark": "blank"
+    },
+    {
+      "n": 5,
+      "question": "Lucy washes her hands before dinner. What does Lucy do before dinner? ___",
+      "answer": "",
+      "mark": "blank"
+    }
+  ],
+  "note": "Blank reading look-alike for constrained English fill-ins (polite reply, auxiliary, spaced letters with context clue, passage word, word meaning)"
+}

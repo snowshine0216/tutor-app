@@ -1,24 +1,20 @@
 import { useRef, useState } from 'react';
-import type { Turn } from '@tutor/shared';
+import { extractMeaningWord, extractPronounceWord, type Turn } from '@tutor/shared';
 import { askReading, ApiError, type ReadingMistake } from '../api';
 import type { useVoiceChat } from '../talk/useVoiceChat';
 import { VoiceBar } from './VoiceBar';
 import { useTutor } from '../tutor';
 import { Remember } from './Remember';
 import { ReadButton } from './ReadButton';
-import { readAloud } from '../voice/playback';
-
-const wordIn = (text: string) => text.match(/([a-zA-Z][a-zA-Z'-]{1,48})\s*(?:是?什么意|的意思|怎么读|怎么念)/)?.[1]
-  ?? text.match(/what does ([a-z'-]+) mean/i)?.[1];
 
 const SaveWord = ({ text }: { text: string }) => {
-  const word = wordIn(text);
+  const word = extractMeaningWord(text) ?? extractPronounceWord(text);
   return word ? <Remember entry={{ subject: 'english', topic: word, note: '', state: 'unknown' }} /> : null;
 };
 
 // D70: the voice chat belongs to ReadAlong, so 下一题 can hand the next question to the voice tutor.
-export const FollowUp = ({ id, n, chat, onMistake }: {
-  id: string; n?: number; chat: ReturnType<typeof useVoiceChat>; onMistake?: (m: ReadingMistake) => void;
+export const FollowUp = ({ id, n, order, chat, onMistake, savedMistake }: {
+  id: string; n?: number; order?: readonly number[]; chat: ReturnType<typeof useVoiceChat>; onMistake?: (m: ReadingMistake) => void; savedMistake?: ReadingMistake | null;
 }) => {
   const tutor = useTutor();
   const [question, type] = useState('');
@@ -31,7 +27,7 @@ export const FollowUp = ({ id, n, chat, onMistake }: {
     submitting.current = true;
     wait(true); fail('');
     try {
-      const { reply, mistake } = await askReading(id, question, n);
+      const { reply, mistake } = await askReading(id, question, n, order);
       if (mistake) onMistake?.(mistake);
       append(h => [...h.slice(-5), { question, reply }]);
       type('');
@@ -40,7 +36,7 @@ export const FollowUp = ({ id, n, chat, onMistake }: {
     } finally { submitting.current = false; wait(false); }
   };
   const start = () => {
-    readAloud('', 'zh', 'browser', () => {}, () => {});
+    tutor.stopSpeech();
     chat.start();
   };
   const talking = chat.phase !== 'idle';
@@ -56,6 +52,11 @@ export const FollowUp = ({ id, n, chat, onMistake }: {
       {chat.captions.lines.map((l, i) => <div key={i}><b>{l.who === 'child' ? '我' : tutor.tutorName}</b>　{l.text}
         {l.who === 'child' && !l.open && <SaveWord key={l.text} text={l.text} />}</div>)}
     </div>
+    {savedMistake && <p className="ok" role="status">
+      {savedMistake.updated
+        ? `已同步到错题本（累计错第 ${savedMistake.failCount} 次）`
+        : `已自动记入错题本（第 ${savedMistake.failCount} 次）`}
+    </p>}
     {!talking ? <form className="row" onSubmit={e => { e.preventDefault(); void ask(); }}>
       <input value={question} disabled={busy} maxLength={300} aria-label="继续提问" placeholder="还有哪里不明白？" onChange={e => type(e.target.value)} />
       <button className="btn" aria-busy={busy} disabled={busy || !question.trim()}>{busy && <span className="spinner" aria-hidden="true" />}{busy ? '正在处理，请稍等…' : '提问'}</button>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askLesson, parseLesson, publicLesson, readPrompt, verdictRule } from './reading';
+import { askLesson, parseLesson, publicLesson, readPrompt, verdictRule, type KeyedLesson } from './reading';
 import { fakeProvider } from './fake';
 
 const q = (n: number, more: object = {}) => ({
@@ -99,11 +99,12 @@ describe('readPrompt (D66)', () => {
     expect(p).toContain('"第 2 题"');
     expect(p).not.toContain('未指定则读最清楚的第一道完整题');
   });
-  it('D71: asks for each sub-question on its own with its paper label and a kind; a key only for choose', () => {
+  it('D71 revised: asks for each sub-question on its own with its paper label, kind, constrained English fill evidence and empty keys for ambiguous/Chinese fills', () => {
     const p = readPrompt('', '');
     expect(p).toMatch(/小题[^\n]*单独[^\n]*label[^\n]*2\(1\)/);
     expect(p).toMatch(/kind[^\n]*choose[^\n]*match[^\n]*fill[^\n]*many/);
-    expect(p).toMatch(/answer[^\n]*choose[^\n]*选项[^\n]*其它[^\n]*空/);
+    expect(p).toMatch(/answer[^\n]*choose[^\n]*选项/);
+    expect(p).toMatch(/accepted[^\n]*evidence/);
     expect(p).toContain('"label":"1"');
     expect(p).toContain('最多15道');
   });
@@ -177,4 +178,140 @@ it('R79 translates English math without a hint before an explicit method request
   expect(next.reply).toContain('划掉');
   expect(next.reply).not.toMatch(/数一数|还剩|6/);
   expect(provider.calls).toHaveLength(0);
+});
+
+describe('constrained English fill-in parsing and public stripping', () => {
+  it('keeps validated keys for Q5/Q13/Q14/Q15/Q17 English fills and strips answerSpec from publicLesson', () => {
+    const l = parseLesson(JSON.stringify({
+      subject: 'english',
+      points: [],
+      questions: [
+        { label: '5', kind: 'fill', sentence: 'A: Can I have some water, please? B: ___', options: [], meaning: '请给我点水', prompt: '你怎么礼貌回答？', answer: 'Sure, here you are.', accepted: ['Here you are.'] },
+        { label: '14', kind: 'fill', sentence: 'A: Do you like apples? B: Yes, I ___.', options: [], meaning: '你喜欢苹果吗？', prompt: '横线上填什么？', answer: 'do' },
+        { label: '15', kind: 'fill', sentence: 'Look and complete: sou___', options: [], meaning: '补全单词 soup', prompt: '少了哪个字母？', answer: 'p', accepted: ['soup'], evidence: 'soup' },
+        { label: '17', kind: 'fill', sentence: 'Amy likes oranges. What fruit does Amy like? ___', options: [], meaning: 'Amy 喜欢什么水果？', prompt: '填哪个水果？', answer: 'orange', evidence: 'Amy likes oranges' },
+        { label: '18', kind: 'fill', sentence: 'I like ___.', options: [], meaning: '开放造句', prompt: '你喜欢什么？', answer: 'apples' },
+        { label: '19', kind: 'fill', sentence: 'My name is ___ and I am ___ years old.', options: [], meaning: '两空填空', prompt: '填什么？', answer: 'Tom' },
+      ],
+    }));
+    expect(l.questions.map((x) => [x.label, x.answer, x.answerSpec?.kind])).toEqual([
+      ['5', 'Sure, here you are.', 'english-fill'],
+      ['14', 'do', 'english-fill'],
+      ['15', 'p', 'english-fill'],
+      ['17', 'orange', 'english-fill'],
+      ['18', '', 'unresolved'],
+      ['19', '', 'unresolved'],
+    ]);
+    const pub = JSON.stringify(publicLesson({ id: 'fill-test', ...l }));
+    expect(pub).not.toContain('answerSpec');
+    expect(pub).not.toContain('Sure, here you are');
+    expect(pub).not.toContain('"evidence"');
+    expect(pub).not.toContain('"accepted"');
+  });
+
+  it('checks English fill-in answers in askLesson without leaking speculative marks on ambiguous/negated speech', async () => {
+    const l = { id: 'f1', ...parseLesson(JSON.stringify({
+      subject: 'english',
+      points: [],
+      questions: [
+        { label: '15', kind: 'fill', sentence: 'Look and complete: sou___', options: [], meaning: '补全单词', prompt: '少了哪个字母？', answer: 'p', accepted: ['soup'], evidence: 'soup' },
+      ],
+    })) };
+    const ask = async (question: string) => {
+      const provider = fakeProvider(['{"reply":"Got it! Do you want to check?"}']);
+      const result = await askLesson({ provider, effort: 'off', now: () => new Date(), record: () => undefined }, { lesson: l, turns: [] }, question, '', 1);
+      return { reply: result.reply, prompt: provider.calls[0]?.prompt ?? '' };
+    };
+    expect((await ask('P 对吗？')).reply).toContain('is right!');
+    expect((await ask('S O U P')).reply).toContain('is right!');
+    expect((await ask('b 对吗？')).prompt).toContain('"right":false');
+    const neg = (await ask('not p')).prompt;
+    expect(neg).not.toContain('代码已经核对');
+    expect(neg).toMatch(/先确认/);
+  });
+
+  it('F8: accepts a final completion statement without a question mark on the last question (including rotated order) and ends single-question math without inviting a next question', async () => {
+    const two = { id: 'two', ...parseLesson(JSON.stringify({
+      subject: 'english',
+      questions: [
+        q(1, { answer: 'grandfather' }),
+        q(2, { sentence: 'Which one is a pet?', options: ['cat', 'apple'], answer: 'cat' }),
+      ],
+    })) };
+    const provider = fakeProvider(['{"reply":"Great job! You finished all the questions!"}']);
+    const deps = { provider, effort: 'off' as const, now: () => new Date(), record: () => undefined };
+    const res = await askLesson(deps, { lesson: two, turns: [] }, 'cat', '', 2);
+    expect(res.reply).toBe('Great job, "cat" is right! You finished all the questions!');
+    expect(provider.calls).toHaveLength(0);
+
+    // Rotated order [2, 1]: Q1 is last, so it also accepts a final statement without '?'
+    const rotProvider = fakeProvider(['{"reply":"Well done! All finished!"}']);
+    const rotRes = await askLesson({ ...deps, provider: rotProvider }, { lesson: two, turns: [] }, 'grandfather', '', 1, [2, 1]);
+    expect(rotRes.reply).toBe('Great job, "grandfather" is right! You finished all the questions!');
+    expect(rotProvider.calls).toHaveLength(0);
+
+    // Single-question math right answer must NOT invite another question
+    const singleMath = { id: 'm1', ...parseLesson(JSON.stringify({
+      subject: 'math',
+      questions: [{ sentence: '8 + 5 = ___', options: [], meaning: '八加五', prompt: '等于几？', answer: '13', check: { kind: 'arith', expr: '8+5' } }],
+    })) };
+    const mathRes = await askLesson(deps, { lesson: singleMath, turns: [] }, '13', '', 1);
+    expect(mathRes.reply).toContain('答对');
+    expect(mathRes.reply).not.toMatch(/下一题/);
+  });
+});
+
+describe('F1/F2 validated answer evidence across entry points', () => {
+  const page = (sentence: string, answer: string, accepted: string[] = []): KeyedLesson => ({ id: 'evidence-test', ...parseLesson(JSON.stringify({
+    subject: 'english', questions: [
+      { sentence, answer, accepted, kind: 'fill', meaning: '练习', prompt: '试试？', options: [] },
+      { sentence: 'Which is a pet?', answer: 'cat', kind: 'choose', meaning: '动物', prompt: '哪一个？', options: ['cat', 'apple'] },
+    ],
+  })) });
+
+  it('judges the complete two-word reply through text, voice and answer tools while keeping keys private', async () => {
+    const { readingKit } = await import('../voice/tools/reading');
+    const lesson = page('Do you like dumplings? Yes, ____', 'I do', ['Yes, I do.']);
+    expect(lesson.questions[0].answerSpec?.kind).toBe('english-fill');
+    for (const said of ['I do', 'Yes, I do.']) {
+      const provider = fakeProvider(['{"reply":"Correct! Shall we do the next one?"}']);
+      await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, '', 1);
+      expect(provider.calls[0].prompt).toContain('"right":true');
+      expect(readingKit(lesson).resolveTurn(said, 1, '')).toMatchObject({ kind: 'reply', speak: expect.stringMatching(/right|correct|good|great/i) });
+      const [checked] = await readingKit(lesson).run([{ name: 'check_answer', callId: 'two-word', args: { n: 1, answer: said } }]);
+      expect(checked.output).toMatchObject({ checked: true, right: true });
+    }
+    expect(JSON.stringify(publicLesson(lesson))).not.toMatch(/answerSpec|accepted|I do/);
+  });
+
+  it('discards contradictory dialogue and passage keys before text, voice, tools or storage can mark a false miss', async () => {
+    const { readingKit } = await import('../voice/tools/reading');
+    const { recordReading } = await import('../memory/reading');
+    const { listAttempts } = await import('../memory/attempts');
+    const { openDb } = await import('../store/db');
+    const db = openDb(':memory:');
+    try {
+      for (const [sentence, key, said] of [
+        ['Do you like apples? Yes, I ____.', 'does', 'Do'],
+        ['Mia likes oranges. Leo likes apples. What fruit does Mia like? ____', 'apple', 'Orange'],
+        ['Mia likes apples, not oranges. What fruit does Mia like? ____', 'oranges', 'apples'],
+        ['Lucy puts on her coat. What does Lucy do? ____', 'puts', 'put on her coat'],
+        ['Lucy washes her hands before dinner and brushes her teeth after dinner. What does Lucy do after dinner? ____', 'She washes her hands.', 'brush her teeth'],
+        ['Lucy washes her hands and brushes her teeth. What does Lucy do? ____', 'She washes her hands.', 'wash her hands'],
+      ]) {
+        const lesson = page(sentence, key);
+        expect(lesson.questions[0].answer).toBe('');
+        const provider = fakeProvider(['{"reply":"Let us read that part together. What do you see?"}']);
+        await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, '', 1);
+        expect(provider.calls[0].prompt).not.toContain('代码已经核对');
+        const kit = readingKit(lesson, { onAnswer: (n, answer) => { recordReading(db, lesson, n, answer, true); } });
+        const reply = kit.resolveTurn(said, 1, '');
+        if (reply.kind === 'reply') expect(reply.speak).not.toMatch(/Not quite|Great job|right answer/);
+        const [checked] = await kit.run([{ name: 'check_answer', callId: 'bad-key', args: { n: 1, answer: said } }]);
+        expect(checked.output).toMatchObject({ checked: false });
+        recordReading(db, lesson, 1, said, true);
+      }
+      expect(listAttempts(db)).toEqual([]);
+    } finally { db.close(); }
+  });
 });

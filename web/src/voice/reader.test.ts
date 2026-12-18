@@ -88,3 +88,51 @@ describe('makeReader states (D33: loading → playing → idle, for the listen b
     expect(a.states).toEqual(['loading', 'playing', 'idle']);
   });
 });
+
+describe('makeReader cancellation, abort signal and completion outcome', () => {
+  it('aborts in-flight fetchAudio on replacement/stop and reports completed vs cancelled vs error outcomes distinctly', async () => {
+    const signals: AbortSignal[] = [];
+    const outcomes: string[] = [];
+    let endPlay = () => {};
+    const d: ReaderDeps = {
+      fetchAudio: (text, signal) => new Promise((res, rej) => {
+        if (signal) signals.push(signal);
+        if (text === 'slow') {
+          signal?.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError')));
+          return;
+        }
+        setTimeout(() => res(new Blob([text])), 0);
+      }),
+      play: (_b, onEnd) => { endPlay = onEnd; return { stop: () => onEnd() }; },
+      browser: (_t, _l, onStart, onEnd) => { onStart(); return { stop: () => onEnd() }; },
+    };
+    const read = makeReader(d);
+    read('slow', 'en', 'doubao', () => undefined, () => undefined, () => undefined, (o) => outcomes.push(`slow:${o}`));
+    expect(signals).toHaveLength(1);
+    expect(signals[0].aborted).toBe(false);
+
+    // Replacing with a new line aborts slow's fetch and emits cancelled (never completed!)
+    read('fresh', 'en', 'doubao', () => undefined, () => undefined, () => undefined, (o) => outcomes.push(`fresh:${o}`));
+    expect(signals[0].aborted).toBe(true);
+    expect(outcomes).toEqual(['slow:cancelled']);
+
+    await tick(); await tick();
+    endPlay();
+    expect(outcomes).toEqual(['slow:cancelled', 'fresh:completed']);
+  });
+
+  it('F7: failed audio playback or speech synthesis reports error, never completed', async () => {
+    const outcomes: string[] = [];
+    const d: ReaderDeps = {
+      fetchAudio: async () => new Blob(['not-a-wav']),
+      play: (_b, _onEnd, onError) => { setTimeout(() => onError?.(), 0); return { stop: () => undefined }; },
+      browser: (_t, _l, onStart, _onEnd, onError) => { onStart(); setTimeout(() => onError?.(), 0); return { stop: () => undefined }; },
+    };
+    const read = makeReader(d);
+    read('bad wav', 'en', 'doubao', () => undefined, () => undefined, () => undefined, (o) => outcomes.push(`wav:${o}`));
+    await new Promise((r) => setTimeout(r, 15));
+    read('bad tts', 'en', 'browser', () => undefined, () => undefined, () => undefined, (o) => outcomes.push(`tts:${o}`));
+    await new Promise((r) => setTimeout(r, 15));
+    expect(outcomes).toEqual(['wav:error', 'tts:error']);
+  });
+});

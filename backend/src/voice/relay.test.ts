@@ -1,6 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { parseClientMessage, startRelay } from './relay';
 import { fakeVoice, FAKE_USAGE } from './fake-provider';
+import { parseLesson } from '../brain/reading';
+import { readingKit } from './tools/reading';
 import type { UsageRow } from '../usage/ledger';
 import { summarize } from '../memory/summary';
 import type { AttemptInput } from '@tutor/shared';
@@ -336,4 +338,184 @@ it('auto-advances to the next question on Yes after Shall we do the next one and
   expect(b.json).toContainEqual({ type: 'show', view: 'nextQuestion', n: 2 });
   expect(f.said).toContain('Question two. My aunt lives in Canada.');
   await r.onClose();
+});
+
+describe('photo-reading relay turn control, focus echo, interim recognition, and live auto toggle', () => {
+  it('delivers server-verified verdict once even when the voice model emits a wrong unsolicited hint or duplicate check_answer', async () => {
+    const f = fakeVoice({ silent: true });
+    const b = browser();
+    let toolRuns = 0;
+    const r = await startRelay({
+      socket: b.socket, provider: f.provider, settings, record: () => {}, now: () => new Date(),
+      initialFocus: 1,
+      kit: {
+        specs: [{ name: 'check_answer', description: 'check', parameters: {} }],
+        run: async (calls) => { toolRuns += 1; return calls.map((c) => ({ callId: c.callId, output: { right: true } })); },
+        directAnswer: (text) => (text === 'P 对吗' ? 'Great job, "p" is right! Shall we do the next one?' : undefined),
+      },
+    });
+    f.emit().userText?.('P 对吗', true);
+    // Unsolicited wrong model hint & duplicate late tool call must be discarded!
+    f.emit().botText?.('Look at sou___ again. What letter is missing?', true);
+    f.emit().toolCalls?.([{ callId: 'dup1', name: 'check_answer', args: { n: 1, answer: 'p' } }]);
+    await sleep(10);
+    expect(b.json.filter((m) => m.type === 'botText').map((m) => m.text)).toEqual([
+      'Great job, "p" is right! Shall we do the next one?',
+    ]);
+    expect(toolRuns).toBe(0);
+    await r.onClose();
+  });
+
+  it('ignores interim Yes, advances once on final Yes, keeps focus echo from cancelling new audio, and acknowledges live auto toggle', async () => {
+    const f = fakeVoice({ silent: true });
+    const b = browser();
+    let autoState = false;
+    const focused: number[] = [];
+    const r = await startRelay({
+      socket: b.socket, provider: f.provider, settings, record: () => {}, now: () => new Date(),
+      initialFocus: 1,
+      focus: (n) => focused.push(n),
+      kit: {
+        specs: [], run: async () => [],
+        setAutoNext: (on) => { autoState = on; },
+        autoAdvance: (text, focus, lastBot) => (focus === 1 && /next one|understand/i.test(lastBot ?? '') && /^yes$/i.test(text)
+          ? { nextN: 2, speak: 'Question 2. Look and complete: sou___' }
+          : undefined),
+      },
+    });
+    // Live auto toggle acknowledged without reconnecting
+    r.onText(JSON.stringify({ type: 'auto', enabled: true }));
+    expect(autoState).toBe(true);
+    expect(b.json).toContainEqual({ type: 'autoAck', enabled: true });
+
+    // Interim "Yes" does NOT advance
+    f.emit().botText?.('Great job! Shall we do the next one?', true);
+    f.emit().userText?.('Yes', false);
+    expect(b.json.some((m) => m.type === 'show' && m.view === 'nextQuestion')).toBe(false);
+
+    // Final "Yes" advances once and starts reading Question 2
+    f.emit().userText?.('Yes', true);
+    expect(b.json.filter((m) => m.type === 'show' && m.view === 'nextQuestion')).toHaveLength(1);
+    const cancelsBeforeEcho = f.raw.filter((x) => (x as { type?: string }).type === 'response.cancel').length;
+
+    // Focus echo for the already-active question 2 must NOT cancel the new audio
+    r.onText(JSON.stringify({ type: 'focus', n: 2 }));
+    const cancelsAfterEcho = f.raw.filter((x) => (x as { type?: string }).type === 'response.cancel').length;
+    expect(cancelsAfterEcho).toBe(cancelsBeforeEcho);
+    expect(focused).toEqual([2]);
+    await r.onClose();
+  });
+
+  it('F6: discards stale audio leaked from a cancelled reply after a controlled turn and preserves silent-reply recovery until audioStarted', async () => {
+    const f = fakeVoice({ silent: true });
+    const b = browser();
+    const r = await startRelay({
+      socket: b.socket, provider: f.provider, settings, record: () => {}, now: () => new Date(),
+      initialFocus: 1,
+      kit: {
+        specs: [], run: async () => [],
+        resolveTurn: (text) => (text === 'P 对吗' ? { kind: 'reply', speak: 'Great job, "p" is right!' } : { kind: 'continue' }),
+      },
+    });
+    f.emit().userText?.('P 对吗', true);
+    // Late audio and audioDone leaked from the cancelled provider reply BEFORE audioStarted of the new reply
+    f.emit().audio?.(Buffer.alloc(480, 9));
+    f.emit().audioDone?.();
+    expect(b.bin).toHaveLength(0);
+    expect(b.json.filter((m) => m.type === 'audioDone')).toHaveLength(0);
+    // If the new reply remains silent after late cancelled audio is dropped, silent-reply recovery still fires
+    vi.useFakeTimers();
+    try {
+      f.emit().userText?.('P 对吗', true);
+      f.emit().audio?.(Buffer.alloc(480, 9));
+      expect(b.bin).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(8100);
+      expect(b.json).toContainEqual(expect.objectContaining({ type: 'warning', code: 'response_timeout' }));
+    } finally {
+      vi.useRealTimers();
+    }
+    // Only after audioStarted for the new reply does audio and audioDone reach the browser
+    f.emit().audioStarted?.();
+    f.emit().audio?.(Buffer.alloc(480, 5));
+    f.emit().audioDone?.();
+    expect(b.bin).toHaveLength(1);
+    expect(b.bin[0][0]).toBe(5);
+    expect(b.json.filter((m) => m.type === 'audioDone')).toHaveLength(1);
+    await r.onClose();
+  });
+
+  it('drives the real readingKit through startRelay across Yes, No, partial speech, manual focus, and spaced spelling with single audio starts', async () => {
+    const f = fakeVoice({ silent: true });
+    const b = browser();
+    const lesson = { id: 'real-kit', ...parseLesson(JSON.stringify({
+      subject: 'english',
+      questions: [
+        { label: '1', kind: 'fill', sentence: 'Mia likes oranges. What fruit does Mia like? ____', options: [], meaning: '喜欢什么水果？', prompt: '填什么？', answer: 'orange' },
+        { label: '2', kind: 'fill', sentence: 'Write the missing letter. s o u ____ . Have some more ____, please.', options: [], meaning: '补全单词 soup', prompt: '缺哪个字母？', answer: 'p' },
+      ],
+    })) };
+    let focus = 1;
+    const answers: Array<[number, string]> = [];
+    const helps: Array<[number, string]> = [];
+    const r = await startRelay({
+      socket: b.socket, provider: f.provider, settings, record: () => {}, now: () => new Date(),
+      initialFocus: focus,
+      focus: (n) => { focus = n; },
+      kit: readingKit(lesson, {
+        autoNext: false,
+        focus: () => focus,
+        onAnswer: (n, a) => answers.push([n, a]),
+        onHelp: (n, t) => helps.push([n, t]),
+      }),
+    });
+    // Partial speech does not trigger grading or navigation
+    f.emit().userText?.('Orange', false);
+    expect(f.said).toEqual([]);
+    // Final Orange -> single praise reply
+    f.emit().userText?.('Orange', true);
+    expect(f.said).toHaveLength(1);
+    expect(f.said[0]).toMatch(/Great job.*orange/i);
+    // Partial Yes does not advance
+    f.emit().userText?.('Yes', false);
+    expect(focus).toBe(1);
+    // Final Yes -> advances once to Q2 and speaks Q2 once; focus echo does not cancel
+    f.emit().userText?.('Yes.', true);
+    expect(focus).toBe(2);
+    expect(b.json.filter((m) => m.type === 'show' && m.view === 'nextQuestion')).toHaveLength(1);
+    expect(f.said).toHaveLength(2);
+    expect(f.said[1]).toContain('Question two');
+    r.onText(JSON.stringify({ type: 'focus', n: 2 }));
+    // Answer Q2 with P 对吗 -> single final praise without next-question prompt
+    f.emit().userText?.('P 对吗？', true);
+    expect(f.said).toHaveLength(3);
+    expect(f.said[2]).toMatch(/Great job/i);
+    expect(f.said[2]).not.toMatch(/next one/i);
+    // Only the two actual answers reached onAnswer (zero Yes/navigation rows)
+    expect(answers).toEqual([[1, 'orange'], [2, 'p']]);
+    expect(helps).toEqual([]);
+    await r.onClose();
+  });
+
+  it('F6: focus-before-say keeps the silent-reply deadline armed across the subsequent focus echo', async () => {
+    vi.useFakeTimers();
+    const f = fakeVoice({ silent: true });
+    const b = browser();
+    const r = await startRelay({
+      socket: b.socket, provider: f.provider, settings, record: () => {}, now: () => new Date(),
+      initialFocus: 1,
+    });
+    try {
+      r.onText(JSON.stringify({ type: 'focus', n: 2 }));
+      r.onText(JSON.stringify({ type: 'say', text: 'Question 2.' }));
+      r.onText(JSON.stringify({ type: 'focus', n: 2 })); // React effect echo
+      // D6: Late Q1 audio arriving before Q2 audioStarted must be discarded and NOT cancel Q2's 8s deadline
+      f.emit().audio?.(Buffer.alloc(480, 7));
+      expect(b.bin).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(8100);
+      expect(b.json).toContainEqual(expect.objectContaining({ type: 'warning', code: 'response_timeout' }));
+    } finally {
+      vi.useRealTimers();
+      await r.onClose();
+    }
+  });
 });

@@ -91,4 +91,9 @@ describe('personaFor (voice instructions from Settings)', () => {
     expect(r).not.toContain('record_attempt');
     expect(r).toContain('每轮最多连续说两句短句');
   });
+  it('in 拍照读题, skips Do you understand when teaching is complete and explains requested English words in context first', () => {
+    const r = personaFor({ tutorName: '喵老师', childName: '小雨', reading: '{"lesson":{}}' });
+    expect(r).toMatch(/答对|讲完[^\n]*不要[^\n]*Do you understand/);
+    expect(r).toMatch(/单词[^\n]*什么意思[^\n]*先[^\n]*解释/);
+  });
 });

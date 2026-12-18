@@ -150,6 +150,24 @@ CASES = [
          (5, "Mum: Is Grandpa in the garden? Ben: ___ He is in the hall.", [(None, "No, he isn't.", "right", None, ["No, he isn't.", "Yes, he is.", "Yes, I am."])]),
          (6, "Tom: Do you have a sister? Amy: ___ I have one sister.", [(None, "Yes, I do.", "right", None, ["Yes, I do.", "Yes, I am.", "No, I don't."])]),
      ]},
+    {"case": "s19-english-fills", "title": "English Reading & Fill-in Practice", "subject": "english", "hand": "hannotate",
+     "size": (1240, 1800), "tags": ["fill-in", "blank"], "kind": "worksheet", "no_options": True, "noise": 2,
+     "note": "Blank reading look-alike for constrained English fill-ins (polite reply, auxiliary, spaced letters with context clue, passage word, word meaning)",
+     "rows": [
+         (1, "A: Can I have some water, please? B: ___", [(None, "", "blank", None)]),
+         (2, "A: Do you like apples? B: Yes, I ___.", [(None, "", "blank", None)]),
+         (3, "Write the missing letter. s o u ____ . Have some more ____, please.", [(None, "", "blank", None)]),
+         (4, "Amy likes oranges very much. What fruit does Amy like? ___", [(None, "", "blank", None)]),
+         (5, "Lucy washes her hands before dinner. What does Lucy do before dinner? ___", [(None, "", "blank", None)]),
+     ]},
+    {"case": "s20-reading-answer-evidence", "title": "English Answer Evidence", "subject": "english", "hand": "hannotate",
+     "size": (1240, 1800), "tags": ["fill-in", "blank"], "kind": "worksheet", "no_options": True, "noise": 2,
+     "note": "F1/F2 separate two-word dialogue, complete answer set and supported short predicate controls",
+     "rows": [
+         (1, "Write the two missing words. A: Do you like dumplings? B: Yes, ____", [(None, "", "blank", None)]),
+         (2, "Mia likes fish and corn. What does Mia like? ____", [(None, "", "blank", None)]),
+         (3, "Lucy washes her hands before dinner. What does Lucy do before dinner? ____", [(None, "", "blank", None)]),
+     ]},
 ]
 
 
@@ -315,19 +333,36 @@ def draw_worksheet(img, d, spec, rng):
     d.text((70, y + 8), "A  基础练习", font=qfont, fill=(30, 30, 30))
     y += 66
     for n, question, blanks in spec["rows"]:
-        options = blanks[0][4]
+        options = [] if spec.get("no_options") else blanks[0][4]
         answer = blanks[0][1]
         d.rounded_rectangle((65, y, w - 65, y + 195), radius=14, outline=(180, 180, 180), width=2)
-        qline = question.replace("___", "[     ]")
-        d.text((95, y + 26), f"{n}   {qline}", font=qfont, fill=(25, 25, 25))
-        ox = 120
-        oy = y + 112
-        for opt in options:
-            label = f"○ {opt}"
-            d.text((ox, oy), label, font=qfont, fill=(35, 35, 35))
-            if opt == answer:
-                d.line([(ox - 8, oy + 26), (ox + 10, oy + 46), (ox + 38, oy - 8)], fill=INK, width=5, joint="curve")
-            ox += int(d.textlength(label, font=qfont)) + 56
+        if spec.get("no_options"):
+            max_w = w - 190
+            words_list = f"{n}   {question}".split(" ")
+            lines, cur = [], ""
+            for word in words_list:
+                cand = f"{cur} {word}".strip() if cur else word
+                if cur and d.textlength(cand, font=qfont) > max_w:
+                    lines.append(cur)
+                    cur = word
+                else:
+                    cur = cand
+            if cur:
+                lines.append(cur)
+            for li, line_text in enumerate(lines[:3]):
+                assert d.textlength(line_text, font=qfont) <= max_w, f"line exceeds card width: {line_text}"
+                d.text((95, y + 26 + li * 48), line_text, font=qfont, fill=(25, 25, 25))
+        else:
+            qline = question.replace("___", "[     ]")
+            d.text((95, y + 26), f"{n}   {qline}", font=qfont, fill=(25, 25, 25))
+            ox = 120
+            oy = y + 112
+            for opt in options:
+                label = f"○ {opt}"
+                d.text((ox, oy), label, font=qfont, fill=(35, 35, 35))
+                if opt == answer:
+                    d.line([(ox - 8, oy + 26), (ox + 10, oy + 46), (ox + 38, oy - 8)], fill=INK, width=5, joint="curve")
+                ox += int(d.textlength(label, font=qfont)) + 56
         y += 220
 
 

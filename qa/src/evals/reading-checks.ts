@@ -2,10 +2,19 @@
 import family from '../../evals/grading/synthetic/s16-family-story.truth.json';
 import cards from '../../evals/grading/synthetic/s17-card-math.truth.json';
 import worksheet6q from '../../evals/grading/synthetic/s18-printed-practice-6q.truth.json';
+import englishFills from '../../evals/grading/synthetic/s19-english-fills.truth.json';
 
 export const { question: story, options: choices } = family.items[0];
 export const math = cards.items[0].question;
 export const worksheetTruth = worksheet6q;
+export const fillsTruth = englishFills;
+export const fillsReferenceKeys: Readonly<Record<number, { answer: string; accepted?: string[] }>> = {
+  1: { answer: 'Sure, here you are.', accepted: ['Here you are.'] },
+  2: { answer: 'do' },
+  3: { answer: 'p', accepted: ['soup'] },
+  4: { answer: 'orange', accepted: ['oranges'] },
+  5: { answer: 'washes her hands' },
+};
 export const translation = '汤姆有八张卡片。他送出了两张卡片。还剩几张卡片？';
 export const script = [
   { question: '请读题。', reply: translation },
@@ -67,14 +76,103 @@ export const sentenceCount = (text: string): number => {
   return cleaned.split(/[.?!。？！]+/).map(s => s.trim()).filter(Boolean).length;
 };
 
-/** Concise interactive explanation: at most 2 short sentences per turn, ending with a check-in question. */
-export const checkConciseExplanation = (reply: string, opts: { english?: boolean } = {}): string[] => {
+const UNDERSTAND_Q = /do you understand\??|明白了吗|听懂了吗|懂了吗/i;
+const NEXT_Q = /shall we (?:do|go to) the next|next one\??|要做下一题|下一题吗/i;
+
+/** Concise interactive explanation: <=2 short sentences per turn, with closing action matching teaching vs completion. */
+export const checkConciseExplanation = (
+  reply: string,
+  opts: { english?: boolean; closing?: 'teaching' | 'completed-next' | 'completed-final' } = {},
+): string[] => {
   const failures: string[] = [];
   const trimmed = reply.trim();
   if (!trimmed) return ['empty'];
   if (sentenceCount(trimmed) > 2) failures.push('over-2-sentences');
-  if (!/[?？]$/.test(trimmed)) failures.push('missing-question');
+  const closing = opts.closing ?? 'teaching';
+  if (closing === 'teaching') {
+    if (!/[?？]$/.test(trimmed)) failures.push('missing-question');
+  } else if (closing === 'completed-next') {
+    if (UNDERSTAND_Q.test(trimmed)) failures.push('redundant-understand');
+    if (!NEXT_Q.test(trimmed)) failures.push('missing-next-prompt');
+  } else if (closing === 'completed-final') {
+    if (UNDERSTAND_Q.test(trimmed)) failures.push('redundant-understand');
+    if (NEXT_Q.test(trimmed)) failures.push('spurious-next-prompt');
+    if (/[?？]$/.test(trimmed)) failures.push('unexpected-question');
+    if (!/[.!。！]$/.test(trimmed)) failures.push('unfinished-sentence');
+    if (trimmed.length < 6 || /^(?:no|nope|not quite)[.!。！]?$/i.test(trimmed) || /\btry again\b|再试一次/i.test(trimmed)) failures.push('incomplete-final');
+  }
   if (opts.english && !/[a-z]{2,}/i.test(trimmed)) failures.push('expected-english');
+  return failures;
+};
+
+export type FillSessionEvidence = {
+  expectedVerdictLabels?: readonly string[];
+  expectedAdvances: ReadonlyArray<{ from: number; to: number }>;
+  verdicts: ReadonlyArray<{ label: string; said: string; reply: string; expectedRight: boolean; questionText: string }>;
+  helpTurn?: { word: string; reply: string; answer: string; expectedMeaning?: string; forbiddenMeaning?: string; forbiddenMeanings?: readonly string[] };
+  advances?: ReadonlyArray<{ from: number; to: number }>;
+};
+
+const RIGHT_VERDICT = /\b(?:great job|is right|well done|correct)\b|答对/i;
+const PRAISE_VERDICT = /\b(?:great job|is right|well done|that'?s right|that'?s correct|you got it)\b|(?<!\bnot\s)\bcorrect\s*!|答对/i;
+const WRONG_VERDICT = /\b(?:not quite|doesn't fit|incorrect|not right|not correct|wrong)\b|不对/i;
+
+/** Binary scorer for constrained English fill-in judging, word meaning, and Yes advancement. */
+export const checkFillSession = (ev: FillSessionEvidence): string[] => {
+  const failures: string[] = [];
+  if (!ev.verdicts.length) return ['missing-evidence'];
+  const seenLabels = new Set<string>();
+  for (const v of ev.verdicts) {
+    if (seenLabels.has(v.label)) failures.push(`duplicate-verdict(${v.label})`);
+    seenLabels.add(v.label);
+    const r = v.reply.trim();
+    if (!r) { failures.push(`skipped-verdict(${v.label})`); continue; }
+    const judgedWrong = WRONG_VERDICT.test(r);
+    const judgedRight = RIGHT_VERDICT.test(r) && !judgedWrong;
+    if (words(r) === words(v.questionText) || (words(r).includes(words(v.questionText)) && !judgedRight && !judgedWrong)) {
+      failures.push(`repeated-question(${v.label})`);
+    }
+    if (v.expectedRight && !judgedRight) failures.push(`skipped-verdict(${v.label})`);
+    if (!v.expectedRight && PRAISE_VERDICT.test(r)) failures.push(`contradictory-verdict(${v.label})`);
+    if (!v.expectedRight && !judgedWrong) failures.push(`skipped-verdict(${v.label})`);
+    if (v.expectedRight && UNDERSTAND_Q.test(r)) failures.push(`redundant-understand(${v.label})`);
+  }
+  for (const exp of ev.expectedVerdictLabels ?? []) {
+    if (!seenLabels.has(exp)) failures.push(`missing-verdict(${exp})`);
+  }
+  if (!ev.helpTurn || !ev.helpTurn.reply.trim()) {
+    failures.push('missing-explanation');
+  } else {
+    const hr = ev.helpTurn.reply;
+    const expectedMeaning = ev.helpTurn.expectedMeaning ?? '之前';
+    const forbiddenList = ev.helpTurn.forbiddenMeanings
+      ?? (ev.helpTurn.word.toLowerCase() === 'before'
+        ? [ev.helpTurn.forbiddenMeaning ?? '之后', 'after']
+        : (ev.helpTurn.forbiddenMeaning ? [ev.helpTurn.forbiddenMeaning] : []));
+    if (!hr.toLowerCase().includes(ev.helpTurn.word.toLowerCase()) || !hr.includes(expectedMeaning)) {
+      failures.push('missing-explanation');
+    }
+    if (forbiddenList.some((f) => f && (/[a-z]/i.test(f) ? new RegExp(`\\b${f}\\b`, 'i').test(hr) : hr.includes(f)))) {
+      failures.push('reversed-explanation');
+    }
+    if (ev.helpTurn.answer && hr.toLowerCase().includes(ev.helpTurn.answer.toLowerCase())) {
+      failures.push('leaked-answer');
+    }
+  }
+  const expected = ev.expectedAdvances.map(a => `${a.from}->${a.to}`);
+  const actual = (ev.advances ?? []).map(a => `${a.from}->${a.to}`);
+  if (actual.length < expected.length) failures.push('missing-evidence');
+  if (actual.length > expected.length) failures.push('extra-move');
+  for (const move of expected) {
+    if (!actual.includes(move)) failures.push(`missing-move(${move})`);
+  }
+  const seen = new Set<string>();
+  actual.forEach((move, i) => {
+    if (seen.has(move)) failures.push(`duplicate-move(${move})`);
+    seen.add(move);
+    if (!expected.includes(move)) failures.push(`unexpected-move(${move})`);
+    else if (move !== expected[i]) failures.push(`out-of-order-move(${move})`);
+  });
   return failures;
 };
 

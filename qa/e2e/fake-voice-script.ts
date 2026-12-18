@@ -5,6 +5,7 @@
 // answers with a line built from that result. Pure parts: hear, pickScript, toolOutput; scriptedVoice is the I/O edge.
 import type { VoiceEvents, VoiceProvider, VoiceSession } from '../../backend/src/voice/types';
 import { FAKE_USAGE } from '../../backend/src/voice/fake-provider';
+import { READING_ACTION_SCRIPTS } from './fake-reading-actions';
 import { NEW_PHOTO } from '../../backend/src/voice/relay';
 
 export type Seg = { inSpeech: boolean; speechMs: number; quietMs: number };
@@ -100,15 +101,26 @@ export const scriptedVoice = (scripts: readonly Script[] = SCRIPTS): VoiceProvid
     const sheet = photoSheet(opts.instructions);
     // Reading journey: scripted final transcripts without any provider tool call.
     const reading = opts.tools?.some(t => t.name === 'check_answer');
-    const pool: readonly Script[] = reading ? [{ name: 'reading-first-answer', minFirstMs: 0, turns: [
-      { child: 'apple', reply: () => 'Try again. Which one is a pet?' },
-      { child: 'cat', reply: () => 'Cat is a pet. Shall we try another one?' },
-    ] }] : scripts.filter((x) => Boolean(x.afterPhoto) === Boolean(sheet));
+    const pool: readonly Script[] = reading && opts.instructions.includes('Amy likes oranges very much') ? READING_ACTION_SCRIPTS : reading ? [
+      { name: 'reading-first-answer', minFirstMs: 0, turns: [
+        { child: 'apple', reply: () => 'Try again. Which one is a pet?' },
+        { child: 'cat', reply: () => 'Cat is a pet. Shall we try another one?' },
+      ] },
+      { name: 'reading-yes-advance', minFirstMs: 2500, turns: [
+        { child: 'cat', reply: () => 'Great job!' },
+        { child: 'Yes.', reply: () => 'Moving on.' },
+      ] },
+    ] : scripts.filter((x) => Boolean(x.afterPhoto) === Boolean(sheet));
     const live: Live = { seg: SEG0, turn: 0, calls: 0 }; // I/O edge: one conversation's state
-    const speak = (text: string) => setTimeout(() => {
-      on.audioStarted?.();
-      on.audio?.(Buffer.alloc(4800)); on.botText?.(text, true); on.audioDone?.(); on.usage?.(FAKE_USAGE);
-    }, 5);
+    let responseEpoch = 0;
+    const speak = (text: string) => {
+      const epoch = responseEpoch;
+      return setTimeout(() => {
+        if (epoch !== responseEpoch) return;
+        on.audioStarted?.();
+        on.audio?.(Buffer.alloc(4800)); on.botText?.(text, true); on.audioDone?.(); on.usage?.(FAKE_USAGE);
+      }, 5);
+    };
     if (sheet) speak(confirmLine(sheet));
     const onUtterance = (ms: number) => {
       live.script ??= pickScript(pool, ms);
@@ -116,7 +128,9 @@ export const scriptedVoice = (scripts: readonly Script[] = SCRIPTS): VoiceProvid
       const t = live.script?.turns[live.turn];
       live.turn += 1;
       if (!t) { speak('嗯嗯，我在听。'); return; }
+      const epoch = responseEpoch;
       on.userText?.(t.child, true);
+      if (epoch !== responseEpoch) return; // the relay requested controlled speech instead
       if (!t.tool) { speak(t.reply(undefined)); return; }
       live.calls += 1;
       live.waiting = { callId: `fake-call-${live.calls}`, reply: t.reply };
@@ -125,7 +139,7 @@ export const scriptedVoice = (scripts: readonly Script[] = SCRIPTS): VoiceProvid
     return {
       sendAudio: (frame) => { const r = hear(live.seg, frame); live.seg = r.seg; if (r.utteranceMs !== undefined) onUtterance(r.utteranceMs); },
       setMuted: () => undefined,
-      interrupt: () => undefined,
+      interrupt: () => { responseEpoch += 1; live.waiting = undefined; },
       say: speak,
       sendRaw: (ev) => {
         const out = toolOutput(ev, live.waiting?.callId);
@@ -135,7 +149,7 @@ export const scriptedVoice = (scripts: readonly Script[] = SCRIPTS): VoiceProvid
         speak(reply(out));
       },
       sessionId: () => 'fake-voice-session',
-      close: async () => { on.closed?.(); },
+      close: async () => { responseEpoch += 1; on.closed?.(); },
     };
   },
 });

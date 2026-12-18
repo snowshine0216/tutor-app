@@ -21,6 +21,7 @@ import { makeTools, type ToolDeps, type ToolOutput } from './tools/runner';
 
 const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('focus'), n: z.number().int().positive() }),
+  z.object({ type: z.literal('auto'), enabled: z.boolean() }),
   z.object({ type: z.literal('mute') }),
   z.object({ type: z.literal('unmute') }),
   z.object({ type: z.literal('interrupt') }),
@@ -52,9 +53,18 @@ export type RelayDeps = {
   kit?: ToolKit; // D69: a 拍照读题 session's own tools (check_answer), used when there are no Talk tools
 };
 export type ToolKit = {
+  resolveTurn?: (text: string, focus?: number, lastBotText?: string) =>
+    | { kind: 'advance'; nextN: number; speak: string }
+    | { kind: 'reply'; speak: string }
+    | { kind: 'ignore' }
+    | { kind: 'continue' };
   guide?: (text: string, focus?: number) => string | undefined;
   autoAdvance?: (text: string, focus?: number, lastBotText?: string) => { nextN: number; speak: string } | undefined;
   directAnswer?: (text: string, focus?: number) => string | undefined;
+  setAutoNext?: (on: boolean) => void;
+  setFocus?: (n: number) => void;
+  noteBotTurn?: (text: string, focus?: number) => void;
+  noteAudioDone?: () => void;
   specs: readonly ToolSpec[];
   run: (calls: readonly ToolCall[]) => Promise<ToolOutput[]>;
 };
@@ -135,6 +145,16 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     calls.forEach((c) => socket.sendJson({ type: 'tool', name: c.name, callId: c.callId }));
     void runner.run(calls).then((out) => {
       if (!isLiveGeneration(lifecycle, g)) return; // a newer photo replaced this session
+      for (let i = 0; i < calls.length; i += 1) {
+        if (calls[i]?.name === 'next_question') {
+          const res = out[i]?.output as { moved?: boolean; n?: number } | undefined;
+          if (res?.moved && typeof res.n === 'number') {
+            focus = res.n;
+            d.focus?.(res.n);
+            if (d.updateInstructions) session?.updateInstructions?.(d.updateInstructions(res.n));
+          }
+        }
+      }
       session?.sendRaw(toolResults(out));
       socket.sendJson({ type: 'toolDone', names: calls.map((c) => c.name), callIds: calls.map((c) => c.callId) });
     }).catch(() => {
@@ -146,49 +166,68 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     type: 'error', message: '朗读没有声音，请检查连接后再试一次。',
   }));
 
+  const speakControlled = (line: string) => {
+    if (!session) return;
+    const spoken = spokenNumbers(line);
+    session.interrupt();
+    step({ type: 'cancel' });
+    step({ type: 'turn' });
+    lastBotText = spoken;
+    botBuf = '';
+    socket.sendJson({ type: 'botText', text: spoken, done: true });
+    speech.start(() => session?.say(spoken));
+  };
+
+  const applyTurnOutcome = (
+    text: string,
+    outcome: { kind: 'advance'; nextN: number; speak: string } | { kind: 'reply'; speak: string } | { kind: 'ignore' } | { kind: 'continue' },
+  ): boolean => {
+    cancelFallback();
+    heard = text;
+    if (outcome.kind === 'ignore') return true;
+    if (outcome.kind === 'advance' && session) {
+      focus = outcome.nextN;
+      d.focus?.(outcome.nextN);
+      if (d.updateInstructions) session.updateInstructions?.(d.updateInstructions(outcome.nextN));
+      socket.sendJson({ type: 'show', view: 'nextQuestion', n: outcome.nextN });
+      speakControlled(outcome.speak);
+      return true;
+    }
+    if (outcome.kind === 'reply' && session) {
+      speakControlled(outcome.speak);
+      return true;
+    }
+    return false;
+  };
+
   const respond = (text: string) => {
     cancelFallback();
     heard = text;
-    d.onFinal?.(text);
     const activeKit = tools ? undefined : runner;
+    if (activeKit?.resolveTurn) {
+      return applyTurnOutcome(text, activeKit.resolveTurn(text, focus, lastBotText));
+    }
+    d.onFinal?.(text);
     const adv = activeKit?.autoAdvance?.(text, focus, lastBotText);
     if (adv && session) {
       focus = adv.nextN;
       d.focus?.(adv.nextN);
       if (d.updateInstructions) session.updateInstructions?.(d.updateInstructions(adv.nextN));
       socket.sendJson({ type: 'show', view: 'nextQuestion', n: adv.nextN });
-      const line = spokenNumbers(adv.speak);
-      session.interrupt();
-      lastBotText = line;
-      botBuf = '';
-      socket.sendJson({ type: 'botText', text: line, done: true });
-      speech.start(() => session?.say(line));
+      speakControlled(adv.speak);
       return true;
     }
     const line = (tools ?? runner)?.guide?.(text, focus);
     if (line && session) {
       // Cancel the open-ended answer. Direct speech emits audio without a tutor transcript.
-      session.interrupt();
-      lastBotText = line;
-      botBuf = '';
-      socket.sendJson({ type: 'botText', text: line, done: true });
-      speech.start(() => session?.say(line));
+      speakControlled(line);
       return true;
     }
-    // If the child directly said a bare option/answer (e.g. "Yes, I am") and the voice model stays silent, respond automatically.
-    if (activeKit?.directAnswer && session) {
-      const capturedFocus = focus;
-      fallbackTimer = setTimeout(() => {
-        fallbackTimer = undefined;
-        if (lifecycle.closed || !session) return;
-        const reply = activeKit.directAnswer?.(text, capturedFocus);
-        if (!reply) return;
-        const spoken = spokenNumbers(reply);
-        lastBotText = spoken;
-        botBuf = '';
-        socket.sendJson({ type: 'botText', text: spoken, done: true });
-        speech.start(() => session?.say(spoken));
-      }, d.fallbackDelayMs ?? 2500);
+    // Controlled answer judgment runs before free-form replies so an unsolicited hint or omitted tool call never suppresses the verdict.
+    const direct = activeKit?.directAnswer?.(text, focus);
+    if (direct && session) {
+      speakControlled(direct);
+      return true;
     }
     return false;
   };
@@ -211,21 +250,51 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
       },
       userText: (text, final) => {
         if (!live()) return;
+        socket.sendJson({ type: 'userText', text, final });
+        if (final) {
+          const activeKit = tools ? undefined : runner;
+          if (activeKit?.resolveTurn) {
+            const outcome = activeKit.resolveTurn(text, focus, lastBotText);
+            if (outcome.kind === 'ignore') {
+              controlled = true;
+              return;
+            }
+            if (text.trim()) speech.cancel();
+            step({ type: 'turn' });
+            controlled = applyTurnOutcome(text, outcome);
+            return;
+          }
+          if (text.trim()) speech.cancel();
+          step({ type: 'turn' });
+          controlled = respond(text);
+          return;
+        }
         // A stray speechStarted without a transcript can be the cancellation echo.
         if (text.trim()) speech.cancel();
-        socket.sendJson({ type: 'userText', text, final });
-        if (final) { step({ type: 'turn' }); controlled = respond(text); }
       },
       asrFailed: () => json({ type: 'warning', code: 'asr_failed', message: '没有听清你说的话，请靠近麦克风再说一次。' }),
       botText: (text, done) => {
         if (!live() || controlled) return;
         cancelFallback();
-        if (done) { lastBotText = text || botBuf; botBuf = ''; }
+        if (done) {
+          lastBotText = text || botBuf;
+          botBuf = '';
+          if (!tools) runner?.noteBotTurn?.(lastBotText, focus);
+        }
         else { botBuf += text; lastBotText = botBuf; }
         json({ type: 'botText', text, done });
       },
-      speechStarted: () => { if (!live()) return; cancelFallback(); json({ type: 'speechStarted' }); },
-      audioDone: () => json({ type: 'audioDone' }),
+      speechStarted: () => {
+        if (!live()) return;
+        cancelFallback();
+        if (!tools) runner?.noteAudioDone?.();
+        json({ type: 'speechStarted' });
+      },
+      audioDone: () => {
+        if (!live() || lifecycle.awaitingStart) return;
+        if (!tools) runner?.noteAudioDone?.();
+        json({ type: 'audioDone' });
+      },
       toolCalls: (calls) => { if (live() && !controlled) { cancelFallback(); onToolCalls(calls, g); } },
       usage: (u) => d.record(voiceRow(u, { model: d.provider.model, purpose: 'voice', ref: sid(), now: d.now() })), // every session is billed
       error: (message) => json({ type: 'error', message }),
@@ -309,17 +378,31 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     onText: (t) => {
       if (lifecycle.closed) return;
       const m = parseClientMessage(t);
-      if (m && ['interrupt', 'close', 'say', 'focus'].includes(m.type)) { speech.cancel(); cancelFallback(); }
+      if (m?.type === 'auto') {
+        if (!tools) runner?.setAutoNext?.(m.enabled);
+        socket.sendJson({ type: 'autoAck', enabled: m.enabled });
+        return;
+      }
+      if (m?.type === 'focus') {
+        // Ignore a focus echo for the question the server is already on so it never cancels the new question's audio.
+        if (m.n === focus) return;
+        speech.cancel();
+        cancelFallback();
+        session?.interrupt();
+        step({ type: 'cancel' });
+        focus = m.n;
+        lastBotText = '';
+        botBuf = '';
+        d.focus?.(m.n);
+        if (!tools) runner?.setFocus?.(m.n);
+        if (d.updateInstructions) session?.updateInstructions?.(d.updateInstructions(m.n));
+        return;
+      }
+      if (m && ['interrupt', 'close', 'say'].includes(m.type)) { speech.cancel(); cancelFallback(); }
       if (m?.type === 'close') { void close(); return; }
       if (m?.type === 'interrupt') step({ type: 'cancel' });
-      if (m?.type === 'focus') step({ type: 'interrupt' });
       if (m?.type === 'say') step({ type: 'turn' });
-      if (m?.type === 'focus') {
-        focus = m.n;
-        d.focus?.(m.n);
-        if (d.updateInstructions) session?.updateInstructions?.(d.updateInstructions(m.n));
-      }
-      else if (m?.type === 'sheet') void newPhoto(m.reply);
+      if (m?.type === 'sheet') void newPhoto(m.reply);
       else if (m && session) apply(session, m, pending);
     },
     onClose: close,

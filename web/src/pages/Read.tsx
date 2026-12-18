@@ -1,29 +1,56 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Lesson } from '@tutor/shared';
 import { PhotoPick } from '../components/PhotoPick';
 import { useKept } from '../keep';
 import { readPhoto } from '../api';
 import { shrinkPhoto, type Photo } from '../photo';
 import { ReadAlong } from '../reading/ReadAlong';
+import { useTutor } from '../tutor';
 import '../reading/learning.css';
 
+const readErrorText = (error: unknown): string => {
+  if (error instanceof TypeError) return '连不上服务器，请检查网络连接后重试。';
+  if (error instanceof DOMException && error.name === 'TimeoutError') return '识别超时了，请检查网络或重新拍一张清晰的照片再试。';
+  return '照片不够清晰或没有读全题目，请拿稳手机对准题目重新拍一张清晰的，也可以填上题号再试一次。';
+};
+
 export const Read = () => {
+  const tutor = useTutor();
   const [photo, setPhoto] = useKept<Photo | null>('read.photo', null);
   const [lesson, setLesson] = useKept<Lesson | null>('read.lesson', null);
-  const [busy, wait] = useKept('read.busy', false);
+  const [busy, wait] = useState(false);
   const [focus, setFocus] = useKept('read.focus', '');
   const [error, fail] = useState('');
+  const requestId = useRef(0);
+  const controllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => {
+    requestId.current += 1;
+    controllerRef.current?.abort();
+    wait(false);
+  }, []);
+
   const read = async (file?: File) => {
+    const mine = ++requestId.current;
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    // Retire any previous lesson's audio lock, fetch and playback immediately on replacement or retry.
+    tutor.stopSpeech();
     wait(true); fail(''); setLesson(null);
     try {
       const source = file ? await shrinkPhoto(file) : photo;
-      if (!source) return;
+      if (mine !== requestId.current || !source) return;
       setPhoto(source);
-      setLesson(await readPhoto(source, focus));
-    } catch (error) {
-      fail(error instanceof TypeError ? '连不上服务器，请检查网络连接后重试。' : '照片不够清晰或没有读全题目，请拿稳手机对准题目重新拍一张清晰的，也可以填上题号再试一次。');
+      const next = await readPhoto(source, focus, controller.signal);
+      if (mine !== requestId.current) return;
+      setLesson(next);
+    } catch (e) {
+      if (mine !== requestId.current || controller.signal.aborted) return;
+      fail(readErrorText(e));
+    } finally {
+      if (mine === requestId.current) wait(false);
     }
-    finally { wait(false); }
   };
   return <section className="card reading">
     <h2>拍照读题</h2>

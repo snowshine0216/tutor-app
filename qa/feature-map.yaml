@@ -282,14 +282,19 @@ journeys:
     title: Photo reading and 知识库
     result: teaches non-math knowledge boxes first, then goes question by question (each read with its options,
       下一题) without the removed keywords section, highlights 读原文 and 语音追问 with an auto-voice/auto-next toggle
-      and on-page video toggle, shows pending read progress and blocks duplicate requests, auto-adds every
-      reading difficulty/wrong answer (typed, voice even without tool call, and manual `记为待复习题` button)
-      strictly to 错题库 (`/api/attempts`, never `/api/knowledge`) with fail count and date refresh and evident
-      hint banners, translates English math before hints and uses the reading eval for full passages,
-      6-question printed worksheets and <=2-sentence interactive explanations, accepts a typed question, opens
-      voice with the same reading, retries the photo and generates practice from a saved word. Photo text and
-      voice transcripts without a tool call retain the first miss and one repeat count per recognition in the
-      dashboard on desktop and phone.
+      (single-question auto mode reads once without opening the mic) and on-page video toggle, stops active
+      voice chat on manual Read without auto-reopening, retires pending audio locks cleanly on same-tab photo
+      replacement (A→B→A across desktop, tablet, and phone), shows pending read progress and blocks duplicate
+      requests, validates constrained English fill-ins and explains requested words in context, auto-adds
+      every reading difficulty/wrong answer (typed, voice even without tool call, and manual `记为待复习题` button)
+      strictly to 错题库 (`/api/attempts`, never `/api/knowledge`) with fail count, date refresh, and inline save
+      receipts without faking success on failure, translates English math before hints and uses the reading
+      eval for full passages, 6-question printed worksheets, constrained English fills (`s19-english-fills`),
+      and <=2-sentence interactive explanations, accepts a typed question, opens voice with the same reading,
+      retries the photo and generates practice from a saved word. Polite next confirmations, reread requests
+      and help interruptions preserve the active question and mistake rows with one measured playback start
+      per response on desktop and phone. Photo text and voice transcripts without a tool call retain the first
+      miss and one repeat count per recognition in the dashboard on desktop and phone.
     subFeatures:
       - j11-full-passage
       - j11-worksheet-6q
@@ -303,6 +308,9 @@ journeys:
       - j11-meaning
       - j11-follow-up
       - j11-auto-mode
+      - j11-audio-owner
+      - j11-turn-actions
+      - j11-english-fills
       - j11-voice-question
       - j11-notebook
       - j11-teaching-context
@@ -330,6 +338,17 @@ journeys:
       - J11 pending reading shows progress and blocks duplicate taps on desktop and phone
       - J11 English math starts with translation only and photo connection failures are explicit
       - J11 B12 photo and direct voice preserve first misses in the dashboard on desktop and phone
+      - J11 manual Read stops live voice chat without reopening, and single-question auto mode reads once
+        without opening mic
+      - J11 replacing photo A with photo B and back to A while A speech is delayed keeps B controls responsive
+        across desktop, tablet and phone
+      - "J11 F5/F7: leaving mid-upload restores controls on return, and failed WAV playback never opens mic in
+        auto mode"
+      - "J11 F3: spoken right answer then Yes advances through real readingKit with zero mistakes recorded"
+      - J11 save receipt appears beside controls and failed review save never implies success
+      - J11 F3 polite confirmation preserves attempt rows and starts next audio once on desktop and phone
+      - J11 F3 reread before and after answer preserves attempts and starts audio once on desktop and phone
+      - J11 F4 help replaces next invitation and retry keeps current question on desktop and phone
     steps:
       - 1 photo
       - 2 sentence
@@ -342,8 +361,26 @@ journeys:
       - 8 first-answer-390
       - 9 dashboard-1280
       - 9 dashboard-390
+      - 1 answer-orange-1280
+      - 1 answer-orange-390
+      - 2 polite-next-once-1280
+      - 2 polite-next-once-390
+      - 1 repeat-before-answer-1280
+      - 1 repeat-before-answer-390
+      - 2 repeat-after-answer-1280
+      - 2 repeat-after-answer-390
+      - 3 yes-next-one-once-1280
+      - 3 yes-next-one-once-390
+      - 1 help-after-praise-1280
+      - 1 help-after-praise-390
+      - 2 yes-retries-current-1280
+      - 2 yes-retries-current-390
+      - 3 new-completion-can-advance-1280
+      - 3 new-completion-can-advance-390
     acIds:
       - T103.T2
+      - T104.F5F6F7
+      - T104.UI
   - id: J12
     title: Selected mistakes
     result: filters 移多补少 by the requested quantity, updates accuracy after topic linking, saves/applies/deletes

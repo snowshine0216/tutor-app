@@ -1,0 +1,32 @@
+{
+  "case": "s20-reading-answer-evidence",
+  "subject": "english",
+  "image": "s20-reading-answer-evidence.png",
+  "title": "English Answer Evidence",
+  "tags": [
+    "fill-in",
+    "blank"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 1,
+      "question": "Write the two missing words. A: Do you like dumplings? B: Yes, ____",
+      "answer": "",
+      "mark": "blank"
+    },
+    {
+      "n": 2,
+      "question": "Mia likes fish and corn. What does Mia like? ____",
+      "answer": "",
+      "mark": "blank"
+    },
+    {
+      "n": 3,
+      "question": "Lucy washes her hands before dinner. What does Lucy do before dinner? ____",
+      "answer": "",
+      "mark": "blank"
+    }
+  ],
+  "note": "F1/F2 separate two-word dialogue, complete answer set and supported short predicate controls"
+}

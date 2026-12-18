@@ -9,9 +9,14 @@ export type RelayMessage = RelayEvent & {
 export const voiceUrl = (loc: { protocol: string; host: string }) =>
   `${loc.protocol === 'https:' ? 'wss' : 'ws'}://${loc.host}/ws/voice`;
 
-// D70: a 拍照读题 chat names its reading, the question on screen, and auto-next mode when enabled.
-export const voicePath = (reading?: string, q?: number, auto?: boolean) =>
-  (reading ? `?reading=${encodeURIComponent(reading)}${q ? `&q=${q}` : ''}${auto ? '&auto=1' : ''}` : '');
+const isSequential = (order: readonly number[]) => order.every((n, i) => n === i + 1);
+
+// D70: a 拍照读题 chat names its reading, the question on screen, auto-next mode, and any rotated question order.
+export const voicePath = (reading?: string, q?: number, auto?: boolean, order?: readonly number[]) => {
+  if (!reading) return '';
+  const ord = order && order.length > 1 && !isSequential(order) ? `&order=${order.join(',')}` : '';
+  return `?reading=${encodeURIComponent(reading)}${q ? `&q=${q}` : ''}${auto ? '&auto=1' : ''}${ord}`;
+};
 
 export const parseRelay = (text: string): RelayMessage | null => {
   try {
@@ -23,8 +28,8 @@ export const parseRelay = (text: string): RelayMessage | null => {
 export type VoiceSocket = { send: (m: object) => void; sendAudio: (frame: Int16Array) => void; close: () => void };
 export type SocketHandlers = { message: (m: RelayMessage) => void; audio: (pcm: ArrayBuffer) => void; closed: () => void };
 
-export const openVoiceSocket = (h: SocketHandlers, reading?: string, q?: number, auto?: boolean): VoiceSocket => {
-  const ws = new WebSocket(voiceUrl(location) + voicePath(reading, q, auto));
+export const openVoiceSocket = (h: SocketHandlers, reading?: string, q?: number, auto?: boolean, order?: readonly number[]): VoiceSocket => {
+  const ws = new WebSocket(voiceUrl(location) + voicePath(reading, q, auto, order));
   ws.binaryType = 'arraybuffer';
   ws.onmessage = (e) => {
     if (typeof e.data === 'string') { const m = parseRelay(e.data); if (m) h.message(m); }

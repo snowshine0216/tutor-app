@@ -67,6 +67,23 @@ describe('the synthetic grading set', () => {
     expect(sheet.items).toHaveLength(6);
     expect(sheet.items.every((it) => (it.options ?? []).length === 3)).toBe(true);
   });
+
+  it('F1/F2 includes separate two-word dialogue, complete-set and short-predicate photo controls', () => {
+    const sheet = truths().find(t => t.case === 's20-reading-answer-evidence') as Truth;
+    expect(sheet?.items.map(it => it.question)).toEqual([
+      'Write the two missing words. A: Do you like dumplings? B: Yes, ____',
+      'Mia likes fish and corn. What does Mia like? ____',
+      'Lucy washes her hands before dinner. What does Lucy do before dinner? ____',
+    ]);
+  });
+
+  it('includes a 5-question constrained English fill-in worksheet without options (s19 regression look-alike)', () => {
+    const sheet = truths().find((t) => t.case === 's19-english-fills') as Truth;
+    expect(sheet.items).toHaveLength(5);
+    expect(sheet.items.every((it) => !(it.options ?? []).length)).toBe(true);
+    expect(sheet.items.every((it) => it.mark === 'blank' && it.answer === '')).toBe(true);
+    expect(sheet.items[2]?.question).toContain('s o u ____');
+  });
 });
 
 // GitHub's hosted macos-15 runner does not include Apple's on-demand Chinese font assets (/System/Library/AssetsV2/).

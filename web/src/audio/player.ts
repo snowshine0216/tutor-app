@@ -1,5 +1,5 @@
 // Playback edge: 24 kHz int16 chunks from the relay, scheduled back to back; flush() on barge-in.
-import { int16ToFloat, PLAY_RATE } from './pcm';
+import { int16ToFloat, normalizeSpeech, PLAY_RATE } from './pcm';
 import { nextSlot } from './schedule';
 
 export type Player = { play: (pcm: ArrayBuffer) => void; flush: () => void; playing: () => boolean };
@@ -13,7 +13,7 @@ export const makePlayer = (ctx: AudioContext, onPlaying: (on: boolean) => void):
     const samples = new Int16Array(pcm, 0, Math.floor(pcm.byteLength / 2));
     if (!samples.length) return;
     const buf = ctx.createBuffer(1, samples.length, PLAY_RATE);
-    buf.getChannelData(0).set(int16ToFloat(samples));
+    buf.getChannelData(0).set(normalizeSpeech(int16ToFloat(samples)));
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.connect(ctx.destination);
