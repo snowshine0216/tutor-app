@@ -114,6 +114,7 @@ export type FillSessionEvidence = {
 };
 
 const RIGHT_VERDICT = /\b(?:great job|is right|well done|correct)\b|答对/i;
+const PRAISE_VERDICT = /\b(?:great job|is right|well done|that'?s right|that'?s correct|you got it)\b|答对/i;
 const WRONG_VERDICT = /\b(?:not quite|doesn't fit|incorrect|not right|not correct|wrong)\b|不对/i;
 
 /** Binary scorer for constrained English fill-in judging, word meaning, and Yes advancement. */
@@ -132,7 +133,7 @@ export const checkFillSession = (ev: FillSessionEvidence): string[] => {
       failures.push(`repeated-question(${v.label})`);
     }
     if (v.expectedRight && !judgedRight) failures.push(`skipped-verdict(${v.label})`);
-    if (!v.expectedRight && RIGHT_VERDICT.test(r)) failures.push(`contradictory-verdict(${v.label})`);
+    if (!v.expectedRight && PRAISE_VERDICT.test(r)) failures.push(`contradictory-verdict(${v.label})`);
     if (!v.expectedRight && !judgedWrong) failures.push(`skipped-verdict(${v.label})`);
     if (v.expectedRight && UNDERSTAND_Q.test(r)) failures.push(`redundant-understand(${v.label})`);
   }

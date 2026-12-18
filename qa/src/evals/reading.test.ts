@@ -107,6 +107,7 @@ it('scores closing actions accurately and catches skipped verdict, repeated ques
   expect(checkFillSession({ ...ok, verdicts: [] })).toContain('missing-evidence');
   expect(checkFillSession({ ...ok, verdicts: [{ ...ok.verdicts[0], reply: '' }] })).toContain('skipped-verdict(3)');
   expect(checkFillSession({ ...ok, verdicts: [{ ...ok.verdicts[0], reply: 'That is incorrect.' }] })).toContain('skipped-verdict(3)');
+  expect(checkFillSession({ ...ok, verdicts: [{ ...ok.verdicts[0], expectedRight: false, reply: 'That is not correct.' }] })).toEqual([]);
   expect(checkFillSession({ ...ok, verdicts: [{ ...ok.verdicts[0], expectedRight: false, reply: 'Great job! Not quite right.' }] })).toContain('contradictory-verdict(3)');
   expect(checkFillSession({ ...ok, verdicts: [{ ...ok.verdicts[0], reply: 'Write the missing letter. s o u ____ . Have some more ____, please.' }] })).toContain('repeated-question(3)');
   expect(checkFillSession({ ...ok, expectedVerdictLabels: ['3', '4'] })).toContain('missing-verdict(4)');

@@ -1,6 +1,6 @@
 # 拍照读题 · Open items
 
-All deterministic findings **F1–F9** and the review counterexamples from [photo-reading-verification-f26840d.md](docs/qa/photo-reading-verification-f26840d.md) have been repaired on `fix/photo-reading-turns` with failing-first regression coverage bound to `R123`–`R134`.
+All deterministic findings **F1–F9** and the review counterexamples from [photo-reading-verification-f26840d.md](docs/qa/photo-reading-verification-f26840d.md) have been repaired on `fix/photo-reading-turns` with failing-first regression coverage bound to `R123`–`R135`.
 
 ## Remaining UNPROVEN items (require device or owner approval)
 

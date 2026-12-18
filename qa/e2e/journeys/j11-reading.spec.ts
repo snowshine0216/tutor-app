@@ -334,6 +334,7 @@ test('J11 replacing photo A with photo B and back to A while A speech is delayed
 
 test('J11 F5/F7: leaving mid-upload restores controls on return, and failed WAV playback never opens mic in auto mode', async ({ page }) => {
   const errors = consoleErrors(page);
+  await injectMic(page);
   await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto('/read');
 
@@ -359,6 +360,45 @@ test('J11 F5/F7: leaving mid-upload restores controls on return, and failed WAV 
   await expect(page.getByRole('button', { name: '重新识别', exact: true })).toBeEnabled();
   await page.unroute('**/api/read');
 
+  // Gap 4: /api/read timeout/network error shows explicit alert and retry recovers cleanly
+  let timedOutOnce = false;
+  await page.route('**/api/read', async (route) => {
+    if (!timedOutOnce) {
+      timedOutOnce = true;
+      await route.abort('timedout');
+      return;
+    }
+    await route.continue();
+  });
+  await page.getByRole('button', { name: '重新识别', exact: true }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByRole('button', { name: '重新识别', exact: true }).click();
+  await expect(page.getByRole('button', { name: '学会了，看题目', exact: true })).toBeVisible();
+  await page.unroute('**/api/read');
+
+  // Gap 4: replacing photo while voice chat is live closes old socket, ends mic tracks, and loads replacement cleanly
+  await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
+  const liveWsPromise = page.waitForEvent('websocket');
+  await page.getByRole('button', { name: '语音追问', exact: true }).click();
+  const liveWs = await liveWsPromise;
+  let liveWsClosed = false;
+  liveWs.on('close', () => { liveWsClosed = true; });
+  await expect(page.getByRole('button', { name: '结束语音', exact: true })).toBeVisible();
+  await page.route('**/api/read', (route) => route.fulfill({
+    json: {
+      id: 'live-replacement-b',
+      subject: 'english',
+      points: [],
+      questions: [{ n: 1, label: '1', sentence: 'Live replacement photo B: s o u ____', meaning: '补全单词 soup', prompt: '缺哪个字母？', keywords: [], options: [] }],
+    },
+  }));
+  await pickPhoto(page, 'sheet-1.png');
+  await expect.poll(() => liveWsClosed).toBe(true);
+  await expect.poll(() => page.evaluate('Boolean(window.__qaMic?.lastTracks?.length && window.__qaMic.lastTracks.every(t => t.readyState === "ended"))')).toBe(true);
+  await expect(page.locator('.question-card .original')).toHaveText('Live replacement photo B: s o u ____');
+  await expect(page.getByRole('button', { name: '结束语音', exact: true })).toHaveCount(0);
+  await page.unroute('**/api/read');
+
   // F7: multi-question auto mode with HTTP 200 invalid WAV bytes must NOT open voice socket / mic
   await pickPhoto(page, 'sheet-7.png');
   await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
@@ -375,7 +415,7 @@ test('J11 F5/F7: leaving mid-upload restores controls on return, and failed WAV 
   expect(wsOpened).toBe(0);
   await expect(page.getByRole('button', { name: '结束语音', exact: true })).toHaveCount(0);
   await page.unroute('**/api/speak');
-  expect(errors).toEqual([]);
+  expect(errors.filter((e) => !e.includes('net::ERR_TIMED_OUT'))).toEqual([]);
 });
 
 test('J11 F3: spoken right answer then Yes advances through real readingKit with zero mistakes recorded', async ({ page }) => {
