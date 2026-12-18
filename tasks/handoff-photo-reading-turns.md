@@ -1,10 +1,10 @@
 # Agent handoff · 拍照读题
 
-**18 December 2026 · Changes required before merge.** The [current verification report](../docs/qa/photo-reading-verification-190256f.md) supersedes the original checklist and earlier review for issue status.
+**18 December 2026 · Repairs implemented; closure follows candidate-bound evidence.** The [repair report](../docs/qa/photo-reading-repair-20261218.md) records current work. The [190256f review](../docs/qa/photo-reading-verification-190256f.md) remains the failure specification.
 
 ## Active work
 
-- The next agent owns F3, F4, F1, F2, F8 and the evaluation gaps on `fix/photo-reading-turns`. The reviewed application is `190256f0a27497a0dbb0d1c486826bd909503410`. This handoff changes documentation only. No implementation worker remains active from this review.
+- F3/F4, F1/F2, F8 and evaluation repairs have been integrated on `fix/photo-reading-turns`. Validate the latest matching-SHA full report and final independent review before treating the local work as complete. Original reviewed application: `190256f0a27497a0dbb0d1c486826bd909503410`. No worker writes the integrated checkout.
 - Start from the repository root. Check for application changes since review. Preserve unrelated worktrees and local edits.
 - Use the [plan](plan-photo-reading-turns.md), [reading review](../docs/SPEC-reading-review.md) and [correction ledger](../docs/qa/corrections.md). The [original checklist](todo-photo-reading-turns.md) records earlier implementation claims.
 
@@ -61,8 +61,10 @@ Git commits and cherry-picks are serialized by root. Each worker edits only its 
 
 Stage policy: **quick required** (`check:fast`); **full required** (clean committed `verify`); **deep required** (mutation plus bounded turn-state and variable-answer regressions); **replay required** (all five reading groups and grading replay); **live pending-authority** (paid provider budget, affected physical iPad unavailable); **hosted excluded** from this local repair; **release excluded** (no merge/deploy requested). Fresh read-only review is required at the integrated candidate.
 
-- [ ] Reproduce and repair F3/F4, preserving storage and audio controls.
-- [ ] Reproduce and repair F1/F2, preserving calculator and unresolved-question safeguards.
-- [ ] Reproduce and repair F8 without weakening intermediate teaching.
-- [ ] Independently expected movement evidence, synthetic eval counterexamples and J11 audio/storage assertions.
-- [ ] Bind new regression cases, run full verification and independent review, refresh handoff with evidence and remaining device/live gaps.
+- [x] Reproduce and repair F3/F4, preserving storage and audio controls.
+- [x] Reproduce and repair F1/F2, preserving calculator and unresolved-question safeguards.
+- [x] Reproduce and repair F8 without weakening intermediate teaching.
+- [x] Independently expected movement evidence, synthetic eval counterexamples and J11 audio/storage assertions.
+- New regression cases are bound to R137–R143. Full verification and independent review status are read from the exact-candidate artifacts specified in HANDOFF.md; device/live gaps remain explicit.
+
+Final-completion decision: a checked correct final answer uses server-owned completion prose and makes zero provider calls. This closes the invitation class structurally and satisfies the at-most-one-call efficiency requirement. Intermediate teaching remains provider-backed.

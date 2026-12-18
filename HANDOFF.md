@@ -1,21 +1,17 @@
-# 拍照读题 · Open issues
+# 拍照读题 · Repair handoff
 
-**Changes required before merge** · `fix/photo-reading-turns` · reviewed application `190256f`
+Known F1–F4, F8 and evaluation findings have implemented repairs on `fix/photo-reading-turns`. The prior session stopped before making changes; this continuation reproduced the failures and added regression/evaluation coverage. See [repair evidence and review history](docs/qa/photo-reading-repair-20261218.md).
 
-Start with [the offline reproduction](docs/qa/photo-reading-verification-190256f.md#offline-reproduction), then follow the [repair order and test commands](tasks/handoff-photo-reading-turns.md). The full suite passed but missed the following failures.
+## Verify closure from the committed candidate
 
-| Priority | ID | Remaining problem |
-|---|---|---|
-| P1 | F3 | After Orange, “Yes, please” creates a false mistake and “Yes, next one” stalls. “Repeat please” can also be graded and reveal the answer. |
-| P1 | F4 | After praise and a meaning request, Yes to trying the current question can skip to the next one. |
-| P1 | F1 | “Yes, ____” still drops the two-word key “I do” and gives no verdict for “Yes, I do.” |
-| P1 | F2 | Incomplete answers can receive full credit. Contradictory keys can mark a correct answer wrong without confirmation. |
-| P2 | F8 | A completed final text response can still ask “Do you understand?” or invite another question. |
-| QA | Eval coverage | Duplicate 1 → 2 moves can hide a missing 4 → 5. Add separate checks for every required move, actual audio starts and saved attempts. |
+- `qa/runs/latest` names the latest full run. Its `report.json` must match the candidate SHA, be clean and pass every stage; `corrections.json` must have no gaps.
+- `qa/runs/photo-reading-independent-final/REVIEW.md` records the fresh read-only final review. Missing, failed or stale evidence means work remains.
+- The initial `c1a9ea8` full run failed a stale J11 assertion; independent review also found two residual classes. These failures and the follow-up repairs are retained in the report. Do not treat earlier green unit suites as closure.
 
 ## Still unverified
 
-- On the affected iPad, check Safari talk volume, clipping, audio session restoration, camera/library selection, same-file retry and tab hide/resume.
-- Live vision and realtime voice need an approved budget. Hosted CI, signed grading, merge and deployment remain unverified.
+- Affected iPad Safari: talk volume, clipping, audio-session restoration, camera/library selection, same-file retry and tab hide/resume.
+- Paid live vision and realtime voice require an approved budget. No paid calls were made.
+- Hosted CI, authenticated signed grading, merge and deployment are unproven. No family-server restart occurred.
 
-See the [verification report](docs/qa/photo-reading-verification-190256f.md) for evidence and acceptance criteria.
+The [task handoff](tasks/handoff-photo-reading-turns.md) retains scope, ownership and verification commands. The [190256f report](docs/qa/photo-reading-verification-190256f.md) is the historical failure specification, superseded for repair status by the new evidence report.
