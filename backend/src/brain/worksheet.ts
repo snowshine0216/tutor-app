@@ -3,6 +3,7 @@ import {
   type Tip, type Entry, type PracticeItem, type Subject,
 } from '@tutor/shared';
 import { FriendlyError, type BrainDeps } from './call';
+import { englishSummary } from './worksheet-summary';
 import { makePractice } from './practice';
 import type { Mistake } from './prompts';
 
@@ -36,11 +37,14 @@ export const worksheetIntro = (entries: readonly WorksheetTopic[], options: Work
     }
     return raw;
   };
-  const summary = entries.map(k => {
-    const pitfall = options.usePitfalls && excerpt(k.pitfalls, items, false, en);
-    const tipText = excerpt(tips.get(k.id)?.zh ?? '', items, false, en);
-    return [cleanLabel(k), tipText, pitfall && (en ? 'Watch out: ' : '提醒：') + pitfall].filter(Boolean).join('\n');
-  }).filter(Boolean);
+  const keyPoints = englishSummary(items);
+  const summary = options.includeSummary ? entries.map(k => {
+    const tip = tips.get(k.id)?.zh ?? '';
+    const pitfalls = options.usePitfalls ? k.pitfalls : '';
+    if (en) return keyPoints(k.topic, options.useMethods !== false ? k.note : '', tip, pitfalls);
+    const pitfall = excerpt(pitfalls, items);
+    return [cleanLabel(k), excerpt(tip, items), pitfall && '提醒：' + pitfall].filter(Boolean).join('\n');
+  }).filter(Boolean) : [];
   const hints = entries.map(k => {
     const method = options.useMethods !== false && excerpt(k.note, items, false, en);
     const itemHint = items.find(it => it.knowledgeId === k.id);
