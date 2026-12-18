@@ -21,7 +21,7 @@ export const latestRunDir = (root: string): string => {
 const readJson = <T>(p: string): T | undefined => (p && existsSync(p) ? (JSON.parse(readFileSync(p, 'utf8')) as T) : undefined);
 export const latestReport = (root: string): RunReport | undefined => { const d = latestRunDir(root); return readJson<RunReport>(d && join(d, 'report.json')); };
 
-export const taskVerdict = (root: string, task: string): TaskVerdict | undefined => {
+export const taskVerdict = (root: string, task: string, targetSha?: string): TaskVerdict | undefined => {
   const run = (...args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const git = (...args: string[]) => run(...args).stdout.trim();
   const runDir = latestRunDir(root);
@@ -54,7 +54,7 @@ export const taskVerdict = (root: string, task: string): TaskVerdict | undefined
   const todo = { found: entry !== undefined, kinds: entry ? acceptKinds(entry) : [] };
 
   const verdict = judge({
-    file, headSha: git('rev-parse', 'HEAD'), treeClean: git('status', '--porcelain') === '', report, tests,
+    file, headSha: targetSha ?? git('rev-parse', 'HEAD'), treeClean: git('status', '--porcelain') === '', report, tests,
     taskPaths, taskLines: codeDiffs.flatMap((d) => [...d.added, ...d.removed]), changedSince, read, todo,
   });
   return { file, verdict, report, reportFile, tests, since };
