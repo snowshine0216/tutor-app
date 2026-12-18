@@ -1,5 +1,11 @@
 # Handoff
 
+## 2026-12-18 · 拍照读题
+
+**Changes required before merge.** Start with the [current agent handoff](tasks/handoff-photo-reading-turns.md)
+and [verification report with offline reproduction](docs/qa/photo-reading-verification-f26840d.md).
+The review covers `fix/photo-reading-turns` at `f26840d`. The release entries below belong to earlier work.
+
 ## Active work
 
 - **v0.6.6 (2026-12-15, release prepared).** Branch `snowshine0216/v0.6.6-sub-questions` from `main` @ ffc2f4c (0.6.5 merged as PR #11
