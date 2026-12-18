@@ -5,7 +5,7 @@ Known F1–F4, F8 and evaluation findings have implemented repairs on `fix/photo
 ## Verify closure from the committed candidate
 
 - `qa/runs/latest` names the latest full run. Its `report.json` must match the candidate SHA, be clean and pass every stage; `corrections.json` must have no gaps.
-- `qa/runs/photo-reading-independent-final/REVIEW.md` records the fresh read-only final review. Missing, failed or stale evidence means work remains.
+- `qa/runs/photo-reading-independent-closure/REVIEW.md` records the fresh read-only final review. Missing, failed or stale evidence means work remains.
 - The initial `c1a9ea8` full run failed a stale J11 assertion; independent review also found two residual classes. These failures and the follow-up repairs are retained in the report. Do not treat earlier green unit suites as closure.
 
 ## Still unverified

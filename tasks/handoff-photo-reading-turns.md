@@ -65,6 +65,6 @@ Stage policy: **quick required** (`check:fast`); **full required** (clean commit
 - [x] Reproduce and repair F1/F2, preserving calculator and unresolved-question safeguards.
 - [x] Reproduce and repair F8 without weakening intermediate teaching.
 - [x] Independently expected movement evidence, synthetic eval counterexamples and J11 audio/storage assertions.
-- New regression cases are bound to R137–R143. Full verification and independent review status are read from the exact-candidate artifacts specified in HANDOFF.md; device/live gaps remain explicit.
+- New regression cases are bound to R137–R144. Full verification and independent review status are read from the exact-candidate artifacts specified in HANDOFF.md; device/live gaps remain explicit.
 
 Final-completion decision: a checked correct final answer uses server-owned completion prose and makes zero provider calls. This closes the invitation class structurally and satisfies the at-most-one-call efficiency requirement. Intermediate teaching remains provider-backed.

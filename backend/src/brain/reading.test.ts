@@ -295,6 +295,7 @@ describe('F1/F2 validated answer evidence across entry points', () => {
         ['Do you like apples? Yes, I ____.', 'does', 'Do'],
         ['Mia likes oranges. Leo likes apples. What fruit does Mia like? ____', 'apple', 'Orange'],
         ['Mia likes apples, not oranges. What fruit does Mia like? ____', 'oranges', 'apples'],
+        ['Lucy washes her hands before dinner and brushes her teeth after dinner. What does Lucy do after dinner? ____', 'She washes her hands.', 'brush her teeth'],
         ['Lucy washes her hands and brushes her teeth. What does Lucy do? ____', 'She washes her hands.', 'wash her hands'],
       ]) {
         const lesson = page(sentence, key);

@@ -49,6 +49,11 @@ export const passageGrounding = (sentence: string): { source: string; predicate:
   // Unsupported negative/contrastive clauses cannot establish a positive answer key.
   if (/\b(?:not|no|never|neither|nor|without|except|but|instead|rather)\b|n['’]t\b/i.test(candidate)) return { source: '', predicate: verb === 'do' };
   // A temporal/location qualifier in the question must also identify this same clause.
+  // A compound clause with adjuncts needs clause-level parsing; never truncate it into a different answer.
+  const adjuncts = candidate.match(/\b(?:before|after|at|in|on)\b/gi) ?? [];
+  if (/\b(?:and|or|then|while|when|which|who|because|also)\b|[,;:]/i.test(candidate)
+    && adjuncts.length > 0) return { source: '', predicate: verb === 'do' };
+  if (adjuncts.length > 1) return { source: '', predicate: verb === 'do' };
   const qualifier = norm(question[3] ?? '');
   if (qualifier && !norm(candidate).includes(qualifier)) return { source: '', predicate: verb === 'do' };
   const core = candidate.replace(/\s+(?:before|after|at|in|on)\b.*$/i, '').replace(/\s+(?:very much|a lot)$/i, '');

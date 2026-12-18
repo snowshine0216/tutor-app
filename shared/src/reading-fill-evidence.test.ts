@@ -139,3 +139,18 @@ it('F2 does not trust a word from an adjunct or a fragment of the requested pred
   right(fill('Mia likes apples at school. What does Mia like? ____', 'apple'), 'apples');
   right(fill('Lucy washes her hands before dinner. What does Lucy do before dinner? ____', 'washes her hands'), 'wash her hands');
 });
+
+it('F2 never drops a coordinated action while resolving a requested time qualifier', () => {
+  const sources = [
+    'Lucy washes her hands before dinner and brushes her teeth after dinner.',
+    'Lucy washes her hands before dinner and brushes her teeth.',
+    'Lucy washes her hands before dinner, then brushes her teeth after dinner.',
+  ];
+  for (const source of sources) for (const asked of ['What does Lucy do?', 'What does Lucy do after dinner?']) {
+    const q = fill(`${source} ${asked} ____`, 'She washes her hands.');
+    expect(q.answerSpec, source + asked).toEqual({ kind: 'unresolved' });
+    expect(judgeReading(q, 'brush her teeth')).toBeNull();
+  }
+  right(fill('Lucy washes her hands before dinner. What does Lucy do before dinner? ____', 'She washes her hands.'), 'wash her hands');
+  right(fill('Lucy washes her hands and brushes her teeth. What does Lucy do? ____', 'She washes her hands and brushes her teeth.'), 'washes her hands and brushes her teeth');
+});
