@@ -27,8 +27,8 @@ const fixture = () => {
   mkdirSync(join(root, '.claude/skills/verify-tutor'), { recursive: true });
   mkdirSync(join(root, 'docs/qa'), { recursive: true });
   writeFileSync(join(root, '.claude/skills/verify-tutor/SKILL.md'), 'trusted skill');
-  writeFileSync(join(root, 'docs/qa/corrections.md'), 'trusted ledger');
-  writeFileSync(join(root, 'qa/correction-cases.json'), '{}');
+  writeFileSync(join(root, 'docs/qa/corrections.md'), '| R1 | 2026-12-17 | example | test | test: qa/src/gate.ts :: rejects defects |\n');
+  writeFileSync(join(root, 'qa/correction-cases.json'), JSON.stringify([{ id: 'R1', ref: 'test: qa/src/gate.ts :: rejects defects', names: ['rejects defects'] }]));
   writeFileSync(join(root, 'qa/evidence/T999.yaml'), 'task: T999\nacs:\n  - id: C1\n    kind: unit\n    text: expected behavior\n    evidence: ["test: qa/src/gate.ts :: rejects defects"]\n');
   const git = (...args: string[]) => {
     const r = spawnSync('git', args, { cwd: root, encoding: 'utf8' });

@@ -15,10 +15,12 @@ export const exampleProof = (sha: string) => {
     [replayInputs.worksheets]: [{ ...identity, case: 'test' }],
     'tasks/acceptance.yaml': { T999: ['C1:unit'] },
     'qa/feature-map.yaml': { journeys: [{ id: 'J1', cases: ['J1 example'], steps: ['1 screen'] }] },
+    'docs/qa/corrections.md': '| R1 | 2026-12-17 | example | test | test: qa/src/example.test.ts :: detects defect |\n',
+    'qa/correction-cases.json': [{ id: 'R1', ref: 'test: qa/src/example.test.ts :: detects defect', names: ['detects defect'] }],
     '@run/corrections.json': { rows: 1, groups: 1, members: 1, problems: [] },
     '@run/grading.json': { ...replay, suite: 'grading', runs: [{ ...grade, ok: true, items: [{}] }] },
     '@run/practice.json': { ...replay, suite: 'practice', runs: [{ ...practice, findings: [] }] },
     '@run/worksheets.json': { ...replay, suite: 'worksheets', runs: [{ ...identity, id: 'test', findings: [] }] },
     '@run/reading.json': { ...replay, suite: 'reading', mode: 'scripted', passed: true, failures },
-  }).map(([name, value]) => [name, Buffer.from(JSON.stringify(value))]));
+  }).map(([name, value]) => [name, Buffer.from(typeof value === 'string' ? value : JSON.stringify(value))]));
 };

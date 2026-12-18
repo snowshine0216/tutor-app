@@ -40,4 +40,30 @@ describe('grade request context', () => {
   it('hashes report and execution results rather than their path alone', () => {
     expect(prepareGradeContext({ ...input(), testsBytes: input().testsBytes + '\n' }).evidenceDigest).not.toBe(prepareGradeContext(input()).evidenceDigest);
   });
+  it('recomputes exact correction membership and rejects omitted, duplicated or summary-mismatched tests', () => {
+    const ledger = [
+      '| R1 | 2026-12-17 | first | test | test: qa/src/example.test.ts :: detects defect |',
+      '| R2 | 2026-12-18 | second | test | test: qa/src/example.test.ts :: guards regression |',
+    ].join('\n');
+    const bindings = [
+      { id: 'R1', ref: 'test: qa/src/example.test.ts :: detects defect', names: ['detects defect'] },
+      { id: 'R2', ref: 'test: qa/src/example.test.ts :: guards regression', names: ['guards regression'] },
+    ];
+    const bothTests = [
+      { file: 'qa/src/example.test.ts', name: 'detects defect', status: 'passed' },
+      { file: 'qa/src/example.test.ts', name: 'guards regression', status: 'passed' },
+    ];
+    const make = (tests: unknown[], summary = { rows: 2, groups: 2, members: 2, problems: [] }) => {
+      const base = exampleProof(report.sha);
+      base.set('docs/qa/corrections.md', Buffer.from(ledger));
+      base.set('qa/correction-cases.json', Buffer.from(JSON.stringify(bindings)));
+      base.set('@run/corrections.json', Buffer.from(JSON.stringify(summary)));
+      return { ...input(), testsBytes: JSON.stringify(tests), readArtifact: (p: string) => base.get(p) ?? Buffer.from('test content') };
+    };
+    expect(prepareGradeContext(make(bothTests)).criteria).toEqual(['C1']);
+    expect(() => prepareGradeContext(make([bothTests[0]]))).toThrow(/corrections|missing/i);
+    expect(() => prepareGradeContext(make([bothTests[0]], { rows: 1, groups: 1, members: 1, problems: [] }))).toThrow(/corrections|missing/i);
+    expect(() => prepareGradeContext(make([...bothTests, bothTests[1]]))).toThrow(/corrections|ambiguous/i);
+    expect(() => prepareGradeContext(make(bothTests, { rows: 1, groups: 1, members: 1, problems: [] }))).toThrow(/corrections|mismatch/i);
+  });
 });

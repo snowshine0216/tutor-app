@@ -3,7 +3,7 @@ import type { Attempt } from './attempts';
 import { filterAttempts, type AttemptFilter } from './filter';
 import { latestHomework } from './summary';
 
-export { filterAttempts, type AttemptFilter } from './filter';
+export { filterAttempts } from './filter';
 type Paging = { page: number; size: number };
 
 export const attemptHistory = (all: readonly Attempt[], f: AttemptFilter, p: Paging) => {
