@@ -1,5 +1,5 @@
 // I/O edge guards: adapter-supplied paths and run folders must stay inside the repository and are never followed through symlinks.
-import { lstatSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, sep } from 'node:path';
 import type { ModelDecl } from './check-model';
 
@@ -34,16 +34,30 @@ export const containedModelFiles = (root: string, models: Record<string, ModelDe
   };
 };
 
-// Never follows a pre-existing symlink: the run folder is created fresh or must already be a real directory.
-export const createRunDir = (runsRoot: string, name: string): string => {
-  mkdirSync(runsRoot, { recursive: true });
-  const dir = join(runsRoot, name);
-  try {
-    const info = lstatSync(dir);
-    if (info.isSymbolicLink() || !info.isDirectory()) throw new Error(`run folder ${dir} is a symbolic link or not a directory`);
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
-    mkdirSync(dir);
-  }
+const lstatOrNull = (path: string) => { try { return lstatSync(path); } catch { return null; } };
+
+// One path component: absent -> create it (non-recursive); present -> must be a real directory inside the real repository root.
+const ensureDir = (realRoot: string, path: string): void => {
+  const info = lstatOrNull(path);
+  if (!info) { mkdirSync(path); return; }
+  if (info.isSymbolicLink() || !info.isDirectory()) throw new Error(`${path} is a symbolic link or not a directory; refusing to create run files through it`);
+  if (!realpathSync(path).startsWith(realRoot)) throw new Error(`${path} resolves outside the repository`);
+};
+
+// Validates every ancestor from the repo root before creating anything, then creates the run folder exclusively.
+export const createRunDir = (root: string, segments: readonly string[], name: string): string => {
+  const realRoot = realpathSync(root);
+  const parent = segments.reduce((dir, seg) => { const next = join(dir, seg); ensureDir(realRoot, next); return next; }, root);
+  const dir = join(parent, name);
+  if (lstatOrNull(dir)) throw new Error(`run folder ${dir} already exists (symbolic link or directory); runs are created exclusively`);
+  mkdirSync(dir);
   return dir;
+};
+
+// Exclusive create (wx) after removing only an earlier regular file: a symlink at the destination is never followed.
+export const writeNoFollow = (path: string, text: string): void => {
+  const info = lstatOrNull(path);
+  if (info && !info.isFile()) throw new Error(`${path} is a symbolic link or not a regular file; refusing to write through it`);
+  if (info) unlinkSync(path);
+  writeFileSync(path, text, { flag: 'wx' });
 };

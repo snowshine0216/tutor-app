@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { containedModelFiles, createRunDir, repoRelativeProblem } from './check-contain';
+import { containedModelFiles, createRunDir, repoRelativeProblem, writeNoFollow } from './check-contain';
 import { readArtifacts, readReceipt, writeReceipt } from './check-run-files';
 
 const dirs: string[] = [];
@@ -58,17 +58,40 @@ describe('receipt and run directory containment', () => {
   });
 
   it('createRunDir refuses a pre-existing symlink as the run directory', () => {
-    const runs = tmp();
+    const root = tmp();
     const external = tmp();
-    symlinkSync(external, join(runs, '20261221-000000-abc1234'));
-    expect(() => createRunDir(runs, '20261221-000000-abc1234')).toThrow(/symbolic link/);
-    writeFileSync(join(external, 'keep'), SENTINEL);
-    expect(readFileSync(join(external, 'keep'), 'utf8')).toBe(SENTINEL);
+    mkdirSync(join(root, 'runs'));
+    symlinkSync(external, join(root, 'runs', 'r1'));
+    expect(() => createRunDir(root, ['runs'], 'r1')).toThrow(/exists/);
+    expect(readdirSync(external)).toEqual([]);
   });
 
-  it('createRunDir creates a fresh directory and accepts an existing real one', () => {
-    const runs = join(tmp(), 'nested');
-    expect(createRunDir(runs, 'r1')).toBe(join(runs, 'r1'));
-    expect(createRunDir(runs, 'r1')).toBe(join(runs, 'r1'));
+  it('createRunDir refuses a symlinked qa/runs or qa ancestor and leaves the external folder empty', () => {
+    for (const linkAt of [['qa', 'runs'], ['qa']]) {
+      const root = tmp();
+      const external = tmp();
+      if (linkAt.length === 2) mkdirSync(join(root, 'qa'));
+      symlinkSync(external, join(root, ...linkAt));
+      expect(() => createRunDir(root, ['qa', 'runs'], 'r1')).toThrow(/symbolic link/);
+      expect(readdirSync(external)).toEqual([]);
+    }
+  });
+
+  it('createRunDir creates missing ancestors and an exclusive fresh run folder', () => {
+    const root = tmp();
+    expect(createRunDir(root, ['qa', 'runs'], 'r1')).toBe(join(root, 'qa', 'runs', 'r1'));
+    expect(() => createRunDir(root, ['qa', 'runs'], 'r1')).toThrow(/exists/);
+  });
+
+  it('writeNoFollow replaces a regular file but never writes through a symlink (latest)', () => {
+    const dir = tmp();
+    const sentinel = outside();
+    writeFileSync(join(dir, 'latest'), 'old');
+    writeNoFollow(join(dir, 'latest'), 'new');
+    expect(readFileSync(join(dir, 'latest'), 'utf8')).toBe('new');
+    rmSync(join(dir, 'latest'));
+    symlinkSync(sentinel, join(dir, 'latest'));
+    expect(() => writeNoFollow(join(dir, 'latest'), 'x')).toThrow(/symbolic link/);
+    expect(readFileSync(sentinel, 'utf8')).toBe(SENTINEL);
   });
 });
