@@ -1,87 +1,17 @@
-// Report-only bridge translating Tutor native run artifacts into trust-loop/check-v1 envelopes and verifying them.
-import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { duplicateWarnings, obligationProblems, type Obligation } from './check-obligations';
-import { formatPolicySummary, planChecks, type PolicyPlan } from './check-policy';
+// Report-only bridge verdict: do a verify run's artifacts prove the obligations the trust-loop plan derived? Pure core.
+import { formatPolicySummary, type PolicyPlan } from './check-policy';
+import { buildCheckEnvelopes, CHECK_CLASSES, type CheckAssertion, type CheckClass, type CheckEnvelope, type TutorRunInput } from './check-envelope';
+import { duplicateWarnings, obligationProblems, unevaluatedObligations, type Obligation } from './check-obligations';
+import { nativeProblems, type NativeRun } from './check-steps';
+import { deepUnproven, witnessMessage } from './check-witness';
 
+export * from './check-envelope';
 export type { Obligation } from './check-obligations';
-
-export const CHECK_CLASSES = [
-  'unit', 'static', 'integration', 'browser', 'property', 'fuzz', 'model', 'mutation', 'replay',
-] as const;
-export type CheckClass = typeof CHECK_CLASSES[number];
-
-export type CheckAssertion = { name: string; ok: boolean; skipped: boolean };
-export type CheckEnvelope = {
-  schema: 'trust-loop/check-v1'; task: string; runId: string; commit: string;
-  id: CheckClass; type: CheckClass; status: 'PASS' | 'FAIL'; assertions: CheckAssertion[];
+export type EvidenceState = 'COMPLETE' | 'INCOMPLETE' | 'UNPROVEN';
+export type EvidenceVerdict = {
+  state: EvidenceState; ok: boolean; problems: string[]; unproven: string[]; warnings: string[];
+  obligationsChecked: string[]; completed: CheckClass[]; missing: CheckClass[];
 };
-export type TutorStepRow = { name: string; status: string };
-export type TutorJourneyRow = { title: string; status: string; steps?: readonly { name: string; path: string }[] };
-export type TutorTestRow = { file: string; name: string; status: string };
-export type TutorRunInput = {
-  task: string; runId: string; commit: string;
-  report: { sha: string; dirty: boolean; ok: boolean; steps: readonly TutorStepRow[]; journeys?: readonly TutorJourneyRow[] };
-  tests: readonly TutorTestRow[];
-  corrections?: { rows: number; problems: readonly string[] };
-};
-export type EvidenceVerdict = { ok: boolean; problems: string[]; warnings: string[]; obligationsChecked: string[]; completed: CheckClass[]; missing: CheckClass[] };
-
-const toAssertion = (row: TutorTestRow): CheckAssertion => ({
-  name: row.name,
-  ok: row.status === 'passed',
-  skipped: row.status === 'skipped' || row.status === 'pending' || row.status === 'todo',
-});
-
-const stepAssertion = (step: TutorStepRow): CheckAssertion => ({
-  name: step.name,
-  ok: step.status === 'pass',
-  skipped: step.status === 'skip',
-});
-
-const matchesTestClass = (cls: CheckClass, file: string): boolean => {
-  if (cls === 'unit') return true;
-  if (cls === 'property') return /(?:property|properties)\.test\.tsx?$/.test(file);
-  if (cls === 'fuzz') return /fuzz\.test\.tsx?$/.test(file);
-  if (cls === 'model') return /model\.test\.tsx?$/.test(file);
-  if (cls === 'replay') return /incident-path\.test\.tsx?$/.test(file);
-  if (cls === 'integration') {
-    return /(?:^|\/)backend\/src\/(?:routes|store|voice|brain)\//.test(file) &&
-      !/model\.test\.|fuzz\.test\.|(?:property|properties)\.test\./.test(file);
-  }
-  return false;
-};
-
-const assertionsForClass = (cls: CheckClass, input: TutorRunInput): CheckAssertion[] => {
-  if (cls === 'static') return input.report.steps.filter((s) => s.name === 'checks' || s.name === 'typecheck').map(stepAssertion);
-  if (cls === 'mutation') return input.report.steps.filter((s) => s.name === 'mutate').map(stepAssertion);
-  if (cls === 'browser') {
-    return (input.report.journeys ?? []).map((j) => ({ name: j.title, ok: j.status === 'passed', skipped: j.status === 'skipped' }));
-  }
-  const rows = input.tests.filter((t) => matchesTestClass(cls, t.file)).map(toAssertion);
-  if (cls === 'replay') {
-    const offline = input.report.steps.filter((s) => s.name === 'offline').map(stepAssertion);
-    return [...rows, ...offline];
-  }
-  return rows;
-};
-
-const makeEnvelope = (input: TutorRunInput, cls: CheckClass): CheckEnvelope | null => {
-  const assertions = assertionsForClass(cls, input);
-  if (!assertions.length) return null;
-  const status = assertions.every((a) => a.ok && !a.skipped) ? 'PASS' : 'FAIL';
-  return { schema: 'trust-loop/check-v1', task: input.task, runId: input.runId, commit: input.commit, id: cls, type: cls, status, assertions };
-};
-
-export const buildCheckEnvelopes = (
-  input: TutorRunInput,
-  classes: readonly CheckClass[] = CHECK_CLASSES,
-): CheckEnvelope[] => classes.flatMap((cls) => {
-  const env = makeEnvelope(input, cls);
-  return env ? [env] : [];
-});
 
 const assertionProblems = (type: CheckClass, assertions: readonly CheckAssertion[]): string[] => [
   ...(assertions.length ? [] : [`${type}: empty assertions`]),
@@ -103,88 +33,72 @@ const duplicateTypeProblems = (envelopes: readonly CheckEnvelope[]): string[] =>
 };
 
 export type EvidenceInput = {
-  candidateSha: string;
-  runSha: string;
-  dirty: boolean;
-  requiredClasses: readonly CheckClass[];
-  envelopes: readonly CheckEnvelope[];
-  correctionsProblems?: readonly string[];
-  obligations?: readonly Obligation[];
+  candidateSha: string; runSha: string; dirty: boolean;
+  requiredClasses: readonly CheckClass[]; envelopes: readonly CheckEnvelope[];
+  native: NativeRun; receiptProblems: readonly string[];
+  correctionsProblems?: readonly string[]; obligations?: readonly Obligation[];
+  capabilities?: readonly string[]; gaps?: readonly string[];
+  /** Problems from evaluating model.freshness; undefined means it was not evaluated, so it stays UNPROVEN. */
+  freshness?: readonly string[];
 };
 
-const runProblems = (input: EvidenceInput, missing: readonly CheckClass[]): string[] => [
-  ...(input.dirty ? ['run executed on a dirty tree'] : []),
-  ...(input.runSha !== input.candidateSha ? [`stale run: expected ${input.candidateSha}, got ${input.runSha}`] : []),
-  ...duplicateTypeProblems(input.envelopes),
-  ...input.envelopes.flatMap((env) => envelopeProblems(env, input.candidateSha)),
+const runProblems = (i: EvidenceInput, missing: readonly CheckClass[]): string[] => [
+  ...(i.dirty ? ['run executed on a dirty tree'] : []),
+  ...(i.runSha !== i.candidateSha ? [`stale run: expected ${i.candidateSha}, got ${i.runSha}`] : []),
+  ...nativeProblems(i.native, i.requiredClasses),
+  ...duplicateTypeProblems(i.envelopes),
+  ...i.envelopes.flatMap((env) => envelopeProblems(env, i.candidateSha)),
   ...missing.map((cls) => `missing required check class: ${cls}`),
-  ...obligationProblems(input.obligations ?? [], input.envelopes),
-  ...(input.correctionsProblems ?? []),
+  ...obligationProblems(i.obligations ?? [], i.envelopes),
+  ...(i.correctionsProblems ?? []),
+  ...(i.freshness ?? []),
 ];
 
-export const validateRunEvidence = (input: EvidenceInput): EvidenceVerdict => {
-  const present = new Set(input.envelopes.filter((e) => e.id === e.type).map((e) => e.type));
-  const missing = input.requiredClasses.filter((cls) => !present.has(cls));
-  const problems = runProblems(input, missing);
-  const warnings = duplicateWarnings(input.obligations ?? [], input.envelopes);
-  const completed = input.requiredClasses.filter((cls) => present.has(cls));
-  const obligationsChecked = (input.obligations ?? []).filter((o) => o.assertions?.length).map((o) => o.id);
-  return { ok: problems.length === 0, problems, warnings, obligationsChecked, completed, missing };
+const unprovenReasons = (i: EvidenceInput, deep: readonly CheckClass[]): string[] => [
+  ...i.receiptProblems,
+  ...deep.map((cls) => witnessMessage(cls, i.capabilities ?? [])),
+  ...unevaluatedObligations(i.obligations ?? [], i.freshness !== undefined),
+  ...(i.gaps ?? []),
+];
+
+export const validateRunEvidence = (i: EvidenceInput): EvidenceVerdict => {
+  const obligations = i.obligations ?? [];
+  const present = new Set(i.envelopes.filter((e) => e.id === e.type).map((e) => e.type));
+  const deep = deepUnproven(i.requiredClasses, obligations);
+  const judged = i.requiredClasses.filter((cls) => !deep.includes(cls));
+  const missing = judged.filter((cls) => !present.has(cls));
+  const problems = runProblems(i, missing);
+  const unproven = unprovenReasons(i, deep);
+  const state: EvidenceState = problems.length ? 'INCOMPLETE' : unproven.length ? 'UNPROVEN' : 'COMPLETE';
+  return {
+    state, ok: state === 'COMPLETE', problems, unproven, warnings: duplicateWarnings(obligations, i.envelopes),
+    obligationsChecked: obligations.filter((o) => o.assertions?.length).map((o) => o.id),
+    completed: judged.filter((cls) => present.has(cls)), missing,
+  };
 };
 
-export const formatEvidenceSummary = (plan: PolicyPlan, verdict: EvidenceVerdict): string => [
-  formatPolicySummary(plan),
-  `evidence (report-only): ${verdict.ok ? 'COMPLETE' : 'INCOMPLETE'}`,
-  `completed classes: ${verdict.completed.join(', ') || '(none)'}`,
-  `missing classes: ${verdict.missing.join(', ') || '(none)'}`,
-  `named obligations checked: ${verdict.obligationsChecked.join(', ') || '(none)'}`,
-  ...verdict.problems.map((p) => `  - ${p}`),
-  ...(verdict.warnings.length ? [`warnings (${verdict.warnings.length}, do not affect the verdict):`, ...verdict.warnings.map((w) => `  - ${w}`)] : []),
-].join('\n');
+export type PlanView = Pick<PolicyPlan, 'requiredClasses' | 'obligations' | 'changedCapabilities' | 'impactedCapabilities' | 'gaps'>;
+export type RunExtras = { receiptProblems: readonly string[]; freshness?: readonly string[] };
 
-const loadRunInput = (runDir: string): TutorRunInput => {
-  const report = JSON.parse(readFileSync(join(runDir, 'report.json'), 'utf8')) as TutorRunInput['report'];
-  const testsPath = join(runDir, 'tests.json');
-  const tests = existsSync(testsPath) ? (JSON.parse(readFileSync(testsPath, 'utf8')) as TutorTestRow[]) : [];
-  const corrPath = join(runDir, 'corrections.json');
-  const corrections = existsSync(corrPath) ? (JSON.parse(readFileSync(corrPath, 'utf8')) as TutorRunInput['corrections']) : undefined;
-  return { task: 'local', runId: runDir.split('/').at(-1) ?? 'local', commit: report.sha, report, tests, corrections };
-};
-
-const argValue = (args: readonly string[], flag: string): string | undefined => {
-  const idx = args.indexOf(flag);
-  return idx >= 0 ? args[idx + 1] : undefined;
-};
-
-const resolveRunDir = (root: string, explicit: string | undefined): string => {
-  if (explicit) return resolve(root, explicit);
-  const latest = join(root, 'qa', 'runs', 'latest');
-  if (!existsSync(latest)) throw new Error('no --run specified and qa/runs/latest does not exist');
-  return readFileSync(latest, 'utf8').trim();
-};
-
-const runCli = (): void => {
-  const args = process.argv.slice(2);
-  const root = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout.trim() || process.cwd();
-  const plan = planChecks({ root, base: argValue(args, '--base') ?? 'HEAD', worktree: args.includes('--worktree') });
-  const runInput = loadRunInput(resolveRunDir(root, argValue(args, '--run')));
-  const candidateSha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
+export const evidenceInputFor = (run: TutorRunInput, candidateSha: string, plan: PlanView, extras: RunExtras): EvidenceInput => {
   const required = plan.requiredClasses.filter((c): c is CheckClass => (CHECK_CLASSES as readonly string[]).includes(c));
-  const verdict = validateRunEvidence({
-    candidateSha,
-    runSha: runInput.report.sha,
-    dirty: runInput.report.dirty,
-    requiredClasses: required,
-    envelopes: buildCheckEnvelopes(runInput, required),
-    correctionsProblems: runInput.corrections?.problems,
-    obligations: plan.obligations,
-  });
-  console.log(args.includes('--json') ? JSON.stringify({ plan, verdict }, null, 2) : formatEvidenceSummary(plan, verdict));
-  process.exit(args.includes('--strict') && (!verdict.ok || plan.gaps.length > 0) ? 1 : 0);
+  return {
+    candidateSha, runSha: run.report.sha, dirty: run.report.dirty, requiredClasses: required,
+    envelopes: buildCheckEnvelopes(run, required, plan.obligations),
+    native: { ok: run.report.ok === true, steps: run.report.steps, correctionsPresent: run.corrections !== undefined },
+    receiptProblems: extras.receiptProblems, correctionsProblems: run.corrections?.problems,
+    obligations: plan.obligations, capabilities: [...plan.changedCapabilities, ...plan.impactedCapabilities],
+    gaps: plan.gaps.map((g) => `plan gap [${g.rule}] ${g.id}: ${g.reason}`), freshness: extras.freshness,
+  };
 };
 
-const isDirectRun = (): boolean => {
-  try { return realpathSync(process.argv[1] ?? '') === fileURLToPath(import.meta.url); } catch { return false; }
-};
-
-if (isDirectRun()) runCli();
+export const formatEvidenceSummary = (plan: PolicyPlan, v: EvidenceVerdict): string => [
+  formatPolicySummary(plan),
+  `evidence (report-only): ${v.state}`,
+  `completed classes: ${v.completed.join(', ') || '(none)'}`,
+  `missing classes: ${v.missing.join(', ') || '(none)'}`,
+  `named obligations checked: ${v.obligationsChecked.join(', ') || '(none)'}`,
+  ...(v.problems.length ? [`problems (${v.problems.length}):`, ...v.problems.map((p) => `  - ${p}`)] : []),
+  ...(v.unproven.length ? [`unproven (${v.unproven.length}):`, ...v.unproven.map((p) => `  - ${p}`)] : []),
+  ...(v.warnings.length ? [`warnings (${v.warnings.length}, do not affect the verdict):`, ...v.warnings.map((w) => `  - ${w}`)] : []),
+].join('\n');

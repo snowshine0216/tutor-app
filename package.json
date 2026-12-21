@@ -27,7 +27,7 @@
     "feature-map": "tsx qa/src/feature-map.ts",
     "verify:checks": "npm run verify:checks -w @tutor/qa",
     "checks:plan": "tsx qa/src/check-policy.ts --adapter .trust-loop/adapter.json",
-    "checks:verify": "tsx qa/src/check-evidence.ts",
+    "checks:verify": "tsx qa/src/check-cli.ts",
     "setup:hooks": "git config --local core.hooksPath .githooks",
     "scorecard": "npm run -s scorecard -w @tutor/qa --",
     "verify:done": "npm run verify:done -w @tutor/qa --",

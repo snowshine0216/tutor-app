@@ -5,6 +5,8 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { argValue, resolveBase } from './check-args';
+import type { ModelDecl } from './check-model';
 import type { Obligation } from './check-obligations';
 
 export type PinManifest = {
@@ -28,6 +30,7 @@ export type PolicyPlan = {
   requiredClasses: string[];
   stages: Record<string, StageDecision>;
   obligations: Obligation[];
+  models?: Record<string, ModelDecl>;
   gaps: PlanGap[];
   commands: Record<string, string>;
   ledger: string | null;
@@ -93,9 +96,14 @@ const formatCommands = (plan: PolicyPlan): string => {
 const formatStages = (stages: Record<string, StageDecision>): string[] =>
   Object.entries(stages).map(([name, s]) => `  - ${name}: ${s.decision}${s.checks.length ? ` [${s.checks.join(', ')}]` : ''}`);
 
+const diffLine = (plan: PolicyPlan): string => plan.changedPaths.length
+  ? `diff: ${plan.changedPaths.length} changed path(s)${plan.identity ? ` against ${plan.identity.base}` : ''}`
+  : `diff: EMPTY${plan.identity ? ` (${plan.identity.base} vs candidate)` : ''} - no changed paths, so nothing is required; this proves nothing about any change`;
+
 export const formatPolicySummary = (plan: PolicyPlan): string => {
   const lines = [
     `check-policy (report-only) — schema ${plan.schema}`,
+    diffLine(plan),
     `changed capabilities: ${plan.changedCapabilities.join(', ') || '(none)'}`,
     `impacted capabilities: ${plan.impactedCapabilities.join(', ') || '(none)'}`,
     `required classes: ${plan.requiredClasses.join(', ') || '(none)'}`,
@@ -106,11 +114,6 @@ export const formatPolicySummary = (plan: PolicyPlan): string => {
   if (!plan.gaps.length) return [...lines, 'gaps: (none)'].join('\n');
   const gapLines = plan.gaps.map((g) => `  - [${g.rule}] ${g.id}: ${g.reason}`);
   return [...lines, `gaps (${plan.gaps.length}):`, ...gapLines].join('\n');
-};
-
-const argValue = (args: readonly string[], flag: string): string | undefined => {
-  const idx = args.indexOf(flag);
-  return idx >= 0 ? args[idx + 1] : undefined;
 };
 
 const checkAdapterArg = (root: string, adapterArg: string | undefined): void => {
@@ -124,8 +127,9 @@ const runCli = (): void => {
   const args = process.argv.slice(2);
   const root = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout.trim() || process.cwd();
   checkAdapterArg(root, argValue(args, '--adapter'));
-  const base = argValue(args, '--base') ?? 'HEAD';
-  const plan = planChecks({ root, base, worktree: args.includes('--worktree') });
+  const choice = resolveBase(args, 'plan');
+  if (!choice.ok) { console.error(choice.error); process.exit(2); }
+  const plan = planChecks({ root, base: choice.base, worktree: choice.worktree });
   console.log(args.includes('--json') ? JSON.stringify(plan, null, 2) : formatPolicySummary(plan));
   process.exit(args.includes('--strict') && plan.gaps.length > 0 ? 2 : 0);
 };

@@ -41,3 +41,11 @@ export const duplicateWarnings = (
       .filter(([name, n]) => n > 1 && !cited.has(`${env.type}\u0000${name}`))
       .map(([name, n]) => `${env.type}: duplicate assertion "${name}" (${n} rows, not cited by an obligation)`));
 };
+
+export const FRESHNESS_RULE = 'model.freshness';
+
+// Every obligation must be class-level, assertion-bearing or evaluated; anything else is UNPROVEN, never dropped.
+export const unevaluatedObligations = (obligations: readonly Obligation[], freshnessEvaluated: boolean): string[] =>
+  obligations
+    .filter((o) => o.rule !== 'check.classes' && !o.assertions?.length && !(o.rule === FRESHNESS_RULE && freshnessEvaluated))
+    .map((o) => `obligation ${o.id} (${o.rule}): no evaluator in the Tutor bridge`);
