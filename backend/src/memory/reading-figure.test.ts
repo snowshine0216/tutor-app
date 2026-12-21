@@ -64,7 +64,7 @@ describe('figure.attach: a known visual question with an unavailable figure is r
     const s = setup();
     recordTurn(s.db, page(lessonOf('lesson-a')), 1, { kind: 'review' }, new Date(), { missing: true });
     expect(listAttempts(s.db)[0].figure).toEqual({ key: 'lesson-a|1||', available: false, missing: true });
-    expect(attemptHistory(listAttempts(s.db), {}, { page: 1, size: 20 }).rows[0].figure).toEqual({ available: false, missing: true });
+    expect(attemptHistory(listAttempts(s.db), {}, { page: 1, size: 20 }).rows[0].figure).toEqual({ available: false, missing: true, occurrence: { scope: 'lesson-a', n: 1, part: '' } });
   });
   it('figure.attach: a missing-marker save never borrows a crop staged for the same question', () => {
     const s = setup();

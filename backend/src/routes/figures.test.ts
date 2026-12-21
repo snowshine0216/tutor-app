@@ -135,7 +135,7 @@ describe('figure.display: history, restart and revocation', () => {
     const w = await open();
     await postAttempts(w, [{ ...ATTEMPT, worksheetId: 'w1', figure: { missing: true, n: 3 } }]);
     const row = (await history(w)).rows[0];
-    expect(row.figure).toEqual({ available: false, missing: true });
+    expect(row.figure).toEqual({ available: false, missing: true, occurrence: { scope: 'w1', n: 3, part: '' } });
     const wrong = await stageRef(w, { scope: 'w1', n: 4 }, png(20));
     const put = (ref: string, n: number) => w.app.inject({ method: 'PUT', url: `/api/attempts/${row.id}/figure`, payload: { ref, n } });
     expect((await put(wrong, 4)).json()).toMatchObject({ code: 'figure_scope_mismatch' }); // another question's crop never borrowed

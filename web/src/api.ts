@@ -110,9 +110,12 @@ export type AttemptRow = {
 };
 // figure.display: text-only rows say { available: false }; a visual row has a url (GET, private no-store);
 // a known visual question saved without a crop says missing (offer manual reattachment: PUT /api/attempts/:id/figure).
-type FigureView = { available: boolean; url?: string; missing?: boolean };
+type FigureView = { available: boolean; url?: string; missing?: boolean; occurrence?: { scope: string; n: number; part: string } };
 // figure.attach contract (the web half, C-ii, adds its client types): POST /api/figures stages a crop and returns a ref; a save
 // carries figure: { ref, n, part? } or { missing: true, n, part? }; a foreign ref is rejected by code and nothing is written.
+// figure.display: manual reattachment of a missing figure; ref is a staged crop (POST /api/figures) of this attempt's own question.
+export const replaceAttemptFigure = (id: string, b: { ref: string; n: number; part: string }) =>
+  call<{ figure: FigureView }>(`/api/attempts/${encodeURIComponent(id)}/figure`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 export const getAttempts = (q: Readonly<Record<string, string>>) => call<Page<AttemptRow>>(`/api/attempts${qs(q)}`);
 export const getCalls = (q: Readonly<Record<string, string>>) => call<Page<TraceRow>>(`/api/usage/calls${qs(q)}`);
 export const getFacets = () => call<{ models: string[]; purposes: string[] }>('/api/usage/facets');

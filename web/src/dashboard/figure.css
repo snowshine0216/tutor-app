@@ -1,0 +1,9 @@
+/* figure.display: a row's own picture. Thumbnail stays legible on a 390 px phone; the zoom fills the viewport. */
+.mist-figure { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.figure-thumb { padding: 0; border: 1px solid var(--line, #d9c9a8); border-radius: 10px; background: #fff; cursor: zoom-in; min-width: 44px; min-height: 44px; }
+.figure-thumb img { display: block; width: min(100%, 240px); max-height: 160px; object-fit: contain; border-radius: 10px; }
+.figure-zoom { max-width: 96vw; max-height: 94vh; padding: 12px; border: 0; border-radius: 14px; text-align: center; }
+.figure-zoom::backdrop { background: rgba(0, 0, 0, .6); }
+.figure-zoom img { display: block; max-width: 90vw; max-height: 78vh; margin: 0 auto 10px; object-fit: contain; }
+.figure-gap { color: #c0392b; font-weight: 600; }
+.figure-retention { margin: 6px 0 10px; }
