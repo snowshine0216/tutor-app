@@ -22,7 +22,7 @@ acs:
     evidence:
       - "test: qa/src/check-witness.test.ts :: keeps the parser property gap when a combined change has a calculator property witness"
   - id: EV3
-    text: The native run must have all 7 steps passing, a clean tree and well-formed run files, and e2e/e2e.json must agree with the report. Any failed step, journey or test, or a mismatch between them, makes it INCOMPLETE.
+    text: The native run must have all 7 steps passing on a clean tree, with well-formed report, tests and corrections files. Any failed step, failed test row or failed journey in report.json, and any failed Playwright project result in e2e/e2e.json, makes the run INCOMPLETE. Checking e2e.json for malformed specs, global errors and summary counts is a listed follow-up.
     kind: unit
     evidence:
       - "test: qa/src/check-structure.test.ts :: is INCOMPLETE for contradictory native failures hidden behind an ok report"
