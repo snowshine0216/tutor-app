@@ -74,6 +74,12 @@ acs:
       - "journey: J14 :: 6 reattach-missing-and-clear-traces"
       - "journey: J14 :: 7 delete-one-keeps-the-others"
       - "journey: J14 :: 4 history-zoom-1280"
+  - id: REPLAY
+    text: "The free offline replays stay clean after the figure-region prompt change: the synthetic grading replay has no new failures versus the baseline and unchanged accuracy, and the scripted reading suite passes including the separate figure-retention groups (figure-dropped, swapped, region-off and text-merged detectors). Live localization accuracy on real photos is not claimed."
+    kind: eval
+    evidence:
+      - "eval: @run/grading.json"
+      - "eval: @run/reading.json"
   - id: H1
     text: "Owner approves implementing the T106 pilot (0a, 0b, A, B, C) of tasks/tutor-verification-example.md."
     kind: human

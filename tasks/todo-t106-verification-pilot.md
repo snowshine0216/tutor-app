@@ -10,3 +10,6 @@ Each slice lands as its own commit with a failing-first witness.
 - [ ] **B Review receipts** (B1 ui, B2 unit). Does a confirmed manual save still say 已手动加入学习情况 after returning to the question, and a failed save never show success?
 - [ ] **C Original figure in 学习情况** (C1 extract/attach contracts, C2 persistence/identity/migration, C3 ui). Do both same-text questions retain their own original figures after a restart?
 - [ ] **H1 Parent review.** Has the parent reviewed and accepted the pilot?
+
+- [ ] **T106 Verification pilot (0a, 0b, A, B, C)** · See `qa/evidence/T106.yaml` for evidence bindings.
+  - Accept: CTX1 context resolver, CTX2 adapter event replay, A2 reading handoff, B2 receipt source and C1-C2 figure contracts, persistence and identity (unit); A1, B1 and C3 in browser journeys J11 and J14 (ui); REPLAY free offline grading and reading replays after the prompt change (eval); H1 owner approval of the pilot (human).
