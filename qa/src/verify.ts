@@ -17,6 +17,7 @@ import { writeReceipt } from './check-run-files';
 import { buildReport, exitCode, renderMarkdown, runDirName, type Step } from './report';
 import { testRows } from './runfiles';
 import { TEST_RESULTS_FILE, VERIFY_STEPS } from './steps';
+import { treeStatus } from './tree-status';
 
 const git = (root: string, args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'utf8' }).stdout.trim();
 
@@ -35,7 +36,7 @@ const resultFiles = workspaces.map((w) => join(root, w, TEST_RESULTS_FILE));
 resultFiles.forEach((f) => rmSync(f, { force: true }));
 
 const sha = git(root, ['rev-parse', 'HEAD']);
-const dirtyBefore = git(root, ['status', '--porcelain']).length > 0;
+const dirtyBefore = treeStatus(root).trim().length > 0;
 const startedAt = new Date().toISOString();
 const dir = createRunDir(root, ['qa', 'runs'], runDirName(startedAt, sha));
 const e2eDir = join(dir, 'e2e');
@@ -56,7 +57,7 @@ for (const s of VERIFY_STEPS) {
   ran.push(caught ? { ...s, status: 'skip', durationMs: 0, output: 'Seed failure already observed' } : runStep(root, env, s));
 }
 // Sampled again after the steps: a step that rewrites a tracked file makes the run unfit as evidence (review #14).
-const dirty = dirtyBefore || git(root, ['status', '--porcelain']).length > 0;
+const dirty = dirtyBefore || treeStatus(root).trim().length > 0;
 
 const e2eJson = join(e2eDir, 'e2e.json');
 const journeys = existsSync(e2eJson) ? journeysFrom(JSON.parse(readFileSync(e2eJson, 'utf8')), dir) : [];

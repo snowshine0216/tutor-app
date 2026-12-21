@@ -10,6 +10,7 @@ import { freshnessProblems, measureModels, type EvaluatePlan } from './check-mod
 import { deepDemands, type AdapterView, type Demand } from './check-witness';
 import { loadRun } from './check-load';
 import { planChecks, type PolicyPlan } from './check-policy';
+import { treeStatus } from './tree-status';
 
 const resolveRunDir = (root: string, explicit: string | undefined): string => {
   if (explicit) return resolve(root, explicit);
@@ -39,7 +40,7 @@ const demandsFor = async (root: string, plan: PolicyPlan): Promise<Demand[]> => 
 };
 
 const uncommittedPaths = (root: string): string[] =>
-  spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
+  treeStatus(root).split('\n').filter(Boolean);
 
 const runCli = async (): Promise<void> => {
   const args = process.argv.slice(2);

@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { runDirName } from './report';
 import { latestReport } from './task-verdict';
 import { headProblem, judgeSeed, parseSeed, parseSelftestArgs, renderSelftest, selftestExit, type Seed, type SeedResult, type SeedRun } from './selftest';
+import { treeStatus } from './tree-status';
 
 const sh = (cmd: string, args: readonly string[], cwd: string, env: NodeJS.ProcessEnv = process.env) =>
   spawnSync(cmd, args, { cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -70,7 +71,7 @@ const inWorktree = (seed: HeadSeed, keep: string): SeedResult => {
 
 const notReady = headProblem(latestReport(root), sha);
 if (notReady) { process.stderr.write(`selftest: ${notReady}\n`); process.exit(1); }
-if (git(root, ['status', '--porcelain'])) process.stdout.write('selftest: the working tree has changes; the seeds run against HEAD only\n');
+if (treeStatus(root).trim()) process.stdout.write('selftest: the working tree has changes; the seeds run against HEAD only\n');
 const keep = join(root, 'qa', 'runs', 'selftest', runDirName(new Date().toISOString(), sha));
 mkdirSync(keep, { recursive: true });
 const results = seeds.map((s) => inWorktree(s, keep));

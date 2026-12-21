@@ -3,6 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { judgeMerge, parseMergeArgs, tasksIn, type PrInfo, type TaskResult } from './merge';
 import { latestReport, taskVerdict } from './task-verdict';
+import { treeStatus } from './tree-status';
 
 const args = (() => { try { return parseMergeArgs(process.argv.slice(2)); } catch (e) { console.error((e as Error).message); return process.exit(2); } })();
 const { pr: prArg, dryRun } = args;
@@ -38,7 +39,7 @@ const tasks: TaskResult[] = tasksIn(raw.commits.flatMap((c) => [c.messageHeadlin
   return t ? { task, ...t.verdict } : { task, ok: false, problems: [`no evidence file qa/evidence/${task}.yaml`], forParent: [], signed: [] };
 });
 
-const verdict = judgeMerge({ pr, headSha: git('rev-parse', 'HEAD'), treeClean: git('status', '--porcelain') === '', report: latestReport(root), tasks });
+const verdict = judgeMerge({ pr, headSha: git('rev-parse', 'HEAD'), treeClean: treeStatus().trim() === '', report: latestReport(root), tasks });
 console.log(`# merge:safe PR #${pr.number}: ${verdict.ok ? 'LOW RISK' : 'NEEDS THE PARENT'}`);
 console.log(`tasks: ${tasks.map((t) => t.task).join(', ') || 'none named'}; files: ${pr.files.length}`);
 verdict.reasons.forEach((r) => console.log(`- ${r}`));

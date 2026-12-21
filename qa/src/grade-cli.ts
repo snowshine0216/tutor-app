@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { authenticateGrade, verifyGrade } from './grade';
 import { gradeBinding, gradeGit, localGradeContext } from './grade-files';
+import { treeStatus } from './tree-status';
 
 const main = (): number => {
   const [task, ...flags] = process.argv.slice(2);
@@ -13,7 +14,7 @@ const main = (): number => {
   const known = flags.filter((_flag, i) => i !== gradeIndex + 1 || gradeIndex < 0);
   if (known.some((f) => !['--hosted', '--request', '--grade'].includes(f)) || new Set(known).size !== known.length || (request && (hosted || gradeIndex >= 0)) || (!request && !gradeFile)) throw new Error('choose --request or --grade FILE; --hosted requires a grade file');
   const root = gradeGit(process.cwd(), 'rev-parse', '--show-toplevel');
-  if (gradeGit(root, 'status', '--porcelain')) throw new Error('UNPROVEN: commit changes before grading');
+  if (treeStatus(root).trim()) throw new Error('UNPROVEN: commit changes before grading');
   const builderId = process.env.TUTOR_BUILDER_ID ?? '';
   if (!builderId.trim()) throw new Error('missing TUTOR_BUILDER_ID');
   const binding = gradeBinding(root, task!, builderId);

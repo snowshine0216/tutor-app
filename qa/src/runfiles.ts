@@ -14,6 +14,6 @@ export type LogInput = { sha: string; dirty: boolean; at: string; command: strin
 export const logText = (l: LogInput): string =>
   `commit: ${l.sha}\ndirty: ${l.dirty}\nat: ${l.at}\ncommand: ${l.command}\nexit: ${l.exit}\n---\n${l.output}`;
 
-// `git status --porcelain` lines outside qa/evidence/ (earlier captures of the same batch are allowed).
+// porcelain status lines outside qa/evidence/ (earlier captures of the same batch are allowed).
 export const dirtyOutsideEvidence = (porcelain: string): string[] =>
   porcelain.split('\n').filter(Boolean).map((l) => l.slice(3)).filter((p) => !p.startsWith('qa/evidence/'));

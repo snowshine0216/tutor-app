@@ -2,7 +2,7 @@ import { readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanRun, cli } from './check-cli-fixture';
-import { cleanupTempDirs, initFixtureRepo, makeTempDir } from './check-repo-fixture';
+import { cleanupTempDirs, git, initFixtureRepo, makeTempDir } from './check-repo-fixture';
 
 // These tests spawn the CLI or git child processes; a loaded CI runner needs far more than the 5 s default.
 vi.setConfig({ testTimeout: 60_000 });
@@ -41,6 +41,18 @@ describe('checks:verify against uncommitted edits', () => {
     const { repo, args } = cleanRun();
     const r = cli('check-cli.ts', [...args, '--worktree'], repo);
     expect([r.status, r.stderr]).toEqual([2, expect.stringMatching(/--worktree is planning-only/)]);
+  });
+});
+
+describe('checks:verify when the repository hides untracked files', () => {
+  it('is not COMPLETE once an untracked test follows the clean run, whatever status.showUntrackedFiles says', () => {
+    const { repo, args, env } = cleanRun();
+    git(repo, env, ['config', 'status.showUntrackedFiles', 'no']);
+    expect(cli('check-cli.ts', args, repo).status).toBe(0);
+    writeFileSync(join(repo, 'qa', 'unverified.test.ts'), 'export {};\n');
+    const r = cli('check-cli.ts', args, repo);
+    expect(r.status).toBe(1);
+    expect(r.stdout).not.toMatch(/evidence \(report-only\): COMPLETE/);
   });
 });
 
