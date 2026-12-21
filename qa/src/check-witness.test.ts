@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildCheckEnvelopes, evidenceInputFor, type CheckClass, type PlanView, type TutorRunInput } from './check-evidence';
 import { clean, DEMANDS, ob, validateRunEvidence, validRun, WITNESSES } from './check-fixture';
-import { deepDemands, type AdapterView } from './check-witness';
+import { deepDemands, witnessFileProblems, type AdapterView } from './check-witness';
 
 const PARSER_PROPERTY = 'parseGrade accepts a good reply';
 const CALC_PROPERTY = 'B15 seeded calculator overrides incorrect model verdicts';
@@ -62,6 +62,26 @@ describe('deep witnesses are judged per capability and class', () => {
     expect([verdict.completed, verdict.unprovenClasses]).toEqual([[], ['property']]);
     expect(verdict.problems.join('\n')).toMatch(/witness "B15.*" for shared\.verify\/property ran in qa\/src\/unrelated\.test\.ts/);
     expect(buildCheckEnvelopes(run, ['property'], WITNESSES.slice(0, 1))[0]?.status).toBe('PASS');
+  });
+});
+
+describe('witness paths are normalised before the capability folder check', () => {
+  const REPLAY = 'relay replays a recorded reply';
+  const demand = [{ capability: 'voice.relay', cls: 'replay' as const, dirs: ['backend/src/voice'] }];
+  const witness = [ob('relay.replay', 'replay', 'voice.relay', [REPLAY])];
+  const ranIn = (file: string) => witnessFileProblems([{ file, name: REPLAY, status: 'passed' }], demand, witness);
+
+  it('rejects a parent-directory segment that leaves the capability folder', () => {
+    expect(ranIn('backend/src/voice/x.test.ts')).toEqual([]);
+    expect(ranIn('backend/src/voice/sub/../x.test.ts')).toEqual([]);
+    expect(ranIn('backend/src/brain/x.test.ts')).toHaveLength(1);
+    expect(ranIn('backend/src/voice/../brain/x.test.ts')).toHaveLength(1);
+  });
+
+  it('rejects absolute paths, escaping paths and a sibling folder sharing the prefix', () => {
+    for (const file of ['/backend/src/voice/x.test.ts', '../backend/src/voice/x.test.ts', 'backend/src/voice/../../../x.test.ts', 'backend/src/voice2/x.test.ts', 'backend/src/voice.test.ts']) {
+      expect(ranIn(file), file).toHaveLength(1);
+    }
   });
 });
 

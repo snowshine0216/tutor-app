@@ -1,5 +1,5 @@
 // Pure: deep classes are proven only by named witnesses the plan cites for the capability that demands them.
-import { dirname } from 'node:path';
+import { dirname, posix } from 'node:path';
 import type { CheckClass, TutorTestRow } from './check-envelope';
 import type { Obligation } from './check-obligations';
 
@@ -55,7 +55,12 @@ export const deepGaps = (required: readonly CheckClass[], demands: readonly Dema
   };
 };
 
-const underDirs = (file: string, dirs: readonly string[]): boolean => dirs.some((d) => file.startsWith(`${d}/`));
+// Normalise first: `voice/../brain/x` is a brain file. Absolute or still-escaping paths never count as inside a folder.
+const underDirs = (file: string, dirs: readonly string[]): boolean => {
+  const path = posix.normalize(file);
+  if (posix.isAbsolute(path) || path.split('/').includes('..')) return false;
+  return dirs.some((d) => path.startsWith(`${posix.normalize(d)}/`));
+};
 
 export type WitnessIssue = { cls: CheckClass; message: string };
 
