@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildCheckEnvelopes, type CheckEnvelope, type TutorRunInput, type TutorTestRow } from './check-evidence';
-import { clean, OTHER_SHA, SHA, validateRunEvidence, validRun, WITNESSES } from './check-fixture';
+import { clean, DEMANDS, OTHER_SHA, SHA, validateRunEvidence, validRun, WITNESSES } from './check-fixture';
 
 const unitEnvelopes = (run: TutorRunInput) => buildCheckEnvelopes(run, ['unit']);
 const unitVerdict = (run: TutorRunInput, extra = {}) => validateRunEvidence({
@@ -9,10 +9,10 @@ const unitVerdict = (run: TutorRunInput, extra = {}) => validateRunEvidence({
 
 describe('validateRunEvidence over check-v1 envelopes', () => {
   it('builds valid trust-loop/check-v1 envelopes and passes validation for a clean run', () => {
-    const required = ['unit', 'static', 'integration', 'property', 'model', 'mutation', 'replay', 'browser'] as const;
-    const envelopes = buildCheckEnvelopes(validRun(), required, WITNESSES);
+    const required = ['unit', 'static', 'integration', 'model', 'mutation', 'replay', 'browser'] as const;
+    const envelopes = buildCheckEnvelopes(validRun(), required, WITNESSES.slice(1));
     envelopes.forEach((env) => expect([env.schema, env.id, env.commit, env.status]).toEqual(['trust-loop/check-v1', env.type, SHA, 'PASS']));
-    const verdict = clean(required);
+    const verdict = clean(required, { demands: DEMANDS.slice(1) }, validRun(), WITNESSES.slice(1));
     expect(verdict.state).toBe('COMPLETE');
     expect(verdict.problems).toEqual([]);
     expect(verdict.unproven).toEqual([]);

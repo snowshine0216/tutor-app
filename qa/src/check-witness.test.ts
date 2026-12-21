@@ -18,10 +18,18 @@ describe('deep witnesses are judged per capability and class', () => {
     expect(verdict.state).toBe('UNPROVEN');
   });
 
+  it('keeps a witnessed property UNPROVEN: native rows carry no executed case count the pinned runner requires', () => {
+    const verdict = clean(['property'], { demands: [DEMANDS[0]!] }, validRun(), WITNESSES.slice(0, 1));
+    expect(verdict.completed).toEqual(['property']);
+    expect(verdict.unproven).toEqual(['property witnesses report no executed cases count (native test rows carry none); the pinned runner requires a positive count']);
+    expect(verdict.state).toBe('UNPROVEN');
+  });
+
   it('completes property once every demanding capability cites a witness', () => {
     const both = [...WITNESSES.slice(0, 1), ob('parse.prop', 'property', 'brain.parse', [PARSER_PROPERTY])];
     const verdict = clean(['property'], { demands: withDemands(['brain.parse', 'property'], ['shared.verify', 'property']) }, validRun(), both);
-    expect([verdict.unproven, verdict.completed]).toEqual([[], ['property']]);
+    expect([verdict.unproven.length, verdict.completed]).toEqual([1, ['property']]);
+    expect(verdict.unproven[0]).toMatch(/property witnesses report no executed cases count/);
   });
 
   it('does not accept a witness cited for another capability', () => {
@@ -38,7 +46,7 @@ describe('deep witnesses are judged per capability and class', () => {
       envelopes: [prop!, relabelled], obligations: WITNESSES.slice(0, 1), demands: [DEMANDS[0]!],
     });
     expect(verdict.completed).toEqual(['property']);
-    expect(verdict.unproven).toEqual(['no named fuzz witness for (unknown capability)']);
+    expect(verdict.unproven[0]).toBe('no named fuzz witness for (unknown capability)');
   });
 
   it('falls back to an unknown capability when no demand explains a required deep class', () => {

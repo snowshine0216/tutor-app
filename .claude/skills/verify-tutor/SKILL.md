@@ -147,7 +147,8 @@ npm run checks:verify -- --base <rev> --run <qa/runs/dir> [--strict]        # do
   capability that demands them**, so a calculator property never covers a parser change. A capability with none cited
   stays `UNPROVEN` (`no named <class> witness for <capability>`); filenames and envelope labels never count. The adapter
   cannot name a witness test file, so a witness is bound by its full test name and must run under the capability's own
-  directory; the summary prints this as an unproven limitation. Obligations the bridge cannot evaluate (for example
+  directory; the summary prints this as an unproven limitation. A witnessed `property` or `fuzz` class stays `UNPROVEN` too: the pinned runner needs a positive executed
+  `cases`/`corpus` count and native test rows carry none. Obligations the bridge cannot evaluate (for example
   `model.scope`) and plan gaps are `UNPROVEN` too. `model.freshness` runs through the pinned runner, reading only
   repo-relative regular files inside the repository (digest drift is `INCOMPLETE`).
 - The summary lists launched, completed, failed and unproven classes separately; a failed class, or any class of a stale,

@@ -1,8 +1,8 @@
 {
   "source": "~/.agents/scripts/trust-loop",
-  "revision": "fadd2be98ff859f7d3b0a63d27aa2a220fcc5c57",
+  "revision": "b40867d6a54f7ba7ef181d6222c28aa0ee530860",
   "cliVersion": "1.0.0",
-  "cliDigest": "6dfd3c9f297f7803fe30d06d86df2edc55bc5ae09b30ea40537b0fe90dac6eb3",
+  "cliDigest": "ece352c9aa5eeb1ef095a34688cf8fa40b895302119ad071e83282f089adb1d0",
   "adapterSchema": "trust-loop/adapter-v1",
   "files": [
     "adapter.mjs",

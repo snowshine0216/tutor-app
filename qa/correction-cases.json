@@ -323,5 +323,6 @@
   {"id":"R166","ref":"test: qa/src/check-native.test.ts :: rejects a receipt with only checks, typecheck and test even though ok is true","names":["native run integrity rejects a receipt with only checks, typecheck and test even though ok is true"]},
   {"id":"R167","ref":"test: qa/src/check-summary.test.ts :: keeps a failed class out of completed and lists it as failed","names":["class lists are separate: launched, completed, failed, unproven keeps a failed class out of completed and lists it as failed"]},
   {"id":"R168","ref":"test: qa/src/check-limits.test.ts :: keeps every check-*.ts module under 200 lines","names":["bridge hard limits keeps every check-*.ts module under 200 lines"]},
-  {"id":"R168","ref":"test: qa/src/check-limits.test.ts :: keeps every function in check-*.ts at 20 lines or fewer","names":["bridge hard limits keeps every function in check-*.ts at 20 lines or fewer"]}
+  {"id":"R168","ref":"test: qa/src/check-limits.test.ts :: keeps every function in check-*.ts at 20 lines or fewer","names":["bridge hard limits keeps every function in check-*.ts at 20 lines or fewer"]},
+  {"id":"R169","ref":"test: qa/src/check-witness.test.ts :: keeps a witnessed property UNPROVEN: native rows carry no executed case count the pinned runner requires","names":["deep witnesses are judged per capability and class keeps a witnessed property UNPROVEN: native rows carry no executed case count the pinned runner requires"]}
 ]

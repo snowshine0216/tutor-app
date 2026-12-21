@@ -16,12 +16,22 @@ const rowVerdict = (row) => {
   return row.ok === true ? 'PASS' : 'UNPROVEN';
 };
 
+// Generated-input classes must report how many cases actually ran; zero or missing proves nothing.
+const COUNT_FIELD = { property: 'cases', fuzz: 'corpus' };
+const countProblem = (cls, envelope) => {
+  const field = COUNT_FIELD[cls];
+  const n = envelope?.[field];
+  return field && !(Number.isInteger(n) && n > 0) ? `${cls} result reports no positive executed count (${field}=${n ?? 'missing'})` : null;
+};
+
 const evalClass = (ob, envelope, attempts) => {
   const attempt = attempts.findLast((a) => a.class === ob.class);
   if (!attempt) return result('UNPROVEN', `no recorded ${ob.class} attempt`);
   if (attempt.status === null || attempt.signal || attempt.error) return result('UNPROVEN', `${ob.class} attempt did not complete (${attempt.signal ?? attempt.error ?? 'no exit status'})`);
   if (attempt.status !== 0) return result('FAIL', `${ob.class} command exited ${attempt.status}`);
   if (!envelope) return result('UNPROVEN', `no typed ${ob.class} result`);
+  const unproven = countProblem(ob.class, envelope);
+  if (unproven) return result('UNPROVEN', unproven);
   const rows = envelope.assertions ?? [];
   if (!rows.length) return result('UNPROVEN', `${ob.class} result has zero cases`);
   const v = worst(rows.map(rowVerdict));
@@ -30,6 +40,8 @@ const evalClass = (ob, envelope, attempts) => {
 
 const evalCase = (ob, envelope) => {
   if (!envelope) return result('UNPROVEN', `no typed ${ob.class} result for ${ob.id}`);
+  const unproven = countProblem(ob.class, envelope);
+  if (unproven) return result('UNPROVEN', unproven);
   const rows = ob.assertions.map((name) => [name, (envelope.assertions ?? []).find((r) => r.name === name)]);
   const missing = rows.filter(([, r]) => rowVerdict(r) === 'UNPROVEN').map(([n]) => n);
   const v = worst(rows.map(([, r]) => rowVerdict(r)));

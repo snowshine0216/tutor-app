@@ -3,7 +3,7 @@ import { formatPolicySummary, type PolicyPlan } from './check-policy';
 import { buildCheckEnvelopes, CHECK_CLASSES, type CheckAssertion, type CheckClass, type CheckEnvelope, type TutorRunInput } from './check-envelope';
 import { duplicateWarnings, obligationProblems, unevaluatedObligations, type Obligation } from './check-obligations';
 import { nativeProblems, type NativeRun } from './check-steps';
-import { deepGaps, FILE_BINDING_LIMITATION, isDeep, witnessFileProblems, witnessNames, type Demand } from './check-witness';
+import { countMessages, deepGaps, FILE_BINDING_LIMITATION, isDeep, witnessFileProblems, witnessNames, type Demand } from './check-witness';
 
 export * from './check-envelope';
 export type { Obligation } from './check-obligations';
@@ -88,7 +88,7 @@ export const validateRunEvidence = (i: EvidenceInput): EvidenceVerdict => {
   const launched = judged.filter((cls) => present.has(cls));
   const failed = launched.filter((cls) => classProblems(i, cls).length > 0);
   const problems = runProblems(i, missing);
-  const unproven = unprovenReasons(i, gaps.messages);
+  const unproven = unprovenReasons(i, [...gaps.messages, ...countMessages(i.requiredClasses, gaps.classes)]);
   const blocked = runBlockers(i).length > 0 || i.receiptProblems.length > 0 || i.uncommitted.length > 0;
   const state: EvidenceState = problems.length ? 'INCOMPLETE' : unproven.length ? 'UNPROVEN' : 'COMPLETE';
   return {
