@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type WebSocketRoute } from '@playwright/test';
 import { attempts } from './reading-actions';
 
 // reading.receipt.source: exact text, and the absence of the opposite label, beside the 记为待复习题 control.
@@ -43,4 +43,23 @@ export const expectSingleAttempt = async (page: Page, question: string) => {
   expect(rows[0].failCount ?? 1).toBe(1);
   const { entries } = await (await page.request.get('/api/knowledge')).json();
   expect(entries.some((e: { topic: string }) => e.topic.includes(question))).toBe(false);
+};
+
+export type SavedFrame = { n: number; question: string };
+
+// A voice receipt that was in flight when the parent tapped 记为待复习题: the page's voice socket is proxied to the real
+// server, and `deliver` sends the exact frame voice.ts emits for a help save (`mistakeSaved`) only when the journey says so.
+export const delayedVoiceReceipts = async (page: Page) => {
+  const live: WebSocketRoute[] = [];
+  await page.routeWebSocket(/\/ws\/voice/, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((m) => server.send(m));
+    server.onMessage((m) => ws.send(m));
+    ws.onClose(() => void server.close());
+    live.push(ws);
+  });
+  return {
+    sockets: () => live.length,
+    deliver: (frame: SavedFrame) => live.at(-1)!.send(JSON.stringify({ type: 'mistakeSaved', saved: true, status: 'help', updated: false, failCount: 1, ...frame })),
+  };
 };

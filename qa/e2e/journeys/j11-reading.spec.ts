@@ -5,7 +5,7 @@ import { consoleErrors, pickPhoto, sheet, step, viewportStep } from './steps';
 import { injectMic, MIC_LAUNCH, sayLine } from './mic';
 
 import { FRUIT, NEXT, attempts, open, turn, prepareReadingActions } from './reading-actions';
-import { askText, expectReceipt, expectSingleAttempt, openQuestion, rowsFor } from './reading-receipts';
+import { askText, delayedVoiceReceipts, expectReceipt, expectSingleAttempt, openQuestion, rowsFor } from './reading-receipts';
 
 test.use(MIC_LAUNCH);
 
@@ -706,16 +706,26 @@ test('J11 manual-review-receipt', async ({ page }, info) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   const card = page.locator('.question-card .original');
   await step(page, info, 1, 'fresh-manual-then-late-help', async () => {
+    await prepareReadingActions(page);
+    const voice = await delayedVoiceReceipts(page);
     const q = await openQuestion(page, 's19-english-fills.png', '第2题');
     await expectReceipt(page, 'none');
+    await button('语音追问').click();
+    await expect(page.getByText('我在听，你说吧。')).toBeVisible();
+    expect(voice.sockets()).toBe(1);
+    const saved = page.waitForResponse(r => r.url().includes('/api/read/review'));
     await save();
+    const { mistake } = await (await saved).json();
     await expectReceipt(page, 'manual');
     await expect(practice).toBeVisible();
     await expectSingleAttempt(page, q);
-    await askText(page, '什么意思呀？'); // a late help request never overwrites the manual receipt
-    await expect(page.locator('.follow-up [aria-live] > div').last()).toBeVisible();
+    // The voice route's help receipt, sent before the manual save and delivered after it, never overwrites 已手动.
+    voice.deliver({ n: mistake.n, question: mistake.question });
+    await expect(page.getByText(/已(?:手动|自动)加入学习情况/)).toHaveCount(1);
     await expectReceipt(page, 'manual');
     await expectSingleAttempt(page, q);
+    expect((await rowsFor(page, q))[0]).toMatchObject({ right: false, err: 'review' }); // the stored status is still manual
+    await button('结束语音').click();
     await step(page, info, 2, 'navigate-away-and-back', async () => {
       await button('下一题').click();
       await expect(card).not.toHaveText(q);
