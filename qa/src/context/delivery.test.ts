@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { defaultDeps, handleEvent, type Deps } from './hook';
+import { contextOutcome, defaultDeps, type Deps } from './deliver';
+import { handleEvent as handle, type Env, type Event } from '../hooks/pretool';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const world = defaultDeps(ROOT).load();
@@ -11,31 +12,33 @@ const mk = (over: Partial<Deps> = {}): Deps => ({ ...defaultDeps(ROOT), load: ()
 const ev = (tool_name: string, file: string, session_id = 'S') =>
   JSON.stringify({ tool_name, session_id, tool_input: { file_path: join(ROOT, file) } });
 const READ = 'web/src/reading/ReadButton.tsx';
+/** The hook with the real guard and the real resolver edge, bound to these deps. */
+const handleEvent = (raw: string, env: Env, d: Deps) => handle(raw, env, async () => (u: Event, e: Env) => contextOutcome(u, e, d));
 const reasonOf = (stdout: string) => (stdout ? JSON.parse(stdout).hookSpecificOutput : {});
 
 describe('CTX2 pre-write context delivery', () => {
-  it('delivers the brief on the first Edit, allows the retry, and re-delivers in a new session', () => {
+  it('delivers the brief on the first Edit, allows the retry, and re-delivers in a new session', async () => {
     const d = mk();
-    const first = reasonOf(handleEvent(ev('Edit', READ), {}, d).stdout);
+    const first = reasonOf((await handleEvent(ev('Edit', READ), {}, d)).stdout);
     expect(first.permissionDecision).toBe('deny');
     expect(first.permissionDecisionReason).toContain('reading.next.listen');
     expect(first.permissionDecisionReason).toContain('j11-auto-mode');
     expect(first.permissionDecisionReason.split('\n').length).toBeLessThanOrEqual(40);
-    expect(handleEvent(ev('Edit', READ), {}, d)).toEqual({ stdout: '', stderr: '' });
-    expect(reasonOf(handleEvent(ev('Edit', READ, 'S2'), {}, d).stdout).permissionDecision).toBe('deny');
+    expect(await handleEvent(ev('Edit', READ), {}, d)).toEqual({ stdout: '', stderr: '' });
+    expect(reasonOf((await handleEvent(ev('Edit', READ, 'S2'), {}, d)).stdout).permissionDecision).toBe('deny');
   });
 
-  it('keeps the guard decision first: a protected .env write is the G7 denial, not a brief', () => {
-    const r = reasonOf(handleEvent(ev('Write', '.env'), {}, mk()).stdout);
+  it('keeps the guard decision first: a protected .env write is the G7 denial, not a brief', async () => {
+    const r = reasonOf((await handleEvent(ev('Write', '.env'), {}, mk())).stdout);
     expect(r.permissionDecisionReason).toMatch(/^\[G7\]/);
   });
 
-  it('delivers the unmapped gap once for a new file via Write and MultiEdit', () => {
+  it('delivers the unmapped gap once for a new file via Write and MultiEdit', async () => {
     const d = mk();
     const f = 'web/src/reading/NewThing.tsx';
-    const r = reasonOf(handleEvent(ev('MultiEdit', f), {}, d).stdout);
+    const r = reasonOf((await handleEvent(ev('MultiEdit', f), {}, d)).stdout);
     expect(r.permissionDecisionReason).toContain('unmapped');
-    expect(handleEvent(ev('Write', f), {}, d).stdout).toBe('');
+    expect((await handleEvent(ev('Write', f), {}, d)).stdout).toBe('');
   });
 
   const tmpRoot = () => {
@@ -46,74 +49,74 @@ describe('CTX2 pre-write context delivery', () => {
   };
   const editIn = (root: string) => JSON.stringify({ tool_name: 'Edit', session_id: 'S', tool_input: { file_path: join(root, READ) } });
 
-  it('does not re-deliver when only the target content changes (consecutive edits, same brief)', () => {
+  it('does not re-deliver when only the target content changes (consecutive edits, same brief)', async () => {
     const root = tmpRoot();
     const d = mk({ root });
     writeFileSync(join(root, READ), 'one');
-    expect(handleEvent(editIn(root), {}, d).stdout).toContain('reading.next.listen');
+    expect((await handleEvent(editIn(root), {}, d)).stdout).toContain('reading.next.listen');
     writeFileSync(join(root, READ), 'two');
-    expect(handleEvent(editIn(root), {}, d).stdout).toBe('');
+    expect((await handleEvent(editIn(root), {}, d)).stdout).toBe('');
     writeFileSync(join(root, READ), 'three');
-    expect(handleEvent(editIn(root), {}, d).stdout).toBe('');
+    expect((await handleEvent(editIn(root), {}, d)).stdout).toBe('');
   });
 
-  it('re-delivers when the declarations change', () => {
+  it('re-delivers when the declarations change', async () => {
     const root = tmpRoot();
     const d = mk({ root });
     writeFileSync(join(root, 'qa/src/context/declarations.ts'), 'v1');
-    expect(handleEvent(editIn(root), {}, d).stdout).not.toBe('');
-    expect(handleEvent(editIn(root), {}, d).stdout).toBe('');
+    expect((await handleEvent(editIn(root), {}, d)).stdout).not.toBe('');
+    expect((await handleEvent(editIn(root), {}, d)).stdout).toBe('');
     writeFileSync(join(root, 'qa/src/context/declarations.ts'), 'v2');
-    expect(handleEvent(editIn(root), {}, d).stdout).not.toBe('');
+    expect((await handleEvent(editIn(root), {}, d)).stdout).not.toBe('');
   });
 
-  it('re-delivers when the brief for the target changes', () => {
+  it('re-delivers when the brief for the target changes', async () => {
     const d = mk();
-    expect(handleEvent(ev('Edit', READ), {}, d).stdout).not.toBe('');
+    expect((await handleEvent(ev('Edit', READ), {}, d)).stdout).not.toBe('');
     const changed = { ...world, corrections: [...world.corrections, { id: 'R9999', line: `| R9999 | ${READ} |` }] };
-    expect(handleEvent(ev('Edit', READ), {}, { ...d, load: () => changed }).stdout).toContain('R9999');
+    expect((await handleEvent(ev('Edit', READ), {}, { ...d, load: () => changed })).stdout).toContain('R9999');
   });
 
-  it('delivers per target: a new target in the same session is delivered, the old one stays quiet', () => {
+  it('delivers per target: a new target in the same session is delivered, the old one stays quiet', async () => {
     const d = mk();
-    handleEvent(ev('Edit', READ), {}, d);
-    expect(handleEvent(ev('Edit', 'web/src/reading/Remember.tsx'), {}, d).stdout).toContain('j11-first-answer');
-    expect(handleEvent(ev('Edit', READ), {}, d).stdout).toBe('');
+    await handleEvent(ev('Edit', READ), {}, d);
+    expect((await handleEvent(ev('Edit', 'web/src/reading/Remember.tsx'), {}, d)).stdout).toContain('j11-first-answer');
+    expect((await handleEvent(ev('Edit', READ), {}, d)).stdout).toBe('');
   });
 
-  it('TUTOR_CONTEXT_HOOK=off allows with no brief (negative control), guard still runs', () => {
+  it('TUTOR_CONTEXT_HOOK=off allows with no brief (negative control), guard still runs', async () => {
     const env = { TUTOR_CONTEXT_HOOK: 'off' };
-    expect(handleEvent(ev('Edit', READ), env, mk()).stdout).toBe('');
-    expect(handleEvent(ev('Write', '.env'), env, mk()).stdout).toContain('[G7]');
+    expect((await handleEvent(ev('Edit', READ), env, mk())).stdout).toBe('');
+    expect((await handleEvent(ev('Write', '.env'), env, mk())).stdout).toContain('[G7]');
   });
 
-  it('the delivered brief says disabled delivery leaves CTX2 UNPROVEN', () => {
-    expect(handleEvent(ev('Edit', READ), {}, mk()).stdout).toContain('UNPROVEN');
+  it('the delivered brief says disabled delivery leaves CTX2 UNPROVEN', async () => {
+    expect((await handleEvent(ev('Edit', READ), {}, mk())).stdout).toContain('UNPROVEN');
   });
 
-  it('Bash gets no brief and the guard is unchanged', () => {
+  it('Bash gets no brief and the guard is unchanged', async () => {
     const bash = (command: string) => JSON.stringify({ tool_name: 'Bash', session_id: 'S', tool_input: { command } });
-    expect(handleEvent(bash('echo hi > web/src/reading/ReadButton.tsx'), {}, mk())).toEqual({ stdout: '', stderr: '' });
-    expect(handleEvent(bash('git push --force origin main'), {}, mk()).stdout).toContain('permissionDecision');
+    expect(await handleEvent(bash('echo hi > web/src/reading/ReadButton.tsx'), {}, mk())).toEqual({ stdout: '', stderr: '' });
+    expect((await handleEvent(bash('git push --force origin main'), {}, mk())).stdout).toContain('permissionDecision');
   });
 
-  it('fails open with a warning when the resolver throws, while guard denies still deny', () => {
+  it('fails open with a warning when the resolver throws, while guard denies still deny', async () => {
     const d = mk({ load: () => { throw new Error('boom'); } });
-    const r = handleEvent(ev('Edit', READ), {}, d);
+    const r = await handleEvent(ev('Edit', READ), {}, d);
     expect(r.stdout).toBe('');
     expect(r.stderr).toContain('boom');
-    expect(handleEvent(ev('Write', '.env'), {}, d).stdout).toContain('[G7]');
+    expect((await handleEvent(ev('Write', '.env'), {}, d)).stdout).toContain('[G7]');
   });
 
-  it('real module graph: allowed Edit, guarded .env Write and Bash all run through the unmocked guard', () => {
+  it('real module graph: allowed Edit, guarded .env Write and Bash all run through the unmocked guard', async () => {
     const d = mk();
     const bash = JSON.stringify({ tool_name: 'Bash', session_id: 'G', tool_input: { command: 'ls' } });
-    expect(handleEvent(ev('Edit', READ, 'G'), {}, d).stdout).toContain('Context delivered');
-    expect(handleEvent(ev('Write', '.env', 'G'), {}, d).stdout).toContain('[G7]');
-    expect(handleEvent(bash, {}, d)).toEqual({ stdout: '', stderr: '' });
+    expect((await handleEvent(ev('Edit', READ, 'G'), {}, d)).stdout).toContain('Context delivered');
+    expect((await handleEvent(ev('Write', '.env', 'G'), {}, d)).stdout).toContain('[G7]');
+    expect(await handleEvent(bash, {}, d)).toEqual({ stdout: '', stderr: '' });
   });
 
-  it('real entry point: the sh hook prints the brief for a synthetic Edit event and the G7 denial for .env', () => {
+  it('real entry point: the sh hook prints the brief for a synthetic Edit event and the G7 denial for .env', async () => {
     const run = (file: string) => spawnSync('sh', [join(ROOT, 'qa/hooks/claude-pretool.sh')], {
       input: JSON.stringify({ tool_name: 'Edit', session_id: `ctx2-${process.pid}-${Date.now()}`, tool_input: { file_path: join(ROOT, file) } }),
       env: { ...process.env, CLAUDE_PROJECT_DIR: ROOT }, encoding: 'utf8',
