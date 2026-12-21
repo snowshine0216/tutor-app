@@ -59,7 +59,6 @@ jobs:
         env:
           TUTOR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           TUTOR_SIGNED_GRADES: ${{ vars.TUTOR_SIGNED_GRADES }}
-          TUTOR_GRADE_PUBLIC_PEM: ${{ vars.TUTOR_GRADE_PUBLIC_PEM }}
           TUTOR_REVIEWER_ID: ${{ vars.TUTOR_REVIEWER_ID }}
           TUTOR_BUILDER_ID: ${{ vars.TUTOR_BUILDER_ID }}
         run: |

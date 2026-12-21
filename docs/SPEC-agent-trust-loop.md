@@ -95,7 +95,7 @@ For example, Tutor's `learning.record-first-answer` covers four entry points. An
 3. Collect evidence at the appropriate boundary. Distinguish deterministic checks, recorded replay, live provider evaluations and deployed observations. Conditional exclusions need a recorded reason. Required unavailable evidence is **UNPROVEN**.
 4. A failing check or counterexample produces **FAIL**. Missing or inconclusive evidence produces **UNPROVEN**. Only a complete successful set earns **PASS** for that stage. A partial or flaky run cannot close a task. Retain failed attempts when retrying infrastructure errors.
 5. A fresh grader inspects the original requirements and artifacts, challenges the implementation with a counterexample and returns criterion-level findings. The builder repairs and reruns affected checks and the full closure gate. Review changes to policy, fixtures and graders separately from the behavior they judge.
-6. Report local, hosted and release states separately. A signature authenticates a signed report, while the evidence and independent review establish the scope of its claims. A passing check grants no authority to merge, deploy or spend.
+6. Report local, hosted and release states separately. An unsigned reviewer statement records what was reviewed, not who reviewed it (parent correction 2026-12-21), while the evidence and independent review establish the scope of its claims. A passing check grants no authority to merge, deploy or spend.
 
 ## Engineering approach
 
@@ -111,7 +111,7 @@ For example, Tutor's `learning.record-first-answer` covers four entry points. An
 
 ## Safety and scope
 
-- Always preserve existing project rules, paid-call limits, current verification strength and the separation between builder and grader. Protect signed verdicts, grader policy and approved gold data. Keep regression inputs synthetic or sanitized.
+- Always preserve existing project rules, paid-call limits, current verification strength and the separation between builder and grader. Protect committed verdicts, grader policy and approved gold data. Keep regression inputs synthetic or sanitized.
 - Obtain explicit authorization for paid calls, privacy-sensitive transfers, protected merges, deployment, server restarts, destructive changes and changes to protected settings. Respect each project's dependency, schema, baseline and publishing rules. A previous task's budget never carries forward.
 - Never commit credentials, private signing material, family photos, audio, personal notes, raw chat transcripts or unredacted traces. Never let a branch approve itself, change expected evidence to hide a failure or disable a guard to get a pass.
 - Deferred beyond V1 are a universal verification framework, whole-application formal proof, broad product rewrites and autonomous release authority. Choose additional solvers or infrastructure only after measuring the need.

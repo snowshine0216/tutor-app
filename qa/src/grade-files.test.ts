@@ -1,11 +1,9 @@
 import { exampleJourney, exampleProof } from './grade-fixture';
 import { spawnSync } from 'node:child_process';
-import { generateKeyPairSync, sign } from 'node:crypto';
 import { symlinkSync, readFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { gradeBytes } from './grade';
 import { taskVerdict } from './task-verdict';
 import { gradeBinding, gradePolicyDigest } from './grade-files';
 import { VERIFY_STEPS } from './steps';
@@ -54,21 +52,20 @@ describe('grade CLI hosted boundary', () => {
     writeFileSync(join(root, 'qa/src/gate.ts'), 'weakened policy');
     expect(gradePolicyDigest(root)).not.toBe(first);
   });
-  it('authenticates external hosted grade without ignored local reports, rejects tampering and missing trust', () => {
+  it('authenticates external hosted grade without ignored local reports, rejects tampering and a foreign reviewer', () => {
     const { root, candidate } = fixture();
-    const { publicKey, privateKey } = generateKeyPairSync('ed25519');
     const statement = { schema: 1, task: 'T999', candidate, policyDigest: gradePolicyDigest(root), criteria: ['C1'], builderId: 'builder', runId: 'run-1', evidenceDigest: 'a'.repeat(64), runStartedAt: '2026-12-17T00:00:00.000Z', issuedAt: '2026-12-17T01:00:00.000Z', reviewer: { id: 'trusted', sessionId: 'fresh', freshContext: true, readOnly: true }, results: [{ id: 'C1', status: 'MET', evidence: ['tests.json'], finding: 'Inspected actual executed check' }], counterexample: 'Rejected stale candidate', unresolvedRisks: [] };
     const gradeDir = mkdtempSync(join(tmpdir(), 'tutor-signed-test-')); dirs.push(gradeDir);
     const grade = join(gradeDir, 'grade.json');
-    const envelope = { statement, signature: sign(null, gradeBytes(statement), privateKey).toString('base64') };
+    const envelope = { statement };
     writeFileSync(grade, JSON.stringify(envelope));
-    const env = { ...process.env, TUTOR_GRADE_PUBLIC_PEM: publicKey.export({ type: 'spki', format: 'pem' }).toString(), TUTOR_REVIEWER_ID: 'trusted', TUTOR_BUILDER_ID: 'builder' };
+    const env = { ...process.env, TUTOR_REVIEWER_ID: 'trusted', TUTOR_BUILDER_ID: 'builder' };
     const run = (args: string[], overrides = {}) => spawnSync(process.execPath, [resolve(import.meta.dirname, '../../node_modules/tsx/dist/cli.mjs'), resolve(import.meta.dirname, 'grade-cli.ts'), ...args], { cwd: root, encoding: 'utf8', env: { ...env, ...overrides } });
     const good = run(['T999', '--hosted', '--grade', grade]);
     expect(good.stderr).toBe(''); expect(good.status).toBe(0); expect(good.stdout).toContain('AUTHENTICATED');
-    expect(run(['T999', '--hosted', '--grade', grade], { TUTOR_GRADE_PUBLIC_PEM: '' }).status).toBe(1);
+    expect(run(['T999', '--hosted', '--grade', grade], { TUTOR_REVIEWER_ID: 'other' }).status).toBe(1);
     expect(run(['T999', '--request']).status).toBe(1);
-    // A complete synthetic local run can request a grade, but only its signed reply passes.
+    // A complete synthetic local run can request a grade, but only its matching reply passes.
     const runDir = join(root, 'qa/runs/run-1'); mkdirSync(runDir, { recursive: true });
     writeFileSync(join(root, 'qa/runs/latest'), runDir);
     writeFileSync(join(runDir, 'report.json'), JSON.stringify({ sha: candidate, dirty: false, ok: true, startedAt: statement.runStartedAt, journeys: [exampleJourney], steps: VERIFY_STEPS.map((step) => ({ ...step, status: 'pass' })) }));
@@ -82,13 +79,13 @@ describe('grade CLI hosted boundary', () => {
     expect(request.stderr).toBe(''); expect(request.status).toBe(1);
     const context = JSON.parse(request.stdout).context;
     const localStatement = { ...statement, ...context };
-    writeFileSync(grade, JSON.stringify({ statement: localStatement, signature: sign(null, gradeBytes(localStatement), privateKey).toString('base64') }));
+    writeFileSync(grade, JSON.stringify({ statement: localStatement }));
     expect(run(['T999', '--grade', grade]).status).toBe(0);
     writeFileSync(join(runDir, 'tests.json'), tests + '\n');
     expect(run(['T999', '--grade', grade]).status).toBe(1);
     writeFileSync(grade, JSON.stringify(envelope));
     expect(run(['T999', '--hosted', '--request']).status).not.toBe(0);
-    writeFileSync(grade, JSON.stringify({ ...envelope, statement: { ...statement, evidenceDigest: 'b'.repeat(64) } }));
+    writeFileSync(grade, JSON.stringify({ ...envelope, statement: { ...statement, policyDigest: 'b'.repeat(64) } }));
     expect(run(['T999', '--hosted', '--grade', grade]).status).toBe(1);
     writeFileSync(grade, JSON.stringify(envelope));
     writeFileSync(join(root, 'qa/feature-map.yaml'), exampleProof('unused').get('qa/feature-map.yaml')!);

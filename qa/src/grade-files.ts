@@ -65,7 +65,7 @@ export const loadPublishedGrades = (root: string, tasks: readonly string[], rawE
       const envelopes: Record<string, unknown> = {};
       for (const task of tasks) {
         const verdictFile = resolve(root, 'qa/verdicts', `${task}.json`);
-        if (!existsSync(verdictFile)) throw new Error(`UNPROVEN: ${task}: missing committed signed grade qa/verdicts/${task}.json`);
+        if (!existsSync(verdictFile)) throw new Error(`UNPROVEN: ${task}: missing committed grade qa/verdicts/${task}.json`);
         try { envelopes[task] = JSON.parse(readFileSync(verdictFile, 'utf8')); }
         catch { throw new Error(`UNPROVEN: ${task}: malformed JSON in qa/verdicts/${task}.json`); }
       }
