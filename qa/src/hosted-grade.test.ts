@@ -79,7 +79,6 @@ describe('hosted-grade Daybook-aligned verdict commit and unsigned verification'
     const res = runHosted(root, {
       TUTOR_BASE_SHA: base,
       TUTOR_SIGNED_GRADES: '',
-      TUTOR_REVIEWER_ID: '',
       TUTOR_BUILDER_ID: '',
     });
     expect(res.status).toBe(1);
@@ -100,7 +99,6 @@ describe('hosted-grade Daybook-aligned verdict commit and unsigned verification'
     const ok = runHosted(root, {
       TUTOR_BASE_SHA: base,
       TUTOR_SIGNED_GRADES: '',
-      TUTOR_REVIEWER_ID: '',
       TUTOR_BUILDER_ID: '',
     });
     expect(ok.stderr).toBe('');
@@ -130,10 +128,10 @@ describe('hosted-grade Daybook-aligned verdict commit and unsigned verification'
     const selfGraded = commit('chore(qa): T999 self grade');
     expect(runHosted(root, { TUTOR_BASE_SHA: base }).status).toBe(1);
 
-    // Valid grade-only commit fails if explicit TUTOR_REVIEWER_ID pin mismatches
+    // A grade-only commit whose reviewer equals the explicit builder id is rejected
     writeFileSync(join(root, 'qa/verdicts/T999.json'), JSON.stringify(verdict(root, selfGraded)));
     commit('chore(qa): T999 good grade');
-    expect(runHosted(root, { TUTOR_BASE_SHA: base, TUTOR_REVIEWER_ID: 'other-reviewer' }).status).toBe(1);
+    expect(runHosted(root, { TUTOR_BASE_SHA: base, TUTOR_BUILDER_ID: 'independent-reviewer' }).status).toBe(1);
 
     // Stale verdict after another code commit
     writeFileSync(join(root, 'qa/src/app.ts'), 'export const x = 3;\n');

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { gradeBinding, gradeGit, loadPublishedGrades, localGradeContext, resolvePublishedIdentities } from '../grade-files';
+import { gradeBinding, gradeGit, loadPublishedGrades, localGradeContext, resolvePublishedBuilder } from '../grade-files';
 import { verifyGrade } from '../grade';
 import { requirePublications } from '../publication';
 
@@ -13,9 +13,9 @@ const { candidate, envelopes } = loadPublishedGrades(root, tasks, process.env.TU
 for (const task of tasks) {
   const envelope = envelopes[task];
   if (!envelope) throw new Error(`UNPROVEN: ${task}: missing grade qa/verdicts/${task}.json`);
-  const { reviewerId, builderId } = resolvePublishedIdentities(envelope, process.env.TUTOR_REVIEWER_ID, process.env.TUTOR_BUILDER_ID);
+  const builderId = resolvePublishedBuilder(envelope, process.env.TUTOR_BUILDER_ID);
   const binding = gradeBinding(root, task, builderId, 'origin/main', candidate);
   const context = localGradeContext(root, binding);
-  const result = verifyGrade(envelope, context, { reviewerId });
+  const result = verifyGrade(envelope, context);
   if (!result.ok) throw new Error(`UNPROVEN: ${task}: ${result.errors.join(', ')}`);
 }

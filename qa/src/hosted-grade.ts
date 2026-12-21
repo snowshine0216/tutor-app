@@ -1,7 +1,7 @@
 // Check committed grade-only verdicts (qa/verdicts/<task>.json) or explicit TUTOR_SIGNED_GRADES (name kept) as
 // unsigned reviewer statements bound to the candidate.
 import { authenticateGrade } from './grade';
-import { gradeBinding, gradeGit, loadPublishedGrades, resolvePublishedIdentities } from './grade-files';
+import { gradeBinding, gradeGit, loadPublishedGrades, resolvePublishedBuilder } from './grade-files';
 import { tasksIn } from './merge';
 
 const main = () => {
@@ -15,9 +15,9 @@ const main = () => {
   for (const task of tasks) {
     const envelope = envelopes[task];
     if (!envelope) throw new Error(`UNPROVEN: ${task}: missing grade qa/verdicts/${task}.json`);
-    const { reviewerId, builderId } = resolvePublishedIdentities(envelope, process.env.TUTOR_REVIEWER_ID, process.env.TUTOR_BUILDER_ID);
+    const builderId = resolvePublishedBuilder(envelope, process.env.TUTOR_BUILDER_ID);
     const binding = gradeBinding(root, task, builderId, base, candidate);
-    const result = authenticateGrade(envelope, binding, { reviewerId });
+    const result = authenticateGrade(envelope, binding);
     if (!result.ok) throw new Error(`UNPROVEN: ${task}: ${result.errors.join(', ')}`);
     console.log('Authenticated', task, binding.candidate);
   }

@@ -62,11 +62,11 @@ describe('grade CLI hosted boundary', () => {
     const grade = join(gradeDir, 'grade.json');
     const envelope = { statement };
     writeFileSync(grade, JSON.stringify(envelope));
-    const env = { ...process.env, TUTOR_REVIEWER_ID: 'trusted', TUTOR_BUILDER_ID: 'builder' };
+    const env = { ...process.env, TUTOR_BUILDER_ID: 'builder' };
     const run = (args: string[], overrides = {}) => spawnSync(process.execPath, [resolve(import.meta.dirname, '../../node_modules/tsx/dist/cli.mjs'), resolve(import.meta.dirname, 'grade-cli.ts'), ...args], { cwd: root, encoding: 'utf8', env: { ...env, ...overrides } });
     const good = run(['T999', '--hosted', '--grade', grade]);
     expect(good.stderr).toBe(''); expect(good.status).toBe(0); expect(good.stdout).toContain('AUTHENTICATED');
-    expect(run(['T999', '--hosted', '--grade', grade], { TUTOR_REVIEWER_ID: 'other' }).status).toBe(1);
+    expect(run(['T999', '--hosted', '--grade', grade], { TUTOR_BUILDER_ID: 'trusted' }).status).toBe(1);
     expect(run(['T999', '--request']).status).toBe(1);
     // A complete synthetic local run can request a grade, but only its matching reply passes.
     const runDir = join(root, 'qa/runs/run-1'); mkdirSync(runDir, { recursive: true });

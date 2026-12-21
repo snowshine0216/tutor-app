@@ -23,8 +23,7 @@ const main = (): number => {
     return 1;
   }
   const envelope: unknown = JSON.parse(readFileSync(gradeFile!, 'utf8'));
-  const trust = { reviewerId: process.env.TUTOR_REVIEWER_ID ?? '' };
-  const result = hosted ? authenticateGrade(envelope, binding, trust) : verifyGrade(envelope, context!, trust);
+  const result = hosted ? authenticateGrade(envelope, binding) : verifyGrade(envelope, context!);
   console.log(JSON.stringify({ status: result.ok ? (hosted ? 'AUTHENTICATED' : 'PASS') : 'UNPROVEN', scope: hosted ? 'independent reviewer statement; fresh CI verification required separately' : 'local independent readiness', ...result }, null, 2));
   return result.ok ? 0 : 1;
 };

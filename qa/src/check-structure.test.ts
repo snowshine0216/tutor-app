@@ -133,11 +133,14 @@ describe('checks:verify validates the structure of the native artifacts', () => 
       incomplete({ report: withStep0({ status: 'fail' }) }, /report\.failed does not list "checks"/);
     });
 
-    it.each(['groups', 'members', 'rows'])('is INCOMPLETE when a corrections.json count is not a nonnegative safe integer: %s', (field) => {
+    const badCount = (field: string) => {
       for (const value of ['invalid', -1, 1.5, null, 1e300]) {
         incomplete({ corrections: JSON.stringify({ rows: 1, groups: 1, members: 1, problems: [], [field]: value }) }, field === 'rows' ? /corrections\.json must be an object/ : new RegExp(`corrections\\.${field} is not a nonnegative integer`));
       }
-    });
+    };
+    it('is INCOMPLETE when a corrections.json count is not a nonnegative safe integer: groups', () => badCount('groups'));
+    it('is INCOMPLETE when a corrections.json count is not a nonnegative safe integer: members', () => badCount('members'));
+    it('is INCOMPLETE when a corrections.json count is not a nonnegative safe integer: rows', () => badCount('rows'));
 
     it('is INCOMPLETE when corrections.groups is missing', () => {
       incomplete({ corrections: JSON.stringify({ rows: 1, members: 1, problems: [] }) }, /corrections\.groups is not a nonnegative integer/);
