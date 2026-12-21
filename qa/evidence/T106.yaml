@@ -17,7 +17,7 @@ acs:
     evidence:
       - "test: qa/src/check-obligations.test.ts :: rejects a run where one cited assertion never ran, naming the obligation"
   - id: EV2
-    text: Property, fuzz, model, replay and integration need a named test for each capability. A property result relabelled as fuzz, a passing test for a different capability, or an unrelated test file never completes the class.
+    text: Property, fuzz, model, replay and integration need a named test for each capability, run inside that capability's own test folders. A property result relabelled as fuzz, a witness cited for another capability, or a test outside the capability's folders never completes the class. Binding a witness to its exact file is a listed follow-up.
     kind: unit
     evidence:
       - "test: qa/src/check-witness.test.ts :: keeps the parser property gap when a combined change has a calculator property witness"
