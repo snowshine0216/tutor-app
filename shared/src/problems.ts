@@ -1,6 +1,7 @@
 // One problem = all steps (算式 / 答 …) of one printed question. Steps share n.
 import { acceptedOf, answerKeyMatch, itemStatus } from './verify';
 import { isHelpQuestion } from './help';
+import { isVisual, type FigureInfo } from './figure';
 import type { GradedItem, Subject } from './types';
 
 export type Problem = {
@@ -76,8 +77,20 @@ const occurrenceOf = ([first]: readonly GradedItem[]): ItemOccurrence | undefine
   const label = first?.part?.match(LABEL)?.[1];
   return first?.n === undefined ? undefined : { n: first.n, part: label ? `(${label})` : '' };
 };
+// One graded item's own occurrence (for matching it to its figure slot); undefined without a question number.
+export const itemOccurrence = (it: GradedItem): ItemOccurrence | undefined => occurrenceOf([it]);
 export const homeworkOccurrences = (r: { items: readonly GradedItem[] }): (ItemOccurrence | undefined)[] =>
   groupSteps(answeredItems(r.items).filter((it) => itemStatus(it) !== 'suspect')).map(occurrenceOf);
+
+// figure.attach: every printed-question occurrence whose figure is a diagram or uncertain, steps grouped like an attempt.
+// The first step that carries a visual figure speaks for its group (算式 / 答 steps share one picture).
+export type VisualOccurrence = ItemOccurrence & { figure: FigureInfo };
+export const visualOccurrences = (r: { items: readonly GradedItem[] }): VisualOccurrence[] =>
+  groupSteps(r.items).flatMap((steps) => {
+    const occ = occurrenceOf(steps);
+    const figure = steps.map((it) => it.figure).find(isVisual);
+    return occ && figure ? [{ ...occ, figure }] : [];
+  });
 
 // One attempt per problem, not per step.
 export const homeworkAttempts = (r: { worksheetId: string; subject: Subject; title: string; items: readonly GradedItem[] }): AttemptInput[] =>

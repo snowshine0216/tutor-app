@@ -133,6 +133,14 @@ describe('readingFor privacy', () => {
     for (const secret of ['fig_', 'iVBOR', '/data/', 'AAAA', 'attempt-123', 'imagePath', 'figureRef', 'crop']) expect(text).not.toContain(secret);
     expect(JSON.parse(text).lesson.questions[0]).not.toHaveProperty('answer');
   });
+
+  it('figure.extract: figure regions stay on the page; the voice payload never carries them', () => {
+    const figure = { kind: 'diagram', regions: [{ x: 0.123, y: 0.2, w: 0.5, h: 0.3 }] };
+    const page = { lesson: { id: 'l', subject: 'math', questions: [{ n: 1, sentence: '数一数？', figure }] }, turns: [] };
+    const text = readingFor(page as never, 1);
+    expect(text).not.toContain('figure');
+    expect(text).not.toContain('0.123');
+  });
 });
 
 describe('readingFor (拍照读题 page for the voice model)', () => {

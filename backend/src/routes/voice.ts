@@ -18,7 +18,7 @@ import { startRelay } from '../voice/relay';
 import { personaFor } from '../voice/persona';
 import type { ToolDeps } from '../voice/tools/runner';
 import { makePractice } from '../brain/practice';
-import { publicLesson, type Conversation } from '../brain/reading';
+import { publicLesson, textLesson, type Conversation } from '../brain/reading';
 import { recordTurn, type ReadingMistakeEvent } from '../memory/reading';
 import { readingKit } from '../voice/tools/reading';
 import { teachingContext } from '../memory/knowledge';
@@ -57,7 +57,7 @@ export const voiceTools = (deps: AppDeps, s: Settings, video?: VideoService): Om
 // figure.attach: an explicit allowlist, never a spread of the conversation, so no image data, file path, staged figure
 // ref or other private reference on the server-side page can reach the voice provider.
 export const readingFor = (page: Conversation, at?: number): string =>
-  JSON.stringify(spokenDeep({ lesson: publicLesson(page.lesson), turns: page.turns, ...(at ? { at } : {}) }));
+  JSON.stringify(spokenDeep({ lesson: textLesson(publicLesson(page.lesson)), turns: page.turns, ...(at ? { at } : {}) }));
 
 export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: string) => Conversation | undefined, video?: VideoService) => {
   app.get('/ws/voice', { websocket: true }, (socket, req) => {

@@ -85,7 +85,11 @@ export type CacheStats = { entries: number; hits: number; bytes: number };
 export const getCacheStats = () => call<CacheStats>('/api/cache');
 export const clearCache = () => call<{ removed: number }>('/api/cache', { method: 'DELETE' });
 
-export const saveAttempts = (attempts: import('./check/view').AttemptInput[]) => post<{ saved: number }>('/api/attempts', { attempts });
+type StagedFigure = { ref: string; scope: string; n: number; part: string; hash: string; mime: string; bytes: number; width: number; height: number; expiresAt: number };
+// figure.attach: stage a bounded crop under a server-issued ref scoped to the lesson/worksheet and the item occurrence.
+export const stageFigure = (b: { scope: string; n: number; part: string; mime: string; image: string }) => post<StagedFigure>('/api/figures', b);
+type AttemptSave = import('./check/view').AttemptInput & { figure?: import('./figure/binding').FigureBinding };
+export const saveAttempts = (attempts: AttemptSave[]) => post<{ saved: number }>('/api/attempts', { attempts });
 export type SkillStat = { knowledgeId?: number; skill: string; subject: SheetSubject; n: number; ok: number; p: number };
 export type LearnerSummary = {
   total: number; accuracy: number | null; days14: number; weakest: string | null; bySkill: SkillStat[]; historySkills: string[];
@@ -170,8 +174,8 @@ export const readPhoto = async (photo: import('./photo').Photo, focus: string, s
     });
   } finally { clear(); }
 };
-export const askReading = (id: string, question: string, n?: number, order?: readonly number[]) =>
-  post<{ reply: string; mistake?: ReadingMistake }>('/api/read/ask', { id, question, n, ...(order && order.length > 1 ? { order } : {}) }); // n: the question on screen (D69)
+export const askReading = (id: string, question: string, n?: number, order?: readonly number[], figure?: string) =>
+  post<{ reply: string; mistake?: ReadingMistake }>('/api/read/ask', { id, question, n, ...(order && order.length > 1 ? { order } : {}), ...(figure ? { figure } : {}) }); // n: the question on screen (D69)
 
 export type SavedPrompt = { id: string; name: string; prompt: string; subject: SheetSubject | ''; updated: number };
 export const getSavedPrompts = () => call<{ prompts: SavedPrompt[] }>('/api/prompts');
