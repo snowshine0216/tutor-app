@@ -16,7 +16,7 @@ const readErrorText = (error: unknown): string => {
 };
 
 const visualQuestions = (lesson: Lesson | null): VisualOccurrence[] =>
-  (lesson?.questions ?? []).flatMap((q) => (q.figure && q.figure.kind !== 'text-only' ? [{ n: q.n, part: '', figure: q.figure }] : []));
+  (lesson?.questions ?? []).flatMap((q) => (q.figure && q.figure.kind !== 'text-only' ? [{ occ: q.n, n: q.n, part: '', figure: q.figure }] : []));
 
 export const Read = () => {
   const tutor = useTutor();

@@ -85,9 +85,10 @@ export type CacheStats = { entries: number; hits: number; bytes: number };
 export const getCacheStats = () => call<CacheStats>('/api/cache');
 export const clearCache = () => call<{ removed: number }>('/api/cache', { method: 'DELETE' });
 
-type StagedFigure = { ref: string; scope: string; n: number; part: string; hash: string; mime: string; bytes: number; width: number; height: number; expiresAt: number };
-// figure.attach: stage a bounded crop under a server-issued ref scoped to the lesson/worksheet and the item occurrence.
-export const stageFigure = (b: { scope: string; n: number; part: string; mime: string; image: string }) => post<StagedFigure>('/api/figures', b);
+type StagedFigure = { ref: string; scope: string; occ: number; n: number; part: string; hash: string; mime: string; bytes: number; width: number; height: number; expiresAt: number };
+// figure.attach: stage a bounded crop under a server-issued ref scoped to the lesson/worksheet and an occurrence id the
+// server recorded when it read the photo (item.occ, or a reading question's n); an unknown id is refused.
+export const stageFigure = (b: { scope: string; occ: number; mime: string; image: string }) => post<StagedFigure>('/api/figures', b);
 type AttemptSave = import('./check/view').AttemptInput & { figure?: import('./figure/binding').FigureBinding };
 export const saveAttempts = (attempts: AttemptSave[]) => post<{ saved: number }>('/api/attempts', { attempts });
 export type SkillStat = { knowledgeId?: number; skill: string; subject: SheetSubject; n: number; ok: number; p: number };
@@ -110,11 +111,12 @@ export type AttemptRow = {
 };
 // figure.display: text-only rows say { available: false }; a visual row has a url (GET, private no-store);
 // a known visual question saved without a crop says missing (offer manual reattachment: PUT /api/attempts/:id/figure).
-type FigureView = { available: boolean; url?: string; missing?: boolean; occurrence?: { scope: string; n: number; part: string } };
-// figure.attach contract (the web half, C-ii, adds its client types): POST /api/figures stages a crop and returns a ref; a save
-// carries figure: { ref, n, part? } or { missing: true, n, part? }; a foreign ref is rejected by code and nothing is written.
+type FigureView = { available: boolean; url?: string; missing?: boolean; occurrence?: { scope: string; occ: number } };
+// figure.attach contract: POST /api/figures stages a crop and returns a ref; a save carries figure: { ref, occ } or
+// { missing: true, occ } (occ = the occurrence id of the item); a foreign ref, an unknown occurrence or another question's
+// text is rejected by code (figure_scope_mismatch, figure_occurrence_unknown, figure_occurrence_mismatch), nothing written.
 // figure.display: manual reattachment of a missing figure; ref is a staged crop (POST /api/figures) of this attempt's own question.
-export const replaceAttemptFigure = (id: string, b: { ref: string; n: number; part: string }) =>
+export const replaceAttemptFigure = (id: string, b: { ref: string; occ: number }) =>
   call<{ figure: FigureView }>(`/api/attempts/${encodeURIComponent(id)}/figure`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 export const getAttempts = (q: Readonly<Record<string, string>>) => call<Page<AttemptRow>>(`/api/attempts${qs(q)}`);
 export const getCalls = (q: Readonly<Record<string, string>>) => call<Page<TraceRow>>(`/api/usage/calls${qs(q)}`);

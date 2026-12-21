@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { SUBJECTS } from '@tutor/shared';
+import { occurrenceRows, SUBJECTS } from '@tutor/shared';
+import { recordOccurrences } from '../figures/occurrences';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { AppDeps } from '../deps';
@@ -52,7 +53,9 @@ export const gradeRoutes = (app: FastifyInstance, deps: AppDeps) => {
     try {
       const body = gradeBody.parse(req.body);
       const cache = loadSettings(deps.db).cacheGrading ? makeGradeCache(deps.db) : undefined; // read per request: hot
-      return await gradePhoto(brainDeps(deps, 'grading'), { image: { mime: body.mime, base64: body.image }, subject: body.subject, cache, worksheetId: sheetId(body.image) });
+      const graded = await gradePhoto(brainDeps(deps, 'grading'), { image: { mime: body.mime, base64: body.image }, subject: body.subject, cache, worksheetId: sheetId(body.image) });
+      recordOccurrences(deps.db, graded.worksheetId, occurrenceRows(graded.items)); // the server's own list of what this photo holds (T107 review #6)
+      return graded;
     } catch (e) { return unavailable(reply, e); }
   });
   app.post('/api/regrade', async (req, reply) => {

@@ -12,7 +12,8 @@ export type Subject = (typeof SUBJECTS)[number];
 export type ErrorType = 'careless' | 'concept' | 'reading' | 'spelling' | 'blank' | '';
 
 export type GradedItem = {
-  n?: number;
+  n?: number; // the printed question number: display only, never an identity (two sections may both print "1.")
+  occ?: number; // the occurrence id the server stamped when it read the photo; every step of one printed question shares it
   part?: string; // one blank of a multi-step question, e.g. 算式 / 答
   question: string;
   translation?: string; // Chinese translation of an English math problem

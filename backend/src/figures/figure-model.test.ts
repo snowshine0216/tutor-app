@@ -27,10 +27,10 @@ const runModel = async (order: Order): Promise<{ failures: string[]; snaps: Reco
   };
   const stageAll = async () => {
     const refs: Record<string, string> = {};
-    for (const k of order.upload) refs[k] = await stageRef(w, { scope: 'w1', n: k === 'A' ? 1 : 2 }, k === 'A' ? A : B);
+    for (const k of order.upload) refs[k] = await stageRef(w, { scope: 'w1', occ: k === 'A' ? 1 : 2 }, k === 'A' ? A : B);
     return refs;
   };
-  const att = (k: 'A' | 'B', ref: string) => ({ ...ATTEMPT, worksheetId: 'w1', student: k === 'A' ? '2' : '4', figure: { ref, n: k === 'A' ? 1 : 2 } });
+  const att = (k: 'A' | 'B', ref: string) => ({ ...ATTEMPT, worksheetId: 'w1', student: k === 'A' ? '2' : '4', figure: { ref, occ: k === 'A' ? 1 : 2 } });
   const save = (refs: Record<string, string>) => postAttempts(w, [...order.save].map((k) => att(k as 'A' | 'B', refs[k])));
   const rowOf = async (student: string) => ((await history(w)).rows as { id: string; student: string }[]).find((r) => r.student === student)!;
 
@@ -40,9 +40,9 @@ const runModel = async (order: Order): Promise<{ failures: string[]; snaps: Reco
   w = world = await reopen(w);
   await check('reload', { rows: { 2: hA, 4: hB }, files: 2 });
 
-  const replacement = await stageRef(w, { scope: 'w1', n: 1 }, C);
+  const replacement = await stageRef(w, { scope: 'w1', occ: 1 }, C);
   const target = await rowOf('2');
-  expect((await w.app.inject({ method: 'PUT', url: `/api/attempts/${target.id}/figure`, payload: { ref: replacement, n: 1 } })).statusCode).toBe(200);
+  expect((await w.app.inject({ method: 'PUT', url: `/api/attempts/${target.id}/figure`, payload: { ref: replacement, occ: 1 } })).statusCode).toBe(200);
   await check('replace', { rows: { 2: hC, 4: hB }, files: 2 });
   w = world = await reopen(w);
   await check('replace+reload', { rows: { 2: hC, 4: hB }, files: 2 });

@@ -18,14 +18,14 @@ const Zoom = ({ url, alt, zoomLabel, closeLabel }: { url: string; alt: string; z
   </>;
 };
 
-type Occurrence = { scope: string; n: number; part: string };
+type Occurrence = { scope: string; occ: number };
 const Attach = ({ id, label, occurrence, refresh }: { id: string; label: string; occurrence: Occurrence; refresh: () => void }) => {
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
   const attach = async (file: File) => {
     setState('busy');
     try {
       const { ref } = await stageUpload(file, occurrence);
-      await replaceAttemptFigure(id, { ref, n: occurrence.n, part: occurrence.part });
+      await replaceAttemptFigure(id, { ref, occ: occurrence.occ });
       setState('idle'); refresh();
     } catch { setState('failed'); }
   };

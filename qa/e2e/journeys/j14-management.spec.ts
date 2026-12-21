@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectFigure } from '../figure-probe';
-import { png, REATTACH, SHEET_A, SHEET_B, SHEET_C, SHEET_D, SHEET_R, type FigureSheet } from '../figure-sheets';
+import { png, REATTACH, SHEET_A, SHEET_B, SHEET_C, SHEET_D, SHEET_E, SHEET_R, type FigureSheet } from '../figure-sheets';
 import { startFigureWorld } from '../figure-world';
 import { consoleErrors, MAC, step, viewportStep } from './steps';
 
@@ -184,6 +184,21 @@ test('J14 figure-history: same-stem questions keep their own figures through rel
       expect((await page.request.get(base + url)).status()).toBe(404); // access is revoked with the record
       await expectFigure(page, await figureUrl(page, 2), SHEET_A, others(SHEET_A));
       await expectFigure(page, await figureUrl(page, 3), SHEET_R, others(SHEET_R));
+    });
+
+    // T107 review #3: one sheet, two sections that both print question 1 (no part): two occurrences, each with its own figure state.
+    await step(page, info, 8, 'two-sections-both-question-1', async () => {
+      await checkAndSave(page, base, SHEET_E, async () => {
+        const cards = page.locator('.figure-card');
+        await expect(cards).toHaveCount(2); // one slot per occurrence id, not one per printed number
+        await expect(cards.nth(0)).toHaveClass(/staged/);
+        await expect(cards.nth(1)).toContainText('配图缺失 · 请补充配图');
+      });
+      await page.goto(`${base}/parent/dashboard?result=all`);
+      await expect(page.locator('.history .mist')).toHaveCount(6);
+      await expectFigure(page, await figureUrl(page, 8), SHEET_E, others(SHEET_E));
+      await expect(stemRow(page, 9)).toContainText('配图缺失 · 请补充原图'); // the second occurrence never borrows the first one's picture
+      await expect(stemRow(page, 9).locator('.figure-thumb')).toHaveCount(0);
     });
 
     expect(errors).toEqual([]);

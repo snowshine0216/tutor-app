@@ -42,13 +42,13 @@ export const recordTurn = (db: Db, page: Conversation, n: number, event: Reading
 type FigureArg = string | { missing: true }; // a staged ref, or the explicit marker for a known visual question with no figure
 // Without a ref the newest live staged crop is used; a question the photo call knew to be visual but has none is recorded as missing.
 const figureFor = (db: Db, q: KeyedQuestion, lessonId: string, now: Date, arg?: FigureArg): Resolved | undefined => {
-  const occ = { scope: lessonId, n: q.n, part: '' };
+  const occ = { scope: lessonId, occ: q.n }; // a reading question's position is its occurrence id (D71)
   if (typeof arg === 'object') return { ...occ, figure: null };
-  if (arg) return resolveBinding(db, lessonId, { ref: arg, n: q.n, part: '' }, now);
+  if (arg) return resolveBinding(db, lessonId, { ref: arg, occ: q.n }, now);
   return latestStaged(db, occ, now) ?? (isVisual(q.figure) ? { ...occ, figure: null } : undefined);
 };
 // The photo hash (lesson.source) is the durable identity; the lesson id only scopes staging. Older lessons fall back to it.
-const itemFigure = (r?: Resolved, source?: string) => (r ? { key: `${source ?? r.scope}|${r.n}|${r.part}|${r.figure?.hash ?? ''}`, missing: !r.figure } : undefined);
+const itemFigure = (r?: Resolved, source?: string) => (r ? { key: `${source ?? r.scope}|${r.occ}||${r.figure?.hash ?? ''}`, missing: !r.figure } : undefined);
 
 const persistObservation = (
   db: Db, lesson: KeyedLesson, n: number, observation: ReadingObservation, now: Date, sessionSeen?: Map<number, string>, figureRef?: FigureArg,

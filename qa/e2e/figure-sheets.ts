@@ -48,6 +48,12 @@ export const SHEET_R: FigureSheet = {
 export const SHEET_D = sheet('D', { w: 720, h: 500 }, { x: 0, y: 0, w: 0.1, h: 0.1 }, [{ x: 650, y: 200, s: 60, color: [150, 75, 0] }], []);
 // The text-only control: no figure at all.
 export const SHEET_C = sheet('C', { w: 760, h: 520 }, { x: 0, y: 0, w: 0.1, h: 0.1 }, [], []);
+// Two sections that both print question 1 (T107 review #3): the first has a diagram (two solids on the left), the second's
+// figure is clipped by the photo edge, so the photo call cannot place it. Distinct colours; one sheet, two occurrences.
+export const SHEET_E = sheet('E', { w: 780, h: 540 }, { x: 0.1, y: 0.2, w: 0.36, h: 0.3 },
+  [{ x: 100, y: 130, s: 70, color: [0, 100, 0] }, { x: 170, y: 190, s: 70, color: [120, 0, 120] }], [{ x: 620, y: 400, s: 70, color: ORANGE }]);
+export const STEM_E1 = '第一部分 1. 上面有几个正方体？';
+export const STEM_E2 = '第二部分 1. 下面有几个正方体？';
 // What a parent uploads to 补充原图 for the clipped question: one solid, a colour no sheet uses.
 export const REATTACH = sheet('X', { w: 300, h: 220 }, { x: 0, y: 0, w: 1, h: 1 }, [{ x: 100, y: 60, s: 100, color: [20, 20, 20] }], []);
 
@@ -116,6 +122,10 @@ const item = (a: Answer) => ({
   skill: a.skill ?? '观察物体', error_type: 'careless', check: a.check ?? { kind: 'none' }, ...(a.figure ? { figure: a.figure } : {}),
 });
 const reply = (a: Answer) => JSON.stringify({ subject: 'math', title: '观察物体', items: [item(a)] });
+const twoSections = (s: FigureSheet) => JSON.stringify({ subject: 'math', title: '观察物体', items: [
+  { ...item({ question: STEM_E1, student: '3', correct: '8', figure: { kind: 'diagram', regions: [s.region] } }) },
+  { ...item({ question: STEM_E2, student: '2', correct: '9', figure: { kind: 'uncertain' } }) },
+] });
 const diagram = (s: FigureSheet, orientation?: 90) => ({ kind: 'diagram', regions: [s.region], ...(orientation ? { orientation } : {}) });
 
 export const REPLIES: { sheet: FigureSheet; text: string }[] = [
@@ -123,5 +133,6 @@ export const REPLIES: { sheet: FigureSheet; text: string }[] = [
   { sheet: SHEET_B, text: reply({ student: '3', correct: '4', figure: diagram(SHEET_B) }) },
   { sheet: SHEET_R, text: reply({ student: '2', correct: '3', figure: diagram(SHEET_R, 90) }) },
   { sheet: SHEET_D, text: reply({ student: '1', correct: '6', figure: { kind: 'uncertain' } }) },
+  { sheet: SHEET_E, text: twoSections(SHEET_E) },
   { sheet: SHEET_C, text: reply({ question: '3 + 4 =', student: '7', correct: '7', skill: '20以内的加法', check: { kind: 'arith', expr: '3+4' }, figure: { kind: 'text-only' } }) },
 ];

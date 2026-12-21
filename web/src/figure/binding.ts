@@ -1,10 +1,12 @@
-// figure.attach (web half): one slot per printed-question occurrence (n + part), never per list position, so a reordered
-// focus, grouped steps, a cached re-grade and an edited reading all find the same crop. Pure; the hook does the I/O.
+// figure.attach (web half): one slot per occurrence id, never per printed number or list position. The id is stamped by the
+// server when it reads the photo (shared occurrenceIds), so two sections that both print "1.", a reordered focus, grouped
+// steps, a cached re-grade and an edited reading each keep their own crop. n and part are display data only. Pure; the hook
+// does the I/O.
 import { unionRegion, type FigureRegion, type ItemOccurrence, type Orientation, type VisualOccurrence } from '@tutor/shared';
 
-export type FigureBinding = { ref: string; n: number; part: string } | { missing: true; n: number; part: string };
+export type FigureBinding = { ref: string; occ: number } | { missing: true; occ: number };
 type Status = 'proposed' | 'staging' | 'staged' | 'failed' | 'missing';
-export type Slot = { n: number; part: string; status: Status; region?: FigureRegion; orientation?: Orientation; ref?: string; preview?: string; token: number };
+export type Slot = { occ: number; n?: number; part: string; status: Status; region?: FigureRegion; orientation?: Orientation; ref?: string; preview?: string; token: number };
 export type Bindings = { scope: string; slots: Readonly<Record<string, Slot>> };
 export const emptyBindings: Bindings = { scope: '', slots: {} };
 
@@ -15,16 +17,18 @@ export type Action =
   | { type: 'fail'; key: string; token: number }
   | { type: 'missing'; key: string };
 
-export const slotKey = (n: number, part: string) => `${n}|${part}`;
+export const slotKey = (occ: number) => String(occ);
 
-const fresh = ({ n, part, figure }: VisualOccurrence): Slot =>
-  figure.kind === 'diagram'
-    ? { n, part, status: 'proposed', region: unionRegion(figure.regions), ...(figure.orientation ? { orientation: figure.orientation } : {}), token: 0 }
-    : { n, part, status: 'missing', token: 0 };
+const fresh = ({ occ, n, part, figure }: VisualOccurrence): Slot => {
+  const at = { occ, ...(n === undefined ? {} : { n }), part };
+  return figure.kind === 'diagram'
+    ? { ...at, status: 'proposed', region: unionRegion(figure.regions), ...(figure.orientation ? { orientation: figure.orientation } : {}), token: 0 }
+    : { ...at, status: 'missing', token: 0 };
+};
 
 const scoped = (s: Bindings, { scope, occurrences }: Extract<Action, { type: 'scope' }>): Bindings => {
   const keep = s.scope === scope ? s.slots : {};
-  return { scope, slots: Object.fromEntries(occurrences.map((o) => [slotKey(o.n, o.part), keep[slotKey(o.n, o.part)] ?? fresh(o)])) };
+  return { scope, slots: Object.fromEntries(occurrences.map((o) => [slotKey(o.occ), keep[slotKey(o.occ)] ?? fresh(o)])) };
 };
 
 const patch = (s: Bindings, key: string, change: (slot: Slot) => Slot): Bindings =>
@@ -48,15 +52,24 @@ export const blockers = (s: Bindings): { pending: string[]; failed: string[] } =
 };
 
 // A known visual question is never saved as complete without its figure: a staged ref, or an explicit {missing:true}.
-export const bindingFor = (s: Bindings, occ: ItemOccurrence): FigureBinding | undefined => {
-  const slot = s.slots[slotKey(occ.n, occ.part)];
-  if (slot?.status === 'staged' && slot.ref) return { ref: slot.ref, n: occ.n, part: occ.part };
-  return slot?.status === 'missing' ? { missing: true, n: occ.n, part: occ.part } : undefined;
+export const bindingFor = (s: Bindings, { occ }: Pick<ItemOccurrence, 'occ'>): FigureBinding | undefined => {
+  const slot = s.slots[slotKey(occ)];
+  if (slot?.status === 'staged' && slot.ref) return { ref: slot.ref, occ };
+  return slot?.status === 'missing' ? { missing: true, occ } : undefined;
 };
 
-export const withFigures = <T extends object>(attempts: readonly T[], occurrences: readonly (ItemOccurrence | undefined)[], s: Bindings): (T & { figure?: FigureBinding })[] =>
+export const withFigures = <T extends object>(attempts: readonly T[], occurrences: readonly (Pick<ItemOccurrence, 'occ'> | undefined)[], s: Bindings): (T & { figure?: FigureBinding })[] =>
   attempts.map((a, i) => {
     const occ = occurrences[i];
     const figure = occ && bindingFor(s, occ);
     return figure ? { ...a, figure } : a;
   });
+
+// The proposed crops the hook must hand to the uploader now. `started` holds the slot objects already handed over: a slot
+// is a new object whenever the binding state was (re)created for its worksheet, so grading A, B and A again restages A's
+// crops, while one slot is never handed over twice between its start and its result (T107 review #11).
+const dueSlots = (s: Bindings, scope: string, started: WeakSet<Slot>): Slot[] =>
+  s.scope !== scope ? [] : Object.values(s.slots).filter((x) => x.status === 'proposed' && x.region && !started.has(x));
+
+export const handOver = (s: Bindings, scope: string, started: WeakSet<Slot>, upload: (slot: Slot, region: FigureRegion) => void): void =>
+  dueSlots(s, scope, started).forEach((slot) => { started.add(slot); upload(slot, slot.region!); });

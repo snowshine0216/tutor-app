@@ -49,8 +49,8 @@ it('figure.history: the figure link round-trips and survives a restart (close an
   const path = join(dir, 'tutor.db');
   priorDb(path).close();
   let db = openDb(path);
-  const figure = stageFigure(db, dir, { scope: 'w-old2', n: 1, part: '', bytes: png(7), mime: 'image/png' }, new Date());
-  linkAttempt(db, 'old-2', { scope: 'w-old2', n: 1, part: '', figure });
+  const figure = stageFigure(db, dir, { scope: 'w-old2', occ: 1, bytes: png(7), mime: 'image/png' }, new Date());
+  linkAttempt(db, 'old-2', { scope: 'w-old2', occ: 1, figure });
   db.close();
 
   db = openDb(path); // restart: migrate again must be a no-op

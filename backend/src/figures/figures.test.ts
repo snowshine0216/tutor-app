@@ -38,13 +38,13 @@ describe('figure.attach: abandoned staging expires (pure clock)', () => {
     const dir = mkdtempSync(join(tmpdir(), 'tutor-test-fig-'));
     const t0 = new Date('2026-12-21T10:00:00Z');
     const later = new Date(t0.getTime() + STAGING_TTL_MS + 1);
-    const abandoned = stageFigure(db, dir, { scope: 's', n: 1, part: '', bytes: png(1), mime: 'image/png' }, t0);
-    const kept = stageFigure(db, dir, { scope: 's', n: 2, part: '', bytes: png(2), mime: 'image/png' }, t0);
+    const abandoned = stageFigure(db, dir, { scope: 's', occ: 1, bytes: png(1), mime: 'image/png' }, t0);
+    const kept = stageFigure(db, dir, { scope: 's', occ: 2, bytes: png(2), mime: 'image/png' }, t0);
     db.prepare("INSERT INTO attempts (id,ts,day,source,subject,skill,question,student,correct,is_right,err) VALUES ('a',1,'d','homework','math','k','q','s','c',0,'')").run();
     db.prepare("INSERT INTO attempt_figures (attempt_id,figure_id,scope,n,part,hash) VALUES ('a',?,'s',2,'',?)").run(kept.id, kept.hash);
-    expect(() => resolveBinding(db, 's', { ref: abandoned.id, n: 1, part: '' }, later)).toThrow(FigureError);
-    expect(latestStaged(db, { scope: 's', n: 1, part: '' }, later)).toBeUndefined();
-    expect(resolveBinding(db, 's', { ref: kept.id, n: 2, part: '' }, later).figure?.id).toBe(kept.id);
+    expect(() => resolveBinding(db, 's', { ref: abandoned.id, occ: 1 }, later)).toThrow(FigureError);
+    expect(latestStaged(db, { scope: 's', occ: 1 }, later)).toBeUndefined();
+    expect(resolveBinding(db, 's', { ref: kept.id, occ: 2 }, later).figure?.id).toBe(kept.id);
     expect(purgeExpired(db, dir, later)).toBe(1);
     expect(readdirSync(join(dir, 'figures'))).toEqual([`${kept.id}.png`]);
     expect(existsSync(join(dir, 'figures', `${abandoned.id}.png`))).toBe(false);
@@ -52,7 +52,7 @@ describe('figure.attach: abandoned staging expires (pure clock)', () => {
   it('figure.attach: staging refuses a declared type that the bytes do not match', () => {
     const db = openDb(':memory:');
     const dir = mkdtempSync(join(tmpdir(), 'tutor-test-fig-'));
-    const stage = () => stageFigure(db, dir, { scope: 's', n: 1, part: '', bytes: png(1), mime: 'image/jpeg' }, new Date());
+    const stage = () => stageFigure(db, dir, { scope: 's', occ: 1, bytes: png(1), mime: 'image/jpeg' }, new Date());
     expect(stage).toThrow(expect.objectContaining({ code: 'figure_mime_mismatch' }));
     expect(existsSync(join(dir, 'figures'))).toBe(false);
   });

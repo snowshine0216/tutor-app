@@ -8,7 +8,7 @@ import { figureCell, MISSING_LABEL, RETENTION_NOTE, showRetention } from './figu
 const base = { ts: 1, day: '2026-12-21', source: 'homework', subject: 'math', skill: '观察物体', student: '2', correct: '4', right: false, err: 'careless' } as const;
 const row = (id: string, question: string, figure?: AttemptRow['figure']): AttemptRow => ({ ...base, id, question, ...(figure ? { figure } : {}) });
 const visual = row('a1', '数一数，有几个正方体？', { available: true, url: '/api/attempts/a1/figure' });
-const gap = row('a2', '数一数，有几个正方体？', { available: false, missing: true, occurrence: { scope: 'w2', n: 1, part: '' } });
+const gap = row('a2', '数一数，有几个正方体？', { available: false, missing: true, occurrence: { scope: 'w2', occ: 1 } });
 const text = row('a3', '8 + 5 =', { available: false });
 const html = (rows: AttemptRow[]) => renderToStaticMarkup(<MemoryRouter><History rows={rows} refresh={() => undefined} /></MemoryRouter>);
 
@@ -25,7 +25,7 @@ describe('figure.display: row states', () => {
   });
   it('figure.display: a known missing diagram shows 配图缺失 · 请补充原图 and a manual upload for its own occurrence', () => {
     const out = html([gap]);
-    expect(figureCell(gap)).toMatchObject({ kind: 'missing', label: '配图缺失 · 请补充原图', occurrence: { scope: 'w2', n: 1, part: '' } });
+    expect(figureCell(gap)).toMatchObject({ kind: 'missing', label: '配图缺失 · 请补充原图', occurrence: { scope: 'w2', occ: 1 } });
     expect(out).toContain('配图缺失 · 请补充原图');
     expect(out).toContain('type="file"');
     expect(out).toContain('aria-label="补充原图：数一数，有几个正方体？"');

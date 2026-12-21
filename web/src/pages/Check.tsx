@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
-import { homeworkOccurrences, itemOccurrence, visualOccurrences, type GradedItem } from '@tutor/shared';
+import { homeworkOccurrences, visualOccurrences, type GradedItem } from '@tutor/shared';
 import { ApiError, explainItems, gradePhoto, regradeItems, saveAttempts, type GradeResult, type Subject } from '../api';
 import { shrinkPhoto, type Photo } from '../photo';
 import { t, type Key, type Lang } from '../i18n';
@@ -161,9 +161,8 @@ export const Check = () => {
             {res.rightOptions.map((line, i) => <div key={i}>{line}</div>)}</details> : null}
           <ConfirmList items={res.items} lang={lang} edits={edits} onEdit={(i, v) => setEdits((e) => ({ ...e, [i]: v }))}
             figureOf={(it, i) => {
-              const occ = itemOccurrence(it);
-              const slot = occ && figs.state.slots[slotKey(occ.n, occ.part)];
-              const first = occ && res.items.findIndex((x) => { const o = itemOccurrence(x); return o?.n === occ.n && o.part === occ.part; }) === i;
+              const slot = it.occ === undefined ? undefined : figs.state.slots[slotKey(it.occ)]; // the steps of one question share an occurrence id
+              const first = res.items.findIndex((x) => x.occ === it.occ) === i;
               return slot && first ? <FigureCard slot={slot} onStage={(r) => figs.stage(slot, r)} onUpload={(f) => figs.upload(slot, f)} onMissing={() => figs.markMissing(slot)} /> : null;
             }} />
           {figureWait && <div className="note figure-wait" role="status">{figureWait}</div>}

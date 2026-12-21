@@ -69,16 +69,38 @@ const answeredItems = (items: readonly GradedItem[]) => groupSteps(items)
   .filter((steps) => steps.some(submittedAnswer))
   .flatMap((steps) => steps.filter((it) => !it.student_answer.trim() || submittedAnswer(it)));
 
-// The printed-question occurrence of each homework attempt (T107 C figure binding): n plus the sub-question label
-// "(1)" when the steps carry one, else ''. Parallel to homeworkAttempts (same grouping, same order, same length);
-// undefined for a problem whose steps have no question number.
-export type ItemOccurrence = { n: number; part: string; visual?: true }; // visual: a diagram or an unplaced figure (saved as missing without a crop)
+// The occurrence of each homework attempt (T107 figure binding). An occurrence is identified by `occ`, the id the server
+// stamped on the item when it read the photo (occurrenceIds, below); n and the "(1)" label are display data only, because
+// two sections may both print "1." and a figure item may carry no number. Parallel to homeworkAttempts (same grouping,
+// same order, same length); undefined for an item with no stamped id (an old recording).
+export type ItemOccurrence = { occ: number; n?: number; part: string; visual?: true }; // visual: a diagram or an unplaced figure (saved as missing without a crop)
 const occurrenceOf = ([first]: readonly GradedItem[]): ItemOccurrence | undefined => {
   const label = first?.part?.match(LABEL)?.[1];
-  return first?.n === undefined ? undefined : { n: first.n, part: label ? `(${label})` : '' };
+  return first?.occ === undefined ? undefined : { occ: first.occ, ...(first.n === undefined ? {} : { n: first.n }), part: label ? `(${label})` : '' };
 };
-// One graded item's own occurrence (for matching it to its figure slot); undefined without a question number.
-export const itemOccurrence = (it: GradedItem): ItemOccurrence | undefined => occurrenceOf([it]);
+
+// Assigned once, over the whole parsed result and before any filtering or grouping: an item's occurrence id is the index
+// of the first step of its printed question, so the steps (算式 / 答) of one question share an id and nothing else does.
+export const occurrenceIds = (items: readonly GradedItem[]): number[] => {
+  const keys = stepKeys(items);
+  return keys.map((k) => keys.indexOf(k));
+};
+export const stampOccurrences = <T extends GradedItem>(items: readonly T[]): T[] => {
+  const ids = occurrenceIds(items);
+  return items.map((it, i) => ({ ...it, occ: ids[i] }));
+};
+
+// What the server records when it reads a photo: one row per item, so a later save can prove that an occurrence id
+// and the question it names belong together (n and part are the first step's, for display).
+export type OccurrenceRow = { occ: number; n: number; part: string; question: string };
+export const occurrenceRows = (items: readonly GradedItem[]): OccurrenceRow[] => {
+  const heads = new Map(items.flatMap((it) => (it.occ === undefined ? [] : [[it.occ, occurrenceOf([it])] as const])).toReversed());
+  return items.flatMap((it) => {
+    const head = it.occ === undefined ? undefined : heads.get(it.occ);
+    return head ? [{ occ: head.occ, n: head.n ?? 0, part: head.part, question: it.question }] : [];
+  });
+};
+
 export const homeworkOccurrences = (r: { items: readonly GradedItem[] }): (ItemOccurrence | undefined)[] =>
   groupSteps(answeredItems(r.items).filter((it) => itemStatus(it) !== 'suspect')).map((steps) => {
     const occ = occurrenceOf(steps);

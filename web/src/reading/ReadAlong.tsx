@@ -80,7 +80,7 @@ export const ReadAlong = ({ lesson, focus = '', figures }: { lesson: Lesson; foc
   const current = questions[questionOf(steps, index)];
   const receipt = savedMistakes[current.n];
   // figure.attach: this question's own crop (scope lesson.id, n, no part). A save waits while it uploads; voice binds it server side.
-  const slot = figures?.state.slots[slotKey(current.n, '')];
+  const slot = figures?.state.slots[slotKey(current.n)]; // a reading question's position is its occurrence id
   const figureWait = slotNotice(slot);
   const figureRef: ReadingFigure | undefined = slot?.status === 'staged' ? slot.ref : slot?.status === 'missing' ? { missing: true } : undefined;
 

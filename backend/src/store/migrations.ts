@@ -79,4 +79,12 @@ export const MIGRATIONS: readonly string[] = [
   // photo in a new lesson keeps one item identity; no row (older attempts, other saves) falls back to the scope.
   `CREATE TABLE IF NOT EXISTS attempt_figure_sources (
      attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE, source TEXT NOT NULL);`,
+  // 11: server-established occurrences (T107 review #3/#6). Reading a photo records one row per item under its worksheet or
+  // lesson (scope): occ is the occurrence id the item was stamped with, n/part are the printed number and label (display
+  // data only), qkey is the normalised question text. From here on the `n` column of figures and attempt_figures holds
+  // the occurrence id (a reading question's position already was one) and `part` stays ''; nothing is altered, so the
+  // migration is a plain CREATE and re-runs safely after a downgrade.
+  `CREATE TABLE IF NOT EXISTS figure_occurrences (
+     scope TEXT NOT NULL, occ INTEGER NOT NULL, seq INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, part TEXT NOT NULL DEFAULT '',
+     qkey TEXT NOT NULL, PRIMARY KEY (scope, occ, seq));`,
 ];

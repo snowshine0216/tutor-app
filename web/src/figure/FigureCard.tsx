@@ -20,14 +20,15 @@ export const FigureCard = ({ slot, onStage, onUpload, onMissing }: Props) => {
   const region = slot.region ?? DEFAULT_REGION;
   const busy = slot.status === 'staging' || slot.status === 'proposed';
   const gap = slot.status === 'missing' || slot.status === 'failed';
-  return <div className={`figure-card ${slot.status}`} data-figure={`${slot.n}${slot.part}`}>
-    {slot.preview && <img className="figure-preview" src={slot.preview} alt={`第 ${slot.n} 题${slot.part}的配图`} />}
+  const label = slot.n === undefined ? '这道题' : `第 ${slot.n} 题${slot.part}`; // the printed number is display only
+  return <div className={`figure-card ${slot.status}`} data-figure={`${slot.n ?? ''}${slot.part}`}>
+    {slot.preview && <img className="figure-preview" src={slot.preview} alt={`${label}的配图`} />}
     <div className="figure-state" role="status">{STATUS[slot.status]}</div>
     <div className="row">
       {slot.region && !busy && <button type="button" className="btn sm" aria-pressed={adjusting} onClick={() => setAdjusting(!adjusting)}>调整配图</button>}
       {gap && <>
         <label className="btn sm">补充配图
-          <input className="sr" type="file" accept="image/*" aria-label={`补充第 ${slot.n} 题${slot.part}的配图`}
+          <input className="sr" type="file" accept="image/*" aria-label={`补充${label}的配图`}
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onUpload(f); }} />
         </label>
         <button type="button" className="btn sm" onClick={() => { setAdjusting(true); onStage(region); }}>从照片选取</button>

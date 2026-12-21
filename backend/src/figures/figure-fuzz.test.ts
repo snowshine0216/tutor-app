@@ -2,14 +2,14 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import { MAX_BYTES } from './image';
-import { ATTEMPT, count, openWorld, postAttempts, stageRef, type World } from './test-harness';
+import { ATTEMPT, count, openWorld, postAttempts, seedOccurrence, stageRef, type World } from './test-harness';
 import { b64, jpeg, png } from './test-images';
 
 let world: World | undefined;
 afterEach(async () => { await world?.close(); world = undefined; });
 const files = (w: World) => (existsSync(join(w.config.dataDir, 'figures')) ? readdirSync(join(w.config.dataDir, 'figures')).length : 0);
 
-const good = { scope: 'w1', n: 1, part: '', mime: 'image/png', image: b64(png(1)) };
+const good = { scope: 'w1', occ: 1, mime: 'image/png', image: b64(png(1)) };
 const bigDims = (() => { const p = Buffer.from(png(1)); p.writeUInt32BE(60000, 16); p.writeUInt32BE(60000, 20); return p; })();
 
 // [label, body, expected status, expected code]
@@ -27,15 +27,17 @@ const CASES: [string, unknown, number, string][] = [
   ['bad base64 padding', { ...good, image: b64(png(1)).slice(0, -1) }, 400, 'figure_corrupt'],
   ['dimension bomb', { ...good, image: b64(bigDims) }, 400, 'figure_dimensions'],
   ['tiny image', { ...good, image: b64(png(1, 2, 2)) }, 400, 'figure_dimensions'],
-  ['n as string', { ...good, n: '1' }, 400, 'bad_request'],
-  ['n as float', { ...good, n: 1.5 }, 400, 'bad_request'],
-  ['n zero', { ...good, n: 0 }, 400, 'bad_request'],
-  ['n negative', { ...good, n: -3 }, 400, 'bad_request'],
+  ['occ as string', { ...good, occ: '1' }, 400, 'bad_request'],
+  ['occ as float', { ...good, occ: 1.5 }, 400, 'bad_request'],
+  ['occ negative', { ...good, occ: -3 }, 400, 'bad_request'],
+  ['occ never recorded', { ...good, occ: 7 }, 404, 'figure_occurrence_unknown'],
+  ['scope never recorded', { ...good, scope: 'w9' }, 404, 'figure_occurrence_unknown'],
+  ['printed number instead of an id', { scope: 'w1', n: 1, mime: good.mime, image: good.image }, 400, 'bad_request'],
   ['scope number', { ...good, scope: 7 }, 400, 'bad_request'],
   ['scope empty', { ...good, scope: '  ' }, 400, 'bad_request'],
   ['part object', { ...good, part: { a: 1 } }, 400, 'bad_request'],
   ['image number', { ...good, image: 5 }, 400, 'bad_request'],
-  ['mime missing', { scope: 'w1', n: 1, image: good.image }, 400, 'bad_request'],
+  ['mime missing', { scope: 'w1', occ: 1, image: good.image }, 400, 'bad_request'],
   ['unknown key', { ...good, path: '/etc/passwd' }, 400, 'bad_request'],
   ['array body', [good], 400, 'bad_request'],
   ['null body', null, 400, 'bad_request'],
@@ -43,6 +45,7 @@ const CASES: [string, unknown, number, string][] = [
 
 it('figure.attach: fuzz of staging bodies: each malformed body is a controlled named rejection with no write, and a valid neighbour still stages', async () => {
   const w = world = await openWorld();
+  seedOccurrence(w, { scope: 'w1', occ: 1 });
   for (const [label, body, status, code] of CASES) {
     const before = [count(w, 'figures'), files(w)];
     const res = await w.app.inject({ method: 'POST', url: '/api/figures', payload: body as object });
@@ -56,16 +59,17 @@ it('figure.attach: fuzz of staging bodies: each malformed body is a controlled n
 
 it('figure.attach: fuzz of cross-question refs: a ref only ever binds to its own worksheet, question and part, and a valid neighbour saves', async () => {
   const w = world = await openWorld();
-  const ref = await stageRef(w, { scope: 'w1', n: 1 }, png(1));
+  const ref = await stageRef(w, { scope: 'w1', occ: 1 }, png(1));
   const wrong = [
-    { worksheetId: 'w1', figure: { ref, n: 2 } }, { worksheetId: 'w2', figure: { ref, n: 1 } },
-    { worksheetId: 'w1', figure: { ref, n: 1, part: '(2)' } }, { worksheetId: 'w1', figure: { ref: ref.toUpperCase(), n: 1 } },
-    { worksheetId: 'w1', figure: { ref: `${ref}x`, n: 1 } }, { worksheetId: 'w1 ', figure: { ref, n: 1 } },
+    { worksheetId: 'w1', figure: { ref, occ: 2 } }, { worksheetId: 'w2', figure: { ref, occ: 1 } },
+    { worksheetId: 'w1', figure: { ref, occ: 1, part: '(2)' } }, { worksheetId: 'w1', figure: { ref: ref.toUpperCase(), occ: 1 } },
+    { worksheetId: 'w1', figure: { ref: `${ref}x`, occ: 1 } }, { worksheetId: 'w1 ', figure: { ref, occ: 1 } },
+    { worksheetId: 'w1', question: '3 + 4 =', figure: { ref, occ: 1 } }, // valid coordinates, another question's text (T107 review #6)
   ];
   for (const a of wrong) {
     const res = await postAttempts(w, [{ ...ATTEMPT, ...a }]);
-    expect([res.statusCode === 404 || res.statusCode === 409, count(w, 'attempts'), count(w, 'attempt_figures')]).toEqual([true, 0, 0]);
+    expect([[400, 404, 409].includes(res.statusCode), count(w, 'attempts'), count(w, 'attempt_figures')]).toEqual([true, 0, 0]); // 400: a printed part is not an identity and is not accepted
   }
-  expect((await postAttempts(w, [{ ...ATTEMPT, worksheetId: 'w1', figure: { ref, n: 1 } }])).statusCode).toBe(200);
+  expect((await postAttempts(w, [{ ...ATTEMPT, worksheetId: 'w1', figure: { ref, occ: 1 } }])).statusCode).toBe(200);
   expect([count(w, 'attempts'), count(w, 'attempt_figures')]).toEqual([1, 1]);
 });

@@ -3,6 +3,8 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AppDeps } from '../deps';
+import { occurrenceId } from '../figures/bind';
+import { requireOccurrence } from '../figures/occurrences';
 import { MAX_BYTES } from '../figures/image';
 import { FigureError, linkAttempt, occurrenceOfAttempt, pruneFigures, readFigure, removeFiles, resolveBinding, stageFigure } from '../figures/store';
 import { figureView } from '../memory/history';
@@ -10,11 +12,11 @@ import { sendError } from './grade';
 
 const MAX_BASE64 = Math.ceil(MAX_BYTES / 3) * 4;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+// A crop is staged for an occurrence id the server recorded when it read the photo (T107 review #3/#6).
 const stageBody = z.object({
-  scope: z.string().trim().min(1).max(80), n: z.number().int().positive().max(999), part: z.string().max(20).default(''),
-  mime: z.string().max(40), image: z.string().max(MAX_BASE64 * 2),
+  scope: z.string().trim().min(1).max(80), occ: occurrenceId, mime: z.string().max(40), image: z.string().max(MAX_BASE64 * 2),
 }).strict();
-const replaceBody = z.object({ ref: z.string().min(1).max(80), n: z.number().int().positive().max(999), part: z.string().max(20).default('') }).strict();
+const replaceBody = z.object({ ref: z.string().min(1).max(80), occ: occurrenceId }).strict();
 
 const decode = (image: string): Buffer => {
   if (image.length > MAX_BASE64) throw new FigureError('figure_too_large');
@@ -27,10 +29,11 @@ export const figureRoutes = (app: FastifyInstance, { db, config }: AppDeps) => {
 
   app.post('/api/figures', async (req, reply) => {
     try {
-      const { image, ...occ } = stageBody.parse(req.body);
-      const staged = stageFigure(db, config.dataDir, { ...occ, bytes: decode(image) }, new Date());
-      const { id, scope, n, part, hash, mime, bytes, width, height, expiresAt } = staged;
-      return reply.code(201).send({ ref: id, scope, n, part, hash, mime, bytes, width, height, expiresAt });
+      const { image, ...at } = stageBody.parse(req.body);
+      const { n, part } = requireOccurrence(db, at.scope, at.occ);
+      const staged = stageFigure(db, config.dataDir, { ...at, bytes: decode(image) }, new Date());
+      const { id, scope, hash, mime, bytes, width, height, expiresAt } = staged;
+      return reply.code(201).send({ ref: id, scope, occ: at.occ, n, part, hash, mime, bytes, width, height, expiresAt });
     } catch (e) { return sendError(reply, e); }
   });
 
@@ -45,7 +48,7 @@ export const figureRoutes = (app: FastifyInstance, { db, config }: AppDeps) => {
       const b = replaceBody.parse(req.body);
       if (!active.get(req.params.id)) return reply.code(404).send({ code: 'not_found' });
       const occ = occurrenceOfAttempt(db, req.params.id);
-      if (!occ || occ.n !== b.n || occ.part !== b.part) throw new FigureError('figure_scope_mismatch');
+      if (!occ || occ.occ !== b.occ) throw new FigureError('figure_scope_mismatch');
       const resolved = resolveBinding(db, occ.scope, b, new Date());
       db.exec('BEGIN');
       try {

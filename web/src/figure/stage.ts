@@ -4,7 +4,7 @@ import { stageFigure } from '../api';
 import { cropRegion, wholePhotoCrop, type Crop, type Photo } from '../photo';
 
 export type Staged = { ref: string; preview: string };
-type Target = { scope: string; n: number; part: string };
+type Target = { scope: string; occ: number }; // the occurrence id the server recorded for the item (T107 review #3)
 
 const send = async (t: Target, crop: Crop): Promise<Staged> =>
   ({ ref: (await stageFigure({ ...t, mime: crop.mime, image: crop.base64 })).ref, preview: crop.dataUrl });
@@ -19,6 +19,6 @@ export const stageUpload = async (file: File, t: Target): Promise<Staged> => sen
 export const stageForVoice = async (photo: Photo, scope: string, occurrences: readonly VisualOccurrence[]): Promise<boolean> => {
   const diagrams = occurrences.flatMap((o) => (o.figure.kind === 'diagram' ? [{ ...o, figure: o.figure }] : []));
   const results = await Promise.allSettled(diagrams.map((o) =>
-    stageRegion(photo, { scope, n: o.n, part: o.part }, unionOf(o.figure.regions), o.figure.orientation)));
+    stageRegion(photo, { scope, occ: o.occ }, unionOf(o.figure.regions), o.figure.orientation)));
   return results.every((r) => r.status === 'fulfilled');
 };

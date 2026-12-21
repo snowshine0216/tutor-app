@@ -460,8 +460,8 @@ journeys:
   - id: J14
     title: Answer management
     result: edits, cancels and confirms a single deletion and removes a selected page on mobile, and keeps each
-      same-stem question's own original figure (crop preview, 调整配图, 配图缺失 reattachment, zoom, restart, delete)
-      in 答题记录.
+      same-stem and each same-numbered question's own original figure (crop preview, 调整配图, 配图缺失 reattachment,
+      zoom, restart, delete) in 答题记录.
     subFeatures:
       - j14-edit
       - j14-single
@@ -495,6 +495,7 @@ journeys:
       - 5 restart-backend
       - 6 reattach-missing-and-clear-traces
       - 7 delete-one-keeps-the-others
+      - 8 two-sections-both-question-1
     acIds:
       - T107.C3
   - id: J15

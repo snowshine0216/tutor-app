@@ -8,19 +8,22 @@ import type { Db } from '../store/db';
 import { expiresAt, isExpired } from './expiry';
 import { inspectImage, type FigureMime, type ImageCode } from './image';
 
-type FigureErrorCode =ImageCode | 'figure_mime_mismatch' | 'figure_unknown' | 'figure_expired' | 'figure_scope_mismatch';
+type FigureErrorCode =ImageCode | 'figure_mime_mismatch' | 'figure_unknown' | 'figure_expired' | 'figure_scope_mismatch' | 'figure_occurrence_unknown' | 'figure_occurrence_mismatch';
 const STATUS: Record<FigureErrorCode, number> = {
   figure_corrupt: 400, figure_too_large: 413, figure_dimensions: 400, figure_type_unsupported: 415, figure_mime_mismatch: 400,
-  figure_unknown: 404, figure_expired: 410, figure_scope_mismatch: 409,
+  figure_unknown: 404, figure_expired: 410, figure_scope_mismatch: 409, figure_occurrence_unknown: 404, figure_occurrence_mismatch: 409,
 };
 export class FigureError extends Error {
   readonly status: number;
   constructor(readonly code: FigureErrorCode) { super(code); this.status = STATUS[code]; }
 }
 
-type Occurrence ={ scope: string; n: number; part: string };
-type FigureRow =Occurrence & { id: string; hash: string; mime: FigureMime; bytes: number; width: number; height: number; file: string; created: number };
-export type Binding = { ref: string; n: number; part: string } | { missing: true; n: number; part: string };
+// An occurrence is the server-issued id of one item within a worksheet or lesson (figure_occurrences, T107 review #3).
+// The column `n` of figures and attempt_figures holds that id; the printed number and part are display data that live
+// only in figure_occurrences, so `part` is kept '' here and never identifies anything.
+type Occurrence = { scope: string; occ: number };
+type FigureRow = { id: string; scope: string; n: number; part: string; hash: string; mime: FigureMime; bytes: number; width: number; height: number; file: string; created: number };
+export type Binding = { ref: string; occ: number } | { missing: true; occ: number };
 export type Resolved = Occurrence & { figure: FigureRow | null }; // null = a known visual question saved without its figure
 
 const dirOf = (dataDir: string) => join(dataDir, 'figures');
@@ -50,7 +53,7 @@ type StageInput = Occurrence & { bytes: Buffer; mime: string };
 const rowFor = (input: StageInput, info: { mime: FigureMime; width: number; height: number }, now: Date): FigureRow => {
   const id = `fig_${randomUUID()}`;
   return {
-    id, scope: input.scope, n: input.n, part: input.part, hash: sha256(input.bytes), mime: info.mime, bytes: input.bytes.length,
+    id, scope: input.scope, n: input.occ, part: '', hash: sha256(input.bytes), mime: info.mime, bytes: input.bytes.length,
     width: info.width, height: info.height, file: `${id}.${info.mime === 'image/png' ? 'png' : 'jpg'}`, created: now.getTime(),
   };
 };
@@ -72,17 +75,17 @@ export const stageFigure = (db: Db, dataDir: string, input: StageInput, now: Dat
 
 // Validate ownership and scope; nothing is written. An already linked crop stays valid (a retry of the same save).
 export const resolveBinding = (db: Db, scope: string, b: Binding, now: Date): Resolved => {
-  if ('missing' in b) return { scope, n: b.n, part: b.part, figure: null };
+  if ('missing' in b) return { scope, occ: b.occ, figure: null };
   const row = rowById(db, b.ref);
   if (!row) throw new FigureError('figure_unknown');
-  if (row.scope !== scope || row.n !== b.n || row.part !== b.part) throw new FigureError('figure_scope_mismatch');
+  if (row.scope !== scope || row.n !== b.occ) throw new FigureError('figure_scope_mismatch');
   if (!isLinked(db, row.id) && isExpired(row.created, now.getTime())) throw new FigureError('figure_expired');
-  return { scope, n: b.n, part: b.part, figure: row };
+  return { scope, occ: b.occ, figure: row };
 };
 
 // Voice and reading saves carry no ref: use the newest live crop staged for exactly this scope, question and part.
 export const latestStaged = (db: Db, occ: Occurrence, now: Date): Resolved | undefined => {
-  const row = db.prepare('SELECT * FROM figures WHERE scope=? AND n=? AND part=? ORDER BY created DESC, rowid DESC LIMIT 1').get(occ.scope, occ.n, occ.part) as FigureRow | undefined;
+  const row = db.prepare('SELECT * FROM figures WHERE scope=? AND n=? ORDER BY created DESC, rowid DESC LIMIT 1').get(occ.scope, occ.occ) as FigureRow | undefined;
   return row && (isLinked(db, row.id) || !isExpired(row.created, now.getTime())) ? { ...occ, figure: row } : undefined;
 };
 
@@ -91,7 +94,7 @@ export const linkAttempt = (db: Db, attemptId: string, r: Resolved, source?: str
   const prev = (db.prepare('SELECT figure_id FROM attempt_figures WHERE attempt_id=?').get(attemptId) as { figure_id: string | null } | undefined)?.figure_id;
   db.prepare(`INSERT INTO attempt_figures (attempt_id,figure_id,scope,n,part,hash,missing) VALUES (?,?,?,?,?,?,?)
     ON CONFLICT(attempt_id) DO UPDATE SET figure_id=excluded.figure_id, scope=excluded.scope, n=excluded.n, part=excluded.part, hash=excluded.hash, missing=excluded.missing`)
-    .run(attemptId, r.figure?.id ?? null, r.scope, r.n, r.part, r.figure?.hash ?? '', r.figure ? 0 : 1);
+    .run(attemptId, r.figure?.id ?? null, r.scope, r.occ, '', r.figure?.hash ?? '', r.figure ? 0 : 1);
   if (source) db.prepare('INSERT OR REPLACE INTO attempt_figure_sources (attempt_id, source) VALUES (?,?)').run(attemptId, source);
   return prev && prev !== r.figure?.id ? prev : undefined;
 };
@@ -118,9 +121,9 @@ export const readFigure = (db: Db, dataDir: string, attemptId: string): { mime: 
 // The item occurrence an existing attempt is known to be: its binding (even a missing one), or the lesson and question
 // of its reading session. An unbound homework attempt has none, so a crop can never be attached to it by guesswork.
 export const occurrenceOfAttempt = (db: Db, attemptId: string): Occurrence | undefined => {
-  const bound = db.prepare('SELECT scope, n, part FROM attempt_figures WHERE attempt_id=?').get(attemptId) as Occurrence | undefined;
-  if (bound) return { scope: bound.scope, n: bound.n, part: bound.part };
+  const bound = db.prepare('SELECT scope, n FROM attempt_figures WHERE attempt_id=?').get(attemptId) as { scope: string; n: number } | undefined;
+  if (bound) return { scope: bound.scope, occ: bound.n };
   const session = db.prepare('SELECT id FROM reading_sessions WHERE attempt_id=?').get(attemptId) as { id: string } | undefined;
   const m = /^reading-(.+)-(\d+)$/.exec(session?.id ?? '');
-  return m ? { scope: m[1], n: Number(m[2]), part: '' } : undefined;
+  return m ? { scope: m[1], occ: Number(m[2]) } : undefined; // a reading question's position is its occurrence id (D71)
 };

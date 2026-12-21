@@ -8,7 +8,7 @@ export type AttemptInput = {
 };
 // figure: set only for visual questions. key = "source-or-scope|n|part|hash" (identity, see question.ts sameItem);
 // available = a crop can be served; missing = known visual question saved without one.
-type AttemptFigure ={ key: string; available: boolean; missing: boolean };
+type AttemptFigure ={ key: string; available: boolean; missing: boolean; at?: { scope: string; occ: number } }; // at: the occurrence a crop is staged for (T107 review #3)
 export type Attempt = AttemptInput & { id: string; ts: number; day: string; failCount?: number; deleted?: boolean; originalQuestion?: string; originalSubject?: Subject; figure?: AttemptFigure };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -30,8 +30,9 @@ export const saveAttempts = (db: Db, list: readonly Attempt[]): void => {
 
 type Raw = Record<string, string | number | null>;
 const figureOf = (r: Raw): AttemptFigure | undefined => r.fig_scope == null ? undefined : {
-  key: `${r.fig_source ?? r.fig_scope}|${r.fig_n}|${r.fig_part}|${r.fig_hash}`,
+  key: `${r.fig_source ?? r.fig_scope}|${r.fig_n}|${r.fig_part}|${r.fig_hash}`, // the second field is the occurrence id (T107 review #3)
   available: r.fig_id != null && Number(r.deleted ?? 0) === 0, missing: Number(r.fig_missing) === 1,
+  ...(Number(r.fig_missing) === 1 ? { at: { scope: String(r.fig_scope), occ: Number(r.fig_n) } } : {}),
 };
 const fromRow = (r: Raw): Attempt => ({
   ...(figureOf(r) ? { figure: figureOf(r) } : {}),

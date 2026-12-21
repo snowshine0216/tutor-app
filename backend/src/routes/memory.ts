@@ -49,7 +49,7 @@ export const memoryRoutes = (app: FastifyInstance, deps: AppDeps) => {
   attemptManagementRoutes(app, deps);
   app.post('/api/attempts', async (req, reply) => {
     try {
-      if (foreignFigure(req.body)) return reply.code(400).send({ code: 'figure_payload_rejected', message: 'Attach a figure only through a staged ref: POST /api/figures, then figure: { ref, n }.' });
+      if (foreignFigure(req.body)) return reply.code(400).send({ code: 'figure_payload_rejected', message: 'Attach a figure only through a staged ref: POST /api/figures, then figure: { ref, occ }.' });
       const now = new Date();
       const inputs = body.parse(req.body).attempts;
       const resolved = resolveAll(deps.db, inputs, now);

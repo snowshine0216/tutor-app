@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { expectedBox, inCrop, landmarks, png, SHEET_A, SHEET_B, SHEET_C, SHEET_D, SHEET_R } from './figure-sheets';
+import { expectedBox, inCrop, landmarks, png, SHEET_A, SHEET_B, SHEET_C, SHEET_D, SHEET_E, SHEET_R } from './figure-sheets';
 
 describe('figure-history synthetic sheets', () => {
   it('every sheet is a valid PNG of its stored size, and the sizes are all different (the fake brain matches by size)', () => {
-    const sheets = [SHEET_A, SHEET_B, SHEET_R, SHEET_D, SHEET_C];
+    const sheets = [SHEET_A, SHEET_B, SHEET_R, SHEET_D, SHEET_C, SHEET_E];
     sheets.forEach((s) => {
       const b = png(s);
       expect(b.subarray(1, 4).toString('ascii')).toBe('PNG');

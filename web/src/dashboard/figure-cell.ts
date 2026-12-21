@@ -4,7 +4,7 @@ import type { AttemptRow } from '../api';
 export const RETENTION_NOTE = '配图只保存在这台电脑上，和这条记录放在一起。删除记录时配图会一起删除；清除调用记录不会删除配图。';
 export const MISSING_LABEL = '配图缺失 · 请补充原图';
 
-type Occurrence = { scope: string; n: number; part: string };
+type Occurrence = { scope: string; occ: number };
 type FigureCellModel =
   | { kind: 'none' }
   | { kind: 'image'; url: string; alt: string; zoomLabel: string; closeLabel: string }

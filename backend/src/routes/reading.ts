@@ -4,6 +4,7 @@ import { askLesson, assessTurn, publicLesson, questionAt, readLesson, type Conve
 import type { AppDeps } from '../deps';
 import { needsHelp } from '../brain/reading-intent';
 import { recordTurn } from '../memory/reading';
+import { recordOccurrences } from '../figures/occurrences';
 import { teachingContext } from '../memory/knowledge';
 import { brainDeps, unavailable } from './grade';
 
@@ -29,6 +30,8 @@ export const readingRoutes = (app: FastifyInstance, deps: AppDeps) => {
       const lesson = await readLesson(brainDeps(deps, 'grading'), { base64: image, mime }, focus, context);
       if (conversations.size >= 32) conversations.delete(conversations.keys().next().value!);
       conversations.set(lesson.id, { lesson, turns: [], recorded: new Map(), solved: new Map() });
+      // A reading question's position is its occurrence id (D71): the server records them so crops can be staged for them.
+      recordOccurrences(deps.db, lesson.id, lesson.questions.map((q) => ({ occ: q.n, n: q.n, part: '', question: q.sentence })));
       return publicLesson(lesson); // D66: the answer key stays on the server
     } catch (e) { return unavailable(reply, e); }
   });

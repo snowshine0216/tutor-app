@@ -15,7 +15,7 @@ const sentence = '数一数，有几个正方体？';
 const lessonOf = (id: string): KeyedLesson => ({ id, ...parseLesson(JSON.stringify({ subject: 'math', questions: [{ sentence, options: ['2', '4', '6'], kind: 'choose', answer: '4', keywords: [{ word: '正方体', meaning: '六个面都是正方形' }], meaning: '数一数', prompt: '几个？' }] })) });
 const setup = () => ({ db: openDb(':memory:'), dir: mkdtempSync(join(tmpdir(), 'tutor-test-rf-')) });
 const stage = (s: ReturnType<typeof setup>, scope: string, n: number, seed: number) =>
-  stageFigure(s.db, s.dir, { scope, n, part: '', bytes: png(seed), mime: 'image/png' }, new Date());
+  stageFigure(s.db, s.dir, { scope, occ: n, bytes: png(seed), mime: 'image/png' }, new Date());
 const page = (lesson: KeyedLesson) => ({ lesson, turns: [], recorded: new Map<number, string>(), solved: new Map<number, string>() });
 
 describe('figure.attach: reading saves', () => {
@@ -63,8 +63,8 @@ describe('figure.attach: a known visual question with an unavailable figure is r
   it('figure.attach: a reading save with an explicit missing marker records {missing:true}, never an ordinary text row', () => {
     const s = setup();
     recordTurn(s.db, page(lessonOf('lesson-a')), 1, { kind: 'review' }, new Date(), { missing: true });
-    expect(listAttempts(s.db)[0].figure).toEqual({ key: 'lesson-a|1||', available: false, missing: true });
-    expect(attemptHistory(listAttempts(s.db), {}, { page: 1, size: 20 }).rows[0].figure).toEqual({ available: false, missing: true, occurrence: { scope: 'lesson-a', n: 1, part: '' } });
+    expect(listAttempts(s.db)[0].figure).toEqual({ key: 'lesson-a|1||', available: false, missing: true, at: { scope: 'lesson-a', occ: 1 } });
+    expect(attemptHistory(listAttempts(s.db), {}, { page: 1, size: 20 }).rows[0].figure).toEqual({ available: false, missing: true, occurrence: { scope: 'lesson-a', occ: 1 } });
   });
   it('figure.attach: a missing-marker save never borrows a crop staged for the same question', () => {
     const s = setup();
@@ -87,9 +87,9 @@ describe('figure.attach: a known visual question with an unavailable figure is r
     const s = setup();
     const input = (question: string) => ({ source: 'homework' as const, subject: 'math' as const, skill: 'k', question, student: '2', correct: '4', right: false, err: 'careless', worksheetId: 'w1' });
     const list = ['q1', 'q2'].map((q, i) => toAttempt(input(q), new Date(), `a${i}`));
-    saveWithStaged(s.db, list, [{ n: 1, part: '', visual: true }, { n: 2, part: '' }], new Date());
+    saveWithStaged(s.db, list, [{ occ: 1, n: 1, part: '', visual: true }, { occ: 2, n: 2, part: '' }], new Date());
     const byId = new Map(listAttempts(s.db).map((r) => [r.id, r.figure]));
-    expect(byId.get('a0')).toEqual({ key: 'w1|1||', available: false, missing: true });
+    expect(byId.get('a0')).toEqual({ key: 'w1|1||', available: false, missing: true, at: { scope: 'w1', occ: 1 } });
     expect(byId.get('a1')).toBeUndefined();
   });
 });
@@ -101,7 +101,7 @@ describe('figure.attach: voice homework saves bind by worksheet and exact occurr
     stage(s, 'w1', 3, 2);
     const input = (question: string) => ({ source: 'homework' as const, subject: 'math' as const, skill: 'k', question, student: '2', correct: '4', right: false, err: 'careless', worksheetId: 'w1' });
     const list = ['q1', 'q2', 'q3'].map((q, i) => toAttempt(input(q), new Date(), `a${i}`));
-    saveWithStaged(s.db, list, [{ n: 1, part: '' }, { n: 2, part: '' }, undefined], new Date());
+    saveWithStaged(s.db, list, [{ occ: 1, n: 1, part: '' }, { occ: 2, n: 2, part: '' }, undefined], new Date());
     const byId = new Map(listAttempts(s.db).map((r) => [r.id, r.figure]));
     expect(byId.get('a0')).toEqual({ key: `w1|1||${one.hash}`, available: true, missing: false });
     expect(byId.get('a1')).toBeUndefined(); // n=2 has no crop: never borrows n=1 or n=3
