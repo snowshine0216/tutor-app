@@ -3,14 +3,16 @@ import { formatPolicySummary, type PolicyPlan } from './check-policy';
 import { buildCheckEnvelopes, CHECK_CLASSES, type CheckAssertion, type CheckClass, type CheckEnvelope, type TutorRunInput } from './check-envelope';
 import { duplicateWarnings, obligationProblems, unevaluatedObligations, type Obligation } from './check-obligations';
 import { nativeProblems, type NativeRun } from './check-steps';
-import { deepUnproven, witnessMessage } from './check-witness';
+import { deepGaps, FILE_BINDING_LIMITATION, isDeep, witnessFileProblems, witnessNames, type Demand } from './check-witness';
 
 export * from './check-envelope';
 export type { Obligation } from './check-obligations';
 export type EvidenceState = 'COMPLETE' | 'INCOMPLETE' | 'UNPROVEN';
 export type EvidenceVerdict = {
   state: EvidenceState; ok: boolean; problems: string[]; unproven: string[]; warnings: string[];
-  obligationsChecked: string[]; completed: CheckClass[]; missing: CheckClass[];
+  obligationsChecked: string[]; missing: CheckClass[]; limitations: string[];
+  /** Required classes with an envelope; completed passed every check and the run is bound; failed did not; unprovenClasses lack a witness. */
+  launched: CheckClass[]; completed: CheckClass[]; failed: CheckClass[]; unprovenClasses: CheckClass[];
 };
 
 const assertionProblems = (type: CheckClass, assertions: readonly CheckAssertion[]): string[] => [
@@ -35,59 +37,81 @@ const duplicateTypeProblems = (envelopes: readonly CheckEnvelope[]): string[] =>
 export type EvidenceInput = {
   candidateSha: string; runSha: string; dirty: boolean;
   requiredClasses: readonly CheckClass[]; envelopes: readonly CheckEnvelope[];
-  native: NativeRun; receiptProblems: readonly string[];
-  correctionsProblems?: readonly string[]; obligations?: readonly Obligation[];
-  capabilities?: readonly string[]; gaps?: readonly string[];
+  native: NativeRun; receiptProblems: readonly string[]; uncommitted: readonly string[]; demands: readonly Demand[];
+  correctionsProblems?: readonly string[]; obligations?: readonly Obligation[]; witnessProblems?: readonly string[];
+  gaps?: readonly string[];
   /** Problems from evaluating model.freshness; undefined means it was not evaluated, so it stays UNPROVEN. */
   freshness?: readonly string[];
 };
 
-const runProblems = (i: EvidenceInput, missing: readonly CheckClass[]): string[] => [
+const runBlockers = (i: EvidenceInput): string[] => [
   ...(i.dirty ? ['run executed on a dirty tree'] : []),
   ...(i.runSha !== i.candidateSha ? [`stale run: expected ${i.candidateSha}, got ${i.runSha}`] : []),
-  ...nativeProblems(i.native, i.requiredClasses),
+  ...nativeProblems(i.native),
+];
+
+const runProblems = (i: EvidenceInput, missing: readonly CheckClass[]): string[] => [
+  ...runBlockers(i),
   ...duplicateTypeProblems(i.envelopes),
   ...i.envelopes.flatMap((env) => envelopeProblems(env, i.candidateSha)),
   ...missing.map((cls) => `missing required check class: ${cls}`),
   ...obligationProblems(i.obligations ?? [], i.envelopes),
+  ...(i.witnessProblems ?? []),
   ...(i.correctionsProblems ?? []),
   ...(i.freshness ?? []),
 ];
 
-const unprovenReasons = (i: EvidenceInput, deep: readonly CheckClass[]): string[] => [
-  ...i.receiptProblems,
-  ...deep.map((cls) => witnessMessage(cls, i.capabilities ?? [])),
+const uncommittedReason = (i: EvidenceInput): string[] => (i.uncommitted.length
+  ? [`working tree has ${i.uncommitted.length} uncommitted change(s) the run never tested (${i.uncommitted.slice(0, 5).join('; ').trim()}); it ran commit ${i.runSha.slice(0, 7)}`]
+  : []);
+
+const unprovenReasons = (i: EvidenceInput, deep: readonly string[]): string[] => [
+  ...i.receiptProblems, ...uncommittedReason(i), ...deep,
   ...unevaluatedObligations(i.obligations ?? [], i.freshness !== undefined),
   ...(i.gaps ?? []),
 ];
 
+const classProblems = (i: EvidenceInput, cls: CheckClass): string[] => [
+  ...i.envelopes.filter((e) => e.type === cls).flatMap((e) => envelopeProblems(e, i.candidateSha)),
+  ...obligationProblems((i.obligations ?? []).filter((o) => o.class === cls), i.envelopes),
+];
+
+const hasWitnesses = (i: EvidenceInput): boolean =>
+  i.requiredClasses.some((cls) => isDeep(cls) && witnessNames(i.obligations ?? [], cls).length > 0);
+
 export const validateRunEvidence = (i: EvidenceInput): EvidenceVerdict => {
   const obligations = i.obligations ?? [];
   const present = new Set(i.envelopes.filter((e) => e.id === e.type).map((e) => e.type));
-  const deep = deepUnproven(i.requiredClasses, obligations);
-  const judged = i.requiredClasses.filter((cls) => !deep.includes(cls));
+  const gaps = deepGaps(i.requiredClasses, i.demands, obligations);
+  const judged = i.requiredClasses.filter((cls) => !gaps.classes.includes(cls));
   const missing = judged.filter((cls) => !present.has(cls));
+  const launched = judged.filter((cls) => present.has(cls));
+  const failed = launched.filter((cls) => classProblems(i, cls).length > 0);
   const problems = runProblems(i, missing);
-  const unproven = unprovenReasons(i, deep);
+  const unproven = unprovenReasons(i, gaps.messages);
+  const blocked = runBlockers(i).length > 0 || i.receiptProblems.length > 0 || i.uncommitted.length > 0;
   const state: EvidenceState = problems.length ? 'INCOMPLETE' : unproven.length ? 'UNPROVEN' : 'COMPLETE';
   return {
     state, ok: state === 'COMPLETE', problems, unproven, warnings: duplicateWarnings(obligations, i.envelopes),
     obligationsChecked: obligations.filter((o) => o.assertions?.length).map((o) => o.id),
-    completed: judged.filter((cls) => present.has(cls)), missing,
+    launched, completed: blocked ? [] : launched.filter((cls) => !failed.includes(cls)), failed,
+    unprovenClasses: gaps.classes, missing, limitations: hasWitnesses(i) ? [FILE_BINDING_LIMITATION] : [],
   };
 };
 
 export type PlanView = Pick<PolicyPlan, 'requiredClasses' | 'obligations' | 'changedCapabilities' | 'impactedCapabilities' | 'gaps'>;
-export type RunExtras = { receiptProblems: readonly string[]; freshness?: readonly string[] };
+export type RunExtras = { receiptProblems: readonly string[]; uncommitted: readonly string[]; freshness?: readonly string[] };
 
-export const evidenceInputFor = (run: TutorRunInput, candidateSha: string, plan: PlanView, extras: RunExtras): EvidenceInput => {
+export const evidenceInputFor = (
+  run: TutorRunInput, candidateSha: string, plan: PlanView, extras: RunExtras, demands: readonly Demand[],
+): EvidenceInput => {
   const required = plan.requiredClasses.filter((c): c is CheckClass => (CHECK_CLASSES as readonly string[]).includes(c));
   return {
     candidateSha, runSha: run.report.sha, dirty: run.report.dirty, requiredClasses: required,
     envelopes: buildCheckEnvelopes(run, required, plan.obligations),
     native: { ok: run.report.ok === true, steps: run.report.steps, correctionsPresent: run.corrections !== undefined },
-    receiptProblems: extras.receiptProblems, correctionsProblems: run.corrections?.problems,
-    obligations: plan.obligations, capabilities: [...plan.changedCapabilities, ...plan.impactedCapabilities],
+    receiptProblems: extras.receiptProblems, uncommitted: extras.uncommitted, correctionsProblems: run.corrections?.problems,
+    obligations: plan.obligations, demands, witnessProblems: witnessFileProblems(run.tests, demands, plan.obligations),
     gaps: plan.gaps.map((g) => `plan gap [${g.rule}] ${g.id}: ${g.reason}`), freshness: extras.freshness,
   };
 };
@@ -95,10 +119,14 @@ export const evidenceInputFor = (run: TutorRunInput, candidateSha: string, plan:
 export const formatEvidenceSummary = (plan: PolicyPlan, v: EvidenceVerdict): string => [
   formatPolicySummary(plan),
   `evidence (report-only): ${v.state}`,
+  `launched classes: ${v.launched.join(', ') || '(none)'}`,
   `completed classes: ${v.completed.join(', ') || '(none)'}`,
+  `failed classes: ${v.failed.join(', ') || '(none)'}`,
+  `unproven classes: ${v.unprovenClasses.join(', ') || '(none)'}`,
   `missing classes: ${v.missing.join(', ') || '(none)'}`,
   `named obligations checked: ${v.obligationsChecked.join(', ') || '(none)'}`,
   ...(v.problems.length ? [`problems (${v.problems.length}):`, ...v.problems.map((p) => `  - ${p}`)] : []),
   ...(v.unproven.length ? [`unproven (${v.unproven.length}):`, ...v.unproven.map((p) => `  - ${p}`)] : []),
+  ...v.limitations.map((l) => `limitation (unproven): ${l}`),
   ...(v.warnings.length ? [`warnings (${v.warnings.length}, do not affect the verdict):`, ...v.warnings.map((w) => `  - ${w}`)] : []),
 ].join('\n');

@@ -131,24 +131,28 @@ npm run checks:plan -- --base <rev> [--worktree] [--json] [--strict]       # whi
 npm run checks:verify -- --base <rev> --run <qa/runs/dir> [--strict]        # does that verify run prove them
 ```
 
-- `--base` is required for `checks:verify` (exit 2 otherwise: HEAD against itself proves nothing) and for `checks:plan`,
-  which assumes `HEAD` only together with `--worktree`. An empty diff is printed as `diff: EMPTY`.
+- `--base` is required for both (exit 2 otherwise: HEAD against itself proves nothing); `checks:plan` assumes `HEAD` only
+  together with `--worktree`. `--worktree` is planning-only: `checks:verify` refuses it (exit 2), and any uncommitted
+  change in the tree makes its verdict `UNPROVEN`, because a verify run tests a commit. An empty diff prints `diff: EMPTY`.
 - `checks:plan` lists changed and impacted capabilities, required classes, mapped commands and gaps. A gap is a rule the
   adapter cannot map yet, for example `fuzz` on `backend/src/brain/parse.ts`, which is intentionally unmapped.
-- `npm run verify` writes `receipt.json` into the run folder: run id, SHA, dirty flag, start time and the sha256 of
-  `report.json`, `tests.json`, `corrections.json` and `e2e/e2e.json`. `checks:verify` checks it first; a missing or
-  mismatched receipt (for example a `tests.json` copied in from another run) is `UNPROVEN`.
-- `checks:verify` requires `report.ok`, `corrections.json`, a dirty-free run at the candidate SHA, and every native step
-  the required classes rest on exactly once and passing (static: `checks` and `typecheck`; unit and the other test
-  classes: `test`; replay also `offline`; mutation: `mutate`; browser: `e2e`). It maps rows and journeys to
-  `trust-loop/check-v1` envelopes and checks each named obligation: every cited test or journey title must appear
-  exactly once and pass.
-- `property`, `fuzz`, `model`, `replay` and `integration` are proven only by a named witness the plan cites for the
-  changed capability. With none cited the class stays `UNPROVEN` (`no named <class> witness for <capability>`); a
-  filename or an envelope label never counts. Obligations the bridge cannot evaluate (for example `model.scope`) and plan
-  gaps are `UNPROVEN` too; `model.freshness` is evaluated with the pinned runner (digest drift is `INCOMPLETE`).
-- The summary state is `COMPLETE`, `INCOMPLETE` (a failed or missing proof) or `UNPROVEN` (nothing disproves it, nothing
-  proves it). `--strict` exits 1 on either of the last two. Without it the exit is always 0.
+- `npm run verify` writes `receipt.json` into a run folder it creates without following symlinks: run id, SHA, dirty flag,
+  start time and the sha256 of `report.json`, `tests.json`, `corrections.json` and `e2e/e2e.json`. `checks:verify` checks
+  it first; a missing or mismatched receipt (for example a `tests.json` copied in from another run) is `UNPROVEN`.
+- `checks:verify` requires `report.ok`, `corrections.json`, a dirty-free run at the candidate SHA and every `VERIFY_STEPS`
+  step (`checks`, `typecheck`, `test`, `offline`, `mutate`, `build`, `e2e`) exactly once and passing, whatever classes
+  the diff selects. It maps rows and journeys to `trust-loop/check-v1` envelopes and checks each named obligation: every
+  cited test or journey title must appear exactly once and pass.
+- `property`, `fuzz`, `model`, `replay` and `integration` are proven only by a named witness the plan cites **for the
+  capability that demands them**, so a calculator property never covers a parser change. A capability with none cited
+  stays `UNPROVEN` (`no named <class> witness for <capability>`); filenames and envelope labels never count. The adapter
+  cannot name a witness test file, so a witness is bound by its full test name and must run under the capability's own
+  directory; the summary prints this as an unproven limitation. Obligations the bridge cannot evaluate (for example
+  `model.scope`) and plan gaps are `UNPROVEN` too. `model.freshness` runs through the pinned runner, reading only
+  repo-relative regular files inside the repository (digest drift is `INCOMPLETE`).
+- The summary lists launched, completed, failed and unproven classes separately; a failed class, or any class of a stale,
+  dirty or unbound run, is never completed. State is `COMPLETE`, `INCOMPLETE` (a failed or missing proof) or `UNPROVEN`
+  (nothing disproves it, nothing proves it). `--strict` exits 1 on either of the last two; without it the exit is 0.
 - Refresh the pin by copying the 9 files listed in `qa/vendor/trust-loop/PIN.json` from a reviewed `~/.agents/scripts/trust-loop`
   revision, then update `revision` and `cliDigest` in `PIN.json`. The `verifyVendorPin` test (`npm test -w qa -- check-policy`)
   must pass.

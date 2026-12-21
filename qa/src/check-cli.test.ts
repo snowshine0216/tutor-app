@@ -1,21 +1,63 @@
 import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { fullSteps } from './check-fixture';
+import { cleanupTempDirs, commitEdit, git, initFixtureRepo, makeTempDir, REPO_ROOT } from './check-repo-fixture';
+import { writeReceipt } from './check-run-files';
 
-const ROOT = join(import.meta.dirname, '..', '..');
-const tsx = join(ROOT, 'node_modules', '.bin', 'tsx');
-const run = (file: string, args: string[]) => spawnSync(tsx, [join(ROOT, 'qa', 'src', file), ...args], { cwd: ROOT, encoding: 'utf8' });
+afterEach(cleanupTempDirs);
+const tsx = join(REPO_ROOT, 'node_modules', '.bin', 'tsx');
+const cli = (file: string, args: string[], cwd = REPO_ROOT) =>
+  spawnSync(tsx, [join(REPO_ROOT, 'qa', 'src', file), ...args], { cwd, encoding: 'utf8' });
+
+// A committed change plus a clean verify run bound to HEAD by a receipt, all in a disposable repository.
+const cleanRun = () => {
+  const fx = initFixtureRepo(['qa/example.ts']);
+  commitEdit(fx.repo, fx.env, 'qa/example.ts');
+  const sha = git(fx.repo, fx.env, ['rev-parse', 'HEAD']).trim();
+  const dir = join(makeTempDir('tutor-run-'), 'r1');
+  mkdirSync(dir);
+  const report = { sha, dirty: false, ok: true, startedAt: 't', steps: fullSteps() };
+  writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+  writeFileSync(join(dir, 'tests.json'), JSON.stringify([{ file: 'qa/src/x.test.ts', name: 't', status: 'passed' }]));
+  writeFileSync(join(dir, 'corrections.json'), JSON.stringify({ rows: 1, problems: [] }));
+  writeReceipt(dir, { sha, dirty: false, startedAt: 't' });
+  return { ...fx, dir, args: ['--base', fx.base, '--run', dir, '--strict'] };
+};
 
 describe('trust-loop bridge CLIs refuse a vacuous comparison', () => {
   it('checks:verify exits 2 without --base', () => {
-    const r = run('check-cli.ts', ['--strict']);
-    expect(r.status).toBe(2);
-    expect(r.stderr).toMatch(/needs an explicit --base/);
+    const r = cli('check-cli.ts', ['--strict']);
+    expect([r.status, r.stderr]).toEqual([2, expect.stringMatching(/needs an explicit --base/)]);
   });
 
   it('checks:plan exits 2 without --base unless --worktree', () => {
-    const r = run('check-policy.ts', []);
-    expect(r.status).toBe(2);
-    expect(r.stderr).toMatch(/needs --base/);
+    const r = cli('check-policy.ts', []);
+    expect([r.status, r.stderr]).toEqual([2, expect.stringMatching(/needs --base/)]);
+  });
+});
+
+describe('checks:verify against uncommitted edits', () => {
+  it('reports COMPLETE for a clean committed tree and its matching run', () => {
+    const { repo, args } = cleanRun();
+    const r = cli('check-cli.ts', args, repo);
+    expect(r.stdout).toMatch(/evidence \(report-only\): COMPLETE/);
+    expect(r.status).toBe(0);
+  });
+
+  it('is not COMPLETE once an uncommitted edit follows the clean run', () => {
+    const { repo, args } = cleanRun();
+    writeFileSync(join(repo, 'qa', 'example.ts'), 'export const = ;\n');
+    const r = cli('check-cli.ts', args, repo);
+    expect(r.stdout).not.toMatch(/COMPLETE/);
+    expect(r.stdout).toMatch(/uncommitted change.*qa\/example\.ts/);
+    expect(r.status).toBe(1);
+  });
+
+  it('refuses --worktree with exit 2', () => {
+    const { repo, args } = cleanRun();
+    const r = cli('check-cli.ts', [...args, '--worktree'], repo);
+    expect([r.status, r.stderr]).toEqual([2, expect.stringMatching(/--worktree is planning-only/)]);
   });
 });

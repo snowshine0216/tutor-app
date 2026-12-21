@@ -9,6 +9,7 @@ export type BaseChoice = { ok: true; base: string; worktree: boolean } | { ok: f
 export const resolveBase = (args: readonly string[], mode: 'plan' | 'verify'): BaseChoice => {
   const explicit = argValue(args, '--base');
   const worktree = args.includes('--worktree');
+  if (mode === 'verify' && worktree) return { ok: false, error: 'checks:verify: --worktree is planning-only (checks:plan); a clean run proves nothing about uncommitted edits, so commit and verify that commit' };
   if (explicit && !explicit.startsWith('--')) return { ok: true, base: explicit, worktree };
   if (mode === 'plan' && worktree) return { ok: true, base: 'HEAD', worktree };
   return { ok: false, error: mode === 'plan'

@@ -5,7 +5,9 @@ import { basename, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { argValue, resolveBase } from './check-args';
 import { evidenceInputFor, formatEvidenceSummary, validateRunEvidence, type TutorRunInput, type TutorTestRow } from './check-evidence';
+import { containedModelFiles } from './check-contain';
 import { freshnessProblems, measureModels, type EvaluatePlan } from './check-model';
+import { deepDemands, type AdapterView, type Demand } from './check-witness';
 import { receiptProblems } from './check-receipt';
 import { readArtifacts, readReceipt } from './check-run-files';
 import { planChecks, type PolicyPlan } from './check-policy';
@@ -32,28 +34,39 @@ const resolveRunDir = (root: string, explicit: string | undefined): string => {
   return readFileSync(latest, 'utf8').trim();
 };
 
-const readCandidate = (root: string, worktree: boolean) => (path: string): Uint8Array | null => {
-  if (worktree) return existsSync(join(root, path)) ? readFileSync(join(root, path)) : null;
-  const res = spawnSync('git', ['show', `HEAD:${path}`], { cwd: root });
-  return res.status === 0 ? res.stdout : null;
+const candidateAdapter = (root: string): AdapterView => {
+  const res = spawnSync('git', ['show', 'HEAD:.trust-loop/adapter.json'], { cwd: root, encoding: 'utf8' });
+  return (res.status === 0 ? JSON.parse(res.stdout) : { capabilities: [] }) as AdapterView;
 };
 
-const freshnessFor = async (root: string, plan: PolicyPlan, worktree: boolean): Promise<string[]> => {
-  const rules = await import(pathToFileURL(join(root, 'qa', 'vendor', 'trust-loop', 'rules.mjs')).href) as { evaluatePlan: EvaluatePlan };
+const vendor = async <T>(root: string, file: string): Promise<T> =>
+  await import(pathToFileURL(join(root, 'qa', 'vendor', 'trust-loop', file)).href) as T;
+
+const freshnessFor = async (root: string, plan: PolicyPlan): Promise<string[]> => {
+  const { evaluatePlan } = await vendor<{ evaluatePlan: EvaluatePlan }>(root, 'rules.mjs');
   const models = plan.models ?? {};
-  return freshnessProblems(plan.obligations, models, measureModels(models, readCandidate(root, worktree)), rules.evaluatePlan);
+  const files = containedModelFiles(root, models);
+  return [...files.problems, ...freshnessProblems(plan.obligations, models, measureModels(models, files.read), evaluatePlan)];
 };
+
+const demandsFor = async (root: string, plan: PolicyPlan): Promise<Demand[]> => {
+  const { BOUNDARY_CLASSES } = await vendor<{ BOUNDARY_CLASSES: Record<string, string[]> }>(root, 'adapter.mjs');
+  return deepDemands(candidateAdapter(root), plan, BOUNDARY_CLASSES);
+};
+
+const uncommittedPaths = (root: string): string[] =>
+  spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
 
 const runCli = async (): Promise<void> => {
   const args = process.argv.slice(2);
   const choice = resolveBase(args, 'verify');
   if (!choice.ok) { console.error(choice.error); process.exit(2); }
   const root = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout.trim() || process.cwd();
-  const plan = planChecks({ root, base: choice.base, worktree: choice.worktree });
+  const plan = planChecks({ root, base: choice.base });
   const { run, problems } = loadRun(resolveRunDir(root, argValue(args, '--run')));
   const candidate = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
-  const freshness = await freshnessFor(root, plan, choice.worktree);
-  const verdict = validateRunEvidence(evidenceInputFor(run, candidate, plan, { receiptProblems: problems(candidate), freshness }));
+  const extras = { receiptProblems: problems(candidate), uncommitted: uncommittedPaths(root), freshness: await freshnessFor(root, plan) };
+  const verdict = validateRunEvidence(evidenceInputFor(run, candidate, plan, extras, await demandsFor(root, plan)));
   console.log(args.includes('--json') ? JSON.stringify({ plan, verdict }, null, 2) : formatEvidenceSummary(plan, verdict));
   process.exit(args.includes('--strict') && verdict.state !== 'COMPLETE' ? 1 : 0);
 };

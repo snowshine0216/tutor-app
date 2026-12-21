@@ -1,60 +1,10 @@
-import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { formatPolicySummary, planChecks, verifyVendorPin } from './check-policy';
+import { cleanupTempDirs, commitEdit, git, initFixtureRepo, makeTempDir, REPO_ROOT } from './check-repo-fixture';
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const tempDirs: string[] = [];
-
-const makeTempDir = (prefix: string) => {
-  const dir = mkdtempSync(join(tmpdir(), prefix));
-  tempDirs.push(dir);
-  return dir;
-};
-
-const git = (cwd: string, env: NodeJS.ProcessEnv, args: string[]) =>
-  execFileSync('git', args, { cwd, env, encoding: 'utf8' });
-
-const initFixtureRepo = (files: readonly string[]) => {
-  const repo = makeTempDir('tutor-policy-repo-');
-  const home = makeTempDir('tutor-policy-home-');
-  const env: NodeJS.ProcessEnv = {
-    PATH: process.env.PATH,
-    HOME: home,
-    GIT_CONFIG_NOSYSTEM: '1',
-    GIT_AUTHOR_NAME: 'Test',
-    GIT_AUTHOR_EMAIL: 'test@example.com',
-    GIT_COMMITTER_NAME: 'Test',
-    GIT_COMMITTER_EMAIL: 'test@example.com',
-  };
-  git(repo, env, ['init', '-b', 'main']);
-  cpSync(join(REPO_ROOT, '.trust-loop'), join(repo, '.trust-loop'), { recursive: true });
-  cpSync(join(REPO_ROOT, 'qa', 'vendor', 'trust-loop'), join(repo, 'qa', 'vendor', 'trust-loop'), { recursive: true });
-  for (const rel of files) {
-    const dest = join(repo, rel);
-    mkdirSync(dirname(dest), { recursive: true });
-    writeFileSync(dest, '// base\n');
-  }
-  git(repo, env, ['add', '.']);
-  git(repo, env, ['commit', '-m', 'base']);
-  const base = git(repo, env, ['rev-parse', 'HEAD']).trim();
-  return { repo, home, env, base };
-};
-
-const commitEdit = (repo: string, env: NodeJS.ProcessEnv, rel: string, content = '// changed\n') => {
-  const dest = join(repo, rel);
-  mkdirSync(dirname(dest), { recursive: true });
-  writeFileSync(dest, content);
-  git(repo, env, ['add', rel]);
-  git(repo, env, ['commit', '-m', `edit ${rel}`]);
-};
-
-afterEach(() => {
-  while (tempDirs.length) rmSync(tempDirs.pop()!, { recursive: true, force: true });
-});
+afterEach(cleanupTempDirs);
 
 describe('verifyVendorPin', () => {
   it('passes on the committed offline runner snapshot', () => {
