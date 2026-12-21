@@ -32,6 +32,7 @@ export type GradedItem = {
   verified?: boolean;
   calcFixed?: boolean;
   suspect?: boolean; // the calculator rejected the model's formula; a grown-up should look
+  figure?: import('./figure').FigureInfo; // figure.extract: absent on old recordings
 };
 
 export type PracticeItem = {

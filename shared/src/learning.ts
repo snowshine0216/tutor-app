@@ -13,6 +13,7 @@ export type Entry = Knowledge & { id: number; learnedOn: string; pitfalls: strin
 export type LessonQuestion = {
   n: number; label?: string; sentence: string; keywords: { word: string; meaning: string }[];
   meaning: string; prompt: string; options: string[];
+  figure?: import('./figure').FigureInfo; // figure.extract (page only: the voice model never gets it)
 };
 export type Lesson = {
   id: string; subject: Subject; questions: LessonQuestion[];
