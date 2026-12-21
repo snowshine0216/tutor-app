@@ -1,6 +1,7 @@
 import { assessReadingAnswer, buildEnglishFillSpec, extractMeaningWord, extractPronounceWord, optionIndex, plausible, SUBJECTS, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type ReadingVerdict, type Subject, type Turn } from '@tutor/shared';
 import { mathHint, mathSubject } from './math-reading';
 import { asksMethod, needsHelp } from './reading-intent';
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { callAndParse, newId, type BrainDeps } from './call';
 import { extractJson, figureField } from './parse';
@@ -45,7 +46,8 @@ const lesson = z.preprocess(flatToQuestions, z.object({
 type Check = z.infer<typeof check>;
 type Kind = typeof KINDS[number];
 export type KeyedQuestion = LessonQuestion & { answer: string; check: Check; kind?: Kind; answerSpec?: ReadingAnswerSpec };
-export type KeyedLesson = Omit<Lesson, 'questions'> & { questions: KeyedQuestion[] };
+// source: sha-256 of the uploaded photo bytes (server side): the stable identity of a worksheet across recognitions.
+export type KeyedLesson = Omit<Lesson, 'questions'> & { questions: KeyedQuestion[]; source?: string };
 
 // The calculator's answer wins (CLAUDE.md); a formula with no Grade 1 answer leaves the key empty.
 // Choose keeps the printed option; constrained English fills validate against printed pattern, dialogue or passage.
@@ -128,7 +130,7 @@ export const readLesson = async (d: BrainDeps, image: ImageInput, focus: string,
   const id = newId();
   // Use configured effort (e.g. low) for full-page reading so dense multi-question worksheets do not drop later questions.
   const result = await callAndParse(d, { prompt: readPrompt(focus, knowledge), images: [image] }, parseLesson, { purpose: 'read', ref: id });
-  return { ...result, id };
+  return { ...result, id, source: createHash('sha256').update(Buffer.from(image.base64, 'base64')).digest('hex') };
 };
 
 export type Conversation = { lesson: KeyedLesson; turns: (Turn & { n?: number })[]; recorded?: Map<number, string>; solved?: Map<number, string> };

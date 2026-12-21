@@ -87,11 +87,12 @@ export const latestStaged = (db: Db, occ: Occurrence, now: Date): Resolved | und
 };
 
 // Commit the link in the attempt's transaction. Returns the replaced figure id, if any, for pruning.
-export const linkAttempt = (db: Db, attemptId: string, r: Resolved): string | undefined => {
+export const linkAttempt = (db: Db, attemptId: string, r: Resolved, source?: string): string | undefined => {
   const prev = (db.prepare('SELECT figure_id FROM attempt_figures WHERE attempt_id=?').get(attemptId) as { figure_id: string | null } | undefined)?.figure_id;
   db.prepare(`INSERT INTO attempt_figures (attempt_id,figure_id,scope,n,part,hash,missing) VALUES (?,?,?,?,?,?,?)
     ON CONFLICT(attempt_id) DO UPDATE SET figure_id=excluded.figure_id, scope=excluded.scope, n=excluded.n, part=excluded.part, hash=excluded.hash, missing=excluded.missing`)
     .run(attemptId, r.figure?.id ?? null, r.scope, r.n, r.part, r.figure?.hash ?? '', r.figure ? 0 : 1);
+  if (source) db.prepare('INSERT OR REPLACE INTO attempt_figure_sources (attempt_id, source) VALUES (?,?)').run(attemptId, source);
   return prev && prev !== r.figure?.id ? prev : undefined;
 };
 

@@ -75,4 +75,8 @@ export const MIGRATIONS: readonly string[] = [
      figure_id TEXT REFERENCES figures(id), scope TEXT NOT NULL, n INTEGER NOT NULL, part TEXT NOT NULL DEFAULT '',
      hash TEXT NOT NULL DEFAULT '', missing INTEGER NOT NULL DEFAULT 0);
    CREATE INDEX IF NOT EXISTS attempt_figures_figure ON attempt_figures (figure_id);`,
+  // 10: stable source-photo identity (T107 review #5). `source` is a hash of the uploaded photo, so recognising the same
+  // photo in a new lesson keeps one item identity; no row (older attempts, other saves) falls back to the scope.
+  `CREATE TABLE IF NOT EXISTS attempt_figure_sources (
+     attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE, source TEXT NOT NULL);`,
 ];

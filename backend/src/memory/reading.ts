@@ -47,7 +47,8 @@ const figureFor = (db: Db, q: KeyedQuestion, lessonId: string, now: Date, arg?: 
   if (arg) return resolveBinding(db, lessonId, { ref: arg, n: q.n, part: '' }, now);
   return latestStaged(db, occ, now) ?? (isVisual(q.figure) ? { ...occ, figure: null } : undefined);
 };
-const itemFigure = (r?: Resolved) => (r ? { key: `${r.scope}|${r.n}|${r.part}|${r.figure?.hash ?? ''}`, missing: !r.figure } : undefined);
+// The photo hash (lesson.source) is the durable identity; the lesson id only scopes staging. Older lessons fall back to it.
+const itemFigure = (r?: Resolved, source?: string) => (r ? { key: `${source ?? r.scope}|${r.n}|${r.part}|${r.figure?.hash ?? ''}`, missing: !r.figure } : undefined);
 
 const persistObservation = (
   db: Db, lesson: KeyedLesson, n: number, observation: ReadingObservation, now: Date, sessionSeen?: Map<number, string>, figureRef?: FigureArg,
@@ -64,20 +65,20 @@ const persistObservation = (
     const rows = listAttempts(db, Number.MAX_SAFE_INTEGER);
     const session = rows.find(a => a.id === sessionId);
     const prior = rows.find(a => !a.deleted && !a.right && a.subject === lesson.subject
-      && sameItem({ text: a.originalQuestion ?? a.question, figure: a.figure }, { text: q.sentence, figure: itemFigure(figure) }));
+      && sameItem({ text: a.originalQuestion ?? a.question, figure: a.figure }, { text: q.sentence, figure: itemFigure(figure, lesson.source) }));
     const decision = decideReadingAttempt(observation, {
       source: 'homework', subject: lesson.subject, skill: '拍照读题', question: q.sentence,
       student: observation.kind === 'answer' ? observation.answer : observation.solved ?? '', correct: q.answer, right: false,
       err: observation.kind === 'answer' ? 'wrong' : observation.kind === 'review' ? 'review' : 'blank',
     }, session, prior);
     if (decision.kind === 'ignore') {
-      if (figure && session && !session.deleted) linkAttempt(db, session.id, figure); // a crop that finished uploading after the first save
+      if (figure && session && !session.deleted) linkAttempt(db, session.id, figure, lesson.source); // a crop that finished uploading after the first save
       db.exec('COMMIT');
       return null;
     }
     const saved = persistDecision(db, decision, now, key);
     db.prepare('INSERT OR IGNORE INTO reading_sessions (id, attempt_id) VALUES (?,?)').run(key, saved.id);
-    if (figure) linkAttempt(db, saved.id, figure); // a replaced crop is purged once its staging window passes
+    if (figure) linkAttempt(db, saved.id, figure, lesson.source); // a replaced crop is purged once its staging window passes
     db.exec('COMMIT');
     sessionSeen?.set(q.n, saved.id);
     if (decision.kind !== 'create' && !decision.notify) return null;

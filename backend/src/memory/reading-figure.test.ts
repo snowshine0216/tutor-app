@@ -108,3 +108,26 @@ describe('figure.attach: voice homework saves bind by worksheet and exact occurr
     expect(byId.get('a2')).toBeUndefined(); // no occurrence known: never guessed
   });
 });
+
+describe('figure.history: the stable source photo identity', () => {
+  const sourced = (id: string, source: string): KeyedLesson => ({ ...lessonOf(id), source });
+  it('T107 review #5: recognising the identical photo twice and reviewing the same diagram twice refreshes one history row', () => {
+    const s = setup();
+    const a = stage(s, 'L1', 1, 1);
+    const b = stage(s, 'L2', 1, 1); // the same pixels staged under the second lesson id
+    recordTurn(s.db, page(sourced('L1', 'photo-abc')), 1, { kind: 'review' }, new Date('2026-12-10'), a.id);
+    recordTurn(s.db, page(sourced('L2', 'photo-abc')), 1, { kind: 'review' }, new Date('2026-12-11'), b.id);
+    const rows = listAttempts(s.db);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ failCount: 2, ts: new Date('2026-12-11').getTime(), figure: { key: `photo-abc|1||${a.hash}` } });
+    expect(attemptHistory(rows, {}, { page: 1, size: 20 }).rows).toHaveLength(1);
+  });
+  it('T107 review #5 control: two different photos with the same stem and different figures stay two rows; text-only rows without a source keep their old key', () => {
+    const s = setup();
+    recordTurn(s.db, page(sourced('L1', 'photo-abc')), 1, { kind: 'review' }, new Date('2026-12-10'), stage(s, 'L1', 1, 1).id);
+    recordTurn(s.db, page(sourced('L2', 'photo-xyz')), 1, { kind: 'review' }, new Date('2026-12-11'), stage(s, 'L2', 1, 2).id);
+    expect(listAttempts(s.db)).toHaveLength(2);
+    recordTurn(s.db, page(sourced('L3', 'photo-abc')), 1, { kind: 'review' }, new Date('2026-12-12'), { missing: true });
+    expect(listAttempts(s.db)).toHaveLength(2); // the same occurrence of the same photo, figure missing: the same item
+  });
+});
