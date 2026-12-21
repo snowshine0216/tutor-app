@@ -1,4 +1,4 @@
-// T106 C1 · figure.extract validation boundaries, one assertion per rule (the backend contract/property/fuzz tests drive it through the parsers).
+// T107 C1 · figure.extract validation boundaries, one assertion per rule (the backend contract/property/fuzz tests drive it through the parsers).
 import { describe, expect, it } from 'vitest';
 import { isRegion, isVisual, MAX_FIGURES, MIN_REGION_SIDE, parseFigure, unionRegion } from './figure';
 

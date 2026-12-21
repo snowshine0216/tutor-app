@@ -51,7 +51,7 @@ test('J14 parent edits answers and removes individual or selected records', asyn
   expect(errors).toEqual([]);
 });
 
-// T106 C figure-history: five synthetic sheets (three same-stem 数一数 sheets with different solids, a clipped page whose
+// T107 C figure-history: five synthetic sheets (three same-stem 数一数 sheets with different solids, a clipped page whose
 // figure cannot be placed, a text-only control) go through the real 检查作业 page, then 学习情况 is reloaded, restarted and zoomed.
 // A private server (own temp database, restartable) keeps the journeys' shared instance clean. Rows are told apart by the
 // answer on screen (应该是 2 / 4 / 3 / 6 / 7), and every image is decoded in the page and compared with independent pixels.

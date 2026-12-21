@@ -106,7 +106,7 @@ export type AttemptRow = {
   links?: Entry[]; suggestions?: Pick<Entry, 'id' | 'topic'>[];
   id: string; ts: number; day: string; source: 'homework' | 'practice'; subject: SheetSubject; skill: string;
   question: string; student: string; correct: string; right: boolean; err: string; failCount?: number;
-  figure?: FigureView; // T106 C: the original diagram of a visual question (attempt-scoped image URL)
+  figure?: FigureView; // T107 C: the original diagram of a visual question (attempt-scoped image URL)
 };
 // figure.display: text-only rows say { available: false }; a visual row has a url (GET, private no-store);
 // a known visual question saved without a crop says missing (offer manual reattachment: PUT /api/attempts/:id/figure).

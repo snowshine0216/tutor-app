@@ -1,4 +1,4 @@
-task: T106
+task: T107
 since: e89348e94b1bac25246dfd291c82ac222552acff
 acs:
   - id: CTX1
@@ -48,12 +48,12 @@ acs:
     text: "Figure regions are requested in the existing photo call; a valid diagram keeps its regions, while any malformed region, truncation or wrong type degrades to uncertain without a crash or guessed region; crops map exactly with clamping; staged refs bind by occurrence and a save racing an upload is never silently text-only; the scripted report keeps five failure groups and gates figure retention separately."
     kind: unit
     evidence:
-      - "test: backend/src/brain/figure-contract.test.ts :: T106 C1 figure.extract contract keeps each item's own figure when several items have figures"
-      - "test: backend/src/brain/figure-property.test.ts :: T106 C1 figure region property (bounded, seeded) one invalid region among valid ones makes the whole item uncertain, at any position"
-      - "test: backend/src/brain/figure-fuzz.test.ts :: T106 C1 figure fuzz (bounded) a seeded mutation sweep over the figure object keeps every parsed figure inside the contract"
-      - "test: web/src/figure/crop.test.ts :: T106 C1 cropRect clamps to the image at every edge and never returns an empty or outside rect"
-      - "test: web/src/figure/binding.test.ts :: T106 C1 figure binding state a staged crop is sent as a ref keyed by occurrence, whatever order the questions are saved in"
-      - "test: qa/src/proof-coverage.test.ts :: T106 C the scripted reading report keeps five failure groups and gates figure retention separately"
+      - "test: backend/src/brain/figure-contract.test.ts :: T107 C1 figure.extract contract keeps each item's own figure when several items have figures"
+      - "test: backend/src/brain/figure-property.test.ts :: T107 C1 figure region property (bounded, seeded) one invalid region among valid ones makes the whole item uncertain, at any position"
+      - "test: backend/src/brain/figure-fuzz.test.ts :: T107 C1 figure fuzz (bounded) a seeded mutation sweep over the figure object keeps every parsed figure inside the contract"
+      - "test: web/src/figure/crop.test.ts :: T107 C1 cropRect clamps to the image at every edge and never returns an empty or outside rect"
+      - "test: web/src/figure/binding.test.ts :: T107 C1 figure binding state a staged crop is sent as a ref keyed by occurrence, whatever order the questions are saved in"
+      - "test: qa/src/proof-coverage.test.ts :: T107 C the scripted reading report keeps five failure groups and gates figure retention separately"
   - id: C2
     text: "Two questions with the same stem but different figures stay two history rows; a crop binds only to its own worksheet, question and part; rows from the prior schema stay readable and the binding survives a restart; deletion revokes the crop; a known visual question without a figure is recorded as missing; the voice payload never carries image data, paths or figure refs."
     kind: unit
@@ -81,7 +81,7 @@ acs:
       - "eval: @run/grading.json"
       - "eval: @run/reading.json"
   - id: H1
-    text: "Owner approves implementing the T106 pilot (0a, 0b, A, B, C) of tasks/tutor-verification-example.md."
+    text: "Owner approves implementing the T107 pilot (0a, 0b, A, B, C) of tasks/tutor-verification-example.md."
     kind: human
     evidence:
       - 'parent: 2026-12-21 requested implementation: "/incremental-implementation tasks/tutor-verification-example.md, spawn subagent with sonnet mode for the implementation you act as an orchestrator, stop when a 3rd model review is required"'

@@ -29,7 +29,7 @@ export const sameQuestion = (a: string, b: string): boolean => {
   return numbersOf(a) === numbersOf(b) && alike(ka, kb) >= SIMILAR;
 };
 
-// Visual questions (T106 C): identity = source + item occurrence + figure hash, never the wording alone. `key` is
+// Visual questions (T107 C): identity = source + item occurrence + figure hash, never the wording alone. `key` is
 // "scope|n|part|hash"; a hash of '' is a known visual question saved without its figure. Two figures with one stem
 // stay apart; the same occurrence with a missing figure is the same item (a later save may attach it); a text-only
 // row never matches a visual one, so a missing figure cannot borrow a nearby question's image.

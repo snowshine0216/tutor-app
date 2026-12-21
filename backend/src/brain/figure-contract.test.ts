@@ -1,4 +1,4 @@
-// T106 C1 · figure.extract contract: reading and grading items are text-only, diagram (regions) or uncertain.
+// T107 C1 · figure.extract contract: reading and grading items are text-only, diagram (regions) or uncertain.
 import { describe, expect, it } from 'vitest';
 import { parseGrade } from './parse';
 import { parseLesson } from './reading';
@@ -15,7 +15,7 @@ const lessonWith = (figure?: unknown) => JSON.stringify({
   questions: [{ label: '1', kind: 'other', sentence: '数一数，有几个正方体？', meaning: '数正方体', prompt: '有几个？', ...(figure === undefined ? {} : { figure }) }],
 });
 
-describe('T106 C1 figure.extract contract', () => {
+describe('T107 C1 figure.extract contract', () => {
   it('keeps a valid diagram, a text-only item and an uncertain item (grading and reading)', () => {
     const diagram = { kind: 'diagram', regions: [region, { x: 0, y: 0.6, w: 1, h: 0.4 }], orientation: 90 };
     expect(parseGrade(gradeWith(diagram)).items[0].figure).toEqual(diagram);

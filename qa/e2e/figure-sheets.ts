@@ -1,4 +1,4 @@
-// Synthetic 观察物体 sheets for the figure-history journey (T106 C-iii). Pure and deterministic; no fonts, no files, no
+// Synthetic 观察物体 sheets for the figure-history journey (T107 C-iii). Pure and deterministic; no fonts, no files, no
 // real worksheet: a sheet is a white page with solid-colour squares standing in for solids. The question text comes from the
 // scripted brain reply, so the pixels only need distinctive landmarks. Expected positions are computed here from the layout
 // below, never from the app's crop code, so the journey compares decoded pixels with an independent source.

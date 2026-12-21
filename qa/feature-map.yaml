@@ -404,8 +404,8 @@ journeys:
       - T105.P1
       - T105.A1
       - T105.G4
-      - T106.A1
-      - T106.B1
+      - T107.A1
+      - T107.B1
   - id: J12
     title: Selected mistakes
     result: filters 移多补少 by the requested quantity, updates accuracy after topic linking, saves/applies/deletes
@@ -496,7 +496,7 @@ journeys:
       - 6 reattach-missing-and-clear-traces
       - 7 delete-one-keeps-the-others
     acIds:
-      - T106.C3
+      - T107.C3
   - id: J15
     title: Help questions
     result: keeps unanswered photos and typed help out of assessment history. A practice miss is saved before exit

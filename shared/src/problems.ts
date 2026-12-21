@@ -69,7 +69,7 @@ const answeredItems = (items: readonly GradedItem[]) => groupSteps(items)
   .filter((steps) => steps.some(submittedAnswer))
   .flatMap((steps) => steps.filter((it) => !it.student_answer.trim() || submittedAnswer(it)));
 
-// The printed-question occurrence of each homework attempt (T106 C figure binding): n plus the sub-question label
+// The printed-question occurrence of each homework attempt (T107 C figure binding): n plus the sub-question label
 // "(1)" when the steps carry one, else ''. Parallel to homeworkAttempts (same grouping, same order, same length);
 // undefined for a problem whose steps have no question number.
 export type ItemOccurrence = { n: number; part: string; visual?: true }; // visual: a diagram or an unplaced figure (saved as missing without a crop)

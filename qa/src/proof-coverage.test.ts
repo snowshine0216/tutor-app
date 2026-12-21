@@ -26,7 +26,7 @@ it('requires fresh offline evidence for each declared suite, including a nonempt
 const figureOk = { figureGrading: [], figureSameStem: [], figureOldRecording: [], figureReading: [], figureTextMerged: [] };
 const scripted = { suite: 'reading', sha: 'abc', spentCny: 0, dirty: false, mode: 'scripted', passed: true, failures: { reading: [], talk: [], math: [], worksheet: [], explanation: [] }, figure: figureOk };
 
-it('T106 C the scripted reading report keeps five failure groups and gates figure retention separately', () => {
+it('T107 C the scripted reading report keeps five failure groups and gates figure retention separately', () => {
   expect(evalGaps('reading', 'abc', scripted)).toEqual([]);
   const { figure: _f, ...noFigure } = scripted;
   expect(evalGaps('reading', 'abc', noFigure)).toHaveLength(1);

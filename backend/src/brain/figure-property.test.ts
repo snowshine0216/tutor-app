@@ -1,4 +1,4 @@
-// T106 C1 · PROPERTY evidence: bounded generated region values against an independent oracle (not fuzz: inputs are well-typed numbers).
+// T107 C1 · PROPERTY evidence: bounded generated region values against an independent oracle (not fuzz: inputs are well-typed numbers).
 import { describe, expect, it } from 'vitest';
 import { MAX_FIGURES, MIN_REGION_SIDE, parseFigure, unionRegion, type FigureRegion } from '@tutor/shared';
 
@@ -11,7 +11,7 @@ const regions = (seed: number, count: number) => { const r = lcg(seed); return A
 const oracleOk = ({ x, y, w, h }: FigureRegion) =>
   [x, y, w, h].every(Number.isFinite) && x >= 0 && y >= 0 && w >= MIN_REGION_SIDE && h >= MIN_REGION_SIDE && x + w <= 1 + 1e-6 && y + h <= 1 + 1e-6;
 
-describe('T106 C1 figure region property (bounded, seeded)', () => {
+describe('T107 C1 figure region property (bounded, seeded)', () => {
   it.each([1, 17, 20261221, 0xffffffff])('seed %i: a diagram survives iff every region is valid, and survivors stay inside [0,1]', (seed) => {
     for (const set of Array.from({ length: 150 }, (_, i) => regions(seed + i, 1 + (i % (MAX_FIGURES + 1))))) {
       const got = parseFigure({ kind: 'diagram', regions: set });

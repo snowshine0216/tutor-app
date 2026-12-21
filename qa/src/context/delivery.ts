@@ -1,4 +1,4 @@
-// Pure decision logic for pre-write context delivery (T106 0b). The hook edge owns the cache and the file system.
+// Pure decision logic for pre-write context delivery (T107 0b). The hook edge owns the cache and the file system.
 import { createHash } from 'node:crypto';
 import { isAbsolute, relative } from 'node:path';
 import { renderBrief } from './render';
@@ -25,7 +25,7 @@ export const keyOf = (i: Inputs, path: string): string => [i.session || 'nosessi
 export const pending = (targets: readonly string[], delivered: ReadonlySet<string>, i: Inputs): string[] =>
   targets.filter((t) => !delivered.has(keyOf(i, t)));
 
-const HEADER = 'Context delivered before your first write (repository resolver, T106). Retry the same edit; it will then be allowed.';
+const HEADER = 'Context delivered before your first write (repository resolver, T107). Retry the same edit; it will then be allowed.';
 const FOOTER = (paths: readonly string[]) =>
   `Full brief: npm run context -- ${paths.join(' ')}. TUTOR_CONTEXT_HOOK=off disables this delivery; the CTX2 delivery claim is then UNPROVEN for that session.`;
 

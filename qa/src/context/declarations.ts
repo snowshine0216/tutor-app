@@ -1,4 +1,4 @@
-// Curated pilot declarations (T106 slice 0a): code, not Markdown. Sources: tasks/tutor-verification-example.md.
+// Curated pilot declarations (T107 slice 0a): code, not Markdown. Sources: tasks/tutor-verification-example.md.
 import type { Binding, CheckDecl } from './types';
 
 const PLAN = 'tasks/tutor-verification-example.md';

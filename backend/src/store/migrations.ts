@@ -61,7 +61,7 @@ export const MIGRATIONS: readonly string[] = [
      id TEXT PRIMARY KEY,
      attempt_id TEXT NOT NULL REFERENCES attempts(id) ON DELETE CASCADE
    );`,
-  // 9: optional original diagram crops (T106 C). A figure is staged under a server-issued id scoped to
+  // 9: optional original diagram crops (T107 C). A figure is staged under a server-issued id scoped to
   // lesson/worksheet + item occurrence (n, part), then linked to an attempt in the attempt's own transaction.
   // attempt_figures keeps the identity (scope, n, part, hash) even after the crop file is revoked, so a deleted
   // row still masks older rows of the same figure. hash '' + missing 1 = a known visual question saved without one.

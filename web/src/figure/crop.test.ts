@@ -1,10 +1,10 @@
-// T106 C1 · crop mapping: normalized region + image size -> integer pixel rect, clamped and padded (pure).
+// T107 C1 · crop mapping: normalized region + image size -> integer pixel rect, clamped and padded (pure).
 import { describe, expect, it } from 'vitest';
 import { cropOutput, cropRect, CROP_PAD, fitSide, nudgeRegion } from './crop';
 
 const size = { width: 1000, height: 800 };
 
-describe('T106 C1 cropRect', () => {
+describe('T107 C1 cropRect', () => {
   it('maps a region to integer pixels with a small pad that keeps labels and pictured choices', () => {
     const r = cropRect({ x: 0.2, y: 0.25, w: 0.5, h: 0.5 }, size);
     expect(r).toEqual({ x: 185, y: 188, w: 530, h: 424 });
@@ -38,7 +38,7 @@ describe('T106 C1 cropRect', () => {
   });
 });
 
-describe('T106 C1 orientation and output size', () => {
+describe('T107 C1 orientation and output size', () => {
   const rect = { x: 0, y: 0, w: 300, h: 100 };
   it('a quarter turn swaps the output sides; a half turn keeps them', () => {
     expect(cropOutput(rect, 0)).toEqual({ width: 300, height: 100, turns: 0 });
@@ -53,7 +53,7 @@ describe('T106 C1 orientation and output size', () => {
   });
 });
 
-describe('T106 C1 nudgeRegion (调整配图)', () => {
+describe('T107 C1 nudgeRegion (调整配图)', () => {
   const r = { x: 0.2, y: 0.2, w: 0.4, h: 0.4 };
   it('moves, grows and shrinks by one step and stays inside 0..1', () => {
     expect(nudgeRegion(r, 'right')).toMatchObject({ x: 0.22 });

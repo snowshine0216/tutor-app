@@ -429,7 +429,7 @@ verify.ts survivor), parser 90.99 % (all 10 survivors on lines this release did 
 
 The stricter shared index checks expose defensive branches in `choice.ts`. The label pattern guarantees a label and body after a successful match. An array with one hit has a first element, and picked indices are drawn from the options array. Empty-string label defaults, the optional body access, the single-hit fallback and the out-of-range key guards cannot be triggered by a valid match and dense options. Retain these defensive checks even when removing them survives mutation. Existing case normalization treats both operands symmetrically. The standalone seeded property controls and their hand-reduced witnesses are documented in [phase2-properties.md](phase2-properties.md).
 
-## T106 C · figure.extract validation under mutation
+## T107 C · figure.extract validation under mutation
 
 `shared/stryker.config.json` now also mutates `shared/src/figure.ts` (the region and orientation validation used by `parse.ts` and
 `reading.ts`), with `shared/src/figure.test.ts` killing it directly. Shared **93.84 %** (figure.ts 94.23 %, 9 survivors, all equivalent

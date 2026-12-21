@@ -15,7 +15,7 @@
 
 Run `npm run verify:e2e -- --grep 'J14 '` on a fresh fake server. Seed three synthetic practice answers, select all results for their skill, and verify the visible rows and API after changes.
 
-**Figure history (T106 C).** The case `J14 figure-history` starts its own server (`qa/e2e/figure-server.ts`, an OS-assigned port (`QA_FIGURE_PORT` overrides), temp database) so it can restart the backend on the same data and does not touch the shared instance. Sheets are generated in `qa/e2e/figure-sheets.ts` (no fonts, no deps); rows are told apart by the answer shown (应该是 2, 4, 3, 6, 7). Each served image is decoded in the page and its landmark pixels are compared with independent expected positions (`qa/e2e/figure-probe.ts`). Run: `npm run verify:e2e -- --grep 'J14.figure-history'`. Rotated pages are covered; a multi-question page, live localization and a real photo are not.
+**Figure history (T107 C).** The case `J14 figure-history` starts its own server (`qa/e2e/figure-server.ts`, an OS-assigned port (`QA_FIGURE_PORT` overrides), temp database) so it can restart the backend on the same data and does not touch the shared instance. Sheets are generated in `qa/e2e/figure-sheets.ts` (no fonts, no deps); rows are told apart by the answer shown (应该是 2, 4, 3, 6, 7). Each served image is decoded in the page and its landmark pixels are compared with independent expected positions (`qa/e2e/figure-probe.ts`). Run: `npm run verify:e2e -- --grep 'J14.figure-history'`. Rotated pages are covered; a multi-question page, live localization and a real photo are not.
 
 ## Gotchas
 

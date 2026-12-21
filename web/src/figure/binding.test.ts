@@ -1,4 +1,4 @@
-// T106 C1 · figure.attach binding state: reorder, edit, cache and the save-races-upload cases (pure reducer).
+// T107 C1 · figure.attach binding state: reorder, edit, cache and the save-races-upload cases (pure reducer).
 import { describe, expect, it } from 'vitest';
 import type { VisualOccurrence } from '@tutor/shared';
 import { bindingFor, blockers, emptyBindings, reduceBindings, slotKey, withFigures, type Action, type Bindings } from './binding';
@@ -12,7 +12,7 @@ const start = (n: number, token: number, part = ''): Action => ({ type: 'start',
 const done = (n: number, token: number, ref: string, part = ''): Action => ({ type: 'done', key: slotKey(n, part), token, ref, preview: 'data:image/jpeg;base64,AA' });
 const fail = (n: number, token: number): Action => ({ type: 'fail', key: slotKey(n, ''), token });
 
-describe('T106 C1 figure binding state', () => {
+describe('T107 C1 figure binding state', () => {
   it('a diagram proposes its region, an uncertain figure is a known gap, text-only has no slot', () => {
     const s = run([scope('w1', [diagram(1), uncertain(2)])]);
     expect(s.slots[slotKey(1, '')]).toMatchObject({ status: 'proposed', region });

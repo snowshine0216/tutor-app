@@ -1,4 +1,4 @@
-// T106 C1 · FUZZ evidence: malformed model replies (truncation, wrong types, wrong envelope). Separate from the region property run.
+// T107 C1 · FUZZ evidence: malformed model replies (truncation, wrong types, wrong envelope). Separate from the region property run.
 import { describe, expect, it } from 'vitest';
 import { parseGrade } from './parse';
 import { parseLesson } from './reading';
@@ -17,7 +17,7 @@ const WRONG_TYPES: unknown[] = [null, true, 0, -1, 1e999, 'x', [], [1, 2], {}, {
   { kind: 'diagram', regions: [null] }, { kind: 'diagram', regions: [[0, 0, 1, 1]] }, { kind: 'diagram', regions: { x: 0, y: 0, w: 1, h: 1 } },
   { kind: 'diagram', regions: [{ x: [0], y: {}, w: true, h: null }] }, { kind: ['diagram'] }];
 
-describe('T106 C1 figure fuzz (bounded)', () => {
+describe('T107 C1 figure fuzz (bounded)', () => {
   it('every truncation of a valid reply is rejected cleanly or parsed with a well-formed figure, never hangs or crashes', () => {
     for (const [parse, raw] of [[parseGrade, gradeJson], [parseLesson, lessonJson]] as const) {
       for (let cut = 0; cut < raw.length; cut += 1) outcome(parse, raw.slice(0, cut));
