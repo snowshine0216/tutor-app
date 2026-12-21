@@ -39,8 +39,8 @@ const stepsNamed = (input: TutorRunInput, ...names: string[]): CheckAssertion[] 
 
 const deepRows = (cls: CheckClass, input: TutorRunInput, obligations: readonly Obligation[]): CheckAssertion[] => {
   const cited = new Set(witnessNames(obligations, cls));
-  const rows = input.tests.filter((t) => cited.has(t.name)).map(toAssertion);
-  return cls === 'replay' ? [...rows, ...stepsNamed(input, 'offline')] : rows;
+  // Named witnesses are test rows only: a native step (such as `offline`) never satisfies a name, whatever it is called.
+  return input.tests.filter((t) => cited.has(t.name)).map(toAssertion);
 };
 
 const assertionsForClass = (cls: CheckClass, input: TutorRunInput, obligations: readonly Obligation[]): CheckAssertion[] => {

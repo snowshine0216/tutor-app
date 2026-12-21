@@ -1,6 +1,6 @@
 // Disposable git repositories (with the reviewed adapter and the pinned runner) for the bridge tests.
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,13 +33,17 @@ const writeFiles = (repo: string, files: readonly string[]): void => files.forEa
   writeFileSync(dest, '// base\n');
 });
 
-export const initFixtureRepo = (files: readonly string[]) => {
+export const initFixtureRepo = (files: readonly string[], editAdapter?: (adapter: Record<string, unknown>) => Record<string, unknown>) => {
   const repo = makeTempDir('tutor-policy-repo-');
   const home = makeTempDir('tutor-policy-home-');
   const env = gitEnv(home);
   git(repo, env, ['init', '-b', 'main']);
   cpSync(join(REPO_ROOT, '.trust-loop'), join(repo, '.trust-loop'), { recursive: true });
   cpSync(join(REPO_ROOT, 'qa', 'vendor', 'trust-loop'), join(repo, 'qa', 'vendor', 'trust-loop'), { recursive: true });
+  if (editAdapter) {
+    const file = join(repo, '.trust-loop', 'adapter.json');
+    writeFileSync(file, JSON.stringify(editAdapter(JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>), null, 2));
+  }
   writeFiles(repo, files);
   git(repo, env, ['add', '.']);
   git(repo, env, ['commit', '-m', 'base']);

@@ -9,9 +9,9 @@ import { writeReceipt } from './check-run-files';
 export const cli = (file: string, args: string[], cwd = REPO_ROOT) =>
   spawnSync(join(REPO_ROOT, 'node_modules', '.bin', 'tsx'), [join(REPO_ROOT, 'qa', 'src', file), ...args], { cwd, encoding: 'utf8' });
 
-export type Overrides = { report?: (r: Record<string, unknown>) => Record<string, unknown>; corrections?: string; tests?: string; e2e?: unknown };
+export type Overrides = { report?: (r: Record<string, unknown>) => Record<string, unknown>; corrections?: string; tests?: string; e2e?: unknown; adapter?: (a: Record<string, unknown>) => Record<string, unknown> };
 export const cleanRun = (over: Overrides = {}) => {
-  const fx = initFixtureRepo(['qa/example.ts']);
+  const fx = initFixtureRepo(['qa/example.ts'], over.adapter);
   commitEdit(fx.repo, fx.env, 'qa/example.ts');
   const sha = git(fx.repo, fx.env, ['rev-parse', 'HEAD']).trim();
   const dir = join(makeTempDir('tutor-run-'), 'r1');
