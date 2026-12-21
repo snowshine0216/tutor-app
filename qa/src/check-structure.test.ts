@@ -37,7 +37,7 @@ describe('checks:verify validates the structure of the native artifacts', () => 
     incomplete({ tests: JSON.stringify([{ status: 'passed' }]) }, /INCOMPLETE[\s\S]*tests\.json\[0\]\.file[\s\S]*tests\.json\[0\]\.name/);
     incomplete({ tests: JSON.stringify([GOOD_ROW, { file: 'a.test.ts', status: 'passed' }]) }, /tests\.json\[1\]\.name is missing or not a non-empty string/);
     incomplete({ tests: JSON.stringify([{ name: 't', status: 'passed' }]) }, /tests\.json\[0\]\.file is missing or not a non-empty string/);
-    incomplete({ tests: JSON.stringify([{ file: 'a.test.ts', name: 't' }]) }, /tests\.json\[0\]\.status is missing or not a string/);
+    incomplete({ tests: JSON.stringify([{ file: 'a.test.ts', name: 't' }]) }, /tests\.json\[0\]\.status is not one of/);
     incomplete({ tests: JSON.stringify([{ file: '', name: 't', status: 'passed' }]) }, /tests\.json\[0\]\.file/);
   });
 
@@ -50,7 +50,28 @@ describe('checks:verify validates the structure of the native artifacts', () => 
     expect(r.status).toBe(1);
     expect(r.stdout).toMatch(/report\.ok is not a boolean/);
     expect(r.stdout).toMatch(/report\.steps is not an array/);
-    incomplete({ report: (rep) => ({ ...rep, steps: [{ name: 'checks' }] }) }, /report\.steps\[0\]\.status is missing or not a string/);
-    incomplete({ report: (rep) => ({ ...rep, journeys: [{ status: 'passed' }] }) }, /report\.journeys\[0\]\.title is missing or not a string/);
+    incomplete({ report: (rep) => ({ ...rep, steps: [{ name: 'checks' }] }) }, /report\.steps\[0\]\.status is not one of/);
+    incomplete({ report: (rep) => ({ ...rep, journeys: [{ status: 'passed' }] }) }, /report\.journeys\[0\]\.title is missing or not a non-empty string/);
+  });
+
+  it('is INCOMPLETE for blank names and titles and statuses outside the native vocabularies', () => {
+    incomplete({ tests: JSON.stringify([{ ...GOOD_ROW, file: ' ' }]) }, /tests\.json\[0\]\.file is missing or not a non-empty string/);
+    incomplete({ tests: JSON.stringify([{ ...GOOD_ROW, name: ' ' }]) }, /tests\.json\[0\]\.name is missing or not a non-empty string/);
+    incomplete({ tests: JSON.stringify([{ ...GOOD_ROW, status: 'garbage' }]) }, /tests\.json\[0\]\.status is not one of/);
+    incomplete({ report: (r) => ({ ...r, journeys: [{ title: '', status: 'passed' }] }) }, /report\.journeys\[0\]\.title is missing or not a non-empty string/);
+    incomplete({ report: (r) => ({ ...r, journeys: [{ title: 'J1', status: 'garbage' }] }) }, /report\.journeys\[0\]\.status is not one of/);
+  });
+
+  it('is INCOMPLETE for malformed nested journey steps', () => {
+    for (const steps of ['bad', [{ name: 1, path: null }]]) {
+      incomplete({ report: (r) => ({ ...r, journeys: [{ title: 'J1', status: 'passed', steps }] }) }, /report\.journeys\[0\]\.steps/);
+    }
+  });
+
+  it('is INCOMPLETE for contradictory native failures hidden behind an ok report', () => {
+    incomplete({ report: (r) => ({ ...r, steps: [...(r.steps as object[]), { name: 'x', status: 'fail' }] }) }, /native step "x" is fail/);
+    incomplete({ report: (r) => ({ ...r, steps: [...(r.steps as object[]), { name: 'x', status: 'pass' }] }) }, /unexpected native step "x"/);
+    incomplete({ report: (r) => ({ ...r, journeys: [{ title: 'J1', status: 'failed' }] }) }, /native journey "J1" is failed/);
+    incomplete({ tests: JSON.stringify([GOOD_ROW, { ...GOOD_ROW, name: 'broke', status: 'failed' }]) }, /native test "broke" is failed/);
   });
 });

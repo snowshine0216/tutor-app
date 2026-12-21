@@ -12,7 +12,7 @@ const verdictFor = (run: TutorRunInput, correctionsPresent = true, required: Che
   validateRunEvidence({
     candidateSha: SHA, runSha: SHA, dirty: false, requiredClasses: required,
     envelopes: buildCheckEnvelopes(run, required),
-    native: { ok: run.report.ok, steps: run.report.steps, correctionsPresent },
+    native: { ok: run.report.ok, steps: run.report.steps, correctionsPresent, journeys: run.report.journeys ?? [], tests: run.tests },
   });
 
 describe('native run integrity', () => {
@@ -46,5 +46,21 @@ describe('native run integrity', () => {
     expect(verdictFor(skipped, true, ['unit']).problems.join('\n')).toMatch(/native step "build" is skip/);
     expect(verdictFor(run, true, []).problems).toEqual([]);
     expect(verdictFor({ ...run, report: { ...run.report, steps: [] } }, true, []).problems.length).toBe(7);
+  });
+
+  it('reports an unknown extra step even when it passed, and any extra step that did not', () => {
+    const run = validRun();
+    const extra = (status: string) => ({ ...run, report: { ...run.report, steps: [...run.report.steps, { name: 'lint', status }] } });
+    expect(verdictFor(extra('pass'), true, []).problems.join('\n')).toMatch(/unexpected native step "lint"/);
+    expect(verdictFor(extra('fail'), true, []).problems.join('\n')).toMatch(/native step "lint" is fail/);
+  });
+
+  it('fails on a journey or a test that did not pass, whatever classes are selected', () => {
+    const run = validRun();
+    const badJourney = { ...run, report: { ...run.report, journeys: [{ title: 'J1', status: 'failed' }] } };
+    expect(verdictFor(badJourney, true, []).problems.join('\n')).toMatch(/native journey "J1" is failed/);
+    const badTest = { ...run, tests: [...run.tests, { file: 'a.test.ts', name: 'broke', status: 'failed' }] };
+    expect(verdictFor(badTest, true, []).problems.join('\n')).toMatch(/native test "broke" is failed \(a\.test\.ts\)/);
+    expect(verdictFor({ ...run, tests: [...run.tests, { file: 'a.test.ts', name: 'later', status: 'skipped' }] }, true, []).problems).toEqual([]);
   });
 });

@@ -2,7 +2,10 @@
 import type { TutorStepRow } from './check-envelope';
 import { VERIFY_STEPS } from './steps';
 
-export type NativeRun = { ok: boolean; steps: readonly TutorStepRow[]; correctionsPresent: boolean };
+export type NativeRun = {
+  ok: boolean; steps: readonly TutorStepRow[]; correctionsPresent: boolean;
+  journeys: readonly { title: string; status: string }[]; tests: readonly { file: string; name: string; status: string }[];
+};
 
 const stepProblem = (steps: readonly TutorStepRow[], name: string): string[] => {
   const rows = steps.filter((s) => s.name === name);
@@ -11,8 +14,19 @@ const stepProblem = (steps: readonly TutorStepRow[], name: string): string[] => 
   return rows[0]!.status === 'pass' ? [] : [`native step "${name}" is ${rows[0]!.status}`];
 };
 
+const KNOWN = VERIFY_STEPS.map((s) => s.name as string);
+
+// Mirrors verify.ts: any failing step, journey or test fails the whole run, so a report cannot hide one behind ok:true.
+const contradictionProblems = (native: NativeRun): string[] => [
+  ...native.steps.filter((s) => !KNOWN.includes(s.name)).map((s) => `unexpected native step "${s.name}" (${s.status})`),
+  ...native.steps.filter((s) => !KNOWN.includes(s.name) && s.status !== 'pass').map((s) => `native step "${s.name}" is ${s.status}`),
+  ...native.journeys.filter((j) => j.status !== 'passed').map((j) => `native journey "${j.title}" is ${j.status}`),
+  ...native.tests.filter((r) => r.status === 'failed').map((r) => `native test "${r.name}" is failed (${r.file})`),
+];
+
 export const nativeProblems = (native: NativeRun): string[] => [
   ...(native.ok ? [] : ['report.ok is false: the native verify run did not pass']),
   ...(native.correctionsPresent ? [] : ['corrections.json is missing from the run']),
   ...VERIFY_STEPS.flatMap((s) => stepProblem(native.steps, s.name)),
+  ...contradictionProblems(native),
 ];

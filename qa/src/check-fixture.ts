@@ -24,7 +24,7 @@ export const validRun = (): TutorRunInput => ({
   corrections: { rows: 10, problems: [] },
 });
 
-export const NATIVE = (): EvidenceInput['native'] => ({ ok: true, steps: fullSteps(), correctionsPresent: true });
+export const NATIVE = (): EvidenceInput['native'] => ({ ok: true, steps: fullSteps(), correctionsPresent: true, journeys: [], tests: [] });
 
 type Base = Pick<EvidenceInput, 'candidateSha' | 'runSha' | 'dirty' | 'requiredClasses' | 'envelopes'>;
 // Defaults every native-evidence field so each test states only what it varies.
