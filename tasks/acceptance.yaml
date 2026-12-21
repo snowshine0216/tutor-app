@@ -44,3 +44,6 @@ T59: [AC1:api, H1:human]
 # Photo-reading repair scope accepted in handoff; publication registration explicitly requested 2026-12-18.
 T104: [F1:unit, F2:unit, F3F4:unit, F5F6F7:ui, F8:unit, F9:unit, UI:ui, SCORER:unit, REPLAY:eval, REVIEW:review, H1:human]
 T105: [P1:ui, P2:unit, A1:ui, G1:unit, G2:unit, G3:unit, G4:ui, W1:ui, W2:unit, H1:human]
+
+# Plan 1B report-only trust-loop onboarding; criteria approved by the parent 2026-12-21.
+T106: [AD1:unit, PIN1:unit, EV1:unit, EV2:unit, EV3:unit, RC1:unit, CLI1:unit, RO1:unit, REVIEW:review, H1:human]
