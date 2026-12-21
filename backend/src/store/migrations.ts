@@ -61,4 +61,18 @@ export const MIGRATIONS: readonly string[] = [
      id TEXT PRIMARY KEY,
      attempt_id TEXT NOT NULL REFERENCES attempts(id) ON DELETE CASCADE
    );`,
+  // 9: optional original diagram crops (T106 C). A figure is staged under a server-issued id scoped to
+  // lesson/worksheet + item occurrence (n, part), then linked to an attempt in the attempt's own transaction.
+  // attempt_figures keeps the identity (scope, n, part, hash) even after the crop file is revoked, so a deleted
+  // row still masks older rows of the same figure. hash '' + missing 1 = a known visual question saved without one.
+  `CREATE TABLE IF NOT EXISTS figures (
+     id TEXT PRIMARY KEY, scope TEXT NOT NULL, n INTEGER NOT NULL, part TEXT NOT NULL DEFAULT '',
+     hash TEXT NOT NULL, mime TEXT NOT NULL, bytes INTEGER NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL,
+     file TEXT NOT NULL, created INTEGER NOT NULL);
+   CREATE INDEX IF NOT EXISTS figures_scope ON figures (scope, n, part);
+   CREATE TABLE IF NOT EXISTS attempt_figures (
+     attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE,
+     figure_id TEXT REFERENCES figures(id), scope TEXT NOT NULL, n INTEGER NOT NULL, part TEXT NOT NULL DEFAULT '',
+     hash TEXT NOT NULL DEFAULT '', missing INTEGER NOT NULL DEFAULT 0);
+   CREATE INDEX IF NOT EXISTS attempt_figures_figure ON attempt_figures (figure_id);`,
 ];

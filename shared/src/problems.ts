@@ -68,6 +68,17 @@ const answeredItems = (items: readonly GradedItem[]) => groupSteps(items)
   .filter((steps) => steps.some(submittedAnswer))
   .flatMap((steps) => steps.filter((it) => !it.student_answer.trim() || submittedAnswer(it)));
 
+// The printed-question occurrence of each homework attempt (T106 C figure binding): n plus the sub-question label
+// "(1)" when the steps carry one, else ''. Parallel to homeworkAttempts (same grouping, same order, same length);
+// undefined for a problem whose steps have no question number.
+export type ItemOccurrence = { n: number; part: string };
+const occurrenceOf = ([first]: readonly GradedItem[]): ItemOccurrence | undefined => {
+  const label = first?.part?.match(LABEL)?.[1];
+  return first?.n === undefined ? undefined : { n: first.n, part: label ? `(${label})` : '' };
+};
+export const homeworkOccurrences = (r: { items: readonly GradedItem[] }): (ItemOccurrence | undefined)[] =>
+  groupSteps(answeredItems(r.items).filter((it) => itemStatus(it) !== 'suspect')).map(occurrenceOf);
+
 // One attempt per problem, not per step.
 export const homeworkAttempts = (r: { worksheetId: string; subject: Subject; title: string; items: readonly GradedItem[] }): AttemptInput[] =>
   problemsOf(answeredItems(r.items)).map((p) => ({

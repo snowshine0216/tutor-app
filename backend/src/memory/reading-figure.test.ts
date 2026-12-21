@@ -1,0 +1,75 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { parseLesson, type KeyedLesson } from '../brain/reading';
+import { saveWithStaged } from '../figures/bind';
+import { stageFigure } from '../figures/store';
+import { png } from '../figures/test-images';
+import { openDb } from '../store/db';
+import { listAttempts, toAttempt } from './attempts';
+import { attemptHistory } from './history';
+import { recordTurn } from './reading';
+
+const sentence = '数一数，有几个正方体？';
+const lessonOf = (id: string): KeyedLesson => ({ id, ...parseLesson(JSON.stringify({ subject: 'math', questions: [{ sentence, options: ['2', '4', '6'], kind: 'choose', answer: '4', keywords: [{ word: '正方体', meaning: '六个面都是正方形' }], meaning: '数一数', prompt: '几个？' }] })) });
+const setup = () => ({ db: openDb(':memory:'), dir: mkdtempSync(join(tmpdir(), 'tutor-test-rf-')) });
+const stage = (s: ReturnType<typeof setup>, scope: string, n: number, seed: number) =>
+  stageFigure(s.db, s.dir, { scope, n, part: '', bytes: png(seed), mime: 'image/png' }, new Date());
+const page = (lesson: KeyedLesson) => ({ lesson, turns: [], recorded: new Map<number, string>(), solved: new Map<number, string>() });
+
+describe('figure.attach: reading saves', () => {
+  it('figure.attach: an explicit ref binds to the question; a foreign-scope ref is rejected and nothing is written', () => {
+    const s = setup();
+    const mine = stage(s, 'lesson-a', 1, 1);
+    const foreign = stage(s, 'lesson-b', 1, 2);
+    expect(() => recordTurn(s.db, page(lessonOf('lesson-a')), 1, { kind: 'review' }, new Date(), foreign.id)).toThrow(expect.objectContaining({ code: 'figure_scope_mismatch' }));
+    expect(listAttempts(s.db)).toEqual([]);
+    expect(recordTurn(s.db, page(lessonOf('lesson-a')), 1, { kind: 'review' }, new Date(), mine.id)).toMatchObject({ saved: true });
+    expect(listAttempts(s.db)[0].figure).toEqual({ key: `lesson-a|1||${mine.hash}`, available: true, missing: false });
+  });
+  it('figure.history: two lessons with the same stem and different figures stay two history rows', () => {
+    const s = setup();
+    const a = stage(s, 'lesson-a', 1, 1);
+    const b = stage(s, 'lesson-b', 1, 2);
+    recordTurn(s.db, page(lessonOf('lesson-a')), 1, { kind: 'review' }, new Date('2026-12-10'), a.id);
+    recordTurn(s.db, page(lessonOf('lesson-b')), 1, { kind: 'review' }, new Date('2026-12-11'), b.id);
+    const rows = attemptHistory(listAttempts(s.db), {}, { page: 1, size: 20 }).rows;
+    expect(rows).toHaveLength(2);
+    expect(new Set(rows.map((r) => r.figure.url)).size).toBe(2);
+  });
+  it('figure.attach: both completion orders end with one attempt bound to its own crop (crop first, or crop after the save)', () => {
+    const s = setup();
+    const first = stage(s, 'lesson-a', 1, 1); // crop ready before the save
+    recordTurn(s.db, page(lessonOf('lesson-a')), 1, { kind: 'review' });
+    const late = page(lessonOf('lesson-b')); // save first, crop finishes uploading afterwards
+    recordTurn(s.db, late, 1, { kind: 'review' });
+    expect(listAttempts(s.db).filter((r) => r.figure)).toHaveLength(1);
+    const second = stage(s, 'lesson-b', 1, 2);
+    recordTurn(s.db, late, 1, { kind: 'help' }); // a later turn on the same question attaches it
+    const rows = listAttempts(s.db);
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => r.figure?.key).sort()).toEqual([`lesson-a|1||${first.hash}`, `lesson-b|1||${second.hash}`]);
+  });
+  it('figure.attach: a question with no staged crop is saved text-only and never borrows a neighbour\'s', () => {
+    const s = setup();
+    stage(s, 'lesson-a', 2, 1); // a crop for question 2 of the same lesson
+    recordTurn(s.db, page(lessonOf('lesson-a')), 1, { kind: 'review' });
+    expect(listAttempts(s.db)[0].figure).toBeUndefined();
+  });
+});
+
+describe('figure.attach: voice homework saves bind by worksheet and exact occurrence', () => {
+  it('figure.attach: only an exactly matching staged crop is linked; other items stay text-only', () => {
+    const s = setup();
+    const one = stage(s, 'w1', 1, 1);
+    stage(s, 'w1', 3, 2);
+    const input = (question: string) => ({ source: 'homework' as const, subject: 'math' as const, skill: 'k', question, student: '2', correct: '4', right: false, err: 'careless', worksheetId: 'w1' });
+    const list = ['q1', 'q2', 'q3'].map((q, i) => toAttempt(input(q), new Date(), `a${i}`));
+    saveWithStaged(s.db, list, [{ n: 1, part: '' }, { n: 2, part: '' }, undefined], new Date());
+    const byId = new Map(listAttempts(s.db).map((r) => [r.id, r.figure]));
+    expect(byId.get('a0')).toEqual({ key: `w1|1||${one.hash}`, available: true, missing: false });
+    expect(byId.get('a1')).toBeUndefined(); // n=2 has no crop: never borrows n=1 or n=3
+    expect(byId.get('a2')).toBeUndefined(); // no occurrence known: never guessed
+  });
+});

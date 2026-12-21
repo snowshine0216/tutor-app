@@ -2,7 +2,7 @@
 // recent mistakes, what to review first. Also the data behind the voice tool get_learner_summary.
 import type { Attempt } from './attempts';
 import { localDay } from './attempts';
-import { sameQuestion } from './question';
+import { sameItem } from './question';
 import { filterAttempts, type AttemptFilter } from './filter';
 
 export type SkillStat = { knowledgeId?: number; skill: string; subject: Attempt['subject']; n: number; ok: number; p: number };
@@ -20,9 +20,10 @@ const lastCheckOf = (list: readonly Attempt[]): Map<string, number> =>
     .map(([id, xs]) => [id, Math.max(...xs.map((x) => x.ts))]));
 
 // Newest first: keep an attempt unless a newer kept one is the same question (same subject).
+const itemOf = (a: Attempt) => ({ text: a.originalQuestion ?? a.question, figure: a.figure });
 const firstOfEachQuestion = (newestFirst: readonly Attempt[]): Attempt[] =>
   newestFirst.reduce<Attempt[]>((kept, a) =>
-    (kept.some((k) => (k.originalSubject ?? k.subject) === (a.originalSubject ?? a.subject) && sameQuestion(k.originalQuestion ?? k.question, a.originalQuestion ?? a.question)) ? kept : [...kept, a]), []);
+    (kept.some((k) => (k.originalSubject ?? k.subject) === (a.originalSubject ?? a.subject) && sameItem(itemOf(k), itemOf(a))) ? kept : [...kept, a]), []);
 
 const byLatestQuestion = (list: readonly Attempt[]): Attempt[] => {
   const keep = new Set(firstOfEachQuestion([...list].filter(isHomework).sort((a, b) => b.ts - a.ts)));
