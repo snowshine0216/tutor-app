@@ -121,6 +121,27 @@ Proof standards:
   it go red, then restore.
 - Only providers are faked, and only at the `AppDeps` boundary (QD2). Prompts, parsing and the calculator are real.
 
+## Trust-loop comparison (report-only)
+
+A second, read-only opinion on what a change should have proven. It never gates anything: `npm run verify`,
+`verify:done` and `merge:safe` stay in force, and it runs without `~/.agents` (pinned runner in `qa/vendor/trust-loop/`).
+
+```sh
+npm run checks:plan -- --base <rev> [--worktree] [--json] [--strict]       # which classes and named tests the diff needs
+npm run checks:verify -- --base <rev> --run <qa/runs/dir> [--strict]        # does that verify run contain them
+```
+
+- `checks:plan` lists changed and impacted capabilities, required classes, mapped commands and gaps. A gap is a rule the
+  adapter cannot map yet, for example `fuzz` on `backend/src/brain/parse.ts`, which is intentionally unmapped.
+- `checks:verify` maps `tests.json`, the step list and journeys to `trust-loop/check-v1` envelopes and reports completed
+  and missing classes. It also checks each named obligation (for example `brain.parse.invalid`): every cited test title
+  or journey title must appear in the run exactly once and pass. Missing, skipped, failed or duplicated cited
+  assertions, a stale SHA or a dirty run make it `INCOMPLETE`. Uncited duplicate titles are only warnings.
+- `--strict` exits 1 on an incomplete run or any gap. Without it the exit is always 0.
+- Refresh the pin by copying the 9 files listed in `qa/vendor/trust-loop/PIN.json` from a reviewed `~/.agents/scripts/trust-loop`
+  revision, then update `revision` and `cliDigest` in `PIN.json`. The `verifyVendorPin` test (`npm test -w qa -- check-policy`)
+  must pass.
+
 ## Cleanup
 
 ```sh
