@@ -12,6 +12,7 @@ import { CHECKS } from './checks/index';
 import { caseGaps } from './proof-coverage';
 import { MAP_PATH } from './checks/coverage';
 import { featureIds, journeyGaps, journeysFrom } from './journeys';
+import { writeReceipt } from './check-run-files';
 import { buildReport, exitCode, renderMarkdown, runDirName, type Step } from './report';
 import { testRows } from './runfiles';
 import { TEST_RESULTS_FILE, VERIFY_STEPS } from './steps';
@@ -78,6 +79,8 @@ resultFiles.forEach((f) => rmSync(f, { force: true }));
 writeFileSync(join(dir, 'tests.json'), `${JSON.stringify(tests, null, 1)}\n`);
 writeFileSync(join(dir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
 writeFileSync(join(dir, 'report.md'), renderMarkdown(report));
+// Last: binds this run's identity to the exact bytes of the artifacts above, for the report-only trust-loop bridge.
+writeReceipt(dir, { sha, dirty, startedAt });
 writeFileSync(join(root, 'qa', 'runs', 'latest'), `${dir}\n`);
 process.stdout.write(`\n${renderMarkdown({ ...report, steps: report.steps.map((s) => ({ ...s, output: s.status === 'fail' ? s.output : '' })) })}\n${tests.length} tests recorded\nreport: ${dir}/report.md\n`);
 process.exit(exitCode(report));
