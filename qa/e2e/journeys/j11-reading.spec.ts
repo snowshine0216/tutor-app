@@ -252,6 +252,64 @@ test('J11 manual Read stops live voice chat without reopening, and refreshed sin
   expect(errors).toEqual([]);
 });
 
+test('J11 next-read-listen: 下一题 then 读题目和选项 listens once on the new question, idle or already live', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await injectMic(page);
+  await page.setViewportSize({ width: 820, height: 1180 });
+  const sockets: { ws: import('@playwright/test').WebSocket; closed: boolean }[] = [];
+  page.on('websocket', ws => { const entry = { ws, closed: false }; ws.on('close', () => { entry.closed = true; }); sockets.push(entry); });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const active = () => sockets.filter(s => !s.closed).length;
+  const tracks = (state: string) => page.evaluate(`window.__qaMic.lastTracks.length > 0 && window.__qaMic.lastTracks.every(t => t.readyState === ${JSON.stringify(state)})`);
+  const q1 = 'Draw a line from each word to what it means.';
+  const writesToQ1 = async () => (await attempts(page)).filter(a => a.question === q1);
+  await page.goto('/read');
+  await pickPhoto(page, 'sheet-7.png');
+  await button('学会了，看题目').click();
+  await page.getByLabel(/自动模式/).check();
+  const before = await writesToQ1();
+
+  await step(page, info, 1, 'idle-next-listens', async () => {
+    await button('下一题').click(); // no second tap: the page reads question 2, then listens
+    await expect(page.locator('.question-card .original')).toHaveText('Which one is a pet?');
+    await expect(page.getByText('我在听，你说吧。')).toBeVisible();
+    expect(sockets.length).toBe(1);
+    expect(active()).toBe(1);
+    await button('结束语音').click();
+    await expect.poll(active).toBe(0);
+    await button('上一步').click();
+    await expect(page.locator('.question-card .original')).toHaveText(q1);
+  });
+
+  await step(page, info, 2, 'live-next-then-read', async () => {
+    await button('读题目和选项').click();
+    await expect(page.getByText('我在听，你说吧。')).toBeVisible(); // question 1 is being listened to
+    const opened = sockets.length;
+    await button('下一题').click(); // live: the voice tutor reads question 2
+    await expect(page.locator('.question-card .original')).toHaveText('Which one is a pet?');
+    await expect(page.locator('.follow-up [aria-live="polite"]')).toContainText('Which one is a pet?'); // read by the voice tutor
+    await button('读题目和选项').click(); // the first full Read after 下一题
+    await expect.poll(() => tracks('live')).toBe(true); // the new mic, after the old tracks ended
+    await expect(page.getByText('我在听，你说吧。')).toBeVisible();
+    expect(sockets.length).toBe(opened + 1); // exactly one new start
+    expect(active()).toBe(1); // one owner: old socket closed
+    await page.waitForTimeout(400);
+    expect(sockets.length).toBe(opened + 1);
+    expect(await tracks('live')).toBe(true);
+  });
+
+  await step(page, info, 3, 'spoken-answer-on-q2', async () => {
+    await sayLine(page, 'check.wav');
+    await expect(page.getByText('Great job, "cat" is right!', { exact: false })).toHaveCount(1);
+    await expect(page.locator('.question-card .original')).toHaveText('Which one is a pet?');
+    expect(await writesToQ1()).toEqual(before); // nothing written to question 1
+    await button('结束语音').click();
+    await expect.poll(active).toBe(0);
+    await expect.poll(() => tracks('ended')).toBe(true);
+  });
+  expect(errors).toEqual([]);
+});
+
 test('J11 replacing photo A with photo B and back to A while A speech is delayed keeps B controls responsive across desktop, tablet and phone', async ({ page }, info) => {
   const errors = consoleErrors(page);
   for (const width of [1280, 820, 390]) {

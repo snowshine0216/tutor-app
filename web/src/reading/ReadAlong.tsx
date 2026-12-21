@@ -1,4 +1,5 @@
 import { afterQuestion } from './auto-conversation';
+import { useNavIntent } from './useNavIntent';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Lesson, LessonQuestion } from '@tutor/shared';
 import { getSettings, putSettings, type ReadingMistake } from '../api';
@@ -40,7 +41,7 @@ const QuestionCard = ({ q, at, of, subject, onReadComplete }: {
   return <section className="question-card">
     <h3>题目原文　<small>{position(q, at, of)}</small></h3>
     <p className="original" lang={english ? 'en' : undefined}>{q.sentence}</p>
-    <ReadButton primary text={spokenQuestion(q, subject)} english={english} onComplete={onReadComplete}>
+    <ReadButton primary entry text={spokenQuestion(q, subject)} english={english} onComplete={onReadComplete}>
       {translated(q, subject) ? '听中文题意' : '读题目和选项'}
     </ReadButton>
     {q.options.length > 0 && <div className="choices-read" aria-label="选项">
@@ -64,7 +65,7 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
   const [order] = useState(() => focusOrder(lesson, focus));
   const orderedNs = useMemo(() => order.map((idx) => questions[idx].n), [order, questions]);
   const [steps] = useState(() => readSteps(lesson, order));
-  const [index, move] = useState(0);
+  const [index, setIndex] = useState(0);
   const [autoMode, setAutoMode] = useState(loadAutoVoice);
   const [videoEnabled, setVideoEnabled] = useState(false);
   const [videoBusy, setVideoBusy] = useState(false);
@@ -102,9 +103,12 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
     } finally { setVideoBusy(false); }
   };
 
+  const navRef = useRef<ReturnType<typeof useNavIntent> | undefined>(undefined);
   const handleNextFromVoice = useCallback((nextN: number) => {
     const target = steps.findIndex((s) => s.kind === 'question' && questions[s.q]?.n === nextN);
-    if (target >= 0) move(target);
+    if (target < 0) return;
+    navRef.current?.move(); // another move: a pending 下一题 intent is spent
+    setIndex(target);
   }, [steps, questions]);
 
   const handleMistakeSaved = useCallback((m: ReadingMistake) => {
@@ -123,14 +127,27 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
   const chatRef = useRef(chat);
   chatRef.current = chat;
 
-  // Single audio owner: manual Read stops any active or connecting voice chat first and never auto-restarts it.
+  const childSaid = chat.captions.lines.filter((l) => l.who === 'child').map((l) => l.text).join('|');
+  const nav = useNavIntent({ lesson: lesson.id, question: current.n }, autoMode, chat.phase, childSaid);
+  navRef.current = nav;
+  const move = (i: number) => { nav.move(); setIndex(i); };
+  // reading.next.listen: the first full Read after 下一题 resumes listening on this question, once, if still current.
+  const claimEntry = useCallback((): (() => void) | undefined => {
+    const token = nav.claim();
+    return token ? afterQuestion(token, autoRef.current, () => ({
+      question: nav.token(), enabled: autoRef.current, idle: chatRef.current.phase === 'idle', start: chatRef.current.start,
+    })) : undefined;
+  }, [nav]);
+
+  // Single audio owner: manual Read stops any active or connecting voice chat first (that stop is its own, not an
+  // end by the child) and restarts listening only for the claimed 下一题 entry.
   const stopChatBeforeRead = useCallback((): boolean => {
-    if (chatRef.current.phase !== 'idle') {
-      chatRef.current.stop();
-      return true;
-    }
-    return false;
-  }, []);
+    if (chatRef.current.phase === 'idle') return false;
+    nav.markOwnStop();
+    chatRef.current.stop();
+    return true;
+  }, [nav]);
+  const owner = useMemo(() => ({ stop: stopChatBeforeRead, claim: claimEntry }), [stopChatBeforeRead, claimEntry]);
 
   // Only the current question's natural completion can hand audio over to the mic.
   const activeQuestion = useRef(current);
@@ -148,6 +165,7 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
     move(i);
     const s = steps[i];
     if (s?.kind !== 'question') return;
+    if (autoMode) nav.arrive(questions[s.q].n);
     if (chat.phase === 'live') chat.say(voiceNext(questions[s.q], english, subject), questions[s.q].n);
     else {
       const interrupted = stopChatBeforeRead();
@@ -161,7 +179,7 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
   const points = steps.filter((x) => x.kind === 'point').length;
   const forward = forwardLabel(step, steps[index + 1]);
   const next = step.kind === 'point' ? -1 : nextQuestion(steps, index);
-  return <ReadOwnerContext.Provider value={stopChatBeforeRead}>
+  return <ReadOwnerContext.Provider value={owner}>
     <div className="read-along">
       <div className="read-toggles">
         <label className="toggle-pill">
