@@ -1,0 +1,157 @@
+{
+  "statement": {
+    "task": "T106",
+    "candidate": "a9ae9497c9f5bb309c23ad6bfd33bac5bd7e59af",
+    "builderId": "agent-builder",
+    "runId": "20261221-064602-a9ae949",
+    "policyDigest": "0f1fb01dfc7aa0e6c03794251635ad5b154f96d0a20e64f746c64ea49039a2b9",
+    "criteria": [
+      "AD1",
+      "PIN1",
+      "EV1",
+      "EV2",
+      "EV3",
+      "RC1",
+      "CLI1",
+      "RO1",
+      "REVIEW",
+      "H1"
+    ],
+    "evidenceDigest": "19d65452a50d13f8521a5c828585ca8a2f2482c5bb53f1f5db410c89ed937bc6",
+    "runStartedAt": "2026-12-21T06:46:02.074Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "codex-independent-reviewer",
+      "sessionId": "01a2975e-3f68-7890-b3df-9c4f9d05281f",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-21T06:53:50.318Z",
+    "counterexample": "I ran the strict CLI on a disposable copy of this run using b191ca8 as an adapter-bearing control base. The original returned COMPLETE (0). Inserting a failed desktop-probe project before the passing J18 project while leaving report.json green returned INCOMPLETE (1), named the failed project and flagged the receipt mismatch. Restoring e2e.json and appending one newline to tests.json alone returned UNPROVEN (1) with a hash mismatch. Neither negative control credited any class.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "AD1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261221-064602-a9ae949/tests.json",
+          "qa/src/check-policy.test.ts",
+          ".trust-loop/adapter.json",
+          "qa/vendor/trust-loop/obligations.mjs"
+        ],
+        "finding": "The isolated parser and rename tests passed with unit, static, integration, property and unmapped fuzz. Companion tests and my planner probes confirmed calculator mutation, practice replay, relay impact on J18 recovery and an unmapped source gap."
+      },
+      {
+        "id": "PIN1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261221-064602-a9ae949/tests.json",
+          "qa/src/check-policy.test.ts",
+          "qa/src/check-policy.ts",
+          "qa/vendor/trust-loop/PIN.json"
+        ],
+        "finding": "The intact pin and one-byte tamper tests passed. The digest covers all nine runner modules. I also ran the planner with an isolated home."
+      },
+      {
+        "id": "EV1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261221-064602-a9ae949/tests.json",
+          "qa/src/check-obligations.test.ts",
+          "qa/src/check-evidence.test.ts",
+          "qa/src/check-offline-witness.test.ts",
+          "qa/src/check-obligations.ts"
+        ],
+        "finding": "Passing controls cover missing, skipped, failed, duplicate and stale evidence. Removing or duplicating a real voice replay row in memory produced INCOMPLETE and identified voice.cancel.replay. The offline step cannot substitute for a test."
+      },
+      {
+        "id": "EV2",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261221-064602-a9ae949/tests.json",
+          "qa/src/check-witness.test.ts",
+          "qa/src/check-offline-witness.test.ts",
+          "qa/src/check-witness.ts",
+          ".trust-loop/adapter.json"
+        ],
+        "finding": "The combined-change test kept parser property unproven. Passing controls cover relabelled fuzz, capability demands and normalized folder boundaries. Moving a replay row to backend/src/voice/../brain/x.test.ts in memory removed replay credit."
+      },
+      {
+        "id": "EV3",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261221-064602-a9ae949/tests.json",
+          "qa/runs/20261221-064602-a9ae949/report.json",
+          "qa/runs/20261221-064602-a9ae949/corrections.json",
+          "qa/runs/20261221-064602-a9ae949/e2e/e2e.json",
+          "qa/src/check-structure.test.ts",
+          "qa/src/check-native.test.ts",
+          "qa/src/check-e2e.ts"
+        ],
+        "finding": "The clean run passed all seven steps, 2261 tests and 36 journeys. Corrections recorded 180 rows, 351 groups, 417 members and no problems. Passing strict tests reject malformed fields, contradictory failures and failed projects hidden by a passing project. My J18 probe confirmed the project check."
+      },
+      {
+        "id": "RC1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261221-064602-a9ae949/tests.json",
+          "qa/runs/20261221-064602-a9ae949/report.json",
+          "qa/runs/20261221-064602-a9ae949/corrections.json",
+          "qa/runs/20261221-064602-a9ae949/e2e/e2e.json",
+          "qa/runs/20261221-064602-a9ae949/receipt.json",
+          "qa/src/check-receipt.test.ts",
+          "qa/src/check-cli.test.ts",
+          "qa/src/check-contain.ts"
+        ],
+        "finding": "All four hashes matched independently. The swapped-test control passed and my byte change invalidated the receipt. The symlinked runs test verified refusal before any external write. Creation checks ancestors and requires a fresh directory."
+      },
+      {
+        "id": "CLI1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261221-064602-a9ae949/tests.json",
+          "qa/src/check-cli.test.ts",
+          "qa/src/check-args.ts",
+          "qa/src/check-cli.ts"
+        ],
+        "finding": "The passing CLI tests require exit 2 without a base or with --worktree. The matching clean control exited 0 and a subsequent edit exited 1 with the changed path."
+      },
+      {
+        "id": "RO1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261221-064602-a9ae949/tests.json",
+          "qa/src/check-exception.test.ts",
+          ".trust-loop/adapter.json",
+          "CLAUDE.md",
+          "docs/qa/trust-loop.md"
+        ],
+        "finding": "The tripwire passed against the real unmapped fuzz configuration and both mismatch controls. Strict comparison with 26287e6 returned UNPROVEN because the base lacks the adapter. The documented report-only rule preserves the native gates."
+      },
+      {
+        "id": "REVIEW",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/trust-loop-1b-review/REVIEW.md",
+          "docs/qa/independent-grade.md",
+          "tasks/acceptance.yaml",
+          "qa/evidence/T106.yaml",
+          "qa/runs/20261221-064602-a9ae949/report.json",
+          "qa/runs/20261221-064602-a9ae949/tests.json",
+          "qa/runs/20261221-064602-a9ae949/receipt.json"
+        ],
+        "finding": "I reviewed 26287e6..a9ae949 at the requested clean HEAD and reproduced the grade request byte for byte. The index labels prior rounds unsigned and distinguishes them from the candidate-bound statement."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T106.yaml",
+          "tasks/todo-trust-loop-onboarding.md",
+          "qa/runs/trust-loop-1b-review/REVIEW.md"
+        ],
+        "finding": "The 2026-12-21 parent entry approves Plan 1B, report-only operation until fuzz is mapped and the listed follow-ups. H1 and the index identify r4 C1/C2 and deferred #9, #10, #13 and #16."
+      }
+    ]
+  }
+}
