@@ -122,7 +122,7 @@ describe('figure.history: the stable source photo identity', () => {
     expect(rows[0]).toMatchObject({ failCount: 2, ts: new Date('2026-12-11').getTime(), figure: { key: `photo-abc|1||${a.hash}` } });
     expect(attemptHistory(rows, {}, { page: 1, size: 20 }).rows).toHaveLength(1);
   });
-  it('T107 review #5 control: two different photos with the same stem and different figures stay two rows; text-only rows without a source keep their old key', () => {
+  it('T107 review #5 control: two different photos with the same stem and different figures stay two rows, and a missing figure of the same photo is the same item', () => {
     const s = setup();
     recordTurn(s.db, page(sourced('L1', 'photo-abc')), 1, { kind: 'review' }, new Date('2026-12-10'), stage(s, 'L1', 1, 1).id);
     recordTurn(s.db, page(sourced('L2', 'photo-xyz')), 1, { kind: 'review' }, new Date('2026-12-11'), stage(s, 'L2', 1, 2).id);
