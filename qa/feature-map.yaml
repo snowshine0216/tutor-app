@@ -631,9 +631,13 @@ notDriven:
     reason: 调用记录 detail, its photo, and 重放.
   - routes:
       - /api/figures
-    reason: staging a bounded figure crop (T106 C server half). No page uploads a crop yet; C-iii drives crop,
-      preview, save, 学习情况 and zoom in a browser. Route, model and fuzz tests cover validation, scope and
-      expiry.
+    reason: "staging a bounded figure crop (T106 C). 检查作业 and 拍照读题 now stage the crop of a detected diagram while
+      she confirms, show it beside the question, and offer 调整配图 (nudge the region), 补充配图 (upload) and 从照片选取
+      when it is missing or uncertain; a save waits while it uploads and a failed upload offers 重试 or 先不放配图
+      (sends `{missing:true}`). Unit tests cover the crop mapping, the binding state and the save race. The
+      canvas crop of the real pixels and these buttons are not driven in a browser yet: C-iii drives crop,
+      preview, 调整配图, 补充配图, save, 学习情况 and zoom. Route, model and fuzz tests cover validation, scope and
+      expiry."
   - routes:
       - /api/attempts/:id/figure
     reason: the attempt-scoped original diagram (GET, private no-store) and manual reattachment (PUT). 答题记录 does

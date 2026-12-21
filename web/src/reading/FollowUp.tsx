@@ -13,8 +13,9 @@ const SaveWord = ({ text }: { text: string }) => {
 };
 
 // D70: the voice chat belongs to ReadAlong, so 下一题 can hand the next question to the voice tutor.
-export const FollowUp = ({ id, n, order, chat, onMistake }: {
+export const FollowUp = ({ id, n, order, chat, onMistake, figure, figureWait = '' }: {
   id: string; n?: number; order?: readonly number[]; chat: ReturnType<typeof useVoiceChat>; onMistake?: (m: ReadingMistake) => void;
+  figure?: string; figureWait?: string; // figure.attach: this question's staged crop ref; a non-empty figureWait holds the save back
 }) => {
   const tutor = useTutor();
   const [question, type] = useState('');
@@ -23,11 +24,11 @@ export const FollowUp = ({ id, n, order, chat, onMistake }: {
   const [error, fail] = useState('');
   const submitting = useRef(false);
   const ask = async () => {
-    if (submitting.current || !question.trim()) return;
+    if (submitting.current || !question.trim() || figureWait) return;
     submitting.current = true;
     wait(true); fail('');
     try {
-      const { reply, mistake } = await askReading(id, question, n, order);
+      const { reply, mistake } = await askReading(id, question, n, order, figure);
       if (mistake) onMistake?.(mistake);
       append(h => [...h.slice(-5), { question, reply }]);
       type('');
@@ -52,10 +53,11 @@ export const FollowUp = ({ id, n, order, chat, onMistake }: {
       {chat.captions.lines.map((l, i) => <div key={i}><b>{l.who === 'child' ? '我' : tutor.tutorName}</b>　{l.text}
         {l.who === 'child' && !l.open && <SaveWord key={l.text} text={l.text} />}</div>)}
     </div>
+    {figureWait && <p className="note figure-wait" role="status">{figureWait}</p>}
     {!talking ? <form className="row" onSubmit={e => { e.preventDefault(); void ask(); }}>
       <input value={question} disabled={busy} maxLength={300} aria-label="继续提问" placeholder="还有哪里不明白？" onChange={e => type(e.target.value)} />
-      <button className="btn" aria-busy={busy} disabled={busy || !question.trim()}>{busy && <span className="spinner" aria-hidden="true" />}{busy ? '正在处理，请稍等…' : '提问'}</button>
-      <button className="btn pri voice-cta" type="button" disabled={busy} onClick={start}>语音追问</button>
+      <button className="btn" aria-busy={busy} disabled={busy || !question.trim() || Boolean(figureWait)}>{busy && <span className="spinner" aria-hidden="true" />}{busy ? '正在处理，请稍等…' : '提问'}</button>
+      <button className="btn pri voice-cta" type="button" disabled={busy || Boolean(figureWait)} onClick={start}>语音追问</button>
     </form> : <div className="voice-active-box">
       <button className="btn pri voice-cta" type="button" disabled aria-disabled="true">语音追问</button>
       <VoiceBar chat={chat} />

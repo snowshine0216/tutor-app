@@ -13,6 +13,7 @@ import { fromCaller } from './paths';
 import { recording, replayProvider } from './replies';
 import { reserveRunDir } from './run-directory';
 import { readingJobs, scripted } from './reading-jobs';
+import { figureJobs } from './figure-jobs';
 import { checkVoice, script } from './reading-checks';
 import { treeStatus } from '../tree-status';
 
@@ -74,6 +75,7 @@ export const runReading = async (args: string[]) => {
   const failures: Record<string,string[]> = {};
   let evidence: unknown;
   try {
+    if (mode !== 'voice') Object.assign(failures, await figureJobs()); // scripted figure.extract controls: no model, no spend
     if (mode === 'voice') {
       const sessions = z.object({reading:capture,talk:capture}).parse(read(v.voice!));
       failures.voiceReading = checkVoice(sessions.reading);

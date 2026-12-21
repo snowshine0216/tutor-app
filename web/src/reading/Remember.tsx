@@ -31,20 +31,22 @@ export const Remember = ({ entry }: { entry: Knowledge }) => {
 
 // 记为待复习题: the receipt lives with the page (per question), so it survives leaving and returning.
 // The one live region beside the controls announces who saved the question.
-export const RememberReview = ({ entry, review, receipt, onMistake }: {
-  entry: Knowledge; review: { id: string; n: number }; receipt?: ReadingMistake | null; onMistake: (m: ReadingMistake) => void;
+export const RememberReview = ({ entry, review, receipt, onMistake, wait = '' }: {
+  entry: Knowledge; review: { id: string; n: number; figure?: string }; receipt?: ReadingMistake | null; onMistake: (m: ReadingMistake) => void;
+  wait?: string; // figure.attach: a visual question's crop is still uploading (or failed): the save waits, never goes text-only
 }) => {
-  const [busy, wait] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, fail] = useState(false);
   const navigate = useNavigate();
   const save = async () => {
-    wait(true); fail(false);
+    if (wait) return;
+    setBusy(true); fail(false);
     try {
       const confirmed = confirmedReview(await post<ReviewResponse>('/api/read/review', review), review.id, review.n, entry.topic);
       if (confirmed) onMistake(confirmed); else fail(true);
     }
     catch { fail(true); }
-    finally { wait(false); }
+    finally { setBusy(false); }
   };
   const label = receiptLabel(receipt);
   return <div className="row">
@@ -53,7 +55,8 @@ export const RememberReview = ({ entry, review, receipt, onMistake }: {
     </span>
     {receipt?.status === 'review'
       ? <button className="btn sm" onClick={() => navigate('/practice', { state: practiseTopic(entry) })}>生成练习单</button>
-      : <button disabled={busy} className="btn sm" aria-label={'记为待复习题 ' + entry.topic} onClick={() => void save()}>{busy ? '正在记录…' : '记为待复习题'}</button>}
+      : <button disabled={busy || Boolean(wait)} className="btn sm" aria-label={'记为待复习题 ' + entry.topic} onClick={() => void save()}>{busy ? '正在记录…' : '记为待复习题'}</button>}
+    {wait && <span className="note figure-wait" role="status">{wait}</span>}
     {error && <span role="alert">没能记下来，请再试试。</span>}
   </div>;
 };

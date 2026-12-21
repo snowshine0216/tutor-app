@@ -10,6 +10,10 @@ import { useVoiceChat } from '../talk/useVoiceChat';
 import { Remember, RememberReview } from './Remember';
 import { FollowUp } from './FollowUp';
 import { VideoHelp } from './VideoHelp';
+import { FigureCard } from '../figure/FigureCard';
+import { slotKey } from '../figure/binding';
+import { slotNotice } from '../figure/notice';
+import type { useFigures } from '../figure/useFigures';
 import { focusOrder, labelOf, nextQuestion, questionOf, readSteps, spokenQuestion, translated, voiceNext, type ReadStep } from './steps';
 
 const AUTO_VOICE_KEY = 'tutor.read.autoVoice';
@@ -60,7 +64,7 @@ const forwardLabel = (step: ReadStep, after: ReadStep | undefined): string | nul
   return '看整句意思';
 };
 
-export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: string }) => {
+export const ReadAlong = ({ lesson, focus = '', figures }: { lesson: Lesson; focus?: string; figures?: ReturnType<typeof useFigures> }) => {
   const { subject, questions } = lesson;
   const [order] = useState(() => focusOrder(lesson, focus));
   const orderedNs = useMemo(() => order.map((idx) => questions[idx].n), [order, questions]);
@@ -75,6 +79,10 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
   const step = steps[index] ?? steps[steps.length - 1];
   const current = questions[questionOf(steps, index)];
   const receipt = savedMistakes[current.n];
+  // figure.attach: this question's own crop (scope lesson.id, n, no part). A save waits while it uploads; voice binds it server side.
+  const slot = figures?.state.slots[slotKey(current.n, '')];
+  const figureWait = slotNotice(slot);
+  const figureRef = slot?.status === 'staged' ? slot.ref : undefined;
 
   useEffect(() => {
     let active = true;
@@ -198,6 +206,7 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
         subject={subject}
         onReadComplete={onQuestionReadComplete(current)}
       />
+      {figures && slot && <FigureCard slot={slot} onStage={(r) => figures.stage(slot, r)} onUpload={(f) => figures.upload(slot, f)} onMissing={() => figures.markMissing(slot)} />}
       <div className="read-step" aria-live="polite">
         {step.kind === 'point' && <PointStep step={step} at={index + 1} of={points} english={english} />}
         {step.kind === 'question' && <p>{translated(current, subject) ? current.meaning : english ? 'What is your answer?' : '你的答案是什么？'}</p>}
@@ -213,11 +222,11 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
           {next >= 0 && <button className="btn pri" disabled={tutor.speech.state === 'loading' || chat.activity === 'thinking'} onClick={() => go(next)}>下一题</button>}
         </div>
       </div>
-      <FollowUp id={lesson.id} n={current.n} order={orderedNs} chat={chat} onMistake={handleMistakeSaved} />
+      <FollowUp id={lesson.id} n={current.n} order={orderedNs} chat={chat} onMistake={handleMistakeSaved} figure={figureRef} figureWait={figureWait} />
       <div className="study-later">
         <strong>想再练一练吗？</strong>
         <p className="note">答错或没听懂的题会自动记入「学习情况」。求助后第一次答对不算错。生词保存在「知识库」。</p>
-        <RememberReview key={current.n} review={{ id: lesson.id, n: current.n }} receipt={receipt} onMistake={handleMistakeSaved} entry={{ subject, topic: current.sentence, note: current.meaning, state: 'review' }} />
+        <RememberReview key={current.n} review={{ id: lesson.id, n: current.n, ...(figureRef ? { figure: figureRef } : {}) }} wait={figureWait} receipt={receipt} onMistake={handleMistakeSaved} entry={{ subject, topic: current.sentence, note: current.meaning, state: 'review' }} />
       </div>
       <VideoHelp key={`v${current.n}`} topic={chat.tools.video?.topic ?? current.sentence} started={chat.tools.video?.task} enabledOverride={videoEnabled} />
     </div>

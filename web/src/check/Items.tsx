@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { GradedItem, Subject } from '@tutor/shared';
 import { t, type Lang } from '../i18n';
 import { teachingSteps } from './steps';
@@ -11,8 +11,9 @@ const Question = ({ items, i }: { items: GradedItem[]; i: number }) => (
   <div className="q">{showQuestion(items, i) ? items[i].question : ''}{items[i].part && <span className="part-tag">{items[i].part}</span>}</div>
 );
 
-export const ConfirmList = ({ items, lang, edits, onEdit }: {
+export const ConfirmList = ({ items, lang, edits, onEdit, figureOf }: {
   items: GradedItem[]; lang: Lang; edits: Record<number, string>; onEdit: (i: number, v: string) => void;
+  figureOf?: (it: GradedItem, i: number) => ReactNode; // figure.extract: the crop preview beside its question
 }) => (
   <div className="items">
     {items.map((it, i) => (
@@ -20,6 +21,7 @@ export const ConfirmList = ({ items, lang, edits, onEdit }: {
         <div className="mark">{it.n ?? i + 1}</div>
         <div>
           <Question items={items} i={i} />
+          {figureOf?.(it, i)}
           <label className="ans">{t(lang, 'iSaw')}{' '}
             <input value={edits[i] ?? it.student_answer} onChange={(e) => onEdit(i, e.target.value)} aria-label={`第 ${it.n ?? i + 1} 题的答案`} />
           </label>

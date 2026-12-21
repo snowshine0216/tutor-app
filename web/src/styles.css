@@ -213,3 +213,11 @@ div.items{display:grid;gap:10px}
 .alert-banner.alert-warn::before{content:"⚠️ ";font-size:20px}
 .alert-banner.alert-info{background:light-dark(#ecfdf5,#163d30);border-color:var(--green);border-left-width:8px;color:light-dark(#065f46,#a7f3d0)}
 .alert-banner.alert-info::before{content:"📌 ";font-size:19px}
+
+/* figure.extract / figure.attach: crop preview beside its question */
+.figure-card { display: grid; gap: 6px; margin: 8px 0; padding: 8px; border: 1px dashed var(--line, #d9c9a8); border-radius: 12px; }
+.figure-card.missing, .figure-card.failed { border-color: #c0392b; }
+.figure-preview { max-width: min(100%, 360px); max-height: 220px; object-fit: contain; border-radius: 8px; justify-self: start; }
+.figure-state:empty { display: none; }
+.figure-nudge { flex-wrap: wrap; }
+.figure-wait { margin: 6px 0; }

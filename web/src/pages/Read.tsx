@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import type { Lesson } from '@tutor/shared';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Lesson, VisualOccurrence } from '@tutor/shared';
 import { PhotoPick } from '../components/PhotoPick';
 import { useKept } from '../keep';
 import { readPhoto } from '../api';
 import { shrinkPhoto, type Photo } from '../photo';
 import { ReadAlong } from '../reading/ReadAlong';
+import { useFigures } from '../figure/useFigures';
 import { useTutor } from '../tutor';
 import '../reading/learning.css';
 
@@ -14,10 +15,14 @@ const readErrorText = (error: unknown): string => {
   return '照片不够清晰或没有读全题目，请拿稳手机对准题目重新拍一张清晰的，也可以填上题号再试一次。';
 };
 
+const visualQuestions = (lesson: Lesson | null): VisualOccurrence[] =>
+  (lesson?.questions ?? []).flatMap((q) => (q.figure && q.figure.kind !== 'text-only' ? [{ n: q.n, part: '', figure: q.figure }] : []));
+
 export const Read = () => {
   const tutor = useTutor();
   const [photo, setPhoto] = useKept<Photo | null>('read.photo', null);
   const [lesson, setLesson] = useKept<Lesson | null>('read.lesson', null);
+  const figures = useFigures('read.figures', lesson?.id ?? '', photo, useMemo(() => visualQuestions(lesson), [lesson]));
   const [busy, wait] = useState(false);
   const [focus, setFocus] = useKept('read.focus', '');
   const [error, fail] = useState('');
@@ -66,7 +71,7 @@ export const Read = () => {
         {error && <p role="alert" className="alert-banner alert-error">{error}</p>}
       </div>
       {busy && <p role="status">正在读题目和选项…</p>}
-      {lesson && <ReadAlong key={lesson.id} lesson={lesson} focus={focus} />}
+      {lesson && <ReadAlong key={lesson.id} lesson={lesson} focus={focus} figures={figures} />}
     </div>
   </section>;
 };
