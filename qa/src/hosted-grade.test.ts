@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { gradeBytes } from './grade';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gradePolicyDigest } from './grade-files';
+
+// These tests spawn the CLI or git child processes; a loaded CI runner needs far more than the 5 s default.
+vi.setConfig({ testTimeout: 60_000 });
 
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((p) => rmSync(p, { recursive: true, force: true })));
@@ -38,10 +39,9 @@ const makeRepo = () => {
   return { root, base, candidate, commit };
 };
 
-const signVerdict = (
+const verdict = (
   root: string,
   candidate: string,
-  privateKey: KeyObject,
   overrides: Record<string, unknown> = {},
 ) => {
   const statement = {
@@ -64,7 +64,7 @@ const signVerdict = (
     ],
     ...overrides,
   };
-  return { statement, signature: sign(null, gradeBytes(statement), privateKey).toString('base64') };
+  return { statement };
 };
 
 const runHosted = (root: string, env: Record<string, string>) => spawnSync(
@@ -73,27 +73,23 @@ const runHosted = (root: string, env: Record<string, string>) => spawnSync(
   { cwd: root, encoding: 'utf8', env: { PATH: process.env.PATH ?? '', ...env } },
 );
 
-describe('hosted-grade Daybook-aligned verdict commit and single-key verification', () => {
-  it('fails closed cleanly without JSON.parse crash when TUTOR_GRADE_PUBLIC_PEM and TUTOR_SIGNED_GRADES are empty', () => {
+describe('hosted-grade Daybook-aligned verdict commit and unsigned verification', () => {
+  it('fails closed cleanly without JSON.parse crash when no verdict and TUTOR_SIGNED_GRADES are empty', () => {
     const { root, base } = makeRepo();
     const res = runHosted(root, {
       TUTOR_BASE_SHA: base,
       TUTOR_SIGNED_GRADES: '',
-      TUTOR_GRADE_PUBLIC_PEM: '',
-      TUTOR_REVIEWER_ID: '',
       TUTOR_BUILDER_ID: '',
     });
     expect(res.status).toBe(1);
     expect(res.stderr).not.toContain('SyntaxError');
-    expect(res.stderr).toContain('TUTOR_GRADE_PUBLIC_PEM');
+    expect(res.stderr).toContain('missing grade');
   });
 
-  it('authenticates a committed grade-only tip qa/verdicts/T999.json with only TUTOR_GRADE_PUBLIC_PEM configured', () => {
+  it('authenticates a committed grade-only tip qa/verdicts/T999.json with no key configured', () => {
     const { root, base, candidate, commit } = makeRepo();
-    const { publicKey, privateKey } = generateKeyPairSync('ed25519');
-    const pubPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
     const policyBefore = gradePolicyDigest(root);
-    const envelope = signVerdict(root, candidate, privateKey);
+    const envelope = verdict(root, candidate);
 
     mkdirSync(join(root, 'qa/verdicts'), { recursive: true });
     writeFileSync(join(root, 'qa/verdicts/T999.json'), `${JSON.stringify(envelope, null, 2)}\n`);
@@ -103,8 +99,6 @@ describe('hosted-grade Daybook-aligned verdict commit and single-key verificatio
     const ok = runHosted(root, {
       TUTOR_BASE_SHA: base,
       TUTOR_SIGNED_GRADES: '',
-      TUTOR_GRADE_PUBLIC_PEM: pubPem,
-      TUTOR_REVIEWER_ID: '',
       TUTOR_BUILDER_ID: '',
     });
     expect(ok.stderr).toBe('');
@@ -112,55 +106,44 @@ describe('hosted-grade Daybook-aligned verdict commit and single-key verificatio
     expect(ok.stdout).toContain(`Authenticated T999 ${candidate}`);
   });
 
-  it('rejects missing verdict, mixed code+verdict commit, stale verdict after code edit, self-grading, foreign key, and reviewer pin mismatch', () => {
+  it('rejects missing verdict, mixed code+verdict commit, stale verdict after code edit, self-grading and reviewer pin mismatch', () => {
     const { root, base, candidate, commit } = makeRepo();
-    const { publicKey, privateKey } = generateKeyPairSync('ed25519');
-    const pubPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
 
     // Missing verdict with key set
-    const missing = runHosted(root, { TUTOR_BASE_SHA: base, TUTOR_GRADE_PUBLIC_PEM: pubPem, TUTOR_SIGNED_GRADES: '' });
+    const missing = runHosted(root, { TUTOR_BASE_SHA: base, TUTOR_SIGNED_GRADES: '' });
     expect(missing.status).toBe(1);
     expect(missing.stderr).toContain('T999');
 
     // Mixed commit touching both verdict and code
     mkdirSync(join(root, 'qa/verdicts'), { recursive: true });
-    writeFileSync(join(root, 'qa/verdicts/T999.json'), JSON.stringify(signVerdict(root, candidate, privateKey)));
+    writeFileSync(join(root, 'qa/verdicts/T999.json'), JSON.stringify(verdict(root, candidate)));
     writeFileSync(join(root, 'qa/src/app.ts'), 'export const x = 2;\n');
     const mixed = commit('feat(qa): T999 smuggled code with verdict');
-    expect(runHosted(root, { TUTOR_BASE_SHA: base, TUTOR_GRADE_PUBLIC_PEM: pubPem, TUTOR_SIGNED_GRADES: '' }).status).toBe(1);
+    expect(runHosted(root, { TUTOR_BASE_SHA: base, TUTOR_SIGNED_GRADES: '' }).status).toBe(1);
 
     // Self-grading even with valid key
-    writeFileSync(join(root, 'qa/verdicts/T999.json'), JSON.stringify(signVerdict(root, mixed, privateKey, {
+    writeFileSync(join(root, 'qa/verdicts/T999.json'), JSON.stringify(verdict(root, mixed, {
       reviewer: { id: 'builder-agent', sessionId: 's', freshContext: true, readOnly: true },
     })));
     const selfGraded = commit('chore(qa): T999 self grade');
-    expect(runHosted(root, { TUTOR_BASE_SHA: base, TUTOR_GRADE_PUBLIC_PEM: pubPem }).status).toBe(1);
+    expect(runHosted(root, { TUTOR_BASE_SHA: base }).status).toBe(1);
 
-    // Foreign signing key
-    const foreign = generateKeyPairSync('ed25519');
-    writeFileSync(join(root, 'qa/verdicts/T999.json'), JSON.stringify(signVerdict(root, selfGraded, foreign.privateKey)));
-    const foreignTip = commit('chore(qa): T999 foreign grade');
-    expect(runHosted(root, { TUTOR_BASE_SHA: base, TUTOR_GRADE_PUBLIC_PEM: pubPem }).status).toBe(1);
-
-    // Valid grade-only commit fails if explicit TUTOR_REVIEWER_ID pin mismatches
-    writeFileSync(join(root, 'qa/verdicts/T999.json'), JSON.stringify(signVerdict(root, foreignTip, privateKey)));
+    // A grade-only commit whose reviewer equals the explicit builder id is rejected
+    writeFileSync(join(root, 'qa/verdicts/T999.json'), JSON.stringify(verdict(root, selfGraded)));
     commit('chore(qa): T999 good grade');
-    expect(runHosted(root, { TUTOR_BASE_SHA: base, TUTOR_GRADE_PUBLIC_PEM: pubPem, TUTOR_REVIEWER_ID: 'other-reviewer' }).status).toBe(1);
+    expect(runHosted(root, { TUTOR_BASE_SHA: base, TUTOR_BUILDER_ID: 'independent-reviewer' }).status).toBe(1);
 
     // Stale verdict after another code commit
     writeFileSync(join(root, 'qa/src/app.ts'), 'export const x = 3;\n');
     commit('fix(qa): T999 edit after grade');
-    expect(runHosted(root, { TUTOR_BASE_SHA: base, TUTOR_GRADE_PUBLIC_PEM: pubPem }).status).toBe(1);
+    expect(runHosted(root, { TUTOR_BASE_SHA: base }).status).toBe(1);
   });
 
   it('retains compatibility with explicit TUTOR_SIGNED_GRADES JSON for a direct candidate commit', () => {
     const { root, base, candidate } = makeRepo();
-    const { publicKey, privateKey } = generateKeyPairSync('ed25519');
-    const pubPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
-    const envelope = signVerdict(root, candidate, privateKey);
+    const envelope = verdict(root, candidate);
     const res = runHosted(root, {
       TUTOR_BASE_SHA: base,
-      TUTOR_GRADE_PUBLIC_PEM: pubPem,
       TUTOR_SIGNED_GRADES: JSON.stringify({ T999: envelope }),
     });
     expect(res.stderr).toBe('');

@@ -65,7 +65,7 @@ export const loadPublishedGrades = (root: string, tasks: readonly string[], rawE
       const envelopes: Record<string, unknown> = {};
       for (const task of tasks) {
         const verdictFile = resolve(root, 'qa/verdicts', `${task}.json`);
-        if (!existsSync(verdictFile)) throw new Error(`UNPROVEN: ${task}: missing committed signed grade qa/verdicts/${task}.json`);
+        if (!existsSync(verdictFile)) throw new Error(`UNPROVEN: ${task}: missing committed grade qa/verdicts/${task}.json`);
         try { envelopes[task] = JSON.parse(readFileSync(verdictFile, 'utf8')); }
         catch { throw new Error(`UNPROVEN: ${task}: malformed JSON in qa/verdicts/${task}.json`); }
       }
@@ -75,14 +75,11 @@ export const loadPublishedGrades = (root: string, tasks: readonly string[], rawE
   return { candidate: head, envelopes: parseSignedGradesEnv(rawEnv) };
 };
 
-export const resolvePublishedIdentities = (envelope: unknown, envReviewerId: string | undefined, envBuilderId: string | undefined): { reviewerId: string; builderId: string } => {
-  const stmt = (envelope && typeof envelope === 'object' ? (envelope as { statement?: unknown }).statement : undefined) as { reviewer?: { id?: unknown }; builderId?: unknown } | undefined;
-  const signedReviewer = typeof stmt?.reviewer?.id === 'string' ? stmt.reviewer.id : '';
-  const signedBuilder = typeof stmt?.builderId === 'string' ? stmt.builderId : '';
-  return {
-    reviewerId: envReviewerId?.trim() || signedReviewer,
-    builderId: envBuilderId?.trim() || signedBuilder,
-  };
+// The builder id comes from TUTOR_BUILDER_ID, else from the statement itself. The reviewer id is only ever the
+// statement's own reviewer.id (self-declared; the grade check requires it to differ from the builder).
+export const resolvePublishedBuilder = (envelope: unknown, envBuilderId: string | undefined): string => {
+  const stmt = (envelope && typeof envelope === 'object' ? (envelope as { statement?: unknown }).statement : undefined) as { builderId?: unknown } | undefined;
+  return envBuilderId?.trim() || (typeof stmt?.builderId === 'string' ? stmt.builderId : '');
 };
 
 // Artifact references may not escape their root, including through symlinks.

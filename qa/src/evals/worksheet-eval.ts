@@ -17,6 +17,7 @@ import { fromCaller } from './paths';
 import type { Recorded } from './replies';
 import { SHEET_CASES, callsOf } from './worksheet-cases';
 import { replaySheets, runSheetCases, type SheetRun } from './worksheet-jobs';
+import { treeStatus } from '../tree-status';
 
 const git = (...a: string[]) => spawnSync('git', a, { encoding: 'utf8' }).stdout.trim();
 const root = git('rev-parse', '--show-toplevel');
@@ -39,7 +40,7 @@ export const runWorksheets = async (argv: readonly string[]) => {
   const sha = git('rev-parse', 'HEAD');
   const out = mode === 'live' ? await live(v) : await replay(v.from);
   const dir = reserveRunDir(join(root, 'qa', 'runs'), `${runDirName(new Date().toISOString(), sha)}-eval-worksheets-${mode}`);
-  writeFileSync(join(dir, 'eval.json'), `${JSON.stringify({ suite: 'worksheets', mode, sha, dirty: git('status', '--porcelain') !== '', spentCny: out.spentCny, runs: out.runs, notes: out.notes }, null, 2)}\n`);
+  writeFileSync(join(dir, 'eval.json'), `${JSON.stringify({ suite: 'worksheets', mode, sha, dirty: treeStatus().trim() !== '', spentCny: out.spentCny, runs: out.runs, notes: out.notes }, null, 2)}\n`);
   if (out.recorded) writeFileSync(join(dir, 'replies.json'), `${JSON.stringify(out.recorded, null, 2)}\n`);
   const md = markdown({ mode, sha: sha.slice(0, 7), spentCny: out.spentCny, runs: out.runs, notes: out.notes });
   writeFileSync(join(dir, 'report.md'), md);

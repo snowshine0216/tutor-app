@@ -1,0 +1,152 @@
+{
+  "statement": {
+    "task": "T106",
+    "candidate": "9d03eede89112166b0c3b450e68ed331a48671b9",
+    "builderId": "agent-builder",
+    "runId": "20261221-073105-9d03eed",
+    "policyDigest": "f73bf5eced86620252f545f4f83d6e84610c2b250a99ce88c7e8104ca3c11d59",
+    "criteria": [
+      "AD1",
+      "PIN1",
+      "EV1",
+      "EV2",
+      "EV3",
+      "RC1",
+      "CLI1",
+      "RO1",
+      "REVIEW",
+      "H1"
+    ],
+    "evidenceDigest": "944db14cdc93543d3f5575d0f2d600db99a74a6fd6ca730366df06233863eda2",
+    "runStartedAt": "2026-12-21T07:31:05.613Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "codex-independent-reviewer",
+      "sessionId": "01a29787-6c11-7fa0-9b36-21512f32c71d",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-21T07:37:50Z",
+    "counterexample": "In a disposable run copy, strict checks:verify with --base HEAD isolated native validation and returned COMPLETE (0). I inserted a failed J1 Playwright project before the passing project, updated the copied e2e receipt hash and left report.json green. The same command returned INCOMPLETE (1) with exactly one problem identifying project \"probe\" as failed.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "AD1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261221-073105-9d03eed/tests.json",
+          ".trust-loop/adapter.json",
+          "qa/src/check-policy.test.ts"
+        ],
+        "finding": "The isolated parser test passed with unit, static, integration, property and fuzz required and fuzz unmapped. Passing companion tests cover calculator and practice routing, relay impact on J18 recovery, unclassified paths and retained rename obligations."
+      },
+      {
+        "id": "PIN1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261221-073105-9d03eed/tests.json",
+          "qa/vendor/trust-loop/PIN.json",
+          "qa/src/check-policy.ts",
+          "qa/src/check-policy.test.ts"
+        ],
+        "finding": "Planning ran with an empty home. The pin covers all nine runner modules. The passing tamper test appended one byte to rules.mjs and detected a digest mismatch."
+      },
+      {
+        "id": "EV1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261221-073105-9d03eed/tests.json",
+          "qa/src/check-obligations.test.ts",
+          "qa/src/check-evidence.test.ts",
+          "qa/src/check-obligations.ts"
+        ],
+        "finding": "The missing parser assertion was identified by obligation and name. Companion tests reject skipped, failed, duplicated and stale evidence. Each named adapter test matched one passing row and J18 matched one passing journey."
+      },
+      {
+        "id": "EV2",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261221-073105-9d03eed/tests.json",
+          "qa/src/check-witness.test.ts",
+          "qa/src/check-witness.ts",
+          "qa/src/check-envelope.ts"
+        ],
+        "finding": "The calculator witness left the parser gap open. All five classes require named witnesses by capability and class. Passing controls reject relabelled property evidence, unrelated folders, traversal and sibling prefixes after normalization."
+      },
+      {
+        "id": "EV3",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261221-073105-9d03eed/tests.json",
+          "qa/runs/20261221-073105-9d03eed/report.json",
+          "qa/runs/20261221-073105-9d03eed/corrections.json",
+          "qa/runs/20261221-073105-9d03eed/e2e/e2e.json",
+          "qa/src/check-structure.test.ts",
+          "qa/src/check-native.test.ts",
+          "qa/src/check-e2e.ts"
+        ],
+        "finding": "The clean candidate passed all seven steps, 2269 tests and 36 journeys with no correction problems. Passing controls cover malformed records, missing steps and contradictory failures. The independent probe also detected a failed project hidden by a passing one."
+      },
+      {
+        "id": "RC1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261221-073105-9d03eed/tests.json",
+          "qa/runs/20261221-073105-9d03eed/receipt.json",
+          "qa/runs/20261221-073105-9d03eed/report.json",
+          "qa/runs/20261221-073105-9d03eed/corrections.json",
+          "qa/runs/20261221-073105-9d03eed/e2e/e2e.json",
+          "qa/src/check-receipt.test.ts",
+          "qa/src/check-contain.test.ts",
+          "qa/src/check-cli.test.ts"
+        ],
+        "finding": "All four artifact hashes matched independently. The swap test rejected older test bytes. Containment and CLI tests refused pre-existing symlinked ancestors and run folders and left the external destination empty."
+      },
+      {
+        "id": "CLI1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261221-073105-9d03eed/tests.json",
+          "qa/src/check-cli.test.ts",
+          "qa/src/check-args.test.ts",
+          "qa/src/tree-status.ts",
+          "qa/src/tree-status.test.ts"
+        ],
+        "finding": "Passing controls require an explicit base, refuse --worktree and prevent COMPLETE after tracked or untracked edits even when Git is configured to hide untracked files. A failed status command raises an error."
+      },
+      {
+        "id": "RO1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261221-073105-9d03eed/tests.json",
+          "CLAUDE.md",
+          ".trust-loop/adapter.json",
+          "qa/src/check-exception.test.ts",
+          "qa/src/check-cli.ts"
+        ],
+        "finding": "The committed rule and unmapped fuzz command agree. Both tripwire directions passed. Strict verification against 26287e6 returned UNPROVEN because the base lacks the adapter. This is a report-only gap under the approved rule."
+      },
+      {
+        "id": "REVIEW",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/trust-loop-1b-review/REVIEW.md",
+          "docs/qa/independent-grade.md",
+          "qa/evidence/T106.yaml",
+          "qa/runs/20261221-073105-9d03eed/report.json"
+        ],
+        "finding": "I reviewed the clean 9d03eed checkout against 26287e6 and reproduced the grade request byte for byte. The index explicitly labels earlier rounds informal and unsigned. This fresh review covers the requested candidate."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T106.yaml",
+          "tasks/todo-trust-loop-onboarding.md",
+          "qa/runs/trust-loop-1b-review/REVIEW.md"
+        ],
+        "finding": "The 2026-12-21 parent entry approves Plan 1B, report-only operation until fuzz is mapped and the listed follow-ups. The index identifies r4 C1 and C2 and deferred items 9, 10, 13 and 16."
+      }
+    ]
+  }
+}

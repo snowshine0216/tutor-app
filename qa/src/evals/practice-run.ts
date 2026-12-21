@@ -22,6 +22,7 @@ import { appCases, skillCases, syntheticExplainCases, type UsageMetaRow } from '
 import { checkRaw, replayPractice, runPracticeJobs, type PracticeJob, type PracticeRecorded } from './practice-jobs';
 import { practiceMarkdown, summarize, type CheckedRun } from './practice-report';
 import type { Truth } from './truth';
+import { treeStatus } from '../tree-status';
 
 const git = (...a: string[]) => spawnSync('git', a, { encoding: 'utf8' }).stdout.trim();
 const root = git('rev-parse', '--show-toplevel');
@@ -82,7 +83,7 @@ export const runPractice = async (argv: readonly string[]) => {
   const out = a.mode === 'live' ? await live(a) : a.set === 'real' ? replayReal(a) : replayFrom(a);
   const runs = join(root, 'qa', 'runs');
   const dir = reserveRunDir(runs, `${runDirName(at, sha)}-eval-practice-${a.set}-${a.mode}`);
-  const dirty = git('status', '--porcelain') !== '';
+  const dirty = treeStatus().trim() !== '';
   writeFileSync(join(dir, 'eval.json'), `${JSON.stringify({ suite: 'practice', set: a.set, mode: a.mode, sha, dirty, at, spentCny: out.spentCny, summaries: summarize(out.runs), runs: out.runs, notes: out.notes }, null, 2)}\n`);
   if (out.recorded) writeFileSync(join(dir, 'replies.json'), `${JSON.stringify(out.recorded, null, 2)}\n`);
   const md = practiceMarkdown({ set: a.set, mode: a.mode, sha: sha.slice(0, 7), at, spentCny: out.spentCny, runs: out.runs, notes: out.notes });

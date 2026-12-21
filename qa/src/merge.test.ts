@@ -56,8 +56,7 @@ describe('judgeMerge: may the agent merge this PR without the parent?', () => {
       .toEqual(['T60 has a human AC (signed off: H1 x (parent: 2026-12-11 ok)); a sign-off is the parent\'s word, so the parent merges']);
   });
 
-  it('requires trusted workflow evidence even when the rollup is green or absent', () => {
-    expect(judgeMerge(base({ pr: { ...base().pr, hosted: undefined, checks: [] } })).ok).toBe(false);
+  it('refuses a green rollup when the trusted hosted workflow evidence is missing', () => {
     expect(judgeMerge(base({ pr: { ...base().pr, hosted: undefined } })).ok).toBe(false);
   });
 

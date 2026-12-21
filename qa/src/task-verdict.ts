@@ -9,6 +9,7 @@ import { taskBlock } from './review-codex';
 import { diffLines } from './hooks/staged';
 import { acceptedFor, REGISTRY, isPolicyInput } from './acceptance';
 import { taskCommits } from './task-window';
+import { treeStatus } from './tree-status';
 
 export type TaskVerdict = { file: EvidenceFile; verdict: Verdict; report?: RunReport; reportFile: string; tests?: TestRow[]; since: string };
 
@@ -64,7 +65,7 @@ export const taskVerdict = (root: string, task: string, targetSha?: string): Tas
 
   const verdict = judge({
     accepted: acceptedFor(read(REGISTRY) ?? '', task),
-    file, headSha: targetSha ?? git('rev-parse', 'HEAD'), treeClean: git('status', '--porcelain') === '', report, tests,
+    file, headSha: targetSha ?? git('rev-parse', 'HEAD'), treeClean: treeStatus(root).trim() === '', report, tests,
     taskPaths, taskLines: codeDiffs.flatMap((d) => [...d.added, ...d.removed]), changedSince, read, todo,
   });
   return { file, verdict, report, reportFile, tests, since };

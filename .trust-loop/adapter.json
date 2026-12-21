@@ -1,0 +1,255 @@
+{
+  "schema": "trust-loop/adapter-v1",
+  "capabilities": [
+    {
+      "id": "brain.parse",
+      "paths": [
+        "backend/src/brain/parse.ts"
+      ],
+      "boundaries": [
+        "untrusted-input",
+        "typed"
+      ]
+    },
+    {
+      "id": "shared.verify",
+      "paths": [
+        "shared/src/verify.ts"
+      ],
+      "boundaries": [
+        "variable-input",
+        "critical-invariant"
+      ],
+      "behaviors": [
+        {
+          "id": "shared.verify.unit",
+          "class": "unit",
+          "assertions": [
+            "verifyItem overrides an AI verdict that disagrees with the calculator",
+            "evalExpr respects precedence and brackets"
+          ]
+        },
+        {
+          "id": "shared.verify.calculator",
+          "class": "property",
+          "assertions": [
+            "B15 seeded calculator overrides incorrect model verdicts and respects precedence"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "brain.practice",
+      "paths": [
+        "backend/src/brain/practice.ts"
+      ],
+      "boundaries": [
+        "variable-input",
+        "external-integration"
+      ],
+      "behaviors": [
+        {
+          "id": "brain.practice.retry",
+          "class": "unit",
+          "assertions": [
+            "makePractice retries a worksheet that only swaps numbers and rejects another repeated worksheet",
+            "makePractice uses the successful varied retry and keeps calculator checks",
+            "makePractice drops questions whose answer key disagrees with the calculator"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "voice.relay",
+      "paths": [
+        "backend/src/voice/relay.ts",
+        "backend/src/voice/relay-state.ts",
+        "backend/src/voice/doubao.ts",
+        "backend/src/voice/qwen.ts",
+        "backend/src/voice/types.ts"
+      ],
+      "boundaries": [
+        "concurrency",
+        "external-integration",
+        "typed"
+      ],
+      "behaviors": [
+        {
+          "id": "voice.cancel.adapter",
+          "class": "unit",
+          "assertions": [
+            "keeps the new turn deadline when a cancelled reply leaks another audio frame",
+            "lets fresh audio settle a turn after cancellation only after its start marker"
+          ]
+        },
+        {
+          "id": "voice.cancel.replay",
+          "class": "replay",
+          "assertions": [
+            "executes every registered voice fixture against the current relay reducer",
+            "replays a real cancelled relay timeout from disk and disables capture without disrupting recovery"
+          ]
+        }
+      ],
+      "model": {
+        "id": "voice-relay-model",
+        "invariant": "cancelled or retired generations never forward stale audio or suppress an active eight-second response timeout",
+        "symbols": [
+          "initialRelayState",
+          "isLiveGeneration",
+          "transitionRelay"
+        ],
+        "events": [
+          "audioStarted",
+          "cancel",
+          "close",
+          "interrupt",
+          "open",
+          "output",
+          "timeout",
+          "turn"
+        ],
+        "files": [
+          "backend/src/voice/relay-state.ts"
+        ],
+        "reviewed": {
+          "revision": "26287e628a8b9004fee9a9e349a641de2903cd45",
+          "events": [
+            "audioStarted",
+            "cancel",
+            "close",
+            "interrupt",
+            "open",
+            "output",
+            "timeout",
+            "turn"
+          ],
+          "files": {
+            "backend/src/voice/relay-state.ts": "0cad100aa0eea693a2926fc8b073c15b3f7567f3bcd79571ec2a3bfc0c032df8"
+          }
+        }
+      }
+    },
+    {
+      "id": "voice.recovery",
+      "paths": [
+        "qa/e2e/journeys/j18-talk-stall.spec.ts"
+      ],
+      "checks": [
+        "browser"
+      ],
+      "behaviors": [
+        {
+          "id": "voice.recovery.browser",
+          "class": "browser",
+          "assertions": [
+            "J18 talk stall: a chat that goes silent after her line says so, reconnects about the same photo, and counts it once"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "memory.reading",
+      "paths": [
+        "backend/src/memory/**"
+      ],
+      "boundaries": [
+        "concurrency"
+      ]
+    },
+    {
+      "id": "backend.app",
+      "paths": [
+        "backend/src/**"
+      ]
+    },
+    {
+      "id": "shared.core",
+      "paths": [
+        "shared/src/**"
+      ]
+    },
+    {
+      "id": "web.app",
+      "paths": [
+        "web/src/**"
+      ],
+      "checks": [
+        "browser"
+      ]
+    },
+    {
+      "id": "qa.harness",
+      "paths": [
+        "qa/**",
+        "package.json",
+        "package-lock.json",
+        "tsconfig*.json",
+        "*/package.json",
+        "*/tsconfig*.json",
+        "*/vitest.config.*",
+        "*/stryker.config.*",
+        ".github/**",
+        ".githooks/**",
+        "tasks/**",
+        "docs/**",
+        ".claude/**",
+        ".agents/**",
+        "scripts/**"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "brain.parse",
+      "to": "brain.practice"
+    },
+    {
+      "from": "shared.verify",
+      "to": "brain.practice"
+    },
+    {
+      "from": "voice.relay",
+      "to": "voice.recovery"
+    }
+  ],
+  "cases": {
+    "brain.parse.valid": {
+      "class": "unit",
+      "assertions": [
+        "parseGrade accepts a good reply and coerces numbers to strings",
+        "parseGrade accepts a compact reply without explanations or hints (D27)"
+      ]
+    },
+    "brain.parse.invalid": {
+      "class": "unit",
+      "assertions": [
+        "parseGrade rejects a reply whose items is not a list",
+        "extractJson throws on truncated JSON"
+      ]
+    },
+    "voice.relay.valid": {
+      "class": "unit",
+      "assertions": [
+        "lets fresh audio settle a turn after cancellation only after its start marker"
+      ]
+    },
+    "voice.relay.invalid": {
+      "class": "unit",
+      "assertions": [
+        "keeps the new turn deadline when a cancelled reply leaks another audio frame"
+      ]
+    }
+  },
+  "commands": {
+    "unit": "test",
+    "static": "verify:checks",
+    "integration": "test",
+    "browser": "verify:e2e",
+    "property": "test",
+    "model": "test",
+    "mutation": "mutate",
+    "replay": "eval"
+  },
+  "ledger": "docs/qa/corrections.md"
+}

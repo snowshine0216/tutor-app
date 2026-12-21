@@ -1,0 +1,18 @@
+{
+  "source": "~/.agents/scripts/trust-loop",
+  "revision": "b40867d6a54f7ba7ef181d6222c28aa0ee530860",
+  "cliVersion": "1.0.0",
+  "cliDigest": "ece352c9aa5eeb1ef095a34688cf8fa40b895302119ad071e83282f089adb1d0",
+  "adapterSchema": "trust-loop/adapter-v1",
+  "files": [
+    "adapter.mjs",
+    "obligations.mjs",
+    "rules.mjs",
+    "correct-check.mjs",
+    "evidence.mjs",
+    "artifact-result.mjs",
+    "git-io.mjs",
+    "results.mjs",
+    "trust-loop.mjs"
+  ]
+}

@@ -1,0 +1,53 @@
+task: T106
+since: 26287e628a8b9004fee9a9e349a641de2903cd45
+acs:
+  - id: AD1
+    text: ".trust-loop/adapter.json routes Tutor changes offline: the parser needs unit, static, integration, property and fuzz, and reports the fuzz gap. The calculator, practice and voice relay (with impact on J18 recovery) route correctly. Unclassified files are gaps, and a rename keeps its obligations."
+    kind: unit
+    evidence:
+      - "test: qa/src/check-policy.test.ts :: routes backend/src/brain/parse.ts to unit, static, integration, property, fuzz and reports fuzz gap"
+  - id: PIN1
+    text: The pinned runner in qa/vendor/trust-loop/ runs without ~/.agents, and changing any one byte fails the pin check.
+    kind: unit
+    evidence:
+      - "test: qa/src/check-policy.test.ts :: fails when a single byte of a vendored runner file is modified"
+  - id: EV1
+    text: checks:verify rejects evidence that is missing, skipped, failed, duplicated or stale. Each named requirement must have run exactly once and passed.
+    kind: unit
+    evidence:
+      - "test: qa/src/check-obligations.test.ts :: rejects a run where one cited assertion never ran, naming the obligation"
+  - id: EV2
+    text: Property, fuzz, model, replay and integration need a named test for each capability, run inside that capability's own test folders. A property result relabelled as fuzz, a witness cited for another capability, or a test outside the capability's folders never completes the class. Binding a witness to its exact file is a listed follow-up.
+    kind: unit
+    evidence:
+      - "test: qa/src/check-witness.test.ts :: keeps the parser property gap when a combined change has a calculator property witness"
+  - id: EV3
+    text: The native run must have all 7 steps passing on a clean tree, with well-formed report, tests and corrections files. Any failed step, failed test row or failed journey in report.json, and any failed Playwright project result in e2e/e2e.json, makes the run INCOMPLETE. Checking e2e.json for malformed specs, global errors and summary counts is a listed follow-up.
+    kind: unit
+    evidence:
+      - "test: qa/src/check-structure.test.ts :: is INCOMPLETE for contradictory native failures hidden behind an ok report"
+  - id: RC1
+    text: receipt.json ties the run to the hashes of its files. A swapped-in tests.json is rejected, and run files are never written through a symlinked folder.
+    kind: unit
+    evidence:
+      - "test: qa/src/check-receipt.test.ts :: rejects an older run tests.json swapped in under the current report"
+  - id: CLI1
+    text: checks:verify needs an explicit --base and refuses --worktree. A clean run followed by an uncommitted edit is never COMPLETE.
+    kind: unit
+    evidence:
+      - "test: qa/src/check-cli.test.ts :: is not COMPLETE once an uncommitted edit follows the clean run"
+  - id: RO1
+    text: The shared gate stays report-only while fuzz is unmapped. The tripwire test keeps the CLAUDE.md rule and the fuzz mapping in step.
+    kind: unit
+    evidence:
+      - "test: qa/src/check-exception.test.ts :: trust-loop gate stays report-only only while fuzz is unmapped"
+  - id: REVIEW
+    text: An independent review covers the exact candidate. Unsigned Codex rounds are never presented as a signed grade.
+    kind: review
+    evidence:
+      - "review: qa/runs/trust-loop-1b-review/REVIEW.md"
+  - id: H1
+    text: The owner approves the Plan 1B scope and the report-only rule until fuzz is mapped. The owner accepts as follow-ups the run-folder swap during verify (r4 C1), the pilot's fake marked assertion (r4 C2), and deferred #9, #10, #13, #16.
+    kind: human
+    evidence:
+      - "parent: 2026-12-21 approved Plan 1B onboarding, report-only gate until fuzz is mapped, listed follow-ups"

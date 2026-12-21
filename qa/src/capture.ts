@@ -4,13 +4,14 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dirtyOutsideEvidence, logText } from './runfiles';
+import { treeStatus } from './tree-status';
 
 const [name, command] = process.argv.slice(2);
 if (!name || !/^[\w.-]+$/.test(name) || !command) { console.error("usage: npm run evidence:log -- <name> '<command>'"); process.exit(2); }
 
 const git = (...args: string[]) => spawnSync('git', args, { encoding: 'utf8' }).stdout.trim();
 const root = git('rev-parse', '--show-toplevel');
-const dirty = dirtyOutsideEvidence(spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).stdout);
+const dirty = dirtyOutsideEvidence(treeStatus(root));
 if (dirty.length) { console.error(`commit first; a log from a dirty tree proves nothing: ${dirty.join(', ')}`); process.exit(1); }
 
 const sha = git('rev-parse', 'HEAD');

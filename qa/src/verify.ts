@@ -2,7 +2,7 @@
 // tests.json (every test with its status, so verify:done can check that a cited test ran and passed in this run).
 // The journeys write their screenshots, videos and traces into the same run folder (e2e/), and the report links them.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { parse } from 'yaml';
@@ -12,9 +12,12 @@ import { CHECKS } from './checks/index';
 import { caseGaps } from './proof-coverage';
 import { MAP_PATH } from './checks/coverage';
 import { featureIds, journeyGaps, journeysFrom } from './journeys';
+import { createRunDir, writeNoFollow } from './check-contain';
+import { writeReceipt } from './check-run-files';
 import { buildReport, exitCode, renderMarkdown, runDirName, type Step } from './report';
 import { testRows } from './runfiles';
 import { TEST_RESULTS_FILE, VERIFY_STEPS } from './steps';
+import { treeStatus } from './tree-status';
 
 const git = (root: string, args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'utf8' }).stdout.trim();
 
@@ -33,11 +36,10 @@ const resultFiles = workspaces.map((w) => join(root, w, TEST_RESULTS_FILE));
 resultFiles.forEach((f) => rmSync(f, { force: true }));
 
 const sha = git(root, ['rev-parse', 'HEAD']);
-const dirtyBefore = git(root, ['status', '--porcelain']).length > 0;
+const dirtyBefore = treeStatus(root).trim().length > 0;
 const startedAt = new Date().toISOString();
-const dir = join(root, 'qa', 'runs', runDirName(startedAt, sha));
+const dir = createRunDir(root, ['qa', 'runs'], runDirName(startedAt, sha));
 const e2eDir = join(dir, 'e2e');
-mkdirSync(dir, { recursive: true });
 // A free port and no QA_REUSE: the journeys always drive a fresh server built from this commit, never an instance
 // someone left running, and two worktrees can verify at once (P2 review #5, #11).
 const freePort = () => new Promise<number>((resolve, reject) => {
@@ -55,7 +57,7 @@ for (const s of VERIFY_STEPS) {
   ran.push(caught ? { ...s, status: 'skip', durationMs: 0, output: 'Seed failure already observed' } : runStep(root, env, s));
 }
 // Sampled again after the steps: a step that rewrites a tracked file makes the run unfit as evidence (review #14).
-const dirty = dirtyBefore || git(root, ['status', '--porcelain']).length > 0;
+const dirty = dirtyBefore || treeStatus(root).trim().length > 0;
 
 const e2eJson = join(e2eDir, 'e2e.json');
 const journeys = existsSync(e2eJson) ? journeysFrom(JSON.parse(readFileSync(e2eJson, 'utf8')), dir) : [];
@@ -65,7 +67,7 @@ const tests = resultFiles.filter(existsSync).flatMap((f) => testRows(JSON.parse(
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const passed = ran.some(s => s.name === 'checks' && s.status === 'pass') ? CHECKS.map(c => c.id) : [];
 const proof = assessCorrections(parseLedger(read(LEDGER_FILE)), JSON.parse(read('qa/correction-cases.json')), tests, passed);
-writeFileSync(join(dir, 'corrections.json'), JSON.stringify(proof, null, 2));
+writeNoFollow(join(dir, 'corrections.json'), JSON.stringify(proof, null, 2));
 const problems = [...proof.problems, ...resultFiles.filter(f => !existsSync(f)).map(f => 'missing ' + f)];
 gaps.push(...caseGaps(parse(read('qa/feature-map.yaml')).journeys, journeys, p => existsSync(join(dir, p))));
 const steps = ran.map((s): Step => {
@@ -75,9 +77,11 @@ const steps = ran.map((s): Step => {
 });
 const report = buildReport({ sha, dirty, startedAt, steps, journeys });
 resultFiles.forEach((f) => rmSync(f, { force: true }));
-writeFileSync(join(dir, 'tests.json'), `${JSON.stringify(tests, null, 1)}\n`);
-writeFileSync(join(dir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
-writeFileSync(join(dir, 'report.md'), renderMarkdown(report));
-writeFileSync(join(root, 'qa', 'runs', 'latest'), `${dir}\n`);
+writeNoFollow(join(dir, 'tests.json'), `${JSON.stringify(tests, null, 1)}\n`);
+writeNoFollow(join(dir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
+writeNoFollow(join(dir, 'report.md'), renderMarkdown(report));
+// Last: binds this run's identity to the exact bytes of the artifacts above, for the report-only trust-loop bridge.
+writeReceipt(dir, { sha, dirty, startedAt });
+writeNoFollow(join(root, 'qa', 'runs', 'latest'), `${dir}\n`);
 process.stdout.write(`\n${renderMarkdown({ ...report, steps: report.steps.map((s) => ({ ...s, output: s.status === 'fail' ? s.output : '' })) })}\n${tests.length} tests recorded\nreport: ${dir}/report.md\n`);
 process.exit(exitCode(report));

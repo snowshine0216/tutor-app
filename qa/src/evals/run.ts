@@ -21,6 +21,7 @@ import { evalMarkdown, liveJobs, replayJobs } from './plan';
 import { reserveRunDir } from './run-directory';
 import { fromCaller, SYNTHETIC_REPLIES } from './paths';
 import type { Recorded } from './replies';
+import { treeStatus } from '../tree-status';
 
 const git = (...a: string[]) => spawnSync('git', a, { encoding: 'utf8' }).stdout.trim();
 const root = git('rev-parse', '--show-toplevel');
@@ -84,7 +85,7 @@ const main = async () => {
   const runs = join(root, 'qa', 'runs');
   const dir = reserveRunDir(runs, `${runDirName(at, sha)}-eval-${a.suite}-${a.set}-${a.mode}`);
   const spentCny = a.mode === 'live' ? out.spentCny : 0;
-  const file: EvalFile = { suite: a.suite, set: a.set, mode: a.mode, sha, dirty: git('status', '--porcelain') !== '', at, spentCny, metrics: rows, noise, runs: out.runs, notes: allNotes };
+  const file: EvalFile = { suite: a.suite, set: a.set, mode: a.mode, sha, dirty: treeStatus().trim() !== '', at, spentCny, metrics: rows, noise, runs: out.runs, notes: allNotes };
   writeFileSync(join(dir, 'eval.json'), `${JSON.stringify(file, null, 2)}\n`);
   if (a.mode === 'live') writeFileSync(join(dir, 'replies.json'), `${JSON.stringify(out.recorded, null, 2)}\n`);
   const md = evalMarkdown({ suite: a.suite, set: a.set, mode: a.mode, sha: sha.slice(0, 7), at, metrics: rows, spentCny, notes: allNotes });

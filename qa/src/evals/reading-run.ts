@@ -14,6 +14,7 @@ import { recording, replayProvider } from './replies';
 import { reserveRunDir } from './run-directory';
 import { readingJobs, scripted } from './reading-jobs';
 import { checkVoice, script } from './reading-checks';
+import { treeStatus } from '../tree-status';
 
 const git = (...args: string[]) => execFileSync('git', args, { encoding:'utf8' }).trim();
 const root = git('rev-parse', '--show-toplevel');
@@ -61,7 +62,7 @@ export const runReading = async (args: string[]) => {
     throw new Error('Use --from only with replay and --voice only with voice.');
   }
   const sha = git('rev-parse','HEAD');
-  const dirty = Boolean(git('status','--porcelain'));
+  const dirty = treeStatus().trim() !== '';
   const dir = reserveRunDir(join(root,'qa/runs'),runDirName(new Date().toISOString(),sha)+'-eval-reading-'+mode);
   const write = (name:string, data:unknown) => writeFileSync(join(dir,name+'.json'),JSON.stringify(data,null,2)+'\n');
   if (mode === 'scripted') {
