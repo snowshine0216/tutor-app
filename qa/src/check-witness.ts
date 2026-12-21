@@ -57,16 +57,22 @@ export const deepGaps = (required: readonly CheckClass[], demands: readonly Dema
 
 const underDirs = (file: string, dirs: readonly string[]): boolean => dirs.some((d) => file.startsWith(`${d}/`));
 
-export const witnessFileProblems = (tests: readonly TutorTestRow[], demands: readonly Demand[], obligations: readonly Obligation[]): string[] =>
+export type WitnessIssue = { cls: CheckClass; message: string };
+
+export const witnessFileProblems = (tests: readonly TutorTestRow[], demands: readonly Demand[], obligations: readonly Obligation[]): WitnessIssue[] =>
   demands.flatMap((d) => obligations
     .filter((o) => o.class === d.cls && o.capability === d.capability)
     .flatMap((o) => (o.assertions ?? []).flatMap((name) => tests
       .filter((t) => t.name === name && d.dirs.length > 0 && !underDirs(t.file, d.dirs))
-      .map((t) => `witness "${name}" for ${d.capability}/${d.cls} ran in ${t.file}, outside the capability test directories (${d.dirs.join(', ')})`))));
+      .map((t) => ({ cls: d.cls, message: `witness "${name}" for ${d.capability}/${d.cls} ran in ${t.file}, outside the capability test directories (${d.dirs.join(', ')})` })))));
 
 const COUNT_FIELD: Partial<Record<CheckClass, string>> = { property: 'cases', fuzz: 'corpus' };
 
 // The pinned runner needs a positive executed count for generated-input classes; native test rows report none, so never fabricate one.
-export const countMessages = (required: readonly CheckClass[], unprovenClasses: readonly CheckClass[]): string[] =>
-  required.filter((c) => COUNT_FIELD[c] && !unprovenClasses.includes(c))
-    .map((c) => `${c} witnesses report no executed ${COUNT_FIELD[c]} count (native test rows carry none); the pinned runner requires a positive count`);
+export const countGaps = (required: readonly CheckClass[], unprovenClasses: readonly CheckClass[]): DeepGaps => {
+  const open = required.filter((c) => COUNT_FIELD[c] && !unprovenClasses.includes(c));
+  return {
+    classes: open,
+    messages: open.map((c) => `${c} witnesses report no executed ${COUNT_FIELD[c]} count (native test rows carry none); the pinned runner requires a positive count`),
+  };
+};

@@ -136,10 +136,10 @@ npm run checks:verify -- --base <rev> --run <qa/runs/dir> [--strict]        # do
   change in the tree makes its verdict `UNPROVEN`, because a verify run tests a commit. An empty diff prints `diff: EMPTY`.
 - `checks:plan` lists changed and impacted capabilities, required classes, mapped commands and gaps. A gap is a rule the
   adapter cannot map yet, for example `fuzz` on `backend/src/brain/parse.ts`, which is intentionally unmapped.
-- `npm run verify` writes `receipt.json` into a run folder it creates without following symlinks: run id, SHA, dirty flag,
+- `npm run verify` checks every ancestor of the run folder against the real repo root, creates the folder exclusively and writes its files and `latest` without following symlinks (a symlinked `qa/runs` makes it refuse). It writes `receipt.json`: run id, SHA, dirty flag,
   start time and the sha256 of `report.json`, `tests.json`, `corrections.json` and `e2e/e2e.json`. `checks:verify` checks
   it first; a missing or mismatched receipt (for example a `tests.json` copied in from another run) is `UNPROVEN`.
-- `checks:verify` requires `report.ok`, `corrections.json`, a dirty-free run at the candidate SHA and every `VERIFY_STEPS`
+- `checks:verify` validates the parsed shape first (`report.dirty` must be the boolean false, `corrections.json` an object with numeric `rows` and a `problems` string array, receipt fields present and typed; anything else is `INCOMPLETE`). It requires `report.ok`, `corrections.json`, a dirty-free run at the candidate SHA and every `VERIFY_STEPS`
   step (`checks`, `typecheck`, `test`, `offline`, `mutate`, `build`, `e2e`) exactly once and passing, whatever classes
   the diff selects. It maps rows and journeys to `trust-loop/check-v1` envelopes and checks each named obligation: every
   cited test or journey title must appear exactly once and pass.
@@ -147,7 +147,7 @@ npm run checks:verify -- --base <rev> --run <qa/runs/dir> [--strict]        # do
   capability that demands them**, so a calculator property never covers a parser change. A capability with none cited
   stays `UNPROVEN` (`no named <class> witness for <capability>`); filenames and envelope labels never count. The adapter
   cannot name a witness test file, so a witness is bound by its full test name and must run under the capability's own
-  directory; the summary prints this as an unproven limitation. A witnessed `property` or `fuzz` class stays `UNPROVEN` too: the pinned runner needs a positive executed
+  directory; the summary prints this as an unproven limitation. A class with such a diagnostic (no count, witness outside the capability directory) is listed under unproven classes, never completed. A witnessed `property` or `fuzz` class stays `UNPROVEN` too: the pinned runner needs a positive executed
   `cases`/`corpus` count and native test rows carry none. Obligations the bridge cannot evaluate (for example
   `model.scope`) and plan gaps are `UNPROVEN` too. `model.freshness` runs through the pinned runner, reading only
   repo-relative regular files inside the repository (digest drift is `INCOMPLETE`).

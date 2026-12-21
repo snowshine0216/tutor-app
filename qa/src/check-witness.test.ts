@@ -20,7 +20,7 @@ describe('deep witnesses are judged per capability and class', () => {
 
   it('keeps a witnessed property UNPROVEN: native rows carry no executed case count the pinned runner requires', () => {
     const verdict = clean(['property'], { demands: [DEMANDS[0]!] }, validRun(), WITNESSES.slice(0, 1));
-    expect(verdict.completed).toEqual(['property']);
+    expect([verdict.launched, verdict.completed, verdict.unprovenClasses]).toEqual([['property'], [], ['property']]);
     expect(verdict.unproven).toEqual(['property witnesses report no executed cases count (native test rows carry none); the pinned runner requires a positive count']);
     expect(verdict.state).toBe('UNPROVEN');
   });
@@ -28,7 +28,7 @@ describe('deep witnesses are judged per capability and class', () => {
   it('completes property once every demanding capability cites a witness', () => {
     const both = [...WITNESSES.slice(0, 1), ob('parse.prop', 'property', 'brain.parse', [PARSER_PROPERTY])];
     const verdict = clean(['property'], { demands: withDemands(['brain.parse', 'property'], ['shared.verify', 'property']) }, validRun(), both);
-    expect([verdict.unproven.length, verdict.completed]).toEqual([1, ['property']]);
+    expect([verdict.unproven.length, verdict.completed, verdict.unprovenClasses]).toEqual([1, [], ['property']]);
     expect(verdict.unproven[0]).toMatch(/property witnesses report no executed cases count/);
   });
 
@@ -45,7 +45,7 @@ describe('deep witnesses are judged per capability and class', () => {
       candidateSha: validRun().commit, runSha: validRun().commit, dirty: false, requiredClasses: ['fuzz', 'property'],
       envelopes: [prop!, relabelled], obligations: WITNESSES.slice(0, 1), demands: [DEMANDS[0]!],
     });
-    expect(verdict.completed).toEqual(['property']);
+    expect([verdict.completed, verdict.unprovenClasses]).toEqual([[], ['fuzz', 'property']]);
     expect(verdict.unproven[0]).toBe('no named fuzz witness for (unknown capability)');
   });
 
@@ -59,6 +59,7 @@ describe('deep witnesses are judged per capability and class', () => {
     const plan: PlanView = { requiredClasses: ['property'], obligations: WITNESSES.slice(0, 1), changedCapabilities: ['shared.verify'], impactedCapabilities: [], gaps: [] };
     const verdict = validateRunEvidence(evidenceInputFor(run, run.commit, plan, { receiptProblems: [], uncommitted: [] }, [DEMANDS[0]!]));
     expect(verdict.state).toBe('INCOMPLETE');
+    expect([verdict.completed, verdict.unprovenClasses]).toEqual([[], ['property']]);
     expect(verdict.problems.join('\n')).toMatch(/witness "B15.*" for shared\.verify\/property ran in qa\/src\/unrelated\.test\.ts/);
     expect(buildCheckEnvelopes(run, ['property'], WITNESSES.slice(0, 1))[0]?.status).toBe('PASS');
   });

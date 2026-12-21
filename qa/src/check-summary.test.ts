@@ -59,7 +59,7 @@ describe('formatEvidenceSummary', () => {
   it('prints the four class lists and the witness file-binding limitation', () => {
     const text = formatEvidenceSummary(plan(['a.ts']), clean(['unit', 'property']));
     expect(text).toMatch(/diff: 1 changed path\(s\) against origin\/main/);
-    expect(text).toMatch(/launched classes: unit, property\ncompleted classes: unit, property\nfailed classes: \(none\)\nunproven classes: \(none\)/);
+    expect(text).toMatch(/launched classes: unit, property\ncompleted classes: unit\nfailed classes: \(none\)\nunproven classes: property/);
     expect(text).toMatch(/limitation \(unproven\): deep witnesses are bound by full test name and test directory only/);
   });
 });
