@@ -2,7 +2,7 @@
 // tests.json (every test with its status, so verify:done can check that a cited test ran and passed in this run).
 // The journeys write their screenshots, videos and traces into the same run folder (e2e/), and the report links them.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { parse } from 'yaml';
@@ -12,6 +12,7 @@ import { CHECKS } from './checks/index';
 import { caseGaps } from './proof-coverage';
 import { MAP_PATH } from './checks/coverage';
 import { featureIds, journeyGaps, journeysFrom } from './journeys';
+import { createRunDir } from './check-contain';
 import { writeReceipt } from './check-run-files';
 import { buildReport, exitCode, renderMarkdown, runDirName, type Step } from './report';
 import { testRows } from './runfiles';
@@ -36,9 +37,8 @@ resultFiles.forEach((f) => rmSync(f, { force: true }));
 const sha = git(root, ['rev-parse', 'HEAD']);
 const dirtyBefore = git(root, ['status', '--porcelain']).length > 0;
 const startedAt = new Date().toISOString();
-const dir = join(root, 'qa', 'runs', runDirName(startedAt, sha));
+const dir = createRunDir(join(root, 'qa', 'runs'), runDirName(startedAt, sha));
 const e2eDir = join(dir, 'e2e');
-mkdirSync(dir, { recursive: true });
 // A free port and no QA_REUSE: the journeys always drive a fresh server built from this commit, never an instance
 // someone left running, and two worktrees can verify at once (P2 review #5, #11).
 const freePort = () => new Promise<number>((resolve, reject) => {
