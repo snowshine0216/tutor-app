@@ -76,3 +76,5 @@ These routes lack a browser journey. Each entry explains which behavior still ne
 - `/api/speak/cache`: no page calls it (read-aloud cache stats and clear, for the parent at the terminal).
 - `/api/trace`: the list (GET) is not used by a page; 调用记录 清空 (DELETE) is not clicked.
 - `/api/trace/:id`, `/api/trace/image/:name`, `/api/trace/:id/replay`: 调用记录 detail, its photo, and 重放.
+- `/api/figures`: staging a bounded figure crop (T106 C server half). No page uploads a crop yet; C-iii drives crop, preview, save, 学习情况 and zoom in a browser. Route, model and fuzz tests cover validation, scope and expiry.
+- `/api/attempts/:id/figure`: the attempt-scoped original diagram (GET, private no-store) and manual reattachment (PUT). 答题记录 does not render it yet, so no journey checks the image, 配图缺失 or revocation after a soft delete in a browser (C-iii). Route and model tests cover serving, replace and revocation.

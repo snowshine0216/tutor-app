@@ -16,6 +16,7 @@ const followup = z.object({
   question: z.string().trim().min(1).max(300),
   n: z.number().int().positive().optional(),
   order: z.array(z.number().int().positive()).max(15).optional(),
+  figure: z.string().min(1).max(80).optional(), // a staged crop ref for question n (POST /api/figures), checked before any write
 }); // n: the question on screen (D69)
 
 export const readingRoutes = (app: FastifyInstance, deps: AppDeps) => {
@@ -32,22 +33,24 @@ export const readingRoutes = (app: FastifyInstance, deps: AppDeps) => {
     } catch (e) { return unavailable(reply, e); }
   });
   app.post('/api/read/review', async (req, reply) => {
-    const { id, n } = followup.pick({ id: true, n: true }).required().parse(req.body);
-    const page = conversations.get(id);
-    if (!page?.lesson.questions.some(q => q.n === n)) return reply.code(404).send({ code: 'expired' });
-    const mistake = recordTurn(deps.db, page, n, { kind: 'review' });
-    // Nothing was recorded (for example the attempt was deleted): say so, so the page can offer a retry.
-    if (!mistake) return reply.code(409).send({ saved: false, code: 'not_recorded', retryable: true });
-    return { saved: true, id, mistake };
+    try {
+      const { id, n, figure } = followup.pick({ id: true, n: true, figure: true }).required({ id: true, n: true }).parse(req.body);
+      const page = conversations.get(id);
+      if (!page?.lesson.questions.some(q => q.n === n)) return reply.code(404).send({ code: 'expired' });
+      const mistake = recordTurn(deps.db, page, n, { kind: 'review' }, new Date(), figure);
+      // Nothing was recorded (for example the attempt was deleted): say so, so the page can offer a retry.
+      if (!mistake) return reply.code(409).send({ saved: false, code: 'not_recorded', retryable: true });
+      return { saved: true, id, mistake };
+    } catch (e) { return unavailable(reply, e); }
   });
   app.post('/api/read/ask', async (req, reply) => {
     try {
-      const { id, question, n, order } = followup.parse(req.body);
+      const { id, question, n, order, figure } = followup.parse(req.body);
       const context = conversations.get(id);
       if (!context) return reply.code(404).send({ code: 'expired' });
       const assessment = assessTurn(context, question, n);
       const mistake = recordTurn(deps.db, context, questionAt(context.lesson, n).n, assessment.kind === 'verdict'
-        ? { kind: 'answer', ...assessment.verdict } : { kind: needsHelp(question) ? 'help' : 'ignore' });
+        ? { kind: 'answer', ...assessment.verdict } : { kind: needsHelp(question) ? 'help' : 'ignore' }, new Date(), figure);
       const knowledge = teachingContext(deps.db, context.lesson.subject, questionAt(context.lesson, n).sentence + question);
       const result = await askLesson(brainDeps(deps, 'grading'), context, question, knowledge, n, order, assessment);
       conversations.set(id, { ...context, turns: [...context.turns.slice(-5), { n: questionAt(context.lesson, n).n, question, ...result }] });

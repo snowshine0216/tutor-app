@@ -9,6 +9,7 @@ import { recordUsage } from '../usage/ledger';
 import { loadSettings } from '../settings/repo';
 import { makeGradeCache } from '../brain/cache';
 import { keepImage } from '../trace/images';
+import { FigureError } from '../figures/store';
 
 const gradeBody = z.object({
   image: z.string().min(1), mime: z.string().default('image/jpeg'),
@@ -25,6 +26,7 @@ const STATUS = { provider_unavailable: 503, provider_error: 502, unreadable: 502
 
 export const sendError = (reply: FastifyReply, e: unknown) => {
   if (e instanceof z.ZodError) return reply.code(400).send({ code: 'bad_request', issues: e.issues });
+  if (e instanceof FigureError) return reply.code(e.status).send({ code: e.code, message: e.message });
   if (e instanceof FriendlyError) return reply.code(STATUS[e.code]).send({ code: e.code, message: e.message });
   throw e;
 };

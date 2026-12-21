@@ -102,7 +102,13 @@ export type AttemptRow = {
   links?: Entry[]; suggestions?: Pick<Entry, 'id' | 'topic'>[];
   id: string; ts: number; day: string; source: 'homework' | 'practice'; subject: SheetSubject; skill: string;
   question: string; student: string; correct: string; right: boolean; err: string; failCount?: number;
+  figure?: FigureView; // T106 C: the original diagram of a visual question (attempt-scoped image URL)
 };
+// figure.display: text-only rows say { available: false }; a visual row has a url (GET, private no-store);
+// a known visual question saved without a crop says missing (offer manual reattachment: PUT /api/attempts/:id/figure).
+type FigureView = { available: boolean; url?: string; missing?: boolean };
+// figure.attach contract (the web half, C-ii, adds its client types): POST /api/figures stages a crop and returns a ref; a save
+// carries figure: { ref, n, part? } or { missing: true, n, part? }; a foreign ref is rejected by code and nothing is written.
 export const getAttempts = (q: Readonly<Record<string, string>>) => call<Page<AttemptRow>>(`/api/attempts${qs(q)}`);
 export const getCalls = (q: Readonly<Record<string, string>>) => call<Page<TraceRow>>(`/api/usage/calls${qs(q)}`);
 export const getFacets = () => call<{ models: string[]; purposes: string[] }>('/api/usage/facets');

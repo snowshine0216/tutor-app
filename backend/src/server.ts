@@ -13,6 +13,7 @@ import { settingsRoutes } from './routes/settings';
 import { usageRoutes } from './routes/usage';
 import { practiceRoutes } from './routes/practice';
 import { memoryRoutes } from './routes/memory';
+import { figureRoutes } from './routes/figures';
 import { traceRoutes } from './routes/trace';
 import { videoRoutes } from './routes/video';
 import { videoService } from './video/service';
@@ -47,6 +48,7 @@ export const buildServer = async (deps: AppDeps, opts: ServerOptions = {}): Prom
   usageRoutes(app, deps);
   practiceRoutes(app, deps);
   memoryRoutes(app, deps);
+  figureRoutes(app, deps);
   traceRoutes(app, deps);
   knowledgeRoutes(app, deps);
   promptRoutes(app, deps);

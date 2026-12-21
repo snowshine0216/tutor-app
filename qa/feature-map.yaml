@@ -629,3 +629,13 @@ notDriven:
       - /api/trace/image/:name
       - /api/trace/:id/replay
     reason: 调用记录 detail, its photo, and 重放.
+  - routes:
+      - /api/figures
+    reason: staging a bounded figure crop (T106 C server half). No page uploads a crop yet; C-iii drives crop,
+      preview, save, 学习情况 and zoom in a browser. Route, model and fuzz tests cover validation, scope and
+      expiry.
+  - routes:
+      - /api/attempts/:id/figure
+    reason: the attempt-scoped original diagram (GET, private no-store) and manual reattachment (PUT). 答题记录 does
+      not render it yet, so no journey checks the image, 配图缺失 or revocation after a soft delete in a browser
+      (C-iii). Route and model tests cover serving, replace and revocation.

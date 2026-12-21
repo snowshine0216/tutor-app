@@ -1,8 +1,8 @@
 // The checked worksheet inside a voice session (pure). Unsure readings and wrong answers are confirmed out loud before any verdict
 // (CLAUDE.md); every verdict comes from the calculator (shared/verify.ts), never from the voice model.
 import {
-  acceptedOf, answerKeyMatch, equationTrue, homeworkAttempts, itemStatus, needsConfirm, truthOf, verifyItem,
-  type AttemptInput, type GradedItem, type Subject,
+  acceptedOf, answerKeyMatch, equationTrue, homeworkAttempts, homeworkOccurrences, itemStatus, needsConfirm, truthOf, verifyItem,
+  type AttemptInput, type GradedItem, type ItemOccurrence, type Subject,
 } from '@tutor/shared';
 import { afterFixed, afterRight, afterWrong, askNext, READ_ENGLISH, TEACH_FIRST } from './turns';
 
@@ -125,9 +125,16 @@ const NO_EXPLANATION = { explain_zh: undefined, explain_en: undefined, hint_zh: 
 // Steps of one printed question share n when they carry a part (same rule as problemsOf).
 const stepKey = (it: GradedItem, i: number) => (it.part && it.n !== undefined ? `n${it.n}` : `#${i}`);
 
-export const sheetAttempts = (s: Sheet): AttemptInput[] => {
+const settledItems = (s: Sheet): GradedItem[] => {
   const pending = pendingIds(s);
   const blocked = new Set(s.items.flatMap((it, i) => (pending.has(i + 1) ? [stepKey(it, i)] : [])));
-  const items = s.items.filter((it, i) => !blocked.has(stepKey(it, i)));
+  return s.items.filter((it, i) => !blocked.has(stepKey(it, i)));
+};
+
+export const sheetAttempts = (s: Sheet): AttemptInput[] => {
+  const items = settledItems(s);
   return items.length ? homeworkAttempts({ ...s, items }) : [];
 };
+
+// Parallel to sheetAttempts: the printed-question occurrence of each saved attempt, for the server's figure binding.
+export const sheetOccurrences = (s: Sheet): (ItemOccurrence | undefined)[] => homeworkOccurrences({ items: settledItems(s) });

@@ -1,0 +1,60 @@
+// figure.attach / figure.display (server half): stage a bounded crop, serve an attempt's own crop, replace it.
+// A figure is only ever reached through an attempt (active, linked); staging refs are opaque and scope-checked.
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { AppDeps } from '../deps';
+import { MAX_BYTES } from '../figures/image';
+import { FigureError, linkAttempt, occurrenceOfAttempt, pruneFigures, readFigure, removeFiles, resolveBinding, stageFigure } from '../figures/store';
+import { figureView } from '../memory/history';
+import { sendError } from './grade';
+
+const MAX_BASE64 = Math.ceil(MAX_BYTES / 3) * 4;
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const stageBody = z.object({
+  scope: z.string().trim().min(1).max(80), n: z.number().int().positive().max(999), part: z.string().max(20).default(''),
+  mime: z.string().max(40), image: z.string().max(MAX_BASE64 * 2),
+}).strict();
+const replaceBody = z.object({ ref: z.string().min(1).max(80), n: z.number().int().positive().max(999), part: z.string().max(20).default('') }).strict();
+
+const decode = (image: string): Buffer => {
+  if (image.length > MAX_BASE64) throw new FigureError('figure_too_large');
+  if (!BASE64.test(image) || image.length % 4 !== 0) throw new FigureError('figure_corrupt');
+  return Buffer.from(image, 'base64');
+};
+
+export const figureRoutes = (app: FastifyInstance, { db, config }: AppDeps) => {
+  const active = db.prepare('SELECT 1 AS x FROM attempts WHERE id=? AND NOT EXISTS(SELECT 1 FROM deleted_attempts WHERE id=attempts.id)');
+
+  app.post('/api/figures', async (req, reply) => {
+    try {
+      const { image, ...occ } = stageBody.parse(req.body);
+      const staged = stageFigure(db, config.dataDir, { ...occ, bytes: decode(image) }, new Date());
+      const { id, scope, n, part, hash, mime, bytes, width, height, expiresAt } = staged;
+      return reply.code(201).send({ ref: id, scope, n, part, hash, mime, bytes, width, height, expiresAt });
+    } catch (e) { return sendError(reply, e); }
+  });
+
+  app.get<{ Params: { id: string } }>('/api/attempts/:id/figure', async (req, reply) => {
+    const found = readFigure(db, config.dataDir, req.params.id);
+    if (!found) return reply.code(404).send({ code: 'figure_not_found' });
+    return reply.type(found.mime).header('cache-control', 'private, no-store').header('x-content-type-options', 'nosniff').send(found.bytes);
+  });
+
+  app.put<{ Params: { id: string } }>('/api/attempts/:id/figure', async (req, reply) => {
+    try {
+      const b = replaceBody.parse(req.body);
+      if (!active.get(req.params.id)) return reply.code(404).send({ code: 'not_found' });
+      const occ = occurrenceOfAttempt(db, req.params.id);
+      if (!occ || occ.n !== b.n || occ.part !== b.part) throw new FigureError('figure_scope_mismatch');
+      const resolved = resolveBinding(db, occ.scope, b, new Date());
+      db.exec('BEGIN');
+      try {
+        const replaced = linkAttempt(db, req.params.id, resolved);
+        const files = replaced ? pruneFigures(db, [replaced]) : [];
+        db.exec('COMMIT');
+        removeFiles(config.dataDir, files);
+      } catch (e) { db.exec('ROLLBACK'); throw e; }
+      return { figure: figureView({ id: req.params.id, figure: { key: '', available: true, missing: false } }) };
+    } catch (e) { return sendError(reply, e); }
+  });
+};

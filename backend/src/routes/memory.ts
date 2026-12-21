@@ -9,11 +9,15 @@ import { summarize } from '../memory/summary';
 import { attemptHistory } from '../memory/history';
 import { sendError } from './grade';
 import { attemptManagementRoutes } from './attempt-management';
+import { bindingSchema, hasForeignFigureKey, linkAll, resolveAll } from '../figures/bind';
+import type { Resolved } from '../figures/store';
+import type { Db } from '../store/db';
 
 const attempt = z.object({
   knowledgeId: z.number().int().positive().optional(), source: z.enum(['homework', 'practice']), subject: z.enum(SUBJECTS), skill: z.string().max(80),
   question: z.string().max(600), student: z.string().max(200), correct: z.string().max(200), right: z.boolean(),
   err: z.string().max(20).default(''), level: z.number().int().min(0).max(10).optional(), worksheetId: z.string().max(80).optional(),
+  figure: bindingSchema.optional(),
 });
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const summaryQuery = z.object({ from: day.optional(), to: day.optional(), subject: z.enum(SUBJECTS).optional() });
@@ -24,17 +28,33 @@ const historyQuery = summaryQuery.extend({
 });
 const body = z.object({ attempts: z.array(attempt).min(1).max(50) });
 
+// A picture-like key that is not the staged-ref `figure` contract is rejected, never silently dropped (plan C).
+const foreignFigure = (raw: unknown): boolean => {
+  const list = (raw as { attempts?: unknown } | null)?.attempts;
+  return Array.isArray(list) && list.some(hasForeignFigureKey);
+};
+
+// Attempts, their figure links and topic links commit together; a bad ref was already rejected before this runs.
+const commitAttempts = (db: Db, inputs: z.infer<typeof body>['attempts'], list: ReturnType<typeof toAttempt>[], resolved: (Resolved | undefined)[]) => {
+  db.exec('BEGIN');
+  try {
+    saveAttempts(db, list);
+    linkAll(db, list.map((a) => a.id), resolved);
+    inputs.forEach(({ knowledgeId }, i) => { if (knowledgeId) setLink(db, list[i].id, knowledgeId, true); });
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+};
+
 export const memoryRoutes = (app: FastifyInstance, deps: AppDeps) => {
   attemptManagementRoutes(app, deps);
   app.post('/api/attempts', async (req, reply) => {
     try {
+      if (foreignFigure(req.body)) return reply.code(400).send({ code: 'figure_payload_rejected', message: 'Attach a figure only through a staged ref: POST /api/figures, then figure: { ref, n }.' });
       const now = new Date();
       const inputs = body.parse(req.body).attempts;
+      const resolved = resolveAll(deps.db, inputs, now);
       const list = inputs.map((a) => toAttempt(a, now, newId()));
-      saveAttempts(deps.db, list);
-      inputs.forEach(({ knowledgeId }, i) => {
-        if (knowledgeId) setLink(deps.db, list[i].id, knowledgeId, true);
-      });
+      commitAttempts(deps.db, inputs, list, resolved);
       return { saved: list.length };
     } catch (e) { return sendError(reply, e); }
   });

@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { evalExpr, normCmp, SUBJECTS, truthOf } from '@tutor/shared';
 import type { AppDeps } from '../deps';
+import { removeFiles, revokeAndPrune } from '../figures/store';
 
 const calendarDay = z.iso.date();
 const edit = z.object({
@@ -17,7 +18,7 @@ const calculatorConflict = (value: z.infer<typeof edit>) => {
   return truth !== null && (evalExpr(value.correct) !== truth || value.right !== (evalExpr(value.student) === truth));
 };
 
-export const attemptManagementRoutes = (app: FastifyInstance, { db }: AppDeps) => {
+export const attemptManagementRoutes = (app: FastifyInstance, { db, config }: AppDeps) => {
   const active = db.prepare('SELECT id,question,subject FROM attempts WHERE id=? AND NOT EXISTS(SELECT 1 FROM deleted_attempts WHERE id=attempts.id)');
   app.patch<{ Params: { id: string } }>('/api/attempts/:id', async (req, reply) => {
     const parsed = edit.safeParse(req.body);
@@ -46,7 +47,9 @@ export const attemptManagementRoutes = (app: FastifyInstance, { db }: AppDeps) =
     try {
       const remove = db.prepare('INSERT INTO deleted_attempts(id) VALUES(?)');
       targets.forEach(id => remove.run(id));
+      const files = revokeAndPrune(db, targets); // the crop is revoked with the row, orphan files go after COMMIT
       db.exec('COMMIT');
+      removeFiles(config.dataDir, files);
     } catch (error) { db.exec('ROLLBACK'); throw error; }
     return { deleted: targets.length };
   });

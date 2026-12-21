@@ -3,13 +3,13 @@
 // { error } result so the model can say something kind — a tool never crashes the conversation.
 import { mathVoice } from '../../brain/math-reading';
 import { z } from 'zod';
-import { acceptedOf, answerKeyMatch, isHelpQuestion, problemsOf, spokenDeep, SUBJECTS, type AttemptInput } from '@tutor/shared';
+import { acceptedOf, answerKeyMatch, isHelpQuestion, problemsOf, spokenDeep, SUBJECTS, type AttemptInput, type ItemOccurrence } from '@tutor/shared';
 import type { ToolCall } from '../seeduplex/events';
 import type { PracticeSet } from '../../brain/practice';
 import type { ExplainInput, PracticeSource } from '../../brain/prompts';
 import type { Subject } from '@tutor/shared';
 import type { LearnerSummary } from '../../memory/summary';
-import { confirmReading, explainNeeds, newSheet, pendingIds, sheetAttempts, sheetForVoice, sheetOpener, sheetText, withSheetExplanations, type Sheet, type SheetExplanation } from './sheet';
+import { confirmReading, explainNeeds, newSheet, pendingIds, sheetAttempts, sheetOccurrences, sheetForVoice, sheetOpener, sheetText, withSheetExplanations, type Sheet, type SheetExplanation } from './sheet';
 import { answerPractice, practiceForVoice, startPractice, type PracticeState } from './practice';
 import { summaryForVoice } from './summary';
 import { notARequest, optionSaid } from './said';
@@ -19,7 +19,7 @@ export type ToolDeps = {
   askBrowser: (callId: string, name: string) => Promise<unknown>; // check_homework: the page takes the photo and grades it
   practice: (src: PracticeSource) => Promise<PracticeSet>;
   learner: () => LearnerSummary;
-  save: (list: AttemptInput[]) => void;
+  save: (list: AttemptInput[], items?: readonly (ItemOccurrence | undefined)[]) => void; // items: the server binds staged crops by occurrence
   show: (m: object) => void; // on-screen updates for the Talk page
   explain?: (subject: Subject, items: ExplainInput[], worksheetId: string) => Promise<SheetExplanation[]>; // D28
   video?: (topic: string) => Promise<VideoTask>; // only while 视频小演示 is on (B2)
@@ -69,7 +69,7 @@ export const makeTools = (d: ToolDeps) => {
     const done = sheet;
     sheet = undefined;
     const list = done ? sheetAttempts(done) : [];
-    if (list.length) d.save(list);
+    if (done && list.length) d.save(list, sheetOccurrences(done));
   };
   const showSheet = (s: Sheet) =>
     d.show({ type: 'show', view: 'sheet', subject: s.subject, title: s.title, rightOptions: s.rightOptions, notes: s.notes ?? [], items: s.items, pending: [...pendingIds(s)] });
