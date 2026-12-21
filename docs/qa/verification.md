@@ -428,3 +428,17 @@ verify.ts survivor), parser 90.99 % (all 10 survivors on lines this release did 
 ## T103 · Shared choice validation
 
 The stricter shared index checks expose defensive branches in `choice.ts`. The label pattern guarantees a label and body after a successful match. An array with one hit has a first element, and picked indices are drawn from the options array. Empty-string label defaults, the optional body access, the single-hit fallback and the out-of-range key guards cannot be triggered by a valid match and dense options. Retain these defensive checks even when removing them survives mutation. Existing case normalization treats both operands symmetrically. The standalone seeded property controls and their hand-reduced witnesses are documented in [phase2-properties.md](phase2-properties.md).
+
+## T106 C · figure.extract validation under mutation
+
+`shared/stryker.config.json` now also mutates `shared/src/figure.ts` (the region and orientation validation used by `parse.ts` and
+`reading.ts`), with `shared/src/figure.test.ts` killing it directly. Shared **93.84 %** (figure.ts 94.23 %, 9 survivors, all equivalent
+below), parser 90.99 % (the same 10 pre-existing survivors; the new `figureField` line has none), qa unchanged.
+
+| Survivor | Reason |
+|---|---|
+| `figure.ts:17` `num`: `typeof v === 'number' \|\| …`, or the `typeof` test forced `true` | Equivalent: `Number.isFinite` is already `false` for every non-number, so the `typeof` guard only narrows the type. |
+| `figure.ts:24` `x + w <= 1 + EDGE_TOLERANCE` → `<` (and `y + h`) | Equivalent: the two differ only for a sum equal to `1.000001` to the last bit; no float input from JSON can be told apart. |
+| `figure.ts:28` `1 - y` → `1 + y` in `clampEdge` | Equivalent: validation already guarantees `h <= 1 - y + 1e-6`, so `min(h, 1 + y)` is always `h`. |
+| `figure.ts:34` `typeof orientation !== 'number'` → `false` | Equivalent: `ORIENTATIONS.includes` is `false` for any non-number, so the result is `uncertain` either way. |
+| `figure.ts:41` `typeof v !== 'object' \|\| Array.isArray(v)` → `&&` or either operand `false` | Equivalent: a string, number, boolean or array has no `kind` property equal to `text-only` or `diagram`, so it falls through to `uncertain` either way. |
