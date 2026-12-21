@@ -31,6 +31,7 @@ const brains = { qwen: brainOf('qwen'), deepseek: brainOf('deepseek') };
 const pickBrain = (c: BrainChoice) => ({ provider: brains[c.provider], effort: c.effort });
 const app = await buildServer({ config, db, brainFor: settingsBrainFor(db, pickBrain), pickBrain, voice: () => scriptedVoice() }, { serveWeb: true });
 await app.listen({ port, host: '127.0.0.1' });
-const stop = async () => { await app.close(); db.close(); process.exit(0); };
+// A browser's keep-alive connection would hold a graceful close open: drop them first so the database always closes.
+const stop = async () => { app.server.closeAllConnections(); await app.close(); db.close(); process.exit(0); };
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);

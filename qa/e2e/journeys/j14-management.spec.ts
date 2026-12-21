@@ -108,7 +108,7 @@ const zoom = async (page: Page, answer: number) => {
 
 test('J14 figure-history: same-stem questions keep their own figures through reload, restart, reattachment and deletion', async ({ page }, info) => {
   test.setTimeout(240_000);
-  const world = await startFigureWorld(Number(process.env.QA_FIGURE_PORT ?? 8789));
+  const world = await startFigureWorld(process.env.QA_FIGURE_PORT ? Number(process.env.QA_FIGURE_PORT) : undefined);
   try {
     const base = world.url;
     const errors = consoleErrors(page);
