@@ -1,6 +1,7 @@
 // I/O edge: read one verify run, validate the shape of what was parsed, and normalise it without trusting any missing field.
 import { basename } from 'node:path';
 import type { TutorJourneyRow, TutorRunInput, TutorStepRow, TutorTestRow } from './check-envelope';
+import { e2eProblems } from './check-e2e';
 import { receiptProblems, type Receipt } from './check-receipt';
 import { readArtifacts, readReceiptText } from './check-run-files';
 import { correctionsShapeProblems, receiptShapeProblems, reportShapeProblems, testsShapeProblems } from './check-schema';
@@ -39,15 +40,16 @@ export const loadRun = (runDir: string): LoadedRun => {
   const [report, tests, corr] = [tryParse('report.json', art['report.json'] ?? null), tryParse('tests.json', art['tests.json'] ?? null), tryParse('corrections.json', art['corrections.json'] ?? null)];
   if (art['report.json'] === null) throw new Error(`${runDir}/report.json is missing`);
   const receipt = tryParse('receipt.json', readReceiptText(runDir));
-  const structureProblems = [
+  const shapeProblems = [
     ...(report.problem ? [report.problem] : reportShapeProblems(report.value)),
     ...(tests.problem ? [tests.problem] : (tests.value === undefined ? [] : testsShapeProblems(tests.value))),
     ...(corr.problem ? [corr.problem] : art['corrections.json'] === null ? [] : correctionsShapeProblems(corr.value)),
     ...(receipt.problem ? [receipt.problem] : receipt.value === undefined ? [] : receiptShapeProblems(receipt.value)),
   ];
   const run = normalise(runDir, report.value, tests.value, corr.value, art['corrections.json'] !== null);
+  const structureProblems = [...shapeProblems, ...(report.problem ? [] : e2eProblems(art['e2e/e2e.json'] ?? null, run.report.journeys ?? []))];
   const id = { runId: run.runId, sha: run.report.sha, dirty: run.report.dirty, startedAt: run.report.startedAt ?? '' };
-  const receiptFor = (candidate: string): string[] => (structureProblems.length
+  const receiptFor = (candidate: string): string[] => (shapeProblems.length
     ? (receipt.value === undefined ? receiptProblems(null, id, candidate, art) : [])
     : receiptProblems((receipt.value ?? null) as Receipt | null, id, candidate, art));
   return { run, structureProblems, receiptFor };

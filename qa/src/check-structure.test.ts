@@ -74,4 +74,29 @@ describe('checks:verify validates the structure of the native artifacts', () => 
     incomplete({ report: (r) => ({ ...r, journeys: [{ title: 'J1', status: 'failed' }] }) }, /native journey "J1" is failed/);
     incomplete({ tests: JSON.stringify([GOOD_ROW, { ...GOOD_ROW, name: 'broke', status: 'failed' }]) }, /native test "broke" is failed/);
   });
+
+  describe('e2e/e2e.json is reconciled with report.journeys', () => {
+    const playwright = (...rows: [string, string][]) => ({ suites: [{ title: 'j.spec.ts', specs: rows.map(([title, status]) => ({ title, tests: [{ results: [{ status, duration: 1, attachments: [] }] }] })) }] });
+    const withJourneys = (...rows: [string, string][]) => (r: Record<string, unknown>) => ({ ...r, journeys: rows.map(([title, status]) => ({ title, status, steps: [] })) });
+    const J1 = 'J1 check';
+
+    it('is COMPLETE when every journey passed and e2e.json matches the report', () => {
+      const { repo, args } = cleanRun({ report: withJourneys([J1, 'passed']), e2e: playwright([J1, 'passed']) });
+      expect(cli('check-cli.ts', args, repo).status).toBe(0);
+    });
+
+    it('is INCOMPLETE when e2e.json marks a journey failed while report.json stays green', () => {
+      incomplete({ report: withJourneys([J1, 'passed']), e2e: playwright([J1, 'failed']) }, /INCOMPLETE[\s\S]*e2e\/e2e\.json journey "J1 check" is failed/);
+    });
+
+    it('is INCOMPLETE when titles or statuses differ from report.journeys', () => {
+      incomplete({ report: withJourneys([J1, 'passed']), e2e: playwright(['J2 other', 'passed']) }, /e2e\/e2e\.json journeys do not match report\.journeys/);
+      incomplete({ report: withJourneys([J1, 'passed']), e2e: playwright([J1, 'passed'], ['J2 extra', 'passed']) }, /e2e\/e2e\.json journeys do not match report\.journeys/);
+      incomplete({ report: withJourneys([J1, 'passed']) }, /e2e\/e2e\.json journeys do not match report\.journeys/);
+    });
+
+    it('is INCOMPLETE when e2e.json is not a Playwright report', () => {
+      incomplete({ e2e: ['not', 'a', 'report'] }, /e2e\/e2e\.json is not a Playwright report/);
+    });
+  });
 });
