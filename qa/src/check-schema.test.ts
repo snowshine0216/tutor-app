@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { reportShapeProblems, testsShapeProblems } from './check-schema';
 
 const ROW = { file: 'qa/src/x.test.ts', name: 't', status: 'passed' };
-const REPORT = { sha: 'a', dirty: false, ok: true, startedAt: 't', steps: [{ name: 'checks', status: 'pass' }] };
+const step = (status: string, name = 'x') => ({ name, status, command: 'npm run x' });
+const withSteps = (...steps: ReturnType<typeof step>[]) => ({
+  sha: 'a', dirty: false, ok: true, startedAt: 't', steps,
+  failed: steps.filter((s) => s.status === 'fail').map((s) => s.name), skipped: steps.filter((s) => s.status === 'skip').map((s) => s.name),
+});
+const REPORT = withSteps(step('pass', 'checks'));
 const withJourney = (j: Record<string, unknown>) => reportShapeProblems({ ...REPORT, journeys: [{ title: 'J1', status: 'passed', ...j }] });
 
 describe('tests.json rows', () => {
@@ -19,13 +24,13 @@ describe('tests.json rows', () => {
 
 describe('report.json rows', () => {
   it('accepts the step and journey statuses the producers emit', () => {
-    for (const status of ['pass', 'fail', 'skip']) expect(reportShapeProblems({ ...REPORT, steps: [{ name: 'x', status }] })).toEqual([]);
+    for (const status of ['pass', 'fail', 'skip']) expect(reportShapeProblems(withSteps(step(status)))).toEqual([]);
     for (const status of ['passed', 'failed', 'skipped', 'timedOut', 'interrupted', 'unknown']) expect(withJourney({ status })).toEqual([]);
   });
 
   it('rejects statuses outside each vocabulary and blank names or titles', () => {
-    expect(reportShapeProblems({ ...REPORT, steps: [{ name: 'x', status: 'garbage' }] })).toEqual(['report.steps[0].status is not one of pass, fail, skip']);
-    expect(reportShapeProblems({ ...REPORT, steps: [{ name: ' ', status: 'pass' }] })).toEqual(['report.steps[0].name is missing or not a non-empty string']);
+    expect(reportShapeProblems({ ...REPORT, steps: [step('garbage')] })).toEqual(['report.steps[0].status is not one of pass, fail, skip']);
+    expect(reportShapeProblems({ ...REPORT, steps: [step('pass', ' ')] })).toEqual(['report.steps[0].name is missing or not a non-empty string']);
     expect(withJourney({ status: 'garbage' })).toEqual(['report.journeys[0].status is not one of passed, failed, skipped, timedOut, interrupted, unknown']);
     expect(withJourney({ title: '  ' })).toEqual(['report.journeys[0].title is missing or not a non-empty string']);
   });

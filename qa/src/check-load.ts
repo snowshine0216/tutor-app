@@ -4,7 +4,7 @@ import type { TutorJourneyRow, TutorRunInput, TutorStepRow, TutorTestRow } from 
 import { e2eProblems } from './check-e2e';
 import { receiptProblems, type Receipt } from './check-receipt';
 import { readArtifacts, readReceiptText } from './check-run-files';
-import { correctionsShapeProblems, receiptShapeProblems, reportShapeProblems, testsShapeProblems } from './check-schema';
+import { correctionsCoreProblems, correctionsShapeProblems, receiptShapeProblems, reportShapeProblems, testsShapeProblems } from './check-schema';
 
 type Parsed = { value?: unknown; problem?: string };
 const tryParse = (name: string, text: string | null): Parsed => {
@@ -29,7 +29,7 @@ const normalise = (runDir: string, report: unknown, tests: unknown, corrections:
       journeys: validRows(r.journeys, ['title', 'status']) as TutorJourneyRow[],
     },
     tests: testsShapeProblems(tests).length === 0 ? (tests as TutorTestRow[]) : [],
-    corrections: hasCorrections && correctionsShapeProblems(corrections).length === 0 ? (corrections as TutorRunInput['corrections']) : undefined,
+    corrections: hasCorrections && correctionsCoreProblems(corrections).length === 0 ? (corrections as TutorRunInput['corrections']) : undefined,
   };
 };
 

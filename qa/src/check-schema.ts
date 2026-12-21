@@ -36,9 +36,24 @@ const journeyProblems = (journeys: unknown): string[] => {
 };
 
 const stepProblems = (report: Record<string, unknown>): string[] => [
-  ...(Array.isArray(report.steps) ? rowProblems('report.steps', report.steps, { name: NONEMPTY, status: STEP_STATUS }) : ['report.steps is not an array']),
+  ...(Array.isArray(report.steps) ? rowProblems('report.steps', report.steps, { name: NONEMPTY, status: STEP_STATUS, command: NONEMPTY }) : ['report.steps is not an array']),
   ...journeyProblems(report.journeys),
 ];
+
+const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
+const stepNames = (report: Record<string, unknown>, status: string): string[] =>
+  (Array.isArray(report.steps) ? report.steps : []).filter((s) => isObject(s) && s.status === status).map((s) => String((s as Record<string, unknown>).name));
+
+// buildReport lists exactly the failed (resp. skipped) step names, so any other content contradicts the steps.
+const listProblems = (report: Record<string, unknown>, field: 'failed' | 'skipped', status: string, verb: string): string[] => {
+  const list = report[field];
+  if (!isStrings(list)) return [`report.${field} is not an array of strings`];
+  const actual = stepNames(report, status);
+  return [
+    ...list.filter((n) => !actual.includes(n)).map((n) => `report.${field} lists "${n}" but that step ${verb}`),
+    ...actual.filter((n) => !list.includes(n)).map((n) => `report.${field} does not list "${n}"`),
+  ];
+};
 
 export const reportShapeProblems = (report: unknown): string[] => {
   if (!isObject(report)) return ['report.json is not an object'];
@@ -48,10 +63,20 @@ export const reportShapeProblems = (report: unknown): string[] => {
     ...(typeof report.ok === 'boolean' ? [] : ['report.ok is not a boolean']),
     ...(typeof report.startedAt === 'string' ? [] : ['report.startedAt is not a string']),
     ...stepProblems(report),
+    ...listProblems(report, 'failed', 'fail', 'did not fail'),
+    ...listProblems(report, 'skipped', 'skip', 'was not skipped'),
   ];
 };
 
-export const correctionsShapeProblems = (corrections: unknown): string[] =>
+export const correctionsShapeProblems = (corrections: unknown): string[] => [
+  ...correctionsCoreProblems(corrections),
+  ...(['groups', 'members'] as const).filter((f) => !(isObject(corrections) && isCount(corrections[f]))).map((f) => `corrections.${f} is not a nonnegative integer`),
+];
+
+const isCount = (v: unknown): boolean => Number.isSafeInteger(v) && (v as number) >= 0;
+
+// The fields the bridge itself reads: rows and problems. The producer's other counts are checked on top.
+export const correctionsCoreProblems = (corrections: unknown): string[] =>
   isObject(corrections) && Number.isSafeInteger(corrections.rows) && (corrections.rows as number) >= 0 && Array.isArray(corrections.problems) && corrections.problems.every((p) => typeof p === 'string')
     ? []
     : ['corrections.json must be an object with a nonnegative integer rows and a problems array of strings'];

@@ -112,4 +112,36 @@ describe('checks:verify validates the structure of the native artifacts', () => 
       incomplete({ e2e: ['not', 'a', 'report'] }, /e2e\/e2e\.json is not a Playwright report/);
     });
   });
+
+  describe('report.json and corrections.json fields follow the producer', () => {
+    const stepsOf = (r: Record<string, unknown>) => r.steps as Record<string, unknown>[];
+    const withStep0 = (change: Record<string, unknown>) => (r: Record<string, unknown>) => ({ ...r, steps: stepsOf(r).map((s, i) => (i === 0 ? { ...s, ...change } : s)) });
+
+    it('is INCOMPLETE when a step command is null, missing or blank', () => {
+      for (const command of [null, '', '  ', 7]) incomplete({ report: withStep0({ command }) }, /report\.steps\[0\]\.command is missing or not a non-empty string/);
+      incomplete({ report: (r) => ({ ...r, steps: stepsOf(r).map(({ command: _c, ...rest }) => rest) }) }, /report\.steps\[0\]\.command/);
+    });
+
+    it('is INCOMPLETE when report.failed or report.skipped contradicts the step statuses', () => {
+      incomplete({ report: (r) => ({ ...r, failed: ['test'] }) }, /report\.failed lists "test" but that step did not fail/);
+      incomplete({ report: (r) => ({ ...r, skipped: ['e2e'] }) }, /report\.skipped lists "e2e" but that step was not skipped/);
+      incomplete({ report: (r) => { const { failed: _f, ...rest } = r; return rest; } }, /report\.failed is not an array of strings/);
+      incomplete({ report: (r) => ({ ...r, skipped: [3] }) }, /report\.skipped is not an array of strings/);
+      incomplete({ report: withStep0({ status: 'fail' }) }, /report\.failed does not list "checks"/);
+    });
+
+    it('is INCOMPLETE when a corrections.json count is not a nonnegative safe integer', () => {
+      for (const field of ['groups', 'members', 'rows']) {
+        for (const value of ['invalid', -1, 1.5, null, 1e300]) {
+          incomplete({ corrections: JSON.stringify({ rows: 1, groups: 1, members: 1, problems: [], [field]: value }) }, field === 'rows' ? /corrections\.json must be an object/ : new RegExp(`corrections\\.${field} is not a nonnegative integer`));
+        }
+      }
+      incomplete({ corrections: JSON.stringify({ rows: 1, members: 1, problems: [] }) }, /corrections\.groups is not a nonnegative integer/);
+    });
+
+    it('is COMPLETE for a producer-shaped report with a skipped-free, failure-free run', () => {
+      const { repo, args } = cleanRun();
+      expect(cli('check-cli.ts', args, repo).status).toBe(0);
+    });
+  });
 });
