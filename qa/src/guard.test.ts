@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { classifyCommand, classifyStaged, classifyToolUse, generatorFor, manifestEntries } from './guard';
 
@@ -152,6 +155,41 @@ describe('classifyToolUse: the hook input as Claude Code sends it', () => {
     expect(classifyToolUse({ tool_name: 'Edit', tool_input: { file_path: '/repo/.env' } })).toMatchObject({ decision: 'deny', rule: 'G7' });
     expect(classifyToolUse({ tool_name: 'Write', tool_input: { file_path: '/repo/backend/.env.local' } })).toMatchObject({ decision: 'deny', rule: 'G7' });
     expect(classifyToolUse({ tool_name: 'Write', tool_input: { file_path: '/repo/.env.example' } }).decision).toBe('allow');
+  });
+  it('T107 review #10: equivalent spellings of a protected path get the same decision as the plain one', () => {
+    const decide = (p: string, cwd = '/repo') => classifyToolUse({ tool_name: 'Edit', tool_input: { file_path: p }, cwd });
+    for (const p of ['backend/data/x', 'backend/./data/x', 'backend/../backend/data/x', 'backend//data/x', '/repo/backend/./data/x', '//repo//backend/data/x'])
+      expect(decide(p), p).toMatchObject({ decision: 'deny', rule: 'G1' });
+    expect(decide('data/x', '/repo/backend')).toMatchObject({ decision: 'deny', rule: 'G1' });
+    for (const p of ['.env', './.env', 'web/../.env', './/.env', '/repo/web/../.env', 'backend/./.env.local', '.ENV', '../repo/.env'])
+      expect(decide(p), p).toMatchObject({ decision: 'deny', rule: 'G7' });
+  });
+  it('T107 review #10: a path that escapes the repo root keeps its protected decision; ordinary outside paths stay allowed', () => {
+    const decide = (p: string) => classifyToolUse({ tool_name: 'Write', tool_input: { file_path: p }, cwd: '/repo/web' });
+    expect(decide('../../../../backend/data/x')).toMatchObject({ decision: 'deny', rule: 'G1' });
+    expect(decide('../../elsewhere/.env')).toMatchObject({ decision: 'deny', rule: 'G7' });
+    expect(decide('../../elsewhere/notes.md').decision).toBe('allow');
+    expect(decide('../.env.example').decision).toBe('allow');
+  });
+  it('T107 review #10: a symlink to a protected file is classified by its target, existing or dangling', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'guard-link-'));
+    const live = join(dir, 'backend', 'data'); // a fake tree under a temp dir, never the real data dir
+    mkdirSync(live, { recursive: true });
+    writeFileSync(join(dir, '.env'), 'K=1');
+    symlinkSync(join(dir, '.env'), join(dir, 'a.txt'));
+    symlinkSync(live, join(dir, 'd'));
+    symlinkSync(join(dir, 'missing/.env'), join(dir, 'dangling.txt'));
+    const decide = (p: string) => classifyToolUse({ tool_name: 'Edit', tool_input: { file_path: join(dir, p) } });
+    expect(decide('a.txt')).toMatchObject({ rule: 'G7' });
+    expect(decide('d/x')).toMatchObject({ rule: 'G1' });
+    expect(decide('dangling.txt')).toMatchObject({ rule: 'G7' });
+  });
+  it('T107 review #10: NotebookEdit is canonicalised through notebook_path, and a file tool without a path is allowed', () => {
+    const nb = (notebook_path: string) => classifyToolUse({ tool_name: 'NotebookEdit', tool_input: { notebook_path }, cwd: '/repo' });
+    expect(nb('backend/./data/n.ipynb')).toMatchObject({ decision: 'deny', rule: 'G1' });
+    expect(nb('notes/n.ipynb').decision).toBe('allow');
+    expect(classifyToolUse({ tool_name: 'Write' }).decision).toBe('allow');
+    expect(classifyToolUse({ tool_name: 'Bash' }).decision).toBe('allow');
   });
   it('an unknown tool or empty input is allowed', () => {
     expect(classifyToolUse({}).decision).toBe('allow');

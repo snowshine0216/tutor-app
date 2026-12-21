@@ -7,7 +7,8 @@
   "mutate": [
     "qa/src/commands.ts",
     "qa/src/evidence.ts",
-    "qa/src/checks/corrections.ts"
+    "qa/src/checks/corrections.ts",
+    "qa/src/paths.ts"
   ],
   "ignorePatterns": [
     "/*",

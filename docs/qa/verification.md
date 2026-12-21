@@ -442,3 +442,15 @@ below), parser 90.99 % (the same 10 pre-existing survivors; the new `figureField
 | `figure.ts:28` `1 - y` → `1 + y` in `clampEdge` | Equivalent: validation already guarantees `h <= 1 - y + 1e-6`, so `min(h, 1 + y)` is always `h`. |
 | `figure.ts:34` `typeof orientation !== 'number'` → `false` | Equivalent: `ORIENTATIONS.includes` is `false` for any non-number, so the result is `uncertain` either way. |
 | `figure.ts:41` `typeof v !== 'object' \|\| Array.isArray(v)` → `&&` or either operand `false` | Equivalent: a string, number, boolean or array has no `kind` property equal to `text-only` or `diagram`, so it falls through to `uncertain` either way. |
+
+## T107 review #10 · canonical guard paths under mutation
+
+`qa/stryker.config.json` now also mutates `qa/src/paths.ts` (the canonical target the guard classifies), killed by `qa/src/paths.test.ts`
+and the equivalent-path cases in `qa/src/guard.test.ts` and `qa/src/hooks/pretool-paths.test.ts`: **88.89 %**, 2 survivors, both equivalent.
+`guard.ts` itself stays outside the Stryker scope (T55 scope is unchanged); the two lines this change added there are covered by the same cases
+(`notebook_path`, no path, cwd-relative, escape, symlink).
+
+| Survivor | Reason |
+|---|---|
+| `paths.ts:6` `isLink` catch block emptied | Equivalent: the empty block returns `undefined`, which is falsy exactly like `false`. |
+| `paths.ts:15` `parent === abs` forced `false` | Equivalent: `parent === abs` only at the filesystem root, which always exists, so the `realpath` in `real` succeeds before this line is reached. |
