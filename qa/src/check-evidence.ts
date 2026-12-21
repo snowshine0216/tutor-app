@@ -3,7 +3,10 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { duplicateWarnings, obligationProblems, type Obligation } from './check-obligations';
 import { formatPolicySummary, planChecks, type PolicyPlan } from './check-policy';
+
+export type { Obligation } from './check-obligations';
 
 export const CHECK_CLASSES = [
   'unit', 'static', 'integration', 'browser', 'property', 'fuzz', 'model', 'mutation', 'replay',
@@ -24,7 +27,7 @@ export type TutorRunInput = {
   tests: readonly TutorTestRow[];
   corrections?: { rows: number; problems: readonly string[] };
 };
-export type EvidenceVerdict = { ok: boolean; problems: string[]; completed: CheckClass[]; missing: CheckClass[] };
+export type EvidenceVerdict = { ok: boolean; problems: string[]; warnings: string[]; obligationsChecked: string[]; completed: CheckClass[]; missing: CheckClass[] };
 
 const toAssertion = (row: TutorTestRow): CheckAssertion => ({
   name: row.name,
@@ -80,18 +83,11 @@ export const buildCheckEnvelopes = (
   return env ? [env] : [];
 });
 
-const assertionProblems = (type: CheckClass, assertions: readonly CheckAssertion[]): string[] => {
-  if (!assertions.length) return [`${type}: empty assertions`];
-  const seen = new Set<string>();
-  const problems: string[] = [];
-  for (const a of assertions) {
-    if (seen.has(a.name)) problems.push(`${type}: duplicate assertion "${a.name}"`);
-    seen.add(a.name);
-    if (a.skipped) problems.push(`${type}: skipped assertion "${a.name}"`);
-    else if (!a.ok) problems.push(`${type}: failed assertion "${a.name}"`);
-  }
-  return problems;
-};
+const assertionProblems = (type: CheckClass, assertions: readonly CheckAssertion[]): string[] => [
+  ...(assertions.length ? [] : [`${type}: empty assertions`]),
+  ...assertions.filter((a) => a.skipped).map((a) => `${type}: skipped assertion "${a.name}"`),
+  ...assertions.filter((a) => !a.skipped && !a.ok).map((a) => `${type}: failed assertion "${a.name}"`),
+];
 
 const envelopeProblems = (env: CheckEnvelope, candidateSha: string): string[] => [
   ...(env.schema !== 'trust-loop/check-v1' ? [`invalid schema ${env.schema}`] : []),
@@ -102,32 +98,38 @@ const envelopeProblems = (env: CheckEnvelope, candidateSha: string): string[] =>
 ];
 
 const duplicateTypeProblems = (envelopes: readonly CheckEnvelope[]): string[] => {
-  const counts = new Map<string, number>();
-  for (const env of envelopes) counts.set(env.type, (counts.get(env.type) ?? 0) + 1);
-  return [...counts.entries()].filter(([, n]) => n > 1).map(([t]) => `duplicate envelope for ${t}`);
+  const types = envelopes.map((e) => e.type);
+  return [...new Set(types.filter((t, i) => types.indexOf(t) !== i))].map((t) => `duplicate envelope for ${t}`);
 };
 
-export const validateRunEvidence = (input: {
+export type EvidenceInput = {
   candidateSha: string;
   runSha: string;
   dirty: boolean;
   requiredClasses: readonly CheckClass[];
   envelopes: readonly CheckEnvelope[];
   correctionsProblems?: readonly string[];
-}): EvidenceVerdict => {
-  const byType = new Map<CheckClass, CheckEnvelope>();
-  for (const env of input.envelopes) if (env.id === env.type) byType.set(env.type, env);
-  const completed = input.requiredClasses.filter((cls) => byType.has(cls));
-  const missing = input.requiredClasses.filter((cls) => !byType.has(cls));
-  const problems = [
-    ...(input.dirty ? ['run executed on a dirty tree'] : []),
-    ...(input.runSha !== input.candidateSha ? [`stale run: expected ${input.candidateSha}, got ${input.runSha}`] : []),
-    ...duplicateTypeProblems(input.envelopes),
-    ...input.envelopes.flatMap((env) => envelopeProblems(env, input.candidateSha)),
-    ...missing.map((cls) => `missing required check class: ${cls}`),
-    ...(input.correctionsProblems ?? []),
-  ];
-  return { ok: problems.length === 0, problems, completed, missing };
+  obligations?: readonly Obligation[];
+};
+
+const runProblems = (input: EvidenceInput, missing: readonly CheckClass[]): string[] => [
+  ...(input.dirty ? ['run executed on a dirty tree'] : []),
+  ...(input.runSha !== input.candidateSha ? [`stale run: expected ${input.candidateSha}, got ${input.runSha}`] : []),
+  ...duplicateTypeProblems(input.envelopes),
+  ...input.envelopes.flatMap((env) => envelopeProblems(env, input.candidateSha)),
+  ...missing.map((cls) => `missing required check class: ${cls}`),
+  ...obligationProblems(input.obligations ?? [], input.envelopes),
+  ...(input.correctionsProblems ?? []),
+];
+
+export const validateRunEvidence = (input: EvidenceInput): EvidenceVerdict => {
+  const present = new Set(input.envelopes.filter((e) => e.id === e.type).map((e) => e.type));
+  const missing = input.requiredClasses.filter((cls) => !present.has(cls));
+  const problems = runProblems(input, missing);
+  const warnings = duplicateWarnings(input.obligations ?? [], input.envelopes);
+  const completed = input.requiredClasses.filter((cls) => present.has(cls));
+  const obligationsChecked = (input.obligations ?? []).filter((o) => o.assertions?.length).map((o) => o.id);
+  return { ok: problems.length === 0, problems, warnings, obligationsChecked, completed, missing };
 };
 
 export const formatEvidenceSummary = (plan: PolicyPlan, verdict: EvidenceVerdict): string => [
@@ -135,7 +137,9 @@ export const formatEvidenceSummary = (plan: PolicyPlan, verdict: EvidenceVerdict
   `evidence (report-only): ${verdict.ok ? 'COMPLETE' : 'INCOMPLETE'}`,
   `completed classes: ${verdict.completed.join(', ') || '(none)'}`,
   `missing classes: ${verdict.missing.join(', ') || '(none)'}`,
+  `named obligations checked: ${verdict.obligationsChecked.join(', ') || '(none)'}`,
   ...verdict.problems.map((p) => `  - ${p}`),
+  ...(verdict.warnings.length ? [`warnings (${verdict.warnings.length}, do not affect the verdict):`, ...verdict.warnings.map((w) => `  - ${w}`)] : []),
 ].join('\n');
 
 const loadRunInput = (runDir: string): TutorRunInput => {
@@ -173,6 +177,7 @@ const runCli = (): void => {
     requiredClasses: required,
     envelopes: buildCheckEnvelopes(runInput, required),
     correctionsProblems: runInput.corrections?.problems,
+    obligations: plan.obligations,
   });
   console.log(args.includes('--json') ? JSON.stringify({ plan, verdict }, null, 2) : formatEvidenceSummary(plan, verdict));
   process.exit(args.includes('--strict') && (!verdict.ok || plan.gaps.length > 0) ? 1 : 0);

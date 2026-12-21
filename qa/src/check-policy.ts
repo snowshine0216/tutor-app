@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { Obligation } from './check-obligations';
 
 export type PinManifest = {
   source: string;
@@ -26,7 +27,7 @@ export type PolicyPlan = {
   impactedCapabilities: string[];
   requiredClasses: string[];
   stages: Record<string, StageDecision>;
-  obligations: Array<{ id: string; rule: string; class?: string }>;
+  obligations: Obligation[];
   gaps: PlanGap[];
   commands: Record<string, string>;
   ledger: string | null;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCheckEnvelopes, validateRunEvidence, type CheckClass, type CheckEnvelope, type TutorRunInput } from './check-evidence';
+import { buildCheckEnvelopes, validateRunEvidence, type CheckClass, type CheckEnvelope, type TutorRunInput, type TutorTestRow, type Obligation } from './check-evidence';
 
 const SHA = '26287e628a8b9004fee9a9e349a641de2903cd45';
 const OTHER_SHA = '1111111111111111111111111111111111111111';
@@ -75,13 +75,19 @@ describe('buildCheckEnvelopes and validateRunEvidence', () => {
     expect(verdict.problems.join(' ')).toMatch(/skipped/i);
   });
 
-  it('rejects duplicate assertion names', () => {
+  it('reports an uncited duplicate test name as a warning without failing the verdict', () => {
     const base = validRun();
-    const run: TutorRunInput = { ...base, tests: [...base.tests, { ...base.tests[0]! }] };
+    const dup: TutorTestRow = {
+      file: 'qa/src/merge.test.ts',
+      name: 'judgeMerge: may the agent merge this PR without the parent? requires trusted workflow evidence even when the rollup is green or absent',
+      status: 'passed',
+    };
+    const run: TutorRunInput = { ...base, tests: [...base.tests, dup, { ...dup }] };
     const envelopes = buildCheckEnvelopes(run, ['unit']);
     const verdict = validateRunEvidence({ candidateSha: SHA, runSha: SHA, dirty: false, requiredClasses: ['unit'], envelopes });
-    expect(verdict.ok).toBe(false);
-    expect(verdict.problems.join(' ')).toMatch(/duplicate assertion/i);
+    expect(verdict.ok).toBe(true);
+    expect(verdict.problems).toEqual([]);
+    expect(verdict.warnings.join(' ')).toMatch(/duplicate assertion.*judgeMerge/i);
   });
 
   it('rejects a missing required check class', () => {
@@ -112,5 +118,60 @@ describe('buildCheckEnvelopes and validateRunEvidence', () => {
     const verdict = validateRunEvidence({ candidateSha: SHA, runSha: SHA, dirty: true, requiredClasses: ['unit'], envelopes });
     expect(verdict.ok).toBe(false);
     expect(verdict.problems.join(' ')).toMatch(/dirty/i);
+  });
+
+  describe('named obligation assertions', () => {
+    const INVALID = ['parseGrade rejects a reply whose items is not a list', 'extractJson throws on truncated JSON'];
+    const obligations: Obligation[] = [
+      { id: 'brain.parse.invalid', rule: 'boundary.validity', class: 'unit', capability: 'brain.parse', assertions: INVALID },
+      { id: 'voice.recovery.browser', rule: 'behavior.proof', class: 'browser', assertions: ['J18 talk stall: recovers cleanly'] },
+    ];
+    const cited = (status = 'passed'): TutorTestRow[] =>
+      INVALID.map((name) => ({ file: 'backend/src/brain/parse.test.ts', name, status }));
+    const withTests = (extra: TutorTestRow[]): TutorRunInput => ({ ...validRun(), tests: [...validRun().tests, ...extra] });
+    const verdictFor = (run: TutorRunInput) => {
+      const required: CheckClass[] = ['unit', 'browser'];
+      return validateRunEvidence({
+        candidateSha: SHA, runSha: SHA, dirty: false, requiredClasses: required,
+        envelopes: buildCheckEnvelopes(run, required), obligations,
+      });
+    };
+
+    it('passes when every cited assertion ran once and passed', () => {
+      const verdict = verdictFor(withTests(cited()));
+      expect(verdict.problems).toEqual([]);
+      expect(verdict.ok).toBe(true);
+      expect(verdict.obligationsChecked).toEqual(['brain.parse.invalid', 'voice.recovery.browser']);
+    });
+
+    it('rejects a run where one cited assertion never ran, naming the obligation', () => {
+      const verdict = verdictFor(withTests(cited().slice(0, 1)));
+      expect(verdict.ok).toBe(false);
+      expect(verdict.problems.join('\n')).toMatch(/brain\.parse\.invalid.*missing.*extractJson throws on truncated JSON/);
+    });
+
+    it('rejects a skipped cited assertion', () => {
+      const verdict = verdictFor(withTests(cited('skipped')));
+      expect(verdict.problems.join('\n')).toMatch(/brain\.parse\.invalid.*skipped/);
+    });
+
+    it('rejects a failed cited assertion', () => {
+      const verdict = verdictFor(withTests(cited('failed')));
+      expect(verdict.problems.join('\n')).toMatch(/brain\.parse\.invalid.*failed/);
+    });
+
+    it('rejects a cited name that appears twice as ambiguous', () => {
+      const verdict = verdictFor(withTests([...cited(), cited()[0]!]));
+      expect(verdict.ok).toBe(false);
+      expect(verdict.problems.join('\n')).toMatch(/brain\.parse\.invalid.*ambiguous duplicate.*parseGrade rejects/);
+    });
+
+    it('satisfies a browser obligation only with a passed journey title', () => {
+      const run = withTests(cited());
+      const noJourney = { ...run, report: { ...run.report, journeys: [{ title: 'J1 other', status: 'passed' }] } };
+      expect(verdictFor(noJourney).problems.join('\n')).toMatch(/voice\.recovery\.browser.*missing/);
+      const failed = { ...run, report: { ...run.report, journeys: [{ title: 'J18 talk stall: recovers cleanly', status: 'failed' }] } };
+      expect(verdictFor(failed).problems.join('\n')).toMatch(/voice\.recovery\.browser.*failed/);
+    });
   });
 });
