@@ -22,9 +22,9 @@ const cacheFile = (d: Deps, session: string) => join(d.cacheDir, `${digest(d.roo
 const loadCache = (f: string): Set<string> => new Set(existsSync(f) ? (JSON.parse(readFileSync(f, 'utf8')) as string[]) : []);
 const saveCache = (f: string, d: Deps, keys: Set<string>) => { mkdirSync(d.cacheDir, { recursive: true }); writeFileSync(f, JSON.stringify([...keys])); };
 
-const inputsFor = (use: WriteUse, targets: string[], d: Deps): Inputs => ({
+const inputsFor = (use: WriteUse, targets: string[], d: Deps, world: World): Inputs => ({
   session: use.session_id ?? '',
-  contentDigest: Object.fromEntries(targets.map((t) => [t, digest(read(join(d.root, t)))])),
+  briefDigest: Object.fromEntries(targets.map((t) => [t, digest(message(d.resolve({ targets: [t] }, world), [t]))])),
   policy: digest(read(join(d.root, 'qa/src/context/declarations.ts'))),
 });
 
@@ -34,12 +34,13 @@ export const contextOutcome = (use: WriteUse, env: Record<string, string | undef
   try {
     const targets = targetsOf(use, d.root);
     if (!targets.length) return {};
-    const i = inputsFor(use, targets, d);
+    const world = d.load();
+    const i = inputsFor(use, targets, d, world);
     const file = cacheFile(d, i.session);
     const delivered = loadCache(file);
     const todo = pending(targets, delivered, i);
     if (!todo.length) return {};
-    const reason = message(d.resolve({ targets: todo }, d.load()), todo);
+    const reason = message(d.resolve({ targets: todo }, world), todo);
     saveCache(file, d, new Set([...delivered, ...todo.map((t) => keyOf(i, t))]));
     return { reason };
   } catch (e) {

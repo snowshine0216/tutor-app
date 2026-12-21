@@ -38,16 +38,40 @@ describe('CTX2 pre-write context delivery', () => {
     expect(handleEvent(ev('Write', f), {}, d).stdout).toBe('');
   });
 
-  it('re-delivers when the target content changes', () => {
+  const tmpRoot = () => {
     const root = mkdtempSync(join(tmpdir(), 'ctx2-root-'));
-    mkdirSync(join(root, 'web'), { recursive: true });
+    mkdirSync(join(root, 'web/src/reading'), { recursive: true });
+    mkdirSync(join(root, 'qa/src/context'), { recursive: true });
+    return root;
+  };
+  const editIn = (root: string) => JSON.stringify({ tool_name: 'Edit', session_id: 'S', tool_input: { file_path: join(root, READ) } });
+
+  it('does not re-deliver when only the target content changes (consecutive edits, same brief)', () => {
+    const root = tmpRoot();
     const d = mk({ root });
-    const e = JSON.stringify({ tool_name: 'Edit', session_id: 'S', tool_input: { file_path: join(root, 'web/a.ts') } });
-    writeFileSync(join(root, 'web/a.ts'), 'one');
-    expect(handleEvent(e, {}, d).stdout).not.toBe('');
-    expect(handleEvent(e, {}, d).stdout).toBe('');
-    writeFileSync(join(root, 'web/a.ts'), 'two');
-    expect(handleEvent(e, {}, d).stdout).not.toBe('');
+    writeFileSync(join(root, READ), 'one');
+    expect(handleEvent(editIn(root), {}, d).stdout).toContain('reading.next.listen');
+    writeFileSync(join(root, READ), 'two');
+    expect(handleEvent(editIn(root), {}, d).stdout).toBe('');
+    writeFileSync(join(root, READ), 'three');
+    expect(handleEvent(editIn(root), {}, d).stdout).toBe('');
+  });
+
+  it('re-delivers when the declarations change', () => {
+    const root = tmpRoot();
+    const d = mk({ root });
+    writeFileSync(join(root, 'qa/src/context/declarations.ts'), 'v1');
+    expect(handleEvent(editIn(root), {}, d).stdout).not.toBe('');
+    expect(handleEvent(editIn(root), {}, d).stdout).toBe('');
+    writeFileSync(join(root, 'qa/src/context/declarations.ts'), 'v2');
+    expect(handleEvent(editIn(root), {}, d).stdout).not.toBe('');
+  });
+
+  it('re-delivers when the brief for the target changes', () => {
+    const d = mk();
+    expect(handleEvent(ev('Edit', READ), {}, d).stdout).not.toBe('');
+    const changed = { ...world, corrections: [...world.corrections, { id: 'R9999', line: `| R9999 | ${READ} |` }] };
+    expect(handleEvent(ev('Edit', READ), {}, { ...d, load: () => changed }).stdout).toContain('R9999');
   });
 
   it('delivers per target: a new target in the same session is delivered, the old one stays quiet', () => {

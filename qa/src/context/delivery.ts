@@ -18,8 +18,9 @@ export const targetsOf = (use: WriteUse, root: string): string[] => {
   return rel.startsWith('..') || rel === '' ? [] : [rel];
 };
 
-export type Inputs = { session: string; contentDigest: Readonly<Record<string, string>>; policy: string };
-export const keyOf = (i: Inputs, path: string): string => [i.session || 'nosession', path, i.contentDigest[path] ?? 'absent', i.policy].join('|');
+// briefDigest: digest of the rendered brief for that target (what the agent was told), never of the target's own content.
+export type Inputs = { session: string; briefDigest: Readonly<Record<string, string>>; policy: string };
+export const keyOf = (i: Inputs, path: string): string => [i.session || 'nosession', path, i.briefDigest[path] ?? 'none', i.policy].join('|');
 
 export const pending = (targets: readonly string[], delivered: ReadonlySet<string>, i: Inputs): string[] =>
   targets.filter((t) => !delivered.has(keyOf(i, t)));
