@@ -81,7 +81,7 @@ const hasWitnesses = (i: EvidenceInput): boolean =>
   i.requiredClasses.some((cls) => isDeep(cls) && witnessNames(i.obligations ?? [], cls).length > 0);
 
 const isBlocked = (i: EvidenceInput): boolean =>
-  runBlockers(i).length > 0 || i.receiptProblems.length > 0 || i.uncommitted.length > 0;
+  runBlockers(i).length > 0 || i.receiptProblems.length > 0 || i.uncommitted.length > 0 || (i.structureProblems?.length ?? 0) > 0;
 
 type Lists = { missing: CheckClass[]; launched: CheckClass[]; failed: CheckClass[]; completed: CheckClass[]; unprovenClasses: CheckClass[]; reasons: string[] };
 

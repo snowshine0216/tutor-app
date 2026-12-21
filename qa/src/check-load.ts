@@ -1,9 +1,9 @@
 // I/O edge: read one verify run, validate the shape of what was parsed, and normalise it without trusting any missing field.
 import { basename } from 'node:path';
-import type { TutorRunInput, TutorStepRow, TutorTestRow } from './check-envelope';
+import type { TutorJourneyRow, TutorRunInput, TutorStepRow, TutorTestRow } from './check-envelope';
 import { receiptProblems, type Receipt } from './check-receipt';
 import { readArtifacts, readReceiptText } from './check-run-files';
-import { correctionsShapeProblems, receiptShapeProblems, reportShapeProblems } from './check-schema';
+import { correctionsShapeProblems, receiptShapeProblems, reportShapeProblems, testsShapeProblems } from './check-schema';
 
 type Parsed = { value?: unknown; problem?: string };
 const tryParse = (name: string, text: string | null): Parsed => {
@@ -13,6 +13,10 @@ const tryParse = (name: string, text: string | null): Parsed => {
 
 const asRecord = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
 
+// Only rows with the required string fields survive, so no envelope is ever built from a malformed row.
+const validRows = (rows: unknown, fields: string[]): unknown[] =>
+  (Array.isArray(rows) ? rows.filter((row) => fields.every((f) => typeof asRecord(row)[f] === 'string')) : []);
+
 const normalise = (runDir: string, report: unknown, tests: unknown, corrections: unknown, hasCorrections: boolean): TutorRunInput => {
   const r = asRecord(report);
   const sha = typeof r.sha === 'string' ? r.sha : '';
@@ -20,10 +24,10 @@ const normalise = (runDir: string, report: unknown, tests: unknown, corrections:
     task: 'local', runId: basename(runDir), commit: sha,
     report: {
       sha, dirty: r.dirty !== false, ok: r.ok === true, startedAt: typeof r.startedAt === 'string' ? r.startedAt : undefined,
-      steps: Array.isArray(r.steps) ? (r.steps.filter((s) => reportShapeProblems({ ...r, steps: [s] }).length === 0) as TutorStepRow[]) : [],
-      journeys: Array.isArray(r.journeys) ? r.journeys : [],
+      steps: validRows(r.steps, ['name', 'status']) as TutorStepRow[],
+      journeys: validRows(r.journeys, ['title', 'status']) as TutorJourneyRow[],
     },
-    tests: Array.isArray(tests) ? (tests as TutorTestRow[]) : [],
+    tests: testsShapeProblems(tests).length === 0 ? (tests as TutorTestRow[]) : [],
     corrections: hasCorrections && correctionsShapeProblems(corrections).length === 0 ? (corrections as TutorRunInput['corrections']) : undefined,
   };
 };
@@ -37,7 +41,7 @@ export const loadRun = (runDir: string): LoadedRun => {
   const receipt = tryParse('receipt.json', readReceiptText(runDir));
   const structureProblems = [
     ...(report.problem ? [report.problem] : reportShapeProblems(report.value)),
-    ...(tests.problem ? [tests.problem] : []),
+    ...(tests.problem ? [tests.problem] : (tests.value === undefined ? [] : testsShapeProblems(tests.value))),
     ...(corr.problem ? [corr.problem] : art['corrections.json'] === null ? [] : correctionsShapeProblems(corr.value)),
     ...(receipt.problem ? [receipt.problem] : receipt.value === undefined ? [] : receiptShapeProblems(receipt.value)),
   ];

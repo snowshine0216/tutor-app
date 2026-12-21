@@ -1,0 +1,26 @@
+// Real-CLI fixtures: a disposable repository with a committed change and a clean verify run bound to HEAD by a receipt.
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fullSteps } from './check-fixture';
+import { commitEdit, git, initFixtureRepo, makeTempDir, REPO_ROOT } from './check-repo-fixture';
+import { writeReceipt } from './check-run-files';
+
+export const cli = (file: string, args: string[], cwd = REPO_ROOT) =>
+  spawnSync(join(REPO_ROOT, 'node_modules', '.bin', 'tsx'), [join(REPO_ROOT, 'qa', 'src', file), ...args], { cwd, encoding: 'utf8' });
+
+export type Overrides = { report?: (r: Record<string, unknown>) => Record<string, unknown>; corrections?: string; tests?: string };
+export const cleanRun = (over: Overrides = {}) => {
+  const fx = initFixtureRepo(['qa/example.ts']);
+  commitEdit(fx.repo, fx.env, 'qa/example.ts');
+  const sha = git(fx.repo, fx.env, ['rev-parse', 'HEAD']).trim();
+  const dir = join(makeTempDir('tutor-run-'), 'r1');
+  mkdirSync(dir);
+  const report = { sha, dirty: false, ok: true, startedAt: 't', steps: fullSteps() };
+  writeFileSync(join(dir, 'report.json'), JSON.stringify((over.report ?? ((r) => r))(report)));
+  writeFileSync(join(dir, 'tests.json'), over.tests ?? JSON.stringify([{ file: 'qa/src/x.test.ts', name: 't', status: 'passed' }]));
+  writeFileSync(join(dir, 'corrections.json'), over.corrections ?? JSON.stringify({ rows: 1, problems: [] }));
+  writeReceipt(dir, { sha, dirty: (report as Record<string, unknown>).dirty as boolean, startedAt: 't' });
+  return { ...fx, dir, args: ['--base', fx.base, '--run', dir, '--strict'] };
+};
+
