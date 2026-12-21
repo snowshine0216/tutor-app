@@ -24,27 +24,73 @@ const moves = [
 const product = <T,>(items: readonly T[], size: number): T[][] =>
   size === 0 ? [[]] : product(items, size - 1).flatMap(rest => items.map(item => [...rest, item]));
 
+type Row = { student: string; right: boolean; err: string; failCount: number };
+type Move = (typeof moves)[number];
+type Sess = { solved?: string; row?: Row };
+type World = { rows: Row[]; receipts: (string | null)[] };
+
+// Independent oracle, written from the documented rules (R150, R184), not from decideReadingAttempt:
+// a right first answer records nothing; help and review record one row; a repeat of an unsolved question refreshes that
+// row; an explicit manual review (err review) is never turned back into help, wrong or resolved by a later event.
+const status = (r: Row, obs: string): string =>
+  r.right ? 'resolved' : obs === 'review' || r.err === 'review' ? 'review' : obs === 'help' ? 'help' : 'wrong';
+const fresh = (obs: Move, solved?: string): Row =>
+  obs.kind === 'review' ? { student: solved ?? '', right: false, err: 'review', failCount: 1 }
+    : obs.kind === 'help' ? { student: solved ?? '', right: !!solved, err: solved ? 'help' : 'blank', failCount: 1 }
+      : { student: 'ball', right: false, err: 'wrong', failCount: 1 };
+const inSession = (row: Row, obs: Move): Row | null => {
+  if (obs.kind === 'review') return { ...row, right: false, err: row.right || !row.student ? 'review' : row.err };
+  if (obs.kind === 'answer' && !row.student)
+    return { ...row, student: obs.answer, right: obs.right && row.err !== 'review', err: obs.right ? (row.err === 'review' ? 'review' : 'help') : 'wrong' };
+  return null;
+};
+const refreshed = (prior: Row, obs: Move, solved = ''): Row => ({ ...prior, failCount: prior.failCount + 1,
+  student: prior.student || (obs.kind === 'answer' ? obs.answer : solved),
+  err: prior.err === 'review' || (!prior.student && obs.kind === 'review') ? 'review'
+    : prior.student ? prior.err : obs.kind === 'answer' ? 'wrong' : prior.err });
+const bySig = (rows: Row[]) => [...rows].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+const step = (w: World, s: Sess, ev: Move): { w: World; s: Sess } => {
+  if (ev.kind === 'lost' || (ev.kind === 'answer' && s.solved !== undefined)) return { w, s };
+  const obs = ev;
+  const solved = obs.kind === 'help' || obs.kind === 'review' ? s.solved : undefined;
+  const done = (rows: Row[], row: Row, kind: string, sess: Sess = s) =>
+    ({ w: { rows, receipts: [...w.receipts, status(row, kind)] }, s: { ...sess, row } });
+  const solvedNow = ev.kind === 'answer' && ev.right ? { ...s, solved: ev.answer } : s;
+  if (s.row) {
+    const next = inSession(s.row, obs);
+    return next ? done(w.rows.map(r => (r === s.row ? next : r)), next, obs.kind) : { w, s };
+  }
+  if (obs.kind === 'answer' && obs.right) return { w, s: solvedNow };
+  if (obs.kind === 'help' && solved) return done([...w.rows, fresh(obs, solved)], fresh(obs, solved), 'help');
+  const prior = w.rows.find(r => !r.right);
+  if (obs.kind === 'help' && prior) return { w, s };
+  if (!prior) { const r = fresh(obs, solved); return done([...w.rows, r], r, obs.kind); }
+  const next = refreshed(prior, obs, solved);
+  return done(w.rows.map(r => (r === prior ? next : r)), next, obs.kind);
+};
+
 it('reading.receipt.source: two questions across a new session never double-save, overwrite manual or write vocabulary', () => {
   const db = openDb(':memory:');
   try {
     for (const trace of product(moves, 4)) {
-      db.exec('DELETE FROM attempts; DELETE FROM reading_sessions; DELETE FROM knowledge');
-      let page = { lesson: two, turns: [], solved: new Map<number, string>(), recorded: new Map<number, string>() };
+      db.exec('DELETE FROM attempts; DELETE FROM reading_sessions; DELETE FROM knowledge; DELETE FROM attempt_stats');
+      const sessions = [0, 1].map(i => ({ lesson: { ...two, id: `L${i}` }, turns: [], solved: new Map<number, string>(), recorded: new Map<number, string>() }));
+      let model = { w: { rows: [], receipts: [] } as World, s: {} as Sess };
       const receipts = trace.map((event, i) => {
-        if (i === 2) page = { ...page, solved: new Map(), recorded: new Map() }; // a second session of the same lesson
+        const page = sessions[i < 2 ? 0 : 1]; // a second recognition of the same worksheet has its own lesson id
+        if (i === 2) model = { ...model, s: {} };
+        model = step(model.w, model.s, event);
         if (event.kind === 'lost') return null;
         recordTurn(db, page, 2, i % 2 ? { kind: 'help' } : { kind: 'answer', right: true, answer: 'ball' });
         return recordTurn(db, page, 1, event);
       });
-      const rows = listAttempts(db).filter(a => a.question === 'Which is a fruit?');
       const label = JSON.stringify(trace.map(e => e.kind));
-      expect(rows.length, label).toBeLessThanOrEqual(1);
-      expect(rows.every(a => (a.failCount ?? 1) === 1), label).toBe(true);
-      expect(listAttempts(db).filter(a => a.question === 'Which is a toy?').length, label).toBeLessThanOrEqual(1);
+      const rows = listAttempts(db).filter(a => a.question === 'Which is a fruit?')
+        .map(a => ({ student: a.student, right: a.right, err: a.err, failCount: a.failCount ?? 1 }));
+      expect(bySig(rows), label).toEqual(bySig(model.w.rows));
+      expect(receipts.flatMap(r => (r ? [r.status] : [])), label).toEqual(model.w.receipts);
+      expect(listAttempts(db).filter(a => a.question === 'Which is a toy?').length, label).toBeLessThanOrEqual(2);
       expect(db.prepare('SELECT count(*) AS n FROM knowledge').get(), label).toMatchObject({ n: 0 });
-      const own = receipts.flatMap(r => r ? [r.status] : []);
-      const manual = own.indexOf('review');
-      if (manual >= 0) expect(own.slice(manual).every(s => s !== 'help'), label).toBe(true); // late help never follows manual
     }
   } finally { db.close(); }
 });

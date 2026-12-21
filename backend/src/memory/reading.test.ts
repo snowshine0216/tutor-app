@@ -197,3 +197,17 @@ it('G4 help followed by success cannot refresh an earlier miss', () => {
     expect(listAttempts(db)[0].failCount).toBe(2);
   } finally { db.close(); }
 });
+
+it('T107 review #2: a manual review in a second lesson survives a refresh and a later correct answer, in storage and receipt', () => {
+  const db = openDb(':memory:');
+  const page = (id: string) => ({ lesson: { ...lesson, id }, turns: [], solved: new Map<number, string>(), recorded: new Map<number, string>() });
+  const a = page('lesson-a');
+  const b = page('lesson-b');
+  expect(recordTurn(db, a, 1, { kind: 'help' })?.status).toBe('help');
+  expect(recordTurn(db, b, 1, { kind: 'review' })?.status).toBe('review');
+  expect(listAttempts(db)).toMatchObject([{ err: 'review', right: false, failCount: 2 }]);
+  const answered = recordTurn(db, b, 1, { kind: 'answer', right: true, answer: 'cousin' });
+  expect(answered?.status).toBe('review');
+  expect(listAttempts(db)).toMatchObject([{ err: 'review', right: false, student: 'cousin' }]);
+  expect(listAttempts(db)).toHaveLength(1);
+});
