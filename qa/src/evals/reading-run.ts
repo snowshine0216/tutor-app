@@ -74,8 +74,9 @@ export const runReading = async (args: string[]) => {
   let spentCny = 0;
   const failures: Record<string,string[]> = {};
   let evidence: unknown;
+  let figure: Record<string,string[]> | undefined;
   try {
-    if (mode !== 'voice') Object.assign(failures, await figureJobs()); // scripted figure.extract controls: no model, no spend
+    if (mode !== 'voice') figure = await figureJobs(); // scripted figure.extract controls: no model, no spend
     if (mode === 'voice') {
       const sessions = z.object({reading:capture,talk:capture}).parse(read(v.voice!));
       failures.voiceReading = checkVoice(sessions.reading);
@@ -98,8 +99,8 @@ export const runReading = async (args: string[]) => {
   } catch (e) {
     failures.execution = [(e as Error).message];
   }
-  const passed = Object.values(failures).every(xs => xs.length === 0);
-  const report = {suite:'reading',mode,voice:mode === 'voice' ? 'provided transcripts' : 'unverified',sha,dirty,spentCny,passed,failures,evidence};
+  const passed = [failures,...(figure ? [figure] : [])].every(g => Object.values(g).every(xs => xs.length === 0));
+  const report = {suite:'reading',mode,voice:mode === 'voice' ? 'provided transcripts' : 'unverified',sha,dirty,spentCny,passed,failures,...(figure ? {figure} : {}),evidence};
   write('eval',report);
   console.log({mode,passed,failures,spentCny,dir});
   if (!passed) process.exitCode = 1;
