@@ -95,6 +95,19 @@ describe('checks:verify validates the structure of the native artifacts', () => 
       incomplete({ report: withJourneys([J1, 'passed']) }, /e2e\/e2e\.json journeys do not match report\.journeys/);
     });
 
+    it('is INCOMPLETE when one project of a spec failed behind a passing project', () => {
+      const test = (projectName: string, status: string, results = [{ status }]) => ({ projectName, expectedStatus: 'passed', status: status === 'passed' ? 'expected' : 'unexpected', results });
+      const spec = (...tests: object[]) => ({ suites: [{ title: 'j.spec.ts', specs: [{ title: J1, tests }] }] });
+      const green = withJourneys([J1, 'passed']);
+      const both = spec(test('desktop', 'passed'), test('mobile', 'passed'));
+      const ok = cleanRun({ report: green, e2e: both });
+      expect(cli('check-cli.ts', ok.args, ok.repo).status).toBe(0);
+      incomplete({ report: green, e2e: spec(test('desktop', 'failed'), test('mobile', 'passed')) }, /INCOMPLETE[\s\S]*e2e\/e2e\.json journey "J1 check" project "desktop" is failed/);
+      incomplete({ report: green, e2e: spec(test('desktop', 'passed'), test('mobile', 'timedOut')) }, /project "mobile" is timedOut/);
+      incomplete({ report: green, e2e: spec(test('desktop', 'passed', [{ status: 'passed' }, { status: 'failed' }]), test('mobile', 'passed')) }, /project "desktop" is failed/);
+      incomplete({ report: green, e2e: { suites: [{ title: 'a', suites: [{ title: 'b', specs: [{ title: J1, tests: [test('mobile', 'failed'), test('desktop', 'passed')] }] }] }] } }, /project "mobile" is failed/);
+    });
+
     it('is INCOMPLETE when e2e.json is not a Playwright report', () => {
       incomplete({ e2e: ['not', 'a', 'report'] }, /e2e\/e2e\.json is not a Playwright report/);
     });
