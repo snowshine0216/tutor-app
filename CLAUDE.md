@@ -33,7 +33,7 @@ qa/            harness: checks, evals, e2e journeys, fixtures, feature-map.yaml;
 `npm run dev` (:8787 + :5173) · `npm test` · `npm run typecheck` · `npm run verify` · `npm run feature-map` ·
 `npm run eval -- grading|practice` (free replay) · `npm run mutate` · `ALLOW_SPEND=1 …` only with the parent's budget.
 
-For focused iteration use `npm run check:fast`. Full verification checks the [correction case registry](qa/correction-cases.json) and offline evidence. Keep exact case membership current with each correction. [Verification and publication](docs/qa/trust-loop.md) describes the independent grade, proposed hosted policy and worktree hooks. Report unproven stages separately.
+For focused iteration use `npm run check:fast`. Full verification checks the [correction case registry](qa/correction-cases.json) and offline evidence. Keep exact case membership current with each correction. [Verification and publication](docs/qa/trust-loop.md) describes the independent grade, proposed hosted policy and worktree hooks. Report unproven stages separately. The shared trust-loop `run`/`verify` gate (and `npm run checks:plan` / `checks:verify`) is report-only for Tutor until `fuzz` has a native command in `.trust-loop/adapter.json`; its FAIL/UNPROVEN result is reported separately and does not block closure, while `npm run verify`, `verify:done` and `merge:safe` remain the blocking gates.
 
 ## Which check when (before every commit)
 | The change touches | Do this in the same commit |

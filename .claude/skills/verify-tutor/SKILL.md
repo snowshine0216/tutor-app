@@ -123,7 +123,7 @@ Proof standards:
 
 ## Trust-loop comparison (report-only)
 
-A second, read-only opinion on what a change should have proven. It never gates anything: `npm run verify`,
+A second, read-only opinion on what a change should have proven. It never gates anything (see the report-only rule in [CLAUDE.md](../../../CLAUDE.md), which holds until `fuzz` is mapped in `.trust-loop/adapter.json`): `npm run verify`,
 `verify:done` and `merge:safe` stay in force, and it runs without `~/.agents` (pinned runner in `qa/vendor/trust-loop/`).
 
 ```sh
