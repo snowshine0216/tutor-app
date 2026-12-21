@@ -39,7 +39,7 @@ export const recordTurn = (db: Db, page: Conversation, n: number, event: Reading
   return receipt;
 };
 
-export type FigureArg = string | { missing: true }; // a staged ref, or the explicit marker for a known visual question with no figure
+type FigureArg = string | { missing: true }; // a staged ref, or the explicit marker for a known visual question with no figure
 // Without a ref the newest live staged crop is used; a question the photo call knew to be visual but has none is recorded as missing.
 const figureFor = (db: Db, q: KeyedQuestion, lessonId: string, now: Date, arg?: FigureArg): Resolved | undefined => {
   const occ = { scope: lessonId, n: q.n, part: '' };

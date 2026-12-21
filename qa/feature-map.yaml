@@ -457,25 +457,42 @@ journeys:
     acIds: []
   - id: J14
     title: Answer management
-    result: edits, cancels and confirms a single deletion and removes a selected page on mobile.
+    result: edits, cancels and confirms a single deletion and removes a selected page on mobile, and keeps each
+      same-stem question's own original figure (crop preview, 调整配图, 配图缺失 reattachment, zoom, restart, delete)
+      in 答题记录.
     subFeatures:
       - j14-edit
       - j14-single
       - j14-bulk
+      - j14-figure-history
     routes:
       - /parent/dashboard
+      - /check
+      - /api/grade
       - /api/attempts
       - /api/summary
       - /api/attempts/:id
       - /api/attempts/delete
+      - /api/figures
+      - /api/attempts/:id/figure
     guide: .claude/skills/verify-tutor/features/j14-management.md
     spec: qa/e2e/journeys/j14-management.spec.ts
     cases:
       - J14 parent edits answers and removes individual or selected records
+      - "J14 figure-history: same-stem questions keep their own figures through reload, restart, reattachment
+        and deletion"
     steps:
       - 1 edit-and-refresh-statistics
       - 2 cancel-single-delete
       - 3 phone-multiple-delete
+      - 1 sheet-a-crop-preview
+      - 2 sheet-b-adjust
+      - 3 rotated-clipped-and-text-only
+      - 4 history-zoom-1280
+      - 4 history-zoom-390
+      - 5 restart-backend
+      - 6 reattach-missing-and-clear-traces
+      - 7 delete-one-keeps-the-others
     acIds: []
   - id: J15
     title: Help questions
@@ -629,17 +646,3 @@ notDriven:
       - /api/trace/image/:name
       - /api/trace/:id/replay
     reason: 调用记录 detail, its photo, and 重放.
-  - routes:
-      - /api/figures
-    reason: "staging a bounded figure crop (T106 C). 检查作业 and 拍照读题 now stage the crop of a detected diagram while
-      she confirms, show it beside the question, and offer 调整配图 (nudge the region), 补充配图 (upload) and 从照片选取
-      when it is missing or uncertain; a save waits while it uploads and a failed upload offers 重试 or 先不放配图
-      (sends `{missing:true}`). Unit tests cover the crop mapping, the binding state and the save race. The
-      canvas crop of the real pixels and these buttons are not driven in a browser yet: C-iii drives crop,
-      preview, 调整配图, 补充配图, save, 学习情况 and zoom. Route, model and fuzz tests cover validation, scope and
-      expiry."
-  - routes:
-      - /api/attempts/:id/figure
-    reason: the attempt-scoped original diagram (GET, private no-store) and manual reattachment (PUT). 答题记录 does
-      not render it yet, so no journey checks the image, 配图缺失 or revocation after a soft delete in a browser
-      (C-iii). Route and model tests cover serving, replace and revocation.

@@ -5,7 +5,7 @@ export const RETENTION_NOTE = '配图只保存在这台电脑上，和这条记�
 export const MISSING_LABEL = '配图缺失 · 请补充原图';
 
 type Occurrence = { scope: string; n: number; part: string };
-export type FigureCellModel =
+type FigureCellModel =
   | { kind: 'none' }
   | { kind: 'image'; url: string; alt: string; zoomLabel: string; closeLabel: string }
   | { kind: 'missing'; label: string; attachLabel: string; occurrence?: Occurrence };
