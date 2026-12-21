@@ -1,8 +1,11 @@
 import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatPolicySummary, planChecks, verifyVendorPin } from './check-policy';
 import { cleanupTempDirs, commitEdit, git, initFixtureRepo, makeTempDir, REPO_ROOT } from './check-repo-fixture';
+
+// These tests spawn the CLI or git child processes; a loaded CI runner needs far more than the 5 s default.
+vi.setConfig({ testTimeout: 60_000 });
 
 afterEach(cleanupTempDirs);
 

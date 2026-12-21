@@ -1,6 +1,9 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanRun, cli, type Overrides } from './check-cli-fixture';
 import { cleanupTempDirs } from './check-repo-fixture';
+
+// These tests spawn the CLI or git child processes; a loaded CI runner needs far more than the 5 s default.
+vi.setConfig({ testTimeout: 60_000 });
 
 afterEach(cleanupTempDirs);
 const GOOD_ROW = { file: 'qa/src/x.test.ts', name: 't', status: 'passed' };
@@ -130,12 +133,13 @@ describe('checks:verify validates the structure of the native artifacts', () => 
       incomplete({ report: withStep0({ status: 'fail' }) }, /report\.failed does not list "checks"/);
     });
 
-    it('is INCOMPLETE when a corrections.json count is not a nonnegative safe integer', () => {
-      for (const field of ['groups', 'members', 'rows']) {
-        for (const value of ['invalid', -1, 1.5, null, 1e300]) {
-          incomplete({ corrections: JSON.stringify({ rows: 1, groups: 1, members: 1, problems: [], [field]: value }) }, field === 'rows' ? /corrections\.json must be an object/ : new RegExp(`corrections\\.${field} is not a nonnegative integer`));
-        }
+    it.each(['groups', 'members', 'rows'])('is INCOMPLETE when a corrections.json count is not a nonnegative safe integer: %s', (field) => {
+      for (const value of ['invalid', -1, 1.5, null, 1e300]) {
+        incomplete({ corrections: JSON.stringify({ rows: 1, groups: 1, members: 1, problems: [], [field]: value }) }, field === 'rows' ? /corrections\.json must be an object/ : new RegExp(`corrections\\.${field} is not a nonnegative integer`));
       }
+    });
+
+    it('is INCOMPLETE when corrections.groups is missing', () => {
       incomplete({ corrections: JSON.stringify({ rows: 1, members: 1, problems: [] }) }, /corrections\.groups is not a nonnegative integer/);
     });
 

@@ -3,10 +3,13 @@ import { spawnSync } from 'node:child_process';
 import { symlinkSync, readFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { taskVerdict } from './task-verdict';
 import { gradeBinding, gradePolicyDigest } from './grade-files';
 import { VERIFY_STEPS } from './steps';
+
+// These tests spawn the CLI or git child processes; a loaded CI runner needs far more than the 5 s default.
+vi.setConfig({ testTimeout: 60_000 });
 
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((p) => rmSync(p, { recursive: true, force: true })));
