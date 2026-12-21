@@ -3,7 +3,7 @@ import { it, expect } from 'vitest';
 import { parse, stringify } from 'yaml';
 import { judge, type EvidenceFile, type JudgeInput } from './evidence';
 import { evidenceCriteria } from './grade-context';
-import { acceptedFor } from './acceptance';
+import { acceptedFor, isPolicyInput } from './acceptance';
 
 const file: EvidenceFile = parse(readFileSync(new URL('../evidence/T103.yaml', import.meta.url), 'utf8'));
 const accepted = ['T1:unit','T2:ui','T3:unit','T4:unit','T5:ui','T6:eval','T7:unit','H1:human'];
@@ -56,4 +56,8 @@ it('rejects missing, malformed and repeated criterion declarations', () => {
   for (const source of ['{}', 'T1: []', 'T1: [bad]', 'T1: [A:unknown]', 'T1: [A:ui, A:unit]']) {
     expect(() => acceptedFor(source, 'T1')).toThrow();
   }
+});
+
+it('treats .trust-loop/ as a policy input', () => {
+  expect(isPolicyInput('.trust-loop/adapter.json')).toBe(true);
 });
