@@ -296,7 +296,9 @@ journeys:
       retries the photo and generates practice from a saved word. Polite next confirmations, reread requests
       and help interruptions preserve the active question and mistake rows with one measured playback start
       per response on desktop and phone. Photo text and voice transcripts without a tool call retain the first
-      miss and one repeat count per recognition in the dashboard on desktop and phone.
+      miss and one repeat count per recognition in the dashboard on desktop and phone. A confirmed manual
+      记为待复习题 says 已手动加入学习情况 (automatic saves say 已自动加入学习情况) beside the controls, survives 上一步 → 下一题 and never
+      shows after a failed save.
     subFeatures:
       - j11-full-passage
       - j11-worksheet-6q
@@ -312,6 +314,7 @@ journeys:
       - j11-auto-mode
       - j11-audio-owner
       - j11-next-read-listen
+      - j11-review-receipt
       - j11-turn-actions
       - j11-english-fills
       - j11-voice-question
@@ -356,6 +359,7 @@ journeys:
       - J11 reload then read both numbered passages and start one conversation
       - J11 accepts five contextual replies and clears a help receipt without a new miss
       - J11 auto mic denial gives a retry and an off setting survives reload
+      - J11 manual-review-receipt
     steps:
       - 1 photo
       - 2 sentence
@@ -387,6 +391,12 @@ journeys:
       - 2 yes-retries-current-390
       - 3 new-completion-can-advance-1280
       - 3 new-completion-can-advance-390
+      - 1 fresh-manual-then-late-help
+      - 2 navigate-away-and-back
+      - 3 automatic-alone
+      - 4 automatic-then-manual
+      - 5 help-correct-manual
+      - 6 failed-save-then-retry
     acIds:
       - T103.T2
       - T104.F5F6F7

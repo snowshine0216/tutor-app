@@ -5,6 +5,7 @@ import { consoleErrors, pickPhoto, sheet, step, viewportStep } from './steps';
 import { injectMic, MIC_LAUNCH, sayLine } from './mic';
 
 import { FRUIT, NEXT, attempts, open, turn, prepareReadingActions } from './reading-actions';
+import { askText, expectReceipt, expectSingleAttempt, openQuestion, rowsFor } from './reading-receipts';
 
 test.use(MIC_LAUNCH);
 
@@ -35,13 +36,14 @@ test('J11 read a photo without keywords, auto-add mistakes, use auto/video toggl
     await page.getByLabel('继续提问').fill('each 是什么意思？');
     await button('提问').click();
     await expect(page.getByText(/each 是每一个/)).toBeVisible();
-    await expect(page.getByText(/已自动加入错题本/)).toBeVisible(); // auto-added mistake hint
+    await expect(page.locator('.study-later .receipt .ok')).toHaveText('已自动加入学习情况'); // auto-added mistake hint
     const history = await (await page.request.get('/api/attempts?result=wrong&size=50')).json();
     expect(history.rows).toContainEqual(expect.objectContaining({ question: 'Draw a line from each word to what it means.', student: '', right: false }));
     await button('记为生词 each').click();
     await expect(page.getByText(/已记入知识库/)).toBeVisible();
     await page.getByRole('button', { name: /^记为待复习题/ }).click();
-    await expect(page.getByText(/已记入学习情况（错题本 · 第 1 次）/)).toBeVisible();
+    await expect(page.locator('.study-later .receipt .ok')).toHaveText('已手动加入学习情况');
+    await expect(page.locator('.study-later .receipt-count')).toHaveText('（第 1 次）');
     // Questions go strictly to 错题库 (/api/attempts), never to 知识库 (/api/knowledge).
     const knowledge = await (await page.request.get('/api/knowledge')).json();
     expect(knowledge.entries.some((e: { topic: string }) => e.topic.includes('Draw a line'))).toBe(false);
@@ -519,8 +521,8 @@ test('J11 save receipt appears beside controls and failed review save never impl
   await expect(page.locator('.question-card .original')).toContainText('Can I have some water');
   await page.getByLabel('继续提问').fill('water 是什么意思？');
   await page.getByRole('button', { name: '提问', exact: true }).click();
-  await expect(page.locator('.follow-up').getByRole('status')).toContainText(/已(?:自动记入|同步到)错题本/);
-  await expect(page.locator('.study-later').getByRole('status')).toContainText('已自动加入学习情况');
+  await expectReceipt(page, 'auto'); // one announcement beside the controls, none in the follow-up or a banner
+  await expect(page.locator('.follow-up').getByRole('status')).toHaveCount(0);
 
   // Failed /api/read/review must show alert and never pretend success
   await page.route('**/api/read/review', (route) => route.fulfill({ status: 500, json: { error: 'db fail' } }));
@@ -593,7 +595,7 @@ test('J11 F4 help replaces next invitation and retry keeps current question on d
     const afterHelp = await attempts(page);
     const wrong = (rows: typeof before) => rows.filter(row => row.question === FRUIT && !row.right);
     expect(wrong(afterHelp)).toEqual(wrong(before));
-    await expect(page.locator('.read-along')).not.toContainText('错题本');
+    await expectReceipt(page, 'none'); // no automatic notice for a help request after praise or a resolved question
     await viewportStep(page, info, 2, 'yes-retries-current', async () => {
       await turn(page, 'thirteen.wav', /try|试|answer/i);
       expect(await attempts(page)).toEqual(afterHelp);
@@ -657,11 +659,11 @@ test('J11 accepts five contextual replies and clears a help receipt without a ne
     await expect(page.locator('.question-card')).toContainText('第 ' + (index + 1) + ' / 5');
     if (index === 4) {
       await ask('什么意思呀？');
-      await expect(page.locator('.alert-info')).toContainText('错题本');
+      await expectReceipt(page, 'auto');
     }
     await ask(text);
     await expect(page.locator('.follow-up [aria-live] > div').last()).toContainText('Great job');
-    await expect(page.locator('.read-along')).not.toContainText('错题本');
+    await expectReceipt(page, 'none'); // no automatic notice for a help request after praise or a resolved question
     expect(await wrong()).toEqual(before);
   }
   await page.reload();
@@ -695,4 +697,81 @@ test('J11 auto mic denial gives a retry and an off setting survives reload', asy
   await read.click();
   await expect(read).toBeEnabled();
   expect(await page.evaluate('window.__qaMic?.lastTracks.length')).toBe(0);
+});
+
+// reading.receipt.source: each scenario owns a question no earlier journey touched, so attempts are counted exactly.
+test('J11 manual-review-receipt', async ({ page }, info) => {
+  const save = () => page.getByRole('button', { name: /^记为待复习题/ }).click();
+  const practice = page.locator('.study-later').getByRole('button', { name: '生成练习单' });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const card = page.locator('.question-card .original');
+  await step(page, info, 1, 'fresh-manual-then-late-help', async () => {
+    const q = await openQuestion(page, 's19-english-fills.png', '第2题');
+    await expectReceipt(page, 'none');
+    await save();
+    await expectReceipt(page, 'manual');
+    await expect(practice).toBeVisible();
+    await expectSingleAttempt(page, q);
+    await askText(page, '什么意思呀？'); // a late help request never overwrites the manual receipt
+    await expect(page.locator('.follow-up [aria-live] > div').last()).toBeVisible();
+    await expectReceipt(page, 'manual');
+    await expectSingleAttempt(page, q);
+    await step(page, info, 2, 'navigate-away-and-back', async () => {
+      await button('下一题').click();
+      await expect(card).not.toHaveText(q);
+      await expectReceipt(page, 'none');
+      await button('上一步').click();
+      await expect(card).toHaveText(q);
+      await expectReceipt(page, 'manual'); // the observed bug read 自动 here
+      await expect(practice).toBeVisible();
+      await button('下一题').click();
+      await button('上一步').click();
+      await expectReceipt(page, 'manual');
+      await expectSingleAttempt(page, q);
+    });
+  });
+  await step(page, info, 3, 'automatic-alone', async () => {
+    const q = await openQuestion(page, 's19-english-fills.png', '第3题');
+    await askText(page, '什么意思呀？');
+    await expectReceipt(page, 'auto');
+    await expect(practice).toHaveCount(0);
+    await expectSingleAttempt(page, q);
+    await step(page, info, 4, 'automatic-then-manual', async () => {
+      await save();
+      await expectReceipt(page, 'manual');
+      await expectSingleAttempt(page, q);
+    });
+  });
+  await step(page, info, 5, 'help-correct-manual', async () => {
+    const q = await openQuestion(page, 's21-two-passages.png');
+    await askText(page, '什么意思呀？');
+    await expectReceipt(page, 'auto');
+    await askText(page, 'Mia');
+    await expectReceipt(page, 'none'); // resolved clears the provisional notice
+    await save();
+    await expectReceipt(page, 'manual');
+    await expectSingleAttempt(page, q);
+  });
+  await step(page, info, 6, 'failed-save-then-retry', async () => {
+    const q = await openQuestion(page, 's21-two-passages.png', '20'); // the second numbered passage
+    const wrongPage = { saved: true, id: 'another-lesson', mistake: { saved: true, status: 'review', n: 1, question: q, failCount: 1, updated: false } };
+    const failures = [
+      { status: 500, json: { error: 'db fail' } }, { status: 409, json: { saved: false, code: 'not_recorded', retryable: true } },
+      { status: 404, json: { code: 'expired' } }, { status: 200, json: { saved: true } }, { status: 200, json: wrongPage },
+    ];
+    let fake: (typeof failures)[number] | null = null;
+    await page.route('**/api/read/review', route => (fake ? route.fulfill(fake) : route.continue()));
+    for (const failure of failures) {
+      fake = failure;
+      await save();
+      await expect(page.locator('.study-later').getByRole('alert')).toContainText('没能记下来');
+      await expectReceipt(page, 'none');
+      await expect(practice).toHaveCount(0);
+      expect(await rowsFor(page, q)).toHaveLength(0);
+    }
+    fake = null;
+    await save(); // the retry reaches the server once
+    await expectReceipt(page, 'manual');
+    await expectSingleAttempt(page, q);
+  });
 });

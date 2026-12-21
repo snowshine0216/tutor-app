@@ -13,8 +13,8 @@ const SaveWord = ({ text }: { text: string }) => {
 };
 
 // D70: the voice chat belongs to ReadAlong, so 下一题 can hand the next question to the voice tutor.
-export const FollowUp = ({ id, n, order, chat, onMistake, savedMistake }: {
-  id: string; n?: number; order?: readonly number[]; chat: ReturnType<typeof useVoiceChat>; onMistake?: (m: ReadingMistake) => void; savedMistake?: ReadingMistake | null;
+export const FollowUp = ({ id, n, order, chat, onMistake }: {
+  id: string; n?: number; order?: readonly number[]; chat: ReturnType<typeof useVoiceChat>; onMistake?: (m: ReadingMistake) => void;
 }) => {
   const tutor = useTutor();
   const [question, type] = useState('');
@@ -52,11 +52,6 @@ export const FollowUp = ({ id, n, order, chat, onMistake, savedMistake }: {
       {chat.captions.lines.map((l, i) => <div key={i}><b>{l.who === 'child' ? '我' : tutor.tutorName}</b>　{l.text}
         {l.who === 'child' && !l.open && <SaveWord key={l.text} text={l.text} />}</div>)}
     </div>
-    {savedMistake && <p className="ok" role="status">
-      {savedMistake.updated
-        ? `已同步到错题本（累计错第 ${savedMistake.failCount} 次）`
-        : `已自动记入错题本（第 ${savedMistake.failCount} 次）`}
-    </p>}
     {!talking ? <form className="row" onSubmit={e => { e.preventDefault(); void ask(); }}>
       <input value={question} disabled={busy} maxLength={300} aria-label="继续提问" placeholder="还有哪里不明白？" onChange={e => type(e.target.value)} />
       <button className="btn" aria-busy={busy} disabled={busy || !question.trim()}>{busy && <span className="spinner" aria-hidden="true" />}{busy ? '正在处理，请稍等…' : '提问'}</button>

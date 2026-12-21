@@ -60,6 +60,19 @@ it('reads once, keeps printed choices and prior turns, and saves a help request 
   db.close();
 });
 
+it('reading.receipt.source: a review that records nothing is an explicit retryable failure, never saved: true', async () => {
+  const { post, db, app } = await setup([JSON.stringify(lesson)]);
+  const { id } = (await post('/api/read', { image: 'photo' })).json();
+  const first = await post('/api/read/review', { id, n: 1 });
+  expect(first.json()).toMatchObject({ saved: true, id, mistake: { status: 'review', n: 1, question: lesson.sentence } });
+  db.exec('INSERT INTO deleted_attempts(id) SELECT id FROM attempts'); // the session attempt is gone: nothing can be recorded
+  const lost = await post('/api/read/review', { id, n: 1 });
+  expect(lost.statusCode).toBe(409);
+  expect(lost.json()).toEqual({ saved: false, code: 'not_recorded', retryable: true });
+  await app.close();
+  db.close();
+});
+
 it('accepts an English lesson without keywords and rejects an unreadable page', async () => {
   const { post, app, db } = await setup([JSON.stringify({ ...lesson, keywords: [] }), '{"unreadable":true}']);
   expect((await post('/api/read', { image: 'photo' })).statusCode).toBe(200);

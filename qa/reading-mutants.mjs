@@ -22,6 +22,8 @@ const cases = [
   ['backend/src/brain/worksheet-summary', 'worksheet-summary', '&& !leaks(part)', '&& true'],
   ['backend/src/memory/reading-decision', 'reading-model', "observation.right && session.err !== 'review'", 'false'],
   ['web/src/reading/receipts', 'receipts', "last === 'resolved'", 'false'],
+  ['web/src/reading/receipts', 'receipts', "return '已手动加入学习情况'", "return '已自动加入学习情况'"], // reading.receipt.source: always 自动
+  ['web/src/reading/receipts', 'receipts', 'res.id === id && ', ''],
 ];
 
 const root = process.cwd();

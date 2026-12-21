@@ -7,7 +7,7 @@ import { rememberReceipt } from './receipts';
 import { ReadButton, ReadOwnerContext } from './ReadButton';
 import { useTutor } from '../tutor';
 import { useVoiceChat } from '../talk/useVoiceChat';
-import { Remember } from './Remember';
+import { Remember, RememberReview } from './Remember';
 import { FollowUp } from './FollowUp';
 import { VideoHelp } from './VideoHelp';
 import { focusOrder, labelOf, nextQuestion, questionOf, readSteps, spokenQuestion, translated, voiceNext, type ReadStep } from './steps';
@@ -75,7 +75,6 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
   const step = steps[index] ?? steps[steps.length - 1];
   const current = questions[questionOf(steps, index)];
   const receipt = savedMistakes[current.n];
-  const currentMistake = receipt?.status === 'resolved' ? null : receipt ?? null;
 
   useEffect(() => {
     let active = true;
@@ -191,11 +190,6 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
           <span>开启视频讲解</span>
         </label>
       </div>
-      {currentMistake && <div className="alert-banner alert-info" role="status">
-        {currentMistake.updated
-          ? `已自动更新错题本（刷新日期，累计错第 ${currentMistake.failCount} 次）`
-          : `已自动加入错题本（第 ${currentMistake.failCount} 次）`}
-      </div>}
       <QuestionCard
         key={`q${current.n}`}
         q={current}
@@ -219,11 +213,11 @@ export const ReadAlong = ({ lesson, focus = '' }: { lesson: Lesson; focus?: stri
           {next >= 0 && <button className="btn pri" disabled={tutor.speech.state === 'loading' || chat.activity === 'thinking'} onClick={() => go(next)}>下一题</button>}
         </div>
       </div>
-      <FollowUp id={lesson.id} n={current.n} order={orderedNs} chat={chat} onMistake={handleMistakeSaved} savedMistake={currentMistake} />
+      <FollowUp id={lesson.id} n={current.n} order={orderedNs} chat={chat} onMistake={handleMistakeSaved} />
       <div className="study-later">
         <strong>想再练一练吗？</strong>
         <p className="note">答错或没听懂的题会自动记入「学习情况」。求助后第一次答对不算错。生词保存在「知识库」。</p>
-        <Remember key={current.n} review={{ id: lesson.id, n: current.n }} autoSaved={currentMistake} onMistake={handleMistakeSaved} entry={{ subject, topic: current.sentence, note: current.meaning, state: 'review' }} />
+        <RememberReview key={current.n} review={{ id: lesson.id, n: current.n }} receipt={receipt} onMistake={handleMistakeSaved} entry={{ subject, topic: current.sentence, note: current.meaning, state: 'review' }} />
       </div>
       <VideoHelp key={`v${current.n}`} topic={chat.tools.video?.topic ?? current.sentence} started={chat.tools.video?.task} enabledOverride={videoEnabled} />
     </div>

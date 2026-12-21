@@ -36,7 +36,9 @@ export const readingRoutes = (app: FastifyInstance, deps: AppDeps) => {
     const page = conversations.get(id);
     if (!page?.lesson.questions.some(q => q.n === n)) return reply.code(404).send({ code: 'expired' });
     const mistake = recordTurn(deps.db, page, n, { kind: 'review' });
-    return { saved: true, ...(mistake ? { mistake } : {}) };
+    // Nothing was recorded (for example the attempt was deleted): say so, so the page can offer a retry.
+    if (!mistake) return reply.code(409).send({ saved: false, code: 'not_recorded', retryable: true });
+    return { saved: true, id, mistake };
   });
   app.post('/api/read/ask', async (req, reply) => {
     try {
