@@ -92,12 +92,13 @@ export const stampOccurrences = <T extends GradedItem>(items: readonly T[]): T[]
 
 // What the server records when it reads a photo: one row per item, so a later save can prove that an occurrence id
 // and the question it names belong together (n and part are the first step's, for display).
-export type OccurrenceRow = { occ: number; n: number; part: string; question: string };
+export type OccurrenceRow = { occ: number; n: number; part: string; question: string; visual?: boolean };
 export const occurrenceRows = (items: readonly GradedItem[]): OccurrenceRow[] => {
   const heads = new Map(items.flatMap((it) => (it.occ === undefined ? [] : [[it.occ, occurrenceOf([it])] as const])).toReversed());
+  const visual = new Set(items.flatMap((it) => (it.occ !== undefined && isVisual(it.figure) ? [it.occ] : [])));
   return items.flatMap((it) => {
     const head = it.occ === undefined ? undefined : heads.get(it.occ);
-    return head ? [{ occ: head.occ, n: head.n ?? 0, part: head.part, question: it.question }] : [];
+    return head ? [{ occ: head.occ, n: head.n ?? 0, part: head.part, question: it.question, ...(visual.has(head.occ) ? { visual: true } : {}) }] : [];
   });
 };
 
@@ -123,3 +124,11 @@ export const homeworkAttempts = (r: { worksheetId: string; subject: Subject; tit
     source: 'homework', subject: r.subject, skill: p.skill || r.title, question: p.question, student: p.student,
     correct: p.correct, right: p.right, err: p.err, worksheetId: r.worksheetId,
   }));
+
+// What the browser hands the voice tools after grading (gradeForTool): the sheet with its server-stamped occurrence ids and
+// without any figure region. Which occurrences are visual is the server's own record (figure_occurrences), never this payload.
+type GradedSheet = { worksheetId: string; subject: Subject; title: string; items: readonly GradedItem[]; rightOptions?: string[]; notes?: string[]; skipped?: string[] };
+export const voiceSheetOf = (r: GradedSheet) => ({
+  worksheetId: r.worksheetId, subject: r.subject, title: r.title, rightOptions: r.rightOptions,
+  ...(r.notes?.length ? { notes: r.notes } : {}), items: r.items.map(({ figure: _figure, ...it }) => it), skipped: r.skipped ?? [],
+});

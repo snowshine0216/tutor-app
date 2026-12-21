@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseLesson, type KeyedLesson } from '../brain/reading';
 import { saveWithStaged } from '../figures/bind';
+import { recordOccurrences } from '../figures/occurrences';
 import { stageFigure } from '../figures/store';
 import { png } from '../figures/test-images';
 import { openDb } from '../store/db';
@@ -87,7 +88,8 @@ describe('figure.attach: a known visual question with an unavailable figure is r
     const s = setup();
     const input = (question: string) => ({ source: 'homework' as const, subject: 'math' as const, skill: 'k', question, student: '2', correct: '4', right: false, err: 'careless', worksheetId: 'w1' });
     const list = ['q1', 'q2'].map((q, i) => toAttempt(input(q), new Date(), `a${i}`));
-    saveWithStaged(s.db, list, [{ occ: 1, n: 1, part: '', visual: true }, { occ: 2, n: 2, part: '' }], new Date());
+    recordOccurrences(s.db, 'w1', [{ occ: 1, n: 1, part: '', question: 'q1', visual: true }, { occ: 2, n: 2, part: '', question: 'q2' }]); // the server's own record decides visual, not the item
+    saveWithStaged(s.db, list, [{ occ: 1, n: 1, part: '' }, { occ: 2, n: 2, part: '' }], new Date());
     const byId = new Map(listAttempts(s.db).map((r) => [r.id, r.figure]));
     expect(byId.get('a0')).toEqual({ key: 'w1|1||', available: false, missing: true, at: { scope: 'w1', occ: 1 } });
     expect(byId.get('a1')).toBeUndefined();
@@ -101,11 +103,23 @@ describe('figure.attach: voice homework saves bind by worksheet and exact occurr
     stage(s, 'w1', 3, 2);
     const input = (question: string) => ({ source: 'homework' as const, subject: 'math' as const, skill: 'k', question, student: '2', correct: '4', right: false, err: 'careless', worksheetId: 'w1' });
     const list = ['q1', 'q2', 'q3'].map((q, i) => toAttempt(input(q), new Date(), `a${i}`));
+    recordOccurrences(s.db, 'w1', [1, 2, 3].map((n) => ({ occ: n, n, part: '', question: `q${n}` })), new Date(0));
     saveWithStaged(s.db, list, [{ occ: 1, n: 1, part: '' }, { occ: 2, n: 2, part: '' }, undefined], new Date());
     const byId = new Map(listAttempts(s.db).map((r) => [r.id, r.figure]));
     expect(byId.get('a0')).toEqual({ key: `w1|1||${one.hash}`, available: true, missing: false });
     expect(byId.get('a1')).toBeUndefined(); // n=2 has no crop: never borrows n=1 or n=3
     expect(byId.get('a2')).toBeUndefined(); // no occurrence known: never guessed
+  });
+});
+
+describe('T107 review #6: a voice save carries the same question check as an explicit ref', () => {
+  it('T107 review #6: a voice attempt whose question is not one the server recorded for that occurrence is rejected and writes nothing', () => {
+    const s = setup();
+    stage(s, 'w1', 1, 1);
+    recordOccurrences(s.db, 'w1', [{ occ: 1, n: 1, part: '', question: 'q1' }, { occ: 2, n: 2, part: '', question: 'q2' }], new Date(0));
+    const swapped = toAttempt({ source: 'homework', subject: 'math', skill: 'k', question: 'q2', student: '2', correct: '4', right: false, err: 'careless', worksheetId: 'w1' }, new Date(), 'a0');
+    expect(() => saveWithStaged(s.db, [swapped], [{ occ: 1, n: 1, part: '' }], new Date())).toThrow(expect.objectContaining({ code: 'figure_occurrence_mismatch' }));
+    expect(listAttempts(s.db)).toEqual([]);
   });
 });
 

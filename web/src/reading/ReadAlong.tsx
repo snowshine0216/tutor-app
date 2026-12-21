@@ -1,5 +1,6 @@
 import { afterQuestion } from './auto-conversation';
 import { useNavIntent } from './useNavIntent';
+import { useListenGate } from './listen-gate';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Lesson, LessonQuestion } from '@tutor/shared';
 import { getSettings, putSettings, type ReadingFigure, type ReadingMistake } from '../api';
@@ -12,7 +13,7 @@ import { FollowUp } from './FollowUp';
 import { VideoHelp } from './VideoHelp';
 import { FigureCard } from '../figure/FigureCard';
 import { slotKey } from '../figure/binding';
-import { slotNotice } from '../figure/notice';
+import { slotNotice, slotSettled } from '../figure/notice';
 import type { useFigures } from '../figure/useFigures';
 import { focusOrder, labelOf, nextQuestion, questionOf, readSteps, spokenQuestion, translated, voiceNext, type ReadStep } from './steps';
 
@@ -82,6 +83,7 @@ export const ReadAlong = ({ lesson, focus = '', figures }: { lesson: Lesson; foc
   // figure.attach: this question's own crop (scope lesson.id, n, no part). A save waits while it uploads; voice binds it server side.
   const slot = figures?.state.slots[slotKey(current.n)]; // a reading question's position is its occurrence id
   const figureWait = slotNotice(slot);
+  const gate = useListenGate(slotSettled(slot)); // review #7: no automatic listening while this question's crop uploads
   const figureRef: ReadingFigure | undefined = slot?.status === 'staged' ? slot.ref : slot?.status === 'missing' ? { missing: true } : undefined;
 
   useEffect(() => {
@@ -89,7 +91,6 @@ export const ReadAlong = ({ lesson, focus = '', figures }: { lesson: Lesson; foc
     getSettings().then(({ settings }) => { if (active) setVideoEnabled(Boolean(settings.videoDemos)); }).catch(() => undefined);
     return () => { active = false; };
   }, []);
-
   // Retiring this lesson cancels any pending or active read-aloud audio so the next photo is never blocked.
   useEffect(() => () => { stopSpeech(); }, [stopSpeech]);
 
@@ -97,7 +98,6 @@ export const ReadAlong = ({ lesson, focus = '', figures }: { lesson: Lesson; foc
     setAutoMode(on);
     try { localStorage.setItem(AUTO_VOICE_KEY, on ? '1' : '0'); } catch { /* private mode */ }
   };
-
   const toggleVideo = async (on: boolean) => {
     setVideoEnabled(on);
     setVideoBusy(true);
@@ -143,8 +143,8 @@ export const ReadAlong = ({ lesson, focus = '', figures }: { lesson: Lesson; foc
     const token = nav.claim();
     return token ? afterQuestion(token, autoRef.current, () => ({
       question: nav.token(), enabled: autoRef.current, idle: chatRef.current.phase === 'idle', start: chatRef.current.start,
-    })) : undefined;
-  }, [nav]);
+    }), gate) : undefined;
+  }, [nav, gate]);
 
   // Single audio owner: manual Read stops any active or connecting voice chat first (that stop is its own, not an
   // end by the child) and restarts listening only for the claimed 下一题 entry.
@@ -162,7 +162,7 @@ export const ReadAlong = ({ lesson, focus = '', figures }: { lesson: Lesson; foc
   const onQuestionReadComplete = (question: LessonQuestion) => afterQuestion(question, autoMode, () => ({
     question: activeQuestion.current, enabled: autoRef.current,
     idle: chatRef.current.phase === 'idle', start: chatRef.current.start,
-  }));
+  }), gate);
 
   const english = subject === 'english';
   // A tap that opens a question reads it and every option (D67); a fresh photo is not read by itself (iPad needs a tap).

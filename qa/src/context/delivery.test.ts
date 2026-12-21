@@ -73,7 +73,8 @@ describe('CTX2 pre-write context delivery', () => {
   it('re-delivers when the brief for the target changes', async () => {
     const d = mk();
     expect((await handleEvent(ev('Edit', READ), {}, d)).stdout).not.toBe('');
-    const changed = { ...world, corrections: [...world.corrections, { id: 'R9999', line: `| R9999 | ${READ} |` }] };
+    // First in the ledger: a brief cites at most six rows, and this target already matches that many real ones.
+    const changed = { ...world, corrections: [{ id: 'R9999', line: `| R9999 | ${READ} |` }, ...world.corrections] };
     expect((await handleEvent(ev('Edit', READ), {}, { ...d, load: () => changed })).stdout).toContain('R9999');
   });
 

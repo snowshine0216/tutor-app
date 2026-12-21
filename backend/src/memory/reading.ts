@@ -45,7 +45,7 @@ const figureFor = (db: Db, q: KeyedQuestion, lessonId: string, now: Date, arg?: 
   const occ = { scope: lessonId, occ: q.n }; // a reading question's position is its occurrence id (D71)
   if (typeof arg === 'object') return { ...occ, figure: null };
   if (arg) return resolveBinding(db, lessonId, { ref: arg, occ: q.n }, now);
-  return latestStaged(db, occ, now) ?? (isVisual(q.figure) ? { ...occ, figure: null } : undefined);
+  return latestStaged(db, occ, now) ?? (isVisual(q.figure) ? { ...occ, figure: null, pending: true as const } : undefined);
 };
 // The photo hash (lesson.source) is the durable identity; the lesson id only scopes staging. Older lessons fall back to it.
 const itemFigure = (r?: Resolved, source?: string) => (r ? { key: `${source ?? r.scope}|${r.occ}||${r.figure?.hash ?? ''}`, missing: !r.figure } : undefined);

@@ -23,9 +23,8 @@ import { recordTurn, type ReadingMistakeEvent } from '../memory/reading';
 import { readingKit } from '../voice/tools/reading';
 import { teachingContext } from '../memory/knowledge';
 import { explainItems } from '../brain/explain';
-import { newId } from '../brain/call';
-import { listAttempts, toAttempt } from '../memory/attempts';
-import { saveWithStaged } from '../figures/bind';
+import { listAttempts } from '../memory/attempts';
+import { voiceSave } from '../figures/bind';
 import { summarize } from '../memory/summary';
 import { brainDeps } from './grade';
 import type { VideoService } from '../video/service';
@@ -49,7 +48,7 @@ export const voiceTools = (deps: AppDeps, s: Settings, video?: VideoService): Om
   practice: (src) => makePractice(brainDeps(deps, 'practice'), src),
   explain: (subject, items, worksheetId) => explainItems(brainDeps(deps, 'practice'), { subject, items, worksheetId, context: teachingContext(deps.db, subject, items.map(i => i.question).join(" ")) }),
   learner: () => summarize(listAttempts(deps.db), new Date()),
-  save: (list, items = []) => { const now = new Date(); saveWithStaged(deps.db, list.map((a) => toAttempt(a, now, newId())), items, now); },
+  save: voiceSave(deps.db),
 });
 
 // H2 (R70): the 拍照读题 page for the voice model, numbers in its English text spelled ("8 cards" → "eight cards").

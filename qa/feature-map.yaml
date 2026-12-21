@@ -282,23 +282,23 @@ journeys:
     title: Photo reading and 知识库
     result: teaches non-math knowledge boxes first, then goes question by question (each read with its options,
       下一题) without the removed keywords section, highlights 读原文 and 语音追问 with an auto-voice/auto-next toggle
-      (a fresh Read starts listening once after playback even on a single question) and on-page video toggle,
-      stops active voice chat on manual Read without auto-reopening (except the first full Read after 下一题 in
-      auto mode, which resumes listening once on the new question), retires pending audio locks cleanly on
-      same-tab photo replacement (A→B→A across desktop, tablet, and phone), shows pending read progress and
-      blocks duplicate requests, validates constrained English fill-ins and explains requested words in
-      context, auto-adds every reading difficulty/wrong answer (typed, voice even without tool call, and
-      manual `记为待复习题` button) strictly to 错题库 (`/api/attempts`, never `/api/knowledge`) with fail count, date
-      refresh, and inline save receipts without faking success on failure, translates English math before
-      hints and uses the reading eval for full passages, 6-question printed worksheets, constrained English
-      fills (`s19-english-fills`), two separate passages numbered 19 and 20 (`s21-two-passages`), and
-      <=2-sentence interactive explanations, accepts a typed question, opens voice with the same reading,
-      retries the photo and generates practice from a saved word. Polite next confirmations, reread requests
-      and help interruptions preserve the active question and mistake rows with one measured playback start
-      per response on desktop and phone. Photo text and voice transcripts without a tool call retain the first
-      miss and one repeat count per recognition in the dashboard on desktop and phone. A confirmed manual
-      记为待复习题 says 已手动加入学习情况 (automatic saves say 已自动加入学习情况) beside the controls, survives 上一步 → 下一题 and never
-      shows after a failed save.
+      (a fresh Read starts listening once after playback even on a single question, and never while that
+      question's diagram crop is still uploading) and on-page video toggle, stops active voice chat on manual
+      Read without auto-reopening (except the first full Read after 下一题 in auto mode, which resumes listening
+      once on the new question), retires pending audio locks cleanly on same-tab photo replacement (A→B→A
+      across desktop, tablet, and phone), shows pending read progress and blocks duplicate requests, validates
+      constrained English fill-ins and explains requested words in context, auto-adds every reading
+      difficulty/wrong answer (typed, voice even without tool call, and manual `记为待复习题` button) strictly to
+      错题库 (`/api/attempts`, never `/api/knowledge`) with fail count, date refresh, and inline save receipts
+      without faking success on failure, translates English math before hints and uses the reading eval for
+      full passages, 6-question printed worksheets, constrained English fills (`s19-english-fills`), two
+      separate passages numbered 19 and 20 (`s21-two-passages`), and <=2-sentence interactive explanations,
+      accepts a typed question, opens voice with the same reading, retries the photo and generates practice
+      from a saved word. Polite next confirmations, reread requests and help interruptions preserve the active
+      question and mistake rows with one measured playback start per response on desktop and phone. Photo text
+      and voice transcripts without a tool call retain the first miss and one repeat count per recognition in
+      the dashboard on desktop and phone. A confirmed manual 记为待复习题 says 已手动加入学习情况 (automatic saves say
+      已自动加入学习情况) beside the controls, survives 上一步 → 下一题 and never shows after a failed save.
     subFeatures:
       - j11-full-passage
       - j11-worksheet-6q
@@ -312,6 +312,7 @@ journeys:
       - j11-meaning
       - j11-follow-up
       - j11-auto-mode
+      - j11-figure-race
       - j11-audio-owner
       - j11-next-read-listen
       - j11-review-receipt
@@ -346,6 +347,8 @@ journeys:
       - J11 B12 photo and direct voice preserve first misses in the dashboard on desktop and phone
       - J11 manual Read stops live voice chat without reopening, and refreshed single-question Read starts
         listening once
+      - "J11 figure-race: auto listening does not start while the diagram crop uploads, then starts once when
+        it settles"
       - "J11 next-read-listen: 下一题 then 读题目和选项 listens once on the new question, idle or already live"
       - J11 replacing photo A with photo B and back to A while A speech is delayed keeps B controls responsive
         across desktop, tablet and phone
@@ -372,6 +375,8 @@ journeys:
       - 8 first-answer-390
       - 9 dashboard-1280
       - 9 dashboard-390
+      - 1 no-mic-while-crop-uploads
+      - 2 mic-once-after-crop-settles
       - 1 idle-next-listens
       - 2 live-next-then-read
       - 3 spoken-answer-on-q2

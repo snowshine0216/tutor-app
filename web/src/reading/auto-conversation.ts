@@ -1,11 +1,14 @@
 // The reader owns cancellation. The question and the auto setting must still be current at completion.
+// `gate` (listen-gate.ts): while the question's crop is still uploading the start is held and re-checked once it settles.
 export const afterQuestion = <T>(question: T, enabled: boolean,
-  current: () => { question: T; enabled: boolean; idle: boolean; start: () => void }) => {
+  current: () => { question: T; enabled: boolean; idle: boolean; start: () => void },
+  gate?: { settled: () => boolean; hold: (fire: () => void) => void }) => {
   if (!enabled) return undefined;
-  return () => {
+  const attempt = () => {
     const now = current();
     if (now.enabled && now.idle && now.question === question) now.start();
   };
+  return () => (gate && !gate.settled() ? gate.hold(attempt) : attempt());
 };
 
 // reading.next.listen: a one-use navigation intent. 下一题 arms it for the destination question; the first full Read

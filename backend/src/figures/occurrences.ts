@@ -11,12 +11,16 @@ export const qkeyOf = (text: string): string => text.normalize('NFKC').replace(/
 type KnownOccurrence = { occ: number; n: number; part: string; keys: string[] };
 
 // Replaces the scope's record: reading the same photo again re-issues the same ids for the same items.
-export const recordOccurrences = (db: Db, scope: string, rows: readonly OccurrenceRow[]): void => {
+// `recorded` dates the generation: a crop staged before it belongs to an earlier reading and is never chosen for a save.
+export const recordOccurrences = (db: Db, scope: string, rows: readonly OccurrenceRow[], now = new Date()): void => {
   const put = db.prepare('INSERT INTO figure_occurrences (scope, occ, seq, n, part, qkey) VALUES (?,?,?,?,?,?)');
+  const meta = db.prepare('INSERT OR REPLACE INTO figure_occurrence_meta (scope, occ, visual, recorded) VALUES (?,?,?,?)');
   db.exec('BEGIN');
   try {
     db.prepare('DELETE FROM figure_occurrences WHERE scope=?').run(scope);
+    db.prepare('DELETE FROM figure_occurrence_meta WHERE scope=?').run(scope);
     rows.forEach((r, seq) => put.run(scope, r.occ, seq, r.n, r.part, qkeyOf(r.question)));
+    [...new Set(rows.map((r) => r.occ))].forEach((occ) => meta.run(scope, occ, rows.some((r) => r.occ === occ && r.visual) ? 1 : 0, now.getTime()));
     db.exec('COMMIT');
   } catch (e) { db.exec('ROLLBACK'); throw e; }
 };
@@ -37,3 +41,7 @@ export const requireOccurrence = (db: Db, scope: string, occ: number): KnownOccu
 export const requireQuestion = (known: KnownOccurrence, question: string): void => {
   if (!known.keys.includes(qkeyOf(question))) throw new FigureError('figure_occurrence_mismatch');
 };
+
+// The server's own record of whether the occurrence is a diagram or an unplaced figure (never taken from a browser payload).
+export const isVisualOccurrence = (db: Db, scope: string, occ: number): boolean =>
+  db.prepare('SELECT 1 AS x FROM figure_occurrence_meta WHERE scope=? AND occ=? AND visual=1').get(scope, occ) !== undefined;

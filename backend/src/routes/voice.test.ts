@@ -127,10 +127,11 @@ describe('readingFor privacy', () => {
       turns: [{ n: 1, question: '这题怎么做', a: '先数一层' }],
       recorded: new Map([[1, 'attempt-123']]), solved: new Map([[1, '4']]),
       figures: { 1: 'fig_0123456789abcdef' }, figureRef: 'fig_secret', image: 'iVBORw0KGgoAAAANSUhEUg', imagePath: '/data/figures/fig_secret.png', crop: { base64: 'AAAA' },
+      visualOccurrences: [{ occ: 1, visual: true }], visual: { 1: true }, occ: 1, // review #4: the visual map is private too
     };
     const text = readingFor(page as never, 1);
     expect(Object.keys(JSON.parse(text)).sort()).toEqual(['at', 'lesson', 'turns']);
-    for (const secret of ['fig_', 'iVBOR', '/data/', 'AAAA', 'attempt-123', 'imagePath', 'figureRef', 'crop']) expect(text).not.toContain(secret);
+    for (const secret of ['fig_', 'iVBOR', '/data/', 'AAAA', 'attempt-123', 'imagePath', 'figureRef', 'crop', 'visual', 'occ']) expect(text).not.toContain(secret);
     expect(JSON.parse(text).lesson.questions[0]).not.toHaveProperty('answer');
   });
 

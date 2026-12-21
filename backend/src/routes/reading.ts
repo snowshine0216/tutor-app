@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { isVisual } from '@tutor/shared';
 import { askLesson, assessTurn, publicLesson, questionAt, readLesson, type Conversation } from '../brain/reading';
 import type { AppDeps } from '../deps';
 import { needsHelp } from '../brain/reading-intent';
@@ -31,7 +32,7 @@ export const readingRoutes = (app: FastifyInstance, deps: AppDeps) => {
       if (conversations.size >= 32) conversations.delete(conversations.keys().next().value!);
       conversations.set(lesson.id, { lesson, turns: [], recorded: new Map(), solved: new Map() });
       // A reading question's position is its occurrence id (D71): the server records them so crops can be staged for them.
-      recordOccurrences(deps.db, lesson.id, lesson.questions.map((q) => ({ occ: q.n, n: q.n, part: '', question: q.sentence })));
+      recordOccurrences(deps.db, lesson.id, lesson.questions.map((q) => ({ occ: q.n, n: q.n, part: '', question: q.sentence, visual: isVisual(q.figure) })));
       return publicLesson(lesson); // D66: the answer key stays on the server
     } catch (e) { return unavailable(reply, e); }
   });

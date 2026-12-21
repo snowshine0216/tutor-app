@@ -45,6 +45,7 @@ Preconditions:
 - **Confirm.** `sayLine(page, 'thirteen.wav')`. The captions show `是十三。` and `对啦，是 13！这张作业全对，真棒！`, no `li.unsure` remains, and item 2 shows `13`. No attempt is saved yet.
 - **New photo.** `pickPhoto(page, 'sheet-2.png')` (PhotoOffer). `.talk-panel h3` reads `减法和填空`, the captions show `我看到第 1 题你写的是 8，对吗？` and nothing of the first photo's chat, and exactly 5 attempts are saved, including `{ question: '7 + 6 =', student: '13', right: true }`.
 - **End.** Click `结束`. 8 attempts in all: the second sheet's 3 settled answers are added (its 2 wrong readings were never confirmed).
+- **Figures (R195).** The server records which graded occurrences are diagrams or unplaced figures; a voice save records an uncertain figure as missing and binds a staged diagram crop, while the sheet handed to the voice model carries no figure data. Proved by `backend/src/routes/voice-figure.test.ts` (grade → tools → database); the browser does not assert it.
 
 ## Gotchas
 

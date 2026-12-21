@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import type { Db } from '../store/db';
 import { expiresAt, isExpired } from './expiry';
 import { inspectImage, type FigureMime, type ImageCode } from './image';
+import { clearPending, markPending, reconcilePending } from './pending';
 
 type FigureErrorCode =ImageCode | 'figure_mime_mismatch' | 'figure_unknown' | 'figure_expired' | 'figure_scope_mismatch' | 'figure_occurrence_unknown' | 'figure_occurrence_mismatch';
 const STATUS: Record<FigureErrorCode, number> = {
@@ -24,7 +25,8 @@ export class FigureError extends Error {
 type Occurrence = { scope: string; occ: number };
 type FigureRow = { id: string; scope: string; n: number; part: string; hash: string; mime: FigureMime; bytes: number; width: number; height: number; file: string; created: number };
 export type Binding = { ref: string; occ: number } | { missing: true; occ: number };
-export type Resolved = Occurrence & { figure: FigureRow | null }; // null = a known visual question saved without its figure
+// null = a known visual question saved without its figure; pending: no crop yet, so the upload still to come links it
+export type Resolved = Occurrence & { figure: FigureRow | null; pending?: true };
 
 const dirOf = (dataDir: string) => join(dataDir, 'figures');
 const FILE = /^fig_[0-9a-f-]{36}\.(png|jpg)$/;
@@ -66,10 +68,13 @@ export const stageFigure = (db: Db, dataDir: string, input: StageInput, now: Dat
   const row = rowFor(input, info, now);
   mkdirSync(dirOf(dataDir), { recursive: true });
   writeFileSync(join(dirOf(dataDir), row.file), input.bytes);
+  db.exec('BEGIN IMMEDIATE'); // the crop and the attempts waiting for it (reconcilePending) commit together or not at all
   try {
     db.prepare('INSERT INTO figures (id,scope,n,part,hash,mime,bytes,width,height,file,created) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
       .run(row.id, row.scope, row.n, row.part, row.hash, row.mime, row.bytes, row.width, row.height, row.file, row.created);
-  } catch (e) { removeFiles(dataDir, [row.file]); throw e; }
+    reconcilePending(db, row);
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); removeFiles(dataDir, [row.file]); throw e; }
   return { ...row, expiresAt: expiresAt(row.created) };
 };
 
@@ -83,9 +88,12 @@ export const resolveBinding = (db: Db, scope: string, b: Binding, now: Date): Re
   return { scope, occ: b.occ, figure: row };
 };
 
-// Voice and reading saves carry no ref: use the newest live crop staged for exactly this scope, question and part.
+// Voice and reading saves carry no ref: use the newest live crop staged for exactly this scope and occurrence, and only one
+// staged since the occurrence was last recorded: a crop of an earlier reading of the same sheet is never chosen (review #7).
 export const latestStaged = (db: Db, occ: Occurrence, now: Date): Resolved | undefined => {
-  const row = db.prepare('SELECT * FROM figures WHERE scope=? AND n=? ORDER BY created DESC, rowid DESC LIMIT 1').get(occ.scope, occ.occ) as FigureRow | undefined;
+  const row = db.prepare(`SELECT * FROM figures WHERE scope=? AND n=?
+    AND created >= COALESCE((SELECT MAX(recorded) FROM figure_occurrence_meta WHERE scope=? AND occ=?), 0)
+    ORDER BY created DESC, rowid DESC LIMIT 1`).get(occ.scope, occ.occ, occ.scope, occ.occ) as FigureRow | undefined;
   return row && (isLinked(db, row.id) || !isExpired(row.created, now.getTime())) ? { ...occ, figure: row } : undefined;
 };
 
@@ -95,6 +103,7 @@ export const linkAttempt = (db: Db, attemptId: string, r: Resolved, source?: str
   db.prepare(`INSERT INTO attempt_figures (attempt_id,figure_id,scope,n,part,hash,missing) VALUES (?,?,?,?,?,?,?)
     ON CONFLICT(attempt_id) DO UPDATE SET figure_id=excluded.figure_id, scope=excluded.scope, n=excluded.n, part=excluded.part, hash=excluded.hash, missing=excluded.missing`)
     .run(attemptId, r.figure?.id ?? null, r.scope, r.occ, '', r.figure?.hash ?? '', r.figure ? 0 : 1);
+  if (r.pending) markPending(db, attemptId, r.scope, r.occ); else clearPending(db, attemptId);
   if (source) db.prepare('INSERT OR REPLACE INTO attempt_figure_sources (attempt_id, source) VALUES (?,?)').run(attemptId, source);
   return prev && prev !== r.figure?.id ? prev : undefined;
 };

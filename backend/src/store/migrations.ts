@@ -87,4 +87,14 @@ export const MIGRATIONS: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS figure_occurrences (
      scope TEXT NOT NULL, occ INTEGER NOT NULL, seq INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, part TEXT NOT NULL DEFAULT '',
      qkey TEXT NOT NULL, PRIMARY KEY (scope, occ, seq));`,
+  // 12: T107 review #4/#7 (figure_occurrence_meta). visual: the server's own record that the occurrence is a diagram or an unplaced figure (so a voice
+  // save can record it missing without trusting the browser). recorded: when the occurrence was recorded; a crop staged
+  // before that belongs to an earlier generation and is never chosen. figure_pending: an attempt saved while its crop was
+  // still uploading; the upload that completes for that exact occurrence links it (then the row is gone).
+  // Plain CREATEs (no ALTER), so the migration re-runs safely after a downgrade like 11 does.
+  `CREATE TABLE IF NOT EXISTS figure_occurrence_meta (
+     scope TEXT NOT NULL, occ INTEGER NOT NULL, visual INTEGER NOT NULL DEFAULT 0, recorded INTEGER NOT NULL, PRIMARY KEY (scope, occ));
+   CREATE TABLE IF NOT EXISTS figure_pending (
+     attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE, scope TEXT NOT NULL, occ INTEGER NOT NULL);
+   CREATE INDEX IF NOT EXISTS figure_pending_occ ON figure_pending (scope, occ);`,
 ];
