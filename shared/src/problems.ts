@@ -72,7 +72,7 @@ const answeredItems = (items: readonly GradedItem[]) => groupSteps(items)
 // The printed-question occurrence of each homework attempt (T106 C figure binding): n plus the sub-question label
 // "(1)" when the steps carry one, else ''. Parallel to homeworkAttempts (same grouping, same order, same length);
 // undefined for a problem whose steps have no question number.
-export type ItemOccurrence = { n: number; part: string };
+export type ItemOccurrence = { n: number; part: string; visual?: true }; // visual: a diagram or an unplaced figure (saved as missing without a crop)
 const occurrenceOf = ([first]: readonly GradedItem[]): ItemOccurrence | undefined => {
   const label = first?.part?.match(LABEL)?.[1];
   return first?.n === undefined ? undefined : { n: first.n, part: label ? `(${label})` : '' };
@@ -80,7 +80,10 @@ const occurrenceOf = ([first]: readonly GradedItem[]): ItemOccurrence | undefine
 // One graded item's own occurrence (for matching it to its figure slot); undefined without a question number.
 export const itemOccurrence = (it: GradedItem): ItemOccurrence | undefined => occurrenceOf([it]);
 export const homeworkOccurrences = (r: { items: readonly GradedItem[] }): (ItemOccurrence | undefined)[] =>
-  groupSteps(answeredItems(r.items).filter((it) => itemStatus(it) !== 'suspect')).map(occurrenceOf);
+  groupSteps(answeredItems(r.items).filter((it) => itemStatus(it) !== 'suspect')).map((steps) => {
+    const occ = occurrenceOf(steps);
+    return occ && steps.some((it) => isVisual(it.figure)) ? { ...occ, visual: true as const } : occ;
+  });
 
 // figure.attach: every printed-question occurrence whose figure is a diagram or uncertain, steps grouped like an attempt.
 // The first step that carries a visual figure speaks for its group (算式 / 答 steps share one picture).

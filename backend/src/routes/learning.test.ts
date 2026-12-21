@@ -348,3 +348,16 @@ it('Cycle 2 F3/Gap3: duplicate final Yes suppresses provider botText/toolCalls o
     expect(attempts()).toEqual([]);
   } finally { s2.terminate(); await app.close(); db.close(); }
 });
+
+it('figure.attach: review and ask accept an explicit missing marker and record the known visual question as missing', async () => {
+  const { post, db, app } = await setup([JSON.stringify(lesson), JSON.stringify(lesson), '{"reply":"我们一起看？"}']);
+  const a = (await post('/api/read', { image: 'photo' })).json().id as string;
+  expect((await post('/api/read/review', { id: a, n: 1, figure: { missing: true } })).statusCode).toBe(200);
+  const b = (await post('/api/read', { image: 'photo' })).json().id as string;
+  expect((await post('/api/read/ask', { id: b, question: '帮帮我，我不会', n: 1, figure: { missing: true } })).statusCode).toBe(200);
+  expect(db.prepare('SELECT missing, figure_id FROM attempt_figures').all()).toEqual([{ missing: 1, figure_id: null }, { missing: 1, figure_id: null }]);
+  const bad = await post('/api/read/review', { id: a, n: 1, figure: { missing: false } });
+  expect(bad.statusCode).toBe(400);
+  await app.close();
+  db.close();
+});

@@ -59,6 +59,41 @@ describe('figure.attach: reading saves', () => {
   });
 });
 
+describe('figure.attach: a known visual question with an unavailable figure is recorded as missing', () => {
+  it('figure.attach: a reading save with an explicit missing marker records {missing:true}, never an ordinary text row', () => {
+    const s = setup();
+    recordTurn(s.db, page(lessonOf('lesson-a')), 1, { kind: 'review' }, new Date(), { missing: true });
+    expect(listAttempts(s.db)[0].figure).toEqual({ key: 'lesson-a|1||', available: false, missing: true });
+    expect(attemptHistory(listAttempts(s.db), {}, { page: 1, size: 20 }).rows[0].figure).toEqual({ available: false, missing: true });
+  });
+  it('figure.attach: a missing-marker save never borrows a crop staged for the same question', () => {
+    const s = setup();
+    stage(s, 'lesson-a', 1, 1);
+    recordTurn(s.db, page(lessonOf('lesson-a')), 1, { kind: 'review' }, new Date(), { missing: true });
+    expect(listAttempts(s.db)[0].figure?.missing).toBe(true);
+  });
+  it('figure.attach: a voice reading save of a question the photo call knew to be visual records missing when no crop is staged, and a later crop attaches', () => {
+    const s = setup();
+    const visual = lessonOf('lesson-v');
+    visual.questions[0].figure = { kind: 'diagram', regions: [{ x: 0, y: 0, w: 0.5, h: 0.5 }] };
+    const p = page(visual);
+    recordTurn(s.db, p, 1, { kind: 'help' });
+    expect(listAttempts(s.db)[0].figure).toMatchObject({ available: false, missing: true });
+    const late = stage(s, 'lesson-v', 1, 3);
+    recordTurn(s.db, p, 1, { kind: 'help' });
+    expect(listAttempts(s.db)[0].figure).toEqual({ key: `lesson-v|1||${late.hash}`, available: true, missing: false });
+  });
+  it('figure.attach: a voice homework save marks a visual occurrence without a staged crop as missing; a text occurrence stays text-only', () => {
+    const s = setup();
+    const input = (question: string) => ({ source: 'homework' as const, subject: 'math' as const, skill: 'k', question, student: '2', correct: '4', right: false, err: 'careless', worksheetId: 'w1' });
+    const list = ['q1', 'q2'].map((q, i) => toAttempt(input(q), new Date(), `a${i}`));
+    saveWithStaged(s.db, list, [{ n: 1, part: '', visual: true }, { n: 2, part: '' }], new Date());
+    const byId = new Map(listAttempts(s.db).map((r) => [r.id, r.figure]));
+    expect(byId.get('a0')).toEqual({ key: 'w1|1||', available: false, missing: true });
+    expect(byId.get('a1')).toBeUndefined();
+  });
+});
+
 describe('figure.attach: voice homework saves bind by worksheet and exact occurrence', () => {
   it('figure.attach: only an exactly matching staged crop is linked; other items stay text-only', () => {
     const s = setup();

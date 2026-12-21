@@ -174,7 +174,9 @@ export const readPhoto = async (photo: import('./photo').Photo, focus: string, s
     });
   } finally { clear(); }
 };
-export const askReading = (id: string, question: string, n?: number, order?: readonly number[], figure?: string) =>
+// A reading save names its question's figure: a staged ref, or { missing: true } for a known visual question without one.
+export type ReadingFigure = string | { missing: true };
+export const askReading = (id: string, question: string, n?: number, order?: readonly number[], figure?: ReadingFigure) =>
   post<{ reply: string; mistake?: ReadingMistake }>('/api/read/ask', { id, question, n, ...(order && order.length > 1 ? { order } : {}), ...(figure ? { figure } : {}) }); // n: the question on screen (D69)
 
 export type SavedPrompt = { id: string; name: string; prompt: string; subject: SheetSubject | ''; updated: number };

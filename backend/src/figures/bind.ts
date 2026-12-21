@@ -31,7 +31,9 @@ export const resolveAll = (db: Db, items: readonly Saved[], now: Date): (Resolve
 export const saveWithStaged = (db: Db, list: readonly Attempt[], items: readonly (ItemOccurrence | undefined)[], now: Date): void => {
   const resolved = list.map((a, i) => {
     const item = items[i];
-    return item && a.worksheetId ? latestStaged(db, { scope: a.worksheetId, n: item.n, part: item.part }, now) : undefined;
+    if (!item || !a.worksheetId) return undefined;
+    const occ = { scope: a.worksheetId, n: item.n, part: item.part };
+    return latestStaged(db, occ, now) ?? (item.visual ? { ...occ, figure: null } : undefined); // a known visual question never saves as plain text
   });
   db.exec('BEGIN');
   try {

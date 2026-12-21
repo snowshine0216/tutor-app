@@ -80,3 +80,12 @@ it('figure.attach: homeworkOccurrences is parallel to homeworkAttempts and names
   expect(occurrences).toHaveLength(homeworkAttempts(r).length);
   expect(occurrences).toEqual([{ n: 1, part: '(1)' }, { n: 1, part: '(2)' }, { n: 2, part: '' }, undefined]);
 });
+
+it('figure.attach: homeworkOccurrences marks a visual occurrence so a save without a crop records it as missing', () => {
+  const items = [
+    item('2', { n: 1, is_correct: false, figure: { kind: 'diagram', regions: [{ x: 0, y: 0, w: 0.5, h: 0.5 }] } }),
+    item('3', { n: 2, is_correct: true, figure: { kind: 'uncertain' } }), item('4', { n: 3, is_correct: true, figure: { kind: 'text-only' } }), item('5', { n: 4, is_correct: true }),
+  ];
+  const r = { worksheetId: 'w', subject: 'math' as const, title: 't', items };
+  expect(homeworkOccurrences(r)).toEqual([{ n: 1, part: '', visual: true }, { n: 2, part: '', visual: true }, { n: 3, part: '' }, { n: 4, part: '' }]);
+});

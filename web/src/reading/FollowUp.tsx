@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { extractMeaningWord, extractPronounceWord, type Turn } from '@tutor/shared';
-import { askReading, ApiError, type ReadingMistake } from '../api';
+import { askReading, ApiError, type ReadingFigure, type ReadingMistake } from '../api';
 import type { useVoiceChat } from '../talk/useVoiceChat';
 import { VoiceBar } from './VoiceBar';
 import { useTutor } from '../tutor';
@@ -15,7 +15,7 @@ const SaveWord = ({ text }: { text: string }) => {
 // D70: the voice chat belongs to ReadAlong, so 下一题 can hand the next question to the voice tutor.
 export const FollowUp = ({ id, n, order, chat, onMistake, figure, figureWait = '' }: {
   id: string; n?: number; order?: readonly number[]; chat: ReturnType<typeof useVoiceChat>; onMistake?: (m: ReadingMistake) => void;
-  figure?: string; figureWait?: string; // figure.attach: this question's staged crop ref; a non-empty figureWait holds the save back
+  figure?: ReadingFigure; figureWait?: string; // figure.attach: this question's staged crop ref; a non-empty figureWait holds the save back
 }) => {
   const tutor = useTutor();
   const [question, type] = useState('');

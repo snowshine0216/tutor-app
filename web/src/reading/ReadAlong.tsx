@@ -2,7 +2,7 @@ import { afterQuestion } from './auto-conversation';
 import { useNavIntent } from './useNavIntent';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Lesson, LessonQuestion } from '@tutor/shared';
-import { getSettings, putSettings, type ReadingMistake } from '../api';
+import { getSettings, putSettings, type ReadingFigure, type ReadingMistake } from '../api';
 import { rememberReceipt } from './receipts';
 import { ReadButton, ReadOwnerContext } from './ReadButton';
 import { useTutor } from '../tutor';
@@ -82,7 +82,7 @@ export const ReadAlong = ({ lesson, focus = '', figures }: { lesson: Lesson; foc
   // figure.attach: this question's own crop (scope lesson.id, n, no part). A save waits while it uploads; voice binds it server side.
   const slot = figures?.state.slots[slotKey(current.n, '')];
   const figureWait = slotNotice(slot);
-  const figureRef = slot?.status === 'staged' ? slot.ref : undefined;
+  const figureRef: ReadingFigure | undefined = slot?.status === 'staged' ? slot.ref : slot?.status === 'missing' ? { missing: true } : undefined;
 
   useEffect(() => {
     let active = true;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { Knowledge } from '@tutor/shared';
-import { post, saveKnowledge, type ReadingMistake } from '../api';
+import { post, saveKnowledge, type ReadingFigure, type ReadingMistake } from '../api';
 import { practiseTopic, stateLabels } from './knowledge';
 import { confirmedReview, receiptLabel, type ReviewResponse } from './receipts';
 
@@ -32,7 +32,7 @@ export const Remember = ({ entry }: { entry: Knowledge }) => {
 // 记为待复习题: the receipt lives with the page (per question), so it survives leaving and returning.
 // The one live region beside the controls announces who saved the question.
 export const RememberReview = ({ entry, review, receipt, onMistake, wait = '' }: {
-  entry: Knowledge; review: { id: string; n: number; figure?: string }; receipt?: ReadingMistake | null; onMistake: (m: ReadingMistake) => void;
+  entry: Knowledge; review: { id: string; n: number; figure?: ReadingFigure }; receipt?: ReadingMistake | null; onMistake: (m: ReadingMistake) => void;
   wait?: string; // figure.attach: a visual question's crop is still uploading (or failed): the save waits, never goes text-only
 }) => {
   const [busy, setBusy] = useState(false);

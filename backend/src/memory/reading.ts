@@ -1,4 +1,5 @@
-import { questionAt, type Conversation, type KeyedLesson } from '../brain/reading';
+import { isVisual } from '@tutor/shared';
+import { questionAt, type Conversation, type KeyedLesson, type KeyedQuestion } from '../brain/reading';
 import type { Db } from '../store/db';
 import { listAttempts, localDay, saveAttempts, toAttempt, type Attempt } from './attempts';
 import { decideReadingAttempt, type ReadingDecision, type ReadingObservation } from './reading-decision';
@@ -29,7 +30,7 @@ const persistDecision = (db: Db, decision: Exclude<ReadingDecision, { kind: 'ign
 // Carry the checked verdict across the transport boundary without parsing it as another utterance.
 // figureRef: an explicit staged crop for this question (rejected before any write if it is foreign); without one, the
 // newest live crop staged for this lesson and question is used (voice answers carry no ref).
-export const recordTurn = (db: Db, page: Conversation, n: number, event: ReadingObservation, now = new Date(), figureRef?: string) => {
+export const recordTurn = (db: Db, page: Conversation, n: number, event: ReadingObservation, now = new Date(), figureRef?: FigureArg) => {
   const solved = page.solved?.get(n);
   if (event.kind === 'answer' && solved) return null;
   const observation = (event.kind === 'help' || event.kind === 'review') && solved ? { ...event, solved } : event;
@@ -38,19 +39,25 @@ export const recordTurn = (db: Db, page: Conversation, n: number, event: Reading
   return receipt;
 };
 
-const figureFor = (db: Db, lessonId: string, n: number, now: Date, ref?: string): Resolved | undefined =>
-  ref ? resolveBinding(db, lessonId, { ref, n, part: '' }, now) : latestStaged(db, { scope: lessonId, n, part: '' }, now);
-const itemFigure = (r?: Resolved) => (r?.figure ? { key: `${r.scope}|${r.n}|${r.part}|${r.figure.hash}`, missing: false } : undefined);
+export type FigureArg = string | { missing: true }; // a staged ref, or the explicit marker for a known visual question with no figure
+// Without a ref the newest live staged crop is used; a question the photo call knew to be visual but has none is recorded as missing.
+const figureFor = (db: Db, q: KeyedQuestion, lessonId: string, now: Date, arg?: FigureArg): Resolved | undefined => {
+  const occ = { scope: lessonId, n: q.n, part: '' };
+  if (typeof arg === 'object') return { ...occ, figure: null };
+  if (arg) return resolveBinding(db, lessonId, { ref: arg, n: q.n, part: '' }, now);
+  return latestStaged(db, occ, now) ?? (isVisual(q.figure) ? { ...occ, figure: null } : undefined);
+};
+const itemFigure = (r?: Resolved) => (r ? { key: `${r.scope}|${r.n}|${r.part}|${r.figure?.hash ?? ''}`, missing: !r.figure } : undefined);
 
 const persistObservation = (
-  db: Db, lesson: KeyedLesson, n: number, observation: ReadingObservation, now: Date, sessionSeen?: Map<number, string>, figureRef?: string,
+  db: Db, lesson: KeyedLesson, n: number, observation: ReadingObservation, now: Date, sessionSeen?: Map<number, string>, figureRef?: FigureArg,
 ): ReadingMistakeEvent | null => {
   if (observation.kind === 'ignore') return null;
   const q = questionAt(lesson, n);
   const key = `reading-${lesson.id}-${q.n}`;
   db.exec('BEGIN IMMEDIATE');
   try {
-    const figure = figureFor(db, lesson.id, q.n, now, figureRef);
+    const figure = figureFor(db, q, lesson.id, now, figureRef);
     const alias = db.prepare('SELECT attempt_id FROM reading_sessions WHERE id=?').get(key) as { attempt_id: string } | undefined;
     // Retain compatibility with attempts recorded before durable aliases existed.
     const sessionId = alias?.attempt_id ?? sessionSeen?.get(q.n) ?? key;

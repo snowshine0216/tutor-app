@@ -16,7 +16,7 @@ const followup = z.object({
   question: z.string().trim().min(1).max(300),
   n: z.number().int().positive().optional(),
   order: z.array(z.number().int().positive()).max(15).optional(),
-  figure: z.string().min(1).max(80).optional(), // a staged crop ref for question n (POST /api/figures), checked before any write
+  figure: z.union([z.string().min(1).max(80), z.object({ missing: z.literal(true) }).strict()]).optional(), // a ref, or { missing: true } for a known visual question with no figure; a staged crop ref for question n (POST /api/figures), checked before any write
 }); // n: the question on screen (D69)
 
 export const readingRoutes = (app: FastifyInstance, deps: AppDeps) => {
