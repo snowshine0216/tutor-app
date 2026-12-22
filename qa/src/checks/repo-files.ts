@@ -2,20 +2,18 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BASE_PREFIX, BASE_REV } from './limits-provenance';
-import type { SourceFile } from './types';
+import type { BaseSnapshot, SourceFile } from './types';
 
 export const repoRoot = (cwd?: string): string => spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8' }).stdout.trim();
 
-// The reviewed base's copies of `paths` as `@base/<path>` files plus `@base/.rev` (merge-base of HEAD and origin/main, the
-// base task-verdict.ts uses). Empty when there is no base: C10 then reports its baseline UNPROVEN. A path the base lacks is skipped.
-export const readBaseFiles = (root: string, paths: readonly string[]): SourceFile[] => {
+// Only Git supplies the reviewed snapshot. Missing revisions fail closed in C10.
+export const readBaseFiles = (root: string, paths: readonly string[]): BaseSnapshot | undefined => {
   const git = (...args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const rev = git('merge-base', 'HEAD', 'origin/main');
   const sha = rev.status === 0 ? rev.stdout.trim() : '';
-  if (!sha) return [];
-  const copies = paths.flatMap((path) => { const r = git('show', `${sha}:${path}`); return r.status === 0 ? [{ path: `${BASE_PREFIX}${path}`, text: r.stdout }] : []; });
-  return [{ path: BASE_REV, text: sha }, ...copies];
+  if (!sha) return undefined;
+  const copies = paths.flatMap((path) => { const r = git('show', `${sha}:${path}`); return r.status === 0 ? [[path, r.stdout] as const] : []; });
+  return { rev: sha, files: new Map(copies) };
 };
 
 export const readRepoFiles =(root: string, accept: (path: string) => boolean): SourceFile[] =>

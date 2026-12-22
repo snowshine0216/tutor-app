@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isSpecFile, measureFile } from './limits-measure';
 import { BASELINE_PATH, formatEntry, inScope, limitsCheck } from './limits';
-import { BASE_PREFIX, BASE_REV } from './limits-provenance';
 
 const body = (n: number) => Array.from({ length: n }, (_, i) => `  const v${i} = ${i};`);
 const measured = (path: string, ...lines: string[]) => measureFile(path, lines.join('\n')).map(formatEntry);
@@ -74,9 +73,9 @@ describe('C10 block statements: each kind is a level, and so is an if inside an 
   });
 });
 
-describe('C10 test callbacks: only describe/suite containers are exempt from the function limit (N15)', () => {
-  it.each(['describe', 'suite', 'test.describe', 'describe.each([1])', 'test.describe.serial', ['describe', 'on' + 'ly'].join('.')])('%s body is a container: not measured', (head) => {
-    expect(measured('web/src/a.test.ts', `${head}('t', () => {`, ...body(25), '});')).toEqual([]);
+describe('C10 suite own lines and test callback limits', () => {
+  it.each(['describe', 'suite', 'test.describe', 'describe.each([1])', 'test.describe.serial', ['describe', 'on' + 'ly'].join('.')])('%s container exceeds 20 own lines', (head) => {
+    expect(measured('web/src/a.test.ts', `${head}('t', () => {`, ...body(25), '});')).toHaveLength(1);
   });
   it.each(['it', 'test', 'beforeEach', 'afterEach', 'beforeAll', 'afterAll', ['it', 'on' + 'ly'].join('.'), ['test', 'sk' + 'ip'].join('.'), 'it.each([1])'])('%s callback is a function: a 27-line body is flagged', (head) => {
     expect(measured('web/src/a.test.ts', `${head}('t', () => {`, ...body(25), '});')).toHaveLength(1);
@@ -105,8 +104,8 @@ describe('C10 test callbacks: only describe/suite containers are exempt from the
 
 describe('C10 baseline parsing and scope', () => {
   const file = { path: 'web/src/a.ts', text: ['const f = () => {', ...body(25), '};'].join('\n') };
-  const atBase = [{ path: BASE_REV, text: 'abc' }, { path: `${BASE_PREFIX}${file.path}`, text: file.text }];
-  const run = (base: string) => limitsCheck.run([file, { path: BASELINE_PATH, text: base }, ...atBase]).map((x) => x.message.slice(0, 20));
+  const atBase = { rev: 'abc', files: new Map([[file.path, file.text]]) };
+  const run = (base: string) => limitsCheck.run([file, { path: BASELINE_PATH, text: base }], atBase).map((x) => x.message.slice(0, 20));
   it('treats a three-part line and a non-numeric value as malformed, and ignores comments and blank lines', () => {
     expect(run('web/src/a.ts :: f :: 27\nweb/src/a.ts :: f :: function-lines :: many')).toEqual(['malformed baseline e', 'malformed baseline e', 'f: function-lines 27']);
     expect(run('# note\n\n   \nweb/src/a.ts :: f :: function-lines :: 27')).toEqual([]);
