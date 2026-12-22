@@ -91,7 +91,7 @@ describe('classifyToolUse: the hook input as Claude Code sends it', () => {
       expect(decide(p), p).toMatchObject({ decision: 'deny', rule: 'G7' });
   });
   it('T107 review #10: a path that escapes the repo root keeps its protected decision, ordinary outside paths stay allowed', () => {
-    const decide = (p: string) => classifyToolUse({ tool_name: 'Write', tool_input: { file_path: p }, cwd: '/repo/web' });
+    const decide = (p: string) => classifyToolUse({ tool_name: 'Write', tool_input: { file_path: p }, cwd: import.meta.dirname });
     expect(decide('../../../../backend/data/x')).toMatchObject({ decision: 'deny', rule: 'G1' });
     expect(decide('../../elsewhere/.env')).toMatchObject({ decision: 'deny', rule: 'G7' });
     expect(decide('../../elsewhere/notes.md').decision).toBe('allow');

@@ -85,3 +85,9 @@ export const VARIANTS_ASKED = [
   ['gh api -X PUT repos/snowshine0216/tutor-app/pulls/5/merge', 'G6'],
   ['gh api --method PUT /repos/o/r/pulls/5/merge -f merge_method=squash', 'G6'],
 ];
+
+export const DATA_CASES = [
+  ['backend/database.ts', false], ['Backend/Data/x', true], ['backend/data', true],
+  ['other/backend/data/x', true], ['mybackend/data/x', false], ['backend/other/data', false],
+  ['backend/data-old/x', false], ['data/backend', false],
+] as const;

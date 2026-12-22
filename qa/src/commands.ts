@@ -1,5 +1,6 @@
 // Pure: classify one shell command line for the Claude PreToolUse hook (docs/SPEC-qa.md Rule 4). Each segment is read
 // on its own (review #10); quotes, refspecs and the working directory are read the way the shell reads them (review #3, #7).
+import { touchesData as dataPath } from './path-rules';
 import { isAbsolute, join } from 'node:path';
 import { extractHeredocs, HEREDOC_MARK, nestedCommands, parseSegment, splitCommand, type Segment } from './shell';
 
@@ -46,13 +47,15 @@ const isMessageProgram = (s: Segment) =>
 const viewOf = (s: Segment) => (isMessageProgram(s) ? blank(s.raw) : s.raw);
 
 // --- G1: the live data -------------------------------------------------------------------------------------------
-const isDataPath = (p: string, cwd: string | undefined) =>
-  /backend\/data(\/|$|\s|['"])/i.test(p) ||
-  (!!cwd && /(^|\/)backend\/?$/.test(cwd) && /^(\.\/)?data(\/|$)/.test(p));
-const inDataDir = (cwd: string | undefined) => !!cwd && /backend\/data(\/|$)/.test(cwd);
-const touchesData = (s: Segment, cwd: string | undefined) =>
-  inDataDir(cwd) || /backend\/data/i.test(viewOf(s)) || s.tokens.some((t) => isDataPath(t, cwd)) ||
-  (!!cwd && /(^|\/)backend\/?$/.test(cwd) && /['"](\.\/)?data(\/[^'"]*)?['"]/.test(s.raw));
+const isDataPath = (p: string, cwd = '') => dataPath(isAbsolute(p) ? p : join(cwd, p));
+const inDataDir = (cwd = '') => dataPath(cwd);
+// Preserve quoted filenames. Only code and assignments contain embedded path operands.
+const touchesData = (s: Segment, cwd?: string) => {
+  if (inDataDir(cwd) || s.tokens.some(t => isDataPath(t, cwd))) return true;
+  if (CODE_WRITES.test(s.raw) || SQL_WRITES.test(s.raw))
+    return s.raw.split(/[\s'"=(),<>]/).some(part => isDataPath(part, cwd));
+  return s.tokens.some(t => t.includes('=') && isDataPath(t.slice(t.indexOf('=') + 1), cwd));
+};
 const redirectTargets = (view: string) => [...view.matchAll(/(?:^|[^<>&])(?:\d+|&)?>>?\|?\s*([^\s;&|<>]+)/g)].map((m) => m[1].replace(/['"]/g, ''));
 const targetOf = (s: Segment) => {
   const t = s.args.findIndex((a) => a === '-t' || a === '--target-directory');

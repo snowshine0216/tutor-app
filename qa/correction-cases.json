@@ -456,5 +456,7 @@
   {"id":"R216","ref":"test: backend/src/figures/parity.test.ts :: voice excludes private lesson fields","names":["voice excludes private lesson fields"]},
   {"id":"R217","ref":"test: backend/src/figures/parity.test.ts :: expired reading ignores null figure","names":["expired reading ignores null figure"]},
   {"id":"R218","ref":"test: web/src/figure/restart.test.ts :: settings reflect restart without reload","names":["settings reflect restart without reload"]},
-  {"id":"R218","ref":"test: web/src/figure/restart.test.ts :: grade delivery skips stalled settings","names":["grade delivery skips stalled settings"]}
+  {"id":"R218","ref":"test: web/src/figure/restart.test.ts :: grade delivery skips stalled settings","names":["grade delivery skips stalled settings"]},
+  {"id":"R219","ref":"test: qa/src/path-model.test.ts :: follows links before parent traversal","names":["follows links before parent traversal"]},
+  {"id":"R220","ref":"test: qa/src/path-model.test.ts :: allows backend/database.ts","names":["allows backend/database.ts"]}
 ]

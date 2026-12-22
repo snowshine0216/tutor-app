@@ -1,10 +1,15 @@
-import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, readlinkSync, mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { classifyToolUse } from './guard';
 import { handleEvent } from './hooks/pretool';
 import { inspectPath } from './paths';
+
+vi.mock('node:fs', async (load) => {
+  const fs = await load<typeof import('node:fs')>();
+  return { ...fs, lstatSync: vi.fn(fs.lstatSync), readlinkSync: vi.fn(fs.readlinkSync) };
+});
 
 const tmp = () => realpathSync(mkdtempSync(join(tmpdir(), 'links-')));
 /** A fake repo: <root>/backend/data exists, so a link can point into it. */
@@ -63,11 +68,9 @@ describe('T107 review N8: the guard classifies the logical and the physical path
 
 describe('T107 review N8: the real hook with a mocked filesystem', () => {
   afterEach(() => vi.restoreAllMocks());
-  const ROOT = join(import.meta.dirname, '../..');
-  const mockFs = (map: Record<string, string>) => {
-    const real = realpathSync.native;
-    vi.spyOn(realpathSync, 'native').mockImplementation(((p: string) => map[p] ?? real(p)) as typeof real);
-  };
+  const ROOT = repo();
+  const mockFs = (map: Record<string, string>) =>
+    Object.entries(map).forEach(([path, to]) => symlinkSync(to, path));
   const run = (file: string) => handleEvent(JSON.stringify({ tool_name: 'Write', cwd: ROOT, tool_input: { file_path: file } }), { TUTOR_CONTEXT_HOOK: 'off' });
 
   it('backend/data/x resolving to /mock/storage/x and .env resolving to /mock/secrets are still denied', async () => {
@@ -77,14 +80,22 @@ describe('T107 review N8: the real hook with a mocked filesystem', () => {
   });
 
   it('a neutral name whose physical target is backend/data is denied on the physical side', async () => {
-    mockFs({ [join(ROOT, 'notes.txt')]: join(ROOT, DATA, 'x') });
+    mockFs({ [join(ROOT, 'notes.txt')]: join(ROOT, DATA, 'other') });
     expect((await run('notes.txt')).stdout).toContain('[G1]');
   });
 });
 
 describe('T107 review N8: what counts as unresolved', () => {
   afterEach(() => vi.restoreAllMocks());
-  const failing = (code: string) => vi.spyOn(realpathSync, 'native').mockImplementation((() => { throw Object.assign(new Error(code), { code }); }) as never);
+  afterEach(() => vi.mocked(lstatSync).mockReset());
+  it('denies a link that disappears between inspection and readlink', () => {
+    const root = repo();
+    symlinkSync('target', join(root, 'alias'));
+    vi.mocked(readlinkSync).mockImplementationOnce(() => { throw new Error('ENOENT'); });
+    expect(edit(root, 'alias').rule).toBe('G8');
+  });
+
+  const failing = (code: string) => vi.mocked(lstatSync).mockImplementation((() => { throw Object.assign(new Error(code), { code }); }) as never);
 
   it('a file used as a directory (ENOTDIR) and a missing parent are plain new paths, not unresolved', () => {
     const root = tmp();
@@ -98,7 +109,7 @@ describe('T107 review N8: what counts as unresolved', () => {
   });
 
   it('an unresolvable ancestor keeps a missing leaf unresolved', () => {
-    vi.spyOn(realpathSync, 'native').mockImplementation(((p: string) => {
+    vi.mocked(lstatSync).mockImplementation(((p: string) => {
       throw Object.assign(new Error(p), { code: p === '/a/b' ? 'ENOENT' : 'EACCES' });
     }) as never);
     expect(inspectPath('/a/b', '/', '/').unresolved).toBe(true);

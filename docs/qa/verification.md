@@ -526,3 +526,26 @@ non-literal step arguments. Survivors that remain:
 **N16 evidence.** `npm run feature-map` on the real specs produces the same `qa/feature-map.yaml` as before (no journey was importing a step it did not
 execute). Negative control in `qa/src/journey-steps.test.ts`: a spec that imports a helper but never calls it contributes none of its steps, and the same
 spec with the call contributes them.
+
+## T107 follow-up M2 and M12 guard mutations
+
+The root mutation script also runs unrelated workspaces. For this slice the QA step was scoped to both path modules,
+file classification, staged S2 and Bash path operands.
+
+```sh
+node_modules/.bin/stryker run qa/stryker.config.json --mutate 'qa/src/paths.ts,qa/src/path-rules.ts,qa/src/guard.ts:24-36,qa/src/guard.ts:111-111,qa/src/commands.ts:50-58' --concurrency 4
+```
+
+The local report in `qa/runs/mutation/qa.json` recorded 171 killed, 15 survived and one uncovered (91.44%).
+The remaining mutations are grouped by source line below.
+
+| Location | Why the mutation survives |
+| --- | --- |
+| paths.ts 16 | The first walk always receives an absolute path and resets the starting directory to the filesystem root. |
+| paths.ts 18, 23 | An empty catch still returns undefined. Removing the missing-link check throws in the nested walk instead, and the surrounding step catches that error and marks the target unresolved. The disappearing-link test checks G8. |
+| paths.ts 29 (four), 33 (two) | Joining an empty or dot component keeps the current path. Joining a parent component after link expansion already computes its dirname. The explicit branches avoid redundant filesystem probes on the generated tree. Missing and unresolved states are handled before parent traversal. |
+| commands.ts 50, 51 (default strings) | The substitute directory name has no protected components and leaves relative data runs intact. |
+| commands.ts 51 (arrow) | The tested destructive commands also carry relative tokens including the program name, so joining them to a protected cwd independently detects the directory. The separate cwd check preserves conservative handling for target-last commands. |
+| commands.ts 57 | An empty includes argument also tests ordinary tokens, but without an equals sign the slice starts at zero and repeats the earlier whole-token check. |
+| guard.ts 33, 34 | The replacement command performs no guarded operation and the replacement tool name belongs to no write tool. |
+| path-rules.ts 11 (uncovered) | The empty component list has no filename. Neither the empty fallback nor its replacement matches the environment filename rule. |
