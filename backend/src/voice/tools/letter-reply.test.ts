@@ -31,8 +31,14 @@ const ask = (letter: string) => `Do you mean the letter "${letter}"?`;
 const B: Saved = [[2, 'b', false]];
 const P: Saved = [[2, 'p', true]];
 
+it('F03 um, yes is not a yes beside a hesitation: the same letter is asked again', () => {
+  const s = session(2, 'bee');
+  expect(s.say('um, yes')).toBe(ask('B'));
+  expect(s.saved).toEqual([]);
+});
+
 it.each(['Yes, it’s B', "Yes, it's B.", 'yes yes', 'yes I do', 'Yes, I mean B', 'yeah I said bee', 'OK, the letter B', 'sure',
-  'yes, B please', '是的，B', '对，是 B', '嗯', '好的，字母 B', 'b b', 'B, B', 'bee bee', 'I mean B', "it's B", 'um, yes', 'ya', 'Yea.', 'a B'])(
+  'yes, B please', '是的，B', '对，是 B', '嗯', '好的，字母 B', 'b b', 'B, B', 'bee bee', 'I mean B', "it's B", 'ya', 'Yea.', 'a B'])(
   'F03 %s confirms the open letter once', (reply) => {
     const s = session(2, 'bee');
     expect(s.say(reply)).toContain('Not quite');

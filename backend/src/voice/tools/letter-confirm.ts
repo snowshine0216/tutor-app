@@ -1,5 +1,5 @@
 // The confirm step of a 拍照读题 turn: what the tutor asks and what a reply to that question does.
-import { assessReadingAnswer, cleanReply, judgeReading, letterBlank, spokenWords, whichLetters, type KeyedReading, type ReadingAnswerAssessment, type Subject } from '@tutor/shared';
+import { assessReadingAnswer, cleanReply, hesitates, judgeReading, letterBlank, namedLetters, spokenWords, whichLetters, type KeyedReading, type ReadingAnswerAssessment, type Subject } from '@tutor/shared';
 import { asksForHelp, letterReply } from './letter-reply';
 import { AFFIRMATION, DECLINE } from './reading-action';
 
@@ -63,8 +63,17 @@ const ASKING_YES = /^(?:yes|yeah|yea|yep|yup|ya|ok|okay|sure|嗯+|对|对吗|是
 const askedBack = (q: KeyedReading, said: string) => Boolean(letterBlank(q)) && ASKING_YES.test(said.trim());
 
 
-/** Her reply to an open confirm question: grade, say something, move on, or treat it as any other turn. */
-export const confirmStep = (q: KeyedReading, subject: Subject, heard: string, pending: Pending): ConfirmStep => {
+// Beside a hesitation nothing is a yes or a wrong grade: ask. Only a right answer she named is still graded.
+const hedged = (q: KeyedReading, subject: Subject, heard: string, step: ConfirmStep, pending: Pending): ConfirmStep => {
+  const spec = letterBlank(q);
+  if (step.kind !== 'grade' || !spec || !hesitates(heard, spec)) return step;
+  const named = namedLetters(cleanReply(q, heard), spec)?.letter === step.answer.toLowerCase();
+  if (named && judgeReading(q, step.answer)?.right) return step;
+  const yes = step.answer === pending.pendingCandidate;
+  return ask(subject, step.answer.toLowerCase(), yes ? pending.pendingReason ?? 'uncertain' : 'letter');
+};
+
+const stepFor = (q: KeyedReading, subject: Subject, heard: string, pending: Pending): ConfirmStep => {
   const said = cleanReply(q, heard);
   const { pendingCandidate: candidate = '', pendingReason: reason } = pending;
   if (askedBack(q, said)) return ask(subject, candidate, reason ?? 'uncertain');
@@ -72,6 +81,10 @@ export const confirmStep = (q: KeyedReading, subject: Subject, heard: string, pe
   if (AFFIRMATION.test(said)) return reason === 'ambiguous' ? ask(subject, candidate, reason) : { kind: 'grade', answer: candidate };
   return DECLINE.test(said) ? reopen(subject) : { kind: 'pass' };
 };
+
+/** Her reply to an open confirm question: grade, say something, move on, or treat it as any other turn. */
+export const confirmStep = (q: KeyedReading, subject: Subject, heard: string, pending: Pending): ConfirmStep =>
+  hedged(q, subject, heard, stepFor(q, subject, heard, pending), pending);
 
 /** A check_answer "no" refuses whatever is being asked about in a missing-letter blank. */
 export const toolRefuses = (q: KeyedReading, said: string) => Boolean(letterBlank(q)) && DECLINE.test(cleanReply(q, said));

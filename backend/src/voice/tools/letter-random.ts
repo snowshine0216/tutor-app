@@ -1,6 +1,6 @@
 // F03 invariants: random replies built from tagged pieces, so what she said is known without reading the code.
 
-type Kind = 'letter' | 'article' | 'word' | 'refusal' | 'yes' | 'other';
+type Kind = 'letter' | 'article' | 'word' | 'refusal' | 'yes' | 'hesitation' | 'other';
 // `loose`: written straight before the next piece, with no pause between them.
 export type Token = { text: string; kind: Kind; letter?: string; loose?: boolean };
 type Blank = { mask: string; key: string; word: string; wrong: string };
@@ -16,7 +16,7 @@ const of = (kind: Kind, texts: readonly string[]): Token[] => texts.map((text) =
 const AGREEING = of('yes', ['yes', 'okay', 'right', 'sure', '是', '对', '好的', '没错', '嗯']);
 const FRAMING = of('other', ['I think', 'it is', 'the answer is', 'is it', 'the letter', 'a letter',
   'please', 'I mean', 'thank you', 'maybe']);
-const HESITATIONS = of('other', ['um', 'uh', 'hmm', 'er', 'ah', '呃']);
+const HESITATIONS = of('hesitation', ['um', 'uh', 'hmm', 'er', 'ah', '呃']);
 const CHINESE = of('other', ['我觉得是', '我说', '应该是', '老师', '那个', '妈妈说', '什么是', '我不知道',
   '这个', '对吧', '是吧', '吗', '吧', '呀', '可能是', '哈哈']);
 const NAVIGATION = of('other', ['next', '下一题', '跳过']);

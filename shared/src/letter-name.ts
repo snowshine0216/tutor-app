@@ -1,6 +1,6 @@
 // F03: speech recognition writes a spoken letter name as a word ("u" is heard as "you"). Pure.
 // Replies are cleaned in letter-clean.ts; this reads the letters named in them and holds the last gate.
-import { blankSize, dehesitated, fillsGap, fittingWord, FRAMES, letterOf, nameOf, paused, unframed, type MissingLetters } from './letter-clean';
+import { blankSize, dehesitated, fillsGap, fittingWord, FRAMES, hesitates, letterOf, nameOf, paused, unframed, type MissingLetters } from './letter-clean';
 import type { ReadingAnswerAssessment, ReadingAnswerSpec } from './reading-check';
 
 // "yes, P P" and "no, P P" lead with a word to us; a Chinese "不是" needs its pause, or it means "not".
@@ -104,6 +104,10 @@ export const heardLetter = (spec: MissingLetters | undefined, said: string, foun
   return /^[a-z]$/i.test(found ?? '') ? undefined : heardOne(spec, said);
 };
 
+// "不是 A", with no pause between, says it is not A.
+const denied = (said: string, word: string) => [...said.matchAll(/不是\s*([a-z-]+)/gi)]
+  .some(([, next]) => letterOf(next!.toLowerCase()) === word[0]?.toLowerCase());
+
 // One word of Latin letters, with its end punctuation. Anything longer, or any Chinese, is a phrase.
 const ONE_WORD = /^[a-z'’-]*[.!?。！？]*$/i;
 
@@ -117,7 +121,8 @@ const atRisk = (a: ReadingAnswerAssessment) => {
 const joined = (said: string, word: string) => !new RegExp(`(?<![a-z])${word}(?![a-z])`, 'i').test(said);
 
 /** The last gate before anything wrong is recorded in a missing-letter blank. A phrase or bare framing is never her
- *  answer (nor a word she hesitated around), and joined letters are graded only when they are as many as the blank takes. */
+ *  answer, nor is a letter she said it is not; joined letters are graded only when they are as many as the blank takes, and nothing is graded wrong at once
+ *  beside a hesitation. */
 export const lastGate = (spec: MissingLetters | undefined, said: string, a: ReadingAnswerAssessment): ReadingAnswerAssessment => {
   const risk = atRisk(a).trim();
   if (!spec || !risk) return a;
@@ -125,7 +130,9 @@ export const lastGate = (spec: MissingLetters | undefined, said: string, a: Read
   const word = risk.replace(/[.!?。！？]+$/, '');
   const size = blankSize(spec);
   const letters = (a.kind === 'confirm' && a.letter) || (word.length === 1 && size > 1) || joined(said, word);
-  const hesitant = word.length > 1 && !letters && !joined(said, word) && !fittingWord([word.toLowerCase()], spec)
-    && dehesitated(said, spec) !== said;
-  return hesitant || (letters && word.length !== size) ? whichLetters(spec) : a;
+  const hedged = hesitates(said, spec);
+  const unfit = hedged && word.length > 1 && !letters && !fittingWord([word.toLowerCase()], spec);
+  if (unfit || denied(said, word) || (letters && word.length !== size)) return whichLetters(spec);
+  if (!hedged || a.kind !== 'verdict') return a;
+  return word.length === size ? { ...uncertain(word.toLowerCase()), letter: true } : uncertain(word); // ask, never grade
 };

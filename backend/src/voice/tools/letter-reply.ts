@@ -118,6 +118,6 @@ const reply = (q: KeyedReading, said: string, pending: string): LetterReply => {
 export function letterReply(q: KeyedReading, said: string, pending: string): LetterReply {
   const r = reply(q, said, pending);
   if ((r.kind !== 'answer' && r.kind !== 'ask') || judgeReading(q, r.letter)?.right) return r;
-  const gated = lastGate(letterBlank(q), '', { kind: 'confirm', candidate: r.letter, reason: 'uncertain', letter: true });
+  const gated = lastGate(letterBlank(q), said, { kind: 'confirm', candidate: r.letter, reason: 'uncertain', letter: true });
   return gated.kind === 'retry' ? { kind: 'reopen', speak: gated.prompt } : r;
 }

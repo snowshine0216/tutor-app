@@ -127,7 +127,11 @@ it('F03 unclear: the whole word "be" behind stray English is right, though "be" 
 const LISTED = ['是的', '是', '对的', '对', '嗯', '呃', '哦', '就是', '应该是', '我说的是', '我是说', '我说', '没错', '好的', '好', '字母',
   '填', '喵老师', '老师', '那个', '我觉得', '我觉得是', '我想是', '我选', '答案是', '应该填', '填的是', '这个是', '是字母'];
 
-it.each(LISTED)('F03 listed: "%s B。" confirms the open letter, and not as a question', async (lead) => {
+it('F03 listed: "呃 B。" is a hesitation beside B, so it asks and saves nothing', async () => {
+  expect((await turns(2, 'bee', '呃 B。', false)).now).toEqual([]);
+});
+
+it.each(LISTED.filter((lead) => lead !== '呃'))('F03 listed: "%s B。" confirms the open letter, and not as a question', async (lead) => {
   expect((await turns(2, 'bee', `${lead} B。`, false)).now).toEqual([['b', false]]);
   expect(await wrongAtOnce([`${lead} B 吗？`, `${lead} B？`])).toEqual([]);
 });

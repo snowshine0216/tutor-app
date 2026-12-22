@@ -1,7 +1,7 @@
 // F03 invariants: may this saved answer be her mistake? Judged from the pieces she said, never from the app's reading.
 import { BLANKS, type Talk, type Token } from './letter-random';
 
-type Heard = { atOnce: string[]; byYes: string[]; asked: string };
+type Heard = { atOnce: string[]; byYes: string[]; asked: string; rightAtOnce: string[]; mainRight: boolean; savedRight: boolean };
 
 const isA = (t: Token) => Boolean(t.loose) && t.text.toLowerCase() === 'a';
 const lettersIn = (tokens: readonly Token[]) => tokens.filter((t) => t.kind === 'letter' || (t.kind === 'article' && t.letter));
@@ -33,7 +33,24 @@ const saidWord = (tokens: readonly Token[], answer: string) => {
   return word.length > 1 && tokens.some((t) => t.text.toLowerCase() === word);
 };
 
-/** The saved letter mistakes she did not make. `pending` is what the opener left asked. */
+// The app moving on: it asks which letter, asks for an answer again, or reads another question.
+const MOVED_ON = /Which letters? (?:is|are) missing|Okay, what is your answer|好的，那你的答案是什么|Question \d/;
+const ASKED = /(?:Do you mean the letters? |问：Do you mean the letters? )\\?"([A-Z, ]+)\\?"/;
+
+/** The letters a later "yes" may agree to, after the app said or returned this. */
+export const askedAfter = (asked: string, output: string) =>
+  ASKED.exec(output)?.[1]?.replace(/, /g, '').toLowerCase() ?? (MOVED_ON.test(output) ? '' : asked);
+
+// Hesitation is never a yes, and nothing is graded wrong at once beside it: the tutor asks.
+const hesitations = (reply: readonly Token[], word: string, { atOnce, rightAtOnce }: Heard) => {
+  if (!reply.some((t) => t.kind === 'hesitation')) return [];
+  // Saying the blank's own word ("right" may be it) is an answer, not a yes.
+  const silent = !lettersIn(reply).length && !reply.some((t) => t.text === word || t.kind === 'word');
+  return [...atOnce, ...(silent ? rightAtOnce : [])];
+};
+
+/** The saved letter mistakes she did not make (`pending` is what the opener left asked), and whether an answer
+ *  main's reading grades right was lost. */
 export const violations = ({ blank, opener, reply }: Talk, pending: string, heard: Heard) => {
   const size = BLANKS[blank]!.key.length;
   const wrong = (answer: string) => !saidWord([...opener, ...reply], answer);
@@ -42,5 +59,7 @@ export const violations = ({ blank, opener, reply }: Talk, pending: string, hear
     && (namedNothing(reply) || named(reply, x, size));
   // Her reply was itself the yes to the letters already asked about.
   const yes = (x: string) => x === pending && reply.some((t) => t.kind === 'yes' || t.text === 'right') && namedNothing(reply) && !refused(reply, x, pending);
-  return [...heard.atOnce.filter((x) => wrong(x) && !may(x) && !yes(x)), ...heard.byYes.filter((x) => wrong(x) && !agreed(x))];
+  const mistakes = [...heard.atOnce.filter((x) => wrong(x) && !may(x) && !yes(x)), ...heard.byYes.filter((x) => wrong(x) && !agreed(x)),
+    ...hesitations(reply, BLANKS[blank]!.word, heard)];
+  return { mistakes, lost: heard.mainRight && !heard.savedRight };
 };

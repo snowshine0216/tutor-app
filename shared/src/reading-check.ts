@@ -483,7 +483,7 @@ export const judgeReading = (q: KeyedReading, answer: string): ReadingVerdict | 
 /** Her reply as every letter rule reads it: right as said (also before a trailing "next") it stays whole, else
  *  its hesitations go. Other blanks and questions are left alone. */
 export const cleanReply = (q: KeyedReading, said: string, letters: Letters = letterBlank(q)): string => {
-  if (!letters) return said;
+  if (!letters || isRight(assessed(q, said, null))) return said;
   const stem = said.replace(TRAILING_NAV, '');
   return isRight(assessed(q, stem, null)) ? stem : unhesitated(said, letters);
 };
@@ -501,6 +501,9 @@ export const answerAfterPrompt = (q: KeyedReading, said: string, letters: Letter
 type Letters = MissingLetters | null | undefined;
 
 const isRight = (a: ReadingAnswerAssessment) => a.kind === 'verdict' && a.verdict.right;
+
+/** The reading without any letter rule, which is main's. */
+export const readAsMain = (q: KeyedReading, said: string) => assessed(q, said, null);
 
 export const rightReading = (q: KeyedReading, said: string) => isRight(assessReadingAnswer(q, said));
 

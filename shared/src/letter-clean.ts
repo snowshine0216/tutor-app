@@ -3,15 +3,22 @@ import type { KeyedReading, ReadingAnswerSpec } from './reading-check';
 
 export type MissingLetters = Extract<ReadingAnswerSpec, { kind: 'english-fill' }>;
 
-// "I ____ a girl" is printed with I and a around the blank: a sentence, not the letters of a word.
-const I_AND_A = /^[Ia](?:_+[Ia])+$/;
-const IN_SENTENCE = /[a-z]{2,}\s+[ia]\s+_+\s+[ia](?![a-z])|(?<![a-z])[ia]\s+_+\s+[ia]\s+[a-z]{2,}/i;
+// "I ____ a girl" is printed with only the words I and a beside the blank: a sentence, not the letters of a word.
+// It reads as one when a word follows the blank ("____ I a girl?"), or I and a stand on both sides of one long blank.
+const ONLY_I_OR_A = /^_*[Ia](?:_*[Ia])?_*$/; // the pattern drops the sentence's spaces
+const GLUED = /[ia]{2}/i;
+const BOTH_SIDES = /(?<![a-z])(?:i\s*_{2,}\s*a|a\s*_{2,}\s*i)(?![a-z])/i;
+const inSentence = (sentence: string) => {
+  const part = sentence.split(/[.?!:;。！？：；]/).find((s) => s.includes('_')) ?? '';
+  return /[a-z]{2,}/i.test(part.slice(part.indexOf('_'))) || BOTH_SIDES.test(part);
+};
 
 /** The spec of a blank that really misses letters of a word; every letter rule starts here. */
 export const letterBlank = (q: KeyedReading): MissingLetters | undefined => {
   const spec = q.answerSpec;
   if (spec?.kind !== 'english-fill' || spec.mode !== 'missing-letters') return undefined;
-  return I_AND_A.test(spec.pattern ?? '') && IN_SENTENCE.test(q.sentence ?? '') ? undefined : spec;
+  const beside = ONLY_I_OR_A.test(spec.pattern ?? '') && !GLUED.test(q.sentence ?? '');
+  return beside && inSentence(q.sentence ?? '') ? undefined : spec;
 };
 
 const LETTER_NAMES = new Map([
@@ -41,6 +48,9 @@ export const dehesitated = (said: string, spec?: MissingLetters) => {
   return rest.replace(/\s+/g, ' ').replace(/ (?=[,，.。!！?？])/g, '')
     .replace(/[,，、…]+(?=[,，、.。!！?？]|$)/g, '').replace(/^[\s,，、.。!！?？…]+/, '').trim();
 };
+
+/** Whether she hesitated in this reply. Taking that out may make it right, never a yes or a wrong grade at once. */
+export const hesitates = (said: string, spec: MissingLetters | undefined) => Boolean(spec) && dehesitated(said, spec) !== said;
 
 /** As dehesitated, but a reply that was only hesitating stays as said; other blanks are left alone. */
 export const unhesitated = (said: string, spec: MissingLetters | undefined) => {

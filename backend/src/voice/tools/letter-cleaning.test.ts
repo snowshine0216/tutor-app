@@ -65,6 +65,71 @@ describe('F03 the checker and the letter code strip the same framing words', () 
   });
 });
 
+const BESIDE = ['um, I', 'I um', 'a uh', 'um a', 'I, um.'] as const;
+const NO_YES = ['嗯，呃', '呃，嗯。', '嗯，um', '嗯，呃……', 'okay, um', '好，呃', 'um 嗯'];
+
+describe('F03 a wrong letter beside a hesitation is asked about, never graded at once', () => {
+  it.each(BESIDE.flatMap((t) => [t, `T:${t}`]))('"%s" first turn and with B open', async (text) => {
+    const letter = /a/i.test(text.slice(text.indexOf(':') + 1)) ? 'A' : 'I';
+    for (const opener of ['', 'bee']) {
+      const s = session(lesson, 5, opener);
+      await s.reply(text);
+      expect(s.saved).toEqual([]);
+      s.say('yes');
+      expect(s.saved).toEqual([[letter.toLowerCase(), false]]);
+    }
+  });
+
+  it('asks "Do you mean the letter I?" with a question open', () => {
+    expect(session(lesson, 2, 'bee').say('I, um')).toBe('Do you mean the letter "I"?');
+  });
+});
+
+describe('F03 a hesitation is never a yes', () => {
+  it.each(NO_YES)('"%s" asks the same question again', (text) => {
+    const s = session(lesson, 2, 'bee');
+    expect(s.say(text)).toBe('Do you mean the letter "B"?');
+    expect(s.saved).toEqual([]);
+  });
+
+  it.each(['嗯', '好的，老师'])('"%s" is still a yes', (text) => {
+    const s = session(lesson, 2, 'bee');
+    s.say(text);
+    expect(s.saved).toEqual([['b', false]]);
+  });
+
+  it.each(['um, soup', 'um, u', 'u um'])('"%s" stays right at once', (text) => {
+    const s = session(lesson, 5, 'bee');
+    s.say(text);
+    expect(s.saved.map(([, right]) => right)).toEqual([true]);
+  });
+});
+
+describe('F03 a letter right after 不是 is never asked about or recorded', () => {
+  it.each(['不对 no 不是 U', 'uh，不对。不是 o', '不是，不是 A。呃.', '不是 不是 P'].flatMap((t) => [t, `T:${t}`]))('"%s" then yes saves nothing', async (text) => {
+    const s = session(lesson, 5, /o/.test(text) ? 'you' : 'pea');
+    const denied = /不是 ([a-z])/i.exec(text)![1]!.toLowerCase();
+    await s.reply(text);
+    s.say('yes');
+    expect(s.saved.map(([answer]) => answer.toLowerCase())).not.toContain(denied);
+  });
+
+  it('"不是，是 O" still corrects to O', () => {
+    const s = session(lesson, 5, 'pea');
+    s.say('不是，是 O');
+    s.say('yes');
+    expect(s.saved).toEqual([['o', false]]);
+  });
+});
+
+describe('F03 a right reply before navigation is not lost by taking its hesitation out', () => {
+  it.each(['soup。oh 呃 next。', 'T:soup。oh 呃 next。'])('"%s" with a letter open is graded right', async (text) => {
+    const s = session(lesson, 5, 'oh');
+    await s.reply(text);
+    expect(s.saved.map(([, right]) => right)).toEqual([true]);
+  });
+});
+
 describe('F03 framing with no answer in it is never her mistake', () => {
   it.each(['a letter.', 'A letter?', 'a letter！'])('check_answer "%s" saves nothing', async (text) => {
     const s = session(lesson, 2);
@@ -100,6 +165,17 @@ describe('F03 a sentence with I and a around the blank is not a letter blank', (
     s.say('yes');
     expect(s.saved).toEqual([[stored, false]]);
   });
+
+  it.each(['____ I a girl?', '____ I a good girl?', 'I ____ a 7-year-old girl.', 'I ____ a.', 'I____ a girl.'])(
+    '"%s" behaves as main', (sentence) => {
+      expect(session(sheet([[sentence, 'am']]), 1).say('you')).toBe('Did you say "you"? Please tell me your answer clearly.');
+    });
+
+  // The classifier leaves a spaced "_ a" or "a _" unresolved, so those never reach a letter rule.
+  it.each([['_a', 'c', 'bee', 'B'], ['Write the missing letter. a_', 'n', 'bee', 'B'], ['a _ a', 'n', 'bee', 'B']])(
+    '"%s" is a letter blank', (sentence, key, heard, letter) => {
+      expect(session(sheet([[sentence, key]]), 1).say(heard)).toBe(`Do you mean the letter "${letter}"?`);
+    });
 
   it.each([['a _ t', 'n', 'en', 'N'], ['I _ e', 'c', 'bee', 'B'], ['_e', 'b', 'pea', 'P'], ['_t', 'i', 'bee', 'B']])(
     '%s is still a letter blank', (mask, key, heard, letter) => {

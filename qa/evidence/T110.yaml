@@ -4,15 +4,15 @@ acs:
   - id: L1
     text: |-
       Words used below. "Letter blank" is rule 1. "Gate" is rule 9. "Framing" is the one shared list of words around an answer (it is, the answer is, is it, right, a letter, 我觉得 and the like).
-      1. A letter blank is a missing-letters blank of a word. A blank whose only printed neighbours are the stand-alone words I and a inside a sentence (I ____ a girl.) is not one: it behaves as main does.
+      1. A letter blank is a missing-letters blank of a word. A blank whose printed neighbours are only the stand-alone words I and a in a sentence is not one: it behaves as main does. It reads as a sentence when a word follows the blank (____ I a girl?, I ____ a 7-year-old girl.) or I and a stand on both sides of one long blank (I ____ a.). a _ t, I _ e, _a and a_ stay letter blanks (spaced _ a and a _ are already unresolved to the classifier, as on main).
       2. An answer the key accepts always wins, over a refusal reading, an open question and a tool call alike, since it can only record a right answer. It is recognised first, also after a yes or a no, after the article the or a, before a trailing next or 下一题, and through check_answer. The key is also tried after hesitations, framing and tails are removed, before any article is. A whole word that is also a letter name (be) stays that word.
       3. Hesitations (um, uh, er, hmm, ah, huh, 呃) are removed from anywhere in a reply before it is read, unless the key accepts that word.
       4. An article comes off only when the one word after it could be her answer. An a with nothing after it, also after rule 3 (A um), or with a pause before another letter, is the letter A. Where several letters are missing, a a is two letters.
       5. In a mixed Chinese and English reply the Chinese is never part of the answer: only the English is judged, and nothing from it is graded wrong at once except as many plain letters as the blank takes. Otherwise the letters are asked about (only when the Chinese left over is agreeing or framing wording from a closed list, with no question mark, 吗, or 吧 right after 对, 是 or 好), or which letter is asked.
       6. A word counts as filling the blank only when it adds as many letters as the accepted answers do.
-      7. One-letter blank: a reply naming one letter (also with a hesitation, framing words or repeats, on the first turn too) is asked about as that letter (Do you mean the letter U?) unless it is already read as that letter or as a right answer. Exception: with no question open, I mean followed by a letter the key does not accept (I mean P.) is neither asked about nor graded (spoken it goes to the voice model, through check_answer it counts as a question about meaning).
+      7. One-letter blank: a reply naming one letter (also with a hesitation, framing words or repeats, on the first turn too) is asked about as that letter (Do you mean the letter U?) unless it is already read as that letter or as a right answer. Exception: with no question open, I mean followed by a letter the key does not accept (I mean P.) is neither asked about nor graded (spoken it goes to the voice model, through check_answer it counts as a question about meaning). A wrong letter beside a hesitation (um, I; a uh) is never graded at once: it is asked about (Do you mean the letter I?), on the first turn and with a question open, spoken and by check_answer.
       8. The wording is the same whether right or wrong, and one clear yes records that letter once: no mistake is saved for a right letter, and a wrong letter is saved as the letter, not the heard word.
-      9. Gate, on every path that would record or ask about something wrong. A phrase (more than one word, or any Chinese, left after framing) that is not a right answer, a named letter or competing guesses is never confirmed or graded. Neither is a reply that is only framing, nor a wrong word she hesitated around. Letters she named one by one are graded or asked about only when they are exactly as many as the blank takes (the length of the shortest accepted form). Otherwise the tutor asks which letter or letters are missing, by speech or check_answer, and a later yes saves nothing. Whole words stay as they are.
+      9. Gate, on every path that would record or ask about something wrong. A phrase (more than one word, or any Chinese, left after framing) that is not a right answer, a named letter or competing guesses is never confirmed or graded. Neither is a reply that is only framing, nor a wrong word that fits no printed blank and was said with a hesitation, nor a letter right after 不是 with no pause (不是 A). Letters she named one by one are graded or asked about only when they are exactly as many as the blank takes (the length of the shortest accepted form). Otherwise the tutor asks which letter or letters are missing, by speech or check_answer, and a later yes saves nothing. Whole words stay as they are. Removing a hesitation may make a reply right; it never turns it into a wrong grade at once or into a yes: the tutor asks.
       10. Several-letter blank: one letter is never asked about or graded, repeats are never collapsed, and a reply naming exactly as many letters as the blank takes is asked about as all of them in order (Do you mean the letters P, P?) in the same words whether right or wrong. One yes grades exactly those letters once.
     kind: unit
     evidence:
@@ -59,7 +59,7 @@ acs:
     text: |-
       These apply while the letter question is open.
       1. An answer the key accepts always wins (it can only record a right answer), over every rule below.
-      2. Otherwise only a yes or a clear letter is graded. A clear letter is read after L1 rules 3 and 4, so A um is the letter A and oh, um is the letter O.
+      2. Otherwise only a yes or a clear letter is graded. A clear letter is read after L1 rules 3 and 4, so A um is the letter A and oh, um is the letter O. A wrong letter beside a hesitation is asked about, not graded. A reply with a hesitation is never a yes: 嗯，呃, 嗯，um, okay, um and 好，呃 ask the same question again. A bare 嗯 and yes-words with framing (好的，老师) stay a yes, and um, soup or um, u stay right at once.
       3. A refusal or navigation saves nothing. Help keeps its usual behaviour and closes the open letter question, spoken or through check_answer.
       4. Every other reply saves nothing. Hesitation alone, framing alone, the pending letters or Chinese that names nothing asks the same question again. A reply naming any other letter or word drops the pending letter and asks which is missing (or asks about the new letter), so a later yes has nothing old to save.
       5. A check_answer tool call never confirms by itself.
@@ -96,6 +96,12 @@ acs:
       - "test: backend/src/routes/letter-confirm.test.ts :: refuses the letter and writes no attempt"
       - "test: backend/src/voice/tools/letter-mixed.test.ts :: F03 open mixed"
       - "test: backend/src/voice/tools/letter-cleaning.test.ts :: F03 a hesitation never turns"
+      - "test: backend/src/voice/tools/letter-cleaning.test.ts :: F03 a hesitation is never a yes"
+      - "test: backend/src/voice/tools/letter-cleaning.test.ts :: F03 a wrong letter beside"
+      - "test: backend/src/voice/tools/letter-cleaning.test.ts :: F03 a letter right after"
+      - "test: backend/src/voice/tools/letter-cleaning.test.ts :: F03 a right reply before navigation"
+      - "test: backend/src/voice/tools/letter-reply.test.ts :: F03 um, yes is not a yes"
+      - "test: backend/src/voice/tools/letter-oracle.test.ts :: F03 oracle"
       - 'test: backend/src/voice/tools/letter-open.test.ts :: F03 open question: "oh, um" is the letter O'
       - "test: backend/src/routes/letter-confirm.test.ts :: F03 route: a mixed reply to the open question"
       - "test: backend/src/voice/tools/letter-unclear.test.ts :: F03 unclear"
