@@ -350,6 +350,7 @@ journeys:
       - "J11 figure-race: auto listening does not start while the diagram crop uploads, then starts once when
         it settles"
       - "J11 next-read-listen: 下一题 then 读题目和选项 listens once on the new question, idle or already live"
+      - "J11 next-read-same-question: 学会了，看题目 then 读题目和选项 during a live chat stops it and never reopens"
       - J11 replacing photo A with photo B and back to A while A speech is delayed keeps B controls responsive
         across desktop, tablet and phone
       - "J11 F5/F7: leaving mid-upload restores controls on return, and failed WAV playback never opens mic in
@@ -377,9 +378,13 @@ journeys:
       - 9 dashboard-390
       - 1 no-mic-while-crop-uploads
       - 2 mic-once-after-crop-settles
-      - 1 idle-next-listens
+      - 1 idle-next-then-read
       - 2 live-next-then-read
-      - 3 spoken-answer-on-q2
+      - 3 connecting-handoff
+      - 4 read-after-narration
+      - 5 spoken-answer-on-q2
+      - 1 live-chat-on-the-knowledge-point
+      - 2 read-stops-it-for-good
       - 1 answer-orange-1280
       - 1 answer-orange-390
       - 2 polite-next-once-1280

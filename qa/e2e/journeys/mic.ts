@@ -13,6 +13,9 @@ const INIT = `(() => {
   const dest = ctx.createMediaStreamDestination();
   window.__qaMic = {
     lastTracks: [],
+    tracks: [], // every track generation: { born, ended } in performance.now() ms; ended is null while live
+    playbacks: [], // every page read-aloud start (audio element or speech synthesis), in performance.now() ms
+
     play: async (b64) => {
       await ctx.resume();
       const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -26,8 +29,21 @@ const INIT = `(() => {
   navigator.mediaDevices.getUserMedia = async () => {
     const stream = dest.stream.clone();
     window.__qaMic.lastTracks = stream.getTracks();
+    stream.getTracks().forEach((track) => {
+      const rec = { born: performance.now(), ended: null };
+      const stop = track.stop.bind(track);
+      track.stop = () => { rec.ended ??= performance.now(); stop(); };
+      window.__qaMic.tracks.push(rec);
+    });
     return stream;
   };
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function (...args) {
+    if (!String(this.src).startsWith('data:')) window.__qaMic.playbacks.push(performance.now()); // data: is the silent unlock
+    return play.apply(this, args);
+  };
+  const speak = window.speechSynthesis?.speak?.bind(window.speechSynthesis);
+  if (speak) window.speechSynthesis.speak = (u) => { window.__qaMic.playbacks.push(performance.now()); speak(u); };
 })();`;
 
 export const injectMic = async (page: Page): Promise<void> => { await page.addInitScript(INIT); };

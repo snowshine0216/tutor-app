@@ -1,42 +1,30 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { Phase } from '../talk/useVoiceChat';
-import { arm, claim, invalidate, NAV_START, visitToken, type Where } from './auto-conversation';
+import { navClaim, navReduce, navStart, navToken, type NavEvent, type Via } from './nav-intent-core';
+export type { Via };
+import type { Where } from './auto-conversation';
 
-// reading.next.listen glue: owns the one-use navigation intent and the lifecycle events that invalidate it.
+// reading.next.listen glue: a thin wrapper over the pure reducer in nav-intent-core.ts (which owns every decision).
 // `childSaid` changes whenever the child speaks; `ownStop` marks the stop a manual Read makes itself.
 export const useNavIntent = (at: Where, auto: boolean, phase: Phase, childSaid: string) => {
-  const state = useRef(NAV_START);
-  const here = useRef(at);
-  const ownStop = useRef(false);
-  const lastPhase = useRef(phase);
-  const lastSaid = useRef(childSaid);
-  if (here.current.lesson !== at.lesson) state.current = invalidate(state.current); // a new photo
-  here.current = at;
-  const drop = useCallback(() => { state.current = invalidate(state.current); }, []);
+  const core = useRef(navStart(at, phase, childSaid));
+  const send = useCallback((e: NavEvent) => { core.current = navReduce(core.current, e); }, []);
+  send({ type: 'render', at });
 
-  useEffect(() => { if (!auto) drop(); }, [auto, drop]);
-  useEffect(() => {
-    const was = lastPhase.current;
-    lastPhase.current = phase;
-    if (was === 'idle' || phase !== 'idle') return;
-    if (ownStop.current) ownStop.current = false; else drop(); // she ended it, or the mic or socket failed
-  }, [phase, drop]);
-  useEffect(() => {
-    if (childSaid !== '' && childSaid !== lastSaid.current) drop();
-    lastSaid.current = childSaid;
-  }, [childSaid, drop]);
-  useEffect(() => drop, [drop]); // unmount
+  useEffect(() => { send({ type: 'auto', auto }); }, [auto, send]);
+  useEffect(() => { send({ type: 'phase', phase }); }, [phase, send]);
+  useEffect(() => { send({ type: 'said', said: childSaid }); }, [childSaid, send]);
+  useEffect(() => () => send({ type: 'unmount' }), [send]);
 
   return {
-    drop,
-    move: useCallback(() => drop(), [drop]),
-    arrive: useCallback((question: number) => { state.current = arm(state.current, { lesson: here.current.lesson, question }); }, []),
-    markOwnStop: useCallback(() => { ownStop.current = true; }, []),
+    move: useCallback(() => send({ type: 'move' }), [send]),
+    go: useCallback((via: Via, on: boolean, to: number) => send({ type: 'go', via, auto: on, to }), [send]),
+    markOwnStop: useCallback(() => send({ type: 'ownStop' }), [send]),
     claim: useCallback((): string | undefined => {
-      const result = claim(state.current, here.current);
-      state.current = result.state;
-      return result.token;
+      const r = navClaim(core.current);
+      core.current = r.core;
+      return r.token;
     }, []),
-    token: useCallback(() => visitToken(state.current, here.current), []),
+    token: useCallback(() => navToken(core.current), []),
   };
 };

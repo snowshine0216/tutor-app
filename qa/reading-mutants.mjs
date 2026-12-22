@@ -16,6 +16,10 @@ const cases = [
   ['web/src/reading/auto-conversation', 'navigation-model', 'claimed ?? (interrupted ? undefined : ordinary)', 'interrupted ? undefined : ordinary'],
   ['web/src/reading/auto-conversation', 'nav-intent', 'i.lesson === at.lesson', 'true'],
   ['web/src/reading/auto-conversation', 'nav-intent', 'i.question === at.question', 'true'],
+  ['web/src/reading/nav-intent-core', 'nav-intent', "e.via === 'next' && ", ''], // T107 review #1: arming on any forward move
+  ['web/src/reading/nav-intent-core', 'navigation-model', "e.via === 'next' && e.auto && e.to !== c.at.question", 'e.auto'], // unconditional arming on any go()
+  ['web/src/reading/nav-intent-core', 'nav-intent', 'e.to !== c.at.question', 'true'],
+  ['web/src/reading/nav-intent-core', 'nav-intent', 'c.ownStop ? { ...next, ownStop: false } : dropped(next)', '{ ...next, ownStop: false }'],
   ['shared/src/reading-context', 'reading-context', 'items.length === required.length && required.every', 'required.some'],
   ['shared/src/reading-context', 'reading-context', "key, 'I have ' + count[2] + ' ' + key", 'key'],
   ['backend/src/brain/worksheet-summary', 'worksheet-summary', "parts.join(', ')", "parts[0] ?? ''"],

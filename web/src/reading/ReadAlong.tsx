@@ -1,5 +1,5 @@
 import { afterQuestion } from './auto-conversation';
-import { useNavIntent } from './useNavIntent';
+import { useNavIntent, type Via } from './useNavIntent';
 import { useListenGate } from './listen-gate';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Lesson, LessonQuestion } from '@tutor/shared';
@@ -167,12 +167,12 @@ export const ReadAlong = ({ lesson, focus = '', figures }: { lesson: Lesson; foc
   const english = subject === 'english';
   // A tap that opens a question reads it and every option (D67); a fresh photo is not read by itself (iPad needs a tap).
   // During a live voice chat the voice tutor reads it instead, so two voices never talk at once (D70).
-  const go = (i: number) => {
+  const go = (i: number, via: Via = 'forward') => {
     if (tutor.speech.state === 'loading' || chat.activity === 'thinking') return;
     move(i);
     const s = steps[i];
     if (s?.kind !== 'question') return;
-    if (autoMode) nav.arrive(questions[s.q].n);
+    nav.go(via, autoMode, questions[s.q].n); // only 下一题 to another question arms the listen intent
     if (chat.phase === 'live') chat.say(voiceNext(questions[s.q], english, subject), questions[s.q].n);
     else {
       const interrupted = stopChatBeforeRead();
@@ -219,7 +219,7 @@ export const ReadAlong = ({ lesson, focus = '', figures }: { lesson: Lesson; foc
           {(tutor.speech.state === 'loading' || chat.activity === 'thinking') && <span role="status">正在准备，请稍等…</span>}
           {index > 0 && <button className="btn" disabled={tutor.speech.state === 'loading' || chat.activity === 'thinking'} onClick={() => move(index - 1)}>上一步</button>}
           {forward && <button className="btn pri" disabled={tutor.speech.state === 'loading' || chat.activity === 'thinking'} onClick={() => go(index + 1)}>{forward}</button>}
-          {next >= 0 && <button className="btn pri" disabled={tutor.speech.state === 'loading' || chat.activity === 'thinking'} onClick={() => go(next)}>下一题</button>}
+          {next >= 0 && <button className="btn pri" disabled={tutor.speech.state === 'loading' || chat.activity === 'thinking'} onClick={() => go(next, 'next')}>下一题</button>}
         </div>
       </div>
       <FollowUp id={lesson.id} n={current.n} order={orderedNs} chat={chat} onMistake={handleMistakeSaved} figure={figureRef} figureWait={figureWait} />

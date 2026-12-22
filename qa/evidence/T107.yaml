@@ -19,18 +19,23 @@ acs:
       - "test: qa/src/context/delivery.test.ts :: CTX2 pre-write context delivery real entry point: the sh hook prints the brief for a synthetic Edit event and the G7 denial for .env"
       - "test: qa/src/context/load.test.ts :: CTX2 world loading is hermetic reads sources from a plain directory (no git repository, as in a Stryker sandbox) and skips copies and build output"
   - id: A1
-    text: "In J11, tapping 下一题 and then 读题目和选项 starts listening exactly once on the new question when auto mode is on, both when idle and when a chat is already live."
+    text: "In J11, tapping 下一题 and then 读题目和选项 starts listening exactly once on the new question when auto mode is on: idle, already live, tapped while the socket is connecting, and tapped after the automatic narration finished. Every mic track generation is retired before the new page playback, at most one is ever live, one socket is open at the end, and a spoken answer is acknowledged once for the new question. Tapping 学会了，看题目 and then Read during a live chat on the same question never reopens listening."
     kind: ui
     evidence:
-      - "journey: J11 :: 1 idle-next-listens"
+      - "journey: J11 :: 1 idle-next-then-read"
       - "journey: J11 :: 2 live-next-then-read"
+      - "journey: J11 :: 3 connecting-handoff"
+      - "journey: J11 :: 4 read-after-narration"
+      - "journey: J11 :: 5 spoken-answer-on-q2"
+      - "journey: J11 :: 2 read-stops-it-for-good"
   - id: A2
-    text: "The one-use navigation intent is claimed only by the destination question of the same lesson and visit, is invalidated by a move, child turn, stop, auto-off or unmount, and the navigation model starts only the eligible current question."
+    text: "The one-use navigation intent is armed only by 下一题 to a different question, is claimed only by the destination question of the same lesson and visit, is invalidated by any other move, child turn, stop, auto-off or unmount, and the navigation model (which runs the real useNavIntent reducer) starts only the eligible current question."
     kind: unit
     evidence:
       - "test: web/src/reading/navigation-model.test.ts :: reading.next.listen: bounded navigation model keeps one owner and starts only the eligible current question"
       - "test: web/src/reading/nav-intent.test.ts :: reading.next.listen: one-use navigation intent reading.next.listen: another question cannot claim it"
       - "test: web/src/reading/nav-intent.test.ts :: reading.next.listen: one-use navigation intent reading.next.listen: a token from an earlier visit (A to B to A) no longer matches the current one"
+      - "test: web/src/reading/nav-intent.test.ts :: T107 review #1: only 下一题 to another question arms the listen intent T107 review #1: a knowledge point to its question (same question) does not arm"
   - id: B1
     text: "In J11, after a confirmed manual save and a navigation away and back to the question, the receipt still says 已手动加入学习情况; a late help receipt, an automatic save or a failed save never replaces or fakes it."
     kind: ui
