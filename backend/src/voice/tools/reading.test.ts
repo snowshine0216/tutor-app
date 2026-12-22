@@ -11,7 +11,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
   it('declares only check_answer', () => {
     expect(readingKit(lesson).specs.map((s) => s.name)).toEqual(['check_answer']);
   });
-  it('marks her answer against the key of the question she is on', async () => {
+  it('marks her answer against the key of the question she is on', { meta: { guards: ['R73.3'] } }, async () => {
     expect(await run({ n: 1, answer: 'grandfather' })).toMatchObject({ right: true, correct_answer: 'grandfather' });
     const wrong = await run({ n: 2, answer: 'I choose uncle' });
     expect(wrong).toMatchObject({ right: false, her_answer: 'uncle', correct_answer: 'aunt', options: ['aunt', 'uncle'] });
@@ -26,7 +26,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     expect(await run({ n: 9, answer: 'uncle' })).toMatchObject({ right: false, correct_answer: 'grandfather' });
     expect(await run({}, 'make_practice')).toHaveProperty('error');
   });
-  it('R76 (D71): a teacher-right 太阳 on a 语文 fill-in is never marked wrong against the model\'s 时间', async () => {
+  it('R76 (D71): a teacher-right 太阳 on a 语文 fill-in is never marked wrong against the model\'s 时间', { meta: { guards: ['R76.5'] } }, async () => {
     const yuwen: KeyedLesson = { id: 'y', ...parseLesson(JSON.stringify({ subject: 'chinese', questions: [{
       n: 4, label: '4(1)', sentence: '“明、晚、昨、春”都含有“日”字，意思都和___有关。', options: [], keywords: [], kind: 'fill',
       meaning: '日字旁的字和什么有关', prompt: '你觉得是什么？', answer: '时间',
@@ -38,7 +38,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
   it('D71: n is the position, not the paper label', () => {
     expect(JSON.stringify(readingKit(lesson).specs[0].parameters)).toMatch(/第几道[^"]*不是 label/);
   });
-  it('directAnswer responds concisely (<=2 sentences) when she says a bare option like "Yes, I am" without "对吗"', () => {
+  it('directAnswer responds concisely (<=2 sentences) when she says a bare option like "Yes, I am" without "对吗"', { meta: { guards: ['R89.1'] } }, () => {
     const q5 = q(5, ["No, he isn't.", 'Yes, he is.', 'Yes, I am.'], "No, he isn't.");
     const l: KeyedLesson = { id: 'e', subject: 'english', questions: [q5] };
     const saved: Array<[number, string]> = [];
@@ -74,7 +74,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     expect(shown).toContainEqual(expect.objectContaining({ type: 'show', view: 'video', topic: 'Explain uncle vs aunt' }));
   });
 
-  it('handles English fill-in answers, wrong letters, confirmation of uncertain speech, explicit word meaning, and answer+next cleanly', async () => {
+  it('handles English fill-in answers, wrong letters, confirmation of uncertain speech, explicit word meaning, and answer+next cleanly', { meta: { guards: ['R124.2', 'R125.2'] } }, async () => {
     const fills: KeyedLesson = { id: 'fills', ...parseLesson(JSON.stringify({
       subject: 'english',
       questions: [
@@ -129,7 +129,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     expect(kit.guide?.('意思呀', 5)).toContain('露西晚饭前洗手');
   });
 
-  it('advances once on final Yes to either completion prompt even with autoNext off, preserves intermediate teaching and bare Yes answers, handles rotated order and single/final items', () => {
+  it('advances once on final Yes to either completion prompt even with autoNext off, preserves intermediate teaching and bare Yes answers, handles rotated order and single/final items', { meta: { guards: ['R126.1'] } }, () => {
     const q1 = q(1, ['Yes', 'No'], 'Yes');
     const q2 = q(2, ['cat', 'apple'], 'cat');
     const q3 = q(3, ['red', 'blue'], 'red');
@@ -192,7 +192,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     expect(skipSaved).toEqual([]);
   });
 
-  it('F9: routes pronunciation ("before 怎么读") separately from definition and refuses to grade or leak keys when check_answer receives a help question', async () => {
+  it('F9: routes pronunciation ("before 怎么读") separately from definition and refuses to grade or leak keys when check_answer receives a help question', { meta: { guards: ['R133.2'] } }, async () => {
     const l: KeyedLesson = { id: 'f9', ...parseLesson(JSON.stringify({
       subject: 'english',
       questions: [
@@ -218,7 +218,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     expect(saved).toEqual([]);
   });
 
-  it('F2/F3/F4/F9 review counterexamples: help Do-you-understand never skips unanswered Yes/No, check_answer blocks echoes/nav/missing-n, next_question blocks duplicate/premature calls, last-item answer+next writes once, and what-does-it-mean uses GENERAL_MEANING', async () => {
+  it('F2/F3/F4/F9 review counterexamples: help Do-you-understand never skips unanswered Yes/No, check_answer blocks echoes/nav/missing-n, next_question blocks duplicate/premature calls, last-item answer+next writes once, and what-does-it-mean uses GENERAL_MEANING', { meta: { guards: ['R134.2'] } }, async () => {
     const l: KeyedLesson = { id: 'rev', ...parseLesson(JSON.stringify({
       subject: 'english',
       questions: [
@@ -307,7 +307,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     expect(wrongSaved).toEqual([[1, 'apple']]);
   });
 
-  it('Cycle 2 F2/F3/F4 counterexamples: labelled Yes/No check_answer, wrong-option intermediate teaching preserved across noteBotTurn, ambiguous confirm asks to pick one, and duplicate final returns ignore', async () => {
+  it('Cycle 2 F2/F3/F4 counterexamples: labelled Yes/No check_answer, wrong-option intermediate teaching preserved across noteBotTurn, ambiguous confirm asks to pick one, and duplicate final returns ignore', { meta: { guards: ['R135.2'] } }, async () => {
     const l: KeyedLesson = { id: 'c2', ...parseLesson(JSON.stringify({
       subject: 'english',
       questions: [
@@ -350,7 +350,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     expect(savedC2).toEqual([]);
   });
 
-  it('Cycle 3 D1/D2/D5/D7 counterexamples: finished Yes/No never writes a miss, awaiting_teaching No re-explains without grading, recentAdvance is one-shot, and completed questions reject late check_answer', async () => {
+  it('Cycle 3 D1/D2/D5/D7 counterexamples: finished Yes/No never writes a miss, awaiting_teaching No re-explains without grading, recentAdvance is one-shot, and completed questions reject late check_answer', { meta: { guards: ['R136.2'] } }, async () => {
     const single: KeyedLesson = { id: 'c3-one', ...parseLesson(JSON.stringify({
       subject: 'english',
       questions: [

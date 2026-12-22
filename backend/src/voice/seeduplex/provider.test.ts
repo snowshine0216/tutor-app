@@ -51,7 +51,7 @@ describe('seeduplexProvider', () => {
     await s.close();
     expect(f.types().at(-1)).toBe('session.close');
   });
-  it('closing right after a reply keeps the audio stream alive until the late response.done, so the last turn is billed', async () => {
+  it('closing right after a reply keeps the audio stream alive until the late response.done, so the last turn is billed', { meta: { guards: ['R15.1'] } }, async () => {
     // Seeduplex closes a turn (response.done with usage) only while input audio keeps flowing (measured 4–5 s later).
     let appendsAfterReply = -1;
     const script: FakeScript = (ev, reply, socket, conn) => {
@@ -168,7 +168,7 @@ describe('seeduplexProvider', () => {
 describe('R71 (I2): the voice session is logged by ids and codes, never by content', () => {
   type Line = { event: string; fields: Record<string, unknown> };
   const logger = () => { const lines: Line[] = []; return { lines, log: (event: string, fields: Record<string, unknown> = {}) => lines.push({ event, fields }) }; };
-  it('logs the connection with its Doubao log id, a 5xx with its code, and the reconnect', async () => {
+  it('logs the connection with its Doubao log id, a 5xx with its code, and the reconnect', { meta: { guards: ['R71.2'] } }, async () => {
     const script: FakeScript = (ev, reply, socket, conn) => {
       if (ev.type === 'session.create' && conn === 0) {
         reply({ type: 'session.created', session: { id: 'sess-1' } });
@@ -187,7 +187,7 @@ describe('R71 (I2): the voice session is logged by ids and codes, never by conte
     expect(l.lines[2].fields).toEqual({ attempt: 1 });
     await s.close();
   });
-  it('logs a fatal error once, with its message', async () => {
+  it('logs a fatal error once, with its message', { meta: { guards: ['R71.1'] } }, async () => {
     const script: FakeScript = (ev, reply) => {
       if (ev.type !== 'session.create') return;
       reply({ type: 'session.created', session: { id: 'sess-1' } });
@@ -201,7 +201,7 @@ describe('R71 (I2): the voice session is logged by ids and codes, never by conte
     expect(failed).toHaveLength(1);
     expect(String(failed[0].fields.message)).toMatch(/BadRequest/);
   });
-  it('logs the upstream close code when Doubao drops the line', async () => {
+  it('logs the upstream close code when Doubao drops the line', { meta: { guards: ['R71.3'] } }, async () => {
     const script: FakeScript = (ev, reply, socket, conn) => {
       defaultScript(ev, reply, socket, conn);
       if (ev.type === 'session.create' && conn === 0) setTimeout(() => socket.close(4001), 10);

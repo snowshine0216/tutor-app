@@ -11,7 +11,7 @@ const TARGET = String.raw`(?:${PAGE}|\(\s*${PAGE}\s*\))`;
 const CALLED_COMPONENT = new RegExp(String.raw`(?<![\w.$])(?<!new\s+)(?!(?:${GLOBALS})\s*\()${TARGET}\s*(?:\?\.|!)?\(\s*\)`);
 
 export const pageCallCheck: Check = {
-  id: 'C4',
+  id: 'C4', guards: ['R1.1'],
   title: 'Pages render as components, never as function calls',
   run: (files) => files.filter((f) => f.path.startsWith('web/src/') && f.path.endsWith('.tsx') && !isTest(f.path))
     .flatMap((f) => matchLines('C4', f, CALLED_COMPONENT,

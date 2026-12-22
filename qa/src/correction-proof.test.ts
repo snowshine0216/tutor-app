@@ -15,7 +15,7 @@ it('matches exact named cases in any order, including parameterized members', ()
   expect(proof([first])).toEqual([expect.stringContaining('missing')]);
   expect(proof([{ ...first, file: 'other' }, last])).toHaveLength(1);
 });
-it('requires each member to pass once even when the source still has the title', () => {
+it('requires each member to pass once even when the source still has the title', { meta: { guards: ['R95.1'] } }, () => {
   for (const status of ['skipped', 'pending', 'failed', 'unknown']) {
     expect(proof([first, { ...last, status }]).join()).toContain(status);
   }

@@ -19,7 +19,7 @@ describe('T107 review #7: the mic does not start while the crop upload is pendin
     expect(['staged', 'missing', 'failed'].map((status) => slotSettled({ status }))).toEqual([true, true, true]);
     expect(slotSettled(undefined)).toBe(true);
   });
-  it('T107 review #7: a read that completes while pending starts nothing, then starts once when the upload settles', () => {
+  it('T107 review #7: a read that completes while pending starts nothing, then starts once when the upload settles', { meta: { guards: ['R196.3'] } }, () => {
     const t = setup(false);
     t.done()!();
     expect(t.view.starts).toBe(0);
@@ -69,7 +69,7 @@ describe('T107 review #7: the mic does not start while the crop upload is pendin
 
 // T107 review N5: a held start belongs to one playback generation; every invalidation cancels it.
 describe('T107 review N5: a held start never survives an invalidation', () => {
-  it('T107 review N5: complete while pending, auto off, auto on, then settle starts nothing', () => {
+  it('T107 review N5: complete while pending, auto off, auto on, then settle starts nothing', { meta: { guards: ['R205.1'] } }, () => {
     const t = setup(false);
     t.done()!();
     t.view.enabled = false; t.gate.cancel();
@@ -77,7 +77,7 @@ describe('T107 review N5: a held start never survives an invalidation', () => {
     t.gate.set(true);
     expect(t.view.starts).toBe(0);
   });
-  it('T107 review N5: a playback begun before an invalidation does not start when it completes later, settled or not', () => {
+  it('T107 review N5: a playback begun before an invalidation does not start when it completes later, settled or not', { meta: { guards: ['R205.2'] } }, () => {
     for (const settled of [true, false]) {
       const t = setup(settled);
       const done = t.done()!;

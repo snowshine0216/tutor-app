@@ -20,7 +20,7 @@ describe('scoreRun (normalized exact match per item)', () => {
     expect(s).toMatchObject({ correct: 2, total: 4, accuracy: 0.5, extra: 2 });
     expect(s.items[2]).toEqual({ key: '3', n: 3, expected: 'Apple.', got: null, ok: false, at: null });
   });
-  it('v0.6.1 (R63): the two blanks of one number listed in the other order are each scored against their own', () => {
+  it('v0.6.1 (R63): the two blanks of one number listed in the other order are each scored against their own', { meta: { guards: ['R63.5'] } }, () => {
     const label = [{ n: 4, answer: '9 10 11' }, { n: 4, answer: '3' }];
     const s = scoreRun(label, [{ n: 4, question: 'a', student_answer: '3' }, { n: 4, question: 'b', student_answer: '9,10,11' }]);
     expect(s).toMatchObject({ correct: 2, extra: 0 });
@@ -28,7 +28,7 @@ describe('scoreRun (normalized exact match per item)', () => {
   it('items without n are matched by position', () => {
     expect(scoreRun([{ n: 1, answer: '5' }], [{ question: 'q', student_answer: '5' }]).accuracy).toBe(1);
   });
-  it('T51b: the two steps of a word problem are scored apart (算式 against 算式, 答 against 答), not both against the last', () => {
+  it('T51b: the two steps of a word problem are scored apart (算式 against 算式, 答 against 答), not both against the last', { meta: { guards: ['R29.3'] } }, () => {
     const steps = [{ n: 1, question: 'q', part: '算式', student_answer: '15-6=9' }, { n: 1, question: 'q', part: '答', student_answer: '8' }];
     const older = scoreRun([{ n: 1, answer: '15-6=9' }, { n: 1, answer: '9' }], steps); // a label saved before parts were kept
     expect(older.items.map((i) => [i.key, i.got, i.ok])).toEqual([['1', '15-6=9', true], ['1.2', '8', false]]);

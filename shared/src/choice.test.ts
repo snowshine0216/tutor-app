@@ -68,13 +68,13 @@ describe('pickedOptions', () => {
 });
 
 describe('verifyChoice (G1a, R65)', () => {
-  it('G1a (R65): a key that is the whole word\'s pinyin becomes the one printed choice in it, and her tick on it is right', () => {
+  it('G1a (R65): a key that is the whole word\'s pinyin becomes the one printed choice in it, and her tick on it is right', { meta: { guards: ['R65.1'] } }, () => {
     const out = verifyChoice(tick({ correct_answer: 'shū shu', is_correct: false, error_type: 'concept' }));
     expect(out).toMatchObject({ correct_answer: 'shū', is_correct: true, error_type: '' });
     const nai = verifyChoice(tick({ part: '奶奶', options: ['lǎi', 'nǎi'], student_answer: 'nǎi', correct_answer: 'nǎi nai', is_correct: false }));
     expect(nai).toMatchObject({ correct_answer: 'nǎi', is_correct: true });
   });
-  it('G1a (R65): a reading that lists both printed choices is confirmed first, never marked wrong', () => {
+  it('G1a (R65): a reading that lists both printed choices is confirmed first, never marked wrong', { meta: { guards: ['R65.2'] } }, () => {
     const out = verifyChoice(tick({ student_answer: 'sū shū', correct_answer: 'shū shu', is_correct: false, read_confidence: 0.8 }));
     expect(out).toMatchObject({ suspect: true, correct_answer: 'shū' });
     expect(out.read_confidence).toBeLessThanOrEqual(0.5);
@@ -127,7 +127,7 @@ describe('verifyChoice (G1a, R65)', () => {
 });
 
 describe('verifyItem runs the choice check', () => {
-  it('G1a (R65): verifyItem marks her tick on the right printed choice right', () => {
+  it('G1a (R65): verifyItem marks her tick on the right printed choice right', { meta: { guards: ['R65.3'] } }, () => {
     expect(verifyItem(tick({ correct_answer: 'shū shu', is_correct: false, error_type: 'concept' }))).toMatchObject({ is_correct: true, correct_answer: 'shū' });
   });
   it('a blank choice question stays blank', () => {

@@ -15,7 +15,7 @@ const deps = (reply: string) => {
 };
 
 describe('makePractice', () => {
-  it('retries a worksheet that only swaps numbers and rejects another repeated worksheet', async () => {
+  it('retries a worksheet that only swaps numbers and rejects another repeated worksheet', { meta: { guards: ['R42.2'] } }, async () => {
     const { d } = deps(JSON.stringify({ items: [1, 2, 3, 4, 5, 6].map((l) => q(l)) }));
     await expect(makePractice(d, { subject: 'math', skill: '加法' })).rejects.toMatchObject({ code: 'no_items' });
     expect((d.provider as ReturnType<typeof fakeProvider>).calls).toHaveLength(2);
@@ -61,7 +61,7 @@ describe('makePractice', () => {
     await makePractice(d, { subject: 'math', skill: '加法', question: '8 + 5 =', student: '12', correct: '13' });
     expect((d.provider as ReturnType<typeof fakeProvider>).calls[0].prompt).toContain('8 + 5 =');
   });
-  it('drops questions whose answer key disagrees with the calculator', async () => {
+  it('drops questions whose answer key disagrees with the calculator', { meta: { guards: ['R5.1'] } }, async () => {
     const { d } = deps(JSON.stringify({ items: [varied(1), varied(2), q(3, { answer: '7' }), ...[3, 4, 5, 6].map(varied)] }));
     expect((await makePractice(d, { subject: 'math', skill: 'x' })).items.map((i) => i.level)).toEqual([1, 2, 3, 4, 5, 6]);
   });
@@ -98,7 +98,7 @@ describe('R94: English no-Chinese, no-options and custom requirement enforcement
     expect((d.provider as ReturnType<typeof fakeProvider>).calls).toHaveLength(2);
     expect(set.items.every((it) => it.q_zh === '' && !/[\u4e00-\u9fff]/.test(it.q_en))).toBe(true);
   });
-  it('R94: retries when all questions provide options despite a without-options requirement', async () => {
+  it('R94: retries when all questions provide options despite a without-options requirement', { meta: { guards: ['R94.5'] } }, async () => {
     const req = '1. no more Chinese 2. Diversify: filling blanks with or without options, dialogue, reading, spelling';
     const allWithChoices = diverseEn.map((it) => ({ ...it, choices: [it.answer, 'apple', 'book'] }));
     const { d } = deps('');

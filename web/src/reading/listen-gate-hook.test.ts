@@ -36,7 +36,7 @@ const same: GateInput = { settled: false, auto: true, lesson: 'L1', said: '', qu
 const settle = () => { render(() => useListenGate({ ...same, settled: true })); flush(); };
 
 describe('T107 review N5: release happens in an effect, after committed state', () => {
-  it('T107 review N5: a binding that settles during render starts nothing until the effects run', () => {
+  it('T107 review N5: a binding that settles during render starts nothing until the effects run', { meta: { guards: ['R205.3'] } }, () => {
     const gate = render(() => useListenGate(same));
     completion(gate)();
     render(() => useListenGate({ ...same, settled: true }));
@@ -44,7 +44,7 @@ describe('T107 review N5: release happens in an effect, after committed state', 
     flush();
     expect(view.starts).toBe(1);
   });
-  it('T107 review N5: moving from a pending question to a settled one starts neither', () => {
+  it('T107 review N5: moving from a pending question to a settled one starts neither', { meta: { guards: ['R205.4'] } }, () => {
     const gate = render(() => useListenGate(same));
     completion(gate)();
     render(() => useListenGate({ ...same, settled: true })); // the page renders question 2; its refs are updated right after the hook call
@@ -98,7 +98,7 @@ describe('T107 review N5: each invalidation cancels a held start', () => {
   });
 });
 
-it('a child turn and settlement in one commit never start listening', () => {
+it('a child turn and settlement in one commit never start listening', { meta: { guards: ['R214.1'] } }, () => {
   const { gate, rerender } = renderHook({ ...same, settled: false });
   completion(gate)();
   rerender({ ...same, settled: true, said: 'x' });

@@ -34,26 +34,26 @@ describe('prompts (ported from reference/prototype.html)', () => {
     expect(p).toMatch(/"examples"/);
     expect(p).toMatch(/"mistake"/);
   });
-  it('T53c: a practice hint points to the next step and never gives the answer (25 of 36 hints did)', () => {
+  it('T53c: a practice hint points to the next step and never gives the answer (25 of 36 hints did)', { meta: { guards: ['R30.3'] } }, () => {
     const p = practicePrompt({ subject: 'math', skill: '移多补少' });
     expect(p).toMatch(/"hint_zh":"one short question in Chinese that points to the next step, never the answer"/);
     expect(p).toMatch(/hint is shown after a wrong try.*never contains the answer.*finished calculation/);
   });
-  it('G1a (R65): a tick on one printed choice is her answer, and the key is one printed choice, not the word\'s pinyin', () => {
+  it('G1a (R65): a tick on one printed choice is her answer, and the key is one printed choice, not the word\'s pinyin', { meta: { guards: ['R65.4'] } }, () => {
     const p = gradePrompt('chinese');
     expect(p).toMatch(/叔叔\(sū shū\)/);
     expect(p).toMatch(/tick \(✓\), circle or underline on one choice IS her answer/);
     expect(p).toMatch(/never all of them/);
     expect(p).toMatch(/correct_answer is exactly one printed choice \(shū, not the whole word's pinyin shū shu\)/);
   });
-  it('G3 (R67): the character boxes of one blank are one item, named by the printed words next to it', () => {
+  it('G3 (R67): the character boxes of one blank are one item, named by the printed words next to it', { meta: { guards: ['R67.1'] } }, () => {
     const p = gradePrompt('chinese');
     expect(p).toMatch(/boxes \(田字格 \/ 方格\) that fill ONE blank are ONE item/);
     expect(p).toMatch(/"是东"/);
     expect(p).toMatch(/part names the blank by the printed words next to it \(前面___, ___面是北\)/);
     expect(p).toMatch(/blank by blank in printed order/);
   });
-  it('G2 (R66): an unlettered 连线 uses the option text, and a top row / bottom row layout is left / right', () => {
+  it('G2 (R66): an unlettered 连线 uses the option text, and a top row / bottom row layout is left / right', { meta: { guards: ['R66.2'] } }, () => {
     const p = gradePrompt('chinese');
     expect(p).toMatch(/no letters.*selected and expected hold the option text verbatim/);
     expect(p).toMatch(/top row is the left column and the bottom row the options/);
@@ -65,7 +65,7 @@ describe('prompts (ported from reference/prototype.html)', () => {
     expect(p).toMatch(/size[^\n]*大小/);
     expect(p).toMatch(/Never list the other choices/);
   });
-  it('B1 (R48): regrade sees the key and the accepted answers and accepts either language', () => {
+  it('B1 (R48): regrade sees the key and the accepted answers and accepts either language', { meta: { guards: ['R48.4'] } }, () => {
     const p = regradePrompt([{ n: 1, question: '图形是按照 ____ 分组的。', answer: '大小', correct_answer: 'size', accepted_answers: ['大小'] }]);
     expect(p).toContain('"accepted_answers":["大小"]');
     expect(p).toMatch(/either language/);
@@ -79,13 +79,13 @@ describe('prompts (ported from reference/prototype.html)', () => {
   it('review #3: a choice she answers by writing its letter is read as the letter she wrote', () => {
     expect(gradePrompt('auto')).toMatch(/writes a letter[^\n]*student_answer is that letter/);
   });
-  it('B5b (R52): an explanation of a wrong answer starts with why it does not fit and what to watch, without the answer', () => {
+  it('B5b (R52): an explanation of a wrong answer starts with why it does not fit and what to watch, without the answer', { meta: { guards: ['R52.4'] } }, () => {
     const p = explainPrompt('english', [{ question: 'A: Where are you from? B: ___', student: 'I live in China.', correct: 'I am from Canada.' }]);
     expect(p).toMatch(/why her answer does not fit/);
     expect(p).toMatch(/one thing to watch/);
     expect(p).toMatch(/not a re-reading of the question/);
   });
-  it('G1b (R64): regrade sees each item\'s position, part and options and echoes the position', () => {
+  it('G1b (R64): regrade sees each item\'s position, part and options and echoes the position', { meta: { guards: ['R64.5'] } }, () => {
     const p = regradePrompt([{ i: 3, n: 2, part: '叔叔', question: '读生字选一选：叔叔', answer: 'shū', correct_answer: 'shū', options: ['sū', 'shū'] }]);
     expect(p).toContain('"i":3');
     expect(p).toContain('"options":["sū","shū"]');
@@ -107,11 +107,11 @@ describe('grade prompt rules (2026-12-10 darts report)', () => {
     expect(p).toContain('"skipped"');
     expect(p).toMatch(/do NOT guess/);
   });
-  it('T52b (R6): a question cut by the photo edge is skipped even when its answer can still be read', () => {
+  it('T52b (R6): a question cut by the photo edge is skipped even when its answer can still be read', { meta: { guards: ['R6.4'] } }, () => {
     expect(p).toMatch(/cut by the edge of the photo .*even if you can read/);
     expect(p).toMatch(/whole question, from its number to its answer/);
   });
-  it('v0.6 live (R6): the cut-off rule comes first, before the longer v0.6 rules, and names the last row at the bottom edge', () => {
+  it('v0.6 live (R6): the cut-off rule comes first, before the longer v0.6 rules, and names the last row at the bottom edge', { meta: { guards: ['R57.1'] } }, () => {
     const rules = p.slice(p.indexOf('Rules:')).split('\n- ').slice(1);
     expect(rules[0]).toMatch(/^Only grade questions that are fully visible/);
     expect(rules[0]).toMatch(/last row[^.]*bottom edge[^.]*skipped/i);
@@ -146,7 +146,7 @@ describe('语文 prompts (D31, D32)', () => {
     expect(p).toMatch(/标调/);
     expect(p).not.toContain('explain_en');
   });
-  it('T53d: an explanation that crosses ten teaches 凑十法 / 破十法 through 10, not counting one by one', () => {
+  it('T53d: an explanation that crosses ten teaches 凑十法 / 破十法 through 10, not counting one by one', { meta: { guards: ['R32.1'] } }, () => {
     const p = explainPrompt('math', [{ question: '10 ○ 5 + 6', student: '>', correct: '<' }]);
     expect(p).toMatch(/凑十法/);
     expect(p).toMatch(/破十法/);
@@ -181,14 +181,14 @@ describe('worksheet instructions and matching coverage', () => {
   });
 });
 
-it('F5 (R59): an explanation of an options question goes through every other option, its meaning and why it does not fit', () => {
+it('F5 (R59): an explanation of an options question goes through every other option, its meaning and why it does not fit', { meta: { guards: ['R59.6'] } }, () => {
   const p = explainPrompt('english', [{ question: 'Where are you from?', student: 'I live in China.', correct: 'I am from Canada.', options: ['I am from Canada.', 'I live in China.', 'I am in the U.K.'] }]);
   expect(p).toContain('"options":["I am from Canada.","I live in China.","I am in the U.K."]');
   expect(p).toMatch(/every other option.*what it means.*why it does not fit/);
 });
 
 describe('R94: English worksheet prompts forbid Chinese, allow no-options questions, and prioritize parent requirements', () => {
-  it('R94: English practice prompt forbids Chinese and does not force 3 choices on every question', () => {
+  it('R94: English practice prompt forbids Chinese and does not force 3 choices on every question', { meta: { guards: ['R94.4'] } }, () => {
     const p = practicePrompt({ subject: 'english', skill: 'Food' });
     expect(p).not.toContain('For English questions give 3 short choices');
     expect(p).not.toContain('q_zh a Chinese helper line');

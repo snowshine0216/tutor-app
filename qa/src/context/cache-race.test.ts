@@ -34,11 +34,11 @@ const race = async (mode: string): Promise<[boolean[], boolean[]]> => {
 const winners = ([a, b]: [boolean[], boolean[]]) => a.map((x, i) => Number(x) + Number(b[i]));
 
 describe('T107 review N12: the first delivery of a key is exclusive across processes', () => {
-  it('two first edits of the same session and target, released together, produce exactly one denial per key', async () => {
+  it('two first edits of the same session and target, released together, produce exactly one denial per key', { meta: { guards: ['R207.1'] }, timeout: 120_000 }, async () => {
     expect(winners(await race('edit'))).toEqual(Array(ROUNDS).fill(1));
-  }, 120_000);
+  });
 
-  it('claimRecord on the same key from two processes at once has exactly one winner per key', async () => {
+  it('claimRecord on the same key from two processes at once has exactly one winner per key', { meta: { guards: ['R207.2'] }, timeout: 120_000 }, async () => {
     expect(winners(await race('claim'))).toEqual(Array(ROUNDS).fill(1));
-  }, 120_000);
+  });
 });

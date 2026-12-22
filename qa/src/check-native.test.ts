@@ -16,7 +16,7 @@ const verdictFor = (run: TutorRunInput, correctionsPresent = true, required: Che
   });
 
 describe('native run integrity', () => {
-  it('rejects a partially failed run: report.ok false, failed test step, no typecheck', () => {
+  it('rejects a partially failed run: report.ok false, failed test step, no typecheck', { meta: { guards: ['R158.1'] } }, () => {
     const verdict = verdictFor(codexRun());
     const text = verdict.problems.join('\n');
     expect([verdict.ok, verdict.state]).toEqual([false, 'INCOMPLETE']);
@@ -32,7 +32,7 @@ describe('native run integrity', () => {
     expect(verdictFor(run, false).problems.join('\n')).toMatch(/corrections\.json is missing/);
   });
 
-  it('rejects a receipt with only checks, typecheck and test even though ok is true', () => {
+  it('rejects a receipt with only checks, typecheck and test even though ok is true', { meta: { guards: ['R166.1'] } }, () => {
     const run = validRun();
     const three = { ...run, report: { ...run.report, steps: fullSteps().slice(0, 3) } };
     const verdict = verdictFor(three);
@@ -55,7 +55,7 @@ describe('native run integrity', () => {
     expect(verdictFor(extra('fail'), true, []).problems.join('\n')).toMatch(/native step "lint" is fail/);
   });
 
-  it('fails on a journey or a test that did not pass, whatever classes are selected', () => {
+  it('fails on a journey or a test that did not pass, whatever classes are selected', { meta: { guards: ['R174.2'] } }, () => {
     const run = validRun();
     const badJourney = { ...run, report: { ...run.report, journeys: [{ title: 'J1', status: 'failed' }] } };
     expect(verdictFor(badJourney, true, []).problems.join('\n')).toMatch(/native journey "J1" is failed/);

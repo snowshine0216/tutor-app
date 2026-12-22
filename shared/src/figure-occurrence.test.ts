@@ -17,7 +17,7 @@ it('T107 C1 visualOccurrences: one entry per printed occurrence, text-only and a
 
 // T107 review #3: the occurrence id is assigned once per printed occurrence (every step shares it), before filtering.
 import { homeworkOccurrences, occurrenceIds } from './index';
-it('T107 review #3 occurrenceIds: sections that both print "1." and an unnumbered item get distinct ids; steps share one', () => {
+it('T107 review #3 occurrenceIds: sections that both print "1." and an unnumbered item get distinct ids; steps share one', { meta: { guards: ['R192.1'] } }, () => {
   const items = [item(1, undefined, diagram), item(1, undefined, { kind: 'uncertain' }), item(4, '(1)算式'), item(4, '(1)答'), { ...item(1, undefined, diagram), n: undefined }];
   expect(occurrenceIds(items)).toEqual([0, 1, 2, 2, 4]);
   const stamped = items.map((it, i) => ({ ...it, occ: occurrenceIds(items)[i] }));

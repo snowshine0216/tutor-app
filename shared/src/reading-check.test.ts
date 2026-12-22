@@ -63,7 +63,7 @@ describe('constrained English fill-in evidence and checking', () => {
     return { sentence, options: [], answer: answerSpec.kind === 'english-fill' ? answerSpec.answer : '', answerSpec };
   };
 
-  it('accepts Q5/Q13 polite dialogue replies inside Chinese speech and equivalent polite phrasing', () => {
+  it('accepts Q5/Q13 polite dialogue replies inside Chinese speech and equivalent polite phrasing', { meta: { guards: ['R123.1'] } }, () => {
     const q = mkFill('A: Can I have some water, please? B: ___', 'Sure, here you are.', ['Here you are.']);
     expect(q.answerSpec?.kind).toBe('english-fill');
     for (const said of ['Sure, here you are', '我觉得是 Sure, here you are 对吗', 'Here you are.', 'Of course, here you are!']) {
@@ -76,7 +76,7 @@ describe('constrained English fill-in evidence and checking', () => {
     expect(judgeReading(q, incomplete!)).toMatchObject({ right: false });
   });
 
-  it('accepts Q14 auxiliary fill-in with Do, I do, Yes I do, and repeated-context blanks', () => {
+  it('accepts Q14 auxiliary fill-in with Do, I do, Yes I do, and repeated-context blanks', { meta: { guards: ['R123.2'] } }, () => {
     const q1 = mkFill('A: Do you like apples? B: Yes, I ___.', 'do');
     const q2 = mkFill('___ you like apples? Yes, I ___.', 'Do');
     expect(q1.answerSpec?.kind).toBe('english-fill');
@@ -93,7 +93,7 @@ describe('constrained English fill-in evidence and checking', () => {
     }
   });
 
-  it('checks missing-letter questions (initial, middle, final, multi-letter), spaced letters, full words, and wrong letters', () => {
+  it('checks missing-letter questions (initial, middle, final, multi-letter), spaced letters, full words, and wrong letters', { meta: { guards: ['R123.3'] } }, () => {
     const soup = mkFill('Look and complete the word: sou___', 'p', ['soup']);
     const initial = mkFill('Complete the word: ___at', 'cat');
     const middle = mkFill('Complete the word: c___t', 'a', ['cat']);
@@ -120,7 +120,7 @@ describe('constrained English fill-in evidence and checking', () => {
     expect(judgeReading(soup, wrongLetter!)).toMatchObject({ right: false });
   });
 
-  it('checks Q17 passage comprehension words with singular/plural equivalents', () => {
+  it('checks Q17 passage comprehension words with singular/plural equivalents', { meta: { guards: ['R123.4'] } }, () => {
     const q = mkFill('Amy likes oranges very much. What fruit does Amy like? ___', 'orange', [], 'Amy likes oranges');
     expect(q.answerSpec?.kind).toBe('english-fill');
     for (const said of ['Orange', 'oranges', 'an orange', '我觉得是 orange']) {
@@ -133,7 +133,7 @@ describe('constrained English fill-in evidence and checking', () => {
     expect(judgeReading(q, wrong!)).toMatchObject({ right: false });
   });
 
-  it('rejects Chinese fills (R76), ambiguous open fills, unrelated multi-blanks, and inconsistent pattern keys', () => {
+  it('rejects Chinese fills (R76), ambiguous open fills, unrelated multi-blanks, and inconsistent pattern keys', { meta: { guards: ['R123.5'] } }, () => {
     expect(buildEnglishFillSpec({
       subject: 'chinese', kind: 'fill', sentence: '“明、晚、昨、春”都含有“日”字，意思都和___有关。', options: [], answer: '时间',
     })).toEqual({ kind: 'unresolved' });
@@ -148,7 +148,7 @@ describe('constrained English fill-in evidence and checking', () => {
     })).toEqual({ kind: 'unresolved' });
   });
 
-  it('treats negation, competing guesses, and noisy uncertain interpretations as confirm-first, never false misses', () => {
+  it('treats negation, competing guesses, and noisy uncertain interpretations as confirm-first, never false misses', { meta: { guards: ['R124.1'] } }, () => {
     const soup = mkFill('Look and complete: sou___', 'p', ['soup']);
     expect(answerIn(soup, 'not p')).toBeNull();
     expect(answerIn(soup, '不是 b')).toBeNull();
@@ -160,7 +160,7 @@ describe('constrained English fill-in evidence and checking', () => {
     expect(assessReadingAnswer(soup, 'before 是什么意思，是 orange 吗')).toEqual({ kind: 'none' });
   });
 
-  it('F1: resolves spaced spelling masks (s o u ____, o r a n _ e, s a l _ _, m _ a t) with a context blank and sensory/taste dialogue fills', () => {
+  it('F1: resolves spaced spelling masks (s o u ____, o r a n _ e, s a l _ _, m _ a t) with a context blank and sensory/taste dialogue fills', { meta: { guards: ['R131.1'] } }, () => {
     const spacedSoup = mkFill('Write the missing letter. s o u ____ . Have some more ____, please.', 'p');
     const spacedSoupFull = mkFill('Write the missing letter. s o u ____ . Have some more ____, please.', 'soup');
     const spacedOrange = mkFill('Complete: o r a n _ e', 'g');
@@ -188,7 +188,7 @@ describe('constrained English fill-in evidence and checking', () => {
     expect(assessReadingAnswer(taste, 'nose 对吗')).toMatchObject({ kind: 'verdict', verdict: { right: false } });
   });
 
-  it('F2: rejects trailing negation ("I do not."), question echoes ("Do you like pears?"), unsupported accepted variants ("bread" for orange), and open name prompts', () => {
+  it('F2: rejects trailing negation ("I do not."), question echoes ("Do you like pears?"), unsupported accepted variants ("bread" for orange), and open name prompts', { meta: { guards: ['R131.2'] } }, () => {
     const doQ = mkFill('Do you like pears? Yes, I ___.', 'do');
     expect(assessReadingAnswer(doQ, 'I do not.')).toMatchObject({ kind: 'confirm', reason: 'negated' });
     expect(answerIn(doQ, 'I do not.')).toBeNull();
@@ -211,7 +211,7 @@ describe('constrained English fill-in evidence and checking', () => {
     })).toEqual({ kind: 'unresolved' });
   });
 
-  it('F1/F2/F9 review counterexamples: framed spaced pairs, no-prefix sensory dialogue, negated confirmation, open dialogues, echoes, navigation fillers, and pronoun help extraction', async () => {
+  it('F1/F2/F9 review counterexamples: framed spaced pairs, no-prefix sensory dialogue, negated confirmation, open dialogues, echoes, navigation fillers, and pronoun help extraction', { meta: { guards: ['R134.1'] } }, async () => {
     const { extractMeaningWord, extractPronounceWord } = await import('./reading-check');
 
     // F1: framed spaced pairs ("a d 对吗？", "我觉得是 a d") on s a l _ _ must score right, not mark 'd' wrong
@@ -263,7 +263,7 @@ describe('constrained English fill-in evidence and checking', () => {
     expect(extractPronounceWord('how do you pronounce the word before?')).toBe('before');
   });
 
-  it('Cycle 2 F2 counterexamples: rejects negated/competing judgeReading across math & fills, blocks single-letter matches in multi-word phrases, and ignores punctless interrogative echoes', () => {
+  it('Cycle 2 F2 counterexamples: rejects negated/competing judgeReading across math & fills, blocks single-letter matches in multi-word phrases, and ignores punctless interrogative echoes', { meta: { guards: ['R135.1'] } }, () => {
     const mathQ: KeyedReading = { sentence: '8 - 2 = ___', options: [], answer: '6', check: { kind: 'arith', expr: '8-2' } };
     expect(judgeReading(mathQ, '不是 6')).toMatchObject({ right: false });
     expect(judgeReading(mathQ, '6 or 7')).toMatchObject({ right: false });
@@ -288,7 +288,7 @@ describe('constrained English fill-in evidence and checking', () => {
     expect(assessReadingAnswer(doQ, 'Do you like bananas')).toEqual({ kind: 'none' });
   });
 
-  it('Cycle 3 D3/D4/D8 counterexamples: rejects ungrounded multi-word open dialogues, competing and/和/juxtaposed guesses, 不要 negation, and contradictory fullMatch evidence', () => {
+  it('Cycle 3 D3/D4/D8 counterexamples: rejects ungrounded multi-word open dialogues, competing and/和/juxtaposed guesses, 不要 negation, and contradictory fullMatch evidence', { meta: { guards: ['R136.1'] } }, () => {
     // D3: open-ended dialogues stay unresolved even with A:/B: and 2+ answer words
     for (const [sentence, answer] of [
       ['A: What is your hobby? B: ___', 'playing football'],

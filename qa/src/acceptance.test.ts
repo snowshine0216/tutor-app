@@ -24,7 +24,7 @@ const passing: JudgeInput = {
   changedSince: () => [], read: () => 'fixture',
 };
 
-it('requires the accepted IDs and kinds independent of submitted evidence and order', () => {
+it('requires the accepted IDs and kinds independent of submitted evidence and order', { meta: { guards: ['R115.1'] } }, () => {
   const registry = readFileSync(new URL('../../tasks/acceptance.yaml', import.meta.url), 'utf8');
   expect(acceptedFor(registry, 'T103')).toEqual(accepted);
   expect(judge(passing).ok).toBe(true);
@@ -41,7 +41,7 @@ it('requires the accepted IDs and kinds independent of submitted evidence and or
   }
 });
 
-it('requires owner review even when only the declared verification inputs change', () => {
+it('requires owner review even when only the declared verification inputs change', { meta: { guards: ['R116.1'] } }, () => {
   const acs = signed.filter(a => a.id === 'T1');
   const input: JudgeInput = { ...passing, file: { task: 'T999', acs }, accepted: ['T1:unit'], todo: { found:true, kinds:['unit'] } };
   expect(judge(input).ok).toBe(true);

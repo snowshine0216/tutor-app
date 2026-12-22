@@ -17,7 +17,7 @@ const rejectedSave = async (w: World, body: object, status: number, code: string
 };
 
 // Observed probe (plan C): a synthetic POST with an extra `diagram` object succeeded and GET returned a text-only row.
-it('figure.attach: an attempt POST carrying an unknown diagram payload is rejected by name and writes nothing', async () => {
+it('figure.attach: an attempt POST carrying an unknown diagram payload is rejected by name and writes nothing', { meta: { guards: ['R185.2'] } }, async () => {
   const w = await open();
   const res = await postAttempts(w, [{ ...ATTEMPT, worksheetId: 'w1', diagram: { cubes: [[1, 0], [0, 1]] } }]);
   expect(res.statusCode).toBe(400);

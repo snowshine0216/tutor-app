@@ -111,7 +111,7 @@ describe('fixItem (practice)', () => {
     expect(fixItem({ level: 2, q_zh: 'x', answer: '1' })?.choices).toEqual([]);
   });
   it('drops items with no question text', () => expect(fixItem({ level: 1, answer: '1' })).toBeNull());
-  it('T53c: a hint that gives the answer is removed, so she never sees the answer after a wrong try', () => {
+  it('T53c: a hint that gives the answer is removed, so she never sees the answer after a wrong try', { meta: { guards: ['R30.1'] } }, () => {
     const out = fixItem({ level: 1, q_zh: '8 和 4，给几个一样多？', answer: '2', check: { kind: 'arith', expr: '(8-4)÷2' }, hint_zh: '8-4=4，4 分成 2 和 2，给 2 个。', hint_en: 'How many more does 8 have?' });
     expect(out).not.toHaveProperty('hint_zh');
     expect(out?.hint_en).toBe('How many more does 8 have?');
@@ -239,12 +239,12 @@ describe('answerKeyMatch (non-maths answers, D31)', () => {
     expect(answerKeyMatch('颜色', 'size', ['大小'])).toBe(false);
     expect(answerKeyMatch('大小', 'size')).toBe(false);
   });
-  it('B1 (R48): verifyItem keeps an accepted equivalent right even when the model said wrong', () => {
+  it('B1 (R48): verifyItem keeps an accepted equivalent right even when the model said wrong', { meta: { guards: ['R48.1'] } }, () => {
     const it0: GradedItem = { n: 1, question: '图形是按照 ____ 分组的。', student_answer: '大小', correct_answer: 'size', accepted_answers: ['大小'], is_correct: false, error_type: 'concept', check: { kind: 'none' } };
     expect(verifyItem(it0)).toMatchObject({ is_correct: true, error_type: '' });
     expect(verifyItem({ ...it0, student_answer: '颜色' }).is_correct).toBe(false);
   });
-  it('review #2: the model\'s accepted list cannot turn a wrong answer right', () => {
+  it('review #2: the model\'s accepted list cannot turn a wrong answer right', { meta: { guards: ['R56.1'] } }, () => {
     const base: GradedItem = { n: 1, question: 'big / small → ( )', student_answer: 'colour', correct_answer: 'size', accepted_answers: ['大小', 'colour'],
       options: ['shape', 'size', 'colour'], is_correct: false, error_type: 'concept', check: { kind: 'none' } };
     expect(verifyItem(base).is_correct).toBe(false); // another printed choice is never an equivalent

@@ -8,7 +8,7 @@ const fill = (sentence: string, answer: string) => {
 const permutations = (items: string[]): string[][] => items.length === 0 ? [[]]
   : items.flatMap((x, i) => permutations(items.filter((_, j) => j !== i)).map(rest => [x, ...rest]));
 
-it('accepts exactly the complete quoted set across generated permutations and restarts', () => {
+it('accepts exactly the complete quoted set across generated permutations and restarts', { meta: { guards: ['R149.1'] } }, () => {
   for (const [speaker, foods] of [['Ben', ['fish', 'rice', 'beans']], ['Alice', ['corn', 'toast', 'ham', 'soup']]] as const) {
     const key = foods.slice(0, -1).join(', ') + ' and ' + foods.at(-1);
     const sentence = `${speaker} says, "I like ${key}." What does ${speaker} like?`;
@@ -28,7 +28,7 @@ it('accepts exactly the complete quoted set across generated permutations and re
   }
 });
 
-it('uses a count blank and a contextual adjective without turning other possibilities into misses', () => {
+it('uses a count blank and a contextual adjective without turning other possibilities into misses', { meta: { guards: ['R148.3'] } }, () => {
   const q = fill('How many toes do you have? I have ten ____.', 'toes');
   for (const phrase of ['TOES', 'I have ten toes.', '我说 I have ten toes']) {
     expect(assessReadingAnswer(q, phrase)).toMatchObject({ kind: 'verdict', verdict: { right: true } });
@@ -41,13 +41,13 @@ it('uses a count blank and a contextual adjective without turning other possibil
   expect(judgeReading(kind, 'kind')).toMatchObject({ right: true });
 });
 
-it('binds the object to the named recipient and giver', () => {
+it('binds the object to the named recipient and giver', { meta: { guards: ['R148.4'] } }, () => {
   const passage = 'Anna is in the park. She falls down. Her arm hurts. Mom puts a plaster on it. What does Mom put on Anna’s arm?';
   expect(assessReadingAnswer(fill(passage, 'plaster'), 'A plaster')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
   for (const part of ['Anna', 'Mom', 'arm']) expect(fill(passage.replace(part, 'Other'), 'plaster').answerSpec).toEqual({ kind: 'unresolved' });
 });
 
-it('does not strip an explicit Chinese denial or an extra item from a quoted list', () => {
+it('does not strip an explicit Chinese denial or an extra item from a quoted list', { meta: { guards: ['R152.1'] } }, () => {
   const q = fill('Ben says, "I like chicken, dumplings and corn." What does Ben like?', 'chicken, dumplings and corn');
   for (const text of ['他不喜欢 chicken dumplings corn', '我没有说 chicken dumplings corn',
     'chicken dumplings corn 和面包', 'chicken dumplings corn 是错的']) {
@@ -56,7 +56,7 @@ it('does not strip an explicit Chinese denial or an extra item from a quoted lis
   expect(assessReadingAnswer(q, '我觉得是 chicken dumplings 和 corn 对吗？')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
 });
 
-it('withholds credit for denied or competing bilingual contextual replies', () => {
+it('withholds credit for denied or competing bilingual contextual replies', { meta: { guards: ['R153.1'] } }, () => {
   const q = fill('How many fingers do you have? I have ten ____.', 'fingers');
   for (const text of ['我没有 fingers', '我没有十根 I have ten fingers', '我不觉得是 fingers', 'fingers 或者 脚趾', 'fingers 是错的']) {
     expect(assessReadingAnswer(q, text), text).not.toMatchObject({ kind: 'verdict' });
@@ -66,7 +66,7 @@ it('withholds credit for denied or competing bilingual contextual replies', () =
   expect(assessReadingAnswer(q, '我觉得是 fingers 对不对？')).toMatchObject({ verdict: { right: true } });
 });
 
-it('asks for clarification when a second guess surrounds a contextual answer', () => {
+it('asks for clarification when a second guess surrounds a contextual answer', { meta: { guards: ['R155.1'] } }, () => {
   const q = fill('How many fingers do you have? I have ten ____.', 'fingers');
   for (const text of ['fingers 或是脚趾', '也许是 fingers，也许是脚趾', '脚趾或 fingers', 'fingers 跟脚趾',
     'I have ten fingers 或是脚趾', '也许是脚趾，也许是 I have ten fingers']) {

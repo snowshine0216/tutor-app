@@ -67,7 +67,7 @@ describe('parseServerEvent', () => {
   it('unknown events are kept, not dropped', () => {
     expect(parseServerEvent('{"type":"something.new","x":1}')).toMatchObject({ kind: 'other', type: 'something.new' });
   });
-  it('errors carry the message and ASR failures parse as asrFailed', () => {
+  it('errors carry the message and ASR failures parse as asrFailed', { meta: { guards: ['R92.1'] } }, () => {
     expect(parseServerEvent('{"type":"error","error":{"code":"55000001","message":"ContextCanceled"}}')).toMatchObject({ kind: 'error' });
     expect(parseServerEvent('{"type":"conversation.item.input_audio_transcription.failed"}')).toMatchObject({ kind: 'asrFailed' });
     expect(sessionUpdate({ instructions: 'hi', voice: 'v' })).toMatchObject({ type: 'session.update', session: { instructions: 'hi' } });

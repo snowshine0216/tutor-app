@@ -28,30 +28,30 @@ describe('the synthetic grading set', () => {
     expect(manifest().images.map((e) => [e.file, e.sha256])).toEqual(manifest().images.map((e) => [e.file, sha(join(SET, e.file))]));
   });
 
-  it('covers the spec\'s kinds: blanks, ○ with >/</=, two-step word problems, a cut-off question, pinyin tones, characters', () => {
+  it('covers the spec\'s kinds: blanks, ○ with >/</=, two-step word problems, a cut-off question, pinyin tones, characters', { meta: { guards: ['R6.2'] } }, () => {
     const tags = new Set(truths().flatMap((t) => t.tags));
     expect(['blank', 'compare', 'word-problem', 'cut-off', 'pinyin', 'characters', 'rotated', 'noisy'].filter((g) => !tags.has(g))).toEqual([]);
     expect(truths().some((t) => t.skipped.length > 0)).toBe(true);
     expect(truths().some((t) => t.items.some((it) => /[āáǎàōóǒòūúǔùēéěèīíǐì]/.test(it.answer)))).toBe(true);
   });
 
-  it('includes the ">" read as "<" case (R7): a correct > with a "misread-trap" tag', () => {
+  it('includes the ">" read as "<" case (R7): a correct > with a "misread-trap" tag', { meta: { guards: ['R7.1'] } }, () => {
     const traps = truths().filter((t) => t.tags.includes('misread-trap'));
     expect(traps.flatMap((t) => t.items.filter((it) => it.answer === '>' && it.mark === 'right')).length).toBeGreaterThan(0);
   });
 
-  it('T64 (R48): includes a bilingual blank answered in Chinese (大小) and marked right', () => {
+  it('T64 (R48): includes a bilingual blank answered in Chinese (大小) and marked right', { meta: { guards: ['R48.5'] } }, () => {
     const bilingual = truths().filter((t) => t.tags.includes('bilingual'));
     expect(bilingual.flatMap((t) => t.items.filter((it) => it.answer === '大小' && it.mark === 'right')).length).toBeGreaterThan(0);
   });
 
-  it('T64 (R49): includes a sheet with knowledge boxes and printed options per question', () => {
+  it('T64 (R49): includes a sheet with knowledge boxes and printed options per question', { meta: { guards: ['R49.5'] } }, () => {
     const sheet = truths().find((t) => t.tags.includes('options')) as Truth;
     expect(sheet.notes?.some((n) => n.startsWith('知识点总结'))).toBe(true);
     expect(sheet.items.every((it) => (it.options ?? []).length >= 2)).toBe(true);
   });
 
-  it('v0.6.2 (R65 R66 R67): includes a ticked choice, the boxes of one blank as one item, and an unlettered 连一连', () => {
+  it('v0.6.2 (R65 R66 R67): includes a ticked choice, the boxes of one blank as one item, and an unlettered 连一连', { meta: { guards: ['R65.5', 'R66.3', 'R67.2'] } }, () => {
     const tagged = (tag: string) => truths().find((t) => t.tags.includes(tag)) as Truth;
     expect(tagged('tick').items.find((it) => it.answer === 'shū')).toMatchObject({ mark: 'right', options: ['sū', 'shū'] });
     expect(tagged('char-boxes').items.map((it) => it.answer)).toContain('是东');
@@ -61,14 +61,14 @@ describe('the synthetic grading set', () => {
     expect(lines.filter((it) => it.mark === 'wrong').length).toBeGreaterThan(0);
   });
 
-  it('includes a 6-question printed worksheet with 2 knowledge boxes and options (s18 regression look-alike)', () => {
+  it('includes a 6-question printed worksheet with 2 knowledge boxes and options (s18 regression look-alike)', { meta: { guards: ['R88.3'] } }, () => {
     const sheet = truths().find((t) => t.case === 's18-printed-practice-6q') as Truth;
     expect(sheet.notes?.length).toBe(2);
     expect(sheet.items).toHaveLength(6);
     expect(sheet.items.every((it) => (it.options ?? []).length === 3)).toBe(true);
   });
 
-  it('F1/F2 includes separate two-word dialogue, complete-set and short-predicate photo controls', () => {
+  it('F1/F2 includes separate two-word dialogue, complete-set and short-predicate photo controls', { meta: { guards: ['R140.3'] } }, () => {
     const sheet = truths().find(t => t.case === 's20-reading-answer-evidence') as Truth;
     expect(sheet?.items.map(it => it.question)).toEqual([
       'Write the two missing words. A: Do you like dumplings? B: Yes, ____',
@@ -77,7 +77,7 @@ describe('the synthetic grading set', () => {
     ]);
   });
 
-  it('includes a 5-question constrained English fill-in worksheet without options (s19 regression look-alike)', () => {
+  it('includes a 5-question constrained English fill-in worksheet without options (s19 regression look-alike)', { meta: { guards: ['R123.7'] } }, () => {
     const sheet = truths().find((t) => t.case === 's19-english-fills') as Truth;
     expect(sheet.items).toHaveLength(5);
     expect(sheet.items.every((it) => !(it.options ?? []).length)).toBe(true);

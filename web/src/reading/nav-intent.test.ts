@@ -48,7 +48,7 @@ describe('T107 review #1: only 下一题 to another question arms the listen int
     expect(claimed(first.core)).toBeUndefined();
   });
 
-  it('T107 review #1: a knowledge point to its question (same question) does not arm', () => {
+  it('T107 review #1: a knowledge point to its question (same question) does not arm', { meta: { guards: ['R201.1'] } }, () => {
     expect(claimed(run([{ type: 'go', via: 'forward', auto: true, to: 1 }, onQ(1)]))).toBeUndefined();
   });
 
@@ -60,7 +60,7 @@ describe('T107 review #1: only 下一题 to another question arms the listen int
     expect(claimed(run([go, onQ(shown)]))).toBeUndefined();
   });
 
-  it('T107 review #1: a same-question move or 上一步 invalidates an outstanding intent', () => {
+  it('T107 review #1: a same-question move or 上一步 invalidates an outstanding intent', { meta: { guards: ['R201.2'] } }, () => {
     const armed: NavEvent[] = [{ type: 'go', via: 'next', auto: true, to: 2 }, onQ(2)];
     expect(claimed(run([...armed, { type: 'go', via: 'forward', auto: true, to: 2 }]))).toBeUndefined();
     expect(claimed(run([...armed, { type: 'move' }]))).toBeUndefined();

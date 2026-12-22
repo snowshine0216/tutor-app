@@ -62,7 +62,7 @@ describe('practiceAttempt', () => {
     const ok = judge(start(), set, '13').state;
     expect(practiceAttempt({ subject: 'math', skill: 'x' }, set[0], '13', ok, 'zh')).toMatchObject({ right: true, err: '' });
   });
-  it('saves immediately on a 1st-try miss (before try 2) and never duplicates on try 2 or saves help/blank', () => {
+  it('saves immediately on a 1st-try miss (before try 2) and never duplicates on try 2 or saves help/blank', { meta: { guards: ['R93.3'] } }, () => {
     const s0 = start();
     expect(shouldSavePractice(s0, judge(s0, set, '').state)).toBe(false);
     expect(shouldSavePractice(s0, judge(s0, set, '这题怎么做？').state)).toBe(false);

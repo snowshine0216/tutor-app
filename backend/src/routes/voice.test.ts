@@ -108,7 +108,7 @@ describe('/ws/voice relay', () => {
 });
 
 describe('voiceTools video (review #1)', () => {
-  it('re-reads 视频小演示 on every request: off mid-conversation means no paid clip', async () => {
+  it('re-reads 视频小演示 on every request: off mid-conversation means no paid clip', { meta: { guards: ['R55.1'] } }, async () => {
     const { db } = setup(() => fakeVoice().provider);
     saveSettings(db, { ...DEFAULT_SETTINGS, videoDemos: true });
     const started: string[] = [];
@@ -122,7 +122,7 @@ describe('voiceTools video (review #1)', () => {
 });
 
 describe('readingFor privacy', () => {
-  it('figure.attach: the voice payload is an allowlist: no image data, path, figure ref or private map reaches the provider', () => {
+  it('figure.attach: the voice payload is an allowlist: no image data, path, figure ref or private map reaches the provider', { meta: { guards: ['R185.3'] } }, () => {
     const page = {
       lesson: { id: 'lesson-1', subject: 'math', questions: [{ n: 1, sentence: '数一数，有几个正方体？', answer: '4', check: { kind: 'none' } }] },
       turns: [{ n: 1, question: '这题怎么做', a: '先数一层' }],
@@ -146,7 +146,7 @@ describe('readingFor privacy', () => {
 });
 
 describe('readingFor (拍照读题 page for the voice model)', () => {
-  it('H2 (R70): spells the numbers inside the page\'s English text', () => {
+  it('H2 (R70): spells the numbers inside the page\'s English text', { meta: { guards: ['R70.5', 'R75.3'] } }, () => {
     const page = { lesson: { subject: 'english', questions: [{ n: 1, sentence: 'I have 8 cards.', answer: '8', check: { kind: 'none' } }] }, turns: [{ q: '这句什么意思', a: '我有 8 张卡片' }] };
     const r = JSON.parse(readingFor(page as never));
     expect(r.lesson.questions[0].sentence).toBe('I have eight cards.');

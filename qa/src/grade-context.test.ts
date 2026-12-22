@@ -40,7 +40,7 @@ describe('grade request context', () => {
   it('hashes report and execution results rather than their path alone', () => {
     expect(prepareGradeContext({ ...input(), testsBytes: input().testsBytes + '\n' }).evidenceDigest).not.toBe(prepareGradeContext(input()).evidenceDigest);
   });
-  it('recomputes exact correction membership and rejects omitted, duplicated or summary-mismatched tests', () => {
+  it('recomputes exact correction membership and rejects omitted, duplicated or summary-mismatched tests', { meta: { guards: ['R121.1'] } }, () => {
     const ledger = [
       '| R1 | 2026-12-17 | first | test | test: qa/src/example.test.ts :: detects defect |',
       '| R2 | 2026-12-18 | second | test | test: qa/src/example.test.ts :: guards regression |',

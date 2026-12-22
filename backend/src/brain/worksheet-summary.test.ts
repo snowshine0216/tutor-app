@@ -5,7 +5,7 @@ const summary = { subject: 'english', includeSummary: true } as const;
 const item = (answer: string) => ({ level: 1, answer, q_zh: '', q_en: 'Fill in the blank: ____.', choices: [] });
 const entry = (topic: string, id: number, note = '') => ({ id, topic, note, pitfalls: '' });
 
-it('retains safe details for each selected topic without generated tips', () => {
+it('retains safe details for each selected topic without generated tips', { meta: { guards: ['R151.1'] } }, () => {
   const entries = [
     entry('Food – orange, bread, salad, dumplings', 2),
     entry('people\npolite，kind，友善', 7),
@@ -22,7 +22,7 @@ it('retains safe details for each selected topic without generated tips', () => 
   expect(worksheetIntro(entries, { ...summary, useMethods: false }, items)[0].body).not.toContain('toes');
 });
 
-it('preserves safe siblings under permutations of selection, separator and answer position', () => {
+it('preserves safe siblings under permutations of selection, separator and answer position', { meta: { guards: ['R151.2'] } }, () => {
   const words = ['lettuce', 'watermelon', 'eggplant', 'pineapple', 'carrots', 'sweet potatoes', 'cauliflower', 'blueberries', 'strawberries'];
   for (const separator of [', ', '; ', '、', '\n']) {
     const food = entry('Food: ' + words.join(separator), 1);
@@ -41,7 +41,7 @@ it('preserves safe siblings under permutations of selection, separator and answe
   }
 });
 
-it('omits complete spelling solutions and punctuated answers from the first section', () => {
+it('omits complete spelling solutions and punctuated answers from the first section', { meta: { guards: ['R151.3'] } }, () => {
   const entries = [entry('Food – peaches, dumplings, bread', 1), entry('Offers – Sure, here you are.', 2)];
   const items = [{ ...item('u'), q_en: 'Write the missing letter: d __ mplings' }, item('Sure, here you are.')];
   const [section] = worksheetIntro(entries, summary, items);
@@ -50,7 +50,7 @@ it('omits complete spelling solutions and punctuated answers from the first sect
   expect(section.body).not.toMatch(/dumplings|Sure, here you are/i);
 });
 
-it('retains safe note details alongside list headings and bilingual vocabulary', () => {
+it('retains safe note details alongside list headings and bilingual vocabulary', { meta: { guards: ['R154.1'] } }, () => {
   const entries = [entry('Food – orange, bread, salad', 1, 'peaches, beans, pears'),
     entry('Lunch', 2, 'orange 橙子, bread 面包, salad 沙拉, green peppers（青椒）')];
   const [section] = worksheetIntro(entries, summary, [item('bread')]);

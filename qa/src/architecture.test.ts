@@ -25,7 +25,7 @@ it('detects unused exports, preserves dynamic consumers and follows a shared bar
     .toEqual([expect.objectContaining({ message: 'unused export dead' })]);
   expect(architecture([unused, web("void import('../../shared/src/core')")])).toEqual([]);
 });
-it('rejects bare Node builtins in shared/web code and catches unused local export lists', () => {
+it('rejects bare Node builtins in shared/web code and catches unused local export lists', { meta: { guards: ['R122.1'] } }, () => {
   expect(architecture([shared("import { readFile } from 'fs/promises'; void readFile;")]).map(i => i.message))
     .toEqual(['forbidden import fs/promises']);
   expect(architecture([web("import { readFileSync } from 'fs'; void readFileSync;")]).map(i => i.message))

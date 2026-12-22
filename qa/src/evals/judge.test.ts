@@ -67,7 +67,7 @@ describe('agreement: the judge against the parent\'s labels', () => {
     expect(cells(10, 5, []).usable).toBe(false);
   });
 
-  it('T53b (R31): a judge that says yes to everything is not a gate, even at 90% agreement', () => {
+  it('T53b (R31): a judge that says yes to everything is not a gate, even at 90% agreement', { meta: { guards: ['R31.1'] } }, () => {
     const a = cells(20, 2, [0, 1]);
     expect(a.overall.rate).toBe(0.9);
     expect(a.alwaysYes).toBe(0.9);
@@ -77,7 +77,7 @@ describe('agreement: the judge against the parent\'s labels', () => {
     expect(a.blockers).toEqual([`kappa 0.00 < ${KAPPA_GATE}`, 'caught 0 of 2 parent noes (needs half)']);
   });
 
-  it('P3 review #3: a judge that skips the parent\'s hard noes cannot gate (a skipped cell is not caught, and coverage must be full)', () => {
+  it('P3 review #3: a judge that skips the parent\'s hard noes cannot gate (a skipped cell is not caught, and coverage must be full)', { meta: { guards: ['R35.1'] } }, () => {
     const labels = Array.from({ length: 40 }, (_, k) => label(`p${k}`, 'P1', k >= 5));
     const verdicts = Array.from({ length: 40 }, (_, k) => verdict(`p${k}`, 'P1', k === 0 ? false : k < 5 ? null : true));
     const a = agreement(labels, verdicts);

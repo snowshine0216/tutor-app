@@ -14,10 +14,10 @@ const statement = () => ({
 const signed = (s: unknown = statement()) => ({ statement: s });
 
 describe('independent unsigned reviewer statement', () => {
-  it('accepts an unsigned reviewer statement bound to the candidate', () => {
+  it('accepts an unsigned reviewer statement bound to the candidate', { meta: { guards: ['R175.1'] } }, () => {
     expect(verifyGrade({ statement: statement() }, context)).toEqual({ ok: true, errors: [] });
   });
-  it('ignores an extra signature field on historical verdicts', () => {
+  it('ignores an extra signature field on historical verdicts', { meta: { guards: ['R175.2'] } }, () => {
     expect(verifyGrade({ statement: statement(), signature: 'historic' }, context).ok).toBe(true);
   });
   it('accepts hosted authentication without local evidence', () => {
@@ -31,10 +31,10 @@ describe('independent unsigned reviewer statement', () => {
   it('rejects a statement edited to another evidence digest', () => {
     expect(verifyGrade({ statement: { ...statement(), evidenceDigest: 'd'.repeat(64) } }, context).ok).toBe(false);
   });
-  it('accepts a verdict without a configured reviewer id when the reviewer differs from the builder', () => {
+  it('accepts a verdict without a configured reviewer id when the reviewer differs from the builder', { meta: { guards: ['R181.1'] } }, () => {
     expect(verifyGrade(signed(), context)).toEqual({ ok: true, errors: [] });
   });
-  it('rejects a reviewer equal to the builder or without an id', () => {
+  it('rejects a reviewer equal to the builder or without an id', { meta: { guards: ['R181.2'] } }, () => {
     const reviewer = (id: string) => ({ id, sessionId: 'x', freshContext: true, readOnly: true });
     expect(verifyGrade(signed({ ...statement(), reviewer: reviewer(context.builderId) }), context).errors).toContain('self-grading is forbidden');
     expect(verifyGrade(signed({ ...statement(), reviewer: reviewer('') }), context).ok).toBe(false);

@@ -18,11 +18,11 @@ const tree = () => {
 };
 const edit = (cwd: string, file_path: string) => classifyToolUse({ tool_name: 'Edit', cwd, tool_input: { file_path } }, cwd);
 
-it('follows links before parent traversal', () => {
+it('follows links before parent traversal', { meta: { guards: ['R219.1'] } }, () => {
   expect(edit(tree(), 'link/../x').rule).toBe('G1');
 });
 
-it('allows backend/database.ts', () => {
+it('allows backend/database.ts', { meta: { guards: ['R220.1'] } }, () => {
   expect(edit(tree(), 'backend/database.ts').decision).toBe('allow');
 });
 
@@ -122,7 +122,7 @@ it('allows harmless assignments and protects writes from the data directory', ()
   expect(classifyCommand('rm ../outside', '/repo/backend/data').rule).toBe('G1');
 });
 
-it('denies Bash writes through links and shell expansions', () => {
+it('denies Bash writes through links and shell expansions', { meta: { guards: ['R225.1'] } }, () => {
   const root = tree();
   expect(edit(root, 'link/../x').rule).toBe('G1');
   for (const command of BASH_DATA_WRITES)

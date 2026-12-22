@@ -21,19 +21,19 @@ it.each(prompts.map(([, key, said], i) => ({ n: i + 1, key, said })))('checks $k
   expect(result.output).toMatchObject({ checked: true, right: true });
 });
 
-it('interprets Sure according to the current prompt', () => {
+it('interprets Sure according to the current prompt', { meta: { guards: ['R148.2'] } }, () => {
   const kit = readingKit(lesson, { focus: () => 2, autoNext: true });
   expect(kit.resolveTurn('Sure, here you are, 对吗？', 2)).toMatchObject({ kind: 'reply', speak: expect.stringContaining('Great job') });
   kit.noteAudioDone();
   expect(kit.resolveTurn('Sure.', 2)).toMatchObject({ kind: 'advance', nextN: 3 });
 });
 
-it('asks for a complete list on a partial answer', () => {
+it('asks for a complete list on a partial answer', { meta: { guards: ['R149.2'] } }, () => {
   const kit = readingKit(lesson, { focus: () => 3 });
   expect(kit.resolveTurn('chicken and corn', 3)).toMatchObject({ kind: 'reply', speak: expect.stringMatching(/all three|all the/i) });
 });
 
-it('keeps grounded positive responses available when the reader omitted its key', () => {
+it('keeps grounded positive responses available when the reader omitted its key', { meta: { guards: ['R148.1'] } }, () => {
   for (const [sentence, , said] of prompts) {
     const question = { kind: 'fill', sentence: sentence!.replace(/\?$/, '? ____'), meaning: '题目', prompt: '回答吗？' };
     const page = { id: 'omitted', ...parseLesson(JSON.stringify({ subject: 'english', questions: [question] })) };

@@ -7,7 +7,7 @@ const entries: Entry[] = [1, 2, 3].map(id => ({ id, subject: 'math', topic: `知
 const replies = entries.map(({ id }) => JSON.stringify({ items: [1, 2, 3, 4].map(n => ({
   level: 5 + n % 2, q_zh: `${n}+${id}=?`, q_en: '', answer: String(n + id), choices: [], check: { kind: 'arith', expr: `${n}+${id}` },
 })) }));
-it('covers every selected topic with twelve questions and preserves stable associations', async () => {
+it('covers every selected topic with twelve questions and preserves stable associations', { meta: { guards: ['R46.1'] } }, async () => {
   const provider = fakeProvider(replies);
   const set = await makeWorksheet({ provider, effort: 'off', record: () => {}, now: () => new Date() }, entries,
     { subject: 'math', count: 12, difficulty: 'challenge', requirements: '数字控制在20以内', useMethods: true, usePitfalls: true, useMistakes: true, includeSummary: true, includeHints: true },
@@ -43,7 +43,7 @@ it('prints optional examples separately from hints', () => {
   expect(intro).toHaveLength(3);
   expect(intro[0]).toEqual({ title: '示例讲解 · 知识点1', body: '熟悉方法1' });
 });
-it('supports fifty questions using batches of at most six and concise topic metadata', async () => {
+it('supports fifty questions using batches of at most six and concise topic metadata', { meta: { guards: ['R46.2'] } }, async () => {
   const varied = Array.from({ length: 6 }, (_, i) => ({ level: i + 1, q_zh: i % 3 === 0 ? `${i}+1=?` : i % 3 === 1 ? `□+1=${i + 2}` : `小猫有${i}条鱼，又得到1条，一共有几条？`, q_en: '', answer: String(i + 1), choices: [], check: { kind: 'arith', expr: `${i}+1` } }));
   const provider = fakeProvider(Array.from({ length: 9 }, (_, batch) => JSON.stringify({ items: varied.map(it => ({ ...it, q_zh: `第${batch + 1}组：${it.q_zh}` })) })));
   const long = { ...entries[0], topic: '加法'.repeat(2500), note: '先画十格框。'.repeat(1000), pitfalls: '看清题目。'.repeat(800) };
@@ -80,18 +80,18 @@ it('retries repeated questions across topics and orders a progressive sheet by d
   expect(set.items.map(it => it.q_zh)).toEqual(['1+1=?', '3+1=?']);
   expect(set.items.map(it => it.knowledgeId)).toEqual([2, 1]);
 });
-it('T69 (R54): a printed example that solves a question on the sheet is dropped; other true examples stay', () => {
+it('T69 (R54): a printed example that solves a question on the sheet is dropped; other true examples stay', { meta: { guards: ['R54.1'] } }, () => {
   const input = [{ ...entries[0], note: '3+4=7。2+6=8' }];
   const intro = worksheetIntro(input, { subject: 'math', includeExamples: true }, [{ level: 1, answer: '7', q_zh: '3+4=?', q_en: '', choices: [] }]);
   expect(intro[0].body).toBe('2+6=8');
 });
-it('T69 (R54): familiar methods are used by default in the prompt, as in the introduction', async () => {
+it('T69 (R54): familiar methods are used by default in the prompt, as in the introduction', { meta: { guards: ['R54.2'] } }, async () => {
   const provider = fakeProvider([replies[0]]);
   await makeWorksheet({ provider, effort: 'off', record: () => {}, now: () => new Date() }, [entries[0]], { subject: 'math', count: 4 }, []);
   expect(provider.calls[0].prompt).toContain('熟悉方法1');
 });
 
-it('R94: English worksheet coordinates diversity and no-options across topics and keeps intro Chinese-free', async () => {
+it('R94: English worksheet coordinates diversity and no-options across topics and keeps intro Chinese-free', { meta: { guards: ['R94.6'] } }, async () => {
   const enEntries: Entry[] = [
     { id: 10, subject: 'english', topic: 'Food – orange, bread, dumplings', note: 'I like bread. 我喜欢面包。', pitfalls: 'dumplings 容易漏写 s', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
     { id: 11, subject: 'english', topic: 'My toys – car, robot, doll', note: 'This is a car.', pitfalls: 'car 和 cat 分不清', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
@@ -153,7 +153,7 @@ it('R94: strips vocabulary list from intro heading when it would leak a spelling
   expect(intro[0].body).toContain('My school');
 });
 
-it('B14: rejects a whole-worksheet repair that still omits the requested reading type', async () => {
+it('B14: rejects a whole-worksheet repair that still omits the requested reading type', { meta: { guards: ['R106.1'] } }, async () => {
   const first = [
     { level: 1, q_en: 'Fill in the blank: I eat ___ for lunch.', answer: 'salad', choices: [] },
     { level: 2, q_en: 'A: What do you want?\nB: I want ___.', answer: 'bread', choices: ['bread', 'car'] },

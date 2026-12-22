@@ -4,7 +4,7 @@ import { VoiceBar } from './VoiceBar';
 
 const chat = (phase: 'idle' | 'connecting' | 'live', notice = '') => ({ phase, notice, interrupt: () => undefined, stop: () => undefined });
 
-it('R75 (D70): a silent voice chat in 拍照读题 says so (the watchdog notice), like 聊一聊', () => {
+it('R75 (D70): a silent voice chat in 拍照读题 says so (the watchdog notice), like 聊一聊', { meta: { guards: ['R75.1', 'R92.3'] } }, () => {
   const html = renderToStaticMarkup(<VoiceBar chat={chat('live', '喵老师没听到，再说一次好吗？')} />);
   expect(html).toContain('喵老师没听到，再说一次好吗？');
   expect(html).toContain('alert-banner');

@@ -9,7 +9,7 @@ const good: HostedRun = {
   jobs: ['verify-tutor', 'grade-tutor', 'approve-tutor'].map(name => ({ name, conclusion: 'success' })),
 };
 
-it('rejects missing, skipped, neutral, stale, duplicate and wrong-source hosted checks', () => {
+it('rejects missing, skipped, neutral, stale, duplicate and wrong-source hosted checks', { meta: { guards: ['R109.1'] } }, () => {
   const check = (run?: HostedRun) => hostedProblems(run, 'candidate', 9);
   expect(check(good)).toEqual([]);
   expect(check()).not.toEqual([]);

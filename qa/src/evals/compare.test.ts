@@ -21,7 +21,7 @@ describe('compare: a new eval run against the committed baseline', () => {
     expect(compare(BASE, BASE, GATES)).toEqual({ ok: true, failures: [], warnings: [] });
   });
 
-  it('R7: a doctored replay with one extra silent misread (">" read as "<" at 0.85) fails', () => {
+  it('R7: a doctored replay with one extra silent misread (">" read as "<" at 0.85) fails', { meta: { guards: ['R7.2'] } }, () => {
     const doctored = metrics(SET, [run(reads('>'), 1), run(reads('<', 0.85), 2), run(reads('>'), 3)]);
     const r = compare(doctored, BASE, GATES);
     expect(r.ok).toBe(false);
@@ -46,7 +46,7 @@ describe('compare: a new eval run against the committed baseline', () => {
     expect(compare(row({ silentMisreadRate: 0.13 }), row({ silentMisreadRate: 0.1 }), { ...GATES, silentMisreadRise: 0.03 }).ok).toBe(true);
   });
 
-  it('T52d: silent wrong marks may not rise beyond the parent\'s gate (a right answer shown as ✗)', () => {
+  it('T52d: silent wrong marks may not rise beyond the parent\'s gate (a right answer shown as ✗)', { meta: { guards: ['R36.2'] } }, () => {
     const g = { ...GATES, silentWrongMarkRise: 0 };
     const r = compare(row({ silentWrongMarkRate: 0.1 }), row({ silentWrongMarkRate: 0 }), g);
     expect(r.failures).toEqual([expect.stringMatching(/silent wrong marks rose from 0\.0% to 10\.0%/)]);
@@ -71,7 +71,7 @@ describe('compare: a new eval run against the committed baseline', () => {
     expect(compare(row({ failed: 1, runs: 10 }), row({ failed: 0, runs: 10 }), GATES).warnings).toEqual([expect.stringMatching(/failed calls rose .*no gate set/)]);
   });
 
-  it('R6: a guessed cut-off question fails whatever the baseline did', () => {
+  it('R6: a guessed cut-off question fails whatever the baseline did', { meta: { guards: ['R6.3'] } }, () => {
     expect(compare(row({ guessedSkipped: 1 }), row({ guessedSkipped: 1 }), GATES).failures).toEqual([expect.stringMatching(/guessed 1 cut-off question/)]);
   });
 

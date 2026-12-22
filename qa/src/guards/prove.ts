@@ -9,7 +9,7 @@ export type Outcome = { key: string; correction: string; status: 'passed' | 'fai
 export type Proof = { outcomes: Outcome[]; problems: string[] };
 
 /** The exact full names the run must report: the declared cases, or the describe path and title of a plain test. */
-const expectedNames = (g: Guard): readonly string[] => g.cases ?? [[...g.describe, g.title].join(' ')];
+export const expectedNames = (g: Guard): readonly string[] => g.cases ?? [[...g.describe, g.title].join(' ')];
 
 const caseProblems = (name: string, hits: readonly TestRow[]): string[] => {
   if (hits.length !== 1) return [`${hits.length ? 'duplicate' : 'missing'} case "${name}"`];

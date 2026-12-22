@@ -58,7 +58,7 @@ const simulate = (run: Event[]) => {
   });
 };
 
-it('T107 review N5: bounded model: a start fires only for a current playback, never after an invalidation', () => {
+it('T107 review N5: bounded model: a start fires only for a current playback, never after an invalidation', { meta: { guards: ['R205.5'] } }, () => {
   const runs = runsOf(5);
   runs.forEach(simulate);
   expect(runs).toHaveLength(11 ** 5);

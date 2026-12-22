@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { itemKeys, pairItems } from './items';
 
 describe('itemKeys: an item is its number and its order among the items with that number', () => {
-  it('numbers the steps of a word problem and a second section that starts again at 1', () => {
+  it('numbers the steps of a word problem and a second section that starts again at 1', { meta: { guards: ['R29.1'] } }, () => {
     expect(itemKeys([{ n: 1 }, { n: 1 }, { n: 2 }, { n: 1 }])).toEqual(['1', '1.2', '2', '1.3']);
   });
 
@@ -63,18 +63,18 @@ describe('pairItems: each expected item with the reading it is scored against', 
     const same = (e: { a: string }, r: { a: string }) => e.a === r.a;
     const label = [{ n: 4, question: '写出所有的数', a: '9 10' }, { n: 4, question: '一共有几个数', a: '5' }];
 
-    it('a reader that lists the two blanks of a number in the other order still pairs each with its own', () => {
+    it('a reader that lists the two blanks of a number in the other order still pairs each with its own', { meta: { guards: ['R63.2'] } }, () => {
       const readings = [{ n: 4, question: '一共有（）个数', a: '5' }, { n: 4, question: '按顺序写', a: '9 10' }];
       expect(pairItems(label, readings, same).map((p) => p.reading?.a)).toEqual(['9 10', '5']);
       expect(pairItems(label, readings).map((p) => p.reading?.a)).toEqual(['5', '9 10']); // no match given: by order, as before
     });
 
-    it('a misread blank of a swapped pair still pairs with the reading left over for its number', () => {
+    it('a misread blank of a swapped pair still pairs with the reading left over for its number', { meta: { guards: ['R63.1'] } }, () => {
       const readings = [{ n: 4, question: 'x', a: '6' }, { n: 4, question: 'y', a: '9 10' }];
       expect(pairItems(label, readings, same).map((p) => p.reading?.a)).toEqual(['9 10', '6']);
     });
 
-    it('an answer match never crosses question numbers', () => {
+    it('an answer match never crosses question numbers', { meta: { guards: ['R63.3'] } }, () => {
       const two = [{ n: 1, a: '5' }, { n: 2, a: '7' }];
       expect(pairItems(two, [{ n: 2, a: '5' }, { n: 1, a: '7' }], same).map((p) => p.reading?.a)).toEqual(['7', '5']);
     });

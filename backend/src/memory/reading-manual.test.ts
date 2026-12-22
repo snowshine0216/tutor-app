@@ -6,7 +6,7 @@ import { recordTurn } from './reading';
 import { decideReadingAttempt } from './reading-decision';
 import { lesson } from './reading-fixture';
 
-it('T107 review N1: a wrong first answer after a manual review keeps review in storage and receipt and records the answer once', () => {
+it('T107 review N1: a wrong first answer after a manual review keeps review in storage and receipt and records the answer once', { meta: { guards: ['R204.1'] } }, () => {
   const db = openDb(':memory:');
   const page = { lesson, turns: [], solved: new Map<number, string>(), recorded: new Map<number, string>() };
   expect(recordTurn(db, { feature: OFF, dataDir: '' }, page, 1, { kind: 'review' })?.status).toBe('review');
@@ -18,7 +18,7 @@ it('T107 review N1: a wrong first answer after a manual review keeps review in s
   db.close();
 });
 
-it('M1 wrong then review stays manual after a wrong answer in lesson two', () => {
+it('M1 wrong then review stays manual after a wrong answer in lesson two', { meta: { guards: ['R213.1'] } }, () => {
   const db = openDb(':memory:');
   try {
     const first = { lesson, turns: [] };

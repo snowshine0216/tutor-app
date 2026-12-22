@@ -77,7 +77,7 @@ describe('checkExplain: the deterministic checks of the explanations for one she
     expect(checks(reply(ok({ explain_zh: steps, hint_zh: '' })), [item])).not.toContain('make-ten');
   });
 
-  it('T53d: a calculation that crosses ten is explained through 10 (凑十 / 破十), not by counting', () => {
+  it('T53d: a calculation that crosses ten is explained through 10 (凑十 / 破十), not by counting', { meta: { guards: ['R32.2'] } }, () => {
     const item = { question: '10 ○ 5 + 6', student: '>', correct: '<' };
     const counting = '我们先算右边的 5 + 6。先摆 5 个●，再添 6 个●，数一数一共 11 个●。所以 5 + 6 = 11。10 比 11 小，填 <。你真棒！';
     const makeTen = '我们先算右边的 5 + 6。把 5 分成 1 和 4，4 + 6 = 10。10 + 1 = 11。10 比 11 小，填 <。你真棒！';

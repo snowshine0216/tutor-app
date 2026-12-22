@@ -10,7 +10,9 @@ const MODIFIERS = new Set(['skip', 'only', 'concurrent', 'sequential', 'fails', 
 // `it.each(rows)` itself only builds the function that registers the test.
 const FACTORIES = new Set(['each', 'for', 'skipIf', 'runIf']);
 
-type Title = { text: string; dynamic: boolean };
+export type Title = { text: string; dynamic: boolean };
+/** One `it` / `test` call that registers a test, with the describe titles around it. */
+export type TestCall = { call: N; suites: readonly Title[] };
 type Env = { source: Source; journey: boolean; locals: ReadonlyMap<string, N>; assertions: (callback: N) => string[] };
 
 const registers = (call: N) => !(call.callee.type === 'MemberExpression' && FACTORIES.has(call.callee.property.name));
@@ -18,7 +20,7 @@ const isTest = (names: string[]) => TESTS.has(names[0]) && names.slice(1).every(
 const isSuite = (names: string[]) => SUITES.has(names[0]) || (TESTS.has(names[0]) && names.includes('describe'));
 const parameterized = (names: string[]) => names.includes('each') || names.includes('for');
 
-const titleOf = (call: N, source: Source): Title => {
+export const titleOf = (call: N, source: Source): Title => {
   const [arg] = call.arguments;
   const plain = literal(arg);
   return { text: plain ?? (arg ? source.raw(arg) : ''), dynamic: plain === undefined || parameterized(chain(call.callee)) };
@@ -54,11 +56,11 @@ const testAt = (call: N, suites: readonly Title[], env: Env): Found => {
   return { ...made, consumed: declared.consumed };
 };
 
-const walk = (node: N, suites: readonly Title[], env: Env): Found => {
+export const testCalls = (node: N, source: Source, suites: readonly Title[] = []): TestCall[] => {
   const names = node.type === 'CallExpression' && registers(node) ? chain(node.callee) : undefined;
-  const inner = names && isSuite(names) ? [...suites, titleOf(node, env.source)] : suites;
-  const own = names && isTest(names) ? [testAt(node, suites, env)] : [];
-  return merge([...own, ...kids(node).map((child) => walk(child, inner, env))]);
+  const inner = names && isSuite(names) ? [...suites, titleOf(node, source)] : suites;
+  const own = names && isTest(names) ? [{ call: node, suites }] : [];
+  return [...own, ...kids(node).flatMap((child) => testCalls(child, source, inner))];
 };
 
 const localFunctions = (program: N): Map<string, N> => new Map(descend(program).flatMap((n): [string, N][] => {
@@ -66,6 +68,9 @@ const localFunctions = (program: N): Map<string, N> => new Map(descend(program).
   return n.type === 'VariableDeclarator' && isFunction(n.init) ? [[n.id.name, n.init]] : [];
 }));
 
-export const testGuards = (source: Source): Found => walk(source.program, [], {
-  source, journey: source.path.startsWith('qa/e2e/journeys/'), locals: localFunctions(source.program), assertions: assertionReader(source),
-});
+export const testGuards = (source: Source): Found => {
+  const env: Env = {
+    source, journey: source.path.startsWith('qa/e2e/journeys/'), locals: localFunctions(source.program), assertions: assertionReader(source),
+  };
+  return merge(testCalls(source.program, source).map(({ call, suites }) => testAt(call, suites, env)));
+};

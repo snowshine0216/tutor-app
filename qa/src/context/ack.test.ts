@@ -15,7 +15,7 @@ const edit = { tool_name: 'Edit', tool_input: { file_path: 'qa/src/context/cache
 const record = (d: Deps) => join(d.cacheDir, readdirSync(d.cacheDir)[0]);
 const retry = (d: Deps) => contextOutcome(edit, {}, d);
 
-it('retries every failed resolver call', () => {
+it('retries every failed resolver call', { meta: { guards: ['R221.1'] } }, () => {
   const probe = vi.fn(base.resolve);
   retry({ ...deps(), resolve: probe });
   probe.mock.calls.forEach((_, index) => {
@@ -30,7 +30,7 @@ it('retries every failed resolver call', () => {
   expect(probe).toHaveBeenCalledTimes(1);
 });
 
-it('reclaims an empty record', () => {
+it('reclaims an empty record', { meta: { guards: ['R221.2'] } }, () => {
   const d = deps();
   const first = retry(d);
   writeFileSync(record(d), '');
@@ -121,7 +121,7 @@ it('refuses a cache owned by someone else', () => {
   expect(readdirSync(d.cacheDir)).toEqual([]);
 });
 
-it('a failed acknowledgement after the brief is written never throws out of emit', () => {
+it('a failed acknowledgement after the brief is written never throws out of emit', { meta: { guards: ['R221.3'] } }, () => {
   const written: string[] = [];
   expect(() => emit({ stdout: 'brief', stderr: '', acknowledge: () => { throw new Error('disk full'); } }, (t) => { written.push(t); })).not.toThrow();
   expect(written).toEqual(['brief']);

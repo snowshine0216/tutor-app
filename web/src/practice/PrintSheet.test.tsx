@@ -19,7 +19,7 @@ const item = (p: Partial<PracticeItem> = {}): PracticeItem => ({
 });
 
 describe('R94: PrintSheet and Question strip subtitles and keep English worksheets Chinese-free', () => {
-  it('R94: English PrintSheetContent contains zero Chinese characters and zero topic subtitles', () => {
+  it('R94: English PrintSheetContent contains zero Chinese characters and zero topic subtitles', { meta: { guards: ['R94.7'] } }, () => {
     const sheet = buildSheet(
       {
         subject: 'english',

@@ -12,7 +12,7 @@ describe('allowedRequest — no login, so only this Mac and the tailnet may talk
     expect(allowedRequest({ host: 'evil.example:8787' })).toBe(false);
     expect(allowedRequest({ host: undefined })).toBe(false);
   });
-  it('rejects cross-site requests and WebSockets from another page (browsers send its Origin)', () => {
+  it('rejects cross-site requests and WebSockets from another page (browsers send its Origin)', { meta: { guards: ['R16.1'] } }, () => {
     expect(allowedRequest({ host: 'localhost:8787', origin: 'https://evil.example' })).toBe(false);
     expect(allowedRequest({ host: 'localhost:8787', origin: 'null' })).toBe(false);
     expect(allowedRequest({ host: 'localhost:8787', origin: 'https://ts.net.evil.example' })).toBe(false);

@@ -29,12 +29,12 @@ const longFunctions = (f: string): string[] => {
 };
 
 describe('bridge hard limits', () => {
-  it('keeps every check-*.ts module under 200 lines', () => {
+  it('keeps every check-*.ts module under 200 lines', { meta: { guards: ['R168.1'] } }, () => {
     const long = files.filter((f) => readFileSync(join(DIR, f), 'utf8').split('\n').length >= 200);
     expect(long).toEqual([]);
   });
 
-  it('keeps every function in check-*.ts at 20 lines or fewer', () => {
+  it('keeps every function in check-*.ts at 20 lines or fewer', { meta: { guards: ['R168.2'] } }, () => {
     expect(files.flatMap(longFunctions)).toEqual([]);
   });
 });

@@ -34,7 +34,7 @@ describe('validateRunEvidence over check-v1 envelopes', () => {
     expect(unitVerdict({ ...base, tests: [...base.tests, skipped] }).problems.join(' ')).toMatch(/skipped/i);
   });
 
-  it('reports an uncited duplicate test name as a warning without failing the verdict', () => {
+  it('reports an uncited duplicate test name as a warning without failing the verdict', { meta: { guards: ['R157.1'] } }, () => {
     const base = validRun();
     const name = 'judgeMerge: may the agent merge this PR without the parent? requires trusted workflow evidence even when the rollup is green or absent';
     const dup: TutorTestRow = { file: 'qa/src/merge.test.ts', name, status: 'passed' };

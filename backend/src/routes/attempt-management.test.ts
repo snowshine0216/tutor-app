@@ -14,7 +14,7 @@ const setup = async () => {
   return { db, app };
 };
 
-it('edits one answer, preserves the date and recomputes accuracy with calculator safeguards', async () => {
+it('edits one answer, preserves the date and recomputes accuracy with calculator safeguards', { meta: { guards: ['R47.1'] } }, async () => {
   const { app, db } = await setup();
   const edit = { ...base, student: '13', right: true, day: '2026-11-01' };
   const res = await app.inject({ method: 'PATCH', url: '/api/attempts/new', payload: edit });
@@ -80,7 +80,7 @@ it('parent edits set and clear manual provenance and new reviews start marked', 
   } finally { await app.close(); db.close(); }
 });
 
-it('keeps the parent classification after review and a wrong answer in a new lesson', async () => {
+it('keeps the parent classification after review and a wrong answer in a new lesson', { meta: { guards: ['R226.1'] } }, async () => {
   const replies = [JSON.stringify(lesson), '{"reply":"Try again?"}'];
   const { app, db, post } = await readingSetup([...replies, ...replies]);
   try {

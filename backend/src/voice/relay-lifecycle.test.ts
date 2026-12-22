@@ -33,7 +33,7 @@ it('B16 cancellation and reconnect traces isolate callbacks but preserve late us
   expect(trace.slice(before)).toEqual([{ usage: 'fake-session' }]);
 });
 
-it('B16 newest photo wins when provider opens complete in reverse order', async () => {
+it('B16 newest photo wins when provider opens complete in reverse order', { meta: { guards: ['R103.1'] } }, async () => {
   vi.useFakeTimers();
   const f = fakeVoice({ silent: true });
   const finish: Array<() => void> = [];
@@ -53,7 +53,7 @@ it('B16 newest photo wins when provider opens complete in reverse order', async 
   await r.onClose();
 });
 
-it('B16 close control settles photo work and ignores later browser input', async () => {
+it('B16 close control settles photo work and ignores later browser input', { meta: { guards: ['R100.1'] } }, async () => {
   vi.useFakeTimers();
   const f = fakeVoice({ silent: true }); const { r, trace } = await setup(f.provider);
   f.emit().toolCalls?.([{ callId: 'photo', name: 'check_homework', args: {} }]);
@@ -66,7 +66,7 @@ it('B16 close control settles photo work and ignores later browser input', async
   expect(trace).toHaveLength(before);
 });
 
-it('B16 a completed silent turn gets visible recovery within eight virtual seconds', async () => {
+it('B16 a completed silent turn gets visible recovery within eight virtual seconds', { meta: { guards: ['R101.1'] } }, async () => {
   vi.useFakeTimers();
   const f = fakeVoice({ silent: true }); const { r, trace } = await setup(f.provider);
   f.emit().userText?.('synthetic answer', true);
@@ -75,7 +75,7 @@ it('B16 a completed silent turn gets visible recovery within eight virtual secon
   await r.onClose(); expect(vi.getTimerCount()).toBe(0);
 });
 
-it('B17 a retired practice completion cannot publish a panel after a new photo', async () => {
+it('B17 a retired practice completion cannot publish a panel after a new photo', { meta: { guards: ['R102.1'] } }, async () => {
   vi.useFakeTimers();
   const f = fakeVoice({ silent: true }); const trace: object[] = [];
   let complete!: (v: never) => void;
@@ -93,7 +93,7 @@ it('B17 a retired practice completion cannot publish a panel after a new photo',
   await r.onClose();
 });
 
-it('B18 retired captions cannot cancel the current generation response deadline', async () => {
+it('B18 retired captions cannot cancel the current generation response deadline', { meta: { guards: ['R104.1'] } }, async () => {
   vi.useFakeTimers(); const f = fakeVoice({ silent: true }); const { r, trace } = await setup(f.provider);
   const old = f.emit(); r.onText(sheet('current')); await vi.advanceTimersByTimeAsync(0);
   f.emit().userText?.('synthetic', true);
@@ -121,7 +121,7 @@ it('B18 audio settles a turn while interruption and provider close release pendi
   await r.onClose(); expect(f.closed()).toBe(1);
 });
 
-it('keeps the new turn deadline when a cancelled reply leaks another audio frame', async () => {
+it('keeps the new turn deadline when a cancelled reply leaks another audio frame', { meta: { guards: ['R111.1'] } }, async () => {
   vi.useFakeTimers();
   const f = fakeVoice({ silent: true });
   const { r, trace } = await setup(f.provider);

@@ -31,7 +31,7 @@ it('migrates old notes, preserves the local day and stable id on restart', () =>
   db.close();
 });
 
-it('round trips long lessons, edits by id, rejects collisions and invalid dates', async () => {
+it('round trips long lessons, edits by id, rejects collisions and invalid dates', { meta: { guards: ['R44.1'] } }, async () => {
   const { get, post, close } = await setup();
   try {
     const data = { ...record, topic: '字'.repeat(5000), note: '🎈一\n二'.repeat(2500), pitfalls: '错'.repeat(5000) };
@@ -49,7 +49,7 @@ it('round trips long lessons, edits by id, rejects collisions and invalid dates'
   } finally { await close(); }
 });
 
-it('filters all 45 records before pagination by learning date', async () => {
+it('filters all 45 records before pagination by learning date', { meta: { guards: ['R44.2'] } }, async () => {
   const { get, post, close } = await setup();
   try {
     for (let i = 0; i < 45; i++) await post({ ...record, topic: 'Shape ' + i });
@@ -63,7 +63,7 @@ it('filters all 45 records before pagination by learning date', async () => {
 });
 
 const answer = { source: 'practice', subject: 'math', skill: '认识图形', question: '三角形有几个角？', student: '4', correct: '3', right: false };
-it('R87 links backfilled topics both ways and keeps suggestions and manual corrections distinct', async () => {
+it('R87 links backfilled topics both ways and keeps suggestions and manual corrections distinct', { meta: { guards: ['R47.2', 'R87.1'] } }, async () => {
   const { get, post, close } = await setup();
   try {
     await post({ attempts: [answer] }, '/api/attempts');
