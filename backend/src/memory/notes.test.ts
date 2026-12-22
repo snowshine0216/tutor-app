@@ -1,9 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Entry } from '@tutor/shared';
-import { openDb } from '../store/db';
-import { saveKnowledge } from './knowledge';
 import * as rank from './note-rank';
-import { chooseNotes, notesFor, screenQuestion } from './notes';
+import { chooseForItems, chooseNotes } from './notes';
 
 const note = (id: number, topic: string, text: string, more: Partial<Entry> = {}): Entry =>
   ({ id, subject: 'math', topic, note: text, pitfalls: '', state: 'learned', learnedOn: '', updated: 0, ...more });
@@ -65,16 +63,12 @@ describe('chooseNotes: one question gets its linked note, a search result or not
   });
 });
 
-it('notesFor reads the saved notes', () => {
-  const db = openDb(':memory:');
-  try {
-    saveKnowledge(db, { subject: 'math', topic: '凑十法', note: '先凑成十', state: 'learned' }, false, 1);
-    expect(notesFor(db, { subject: 'math', question: '8+5' }).notes.map((n) => n.topic)).toEqual(['凑十法']);
-  } finally { db.close(); }
-});
-
-it('screenQuestion is what she sees: the sentence, its choices and, for maths, the meaning', () => {
-  const q = { sentence: 'This is ___ egg.', meaning: '这是一个鸡蛋。', options: ['a', 'an'] };
-  expect(screenQuestion('english', q)).toBe('This is ___ egg. (a / an)');
-  expect(screenQuestion('math', { ...q, sentence: 'How many?', options: ['Yes, I am.', 'No'] })).toBe('How many? Yes, I am. No 这是一个鸡蛋。');
+it('gives the picker one-word choices in brackets and longer ones after the question', async () => {
+  const pick = vi.fn(async () => undefined);
+  await chooseForItems(notes, 'english', [
+    { question: 'This is ___ egg.', options: ['a', 'an'] },
+    { question: 'How are you?', options: ['Yes, I am.', 'No'] },
+  ], pick);
+  expect(pick).toHaveBeenCalledWith('english', expect.anything(),
+    [{ question: 'This is ___ egg. (a / an)' }, { question: 'How are you? Yes, I am. No' }]);
 });

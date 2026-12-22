@@ -28,12 +28,6 @@ const withinBudget = (chosen: readonly ChosenNotes[]) => {
 const possible = (c: ChosenNotes) => (c.via === 'link' ? {} : { possible: true });
 const block = (lead: string, data: object) => `\n${lead}\n${JSON.stringify(data)}`;
 
-/** One question: the text follow-up and the voice session's current question. */
-export const questionContext = (chosen: ChosenNotes): string => {
-  const notes = withinBudget([chosen]);
-  return notes.length ? block(HEAD + '只用在当前这道题上。', { records: notes.map(rowOf), ...possible(chosen) }) : NONE;
-};
-
 /** A list of questions (explanations): each item names its own records by its index i. */
 export const explainContext = (chosen: readonly ChosenNotes[]): string => {
   const kept = withinBudget(chosen);

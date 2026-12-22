@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Entry } from '@tutor/shared';
-import { explainContext, NOTE_BUDGET, questionContext } from './note-prompt';
+import { explainContext, NOTE_BUDGET } from './note-prompt';
 
 const note = (id: number, text: string, more: Partial<Entry> = {}): Entry =>
   ({ id, subject: 'math', topic: '方法' + id, note: text, pitfalls: '易错' + id, state: 'review', learnedOn: '', updated: 0, ...more });
@@ -30,7 +30,6 @@ it('says only to use a Grade 1 method when no question has a note', () => {
   expect(none).not.toContain('学习记录（');
   expect(none).toContain('不要说“我们学过”');
   expect(none.length).toBeLessThan(60);
-  expect(questionContext({ via: 'none', notes: [] })).toBe(none);
 });
 
 it('bounds a long prompt by whole notes, every first note before any second one', () => {
@@ -42,6 +41,6 @@ it('bounds a long prompt by whole notes, every first note before any second one'
 });
 
 it('tells the tutor a searched note may not fit, and a linked one is not marked', () => {
-  expect(data(questionContext({ via: 'search', notes: [note(1, '一')] })).possible).toBe(true);
-  expect(data(questionContext({ via: 'link', notes: [note(1, '一')] })).possible).toBeUndefined();
+  const items = data(explainContext([{ via: 'search', notes: [note(1, '一')] }, { via: 'link', notes: [note(2, '二')] }])).items;
+  expect(items.map((x: { possible?: boolean }) => x.possible)).toEqual([true, undefined]);
 });

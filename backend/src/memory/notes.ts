@@ -1,9 +1,7 @@
-// F08: which knowledge notes a question gets. A linked question gets its own note; an explanation then asks the
-// model to pick; everything else, and a failed pick, gets the best keyword matches of its subject; otherwise none.
+// F08: which knowledge notes each explained question gets: its saved link, else the model's pick (which may be none),
+// else, when the pick fails, the best keyword matches of its subject. Photo pages keep knowledge.ts teachingContext.
 import type { Entry, Subject } from '@tutor/shared';
 import type { Picker } from '../brain/pick';
-import type { Db } from '../store/db';
-import { listKnowledge } from './knowledge';
 import { searchNotes, type NoteQuery } from './note-rank';
 
 type NoteRequest = NoteQuery & { subject: Subject; knowledgeId?: number };
@@ -25,9 +23,13 @@ const lists = (question: string, options: readonly string[]) =>
   new RegExp(`(?<!${EDGE})${options.map(literal).join(BETWEEN)}(?!${EDGE})`, 'iu').test(question.normalize('NFKC'));
 
 type Asked = Omit<NoteRequest, 'subject'> & { options?: readonly string[] };
-/** The question with its printed choices, added only when it does not already list them. */
-const withChoices = (subject: Subject, { question, options = [] }: Asked) =>
-  (options.length && !lists(question, options) ? screenQuestion(subject, { sentence: question, options }) : question);
+/** The question with its printed choices, added only when it does not already list them. One-word options are choices. */
+const withChoices = ({ question, options = [] }: Asked) => {
+  if (!options.length || lists(question, options)) return question;
+  const words = options.length > 1 && options.every((o) => /^[\p{L}'-]+$/u.test(o));
+  const offered = words ? `(${options.join(' / ')})` : options.join(' ');
+  return [question, offered].filter(Boolean).join(' ');
+};
 
 const picked = (own: readonly Entry[], ids: readonly number[]): ChosenNotes => {
   const notes = ids.flatMap((id) => own.filter((e) => e.id === id));
@@ -38,7 +40,7 @@ const picked = (own: readonly Entry[], ids: readonly number[]): ChosenNotes => {
 export const chooseForItems = async (
   entries: readonly Entry[], subject: Subject, items: readonly Asked[], pick: Picker,
 ): Promise<ChosenNotes[]> => {
-  const shown = items.map((it) => ({ ...it, question: withChoices(subject, it) }));
+  const shown = items.map((it) => ({ ...it, question: withChoices(it) }));
   const own = entries.filter((e) => e.subject === subject);
   const open = items.flatMap((it, k) => (own.some((e) => e.id === it.knowledgeId) ? [] : [k]));
   const asked = open.map((k) => ({ question: shown[k].question, skill: shown[k].skill }));
@@ -48,20 +50,4 @@ export const chooseForItems = async (
     const ids = answers?.[open.indexOf(k)];
     return ids ? picked(own, ids) : chooseNotes(entries, { ...it, subject });
   });
-};
-
-export const notesFor = (db: Db, request: NoteRequest) => chooseNotes(listKnowledge(db), request);
-
-type Shown = { sentence: string; meaning?: string; options?: readonly string[] };
-// One-word options are choices ("a / an"); maths is often printed in English, so its Chinese meaning helps.
-export const screenQuestion = (subject: Subject, { sentence, meaning = '', options = [] }: Shown): string => {
-  const words = options.every((o) => /^[\p{L}'-]+$/u.test(o));
-  const offered = words && options.length > 1 ? `(${options.join(' / ')})` : options.join(' ');
-  return [sentence, offered, subject === 'math' ? meaning : ''].filter(Boolean).join(' ');
-};
-
-/** Her words are added to the question only when the question alone finds nothing; never searched by themselves. */
-export const notesForTurn = (db: Db, subject: Subject, screen: string, words: string): ChosenNotes => {
-  const alone = notesFor(db, { subject, question: screen });
-  return alone.notes.length ? alone : notesFor(db, { subject, question: `${screen} ${words}` });
 };

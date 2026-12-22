@@ -45,34 +45,29 @@ it('puts no notes in the prompt of an unrelated question', async () => {
 const sum = (sentence: string, expr: string) => ({ sentence, meaning: '算一算。', prompt: '等于几？', options: [], answer: '', check: { kind: 'arith', expr } });
 const page = { subject: 'math', points: [], questions: [sum('8 + 5 = ___', '8+5'), sum('14 − 8 = ___', '14-8')] };
 
-it('reads a photo without notes, follows the question on screen and refreshes the voice notes on focus', async () => {
-  const { db, provider, app, post, voice } = await setup([JSON.stringify(page), '{"reply":"先想什么？"}', '{"reply":"先想什么？"}']);
-  await post('/api/knowledge', make);
-  await post('/api/knowledge', take);
+const rowOf = ({ subject, topic, state, note, pitfalls }: Record<string, string>) =>
+  JSON.stringify([subject, topic, state, note.slice(0, 200), pitfalls.slice(0, 120)]);
+const am = { subject: 'english', topic: 'am, is, are', state: 'learned', note: 'I am. He is.', pitfalls: '' };
+
+// F08 changed explanations only: a photo question and a live page keep the notes they had at 7fec21d.
+it('a photo question and a live page session get the same notes as 7fec21d', async () => {
+  const { db, provider, app, post, voice } = await setup([JSON.stringify(page), '{"reply":"先想什么？"}']);
+  for (const k of [make, { ...take, pitfalls: '' }, am]) await post('/api/knowledge', k);
+  const [made, taken, english] = [rowOf(make), rowOf({ ...take, pitfalls: '' }), rowOf(am)];
   const { id } = (await post('/api/read', { image: 'photo', focus: '凑十法' })).json();
-  expect(provider.calls[0].prompt).not.toContain('先凑成十');
-  await post('/api/read/ask', { id, n: 2, question: '怎么做这道题？凑十法' });
-  await post('/api/read/ask', { id, n: 1, question: '怎么做' });
-  const notes = provider.calls.slice(1).map((c) => ['先凑成十', '先用十减'].map((t) => c.prompt.includes(t)));
-  expect(notes).toEqual([[false, true], [true, false]]); // the question on screen decides, not her words
+  await post('/api/read/ask', { id, n: 2, question: '怎么做' });
+  const [reading, asked] = provider.calls.map((c) => c.prompt);
+  expect([made, taken, english].map((row) => reading.includes(row))).toEqual([true, true, true]);
+  expect([made, taken, english].map((row) => asked.includes(row))).toEqual([true, true, false]);
+  expect(provider.calls).toHaveLength(2); // no call picks notes for a photo
   const { socket } = await listen(app, `/ws/voice?reading=${id}&q=1`);
   try {
-    expect(voice.opened[0].instructions).toContain('先凑成十');
-    expect(voice.opened[0].instructions).not.toContain('先用十减');
     socket.send(JSON.stringify({ type: 'focus', n: 2 }));
-    await expect.poll(() => voice.updates.at(-1) ?? '').toContain('先用十减');
-    expect(voice.updates.at(-1)).not.toContain('先凑成十');
+    await expect.poll(() => voice.updates.length).toBeGreaterThan(0);
+    for (const heard of [voice.opened[0].instructions, voice.updates.at(-1)!]) {
+      expect([made, taken, english].map((row) => heard.includes(row))).toEqual([true, true, false]);
+    }
   } finally { socket.terminate(); await done(app, db); }
-});
-
-it('uses her words only together with the question, and only when the question alone finds nothing', async () => {
-  const bare = { ...page, subject: 'math', questions: [{ ...sum('看图回答。', '1+1'), check: { kind: 'none' } }] };
-  const { db, provider, app, post } = await setup([JSON.stringify(bare), '{"reply":"你想先看哪里？"}', '{"reply":"你想先看哪里？"}']);
-  await post('/api/knowledge', make);
-  const { id } = (await post('/api/read', { image: 'photo' })).json();
-  await post('/api/read/ask', { id, question: '凑十法是什么？怎么做' });
-  expect(provider.calls[1].prompt).toContain('先凑成十');
-  await done(app, db);
 });
 
 it('passes each item’s skill on voice homework', async () => {

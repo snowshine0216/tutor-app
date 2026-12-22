@@ -485,5 +485,6 @@
   {"id":"R238","ref":"test: backend/src/brain/pick.test.ts :: ends a 30-question request at the overall limit","names":["notePicker ends a 30-question request at the overall limit and starts no call after it"]},
   {"id":"R239","ref":"test: backend/src/brain/pick.test.ts :: keeps a question about letters, sounds or spelling","names":["pickPrompt keeps a question about letters, sounds or spelling to a note that teaches them"]},
   {"id":"R240","ref":"test: qa/src/evals/retrieval.test.ts :: treats a case as nothing-fits only without right","names":["retrieval scorer treats a case as nothing-fits only without right and also-fine notes"]},
-  {"id":"R240","ref":"test: qa/src/evals/retrieval.test.ts :: counts oneOf as one right note","names":["retrieval scorer counts oneOf as one right note, found by either, with neither one unrelated"]}
+  {"id":"R240","ref":"test: qa/src/evals/retrieval.test.ts :: counts oneOf as one right note","names":["retrieval scorer counts oneOf as one right note, found by either, with neither one unrelated"]},
+  {"id":"R241","ref":"test: backend/src/routes/note-routes.test.ts :: a photo question and a live page session get the same notes","names":["a photo question and a live page session get the same notes as 7fec21d"]}
 ]
