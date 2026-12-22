@@ -1,0 +1,115 @@
+{
+  "statement": {
+    "schema": 1,
+    "task": "T111",
+    "candidate": "ddb4ff13fa9f1ae27f41fc07383b3c7892c8180f",
+    "builderId": "claude-sonnet-5-6-f08-builder",
+    "runId": "20261222-225448-ddb4ff1",
+    "policyDigest": "556bd3d602cf176bbeb2ed62f467531682559045e094354929cc105de450e1b4",
+    "criteria": [
+      "ORDER",
+      "LIMITS",
+      "PRIVACY",
+      "COST",
+      "PHOTO",
+      "J1",
+      "REPLAY",
+      "H1"
+    ],
+    "evidenceDigest": "0db9a8a3774c1d9c8448214b7c1cd34b33f4300e7897be1055775f3b4bb109e6",
+    "runStartedAt": "2026-12-22T22:54:48.875Z",
+    "reviewer": {
+      "id": "claude-independent-reviewer-6",
+      "sessionId": "t111-grade3-fresh-20261223-ddb4ff1",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-22T23:07:05.000Z",
+    "counterexample": "Real /api/explain with the real OpenAI client against a local server that sends headers and then stalls, 8 questions: tried to get a retry, a seventh open call or a call after the return. Observed 8 requests, at most 6 open, closed at 10 s and 12 s, return at 12.0 s, nothing later, 8 failed note-pick rows, and the explanation still answered. Also tried three 9,000-character picked notes: the third was dropped silently, which ORDER now states.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "ORDER",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261222-225448-ddb4ff1/tests.json: all 10 bound ORDER tests ran and passed",
+          "backend/src/memory/notes.ts, note-prompt.ts, explain-notes.ts, backend/src/routes/explain.ts, voice.ts",
+          "own probes grade3/routes.mts and grade3/voice.mts (real /api/explain and real voice tools, fake model)",
+          "score fields only of qa/runs/20261222-111205-eb5b223-eval-retrieval, 20261222-110231-9af2635-eval-retrieval, 20261222-110841-eb5b223-eval-retrieval"
+        ],
+        "finding": "On the real route an empty pick gave no notes, a valid pick was used even where the keyword search would choose another note, and 8 kinds of failed or unusable reply gave the keyword match. A reply naming only ids that were not offered is treated as unreadable. The voice homework tool behaved the same for one failed, one picked and one empty pick. The cap is exactly 24,000 characters (24,000 kept, 24,001 dropped a note), whole notes only, no message. When a first note does not fit, a smaller second note of another question can still go in; the text allows this. No page puts a knowledgeId in an explain request. The known misses match the recorded runs: unseen run 1 missed 67 and 78, run 2 missed 81, run 3 missed 78; 48, 36 and 16 miss in some runs on the same prompt."
+      },
+      {
+        "id": "LIMITS",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261222-225448-ddb4ff1/tests.json: all 11 bound LIMITS tests ran and passed",
+          "backend/src/brain/pick.ts, call.ts, providers/openai-compatible.ts",
+          "own probe grade3/routes.mts part 5: real OpenAI client against a server on 127.0.0.1, 8 questions"
+        ],
+        "finding": "HTTP 500, 429 and a reset connection: 8 requests for 8 questions, so no retry. Hung replies, and replies that stall after the headers: at most 6 open, first calls closed at 10 s, the rest at 12 s, the request returned at 12.0 s, last start at 10.0 s, nothing started afterwards. Every aborted call was a failed note-pick row with cost 0, and the explanation still came back. The bound fake-time test shows 12 of 30 questions asked when every call hangs, the rest never sent. The limits are per explain request, as the text says."
+      },
+      {
+        "id": "PRIVACY",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261222-225448-ddb4ff1/tests.json: both bound PRIVACY tests ran and passed",
+          "backend/src/brain/pick-prompt.ts, backend/src/memory/notes.ts",
+          "own probes grade3/routes.mts part 2 and grade3/voice.mts with marker values"
+        ],
+        "finding": "The captured pick prompt held the subject, note id, title (cut at 140), 120 characters of body, the question with its choices and the skill. Absent: the pitfalls field, the body after 120 characters, her answer, the correct answer as a field, the part, the worksheet id, note state and date, and notes of other subjects. It goes to the same practice provider as the explanation. The printed choices naturally include the right one. The 120 characters are counted after runs of white space are collapsed. Pitfalls typed into the start of a body would be sent; Known gaps says so."
+      },
+      {
+        "id": "COST",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261222-225448-ddb4ff1/tests.json: both bound COST tests ran and passed",
+          "backend/src/usage/summary.ts, backend/src/brain/call.ts",
+          "own probes grade3/routes.mts parts 4 and 5, grade3/voice.mts"
+        ],
+        "finding": "Three picks and one explanation through the real route gave three note-pick rows and one explain row under the worksheet id, and the worksheet cost was the sum of the four (0.0018 USD). The voice tool logs under its worksheet id too. Failed and aborted calls are also rows, with cost 0; LIMITS says their real cost is unknown. As for explain on the base commit, a sheet graded outside the chosen period is not in that period's per-worksheet figure."
+      },
+      {
+        "id": "PHOTO",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261222-225448-ddb4ff1/tests.json: the bound PHOTO test ran and passed",
+          "git diff 7fec21d..HEAD: knowledge.ts, routes/reading.ts, brain/reading.ts and voice/persona.ts are unchanged",
+          "own probe grade3/photo.mts run on the candidate and on a copy of the base"
+        ],
+        "finding": "With 26 long notes, the photo prompt, two follow-up prompts, the live voice opening instructions and the instructions after a focus change had the same SHA-256 on the candidate and on the base copy, each with 20 notes. The usage rows were read and read-followup only, no note-pick. The five relevant files of the base copy were compared with commit 7fec21d and are identical."
+      },
+      {
+        "id": "J1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261222-225448-ddb4ff1/e2e/journeys/j1-check-J1-explanation-no-1ef27-del-picks-for-that-question/ (trace.zip, 08-explanation-with-note.png)",
+          "qa/runs/20261222-225448-ddb4ff1/report.md: J1 journeys passed",
+          "qa/e2e/journeys/explain-note-journey.ts, web/src/pages/Check.tsx"
+        ],
+        "finding": "The journey passed: one successful note-pick row for the one wrong question, and the explanation prompt contains the whole note. The trace shows the only /api/explain request sent at 23.321 s, after the grade request (sent 23.299 s, 5.9 ms), before the attempts were saved on confirming (23.363 s) and before the tap on the listen button; the tap sent no new one. Check.tsx starts it right after grading. The journey does not itself assert this order, and its only saved note is also what the keyword search would find; the route tests and my own route probe show the pick itself being used."
+      },
+      {
+        "id": "REPLAY",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261222-225448-ddb4ff1/retrieval.json",
+          "qa/src/evals/retrieval-gate.ts, retrieval-jobs.ts, retrieval-probes.ts, retrieval-run.ts, qa/src/offline.ts, qa/src/proof-coverage.ts",
+          "own runs grade3/gate.mts (altered copies of the inputs) and grade3/mutate.py (altered copy of the code)"
+        ],
+        "finding": "The run artifact is bound to the candidate, clean and passed: 30 made-up cases, 3 recorded repeats, bar met. The committed replies equal those of live run 20261222-110231-9af2635, and the prompt file is unchanged since that commit. On altered copies the gate failed for a recording that was absent, empty or without made-up records, missing prompt hashes, a dropped, garbled, failed or 11 s reply, all picks none, and an edited question or note. On an altered code copy it failed for changed prompt text, body or title length, pitfalls added, one note only, reordered or added notes, none replaced by the search, never asking and a dropped answer. As the text says, it does not notice changed time limits. It also passes with fewer cases or repeats and with a changed format for separately sent choices, which the text does not claim to catch. The unseen miss is disclosed; that made-up case 67 also put its half below the bar in one run is in Known gaps, not in this sentence."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T111.yaml: three parent entries dated 2026-12-22",
+          "tasks/todo-t111-note-picker.md",
+          "docs/SPEC-qa.md QD11 and docs/qa/independent-grade.md",
+          "spend and score fields of the five live retrieval runs in qa/runs"
+        ],
+        "finding": "The three dated entries exist and fit the record: 20 new cases (8 made-up, 12 private), recorded live retrieval spend of about 0.46 yuan against the 5 yuan limit, rulings on cases 59, 43 and 51 reflected in the scorer change, the unseen test stated as not passed, photo pages kept. MET means recorded the way the documented workflow asks. The entries are relayed by the coordinating agent and I cannot authenticate them. By their own words they do not cover review of the diff or of the changed eval harness, merge, deploy or restart: those human decisions are still open and this grade does not replace them."
+      }
+    ]
+  }
+}
