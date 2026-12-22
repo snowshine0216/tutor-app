@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeProvider } from '../../../backend/src/brain/fake';
+import { OFFLINE } from '../proof-coverage';
 import type { BrainProvider } from '../../../backend/src/brain/types';
 import { setSchema, type CaseSet } from './retrieval';
 import { parseRetrievalArgs } from './retrieval-args';
@@ -11,7 +12,7 @@ import { questionsOf } from './retrieval-jobs';
 import { runLive, type LiveEdges } from './retrieval-live';
 import { replayPicks } from './retrieval-replay';
 import { resultsOf } from './retrieval-score';
-import { retrievalReport } from './retrieval-run';
+import { recordingFor, retrievalReport } from './retrieval-run';
 
 const notes: CaseSet['notes'] = [
   { id: 'M1', subject: 'math', topic: '凑十法', note: '先凑成十' },
@@ -116,6 +117,25 @@ describe('live note-pick eval', () => {
     const planned = questionsOf([made], 1);
     const done = planned.map((question) => ({ question, got: [], fellBack: false, unrecorded: false, rows: [], latencies: [], cny: 0 }));
     expect(resultsOf(planned, done, 7)[0].unasked).toEqual([1, 2, 3, 4]); // case 5's subject has no notes to ask about
+  });
+  it('fails when the committed recording is absent or has no made-up records, naming the file', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'picks-'));
+    const file = (name: string, value: unknown) => { writeFileSync(join(dir, name), JSON.stringify(value)); return join(dir, name); };
+    const { records } = await runLive([hidden], args(), edges(fakeProvider([reply([1])])).edges);
+    try {
+      const cases = file('cases.json', made.set);
+      for (const recording of [join(dir, 'gone.json'), file('empty.json', []), file('private-only.json', records)]) {
+        const report = await retrievalReport(cases, join(dir, 'absent.json'), recording);
+        expect(report.passed).toBe(false);
+        expect(report.lines).toContain(`FAIL made-up: no recorded picks in ${recording}`);
+      }
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+  it('gives information only for a named case set, which the run verify makes cannot reach', () => {
+    const recordingOf = (...more: string[]) => recordingFor(parseRetrievalArgs(['retrieval', ...more]));
+    expect(recordingOf(...OFFLINE.retrieval)).toMatch(/qa\/evals\/retrieval\/replies\.json$/);
+    expect(recordingOf('--private-cases', 'p.json')).toBe(recordingOf());
+    expect(recordingOf('--cases', 'mine.json')).toBeNull();
   });
   it('lets the offline report pass on a recording that meets the bar', async () => {
     const perfect = fakeProvider([reply([1]), reply([2]), reply([]), reply([3])]);

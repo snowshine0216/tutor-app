@@ -68,14 +68,14 @@ const file = (name: string, content: string) => { writeFileSync(join(dir, name),
 describe('retrieval report', () => {
   const absent = join(dir, 'absent.json');
   it('passes on a good made-up set and says skipped when the private file is absent', async () => {
-    const report = await retrievalReport(file('good.json', JSON.stringify(good)), absent, absent);
+    const report = await retrievalReport(file('good.json', JSON.stringify(good)), absent, null);
     expect(report.passed).toBe(true);
     expect(report.private).toBe('skipped');
     expect(report.lines.join('\n')).toContain('private: skipped');
-    expect(report.lines.join('\n')).toContain('no recorded picks');
+    expect(report.lines.join('\n')).toContain('information only');
   });
-  it('gives the keyword scores as information: without recorded picks they never fail the run', async () => {
-    const report = await retrievalReport(file('bad.json', JSON.stringify(bad)), absent, absent);
+  it('gives the keyword scores as information: for a named case set they never fail the run', async () => {
+    const report = await retrievalReport(file('bad.json', JSON.stringify(bad)), absent, null);
     expect(report.passed).toBe(true);
     expect(report.lines.join('\n')).toMatch(/keyword search is below the bar/);
   });
@@ -86,7 +86,7 @@ describe('retrieval report', () => {
     expect((await retrievalReport(made, absent, file('stale.json', JSON.stringify(stale)))).passed).toBe(false);
   });
   it('never prints note text or titles, even for a broken file', async () => {
-    const report = await retrievalReport(file('good.json', JSON.stringify(good)), file('private.json', JSON.stringify(bad)), join(dir, 'absent.json'));
+    const report = await retrievalReport(file('good.json', JSON.stringify(good)), file('private.json', JSON.stringify(bad)), null);
     expect(report.lines.join('\n')).not.toMatch(/凑十|整时|先用十减/);
     expect(report.passed).toBe(true); // the private set never gates
     await expect(retrievalReport(join(dir, 'good.json'), file('broken.json', '{"notes": 凑十法'))).rejects.toThrow(/^cannot read the private cases$/);

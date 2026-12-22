@@ -1,5 +1,5 @@
-// I/O edge of `npm run eval -- retrieval` (F08). Free by default: the keyword search (information only) and, once a
-// live recording is committed as qa/evals/retrieval/replies.json, a replay of its picks that must meet the bar.
+// I/O edge of `npm run eval -- retrieval` (F08). Free by default: the keyword search (information only) and a replay
+// of the picks committed as qa/evals/retrieval/replies.json, which must be there and meet the bar.
 // The parent's real notes are in qa/evals/private/ (git-ignored): ids and counts only, never their text.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -54,18 +54,22 @@ const failures = (made: readonly Result[]) => [
     ? ['FAIL made-up: a recorded pick was not used (the app fell back to the keyword search, or never asked)'] : []),
 ];
 
-const replayed = async (sets: readonly Loaded[], records: PickRecord[] | undefined) => {
-  if (!records) return { passed: true, results: [] as Result[], lines: ['no recorded picks yet: the keyword scores are information only'] };
+// Without a recording there is nothing to gate on: only a named case set, which has none, may run like that.
+const replayed = async (sets: readonly Loaded[], records: PickRecord[] | undefined, path: string | null) => {
+  if (path === null) return { passed: true, results: [] as Result[], lines: ['named case set, no recording: the keyword scores are information only'] };
+  if (!records?.some((r) => r.set === 'made-up')) return { passed: false, results: [] as Result[], lines: [`FAIL made-up: no recorded picks in ${path}`] };
   const results = await replayPicks(sets, records);
   const failed = failures(results.filter((r) => r.set === 'made-up'));
   return { passed: !failed.length, results, lines: [...results.flatMap(resultLines), ...failed] };
 };
 
-export const retrievalReport = async (madePath = MADE, privatePath = PRIVATE, recordedPath = RECORDED, privateRecordedPath?: string) => {
+export const retrievalReport = async (
+  madePath = MADE, privatePath = PRIVATE, recordedPath: string | null = RECORDED, privateRecordedPath?: string,
+) => {
   const sets = loadSets(madePath, privatePath);
   const [made, real] = [keyword(sets[0]), sets[1] && keyword(sets[1])];
-  const own = loadRecords(recordedPath);
-  const picks = await replayed(sets, own && [...own, ...(privateRecordedPath ? loadRecords(privateRecordedPath) ?? [] : [])]);
+  const own = recordedPath === null ? undefined : loadRecords(recordedPath);
+  const picks = await replayed(sets, own && [...own, ...(privateRecordedPath ? loadRecords(privateRecordedPath) ?? [] : [])], recordedPath);
   return {
     passed: picks.passed, results: picks.results,
     made: { skill: made.skill, noSkill: made.noSkill },
@@ -83,9 +87,12 @@ const paths = (a: RetrievalArgs) => {
   return { madePath: a.cases ? fromCaller(a.cases) : MADE, privatePath };
 };
 
+/** The committed recording belongs to the committed made-up set; `--cases` names another set, which has none. */
+export const recordingFor = ({ cases }: RetrievalArgs): string | null => (cases ? null : RECORDED);
+
 const offline = async (a: RetrievalArgs) => {
   const { madePath, privatePath } = paths(a);
-  if (!a.from) return { mode: 'scripted' as const, spentCny: 0, ...await retrievalReport(madePath, privatePath) };
+  if (!a.from) return { mode: 'scripted' as const, spentCny: 0, ...await retrievalReport(madePath, privatePath, recordingFor(a)) };
   const from = fromCaller(a.from);
   if (!existsSync(from)) throw new Error('cannot read the recorded picks');
   const report = await retrievalReport(madePath, privatePath, from, join(dirname(from), 'private-replies.json'));

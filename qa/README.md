@@ -69,8 +69,9 @@ npm run eval:judge -- --from qa/runs/<judge run>/replies.json   # free: re-read 
 # The judge gates only with ≥ 20 labelled cells, ≥ 80 % agreement, kappa ≥ 0.4 and half the parent's noes caught (R31).
 ```
 
-Retrieval: the offline run prints the keyword search (the fallback) as information. It gates on the note picks only once
-a live run's `replies.json` (made-up cases only) is committed as `qa/evals/retrieval/replies.json`; `private-replies.json`
+Retrieval: the offline run prints the keyword search (the fallback) as information and gates on the note picks in
+`qa/evals/retrieval/replies.json`, a live run's committed `replies.json` (made-up cases only). It fails when that file is
+absent or has no made-up records; only a `--cases` run, a set without a recording, is information alone. `private-replies.json`
 stays in `qa/runs/`. A changed case question, note title or note body needs a new recording. The committed replay also
 fails when a made-up case did not use its recorded pick (fallback or no call): the keyword search meets the bar there by itself.
 The bar: per 10 cases at most one missed right note and one unrelated note, and no note where nothing fits. Nothing fits

@@ -488,5 +488,7 @@
   {"id":"R240","ref":"test: qa/src/evals/retrieval.test.ts :: counts oneOf as one right note","names":["retrieval scorer counts oneOf as one right note, found by either, with neither one unrelated"]},
   {"id":"R241","ref":"test: backend/src/routes/note-routes.test.ts :: a photo question and a live page session get the same notes","names":["a photo question and a live page session get the same notes as 7fec21d"]},
   {"id":"R242","ref":"test: qa/src/evals/retrieval-live.test.ts :: fails a committed recording with a reply the app cannot use","names":["live note-pick eval fails a committed recording with a reply the app cannot use, though the keyword search alone meets the bar"]},
-  {"id":"R242","ref":"test: qa/src/evals/retrieval-live.test.ts :: names a case that should have asked the model and never did","names":["live note-pick eval names a case that should have asked the model and never did"]}
+  {"id":"R242","ref":"test: qa/src/evals/retrieval-live.test.ts :: names a case that should have asked the model and never did","names":["live note-pick eval names a case that should have asked the model and never did"]},
+  {"id":"R242","ref":"test: qa/src/evals/retrieval-live.test.ts :: fails when the committed recording is absent","names":["live note-pick eval fails when the committed recording is absent or has no made-up records, naming the file"]},
+  {"id":"R242","ref":"test: qa/src/evals/retrieval-live.test.ts :: which the run verify makes cannot reach","names":["live note-pick eval gives information only for a named case set, which the run verify makes cannot reach"]}
 ]
