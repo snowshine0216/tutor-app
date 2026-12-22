@@ -565,3 +565,16 @@ The previous C10 tables cover unchanged walker branches. For the changed code, t
 | `limits-measure.ts` hook regex loses either anchor | The supported hook names are exactly beforeEach, afterEach, beforeAll and afterAll. No supported modifier extends a hook name. |
 | `journey-steps.ts` redundant declaration and identifier guards | Only variable declarations in a statement list have kind const. A destructuring pattern lacks an identifier name. Only identifiers among supported alias references have a name to look up. |
 | `journey-steps.ts` initializer optional access and initial cycle list | Ordinary const declarations have initializers. The injected string contains spaces and cannot be an identifier in a cycle. |
+
+### T107 follow-up M3 — delivery acknowledgement
+
+Scoped QA run with `node_modules/.bin/stryker run qa/stryker.config.json --mutate 'qa/src/context/deliver.ts,qa/src/context/cache.ts' --concurrency 4`.
+The local `qa/runs/mutation/qa.json` recorded 124 killed, 10 surviving and 11 uncovered (85.52%).
+
+| Location | Remaining coverage limits |
+| --- | --- |
+| cache.ts 14, 16 | The fixtures pre-create most directories. Recursive mkdir on an existing directory has no visible effect. The symlink fixture is also a non-directory under lstat, so the altered conjunction still refuses it. |
+| cache.ts 26 | The changed sentinel for a non-file still fails parsing and remains reclaimable. |
+| cache.ts 28, 43 | Four mutations omit descriptor closes. Short hook processes release descriptors at exit. The suite checks contents and permissions without counting open descriptors. |
+| deliver.ts 23, 42 | The fixtures have UTF-8 declarations and absolute roots. Default decoding hashes the same bytes and an absolute root ignores the fallback base. |
+| cache.ts 10, 45–46, 63–64 and deliver.ts 19 | Uncovered branches include systems without getuid, exclusive-create errors, UUID collisions and failed renames. The real concurrent claimants run outside Stryker's instrumented Vitest process. |

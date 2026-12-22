@@ -28,3 +28,14 @@ Record the previous hooks path before installation. If installation fails, resto
 5. Test a clean candidate, stale grade, missing grade, skipped check and unapproved environment on an authorized PR. Verify the workflow and exact SHA via the read-only dry run. Keep local merge readiness blocked if the workflow cannot be established. Protected merge, deploy and family restart each retain their existing authorization requirements.
 
 If a new policy prevents recovery, keep publication paused. Use a reviewed revert to restore the prior workflow. The owner must authorize any temporary ruleset exception or key rotation and verify reinstatement. No hosted settings were installed by writing this plan.
+
+## Claude pre-write context acknowledgement (CTX2)
+
+The hook renders each brief once and claims its key exclusively in the private cache. Delivery counts when the
+synchronous write of the complete denial JSON to stdout returns. The hook cannot observe whether the model read it.
+Only then does it atomically rename a temporary file containing the matching brief digest over the pending record.
+
+Delivery is at least once on retry. A crash between stdout and acknowledgement can cause an extra denial.
+While a pending claim is at most 30 seconds old, another hook allows the parallel write with a note on stderr.
+This race also applies immediately after a crash. Once the claim expires the next write retries delivery.
+Empty, malformed and mismatched records are reclaimable immediately.
