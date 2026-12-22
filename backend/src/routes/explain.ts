@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { SUBJECTS } from '@tutor/shared';
 import type { ServerDeps } from '../figures/feature';
-import { teachingContext } from '../memory/knowledge';
+import { explainNotes } from '../memory/explain-notes';
 import { explainItems } from '../brain/explain';
 import { brainDeps, unavailable } from './grade';
 
@@ -11,6 +11,7 @@ const body = z.object({
   worksheetId: z.string().max(80), subject: z.enum(SUBJECTS),
   items: z.array(z.object({
     question: z.string().max(600), student: z.string().max(200), correct: z.string().max(200), part: z.string().max(20).optional(),
+    skill: z.string().transform((s) => s.slice(0, 200)).optional(), knowledgeId: z.number().int().positive().optional(),
   })).min(1).max(30),
 });
 
@@ -18,7 +19,7 @@ export const explainRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   app.post('/api/explain', async (req, reply) => {
     try {
       const b = body.parse(req.body);
-      return { items: await explainItems(brainDeps(deps, 'practice'), { ...b, context: teachingContext(deps.db, b.subject, b.items.map(i => i.question).join(' ')) }) };
+      return { items: await explainItems(brainDeps(deps, 'practice'), { ...b, context: explainNotes(deps.db, b.subject, b.items) }) };
     } catch (e) { return unavailable(reply, e); }
   });
 };

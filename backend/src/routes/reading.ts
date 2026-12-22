@@ -5,7 +5,8 @@ import { askLesson, assessTurn, publicLesson, questionAt, readLesson, type Conve
 import type { ServerDeps } from '../figures/feature';
 import { needsHelp } from '../brain/reading-intent';
 import { figuresOf, recordTurn } from '../memory/reading';
-import { teachingContext } from '../memory/knowledge';
+import { questionContext } from '../memory/note-prompt';
+import { notesForTurn, screenQuestion } from '../memory/notes';
 import { brainDeps, unavailable } from './grade';
 
 const photo = z.object({
@@ -23,8 +24,8 @@ const recordLessonOccurrences = (deps: ServerDeps, lesson: Conversation['lesson'
 const readPhoto = (deps: ServerDeps, conversations: Pages): Handler => async (req, reply) => {
   try {
     const { image, mime, focus } = photo.parse(req.body);
-    const context = teachingContext(deps.db, undefined, focus);
-    const lesson = await readLesson(brainDeps(deps, 'grading'), { base64: image, mime }, focus, context);
+    // F08: reading a photo only copies the page and explains nothing, so it gets no notes.
+    const lesson = await readLesson(brainDeps(deps, 'grading'), { base64: image, mime }, focus, '');
     if (conversations.size >= 32) conversations.delete(conversations.keys().next().value!);
     conversations.set(lesson.id, { lesson, turns: [], recorded: new Map(), solved: new Map() });
     recordLessonOccurrences(deps, lesson);
@@ -52,7 +53,8 @@ const ask = (deps: ServerDeps, conversations: Pages): Handler => async (req, rep
     const assessment = assessTurn(context, question, n);
     const mistake = recordTurn(deps.db, figuresOf(deps), context, questionAt(context.lesson, n).n, assessment.kind === 'verdict'
       ? { kind: 'answer', ...assessment.verdict } : { kind: needsHelp(question) ? 'help' : 'ignore' }, new Date(), figure);
-    const knowledge = teachingContext(deps.db, context.lesson.subject, questionAt(context.lesson, n).sentence + question);
+    const { subject } = context.lesson;
+    const knowledge = questionContext(notesForTurn(deps.db, subject, screenQuestion(subject, questionAt(context.lesson, n)), question));
     const result = await askLesson(brainDeps(deps, 'grading'), context, question, knowledge, n, order, assessment);
     conversations.set(id, { ...context, turns: [...context.turns.slice(-5), { n: questionAt(context.lesson, n).n, question, ...result }] });
     return { ...result, features: { figures: deps.figures.enabled }, ...(mistake ? { mistake } : {}) };

@@ -7,7 +7,7 @@ import type { Db } from '../store/db';
 
 type Answer = Pick<Attempt, 'id' | 'subject' | 'question' | 'skill'>;
 type Decision = { attemptId: string; knowledgeId: number; linked: number };
-const clean = (s: string) => s.normalize('NFKC').toLowerCase().trim().replace(/\s+/g, ' ');
+export const clean = (s: string) => s.normalize('NFKC').toLowerCase().trim().replace(/\s+/g, ' ');
 
 export const setLink = (db: Db, attemptId: string, knowledgeId: number, linked: boolean) =>
   db.prepare(`INSERT OR REPLACE INTO knowledge_links(attemptId,knowledgeId,linked)

@@ -22,6 +22,10 @@ import { textLesson, type Conversation } from '../brain/reading';
 import { figuresOf, recordTurn, type ReadingMistakeEvent } from '../memory/reading';
 import { readingKit } from '../voice/tools/reading';
 import { teachingContext } from '../memory/knowledge';
+import { explainNotes } from '../memory/explain-notes';
+import { questionContext } from '../memory/note-prompt';
+import { notesFor, screenQuestion } from '../memory/notes';
+import { questionAt } from '../brain/reading';
 import { explainItems } from '../brain/explain';
 import { listAttempts } from '../memory/attempts';
 import { summarize } from '../memory/summary';
@@ -45,7 +49,7 @@ const videoTool = (deps: ServerDeps, video: VideoService) => (topic: string) =>
 export const voiceTools = (deps: ServerDeps, s: Settings, video?: VideoService): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
   ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
   practice: (src) => makePractice(brainDeps(deps, 'practice'), src),
-  explain: (subject, items, worksheetId) => explainItems(brainDeps(deps, 'practice'), { subject, items, worksheetId, context: teachingContext(deps.db, subject, items.map(i => i.question).join(" ")) }),
+  explain: (subject, items, worksheetId) => explainItems(brainDeps(deps, 'practice'), { subject, items, worksheetId, context: explainNotes(deps.db, subject, items) }),
   learner: () => summarize(listAttempts(deps.db, deps.figures), new Date()),
   save: deps.figures.save(deps.db),
 });
@@ -56,6 +60,10 @@ export const voiceTools = (deps: ServerDeps, s: Settings, video?: VideoService):
 // ref or other private reference on the server-side page can reach the voice provider.
 export const readingFor = (page: Conversation, at?: number): string =>
   JSON.stringify(spokenDeep({ lesson: textLesson(page.lesson), turns: page.turns, ...(at ? { at } : {}) }));
+
+// F08: a page's session carries the notes of the question on screen only.
+const pageNotes = (deps: ServerDeps, { lesson }: Conversation, n?: number) =>
+  questionContext(notesFor(deps.db, { subject: lesson.subject, question: screenQuestion(lesson.subject, questionAt(lesson, n)) }));
 
 export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id: string) => Conversation | undefined, video?: VideoService) => {
   app.get('/ws/voice', { websocket: true }, (socket, req) => {
@@ -79,19 +87,19 @@ export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id:
     let current = at;
     const sendJson = (m: object) => { if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(m)); };
     const notifyMistake = (m: ReadingMistakeEvent | null) => { if (m) sendJson({ type: 'mistakeSaved', ...m }); };
-    const knowledge = teachingContext(deps.db, page?.lesson.subject, page?.lesson.questions.map((x) => x.sentence).join(' '));
+    const knowledgeAt = (n?: number) => (page ? pageNotes(deps, page, n) : teachingContext(deps.db));
     const relay = startRelay({
       incidentDir: join(deps.config.dataDir, 'voice-incidents'),
       initialFocus: at,
       focus: n => { if (page?.lesson.questions.some(x => x.n === n)) current = n; },
-      updateInstructions: page ? (n) => personaFor({ ...s, knowledge, reading: readingFor(page, n) }) : undefined,
+      updateInstructions: page ? (n) => personaFor({ ...s, knowledge: knowledgeAt(n), reading: readingFor(page, n) }) : undefined,
       socket: {
         sendJson,
         sendBinary: (b) => { if (socket.readyState === socket.OPEN) socket.send(b); },
         close: () => socket.close(),
       },
       provider,
-      settings: { ...s, knowledge, reading: page ? readingFor(page, at) : undefined },
+      settings: { ...s, knowledge: knowledgeAt(at), reading: page ? readingFor(page, at) : undefined },
       record: (r) => recordUsage(deps.db, r),
       now: () => new Date(),
       tools: page ? undefined : voiceTools(deps, s, video),
