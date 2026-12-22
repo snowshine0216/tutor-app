@@ -1,4 +1,4 @@
-// F08: the live note-pick eval (fake provider, no network): batching, guards, budget, fallbacks and replay.
+// F08: the live note-pick eval (fake provider, no network): one call a case, guards, budget, fallbacks and replay.
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,7 +7,7 @@ import { fakeProvider } from '../../../backend/src/brain/fake';
 import type { BrainProvider } from '../../../backend/src/brain/types';
 import { setSchema, type CaseSet } from './retrieval';
 import { parseRetrievalArgs } from './retrieval-args';
-import { batchesOf } from './retrieval-jobs';
+import { questionsOf } from './retrieval-jobs';
 import { runLive, type LiveEdges } from './retrieval-live';
 import { replayPicks } from './retrieval-replay';
 import { retrievalReport } from './retrieval-run';
@@ -35,18 +35,18 @@ const edges = (provider: BrainProvider, env: LiveEdges['env'] = { ALLOW_SPEND: '
 const good = () => fakeProvider([reply([1]), reply([2]), reply([]), reply([3])]); // cases 1–4 asked one at a time
 
 describe('retrieval arguments', () => {
-  it('asks one question per call unless --batch says otherwise', () => {
-    expect(args()).toMatchObject({ mode: 'live', repeats: 1, batch: 1, budgetCny: 5 });
-    expect(args('--repeats', '3', '--batch', '6', '--cases', 'a.json', '--private-cases', 'b.json'))
-      .toMatchObject({ repeats: 3, batch: 6, cases: 'a.json', privateCases: 'b.json' });
+  it('reads the run’s options and has none for batches: a call asks one question, as the app does', () => {
+    expect(args()).toMatchObject({ mode: 'live', repeats: 1, budgetCny: 5 });
+    expect(args('--repeats', '3', '--cases', 'a.json', '--private-cases', 'b.json'))
+      .toMatchObject({ repeats: 3, cases: 'a.json', privateCases: 'b.json' });
     expect(parseRetrievalArgs(['retrieval'])).toMatchObject({ mode: 'replay' });
-    for (const bad of [['--batch', '0'], ['--batch', '31'], ['--repeats', '1.5'], ['--budget', '0'], ['--mode', 'x'], ['--nope']]) {
+    for (const bad of [['--batch', '6'], ['--repeats', '1.5'], ['--budget', '0'], ['--mode', 'x'], ['--nope']]) {
       expect(() => parseRetrievalArgs(['retrieval', ...bad])).toThrow(/Usage/);
     }
   });
-  it('groups a batch by subject and note set', () => {
-    const shape = (size: number) => batchesOf([made, hidden], 1, size).map((b) => [b.from.name, b.cases.map((c) => c.id)]);
-    expect(shape(2)).toEqual([['made-up', [1, 2]], ['made-up', [3]], ['made-up', [4]], ['made-up', [5]], ['private', [9]]]);
+  it('lists every case of every set once a repeat', () => {
+    expect(questionsOf([made, hidden], 2).map((q) => [q.repeat, q.from.name, q.asked.id]))
+      .toEqual([1, 2].flatMap((r) => [...[1, 2, 3, 4, 5].map((id) => [r, 'made-up', id]), [r, 'private', 9]]));
   });
 });
 

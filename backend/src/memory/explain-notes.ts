@@ -1,4 +1,4 @@
-// The notes block of an explain prompt: a linked item gets its note, the rest share one pick call (F08).
+// The notes block of an explain prompt: a linked item gets its note, the others are picked, each on its own (F08).
 import type { Subject } from '@tutor/shared';
 import type { Picker } from '../brain/pick';
 import type { Db } from '../store/db';

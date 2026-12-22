@@ -7,9 +7,9 @@ import { brainCost, toBoth } from '../../../backend/src/usage/cost';
 // DeepSeek ≈ 1.6k in / 4.8k out on average). The budget check during the run catches a longer reply.
 const PER_CALL = { inputTokens: 3000, cachedInputTokens: 0, outputTokens: 5000 };
 
-// One note pick (F08): a short prompt and a short answer. 48 recorded explanation calls of the practice model averaged
-// 541 tokens out, the longest 959.
-export const PICK_CALL = { inputTokens: 1500, cachedInputTokens: 0, outputTokens: 1500 };
+// One note pick (F08): one question, and the subject's note titles with the start of each body (her 20 English notes
+// come to about 2,500 tokens in). 62 recorded single-question picks averaged under 140 tokens out, the longest 698.
+export const PICK_CALL = { inputTokens: 2500, cachedInputTokens: 0, outputTokens: 1500 };
 
 type Calls = { model: string; calls: number };
 

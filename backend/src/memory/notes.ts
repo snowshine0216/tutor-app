@@ -34,7 +34,7 @@ const picked = (own: readonly Entry[], ids: readonly number[]): ChosenNotes => {
   return { via: notes.length ? 'pick' : 'none', notes };
 };
 
-/** The questions of one explain request: one pick call for all that have no saved link. */
+/** The questions of one explain request: those without a saved link are put to the picker together. */
 export const chooseForItems = async (
   entries: readonly Entry[], subject: Subject, items: readonly Asked[], pick: Picker,
 ): Promise<ChosenNotes[]> => {
@@ -42,8 +42,8 @@ export const chooseForItems = async (
   const own = entries.filter((e) => e.subject === subject);
   const open = items.flatMap((it, k) => (own.some((e) => e.id === it.knowledgeId) ? [] : [k]));
   const asked = open.map((k) => ({ question: shown[k].question, skill: shown[k].skill }));
-  const titles = own.map(({ id, topic }) => ({ id, title: topic }));
-  const answers = own.length && open.length ? await pick(subject, titles, asked) : undefined;
+  const offered = own.map(({ id, topic, note }) => ({ id, title: topic, body: note }));
+  const answers = own.length && open.length ? await pick(subject, offered, asked) : undefined;
   return shown.map((it, k) => {
     const ids = answers?.[open.indexOf(k)];
     return ids ? picked(own, ids) : chooseNotes(entries, { ...it, subject });

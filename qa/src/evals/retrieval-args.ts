@@ -2,16 +2,15 @@
 import { parseArgs } from 'node:util';
 
 export type RetrievalArgs = {
-  mode: 'replay' | 'live'; repeats: number; budgetCny: number; batch: number;
+  mode: 'replay' | 'live'; repeats: number; budgetCny: number;
   /** Other case files than the committed made-up set and the private one. */
   cases?: string; privateCases?: string;
   /** Replay: the replies.json a live run wrote. */
   from?: string;
 };
 
-export const RETRIEVAL_USAGE = 'npm run eval -- retrieval [--mode replay|live] [--repeats N] [--budget ¥] [--batch N] [--cases file] [--private-cases file] [--from replies.json]';
-const OPTIONS = ['mode', 'repeats', 'budget', 'batch', 'cases', 'private-cases', 'from'] as const;
-const MAX_BATCH = 30; // the most items one /api/explain request takes
+export const RETRIEVAL_USAGE = 'npm run eval -- retrieval [--mode replay|live] [--repeats N] [--budget ¥] [--cases file] [--private-cases file] [--from replies.json]';
+const OPTIONS = ['mode', 'repeats', 'budget', 'cases', 'private-cases', 'from'] as const;
 
 const fail = (msg: string): never => { throw new Error(`${msg}\nUsage: ${RETRIEVAL_USAGE}`); };
 const number = (flag: string, v: string, ok: (n: number) => boolean): number => {
@@ -36,7 +35,6 @@ export const parseRetrievalArgs = (argv: readonly string[]): RetrievalArgs => {
     mode: modeOf(v.mode ?? 'replay'),
     repeats: whole('--repeats', v.repeats ?? '1', 10),
     budgetCny: number('--budget', v.budget ?? '2', (n) => n > 0),
-    batch: whole('--batch', v.batch ?? '1', MAX_BATCH),
     ...(v.cases ? { cases: v.cases } : {}),
     ...(v['private-cases'] ? { privateCases: v['private-cases'] } : {}),
     ...(v.from ? { from: v.from } : {}),

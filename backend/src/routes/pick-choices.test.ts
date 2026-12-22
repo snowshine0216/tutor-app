@@ -14,13 +14,13 @@ const chosen = { ...item, options: ['a', 'an'] };
 const NONE = '{"items":[{"i":0,"notes":[]}]}';
 const explain = (post: Awaited<ReturnType<typeof setup>>['post'], items: object[]) =>
   post('/api/explain', { subject: 'english', worksheetId: 'w', items });
-const asked = (prompt: string) => JSON.parse(prompt.match(/Questions:\n(.*)\n/)![1]).map((q: { question: string }) => q.question);
+const asked = (prompt: string) => JSON.parse(prompt.match(/Question:\n(.*)\n/)![1])[0].question;
 
 it('shows the picker the printed choices of an a/an question', async () => {
   const { db, provider, app, post } = await setup([NONE, '{"items":[]}']);
   await post('/api/knowledge', note);
   expect((await explain(post, [chosen])).statusCode).toBe(200);
-  expect(asked(provider.calls[0].prompt)).toEqual(['This is ___ orange. (a / an)']);
+  expect(asked(provider.calls[0].prompt)).toBe('This is ___ orange. (a / an)');
   await done(app, db);
 });
 
@@ -31,10 +31,10 @@ it('does not repeat choices the printed question already lists', async () => {
     { ...item, question: '一（ ）小狗。只／棵／朵', options: ['只', '棵', '朵'] },
     { ...item, question: '( B ) are shelves. A. This B. These', options: ['This', 'These'] },
   ];
-  const { db, provider, app, post } = await setup([NONE, '{"items":[]}']);
+  const { db, provider, app, post } = await setup([...printed.map(() => NONE), '{"items":[]}']);
   await post('/api/knowledge', note);
   await explain(post, printed);
-  expect(asked(provider.calls[0].prompt)).toEqual(printed.map((p) => p.question));
+  expect(provider.calls.slice(0, -1).map((c) => asked(c.prompt))).toEqual(printed.map((p) => p.question));
   await done(app, db);
 });
 
@@ -42,7 +42,7 @@ it('still adds choices whose words only appear apart in the sentence', async () 
   const { db, provider, app, post } = await setup([NONE, '{"items":[]}']);
   await post('/api/knowledge', note);
   await explain(post, [{ ...chosen, question: 'I see a cat and an ant. This is ___ egg.' }]);
-  expect(asked(provider.calls[0].prompt)).toEqual(['I see a cat and an ant. This is ___ egg. (a / an)']);
+  expect(asked(provider.calls[0].prompt)).toBe('I see a cat and an ant. This is ___ egg. (a / an)');
   await done(app, db);
 });
 
@@ -74,7 +74,7 @@ it('shows the picker the choices on voice homework, and leaves them in its expla
   saveKnowledge(db, { subject: 'english', topic: note.topic, note: note.note, state: 'learned' }, false, 1);
   const deps = { db, config: testConfig({}), figures: { save: () => () => {} }, brainFor: () => ({ provider, effort: 'off' }) };
   await voiceTools(deps as never, DEFAULT_SETTINGS).explain!('english', [chosen], 'w');
-  expect(asked(provider.calls[0].prompt)).toEqual(['This is ___ orange. (a / an)']);
+  expect(asked(provider.calls[0].prompt)).toBe('This is ___ orange. (a / an)');
   expect(provider.calls[1].prompt).toContain('"options":["a","an"]');
   db.close();
 });

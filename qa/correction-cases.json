@@ -479,5 +479,8 @@
   {"id":"R235","ref":"test: qa/src/evals/retrieval.test.ts :: passes on a good made-up set","names":["retrieval report passes on a good made-up set and says skipped when the private file is absent"]},
   {"id":"R236","ref":"test: backend/src/routes/pick-routes.test.ts :: a word problem sharing no words with its method note","names":["a word problem sharing no words with its method note gets the note the model picked"]},
   {"id":"R237","ref":"test: backend/src/routes/pick-choices.test.ts :: shows the picker the printed choices","names":["shows the picker the printed choices of an a/an question"]},
-  {"id":"R237","ref":"test: web/src/check/explain-input.test.ts :: sends her printed choices","names":["sends her printed choices when the question has them, so the right note is chosen (F08)"]}
+  {"id":"R237","ref":"test: web/src/check/explain-input.test.ts :: sends her printed choices","names":["sends her printed choices when the question has them, so the right note is chosen (F08)"]},
+  {"id":"R238","ref":"test: backend/src/routes/pick-routes.test.ts :: a word problem sharing no words with its method note","names":["a word problem sharing no words with its method note gets the note the model picked"]},
+  {"id":"R238","ref":"test: backend/src/brain/pick.test.ts :: lets a failed, unreadable or slow call fall back alone","names":["notePicker lets a failed, unreadable or slow call fall back alone"]},
+  {"id":"R238","ref":"test: backend/src/brain/pick.test.ts :: ends a 30-question request at the overall limit","names":["notePicker ends a 30-question request at the overall limit and starts no call after it"]}
 ]

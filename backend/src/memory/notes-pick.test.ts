@@ -14,10 +14,11 @@ const picking = (answers: (number[] | undefined)[] | undefined) => vi.fn<Picker>
 const ids = (chosen: Awaited<ReturnType<typeof chooseForItems>>) => chosen.map((c) => [c.via, c.notes.map((n) => n.id)]);
 
 describe('chooseForItems', () => {
-  it('asks once for the unlinked items only, with this subject’s ids and titles', async () => {
+  it('asks for the unlinked items only, offering this subject’s ids, titles and bodies', async () => {
     const pick = picking([[1], [2]]);
     const chosen = await chooseForItems(entries, 'math', [{ ...sum, knowledgeId: 3 }, word, { ...sum, skill: 's' }], pick);
-    expect(pick.mock.calls).toEqual([['math', [{ id: 1, title: '凑十法' }, { id: 2, title: '破十法' }, { id: 3, title: '认识钟表' }],
+    const offered = ['凑十法', '破十法', '认识钟表'].map((title, k) => ({ id: k + 1, title, body: `${title}的备注` }));
+    expect(pick.mock.calls).toEqual([['math', offered,
       [{ question: word.question }, { question: sum.question, skill: 's' }]]]);
     expect(ids(chosen)).toEqual([['link', [3]], ['pick', [1]], ['pick', [2]]]);
   });

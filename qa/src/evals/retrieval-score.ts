@@ -1,7 +1,7 @@
 // Pure: the note-pick eval's results per repeat and set, and the lines it prints. Ids and counts only, never text.
 import { sumSpend } from '../../../backend/src/lab/run';
 import { toBoth } from '../../../backend/src/usage/cost';
-import type { Batch, Done, Loaded } from './retrieval-jobs';
+import type { Done, Loaded, Question } from './retrieval-jobs';
 import { barGaps, scoreGot, summaryLine } from './retrieval';
 
 const usageOf = (done: readonly Done[], fx: number) => {
@@ -17,23 +17,23 @@ const usageOf = (done: readonly Done[], fx: number) => {
 };
 
 const resultOf = (from: Loaded, repeat: number, done: readonly Done[], fx: number) => {
-  const got = new Map(done.flatMap((d) => d.batch.cases.map((c, k) => [c.id, d.got[k]] as const)));
+  const got = new Map(done.map((d) => [d.question.asked.id, d.got]));
   const score = scoreGot(from.set.cases, from.set.cases.map((c) => got.get(c.id) ?? []));
-  const unrecorded = done.flatMap((d) => d.unrecorded);
+  const unrecorded = done.filter((d) => d.unrecorded).map((d) => d.question.asked.id);
   const missing = unrecorded.length ? [`${unrecorded.length} cases not recorded: record the picks again`] : [];
   return {
     set: from.name, repeat, score, gaps: [...barGaps(score), ...missing], unrecorded,
-    fellBack: done.flatMap((d) => d.fellBack), usage: usageOf(done, fx),
+    fellBack: done.filter((d) => d.fellBack).map((d) => d.question.asked.id), usage: usageOf(done, fx),
   };
 };
 export type Result = ReturnType<typeof resultOf>;
 
 /** One result per repeat and set. A repeat the budget cut short is not scored. */
-export const resultsOf = (planned: readonly Batch[], done: readonly Done[], fx: number): Result[] => {
-  const groups = [...new Map(planned.map((b) => [`${b.repeat} ${b.from.name}`, b])).values()];
+export const resultsOf = (planned: readonly Question[], done: readonly Done[], fx: number): Result[] => {
+  const groups = [...new Map(planned.map((q) => [`${q.repeat} ${q.from.name}`, q])).values()];
   return groups.flatMap(({ from, repeat }) => {
-    const same = (b: Batch) => b.repeat === repeat && b.from.name === from.name;
-    const mine = done.filter((d) => same(d.batch));
+    const same = (q: Question) => q.repeat === repeat && q.from.name === from.name;
+    const mine = done.filter((d) => same(d.question));
     return mine.length === planned.filter(same).length ? [resultOf(from, repeat, mine, fx)] : [];
   });
 };

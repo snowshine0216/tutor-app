@@ -52,7 +52,7 @@ describe('retrieval report', () => {
   it('fails on recorded picks that miss the bar or no longer cover the cases', async () => {
     const made = file('good.json', JSON.stringify(good));
     expect((await retrievalReport(made, absent, file('empty.json', '[]'))).passed).toBe(false);
-    const stale = [{ key: 'old', set: 'made-up', repeat: 1, cases: [1, 2, 3], provider: 'deepseek', model: 'deepseek-flash', effort: 'low', calls: [] }];
+    const stale = [{ key: 'old', set: 'made-up', repeat: 1, case: 1, provider: 'deepseek', model: 'deepseek-flash', effort: 'low', calls: [] }];
     expect((await retrievalReport(made, absent, file('stale.json', JSON.stringify(stale)))).passed).toBe(false);
   });
   it('never prints note text or titles, even for a broken file', async () => {

@@ -59,7 +59,7 @@ npm run eval -- practice --from qa/runs/<run>/replies.json   # free: a live prac
 ALLOW_SPEND=1 npm run eval -- practice --mode live --skills all --sets 3 --budget 2   # costs money: the parent runs it
 npm run eval -- retrieval                       # free: does the right knowledge note reach the prompt? (F08; her private cases if present)
 npm run eval -- retrieval --from qa/runs/<run>/replies.json   # free: a live note-pick run, replayed
-ALLOW_SPEND=1 npm run eval -- retrieval --mode live --repeats 3 --budget 4   # costs money: the parent runs it ([--batch N] [--cases f] [--private-cases f])
+ALLOW_SPEND=1 npm run eval -- retrieval --mode live --repeats 3 --budget 4   # costs money: the parent runs it ([--cases f] [--private-cases f])
 npm run eval -- worksheets                      # free: the committed 知识库/学习情况 worksheet replies (qa/evals/worksheet/), re-checked (T69)
 npm run eval -- worksheets --from qa/runs/<run>/replies.json   # free: a live worksheet run, re-checked
 ALLOW_SPEND=1 npm run eval -- worksheets --mode live --budget 1.5   # costs money: several topics, count, difficulty, requirements, sections, selected mistakes
@@ -71,7 +71,7 @@ npm run eval:judge -- --from qa/runs/<judge run>/replies.json   # free: re-read 
 
 Retrieval: the offline run prints the keyword search (the fallback) as information. It gates on the note picks only once
 a live run's `replies.json` (made-up cases only) is committed as `qa/evals/retrieval/replies.json`; `private-replies.json`
-stays in `qa/runs/`. A changed case question or note title needs a new recording.
+stays in `qa/runs/`. A changed case question, note title or note body needs a new recording.
 
 Practice checks (report only, no gate yet): six questions, levels never go down, every answer equals the calculator's,
 numbers within the skill's range, the skill's operation, no duplicates, a printable tip with true examples, three
