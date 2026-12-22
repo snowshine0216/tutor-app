@@ -35,8 +35,9 @@ Known gaps, not covered by T110:
 - These leave an open letter question as it is, so a later yes saves the letter: a check_answer call for another
   question than the one on screen, a refused next_question, make_video, an empty transcript, and the one ignored echo of
   the words that moved to this question. A screen change drops it when she comes back.
-- Blank whose word asks for help ("hint", "meaning", "translate", "confused"): the word itself is taken as a help request,
-  as on main. Nothing is saved.
+- Blank whose own word is "repeat", "hint", "meaning", "translate", "confused" or "pronounce": the word alone is taken as
+  a repeat or help request, as on main, spoken and through check_answer. It is not recorded, and no mistake is saved.
+- "等一下" with a letter asked about asks the same letter again; main drops it. Nothing is saved without a yes.
 - First turn: a wrong letter after yes or no ("yes, A" for U) asks which letter is missing, while the letter alone is
   graded wrong at once and a right one ("no, U") is graded right.
 - Two processes taking over the same dead delivery lock at once could both win (race-fix remark); this only repeats a
