@@ -1,6 +1,6 @@
 // Two scripted picks through the app's own path (free, fake model), for what the made-up cases cannot show (F08).
-// There the keyword search finds nothing where nothing fits and no reply names two notes, so a pick that was
-// dropped, replaced by the search, added to, cut or reordered could leave every case as recorded.
+// There the keyword search finds nothing where nothing fits, so a pick of none that was replaced by the search left
+// every case as recorded, and only a case or two shows a note that was added or an order that was changed.
 import type { Entry } from '@tutor/shared';
 import { fakeProvider } from '../../../backend/src/brain/fake';
 import { notePicker } from '../../../backend/src/brain/pick';
