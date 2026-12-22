@@ -6,7 +6,7 @@ import { parseSegment } from './shell';
 // Preserve literal metacharacters through quote removal. Separate redirects even when
 // adjacent to a word, without splitting quoted whitespace or treating prose as I/O.
 const encode = (c: string) => '%' + c.charCodeAt(0).toString(16);
-const decode = (s: string) => s.replace(/%([\da-f]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+export const decode = (s: string) => s.replace(/%([\da-f]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
 const protect = (s: string) => s.replace(/[*?{}[\],>]/g, encode);
 export const literal = (s: string) => protect(s.replaceAll('%', '%25'));
 const syntax = /'[^']*'|"(?:[^"\\]|\\.)*"|\\.|(?:(?<!\S)\d+|&)?>>?\|?/g;
@@ -19,8 +19,8 @@ export const operands = (raw: string) => {
   return { ...segment, raw, args, redirects };
 };
 
-const glob = /[*?[\]]/;
-const matches = (part: string, name: string) =>
+export const glob = /[*?[\]]/;
+export const matches = (part: string, name: string) =>
   matchesGlob(name, part.replace(/\[[^\[\]]+\]/g, '?')) || /\[\[/.test(part);
 
 const unsafe = (word: string, base: string) => {
@@ -42,7 +42,7 @@ const branches = (word: string, group: RegExpMatchArray) => {
   return [word.replace(group[0], () => protect(group[0]))];
 };
 
-const alternatives = (word: string, check: (path: string) => boolean) => {
+export const alternatives = (word: string, check: (path: string) => boolean) => {
   const pending = [word];
   for (let i = 0; i < 128; i++) {
     const next = pending.pop();

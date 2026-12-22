@@ -6,6 +6,13 @@
   },
   "mutate": [
     "qa/src/commands.ts",
+    "qa/src/bash-paths.ts",
+    "qa/src/bash-walk.ts",
+    "qa/src/bash-data.ts",
+    "qa/src/bash-env.ts",
+    "qa/src/bash-vars.ts",
+    "qa/src/bash-targets.ts",
+    "qa/src/bash-ancestors.ts",
     "qa/src/evidence.ts",
     "qa/src/checks/corrections.ts",
     "qa/src/checks/limits.ts",

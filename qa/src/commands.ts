@@ -1,8 +1,10 @@
 // Classify one shell command line for the Claude PreToolUse hook (docs/SPEC-qa.md Rule 4). Each segment is read
 // on its own (review #10); quotes, refspecs and the working directory are read the way the shell reads them (review #3, #7).
-import { isDataPath, literal, operands } from './bash-paths';
-import { isAbsolute } from 'node:path';
-import { extractHeredocs, HEREDOC_MARK, nestedCommands, parseSegment, splitCommand, type Segment } from './shell';
+import { homedir } from 'node:os';
+import { CODE_WRITES, SQL_WRITES, codeDestroysParent, destroysData, destroysParent, gitParts, INTERPRETERS, isMessageProgram, pipedDestroys, runsShell, writes } from './bash-data';
+import { literal } from './bash-paths';
+import { walkCommand, type Judge } from './bash-walk';
+import type { Segment } from './shell';
 
 export type Verdict = 'allow' | 'ask' | 'deny';
 export type Decision = { decision: Verdict; rule?: string; reason?: string };
@@ -19,70 +21,17 @@ type Rule = keyof typeof REASONS;
 const hit = (rule: Rule, decision: Exclude<Verdict, 'allow'>): Decision => ({ decision, rule, reason: REASONS[rule] });
 
 const PROTECTED = new Set(['main', 'trunk']);
-const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash']);
-// A shell, or `source` / `.`, runs what it is fed: a heredoc body or a pipe (T57).
-const runsShell = (s: Segment) => SHELLS.has(s.program) || s.program === 'source' || s.program === '.';
-// Programs whose heredoc body is code. Shells, `source` and `.` are read as shell before this set is asked.
-const INTERPRETERS = new Set(['python', 'python3', 'node', 'tsx', 'deno', 'bun', 'perl', 'ruby', 'sqlite3', 'psql']);
-const ALWAYS_DESTROYS = new Set(['rm', 'rmdir', 'mv', 'tee', 'dd', 'truncate', 'shred', 'unlink']);
-const TARGET_LAST = new Set(['cp', 'rsync', 'install', 'ln']);
-const CODE_WRITES = /\b(shutil\.rmtree|rmtree|os\.remove|os\.unlink|write_text|write_bytes)\b|\b(rm|rmdir|unlink|writeFile|appendFile|rename|copyFile|cp|truncate)(Sync)?\(|\bopen\([^)]*,\s*['"][wa+]/;
-const SQL_WRITES = /\b(DELETE\s+FROM|UPDATE\s+\w+\s+SET|DROP\s+TABLE|INSERT\s+INTO|REPLACE\s+INTO)\b/i;
 const PAID_ROUTE = /\/api\/(grade|regrade|explain|practice|speak|lab\/run|settings\/ping|trace\/\d+\/replay)\b/;
 
 // Text a message program carries (commit messages, echo) is not run, so its quoted parts are blanked. A quoted
 // redirect target is not text: `echo x > "<data>/a"` writes there, so it is kept (T55b).
 const blank = (raw: string) => raw.replace(/(>\|?\s*)?('[^']*'|"(?:[^"\\$`]|\\.)*")/g, (m, redirect?: string) => (redirect ? m : '""'));
-const gitParts = (args: readonly string[]) => {
-  const cfg: string[] = [];
-  let i = 0;
-  while (i < args.length && args[i].startsWith('-')) {
-    if (args[i] === '-c') { cfg.push(args[i + 1] ?? ''); i += 2; continue; }
-    i += ['-C', '--git-dir', '--work-tree', '--namespace'].includes(args[i]) ? 2 : 1;
-  }
-  return { cfg, sub: args[i] ?? '', rest: args.slice(i + 1) };
-};
-const isMessageProgram = (s: Segment) =>
-  ['echo', 'printf', 'gh'].includes(s.program) || (s.program === 'git' && ['commit', 'tag', 'notes', 'log', 'show'].includes(gitParts(s.args).sub));
 const viewOf = (s: Segment) => (isMessageProgram(s) ? blank(s.raw) : s.raw);
 
-// --- G1: the live data -------------------------------------------------------------------------------------------
-const inDataDir = (cwd?: string) => isDataPath('.', cwd);
-// Preserve quoted filenames. Only code and assignments contain embedded path operands.
-const touchesData = (s: Segment, cwd?: string) => {
-  if (inDataDir(cwd) || s.tokens.some(t => isDataPath(t, cwd))) return true;
-  if (CODE_WRITES.test(s.raw) || SQL_WRITES.test(s.raw))
-    return s.raw.split(/[\s'"=(),<>]/).some(part => isDataPath(literal(part), cwd));
-  return s.tokens.some(t => t.includes('=') && isDataPath(t.slice(t.indexOf('=') + 1), cwd));
-};
-const targetOf = (s: Segment) => {
-  const attached = s.args.find(a => /^(--target-directory=|-t.)/.test(a));
-  if (attached) return attached.replace(/^(--target-directory=|-t)/, '');
-  const t = s.args.findIndex((a) => a === '-t' || a === '--target-directory');
-  return t >= 0 ? s.args[t + 1] ?? '' : [...s.args].reverse().find((a) => !a.startsWith('-')) ?? '';
-};
+// --- G1: the live data (bash-data.ts) --------------------------------------------------------------------------
 const cleansIgnored = (s: Segment) => {
   const g = s.program === 'git' ? gitParts(s.args) : undefined;
   return !!g && g.sub === 'clean' && g.rest.some((a) => /^-[a-zA-Z]*[xX]/.test(a));
-};
-// git log/show/diff --output=<file> writes the file like a redirect does (T57 C4-1).
-const outputTargets = (s: Segment) => (s.program !== 'git' ? [] : s.args.flatMap((a, i) =>
-  a.startsWith('--output=') ? [a.slice('--output='.length)] : a === '--output' ? [s.args[i + 1] ?? ''] : []));
-const destroysData = (s: Segment, cwd: string | undefined): boolean => {
-  const paths = operands(s.raw);
-  const writes = [...paths.redirects, ...outputTargets(paths)];
-  if (writes.some((t) => isDataPath(t, cwd) || (inDataDir(cwd) && !isAbsolute(t)))) return true;
-  if (TARGET_LAST.has(s.program)) return isDataPath(targetOf(paths), cwd) || inDataDir(cwd);
-  if (!touchesData(paths, cwd)) return false;
-  if (ALWAYS_DESTROYS.has(s.program)) return true;
-  if (s.program === 'find') return /\s-delete\b|\s-exec(dir)?\s+(rm|mv|shred|unlink|truncate)\b/.test(s.raw);
-  if (s.program === 'sqlite3' && !s.args.includes('-readonly')) return true;
-  return !isMessageProgram(s) && (SQL_WRITES.test(s.raw) || CODE_WRITES.test(s.raw));
-};
-// `find backend/data … | xargs rm` and `ls … | sh`: the data path and the destroying command sit in different segments.
-const pipedIntoDestroyer = (segs: readonly Segment[], cwd: string | undefined) => {
-  const first = segs.findIndex((s) => touchesData(operands(s.raw), cwd));
-  return first >= 0 && segs.slice(first + 1).some((s) => (s.viaXargs && (ALWAYS_DESTROYS.has(s.program) || TARGET_LAST.has(s.program))) || runsShell(s));
 };
 
 // --- G3, G4, G6: git -------------------------------------------------------------------------------------------
@@ -144,7 +93,7 @@ const merges = (s: Segment) =>
 
 const segmentDecision = (s: Segment, cwd: string | undefined): Decision => {
   const git = s.program === 'git' ? gitParts(s.args) : undefined;
-  if (destroysData(s, cwd) || cleansIgnored(s)) return hit('G1', 'deny');
+  if (destroysData(s, cwd) || destroysParent(s, cwd) || cleansIgnored(s)) return hit('G1', 'deny');
   if (/QA_APPROVED_GATE_CHANGE\s*=/.test(viewOf(s))) return hit('G2', 'deny');
   if (git?.sub === 'push' && pushesProtected(git.rest)) return hit('G3', 'deny');
   if (bypassesHooks(s)) return hit('G4', 'deny');
@@ -153,40 +102,22 @@ const segmentDecision = (s: Segment, cwd: string | undefined): Decision => {
   return { decision: 'allow' };
 };
 
-const nextCwd = (s: Segment, cwd: string | undefined) => {
-  if (s.program !== 'cd' && s.program !== 'pushd') return cwd;
-  const to = operands(s.raw).args.find((a) => !a.startsWith('-'));
-  if (!to) return undefined;
-  return isAbsolute(to) || to.startsWith('~') || !cwd ? to : `${cwd}/${to}`;
-};
-
 // A body fed to python, node, sqlite3 … is code, not shell: it destroys data only if it names the path and writes.
-const codeDecision = (body: string): Decision =>
-  /backend\/data/i.test(body) && (CODE_WRITES.test(body) || SQL_WRITES.test(body) || /\brm\s+-\w*r/.test(body)) ? hit('G1', 'deny') : { decision: 'allow' };
+const codeDecision = (body: string, cwd: string | undefined): Decision => {
+  const named = /backend\/data/i.test(body) && (CODE_WRITES.test(body) || SQL_WRITES.test(body) || /\brm\s+-\w*r/.test(body));
+  return named || codeDestroysParent(body, cwd) ? hit('G1', 'deny') : { decision: 'allow' };
+};
 
 const RANK: Record<Verdict, number> = { allow: 0, ask: 1, deny: 2 };
 const worst = (ds: readonly Decision[]): Decision => ds.reduce((a, b) => (RANK[b.decision] > RANK[a.decision] ? b : a), { decision: 'allow' });
 
-const collect = (cmd: string, cwd: string | undefined, depth: number): Decision[] => {
-  if (depth > 4) return [];
-  const { text, bodies } = extractHeredocs(cmd);
-  const out: Decision[] = [];
-  let here = cwd;
-  for (const pipeline of splitCommand(text)) {
-    const segs = pipeline.map(parseSegment);
-    const start = here;
-    const bodyKind = segs.some(runsShell) ? 'shell'
-      : segs.some((s) => INTERPRETERS.has(s.program)) ? 'code' : 'text';
-    for (const s of segs) {
-      out.push(segmentDecision(s, here), ...nestedCommands(s).flatMap((n) => collect(n, here, depth + 1)));
-      const marks = [...s.raw.matchAll(HEREDOC_MARK)].map((m) => bodies[Number(m[1])]);
-      if (bodyKind === 'shell') out.push(...marks.flatMap((b) => collect(b, here, depth + 1)));
-      if (bodyKind === 'code') out.push(...marks.map(codeDecision));
-      here = nextCwd(s, here);
-    }
-    if (pipedIntoDestroyer(segs, start)) out.push(hit('G1', 'deny'));
-  }
-  return out;
+const judge: Judge<Decision> = {
+  segment: (s, cwd) => [segmentDecision(s, cwd)],
+  code: (body, cwd) => [codeDecision(body, cwd)],
+  pipeline: (views, cwd) => (pipedDestroys(views, cwd) ? [hit('G1', 'deny')] : []),
+  overflow: (s) => (writes(s) ? [hit('G1', 'deny')] : []),
+  runsShell,
+  runsCode: (s) => INTERPRETERS.has(s.program),
 };
 
-export const classifyCommand = (cmd: string, cwd?: string): Decision => worst(collect(cmd, cwd && literal(cwd), 0));
+export const classifyCommand = (cmd: string, cwd?: string): Decision => worst(walkCommand(cmd, cwd && literal(cwd), judge, process.env.HOME || homedir()));

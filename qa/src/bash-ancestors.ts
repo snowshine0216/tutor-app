@@ -1,0 +1,72 @@
+// Is a word a parent of a protected folder (T109 G2)? Judged against the checkouts around the working directory and
+// around the target, and against what the target really holds. Reads the filesystem; never writes.
+import { existsSync, lstatSync, readdirSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
+import { alternatives, decode, glob, literal, matches } from './bash-paths';
+import { resolveTarget } from './paths';
+
+const MAX_MATCHES = 4096;
+const parents = (path: string): string[] => (dirname(path) === path ? [path] : [path, ...parents(dirname(path))]);
+const kind = (path: string) => { try { return lstatSync(path); } catch { return undefined; } };
+const isLink = (path: string) => !!kind(path)?.isSymbolicLink();
+// A checkout of this app: a repository root with a backend folder.
+const checkouts = (path: string) => parents(isLink(path) ? dirname(path) : path)
+  .filter(p => existsSync(join(p, '.git')) && existsSync(join(p, 'backend')));
+const protectedDirs = (roots: readonly string[]) =>
+  roots.map(root => join(root, 'backend', 'data')).flatMap(dir => [dir, resolveTarget(dir, '/').physical]);
+
+const parts = (path: string) => path.split('/').filter(Boolean);
+const isParentOf = (target: string, dir: string) => {
+  const [t, d] = [parts(target), parts(dir)];
+  return t.length < d.length && t.every((part, i) =>
+    glob.test(part) ? matches(part, d[i]) : decode(part).toLowerCase() === d[i].toLowerCase());
+};
+// A folder or a link, wherever it leads.
+const holdsOwnData = (root: string) => !!kind(join(root, 'backend', 'data'));
+// Removing a link leaves what it points to, so links are never looked through: npm links node_modules/@tutor/backend.
+const isHome = (path: string) => !isLink(path) && ((!!kind(join(path, 'backend'))?.isDirectory() && holdsOwnData(path)) ||
+  (basename(path).toLowerCase() === 'backend' && !!kind(join(path, 'data'))));
+
+// Only a folder or a link can hold anything below it.
+const entries = (dir: string) => {
+  try {
+    return readdirSync(dir, { withFileTypes: true }).filter(e => !e.isFile()).map(e => e.name);
+  } catch {
+    return [];
+  }
+};
+// The folder itself, or one directly below it: a folder of checkouts.
+const holdsData = (path: string) => isHome(path) || (!isLink(path) && entries(path).some(name => isHome(join(path, name))));
+
+// The files a pattern would match now. Undefined when there are too many to follow.
+const globbed = (pattern: string) => parts(pattern).reduce<string[] | undefined>((dirs, part) => {
+  const next = dirs?.flatMap(dir => !glob.test(part) ? [join(dir, decode(part))] : entries(dir)
+    .filter(name => matches(part, name)).map(name => join(dir, name)));
+  return next && next.length <= MAX_MATCHES ? next : undefined;
+}, ['/']);
+
+// A trailing `/`, `.` or `..` reaches through a link; otherwise the link itself is what is removed or moved.
+const through = (word: string) => /(^|\/)\.{0,2}$/.test(word);
+const real = (path: string, follow: boolean) => (follow ? resolveTarget(path, '/').physical
+  : join(resolveTarget(dirname(path), '/').physical, basename(path)));
+
+const judge = (word: string, cwd: string | undefined) => {
+  // With no working directory reported, or a relative one, the process's own folder is taken as the checkout.
+  const here = literal(process.cwd());
+  const full = resolve(here, cwd ?? '', word);
+  const around = cwd && isAbsolute(cwd) ? checkouts(decode(cwd)) : [decode(here)];
+  const named = glob.test(full) ? globbed(full) : [decode(full)];
+  if (!named) return true;
+  const found = [...named, ...named.map(path => real(path, through(word)))];
+  // The checkout around the working directory is protected as it stands; any other only while it holds data.
+  const dirs = protectedDirs([...around, ...found.flatMap(checkouts).filter(holdsOwnData)]);
+  return [full, ...found.map(literal)].some(t => !isLink(decode(t)) && dirs.some(dir => isParentOf(t, dir))) || found.some(holdsData);
+};
+
+// A word or folder that still holds a substitution is unknown, so it is left to the data rule.
+const unknown = (path: string) => /[$`]/.test(path);
+
+export const isDataParent = (word: string, cwd?: string): boolean => {
+  if (unknown(word) || (!isAbsolute(word) && unknown(cwd ?? ''))) return false;
+  return alternatives(word, path => (cwd ? alternatives(cwd, base => judge(path, base)) : judge(path, undefined)));
+};

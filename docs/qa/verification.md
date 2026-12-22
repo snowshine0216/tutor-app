@@ -633,3 +633,33 @@ The following rows account for every remaining mutation.
 | limits-measure.ts 69, 78 (2) | The offset mutation can consume the previous line break but the preceding nonempty title still counts in the multiline control. Blank lines just before the callback remain a boundary gap. Searching for an empty string in includes sends every line through trimming. The scoped tests lack an unmasked blank suite line at the threshold. |
 | limits-measure.ts 131, 145 (4) | The measured fixtures already traverse same-named functions in source order, so all three sorting variants retain their ordinals. Replacing a final newline with non-newline text leaves the line count unchanged. |
 | limits-provenance.ts 14 (1) | Without a reviewed revision, entries fail closed. With no entries, the fallback cannot grant an allowance. |
+
+## T109 G2 · Bash variables, parent folders and `~` under mutation
+
+`qa/stryker.config.json` now also mutates the `qa/src/bash-*.ts` modules. The scoped run was
+`stryker run qa/stryker.config.json --mutate` over `commands.ts` and those modules: **91.5 %**, 143 survivors and 9
+uncovered. The first run was 79.3 %. Every remaining mutation falls under one row below. Rows marked **gap** are behaviour
+that no test pins; the others cannot change a decision or only change what a command that is already odd expands to.
+
+| Survivors (surviving + uncovered) | Reason |
+|---|---|
+| commands.ts (41) | Lines carried over unchanged from before this slice (message blanking, git, spend and merge rules), covered by the T55b list. The two `allow` literals behind `worst` and code bodies rank the same as their mutants. |
+| bash-data.ts (13 + 4) | Mostly lines moved unchanged from `commands.ts` (`?? ''`, `[]` and anchor defaults in git options, `--output` and target-directory reading). A `ls` or `.` default and the empty producer list are never reached by a target. |
+| bash-vars.ts (21) | `\s\S` variants in the quote scanners, equal for every character the tests and real commands put after a backslash. The early stop in `choose` only saves work: the size test after it decides. `typeof p` variants: a text part has no name to look up. |
+| bash-env.ts (27 + 3) | The word regex variants and `''` / `[]` fillers. Trimming regexes for `{ }` and leading `(`: the word reader ignores what they would leave. `over` implies no texts, so `every` runs on an empty list. `every` / `some` agree because all texts share one template. **gap**: a `}` glued to the last word, and `then` followed by no space at the end of a command. |
+| bash-targets.ts (9 + 1) | With no `--`, `end <= 0` differs only when the command starts with it, where both readings give the same operands. Flags left by `-t` filtering are dropped later as flags. The `find` defaults all end at `.`. |
+| bash-walk.ts (10 + 1) | `[]` fillers, and a one-view list that is its own filtered copy. Pipelines keep no assignments, so which earlier segment seeds the next cannot matter. **gap**: the 16-folder bound and the nesting depth of 4; both mutants only read more, which can only refuse more. |
+| bash-ancestors.ts (17) | A target as deep as the protected folder is the folder itself, already refused by the data rule. A `$` component never matches a real name, so skipping unknown words mostly saves reads. `'/'` as the base of an absolute path is ignored. **gap**: the filesystem-root end of `parents`, and an unreadable or missing path. |
+| bash-paths.ts (5) | The 128 brace bound at its exact edge and unused `''` defaults, as before this slice. |
+
+After the review fixes (wrappers, `$PWD`, `git mv`, data-holding checkouts) the changed modules were rerun through
+`mutate-turn.sh`: `bash-data.ts` 94.4 % (19 + 4), `bash-env.ts` 84.2 % (42 + 3). The survivors on new lines are:
+
+| Survivors | Reason |
+|---|---|
+| bash-env.ts, `TIMEOUT` regex | The anchor and single-space variants. **gap**: repeated spaces inside `timeout` options. |
+| bash-data.ts, `git -C` slice | Reading all arguments instead of those before `mv` differs only if `-C` follows `mv`, which git rejects. |
+
+`shell.ts` was mutated over the `-c` reader and `nestedCommands` only; its five survivors got tests in `shell.test.ts`.
+`bash-ancestors.ts` and `bash-walk.ts` were rerun once after the review fixes (89.3 % and 87.4 %); their survivors are
+covered by the rows above.
