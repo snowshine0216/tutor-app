@@ -114,12 +114,12 @@ backend/src/voice/tools/reading.test.ts :: describe("readingKit (D69: 拍照读�
 backend/src/voice/tools/reading.ts :: (module) :: module-lines :: 565
 backend/src/voice/tools/reading.ts :: conciseDirectReply :: function-lines :: 27
 backend/src/voice/tools/reading.ts :: meaningGuide :: function-lines :: 21
-backend/src/voice/tools/reading.ts :: readingKit :: function-lines :: 382
-backend/src/voice/tools/reading.ts :: readingKit > advanceFor :: function-lines :: 48
+backend/src/voice/tools/reading.ts :: readingKit :: function-lines :: 381
+backend/src/voice/tools/reading.ts :: readingKit > advanceFor :: function-lines :: 41
 backend/src/voice/tools/reading.ts :: readingKit > checkAnswer :: function-lines :: 53
 backend/src/voice/tools/reading.ts :: readingKit > (anonymous) > noteBotTurn :: function-lines :: 22
 backend/src/voice/tools/reading.ts :: readingKit > recordVerdictPhase :: function-lines :: 20
-backend/src/voice/tools/reading.ts :: readingKit > resolveTurn :: function-lines :: 121
+backend/src/voice/tools/reading.ts :: readingKit > resolveTurn :: function-lines :: 115
 backend/src/voice/tools/reading.ts :: readingKit > runOne :: function-lines :: 41
 backend/src/voice/tools/runner.test.ts :: (module) :: module-lines :: 280
 backend/src/voice/tools/runner.ts :: (module) :: module-lines :: 201

@@ -1,8 +1,15 @@
-// The confirm step of a 拍照读题 turn: what the tutor asks, and which replies mean yes (F03: a heard letter name).
-import { letterNamed, type Subject } from '@tutor/shared';
-import { AFFIRMATION } from './reading-action';
+// The confirm step of a 拍照读题 turn: what the tutor asks and what a reply to that question does.
+import type { KeyedReading, Subject } from '@tutor/shared';
+import { letterReply } from './letter-reply';
+import { AFFIRMATION, DECLINE } from './reading-action';
 
 export type ConfirmReason = 'ambiguous' | 'negated' | 'uncertain' | 'letter';
+
+type Pending = { pendingCandidate?: string; pendingReason?: ConfirmReason };
+type ConfirmStep =
+  | { kind: 'grade'; answer: string }
+  | { kind: 'say'; speak: string; pending?: string }
+  | { kind: 'skip' | 'pass' };
 
 export const confirmReason = (a: { reason: Exclude<ConfirmReason, 'letter'>; letter?: boolean }): ConfirmReason =>
   a.letter ? 'letter' : a.reason;
@@ -33,11 +40,31 @@ export const confirmNext = (subject: Subject, candidate: string, reason: Confirm
   return `${ask}，不要判错也不要说答案。`;
 };
 
-// "U", "the letter U", "yes, U" or the same name heard again ("you").
-const LETTER_REPLY = /^(?:(?:yes|yeah|yep|yup)[,.!，。！\s]+)?(?:(?:the\s+)?letter\s+)?([a-z]+)[.!。！\s]*$/i;
+const reopen = (subject: Subject): ConfirmStep =>
+  ({ kind: 'say', speak: subject === 'english' ? 'Okay, what is your answer?' : '好的，那你的答案是什么？' });
 
-export const confirms = (said: string, candidate: string, reason?: ConfirmReason): boolean => {
-  if (AFFIRMATION.test(said)) return true;
-  const word = reason === 'letter' ? said.match(LETTER_REPLY)?.[1]?.toLowerCase() : undefined;
-  return word !== undefined && (word === candidate || letterNamed(word) === candidate);
+const ask = (subject: Subject, candidate: string, reason: ConfirmReason): ConfirmStep =>
+  ({ kind: 'say', pending: candidate, speak: confirmPrompt(subject, candidate, reason) });
+
+const letterStep = (q: KeyedReading, subject: Subject, said: string, pending: string): ConfirmStep => {
+  const reply = letterReply(q, said, pending);
+  if (reply.kind === 'confirm') return { kind: 'grade', answer: pending };
+  if (reply.kind === 'answer') return { kind: 'grade', answer: reply.letter };
+  if (reply.kind === 'ask') return ask(subject, reply.letter, 'letter');
+  if (reply.kind === 'again') return ask(subject, pending, 'letter');
+  return reply.kind === 'reopen' ? reopen(subject) : { kind: reply.kind };
 };
+
+/** Her reply to an open confirm question: grade, say something, move on, or treat it as any other turn. */
+export const confirmStep = (q: KeyedReading, subject: Subject, said: string, pending: Pending): ConfirmStep => {
+  const { pendingCandidate: candidate = '', pendingReason: reason } = pending;
+  if (reason === 'letter') return letterStep(q, subject, said, candidate);
+  if (AFFIRMATION.test(said)) return reason === 'ambiguous' ? ask(subject, candidate, reason) : { kind: 'grade', answer: candidate };
+  return DECLINE.test(said) ? reopen(subject) : { kind: 'pass' };
+};
+
+/** check_answer while the letter question is open: a tool call is not her yes, so anything but a new answer asks again. */
+export const heldLetter = (q: KeyedReading, said: string, { pendingCandidate: candidate, pendingReason }: Pending) =>
+  pendingReason === 'letter' && candidate && letterReply(q, said, candidate).kind !== 'pass'
+    ? { kind: 'confirm' as const, candidate, reason: 'uncertain' as const, letter: true }
+    : undefined;

@@ -5,9 +5,10 @@ import { openDb } from '../store/db';
 import { fakeVoice } from '../voice/fake-provider';
 import { fakeProvider } from '../brain/fake';
 
-const sheet = { subject: 'english', questions: [
-  { kind: 'fill', sentence: 'Write the missing letter. s o _ p', answer: 'u', options: [], meaning: '补全单词 soup', prompt: '缺哪个字母？' },
-] };
+const sheetOf = (sentence: string, answer: string) => ({ subject: 'english', questions: [
+  { kind: 'fill', sentence, answer, options: [], meaning: '补全单词', prompt: '缺哪个字母？' },
+] });
+const soup = sheetOf('Write the missing letter. s o _ p', 'u');
 
 type Server = Awaited<ReturnType<typeof buildServer>>;
 
@@ -23,7 +24,7 @@ const listen = async (app: Server, id: string) => {
   return { socket, said };
 };
 
-const setup = async () => {
+const setup = async (sheet = soup) => {
   const db = openDb(':memory:');
   const voice = fakeVoice();
   const app = await buildServer({ db, config: testConfig({}), pickBrain: () => ({ missing: 'X' }),
@@ -47,5 +48,21 @@ it('F03 route: "you" then "yes" on s o _ p saves no mistake and speaks praise', 
     expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
     expect(await s.say('yes')).toContain('Great job, "u" is right!');
     expect(s.count('attempts')).toEqual({ n: 0 });
+  } finally { await s.close(); }
+});
+
+// A correct first answer stores no row; the wrong-letter control shows that a real miss does, as the letter.
+it.each([
+  ['No, P.', 'Great job, "p" is right!', []],
+  ['No, A.', 'Not quite', [{ student: 'a', is_right: 0 }]],
+])('F03 route: %s after "bee" grades only the letter she corrected to', async (reply, spoken, expected) => {
+  const s = await setup(sheetOf('Write the missing letter. _ i g', 'p'));
+  const rows = () => s.db.prepare('SELECT student, is_right FROM attempts').all();
+  try {
+    expect(await s.say('bee')).toBe('Do you mean the letter "B"?');
+    expect(await s.say(reply)).toContain(spoken);
+    expect(rows()).toEqual(expected);
+    await s.say('yes');
+    expect(rows()).toEqual(expected);
   } finally { await s.close(); }
 });
