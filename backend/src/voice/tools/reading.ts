@@ -327,7 +327,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       && !(PURE_YES.test(trimmed) && st.phase === 'awaiting_next')) {
       if (!nextQ) return undefined;
       const prefix = trimmed.replace(TRAILING_NEXT, '').trim();
-      if (prefix) {
+      if (prefix && (!rightReading(q, trimmed) || rightReading(q, prefix))) { // "the next" may be her word
         const assessment = assessReadingAnswer(q, prefix);
         if (assessment.kind === 'verdict') {
           opts.onAnswer?.(q.n, assessment.verdict.answer, assessment.verdict);
