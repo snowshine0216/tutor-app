@@ -1,5 +1,7 @@
 # Corrections ledger
 
+**Frozen at R230 (T109).** Add no rows: a new correction is a guard on a test or check, see [the spec](../SPEC-code-guards.md) and `npm run guards`.
+
 Each row is a mistake that happened, the level it was fixed at (architecture → types → check → test → docs, QD7), and
 the enforcer that keeps it from coming back. `npm run verify:checks` (C5) checks source citations. Full verification also requires every cited check and every exact case in [the case registry](../../qa/correction-cases.json) to pass in that run. A planned citation remains unproven until replaced. Review group membership on each title or fixture change. See the run’s `corrections.json`.
 Deleting a row is a gate change the parent commits (guard S4). Moved here from `CLAUDE.md` in v0.6 (D43).

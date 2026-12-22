@@ -88,7 +88,7 @@ is refused although it touches nothing, and the ancestor rule could not see `rm 
 | G3 | Migration tool, annotation of all bound tests and checks, one-time parity test | G1 |
 | G4 | Switch every consumer; ledger files frozen, read only by parity | G3 |
 | G5 | Disposable-repo acceptance test with no ledger, and the R111 mutations | G4 |
-| G6 | **Cutover, waits for the parent:** delete both ledger files, the migration tool and parity; update CLAUDE.md and docs | G1–G5 merged, shared runner |
+| G6 | **Cutover, waits for the parent:** delete both ledger files, the migration tool and parity; update the remaining docs | G1–G5 merged, shared runner |
 
 G1–G5 are one PR and leave both ledger files in place. G6 is a separate PR because deleting ledger rows is an S4 change only
 the parent commits, and the plan requires the shared trust-loop runner to accept code guards first. It does not yet:
@@ -108,3 +108,4 @@ binding), T108, live spend, new dependencies, baselines and gates.
 | PROOF | unit | A missing, skipped, duplicate or wrong-file result fails its own key in verify and in grade preparation |
 | MUTANT | unit | Each R111 mutation is killed by its own layer's guarded test, and the clean control passes |
 | BASH | unit | Every command listed as a gap in section 5 is denied, every listed control is allowed, and no earlier denial is lost |
+| H1 | human | The parent approves decisions D1–D8, the frozen ledger and the C3 exception for exact case names in `meta.cases` |
