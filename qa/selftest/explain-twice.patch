@@ -2,15 +2,15 @@
 # step: test
 # expect: exKey ignores n
 diff --git a/web/src/check/view.ts b/web/src/check/view.ts
-index 5e12a35..9af4861 100644
+index 790c3d4..9c4f8e7 100644
 --- a/web/src/check/view.ts
 +++ b/web/src/check/view.ts
-@@ -88,7 +88,7 @@ export type Explanation = { explain_zh?: string; explain_en?: string; hint_zh?:
- export type Explanations = Readonly<Record<string, Explanation>>;
- 
+@@ -101,7 +101,7 @@ export type Explanations = Readonly<Record<string, Explanation>>;
  // n is left out: the confirm step fills in a missing n, which must not look like a new reading (review 2026-12-10).
--export const exKey = (it: GradedItem): string => JSON.stringify([it.part ?? '', it.question, it.student_answer.trim(), it.correct_answer]);
-+export const exKey = (it: GradedItem): string => JSON.stringify([it.n, it.part ?? '', it.question, it.student_answer.trim(), it.correct_answer]);
+ // The printed choices and the skill are part of the question: they decide its note, so also its explanation (F08).
+ export const exKey = (it: GradedItem): string =>
+-  JSON.stringify([it.part ?? '', it.question, it.student_answer.trim(), it.correct_answer, it.options ?? [], it.skill ?? '']);
++  JSON.stringify([it.n, it.part ?? '', it.question, it.student_answer.trim(), it.correct_answer, it.options ?? [], it.skill ?? '']);
  
  export const toExplain = (items: readonly GradedItem[], have: Explanations, pending: readonly string[]): GradedItem[] => {
    const seen = new Set([...Object.keys(have), ...pending]);
