@@ -37,3 +37,17 @@ describe('nestedCommands', () => {
     expect(nestedCommands(parseSegment('bash -c "cd b && rm d"'))).toEqual(['cd b && rm d']);
   });
 });
+
+describe('nestedCommands: -c in a cluster, and eval', () => {
+  const nested = (cmd: string) => nestedCommands(parseSegment(cmd));
+  it('reads the first word after the flag that is not an option', () => {
+    expect(nested('bash -lc "npm test"')).toEqual(['npm test']);
+    expect(nested('bash -o pipefail -cx -e "a b"')).toEqual(['a b']);
+  });
+  it('takes no other option for -c', () => {
+    expect([nested('bash --norc x.sh'), nested('bash -c1 x'), nested('bash x.sh')]).toEqual([[], [], []]);
+  });
+  it('joins the words of eval with spaces', () => {
+    expect(nested('eval ls -a')).toEqual(['ls -a']);
+  });
+});

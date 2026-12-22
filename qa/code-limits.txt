@@ -173,8 +173,6 @@ qa/src/architecture.ts :: analyze :: nesting :: 4
 qa/src/architecture.ts :: architecture :: function-lines :: 32
 qa/src/architecture.ts :: expressions :: function-lines :: 20
 qa/src/check-witness.ts :: witnessFileProblems :: nesting :: 4
-qa/src/commands.ts :: collect :: function-lines :: 21
-qa/src/commands.ts :: collect :: nesting :: 4
 qa/src/correction-proof.ts :: assessCorrections :: function-lines :: 22
 qa/src/correction-proof.ts :: assessCorrections :: nesting :: 4
 qa/src/evals/args.ts :: parseEvalArgs :: function-lines :: 27
