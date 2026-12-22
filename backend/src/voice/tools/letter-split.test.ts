@@ -8,17 +8,25 @@ import { readingKit } from './reading';
 const BLANKS = [['s o _ p', 'u', 'soup'], ['_ i g', 'p', 'pig'], ['c _ t', 'a', 'cat'], ['i c e c r _ a m', 'e', 'icecream'],
   ['g o o d b _ e', 'y', 'goodbye'], ['r a i n b _ w', 'o', 'rainbow'], ['b e d r _ o m', 'o', 'bedroom'],
   ['a _ _ l e', 'pp', 'apple'], ['b _ _ k', 'oo', 'book'], ['f o o t b _ l l', 'a', 'football'],
+  // Words whose second piece sounds like a hesitation: "sunflow er", "dr um".
+  ['w a t _ r', 'e', 'water'], ['s i s t _ r', 'e', 'sister'], ['s u n f l o w _ r', 'e', 'sunflower'], ['t i g _ r', 'e', 'tiger'],
+  ['n u m b _ r', 'e', 'number'], ['d r _ m', 'u', 'drum'], ['h _ r', 'e', 'her'],
   ['I have two cat_.', 's', 'cats'], ['I see two dog_.', 's', 'dogs'], ['She like_ milk.', 's', 'likes']] as const;
 const NAMES: Record<string, string> = { a: 'ay', e: 'ee', o: 'oh', p: 'pea', s: 'ess', u: 'you', y: 'why' };
 
-const lesson: KeyedLesson = { id: 'split', ...parseLesson(JSON.stringify({ subject: 'english', questions: BLANKS.map(([sentence, answer, word]) =>
-  ({ kind: 'fill', sentence, answer, accepted: [word], options: [], meaning: '补全单词', prompt: '缺哪个字母？' })) })) };
+// One sheet per blank: a sheet holds no more than 15 questions.
+const sheetOf = ([sentence, answer, word]: (typeof BLANKS)[number]): KeyedLesson => ({ id: word, ...parseLesson(JSON.stringify({ subject: 'english', questions: [
+  { kind: 'fill', sentence, answer, accepted: [word], options: [], meaning: '补全单词', prompt: '缺哪个字母？' },
+  { kind: 'fill', sentence: 'z _ o', answer: 'o', options: [], meaning: '补全单词', prompt: '缺哪个字母？' }] })) });
+const lessons = BLANKS.map(sheetOf);
 
 // Every place the completed word can break, and the word followed by the letter or its name.
 const pieces = (word: string, key: string) => [
   ...Array.from({ length: word.length - 1 }, (_, i) => `${word.slice(0, i + 1)} ${word.slice(i + 1)}`),
   `${word} ${key.toUpperCase()}`, `${word.slice(0, -1)} ${word.slice(-1).toUpperCase()}`, `${word} ${NAMES[key[0]!]}`,
 ];
+
+const numberOf = (word: string) => BLANKS.findIndex(([, , w]) => w === word) + 1;
 
 // Right by main's checker: graded right, asked back and then right, or judged right as said ("a pple").
 const acceptedByMain = (q: KeyedQuestion, said: string) => {
@@ -28,12 +36,17 @@ const acceptedByMain = (q: KeyedQuestion, said: string) => {
   return a.kind === 'confirm' && a.reason !== 'ambiguous' && Boolean(judgeReading(q, a.candidate)?.right);
 };
 
-const run = async (n: number, reply: string, opener: string, tool: boolean) => {
+const session = (n: number) => {
   const saved: boolean[] = [];
-  const kit = readingKit(lesson, { focus: () => n, onAnswer: (_q, _a, v) => saved.push(v.right) });
-  const say = (text: string) => { kit.resolveTurn(text, n); kit.noteAudioDone(); };
+  const kit = readingKit(lessons[n - 1]!, { focus: () => 1, onAnswer: (_q, _a, v) => saved.push(v.right) });
+  const turn = (text: string) => { const out = kit.resolveTurn(text, 1); kit.noteAudioDone(); return out; };
+  return { kit, saved, turn };
+};
+
+const run = async (n: number, reply: string, opener: string, tool: boolean) => {
+  const { kit, saved, turn: say } = session(n);
   if (opener) say(opener);
-  if (tool) await kit.run([{ callId: reply, name: 'check_answer', args: { n, answer: reply } }]);
+  if (tool) await kit.run([{ callId: reply, name: 'check_answer', args: { n: 1, answer: reply } }]);
   else say(reply);
   say('yes');
   return saved;
@@ -44,7 +57,7 @@ const ways = (n: number, reply: string, size: number) => ['', Array(size).fill('
   .flatMap((opener) => [false, true].map((tool) => [n, reply, opener, tool] as const));
 
 const casesOf = ([, key, word]: (typeof BLANKS)[number], i: number) => pieces(word, key)
-  .filter((reply) => acceptedByMain(lesson.questions[i]!, reply))
+  .filter((reply) => acceptedByMain(lessons[i]!.questions[0]!, reply))
   .flatMap((reply) => ways(i + 1, reply, key.length));
 
 const CASES = BLANKS.flatMap(casesOf);
@@ -60,12 +73,12 @@ describe('F03 a right answer in two pieces', () => {
       .map(({ c: [n, reply, opener, tool], saved }) => `${n}|${opener}|${reply}|${tool ? 'tool' : 'spoken'} -> ${saved.join() || '-'}`)).toEqual([]);
   });
 
-  it.each([[4, 'ice cream', 'ice cream'], [5, 'good bye', 'good bye'], [11, 'cat S', 'cat S'], [6, 'um, rain bow', 'rain bow']])(
+  it.each([[4, 'ice cream', 'ice cream'], [5, 'good bye', 'good bye'], [18, 'cat S', 'cat S'], [6, 'um, rain bow', 'rain bow']])(
     'question %i, "%s" is asked back as main does, also with a letter open', (n, reply, heard) => {
       for (const opener of ['', 'jay']) {
-        const kit = readingKit(lesson, { focus: () => n });
-        if (opener) { kit.resolveTurn(opener, n); kit.noteAudioDone(); }
-        expect(kit.resolveTurn(reply, n)).toMatchObject({ speak: `Did you say "${heard}"? Please tell me your answer clearly.` });
+        const { turn } = session(n);
+        if (opener) turn(opener);
+        expect(turn(reply)).toMatchObject({ speak: `Did you say "${heard}"? Please tell me your answer clearly.` });
       }
     });
 
@@ -74,8 +87,23 @@ describe('F03 a right answer in two pieces', () => {
     expect(await run(n, reply, Array(n === 8 ? 2 : 1).fill('jay').join(' '), false)).toEqual([true]);
   });
 
-  it.each([[4, 'ice crime'], [6, 'rain bough'], [11, 'cat F']])('question %i, the wrong "%s" still asks which letter', (n, reply) => {
-    const kit = readingKit(lesson, { focus: () => n });
-    expect(kit.resolveTurn(reply, n)).toMatchObject({ speak: 'Which letter is missing? Just tell me the letter.' });
+  it.each([['rainbow', 'um, rain bow'], ['rainbow', 'rain bow um'], ['sunflower', 'sunflow er um'], ['sunflower', 'um, sunflow er'],
+    ['drum', 'dr um um'], ['water', 'the wat er'],
+    ['sister', 'si st er'], ['water', 'wa t er']])('%s: "%s" is recorded as right, spoken and by check_answer', async (word, reply) => {
+    const n = numberOf(word);
+    for (const [, , opener, tool] of ways(n, reply, 1)) expect(await run(n, reply, opener, tool)).toEqual([true]);
+  });
+
+  it.each(['er', 'um', 'um er'])('a bare "%s" is a hesitation: the same letter is asked again and nothing is saved', (heard) => {
+    for (const word of ['sunflower', 'drum']) {
+      const { saved, turn } = session(numberOf(word));
+      turn('jay');
+      expect(turn(heard)).toMatchObject({ speak: 'Do you mean the letter "J"?' });
+      expect(saved).toEqual([]);
+    }
+  });
+
+  it.each([[4, 'ice crime'], [6, 'rain bough'], [18, 'cat F']])('question %i, the wrong "%s" still asks which letter', (n, reply) => {
+    expect(session(n).turn(reply)).toMatchObject({ speak: 'Which letter is missing? Just tell me the letter.' });
   });
 });

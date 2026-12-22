@@ -9,6 +9,8 @@ export type Talk = { blank: number; opener: readonly Token[]; reply: readonly To
 export const BLANKS: readonly Blank[] = [['c _ t', 'a', 'cat', 'o'], ['d _ g', 'o', 'dog', 'a'], ['l _ g h t', 'i', 'light', 'u'],
   ['s o _ p', 'u', 'soup', 'a'], ['_ i g', 'p', 'pig', 'b'], ['_e', 'b', 'be', 'a'], ['r _ _ _ t', 'igh', 'right', 'eee'],
   ['b _ _ k', 'oo', 'book', 'ee'], ['a _ _ l e', 'pp', 'apple', 'bb'], ['h _ _ s e', 'ou', 'house', 'ai'],
+  // Their second piece sounds like a hesitation ("sunflow er", "dr um").
+  ['s u n f l o w _ r', 'e', 'sunflower', 'a'], ['w a t _ r', 'e', 'water', 'a'], ['d r _ m', 'u', 'drum', 'a'],
 ].map(([mask, key, word, wrong]) => ({ mask: mask!, key: key!, word: word!, wrong: wrong! }));
 
 const NAMES: Record<string, string> = { a: 'a', b: 'bee', e: 'e', g: 'gee', h: 'aitch', i: 'eye', o: 'oh', p: 'pea', u: 'you' };

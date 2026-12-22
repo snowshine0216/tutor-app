@@ -44,9 +44,21 @@ const keysOf = (spec: MissingLetters | undefined) => spec?.accepted.map((a) => a
 
 const HESITATION = /(?<![a-z'-])(?:u+m+|u+h+|e+r+m*|h+m+|m{2,}|m+-?h+m*|a+h+|huh)(?![a-z'-])|呃+/gi;
 
-/** The reply without hesitations anywhere in it; a word the key accepts is never one. */
+// Speech recognition may split a word so that a piece sounds like one ("sunflow er", "si st er"): the key accepts
+// it with the pieces beside it, so it is no hesitation.
+const partOfKey = (keys: readonly string[], sound: string, before: string, after: string) => {
+  const left = (/(?:[a-z]+[\s-]+)*[a-z]*[\s-]*$/i.exec(before)?.[0] ?? '').split(/[\s-]+/).filter(Boolean);
+  const right = (/^[\s-]*(?:[a-z]+[\s-]*)*/i.exec(after)?.[0] ?? '').split(/[\s-]+/).filter(Boolean);
+  const lefts = [...left.map((_, i) => left.slice(i).join('')), ''];
+  const rights = ['', ...right.map((_, i) => right.slice(0, i + 1).join(''))];
+  return lefts.some((l) => rights.some((r) => keys.includes((l + sound + r).toLowerCase())));
+};
+
+/** The reply without hesitations anywhere in it; a word the key accepts, whole or in pieces, is never one. */
 export const dehesitated = (said: string, spec?: MissingLetters) => {
-  const rest = said.replace(HESITATION, (word) => (keysOf(spec).includes(word.toLowerCase()) ? word : ' '));
+  const keys = keysOf(spec);
+  const rest = said.replace(HESITATION, (sound: string, at: number) =>
+    (partOfKey(keys, sound, said.slice(0, at), said.slice(at + sound.length)) ? sound : ' '));
   if (rest === said) return said;
   return rest.replace(/\s+/g, ' ').replace(/ (?=[,，.。!！?？])/g, '')
     .replace(/[,，、…]+(?=[,，、.。!！?？]|$)/g, '').replace(/^[\s,，、.。!！?？…]+/, '').trim();
