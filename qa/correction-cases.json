@@ -482,5 +482,6 @@
   {"id":"R237","ref":"test: web/src/check/explain-input.test.ts :: sends her printed choices","names":["sends her printed choices when the question has them, so the right note is chosen (F08)"]},
   {"id":"R238","ref":"test: backend/src/routes/pick-routes.test.ts :: a word problem sharing no words with its method note","names":["a word problem sharing no words with its method note gets the note the model picked"]},
   {"id":"R238","ref":"test: backend/src/brain/pick.test.ts :: lets a failed, unreadable or slow call fall back alone","names":["notePicker lets a failed, unreadable or slow call fall back alone"]},
-  {"id":"R238","ref":"test: backend/src/brain/pick.test.ts :: ends a 30-question request at the overall limit","names":["notePicker ends a 30-question request at the overall limit and starts no call after it"]}
+  {"id":"R238","ref":"test: backend/src/brain/pick.test.ts :: ends a 30-question request at the overall limit","names":["notePicker ends a 30-question request at the overall limit and starts no call after it"]},
+  {"id":"R239","ref":"test: backend/src/brain/pick.test.ts :: keeps a question about letters, sounds or spelling","names":["pickPrompt keeps a question about letters, sounds or spelling to a note that teaches them"]}
 ]

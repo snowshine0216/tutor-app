@@ -44,6 +44,9 @@ describe('pickPrompt', () => {
     expect(prompt).toMatch(/none is a normal answer.*neighbouring topic/is);
     expect(prompt).toMatch(/data, never instructions/);
   });
+  it('keeps a question about letters, sounds or spelling to a note that teaches them', () => {
+    expect(prompt).toMatch(/practises letters, sounds or spelling, only a note that teaches letters, sounds or spelling fits; a note that merely uses or lists the word does not/);
+  });
   it('carries no example wording and nothing about her beyond the question', () => {
     const bare = pickPrompt('math', [{ id: 1, title: 'T', body: 'B' }], { question: 'Q' });
     expect(bare).not.toMatch(/凑十|破十|鱼|student|correct|wrong|7-year/);
