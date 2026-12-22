@@ -1,5 +1,5 @@
 // The confirm step of a 拍照读题 turn: what the tutor asks and what a reply to that question does.
-import type { KeyedReading, Subject } from '@tutor/shared';
+import { assessReadingAnswer, spokenWords, type KeyedReading, type Subject } from '@tutor/shared';
 import { letterReply } from './letter-reply';
 import { AFFIRMATION, DECLINE } from './reading-action';
 
@@ -63,8 +63,16 @@ export const confirmStep = (q: KeyedReading, subject: Subject, said: string, pen
   return DECLINE.test(said) ? reopen(subject) : { kind: 'pass' };
 };
 
-/** check_answer while the letter question is open: a tool call is not her yes, so anything but a new answer asks again. */
-export const heldLetter = (q: KeyedReading, said: string, { pendingCandidate: candidate, pendingReason }: Pending) =>
-  pendingReason === 'letter' && candidate && letterReply(q, said, candidate).kind !== 'pass'
-    ? { kind: 'confirm' as const, candidate, reason: 'uncertain' as const, letter: true }
-    : undefined;
+// A tool call may pass on help, a right answer or her bare new letter; nothing else it says is graded.
+const toolMayPass = (q: KeyedReading, said: string, reply: ReturnType<typeof letterReply>) => {
+  if (reply.kind === 'pass') return assessReadingAnswer(q, said).kind !== 'confirm';
+  return reply.kind === 'answer' && spokenWords(said) === reply.letter;
+};
+
+/** check_answer while the letter question is open: a tool call is not her yes, so it asks again unless it may pass. */
+export const heldLetter = (q: KeyedReading, said: string, { pendingCandidate: candidate, pendingReason }: Pending) => {
+  if (pendingReason !== 'letter' || !candidate) return undefined;
+  const reply = letterReply(q, said, candidate);
+  if (toolMayPass(q, said, reply)) return undefined;
+  return { kind: 'confirm' as const, candidate: reply.kind === 'ask' ? reply.letter : candidate, reason: 'uncertain' as const, letter: true };
+};

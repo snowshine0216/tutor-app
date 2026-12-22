@@ -7,7 +7,10 @@ false mistake. The tutor now asks about the letter, and one clear yes records th
   - Accept: L1 the letter is asked about and recorded once, L2 doubtful replies save nothing, L3 words stay words outside missing-letter blanks (unit); REPLAY free scripted reading replay (eval); scope and publication (human).
 
 Known gaps, not covered by T110:
-- While the letter question is open, an unrelated single word ("good") is still graded as her answer.
-- "oh" said while thinking asks about the letter O; nothing is saved without a yes.
-- "没错", "就是B", "错了" and "下一题吧" save nothing but drop the open question.
+- With no letter question open (first turn, or after "no" or a help question), a single word such as "good", "wrong" or
+  "help" is still graded as her answer, and "go next" grades "go" before moving on. check_answer does the same.
+- A negated or two-guess first reply ("no, you") is asked back as a phrase, and "yes" to it saves the phrase.
+- While the question is open, a plain single letter ("a", "um, I", "no a") is graded as her new letter.
+- "oh" or "why" said while thinking asks about that letter; nothing is saved without a yes.
+- "go next" moves on, but "下一题吧" only asks again; "exactly" and "you are right" ask again instead of confirming.
 - No J11 browser step and no real speech recognition run; the proof is unit tests plus the real relay route with a database.

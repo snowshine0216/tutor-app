@@ -4,7 +4,7 @@ import { contextualReply, matchesList, type ListEvidence } from './reading-conte
 import { optionIndex, optionText } from './choice';
 import { isHelpQuestion } from './help';
 import { auxiliaryReplies, passageGrounding, shortPredicate } from './reading-fill-evidence';
-import { letterNamed, uncertainFill } from './letter-name';
+import { heardLetter, letterNamed, uncertainFill } from './letter-name';
 import { answerKeyMatch, norm, normCmp, rightAnswer } from './verify';
 import type { Check, Subject } from './types';
 
@@ -570,10 +570,10 @@ export const assessReadingAnswer = (q: KeyedReading, said: string): ReadingAnswe
   if (isNegatedGuess(trimmed, accepted)) return { kind: 'confirm', candidate: trimmed, reason: 'negated' };
   if (isQuestionEcho(q, trimmed, accepted)) return { kind: 'none' };
   const found = answerIn(q, trimmed);
-  if (found !== null) {
-    const v = judgeReading(q, found);
-    return v ? { kind: 'verdict', verdict: v } : { kind: 'none' };
-  }
+  const verdict = found === null ? null : judgeReading(q, found);
+  const named = heardLetter(q.answerSpec, trimmed, found, verdict?.right);
+  if (named) return named;
+  if (found !== null) return verdict ? { kind: 'verdict', verdict } : { kind: 'none' };
   if (q.answerSpec?.kind === 'english-fill') {
     const wrong = extractWrongFillCandidate(q.answerSpec, trimmed);
     if (wrong?.uncertain) return uncertainFill(q.answerSpec.pattern, wrong.candidate);

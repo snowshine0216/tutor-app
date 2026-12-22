@@ -41,3 +41,15 @@ it.each(['sea', 'pea', 'Sea.'])('F03 keeps the word %s when it fits the printed 
   expect(assessReadingAnswer(tea, heard)).toMatchObject({ kind: 'confirm', candidate: heard });
   expect(assessReadingAnswer(tea, 'tea')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
 });
+
+it.each([
+  ['dee', 'd'], ['gee', 'g'], ['ell', 'l'], ['em', 'm'], ['en', 'n'], ['ar', 'r'], ['ess', 's'], ['ex', 'x'], ['eff', 'f'],
+  ['vee', 'v'], ['zee', 'z'], ['zed', 'z'], ['aitch', 'h'], ['double u', 'w'], ['Double you.', 'w'],
+])('F03 knows the written letter name %s', (heard, letter) => {
+  expect(assessReadingAnswer(soup, heard)).toMatchObject({ kind: 'confirm', candidate: letter, letter: true });
+});
+
+it.each(['sea', 'um, sea', 'sea sea', 'I said sea'])('F03 asks about the word, not the letter, for %s when it fits', (heard) => {
+  const tea = fill('Write the missing letter. _ e a', 't', ['tea']);
+  expect(assessReadingAnswer(tea, heard)).toMatchObject({ kind: 'confirm', candidate: 'sea' });
+});

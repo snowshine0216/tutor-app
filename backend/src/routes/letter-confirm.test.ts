@@ -66,3 +66,34 @@ it.each([
     expect(rows()).toEqual(expected);
   } finally { await s.close(); }
 });
+
+it.each(['um, you', 'You, you.', 'oh, you', 'I said you'])('F03 route: first turn %s then yes saves no mistake', async (heard) => {
+  const s = await setup();
+  try {
+    expect(await s.say(heard)).toBe('Do you mean the letter "U"?');
+    expect(await s.say('yes')).toContain('Great job, "u" is right!');
+    expect(s.count('attempts')).toEqual({ n: 0 });
+  } finally { await s.close(); }
+});
+
+it('F03 route: unknown replies to the open question write no attempt and ask again', async () => {
+  const s = await setup();
+  try {
+    await s.say('you');
+    for (const reply of ['you are right', 'wrong', 'again', 'exactly', 'pass', 'help', 'good', '没错', '错了', '下一题吧']) {
+      expect(await s.say(reply)).toBe('Do you mean the letter "U"?');
+    }
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+    expect(await s.say('yes')).toContain('Great job, "u" is right!');
+    expect(s.count('attempts')).toEqual({ n: 0 });
+  } finally { await s.close(); }
+});
+
+it('F03 route: "go next" on the only question writes no attempt', async () => {
+  const s = await setup();
+  try {
+    await s.say('you');
+    expect(await s.say('go next')).toBe('That was the last question!');
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+  } finally { await s.close(); }
+});

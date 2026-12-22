@@ -2,7 +2,7 @@ task: T110
 since: 7fec21d1008aa7ea984f625387e48e4da9c6119a
 acs:
   - id: L1
-    text: "In a missing-letter blank a heard letter name is asked about as the letter (Do you mean the letter U?), in the same words whether right or wrong, and one clear yes records that letter once: no mistake is saved for a right letter, and a wrong letter is saved as the letter, not the heard word."
+    text: "In a missing-letter blank a reply naming one letter (also with a hesitation, framing words or repeats, on the first turn too) is asked about as that letter (Do you mean the letter U?) unless it is already read as that letter or as a right answer. The wording is the same whether right or wrong, one clear yes records that letter once, and no mistake is saved for a right letter."
     kind: unit
     evidence:
       - "test: shared/src/letter-name.test.ts :: F03 asks about the letter when a missing-letters blank hears its name"
@@ -10,8 +10,12 @@ acs:
       - "test: backend/src/voice/tools/letter-confirm.test.ts :: F03 grades the letter once when the open question hears"
       - "test: backend/src/voice/tools/letter-confirm.test.ts :: F03 saves one real miss as the letter, not the heard word"
       - "test: backend/src/routes/letter-confirm.test.ts :: saves no mistake and speaks praise"
+      - "test: shared/src/letter-name.test.ts :: F03 knows the written letter name"
+      - "test: shared/src/letter-name.test.ts :: F03 asks about the word, not the letter, for"
+      - "test: backend/src/voice/tools/letter-open.test.ts :: F03 first turn:"
+      - "test: backend/src/routes/letter-confirm.test.ts :: F03 route: first turn"
   - id: L2
-    text: "While the letter question is open, a correction records only the corrected letter, a refusal or navigation saves nothing, a doubtful reply asks again, and a repeated check_answer tool call never confirms by itself. Known gap: an unrelated single word such as good is still graded as her answer."
+    text: "While the letter question is open only a yes, a clear letter or an answer the key accepts is graded. A refusal or navigation saves nothing, help keeps its usual behaviour, every other word or phrase saves nothing and asks the same question again, and a check_answer tool call never confirms by itself."
     kind: unit
     evidence:
       - "test: backend/src/voice/tools/letter-reply.test.ts :: confirms the open letter once"
@@ -21,6 +25,16 @@ acs:
       - "test: backend/src/voice/tools/letter-reply.test.ts :: moves on without confirming the letter"
       - "test: backend/src/voice/tools/letter-reply.test.ts :: never confirms by itself"
       - "test: backend/src/routes/letter-confirm.test.ts :: grades only the letter she corrected to"
+      - "test: backend/src/voice/tools/letter-open.test.ts :: saves nothing and asks the same letter again"
+      - "test: backend/src/voice/tools/letter-open.test.ts :: during the open question saves nothing"
+      - "test: backend/src/voice/tools/letter-open.test.ts :: F03 property: no generated non-letter reply"
+      - "test: backend/src/voice/tools/letter-open.test.ts :: F03 open question: the right answer"
+      - "test: backend/src/voice/tools/letter-open.test.ts :: F03 open question: a right word that is also a letter name"
+      - "test: backend/src/voice/tools/letter-open.test.ts :: during the open question never stores the phrase"
+      - "test: backend/src/voice/tools/letter-open.test.ts :: moves on and saves nothing"
+      - "test: backend/src/voice/tools/letter-open.test.ts :: F03 open question: help"
+      - "test: backend/src/routes/letter-confirm.test.ts :: F03 route: unknown replies to the open question"
+      - 'test: backend/src/routes/letter-confirm.test.ts :: F03 route: "go next"'
   - id: L3
     text: "Outside missing-letter blanks the word you stays a word (How are ____?), and inside one a heard word that fits the printed pattern stays that word."
     kind: unit
