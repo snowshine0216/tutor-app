@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { barGaps, scoreSet, summaryLine, type CaseSet } from './retrieval';
+import { barGaps, scoreGot, scoreSet, setSchema, summaryLine, type CaseSet } from './retrieval';
 import { retrievalReport } from './retrieval-run';
 
 const notes: CaseSet['notes'] = [
@@ -19,6 +19,13 @@ describe('retrieval scorer', () => {
   it('counts right notes found, unrelated ones (alsoFine is neither) and nothing when nothing fits', () => {
     expect(scoreSet(good, true)).toEqual({ cases: 3, right: 2, found: 2, unrelated: 0, none: 1, nothing: 1, failing: [] });
     expect(scoreSet(bad, true)).toEqual({ cases: 3, right: 2, found: 0, unrelated: 2, none: 1, nothing: 0, failing: [1, 2, 3] });
+  });
+  it('treats a case as nothing-fits only without right and also-fine notes', () => {
+    const { cases } = setSchema.parse({ notes, cases: [one(1, 'q', [], ['M1'])] });
+    const score = (got: string[]) => scoreGot(cases, [got]);
+    for (const got of [[], ['M1']]) expect(score(got)).toMatchObject({ none: 0, nothing: 0, unrelated: 0, failing: [] });
+    expect(score(['M2'])).toMatchObject({ none: 0, unrelated: 1, failing: [1] });
+    expect(score(['M1', 'M2'])).toMatchObject({ unrelated: 1, failing: [1] });
   });
   it('allows one missed and one unrelated note per ten cases, and demands nothing for every none case', () => {
     const score = { cases: 20, right: 18, found: 16, unrelated: 2, none: 4, nothing: 4, failing: [] };

@@ -72,6 +72,8 @@ npm run eval:judge -- --from qa/runs/<judge run>/replies.json   # free: re-read 
 Retrieval: the offline run prints the keyword search (the fallback) as information. It gates on the note picks only once
 a live run's `replies.json` (made-up cases only) is committed as `qa/evals/retrieval/replies.json`; `private-replies.json`
 stays in `qa/runs/`. A changed case question, note title or note body needs a new recording.
+The bar: per 10 cases at most one missed right note and one unrelated note, and no note where nothing fits. Nothing fits
+only when a case has neither `right` nor `alsoFine` notes; a case with only `alsoFine` notes passes with none or one of them.
 
 Practice checks (report only, no gate yet): six questions, levels never go down, every answer equals the calculator's,
 numbers within the skill's range, the skill's operation, no duplicates, a printable tip with true examples, three

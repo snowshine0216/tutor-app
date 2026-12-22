@@ -18,14 +18,18 @@ export type CaseSet = z.input<typeof setSchema>;
 export type ParsedSet = z.output<typeof setSchema>;
 export type Case = ParsedSet['cases'][number];
 
-const scoreCase = (c: Case, got: string[]) => ({
-  id: c.id,
-  right: c.right.length,
-  found: c.right.filter((r) => got.includes(r)).length,
-  unrelated: got.filter((g) => !c.right.includes(g) && !c.alsoFine.includes(g)).length,
-  none: Number(!c.right.length),
-  nothing: Number(!c.right.length && !got.length),
-});
+// Nothing fits only when a case has neither right nor also-fine notes: with also-fine ones, a note or none passes.
+const scoreCase = (c: Case, got: string[]) => {
+  const none = !c.right.length && !c.alsoFine.length;
+  return {
+    id: c.id,
+    right: c.right.length,
+    found: c.right.filter((r) => got.includes(r)).length,
+    unrelated: got.filter((g) => !c.right.includes(g) && !c.alsoFine.includes(g)).length,
+    none: Number(none),
+    nothing: Number(none && !got.length),
+  };
+};
 
 /** The case file's notes as app entries: the app's ids are numbers, so a note's id is its position plus one. */
 export const entriesOf = ({ notes }: ParsedSet): Entry[] => notes.map((n, i) => ({ ...n, id: i + 1, state: 'learned' }));
