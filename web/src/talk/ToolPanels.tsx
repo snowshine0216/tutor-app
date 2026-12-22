@@ -1,5 +1,7 @@
 // On-screen side of the voice tools: the photo request, the marked sheet, the practice set.
-import { itemStatus, type GradedItem } from '@tutor/shared';
+import { itemStatus, visualOccurrences, voiceSheetOf, type GradedItem } from '@tutor/shared';
+import { stageForVoice } from '../figure/stage';
+import { loadFiguresFlag } from '../figure/enabled';
 import { gradePhoto } from '../api';
 import { shrinkPhoto } from '../photo';
 import { PhotoPick } from '../components/PhotoPick';
@@ -16,7 +18,11 @@ export const gradeForTool = async (f: File): Promise<PhotoReply> => {
   try {
     const p = await shrinkPhoto(f);
     const r = await gradePhoto({ image: p.base64, mime: p.mime, subject: 'auto' });
-    return { ok: true, sheet: { worksheetId: r.worksheetId, subject: r.subject, title: r.title, rightOptions: r.rightOptions, ...(r.notes?.length ? { notes: r.notes } : {}), items: r.items, skipped: r.skipped ?? [] } };
+    // figure.attach: the voice save binds the newest staged crop server side, so stage first; a failed upload is retryable.
+    if (!(await loadFiguresFlag())) return { ok: true, sheet: voiceSheetOf(r) }; // FIGURES_ENABLED off: no staging, no figure wait
+    if (!(await stageForVoice(p, r.worksheetId, visualOccurrences(r)))) return { ok: false, reason: '题目里的配图没能保存，请再拍一次。' };
+    // The voice model never sees figure regions; the server alone knows which occurrences are visual (figure_occurrences).
+    return { ok: true, sheet: voiceSheetOf(r) };
   } catch (e) {
     const reason = e instanceof TypeError
       ? '连不上服务器，请检查网络连接后重试。'

@@ -1,0 +1,318 @@
+# C10 baseline: code-limit violations that already existed on origin/main (path :: symbol :: kind :: measured value).
+# Regenerate only from a clean origin/main worktree: npm run limits:baseline -w @tutor/qa -- <worktree>. Never add this branch's own violations.
+backend/scripts/voice-spike.ts :: main :: function-lines :: 32
+backend/src/brain/practice.ts :: makePractice :: function-lines :: 26
+backend/src/brain/prompts.test.ts :: (module) :: module-lines :: 209
+backend/src/brain/prompts.ts :: parentRequirementsBlock :: function-lines :: 25
+backend/src/brain/prompts.ts :: practicePrompt :: function-lines :: 24
+backend/src/brain/reading.test.ts :: (module) :: module-lines :: 318
+backend/src/brain/reading.test.ts :: describe("F1/F2 validated answer evidence across entry points")#cb > it("discards contradictory dialogue and passage keys before text, voice, tools or storage can mark a false miss")#cb :: function-lines :: 30
+backend/src/brain/reading.test.ts :: describe("constrained English fill-in parsing and public stripping")#cb > it("F8: accepts a final completion statement without a question mark on the last question (including rotated order) and ends single-question math without inviting a next question")#cb :: function-lines :: 29
+backend/src/brain/reading.test.ts :: describe("constrained English fill-in parsing and public stripping")#cb > it("checks English fill-in answers in askLesson without leaking speculative marks on ambiguous/negated speech")#cb :: function-lines :: 20
+backend/src/brain/reading.test.ts :: describe("constrained English fill-in parsing and public stripping")#cb > it("keeps validated keys for Q5/Q13/Q14/Q15/Q17 English fills and strips answerSpec from publicLesson")#cb :: function-lines :: 27
+backend/src/brain/reading.ts :: (module) :: module-lines :: 226
+backend/src/brain/reading.ts :: askLesson :: function-lines :: 62
+backend/src/brain/reading.ts :: specOf :: function-lines :: 23
+backend/src/brain/worksheet-summary.test.ts :: it("preserves safe siblings under permutations of selection, separator and answer position")#cb :: nesting :: 4
+backend/src/brain/worksheet-summary.ts :: englishSummary :: function-lines :: 27
+backend/src/brain/worksheet.test.ts :: (module) :: module-lines :: 207
+backend/src/brain/worksheet.test.ts :: it("R94: English worksheet coordinates diversity and no-options across topics and keeps intro Chinese-free")#cb :: function-lines :: 27
+backend/src/brain/worksheet.test.ts :: it("R94: whole-sheet repair runs when multi-topic batches miss a requested question type across the full sheet")#cb :: function-lines :: 25
+backend/src/brain/worksheet.ts :: batchPlanFor :: function-lines :: 23
+backend/src/brain/worksheet.ts :: makeWorksheet :: function-lines :: 70
+backend/src/brain/worksheet.ts :: makeWorksheet :: nesting :: 4
+backend/src/brain/worksheet.ts :: worksheetIntro :: function-lines :: 41
+backend/src/memory/knowledge.ts :: saveKnowledge :: function-lines :: 22
+backend/src/memory/reading-decision.ts :: decideReadingAttempt :: function-lines :: 24
+backend/src/memory/reading-model.test.ts :: it("G4 models first-answer and review history across every three-event sequence")#cb :: nesting :: 5
+backend/src/memory/reading.test.ts :: it("B11 upgrades a legacy on-disk store and keeps its attempts and repeat counts")#cb :: function-lines :: 20
+backend/src/memory/reading.test.ts :: it("records 意思呀 and before 是什么意思 as help without grading surrounding guesses, and skips uncertain/negated/skip inputs")#cb :: function-lines :: 22
+backend/src/memory/reading.test.ts :: it("refreshes the added date and increments failCount when the same wrong question recurs in a later session")#cb :: function-lines :: 22
+backend/src/memory/reading.ts :: persistObservation :: function-lines :: 29
+backend/src/routes/attempt-management.ts :: attemptManagementRoutes :: function-lines :: 34
+backend/src/routes/knowledge.ts :: knowledgeRoutes :: function-lines :: 23
+backend/src/routes/lab.ts :: labRoutes :: function-lines :: 25
+backend/src/routes/learning.test.ts :: (module) :: module-lines :: 337
+backend/src/routes/learning.test.ts :: it("Cycle 2 F3/Gap3: duplicate final Yes suppresses provider botText/toolCalls on Yes/No Q2, missing final does nothing, and reconnect starts clean at Q2")#cb :: function-lines :: 42
+backend/src/routes/learning.test.ts :: it("F3/F4: real /ws/voice resolves navigation, decline, retry, confirmation, focus invalidation and stale tools before writing attempts")#cb :: function-lines :: 74
+backend/src/routes/learning.test.ts :: it("F4: accepting a math retry prompt (\"好\") stays on the same question with zero misses")#cb :: function-lines :: 20
+backend/src/routes/learning.test.ts :: it("auto-adds wrong answers with mistake metadata on /api/read/ask and emits mistakeSaved + auto/video tools on /ws/voice")#cb :: function-lines :: 20
+backend/src/routes/learning.test.ts :: it("reads once, keeps printed choices and prior turns, and saves a help request once in learning history")#cb :: function-lines :: 21
+backend/src/routes/learning.test.ts :: it("saves a direct spoken wrong answer in 拍照读题 voice to 错题库 (attempts) even without check_answer tool call and never to 知识库")#cb :: function-lines :: 22
+backend/src/routes/memory.ts :: memoryRoutes :: function-lines :: 26
+backend/src/routes/memory.ts :: memoryRoutes :: nesting :: 4
+backend/src/routes/notebook.test.ts :: (module) :: module-lines :: 213
+backend/src/routes/notebook.test.ts :: it("R87 links backfilled topics both ways and keeps suggestions and manual corrections distinct")#cb :: function-lines :: 27
+backend/src/routes/notebook.test.ts :: it("validates unknown IDs, invalid filters and explicit overrides without creating phantom entries")#cb :: function-lines :: 28
+backend/src/routes/practice.ts :: practiceRoutes :: function-lines :: 36
+backend/src/routes/practice.ts :: practiceRoutes :: nesting :: 5
+backend/src/routes/practice.ts :: practiceRoutes > app.post#cb :: function-lines :: 34
+backend/src/routes/prompts.test.ts :: describe("/api/prompts saved custom worksheet prompts")#cb > it("lists, creates, updates, validates, and deletes saved prompts")#cb :: function-lines :: 30
+backend/src/routes/reading-actions.test.ts :: it.each(['Yes.', 'No.'])("F4 route: help replaces praise before %s, stays at Q1 and saves help once")#cb :: function-lines :: 25
+backend/src/routes/reading-actions.test.ts :: setup :: function-lines :: 25
+backend/src/routes/reading.ts :: readingRoutes :: function-lines :: 36
+backend/src/routes/settings.ts :: settingsRoutes :: function-lines :: 22
+backend/src/routes/trace.ts :: traceRoutes :: function-lines :: 32
+backend/src/routes/usage.ts :: usageRoutes :: function-lines :: 22
+backend/src/routes/video.ts :: videoRoutes :: function-lines :: 20
+backend/src/routes/voice.test.ts :: describe("/ws/voice relay")#cb > it("opens a session with Settings, relays text and audio, closes the session when the browser leaves")#cb :: function-lines :: 21
+backend/src/routes/voice.ts :: voiceRoutes :: function-lines :: 81
+backend/src/routes/voice.ts :: voiceRoutes > app.get#cb :: function-lines :: 55
+backend/src/routes/voice.ts :: voiceRoutes > app.post#cb :: function-lines :: 22
+backend/src/server.ts :: buildServer :: function-lines :: 23
+backend/src/video/service.ts :: videoService :: function-lines :: 30
+backend/src/voice/fake-provider.ts :: fakeVoice :: function-lines :: 34
+backend/src/voice/fake-provider.ts :: fakeVoice > open :: function-lines :: 26
+backend/src/voice/incident-path.test.ts :: it("never reports corrupt or conflicting fixture contents as a duplicate")#cb :: function-lines :: 20
+backend/src/voice/incident-path.test.ts :: it("redacts raw voice incident input from CLI stderr and emits safe reason codes on failure")#cb :: function-lines :: 48
+backend/src/voice/incident-path.test.ts :: it("replays a real cancelled relay timeout from disk and disables capture without disrupting recovery")#cb :: function-lines :: 28
+backend/src/voice/incident-replay.ts :: promoteVoiceIncident :: function-lines :: 23
+backend/src/voice/incident-sink.ts :: timeoutObserver :: function-lines :: 33
+backend/src/voice/incident-sink.ts :: timeoutObserver > (anonymous) :: function-lines :: 24
+backend/src/voice/incident-trace.test.ts :: describe("F01 voice event adapter privacy and fail-closed parsing")#cb > it("strips synthetic audio, text, captions and identifiers from exported traces")#cb :: function-lines :: 27
+backend/src/voice/incident-trace.test.ts :: describe("F02 cancelled-reply replay regression and deduplicated promotion")#cb > it("fails on pre-repair transition, passes on repaired transition and deduplicates repeated promotion")#cb :: function-lines :: 34
+backend/src/voice/incident-trace.test.ts :: describe("F05 Tutor recovery rehearsal: disabling observation leaves store intact")#cb > it("produces zero trace output when TUTOR_VOICE_TRACE=0 while keeping SQLite data intact")#cb :: function-lines :: 20
+backend/src/voice/incident-trace.ts :: createVoiceTraceRecorder :: function-lines :: 36
+backend/src/voice/incident-trace.ts :: parseSafeVoiceTrace :: function-lines :: 42
+backend/src/voice/persona.ts :: personaFor :: function-lines :: 43
+backend/src/voice/relay-model.test.ts :: search :: function-lines :: 33
+backend/src/voice/relay-model.test.ts :: search > walk :: function-lines :: 24
+backend/src/voice/relay.test.ts :: (module) :: module-lines :: 521
+backend/src/voice/relay.test.ts :: describe("photo-reading relay turn control, focus echo, interim recognition, and live auto toggle")#cb > it("F6: discards stale audio leaked from a cancelled reply after a controlled turn and preserves silent-reply recovery until audioStarted")#cb :: function-lines :: 37
+backend/src/voice/relay.test.ts :: describe("photo-reading relay turn control, focus echo, interim recognition, and live auto toggle")#cb > it("F6: focus-before-say keeps the silent-reply deadline armed across the subsequent focus echo")#cb :: function-lines :: 22
+backend/src/voice/relay.test.ts :: describe("photo-reading relay turn control, focus echo, interim recognition, and live auto toggle")#cb > it("delivers server-verified verdict once even when the voice model emits a wrong unsolicited hint or duplicate check_answer")#cb :: function-lines :: 24
+backend/src/voice/relay.test.ts :: describe("photo-reading relay turn control, focus echo, interim recognition, and live auto toggle")#cb > it("drives the real readingKit through startRelay across Yes, No, partial speech, manual focus, and spaced spelling with single audio starts")#cb :: function-lines :: 51
+backend/src/voice/relay.test.ts :: describe("photo-reading relay turn control, focus echo, interim recognition, and live auto toggle")#cb > it("ignores interim Yes, advances once on final Yes, keeps focus echo from cancelling new audio, and acknowledges live auto toggle")#cb :: function-lines :: 39
+backend/src/voice/relay.test.ts :: describe("v0.6.1 relay: one photo = one conversation (F6), her answer is not a command (F7)")#cb > it("F6 (R62): a new photo saves the old sheet, closes the old session and opens a clean one that knows only the new sheet")#cb :: function-lines :: 24
+backend/src/voice/relay.test.ts :: it("auto-advances to the next question on Yes after Shall we do the next one and sends warning on asrFailed")#cb :: function-lines :: 21
+backend/src/voice/relay.ts :: (module) :: module-lines :: 410
+backend/src/voice/relay.ts :: startRelay :: function-lines :: 307
+backend/src/voice/relay.ts :: startRelay > listeners :: function-lines :: 70
+backend/src/voice/relay.ts :: startRelay > listeners > userText :: function-lines :: 24
+backend/src/voice/relay.ts :: startRelay > newPhoto :: function-lines :: 30
+backend/src/voice/relay.ts :: startRelay > onText :: function-lines :: 30
+backend/src/voice/relay.ts :: startRelay > onToolCalls :: function-lines :: 21
+backend/src/voice/relay.ts :: startRelay > onToolCalls :: nesting :: 5
+backend/src/voice/relay.ts :: startRelay > respond :: function-lines :: 31
+backend/src/voice/seeduplex/client.ts :: connectSeeduplex :: function-lines :: 26
+backend/src/voice/seeduplex/client.ts :: connectSeeduplex > Promise#cb :: function-lines :: 26
+backend/src/voice/seeduplex/fake-server.ts :: startFakeSeeduplex :: function-lines :: 28
+backend/src/voice/seeduplex/provider.test.ts :: (module) :: module-lines :: 216
+backend/src/voice/seeduplex/provider.test.ts :: describe("seeduplexProvider")#cb > it("closing right after a reply keeps the audio stream alive until the late response.done, so the last turn is billed")#cb :: function-lines :: 22
+backend/src/voice/seeduplex/provider.ts :: seeduplexProvider :: function-lines :: 108
+backend/src/voice/seeduplex/provider.ts :: seeduplexProvider > open :: function-lines :: 104
+backend/src/voice/seeduplex/provider.ts :: seeduplexProvider > open > Promise#cb :: function-lines :: 104
+backend/src/voice/speak.ts :: speakText :: function-lines :: 21
+backend/src/voice/tools/reading-actions.test.ts :: describe("F3/F4 prompt-owned reading actions")#cb > it("bounds praise, help and reread sequences by the latest pending action")#cb :: nesting :: 4
+backend/src/voice/tools/reading.test.ts :: (module) :: module-lines :: 404
+backend/src/voice/tools/reading.test.ts :: describe("readingKit (D69: 拍照读题 voice checks her answer by code)")#cb > it("Cycle 2 F2/F3/F4 counterexamples: labelled Yes/No check_answer, wrong-option intermediate teaching preserved across noteBotTurn, ambiguous confirm asks to pick one, and duplicate final returns ignore")#cb :: function-lines :: 42
+backend/src/voice/tools/reading.test.ts :: describe("readingKit (D69: 拍照读题 voice checks her answer by code)")#cb > it("Cycle 3 D1/D2/D5/D7 counterexamples: finished Yes/No never writes a miss, awaiting_teaching No re-explains without grading, recentAdvance is one-shot, and completed questions reject late check_answer")#cb :: function-lines :: 51
+backend/src/voice/tools/reading.test.ts :: describe("readingKit (D69: 拍照读题 voice checks her answer by code)")#cb > it("F2/F3/F4/F9 review counterexamples: help Do-you-understand never skips unanswered Yes/No, check_answer blocks echoes/nav/missing-n, next_question blocks duplicate/premature calls, last-item answer+next writes once, and what-does-it-mean uses GENERAL_MEANING")#cb :: function-lines :: 88
+backend/src/voice/tools/reading.test.ts :: describe("readingKit (D69: 拍照读题 voice checks her answer by code)")#cb > it("F9: routes pronunciation (\"before 怎么读\") separately from definition and refuses to grade or leak keys when check_answer receives a help question")#cb :: function-lines :: 25
+backend/src/voice/tools/reading.test.ts :: describe("readingKit (D69: 拍照读题 voice checks her answer by code)")#cb > it("advances once on final Yes to either completion prompt even with autoNext off, preserves intermediate teaching and bare Yes answers, handles rotated order and single/final items")#cb :: function-lines :: 62
+backend/src/voice/tools/reading.test.ts :: describe("readingKit (D69: 拍照读题 voice checks her answer by code)")#cb > it("handles English fill-in answers, wrong letters, confirmation of uncertain speech, explicit word meaning, and answer+next cleanly")#cb :: function-lines :: 54
+backend/src/voice/tools/reading.ts :: (module) :: module-lines :: 578
+backend/src/voice/tools/reading.ts :: conciseDirectReply :: function-lines :: 27
+backend/src/voice/tools/reading.ts :: meaningGuide :: function-lines :: 21
+backend/src/voice/tools/reading.ts :: readingKit :: function-lines :: 384
+backend/src/voice/tools/reading.ts :: readingKit > advanceFor :: function-lines :: 48
+backend/src/voice/tools/reading.ts :: readingKit > checkAnswer :: function-lines :: 55
+backend/src/voice/tools/reading.ts :: readingKit > noteBotTurn :: function-lines :: 22
+backend/src/voice/tools/reading.ts :: readingKit > recordVerdictPhase :: function-lines :: 20
+backend/src/voice/tools/reading.ts :: readingKit > resolveTurn :: function-lines :: 121
+backend/src/voice/tools/reading.ts :: readingKit > runOne :: function-lines :: 41
+backend/src/voice/tools/runner.test.ts :: (module) :: module-lines :: 280
+backend/src/voice/tools/runner.ts :: (module) :: module-lines :: 201
+backend/src/voice/tools/runner.ts :: makeTools :: function-lines :: 141
+qa/e2e/fake-brain.ts :: customWorksheetReply :: function-lines :: 31
+qa/e2e/fake-voice-script.ts :: scriptedVoice :: function-lines :: 58
+qa/e2e/fake-voice-script.ts :: scriptedVoice > open :: function-lines :: 55
+qa/e2e/journeys/j1-check.spec.ts :: test("J1 B12 confirmation gates homework writes and the dashboard retains the calculator result")#cb :: function-lines :: 32
+qa/e2e/journeys/j1-check.spec.ts :: test("J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation")#cb :: function-lines :: 52
+qa/e2e/journeys/j10-lab-two-step.spec.ts :: test("J10 lab word problems: each step has its own row, standard answer and mark")#cb :: function-lines :: 62
+qa/e2e/journeys/j11-reading.spec.ts :: (module) :: module-lines :: 640
+qa/e2e/journeys/j11-reading.spec.ts :: test("J11 B12 photo and direct voice preserve first misses in the dashboard on desktop and phone")#cb :: function-lines :: 50
+qa/e2e/journeys/j11-reading.spec.ts :: test("J11 B12 photo and direct voice preserve first misses in the dashboard on desktop and phone")#cb > viewportStep#cb :: function-lines :: 33
+qa/e2e/journeys/j11-reading.spec.ts :: test("J11 F3 polite confirmation preserves attempt rows and starts next audio once on desktop and phone")#cb :: function-lines :: 20
+qa/e2e/journeys/j11-reading.spec.ts :: test("J11 F3 reread before and after answer preserves attempts and starts audio once on desktop and phone")#cb :: function-lines :: 25
+qa/e2e/journeys/j11-reading.spec.ts :: test("J11 F3: spoken right answer then Yes advances through real readingKit with zero mistakes recorded")#cb :: function-lines :: 28
+qa/e2e/journeys/j11-reading.spec.ts :: test("J11 F4 help replaces next invitation and retry keeps current question on desktop and phone")#cb :: function-lines :: 31
+qa/e2e/journeys/j11-reading.spec.ts :: test("J11 F5/F7: leaving mid-upload restores controls on return, and failed WAV playback never opens mic in auto mode")#cb :: function-lines :: 85
+qa/e2e/journeys/j11-reading.spec.ts :: test("J11 accepts five contextual replies and clears a help receipt without a new miss")#cb :: function-lines :: 30
+qa/e2e/journeys/j11-reading.spec.ts :: test("J11 auto mic denial gives a retry and an off setting survives reload")#cb :: function-lines :: 27
+qa/e2e/journeys/j11-reading.spec.ts :: test("J11 manual Read stops live voice chat without reopening, and refreshed single-question Read starts listening once")#cb :: function-lines :: 47
+qa/e2e/journeys/j11-reading.spec.ts :: test("J11 pending reading shows progress and blocks duplicate taps on desktop and phone")#cb :: function-lines :: 26
+qa/e2e/journeys/j11-reading.spec.ts :: test("J11 read a photo without keywords, auto-add mistakes, use auto/video toggles, ask by text or voice, review a saved word")#cb :: function-lines :: 97
+qa/e2e/journeys/j11-reading.spec.ts :: test("J11 reload then read both numbered passages and start one conversation")#cb :: function-lines :: 27
+qa/e2e/journeys/j11-reading.spec.ts :: test("J11 replacing photo A with photo B and back to A while A speech is delayed keeps B controls responsive across desktop, tablet and phone")#cb :: function-lines :: 84
+qa/e2e/journeys/j11-reading.spec.ts :: test("J11 replacing photo A with photo B and back to A while A speech is delayed keeps B controls responsive across desktop, tablet and phone")#cb > page.route#cb :: function-lines :: 23
+qa/e2e/journeys/j12-selected.spec.ts :: test("J12 customize eleven selected mistakes on desktop")#cb :: function-lines :: 29
+qa/e2e/journeys/j12-selected.spec.ts :: test("J12 select a specific mistake by variant and generate six printable questions")#cb :: function-lines :: 40
+qa/e2e/journeys/j13-grading.spec.ts :: test("J13 grade formula boxes and matching rows without skipping either")#cb :: function-lines :: 22
+qa/e2e/journeys/j14-management.spec.ts :: test("J14 parent edits answers and removes individual or selected records")#cb :: function-lines :: 44
+qa/e2e/journeys/j15-help-records.spec.ts :: test("J15 B12 a first practice miss survives immediate exit and a correction without duplicate writes")#cb :: function-lines :: 36
+qa/e2e/journeys/j15-help-records.spec.ts :: test("J15 help questions leave answer history and first-try accuracy unchanged")#cb :: function-lines :: 38
+qa/e2e/journeys/j16-notebook.spec.ts :: test("J16 English custom-prompt worksheet has zero Chinese, no question subtitles, and diverse open-ended + choice questions")#cb :: function-lines :: 73
+qa/e2e/journeys/j16-notebook.spec.ts :: test("J16 English custom-prompt worksheet has zero Chinese, no question subtitles, and diverse open-ended + choice questions")#cb > step#cb :: function-lines :: 41
+qa/e2e/journeys/j16-notebook.spec.ts :: test("J16 backfill, link and combine topics across pages into a worksheet")#cb :: function-lines :: 114
+qa/e2e/journeys/j16-notebook.spec.ts :: test("J16 backfill, link and combine topics across pages into a worksheet")#cb > step#cb #2 :: function-lines :: 33
+qa/e2e/journeys/j16-notebook.spec.ts :: test("J16 backfill, link and combine topics across pages into a worksheet")#cb > step#cb :: function-lines :: 22
+qa/e2e/journeys/j17-video.spec.ts :: test("J17 video demos: off by default, on in 设置, offered under explanations and hints, generated only on a tap")#cb :: function-lines :: 53
+qa/e2e/journeys/j18-talk-stall.spec.ts :: test("J18 talk stall: a chat that goes silent after her line says so, reconnects about the same photo, and counts it once")#cb :: function-lines :: 48
+qa/e2e/journeys/j2-correct.spec.ts :: test("J2 child corrects a misread answer: the mark changes and the old explanation is dropped")#cb :: function-lines :: 40
+qa/e2e/journeys/j3-practice.spec.ts :: test("J3 practice from the last mistakes: six questions easy to hard, a hint after a wrong answer, a 2-page A4 print")#cb :: function-lines :: 75
+qa/e2e/journeys/j4-talk-homework.spec.ts :: test("J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved")#cb :: function-lines :: 53
+qa/e2e/journeys/j5-talk-help.spec.ts :: test("J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer")#cb :: function-lines :: 50
+qa/e2e/journeys/j6-chinese.spec.ts :: test("J6 语文 check: 怎么拼 spells dà, 怎么写 draws 田 stroke by stroke, 听讲解 explains")#cb :: function-lines :: 47
+qa/e2e/journeys/j7-model-switch.spec.ts :: test("J7 parent switches the grading model: the next check uses it, and the call record shows it")#cb :: function-lines :: 45
+qa/e2e/journeys/j8-lab.spec.ts :: test("J8 lab: compare two models on a photo, save the standard answer, re-run it and see the accuracy")#cb :: function-lines :: 41
+qa/e2e/journeys/j9-parent-lists.spec.ts :: test("J9 parent lists: filters and pages in the URL, empty states, no sideways scroll on a phone")#cb :: function-lines :: 68
+qa/src/architecture.test.ts :: it("rejects bare Node builtins in shared/web code and catches unused local export lists")#cb :: function-lines :: 26
+qa/src/architecture.ts :: analyze :: function-lines :: 29
+qa/src/architecture.ts :: analyze :: nesting :: 4
+qa/src/architecture.ts :: architecture :: function-lines :: 32
+qa/src/architecture.ts :: expressions :: function-lines :: 20
+qa/src/check-witness.ts :: witnessFileProblems :: nesting :: 4
+qa/src/commands.ts :: collect :: function-lines :: 21
+qa/src/commands.ts :: collect :: nesting :: 4
+qa/src/correction-proof.ts :: assessCorrections :: function-lines :: 22
+qa/src/correction-proof.ts :: assessCorrections :: nesting :: 4
+qa/src/evals/args.ts :: parseEvalArgs :: function-lines :: 27
+qa/src/evals/cases.test.ts :: makeLab :: function-lines :: 22
+qa/src/evals/judge-cli.ts :: judge :: function-lines :: 36
+qa/src/evals/metrics.ts :: scoreRun :: function-lines :: 22
+qa/src/evals/practice-args.ts :: parsePracticeArgs :: function-lines :: 23
+qa/src/evals/reading-checks.ts :: checkConciseExplanation :: function-lines :: 21
+qa/src/evals/reading-checks.ts :: checkFillSession :: function-lines :: 57
+qa/src/evals/reading-jobs.ts :: readingJobs :: function-lines :: 87
+qa/src/evals/reading-jobs.ts :: scripted :: function-lines :: 40
+qa/src/evals/reading-repair.ts :: checkReadingRepairs :: function-lines :: 49
+qa/src/evals/reading-run.ts :: live :: function-lines :: 20
+qa/src/evals/reading-run.ts :: runReading :: function-lines :: 49
+qa/src/evals/reading-run.ts :: runReading :: nesting :: 4
+qa/src/evals/reading.test.ts :: it("scores closing actions accurately and catches skipped verdict, repeated question, wrong target, missing explanation, leaked answer, extra move, and missing evidence")#cb :: function-lines :: 36
+qa/src/evals/run-directory.test.ts :: describe("T57 X3-14: atomically reserve an eval run directory")#cb > it("concurrent writers preserve distinct complete artifact sets")#cb :: function-lines :: 23
+qa/src/evals/run.ts :: main :: function-lines :: 24
+qa/src/evals/worksheet-checks.test.ts :: describe("worksheet eval checks (I3, T69)")#cb > it("R94: flags Chinese content, all-options-only sets, and missing requested types on English custom worksheets")#cb :: function-lines :: 27
+qa/src/evals/worksheet-checks.ts :: checkSheet :: function-lines :: 24
+qa/src/evals/worksheet-checks.ts :: customRequirementFindings :: function-lines :: 23
+qa/src/evals/worksheet-eval.ts :: live :: function-lines :: 20
+qa/src/evidence.test.ts :: (module) :: module-lines :: 332
+qa/src/evidence.test.ts :: base :: function-lines :: 20
+qa/src/evidence.ts :: (module) :: module-lines :: 210
+qa/src/feature-map.ts :: renderMap :: function-lines :: 26
+qa/src/grade-cli.ts :: main :: function-lines :: 24
+qa/src/grade-context.test.ts :: describe("grade request context")#cb > it("recomputes exact correction membership and rejects omitted, duplicated or summary-mismatched tests")#cb :: function-lines :: 26
+qa/src/grade-context.ts :: prepareGradeContext :: function-lines :: 41
+qa/src/grade-files.test.ts :: describe("grade CLI hosted boundary")#cb > it("authenticates external hosted grade without ignored local reports, rejects tampering and a foreign reviewer")#cb :: function-lines :: 40
+qa/src/grade-files.test.ts :: fixture :: function-lines :: 28
+qa/src/grade-files.ts :: gradeBinding :: nesting :: 4
+qa/src/grade-files.ts :: loadPublishedGrades :: function-lines :: 23
+qa/src/grade-files.ts :: loadPublishedGrades :: nesting :: 4
+qa/src/grade-fixture.ts :: exampleProof :: function-lines :: 21
+qa/src/guard.test.ts :: (module) :: module-lines :: 234
+qa/src/hosted-grade.test.ts :: describe("hosted-grade Daybook-aligned verdict commit and unsigned verification")#cb > it("rejects missing verdict, mixed code+verdict commit, stale verdict after code edit, self-grading and reviewer pin mismatch")#cb :: function-lines :: 32
+qa/src/hosted-grade.test.ts :: makeRepo :: function-lines :: 27
+qa/src/hosted-grade.test.ts :: verdict :: function-lines :: 23
+qa/src/review-codex-cli.test.ts :: (module) :: module-lines :: 271
+qa/src/review-codex.test.ts :: (module) :: module-lines :: 278
+qa/src/review-codex.ts :: parseReviewArgs :: function-lines :: 23
+qa/src/scorecard-cli.test.ts :: it("T58 regenerates from tracked evidence and Git without the ignored runs or private step output")#cb :: function-lines :: 43
+qa/src/scorecard-cli.ts :: build :: function-lines :: 23
+qa/src/scorecard.ts :: renderScorecard :: function-lines :: 25
+qa/src/shell.ts :: extractHeredocs :: function-lines :: 20
+qa/src/shell.ts :: splitCommand :: function-lines :: 25
+qa/src/shell.ts :: tokenize :: function-lines :: 22
+qa/src/task-verdict.ts :: taskVerdict :: function-lines :: 47
+shared/src/items.ts :: pairItems :: function-lines :: 29
+shared/src/lab-rows.ts :: unscoredRows :: nesting :: 4
+shared/src/phase2-properties.test.ts :: it("B15 seeded pinyin preserves numbered and diacritic equivalence without losing tone")#cb :: function-lines :: 20
+shared/src/phase2-properties.test.ts :: it("B15 seeded pinyin preserves numbered and diacritic equivalence without losing tone")#cb :: nesting :: 4
+shared/src/practice-diversity.test.ts :: describe("worksheet variety")#cb > it("R94: parses and enforces custom requirements for no-options and requested question types")#cb :: function-lines :: 23
+shared/src/practice-diversity.ts :: englishTaskType :: function-lines :: 20
+shared/src/practice-diversity.ts :: practiceDiversity :: function-lines :: 29
+shared/src/practice-diversity.ts :: practiceDiversity :: nesting :: 4
+shared/src/practice-diversity.ts :: requirementIssues :: function-lines :: 26
+shared/src/reading-check.test.ts :: (module) :: module-lines :: 317
+shared/src/reading-check.test.ts :: describe("constrained English fill-in evidence and checking")#cb > it("Cycle 2 F2 counterexamples: rejects negated/competing judgeReading across math & fills, blocks single-letter matches in multi-word phrases, and ignores punctless interrogative echoes")#cb :: function-lines :: 24
+shared/src/reading-check.test.ts :: describe("constrained English fill-in evidence and checking")#cb > it("Cycle 3 D3/D4/D8 counterexamples: rejects ungrounded multi-word open dialogues, competing and/和/juxtaposed guesses, 不要 negation, and contradictory fullMatch evidence")#cb :: function-lines :: 26
+shared/src/reading-check.test.ts :: describe("constrained English fill-in evidence and checking")#cb > it("F1/F2/F9 review counterexamples: framed spaced pairs, no-prefix sensory dialogue, negated confirmation, open dialogues, echoes, navigation fillers, and pronoun help extraction")#cb :: function-lines :: 51
+shared/src/reading-check.test.ts :: describe("constrained English fill-in evidence and checking")#cb > it("F1: resolves spaced spelling masks (s o u ____, o r a n _ e, s a l _ _, m _ a t) with a context blank and sensory/taste dialogue fills")#cb :: function-lines :: 27
+shared/src/reading-check.test.ts :: describe("constrained English fill-in evidence and checking")#cb > it("F2: rejects trailing negation (\"I do not.\"), question echoes (\"Do you like pears?\"), unsupported accepted variants (\"bread\" for orange), and open name prompts")#cb :: function-lines :: 22
+shared/src/reading-check.test.ts :: describe("constrained English fill-in evidence and checking")#cb > it("checks missing-letter questions (initial, middle, final, multi-letter), spaced letters, full words, and wrong letters")#cb :: function-lines :: 26
+shared/src/reading-check.ts :: (module) :: module-lines :: 582
+shared/src/reading-check.ts :: answerIn :: function-lines :: 35
+shared/src/reading-check.ts :: assessReadingAnswer :: function-lines :: 30
+shared/src/reading-check.ts :: buildEnglishFillSpec :: function-lines :: 121
+shared/src/reading-check.ts :: extractMasks :: function-lines :: 24
+shared/src/reading-check.ts :: extractWrongFillCandidate :: function-lines :: 32
+shared/src/reading-check.ts :: judgeReading :: function-lines :: 32
+shared/src/reading-check.ts :: matchAcceptedIn :: function-lines :: 37
+shared/src/reading-context.ts :: contextualReply :: function-lines :: 20
+shared/src/reading-context.ts :: quotedList :: function-lines :: 20
+shared/src/reading-fill-evidence.test.ts :: describe("F1/F2 validated fill evidence")#cb > it("keeps named-person grounding stable across generated passage orders and wrong keys")#cb :: nesting :: 4
+shared/src/reading-fill-evidence.test.ts :: describe("F1/F2 validated fill evidence")#cb > it("validates dialogue subject, auxiliary agreement and printed polarity before trusting the key")#cb :: function-lines :: 21
+shared/src/reading-fill-evidence.ts :: auxiliaryReplies :: function-lines :: 23
+shared/src/reading-fill-evidence.ts :: passageGrounding :: function-lines :: 27
+shared/src/verify.test.ts :: (module) :: module-lines :: 391
+shared/src/verify.ts :: (module) :: module-lines :: 205
+shared/src/verify.ts :: parse :: function-lines :: 27
+shared/src/verify.ts :: verifyItem :: function-lines :: 32
+web/src/App.tsx :: App :: function-lines :: 30
+web/src/audio/mic.ts :: openMic :: function-lines :: 30
+web/src/audio/pcm.test.ts :: describe("PCM helpers (mic → 16 kHz int16, server 24 kHz int16 → float)")#cb > it("normalizeSpeech lifts quiet speech cleanly without clipping loud speech or amplifying silence")#cb :: function-lines :: 25
+web/src/audio/player.test.ts :: describe("makePlayer (single-stage peak-limited speech output and flush)")#cb > it("lifts quiet PCM without clipping loud PCM, keeps silence silent, and flushes cleanly on interruption")#cb :: function-lines :: 26
+web/src/audio/player.test.ts :: mockCtx :: function-lines :: 29
+web/src/audio/player.ts :: makePlayer :: function-lines :: 31
+web/src/check/ChineseHelp.tsx :: ChineseHelp :: function-lines :: 23
+web/src/check/Items.tsx :: ResultItem :: function-lines :: 50
+web/src/check/view.test.ts :: (module) :: module-lines :: 238
+web/src/components/Cat.tsx :: Cat :: function-lines :: 25
+web/src/components/Strokes.tsx :: Strokes :: function-lines :: 57
+web/src/components/Strokes.tsx :: Strokes :: nesting :: 4
+web/src/dashboard/AttemptEditor.tsx :: AttemptEditor :: function-lines :: 23
+web/src/dashboard/History.tsx :: History :: function-lines :: 21
+web/src/dashboard/KnowledgeLinks.tsx :: KnowledgeLinks :: function-lines :: 30
+web/src/dashboard/KnowledgeLinks.tsx :: LinkPicker :: function-lines :: 30
+web/src/knowledge/TopicRow.tsx :: TopicRow :: function-lines :: 30
+web/src/knowledge/WorksheetOptions.tsx :: WorksheetOptions :: function-lines :: 91
+web/src/lab/Fixtures.tsx :: Fixtures :: function-lines :: 34
+web/src/lab/TruthEditor.tsx :: TruthEditor :: function-lines :: 43
+web/src/list/useCalls.ts :: useCalls :: function-lines :: 20
+web/src/pages/Check.tsx :: Check :: function-lines :: 138
+web/src/pages/Costs.tsx :: Costs :: function-lines :: 48
+web/src/pages/Dashboard.tsx :: Dashboard :: function-lines :: 91
+web/src/pages/Dashboard.tsx :: Dashboard > remove :: nesting :: 4
+web/src/pages/Dashboard.tsx :: useFetched :: nesting :: 4
+web/src/pages/Knowledge.tsx :: Knowledge :: function-lines :: 64
+web/src/pages/Lab.tsx :: Lab :: function-lines :: 72
+web/src/pages/Practice.tsx :: Practice :: function-lines :: 127
+web/src/pages/Practice.tsx :: Practice > check :: function-lines :: 20
+web/src/pages/Read.tsx :: Read :: function-lines :: 56
+web/src/pages/Read.tsx :: Read > read :: function-lines :: 22
+web/src/pages/Settings.tsx :: Settings :: function-lines :: 89
+web/src/pages/Talk.tsx :: Talk :: function-lines :: 82
+web/src/pages/Trace.tsx :: Trace :: function-lines :: 38
+web/src/photo.ts :: toBlob :: function-lines :: 20
+web/src/practice/PrintSheet.test.tsx :: describe("R94: PrintSheet and Question strip subtitles and keep English worksheets Chinese-free")#cb > it("R94: English PrintSheetContent contains zero Chinese characters and zero topic subtitles")#cb :: function-lines :: 20
+web/src/practice/PrintSheet.tsx :: PrintSheetContent :: function-lines :: 29
+web/src/practice/Question.tsx :: Question :: function-lines :: 28
+web/src/reading/FollowUp.tsx :: FollowUp :: function-lines :: 52
+web/src/reading/ReadAlong.tsx :: (module) :: module-lines :: 213
+web/src/reading/ReadAlong.tsx :: ReadAlong :: function-lines :: 152
+web/src/reading/Remember.tsx :: Remember :: function-lines :: 35
+web/src/reading/VideoHelp.tsx :: VideoHelp :: function-lines :: 52
+web/src/reading/VideoHelp.tsx :: VideoHelp :: nesting :: 4
+web/src/reading/auto-conversation.test.ts :: exercise :: function-lines :: 32
+web/src/reading/auto-conversation.test.ts :: exercise :: nesting :: 4
+web/src/reading/auto-conversation.test.ts :: it("models natural completion, interruption and stale callbacks across short read sequences")#cb :: nesting :: 4
+web/src/settings/BrainSlot.tsx :: BrainSlot :: function-lines :: 30
+web/src/settings/CacheSection.tsx :: CacheSection :: function-lines :: 29
+web/src/talk/ToolPanels.tsx :: SheetView :: function-lines :: 20
+web/src/talk/useVoiceChat.ts :: (module) :: module-lines :: 209
+web/src/talk/useVoiceChat.ts :: useVoiceChat :: function-lines :: 170
+web/src/talk/useVoiceChat.ts :: useVoiceChat > useCallback#cb :: function-lines :: 20
+web/src/tutor.tsx :: TutorProvider :: function-lines :: 44
+web/src/voice/reader.test.ts :: describe("makeReader cancellation, abort signal and completion outcome")#cb > it("aborts in-flight fetchAudio on replacement/stop and reports completed vs cancelled vs error outcomes distinctly")#cb :: function-lines :: 30
+web/src/voice/reader.ts :: makeReader :: function-lines :: 62
+web/src/voice/reader.ts :: makeReader > (anonymous) :: function-lines :: 34

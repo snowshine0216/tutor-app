@@ -25,3 +25,8 @@ it('the generated feature YAML matches the guides and all Playwright journeys', 
   const specs = readdirSync(new URL('../e2e/journeys/', import.meta.url)).filter(f => f.endsWith('.spec.ts'));
   expect(mapped.toSorted()).toEqual(specs.map(f => f.split('-')[0].toUpperCase()).sort());
 });
+
+it('J11 lists the steps its journey helper modules run, not only the ones in the spec file', () => {
+  const j11 = parse(readFileSync(new URL('../feature-map.yaml', import.meta.url), 'utf8')).journeys.find((j: { id: string }) => j.id === 'J11');
+  expect(j11.steps).toEqual(expect.arrayContaining(['1 idle-next-then-read', '5 spoken-answer-on-q2', '1 no-mic-while-crop-uploads', '6 failed-save-then-retry', '8 first-answer-1280']));
+});

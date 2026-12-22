@@ -12,6 +12,12 @@ export type ReadingDecision =
   | { kind: 'create'; input: AttemptInput }
   | { kind: 'fill' | 'review' | 'refresh'; attempt: Attempt; notify: boolean; touchDate?: boolean };
 
+// An explicit manual review is kept across lessons: a later refresh or answer never turns it back into help or wrong.
+const refreshedErr = (observation: ReadingObservation, input: AttemptInput, prior: Attempt): string => {
+  if (prior.err === 'review' || (observation.kind === 'review' && !prior.student)) return 'review';
+  return prior.student ? prior.err : input.student ? 'wrong' : prior.err || 'blank';
+};
+
 export const decideReadingAttempt = (
   observation: ReadingObservation,
   input: AttemptInput,
@@ -25,7 +31,7 @@ export const decideReadingAttempt = (
     }
     if (observation.kind === 'answer' && !session.student) {
       return { kind: 'fill', attempt: { ...session, student: observation.answer, right: observation.right && session.err !== 'review',
-        err: observation.right ? (session.err === 'review' ? 'review' : 'help') : 'wrong' }, notify: true };
+        err: session.err === 'review' ? 'review' : observation.right ? 'help' : 'wrong' }, notify: true };
     }
     return { kind: 'ignore' };
   }
@@ -37,7 +43,7 @@ export const decideReadingAttempt = (
   }
   if (prior) {
     return { kind: 'refresh', attempt: { ...prior, failCount: (prior.failCount ?? 1) + 1,
-      student: prior.student || input.student, err: prior.student ? prior.err : input.student ? 'wrong' : prior.err || 'blank' }, notify: true };
+      student: prior.student || input.student, err: refreshedErr(observation, input, prior) }, notify: true };
   }
   return { kind: 'create', input };
 };

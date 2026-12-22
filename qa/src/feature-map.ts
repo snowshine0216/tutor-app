@@ -1,11 +1,12 @@
 // The verification skill owns the descriptions. Export only checked-in guides, specs and evidence references.
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse, stringify } from 'yaml';
 import { MAP_PATH } from './checks/coverage';
 import type { EvidenceFile } from './evidence';
 import { featureIds } from './journeys';
+import { executedSteps } from './journey-steps';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -27,16 +28,11 @@ const pendingEntry = (line: string) => {
   return { routes: paths, reason };
 };
 
+// A journey's steps are those its test bodies execute: in the spec and in the helper functions they call (N16), not the
+// ones a helper module merely holds. journey-steps.ts follows the calls.
 const stepsOf = (spec: string) => {
-  const text = read(spec);
-  const pattern = /await (step|viewportStep)\(\s*page,\s*info,\s*(\d+),\s*['"]([^'"]+)['"]/g;
-  const steps = [...text.matchAll(pattern)].flatMap(m => {
-    const label = m[2] + ' ' + m[3];
-    return m[1] === 'step' ? [label] : [label + '-1280', label + '-390'];
-  });
-  if (!steps.length || steps.length !== text.split('await step(').length - 1 + 2 * (text.split('await viewportStep(').length - 1)) {
-    throw new Error('Could not read all Playwright steps in ' + spec);
-  }
+  const steps = executedSteps(spec, path => (existsSync(join(root, path)) ? read(path) : undefined));
+  if (!steps.length) throw new Error('Could not read any Playwright step that ' + spec + ' executes');
   return steps;
 };
 

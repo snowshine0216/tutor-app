@@ -61,4 +61,40 @@ export const MIGRATIONS: readonly string[] = [
      id TEXT PRIMARY KEY,
      attempt_id TEXT NOT NULL REFERENCES attempts(id) ON DELETE CASCADE
    );`,
+  // 9: optional original diagram crops (T107 C). A figure is staged under a server-issued id scoped to
+  // lesson/worksheet + item occurrence (n, part), then linked to an attempt in the attempt's own transaction.
+  // attempt_figures keeps the identity (scope, n, part, hash) even after the crop file is revoked, so a deleted
+  // row still masks older rows of the same figure. hash '' + missing 1 = a known visual question saved without one.
+  `CREATE TABLE IF NOT EXISTS figures (
+     id TEXT PRIMARY KEY, scope TEXT NOT NULL, n INTEGER NOT NULL, part TEXT NOT NULL DEFAULT '',
+     hash TEXT NOT NULL, mime TEXT NOT NULL, bytes INTEGER NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL,
+     file TEXT NOT NULL, created INTEGER NOT NULL);
+   CREATE INDEX IF NOT EXISTS figures_scope ON figures (scope, n, part);
+   CREATE TABLE IF NOT EXISTS attempt_figures (
+     attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE,
+     figure_id TEXT REFERENCES figures(id), scope TEXT NOT NULL, n INTEGER NOT NULL, part TEXT NOT NULL DEFAULT '',
+     hash TEXT NOT NULL DEFAULT '', missing INTEGER NOT NULL DEFAULT 0);
+   CREATE INDEX IF NOT EXISTS attempt_figures_figure ON attempt_figures (figure_id);`,
+  // 10: stable source-photo identity (T107 review #5). `source` is a hash of the uploaded photo, so recognising the same
+  // photo in a new lesson keeps one item identity; no row (older attempts, other saves) falls back to the scope.
+  `CREATE TABLE IF NOT EXISTS attempt_figure_sources (
+     attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE, source TEXT NOT NULL);`,
+  // 11: server-established occurrences (T107 review #3/#6). Reading a photo records one row per item under its worksheet or
+  // lesson (scope): occ is the occurrence id the item was stamped with, n/part are the printed number and label (display
+  // data only), qkey is the normalised question text. From here on the `n` column of figures and attempt_figures holds
+  // the occurrence id (a reading question's position already was one) and `part` stays ''; nothing is altered, so the
+  // migration is a plain CREATE and re-runs safely after a downgrade.
+  `CREATE TABLE IF NOT EXISTS figure_occurrences (
+     scope TEXT NOT NULL, occ INTEGER NOT NULL, seq INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, part TEXT NOT NULL DEFAULT '',
+     qkey TEXT NOT NULL, PRIMARY KEY (scope, occ, seq));`,
+  // 12: T107 review #4/#7 (figure_occurrence_meta). visual: the server's own record that the occurrence is a diagram or an unplaced figure (so a voice
+  // save can record it missing without trusting the browser). recorded: when the occurrence was recorded; a crop staged
+  // before that belongs to an earlier generation and is never chosen. figure_pending: an attempt saved while its crop was
+  // still uploading; the upload that completes for that exact occurrence links it (then the row is gone).
+  // Plain CREATEs (no ALTER), so the migration re-runs safely after a downgrade like 11 does.
+  `CREATE TABLE IF NOT EXISTS figure_occurrence_meta (
+     scope TEXT NOT NULL, occ INTEGER NOT NULL, visual INTEGER NOT NULL DEFAULT 0, recorded INTEGER NOT NULL, PRIMARY KEY (scope, occ));
+   CREATE TABLE IF NOT EXISTS figure_pending (
+     attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE, scope TEXT NOT NULL, occ INTEGER NOT NULL);
+   CREATE INDEX IF NOT EXISTS figure_pending_occ ON figure_pending (scope, occ);`,
 ];

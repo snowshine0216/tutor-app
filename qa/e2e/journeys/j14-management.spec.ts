@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { consoleErrors, MAC, step } from './steps';
+import * as figure from '../figure-history-steps';
+import { consoleErrors, MAC, step, viewportStep } from './steps';
 
 test.use(MAC);
 
@@ -44,6 +45,28 @@ test('J14 parent edits answers and removes individual or selected records', asyn
     await expect(page.getByText('没有符合条件的记录。')).toBeVisible();
     const remaining = await page.request.get('/api/attempts?skill=J14%E7%AE%A1%E7%90%86');
     expect((await remaining.json()).total).toBe(0);
+  });
+  expect(errors).toEqual([]);
+});
+
+// T107 C figure-history: the steps live in qa/e2e/figure-history-steps.ts (helpers in figure-history.ts). A private server
+// (own temp database, restartable) keeps the journeys' shared instance clean.
+test('J14 figure-history: same-stem questions keep their own figures through reload, restart, reattachment and deletion', async ({ page }, info) => {
+  test.setTimeout(240_000);
+  const errors = consoleErrors(page);
+  await figure.withRun(page, async (run) => {
+    await step(page, info, 1, 'sheet-a-crop-preview', () => figure.sheetACropPreview(run));
+    await step(page, info, 2, 'sheet-b-adjust', () => figure.sheetBAdjust(run));
+    await step(page, info, 3, 'rotated-clipped-and-text-only', () => figure.rotatedClippedAndTextOnly(run));
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await viewportStep(page, info, 4, 'history-zoom', () => figure.historyZoom(run, width));
+    }
+    await step(page, info, 5, 'restart-backend', () => figure.restartBackend(run));
+    await step(page, info, 6, 'reattach-missing-and-clear-traces', () => figure.reattachMissingAndClearTraces(run));
+    await step(page, info, 7, 'delete-one-keeps-the-others', () => figure.deleteOneKeepsTheOthers(run));
+    await step(page, info, 8, 'two-sections-both-question-1', () => figure.twoSectionsBothQuestion1(run));
+    await step(page, info, 9, 'file-removed-on-disk', () => figure.fileRemovedOnDisk(run));
   });
   expect(errors).toEqual([]);
 });

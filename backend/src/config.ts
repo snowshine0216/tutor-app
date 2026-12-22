@@ -15,6 +15,7 @@ export type Config = {
   dataDir: string;
   dashscopeBaseUrl?: string;
   happywanWorkspaceId?: string;
+  figuresEnabled: boolean; // FIGURES_ENABLED: the original-figure feature (T108), off unless explicitly 1 or true
   keys: Readonly<Record<ProviderId, string | undefined>>;
 };
 
@@ -23,12 +24,15 @@ const DEFAULT_DATA_DIR = fileURLToPath(new URL('../data', import.meta.url));
 export const LIVE_DATA_DIR = DEFAULT_DATA_DIR;
 const clean = (v: string | undefined) => (v && v.trim() ? v.trim() : undefined);
 
+const flag = (v: string | undefined): boolean => /^(1|true)$/i.test(v?.trim() ?? '');
+
 export const loadConfig = (env: Env): Config => ({
   port: Number(env.PORT ?? 8787),
   host: clean(env.HOST) ?? '127.0.0.1',
   dataDir: env.TUTOR_DATA_DIR ?? DEFAULT_DATA_DIR,
   dashscopeBaseUrl: clean(env.DASHSCOPE_BASE_URL),
   happywanWorkspaceId: clean(env.HAPPY_WAN_WORKSPACE_ID),
+  figuresEnabled: flag(env.FIGURES_ENABLED),
   keys: {
     deepseek: clean(env[KEY_VARS.deepseek]),
     qwen: clean(env[KEY_VARS.qwen]),

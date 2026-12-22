@@ -428,3 +428,101 @@ verify.ts survivor), parser 90.99 % (all 10 survivors on lines this release did 
 ## T103 · Shared choice validation
 
 The stricter shared index checks expose defensive branches in `choice.ts`. The label pattern guarantees a label and body after a successful match. An array with one hit has a first element, and picked indices are drawn from the options array. Empty-string label defaults, the optional body access, the single-hit fallback and the out-of-range key guards cannot be triggered by a valid match and dense options. Retain these defensive checks even when removing them survives mutation. Existing case normalization treats both operands symmetrically. The standalone seeded property controls and their hand-reduced witnesses are documented in [phase2-properties.md](phase2-properties.md).
+
+## T107 C · figure.extract validation under mutation
+
+`shared/stryker.config.json` now also mutates `shared/src/figure.ts` (the region and orientation validation used by `parse.ts` and
+`reading.ts`), with `shared/src/figure.test.ts` killing it directly. Shared **93.84 %** (figure.ts 94.23 %, 9 survivors, all equivalent
+below), parser 90.99 % (the same 10 pre-existing survivors; the new `figureField` line has none), qa unchanged.
+
+| Survivor | Reason |
+|---|---|
+| `figure.ts:17` `num`: `typeof v === 'number' \|\| …`, or the `typeof` test forced `true` | Equivalent: `Number.isFinite` is already `false` for every non-number, so the `typeof` guard only narrows the type. |
+| `figure.ts:24` `x + w <= 1 + EDGE_TOLERANCE` → `<` (and `y + h`) | Equivalent: the two differ only for a sum equal to `1.000001` to the last bit; no float input from JSON can be told apart. |
+| `figure.ts:28` `1 - y` → `1 + y` in `clampEdge` | Equivalent: validation already guarantees `h <= 1 - y + 1e-6`, so `min(h, 1 + y)` is always `h`. |
+| `figure.ts:34` `typeof orientation !== 'number'` → `false` | Equivalent: `ORIENTATIONS.includes` is `false` for any non-number, so the result is `uncertain` either way. |
+| `figure.ts:41` `typeof v !== 'object' \|\| Array.isArray(v)` → `&&` or either operand `false` | Equivalent: a string, number, boolean or array has no `kind` property equal to `text-only` or `diagram`, so it falls through to `uncertain` either way. |
+
+## T107 review #10 · canonical guard paths under mutation
+
+`qa/stryker.config.json` now also mutates `qa/src/paths.ts` (the canonical target the guard classifies), killed by `qa/src/paths.test.ts`
+and the equivalent-path cases in `qa/src/guard.test.ts` and `qa/src/hooks/pretool-paths.test.ts`: **88.89 %**, 2 survivors, both equivalent.
+`guard.ts` itself stays outside the Stryker scope (T55 scope is unchanged); the two lines this change added there are covered by the same cases
+(`notebook_path`, no path, cwd-relative, escape, symlink).
+
+| Survivor | Reason |
+|---|---|
+| `paths.ts:6` `isLink` catch block emptied | Equivalent: the empty block returns `undefined`, which is falsy exactly like `false`. |
+| `paths.ts:15` `parent === abs` forced `false` | Equivalent: `parent === abs` only at the filesystem root, which always exists, so the `realpath` in `real` succeeds before this line is reached. |
+
+## T107 review N8 · logical and physical guard paths under mutation
+
+`paths.ts` was rewritten (`inspectPath`: logical path, physical path, `unresolved`). Decision recorded: the guard classifies both and the most
+restrictive wins; for write tools a link chain it cannot fully resolve (over 16 hops, a loop, a non-ENOENT/ENOTDIR filesystem error, or a
+dangling link whose target is outside the repo root) is denied by the named rule G8 (fail safe). A dangling link whose lexical target is inside
+the repo and unprotected may proceed (creating a file through a link). `paths-links.test.ts` kills everything but the survivors below; after
+the added tests the `qa` run scored `paths.ts` **85.5 %** (up from 78.9 % with the first tests; the file grew from 20 to 52 lines).
+
+| Survivor | Reason |
+|---|---|
+| `paths.ts:18` `isLink` catch emptied, `:19` `target` catch emptied (no coverage) | Equivalent / unreachable: an emptied catch yields `undefined` (falsy), as `false` does for `isLink`; `readlink` failing on a path `lstat` just reported as a link needs a fault-injecting filesystem (node:fs ESM namespace functions cannot be spied). |
+| `:20` `?? ''` fallback replaced | Equivalent: an error without a `code` is in neither list, so any non-matching string behaves the same. |
+| `:24` `dangling: true` → `false` on an unreadable or over-long link | Equivalent: that branch already returns `unresolved: true`, so `dangling` is never consulted. |
+| `:29` `dangling: false` → `true` at the filesystem root | Equivalent: the root is reached only with `odd` set (already unresolved) or after a successful `realpath`, which returns before this line. |
+| `:45` `inside`: `some` → `every`, `rel === ''`, `rel === '..'` forced false, string literals | Equivalent: `inside` is asked only about the target of a link that dangles, so it never equals the root or its parent (both exist, so they could not dangle); `root` and its real path are the same except under a symlinked root, where both spellings are accepted. |
+
+## T107 review #17 · C10 code limits under mutation
+
+`qa/src/checks/limits.ts` and `limits-measure.ts` are now in `qa/stryker.config.json`, killed by `limits.test.ts` (limit boundaries, baseline
+behaviour) and `limits-measure.test.ts` (symbol names, function kinds, block kinds, test-callback exemption, parsing and scope). First run
+without `limits-measure.test.ts`: limits-measure 68.5 %, limits 88.6 %. Final: qa **90.51 %** (limits.ts **98.10 %**, 2 survivors;
+limits-measure.ts **85.42 %**, 42 survivors, all equivalent or unreachable by design, listed below). `mutate:reading` kills every mutant.
+The parser is `@babel/parser` (already a qa dependency for C9): the installed `typescript` 7 ships no synchronous parser API.
+
+| Survivor | Reason |
+|---|---|
+| `limits-measure.ts:24` `SKIPPED_KEYS` members emptied (7) | Equivalent: `loc`, `extra`, the comment lists and `range` hold positions and comment nodes, none of which is a function or a block statement, so visiting them adds no measure. The set only avoids the walk. |
+| `:30` `isNode` forced true, `:31` `childrenOf` filter removed (2) | Equivalent: a value without a string `type` produces no children and no measure, so the guard only avoids walking primitives. |
+| `:33` `isElseIf` operands forced true, `parent?.` made `parent.`, `&&` made `||` (5) | Equivalent: it is only called for an `IfStatement`, so the first operand is redundant, `parent` is always defined, and no other statement parent has an `alternate` that is a statement. The else-if behaviour itself is killed by `does not count an if nested in the consequent…`. |
+| `:35` `isCall` optional chains (3), `:45` `isTestCallback`, `:50` `call.arguments?.`, `:52` `title?.`, `:58` `parent.id?.`, `:61` `parent?.` (9) | Equivalent: `parent` is always defined (the walk starts below `Program`), and a `NewExpression` without arguments parses with `arguments: []`. The `?.` is defensive only. |
+| `:36` `isCallback` first conjunct (4) | Equivalent: only a function or arrow expression can be a call or JSX argument, so the type test repeats what the parent test already decides. |
+| `:40` `OptionalMemberExpression` branch of `rootIdentifier` (2) | Unreachable by design: an optional-chained call is an `OptionalCallExpression`, which `isTestCallback` never accepts, so no exemption depends on that branch. |
+| `:43` `?? ''` (1), `:104` the trailing-newline replacement text (1) | Equivalent: an empty key and a different replacement string behave the same (neither is a test root; the line count is unchanged). |
+| `:44` `isStep` guards (2), `:47` `keyName` (2), `:59` property guard (2) | Equivalent: `test.step` is always a `MemberExpression` with a `property`; for an identifier key the source text equals `key.name`; a property parent always has a `key`. |
+| `:90` `withOrdinals` sort comparator (3) | Equivalent: the walk already yields measures in source order, so sorting by line is a stable no-op. It is kept so duplicate numbering cannot depend on key order. |
+| `limits.ts:11` two `EXCLUDED` regex anchors | Equivalent: `SCOPE` already requires a leading `shared/`, `backend/`, `web/` or `qa/`, so the `^` alternative of `(^|\/)` and the exact end anchor of `\.gen\.tsx?$` cannot change a result inside scope. |
+
+## T107 review N15 · C10 test callbacks and baseline provenance, N16 · executed journey steps
+
+**Decision (N15a).** `describe`/`suite` bodies (including `test.describe`, `describe.each(...)` and `test.describe.serial`) are containers: they are
+exempt from function-lines because the tests inside are measured one by one, and they still count nesting. Every `it`/`test` callback and every hook is a
+function under the < 20 line limit, and each still starts its own nesting unit (so `describe > it > if > for > try` is not a fourth level of the
+describe); a `test.step` callback is a level of its test. The baseline was regenerated from an origin/main worktree under this rule (never from HEAD);
+the five branch-introduced callbacks (`cleanup.test.ts`, `routes/figures.test.ts`, `voice-figure.test.ts`, J11, J14) were split with titles and
+assertions unchanged. **Provenance (N15b).** `qa/src/checks/limits-provenance.ts`: every baseline entry must be a violation that the reviewed base
+(`git merge-base HEAD origin/main`, as `task-verdict.ts` finds it) measures at least as large, for the same path, symbol and kind, using the base's own
+copy of the file (read in `qa/src/checks/repo-files.ts`, `readBaseFiles`, passed to C10 only as `@base/<path>`). An added entry or a raised value
+fails; a lowered or removed one passes. With no base the check fails closed as UNPROVEN while the baseline has entries. The stronger measure-the-base
+form was chosen over diffing the base's `code-limits.txt` because the rule change itself legitimately adds entries (old exempt callbacks) that the
+base's text never listed. `readBaseFiles` is I/O and is exercised by `npm run verify:checks` (not mutated).
+
+**Mutation.** `limits-provenance.ts` (96.0 %) and `journey-steps.ts` (93.5 %) are now in `qa/stryker.config.json`. qa total **90.65 %**
+(limits.ts 98.15 %, 2 survivors; limits-measure.ts 84.36 %; limits-provenance.ts 2 survivors; journey-steps.ts 17 survivors and 4 timeouts).
+Killed by tests added with these findings: the provenance outcomes, `baselinePaths`, the finding's check id, branch code never read as base,
+the `test.step` nesting level, declarations, function expressions, optional calls, export lists, bare and default imports, non-test entry points,
+non-literal step arguments. Survivors that remain:
+
+| Survivor | Reason |
+|---|---|
+| `limits.ts:14` two `EXCLUDED` regex anchors (2) | Same as the T107 #17 row: `SCOPE` already anchors the path. |
+| `limits-provenance.ts:19` `f.path !== BASE_REV` forced true, `:11` the `.rev` template emptied (2) | Equivalent: the base revision file holds a sha, which parses to no function and so adds no measure; emptying the template changes only the marker's name, which the tests build from the same constant. |
+| `limits-measure.ts:52` `OptionalMemberExpression` branch and `property?.` of `chainNames`, `:53` the final `[]` (4 + 2 uncovered) | Unreachable by design, like `rootIdentifier`: `isTestCallback` accepts only a call whose chain is identifiers, members and calls, so `chainNames` never sees an optional chain, a computed property or another expression type. |
+| `limits-measure.ts:46,47` `isStep` and `isTestCallback` optional chains and the `MemberExpression` conjunct (3) | Equivalent: `callee` and `parent` are always defined here, and `property` is always present on a member callee. |
+| `journey-steps.ts:19` `SKIPPED` emptied or its members blanked (7), `:20` `isNode` forced true, `:21` the `Object.entries` filter (2) | Equivalent: the skipped keys hold positions and comments, never a call; a value without a string `type` yields no children. Only the walk is shortened. |
+| `journey-steps.ts:25` `stepKind` identifier guard, `:93` `isTestCall` identifier guard (2) | Equivalent: a member callee has no `name`, so the name comparison alone decides. |
+| `journey-steps.ts:29` the `[]` for an export without a declaration (`export { x }` yields no function either way, the mutant adds a string that is not a node), `:84` the `[]` for a step callee (same reason) (2) | Equivalent: the replacement values are not AST nodes, so they resolve to no function. |
+| `journey-steps.ts:44` the `'default'` label, `:67` the namespace member guard, `:71` the identifier guard, `:101` `name?.` (4) | Equivalent: a default import binds a name no module declares, a non-identifier expression has no `name` to look up, and `name?.` is reached only after the number was already checked, so a missing name argument still fails the literal test through `n?.`. |
+
+**N16 evidence.** `npm run feature-map` on the real specs produces the same `qa/feature-map.yaml` as before (no journey was importing a step it did not
+execute). Negative control in `qa/src/journey-steps.test.ts`: a spec that imports a helper but never calls it contributes none of its steps, and the same
+spec with the call contributes them.

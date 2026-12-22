@@ -30,14 +30,17 @@ const ping = async (deps: AppDeps, provider: 'deepseek' | 'qwen') => {
   return { status: 200, body: { ok: true, model: pick.provider.model, latencyMs: s.latencyMs, cost: s.cost, currency: s.currency } };
 };
 
+const settingsView = (deps: AppDeps) => {
+  const status = providerStatus(deps.config);
+  return {
+    settings: loadSettings(deps.db), voices: VOICES, efforts: EFFORTS,
+    features: { figures: deps.config.figuresEnabled }, // server-driven toggles the pages read (FIGURES_ENABLED)
+    models: BRAIN_MODELS.map((m) => ({ ...m, ...status[m.id] })),
+  };
+};
+
 export const settingsRoutes = (app: FastifyInstance, deps: AppDeps) => {
-  app.get('/api/settings', async () => {
-    const status = providerStatus(deps.config);
-    return {
-      settings: loadSettings(deps.db), voices: VOICES, efforts: EFFORTS,
-      models: BRAIN_MODELS.map((m) => ({ ...m, ...status[m.id] })),
-    };
-  });
+  app.get('/api/settings', async () => settingsView(deps));
   app.put('/api/settings', async (req, reply) => {
     const r = applyPatch(loadSettings(deps.db), req.body ?? {});
     if (!r.ok) return reply.code(400).send({ code: 'invalid', fields: r.fields });

@@ -5,7 +5,7 @@
 // answers with a line built from that result. Pure parts: hear, pickScript, toolOutput; scriptedVoice is the I/O edge.
 import type { VoiceEvents, VoiceProvider, VoiceSession } from '../../backend/src/voice/types';
 import { FAKE_USAGE } from '../../backend/src/voice/fake-provider';
-import { READING_ACTION_SCRIPTS } from './fake-reading-actions';
+import { actionScripts } from './fake-reading-actions';
 import { NEW_PHOTO } from '../../backend/src/voice/relay';
 
 export type Seg = { inSpeech: boolean; speechMs: number; quietMs: number };
@@ -101,7 +101,7 @@ export const scriptedVoice = (scripts: readonly Script[] = SCRIPTS): VoiceProvid
     const sheet = photoSheet(opts.instructions);
     // Reading journey: scripted final transcripts without any provider tool call.
     const reading = opts.tools?.some(t => t.name === 'check_answer');
-    const pool: readonly Script[] = reading && opts.instructions.includes('Amy likes oranges very much') ? READING_ACTION_SCRIPTS : reading ? [
+    const pool: readonly Script[] = reading && opts.instructions.includes('Amy likes oranges very much') ? actionScripts(opts.instructions) : reading ? [
       { name: 'reading-first-answer', minFirstMs: 0, turns: [
         { child: 'apple', reply: () => 'Try again. Which one is a pet?' },
         { child: 'cat', reply: () => 'Cat is a pet. Shall we try another one?' },

@@ -1,5 +1,6 @@
 // Pure classifier for one-way doors (docs/SPEC-qa.md Rule 4). Used by the Claude PreToolUse hook and the git pre-commit hook.
 import { classifyCommand, type Decision } from './commands';
+import { inspectPath } from './paths';
 
 export { classifyCommand, type Decision, type Verdict } from './commands';
 
@@ -17,12 +18,22 @@ const escalate = (d: Decision, mode: string | undefined): Decision =>
     ? { ...d, decision: 'deny', reason: `${d.reason} This session cannot ask, so it is blocked: the parent runs it with ! in the prompt.` }
     : d;
 
-export const classifyToolUse = (u: ToolUse): Decision => {
+const G8_FILE: Decision = { decision: 'deny', rule: 'G8', reason: 'This path goes through a symlink chain that cannot be fully resolved (too many hops, a loop, or a link dangling outside the repo), so its real target is unknown. Write to a real file inside the repo.' };
+const ALLOW: Decision = { decision: 'allow' };
+const byPath = (p: string): Decision => (touchesData(p) ? G1_FILE : isEnvFile(p) ? G7_FILE : ALLOW);
+
+// T107 review #10, N8: the logical spelling and the physical target are both classified; the most restrictive wins, and a
+// link that cannot be resolved is denied (G8) because its target is unknown. Context delivery never runs before this.
+const classifyFile = (raw: string, base: string, root?: string): Decision => {
+  const t = inspectPath(raw, base, root);
+  return [byPath(t.logical), byPath(t.physical), t.unresolved ? G8_FILE : ALLOW].find((d) => d.decision !== 'allow') ?? ALLOW;
+};
+
+export const classifyToolUse = (u: ToolUse, root?: string): Decision => {
   if (u.tool_name === 'Bash') return escalate(classifyCommand(u.tool_input?.command ?? '', u.cwd), u.permission_mode);
-  const path = u.tool_input?.file_path ?? u.tool_input?.notebook_path ?? '';
-  if (!FILE_TOOLS.includes(u.tool_name ?? '')) return { decision: 'allow' };
-  if (touchesData(path)) return G1_FILE;
-  return isEnvFile(path) ? G7_FILE : { decision: 'allow' };
+  if (!FILE_TOOLS.includes(u.tool_name ?? '')) return ALLOW;
+  const raw = u.tool_input?.file_path ?? u.tool_input?.notebook_path ?? '';
+  return raw ? classifyFile(raw, u.cwd ?? root ?? process.cwd(), root) : ALLOW;
 };
 
 type Line = { path: string; text: string };
@@ -55,7 +66,7 @@ export const manifestEntries = (m: unknown): Record<string, string> => {
   return Object.fromEntries([...(j.images ?? []), ...(j.files ?? [])].map((e) => [e.file, e.sha256]));
 };
 export const DATA_FILE = /\.(sqlite|db)(-wal|-shm|-journal)?$/i;
-export const isEnvFile = (p: string) => { const name = p.split('/').pop() ?? ''; return /^\.env(\..+)?$/.test(name) && name !== '.env.example'; };
+export const isEnvFile = (p: string) => { const name = (p.split('/').pop() ?? '').toLowerCase(); return /^\.env(\..+)?$/.test(name) && name !== '.env.example'; };
 const GATE_FILE = (p: string) => p.startsWith('qa/evals/baselines/') || p === 'qa/src/evals/gates.ts';
 // T54 Codex review #4: project-format keys (sk-proj-…) and quoted JSON names ("X_API_KEY": "…") count too.
 export const KEY_VALUE = /\bsk-[A-Za-z0-9_-]{20,}|(API_KEY|TOKEN|SECRET)['"]?\s*[=:]\s*['"]?[A-Za-z0-9_-]{16,}/;

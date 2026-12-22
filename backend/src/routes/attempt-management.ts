@@ -2,6 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { evalExpr, normCmp, SUBJECTS, truthOf } from '@tutor/shared';
 import type { AppDeps } from '../deps';
+import { revokeAndPrune } from '../figures/revoke';
+import { removeFiles } from '../figures/store';
 
 const calendarDay = z.iso.date();
 const edit = z.object({
@@ -17,7 +19,20 @@ const calculatorConflict = (value: z.infer<typeof edit>) => {
   return truth !== null && (evalExpr(value.correct) !== truth || value.right !== (evalExpr(value.student) === truth));
 };
 
-export const attemptManagementRoutes = (app: FastifyInstance, { db }: AppDeps) => {
+// Soft-delete in one transaction: the crop is revoked with the row, orphan files go after COMMIT.
+const deleteAttempts = ({ db, config }: AppDeps, targets: string[]) => {
+  db.exec('BEGIN');
+  try {
+    const remove = db.prepare('INSERT INTO deleted_attempts(id) VALUES(?)');
+    targets.forEach(id => remove.run(id));
+    const files = config.figuresEnabled ? revokeAndPrune(db, targets) : [];
+    db.exec('COMMIT');
+    removeFiles(config.dataDir, files);
+  } catch (error) { db.exec('ROLLBACK'); throw error; }
+};
+
+export const attemptManagementRoutes = (app: FastifyInstance, deps: AppDeps) => {
+  const { db } = deps;
   const active = db.prepare('SELECT id,question,subject FROM attempts WHERE id=? AND NOT EXISTS(SELECT 1 FROM deleted_attempts WHERE id=attempts.id)');
   app.patch<{ Params: { id: string } }>('/api/attempts/:id', async (req, reply) => {
     const parsed = edit.safeParse(req.body);
@@ -42,12 +57,7 @@ export const attemptManagementRoutes = (app: FastifyInstance, { db }: AppDeps) =
     if (!parsed.success) return reply.code(400).send({ code: 'bad_request' });
     const targets = [...new Set(parsed.data.ids)];
     if (targets.some(id => !active.get(id))) return reply.code(404).send({ code: 'not_found' });
-    db.exec('BEGIN');
-    try {
-      const remove = db.prepare('INSERT INTO deleted_attempts(id) VALUES(?)');
-      targets.forEach(id => remove.run(id));
-      db.exec('COMMIT');
-    } catch (error) { db.exec('ROLLBACK'); throw error; }
+    deleteAttempts(deps, targets);
     return { deleted: targets.length };
   });
 };

@@ -9,12 +9,18 @@ import { summarize } from '../memory/summary';
 import { attemptHistory } from '../memory/history';
 import { sendError } from './grade';
 import { attemptManagementRoutes } from './attempt-management';
+import { bindingSchema, hasForeignFigureKey, linkAll, resolveAll } from '../figures/bind';
+import { healRows } from '../figures/integrity';
+import type { Resolved } from '../figures/store';
+import type { Db } from '../store/db';
 
-const attempt = z.object({
+const attemptBase = z.object({
   knowledgeId: z.number().int().positive().optional(), source: z.enum(['homework', 'practice']), subject: z.enum(SUBJECTS), skill: z.string().max(80),
   question: z.string().max(600), student: z.string().max(200), correct: z.string().max(200), right: z.boolean(),
   err: z.string().max(20).default(''), level: z.number().int().min(0).max(10).optional(), worksheetId: z.string().max(80).optional(),
 });
+// Off (FIGURES_ENABLED unset), `figure` is not part of the contract: it is stripped like any other unknown key.
+const attempt = attemptBase.extend({ figure: bindingSchema.optional() });
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const summaryQuery = z.object({ from: day.optional(), to: day.optional(), subject: z.enum(SUBJECTS).optional() });
 const historyQuery = summaryQuery.extend({
@@ -22,19 +28,46 @@ const historyQuery = summaryQuery.extend({
   knowledgeId: z.coerce.number().int().positive().optional(), variant: z.enum(TRANSFER_VARIANTS).optional(),
   page: z.coerce.number().int().min(1).default(1), size: z.coerce.number().int().min(1).max(100).default(20),
 });
-const body = z.object({ attempts: z.array(attempt).min(1).max(50) });
+const bodyOf = (figures: boolean) => z.object({ attempts: z.array(figures ? attempt : attemptBase).min(1).max(50) });
+type Inputs = z.infer<ReturnType<typeof bodyOf>>['attempts'];
+
+// A picture-like key that is not the staged-ref `figure` contract is rejected, never silently dropped (plan C).
+const foreignFigure = (raw: unknown): boolean => {
+  const list = (raw as { attempts?: unknown } | null)?.attempts;
+  return Array.isArray(list) && list.some(hasForeignFigureKey);
+};
+
+// Attempts, their figure links and topic links commit together; a bad ref was already rejected before this runs.
+const commitAttempts = (db: Db, inputs: Inputs, list: ReturnType<typeof toAttempt>[], resolved: (Resolved | undefined)[]) => {
+  db.exec('BEGIN');
+  try {
+    saveAttempts(db, list);
+    linkAll(db, list.map((a) => a.id), resolved);
+    inputs.forEach(({ knowledgeId }, i) => { if (knowledgeId) setLink(db, list[i].id, knowledgeId, true); });
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+};
+
+// One page of 答题记录. Without FIGURES_ENABLED its rows carry no `figure` and nothing is healed or touched.
+const historyPage = (deps: AppDeps, query: unknown) => {
+  const { page, size, knowledgeId, ...filter } = historyQuery.parse(query);
+  const attempts = knowledgeId ? forTopic(deps.db, knowledgeId) : listAttempts(deps.db);
+  const figures = deps.config.figuresEnabled;
+  const history = attemptHistory(attempts, filter, { page, size }, figures);
+  return { ...history, rows: withTopics(deps.db, figures ? healRows(deps.db, deps.config.dataDir, history.rows) : history.rows) };
+};
 
 export const memoryRoutes = (app: FastifyInstance, deps: AppDeps) => {
   attemptManagementRoutes(app, deps);
   app.post('/api/attempts', async (req, reply) => {
     try {
+      if (foreignFigure(req.body)) return reply.code(400).send({ code: 'figure_payload_rejected', message: 'Attach a figure only through a staged ref: POST /api/figures, then figure: { ref, occ }.' });
       const now = new Date();
-      const inputs = body.parse(req.body).attempts;
+      const figures = deps.config.figuresEnabled;
+      const inputs = bodyOf(figures).parse(req.body).attempts;
+      const resolved = figures ? resolveAll(deps.db, inputs, now) : [];
       const list = inputs.map((a) => toAttempt(a, now, newId()));
-      saveAttempts(deps.db, list);
-      inputs.forEach(({ knowledgeId }, i) => {
-        if (knowledgeId) setLink(deps.db, list[i].id, knowledgeId, true);
-      });
+      commitAttempts(deps.db, inputs, list, resolved);
       return { saved: list.length };
     } catch (e) { return sendError(reply, e); }
   });
@@ -42,11 +75,6 @@ export const memoryRoutes = (app: FastifyInstance, deps: AppDeps) => {
     try { return summarize(listAttempts(deps.db), new Date(), summaryQuery.parse(req.query), topicLookup(deps.db)); } catch (e) { return sendError(reply, e); }
   });
   app.get('/api/attempts', async (req, reply) => {
-    try {
-      const { page, size, knowledgeId, ...filter } = historyQuery.parse(req.query);
-      const attempts = knowledgeId ? forTopic(deps.db, knowledgeId) : listAttempts(deps.db);
-      const history = attemptHistory(attempts, filter, { page, size });
-      return { ...history, rows: withTopics(deps.db, history.rows) };
-    } catch (e) { return sendError(reply, e); }
+    try { return historyPage(deps, req.query); } catch (e) { return sendError(reply, e); }
   });
 };

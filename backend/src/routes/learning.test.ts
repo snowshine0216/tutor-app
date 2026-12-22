@@ -1,21 +1,5 @@
 import { it, expect } from 'vitest';
-import { buildServer } from '../server';
-import { testConfig } from '../test-config';
-import { openDb } from '../store/db';
-import { fakeVoice } from '../voice/fake-provider';
-import { fakeProvider } from '../brain/fake';
-
-const setup = async (replies: string[]) => {
-  const db = openDb(':memory:');
-  const provider = fakeProvider(replies);
-  const voice = fakeVoice();
-  const app = await buildServer({ db, voice: () => voice.provider, config: testConfig({}), pickBrain: () => ({ missing: 'X' }),
-    brainFor: () => ({ provider, effort: 'off' }) });
-  const post = (url: string, payload: object) => app.inject({ method: 'POST', url, payload });
-  return { db, provider, app, post, voice };
-};
-
-const entry = { subject: 'math', topic: '凑十法', state: 'learned', note: '先摆十格框' };
+import { setup, entry, lesson, listen, done } from './learning-support';
 
 it('updates knowledge without changing accuracy and consults it before explaining', async () => {
   const { db, provider, app, post } = await setup(['{"items":[{"i":0,"hint_zh":"先看十格框？"}]}']);
@@ -29,14 +13,8 @@ it('updates knowledge without changing accuracy and consults it before explainin
   expect(provider.calls[0].prompt).toContain(entry.note);
   expect(provider.calls[0].prompt).not.toContain('another subject');
   expect(db.prepare('SELECT count(*) AS n FROM attempts').get()).toMatchObject({ n: 0 });
-  await app.close();
-  db.close();
+  await done(app, db);
 });
-
-const lesson = {
-  subject: 'english', sentence: 'Match the word.', keywords: [{ word: 'Match', meaning: '配对' }],
-  meaning: '把单词和意思连起来。', prompt: '你想先看哪个词？', options: ['h. toys you can build with', 'c. not kind'],
-};
 
 it('reads once, keeps printed choices and prior turns, and saves a help request once in learning history', async () => {
   const { post, provider, db, app } = await setup([JSON.stringify(lesson), '{"reply":"build 是搭建。你会搭什么？"}']);
@@ -56,16 +34,26 @@ it('reads once, keeps printed choices and prior turns, and saves a help request 
   expect((await post('/api/read/review', { id, n: 1 })).statusCode).toBe(200);
   expect(db.prepare('SELECT student, question FROM attempts').all()).toEqual([{ student: '', question: lesson.sentence }]);
   expect(db.prepare('SELECT * FROM knowledge').all()).toEqual([]);
-  await app.close();
-  db.close();
+  await done(app, db);
+});
+
+it('reading.receipt.source: a review that records nothing is an explicit retryable failure, never saved: true', async () => {
+  const { post, db, app } = await setup([JSON.stringify(lesson)]);
+  const { id } = (await post('/api/read', { image: 'photo' })).json();
+  const first = await post('/api/read/review', { id, n: 1 });
+  expect(first.json()).toMatchObject({ saved: true, id, mistake: { status: 'review', n: 1, question: lesson.sentence } });
+  db.exec('INSERT INTO deleted_attempts(id) SELECT id FROM attempts'); // the session attempt is gone: nothing can be recorded
+  const lost = await post('/api/read/review', { id, n: 1 });
+  expect(lost.statusCode).toBe(409);
+  expect(lost.json()).toEqual({ saved: false, code: 'not_recorded', retryable: true });
+  await done(app, db);
 });
 
 it('accepts an English lesson without keywords and rejects an unreadable page', async () => {
   const { post, app, db } = await setup([JSON.stringify({ ...lesson, keywords: [] }), '{"unreadable":true}']);
   expect((await post('/api/read', { image: 'photo' })).statusCode).toBe(200);
   expect((await post('/api/read', { image: 'photo' })).statusCode).toBe(502);
-  await app.close();
-  db.close();
+  await done(app, db);
 });
 
 it('retries a truncated matching lesson before showing it and reads the second option without solving', async () => {
@@ -75,8 +63,7 @@ it('retries a truncated matching lesson before showing it and reads the second o
   const turn = await post('/api/read/ask', { id: result.id, question: '右边第二个选项是什么？' });
   expect(turn.json().reply).toBe('c. not kind。你想先读哪个词？');
   expect(provider.calls).toHaveLength(2);
-  await app.close();
-  db.close();
+  await done(app, db);
 });
 
 it('limits a word-meaning question to its source line so other answers cannot leak', async () => {
@@ -85,8 +72,7 @@ it('limits a word-meaning question to its source line so other answers cannot le
   await post('/api/read/ask', { id, question: '这里的 build 是什么意思？' });
   expect(provider.calls[1].prompt).toContain('toys you can build with');
   expect(provider.calls[1].prompt).not.toContain('blocks');
-  await app.close();
-  db.close();
+  await done(app, db);
 });
 
 it('retries an unfinished answer instead of displaying a fragment', async () => {
@@ -130,8 +116,7 @@ it('F4 (R61): the knowledge boxes on the page come back as points, are asked for
   expect(read.json()).toMatchObject({ points });
   expect(provider.calls[0].prompt).toMatch(/知识点总结[^\n]*解题方法提示[^\n]*points/);
   expect((await post('/api/read', { image: 'photo', focus: '' })).json()).toMatchObject({ points: [] });
-  await app.close();
-  db.close();
+  await done(app, db);
 });
 
 it('R77 voice help follows the active question and a correction preserves the first try', async () => {
@@ -163,9 +148,7 @@ it('auto-adds wrong answers with mistake metadata on /api/read/ask and emits mis
   const askRes = (await post('/api/read/ask', { id, n: 1, question: 'Yes, I am.' })).json();
   expect(askRes.mistake).toMatchObject({ saved: true, updated: false, failCount: 1, n: 1 });
 
-  const socket = await app.injectWS('/ws/voice?reading=' + id + '&q=2&auto=1', { headers: { host: 'localhost' } });
-  const received: Record<string, unknown>[] = [];
-  socket.on('message', (buf) => { try { received.push(JSON.parse(buf.toString())); } catch { /* audio */ } });
+  const { socket, received } = await listen(app, '/ws/voice?reading=' + id + '&q=2&auto=1');
   try {
     expect(voice.opened[0].tools?.map((t) => t.name)).toEqual(['check_answer', 'next_question']);
     voice.emit().toolCalls?.([{ name: 'check_answer', callId: 'c2', args: { n: 2, answer: 'Yes, I am.' } }]);
@@ -180,9 +163,7 @@ it('saves a direct spoken wrong answer in 拍照读题 voice to 错题库 (attem
   ] };
   const { app, db, post, voice } = await setup([JSON.stringify(one)]);
   const { id } = (await post('/api/read', { image: 'photo' })).json();
-  const socket = await app.injectWS('/ws/voice?reading=' + id + '&q=1', { headers: { host: 'localhost' } });
-  const received: Record<string, unknown>[] = [];
-  socket.on('message', (buf) => { try { received.push(JSON.parse(buf.toString())); } catch { /* audio */ } });
+  const { socket, received } = await listen(app, '/ws/voice?reading=' + id + '&q=1');
   try {
     expect(voice.opened).toHaveLength(1);
     // Child speaks a wrong option directly; model replies verbally without calling check_answer
@@ -210,9 +191,7 @@ it('F3/F4: real /ws/voice resolves navigation, decline, retry, confirmation, foc
     JSON.stringify({ reply: 'What is your answer?' }),
   ]);
   const { id } = (await post('/api/read', { image: 'photo' })).json();
-  const socket = await app.injectWS(`/ws/voice?reading=${id}&q=1&auto=1`, { headers: { host: 'localhost' } });
-  const received: Record<string, unknown>[] = [];
-  socket.on('message', (buf) => { try { received.push(JSON.parse(buf.toString())); } catch { /* audio */ } });
+  const { socket, received } = await listen(app, `/ws/voice?reading=${id}&q=1&auto=1`);
   const attempts = () => db.prepare('SELECT question, student, correct, is_right FROM attempts').all();
   try {
     // 1. Orange (correct) -> Yes. advances to Q2 with ZERO mistakes written;
@@ -279,9 +258,7 @@ it('F4: accepting a math retry prompt ("好") stays on the same question with ze
   ] };
   const { app, db, post, voice } = await setup([JSON.stringify(mathSheet)]);
   const { id } = (await post('/api/read', { image: 'photo' })).json();
-  const socket = await app.injectWS(`/ws/voice?reading=${id}&q=1&auto=1`, { headers: { host: 'localhost' } });
-  const received: Record<string, unknown>[] = [];
-  socket.on('message', (buf) => { try { received.push(JSON.parse(buf.toString())); } catch { /* audio */ } });
+  const { socket, received } = await listen(app, `/ws/voice?reading=${id}&q=1&auto=1`);
   try {
     voice.emit().userText?.('12', true);
     voice.emit().userText?.('好', true);
@@ -334,4 +311,26 @@ it('Cycle 2 F3/Gap3: duplicate final Yes suppresses provider botText/toolCalls o
     expect(received2.filter((m) => m.type === 'show' && m.view === 'nextQuestion')).toHaveLength(0);
     expect(attempts()).toEqual([]);
   } finally { s2.terminate(); await app.close(); db.close(); }
+});
+
+it('figure.attach: review and ask accept an explicit missing marker and record the known visual question as missing', async () => {
+  const { post, db, app } = await setup([JSON.stringify(lesson), JSON.stringify(lesson), '{"reply":"我们一起看？"}'], { FIGURES_ENABLED: '1' });
+  const a = (await post('/api/read', { image: 'photo' })).json().id as string;
+  expect((await post('/api/read/review', { id: a, n: 1, figure: { missing: true } })).statusCode).toBe(200);
+  const b = (await post('/api/read', { image: 'photo-two' })).json().id as string;
+  expect((await post('/api/read/ask', { id: b, question: '帮帮我，我不会', n: 1, figure: { missing: true } })).statusCode).toBe(200);
+  expect(db.prepare('SELECT missing, figure_id FROM attempt_figures').all()).toEqual([{ missing: 1, figure_id: null }, { missing: 1, figure_id: null }]);
+  const bad = await post('/api/read/review', { id: a, n: 1, figure: { missing: false } });
+  expect(bad.statusCode).toBe(400);
+  await done(app, db);
+});
+
+it('T107 review #5: each recognition has its own lesson id, but the same photo bytes give the same source identity and another photo another', async () => {
+  const { post, app, db } = await setup([JSON.stringify(lesson), JSON.stringify(lesson), JSON.stringify(lesson)], { FIGURES_ENABLED: '1' });
+  const [a, b, c] = [await post('/api/read', { image: 'photo' }), await post('/api/read', { image: 'photo' }), await post('/api/read', { image: 'other' })].map(r => r.json());
+  expect(a.id).not.toBe(b.id);
+  expect(a.source).toMatch(/^[0-9a-f]{64}$/);
+  expect(b.source).toBe(a.source);
+  expect(c.source).not.toBe(a.source);
+  await done(app, db);
 });

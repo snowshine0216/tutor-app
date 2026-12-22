@@ -5,12 +5,14 @@ journeys:
     title: Check a math sheet
     result: covers photo, readings, the confirm step for an unsure reading, marks with the calculator, and the
       first spoken hint before waiting for the child. Confirmed homework retains its first written answer and
-      calculator result after dashboard reload on desktop and phone.
+      calculator result after dashboard reload on desktop and phone. With `FIGURES_ENABLED` off (the default)
+      a diagram sheet shows no crop preview and stages nothing (`J1 figures-off`).
     subFeatures:
       - j1-pick
       - j1-read
       - j1-confirm
       - j1-explain
+      - j1-figures-off
     routes:
       - /check
       - /api/grade
@@ -22,6 +24,8 @@ journeys:
     cases:
       - "J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation"
       - J1 B12 confirmation gates homework writes and the dashboard retains the calculator result
+      - "J1 figures-off: a diagram sheet shows no crop preview, stages nothing and saves no figure while
+        FIGURES_ENABLED is off"
     steps:
       - 1 check-page
       - 2 photo-picked
@@ -32,6 +36,8 @@ journeys:
       - 6 unconfirmed-390
       - 7 confirmed-dashboard-1280
       - 7 confirmed-dashboard-390
+      - 1 diagram-sheet-readings
+      - 2 save-and-history
     acIds:
       - T103.T2
       - T44.AC1
@@ -282,20 +288,23 @@ journeys:
     title: Photo reading and 知识库
     result: teaches non-math knowledge boxes first, then goes question by question (each read with its options,
       下一题) without the removed keywords section, highlights 读原文 and 语音追问 with an auto-voice/auto-next toggle
-      (a fresh Read starts listening once after playback even on a single question) and on-page video toggle,
-      stops active voice chat on manual Read without auto-reopening, retires pending audio locks cleanly on
-      same-tab photo replacement (A→B→A across desktop, tablet, and phone), shows pending read progress and
-      blocks duplicate requests, validates constrained English fill-ins and explains requested words in
-      context, auto-adds every reading difficulty/wrong answer (typed, voice even without tool call, and
-      manual `记为待复习题` button) strictly to 错题库 (`/api/attempts`, never `/api/knowledge`) with fail count, date
-      refresh, and inline save receipts without faking success on failure, translates English math before
-      hints and uses the reading eval for full passages, 6-question printed worksheets, constrained English
-      fills (`s19-english-fills`), two separate passages numbered 19 and 20 (`s21-two-passages`), and
-      <=2-sentence interactive explanations, accepts a typed question, opens voice with the same reading,
-      retries the photo and generates practice from a saved word. Polite next confirmations, reread requests
-      and help interruptions preserve the active question and mistake rows with one measured playback start
-      per response on desktop and phone. Photo text and voice transcripts without a tool call retain the first
-      miss and one repeat count per recognition in the dashboard on desktop and phone.
+      (a fresh Read starts listening once after playback even on a single question, and never while that
+      question's diagram crop is still uploading) and on-page video toggle, stops active voice chat on manual
+      Read without auto-reopening (except the first full Read after 下一题 in auto mode, which resumes listening
+      once on the new question), retires pending audio locks cleanly on same-tab photo replacement (A→B→A
+      across desktop, tablet, and phone), shows pending read progress and blocks duplicate requests, validates
+      constrained English fill-ins and explains requested words in context, auto-adds every reading
+      difficulty/wrong answer (typed, voice even without tool call, and manual `记为待复习题` button) strictly to
+      错题库 (`/api/attempts`, never `/api/knowledge`) with fail count, date refresh, and inline save receipts
+      without faking success on failure, translates English math before hints and uses the reading eval for
+      full passages, 6-question printed worksheets, constrained English fills (`s19-english-fills`), two
+      separate passages numbered 19 and 20 (`s21-two-passages`), and <=2-sentence interactive explanations,
+      accepts a typed question, opens voice with the same reading, retries the photo and generates practice
+      from a saved word. Polite next confirmations, reread requests and help interruptions preserve the active
+      question and mistake rows with one measured playback start per response on desktop and phone. Photo text
+      and voice transcripts without a tool call retain the first miss and one repeat count per recognition in
+      the dashboard on desktop and phone. A confirmed manual 记为待复习题 says 已手动加入学习情况 (automatic saves say
+      已自动加入学习情况) beside the controls, survives 上一步 → 下一题 and never shows after a failed save.
     subFeatures:
       - j11-full-passage
       - j11-worksheet-6q
@@ -309,7 +318,10 @@ journeys:
       - j11-meaning
       - j11-follow-up
       - j11-auto-mode
+      - j11-figure-race
       - j11-audio-owner
+      - j11-next-read-listen
+      - j11-review-receipt
       - j11-turn-actions
       - j11-english-fills
       - j11-voice-question
@@ -341,6 +353,10 @@ journeys:
       - J11 B12 photo and direct voice preserve first misses in the dashboard on desktop and phone
       - J11 manual Read stops live voice chat without reopening, and refreshed single-question Read starts
         listening once
+      - "J11 figure-race: auto listening does not start while the diagram crop uploads, then starts once when
+        it settles"
+      - "J11 next-read-listen: 下一题 then 读题目和选项 listens once on the new question, idle or already live"
+      - "J11 next-read-same-question: 学会了，看题目 then 读题目和选项 during a live chat stops it and never reopens"
       - J11 replacing photo A with photo B and back to A while A speech is delayed keeps B controls responsive
         across desktop, tablet and phone
       - "J11 F5/F7: leaving mid-upload restores controls on return, and failed WAV playback never opens mic in
@@ -353,6 +369,7 @@ journeys:
       - J11 reload then read both numbered passages and start one conversation
       - J11 accepts five contextual replies and clears a help receipt without a new miss
       - J11 auto mic denial gives a retry and an off setting survives reload
+      - J11 manual-review-receipt
     steps:
       - 1 photo
       - 2 sentence
@@ -361,10 +378,6 @@ journeys:
       - 5 retry-phone
       - 6 notebook
       - 7 word-practice
-      - 8 first-answer-1280
-      - 8 first-answer-390
-      - 9 dashboard-1280
-      - 9 dashboard-390
       - 1 answer-orange-1280
       - 1 answer-orange-390
       - 2 polite-next-once-1280
@@ -381,6 +394,25 @@ journeys:
       - 2 yes-retries-current-390
       - 3 new-completion-can-advance-1280
       - 3 new-completion-can-advance-390
+      - 1 idle-next-then-read
+      - 2 live-next-then-read
+      - 3 connecting-handoff
+      - 4 read-after-narration
+      - 5 spoken-answer-on-q2
+      - 1 live-chat-on-the-knowledge-point
+      - 2 read-stops-it-for-good
+      - 1 no-mic-while-crop-uploads
+      - 2 mic-once-after-crop-settles
+      - 2 navigate-away-and-back
+      - 4 automatic-then-manual
+      - 1 fresh-manual-then-late-help
+      - 3 automatic-alone
+      - 5 help-correct-manual
+      - 6 failed-save-then-retry
+      - 8 first-answer-1280
+      - 8 first-answer-390
+      - 9 dashboard-1280
+      - 9 dashboard-390
     acIds:
       - T103.T2
       - T104.F5F6F7
@@ -388,6 +420,8 @@ journeys:
       - T105.P1
       - T105.A1
       - T105.G4
+      - T107.A1
+      - T107.B1
   - id: J12
     title: Selected mistakes
     result: filters 移多补少 by the requested quantity, updates accuracy after topic linking, saves/applies/deletes
@@ -441,25 +475,45 @@ journeys:
     acIds: []
   - id: J14
     title: Answer management
-    result: edits, cancels and confirms a single deletion and removes a selected page on mobile.
+    result: edits, cancels and confirms a single deletion and removes a selected page on mobile, and, only when
+      `FIGURES_ENABLED` is on (T108, off by default), keeps each same-stem and each same-numbered question's
+      own original figure (crop preview, 调整配图, 配图缺失 reattachment, including a figure file removed from disk,
+      zoom, restart, delete) in 答题记录. With the flag off none of those buttons, routes or rows exist.
     subFeatures:
       - j14-edit
       - j14-single
       - j14-bulk
+      - j14-figure-history
     routes:
       - /parent/dashboard
+      - /check
+      - /api/grade
       - /api/attempts
       - /api/summary
       - /api/attempts/:id
       - /api/attempts/delete
+      - /api/figures
+      - /api/attempts/:id/figure
     guide: .claude/skills/verify-tutor/features/j14-management.md
     spec: qa/e2e/journeys/j14-management.spec.ts
     cases:
       - J14 parent edits answers and removes individual or selected records
+      - "J14 figure-history: same-stem questions keep their own figures through reload, restart, reattachment
+        and deletion"
     steps:
       - 1 edit-and-refresh-statistics
       - 2 cancel-single-delete
       - 3 phone-multiple-delete
+      - 1 sheet-a-crop-preview
+      - 2 sheet-b-adjust
+      - 3 rotated-clipped-and-text-only
+      - 4 history-zoom-1280
+      - 4 history-zoom-390
+      - 5 restart-backend
+      - 6 reattach-missing-and-clear-traces
+      - 7 delete-one-keeps-the-others
+      - 8 two-sections-both-question-1
+      - 9 file-removed-on-disk
     acIds: []
   - id: J15
     title: Help questions

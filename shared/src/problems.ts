@@ -1,6 +1,7 @@
 // One problem = all steps (算式 / 答 …) of one printed question. Steps share n.
 import { acceptedOf, answerKeyMatch, itemStatus } from './verify';
 import { isHelpQuestion } from './help';
+import { isVisual, type FigureInfo } from './figure';
 import type { GradedItem, Subject } from './types';
 
 export type Problem = {
@@ -68,9 +69,66 @@ const answeredItems = (items: readonly GradedItem[]) => groupSteps(items)
   .filter((steps) => steps.some(submittedAnswer))
   .flatMap((steps) => steps.filter((it) => !it.student_answer.trim() || submittedAnswer(it)));
 
+// The occurrence of each homework attempt (T107 figure binding). An occurrence is identified by `occ`, the id the server
+// stamped on the item when it read the photo (occurrenceIds, below); n and the "(1)" label are display data only, because
+// two sections may both print "1." and a figure item may carry no number. Parallel to homeworkAttempts (same grouping,
+// same order, same length); undefined for an item with no stamped id (an old recording).
+export type ItemOccurrence = { occ: number; n?: number; part: string; visual?: true }; // visual: a diagram or an unplaced figure (saved as missing without a crop)
+const occurrenceOf = ([first]: readonly GradedItem[]): ItemOccurrence | undefined => {
+  const label = first?.part?.match(LABEL)?.[1];
+  return first?.occ === undefined ? undefined : { occ: first.occ, ...(first.n === undefined ? {} : { n: first.n }), part: label ? `(${label})` : '' };
+};
+
+// Assigned once, over the whole parsed result and before any filtering or grouping: an item's occurrence id is the index
+// of the first step of its printed question, so the steps (算式 / 答) of one question share an id and nothing else does.
+export const occurrenceIds = (items: readonly GradedItem[]): number[] => {
+  const keys = stepKeys(items);
+  return keys.map((k) => keys.indexOf(k));
+};
+export const stampOccurrences = <T extends GradedItem>(items: readonly T[]): T[] => {
+  const ids = occurrenceIds(items);
+  return items.map((it, i) => ({ ...it, occ: ids[i] }));
+};
+
+// What the server records when it reads a photo: one row per item, so a later save can prove that an occurrence id
+// and the question it names belong together (n and part are the first step's, for display).
+export type OccurrenceRow = { occ: number; n: number; part: string; question: string; visual?: boolean };
+export const occurrenceRows = (items: readonly GradedItem[]): OccurrenceRow[] => {
+  const heads = new Map(items.flatMap((it) => (it.occ === undefined ? [] : [[it.occ, occurrenceOf([it])] as const])).toReversed());
+  const visual = new Set(items.flatMap((it) => (it.occ !== undefined && isVisual(it.figure) ? [it.occ] : [])));
+  return items.flatMap((it) => {
+    const head = it.occ === undefined ? undefined : heads.get(it.occ);
+    return head ? [{ occ: head.occ, n: head.n ?? 0, part: head.part, question: it.question, ...(visual.has(head.occ) ? { visual: true } : {}) }] : [];
+  });
+};
+
+export const homeworkOccurrences = (r: { items: readonly GradedItem[] }): (ItemOccurrence | undefined)[] =>
+  groupSteps(answeredItems(r.items).filter((it) => itemStatus(it) !== 'suspect')).map((steps) => {
+    const occ = occurrenceOf(steps);
+    return occ && steps.some((it) => isVisual(it.figure)) ? { ...occ, visual: true as const } : occ;
+  });
+
+// figure.attach: every printed-question occurrence whose figure is a diagram or uncertain, steps grouped like an attempt.
+// The first step that carries a visual figure speaks for its group (算式 / 答 steps share one picture).
+export type VisualOccurrence = ItemOccurrence & { figure: FigureInfo };
+export const visualOccurrences = (r: { items: readonly GradedItem[] }): VisualOccurrence[] =>
+  groupSteps(r.items).flatMap((steps) => {
+    const occ = occurrenceOf(steps);
+    const figure = steps.map((it) => it.figure).find(isVisual);
+    return occ && figure ? [{ ...occ, figure }] : [];
+  });
+
 // One attempt per problem, not per step.
 export const homeworkAttempts = (r: { worksheetId: string; subject: Subject; title: string; items: readonly GradedItem[] }): AttemptInput[] =>
   problemsOf(answeredItems(r.items)).map((p) => ({
     source: 'homework', subject: r.subject, skill: p.skill || r.title, question: p.question, student: p.student,
     correct: p.correct, right: p.right, err: p.err, worksheetId: r.worksheetId,
   }));
+
+// What the browser hands the voice tools after grading (gradeForTool): the sheet with its server-stamped occurrence ids and
+// without any figure region. Which occurrences are visual is the server's own record (figure_occurrences), never this payload.
+type GradedSheet = { worksheetId: string; subject: Subject; title: string; items: readonly GradedItem[]; rightOptions?: string[]; notes?: string[]; skipped?: string[] };
+export const voiceSheetOf = (r: GradedSheet) => ({
+  worksheetId: r.worksheetId, subject: r.subject, title: r.title, rightOptions: r.rightOptions,
+  ...(r.notes?.length ? { notes: r.notes } : {}), items: r.items.map(({ figure: _figure, ...it }) => it), skipped: r.skipped ?? [],
+});

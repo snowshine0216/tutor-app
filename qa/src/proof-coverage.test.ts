@@ -18,9 +18,23 @@ it('requires fresh offline evidence for each declared suite, including a nonempt
   for (const wrong of [undefined, {}, { runs: [] }, { sha: 'old' }, { mode: 'live' }, { dirty: true }, { suite: 'other' }]) {
     expect(assess(wrong === undefined ? wrong : Object.keys(wrong).length ? { ...good, ...wrong } : wrong).length).toBeGreaterThan(0);
   }
-  const reading = { ...good, suite: 'reading', mode: 'scripted', failures: { reading: [], talk: [], math: [], worksheet: [], explanation: [] } };
+  const reading = { ...good, suite: 'reading', mode: 'scripted', failures: { reading: [], talk: [], math: [], worksheet: [], explanation: [] }, figure: figureOk };
   expect(evalGaps('reading', 'abc', { ...reading, passed: false })).toHaveLength(1);
   expect(evalGaps('reading', 'abc', { ...reading, passed: true })).toEqual([]);
+});
+
+const figureOk = { figureGrading: [], figureSameStem: [], figureOldRecording: [], figureReading: [], figureTextMerged: [] };
+const scripted = { suite: 'reading', sha: 'abc', spentCny: 0, dirty: false, mode: 'scripted', passed: true, failures: { reading: [], talk: [], math: [], worksheet: [], explanation: [] }, figure: figureOk };
+
+it('T107 C the scripted reading report keeps five failure groups and gates figure retention separately', () => {
+  expect(evalGaps('reading', 'abc', scripted)).toEqual([]);
+  const { figure: _f, ...noFigure } = scripted;
+  expect(evalGaps('reading', 'abc', noFigure)).toHaveLength(1);
+  expect(evalGaps('reading', 'abc', { ...scripted, figure: { ...figureOk, figureSameStem: ['same-stem-figures-merged'] } })).toHaveLength(1);
+  expect(evalGaps('reading', 'abc', { ...scripted, figure: { ...figureOk, extra: [] } })).toHaveLength(1);
+  const { figureReading: _r, ...short } = figureOk;
+  expect(evalGaps('reading', 'abc', { ...scripted, figure: short })).toHaveLength(1);
+  expect(evalGaps('reading', 'abc', { ...scripted, failures: { ...scripted.failures, figureGrading: [] } })).toHaveLength(1);
 });
 
 it('rejects failed, missing and substituted replay cases but allows reported quality findings', () => {

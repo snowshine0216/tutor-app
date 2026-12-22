@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { homeworkAttempts, questionScore } from './problems';
+import { homeworkAttempts, homeworkOccurrences, questionScore, stampOccurrences } from './problems';
 import type { GradedItem } from './types';
 
 const item = (student_answer: string, more: Partial<GradedItem> = {}): GradedItem => ({
@@ -66,4 +66,26 @@ it('R72: a word problem whose steps share n and text stays one problem', () => {
 it('R72: unlabelled sub-questions split where a blank name repeats', () => {
   const plain = strokeSheet.slice(0, 4).map((it) => ({ ...it, part: it.part?.replace(/^\(\d\)/, '') }));
   expect(chinese(plain).map((a) => a.question)).toEqual(['“我”字共___笔，第五笔是___', '“里”字共___笔，第五笔是___']);
+});
+
+// figure.attach: the occurrence of each saved attempt, parallel to homeworkAttempts, so a crop binds to its printed question.
+it('figure.attach: homeworkOccurrences is parallel to homeworkAttempts and names question n and the sub-question label', () => {
+  const items = [
+    item('5', { n: 1, part: '(1)算式', is_correct: true }), item('5', { n: 1, part: '(1)答', is_correct: true }),
+    item('7', { n: 1, part: '(2)算式', is_correct: true }), item('7', { n: 1, part: '（2）答', is_correct: true }),
+    item('a', { n: 2 }), item('b'), item('', { n: 3 }),
+  ];
+  const r = { worksheetId: 'w', subject: 'math' as const, title: 't', items: stampOccurrences(items) };
+  const occurrences = homeworkOccurrences(r);
+  expect(occurrences).toHaveLength(homeworkAttempts(r).length);
+  expect(occurrences).toEqual([{ occ: 0, n: 1, part: '(1)' }, { occ: 2, n: 1, part: '(2)' }, { occ: 4, n: 2, part: '' }, { occ: 5, part: '' }]);
+});
+
+it('figure.attach: homeworkOccurrences marks a visual occurrence so a save without a crop records it as missing', () => {
+  const items = [
+    item('2', { n: 1, is_correct: false, figure: { kind: 'diagram', regions: [{ x: 0, y: 0, w: 0.5, h: 0.5 }] } }),
+    item('3', { n: 2, is_correct: true, figure: { kind: 'uncertain' } }), item('4', { n: 3, is_correct: true, figure: { kind: 'text-only' } }), item('5', { n: 4, is_correct: true }),
+  ];
+  const r = { worksheetId: 'w', subject: 'math' as const, title: 't', items: stampOccurrences(items) };
+  expect(homeworkOccurrences(r)).toEqual([{ occ: 0, n: 1, part: '', visual: true }, { occ: 1, n: 2, part: '', visual: true }, { occ: 2, n: 3, part: '' }, { occ: 3, n: 4, part: '' }]);
 });

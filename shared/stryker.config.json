@@ -7,7 +7,8 @@
   "mutate": [
     "shared/src/verify.ts",
     "shared/src/choice.ts",
-    "shared/src/match.ts"
+    "shared/src/match.ts",
+    "shared/src/figure.ts"
   ],
   "ignorePatterns": [
     "/*",

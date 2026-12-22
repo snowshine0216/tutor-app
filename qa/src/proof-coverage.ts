@@ -56,6 +56,8 @@ const clean = z.array(z.unknown()).length(0);
 const script = z.object({
   mode: z.literal('scripted'), passed: z.literal(true),
   failures: z.object({ reading: clean, talk: clean, math: clean, worksheet: clean, explanation: clean }).strict(),
+  // T107 C: visual retention is scored apart from model grading and explanation quality.
+  figure: z.object({ figureGrading: clean, figureSameStem: clean, figureOldRecording: clean, figureReading: clean, figureTextMerged: clean }).strict(),
 });
 export const evalGaps = (suite: Suite, sha: string, value: unknown, expected?: unknown) => {
   const header = z.object({

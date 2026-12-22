@@ -6,7 +6,10 @@ export type AttemptInput = {
   source: 'homework' | 'practice'; subject: Subject; skill: string; question: string;
   student: string; correct: string; right: boolean; err: string; level?: number; worksheetId?: string;
 };
-export type Attempt = AttemptInput & { id: string; ts: number; day: string; failCount?: number; deleted?: boolean; originalQuestion?: string; originalSubject?: Subject };
+// figure: set only for visual questions. key = "source-or-scope|n|part|hash" (identity, see question.ts sameItem);
+// available = a crop can be served; missing = known visual question saved without one.
+type AttemptFigure ={ key: string; available: boolean; missing: boolean; at?: { scope: string; occ: number } }; // at: the occurrence a crop is staged for (T107 review #3)
+export type Attempt = AttemptInput & { id: string; ts: number; day: string; failCount?: number; deleted?: boolean; originalQuestion?: string; originalSubject?: Subject; figure?: AttemptFigure };
 
 const pad = (n: number) => String(n).padStart(2, '0');
 export const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -26,7 +29,13 @@ export const saveAttempts = (db: Db, list: readonly Attempt[]): void => {
 };
 
 type Raw = Record<string, string | number | null>;
+const figureOf = (r: Raw): AttemptFigure | undefined => r.fig_scope == null ? undefined : {
+  key: `${r.fig_source ?? r.fig_scope}|${r.fig_n}|${r.fig_part}|${r.fig_hash}`, // the second field is the occurrence id (T107 review #3)
+  available: r.fig_id != null && Number(r.deleted ?? 0) === 0, missing: Number(r.fig_missing) === 1,
+  ...(Number(r.fig_missing) === 1 ? { at: { scope: String(r.fig_scope), occ: Number(r.fig_n) } } : {}),
+};
 const fromRow = (r: Raw): Attempt => ({
+  ...(figureOf(r) ? { figure: figureOf(r) } : {}),
   originalQuestion: r.original_question == null ? undefined : String(r.original_question),
   originalSubject: r.original_subject == null ? undefined : r.original_subject as Subject,
   deleted: Number(r.deleted ?? 0) === 1, id: String(r.id), ts: Number(r.ts), day: String(r.day), source: r.source as Attempt['source'], subject: r.subject as Attempt['subject'],
@@ -39,6 +48,9 @@ const fromRow = (r: Raw): Attempt => ({
 export const listAttempts = (db: Db, limit = 5000): Attempt[] =>
   (db.prepare(`SELECT attempts.*, o.question AS original_question, o.subject AS original_subject,
     COALESCE(st.fail_count, 1) AS fail_count,
+    af.scope AS fig_scope, af.n AS fig_n, af.part AS fig_part, af.hash AS fig_hash, af.missing AS fig_missing, af.figure_id AS fig_id, fs.source AS fig_source,
     EXISTS(SELECT 1 FROM deleted_attempts d WHERE d.id=attempts.id) AS deleted
     FROM attempts LEFT JOIN attempt_originals o ON o.id=attempts.id
+    LEFT JOIN attempt_figures af ON af.attempt_id=attempts.id
+    LEFT JOIN attempt_figure_sources fs ON fs.attempt_id=attempts.id
     LEFT JOIN attempt_stats st ON st.id=attempts.id ORDER BY ts DESC, attempts.id DESC LIMIT ?`).all(limit) as Raw[]).map(fromRow);

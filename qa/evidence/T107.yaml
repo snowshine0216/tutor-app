@@ -1,0 +1,83 @@
+task: T107
+since: e89348e94b1bac25246dfd291c82ac222552acff
+acs:
+  - id: CTX1
+    text: "Before any diff exists, each of the first three targets (ReadButton.tsx, Remember.tsx, backend/src/memory/question.ts) resolves to its applicable rules and neighboring controls, while an unrelated module gets no J11 obligation, an unmapped file surfaces the gap, and a vague hint returns candidates instead of one guess."
+    kind: unit
+    evidence:
+      - "test: qa/src/context/resolve.test.ts :: CTX1 clean-tree context for the first three targets ReadButton.tsx yields the J11 audio rules, T105 A1, fix A and its callers"
+      - "test: qa/src/context/resolve.test.ts :: CTX1 clean-tree context for the first three targets backend/src/memory/question.ts yields the dashboard, selection and deletion journeys and figure.history"
+      - "test: qa/src/context/resolve.test.ts :: CTX1 negative controls an unrelated worksheet print module receives no J11 reading obligation and falls back to the full suite"
+      - "test: qa/src/context/resolve.test.ts :: CTX1 negative controls a vague hint with no target returns a small candidate set instead of one guess"
+  - id: CTX2
+    text: "Adapter event replay: a synthetic first Edit event through the real pre-write hook entry point delivers the applicable brief once per target before the write, the guard decision keeps precedence, and the kill switch delivers nothing. This proves adapter event replay only; live client cold-start delivery and Codex or other clients remain UNPROVEN and are not claimed."
+    kind: unit
+    evidence:
+      - "test: qa/src/context/delivery.test.ts :: CTX2 pre-write context delivery delivers the brief on the first Edit, allows the retry, and re-delivers in a new session"
+      - "test: qa/src/context/delivery.test.ts :: CTX2 pre-write context delivery keeps the guard decision first: a protected .env write is the G7 denial, not a brief"
+      - "test: qa/src/context/delivery.test.ts :: CTX2 pre-write context delivery TUTOR_CONTEXT_HOOK=off allows with no brief (negative control), guard still runs"
+      - "test: qa/src/context/delivery.test.ts :: CTX2 pre-write context delivery real entry point: the sh hook prints the brief for a synthetic Edit event and the G7 denial for .env"
+      - "test: qa/src/paths-links.test.ts :: T107 review N8: the real hook with a mocked filesystem backend/data/x resolving to /mock/storage/x and .env resolving to /mock/secrets are still denied"
+      - "test: qa/src/paths-links.test.ts :: T107 review N8: the guard classifies the logical and the physical path, and denies a link it cannot resolve a 17-hop dangling chain ending at .env is denied by a named rule, not allowed"
+      - "test: qa/src/context/cache-race.test.ts :: T107 review N12: the first delivery of a key is exclusive across processes two first edits of the same session and target, released together, produce exactly one denial per key"
+      - "test: qa/src/context/load.test.ts :: CTX2 world loading is hermetic reads sources from a plain directory (no git repository, as in a Stryker sandbox) and skips copies and build output"
+  - id: A1
+    text: "In J11, tapping 下一题 and then 读题目和选项 starts listening exactly once on the new question when auto mode is on: idle, already live, tapped while the socket is connecting, and tapped after the automatic narration finished. Every mic track generation is retired before the new page playback, at most one is ever live, one socket is open at the end, and a spoken answer is acknowledged once for the new question. Tapping 学会了，看题目 and then Read during a live chat on the same question never reopens listening."
+    kind: ui
+    evidence:
+      - "journey: J11 :: 1 idle-next-then-read"
+      - "journey: J11 :: 2 live-next-then-read"
+      - "journey: J11 :: 3 connecting-handoff"
+      - "journey: J11 :: 4 read-after-narration"
+      - "journey: J11 :: 5 spoken-answer-on-q2"
+      - "journey: J11 :: 2 read-stops-it-for-good"
+  - id: A2
+    text: "The one-use navigation intent is armed only by 下一题 to a different question, is claimed only by the destination question of the same lesson and visit, is invalidated by any other move, child turn, stop, auto-off or unmount, and the navigation model (which runs the real useNavIntent reducer) starts only the eligible current question. A start held behind a pending crop upload is bound to a playback generation, cancelled by auto-off, a new photo, a child turn and unmount (and dropped by a question or chat change or a new Read), and released only from an effect."
+    kind: unit
+    evidence:
+      - "test: web/src/reading/navigation-model.test.ts :: reading.next.listen: bounded navigation model keeps one owner and starts only the eligible current question"
+      - "test: qa/e2e/mic-audit.test.ts :: T107 review N13: the mic audit covers every page playback of a step fails the reviewer counterexample: a track born between two playbacks stays live through the second"
+      - "test: web/src/reading/nav-intent.test.ts :: reading.next.listen: one-use navigation intent reading.next.listen: another question cannot claim it"
+      - "test: web/src/reading/nav-intent.test.ts :: reading.next.listen: one-use navigation intent reading.next.listen: a token from an earlier visit (A to B to A) no longer matches the current one"
+      - "test: web/src/reading/nav-intent.test.ts :: T107 review #1: only 下一题 to another question arms the listen intent T107 review #1: a knowledge point to its question (same question) does not arm"
+      - "test: web/src/reading/listen-gate.test.ts :: T107 review N5: a held start never survives an invalidation T107 review N5: complete while pending, auto off, auto on, then settle starts nothing"
+      - "test: web/src/reading/listen-gate-hook.test.ts :: T107 review N5: release happens in an effect, after committed state T107 review N5: a binding that settles during render starts nothing until the effects run"
+      - "test: web/src/reading/listen-gate-model.test.ts :: T107 review N5: bounded model: a start fires only for a current playback, never after an invalidation"
+  - id: B1
+    text: "In J11, after a confirmed manual save and a navigation away and back to the question, the receipt still says 已手动加入学习情况; a late help receipt, an automatic save or a failed save never replaces or fakes it."
+    kind: ui
+    evidence:
+      - "journey: J11 :: 1 fresh-manual-then-late-help"
+      - "journey: J11 :: 2 navigate-away-and-back"
+      - "journey: J11 :: 6 failed-save-then-retry"
+  - id: B2
+    text: "The receipt names its saver from status alone, a remounted history keeps manual over a late help, a review that records nothing is an explicit retryable failure and never saved: true, and two questions across sessions never double-save or overwrite manual."
+    kind: unit
+    evidence:
+      - "test: web/src/reading/receipts.test.ts :: reading.receipt.source: a remounted view of the per-question history keeps manual and ignores a late help"
+      - "test: backend/src/routes/learning.test.ts :: reading.receipt.source: a review that records nothing is an explicit retryable failure, never saved: true"
+      - "test: backend/src/memory/reading-model.test.ts :: reading.receipt.source: two questions across a new session never double-save, overwrite manual or write vocabulary"
+      - "test: backend/src/memory/reading-manual.test.ts :: T107 review N1: a wrong first answer after a manual review keeps review in storage and receipt and records the answer once"
+  - id: FLAG
+    text: "While FIGURES_ENABLED is off (the default; only an explicit 1 or true turns it on), the original-figure feature is inert: the settings response reports it off, prompts carry no figure text, parsers ignore figure fields, the figure routes return 404, history rows have no figure field, no visual, missing or pending marker or occurrence row is written, the cleanup sweep does not run, the voice payload has no figure text, and the Check page shows no crop preview, 调整配图, 补充配图, 配图缺失 or staging request. The attempt POST still rejects an unknown diagram payload."
+    kind: unit
+    evidence:
+      - "test: backend/src/figures/flag-off.test.ts :: FIGURES_ENABLED off: POST /api/figures, PUT and GET /api/attempts/:id/figure return 404"
+      - "test: backend/src/figures/flag-off.test.ts :: FIGURES_ENABLED off: the grading and reading prompts contain no figure-region text; on, they do"
+      - "test: backend/src/figures/flag-off.test.ts :: FIGURES_ENABLED off: an attempt save ignores a figure binding, history rows have no figure field, the unknown diagram payload is still rejected"
+      - "test: backend/src/figures/flag-off.test.ts :: FIGURES_ENABLED off: the startup and interval cleanup sweep does not run; on, it does"
+      - "test: backend/src/figures/flag-off.test.ts :: FIGURES_ENABLED off: the voice reading payload has the same allowlist and no figure text"
+      - "test: backend/src/config.test.ts :: FIGURES_ENABLED off: a missing or non-explicit value is off; only 1 or true turns it on"
+      - "test: web/src/talk/grade-for-tool-off.test.ts :: FIGURES_ENABLED off: voice homework FIGURES_ENABLED off: gradeForTool makes no staging request and hands over the sheet"
+  - id: REPLAY
+    text: "The free offline replays are clean with figures off (the production default): the synthetic grading replay has no new failures versus the baseline and unchanged accuracy, and the scripted reading suite passes. The scripted figure groups (figure-dropped, swapped, region-off and text-merged detectors) are also clean with figures on, as exercised by the T108 code. Live localization accuracy on real photos is not claimed."
+    kind: eval
+    evidence:
+      - "eval: @run/grading.json"
+      - "eval: @run/reading.json"
+  - id: H1
+    text: "Owner approves implementing the T107 pilot (0a, 0b, A, B) of tasks/tutor-verification-example.md and the split of fix C into T108 behind a default-off FIGURES_ENABLED flag."
+    kind: human
+    evidence:
+      - 'parent: 2026-12-21 requested implementation: "/incremental-implementation tasks/tutor-verification-example.md, spawn subagent with sonnet mode for the implementation you act as an orchestrator, stop when a 3rd model review is required"'
+      - 'parent: 2026-12-22 chose option A: split fix C into T108 behind a default-off flag'

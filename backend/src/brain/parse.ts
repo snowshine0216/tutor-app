@@ -1,6 +1,6 @@
 // Tolerant JSON extraction + zod validation of model replies. Math truth still comes from @tutor/shared verify.
 import { z } from 'zod';
-import { cleanTip, fixItem, SUBJECTS, type GradedItem, type PracticeItem, type Subject, type Tip } from '@tutor/shared';
+import { cleanTip, fixItem, parseFigure, SUBJECTS, type FigureInfo, type GradedItem, type PracticeItem, type Subject, type Tip } from '@tutor/shared';
 
 export const extractJson = (text: string): unknown => {
   const a = text.indexOf('{'), b = text.lastIndexOf('}');
@@ -11,6 +11,8 @@ export const extractJson = (text: string): unknown => {
 const text = z.preprocess((v) => (v === null || v === undefined ? '' : String(v)), z.string());
 const optText = z.preprocess((v) => (v === null || v === undefined ? undefined : String(v)), z.string().optional());
 const bool = z.preprocess((v) => (typeof v === 'string' ? v.trim().toLowerCase() === 'true' : Boolean(v)), z.boolean());
+// figure.extract: invalid regions degrade to `uncertain` inside parseFigure; an absent field (old recording) stays absent.
+export const figureField = z.preprocess(parseFigure, z.custom<FigureInfo>().optional());
 const errorType = z.preprocess((v) => (v === 'none' || v === null || v === undefined ? '' : String(v)), z.string());
 
 const check = z.union([
@@ -26,7 +28,7 @@ const gradeItem = z.object({
   n: z.coerce.number().optional().catch(undefined), part: optText, // one odd field must not sink the whole reply
   question: text, translation: optText, options: z.array(text).transform((a) => a.slice(0, 10)).optional().catch(undefined), student_answer: text, read_confidence: z.coerce.number().optional().catch(undefined),
   correct_answer: text, accepted_answers: z.array(text).transform((a) => a.slice(0, 8)).optional().catch(undefined), is_correct: bool, check, skill: optText, error_type: errorType,
-  explain_zh: optText, explain_en: optText, hint_zh: optText, hint_en: optText,
+  explain_zh: optText, explain_en: optText, hint_zh: optText, hint_en: optText, figure: figureField,
 });
 
 const matchingSection = z.object({
@@ -45,7 +47,12 @@ const gradeReply = z.object({
 });
 
 export type GradeReply = { subject: Subject; title: string; skipped: string[]; notes?: string[]; items: GradedItem[]; rightOptions?: string[]; matching?: MatchingSection[] };
-export const parseGrade = (raw: string): GradeReply => gradeReply.parse(extractJson(raw));
+// Without the figures flag (the default) any figure field a model sends is ignored: nothing downstream ever sees it.
+const withoutFigure = <T extends { figure?: unknown }>({ figure: _figure, ...rest }: T): Omit<T, 'figure'> => rest;
+export const parseGrade = (raw: string, figures = false): GradeReply => {
+  const reply = gradeReply.parse(extractJson(raw));
+  return figures ? reply : { ...reply, items: reply.items.map(withoutFigure) };
+};
 
 const practiceReply = z.object({ tip: z.unknown().optional(), items: z.array(z.record(z.string(), z.unknown())) });
 

@@ -13,6 +13,9 @@ const INIT = `(() => {
   const dest = ctx.createMediaStreamDestination();
   window.__qaMic = {
     lastTracks: [],
+    tracks: [], // every track generation: { born, ended } in performance.now() ms; ended is null while live
+    playbacks: [], // every page read-aloud: { start, end } in ms; end is null until it finished, was paused, failed or cancelled
+
     play: async (b64) => {
       await ctx.resume();
       const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -26,8 +29,39 @@ const INIT = `(() => {
   navigator.mediaDevices.getUserMedia = async () => {
     const stream = dest.stream.clone();
     window.__qaMic.lastTracks = stream.getTracks();
+    stream.getTracks().forEach((track) => {
+      const rec = { born: performance.now(), ended: null };
+      const stop = track.stop.bind(track);
+      track.stop = () => { rec.ended ??= performance.now(); stop(); };
+      window.__qaMic.tracks.push(rec);
+    });
     return stream;
   };
+  const begin = () => { const rec = { start: performance.now(), end: null }; window.__qaMic.playbacks.push(rec); return rec; };
+  const finish = (recs) => recs.forEach((rec) => { rec.end ??= performance.now(); });
+  const open = (recs) => recs.filter((rec) => rec.end === null);
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function (...args) {
+    if (String(this.src).startsWith('data:')) return play.apply(this, args); // data: is the silent unlock
+    this.__qaRecs ??= [];
+    if (!this.__qaWired) {
+      this.__qaWired = true;
+      ['ended', 'pause', 'error', 'abort', 'emptied'].forEach((name) => this.addEventListener(name, () => finish(this.__qaRecs)));
+    }
+    this.__qaRecs.push(begin()); // a playback ends when it finishes, is paused, fails or is aborted
+    return play.apply(this, args);
+  };
+  const synth = window.speechSynthesis;
+  const speak = synth?.speak?.bind(synth);
+  const cancel = synth?.cancel?.bind(synth);
+  const spoken = [];
+  if (speak) synth.speak = (u) => {
+    const rec = begin();
+    spoken.push(rec);
+    ['end', 'error'].forEach((name) => u.addEventListener(name, () => finish([rec])));
+    speak(u);
+  };
+  if (cancel) synth.cancel = () => { finish(open(spoken)); cancel(); };
 })();`;
 
 export const injectMic = async (page: Page): Promise<void> => { await page.addInitScript(INIT); };

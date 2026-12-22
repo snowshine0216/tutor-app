@@ -25,6 +25,7 @@
     "check:fast": "npm run verify:checks && npm run typecheck && npm test -w shared && npm test -w qa -- coverage correction-proof steps merge grade architecture hosted publication",
     "verify": "npm run verify -w @tutor/qa",
     "feature-map": "tsx qa/src/feature-map.ts",
+    "context": "tsx qa/src/context/cli.ts",
     "verify:checks": "npm run verify:checks -w @tutor/qa",
     "checks:plan": "tsx qa/src/check-policy.ts --adapter .trust-loop/adapter.json",
     "checks:verify": "tsx qa/src/check-cli.ts",

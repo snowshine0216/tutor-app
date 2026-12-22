@@ -167,3 +167,23 @@ it('J11 fake voice respects synchronous interruption of its natural response dur
   expect(spoken).toEqual(['Controlled answer.']);
   await session.close();
 });
+
+describe('T107 review N14: a help line spoken before any answer', () => {
+  const tools = [{ name: 'check_answer', description: '', parameters: {} }];
+  const said = async (instructions: string) => {
+    const got: string[] = [];
+    const session = await scriptedVoice().open({ instructions, voice: 'v', speed: 0, tools }, { userText: text => got.push(text) });
+    const loud = Buffer.alloc(32000); loud.fill(100);
+    session.sendAudio(loud); session.sendAudio(Buffer.alloc(24000));
+    await session.close();
+    return got;
+  };
+
+  it('the worksheet session focused on question 2 first asks what the sentence means, so the real kit saves a help', async () => {
+    expect(await said('Amy likes oranges very much {"at":2}')).toEqual(['什么意思呀？']);
+  });
+
+  it('the same worksheet focused on question 4 keeps the answer-first action script', async () => {
+    expect(await said('Amy likes oranges very much {"at":4}')).toEqual(['Orange']);
+  });
+});
