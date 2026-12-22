@@ -111,7 +111,8 @@ export const heldLetter = (q: KeyedReading, heard: string, { pendingCandidate: c
   const reply = letterReply(q, said, candidate);
   if (reply.kind === 'answer' && spokenWords(said) === reply.letter) return undefined; // her bare new letter
   const other = reply.kind === 'pass' ? passed(q, said) : undefined;
-  if (other && other.kind !== 'confirm') return other;
+  // A question about words the key accepts is hers to answer, so it replaces the letter.
+  if (other && (other.kind !== 'confirm' || judgeReading(q, other.candidate)?.right)) return other;
   if (reply.kind === 'reopen') return { kind: 'retry' as const, prompt: reply.speak ?? REOPENED };
   const verdict = reply.kind === 'answer' ? judgeReading(q, reply.letter) : null;
   if (verdict?.right) return { kind: 'verdict' as const, verdict };

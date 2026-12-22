@@ -20,8 +20,8 @@ Known gaps, not covered by T110:
   goes to the voice model, through check_answer it counts as a question about meaning); "O 和 U" gets the
   which-single-one question.
 - With a question open, "B?" or "bee?" asks the same letter again, and a following yes saves it.
-- A long blank after a spaced I or a with a word before it and no . ? ! : ; between ("Write the missing letters a ____")
-  is read as a sentence, so no letter is asked about.
+- Three or more underscores joined to the letter ("a____ apple", "I___ is a dog.") are read as a sentence, so "en" for N
+  is graded wrong at once, as on main. This belongs to T112.
 - First turn, blank whose word is "right": "hi r i g h t。" stores "hi" as a mistake, as main does.
 - With a question open, check_answer("next" or "继续") leaves the letter question open, so a following yes saves it.
   Spoken "next" moves on.

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { assessReadingAnswer, readAsMain } from '@tutor/shared';
+import { assessReadingAnswer, judgeReading, readAsMain } from '@tutor/shared';
 import { parseLesson, type KeyedLesson } from '../../brain/reading';
 import { readingKit } from './reading';
 import { askedAfter, violations } from './letter-oracle';
@@ -25,8 +25,10 @@ const session = (n: number) => {
 // finished, so nothing is lost there.
 const lostToMain = (t: Talk, graded: number) => {
   if (t.tool && graded > 0) return false;
-  const main = readAsMain(lesson.questions[t.blank]!, t.text);
-  return main.kind === 'verdict' && main.verdict.right;
+  const q = lesson.questions[t.blank]!;
+  const main = readAsMain(q, t.text);
+  if (main.kind === 'verdict') return main.verdict.right;
+  return main.kind === 'confirm' && main.reason !== 'ambiguous' && Boolean(judgeReading(q, main.candidate)?.right);
 };
 
 const run = async (t: Talk) => {

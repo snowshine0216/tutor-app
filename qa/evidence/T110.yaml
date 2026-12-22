@@ -5,7 +5,7 @@ acs:
     text: |-
       Words used below. "Letter blank" is rule 1. "Gate" is rule 9. "Framing" is the one shared list of words around an answer (it is, the answer is, is it, right, a letter, 我觉得 and the like).
       1. A letter blank is a missing-letters blank of a word, and only what touches the blank decides. A mask that prints any letter besides I and a (c _ t, s o _ p, a _ t, I _ e) is one. Where it prints only I or a: a letter joined with no space to one or two underscores (a_ apple, I_ is a dog., _a) belongs to the word, so it is a letter blank; so is one with two printed letters touching the blank. Otherwise (I or a spaced from the blank, or joined to three or more underscores, I____ a girl.) it is a sentence when, before the next . ? ! : or ;, a word follows the blank, or I and a stand on both sides of it, or the blank has three or more underscores and a word anywhere beside it (Am I a ____?). A sentence behaves as main does, navigation included; everything else stays a letter blank (I _ a, a _ a). Spaced _ a and a _ are already unresolved to the classifier, as on main.
-      2. An answer the key accepts always wins, over a refusal reading, an open question and a tool call alike, since it can only record a right answer. It is recognised first, also after a yes or a no, after the article the or a, before a trailing next or 下一题, and through check_answer. The key is also tried after hesitations, framing and tails are removed, before any article is. A whole word that is also a letter name (be) stays that word.
+      2. An answer the key accepts always wins, over a refusal reading, an open question and a tool call alike, since it can only record a right answer. It is recognised first, also after a yes or a no, after the article the or a, before a trailing next or 下一题, and through check_answer. The key is also tried after hesitations, framing and tails are removed, before any article is. A whole word that is also a letter name (be) stays that word. Speech recognition may write it in two pieces (ice cream, good bye, rain bow, cat S, a pple): where the letter reading finds nothing right, it is asked back as main asks (Did you say "ice cream"?), hesitations set aside, and the next yes records it; it is not graded wrong and does not end in the which-letter question. Spoken with a letter open, this also holds before a trailing next. A wrong split word (ice crime) is read as before.
       3. Hesitations (um, uh, er, hmm, ah, huh, 呃) are removed from anywhere in a reply before it is read, unless the key accepts that word.
       4. An article comes off only when the one word after it could be her answer. An a with nothing after it, also after rule 3 (A um), or with a pause before another letter, is the letter A. Where several letters are missing, a a is two letters.
       5. In a mixed Chinese and English reply the Chinese is never part of the answer: only the English is judged, and nothing from it is graded wrong at once except as many plain letters as the blank takes. Otherwise the letters are asked about (only when the Chinese left over is agreeing or framing wording from a closed list, with no question mark, 吗, or 吧 right after 对, 是 or 好), or which letter is asked.
@@ -55,10 +55,11 @@ acs:
       - "test: backend/src/voice/tools/letter-unclear.test.ts :: a right answer behind stray English"
       - "test: backend/src/voice/tools/letter-unclear.test.ts :: the whole word \"be\" behind stray English"
       - "test: backend/src/routes/letter-confirm.test.ts :: F03 route: \"um, a p p l e\""
+      - "test: backend/src/voice/tools/letter-split.test.ts :: F03 a right answer in two pieces"
   - id: L2
     text: |-
       These apply while the letter question is open.
-      1. An answer the key accepts always wins (it can only record a right answer), over every rule below.
+      1. An answer the key accepts always wins (it can only record a right answer), over every rule below. One written in two pieces is asked back in place of the pending letter (L1 rule 2), never graded at once: her next yes records those words, no drops them, and the pending letter is gone.
       2. Otherwise only a yes or a clear letter is graded. A clear letter is read after L1 rules 3 and 4, so A um is the letter A and oh, um is the letter O. A wrong letter beside a hesitation is asked about, not graded. A reply with a hesitation is never a yes: 嗯，呃, 嗯，um, okay, um and 好，呃 ask the same question again. 啊, 额 or 哦 standing apart from the word before it by a pause, in a reply with nothing else but hesitations or 嗯, counts as a hesitation (嗯，啊 asks again); 对啊, 好啊, 是啊, 嗯啊 written together and B 啊 stay as they are. A bare 嗯 and yes-words with framing (好的，老师) stay a yes, and um, soup or um, u stay right at once.
       3. A refusal or navigation saves nothing. Help keeps its usual behaviour and closes the open letter question, spoken or through check_answer.
       4. Every other reply saves nothing. Hesitation alone, framing alone, the pending letters or Chinese that names nothing asks the same question again. A reply naming any other letter or word drops the pending letter and asks which is missing (or asks about the new letter), so a later yes has nothing old to save.
@@ -115,6 +116,7 @@ acs:
       - "test: backend/src/voice/tools/letter-mixed.test.ts :: asks which letter, never the old B"
       - "test: backend/src/routes/letter-confirm.test.ts :: F03 route: a question about the open letter"
       - "test: backend/src/voice/tools/letter-unclear.test.ts :: F03 listed"
+      - "test: backend/src/voice/tools/letter-split.test.ts :: F03 a right answer in two pieces"
   - id: L3
     text: "Outside missing-letter blanks the word you stays a word (How are ____?), and inside one a heard word that fits the printed pattern stays that word."
     kind: unit

@@ -1,7 +1,7 @@
 // F03: what her reply means while "Do you mean the letter X?" is open. Pure.
 // A right answer is recognised first. Otherwise only a clear yes or clear letters are graded. Anything else asks
 // again, and drops the pending letter when it names something else, so a later yes has nothing old to save.
-import { agreeing, assessReadingAnswer, blankSize, dehesitated, englishPart, extractMeaningWord, extractPronounceWord, fittingWord, isHelpQuestion, judgeReading, lastGate, letterBlank, namedLetters, paused, spokenWords, unframed, whichLetters, type KeyedReading } from '@tutor/shared';
+import { agreeing, askedRight, assessReadingAnswer, blankSize, dehesitated, englishPart, extractMeaningWord, extractPronounceWord, fittingWord, isHelpQuestion, judgeReading, lastGate, letterBlank, namedLetters, paused, spokenWords, TRAILING_NAV, unframed, whichLetters, type KeyedReading } from '@tutor/shared';
 import { needsHelp } from '../../brain/reading-intent';
 
 type LetterReply =
@@ -115,9 +115,17 @@ const reply = (q: KeyedReading, said: string, pending: string): LetterReply => {
 };
 
 // The last gate: letters that are neither right nor as many as the blank takes are never asked about or graded.
-export function letterReply(q: KeyedReading, said: string, pending: string): LetterReply {
-  const r = reply(q, said, pending);
+const gated = (q: KeyedReading, said: string, r: LetterReply): LetterReply => {
   if ((r.kind !== 'answer' && r.kind !== 'ask') || judgeReading(q, r.letter)?.right) return r;
-  const gated = lastGate(letterBlank(q), said, { kind: 'confirm', candidate: r.letter, reason: 'uncertain', letter: true });
-  return gated.kind === 'retry' ? { kind: 'reopen', speak: gated.prompt } : r;
+  const a = lastGate(letterBlank(q), said, { kind: 'confirm', candidate: r.letter, reason: 'uncertain', letter: true });
+  return a.kind === 'retry' ? { kind: 'reopen', speak: a.prompt } : r;
+};
+
+// The letter reading comes first. Where it would record nothing right, words main asks back and then accepts are
+// asked back the same way, so only what she said is ever recorded.
+export function letterReply(q: KeyedReading, said: string, pending: string): LetterReply {
+  const r = gated(q, said, reply(q, said, pending));
+  const letter = r.kind === 'confirm' ? pending : r.kind === 'answer' || r.kind === 'ask' ? r.letter : undefined;
+  const stands = r.kind === 'skip' || (letter !== undefined && judgeReading(q, letter)?.right);
+  return !stands && askedRight(q, said.replace(TRAILING_NAV, '')) ? { kind: 'pass' } : r; // as main, before "next"
 }

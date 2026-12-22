@@ -41,9 +41,13 @@ export const random = (seed: number) => {
 
 type Random = ReturnType<typeof random>;
 
+// Speech recognition may write the right word in two pieces, or with the letter after it.
+const splits = ({ word, key }: Blank) => of('word', [...[...word.slice(1)].map((_, i) => `${word.slice(0, i + 1)} ${word.slice(i + 1)}`),
+  `${word} ${key.toUpperCase()}`]);
+
 const token = (r: Random, blank: Blank): Token => {
   const pools = [lettersOf(blank.key), lettersOf(blank.key), lettersOf(blank.wrong), lettersOf('abopu'), AGREEING, FRAMING,
-    HESITATIONS, HESITATIONS, PARTICLES, CHINESE, ARTICLES, REFUSALS, NAVIGATION, of('word', [blank.word]), WRONG_WORDS];
+    HESITATIONS, HESITATIONS, PARTICLES, CHINESE, ARTICLES, REFUSALS, NAVIGATION, of('word', [blank.word]), splits(blank), WRONG_WORDS];
   return r.pick(r.pick(pools));
 };
 

@@ -513,7 +513,24 @@ export const rightReading = (q: KeyedReading, said: string) => Boolean(letterBla
 export const assessReadingAnswer = (q: KeyedReading, said: string): ReadingAnswerAssessment => {
   const letters = letterBlank(q);
   const plain = letters && assessed(q, said, null);
-  return plain && isRight(plain) ? plain : lastGate(letters, said, assessed(q, said, letters ?? null));
+  if (plain && isRight(plain)) return plain;
+  const read = lastGate(letters, said, assessed(q, said, letters ?? null));
+  // The letter reading comes first; only where it finds nothing right does main's question stand.
+  return letters && !holdsRight(q, read) ? askedRight(q, said) ?? read : read;
+};
+
+const holdsRight = (q: KeyedReading, a: ReadingAnswerAssessment) => isRight(a)
+  || (a.kind === 'confirm' && a.reason !== 'ambiguous' && Boolean(judgeReading(q, a.candidate)?.right));
+
+/** The question to ask back about words the key accepts but the reading would record as a mistake or drop ("ice
+ *  cream", "cat S", "a pple"): main's own question where it has one. Her hesitations are set aside. */
+export const askedRight = (q: KeyedReading, said: string): ReadingAnswerAssessment | undefined => {
+  const clean = cleanReply(q, said);
+  const a = assessed(q, clean, null);
+  if (a.kind === 'confirm' && holdsRight(q, a)) return a;
+  const words = clean.replace(/[.!?。！？\s]+$/, '');
+  return (a.kind === 'confirm' || a.kind === 'verdict') && judgeReading(q, words)?.right
+    ? { kind: 'confirm', candidate: words, reason: 'uncertain' } : undefined;
 };
 
 const assessed = (q: KeyedReading, said: string, letters: Letters): ReadingAnswerAssessment => {
