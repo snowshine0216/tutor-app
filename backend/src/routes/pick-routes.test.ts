@@ -18,7 +18,13 @@ const sum = { question: '8 + 5 =', student: '12', correct: '13' };
 const picks = (...notes: number[][]) => JSON.stringify({ items: notes.map((n, i) => ({ i, notes: n })) });
 const explain = (post: Awaited<ReturnType<typeof setup>>['post'], items: object[]) =>
   post('/api/explain', { subject: 'math', worksheetId: 'w', items });
-const records = (prompt: string) => Object.values<string[]>(JSON.parse(prompt.split('\n').at(-1)!).records).map((r) => r[1]);
+const data = (prompt: string) => JSON.parse(prompt.split('\n').at(-1)!) as { records: Record<string, string[]>; items: Array<{ i: number; records?: string[] }> };
+const records = (prompt: string) => Object.values(data(prompt).records).map((r) => r[1]);
+/** Which note titles the explanation prompt gives to which item (an item with none is not listed). */
+const titles = (prompt: string) => {
+  const { records: notes, items } = data(prompt);
+  return items.map((item) => [item.i, (item.records ?? []).map((key) => notes[key][1])]);
+};
 
 it('a word problem sharing no words with its method note gets the note the model picked', async () => {
   const { db, provider, app, post } = await setup([picks([1]), picks([]), '{"items":[]}']);
@@ -32,7 +38,7 @@ it('a word problem sharing no words with its method note gets the note the model
     expect(prompt).toContain('讲'.repeat(120)); // only the first 120 characters, never 易错点 or the rest
     expect(prompt).not.toMatch(/后面的内容|忘记剩下的|"student"|"correct"/);
   }
-  expect(records(provider.calls[2].prompt)).toEqual(['凑十法']);
+  expect(titles(provider.calls[2].prompt)).toEqual([[0, ['凑十法']]]); // on the first question, not the second
   expect(recentUsage(db, 5).map((r) => r.purpose).sort()).toEqual(['explain', 'note-pick', 'note-pick']);
   await done(app, db);
 });
@@ -60,9 +66,10 @@ it('picks once for voice homework explanations too', async () => {
   const db = openDb(':memory:');
   const provider = fakeProvider([picks([1]), '{"items":[]}']);
   saveKnowledge(db, { subject: 'math', topic: '凑十法', note: '先凑成十', state: 'learned' }, false, 1);
+  saveKnowledge(db, { subject: 'math', topic: '认识钟表', note: '分针指十二是几时', state: 'learned' }, false, 2);
   const deps = { db, config: testConfig({}), figures: { save: () => () => {} }, brainFor: () => ({ provider, effort: 'off' }) };
   await voiceTools(deps as never, DEFAULT_SETTINGS).explain!('math', [word], 'w');
   expect(provider.calls).toHaveLength(2);
-  expect(provider.calls[1].prompt).toContain('先凑成十');
+  expect(titles(provider.calls[1].prompt)).toEqual([[0, ['凑十法']]]); // the picked note alone
   db.close();
 });

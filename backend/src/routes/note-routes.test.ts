@@ -59,7 +59,6 @@ it('a photo question and a live page session get the same notes as 7fec21d', asy
   const [reading, asked] = provider.calls.map((c) => c.prompt);
   expect([made, taken, english].map((row) => reading.includes(row))).toEqual([true, true, true]);
   expect([made, taken, english].map((row) => asked.includes(row))).toEqual([true, true, false]);
-  expect(provider.calls).toHaveLength(2); // no call picks notes for a photo
   const { socket } = await listen(app, `/ws/voice?reading=${id}&q=1`);
   try {
     socket.send(JSON.stringify({ type: 'focus', n: 2 }));
@@ -67,6 +66,20 @@ it('a photo question and a live page session get the same notes as 7fec21d', asy
     for (const heard of [voice.opened[0].instructions, voice.updates.at(-1)!]) {
       expect([made, taken, english].map((row) => heard.includes(row))).toEqual([true, true, false]);
     }
+    expect(provider.calls).toHaveLength(2); // no call picks notes for a photo or for its live page
+  } finally { socket.terminate(); await done(app, db); }
+});
+
+it('gives a photo reading and its live chat twenty notes of the subject, no fewer and no more', async () => {
+  const { provider, app, db, post, voice } = await setup([JSON.stringify(page)]);
+  const numbered = Array.from({ length: 21 }, (_, n) => ({ ...make, topic: `方法${n}号` }));
+  for (const k of numbered) await post('/api/knowledge', k);
+  const { id } = (await post('/api/read', { image: 'photo' })).json();
+  const sent = (prompt: string) => numbered.filter((k) => prompt.includes(rowOf(k))).length;
+  const { socket } = await listen(app, `/ws/voice?reading=${id}&q=1`);
+  try {
+    await expect.poll(() => voice.opened.length).toBeGreaterThan(0);
+    expect([sent(provider.calls[0].prompt), sent(voice.opened[0].instructions), provider.calls.length]).toEqual([20, 20, 1]);
   } finally { socket.terminate(); await done(app, db); }
 });
 
