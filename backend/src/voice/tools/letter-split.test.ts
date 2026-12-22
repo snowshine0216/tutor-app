@@ -103,7 +103,46 @@ describe('F03 a right answer in two pieces', () => {
     }
   });
 
+  // main grades "pple" wrong at once here; the question mark is inside her reply.
+  it.each(['a pple? right', 'a pple? please', 'a pple? is that right'])('apple: "%s" is recorded as right, spoken and by check_answer', async (reply) => {
+    for (const [n, said, opener, tool] of ways(numberOf('apple'), reply, 2)) expect(await run(n, said, opener, tool)).toEqual([true]);
+  });
+
   it.each([[4, 'ice crime'], [6, 'rain bough'], [18, 'cat F']])('question %i, the wrong "%s" still asks which letter', (n, reply) => {
     expect(session(n).turn(reply)).toMatchObject({ speak: 'Which letter is missing? Just tell me the letter.' });
   });
+});
+
+const WHICH = 'Which letter is missing? Just tell me the letter.';
+
+// L1 rule 9: letters named one by one are never joined into a letter's name ("b e" is not B).
+describe('F03 letters said separately', () => {
+  it.each([['water', 'b e'], ['water', 'b, e'], ['water', 'B E'], ['water', 'P e a'], ['water', 'I think b e.'], ['water', 'P e a.'], ['water', 'b E，a.'], ['water', 'B, e E.'], ['drum', 'P e a?'],
+    ['drum', 'b e'], ['drum', 'P e a'], ['drum', 'y o u'], ['soup', 'y o u'], ['soup', 'Y, O, U'], ['soup', 'o h']])(
+    '%s: "%s" asks which letter, spoken and by check_answer, and a later yes saves nothing', async (word, reply) => {
+      for (const [n, said, opener, tool] of ways(numberOf(word), reply, 1)) {
+        const { kit, saved, turn } = session(n);
+        if (opener) turn(opener);
+        const out = tool ? await kit.run([{ callId: said, name: 'check_answer', args: { n: 1, answer: said } }]) : turn(said);
+        expect(JSON.stringify(out)).toContain(WHICH);
+        turn('yes');
+        expect(saved).toEqual([]);
+      }
+    });
+
+  it.each([['water', 'w a t e r'], ['water', 'wat er'], ['bedroom', 'b e d r o o m'], ['bedroom', 'b e d room'], ['soup', 's o u p']])(
+    '%s: "%s" is still the whole word', async (word, reply) => {
+      for (const [n, said, opener, tool] of ways(numberOf(word), reply, 1)) expect(await run(n, said, opener, tool)).toContain(true);
+    });
+
+  it.each([['apple', 'P P', 'pp'], ['soup', 'u u', 'u'], ['water', 'e e', 'e']])('%s: "%s" is still graded as her letters', (word, reply, saved) => {
+    const { turn } = session(numberOf(word));
+    turn(Array(word === 'apple' ? 2 : 1).fill('jay').join(' '));
+    expect(turn(reply)).toMatchObject({ speak: `Great job, "${saved}" is right! Shall we do the next one?` });
+  });
+
+  it.each([['apple', 'B B', 'letters "B, B"'], ['soup', 'a a', 'letter "A"'], ['water', 'j j', 'letter "J"']])(
+    '%s: "%s" is still asked about as said', (word, reply, asked) => {
+      expect(session(numberOf(word)).turn(reply)).toMatchObject({ speak: `Do you mean the ${asked}?` });
+    });
 });

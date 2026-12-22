@@ -52,11 +52,15 @@ export const extractWrongFillCandidate = (spec: Fill, said: string, letters: Mis
   const allowPair = spec.mode === 'missing-letters';
   const heard = letters ? paused(said) : said;
   const { core: rawCore, explicitFrame } = stripFraming(heard);
-  const cleaned = collapseSpacedLetters(rawCore, allowPair).replace(/^(?:a|an|the)\s+/i, '').trim();
+  const collapsed = collapseSpacedLetters(rawCore, allowPair);
+  // Letters said one by one are never a letter's name ("b e" is not B); the gate counts them.
+  const apart = Boolean(letters) && collapsed !== rawCore;
+  const unarticled = collapsed.replace(/^(?:a|an|the)\s+/i, '').trim();
+  const cleaned = apart ? unarticled.replace(/[.!?。！？\s]+$/, '') : unarticled;
   if (!cleaned || CJK.test(cleaned)) return framedEnglish(spec, letters, collapseSpacedLetters(heard, allowPair), explicitFrame);
   const low = norm(cleaned);
-  const name = letters ? Boolean(letterNamed(low)) : HOMOPHONES.has(low);
-  if (isFiller(spec, low) && !(letters && name)) return null; // "oh" names O
+  const name = letters ? !apart && Boolean(letterNamed(low)) : HOMOPHONES.has(low);
+  if (isFiller(spec, low) && !(apart || (letters && name))) return null; // "oh" names O
   if (!/[a-zA-Z]/.test(cleaned) || cleaned.split(/\s+/).length > 6) return null;
   return { candidate: cleaned, uncertain: unsure(spec, cleaned, name, explicitFrame) };
 };

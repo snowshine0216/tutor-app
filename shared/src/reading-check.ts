@@ -6,7 +6,7 @@ import { isHelpQuestion } from './help';
 import { auxiliaryReplies, passageGrounding, shortPredicate } from './reading-fill-evidence';
 import { afterLead, heardLetter, lastGate, letterBlank, mixedReading, uncertainFill, unhesitated } from './letter-mixed';
 import { TRAILING_NAV } from './letter-name';
-import type { MissingLetters } from './letter-clean';
+import { unframed, type MissingLetters } from './letter-clean';
 import { collapseSpacedLetters, extractWrongFillCandidate, stripFraming } from './reading-fill-wrong';
 import { answerKeyMatch, norm, normCmp, rightAnswer } from './verify';
 import type { Check, Subject } from './types';
@@ -528,8 +528,10 @@ export const askedRight = (q: KeyedReading, said: string): ReadingAnswerAssessme
   const clean = cleanReply(q, said);
   const a = assessed(q, clean, null);
   if (a.kind === 'confirm' && holdsRight(q, a)) return a;
-  const words = clean.replace(/[.!?。！？\s]+$/, '');
-  return (a.kind === 'confirm' || a.kind === 'verdict') && judgeReading(q, words)?.right
+  // A question mark inside her reply ("a pple? right") is tried too: the marks and the framing then come off.
+  const forms = [clean, unframed(clean.replace(/[.!?。！？]+/g, ' ').trim(), letterBlank(q))];
+  const words = forms.map((f) => f.replace(/[.!?。！？\s]+$/, '')).find((f) => judgeReading(q, f)?.right);
+  return (a.kind === 'confirm' || a.kind === 'verdict') && words
     ? { kind: 'confirm', candidate: words, reason: 'uncertain' } : undefined;
 };
 
