@@ -49,6 +49,7 @@ acs:
       - "test: web/src/reading/receipts.test.ts :: reading.receipt.source: a remounted view of the per-question history keeps manual and ignores a late help"
       - "test: backend/src/routes/learning.test.ts :: reading.receipt.source: a review that records nothing is an explicit retryable failure, never saved: true"
       - "test: backend/src/memory/reading-model.test.ts :: reading.receipt.source: two questions across a new session never double-save, overwrite manual or write vocabulary"
+      - "test: backend/src/memory/reading-manual.test.ts :: T107 review N1: a wrong first answer after a manual review keeps review in storage and receipt and records the answer once"
   - id: FLAG
     text: "While FIGURES_ENABLED is off (the default; only an explicit 1 or true turns it on), the original-figure feature is inert: the settings response reports it off, prompts carry no figure text, parsers ignore figure fields, the figure routes return 404, history rows have no figure field, no visual, missing or pending marker or occurrence row is written, the cleanup sweep does not run, the voice payload has no figure text, and the Check page shows no crop preview, 调整配图, 补充配图, 配图缺失 or staging request. The attempt POST still rejects an unknown diagram payload."
     kind: unit

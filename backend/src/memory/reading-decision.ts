@@ -31,7 +31,7 @@ export const decideReadingAttempt = (
     }
     if (observation.kind === 'answer' && !session.student) {
       return { kind: 'fill', attempt: { ...session, student: observation.answer, right: observation.right && session.err !== 'review',
-        err: observation.right ? (session.err === 'review' ? 'review' : 'help') : 'wrong' }, notify: true };
+        err: session.err === 'review' ? 'review' : observation.right ? 'help' : 'wrong' }, notify: true };
     }
     return { kind: 'ignore' };
   }

@@ -25,7 +25,7 @@ const product = <T,>(items: readonly T[], size: number): T[][] =>
   size === 0 ? [[]] : product(items, size - 1).flatMap(rest => items.map(item => [...rest, item]));
 
 type Row = { student: string; right: boolean; err: string; failCount: number };
-type Move = (typeof moves)[number];
+type Move = (typeof moves)[number] | { readonly kind: 'answer'; readonly right: boolean; readonly answer: string };
 type Sess = { solved?: string; row?: Row };
 type World = { rows: Row[]; receipts: (string | null)[] };
 
@@ -38,11 +38,13 @@ const fresh = (obs: Move, solved?: string): Row =>
   obs.kind === 'review' ? { student: solved ?? '', right: false, err: 'review', failCount: 1 }
     : obs.kind === 'help' ? { student: solved ?? '', right: !!solved, err: solved ? 'help' : 'blank', failCount: 1 }
       : { student: 'ball', right: false, err: 'wrong', failCount: 1 };
+// The stored err a first answer leaves on a row that had none, by whether the row is a manual review (rule table, T105/R184/R189).
+const FIRST_ANSWER_ERR = { manual: { right: 'review', wrong: 'review' }, auto: { right: 'help', wrong: 'wrong' } } as const;
 const inSession = (row: Row, obs: Move): Row | null => {
   if (obs.kind === 'review') return { ...row, right: false, err: row.right || !row.student ? 'review' : row.err };
-  if (obs.kind === 'answer' && !row.student)
-    return { ...row, student: obs.answer, right: obs.right && row.err !== 'review', err: obs.right ? (row.err === 'review' ? 'review' : 'help') : 'wrong' };
-  return null;
+  if (obs.kind !== 'answer' || row.student) return null;
+  const err = FIRST_ANSWER_ERR[row.err === 'review' ? 'manual' : 'auto'][obs.right ? 'right' : 'wrong'];
+  return { ...row, student: obs.answer, right: obs.right && row.err !== 'review', err };
 };
 const refreshed = (prior: Row, obs: Move, solved = ''): Row => ({ ...prior, failCount: prior.failCount + 1,
   student: prior.student || (obs.kind === 'answer' ? obs.answer : solved),
@@ -73,25 +75,39 @@ const step = (w: World, s: Sess, ev: Move): { w: World; s: Sess } => {
 const play = (db: ReturnType<typeof openDb>, trace: readonly (typeof moves)[number][]) => {
   const sessions = [0, 1].map(i => ({ lesson: { ...two, id: `L${i}` }, turns: [], solved: new Map<number, string>(), recorded: new Map<number, string>() }));
   let model = { w: { rows: [], receipts: [] } as World, s: {} as Sess };
+  let model2 = { w: { rows: [], receipts: [] } as World, s: {} as Sess };
   const receipts = trace.map((event, i) => {
     const page = sessions[i < 2 ? 0 : 1]; // a second recognition of the same worksheet has its own lesson id
-    if (i === 2) model = { ...model, s: {} };
+    if (i === 2) { model = { ...model, s: {} }; model2 = { ...model2, s: {} }; }
     model = step(model.w, model.s, event);
     if (event.kind === 'lost') return null;
-    recordTurn(db, page, 2, i % 2 ? { kind: 'help' } : { kind: 'answer', right: true, answer: 'ball' });
+    const second = i % 2 ? { kind: 'help' as const } : { kind: 'answer' as const, right: true, answer: 'ball' };
+    model2 = step(model2.w, model2.s, second);
+    recordTurn(db, page, 2, second);
     return recordTurn(db, page, 1, event);
   });
-  return { model, receipts };
+  return { model, model2, receipts };
+};
+
+const rowsOf = (db: ReturnType<typeof openDb>, question: string): Row[] => listAttempts(db).filter(a => a.question === question)
+  .map(a => ({ student: a.student, right: a.right, err: a.err, failCount: a.failCount ?? 1 }));
+
+// A manual review opens the first session (event 0): the next event of that session, right or wrong, leaves a review receipt
+// (a first answer on it, or a repeated review) and the stored row is still err review.
+const manualPersists = (trace: readonly Move[], receipts: ({ status: string } | null)[], rows: Row[]): boolean => {
+  if (trace[0].kind !== 'review') return true;
+  const later = receipts[1] ? [receipts[1].status] : [];
+  return later.every(s => s === 'review') && rows.some(r => r.err === 'review');
 };
 
 const checkTrace = (db: ReturnType<typeof openDb>, trace: readonly (typeof moves)[number][]) => {
-  const { model, receipts } = play(db, trace);
+  const { model, model2, receipts } = play(db, trace);
   const label = JSON.stringify(trace.map(e => e.kind));
-  const rows = listAttempts(db).filter(a => a.question === 'Which is a fruit?')
-    .map(a => ({ student: a.student, right: a.right, err: a.err, failCount: a.failCount ?? 1 }));
-  expect(bySig(rows), label).toEqual(bySig(model.w.rows));
-  expect(receipts.flatMap(r => (r ? [r.status] : [])), label).toEqual(model.w.receipts);
-  expect(listAttempts(db).filter(a => a.question === 'Which is a toy?').length, label).toBeLessThanOrEqual(2);
+  const statuses = receipts.flatMap(r => (r ? [r.status] : []));
+  expect(bySig(rowsOf(db, 'Which is a fruit?')), label).toEqual(bySig(model.w.rows));
+  expect(statuses, label).toEqual(model.w.receipts);
+  expect(manualPersists(trace, receipts, rowsOf(db, 'Which is a fruit?')), label).toBe(true);
+  expect(bySig(rowsOf(db, 'Which is a toy?')), label).toEqual(bySig(model2.w.rows));
   expect(db.prepare('SELECT count(*) AS n FROM knowledge').get(), label).toMatchObject({ n: 0 });
 };
 
@@ -103,7 +119,7 @@ it('reading.receipt.source: two questions across a new session never double-save
       checkTrace(db, trace);
     }
   } finally { db.close(); }
-});
+}, 30_000);
 
 it('G4 models first-answer and review history across every three-event sequence', () => {
   const db = openDb(':memory:');
