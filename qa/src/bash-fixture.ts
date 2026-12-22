@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, onTestFinished } from 'vitest';
+import { classifyCommand } from './commands';
 
 const build = () => {
   const base = realpathSync.native(mkdtempSync(join(tmpdir(), 'bash-')));
@@ -35,13 +36,21 @@ export const crowdedCheckout = () => {
   return () => (tree ??= filled());
 };
 
-// The PreToolUse hook is cut off after 15 s, so a decision must come well before. Not judged in a Stryker worker: the
-// refusal is counted in units and holds at any speed, instrumented code is several times slower, and the normal test
-// step still enforces the bound.
+// Time limits count this thread's CPU time: on a loaded machine a test waits without the guard doing more work.
+export const cpuMs = () => {
+  const { user, system } = process.threadCpuUsage();
+  return (user + system) / 1000;
+};
+// The PreToolUse hook is cut off after 15 s, so a decision must come well before.
 const QUICK = 10_000;
-export const expectQuick = (from: number, label: string) => {
-  if (process.env.STRYKER_MUTATOR_WORKER !== undefined) return;
-  expect.soft(performance.now() - from, `${label}: milliseconds`).toBeLessThan(QUICK);
+export const expectQuick = (from: number, label: string) =>
+  expect.soft(cpuMs() - from, `${label}: CPU milliseconds`).toBeLessThan(QUICK);
+
+export const denies = (cwd: string, ...cmds: string[]) => {
+  for (const cmd of cmds) expect.soft(classifyCommand(cmd, cwd).rule, cmd).toBe('G1');
+};
+export const allows = (cwd: string, ...cmds: string[]) => {
+  for (const cmd of cmds) expect.soft(classifyCommand(cmd, cwd).decision, cmd).toBe('allow');
 };
 
 // For folders inside a checkout() tree only: the live folder is never named or touched.

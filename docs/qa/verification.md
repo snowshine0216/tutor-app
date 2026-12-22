@@ -649,7 +649,7 @@ that no test pins; the others cannot change a decision or only change what a com
 | bash-vars.ts (21) | `\s\S` variants in the quote scanners, equal for every character the tests and real commands put after a backslash. The early stop in `choose` only saves work: the size test after it decides. `typeof p` variants: a text part has no name to look up. |
 | bash-env.ts (27 + 3) | The word regex variants and `''` / `[]` fillers. Trimming regexes for `{ }` and leading `(`: the word reader ignores what they would leave. `over` implies no texts, so `every` runs on an empty list. `every` / `some` agree because all texts share one template. **gap**: a `}` glued to the last word, and `then` followed by no space at the end of a command. |
 | bash-targets.ts (9 + 1) | With no `--`, `end <= 0` differs only when the command starts with it, where both readings give the same operands. Flags left by `-t` filtering are dropped later as flags. The `find` defaults all end at `.`. |
-| bash-walk.ts (10 + 1) | `[]` fillers, and a one-view list that is its own filtered copy. Pipelines keep no assignments, so which earlier segment seeds the next cannot matter. **gap**: the 16-folder bound and the nesting depth of 4; both mutants only read more, which can only refuse more. |
+| bash-walk.ts (10 + 1) | `[]` fillers, and a one-view list that is its own filtered copy. Pipelines keep no assignments, so which earlier segment seeds the next cannot matter. **gap**: the 16-folder bound; its mutant only reads more, which can only refuse more. The nesting depth of 4 is pinned by R232.5. |
 | bash-ancestors.ts (17) | A target as deep as the protected folder is the folder itself, already refused by the data rule. A `$` component never matches a real name, so skipping unknown words mostly saves reads. `'/'` as the base of an absolute path is ignored. **gap**: the filesystem-root end of `parents`, and an unreadable or missing path. |
 | bash-paths.ts (5) | The 128 brace bound at its exact edge and unused `''` defaults, as before this slice. |
 
@@ -672,18 +672,18 @@ A PreToolUse guard hook that times out, fails to start or exits with a code othe
 `bash-memo.ts` and `shell-quotes.ts` joined the list with the per-call budget and the linear readers. Scoped runs
 (`--concurrency 4`, stopped at the time limit): `bash-data.ts` 89.9 %, `bash-env.ts` 84.6 %, `bash-memo.ts` 87.1 %,
 `bash-paths.ts` 94.2 %, `bash-targets.ts` 100 %, `bash-walk.ts` 83.0 %, the changed lines of `commands.ts` 100 % and of
-`shell.ts` 85.4 %; then `shell-quotes.ts` 88.9 % and the judge charge in `bash-ancestors.ts` 100 %. `shell-linear.test.ts`
-and one `bash-reach.test.ts` case were added after the figures for `bash-data.ts`, `shell.ts` and the parent-folder loop,
+`shell.ts` 85.4 %; then `shell-quotes.ts` 88.9 % and the judge charge in `bash-ancestors.ts` 100 %. `shell-linear.growth.test.ts`
+and one `bash-reach` case were added after the figures for `bash-data.ts`, `shell.ts` and the parent-folder loop,
 and were not remeasured. Survivors the rows above do not cover:
 
 | Survivors | Reason |
 |---|---|
 | shell-quotes.ts (9) | Equivalent: the extra turn reads past the text, retrying a failed double quote finds nothing, no run ends at 0, and the character before `from` is a quote or nothing. |
-| bash-walk.ts (21 + 1 uncovered), bash-paths.ts (star count, choices and loop bounds, `''` defaults) | Sizes of single charges, array fillers and bounds. Several charges feed one total, so changing one moves no tested command across the budget. **gap**: sizes are tuned by measurement, not pinned; the depth and working-directory bounds are not pinned at their edges. |
+| bash-walk.ts (21 + 1 uncovered), bash-paths.ts (star count, choices and loop bounds, `''` defaults) | Sizes of single charges, array fillers and bounds. Several charges feed one total, so changing one moves no tested command across the budget. **gap**: sizes are tuned by measurement, not pinned; the working-directory bound is not pinned at its edge (the depth bound is, by R232.5). |
 | bash-memo.ts (4) | `<= 0` for `< 0` differs only for a command that spends exactly the budget; the error text never leaves the call. |
 | bash-env.ts (4) | Bounds of the closing-bracket trim, and one or several leading brackets before an assignment. **gap**: `(( X=…` with several. |
 | bash-data.ts, `removesListed` and `pipedFromParent` (3) | `every` for `some` over a segment's views, `<=` for `<`, and `find` as a listing source. **gap**. |
-| shell.ts, bash-data.ts `opensForWriting`, measured before `shell-linear.test.ts` | That test compares each linear reader with the pattern it replaced on every short text. |
+| shell.ts, bash-data.ts `opensForWriting`, measured before `shell-linear.growth.test.ts` | That test compares each linear reader with the pattern it replaced on every short text. |
 
 **Work budget (R232.4).** 300,000 units per `classifyCommand` call. At load 2 to 5 the slowest refusal measured took
 0.74 s, very deep paths included, and no input of 25,000 to 200,000 characters took longer. Of 23,452 real commands the
@@ -697,6 +697,33 @@ trailing brackets and `}`, `timeout` after many `(`, quoted text after many esca
 unclosed `open(`, heredoc marks and long pipelines. A path named only as the source of `cp` or `rsync` was not charged
 (60 s at 100,000 components), and `parents` in `bash-ancestors.ts` recursed until the stack overflowed at about 8,000;
 the hook blocks a call it cannot judge, so only the first could let one through.
+
+Known gaps, unchanged from `main`: a backslash-newline inside a double-quoted path, and an assignment with an escaped space
+before `timeout`.
+
+### What the qa mutation step leaves out
+
+Stryker runs `qa/vitest.mutation.config.ts`, which leaves out `*.growth.test.ts`: the work-budget, long-command and
+many-folder tests of the Bash guard. They took most of the run (about 50 minutes, 1105 of 4237 mutants "killed" by a
+timeout). `npm test` still runs every one, and `mutation-config.test.ts` checks both lists. Never add `.growth` to a test
+only to get it out of the mutation step. `timeoutMS` is 30000 because static mutants run whole test files and, with many
+workers, passed the default without looping.
+
+So the mutation step does not catch a mutant that only makes the guard slower or changes the size of a charge. The normal
+tests still enforce the bounds. Survivors seen for the first time, not covered by the rows above:
+
+| Survivors | Reason |
+|---|---|
+| bash-paths.ts `chargePath` and its calls, bash-ancestors.ts and bash-walk.ts `spend` amounts | Charge amounts. |
+| bash-ancestors.ts `!named`, `<= MAX_MATCHES` | Seen only with more than 4,096 matches, which the growth tests make. |
+| bash-vars.ts early stop in `choose`, bash-walk.ts `new Set` of folders, bash-ancestors.ts `isFile` filter and cache key, bash-memo.ts `once` conditions | Only less or repeated work. |
+| bash-data.ts `=` and `'.'` literals, `gitMove` and `outputTargets` conditions | The same decision, or one more refusal. |
+| bash-paths.ts `/\*/g`, `''` and `cwd` fillers | Counts more stars, which only refuses more, or the same path. |
+| commands.ts `gh`, `ALLOW_SPEND` and `core.hookspath` conditions and anchors, array fillers | The same decision, or one more question or refusal. `\S*=` differs only for a spaced `=`, which the shell does not read as an assignment. |
+| bash-env.ts `opened` | A segment starts at its first bracket, so the anchor changes nothing; `((` is the gap above. |
+| bash-env.ts `split(/\s/)`, `keyword !== 'in'` | Only empty loop items differ, or a `for` the shell would reject. |
+| shell-quotes.ts loop and redirect bounds, final `?? 0` | Equivalent: one more step reads past the text or a character that is no space, `|` or `>`. |
+| paths.ts `step` with `.` and `..` | `join` gives the same path. |
 
 ## T109 — code guards replace the ledger
 

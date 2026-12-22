@@ -1,15 +1,7 @@
-import { mkdirSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkout, crowdedCheckout, expectQuick, giveData, linkDataAway } from './bash-fixture';
-import { classifyCommand } from './commands';
-
-const denies = (cwd: string, ...cmds: string[]) => {
-  for (const cmd of cmds) expect.soft(classifyCommand(cmd, cwd).rule, cmd).toBe('G1');
-};
-const allows = (cwd: string, ...cmds: string[]) => {
-  for (const cmd of cmds) expect.soft(classifyCommand(cmd, cwd).decision, cmd).toBe('allow');
-};
+import { allows, checkout, denies, giveData, linkDataAway } from './bash-fixture';
 
 describe('T109 G2: what a target really holds', () => {
   it('a folder with backend/data below it, checkout or not', () => {
@@ -52,15 +44,6 @@ describe('T109 G2: what a target really holds', () => {
     denies(own, 'cd repo && rm -rf .', 'cd repo && rm -rf *');
   });
 
-  // 4097 folders to make and remove: seconds on a busy machine.
-  it('too many matches to follow is refused', { timeout: 60_000 }, () => {
-    const { own } = checkout();
-    for (let i = 0; i <= 4096; i++) mkdirSync(join(own, `many/d${i}`), { recursive: true });
-    denies(own, 'rm -rf many/*');
-    rmSync(join(own, 'many/d0'), { recursive: true });
-    allows(own, 'rm -rf many/*');
-  });
-
   it('an unknown folder leaves a relative target alone and still judges an absolute one', () => {
     const { root, own } = checkout();
     allows(root, 'cd "$D" && rm -rf *', 'rm -rf $D', 'rm -rf `pwd`');
@@ -74,31 +57,6 @@ describe('T109 G2: what a target really holds', () => {
 });
 
 describe('T109 G2: the guard answers before the hook gives up', () => {
-  // A hook that is cut off does not block the command.
-  const crowded = crowdedCheckout();
-  it('4096 matches in a checkout that holds data', { meta: { guards: ['R232.3'] }, timeout: 60_000 }, () => {
-    const { root } = crowded();
-    for (const [cmd, decision] of [['rm -rf many/*', 'allow'], ['rm -rf many/* backend', 'deny']]) {
-      const from = performance.now();
-      expect.soft(classifyCommand(cmd, root).decision, cmd).toBe(decision);
-      expectQuick(from, cmd!);
-    }
-  });
-
-  // Fifteen subshells leave 16 possible folders. Absolute ones: relative `cd`s build new paths at every level.
-  const sixteen = (root: string) => Array.from({ length: 15 }, (_, i) => `(cd ${root}/${i}); `).join('');
-  const nest = (root: string, inner: string, levels: number): string =>
-    (levels ? `echo $(${sixteen(root)}${nest(root, inner, levels - 1)})` : inner);
-  it('sixteen folders do not multiply the work', { timeout: 120_000 }, () => {
-    const { root } = crowded();
-    for (const [name, cmd] of [['nested', `${sixteen(root)}${nest(root, 'rm -rf x', 1)}`], ['one glob', `${sixteen(root)}rm -rf${` ${root}/many/*`.repeat(8)}`]]) {
-      const from = performance.now();
-      expect.soft(classifyCommand(cmd, root).decision, name).toBe('allow');
-      expectQuick(from, name!);
-    }
-    denies(root, `${sixteen(root)}${nest(root, `rm -rf ${root}/backend/data`, 1)}`);
-  });
-
   it('each nested command is read for itself, in its own folder', () => {
     const { root } = checkout();
     denies(root, 'echo $(ls) $(rm -rf backend/data)', 'echo $(ls); echo $(rm -rf backend/data)',

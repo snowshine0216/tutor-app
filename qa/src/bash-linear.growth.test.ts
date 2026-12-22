@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { checkout } from './bash-fixture';
+import { checkout, cpuMs } from './bash-fixture';
 import { classifyCommand } from './commands';
 import { pipedDestroys } from './bash-data';
 import { targetsOf } from './bash-targets';
 import { extractHeredocs, nestedCommands, parseSegment } from './shell';
 
 // Reading a command must take time in proportion to its length: what the budget does not count, nothing else bounds.
-// Each of these took seconds; in proportion they take milliseconds. Not judged in a Stryker worker (see expectQuick).
+// Each of these took seconds; in proportion they take milliseconds.
 const inTime = <T>(run: () => T): T => {
-  const from = performance.now();
+  const from = cpuMs();
   const result = run();
-  if (process.env.STRYKER_MUTATOR_WORKER === undefined) expect.soft(performance.now() - from, 'milliseconds').toBeLessThan(2000);
+  expect.soft(cpuMs() - from, 'CPU milliseconds').toBeLessThan(2000);
   return result;
 };
 const run = (unit: string, length = 80_000) => unit.repeat(Math.ceil(length / unit.length));

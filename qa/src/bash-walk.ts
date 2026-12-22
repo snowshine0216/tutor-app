@@ -83,7 +83,7 @@ const runPipeline = <T>(ctx: Context<T>) => ({ state, out }: Step<T>, pipeline: 
 };
 
 const readCommand = <T>(cmd: string, cwd: Cwd, judge: Judge<T>, depth: number, vars: Vars): T[] => {
-  // Reading takes time in proportion to the length (bash-linear.test.ts), and this is its measured rate.
+  // Reading takes time in proportion to the length (bash-linear.growth.test.ts), and this is its measured rate.
   spend(Math.ceil(cmd.length / 5));
   const { text, bodies } = extractHeredocs(cmd);
   const start: Step<T> = { state: { vars, cwds: [cwd], saved: [] }, out: [] };
@@ -91,7 +91,11 @@ const readCommand = <T>(cmd: string, cwd: Cwd, judge: Judge<T>, depth: number, v
 };
 // Nested commands are read from up to 16 folders at every level: read each case once and keep each finding once.
 export const walk = <T>(cmd: string, cwd: Cwd, judge: Judge<T>, depth: number, vars: Vars): T[] => {
-  if (depth > 4) return [];
+  // Past this depth nothing is read, so a command there is refused like a spent budget. An empty `$( )` holds none.
+  if (depth > 4) {
+    if (cmd.trim()) spend(Infinity);
+    return [];
+  }
   const key = `walk ${JSON.stringify([cmd, cwd, depth, vars])}`;
   spend(10 + Math.ceil(key.length / 100));
   return once(key, () => [...new Set(readCommand(cmd, cwd, judge, depth, vars))]);

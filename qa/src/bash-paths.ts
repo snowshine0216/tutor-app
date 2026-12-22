@@ -38,7 +38,7 @@ export const matches = (part: string, name: string) => {
 export const chargePath = (path: string, base = '') => {
   const length = path.length + base.length;
   const components = path.split('/').length + base.split('/').length;
-  // A path of hundreds of components takes longer for each unit (bash-linear.test.ts), so it pays twice the rate.
+  // A path of hundreds of components takes longer for each unit (bash-linear.growth.test.ts), so it pays twice the rate.
   spend(1 + Math.ceil(length / 20 + (components * length) / (components > 500 ? 500 : 1000)));
 };
 

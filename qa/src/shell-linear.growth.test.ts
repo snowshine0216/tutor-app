@@ -2,16 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { writesCode } from './bash-data';
 import { extractHeredocs, parseSegment, shortFlag, tokenize, withoutGroupEnd } from './shell';
 import { blankQuoted } from './shell-quotes';
+import { all, differ, oldBlank } from './shell-linear-fixture';
 
 // Each reader here replaced a pattern that was quadratic in the length of a command. On every short text it must give
 // what that pattern gave, so no decision changes.
-const texts = (parts: readonly string[], length: number): string[] =>
-  (length ? texts(parts, length - 1).flatMap(t => ['', ...parts].map(p => t + p)) : ['']);
-const all = (parts: readonly string[], length: number) => [...new Set(texts(parts, length))];
-const differ = <T>(inputs: readonly string[], old: (t: string) => T, now: (t: string) => T) =>
-  inputs.filter(t => JSON.stringify(old(t)) !== JSON.stringify(now(t))).slice(0, 5);
-
-const oldBlank = (raw: string) => raw.replace(/(>\|?\s*)?('[^']*'|"(?:[^"\\$`]|\\.)*")/g, (m, redirect?: string) => (redirect ? m : '""'));
 const oldWrites = /\b(shutil\.rmtree|rmtree|os\.remove|os\.unlink|write_text|write_bytes)\b|\b(rm|rmdir|unlink|writeFile|appendFile|rename|copyFile|cp|truncate)(Sync)?\(|\bopen\([^)]*,\s*['"][wa+]/;
 const oldStrip = (seg: string) => {
   const lead = seg.replace(/^[({\s]+/, '');
