@@ -15,8 +15,9 @@ const cases = [
   ['web/src/reading/auto-conversation', 'listen-gate', 'gate.generation() !== generation', 'false'], // T107 review N5: skip the generation check
   ['web/src/reading/auto-conversation', 'listen-gate-model', 'gate.generation() !== generation', 'false'],
   ['web/src/reading/listen-gate', 'listen-gate', 'state.generation += 1', 'state.generation += 0'], // cancel no longer voids a running playback
-  ['web/src/reading/listen-gate', 'listen-gate-hook', 'useEffect(() => { g.set(settled); }, [g, settled]);', 'g.set(settled);'], // release during render
-  ['web/src/reading/listen-gate', 'listen-gate-hook', 'useEffect(() => { gate.drop(); }, [gate, on.question, on.phase]);', ''],
+  ['web/src/reading/listen-gate', 'listen-gate-hook', ' || prev.said !== next.said', ''], // M5: a child turn no longer cancels
+  ['web/src/reading/listen-gate', 'gate-step', "...(cancel ? ['cancel' as const] : []),", ''], // M5: invalidation skipped before release
+  ['web/src/reading/listen-gate', 'gate-step', "...(drop ? ['drop' as const] : []),", ''],
   ['web/src/reading/auto-conversation', 'nav-intent', 'claimed ?? (interrupted ? undefined : ordinary)', 'interrupted ? undefined : ordinary'],
   ['web/src/reading/auto-conversation', 'navigation-model', 'claimed ?? (interrupted ? undefined : ordinary)', 'interrupted ? undefined : ordinary'],
   ['web/src/reading/auto-conversation', 'nav-intent', 'i.lesson === at.lesson', 'true'],
