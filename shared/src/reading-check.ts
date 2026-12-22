@@ -522,18 +522,22 @@ export const assessReadingAnswer = (q: KeyedReading, said: string): ReadingAnswe
 const holdsRight = (q: KeyedReading, a: ReadingAnswerAssessment) => isRight(a)
   || (a.kind === 'confirm' && a.reason !== 'ambiguous' && Boolean(judgeReading(q, a.candidate)?.right));
 
-/** The question to ask back about words the key accepts but the reading would record as a mistake or drop ("ice
- *  cream", "cat S", "a pple"): main's own question where it has one. Her hesitations are set aside. */
-export const askedRight = (q: KeyedReading, said: string): ReadingAnswerAssessment | undefined => {
-  const clean = cleanReply(q, said);
-  const a = assessed(q, clean, null);
+// Her words as main asks them back, when what it asks is right.
+const askedAs = (q: KeyedReading, said: string): ReadingAnswerAssessment | undefined => {
+  const a = assessed(q, said, null);
   if (a.kind === 'confirm' && holdsRight(q, a)) return a;
   // A question mark inside her reply ("a pple? right") is tried too: the marks and the framing then come off.
-  const forms = [clean, unframed(clean.replace(/[.!?。！？]+/g, ' ').trim(), letterBlank(q))];
+  const forms = [said, unframed(said.replace(/[.!?。！？]+/g, ' ').trim(), letterBlank(q))];
   const words = forms.map((f) => f.replace(/[.!?。！？\s]+$/, '')).find((f) => judgeReading(q, f)?.right);
   return (a.kind === 'confirm' || a.kind === 'verdict') && words
     ? { kind: 'confirm', candidate: words, reason: 'uncertain' } : undefined;
 };
+
+/** The question to ask back about words the key accepts but the reading would record as a mistake or drop ("ice
+ *  cream", "cat S", "a pple"): main's own question where it has one. Her hesitations are set aside first; the words
+ *  as heard are tried next, since taking one out may leave words main cannot read. */
+export const askedRight = (q: KeyedReading, said: string): ReadingAnswerAssessment | undefined =>
+  askedAs(q, cleanReply(q, said)) ?? askedAs(q, said);
 
 const assessed = (q: KeyedReading, said: string, letters: Letters): ReadingAnswerAssessment => {
   const trimmed = answerAfterPrompt(q, said, letters);

@@ -67,3 +67,13 @@ describe('F03 a repeat request closes the letter question', () => {
     }
   });
 });
+
+// Main asks back the word as heard. Taking the hesitation out first may leave words it cannot read.
+describe('F03 a right answer main asks back from the words as heard', () => {
+  it.each([['you', 'next 呃 you?', 1], ['you', 'ah 老师 next，you。oh！', 1], ['you', 'ah，you? hmm。呃? sure, hmm?', 1],
+    ['bee', '呃, bee, sure。', 1]])('%s: "%s" is recorded as right and never as a mistake', async (word, reply, at) => {
+    for (const opener of ['', 'jay']) for (const tool of [false, true]) {
+      expect(await run(sheet(word, at), reply, opener, tool), `${opener}|${tool}`).toEqual([true]);
+    }
+  });
+});
