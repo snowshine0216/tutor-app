@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Journey } from './journeys';
+import { retrievalComplete, retrievalInputs } from './retrieval-proof';
 
 type Recipe = { id: string; cases: string[]; steps: string[]; caseSteps: Record<string, string[]> };
 const sameSet = (a: string[], b: string[]) =>
@@ -37,8 +38,13 @@ export const replayInputs = {
   practice: OFFLINE.practice[3],
   worksheets: 'qa/evals/worksheet/replies.json',
 };
-/** The recorded replies compared run by run; reading is scripted, and retrieval checks its own committed recording. */
-export const replayInput = (suite: Suite): string | undefined => (replayInputs as Partial<Record<Suite, string>>)[suite];
+/** The committed files a suite's report is checked against: its recorded replies, for retrieval also the cases. Reading is scripted. */
+export const expectedOf = (suite: Suite, read: (path: string) => string | undefined): unknown => {
+  const json = (path: string): unknown => JSON.parse(read(path) ?? 'null');
+  if (suite === 'retrieval') return { cases: json(retrievalInputs.cases), replies: json(retrievalInputs.replies) };
+  const input = (replayInputs as Partial<Record<Suite, string>>)[suite];
+  return input ? json(input) : undefined;
+};
 const text = z.string().min(1);
 const record = z.object({
   id: text.optional(), case: text.optional(), repeat: z.number().int().optional(),
@@ -73,9 +79,14 @@ const script = z.object({
 export const evalGaps = (suite: Suite, sha: string, value: unknown, expected?: unknown) => {
   const header = z.object({
     suite: z.literal(suite), sha: z.literal(sha), spentCny: z.literal(0), dirty: z.literal(false),
-    ...(suite === 'reading' ? script.shape : suite === 'retrieval' ? scriptedPass.shape : { mode: z.literal('replay'), runs: z.unknown() }),
+    ...(suite === 'reading' ? script.shape : suite === 'retrieval' ? { ...scriptedPass.shape, results: z.unknown() } : { mode: z.literal('replay'), runs: z.unknown() }),
     ...(['grading', 'practice'].includes(suite) ? { set: z.literal('synthetic') } : {}),
   }).safeParse(value);
-  const valid = header.success && (suite === 'reading' || suite === 'retrieval' || replayComplete(suite, expected, 'runs' in header.data ? header.data.runs : undefined));
+  const complete = () => {
+    if (suite === 'reading') return true;
+    const data = header.data as { runs?: unknown; results?: unknown };
+    return suite === 'retrieval' ? retrievalComplete(expected, data.results) : replayComplete(suite, expected, data.runs);
+  };
+  const valid = header.success && complete();
   return valid ? [] : [suite + ': missing, stale, failed or incomplete offline evaluation'];
 };

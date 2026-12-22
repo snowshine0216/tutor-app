@@ -35,7 +35,7 @@ const resultOf = (from: Loaded, repeat: number, done: readonly Done[], fx: numbe
   const unrecorded = done.filter((d) => d.unrecorded).map((d) => d.question.asked.id);
   const missing = unrecorded.length ? [`${unrecorded.length} cases not recorded: record the picks again`] : [];
   return {
-    set: from.name, repeat, score, gaps: [...barGaps(score), ...missing], unrecorded,
+    set: from.name, repeat, score, rows: done.map((d) => ({ case: d.question.asked.id, got: d.got })), gaps: [...barGaps(score), ...missing], unrecorded,
     fellBack: done.filter((d) => d.fellBack).map((d) => d.question.asked.id), usage: usageOf(done, fx),
     unasked: done.filter((d) => asksModel(d.question) && !d.record && !d.unrecorded).map((d) => d.question.asked.id),
     differs: done.filter(differs).map((d) => d.question.asked.id),

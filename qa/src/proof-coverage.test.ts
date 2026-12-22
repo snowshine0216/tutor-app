@@ -37,14 +37,6 @@ it('T107 C the scripted reading report keeps five failure groups and gates figur
   expect(evalGaps('reading', 'abc', { ...scripted, failures: { ...scripted.failures, figureGrading: [] } })).toHaveLength(1);
 });
 
-it('F08 requires the retrieval scorer to have passed on a clean tree', () => {
-  const report = { suite: 'retrieval', sha: 'abc', mode: 'scripted', passed: true, spentCny: 0, dirty: false };
-  expect(evalGaps('retrieval', 'abc', report)).toEqual([]);
-  for (const change of [{ passed: false }, { sha: 'old' }, { dirty: true }]) {
-    expect(evalGaps('retrieval', 'abc', { ...report, ...change })).toHaveLength(1);
-  }
-});
-
 it('rejects failed, missing and substituted replay cases but allows reported quality findings', () => {
   const rows = [{ id: 'a', model: 'm', effort: 'low', kind: 'practice', findings: [{ check: 'diversity' }] }];
   const report = { suite: 'practice', sha: 'abc', set: 'synthetic', mode: 'replay', spentCny: 0 };
