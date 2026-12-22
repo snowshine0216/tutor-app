@@ -1,6 +1,7 @@
 # Verification pilot follow-ups · Structural design
 
-Status: **draft for parent review** (22 December 2026). Nothing here is implemented yet.
+Status: **approved by the parent on 22 December 2026**: Q1–Q7 accepted as recommended (section 9). M13 is revised: the
+`min` rule replaces the baseline tightening, so `qa/code-limits.txt` never needs editing after a merge.
 
 This note designs the fixes for the twelve findings (M1–M12) from the round-3 Codex review of T107 (candidate `e48dba4`,
 merged in PR #25 as `cdea422`). The [pilot plan](../tasks/plan-verification-pilot.md) and the
@@ -357,15 +358,16 @@ which runs first.
   - A candidate path beginning with `@base/` is a finding.
   - `Finding` gains `integrity: true`. Provenance and baseline findings carry it, and `isAllowed` never suppresses them.
 - **M13: the allowance is the minimum, and a loose entry is a note.**
-  - The effective allowance for a key is `min(baseline, base measure)`. A key missing on the base has an allowance of 0.
+  - The effective allowance for a key is `min(baseline, base measure)`. If the base has no measure for that key, the
+    entry grants nothing and the normal hard limit applies.
   - C10 reports a violation when the current measure exceeds the allowance. The violation is on the source file and
     line, the same as any other violation.
   - Loose and stale entries become notes ("lower it" or "remove it"), whatever the base is.
   - Nothing can be laundered, because a raised or invented entry never raises the allowance above the base. The
     provenance error and its suppression path (M7) disappear.
-  - The immediate unblock comes before the code fix. You commit a `qa/code-limits.txt` that only *tightens*: it lowers
-    the 27 entries to current measures and removes the stale ones. Lowering is always allowed. Only the parent commits
-    the file (S4).
+  - **No baseline edit is needed (parent decision, 22 December 2026).** The `min` rule alone turns main green, because
+    every current error is a loose or stale entry. The file never needs editing just because a branch merged.
+    Tightening stays optional housekeeping, prompted by notes.
 - **M8: a generic visit.**
   - `visitFn` visits `params` and then `body`, using the same `visit` dispatch. An arrow's expression body is visited as
     a node, not only through its children.
@@ -416,7 +418,7 @@ green. Run `npm run check:fast` and the offline checks per slice, and one full `
 
 | Wave | Slices (parallel) | Why this order |
 | --- | --- | --- |
-| 0 | **M13 unblock**: you commit the tightened baseline, then the agent lands the `min` rule with its red test | Main is red. Every later slice needs `verify:checks` green |
+| 0 | **M13**: the `min` rule with its red test. No baseline edit | Main is red. Every later slice needs `verify:checks` green |
 | A | **1** manual review · **5** listen gate · **4** flag inertness | Family-visible first. They are independent (backend memory / web reading / figure feature). 4 is the largest, so it starts first |
 | B | **2** guard paths → **3** delivery · **6** QA tooling | Agent-facing. 3 waits for 2, because both touch `hooks/pretool.ts` and delivery reuses `resolveTarget`. 2 and 6 need parent commits (S4), so they are batched for one approval |
 | C | Full verify, `verify:done`, then Codex round 4 on the whole diff | One independent review covering all clusters |
@@ -440,4 +442,4 @@ off by default.
 | Q4 | Should `describe` callbacks be measured on own lines (span minus nested tests, ≤ 20), or held to the full 20-line limit? | **Own lines.** Full enforcement would split most spec files for no reader benefit |
 | Q5 | Should the task ID stay T107, closing CTX2, A2, B2 and FLAG, with a new `TOOLS:unit` criterion for cluster 6? Or open a new task? | **Keep T107** and add `TOOLS:unit`, so the evidence chain stays in one place. You commit the `acceptance.yaml` edit (S4) |
 | Q6 | Should M4 (latent until the flag was once on) be in wave A, or wait for T108? | **Wave A.** FLAG cannot be MET without it, and the parity suite also protects T108 |
-| Q7 | M13: may an agent prepare the tightened `qa/code-limits.txt` (lower or remove only) for you to commit now, before the rest of this design is approved? | **Yes.** It is tighten-only and unblocks every branch |
+| Q7 | M13: must `qa/code-limits.txt` be edited after every merge? | **No (decided).** The `min` rule makes loose or stale entries notes, so no baseline edit is needed now or after future merges |
