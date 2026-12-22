@@ -27,3 +27,12 @@ describe('dirtyOutsideEvidence: only earlier captures may be uncommitted', () =>
     expect(dirtyOutsideEvidence(' M qa/src/guard.ts\n?? qa/evidence/logs/a.txt\n')).toEqual(['qa/src/guard.ts']);
   });
 });
+
+describe('testRows: the guard keys vitest reports in meta (spec D1)', () => {
+  it('keeps meta.guards and leaves other rows as before', () => {
+    // Parsed from text, as verify reads it; a literal object here would read as a stray declaration to the extractor.
+    const json = JSON.parse('{"testResults":[{"name":"/repo/a.test.ts","assertionResults":[{"fullName":"a","status":"passed","meta":{"guards":["R1.1"]}},{"fullName":"b","status":"passed","meta":{}}]}]}');
+    const keys = ['R1.1'];
+    expect(testRows(json, '/repo')).toStrictEqual([{ file: 'a.test.ts', name: 'a', status: 'passed', guards: keys }, { file: 'a.test.ts', name: 'b', status: 'passed' }]);
+  });
+});

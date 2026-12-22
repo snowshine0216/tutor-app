@@ -2,7 +2,8 @@
 export type SourceFile = { path: string; text: string };
 export type BaseSnapshot = { rev: string; files: ReadonlyMap<string, string> };
 export type Finding = { integrity?: true; check: string; path: string; line: number; message: string };
-export type Check = { id: string; title: string; run: (files: readonly SourceFile[], base?: BaseSnapshot) => Finding[] };
+/** `guards` are the check's correction keys (docs/SPEC-code-guards.md D4). */
+export type Check = { id: string; title: string; guards?: readonly string[]; run: (files: readonly SourceFile[], base?: BaseSnapshot) => Finding[] };
 
 export const isTest = (path: string) => /\.test\.tsx?$/.test(path);
 export const isCode = (path: string) => /\.(ts|tsx|mjs|js)$/.test(path);

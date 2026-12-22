@@ -24,7 +24,7 @@ counts (155 IDs, 307 groups) predate T107; parity is computed from the files, ne
 | D5 | Journeys declare `annotation: { type: 'guard', description: 'R71.8' }`. The extractor accepts this form now; binding journeys to corrections is Order 3a. | Native in Playwright. Avoids a second syntax later |
 | D6 | Declarations are read with the installed Babel parser, never by importing or by regular expression. A comment or a string elsewhere is not a guard. | Plan, "What CI compares" |
 | D7 | The mistake narrative is not carried over. Git history keeps it. | Plan: do not recreate it in another file |
-| D8 | A rename, move or removal needs an entry in `qa/src/guards/changes.ts` (`from`, `to` or `null`, `reason`, `decision`). Adding an entry is an S4 change. | A PR cannot approve its own exception |
+| D8 | A rename, move or removal needs an entry in `qa/src/guards/changes.ts` (`from`, `to` or `null`, `reason`, `decision`). Adding an entry is an S4 change. Only a new entry excuses anything. An entry already in the base is spent: it stays as written, and a key it gave up is never declared again. | A PR cannot approve its own exception, and an old one cannot be used twice |
 
 ## 3. Rules
 
@@ -37,6 +37,13 @@ counts (155 IDs, 307 groups) predate T107; parity is computed from the files, ne
 - every base key exists in the candidate with the same file, describe path, title and cases, or has a reviewed change entry;
 - a surviving key whose test no longer contains **any** of its base assertions fails (the body was replaced);
 - a key that lost some base assertions is printed as a note for the reviewer, not a failure;
+- any other change to the callback prints the note `body changed`. Layout and comments do not count. A callback passed
+  by name is read from the same file;
+- `changes.ts` is read from both trees as text. An entry whose content is already in the base excuses nothing;
+- removing or editing an entry that is in the base fails;
+- a key that a base entry removed or renamed to another key fails if it is declared again;
+- only one new entry may use a key as `from`. Base entries do not count, so a key can be renamed again later;
+- a new entry that renames a key to another key fails while the old key is still declared;
 - no resolvable base is UNPROVEN and fails, as C10 does today;
 - when the base still has the ledger and no guards, the legacy rows and bindings in the base are the obligations.
 
