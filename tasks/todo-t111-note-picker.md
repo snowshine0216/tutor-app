@@ -3,7 +3,7 @@
 Criteria: `tasks/acceptance.yaml` T111. Evidence: `qa/evidence/T111.yaml`.
 
 - [ ] **T111 Note picker for explanations** · 听讲解 (`/api/explain`) and voice homework explanations only.
-  - Accept: ORDER saved link, then pick, then keyword search on failure, else no notes; LIMITS one call per question, six at once, 10 s per call, 12 s in total; PRIVACY 易错点 never sent to the picker; COST recorded as note-pick; PHOTO photo pages unchanged (unit); J1 explanation with the picked note (ui); REPLAY the committed made-up recording meets the bar (eval); H1 parent decisions and review of the harness change (human).
+  - Accept: ORDER saved link, then pick, then keyword search on failure, else no notes; LIMITS one call per question, six at once, 10 s per call, 12 s in total; PRIVACY 易错点 never sent to the picker; COST recorded as note-pick; PHOTO photo pages unchanged (unit); J1 explanation with the picked note (ui); REPLAY the committed made-up recording meets the bar (eval); H1 parent decisions (human).
 
 ## Known gaps
 
@@ -15,4 +15,5 @@ Criteria: `tasks/acceptance.yaml` T111. Evidence: `qa/evidence/T111.yaml`.
 - One pick call can take over 10 s; that question then uses the keyword search.
 - The keyword search alone meets the bar on the made-up cases, so the replay gate checks that recorded picks were used, not
   that they beat the fallback. Code that asked and then ignored the answer is caught by the unit tests, not by this gate.
+- The parent has not yet reviewed the diff or the eval harness change.
 - Merge, deploy and family-server restart are not included.

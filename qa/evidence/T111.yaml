@@ -48,7 +48,7 @@ acs:
     evidence:
       - "eval: @run/retrieval.json"
   - id: H1
-    text: "Parent decisions on the note picker and its known miss, and review of the changed eval harness. Merge, deploy and family-server restart are not included."
+    text: "Parent decisions on the note picker and its known miss. These sign-offs do not cover a review of the diff or of the changed eval harness, which is still to do at the PR. Merge, deploy and family-server restart are not included."
     kind: human
     evidence:
       - "parent: 2026-12-22 agreed that the explaining model picks the note, with 20 new cases and a ¥5 limit (relayed by the coordinating agent)"
