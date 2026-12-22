@@ -40,6 +40,18 @@ Known gaps, not covered by T110:
 - "等一下" with a letter asked about asks the same letter again; main drops it. Nothing is saved without a yes.
 - First turn: a wrong letter after yes or no ("yes, A" for U) asks which letter is missing, while the letter alone is
   graded wrong at once and a right one ("no, U") is graded right.
+- Split words, so L1 rule 2 and L2 rule 1 do not cover these: a right word whose pieces start with "no" or "not" ("not
+  ice", "no se", "no body", "no w" for "now"), has a hesitation set off by commas ("ice, um, cream"), follows a yes or no ("yes, ice
+  cream"), or reads as a help question ("s how", "how ever", "spell ing") is not asked back, and her right answer is
+  lost. With no letter question open no mistake is saved for these. With one open, "no t" for "not" is graded at once as
+  the letter T, where main stores nothing. "letter s" on "l e t t _ r s" stores "s", as main does.
+- "okay please", "sure please", "nope please", "wait please" and "nope thanks" on a blank for that first word, with a
+  letter open: the letter is dropped and she is asked again. Nothing is stored.
+- Two-letter blank: "B B" is asked about on the first turn only; after another letter question it is graded at once,
+  "BB" written together is graded at once on the first turn.
+- "x-ray", "T-shirt" and "yo-yo": the key accepts only the part after the hyphen ("ray"), so neither the hyphenated nor
+  the spaced word is recorded as right; both ask which letter and save nothing.
+- Where the blank's word is "next", "the next one" and "the 下一题" grade "the", as main does.
 - Two processes taking over the same dead delivery lock at once could both win (race-fix remark); this only repeats a
   brief.
 - A whole word of the wrong length is graded as said ("ab", "abc", and main's words above); the word rule is a
