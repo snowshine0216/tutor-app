@@ -97,3 +97,12 @@ it('F03 route: "go next" on the only question writes no attempt', async () => {
     expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
   } finally { await s.close(); }
 });
+
+it.each(['maybe you', 'no, you'])('F03 route: the phrase %s then yes writes no attempt', async (heard) => {
+  const s = await setup();
+  try {
+    expect(await s.say(heard)).toBe('Which letter is missing? Just tell me the letter.');
+    expect(await s.say('yes')).toBe('What is your answer?');
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+  } finally { await s.close(); }
+});

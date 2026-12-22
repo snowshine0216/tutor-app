@@ -1,6 +1,6 @@
 // F03: speech recognition writes a spoken letter name as a word ("u" is heard as "you"). Pure.
 // The first reading of her answer and the open letter question share this one normalisation.
-import type { ReadingAnswerSpec } from './reading-check';
+import type { ReadingAnswerAssessment, ReadingAnswerSpec } from './reading-check';
 
 const LETTER_NAMES = new Map([
   ['pea', 'p'], ['pee', 'p'], ['bee', 'b'], ['bea', 'b'], ['see', 'c'], ['sea', 'c'], ['tea', 't'], ['tee', 't'],
@@ -65,4 +65,22 @@ export const heardLetter = (spec: ReadingAnswerSpec | undefined, said: string, f
   if (!word) return { ...uncertain(named.letter), letter: true };
   // The bare word is left as heard; a framed one is asked about without its framing.
   return word === said.toLowerCase().replace(/[.。!！\s]+$/, '') ? undefined : uncertain(word);
+};
+
+// One word of Latin letters, with its end punctuation. Anything longer, or any Chinese, is a phrase.
+const ONE_WORD = /^[a-z'’-]*[.!?。！？]*$/i;
+
+const whichLetter = (one: boolean) =>
+  `Which ${one ? 'letter is' : 'letters are'} missing? Just tell me the ${one ? 'letter' : 'letters'}.`;
+
+// The words that would be stored as her mistake if this reading stood, or were confirmed with a yes.
+const atRisk = (a: ReadingAnswerAssessment) => {
+  if (a.kind === 'verdict') return a.verdict.right ? '' : a.verdict.answer;
+  return a.kind === 'confirm' && a.reason !== 'ambiguous' && !a.letter ? a.candidate : '';
+};
+
+/** In a missing-letters blank a phrase is never her answer: ask for the letter instead, so no "yes" can save it. */
+export const notAPhrase = (spec: ReadingAnswerSpec | undefined, a: ReadingAnswerAssessment): ReadingAnswerAssessment => {
+  if (spec?.kind !== 'english-fill' || spec.mode !== 'missing-letters' || ONE_WORD.test(atRisk(a).trim())) return a;
+  return { kind: 'retry', prompt: whichLetter(spec.accepted.some((known) => known.length === 1)) };
 };

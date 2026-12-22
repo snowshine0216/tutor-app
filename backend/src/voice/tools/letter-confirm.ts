@@ -65,7 +65,7 @@ export const confirmStep = (q: KeyedReading, subject: Subject, said: string, pen
 
 // A tool call may pass on help, a right answer or her bare new letter; nothing else it says is graded.
 const toolMayPass = (q: KeyedReading, said: string, reply: ReturnType<typeof letterReply>) => {
-  if (reply.kind === 'pass') return assessReadingAnswer(q, said).kind !== 'confirm';
+  if (reply.kind === 'pass') return !['confirm', 'retry'].includes(assessReadingAnswer(q, said).kind);
   return reply.kind === 'answer' && spokenWords(said) === reply.letter;
 };
 

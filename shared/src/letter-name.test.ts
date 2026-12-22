@@ -30,9 +30,9 @@ it.each(['u', 'letter U', 'soup', 's o u p', 's-o-u-p'])('F03 still passes %s di
   expect(assessReadingAnswer(soup, said)).toMatchObject({ kind: 'verdict', verdict: { right: true } });
 });
 
-it('F03 keeps wrong plain letters, negations and competing guesses as they were', () => {
+it('F03 keeps wrong plain letters and competing guesses, and asks for the letter after a negation', () => {
   expect(assessReadingAnswer(soup, 'a')).toMatchObject({ kind: 'verdict', verdict: { answer: 'a', right: false } });
-  expect(assessReadingAnswer(soup, 'not you')).toMatchObject({ kind: 'confirm', candidate: 'not you', reason: 'negated' });
+  expect(assessReadingAnswer(soup, 'not you')).toMatchObject({ kind: 'retry' });
   expect(assessReadingAnswer(soup, 'you or a')).toMatchObject({ kind: 'confirm', candidate: 'you or a', reason: 'ambiguous' });
 });
 

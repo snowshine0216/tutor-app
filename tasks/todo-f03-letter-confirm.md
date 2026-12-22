@@ -7,9 +7,10 @@ false mistake. The tutor now asks about the letter, and one clear yes records th
   - Accept: L1 the letter is asked about and recorded once, L2 doubtful replies save nothing, L3 words stay words outside missing-letter blanks (unit); REPLAY free scripted reading replay (eval); scope and publication (human).
 
 Known gaps, not covered by T110:
-- With no letter question open (first turn, or after "no" or a help question), a single word such as "good", "wrong" or
-  "help" is still graded as her answer, and "go next" grades "go" before moving on. check_answer does the same.
-- A negated or two-guess first reply ("no, you") is asked back as a phrase, and "yes" to it saves the phrase.
+- With no letter question open (first turn, or after "no" or a help question), a single word that is no answer ("good",
+  "help", "don't" after a yes) is still graded as hers, also inside framing the checker strips ("it is good", "a dog",
+  "good吗"). "go next" grades "go" before moving on, and "o r" is joined to "or". This needs the parent's decision.
+- If the model itself says "try again" while the question is open, the open question is replaced (read from code, not tested).
 - While the question is open, a plain single letter ("a", "um, I", "no a") is graded as her new letter.
 - "oh" or "why" said while thinking asks about that letter; nothing is saved without a yes.
 - "go next" moves on, but "下一题吧" only asks again; "exactly" and "you are right" ask again instead of confirming.

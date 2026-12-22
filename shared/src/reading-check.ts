@@ -4,7 +4,7 @@ import { contextualReply, matchesList, type ListEvidence } from './reading-conte
 import { optionIndex, optionText } from './choice';
 import { isHelpQuestion } from './help';
 import { auxiliaryReplies, passageGrounding, shortPredicate } from './reading-fill-evidence';
-import { heardLetter, letterNamed, uncertainFill } from './letter-name';
+import { heardLetter, letterNamed, notAPhrase, uncertainFill } from './letter-name';
 import { answerKeyMatch, norm, normCmp, rightAnswer } from './verify';
 import type { Check, Subject } from './types';
 
@@ -25,7 +25,7 @@ export type KeyedReading = {
 };
 
 export type ReadingVerdict = { answer: string; right: boolean; correct: string };
-type ReadingAnswerAssessment =
+export type ReadingAnswerAssessment =
   | { kind: 'none' }
   | { kind: 'retry'; prompt: string }
   | { kind: 'confirm'; candidate: string; reason: 'ambiguous' | 'negated' | 'uncertain'; letter?: boolean }
@@ -567,16 +567,16 @@ export const assessReadingAnswer = (q: KeyedReading, said: string): ReadingAnswe
   }
   const accepted = q.answerSpec?.kind === 'english-fill' ? q.answerSpec.accepted : q.options;
   if (hasCompetingGuesses(trimmed, accepted)) return { kind: 'confirm', candidate: trimmed, reason: 'ambiguous' };
-  if (isNegatedGuess(trimmed, accepted)) return { kind: 'confirm', candidate: trimmed, reason: 'negated' };
+  if (isNegatedGuess(trimmed, accepted)) return notAPhrase(q.answerSpec, { kind: 'confirm', candidate: trimmed, reason: 'negated' });
   if (isQuestionEcho(q, trimmed, accepted)) return { kind: 'none' };
   const found = answerIn(q, trimmed);
   const verdict = found === null ? null : judgeReading(q, found);
   const named = heardLetter(q.answerSpec, trimmed, found, verdict?.right);
   if (named) return named;
-  if (found !== null) return verdict ? { kind: 'verdict', verdict } : { kind: 'none' };
+  if (found !== null) return verdict ? notAPhrase(q.answerSpec, { kind: 'verdict', verdict }) : { kind: 'none' };
   if (q.answerSpec?.kind === 'english-fill') {
     const wrong = extractWrongFillCandidate(q.answerSpec, trimmed);
-    if (wrong?.uncertain) return uncertainFill(q.answerSpec.pattern, wrong.candidate);
+    if (wrong?.uncertain) return notAPhrase(q.answerSpec, uncertainFill(q.answerSpec.pattern, wrong.candidate));
   }
   return { kind: 'none' };
 };
