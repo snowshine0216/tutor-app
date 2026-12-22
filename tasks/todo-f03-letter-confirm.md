@@ -23,10 +23,17 @@ Known gaps, not covered by T110:
 - Three or more underscores joined to the letter ("a____ apple", "I___ is a dog.") are read as a sentence, so "en" for N
   is graded wrong at once, as on main. This belongs to T112.
 - First turn, blank whose word is "right": "hi r i g h t。" stores "hi" as a mistake, as main does.
-- With a question open, check_answer("next" or "继续") leaves the letter question open, so a following yes saves it.
-  Spoken "next" moves on.
-- With a question open, check_answer("嗯") or another yes-word leaves the letter question open too, so a later yes
-  saves it.
+- With a question open, check_answer with a command word that is not an accepted answer of this blank ("next", "继续",
+  "跳过", "嗯" or another yes-word) leaves the letter question open, so a following yes saves it. Spoken "next" moves
+  on. "no" closes it, a repeat request closes it, and a word the blank accepts is graded as her answer.
+- Spoken with a question open, a bare command that main takes as one stays that command even where the blank's word is
+  that word: "yes", "okay." or "嗯" confirm the asked letter, "no" drops it, "next" or "跳过" move on, as on main.
+  "是" and other yes-words only the letter question knows also confirm it.
+- These leave an open letter question as it is, so a later yes saves the letter: a check_answer call for another
+  question than the one on screen, a refused next_question, make_video, and the one ignored echo of the words that
+  moved to this question. A screen change drops it when she comes back.
+- First turn: a wrong letter after yes or no ("yes, A" for U) asks which letter is missing, while the letter alone is
+  graded wrong at once and a right one ("no, U") is graded right.
 - Two processes taking over the same dead delivery lock at once could both win (race-fix remark); this only repeats a
   brief.
 - A whole word of the wrong length is graded as said ("ab", "abc", and main's words above); the word rule is a

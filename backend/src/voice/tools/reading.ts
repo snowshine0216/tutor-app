@@ -1,8 +1,9 @@
 // D69: the voice tools and turn controller of a 拍照读题 session.
 // One pure answer checker, one question order, and one turn state machine govern speech, tools and navigation.
 import { mathVoice } from '../../brain/math-reading';
+import { WORD_GLOSSARY } from './reading-glossary';
 import { AFFIRMATION as PURE_YES, DECLINE as PURE_NO, REREAD, CLEAR_SKIP, COMMANDS } from './reading-action';
-import { answersBlank, confirmNext, confirmPrompt, confirmReason, confirmStep, heldLetter, toolCorrects, toolRefuses, type ConfirmReason } from './letter-confirm';
+import { yieldsLetter, confirmNext, confirmPrompt, confirmReason, confirmStep, heldLetter, toolCorrects, toolRefuses, type ConfirmReason } from './letter-confirm';
 import { z } from 'zod';
 import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, judgeReading, norm, optionIndex, rightReading, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
@@ -60,34 +61,6 @@ const ASKED_UNDERSTAND = /do you understand\??\s*$|明白了吗[？?]?\s*$|听�
 const ASKED_RETRY = /再试一次|try again|想试着答|want to try(?: answering)?/i;
 const VERDICT_EXPLAINED = /\b(?:is right|right answer|correct answer|great job|not quite|doesn't fit)\b|答对了|正确答案|还不太对/i;
 const TRAILING_NEXT = /(?:[，,\s]+|\b)(?:下一题|跳过|next one|next)[.!。！？\s]*$/i;
-
-// Grade 1 English core vocabulary contextual glossary so spoken "<word> 是什么意思" always explains the word first.
-const WORD_GLOSSARY: Readonly<Record<string, string>> = {
-  before: '在……之前', after: '在……之后', under: '在……下面', behind: '在……后面',
-  between: '在……之间', beside: '在……旁边', above: '在……上面', near: '在……附近',
-  each: '每一个', every: '每一个', both: '两个都', all: '全部', many: '许多', much: '许多',
-  some: '一些', any: '任何/一些', more: '更多', less: '更少', first: '第一/先', last: '最后',
-  always: '总是', never: '从不', often: '经常', sometimes: '有时', usually: '通常',
-  today: '今天', tomorrow: '明天', yesterday: '昨天', morning: '早上', afternoon: '下午',
-  evening: '傍晚', night: '晚上', breakfast: '早饭', lunch: '午饭', dinner: '晚饭',
-  hungry: '饿的', thirsty: '渴的', happy: '开心的', sad: '难过的', tired: '累的',
-  tall: '高的', short: '矮的/短的', big: '大的', small: '小的', long: '长的',
-  fast: '快的', slow: '慢的', hot: '热的', cold: '冷的', warm: '暖和的', cool: '凉爽的',
-  fruit: '水果', soup: '汤', tongue: '舌头', orange: '橙子/橙色', apple: '苹果',
-  banana: '香蕉', water: '水', milk: '牛奶', bread: '面包', rice: '米饭', noodles: '面条',
-  family: '家庭/家人', father: '爸爸', mother: '妈妈', brother: '哥哥/弟弟', sister: '姐姐/妹妹',
-  grandfather: '爷爷/外公', grandmother: '奶奶/外婆', uncle: '叔叔/舅舅', aunt: '阿姨/姑姑',
-  cousin: '堂/表兄弟姐妹', friend: '朋友', teacher: '老师', student: '学生',
-  school: '学校', classroom: '教室', library: '图书馆', garden: '花园', kitchen: '厨房',
-  bedroom: '卧室', bathroom: '洗手间', wash: '洗', brush: '刷', clean: '打扫/干净的',
-  eat: '吃', drink: '喝', sleep: '睡觉', play: '玩', read: '读', write: '写', draw: '画',
-  please: '请', sorry: '对不起', sure: '当然', here: '这里', there: '那里',
-  where: '在哪里', when: '什么时候', who: '谁', whose: '谁的', which: '哪一个',
-  what: '什么', why: '为什么', how: '怎么样', match: '配对/连线', circle: '圈出',
-  complete: '补全', choose: '选择', fill: '填写', blank: '空格',
-  left: '左边', right: '右边/对的', early: '早的', late: '晚的', start: '开始', finish: '完成',
-  like: '喜欢', want: '想要', need: '需要', have: '有', give: '给', take: '拿',
-};
 
 const normalizedOrder = (lesson: KeyedLesson, order?: readonly number[]): number[] => {
   const valid = new Set(lesson.questions.map((q) => q.n));
@@ -181,6 +154,9 @@ const meaningGuide = (lesson: KeyedLesson, q: KeyedQuestion, text: string): stri
 const normalizeOpts = (o?: OnReadingAnswer | ReadingKitOptions): ReadingKitOptions =>
   (typeof o === 'function' ? { onAnswer: o } : (o ?? {}));
 
+const specsFor = (opts: ReadingKitOptions): ToolSpec[] =>
+  [CHECK_ANSWER, ...(opts.autoNext ? [NEXT_QUESTION] : []), ...(opts.video ? [MAKE_VIDEO] : [])];
+
 export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer | ReadingKitOptions) => {
   const opts = normalizeOpts(optsOrAnswer);
   const order = normalizedOrder(lesson, opts.order);
@@ -196,16 +172,10 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     recentAdvance = undefined;
   };
 
-  // F03: a letter question gives way to her answer, before any other reading of the reply, and closes on a repeat.
-  const yieldLetter = (q: KeyedQuestion, said: string, commands: readonly RegExp[]) => {
-    if (getState(q.n).pendingReason === 'letter' && (REREAD.test(said) || answersBlank(q, said, commands))) resetQuestion(q.n);
-  };
+  // F03: the question's state once a letter question has given way to her answer or closed on a repeat.
+  const stateAfter = (q: KeyedQuestion, said: string, commands: readonly RegExp[]): TurnState => { if (yieldsLetter(q, getState(q.n), said, commands)) resetQuestion(q.n); return getState(q.n); };
 
-  const specs: ToolSpec[] = [
-    CHECK_ANSWER,
-    ...(opts.autoNext ? [NEXT_QUESTION] : []),
-    ...(opts.video ? [MAKE_VIDEO] : []),
-  ];
+  const specs = specsFor(opts);
 
   const hasNextAfter = (n: number): boolean => Boolean(nextQuestionOf(lesson, order, n));
 
@@ -241,8 +211,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       return { checked: false, stale: true, n: activeFocus, next: '孩子已经切到新的一题了，请只讲当前屏幕上这一题。' };
     }
     const q = questionAt(lesson, a.n ?? activeFocus);
-    yieldLetter(q, a.answer, []); // a tool call's bare word is judged by the checks below, as main does
-    const curState = getState(q.n);
+    const curState = stateAfter(q, a.answer, []); // a tool call's bare word is judged by the checks below, as main does
     if (curState.phase === 'awaiting_next' || curState.phase === 'finished') {
       return {
         checked: false, not_an_answer: true, n: q.n,
@@ -427,9 +396,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       recentAdvance = undefined;
     }
 
-    yieldLetter(q, trimmed, COMMANDS);
-    const st = getState(q.n);
-
+    const st = stateAfter(q, trimmed, COMMANDS);
     // A reread preserves any other pending action and never passes through answer grading.
     if (REREAD.test(trimmed)) return { kind: 'reply', speak: spokenNextLine(q, lesson.subject) };
 

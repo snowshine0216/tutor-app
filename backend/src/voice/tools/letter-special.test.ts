@@ -42,9 +42,12 @@ const run = async (lesson: KeyedLesson, reply: string, opener: string, tool: boo
   return saved;
 };
 
-const cases = BLANKS.flatMap(({ word, lesson }) => VARIANTS.flatMap((vary) => ['', word.includes('j') ? 'zee' : 'jay']
-  .flatMap((opener) => [false, true].map((tool) => ({ word, lesson, reply: vary(word), opener, tool })))))
-  .filter((c) => mainRight(c.lesson.questions[0]!, c.word, c.reply, c.tool));
+const waysOf = (word: string) => ['', word.includes('j') ? 'zee' : 'jay']
+  .flatMap((opener) => [false, true].map((tool) => ({ opener, tool })));
+const casesOf = ({ word, lesson }: (typeof BLANKS)[number]) => VARIANTS
+  .flatMap((vary) => waysOf(word).map((way) => ({ word, lesson, reply: vary(word), ...way })));
+
+const cases = BLANKS.flatMap(casesOf).filter((c) => mainRight(c.lesson.questions[0]!, c.word, c.reply, c.tool));
 
 describe('F03 a blank whose word is special to some list', () => {
   it('covers the command, yes, no and letter-name words', () => {
