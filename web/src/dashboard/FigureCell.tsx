@@ -5,11 +5,11 @@ import { replaceAttemptFigure, type AttemptRow } from '../api';
 import { stageUpload } from '../figure/stage';
 import { figureCell } from './figure-cell';
 
-const Zoom = ({ url, alt, zoomLabel, closeLabel }: { url: string; alt: string; zoomLabel: string; closeLabel: string }) => {
+const Zoom = ({ url, alt, zoomLabel, closeLabel, onError }: { url: string; alt: string; zoomLabel: string; closeLabel: string; onError: () => void }) => {
   const dialog = useRef<HTMLDialogElement>(null);
   return <>
     <button type="button" className="figure-thumb" aria-label={zoomLabel} onClick={() => dialog.current?.showModal()}>
-      <img src={url} alt={alt} loading="lazy" />
+      <img src={url} alt={alt} loading="lazy" onError={onError} />
     </button>
     <dialog ref={dialog} className="figure-zoom" aria-label={alt} onClick={(e) => { if (e.target === dialog.current) dialog.current?.close(); }}>
       <img src={url} alt={alt} />
@@ -39,11 +39,13 @@ const Attach = ({ id, label, occurrence, refresh }: { id: string; label: string;
 };
 
 export const FigureCell = ({ row, refresh }: { row: AttemptRow; refresh: () => void }) => {
-  const cell = figureCell(row);
+  const [failedUrl, setFailedUrl] = useState<string>();
+  const cell = figureCell(row, failedUrl);
   if (cell.kind === 'none') return null;
-  if (cell.kind === 'image') return <div className="mist-figure" data-figure="image"><Zoom {...cell} /></div>;
+  // A picture that fails to load (the server already marked its link broken) shows the gap now; the refreshed row has the occurrence.
+  if (cell.kind === 'image') return <div className="mist-figure" data-figure="image"><Zoom {...cell} onError={() => { setFailedUrl(cell.url); refresh(); }} /></div>;
   return <div className="mist-figure missing" data-figure="missing">
     <span className="figure-gap">{cell.label}</span>
-    {cell.occurrence && <Attach id={row.id} label={cell.attachLabel} occurrence={cell.occurrence} refresh={refresh} />}
+    {cell.occurrence && <Attach id={row.id} label={cell.attachLabel} occurrence={cell.occurrence} refresh={() => { setFailedUrl(undefined); refresh(); }} />}
   </div>;
 };

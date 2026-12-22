@@ -30,6 +30,13 @@ describe('figure.display: row states', () => {
     expect(out).toContain('type="file"');
     expect(out).toContain('aria-label="补充原图：数一数，有几个正方体？"');
   });
+  it('T107 review #13: an image that fails to load falls back to 配图缺失 · 请补充原图 with its occurrence, and only for that url', () => {
+    const failed = figureCell({ ...visual, figure: { ...visual.figure!, occurrence: { scope: 'w1', occ: 1 } } }, '/api/attempts/a1/figure');
+    expect(failed).toMatchObject({ kind: 'missing', label: MISSING_LABEL, occurrence: { scope: 'w1', occ: 1 } });
+    expect(figureCell(visual, '/api/attempts/other/figure')).toMatchObject({ kind: 'image', url: '/api/attempts/a1/figure' });
+    expect(figureCell(visual)).toMatchObject({ kind: 'image' });
+    expect(figureCell(visual, '/api/attempts/a1/figure')).toMatchObject({ kind: 'missing', label: MISSING_LABEL }); // no occurrence yet: the refreshed row supplies it
+  });
   it('figure.display: a missing row without a known occurrence offers no upload (never guessed)', () => {
     const out = html([row('a4', 'q', { available: false, missing: true })]);
     expect(out).toContain(MISSING_LABEL);

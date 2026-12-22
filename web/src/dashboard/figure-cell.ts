@@ -10,8 +10,11 @@ type FigureCellModel =
   | { kind: 'image'; url: string; alt: string; zoomLabel: string; closeLabel: string }
   | { kind: 'missing'; label: string; attachLabel: string; occurrence?: Occurrence };
 
-export const figureCell = (row: Pick<AttemptRow, 'question' | 'figure'>): FigureCellModel => {
+// failedUrl: an image the browser could not load (the file is gone or altered on the server); that row shows the gap
+// instead of a broken picture, and the refreshed list supplies the occurrence needed to reattach it (T107 review #13).
+export const figureCell = (row: Pick<AttemptRow, 'question' | 'figure'>, failedUrl?: string): FigureCellModel => {
   const f = row.figure;
+  if (f?.available && f.url && f.url === failedUrl) return { kind: 'missing', label: MISSING_LABEL, attachLabel: `补充原图：${row.question}`, occurrence: f.occurrence };
   if (f?.available && f.url) return { kind: 'image', url: f.url, alt: `配图：${row.question}`, zoomLabel: `放大配图：${row.question}`, closeLabel: '关闭' };
   if (f?.missing) return { kind: 'missing', label: MISSING_LABEL, attachLabel: `补充原图：${row.question}`, occurrence: f.occurrence };
   return { kind: 'none' };

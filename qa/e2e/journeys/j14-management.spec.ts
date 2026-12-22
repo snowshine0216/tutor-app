@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { expectFigure } from '../figure-probe';
 import { png, REATTACH, SHEET_A, SHEET_B, SHEET_C, SHEET_D, SHEET_E, SHEET_R, type FigureSheet } from '../figure-sheets';
@@ -199,6 +201,23 @@ test('J14 figure-history: same-stem questions keep their own figures through rel
       await expectFigure(page, await figureUrl(page, 8), SHEET_E, others(SHEET_E));
       await expect(stemRow(page, 9)).toContainText('配图缺失 · 请补充原图'); // the second occurrence never borrows the first one's picture
       await expect(stemRow(page, 9).locator('.figure-thumb')).toHaveCount(0);
+    });
+
+    // T107 review #13: the file disappears from disk while the database link remains: the row says missing and offers reattachment.
+    await step(page, info, 9, 'file-removed-on-disk', async () => {
+      await page.goto(`${base}/parent/dashboard?result=all`);
+      const served = await (await page.request.get(base + await figureUrl(page, 8))).body();
+      const folder = join(world.dataDir, 'figures');
+      const file = readdirSync(folder).find((f) => readFileSync(join(folder, f)).equals(served));
+      expect(file).toBeTruthy();
+      rmSync(join(folder, file!));
+      await page.reload();
+      const row = stemRow(page, 8);
+      await expect(row).toContainText('配图缺失 · 请补充原图');
+      await expect(row.locator('.figure-thumb')).toHaveCount(0); // no broken picture
+      await row.locator('input[type=file]').setInputFiles({ name: 'original.png', mimeType: 'image/png', buffer: png(REATTACH) });
+      await expect(row.locator('.figure-thumb img')).toBeVisible();
+      await expectFigure(page, await figureUrl(page, 8), REATTACH, ALL, { region: { x: 0, y: 0, w: 1, h: 1 }, pad: 0 });
     });
 
     expect(errors).toEqual([]);

@@ -6,6 +6,7 @@ import type { AppDeps } from '../deps';
 import { occurrenceId } from '../figures/bind';
 import { requireOccurrence } from '../figures/occurrences';
 import { MAX_BYTES } from '../figures/image';
+import { markBrokenFor } from '../figures/integrity';
 import { FigureError, linkAttempt, occurrenceOfAttempt, pruneFigures, readFigure, removeFiles, resolveBinding, stageFigure } from '../figures/store';
 import { figureView } from '../memory/history';
 import { sendError } from './grade';
@@ -39,7 +40,10 @@ export const figureRoutes = (app: FastifyInstance, { db, config }: AppDeps) => {
 
   app.get<{ Params: { id: string } }>('/api/attempts/:id/figure', async (req, reply) => {
     const found = readFigure(db, config.dataDir, req.params.id);
-    if (!found) return reply.code(404).send({ code: 'figure_not_found' });
+    if (!found) {
+      markBrokenFor(db, config.dataDir, req.params.id); // a linked crop that cannot be served (absent or altered) is marked broken
+      return reply.code(404).send({ code: 'figure_not_found' });
+    }
     return reply.type(found.mime).header('cache-control', 'private, no-store').header('x-content-type-options', 'nosniff').send(found.bytes);
   });
 

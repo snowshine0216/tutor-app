@@ -5,7 +5,7 @@
 - `j14-edit` corrects an arithmetic answer and date, checks the new result, then reloads.
 - `j14-single` cancels a deletion before confirming it.
 - `j14-bulk` selects the remaining page at 390 px, checks the confirmation count and verifies the filtered list is empty.
-- `j14-figure-history` checks six synthetic sheets (three with the same stem 数一数，有几个正方体？ and different solids, one clipped, one text-only, one with two sections that both print question 1): crop preview, 调整配图, save, 学习情况 thumbnail and zoom at 1280 and 390 px, a backend restart, 补充原图 for 配图缺失, clearing traces, deleting one row, and two same-numbered questions on one sheet each keeping their own figure state (a staged crop and a 配图缺失 gap) because a figure belongs to the occurrence id the server stamped, not to the printed number.
+- `j14-figure-history` checks six synthetic sheets (three with the same stem 数一数，有几个正方体？ and different solids, one clipped, one text-only, one with two sections that both print question 1): crop preview, 调整配图, save, 学习情况 thumbnail and zoom at 1280 and 390 px, a backend restart, 补充原图 for 配图缺失, clearing traces, deleting one row, and two same-numbered questions on one sheet each keeping their own figure state (a staged crop and a 配图缺失 gap) because a figure belongs to the occurrence id the server stamped, not to the printed number, and a figure file removed from the data folder while its link remains (step 9: 配图缺失 · 请补充原图 with a working reattachment instead of a broken picture; the server checks the file when it lists the history and the stored hash when it serves it). Deleting a record revokes the crop for every superseded save of the same item (source photo, occurrence id, figure hash), not just one figure row.
 
 ## How to get to it (user POV)
 

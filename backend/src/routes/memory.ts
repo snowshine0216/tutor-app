@@ -10,6 +10,7 @@ import { attemptHistory } from '../memory/history';
 import { sendError } from './grade';
 import { attemptManagementRoutes } from './attempt-management';
 import { bindingSchema, hasForeignFigureKey, linkAll, resolveAll } from '../figures/bind';
+import { healRows } from '../figures/integrity';
 import type { Resolved } from '../figures/store';
 import type { Db } from '../store/db';
 
@@ -66,7 +67,7 @@ export const memoryRoutes = (app: FastifyInstance, deps: AppDeps) => {
       const { page, size, knowledgeId, ...filter } = historyQuery.parse(req.query);
       const attempts = knowledgeId ? forTopic(deps.db, knowledgeId) : listAttempts(deps.db);
       const history = attemptHistory(attempts, filter, { page, size });
-      return { ...history, rows: withTopics(deps.db, history.rows) };
+      return { ...history, rows: withTopics(deps.db, healRows(deps.db, deps.config.dataDir, history.rows)) };
     } catch (e) { return sendError(reply, e); }
   });
 };
