@@ -136,7 +136,10 @@ acs:
       - "test: qa/src/mutants/judge.test.ts :: a mutation that names a guard key never counts a crashed or incomplete suite as a kill"
       - "test: qa/src/mutants/judge.test.ts :: a mutation that names a guard key refuses a control that is not clean"
       - "test: qa/src/mutants/judge.test.ts :: a mutation without a key is killed by any failing test, and survives when none fails"
-      - "log: qa/evidence/logs/T109-r111-mutants.txt"
+      - "test: backend/src/voice/relay-lifecycle.test.ts :: keeps the new turn deadline when a cancelled reply leaks another audio frame"
+      - "test: backend/src/voice/relay-state.test.ts :: keeps the reducer deadline when output arrives before the start marker after a cancel"
+      - "test: backend/src/voice/relay-lifecycle.test.ts :: never forwards a cancelled reply audio frame to the browser before the start marker"
+      - "test: backend/src/voice/relay-model.test.ts :: warns at most once in all 341 suffixes after a cancelled turn, until fresh audio, timeout or close"
   - id: BASH
     text: "Every command listed as a gap in section 5 is denied, every listed control is allowed, and no earlier denial is lost"
     kind: unit

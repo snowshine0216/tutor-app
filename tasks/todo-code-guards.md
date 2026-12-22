@@ -3,6 +3,9 @@
 Spec: [SPEC-code-guards.md](../docs/SPEC-code-guards.md). Criteria: `tasks/acceptance.yaml` T109.
 Implementation by Sonnet 5.6 subagents; Claude orchestrates and reviews, so that review is not an independent grade.
 
+- [ ] **T109 Code guards replace the ledger** · See `qa/evidence/T109.yaml` for evidence bindings.
+  - Accept: EXTRACT, BASE, PARITY, NOLEDGER, PROOF, MUTANT and BASH as defined in section 7 of the spec (unit); H1 approval of
+    D1–D8, the frozen ledger and the C3 exception (human). Outcomes are fixed by the spec, not by the evidence file.
 - [x] **G1 Guard modules.** Extract, compare and prove as pure functions.
 - [x] **G2 Bash guard gaps.** Variables across segments and recursive destroyers on parents of the data folder.
 - [x] **G3 Migration and parity.** Annotate every bound test and check; compare with the base ledger.
