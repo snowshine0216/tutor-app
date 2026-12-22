@@ -97,7 +97,7 @@ describe('grade CLI hosted boundary', () => {
   });
 });
 
-it('binds hosted grades to the contract and cannot narrow policy review using since', () => {
+it('binds hosted grades to the contract and cannot narrow policy review using since', { meta: { guards: ['R117.1'] } }, () => {
   const { root } = fixture();
   const git = (...args: string[]) => {
     const r = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
@@ -115,7 +115,7 @@ it('binds hosted grades to the contract and cannot narrow policy review using si
   expect(taskVerdict(root, 'T999')?.verdict.problems.join()).toContain('human AC');
 });
 
-it('hashes the tracked verification skill link without following its directory', () => {
+it('hashes the tracked verification skill link without following its directory', { meta: { guards: ['R119.1'] } }, () => {
   const { root } = fixture();
   const alias = '.agents/skills/verify-tutor';
   mkdirSync(join(root, '.agents/skills'), { recursive: true });

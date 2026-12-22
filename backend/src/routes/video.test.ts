@@ -29,7 +29,7 @@ const pending = { output: { task_id: 'task-1', task_status: 'PENDING' } };
 const generate = (app: ReturnType<typeof Fastify>, topic = '把两堆积木摆得一样多') =>
   app.inject({ method: 'POST', url: '/api/video', payload: { topic } });
 
-it('B2 (R53): with 视频小演示 off nothing is generated and the status says so', async () => {
+it('B2 (R53): with 视频小演示 off nothing is generated and the status says so', { meta: { guards: ['R53.1'] } }, async () => {
   const h = setup([pending], true, false);
   expect((await h.app.inject('/api/video/status')).json()).toMatchObject({ available: true, enabled: false });
   expect((await generate(h.app)).statusCode).toBe(403);

@@ -5,7 +5,7 @@ const SECRET_ENV = /process\.env(\?\.\[?|\.|\[)['"]?[A-Z0-9_]*(KEY|SECRET|TOKEN|
 const OWNER = 'backend/src/config.ts';
 
 export const envCheck: Check = {
-  id: 'C1',
+  id: 'C1', guards: ['R17.1'],
   title: 'Secret env variables are read only in backend/src/config.ts',
   run: (files) => files
     .filter((f) => isCode(f.path) && !isTest(f.path) && f.path !== OWNER)

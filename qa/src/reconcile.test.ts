@@ -6,7 +6,7 @@ const spec = 'qa/e2e/journeys/x.spec.ts';
 const body = (code: string) => `test('J1', () => { ${code} })`;
 const call = "step(p,i,1,'one',fn)";
 
-it('declares steps through const aliases', () => {
+it('declares steps through const aliases', { meta: { guards: ['R224.1'] } }, () => {
   const read = () => `const f = () => ${call}; ${body('const run = f; run()')}`;
   expect(declaredSteps(spec, read)).toEqual(['1 one']);
 });
@@ -17,7 +17,7 @@ const report = (name: string) => {
   return { suites: [{ specs: [{ title: 'J1', file: 'x.spec.ts', tests }] }] };
 };
 
-it('rejects dead declarations and unexpected attachments', () => {
+it('rejects dead declarations and unexpected attachments', { meta: { guards: ['R224.2'] } }, () => {
   const read = () => body(`const dead = () => ${call}; if(false) step(p,i,2,'two',fn)`);
   const gaps = stepGaps([spec], report('3 extra'), read);
   expect(gaps).toEqual([`${spec} declared but not attached 1 one`, `${spec} declared but not attached 2 two`, `${spec} attached but not declared 3 extra`]);

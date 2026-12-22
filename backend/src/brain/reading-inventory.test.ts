@@ -6,7 +6,7 @@ const read = (labels: string[], extracted: string[]) => parseLesson(JSON.stringi
   subject: 'english', visibleLabels: labels, questions: extracted.map(passage),
 }));
 
-it('rejects missing, duplicated and reordered passages against the visible inventory', () => {
+it('rejects missing, duplicated and reordered passages against the visible inventory', { meta: { guards: ['R146.1'] } }, () => {
   for (const first of [1, 19, 91]) {
     const labels = [String(first), String(first + 1)];
     for (const broken of [labels.slice(0, 1), [labels[0], labels[0]], [...labels].reverse()]) {

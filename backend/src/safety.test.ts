@@ -26,7 +26,7 @@ describe('assertScratchDataDir (automated runs never write the live data)', () =
     expect(() => assertScratchDataDir('/var/folders/xy/T/tutor-e2e-1', roots)).not.toThrow();
     expect(() => assertScratchDataDir('/repo/qa/runs/20261211-x/data', roots)).not.toThrow();
   });
-  it('refuses backend/data and anything outside the scratch roots', () => {
+  it('refuses backend/data and anything outside the scratch roots', { meta: { guards: ['R2.2'] } }, () => {
     expect(() => assertScratchDataDir('/Users/me/Documents/Repository/tutor-app/backend/data', roots)).toThrow(/scratch/);
     expect(() => assertScratchDataDir('/repo/qa/runs/../../backend/data', roots)).toThrow(/scratch/);
     expect(() => assertScratchDataDir('/var/folders/xy/Tother', roots)).toThrow(/scratch/);
@@ -40,7 +40,7 @@ describe('assertScratchDataDir (automated runs never write the live data)', () =
 });
 
 describe('T57 (C12-12): testConfig never makes its scratch folder inside the live data', () => {
-  it('refuses a TMPDIR inside the live data folder, before creating anything there', () => {
+  it('refuses a TMPDIR inside the live data folder, before creating anything there', { meta: { guards: ['R2.3'] } }, () => {
     const before = process.env.TMPDIR;
     const inLive = join(LIVE_DATA_DIR, 'tmp-never-created');
     process.env.TMPDIR = inLive;

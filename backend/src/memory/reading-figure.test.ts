@@ -68,19 +68,19 @@ describe('figure.attach: reading saves', () => {
 });
 
 describe('figure.attach: a known visual question with an unavailable figure is recorded as missing', () => {
-  it('figure.attach: a reading save with an explicit missing marker records {missing:true}, never an ordinary text row', () => {
+  it('figure.attach: a reading save with an explicit missing marker records {missing:true}, never an ordinary text row', { meta: { guards: ['R186.1'] } }, () => {
     const s = setup();
     recordTurn(s.db, page(lessonOf('lesson-a')), 1, { kind: 'review' }, new Date(), { missing: true });
     expect(listAttempts(s.db, ON)[0].figure).toEqual({ key: 'lesson-a|1||', available: false, missing: true, at: { scope: 'lesson-a', occ: 1 } });
     expect(attemptHistory(listAttempts(s.db, ON), {}, { page: 1, size: 20 }).rows[0].figure).toEqual({ available: false, missing: true, occurrence: { scope: 'lesson-a', occ: 1 } });
   });
-  it('figure.attach: a missing-marker save never borrows a crop staged for the same question', () => {
+  it('figure.attach: a missing-marker save never borrows a crop staged for the same question', { meta: { guards: ['R186.2'] } }, () => {
     const s = setup();
     stage(s, 'lesson-a', 1, 1);
     recordTurn(s.db, page(lessonOf('lesson-a')), 1, { kind: 'review' }, new Date(), { missing: true });
     expect(listAttempts(s.db, ON)[0].figure?.missing).toBe(true);
   });
-  it('figure.attach: a voice reading save of a question the photo call knew to be visual records missing when no crop is staged, and a later crop attaches', () => {
+  it('figure.attach: a voice reading save of a question the photo call knew to be visual records missing when no crop is staged, and a later crop attaches', { meta: { guards: ['R186.3'] } }, () => {
     const s = setup();
     const visual = lessonOf('lesson-v');
     visual.questions[0].figure = { kind: 'diagram', regions: [{ x: 0, y: 0, w: 0.5, h: 0.5 }] };
@@ -91,7 +91,7 @@ describe('figure.attach: a known visual question with an unavailable figure is r
     recordTurn(s.db, p, 1, { kind: 'help' });
     expect(listAttempts(s.db, ON)[0].figure).toEqual({ key: `lesson-v|1||${late.hash}`, available: true, missing: false });
   });
-  it('figure.attach: a voice homework save marks a visual occurrence without a staged crop as missing; a text occurrence stays text-only', () => {
+  it('figure.attach: a voice homework save marks a visual occurrence without a staged crop as missing; a text occurrence stays text-only', { meta: { guards: ['R186.4'] } }, () => {
     const s = setup();
     const input = (question: string) => ({ source: 'homework' as const, subject: 'math' as const, skill: 'k', question, student: '2', correct: '4', right: false, err: 'careless', worksheetId: 'w1' });
     const list = ['q1', 'q2'].map((q, i) => toAttempt(input(q), new Date(), `a${i}`));
@@ -120,7 +120,7 @@ describe('figure.attach: voice homework saves bind by worksheet and exact occurr
 });
 
 describe('T107 review #6: a voice save carries the same question check as an explicit ref', () => {
-  it('T107 review #6: a voice attempt whose question is not one the server recorded for that occurrence is rejected and writes nothing', () => {
+  it('T107 review #6: a voice attempt whose question is not one the server recorded for that occurrence is rejected and writes nothing', { meta: { guards: ['R195.3'] } }, () => {
     const s = setup();
     stage(s, 'w1', 1, 1);
     recordOccurrences(s.db, 'w1', [{ occ: 1, n: 1, part: '', question: 'q1' }, { occ: 2, n: 2, part: '', question: 'q2' }], new Date(0));
@@ -132,7 +132,7 @@ describe('T107 review #6: a voice save carries the same question check as an exp
 
 describe('figure.history: the stable source photo identity', () => {
   const sourced = (id: string, source: string): KeyedLesson => ({ ...lessonOf(id), source });
-  it('T107 review #5: recognising the identical photo twice and reviewing the same diagram twice refreshes one history row', () => {
+  it('T107 review #5: recognising the identical photo twice and reviewing the same diagram twice refreshes one history row', { meta: { guards: ['R190.1'] } }, () => {
     const s = setup();
     const a = stage(s, 'L1', 1, 1);
     const b = stage(s, 'L2', 1, 1); // the same pixels staged under the second lesson id
@@ -143,7 +143,7 @@ describe('figure.history: the stable source photo identity', () => {
     expect(rows[0]).toMatchObject({ failCount: 2, ts: new Date('2026-12-11').getTime(), figure: { key: `photo-abc|1||${a.hash}` } });
     expect(attemptHistory(rows, {}, { page: 1, size: 20 }).rows).toHaveLength(1);
   });
-  it('T107 review #5 control: two different photos with the same stem and different figures stay two rows, and a missing figure of the same photo is the same item', () => {
+  it('T107 review #5 control: two different photos with the same stem and different figures stay two rows, and a missing figure of the same photo is the same item', { meta: { guards: ['R190.2'] } }, () => {
     const s = setup();
     recordTurn(s.db, page(sourced('L1', 'photo-abc')), 1, { kind: 'review' }, new Date('2026-12-10'), stage(s, 'L1', 1, 1).id);
     recordTurn(s.db, page(sourced('L2', 'photo-xyz')), 1, { kind: 'review' }, new Date('2026-12-11'), stage(s, 'L2', 1, 2).id);

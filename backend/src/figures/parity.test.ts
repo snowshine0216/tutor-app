@@ -57,7 +57,7 @@ const replay = async (on: boolean) => {
   } finally { await w.close(); }
 };
 
-it('restart off masks figure identity', async () => {
+it('restart off masks figure identity', { meta: { guards: ['R215.1'] } }, async () => {
   const w = await restart(true);
   try { expect((await history(w)).rows.length).toBe(1); } finally { await w.close(); }
   const control = await replay(false);
@@ -67,7 +67,7 @@ it('restart off masks figure identity', async () => {
   expect(await replay(true)).toEqual(control);
 });
 
-it('expired reading ignores null figure', async () => {
+it('expired reading ignores null figure', { meta: { guards: ['R217.1'] } }, async () => {
   const w = await restart(true);
   try {
     for (const url of ['/api/read/ask', '/api/read/review']) {
@@ -79,7 +79,7 @@ it('expired reading ignores null figure', async () => {
   } finally { await w.close(); }
 });
 
-it('voice excludes private lesson fields', () => {
+it('voice excludes private lesson fields', { meta: { guards: ['R216.1'] } }, () => {
   const keyword = { word: 'cat', meaning: '猫', hidden: 'PRIVATE_KEY' };
   const q = { n: 1, sentence: 'cat', options: [], keywords: [keyword], hidden: 'PRIVATE_QUESTION' };
   const page = { lesson: { id: 'l', subject: 'english', questions: [q], source: 'PRIVATE_SOURCE' }, turns: [] };

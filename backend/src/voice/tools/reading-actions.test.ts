@@ -67,7 +67,7 @@ describe('F3/F4 prompt-owned reading actions', () => {
     expect(s.helps).toEqual([[1, 'before 是什么意思']]);
   });
 
-  it('consumes help retry Yes before a genuine Yes answer, and manual focus invalidates prior prose', async () => {
+  it('consumes help retry Yes before a genuine Yes answer, and manual focus invalidates prior prose', { meta: { guards: ['R137.2'] } }, async () => {
     const s = session();
     s.select(3);
     s.say('before 是什么意思');
@@ -82,7 +82,7 @@ describe('F3/F4 prompt-owned reading actions', () => {
     expect(late.output).toMatchObject({ checked: false, stale: true });
   });
 
-  it('bounds praise, help and reread sequences by the latest pending action', () => {
+  it('bounds praise, help and reread sequences by the latest pending action', { meta: { guards: ['R137.1'] } }, () => {
     for (const help of [false, true]) for (const reread of [false, true]) {
       for (const reply of ['Yes', 'Yes, please.', 'Yes, next one.', 'No']) {
         const s = session();

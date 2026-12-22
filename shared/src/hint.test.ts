@@ -57,7 +57,7 @@ describe('givesAnswer: does a hint (or a sentence) give the answer?', () => {
 });
 
 describe('withoutAnswerHints (T53c, parent 2026-12-12): she never sees the answer as a hint', () => {
-  it('removes each hint that gives the answer and keeps the others', () => {
+  it('removes each hint that gives the answer and keeps the others', { meta: { guards: ['R30.2'] } }, () => {
     expect(withoutAnswerHints({ answer: '2', hint_zh: '8-4=4，4 分成 2 和 2，给 2 个。', hint_en: 'How many more does row 1 have?' }))
       .toEqual({ answer: '2', hint_en: 'How many more does row 1 have?' });
     expect(withoutAnswerHints({ answer: '2', hint_zh: '先算多几个，再分一半。' })).toEqual({ answer: '2', hint_zh: '先算多几个，再分一半。' });

@@ -15,7 +15,7 @@ describe('tests.json rows', () => {
     for (const status of ['passed', 'failed', 'skipped', 'pending', 'todo']) expect(testsShapeProblems([{ ...ROW, status }])).toEqual([]);
   });
 
-  it('rejects whitespace-only file and name and statuses outside the vocabulary', () => {
+  it('rejects whitespace-only file and name and statuses outside the vocabulary', { meta: { guards: ['R174.1'] } }, () => {
     expect(testsShapeProblems([{ ...ROW, file: ' ' }])).toEqual(['tests.json[0].file is missing or not a non-empty string']);
     expect(testsShapeProblems([{ ...ROW, name: '\t' }])).toEqual(['tests.json[0].name is missing or not a non-empty string']);
     expect(testsShapeProblems([{ ...ROW, status: 'garbage' }])).toEqual(['tests.json[0].status is not one of passed, failed, skipped, pending, todo']);

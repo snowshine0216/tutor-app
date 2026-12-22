@@ -28,7 +28,7 @@ const exercise = async (dir: string) => {
   await relay.onClose();
 };
 
-it('replays a real cancelled relay timeout from disk and disables capture without disrupting recovery', async () => {
+it('replays a real cancelled relay timeout from disk and disables capture without disrupting recovery', { meta: { guards: ['R113.1'] } }, async () => {
   vi.useFakeTimers();
   const root = mkdtempSync(join(tmpdir(), 'relay-incident-'));
   const db = openDb(join(root, 'test.db'));
@@ -57,13 +57,13 @@ it('replays a real cancelled relay timeout from disk and disables capture withou
   } finally { db.close(); rmSync(root, { recursive: true, force: true }); }
 });
 
-it('executes every registered voice fixture against the current relay reducer', () => {
+it('executes every registered voice fixture against the current relay reducer', { meta: { guards: ['R114.1'] } }, () => {
   const fixtures = loadVoiceCases(join(import.meta.dirname, '../../../qa/fixtures/voice-incidents'));
   expect(fixtures.some(f => f.trace.scenario === 'cancelled-reply')).toBe(true);
   for (const { id, trace } of fixtures) expect(replayVoiceIncident(trace).ok, id).toBe(true);
 });
 
-it('never reports corrupt or conflicting fixture contents as a duplicate', () => {
+it('never reports corrupt or conflicting fixture contents as a duplicate', { meta: { guards: ['R118.1'] } }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'tutor-dedup-'));
   const [{ trace }] = loadVoiceCases(join(import.meta.dirname, '../../../qa/fixtures/voice-incidents'));
   try {
@@ -84,7 +84,7 @@ it('never reports corrupt or conflicting fixture contents as a duplicate', () =>
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-it('redacts raw voice incident input from CLI stderr and emits safe reason codes on failure', () => {
+it('redacts raw voice incident input from CLI stderr and emits safe reason codes on failure', { meta: { guards: ['R120.1'] } }, () => {
   const root = mkdtempSync(join(tmpdir(), 'voice-cli-safe-'));
   const outDir = join(root, 'out');
   const marker = 'PRIVATE_CANARY_VOICE_987';

@@ -18,7 +18,7 @@ describe('T107 review #10: the hook decides on canonical paths, so equivalent sp
     ['.env'], ['./.env'], ['web/../.env'], ['.//.env'], [join(ROOT, 'web/../.env')], ['backend/./.env.local'], ['.ENV'],
   ])('G7 through the hook: %s', async (p) => denied(ev('Edit', p), 'G7'));
 
-  it('a relative path is read from the event cwd, not the process cwd', async () => {
+  it('a relative path is read from the event cwd, not the process cwd', { meta: { guards: ['R188.4'] } }, async () => {
     await denied(ev('Write', 'data/x', join(ROOT, 'backend')), 'G1');
     await denied(ev('Write', '../backend/data/x', join(ROOT, 'web')), 'G1');
   });

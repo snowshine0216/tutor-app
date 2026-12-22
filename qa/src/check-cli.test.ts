@@ -28,7 +28,7 @@ describe('checks:verify against uncommitted edits', () => {
     expect(r.status).toBe(0);
   });
 
-  it('is not COMPLETE once an uncommitted edit follows the clean run', () => {
+  it('is not COMPLETE once an uncommitted edit follows the clean run', { meta: { guards: ['R163.1'] } }, () => {
     const { repo, args } = cleanRun();
     writeFileSync(join(repo, 'qa', 'example.ts'), 'export const = ;\n');
     const r = cli('check-cli.ts', args, repo);
@@ -45,7 +45,7 @@ describe('checks:verify against uncommitted edits', () => {
 });
 
 describe('checks:verify when the repository hides untracked files', () => {
-  it('is not COMPLETE once an untracked test follows the clean run, whatever status.showUntrackedFiles says', () => {
+  it('is not COMPLETE once an untracked test follows the clean run, whatever status.showUntrackedFiles says', { meta: { guards: ['R182.1'] } }, () => {
     const { repo, args, env } = cleanRun();
     git(repo, env, ['config', 'status.showUntrackedFiles', 'no']);
     expect(cli('check-cli.ts', args, repo).status).toBe(0);
@@ -57,7 +57,7 @@ describe('checks:verify when the repository hides untracked files', () => {
 });
 
 describe('verify refuses a symlinked run folder ancestor', () => {
-  it('exits non-zero before running anything and leaves the external folder empty', () => {
+  it('exits non-zero before running anything and leaves the external folder empty', { meta: { guards: ['R170.3'] } }, () => {
     const fx = initFixtureRepo(['qa/example.ts']);
     writeFileSync(join(fx.repo, 'package.json'), JSON.stringify({ workspaces: [] }));
     const external = makeTempDir('tutor-external-');

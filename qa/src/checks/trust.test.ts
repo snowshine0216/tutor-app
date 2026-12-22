@@ -8,26 +8,26 @@ const entry = 'web/x.ts :: f :: function-lines :: 21';
 const long = `{\n${'work();\n'.repeat(19)}}`;
 const source = { path: 'web/x.ts', text: 'const f = () => ' + long };
 
-it('rejects forged base files', () => {
+it('rejects forged base files', { meta: { guards: ['R222.1'] } }, () => {
   const forged = [{ path: '@base/.rev', text: 'fake' }, { ...source, path: '@base/web/x.ts' }];
   const out = runChecks([limitsCheck], [source, { path: BASELINE_PATH, text: entry }, ...forged], { rev: 'abc', files: new Map() });
   expect(out.filter(x => x.integrity)).toHaveLength(2);
   expect(out.some(x => x.path === source.path)).toBe(true);
 });
 
-it('keeps integrity findings despite inline exceptions', () => {
+it('keeps integrity findings despite inline exceptions', { meta: { guards: ['R222.2'] } }, () => {
   const marker = ['# qa', 'allow(C10): reason'].join('-');
   const out = runChecks([limitsCheck], [{ path: BASELINE_PATH, text: [marker, entry, 'bad'].join('\n') }]);
   expect(out.filter(x => x.integrity)).toHaveLength(2);
 });
 
-it('measures default and returned arrows', () => {
+it('measures default and returned arrows', { meta: { guards: ['R223.1'] } }, () => {
   const nested = (s: string) => measureFile('x.ts', s).map(x => x.symbol);
   expect.soft(nested(`function f(g = () => ${long}) {}`)).toContain('f > (anonymous)');
   expect(nested(`const f = () => () => ${long}`)).toContain('f > (anonymous)');
 });
 
-it('counts only suite own lines', () => {
+it('counts only suite own lines', { meta: { guards: ['R223.2'] } }, () => {
   const short = "it('x', () => {\nwork();\nwork();\n});\n";
   const sizes = (n: number) => measureFile('x.test.ts', `describe('d', () => {\n${short.repeat(8)}${'work();\n'.repeat(n)}});`).map(m => m.value);
   expect(sizes(18)).toEqual([]);
@@ -60,7 +60,7 @@ it('subtracts adjacent callbacks of unequal lengths in source order', () => {
   expect(measureFile('x.test.ts', suite)).toEqual([]);
 });
 
-it('counts mixed setup lines', () => {
+it('counts mixed setup lines', { meta: { guards: ['R228.1'] } }, () => {
   const mixed = "setup(); it('y',()=>{});\n";
   const suite = (line: string) => measureFile('x.test.ts', "describe('x',()=>{\n" + line.repeat(25) + '});');
   expect(suite(mixed).length).toBeGreaterThan(0);
@@ -74,14 +74,14 @@ const growth = (before: string, after: string, path = 'web/x.ts') => {
   return runChecks([limitsCheck], files, { rev: 'abc', files: new Map([[path, before]]) });
 };
 
-it('rejects transferred method allowances', () => {
+it('rejects transferred method allowances', { meta: { guards: ['R229.1'] } }, () => {
   const big = '{\n' + 'work();\n'.repeat(23) + '}';
   const pair = (a: string, b: string) => 'class A { run()' + a + '} class B { run()' + b + '}';
   expect(growth(pair(big, '{}'), pair('{}', big)).length).toBeGreaterThan(0);
   expect(growth(pair(big, '{}'), pair(big, '{}'))).toEqual([]);
 });
 
-it('protects check test exceptions', () => {
+it('protects check test exceptions', { meta: { guards: ['R230.1'] } }, () => {
   const path = 'qa/src/checks/demo.test.ts';
   const fn = (n: number) => 'function f(){\n' + 'work();\n'.repeat(n - 2) + '}';
   const marker = ['// qa', 'allow(C10): ok'].join('-');

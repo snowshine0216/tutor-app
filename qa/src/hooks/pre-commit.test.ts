@@ -27,7 +27,7 @@ const repoWith = (files: Record<string, string>) => {
 const runHook = (cwd: string) => spawnSync(TSX, [HOOK], { cwd, encoding: 'utf8', env: { ...process.env, QA_APPROVED_GATE_CHANGE: '' } });
 
 describe('pre-commit (the real hook on a staged index)', () => {
-  it('T57: refuses a photo whose name is not ASCII (git quotes it unless asked not to)', () => {
+  it('T57: refuses a photo whose name is not ASCII (git quotes it unless asked not to)', { meta: { guards: ['R38.1'] } }, () => {
     const r = runHook(repoWith({ 'docs/练习.jpg': 'not really a jpeg' }));
     expect(r.stderr).toContain('S1');
     expect(r.stderr).toContain('docs/练习.jpg');

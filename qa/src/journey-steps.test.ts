@@ -12,15 +12,15 @@ describe('declaredSteps follows helper calls from test callbacks', () => {
   const helperFile = { [`${J}helper.ts`]: helper('doIt', 3, 'from-helper') };
   const imp = "import { doIt } from './helper';";
 
-  it('a spec that imports a helper but never calls it gets none of its steps', () => {
+  it('a spec that imports a helper but never calls it gets none of its steps', { meta: { guards: ['R211.1'] } }, () => {
     const read = files({ [SPEC]: spec(imp, stepLine(1, 'own')), ...helperFile });
     expect(declaredSteps(SPEC, read)).toEqual(['1 own']);
   });
-  it('a spec that calls the helper from a test gets its steps, after its own', () => {
+  it('a spec that calls the helper from a test gets its steps, after its own', { meta: { guards: ['R211.2'] } }, () => {
     const read = files({ [SPEC]: spec(imp, `${stepLine(1, 'own')}\n  await doIt(page, info);`), ...helperFile });
     expect(declaredSteps(SPEC, read)).toEqual(['1 own', '3 from-helper']);
   });
-  it('a call that sits outside every test callback does not count', () => {
+  it('a call that sits outside every test callback does not count', { meta: { guards: ['R211.4'] } }, () => {
     const read = files({ [SPEC]: `${imp}\nconst unused = async (page, info) => { await doIt(page, info); };\n${spec('', stepLine(1, 'own'))}`, ...helperFile });
     expect(declaredSteps(SPEC, read)).toEqual(['1 own']);
   });
@@ -38,7 +38,7 @@ describe('declaredSteps follows helper calls from test callbacks', () => {
     const read = files({ [SPEC]: spec(imp, "  await step(page, info, 1, 'wrap', doIt);"), ...helperFile });
     expect(declaredSteps(SPEC, read)).toEqual(['1 wrap', '3 from-helper']);
   });
-  it('removing the call while keeping the import changes the result (the N16 negative control)', () => {
+  it('removing the call while keeping the import changes the result (the N16 negative control)', { meta: { guards: ['R211.3'] } }, () => {
     const calling = declaredSteps(SPEC, files({ [SPEC]: spec(imp, '  await doIt(page, info);'), ...helperFile }));
     const dropped = declaredSteps(SPEC, files({ [SPEC]: spec(imp, stepLine(1, 'own')), ...helperFile }));
     expect([calling, dropped]).toEqual([['3 from-helper'], ['1 own']]);

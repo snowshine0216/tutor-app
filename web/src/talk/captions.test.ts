@@ -4,7 +4,7 @@ import { captionsReduce, EMPTY, MAX_LINES, type Captions } from './captions';
 const run = (evs: Parameters<typeof captionsReduce>[1][], from: Captions = EMPTY) => evs.reduce(captionsReduce, from);
 
 describe('captions (live ASR + reply text)', () => {
-  it('child ASR deltas are cumulative: they replace the open line, final closes it', () => {
+  it('child ASR deltas are cumulative: they replace the open line, final closes it', { meta: { guards: ['R3.1'] } }, () => {
     const c = run([
       { type: 'userText', text: '喵老师', final: false },
       { type: 'userText', text: '喵老师，1+1', final: false },
@@ -49,7 +49,7 @@ describe('captions (live ASR + reply text)', () => {
     run([{ type: 'userText', text: 'ab', final: true }], a);
     expect(JSON.stringify(a)).toBe(snap);
   });
-  it('F6 (R62): a new photo (reset) clears the lines but keeps the turn count for the cost', () => {
+  it('F6 (R62): a new photo (reset) clears the lines but keeps the turn count for the cost', { meta: { guards: ['R62.3'] } }, () => {
     const c = run([{ type: 'botText', text: 'old sheet', done: true }, { type: 'reset' }]);
     expect(c).toEqual({ lines: [], turns: 1 });
   });

@@ -69,7 +69,7 @@ describe('judge: is the task proven?', () => {
     expect(problems(base({ report: undefined }))[0]).toMatch(/npm run verify/);
   });
 
-  it('review #2: a test ref must match a test that passed in the same verify run', () => {
+  it('review #2: a test ref must match a test that passed in the same verify run', { meta: { guards: ['R26.1'] } }, () => {
     const ac = base().file.acs[0];
     expect(problems(base({ tests: [{ file: 'qa/src/x.test.ts', name: 'report builds the report', status: 'failed' }] }))).toEqual([expect.stringMatching(/AC1: .*did not pass in this verify run/)]);
     expect(problems(base({ tests: undefined }))).toEqual([expect.stringMatching(/no test results/)]);
@@ -116,7 +116,7 @@ describe('judge: is the task proven?', () => {
     expect(problems(base({ taskLines: [{ path: 'shared/src/verify.ts', text: 'export const CONFIRM_BELOW = 0.6;' }] }))).toEqual([expect.stringMatching(/eval.*CONFIRM_BELOW/)]);
     expect(problems(base({ taskLines: [{ path: 'qa/src/evidence.test.ts', text: "text: 'export const CONFIRM_BELOW = 0.6;'" }] }))).toEqual([]);
   });
-  it('review #6: a task that changed the harness (checks, guard, hooks, settings) needs a human AC for the parent', () => {
+  it('review #6: a task that changed the harness (checks, guard, hooks, settings) needs a human AC for the parent', { meta: { guards: ['R27.1'] } }, () => {
     const [unit, api] = base().file.acs;
     expect(problems(withAcs(base({ taskPaths: ['qa/src/checks/focus.ts', '.claude/settings.json'] }), [unit, api]))).toEqual([expect.stringMatching(/harness.*qa\/src\/checks\/focus.ts.*human AC/)]);
     expect(problems(base({ taskPaths: ['qa/src/checks/focus.ts'] }))).toEqual([]);
@@ -175,7 +175,7 @@ describe('judge: is the task proven?', () => {
     expect(problems({ ...withEval, file: { ...file, acs: [...file.acs, { id: 'AC5', text: 'no regression', kind: 'eval', evidence: ['eval: qa/runs/e/eval.json'] }] } })).toEqual([]);
   });
 
-  it('P3 review #1: eval evidence is a fresh eval log or eval.json, not any file that exists', () => {
+  it('P3 review #1: eval evidence is a fresh eval log or eval.json, not any file that exists', { meta: { guards: ['R33.1'] } }, () => {
     const files: Record<string, string> = {
       'README.md': '# readme', 'qa/evals/practice/r.json': '[]', 'qa/runs/e/eval.json': '{"sha":"abc0000","dirty":true}',
     };
@@ -191,7 +191,7 @@ describe('judge: is the task proven?', () => {
     expect(problems(input(['eval: qa/evidence/logs/T99.txt', 'eval: qa/evals/practice/r.json']))).toEqual([]);
   });
 
-  it('review #2: rejects a task with no ACs or only human ACs, and a test ref without a name', () => {
+  it('review #2: rejects a task with no ACs or only human ACs, and a test ref without a name', { meta: { guards: ['R23.1'] } }, () => {
     const file = base().file;
     expect(problems(base({ file: { ...file, acs: [] } }))).toEqual(['no agent-provable AC: a task needs at least one AC that is not human', 'Missing independent task acceptance criteria']);
     expect(problems(base({ file: { ...file, acs: [file.acs[2]] } }))).toEqual(['no agent-provable AC: a task needs at least one AC that is not human']);

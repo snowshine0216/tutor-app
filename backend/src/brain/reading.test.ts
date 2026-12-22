@@ -11,7 +11,7 @@ const q = (n: number, more: object = {}) => ({
 const reply = (o: object) => JSON.stringify({ subject: 'english', points: [], ...o });
 
 describe('parseLesson (D66: every question on the photo)', () => {
-  it('keeps every question in printed order with its number and answer key', () => {
+  it('keeps every question in printed order with its number and answer key', { meta: { guards: ['R74.1'] } }, () => {
     const l = parseLesson(reply({ questions: [q(1), q(2, { options: ['aunt', 'uncle'], answer: 'aunt' }), q(3)] }));
     expect(l.questions.map((x) => [x.n, x.answer])).toEqual([[1, 'grandfather'], [2, 'aunt'], [3, 'grandfather']]);
   });
@@ -56,20 +56,20 @@ const yuwen = (kinds: Partial<Record<string, string>> = {}) => JSON.stringify({ 
 ].map((x) => ({ options: [], keywords: [], meaning: '这题在问什么', prompt: '你想先填哪个？', ...x })) });
 
 describe('R76 (D71): sub-questions are their own questions; only a choose-one or maths answer is kept', () => {
-  it('each sub-question is its own question with the paper label; n is the position', () => {
+  it('each sub-question is its own question with the paper label; n is the position', { meta: { guards: ['R76.3'] } }, () => {
     const l = parseLesson(yuwen());
     expect(l.questions.map((x) => [x.n, x.label])).toEqual([[1, '1'], [2, '2(1)'], [3, '2(2)'], [4, '3'], [5, '4(1)'], [6, '4']]);
   });
-  it('the label falls back to the position when the model gives neither label nor number', () => {
+  it('the label falls back to the position when the model gives neither label nor number', { meta: { guards: ['R76.4'] } }, () => {
     const { n: _n, ...one } = q(1);
     expect(parseLesson(reply({ questions: [one] })).questions[0]).toMatchObject({ n: 1, label: '1' });
   });
-  it('a fill-in, a 连线, a several-part question, a missing kind or a key off the options has no answer key', () => {
+  it('a fill-in, a 连线, a several-part question, a missing kind or a key off the options has no answer key', { meta: { guards: ['R76.2'] } }, () => {
     expect(parseLesson(yuwen()).questions.map((x) => x.answer)).toEqual(['', '', '', '', '', '']);
     expect(parseLesson(yuwen({ one: 'choose' })).questions[0].answer).toBe('闪电(sǎn shǎn)');
     expect(parseLesson(reply({ questions: [q(1, { answer: 'grandpa' })] })).questions[0].answer).toBe('');
   });
-  it('a choose question keeps its key as the printed option; calculator maths keeps the calculator\'s whatever the kind', () => {
+  it('a choose question keeps its key as the printed option; calculator maths keeps the calculator\'s whatever the kind', { meta: { guards: ['R76.1'] } }, () => {
     expect(parseLesson(reply({ questions: [q(1, { options: ['A. sister', 'B. grandfather'], answer: 'B' })] })).questions[0].answer).toBe('B. grandfather');
     const sum = JSON.stringify({ subject: 'math', questions: [{ ...q(1), keywords: [], options: [], kind: 'fill', answer: '12', check: { kind: 'arith', expr: '8+5' } }] });
     expect(parseLesson(sum).questions[0].answer).toBe('13');
@@ -110,7 +110,7 @@ describe('readPrompt (D66)', () => {
     expect(p).toContain('"label":"1"');
     expect(p).toContain('最多15道');
   });
-  it('scans the full page top to bottom and omits keywords from the schema', () => {
+  it('scans the full page top to bottom and omits keywords from the schema', { meta: { guards: ['R88.1'] } }, () => {
     const p = readPrompt('', '');
     expect(p).toContain('从上到下扫描整张照片');
     expect(p).toContain('不能只读前两道就停');
@@ -126,7 +126,7 @@ describe('verdictRule (D69: concise <=2-sentence interactive explanations)', () 
     expect(r).toContain('不超过两句');
     expect(r).not.toContain('每个选项');
   });
-  it('wrong: explains one short point (<=2 sentences) and checks understanding before remaining options', () => {
+  it('wrong: explains one short point (<=2 sentences) and checks understanding before remaining options', { meta: { guards: ['R90.1'] } }, () => {
     const r = verdictRule({ answer: 'uncle', right: false, correct: 'grandfather' }, options, false);
     expect(r).toMatch(/“uncle”[^\n]*不对[^\n]*“grandfather”[^\n]*对/);
     expect(r).toContain('最多说两句短句');
@@ -145,7 +145,7 @@ describe('askLesson (D69: the text follow-up checks her answer by code)', () => 
     await askLesson({ provider, effort: 'off', now: () => new Date(), record: () => undefined }, { lesson: keyed, turns: [] }, question, '', n);
     return provider.calls[0].prompt;
   };
-  it('her answer gets the verdict from code, and the prompt never holds the answer key otherwise', async () => {
+  it('her answer gets the verdict from code, and the prompt never holds the answer key otherwise', { meta: { guards: ['R73.2'] } }, async () => {
     const p = await ask('Is that correct to select grandfather?', 1);
     expect(p).toContain('代码已经核对');
     expect(p).toContain('"right":true');
@@ -162,7 +162,7 @@ describe('askLesson (D69: the text follow-up checks her answer by code)', () => 
   });
 });
 
-it('R79 translates English math without a hint before an explicit method request', async () => {
+it('R79 translates English math without a hint before an explicit method request', { meta: { guards: ['R79.1', 'R82.2'] } }, async () => {
   const provider = fakeProvider(['{"reply":"先看看原来有几张？"}']);
   const deps = { provider, effort: 'off' as const, now: () => new Date(), record: () => undefined };
   const meaning = '汤姆有八张卡片，给了妹妹两张，还剩几张？';
@@ -183,7 +183,7 @@ it('R79 translates English math without a hint before an explicit method request
 });
 
 describe('constrained English fill-in parsing and public stripping', () => {
-  it('keeps validated keys for Q5/Q13/Q14/Q15/Q17 English fills and strips answerSpec from publicLesson', () => {
+  it('keeps validated keys for Q5/Q13/Q14/Q15/Q17 English fills and strips answerSpec from publicLesson', { meta: { guards: ['R123.6'] } }, () => {
     const l = parseLesson(JSON.stringify({
       subject: 'english',
       points: [],
@@ -232,7 +232,7 @@ describe('constrained English fill-in parsing and public stripping', () => {
     expect(neg).toMatch(/先确认/);
   });
 
-  it('F8: accepts a final completion statement without a question mark on the last question (including rotated order) and ends single-question math without inviting a next question', async () => {
+  it('F8: accepts a final completion statement without a question mark on the last question (including rotated order) and ends single-question math without inviting a next question', { meta: { guards: ['R133.1'] } }, async () => {
     const two = { id: 'two', ...parseLesson(JSON.stringify({
       subject: 'english',
       questions: [
@@ -271,7 +271,7 @@ describe('F1/F2 validated answer evidence across entry points', () => {
     ],
   })) });
 
-  it('judges the complete two-word reply through text, voice and answer tools while keeping keys private', async () => {
+  it('judges the complete two-word reply through text, voice and answer tools while keeping keys private', { meta: { guards: ['R138.8'] } }, async () => {
     const lesson = page('Do you like dumplings? Yes, ____', 'I do', ['Yes, I do.']);
     expect(lesson.questions[0].answerSpec?.kind).toBe('english-fill');
     for (const said of ['I do', 'Yes, I do.']) {
@@ -286,7 +286,7 @@ describe('F1/F2 validated answer evidence across entry points', () => {
     expect(JSON.stringify(publicLesson(lesson))).not.toMatch(/answerSpec|accepted|I do/);
   });
 
-  it('discards contradictory dialogue and passage keys before text, voice, tools or storage can mark a false miss', async () => {
+  it('discards contradictory dialogue and passage keys before text, voice, tools or storage can mark a false miss', { meta: { guards: ['R138.9'] } }, async () => {
     const { recordTurn } = await import('../memory/reading');
     const { listAttempts } = await import('../memory/attempts');
     const { openDb } = await import('../store/db');

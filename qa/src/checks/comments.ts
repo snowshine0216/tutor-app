@@ -20,7 +20,7 @@ const findingsIn = (f: SourceFile, rows: ReadonlySet<string>): Finding[] => f.te
 });
 
 export const commentCheck: Check = {
-  id: 'C8',
+  id: 'C8', guards: ['R20.1'],
   title: 'No rationalizing comments (for now, workaround, temporary, hack, should be fine)',
   run: (files) => {
     const rows = new Set(parseLedger(files.find((f) => f.path === LEDGER_FILE)?.text ?? '').map((r) => r.id));

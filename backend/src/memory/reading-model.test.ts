@@ -114,7 +114,7 @@ const checkTrace = (db: ReturnType<typeof openDb>, trace: readonly (typeof moves
   expect(db.prepare('SELECT count(*) AS n FROM knowledge').get(), label).toMatchObject({ n: 0 });
 };
 
-it('reading.receipt.source: two questions across a new session never double-save, overwrite manual or write vocabulary', () => {
+it('reading.receipt.source: two questions across a new session never double-save, overwrite manual or write vocabulary', { meta: { guards: ['R189.2', 'R191.1', 'R204.2', 'R209.3'] }, timeout: 30_000 }, () => {
   const db = openDb(':memory:');
   try {
     for (const trace of product(moves, 4)) {
@@ -122,9 +122,9 @@ it('reading.receipt.source: two questions across a new session never double-save
       checkTrace(db, trace);
     }
   } finally { db.close(); }
-}, 30_000);
+});
 
-it('G4 models first-answer and review history across every three-event sequence', () => {
+it('G4 models first-answer and review history across every three-event sequence', { meta: { guards: ['R150.3'] } }, () => {
   const db = openDb(':memory:');
   try {
     for (const trace of product(events, 3)) {

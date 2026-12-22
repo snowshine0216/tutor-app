@@ -4,7 +4,7 @@ import { caseGaps, evalGaps } from './proof-coverage';
 const expected = [{ id: 'J11', cases: ['J11 first', 'J11 second'], caseSteps: { 'J11 first': ['1 open'], 'J11 second': [] }, steps: ['1 open'] }];
 const first = { title: 'J11 first', status: 'passed', durationMs: 1, steps: [{ name: '1 open', path: 'x.png' }] };
 const second = { ...first, title: 'J11 second', steps: [] };
-it('rejects missing sibling cases, duplicate results, unmapped cases and missing artifacts', () => {
+it('rejects missing sibling cases, duplicate results, unmapped cases and missing artifacts', { meta: { guards: ['R96.1'] } }, () => {
   expect(caseGaps(expected, [first, second], () => true)).toEqual([]);
   for (const cases of [[first], [first, first], [first, second, second], [second, { ...first, steps: [] }]]) {
     expect(caseGaps(expected, cases, () => true).length).toBeGreaterThan(0);
@@ -37,7 +37,7 @@ it('T107 C the scripted reading report keeps five failure groups and gates figur
   expect(evalGaps('reading', 'abc', { ...scripted, failures: { ...scripted.failures, figureGrading: [] } })).toHaveLength(1);
 });
 
-it('rejects failed, missing and substituted replay cases but allows reported quality findings', () => {
+it('rejects failed, missing and substituted replay cases but allows reported quality findings', { meta: { guards: ['R110.1'] } }, () => {
   const rows = [{ id: 'a', model: 'm', effort: 'low', kind: 'practice', findings: [{ check: 'diversity' }] }];
   const report = { suite: 'practice', sha: 'abc', set: 'synthetic', mode: 'replay', spentCny: 0 };
   const check = (runs: unknown[]) => evalGaps('practice', 'abc', { ...report, dirty: false, runs }, rows);

@@ -11,7 +11,7 @@ const input = (matching: object[], items: object[] = []) => JSON.stringify({ sub
 const run = (raw: string) => gradePhoto({ provider: fakeProvider([raw]), effort: 'low', record: () => {}, now: () => new Date() }, { image: { mime: 'image/jpeg', base64: 'AA' }, subject: 'english' });
 
 describe('matching rows on a mixed worksheet', () => {
-  it('preserves the exact right column and grades all eight rows even when normal items omit the section', async () => {
+  it('preserves the exact right column and grades all eight rows even when normal items omit the section', { meta: { guards: ['R41.1'] } }, async () => {
     const out = await run(input([{ section: 'Match the word', options, rows }], [{ n: 1, question: 'She says please and thank you', student_answer: 'polite', correct_answer: 'polite', is_correct: true }]));
     expect(out.rightOptions).toEqual(options);
     expect(out.items).toHaveLength(9);
@@ -53,7 +53,7 @@ const zhRows = [['千里之行', '始于足下'], ['种瓜得瓜', '种豆得豆
 const zh = (matching: object[]) => JSON.stringify({ subject: 'chinese', title: '语文园地七(2)', items: [], matching });
 
 describe('G2 (R66): a 连一连 whose right column has no letters', () => {
-  it('G2 (R66): marks lines to unlettered options by their text, never as 连线看不清', async () => {
+  it('G2 (R66): marks lines to unlettered options by their text, never as 连线看不清', { meta: { guards: ['R66.1'] } }, async () => {
     const out = await run(zh([{ section: '三 背一背，连一连。', options: zhOptions, rows: zhRows }]));
     expect(out.items.map((it) => [it.student_answer, it.correct_answer, it.is_correct, Boolean(it.suspect)])).toEqual(
       zhRows.map((r) => [r.expected, r.expected, true, false]));
@@ -85,7 +85,7 @@ describe('G2 (R66): a 连一连 whose right column has no letters', () => {
 const copyOf = (left: string, answer: string) => ({ n: 1, question: `${left} 连一连`, options: zhOptions, student_answer: answer, correct_answer: answer, is_correct: true, check: { kind: 'none' } });
 
 describe('R68: a 连线 row is graded once', () => {
-  it('R68: drops an ordinary item that repeats a 连线 row (same left phrase, same endpoint)', async () => {
+  it('R68: drops an ordinary item that repeats a 连线 row (same left phrase, same endpoint)', { meta: { guards: ['R68.1'] } }, async () => {
     const copies = zhRows.map((r) => copyOf(r.left, r.expected));
     const raw = JSON.stringify({ subject: 'chinese', title: '背一背，连一连', items: copies, matching: [{ section: '背一背，连一连', options: zhOptions, rows: zhRows }] });
     const out = await run(raw);

@@ -13,7 +13,7 @@ const sources = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
 });
 
 describe('dirty-tree samples ignore the local status.showUntrackedFiles setting', () => {
-  it('reports an untracked file even when the repository hides untracked files', () => {
+  it('reports an untracked file even when the repository hides untracked files', { meta: { guards: ['R182.2'] } }, () => {
     const { repo, env } = initFixtureRepo(['qa/example.ts']);
     git(repo, env, ['config', 'status.showUntrackedFiles', 'no']);
     writeFileSync(join(repo, 'qa', 'unverified.test.ts'), 'export {};\n');

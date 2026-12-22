@@ -28,13 +28,13 @@ describe('practice inside a voice session', () => {
     expect(late.verdict).toMatchObject({ done: true });
     expect(late.attempt).toBeUndefined();
   });
-  it('B5a (R51): after a question is finished the tutor asks whether to go on instead of stopping', () => {
+  it('B5a (R51): after a question is finished the tutor asks whether to go on instead of stopping', { meta: { guards: ['R51.3'] } }, () => {
     expect((answerPractice(startPractice(set), 1, '9').verdict as { next: string }).next).toMatch(/要做下一题吗/);
     const s1 = answerPractice(startPractice(set), 1, '7').state;
     expect((answerPractice(s1, 1, '6').verdict as { next: string }).next).toMatch(/要做下一题吗/);
     expect(practiceForVoice(set).next).toMatch(/不要默默停下/);
   });
-  it('B5b (R52): a first English miss explains why and what to watch, asks "Do you understand?", and does not just re-read', () => {
+  it('B5b (R52): a first English miss explains why and what to watch, asks "Do you understand?", and does not just re-read', { meta: { guards: ['R52.2'] } }, () => {
     const en = { ...set, subject: 'english' as const, items: [{ level: 1, q_zh: '这些是什么？', q_en: 'What are these? ___ are shelves.', answer: 'These', check: { kind: 'none' } as const, choices: ['These', 'This', 'It'], hint_en: 'Look at "are": one thing or many?' }] };
     const v = answerPractice(startPractice(en), 1, 'This').verdict as { next: string; hint: string };
     expect(v.hint).toBe('Look at "are": one thing or many?');
@@ -66,7 +66,7 @@ describe('practice inside a voice session', () => {
       items: [{ level: 1, q_zh: '', q_en: 'How many?', answer: '3', check: { kind: 'none' as const }, choices: ['2', '3', '4'] }] };
     expect(answerPractice(startPractice(set), 1, '2').verdict).toMatchObject({ right: false });
   });
-  it('F5 (R59): an options question: first miss says what her choice means; the reveal goes through every choice', () => {
+  it('F5 (R59): an options question: first miss says what her choice means; the reveal goes through every choice', { meta: { guards: ['R59.5'] } }, () => {
     const choices = ['Click the mouse.', 'Put on the headphones.', 'Take a photo.'];
     const mc: PracticeItem = { level: 1, q_zh: '', q_en: 'Amy wants to see the next picture. What does she do?', answer: 'Click the mouse.', check: { kind: 'none' }, choices };
     const en = { ...set, subject: 'english' as const, items: [mc] };
@@ -77,7 +77,7 @@ describe('practice inside a voice session', () => {
     const late = answerPractice(answerPractice(startPractice(en), 1, 'Take a photo.').state, 1, 'Click the mouse.');
     expect(late.verdict.next).toMatch(/every option/);
   });
-  it('F5 (R59): a question without choices keeps the old texts', () => {
+  it('F5 (R59): a question without choices keeps the old texts', { meta: { guards: ['R59.4'] } }, () => {
     const two = answerPractice(answerPractice(startPractice(set), 2, '9').state, 2, '7');
     expect(two.verdict.next).not.toMatch(/every option|每个选项/);
   });

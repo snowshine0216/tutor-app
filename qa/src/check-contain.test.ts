@@ -25,7 +25,7 @@ describe('model file containment', () => {
     expect([problems, new TextDecoder().decode(read('ok.ts')!)]).toEqual([[], 'x']);
   });
 
-  it('refuses traversal, absolute paths, symlinks to outside files and directories', () => {
+  it('refuses traversal, absolute paths, symlinks to outside files and directories', { meta: { guards: ['R164.3'] } }, () => {
     const root = tmp();
     const sentinel = outside();
     symlinkSync(sentinel, join(root, 'link.ts'));
@@ -41,7 +41,7 @@ describe('model file containment', () => {
 describe('receipt and run directory containment', () => {
   const run = (): string => { const d = tmp(); ['report.json', 'tests.json', 'corrections.json'].forEach((f) => writeFileSync(join(d, f), '{}')); return d; };
 
-  it('writeReceipt refuses to follow a pre-existing receipt.json symlink', () => {
+  it('writeReceipt refuses to follow a pre-existing receipt.json symlink', { meta: { guards: ['R164.1'] } }, () => {
     const dir = run();
     const sentinel = outside();
     symlinkSync(sentinel, join(dir, 'receipt.json'));
@@ -57,7 +57,7 @@ describe('receipt and run directory containment', () => {
     expect(Object.keys(readArtifacts(dir))).toContain('report.json');
   });
 
-  it('createRunDir refuses a pre-existing symlink as the run directory', () => {
+  it('createRunDir refuses a pre-existing symlink as the run directory', { meta: { guards: ['R164.2'] } }, () => {
     const root = tmp();
     const external = tmp();
     mkdirSync(join(root, 'runs'));
@@ -66,7 +66,7 @@ describe('receipt and run directory containment', () => {
     expect(readdirSync(external)).toEqual([]);
   });
 
-  it('createRunDir refuses a symlinked qa/runs or qa ancestor and leaves the external folder empty', () => {
+  it('createRunDir refuses a symlinked qa/runs or qa ancestor and leaves the external folder empty', { meta: { guards: ['R170.1'] } }, () => {
     for (const linkAt of [['qa', 'runs'], ['qa']]) {
       const root = tmp();
       const external = tmp();
@@ -83,7 +83,7 @@ describe('receipt and run directory containment', () => {
     expect(() => createRunDir(root, ['qa', 'runs'], 'r1')).toThrow(/exists/);
   });
 
-  it('writeNoFollow replaces a regular file but never writes through a symlink (latest)', () => {
+  it('writeNoFollow replaces a regular file but never writes through a symlink (latest)', { meta: { guards: ['R170.2'] } }, () => {
     const dir = tmp();
     const sentinel = outside();
     writeFileSync(join(dir, 'latest'), 'old');

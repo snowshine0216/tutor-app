@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { directSpeech } from './direct-speech';
 
-it('R85 retries silence once, warns on a second timeout and cancels on playback or interruption', () => {
+it('R85 retries silence once, warns on a second timeout and cancels on playback or interruption', { meta: { guards: ['R85.1'] } }, () => {
   vi.useFakeTimers();
   try {
     const say = vi.fn();

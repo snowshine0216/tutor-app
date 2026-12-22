@@ -49,7 +49,7 @@ describe('compareRun: a run against the committed baselines of its own set', () 
     expect(compareRun(file(), baselinesFrom(file()), GATES).ok).toBe(true);
   });
 
-  it('fails a run with one more silent misread (R7)', () => {
+  it('fails a run with one more silent misread (R7)', { meta: { guards: ['R7.3'] } }, () => {
     const worse = [run(0, '2'), run(1, '7'), run(2, '7')];
     const r = compareRun(file({ mode: 'replay', metrics: metrics(SET, worse) }), banded(0, 0), GATES);
     expect(r.ok).toBe(false);
@@ -91,7 +91,7 @@ describe('compareRun: the gate is the wider of the parent gate and the baseline 
     expect(r.failures.join('\n')).toMatch(/silent misreads rose/);
   });
 
-  it('P3 review #2: a replay is not widened at all (nothing in it is random; a change is our code)', () => {
+  it('P3 review #2: a replay is not widened at all (nothing in it is random; a change is our code)', { meta: { guards: ['R34.1'] } }, () => {
     const r = compareRun(WORSE, banded(1, 1), GATES);
     expect(r.failures.join('\n')).toMatch(/accuracy fell/);
     expect(r.failures.join('\n')).toMatch(/silent misreads rose/);
@@ -101,7 +101,7 @@ describe('compareRun: the gate is the wider of the parent gate and the baseline 
     expect(compareRun(WORSE, banded(null, null), GATES).ok).toBe(false);
   });
 
-  it('T52 (R6): a guessed cut-off question fails whatever the noise band', () => {
+  it('T52 (R6): a guessed cut-off question fails whatever the noise band', { meta: { guards: ['R6.5', 'R57.2'] } }, () => {
     const guessed = file({ mode: 'replay', metrics: [{ ...metrics(SET, RUNS)[0], guessedSkipped: 1 }] });
     expect(compareRun(guessed, banded(1, 1), GATES).failures.join('\n')).toMatch(/guessed 1 cut-off/);
   });

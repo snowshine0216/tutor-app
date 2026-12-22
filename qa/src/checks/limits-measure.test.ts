@@ -81,7 +81,7 @@ describe('C10 suite own lines and test callback limits', () => {
     expect(measured('web/src/a.test.ts', `${head}('t', () => {`, ...body(25), '});')).toHaveLength(1);
     expect(measured('web/src/a.test.ts', `${head}('t', () => {`, ...body(17), '});')).toEqual([]);
   });
-  it('still counts nesting inside a container and inside an it, each as its own unit', () => {
+  it('still counts nesting inside a container and inside an it, each as its own unit', { meta: { guards: ['R210.7'] } }, () => {
     const deep = ['  if (a) {', '    for (const x of a) {', '      try {', '        switch (x) { default: x(); }', '      } finally {}', '    }', '  }'];
     expect(measured('web/src/a.test.ts', 'describe("d", () => {', 'it("t", () => {', ...deep, '});', '});')).toEqual(['web/src/a.test.ts :: describe("d")#cb > it("t")#cb :: nesting :: 4']);
     expect(measured('web/src/a.test.ts', 'describe("d", () => {', ...deep, '});')).toEqual(['web/src/a.test.ts :: describe("d")#cb :: nesting :: 4']);

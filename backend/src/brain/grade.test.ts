@@ -61,7 +61,7 @@ describe('gradePhoto', () => {
     await expect(gradePhoto(deps(fakeProvider([new Error('500')], 'qwen3.8-flash'), rows), { image: photo, subject: 'auto' })).rejects.toBeTruthy();
     expect(rows[0]).toMatchObject({ ok: false, currency: 'CNY' });
   });
-  it('passes the skipped notes through and grades the formula step on its own', async () => {
+  it('passes the skipped notes through and grades the formula step on its own', { meta: { guards: ['R6.1'] } }, async () => {
     const raw = JSON.stringify({ subject: 'math', title: '应用题', skipped: ['第2题右边没拍全'], items: [
       { n: 1, part: '算式', question: 'q', student_answer: '19-7=12', correct_answer: '19-7=12', is_correct: true, check: { kind: 'equation' } },
       { n: 1, part: '答', question: 'q', student_answer: '', correct_answer: '3', is_correct: false, check: { kind: 'arith', expr: '(12-6)/2' } },
@@ -71,7 +71,7 @@ describe('gradePhoto', () => {
     expect(out.items[0]).toMatchObject({ part: '算式', is_correct: true });
     expect(out.items[1]).toMatchObject({ part: '答', is_correct: false, error_type: 'blank', correct_answer: '3' });
   });
-  it('B3 (R49): passes the sheet notes and each question\'s options through', async () => {
+  it('B3 (R49): passes the sheet notes and each question\'s options through', { meta: { guards: ['R49.2'] } }, async () => {
     const r = JSON.stringify({ subject: 'english', title: 'My school', notes: ['解题方法提示: Where do you live? → I live in …'], items: [{ n: 3, question: 'It is round. You can throw it. What is this?', options: ['A hoop.', 'A shelf.', 'A marker.'], student_answer: 'A hoop.', correct_answer: 'A hoop.', is_correct: true, check: { kind: 'none' } }] });
     const out = await gradePhoto(deps(fakeProvider([r])), { image: photo, subject: 'auto' });
     expect(out.notes).toEqual(['解题方法提示: Where do you live? → I live in …']);
@@ -111,7 +111,7 @@ describe('regrade', () => {
     const out = await regrade(deps(p), { items: [{ n: 2, question: 'c _ t', answer: 'cat' }], worksheetId: 'w1' });
     expect(out).toEqual([{ n: 2, is_correct: true, correct_answer: 'cat', error_type: '' }]);
   });
-  it('G1b (R64): each result carries the position it was sent with, echoed or taken from the reply order', async () => {
+  it('G1b (R64): each result carries the position it was sent with, echoed or taken from the reply order', { meta: { guards: ['R64.3'] } }, async () => {
     const p = fakeProvider(['{"items":[{"i":4,"n":2,"is_correct":true,"correct_answer":"shū","error_type":"none"},{"n":2,"is_correct":false,"correct_answer":"nǎi","error_type":"reading"}]}']);
     const items = [{ i: 4, n: 2, question: '叔叔', answer: 'shū' }, { i: 5, n: 2, question: '奶奶', answer: 'lǎi' }];
     const out = await regrade(deps(p), { items, worksheetId: 'w1' });
@@ -151,7 +151,7 @@ describe('gradePhoto with the grading cache', () => {
   });
 });
 
-it('R81 recognizes a calculation even when the English story is labeled English', async () => {
+it('R81 recognizes a calculation even when the English story is labeled English', { meta: { guards: ['R81.1'] } }, async () => {
   const translation = '汤姆有八张卡片，送出两张，还剩几张？';
   const item = { ...wrongVerdict, question:'Tom has 8 cards. He gives away 2. How many remain?', translation, check:{kind:'arith',expr:'8-2'} };
   const raw = JSON.stringify({subject:'english', title:'Cards',items:[item]});
@@ -182,7 +182,7 @@ it('B13: uncertain arithmetic readings retain confirmation while calculator trut
   expect(needsConfirm(result.items[0])).toBe(true);
 });
 
-it('B13: a malformed cached question cannot bypass fresh-grade safety checks', async () => {
+it('B13: a malformed cached question cannot bypass fresh-grade safety checks', { meta: { guards: ['R105.1'] } }, async () => {
   const { parseGrade } = await import('./parse');
   const cached = parseGrade(reply([{ ...wrongVerdict, question: '' }]));
   const provider = fakeProvider([]);

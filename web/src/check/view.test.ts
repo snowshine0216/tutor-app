@@ -19,7 +19,7 @@ describe('itemClass', () => {
     expect(itemClass(arith({ is_correct: true }), true)).toBe('ok');
     expect(itemClass(arith({}), true)).toBe('bad');
   });
-  it('after confirmation a calculator-suspect item is unsure, not wrong', () => {
+  it('after confirmation a calculator-suspect item is unsure, not wrong', { meta: { guards: ['R4.1'] } }, () => {
     expect(itemClass(arith({ suspect: true }), true)).toBe('unsure');
   });
 });
@@ -44,7 +44,7 @@ describe('applyEdits (confirm step)', () => {
     expect(key.items[1]).toMatchObject({ is_correct: true });
     expect(applyEdits(items, { 1: 'cot' }).redo).toEqual([]);
   });
-  it('B1 (R48): an edit to the other-language form of the key (大小 for size) is right; another edit sends key and accepted answers to the regrade', () => {
+  it('B1 (R48): an edit to the other-language form of the key (大小 for size) is right; another edit sends key and accepted answers to the regrade', { meta: { guards: ['R48.2'] } }, () => {
     const it0 = word({ n: 1, question: 'Fill in with shape, size or colour / 用形状、大小或颜色填空。图形是按照 ____ 分组的。', student_answer: '大', correct_answer: 'size', accepted_answers: ['大小'] });
     const ok = applyEdits([it0], { 0: '大小' });
     expect(ok.items[0]).toMatchObject({ is_correct: true, error_type: '' });
@@ -64,7 +64,7 @@ describe('mergeRegrade', () => {
     expect(out[1]).toMatchObject({ is_correct: true, correct_answer: 'cat', error_type: '' });
     expect(out[0]).toMatchObject({ is_correct: false });
   });
-  it('G1b (R64): two corrected items of one question (same n) each get their own result, by position', () => {
+  it('G1b (R64): two corrected items of one question (same n) each get their own result, by position', { meta: { guards: ['R64.1'] } }, () => {
     const shu = word({ n: 2, part: '叔叔', question: '读生字选一选：叔叔', student_answer: 'shū', correct_answer: 'shū shu' });
     const nai = word({ n: 2, part: '奶奶', question: '读生字选一选：奶奶', student_answer: 'nǎi', correct_answer: 'nǎi nai' });
     const out = mergeRegrade([arith({}), shu, nai], [
@@ -74,7 +74,7 @@ describe('mergeRegrade', () => {
     expect(out[1]).toMatchObject({ is_correct: true, correct_answer: 'shū' });
     expect(out[2]).toMatchObject({ is_correct: true, correct_answer: 'nǎi' });
   });
-  it('G1b (R64): the regrade gets each edit\'s position, part and printed options', () => {
+  it('G1b (R64): the regrade gets each edit\'s position, part and printed options', { meta: { guards: ['R64.2'] } }, () => {
     const choice = word({ n: 2, part: '叔叔', question: '读生字选一选：叔叔', student_answer: 'sū shū', correct_answer: 'shū', options: ['sū', 'shū'] });
     expect(applyEdits([arith({}), choice], { 1: 'sū' }).redo).toEqual([
       { i: 1, n: 2, part: '叔叔', question: '读生字选一选：叔叔', answer: 'sū', correct_answer: 'shū', options: ['sū', 'shū'] },
@@ -220,7 +220,7 @@ describe('background explanations (D27)', () => {
 });
 
 describe('exKey (R11)', () => {
-  it('exKey ignores n, so the confirm step filling in n does not start a second paid explain call', () => {
+  it('exKey ignores n, so the confirm step filling in n does not start a second paid explain call', { meta: { guards: ['R11.1'] } }, () => {
     expect(exKey(arith({ n: undefined }))).toBe(exKey(arith({ n: 3 })));
   });
   it('a changed reading gets a new key', () => {

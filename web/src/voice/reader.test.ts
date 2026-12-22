@@ -90,7 +90,7 @@ describe('makeReader states (D33: loading → playing → idle, for the listen b
 });
 
 describe('makeReader cancellation, abort signal and completion outcome', () => {
-  it('aborts in-flight fetchAudio on replacement/stop and reports completed vs cancelled vs error outcomes distinctly', async () => {
+  it('aborts in-flight fetchAudio on replacement/stop and reports completed vs cancelled vs error outcomes distinctly', { meta: { guards: ['R127.1', 'R128.1'] } }, async () => {
     const signals: AbortSignal[] = [];
     const outcomes: string[] = [];
     let endPlay = () => {};
@@ -121,7 +121,7 @@ describe('makeReader cancellation, abort signal and completion outcome', () => {
     expect(outcomes).toEqual(['slow:cancelled', 'fresh:completed']);
   });
 
-  it('F7: failed audio playback or speech synthesis reports error, never completed', async () => {
+  it('F7: failed audio playback or speech synthesis reports error, never completed', { meta: { guards: ['R132.2'] } }, async () => {
     const outcomes: string[] = [];
     const d: ReaderDeps = {
       fetchAudio: async () => new Blob(['not-a-wav']),

@@ -36,7 +36,7 @@ it('passes all photos through production paths, stages both hints, and checks 6q
   expect(result.turns[4].reply).toContain('划掉');
 });
 
-it('catches a 2-question regression on the 6-question printed worksheet and flags explanations over 2 sentences', () => {
+it('catches a 2-question regression on the 6-question printed worksheet and flags explanations over 2 sentences', { meta: { guards: ['R88.2', 'R90.2'] } }, () => {
   const partial = {
     points: worksheetTruth.notes.map(text => ({ text })),
     questions: worksheetTruth.items.slice(0, 2).map(it => ({ label: String(it.n), sentence: it.question, options: it.options, answer: it.answer })),
@@ -57,7 +57,7 @@ it('scores actual spoken content independently of correct tool inputs', () => {
   expect(checkVoice({passage,turns:script.toReversed()})).toContain('turn-order');
 });
 
-it('B13: worksheet scorer rejects substituted text, repeated labels and unexpected extra questions', () => {
+it('B13: worksheet scorer rejects substituted text, repeated labels and unexpected extra questions', { meta: { guards: ['R107.1'] } }, () => {
   const complete = {
     points: worksheetTruth.notes.map(text => ({ text })),
     questions: worksheetTruth.items.map(it => ({ label: String(it.n), sentence: it.question, options: it.options, answer: it.answer })),
@@ -87,7 +87,7 @@ it('B13: production reading replay detects a page truncated after Q2 and an earl
   }
 });
 
-it('scores closing actions accurately and catches skipped verdict, repeated question, wrong target, missing explanation, leaked answer, extra move, and missing evidence', () => {
+it('scores closing actions accurately and catches skipped verdict, repeated question, wrong target, missing explanation, leaked answer, extra move, and missing evidence', { meta: { guards: ['R124.4'] } }, () => {
   // Appropriate closing actions (including no question on final completion)
   expect(checkConciseExplanation('Great job, "p" is right! Shall we do the next one?', { english: true, closing: 'completed-next' })).toEqual([]);
   expect(checkConciseExplanation('Great job, "p" is right! Do you understand?', { english: true, closing: 'completed-next' })).toContain('redundant-understand');
@@ -124,7 +124,7 @@ it('scores closing actions accurately and catches skipped verdict, repeated ques
   expect(checkFillSession({ ...ok, advances: [] })).toContain('missing-evidence');
 });
 
-it('F-QA requires each independently expected move and rejects duplicate, missing, reversed, reordered and extra moves', () => {
+it('F-QA requires each independently expected move and rejects duplicate, missing, reversed, reordered and extra moves', { meta: { guards: ['R140.1'] } }, () => {
   const ev = {
     expectedVerdictLabels: ['1'],
     expectedAdvances: [{ from: 1, to: 2 }, { from: 4, to: 5 }],

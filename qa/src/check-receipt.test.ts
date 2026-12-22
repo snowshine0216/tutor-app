@@ -15,7 +15,7 @@ describe('run receipt', () => {
     expect(receiptProblems(receipt, ID, SHA, arts())).toEqual([]);
   });
 
-  it('rejects an older run tests.json swapped in under the current report', () => {
+  it('rejects an older run tests.json swapped in under the current report', { meta: { guards: ['R159.1'] } }, () => {
     const receipt = buildReceipt(ID, arts());
     const swapped = { ...arts(), 'tests.json': '[{"name":"old, since removed"}]' };
     expect(receiptProblems(receipt, ID, SHA, swapped)).toEqual(['tests.json does not match its receipt hash']);

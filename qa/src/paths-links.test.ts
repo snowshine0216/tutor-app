@@ -24,7 +24,7 @@ const chain = (dir: string, n: number, end: string) => {
 describe('T107 review N8: the guard classifies the logical and the physical path, and denies a link it cannot resolve', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('a 17-hop dangling chain ending at .env is denied by a named rule, not allowed', () => {
+  it('a 17-hop dangling chain ending at .env is denied by a named rule, not allowed', { meta: { guards: ['R206.1'] } }, () => {
     const root = repo();
     expect(edit(root, chain(root, 17, join(root, 'missing/.env')))).toMatchObject({ decision: 'deny', rule: 'G8' });
   });
@@ -37,7 +37,7 @@ describe('T107 review N8: the guard classifies the logical and the physical path
     expect(edit(root, join(root, 'a'))).toMatchObject({ decision: 'deny', rule: 'G8' });
   });
 
-  it('a link from an innocuous name into backend/data is G1 (physical), a link out of backend/data is G1 (logical)', () => {
+  it('a link from an innocuous name into backend/data is G1 (physical), a link out of backend/data is G1 (logical)', { meta: { guards: ['R206.4'] } }, () => {
     const root = repo();
     symlinkSync(join(root, DATA, 'x'), join(root, 'notes.txt'));
     expect(edit(root, join(root, 'notes.txt'))).toMatchObject({ decision: 'deny', rule: 'G1' });
@@ -73,13 +73,13 @@ describe('T107 review N8: the real hook with a mocked filesystem', () => {
     Object.entries(map).forEach(([path, to]) => symlinkSync(to, path));
   const run = (file: string) => handleEvent(JSON.stringify({ tool_name: 'Write', cwd: ROOT, tool_input: { file_path: file } }), { TUTOR_CONTEXT_HOOK: 'off' });
 
-  it('backend/data/x resolving to /mock/storage/x and .env resolving to /mock/secrets are still denied', async () => {
+  it('backend/data/x resolving to /mock/storage/x and .env resolving to /mock/secrets are still denied', { meta: { guards: ['R206.2'] } }, async () => {
     mockFs({ [join(ROOT, DATA, 'x')]: '/mock/storage/x', [join(ROOT, '.env')]: '/mock/secrets' });
     expect((await run('backend/data/x')).stdout).toContain('[G1]');
     expect((await run('.env')).stdout).toContain('[G7]');
   });
 
-  it('a neutral name whose physical target is backend/data is denied on the physical side', async () => {
+  it('a neutral name whose physical target is backend/data is denied on the physical side', { meta: { guards: ['R206.3'] } }, async () => {
     mockFs({ [join(ROOT, 'notes.txt')]: join(ROOT, DATA, 'other') });
     expect((await run('notes.txt')).stdout).toContain('[G1]');
   });

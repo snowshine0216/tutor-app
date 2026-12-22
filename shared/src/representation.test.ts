@@ -8,7 +8,10 @@ const grade = (question: string, student_answer: string, target: number) => veri
 } satisfies GradedItem);
 
 describe('representing the middle number in the photographed example', () => {
-  it.each([[14, '7+7'], [19, '9+10']])('accepts an addition expression for %s', (n, answer) => {
+  it.each([[14, '7+7'], [19, '9+10']])('accepts an addition expression for %s', { meta: { guards: ['R40.1'], cases: [
+    'representing the middle number in the photographed example accepts an addition expression for 14',
+    'representing the middle number in the photographed example accepts an addition expression for 19',
+  ] } }, (n, answer) => {
     expect(grade(`用加法算式表示${n}`, answer, n)).toMatchObject({ is_correct: true, verified: true, correct_answer: answer });
   });
   it.each([[14, '15-1'], [19, '20−1']])('accepts a subtraction expression for %s', (n, answer) => {

@@ -11,7 +11,7 @@ const right = (q: KeyedReading, said: string) => {
 };
 
 describe('F1/F2 validated fill evidence', () => {
-  it('keeps the complete two-word dialogue answer distinct from a single auxiliary blank', () => {
+  it('keeps the complete two-word dialogue answer distinct from a single auxiliary blank', { meta: { guards: ['R138.1'] } }, () => {
     const two = fill('Write the two missing words. A: Do you like dumplings? B: Yes, ____', 'I do', ['Yes, I do.', 'Do']);
     for (const said of ['I do', 'Yes, I do.', '我觉得是 I do 对吗']) right(two, said);
     expect(judgeReading(two, 'Do')).toMatchObject({ right: false });
@@ -22,7 +22,7 @@ describe('F1/F2 validated fill evidence', () => {
     expect(fill('I ___ a ___.', 'I am').answerSpec).toEqual({ kind: 'unresolved' });
   });
 
-  it('validates dialogue subject, auxiliary agreement and printed polarity before trusting the key', () => {
+  it('validates dialogue subject, auxiliary agreement and printed polarity before trusting the key', { meta: { guards: ['R138.2'] } }, () => {
     for (const [question, ending, answer] of [
       ['Do you like pears?', 'Yes, ____', 'I do'],
       ['Does she like pears?', 'Yes, ____', 'she does'],
@@ -44,7 +44,7 @@ describe('F1/F2 validated fill evidence', () => {
     }
   });
 
-  it('never accepts incomplete sets or scrambled words proposed as model variants', () => {
+  it('never accepts incomplete sets or scrambled words proposed as model variants', { meta: { guards: ['R138.3'] } }, () => {
     const q = fill('Mia likes fish and corn. What does Mia like? ___', 'fish and corn', ['fish', 'corn', 'corn fish', 'corn and fish']);
     right(q, 'fish and corn');
     right(q, 'corn and fish');
@@ -54,12 +54,12 @@ describe('F1/F2 validated fill evidence', () => {
     expect(judgeReading(q, 'fish and corn and apples')).toMatchObject({ right: false });
   });
 
-  it('rejects a partial answer key for a coordinated passage response', () => {
+  it('rejects a partial answer key for a coordinated passage response', { meta: { guards: ['R138.4'] } }, () => {
     const sentence = 'Mia likes fish and corn. What does Mia like? ____';
     for (const key of ['fish', 'corn']) expect(fill(sentence, key).answerSpec).toEqual({ kind: 'unresolved' });
   });
 
-  it('binds a passage key to the asked person and relation instead of words anywhere on the page', () => {
+  it('binds a passage key to the asked person and relation instead of words anywhere on the page', { meta: { guards: ['R138.5'] } }, () => {
     const sentence = 'Mia likes oranges. Leo likes apples. What fruit does Mia like? ____';
     right(fill(sentence, 'orange'), 'oranges');
     for (const evidence of ['', 'Leo likes apples', 'Mia likes apples']) {
@@ -72,7 +72,7 @@ describe('F1/F2 validated fill evidence', () => {
     expect(fill('Mia likes oranges. Mia likes apples. What does Mia like? ____', 'orange').answerSpec).toEqual({ kind: 'unresolved' });
   });
 
-  it('accepts supported short predicate answers without weakening dialogue grammar or word order', () => {
+  it('accepts supported short predicate answers without weakening dialogue grammar or word order', { meta: { guards: ['R138.6'] } }, () => {
     const q = fill('Lucy washes her hands before lunch. What does Lucy do before lunch? ____', 'She washes her hands.', ['wash her hands']);
     for (const said of ['She washes her hands.', 'washes her hands', 'wash her hands', '我觉得是 wash her hands']) right(q, said);
     expect(judgeReading(q, 'hands wash her')).toMatchObject({ right: false });
@@ -80,7 +80,7 @@ describe('F1/F2 validated fill evidence', () => {
     const one = fill('Do you like apples? Yes, I ____.', 'do', ['does']);
     expect(judgeReading(one, 'does')).toMatchObject({ right: false });
   });
-  it('keeps named-person grounding stable across generated passage orders and wrong keys', () => {
+  it('keeps named-person grounding stable across generated passage orders and wrong keys', { meta: { guards: ['R138.7'] } }, () => {
     const people = ['Mia', 'Leo', 'Amy', 'Lucy'];
     const fruits = ['oranges', 'apples', 'pears', 'bananas'];
     for (let target = 0; target < people.length; target++) {
@@ -98,7 +98,7 @@ describe('F1/F2 validated fill evidence', () => {
 
 });
 
-it('F2 rejects negated passage evidence before a model key can create a false miss', () => {
+it('F2 rejects negated passage evidence before a model key can create a false miss', { meta: { guards: ['R142.1'] } }, () => {
   for (const source of [
     'Mia likes apples, not oranges.',
     'Mia likes apples but not oranges.',
@@ -117,7 +117,7 @@ it('F2 rejects negated passage evidence before a model key can create a false mi
   right(fill('Mia likes apples. What fruit does Mia like? ____', 'apple'), 'apples');
 });
 
-it('F2 requires the complete coordinated predicate before trusting a short-answer key', () => {
+it('F2 requires the complete coordinated predicate before trusting a short-answer key', { meta: { guards: ['R142.2'] } }, () => {
   const sentence = 'Lucy washes her hands and brushes her teeth. What does Lucy do? ____';
   for (const key of ['She washes her hands.', 'brushes her teeth', 'hands']) {
     expect(fill(sentence, key).answerSpec, key).toEqual({ kind: 'unresolved' });
@@ -128,7 +128,7 @@ it('F2 requires the complete coordinated predicate before trusting a short-answe
   expect(judgeReading(q, 'wash her hands')).not.toMatchObject({ right: true });
 });
 
-it('F2 does not trust a word from an adjunct or a fragment of the requested predicate', () => {
+it('F2 does not trust a word from an adjunct or a fragment of the requested predicate', { meta: { guards: ['R142.3'] } }, () => {
   for (const [sentence, key] of [
     ['Mia likes apples instead of oranges. What fruit does Mia like? ____', 'oranges'],
     ['Mia likes apples at school. What does Mia like? ____', 'school'],
@@ -140,7 +140,7 @@ it('F2 does not trust a word from an adjunct or a fragment of the requested pred
   right(fill('Lucy washes her hands before dinner. What does Lucy do before dinner? ____', 'washes her hands'), 'wash her hands');
 });
 
-it('F2 never drops a coordinated action while resolving a requested time qualifier', () => {
+it('F2 never drops a coordinated action while resolving a requested time qualifier', { meta: { guards: ['R144.1'] } }, () => {
   const sources = [
     'Lucy washes her hands before dinner and brushes her teeth after dinner.',
     'Lucy washes her hands before dinner and brushes her teeth.',
@@ -155,7 +155,7 @@ it('F2 never drops a coordinated action while resolving a requested time qualifi
   right(fill('Lucy washes her hands and brushes her teeth. What does Lucy do? ____', 'She washes her hands and brushes her teeth.'), 'washes her hands and brushes her teeth');
 });
 
-it('F2 preserves required predicate particles and complements instead of truncating at prepositions', () => {
+it('F2 preserves required predicate particles and complements instead of truncating at prepositions', { meta: { guards: ['R145.1'] } }, () => {
   for (const [clause, partial, complete] of [
     ['puts on her coat', 'puts', 'put on her coat'],
     ['looks after her sister', 'looks', 'look after her sister'],

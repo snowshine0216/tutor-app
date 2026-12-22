@@ -10,7 +10,7 @@ const CALC_PROPERTY = 'B15 seeded calculator overrides incorrect model verdicts'
 const withDemands = (...caps: [string, CheckClass][]) => caps.map(([capability, cls]) => ({ capability, cls, dirs: ['backend/src/brain', 'shared/src'] }));
 
 describe('deep witnesses are judged per capability and class', () => {
-  it('keeps the parser property gap when a combined change has a calculator property witness', () => {
+  it('keeps the parser property gap when a combined change has a calculator property witness', { meta: { guards: ['R165.1'] } }, () => {
     const calculator = [ob('shared.verify.calculator', 'property', 'shared.verify', [CALC_PROPERTY])];
     const verdict = clean(['unit', 'property'], { demands: withDemands(['brain.parse', 'property'], ['shared.verify', 'property']) }, validRun(), calculator);
     expect(verdict.unproven).toEqual(['no named property witness for brain.parse']);
@@ -18,7 +18,7 @@ describe('deep witnesses are judged per capability and class', () => {
     expect(verdict.state).toBe('UNPROVEN');
   });
 
-  it('keeps a witnessed property UNPROVEN: native rows carry no executed case count the pinned runner requires', () => {
+  it('keeps a witnessed property UNPROVEN: native rows carry no executed case count the pinned runner requires', { meta: { guards: ['R169.1', 'R172.1'] } }, () => {
     const verdict = clean(['property'], { demands: [DEMANDS[0]!] }, validRun(), WITNESSES.slice(0, 1));
     expect([verdict.launched, verdict.completed, verdict.unprovenClasses]).toEqual([['property'], [], ['property']]);
     expect(verdict.unproven).toEqual(['property witnesses report no executed cases count (native test rows carry none); the pinned runner requires a positive count']);
@@ -38,7 +38,7 @@ describe('deep witnesses are judged per capability and class', () => {
     expect(verdict.unproven).toEqual(['no named property witness for brain.parse']);
   });
 
-  it('does not complete fuzz from a consistently relabelled property envelope without a cited fuzz witness', () => {
+  it('does not complete fuzz from a consistently relabelled property envelope without a cited fuzz witness', { meta: { guards: ['R160.1'] } }, () => {
     const [prop] = buildCheckEnvelopes(validRun(), ['property'], WITNESSES);
     const relabelled = { ...prop!, id: 'fuzz' as const, type: 'fuzz' as const };
     const verdict = validateRunEvidence({
@@ -54,7 +54,7 @@ describe('deep witnesses are judged per capability and class', () => {
     expect(verdict.unproven).toEqual(['no named fuzz witness for (unknown capability)']);
   });
 
-  it('rejects a calculator witness that ran in an unrelated test file', () => {
+  it('rejects a calculator witness that ran in an unrelated test file', { meta: { guards: ['R165.2', 'R172.2'] } }, () => {
     const run: TutorRunInput = { ...validRun(), tests: [{ file: 'qa/src/unrelated.test.ts', name: CALC_PROPERTY, status: 'passed' }] };
     const plan: PlanView = { requiredClasses: ['property'], obligations: WITNESSES.slice(0, 1), changedCapabilities: ['shared.verify'], impactedCapabilities: [], gaps: [] };
     const verdict = validateRunEvidence(evidenceInputFor(run, run.commit, plan, { receiptProblems: [], uncommitted: [] }, [DEMANDS[0]!]));
@@ -71,14 +71,14 @@ describe('witness paths are normalised before the capability folder check', () =
   const witness = [ob('relay.replay', 'replay', 'voice.relay', [REPLAY])];
   const ranIn = (file: string) => witnessFileProblems([{ file, name: REPLAY, status: 'passed' }], demand, witness);
 
-  it('rejects a parent-directory segment that leaves the capability folder', () => {
+  it('rejects a parent-directory segment that leaves the capability folder', { meta: { guards: ['R177.1'] } }, () => {
     expect(ranIn('backend/src/voice/x.test.ts')).toEqual([]);
     expect(ranIn('backend/src/voice/sub/../x.test.ts')).toEqual([]);
     expect(ranIn('backend/src/brain/x.test.ts')).toHaveLength(1);
     expect(ranIn('backend/src/voice/../brain/x.test.ts')).toHaveLength(1);
   });
 
-  it('rejects absolute paths, escaping paths and a sibling folder sharing the prefix', () => {
+  it('rejects absolute paths, escaping paths and a sibling folder sharing the prefix', { meta: { guards: ['R177.2'] } }, () => {
     for (const file of ['/backend/src/voice/x.test.ts', '../backend/src/voice/x.test.ts', 'backend/src/voice/../../../x.test.ts', 'backend/src/voice2/x.test.ts', 'backend/src/voice.test.ts']) {
       expect(ranIn(file), file).toHaveLength(1);
     }

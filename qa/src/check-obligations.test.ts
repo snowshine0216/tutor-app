@@ -27,7 +27,7 @@ describe('named obligation assertions', () => {
     expect(verdict.obligationsChecked).toEqual(['brain.parse.invalid', 'voice.recovery.browser']);
   });
 
-  it('rejects a run where one cited assertion never ran, naming the obligation', () => {
+  it('rejects a run where one cited assertion never ran, naming the obligation', { meta: { guards: ['R156.1'] } }, () => {
     const verdict = verdictFor(withTests(cited().slice(0, 1)));
     expect(verdict.ok).toBe(false);
     expect(verdict.problems.join('\n')).toMatch(/brain\.parse\.invalid.*missing.*extractJson throws on truncated JSON/);
@@ -60,7 +60,7 @@ describe('obligations without assertions', () => {
   ];
   const run = (extra = {}) => validateRunEvidence({ candidateSha: SHA, runSha: SHA, dirty: false, requiredClasses: [], envelopes: [], obligations: rules, ...extra });
 
-  it('carries receipt problems and obligation-less rules as UNPROVEN or INCOMPLETE', () => {
+  it('carries receipt problems and obligation-less rules as UNPROVEN or INCOMPLETE', { meta: { guards: ['R161.1'] } }, () => {
     const text = run().unproven.join('\n');
     expect(run().state).toBe('UNPROVEN');
     expect(text).toMatch(/voice-relay-model \(model\.scope\)/);

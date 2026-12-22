@@ -24,14 +24,14 @@ describe('personaFor (voice instructions from Settings)', () => {
     expect(p).toMatch(/怎么写[^\n]*show_writing/);
     expect(p).toMatch(/提问不是答案[^\n]*不要调用 record_attempt/);
   });
-  it('B4 (R50): English questions and options are read in English as printed, never translated first', () => {
+  it('B4 (R50): English questions and options are read in English as printed, never translated first', { meta: { guards: ['R50.1'] } }, () => {
     expect(p).toMatch(/英语题[^\n]*英文原文[^\n]*不要先翻译/);
   });
-  it('B5a (R51): never stops silently between questions; asks whether to go on', () => {
+  it('B5a (R51): never stops silently between questions; asks whether to go on', { meta: { guards: ['R51.1'] } }, () => {
     expect(p).toMatch(/不要默默停下[^\n]*要做下一题吗/);
     expect(p).toContain('Shall we do the next one?');
   });
-  it('B5b (R52): a wrong answer gets why and what to watch, then "Do you understand?", Chinese only after no', () => {
+  it('B5b (R52): a wrong answer gets why and what to watch, then "Do you understand?", Chinese only after no', { meta: { guards: ['R52.1'] } }, () => {
     expect(p).toMatch(/答错[^\n]*为什么不对[^\n]*注意/);
     expect(p).toMatch(/不要只是把题再读一遍/);
     expect(p).toMatch(/Do you understand\?[^\n]*不懂[^\n]*中文/);
@@ -40,21 +40,21 @@ describe('personaFor (voice instructions from Settings)', () => {
     expect(p).toMatch(/知识点[^\n]*read_sheet_text[^\n]*原文/);
     expect(p).toMatch(/不要说“看不到”/);
   });
-  it('F4 (R60): when she asks to read the questions, the knowledge boxes are taught first and never skipped', () => {
+  it('F4 (R60): when she asks to read the questions, the knowledge boxes are taught first and never skipped', { meta: { guards: ['R60.4'] } }, () => {
     expect(p).toMatch(/读题[^\n]*知识点总结[^\n]*先[^\n]*像老师[^\n]*不能跳过/);
   });
-  it('F5 (R59): a wrong answer to an options question goes through every option, its meaning and why not', () => {
+  it('F5 (R59): a wrong answer to an options question goes through every option, its meaning and why not', { meta: { guards: ['R59.7'] } }, () => {
     expect(p).toMatch(/选项的题[^\n]*每个选项[^\n]*意思[^\n]*为什么不选/);
   });
-  it('F7 (R58): words that repeat an option are her answer, never a command; check_homework only on a clear request', () => {
+  it('F7 (R58): words that repeat an option are her answer, never a command; check_homework only on a clear request', { meta: { guards: ['R58.5'] } }, () => {
     expect(p).toMatch(/选项一样[^\n]*答案[^\n]*record_attempt[^\n]*不要当成/);
     expect(p).toMatch(/Take a photo/);
   });
-  it('F4 (R61): in 拍照读题 the knowledge points on the page are taught before the question', () => {
+  it('F4 (R61): in 拍照读题 the knowledge points on the page are taught before the question', { meta: { guards: ['R61.3'] } }, () => {
     const r = personaFor({ tutorName: '喵老师', childName: '小雨', reading: '{"lesson":{}}' });
     expect(r).toMatch(/points[^\n]*知识点[^\n]*先讲/);
   });
-  it('D69 (R73): in 拍照读题 her answer is checked by check_answer and explained, never left unjudged', () => {
+  it('D69 (R73): in 拍照读题 her answer is checked by check_answer and explained, never left unjudged', { meta: { guards: ['R73.1'] } }, () => {
     const r = personaFor({ tutorName: '喵老师', childName: '小雨', reading: '{"lesson":{}}' });
     expect(r).not.toMatch(/不判分/);
     expect(r).toMatch(/答案[^\n]*对吗[^\n]*check_answer[^\n]*next/);
@@ -64,7 +64,7 @@ describe('personaFor (voice instructions from Settings)', () => {
     expect(r).toMatch(/n 是第几道[^\n]*label 是纸上的题号[^\n]*2\(1\)[^\n]*第 2 题第 1 小题/); // D71
     expect(personaFor({ tutorName: '喵老师', childName: '小雨' })).not.toMatch(/check_answer/);
   });
-  it('H1 (R69): asked to read a question or what it says, the tutor only reads it; tips only when she asks how', () => {
+  it('H1 (R69): asked to read a question or what it says, the tutor only reads it; tips only when she asks how', { meta: { guards: ['R69.1'] } }, () => {
     [p, personaFor({ tutorName: '喵老师', childName: '小雨', reading: '{"lesson":{}}' })].forEach((x) => {
       expect(x).toMatch(/读题[^\n]*什么意思[^\n]*只读题[^\n]*不讲方法/);
       expect(x).toMatch(/英文写的数学题[^\n]*先只用中文逐句翻译完整题意/);
@@ -75,7 +75,7 @@ describe('personaFor (voice instructions from Settings)', () => {
       expect(x).not.toMatch(/只讲题目在问什么/);
     });
   });
-  it('H2 (R70): numbers inside English sentences are said in English', () => {
+  it('H2 (R70): numbers inside English sentences are said in English', { meta: { guards: ['R70.6'] } }, () => {
     expect(p).toMatch(/英语句子里的数字[^\n]*英语[^\n]*eight cards/);
   });
   it('works without a child name', () => {
@@ -84,14 +84,14 @@ describe('personaFor (voice instructions from Settings)', () => {
   it('the read-aloud persona only reads the text as given', () => {
     expect(READ_ALOUD).toMatch(/一字不差/);
   });
-  it('in 拍照读题, bare option answers without 对吗 still call check_answer and record_attempt is not mentioned', () => {
+  it('in 拍照读题, bare option answers without 对吗 still call check_answer and record_attempt is not mentioned', { meta: { guards: ['R89.3'] } }, () => {
     const r = personaFor({ tutorName: '喵老师', childName: '小雨', reading: '{"lesson":{}}' });
     expect(r).toContain('Yes, I am');
     expect(r).toContain('就算没加“对吗”');
     expect(r).not.toContain('record_attempt');
     expect(r).toContain('每轮最多连续说两句短句');
   });
-  it('in 拍照读题, skips Do you understand when teaching is complete and explains requested English words in context first', () => {
+  it('in 拍照读题, skips Do you understand when teaching is complete and explains requested English words in context first', { meta: { guards: ['R126.3'] } }, () => {
     const r = personaFor({ tutorName: '喵老师', childName: '小雨', reading: '{"lesson":{}}' });
     expect(r).toMatch(/答对|讲完[^\n]*不要[^\n]*Do you understand/);
     expect(r).toMatch(/单词[^\n]*什么意思[^\n]*先[^\n]*解释/);

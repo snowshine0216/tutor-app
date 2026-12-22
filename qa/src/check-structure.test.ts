@@ -20,23 +20,23 @@ const incomplete = (over: Overrides, pattern: RegExp) => {
 const noDirty = (r: Record<string, unknown>) => { const { dirty: _d, ...rest } = r; return rest; };
 
 describe('checks:verify validates the structure of the native artifacts', () => {
-  it('is INCOMPLETE when report.dirty is omitted from the report and the receipt', () => {
+  it('is INCOMPLETE when report.dirty is omitted from the report and the receipt', { meta: { guards: ['R171.1'] } }, () => {
     incomplete({ report: noDirty }, /INCOMPLETE[\s\S]*report\.dirty is missing or not the boolean false/);
   });
 
-  it('is INCOMPLETE when corrections.json holds null or the wrong shape', () => {
+  it('is INCOMPLETE when corrections.json holds null or the wrong shape', { meta: { guards: ['R171.2'] } }, () => {
     for (const corrections of ['null', JSON.stringify({ rows: '1', problems: [] }), JSON.stringify({ rows: 1, problems: [3] })]) {
       incomplete({ corrections }, /INCOMPLETE[\s\S]*corrections\.json must be an object/);
     }
   });
 
-  it('is INCOMPLETE when corrections.rows is not a nonnegative safe integer', () => {
+  it('is INCOMPLETE when corrections.rows is not a nonnegative safe integer', { meta: { guards: ['R173.2'] } }, () => {
     for (const rows of [-1.5, -1, 2.5, '3', 1e300]) {
       incomplete({ corrections: JSON.stringify({ rows, problems: [] }) }, /INCOMPLETE[\s\S]*corrections\.json must be an object with a nonnegative integer rows/);
     }
   });
 
-  it('is INCOMPLETE when a tests.json row lacks a name, a file or a status', () => {
+  it('is INCOMPLETE when a tests.json row lacks a name, a file or a status', { meta: { guards: ['R173.1'] } }, () => {
     incomplete({ tests: JSON.stringify([{ status: 'passed' }]) }, /INCOMPLETE[\s\S]*tests\.json\[0\]\.file[\s\S]*tests\.json\[0\]\.name/);
     incomplete({ tests: JSON.stringify([GOOD_ROW, { file: 'a.test.ts', status: 'passed' }]) }, /tests\.json\[1\]\.name is missing or not a non-empty string/);
     incomplete({ tests: JSON.stringify([{ name: 't', status: 'passed' }]) }, /tests\.json\[0\]\.file is missing or not a non-empty string/);
@@ -48,7 +48,7 @@ describe('checks:verify validates the structure of the native artifacts', () => 
     for (const tests of ['{}', 'null', '"passed"']) incomplete({ tests }, /INCOMPLETE[\s\S]*tests\.json is not an array/);
   });
 
-  it('is INCOMPLETE when a report field, step or journey has the wrong type', () => {
+  it('is INCOMPLETE when a report field, step or journey has the wrong type', { meta: { guards: ['R171.3'] } }, () => {
     const r = strict({ report: (rep) => ({ ...rep, ok: 'true', steps: 'all' }) });
     expect(r.status).toBe(1);
     expect(r.stdout).toMatch(/report\.ok is not a boolean/);
@@ -71,7 +71,7 @@ describe('checks:verify validates the structure of the native artifacts', () => 
     }
   });
 
-  it('is INCOMPLETE for contradictory native failures hidden behind an ok report', () => {
+  it('is INCOMPLETE for contradictory native failures hidden behind an ok report', { meta: { guards: ['R174.3'] } }, () => {
     incomplete({ report: (r) => ({ ...r, steps: [...(r.steps as object[]), { name: 'x', status: 'fail' }] }) }, /native step "x" is fail/);
     incomplete({ report: (r) => ({ ...r, steps: [...(r.steps as object[]), { name: 'x', status: 'pass' }] }) }, /unexpected native step "x"/);
     incomplete({ report: (r) => ({ ...r, journeys: [{ title: 'J1', status: 'failed' }] }) }, /native journey "J1" is failed/);
@@ -90,17 +90,17 @@ describe('checks:verify validates the structure of the native artifacts', () => 
       expect(cli('check-cli.ts', args, repo).status).toBe(0);
     });
 
-    it('is INCOMPLETE when e2e.json marks a journey failed while report.json stays green', () => {
+    it('is INCOMPLETE when e2e.json marks a journey failed while report.json stays green', { meta: { guards: ['R176.1'] } }, () => {
       incomplete({ report: withJourneys([J1, 'passed']), e2e: playwright([J1, 'failed']) }, /INCOMPLETE[\s\S]*e2e\/e2e\.json journey "J1 check" is failed/);
     });
 
-    it('is INCOMPLETE when titles or statuses differ from report.journeys', () => {
+    it('is INCOMPLETE when titles or statuses differ from report.journeys', { meta: { guards: ['R176.2'] } }, () => {
       incomplete({ report: withJourneys([J1, 'passed']), e2e: playwright(['J2 other', 'passed']) }, /e2e\/e2e\.json journeys do not match report\.journeys/);
       incomplete({ report: withJourneys([J1, 'passed']), e2e: playwright([J1, 'passed'], ['J2 extra', 'passed']) }, /e2e\/e2e\.json journeys do not match report\.journeys/);
       incomplete({ report: withJourneys([J1, 'passed']) }, /e2e\/e2e\.json journeys do not match report\.journeys/);
     });
 
-    it('is INCOMPLETE when one project of a spec failed behind a passing project', () => {
+    it('is INCOMPLETE when one project of a spec failed behind a passing project', { meta: { guards: ['R178.1'] } }, () => {
       const test = (projectName: string, status: string, results = [{ status }]) => ({ projectName, expectedStatus: 'passed', status: status === 'passed' ? 'expected' : 'unexpected', results });
       const spec = (...tests: object[]) => ({ suites: [{ title: 'j.spec.ts', specs: [{ title: J1, tests }] }] });
       const green = withJourneys([J1, 'passed']);
@@ -113,7 +113,7 @@ describe('checks:verify validates the structure of the native artifacts', () => 
       incomplete({ report: green, e2e: { suites: [{ title: 'a', suites: [{ title: 'b', specs: [{ title: J1, tests: [test('mobile', 'failed'), test('desktop', 'passed')] }] }] }] } }, /project "mobile" is failed/);
     });
 
-    it('is INCOMPLETE when e2e.json is not a Playwright report', () => {
+    it('is INCOMPLETE when e2e.json is not a Playwright report', { meta: { guards: ['R176.3'] } }, () => {
       incomplete({ e2e: ['not', 'a', 'report'] }, /e2e\/e2e\.json is not a Playwright report/);
     });
   });
@@ -124,12 +124,12 @@ describe('checks:verify validates the structure of the native artifacts', () => 
     const stepsOf = (r: Record<string, unknown>) => r.steps as Record<string, unknown>[];
     const withStep0 = (change: Record<string, unknown>) => (r: Record<string, unknown>) => ({ ...r, steps: stepsOf(r).map((s, i) => (i === 0 ? { ...s, ...change } : s)) });
 
-    it('is INCOMPLETE when a step command is null, missing or blank', () => {
+    it('is INCOMPLETE when a step command is null, missing or blank', { meta: { guards: ['R180.1'] } }, () => {
       for (const command of [null, '', '  ', 7]) incomplete({ report: withStep0({ command }) }, /report\.steps\[0\]\.command is missing or not a non-empty string/);
       incomplete({ report: (r) => ({ ...r, steps: stepsOf(r).map(({ command: _c, ...rest }) => rest) }) }, /report\.steps\[0\]\.command/);
     });
 
-    it('is INCOMPLETE when report.failed or report.skipped contradicts the step statuses', () => {
+    it('is INCOMPLETE when report.failed or report.skipped contradicts the step statuses', { meta: { guards: ['R180.2'] } }, () => {
       incomplete({ report: (r) => ({ ...r, failed: ['test'] }) }, /report\.failed lists "test" but that step did not fail/);
       incomplete({ report: (r) => ({ ...r, skipped: ['e2e'] }) }, /report\.skipped lists "e2e" but that step was not skipped/);
       incomplete({ report: (r) => { const { failed: _f, ...rest } = r; return rest; } }, /report\.failed is not an array of strings/);
@@ -142,7 +142,7 @@ describe('checks:verify validates the structure of the native artifacts', () => 
         incomplete({ corrections: JSON.stringify({ rows: 1, groups: 1, members: 1, problems: [], [field]: value }) }, field === 'rows' ? /corrections\.json must be an object/ : new RegExp(`corrections\\.${field} is not a nonnegative integer`));
       }
     };
-    it('is INCOMPLETE when a corrections.json count is not a nonnegative safe integer: groups', () => badCount('groups'));
+    it('is INCOMPLETE when a corrections.json count is not a nonnegative safe integer: groups', { meta: { guards: ['R180.3'] } }, () => badCount('groups'));
     it('is INCOMPLETE when a corrections.json count is not a nonnegative safe integer: members', () => badCount('members'));
     it('is INCOMPLETE when a corrections.json count is not a nonnegative safe integer: rows', () => badCount('rows'));
 

@@ -38,7 +38,7 @@ function exercise(sequence: Action[]) {
   }
 }
 
-it('models natural completion, interruption and stale callbacks across short read sequences', () => {
+it('models natural completion, interruption and stale callbacks across short read sequences', { meta: { guards: ['R147.1'] } }, () => {
   let count = 0;
   for (const a of actions) for (const b of actions) for (const c of actions) for (const d of actions) {
     exercise([a, b, c, d]);
