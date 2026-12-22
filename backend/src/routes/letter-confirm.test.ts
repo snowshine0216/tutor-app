@@ -106,3 +106,33 @@ it.each(['maybe you', 'no, you'])('F03 route: the phrase %s then yes writes no a
     expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
   } finally { await s.close(); }
 });
+
+const apple = sheetOf('Write the missing letters. a _ _ l e', 'pp');
+
+it('F03 route: "pea" on a two-letter blank asks for the letters, and "P P" is right', async () => {
+  const s = await setup(apple);
+  try {
+    expect(await s.say('pea')).toBe('Which letters are missing? Just tell me the letters.');
+    expect(await s.say('P P')).toContain('Great job');
+    expect(s.count('attempts')).toEqual({ n: 0 });
+  } finally { await s.close(); }
+});
+
+it('F03 route: "pea pea" then "yes" on a two-letter blank saves no mistake', async () => {
+  const s = await setup(apple);
+  try {
+    expect(await s.say('pea pea')).toBe('Do you mean the letters "P, P"?');
+    expect(await s.say('yes')).toContain('Great job');
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+  } finally { await s.close(); }
+});
+
+it.each(['No, B.', 'No b', '不，B', '不是，B'])('F03 route: %s refuses the letter and writes no attempt', async (reply) => {
+  const s = await setup(sheetOf('Write the missing letter. _ i g', 'p'));
+  try {
+    await s.say('bee');
+    expect(await s.say(reply)).toBe('Okay, what is your answer?');
+    expect(await s.say('yes')).toBe('What is your answer?');
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+  } finally { await s.close(); }
+});

@@ -2,7 +2,7 @@ task: T110
 since: 7fec21d1008aa7ea984f625387e48e4da9c6119a
 acs:
   - id: L1
-    text: "In a missing-letter blank a reply naming one letter (also with a hesitation, framing words or repeats, on the first turn too) is asked about as that letter (Do you mean the letter U?) unless it is already read as that letter or as a right answer. The wording is the same whether right or wrong, one clear yes records that letter once: no mistake is saved for a right letter, and a wrong letter is saved as the letter, not the heard word. A phrase (more than one word, or any Chinese, left after known framing such as it is, a or 我觉得 is stripped) that is not a right answer, a named letter or competing guesses is never confirmed or graded: the tutor asks which letter is missing, by speech or check_answer, and a later yes saves nothing."
+    text: "An answer the key accepts is recognised first, also after a yes or a no and through check_answer. In a missing-letter blank for one letter a reply naming one letter (also with a hesitation, framing words or repeats, on the first turn too) is asked about as that letter (Do you mean the letter U?) unless it is already read as that letter or as a right answer. The wording is the same whether right or wrong, one clear yes records that letter once: no mistake is saved for a right letter, and a wrong letter is saved as the letter, not the heard word. A phrase (more than one word, or any Chinese, left after known framing such as it is, a or 我觉得 is stripped) that is not a right answer, a named letter or competing guesses is never confirmed or graded: the tutor asks which letter is missing, by speech or check_answer, and a later yes saves nothing. In a blank for several letters (counted from the accepted answers) one letter is never asked about or graded and repeats are never collapsed: a reply naming two or more is asked about as all of them in order (Do you mean the letters P, P?) in the same words whether right or wrong, one yes grades exactly those letters once, and a single letter name saves nothing and asks which letters are missing."
     kind: unit
     evidence:
       - "test: shared/src/letter-name.test.ts :: F03 asks about the letter when a missing-letters blank hears its name"
@@ -21,8 +21,17 @@ acs:
       - "test: backend/src/voice/tools/letter-phrase.test.ts :: F03 phrase: competing guesses keep their own question"
       - "test: backend/src/voice/tools/letter-phrase.test.ts :: F03 phrase: a blank for two letters"
       - "test: backend/src/routes/letter-confirm.test.ts :: F03 route: the phrase"
+      - "test: backend/src/voice/tools/letter-several.test.ts :: saves nothing and asks for the letters"
+      - "test: backend/src/voice/tools/letter-several.test.ts :: is graded right"
+      - "test: backend/src/voice/tools/letter-several.test.ts :: asks about all the letters and one yes grades them once"
+      - "test: backend/src/voice/tools/letter-several.test.ts :: F03 several: the open letters question takes"
+      - "test: backend/src/voice/tools/letter-several.test.ts :: on an open question records it as right"
+      - "test: backend/src/voice/tools/letter-several.test.ts :: keeps the open letters question"
+      - "test: backend/src/voice/tools/letter-several.test.ts :: names the letter B"
+      - "test: backend/src/voice/tools/letter-invariants.test.ts :: F03 invariants"
+      - "test: backend/src/routes/letter-confirm.test.ts :: on a two-letter blank"
   - id: L2
-    text: "While the letter question is open only a yes, a clear letter or an answer the key accepts is graded. A refusal or navigation saves nothing, help keeps its usual behaviour, every other word or phrase saves nothing and asks the same question again, and a check_answer tool call never confirms by itself."
+    text: "While the letter question is open only a yes, a clear letter or an answer the key accepts is graded. A refusal or navigation saves nothing, help keeps its usual behaviour, every other word or phrase saves nothing and asks the same question again, and a check_answer tool call never confirms by itself. After a no, the letters she refused are never graded; a questioning yes (yes?, 嗯？) asks again; a check_answer refusal, or a check_answer reply that asks which letter, closes the old question."
     kind: unit
     evidence:
       - "test: backend/src/voice/tools/letter-reply.test.ts :: confirms the open letter once"
@@ -42,12 +51,22 @@ acs:
       - "test: backend/src/voice/tools/letter-open.test.ts :: F03 open question: help"
       - "test: backend/src/routes/letter-confirm.test.ts :: F03 route: unknown replies to the open question"
       - 'test: backend/src/routes/letter-confirm.test.ts :: F03 route: "go next"'
+      - "test: backend/src/voice/tools/letter-several.test.ts :: reopens and saves nothing"
+      - "test: backend/src/voice/tools/letter-several.test.ts :: closes the question, so yes saves nothing"
+      - "test: backend/src/voice/tools/letter-several.test.ts :: check_answer(no, A) asks about A"
+      - "test: backend/src/voice/tools/letter-several.test.ts :: closes the old confirm question"
+      - "test: backend/src/voice/tools/letter-several.test.ts :: a questioning yes asks again"
+      - "test: backend/src/voice/tools/letter-several.test.ts :: also reopens and saves nothing"
+      - "test: backend/src/voice/tools/letter-several.test.ts :: closes the question"
+      - "test: backend/src/voice/tools/letter-reply.test.ts :: records the right answer and drops the refused B"
+      - "test: backend/src/routes/letter-confirm.test.ts :: refuses the letter and writes no attempt"
   - id: L3
     text: "Outside missing-letter blanks the word you stays a word (How are ____?), and inside one a heard word that fits the printed pattern stays that word."
     kind: unit
     evidence:
       - "test: shared/src/letter-name.test.ts :: outside missing-letters blanks"
       - "test: shared/src/letter-name.test.ts :: when it fits the printed pattern"
+      - "test: backend/src/voice/tools/letter-several.test.ts :: F03 L3:"
   - id: REPLAY
     text: "The free scripted reading replay passes with the change. It uses no real speech recognition and no live model, so live behaviour is UNPROVEN and not claimed."
     kind: eval

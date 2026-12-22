@@ -1,5 +1,5 @@
 // The confirm step of a 拍照读题 turn: what the tutor asks and what a reply to that question does.
-import { assessReadingAnswer, spokenWords, type KeyedReading, type Subject } from '@tutor/shared';
+import { assessReadingAnswer, judgeReading, spokenWords, type KeyedReading, type Subject } from '@tutor/shared';
 import { letterReply } from './letter-reply';
 import { AFFIRMATION, DECLINE } from './reading-action';
 
@@ -14,10 +14,12 @@ type ConfirmStep =
 export const confirmReason = (a: { reason: Exclude<ConfirmReason, 'letter'>; letter?: boolean }): ConfirmReason =>
   a.letter ? 'letter' : a.reason;
 
+const spelled = (letters: string) => [...letters.toUpperCase()].join(', ');
+
 // The wording never depends on the key, so the question cannot hint at the answer.
-const letterPrompt = (subject: Subject, letter: string): string => subject === 'english'
-  ? `Do you mean the letter "${letter.toUpperCase()}"?`
-  : `你是说字母“${letter.toUpperCase()}”吗？`;
+const letterPrompt = (subject: Subject, letters: string): string => subject === 'english'
+  ? `Do you mean the letter${letters.length > 1 ? 's' : ''} "${spelled(letters)}"?`
+  : `你是说字母“${spelled(letters)}”吗？`;
 
 export const confirmPrompt = (subject: Subject, candidate: string, reason: ConfirmReason = 'uncertain'): string => {
   if (reason === 'ambiguous') {
@@ -35,7 +37,7 @@ export const confirmPrompt = (subject: Subject, candidate: string, reason: Confi
 export const confirmNext = (subject: Subject, candidate: string, reason: ConfirmReason): string => {
   if (reason === 'ambiguous') return '她说了不止一个答案，请她先选定一个再说，不要判对错也不要说答案。';
   const ask = reason === 'letter'
-    ? `先确认她是不是想说字母“${candidate.toUpperCase()}”（问：${letterPrompt(subject, candidate)}）`
+    ? `先确认她是不是想说字母“${spelled(candidate)}”（问：${letterPrompt(subject, candidate)}）`
     : `先确认她是不是想说“${candidate}”`;
   return `${ask}，不要判错也不要说答案。`;
 };
@@ -55,9 +57,15 @@ const letterStep = (q: KeyedReading, subject: Subject, said: string, pending: st
   return reply.kind === 'reopen' ? reopen(subject) : { kind: reply.kind };
 };
 
+// "yes?" or "嗯？" asks; it does not agree.
+const ASKING_YES = /^(?:yes|yeah|yea|yep|yup|ya|ok|okay|sure|嗯+|对|对吗|是|是吗|好|好吗)\s*[?？]+$/i;
+const askedBack = (q: KeyedReading, said: string) =>
+  q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'missing-letters' && ASKING_YES.test(said.trim());
+
 /** Her reply to an open confirm question: grade, say something, move on, or treat it as any other turn. */
 export const confirmStep = (q: KeyedReading, subject: Subject, said: string, pending: Pending): ConfirmStep => {
   const { pendingCandidate: candidate = '', pendingReason: reason } = pending;
+  if (askedBack(q, said)) return ask(subject, candidate, reason ?? 'uncertain');
   if (reason === 'letter') return letterStep(q, subject, said, candidate);
   if (AFFIRMATION.test(said)) return reason === 'ambiguous' ? ask(subject, candidate, reason) : { kind: 'grade', answer: candidate };
   return DECLINE.test(said) ? reopen(subject) : { kind: 'pass' };
@@ -69,10 +77,19 @@ const toolMayPass = (q: KeyedReading, said: string, reply: ReturnType<typeof let
   return reply.kind === 'answer' && spokenWords(said) === reply.letter;
 };
 
-/** check_answer while the letter question is open: a tool call is not her yes, so it asks again unless it may pass. */
+/** A check_answer "no" refuses whatever is being asked about in a missing-letter blank. */
+export const toolRefuses = (q: KeyedReading, said: string) =>
+  q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'missing-letters' && DECLINE.test(said);
+
+/** check_answer while the letter question is open: a tool call is not her yes, so it asks again unless it may pass.
+ *  A refusal closes the question; a new right answer is recorded; other new letters replace the ones asked about. */
 export const heldLetter = (q: KeyedReading, said: string, { pendingCandidate: candidate, pendingReason }: Pending) => {
   if (pendingReason !== 'letter' || !candidate) return undefined;
   const reply = letterReply(q, said, candidate);
   if (toolMayPass(q, said, reply)) return undefined;
-  return { kind: 'confirm' as const, candidate: reply.kind === 'ask' ? reply.letter : candidate, reason: 'uncertain' as const, letter: true };
+  if (reply.kind === 'reopen') return { kind: 'retry' as const, prompt: 'Okay, what is your answer?' };
+  const verdict = reply.kind === 'answer' ? judgeReading(q, reply.letter) : null;
+  if (verdict?.right) return { kind: 'verdict' as const, verdict };
+  const letters = reply.kind === 'answer' || reply.kind === 'ask' ? reply.letter : candidate;
+  return { kind: 'confirm' as const, candidate: letters, reason: 'uncertain' as const, letter: true };
 };

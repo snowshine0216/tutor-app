@@ -2,7 +2,7 @@
 // One pure answer checker, one question order, and one turn state machine govern speech, tools and navigation.
 import { mathVoice } from '../../brain/math-reading';
 import { AFFIRMATION as PURE_YES, DECLINE as PURE_NO, REREAD } from './reading-action';
-import { confirmNext, confirmPrompt, confirmReason, confirmStep, heldLetter, type ConfirmReason } from './letter-confirm';
+import { confirmNext, confirmPrompt, confirmReason, confirmStep, heldLetter, toolRefuses, type ConfirmReason } from './letter-confirm';
 import { z } from 'zod';
 import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, judgeReading, norm, optionIndex, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
@@ -251,8 +251,8 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
         next: '她在提问，不是在作答。不要判对错，也不要泄露答案，先回答她的问题再请她试着作答。',
       };
     }
-    const promptResponse = (curState.phase === 'awaiting_retry' || curState.phase === 'awaiting_teaching')
-      && (PURE_YES.test(a.answer) || PURE_NO.test(a.answer));
+    if (curState.phase === 'awaiting_confirm' && toolRefuses(q, a.answer)) resetQuestion(q.n);
+    const promptResponse = (curState.phase === 'awaiting_retry' || curState.phase === 'awaiting_teaching') && (PURE_YES.test(a.answer) || PURE_NO.test(a.answer));
     if (promptResponse || REREAD.test(a.answer) || (!acceptsActionAnswer(q, a.answer)
       && (CLEAR_SKIP.test(a.answer) || PURE_YES.test(a.answer) || PURE_NO.test(a.answer)))) {
       return {
@@ -261,7 +261,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       };
     }
     const assessment = heldLetter(q, a.answer, curState) ?? assessReadingAnswer(q, a.answer);
-    if (assessment.kind === 'retry') return { checked: false, n: q.n, next: assessment.prompt };
+    if (assessment.kind === 'retry') { if (curState.phase === 'awaiting_confirm') resetQuestion(q.n); return { checked: false, n: q.n, next: assessment.prompt }; }
     if (assessment.kind === 'confirm') {
       setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate, pendingReason: confirmReason(assessment) });
       return {

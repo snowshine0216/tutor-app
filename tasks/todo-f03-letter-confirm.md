@@ -11,7 +11,10 @@ Known gaps, not covered by T110:
   "help", "don't" after a yes) is still graded as hers, also inside framing the checker strips ("it is good", "a dog",
   "good吗"). "go next" grades "go" before moving on, and "o r" is joined to "or". This needs the parent's decision.
 - If the model itself says "try again" while the question is open, the open question is replaced (read from code, not tested).
-- While the question is open, a plain single letter ("a", "um, I", "no a") is graded as her new letter.
+- While the question is open, a plain single letter ("a", "um, I", "no a") is graded as her new letter, and "B?" or
+  "bee?" echoed back counts as naming it.
+- In a blank for several letters, ordinary words that are all letter names ("you are", "I see") are asked about as
+  letters ("U, R"), and a yes saves them. One written token ("ab") is graded at once.
 - "oh" or "why" said while thinking asks about that letter; nothing is saved without a yes.
 - "go next" moves on, but "下一题吧" only asks again; "exactly" and "you are right" ask again instead of confirming.
 - No J11 browser step and no real speech recognition run; the proof is unit tests plus the real relay route with a database.

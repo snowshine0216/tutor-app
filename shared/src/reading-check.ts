@@ -4,7 +4,7 @@ import { contextualReply, matchesList, type ListEvidence } from './reading-conte
 import { optionIndex, optionText } from './choice';
 import { isHelpQuestion } from './help';
 import { auxiliaryReplies, passageGrounding, shortPredicate } from './reading-fill-evidence';
-import { heardLetter, letterNamed, notAPhrase, uncertainFill } from './letter-name';
+import { afterLead, heardLetter, letterNamed, notAPhrase, uncertainFill } from './letter-name';
 import { answerKeyMatch, norm, normCmp, rightAnswer } from './verify';
 import type { Check, Subject } from './types';
 
@@ -546,7 +546,7 @@ export const answerAfterPrompt = (q: KeyedReading, said: string): string => {
   const tail = text.match(/^[^a-z]*回答是什么[?？]\s*([a-z -]+[。.!]?)$/i)?.[1];
   if (tail && q.answerSpec?.kind === 'english-fill' && !isGeneralHelp(text)
     && q.answerSpec.accepted.some(value => norm(value) === norm(tail))) return tail;
-  return text;
+  return afterLead(q.answerSpec, text, matchAcceptedIn);
 };
 
 /** Unified assessment used across voice, text and mistake recording: confirms ambiguous/negated/uncertain answers before recording a miss. */

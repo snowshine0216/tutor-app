@@ -113,7 +113,7 @@ it.each([['Repeat please', B], ['before 是什么意思', []], ['我不知道', 
     expect(s.saved).toEqual(afterYes);
   });
 
-it.each(['bee', 'b', 'yes, B', "yes, it's B", 'no, P', 'I mean B', 'maybe B'])(
+it.each(['bee', 'b', 'yes, B', "yes, it's B", 'I mean B', 'maybe B'])(
   'F03 a repeated check_answer(%s) never confirms by itself', async (answer) => {
     const s = session(2, 'um');
     await s.check('bee');
@@ -122,3 +122,11 @@ it.each(['bee', 'b', 'yes, B', "yes, it's B", 'no, P', 'I mean B', 'maybe B'])(
     s.say('yes');
     expect(s.saved).toEqual(B);
   });
+
+it('F03 check_answer(no, P) records the right answer and drops the refused B', async () => {
+  const s = session(2, 'um');
+  await s.check('bee');
+  await s.check('no, P');
+  s.say('yes');
+  expect(s.saved).toEqual(P);
+});
