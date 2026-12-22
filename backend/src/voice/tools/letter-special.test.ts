@@ -60,6 +60,18 @@ describe('F03 a blank whose word is special to some list', () => {
     expect(results.filter(({ saved }) => !saved.includes(true) || saved.includes(false))
       .map(({ c, saved }) => `${c.lesson.id}|${c.opener}|${c.reply}|${c.tool ? 'tool' : 'spoken'} -> ${saved.join() || '-'}`)).toEqual([]);
   }, 60_000);
+
+  // L1 rule 2: a bare yes or no word is her answer when it is the blank's own word; next and skip stay commands.
+  it('takes a bare yes or no word as her answer to its own blank, and moves on at next and skip', () => {
+    const said = ([word, at, reply]: readonly [string, number, string]) => {
+      const kit = readingKit(sheet(word, at), { focus: () => 1 });
+      kit.resolveTurn('bee', 1); kit.noteAudioDone();
+      const { kind, speak } = kit.resolveTurn(reply, 1);
+      return speak?.startsWith('Great job') ? 'right' : kind;
+    };
+    expect(([['yes', 2, 'yes'], ['okay', 1, 'okay.'], ['nope', 1, 'nope'], ['wait', 2, 'wait']] as const).map(said)).toEqual(['right', 'right', 'right', 'right']);
+    expect(([['next', 2, 'next'], ['skip', 3, 'skip']] as const).map(said)).toEqual(['advance', 'advance']);
+  });
 });
 
 // L2 rule 3: a repeat request reads the question again and closes the letter question.

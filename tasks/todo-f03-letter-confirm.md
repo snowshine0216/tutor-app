@@ -26,14 +26,17 @@ Known gaps, not covered by T110:
 - With a question open, check_answer with a command word that is not an accepted answer of this blank ("next", "继续",
   "跳过", "嗯" or another yes-word) leaves the letter question open, so a following yes saves it. Spoken "next" moves
   on. "no" closes it, a repeat request closes it, and a word the blank accepts is graded as her answer.
-- Spoken with a question open, a bare command that main takes as one stays that command even where the blank's word is
-  that word: "yes", "okay." or "嗯" confirm the asked letter, "no" drops it, "next" or "跳过" move on, as on main.
-  "是" and other yes-words only the letter question knows also confirm it.
+- Spoken with a question open, a bare "next", "skip" or "跳过" moves on even where it is the blank's own word. A bare
+  yes-word confirms the asked letter and "no" drops it, unless that word is the blank's own word: then it is her answer,
+  so a "yes" meant for the asked letter on "y e _" counts as right. "是" and other yes-words only the letter question
+  knows also confirm it.
   So on "y e _" with B asked about, "是" or "b 是" saves B, and a "yes" after it is not recorded. Main records that "yes"
   as the right answer.
 - These leave an open letter question as it is, so a later yes saves the letter: a check_answer call for another
   question than the one on screen, a refused next_question, make_video, an empty transcript, and the one ignored echo of
   the words that moved to this question. A screen change drops it when she comes back.
+- Blank whose word asks for help ("hint", "meaning", "translate", "confused"): the word itself is taken as a help request,
+  as on main. Nothing is saved.
 - First turn: a wrong letter after yes or no ("yes, A" for U) asks which letter is missing, while the letter alone is
   graded wrong at once and a right one ("no, U") is graded right.
 - Two processes taking over the same dead delivery lock at once could both win (race-fix remark); this only repeats a
