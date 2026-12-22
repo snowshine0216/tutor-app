@@ -1,6 +1,9 @@
 // Pure: what a live grading eval is expected to cost, and whether it may start (docs/SPEC-qa.md Rule 4, QD3).
 import { requireSpend } from '../../../backend/src/safety';
-import type { BrainProvider } from '../../../backend/src/brain/types';
+import { DEEPSEEK } from '../../../backend/src/brain/providers/deepseek';
+import { buildBody } from '../../../backend/src/brain/providers/openai-compatible';
+import { QWEN } from '../../../backend/src/brain/providers/qwen';
+import type { BrainProvider, CompleteRequest } from '../../../backend/src/brain/types';
 import { brainCost, toBoth } from '../../../backend/src/usage/cost';
 
 // One grading call, a little above what the Lab measured on her sheets in 2026-12 (Qwen ≈ 2.4k in / 1.8k out,
@@ -45,6 +48,30 @@ export const withinBudget = (provider: BrainProvider, spent: () => number, budge
   complete: async (req) => {
     const problem = budgetProblem(spent(), budgetCny);
     if (problem) throw new Error(problem);
+    return provider.complete(req);
+  },
+});
+
+// What a chat request adds around the prompt, in tokens; a little generous.
+const FRAME_TOKENS = 100;
+type When = { fx: number; now: () => Date; waitMs: number };
+
+// The most one call can cost: every byte of the prompt as an input token (a token is at least a byte), all the output
+// the app's own request allows, and the dearer of the price now and when the eval stops waiting for the reply.
+const dearestCny = (model: string, req: CompleteRequest, { fx, now, waitMs }: When): number => {
+  const config = [DEEPSEEK, QWEN].find((c) => c.model === model);
+  if (!config) throw new Error(`no request settings for ${model}, so the cost of a call has no limit`);
+  const usage = { inputTokens: Buffer.byteLength(req.prompt) + FRAME_TOKENS, cachedInputTokens: 0, outputTokens: buildBody(config, req).max_tokens };
+  return Math.max(...[0, waitMs].map((later) => estimateCny([{ model, calls: 1 }], { fx, at: new Date(now().getTime() + later) }, usage)));
+};
+
+/** A call starts only if what is left of the budget covers the most it can cost: the cap holds with it in flight. */
+export const withinCap = (provider: BrainProvider, spent: () => number, budgetCny: number | undefined, when: When): BrainProvider => ({
+  ...provider,
+  complete: async (req) => {
+    if (budgetCny === undefined) return provider.complete(req);
+    const [left, most] = [budgetCny - spent(), dearestCny(provider.model, req, when)];
+    if (most > left) throw new Error(`stopped at the budget: ¥${left.toFixed(4)} is left of ¥${budgetCny}, and one call can cost ¥${most.toFixed(4)}`);
     return provider.complete(req);
   },
 });

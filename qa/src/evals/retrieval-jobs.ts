@@ -10,7 +10,7 @@ import { sumSpend } from '../../../backend/src/lab/run';
 import { chooseForItems } from '../../../backend/src/memory/notes';
 import { toBoth } from '../../../backend/src/usage/cost';
 import type { UsageRow } from '../../../backend/src/usage/ledger';
-import { budgetProblem, withinBudget } from './budget';
+import { withinCap } from './budget';
 import { recording, type RecordedCall } from './replies';
 import { entriesOf, type Case, type ParsedSet } from './retrieval';
 
@@ -71,7 +71,8 @@ const callPicker = async (provider: BrainProvider, o: Options, spentCny: number,
     const s = sumSpend(rows);
     return toBoth(s.cost, s.currency, o.fx).cny;
   };
-  const d = { provider: withinBudget(hashing(rec.provider, sent), () => spentCny + cny(), o.budgetCny), effort: o.effort, record: (r: UsageRow) => { rows.push(r); }, now: o.now };
+  const when = { fx: o.fx, now: o.now, waitMs: EVAL_WAIT.limitMs };
+  const d = { provider: withinCap(hashing(rec.provider, sent), () => spentCny + cny(), o.budgetCny, when), effort: o.effort, record: (r: UsageRow) => { rows.push(r); }, now: o.now };
   const answers = await notePicker(d, 'eval', EVAL_WAIT)(...args);
   const latencies = rec.calls.flatMap((c) => ('latencyMs' in c ? [c.latencyMs] : []));
   const slow = latencies.reduce((a, b) => a + b, 0) > PICK_LIMIT_MS;
@@ -110,14 +111,12 @@ type Run = { done: Done[]; spentCny: number; stopped?: string };
 
 const next = async (acc: Run, question: Question, o: Options): Promise<Run> => {
   if (acc.stopped) return acc;
-  const before = asksModel(question) ? budgetProblem(acc.spentCny, o.budgetCny) : undefined;
-  if (before) return { ...acc, stopped: before };
   const done = await askOne(question, o, acc.spentCny);
   const spentCny = acc.spentCny + done.cny;
-  const refused = done.rows.some((r) => r.error?.startsWith('stopped at the budget')); // a retry was not allowed
-  return refused ? { ...acc, spentCny, stopped: budgetProblem(spentCny, o.budgetCny) } : { done: [...acc.done, done], spentCny };
+  const refused = done.rows.find((r) => r.error?.startsWith('stopped at the budget'))?.error; // the call was not made
+  return refused ? { ...acc, spentCny, stopped: refused } : { done: [...acc.done, done], spentCny };
 };
 
-/** One call after another; with a budget, no new call starts once the spend has reached it. */
+/** One call after another; with a budget, no call starts that could take the spend past it. */
 export const askAll = (questions: readonly Question[], o: Options) =>
   questions.reduce<Promise<Run>>(async (acc, question) => next(await acc, question, o), Promise.resolve({ done: [], spentCny: 0 }));

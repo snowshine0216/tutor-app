@@ -1,44 +1,23 @@
-// F08: the live note-pick eval (fake provider, no network): one call a case, guards, budget, fallbacks and replay.
+// F08: the live note-pick eval (fake provider, no network): one call a case, guards, fallbacks and replay. The budget is in retrieval-budget.test.ts.
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { fakeProvider } from '../../../backend/src/brain/fake';
 import { OFFLINE } from '../proof-coverage';
 import type { BrainProvider } from '../../../backend/src/brain/types';
-import { setSchema, type CaseSet } from './retrieval';
+import { setSchema } from './retrieval';
 import { parseRetrievalArgs } from './retrieval-args';
 import { promptsOf } from './retrieval-gate';
 import { longNotePrompt, questionsOf } from './retrieval-jobs';
-import { runLive, type LiveEdges } from './retrieval-live';
+import { runLive } from './retrieval-live';
 import { replayPicks } from './retrieval-replay';
 import { resultsOf } from './retrieval-score';
+import { args, edges, good, hidden, made, notes, one, reply } from './retrieval-fixture';
 import { recordingFor, retrievalReport } from './retrieval-run';
 
-const notes: CaseSet['notes'] = [
-  { id: 'M1', subject: 'math', topic: '凑十法', note: '先凑成十' },
-  { id: 'M2', subject: 'math', topic: '破十法', note: '先用十减' },
-  { id: 'C1', subject: 'chinese', topic: '量词', note: '一只鸟' },
-];
-const one = (id: number, question: string, right: string[], subject: 'math' | 'chinese' | 'english' = 'math') =>
-  ({ id, subject, question, right });
-const made = { name: 'made-up' as const, set: setSchema.parse({ notes, cases: [
-  one(1, '鱼和虾一共几条', ['M1']), one(2, '还剩几个', ['M2']), one(3, '图里有几个角', []), one(4, '一（ ）鸟', ['C1'], 'chinese'),
-  one(5, 'a or an', [], 'english'),
-] }) };
-const hidden = { name: 'private' as const, set: setSchema.parse({ notes, cases: [one(9, '秘密题目', ['M1'])] }) };
-
-const reply = (...rows: number[][]) => JSON.stringify({ items: rows.map((n, i) => ({ i, notes: n })) });
-const args = (...more: string[]) => parseRetrievalArgs(['retrieval', '--mode', 'live', '--budget', '5', ...more]);
-const edges = (provider: BrainProvider, env: LiveEdges['env'] = { ALLOW_SPEND: '1' }) => {
-  const log: string[] = [];
-  const open = vi.fn(() => provider);
-  return { log, open, edges: { env, envFileText: '', provider: open, log: (l: string) => { log.push(l); }, now: () => new Date('2026-12-22T12:00:00Z') } };
-};
 const long = await longNotePrompt();
-const good = () => fakeProvider([reply([1]), reply([2]), reply([]), reply([3])]); // cases 1–4 asked one at a time
-
 describe('retrieval arguments', () => {
   it('reads the run’s options and has none for batches: a call asks one question, as the app does', () => {
     expect(args()).toMatchObject({ mode: 'live', repeats: 1, budgetCny: 5 });
@@ -80,15 +59,6 @@ describe('live note-pick eval', () => {
     expect((await runLive([made], args(), edges(slow).edges)).results[0].fellBack).toEqual([1, 2, 3, 4]);
     const down = await runLive([made], args(), edges(fakeProvider([new Error('down')])).edges);
     expect(down.results[0]).toMatchObject({ fellBack: [1, 2, 3, 4], score: { found: 0 } });
-  });
-  it('stops at the budget and scores no unfinished repeat', async () => {
-    const provider = fakeProvider(['nope']);
-    const tiny = { ...args(), budgetCny: 0.04 }; // 4 calls are estimated under it; 5,000 output tokens a call are not
-    const costly: BrainProvider = { ...provider, complete: async (req) => ({ ...(await provider.complete(req)), usage: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 5000 } }) };
-    const r = await runLive([made], { ...tiny, repeats: 1 }, edges(costly).edges);
-    expect(r.stopped).toMatch(/stopped at the budget/);
-    expect(provider.calls.length).toBeLessThan(8);
-    expect(r.results).toEqual([]);
   });
   it('keeps private replies apart, and replays both files to the same scores', async () => {
     const r = await runLive([made, hidden], args('--repeats', '2'), edges(fakeProvider([reply([1])])).edges);

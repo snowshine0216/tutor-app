@@ -1,5 +1,5 @@
 // The live note-pick eval (F08). The estimate is printed first; the provider, and so the key, is opened only after
-// ALLOW_SPEND and the budget allow the run; it stops at the budget.
+// ALLOW_SPEND and the budget allow the run; it stops before a call that could pass the budget.
 import { DEFAULT_BRAIN } from '../../../backend/src/brain/defaults';
 import { BRAIN_MODELS } from '../../../backend/src/brain/registry';
 import type { BrainProvider } from '../../../backend/src/brain/types';
