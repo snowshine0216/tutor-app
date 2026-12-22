@@ -53,3 +53,31 @@ describe('F03 the word next is her answer', () => {
     expect(await talk(streets[0]!, ['bee', 'next'])).toMatchObject({ saved: [], focus: 2 });
   });
 });
+
+const HYPHENATED = [['g o o d b _ e', 'y', 'good-bye'], ['x-r_y', 'a', 'x-ray'], ['T-sh_rt', 'i', 'T-shirt'], ['yo-y_', 'o', 'yo-yo']] as const;
+const WAYS = [(w: string) => [w, 'yes'], (w: string) => [`it's ${w}`, 'yes'], (w: string) => [`T:${w}`, 'yes'],
+  (w: string) => ['jay', w, 'yes'], (w: string) => ['jay', `T:${w}`, 'yes'], (w: string) => [`${w} next`, 'yes']];
+
+// Speech recognition may hyphenate the right word; that is the spaced spelling, never a new answer.
+describe('F03 a hyphen in the right word', () => {
+  it.each(HYPHENATED)('%s: "%s" hyphenated behaves as spaced', async (sentence, answer, word) => {
+    for (const way of WAYS) {
+      const [hyphened, spaced] = await Promise.all([way(word), way(word.replace('-', ' '))].map((turns) => talk(sheet(sentence, answer), turns)));
+      expect(hyphened, way(word).join(' | ')).toEqual(spaced);
+      expect(hyphened!.saved.filter((s) => s.endsWith(':false'))).toEqual([]);
+    }
+  });
+
+  it('records "good-bye" and "it\'s good-bye" as right', async () => {
+    for (const turns of [['good-bye', 'yes'], ["it's good-bye"], ['jay', 'good-bye', 'yes']]) {
+      expect((await talk(sheet('g o o d b _ e', 'y'), turns)).saved, turns.join(' | ')).toEqual(['good bye:true']);
+    }
+  });
+
+  it('leaves a hyphenated wrong word and spelled letters as they were', async () => {
+    const bye = sheet('g o o d b _ e', 'y');
+    expect((await talk(bye, ['good-boy', 'yes'])).saved).toEqual(['good-boy:false']);
+    expect((await talk(bye, ['g-o-o-d-b-y-e'])).saved).toEqual((await talk(bye, ['g o o d b y e'])).saved);
+    expect((await talk(sheet('a _ _ l e', 'pp'), ['p-p'])).said).toEqual((await talk(sheet('a _ _ l e', 'pp'), ['p p'])).said);
+  });
+});

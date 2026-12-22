@@ -81,6 +81,20 @@ export const unhesitated = (said: string, spec: MissingLetters | undefined) => {
   return /[a-z\p{Script=Han}]/iu.test(rest) ? rest : said;
 };
 
+/** "good-bye" read as "good bye" where it spells the right word, as the key or the print has it ("x-ray").
+ *  Single letters ("g-o-o-d") are spelling, not a word. */
+export const hyphenSpaced = (q: KeyedReading, said: string) => {
+  const spec = letterBlank(q);
+  if (!spec) return said;
+  const printed = (q.sentence ?? '').split(/\s+/).filter((w) => w.includes('-') && w.includes('_'))
+    .map((w) => w.replace(/_+/, spec.answer));
+  const words = new Set([...spec.accepted, ...printed].map((w) => w.toLowerCase().replace(/[^a-z]/g, '')));
+  return said.replace(/[a-z]+(?:-[a-z]+)+/gi, (heard) => {
+    const parts = heard.split('-');
+    return parts.some((p) => p.length > 1) && words.has(parts.join('').toLowerCase()) ? parts.join(' ') : heard;
+  });
+};
+
 /** How many letters the blank takes, from its accepted answers; 1 outside missing-letter blanks. */
 export const blankSize = (spec: ReadingAnswerSpec | undefined) => (spec?.kind === 'english-fill' && spec.mode === 'missing-letters'
   ? Math.min(...spec.accepted.map((a) => a.replace(/[^a-z]/gi, '').length)) : 1);

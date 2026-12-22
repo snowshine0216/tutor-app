@@ -6,7 +6,7 @@ import { isHelpQuestion } from './help';
 import { auxiliaryReplies, passageGrounding, shortPredicate } from './reading-fill-evidence';
 import { afterLead, heardLetter, lastGate, letterBlank, mixedReading, uncertainFill, unhesitated } from './letter-mixed';
 import { TRAILING_NAV } from './letter-name';
-import { unframed, type MissingLetters } from './letter-clean';
+import { hyphenSpaced, unframed, type MissingLetters } from './letter-clean';
 import { collapseSpacedLetters, extractWrongFillCandidate, stripFraming } from './reading-fill-wrong';
 import { answerKeyMatch, norm, normCmp, rightAnswer } from './verify';
 import type { Check, Subject } from './types';
@@ -447,7 +447,8 @@ export const answerIn = (q: KeyedReading, said: string, letters: Letters = lette
 };
 
 /** Right or wrong against the key; null when there is no key or no answer. */
-export const judgeReading = (q: KeyedReading, answer: string): ReadingVerdict | null => {
+export const judgeReading = (q: KeyedReading, heard: string): ReadingVerdict | null => {
+  const answer = hyphenSpaced(q, heard);
   if (!q.answer.trim() || !answer.trim()) return null;
   if (q.check?.kind === 'arith' || q.check?.kind === 'compare') {
     if (isNegatedGuess(answer) || hasCompetingGuesses(answer)) {
@@ -510,7 +511,8 @@ export const rightReading = (q: KeyedReading, said: string) => Boolean(letterBla
 
 /** Unified assessment used across voice, text and mistake recording: confirms ambiguous/negated/uncertain answers before recording a miss.
  *  What is right without the letter rules always wins; anything wrong in a letter blank passes the last gate. */
-export const assessReadingAnswer = (q: KeyedReading, said: string): ReadingAnswerAssessment => {
+export const assessReadingAnswer = (q: KeyedReading, heard: string): ReadingAnswerAssessment => {
+  const said = hyphenSpaced(q, heard);
   const letters = letterBlank(q);
   const plain = letters && assessed(q, said, null);
   if (plain && isRight(plain)) return plain;
@@ -540,7 +542,7 @@ export const askedRight = (q: KeyedReading, said: string): ReadingAnswerAssessme
   askedAs(q, cleanReply(q, said)) ?? askedAs(q, said);
 
 const assessed = (q: KeyedReading, said: string, letters: Letters): ReadingAnswerAssessment => {
-  const trimmed = answerAfterPrompt(q, said, letters);
+  const trimmed = answerAfterPrompt(q, hyphenSpaced(q, said), letters);
   if (!trimmed) return { kind: 'none' };
   if (q.options.length && optionIndex(trimmed, q.options) >= 0) {
     const v = judgeReading(q, trimmed);

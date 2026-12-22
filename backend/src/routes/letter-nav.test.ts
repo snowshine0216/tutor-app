@@ -37,3 +37,9 @@ it.each([[['the next']], [['bee', 'the next']]])('F03 route: %j on the blank for
   expect(rows).toEqual([]);
   expect(last).toContain('Great job');
 });
+
+it.each([[['good-bye', 'yes']], [["it's good-bye"]]])('F03 route: %j stores no mistake', async (turns) => {
+  const { rows, last } = await rowsAfter('g o o d b _ e', 'y', turns);
+  expect(rows).toEqual([]);
+  expect(last).toContain('Great job');
+});
