@@ -53,8 +53,7 @@ it.each(['No, P.', 'no P', "no, it's P", '不是，是 P', '不对，P', 'no I m
 it.each([
   ['no, pea', 'P', P], ["no, it's pee", 'P', P],
   ['right', 'B', B], ['Correct.', 'B', B], ["that's right", 'B', B], ['I think', 'B', B], ['mm-hmm', 'B', B],
-  ['what', 'B', B], ['huh?', 'B', B], ['maybe', 'B', B], ['stop', 'B', B], ['pardon?', 'B', B],
-  ['yes, a', 'B', B], ['yes soup', 'B', B], ['yes, it is not B', 'B', B], ['maybe B', 'B', B], ['B I think so', 'B', B],
+  ['huh?', 'B', B],
 ] as const)('F03 %s saves nothing and asks about %s until Yes', (reply, letter, afterYes) => {
   const s = session(2, 'bee');
   expect(s.say(reply)).toBe(ask(letter));
@@ -62,6 +61,14 @@ it.each([
   s.say('yes');
   expect(s.saved).toEqual(afterYes);
 });
+
+it.each(['what', 'maybe', 'stop', 'pardon?', 'yes, a', 'yes soup', 'yes, it is not B', 'maybe B', 'B I think so'])(
+  'F03 %s names something else, so it drops the letter and a later Yes saves nothing', (reply) => {
+    const s = session(2, 'bee');
+    expect(s.say(reply)).toBe('Which letter is missing? Just tell me the letter.');
+    s.say('yes');
+    expect(s.saved).toEqual([]);
+  });
 
 it.each(['no', 'No it isn’t', 'no no', 'no, not B', 'no soup', '不是', '不是 B', 'not B', "it's not B", 'it isn’t'])(
   'F03 %s reopens the blank and a later Yes saves nothing', (reply) => {
@@ -113,7 +120,7 @@ it.each([['Repeat please', B], ['before 是什么意思', []], ['我不知道', 
     expect(s.saved).toEqual(afterYes);
   });
 
-it.each(['bee', 'b', 'yes, B', "yes, it's B", 'I mean B', 'maybe B'])(
+it.each(['bee', 'b', 'yes, B', "yes, it's B", 'I mean B'])(
   'F03 a repeated check_answer(%s) never confirms by itself', async (answer) => {
     const s = session(2, 'um');
     await s.check('bee');
@@ -122,6 +129,14 @@ it.each(['bee', 'b', 'yes, B', "yes, it's B", 'I mean B', 'maybe B'])(
     s.say('yes');
     expect(s.saved).toEqual(B);
   });
+
+it('F03 check_answer(maybe B) drops the open letter, so a later yes saves nothing', async () => {
+  const s = session(2, 'um');
+  await s.check('bee');
+  await s.check('maybe B');
+  s.say('yes');
+  expect(s.saved).toEqual([]);
+});
 
 it('F03 check_answer(no, P) records the right answer and drops the refused B', async () => {
   const s = session(2, 'um');

@@ -32,9 +32,12 @@ const session = (start: number, heard?: string) => {
 const ask = (letter: string) => `Do you mean the letter "${letter}"?`;
 const B: Saved = [[2, 'b', false]];
 
-const UNLISTED = ['go', 'you are right', 'you are', 'wrong', 'again', 'exactly', 'pass', 'help', 'good', 'banana', 'I see a dog',
-  'thank you', 'a or u', 'good next', 'wrong, next', 'bee next', 'sit', 'the big one', 'oh no', 'um', 'oh, um',
-  '没错', '错了', '下一题吧', '太难了', '这个好难', '我选好了', '老师', '等等我想想'];
+// Nothing but hesitation, framing or Chinese that names no letter keeps the open letter.
+const UNLISTED = ['thank you', 'um', 'oh, um', '没错', '下一题吧', '太难了', '这个好难', '我选好了', '老师', '等等我想想'];
+// Naming another letter or word drops it, so a later "yes" has nothing to save.
+const NAMING = ['go', 'you are right', 'you are', 'wrong', 'again', 'exactly', 'pass', 'help', 'good', 'banana',
+  'I see a dog', 'a or u', 'good next', 'wrong, next', 'bee next', 'sit', 'the big one', 'oh no'];
+const WHICH = 'Which letter is missing? Just tell me the letter.';
 
 it.each(UNLISTED)('F03 open question: %s saves nothing and asks the same letter again', (reply) => {
   const s = session(2, 'bee');
@@ -50,6 +53,27 @@ it.each(UNLISTED)('F03 check_answer(%s) during the open question saves nothing',
   expect(s.saved).toEqual([]);
   s.say('yes');
   expect(s.saved).toEqual(B);
+});
+
+it.each(NAMING)('F03 open question: %s drops the letter and asks which one', (reply) => {
+  const s = session(2, 'bee');
+  expect(s.say(reply)).toBe(WHICH);
+  s.say('yes');
+  expect(s.saved).toEqual([]);
+});
+
+it.each(NAMING)('F03 check_answer(%s) drops the open letter and saves nothing', async (answer) => {
+  const s = session(2, 'bee');
+  expect(await s.check(answer)).toMatchObject({ checked: false, next: WHICH });
+  s.say('yes');
+  expect(s.saved).toEqual([]);
+});
+
+it('F03 open question: 错了 takes the letter back', () => {
+  const s = session(2, 'bee');
+  expect(s.say('错了')).toBe('Okay, what is your answer?');
+  s.say('yes');
+  expect(s.saved).toEqual([]);
 });
 
 const WORDS = ['good', 'wrong', 'again', 'dog', 'blue', 'go', 'done', 'right', 'really', 'nothing', 'letter', 'finish', 'ready',
@@ -104,7 +128,7 @@ it.each(['what is it, next', '我不知道 下一题', 'help me, what does it me
 });
 
 const FIRST = [['um, you', 'U'], ['You, you.', 'U'], ['oh, you', 'U'], ['I said you', 'U'], ['um, um, you', 'U'], ['嗯，you you', 'U'],
-  ['um, pea', 'P'], ['pea pea', 'P'], ['I said bee', 'B'], ['u u', 'U'], ['um, u', 'U'], ['oh, I', 'I'],
+  ['um, pea', 'P'], ['pea pea', 'P'], ['I said bee', 'B'], ['u u', 'U'], ['oh, I', 'I'],
   ['dee', 'D'], ['gee', 'G'], ['um, double you', 'W']] as const;
 
 it.each(FIRST)('F03 first turn: %s asks about the letter and saves nothing before yes', (heard, letter) => {

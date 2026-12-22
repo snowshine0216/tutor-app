@@ -11,13 +11,18 @@ Known gaps, not covered by T110:
   "help", "don't" after a yes) is still graded as hers, also inside English framing the checker strips ("it is good",
   "a dog", "good please"). "go next" grades "go" before moving on, and "o r" is joined to "or". This needs the parent's
   decision.
-- With a question open, "yes, a" (a different plain letter after a yes) asks the old letter again, and a second yes
-  saves it. Any reply with 不, 别, 错 or 没 inside Chinese reopens the blank, also a harmless "不错".
+- With a question open, Chinese outside the short agreeing list only asks again, or asks which letter, even when it
+  agrees ("我们老师说 you"). Any such Chinese with 不, 别, 错 or 没 reopens the blank, also a harmless "不错".
+- First turn: "别填 B。" and "B 是错的。" are still graded; "I mean B." with no question open is not graded (spoken it
+  goes to the voice model, through check_answer it counts as a question about meaning); "O 和 U" gets the
+  which-single-one question.
+- With a question open, "B?" or "bee?" asks the same letter again, and a following yes saves it.
+- First turn, blank whose word is "right": "hi r i g h t。" stores "hi" as a mistake, as main does.
+- "a p l e" is read without its "a": asked as "P, L, E", and a yes saves "ple".
 - If the model itself says "try again" while the question is open, the open question is replaced (read from code, not tested).
-- While the question is open, a plain single letter ("a", "um, I", "no a") is graded as her new letter, and "B?" or
-  "bee?" echoed back counts as naming it.
+- While the question is open, a plain single letter ("a", "um, I", "no a") is graded as her new letter.
 - In a blank for several letters, ordinary words that are all letter names ("you are", "I see") are asked about as
   letters ("U, R"), and a yes saves them. One written token ("ab") is graded at once.
 - "oh" or "why" said while thinking asks about that letter; nothing is saved without a yes.
-- "go next" moves on, but "下一题吧" only asks again; "exactly" and "you are right" ask again instead of confirming.
+- "go next" moves on, but "下一题吧" only asks again; "exactly" and "you are right" drop the letter and ask which one instead of confirming.
 - No J11 browser step and no real speech recognition run; the proof is unit tests plus the real relay route with a database.

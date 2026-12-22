@@ -1,10 +1,12 @@
 // F03: what her reply means while "Do you mean the letter X?" is open. Pure.
-// A right answer is recognised first. Otherwise only a clear yes or clear letters are graded; all else asks again.
-import { assessReadingAnswer, blankSize, englishPart, extractMeaningWord, extractPronounceWord, fittingWord, framing, isHelpQuestion, namedLetters, spokenWords, strip, type KeyedReading } from '@tutor/shared';
+// A right answer is recognised first. Otherwise only a clear yes or clear letters are graded. Anything else asks
+// again, and drops the pending letter when it names something else, so a later yes has nothing old to save.
+import { agreeing, assessReadingAnswer, blankSize, englishPart, extractMeaningWord, extractPronounceWord, fittingWord, framing, isHelpQuestion, namedLetters, spokenWords, strip, tooMany, whichLetters, type KeyedReading } from '@tutor/shared';
 import { needsHelp } from '../../brain/reading-intent';
 
 type LetterReply =
-  | { kind: 'confirm' | 'again' | 'reopen' | 'skip' | 'pass' }
+  | { kind: 'confirm' | 'again' | 'skip' | 'pass' }
+  | { kind: 'reopen'; speak?: string }
   | { kind: 'answer' | 'ask'; letter: string };
 
 const NAV = /^(?:(?:yes|yeah|ok|okay|好的|好|嗯|那|走吧) ?)*(?:(?:go )?next(?: one)?|下一题|换下一题|继续|go on|go to the next one|skip|跳过这题|跳过)(?: ?(?:please|next(?: one)?|下一题))*$/;
@@ -26,15 +28,28 @@ const framed = (q: KeyedReading) => framing(blankSize(q.answerSpec));
 
 const named = (q: KeyedReading, text: string) => namedLetters(text, blankSize(q.answerSpec));
 
-// Letters that could be her new answer: enough for the blank, and no word among them that fits the printed pattern.
+// Letters that could be her new answer: enough for the blank and not more than it can hold, and no word among them that fits the printed pattern.
 const fresh = (q: KeyedReading, text: string) => {
   const found = named(q, text);
   const enough = found && found.letter.length >= Math.min(2, blankSize(q.answerSpec));
-  return enough && !fittingWord(found.words, q.answerSpec) ? found : undefined;
+  return enough && !tooMany(q.answerSpec, found.letter) && !fittingWord(found.words, q.answerSpec) ? found : undefined;
 };
 
 const newLetter = (found: { letter: string; plain: boolean }): LetterReply =>
   ({ kind: found.plain ? 'answer' : 'ask', letter: found.letter });
+
+const HESITATION = /(?<![a-z-])(?:u+m+|u+h+|h+m+|m+-?h*m+|er|huh)(?![a-z-])/g;
+
+// Only hesitation, framing or the pending letters leave that letter in play. A lone "oh" hesitates, and the blank's
+// whole word is never framing ("right").
+const unclear = (q: KeyedReading, said: string, pending: string): LetterReply => {
+  const heard = spokenWords(said).replace(HESITATION, ' ').trim();
+  const words = strip(heard, [YES, ...framed(q)]).match(/[a-z]+(?:['-][a-z]+)*/g);
+  const keys = q.answerSpec?.kind === 'english-fill' ? q.answerSpec.accepted : [];
+  const whole = heard.split(' ').some((w) => w.length > blankSize(q.answerSpec) && keys.includes(w));
+  const other = whole || (words && words.join(' ') !== 'oh' && named(q, words.join(' '))?.letter !== pending);
+  return other ? { kind: 'reopen', speak: whichLetters(q.answerSpec).prompt } : { kind: 'again' };
+};
 
 const afterYes = (q: KeyedReading, body: string, pending: string): LetterReply => {
   const rest = strip(body, [YES, ...framed(q)]);
@@ -43,7 +58,7 @@ const afterYes = (q: KeyedReading, body: string, pending: string): LetterReply =
   // Letters she names after a yes ("yes, pea") are asked about, right or not.
   const found = fresh(q, rest);
   if (found && !found.plain && found.letter !== pending) return newLetter(found);
-  return { kind: !rest || named(q, rest)?.letter === pending ? 'confirm' : 'again' };
+  return !rest || named(q, rest)?.letter === pending ? { kind: 'confirm' } : unclear(q, rest, pending);
 };
 
 // A refusal anywhere beside the letters asked about ("B, no", "oh no, B") takes them back.
@@ -70,15 +85,19 @@ const unprefixed = (q: KeyedReading, body: string, pending: string): LetterReply
   if (named(q, rest)?.letter === pending) return { kind: 'confirm' };
   const found = fresh(q, rest);
   if (found) return newLetter(found);
-  return { kind: NEGATED.test(body) ? 'reopen' : 'again' };
+  return NEGATED.test(body) ? { kind: 'reopen' } : unclear(q, rest, pending);
 };
 
-// A Chinese "not" or "wrong" ("B 错了", "别填 B"); "没错" means right.
+// A Chinese "not" or "wrong" ("B 错了", "别填 B") takes the letter back; "没错" means right.
 const ZH_NEGATOR = /不|别|错(?<!没错)|没(?!错)/;
 
-// With Chinese around it, only the English is her answer: judged exactly like an English reply.
-const mixedReply = (q: KeyedReading, said: string, english: string, pending: string): LetterReply =>
-  (ZH_NEGATOR.test(said) ? { kind: 'reopen' } : letterReply(q, english, pending));
+// A question, or Chinese that is not agreement, is unclear. With agreeing Chinese only the English is her answer,
+// judged here; nothing comes back for a reply to judge as it stands.
+const mixedReply = (q: KeyedReading, said: string, pending: string): LetterReply | undefined => {
+  const english = englishPart(said);
+  if (!agreeing(said)) return ZH_NEGATOR.test(said) ? { kind: 'reopen' } : unclear(q, english ?? said, pending);
+  return english ? letterReply(q, english, pending) : undefined;
+};
 
 // "I mean U" corrects herself; it does not ask what something means.
 export const asksForHelp = (heard: string) => {
@@ -93,9 +112,8 @@ export function letterReply(q: KeyedReading, said: string, pending: string): Let
   if (accepted(q, said)) return { kind: 'pass' };
   if (takesBack(q, body, pending)) return { kind: 'reopen' };
   if (NO.test(body)) return afterNo(q, said, body, pending);
-  const english = englishPart(said);
-  // A lone "yes" among Chinese ("yes 好难啊") is left to the whole reply below.
-  if (english && strip(spokenWords(english), [YES])) return mixedReply(q, said, english, pending);
+  const mixed = mixedReply(q, said, pending);
+  if (mixed) return mixed;
   if (YES.test(body)) return afterYes(q, body, pending);
   return unprefixed(q, body, pending);
 }

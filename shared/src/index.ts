@@ -14,5 +14,6 @@ export * from './choice';
 export * from './match';
 export * from './spoken';
 export * from './reading-check';
+export * from './letter-mixed';
 export * from './letter-name';
 export * from './figure';

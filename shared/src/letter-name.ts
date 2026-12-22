@@ -25,18 +25,33 @@ const ARTICLE = /^(?:a|the) (?=[a-z]+$)/;
 
 // "yes, P P" and "no, P P" lead with a word to us, "the P P" with an article; a Chinese "不是" needs its pause,
 // or it means "not".
-const ANSWER_LEAD = /^(?:(?:yes|yeah|no|nope)(?![a-z])[,，.!\s]+|(?:对|是的|不是|不对|不)\s*[,，.!。！]\s*|(?:the|a)\s+(?=[a-z](?![a-z])))/i;
+const ANSWER_LEAD = /^(?:(?:yes|yeah|no|nope|okay|ok)(?![a-z])[,，.!\s]+|(?:对|是的|不是|不对|不)\s*[,，.!。！]\s*|(?:the|a)\s+(?=[a-z](?![a-z])))/i;
 
-/** A missing-letters reply without its leading yes, no or article, when what follows is right on its own. */
+// What may come off a reply before it is compared with the key.
+const PEEL = [FILLER, ZH_FILLER, /^oh (?=.)/, FRAME, TAIL, ANSWER_LEAD, ARTICLE];
+
+// Every way to take some of it off, so an answer that is itself one of those words ("right") is still tried.
+const peeled = (forms: readonly string[]): readonly string[] => {
+  const next = [...new Set(forms.flatMap((f) => PEEL.map((re) => f.replace(re, '').trim())))]
+    .filter((f) => f && !forms.includes(f));
+  return next.length ? peeled([...forms, ...next]) : forms;
+};
+
+/** A missing-letters reply without its hesitations, framing, tails or leading yes, no or article, when what is
+ *  left is right on its own. Nothing else reads the reply before this, so no article is lost from "a p p l e". */
 export const afterLead = (spec: ReadingAnswerSpec | undefined, said: string, match: (spec: MissingLetters, rest: string) => string | null) => {
   if (spec?.kind !== 'english-fill' || spec.mode !== 'missing-letters') return said;
-  const rest = said.replace(ANSWER_LEAD, '');
-  return rest !== said && match(spec, rest) !== null ? rest : said;
+  const right = peeled([said, spokenWords(said)]).filter((f) => !/\p{Script=Han}/u.test(f) && match(spec, f) !== null);
+  return right.length ? right.reduce((a, b) => (b.length < a.length ? b : a)) : said;
 };
 
 /** How many letters the blank takes, from its accepted answers; 1 outside missing-letter blanks. */
 export const blankSize = (spec: ReadingAnswerSpec | undefined) => (spec?.kind === 'english-fill' && spec.mode === 'missing-letters'
   ? Math.min(...spec.accepted.map((a) => a.replace(/[^a-z]/gi, '').length)) : 1);
+
+/** More letters than any accepted form has: never read back to her. */
+export const tooMany = (spec: ReadingAnswerSpec | undefined, letters: string) => spec?.kind === 'english-fill'
+  && letters.length > Math.max(...spec.accepted.map((a) => a.replace(/[^a-z]/gi, '').length));
 
 /** What surrounds the letters in a reply to a blank of this size. */
 export const framing = (size: number) => (size > 1 ? [FRAME, TAIL] : [FRAME, ARTICLE, TAIL]);
@@ -50,6 +65,10 @@ export const spokenWords = (said: string) => said.toLowerCase().replace(/’/g, 
   .replace(/\s+/g, ' ').trim().replace(FILLER, '');
 
 export const letterNamed = (heard: string): string | undefined => LETTER_NAMES.get(oneName(spokenWords(heard)));
+
+/** A word heard in a missing-letters blank that may be a letter's name; the blank's own word ("be") is not. */
+export const misheard = (spec: ReadingAnswerSpec, word: string) => spec.kind === 'english-fill'
+  && spec.mode === 'missing-letters' && Boolean(letterNamed(word)) && !spec.accepted.includes(word.toLowerCase());
 
 /** The one letter the words stand for ("u", "um, u u", "oh, you"); plain when she needed no letter name or "oh". */
 const namedLetter = (said: string) => {
@@ -103,7 +122,7 @@ export const uncertainFill = (spec: ReadingAnswerSpec | undefined, heard: string
 
 type MissingLetters = Extract<ReadingAnswerSpec, { kind: 'english-fill' }>;
 
-const whichLetters = (spec: MissingLetters) => {
+export const whichLetters = (spec: ReadingAnswerSpec | undefined) => {
   const one = blankSize(spec) === 1;
   return { kind: 'retry' as const, prompt: `Which ${one ? 'letter is' : 'letters are'} missing? Just tell me the ${one ? 'letter' : 'letters'}.` };
 };
@@ -112,7 +131,8 @@ const whichLetters = (spec: MissingLetters) => {
 const heardSeveral = (spec: MissingLetters, said: string) => {
   const named = namedLetters(said, blankSize(spec));
   if (!named || fittingWord(named.words, spec)) return undefined;
-  return named.letter.length > 1 ? { ...uncertain(named.letter), letter: true } : whichLetters(spec);
+  const ask = named.letter.length > 1 && !tooMany(spec, named.letter);
+  return ask ? { ...uncertain(named.letter), letter: true } : whichLetters(spec);
 };
 
 const heardOne = (spec: MissingLetters, said: string) => {
@@ -125,9 +145,9 @@ const heardOne = (spec: MissingLetters, said: string) => {
 };
 
 /** A missing-letters reply that names letters in other words: what to ask, or nothing to leave it to the checker.
- *  `found` is the checker's own reading of the reply and `right` its verdict. */
-export const heardLetter = (spec: ReadingAnswerSpec | undefined, said: string, found: string | null, right = false) => {
-  if (spec?.kind !== 'english-fill' || spec.mode !== 'missing-letters' || right) return undefined;
+ *  `found` is the checker's own reading of the reply; a right one never comes here. */
+export const heardLetter = (spec: ReadingAnswerSpec | undefined, said: string, found: string | null) => {
+  if (spec?.kind !== 'english-fill' || spec.mode !== 'missing-letters') return undefined;
   if (blankSize(spec) > 1) return heardSeveral(spec, said);
   return /^[a-z]$/i.test(found ?? '') ? undefined : heardOne(spec, said);
 };
@@ -147,27 +167,4 @@ export const notAPhrase = (spec: ReadingAnswerSpec | undefined, a: ReadingAnswer
   if (spec?.kind !== 'english-fill' || spec.mode !== 'missing-letters') return a;
   const risk = atRisk(a).trim();
   return !ONE_WORD.test(risk) || (risk.length === 1 && blankSize(spec) > 1) ? whichLetters(spec) : a;
-};
-
-// The words that would stand from the English of a mixed reply: right, letters to ask about, or the single plain
-// letter the checker already reads in the whole reply.
-const keeps = (part: ReadingAnswerAssessment, found: string | null) => {
-  if (part.kind === 'confirm') return Boolean(part.letter);
-  if (part.kind !== 'verdict') return false;
-  const { right, answer } = part.verdict;
-  return right || (answer.length === 1 && answer.toLowerCase() === found?.toLowerCase());
-};
-
-/** The English words of a reply that mixes them with Chinese; nothing for a reply in one language. */
-export const englishPart = (said: string) =>
-  (/\p{Script=Han}/u.test(said) ? said.match(/[a-z]+(?:['’-][a-z]+)*/gi)?.join(' ') : undefined);
-
-/** In a missing-letters blank the Chinese in a mixed reply is never part of her answer: the English is judged alone.
- *  Nothing for a reply in one language. */
-export const mixedReading = (spec: ReadingAnswerSpec | undefined, said: string, found: string | null,
-  judge: (english: string) => ReadingAnswerAssessment): ReadingAnswerAssessment | undefined => {
-  const english = englishPart(said);
-  if (spec?.kind !== 'english-fill' || spec.mode !== 'missing-letters' || !english) return undefined;
-  const part = judge(english);
-  return keeps(part, found) ? part : whichLetters(spec);
 };

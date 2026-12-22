@@ -23,13 +23,20 @@ const session = (n: number, heard: string) => {
   return { say, check, saved };
 };
 
-it.each(['我说 it\'s you。', '应该是 you', '老师 you', '那个 you', '我们老师说 you', '就是 you', '没错 you', 'you 可以吗', '对，you'])(
+it.each(['我说 it\'s you。', '应该是 you', '老师 you', '那个 you', '就是 you', '没错 you', '对，you'])(
   'F03 open mixed: after bee, %s asks about U, never the old B', (reply) => {
     const s = session(1, 'bee');
     expect(s.say(reply)).toBe('Do you mean the letter "U"?');
     s.say('yes');
     expect(s.saved).toEqual([['u', true]]);
   });
+
+it.each(['我们老师说 you', 'you 可以吗'])('F03 open mixed: after bee, unlisted %s asks which letter, never the old B', (reply) => {
+  const s = session(1, 'bee');
+  expect(s.say(reply)).toBe('Which letter is missing? Just tell me the letter.');
+  s.say('yes');
+  expect(s.saved).toEqual([]);
+});
 
 it.each(['不是 you', '我说 you，不是 bee', 'B 错了', '别填 B', '对，it is not B'])(
   'F03 open mixed refusal: after bee, %s never saves B', (reply) => {

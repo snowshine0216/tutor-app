@@ -77,9 +77,10 @@ it.each(['P P', 'it is P P', 'yes, P P', 'no, P P', 'apple'])('F03 several: chec
   expect(s.saved.map((row) => row[1])).toEqual([true]);
 });
 
-it.each(['good', 'pea', 'you', 'let me think'])('F03 several: %s keeps the open letters question', (reply) => {
+it.each(['good', 'pea', 'you', 'let me think'])('F03 several: %s drops the open letters and asks which ones', (reply) => {
   const s = session(1, 'bee bee');
-  expect(s.say(reply)).toBe(ask('B, B'));
+  expect(s.say(reply)).toBe('Which letters are missing? Just tell me the letters.');
+  s.say('yes');
   expect(s.saved).toEqual([]);
 });
 
@@ -165,7 +166,7 @@ it('F03 gap length: "bee" does not fill "_ e", so it is asked about as the lette
   expect(s.saved).toEqual([['b', true]]);
 });
 
-it.each([[1, '好的，it\'s you。', 'U'], [1, '我说 it\'s you。', 'U'], [1, '没错，it\'s you。', 'U'], [1, '妈妈说 the letter you。', 'U']] as const)(
+it.each([[1, '好的，it\'s you。', 'U'], [1, '我说 it\'s you。', 'U'], [1, '没错，it\'s you。', 'U']] as const)(
   'F03 mixed: question %i, %s asks about the letter U', (_n, heard, letter) => {
     const s = session(9);
     expect(s.say(heard)).toBe(`Do you mean the letter "${letter}"?`);

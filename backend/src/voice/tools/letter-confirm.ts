@@ -42,8 +42,9 @@ export const confirmNext = (subject: Subject, candidate: string, reason: Confirm
   return `${ask}，不要判错也不要说答案。`;
 };
 
-const reopen = (subject: Subject): ConfirmStep =>
-  ({ kind: 'say', speak: subject === 'english' ? 'Okay, what is your answer?' : '好的，那你的答案是什么？' });
+const REOPENED = 'Okay, what is your answer?';
+const reopen = (subject: Subject, speak?: string): ConfirmStep =>
+  ({ kind: 'say', speak: speak ?? (subject === 'english' ? REOPENED : '好的，那你的答案是什么？') });
 
 const ask = (subject: Subject, candidate: string, reason: ConfirmReason): ConfirmStep =>
   ({ kind: 'say', pending: candidate, speak: confirmPrompt(subject, candidate, reason) });
@@ -54,7 +55,7 @@ const letterStep = (q: KeyedReading, subject: Subject, said: string, pending: st
   if (reply.kind === 'answer') return { kind: 'grade', answer: reply.letter };
   if (reply.kind === 'ask') return ask(subject, reply.letter, 'letter');
   if (reply.kind === 'again') return ask(subject, pending, 'letter');
-  return reply.kind === 'reopen' ? reopen(subject) : { kind: reply.kind };
+  return reply.kind === 'reopen' ? reopen(subject, reply.speak) : { kind: reply.kind };
 };
 
 // "yes?" or "嗯？" asks; it does not agree.
@@ -95,7 +96,7 @@ export const heldLetter = (q: KeyedReading, said: string, { pendingCandidate: ca
   if (pendingReason !== 'letter') return toolCorrects(q, said) ? assessReadingAnswer(q, said.replace(I_MEAN, ' ').trim()) : undefined;
   const reply = letterReply(q, said, candidate);
   if (toolMayPass(q, said, reply)) return undefined;
-  if (reply.kind === 'reopen') return { kind: 'retry' as const, prompt: 'Okay, what is your answer?' };
+  if (reply.kind === 'reopen') return { kind: 'retry' as const, prompt: reply.speak ?? REOPENED };
   const verdict = reply.kind === 'answer' ? judgeReading(q, reply.letter) : null;
   if (verdict?.right) return { kind: 'verdict' as const, verdict };
   const letters = reply.kind === 'answer' || reply.kind === 'ask' ? reply.letter : candidate;
