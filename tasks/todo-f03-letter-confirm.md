@@ -61,6 +61,9 @@ Known gaps, not covered by T110:
   saves it as a mistake. Main saves a mistake in both too. "um, okay" without the question mark is right.
 - With a letter asked about, a new letter said with a question mark ("is it you?", "you?", "bee?", "b?") is not asked
   about: the tutor asks which letter is missing and saves nothing. Main saves a mistake after a yes, or at once for "b?".
+- A spaced blank after the word "a" ("It is a c _ t.", "This is a d _ g.", "I see a b _ r d."): the right word ("cat") is
+  graded wrong at once and saved, because the "a" is joined to the word in the key ("acat"). The letter alone is right, and
+  so is the unspaced "c_t". Main does the same. It is not part of T110 and needs its own fix.
 - Two processes taking over the same dead delivery lock at once could both win (race-fix remark); this only repeats a
   brief.
 - A whole word of the wrong length is graded as said ("ab", "abc", and main's words above); the word rule is a
