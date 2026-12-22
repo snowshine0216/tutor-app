@@ -2,6 +2,7 @@
 // /check → photo → readings → the low-confidence item is yellow ("我看到你写的是 12") → confirm → marks → 听讲解.
 import { expect, test } from '@playwright/test';
 import { consoleErrors, pickPhoto, step, viewportStep } from './steps';
+import { figuresOff } from './figures-off-journey';
 
 test('J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation', async ({ page }, info) => {
   const errors = consoleErrors(page);
@@ -87,4 +88,10 @@ test('J1 B12 confirmation gates homework writes and the dashboard retains the ca
       await page.screenshot({ path: info.outputPath(`homework-dashboard-${width}.png`), fullPage: true });
     });
   }
+});
+
+// T108: the original-figure feature is off by default (FIGURES_ENABLED). A diagram sheet is checked, confirmed and saved with
+// no crop preview, no staging request and no 配图 text; the steps live in figures-off-journey.ts (private flag-off server).
+test('J1 figures-off: a diagram sheet shows no crop preview, stages nothing and saves no figure while FIGURES_ENABLED is off', async ({ page }, info) => {
+  await figuresOff(page, info);
 });

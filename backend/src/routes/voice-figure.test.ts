@@ -23,14 +23,14 @@ const reply = JSON.stringify({ subject: 'math', title: '观察物体', items: [i
 describe('T107 review #4: voice homework records a missing figure through the real grade → tool → database path', () => {
   it('T107 review #4: an uncertain figure is saved missing, a diagram with a staged crop binds it, text stays text', async () => {
     const db = openDb(':memory:');
-    const config = testConfig({});
+    const config = testConfig({ FIGURES_ENABLED: '1' });
     const app = await buildServer({ config, db, brainFor: () => ({ provider: fakeProvider([reply]), effort: 'off' }), pickBrain: () => ({ missing: 'X' }) });
     const graded = (await app.inject({ method: 'POST', url: '/api/grade', payload: { image: 'AAA', mime: 'image/jpeg' } })).json() as GradeResult;
     const dir = mkdtempSync(join(tmpdir(), 'tutor-test-vf-'));
     const crop = stageFigure(db, dir, { scope: graded.worksheetId, occ: graded.items[0].occ!, bytes: png(3), mime: 'image/png' }, new Date()); // the diagram uploads; the uncertain one never does
     const sheet = voiceSheetOf(graded);
     const heard: string[] = [];
-    const deps: ToolDeps = { askBrowser: async () => ({ ok: true, sheet }), practice: async () => { throw new Error('no'); }, learner: () => ({}) as never, save: voiceSave(db), show: () => undefined, explain: async () => [], heard: () => heard.join('') };
+    const deps: ToolDeps = { askBrowser: async () => ({ ok: true, sheet }), practice: async () => { throw new Error('no'); }, learner: () => ({}) as never, save: voiceSave(db, true), show: () => undefined, explain: async () => [], heard: () => heard.join('') };
     const tools = makeTools(deps);
     const [r] = await tools.run([{ callId: 'c1', name: 'check_homework', args: {} }]);
     const voicePayload = JSON.stringify(r.output);

@@ -80,7 +80,7 @@ const specOf = (
 };
 
 // D71: n is the position, so each sub-question has its own id; the paper's number lives in label.
-export const parseLesson = (raw: string): Omit<KeyedLesson, 'id'> => {
+export const parseLesson = (raw: string, figures = false): Omit<KeyedLesson, 'id'> => {
   const { visibleLabels, ...l } = lesson.parse(extractJson(raw));
   // A separate scan catches partial transcriptions before they become a successful lesson.
   if (visibleLabels && (visibleLabels.length !== l.questions.length ||
@@ -92,9 +92,9 @@ export const parseLesson = (raw: string): Omit<KeyedLesson, 'id'> => {
     ...l,
     subject,
     questions: l.questions.map((q, i) => {
-      const { accepted: _acc, evidence: _ev, ...rest } = q;
+      const { accepted: _acc, evidence: _ev, figure, ...rest } = q;
       const resolved = specOf(subject, q);
-      return { ...rest, n: i + 1, label: q.label ?? String(q.n ?? i + 1), ...resolved };
+      return { ...rest, ...(figures && figure ? { figure } : {}), n: i + 1, label: q.label ?? String(q.n ?? i + 1), ...resolved };
     }),
   };
 };
@@ -119,8 +119,8 @@ export { readPrompt } from './reading-prompt';
 export const readLesson = async (d: BrainDeps, image: ImageInput, focus: string, knowledge: string): Promise<KeyedLesson> => {
   const id = newId();
   // Use configured effort (e.g. low) for full-page reading so dense multi-question worksheets do not drop later questions.
-  const result = await callAndParse(d, { prompt: readPrompt(focus, knowledge), images: [image] }, parseLesson, { purpose: 'read', ref: id });
-  return { ...result, id, source: createHash('sha256').update(Buffer.from(image.base64, 'base64')).digest('hex') };
+  const result = await callAndParse(d, { prompt: readPrompt(focus, knowledge, d.figures), images: [image] }, (raw) => parseLesson(raw, d.figures), { purpose: 'read', ref: id });
+  return { ...result, id, ...(d.figures ? { source: createHash('sha256').update(Buffer.from(image.base64, 'base64')).digest('hex') } : {}) };
 };
 
 export type Conversation = { lesson: KeyedLesson; turns: (Turn & { n?: number })[]; recorded?: Map<number, string>; solved?: Map<number, string> };

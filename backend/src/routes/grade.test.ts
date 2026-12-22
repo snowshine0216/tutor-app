@@ -9,9 +9,9 @@ const goodReply = JSON.stringify({ subject: 'math', title: '加法', items: [
   { n: 1, question: '8 + 5 =', student_answer: '12', correct_answer: '13', is_correct: false, check: { kind: 'arith', expr: '8+5' } },
 ] });
 
-const setup = (provider: ReturnType<typeof fakeProvider> | null) => {
+const setup = (provider: ReturnType<typeof fakeProvider> | null, env: Record<string, string> = {}) => {
   const db = openDb(':memory:');
-  const app = buildServer({ config: testConfig({}), db, brainFor: () => (provider ? { provider, effort: 'off' } : { missing: 'DEEPSEEK_API_KEY' }), pickBrain: () => ({ missing: 'X' }) });
+  const app = buildServer({ config: testConfig(env), db, brainFor: () => (provider ? { provider, effort: 'off' } : { missing: 'DEEPSEEK_API_KEY' }), pickBrain: () => ({ missing: 'X' }) });
   return { db, app };
 };
 
@@ -38,7 +38,7 @@ describe('POST /api/grade', () => {
       { n: 1, question: '8 + 5 =', student_answer: '13', correct_answer: '13', is_correct: true, check: { kind: 'arith', expr: '8+5' } },
       { n: 1, question: '3 + 4 =', student_answer: '7', correct_answer: '7', is_correct: true, check: { kind: 'arith', expr: '3+4' } },
     ] });
-    const { db, app } = setup(fakeProvider([twoOnes]));
+    const { db, app } = setup(fakeProvider([twoOnes]), { FIGURES_ENABLED: '1' });
     const res = (await (await app).inject({ method: 'POST', url: '/api/grade', payload: { image: 'AAA', mime: 'image/jpeg' } })).json();
     expect(res.items.map((it: { occ: number }) => it.occ)).toEqual([0, 1]);
     const rows = db.prepare('SELECT occ, n, qkey FROM figure_occurrences WHERE scope=? ORDER BY occ').all(res.worksheetId);

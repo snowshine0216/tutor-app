@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { FigureRegion, VisualOccurrence } from '@tutor/shared';
 import { useKept } from '../keep';
 import type { Photo } from '../photo';
-import { emptyBindings, handOver, reduceBindings, slotKey, type Action, type Bindings, type Slot } from './binding';
+import { emptyBindings, handOver, occurrencesFor, reduceBindings, slotKey, type Action, type Bindings, type Slot } from './binding';
+import { useFiguresEnabled } from './enabled';
 import { stageRegion, stageUpload, type Staged } from './stage';
 
 let tokenCounter = 0; // module level: a result from an earlier mount can never match a newer token
@@ -37,16 +38,17 @@ const useStaging = (scope: string, photo: Photo | null, dispatch: Dispatch) => {
 };
 
 export const useFigures = (storeKey: string, scope: string, photo: Photo | null, occurrences: readonly VisualOccurrence[]) => {
+  const enabled = useFiguresEnabled(); // FIGURES_ENABLED off: no slot is ever built, so nothing is staged, shown or waited for
   const [state, setState] = useKept<Bindings>(storeKey, emptyBindings);
   const dispatch = useCallback((a: Action) => setState((s) => reduceBindings(s, a)), [setState]);
   const started = useRef(new WeakSet<Slot>()); // slot objects, so a rebuilt binding generation (grade A, B, A) is never blocked
-  useScopeSync(scope, occurrences, dispatch);
+  useScopeSync(scope, occurrencesFor(enabled, occurrences), dispatch);
   const { stage, upload } = useStaging(scope, photo, dispatch);
   useEffect(() => {
-    if (photo) handOver(state, scope, started.current, stage);
-  }, [state, scope, photo, stage]);
+    if (photo && enabled) handOver(state, scope, started.current, stage);
+  }, [state, scope, photo, stage, enabled]);
   return {
-    state: state.scope === scope ? state : emptyBindings, // never another sheet's slots
+    state: enabled && state.scope === scope ? state : emptyBindings, // never another sheet's slots
     stage, upload,
     markMissing: (slot: Slot) => dispatch({ type: 'missing', key: slotKey(slot.occ) }),
   };

@@ -5,12 +5,14 @@ journeys:
     title: Check a math sheet
     result: covers photo, readings, the confirm step for an unsure reading, marks with the calculator, and the
       first spoken hint before waiting for the child. Confirmed homework retains its first written answer and
-      calculator result after dashboard reload on desktop and phone.
+      calculator result after dashboard reload on desktop and phone. With `FIGURES_ENABLED` off (the default)
+      a diagram sheet shows no crop preview and stages nothing (`J1 figures-off`).
     subFeatures:
       - j1-pick
       - j1-read
       - j1-confirm
       - j1-explain
+      - j1-figures-off
     routes:
       - /check
       - /api/grade
@@ -22,6 +24,8 @@ journeys:
     cases:
       - "J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation"
       - J1 B12 confirmation gates homework writes and the dashboard retains the calculator result
+      - "J1 figures-off: a diagram sheet shows no crop preview, stages nothing and saves no figure while
+        FIGURES_ENABLED is off"
     steps:
       - 1 check-page
       - 2 photo-picked
@@ -32,8 +36,11 @@ journeys:
       - 6 unconfirmed-390
       - 7 confirmed-dashboard-1280
       - 7 confirmed-dashboard-390
+      - 1 diagram-sheet-readings
+      - 2 save-and-history
     acIds:
       - T103.T2
+      - T107.FLAG
       - T44.AC1
       - T44.AC2
       - T57.AC3
@@ -388,8 +395,6 @@ journeys:
       - 2 yes-retries-current-390
       - 3 new-completion-can-advance-1280
       - 3 new-completion-can-advance-390
-      - 1 no-mic-while-crop-uploads
-      - 2 mic-once-after-crop-settles
       - 1 idle-next-then-read
       - 2 live-next-then-read
       - 3 connecting-handoff
@@ -397,6 +402,8 @@ journeys:
       - 5 spoken-answer-on-q2
       - 1 live-chat-on-the-knowledge-point
       - 2 read-stops-it-for-good
+      - 1 no-mic-while-crop-uploads
+      - 2 mic-once-after-crop-settles
       - 2 navigate-away-and-back
       - 4 automatic-then-manual
       - 1 fresh-manual-then-late-help
@@ -469,9 +476,10 @@ journeys:
     acIds: []
   - id: J14
     title: Answer management
-    result: edits, cancels and confirms a single deletion and removes a selected page on mobile, and keeps each
-      same-stem and each same-numbered question's own original figure (crop preview, 调整配图, 配图缺失 reattachment,
-      including a figure file removed from disk, zoom, restart, delete) in 答题记录.
+    result: edits, cancels and confirms a single deletion and removes a selected page on mobile, and, only when
+      `FIGURES_ENABLED` is on (T108, off by default), keeps each same-stem and each same-numbered question's
+      own original figure (crop preview, 调整配图, 配图缺失 reattachment, including a figure file removed from disk,
+      zoom, restart, delete) in 答题记录. With the flag off none of those buttons, routes or rows exist.
     subFeatures:
       - j14-edit
       - j14-single
@@ -507,8 +515,7 @@ journeys:
       - 7 delete-one-keeps-the-others
       - 8 two-sections-both-question-1
       - 9 file-removed-on-disk
-    acIds:
-      - T107.C3
+    acIds: []
   - id: J15
     title: Help questions
     result: keeps unanswered photos and typed help out of assessment history. A practice miss is saved before exit

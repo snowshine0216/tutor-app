@@ -4,7 +4,7 @@ import { isVisual } from '@tutor/shared';
 import { askLesson, assessTurn, publicLesson, questionAt, readLesson, type Conversation } from '../brain/reading';
 import type { AppDeps } from '../deps';
 import { needsHelp } from '../brain/reading-intent';
-import { recordTurn } from '../memory/reading';
+import { figuresOf, recordTurn } from '../memory/reading';
 import { recordOccurrences } from '../figures/occurrences';
 import { teachingContext } from '../memory/knowledge';
 import { brainDeps, unavailable } from './grade';
@@ -35,7 +35,7 @@ const readPhoto = (deps: AppDeps, conversations: Pages): Handler => async (req, 
     const lesson = await readLesson(brainDeps(deps, 'grading'), { base64: image, mime }, focus, context);
     if (conversations.size >= 32) conversations.delete(conversations.keys().next().value!);
     conversations.set(lesson.id, { lesson, turns: [], recorded: new Map(), solved: new Map() });
-    recordLessonOccurrences(deps, lesson);
+    if (deps.config.figuresEnabled) recordLessonOccurrences(deps, lesson);
     return publicLesson(lesson); // D66: the answer key stays on the server
   } catch (e) { return unavailable(reply, e); }
 };
@@ -45,7 +45,7 @@ const review = (deps: AppDeps, conversations: Pages): Handler => async (req, rep
     const { id, n, figure } = followup.pick({ id: true, n: true, figure: true }).required({ id: true, n: true }).parse(req.body);
     const page = conversations.get(id);
     if (!page?.lesson.questions.some(q => q.n === n)) return reply.code(404).send({ code: 'expired' });
-    const mistake = recordTurn(deps.db, page, n, { kind: 'review' }, new Date(), figure, deps.config.dataDir);
+    const mistake = recordTurn(deps.db, page, n, { kind: 'review' }, new Date(), figure, figuresOf(deps));
     // Nothing was recorded (for example the attempt was deleted): say so, so the page can offer a retry.
     if (!mistake) return reply.code(409).send({ saved: false, code: 'not_recorded', retryable: true });
     return { saved: true, id, mistake };
@@ -59,7 +59,7 @@ const ask = (deps: AppDeps, conversations: Pages): Handler => async (req, reply)
     if (!context) return reply.code(404).send({ code: 'expired' });
     const assessment = assessTurn(context, question, n);
     const mistake = recordTurn(deps.db, context, questionAt(context.lesson, n).n, assessment.kind === 'verdict'
-      ? { kind: 'answer', ...assessment.verdict } : { kind: needsHelp(question) ? 'help' : 'ignore' }, new Date(), figure, deps.config.dataDir);
+      ? { kind: 'answer', ...assessment.verdict } : { kind: needsHelp(question) ? 'help' : 'ignore' }, new Date(), figure, figuresOf(deps));
     const knowledge = teachingContext(deps.db, context.lesson.subject, questionAt(context.lesson, n).sentence + question);
     const result = await askLesson(brainDeps(deps, 'grading'), context, question, knowledge, n, order, assessment);
     conversations.set(id, { ...context, turns: [...context.turns.slice(-5), { n: questionAt(context.lesson, n).n, question, ...result }] });

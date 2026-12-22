@@ -74,7 +74,7 @@ describe('T107 review #7: a reading answer that races the crop upload', () => {
     const lesson: KeyedLesson = { id: 'L1', ...parseLesson(JSON.stringify(raw)) };
     lesson.questions[0].figure = { kind: 'diagram', regions: [{ x: 0, y: 0, w: 0.5, h: 0.5 }] };
     recordOccurrences(w.db, 'L1', [{ occ: 1, n: 1, part: '', question: 'q1', visual: true }], at(0));
-    recordTurn(w.db, { lesson, turns: [], recorded: new Map(), solved: new Map() }, 1, { kind: 'help' }, at(1));
+    recordTurn(w.db, { lesson, turns: [], recorded: new Map(), solved: new Map() }, 1, { kind: 'help' }, at(1), undefined, { dataDir: w.dir });
     expect(listAttempts(w.db)[0].figure).toMatchObject({ available: false, missing: true });
     const late = stageFigure(w.db, w.dir, { scope: 'L1', occ: 1, bytes: png(2), mime: 'image/png' }, at(2));
     expect(listAttempts(w.db)[0].figure).toMatchObject({ available: true, key: `L1|1||${late.hash}` });

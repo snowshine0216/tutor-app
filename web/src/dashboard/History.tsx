@@ -1,6 +1,7 @@
 import { KnowledgeLinks } from './KnowledgeLinks';
 import { FigureCell } from './FigureCell';
-import { RETENTION_NOTE, showRetention } from './figure-cell';
+import { figureRows, RETENTION_NOTE, showRetention } from './figure-cell';
+import { useFiguresEnabled } from '../figure/enabled';
 import './figure.css';
 // 学习情况 · 答题记录 (D34): one row per counted answer, newest first.
 import { questionVariant, SUBJECT_LABELS } from '@tutor/shared';
@@ -38,9 +39,12 @@ const HistoryRow = ({ m, checked, toggle, edit, remove, refresh }: RowProps) => 
   </div>
 );
 
-export const History = ({ rows, selected = [], toggle, edit, remove, refresh }: Props) => (
-  <div className="history">
-    {showRetention(rows) && <p className="note figure-retention">{RETENTION_NOTE}</p>}
-    {rows.map((m) => <HistoryRow key={m.id} m={m} checked={selected.some((x) => x.id === m.id)} toggle={toggle} edit={edit} remove={remove} refresh={refresh} />)}
-  </div>
-);
+export const History = ({ rows: all, selected = [], toggle, edit, remove, refresh }: Props) => {
+  const rows = figureRows(useFiguresEnabled(), all); // FIGURES_ENABLED off: no figure cell, gap or retention note
+  return (
+    <div className="history">
+      {showRetention(rows) && <p className="note figure-retention">{RETENTION_NOTE}</p>}
+      {rows.map((m) => <HistoryRow key={m.id} m={m} checked={selected.some((x) => x.id === m.id)} toggle={toggle} edit={edit} remove={remove} refresh={refresh} />)}
+    </div>
+  );
+};

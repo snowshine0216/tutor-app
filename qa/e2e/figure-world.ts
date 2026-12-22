@@ -42,13 +42,17 @@ const freePort = (): Promise<number> => new Promise((ok, fail) => {
   probe.listen(0, '127.0.0.1', () => { const { port } = probe.address() as { port: number }; probe.close(() => ok(port)); });
 });
 
-export const startFigureWorld = async (preferred?: number): Promise<FigureWorld> => {
+// figures: the FIGURES_ENABLED state of the spawned server, always explicit (off is the production default).
+export type WorldOptions = { figures: boolean; port?: number };
+
+export const startFigureWorld = async ({ figures, port: preferred }: WorldOptions): Promise<FigureWorld> => {
   const port = preferred ?? await freePort();
   const dataDir = mkdtempSync(join(tmpdir(), 'tutor-figure-journey-'));
   const url = `http://127.0.0.1:${port}`;
   const launch = async (): Promise<ChildProcess> => {
     // node directly (not npx), so SIGTERM reaches the server itself and it closes its database
-    const child = spawn(process.execPath, ['--import', 'tsx', 'e2e/figure-server.ts', String(port), dataDir], { cwd: QA, stdio: 'ignore' });
+    const child = spawn(process.execPath, ['--import', 'tsx', 'e2e/figure-server.ts', String(port), dataDir],
+      { cwd: QA, stdio: 'ignore', env: { ...process.env, FIGURES_ENABLED: figures ? '1' : '0' } });
     try { await healthy(url, Date.now() + 30_000, child); } catch (e) { await stopChild(child); throw e; }
     return child;
   };

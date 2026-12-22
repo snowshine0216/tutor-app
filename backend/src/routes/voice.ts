@@ -19,7 +19,7 @@ import { personaFor } from '../voice/persona';
 import type { ToolDeps } from '../voice/tools/runner';
 import { makePractice } from '../brain/practice';
 import { publicLesson, textLesson, type Conversation } from '../brain/reading';
-import { recordTurn, type ReadingMistakeEvent } from '../memory/reading';
+import { figuresOf, recordTurn, type ReadingMistakeEvent } from '../memory/reading';
 import { readingKit } from '../voice/tools/reading';
 import { teachingContext } from '../memory/knowledge';
 import { explainItems } from '../brain/explain';
@@ -48,7 +48,7 @@ export const voiceTools = (deps: AppDeps, s: Settings, video?: VideoService): Om
   practice: (src) => makePractice(brainDeps(deps, 'practice'), src),
   explain: (subject, items, worksheetId) => explainItems(brainDeps(deps, 'practice'), { subject, items, worksheetId, context: teachingContext(deps.db, subject, items.map(i => i.question).join(" ")) }),
   learner: () => summarize(listAttempts(deps.db), new Date()),
-  save: voiceSave(deps.db),
+  save: voiceSave(deps.db, deps.config.figuresEnabled),
 });
 
 // H2 (R70): the 拍照读题 page for the voice model, numbers in its English text spelled ("8 cards" → "eight cards").
@@ -97,8 +97,8 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
       now: () => new Date(),
       tools: page ? undefined : voiceTools(deps, s, video),
       kit: page ? readingKit(page.lesson, {
-        onAnswer: (n, _answer, verdict) => notifyMistake(recordTurn(deps.db, page, n, { kind: 'answer', ...verdict }, new Date(), undefined, deps.config.dataDir)),
-        onHelp: n => notifyMistake(recordTurn(deps.db, page, n, { kind: 'help' }, new Date(), undefined, deps.config.dataDir)),
+        onAnswer: (n, _answer, verdict) => notifyMistake(recordTurn(deps.db, page, n, { kind: 'answer', ...verdict }, new Date(), undefined, figuresOf(deps))),
+        onHelp: n => notifyMistake(recordTurn(deps.db, page, n, { kind: 'help' }, new Date(), undefined, figuresOf(deps))),
         onAdvance: (n) => { current = n; },
         ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
         show: sendJson,

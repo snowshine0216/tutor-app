@@ -1,9 +1,12 @@
 // T107 C1 · figure.extract contract: reading and grading items are text-only, diagram (regions) or uncertain.
 import { describe, expect, it } from 'vitest';
-import { parseGrade } from './parse';
-import { parseLesson } from './reading';
-import { gradePrompt, } from './prompts';
-import { readPrompt } from './reading';
+import { parseGrade as parseGradeWith } from './parse';
+import { parseLesson as parseLessonWith, readPrompt } from './reading';
+import { gradePrompt } from './prompts';
+
+// These are the figures-ON contract tests (FIGURES_ENABLED set); the off behaviour is in figures/flag-off.test.ts.
+const parseGrade = (raw: string) => parseGradeWith(raw, true);
+const parseLesson = (raw: string) => parseLessonWith(raw, true);
 
 const region = { x: 0.1, y: 0.2, w: 0.5, h: 0.3 };
 const gradeWith = (figure?: unknown) => JSON.stringify({
@@ -63,7 +66,7 @@ describe('T107 C1 figure.extract contract', () => {
   });
 
   it('asks for regions in the same photo call, in the existing reading and grading prompts (prompt test)', () => {
-    for (const p of [gradePrompt('auto'), readPrompt('', '')]) {
+    for (const p of [gradePrompt('auto', true), readPrompt('', '', true)]) {
       expect(p).toContain('"figure"');
       expect(p).toContain('text-only');
       expect(p).toContain('uncertain');

@@ -314,7 +314,7 @@ it('Cycle 2 F3/Gap3: duplicate final Yes suppresses provider botText/toolCalls o
 });
 
 it('figure.attach: review and ask accept an explicit missing marker and record the known visual question as missing', async () => {
-  const { post, db, app } = await setup([JSON.stringify(lesson), JSON.stringify(lesson), '{"reply":"我们一起看？"}']);
+  const { post, db, app } = await setup([JSON.stringify(lesson), JSON.stringify(lesson), '{"reply":"我们一起看？"}'], { FIGURES_ENABLED: '1' });
   const a = (await post('/api/read', { image: 'photo' })).json().id as string;
   expect((await post('/api/read/review', { id: a, n: 1, figure: { missing: true } })).statusCode).toBe(200);
   const b = (await post('/api/read', { image: 'photo-two' })).json().id as string;
@@ -326,7 +326,7 @@ it('figure.attach: review and ask accept an explicit missing marker and record t
 });
 
 it('T107 review #5: each recognition has its own lesson id, but the same photo bytes give the same source identity and another photo another', async () => {
-  const { post, app, db } = await setup([JSON.stringify(lesson), JSON.stringify(lesson), JSON.stringify(lesson)]);
+  const { post, app, db } = await setup([JSON.stringify(lesson), JSON.stringify(lesson), JSON.stringify(lesson)], { FIGURES_ENABLED: '1' });
   const [a, b, c] = [await post('/api/read', { image: 'photo' }), await post('/api/read', { image: 'photo' }), await post('/api/read', { image: 'other' })].map(r => r.json());
   expect(a.id).not.toBe(b.id);
   expect(a.source).toMatch(/^[0-9a-f]{64}$/);

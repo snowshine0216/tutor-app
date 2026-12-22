@@ -11,7 +11,10 @@ import { b64 } from './test-images';
 
 export type World = { app: FastifyInstance; db: Db; config: Config; close: () => Promise<void> };
 
-export const openWorld = async (config: Config = testConfig({}), opts: ServerOptions = {}): Promise<World> => {
+// The figure tests run with the feature explicitly ON (FIGURES_ENABLED=1); flag-off.test.ts opens its worlds with testConfig({}).
+const figuresOn = (): Config => testConfig({ FIGURES_ENABLED: '1' });
+
+export const openWorld = async (config: Config = figuresOn(), opts: ServerOptions = {}): Promise<World> => {
   const db = openDb(join(config.dataDir, 'tutor.db'));
   const app = await buildServer({ db, config, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) }, opts);
   return { app, db, config, close: async () => { await app.close(); db.close(); } };

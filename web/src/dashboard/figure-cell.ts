@@ -20,5 +20,9 @@ export const figureCell = (row: Pick<AttemptRow, 'question' | 'figure'>, failedU
   return { kind: 'none' };
 };
 
+// FIGURES_ENABLED off: a row is shown exactly as before the figure feature, with no figure data (T108).
+export const figureRows = (enabled: boolean, rows: readonly AttemptRow[]): readonly AttemptRow[] =>
+  enabled ? rows : rows.map(({ figure: _figure, ...rest }) => rest);
+
 // The retention note is only worth showing when the list has a picture or a gap in it.
 export const showRetention = (rows: readonly Pick<AttemptRow, 'question' | 'figure'>[]): boolean => rows.some((r) => figureCell(r).kind !== 'none');

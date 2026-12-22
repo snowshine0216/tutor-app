@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { consoleErrors, pickPhoto, sheet, step, viewportStep } from './steps';
 import { injectMic, MIC_LAUNCH, sayLine } from './mic';
-
 import { FRUIT, NEXT, attempts, open, turn, prepareReadingActions } from './reading-actions';
 import { expectReceipt } from './reading-receipts';
-import { figureRace, nextReadListen, nextReadSameQuestion } from './reading-listen-journeys';
+import { nextReadListen, nextReadSameQuestion } from './reading-listen-journeys';
+import { figureRace } from './figure-race-journey';
 import { manualReviewReceipt } from './manual-review-journey';
 import { firstMisses } from './first-misses-journey';
 

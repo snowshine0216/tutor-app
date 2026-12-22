@@ -23,13 +23,12 @@ backend/src/routes/attempt-management.ts :: attemptManagementRoutes :: function-
 backend/src/routes/knowledge.ts :: knowledgeRoutes :: function-lines :: 23
 backend/src/routes/lab.ts :: labRoutes :: function-lines :: 25
 backend/src/routes/learning.test.ts :: (module) :: module-lines :: 336
-backend/src/routes/memory.ts :: memoryRoutes :: function-lines :: 25
+backend/src/routes/memory.ts :: memoryRoutes :: function-lines :: 21
 backend/src/routes/notebook.test.ts :: (module) :: module-lines :: 213
 backend/src/routes/practice.ts :: practiceRoutes :: function-lines :: 36
 backend/src/routes/practice.ts :: practiceRoutes :: nesting :: 5
 backend/src/routes/practice.ts :: practiceRoutes > app.post#cb :: function-lines :: 34
 backend/src/routes/reading-actions.test.ts :: setup :: function-lines :: 25
-backend/src/routes/settings.ts :: settingsRoutes :: function-lines :: 22
 backend/src/routes/trace.ts :: traceRoutes :: function-lines :: 32
 backend/src/routes/usage.ts :: usageRoutes :: function-lines :: 22
 backend/src/routes/video.ts :: videoRoutes :: function-lines :: 20

@@ -5,11 +5,11 @@ import { openDb } from '../store/db';
 import { fakeVoice } from '../voice/fake-provider';
 import { fakeProvider } from '../brain/fake';
 
-export const setup = async (replies: string[]) => {
+export const setup = async (replies: string[], env: Record<string, string> = {}) => {
   const db = openDb(':memory:');
   const provider = fakeProvider(replies);
   const voice = fakeVoice();
-  const app = await buildServer({ db, voice: () => voice.provider, config: testConfig({}), pickBrain: () => ({ missing: 'X' }),
+  const app = await buildServer({ db, voice: () => voice.provider, config: testConfig(env), pickBrain: () => ({ missing: 'X' }),
     brainFor: () => ({ provider, effort: 'off' }) });
   const post = (url: string, payload: object) => app.inject({ method: 'POST', url, payload });
   return { db, provider, app, post, voice };

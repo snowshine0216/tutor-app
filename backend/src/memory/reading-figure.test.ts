@@ -9,8 +9,14 @@ import { stageFigure } from '../figures/store';
 import { png } from '../figures/test-images';
 import { openDb } from '../store/db';
 import { listAttempts, toAttempt } from './attempts';
-import { attemptHistory } from './history';
-import { recordTurn } from './reading';
+import { attemptHistory as historyOf } from './history';
+import { recordTurn as record } from './reading';
+
+// These are the figures-ON tests: the figure store and the figure history view are passed explicitly (FIGURES_ENABLED).
+const FIGURES = { dataDir: mkdtempSync(join(tmpdir(), 'tutor-test-rf-store-')) };
+const recordTurn = (db: Parameters<typeof record>[0], page: Parameters<typeof record>[1], n: number, event: Parameters<typeof record>[3], now?: Date, ref?: Parameters<typeof record>[5]) =>
+  record(db, page, n, event, now, ref, FIGURES);
+const attemptHistory = (...[all, f, p]: Parameters<typeof historyOf>) => historyOf(all, f, p, true);
 
 const sentence = '数一数，有几个正方体？';
 const lessonOf = (id: string): KeyedLesson => ({ id, ...parseLesson(JSON.stringify({ subject: 'math', questions: [{ sentence, options: ['2', '4', '6'], kind: 'choose', answer: '4', keywords: [{ word: '正方体', meaning: '六个面都是正方形' }], meaning: '数一数', prompt: '几个？' }] })) });
@@ -37,7 +43,7 @@ describe('figure.attach: reading saves', () => {
     recordTurn(s.db, page(lessonOf('lesson-b')), 1, { kind: 'review' }, new Date('2026-12-11'), b.id);
     const rows = attemptHistory(listAttempts(s.db), {}, { page: 1, size: 20 }).rows;
     expect(rows).toHaveLength(2);
-    expect(new Set(rows.map((r) => r.figure.url)).size).toBe(2);
+    expect(new Set(rows.map((r) => r.figure?.url)).size).toBe(2);
   });
   it('figure.attach: both completion orders end with one attempt bound to its own crop (crop first, or crop after the save)', () => {
     const s = setup();

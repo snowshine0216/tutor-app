@@ -2,6 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { loadConfig, providerStatus } from './config';
 
 describe('loadConfig', () => {
+  it('FIGURES_ENABLED off: a missing or non-explicit value is off; only 1 or true turns it on', () => {
+    expect(loadConfig({}).figuresEnabled).toBe(false);
+    ['', '0', 'false', 'yes', 'on', ' '].forEach((v) => expect(loadConfig({ FIGURES_ENABLED: v }).figuresEnabled).toBe(false));
+    ['1', 'true', 'TRUE', ' 1 '].forEach((v) => expect(loadConfig({ FIGURES_ENABLED: v }).figuresEnabled).toBe(true));
+  });
   it('marks providers available when their key is set', () => {
     const cfg = loadConfig({ DEEPSEEK_API_KEY: 'sk-x', DASHSCOPE_API_KEY: 'dk', DOUBAO_API_KEY: 'vk' });
     expect(providerStatus(cfg)).toEqual({

@@ -7,6 +7,7 @@ import { brainCost, priceCurrency } from '../usage/cost';
 export type BrainDeps = {
   provider: BrainProvider; effort: Effort; record: (r: UsageRow) => void; now: () => Date;
   keepImage?: (img: ImageInput) => string; // saves the photo for the trace page, returns its file name
+  figures?: boolean; // FIGURES_ENABLED (T108): ask for, parse and stamp figure data; off (the default) is the original behaviour
 };
 export type FriendlyCode = 'unreadable' | 'provider_error' | 'no_items' | 'provider_unavailable';
 

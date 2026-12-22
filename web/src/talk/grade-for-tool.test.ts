@@ -10,7 +10,7 @@ const graded = {
   ],
 };
 const staged: { scope: string; occ: number }[] = [];
-vi.mock('../api', () => ({ gradePhoto: async () => graded, stageFigure: async (b: { scope: string; occ: number }) => { staged.push({ scope: b.scope, occ: b.occ }); return { ref: 'fig_x' }; } }));
+vi.mock('../api', () => ({ gradePhoto: async () => graded, getSettings: async () => ({ features: { figures: true } }), stageFigure: async (b: { scope: string; occ: number }) => { staged.push({ scope: b.scope, occ: b.occ }); return { ref: 'fig_x' }; } }));
 vi.mock('../photo', () => ({ shrinkPhoto: async () => ({ base64: 'AAAA', mime: 'image/jpeg' }), cropRegion: async () => ({ mime: 'image/png', base64: 'AAAA', dataUrl: '' }), wholePhotoCrop: async () => ({}) }));
 
 describe('T107 review #4: what the browser gives the voice tools', () => {

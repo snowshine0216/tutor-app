@@ -37,7 +37,8 @@ const scriptedReplies = () => fakeProvider([
 
 export const figureJobs = async (): Promise<Record<string, string[]>> => {
   const provider = scriptedReplies();
-  const d: BrainDeps = { provider, now: () => new Date(), record: () => {}, effort: 'low' };
+  // The figure controls run with the feature explicitly ON (FIGURES_ENABLED): off, the pipeline ignores figure fields (T108).
+  const d: BrainDeps = { provider, now: () => new Date(), record: () => {}, effort: 'low', figures: true };
   const run = async (id: string): Promise<FigureGot> => ({ id, figure: (await gradePhoto(d, { image, subject: 'auto' })).items[0].figure });
   const got = [await run('sheetA-1'), await run('sheetB-1'), await run('control-1'), await run('clipped-1')];
   const old = await run('old-1');

@@ -19,6 +19,10 @@ export type Action =
 
 export const slotKey = (occ: number) => String(occ);
 
+// FIGURES_ENABLED off: no occurrence is visual, so no slot is built, nothing is staged and nothing waits (T108).
+export const occurrencesFor = (enabled: boolean, occurrences: readonly VisualOccurrence[]): readonly VisualOccurrence[] =>
+  enabled ? occurrences : [];
+
 const fresh = ({ occ, n, part, figure }: VisualOccurrence): Slot => {
   const at = { occ, ...(n === undefined ? {} : { n }), part };
   return figure.kind === 'diagram'

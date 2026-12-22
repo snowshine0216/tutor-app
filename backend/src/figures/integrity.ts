@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { Db } from '../store/db';
 import { pruneFigures, removeFiles } from './store';
 
-type Row = { id: string; figure: { available: boolean; url?: string; missing?: boolean; occurrence?: { scope: string; occ: number } } };
+type Row = { id: string; figure?: { available: boolean; url?: string; missing?: boolean; occurrence?: { scope: string; occ: number } } };
 type Linked = { id: string; file: string; bytes: number };
 
 const intact = (dataDir: string, f: Linked): boolean => {
@@ -42,7 +42,7 @@ const missingView = (db: Db, id: string): Row['figure'] => {
 // History rows after the cheap check: an available row whose file is gone or short is marked broken and reported missing.
 export const healRows = <T extends Row>(db: Db, dataDir: string, rows: readonly T[]): T[] =>
   rows.map((row) => {
-    if (!row.figure.available) return row;
+    if (!row.figure?.available) return row;
     const f = linked(db, row.id); // none: an earlier row sharing the same crop already marked it broken
     if (f && intact(dataDir, f)) return row;
     if (f) markBroken(db, dataDir, f.id);

@@ -35,7 +35,7 @@ export const sendError = (reply: FastifyReply, e: unknown) => {
 export const brainDeps = (deps: AppDeps, slot: 'grading' | 'practice'): BrainDeps => {
   const pick = deps.brainFor(slot);
   if ('missing' in pick) throw Object.assign(new FriendlyError('provider_unavailable', `Missing ${pick.missing}`), { missing: pick.missing });
-  return { ...pick, record: (r) => recordUsage(deps.db, r), now: () => new Date(), keepImage: keepImage(deps.config.dataDir) };
+  return { ...pick, record: (r) => recordUsage(deps.db, r), now: () => new Date(), keepImage: keepImage(deps.config.dataDir), figures: deps.config.figuresEnabled };
 };
 
 // Same photo → same worksheet id, so checking it again replaces the earlier result in 学习情况.
@@ -54,7 +54,7 @@ export const gradeRoutes = (app: FastifyInstance, deps: AppDeps) => {
       const body = gradeBody.parse(req.body);
       const cache = loadSettings(deps.db).cacheGrading ? makeGradeCache(deps.db) : undefined; // read per request: hot
       const graded = await gradePhoto(brainDeps(deps, 'grading'), { image: { mime: body.mime, base64: body.image }, subject: body.subject, cache, worksheetId: sheetId(body.image) });
-      recordOccurrences(deps.db, graded.worksheetId, occurrenceRows(graded.items)); // the server's own list of what this photo holds (T107 review #6)
+      if (deps.config.figuresEnabled) recordOccurrences(deps.db, graded.worksheetId, occurrenceRows(graded.items)); // the server's own list of what this photo holds (T107 review #6)
       return graded;
     } catch (e) { return unavailable(reply, e); }
   });

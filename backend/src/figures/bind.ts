@@ -62,7 +62,9 @@ export const linkAll = (db: Db, attemptIds: readonly string[], resolved: readonl
   });
 
 // The voice tools' save (routes/voice.ts): one place builds the attempts and binds their crops.
-export const voiceSave = (db: Db) => (list: readonly AttemptInput[], items: readonly (ItemOccurrence | undefined)[] = []): void => {
+// figures off (FIGURES_ENABLED unset): the original save, binding nothing and marking nothing missing or pending.
+export const voiceSave = (db: Db, figures: boolean) => (list: readonly AttemptInput[], items: readonly (ItemOccurrence | undefined)[] = []): void => {
   const now = new Date();
-  saveWithStaged(db, list.map((a) => toAttempt(a, now, newId())), items, now);
+  const attempts = list.map((a) => toAttempt(a, now, newId()));
+  if (figures) saveWithStaged(db, attempts, items, now); else saveAttempts(db, attempts);
 };

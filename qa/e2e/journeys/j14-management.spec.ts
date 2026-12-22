@@ -54,7 +54,7 @@ test('J14 parent edits answers and removes individual or selected records', asyn
 // (own temp database, restartable) keeps the journeys' shared instance clean.
 test('J14 figure-history: same-stem questions keep their own figures through reload, restart, reattachment and deletion', async ({ page }, info) => {
   test.setTimeout(240_000);
-  const world = await startFigureWorld(process.env.QA_FIGURE_PORT ? Number(process.env.QA_FIGURE_PORT) : undefined);
+  const world = await startFigureWorld({ figures: true, port: process.env.QA_FIGURE_PORT ? Number(process.env.QA_FIGURE_PORT) : undefined });
   try {
     const errors = consoleErrors(page);
     const run: figure.Run = { page, base: world.url, world, staged: [] };

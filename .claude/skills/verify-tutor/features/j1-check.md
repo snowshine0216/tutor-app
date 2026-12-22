@@ -11,6 +11,7 @@ which reads the hint first. Tap 我试过了，下一步 to hear one more step a
 - `j1-read` shows one reading per item, and only the low-confidence ones are yellow (`unsure`).
 - `j1-confirm` marks after 都对，开始批改, saves the attempts, and shows the score and 已用计算器复核 tags.
 - `j1-explain` shows the first hint on 听讲解 for a wrong item (`/api/explain`, read aloud via `/api/speak`).
+- `j1-figures-off` (T108): `FIGURES_ENABLED` is off by default. A synthetic diagram sheet (its scripted reply carries a region) is checked, confirmed and saved with no crop preview, no 调整配图 / 补充配图 / 配图缺失 text, no `POST /api/figures` (a route spy counts zero), no figure in the saved attempt, and no figure cell or retention note in 学习情况; `GET /api/attempts/:id/figure` is a 404. It runs on a private server whose flag is set explicitly off (`qa/e2e/figure-world.ts`). Journey: `J1 figures-off` (steps 1 diagram-sheet-readings, 2 save-and-history).
 
 ## How to get to it (user POV)
 

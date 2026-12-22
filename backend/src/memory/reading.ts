@@ -33,15 +33,19 @@ const persistDecision = (db: Db, decision: Exclude<ReadingDecision, { kind: 'ign
   return a;
 };
 
+// Present only with FIGURES_ENABLED (see figuresOf): without it a ref is ignored and a visual question is never marked missing or pending.
+type FigureStore ={ dataDir: string };
+export const figuresOf = ({ config }: { config: { figuresEnabled: boolean; dataDir: string } }): FigureStore | undefined =>
+  config.figuresEnabled ? { dataDir: config.dataDir } : undefined;
+
 // Carry the checked verdict across the transport boundary without parsing it as another utterance.
 // figureRef: an explicit staged crop for this question (rejected before any write if it is foreign); without one, the
 // newest live crop staged for this lesson and question is used (voice answers carry no ref).
-export const recordTurn = (db: Db, page: Conversation, n: number, event: ReadingObservation, now = new Date(), figureRef?: FigureArg, dataDir?: string) => {
+export const recordTurn = (db: Db, page: Conversation, n: number, event: ReadingObservation, now = new Date(), figureRef?: FigureArg, figures?: FigureStore) => {
   const solved = page.solved?.get(n);
   if (event.kind === 'answer' && solved) return null;
   const observation = (event.kind === 'help' || event.kind === 'review') && solved ? { ...event, solved } : event;
-  const release = (files: readonly string[]) => { if (dataDir) removeFiles(dataDir, files); }; // after COMMIT only
-  const receipt = persistObservation(db, page.lesson, n, observation, now, release, page.recorded, figureRef);
+  const receipt = persistObservation(db, page.lesson, n, observation, now, figures, page.recorded, figureRef);
   if (event.kind === 'answer' && event.right && !solved) page.solved?.set(n, event.answer);
   return receipt;
 };
@@ -96,7 +100,7 @@ const receiptOf = (decision: Decision, saved: Attempt, observation: ReadingObser
 };
 
 const persistObservation = (
-  db: Db, lesson: KeyedLesson, n: number, observation: ReadingObservation, now: Date, release: (files: readonly string[]) => void,
+  db: Db, lesson: KeyedLesson, n: number, observation: ReadingObservation, now: Date, figures: FigureStore | undefined,
   sessionSeen?: Map<number, string>, figureRef?: FigureArg,
 ):ReadingMistakeEvent | null => {
   if (observation.kind === 'ignore') return null;
@@ -104,12 +108,12 @@ const persistObservation = (
   const key = `reading-${lesson.id}-${q.n}`;
   db.exec('BEGIN IMMEDIATE');
   try {
-    const figure = figureFor(db, q, lesson.id, now, figureRef);
+    const figure = figures && figureFor(db, q, lesson.id, now, figureRef);
     const { session, prior } = lookup(db, lesson, q, key, sessionSeen, figure);
     const decision = decideReadingAttempt(observation, candidateOf(lesson, q, observation), session, prior);
     const { saved, files } = applyDecision(db, decision, { session, figure, lesson, key, now });
     db.exec('COMMIT');
-    release(files);
+    if (figures) removeFiles(figures.dataDir, files); // after COMMIT only
     if (!saved) return null;
     sessionSeen?.set(q.n, saved.id);
     return receiptOf(decision, saved, observation, q);

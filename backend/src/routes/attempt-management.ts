@@ -25,7 +25,7 @@ const deleteAttempts = ({ db, config }: AppDeps, targets: string[]) => {
   try {
     const remove = db.prepare('INSERT INTO deleted_attempts(id) VALUES(?)');
     targets.forEach(id => remove.run(id));
-    const files = revokeAndPrune(db, targets);
+    const files = config.figuresEnabled ? revokeAndPrune(db, targets) : [];
     db.exec('COMMIT');
     removeFiles(config.dataDir, files);
   } catch (error) { db.exec('ROLLBACK'); throw error; }

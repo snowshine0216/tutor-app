@@ -1,9 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { setFiguresEnabled } from '../figure/enabled';
 import type { AttemptRow } from '../api';
 import { History } from './History';
 import { figureCell, MISSING_LABEL, RETENTION_NOTE, showRetention } from './figure-cell';
+
+beforeAll(() => setFiguresEnabled(true)); // these are the figures-ON row tests; the off behaviour is in figure/flag-off.test.tsx
 
 const base = { ts: 1, day: '2026-12-21', source: 'homework', subject: 'math', skill: '观察物体', student: '2', correct: '4', right: false, err: 'careless' } as const;
 const row = (id: string, question: string, figure?: AttemptRow['figure']): AttemptRow => ({ ...base, id, question, ...(figure ? { figure } : {}) });

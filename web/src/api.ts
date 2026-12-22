@@ -47,7 +47,8 @@ export type Settings = {
   cacheGrading: boolean; readAloud: 'doubao' | 'browser'; videoDemos: boolean;
 };
 export type Voice = { id: string; label: string; lang: 'zh' | 'en' };
-export type SettingsResponse = { settings: Settings; voices: Voice[]; efforts: Effort[]; models: ModelInfo[] };
+// features: server-driven toggles (FIGURES_ENABLED, default off); absent on an older backend, which means off.
+export type SettingsResponse = { settings: Settings; voices: Voice[]; efforts: Effort[]; models: ModelInfo[]; features?: { figures: boolean } };
 export const getSettings = () => call<SettingsResponse>('/api/settings');
 export const putSettings = (patch: Partial<Settings>) =>
   call<{ settings: Settings }>('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) });
