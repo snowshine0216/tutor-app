@@ -10,6 +10,8 @@
     "qa/src/checks/corrections.ts",
     "qa/src/checks/limits.ts",
     "qa/src/checks/limits-measure.ts",
+    "qa/src/checks/limits-provenance.ts",
+    "qa/src/journey-steps.ts",
     "qa/src/paths.ts"
   ],
   "ignorePatterns": [

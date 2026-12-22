@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { measureFile } from './limits-measure';
-import { BASELINE_PATH, fixedEntries, formatEntry, inScope, limitsCheck } from './limits';
-import { CHECKS } from './index';
+import { BASELINE_PATH, baselinePaths, fixedEntries, formatEntry, inScope, limitsCheck } from './limits';
+import { BASE_PREFIX, BASE_REV } from './limits-provenance';
+import { CHECKS, runChecks } from './index';
 import type { SourceFile } from './types';
 
 const f = (path: string, ...lines: string[]): SourceFile => ({ path, text: lines.join('\n') });
 const body = (n: number) => Array.from({ length: n }, (_, i) => `  const v${i} = ${i};`);
 const fn = (name: string, inner: number) => [`const ${name} = () => {`, ...body(inner), '};'];
 const base = (...entries: string[]) => f(BASELINE_PATH, '# header', '', ...entries);
+const at = (...files: SourceFile[]): SourceFile[] => [{ path: BASE_REV, text: 'abc123' }, ...files.map((x) => ({ ...x, path: `${BASE_PREFIX}${x.path}` }))];
 const only = (files: SourceFile[]) => limitsCheck.run(files).map((x) => `${x.path}:${x.line} ${x.message.split(':')[0]}`);
 const measured = (path: string, ...lines: string[]) => measureFile(path, lines.join('\n')).map(formatEntry);
 const OPEN: Record<string, string> = { if: '  if (a) {', for: '  for (const x of a) {', cb: '  a.map((x) => {', sw: '  switch (a) { default:', try: '  try {' };
@@ -61,16 +63,19 @@ describe('C10 nesting limit: depth 3 passes, depth 4 fails', () => {
   });
 });
 
-describe('C10 tests and journey specs: callbacks of it/describe are exempt from the function limit, their helpers are not', () => {
+describe('C10 tests and journey specs: describe is a container, an it callback is a function under the hard limit (N15)', () => {
   const spec = (inner: string[]) => ['describe("d", () => {', '  it("long", () => {', ...inner, '  });', '});'];
-  it('exempts a long it callback in a test file and in a journey spec', () => {
-    expect(measured('web/src/a.test.ts', ...spec(body(30)))).toEqual([]);
-    expect(measured('qa/e2e/journeys/j1.spec.ts', ...spec(body(30)))).toEqual([]);
+  it('measures a long it callback in a test file and in a journey spec, but not its describe', () => {
+    expect(measured('web/src/a.test.ts', ...spec(body(30)))).toEqual(['web/src/a.test.ts :: describe("d")#cb > it("long")#cb :: function-lines :: 32']);
+    expect(measured('qa/e2e/journeys/j1.spec.ts', ...spec(body(30)))).toEqual(['qa/e2e/journeys/j1.spec.ts :: describe("d")#cb > it("long")#cb :: function-lines :: 32']);
   });
-  it('flags the same callback in a non-test file', () => expect(measured('web/src/a.ts', ...spec(body(30)))).toHaveLength(2));
+  it('flags the same callback and its describe in a non-test file', () => expect(measured('web/src/a.ts', ...spec(body(30)))).toHaveLength(2));
   it('flags a long helper function in a test file, and a long step callback inside an it', () => {
     expect(measured('web/src/a.test.ts', ...fn('helper', 30))).toEqual(['web/src/a.test.ts :: helper :: function-lines :: 32']);
-    expect(measured('qa/e2e/journeys/j1.spec.ts', 'test("t", async () => {', '  await test.step("s", async () => {', ...body(30), '  });', '});')).toEqual(['qa/e2e/journeys/j1.spec.ts :: test("t")#cb > test.step("s")#cb :: function-lines :: 32']);
+    expect(measured('qa/e2e/journeys/j1.spec.ts', 'test("t", async () => {', '  await test.step("s", async () => {', ...body(30), '  });', '});')).toEqual([
+      'qa/e2e/journeys/j1.spec.ts :: test("t")#cb :: function-lines :: 34',
+      'qa/e2e/journeys/j1.spec.ts :: test("t")#cb > test.step("s")#cb :: function-lines :: 32',
+    ]);
   });
   it('applies the module limit to tests', () => expect(measured('web/src/a.test.ts', ...body(210))).toEqual(['web/src/a.test.ts :: (module) :: module-lines :: 210']));
 });
@@ -78,13 +83,13 @@ describe('C10 tests and journey specs: callbacks of it/describe are exempt from 
 describe('C10 baseline: new and worse violations fail, listed ones pass, fixed ones are reported', () => {
   const big = f('web/src/a.ts', ...fn('big', 18));
   it('fails a new violation not in the baseline', () => expect(only([big, base()])).toEqual(['web/src/a.ts:1 big']));
-  it('passes a violation at its baseline value', () => expect(only([big, base('web/src/a.ts :: big :: function-lines :: 20')])).toEqual([]));
+  it('passes a violation at its baseline value', () => expect(only([big, base('web/src/a.ts :: big :: function-lines :: 20'), ...at(big)])).toEqual([]));
   it('fails when a baselined violation got worse', () => {
-    const out = limitsCheck.run([big, base('web/src/a.ts :: big :: function-lines :: 19')]);
-    expect(out.map((x) => x.message)).toEqual([expect.stringContaining('grew past its baseline of 19')]);
+    const out = limitsCheck.run([f('web/src/a.ts', ...fn('big', 19)), base('web/src/a.ts :: big :: function-lines :: 20'), ...at(big)]);
+    expect(out.map((x) => x.message)).toEqual([expect.stringContaining('grew past its baseline of 20')]);
   });
   it('does not fail on a baseline entry that is fixed, but reports it', () => {
-    const files = [f('web/src/a.ts', ...fn('small', 3)), base('web/src/a.ts :: big :: function-lines :: 20')];
+    const files = [f('web/src/a.ts', ...fn('small', 3)), base('web/src/a.ts :: big :: function-lines :: 20'), ...at(big)];
     expect(limitsCheck.run(files)).toEqual([]);
     expect(fixedEntries(files)).toEqual([expect.stringContaining('big :: function-lines :: 20 is fixed')]);
   });
@@ -97,7 +102,48 @@ describe('C10 baseline: new and worse violations fail, listed ones pass, fixed o
     expect(only([big])).toEqual(['web/src/a.ts:1 big']);
   });
   it('keys an entry by path, symbol and kind: the same name in another file is new', () => {
-    expect(only([f('web/src/b.ts', ...fn('big', 18)), base('web/src/a.ts :: big :: function-lines :: 20')])).toEqual(['web/src/b.ts:1 big']);
+    expect(only([f('web/src/b.ts', ...fn('big', 18)), base('web/src/a.ts :: big :: function-lines :: 20'), ...at(big)])).toEqual(['web/src/b.ts:1 big']);
+  });
+});
+
+describe('C10 baseline provenance: an entry must be a violation the reviewed base already had (N15)', () => {
+  const big = f('web/src/a.ts', ...fn('big', 18));
+  const messages = (files: SourceFile[]) => limitsCheck.run(files).map((x) => x.message);
+  it('fails an entry the base does not measure: the baseline cannot launder a new violation', () => {
+    const files = [big, base('web/src/a.ts :: big :: function-lines :: 20'), ...at(f('web/src/a.ts', ...fn('big', 3)))];
+    expect(messages(files)).toEqual([expect.stringContaining('not a violation on the reviewed base')]);
+  });
+  it('fails an entry whose value is raised above what the base measures', () => {
+    const files = [big, base('web/src/a.ts :: big :: function-lines :: 24'), ...at(big)];
+    expect(messages(files)).toEqual([expect.stringContaining('raised to 24 but the reviewed base measures 20')]);
+  });
+  it('fails an entry for a file the base does not have', () => {
+    expect(messages([big, base('web/src/a.ts :: big :: function-lines :: 20'), ...at()])).toEqual([expect.stringContaining('not a violation on the reviewed base')]);
+  });
+  it('passes a lowered entry and a removed one', () => {
+    const worse = f('web/src/a.ts', ...fn('big', 23));
+    expect(messages([big, base('web/src/a.ts :: big :: function-lines :: 20'), ...at(worse)])).toEqual([]);
+    expect(messages([f('web/src/a.ts', ...fn('small', 3)), base(), ...at(worse)])).toEqual([]);
+  });
+  it('with no reviewed base, fails closed as UNPROVEN while the baseline has entries', () => {
+    expect(messages([big, base('web/src/a.ts :: big :: function-lines :: 20')])).toEqual([expect.stringContaining('UNPROVEN')]);
+    expect(messages([f('web/src/a.ts', 'const a = 1;'), base()])).toEqual([]);
+  });
+  it('reads only base copies under the base prefix and never lints them as branch code', () => {
+    expect(only([f('web/src/a.ts', 'const a = 1;'), base(), ...at(big)])).toEqual([]);
+  });
+  it('a finding names C10 and the baseline file, and branch code is never read as the base', () => {
+    const out = limitsCheck.run([big, base('web/src/a.ts :: big :: function-lines :: 20'), { path: BASE_REV, text: 'abc123' }]);
+    expect(out).toEqual([expect.objectContaining({ check: 'C10', path: BASELINE_PATH, line: 1, message: expect.stringContaining('not a violation on the reviewed base') })]);
+  });
+  it('lists each file the baseline names once, for the base reader', () => {
+    const text = base('web/src/a.ts :: big :: function-lines :: 20', 'web/src/a.ts :: big :: nesting :: 4', 'web/src/b.ts :: g :: function-lines :: 21');
+    expect(baselinePaths([text])).toEqual(['web/src/a.ts', 'web/src/b.ts']);
+  });
+  it('hides base copies from every other check', () => {
+    const focused = f('web/src/a.test.ts', `${['it', 'on' + 'ly'].join('.')}("x", () => {});`);
+    expect(runChecks(CHECKS, [focused]).map((x) => x.check)).toContain('C7');
+    expect(runChecks(CHECKS, [...at(focused), base()]).map((x) => x.check)).not.toContain('C7');
   });
 });
 

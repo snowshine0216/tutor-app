@@ -5,8 +5,8 @@ import { CHECKS, formatFinding, runChecks } from './index';
 import { MAP_PATH } from './coverage';
 import { LEDGER_FILE } from './corrections';
 import { architecture } from '../architecture';
-import { BASELINE_PATH, fixedEntries } from './limits';
-import { readRepoFiles, repoRoot } from './repo-files';
+import { BASELINE_PATH, baselinePaths, fixedEntries } from './limits';
+import { readBaseFiles, readRepoFiles, repoRoot } from './repo-files';
 import { isCode } from './types';
 
 // All code, including qa/src/checks/ (index.ts decides which checks see the fixture holders). C5 and C8 read the
@@ -18,7 +18,8 @@ const root = repoRoot();
 const files = readRepoFiles(root, SCANNED);
 
 const retained = readFileSync(join(root, 'qa/unused-exports.txt'), 'utf8').trim().split('\n');
-const findings = [...runChecks(CHECKS, files), ...architecture(files, retained)];
+const baseCopies = readBaseFiles(root, baselinePaths(files)); // C10's provenance input; every other check ignores it
+const findings = [...runChecks(CHECKS, [...files, ...baseCopies]), ...architecture(files, retained)];
 findings.forEach((x) => console.log(formatFinding(x)));
 fixedEntries(files).forEach((x) => console.log(`C10 note  ${x}`)); // not a failure
 console.log(`verify:checks — ${CHECKS.map((c) => c.id).join(' ')} C9 over ${files.length} files: ${findings.length ? `${findings.length} finding(s)` : 'clean'}`);

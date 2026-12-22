@@ -2,8 +2,11 @@
 // already existed on origin/main are listed in qa/code-limits.txt as `path :: symbol :: kind :: measured value`. A violation
 // missing from the baseline, or measured larger than its entry, is a finding. Entries that are now fixed or smaller are
 // reported by `fixedEntries` (not a failure) so they can be removed. Never add a violation this branch introduced to the
-// baseline: regenerate it from origin/main with `npm run limits:baseline` (docs/qa/verification.md).
+// baseline: regenerate it from origin/main with `npm run limits:baseline` (docs/qa/verification.md). The baseline is itself
+// checked against the reviewed base (limits-provenance.ts): an entry the base does not measure at that size fails (N15).
+// Test files: describe/suite bodies are containers and exempt from function-lines; it/test callbacks and hooks are functions.
 import { LIMIT, measureFile, type Measure } from './limits-measure';
+import { keyOf, provenanceFindings } from './limits-provenance';
 import type { Check, Finding, SourceFile } from './types';
 
 export const BASELINE_PATH = 'qa/code-limits.txt';
@@ -14,7 +17,6 @@ type Entry = { key: string; value: number };
 
 export const inScope = (path: string) => SCOPE.test(path) && !EXCLUDED.test(path);
 export const formatEntry = (m: Pick<Measure, 'path' | 'symbol' | 'kind' | 'value'>) => `${m.path} :: ${m.symbol} :: ${m.kind} :: ${m.value}`;
-const keyOf = (m: Pick<Measure, 'path' | 'symbol' | 'kind'>) => `${m.path} :: ${m.symbol} :: ${m.kind}`;
 
 export const measureAll = (files: readonly SourceFile[]): Measure[] => files.filter((f) => inScope(f.path)).flatMap((f) => measureFile(f.path, f.text));
 
@@ -42,8 +44,11 @@ const judge = (base: Map<string, number>) => (m: Measure): Finding[] => {
 const run = (files: readonly SourceFile[]): Finding[] => {
   const base = baselineMap(files);
   const malformed = baselineLines(files).filter((l) => !parseLine(l)).map((l): Finding => ({ check: 'C10', path: BASELINE_PATH, line: 1, message: `malformed baseline entry "${l}": use path :: symbol :: kind :: value` }));
-  return [...malformed, ...measureAll(files).flatMap(judge(base))];
+  return [...malformed, ...provenanceFindings(base, files), ...measureAll(files).flatMap(judge(base))];
 };
+
+// Repo paths the baseline names: the I/O edge reads their base copies (limits-base-git.ts).
+export const baselinePaths = (files: readonly SourceFile[]): string[] => [...new Set([...baselineMap(files).keys()].map((k) => k.split(' :: ')[0]))];
 
 // Baseline entries that no longer need to be there: the violation is gone, or smaller than recorded.
 export const fixedEntries = (files: readonly SourceFile[]): string[] => {

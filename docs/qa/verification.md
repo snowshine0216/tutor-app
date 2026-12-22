@@ -491,3 +491,38 @@ The parser is `@babel/parser` (already a qa dependency for C9): the installed `t
 | `:44` `isStep` guards (2), `:47` `keyName` (2), `:59` property guard (2) | Equivalent: `test.step` is always a `MemberExpression` with a `property`; for an identifier key the source text equals `key.name`; a property parent always has a `key`. |
 | `:90` `withOrdinals` sort comparator (3) | Equivalent: the walk already yields measures in source order, so sorting by line is a stable no-op. It is kept so duplicate numbering cannot depend on key order. |
 | `limits.ts:11` two `EXCLUDED` regex anchors | Equivalent: `SCOPE` already requires a leading `shared/`, `backend/`, `web/` or `qa/`, so the `^` alternative of `(^|\/)` and the exact end anchor of `\.gen\.tsx?$` cannot change a result inside scope. |
+
+## T107 review N15 · C10 test callbacks and baseline provenance, N16 · executed journey steps
+
+**Decision (N15a).** `describe`/`suite` bodies (including `test.describe`, `describe.each(...)` and `test.describe.serial`) are containers: they are
+exempt from function-lines because the tests inside are measured one by one, and they still count nesting. Every `it`/`test` callback and every hook is a
+function under the < 20 line limit, and each still starts its own nesting unit (so `describe > it > if > for > try` is not a fourth level of the
+describe); a `test.step` callback is a level of its test. The baseline was regenerated from an origin/main worktree under this rule (never from HEAD);
+the five branch-introduced callbacks (`cleanup.test.ts`, `routes/figures.test.ts`, `voice-figure.test.ts`, J11, J14) were split with titles and
+assertions unchanged. **Provenance (N15b).** `qa/src/checks/limits-provenance.ts`: every baseline entry must be a violation that the reviewed base
+(`git merge-base HEAD origin/main`, as `task-verdict.ts` finds it) measures at least as large, for the same path, symbol and kind, using the base's own
+copy of the file (read in `qa/src/checks/repo-files.ts`, `readBaseFiles`, passed to C10 only as `@base/<path>`). An added entry or a raised value
+fails; a lowered or removed one passes. With no base the check fails closed as UNPROVEN while the baseline has entries. The stronger measure-the-base
+form was chosen over diffing the base's `code-limits.txt` because the rule change itself legitimately adds entries (old exempt callbacks) that the
+base's text never listed. `readBaseFiles` is I/O and is exercised by `npm run verify:checks` (not mutated).
+
+**Mutation.** `limits-provenance.ts` (96.0 %) and `journey-steps.ts` (93.5 %) are now in `qa/stryker.config.json`. qa total **90.65 %**
+(limits.ts 98.15 %, 2 survivors; limits-measure.ts 84.36 %; limits-provenance.ts 2 survivors; journey-steps.ts 17 survivors and 4 timeouts).
+Killed by tests added with these findings: the provenance outcomes, `baselinePaths`, the finding's check id, branch code never read as base,
+the `test.step` nesting level, declarations, function expressions, optional calls, export lists, bare and default imports, non-test entry points,
+non-literal step arguments. Survivors that remain:
+
+| Survivor | Reason |
+|---|---|
+| `limits.ts:14` two `EXCLUDED` regex anchors (2) | Same as the T107 #17 row: `SCOPE` already anchors the path. |
+| `limits-provenance.ts:19` `f.path !== BASE_REV` forced true, `:11` the `.rev` template emptied (2) | Equivalent: the base revision file holds a sha, which parses to no function and so adds no measure; emptying the template changes only the marker's name, which the tests build from the same constant. |
+| `limits-measure.ts:52` `OptionalMemberExpression` branch and `property?.` of `chainNames`, `:53` the final `[]` (4 + 2 uncovered) | Unreachable by design, like `rootIdentifier`: `isTestCallback` accepts only a call whose chain is identifiers, members and calls, so `chainNames` never sees an optional chain, a computed property or another expression type. |
+| `limits-measure.ts:46,47` `isStep` and `isTestCallback` optional chains and the `MemberExpression` conjunct (3) | Equivalent: `callee` and `parent` are always defined here, and `property` is always present on a member callee. |
+| `journey-steps.ts:19` `SKIPPED` emptied or its members blanked (7), `:20` `isNode` forced true, `:21` the `Object.entries` filter (2) | Equivalent: the skipped keys hold positions and comments, never a call; a value without a string `type` yields no children. Only the walk is shortened. |
+| `journey-steps.ts:25` `stepKind` identifier guard, `:93` `isTestCall` identifier guard (2) | Equivalent: a member callee has no `name`, so the name comparison alone decides. |
+| `journey-steps.ts:29` the `[]` for an export without a declaration (`export { x }` yields no function either way, the mutant adds a string that is not a node), `:84` the `[]` for a step callee (same reason) (2) | Equivalent: the replacement values are not AST nodes, so they resolve to no function. |
+| `journey-steps.ts:44` the `'default'` label, `:67` the namespace member guard, `:71` the identifier guard, `:101` `name?.` (4) | Equivalent: a default import binds a name no module declares, a non-identifier expression has no `name` to look up, and `name?.` is reached only after the number was already checked, so a missing name argument still fails the literal test through `n?.`. |
+
+**N16 evidence.** `npm run feature-map` on the real specs produces the same `qa/feature-map.yaml` as before (no journey was importing a step it did not
+execute). Negative control in `qa/src/journey-steps.test.ts`: a spec that imports a helper but never calls it contributes none of its steps, and the same
+spec with the call contributes them.

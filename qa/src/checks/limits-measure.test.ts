@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isSpecFile, measureFile } from './limits-measure';
 import { BASELINE_PATH, formatEntry, inScope, limitsCheck } from './limits';
+import { BASE_PREFIX, BASE_REV } from './limits-provenance';
 
 const body = (n: number) => Array.from({ length: n }, (_, i) => `  const v${i} = ${i};`);
 const measured = (path: string, ...lines: string[]) => measureFile(path, lines.join('\n')).map(formatEntry);
@@ -73,9 +74,23 @@ describe('C10 block statements: each kind is a level, and so is an if inside an 
   });
 });
 
-describe('C10 test callbacks: only a call rooted in a test function exempts its callback', () => {
-  it.each(['it', 'test', 'describe', 'suite', 'beforeEach', 'afterEach', 'beforeAll', 'afterAll', ['it', 'on' + 'ly'].join('.'), ['test', 'sk' + 'ip'].join('.'), 'test.describe', 'it.each([1])'])('%s', (head) => {
+describe('C10 test callbacks: only describe/suite containers are exempt from the function limit (N15)', () => {
+  it.each(['describe', 'suite', 'test.describe', 'describe.each([1])', 'test.describe.serial', ['describe', 'on' + 'ly'].join('.')])('%s body is a container: not measured', (head) => {
     expect(measured('web/src/a.test.ts', `${head}('t', () => {`, ...body(25), '});')).toEqual([]);
+  });
+  it.each(['it', 'test', 'beforeEach', 'afterEach', 'beforeAll', 'afterAll', ['it', 'on' + 'ly'].join('.'), ['test', 'sk' + 'ip'].join('.'), 'it.each([1])'])('%s callback is a function: a 27-line body is flagged', (head) => {
+    expect(measured('web/src/a.test.ts', `${head}('t', () => {`, ...body(25), '});')).toHaveLength(1);
+    expect(measured('web/src/a.test.ts', `${head}('t', () => {`, ...body(17), '});')).toEqual([]);
+  });
+  it('still counts nesting inside a container and inside an it, each as its own unit', () => {
+    const deep = ['  if (a) {', '    for (const x of a) {', '      try {', '        switch (x) { default: x(); }', '      } finally {}', '    }', '  }'];
+    expect(measured('web/src/a.test.ts', 'describe("d", () => {', 'it("t", () => {', ...deep, '});', '});')).toEqual(['web/src/a.test.ts :: describe("d")#cb > it("t")#cb :: nesting :: 4']);
+    expect(measured('web/src/a.test.ts', 'describe("d", () => {', ...deep, '});')).toEqual(['web/src/a.test.ts :: describe("d")#cb :: nesting :: 4']);
+  });
+  it('counts a test.step callback as a level of its test, not as a unit of its own', () => {
+    const deep = ['  if (a) {', '    for (const x of a) {', '      try { x(); } finally {}', '    }', '  }'];
+    const out = measured('qa/e2e/journeys/j1.spec.ts', 'test("t", async () => {', '  await test.step("s", async () => {', ...deep, '  });', '});');
+    expect(out).toContain('qa/e2e/journeys/j1.spec.ts :: test("t")#cb :: nesting :: 4');
   });
   it('flags a callback of another call, a test.step and a call not rooted in a test function', () => {
     expect(measured('web/src/a.test.ts', 'other(() => {', ...body(25), '});')).toHaveLength(1);
@@ -90,7 +105,8 @@ describe('C10 test callbacks: only a call rooted in a test function exempts its 
 
 describe('C10 baseline parsing and scope', () => {
   const file = { path: 'web/src/a.ts', text: ['const f = () => {', ...body(25), '};'].join('\n') };
-  const run = (base: string) => limitsCheck.run([file, { path: BASELINE_PATH, text: base }]).map((x) => x.message.slice(0, 20));
+  const atBase = [{ path: BASE_REV, text: 'abc' }, { path: `${BASE_PREFIX}${file.path}`, text: file.text }];
+  const run = (base: string) => limitsCheck.run([file, { path: BASELINE_PATH, text: base }, ...atBase]).map((x) => x.message.slice(0, 20));
   it('treats a three-part line and a non-numeric value as malformed, and ignores comments and blank lines', () => {
     expect(run('web/src/a.ts :: f :: 27\nweb/src/a.ts :: f :: function-lines :: many')).toEqual(['malformed baseline e', 'malformed baseline e', 'f: function-lines 27']);
     expect(run('# note\n\n   \nweb/src/a.ts :: f :: function-lines :: 27')).toEqual([]);

@@ -3,7 +3,9 @@
 // synchronous parser API (only an IPC client for its native server), so this uses @babel/parser, as C9 already does.
 //  - module-lines: source lines of the file (a trailing newline does not count).
 //  - function-lines: source lines from the first to the last line of a function's body (arrow expression bodies included).
-//    The callbacks of it/test/describe and their hooks in test files and journey specs are exempt; their helpers are not.
+//    Only the callbacks of describe/suite containers in test files and journey specs are exempt: a describe body is a list of
+//    tests, and each it/test callback and hook inside it is a function measured against the hard limit like any other.
+//    A describe body still counts nesting (its own unit); it/test/hook callbacks each start a unit of their own.
 //  - nesting: the deepest chain of if / for / while / do / switch / try statements and callbacks (a function expression or
 //    arrow passed as a call or JSX argument) inside one unit. An `else if` is not a new level. A unit is a function
 //    declaration, method, named arrow, exempt test callback or the module's top level; a named nested function is its own unit.
@@ -44,6 +46,14 @@ const isTestRoot = (e: N) => TEST_ROOTS.has(rootIdentifier(e) ?? '');
 const isStep = (callee: N) => callee.type === 'MemberExpression' && callee.property?.name === 'step'; // test.step bodies are scenario code, not a test wrapper
 const isTestCallback = (fn: N, parent: N | undefined) => parent?.type === 'CallExpression' && parent.arguments.includes(fn) && isTestRoot(parent.callee) && !isStep(parent.callee);
 
+// Names along a callee chain: `test.describe.serial` and `describe.each([1])` both include `describe`.
+const chainNames = (e: N): string[] => {
+  if (e.type === 'Identifier') return [e.name];
+  if (e.type === 'MemberExpression' || e.type === 'OptionalMemberExpression') return [...chainNames(e.object), ...(e.property?.name ? [e.property.name] : [])];
+  return isCall(e) ? chainNames(e.callee) : [];
+};
+const isContainer = (fn: N, parent: N | undefined) => isTestCallback(fn, parent) && chainNames((parent as N).callee).some((n) => n === 'describe' || n === 'suite');
+
 const keyName = (key: N, text: string): string => (key.type === 'Identifier' ? key.name : text.slice(key.start, key.end));
 
 const calleeLabel = (call: N, text: string) => {
@@ -70,11 +80,12 @@ const visitChildren = (node: N, env: Env, depth: number): Walk => merge(children
 
 const visitFn = (fn: N, parent: N | undefined, env: Env, depth: number): Walk => {
   const symbol = join(env.scope, nameOf(fn, parent, env.text));
-  const exempt = env.exemptable && isTestCallback(fn, parent);
+  const testUnit = env.exemptable && isTestCallback(fn, parent);
+  const container = env.exemptable && isContainer(fn, parent);
   const line = fn.loc.start.line;
-  const own = exempt ? [] : measure(env, 'function-lines', symbol, spanLines(fn.body), line);
+  const own = container ? [] : measure(env, 'function-lines', symbol, spanLines(fn.body), line);
   const inner = { ...env, scope: symbol };
-  if (isCallback(fn, parent) && !exempt) {
+  if (isCallback(fn, parent) && !testUnit) {
     const body = visitChildren(fn.body, inner, depth + 1);
     return { measures: [...own, ...body.measures], depth: body.depth };
   }
