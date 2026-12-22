@@ -467,5 +467,6 @@
   {"id":"R223","ref":"test: qa/src/checks/trust.test.ts :: measures default and returned arrows","names":["measures default and returned arrows"]},
   {"id":"R223","ref":"test: qa/src/checks/trust.test.ts :: counts only suite own lines","names":["counts only suite own lines"]},
   {"id":"R224","ref":"test: qa/src/reconcile.test.ts :: declares steps through const aliases","names":["declares steps through const aliases"]},
-  {"id":"R224","ref":"test: qa/src/reconcile.test.ts :: rejects dead declarations and unexpected attachments","names":["rejects dead declarations and unexpected attachments"]}
+  {"id":"R224","ref":"test: qa/src/reconcile.test.ts :: rejects dead declarations and unexpected attachments","names":["rejects dead declarations and unexpected attachments"]},
+  {"id":"R225","ref":"test: qa/src/path-model.test.ts :: denies Bash writes through links and shell expansions","names":["denies Bash writes through links and shell expansions"]}
 ]
