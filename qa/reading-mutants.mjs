@@ -29,8 +29,10 @@ const cases = [
   ['shared/src/reading-context', 'reading-context', "key, 'I have ' + count[2] + ' ' + key", 'key'],
   ['backend/src/brain/worksheet-summary', 'worksheet-summary', "parts.join(', ')", "parts[0] ?? ''"],
   ['backend/src/brain/worksheet-summary', 'worksheet-summary', '&& !leaks(part)', '&& true'],
-  ['backend/src/memory/reading-decision', 'reading-model', "observation.right && session.err !== 'review'", 'false'],
-  ['backend/src/memory/reading-decision', 'reading-model', "session.err === 'review' ? 'review' : observation.right", 'observation.right'], // T107 review N1
+  ['backend/src/memory/reading-decision', 'reading-model', "event.right ? 'help' : 'wrong'", "'wrong'"],
+  ['backend/src/memory/reading-decision', 'reading-model', "manual ? 'review' : outcome", 'outcome'], // T107 review N1
+  ['backend/src/memory/reading-decision', 'reading-manual', '|| !!prior?.manual', ''],
+  ['backend/src/memory/reading-decision', 'reading-manual', '|| !!session?.manual', ''],
   ['web/src/reading/receipts', 'receipts', "last === 'resolved'", 'false'],
   ['web/src/reading/receipts', 'receipts', "return '已手动加入学习情况'", "return '已自动加入学习情况'"], // reading.receipt.source: always 自动
   ['web/src/reading/receipts', 'receipts', 'res.id === id && ', ''],

@@ -475,10 +475,11 @@ journeys:
     acIds: []
   - id: J14
     title: Answer management
-    result: edits, cancels and confirms a single deletion and removes a selected page on mobile, and, only when
-      `FIGURES_ENABLED` is on (T108, off by default), keeps each same-stem and each same-numbered question's
-      own original figure (crop preview, 调整配图, 配图缺失 reattachment, including a figure file removed from disk,
-      zoom, restart, delete) in 答题记录. With the flag off none of those buttons, routes or rows exist.
+    result: sets and clears manual review in 错误类型, edits answers, cancels and confirms a single deletion and
+      removes a selected page on mobile, and, only when `FIGURES_ENABLED` is on (T108, off by default), keeps
+      each same-stem and each same-numbered question's own original figure (crop preview, 调整配图, 配图缺失
+      reattachment, including a figure file removed from disk, zoom, restart, delete) in 答题记录. With the flag
+      off none of those buttons, routes or rows exist.
     subFeatures:
       - j14-edit
       - j14-single
@@ -503,7 +504,8 @@ journeys:
     steps:
       - 1 edit-and-refresh-statistics
       - 2 cancel-single-delete
-      - 3 phone-multiple-delete
+      - 3 set-and-clear-review
+      - 4 phone-multiple-delete
       - 1 sheet-a-crop-preview
       - 2 sheet-b-adjust
       - 3 rotated-clipped-and-text-only

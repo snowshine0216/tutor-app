@@ -44,7 +44,7 @@ special case (`refreshedErr`, the N1 fill rule).
 ### 1.3 Design
 
 - **Storage.** Migration 13 adds a side table, following the pattern of `attempt_stats` and `attempt_originals`:
-  `CREATE TABLE IF NOT EXISTS attempt_reviews (attempt_id INTEGER PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE, at TEXT NOT NULL)`.
+  `CREATE TABLE IF NOT EXISTS attempt_reviews (attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE, at TEXT NOT NULL)`.
   The migration is additive only, with no `ALTER`. The flag never changes existing `attempts` columns.
 - **Decision is pure and two-part.** `decideReadingAttempt` returns
   `{ action, outcome: 'wrong' | 'blank' | 'help' | 'right', manual: boolean }`. Two independent rules decide it:

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { SUBJECTS, TRANSFER_VARIANTS } from '@tutor/shared';
 import type { AppDeps } from '../deps';
 import { newId } from '../brain/call';
-import { listAttempts, saveAttempts, toAttempt } from '../memory/attempts';
+import { listAttempts, markReview, saveAttempts, toAttempt } from '../memory/attempts';
 import { summarize } from '../memory/summary';
 import { attemptHistory } from '../memory/history';
 import { sendError } from './grade';
@@ -42,6 +42,7 @@ const commitAttempts = (db: Db, inputs: Inputs, list: ReturnType<typeof toAttemp
   db.exec('BEGIN');
   try {
     saveAttempts(db, list);
+    list.filter(a => a.err === 'review').forEach(a => markReview(db, a.id, a.ts));
     linkAll(db, list.map((a) => a.id), resolved);
     inputs.forEach(({ knowledgeId }, i) => { if (knowledgeId) setLink(db, list[i].id, knowledgeId, true); });
     db.exec('COMMIT');
@@ -59,6 +60,16 @@ const historyPage = (deps: AppDeps, query: unknown) => {
 
 export const memoryRoutes = (app: FastifyInstance, deps: AppDeps) => {
   attemptManagementRoutes(app, deps);
+  creationRoute(app, deps);
+  app.get('/api/summary', async (req, reply) => {
+    try { return summarize(listAttempts(deps.db), new Date(), summaryQuery.parse(req.query), topicLookup(deps.db)); } catch (e) { return sendError(reply, e); }
+  });
+  app.get('/api/attempts', async (req, reply) => {
+    try { return historyPage(deps, req.query); } catch (e) { return sendError(reply, e); }
+  });
+};
+
+const creationRoute = (app: FastifyInstance, deps: AppDeps) => {
   app.post('/api/attempts', async (req, reply) => {
     try {
       if (foreignFigure(req.body)) return reply.code(400).send({ code: 'figure_payload_rejected', message: 'Attach a figure only through a staged ref: POST /api/figures, then figure: { ref, occ }.' });
@@ -70,11 +81,5 @@ export const memoryRoutes = (app: FastifyInstance, deps: AppDeps) => {
       commitAttempts(deps.db, inputs, list, resolved);
       return { saved: list.length };
     } catch (e) { return sendError(reply, e); }
-  });
-  app.get('/api/summary', async (req, reply) => {
-    try { return summarize(listAttempts(deps.db), new Date(), summaryQuery.parse(req.query), topicLookup(deps.db)); } catch (e) { return sendError(reply, e); }
-  });
-  app.get('/api/attempts', async (req, reply) => {
-    try { return historyPage(deps, req.query); } catch (e) { return sendError(reply, e); }
   });
 };
