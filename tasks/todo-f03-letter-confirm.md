@@ -29,9 +29,11 @@ Known gaps, not covered by T110:
 - Spoken with a question open, a bare command that main takes as one stays that command even where the blank's word is
   that word: "yes", "okay." or "嗯" confirm the asked letter, "no" drops it, "next" or "跳过" move on, as on main.
   "是" and other yes-words only the letter question knows also confirm it.
+  So on "y e _" with B asked about, "是" or "b 是" saves B, and a "yes" after it is not recorded. Main records that "yes"
+  as the right answer.
 - These leave an open letter question as it is, so a later yes saves the letter: a check_answer call for another
-  question than the one on screen, a refused next_question, make_video, and the one ignored echo of the words that
-  moved to this question. A screen change drops it when she comes back.
+  question than the one on screen, a refused next_question, make_video, an empty transcript, and the one ignored echo of
+  the words that moved to this question. A screen change drops it when she comes back.
 - First turn: a wrong letter after yes or no ("yes, A" for U) asks which letter is missing, while the letter alone is
   graded wrong at once and a right one ("no, U") is graded right.
 - Two processes taking over the same dead delivery lock at once could both win (race-fix remark); this only repeats a
