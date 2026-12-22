@@ -9,6 +9,12 @@ afterEach(async () => { await world?.close(); world = undefined; });
 const open = async () => (world = await openWorld());
 const files = (w: World) => (existsSync(join(w.config.dataDir, 'figures')) ? readdirSync(join(w.config.dataDir, 'figures')) : []);
 const noWrite = (w: World) => ({ attempts: count(w, 'attempts'), links: count(w, 'attempt_figures') });
+// Saves one attempt, expects it to be rejected by name, and expects nothing to have been written.
+const rejectedSave = async (w: World, body: object, status: number, code: string) => {
+  const res = await postAttempts(w, [{ ...ATTEMPT, ...body }]);
+  expect([res.statusCode, res.json().code]).toEqual([status, code]);
+  expect(noWrite(w)).toEqual({ attempts: 0, links: 0 });
+};
 
 // Observed probe (plan C): a synthetic POST with an extra `diagram` object succeeded and GET returned a text-only row.
 it('figure.attach: an attempt POST carrying an unknown diagram payload is rejected by name and writes nothing', async () => {
@@ -59,22 +65,15 @@ describe('figure.attach: binding with the attempt', () => {
   it('figure.attach: a wrong item, a foreign worksheet, an unknown ref and an expired ref are each rejected by name with no write', async () => {
     const w = await open();
     const ref = await stageRef(w, { scope: 'w1', occ: 1 }, png(3));
-    const save = async (a: object) => (await postAttempts(w, [{ ...ATTEMPT, ...a }]));
     const cases = [
       [{ worksheetId: 'w1', figure: { ref, occ: 2 } }, 409, 'figure_scope_mismatch'],
       [{ worksheetId: 'w2', figure: { ref, occ: 1 } }, 409, 'figure_scope_mismatch'],
       [{ figure: { ref, occ: 1 } }, 409, 'figure_scope_mismatch'],
       [{ worksheetId: 'w1', figure: { ref: 'fig_nope', occ: 1 } }, 404, 'figure_unknown'],
     ] as const;
-    for (const [body, status, code] of cases) {
-      const res = await save(body);
-      expect([res.statusCode, res.json().code]).toEqual([status, code]);
-      expect(noWrite(w)).toEqual({ attempts: 0, links: 0 });
-    }
+    for (const [body, status, code] of cases) await rejectedSave(w, body, status, code);
     w.db.prepare('UPDATE figures SET created=0 WHERE id=?').run(ref);
-    const expired = await save({ worksheetId: 'w1', figure: { ref, occ: 1 } });
-    expect([expired.statusCode, expired.json().code]).toEqual([410, 'figure_expired']);
-    expect(noWrite(w)).toEqual({ attempts: 0, links: 0 });
+    await rejectedSave(w, { worksheetId: 'w1', figure: { ref, occ: 1 } }, 410, 'figure_expired');
   });
   it('figure.attach: one bad ref rejects the whole save, even beside a valid attempt', async () => {
     const w = await open();

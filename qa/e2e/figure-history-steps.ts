@@ -12,6 +12,14 @@ export type Run = { page: Page; base: string; world: Awaited<ReturnType<typeof s
 const MISSING_CROP = '配图缺失 · 请补充配图';
 const MISSING_ORIGINAL = '配图缺失 · 请补充原图';
 
+// A fresh run on the private figure server: every crop upload status is recorded, and the page starts at desktop width.
+export const beginRun = async (page: Page, world: Run['world']): Promise<Run> => {
+  const run: Run = { page, base: world.url, world, staged: [] };
+  page.on('response', (r) => { if (r.url().endsWith('/api/figures') && r.request().method() === 'POST') run.staged.push(r.status()); });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  return run;
+};
+
 export const sheetACropPreview = async ({ page, base, staged }: Run) => {
   await checkAndSave(page, base, SHEET_A, async () => {
     const card = page.locator('.figure-card[data-figure="1"]');

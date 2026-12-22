@@ -15,6 +15,14 @@ afterEach(async () => { await world?.close(); world = undefined; });
 const files = (dir: string) => (existsSync(join(dir, 'figures')) ? readdirSync(join(dir, 'figures')) : []);
 const later = () => new Date(Date.now() + STAGING_TTL_MS + 60_000);
 
+// A scheduler double: remembers the tick and its delay, and records the unref and the cancel.
+const fakeTimer = () => {
+  const state = { tick: undefined as (() => void) | undefined, delay: 0, unrefCalled: false, cleared: false };
+  const handle = { unref() { state.unrefCalled = true; return handle; } };
+  const hooks = { schedule: (fn: () => void, ms: number) => { state.tick = fn; state.delay = ms; return handle; }, cancel: () => { state.cleared = true; } };
+  return { state, hooks };
+};
+
 describe('figure.attach: T107 review #12 expired staging is cleaned without waiting for another valid stage', () => {
   it('T107 review #12: an abandoned upload is gone after the clock advances and the server starts', async () => {
     const first = await openWorld();
@@ -27,24 +35,18 @@ describe('figure.attach: T107 review #12 expired staging is cleaned without wait
     expect([files(world.config.dataDir), count(world, 'figures')]).toEqual([[`${kept}.png`], 1]); // the linked crop stays
   });
   it('T107 review #12: a bounded unreffed interval sweeps again while the server runs, and closing the server clears it', async () => {
-    let tick: (() => void) | undefined;
-    const handle = { unrefCalled: false, cleared: false, unref() { handle.unrefCalled = true; return handle; } };
-    let delay = 0;
+    const timer = fakeTimer();
     let clock = new Date();
-    const w = world = await openWorld(undefined, {
-      now: () => clock,
-      schedule: (fn, ms) => { tick = fn; delay = ms; return handle; },
-      cancel: () => { handle.cleared = true; },
-    });
+    const w = world = await openWorld(undefined, { now: () => clock, ...timer.hooks });
     await stageRef(w, { scope: 'w1', occ: 1 }, png(1));
     expect(count(w, 'figures')).toBe(1);
-    expect([delay > 0, delay <= STAGING_TTL_MS, handle.unrefCalled]).toEqual([true, true, true]);
+    expect([timer.state.delay > 0, timer.state.delay <= STAGING_TTL_MS, timer.state.unrefCalled]).toEqual([true, true, true]);
     clock = later();
-    tick?.();
+    timer.state.tick?.();
     expect([count(w, 'figures'), files(w.config.dataDir)]).toEqual([0, []]);
     await w.close();
     world = undefined;
-    expect(handle.cleared).toBe(true);
+    expect(timer.state.cleared).toBe(true);
   });
 });
 
