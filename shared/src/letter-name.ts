@@ -158,12 +158,16 @@ const keeps = (part: ReadingAnswerAssessment, found: string | null) => {
   return right || (answer.length === 1 && answer.toLowerCase() === found?.toLowerCase());
 };
 
+/** The English words of a reply that mixes them with Chinese; nothing for a reply in one language. */
+export const englishPart = (said: string) =>
+  (/\p{Script=Han}/u.test(said) ? said.match(/[a-z]+(?:['’-][a-z]+)*/gi)?.join(' ') : undefined);
+
 /** In a missing-letters blank the Chinese in a mixed reply is never part of her answer: the English is judged alone.
  *  Nothing for a reply in one language. */
 export const mixedReading = (spec: ReadingAnswerSpec | undefined, said: string, found: string | null,
   judge: (english: string) => ReadingAnswerAssessment): ReadingAnswerAssessment | undefined => {
-  const english = said.match(/[a-z]+(?:['’-][a-z]+)*/gi)?.join(' ');
-  if (spec?.kind !== 'english-fill' || spec.mode !== 'missing-letters' || !english || !/\p{Script=Han}/u.test(said)) return undefined;
+  const english = englishPart(said);
+  if (spec?.kind !== 'english-fill' || spec.mode !== 'missing-letters' || !english) return undefined;
   const part = judge(english);
   return keeps(part, found) ? part : whichLetters(spec);
 };

@@ -1,0 +1,60 @@
+import { expect, it } from 'vitest';
+import { parseLesson, type KeyedLesson } from '../../brain/reading';
+import { readingKit } from './reading';
+
+// F03 round 7: with a letter question open, the English of a mixed reply is read like an English reply.
+const blank = (sentence: string, answer: string, accepted: string[] = []) =>
+  ({ kind: 'fill', sentence, answer, accepted, options: [], meaning: '补全单词', prompt: '缺哪个字母？' });
+const lesson: KeyedLesson = { id: 'mixed', ...parseLesson(JSON.stringify({ subject: 'english', questions: [
+  blank('Write the missing letter. s o _ p', 'u', ['soup']),
+  blank('Write the missing letter. _ i g', 'p'),
+] })) };
+
+const session = (n: number, heard: string) => {
+  const saved: Array<[string, boolean]> = [];
+  const kit = readingKit(lesson, { focus: () => n, onAnswer: (_q, answer, v) => saved.push([answer, v.right]) });
+  const say = (text: string) => {
+    const turn = kit.resolveTurn(text, n);
+    kit.noteAudioDone();
+    return turn.kind === 'reply' ? turn.speak : turn.kind;
+  };
+  const check = async (answer: string) => (await kit.run([{ callId: answer, name: 'check_answer', args: { n, answer } }]))[0]!.output;
+  say(heard);
+  return { say, check, saved };
+};
+
+it.each(['我说 it\'s you。', '应该是 you', '老师 you', '那个 you', '我们老师说 you', '就是 you', '没错 you', 'you 可以吗', '对，you'])(
+  'F03 open mixed: after bee, %s asks about U, never the old B', (reply) => {
+    const s = session(1, 'bee');
+    expect(s.say(reply)).toBe('Do you mean the letter "U"?');
+    s.say('yes');
+    expect(s.saved).toEqual([['u', true]]);
+  });
+
+it.each(['不是 you', '我说 you，不是 bee', 'B 错了', '别填 B', '对，it is not B'])(
+  'F03 open mixed refusal: after bee, %s never saves B', (reply) => {
+    const s = session(1, 'bee');
+    s.say(reply);
+    s.say('yes');
+    expect(s.saved).toEqual([]);
+  });
+
+it.each(['不是 you', '我说 you，不是 bee'])('F03 open mixed refusal: check_answer(%s) never saves B', async (answer) => {
+  const s = session(1, 'bee');
+  await s.check(answer);
+  s.say('yes');
+  expect(s.saved).toEqual([]);
+});
+
+it('F03 open mixed: check_answer(老师 you) asks about U instead of B', async () => {
+  const s = session(1, 'bee');
+  await s.check('老师 you');
+  s.say('yes');
+  expect(s.saved).toEqual([['u', true]]);
+});
+
+it('F03 open mixed: the letter asked about, inside Chinese, confirms it once', () => {
+  const s = session(2, 'bee');
+  s.say('就是B');
+  expect(s.saved).toEqual([['b', false]]);
+});

@@ -67,9 +67,10 @@ it('F03 invariants: no false mistake over one- and several-letter blanks', async
 
 // A mixed Chinese/English reply: the Chinese is never part of her answer. [English part, the letters it names]
 const CORES = [['you', 'u'], ["it's you", 'u'], ['the letter you', 'u'], ['a U', 'u'], ["it's O U", 'ou'], ['O U', 'ou'], ['a', 'a'], ['u', 'u'],
-  ['bee', 'b'], ['P P', 'pp'], ['the P P', 'pp'], ['pea pea', 'pp'], ['it is a a', 'aa'], ['good', ''], ['it is good', ''], ['soup', ''], ['apple', '']] as const;
-const ZH_BEFORE = ['好的，', '我说 ', '没错，', '妈妈说 ', '老师，', '我们老师讲过是', '刚才那个', '哈哈 ', '这道题我会，', '应该填', '我觉得是', '答案是', '嗯，'];
-const ZH_AFTER = ['', '。', ' 吧', '呀', ' 对吧？', ' 就这个', ' 我写好了', ' 不对', ' 吗', ' 老师你看'];
+  ['bee', 'b'], ['P P', 'pp'], ['the P P', 'pp'], ['pea pea', 'pp'], ['it is a a', 'aa'], ['it\'s oh', 'o'], ['oh you', 'ou'], ['oh a', 'oa'], ['good', ''], ['it is good', ''], ['soup', ''], ['apple', '']] as const;
+const ZH_BEFORE = ['好的，', '我说 ', '没错，', '妈妈说 ', '老师，', '我们老师讲过是', '刚才那个', '哈哈 ', '这道题我会，', '应该填', '我觉得是', '答案是', '嗯，',
+  '应该是 ', '老师 ', '那个 ', '我们老师说 ', '就是 ', '没错 ', '这个字母是 ', '对，'];
+const ZH_AFTER = ['', '。', ' 吧', '呀', ' 对吧？', ' 就这个', ' 我写好了', ' 不对', ' 吗', ' 老师你看', ' 可以吗'];
 type Mixed = { core: string; letters: string; reply: string };
 
 const mixedReplies = (): Mixed[] => {
@@ -82,7 +83,10 @@ const mixedReplies = (): Mixed[] => {
 const mixedCase = (i: number, opener: string, tool: boolean, row: Mixed) => {
   const [, key, , wrong] = BLANKS[i]!;
   // Where two letters are missing, the "a" of "a U" is one of them.
-  const letters = row.core === 'a U' && key.length > 1 ? 'au' : row.letters;
+  const two = row.core === 'a U' && key.length > 1 ? 'au' : row.letters;
+  // Where one letter is missing, the "oh" of "oh a" or "oh you" is a hesitation.
+  const one = row.core === 'oh a' ? 'a' : 'u';
+  const letters = /^oh (?:a|you)$/.test(row.core) && key.length === 1 ? one : two;
   return { ...row, n: i + 1, opener, said: [opener ? wrong : '', letters], tool };
 };
 
@@ -106,4 +110,17 @@ it('F03 invariants: the Chinese in a mixed reply is never graded as her answer',
     return a.kind === 'verdict' && a.verdict.right;
   };
   expect(show(results.filter(({ c, later }) => later.length && accepted(c.n, c.core)))).toEqual([]);
+});
+
+// A reply that names exactly the right letters, refusing nothing, never lets the next yes save a wrong.
+const REFUSING = /^(?:no|不)|不对|不是/i;
+
+// A single letter name in a blank for several ("pea" for pp) does not name them all.
+const oneNameOfSeveral = ({ said, reply }: Case) => said[1]!.length > 1 && reply.split(NAMES[said[1]![0]!]!).length === 2;
+
+it('F03 invariants: after the right letters are named, the next yes saves no wrong', async () => {
+  const named = [...BLANKS.flatMap(casesOf), ...mixedCases()].filter((c) => c.said[1] === BLANKS[c.n - 1]![1] && !REFUSING.test(c.reply) && !oneNameOfSeveral(c));
+  const results = await Promise.all(named.map(async (c) => ({ c, ...await run(c) })));
+  const byYes = results.filter(({ atOnce, later }) => later.length > atOnce.length);
+  expect(byYes.map(({ c, later }) => `${c.n}|${c.opener}|${c.reply}|${c.tool ? 'tool' : 'spoken'} -> ${later.join()}`).slice(0, 15)).toEqual([]);
 });

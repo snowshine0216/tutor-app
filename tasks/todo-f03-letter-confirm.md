@@ -11,7 +11,8 @@ Known gaps, not covered by T110:
   "help", "don't" after a yes) is still graded as hers, also inside English framing the checker strips ("it is good",
   "a dog", "good please"). "go next" grades "go" before moving on, and "o r" is joined to "or". This needs the parent's
   decision.
-- "是不是 P P" ("is it P P?") reads as "不是", so it only asks the open question again.
+- With a question open, "yes, a" (a different plain letter after a yes) asks the old letter again, and a second yes
+  saves it. Any reply with 不, 别, 错 or 没 inside Chinese reopens the blank, also a harmless "不错".
 - If the model itself says "try again" while the question is open, the open question is replaced (read from code, not tested).
 - While the question is open, a plain single letter ("a", "um, I", "no a") is graded as her new letter, and "B?" or
   "bee?" echoed back counts as naming it.

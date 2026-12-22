@@ -34,7 +34,7 @@ const B: Saved = [[2, 'b', false]];
 
 const UNLISTED = ['go', 'you are right', 'you are', 'wrong', 'again', 'exactly', 'pass', 'help', 'good', 'banana', 'I see a dog',
   'thank you', 'a or u', 'good next', 'wrong, next', 'bee next', 'sit', 'the big one', 'oh no', 'um', 'oh, um',
-  '没错', '就是B', '错了', '下一题吧', '太难了', '这个好难', '我选好了', '老师', '等等我想想'];
+  '没错', '错了', '下一题吧', '太难了', '这个好难', '我选好了', '老师', '等等我想想'];
 
 it.each(UNLISTED)('F03 open question: %s saves nothing and asks the same letter again', (reply) => {
   const s = session(2, 'bee');

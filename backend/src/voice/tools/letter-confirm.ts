@@ -1,6 +1,6 @@
 // The confirm step of a 拍照读题 turn: what the tutor asks and what a reply to that question does.
 import { assessReadingAnswer, judgeReading, spokenWords, type KeyedReading, type Subject } from '@tutor/shared';
-import { letterReply } from './letter-reply';
+import { asksForHelp, letterReply } from './letter-reply';
 import { AFFIRMATION, DECLINE } from './reading-action';
 
 export type ConfirmReason = 'ambiguous' | 'negated' | 'uncertain' | 'letter';
@@ -81,10 +81,18 @@ const toolMayPass = (q: KeyedReading, said: string, reply: ReturnType<typeof let
 export const toolRefuses = (q: KeyedReading, said: string) =>
   q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'missing-letters' && DECLINE.test(said);
 
+const I_MEAN = /\bi meant?\b/gi;
+
+/** "I mean P" to an open question corrects herself; it is not a question about meaning. */
+export const toolCorrects = (q: KeyedReading, said: string) =>
+  q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'missing-letters' && said.search(I_MEAN) >= 0 && !asksForHelp(said);
+
 /** check_answer while the letter question is open: a tool call is not her yes, so it asks again unless it may pass.
  *  A refusal closes the question; a new right answer is recorded; other new letters replace the ones asked about. */
 export const heldLetter = (q: KeyedReading, said: string, { pendingCandidate: candidate, pendingReason }: Pending) => {
-  if (pendingReason !== 'letter' || !candidate) return undefined;
+  if (!candidate) return undefined;
+  // A word was asked back: only her "I mean ..." needs help here, to be read as an answer.
+  if (pendingReason !== 'letter') return toolCorrects(q, said) ? assessReadingAnswer(q, said.replace(I_MEAN, ' ').trim()) : undefined;
   const reply = letterReply(q, said, candidate);
   if (toolMayPass(q, said, reply)) return undefined;
   if (reply.kind === 'reopen') return { kind: 'retry' as const, prompt: 'Okay, what is your answer?' };

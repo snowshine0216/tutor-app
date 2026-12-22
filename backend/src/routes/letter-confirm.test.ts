@@ -154,3 +154,13 @@ it.each(['我说 a U。', '我说 it\'s soup。'])('F03 route: the mixed reply %
     expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
   } finally { await s.close(); }
 });
+
+it('F03 route: a mixed reply to the open question asks about the new letter, not the old one', async () => {
+  const s = await setup();
+  try {
+    expect(await s.say('bee')).toBe('Do you mean the letter "B"?');
+    expect(await s.say('我说 it\'s you。')).toBe('Do you mean the letter "U"?');
+    expect(await s.say('yes')).toContain('Great job, "u" is right!');
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+  } finally { await s.close(); }
+});

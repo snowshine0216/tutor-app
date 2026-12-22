@@ -1,6 +1,6 @@
 // F03: what her reply means while "Do you mean the letter X?" is open. Pure.
 // A right answer is recognised first. Otherwise only a clear yes or clear letters are graded; all else asks again.
-import { assessReadingAnswer, blankSize, extractMeaningWord, extractPronounceWord, fittingWord, framing, isHelpQuestion, namedLetters, spokenWords, strip, type KeyedReading } from '@tutor/shared';
+import { assessReadingAnswer, blankSize, englishPart, extractMeaningWord, extractPronounceWord, fittingWord, framing, isHelpQuestion, namedLetters, spokenWords, strip, type KeyedReading } from '@tutor/shared';
 import { needsHelp } from '../../brain/reading-intent';
 
 type LetterReply =
@@ -40,6 +40,9 @@ const afterYes = (q: KeyedReading, body: string, pending: string): LetterReply =
   const rest = strip(body, [YES, ...framed(q)]);
   const right = accepted(q, rest);
   if (right) return { kind: 'answer', letter: right };
+  // Letters she names after a yes ("yes, pea") are asked about, right or not.
+  const found = fresh(q, rest);
+  if (found && !found.plain && found.letter !== pending) return newLetter(found);
   return { kind: !rest || named(q, rest)?.letter === pending ? 'confirm' : 'again' };
 };
 
@@ -70,19 +73,29 @@ const unprefixed = (q: KeyedReading, body: string, pending: string): LetterReply
   return { kind: NEGATED.test(body) ? 'reopen' : 'again' };
 };
 
+// A Chinese "not" or "wrong" ("B 错了", "别填 B"); "没错" means right.
+const ZH_NEGATOR = /不|别|错(?<!没错)|没(?!错)/;
+
+// With Chinese around it, only the English is her answer: judged exactly like an English reply.
+const mixedReply = (q: KeyedReading, said: string, english: string, pending: string): LetterReply =>
+  (ZH_NEGATOR.test(said) ? { kind: 'reopen' } : letterReply(q, english, pending));
+
 // "I mean U" corrects herself; it does not ask what something means.
-const asksForHelp = (heard: string) => {
+export const asksForHelp = (heard: string) => {
   const said = heard.replace(/\bi meant?\b/gi, ' ');
   return needsHelp(said) || isHelpQuestion(said) || Boolean(extractMeaningWord(said) || extractPronounceWord(said));
 };
 
-export const letterReply = (q: KeyedReading, said: string, pending: string): LetterReply => {
+export function letterReply(q: KeyedReading, said: string, pending: string): LetterReply {
   const body = spokenWords(said);
   if (asksForHelp(said)) return { kind: 'pass' };
   if (NAV.test(body)) return { kind: 'skip' };
   if (accepted(q, said)) return { kind: 'pass' };
   if (takesBack(q, body, pending)) return { kind: 'reopen' };
   if (NO.test(body)) return afterNo(q, said, body, pending);
+  const english = englishPart(said);
+  // A lone "yes" among Chinese ("yes 好难啊") is left to the whole reply below.
+  if (english && strip(spokenWords(english), [YES])) return mixedReply(q, said, english, pending);
   if (YES.test(body)) return afterYes(q, body, pending);
   return unprefixed(q, body, pending);
-};
+}
