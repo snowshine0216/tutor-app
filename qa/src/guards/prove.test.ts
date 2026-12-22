@@ -33,6 +33,9 @@ describe('PROOF: each key has exactly its declared cases', () => {
   it('reports a key the run carries and no source declares', () => {
     expect(prove(guards, [...good, row('x', 'R9.9')], []).problems).toEqual([`R9.9: the run reports this key in ${FILE} but no source declares it`]);
   });
+  it('reports nothing for a run row that carries no key', () => {
+    expect(prove(guards, [...good, { file: FILE, name: 'unguarded', status: 'passed' }], []).problems).toEqual([]);
+  });
   it('an empty guard list is not proof', () => {
     expect(prove([], [], []).problems).toEqual(['no guards declared']);
   });

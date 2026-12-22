@@ -680,3 +680,11 @@ Scoped mutation run over the changed gate files (`checks/corrections.ts`, `comme
 - `checks/index.ts` the `BASE_PREFIX` filter: older behaviour (`trust.test.ts` covers the C10 side), unchanged here.
 
 `parity.test.ts` reads the real checkout, so it also passes inside a mutation sandbox.
+
+The four comparison modules (`guards/{legacy,compare,entries,prove}.ts`) were rerun after the full qa run left survivors.
+These have no input that tells the mutant from the code; every other one got a test:
+
+- `legacy.ts` `text(BINDINGS_FILE) ?? ''` filler: `JSON.parse` throws on the empty string and on the filler alike.
+- `legacy.ts` the emptied `catch` block of `bindingsIn`: it still returns `undefined`.
+- `legacy.ts` `text(LEDGER_FILE) ?? ''` filler: `parseLedger` finds no row in either string.
+- `compare.ts` the default of `comparison`'s `problems`: every call passes that argument, so the default is never used.
