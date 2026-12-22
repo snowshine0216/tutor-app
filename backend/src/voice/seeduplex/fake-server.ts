@@ -28,7 +28,7 @@ export const startFakeSeeduplex = async (script: FakeScript = defaultScript, o: 
   const verifyClient = o.acceptDelayMs
     ? (_: unknown, done: (ok: boolean) => void) => { setTimeout(() => done(true), o.acceptDelayMs); }
     : undefined;
-  const wss = new WebSocketServer({ port: 0, verifyClient });
+  const wss = new WebSocketServer({ host: '127.0.0.1', port: 0, verifyClient });
   await new Promise<void>((r) => wss.once('listening', () => r()));
   wss.on('headers', (h) => h.push('X-Tt-Logid: fake-logid')); // like Doubao's upgrade response
   const received: Ev[] = [];
