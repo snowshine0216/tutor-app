@@ -4,27 +4,28 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { LEDGER_FILE, parseLedger } from '../checks/corrections';
-import { readRepoFiles } from '../checks/repo-files';
+import { readRepoFiles, repoRoot } from '../checks/repo-files';
 import { isCode } from '../checks/types';
-import type { Binding } from '../correction-proof';
+import { LEDGER_FILE, parseLedger, type Binding } from './ledger';
 import { judgeObligations } from './compare';
 import { extract } from './extract';
 import { legacyObligations } from './legacy';
 import { parity } from './parity';
 import type { Guard } from './types';
 
-const root = fileURLToPath(new URL('../../..', import.meta.url));
+// The checkout itself, also from a mutation sandbox inside it: Git lists nothing in the sandbox, and instrumented
+// sources would declare nothing literal. Parity judges the repository's declarations, not a mutant's.
+const root = repoRoot(fileURLToPath(new URL('.', import.meta.url)));
 const text = (path: string) => readFileSync(join(root, path), 'utf8');
 const ledger = parseLedger(text(LEDGER_FILE));
 const bindings = JSON.parse(text('qa/correction-cases.json')) as Binding[];
 const { guards, problems } = extract(readRepoFiles(root, isCode));
+const highest = Math.max(...ledger.map((r) => Number(r.id.slice(1))));
 const against = (declared: readonly Guard[]) => parity(ledger, bindings, declared);
 // A plain test guard that pays a ledger membership: dropping it must be missed (the file order of the checkout does not matter).
 const sample = guards.find((g) => g.kind === 'test' && !g.cases && against(guards.filter((x) => x !== g)).length > 0)!;
 const swapped = (over: Partial<Guard>) => guards.map((g) => (g === sample ? { ...g, ...over } : g));
 const name = [...sample.describe, sample.title].join(' ');
-const highest = Math.max(...ledger.map((r) => Number(r.id.slice(1))));
 // A correction of the ledger that does not bind the sample.
 const other = ledger.find((r) => r.id !== sample.correction && against([...guards, { ...sample, correction: r.id }]).length > 0)!.id;
 

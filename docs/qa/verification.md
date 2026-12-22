@@ -1,5 +1,7 @@
 # QA harness — verification and review log
 
+**Corrections (T109):** a correction is now a test with a guard. [corrections.md](corrections.md) is frozen. The dated sections below describe the harness as it was then.
+
 ## P1 checkpoint review (2026-12-11, fresh-context agent; brief = spec + diff only, not the builder's summary)
 
 The reviewer found 14 issues the builder had missed, 3 of them high severity. Each was fixed test-first now or
@@ -663,3 +665,18 @@ After the review fixes (wrappers, `$PWD`, `git mv`, data-holding checkouts) the 
 `shell.ts` was mutated over the `-c` reader and `nestedCommands` only; its five survivors got tests in `shell.test.ts`.
 `bash-ancestors.ts` and `bash-walk.ts` were rerun once after the review fixes (89.3 % and 87.4 %); their survivors are
 covered by the rows above.
+
+## T109 — code guards replace the ledger
+
+- C5, C8, `npm run verify`, grade preparation, the context brief and `review:codex` read guards from code. Only a base that has no guards is still read through the old ledger.
+- C5 finds removed, moved and renamed guards against the merge base. A changed callback is a note for the reviewer. A replaced body (no base assertion left) fails.
+- The pre-commit hook (S4) asks for the parent when a guard declaration is removed or edited, or a change entry is added, edited or removed. In a merge, only what the merge itself changes counts.
+- Limit: C5 reads the working tree and the base. It cannot tell a weakened assertion that keeps every statement; review the `body changed` notes.
+
+Scoped mutation run over the changed gate files (`checks/corrections.ts`, `comments.ts`, `index.ts` runner lines, `guards/{judge,report,drift,grade-proof,list,ledger,extract}.ts`, the S4 drift line of `guard.ts`). Survivors without a test:
+
+- `drift.ts` default for absent `cases`, `report.ts` `kind === 'test'` (a check expects one name either way), `grade-proof.ts` default for an absent `changes.ts` and `trim()` on recorded keys: the same result for every input that can occur.
+- `extract.ts` the parse `catch` body and the per-file memo: an empty body also returns `undefined`; the memo only saves time.
+- `checks/index.ts` the `BASE_PREFIX` filter: older behaviour (`trust.test.ts` covers the C10 side), unchanged here.
+
+`parity.test.ts` reads the real checkout, so it also passes inside a mutation sandbox.

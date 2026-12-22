@@ -1,5 +1,7 @@
 # A verification playbook for agent-built software
 
+Corrections are now guards in code (section 5). [corrections.md](corrections.md) is frozen: do not add rows.
+
 Start with a failure that would matter to a user. Write down what the user does, what should change,
 what must stay untouched and how another person could tell. Those four answers give you a first test
 and a review brief. Apply the five rules below to that one workflow before expanding coverage.
@@ -127,8 +129,10 @@ types, a static check, a behavioral test or a documented human decision. Keep on
 still work. Run both before and after the fix. Link the correction to its enforcement point. Review that
 link when code moves or a check is removed.
 
-**Here.** The [correction ledger](corrections.md#rules-and-enforcers) connects each incident to a check.
-[The ledger check](../../qa/src/checks/corrections.ts) detects missing references. The
+**Here.** A correction is a test with a guard: `it('title', { meta: { guards: ['R111.1'] } }, fn)`.
+`npm run guards` lists them and `npm run guards -- --next` gives the next number. A test whose title is built
+(`it.each`, a loop) also lists its exact titles in `cases`. A static check carries `guards` on its `Check` object.
+[C5](../../qa/src/checks/corrections.ts) fails when a guard the reviewed base had is gone or moved. The
 [page-call tests](../../qa/src/checks/ledger.test.ts) include examples of both invalid calls and ordinary
 methods that must remain valid.
 

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { classifyStaged, generatorFor, isSyntheticPath, manifestEntries, MEDIA } from '../guard';
 import { diffLines } from './staged';
+import { stagedGuardDrift } from './staged-guards';
 
 // Raw UTF-8 paths: git quotes non-ASCII names by default, and "docs/\347…jpg" no longer ends in .jpg (T57).
 const git = (...args: string[]) => spawnSync('git', ['-c', 'core.quotePath=false', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout;
@@ -40,7 +41,7 @@ const manifests = Object.fromEntries([...new Set(synthetic.map(dirOf))].flatMap(
 }));
 
 const findings = classifyStaged(
-  { paths, deleted: names('D'), ...diffLines(git('diff', '--cached', '-U0', '--no-color', '--no-ext-diff')), manifests, blobSha, regenerated },
+  { paths, deleted: names('D'), ...diffLines(git('diff', '--cached', '-U0', '--no-color', '--no-ext-diff')), manifests, blobSha, regenerated, drifted: stagedGuardDrift(process.cwd()) },
   process.env.QA_APPROVED_GATE_CHANGE === '1',
 );
 findings.forEach((f) => console.error(`pre-commit ${f.rule}${f.path ? ` ${f.path}` : ''}: ${f.reason}`));

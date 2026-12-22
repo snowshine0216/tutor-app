@@ -45,10 +45,20 @@ const commandOf = (c: Control): string => {
   return `npm test -w ${ws} -- ${rest.join('/').replace(/^e2e\//, 'e2e/')}`;
 };
 
+const numberOf = (id: string) => Number(id.slice(1));
+
+// The corrections the binding names, then those guarded in the target or one of its controls; one guard of each.
 const correctionsFor = (world: World, path: string, controls: Control[], b?: Binding) => {
-  const names = [path, ...controls.map((c) => c.path)];
-  const ids = new Set([...(b?.corrections ?? []), ...world.corrections.filter((r) => names.some((n) => r.line.includes(n))).map((r) => r.id)]);
-  return world.corrections.filter((r) => ids.has(r.id)).slice(0, 6).map((r) => ({ id: r.id, cite: 'docs/qa/corrections.md#' + r.id }));
+  const names = new Set([path, ...controls.map((c) => c.path)]);
+  const bound = new Set(b?.corrections ?? []);
+  const found = world.correctionsFor(names, bound);
+  const all = [...found.filter((g) => names.has(g.file)), ...found];
+  const ids = [...new Set(all.map((g) => g.id))]
+    .sort((x, y) => Number(bound.has(y)) - Number(bound.has(x)) || numberOf(x) - numberOf(y));
+  return ids.slice(0, 6).map((id) => {
+    const { file, line, key } = all.find((g) => g.id === id)!;
+    return { id, cite: `${file}:${line} ${key}` };
+  });
 };
 
 const resolveTarget = (raw: string, world: World, graph: Graph): TargetContext => {

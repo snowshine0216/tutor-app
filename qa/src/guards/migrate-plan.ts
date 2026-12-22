@@ -1,6 +1,5 @@
 // What the ledger asks to be declared, in ledger order: one entry per bound test name and per check citation.
-import type { LedgerRow } from '../checks/corrections';
-import type { Binding } from '../correction-proof';
+import type { Binding, LedgerRow } from './ledger';
 
 export type Wanted =
   | { kind: 'test'; correction: string; file: string; name: string }

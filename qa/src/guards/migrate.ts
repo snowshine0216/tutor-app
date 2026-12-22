@@ -1,8 +1,7 @@
 // Migration (spec section 6, G3): writes the ledger's memberships and check citations onto the bound declarations as
 // guard metadata. Pure and rerunnable: a declared key keeps its number. Deleted with the ledger (G6).
-import type { LedgerRow } from '../checks/corrections';
 import type { SourceFile } from '../checks/types';
-import type { Binding } from '../correction-proof';
+import type { LedgerRow, Binding } from './ledger';
 import { CHANGES_PATH, readChangeList } from './change-list';
 import { extract } from './extract';
 import { applyEdits } from './migrate-edit';

@@ -173,8 +173,6 @@ qa/src/architecture.ts :: analyze :: nesting :: 4
 qa/src/architecture.ts :: architecture :: function-lines :: 32
 qa/src/architecture.ts :: expressions :: function-lines :: 20
 qa/src/check-witness.ts :: witnessFileProblems :: nesting :: 4
-qa/src/correction-proof.ts :: assessCorrections :: function-lines :: 22
-qa/src/correction-proof.ts :: assessCorrections :: nesting :: 4
 qa/src/evals/args.ts :: parseEvalArgs :: function-lines :: 27
 qa/src/evals/cases.test.ts :: makeLab :: function-lines :: 22
 qa/src/evals/judge-cli.ts :: judge :: function-lines :: 36
@@ -200,8 +198,7 @@ qa/src/evidence.test.ts :: base :: function-lines :: 20
 qa/src/evidence.ts :: (module) :: module-lines :: 210
 qa/src/feature-map.ts :: renderMap :: function-lines :: 26
 qa/src/grade-cli.ts :: main :: function-lines :: 24
-qa/src/grade-context.test.ts :: describe("grade request context")#cb > it("recomputes exact correction membership and rejects omitted, duplicated or summary-mismatched tests")#cb :: function-lines :: 26
-qa/src/grade-context.ts :: prepareGradeContext :: function-lines :: 41
+qa/src/grade-context.ts :: prepareGradeContext :: function-lines :: 34
 qa/src/grade-files.test.ts :: describe("grade CLI hosted boundary")#cb > it("authenticates external hosted grade without ignored local reports, rejects tampering and a foreign reviewer")#cb :: function-lines :: 40
 qa/src/grade-files.test.ts :: fixture :: function-lines :: 28
 qa/src/grade-files.ts :: gradeBinding :: nesting :: 4

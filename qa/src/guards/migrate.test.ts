@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseLedger } from '../checks/corrections';
+import { parseLedger } from './ledger';
 import { extract } from './extract';
 import { migrate } from './migrate';
 import { A, A_TEXT, BINDINGS, binding, CHECK, FILES, input, LEDGER, ledgerText, ref, RUN } from './migrate-fixture';
