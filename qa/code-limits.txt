@@ -1,0 +1,214 @@
+# C10 baseline: code-limit violations that already existed on origin/main (path :: symbol :: kind :: measured value).
+# Regenerate only from a clean origin/main worktree: npm run limits:baseline -w @tutor/qa -- <worktree>. Never add this branch's own violations.
+backend/scripts/voice-spike.ts :: main :: function-lines :: 32
+backend/src/brain/practice.ts :: makePractice :: function-lines :: 26
+backend/src/brain/prompts.test.ts :: (module) :: module-lines :: 209
+backend/src/brain/prompts.ts :: parentRequirementsBlock :: function-lines :: 25
+backend/src/brain/prompts.ts :: practicePrompt :: function-lines :: 24
+backend/src/brain/reading.test.ts :: (module) :: module-lines :: 318
+backend/src/brain/reading.ts :: (module) :: module-lines :: 224
+backend/src/brain/reading.ts :: askLesson :: function-lines :: 62
+backend/src/brain/reading.ts :: specOf :: function-lines :: 23
+backend/src/brain/worksheet-summary.test.ts :: it("preserves safe siblings under permutations of selection, separator and answer position")#cb :: nesting :: 4
+backend/src/brain/worksheet-summary.ts :: englishSummary :: function-lines :: 27
+backend/src/brain/worksheet.test.ts :: (module) :: module-lines :: 207
+backend/src/brain/worksheet.ts :: batchPlanFor :: function-lines :: 23
+backend/src/brain/worksheet.ts :: makeWorksheet :: function-lines :: 70
+backend/src/brain/worksheet.ts :: makeWorksheet :: nesting :: 4
+backend/src/brain/worksheet.ts :: worksheetIntro :: function-lines :: 41
+backend/src/memory/knowledge.ts :: saveKnowledge :: function-lines :: 22
+backend/src/memory/reading-decision.ts :: decideReadingAttempt :: function-lines :: 24
+backend/src/memory/reading-model.test.ts :: it("G4 models first-answer and review history across every three-event sequence")#cb :: nesting :: 5
+backend/src/routes/attempt-management.ts :: attemptManagementRoutes :: function-lines :: 30
+backend/src/routes/knowledge.ts :: knowledgeRoutes :: function-lines :: 23
+backend/src/routes/lab.ts :: labRoutes :: function-lines :: 25
+backend/src/routes/learning.test.ts :: (module) :: module-lines :: 336
+backend/src/routes/memory.ts :: memoryRoutes :: function-lines :: 25
+backend/src/routes/notebook.test.ts :: (module) :: module-lines :: 213
+backend/src/routes/practice.ts :: practiceRoutes :: function-lines :: 36
+backend/src/routes/practice.ts :: practiceRoutes :: nesting :: 5
+backend/src/routes/practice.ts :: practiceRoutes > app.post#cb :: function-lines :: 34
+backend/src/routes/reading-actions.test.ts :: setup :: function-lines :: 25
+backend/src/routes/settings.ts :: settingsRoutes :: function-lines :: 22
+backend/src/routes/trace.ts :: traceRoutes :: function-lines :: 32
+backend/src/routes/usage.ts :: usageRoutes :: function-lines :: 22
+backend/src/routes/video.ts :: videoRoutes :: function-lines :: 20
+backend/src/routes/voice.ts :: voiceRoutes :: function-lines :: 81
+backend/src/routes/voice.ts :: voiceRoutes > app.get#cb :: function-lines :: 55
+backend/src/routes/voice.ts :: voiceRoutes > app.post#cb :: function-lines :: 22
+backend/src/video/service.ts :: videoService :: function-lines :: 30
+backend/src/voice/fake-provider.ts :: fakeVoice :: function-lines :: 34
+backend/src/voice/fake-provider.ts :: fakeVoice > open :: function-lines :: 26
+backend/src/voice/incident-replay.ts :: promoteVoiceIncident :: function-lines :: 23
+backend/src/voice/incident-sink.ts :: timeoutObserver :: function-lines :: 33
+backend/src/voice/incident-sink.ts :: timeoutObserver > (anonymous) :: function-lines :: 24
+backend/src/voice/incident-trace.ts :: createVoiceTraceRecorder :: function-lines :: 36
+backend/src/voice/incident-trace.ts :: parseSafeVoiceTrace :: function-lines :: 42
+backend/src/voice/persona.ts :: personaFor :: function-lines :: 43
+backend/src/voice/relay-model.test.ts :: search :: function-lines :: 33
+backend/src/voice/relay-model.test.ts :: search > walk :: function-lines :: 24
+backend/src/voice/relay.test.ts :: (module) :: module-lines :: 521
+backend/src/voice/relay.ts :: (module) :: module-lines :: 410
+backend/src/voice/relay.ts :: startRelay :: function-lines :: 307
+backend/src/voice/relay.ts :: startRelay > listeners :: function-lines :: 70
+backend/src/voice/relay.ts :: startRelay > listeners > userText :: function-lines :: 24
+backend/src/voice/relay.ts :: startRelay > newPhoto :: function-lines :: 30
+backend/src/voice/relay.ts :: startRelay > onText :: function-lines :: 30
+backend/src/voice/relay.ts :: startRelay > onToolCalls :: function-lines :: 21
+backend/src/voice/relay.ts :: startRelay > onToolCalls :: nesting :: 5
+backend/src/voice/relay.ts :: startRelay > respond :: function-lines :: 31
+backend/src/voice/seeduplex/client.ts :: connectSeeduplex :: function-lines :: 26
+backend/src/voice/seeduplex/client.ts :: connectSeeduplex > Promise#cb :: function-lines :: 26
+backend/src/voice/seeduplex/fake-server.ts :: startFakeSeeduplex :: function-lines :: 28
+backend/src/voice/seeduplex/provider.test.ts :: (module) :: module-lines :: 216
+backend/src/voice/seeduplex/provider.ts :: seeduplexProvider :: function-lines :: 108
+backend/src/voice/seeduplex/provider.ts :: seeduplexProvider > open :: function-lines :: 104
+backend/src/voice/seeduplex/provider.ts :: seeduplexProvider > open > Promise#cb :: function-lines :: 104
+backend/src/voice/speak.ts :: speakText :: function-lines :: 21
+backend/src/voice/tools/reading-actions.test.ts :: describe("F3/F4 prompt-owned reading actions")#cb > it("bounds praise, help and reread sequences by the latest pending action")#cb :: nesting :: 4
+backend/src/voice/tools/reading.test.ts :: (module) :: module-lines :: 404
+backend/src/voice/tools/reading.ts :: (module) :: module-lines :: 578
+backend/src/voice/tools/reading.ts :: conciseDirectReply :: function-lines :: 27
+backend/src/voice/tools/reading.ts :: meaningGuide :: function-lines :: 21
+backend/src/voice/tools/reading.ts :: readingKit :: function-lines :: 384
+backend/src/voice/tools/reading.ts :: readingKit > advanceFor :: function-lines :: 48
+backend/src/voice/tools/reading.ts :: readingKit > checkAnswer :: function-lines :: 55
+backend/src/voice/tools/reading.ts :: readingKit > noteBotTurn :: function-lines :: 22
+backend/src/voice/tools/reading.ts :: readingKit > recordVerdictPhase :: function-lines :: 20
+backend/src/voice/tools/reading.ts :: readingKit > resolveTurn :: function-lines :: 121
+backend/src/voice/tools/reading.ts :: readingKit > runOne :: function-lines :: 41
+backend/src/voice/tools/runner.test.ts :: (module) :: module-lines :: 280
+backend/src/voice/tools/runner.ts :: (module) :: module-lines :: 201
+backend/src/voice/tools/runner.ts :: makeTools :: function-lines :: 141
+qa/e2e/fake-brain.ts :: customWorksheetReply :: function-lines :: 31
+qa/e2e/fake-voice-script.ts :: scriptedVoice :: function-lines :: 58
+qa/e2e/fake-voice-script.ts :: scriptedVoice > open :: function-lines :: 55
+qa/e2e/journeys/j11-reading.spec.ts :: (module) :: module-lines :: 620
+qa/e2e/journeys/j11-reading.spec.ts :: test("J11 replacing photo A with photo B and back to A while A speech is delayed keeps B controls responsive across desktop, tablet and phone")#cb > page.route#cb :: function-lines :: 23
+qa/e2e/journeys/j16-notebook.spec.ts :: test("J16 English custom-prompt worksheet has zero Chinese, no question subtitles, and diverse open-ended + choice questions")#cb > step#cb :: function-lines :: 41
+qa/e2e/journeys/j16-notebook.spec.ts :: test("J16 backfill, link and combine topics across pages into a worksheet")#cb > step#cb #2 :: function-lines :: 33
+qa/e2e/journeys/j16-notebook.spec.ts :: test("J16 backfill, link and combine topics across pages into a worksheet")#cb > step#cb :: function-lines :: 22
+qa/src/architecture.ts :: analyze :: function-lines :: 29
+qa/src/architecture.ts :: analyze :: nesting :: 4
+qa/src/architecture.ts :: architecture :: function-lines :: 32
+qa/src/architecture.ts :: expressions :: function-lines :: 20
+qa/src/check-witness.ts :: witnessFileProblems :: nesting :: 4
+qa/src/commands.ts :: collect :: function-lines :: 21
+qa/src/commands.ts :: collect :: nesting :: 4
+qa/src/correction-proof.ts :: assessCorrections :: function-lines :: 22
+qa/src/correction-proof.ts :: assessCorrections :: nesting :: 4
+qa/src/evals/args.ts :: parseEvalArgs :: function-lines :: 27
+qa/src/evals/cases.test.ts :: makeLab :: function-lines :: 22
+qa/src/evals/judge-cli.ts :: judge :: function-lines :: 36
+qa/src/evals/metrics.ts :: scoreRun :: function-lines :: 22
+qa/src/evals/practice-args.ts :: parsePracticeArgs :: function-lines :: 23
+qa/src/evals/reading-checks.ts :: checkConciseExplanation :: function-lines :: 21
+qa/src/evals/reading-checks.ts :: checkFillSession :: function-lines :: 57
+qa/src/evals/reading-jobs.ts :: readingJobs :: function-lines :: 87
+qa/src/evals/reading-jobs.ts :: scripted :: function-lines :: 40
+qa/src/evals/reading-repair.ts :: checkReadingRepairs :: function-lines :: 49
+qa/src/evals/reading-run.ts :: live :: function-lines :: 20
+qa/src/evals/reading-run.ts :: runReading :: function-lines :: 48
+qa/src/evals/reading-run.ts :: runReading :: nesting :: 4
+qa/src/evals/run.ts :: main :: function-lines :: 24
+qa/src/evals/worksheet-checks.ts :: checkSheet :: function-lines :: 24
+qa/src/evals/worksheet-checks.ts :: customRequirementFindings :: function-lines :: 23
+qa/src/evals/worksheet-eval.ts :: live :: function-lines :: 20
+qa/src/evidence.test.ts :: (module) :: module-lines :: 332
+qa/src/evidence.test.ts :: base :: function-lines :: 20
+qa/src/evidence.ts :: (module) :: module-lines :: 210
+qa/src/feature-map.ts :: renderMap :: function-lines :: 26
+qa/src/grade-cli.ts :: main :: function-lines :: 24
+qa/src/grade-context.ts :: prepareGradeContext :: function-lines :: 41
+qa/src/grade-files.test.ts :: fixture :: function-lines :: 28
+qa/src/grade-files.ts :: gradeBinding :: nesting :: 4
+qa/src/grade-files.ts :: loadPublishedGrades :: function-lines :: 23
+qa/src/grade-files.ts :: loadPublishedGrades :: nesting :: 4
+qa/src/grade-fixture.ts :: exampleProof :: function-lines :: 21
+qa/src/hosted-grade.test.ts :: makeRepo :: function-lines :: 27
+qa/src/hosted-grade.test.ts :: verdict :: function-lines :: 23
+qa/src/review-codex-cli.test.ts :: (module) :: module-lines :: 271
+qa/src/review-codex.test.ts :: (module) :: module-lines :: 278
+qa/src/review-codex.ts :: parseReviewArgs :: function-lines :: 23
+qa/src/scorecard-cli.ts :: build :: function-lines :: 23
+qa/src/scorecard.ts :: renderScorecard :: function-lines :: 25
+qa/src/shell.ts :: extractHeredocs :: function-lines :: 20
+qa/src/shell.ts :: splitCommand :: function-lines :: 25
+qa/src/shell.ts :: tokenize :: function-lines :: 22
+qa/src/task-verdict.ts :: taskVerdict :: function-lines :: 47
+shared/src/items.ts :: pairItems :: function-lines :: 29
+shared/src/lab-rows.ts :: unscoredRows :: nesting :: 4
+shared/src/phase2-properties.test.ts :: it("B15 seeded pinyin preserves numbered and diacritic equivalence without losing tone")#cb :: nesting :: 4
+shared/src/practice-diversity.ts :: englishTaskType :: function-lines :: 20
+shared/src/practice-diversity.ts :: practiceDiversity :: function-lines :: 29
+shared/src/practice-diversity.ts :: practiceDiversity :: nesting :: 4
+shared/src/practice-diversity.ts :: requirementIssues :: function-lines :: 26
+shared/src/reading-check.test.ts :: (module) :: module-lines :: 317
+shared/src/reading-check.ts :: (module) :: module-lines :: 582
+shared/src/reading-check.ts :: answerIn :: function-lines :: 35
+shared/src/reading-check.ts :: assessReadingAnswer :: function-lines :: 30
+shared/src/reading-check.ts :: buildEnglishFillSpec :: function-lines :: 121
+shared/src/reading-check.ts :: extractMasks :: function-lines :: 24
+shared/src/reading-check.ts :: extractWrongFillCandidate :: function-lines :: 32
+shared/src/reading-check.ts :: judgeReading :: function-lines :: 32
+shared/src/reading-check.ts :: matchAcceptedIn :: function-lines :: 37
+shared/src/reading-context.ts :: contextualReply :: function-lines :: 20
+shared/src/reading-context.ts :: quotedList :: function-lines :: 20
+shared/src/reading-fill-evidence.test.ts :: describe("F1/F2 validated fill evidence")#cb > it("keeps named-person grounding stable across generated passage orders and wrong keys")#cb :: nesting :: 4
+shared/src/reading-fill-evidence.ts :: auxiliaryReplies :: function-lines :: 23
+shared/src/reading-fill-evidence.ts :: passageGrounding :: function-lines :: 27
+shared/src/verify.test.ts :: (module) :: module-lines :: 391
+shared/src/verify.ts :: (module) :: module-lines :: 205
+shared/src/verify.ts :: parse :: function-lines :: 27
+shared/src/verify.ts :: verifyItem :: function-lines :: 32
+web/src/App.tsx :: App :: function-lines :: 30
+web/src/audio/mic.ts :: openMic :: function-lines :: 30
+web/src/audio/player.test.ts :: mockCtx :: function-lines :: 29
+web/src/audio/player.ts :: makePlayer :: function-lines :: 31
+web/src/check/ChineseHelp.tsx :: ChineseHelp :: function-lines :: 23
+web/src/check/Items.tsx :: ResultItem :: function-lines :: 50
+web/src/check/view.test.ts :: (module) :: module-lines :: 238
+web/src/components/Cat.tsx :: Cat :: function-lines :: 25
+web/src/components/Strokes.tsx :: Strokes :: function-lines :: 57
+web/src/components/Strokes.tsx :: Strokes :: nesting :: 4
+web/src/dashboard/AttemptEditor.tsx :: AttemptEditor :: function-lines :: 23
+web/src/dashboard/KnowledgeLinks.tsx :: KnowledgeLinks :: function-lines :: 30
+web/src/dashboard/KnowledgeLinks.tsx :: LinkPicker :: function-lines :: 30
+web/src/knowledge/TopicRow.tsx :: TopicRow :: function-lines :: 30
+web/src/knowledge/WorksheetOptions.tsx :: WorksheetOptions :: function-lines :: 91
+web/src/lab/Fixtures.tsx :: Fixtures :: function-lines :: 34
+web/src/lab/TruthEditor.tsx :: TruthEditor :: function-lines :: 43
+web/src/list/useCalls.ts :: useCalls :: function-lines :: 20
+web/src/pages/Check.tsx :: Check :: function-lines :: 130
+web/src/pages/Costs.tsx :: Costs :: function-lines :: 48
+web/src/pages/Dashboard.tsx :: Dashboard :: function-lines :: 91
+web/src/pages/Dashboard.tsx :: Dashboard > remove :: nesting :: 4
+web/src/pages/Dashboard.tsx :: useFetched :: nesting :: 4
+web/src/pages/Knowledge.tsx :: Knowledge :: function-lines :: 64
+web/src/pages/Lab.tsx :: Lab :: function-lines :: 72
+web/src/pages/Practice.tsx :: Practice :: function-lines :: 127
+web/src/pages/Practice.tsx :: Practice > check :: function-lines :: 20
+web/src/pages/Read.tsx :: Read :: function-lines :: 50
+web/src/pages/Read.tsx :: Read > read :: function-lines :: 22
+web/src/pages/Settings.tsx :: Settings :: function-lines :: 89
+web/src/pages/Talk.tsx :: Talk :: function-lines :: 82
+web/src/pages/Trace.tsx :: Trace :: function-lines :: 38
+web/src/photo.ts :: toBlob :: function-lines :: 20
+web/src/practice/PrintSheet.tsx :: PrintSheetContent :: function-lines :: 29
+web/src/practice/Question.tsx :: Question :: function-lines :: 28
+web/src/reading/FollowUp.tsx :: FollowUp :: function-lines :: 48
+web/src/reading/Remember.tsx :: Remember :: function-lines :: 22
+web/src/reading/VideoHelp.tsx :: VideoHelp :: function-lines :: 52
+web/src/reading/VideoHelp.tsx :: VideoHelp :: nesting :: 4
+web/src/reading/auto-conversation.test.ts :: exercise :: function-lines :: 32
+web/src/reading/auto-conversation.test.ts :: exercise :: nesting :: 4
+web/src/reading/auto-conversation.test.ts :: it("models natural completion, interruption and stale callbacks across short read sequences")#cb :: nesting :: 4
+web/src/settings/BrainSlot.tsx :: BrainSlot :: function-lines :: 30
+web/src/settings/CacheSection.tsx :: CacheSection :: function-lines :: 29
+web/src/talk/ToolPanels.tsx :: SheetView :: function-lines :: 20
+web/src/talk/useVoiceChat.ts :: (module) :: module-lines :: 209
+web/src/talk/useVoiceChat.ts :: useVoiceChat :: function-lines :: 170
+web/src/talk/useVoiceChat.ts :: useVoiceChat > useCallback#cb :: function-lines :: 20
+web/src/tutor.tsx :: TutorProvider :: function-lines :: 44
+web/src/voice/reader.ts :: makeReader :: function-lines :: 62
+web/src/voice/reader.ts :: makeReader > (anonymous) :: function-lines :: 34

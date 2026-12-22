@@ -454,3 +454,24 @@ and the equivalent-path cases in `qa/src/guard.test.ts` and `qa/src/hooks/pretoo
 |---|---|
 | `paths.ts:6` `isLink` catch block emptied | Equivalent: the empty block returns `undefined`, which is falsy exactly like `false`. |
 | `paths.ts:15` `parent === abs` forced `false` | Equivalent: `parent === abs` only at the filesystem root, which always exists, so the `realpath` in `real` succeeds before this line is reached. |
+
+## T107 review #17 · C10 code limits under mutation
+
+`qa/src/checks/limits.ts` and `limits-measure.ts` are now in `qa/stryker.config.json`, killed by `limits.test.ts` (limit boundaries, baseline
+behaviour) and `limits-measure.test.ts` (symbol names, function kinds, block kinds, test-callback exemption, parsing and scope). First run
+without `limits-measure.test.ts`: limits-measure 68.5 %, limits 88.6 %. Final: qa **90.51 %** (limits.ts **98.10 %**, 2 survivors;
+limits-measure.ts **85.42 %**, 42 survivors, all equivalent or unreachable by design, listed below). `mutate:reading` kills every mutant.
+The parser is `@babel/parser` (already a qa dependency for C9): the installed `typescript` 7 ships no synchronous parser API.
+
+| Survivor | Reason |
+|---|---|
+| `limits-measure.ts:24` `SKIPPED_KEYS` members emptied (7) | Equivalent: `loc`, `extra`, the comment lists and `range` hold positions and comment nodes, none of which is a function or a block statement, so visiting them adds no measure. The set only avoids the walk. |
+| `:30` `isNode` forced true, `:31` `childrenOf` filter removed (2) | Equivalent: a value without a string `type` produces no children and no measure, so the guard only avoids walking primitives. |
+| `:33` `isElseIf` operands forced true, `parent?.` made `parent.`, `&&` made `||` (5) | Equivalent: it is only called for an `IfStatement`, so the first operand is redundant, `parent` is always defined, and no other statement parent has an `alternate` that is a statement. The else-if behaviour itself is killed by `does not count an if nested in the consequent…`. |
+| `:35` `isCall` optional chains (3), `:45` `isTestCallback`, `:50` `call.arguments?.`, `:52` `title?.`, `:58` `parent.id?.`, `:61` `parent?.` (9) | Equivalent: `parent` is always defined (the walk starts below `Program`), and a `NewExpression` without arguments parses with `arguments: []`. The `?.` is defensive only. |
+| `:36` `isCallback` first conjunct (4) | Equivalent: only a function or arrow expression can be a call or JSX argument, so the type test repeats what the parent test already decides. |
+| `:40` `OptionalMemberExpression` branch of `rootIdentifier` (2) | Unreachable by design: an optional-chained call is an `OptionalCallExpression`, which `isTestCallback` never accepts, so no exemption depends on that branch. |
+| `:43` `?? ''` (1), `:104` the trailing-newline replacement text (1) | Equivalent: an empty key and a different replacement string behave the same (neither is a test root; the line count is unchanged). |
+| `:44` `isStep` guards (2), `:47` `keyName` (2), `:59` property guard (2) | Equivalent: `test.step` is always a `MemberExpression` with a `property`; for an identifier key the source text equals `key.name`; a property parent always has a `key`. |
+| `:90` `withOrdinals` sort comparator (3) | Equivalent: the walk already yields measures in source order, so sorting by line is a stable no-op. It is kept so duplicate numbering cannot depend on key order. |
+| `limits.ts:11` two `EXCLUDED` regex anchors | Equivalent: `SCOPE` already requires a leading `shared/`, `backend/`, `web/` or `qa/`, so the `^` alternative of `(^|\/)` and the exact end anchor of `\.gen\.tsx?$` cannot change a result inside scope. |

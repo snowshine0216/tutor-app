@@ -7,9 +7,10 @@ import { pageCallCheck } from './pages';
 import { commentCheck } from './comments';
 import { correctionsCheck } from './corrections';
 import { coverageCheck } from './coverage';
+import { limitsCheck } from './limits';
 import type { Check, Finding, SourceFile } from './types';
 
-const BASE: readonly Check[] = [envCheck, webSecretsCheck, testDataDirCheck, pageCallCheck, coverageCheck, focusCheck, commentCheck];
+const BASE: readonly Check[] = [envCheck, webSecretsCheck, testDataDirCheck, pageCallCheck, coverageCheck, focusCheck, commentCheck, limitsCheck];
 export const CHECKS: readonly Check[] = [...BASE, correctionsCheck([...BASE.map((c) => c.id), 'C5'])];
 
 // An exception sits on the offending line or the line above, names the check, and gives a reason.
@@ -23,7 +24,7 @@ const isAllowed = (files: ReadonlyMap<string, string[]>, x: Finding) => {
 // The checks' own tests hold the other checks' violations as fixtures. C7 still scans them (a focused test there
 // would shrink the suite too), and C5 reads them to resolve ledger test refs.
 const FIXTURE_HOLDER = /^qa\/src\/checks\/.*\.test\.ts$/;
-const SCANS_FIXTURES = new Set(['C7', 'C5']);
+const SCANS_FIXTURES = new Set(['C7', 'C5', 'C10']);
 const scopeFor = (c: Check, files: readonly SourceFile[]) => (SCANS_FIXTURES.has(c.id) ? files : files.filter((f) => !FIXTURE_HOLDER.test(f.path)));
 
 export const runChecks = (checks: readonly Check[], files: readonly SourceFile[]): Finding[] => {
