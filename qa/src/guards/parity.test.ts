@@ -20,7 +20,8 @@ const ledger = parseLedger(text(LEDGER_FILE));
 const bindings = JSON.parse(text('qa/correction-cases.json')) as Binding[];
 const { guards, problems } = extract(readRepoFiles(root, isCode));
 const against = (declared: readonly Guard[]) => parity(ledger, bindings, declared);
-const sample = guards.find((g) => g.kind === 'test' && !g.cases)!;
+// A plain test guard that pays a ledger membership: dropping it must be missed (the file order of the checkout does not matter).
+const sample = guards.find((g) => g.kind === 'test' && !g.cases && against(guards.filter((x) => x !== g)).length > 0)!;
 const swapped = (over: Partial<Guard>) => guards.map((g) => (g === sample ? { ...g, ...over } : g));
 const name = [...sample.describe, sample.title].join(' ');
 const highest = Math.max(...ledger.map((r) => Number(r.id.slice(1))));
@@ -81,5 +82,23 @@ describe('parity between the ledger and the declared guards', () => {
     expect(against(swapped(rows))).toEqual([]);
     expect(against(swapped({ cases: [name, 'sibling'] }))).toEqual([`surplus: ${sample.correction} ${sample.file} :: sibling`]);
     expect(against([...guards, { ...rows, cases: ['sibling'] }])).toEqual([`surplus: ${sample.correction} ${sample.file} :: sibling`]);
+  });
+
+  const added = { ...sample, key: `${sample.correction}.99`, title: 'another layer of the same correction' };
+  const addedName = [...added.describe, added.title].join(' ');
+
+  it('accepts an additional key of a correction that is still fully bound', () => {
+    expect(against([...guards, added])).toEqual([]);
+  });
+
+  it('refuses an additional key once a bound membership of that correction is missing', () => {
+    expect(against([...guards.filter((g) => g !== sample), added])).toEqual([
+      `missing: ${sample.correction} ${sample.file} :: ${name}`, `surplus: ${sample.correction} ${added.file} :: ${addedName}`,
+    ]);
+  });
+
+  it('refuses a bound name declared again in another file under an additional key', () => {
+    const copy = { ...sample, key: added.key, file: 'qa/src/elsewhere.test.ts' };
+    expect(against([...guards, copy])).toEqual([`surplus: ${sample.correction} qa/src/elsewhere.test.ts :: ${name}`]);
   });
 });

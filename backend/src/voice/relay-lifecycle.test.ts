@@ -148,3 +148,19 @@ it('lets fresh audio settle a turn after cancellation only after its start marke
   expect(trace).not.toContainEqual(expect.objectContaining({ code: 'response_timeout' }));
   await r.onClose();
 });
+
+// The adapter's own protection, apart from the deadline the reducer keeps (relay-state.test.ts).
+it('never forwards a cancelled reply audio frame to the browser before the start marker', { meta: { guards: ['R111.3'] } }, async () => {
+  vi.useFakeTimers();
+  const f = fakeVoice({ silent: true });
+  const { r, trace } = await setup(f.provider);
+  f.emit().userText?.('first', true);
+  r.onText('{"type":"interrupt"}');
+  f.emit().userText?.('second', true);
+  f.emit().audio?.(Buffer.alloc(2));
+  expect(trace).not.toContainEqual({ audio: true });
+  f.emit().audioStarted?.();
+  f.emit().audio?.(Buffer.alloc(2));
+  expect(trace).toContainEqual({ audio: true });
+  await r.onClose();
+});
