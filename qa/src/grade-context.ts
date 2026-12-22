@@ -6,7 +6,7 @@ import { gradeBytes, type GradeContext } from './grade';
 import { assessCorrections, type Binding } from './correction-proof';
 import { LEDGER_FILE, parseLedger } from './checks/corrections';
 import { CHECKS } from './checks/index';
-import { caseGaps, evalGaps, replayInputs, OFFLINE, type Suite } from './proof-coverage';
+import { caseGaps, evalGaps, replayInput, OFFLINE, type Suite } from './proof-coverage';
 import { acceptedFor, criterionProblems, REGISTRY } from './acceptance';
 import { VERIFY_STEPS } from './steps';
 
@@ -43,6 +43,12 @@ export type GradeRequestInput = {
   evidenceBytes: string; reportBytes: string; testsBytes: string;
   readArtifact: (path: string) => Buffer | undefined;
 };
+// The recorded replies a suite's evidence must match; scripted suites have none.
+const replayed = (read: (path: string) => Buffer | undefined, suite: Suite): unknown => {
+  const input = replayInput(suite);
+  return input ? JSON.parse(read(input)?.toString() ?? 'null') : undefined;
+};
+
 export const prepareGradeContext = (i: GradeRequestInput): GradeContext => {
   const accepted = acceptedFor(i.readArtifact(REGISTRY)?.toString() ?? '', i.task);
   const criteria = evidenceCriteria(i.evidenceBytes, i.task, accepted);
@@ -77,8 +83,7 @@ export const prepareGradeContext = (i: GradeRequestInput): GradeContext => {
       }
     }
     const suite = suites.find(s => path === '@run/' + s + '.json');
-    const expected = suite && suite !== 'reading' ? JSON.parse(i.readArtifact(replayInputs[suite])?.toString() ?? 'null') : undefined;
-    if (suite && evalGaps(suite, i.candidate, JSON.parse(bytes.toString()), expected).length) throw new Error('invalid ' + suite + ' evidence');
+    if (suite && evalGaps(suite, i.candidate, JSON.parse(bytes.toString()), replayed(i.readArtifact, suite)).length) throw new Error('invalid ' + suite + ' evidence');
     return { path, digest: sha256(bytes) };
   });
   const evidenceDigest = sha256(gradeBytes({ evidence: sha256(i.evidenceBytes), report: sha256(i.reportBytes), tests: sha256(i.testsBytes), artifacts }));

@@ -473,5 +473,8 @@
   {"id":"R227","ref":"test: qa/src/attribution.test.ts :: rejects a moved J1 screenshot","names":["rejects a moved J1 screenshot"]},
   {"id":"R228","ref":"test: qa/src/checks/trust.test.ts :: counts mixed setup lines","names":["counts mixed setup lines"]},
   {"id":"R229","ref":"test: qa/src/checks/trust.test.ts :: rejects transferred method allowances","names":["rejects transferred method allowances"]},
-  {"id":"R230","ref":"test: qa/src/checks/trust.test.ts :: protects check test exceptions","names":["protects check test exceptions"]}
+  {"id":"R230","ref":"test: qa/src/checks/trust.test.ts :: protects check test exceptions","names":["protects check test exceptions"]},
+  {"id":"R235","ref":"test: backend/src/routes/note-routes.test.ts :: maps each note to its own item","names":["maps each note to its own item and sends the whole note, not the skill in the item list"]},
+  {"id":"R235","ref":"test: backend/src/routes/note-routes.test.ts :: puts no notes in the prompt of an unrelated question","names":["puts no notes in the prompt of an unrelated question"]},
+  {"id":"R235","ref":"test: qa/src/evals/retrieval.test.ts :: passes on a good made-up set","names":["retrieval report passes on a good made-up set and says skipped when the private file is absent"]}
 ]
