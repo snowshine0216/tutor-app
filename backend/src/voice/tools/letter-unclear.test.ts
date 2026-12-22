@@ -122,3 +122,27 @@ it('F03 unclear: the whole word "be" behind stray English is right, though "be" 
   s.say('hi 老师，be。');
   expect(s.saved).toEqual([['be', true]]);
 });
+
+// Every entry of the closed agreeing list, the lead-ins a child uses for her own answer included.
+const LISTED = ['是的', '是', '对的', '对', '嗯', '呃', '哦', '就是', '应该是', '我说的是', '我是说', '我说', '没错', '好的', '好', '字母',
+  '填', '喵老师', '老师', '那个', '我觉得', '我觉得是', '我想是', '我选', '答案是', '应该填', '填的是', '这个是', '是字母'];
+
+it.each(LISTED)('F03 listed: "%s B。" confirms the open letter, and not as a question', async (lead) => {
+  expect((await turns(2, 'bee', `${lead} B。`, false)).now).toEqual([['b', false]]);
+  expect(await wrongAtOnce([`${lead} B 吗？`, `${lead} B？`])).toEqual([]);
+});
+
+it.each(['我觉得是 you', '答案是 you', '应该填 you'])('F03 listed: first turn %s asks about U', (reply) => {
+  const s = session(1);
+  expect(s.say(reply)).toBe('Do you mean the letter "U"?');
+  s.say('yes');
+  expect(s.saved).toEqual([['u', true]]);
+});
+
+it('F03 listed invariant: no two listed runs read as a question, a doubt, a refusal or a report', async () => {
+  const pairs = LISTED.flatMap((a) => LISTED.map((b) => a + b));
+  expect(pairs.filter((run) => /不|吗|么|否|别|谁|哪|什|还|可能|好像|妈/.test(run))).toEqual([]);
+  const doubts = ['是不是', '对不对', '好不好', '应该不是', '我觉得不是', '不是我选', '是否', '可能是', '好像是', '妈妈说是', '老师说是不是',
+    '我觉得可能是', '答案是什么', '应该填什么', '这个是吗'];
+  expect(await wrongAtOnce(doubts.map((run) => `${run} B`))).toEqual([]);
+});

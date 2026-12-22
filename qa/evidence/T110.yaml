@@ -80,6 +80,7 @@ acs:
       - "test: backend/src/voice/tools/letter-reply.test.ts :: drops the open letter, so a later yes"
       - "test: backend/src/voice/tools/letter-mixed.test.ts :: asks which letter, never the old B"
       - "test: backend/src/routes/letter-confirm.test.ts :: F03 route: a question about the open letter"
+      - "test: backend/src/voice/tools/letter-unclear.test.ts :: F03 listed"
   - id: L3
     text: "Outside missing-letter blanks the word you stays a word (How are ____?), and inside one a heard word that fits the printed pattern stays that word."
     kind: unit
