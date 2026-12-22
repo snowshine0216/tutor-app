@@ -13,38 +13,53 @@ export type Gate = {
   set: (settled: boolean) => void; cancel: () => void; drop: () => void;
 };
 
+type Held = { generation: number; fire: () => void };
+
 export const createGate = (initial: boolean): Gate => {
-  const state = { settled: initial, generation: 0, held: undefined as (() => void) | undefined };
+  const state = { settled: initial, generation: 0, held: undefined as Held | undefined };
   return {
     settled: () => state.settled,
     generation: () => state.generation,
-    hold: (fire) => { state.held = fire; },
+    hold: (fire) => { state.held = { generation: state.generation, fire }; },
     set: (settled) => {
       state.settled = settled;
-      const fire = settled ? state.held : undefined;
-      if (fire) { state.held = undefined; fire(); }
+      if (!settled) return;
+      const held = state.held;
+      state.held = undefined;
+      if (held?.generation === state.generation) held.fire();
     },
     cancel: () => { state.generation += 1; state.held = undefined; },
     drop: () => { state.held = undefined; },
   };
 };
 
-// One gate per mounted reader. The binding is written and released in an effect, after the render that changed it has
-// committed and the reader's refs (active question, chat) are current, never during render. Unmount cancels.
-export const useListenGate = (settled: boolean): Gate => {
-  const gate = useRef<Gate>(undefined as unknown as Gate);
-  gate.current ??= createGate(settled);
-  const g = gate.current;
-  useEffect(() => { g.set(settled); }, [g, settled]);
-  useEffect(() => () => g.cancel(), [g]);
-  return g;
+export type GateInput = { settled: boolean; auto: boolean; lesson: string; said: string; question: number; phase: string };
+type GateEvent = 'cancel' | 'drop' | 'release';
+
+export const gateStep = (prev: GateInput, next: GateInput): GateEvent[] => {
+  const cancel = prev.auto !== next.auto || prev.lesson !== next.lesson || prev.said !== next.said;
+  const drop = prev.question !== next.question || prev.phase !== next.phase;
+  return [
+    ...(cancel ? ['cancel' as const] : []),
+    ...(drop ? ['drop' as const] : []),
+    ...(!prev.settled && next.settled ? ['release' as const] : []),
+  ];
 };
 
-export type Invalidation = { auto: boolean; lesson: string; said: string; question: number; phase: string };
-
-// auto, a new photo or lesson, and a child turn void every playback and held start; a question or chat phase change drops the
-// held one (a playback begun after the change belongs to the new visit).
-export const useGateInvalidation = (gate: Gate, on: Invalidation) => {
-  useEffect(() => { gate.cancel(); }, [gate, on.auto, on.lesson, on.said]);
-  useEffect(() => { gate.drop(); }, [gate, on.question, on.phase]);
+// Only committed inputs can release a start, after the reader's question and chat refs are current.
+export const useListenGate = (input: GateInput): Gate => {
+  const prev = useRef(input);
+  const gate = useRef<Gate | null>(null);
+  const g = gate.current ??= createGate(input.settled);
+  useEffect(() => {
+    const events = gateStep(prev.current, input);
+    prev.current = input;
+    if (!input.settled) g.set(false);
+    for (const event of events) {
+      if (event === 'release') g.set(true);
+      else g[event]();
+    }
+  }, [g, input]);
+  useEffect(() => () => g.cancel(), [g]);
+  return g;
 };

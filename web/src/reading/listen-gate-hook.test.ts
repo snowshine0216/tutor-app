@@ -2,7 +2,7 @@
 // "effect flush" separately, because the defect was a start fired during render, before the refs it checks were updated.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { afterQuestion } from './auto-conversation';
-import { useGateInvalidation, useListenGate, type Gate, type Invalidation } from './listen-gate';
+import { useListenGate, type Gate, type GateInput } from './listen-gate';
 
 type Cleanup = (() => void) | undefined;
 const rt = vi.hoisted(() => ({
@@ -32,66 +32,84 @@ beforeEach(() => {
 
 const completion = (gate: Gate, question = 1) =>
   afterQuestion(question, true, () => ({ question: view.question, enabled: true, idle: true, start: () => { view.starts++; } }), gate)!;
-const same: Invalidation = { auto: true, lesson: 'L1', said: '', question: 1, phase: 'idle' };
-const settle = () => { render(() => useListenGate(true)); flush(); };
+const same: GateInput = { settled: false, auto: true, lesson: 'L1', said: '', question: 1, phase: 'idle' };
+const settle = () => { render(() => useListenGate({ ...same, settled: true })); flush(); };
 
 describe('T107 review N5: release happens in an effect, after committed state', () => {
   it('T107 review N5: a binding that settles during render starts nothing until the effects run', () => {
-    const gate = render(() => useListenGate(false));
+    const gate = render(() => useListenGate(same));
     completion(gate)();
-    render(() => useListenGate(true));
+    render(() => useListenGate({ ...same, settled: true }));
     expect(view.starts).toBe(0);
     flush();
     expect(view.starts).toBe(1);
   });
   it('T107 review N5: moving from a pending question to a settled one starts neither', () => {
-    const gate = render(() => useListenGate(false));
+    const gate = render(() => useListenGate(same));
     completion(gate)();
-    render(() => useListenGate(true)); // the page renders question 2; its refs are updated right after the hook call
+    render(() => useListenGate({ ...same, settled: true })); // the page renders question 2; its refs are updated right after the hook call
     view.question = 2;
     flush();
     expect(view.starts).toBe(0);
   });
 });
 
-const mount = (deps: Invalidation) => {
-  const gate = render(() => { const g = useListenGate(false); useGateInvalidation(g, deps); return g; });
-  flush();
-  return gate;
+const renderHook = (initial: GateInput) => {
+  const commit = (input: GateInput) => {
+    const gate = render(() => useListenGate(input));
+    flush();
+    return gate;
+  };
+  return { gate: commit(initial), rerender: commit };
 };
-const rerender = (gate: Gate, deps: Invalidation) => { render(() => { useListenGate(false); useGateInvalidation(gate, deps); }); flush(); };
-const cancelling: [string, Partial<Invalidation>][] = [['auto off', { auto: false }], ['lesson', { lesson: 'L2' }], ['child turn', { said: 'x' }]];
-const dropping: [string, Partial<Invalidation>][] = [['question', { question: 2 }], ['chat phase', { phase: 'live' }]];
+const cancelling: [string, Partial<GateInput>][] = [['auto off', { auto: false }], ['lesson', { lesson: 'L2' }], ['child turn', { said: 'x' }]];
+const dropping: [string, Partial<GateInput>][] = [['question', { question: 2 }], ['chat phase', { phase: 'live' }]];
 
 describe('T107 review N5: each invalidation cancels a held start', () => {
   it.each([...cancelling, ...dropping])('T107 review N5: %s drops the held start', (_name, patch) => {
-    const gate = mount(same);
+    const { gate, rerender } = renderHook(same);
     completion(gate)();
-    rerender(gate, { ...same, ...patch });
-    settle();
+    rerender({ ...same, ...patch });
+    rerender({ ...same, ...patch, settled: true });
     expect(view.starts).toBe(0);
   });
   it.each(cancelling)('T107 review N5: %s also cancels a playback that is still running', (_name, patch) => {
-    const gate = mount(same);
+    const { gate, rerender } = renderHook(same);
     const done = completion(gate);
-    rerender(gate, { ...same, ...patch });
+    rerender({ ...same, ...patch });
     done();
-    settle();
+    rerender({ ...same, ...patch, settled: true });
     expect(view.starts).toBe(0);
   });
   it('T107 review N5: unmount cancels the held start', () => {
-    const gate = mount(same);
+    const { gate } = renderHook(same);
     completion(gate)();
     unmount();
     settle();
     expect(view.starts).toBe(0);
   });
   it('T107 review N5: a question change keeps the next visit startable', () => {
-    const gate = mount(same);
-    rerender(gate, { ...same, question: 2 });
+    const { gate, rerender } = renderHook(same);
+    rerender({ ...same, question: 2 });
     view.question = 2;
     completion(gate, 2)();
-    settle();
+    rerender({ ...same, question: 2, settled: true });
     expect(view.starts).toBe(1);
   });
+});
+
+it('a child turn and settlement in one commit never start listening', () => {
+  const { gate, rerender } = renderHook({ ...same, settled: false });
+  completion(gate)();
+  rerender({ ...same, settled: true, said: 'x' });
+  expect(view.starts).toBe(0);
+});
+
+it('a new pending crop holds a fresh completion until settlement', () => {
+  const { gate, rerender } = renderHook({ ...same, settled: true });
+  rerender(same);
+  completion(gate)();
+  expect(view.starts).toBe(0);
+  rerender({ ...same, settled: true });
+  expect(view.starts).toBe(1);
 });
