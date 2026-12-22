@@ -449,5 +449,7 @@
   {"id":"R211","ref":"test: qa/src/journey-steps.test.ts :: a call that sits outside every test callback does not count","names":["executedSteps: a helper step counts only when a call to it is reachable from a test callback (N16) a call that sits outside every test callback does not count"]},
   {"id":"R212","ref":"test: qa/src/checks/limits.test.ts :: notes loose and stale entries after merge","names":["C10 allowances notes loose and stale entries after merge"]},
   {"id":"R212","ref":"test: qa/src/checks/limits.test.ts :: flags growth despite a raised entry","names":["C10 allowances flags growth despite a raised entry"]},
-  {"id":"R212","ref":"test: qa/src/checks/limits.test.ts :: flags new code despite an invented entry","names":["C10 allowances flags new code despite an invented entry"]}
+  {"id":"R212","ref":"test: qa/src/checks/limits.test.ts :: flags new code despite an invented entry","names":["C10 allowances flags new code despite an invented entry"]},
+  {"id":"R219","ref":"test: qa/src/path-model.test.ts :: follows links before parent traversal","names":["follows links before parent traversal"]},
+  {"id":"R220","ref":"test: qa/src/path-model.test.ts :: allows backend/database.ts","names":["allows backend/database.ts"]}
 ]

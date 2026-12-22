@@ -2,7 +2,7 @@
 // resolver is imported lazily and only for an allowed write, inside a fail-open boundary (T107 review #10, #14).
 import { fileURLToPath } from 'node:url';
 import { classifyToolUse, type ToolUse } from '../guard';
-import { canonicalPath } from '../paths';
+import { resolveTarget } from '../paths';
 
 export type Env = Record<string, string | undefined>;
 export type Event = ToolUse & { session_id?: string };
@@ -24,7 +24,7 @@ const FILE_KEYS = ['file_path', 'notebook_path'] as const;
 export const canonicalUse = (u: Event, base: string): Event => ({
   ...u,
   tool_input: u.tool_input && Object.fromEntries(Object.entries(u.tool_input).map(([k, v]) =>
-    [k, (FILE_KEYS as readonly string[]).includes(k) && typeof v === 'string' && v ? canonicalPath(v, base) : v])),
+    [k, (FILE_KEYS as readonly string[]).includes(k) && typeof v === 'string' && v ? resolveTarget(v, base).physical : v])),
 });
 
 const out = (decision: string, reason: string) => JSON.stringify({

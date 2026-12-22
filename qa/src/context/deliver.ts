@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { canonicalPath } from '../paths';
+import { resolveTarget } from '../paths';
 import { claimRecord, hasRecord } from './cache';
 import { digest, keyOf, message, pending, targetsOf, type Inputs, type WriteUse } from './delivery';
 import { loadWorld } from './load';
@@ -33,7 +33,7 @@ const inputsFor = (use: WriteUse, targets: string[], d: Deps, world: World): Inp
 export const contextOutcome = (use: WriteUse, env: Record<string, string | undefined>, d: Deps): Outcome => {
   if (env.TUTOR_CONTEXT_HOOK === 'off') return {};
   try {
-    const targets = targetsOf(use, canonicalPath(d.root, '/'));
+    const targets = targetsOf(use, resolveTarget(d.root, '/').physical);
     if (!targets.length) return {};
     const world = d.load();
     const i = inputsFor(use, targets, d, world);
