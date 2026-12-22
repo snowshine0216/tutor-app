@@ -2,7 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { evalExpr, normCmp, SUBJECTS, truthOf } from '@tutor/shared';
 import type { AppDeps } from '../deps';
-import { removeFiles, revokeAndPrune } from '../figures/store';
+import { revokeAndPrune } from '../figures/revoke';
+import { removeFiles } from '../figures/store';
 
 const calendarDay = z.iso.date();
 const edit = z.object({

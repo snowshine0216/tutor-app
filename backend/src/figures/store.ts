@@ -108,15 +108,6 @@ export const linkAttempt = (db: Db, attemptId: string, r: Resolved, source?: str
   return prev && prev !== r.figure?.id ? prev : undefined;
 };
 
-// Soft deletion: the crop is revoked (identity kept so the row still masks older duplicates) and the file is pruned.
-// A retry of the same item shares one crop between its saves; those hidden older saves lose it with the visible one.
-export const revokeAndPrune = (db: Db, attemptIds: readonly string[]): string[] => {
-  const linked = db.prepare('SELECT figure_id FROM attempt_figures WHERE attempt_id=? AND figure_id IS NOT NULL');
-  const ids = attemptIds.map((id) => (linked.get(id) as { figure_id: string } | undefined)?.figure_id).filter((x): x is string => Boolean(x));
-  ids.forEach((id) => db.prepare('UPDATE attempt_figures SET figure_id=NULL WHERE figure_id=?').run(id));
-  return pruneFigures(db, ids);
-};
-
 // Only an active (not deleted), linked crop whose bytes still match their hash is served.
 export const readFigure = (db: Db, dataDir: string, attemptId: string): { mime: FigureMime; bytes: Buffer } | null => {
   const row = db.prepare(`SELECT f.* FROM attempt_figures af JOIN figures f ON f.id=af.figure_id
