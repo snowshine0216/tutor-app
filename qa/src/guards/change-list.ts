@@ -1,5 +1,5 @@
 // Reads a copy of changes.ts from its text, by AST like every declaration (D6), so the base's copy is never imported.
-import { descend, literal, parseSource, prop, type N } from './ast';
+import { literal, parseSource, prop, type N } from './ast';
 import type { Change } from './changes';
 
 export const CHANGES_PATH = 'qa/src/guards/changes.ts';
@@ -16,8 +16,10 @@ const entryOf = (node: N | null): Change | undefined => {
   return { from, to: target, reason, decision };
 };
 
-const listIn = (program: N): N | undefined =>
-  descend(program).find((n) => n.type === 'VariableDeclarator' && n.id.name === 'CHANGES')?.init;
+// Only the module's own exported constant: an inner or reassignable `CHANGES` is not the list.
+const listIn = (program: N): N | undefined => program.body
+  .flatMap((s: N) => (s.type === 'ExportNamedDeclaration' && s.declaration?.kind === 'const' ? s.declaration.declarations : []))
+  .find((d: N) => d.id.name === 'CHANGES')?.init;
 
 const parsed = (text: string): N | undefined => {
   try { return parseSource({ path: CHANGES_PATH, text }).program; } catch { return undefined; }

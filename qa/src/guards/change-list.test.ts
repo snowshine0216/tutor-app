@@ -24,6 +24,8 @@ describe('readChangeList', () => {
     ['a missing field', list("[{ from: 'R1.1', to: null, reason: 'r' }]")],
     ['a variable field', list("[{ from: KEY, to: null, reason: 'r', decision: 'd' }]")],
     ['no CHANGES export', 'export const OTHER = [];'],
+    ['only an inner CHANGES', 'function f() { const CHANGES = []; }'],
+    ['a CHANGES that can be reassigned', 'export let CHANGES = [];'],
     ['a file that does not parse', 'export const CHANGES = ['],
   ])('reports %s', (_name, text) => {
     expect(readChangeList(text).problems).toEqual([unreadable]);

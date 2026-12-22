@@ -1,8 +1,9 @@
 // Guards on `it` / `test` calls, with the describe path they sit in.
-import { assertionReader } from './assertions';
-import { chain, descend, isFunction, kids, literal, shape, type N, type Source } from './ast';
+import { assertionReader, type Assertions } from './assertions';
+import { chain, isFunction, kids, literal, shape, type N, type Source } from './ast';
 import { readOptions, type Declared } from './declarations';
 import { declare, found, merge, type Found } from './found';
+import { resolver, type Resolve } from './scope';
 
 const TESTS = new Set(['it', 'test']);
 const SUITES = new Set(['describe', 'suite']);
@@ -13,7 +14,7 @@ const FACTORIES = new Set(['each', 'for', 'skipIf', 'runIf']);
 export type Title = { text: string; dynamic: boolean };
 /** One `it` / `test` call that registers a test, with the describe titles around it. */
 export type TestCall = { call: N; suites: readonly Title[] };
-type Env = { source: Source; journey: boolean; locals: ReadonlyMap<string, N>; assertions: (callback: N) => string[] };
+type Env = { source: Source; journey: boolean; resolve: Resolve; read: (callback: N) => Assertions };
 
 const registers = (call: N) => !(call.callee.type === 'MemberExpression' && FACTORIES.has(call.callee.property.name));
 const isTest = (names: string[]) => TESTS.has(names[0]) && names.slice(1).every((n) => MODIFIERS.has(n));
@@ -29,13 +30,14 @@ export const titleOf = (call: N, source: Source): Title => {
 const callbackOf = (call: N, env: Env): N | undefined => {
   const fn: N | undefined = call.arguments[2];
   if (isFunction(fn)) return fn;
-  return fn?.type === 'Identifier' ? env.locals.get(fn.name) : undefined;
+  return fn?.type === 'Identifier' ? env.resolve(fn.name, call) : undefined;
 };
 
-const testFaults = (declared: Declared, dynamic: boolean, callback: N | undefined, assertions: readonly string[]) => [
+const testFaults = (declared: Declared, dynamic: boolean, callback: N | undefined, read: Assertions) => [
   ...(dynamic && !declared.casesWritten ? ['dynamic title without cases'] : []),
   ...(callback ? [] : ['missing callback']),
-  ...(callback && !assertions.length ? ['the callback has no assertion'] : []),
+  ...(callback && !read.assertions.length ? ['the callback has no assertion'] : []),
+  ...(read.reassigned ? ['the callback calls a helper that is reassigned'] : []),
 ];
 
 const testAt = (call: N, suites: readonly Title[], env: Env): Found => {
@@ -45,14 +47,14 @@ const testAt = (call: N, suites: readonly Title[], env: Env): Found => {
   const declared = readOptions(options, title.text, env.journey);
   if (!declared) return found();
   const callback = callbackOf(call, env);
-  const assertions = callback ? env.assertions(callback) : [];
+  const read = callback ? env.read(callback) : { assertions: [], reassigned: false };
   const dynamic = title.dynamic || suites.some((s) => s.dynamic);
   const guard = {
     kind: env.journey ? 'journey' as const : 'test' as const, file: env.source.path, line: call.loc.start.line,
-    describe: suites.map((s) => s.text), title: title.text, ...(declared.cases ? { cases: declared.cases } : {}), assertions,
+    describe: suites.map((s) => s.text), title: title.text, ...(declared.cases ? { cases: declared.cases } : {}), assertions: read.assertions,
     ...(callback ? { body: shape(callback) } : {}),
   };
-  const made = declare(declared.keys, guard, declared.faults, testFaults(declared, dynamic, callback, assertions));
+  const made = declare(declared.keys, guard, { named: declared.named, messages: declared.faults }, testFaults(declared, dynamic, callback, read));
   return { ...made, consumed: declared.consumed };
 };
 
@@ -63,14 +65,8 @@ export const testCalls = (node: N, source: Source, suites: readonly Title[] = []
   return [...own, ...kids(node).flatMap((child) => testCalls(child, source, inner))];
 };
 
-const localFunctions = (program: N): Map<string, N> => new Map(descend(program).flatMap((n): [string, N][] => {
-  if (n.type === 'FunctionDeclaration' && n.id) return [[n.id.name, n]];
-  return n.type === 'VariableDeclarator' && isFunction(n.init) ? [[n.id.name, n.init]] : [];
-}));
-
 export const testGuards = (source: Source): Found => {
-  const env: Env = {
-    source, journey: source.path.startsWith('qa/e2e/journeys/'), locals: localFunctions(source.program), assertions: assertionReader(source),
-  };
+  const resolve = resolver(source.program);
+  const env: Env = { source, journey: source.path.startsWith('qa/e2e/journeys/'), resolve, read: assertionReader(source, resolve) };
   return merge(testCalls(source.program, source).map(({ call, suites }) => testAt(call, suites, env)));
 };

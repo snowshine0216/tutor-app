@@ -1,10 +1,12 @@
 // Read one command line the way the shell would run it: pipelines, segments, nested commands and heredocs, carrying the
 // working directory and the variables (T109 G2). The rules come in as `judge`.
-import { isAbsolute } from 'node:path';
-import { closed, opened, readVars, startVars, type Vars } from './bash-env';
+import { existsSync } from 'node:fs';
+import { isAbsolute, resolve } from 'node:path';
+import { closed, either, opened, readVars, startVars, type Vars } from './bash-env';
 import { once, spend } from './bash-memo';
 import { decode, operands } from './bash-paths';
-import { extractHeredocs, HEREDOC_MARK, nestedCommands, parseSegment, splitCommand, type Segment } from './shell';
+import { extractHeredocs, HEREDOC_MARK, nestedCommands, parseSegment, type Segment } from './shell';
+import { splitPipelines, type Pipeline } from './shell-split';
 
 type Cwd = string | undefined;
 export type Judge<T> = {
@@ -16,23 +18,29 @@ export type Judge<T> = {
   runsShell: (s: Segment) => boolean;
   runsCode: (s: Segment) => boolean;
 };
-// `cwds` holds every folder the next command may run in; the first is the one read from the text as written.
-type State = { vars: Vars; cwds: readonly Cwd[]; saved: readonly (readonly Cwd[])[] };
+// `cwds` holds every folder the next command may run in; the first is the one read from the text as written. `level`
+// counts the open groups and blocks. `skipped` is what held before the first command of a chain that may not have run.
+type Skipped = { env: Vars['env']; cwds: readonly Cwd[]; level: number };
+type State = { vars: Vars; cwds: readonly Cwd[]; saved: readonly (readonly Cwd[])[]; level: number; skipped?: Skipped };
 type Step<T> = { state: State; out: T[] };
 type Context<T> = { judge: Judge<T>; bodies: readonly string[]; depth: number };
 type Read = { raw: string; views: Segment[]; over: boolean; before: Vars; next: Vars };
 const MAX_CWDS = 16;
 
-const nextCwd = (s: Segment, cwd: Cwd) => {
+// Only the first folder follows the text as written. In another one a `cd` up and to a folder that is not there fails,
+// and the shell stays. A folder below may yet be made by the command, so that one is still followed.
+const nextCwd = (s: Segment, cwd: Cwd, first: boolean) => {
   if (s.program !== 'cd' && s.program !== 'pushd') return cwd;
   const to = operands(s.raw).args.find((a) => !a.startsWith('-'));
   if (!to) return undefined;
-  return isAbsolute(to) || to.startsWith('~') || !cwd ? to : `${cwd}/${to}`;
+  const next = isAbsolute(to) || to.startsWith('~') || !cwd ? to : `${cwd}/${to}`;
+  const up = !first && !!cwd && !/^~|[$`*?[]/.test(to) && /(?:^|\/)\.\.(?:\/|$)/.test(to);
+  return up && !existsSync(resolve(decode(cwd!), decode(to))) ? cwd : next;
 };
 const some = (cwds: readonly Cwd[]) => [...new Set(cwds)].slice(0, MAX_CWDS);
 const moved = (cwds: readonly Cwd[], views: readonly Segment[]) => {
   const filled = views.length > 1 ? views : [views[0]];
-  return some(cwds.flatMap(cwd => filled.map(view => nextCwd(view, cwd))));
+  return some(cwds.flatMap((cwd, i) => filled.map(view => nextCwd(view, cwd, i === 0))));
 };
 
 // A folder is known when it is absolute and holds nothing still to be substituted.
@@ -51,8 +59,38 @@ const readSegments = (pipeline: readonly string[], vars: Vars, pwd: readonly str
     return [...done, { raw, views, over, before, next }];
   }, []);
 
+const GROUP_OPEN = /^[\s(]*(?:(?:then|do|else|elif|!|time)\s+)*(?:\{|if|for|while|until|case)(?=\s|$)/;
+const GROUP_CLOSE = /^[\s)]*(?:\}|fi|done|esac)(?=[\s;)<>|&]|$)/;
+const levelAfter = (level: number, raw: string) =>
+  Math.max(0, level + opened(raw) + (GROUP_OPEN.test(raw) ? 1 : 0) - closed(raw) - (GROUP_CLOSE.test(raw) ? 1 : 0));
+
+// A chain has ended, unless this is its next `&&` or still inside a group it opened. What it skipped is possible again.
+// After `|| exit` only the chain that succeeded goes on.
+const settle = (state: State, { joined, segments }: Pipeline): State => {
+  const { skipped, ...rest } = state;
+  if (!skipped || joined === '&&' || state.level > skipped.level) return state;
+  if (joined === '||' && /^(?:exit|return)\b/.test(segments[0]!)) return rest;
+  return { ...rest, vars: { ...state.vars, env: either(state.vars.env, skipped.env) }, cwds: some([...state.cwds, ...skipped.cwds]) };
+};
+const entering = (before: State, pipeline: Pipeline): State => {
+  const state = settle(before, pipeline);
+  if (!pipeline.joined || state.skipped) return state;
+  return { ...state, skipped: { env: state.vars.env, cwds: state.cwds, level: state.level } };
+};
+
+// Each open subshell keeps the folders from before it. The list is copied only where it changes, and that is charged.
+const reopened = (saved: State['saved'], cwds: readonly Cwd[], raw: string) => {
+  const open = opened(raw);
+  const shut = closed(raw);
+  if (!open && !shut) return { saved, cwds };
+  spend(Math.ceil(saved.length / 8));
+  const all = [...saved, ...Array<readonly Cwd[]>(open).fill(cwds)];
+  const left = Math.min(shut, all.length);
+  return { saved: all.slice(0, all.length - left), back: left ? all[all.length - left] : undefined, cwds };
+};
+
 const nested = <T>(read: Read, state: State, ctx: Context<T>, bodyKind: string): T[] => {
-  const inner = (cmd: string) => state.cwds.flatMap(cwd => walk(cmd, cwd, ctx.judge, ctx.depth + 1, read.before));
+  const inner = (cmd: string) => state.cwds.flatMap(cwd => walk(cmd, cwd, ctx.judge, ctx.depth + 1, { ...read.before, stack: [] }));
   const marks = [...read.views[0].raw.matchAll(HEREDOC_MARK)].map((m) => ctx.bodies[Number(m[1])]);
   return [
     ...[...new Set(read.views.flatMap(nestedCommands))].flatMap(inner),
@@ -63,17 +101,17 @@ const nested = <T>(read: Read, state: State, ctx: Context<T>, bodyKind: string):
 
 const runSegment = <T>(ctx: Context<T>, bodyKind: string) => ({ state, out }: Step<T>, read: Read): Step<T> => {
   spend(weight(read.views) * state.cwds.length);
-  const saved = [...state.saved, ...Array<readonly Cwd[]>(opened(read.raw)).fill(state.cwds)];
   const here = read.views.flatMap(view => state.cwds.flatMap(cwd => ctx.judge.segment(view, cwd)));
   const found = [...out, ...here, ...(read.over ? read.views.flatMap(ctx.judge.overflow) : []), ...nested(read, state, ctx, bodyKind)];
+  const { saved, back } = reopened(state.saved, state.cwds, read.raw);
   const cwds = moved(state.cwds, read.views);
-  const left = Math.min(closed(read.raw), saved.length);
-  const after = left ? some([...saved[saved.length - left], ...cwds]) : cwds;
-  return { state: { vars: read.next, cwds: after, saved: saved.slice(0, saved.length - left) }, out: found };
+  const after = back ? some([...back, ...cwds]) : cwds;
+  return { state: { ...state, vars: read.next, cwds: after, saved, level: levelAfter(state.level, read.raw) }, out: found };
 };
 
-const runPipeline = <T>(ctx: Context<T>) => ({ state, out }: Step<T>, pipeline: string[]): Step<T> => {
-  const reads = readSegments(pipeline, state.vars, knownDirs(state.cwds));
+const runPipeline = <T>(ctx: Context<T>) => ({ state: previous, out }: Step<T>, pipeline: Pipeline): Step<T> => {
+  const state = entering(previous, pipeline);
+  const reads = readSegments(pipeline.segments, state.vars, knownDirs(state.cwds));
   const views = reads.map(r => r.views);
   const all = views.flat();
   const bodyKind = all.some(ctx.judge.runsShell) ? 'shell' : all.some(ctx.judge.runsCode) ? 'code' : 'text';
@@ -86,8 +124,8 @@ const readCommand = <T>(cmd: string, cwd: Cwd, judge: Judge<T>, depth: number, v
   // Reading takes time in proportion to the length (bash-linear.growth.test.ts), and this is its measured rate.
   spend(Math.ceil(cmd.length / 5));
   const { text, bodies } = extractHeredocs(cmd);
-  const start: Step<T> = { state: { vars, cwds: [cwd], saved: [] }, out: [] };
-  return splitCommand(text).reduce(runPipeline({ judge, bodies, depth }), start).out;
+  const start: Step<T> = { state: { vars, cwds: [cwd], saved: [], level: 0 }, out: [] };
+  return splitPipelines(text).reduce(runPipeline({ judge, bodies, depth }), start).out;
 };
 // Nested commands are read from up to 16 folders at every level: read each case once and keep each finding once.
 export const walk = <T>(cmd: string, cwd: Cwd, judge: Judge<T>, depth: number, vars: Vars): T[] => {

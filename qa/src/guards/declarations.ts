@@ -3,6 +3,8 @@ import { literal, prop, type N } from './ast';
 
 export type Declared = {
   keys: string[];
+  /** Every literal key written, also when the declaration is too broken to make a guard. */
+  named: string[];
   cases?: string[];
   /** Cases were written, readable or not. */
   casesWritten: boolean;
@@ -11,13 +13,19 @@ export type Declared = {
   consumed: N[];
 };
 
+/** The literal strings of a list, or of one value; what is not literal is left out. */
+export const literals = (n: N | undefined): string[] => {
+  const listed: (N | null | undefined)[] = n?.type === 'ArrayExpression' ? n.elements : [n];
+  return listed.flatMap((e) => literal(e ?? undefined) ?? []);
+};
+
 export const strings = (n: N | undefined): string[] | undefined => {
   if (n?.type !== 'ArrayExpression') return undefined;
   const values = n.elements.map((e: N) => literal(e));
   return values.every((v: string | undefined) => v !== undefined) ? values : undefined;
 };
 
-const declared = (over: Partial<Declared>): Declared => ({ keys: [], casesWritten: false, faults: [], consumed: [], ...over });
+const declared = (over: Partial<Declared>): Declared => ({ keys: [], named: [], casesWritten: false, faults: [], consumed: [], ...over });
 
 const casesOf = (node: N | undefined): Partial<Declared> => {
   if (!node) return {};
@@ -36,13 +44,14 @@ const keysOf = (keys: string[] | undefined, label: string): Partial<Declared> =>
 const fromMeta = (value: N, label: string): Declared | undefined => {
   if (value.type !== 'ObjectExpression' || value.properties.some((p: N) => p.type === 'SpreadElement')) {
     const inner = value.type === 'ObjectExpression' ? prop(value, 'guards') : undefined;
-    return declared({ faults: [`meta of "${label}" must be a literal object without spreads`], consumed: inner ? [inner] : [] });
+    const faults = [`meta of "${label}" must be a literal object without spreads`];
+    return declared({ faults, named: literals(inner?.value), consumed: inner ? [inner] : [] });
   }
   const [guards, cases] = [prop(value, 'guards'), prop(value, 'cases')];
   if (!guards) return cases ? declared({ faults: [`cases of "${label}" without guards`] }) : undefined;
   const keys = keysOf(strings(guards.value), label);
   const read = casesOf(cases);
-  return declared({ ...read, ...keys, faults: [...keys.faults ?? [], ...read.faults ?? []], consumed: [guards] });
+  return declared({ ...read, ...keys, named: literals(guards.value), faults: [...keys.faults ?? [], ...read.faults ?? []], consumed: [guards] });
 };
 
 export const isGuardEntry = (n: N | undefined): boolean =>
@@ -52,10 +61,11 @@ const fromAnnotation = (value: N, label: string): Declared | undefined => {
   const entries = (value.type === 'ArrayExpression' ? value.elements : [value]).filter(isGuardEntry);
   if (!entries.length) return undefined;
   const keys = entries.map((e: N) => literal(prop(e, 'description')?.value));
-  return declared({ ...keysOf(keys.includes(undefined) ? undefined : keys, label), consumed: entries });
+  const named = keys.filter((k: string | undefined) => k !== undefined);
+  return declared({ ...keysOf(keys.includes(undefined) ? undefined : keys, label), named, consumed: entries });
 };
 
-const misplaced = (found: Declared, message: string): Declared => declared({ faults: [message], consumed: found.consumed });
+const misplaced = (found: Declared, message: string): Declared => declared({ faults: [message], named: found.named, consumed: found.consumed });
 
 /** Undefined when the options carry no guard metadata. */
 export const readOptions = (options: N, label: string, journey: boolean): Declared | undefined => {

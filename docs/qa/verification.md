@@ -698,8 +698,28 @@ unclosed `open(`, heredoc marks and long pipelines. A path named only as the sou
 (60 s at 100,000 components), and `parents` in `bash-ancestors.ts` recursed until the stack overflowed at about 8,000;
 the hook blocks a call it cannot judge, so only the first could let one through.
 
-Known gaps, unchanged from `main`: a backslash-newline inside a double-quoted path, and an assignment with an escaped space
-before `timeout`.
+### Conditional commands, wrappers and copies (R240)
+
+Single-run scores over the changed files: `bash-env.ts` 86.1 %, `bash-walk.ts` 82.5 %, `shell-split.ts` 88.2 %,
+`shell-wrappers.ts` 85.9 %. Survivors on new lines:
+
+| Survivors | Reason |
+|---|---|
+| Charge amounts and divisors | As below: they only make the guard slower or stricter. |
+| `GROUP_OPEN`, `GROUP_CLOSE` anchor and space variants, `|| exit` test | A segment starts at its first word. **gap**: a command that only mentions `exit` after `||`. |
+| bash-walk.ts `nextCwd` target tests | **gap**: a target with `$`, `~` or a glob in a folder other than the first. |
+| bash-env.ts `either` and `joined` shortcuts | Less work, or the same list; **gap**: exactly 128 values. |
+| shell-wrappers.ts `indexOf` bounds, empty long-option lists, `--` | The same word count for every option tested. **gap**: a `-x` program after `--`. |
+| shell-split.ts quote, `$(` and `&` bounds | Moved unchanged from `splitCommand`, which `shell.ts` never mutated. |
+
+### Known gaps of the Bash guard
+
+The guard stops mistakes, not someone deliberately trying to get around it. These are still allowed, on `main` too, along
+with the rows marked **gap** in the tables of this T109 section:
+
+- a backslash-newline inside a double-quoted path, and an assignment with an escaped space before `timeout`;
+- `env -C` and `sudo -D`, which change the folder, and `ionice` and `taskpolicy`, which are not read as wrappers;
+- a `cd` inside an `if` or a loop, which replaces the folder although it may not have run.
 
 ### What the qa mutation step leaves out
 

@@ -16,6 +16,8 @@
     "qa/src/bash-targets.ts",
     "qa/src/bash-ancestors.ts",
     "qa/src/shell-quotes.ts",
+    "qa/src/shell-split.ts",
+    "qa/src/shell-wrappers.ts",
     "qa/src/evidence.ts",
     "qa/src/checks/corrections.ts",
     "qa/src/guards/compare.ts",

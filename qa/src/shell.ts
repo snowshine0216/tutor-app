@@ -1,5 +1,8 @@
 // Pure: a small shell reader for the one-way-door guard (review #7, #10). Not a full parser: where it is unsure it
 // keeps text visible to the rules rather than hiding it.
+import { splitPipelines } from './shell-split';
+import { unwrap } from './shell-wrappers';
+
 export type Segment = { raw: string; tokens: string[]; envs: string[]; program: string; args: string[]; viaXargs: boolean };
 
 const HEREDOC = /(?<!<)<<(?!<)-?\s*(['"]?)([A-Za-z_][\w-]*)\1/g;
@@ -53,34 +56,7 @@ export const extractHeredocs = (cmd: string): { text: string; bodies: string[] }
   return { text: out.join('\n'), bodies };
 };
 
-const isSeparatorAmp = (text: string, i: number) => !'<>'.includes(text[i - 1] ?? '') && text[i + 1] !== '>';
-
-// Pipelines are split on && || ; & and newlines; the commands of one pipeline on |. Quotes and $( ) stay whole.
-export const splitCommand = (text: string): string[][] => {
-  const pipelines: string[][] = [];
-  let segs: string[] = [];
-  let cur = '';
-  let quote = '';
-  let depth = 0;
-  const endSeg = () => { segs.push(cur.trim()); cur = ''; };
-  const endPipe = () => { endSeg(); pipelines.push(segs.filter(Boolean)); segs = []; };
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    const n = text[i + 1];
-    if (c === '\\') { cur += c + (n ?? ''); i++; continue; }
-    if (quote) { if (c === quote) quote = ''; cur += c; continue; }
-    if (c === "'" || c === '"' || c === '`') { quote = c; cur += c; continue; }
-    if (c === '$' && n === '(') { depth++; cur += '$('; i++; continue; }
-    if (depth > 0) { if (c === '(') depth++; if (c === ')') depth--; cur += c; continue; }
-    if ((c === '&' && n === '&') || (c === '|' && n === '|')) { endPipe(); i++; continue; }
-    if (c === '|' && cur.endsWith('>')) { cur += c; continue; } // >| is a redirect (T57)
-    if (c === '|') { endSeg(); if (n === '&') i++; continue; }
-    if (c === ';' || c === '\n' || (c === '&' && isSeparatorAmp(text, i))) { endPipe(); continue; }
-    cur += c;
-  }
-  endPipe();
-  return pipelines.filter((p) => p.length > 0);
-};
+export const splitCommand = (text: string): string[][] => splitPipelines(text).map(p => p.segments);
 
 // Words with quotes removed and their content kept, as the program receives them.
 export const tokenize = (seg: string): string[] => {
@@ -106,8 +82,6 @@ export const tokenize = (seg: string): string[] => {
   return tokens;
 };
 
-const WRAPPERS = new Set(['sudo', 'env', 'time', 'nohup', 'command', 'exec', 'nice', 'xargs', '!']);
-const ENV_ASSIGN = /^[A-Za-z_]\w*=/;
 // A regex anchored at the end is retried at every start of a run, so the end of a text is trimmed from the end.
 const trimEndOf = (text: string, drop: RegExp) => {
   let end = text.length;
@@ -131,18 +105,9 @@ const stripParens = (seg: string) => {
 
 export const parseSegment = (raw: string): Segment => {
   const tokens = tokenize(stripParens(raw));
-  const envs: string[] = [];
-  let i = 0;
-  let viaXargs = false;
-  let inWrapper = false;
-  while (i < tokens.length) {
-    const t = tokens[i];
-    if (ENV_ASSIGN.test(t)) { envs.push(t); i++; continue; }
-    if (WRAPPERS.has(t)) { viaXargs ||= t === 'xargs'; inWrapper = true; i++; continue; }
-    if (inWrapper && t.startsWith('-')) { i++; continue; }
-    break;
-  }
-  return { raw, tokens, envs, program: (tokens[i] ?? '').split('/').pop() ?? '', args: tokens.slice(i + 1), viaXargs };
+  const { words, at, envs, viaXargs } = unwrap(tokens, tokenize);
+  const program = (words[at] ?? '').split('/').pop() ?? '';
+  return { raw, tokens, envs: [...envs], program, args: words.slice(at + 1), viaXargs };
 };
 
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash']);

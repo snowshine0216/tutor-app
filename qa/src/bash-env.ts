@@ -1,6 +1,7 @@
 // Pure: what one command has assigned so far, read segment by segment (T109 G2). Each segment yields its views: as
 // written, then with known values filled in. The written view is always kept, so filling in can only add a refusal.
 import { expand, expandTilde, isLiteral, LIMIT, PATTERN, uncommented, type Env } from './bash-vars';
+import { spend } from './bash-memo';
 import { tokenize, withoutGroupEnd } from './shell';
 
 export type Vars = { env: Env; stack: readonly Env[]; block: number; home: string };
@@ -23,7 +24,20 @@ const values = (word: string, env: Env): string[] | undefined => {
   if (over) return [];
   return texts.every(isLiteral) ? texts.map(t => tokenize(t).join(' ')) : undefined;
 };
-const without = (env: Env, name: string): Env => Object.fromEntries(Object.entries(env).filter(([k]) => k !== name));
+// The variables are copied to change one and each open subshell keeps them, so a copy costs as much as they are many.
+const charged = <C extends Env | readonly Env[]>(copied: C): C => {
+  spend(Math.ceil(Object.keys(copied).length / 8));
+  return copied;
+};
+const without = (env: Env, name: string): Env => (Object.hasOwn(env, name)
+  ? Object.fromEntries(Object.entries(charged(env)).filter(([k]) => k !== name)) : env);
+const joined = (one: readonly string[], other: readonly string[]) => {
+  const all = [...new Set([...one, ...other])];
+  return !one.length || !other.length || all.length > LIMIT ? [] : all;
+};
+/** Where either may hold: after a command that may not have run. An empty list stays too large to follow. */
+export const either = (now: Env, before: Env): Env => (now === before ? now : Object.entries(charged(before))
+  .reduce<Env>((env, [name, values]) => (env[name] === values ? env : { ...charged(env), [name]: joined(env[name] ?? values, values) }), now));
 // Inside a loop or an `if` the assignment may not happen, so what was known before stays possible.
 const bind = (vars: Vars, name: string, found: readonly string[] | undefined, replace = false): Vars => {
   const before = vars.env[name];
@@ -31,7 +45,7 @@ const bind = (vars: Vars, name: string, found: readonly string[] | undefined, re
   if (!found) return keep ? vars : { ...vars, env: without(vars.env, name) };
   const all = [...new Set([...(keep ?? []), ...found])];
   const over = !found.length || keep?.length === 0 || all.length > LIMIT;
-  return { ...vars, env: { ...vars.env, [name]: over ? [] : all } };
+  return { ...vars, env: { ...charged(vars.env), [name]: over ? [] : all } };
 };
 
 const assign = (vars: Vars, word: string): Vars => {
@@ -80,10 +94,11 @@ const update = (vars: Vars, text: string): Vars => {
   return [first, ...rest].every(w => ASSIGN.test(w)) ? [first, ...rest].reduce(assign, vars) : vars;
 };
 
-const enter = (vars: Vars, n: number): Vars => ({ ...vars, stack: [...vars.stack, ...Array<Env>(n).fill(vars.env)] });
+const enter = (vars: Vars, n: number): Vars =>
+  (n ? { ...vars, stack: [...charged(vars.stack), ...Array<Env>(n).fill(vars.env)] } : vars);
 const leave = (vars: Vars, n: number): Vars => {
   const k = Math.min(n, vars.stack.length);
-  return k ? { ...vars, env: vars.stack[vars.stack.length - k], stack: vars.stack.slice(0, -k) } : vars;
+  return k ? { ...vars, env: vars.stack[vars.stack.length - k], stack: charged(vars.stack).slice(0, -k) } : vars;
 };
 const depth = (vars: Vars, raw: string): Vars => {
   const opens = (raw.match(/^[\s({]*(?:do|then|else)(?=\s|$)/g) ?? []).length;
@@ -98,9 +113,13 @@ const atHome = (vars: Vars, raw: string) => {
   return expand(tilde, { HOME: [vars.home] }).texts[0] ?? tilde;
 };
 
+// Without one of these a segment changes no variable, and they need not be copied to find that out.
+const MAY_ASSIGN = /=|\b(?:for|unset|read|export|declare|typeset|local|readonly)\b/;
+
 // $PWD is filled in for this segment only, unless the command assigned PWD itself.
 const assigned = (vars: Vars, text: string, pwd: readonly string[]): Vars => {
-  const next = update({ ...vars, env: { PWD: pwd, ...vars.env } }, text);
+  if (!MAY_ASSIGN.test(text)) return vars;
+  const next = update({ ...vars, env: { PWD: pwd, ...charged(vars.env) } }, text);
   return next.env.PWD === pwd ? { ...next, env: without(next.env, 'PWD') } : next;
 };
 
@@ -112,8 +131,8 @@ export const readVars = (vars: Vars, raw: string, persists: boolean, pwd: readon
   const written = atHome(vars, raw);
   const stripped = written.replace(KEYWORDS, '$1').replace(TIMEOUT, '$1');
   const inner = depth(enter(vars, opened(raw)), raw);
-  const known: Env = pwd.length ? { PWD: pwd } : {};
-  const { texts, over } = expand(stripped, { ...known, ...inner.env });
+  const known = pwd.length && stripped.includes('PWD') ? { PWD: pwd, ...charged(inner.env) } : inner.env;
+  const { texts, over } = expand(stripped, known);
   const after = !persists ? inner : pwd.length ? assigned(inner, stripped, pwd) : update(inner, stripped);
   const next = leave(after, closed(raw));
   return { texts: [...new Set([written, ...(over ? [stripped] : texts)])], over, next };

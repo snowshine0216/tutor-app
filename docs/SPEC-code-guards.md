@@ -64,6 +64,9 @@ verdicts and historical documents are not edited.
 
 ## 5. Bash guard gaps (from the T107 handoff)
 
+The Bash guard stops mistakes, not someone deliberately trying to get around it. Known gaps are listed in
+`docs/qa/verification.md` (parent decision, 2026-12-23).
+
 Reproduced on `7fec21d` with `classifyCommand`: all of these are allowed today.
 
 - **Variables:** `X=backend/data; rm -rf $X`, `X=backend; rm -rf $X/data`, `export X=…; rm -rf "${X}"`,
@@ -87,6 +90,9 @@ deny that asks for the command to be split. Reading a command takes time in prop
 of units can bound a pattern that is quadratic (`bash-linear.growth.test.ts`).
 A command nested in more than four others (`$( )`, backticks, `-c`, `eval`, a heredoc to a shell) is not read, and is
 refused the same way.
+A command after `&&` or `||` may not run: once its chain ends, the values and folders from before it stay possible.
+A wrapper (`sudo`, `env`, `xargs`, `nice`, `exec`, `time`, `stdbuf`, `timeout`) is read past its options and their values.
+What earlier commands leave behind (variables, open subshells) is charged each time it is copied.
 
 ## 6. Delivery
 
@@ -112,7 +118,7 @@ binding), T108, live spend, new dependencies, baselines and gates.
 |---|---|---|
 | EXTRACT | unit | Every malformed declaration in section 3 is reported by key and file, and a comment or string never counts as a guard |
 | BASE | unit | Removing a key, moving it to another test, dropping one case or replacing the body fails by key against the base, and an unchanged control passes |
-| PARITY | unit | The declared guards equal the base ledger's ID, file and test-name memberships exactly |
+| PARITY | unit | Every base ledger membership (ID, file and test name) is declared exactly. Extra guards are allowed only on other rows of the same table test, as an added layer of a fully covered correction, or for corrections newer than R230 |
 | NOLEDGER | unit | In a disposable repository with no ledger files and hooks off, deleting R111's guard and its test together fails and names R111 |
 | PROOF | unit | A missing, skipped, duplicate or wrong-file result fails its own key in verify and in grade preparation |
 | MUTANT | unit | Each R111 mutation is killed by its own layer's guarded test, and the clean control passes |

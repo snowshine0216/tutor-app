@@ -21,7 +21,7 @@ describe('T109: the mutation step leaves out the growth tests and nothing else',
     expect(json('qa/package.json').scripts.test).toBe('vitest run');
     expect(configFile).toBe('qa/vitest.mutation.config.ts');
     const growth = globSync('{src,e2e}/**/*.growth.test.ts', { cwd: qa }).sort();
-    expect(growth).toEqual(['src/bash-budget.growth.test.ts', 'src/bash-linear.growth.test.ts',
+    expect(growth).toEqual(['src/bash-budget.growth.test.ts', 'src/bash-copies.growth.test.ts', 'src/bash-linear.growth.test.ts',
       'src/bash-reach.growth.test.ts', 'src/shell-linear.growth.test.ts']);
     const normal = listed(qa);
     // The vitest runner starts in the checkout's root with these two settings.

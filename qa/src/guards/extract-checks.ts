@@ -1,7 +1,7 @@
 // Guards on a static check (D4): `guards: [...]` on an object with `run`, in qa/src/checks/.
 import { isTest } from '../checks/types';
 import { descend, literal, prop, type N, type Source } from './ast';
-import { strings } from './declarations';
+import { literals, strings } from './declarations';
 import { declare, found, merge, type Found } from './found';
 
 const isCheckFile = (path: string) => path.startsWith('qa/src/checks/') && !isTest(path);
@@ -15,7 +15,8 @@ const checkAt = (object: N, guards: N, path: string): Found => {
     ...(keys ? [] : [`guards of "${id}" must be a literal array of strings`]),
   ];
   const guard = { kind: 'check' as const, file: path, line: guards.loc.start.line, describe: [], title: id ?? '', assertions: [] };
-  return { ...declare(id === undefined ? [] : keys ?? [], guard, faults), consumed: [guards] };
+  const about = { named: literals(guards.value), messages: faults };
+  return { ...declare(id === undefined ? [] : keys ?? [], guard, about), consumed: [guards] };
 };
 
 export const checkGuards = (source: Source): Found => {

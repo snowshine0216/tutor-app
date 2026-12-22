@@ -12,19 +12,21 @@ export const merge = (parts: readonly Found[]): Found => found({
 });
 
 /**
- * Guards for the well-formed keys. `faults` concern the declaration; `perKey` concern the test behind it and are
- * reported under each key.
+ * Guards for the well-formed keys. `faults` concern the declaration and are reported under every literal key it names,
+ * readable as a guard or not; `perKey` concern the test behind it and are reported under each guard key.
  */
+export type Faults = { named: readonly string[]; messages: readonly string[] };
 export const declare = (
-  keys: readonly string[], guard: Omit<Guard, 'key' | 'correction'>, faults: readonly string[], perKey: readonly string[] = [],
+  keys: readonly string[], guard: Omit<Guard, 'key' | 'correction'>, faults: Faults, perKey: readonly string[] = [],
 ): Found => {
   const at = (key: string | null, message: string): Problem => ({ key, path: guard.file, line: guard.line, message });
   const good = keys.filter((k) => KEY.test(k));
+  const named = faults.named.length ? [...new Set(faults.named)] : [null];
   return found({
     guards: good.map((key) => ({ ...guard, key, correction: key.split('.')[0] })),
     problems: [
       ...keys.filter((k) => !KEY.test(k)).map((k) => at(k, 'malformed key, use R<n>.<k>')),
-      ...faults.map((m) => at(keys[0] ?? null, m)),
+      ...faults.messages.flatMap((m) => named.map((k) => at(k, m))),
       ...good.flatMap((k) => perKey.map((m) => at(k, m))),
     ],
   });

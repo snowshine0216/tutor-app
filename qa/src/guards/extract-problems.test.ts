@@ -15,7 +15,7 @@ describe('EXTRACT: malformed test declarations', () => {
     ['non-literal element', withOptions(meta('KEY')), `- ${FILE}:1 guards of "t" must be a literal array of strings`],
     ['non-literal list', withOptions('{ meta: { guards: KEYS } }'), `- ${FILE}:1 guards of "t" must be a literal array of strings`],
     ['non-literal meta', `// guards\n${withOptions('{ meta: shared }')}`, `- ${FILE}:2 meta of "t" must be a literal object without spreads`],
-    ['spread meta', withOptions('{ meta: { ...shared, guards: ["R1.1"] } }'), `- ${FILE}:1 meta of "t" must be a literal object without spreads`],
+    ['spread meta', withOptions('{ meta: { ...shared, guards: ["R1.1"] } }'), `R1.1 ${FILE}:1 meta of "t" must be a literal object without spreads`],
     ['empty guards', withOptions(meta('')), `- ${FILE}:1 guards of "t" is empty`],
     ['non-literal cases', withOptions(meta("'R1.1'", ', cases: CASES')), `R1.1 ${FILE}:1 cases must be a literal array of strings`],
     ['empty cases', withOptions(meta("'R1.1'", ', cases: []')), `R1.1 ${FILE}:1 cases is empty`],
@@ -33,12 +33,12 @@ describe('EXTRACT: malformed test declarations', () => {
 
 describe('EXTRACT: guard metadata that would otherwise disappear', () => {
   it.each([
-    ['suite meta', `describe('d', ${meta("'R1.1'")}, () => {});`, `- ${FILE}:1 ${stray}`],
-    ['options in a variable', `const o = ${meta("'R1.1'")};\nit('t', o, ${body});`, `- ${FILE}:1 ${stray}`],
-    ['bare guards array', "const x = { guards: ['R1.1'] };", `- ${FILE}:1 ${stray}`],
-    ['options after the callback', `it('t', ${body}, ${meta("'R1.1'")});`, `- ${FILE}:1 ${stray}`],
-    ['unknown modifier', `it.extend('t', ${meta("'R1.1'")}, ${body});`, `- ${FILE}:1 ${stray}`],
-    ['annotation in a vitest file', withOptions("{ annotation: { type: 'guard', description: 'R1.1' } }"), `- ${FILE}:1 annotation guards belong to journeys in qa/e2e/journeys/`],
+    ['suite meta', `describe('d', ${meta("'R1.1'")}, () => {});`, `R1.1 ${FILE}:1 ${stray}`],
+    ['options in a variable', `const o = ${meta("'R1.1'")};\nit('t', o, ${body});`, `R1.1 ${FILE}:1 ${stray}`],
+    ['bare guards array', "const x = { guards: ['R1.1'] };", `R1.1 ${FILE}:1 ${stray}`],
+    ['options after the callback', `it('t', ${body}, ${meta("'R1.1'")});`, `R1.1 ${FILE}:1 ${stray}`],
+    ['unknown modifier', `it.extend('t', ${meta("'R1.1'")}, ${body});`, `R1.1 ${FILE}:1 ${stray}`],
+    ['annotation in a vitest file', withOptions("{ annotation: { type: 'guard', description: 'R1.1' } }"), `R1.1 ${FILE}:1 annotation guards belong to journeys in qa/e2e/journeys/`],
     ['unparsable file', "it('t', { meta: { guards: [", `- ${FILE}:1 cannot parse a file that mentions guards`],
   ])('%s', (_name, text, expected) => {
     expect(messages(text)).toContain(expected);
@@ -46,11 +46,11 @@ describe('EXTRACT: guard metadata that would otherwise disappear', () => {
   });
 
   it.each([
-    ['meta in a journey', JOURNEY, withOptions(meta("'R1.1'")), `- ${JOURNEY}:1 meta guards belong to vitest tests, journeys use annotation`],
+    ['meta in a journey', JOURNEY, withOptions(meta("'R1.1'")), `R1.1 ${JOURNEY}:1 meta guards belong to vitest tests, journeys use annotation`],
     ['non-literal description', JOURNEY, withOptions("{ annotation: { type: 'guard', description: KEY } }"), `- ${JOURNEY}:1 guards of "t" must be a literal array of strings`],
     ['non-literal check guards', CHECK_FILE, "const c = { id: 'C1', guards: KEYS, run };", `- ${CHECK_FILE}:1 guards of "C1" must be a literal array of strings`],
-    ['check without run', CHECK_FILE, "const c = { id: 'C1', guards: ['R1.1'] };", `- ${CHECK_FILE}:1 ${stray}`],
-    ['check outside qa/src/checks', 'qa/src/a.ts', "const c = { id: 'C1', guards: ['R1.1'], run };", `- qa/src/a.ts:1 ${stray}`],
+    ['check without run', CHECK_FILE, "const c = { id: 'C1', guards: ['R1.1'] };", `R1.1 ${CHECK_FILE}:1 ${stray}`],
+    ['check outside qa/src/checks', 'qa/src/a.ts', "const c = { id: 'C1', guards: ['R1.1'], run };", `R1.1 qa/src/a.ts:1 ${stray}`],
   ])('%s', (_name, path, text, expected) => {
     expect(messages(text, path)).toContain(expected);
     expect(messages("const c = { id: 'C1', guards: ['R1.1'], run };", CHECK_FILE)).toEqual([]);

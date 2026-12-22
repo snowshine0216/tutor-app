@@ -6,6 +6,7 @@ acs:
     kind: unit
     evidence:
       - "test: qa/src/guards/extract-problems.test.ts :: EXTRACT: malformed test declarations duplicate key"
+      - "test: qa/src/guards/stray.test.ts :: stray guard metadata is reported once per literal key, and without a key only when none can be read"
       - "test: qa/src/guards/extract-problems.test.ts :: EXTRACT: malformed test declarations key twice on one test"
       - "test: qa/src/guards/extract-problems.test.ts :: EXTRACT: malformed test declarations malformed key"
       - "test: qa/src/guards/extract-problems.test.ts :: EXTRACT: malformed test declarations non-literal element"
@@ -43,6 +44,7 @@ acs:
     text: "Removing a key, moving it to another test, dropping one case or replacing the body fails by key against the base, and an unchanged control passes"
     kind: unit
     evidence:
+      - "test: qa/src/guards/scope.test.ts :: names are followed by lexical scope keeps each suite its own callback and helpers, and reports a name that is not a function there"
       - "test: qa/src/guards/compare.test.ts :: BASE: comparison with the reviewed base removed fails by key"
       - "test: qa/src/guards/compare.test.ts :: BASE: comparison with the reviewed base moved to another test fails by key"
       - "test: qa/src/guards/compare.test.ts :: BASE: comparison with the reviewed base moved to another file fails by key"
@@ -69,7 +71,7 @@ acs:
       - "test: qa/src/checks/guard-base.test.ts :: C5: what the reviewed base guarded is still guarded fails a guard on a check that is not registered"
       - "test: qa/src/checks/guard-base.test.ts :: C5: what the reviewed base guarded is still guarded gives a changed body to the reviewer as a note, not a failure"
   - id: PARITY
-    text: "The declared guards equal the base ledger's ID, file and test-name memberships exactly"
+    text: "Every base ledger membership (ID, file and test name) is declared exactly. Extra guards are allowed only on other rows of the same table test, as an added layer of a fully covered correction, or for corrections newer than R230"
     kind: unit
     evidence:
       - "test: qa/src/guards/parity.test.ts :: parity between the ledger and the declared guards has the same memberships and check citations in both directions"
@@ -249,6 +251,22 @@ acs:
       - "test: qa/src/bash-linear.growth.test.ts :: T109 G2: a long command is read in time in proportion to its length heredoc marks that never close, or all on one line"
       - "test: qa/src/bash-linear.growth.test.ts :: T109 G2: a long command is read in time in proportion to its length a very deep path"
       - "test: qa/src/bash-linear.growth.test.ts :: T109 G2: a long command is read in time in proportion to its length one very long pipeline"
+      - "test: qa/src/bash-conditional.test.ts :: T109 G2: a conditional command may not have run keeps the value or folder from before it"
+      - "test: qa/src/bash-conditional.test.ts :: T109 G2: a conditional command may not have run keeps it past every kind of block, a comment, and a value too large to follow"
+      - "test: qa/src/bash-conditional.test.ts :: T109 G2: a conditional command may not have run reads a chain that did run as it is written"
+      - "test: qa/src/bash-wrapper-options.test.ts :: T109 G2: the program behind a wrapper is found past every value an option takes"
+      - "test: qa/src/bash-wrapper-options.test.ts :: T109 G2: the program behind a wrapper skips the value of every option in the table"
+      - "test: qa/src/bash-wrapper-options.test.ts :: T109 G2: the program behind a wrapper is judged by every rule"
+      - "test: qa/src/bash-wrapper-options.test.ts :: T109 G2: the program behind a wrapper stays allowed for everyday use"
+      - "test: qa/src/bash-copies.growth.test.ts :: T109 G2: state left by earlier commands does not multiply the work answers 12 000 assignments within a second"
+      - "test: qa/src/bash-copies.growth.test.ts :: T109 G2: state left by earlier commands does not multiply the work answers one export of 12 000 names within a second"
+      - "test: qa/src/bash-copies.growth.test.ts :: T109 G2: state left by earlier commands does not multiply the work answers one read of 12 000 names after as many values within a second"
+      - "test: qa/src/bash-copies.growth.test.ts :: T109 G2: state left by earlier commands does not multiply the work answers many commands after many assignments within a second"
+      - "test: qa/src/bash-copies.growth.test.ts :: T109 G2: state left by earlier commands does not multiply the work answers conditional chains after many assignments within a second"
+      - "test: qa/src/bash-copies.growth.test.ts :: T109 G2: state left by earlier commands does not multiply the work answers nested commands after many assignments within a second"
+      - "test: qa/src/bash-copies.growth.test.ts :: T109 G2: state left by earlier commands does not multiply the work answers subshells that never close within a second"
+      - "test: qa/src/bash-copies.growth.test.ts :: T109 G2: state left by earlier commands does not multiply the work answers groups that never close within a second"
+      - "test: qa/src/bash-copies.growth.test.ts :: T109 G2: state left by earlier commands does not multiply the work answers a long list of commands within a second"
       - "test: qa/src/hooks/settings.test.ts :: .claude/settings.json: the PreToolUse guard blocks on a failed hook for every tool that can run a command or write a file"
   - id: H1
     text: "The parent approves decisions D1–D8, the frozen ledger and the C3 exception for exact case names in `meta.cases`"
