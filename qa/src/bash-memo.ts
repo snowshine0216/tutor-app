@@ -2,8 +2,8 @@
 // comes up once per working directory. It is also counted: a hook that times out does not block, so a command whose
 // units run out is refused. Units, not time, so machine load never changes a decision.
 // Nothing outlives the call, because the filesystem changes between commands.
-// About 3 s of work at the slowest rate measured; a 200-segment script uses 55 000.
-const BUDGET = 1_000_000;
+// About 0.5 s of work on a quiet machine. The largest of 23 452 real commands used 98 000.
+const BUDGET = 300_000;
 let call: { seen: Map<string, unknown>; left: number } | undefined;
 
 /** Charge before doing the work. Every later charge throws again, so a `catch` in between cannot go on. */

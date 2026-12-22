@@ -81,8 +81,10 @@ is refused although it touches nothing, and the ancestor rule could not see `rm 
 
 A command too large to follow is refused, because a hook that times out does not block. Each call has a work budget
 (`bash-memo.ts`), counted in units and never in time: segments per folder and view, nested commands, folder entries and
-matches, path length, glob backtracking and command length. When it runs out the decision is a G1 deny that asks for the
-command to be split.
+matches, path length times components, glob backtracking and command length. The budget is 300,000 units, about half a
+second of work and three times the most that any of 23,452 real commands used. When it runs out the decision is a G1
+deny that asks for the command to be split. Reading a command takes time in proportion to its length, because no count
+of units can bound a pattern that is quadratic (`bash-linear.test.ts`).
 
 ## 6. Delivery
 

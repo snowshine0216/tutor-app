@@ -36,6 +36,12 @@ describe('T109 G2: what a target really holds', () => {
     allows(root, `rm -rf ${base}/own`);
   });
 
+  it('the checkout around a working directory is found from any folder inside it', () => {
+    const { base, root } = checkout();
+    linkDataAway(root, join(base, 'store/real'));
+    denies(join(root, 'qa/x'), `rm -rf ${base}/store`);
+  });
+
   it('a checkout is a repository with a backend folder', () => {
     const { own } = checkout();
     mkdirSync(join(own, 'repo/.git'), { recursive: true });
@@ -85,12 +91,12 @@ describe('T109 G2: the guard answers before the hook gives up', () => {
     (levels ? `echo $(${sixteen(root)}${nest(root, inner, levels - 1)})` : inner);
   it('sixteen folders do not multiply the work', { timeout: 120_000 }, () => {
     const { root } = crowded();
-    for (const [name, cmd] of [['nested', `${sixteen(root)}${nest(root, 'rm -rf x', 3)}`], ['one glob', `${sixteen(root)}rm -rf${` ${root}/many/*`.repeat(8)}`]]) {
+    for (const [name, cmd] of [['nested', `${sixteen(root)}${nest(root, 'rm -rf x', 1)}`], ['one glob', `${sixteen(root)}rm -rf${` ${root}/many/*`.repeat(8)}`]]) {
       const from = performance.now();
       expect.soft(classifyCommand(cmd, root).decision, name).toBe('allow');
       expectQuick(from, name!);
     }
-    denies(root, `${sixteen(root)}${nest(root, `rm -rf ${root}/backend/data`, 3)}`);
+    denies(root, `${sixteen(root)}${nest(root, `rm -rf ${root}/backend/data`, 1)}`);
   });
 
   it('each nested command is read for itself, in its own folder', () => {

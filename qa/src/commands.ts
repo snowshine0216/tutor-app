@@ -1,11 +1,12 @@
 // Classify one shell command line for the Claude PreToolUse hook (docs/SPEC-qa.md Rule 4). Each segment is read
 // on its own (review #10); quotes, refspecs and the working directory are read the way the shell reads them (review #3, #7).
 import { homedir } from 'node:os';
-import { CODE_WRITES, SQL_WRITES, codeDestroysParent, destroysData, destroysParent, gitParts, INTERPRETERS, isMessageProgram, pipedDestroys, runsShell, writes } from './bash-data';
+import { SQL_WRITES, codeDestroysParent, destroysData, destroysParent, gitParts, INTERPRETERS, isMessageProgram, pipedDestroys, runsShell, writes, writesCode } from './bash-data';
 import { literal } from './bash-paths';
 import { duringOneCall } from './bash-memo';
 import { walkCommand, type Judge } from './bash-walk';
-import type { Segment } from './shell';
+import { shortFlag, type Segment } from './shell';
+import { blankQuoted } from './shell-quotes';
 
 export type Verdict = 'allow' | 'ask' | 'deny';
 export type Decision = { decision: Verdict; rule?: string; reason?: string };
@@ -26,8 +27,7 @@ const PAID_ROUTE = /\/api\/(grade|regrade|explain|practice|speak|lab\/run|settin
 
 // Text a message program carries (commit messages, echo) is not run, so its quoted parts are blanked. A quoted
 // redirect target is not text: `echo x > "<data>/a"` writes there, so it is kept (T55b).
-const blank = (raw: string) => raw.replace(/(>\|?\s*)?('[^']*'|"(?:[^"\\$`]|\\.)*")/g, (m, redirect?: string) => (redirect ? m : '""'));
-const viewOf = (s: Segment) => (isMessageProgram(s) ? blank(s.raw) : s.raw);
+const viewOf = (s: Segment) => (isMessageProgram(s) ? blankQuoted(s.raw) : s.raw);
 
 // --- G1: the live data (bash-data.ts) --------------------------------------------------------------------------
 const cleansIgnored = (s: Segment) => {
@@ -47,7 +47,7 @@ const refTarget = (spec: string) => spec.replace(/^\+/, '').split(':').pop()!.re
 const pushesProtected = (rest: readonly string[]) =>
   rest.includes('--all') || rest.includes('--mirror') || positionals(rest).slice(1).some((spec) => PROTECTED.has(refTarget(spec)));
 const forcePush = (rest: readonly string[]) =>
-  flagsOf(rest).some((a) => /^--force(-with-lease|-if-includes)?(=|$)/.test(a) || /^-[a-zA-Z]*f[a-zA-Z]*$/.test(a)) ||
+  flagsOf(rest).some((a) => /^--force(-with-lease|-if-includes)?(=|$)/.test(a) || shortFlag(a, /f/)) ||
   positionals(rest).slice(1).some((spec) => spec.startsWith('+'));
 
 const HOOKS_KEY = /^core\.hookspath$/i;
@@ -66,7 +66,7 @@ const bypassesHooks = (s: Segment) => {
   const g = gitParts(s.args);
   const cfgBypass = g.cfg.some((c) => /^core\.hookspath(=|$)/i.test(c) && badHooksValue(c.split('=')[1] ?? ''));
   const flags = flagsOf(g.rest);
-  const noVerify = flags.includes('--no-verify') || (g.sub === 'commit' && flags.some((a) => /^-[a-zA-Z]*n[a-zA-Z]*$/.test(a)));
+  const noVerify = flags.includes('--no-verify') || (g.sub === 'commit' && flags.some((a) => shortFlag(a, /n/)));
   return cfgBypass || noVerify || (g.sub === 'config' && configBypasses(g.rest));
 };
 
@@ -105,7 +105,7 @@ const segmentDecision = (s: Segment, cwd: string | undefined): Decision => {
 
 // A body fed to python, node, sqlite3 … is code, not shell: it destroys data only if it names the path and writes.
 const codeDecision = (body: string, cwd: string | undefined): Decision => {
-  const named = /backend\/data/i.test(body) && (CODE_WRITES.test(body) || SQL_WRITES.test(body) || /\brm\s+-\w*r/.test(body));
+  const named = /backend\/data/i.test(body) && (writesCode(body) || SQL_WRITES.test(body) || /\brm\s+-\w*r/.test(body));
   return named || codeDestroysParent(body, cwd) ? hit('G1', 'deny') : { decision: 'allow' };
 };
 

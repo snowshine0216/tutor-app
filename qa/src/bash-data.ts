@@ -13,7 +13,13 @@ export const runsShell = (s: Segment) => SHELLS.has(s.program) || s.program === 
 export const INTERPRETERS = new Set(['python', 'python3', 'node', 'tsx', 'deno', 'bun', 'perl', 'ruby', 'sqlite3', 'psql']);
 const ALWAYS_DESTROYS = new Set(['rm', 'rmdir', 'mv', 'tee', 'dd', 'truncate', 'shred', 'unlink']);
 const TARGET_LAST = new Set(['cp', 'rsync', 'install', 'ln']);
-export const CODE_WRITES = /\b(shutil\.rmtree|rmtree|os\.remove|os\.unlink|write_text|write_bytes)\b|\b(rm|rmdir|unlink|writeFile|appendFile|rename|copyFile|cp|truncate)(Sync)?\(|\bopen\([^)]*,\s*['"][wa+]/;
+const WRITE_CALLS = /\b(shutil\.rmtree|rmtree|os\.remove|os\.unlink|write_text|write_bytes)\b|\b(rm|rmdir|unlink|writeFile|appendFile|rename|copyFile|cp|truncate)(Sync)?\(/;
+// `open(…, "w")`, read one `)` at a time: as one pattern, every unclosed `open(` would scan the rest of the text.
+const opensForWriting = (code: string) => code.split(')').some(part => {
+  const at = part.search(/\bopen\(/);
+  return at >= 0 && /,\s*['"][wa+]/.test(part.slice(at + 'open('.length));
+});
+export const writesCode = (code: string) => WRITE_CALLS.test(code) || opensForWriting(code);
 export const SQL_WRITES = /\b(DELETE\s+FROM|UPDATE\s+\w+\s+SET|DROP\s+TABLE|INSERT\s+INTO|REPLACE\s+INTO)\b/i;
 
 export const gitParts = (args: readonly string[]) => {
@@ -45,7 +51,7 @@ const inDataDir = (cwd?: string) => isDataPath('.', cwd);
 // Preserve quoted filenames. Only code and assignments contain embedded path operands.
 const touchesData = (s: Segment, cwd?: string) => {
   if (inDataDir(cwd) || s.tokens.some(t => isDataPath(t, cwd))) return true;
-  if (CODE_WRITES.test(s.raw) || SQL_WRITES.test(s.raw))
+  if (writesCode(s.raw) || SQL_WRITES.test(s.raw))
     return s.raw.split(/[\s'"=(),<>]/).some(part => isDataPath(literal(part), cwd));
   return s.tokens.some(t => t.includes('=') && isDataPath(t.slice(t.indexOf('=') + 1), cwd));
 };
@@ -68,7 +74,7 @@ export const destroysData = (s: Segment, cwd: string | undefined): boolean => {
   if (ALWAYS_DESTROYS.has(s.program)) return true;
   if (s.program === 'find') return /\s-delete\b|\s-exec(dir)?\s+(rm|mv|shred|unlink|truncate)\b/.test(s.raw);
   if (s.program === 'sqlite3' && !s.args.includes('-readonly')) return true;
-  return !isMessageProgram(s) && (SQL_WRITES.test(s.raw) || CODE_WRITES.test(s.raw));
+  return !isMessageProgram(s) && (SQL_WRITES.test(s.raw) || writesCode(s.raw));
 };
 
 const anyParent = (words: readonly string[], cwd: string | undefined) => words.some(word => isDataParent(word, cwd));
@@ -82,7 +88,7 @@ export const destroysParent = (s: Segment, cwd: string | undefined) => movesPare
 
 // What a command whose values are too many to follow could still do.
 export const writes = (s: Segment) => ALWAYS_DESTROYS.has(s.program) || !!gitMove(s, undefined) || TARGET_LAST.has(s.program) ||
-  operands(s.raw).redirects.length > 0 || CODE_WRITES.test(s.raw) || (s.program === 'find' && findDestroys(s.raw));
+  operands(s.raw).redirects.length > 0 || writesCode(s.raw) || (s.program === 'find' && findDestroys(s.raw));
 
 // `find backend/data … | xargs rm` and `ls … | sh`: the data path and the destroying command sit in different segments.
 const pipedIntoDestroyer = (segs: readonly (readonly Segment[])[], cwd: string | undefined) => {
@@ -98,12 +104,13 @@ const listed = (s: Segment) => {
   return s.program === 'echo' || s.program === 'printf' ? names : [];
 };
 // A parent is listed and what is listed is removed. `find` lists the files too, so any removal counts.
-const removesListed = (s: Segment, source: Segment) => s.viaXargs &&
-  (s.program === 'mv' || (s.program === 'rm' && (source.program === 'find' || s.args.some(a => /^-\w*[rR]/.test(a)))));
-const pipedFromParent = (segs: readonly (readonly Segment[])[], cwd: string | undefined) =>
-  segs.some((views, i) => {
-    const later = segs.slice(i + 1).flat();
-    return views.some(source => later.some(s => removesListed(s, source)) && anyParent(listed(source), cwd));
-  });
+const removesListed = (s: Segment, fromFind: boolean) => s.viaXargs &&
+  (s.program === 'mv' || (s.program === 'rm' && (fromFind || s.args.some(a => /^-\w*[rR]/.test(a)))));
+// What removes a listing depends on its source only through `find`, so the last remover of each kind is found once.
+const pipedFromParent = (segs: readonly (readonly Segment[])[], cwd: string | undefined) => {
+  const last = [false, true].map(fromFind => segs.findLastIndex(views => views.some(s => removesListed(s, fromFind))));
+  return segs.some((views, i) =>
+    views.some(source => i < last[Number(source.program === 'find')]! && anyParent(listed(source), cwd)));
+};
 export const pipedDestroys = (segs: readonly (readonly Segment[])[], cwd: string | undefined) =>
   pipedIntoDestroyer(segs, cwd) || pipedFromParent(segs, cwd);

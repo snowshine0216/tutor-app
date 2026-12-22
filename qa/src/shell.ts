@@ -5,24 +5,50 @@ export type Segment = { raw: string; tokens: string[]; envs: string[]; program: 
 const HEREDOC = /(?<!<)<<(?!<)-?\s*(['"]?)([A-Za-z_][\w-]*)\1/g;
 export const HEREDOC_MARK = /<<__HEREDOC(\d+)__/g;
 
+// The first line at or after `from` that is `word` alone. `from` only grows, so each list of lines is walked once.
+const closerFinder = (lines: readonly string[]) => {
+  const at = new Map<string, number[]>();
+  lines.forEach((line, i) => {
+    const word = line.trim();
+    if (!at.has(word)) at.set(word, []);
+    at.get(word)!.push(i);
+  });
+  const passed = new Map<string, number>();
+  return (word: string, from: number) => {
+    const list = at.get(word) ?? [];
+    let k = passed.get(word) ?? 0;
+    while (k < list.length && list[k]! < from) k++;
+    passed.set(word, k);
+    return list[k] ?? -1;
+  };
+};
+
+// One command line with each closed heredoc replaced by its mark, and the line to read after the last body.
+const readLine = (lines: readonly string[], i: number, closer: ReturnType<typeof closerFinder>, bodies: string[]) => {
+  let line = '';
+  let copied = 0;
+  let next = i + 1;
+  for (const m of [...lines[i]!.matchAll(HEREDOC)]) {
+    const end = closer(m[2]!, next);
+    if (end < 0) continue;
+    bodies.push(lines.slice(next, end).join('\n'));
+    line += `${lines[i]!.slice(copied, m.index)}<<__HEREDOC${bodies.length - 1}__`;
+    copied = m.index + m[0].length;
+    next = end + 1;
+  }
+  return { line: line + lines[i]!.slice(copied), next };
+};
+
 // Bodies are lifted out before quotes are read: prose in a body (apostrophes, ";") is not shell syntax.
 export const extractHeredocs = (cmd: string): { text: string; bodies: string[] } => {
   const lines = cmd.split('\n');
   const out: string[] = [];
   const bodies: string[] = [];
-  let i = 0;
-  while (i < lines.length) {
-    let line = lines[i];
-    let next = i + 1;
-    for (const m of [...lines[i].matchAll(HEREDOC)]) {
-      const end = lines.findIndex((l, j) => j >= next && l.trim() === m[2]);
-      if (end < 0) continue;
-      bodies.push(lines.slice(next, end).join('\n'));
-      line = line.replace(m[0], `<<__HEREDOC${bodies.length - 1}__`);
-      next = end + 1;
-    }
-    out.push(line);
-    i = next;
+  const closer = closerFinder(lines);
+  for (let i = 0; i < lines.length;) {
+    const read = readLine(lines, i, closer, bodies);
+    out.push(read.line);
+    i = read.next;
   }
   return { text: out.join('\n'), bodies };
 };
@@ -82,11 +108,25 @@ export const tokenize = (seg: string): string[] => {
 
 const WRAPPERS = new Set(['sudo', 'env', 'time', 'nohup', 'command', 'exec', 'nice', 'xargs', '!']);
 const ENV_ASSIGN = /^[A-Za-z_]\w*=/;
+// A regex anchored at the end is retried at every start of a run, so the end of a text is trimmed from the end.
+const trimEndOf = (text: string, drop: RegExp) => {
+  let end = text.length;
+  while (end > 0 && drop.test(text[end - 1]!)) end--;
+  return text.slice(0, end);
+};
+/** The text without a last `}` that stands apart from what is before it: the end of a `{ …; }` group. */
+export const withoutGroupEnd = (text: string) => {
+  const kept = text.trimEnd();
+  return kept.endsWith('}') && /\s/.test(kept.at(-2) ?? '') ? kept.slice(0, -1).trimEnd() : text;
+};
+/** A short-option cluster such as `-rf` that holds one of `letters`. */
+export const shortFlag = (arg: string, letters: RegExp) => /^-[A-Za-z]+$/.test(arg) && letters.test(arg);
+
 const stripParens = (seg: string) => {
   const lead = seg.replace(/^[({\s]+/, '');
   const opens = (lead.match(/\(/g) ?? []).length;
   const closes = (lead.match(/\)/g) ?? []).length;
-  return closes > opens ? lead.replace(/[)}\s]+$/, '') : lead.replace(/\s+}\s*$/, '');
+  return closes > opens ? trimEndOf(lead, /[)}\s]/) : withoutGroupEnd(lead);
 };
 
 export const parseSegment = (raw: string): Segment => {
@@ -123,7 +163,7 @@ const substitutions = (raw: string): string[] => {
 
 // `-c`, also inside a cluster such as `-lc`. The command is the first word after it that is not another option.
 const dashC = (args: readonly string[]) => args.flatMap((a, i) => {
-  const command = /^-[A-Za-z]*c[A-Za-z]*$/.test(a) ? args.slice(i + 1).find(next => !/^[-+]/.test(next)) : undefined;
+  const command = shortFlag(a, /c/) ? args.slice(i + 1).find(next => !/^[-+]/.test(next)) : undefined;
   return command === undefined ? [] : [command];
 });
 

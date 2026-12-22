@@ -3,11 +3,16 @@
 import { existsSync, lstatSync, readdirSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { once, spend } from './bash-memo';
-import { alternatives, decode, glob, literal, matches } from './bash-paths';
+import { alternatives, chargePath, decode, glob, literal, matches } from './bash-paths';
 import { resolveTarget } from './paths';
 
 const MAX_MATCHES = 4096;
-const parents = (path: string): string[] => (dirname(path) === path ? [path] : [path, ...parents(dirname(path))]);
+// A loop, not recursion: a path of a few thousand components would overflow the stack.
+const parents = (path: string) => {
+  const found = [path];
+  while (dirname(found.at(-1)!) !== found.at(-1)) found.push(dirname(found.at(-1)!));
+  return found;
+};
 const kind = (path: string) => { try { return lstatSync(path); } catch { return undefined; } };
 const isLink = (path: string) => !!kind(path)?.isSymbolicLink();
 // A checkout of this app: a repository root with a backend folder. Matches share their ancestors, so each is read once:
@@ -66,6 +71,7 @@ const reaches = (full: string, follow: boolean, around: readonly string[]) => {
 const judge = (word: string, cwd: string | undefined) => {
   // With no working directory reported, or a relative one, the process's own folder is taken as the checkout.
   const here = literal(process.cwd());
+  chargePath(word, cwd);
   const full = resolve(here, cwd ?? '', word);
   const around = cwd && isAbsolute(cwd) ? checkouts([decode(cwd)]) : [decode(here)];
   const follow = through(word);

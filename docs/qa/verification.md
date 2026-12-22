@@ -669,22 +669,34 @@ A PreToolUse guard hook that times out, fails to start or exits with a code othe
 (`"onFailure": "block"`, Claude Code 2.1.295 or later, https://code.claude.com/docs/en/hooks). `hooks/settings.test.ts`
 (R237.1) proves the configuration only, not Claude Code's behaviour.
 
-`bash-memo.ts` joined the list with the per-call memo and budget. The last scoped run, over `bash-ancestors.ts`,
-`bash-memo.ts`, `bash-walk.ts` and `bash-paths.ts`, was 88.7 %: 55 survivors and 1 uncovered. Tests added after it kill
-seven targeted mutants, each checked by hand (long-name stars, repeating groups, long paths, segment weight, three in the
-memo); the run was not repeated. Survivors the rows above do not cover:
+`bash-memo.ts` and `shell-quotes.ts` joined the list with the per-call budget and the linear readers. Scoped runs
+(`--concurrency 4`, stopped at the time limit): `bash-data.ts` 89.9 %, `bash-env.ts` 84.6 %, `bash-memo.ts` 87.1 %,
+`bash-paths.ts` 94.2 %, `bash-targets.ts` 100 %, `bash-walk.ts` 83.0 %, the changed lines of `commands.ts` 100 % and of
+`shell.ts` 85.4 %; then `shell-quotes.ts` 88.9 % and the judge charge in `bash-ancestors.ts` 100 %. `shell-linear.test.ts`
+and one `bash-reach.test.ts` case were added after the figures for `bash-data.ts`, `shell.ts` and the parent-folder loop,
+and were not remeasured. Survivors the rows above do not cover:
 
 | Survivors | Reason |
 |---|---|
-| Sizes of single charges: bash-walk.ts (the segment weight's terms, three `spend` sites, the memo-key length), bash-ancestors.ts (folder entries, the comparison), bash-paths.ts (the star count's arithmetic and regex) | Several charges feed one total, so changing one moves no tested command across the budget. **gap**: the sizes are tuned by measurement, not pinned. |
-| bash-memo.ts, `<= 0` for `< 0` (3) and the error text | A command that spends exactly the budget is the only difference. The text never leaves the call. |
-| bash-memo.ts, not clearing after a call | Every caller goes through `duringOneCall`, which starts a new state. |
-| bash-ancestors.ts, the `'reaches'` key prefix | The other keys start with `walk `, so an empty prefix cannot collide with them. |
+| shell-quotes.ts (9) | Equivalent: the extra turn reads past the text, retrying a failed double quote finds nothing, no run ends at 0, and the character before `from` is a quote or nothing. |
+| bash-walk.ts (21 + 1 uncovered), bash-paths.ts (star count, choices and loop bounds, `''` defaults) | Sizes of single charges, array fillers and bounds. Several charges feed one total, so changing one moves no tested command across the budget. **gap**: sizes are tuned by measurement, not pinned; the depth and working-directory bounds are not pinned at their edges. |
+| bash-memo.ts (4) | `<= 0` for `< 0` differs only for a command that spends exactly the budget; the error text never leaves the call. |
+| bash-env.ts (4) | Bounds of the closing-bracket trim, and one or several leading brackets before an assignment. **gap**: `(( X=…` with several. |
+| bash-data.ts, `removesListed` and `pipedFromParent` (3) | `every` for `some` over a segment's views, `<=` for `<`, and `find` as a listing source. **gap**. |
+| shell.ts, bash-data.ts `opensForWriting`, measured before `shell-linear.test.ts` | That test compares each linear reader with the pattern it replaced on every short text. |
 
-**Work budget (R232.4).** 1,000,000 units per `classifyCommand` call, spent in about 3 s or less on the machine where
-it was measured (load 5 to 18). A 200-segment script uses 56,000 and `rm -rf many/*` over 4096 folders 53,000. Past the
-budget: relative `cd`s nested in `$( )` from three levels, 16 folders nested four levels, about 20 different globs over
-4096 folders, a glob of many stars or repeating groups over a long name, and commands near 100,000 characters.
+**Work budget (R232.4).** 300,000 units per `classifyCommand` call. At load 2 to 5 the slowest refusal measured took
+0.74 s, very deep paths included, and no input of 25,000 to 200,000 characters took longer. Of 23,452 real commands the
+largest used 98,000 units, and their decisions are the same as before the limit was lowered. A 200-segment script uses
+134,000 and `rm -rf many/*` over 4096 folders 53,000. Past the budget: relative `cd`s nested in `$( )` from two levels,
+16 folders nested two levels, about 6 different globs over 4096 folders, a glob of many stars or repeating groups over a
+long name, about 22,000 one-letter words, paths of a few thousand components, and commands of about 1.5 MB.
+
+The length charge is linear (one unit for 5 characters), because the patterns that were quadratic are now linear:
+trailing brackets and `}`, `timeout` after many `(`, quoted text after many escaped quotes, short-flag clusters,
+unclosed `open(`, heredoc marks and long pipelines. A path named only as the source of `cp` or `rsync` was not charged
+(60 s at 100,000 components), and `parents` in `bash-ancestors.ts` recursed until the stack overflowed at about 8,000;
+the hook blocks a call it cannot judge, so only the first could let one through.
 
 ## T109 — code guards replace the ledger
 

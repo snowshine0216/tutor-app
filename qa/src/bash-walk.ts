@@ -83,8 +83,8 @@ const runPipeline = <T>(ctx: Context<T>) => ({ state, out }: Step<T>, pipeline: 
 };
 
 const readCommand = <T>(cmd: string, cwd: Cwd, judge: Judge<T>, depth: number, vars: Vars): T[] => {
-  // Some patterns that read a command are quadratic in its length.
-  spend(Math.ceil(cmd.length / 10 + cmd.length ** 2 / 10_000));
+  // Reading takes time in proportion to the length (bash-linear.test.ts), and this is its measured rate.
+  spend(Math.ceil(cmd.length / 5));
   const { text, bodies } = extractHeredocs(cmd);
   const start: Step<T> = { state: { vars, cwds: [cwd], saved: [] }, out: [] };
   return splitCommand(text).reduce(runPipeline({ judge, bodies, depth }), start).out;

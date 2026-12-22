@@ -49,8 +49,8 @@ const tooLarge: [string, () => readonly [string, string]][] = [
   // Each relative `cd` lengthens the folder that every later word is resolved against.
   ['a long chain of relative cd', () => [checkout().root, 'cd a; '.repeat(1666)]],
   ['a thousand removals run from sixteen folders', () => [checkout().root, `${relative}${'rm -rf x; '.repeat(1000)}`]],
-  // Some of the shell-reading patterns are quadratic in the length of the text, so length alone costs units.
-  ['a command of 100 000 characters', () => [checkout().root, `echo${' '.repeat(100_000)}x`]],
+  // 50 000 words, each of them resolved as a path. Length alone is cheap: see the controls below.
+  ['a command of 100 000 characters', () => [checkout().root, `echo ${'x '.repeat(50_000)}`]],
 ];
 
 describe('T109 G2: a command too large to follow is refused', () => {
@@ -70,6 +70,14 @@ describe('T109 G2: a command too large to follow is refused', () => {
     expect(timed(cmd, root)).toEqual(TOO_LARGE);
   });
 
+  it('length alone is no reason to refuse, and hides nothing', { timeout: 60_000 }, () => {
+    const { root } = checkout();
+    const padding = `echo${' '.repeat(100_000)}x`;
+    const written = `cat > notes.txt <<'EOF'\n${'an ordinary line of a file\n'.repeat(3400)}EOF`;
+    for (const cmd of [padding, written]) expect.soft(timed(cmd, root).decision, cmd.slice(0, 20)).toBe('allow');
+    expect(timed(`${padding}; rm -rf backend/data`, root)).toMatchObject({ rule: 'G1', reason: expect.stringMatching(/live history/) });
+  });
+
   it('ordinary and merely big commands stay allowed', { timeout: 120_000 }, () => {
     const { root } = crowded();
     longName(root);
@@ -78,7 +86,7 @@ describe('T109 G2: a command too large to follow is refused', () => {
 
   it('the next call starts with a whole budget', { timeout: 60_000 }, () => {
     const { root } = checkout();
-    expect(classifyCommand(`echo${' '.repeat(100_000)}x`, root).rule).toBe('G1');
+    expect(classifyCommand(bomb, root).rule).toBe('G1');
     expect(classifyCommand(script, root).decision).toBe('allow');
     expect(classifyCommand('rm -rf dist', root).decision).toBe('allow');
   });

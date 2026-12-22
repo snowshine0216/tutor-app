@@ -215,7 +215,6 @@ qa/src/review-codex.ts :: parseReviewArgs :: function-lines :: 23
 qa/src/scorecard-cli.test.ts :: it("T58 regenerates from tracked evidence and Git without the ignored runs or private step output")#cb :: function-lines :: 43
 qa/src/scorecard-cli.ts :: build :: function-lines :: 23
 qa/src/scorecard.ts :: renderScorecard :: function-lines :: 25
-qa/src/shell.ts :: extractHeredocs :: function-lines :: 20
 qa/src/shell.ts :: splitCommand :: function-lines :: 25
 qa/src/shell.ts :: tokenize :: function-lines :: 22
 qa/src/task-verdict.ts :: taskVerdict :: function-lines :: 47

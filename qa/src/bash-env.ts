@@ -1,7 +1,7 @@
 // Pure: what one command has assigned so far, read segment by segment (T109 G2). Each segment yields its views: as
 // written, then with known values filled in. The written view is always kept, so filling in can only add a refusal.
 import { expand, expandTilde, isLiteral, LIMIT, PATTERN, uncommented, type Env } from './bash-vars';
-import { tokenize } from './shell';
+import { tokenize, withoutGroupEnd } from './shell';
 
 export type Vars = { env: Env; stack: readonly Env[]; block: number; home: string };
 export type Views = { texts: string[]; over: boolean; next: Vars };
@@ -12,7 +12,8 @@ const WORD = /(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\\[\s\S]|\$\((?:[^()]|\([^()]*\)
 const words = (text: string): string[] => text.match(WORD) ?? [];
 const KEYWORDS = /^([\s({]*)(?:(?:do|then|else|elif|if|while|until)\s+)+/;
 // `timeout [options] DURATION cmd` runs cmd. The segment as written is still judged, so this only adds a reading.
-const TIMEOUT = /^([\s({]*(?:(?:sudo|env|nohup|nice|command|exec|time|xargs|!|[A-Za-z_]\w*=\S*)\s+)*)(?:\S*\/)?g?timeout\s+(?:(?:-[sk]|--signal|--kill-after)\s+\S+\s+|-\S+\s+)*\S+\s+/;
+// The lookahead keeps the first run whole: giving part of a run of `(` back to the path only repeats the same reading.
+const TIMEOUT = /^([\s({]*(?![\s({])(?:(?:sudo|env|nohup|nice|command|exec|time|xargs|!|[A-Za-z_]\w*=\S*)\s+)*)(?:\S*\/)?g?timeout\s+(?:(?:-[sk]|--signal|--kill-after)\s+\S+\s+|-\S+\s+)*\S+\s+/;
 const ASSIGN = /^([A-Za-z_]\w*)(\+?)=([\s\S]*)$/;
 const DECLARE = new Set(['export', 'declare', 'typeset', 'local', 'readonly']);
 
@@ -55,11 +56,21 @@ const bare = (raw: string) => raw.replace(/'[^']*'|"(?:[^"\\]|\\.)*"|\\.|\$\([^(
 // `( … )` is a subshell: what it assigns is gone after it.
 export const opened = (raw: string) => (raw.match(/^[\s({]*/)?.[0].match(/\(/g) ?? []).length;
 export const closed = (raw: string) => (bare(raw).match(/\)/g) ?? []).length;
+// Drops the last `count` closers, each with the space after it, when the text ends in that many.
+const withoutClosers = (text: string, count: number) => {
+  let end = text.length;
+  for (let dropped = 0; dropped < count; dropped++) {
+    let at = end;
+    while (at > 0 && /\s/.test(text[at - 1]!)) at--;
+    if (text[at - 1] !== ')') return text;
+    end = at - 1;
+  }
+  return text.slice(0, end);
+};
 // The words of a segment without the group around it. `${X}`, `{a,b}` and `$( )` keep their closers.
 const unwrapped = (text: string) => {
-  const body = uncommented(text).replace(/^[\s({]+/, '').replace(/\s+\}\s*$/, '');
-  const extra = closed(body);
-  return words(extra ? body.replace(new RegExp(`(\\)\\s*){${extra}}$`), '') : body);
+  const body = withoutGroupEnd(uncommented(text).replace(/^[\s({]+/, ''));
+  return words(withoutClosers(body, closed(body)));
 };
 const update = (vars: Vars, text: string): Vars => {
   const [first = '', ...rest] = unwrapped(text);

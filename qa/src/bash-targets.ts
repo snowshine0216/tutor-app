@@ -1,7 +1,7 @@
 // Pure: which words of one command get removed or moved along with everything below them (T109 G2).
-import type { Segment } from './shell';
+import { shortFlag, type Segment } from './shell';
 
-const RECURSIVE = (a: string) => /^-[a-zA-Z]*[rR][a-zA-Z]*$/.test(a) || (a.length > 3 && '--recursive'.startsWith(a));
+const RECURSIVE = (a: string) => shortFlag(a, /[rR]/) || (a.length > 3 && '--recursive'.startsWith(a));
 const operandsOf = (args: readonly string[]) => {
   const end = args.indexOf('--');
   const head = end < 0 ? args : args.slice(0, end);

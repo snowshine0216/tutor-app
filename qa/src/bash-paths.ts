@@ -34,11 +34,17 @@ export const matches = (part: string, name: string) => {
   return matchesGlob(name, part.replace(/\[[^\[\]]+\]/g, '?')) || /\[\[/.test(part);
 };
 
+// Resolving a path, or walking up its folders, rebuilds it at every component: the length once for each of them.
+export const chargePath = (path: string, base = '') => {
+  const length = path.length + base.length;
+  const components = path.split('/').length + base.split('/').length;
+  // A path of hundreds of components takes longer for each unit (bash-linear.test.ts), so it pays twice the rate.
+  spend(1 + Math.ceil(length / 20 + (components * length) / (components > 500 ? 500 : 1000)));
+};
+
 const unsafe = (word: string, base: string) => {
   const path = decode(word);
-  // Resolving rebuilds the path at every component: past a few hundred characters the cost grows with the square.
-  const length = path.length + base.length;
-  spend(1 + Math.ceil(length / 20 + Math.max(0, length - 500) ** 2 / 500));
+  chargePath(path, base);
   const target = resolveTarget(path, decode(base));
   const paths = [target.logical, target.physical];
   if (target.unresolved || paths.some(touchesData)) return true;
