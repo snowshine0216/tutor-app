@@ -8,3 +8,8 @@ export const READING_ACTION_SCRIPTS: readonly Script[] = [
   { name: 'reading-help', minFirstMs: 950, turns: turns('Orange', 'before 是什么意思', 'Yes.', 'Orange', 'Yes, next one.') },
   { name: 'reading-repeat', minFirstMs: 0, turns: turns('Repeat please', 'Orange', 'Repeat please', 'Yes, next one.') },
 ];
+
+// T107 review N14 (J11 manual-review-receipt): a session focused on question 2 of that worksheet asks for help before any
+// answer, so the real reading kit saves a help and the real server emits its `mistakeSaved` frame.
+const HELP_FIRST: readonly Script[] = [{ name: 'reading-help-first', minFirstMs: 0, turns: turns('什么意思呀？') }];
+export const actionScripts = (instructions: string): readonly Script[] => (/"at":2\b/.test(instructions) ? HELP_FIRST : READING_ACTION_SCRIPTS);

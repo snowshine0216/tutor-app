@@ -3,7 +3,8 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { step } from './steps';
 import { prepareReadingActions } from './reading-actions';
-import { askText, delayedVoiceReceipts, expectReceipt, expectSingleAttempt, openQuestion, rowsFor } from './reading-receipts';
+import { sayLine } from './mic';
+import { askText, expectReceipt, heldHelpReceipts, expectSingleAttempt, openQuestion, rowsFor } from './reading-receipts';
 
 type Ctx = { page: Page; info: TestInfo };
 const save = ({ page }: Ctx) => page.getByRole('button', { name: /^记为待复习题/ }).click();
@@ -11,19 +12,29 @@ const practice = ({ page }: Ctx) => page.locator('.study-later').getByRole('butt
 const button = ({ page }: Ctx, name: string) => page.getByRole('button', { name, exact: true });
 const card = ({ page }: Ctx) => page.locator('.question-card .original');
 
-const manualThenLateHelp = async (c: Ctx, q: string, voice: Awaited<ReturnType<typeof delayedVoiceReceipts>>) => {
+type Voice = Awaited<ReturnType<typeof heldHelpReceipts>>;
+
+// The child asks for help by voice; the server saves it and emits its help receipt, which the proxy holds.
+const helpReceiptHeld = async (c: Ctx, voice: Voice) => {
   const { page } = c;
   await button(c, '语音追问').click();
   await expect(page.getByText('我在听，你说吧。')).toBeVisible();
-  expect(voice.sockets()).toBe(1);
-  const saved = page.waitForResponse(r => r.url().includes('/api/read/review'));
+  await sayLine(page, 'tian.wav');
+  await expect.poll(voice.held, { message: 'the server emitted no help receipt (mistakeSaved, status help) for the spoken help question' }).toBe(1);
+  expect(await voice.processed(), 'the page has not seen the held receipt').toBe(0);
+  await expectReceipt(page, 'none');
+};
+
+const manualThenLateHelp = async (c: Ctx, q: string, voice: Voice) => {
+  const { page } = c;
+  await helpReceiptHeld(c, voice);
   await save(c);
-  const { mistake } = await (await saved).json();
   await expectReceipt(page, 'manual');
   await expect(practice(c)).toBeVisible();
   await expectSingleAttempt(page, q);
-  // The voice route's help receipt, sent before the manual save and delivered after it, never overwrites 已手动.
-  voice.deliver({ n: mistake.n, question: mistake.question });
+  // The server's own help receipt, emitted before the manual save and delivered after it, never overwrites 已手动.
+  voice.release();
+  await expect.poll(voice.processed, { message: 'the page dispatched the released help receipt' }).toBe(1);
   await expect(page.getByText(/已(?:手动|自动)加入学习情况/)).toHaveCount(1);
   await expectReceipt(page, 'manual');
   await expectSingleAttempt(page, q);
@@ -48,7 +59,7 @@ const navigateAwayAndBack = async (c: Ctx, q: string) => {
 const freshManualThenLateHelp = async (c: Ctx) => {
   const { page, info } = c;
   await prepareReadingActions(page);
-  const voice = await delayedVoiceReceipts(page);
+  const voice = await heldHelpReceipts(page);
   const q = await openQuestion(page, 's19-english-fills.png', '第2题');
   await expectReceipt(page, 'none');
   await manualThenLateHelp(c, q, voice);

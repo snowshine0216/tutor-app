@@ -76,6 +76,7 @@ const play = (db: ReturnType<typeof openDb>, trace: readonly (typeof moves)[numb
   const sessions = [0, 1].map(i => ({ lesson: { ...two, id: `L${i}` }, turns: [], solved: new Map<number, string>(), recorded: new Map<number, string>() }));
   let model = { w: { rows: [], receipts: [] } as World, s: {} as Sess };
   let model2 = { w: { rows: [], receipts: [] } as World, s: {} as Sess };
+  let statuses2: string[] = []; // question two's receipt statuses, in order
   const receipts = trace.map((event, i) => {
     const page = sessions[i < 2 ? 0 : 1]; // a second recognition of the same worksheet has its own lesson id
     if (i === 2) { model = { ...model, s: {} }; model2 = { ...model2, s: {} }; }
@@ -83,10 +84,11 @@ const play = (db: ReturnType<typeof openDb>, trace: readonly (typeof moves)[numb
     if (event.kind === 'lost') return null;
     const second = i % 2 ? { kind: 'help' as const } : { kind: 'answer' as const, right: true, answer: 'ball' };
     model2 = step(model2.w, model2.s, second);
-    recordTurn(db, page, 2, second);
+    const r2 = recordTurn(db, page, 2, second);
+    if (r2) statuses2 = [...statuses2, r2.status];
     return recordTurn(db, page, 1, event);
   });
-  return { model, model2, receipts };
+  return { model, model2, receipts, statuses2 };
 };
 
 const rowsOf = (db: ReturnType<typeof openDb>, question: string): Row[] => listAttempts(db).filter(a => a.question === question)
@@ -101,13 +103,14 @@ const manualPersists = (trace: readonly Move[], receipts: ({ status: string } | 
 };
 
 const checkTrace = (db: ReturnType<typeof openDb>, trace: readonly (typeof moves)[number][]) => {
-  const { model, model2, receipts } = play(db, trace);
+  const { model, model2, receipts, statuses2 } = play(db, trace);
   const label = JSON.stringify(trace.map(e => e.kind));
   const statuses = receipts.flatMap(r => (r ? [r.status] : []));
   expect(bySig(rowsOf(db, 'Which is a fruit?')), label).toEqual(bySig(model.w.rows));
   expect(statuses, label).toEqual(model.w.receipts);
   expect(manualPersists(trace, receipts, rowsOf(db, 'Which is a fruit?')), label).toBe(true);
   expect(bySig(rowsOf(db, 'Which is a toy?')), label).toEqual(bySig(model2.w.rows));
+  expect(statuses2, label).toEqual(model2.w.receipts); // question two: exact rows above, exact receipts here
   expect(db.prepare('SELECT count(*) AS n FROM knowledge').get(), label).toMatchObject({ n: 0 });
 };
 

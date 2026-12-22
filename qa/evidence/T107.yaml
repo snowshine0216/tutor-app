@@ -31,6 +31,7 @@ acs:
       - "journey: J11 :: 4 read-after-narration"
       - "journey: J11 :: 5 spoken-answer-on-q2"
       - "journey: J11 :: 2 read-stops-it-for-good"
+      - "test: qa/e2e/mic-audit.test.ts :: T107 review N13: the mic audit covers every page playback of a step fails the reviewer counterexample: a track born between two playbacks stays live through the second"
   - id: A2
     text: "The one-use navigation intent is armed only by 下一题 to a different question, is claimed only by the destination question of the same lesson and visit, is invalidated by any other move, child turn, stop, auto-off or unmount, and the navigation model (which runs the real useNavIntent reducer) starts only the eligible current question. A start held behind a pending crop upload is bound to a playback generation, cancelled by auto-off, a new photo, a child turn and unmount (and dropped by a question or chat change or a new Read), and released only from an effect."
     kind: unit
@@ -46,6 +47,7 @@ acs:
     text: "In J11, after a confirmed manual save and a navigation away and back to the question, the receipt still says 已手动加入学习情况; a late help receipt, an automatic save or a failed save never replaces or fakes it."
     kind: ui
     evidence:
+      - "journey: J11 :: 1 fresh-manual-then-late-help"
       - "journey: J11 :: 2 navigate-away-and-back"
       - "journey: J11 :: 6 failed-save-then-retry"
   - id: B2

@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { expect, type Page, type WebSocketRoute } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { attempts } from './reading-actions';
 
 // reading.receipt.source: exact text, and the absence of the opposite label, beside the 记为待复习题 control.
@@ -45,21 +45,45 @@ export const expectSingleAttempt = async (page: Page, question: string) => {
   expect(entries.some((e: { topic: string }) => e.topic.includes(question))).toBe(false);
 };
 
-export type SavedFrame = { n: number; question: string };
+const isHelpReceipt = (m: string | Buffer): boolean => {
+  if (typeof m !== 'string') return false;
+  try { const f = JSON.parse(m) as { type?: string; status?: string }; return f.type === 'mistakeSaved' && f.status === 'help'; } catch { return false; }
+};
 
-// A voice receipt that was in flight when the parent tapped 记为待复习题: the page's voice socket is proxied to the real
-// server, and `deliver` sends the exact frame voice.ts emits for a help save (`mistakeSaved`) only when the journey says so.
-export const delayedVoiceReceipts = async (page: Page) => {
-  const live: WebSocketRoute[] = [];
+// Counts the help receipts the page's own socket dispatched (a listener added when the socket is made runs in the same
+// dispatch as the app's handler), so "processed" is observed in the browser, not assumed.
+const COUNT_RECEIPTS = `(() => {
+  const Native = window.WebSocket;
+  window.__qaHelpFrames = 0;
+  const seen = (data) => {
+    if (typeof data === 'string' && data.includes('mistakeSaved') && JSON.parse(data).status === 'help') window.__qaHelpFrames += 1;
+  };
+  window.WebSocket = class extends Native {
+    constructor(...args) {
+      super(...args);
+      this.addEventListener('message', (e) => seen(e.data));
+    }
+  };
+})();`;
+
+// A help receipt the server really emitted while the parent was saving by hand: the page's voice socket is proxied to the
+// real server, every frame is forwarded at once except a `mistakeSaved` help receipt, which is captured and held until
+// `release()`. Nothing is constructed here: if the server never emits it, `held()` stays 0 and the journey fails.
+export const heldHelpReceipts = async (page: Page) => {
+  let held: (() => void)[] = [];
+  let releasing = false;
   await page.routeWebSocket(/\/ws\/voice/, (ws) => {
     const server = ws.connectToServer();
     ws.onMessage((m) => server.send(m));
-    server.onMessage((m) => ws.send(m));
+    server.onMessage((m) => { if (isHelpReceipt(m) && !releasing) held = [...held, () => ws.send(m)]; else ws.send(m); });
     ws.onClose(() => void server.close());
-    live.push(ws);
   });
+  // After the route: Playwright's socket mock is installed by routeWebSocket, and this wraps the mock the page really uses,
+  // so a frame is counted only when the proxy delivers it (wrapping the native socket under the mock would see it at once).
+  await page.addInitScript(COUNT_RECEIPTS);
   return {
-    sockets: () => live.length,
-    deliver: (frame: SavedFrame) => live.at(-1)!.send(JSON.stringify({ type: 'mistakeSaved', saved: true, status: 'help', updated: false, failCount: 1, ...frame })),
+    held: () => held.length,
+    release: () => { releasing = true; const sends = held; held = []; sends.forEach((send) => send()); },
+    processed: (): Promise<number> => page.evaluate('window.__qaHelpFrames'),
   };
 };
