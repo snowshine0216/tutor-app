@@ -1,6 +1,5 @@
-import { expect, test, type TestInfo } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import * as figure from '../figure-history-steps';
-import { startFigureWorld } from '../figure-world';
 import { consoleErrors, MAC, step, viewportStep } from './steps';
 
 test.use(MAC);
@@ -50,30 +49,24 @@ test('J14 parent edits answers and removes individual or selected records', asyn
   expect(errors).toEqual([]);
 });
 
-const historyZoomAtBothWidths = async (run: figure.Run, info: TestInfo) => {
-  for (const width of [1280, 390]) {
-    await run.page.setViewportSize({ width, height: 844 });
-    await viewportStep(run.page, info, 4, 'history-zoom', () => figure.historyZoom(run, width));
-  }
-};
-
 // T107 C figure-history: the steps live in qa/e2e/figure-history-steps.ts (helpers in figure-history.ts). A private server
 // (own temp database, restartable) keeps the journeys' shared instance clean.
 test('J14 figure-history: same-stem questions keep their own figures through reload, restart, reattachment and deletion', async ({ page }, info) => {
   test.setTimeout(240_000);
-  const world = await startFigureWorld({ figures: true, port: process.env.QA_FIGURE_PORT ? Number(process.env.QA_FIGURE_PORT) : undefined });
-  try {
-    const errors = consoleErrors(page);
-    const run = await figure.beginRun(page, world);
+  const errors = consoleErrors(page);
+  await figure.withRun(page, async (run) => {
     await step(page, info, 1, 'sheet-a-crop-preview', () => figure.sheetACropPreview(run));
     await step(page, info, 2, 'sheet-b-adjust', () => figure.sheetBAdjust(run));
     await step(page, info, 3, 'rotated-clipped-and-text-only', () => figure.rotatedClippedAndTextOnly(run));
-    await historyZoomAtBothWidths(run, info);
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await viewportStep(page, info, 4, 'history-zoom', () => figure.historyZoom(run, width));
+    }
     await step(page, info, 5, 'restart-backend', () => figure.restartBackend(run));
     await step(page, info, 6, 'reattach-missing-and-clear-traces', () => figure.reattachMissingAndClearTraces(run));
     await step(page, info, 7, 'delete-one-keeps-the-others', () => figure.deleteOneKeepsTheOthers(run));
     await step(page, info, 8, 'two-sections-both-question-1', () => figure.twoSectionsBothQuestion1(run));
     await step(page, info, 9, 'file-removed-on-disk', () => figure.fileRemovedOnDisk(run));
-    expect(errors).toEqual([]);
-  } finally { await world.close(); }
+  });
+  expect(errors).toEqual([]);
 });

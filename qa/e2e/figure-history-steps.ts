@@ -5,19 +5,23 @@ import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { expectFigure } from './figure-probe';
 import { png, REATTACH, SHEET_A, SHEET_B, SHEET_C, SHEET_D, SHEET_E, SHEET_R } from './figure-sheets';
-import type { startFigureWorld } from './figure-world';
+import { startFigureWorld } from './figure-world';
 import { ALL, checkAndSave, figureUrl, FULL, expectRows, others, stemRow, zoom } from './figure-history';
 
 export type Run = { page: Page; base: string; world: Awaited<ReturnType<typeof startFigureWorld>>; staged: number[] };
 const MISSING_CROP = '配图缺失 · 请补充配图';
 const MISSING_ORIGINAL = '配图缺失 · 请补充原图';
 
-// A fresh run on the private figure server: every crop upload status is recorded, and the page starts at desktop width.
-export const beginRun = async (page: Page, world: Run['world']): Promise<Run> => {
-  const run: Run = { page, base: world.url, world, staged: [] };
-  page.on('response', (r) => { if (r.url().endsWith('/api/figures') && r.request().method() === 'POST') run.staged.push(r.status()); });
-  await page.setViewportSize({ width: 1280, height: 900 });
-  return run;
+// Runs `body` on a private figure server (own temp database, restartable) that is always closed afterwards. Every crop
+// upload status is recorded in `run.staged`, and the page starts at desktop width.
+export const withRun = async (page: Page, body: (run: Run) => Promise<void>) => {
+  const world = await startFigureWorld({ figures: true, port: process.env.QA_FIGURE_PORT ? Number(process.env.QA_FIGURE_PORT) : undefined });
+  try {
+    const run: Run = { page, base: world.url, world, staged: [] };
+    page.on('response', (r) => { if (r.url().endsWith('/api/figures') && r.request().method() === 'POST') run.staged.push(r.status()); });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await body(run);
+  } finally { await world.close(); }
 };
 
 export const sheetACropPreview = async ({ page, base, staged }: Run) => {
