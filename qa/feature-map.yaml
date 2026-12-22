@@ -388,6 +388,25 @@ journeys:
       - 2 yes-retries-current-390
       - 3 new-completion-can-advance-1280
       - 3 new-completion-can-advance-390
+      - 1 no-mic-while-crop-uploads
+      - 2 mic-once-after-crop-settles
+      - 1 idle-next-then-read
+      - 2 live-next-then-read
+      - 3 connecting-handoff
+      - 4 read-after-narration
+      - 5 spoken-answer-on-q2
+      - 1 live-chat-on-the-knowledge-point
+      - 2 read-stops-it-for-good
+      - 2 navigate-away-and-back
+      - 4 automatic-then-manual
+      - 1 fresh-manual-then-late-help
+      - 3 automatic-alone
+      - 5 help-correct-manual
+      - 6 failed-save-then-retry
+      - 8 first-answer-1280
+      - 8 first-answer-390
+      - 9 dashboard-1280
+      - 9 dashboard-390
     acIds:
       - T103.T2
       - T104.F5F6F7

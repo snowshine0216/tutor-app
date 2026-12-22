@@ -1,5 +1,5 @@
 // The verification skill owns the descriptions. Export only checked-in guides, specs and evidence references.
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse, stringify } from 'yaml';
@@ -27,8 +27,14 @@ const pendingEntry = (line: string) => {
   return { routes: paths, reason };
 };
 
+// A journey's steps live in its spec and in the local modules it imports (a long journey is split into helpers).
+const localSources = (spec: string): string[] => {
+  const imports = [...read(spec).matchAll(/from '(\.\.?\/[^']+)'/g)].map(m => join(dirname(spec), m[1]) + '.ts');
+  return [spec, ...imports.filter(path => existsSync(join(root, path)))];
+};
+
 const stepsOf = (spec: string) => {
-  const text = read(spec);
+  const text = localSources(spec).map(read).join('\n');
   const pattern = /await (step|viewportStep)\(\s*page,\s*info,\s*(\d+),\s*['"]([^'"]+)['"]/g;
   const steps = [...text.matchAll(pattern)].flatMap(m => {
     const label = m[2] + ' ' + m[3];
