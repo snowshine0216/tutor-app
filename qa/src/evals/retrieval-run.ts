@@ -13,6 +13,7 @@ import { treeStatus } from '../tree-status';
 import { fromCaller } from './paths';
 import { barGaps, scoreSet, setSchema, summaryLine } from './retrieval';
 import { parseRetrievalArgs, type RetrievalArgs } from './retrieval-args';
+import { failures, promptsOf, type Prompts, type Recording } from './retrieval-gate';
 import type { Loaded, PickRecord } from './retrieval-jobs';
 import { runLive } from './retrieval-live';
 import { replayPicks } from './retrieval-replay';
@@ -47,19 +48,18 @@ const keyword = ({ name, set }: Loaded) => {
   return { skill, noSkill, lines };
 };
 
-// The keyword search meets the bar on the made-up cases by itself, so a pick that fell back to it must not pass.
-const failures = (made: readonly Result[]) => [
-  ...(made.length && made.every((r) => !r.gaps.length) ? [] : ['FAIL made-up: the recorded picks do not meet the bar']),
-  ...(made.some((r) => r.fellBack.length || r.unasked.length)
-    ? ['FAIL made-up: a recorded pick was not used (the app fell back to the keyword search, or never asked)'] : []),
-];
-
 // Without a recording there is nothing to gate on: only a named case set, which has none, may run like that.
-const replayed = async (sets: readonly Loaded[], records: PickRecord[] | undefined, path: string | null) => {
+// The committed recording must have its hashes; a live run being replayed with --from may predate them.
+const hashesBeside = (recording: string, required: boolean): Recording => {
+  const path = join(dirname(recording), 'prompts.json');
+  return { path, required, prompts: existsSync(path) ? readJson('prompt hashes', path, (v) => v as Prompts) : undefined };
+};
+
+const replayed = async (sets: readonly Loaded[], records: PickRecord[] | undefined, path: string | null, required: boolean) => {
   if (path === null) return { passed: true, results: [] as Result[], lines: ['named case set, no recording: the keyword scores are information only'] };
   if (!records?.some((r) => r.set === 'made-up')) return { passed: false, results: [] as Result[], lines: [`FAIL made-up: no recorded picks in ${path}`] };
   const results = await replayPicks(sets, records);
-  const failed = failures(results.filter((r) => r.set === 'made-up'));
+  const failed = failures(results.filter((r) => r.set === 'made-up'), hashesBeside(path, required));
   return { passed: !failed.length, results, lines: [...results.flatMap(resultLines), ...failed] };
 };
 
@@ -69,7 +69,7 @@ export const retrievalReport = async (
   const sets = loadSets(madePath, privatePath);
   const [made, real] = [keyword(sets[0]), sets[1] && keyword(sets[1])];
   const own = recordedPath === null ? undefined : loadRecords(recordedPath);
-  const picks = await replayed(sets, own && [...own, ...(privateRecordedPath ? loadRecords(privateRecordedPath) ?? [] : [])], recordedPath);
+  const picks = await replayed(sets, own && [...own, ...(privateRecordedPath ? loadRecords(privateRecordedPath) ?? [] : [])], recordedPath, !privateRecordedPath);
   return {
     passed: picks.passed, results: picks.results,
     made: { skill: made.skill, noSkill: made.noSkill },
@@ -119,6 +119,7 @@ const save = (dir: string, records: readonly PickRecord[]) => {
     writeFileSync(join(dir, file), JSON.stringify(records.filter((r) => r.set === set), null, 2) + '\n');
   write('replies.json', 'made-up');
   write('private-replies.json', 'private');
+  writeFileSync(join(dir, 'prompts.json'), JSON.stringify(promptsOf(records), null, 2) + '\n');
 };
 
 export const runRetrieval = async (argv: readonly string[]) => {

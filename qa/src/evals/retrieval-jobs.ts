@@ -17,6 +17,8 @@ export type Question = { from: Loaded; repeat: number; asked: Case };
 export type PickRecord = {
   key: string; set: Loaded['name']; repeat: number; case: number;
   provider: BrainProviderId; model: string; effort: string; calls: RecordedCall[];
+  /** sha256 of the prompt as sent; a committed recording keeps these in prompts.json beside it. */
+  prompt?: string;
 };
 export type Done = {
   question: Question; got: string[]; fellBack: boolean; unrecorded: boolean;
@@ -35,18 +37,28 @@ export const questionsOf = (sets: readonly Loaded[], repeats: number): Question[
 
 export const asksModel = ({ from, asked }: Question) => from.set.notes.some((n) => n.subject === asked.subject);
 
+// Notes the hash of each prompt on its way to the model: what the app really sends, whatever built it.
+const hashing = (p: BrainProvider, sent: string[]): BrainProvider => ({
+  ...p,
+  complete: (req) => {
+    sent.push(createHash('sha256').update(req.prompt).digest('hex'));
+    return p.complete(req);
+  },
+});
+
 const callPicker = async (provider: BrainProvider, o: Options, spentCny: number, args: Parameters<Picker>) => {
+  const sent: string[] = [];
   const rec = recording(provider);
   const rows: UsageRow[] = []; // this question's calls, kept here only
   const cny = () => {
     const s = sumSpend(rows);
     return toBoth(s.cost, s.currency, o.fx).cny;
   };
-  const d = { provider: withinBudget(rec.provider, () => spentCny + cny(), o.budgetCny), effort: o.effort, record: (r: UsageRow) => { rows.push(r); }, now: o.now };
+  const d = { provider: withinBudget(hashing(rec.provider, sent), () => spentCny + cny(), o.budgetCny), effort: o.effort, record: (r: UsageRow) => { rows.push(r); }, now: o.now };
   const answers = await notePicker(d, 'eval', EVAL_WAIT)(...args);
   const latencies = rec.calls.flatMap((c) => ('latencyMs' in c ? [c.latencyMs] : []));
   const slow = latencies.reduce((a, b) => a + b, 0) > PICK_LIMIT_MS;
-  return { answer: slow ? undefined : answers?.[0], rows, latencies, cny: cny(), calls: rec.calls };
+  return { answer: slow ? undefined : answers?.[0], rows, latencies, cny: cny(), calls: rec.calls, prompt: sent[0] };
 };
 
 type Asked = { key: string; provider: BrainProvider } & Awaited<ReturnType<typeof callPicker>>;
@@ -54,7 +66,7 @@ type Asked = { key: string; provider: BrainProvider } & Awaited<ReturnType<typeo
 const doneOf = (question: Question, o: Options, got: string[], call: Asked | undefined, unrecorded: boolean): Done => {
   const record = call && {
     key: call.key, set: question.from.name, repeat: question.repeat, case: question.asked.id,
-    provider: call.provider.id, model: call.provider.model, effort: o.effort, calls: call.calls,
+    provider: call.provider.id, model: call.provider.model, effort: o.effort, calls: call.calls, prompt: call.prompt,
   };
   return {
     question, got, record, unrecorded, fellBack: Boolean(call) && call?.answer === undefined,

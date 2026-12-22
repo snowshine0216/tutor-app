@@ -16,6 +16,19 @@ const usageOf = (done: readonly Done[], fx: number) => {
   };
 };
 
+// The note ids the recorded reply names, read from the reply itself and not through the app's parser or lookup,
+// so a change in either shows. An id with no note stays in the list as "#id".
+const repliedNotes = ({ record, question: { from } }: Done): string[] | undefined => {
+  const call = record?.calls.at(-1);
+  try {
+    const ids: unknown[] = JSON.parse(call && 'text' in call ? call.text : '').items[0].notes;
+    return ids.map((id) => from.set.notes[Number(id) - 1]?.id ?? `#${String(id)}`);
+  } catch {
+    return undefined;
+  }
+};
+const differs = (d: Done) => Boolean(d.record) && !d.fellBack && JSON.stringify(d.got) !== JSON.stringify(repliedNotes(d));
+
 const resultOf = (from: Loaded, repeat: number, done: readonly Done[], fx: number) => {
   const got = new Map(done.map((d) => [d.question.asked.id, d.got]));
   const score = scoreGot(from.set.cases, from.set.cases.map((c) => got.get(c.id) ?? []));
@@ -25,6 +38,8 @@ const resultOf = (from: Loaded, repeat: number, done: readonly Done[], fx: numbe
     set: from.name, repeat, score, gaps: [...barGaps(score), ...missing], unrecorded,
     fellBack: done.filter((d) => d.fellBack).map((d) => d.question.asked.id), usage: usageOf(done, fx),
     unasked: done.filter((d) => asksModel(d.question) && !d.record && !d.unrecorded).map((d) => d.question.asked.id),
+    differs: done.filter(differs).map((d) => d.question.asked.id),
+    prompts: Object.fromEntries(done.flatMap((d) => (d.record?.prompt ? [[d.question.asked.id, d.record.prompt]] : []))),
   };
 };
 export type Result = ReturnType<typeof resultOf>;
