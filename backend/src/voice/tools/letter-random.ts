@@ -1,6 +1,6 @@
 // F03 invariants: random replies built from tagged pieces, so what she said is known without reading the code.
 
-type Kind = 'letter' | 'article' | 'word' | 'refusal' | 'yes' | 'hesitation' | 'other';
+type Kind = 'letter' | 'article' | 'word' | 'refusal' | 'yes' | 'hesitation' | 'particle' | 'other';
 // `loose`: written straight before the next piece, with no pause between them.
 export type Token = { text: string; kind: Kind; letter?: string; loose?: boolean };
 type Blank = { mask: string; key: string; word: string; wrong: string };
@@ -19,6 +19,7 @@ const FRAMING = of('other', ['I think', 'it is', 'the answer is', 'is it', 'the 
 const HESITATIONS = of('hesitation', ['um', 'uh', 'hmm', 'er', 'ah', '呃']);
 const CHINESE = of('other', ['我觉得是', '我说', '应该是', '老师', '那个', '妈妈说', '什么是', '我不知道',
   '这个', '对吧', '是吧', '吗', '吧', '呀', '可能是', '哈哈']);
+const PARTICLES = of('particle', ['啊', '额', '哦']);
 const NAVIGATION = of('other', ['next', '下一题', '跳过']);
 const REFUSALS = of('refusal', ['no', 'not', '不是', '不对', '别']);
 const ARTICLES: Token[] = [{ text: 'a', kind: 'article', letter: 'a' }, { text: 'A', kind: 'article', letter: 'a' }, { text: 'the', kind: 'other' }];
@@ -42,7 +43,7 @@ type Random = ReturnType<typeof random>;
 
 const token = (r: Random, blank: Blank): Token => {
   const pools = [lettersOf(blank.key), lettersOf(blank.key), lettersOf(blank.wrong), lettersOf('abopu'), AGREEING, FRAMING,
-    HESITATIONS, HESITATIONS, CHINESE, ARTICLES, REFUSALS, NAVIGATION, of('word', [blank.word]), WRONG_WORDS];
+    HESITATIONS, HESITATIONS, PARTICLES, CHINESE, ARTICLES, REFUSALS, NAVIGATION, of('word', [blank.word]), WRONG_WORDS];
   return r.pick(r.pick(pools));
 };
 

@@ -59,7 +59,7 @@ acs:
     text: |-
       These apply while the letter question is open.
       1. An answer the key accepts always wins (it can only record a right answer), over every rule below.
-      2. Otherwise only a yes or a clear letter is graded. A clear letter is read after L1 rules 3 and 4, so A um is the letter A and oh, um is the letter O. A wrong letter beside a hesitation is asked about, not graded. A reply with a hesitation is never a yes: 嗯，呃, 嗯，um, okay, um and 好，呃 ask the same question again. A bare 嗯 and yes-words with framing (好的，老师) stay a yes, and um, soup or um, u stay right at once.
+      2. Otherwise only a yes or a clear letter is graded. A clear letter is read after L1 rules 3 and 4, so A um is the letter A and oh, um is the letter O. A wrong letter beside a hesitation is asked about, not graded. A reply with a hesitation is never a yes: 嗯，呃, 嗯，um, okay, um and 好，呃 ask the same question again. 啊, 额 or 哦 standing apart from the word before it by a pause, in a reply with nothing else but hesitations or 嗯, counts as a hesitation (嗯，啊 asks again); 对啊, 好啊, 是啊, 嗯啊 written together and B 啊 stay as they are. A bare 嗯 and yes-words with framing (好的，老师) stay a yes, and um, soup or um, u stay right at once.
       3. A refusal or navigation saves nothing. Help keeps its usual behaviour and closes the open letter question, spoken or through check_answer.
       4. Every other reply saves nothing. Hesitation alone, framing alone, the pending letters or Chinese that names nothing asks the same question again. A reply naming any other letter or word drops the pending letter and asks which is missing (or asks about the new letter), so a later yes has nothing old to save.
       5. A check_answer tool call never confirms by itself.

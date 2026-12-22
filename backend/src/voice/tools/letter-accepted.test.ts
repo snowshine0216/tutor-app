@@ -51,7 +51,7 @@ it('F03 accepted: hesitations, framing and tails around any accepted form never 
   const bad = await Promise.all(BLANKS.flatMap(casesOf).map(async (c) => ({ c, wrong: await run(c) })));
   expect(bad.filter(({ wrong }) => wrong.length).map(({ c, wrong }) =>
     `${c.n}|${c.opener}|${c.reply}|${c.tool ? 'tool' : 'spoken'} -> ${wrong.join()}`).slice(0, 20)).toEqual([]);
-});
+}, 30_000); // seconds of work; it passed 5s under a loaded suite
 
 it.each([[1, 'um, u'], [4, 'um, a p p l e'], [4, 'a p p l e yes'], [4, 'um, the a p p l e'], [4, 'oh, a p p l e'], [1, 'um, soup'], [5, 'book yes'],
   [7, 'the right'], [7, 'the right 对'], [7, 'um, the right please']] as const)(

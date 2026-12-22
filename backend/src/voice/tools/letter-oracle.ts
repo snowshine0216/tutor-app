@@ -41,9 +41,13 @@ const ASKED = /(?:Do you mean the letters? |问：Do you mean the letters? )\\?"
 export const askedAfter = (asked: string, output: string) =>
   ASKED.exec(output)?.[1]?.replace(/, /g, '').toLowerCase() ?? (MOVED_ON.test(output) ? '' : asked);
 
+// 啊, 额 or 哦 after a pause, among only 嗯 and hesitations, is one more hesitation.
+const aside = (reply: readonly Token[]) => reply.every((t) => t.text === '嗯' || t.kind === 'hesitation' || t.kind === 'particle')
+  && reply.slice(1).some((t) => t.kind === 'particle');
+
 // Hesitation is never a yes, and nothing is graded wrong at once beside it: the tutor asks.
 const hesitations = (reply: readonly Token[], word: string, { atOnce, rightAtOnce }: Heard) => {
-  if (!reply.some((t) => t.kind === 'hesitation')) return [];
+  if (!reply.some((t) => t.kind === 'hesitation') && !aside(reply)) return [];
   // Saying the blank's own word ("right" may be it) is an answer, not a yes.
   const silent = !lettersIn(reply).length && !reply.some((t) => t.text === word || t.kind === 'word');
   return [...atOnce, ...(silent ? rightAtOnce : [])];

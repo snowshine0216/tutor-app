@@ -49,8 +49,15 @@ export const dehesitated = (said: string, spec?: MissingLetters) => {
     .replace(/[,，、…]+(?=[,，、.。!！?？]|$)/g, '').replace(/^[\s,，、.。!！?？…]+/, '').trim();
 };
 
+// "嗯，啊": 啊, 额 or 哦 after a pause, with only 嗯 or hesitations around it. Joined ("对啊", "嗯啊") it is a particle.
+const FILLING = new RegExp(`^(?:嗯+|啊+|额+|哦+|${HESITATION.source})$`, 'i');
+const trailsOff = (said: string) => {
+  const parts = said.split(/[^\p{L}-]+/u).filter(Boolean);
+  return parts.every((part) => FILLING.test(part)) && parts.slice(1).some((part) => /^(?:啊+|额+|哦+)$/.test(part));
+};
+
 /** Whether she hesitated in this reply. Taking that out may make it right, never a yes or a wrong grade at once. */
-export const hesitates = (said: string, spec: MissingLetters | undefined) => Boolean(spec) && dehesitated(said, spec) !== said;
+export const hesitates = (said: string, spec: MissingLetters | undefined) => Boolean(spec) && (dehesitated(said, spec) !== said || trailsOff(said));
 
 /** As dehesitated, but a reply that was only hesitating stays as said; other blanks are left alone. */
 export const unhesitated = (said: string, spec: MissingLetters | undefined) => {

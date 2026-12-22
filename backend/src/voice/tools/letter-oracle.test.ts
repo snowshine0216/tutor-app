@@ -21,6 +21,12 @@ describe('F03 oracle', () => {
     expect(violations(talk(en), 'b', { ...none, atOnce: ['b'] }).mistakes).toEqual([]);
   });
 
+  it('takes 啊 standing apart after 嗯 for a hesitation, and leaves it alone beside anything else', () => {
+    const ah: Token = { text: '啊', kind: 'particle' };
+    expect(violations(talk(en, ah), 'b', { ...none, atOnce: ['b'] }).mistakes).toContain('b');
+    expect(violations(talk({ text: '对', kind: 'yes' }, ah), 'b', { ...none, atOnce: ['b'] }).mistakes).toEqual([]);
+  });
+
   it.each(['Which letter is missing? Just tell me the letter.', 'Okay, what is your answer?', 'Question 2. Read it.'])(
     'forgets the asked letter once the app says "%s", so a later yes that saves it counts', (output) => {
       const asked = askedAfter('b', output);

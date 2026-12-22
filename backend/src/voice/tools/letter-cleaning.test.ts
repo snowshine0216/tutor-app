@@ -66,7 +66,8 @@ describe('F03 the checker and the letter code strip the same framing words', () 
 });
 
 const BESIDE = ['um, I', 'I um', 'a uh', 'um a', 'I, um.'] as const;
-const NO_YES = ['嗯，呃', '呃，嗯。', '嗯，um', '嗯，呃……', 'okay, um', '好，呃', 'um 嗯'];
+const NO_YES = ['嗯，呃', '呃，嗯。', '嗯，um', '嗯，呃……', 'okay, um', '好，呃', 'um 嗯',
+  '嗯，啊', '嗯，额', '嗯，哦', '嗯 啊', '嗯。啊！', '嗯，啊啊'];
 
 describe('F03 a wrong letter beside a hesitation is asked about, never graded at once', () => {
   it.each(BESIDE.flatMap((t) => [t, `T:${t}`]))('"%s" first turn and with B open', async (text) => {
@@ -92,7 +93,7 @@ describe('F03 a hesitation is never a yes', () => {
     expect(s.saved).toEqual([]);
   });
 
-  it.each(['嗯', '好的，老师'])('"%s" is still a yes', (text) => {
+  it.each(['嗯', '好的，老师', '嗯啊', '对啊', '对，啊', '好啊', '好，啊', '是啊', 'B 啊'])('"%s" is still a yes', (text) => {
     const s = session(lesson, 2, 'bee');
     s.say(text);
     expect(s.saved).toEqual([['b', false]]);
