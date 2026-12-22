@@ -11,7 +11,15 @@ const parsed = (file: SourceFile): Source | undefined => {
   try { return parseSource(file); } catch { return undefined; }
 };
 
+// One parse per file object: C5, C8 and the comparison read the same files.
+const read = new WeakMap<SourceFile, Extraction>();
 const fromFile = (file: SourceFile): Extraction => {
+  const known = read.get(file) ?? readFile(file);
+  read.set(file, known);
+  return known;
+};
+
+const readFile = (file: SourceFile): Extraction => {
   // A file that never says "guard" can hold no declaration.
   if (!isCode(file.path) || !file.text.includes('guard')) return extraction();
   const source = parsed(file);

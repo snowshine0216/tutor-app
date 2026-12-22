@@ -1,15 +1,12 @@
 // Legacy obligations (spec section 3): a base that still has the ledger and no guards owes its rows and bindings. An
 // obligation is keyed by what it is, so a change entry's `from` names one membership or one check citation.
-import { LEDGER_FILE, parseLedger } from '../checks/corrections';
 import type { SourceFile } from '../checks/types';
-import type { Binding } from '../correction-proof';
 import type { Obligation } from './compare';
 import { extract } from './extract';
+import { BINDINGS_FILE, LEDGER_FILE, parseLedger, type Binding } from './ledger';
 import { wantedFrom, type Wanted } from './migrate-plan';
 import { expectedNames } from './prove';
 import type { Guard } from './types';
-
-const BINDINGS_FILE = 'qa/correction-cases.json';
 
 const paysFor = (w: Wanted) => (g: Guard): boolean => {
   if (g.correction !== w.correction) return false;

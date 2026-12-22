@@ -30,7 +30,7 @@ const makeRepo = () => {
   sh(repo, 'config', 'commit.gpgsign', 'false');
   put(repo, 'qa/prompts/review.md', '# BRIEF\n');
   put(repo, 'CLAUDE.md', '# P\n\n## Non-negotiables\n- RULE ONE\n');
-  put(repo, 'docs/qa/corrections.md', '# Ledger\n\n## Rules and enforcers\n| R1 | x |\n');
+  put(repo, 'src/a.test.ts', "it('keeps a', { meta: { guards: ['R1.1'] } }, () => { expect(1).toBe(1); });\n");
   put(repo, 'tasks/todo.md', '- [ ] **T1 Thing** (S)\n  - Accept: TASK ONE AC.\n');
   put(repo, 'src/a.ts', 'export const a = 1;\n');
   commit(repo, 'chore: base');
@@ -185,7 +185,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     const r = reviewWith(repo, { LOCAL_REVIEW: '1' }, 'HEAD~1', '--out', 'qa/reviews/t.md');
     expect(r.status, r.out).toBe(0);
     expect(r.called).toBe(true);
-    ['# BRIEF', 'RULE ONE', '| R1 | x |', 'TASK ONE AC', '+export const a = 2;'].forEach((s) => expect(r.sent).toContain(s));
+    ['# BRIEF', 'RULE ONE', '- R1.1 → src/a.test.ts :: keeps a', 'TASK ONE AC', '+export const a = 2;'].forEach((s) => expect(r.sent).toContain(s));
     expect(readFileSync(join(repo, 'qa/reviews/t.md'), 'utf8')).toContain('Verdict: OK — stub.');
   }, 30000);
 

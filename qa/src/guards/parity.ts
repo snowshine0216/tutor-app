@@ -1,8 +1,7 @@
 // One-time parity (spec section 7, PARITY): declared guards and ledger memberships are the same set, both ways. The only
 // surplus is a sibling row of a parameterized declaration that the ledger binds for that correction, and any guard of a
 // correction numbered above the ledger's highest row (declared only in code since the ledger froze). Deleted with G6.
-import type { LedgerRow } from '../checks/corrections';
-import type { Binding } from '../correction-proof';
+import type { Binding, LedgerRow } from './ledger';
 import { wantedFrom, type Wanted } from './migrate-plan';
 import { expectedNames } from './prove';
 import type { Guard } from './types';

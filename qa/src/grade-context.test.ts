@@ -1,14 +1,16 @@
-import { exampleJourney, exampleProof } from './grade-fixture';
+import { exampleJourney, exampleProof, exampleSources } from './grade-fixture';
 import { describe, expect, it } from 'vitest';
 import { prepareGradeContext } from './grade-context';
 import { VERIFY_STEPS } from './steps';
 
 const report = { sha: 'a'.repeat(40), dirty: false, ok: true, startedAt: '2026-12-17T00:00:00.000Z', steps: VERIFY_STEPS.map((s) => ({ ...s, status: 'pass' })), journeys: [exampleJourney] };
+const keys = ['R1.1']; // named, so this row is not read as a declaration
 const input = () => ({
   task: 'T999', candidate: report.sha, builderId: 'builder', runId: 'test-run', policyDigest: 'b'.repeat(64),
   evidenceBytes: 'task: T999\nacs:\n  - id: C1\n    kind: unit\n    text: proves behavior\n    evidence: ["test: qa/src/example.test.ts :: detects defect"]\n',
-  reportBytes: JSON.stringify(report), testsBytes: JSON.stringify([{ file: 'qa/src/example.test.ts', name: 'detects defect', status: 'passed' }]),
+  reportBytes: JSON.stringify(report), testsBytes: JSON.stringify([{ file: 'qa/src/example.test.ts', name: 'detects defect', status: 'passed', guards: keys }]),
   readArtifact: (path: string) => exampleProof(report.sha).get(path) ?? Buffer.from('test content'),
+  sources: exampleSources(),
 });
 
 describe('grade request context', () => {
@@ -40,30 +42,45 @@ describe('grade request context', () => {
   it('hashes report and execution results rather than their path alone', () => {
     expect(prepareGradeContext({ ...input(), testsBytes: input().testsBytes + '\n' }).evidenceDigest).not.toBe(prepareGradeContext(input()).evidenceDigest);
   });
+  const SOURCE = [
+    "it('detects defect', { meta: { guards: ['R1.1'] } }, () => { expect(1).toBe(1); });",
+    "it('guards regression', { meta: { guards: ['R2.1'] } }, () => { expect(2).toBe(2); });",
+  ].join('\n');
+  const tree = (text: string) => [{ path: 'qa/src/example.test.ts', text }];
+  const bothTests = ['detects defect', 'guards regression'].map((name, i) => ({ file: 'qa/src/example.test.ts', name, status: 'passed', guards: [`R${i + 1}.1`] }));
+  const summary = { rows: 2, groups: 2, members: 2, problems: [], outcomes: bothTests.map((r) => ({ key: r.guards[0], status: 'passed' })) };
+  const make = (tests: unknown[], recorded: unknown = summary, sources = { candidate: tree(SOURCE), base: tree(SOURCE) }) => {
+    const base = exampleProof(report.sha).set('@run/corrections.json', Buffer.from(JSON.stringify(recorded)));
+    return { ...input(), sources, testsBytes: JSON.stringify(tests), readArtifact: (p: string) => base.get(p) ?? Buffer.from('test content') };
+  };
+
   it('recomputes exact correction membership and rejects omitted, duplicated or summary-mismatched tests', { meta: { guards: ['R121.1'] } }, () => {
-    const ledger = [
-      '| R1 | 2026-12-17 | first | test | test: qa/src/example.test.ts :: detects defect |',
-      '| R2 | 2026-12-18 | second | test | test: qa/src/example.test.ts :: guards regression |',
-    ].join('\n');
-    const bindings = [
-      { id: 'R1', ref: 'test: qa/src/example.test.ts :: detects defect', names: ['detects defect'] },
-      { id: 'R2', ref: 'test: qa/src/example.test.ts :: guards regression', names: ['guards regression'] },
-    ];
-    const bothTests = [
-      { file: 'qa/src/example.test.ts', name: 'detects defect', status: 'passed' },
-      { file: 'qa/src/example.test.ts', name: 'guards regression', status: 'passed' },
-    ];
-    const make = (tests: unknown[], summary = { rows: 2, groups: 2, members: 2, problems: [] }) => {
-      const base = exampleProof(report.sha);
-      base.set('docs/qa/corrections.md', Buffer.from(ledger));
-      base.set('qa/correction-cases.json', Buffer.from(JSON.stringify(bindings)));
-      base.set('@run/corrections.json', Buffer.from(JSON.stringify(summary)));
-      return { ...input(), testsBytes: JSON.stringify(tests), readArtifact: (p: string) => base.get(p) ?? Buffer.from('test content') };
-    };
     expect(prepareGradeContext(make(bothTests)).criteria).toEqual(['C1']);
-    expect(() => prepareGradeContext(make([bothTests[0]]))).toThrow(/corrections|missing/i);
-    expect(() => prepareGradeContext(make([bothTests[0]], { rows: 1, groups: 1, members: 1, problems: [] }))).toThrow(/corrections|missing/i);
-    expect(() => prepareGradeContext(make([...bothTests, bothTests[1]]))).toThrow(/corrections|ambiguous/i);
-    expect(() => prepareGradeContext(make(bothTests, { rows: 1, groups: 1, members: 1, problems: [] }))).toThrow(/corrections|mismatch/i);
+    expect(() => prepareGradeContext(make([bothTests[0]]))).toThrow(/corrections.*R2\.1.*missing/);
+    expect(() => prepareGradeContext(make([bothTests[0]], { ...summary, rows: 1 }))).toThrow(/corrections.*missing/);
+    expect(() => prepareGradeContext(make([...bothTests, bothTests[1]]))).toThrow(/corrections.*R2\.1.*duplicate/);
+    expect(() => prepareGradeContext(make(bothTests, { ...summary, rows: 1 }))).toThrow(/corrections.*mismatch/);
+  });
+
+  it('fails a skipped or wrong-file result by its own key', { meta: { guards: ['R236.1'] } }, () => {
+    expect(() => prepareGradeContext(make([bothTests[0], { ...bothTests[1], status: 'failed' }]))).toThrow();
+    expect(() => prepareGradeContext(make([bothTests[0], { ...bothTests[1], file: 'qa/src/other.test.ts' }]))).toThrow(/R2\.1.*missing/);
+  });
+
+  it('compares the candidate sources with the reviewed base, and needs one', () => {
+    const dropped = { candidate: tree(SOURCE.split('\n')[0]), base: tree(SOURCE) };
+    const one = { rows: 1, groups: 1, members: 1, problems: [], outcomes: summary.outcomes.slice(0, 1) };
+    expect(() => prepareGradeContext(make([bothTests[0]], one, dropped))).toThrow(/R2\.1.*removed/);
+    expect(() => prepareGradeContext(make(bothTests, summary, { candidate: tree(SOURCE), base: undefined as never }))).toThrow(/UNPROVEN/);
+  });
+
+  it('binds the guard inventory and each check\'s recorded run', () => {
+    const first = prepareGradeContext(make(bothTests)).evidenceDigest;
+    const renamed = tree(SOURCE.replace('expect(1).toBe(1)', 'expect(3).toBe(3); expect(1).toBe(1)'));
+    expect(prepareGradeContext(make(bothTests, summary, { candidate: renamed, base: tree(SOURCE) })).evidenceDigest).not.toBe(first);
+    const failedCheck = make(bothTests);
+    const read = failedCheck.readArtifact;
+    const bytes = Buffer.from(JSON.stringify([{ id: 'C9', status: 'failed' }]));
+    expect(() => prepareGradeContext({ ...failedCheck, readArtifact: (p) => (p === '@run/checks.json' ? bytes : read(p)) })).toThrow(/C9 failed/);
   });
 });

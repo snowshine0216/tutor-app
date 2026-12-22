@@ -64,7 +64,7 @@ export const judgeObligations = (obligations: readonly Obligation[], candidate: 
   ]);
 };
 
-const changesText = (files: readonly SourceFile[]) => files.find((f) => f.path === CHANGES_PATH)?.text;
+export const changesText = (files: readonly SourceFile[]) => files.find((f) => f.path === CHANGES_PATH)?.text;
 
 /** `base` must hold every code file of the base tree, so that a deleted file's guards are still owed. */
 export const compare = (base: readonly SourceFile[], candidate: readonly SourceFile[]): Comparison & { candidate: Extraction } => {

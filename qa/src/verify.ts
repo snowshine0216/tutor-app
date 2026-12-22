@@ -6,9 +6,10 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import { assessCorrections } from './correction-proof';
-import { parseLedger, LEDGER_FILE } from './checks/corrections';
-import { CHECKS } from './checks/index';
+import { readRepoFiles } from './checks/repo-files';
+import { isCode } from './checks/types';
+import { extract } from './guards/extract';
+import { correctionsReport } from './guards/report';
 import { stepGaps } from './reconcile';
 import { caseGaps } from './proof-coverage';
 import { MAP_PATH } from './checks/coverage';
@@ -49,13 +50,16 @@ const freePort = () => new Promise<number>((resolve, reject) => {
     srv.close(() => resolve(port));
   });
 });
-const { QA_REUSE: _reuse, ...inherited } = process.env;
+const { QA_REUSE: _reuse, QA_CHECKS_OUT: _outer, ...inherited } = process.env;
 const env = { ...inherited, QA_E2E_OUT: e2eDir, QA_PORT: String(await freePort()) };
+// Only the checks step records check executions, so a test that runs the checks again cannot write over them.
+const checksFile = join(dir, 'checks.json');
+const envFor = (step: string) => (step === 'checks' ? { ...env, QA_CHECKS_OUT: checksFile } : env);
 // A negative probe can stop after its designated step actually fails. A passing run always executes everything.
 const ran: Step[] = [];
 for (const s of VERIFY_STEPS) {
   const caught = ran.some(r => r.name === process.env.QA_SEED_STEP && r.status === 'fail');
-  ran.push(caught ? { ...s, status: 'skip', durationMs: 0, output: 'Seed failure already observed' } : runStep(root, env, s));
+  ran.push(caught ? { ...s, status: 'skip', durationMs: 0, output: 'Seed failure already observed' } : runStep(root, envFor(s.name), s));
 }
 // Sampled again after the steps: a step that rewrites a tracked file makes the run unfit as evidence (review #14).
 const dirty = dirtyBefore || treeStatus(root).trim().length > 0;
@@ -67,8 +71,8 @@ const journeys = journeysFrom(playwright, dir);
 const gaps = journeyGaps(journeys, featureIds(readFileSync(join(root, MAP_PATH), 'utf8')));
 const tests = resultFiles.filter(existsSync).flatMap((f) => testRows(JSON.parse(readFileSync(f, 'utf8')), root));
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
-const passed = ran.some(s => s.name === 'checks' && s.status === 'pass') ? CHECKS.map(c => c.id) : [];
-const proof = assessCorrections(parseLedger(read(LEDGER_FILE)), JSON.parse(read('qa/correction-cases.json')), tests, passed);
+const executions = existsSync(checksFile) ? JSON.parse(readFileSync(checksFile, 'utf8')) : [];
+const proof = correctionsReport(extract(readRepoFiles(root, isCode)), tests, executions);
 writeNoFollow(join(dir, 'corrections.json'), JSON.stringify(proof, null, 2));
 const problems = [...proof.problems, ...resultFiles.filter(f => !existsSync(f)).map(f => 'missing ' + f)];
 const recipes = parse(read('qa/feature-map.yaml')).journeys;

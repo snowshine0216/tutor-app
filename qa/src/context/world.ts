@@ -1,12 +1,12 @@
 // Pure construction of the resolver's view of the repository from file text.
 import { parse } from 'yaml';
+import { extract } from '../guards/extract';
 import { BINDINGS, CHECKS } from './declarations';
 import type { Correction, SubFeature, World } from './types';
 
 type Journey = { id: string; subFeatures: string[]; guide: string; spec: string };
 
 export const MAP_YAML = 'qa/feature-map.yaml';
-export const CORRECTIONS = 'docs/qa/corrections.md';
 
 const lineOf = (guide: string, id: string) =>
   (guide.split('\n').find((l) => l.startsWith('- `' + id + '`')) ?? '').replace(/^- `[^`]+`\s*/, '');
@@ -17,13 +17,18 @@ export const subFeatureIndex = (files: Readonly<Record<string, string>>): Record
     [id, { id, journey: j.id, guide: j.guide, spec: j.spec, line: lineOf(files[j.guide] ?? '', id) }])));
 };
 
-export const correctionRows = (text: string): Correction[] =>
-  text.split('\n').flatMap((line) => {
-    const id = /^\| (R\d+) \|/.exec(line)?.[1];
-    return id ? [{ id, line }] : [];
-  });
+// The pre-write hook builds a world on each edit, so a brief parses only the files that can answer it.
+const guardReader = (files: Readonly<Record<string, string>>): World['correctionsFor'] => {
+  const sources = Object.entries(files).map(([path, text]) => ({ path, text }));
+  return (paths, ids) => {
+    const mentions = (text: string) => [...ids].some((id) => text.includes(`${id}.`));
+    return extract(sources.filter((f) => paths.has(f.path) || mentions(f.text))).guards
+      .filter((g) => paths.has(g.file) || ids.has(g.correction))
+      .map((g) => ({ id: g.correction, key: g.key, file: g.file, line: g.line }));
+  };
+};
 
-const problems = (files: Readonly<Record<string, string>>, subs: Record<string, SubFeature>, rows: Correction[]): string[] => {
+const problems = (files: Readonly<Record<string, string>>, subs: Record<string, SubFeature>, rows: readonly Correction[]): string[] => {
   const missing = (kind: string, ok: (v: string) => boolean, vs: readonly string[]) =>
     vs.filter((v) => !ok(v)).map((v) => `declared ${kind} not found: ${v}`);
   const exists = (p: string) => p in files;
@@ -40,6 +45,7 @@ const problems = (files: Readonly<Record<string, string>>, subs: Record<string, 
 
 export const buildWorld = (files: Readonly<Record<string, string>>): World => {
   const subFeatures = subFeatureIndex(files);
-  const corrections = correctionRows(files[CORRECTIONS] ?? '');
-  return { files, subFeatures, corrections, declarationProblems: problems(files, subFeatures, corrections) };
+  const correctionsFor = guardReader(files);
+  const bound = correctionsFor(new Set(), new Set(BINDINGS.flatMap((b) => b.corrections)));
+  return { files, subFeatures, correctionsFor, declarationProblems: problems(files, subFeatures, bound) };
 };

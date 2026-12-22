@@ -12,7 +12,7 @@ const verdictFor = (run: TutorRunInput, correctionsPresent = true, required: Che
   validateRunEvidence({
     candidateSha: SHA, runSha: SHA, dirty: false, requiredClasses: required,
     envelopes: buildCheckEnvelopes(run, required),
-    native: { ok: run.report.ok, steps: run.report.steps, correctionsPresent, journeys: run.report.journeys ?? [], tests: run.tests },
+    native: { ok: run.report.ok, steps: run.report.steps, correctionsPresent, checks: run.checks, journeys: run.report.journeys ?? [], tests: run.tests },
   });
 
 describe('native run integrity', () => {

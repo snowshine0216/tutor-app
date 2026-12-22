@@ -8,6 +8,8 @@ import { parse } from 'yaml';
 import { isSignOff, type EvidenceFile } from './evidence';
 import { acceptedFor, REGISTRY, isPolicyInput } from './acceptance';
 import { latestRunDir, taskVerdict } from './task-verdict';
+import { readBaseTree, readTree } from './checks/repo-files';
+import { isGuardInput } from './guards/judge';
 
 export const gradeGit = (root: string, ...args: string[]): string => {
   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -92,13 +94,17 @@ const artifactReader = (root: string, run: string) => (path: string): Buffer | u
   if (rel === '..' || rel.startsWith('../') || isAbsolute(rel) || !statSync(full).isFile()) throw new Error(`grade artifact escapes root or is not a file: ${path}`);
   return readFileSync(full);
 };
+// Both sides come from Git: the graded commit, never the checkout, and its merge base with origin/main.
+const guardSources = (root: string, candidate: string) =>
+  ({ candidate: readTree(root, candidate, isGuardInput), base: readBaseTree(root, isGuardInput, candidate)?.tree });
+
 export const localGradeContext = (root: string, binding: GradeBinding): GradeContext => {
   const result = taskVerdict(root, binding.task, binding.candidate);
   if (!result || !result.verdict.ok || result.verdict.forParent.length) throw new Error(`UNPROVEN: task evidence not complete${result ? `: ${[...result.verdict.problems, ...result.verdict.forParent].join('; ')}` : ''}`);
   const run = latestRunDir(root);
   if (!run) throw new Error('UNPROVEN: no verify run');
   return prepareGradeContext({
-    ...binding, runId: basename(run),
+    ...binding, runId: basename(run), sources: guardSources(root, binding.candidate),
     evidenceBytes: readFileSync(resolve(root, 'qa/evidence', `${binding.task}.yaml`), 'utf8'),
     reportBytes: readFileSync(resolve(run, 'report.json'), 'utf8'), testsBytes: readFileSync(resolve(run, 'tests.json'), 'utf8'),
     readArtifact: artifactReader(root, run),

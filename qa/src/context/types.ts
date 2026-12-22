@@ -12,12 +12,14 @@ export type Binding = {
 };
 
 export type SubFeature = { id: string; journey: string; guide: string; spec: string; line: string };
-export type Correction = { id: string; line: string };
+/** One declared guard: correction `id` (R111), its `key` (R111.1) and where the guarded test or check is. */
+export type Correction = { id: string; key: string; file: string; line: number };
 
 export type World = {
   files: Readonly<Record<string, string>>;
   subFeatures: Readonly<Record<string, SubFeature>>;
-  corrections: readonly Correction[];
+  /** The guards declared in any of `paths`, or of any of `ids`; only the files that can hold them are parsed. */
+  correctionsFor: (paths: ReadonlySet<string>, ids: ReadonlySet<string>) => readonly Correction[];
   declarationProblems: readonly string[];
 };
 

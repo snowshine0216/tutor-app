@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 
 export const RECEIPT_FILE = 'receipt.json';
 export const RECEIPT_SCHEMA = 'tutor/run-receipt-v1';
-export const REQUIRED_ARTIFACTS = ['report.json', 'tests.json', 'corrections.json'] as const;
+export const REQUIRED_ARTIFACTS = ['report.json', 'tests.json', 'corrections.json', 'checks.json'] as const;
 export const OPTIONAL_ARTIFACTS = ['e2e/e2e.json'] as const;
 export const ALL_ARTIFACTS: readonly string[] = [...REQUIRED_ARTIFACTS, ...OPTIONAL_ARTIFACTS];
 

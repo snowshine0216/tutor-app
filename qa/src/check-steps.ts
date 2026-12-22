@@ -4,6 +4,8 @@ import { VERIFY_STEPS } from './steps';
 
 export type NativeRun = {
   ok: boolean; steps: readonly TutorStepRow[]; correctionsPresent: boolean;
+  /** Absent when the run holds no readable checks.json. */
+  checks: readonly { id: string; status: string }[] | undefined;
   journeys: readonly { title: string; status: string }[]; tests: readonly { file: string; name: string; status: string }[];
 };
 
@@ -27,6 +29,8 @@ const contradictionProblems = (native: NativeRun): string[] => [
 export const nativeProblems = (native: NativeRun): string[] => [
   ...(native.ok ? [] : ['report.ok is false: the native verify run did not pass']),
   ...(native.correctionsPresent ? [] : ['corrections.json is missing from the run']),
+  ...(native.checks ? [] : ['checks.json is missing from the run']),
+  ...(native.checks ?? []).filter((c) => c.status !== 'passed').map((c) => `native check "${c.id}" is ${c.status}`),
   ...VERIFY_STEPS.flatMap((s) => stepProblem(native.steps, s.name)),
   ...contradictionProblems(native),
 ];

@@ -19,6 +19,7 @@ describe('CTX1 clean-tree context for the first three targets', () => {
     expect(t.checks.find((c) => c.id === 'reading.next.listen')?.status).toBe('proposed');
     expect(t.callers).toContain('web/src/reading/ReadParts.tsx');
     expect(t.corrections.map((c) => c.id)).toEqual(expect.arrayContaining(['R127', 'R147']));
+    expect(t.corrections.find((c) => c.id === 'R127')?.cite).toMatch(/^[\w./-]+\.tsx?:\d+ R127\.\d+$/);
   });
 
   it('ReadButton.tsx carries the ordinary-interruption counterexample, neighbouring controls and exact commands', () => {

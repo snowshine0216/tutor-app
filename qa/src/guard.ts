@@ -44,6 +44,8 @@ export type Staged = {
   manifests?: Readonly<Record<string, Readonly<Record<string, string>>>>; blobSha?: Readonly<Record<string, string>>;
   /** sha256 of what the folder's generator writes for each staged synthetic media path (QD16); absent = not written. */
   regenerated?: Readonly<Record<string, string>>;
+  /** Guard declarations or change entries the staged files remove or edit (guards/drift.ts). */
+  drifted?: readonly { path: string; what: string }[];
 };
 export type StagedFinding = { rule: string; path?: string; reason: string };
 
@@ -115,7 +117,7 @@ const syntheticFinding = (s: Staged, p: string): StagedFinding[] => {
 };
 const S2 = 'The DB, backend/data and .env never enter git (her history, her photos, the keys).';
 const S3 = 'This line looks like a real key. Keys live only in .env.';
-const S4 = 'Changing a baseline, a gate, a check, a correction row, or adding a qa-allow exception moves the goalposts. The parent commits it with QA_APPROVED_GATE_CHANGE=1.';
+const S4 = 'Changing a baseline, a gate, a check, a correction guard or row, or adding a qa-allow exception moves the goalposts. The parent commits it with QA_APPROVED_GATE_CHANGE=1.';
 
 const pathFinding = (p: string): StagedFinding | null => {
   if (MEDIA.test(p) && !isSyntheticPath(p)) return { rule: 'S1', path: p, reason: S1 };
@@ -133,6 +135,7 @@ export const classifyStaged = (s: Staged, approved: boolean): StagedFinding[] =>
     ...s.added.filter((l) => looksLikeKey(l.text)).map((l) => ({ rule: 'S3', path: l.path, reason: S3 })),
     ...deletedRows(s).map((l) => ({ rule: 'S4', path: l.path, reason: S4 })),
     ...addedExceptions(s).map((l) => ({ rule: 'S4', path: l.path, reason: S4 })),
+    ...(s.drifted ?? []).map((d) => ({ rule: 'S4', path: d.path, reason: `${S4} This commit ${d.what}.` })),
   ];
   return approved ? all.filter((f) => f.rule !== 'S4') : all;
 };

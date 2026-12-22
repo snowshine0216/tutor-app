@@ -1,7 +1,7 @@
 // A small ledger, its bindings, the test and check files they cite and the run that located each case. The test
 // sources live in strings, so this file declares no guard itself.
-import { parseLedger } from '../checks/corrections';
 import type { SourceFile } from '../checks/types';
+import { parseLedger } from './ledger';
 import type { Input, LocatedRow } from './migrate';
 
 export const A = 'qa/src/a.test.ts';

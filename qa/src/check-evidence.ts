@@ -123,7 +123,7 @@ export const evidenceInputFor = (
   return {
     candidateSha, runSha: run.report.sha, dirty: run.report.dirty, requiredClasses: required,
     envelopes: buildCheckEnvelopes(run, required, plan.obligations),
-    native: { ok: run.report.ok === true, steps: run.report.steps, correctionsPresent: run.corrections !== undefined, journeys: run.report.journeys ?? [], tests: run.tests },
+    native: { ok: run.report.ok === true, steps: run.report.steps, correctionsPresent: run.corrections !== undefined, checks: run.checks, journeys: run.report.journeys ?? [], tests: run.tests },
     receiptProblems: extras.receiptProblems, structureProblems: extras.structureProblems, uncommitted: extras.uncommitted, correctionsProblems: run.corrections?.problems,
     obligations: plan.obligations, demands, witnessIssues: witnessFileProblems(run.tests, demands, plan.obligations),
     gaps: plan.gaps.map((g) => `plan gap [${g.rule}] ${g.id}: ${g.reason}`), freshness: extras.freshness,

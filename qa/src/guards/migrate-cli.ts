@@ -4,9 +4,9 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import { LEDGER_FILE, parseLedger } from '../checks/corrections';
 import { readRepoFiles, repoRoot } from '../checks/repo-files';
 import { isCode } from '../checks/types';
+import { LEDGER_FILE, parseLedger } from './ledger';
 import { migrate, type LocatedRow } from './migrate';
 
 type Located = { fullName: string; location?: { line: number; column: number } };
