@@ -3,18 +3,22 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { cleanupTempDirs, git, makeTempDir, REPO_ROOT } from '../check-repo-fixture';
-import { readRepoFiles } from '../checks/repo-files';
+import { cleanupTempDirs, git, makeTempDir } from '../check-repo-fixture';
+import { readRepoFiles, repoRoot } from '../checks/repo-files';
 import { isCode } from '../checks/types';
 import { extract } from './extract';
 import { BINDINGS_FILE, LEDGER_FILE } from './ledger';
 
-const RUN = join(REPO_ROOT, 'qa/src/checks/run.ts');
-const TSX = join(REPO_ROOT, 'node_modules/.bin/tsx');
+// The checkout itself, also from a mutation sandbox inside it, where Git lists nothing and sources are instrumented.
+// The test files, run.ts and tsx all come from there, so the child judges the repository's code and never a mutant.
+const root = repoRoot(fileURLToPath(new URL('.', import.meta.url)));
+const RUN = join(root, 'qa/src/checks/run.ts');
+const TSX = join(root, 'node_modules/.bin/tsx');
 const OPTIONS = { timeout: 30_000 };
 
-const GUARDS = extract(readRepoFiles(REPO_ROOT, isCode)).guards;
+const GUARDS = extract(readRepoFiles(root, isCode)).guards;
 const R111 = GUARDS.filter((g) => g.correction === 'R111');
 const FILES = [...new Set(R111.map((g) => g.file))];
 const named = (guards: typeof GUARDS) => guards.map((g) => `${g.key} (${g.file}): removed`);
@@ -54,7 +58,7 @@ beforeAll(() => {
   [['user.email', 'qa@example.invalid'], ['user.name', 'qa'], ['commit.gpgsign', 'false']]
     .forEach(([k, v]) => git(repo, env, ['config', k!, v!]));
   // The C10 baseline comes too: a copied file may hold reviewed debt, and the untouched repository must be clean.
-  [...FILES, 'qa/code-limits.txt'].forEach((file) => put(file, readFileSync(join(REPO_ROOT, file), 'utf8')));
+  [...FILES, 'qa/code-limits.txt'].forEach((file) => put(file, readFileSync(join(root, file), 'utf8')));
   put('qa/unused-exports.txt', ''); // the runner reads it unconditionally
   commit();
   base = git(repo, env, ['rev-parse', 'HEAD']).trim();
