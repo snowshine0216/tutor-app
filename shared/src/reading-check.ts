@@ -4,6 +4,7 @@ import { contextualReply, matchesList, type ListEvidence } from './reading-conte
 import { optionIndex, optionText } from './choice';
 import { isHelpQuestion } from './help';
 import { auxiliaryReplies, passageGrounding, shortPredicate } from './reading-fill-evidence';
+import { letterNamed, uncertainFill } from './letter-name';
 import { answerKeyMatch, norm, normCmp, rightAnswer } from './verify';
 import type { Check, Subject } from './types';
 
@@ -27,7 +28,7 @@ export type ReadingVerdict = { answer: string; right: boolean; correct: string }
 type ReadingAnswerAssessment =
   | { kind: 'none' }
   | { kind: 'retry'; prompt: string }
-  | { kind: 'confirm'; candidate: string; reason: 'ambiguous' | 'negated' | 'uncertain' }
+  | { kind: 'confirm'; candidate: string; reason: 'ambiguous' | 'negated' | 'uncertain'; letter?: boolean }
   | { kind: 'verdict'; verdict: ReadingVerdict };
 
 const textOf = (option: string) => optionText(option).toLowerCase().trim();
@@ -63,7 +64,6 @@ const POLITE_OFFER = /^(?:(?:sure|yes|of course|ok|okay)[,\s]+)?here you are[.!]
 const POLITE_EQUIV = ['Sure, here you are.', 'Here you are.', 'Yes, here you are.', 'Of course, here you are.'];
 const OPEN_PERSONAL = /\b(?:what(?:'s| is) your name|my name is\s+_{2,}|how old are you|i am\s+_{2,}\s+years old|where are you from|i am from\s+_{2,}|your favou?rite|my favou?rite\b[^_]*_{2,}|what\b[^?]{0,24}\bdo you like\??|who is your (?:best )?friend|my (?:best )?friend is\s+_{2,}|(?:^|[.?!:：]\s*)i (?:like|want|love)\s+_{2,})\b/i;
 const FACTUAL_SENSORY = /\b(?:taste|smell|see|hear|touch|feel)\s+with\b|\bwith\s+(?:my|your|our)\s+_{2,}|\bhow many\b|\bwhat day\b|\bwhat colou?r is (?:the|a|an)\b/i;
-const LETTER_HOMOPHONES = new Set(['pea', 'pee', 'bee', 'bea', 'see', 'sea', 'tea', 'tee', 'jay', 'kay', 'queue', 'cue', 'why', 'eye', 'oh', 'you', 'are']);
 const FILLER_WORDS = new Set([
   'um', 'uh', 'hmm', 'hm', 'er', 'ah', 'oh', 'wait', 'hello', 'hi', 'sorry',
   'ok', 'okay', 'please', 'thanks', 'next', 'next one', 'skip',
@@ -437,17 +437,17 @@ const extractWrongFillCandidate = (
     const usable = engTokens.filter((t) => !isFiller(t.toLowerCase()));
     if (usable.length === 1 && usable[0] && explicitFrame) {
       const c = usable[0].trim();
-      return { candidate: c, uncertain: spec.mode === 'missing-letters' && LETTER_HOMOPHONES.has(c.toLowerCase()) };
+      return { candidate: c, uncertain: spec.mode === 'missing-letters' && Boolean(letterNamed(c)) };
     }
     return null;
   }
   const low = norm(cleaned);
-  if (isFiller(low)) return null;
+  if (isFiller(low) && !(spec.mode === 'missing-letters' && letterNamed(low))) return null; // "oh" names O
   if (!/[a-zA-Z]/.test(cleaned)) return null;
   const words = cleaned.split(/\s+/);
   if (words.length > 6) return null;
   if (spec.mode === 'missing-letters') {
-    if (LETTER_HOMOPHONES.has(low)) return { candidate: cleaned, uncertain: true };
+    if (letterNamed(low)) return { candidate: cleaned, uncertain: true };
     if (words.length === 1 && /^[a-zA-Z]+$/.test(cleaned)) return { candidate: cleaned, uncertain: false };
     return { candidate: cleaned, uncertain: !explicitFrame };
   }
@@ -576,7 +576,7 @@ export const assessReadingAnswer = (q: KeyedReading, said: string): ReadingAnswe
   }
   if (q.answerSpec?.kind === 'english-fill') {
     const wrong = extractWrongFillCandidate(q.answerSpec, trimmed);
-    if (wrong?.uncertain) return { kind: 'confirm', candidate: wrong.candidate, reason: 'uncertain' };
+    if (wrong?.uncertain) return uncertainFill(q.answerSpec.pattern, wrong.candidate);
   }
   return { kind: 'none' };
 };

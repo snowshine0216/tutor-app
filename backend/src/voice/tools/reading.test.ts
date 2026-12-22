@@ -109,7 +109,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
 
     const savedBeforeConfirm = saved.length;
     const r15Uncertain = kit.directAnswer?.('bee', 3);
-    expect(r15Uncertain).toMatch(/Did you say|你是说/i);
+    expect(r15Uncertain).toBe('Do you mean the letter "B"?');
     expect(saved.length).toBe(savedBeforeConfirm);
 
     // Q17 Orange / oranges

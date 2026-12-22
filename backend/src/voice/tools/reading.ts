@@ -2,6 +2,7 @@
 // One pure answer checker, one question order, and one turn state machine govern speech, tools and navigation.
 import { mathVoice } from '../../brain/math-reading';
 import { AFFIRMATION as PURE_YES, DECLINE as PURE_NO, REREAD } from './reading-action';
+import { confirmNext, confirmPrompt, confirmReason, confirms, type ConfirmReason } from './letter-confirm';
 import { z } from 'zod';
 import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, judgeReading, norm, optionIndex, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
@@ -50,7 +51,6 @@ export type ReadingKitOptions = {
 };
 
 type TurnPhase = 'awaiting_answer' | 'awaiting_teaching' | 'awaiting_next' | 'awaiting_retry' | 'awaiting_confirm' | 'finished';
-type ConfirmReason = 'ambiguous' | 'negated' | 'uncertain';
 type TurnState = { phase: TurnPhase; hasMoreTeaching: boolean; pendingCandidate?: string; pendingReason?: ConfirmReason };
 type PromptRecord = { n: number; kind: 'next' | 'understand_done' | 'retry' };
 
@@ -152,17 +152,6 @@ const shortPraise = (lesson: KeyedLesson, verdict: ReadingVerdict): string => {
   return verdict.right
     ? `答对啦，“${verdict.correct}”是对的！`
     : `这题正确答案是“${verdict.correct}”。`;
-};
-
-const confirmPrompt = (subject: Subject, candidate: string, reason: ConfirmReason = 'uncertain'): string => {
-  if (reason === 'ambiguous') {
-    return subject === 'english'
-      ? 'You mentioned more than one answer—which single one do you choose?'
-      : '你说了不止一个答案，你最终选哪一个呢？';
-  }
-  return subject === 'english'
-    ? `Did you say "${candidate}"? Please tell me your answer clearly.`
-    : `你是说“${candidate}”吗？再告诉我一次你的答案好吗？`;
 };
 
 const GENERAL_MEANING = /什么意思|啥意思|意思呀|这题(?:是?什么|的)意思|what does (?:it|this|the question) mean/i;
@@ -273,12 +262,10 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     const assessment = assessReadingAnswer(q, a.answer);
     if (assessment.kind === 'retry') return { checked: false, n: q.n, next: assessment.prompt };
     if (assessment.kind === 'confirm') {
-      setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate, pendingReason: assessment.reason });
+      setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate, pendingReason: confirmReason(assessment) });
       return {
         checked: false, n: q.n, confirm: true,
-        next: assessment.reason === 'ambiguous'
-          ? '她说了不止一个答案，请她先选定一个再说，不要判对错也不要说答案。'
-          : `先确认她是不是想说“${assessment.candidate}”，不要判错也不要说答案。`,
+        next: confirmNext(lesson.subject, assessment.candidate, confirmReason(assessment)),
       };
     }
     if (assessment.kind !== 'verdict') return { checked: false, n: q.n, next: NOT_CHECKED };
@@ -401,8 +388,8 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     const assessment = assessReadingAnswer(q, text);
     if (assessment.kind === 'retry') return assessment.prompt;
     if (assessment.kind === 'confirm') {
-      setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate, pendingReason: assessment.reason });
-      return confirmPrompt(lesson.subject, assessment.candidate, assessment.reason);
+      setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate, pendingReason: confirmReason(assessment) });
+      return confirmPrompt(lesson.subject, assessment.candidate, confirmReason(assessment));
     }
     if (assessment.kind !== 'verdict') return undefined;
     opts.onAnswer?.(q.n, assessment.verdict.answer, assessment.verdict);
@@ -435,7 +422,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
 
     // 1. Confirmation turn ("Did you say 'bee'?"): resolve confirmation before any persistence.
     if (st.phase === 'awaiting_confirm' && st.pendingCandidate) {
-      if (PURE_YES.test(trimmed)) {
+      if (confirms(trimmed, st.pendingCandidate, st.pendingReason)) {
         if (st.pendingReason === 'ambiguous') {
           return { kind: 'reply', speak: confirmPrompt(lesson.subject, st.pendingCandidate, 'ambiguous') };
         }
