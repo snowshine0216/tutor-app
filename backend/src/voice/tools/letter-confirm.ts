@@ -1,5 +1,5 @@
 // The confirm step of a 拍照读题 turn: what the tutor asks and what a reply to that question does.
-import { assessReadingAnswer, judgeReading, spokenWords, type KeyedReading, type Subject } from '@tutor/shared';
+import { assessReadingAnswer, cleanReply, judgeReading, letterBlank, spokenWords, whichLetters, type KeyedReading, type ReadingAnswerAssessment, type Subject } from '@tutor/shared';
 import { asksForHelp, letterReply } from './letter-reply';
 import { AFFIRMATION, DECLINE } from './reading-action';
 
@@ -60,11 +60,12 @@ const letterStep = (q: KeyedReading, subject: Subject, said: string, pending: st
 
 // "yes?" or "嗯？" asks; it does not agree.
 const ASKING_YES = /^(?:yes|yeah|yea|yep|yup|ya|ok|okay|sure|嗯+|对|对吗|是|是吗|好|好吗)\s*[?？]+$/i;
-const askedBack = (q: KeyedReading, said: string) =>
-  q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'missing-letters' && ASKING_YES.test(said.trim());
+const askedBack = (q: KeyedReading, said: string) => Boolean(letterBlank(q)) && ASKING_YES.test(said.trim());
+
 
 /** Her reply to an open confirm question: grade, say something, move on, or treat it as any other turn. */
-export const confirmStep = (q: KeyedReading, subject: Subject, said: string, pending: Pending): ConfirmStep => {
+export const confirmStep = (q: KeyedReading, subject: Subject, heard: string, pending: Pending): ConfirmStep => {
+  const said = cleanReply(q, heard);
   const { pendingCandidate: candidate = '', pendingReason: reason } = pending;
   if (askedBack(q, said)) return ask(subject, candidate, reason ?? 'uncertain');
   if (reason === 'letter') return letterStep(q, subject, said, candidate);
@@ -72,30 +73,32 @@ export const confirmStep = (q: KeyedReading, subject: Subject, said: string, pen
   return DECLINE.test(said) ? reopen(subject) : { kind: 'pass' };
 };
 
-// A tool call may pass on help, a right answer or her bare new letter; nothing else it says is graded.
-const toolMayPass = (q: KeyedReading, said: string, reply: ReturnType<typeof letterReply>) => {
-  if (reply.kind === 'pass') return !['confirm', 'retry'].includes(assessReadingAnswer(q, said).kind);
-  return reply.kind === 'answer' && spokenWords(said) === reply.letter;
-};
-
 /** A check_answer "no" refuses whatever is being asked about in a missing-letter blank. */
-export const toolRefuses = (q: KeyedReading, said: string) =>
-  q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'missing-letters' && DECLINE.test(said);
+export const toolRefuses = (q: KeyedReading, said: string) => Boolean(letterBlank(q)) && DECLINE.test(cleanReply(q, said));
 
 const I_MEAN = /\bi meant?\b/gi;
 
 /** "I mean P" to an open question corrects herself; it is not a question about meaning. */
-export const toolCorrects = (q: KeyedReading, said: string) =>
-  q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'missing-letters' && said.search(I_MEAN) >= 0 && !asksForHelp(said);
+export const toolCorrects = (q: KeyedReading, said: string) => Boolean(letterBlank(q)) && said.search(I_MEAN) >= 0 && !asksForHelp(said);
+
+// What a tool call does with a reply that is not about the open letter: record it if right, ask if that is all it
+// does, and otherwise close the question, as speech does, so a later yes saves nothing.
+const passed = (q: KeyedReading, said: string): ReadingAnswerAssessment => {
+  const a = assessReadingAnswer(q, toolCorrects(q, said) ? said.replace(I_MEAN, ' ').trim() : said);
+  return a.kind === 'verdict' || a.kind === 'confirm' ? a : whichLetters(q.answerSpec);
+};
 
 /** check_answer while the letter question is open: a tool call is not her yes, so it asks again unless it may pass.
  *  A refusal closes the question; a new right answer is recorded; other new letters replace the ones asked about. */
-export const heldLetter = (q: KeyedReading, said: string, { pendingCandidate: candidate, pendingReason }: Pending) => {
+export const heldLetter = (q: KeyedReading, heard: string, { pendingCandidate: candidate, pendingReason }: Pending) => {
+  const said = cleanReply(q, heard);
   if (!candidate) return undefined;
   // A word was asked back: only her "I mean ..." needs help here, to be read as an answer.
   if (pendingReason !== 'letter') return toolCorrects(q, said) ? assessReadingAnswer(q, said.replace(I_MEAN, ' ').trim()) : undefined;
   const reply = letterReply(q, said, candidate);
-  if (toolMayPass(q, said, reply)) return undefined;
+  if (reply.kind === 'answer' && spokenWords(said) === reply.letter) return undefined; // her bare new letter
+  const other = reply.kind === 'pass' ? passed(q, said) : undefined;
+  if (other && other.kind !== 'confirm') return other;
   if (reply.kind === 'reopen') return { kind: 'retry' as const, prompt: reply.speak ?? REOPENED };
   const verdict = reply.kind === 'answer' ? judgeReading(q, reply.letter) : null;
   if (verdict?.right) return { kind: 'verdict' as const, verdict };

@@ -113,7 +113,7 @@ it.each([['oh oh?'], ['oh oh 吗']])('F03 unclear: "%s" names other letters than
 });
 
 it('F03 unclear: the blank\'s whole word is not framing, even when it is "right"', () => {
-  const s = session(6, 'e e');
+  const s = session(6, 'e e e');
   expect(s.say('I mean right 吗？')).toBe('Which letters are missing? Just tell me the letters.');
 });
 

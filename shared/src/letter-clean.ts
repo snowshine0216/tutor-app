@@ -1,0 +1,113 @@
+// F03: the one place a reply to a missing-letter blank is cleaned, and the one list of framing words. Pure.
+import type { KeyedReading, ReadingAnswerSpec } from './reading-check';
+
+export type MissingLetters = Extract<ReadingAnswerSpec, { kind: 'english-fill' }>;
+
+// "I ____ a girl" is printed with I and a around the blank: a sentence, not the letters of a word.
+const I_AND_A = /^[Ia](?:_+[Ia])+$/;
+const IN_SENTENCE = /[a-z]{2,}\s+[ia]\s+_+\s+[ia](?![a-z])|(?<![a-z])[ia]\s+_+\s+[ia]\s+[a-z]{2,}/i;
+
+/** The spec of a blank that really misses letters of a word; every letter rule starts here. */
+export const letterBlank = (q: KeyedReading): MissingLetters | undefined => {
+  const spec = q.answerSpec;
+  if (spec?.kind !== 'english-fill' || spec.mode !== 'missing-letters') return undefined;
+  return I_AND_A.test(spec.pattern ?? '') && IN_SENTENCE.test(q.sentence ?? '') ? undefined : spec;
+};
+
+const LETTER_NAMES = new Map([
+  ['pea', 'p'], ['pee', 'p'], ['bee', 'b'], ['bea', 'b'], ['see', 'c'], ['sea', 'c'], ['tea', 't'], ['tee', 't'],
+  ['jay', 'j'], ['kay', 'k'], ['queue', 'q'], ['cue', 'q'], ['why', 'y'], ['eye', 'i'], ['oh', 'o'], ['you', 'u'], ['are', 'r'], ['be', 'b'],
+  ['dee', 'd'], ['gee', 'g'], ['ell', 'l'], ['em', 'm'], ['en', 'n'], ['ar', 'r'], ['ess', 's'], ['ex', 'x'], ['eff', 'f'],
+  ['vee', 'v'], ['zee', 'z'], ['zed', 'z'], ['aitch', 'h'], ['double-u', 'w'], ['ay', 'a'],
+]);
+
+export const letterOf = (word: string) => (/^[a-z]$/.test(word) ? word : LETTER_NAMES.get(word));
+export const nameOf = (word: string) => LETTER_NAMES.get(word);
+
+// A pause is punctuation or Chinese; "the" after it does not close it.
+const AFTER_PAUSE = /(?<![a-z'])a(?=\s*(?:[,，.。;；:：!！?？、…\p{Script=Han}]\s*)+(?:the(?![a-z])[\s,，.。!！?？]*)*([a-z-]+))/giu;
+
+/** "a" with a pause before another letter is no article: it is written as A's name, so both letters count. */
+export const paused = (said: string) => said.replace(AFTER_PAUSE, (a: string, next: string) => (letterOf(next.toLowerCase()) ? 'ay' : a));
+
+const keysOf = (spec: MissingLetters | undefined) => spec?.accepted.map((a) => a.toLowerCase()) ?? [];
+
+const HESITATION = /(?<![a-z'-])(?:u+m+|u+h+|e+r+m*|h+m+|m{2,}|m+-?h+m*|a+h+|huh)(?![a-z'-])|呃+/gi;
+
+/** The reply without hesitations anywhere in it; a word the key accepts is never one. */
+export const dehesitated = (said: string, spec?: MissingLetters) => {
+  const rest = said.replace(HESITATION, (word) => (keysOf(spec).includes(word.toLowerCase()) ? word : ' '));
+  if (rest === said) return said;
+  return rest.replace(/\s+/g, ' ').replace(/ (?=[,，.。!！?？])/g, '')
+    .replace(/[,，、…]+(?=[,，、.。!！?？]|$)/g, '').replace(/^[\s,，、.。!！?？…]+/, '').trim();
+};
+
+/** As dehesitated, but a reply that was only hesitating stays as said; other blanks are left alone. */
+export const unhesitated = (said: string, spec: MissingLetters | undefined) => {
+  if (!spec) return said;
+  const rest = dehesitated(said, spec);
+  return /[a-z\p{Script=Han}]/iu.test(rest) ? rest : said;
+};
+
+/** How many letters the blank takes, from its accepted answers; 1 outside missing-letter blanks. */
+export const blankSize = (spec: ReadingAnswerSpec | undefined) => (spec?.kind === 'english-fill' && spec.mode === 'missing-letters'
+  ? Math.min(...spec.accepted.map((a) => a.replace(/[^a-z]/gi, '').length)) : 1);
+
+// How many letters the blank takes comes from the pattern and the accepted forms, not from the underscores.
+export const fillsGap = (spec: ReadingAnswerSpec | undefined) => {
+  if (spec?.kind !== 'english-fill' || spec.mode !== 'missing-letters' || !spec.pattern) return undefined;
+  const shape = new RegExp(`^${spec.pattern.toLowerCase().replace(/_+/g, '[a-z]+')}$`);
+  const printed = spec.pattern.replace(/_/g, '').length;
+  const gaps = spec.accepted.map((form) => form.toLowerCase().replace(/[^a-z]/g, ''))
+    .map((form) => (shape.test(form) ? form.length - printed : form.length));
+  return (word: string) => shape.test(word) && gaps.includes(word.length - printed);
+};
+
+/** The heard word that fits the printed blank, so it stays a word. */
+export const fittingWord = (words: readonly string[], spec: ReadingAnswerSpec | undefined) => {
+  const fills = fillsGap(spec);
+  return fills && words.find((w) => w.length > 1 && fills(w));
+};
+
+// The checker's framing words; the letter lists add to them, so nothing is stripped by one reader and not the other.
+const ZH_LEAD = ['喵老师', '老师', '嗯+', '哦+', '啊+', '那个', '我觉得', '我觉着', '我想', '应该', '可能', '答案', '这里', '这个空',
+  '这个单词', '这个', '这题', '可以', '我选', '我填', '我写', '选', '填', '写', '缺', '少了', '是', '字母', '单词'];
+const ZH_TAIL = ['对吗', '对不对', '对吧', '行吗', '可以吗', '好吗', '吗', '吧', '呀', '呢', '啊', '哦', '了', '[？?。！!]'];
+const EN_LEAD = ["i think it'?s", 'i think', 'is it', 'is the answer', 'my answer is', 'the answer is', 'it is', "it'?s",
+  'should it be', 'the letter', 'letter'];
+const EN_TAIL = ['right', 'correct', 'is that right', 'is it right', 'please'];
+
+export const CHECKER_FRAMES = [
+  new RegExp(`^(?:(?:${ZH_LEAD.join('|')})[，,、\\s]*)+`, 'g'),
+  new RegExp(`(?:[，,、\\s]*(?:${ZH_TAIL.join('|')}))+$`, 'g'),
+  new RegExp(`^(?:(?:${EN_LEAD.join('|')})\\s+)+`, 'i'),
+  new RegExp(`(?:[,\\s]+(?:${EN_TAIL.join('|')})\\??)+$`, 'i'),
+] as const;
+
+const longestFirst = (words: readonly string[]) => [...words].sort((a, b) => b.length - a.length).join('|');
+
+const LEAD_EN = longestFirst([...EN_LEAD, 'i mean', 'i meant', 'i said', 'i do', 'i did', 'it was', 'that is right', "that's right",
+  'that is', "that's", 'the letters are', 'the letters', 'letters', 'the letter is', 'a letter', 'correct', 'right', 'please',
+  'thank you', 'thanks']);
+const TAIL_EN = longestFirst([...EN_TAIL, 'thank you', 'thanks', 'yes', 'yeah']);
+const LEAD = new RegExp(`^(?:(?:${LEAD_EN})(?![a-z])|${longestFirst([...ZH_LEAD, '我说的是', '我是说'])})[\\s,，、]*`, 'i');
+const TAIL = new RegExp(`[\\s,，、]*(?:(?<![a-z])(?:${TAIL_EN})|${longestFirst([...ZH_TAIL, '对'])})\\.*$`, 'i');
+export const FRAMES = [LEAD, TAIL, /^oh (?=.)/] as const;
+
+// Words to us or about her answer, never the answer itself.
+const NOT_ANSWER = /^(?:yes|yeah|yea|yep|yup|ya|ok|okay|sure|no|nope|not|right|correct|please|thanks|next|letters?)$/i;
+
+/** An article comes off only before the one word left, and only when that word could be her answer; "a" with
+ *  nothing after it is the letter A. */
+const unarticled = (text: string, spec: MissingLetters | undefined) =>
+  text.replace(/^(?:a|the)\s+([a-z-]+)$/i, (all, word: string) =>
+    (!NOT_ANSWER.test(word) || keysOf(spec).includes(word.toLowerCase()) ? word : all));
+
+const strip = (text: string, patterns: ReadonlyArray<RegExp | ((t: string) => string)>): string => {
+  const next = patterns.reduce((t, p) => (typeof p === 'function' ? p(t) : t.replace(p, '')), text);
+  return next === text ? text : strip(next, patterns);
+};
+
+/** The reply without framing around her answer. Where several letters are missing, "a a" is two, so no article goes. */
+export const unframed = (text: string, spec: MissingLetters | undefined, extra: readonly RegExp[] = []) =>
+  strip(text, [...extra, LEAD, TAIL, ...(blankSize(spec) > 1 ? [] : [(t: string) => unarticled(t, spec)])]);

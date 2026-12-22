@@ -21,11 +21,18 @@ Known gaps, not covered by T110:
   which-single-one question.
 - With a question open, "B?" or "bee?" asks the same letter again, and a following yes saves it.
 - First turn, blank whose word is "right": "hi r i g h t。" stores "hi" as a mistake, as main does.
-- "a p l e" is read without its "a": asked as "P, L, E", and a yes saves "ple".
+- With a question open, check_answer("next" or "继续") leaves the letter question open, so a following yes saves it.
+  Spoken "next" moves on.
+- Two processes taking over the same dead delivery lock at once could both win (race-fix remark); this only repeats a
+  brief.
+- A whole word of the wrong length is graded as said ("ab", "abc", and main's words above); the word rule is a
+  separate later task.
+- "oh right" or "B right" with that letter asked about counts as agreeing, and records it.
 - If the model itself says "try again" while the question is open, the open question is replaced (read from code, not tested).
-- While the question is open, a plain single letter ("a", "um, I", "no a") is graded as her new letter.
-- In a blank for several letters, ordinary words that are all letter names ("you are", "I see") are asked about as
-  letters ("U, R"), and a yes saves them. One written token ("ab") is graded at once.
+- While the question is open, a plain single letter ("a", "A um", "um, I", "no a") is graded as her new letter.
+- In a blank for several letters, as many ordinary words as the blank takes that are all letter names ("you are",
+  "I see", "you are right") are asked about as letters ("U, R"), and a yes saves them.
 - "oh" or "why" said while thinking asks about that letter; nothing is saved without a yes.
-- "go next" moves on, but "下一题吧" only asks again; "exactly" and "you are right" drop the letter and ask which one instead of confirming.
+- "go next" moves on, but "下一题吧" only asks again; "exactly" and "you are right" drop the letter and ask which one
+  instead of confirming.
 - No J11 browser step and no real speech recognition run; the proof is unit tests plus the real relay route with a database.

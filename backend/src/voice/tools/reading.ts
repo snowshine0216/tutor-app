@@ -4,7 +4,7 @@ import { mathVoice } from '../../brain/math-reading';
 import { AFFIRMATION as PURE_YES, DECLINE as PURE_NO, REREAD } from './reading-action';
 import { confirmNext, confirmPrompt, confirmReason, confirmStep, heldLetter, toolCorrects, toolRefuses, type ConfirmReason } from './letter-confirm';
 import { z } from 'zod';
-import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, judgeReading, norm, optionIndex, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
+import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, judgeReading, norm, optionIndex, rightReading, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
 import { questionAt, verdictRule, type KeyedLesson, type KeyedQuestion } from '../../brain/reading';
 import { needsHelp } from '../../brain/reading-intent';
@@ -490,7 +490,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     // Last-question answer + 下一题 (e.g. "Orange 下一题" or "apple 下一题" on the final item): grade prefix once.
     if (TRAILING_NEXT.test(trimmed)) {
       const prefix = trimmed.replace(TRAILING_NEXT, '').trim();
-      if (prefix) {
+      if (prefix && !rightReading(q, trimmed)) { // the whole reply being right wins
         const directLast = directAnswerFor(prefix, q.n);
         if (directLast) return { kind: 'reply', speak: directLast };
       }

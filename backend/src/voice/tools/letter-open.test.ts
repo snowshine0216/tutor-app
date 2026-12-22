@@ -36,8 +36,14 @@ const B: Saved = [[2, 'b', false]];
 const UNLISTED = ['thank you', 'um', '没错', '下一题吧', '太难了', '这个好难', '我选好了', '老师', '等等我想想'];
 // Naming another letter or word drops it, so a later "yes" has nothing to save.
 const NAMING = ['go', 'you are right', 'you are', 'wrong', 'again', 'exactly', 'pass', 'help', 'good', 'banana',
-  'I see a dog', 'a or u', 'good next', 'wrong, next', 'bee next', 'sit', 'the big one', 'oh no', 'oh, um'];
+  'I see a dog', 'a or u', 'good next', 'wrong, next', 'bee next', 'sit', 'the big one', 'oh no'];
 const WHICH = 'Which letter is missing? Just tell me the letter.';
+
+it('F03 open question: "oh, um" is the letter O, asked in place of the open one', () => {
+  const s = session(2, 'bee');
+  expect(s.say('oh, um')).toBe(ask('O'));
+  expect(s.saved).toEqual([]);
+});
 
 it.each(UNLISTED)('F03 open question: %s saves nothing and asks the same letter again', (reply) => {
   const s = session(2, 'bee');
@@ -112,7 +118,7 @@ it('F03 check_answer(soup next) during the open question never stores the phrase
   const s = session(2, 'bee');
   await s.check('pig next');
   s.say('yes');
-  expect(s.saved).toEqual(B);
+  expect(s.saved).toEqual([[2, 'pig', true]]);
 });
 
 it.each(['go next', 'Go next.'])('F03 open question: %s moves on and saves nothing', (reply) => {

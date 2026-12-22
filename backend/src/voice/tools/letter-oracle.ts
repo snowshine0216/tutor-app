@@ -1,0 +1,46 @@
+// F03 invariants: may this saved answer be her mistake? Judged from the pieces she said, never from the app's reading.
+import { BLANKS, type Talk, type Token } from './letter-random';
+
+type Heard = { atOnce: string[]; byYes: string[]; asked: string };
+
+const isA = (t: Token) => Boolean(t.loose) && t.text.toLowerCase() === 'a';
+const lettersIn = (tokens: readonly Token[]) => tokens.filter((t) => t.kind === 'letter' || (t.kind === 'article' && t.letter));
+
+// The ways her letters can be heard: an "a" may be an article, and a first "oh" may be hesitation.
+const readings = (tokens: readonly Token[]) => {
+  const said = lettersIn(tokens);
+  const leading = said[0] && isA(said[0]) ? said.slice(1) : said;
+  return [said, leading, said.filter((t) => !isA(t))].map((all) => all.map((t) => t.letter!))
+    .flatMap((all) => (all.length > 1 && all[0] === 'o' ? [all, all.slice(1)] : [all]));
+};
+
+/** She named exactly these letters. Where one is missing, saying it twice still names it. */
+const named = (tokens: readonly Token[], letters: string, size: number) => readings(tokens).some((said) =>
+  (size > 1 ? said.join('') === letters : said.length > 0 && said.every((l) => l === letters)));
+
+// Refused: "not" or "不是" right before those letters with no pause ("no B" and "不对 B" correct to B), or any refusal while they are the ones asked about.
+const refused = (tokens: readonly Token[], letters: string, pending: string) => {
+  const direct = tokens.some((t, i) => /^(?:not|不是)$/.test(t.text) && t.loose && tokens[i + 1]?.letter === letters[0]);
+  return direct || (letters === pending && tokens.some((t) => t.kind === 'refusal'));
+};
+
+// "right" is also how she says yes.
+const namedNothing = (tokens: readonly Token[]) => !tokens.some((t) => t.kind === 'letter' || (t.kind === 'word' && t.text !== 'right'));
+
+// A wrong whole word she said is graded as a word; that rule is a later task.
+const saidWord = (tokens: readonly Token[], answer: string) => {
+  const word = answer.replace(/[^a-z]+$/, '');
+  return word.length > 1 && tokens.some((t) => t.text.toLowerCase() === word);
+};
+
+/** The saved letter mistakes she did not make. `pending` is what the opener left asked. */
+export const violations = ({ blank, opener, reply }: Talk, pending: string, heard: Heard) => {
+  const size = BLANKS[blank]!.key.length;
+  const wrong = (answer: string) => !saidWord([...opener, ...reply], answer);
+  const may = (x: string) => x.length === size && named(reply, x, size) && !refused(reply, x, pending);
+  const agreed = (x: string) => x.length === size && x === heard.asked && !refused(reply, x, pending)
+    && (namedNothing(reply) || named(reply, x, size));
+  // Her reply was itself the yes to the letters already asked about.
+  const yes = (x: string) => x === pending && reply.some((t) => t.kind === 'yes' || t.text === 'right') && namedNothing(reply) && !refused(reply, x, pending);
+  return [...heard.atOnce.filter((x) => wrong(x) && !may(x) && !yes(x)), ...heard.byYes.filter((x) => wrong(x) && !agreed(x))];
+};
