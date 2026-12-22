@@ -52,14 +52,30 @@ const chainNames = (e: N): string[] => {
 };
 const isContainer = (fn: N, parent: N | undefined) => isTestCallback(fn, parent) && chainNames((parent as N).callee).some((n) => n === 'describe' || n === 'suite');
 
-const testLines = (node: N, parent: N): number[] => {
-  if (FUNCTIONS.has(node.type) && isTestCallback(node, parent) && !isContainer(node, parent)) {
-    const names = chainNames(parent.callee);
-    if (['it', 'test'].includes(names[0]) && !names.some(name => /^(before|after)(All|Each)$/.test(name))) {
-      return Array.from({ length: spanLines(node) }, (_, i) => node.loc.start.line + i);
-    }
+// Ignore the registration wrapper only where it shares a line with its callback.
+// An independent statement or expression beside the registration still belongs to the suite.
+const testRanges = (node: N, text: string, parent?: N): N[] => {
+  if (node.type === 'CallExpression' && isTestRoot(node.callee)) {
+    const names = chainNames(node.callee);
+    const test = ['it', 'test'].includes(names[0]) && !names.some(n => /^(before|after)(All|Each)$/.test(n));
+    const callback = node.arguments.find((a: N) => FUNCTIONS.has(a.type) && isTestCallback(a, node) && !isContainer(a, node));
+    if (test && callback) return [callbackRange(callback, text, parent)];
   }
-  return childrenOf(node).flatMap(child => testLines(child, node));
+  return childrenOf(node).flatMap(child => testRanges(child, text, node));
+};
+
+const callbackRange = (fn: N, text: string, statement?: N): N => {
+  if (statement?.type !== 'ExpressionStatement') return fn;
+  const start = Math.max(statement.start, text.lastIndexOf('\n', fn.start) + 1);
+  const end = statement.loc.end.line === fn.loc.end.line ? statement.end : fn.end;
+  return { ...fn, start, end };
+};
+
+const suiteSize = (fn: N, text: string) => {
+  const source = text.slice(fn.start, fn.end);
+  const masked = testRanges(fn.body, text).reverse().reduce((s, n) =>
+    s.slice(0, n.start - fn.start) + Array(spanLines(n)).fill('\0').join('\n') + s.slice(n.end - fn.start), source);
+  return masked.split('\n').filter(line => !line.includes('\0') || line.replaceAll('\0', '').trim()).length;
 };
 
 const keyName = (key: N, text: string): string => (key.type === 'Identifier' ? key.name : text.slice(key.start, key.end));
@@ -82,7 +98,7 @@ const nameOf = (fn: N, parent: N | undefined, text: string): string => {
 const join = (scope: string, name: string) => clean(scope ? `${scope} > ${name}` : name);
 const merge = (walks: Walk[], depth: number): Walk => ({ measures: walks.flatMap((w) => w.measures), depth: Math.max(depth, ...walks.map((w) => w.depth)) });
 const measure = (env: Env, kind: Kind, symbol: string, value: number, line: number): Measure[] =>
-  value >= LIMIT[kind] ? [{ path: env.path, symbol, kind, value, line }] : [];
+  [{ path: env.path, symbol, kind, value, line }];
 
 const visitChildren = (node: N, env: Env, depth: number): Walk => merge(childrenOf(node).map((c) => visit(c, node, env, depth)), depth);
 
@@ -91,9 +107,9 @@ const visitFn = (fn: N, parent: N | undefined, env: Env, depth: number): Walk =>
   const testUnit = env.exemptable && isTestCallback(fn, parent);
   const container = env.exemptable && isContainer(fn, parent);
   const line = fn.loc.start.line;
-  const size = container ? spanLines(fn) - new Set(testLines(fn.body, fn)).size : spanLines(fn.body);
+  const size = container ? suiteSize(fn, env.text) : spanLines(fn.body);
   const lines = measure(env, 'function-lines', symbol, size, line);
-  const own = container ? lines.filter(m => m.value > 20).map(m => ({ ...m, ownLines: true as const })) : lines;
+  const own = container ? lines.map(m => ({ ...m, ownLines: true as const })) : lines;
   const inner = { ...env, scope: symbol };
   if (isCallback(fn, parent) && !testUnit) {
     const body = visitChildren(fn, inner, depth + 1);
@@ -103,8 +119,12 @@ const visitFn = (fn: N, parent: N | undefined, env: Env, depth: number): Walk =>
   return { measures: [...own, ...measure(env, 'nesting', symbol, unit.depth, line), ...unit.measures], depth };
 };
 
-const visit = (node: N, parent: N | undefined, env: Env, depth: number): Walk =>
-  FUNCTIONS.has(node.type) ? visitFn(node, parent, env, depth) : visitChildren(node, env, depth + (isBlockStatement(node, parent) ? 1 : 0));
+const visit = (node: N, parent: N | undefined, env: Env, depth: number): Walk => {
+  if (FUNCTIONS.has(node.type)) return visitFn(node, parent, env, depth);
+  const owner = ['ClassDeclaration', 'ClassExpression', 'ObjectExpression'].includes(node.type);
+  const scope = owner ? join(env.scope, nameOf(node, parent, env.text)) : env.scope;
+  return visitChildren(node, { ...env, scope }, depth + (isBlockStatement(node, parent) ? 1 : 0));
+};
 
 const withOrdinals = (all: Measure[]): Measure[] => {
   const seen = new Map<string, number>();
@@ -123,5 +143,6 @@ export const measureFile = (path: string, text: string): Measure[] => {
   const env: Env = { text, path, exemptable: isSpecFile(path), scope: '' };
   const top = visitChildren(parseFile(path, text), env, 0);
   const lines = text.replace(/\n$/, '').split('\n').length;
-  return withOrdinals([...measure(env, 'module-lines', '(module)', lines, 1), ...measure(env, 'nesting', '(module)', top.depth, 1), ...top.measures]);
+  return withOrdinals([...measure(env, 'module-lines', '(module)', lines, 1), ...measure(env, 'nesting', '(module)', top.depth, 1), ...top.measures])
+    .filter(m => m.ownLines ? m.value > 20 : m.value >= LIMIT[m.kind]);
 };

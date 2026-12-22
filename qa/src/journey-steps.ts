@@ -113,8 +113,8 @@ const closure = (frontier: Unit[], seen: ReadonlyMap<string, Unit>, graph: Graph
 };
 
 const isTestCall = (c: N) => c.callee.type === 'Identifier' && c.callee.name === 'test';
-const testUnits = (mod: Mod): Unit[] =>
-  mod.ast.flatMap(callsIn).filter(isTestCall).flatMap((c) => c.arguments.filter((a: N) => FN.has(a.type)).map((node: N) => ({ module: mod.path, key: `${mod.path}#test@${node.start}`, node })));
+const testUnits = (mod: Mod): (Unit & { title: string })[] =>
+  mod.ast.flatMap(callsIn).filter(isTestCall).flatMap((c) => c.arguments.filter((a: N) => FN.has(a.type)).map((node: N) => ({ title: c.arguments[0].value, module: mod.path, key: `${mod.path}#test@${node.start}`, node })));
 
 const stepCall = (c: N, unit: Unit): Found[] => {
   const kind = stepKind(c);
@@ -126,14 +126,29 @@ const stepCall = (c: N, unit: Unit): Found[] => {
 };
 
 /** The step labels the spec declares: the spec's own first, then its direct imports in import order, then deeper helper modules. */
-export const declaredSteps = (spec: string, read: Reader): string[] => {
-  const graph = loadGraph([spec], read, new Map());
-  const root = graph.get(spec);
-  if (!root) throw new Error(`Cannot read ${spec}`);
-  const units = [...closure(testUnits(root), new Map(), graph).values()];
+const labels = (root: Mod, graph: Graph, tests: Unit[]) => {
+  const spec = root.path;
+  const units = [...closure(tests, new Map(), graph).values()];
   const found = units.flatMap((u) => callsOf(u, graph).flatMap((c) => stepCall(c, u)));
   const direct = [...root.imports.values()].map((b) => b.module);
   const rank = (m: string) => (m === spec ? -1 : direct.includes(m) ? direct.indexOf(m) : direct.length);
   const ordered = [...found].sort((a, b) => rank(a.module) - rank(b.module) || a.module.localeCompare(b.module) || a.start - b.start);
   return ordered.flatMap((f) => f.labels);
+};
+
+const declarationsFor = (spec: string, read: Reader) => {
+  const graph = loadGraph([spec], read, new Map());
+  const root = graph.get(spec);
+  if (!root) throw new Error(`Cannot read ${spec}`);
+  return { graph, root, tests: testUnits(root) };
+};
+
+export const declaredSteps = (spec: string, read: Reader) => {
+  const { graph, root, tests } = declarationsFor(spec, read);
+  return labels(root, graph, tests);
+};
+
+export const caseSteps = (spec: string, read: Reader): Record<string, string[]> => {
+  const { graph, root, tests } = declarationsFor(spec, read);
+  return Object.fromEntries(tests.map(test => [test.title, labels(root, graph, [test])]));
 };

@@ -62,7 +62,7 @@ backend/src/routes/voice.ts :: voiceRoutes > app.post#cb :: function-lines :: 22
 backend/src/server.ts :: buildServer :: function-lines :: 23
 backend/src/video/service.ts :: videoService :: function-lines :: 30
 backend/src/voice/fake-provider.ts :: fakeVoice :: function-lines :: 34
-backend/src/voice/fake-provider.ts :: fakeVoice > open :: function-lines :: 26
+backend/src/voice/fake-provider.ts :: fakeVoice > provider > open :: function-lines :: 26
 backend/src/voice/incident-path.test.ts :: it("never reports corrupt or conflicting fixture contents as a duplicate")#cb :: function-lines :: 20
 backend/src/voice/incident-path.test.ts :: it("redacts raw voice incident input from CLI stderr and emits safe reason codes on failure")#cb :: function-lines :: 48
 backend/src/voice/incident-path.test.ts :: it("replays a real cancelled relay timeout from disk and disables capture without disrupting recovery")#cb :: function-lines :: 28
@@ -88,9 +88,9 @@ backend/src/voice/relay.test.ts :: it("auto-advances to the next question on Yes
 backend/src/voice/relay.ts :: (module) :: module-lines :: 410
 backend/src/voice/relay.ts :: startRelay :: function-lines :: 307
 backend/src/voice/relay.ts :: startRelay > listeners :: function-lines :: 70
-backend/src/voice/relay.ts :: startRelay > listeners > userText :: function-lines :: 24
+backend/src/voice/relay.ts :: startRelay > listeners > (anonymous) > userText :: function-lines :: 24
 backend/src/voice/relay.ts :: startRelay > newPhoto :: function-lines :: 30
-backend/src/voice/relay.ts :: startRelay > onText :: function-lines :: 30
+backend/src/voice/relay.ts :: startRelay > (anonymous) > onText :: function-lines :: 30
 backend/src/voice/relay.ts :: startRelay > onToolCalls :: function-lines :: 21
 backend/src/voice/relay.ts :: startRelay > onToolCalls :: nesting :: 5
 backend/src/voice/relay.ts :: startRelay > respond :: function-lines :: 31
@@ -100,8 +100,8 @@ backend/src/voice/seeduplex/fake-server.ts :: startFakeSeeduplex :: function-lin
 backend/src/voice/seeduplex/provider.test.ts :: (module) :: module-lines :: 216
 backend/src/voice/seeduplex/provider.test.ts :: describe("seeduplexProvider")#cb > it("closing right after a reply keeps the audio stream alive until the late response.done, so the last turn is billed")#cb :: function-lines :: 22
 backend/src/voice/seeduplex/provider.ts :: seeduplexProvider :: function-lines :: 108
-backend/src/voice/seeduplex/provider.ts :: seeduplexProvider > open :: function-lines :: 104
-backend/src/voice/seeduplex/provider.ts :: seeduplexProvider > open > Promise#cb :: function-lines :: 104
+backend/src/voice/seeduplex/provider.ts :: seeduplexProvider > (anonymous) > open :: function-lines :: 104
+backend/src/voice/seeduplex/provider.ts :: seeduplexProvider > (anonymous) > open > Promise#cb :: function-lines :: 104
 backend/src/voice/speak.ts :: speakText :: function-lines :: 21
 backend/src/voice/tools/reading-actions.test.ts :: describe("F3/F4 prompt-owned reading actions")#cb > it("bounds praise, help and reread sequences by the latest pending action")#cb :: nesting :: 4
 backend/src/voice/tools/reading.test.ts :: (module) :: module-lines :: 404
@@ -117,7 +117,7 @@ backend/src/voice/tools/reading.ts :: meaningGuide :: function-lines :: 21
 backend/src/voice/tools/reading.ts :: readingKit :: function-lines :: 384
 backend/src/voice/tools/reading.ts :: readingKit > advanceFor :: function-lines :: 48
 backend/src/voice/tools/reading.ts :: readingKit > checkAnswer :: function-lines :: 55
-backend/src/voice/tools/reading.ts :: readingKit > noteBotTurn :: function-lines :: 22
+backend/src/voice/tools/reading.ts :: readingKit > (anonymous) > noteBotTurn :: function-lines :: 22
 backend/src/voice/tools/reading.ts :: readingKit > recordVerdictPhase :: function-lines :: 20
 backend/src/voice/tools/reading.ts :: readingKit > resolveTurn :: function-lines :: 121
 backend/src/voice/tools/reading.ts :: readingKit > runOne :: function-lines :: 41
@@ -126,7 +126,7 @@ backend/src/voice/tools/runner.ts :: (module) :: module-lines :: 201
 backend/src/voice/tools/runner.ts :: makeTools :: function-lines :: 141
 qa/e2e/fake-brain.ts :: customWorksheetReply :: function-lines :: 31
 qa/e2e/fake-voice-script.ts :: scriptedVoice :: function-lines :: 58
-qa/e2e/fake-voice-script.ts :: scriptedVoice > open :: function-lines :: 55
+qa/e2e/fake-voice-script.ts :: scriptedVoice > (anonymous) > open :: function-lines :: 55
 qa/e2e/journeys/j1-check.spec.ts :: test("J1 B12 confirmation gates homework writes and the dashboard retains the calculator result")#cb :: function-lines :: 32
 qa/e2e/journeys/j1-check.spec.ts :: test("J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation")#cb :: function-lines :: 52
 qa/e2e/journeys/j10-lab-two-step.spec.ts :: test("J10 lab word problems: each step has its own row, standard answer and mark")#cb :: function-lines :: 62
@@ -153,10 +153,10 @@ qa/e2e/journeys/j14-management.spec.ts :: test("J14 parent edits answers and rem
 qa/e2e/journeys/j15-help-records.spec.ts :: test("J15 B12 a first practice miss survives immediate exit and a correction without duplicate writes")#cb :: function-lines :: 36
 qa/e2e/journeys/j15-help-records.spec.ts :: test("J15 help questions leave answer history and first-try accuracy unchanged")#cb :: function-lines :: 38
 qa/e2e/journeys/j16-notebook.spec.ts :: test("J16 English custom-prompt worksheet has zero Chinese, no question subtitles, and diverse open-ended + choice questions")#cb :: function-lines :: 73
-qa/e2e/journeys/j16-notebook.spec.ts :: test("J16 English custom-prompt worksheet has zero Chinese, no question subtitles, and diverse open-ended + choice questions")#cb > step#cb :: function-lines :: 41
+qa/e2e/journeys/j16-notebook.spec.ts :: test("J16 English custom-prompt worksheet has zero Chinese, no question subtitles, and diverse open-ended + choice questions")#cb > step#cb #2 :: function-lines :: 41
 qa/e2e/journeys/j16-notebook.spec.ts :: test("J16 backfill, link and combine topics across pages into a worksheet")#cb :: function-lines :: 114
-qa/e2e/journeys/j16-notebook.spec.ts :: test("J16 backfill, link and combine topics across pages into a worksheet")#cb > step#cb #2 :: function-lines :: 33
-qa/e2e/journeys/j16-notebook.spec.ts :: test("J16 backfill, link and combine topics across pages into a worksheet")#cb > step#cb :: function-lines :: 22
+qa/e2e/journeys/j16-notebook.spec.ts :: test("J16 backfill, link and combine topics across pages into a worksheet")#cb > step#cb #5 :: function-lines :: 33
+qa/e2e/journeys/j16-notebook.spec.ts :: test("J16 backfill, link and combine topics across pages into a worksheet")#cb > step#cb #2 :: function-lines :: 22
 qa/e2e/journeys/j17-video.spec.ts :: test("J17 video demos: off by default, on in 设置, offered under explanations and hints, generated only on a tap")#cb :: function-lines :: 53
 qa/e2e/journeys/j18-talk-stall.spec.ts :: test("J18 talk stall: a chat that goes silent after her line says so, reconnects about the same photo, and counts it once")#cb :: function-lines :: 48
 qa/e2e/journeys/j2-correct.spec.ts :: test("J2 child corrects a misread answer: the mark changes and the old explanation is dropped")#cb :: function-lines :: 40
@@ -311,7 +311,7 @@ web/src/settings/CacheSection.tsx :: CacheSection :: function-lines :: 29
 web/src/talk/ToolPanels.tsx :: SheetView :: function-lines :: 20
 web/src/talk/useVoiceChat.ts :: (module) :: module-lines :: 209
 web/src/talk/useVoiceChat.ts :: useVoiceChat :: function-lines :: 170
-web/src/talk/useVoiceChat.ts :: useVoiceChat > useCallback#cb :: function-lines :: 20
+web/src/talk/useVoiceChat.ts :: useVoiceChat > useCallback#cb #2 :: function-lines :: 20
 web/src/tutor.tsx :: TutorProvider :: function-lines :: 44
 web/src/voice/reader.test.ts :: describe("makeReader cancellation, abort signal and completion outcome")#cb > it("aborts in-flight fetchAudio on replacement/stop and reports completed vs cancelled vs error outcomes distinctly")#cb :: function-lines :: 30
 web/src/voice/reader.ts :: makeReader :: function-lines :: 62

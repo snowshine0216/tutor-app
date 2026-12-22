@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { caseGaps, evalGaps } from './proof-coverage';
 
-const expected = [{ id: 'J11', cases: ['J11 first', 'J11 second'], steps: ['1 open'] }];
+const expected = [{ id: 'J11', cases: ['J11 first', 'J11 second'], caseSteps: { 'J11 first': ['1 open'], 'J11 second': [] }, steps: ['1 open'] }];
 const first = { title: 'J11 first', status: 'passed', durationMs: 1, steps: [{ name: '1 open', path: 'x.png' }] };
 const second = { ...first, title: 'J11 second', steps: [] };
 it('rejects missing sibling cases, duplicate results, unmapped cases and missing artifacts', () => {
@@ -63,4 +63,21 @@ it('checks exact model, effort and repetition against recorded grading and works
   expect(sheet({})).toEqual([]);
   expect(sheet({ error: 'no such case' })).not.toEqual([]);
   expect(sheet({ effort: 'different' })).not.toEqual([]);
+});
+
+it('reports the failing case separately from map and artifact gaps', () => {
+  const gaps = (recipe: typeof expected[number]) => caseGaps([recipe], [first, second], () => false);
+  expect(gaps(expected[0])).toEqual(['missing screenshot x.png']);
+  expect(gaps({ ...expected[0], steps: [] })).toContain('J11 step mismatch');
+  expect(gaps({ ...expected[0], caseSteps: { 'J11 first': [], 'J11 second': [] } })).toContain('J11 first step mismatch');
+  expect(caseGaps([], [first], () => true)).toEqual(['Playwright cases differ from the feature map']);
+  expect(caseGaps([{ ...expected[0], cases: [], steps: [] }], [], () => true)).toEqual(['J11 step mismatch']);
+});
+
+it('isolates screenshot expectations across recipes and fails closed without declarations', () => {
+  const other = { ...first, title: 'J2 third' };
+  const recipe = { id: 'J2', cases: [other.title], steps: ['1 open'], caseSteps: { [other.title]: ['1 open'] } };
+  expect(caseGaps([...expected, recipe], [first, second, other], () => true)).toEqual([]);
+  const old = JSON.parse(JSON.stringify(expected, (key, value) => key === 'caseSteps' ? undefined : value));
+  expect(caseGaps(old, [first, second], () => true)).toContain('J11 first step mismatch');
 });

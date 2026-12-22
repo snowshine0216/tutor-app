@@ -11,13 +11,13 @@ describe('C10 symbols: a violation is named after the code that holds it, so the
   it('names functions by declaration, variable, object property, class property and key text', () => {
     expect(sym('web/src/a.ts', ...longBody('function decl() {', '}'))).toEqual(['decl']);
     expect(sym('web/src/a.ts', ...longBody('const v = function () {', '};'))).toEqual(['v']);
-    expect(sym('web/src/a.ts', ...longBody('const o = { prop: () => {', '} };'))).toEqual(['prop']);
-    expect(sym('web/src/a.ts', ...longBody("const o = { 'a-b': () => {", '} };'))).toEqual(["'a-b'"]);
-    expect(sym('web/src/a.ts', 'class K {', ...longBody('  field = () => {', '  };'), '}')).toEqual(['field']);
-    expect(sym('web/src/a.ts', 'class K {', ...longBody('  #hidden() {', '  }'), '}')).toEqual(['#hidden']);
-    expect(sym('web/src/a.ts', 'const o = {', ...longBody('  method() {', '  }'), '};')).toEqual(['method']);
+    expect(sym('web/src/a.ts', ...longBody('const o = { prop: () => {', '} };'))).toEqual(['o > prop']);
+    expect(sym('web/src/a.ts', ...longBody("const o = { 'a-b': () => {", '} };'))).toEqual(["o > 'a-b'"]);
+    expect(sym('web/src/a.ts', 'class K {', ...longBody('  field = () => {', '  };'), '}')).toEqual(['K > field']);
+    expect(sym('web/src/a.ts', 'class K {', ...longBody('  #hidden() {', '  }'), '}')).toEqual(['K > #hidden']);
+    expect(sym('web/src/a.ts', 'const o = {', ...longBody('  method() {', '  }'), '};')).toEqual(['o > method']);
     expect(sym('web/src/a.ts', ...longBody('export default () => {', '};'))).toEqual(['(anonymous)']);
-    expect(sym('web/src/a.ts', 'class K {', ...longBody('  #p = () => {', '  };'), '}')).toEqual(['#p']);
+    expect(sym('web/src/a.ts', 'class K {', ...longBody('  #p = () => {', '  };'), '}')).toEqual(['K > #p']);
     expect(sym('web/src/a.ts', ...longBody('const { a } = () => {', '};'))).toEqual(['(anonymous)']);
   });
   it('names callbacks by callee, joins nested ones with >, and truncates a long callee', () => {
