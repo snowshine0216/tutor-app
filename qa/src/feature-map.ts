@@ -6,7 +6,7 @@ import { parse, stringify } from 'yaml';
 import { MAP_PATH } from './checks/coverage';
 import type { EvidenceFile } from './evidence';
 import { featureIds } from './journeys';
-import { declaredSteps } from './journey-steps';
+import { caseSteps, declaredSteps } from './journey-steps';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -31,9 +31,10 @@ const pendingEntry = (line: string) => {
 // A journey's steps are those its test bodies declare: in the spec and in the helper functions they call (N16), not the
 // ones a helper module merely holds. journey-steps.ts follows the calls.
 const stepsOf = (spec: string) => {
-  const steps = declaredSteps(spec, path => (existsSync(join(root, path)) ? read(path) : undefined));
+  const reader = (path: string) => existsSync(join(root, path)) ? read(path) : undefined;
+  const steps = declaredSteps(spec, reader);
   if (!steps.length) throw new Error('Could not read any Playwright step that ' + spec + ' declares');
-  return steps;
+  return { steps, caseSteps: caseSteps(spec, reader) };
 };
 
 export const renderMap = () => {
@@ -51,11 +52,11 @@ export const renderMap = () => {
     const path = 'qa/e2e/journeys/' + spec;
     const cases = [...read(path).matchAll(/^test\('([^'\n]+)'/gm)].map(m => m[1]);
     if (!cases.length || cases.some(name => !name.startsWith(id + ' '))) throw new Error('Invalid case titles in ' + path);
-    const steps = stepsOf(path);
+    const declarations = stepsOf(path);
     const subFeatures = [...text.matchAll(/^- `(j\d+-[a-z0-9-]+)`/gm)].map(m => m[1]);
     const result = line.slice(link[0].length).split(' Routes:')[0].trim();
     const acIds = [...new Set(refs.filter(r => r.id === id).map(r => r.ac))];
-    return { id, title: link[2], result, subFeatures, routes: routes(line), guide, spec: path, cases, steps, acIds };
+    return { id, title: link[2], result, subFeatures, routes: routes(line), guide, spec: path, cases, ...declarations, acIds };
   });
   const pending = index.split('## Not driven yet\n')[1].split('\n').filter(s => s.startsWith('- '));
   const notDriven = pending.map(pendingEntry);

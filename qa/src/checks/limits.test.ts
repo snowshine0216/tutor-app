@@ -30,7 +30,7 @@ describe('C10 function limit: 19 lines pass, 20 fail', () => {
   });
   it('measures declarations, methods, and arrow expression bodies', () => {
     expect(measured('web/src/a.ts', 'function d() {', ...body(19), '}')).toEqual(['web/src/a.ts :: d :: function-lines :: 21']);
-    expect(measured('web/src/a.ts', 'class K {', '  m() {', ...body(19), '  }', '}')).toEqual(['web/src/a.ts :: m :: function-lines :: 21']);
+    expect(measured('web/src/a.ts', 'class K {', '  m() {', ...body(19), '  }', '}')).toEqual(['web/src/a.ts :: K > m :: function-lines :: 21']);
     expect(measured('web/src/a.ts', 'const e = () => [', ...body(18).map((_, i) => `  ${i},`), '];')).toEqual(['web/src/a.ts :: e :: function-lines :: 20']);
   });
   it('names nested callbacks after their parent and numbers duplicates', () => {

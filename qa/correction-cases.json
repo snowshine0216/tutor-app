@@ -469,5 +469,9 @@
   {"id":"R224","ref":"test: qa/src/reconcile.test.ts :: declares steps through const aliases","names":["declares steps through const aliases"]},
   {"id":"R224","ref":"test: qa/src/reconcile.test.ts :: rejects dead declarations and unexpected attachments","names":["rejects dead declarations and unexpected attachments"]},
   {"id":"R226","ref":"test: backend/src/routes/attempt-management.test.ts :: keeps the parent classification after review and a wrong answer in a new lesson","names":["keeps the parent classification after review and a wrong answer in a new lesson"]},
-  {"id":"R225","ref":"test: qa/src/path-model.test.ts :: denies Bash writes through links and shell expansions","names":["denies Bash writes through links and shell expansions"]}
+  {"id":"R225","ref":"test: qa/src/path-model.test.ts :: denies Bash writes through links and shell expansions","names":["denies Bash writes through links and shell expansions"]},
+  {"id":"R227","ref":"test: qa/src/attribution.test.ts :: rejects a moved J1 screenshot","names":["rejects a moved J1 screenshot"]},
+  {"id":"R228","ref":"test: qa/src/checks/trust.test.ts :: counts mixed setup lines","names":["counts mixed setup lines"]},
+  {"id":"R229","ref":"test: qa/src/checks/trust.test.ts :: rejects transferred method allowances","names":["rejects transferred method allowances"]},
+  {"id":"R230","ref":"test: qa/src/checks/trust.test.ts :: protects check test exceptions","names":["protects check test exceptions"]}
 ]

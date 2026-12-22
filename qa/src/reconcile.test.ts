@@ -42,7 +42,7 @@ it('resolves imported aliases and primitive aliases without following cycles', (
 
 it('uses final attempts across nested cases in a spec', () => {
   const attempt = (name: string) => ({ attachments: [{ name }] });
-  const row = (name: string) => ({ file: 'x.spec.ts', tests: [{ results: [attempt('9 stale'), attempt(name)] }] });
+  const row = (name: string) => ({ title: 'J1', file: 'x.spec.ts', tests: [{ results: [attempt('9 stale'), attempt(name)] }] });
   const json = { suites: [{ suites: [{ specs: [row('1 one'), row('2 two')] }] }] };
   expect(stepGaps([spec], json, () => body(call + "; step(p,i,2,'two',fn)"))).toEqual([]);
   expect(stepGaps([spec], undefined, () => body(call))).toEqual([`${spec} declared but not attached 1 one`]);

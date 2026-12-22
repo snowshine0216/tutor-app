@@ -27,7 +27,7 @@ export const attachedSteps = (json: unknown) =>
     asArray<{ results?: Result[] }>(spec.tests).flatMap(test => {
       const last = asArray<Result>(test.results).at(-1);
       return asArray<Attachment>(last?.attachments).flatMap(({ name }) =>
-        name && STEP.test(name) ? [{ file: spec.file, name }] : []);
+        name && STEP.test(name) ? [{ file: spec.file, title: spec.title, name }] : []);
     }));
 
 const journey = (spec: Spec, runDir: string): Journey[] => {

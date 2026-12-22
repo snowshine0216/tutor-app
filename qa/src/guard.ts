@@ -1,4 +1,5 @@
 // Pure classifier for one-way doors (docs/SPEC-qa.md Rule 4). Used by the Claude PreToolUse hook and the git pre-commit hook.
+import { parse } from '@babel/parser';
 import { classifyCommand, type Decision } from './commands';
 import { resolveTarget, type CanonicalTarget } from './paths';
 import { touchesData, isEnvFile } from './path-rules';
@@ -86,7 +87,17 @@ const deletedRows = (s: Staged) => {
 };
 // An exception marker (the form checks/index.ts honours) silences a check. The checks' own tests hold markers as fixtures.
 const ALLOW_MARKER = /qa-allow\(C\d+\):/;
-const addedExceptions = (s: Staged) => s.added.filter((l) => ALLOW_MARKER.test(l.text) && !/^qa\/src\/checks\/.*\.test\.ts$/.test(l.path));
+const addedExceptions = (s: Staged) => s.added.filter(({ path, text }) => {
+  if (!ALLOW_MARKER.test(text)) return false;
+  if (!/^qa\/src\/checks\/.*\.test\.ts$/.test(path)) return true;
+  try {
+    const ast = parse(text, { plugins: ['typescript'], sourceType: 'module' });
+    return ast.comments?.some(c => ALLOW_MARKER.test(c.value));
+  } catch {
+    // Incomplete diff fragments cannot prove that a marker is fixture data.
+    return true;
+  }
+});
 
 const S1 = 'Photos, audio and PDFs may show the child or her handwriting. Only synthetic files under qa/fixtures/ or qa/evals/grading/synthetic/ are committed.';
 const S1_MANIFEST = 'A media file in a synthetic folder must be listed, with its sha256, in that folder\'s MANIFEST.json, written by the generator (review #13). Run the generator again, or move a real photo out.';
