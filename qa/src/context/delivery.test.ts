@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { contextOutcome, defaultDeps, type Deps } from './deliver';
-import { handleEvent as handle, type Env, type Event } from '../hooks/pretool';
+import { emit, handleEvent as handle, type Env, type Event } from '../hooks/pretool';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const world = defaultDeps(ROOT).load();
@@ -13,7 +13,11 @@ const ev = (tool_name: string, file: string, session_id = 'S') =>
   JSON.stringify({ tool_name, session_id, tool_input: { file_path: join(ROOT, file) } });
 const READ = 'web/src/reading/ReadButton.tsx';
 /** The hook with the real guard and the real resolver edge, bound to these deps. */
-const handleEvent = (raw: string, env: Env, d: Deps) => handle(raw, env, async () => (u: Event, e: Env) => contextOutcome(u, e, d));
+const handleEvent = async (raw: string, env: Env, d: Deps) => {
+  const result = await handle(raw, env, async () => (u: Event, e: Env) => contextOutcome(u, e, d));
+  if (result.stdout) emit(result, () => undefined);
+  return result;
+};
 const reasonOf = (stdout: string) => (stdout ? JSON.parse(stdout).hookSpecificOutput : {});
 
 const tmpRoot = () => {

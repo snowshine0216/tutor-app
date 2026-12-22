@@ -2,9 +2,10 @@ import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, sy
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { hasRecord, privateDir, claimRecord } from './cache';
+import { markDelivered, recordState, privateDir, claimRecord } from './cache';
 import { contextOutcome, defaultDeps } from './deliver';
 
+const hasRecord = (dir: string, key: string) => recordState(dir, key, key) === 'delivered';
 const tmp = () => mkdtempSync(join(tmpdir(), 'ctx-cache-'));
 const ROOT = resolve(import.meta.dirname, '../../..');
 const edit = (file: string) => ({ tool_name: 'Edit', session_id: 'S', tool_input: { file_path: join(ROOT, file) } });
@@ -17,6 +18,8 @@ describe('T107 review #14: delivery records', () => {
     expect([hasRecord(dir, 'S|a'), hasRecord(dir, 'S|b')]).toEqual([false, false]);
     claimRecord(dir, 'S|a');
     claimRecord(dir, 'S|b');
+    markDelivered(dir, 'S|a', 'S|a');
+    markDelivered(dir, 'S|b', 'S|b');
     expect([hasRecord(dir, 'S|a'), hasRecord(dir, 'S|b'), hasRecord(dir, 'S|c')]).toEqual([true, true, false]);
     expect(readdirSync(dir).every((n) => n.endsWith('.rec'))).toBe(true);
   });
@@ -53,6 +56,7 @@ describe('T107 review #14: delivery records', () => {
     symlinkSync(victim, rec);
     expect(hasRecord(dir, 'k')).toBe(false);
     claimRecord(dir, 'k');
+    markDelivered(dir, 'k', 'k');
     expect(readFileSync(victim, 'utf8')).toBe('keep');
     expect(hasRecord(dir, 'k')).toBe(true);
   });
@@ -68,8 +72,12 @@ describe('T107 review #14: delivery records', () => {
 
   it('two deliveries of different targets in one session both stay delivered', () => {
     const d = { ...defaultDeps(ROOT), cacheDir: tmp() };
-    expect(contextOutcome(READ, {}, d).reason).toBeDefined();
-    expect(contextOutcome(OTHER, {}, d).reason).toBeDefined();
+    const read = contextOutcome(READ, {}, d);
+    expect(read.reason).toBeDefined();
+    read.acknowledge?.();
+    const other = contextOutcome(OTHER, {}, d);
+    expect(other.reason).toBeDefined();
+    other.acknowledge?.();
     expect(contextOutcome(READ, {}, d)).toEqual({});
     expect(contextOutcome(OTHER, {}, d)).toEqual({});
   });
