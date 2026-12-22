@@ -47,12 +47,18 @@ const keyword = ({ name, set }: Loaded) => {
   return { skill, noSkill, lines };
 };
 
+// The keyword search meets the bar on the made-up cases by itself, so a pick that fell back to it must not pass.
+const failures = (made: readonly Result[]) => [
+  ...(made.length && made.every((r) => !r.gaps.length) ? [] : ['FAIL made-up: the recorded picks do not meet the bar']),
+  ...(made.some((r) => r.fellBack.length || r.unasked.length)
+    ? ['FAIL made-up: a recorded pick was not used (the app fell back to the keyword search, or never asked)'] : []),
+];
+
 const replayed = async (sets: readonly Loaded[], records: PickRecord[] | undefined) => {
   if (!records) return { passed: true, results: [] as Result[], lines: ['no recorded picks yet: the keyword scores are information only'] };
   const results = await replayPicks(sets, records);
-  const made = results.filter((r) => r.set === 'made-up');
-  const passed = made.length > 0 && made.every((r) => !r.gaps.length);
-  return { passed, results, lines: [...results.flatMap(resultLines), ...(passed ? [] : ['FAIL made-up: the recorded picks do not meet the bar'])] };
+  const failed = failures(results.filter((r) => r.set === 'made-up'));
+  return { passed: !failed.length, results, lines: [...results.flatMap(resultLines), ...failed] };
 };
 
 export const retrievalReport = async (madePath = MADE, privatePath = PRIVATE, recordedPath = RECORDED, privateRecordedPath?: string) => {

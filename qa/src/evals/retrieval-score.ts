@@ -1,7 +1,7 @@
 // Pure: the note-pick eval's results per repeat and set, and the lines it prints. Ids and counts only, never text.
 import { sumSpend } from '../../../backend/src/lab/run';
 import { toBoth } from '../../../backend/src/usage/cost';
-import type { Done, Loaded, Question } from './retrieval-jobs';
+import { asksModel, type Done, type Loaded, type Question } from './retrieval-jobs';
 import { barGaps, scoreGot, summaryLine } from './retrieval';
 
 const usageOf = (done: readonly Done[], fx: number) => {
@@ -24,6 +24,7 @@ const resultOf = (from: Loaded, repeat: number, done: readonly Done[], fx: numbe
   return {
     set: from.name, repeat, score, gaps: [...barGaps(score), ...missing], unrecorded,
     fellBack: done.filter((d) => d.fellBack).map((d) => d.question.asked.id), usage: usageOf(done, fx),
+    unasked: done.filter((d) => asksModel(d.question) && !d.record && !d.unrecorded).map((d) => d.question.asked.id),
   };
 };
 export type Result = ReturnType<typeof resultOf>;

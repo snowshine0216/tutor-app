@@ -10,6 +10,7 @@ import { parseRetrievalArgs } from './retrieval-args';
 import { questionsOf } from './retrieval-jobs';
 import { runLive, type LiveEdges } from './retrieval-live';
 import { replayPicks } from './retrieval-replay';
+import { resultsOf } from './retrieval-score';
 import { retrievalReport } from './retrieval-run';
 
 const notes: CaseSet['notes'] = [
@@ -97,6 +98,24 @@ describe('live note-pick eval', () => {
     const [again] = await replayPicks([changed], r.records);
     expect(again.unrecorded).toEqual([2]);
     expect(again.gaps.join()).toMatch(/not recorded/);
+  });
+  it('fails a committed recording with a reply the app cannot use, though the keyword search alone meets the bar', async () => {
+    const sums = setSchema.parse({ notes, cases: [one(1, '8 + 5 =', ['M1'])] });
+    const { records } = await runLive([{ name: 'made-up', set: sums }], args(), edges(fakeProvider([reply([1])])).edges);
+    const broken = records.map((r) => ({ ...r, calls: [{ text: 'nope', latencyMs: 1, usage: { inputTokens: 1, cachedInputTokens: 0, outputTokens: 1 } }] }));
+    const dir = mkdtempSync(join(tmpdir(), 'picks-'));
+    const file = (name: string, value: unknown) => { writeFileSync(join(dir, name), JSON.stringify(value)); return join(dir, name); };
+    try {
+      const report = await retrievalReport(file('cases.json', sums), join(dir, 'absent.json'), file('replies.json', broken));
+      expect(report.results[0]).toMatchObject({ gaps: [], fellBack: [1] });
+      expect(report.passed).toBe(false);
+      expect(report.lines.join('\n')).toContain('FAIL made-up: a recorded pick was not used');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+  it('names a case that should have asked the model and never did', () => {
+    const planned = questionsOf([made], 1);
+    const done = planned.map((question) => ({ question, got: [], fellBack: false, unrecorded: false, rows: [], latencies: [], cny: 0 }));
+    expect(resultsOf(planned, done, 7)[0].unasked).toEqual([1, 2, 3, 4]); // case 5's subject has no notes to ask about
   });
   it('lets the offline report pass on a recording that meets the bar', async () => {
     const perfect = fakeProvider([reply([1]), reply([2]), reply([]), reply([3])]);

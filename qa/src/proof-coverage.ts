@@ -37,7 +37,7 @@ export const replayInputs = {
   practice: OFFLINE.practice[3],
   worksheets: 'qa/evals/worksheet/replies.json',
 };
-/** The recorded replies a suite replays; reading and retrieval are scripted and have none. */
+/** The recorded replies compared run by run; reading is scripted, and retrieval checks its own committed recording. */
 export const replayInput = (suite: Suite): string | undefined => (replayInputs as Partial<Record<Suite, string>>)[suite];
 const text = z.string().min(1);
 const record = z.object({
