@@ -4,28 +4,40 @@ import { SUBJECTS, type Entry } from '@tutor/shared';
 import { chooseNotes } from '../../../backend/src/memory/notes';
 
 const id = z.union([z.string(), z.number()]).transform(String);
-export const setSchema = z.object({
+// `right`: every note is needed. `oneOf`: any one of them is, and it counts as one right note.
+const oneOfProblem = ({ oneOf, right, alsoFine }: Record<'oneOf' | 'right' | 'alsoFine', string[]>, known: ReadonlySet<string>) =>
+  oneOf.length > 0 && (new Set(oneOf).size < 2 || oneOf.some((n) => !known.has(n) || right.includes(n) || alsoFine.includes(n)));
+
+const rawSet = z.object({
   notes: z.array(z.object({
     id, subject: z.enum(SUBJECTS), topic: z.string(), note: z.string(), pitfalls: z.string().default(''),
     learnedOn: z.string().default(''), updated: z.number().default(0),
   })),
   cases: z.array(z.object({
     id: z.number(), subject: z.enum(SUBJECTS), question: z.string(), skill: z.string().optional(),
-    right: z.array(id), alsoFine: z.array(id).default([]),
+    right: z.array(id), alsoFine: z.array(id).default([]), oneOf: z.array(id).default([]),
   })).min(1),
+});
+
+export const setSchema = rawSet.superRefine(({ notes, cases }, ctx) => {
+  const known = new Set(notes.map((n) => n.id));
+  for (const c of cases.filter((x) => oneOfProblem(x, known))) {
+    ctx.addIssue({ code: 'custom', message: `case ${c.id}: oneOf needs two or more known notes, none in right or alsoFine` });
+  }
 });
 export type CaseSet = z.input<typeof setSchema>;
 export type ParsedSet = z.output<typeof setSchema>;
 export type Case = ParsedSet['cases'][number];
 
-// Nothing fits only when a case has neither right nor also-fine notes: with also-fine ones, a note or none passes.
+// Nothing fits only when a case has no right, oneOf or also-fine notes: with also-fine ones, a note or none passes.
 const scoreCase = (c: Case, got: string[]) => {
-  const none = !c.right.length && !c.alsoFine.length;
+  const none = !c.right.length && !c.oneOf.length && !c.alsoFine.length;
+  const allowed = [...c.right, ...c.oneOf, ...c.alsoFine];
   return {
     id: c.id,
-    right: c.right.length,
-    found: c.right.filter((r) => got.includes(r)).length,
-    unrelated: got.filter((g) => !c.right.includes(g) && !c.alsoFine.includes(g)).length,
+    right: c.right.length + Number(c.oneOf.length > 0),
+    found: c.right.filter((r) => got.includes(r)).length + Number(c.oneOf.some((r) => got.includes(r))),
+    unrelated: got.filter((g) => !allowed.includes(g)).length,
     none: Number(none),
     nothing: Number(none && !got.length),
   };

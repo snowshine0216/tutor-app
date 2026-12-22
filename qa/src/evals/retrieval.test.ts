@@ -27,6 +27,29 @@ describe('retrieval scorer', () => {
     expect(score(['M2'])).toMatchObject({ none: 0, unrelated: 1, failing: [1] });
     expect(score(['M1', 'M2'])).toMatchObject({ unrelated: 1, failing: [1] });
   });
+  it('counts oneOf as one right note, found by either, with neither one unrelated', () => {
+    const { cases } = setSchema.parse({ notes, cases: [{ ...one(1, 'q', []), oneOf: ['M1', 'M2'] }] });
+    const score = (got: string[]) => scoreGot(cases, [got]);
+    for (const got of [['M1'], ['M2'], ['M1', 'M2']]) {
+      expect(score(got)).toMatchObject({ right: 1, found: 1, unrelated: 0, none: 0, nothing: 0, failing: [] });
+    }
+    expect(score([])).toMatchObject({ right: 1, found: 0, unrelated: 0, none: 0, nothing: 0, failing: [1] });
+    expect(score(['M3'])).toMatchObject({ found: 0, unrelated: 1, failing: [1] });
+    expect(barGaps({ ...score([]), cases: 1 })).toEqual(['missed 1 right notes (at most 0)']);
+  });
+  it('adds oneOf to the required right notes, also in the keyword report', () => {
+    const set = { notes, cases: [{ ...one(1, '8+5', ['M3']), oneOf: ['M1', 'M2'] }] };
+    expect(scoreSet(set, false)).toMatchObject({ right: 2, found: 1, unrelated: 0, failing: [1] });
+  });
+  it('rejects a oneOf of one note, an unknown note or a note listed elsewhere', () => {
+    const parse = (extra: object) => () => setSchema.parse({ notes, cases: [{ ...one(1, 'q', []), ...extra }] });
+    for (const extra of [{ oneOf: ['M1'] }, { oneOf: ['M1', 'M1'] }, { oneOf: ['M1', 'X9'] },
+      { oneOf: ['M1', 'M2'], right: ['M1'] }, { oneOf: ['M1', 'M2'], alsoFine: ['M2'] }]) {
+      expect(parse(extra)).toThrow(/oneOf/);
+    }
+    expect(parse({ oneOf: [] })).not.toThrow();
+    expect(parse({})).not.toThrow();
+  });
   it('allows one missed and one unrelated note per ten cases, and demands nothing for every none case', () => {
     const score = { cases: 20, right: 18, found: 16, unrelated: 2, none: 4, nothing: 4, failing: [] };
     expect(barGaps(score)).toEqual([]);

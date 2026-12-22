@@ -74,6 +74,7 @@ a live run's `replies.json` (made-up cases only) is committed as `qa/evals/retri
 stays in `qa/runs/`. A changed case question, note title or note body needs a new recording.
 The bar: per 10 cases at most one missed right note and one unrelated note, and no note where nothing fits. Nothing fits
 only when a case has neither `right` nor `alsoFine` notes; a case with only `alsoFine` notes passes with none or one of them.
+A case's `oneOf` (two or more notes) counts as one right note, found by any of them; none of them is unrelated.
 
 Practice checks (report only, no gate yet): six questions, levels never go down, every answer equals the calculator's,
 numbers within the skill's range, the skill's operation, no duplicates, a printable tip with true examples, three
