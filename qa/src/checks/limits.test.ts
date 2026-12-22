@@ -109,7 +109,7 @@ describe('C10 baseline: new and worse violations fail, listed ones pass, fixed o
 describe('C10 baseline provenance: an entry must be a violation the reviewed base already had (N15)', () => {
   const big = f('web/src/a.ts', ...fn('big', 18));
   const messages = (files: SourceFile[]) => limitsCheck.run(files).map((x) => x.message);
-  it('fails an entry the base does not measure: the baseline cannot launder a new violation', () => {
+  it('fails an entry the base does not measure, so the baseline cannot launder a new violation', () => {
     const files = [big, base('web/src/a.ts :: big :: function-lines :: 20'), ...at(f('web/src/a.ts', ...fn('big', 3)))];
     expect(messages(files)).toEqual([expect.stringContaining('not a violation on the reviewed base')]);
   });
