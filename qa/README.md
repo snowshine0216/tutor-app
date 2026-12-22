@@ -69,17 +69,16 @@ npm run eval:judge -- --from qa/runs/<judge run>/replies.json   # free: re-read 
 # The judge gates only with ≥ 20 labelled cells, ≥ 80 % agreement, kappa ≥ 0.4 and half the parent's noes caught (R31).
 ```
 
-Retrieval: the offline run prints the keyword search (the fallback) as information and gates on the note picks in
-`qa/evals/retrieval/replies.json`, a live run's committed `replies.json` (made-up cases only). It fails when that file is
-absent or has no made-up records; only a `--cases` run, a set without a recording, is information alone. `private-replies.json`
-stays in `qa/runs/`. A changed case question, note title or note body needs a new recording. The committed replay also
-fails when a made-up case did not use its recorded pick (fallback or no call): the keyword search meets the bar there by itself.
-It also fails when a case did not get the notes its recorded reply names, or when today's pick prompt differs from the sha256
-in `qa/evals/retrieval/prompts.json`: record the picks again. A live run writes `prompts.json` beside `replies.json`; commit both.
-The first one was made from the code of the recording's commit (9af2635): each case of its `cases.json` through its
-`chooseForItems` and `notePicker` with a fake provider, hashing the prompt that provider received; HEAD gave the same 30.
-The `long-note` entry is made the same way from one synthetic note longer than the prompt offers (`longNotePrompt` in
-`retrieval-jobs.ts`), because no made-up note is long enough to show what is cut.
+Retrieval: the offline run prints the keyword search (the fallback) as information and replays the note picks in
+`qa/evals/retrieval/replies.json`, a live run's committed `replies.json` (made-up cases only). Only a `--cases` run, a set
+without a recording, is information alone.
+The offline retrieval gate fails when the committed recording is absent or has no made-up records; it misses the bar; a made-up case did not use its recorded pick (fallback or not asked) or did not get the notes its reply names; today's pick prompt differs from the recorded one; or a scripted pick of none, or of two notes in a given order, does not give exactly those notes. It does not check the time limits or that the app's routes use the picker: unit tests, route tests and J1 do.
+`private-replies.json` stays in `qa/runs/`. A changed case question, note title or note body needs a new recording.
+A live run writes `prompts.json` (the sha256 of each pick prompt) beside `replies.json`; commit both. The first one was
+made from the code of the recording's commit (9af2635): each case of its `cases.json` through its `chooseForItems` and
+`notePicker` with a fake provider, hashing the prompt that provider received; HEAD gave the same 30. The `long-note` entry
+is made the same way from one synthetic note longer than the prompt offers (`longNotePrompt` in `retrieval-jobs.ts`),
+because no made-up note is long enough to show what is cut. The scripted picks are in `retrieval-probes.ts`.
 The bar: per 10 cases at most one missed right note and one unrelated note, and no note where nothing fits. Nothing fits
 only when a case has neither `right` nor `alsoFine` notes; a case with only `alsoFine` notes passes with none or one of them.
 A case's `oneOf` (two or more notes) counts as one right note, found by any of them; none of them is unrelated.

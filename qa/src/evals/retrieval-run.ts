@@ -16,6 +16,7 @@ import { parseRetrievalArgs, type RetrievalArgs } from './retrieval-args';
 import { failures, promptsOf, type Prompts, type Recording } from './retrieval-gate';
 import { LONG_NOTE, longNotePrompt, type Loaded, type PickRecord } from './retrieval-jobs';
 import { runLive } from './retrieval-live';
+import { probeFailures } from './retrieval-probes';
 import { replayPicks } from './retrieval-replay';
 import { resultLines, type Result } from './retrieval-score';
 import { reserveRunDir } from './run-directory';
@@ -60,7 +61,8 @@ const replayed = async (sets: readonly Loaded[], records: PickRecord[] | undefin
   if (path === null) return { passed: true, results: [] as Result[], lines: ['named case set, no recording: the keyword scores are information only'] };
   if (!records?.some((r) => r.set === 'made-up')) return { passed: false, results: [] as Result[], lines: [`FAIL made-up: no recorded picks in ${path}`] };
   const results = await replayPicks(sets, records);
-  const failed = failures(results.filter((r) => r.set === 'made-up'), await hashesBeside(path, required));
+  const made = results.filter((r) => r.set === 'made-up');
+  const failed = [...failures(made, await hashesBeside(path, required)), ...await probeFailures()];
   return { passed: !failed.length, results, lines: [...results.flatMap(resultLines), ...failed] };
 };
 

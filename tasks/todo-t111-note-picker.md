@@ -3,7 +3,7 @@
 Criteria: `tasks/acceptance.yaml` T111. Evidence: `qa/evidence/T111.yaml`.
 
 - [ ] **T111 Note picker for explanations** · 听讲解 (`/api/explain`) and voice homework explanations only.
-  - Accept: ORDER a sent knowledgeId, then pick, then keyword search on failure, else no notes; LIMITS one call per question without retry, six open at once, 10 s per call, nothing starts after 12 s; PRIVACY 易错点 never sent to the picker; COST recorded as note-pick; PHOTO photo pages unchanged (unit); J1 explanation with the picked note (ui); REPLAY the committed made-up recording meets the bar, gives each case its recorded notes and matches today's prompt (eval); H1 parent decisions (human).
+  - Accept: ORDER a sent knowledgeId, then pick, then keyword search on failure, else no notes; LIMITS one call per question without retry, six open at once, 10 s per call, nothing starts after 12 s; PRIVACY 易错点 never sent to the picker; COST recorded as note-pick; PHOTO photo pages unchanged (unit); J1 explanation with the picked note (ui); REPLAY the offline retrieval gate on the committed made-up recording, as stated under Known gaps (eval); H1 parent decisions (human).
 
 ## Known gaps
 
@@ -19,6 +19,8 @@ Criteria: `tasks/acceptance.yaml` T111. Evidence: `qa/evidence/T111.yaml`.
   billed, and its cost is unknown.
 - With slow answers (3 s each) about 12 of 30 questions run out of time and use the keyword search.
 - Six calls at once is per explain request; two requests at the same time can have twelve open.
-- The replay gate does not check the time limits or that the app's routes use the picker; unit tests, route tests and J1 do.
+- The offline retrieval gate fails when the committed recording is absent or has no made-up records; it misses the bar; a made-up case did not use its recorded pick (fallback or not asked) or did not get the notes its reply names; today's pick prompt differs from the recorded one; or a scripted pick of none, or of two notes in a given order, does not give exactly those notes. It does not check the time limits or that the app's routes use the picker: unit tests, route tests and J1 do.
+- Calls cut off at the 12 s limit show cost 0 in the ledger and may still be billed.
+- 易错点 typed into the first 120 characters of a note body would be sent to the picker.
 - The parent has not yet reviewed the diff or the eval harness change.
 - Merge, deploy and family-server restart are not included.

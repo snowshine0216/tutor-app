@@ -52,7 +52,7 @@ acs:
     evidence:
       - "journey: J1 :: 8 explanation-with-note"
   - id: REPLAY
-    text: "The free offline run replays the committed recording of the 30 tracked made-up cases and meets the bar. It fails when the recording is absent, a case did not use its recorded pick or did not get the notes its reply names, or today's pick prompt differs from the recorded one. It does not check the time limits or that the app uses the picker (ORDER, LIMITS and J1 do). It does not show live quality beyond the recorded runs, and the bar was not met on the unseen cases (private case 78)."
+    text: "The free offline run replays the committed recording of the 30 tracked made-up cases. The offline retrieval gate fails when the committed recording is absent or has no made-up records; it misses the bar; a made-up case did not use its recorded pick (fallback or not asked) or did not get the notes its reply names; today's pick prompt differs from the recorded one; or a scripted pick of none, or of two notes in a given order, does not give exactly those notes. It does not check the time limits or that the app's routes use the picker: unit tests, route tests and J1 do. It does not show live quality beyond the recorded runs, and the bar was not met on the unseen cases (private case 78)."
     kind: eval
     evidence:
       - "eval: @run/retrieval.json"
