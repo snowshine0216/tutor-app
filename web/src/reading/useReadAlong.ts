@@ -9,7 +9,7 @@ import { slotKey } from '../figure/binding';
 import { slotNotice, slotSettled } from '../figure/notice';
 import type { useFigures } from '../figure/useFigures';
 import { afterQuestion } from './auto-conversation';
-import { useListenGate } from './listen-gate';
+import { useGateInvalidation, useListenGate } from './listen-gate';
 import { useNavIntent, type Via } from './useNavIntent';
 import { rememberReceipt } from './receipts';
 import { focusOrder, nextQuestion, questionOf, readSteps, spokenQuestion, voiceNext, type ReadStep } from './steps';
@@ -102,6 +102,14 @@ const useNextFromVoice = (lesson: Lesson, s: ReadState, navRef: MutableRefObject
   s.setIndex(target);
 }, [s.steps, lesson.questions]); // eslint-disable-line react-hooks/exhaustive-deps
 
+// The navigation intent and the listen gate both follow the same events (review N5): auto, a new photo and a child turn void
+// held and running starts; a question or chat phase change drops the held one.
+const useNavAndGate = (lesson: Lesson, s: ReadState, chat: Chat) => {
+  const childSaid = chat.captions.lines.filter((l) => l.who === 'child').map((l) => l.text).join('|');
+  useGateInvalidation(s.gate, { auto: s.autoMode, lesson: lesson.id, said: childSaid, question: s.current.n, phase: chat.phase });
+  return useNavIntent({ lesson: lesson.id, question: s.current.n }, s.autoMode, chat.phase, childSaid);
+};
+
 const useChatWithNav = (lesson: Lesson, s: ReadState) => {
   const navRef = useRef<Nav | undefined>(undefined);
   const handleNextFromVoice = useNextFromVoice(lesson, s, navRef);
@@ -115,8 +123,7 @@ const useChatWithNav = (lesson: Lesson, s: ReadState) => {
   autoRef.current = s.autoMode;
   const chatRef = useRef(chat);
   chatRef.current = chat;
-  const childSaid = chat.captions.lines.filter((l) => l.who === 'child').map((l) => l.text).join('|');
-  const nav = useNavIntent({ lesson: lesson.id, question: s.current.n }, s.autoMode, chat.phase, childSaid);
+  const nav = useNavAndGate(lesson, s, chat);
   navRef.current = nav;
   return { chat, nav, autoRef, chatRef };
 };
@@ -125,6 +132,7 @@ type Refs = { nav: Nav; autoRef: MutableRefObject<boolean>; chatRef: MutableRefO
 
 // Single audio owner: manual Read stops any active or connecting voice chat first (that stop is its own, not an
 // end by the child) and restarts listening only for the claimed 下一题 entry (reading.next.listen).
+// A new playback (this one) drops any start still held from an earlier completion (review N5).
 const useOwner = ({ nav, autoRef, chatRef, gate }: Refs) => {
   const claimEntry = useCallback((): (() => void) | undefined => {
     const token = nav.claim();
@@ -133,11 +141,12 @@ const useOwner = ({ nav, autoRef, chatRef, gate }: Refs) => {
     }), gate) : undefined;
   }, [nav, gate]); // eslint-disable-line react-hooks/exhaustive-deps
   const stopChatBeforeRead = useCallback((): boolean => {
+    gate.drop();
     if (chatRef.current.phase === 'idle') return false;
     nav.markOwnStop();
     chatRef.current.stop();
     return true;
-  }, [nav]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [nav, gate]); // eslint-disable-line react-hooks/exhaustive-deps
   const owner = useMemo(() => ({ stop: stopChatBeforeRead, claim: claimEntry }), [stopChatBeforeRead, claimEntry]);
   return { owner, stopChatBeforeRead };
 };

@@ -66,3 +66,47 @@ describe('T107 review #7: the mic does not start while the crop upload is pendin
     expect(live.starts).toBe(1);
   });
 });
+
+// T107 review N5: a held start belongs to one playback generation; every invalidation cancels it.
+describe('T107 review N5: a held start never survives an invalidation', () => {
+  it('T107 review N5: complete while pending, auto off, auto on, then settle starts nothing', () => {
+    const t = setup(false);
+    t.done()!();
+    t.view.enabled = false; t.gate.cancel();
+    t.view.enabled = true;
+    t.gate.set(true);
+    expect(t.view.starts).toBe(0);
+  });
+  it('T107 review N5: a playback begun before an invalidation does not start when it completes later, settled or not', () => {
+    for (const settled of [true, false]) {
+      const t = setup(settled);
+      const done = t.done()!;
+      t.gate.cancel();
+      done();
+      t.gate.set(true);
+      expect(t.view.starts, String(settled)).toBe(0);
+    }
+  });
+  it('T107 review N5: a start from a playback after the invalidation is still current', () => {
+    const t = setup(false);
+    t.gate.cancel();
+    t.done()!();
+    t.gate.set(true);
+    expect(t.view.starts).toBe(1);
+  });
+  it('T107 review N5: dropping the held start (a new playback, a question or a chat change) leaves the generation alone', () => {
+    const t = setup(false);
+    t.done()!();
+    t.gate.drop();
+    t.gate.set(true);
+    expect(t.view.starts).toBe(0);
+    t.done()!();
+    t.gate.set(false); t.gate.set(true);
+    expect(t.view.starts).toBe(1);
+  });
+  it('T107 review N5: with nothing pending the gate passes a settled completion straight through', () => {
+    const t = setup(true);
+    t.done()!(); t.gate.drop(); t.gate.set(true);
+    expect(t.view.starts).toBe(1);
+  });
+});

@@ -29,13 +29,16 @@ acs:
       - "journey: J11 :: 5 spoken-answer-on-q2"
       - "journey: J11 :: 2 read-stops-it-for-good"
   - id: A2
-    text: "The one-use navigation intent is armed only by 下一题 to a different question, is claimed only by the destination question of the same lesson and visit, is invalidated by any other move, child turn, stop, auto-off or unmount, and the navigation model (which runs the real useNavIntent reducer) starts only the eligible current question."
+    text: "The one-use navigation intent is armed only by 下一题 to a different question, is claimed only by the destination question of the same lesson and visit, is invalidated by any other move, child turn, stop, auto-off or unmount, and the navigation model (which runs the real useNavIntent reducer) starts only the eligible current question. A start held behind a pending crop upload is bound to a playback generation, cancelled by auto-off, a new photo, a child turn and unmount (and dropped by a question or chat change or a new Read), and released only from an effect."
     kind: unit
     evidence:
       - "test: web/src/reading/navigation-model.test.ts :: reading.next.listen: bounded navigation model keeps one owner and starts only the eligible current question"
       - "test: web/src/reading/nav-intent.test.ts :: reading.next.listen: one-use navigation intent reading.next.listen: another question cannot claim it"
       - "test: web/src/reading/nav-intent.test.ts :: reading.next.listen: one-use navigation intent reading.next.listen: a token from an earlier visit (A to B to A) no longer matches the current one"
       - "test: web/src/reading/nav-intent.test.ts :: T107 review #1: only 下一题 to another question arms the listen intent T107 review #1: a knowledge point to its question (same question) does not arm"
+      - "test: web/src/reading/listen-gate.test.ts :: T107 review N5: a held start never survives an invalidation T107 review N5: complete while pending, auto off, auto on, then settle starts nothing"
+      - "test: web/src/reading/listen-gate-hook.test.ts :: T107 review N5: release happens in an effect, after committed state T107 review N5: a binding that settles during render starts nothing until the effects run"
+      - "test: web/src/reading/listen-gate-model.test.ts :: T107 review N5: bounded model: a start fires only for a current playback, never after an invalidation"
   - id: B1
     text: "In J11, after a confirmed manual save and a navigation away and back to the question, the receipt still says 已手动加入学习情况; a late help receipt, an automatic save or a failed save never replaces or fakes it."
     kind: ui

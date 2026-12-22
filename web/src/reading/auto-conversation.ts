@@ -1,10 +1,13 @@
 // The reader owns cancellation. The question and the auto setting must still be current at completion.
-// `gate` (listen-gate.ts): while the question's crop is still uploading the start is held and re-checked once it settles.
+// `gate` (listen-gate.ts): while the question's crop is still uploading the start is held and re-checked once it settles. The
+// completion is bound to the gate's generation when it is made (the playback begins): an invalidation since then voids it.
 export const afterQuestion = <T>(question: T, enabled: boolean,
   current: () => { question: T; enabled: boolean; idle: boolean; start: () => void },
-  gate?: { settled: () => boolean; hold: (fire: () => void) => void }) => {
+  gate?: { settled: () => boolean; generation: () => number; hold: (fire: () => void) => void }) => {
   if (!enabled) return undefined;
+  const generation = gate?.generation();
   const attempt = () => {
+    if (gate && gate.generation() !== generation) return;
     const now = current();
     if (now.enabled && now.idle && now.question === question) now.start();
   };

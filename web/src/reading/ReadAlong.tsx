@@ -32,7 +32,7 @@ const ReadView = (props: ViewProps) => {
   return <div className="read-along">
     <Toggles autoMode={s.autoMode} videoEnabled={s.videoEnabled} videoBusy={s.videoBusy} onAuto={s.toggleAuto} onVideo={(on) => void s.toggleVideo(on)} />
     <QuestionCard key={`q${s.current.n}`} q={s.current} at={lesson.questions.indexOf(s.current) + 1} of={lesson.questions.length} subject={lesson.subject}
-      onReadComplete={v.onQuestionReadComplete(s.current)} />
+      completion={() => v.onQuestionReadComplete(s.current)} />
     <FigureSlot figures={figures} slot={s.slot} />
     <Step {...props} />
     <Help {...props} />

@@ -22,14 +22,14 @@ const position = (q: LessonQuestion, at: number, of: number) =>
   `第 ${at} / ${of} 题${labelOf(q) === String(at) ? '' : ` · 纸上第 ${labelOf(q)} 题`}`;
 
 // D67: the question on screen, with every option open (not folded away).
-export const QuestionCard = ({ q, at, of, subject, onReadComplete }: {
-  q: LessonQuestion; at: number; of: number; subject: Lesson['subject']; onReadComplete?: () => void;
+export const QuestionCard = ({ q, at, of, subject, completion }: {
+  q: LessonQuestion; at: number; of: number; subject: Lesson['subject']; completion?: () => (() => void) | undefined;
 }) => {
   const english = subject === 'english';
   return <section className="question-card">
     <h3>题目原文　<small>{position(q, at, of)}</small></h3>
     <p className="original" lang={english ? 'en' : undefined}>{q.sentence}</p>
-    <ReadButton primary entry text={spokenQuestion(q, subject)} english={english} onComplete={onReadComplete}>
+    <ReadButton primary entry text={spokenQuestion(q, subject)} english={english} completion={completion}>
       {translated(q, subject) ? '听中文题意' : '读题目和选项'}
     </ReadButton>
     {q.options.length > 0 && <div className="choices-read" aria-label="选项">

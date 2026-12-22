@@ -14,11 +14,11 @@ type Props = {
   primary?: boolean;
   entry?: boolean; // the full read of a question: the first one after 下一题 may claim the intent
   onStart?: (interruptedChat: boolean) => void;
-  onComplete?: () => void;
+  completion?: () => (() => void) | undefined; // made at the tap, so it is bound to this playback's generation (review N5)
   children: ReactNode;
 };
 
-export const ReadButton = ({ text, english = false, primary = false, entry = false, onStart, onComplete, children }: Props) => {
+export const ReadButton = ({ text, english = false, primary = false, entry = false, onStart, completion, children }: Props) => {
   const tutor = useTutor();
   const owner = useContext(ReadOwnerContext);
   const key = `read:${english}:${text}`;
@@ -27,7 +27,7 @@ export const ReadButton = ({ text, english = false, primary = false, entry = fal
       const claimed = entry ? owner?.claim() : undefined; // before stopping the chat: that stop is this Read's own
       const interrupted = owner?.stop() ?? false;
       onStart?.(interrupted);
-      const done = pickCompletion(interrupted, claimed, onComplete);
+      const done = pickCompletion(interrupted, claimed, completion?.());
       tutor.say(text, {
         speak: true,
         lang: english ? 'en' : 'zh',
