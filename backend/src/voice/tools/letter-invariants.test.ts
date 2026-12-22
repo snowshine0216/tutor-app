@@ -6,7 +6,8 @@ import { readingKit } from './reading';
 // F03 root cause: over one- and several-letter blanks, spoken and through check_answer, no mistake appears
 // that she did not make. [pattern, key, word, the wrong letters]
 const BLANKS = [['s o _ p', 'u', 'soup', 'a'], ['_ i g', 'p', 'pig', 'b'], ['_ e a', 't', 'tea', 'c'],
-  ['_e', 'b', 'be', 'a'], ['a _ _ l e', 'pp', 'apple', 'bb'], ['b _ _ k', 'oo', 'book', 'ee'], ['bu__er', 'tt', 'butter', 'pp'], ['h _ _ s e', 'ou', 'house', 'ai']] as const;
+  ['_e', 'b', 'be', 'a'], ['a _ _ l e', 'pp', 'apple', 'bb'], ['b _ _ k', 'oo', 'book', 'ee'], ['bu__er', 'tt', 'butter', 'pp'], ['h _ _ s e', 'ou', 'house', 'ai'],
+  ['d _ g', 'o', 'dog', 'a'], ['c _ t', 'a', 'cat', 'o']] as const;
 const NAMES: Record<string, string> = { a: 'a', b: 'bee', c: 'sea', e: 'e', i: 'eye', o: 'oh', p: 'pea', t: 'tea', u: 'you' };
 const PREFIXES = ['', 'it is ', 'um, ', 'I mean ', 'yes, ', 'no, ', 'No ', '不，', '不是，'];
 

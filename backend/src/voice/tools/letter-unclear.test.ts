@@ -5,7 +5,7 @@ import { readingKit } from './reading';
 // F03 round 8 review: only clear agreement confirms the pending letter; anything unclear saves nothing.
 const lesson: KeyedLesson = { id: 'unclear', ...parseLesson(JSON.stringify({ subject: 'english', questions: ([['s o _ p', 'u', 'soup'],
   ['_ i g', 'p', 'pig'], ['a _ _ l e', 'pp', 'apple'], ['h _ _ s e', 'ou', 'house'],
-  ['b _ _ k', 'oo', 'book'], ['r _ _ _ t', 'igh', 'right'], ['_e', 'b', 'be']] as const).map(([mask, key, word]) =>
+  ['b _ _ k', 'oo', 'book'], ['r _ _ _ t', 'igh', 'right'], ['_e', 'b', 'be'], ['d _ g', 'o', 'dog'], ['c _ t', 'a', 'cat']] as const).map(([mask, key, word]) =>
   ({ kind: 'fill', sentence: `Write the missing letters. ${mask}`, answer: key, accepted: [word], options: [], meaning: '补全单词', prompt: '缺哪个字母？' })) })) };
 
 const session = (n: number, opener = '') => {
@@ -145,4 +145,23 @@ it('F03 listed invariant: no two listed runs read as a question, a doubt, a refu
   const doubts = ['是不是', '对不对', '好不好', '应该不是', '我觉得不是', '不是我选', '是否', '可能是', '好像是', '妈妈说是', '老师说是不是',
     '我觉得可能是', '答案是什么', '应该填什么', '这个是吗'];
   expect(await wrongAtOnce(doubts.map((run) => `${run} B`))).toEqual([]);
+});
+
+// O and A through every generator. [question, opener, the open letters, other letters she names]
+const OPEN = [[8, 'bee', 'b', ['oh', 'O', 'A', 'P']], [9, 'bee', 'b', ['oh', 'O', 'P']], [5, 'bee bee', 'bb', ['oh', 'O', 'A']],
+  [2, 'oh', 'o', ['A', 'P', 'bee']], [8, 'oh a', 'a', ['oh', 'P', 'bee']]] as const;
+const AROUND = [['缺 ', ''], ['我们老师说 ', '。'], ['圆圆的那个 ', ''], ['两个 ', '。'], ['都是 ', ''], ['', '？'], ['是 ', ' 吗？'],
+  ['会不会是 ', ''], ['how about ', ''], ['not ', ''], ['我没说 ', ''], ['um, ', ' 呀'], ['hmm like ', ''], ['yes, ', ' okay'], ['', ', okay.']];
+
+const openCases = () => {
+  const said = OPEN.flatMap(([n, opener, pending, others]) => others.map((other) => ({ n, opener, pending, other })));
+  const replies = said.flatMap((row) => AROUND.map(([a, b]) => ({ ...row, reply: a + row.other + b })));
+  return replies.flatMap((row) => [false, true].map((tool) => ({ ...row, tool })));
+};
+
+it('F03 unclear invariant: naming another letter, O and A included, then yes, never saves the open one', async () => {
+  const cases = openCases();
+  const runs = await Promise.all(cases.map(async (c) => ({ c, ...await turns(c.n, c.opener, c.reply, c.tool) })));
+  const bad = runs.filter(({ c, now, later }) => [...now, ...later].some(([answer, right]) => !right && answer === c.pending));
+  expect(bad.map(({ c }) => `${c.n}|${c.opener}|${c.reply}|${c.tool}`).slice(0, 20)).toEqual([]);
 });

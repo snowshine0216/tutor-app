@@ -40,14 +40,14 @@ const newLetter = (found: { letter: string; plain: boolean }): LetterReply =>
 
 const HESITATION = /(?<![a-z-])(?:u+m+|u+h+|h+m+|m+-?h*m+|er|huh)(?![a-z-])/g;
 
-// Only hesitation, framing or the pending letters leave that letter in play. A lone "oh" hesitates, and the blank's
+// Only hesitation, framing or the pending letters leave that letter in play. "oh" names the letter O, and the blank's
 // whole word is never framing ("right").
 const unclear = (q: KeyedReading, said: string, pending: string): LetterReply => {
   const heard = spokenWords(said).replace(HESITATION, ' ').trim();
   const words = strip(heard, [YES, ...framed(q)]).match(/[a-z]+(?:['-][a-z]+)*/g);
   const keys = q.answerSpec?.kind === 'english-fill' ? q.answerSpec.accepted : [];
   const whole = heard.split(' ').some((w) => w.length > blankSize(q.answerSpec) && keys.includes(w));
-  const other = whole || (words && words.join(' ') !== 'oh' && named(q, words.join(' '))?.letter !== pending);
+  const other = whole || (words && named(q, words.join(' '))?.letter !== pending);
   return other ? { kind: 'reopen', speak: whichLetters(q.answerSpec).prompt } : { kind: 'again' };
 };
 

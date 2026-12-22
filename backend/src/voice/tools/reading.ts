@@ -246,7 +246,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     }
     const isExactOption = q.options.length > 0 && optionIndex(a.answer, q.options) >= 0;
     if (!isExactOption && !(curState.phase === 'awaiting_confirm' && toolCorrects(q, a.answer)) && (isHelpQuestion(answerAfterPrompt(q, a.answer)) || needsHelp(a.answer) || Boolean(extractMeaningWord(a.answer) || extractPronounceWord(a.answer)))) {
-      return {
+      if (curState.pendingReason === 'letter') resetQuestion(q.n); return { // as spoken help does: a later yes saves nothing
         checked: false, not_an_answer: true, n: q.n,
         next: '她在提问，不是在作答。不要判对错，也不要泄露答案，先回答她的问题再请她试着作答。',
       };

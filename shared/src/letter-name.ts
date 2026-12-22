@@ -21,7 +21,9 @@ export const strip = (text: string, patterns: readonly RegExp[]): string => {
 };
 
 // "a U" is one letter; in a blank for several, "a a" is two, so there the article is judged with the letters.
-const ARTICLE = /^(?:a|the) (?=[a-z]+$)/;
+// Before a yes-word it is the letter A ("A, okay"), so it stays. "the right" is still the blank's word.
+const YES_WORD = '(?:yes|yeah|yea|yep|yup|ya|ok|okay|sure)';
+const ARTICLE = new RegExp(`^(?:a (?!(?:${YES_WORD}|right|correct|please|thanks)$)|the (?!${YES_WORD}$))(?=[a-z]+$)`);
 
 // "yes, P P" and "no, P P" lead with a word to us, "the P P" with an article; a Chinese "不是" needs its pause,
 // or it means "not".

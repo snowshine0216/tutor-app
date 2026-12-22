@@ -8,7 +8,8 @@ export { afterLead, heardLetter, letterNamed, misheard, notAPhrase, uncertainFil
 
 // A closed list: any wording not on it is unclear, so new wording falls on the safe side.
 const AGREEING = /^(?:是的|是|对的|对|嗯|呃|哦|就是|应该是|我说的是|我是说|我说|没错|好的|好|字母|填|喵老师|老师|那个|我觉得|我想是|我选|答案是|应该填|填的是|这个是)*[啊呀吧]*$/;
-const ASKS = /[?？]|吗/;
+// 吧 right after 对, 是 or 好 is a tag question; any other final 吧 stays agreement.
+const ASKS = /[?？]|吗|[对是好]吧/;
 
 /** Nothing but agreeing or framing Chinese around her English, and no question. */
 export const agreeing = (said: string) =>

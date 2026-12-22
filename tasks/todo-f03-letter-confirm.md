@@ -11,6 +11,9 @@ Known gaps, not covered by T110:
   "help", "don't" after a yes) is still graded as hers, also inside English framing the checker strips ("it is good",
   "a dog", "good please"). "go next" grades "go" before moving on, and "o r" is joined to "or". This needs the parent's
   decision.
+- First turn: "哪个是 B？", "B 长什么样？" and "我哪有说 B！" are graded at once, as main does.
+- After "Did you say "sea"?", "next" or "知道了" grades "sea", as main does.
+- After a dropped letter an ordinary word is graded, as with no question open.
 - With a question open, Chinese outside the short agreeing list only asks again, or asks which letter, even when it
   agrees ("我们老师说 you"). Any such Chinese with 不, 别, 错 or 没 reopens the blank, also a harmless "不错".
 - First turn: "别填 B。" and "B 是错的。" are still graded; "I mean B." with no question open is not graded (spoken it

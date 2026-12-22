@@ -33,10 +33,10 @@ const ask = (letter: string) => `Do you mean the letter "${letter}"?`;
 const B: Saved = [[2, 'b', false]];
 
 // Nothing but hesitation, framing or Chinese that names no letter keeps the open letter.
-const UNLISTED = ['thank you', 'um', 'oh, um', '没错', '下一题吧', '太难了', '这个好难', '我选好了', '老师', '等等我想想'];
+const UNLISTED = ['thank you', 'um', '没错', '下一题吧', '太难了', '这个好难', '我选好了', '老师', '等等我想想'];
 // Naming another letter or word drops it, so a later "yes" has nothing to save.
 const NAMING = ['go', 'you are right', 'you are', 'wrong', 'again', 'exactly', 'pass', 'help', 'good', 'banana',
-  'I see a dog', 'a or u', 'good next', 'wrong, next', 'bee next', 'sit', 'the big one', 'oh no'];
+  'I see a dog', 'a or u', 'good next', 'wrong, next', 'bee next', 'sit', 'the big one', 'oh no', 'oh, um'];
 const WHICH = 'Which letter is missing? Just tell me the letter.';
 
 it.each(UNLISTED)('F03 open question: %s saves nothing and asks the same letter again', (reply) => {
