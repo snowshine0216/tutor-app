@@ -52,6 +52,15 @@ Known gaps, not covered by T110:
 - "x-ray", "T-shirt" and "yo-yo": the key accepts only the part after the hyphen ("ray"), so neither the hyphenated nor
   the spaced word is recorded as right; both ask which letter and save nothing.
 - Where the blank's word is "next", "the next one" and "the 下一题" grade "the", as main does.
+- A right word said after "yes" or "no" where the pair is a command: "Yes, please." on "Yes, pl_ase.", "No, thanks." on
+  "No, th_nks.", and "yes, next" on "n e _ t" (first turn, or by check_answer). She is asked for her answer again and it
+  is not recorded, as on main; "please" alone is right. Through check_answer with a letter asked about, "yes, please"
+  leaves that letter open, so a following yes saves it as a mistake. Main saves the heard word there.
+- Blank whose own word is a command, with a letter asked about: "uh next" through check_answer on "n e _ t", and "um,
+  okay?" with a question mark on "o k _ y", are not recognised as right and leave the letter open, so a following yes
+  saves it as a mistake. Main saves a mistake in both too. "um, okay" without the question mark is right.
+- With a letter asked about, a new letter said with a question mark ("is it you?", "you?", "bee?", "b?") is not asked
+  about: the tutor asks which letter is missing and saves nothing. Main saves a mistake after a yes, or at once for "b?".
 - Two processes taking over the same dead delivery lock at once could both win (race-fix remark); this only repeats a
   brief.
 - A whole word of the wrong length is graded as said ("ab", "abc", and main's words above); the word rule is a
