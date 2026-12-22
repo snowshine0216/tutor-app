@@ -6,7 +6,7 @@ import { parse, stringify } from 'yaml';
 import { MAP_PATH } from './checks/coverage';
 import type { EvidenceFile } from './evidence';
 import { featureIds } from './journeys';
-import { executedSteps } from './journey-steps';
+import { declaredSteps } from './journey-steps';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -28,11 +28,11 @@ const pendingEntry = (line: string) => {
   return { routes: paths, reason };
 };
 
-// A journey's steps are those its test bodies execute: in the spec and in the helper functions they call (N16), not the
+// A journey's steps are those its test bodies declare: in the spec and in the helper functions they call (N16), not the
 // ones a helper module merely holds. journey-steps.ts follows the calls.
 const stepsOf = (spec: string) => {
-  const steps = executedSteps(spec, path => (existsSync(join(root, path)) ? read(path) : undefined));
-  if (!steps.length) throw new Error('Could not read any Playwright step that ' + spec + ' executes');
+  const steps = declaredSteps(spec, path => (existsSync(join(root, path)) ? read(path) : undefined));
+  if (!steps.length) throw new Error('Could not read any Playwright step that ' + spec + ' declares');
   return steps;
 };
 

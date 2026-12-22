@@ -1,4 +1,4 @@
-// Which Playwright steps a journey spec actually executes (N16). A step counts only when a `step(page, info, n, 'name', ...)` or
+// Which Playwright steps a journey spec declares (N16). A step counts only when a `step(page, info, n, 'name', ...)` or
 // `viewportStep(...)` call sits in code reachable from a `test(...)` callback of the spec: through functions declared in the
 // same module and through functions imported from local modules, transitively. Reachability follows a call (`f()`, `ns.f()`)
 // and a function passed as an argument (`step(..., f)`); a helper that is only imported contributes nothing. Pure: the caller
@@ -78,10 +78,32 @@ const unitOf = (expr: N, mod: Mod, graph: Graph): Unit[] => {
   return t && node ? [{ module: t.module, key: `${t.module}#${t.name}`, node }] : [];
 };
 
+type Aliases = ReadonlyMap<string, N>;
+const aliasesIn = (body: N[], outer: Aliases): Aliases => new Map([
+  ...outer,
+  ...body.filter(s => s.type === 'VariableDeclaration' && s.kind === 'const').flatMap(declarations)
+    .filter(d => d.id.type === 'Identifier' && ['Identifier', 'MemberExpression'].includes(d.init?.type)).map(d => [d.id.name as string, d.init as N] as const),
+]);
+
+const resolve = (expr: N, aliases: Aliases, seen: string[] = []): N => {
+  const next = expr.type === 'Identifier' && aliases.get(expr.name);
+  return next && !seen.includes(expr.name) ? resolve(next, aliases, [...seen, expr.name]) : expr;
+};
+
+const resolvedCalls = (node: N, outer: Aliases): N[] => {
+  const aliases = node.type === 'BlockStatement' ? aliasesIn(node.body, outer) : outer;
+  const nested = kids(node).flatMap(child => resolvedCalls(child, aliases));
+  if (node.type !== 'CallExpression' && node.type !== 'OptionalCallExpression') return nested;
+  const args = node.arguments.map((arg: N) => resolve(arg, aliases));
+  return [{ ...node, callee: resolve(node.callee, aliases), arguments: args }, ...nested];
+};
+
+const callsOf = (unit: Unit, graph: Graph) => resolvedCalls(unit.node.body, aliasesIn(graph.get(unit.module)!.ast, new Map()));
+
 const reachedFrom = (unit: Unit, graph: Graph): Unit[] => {
   const mod = graph.get(unit.module)!;
   // The step primitives are the counted calls, not helpers to look into (steps.ts forwards its own arguments).
-  return callsIn(unit.node.body).flatMap((c) => [...(stepKind(c) ? [] : [c.callee]), ...c.arguments].flatMap((e: N) => unitOf(e, mod, graph)));
+  return callsOf(unit, graph).flatMap((c) => [...(stepKind(c) ? [] : [c.callee]), ...c.arguments].flatMap((e: N) => unitOf(e, mod, graph)));
 };
 
 const closure = (frontier: Unit[], seen: ReadonlyMap<string, Unit>, graph: Graph): ReadonlyMap<string, Unit> => {
@@ -103,13 +125,13 @@ const stepCall = (c: N, unit: Unit): Found[] => {
   return [{ module: unit.module, start: c.start, labels: kind === 'step' ? [label] : [`${label}-1280`, `${label}-390`] }];
 };
 
-/** The step labels the spec executes: the spec's own first, then its direct imports in import order, then deeper helper modules. */
-export const executedSteps = (spec: string, read: Reader): string[] => {
+/** The step labels the spec declares: the spec's own first, then its direct imports in import order, then deeper helper modules. */
+export const declaredSteps = (spec: string, read: Reader): string[] => {
   const graph = loadGraph([spec], read, new Map());
   const root = graph.get(spec);
   if (!root) throw new Error(`Cannot read ${spec}`);
   const units = [...closure(testUnits(root), new Map(), graph).values()];
-  const found = units.flatMap((u) => callsIn(u.node.body).flatMap((c) => stepCall(c, u)));
+  const found = units.flatMap((u) => callsOf(u, graph).flatMap((c) => stepCall(c, u)));
   const direct = [...root.imports.values()].map((b) => b.module);
   const rank = (m: string) => (m === spec ? -1 : direct.includes(m) ? direct.indexOf(m) : direct.length);
   const ordered = [...found].sort((a, b) => rank(a.module) - rank(b.module) || a.module.localeCompare(b.module) || a.start - b.start);

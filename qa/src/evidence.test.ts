@@ -36,7 +36,6 @@ describe('judge: is the task proven?', () => {
     expect(v.ok).toBe(true);
     expect(v.forParent).toEqual(['AC3 parent listens']);
   });
-
   it('a human AC the parent signed off ("parent: <date> <what they saw>") leaves the parent list', () => {
     const signedAc = { id: 'AC3', text: 'parent listens', kind: 'human' as const, evidence: ['parent: 2026-12-11 heard it, fine'] };
     const v = judge(withAcs(base(), [...base().file.acs.slice(0, 2), signedAc]));
@@ -50,7 +49,6 @@ describe('judge: is the task proven?', () => {
     expect(problems(human(['parent: 2026-12-11']))).toEqual([expect.stringMatching(/AC3.*parent: YYYY-MM-DD/)]);
     expect(problems(human(['test: qa/src/x.test.ts :: builds']))).toEqual([expect.stringMatching(/AC3: "test" evidence cannot prove a human AC/)]);
   });
-
   it('T57 (X12-15): an impossible date does not sign, and a rejected sign-off never shows as signed', () => {
     const human = (evidence: string[]) => withAcs(base(), [...base().file.acs.slice(0, 2), { id: 'AC3', text: 'x', kind: 'human', evidence }]);
     expect(problems(human(['parent: 2026-02-30 watched J1']))).toEqual([expect.stringMatching(/AC3.*parent: YYYY-MM-DD/)]);

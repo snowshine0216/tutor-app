@@ -12,6 +12,7 @@
     "qa/src/checks/limits-measure.ts",
     "qa/src/checks/limits-provenance.ts",
     "qa/src/journey-steps.ts",
+    "qa/src/reconcile.ts",
     "qa/src/paths.ts"
   ],
   "ignorePatterns": [

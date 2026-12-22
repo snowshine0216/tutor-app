@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { buildCheckEnvelopes, type CheckClass, type Obligation, type TutorRunInput, type TutorTestRow } from './check-evidence';
 import { SHA, validateRunEvidence, validRun } from './check-fixture';
 
+const INVALID = ['parseGrade rejects a reply whose items is not a list', 'extractJson throws on truncated JSON'];
+const obligations: Obligation[] = [
+  { id: 'brain.parse.invalid', rule: 'boundary.validity', class: 'unit', capability: 'brain.parse', assertions: INVALID },
+  { id: 'voice.recovery.browser', rule: 'behavior.proof', class: 'browser', assertions: ['J18 talk stall: recovers cleanly'] },
+];
+
 describe('named obligation assertions', () => {
-  const INVALID = ['parseGrade rejects a reply whose items is not a list', 'extractJson throws on truncated JSON'];
-  const obligations: Obligation[] = [
-    { id: 'brain.parse.invalid', rule: 'boundary.validity', class: 'unit', capability: 'brain.parse', assertions: INVALID },
-    { id: 'voice.recovery.browser', rule: 'behavior.proof', class: 'browser', assertions: ['J18 talk stall: recovers cleanly'] },
-  ];
   const cited = (status = 'passed'): TutorTestRow[] =>
     INVALID.map((name) => ({ file: 'backend/src/brain/parse.test.ts', name, status }));
   const withTests = (extra: TutorTestRow[]): TutorRunInput => ({ ...validRun(), tests: [...validRun().tests, ...extra] });

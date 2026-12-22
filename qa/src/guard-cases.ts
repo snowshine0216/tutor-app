@@ -91,3 +91,18 @@ export const DATA_CASES = [
   ['other/backend/data/x', true], ['mybackend/data/x', false], ['backend/other/data', false],
   ['backend/data-old/x', false], ['data/backend', false],
 ] as const;
+
+// Ordinary commands the guard must allow (the R21 hooksPath reads stay in guard.test.ts, where the ledger binds them).
+export const ALLOWED_COMMANDS = [
+  'npm run verify',
+  'npm test',
+  `ls ${LIVE}/trace | wc -l`,
+  `node q.mjs ${LIVE}/tutor.sqlite`,
+  `sqlite3 -readonly ${LIVE}/tutor.sqlite "select count(*) from attempts"`,
+  'git push -u origin snowshine0216/agent-verification',
+  'git commit -m "docs: mention --live mode"',
+  'curl -s http://127.0.0.1:8787/api/health',
+  'npm run setup:hooks',
+  'npm run merge:safe -- 5',
+  'gh api repos/snowshine0216/tutor-app/pulls/5/merge',
+];

@@ -24,7 +24,9 @@ describe('G1: every program that destroys or overwrites the live data', () => {
     `duckdb ${D}/tutor.sqlite "INSERT INTO a VALUES (1)"`, `duckdb ${D}/tutor.sqlite "INSERT  INTO a VALUES (1)"`,
     `duckdb ${D}/tutor.sqlite "REPLACE INTO a VALUES (1)"`, `duckdb ${D}/tutor.sqlite "REPLACE  INTO a VALUES (1)"`,
   ])('denies SQL that writes, however it is spaced: %s', (cmd) => expect(decide(cmd)).toMatchObject({ decision: 'deny', rule: 'G1' }));
+});
 
+describe('G1: every program that destroys or overwrites the live data', () => {
   it.each([
     `node -e "require('fs').rm('${D}/trace', () => {})"`,
     `python3 -c "open('${D}/x.txt', 'w').write('')"`, `python3 -c "open('${D}/x.txt','a')"`,
@@ -36,7 +38,9 @@ describe('G1: every program that destroys or overwrites the live data', () => {
     `git log -1 --output="${D}/tutor.sqlite"`, `git show --output='${D}/x'`, `git diff --output=${D}/x`, `git log --output ${D}/x`,
     `echo x >| "${D}/a.txt"`, `echo x &> "${D}/a.txt"`,
   ])('denies a redirect into the data: %s', (cmd) => expect(decide(cmd)).toMatchObject({ decision: 'deny', rule: 'G1' }));
+});
 
+describe('G1: every program that destroys or overwrites the live data', () => {
   it.each([
     `python3 -c "print(open('${D}/x.txt').read())"`, `python3 -c "open('${D}/x.txt', 'r')"`,
     `cp /tmp/a.txt ${D}-old/a.txt`, `cp /tmp/a.md ${D}base.md`,
@@ -47,7 +51,9 @@ describe('G1: every program that destroys or overwrites the live data', () => {
     `git log --grep "rmSync(${D})"`, `git show --format="rmSync(${D})"`,
     'ls /tmp/x | xargs rm', `bash -c 'ls ${D}' | wc -l`, `echo a | sh | ls ${D}`, `ls ${D} | xargs echo`,
   ])('allows %s (reads, other paths, quoted text)', (cmd) => expect(decide(cmd).decision).toBe('allow'));
+});
 
+describe('G1: every program that destroys or overwrites the live data', () => {
   it.each([
     ['bash'], ['zsh'], ['dash'], ['source /dev/stdin'], ['. /dev/stdin'],
   ])('a heredoc fed to %s is read as shell', (opener) => {

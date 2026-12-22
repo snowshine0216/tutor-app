@@ -549,3 +549,19 @@ The remaining mutations are grouped by source line below.
 | commands.ts 57 | An empty includes argument also tests ordinary tokens, but without an equals sign the slice starts at zero and repeats the earlier whole-token check. |
 | guard.ts 33, 34 | The replacement command performs no guarded operation and the replacement tool name belongs to no write tool. |
 | path-rules.ts 11 (uncovered) | The empty component list has no filename. Neither the empty fallback nor its replacement matches the environment filename rule. |
+## T107 follow-ups M7–M9
+C10 accepts reviewed content only through a separate Git snapshot. Reserved paths, malformed entries and missing
+provenance remain findings even with an inline exception. The M13 minimum still caps each allowance. Suite callbacks
+may use 20 own lines, excluding the union of nested test callback spans. Hooks and nested suite setup still count.
+The feature map records declarations. After e2e, verify recomputes those declarations from source and compares them
+with numbered attachments from the last attempt of each Playwright project, grouped by spec file. A missing or extra
+label fails the e2e step. The existing case and screenshot checks still run.
+Scoped mutation uses the QA Stryker configuration with `--mutate` for both C10 measurement and provenance, the
+reconciler, alias resolution and attachment extraction. The root script also runs unrelated shared and backend suites.
+The previous C10 tables cover unchanged walker branches. For the changed code, the following mutants survive.
+| Mutation | Reason |
+|---|---|
+| `limits-provenance.ts` empty snapshot fallback gains a string | Without a revision, nonempty entries already fail closed. With no entries, no base measure can grant an allowance. |
+| `limits-measure.ts` hook regex loses either anchor | The supported hook names are exactly beforeEach, afterEach, beforeAll and afterAll. No supported modifier extends a hook name. |
+| `journey-steps.ts` redundant declaration and identifier guards | Only variable declarations in a statement list have kind const. A destructuring pattern lacks an identifier name. Only identifiers among supported alias references have a name to look up. |
+| `journey-steps.ts` initializer optional access and initial cycle list | Ordinary const declarations have initializers. The injected string contains spaces and cannot be an identifier in a cycle. |

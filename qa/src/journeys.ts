@@ -14,13 +14,21 @@ export type Journey = {
 
 type Attachment = { name?: string; contentType?: string; path?: string };
 type Result = { status?: string; duration?: number; attachments?: Attachment[] };
-type Spec = { title?: string; tests?: { results?: Result[] }[] };
+type Spec = { file?: string; title?: string; tests?: { results?: Result[] }[] };
 type Suite = { specs?: Spec[]; suites?: Suite[] };
 
 const asArray = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : []);
 const specsIn = (suite: Suite): Spec[] => [...asArray<Spec>(suite.specs), ...asArray<Suite>(suite.suites).flatMap(specsIn)];
 
 const STEP = /^\d+ /;
+
+export const attachedSteps = (json: unknown) =>
+  asArray<Suite>((json as { suites?: unknown } | null)?.suites).flatMap(specsIn).flatMap(spec =>
+    asArray<{ results?: Result[] }>(spec.tests).flatMap(test => {
+      const last = asArray<Result>(test.results).at(-1);
+      return asArray<Attachment>(last?.attachments).flatMap(({ name }) =>
+        name && STEP.test(name) ? [{ file: spec.file, name }] : []);
+    }));
 
 const journey = (spec: Spec, runDir: string): Journey[] => {
   const last = asArray<{ results?: Result[] }>(spec.tests).flatMap((t) => asArray<Result>(t.results)).at(-1);

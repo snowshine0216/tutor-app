@@ -16,6 +16,14 @@ const READ = 'web/src/reading/ReadButton.tsx';
 const handleEvent = (raw: string, env: Env, d: Deps) => handle(raw, env, async () => (u: Event, e: Env) => contextOutcome(u, e, d));
 const reasonOf = (stdout: string) => (stdout ? JSON.parse(stdout).hookSpecificOutput : {});
 
+const tmpRoot = () => {
+  const root = mkdtempSync(join(tmpdir(), 'ctx2-root-'));
+  mkdirSync(join(root, 'web/src/reading'), { recursive: true });
+  mkdirSync(join(root, 'qa/src/context'), { recursive: true });
+  return root;
+};
+const editIn = (root: string) => JSON.stringify({ tool_name: 'Edit', session_id: 'S', tool_input: { file_path: join(root, READ) } });
+
 describe('CTX2 pre-write context delivery', () => {
   it('delivers the brief on the first Edit, allows the retry, and re-delivers in a new session', async () => {
     const d = mk();
@@ -40,14 +48,6 @@ describe('CTX2 pre-write context delivery', () => {
     expect(r.permissionDecisionReason).toContain('unmapped');
     expect((await handleEvent(ev('Write', f), {}, d)).stdout).toBe('');
   });
-
-  const tmpRoot = () => {
-    const root = mkdtempSync(join(tmpdir(), 'ctx2-root-'));
-    mkdirSync(join(root, 'web/src/reading'), { recursive: true });
-    mkdirSync(join(root, 'qa/src/context'), { recursive: true });
-    return root;
-  };
-  const editIn = (root: string) => JSON.stringify({ tool_name: 'Edit', session_id: 'S', tool_input: { file_path: join(root, READ) } });
 
   it('does not re-deliver when only the target content changes (consecutive edits, same brief)', async () => {
     const root = tmpRoot();

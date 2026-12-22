@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALSO_DENIED, ASKED, DENIED, LIVE, SEGMENTS_ALLOWED, VARIANTS_ASKED, VARIANTS_DENIED } from './guard-cases';
+import { ALLOWED_COMMANDS, ALSO_DENIED, ASKED, DENIED, LIVE, SEGMENTS_ALLOWED, VARIANTS_ASKED, VARIANTS_DENIED } from './guard-cases';
 import { classifyCommand, classifyStaged, classifyToolUse, generatorFor, manifestEntries } from './guard';
 
 describe('classifyCommand: one-way doors for the agent (Claude PreToolUse)', () => {
@@ -14,18 +14,7 @@ describe('classifyCommand: one-way doors for the agent (Claude PreToolUse)', () 
     expect(classifyCommand(cmd)).toMatchObject({ decision: 'ask', rule });
   });
 
-  it.each([
-    'npm run verify',
-    'npm test',
-    `ls ${LIVE}/trace | wc -l`,
-    `node q.mjs ${LIVE}/tutor.sqlite`,
-    `sqlite3 -readonly ${LIVE}/tutor.sqlite "select count(*) from attempts"`,
-    'git push -u origin snowshine0216/agent-verification',
-    'git commit -m "docs: mention --live mode"',
-    'curl -s http://127.0.0.1:8787/api/health',
-    'npm run setup:hooks',
-    'npm run merge:safe -- 5',
-    'gh api repos/snowshine0216/tutor-app/pulls/5/merge',
+  it.each([...ALLOWED_COMMANDS,
     'git config core.hooksPath && git status',
     'git config core.hooksPath .githooks',
   ])('allows %s', (cmd) => {
