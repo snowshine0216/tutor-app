@@ -3,10 +3,10 @@
 // missing from the baseline, or measured larger than its entry, is a finding. Entries that are now fixed or smaller are
 // reported by `fixedEntries` (not a failure) so they can be removed. Never add a violation this branch introduced to the
 // baseline: regenerate it from origin/main with `npm run limits:baseline` (docs/qa/verification.md). The baseline is itself
-// checked against the reviewed base (limits-provenance.ts): an entry the base does not measure at that size fails (N15).
+// checked against the reviewed base (limits-provenance.ts): only the smaller of the entry and base measure is allowed.
 // Test files: describe/suite bodies are containers and exempt from function-lines; it/test callbacks and hooks are functions.
 import { LIMIT, measureFile, type Measure } from './limits-measure';
-import { keyOf, provenanceFindings } from './limits-provenance';
+import { keyOf, reviewedBaseline } from './limits-provenance';
 import type { Check, Finding, SourceFile } from './types';
 
 export const BASELINE_PATH = 'qa/code-limits.txt';
@@ -35,7 +35,7 @@ const baselineMap = (files: readonly SourceFile[]): Map<string, number> =>
 const finding = (m: Measure, message: string): Finding => ({ check: 'C10', path: m.path, line: m.line, message });
 const limitText = (m: Measure) => `${m.kind} ${m.value} (limit ${LIMIT[m.kind] - 1})`;
 
-const judge = (base: Map<string, number>) => (m: Measure): Finding[] => {
+const judge = (base: ReadonlyMap<string, number>) => (m: Measure): Finding[] => {
   const was = base.get(keyOf(m));
   if (was === undefined) return [finding(m, `${m.symbol}: ${limitText(m)} exceeds the code limits; split it (new code is not baselined)`)];
   return m.value > was ? [finding(m, `${m.symbol}: ${limitText(m)} grew past its baseline of ${was}; split it`)] : [];
@@ -44,7 +44,8 @@ const judge = (base: Map<string, number>) => (m: Measure): Finding[] => {
 const run = (files: readonly SourceFile[]): Finding[] => {
   const base = baselineMap(files);
   const malformed = baselineLines(files).filter((l) => !parseLine(l)).map((l): Finding => ({ check: 'C10', path: BASELINE_PATH, line: 1, message: `malformed baseline entry "${l}": use path :: symbol :: kind :: value` }));
-  return [...malformed, ...provenanceFindings(base, files), ...measureAll(files).flatMap(judge(base))];
+  const { allowed, findings } = reviewedBaseline(base, files);
+  return [...malformed, ...findings, ...measureAll(files).flatMap(judge(allowed))];
 };
 
 // Repo paths the baseline names: the I/O edge reads their base copies (limits-base-git.ts).

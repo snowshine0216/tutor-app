@@ -111,30 +111,32 @@ describe('C10 baseline provenance: an entry must be a violation the reviewed bas
   const messages = (files: SourceFile[]) => limitsCheck.run(files).map((x) => x.message);
   it('fails an entry the base does not measure, so the baseline cannot launder a new violation', () => {
     const files = [big, base('web/src/a.ts :: big :: function-lines :: 20'), ...at(f('web/src/a.ts', ...fn('big', 3)))];
-    expect(messages(files)).toEqual([expect.stringContaining('not a violation on the reviewed base')]);
+    expect(messages(files)).toEqual([expect.stringContaining('exceeds the code limits')]);
   });
   it('fails an entry whose value is raised above what the base measures', () => {
-    const files = [big, base('web/src/a.ts :: big :: function-lines :: 24'), ...at(big)];
-    expect(messages(files)).toEqual([expect.stringContaining('raised to 24 but the reviewed base measures 20')]);
+    const files = [f('web/src/a.ts', ...fn('big', 22)), base('web/src/a.ts :: big :: function-lines :: 24'), ...at(big)];
+    expect(messages(files)).toEqual([expect.stringContaining('grew past its baseline of 20')]);
   });
   it('fails an entry for a file the base does not have', () => {
-    expect(messages([big, base('web/src/a.ts :: big :: function-lines :: 20'), ...at()])).toEqual([expect.stringContaining('not a violation on the reviewed base')]);
+    expect(messages([big, base('web/src/a.ts :: big :: function-lines :: 20'), ...at()])).toEqual([expect.stringContaining('exceeds the code limits')]);
   });
   it('passes a lowered entry and a removed one', () => {
     const worse = f('web/src/a.ts', ...fn('big', 23));
+    expect(only([worse, base('web/src/a.ts :: big :: function-lines :: 20'), ...at(worse)])).toEqual(['web/src/a.ts:1 big']);
     expect(messages([big, base('web/src/a.ts :: big :: function-lines :: 20'), ...at(worse)])).toEqual([]);
     expect(messages([f('web/src/a.ts', ...fn('small', 3)), base(), ...at(worse)])).toEqual([]);
   });
   it('with no reviewed base, fails closed as UNPROVEN while the baseline has entries', () => {
-    expect(messages([big, base('web/src/a.ts :: big :: function-lines :: 20')])).toEqual([expect.stringContaining('UNPROVEN')]);
+    const out = limitsCheck.run([big, base('web/src/a.ts :: big :: function-lines :: 20')]);
+    expect(out).toEqual([{ check: 'C10', path: BASELINE_PATH, line: 1, message: expect.stringContaining('UNPROVEN') }]);
     expect(messages([f('web/src/a.ts', 'const a = 1;'), base()])).toEqual([]);
   });
   it('reads only base copies under the base prefix and never lints them as branch code', () => {
     expect(only([f('web/src/a.ts', 'const a = 1;'), base(), ...at(big)])).toEqual([]);
   });
-  it('a finding names C10 and the baseline file, and branch code is never read as the base', () => {
+  it('a finding names C10 and the source file, and branch code is never read as the base', () => {
     const out = limitsCheck.run([big, base('web/src/a.ts :: big :: function-lines :: 20'), { path: BASE_REV, text: 'abc123' }]);
-    expect(out).toEqual([expect.objectContaining({ check: 'C10', path: BASELINE_PATH, line: 1, message: expect.stringContaining('not a violation on the reviewed base') })]);
+    expect(out).toEqual([expect.objectContaining({ check: 'C10', path: big.path, line: 1, message: expect.stringContaining('exceeds the code limits') })]);
   });
   it('lists each file the baseline names once, for the base reader', () => {
     const text = base('web/src/a.ts :: big :: function-lines :: 20', 'web/src/a.ts :: big :: nesting :: 4', 'web/src/b.ts :: g :: function-lines :: 21');
@@ -159,5 +161,29 @@ describe('C10 scope and registration', () => {
     const x = limitsCheck.run([f('web/src/a.ts', ...fn('big', 18))])[0];
     expect(x).toMatchObject({ check: 'C10', path: 'web/src/a.ts', line: 1 });
     expect(x.message).toContain('function-lines 20 (limit 19)');
+  });
+});
+
+describe('C10 allowances', () => {
+  const path = 'web/src/a.ts';
+  const big = f(path, '', ...fn('big', 18));
+  const raised = base('web/src/a.ts :: big :: function-lines :: 24');
+  it('notes loose and stale entries after merge', () => {
+    const files = [big, raised, ...at(big)];
+    expect(limitsCheck.run(files)).toEqual([]);
+    expect(fixedEntries(files)).toEqual([expect.stringContaining('lower it')]);
+    const stale = [raised, ...at()];
+    expect(limitsCheck.run(stale)).toEqual([]);
+    expect(fixedEntries(stale)).toEqual([expect.stringContaining('remove it')]);
+  });
+  it('flags growth despite a raised entry', () => {
+    const files = [f(path, '', ...fn('big', 19)), raised, ...at(big)];
+    expect(only(files)).toEqual(['web/src/a.ts:2 big']);
+    expect(limitsCheck.run(files)[0].message).toContain('grew past its baseline of 20');
+  });
+  it('flags new code despite an invented entry', () => {
+    const files = [big, raised, ...at()];
+    expect(only(files)).toEqual(['web/src/a.ts:2 big']);
+    expect(limitsCheck.run(files)[0].message).toContain('exceeds the code limits');
   });
 });
