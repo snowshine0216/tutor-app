@@ -45,7 +45,7 @@ const interleaved = (dir: string, at: Point) => {
 const winners = (claims: boolean[]) => [claims.length, claims.filter(Boolean).length];
 
 describe('delivery record publication', () => {
-  it('a second claim made while the first record is being written leaves exactly one winner', { meta: { guards: ['R231.1'] } }, () => {
+  it('a second claim made while the first record is being written leaves exactly one winner', () => {
     const dir = tmp();
     expect(winners(interleaved(dir, 'writeFileSync'))).toEqual([2, 1]);
     expect(readdirSync(dir).map((n) => readFileSync(join(dir, n), 'utf8'))).toEqual([expect.stringMatching(PENDING)]);
