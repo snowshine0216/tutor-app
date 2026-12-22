@@ -4,11 +4,11 @@ journeys:
   - id: J1
     title: Check a math sheet
     result: covers photo, readings, the confirm step for an unsure reading, marks with the calculator, and the
-      first spoken hint before waiting for the child. Each wrong item is explained with the knowledge note
-      saved for it or picked by the model for that question, or with none. Confirmed homework retains its
-      first written answer and calculator result after dashboard reload on desktop and phone. With
-      `FIGURES_ENABLED` off (the default) a diagram sheet shows no crop preview and stages nothing (`J1
-      figures-off`). The readings step checks that the grade reports figures off by default.
+      first spoken hint before waiting for the child. Each wrong item is explained with the knowledge note the
+      model picks for that question, or with none. Confirmed homework retains its first written answer and
+      calculator result after dashboard reload on desktop and phone. With `FIGURES_ENABLED` off (the default)
+      a diagram sheet shows no crop preview and stages nothing (`J1 figures-off`). The readings step checks
+      that the grade reports figures off by default.
     subFeatures:
       - j1-pick
       - j1-read

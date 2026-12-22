@@ -74,6 +74,10 @@ Retrieval: the offline run prints the keyword search (the fallback) as informati
 absent or has no made-up records; only a `--cases` run, a set without a recording, is information alone. `private-replies.json`
 stays in `qa/runs/`. A changed case question, note title or note body needs a new recording. The committed replay also
 fails when a made-up case did not use its recorded pick (fallback or no call): the keyword search meets the bar there by itself.
+It also fails when a case did not get the notes its recorded reply names, or when today's pick prompt differs from the sha256
+in `qa/evals/retrieval/prompts.json`: record the picks again. A live run writes `prompts.json` beside `replies.json`; commit both.
+The first one was made from the code of the recording's commit (9af2635): each case of its `cases.json` through its
+`chooseForItems` and `notePicker` with a fake provider, hashing the prompt that provider received; HEAD gave the same 30.
 The bar: per 10 cases at most one missed right note and one unrelated note, and no note where nothing fits. Nothing fits
 only when a case has neither `right` nor `alsoFine` notes; a case with only `alsoFine` notes passes with none or one of them.
 A case's `oneOf` (two or more notes) counts as one right note, found by any of them; none of them is unrelated.

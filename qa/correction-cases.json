@@ -490,5 +490,15 @@
   {"id":"R242","ref":"test: qa/src/evals/retrieval-live.test.ts :: fails a committed recording with a reply the app cannot use","names":["live note-pick eval fails a committed recording with a reply the app cannot use, though the keyword search alone meets the bar"]},
   {"id":"R242","ref":"test: qa/src/evals/retrieval-live.test.ts :: names a case that should have asked the model and never did","names":["live note-pick eval names a case that should have asked the model and never did"]},
   {"id":"R242","ref":"test: qa/src/evals/retrieval-live.test.ts :: fails when the committed recording is absent","names":["live note-pick eval fails when the committed recording is absent or has no made-up records, naming the file"]},
-  {"id":"R242","ref":"test: qa/src/evals/retrieval-live.test.ts :: which the run verify makes cannot reach","names":["live note-pick eval gives information only for a named case set, which the run verify makes cannot reach"]}
+  {"id":"R242","ref":"test: qa/src/evals/retrieval-live.test.ts :: which the run verify makes cannot reach","names":["live note-pick eval gives information only for a named case set, which the run verify makes cannot reach"]},
+  {"id":"R242","ref":"test: qa/src/evals/retrieval-live.test.ts :: did not get the notes its recorded reply names","names":["live note-pick eval fails when a case did not get the notes its recorded reply names"]},
+  {"id":"R242","ref":"test: qa/src/evals/retrieval-live.test.ts :: pick prompt is not the recorded one","names":["live note-pick eval fails when today’s pick prompt is not the recorded one, or the hashes are missing"]},
+  {"id":"R243","ref":"test: backend/src/brain/pick.test.ts :: asks once for a question","names":["notePicker asks once for a question, also when the reply cannot be read"]},
+  {"id":"R243","ref":"test: backend/src/brain/pick.test.ts :: never has more than six calls open","names":["notePicker never has more than six calls open, whether or not a hung call gives up when aborted"]},
+  {"id":"R243","ref":"test: backend/src/brain/pick.test.ts :: starts no call after the request has returned","names":["notePicker starts no call after the request has returned, and uses no late reply"]},
+  {"id":"R243","ref":"test: backend/src/brain/pick.test.ts :: aborts a slow call","names":["notePicker aborts a slow call, asks the client for no retry and records a failed note-pick row"]},
+  {"id":"R243","ref":"test: backend/src/brain/providers/openai-compatible.test.ts :: sends one request only when the call allows no retry","names":["makeCompatProvider sends one request only when the call allows no retry"]},
+  {"id":"R243","ref":"test: backend/src/brain/providers/openai-compatible.test.ts :: ends a hung request when the caller aborts it","names":["makeCompatProvider ends a hung request when the caller aborts it"]},
+  {"id":"R243","ref":"test: backend/src/brain/providers/openai-compatible.test.ts :: passes no request option for a call that sets neither","names":["makeCompatProvider passes no request option for a call that sets neither, as every call but the note pick does"]},
+  {"id":"R244","ref":"test: backend/src/memory/notes-pick.test.ts :: looks for printed choices without stalling","names":["chooseForItems looks for printed choices without stalling, whatever the question and choices are"]}
 ]

@@ -1,4 +1,5 @@
-// F08: which knowledge notes each explained question gets: its saved link, else the model's pick (which may be none),
+// F08: which knowledge notes each explained question gets: the note of a knowledgeId when one is sent (no page
+// sends one yet), else the model's pick (which may be none),
 // else, when the pick fails, the best keyword matches of its subject. Photo pages keep knowledge.ts teachingContext.
 import type { Entry, Subject } from '@tutor/shared';
 import type { Picker } from '../brain/pick';
@@ -30,7 +31,7 @@ const picked = (own: readonly Entry[], ids: readonly number[]): ChosenNotes => {
   return { via: notes.length ? 'pick' : 'none', notes };
 };
 
-/** The questions of one explain request: those without a saved link are put to the picker together. */
+/** The questions of one explain request: those without a knowledgeId of hers are put to the picker together. */
 export const chooseForItems = async (
   entries: readonly Entry[], subject: Subject, items: readonly Asked[], pick: Picker,
 ): Promise<ChosenNotes[]> => {
