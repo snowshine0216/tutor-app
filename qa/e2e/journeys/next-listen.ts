@@ -1,35 +1,49 @@
 // Evidence helpers for J11 next-read-listen (T107 review #15): a voice-socket proxy that can hold a connect, and the audit of
 // every mic track generation against the page's read-aloud starts. The mic generations come from qa/e2e/journeys/mic.ts.
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type WebSocketRoute } from '@playwright/test';
 
 type Gen = { born: number; ended: number | null };
 type Log = { tracks: Gen[]; playbacks: number[] };
 const readLog = (page: Page): Promise<Log> => page.evaluate('({ tracks: window.__qaMic.tracks, playbacks: window.__qaMic.playbacks })') as Promise<Log>;
 
+type Entry = { closed: boolean };
+
+// A gate the proxy waits on before it connects: while held, a new socket stays "connecting".
+const holdGate = () => {
+  let pending: Promise<void> | null = null;
+  let open: () => void = () => undefined;
+  return {
+    wait: () => pending,
+    hold: () => { pending = new Promise<void>((ok) => { open = ok; }); },
+    release: () => { pending = null; open(); },
+  };
+};
+
+const relay = (entries: Entry[], gate: ReturnType<typeof holdGate>) => async (ws: WebSocketRoute) => {
+  const entry = { closed: false };
+  entries.push(entry);
+  const queued: (string | Buffer)[] = [];
+  let server: ReturnType<typeof ws.connectToServer> | undefined;
+  ws.onMessage((m) => (server ? server.send(m) : queued.push(m)));
+  ws.onClose(() => { entry.closed = true; void server?.close(); });
+  await gate.wait();
+  server = ws.connectToServer();
+  server.onMessage((m) => ws.send(m));
+  server.onClose(() => { entry.closed = true; void ws.close(); });
+  queued.forEach((m) => server?.send(m));
+  if (entry.closed) void server.close(); // the page gave up while it was held
+};
+
 /** Proxies the page's voice socket to the real server; `hold()` keeps the next connects in "connecting" until `release()`. */
 export const voiceProxy = async (page: Page) => {
-  const entries: { closed: boolean }[] = [];
-  let gate: Promise<void> | null = null;
-  let open: () => void = () => undefined;
-  await page.routeWebSocket(/\/ws\/voice/, async (ws) => {
-    const entry = { closed: false };
-    entries.push(entry);
-    const queued: (string | Buffer)[] = [];
-    let server: ReturnType<typeof ws.connectToServer> | undefined;
-    ws.onMessage((m) => (server ? server.send(m) : queued.push(m)));
-    ws.onClose(() => { entry.closed = true; void server?.close(); });
-    await gate;
-    server = ws.connectToServer();
-    server.onMessage((m) => ws.send(m));
-    server.onClose(() => { entry.closed = true; void ws.close(); });
-    queued.forEach((m) => server?.send(m));
-    if (entry.closed) void server.close(); // the page gave up while it was held
-  });
+  const entries: Entry[] = [];
+  const gate = holdGate();
+  await page.routeWebSocket(/\/ws\/voice/, relay(entries, gate));
   return {
     total: () => entries.length,
     open: () => entries.filter((e) => !e.closed).length,
-    hold: () => { gate = new Promise<void>((ok) => { open = ok; }); },
-    release: () => { gate = null; open(); },
+    hold: gate.hold,
+    release: gate.release,
   };
 };
 

@@ -17,7 +17,7 @@ describe('CTX1 clean-tree context for the first three targets', () => {
     expect(ids(READ)).toEqual(expect.arrayContaining(['j11-auto-mode', 'j11-audio-owner', 'j11-voice-question', 'j11-turn-actions']));
     expect(t.criteria.map((c) => c.spec + '#' + c.ref)).toContain('docs/SPEC-reading-worksheet-regressions.md#T105 A1');
     expect(t.checks.find((c) => c.id === 'reading.next.listen')?.status).toBe('proposed');
-    expect(t.callers).toContain('web/src/reading/ReadAlong.tsx');
+    expect(t.callers).toContain('web/src/reading/ReadParts.tsx');
     expect(t.corrections.map((c) => c.id)).toEqual(expect.arrayContaining(['R127', 'R147']));
   });
 
@@ -33,7 +33,7 @@ describe('CTX1 clean-tree context for the first three targets', () => {
     const t = one('web/src/reading/Remember.tsx');
     expect(ids('web/src/reading/Remember.tsx')).toEqual(expect.arrayContaining(['j11-first-answer', 'j11-english-fills']));
     expect(t.checks.map((c) => c.id)).toContain('reading.receipt.source');
-    expect(t.callers).toContain('web/src/reading/ReadAlong.tsx');
+    expect(t.callers).toContain('web/src/reading/ReadParts.tsx');
     expect(t.checks.find((c) => c.id === 'reading.receipt.source')?.counterexample).toMatch(/failed save must never show success/);
   });
 

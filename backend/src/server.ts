@@ -35,6 +35,13 @@ const registerWeb = async (app: FastifyInstance) => {
   );
 };
 
+// Expired figure staging is cleaned at start and on an interval, until the server closes.
+const sweepWhileOpen = (app: FastifyInstance, deps: AppDeps, opts: ServerOptions): FastifyInstance => {
+  const stopSweeper = startSweeper(deps.db, deps.config.dataDir, opts);
+  app.addHook('onClose', async () => stopSweeper());
+  return app;
+};
+
 export const buildServer = async (deps: AppDeps, opts: ServerOptions = {}): Promise<FastifyInstance> => {
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 15 * 1024 * 1024 });
   app.addHook('onRequest', async (req, reply) => {
@@ -46,18 +53,10 @@ export const buildServer = async (deps: AppDeps, opts: ServerOptions = {}): Prom
   explainRoutes(app, deps);
   labRoutes(app, deps);
   settingsRoutes(app, deps);
-  usageRoutes(app, deps);
-  practiceRoutes(app, deps);
-  memoryRoutes(app, deps);
-  figureRoutes(app, deps);
-  traceRoutes(app, deps);
-  knowledgeRoutes(app, deps);
-  promptRoutes(app, deps);
+  [usageRoutes, practiceRoutes, memoryRoutes, figureRoutes, traceRoutes, knowledgeRoutes, promptRoutes].forEach((register) => register(app, deps));
   const video = videoService(deps);
   videoRoutes(app, deps, undefined, video);
   voiceRoutes(app, deps, readingRoutes(app, deps), video);
   if (opts.serveWeb) await registerWeb(app);
-  const stopSweeper = startSweeper(deps.db, deps.config.dataDir, opts); // expired figure staging is cleaned at start and on an interval
-  app.addHook('onClose', async () => stopSweeper());
-  return app;
+  return sweepWhileOpen(app, deps, opts);
 };

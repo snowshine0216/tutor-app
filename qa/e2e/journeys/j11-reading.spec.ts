@@ -3,10 +3,12 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { consoleErrors, pickPhoto, sheet, step, viewportStep } from './steps';
 import { injectMic, MIC_LAUNCH, sayLine } from './mic';
-import { expectOneMicAtATime, expectRetiredBeforePlayback, mark, voiceProxy } from './next-listen';
 
 import { FRUIT, NEXT, attempts, open, turn, prepareReadingActions } from './reading-actions';
-import { askText, delayedVoiceReceipts, expectReceipt, expectSingleAttempt, openQuestion, rowsFor } from './reading-receipts';
+import { expectReceipt } from './reading-receipts';
+import { figureRace, nextReadListen, nextReadSameQuestion } from './reading-listen-journeys';
+import { manualReviewReceipt } from './manual-review-journey';
+import { firstMisses } from './first-misses-journey';
 
 test.use(MIC_LAUNCH);
 
@@ -157,54 +159,7 @@ test('J11 English math starts with translation only and photo connection failure
 });
 
 test('J11 B12 photo and direct voice preserve first misses in the dashboard on desktop and phone', async ({ page }, info) => {
-  await injectMic(page);
-  const rows = async () => (await (await page.request.get('/api/attempts?subject=english&result=wrong&size=100')).json()).rows
-    .filter((r: { question: string }) => r.question === 'Which one is a pet?');
-  for (const width of [1280, 390]) {
-    await page.setViewportSize({ width, height: 844 });
-    const before = (await rows())[0]?.failCount ?? 0;
-    await viewportStep(page, info, 8, 'first-answer', async () => {
-      await page.goto('/read');
-      await pickPhoto(page, 'sheet-7.png');
-      await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
-      await page.getByRole('button', { name: '下一题', exact: true }).click();
-      const askApple = page.waitForResponse((r) => r.url().endsWith('/api/read/ask'));
-      await page.getByLabel('继续提问').fill('apple');
-      await page.getByRole('button', { name: '提问', exact: true }).click();
-      expect((await askApple).ok()).toBe(true);
-      await expect(page.getByText('Not quite, apple is a fruit. Do you understand?')).toBeVisible();
-      await expect(page.getByLabel('继续提问')).toHaveValue('');
-      await expect.poll(async () => (await rows())[0]?.failCount).toBe(before + 1);
-      const askCat = page.waitForResponse((r) => r.url().endsWith('/api/read/ask'));
-      await page.getByLabel('继续提问').fill('cat');
-      await page.getByRole('button', { name: '提问', exact: true }).click();
-      expect((await askCat).ok()).toBe(true);
-      await expect(page.getByText('Great job, "cat" is right! You finished all the questions!')).toHaveCount(1);
-      // Re-identification is a new occurrence; voice emits ASR only, without check_answer.
-      await page.getByRole('button', { name: '重新识别', exact: true }).click();
-      await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
-      await page.getByRole('button', { name: '下一题', exact: true }).click();
-      await page.getByRole('button', { name: '语音追问', exact: true }).click();
-      await expect(page.getByText('我在听，你说吧。')).toBeVisible();
-      await sayLine(page, 'thirteen.wav');
-      await expect.poll(async () => (await rows())[0]?.failCount).toBe(before + 2);
-      await sayLine(page, 'thirteen.wav');
-      await expect(page.getByText('Great job, "cat" is right!', { exact: false })).toBeVisible();
-      await expect(page.getByText('Shall we do the next one?', { exact: false })).toHaveCount(0);
-      await page.getByRole('button', { name: '结束语音', exact: true }).click();
-      expect(await rows()).toEqual([expect.objectContaining({ student: 'apple', right: false, failCount: before + 2 })]);
-      const knowledge = await (await page.request.get('/api/knowledge')).json();
-      expect(knowledge.entries.some((e: { topic: string }) => e.topic.includes('Which one is a pet'))).toBe(false);
-    });
-    await viewportStep(page, info, 9, 'dashboard', async () => {
-      await page.goto('/parent/dashboard?subject=english&result=wrong');
-      const row = page.locator('.history .mist').filter({ hasText: 'Which one is a pet?' });
-      await expect(row).toHaveCount(1);
-      await expect(row).toContainText('她写的 apple');
-      await expect(row).toContainText(`错 ${before + 2} 次`);
-      await page.screenshot({ path: info.outputPath(`reading-dashboard-${width}.png`), fullPage: true });
-    });
-  }
+  await firstMisses(page, info);
 });
 
 test('J11 manual Read stops live voice chat without reopening, and refreshed single-question Read starts listening once', async ({ page }, info) => {
@@ -259,154 +214,17 @@ test('J11 manual Read stops live voice chat without reopening, and refreshed sin
 // question aloud, but no socket opens until the crop settles, and then exactly one does. (That the held crop is linked to the
 // attempt is proved server side, backend/src/figures/pending.test.ts: UNPROVEN in the browser.)
 test('J11 figure-race: auto listening does not start while the diagram crop uploads, then starts once when it settles', async ({ page }, info) => {
-  const errors = consoleErrors(page);
-  await injectMic(page);
-  await page.setViewportSize({ width: 820, height: 1180 });
-  let opened = 0;
-  page.on('websocket', () => { opened += 1; });
-  await page.route('**/api/read', async (route) => {
-    const lesson = await (await route.fetch()).json();
-    const figure = { kind: 'diagram', regions: [{ x: 0.1, y: 0.1, w: 0.5, h: 0.3 }] };
-    await route.fulfill({ json: { ...lesson, points: [], questions: lesson.questions.slice(0, 1).map((q: object) => ({ ...q, figure })) } });
-  });
-  let release: () => void = () => undefined;
-  const held = new Promise<void>((ok) => { release = ok; });
-  await page.route('**/api/figures', async (route) => { const response = await route.fetch(); await held; await route.fulfill({ response }); });
-  await page.goto('/read');
-  await pickPhoto(page, 'sheet-7.png');
-  await page.getByLabel(/自动模式/).check();
-  await step(page, info, 1, 'no-mic-while-crop-uploads', async () => {
-    await expect(page.locator('.figure-card')).not.toHaveClass(/staged/);
-    await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
-    await page.waitForTimeout(1500); // the read-aloud has completed by now (fake speech); the crop is still outstanding
-    expect(opened).toBe(0);
-    await expect(page.getByRole('button', { name: '结束语音', exact: true })).toHaveCount(0);
-  });
-  await step(page, info, 2, 'mic-once-after-crop-settles', async () => {
-    release();
-    await expect(page.locator('.figure-card')).toHaveClass(/staged/);
-    await expect(page.getByRole('button', { name: '结束语音', exact: true })).toBeVisible();
-    await expect.poll(() => opened).toBe(1);
-    await page.waitForTimeout(500);
-    expect(opened).toBe(1); // exactly once
-  });
-  await page.unroute('**/api/figures');
-  await page.unroute('**/api/read');
-  expect(errors).toEqual([]);
+  await figureRace(page, info);
 });
 
 test('J11 next-read-listen: 下一题 then 读题目和选项 listens once on the new question, idle or already live', async ({ page }, info) => {
-  const errors = consoleErrors(page);
-  await injectMic(page);
-  await page.setViewportSize({ width: 820, height: 1180 });
-  const voice = await voiceProxy(page);
-  const button = (name: string) => page.getByRole('button', { name, exact: true });
-  const listening = page.getByText('我在听，你说吧。');
-  const onQ2 = () => expect(page.locator('.question-card .original')).toHaveText('Which one is a pet?');
-  const q1 = 'Draw a line from each word to what it means.';
-  const writesToQ1 = async () => (await attempts(page)).filter(a => a.question === q1);
-  const backToQ1 = async () => {
-    if (await button('结束语音').count()) await button('结束语音').click();
-    await expect.poll(voice.open).toBe(0);
-    await button('上一步').click();
-    await expect(page.locator('.question-card .original')).toHaveText(q1);
-  };
-  const handoff = async (from: Awaited<ReturnType<typeof mark>>, generations = 1) => {
-    await expect(listening).toBeVisible();
-    await page.waitForTimeout(400); // a second, stray start would show now
-    expect(voice.open()).toBe(1);
-    await expectRetiredBeforePlayback(page, from, generations);
-    await expectOneMicAtATime(page, 1);
-  };
-  await page.goto('/read');
-  await pickPhoto(page, 'sheet-7.png');
-  await button('学会了，看题目').click();
-  await page.getByLabel(/自动模式/).check();
-  const before = await writesToQ1();
-
-  await step(page, info, 1, 'idle-next-then-read', async () => {
-    const from = await mark(page);
-    await button('下一题').click(); // idle: the page starts reading question 2
-    await button('读题目和选项').click(); // the first full Read after 下一题
-    await onQ2();
-    await handoff(from);
-    expect(voice.total()).toBe(1);
-  });
-
-  await step(page, info, 2, 'live-next-then-read', async () => {
-    await backToQ1();
-    await button('读题目和选项').click();
-    await expect(listening).toBeVisible(); // question 1 is being listened to
-    const from = await mark(page);
-    await button('下一题').click(); // live: the voice tutor reads question 2
-    await onQ2();
-    await expect(page.locator('.follow-up [aria-live="polite"]')).toContainText('Which one is a pet?');
-    await button('读题目和选项').click();
-    await handoff(from);
-  });
-
-  await step(page, info, 3, 'connecting-handoff', async () => {
-    await backToQ1();
-    voice.hold(); // the next socket stays "connecting" until released
-    const first = await mark(page);
-    const opened = voice.total();
-    await button('下一题').click(); // idle: the page reads question 2, then opens the mic and the (held) socket
-    await expect.poll(voice.total).toBe(opened + 1);
-    await expect(listening).toHaveCount(0);
-    const tap = await mark(page);
-    await button('读题目和选项').click(); // tapped while connecting: stops it, reads, listens once
-    voice.release();
-    await handoff({ tracks: first.tracks, playbacks: tap.playbacks }, 2); // the connecting mic, then the new one
-  });
-
-  await step(page, info, 4, 'read-after-narration', async () => {
-    await backToQ1();
-    const first = await mark(page);
-    await button('下一题').click(); // idle: the page reads, then listens by itself
-    await expect(listening).toBeVisible();
-    const tap = await mark(page);
-    await button('读题目和选项').click(); // after the automatic narration finished
-    await handoff({ tracks: first.tracks, playbacks: tap.playbacks }, 2);
-  });
-
-  await step(page, info, 5, 'spoken-answer-on-q2', async () => {
-    await sayLine(page, 'check.wav');
-    await expect(page.getByText('Great job, "cat" is right!', { exact: false })).toHaveCount(1);
-    await onQ2();
-    expect(await writesToQ1()).toEqual(before); // nothing written to question 1
-    await button('结束语音').click();
-    await expect.poll(voice.open).toBe(0);
-    await expectOneMicAtATime(page, 0);
-  });
-  expect(errors).toEqual([]);
+  await nextReadListen(page, info);
 });
 
 // T107 review #1: only 下一题 to another question arms the resume. 学会了，看题目 keeps the same question, so a Read during a live
 // chat still stops it and does not reopen it (R127).
 test('J11 next-read-same-question: 学会了，看题目 then 读题目和选项 during a live chat stops it and never reopens', async ({ page }, info) => {
-  const errors = consoleErrors(page);
-  await injectMic(page);
-  await page.setViewportSize({ width: 820, height: 1180 });
-  const voice = await voiceProxy(page);
-  await page.goto('/read');
-  await pickPhoto(page, 'sheet-7.png');
-  await page.getByLabel(/自动模式/).check();
-  await step(page, info, 1, 'live-chat-on-the-knowledge-point', async () => {
-    await page.getByRole('button', { name: '语音追问', exact: true }).click();
-    await expect(page.getByText('我在听，你说吧。')).toBeVisible();
-    await page.getByRole('button', { name: '学会了，看题目', exact: true }).click(); // same question: the chat stays live
-    await expect(page.locator('.question-card .original')).toHaveText('Draw a line from each word to what it means.');
-    expect(voice.open()).toBe(1);
-  });
-  await step(page, info, 2, 'read-stops-it-for-good', async () => {
-    await page.getByRole('button', { name: '读题目和选项', exact: true }).click();
-    await expect.poll(voice.open).toBe(0);
-    await page.waitForTimeout(1500); // the read-aloud is over by now (fake speech)
-    expect(voice.total()).toBe(1); // no second socket
-    await expect(page.getByRole('button', { name: '结束语音', exact: true })).toHaveCount(0);
-    await expectOneMicAtATime(page, 0);
-  });
-  expect(errors).toEqual([]);
+  await nextReadSameQuestion(page, info);
 });
 
 test('J11 replacing photo A with photo B and back to A while A speech is delayed keeps B controls responsive across desktop, tablet and phone', async ({ page }, info) => {
@@ -798,87 +616,5 @@ test('J11 auto mic denial gives a retry and an off setting survives reload', asy
 
 // reading.receipt.source: each scenario owns a question no earlier journey touched, so attempts are counted exactly.
 test('J11 manual-review-receipt', async ({ page }, info) => {
-  const save = () => page.getByRole('button', { name: /^记为待复习题/ }).click();
-  const practice = page.locator('.study-later').getByRole('button', { name: '生成练习单' });
-  const button = (name: string) => page.getByRole('button', { name, exact: true });
-  const card = page.locator('.question-card .original');
-  await step(page, info, 1, 'fresh-manual-then-late-help', async () => {
-    await prepareReadingActions(page);
-    const voice = await delayedVoiceReceipts(page);
-    const q = await openQuestion(page, 's19-english-fills.png', '第2题');
-    await expectReceipt(page, 'none');
-    await button('语音追问').click();
-    await expect(page.getByText('我在听，你说吧。')).toBeVisible();
-    expect(voice.sockets()).toBe(1);
-    const saved = page.waitForResponse(r => r.url().includes('/api/read/review'));
-    await save();
-    const { mistake } = await (await saved).json();
-    await expectReceipt(page, 'manual');
-    await expect(practice).toBeVisible();
-    await expectSingleAttempt(page, q);
-    // The voice route's help receipt, sent before the manual save and delivered after it, never overwrites 已手动.
-    voice.deliver({ n: mistake.n, question: mistake.question });
-    await expect(page.getByText(/已(?:手动|自动)加入学习情况/)).toHaveCount(1);
-    await expectReceipt(page, 'manual');
-    await expectSingleAttempt(page, q);
-    expect((await rowsFor(page, q))[0]).toMatchObject({ right: false, err: 'review' }); // the stored status is still manual
-    await button('结束语音').click();
-    await step(page, info, 2, 'navigate-away-and-back', async () => {
-      await button('下一题').click();
-      await expect(card).not.toHaveText(q);
-      await expectReceipt(page, 'none');
-      await button('上一步').click();
-      await expect(card).toHaveText(q);
-      await expectReceipt(page, 'manual'); // the observed bug read 自动 here
-      await expect(practice).toBeVisible();
-      await button('下一题').click();
-      await button('上一步').click();
-      await expectReceipt(page, 'manual');
-      await expectSingleAttempt(page, q);
-    });
-  });
-  await step(page, info, 3, 'automatic-alone', async () => {
-    const q = await openQuestion(page, 's19-english-fills.png', '第3题');
-    await askText(page, '什么意思呀？');
-    await expectReceipt(page, 'auto');
-    await expect(practice).toHaveCount(0);
-    await expectSingleAttempt(page, q);
-    await step(page, info, 4, 'automatic-then-manual', async () => {
-      await save();
-      await expectReceipt(page, 'manual');
-      await expectSingleAttempt(page, q);
-    });
-  });
-  await step(page, info, 5, 'help-correct-manual', async () => {
-    const q = await openQuestion(page, 's21-two-passages.png');
-    await askText(page, '什么意思呀？');
-    await expectReceipt(page, 'auto');
-    await askText(page, 'Mia');
-    await expectReceipt(page, 'none'); // resolved clears the provisional notice
-    await save();
-    await expectReceipt(page, 'manual');
-    await expectSingleAttempt(page, q);
-  });
-  await step(page, info, 6, 'failed-save-then-retry', async () => {
-    const q = await openQuestion(page, 's21-two-passages.png', '20'); // the second numbered passage
-    const wrongPage = { saved: true, id: 'another-lesson', mistake: { saved: true, status: 'review', n: 1, question: q, failCount: 1, updated: false } };
-    const failures = [
-      { status: 500, json: { error: 'db fail' } }, { status: 409, json: { saved: false, code: 'not_recorded', retryable: true } },
-      { status: 404, json: { code: 'expired' } }, { status: 200, json: { saved: true } }, { status: 200, json: wrongPage },
-    ];
-    let fake: (typeof failures)[number] | null = null;
-    await page.route('**/api/read/review', route => (fake ? route.fulfill(fake) : route.continue()));
-    for (const failure of failures) {
-      fake = failure;
-      await save();
-      await expect(page.locator('.study-later').getByRole('alert')).toContainText('没能记下来');
-      await expectReceipt(page, 'none');
-      await expect(practice).toHaveCount(0);
-      expect(await rowsFor(page, q)).toHaveLength(0);
-    }
-    fake = null;
-    await save(); // the retry reaches the server once
-    await expectReceipt(page, 'manual');
-    await expectSingleAttempt(page, q);
-  });
+  await manualReviewReceipt(page, info);
 });

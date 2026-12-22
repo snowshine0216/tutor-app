@@ -42,14 +42,16 @@ describe('T107 C1 figure fuzz (bounded)', () => {
     }
   });
 
+  const inside = (r: { x: number; y: number; w: number; h: number }) => r.x >= 0 && r.y >= 0 && r.x + r.w <= 1 && r.y + r.h <= 1 && r.w > 0 && r.h > 0;
+  const gradeWith = (figure: unknown) => JSON.stringify({ subject: 'math', title: 't', items: [{ n: 1, question: 'q?', student_answer: '', correct_answer: '', is_correct: false, figure }] });
+
   it('a seeded mutation sweep over the figure object keeps every parsed figure inside the contract', () => {
     const base = { kind: 'diagram', regions: [{ x: 0.1, y: 0.1, w: 0.4, h: 0.4 }] };
     const values: unknown[] = [0, 1, -1, 0.5, Number.NaN, 1e999, '0.5', null, [], {}, 'x'];
     for (const key of ['x', 'y', 'w', 'h']) for (const v of values) {
-      const region = { ...base.regions[0], [key]: v };
-      const raw = JSON.stringify({ subject: 'math', title: 't', items: [{ n: 1, question: 'q?', student_answer: '', correct_answer: '', is_correct: false, figure: { ...base, regions: [region] } }] });
+      const raw = gradeWith({ ...base, regions: [{ ...base.regions[0], [key]: v }] });
       const f = parseGrade(raw).items[0].figure;
-      if (f?.kind === 'diagram') expect(f.regions.every((r) => r.x >= 0 && r.y >= 0 && r.x + r.w <= 1 && r.y + r.h <= 1 && r.w > 0 && r.h > 0), raw).toBe(true);
+      if (f?.kind === 'diagram') expect(f.regions.every(inside), raw).toBe(true);
     }
   });
 });

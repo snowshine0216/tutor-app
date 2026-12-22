@@ -69,28 +69,38 @@ const step = (w: World, s: Sess, ev: Move): { w: World; s: Sess } => {
   return done(w.rows.map(r => (r === prior ? next : r)), next, obs.kind);
 };
 
+// Play one trace through the real recorder and the model side by side; a lost event reaches neither.
+const play = (db: ReturnType<typeof openDb>, trace: readonly (typeof moves)[number][]) => {
+  const sessions = [0, 1].map(i => ({ lesson: { ...two, id: `L${i}` }, turns: [], solved: new Map<number, string>(), recorded: new Map<number, string>() }));
+  let model = { w: { rows: [], receipts: [] } as World, s: {} as Sess };
+  const receipts = trace.map((event, i) => {
+    const page = sessions[i < 2 ? 0 : 1]; // a second recognition of the same worksheet has its own lesson id
+    if (i === 2) model = { ...model, s: {} };
+    model = step(model.w, model.s, event);
+    if (event.kind === 'lost') return null;
+    recordTurn(db, page, 2, i % 2 ? { kind: 'help' } : { kind: 'answer', right: true, answer: 'ball' });
+    return recordTurn(db, page, 1, event);
+  });
+  return { model, receipts };
+};
+
+const checkTrace = (db: ReturnType<typeof openDb>, trace: readonly (typeof moves)[number][]) => {
+  const { model, receipts } = play(db, trace);
+  const label = JSON.stringify(trace.map(e => e.kind));
+  const rows = listAttempts(db).filter(a => a.question === 'Which is a fruit?')
+    .map(a => ({ student: a.student, right: a.right, err: a.err, failCount: a.failCount ?? 1 }));
+  expect(bySig(rows), label).toEqual(bySig(model.w.rows));
+  expect(receipts.flatMap(r => (r ? [r.status] : [])), label).toEqual(model.w.receipts);
+  expect(listAttempts(db).filter(a => a.question === 'Which is a toy?').length, label).toBeLessThanOrEqual(2);
+  expect(db.prepare('SELECT count(*) AS n FROM knowledge').get(), label).toMatchObject({ n: 0 });
+};
+
 it('reading.receipt.source: two questions across a new session never double-save, overwrite manual or write vocabulary', () => {
   const db = openDb(':memory:');
   try {
     for (const trace of product(moves, 4)) {
       db.exec('DELETE FROM attempts; DELETE FROM reading_sessions; DELETE FROM knowledge; DELETE FROM attempt_stats');
-      const sessions = [0, 1].map(i => ({ lesson: { ...two, id: `L${i}` }, turns: [], solved: new Map<number, string>(), recorded: new Map<number, string>() }));
-      let model = { w: { rows: [], receipts: [] } as World, s: {} as Sess };
-      const receipts = trace.map((event, i) => {
-        const page = sessions[i < 2 ? 0 : 1]; // a second recognition of the same worksheet has its own lesson id
-        if (i === 2) model = { ...model, s: {} };
-        model = step(model.w, model.s, event);
-        if (event.kind === 'lost') return null;
-        recordTurn(db, page, 2, i % 2 ? { kind: 'help' } : { kind: 'answer', right: true, answer: 'ball' });
-        return recordTurn(db, page, 1, event);
-      });
-      const label = JSON.stringify(trace.map(e => e.kind));
-      const rows = listAttempts(db).filter(a => a.question === 'Which is a fruit?')
-        .map(a => ({ student: a.student, right: a.right, err: a.err, failCount: a.failCount ?? 1 }));
-      expect(bySig(rows), label).toEqual(bySig(model.w.rows));
-      expect(receipts.flatMap(r => (r ? [r.status] : [])), label).toEqual(model.w.receipts);
-      expect(listAttempts(db).filter(a => a.question === 'Which is a toy?').length, label).toBeLessThanOrEqual(2);
-      expect(db.prepare('SELECT count(*) AS n FROM knowledge').get(), label).toMatchObject({ n: 0 });
+      checkTrace(db, trace);
     }
   } finally { db.close(); }
 });

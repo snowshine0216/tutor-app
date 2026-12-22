@@ -18,6 +18,18 @@ const readErrorText = (error: unknown): string => {
 const visualQuestions = (lesson: Lesson | null): VisualOccurrence[] =>
   (lesson?.questions ?? []).flatMap((q) => (q.figure && q.figure.kind !== 'text-only' ? [{ occ: q.n, n: q.n, part: '', figure: q.figure }] : []));
 
+// The photo request in flight: a newer request, a retry or leaving the page retires it.
+const useLatestRequest = (wait: (on: boolean) => void) => {
+  const requestId = useRef(0);
+  const controllerRef = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    requestId.current += 1;
+    controllerRef.current?.abort();
+    wait(false);
+  }, [wait]);
+  return { requestId, controllerRef };
+};
+
 export const Read = () => {
   const tutor = useTutor();
   const [photo, setPhoto] = useKept<Photo | null>('read.photo', null);
@@ -26,14 +38,7 @@ export const Read = () => {
   const [busy, wait] = useState(false);
   const [focus, setFocus] = useKept('read.focus', '');
   const [error, fail] = useState('');
-  const requestId = useRef(0);
-  const controllerRef = useRef<AbortController | null>(null);
-
-  useEffect(() => () => {
-    requestId.current += 1;
-    controllerRef.current?.abort();
-    wait(false);
-  }, []);
+  const { requestId, controllerRef } = useLatestRequest(wait);
 
   const read = async (file?: File) => {
     const mine = ++requestId.current;

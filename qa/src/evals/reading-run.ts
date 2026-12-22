@@ -54,6 +54,11 @@ const replay = (file: string) => {
   return replayProvider(rec);
 };
 
+const voiceFailures = (file: string) => {
+  const sessions = z.object({reading:capture,talk:capture}).parse(read(file));
+  return { voiceReading: checkVoice(sessions.reading), voiceTalk: checkVoice(sessions.talk) };
+};
+
 export const runReading = async (args: string[]) => {
   const {values:v} = parseArgs({args, options:{
     mode:{type:'string',default:'scripted'}, budget:{type:'string'}, from:{type:'string'}, voice:{type:'string'},
@@ -77,11 +82,8 @@ export const runReading = async (args: string[]) => {
   let figure: Record<string,string[]> | undefined;
   try {
     if (mode !== 'voice') figure = await figureJobs(); // scripted figure.extract controls: no model, no spend
-    if (mode === 'voice') {
-      const sessions = z.object({reading:capture,talk:capture}).parse(read(v.voice!));
-      failures.voiceReading = checkVoice(sessions.reading);
-      failures.voiceTalk = checkVoice(sessions.talk);
-    } else {
+    if (mode === 'voice') Object.assign(failures, voiceFailures(v.voice!));
+    else {
       const provider = mode === 'live' ? live(budget) : mode === 'replay' ? replay(v.from!) : scripted();
       const rec = recording(provider);
       try {

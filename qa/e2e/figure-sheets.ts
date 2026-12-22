@@ -58,14 +58,16 @@ export const STEM_E2 = '第二部分 1. 下面有几个正方体？';
 export const REATTACH = sheet('X', { w: 300, h: 220 }, { x: 0, y: 0, w: 1, h: 1 }, [{ x: 100, y: 60, s: 100, color: [20, 20, 20] }], []);
 
 // ---- raster ----
+const paint = (px: Uint8Array, w: number, { x, y, s: side, color }: { x: number; y: number; s: number; color: readonly number[] }) => {
+  for (let j = y; j < y + side; j++) for (let i = x; i < x + side; i++) px.set(color, (j * w + i) * 3);
+};
+
 const raster = (s: FigureSheet): Uint8Array => {
   const { w, h } = s.upright;
   const px = new Uint8Array(w * h * 3).fill(255);
   const band = Math.round(h * 0.1); // a grey header band, where the printed title would be
   px.fill(225, 0, w * band * 3);
-  [...s.cubes, ...s.aliens].forEach(({ x, y, s: side, color }) => {
-    for (let j = y; j < y + side; j++) for (let i = x; i < x + side; i++) color.forEach((v, c) => { px[(j * w + i) * 3 + c] = v; });
-  });
+  [...s.cubes, ...s.aliens].forEach((block) => paint(px, w, block));
   return px;
 };
 

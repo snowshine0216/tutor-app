@@ -31,13 +31,14 @@ export const Remember = ({ entry }: { entry: Knowledge }) => {
 
 // 记为待复习题: the receipt lives with the page (per question), so it survives leaving and returning.
 // The one live region beside the controls announces who saved the question.
-export const RememberReview = ({ entry, review, receipt, onMistake, wait = '' }: {
+type ReviewProps = {
   entry: Knowledge; review: { id: string; n: number; figure?: ReadingFigure }; receipt?: ReadingMistake | null; onMistake: (m: ReadingMistake) => void;
   wait?: string; // figure.attach: a visual question's crop is still uploading (or failed): the save waits, never goes text-only
-}) => {
+};
+
+const useSaveReview = ({ entry, review, onMistake, wait = '' }: ReviewProps) => {
   const [busy, setBusy] = useState(false);
   const [error, fail] = useState(false);
-  const navigate = useNavigate();
   const save = async () => {
     if (wait) return;
     setBusy(true); fail(false);
@@ -48,6 +49,13 @@ export const RememberReview = ({ entry, review, receipt, onMistake, wait = '' }:
     catch { fail(true); }
     finally { setBusy(false); }
   };
+  return { busy, error, save };
+};
+
+export const RememberReview = (props: ReviewProps) => {
+  const { entry, receipt, wait = '' } = props;
+  const { busy, error, save } = useSaveReview(props);
+  const navigate = useNavigate();
   const label = receiptLabel(receipt);
   return <div className="row">
     <span className="receipt" role="status">

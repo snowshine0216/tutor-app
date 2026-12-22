@@ -8,23 +8,8 @@ import { recordTurn } from './reading';
 import { needsHelp } from '../brain/reading-intent';
 import { assessTurn, type KeyedLesson } from '../brain/reading';
 
-const recordReading = (
-  db: ReturnType<typeof openDb>, lesson: KeyedLesson, n: number, said?: string,
-  _checked = false, now = new Date(), recorded?: Map<number, string>,
-) => {
-  const page = { lesson, turns: [], recorded };
-  const assessment = assessTurn(page, said ?? '', n);
-  return recordTurn(db, page, n, said === undefined ? { kind: 'review' }
-    : assessment.kind === 'verdict' ? { kind: 'answer', ...assessment.verdict }
-    : { kind: needsHelp(said) ? 'help' : 'ignore' }, now);
-};
 import { parseLesson, readPrompt } from '../brain/reading';
-
-const sentence = 'I am Ben. This is my family photo. My father has a sister. Her name is Mary. Mary has a son, Jack. Jack is my ___.';
-const lesson = { id: 'photo', ...parseLesson(JSON.stringify({ subject: 'english', questions: [{
-  sentence, options: ['cousin','uncle','brother'], kind: 'choose', answer: 'cousin',
-  keywords: [{word:'son',meaning:'儿子'}], meaning:'杰克是谁？', prompt:'谁？',
-}] })) };
+import { lesson, recordReading, sentence } from './reading-fixture';
 
 it('R77 keeps the first answer after help or a miss', () => {
   for (const help of ['', 'what does it mean?', "I don't understand", '什么意思']) {

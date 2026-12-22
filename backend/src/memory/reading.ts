@@ -57,6 +57,44 @@ const figureFor = (db: Db, q: KeyedQuestion, lessonId: string, now: Date, arg?: 
 // The photo hash (lesson.source) is the durable identity; the lesson id only scopes staging. Older lessons fall back to it.
 const itemFigure = (r?: Resolved, source?: string) => (r ? { key: `${source ?? r.scope}|${r.occ}||${r.figure?.hash ?? ''}`, missing: !r.figure } : undefined);
 
+type Session = Attempt | undefined;
+type Decision = ReadingDecision;
+type Write = { session: Session; figure: Resolved | undefined; lesson: KeyedLesson; key: string; now: Date };
+
+// The attempt this question already has (by durable alias, else the session map) and an open mistake on the same item.
+const lookup = (db: Db, lesson: KeyedLesson, q: KeyedQuestion, key: string, sessionSeen: Map<number, string> | undefined, figure?: Resolved) => {
+  const alias = db.prepare('SELECT attempt_id FROM reading_sessions WHERE id=?').get(key) as { attempt_id: string } | undefined;
+  // Retain compatibility with attempts recorded before durable aliases existed.
+  const sessionId = alias?.attempt_id ?? sessionSeen?.get(q.n) ?? key;
+  const rows = listAttempts(db, Number.MAX_SAFE_INTEGER);
+  const prior = rows.find(a => !a.deleted && !a.right && a.subject === lesson.subject
+    && sameItem({ text: a.originalQuestion ?? a.question, figure: a.figure }, { text: q.sentence, figure: itemFigure(figure, lesson.source) }));
+  return { session: rows.find(a => a.id === sessionId), prior };
+};
+
+const candidateOf = (lesson: KeyedLesson, q: KeyedQuestion, observation: Exclude<ReadingObservation, { kind: 'ignore' }>) => ({
+  source: 'homework' as const, subject: lesson.subject, skill: '拍照读题', question: q.sentence,
+  student: observation.kind === 'answer' ? observation.answer : observation.solved ?? '', correct: q.answer, right: false,
+  err: observation.kind === 'answer' ? 'wrong' : observation.kind === 'review' ? 'review' : 'blank',
+});
+
+// Write the decision in the caller's transaction. An ignored one still links a crop that finished uploading after the first save.
+const applyDecision = (db: Db, decision: Decision, w: Write): { saved?: Attempt; files: string[] } => {
+  if (decision.kind === 'ignore') {
+    return { files: w.figure && w.session && !w.session.deleted ? replaceLink(db, w.session.id, w.figure, w.lesson.source) : [] };
+  }
+  const saved = persistDecision(db, decision, w.now, w.key);
+  db.prepare('INSERT OR IGNORE INTO reading_sessions (id, attempt_id) VALUES (?,?)').run(w.key, saved.id);
+  return { saved, files: w.figure ? replaceLink(db, saved.id, w.figure, w.lesson.source) : [] };
+};
+
+const receiptOf = (decision: Decision, saved: Attempt, observation: ReadingObservation, q: KeyedQuestion): ReadingMistakeEvent | null => {
+  if (decision.kind === 'ignore' || (decision.kind !== 'create' && !decision.notify)) return null;
+  const status = saved.right ? 'resolved' : observation.kind === 'review' || saved.err === 'review' ? 'review'
+    : observation.kind === 'help' ? 'help' : 'wrong';
+  return { saved: true, status, updated: decision.kind !== 'create', failCount: saved.failCount ?? 1, n: q.n, question: q.sentence };
+};
+
 const persistObservation = (
   db: Db, lesson: KeyedLesson, n: number, observation: ReadingObservation, now: Date, release: (files: readonly string[]) => void,
   sessionSeen?: Map<number, string>, figureRef?: FigureArg,
@@ -67,33 +105,13 @@ const persistObservation = (
   db.exec('BEGIN IMMEDIATE');
   try {
     const figure = figureFor(db, q, lesson.id, now, figureRef);
-    const alias = db.prepare('SELECT attempt_id FROM reading_sessions WHERE id=?').get(key) as { attempt_id: string } | undefined;
-    // Retain compatibility with attempts recorded before durable aliases existed.
-    const sessionId = alias?.attempt_id ?? sessionSeen?.get(q.n) ?? key;
-    const rows = listAttempts(db, Number.MAX_SAFE_INTEGER);
-    const session = rows.find(a => a.id === sessionId);
-    const prior = rows.find(a => !a.deleted && !a.right && a.subject === lesson.subject
-      && sameItem({ text: a.originalQuestion ?? a.question, figure: a.figure }, { text: q.sentence, figure: itemFigure(figure, lesson.source) }));
-    const decision = decideReadingAttempt(observation, {
-      source: 'homework', subject: lesson.subject, skill: '拍照读题', question: q.sentence,
-      student: observation.kind === 'answer' ? observation.answer : observation.solved ?? '', correct: q.answer, right: false,
-      err: observation.kind === 'answer' ? 'wrong' : observation.kind === 'review' ? 'review' : 'blank',
-    }, session, prior);
-    if (decision.kind === 'ignore') {
-      const files = figure && session && !session.deleted ? replaceLink(db, session.id, figure, lesson.source) : []; // a crop that finished uploading after the first save
-      db.exec('COMMIT');
-      release(files);
-      return null;
-    }
-    const saved = persistDecision(db, decision, now, key);
-    db.prepare('INSERT OR IGNORE INTO reading_sessions (id, attempt_id) VALUES (?,?)').run(key, saved.id);
-    const files = figure ? replaceLink(db, saved.id, figure, lesson.source) : [];
+    const { session, prior } = lookup(db, lesson, q, key, sessionSeen, figure);
+    const decision = decideReadingAttempt(observation, candidateOf(lesson, q, observation), session, prior);
+    const { saved, files } = applyDecision(db, decision, { session, figure, lesson, key, now });
     db.exec('COMMIT');
     release(files);
+    if (!saved) return null;
     sessionSeen?.set(q.n, saved.id);
-    if (decision.kind !== 'create' && !decision.notify) return null;
-    const status = saved.right ? 'resolved' : observation.kind === 'review' || saved.err === 'review' ? 'review'
-      : observation.kind === 'help' ? 'help' : 'wrong';
-    return { saved: true, status, updated: decision.kind !== 'create', failCount: saved.failCount ?? 1, n: q.n, question: q.sentence };
+    return receiptOf(decision, saved, observation, q);
   } catch (e) { db.exec('ROLLBACK'); throw e; }
 };

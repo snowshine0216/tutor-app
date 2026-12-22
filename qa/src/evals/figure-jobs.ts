@@ -26,15 +26,17 @@ const lesson = JSON.stringify({ subject: 'math', visibleLabels: ['1', '2'], ques
   { label: '2', kind: 'other', sentence: '3 + 4 = ?', meaning: '算一算', prompt: '等于几？', figure: { kind: 'text-only' } },
 ] });
 
+const scriptedReplies = () => fakeProvider([
+  sheet([item(1, STEM, diagram(truth[0].regions[0]))]),
+  sheet([item(1, STEM, diagram(truth[1].regions[0]))]),
+  sheet([item(1, '3 + 4 = ?', { kind: 'text-only' })]),
+  sheet([item(1, STEM, diagram({ x: 0.8, y: 0.1, w: 0.4, h: 0.3 }))]),
+  sheet([item(1, STEM)]), // an old recording without the field
+  lesson,
+]);
+
 export const figureJobs = async (): Promise<Record<string, string[]>> => {
-  const provider = fakeProvider([
-    sheet([item(1, STEM, diagram(truth[0].regions[0]))]),
-    sheet([item(1, STEM, diagram(truth[1].regions[0]))]),
-    sheet([item(1, '3 + 4 = ?', { kind: 'text-only' })]),
-    sheet([item(1, STEM, diagram({ x: 0.8, y: 0.1, w: 0.4, h: 0.3 }))]),
-    sheet([item(1, STEM)]), // an old recording without the field
-    lesson,
-  ]);
+  const provider = scriptedReplies();
   const d: BrainDeps = { provider, now: () => new Date(), record: () => {}, effort: 'low' };
   const run = async (id: string): Promise<FigureGot> => ({ id, figure: (await gradePhoto(d, { image, subject: 'auto' })).items[0].figure });
   const got = [await run('sheetA-1'), await run('sheetB-1'), await run('control-1'), await run('clipped-1')];
