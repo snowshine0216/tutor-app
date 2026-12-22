@@ -36,9 +36,12 @@ const reply = z.object({ items: z.array(z.unknown()) });
 const whole = z.preprocess((v) => (typeof v === 'string' && v.trim() ? Number(v) : v), z.number().int());
 const row = z.object({ i: whole, notes: z.array(z.unknown()) });
 
+// An id is a whole number or a string of digits; Number() alone would read true, [1] and "" as ids.
+const noteId = z.union([z.number().int(), z.string().regex(/^\d+$/).transform(Number)]);
+
 // Only offered ids, without duplicates. A list naming nothing offered is no answer: the model did not say "none".
 const idsOf = (given: readonly unknown[], offered: ReadonlySet<number>) => {
-  const ids = [...new Set(given.map(Number))].filter((id) => offered.has(id)).slice(0, MAX_NOTES);
+  const ids = [...new Set(given.flatMap((v) => noteId.safeParse(v).data ?? []))].filter((id) => offered.has(id)).slice(0, MAX_NOTES);
   return ids.length || !given.length ? ids : undefined;
 };
 

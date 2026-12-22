@@ -96,6 +96,13 @@ describe('parsePick', () => {
       expect(() => parse(raw)).toThrow();
     }
   });
+  it('reads only whole numbers and strings of digits as ids, so a malformed-only list falls back', () => {
+    const ids = (notes: string) => parsePick(`{"items":[{"i":0,"notes":${notes}}]}`, [0, 1, 2], 1)[0];
+    for (const bad of ['[true]', '[false]', '[null]', '[[1]]', '[[]]', '[{"id":1}]', '[""]', '[" 1"]', '["1e0"]', '["0x1"]', '[1.5]']) {
+      expect(() => ids(bad), bad).toThrow();
+    }
+    expect([ids('["1"]'), ids('[1.0]'), ids('["02",true]')]).toEqual([[1], [1], [2]]);
+  });
 });
 
 describe('notePicker', () => {
