@@ -1,0 +1,56 @@
+task: T111
+since: 7fec21d1008aa7ea984f625387e48e4da9c6119a
+acs:
+  - id: ORDER
+    text: "Each question explained by 听讲解 or voice homework gets its saved linked note; else the model's pick, where an empty pick means no notes; else, only when the pick call fails, is unreadable or runs out of time, at most two same-subject keyword matches; else no notes. Known miss: the unseen test was not passed (private case 78), and private cases 48 and 36 miss in some runs."
+    kind: unit
+    evidence:
+      - "test: backend/src/memory/notes-pick.test.ts :: asks for the unlinked items only"
+      - "test: backend/src/memory/notes-pick.test.ts :: respects none and does not fall back to the search"
+      - "test: backend/src/memory/notes-pick.test.ts :: falls back to the keyword search for the items the pick did not answer"
+      - "test: backend/src/memory/notes-pick.test.ts :: does not call when the subject has no notes or every item is linked"
+      - "test: backend/src/memory/notes.test.ts :: gives nothing when nothing fits, and searches the same subject only"
+      - "test: backend/src/routes/pick-routes.test.ts :: falls back to the keyword search and still explains when the pick fails"
+      - "test: backend/src/routes/pick-routes.test.ts :: picks once for voice homework explanations too"
+  - id: LIMITS
+    text: "One pick call per unlinked question, at most six at once, 10 s per call and 12 s in total; a question not asked in time is not paid for. A single call can take longer than 10 s, and that question then uses the keyword search."
+    kind: unit
+    evidence:
+      - "test: backend/src/brain/pick.test.ts :: makes one call per question and logs each as note-pick"
+      - "test: backend/src/brain/pick.test.ts :: runs a limited number of calls at once"
+      - "test: backend/src/brain/pick.test.ts :: ends a 30-question request at the overall limit and starts no call after it"
+      - "test: backend/src/brain/pick.test.ts :: lets a failed, unreadable or slow call fall back alone"
+  - id: PRIVACY
+    text: "The picker is offered each same-subject note's id, title and the first 120 characters of its body, and the question with its skill and printed choices: never 易错点, the rest of the body, her answer or the correct answer."
+    kind: unit
+    evidence:
+      - "test: backend/src/brain/pick.test.ts :: offers each note as id, title cut at 140"
+      - "test: backend/src/routes/pick-routes.test.ts :: a word problem sharing no words with its method note gets the note the model picked"
+  - id: COST
+    text: "Every pick call is recorded in the usage ledger as note-pick and counts toward the cost of its worksheet."
+    kind: unit
+    evidence:
+      - "test: backend/src/brain/pick.test.ts :: makes one call per question and logs each as note-pick"
+      - "test: backend/src/usage/summary.test.ts :: counts the note pick of an explanation in the cost of its worksheet"
+  - id: PHOTO
+    text: "Photo pages are unchanged from 7fec21d: reading a photo, its text follow-up and its live voice chat still get up to 20 notes cut to 200 characters, and make no pick call."
+    kind: unit
+    evidence:
+      - "test: backend/src/routes/note-routes.test.ts :: a photo question and a live page session get the same notes as 7fec21d"
+  - id: J1
+    text: "On the 检查 page, 听讲解 on a wrong question makes one pick call and the explanation prompt carries the picked note whole (fake model)."
+    kind: ui
+    evidence:
+      - "journey: J1 :: 8 explanation-with-note"
+  - id: REPLAY
+    text: "The free offline run replays the committed recording of the 30 tracked made-up cases and meets the bar, and fails when a case did not use its recorded pick. It does not show live quality beyond the recorded runs, and the bar was not met on the unseen cases (private case 78)."
+    kind: eval
+    evidence:
+      - "eval: @run/retrieval.json"
+  - id: H1
+    text: "Parent decisions on the note picker and its known miss, and review of the changed eval harness. Merge, deploy and family-server restart are not included."
+    kind: human
+    evidence:
+      - "parent: 2026-12-22 agreed that the explaining model picks the note, with 20 new cases and a ¥5 limit (relayed by the coordinating agent)"
+      - "parent: 2026-12-22 ruled on cases 59, 43 and 51 after seeing results (relayed by the coordinating agent)"
+      - "parent: 2026-12-22 chose to use the picker although the unseen test was not passed; was told the photo pages keep their current behaviour; merge, deploy and family-server restart are not included (relayed by the coordinating agent)"
