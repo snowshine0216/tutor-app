@@ -1,8 +1,61 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import * as figure from '../figure-history-steps';
 import { consoleErrors, MAC, step, viewportStep } from './steps';
 
 test.use(MAC);
+
+const correctAnswer = async (page: Page) => {
+  await page.goto('/parent/dashboard?skill=J14%E7%AE%A1%E7%90%86&result=all');
+  const row = page.locator('.mist').filter({ has: page.getByText('8 + 5 =', { exact: true }) });
+  await row.getByRole('button', { name: '编辑', exact: true }).click();
+  const editor = page.getByRole('form', { name: '编辑答题记录' });
+  await editor.getByLabel('孩子的答案').fill('13');
+  await editor.getByLabel('对错状态').selectOption('true');
+  await editor.getByLabel('答题日期').fill('2026-11-01');
+  await editor.getByRole('button', { name: '保存修改' }).click();
+  await expect(row).toContainText('✓ 13');
+  await expect(row).toContainText('2026-11-01');
+  await page.reload();
+  await expect(row).toContainText('2026-11-01');
+};
+
+const changeReview = async (page: Page) => {
+  const row = page.locator('.mist').filter({ has: page.getByText('7 + 6 =', { exact: true }) });
+  const edit = row.getByRole('button', { name: '编辑', exact: true });
+  const editor = page.getByRole('form', { name: '编辑答题记录' });
+  for (const err of ['review', 'wrong']) {
+    await edit.click();
+    await editor.getByLabel('错误类型').fill(err);
+    await editor.getByRole('button', { name: '保存修改' }).click();
+    await expect(editor).toBeHidden();
+    await page.reload();
+    await edit.click();
+    await expect(editor.getByLabel('错误类型')).toHaveValue(err);
+    await editor.getByRole('button', { name: '取消编辑' }).click();
+  }
+};
+
+const removeOne = async (page: Page) => {
+  const row = page.locator('.mist').filter({ has: page.getByText('9 + 4 =', { exact: true }) });
+  page.once('dialog', dialog => dialog.dismiss());
+  await row.getByRole('button', { name: '删除', exact: true }).click();
+  await expect(row).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
+  await row.getByRole('button', { name: '删除', exact: true }).click();
+  await expect(row).toHaveCount(0);
+};
+
+const removePage = async (page: Page) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('checkbox', { name: '全选本页' }).check();
+  await expect(page.getByText('已选 2 条记录')).toBeVisible();
+  expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(390);
+  page.once('dialog', async dialog => { expect(dialog.message()).toContain('2 条'); await dialog.accept(); });
+  await page.getByRole('button', { name: '批量删除' }).click();
+  await expect(page.getByText('没有符合条件的记录。')).toBeVisible();
+  const remaining = await page.request.get('/api/attempts?skill=J14%E7%AE%A1%E7%90%86');
+  expect((await remaining.json()).total).toBe(0);
+};
 
 test('J14 parent edits answers and removes individual or selected records', async ({ page }, info) => {
   const errors = consoleErrors(page);
@@ -12,40 +65,10 @@ test('J14 parent edits answers and removes individual or selected records', asyn
     { ...base, question: '9 + 4 =', student: '13', right: true },
     { ...base, question: '7 + 6 =', student: '11' },
   ] } });
-  await step(page, info, 1, 'edit-and-refresh-statistics', async () => {
-    await page.goto('/parent/dashboard?skill=J14%E7%AE%A1%E7%90%86&result=all');
-    const row = page.locator('.mist').filter({ has: page.getByText('8 + 5 =', { exact: true }) });
-    await row.getByRole('button', { name: '编辑', exact: true }).click();
-    const editor = page.getByRole('form', { name: '编辑答题记录' });
-    await editor.getByLabel('孩子的答案').fill('13');
-    await editor.getByLabel('对错状态').selectOption('true');
-    await editor.getByLabel('答题日期').fill('2026-11-01');
-    await editor.getByRole('button', { name: '保存修改' }).click();
-    await expect(row).toContainText('✓ 13');
-    await expect(row).toContainText('2026-11-01');
-    await page.reload();
-    await expect(row).toContainText('2026-11-01');
-  });
-  await step(page, info, 2, 'cancel-single-delete', async () => {
-    const row = page.locator('.mist').filter({ has: page.getByText('9 + 4 =', { exact: true }) });
-    page.once('dialog', dialog => dialog.dismiss());
-    await row.getByRole('button', { name: '删除', exact: true }).click();
-    await expect(row).toBeVisible();
-    page.once('dialog', dialog => dialog.accept());
-    await row.getByRole('button', { name: '删除', exact: true }).click();
-    await expect(row).toHaveCount(0);
-  });
-  await step(page, info, 3, 'phone-multiple-delete', async () => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole('checkbox', { name: '全选本页' }).check();
-    await expect(page.getByText('已选 2 条记录')).toBeVisible();
-    expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(390);
-    page.once('dialog', async dialog => { expect(dialog.message()).toContain('2 条'); await dialog.accept(); });
-    await page.getByRole('button', { name: '批量删除' }).click();
-    await expect(page.getByText('没有符合条件的记录。')).toBeVisible();
-    const remaining = await page.request.get('/api/attempts?skill=J14%E7%AE%A1%E7%90%86');
-    expect((await remaining.json()).total).toBe(0);
-  });
+  await step(page, info, 1, 'edit-and-refresh-statistics', () => correctAnswer(page));
+  await step(page, info, 2, 'cancel-single-delete', () => removeOne(page));
+  await step(page, info, 3, 'set-and-clear-review', () => changeReview(page));
+  await step(page, info, 4, 'phone-multiple-delete', () => removePage(page));
   expect(errors).toEqual([]);
 });
 

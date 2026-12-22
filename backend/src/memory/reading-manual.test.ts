@@ -2,6 +2,7 @@ import { it, expect } from 'vitest';
 import { openDb } from '../store/db';
 import { listAttempts } from './attempts';
 import { recordTurn } from './reading';
+import { decideReadingAttempt } from './reading-decision';
 import { lesson } from './reading-fixture';
 
 it('T107 review N1: a wrong first answer after a manual review keeps review in storage and receipt and records the answer once', () => {
@@ -14,4 +15,41 @@ it('T107 review N1: a wrong first answer after a manual review keeps review in s
   recordTurn(db, page, 1, { kind: 'answer', right: false, answer: 'brother' });
   expect(listAttempts(db)).toMatchObject([{ err: 'review', student: 'uncle' }]);
   db.close();
+});
+
+it('M1 wrong then review stays manual after a wrong answer in lesson two', () => {
+  const db = openDb(':memory:');
+  try {
+    const first = { lesson, turns: [] };
+    const second = { lesson: { ...lesson, id: 'next' }, turns: [] };
+    const wrong = { kind: 'answer', right: false, answer: 'uncle' } as const;
+    const receipts = [recordTurn(db, first, 1, wrong), recordTurn(db, first, 1, { kind: 'review' }),
+      recordTurn(db, second, 1, wrong)];
+    expect(listAttempts(db)[0].err).toBe('review');
+    expect(listAttempts(db)).toMatchObject([{ failCount: 2, student: 'uncle' }]);
+    expect(receipts.map(r => r?.status)).toEqual(['wrong', 'review', 'review']);
+  } finally { db.close(); }
+});
+
+it('M1 follows the manual flag even when the displayed error disagrees', () => {
+  const db = openDb(':memory:');
+  try {
+    const page = { lesson, turns: [] };
+    recordTurn(db, page, 1, { kind: 'help' });
+    db.exec("UPDATE attempts SET err='review'");
+    const answer = { kind: 'answer', right: false, answer: 'uncle' } as const;
+    expect(recordTurn(db, page, 1, answer)?.status).toBe('wrong');
+    recordTurn(db, page, 1, { kind: 'review' });
+    db.exec("UPDATE attempts SET err='wrong'");
+    const next = { ...page, lesson: { ...lesson, id: 'next' } };
+    expect(recordTurn(db, next, 1, answer)?.status).toBe('review');
+    expect(listAttempts(db)[0].err).toBe('review');
+  } finally { db.close(); }
+});
+
+it('manual session protects a first answer even without a matching prior', () => {
+  const session = { id: 'a', ts: 1, day: '2026-12-22', source: 'homework', subject: 'english', skill: 'read',
+    question: 'A', student: '', correct: 'y', right: false, err: 'blank', manual: true } as const;
+  const event = { kind: 'answer', answer: 'x', right: false } as const;
+  expect(decideReadingAttempt(event, session)).toMatchObject({ manual: true, outcome: 'wrong', action: { kind: 'fill' } });
 });

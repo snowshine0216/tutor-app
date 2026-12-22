@@ -4,6 +4,7 @@ import { evalExpr, normCmp, SUBJECTS, truthOf } from '@tutor/shared';
 import type { AppDeps } from '../deps';
 import { revokeAndPrune } from '../figures/revoke';
 import { removeFiles } from '../figures/store';
+import { editReview } from '../memory/attempts';
 
 const calendarDay = z.iso.date();
 const edit = z.object({
@@ -31,6 +32,19 @@ const deleteAttempts = ({ db, config }: AppDeps, targets: string[]) => {
   } catch (error) { db.exec('ROLLBACK'); throw error; }
 };
 
+type Active = ReturnType<AppDeps['db']['prepare']>;
+const saveEdit = (db: AppDeps['db'], previous: NonNullable<ReturnType<Active['get']>>, value: z.infer<typeof edit>) => {
+  db.exec('BEGIN');
+  try {
+    const err = value.right ? '' : value.err;
+    db.prepare('INSERT OR IGNORE INTO attempt_originals(id,question,subject) VALUES(?,?,?)').run(previous.id, previous.question, previous.subject);
+    db.prepare(`UPDATE attempts SET subject=?,skill=?,question=?,student=?,correct=?,is_right=?,err=?,day=? WHERE id=?`)
+      .run(value.subject, value.skill, value.question, value.student, value.correct, Number(value.right), err, value.day, previous.id);
+    editReview(db, String(previous.id), err, Date.now());
+    db.exec('COMMIT');
+  } catch (error) { db.exec('ROLLBACK'); throw error; }
+};
+
 export const attemptManagementRoutes = (app: FastifyInstance, deps: AppDeps) => {
   const { db } = deps;
   const active = db.prepare('SELECT id,question,subject FROM attempts WHERE id=? AND NOT EXISTS(SELECT 1 FROM deleted_attempts WHERE id=attempts.id)');
@@ -43,15 +57,13 @@ export const attemptManagementRoutes = (app: FastifyInstance, deps: AppDeps) => 
     if (calculatorConflict(value)) {
       return reply.code(400).send({ code: 'calculator_conflict', message: '答案或对错状态与计算器不一致，请检查。' });
     }
-    db.exec('BEGIN');
-    try {
-      db.prepare('INSERT OR IGNORE INTO attempt_originals(id,question,subject) VALUES(?,?,?)').run(previous.id, previous.question, previous.subject);
-      db.prepare(`UPDATE attempts SET subject=?,skill=?,question=?,student=?,correct=?,is_right=?,err=?,day=? WHERE id=?`)
-        .run(value.subject, value.skill, value.question, value.student, value.correct, Number(value.right), value.right ? '' : value.err, value.day, previous.id);
-      db.exec('COMMIT');
-    } catch (error) { db.exec('ROLLBACK'); throw error; }
+    saveEdit(db, previous, value);
     return { saved: 1 };
   });
+  deletionRoute(app, deps, active);
+};
+
+const deletionRoute = (app: FastifyInstance, deps: AppDeps, active: Active) => {
   app.post('/api/attempts/delete', async (req, reply) => {
     const parsed = z.object({ ids: z.array(z.string().min(1).max(100)).min(1).max(1000) }).safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ code: 'bad_request' });

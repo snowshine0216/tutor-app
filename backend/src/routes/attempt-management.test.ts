@@ -61,3 +61,19 @@ it('rechecks comparisons on edited answers and rejects partial bulk deletions', 
     expect((await patch('<')).statusCode).toBe(404);
   } finally { await app.close(); db.close(); }
 });
+
+it('parent edits set and clear manual provenance and new reviews start marked', async () => {
+  const { app, db } = await setup();
+  try {
+    const review = { ...base, err: 'review', day: '2026-12-11' };
+    const patch = (err: string) => app.inject({ method: 'PATCH', url: '/api/attempts/new', payload: { ...review, err } });
+    const marked = () => db.prepare('SELECT attempt_id FROM attempt_reviews').all();
+    expect((await patch('review')).statusCode).toBe(200);
+    expect(marked()).toEqual([{ attempt_id: 'new' }]);
+    expect((await patch('wrong')).statusCode).toBe(200);
+    expect(marked()).toEqual([]);
+    expect((await app.inject({ method: 'POST', url: '/api/attempts', payload: { attempts: [review] } })).statusCode).toBe(200);
+    expect(marked()).toEqual(db.prepare("SELECT id AS attempt_id FROM attempts WHERE err='review'").all());
+    expect(marked()).toHaveLength(1);
+  } finally { await app.close(); db.close(); }
+});
