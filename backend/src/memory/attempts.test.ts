@@ -1,3 +1,4 @@
+import { OFF } from '../figures/feature';
 import { describe, it, expect } from 'vitest';
 import { openDb } from '../store/db';
 import { saveAttempts, listAttempts, toAttempt } from './attempts';
@@ -13,6 +14,6 @@ describe('attempts store', () => {
     const mk = (id: string, ts: number) => ({ id, ts, day: '2026-12-10', source: 'practice' as const, subject: 'math' as const,
       skill: 's', question: 'q', student: '1', correct: '1', right: true, err: '', level: 2, worksheetId: undefined });
     saveAttempts(db, [mk('a', 1), mk('b', 2)]);
-    expect(listAttempts(db).map((x) => [x.id, x.right, x.level])).toEqual([['b', true, 2], ['a', true, 2]]);
+    expect(listAttempts(db, OFF).map((x) => [x.id, x.right, x.level])).toEqual([['b', true, 2], ['a', true, 2]]);
   });
 });

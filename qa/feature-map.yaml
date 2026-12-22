@@ -6,7 +6,8 @@ journeys:
     result: covers photo, readings, the confirm step for an unsure reading, marks with the calculator, and the
       first spoken hint before waiting for the child. Confirmed homework retains its first written answer and
       calculator result after dashboard reload on desktop and phone. With `FIGURES_ENABLED` off (the default)
-      a diagram sheet shows no crop preview and stages nothing (`J1 figures-off`).
+      a diagram sheet shows no crop preview and stages nothing (`J1 figures-off`). The readings step checks
+      that the grade reports figures off by default.
     subFeatures:
       - j1-pick
       - j1-read
@@ -102,7 +103,8 @@ journeys:
     title: "Talk: check homework by voice"
     result: covers the injected mic, the scripted voice, check_homework (photo), marks on screen and in captions,
       the spoken confirmation, a second photo starting a clean conversation (the first sheet saved then), and
-      saving at the end. The reading eval separately checks the full story and spoken hints.
+      saving at the end. The reading eval separately checks the full story and spoken hints. The graded sheet
+      appears without another settings request.
     subFeatures:
       - j4-full-passage
       - j4-math-turns
@@ -304,7 +306,8 @@ journeys:
       question and mistake rows with one measured playback start per response on desktop and phone. Photo text
       and voice transcripts without a tool call retain the first miss and one repeat count per recognition in
       the dashboard on desktop and phone. A confirmed manual 记为待复习题 says 已手动加入学习情况 (automatic saves say
-      已自动加入学习情况) beside the controls, survives 上一步 → 下一题 and never shows after a failed save.
+      已自动加入学习情况) beside the controls, survives 上一步 → 下一题 and never shows after a failed save. The photo step
+      checks that the lesson reports figures off by default.
     subFeatures:
       - j11-full-passage
       - j11-worksheet-6q

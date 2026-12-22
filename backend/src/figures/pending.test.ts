@@ -1,3 +1,4 @@
+import { ON } from '../figures/feature';
 // T107 review #7: a voice or reading save that races the crop upload never picks an outstanding or stale crop, and the
 // upload for that exact occurrence reconciles the saved attempt transactionally, once.
 import { mkdtempSync } from 'node:fs';
@@ -22,7 +23,7 @@ const world = () => {
   recordOccurrences(db, 'w1', [{ occ: 1, n: 1, part: '', question: 'q1', visual: true }], at(0));
   const stage = (seed: number, when: Date) => stageFigure(db, dir, { scope: 'w1', occ: 1, bytes: png(seed), mime: 'image/png' }, when);
   const save = (when: Date, id = 'a0') => saveWithStaged(db, [toAttempt(input('q1'), when, id)], [{ occ: 1, n: 1, part: '' }], when);
-  const figure = (id = 'a0') => listAttempts(db).find((a) => a.id === id)?.figure;
+  const figure = (id = 'a0') => listAttempts(db, ON).find((a) => a.id === id)?.figure;
   const pending = () => (db.prepare('SELECT count(*) AS n FROM figure_pending').get() as { n: number }).n;
   return { db, dir, stage, save, figure, pending };
 };
@@ -74,10 +75,10 @@ describe('T107 review #7: a reading answer that races the crop upload', () => {
     const lesson: KeyedLesson = { id: 'L1', ...parseLesson(JSON.stringify(raw)) };
     lesson.questions[0].figure = { kind: 'diagram', regions: [{ x: 0, y: 0, w: 0.5, h: 0.5 }] };
     recordOccurrences(w.db, 'L1', [{ occ: 1, n: 1, part: '', question: 'q1', visual: true }], at(0));
-    recordTurn(w.db, { lesson, turns: [], recorded: new Map(), solved: new Map() }, 1, { kind: 'help' }, at(1), undefined, { dataDir: w.dir });
-    expect(listAttempts(w.db)[0].figure).toMatchObject({ available: false, missing: true });
+    recordTurn(w.db, { dataDir: w.dir, feature: ON }, { lesson, turns: [], recorded: new Map(), solved: new Map() }, 1, { kind: 'help' }, at(1), undefined);
+    expect(listAttempts(w.db, ON)[0].figure).toMatchObject({ available: false, missing: true });
     const late = stageFigure(w.db, w.dir, { scope: 'L1', occ: 1, bytes: png(2), mime: 'image/png' }, at(2));
-    expect(listAttempts(w.db)[0].figure).toMatchObject({ available: true, key: `L1|1||${late.hash}` });
+    expect(listAttempts(w.db, ON)[0].figure).toMatchObject({ available: true, key: `L1|1||${late.hash}` });
     expect(w.pending()).toBe(0);
   });
 });

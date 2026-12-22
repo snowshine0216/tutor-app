@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { consoleErrors, pickPhoto, sheet, step, viewportStep } from './steps';
+import { figuresOffResponse, consoleErrors, pickPhoto, sheet, step, viewportStep } from './steps';
 import { injectMic, MIC_LAUNCH, sayLine } from './mic';
 import { FRUIT, NEXT, attempts, open, turn, prepareReadingActions } from './reading-actions';
 import { expectReceipt } from './reading-receipts';
@@ -19,7 +19,7 @@ test('J11 read a photo without keywords, auto-add mistakes, use auto/video toggl
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await step(page, info, 1, 'photo', async () => {
     await page.goto('/read');
-    await pickPhoto(page, 'sheet-7.png');
+    await figuresOffResponse(page, '/api/read', () => pickPhoto(page, 'sheet-7.png'));
     await expect(page.getByText('先学知识点', { exact: false })).toBeVisible(); // F4 (R61): the knowledge box comes first
     await expect(page.getByText('连线题就是把左边的词')).toBeVisible();
     await expect(button('读原文')).toHaveClass(/\bpri\b/); // highlighted 读原文

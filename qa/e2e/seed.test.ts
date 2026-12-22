@@ -1,3 +1,4 @@
+import { OFF } from '../../backend/src/figures/feature';
 import { describe, expect, it } from 'vitest';
 import { openDb } from '../../backend/src/store/db';
 import { listAttempts } from '../../backend/src/memory/attempts';
@@ -24,7 +25,7 @@ describe('seed: synthetic history so the parent pages have something to show', (
     const db = openDb(':memory:');
     applySeed(db, now);
     expect(loadSettings(db).childName).toBe(SEED_CHILD);
-    expect(listAttempts(db)).toHaveLength(seedAttempts(now).length);
+    expect(listAttempts(db, OFF)).toHaveLength(seedAttempts(now).length);
     expect(recentUsage(db, 100)).toHaveLength(seedUsage(now).length);
   });
   it('has more than one page (20 rows) of model calls, so the parent lists can be paged (J9)', () => {

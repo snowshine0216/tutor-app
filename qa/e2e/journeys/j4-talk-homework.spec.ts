@@ -4,7 +4,7 @@
 // 结束 → her attempts are saved, as one check. F6 (R62): every photo starts a clean conversation about that photo — the
 // captions clear, the new sheet is on top, and the previous sheet is saved at that moment.
 import { expect, test, type Page } from '@playwright/test';
-import { consoleErrors, pickPhoto, step } from './steps';
+import { voiceSheet, consoleErrors, pickPhoto, step } from './steps';
 import { injectMic, MIC_LAUNCH, sayLine } from './mic';
 
 test.use(MIC_LAUNCH);
@@ -34,8 +34,7 @@ test('J4 talk: she asks 喵老师 to check her homework, confirms a reading by v
   });
 
   await step(page, info, 3, 'sheet-on-screen', async () => {
-    await pickPhoto(page, 'sheet-1.png');
-    await expect(page.locator('.talk-panel h3')).toHaveText('加法练习');
+    await voiceSheet(page, 'sheet-1.png');
     await expect(page.locator('.talk-list li')).toHaveCount(5);
     await expect(page.locator('.talk-list li.unsure')).toContainText('12');
     await expect(captions(page)).toContainText('我看到第 2 题你写的是 12，对吗？');

@@ -1,3 +1,4 @@
+import { OFF } from '../figures/feature';
 // Shared fixture for the reading recorder tests.
 import { needsHelp } from '../brain/reading-intent';
 import { assessTurn, parseLesson, type KeyedLesson } from '../brain/reading';
@@ -10,7 +11,7 @@ export const recordReading = (
 ) => {
   const page = { lesson, turns: [], recorded };
   const assessment = assessTurn(page, said ?? '', n);
-  return recordTurn(db, page, n, said === undefined ? { kind: 'review' }
+  return recordTurn(db, { feature: OFF, dataDir: '' }, page, n, said === undefined ? { kind: 'review' }
     : assessment.kind === 'verdict' ? { kind: 'answer', ...assessment.verdict }
     : { kind: needsHelp(said) ? 'help' : 'ignore' }, now);
 };

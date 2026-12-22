@@ -2,7 +2,7 @@
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { AppDeps } from '../deps';
+import type { ServerDeps } from '../figures/feature';
 import type { Config } from '../config';
 import { KEY_VARS } from '../config';
 import { loadSettings } from '../settings/repo';
@@ -18,13 +18,12 @@ import { startRelay } from '../voice/relay';
 import { personaFor } from '../voice/persona';
 import type { ToolDeps } from '../voice/tools/runner';
 import { makePractice } from '../brain/practice';
-import { publicLesson, textLesson, type Conversation } from '../brain/reading';
+import { textLesson, type Conversation } from '../brain/reading';
 import { figuresOf, recordTurn, type ReadingMistakeEvent } from '../memory/reading';
 import { readingKit } from '../voice/tools/reading';
 import { teachingContext } from '../memory/knowledge';
 import { explainItems } from '../brain/explain';
 import { listAttempts } from '../memory/attempts';
-import { voiceSave } from '../figures/bind';
 import { summarize } from '../memory/summary';
 import { brainDeps } from './grade';
 import type { VideoService } from '../video/service';
@@ -36,19 +35,19 @@ const speakBody = z.object({ text: z.string().trim().min(1).max(800) });
 export const configVoice = (config: Config) => (): VoiceProvider | { missing: string } =>
   config.keys.doubao ? seeduplexProvider({ apiKey: config.keys.doubao }) : { missing: KEY_VARS.doubao };
 
-export const voiceOf = (deps: AppDeps) => (deps.voice ?? configVoice(deps.config))();
+export const voiceOf = (deps: ServerDeps) => (deps.voice ?? configVoice(deps.config))();
 
 // A clip costs money: the toggle is read again on every request, so turning it off mid-conversation stops it (review #1).
-const videoTool = (deps: AppDeps, video: VideoService) => (topic: string) =>
+const videoTool = (deps: ServerDeps, video: VideoService) => (topic: string) =>
   (loadSettings(deps.db).videoDemos ? video.start(topic) : Promise.reject(new Error('video_off')));
 
 // Server side of the voice tools. One save = one moment, so a checked sheet stays one check in 学习情况.
-export const voiceTools = (deps: AppDeps, s: Settings, video?: VideoService): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
+export const voiceTools = (deps: ServerDeps, s: Settings, video?: VideoService): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
   ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
   practice: (src) => makePractice(brainDeps(deps, 'practice'), src),
   explain: (subject, items, worksheetId) => explainItems(brainDeps(deps, 'practice'), { subject, items, worksheetId, context: teachingContext(deps.db, subject, items.map(i => i.question).join(" ")) }),
-  learner: () => summarize(listAttempts(deps.db), new Date()),
-  save: voiceSave(deps.db, deps.config.figuresEnabled),
+  learner: () => summarize(listAttempts(deps.db, deps.figures), new Date()),
+  save: deps.figures.save(deps.db),
 });
 
 // H2 (R70): the 拍照读题 page for the voice model, numbers in its English text spelled ("8 cards" → "eight cards").
@@ -56,9 +55,9 @@ export const voiceTools = (deps: AppDeps, s: Settings, video?: VideoService): Om
 // figure.attach: an explicit allowlist, never a spread of the conversation, so no image data, file path, staged figure
 // ref or other private reference on the server-side page can reach the voice provider.
 export const readingFor = (page: Conversation, at?: number): string =>
-  JSON.stringify(spokenDeep({ lesson: textLesson(publicLesson(page.lesson)), turns: page.turns, ...(at ? { at } : {}) }));
+  JSON.stringify(spokenDeep({ lesson: textLesson(page.lesson), turns: page.turns, ...(at ? { at } : {}) }));
 
-export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: string) => Conversation | undefined, video?: VideoService) => {
+export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id: string) => Conversation | undefined, video?: VideoService) => {
   app.get('/ws/voice', { websocket: true }, (socket, req) => {
     const provider = voiceOf(deps);
     if ('missing' in provider) {
@@ -97,8 +96,8 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
       now: () => new Date(),
       tools: page ? undefined : voiceTools(deps, s, video),
       kit: page ? readingKit(page.lesson, {
-        onAnswer: (n, _answer, verdict) => notifyMistake(recordTurn(deps.db, page, n, { kind: 'answer', ...verdict }, new Date(), undefined, figuresOf(deps))),
-        onHelp: n => notifyMistake(recordTurn(deps.db, page, n, { kind: 'help' }, new Date(), undefined, figuresOf(deps))),
+        onAnswer: (n, _answer, verdict) => notifyMistake(recordTurn(deps.db, figuresOf(deps), page, n, { kind: 'answer', ...verdict }, new Date(), undefined)),
+        onHelp: n => notifyMistake(recordTurn(deps.db, figuresOf(deps), page, n, { kind: 'help' }, new Date(), undefined)),
         onAdvance: (n) => { current = n; },
         ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
         show: sendJson,

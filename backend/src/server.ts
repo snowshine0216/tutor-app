@@ -13,8 +13,8 @@ import { settingsRoutes } from './routes/settings';
 import { usageRoutes } from './routes/usage';
 import { practiceRoutes } from './routes/practice';
 import { memoryRoutes } from './routes/memory';
-import { figureRoutes } from './routes/figures';
-import { startSweeper, type SweepOptions } from './figures/sweep';
+import { ON, OFF } from './figures/feature';
+import type { SweepOptions } from './figures/sweep';
 import { traceRoutes } from './routes/trace';
 import { videoRoutes } from './routes/video';
 import { videoService } from './video/service';
@@ -35,30 +35,21 @@ const registerWeb = async (app: FastifyInstance) => {
   );
 };
 
-// Expired figure staging is cleaned at start and on an interval, until the server closes. Only with FIGURES_ENABLED: off, there is no staging.
-const sweepWhileOpen = (app: FastifyInstance, deps: AppDeps, opts: ServerOptions): FastifyInstance => {
-  if (!deps.config.figuresEnabled) return app;
-  const stopSweeper = startSweeper(deps.db, deps.config.dataDir, opts);
-  app.addHook('onClose', async () => stopSweeper());
-  return app;
-};
-
-export const buildServer = async (deps: AppDeps, opts: ServerOptions = {}): Promise<FastifyInstance> => {
+export const buildServer = async (input: AppDeps, opts: ServerOptions = {}): Promise<FastifyInstance> => {
+  const deps = { ...input, figures: input.config.figuresEnabled ? ON : OFF };
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 15 * 1024 * 1024 });
   app.addHook('onRequest', async (req, reply) => {
     if (!allowedRequest({ host: req.headers.host, origin: req.headers.origin })) return reply.code(403).send({ error: 'forbidden' });
   });
   await app.register(fastifyWebsocket, { options: { maxPayload: 1024 * 1024 } });
   app.get('/api/health', async () => ({ ok: true, providers: providerStatus(deps.config) }));
-  gradeRoutes(app, deps);
-  explainRoutes(app, deps);
-  labRoutes(app, deps);
-  settingsRoutes(app, deps);
-  [usageRoutes, practiceRoutes, memoryRoutes, traceRoutes, knowledgeRoutes, promptRoutes].forEach((register) => register(app, deps));
-  if (deps.config.figuresEnabled) figureRoutes(app, deps); // off: POST /api/figures and /api/attempts/:id/figure are plain 404s
+  [gradeRoutes, explainRoutes, labRoutes, settingsRoutes, usageRoutes, practiceRoutes, memoryRoutes, traceRoutes, knowledgeRoutes, promptRoutes].forEach((register) => register(app, deps));
+  deps.figures.routes(app, deps); // off: POST /api/figures and /api/attempts/:id/figure are plain 404s
   const video = videoService(deps);
   videoRoutes(app, deps, undefined, video);
   voiceRoutes(app, deps, readingRoutes(app, deps), video);
   if (opts.serveWeb) await registerWeb(app);
-  return sweepWhileOpen(app, deps, opts);
+  const stop = deps.figures.sweep(deps.db, deps.config.dataDir, opts);
+  app.addHook('onClose', async () => stop());
+  return app;
 };

@@ -8,10 +8,10 @@ import type { AttemptRow } from '../api';
 import { History } from '../dashboard/History';
 import { figureRows, MISSING_LABEL, RETENTION_NOTE } from '../dashboard/figure-cell';
 import { blockers, emptyBindings, handOver, occurrencesFor, reduceBindings } from './binding';
-import { figuresEnabled, loadFiguresFlag, setFiguresEnabled } from './enabled';
+import { loadFiguresFlag } from './enabled';
 import { figureNotice } from './notice';
 
-afterEach(() => { setFiguresEnabled(false); vi.unstubAllGlobals(); });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 const settings = (features?: { figures: boolean }) => vi.fn(async () => new Response(JSON.stringify({ settings: {}, voices: [], efforts: [], models: [], ...(features ? { features } : {}) })));
 const diagram: VisualOccurrence = { occ: 0, n: 1, part: '', figure: { kind: 'diagram', regions: [{ x: 0.1, y: 0.1, w: 0.4, h: 0.3 }] } };
@@ -22,23 +22,18 @@ const html = (list: AttemptRow[]) => renderToStaticMarkup(<MemoryRouter><History
 
 describe('FIGURES_ENABLED off: the flag reaches the page', () => {
   it('FIGURES_ENABLED off: the page flag is off by default and when /api/settings omits or denies it; only features.figures true turns it on', async () => {
-    expect(figuresEnabled()).toBe(false);
     for (const features of [undefined, { figures: false }]) {
-      vi.resetModules();
       vi.stubGlobal('fetch', settings(features));
       const fresh = await import('./enabled');
       expect(await fresh.loadFiguresFlag()).toBe(false);
     }
-    vi.resetModules();
     vi.stubGlobal('fetch', settings({ figures: true }));
     const on = await import('./enabled');
     expect(await on.loadFiguresFlag()).toBe(true);
-    expect(on.figuresEnabled()).toBe(true);
   });
   it('FIGURES_ENABLED off: a failed settings request leaves the flag off and can be retried', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
     expect(await loadFiguresFlag()).toBe(false);
-    expect(figuresEnabled()).toBe(false);
   });
 });
 
@@ -64,8 +59,9 @@ describe('FIGURES_ENABLED off: 答题记录', () => {
     for (const text of ['figure-thumb', 'figure-zoom', 'type="file"', MISSING_LABEL, '补充原图', '配图', RETENTION_NOTE]) expect(out).not.toContain(text);
     expect(out).toContain('数一数，有几个正方体？'); // the rows themselves are unchanged
   });
-  it('FIGURES_ENABLED off: with the flag on the same rows show the figure (the control)', () => {
-    setFiguresEnabled(true);
+  it('FIGURES_ENABLED off: with the flag on the same rows show the figure (the control)', async () => {
+    const enabled = await import('./enabled');
+    vi.spyOn(enabled, 'useFiguresEnabled').mockReturnValue(true);
     expect(html(rows)).toContain('figure-thumb');
   });
 });

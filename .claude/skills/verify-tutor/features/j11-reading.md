@@ -1,5 +1,7 @@
 # J11 拍照读题 and the family knowledge notebook
 
+The photo step checks that the lesson reports figures off by default.
+
 The child opens a photo without starting a chat. Every complete question on the photo is read (D67); she goes question by question with 下一题. The inaccurate keywords section is removed. 读原文 and 语音追问 are highlighted, with an auto-mode toggle (auto-enabling 语音追问 after reading a question and auto-advancing on "yes") and an on-page video explanation toggle. Help and wrong answers are auto-added to 学习情况 with a visible hint banner, date refresh and fail count.
 
 ## Sub-features

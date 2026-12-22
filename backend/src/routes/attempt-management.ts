@@ -1,9 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { evalExpr, normCmp, SUBJECTS, truthOf } from '@tutor/shared';
-import type { AppDeps } from '../deps';
-import { revokeAndPrune } from '../figures/revoke';
-import { removeFiles } from '../figures/store';
+import type { ServerDeps } from '../figures/feature';
 
 const calendarDay = z.iso.date();
 const edit = z.object({
@@ -20,18 +18,18 @@ const calculatorConflict = (value: z.infer<typeof edit>) => {
 };
 
 // Soft-delete in one transaction: the crop is revoked with the row, orphan files go after COMMIT.
-const deleteAttempts = ({ db, config }: AppDeps, targets: string[]) => {
+const deleteAttempts = ({ db, config, figures }: ServerDeps, targets: string[]) => {
   db.exec('BEGIN');
   try {
     const remove = db.prepare('INSERT INTO deleted_attempts(id) VALUES(?)');
     targets.forEach(id => remove.run(id));
-    const files = config.figuresEnabled ? revokeAndPrune(db, targets) : [];
+    const files = figures.revoke(db, targets);
     db.exec('COMMIT');
-    removeFiles(config.dataDir, files);
+    figures.removeFiles(config.dataDir, files);
   } catch (error) { db.exec('ROLLBACK'); throw error; }
 };
 
-export const attemptManagementRoutes = (app: FastifyInstance, deps: AppDeps) => {
+export const attemptManagementRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   const { db } = deps;
   const active = db.prepare('SELECT id,question,subject FROM attempts WHERE id=? AND NOT EXISTS(SELECT 1 FROM deleted_attempts WHERE id=attempts.id)');
   app.patch<{ Params: { id: string } }>('/api/attempts/:id', async (req, reply) => {

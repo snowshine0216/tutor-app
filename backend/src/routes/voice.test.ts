@@ -1,3 +1,4 @@
+import { OFF } from '../figures/feature';
 import { describe, it, expect } from 'vitest';
 import { buildServer } from '../server';
 import { readingFor, voiceTools } from './voice';
@@ -113,7 +114,7 @@ describe('voiceTools video (review #1)', () => {
     const started: string[] = [];
     const video = { start: async (topic: string) => { started.push(topic); return { id: 't1', topic, status: 'PENDING' } as never; }, poll: async () => null };
     const deps = { config: testConfig({}), db, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) } as unknown as AppDeps;
-    const tools = voiceTools(deps, { ...DEFAULT_SETTINGS, videoDemos: true }, video);
+    const tools = voiceTools({ ...deps, figures: OFF }, { ...DEFAULT_SETTINGS, videoDemos: true }, video);
     saveSettings(db, { ...DEFAULT_SETTINGS, videoDemos: false });
     await expect(tools.video?.('凑十法')).rejects.toThrow('video_off');
     expect(started).toEqual([]);

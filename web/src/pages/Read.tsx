@@ -33,8 +33,8 @@ const useLatestRequest = (wait: (on: boolean) => void) => {
 export const Read = () => {
   const tutor = useTutor();
   const [photo, setPhoto] = useKept<Photo | null>('read.photo', null);
-  const [lesson, setLesson] = useKept<Lesson | null>('read.lesson', null);
-  const figures = useFigures('read.figures', lesson?.id ?? '', photo, useMemo(() => visualQuestions(lesson), [lesson]));
+  const [lesson, setLesson] = useKept<(Lesson & import('../api').FeatureResponse) | null>('read.lesson', null);
+  const figures = useFigures('read.figures', lesson?.id ?? '', photo, useMemo(() => visualQuestions(lesson), [lesson]), lesson);
   const [busy, wait] = useState(false);
   const [focus, setFocus] = useKept('read.focus', '');
   const [error, fail] = useState('');

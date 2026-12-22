@@ -17,7 +17,7 @@ type Figs = ReturnType<typeof useFigures>;
 // figure.extract / figure.attach: crops of the uploaded photo are staged while she confirms her readings.
 export const useCheckFigures = (res: GradeResult | null, photo: Photo | null) => {
   const occurrences = useMemo(() => (res ? visualOccurrences(res) : []), [res]);
-  const figs = useFigures('check.figures', res?.worksheetId ?? '', photo, occurrences);
+  const figs = useFigures('check.figures', res?.worksheetId ?? '', photo, occurrences, res);
   return { figs, figureWait: figureNotice(blockers(figs.state)) };
 };
 

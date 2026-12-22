@@ -1,3 +1,4 @@
+import { ON } from '../figures/feature';
 import { mkdtempSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
@@ -37,7 +38,7 @@ it('figure.history: upgrade from the prior schema keeps every old row untouched 
   const db = openDb(path);
   expect(db.prepare('SELECT version FROM schema_version').get()).toEqual({ version: MIGRATIONS.length });
   expect(snapshot(db)).toBe(before);
-  const rows = listAttempts(db);
+  const rows = listAttempts(db, ON);
   expect(rows.map((r) => [r.id, r.deleted, r.failCount, r.figure])).toEqual([['old-2', false, 3, undefined], ['old-1', true, 1, undefined]]);
   expect(db.prepare('SELECT count(*) AS n FROM figures').get()).toEqual({ n: 0 });
   expect(db.prepare('SELECT count(*) AS n FROM attempt_figures').get()).toEqual({ n: 0 });
@@ -55,9 +56,9 @@ it('figure.history: the figure link round-trips and survives a restart (close an
 
   db = openDb(path); // restart: migrate again must be a no-op
   expect(db.prepare('SELECT version FROM schema_version').all()).toHaveLength(1);
-  const row = listAttempts(db).find((r) => r.id === 'old-2');
+  const row = listAttempts(db, ON).find((r) => r.id === 'old-2');
   expect(row?.figure).toEqual({ key: `w-old2|1||${figure.hash}`, available: true, missing: false });
-  expect(listAttempts(db).find((r) => r.id === 'old-1')?.figure).toBeUndefined();
+  expect(listAttempts(db, ON).find((r) => r.id === 'old-1')?.figure).toBeUndefined();
   // old rows' ownership is kept: removing the attempt removes its link, never another attempt's
   db.prepare('DELETE FROM attempts WHERE id=?').run('old-2');
   expect(db.prepare('SELECT count(*) AS n FROM attempt_figures').get()).toEqual({ n: 0 });

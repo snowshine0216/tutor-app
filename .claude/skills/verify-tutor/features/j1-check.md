@@ -1,5 +1,7 @@
 # J1 Check a math sheet
 
+The readings step checks that the grade reports figures off by default.
+
 The child picks a photo of her math worksheet on 检查作业. 喵老师 reads every answer and shows "我看到你写的是 …" for
 each one, with the unsure readings in yellow so she can fix a misread before anything is marked. After she confirms,
 the sheet is marked: the calculator re-checks every math item, and her attempts are saved. A wrong item offers 听讲解,

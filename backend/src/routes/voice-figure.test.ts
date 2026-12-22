@@ -1,3 +1,4 @@
+import { ON } from '../figures/feature';
 // T107 review #4: the real path from the photo grade to the voice save. The browser hands the voice tools only what
 // voiceSheetOf (shared, used by gradeForTool) keeps; the server alone knows which occurrences were visual.
 import { mkdtempSync } from 'node:fs';
@@ -41,7 +42,7 @@ describe('T107 review #4: voice homework records a missing figure through the re
     const { tools, voicePayload } = await checkHomework(db, graded);
     for (const secret of ['"occ"', 'visual', 'figure', 'regions', 'fig_']) expect(voicePayload).not.toContain(secret);
     tools.flush();
-    const byQuestion = new Map(listAttempts(db).map((a) => [a.question, a.figure]));
+    const byQuestion = new Map(listAttempts(db, ON).map((a) => [a.question, a.figure]));
     expect(byQuestion.get('数一数，A有几个正方体？')).toMatchObject({ available: true, key: `${graded.worksheetId}|0||${crop.hash}` });
     expect(byQuestion.get('数一数，B有几个正方体？')).toMatchObject({ available: false, missing: true });
     expect(byQuestion.get('2 + 2 =')).toBeUndefined();

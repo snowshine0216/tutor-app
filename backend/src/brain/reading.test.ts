@@ -1,3 +1,5 @@
+import { readingKit } from '../voice/tools/reading';
+import { OFF } from '../figures/feature';
 import { describe, expect, it } from 'vitest';
 import { askLesson, parseLesson, publicLesson, readPrompt, verdictRule, type KeyedLesson } from './reading';
 import { fakeProvider } from './fake';
@@ -270,7 +272,6 @@ describe('F1/F2 validated answer evidence across entry points', () => {
   })) });
 
   it('judges the complete two-word reply through text, voice and answer tools while keeping keys private', async () => {
-    const { readingKit } = await import('../voice/tools/reading');
     const lesson = page('Do you like dumplings? Yes, ____', 'I do', ['Yes, I do.']);
     expect(lesson.questions[0].answerSpec?.kind).toBe('english-fill');
     for (const said of ['I do', 'Yes, I do.']) {
@@ -286,7 +287,6 @@ describe('F1/F2 validated answer evidence across entry points', () => {
   });
 
   it('discards contradictory dialogue and passage keys before text, voice, tools or storage can mark a false miss', async () => {
-    const { readingKit } = await import('../voice/tools/reading');
     const { recordTurn } = await import('../memory/reading');
     const { listAttempts } = await import('../memory/attempts');
     const { openDb } = await import('../store/db');
@@ -305,14 +305,14 @@ describe('F1/F2 validated answer evidence across entry points', () => {
         const provider = fakeProvider(['{"reply":"Let us read that part together. What do you see?"}']);
         await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, '', 1);
         expect(provider.calls[0].prompt).not.toContain('代码已经核对');
-        const kit = readingKit(lesson, { onAnswer: (n, _, verdict) => { recordTurn(db, { lesson, turns: [] }, n, { kind: 'answer', ...verdict }); } });
+        const kit = readingKit(lesson, { onAnswer: (n, _, verdict) => { recordTurn(db, { feature: OFF, dataDir: '' }, { lesson, turns: [] }, n, { kind: 'answer', ...verdict }); } });
         const reply = kit.resolveTurn(said, 1, '');
         if (reply.kind === 'reply') expect(reply.speak).not.toMatch(/Not quite|Great job|right answer/);
         const [checked] = await kit.run([{ name: 'check_answer', callId: 'bad-key', args: { n: 1, answer: said } }]);
         expect(checked.output).toMatchObject({ checked: false });
 
       }
-      expect(listAttempts(db)).toEqual([]);
+      expect(listAttempts(db, OFF)).toEqual([]);
     } finally { db.close(); }
   });
 });
