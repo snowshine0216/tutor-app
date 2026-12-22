@@ -1,3 +1,4 @@
+import { OFF } from '../figures/feature';
 import { expect, it } from 'vitest';
 import { openDb, type Db } from '../store/db';
 import { recordTurn } from './reading';
@@ -54,8 +55,8 @@ const check = (db: Db, trace: Move[]) => {
   trace.reduce(({ model, session }, move, i) => {
     const expected = transition(model, move);
     const next = move === 'newLesson' ? page(i + 1) : session;
-    const receipt = move === 'newLesson' ? null : recordTurn(db, session, 1, observations[move])?.status ?? null;
-    const rows = listAttempts(db).map(a => a.err).sort();
+    const receipt = move === 'newLesson' ? null : recordTurn(db, { feature: OFF, dataDir: '' }, session, 1, observations[move])?.status ?? null;
+    const rows = listAttempts(db, OFF).map(a => a.err).sort();
     expect({ rows, receipt }, trace.slice(0, i + 1).join(' ')).toEqual({ rows: errors(expected.model), receipt: expected.receipt });
     return { model: expected.model, session: next };
   }, start);

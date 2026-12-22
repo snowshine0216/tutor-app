@@ -1,5 +1,6 @@
 // Every answered question (homework item after confirmation, practice question when finished).
 import type { Subject } from '@tutor/shared';
+import type { FigureFeature } from '../figures/feature';
 import type { Db } from '../store/db';
 
 export type AttemptInput = {
@@ -46,16 +47,8 @@ const fromRow = (r: Raw): Attempt => ({
   level: r.level === null ? undefined : Number(r.level), worksheetId: r.worksheet_id === null ? undefined : String(r.worksheet_id),
 });
 
-export const listAttempts = (db: Db, limit = 5000): Attempt[] =>
-  (db.prepare(`SELECT attempts.*, o.question AS original_question, o.subject AS original_subject,
-    COALESCE(st.fail_count, 1) AS fail_count,
-    af.scope AS fig_scope, af.n AS fig_n, af.part AS fig_part, af.hash AS fig_hash, af.missing AS fig_missing, af.figure_id AS fig_id, fs.source AS fig_source,
-    EXISTS(SELECT 1 FROM attempt_reviews ar WHERE ar.attempt_id=attempts.id) AS manual,
-    EXISTS(SELECT 1 FROM deleted_attempts d WHERE d.id=attempts.id) AS deleted
-    FROM attempts LEFT JOIN attempt_originals o ON o.id=attempts.id
-    LEFT JOIN attempt_figures af ON af.attempt_id=attempts.id
-    LEFT JOIN attempt_figure_sources fs ON fs.attempt_id=attempts.id
-    LEFT JOIN attempt_stats st ON st.id=attempts.id ORDER BY ts DESC, attempts.id DESC LIMIT ?`).all(limit) as Raw[]).map(fromRow);
+export const listAttempts = (db: Db, feature: FigureFeature, limit = 5000): Attempt[] =>
+  (db.prepare(feature.attemptQuery).all(limit) as Raw[]).map(fromRow);
 
 export const markReview = (db: Db, id: string, at: number) => {
   db.prepare('INSERT OR IGNORE INTO attempt_reviews(attempt_id, at) VALUES (?, ?)').run(id, String(at));

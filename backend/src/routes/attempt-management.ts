@@ -1,9 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { evalExpr, normCmp, SUBJECTS, truthOf } from '@tutor/shared';
-import type { AppDeps } from '../deps';
-import { revokeAndPrune } from '../figures/revoke';
-import { removeFiles } from '../figures/store';
+import type { ServerDeps } from '../figures/feature';
 import { editReview } from '../memory/attempts';
 
 const calendarDay = z.iso.date();
@@ -21,19 +19,19 @@ const calculatorConflict = (value: z.infer<typeof edit>) => {
 };
 
 // Soft-delete in one transaction: the crop is revoked with the row, orphan files go after COMMIT.
-const deleteAttempts = ({ db, config }: AppDeps, targets: string[]) => {
+const deleteAttempts = ({ db, config, figures }: ServerDeps, targets: string[]) => {
   db.exec('BEGIN');
   try {
     const remove = db.prepare('INSERT INTO deleted_attempts(id) VALUES(?)');
     targets.forEach(id => remove.run(id));
-    const files = config.figuresEnabled ? revokeAndPrune(db, targets) : [];
+    const files = figures.revoke(db, targets);
     db.exec('COMMIT');
-    removeFiles(config.dataDir, files);
+    figures.removeFiles(config.dataDir, files);
   } catch (error) { db.exec('ROLLBACK'); throw error; }
 };
 
-type Active = ReturnType<AppDeps['db']['prepare']>;
-const saveEdit = (db: AppDeps['db'], previous: NonNullable<ReturnType<Active['get']>>, value: z.infer<typeof edit>) => {
+type Active = ReturnType<ServerDeps['db']['prepare']>;
+const saveEdit = (db: ServerDeps['db'], previous: NonNullable<ReturnType<Active['get']>>, value: z.infer<typeof edit>) => {
   db.exec('BEGIN');
   try {
     const err = value.right ? '' : value.err;
@@ -45,7 +43,7 @@ const saveEdit = (db: AppDeps['db'], previous: NonNullable<ReturnType<Active['ge
   } catch (error) { db.exec('ROLLBACK'); throw error; }
 };
 
-export const attemptManagementRoutes = (app: FastifyInstance, deps: AppDeps) => {
+export const attemptManagementRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   const { db } = deps;
   const active = db.prepare('SELECT id,question,subject FROM attempts WHERE id=? AND NOT EXISTS(SELECT 1 FROM deleted_attempts WHERE id=attempts.id)');
   app.patch<{ Params: { id: string } }>('/api/attempts/:id', async (req, reply) => {
@@ -63,7 +61,7 @@ export const attemptManagementRoutes = (app: FastifyInstance, deps: AppDeps) => 
   deletionRoute(app, deps, active);
 };
 
-const deletionRoute = (app: FastifyInstance, deps: AppDeps, active: Active) => {
+const deletionRoute = (app: FastifyInstance, deps: ServerDeps, active: Active) => {
   app.post('/api/attempts/delete', async (req, reply) => {
     const parsed = z.object({ ids: z.array(z.string().min(1).max(100)).min(1).max(1000) }).safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ code: 'bad_request' });

@@ -1,3 +1,4 @@
+import { OFF } from '../figures/feature';
 // FIGURES_ENABLED off (the production default): the original-figure feature (T108) is inert. Every user-visible and stored
 // outcome matches origin/main. Real routes, prompt builders, parsers and the voice payload; fake providers only.
 import { existsSync, readdirSync } from 'node:fs';
@@ -79,6 +80,7 @@ describe('FIGURES_ENABLED off: routes', () => {
     const w = await server([gradeReply]);
     const res = (await w.app.inject({ method: 'POST', url: '/api/grade', payload: { image: 'AAA', mime: 'image/jpeg' } })).json();
     expect(w.provider.calls[0].prompt).not.toMatch(/figure|diagram/i);
+    expect(res.features).toEqual({ figures: false });
     res.items.forEach((i: object) => { expect(i).not.toHaveProperty('figure'); expect(i).not.toHaveProperty('occ'); });
     expect(rowsIn(w.db)).toEqual([0, 0, 0, 0, 0]);
     await w.close();
@@ -126,8 +128,8 @@ describe('FIGURES_ENABLED off: voice and cleanup', () => {
     db.prepare('INSERT INTO figure_occurrences (scope, occ, seq, n, part, qkey) VALUES (?,?,?,?,?,?)').run('w1', 0, 0, 1, '', qkeyOf('数一数，有几个正方体？'));
     db.prepare('INSERT INTO figure_occurrence_meta (scope, occ, visual, recorded) VALUES (?,?,?,?)').run('w1', 0, 1, 1);
     voiceSave(db, false)([{ ...ATTEMPT, worksheetId: 'w1', source: 'homework' } as never], [{ occ: 0, n: 1, part: '' }]);
-    expect(listAttempts(db)).toHaveLength(1);
-    expect(listAttempts(db)[0].figure).toBeUndefined();
+    expect(listAttempts(db, OFF)).toHaveLength(1);
+    expect(listAttempts(db, OFF)[0].figure).toBeUndefined();
     expect((db.prepare('SELECT count(*) AS n FROM attempt_figures').get() as { n: number }).n).toBe(0);
   });
   it('FIGURES_ENABLED off: the voice reading payload has the same allowlist and no figure text', () => {

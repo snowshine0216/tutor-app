@@ -1,3 +1,4 @@
+import { OFF } from '../figures/feature';
 import { it, expect } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,15 +17,15 @@ it('R77 keeps the first answer after help or a miss', () => {
     const db = openDb(':memory:');
     const save = (s: string) => recordReading(db, lesson, 1, s);
     save('请再读一遍');
-    expect(listAttempts(db)).toEqual([]);
+    expect(listAttempts(db, OFF)).toEqual([]);
     if (help) {
       save(help);
-      expect(listAttempts(db)[0].student).toBe('');
+      expect(listAttempts(db, OFF)[0].student).toBe('');
     }
     save('uncle');
     save('brother');
     save('cousin');
-    expect(listAttempts(db)).toMatchObject([{ question: sentence, student:'uncle', correct:'cousin', right:false }]);
+    expect(listAttempts(db, OFF)).toMatchObject([{ question: sentence, student:'uncle', correct:'cousin', right:false }]);
     db.close();
   }
 });
@@ -39,17 +40,17 @@ it('refreshes the added date and increments failCount when the same wrong questi
   const seen1 = new Map<number, string>();
   const first = recordReading(db, { ...lesson, id: 'photo-1' }, 1, 'uncle', true, day1, seen1);
   expect(first).toMatchObject({ saved: true, updated: false, failCount: 1, n: 1 });
-  expect(listAttempts(db)).toMatchObject([{ day: '2026-12-10', failCount: 1, student: 'uncle' }]);
+  expect(listAttempts(db, OFF)).toMatchObject([{ day: '2026-12-10', failCount: 1, student: 'uncle' }]);
 
   // Same session repeat does not double-count
   expect(recordReading(db, { ...lesson, id: 'photo-1' }, 1, 'brother', true, day1, seen1)).toBeNull();
-  expect(listAttempts(db)[0].failCount).toBe(1);
+  expect(listAttempts(db, OFF)[0].failCount).toBe(1);
 
   // Later session refreshes date and increments failCount
   const seen2 = new Map<number, string>();
   const second = recordReading(db, { ...lesson, id: 'photo-2' }, 1, 'brother', true, day2, seen2);
   expect(second).toMatchObject({ saved: true, updated: true, failCount: 2, n: 1 });
-  const rows = listAttempts(db);
+  const rows = listAttempts(db, OFF);
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({ day: '2026-12-17', failCount: 2, student: 'uncle' });
   db.close();
@@ -60,11 +61,11 @@ it('explicit manual review click (记为待复习题) ensures is_right=0 in 错�
   const seen = new Map<number, string>();
   recordReading(db, lesson, 1, 'what does it mean?', false, new Date('2026-12-17T09:00:00'), seen);
   recordReading(db, lesson, 1, 'cousin', true, new Date('2026-12-17T09:01:00'), seen);
-  expect(listAttempts(db)[0]).toMatchObject({ right: true, student: 'cousin' });
+  expect(listAttempts(db, OFF)[0]).toMatchObject({ right: true, student: 'cousin' });
 
   const manual = recordReading(db, lesson, 1, undefined, false, new Date('2026-12-17T09:02:00'), seen);
   expect(manual).toMatchObject({ saved: true, updated: true, failCount: 1, n: 1 });
-  expect(listAttempts(db)[0]).toMatchObject({ right: false, err: 'review' });
+  expect(listAttempts(db, OFF)[0]).toMatchObject({ right: false, err: 'review' });
   db.close();
 });
 
@@ -80,10 +81,10 @@ it('B11 persists repeat identity across reopen without overwriting the first ans
     // The session map is deliberately absent after restart.
     recordReading(db, { ...lesson, id: 'second' }, 1, 'brother', true);
     recordReading(db, { ...lesson, id: 'second' }, 1, 'cousin', true);
-    expect(listAttempts(db)).toMatchObject([{ student: 'uncle', right: false, failCount: 2 }]);
-    expect(listAttempts(db)).toHaveLength(1);
+    expect(listAttempts(db, OFF)).toMatchObject([{ student: 'uncle', right: false, failCount: 2 }]);
+    expect(listAttempts(db, OFF)).toHaveLength(1);
     recordReading(db, { ...lesson, id: 'third' }, 1, 'brother', true);
-    expect(listAttempts(db)[0].failCount).toBe(3);
+    expect(listAttempts(db, OFF)[0].failCount).toBe(3);
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -92,10 +93,10 @@ it('B11 rolls back an attempt when its durable identity cannot be saved', () => 
   try {
     db.exec("CREATE TRIGGER fail_identity BEFORE INSERT ON reading_sessions BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END");
     expect(() => recordReading(db, lesson, 1, 'uncle', true)).toThrow('synthetic failure');
-    expect(listAttempts(db)).toEqual([]);
+    expect(listAttempts(db, OFF)).toEqual([]);
     db.exec('DROP TRIGGER fail_identity');
     recordReading(db, lesson, 1, 'uncle', true);
-    expect(listAttempts(db)).toHaveLength(1);
+    expect(listAttempts(db, OFF)).toHaveLength(1);
     db.exec('DELETE FROM attempts');
     expect(db.prepare('SELECT * FROM reading_sessions').all()).toEqual([]);
   } finally { db.close(); }
@@ -105,11 +106,11 @@ it('B11 ignores rereads and first correct answers but fills an unanswered help r
   const db = openDb(':memory:');
   try {
     for (const text of ['请再读一遍', 'cousin']) recordReading(db, lesson, 1, text);
-    expect(listAttempts(db)).toEqual([]);
+    expect(listAttempts(db, OFF)).toEqual([]);
     recordReading(db, lesson, 1, '什么意思');
     recordReading(db, lesson, 1, 'cousin');
     recordReading(db, lesson, 1, 'uncle');
-    expect(listAttempts(db)).toMatchObject([{ student: 'cousin', right: true, err: 'help', failCount: 1 }]);
+    expect(listAttempts(db, OFF)).toMatchObject([{ student: 'cousin', right: true, err: 'help', failCount: 1 }]);
   } finally { db.close(); }
 });
 
@@ -121,7 +122,7 @@ it('B12 stores the calculator key when the supplied lesson answer disagrees', ()
   try {
     recordReading(db, math, 1, '12', true);
     recordReading(db, math, 1, '13', true);
-    expect(listAttempts(db)).toMatchObject([{ student: '12', correct: '13', right: false }]);
+    expect(listAttempts(db, OFF)).toMatchObject([{ student: '12', correct: '13', right: false }]);
   } finally { db.close(); }
 });
 
@@ -137,12 +138,12 @@ it('B11 upgrades a legacy on-disk store and keeps its attempts and repeat counts
     db = openDb(path);
     expect(recordReading(db, lesson, 1, 'brother', true)).toBeNull();
     recordReading(db, { ...lesson, id: 'new-photo' }, 1, 'brother', true);
-    expect(listAttempts(db)).toMatchObject([{ student: 'uncle', right: false, failCount: 2 }]);
+    expect(listAttempts(db, OFF)).toMatchObject([{ student: 'uncle', right: false, failCount: 2 }]);
     db.close();
     db = openDb(path);
     recordReading(db, { ...lesson, id: 'new-photo' }, 1, 'brother', true);
-    expect(listAttempts(db)).toHaveLength(1);
-    expect(listAttempts(db)[0].failCount).toBe(2);
+    expect(listAttempts(db, OFF)).toHaveLength(1);
+    expect(listAttempts(db, OFF)[0].failCount).toBe(2);
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -157,14 +158,14 @@ it('records 意思呀 and before 是什么意思 as help without grading surroun
     for (const s of ['not p', 'p or b', 'bee', '下一题', '跳过', 'Yes', 'Yes.', 'No.', 'skip', 'next one']) {
       expect(recordReading(db, fillLesson, 1, s)).toBeNull();
     }
-    expect(listAttempts(db)).toEqual([]);
+    expect(listAttempts(db, OFF)).toEqual([]);
     // Clear wrong letter creates one mistake
     expect(recordReading(db, fillLesson, 1, 'b 对吗')).toMatchObject({ saved: true, updated: false, failCount: 1, n: 1 });
-    expect(listAttempts(db)).toMatchObject([{ student: 'b', correct: 'p', right: false }]);
+    expect(listAttempts(db, OFF)).toMatchObject([{ student: 'b', correct: 'p', right: false }]);
     // Meaning request with surrounding guesses records help (student=''), never grades surrounding guess
     const helpRes = recordReading(db, fillLesson, 2, 'orange，before 是什么意思呀，apple');
     expect(helpRes).toMatchObject({ saved: true, updated: false, failCount: 1, n: 2 });
-    const q2Row = listAttempts(db).find(a => a.question.includes('Lucy'));
+    const q2Row = listAttempts(db, OFF).find(a => a.question.includes('Lucy'));
     expect(q2Row).toMatchObject({ student: '', right: false, err: 'blank' });
   } finally { db.close(); }
 });
@@ -173,13 +174,13 @@ it('G4 help followed by success cannot refresh an earlier miss', () => {
   const db = openDb(':memory:');
   try {
     recordReading(db, lesson, 1, 'uncle');
-    const before = listAttempts(db);
+    const before = listAttempts(db, OFF);
     const next = { ...lesson, id: 'later' };
     recordReading(db, next, 1, '什么意思');
     recordReading(db, next, 1, 'cousin');
-    expect(listAttempts(db).filter(row => !row.right)).toEqual(before);
+    expect(listAttempts(db, OFF).filter(row => !row.right)).toEqual(before);
     recordReading(db, next, 1, 'uncle');
-    expect(listAttempts(db)[0].failCount).toBe(2);
+    expect(listAttempts(db, OFF)[0].failCount).toBe(2);
   } finally { db.close(); }
 });
 
@@ -188,11 +189,11 @@ it('T107 review #2: a manual review in a second lesson survives a refresh and a 
   const page = (id: string) => ({ lesson: { ...lesson, id }, turns: [], solved: new Map<number, string>(), recorded: new Map<number, string>() });
   const a = page('lesson-a');
   const b = page('lesson-b');
-  expect(recordTurn(db, a, 1, { kind: 'help' })?.status).toBe('help');
-  expect(recordTurn(db, b, 1, { kind: 'review' })?.status).toBe('review');
-  expect(listAttempts(db)).toMatchObject([{ err: 'review', right: false, failCount: 2 }]);
-  const answered = recordTurn(db, b, 1, { kind: 'answer', right: true, answer: 'cousin' });
+  expect(recordTurn(db, { feature: OFF, dataDir: '' }, a, 1, { kind: 'help' })?.status).toBe('help');
+  expect(recordTurn(db, { feature: OFF, dataDir: '' }, b, 1, { kind: 'review' })?.status).toBe('review');
+  expect(listAttempts(db, OFF)).toMatchObject([{ err: 'review', right: false, failCount: 2 }]);
+  const answered = recordTurn(db, { feature: OFF, dataDir: '' }, b, 1, { kind: 'answer', right: true, answer: 'cousin' });
   expect(answered?.status).toBe('review');
-  expect(listAttempts(db)).toMatchObject([{ err: 'review', right: false, student: 'cousin' }]);
-  expect(listAttempts(db)).toHaveLength(1);
+  expect(listAttempts(db, OFF)).toMatchObject([{ err: 'review', right: false, student: 'cousin' }]);
+  expect(listAttempts(db, OFF)).toHaveLength(1);
 });

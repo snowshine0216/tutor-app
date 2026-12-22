@@ -1,6 +1,6 @@
 // Shared journey helpers: a numbered screenshot per step, and the page's console errors collected for the end check.
 import { fileURLToPath } from 'node:url';
-import { test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
 export const shot = async (page: Page, info: TestInfo, n: number, name: string): Promise<void> => {
   const path = info.outputPath(`${String(n).padStart(2, '0')}-${name}.png`);
@@ -49,3 +49,19 @@ export const checkSheet = async (page: Page, name: string): Promise<void> => {
 
 export const viewportStep = (page: Page, info: TestInfo, n: number, name: string, body: () => Promise<void>) =>
   step(page, info, n, name + '-' + page.viewportSize()?.width, body);
+
+export const figuresOffResponse = async (page: Page, path: string, action: () => Promise<void>) => {
+  const response = page.waitForResponse(r => r.url().endsWith(path));
+  await action();
+  expect((await (await response).json()).features).toEqual({ figures: false });
+};
+
+export const voiceSheet = async (page: Page, name: string) => {
+  const settings: string[] = [];
+  const track = (r: import('@playwright/test').Request) => { if (r.url().endsWith('/api/settings')) settings.push(r.url()); };
+  page.on('request', track);
+  await pickPhoto(page, name);
+  await expect(page.locator('.talk-panel h3')).toHaveText('加法练习');
+  page.off('request', track);
+  expect(settings).toEqual([]);
+};

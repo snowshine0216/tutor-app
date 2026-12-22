@@ -1,4 +1,5 @@
 // Shared setup for the reading and voice route tests (learning.test.ts).
+import { readLesson } from '../brain/reading';
 import { buildServer } from '../server';
 import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
@@ -35,4 +36,15 @@ export const listen = async (app: App, url: string) => {
 export const done = async (app: App, db: { close(): unknown }) => {
   await app.close();
   db.close();
+};
+
+export const recognitions = async () => {
+  const { post, app, db, provider } = await setup([JSON.stringify(lesson)], { FIGURES_ENABLED: '1' });
+  const deps = { provider, effort: 'off' as const, now: () => new Date(), record() {}, figures: true };
+  const read = (base64: string) => readLesson(deps, { base64, mime: 'image/jpeg' }, '', '');
+  try {
+    const [a, b, c] = await Promise.all(['photo', 'photo', 'other'].map(read));
+    const page = (await post('/api/read', { image: 'photo' })).json();
+    return { a, b, c, page };
+  } finally { await done(app, db); }
 };

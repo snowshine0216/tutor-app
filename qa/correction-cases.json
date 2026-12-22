@@ -451,5 +451,10 @@
   {"id":"R212","ref":"test: qa/src/checks/limits.test.ts :: flags growth despite a raised entry","names":["C10 allowances flags growth despite a raised entry"]},
   {"id":"R212","ref":"test: qa/src/checks/limits.test.ts :: flags new code despite an invented entry","names":["C10 allowances flags new code despite an invented entry"]},
   {"id":"R214","ref":"test: web/src/reading/listen-gate-hook.test.ts :: a child turn and settlement in one commit never start listening","names":["a child turn and settlement in one commit never start listening"]},
-  {"id":"R213","ref":"test: backend/src/memory/reading-manual.test.ts :: M1 wrong then review stays manual after a wrong answer in lesson two","names":["M1 wrong then review stays manual after a wrong answer in lesson two"]}
+  {"id":"R213","ref":"test: backend/src/memory/reading-manual.test.ts :: M1 wrong then review stays manual after a wrong answer in lesson two","names":["M1 wrong then review stays manual after a wrong answer in lesson two"]},
+  {"id":"R215","ref":"test: backend/src/figures/parity.test.ts :: restart off masks figure identity","names":["restart off masks figure identity"]},
+  {"id":"R216","ref":"test: backend/src/figures/parity.test.ts :: voice excludes private lesson fields","names":["voice excludes private lesson fields"]},
+  {"id":"R217","ref":"test: backend/src/figures/parity.test.ts :: expired reading ignores null figure","names":["expired reading ignores null figure"]},
+  {"id":"R218","ref":"test: web/src/figure/restart.test.ts :: settings reflect restart without reload","names":["settings reflect restart without reload"]},
+  {"id":"R218","ref":"test: web/src/figure/restart.test.ts :: grade delivery skips stalled settings","names":["grade delivery skips stalled settings"]}
 ]

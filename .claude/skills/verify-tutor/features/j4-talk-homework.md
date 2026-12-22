@@ -1,5 +1,7 @@
 # J4 Talk: check homework by voice
 
+The graded sheet appears without another settings request.
+
 In 聊一聊 she talks to 喵老师. When she asks it to look at her homework, the tutor (the voice model) calls
 `check_homework`: the page asks for a photo, grades it, and shows the marks while the tutor talks about them. It asks
 her to confirm any reading it is unsure of ("我看到你写的是 …，对吗？"), and her spoken answer is recorded with

@@ -1,3 +1,4 @@
+import { OFF } from '../figures/feature';
 import { expect, it } from 'vitest';
 import { openDb } from '../store/db';
 import { parseLesson } from '../brain/reading';
@@ -83,14 +84,14 @@ const play = (db: ReturnType<typeof openDb>, trace: readonly (typeof moves)[numb
     if (event.kind === 'lost') return null;
     const second = i % 2 ? { kind: 'help' as const } : { kind: 'answer' as const, right: true, answer: 'ball' };
     model2 = step(model2.w, model2.s, second);
-    const r2 = recordTurn(db, page, 2, second);
+    const r2 = recordTurn(db, { feature: OFF, dataDir: '' }, page, 2, second);
     if (r2) statuses2 = [...statuses2, r2.status];
-    return recordTurn(db, page, 1, event);
+    return recordTurn(db, { feature: OFF, dataDir: '' }, page, 1, event);
   });
   return { model, model2, receipts, statuses2 };
 };
 
-const rowsOf = (db: ReturnType<typeof openDb>, question: string): Row[] => listAttempts(db).filter(a => a.question === question)
+const rowsOf = (db: ReturnType<typeof openDb>, question: string): Row[] => listAttempts(db, OFF).filter(a => a.question === question)
   .map(a => ({ student: a.student, right: a.right, err: a.err, failCount: a.failCount ?? 1 }));
 
 // A manual review opens the first session (event 0): the next event of that session, right or wrong, leaves a review receipt
@@ -129,13 +130,13 @@ it('G4 models first-answer and review history across every three-event sequence'
     for (const trace of product(events, 3)) {
       db.exec('DELETE FROM attempts');
       const page = { lesson, turns: [], solved: new Map<number, string>(), recorded: new Map<number, string>() };
-      for (const event of trace) recordTurn(db, page, 1, event);
+      for (const event of trace) recordTurn(db, { feature: OFF, dataDir: '' }, page, 1, event);
       const first = trace.find(e => e.kind === 'answer');
       const manual = trace.some(e => e.kind === 'review');
       const help = trace.some(e => e.kind === 'help');
       const expected = manual || help || first?.right === false
         ? [{ student: first?.answer ?? '', right: !manual && first?.right === true, failCount: 1 }] : [];
-      expect(listAttempts(db), JSON.stringify(trace)).toMatchObject(expected);
+      expect(listAttempts(db, OFF), JSON.stringify(trace)).toMatchObject(expected);
     }
   } finally { db.close(); }
 });

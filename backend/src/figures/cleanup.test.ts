@@ -1,3 +1,4 @@
+import { ON } from '../figures/feature';
 import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -60,9 +61,9 @@ describe('figure.attach: T107 review #12 a replaced reading crop is pruned with 
     const page = { lesson: lesson('L1'), turns: [], recorded: new Map<number, string>(), solved: new Map<number, string>() };
     const stage = (seed: number) => stageFigure(db, dir, { scope: 'L1', occ: 1, bytes: png(seed), mime: 'image/png' }, new Date());
     const a = stage(1);
-    recordTurn(db, page, 1, { kind: 'review' }, new Date(), a.id, { dataDir: dir });
+    recordTurn(db, { dataDir: dir, feature: ON }, page, 1, { kind: 'review' }, new Date(), a.id);
     const b = stage(2);
-    recordTurn(db, page, 1, { kind: 'help' }, new Date(), b.id, { dataDir: dir });
+    recordTurn(db, { dataDir: dir, feature: ON }, page, 1, { kind: 'help' }, new Date(), b.id);
     expect(files(dir)).toEqual([b.file]);
     expect((db.prepare('SELECT id FROM figures').all() as { id: string }[]).map((r) => r.id)).toEqual([b.id]);
   });

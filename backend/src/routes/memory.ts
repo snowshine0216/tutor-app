@@ -2,15 +2,14 @@ import { forTopic, topicLookup, setLink, withTopics } from '../memory/links';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { SUBJECTS, TRANSFER_VARIANTS } from '@tutor/shared';
-import type { AppDeps } from '../deps';
+import type { ServerDeps } from '../figures/feature';
 import { newId } from '../brain/call';
 import { listAttempts, markReview, saveAttempts, toAttempt } from '../memory/attempts';
 import { summarize } from '../memory/summary';
 import { attemptHistory } from '../memory/history';
 import { sendError } from './grade';
 import { attemptManagementRoutes } from './attempt-management';
-import { bindingSchema, hasForeignFigureKey, linkAll, resolveAll } from '../figures/bind';
-import { healRows } from '../figures/integrity';
+import { bindingSchema, hasForeignFigureKey, linkAll } from '../figures/bind';
 import type { Resolved } from '../figures/store';
 import type { Db } from '../store/db';
 
@@ -50,33 +49,33 @@ const commitAttempts = (db: Db, inputs: Inputs, list: ReturnType<typeof toAttemp
 };
 
 // One page of 答题记录. Without FIGURES_ENABLED its rows carry no `figure` and nothing is healed or touched.
-const historyPage = (deps: AppDeps, query: unknown) => {
+const historyPage = (deps: ServerDeps, query: unknown) => {
   const { page, size, knowledgeId, ...filter } = historyQuery.parse(query);
-  const attempts = knowledgeId ? forTopic(deps.db, knowledgeId) : listAttempts(deps.db);
-  const figures = deps.config.figuresEnabled;
+  const attempts = knowledgeId ? forTopic(deps.db, deps.figures, knowledgeId) : listAttempts(deps.db, deps.figures);
+  const figures = deps.figures.enabled;
   const history = attemptHistory(attempts, filter, { page, size }, figures);
-  return { ...history, rows: withTopics(deps.db, figures ? healRows(deps.db, deps.config.dataDir, history.rows) : history.rows) };
+  return { ...history, rows: withTopics(deps.db, deps.figures.heal(deps.db, deps.config.dataDir, history.rows)) };
 };
 
-export const memoryRoutes = (app: FastifyInstance, deps: AppDeps) => {
+export const memoryRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   attemptManagementRoutes(app, deps);
   creationRoute(app, deps);
   app.get('/api/summary', async (req, reply) => {
-    try { return summarize(listAttempts(deps.db), new Date(), summaryQuery.parse(req.query), topicLookup(deps.db)); } catch (e) { return sendError(reply, e); }
+    try { return summarize(listAttempts(deps.db, deps.figures), new Date(), summaryQuery.parse(req.query), topicLookup(deps.db)); } catch (e) { return sendError(reply, e); }
   });
   app.get('/api/attempts', async (req, reply) => {
     try { return historyPage(deps, req.query); } catch (e) { return sendError(reply, e); }
   });
 };
 
-const creationRoute = (app: FastifyInstance, deps: AppDeps) => {
+const creationRoute = (app: FastifyInstance, deps: ServerDeps) => {
   app.post('/api/attempts', async (req, reply) => {
     try {
       if (foreignFigure(req.body)) return reply.code(400).send({ code: 'figure_payload_rejected', message: 'Attach a figure only through a staged ref: POST /api/figures, then figure: { ref, occ }.' });
       const now = new Date();
-      const figures = deps.config.figuresEnabled;
+      const figures = deps.figures.enabled;
       const inputs = bodyOf(figures).parse(req.body).attempts;
-      const resolved = figures ? resolveAll(deps.db, inputs, now) : [];
+      const resolved = deps.figures.resolve(deps.db, inputs, now);
       const list = inputs.map((a) => toAttempt(a, now, newId()));
       commitAttempts(deps.db, inputs, list, resolved);
       return { saved: list.length };

@@ -2,7 +2,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { SUBJECTS } from '@tutor/shared';
-import type { AppDeps } from '../deps';
+import type { ServerDeps } from '../figures/feature';
 import { teachingContext } from '../memory/knowledge';
 import { explainItems } from '../brain/explain';
 import { brainDeps, unavailable } from './grade';
@@ -14,7 +14,7 @@ const body = z.object({
   })).min(1).max(30),
 });
 
-export const explainRoutes = (app: FastifyInstance, deps: AppDeps) => {
+export const explainRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   app.post('/api/explain', async (req, reply) => {
     try {
       const b = body.parse(req.body);

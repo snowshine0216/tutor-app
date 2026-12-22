@@ -6,15 +6,15 @@ import { pruneFigures } from './store';
 
 type Link = { attempt_id: string; figure_id: string | null };
 
-const SAME_ITEM = `SELECT af2.attempt_id, af2.figure_id FROM attempt_figures af1
+export const SAME_ITEM = `SELECT af2.attempt_id, af2.figure_id FROM attempt_figures af1
   LEFT JOIN attempt_figure_sources s1 ON s1.attempt_id=af1.attempt_id
   JOIN attempt_figures af2 ON af2.n=af1.n AND af2.part=af1.part AND af2.hash=af1.hash
   LEFT JOIN attempt_figure_sources s2 ON s2.attempt_id=af2.attempt_id
   WHERE af1.attempt_id=? AND af1.hash<>'' AND COALESCE(s2.source, af2.scope)=COALESCE(s1.source, af1.scope)`;
 
 // The files to delete after COMMIT are returned; a crop still linked by an unrelated attempt keeps its file.
-export const revokeAndPrune = (db: Db, attemptIds: readonly string[]): string[] => {
-  const sameItem = db.prepare(SAME_ITEM);
+export const revokeAndPrune = (db: Db, attemptIds: readonly string[], sql: string): string[] => {
+  const sameItem = db.prepare(sql);
   const own = db.prepare('SELECT attempt_id, figure_id FROM attempt_figures WHERE attempt_id=?');
   const links = attemptIds.flatMap((id) => [...(sameItem.all(id) as Link[]), ...(own.all(id) as Link[])]);
   const figures = [...new Set(links.flatMap((l) => (l.figure_id ? [l.figure_id] : [])))];
