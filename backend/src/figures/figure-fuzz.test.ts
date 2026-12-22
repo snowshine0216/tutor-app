@@ -1,9 +1,10 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { deflateSync } from 'node:zlib';
 import { afterEach, expect, it } from 'vitest';
 import { MAX_BYTES } from './image';
 import { ATTEMPT, count, openWorld, postAttempts, seedOccurrence, stageRef, type World } from './test-harness';
-import { b64, jpeg, png } from './test-images';
+import { b64, chunk, ihdr, jpeg, png, PNG_SIG, rasterRows } from './test-images';
 
 let world: World | undefined;
 afterEach(async () => { await world?.close(); world = undefined; });
@@ -22,7 +23,11 @@ const CASES: [string, unknown, number, string][] = [
   ['oversized base64 string', { ...good, image: 'A'.repeat(MAX_BYTES * 2) }, 413, 'figure_too_large'],
   ['truncated png', { ...good, image: b64(png(1).subarray(0, 60)) }, 400, 'figure_corrupt'],
   ['truncated jpeg', { ...good, mime: 'image/jpeg', image: b64(jpeg().subarray(0, 14)) }, 400, 'figure_corrupt'],
-  ['empty image', { ...good, image: '' }, 400, 'figure_corrupt'],
+  ['png with IHDR and IEND but no IDAT', { ...good, image: b64(Buffer.concat([PNG_SIG, chunk('IHDR', ihdr(16, 16)), chunk('IEND', Buffer.alloc(0))])) }, 400, 'figure_corrupt'],
+  ['png with a truncated IDAT', { ...good, image: b64(Buffer.concat([PNG_SIG, chunk('IHDR', ihdr(16, 16)), chunk('IDAT', deflateSync(rasterRows(1, 16, 16)).subarray(0, 20)), chunk('IEND', Buffer.alloc(0))])) }, 400, 'figure_corrupt'],
+  ['jpeg of 50,000 fill bytes', { ...good, mime: 'image/jpeg', image: b64(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(50000, 0xff), Buffer.from([0xd9])])) }, 400, 'figure_corrupt'],
+  ['jpeg with no scan', { ...good, mime: 'image/jpeg', image: b64(Buffer.concat([jpeg().subarray(0, jpeg().indexOf(Buffer.from([0xff, 0xda]))), Buffer.from([0xff, 0xd9])])) }, 400, 'figure_corrupt'],
+  ['empty image',{ ...good, image: '' }, 400, 'figure_corrupt'],
   ['not base64', { ...good, image: '!!!not base64!!!' }, 400, 'figure_corrupt'],
   ['bad base64 padding', { ...good, image: b64(png(1)).slice(0, -1) }, 400, 'figure_corrupt'],
   ['dimension bomb', { ...good, image: b64(bigDims) }, 400, 'figure_dimensions'],
