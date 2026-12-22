@@ -46,7 +46,8 @@ describe('T109 G2: what a target really holds', () => {
     denies(own, 'cd repo && rm -rf .', 'cd repo && rm -rf *');
   });
 
-  it('too many matches to follow is refused', () => {
+  // 4097 folders to make and remove: seconds on a busy machine.
+  it('too many matches to follow is refused', { timeout: 60_000 }, () => {
     const { own } = checkout();
     for (let i = 0; i <= 4096; i++) mkdirSync(join(own, `many/d${i}`), { recursive: true });
     denies(own, 'rm -rf many/*');
@@ -63,6 +64,48 @@ describe('T109 G2: what a target really holds', () => {
   it('a relative working directory counts from the process folder', () => {
     denies('nowhere', 'rm -rf ..');
     allows('nowhere', 'rm -rf x');
+  });
+});
+
+describe('T109 G2: the guard answers before the hook gives up', () => {
+  // The PreToolUse hook is cut off after 15 s, and a hook that is cut off does not block the command.
+  it('4096 matches in a checkout that holds data', { meta: { guards: ['R232.3'] }, timeout: 60_000 }, () => {
+    const { root } = checkout();
+    for (let i = 0; i < 4096; i++) mkdirSync(join(root, `many/d${i}`), { recursive: true });
+    for (const [cmd, decision] of [['rm -rf many/*', 'allow'], ['rm -rf many/* backend', 'deny']]) {
+      const from = performance.now();
+      expect.soft(classifyCommand(cmd, root).decision, cmd).toBe(decision);
+      expect.soft(performance.now() - from, `${cmd}: milliseconds`).toBeLessThan(10_000);
+    }
+  });
+
+  // Fifteen subshells leave 16 possible folders. Absolute ones: relative `cd`s build new paths at every level.
+  const sixteen = (root: string) => Array.from({ length: 15 }, (_, i) => `(cd ${root}/${i}); `).join('');
+  const nest = (root: string, inner: string, levels: number): string =>
+    (levels ? `echo $(${sixteen(root)}${nest(root, inner, levels - 1)})` : inner);
+  it('sixteen folders do not multiply the work', { timeout: 120_000 }, () => {
+    const { root } = checkout();
+    for (let i = 0; i < 4096; i++) mkdirSync(join(root, `many/d${i}`), { recursive: true });
+    for (const [name, cmd] of [['nested', `${sixteen(root)}${nest(root, 'rm -rf x', 3)}`], ['one glob', `${sixteen(root)}rm -rf${` ${root}/many/*`.repeat(8)}`]]) {
+      const from = performance.now();
+      expect.soft(classifyCommand(cmd, root).decision, name).toBe('allow');
+      expect.soft(performance.now() - from, `${name}: milliseconds`).toBeLessThan(10_000);
+    }
+    denies(root, `${sixteen(root)}${nest(root, `rm -rf ${root}/backend/data`, 3)}`);
+  });
+
+  it('each nested command is read for itself, in its own folder', () => {
+    const { root } = checkout();
+    denies(root, 'echo $(ls) $(rm -rf backend/data)', 'echo $(ls); echo $(rm -rf backend/data)',
+      'cd qa; echo $(rm -rf data); cd ../backend; echo $(rm -rf data)');
+  });
+
+  it('nothing read for one command is remembered for the next', () => {
+    const { own } = checkout();
+    mkdirSync(join(own, 'p/q'), { recursive: true });
+    allows(own, 'rm -rf p', 'rm -rf p*');
+    giveData(join(own, 'p'));
+    denies(own, 'rm -rf p', 'rm -rf p*');
   });
 });
 

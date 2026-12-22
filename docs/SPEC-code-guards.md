@@ -79,6 +79,11 @@ of its glob, is an ancestor of a protected folder in the working directory's che
 a leading `~` is expanded to the home folder. Today it is walked as a missing component, so `cd ~/x && cd ../y && npm ci 2>&1`
 is refused although it touches nothing, and the ancestor rule could not see `rm -rf ~/<checkout>` at all.
 
+A command too large to follow is refused, because a hook that times out does not block. Each call has a work budget
+(`bash-memo.ts`), counted in units and never in time: segments per folder and view, nested commands, folder entries and
+matches, path length, glob backtracking and command length. When it runs out the decision is a G1 deny that asks for the
+command to be split.
+
 ## 6. Delivery
 
 | Slice | Content | Depends on |

@@ -2,6 +2,7 @@
 // working directory and the variables (T109 G2). The rules come in as `judge`.
 import { isAbsolute } from 'node:path';
 import { closed, opened, readVars, startVars, type Vars } from './bash-env';
+import { once, spend } from './bash-memo';
 import { decode, operands } from './bash-paths';
 import { extractHeredocs, HEREDOC_MARK, nestedCommands, parseSegment, splitCommand, type Segment } from './shell';
 
@@ -38,11 +39,16 @@ const moved = (cwds: readonly Cwd[], views: readonly Segment[]) => {
 const knownDirs = (cwds: readonly Cwd[]) =>
   cwds.flatMap(cwd => (cwd && isAbsolute(cwd) && !/[$`]/.test(cwd) ? [decode(cwd)] : []));
 
+// What one view costs to judge: every word may be resolved on disk, and the text is read again by many rules.
+const weight = (views: readonly Segment[]) => views.reduce((sum, v) => sum + 10 + v.tokens.length + Math.ceil(v.raw.length / 100), 0);
+
 const readSegments = (pipeline: readonly string[], vars: Vars, pwd: readonly string[]) =>
   pipeline.reduce<Read[]>((done, raw) => {
     const before = done.at(-1)?.next ?? vars;
     const { texts, over, next } = readVars(before, raw, pipeline.length === 1, pwd);
-    return [...done, { raw, views: texts.map(parseSegment), over, before, next }];
+    const views = texts.map(parseSegment);
+    spend(weight(views));
+    return [...done, { raw, views, over, before, next }];
   }, []);
 
 const nested = <T>(read: Read, state: State, ctx: Context<T>, bodyKind: string): T[] => {
@@ -56,6 +62,7 @@ const nested = <T>(read: Read, state: State, ctx: Context<T>, bodyKind: string):
 };
 
 const runSegment = <T>(ctx: Context<T>, bodyKind: string) => ({ state, out }: Step<T>, read: Read): Step<T> => {
+  spend(weight(read.views) * state.cwds.length);
   const saved = [...state.saved, ...Array<readonly Cwd[]>(opened(read.raw)).fill(state.cwds)];
   const here = read.views.flatMap(view => state.cwds.flatMap(cwd => ctx.judge.segment(view, cwd)));
   const found = [...out, ...here, ...(read.over ? read.views.flatMap(ctx.judge.overflow) : []), ...nested(read, state, ctx, bodyKind)];
@@ -71,13 +78,22 @@ const runPipeline = <T>(ctx: Context<T>) => ({ state, out }: Step<T>, pipeline: 
   const all = views.flat();
   const bodyKind = all.some(ctx.judge.runsShell) ? 'shell' : all.some(ctx.judge.runsCode) ? 'code' : 'text';
   const done = reads.reduce(runSegment(ctx, bodyKind), { state, out });
+  spend(weight(all) * state.cwds.length);
   return { state: done.state, out: [...done.out, ...state.cwds.flatMap(cwd => ctx.judge.pipeline(views, cwd))] };
 };
 
-export const walk = <T>(cmd: string, cwd: Cwd, judge: Judge<T>, depth: number, vars: Vars): T[] => {
-  if (depth > 4) return [];
+const readCommand = <T>(cmd: string, cwd: Cwd, judge: Judge<T>, depth: number, vars: Vars): T[] => {
+  // Some patterns that read a command are quadratic in its length.
+  spend(Math.ceil(cmd.length / 10 + cmd.length ** 2 / 10_000));
   const { text, bodies } = extractHeredocs(cmd);
   const start: Step<T> = { state: { vars, cwds: [cwd], saved: [] }, out: [] };
   return splitCommand(text).reduce(runPipeline({ judge, bodies, depth }), start).out;
+};
+// Nested commands are read from up to 16 folders at every level: read each case once and keep each finding once.
+export const walk = <T>(cmd: string, cwd: Cwd, judge: Judge<T>, depth: number, vars: Vars): T[] => {
+  if (depth > 4) return [];
+  const key = `walk ${JSON.stringify([cmd, cwd, depth, vars])}`;
+  spend(10 + Math.ceil(key.length / 100));
+  return once(key, () => [...new Set(readCommand(cmd, cwd, judge, depth, vars))]);
 };
 export const walkCommand = <T>(cmd: string, cwd: Cwd, judge: Judge<T>, home: string) => walk(cmd, cwd, judge, 0, startVars(home));

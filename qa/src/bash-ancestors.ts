@@ -2,6 +2,7 @@
 // around the target, and against what the target really holds. Reads the filesystem; never writes.
 import { existsSync, lstatSync, readdirSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
+import { once, spend } from './bash-memo';
 import { alternatives, decode, glob, literal, matches } from './bash-paths';
 import { resolveTarget } from './paths';
 
@@ -9,8 +10,10 @@ const MAX_MATCHES = 4096;
 const parents = (path: string): string[] => (dirname(path) === path ? [path] : [path, ...parents(dirname(path))]);
 const kind = (path: string) => { try { return lstatSync(path); } catch { return undefined; } };
 const isLink = (path: string) => !!kind(path)?.isSymbolicLink();
-// A checkout of this app: a repository root with a backend folder.
-const checkouts = (path: string) => parents(isLink(path) ? dirname(path) : path)
+// A checkout of this app: a repository root with a backend folder. Matches share their ancestors, so each is read once:
+// a copy per match made the comparison below quadratic, and a hook that times out does not block.
+const above = (path: string) => parents(isLink(path) ? dirname(path) : path);
+const checkouts = (paths: readonly string[]) => [...new Set(paths.flatMap(above))]
   .filter(p => existsSync(join(p, '.git')) && existsSync(join(p, 'backend')));
 const protectedDirs = (roots: readonly string[]) =>
   roots.map(root => join(root, 'backend', 'data')).flatMap(dir => [dir, resolveTarget(dir, '/').physical]);
@@ -29,11 +32,10 @@ const isHome = (path: string) => !isLink(path) && ((!!kind(join(path, 'backend')
 
 // Only a folder or a link can hold anything below it.
 const entries = (dir: string) => {
-  try {
-    return readdirSync(dir, { withFileTypes: true }).filter(e => !e.isFile()).map(e => e.name);
-  } catch {
-    return [];
-  }
+  const read = () => { try { return readdirSync(dir, { withFileTypes: true }); } catch { return []; } };
+  const all = read();
+  spend(1 + all.length);
+  return all.filter(e => !e.isFile()).map(e => e.name);
 };
 // The folder itself, or one directly below it: a folder of checkouts.
 const holdsData = (path: string) => isHome(path) || (!isLink(path) && entries(path).some(name => isHome(join(path, name))));
@@ -50,17 +52,25 @@ const through = (word: string) => /(^|\/)\.{0,2}$/.test(word);
 const real = (path: string, follow: boolean) => (follow ? resolveTarget(path, '/').physical
   : join(resolveTarget(dirname(path), '/').physical, basename(path)));
 
+const reaches = (full: string, follow: boolean, around: readonly string[]) => {
+  const named = glob.test(full) ? globbed(full) : [decode(full)];
+  if (!named) return true;
+  spend(10 * named.length);
+  const found = [...new Set([...named, ...named.map(path => real(path, follow))])];
+  // The checkout around the working directory is protected as it stands; any other only while it holds data.
+  const dirs = protectedDirs([...new Set([...around, ...checkouts(found).filter(holdsOwnData)])]);
+  spend(Math.ceil(found.length * dirs.length / 100));
+  return [full, ...found.map(literal)].some(t => !isLink(decode(t)) && dirs.some(dir => isParentOf(t, dir))) || found.some(holdsData);
+};
+
 const judge = (word: string, cwd: string | undefined) => {
   // With no working directory reported, or a relative one, the process's own folder is taken as the checkout.
   const here = literal(process.cwd());
   const full = resolve(here, cwd ?? '', word);
-  const around = cwd && isAbsolute(cwd) ? checkouts(decode(cwd)) : [decode(here)];
-  const named = glob.test(full) ? globbed(full) : [decode(full)];
-  if (!named) return true;
-  const found = [...named, ...named.map(path => real(path, through(word)))];
-  // The checkout around the working directory is protected as it stands; any other only while it holds data.
-  const dirs = protectedDirs([...around, ...found.flatMap(checkouts).filter(holdsOwnData)]);
-  return [full, ...found.map(literal)].some(t => !isLink(decode(t)) && dirs.some(dir => isParentOf(t, dir))) || found.some(holdsData);
+  const around = cwd && isAbsolute(cwd) ? checkouts([decode(cwd)]) : [decode(here)];
+  const follow = through(word);
+  // One target is asked about once per operand and working directory.
+  return once(JSON.stringify(['reaches', full, follow, around]), () => reaches(full, follow, around));
 };
 
 // A word or folder that still holds a substitution is unknown, so it is left to the data rule.

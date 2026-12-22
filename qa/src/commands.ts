@@ -3,6 +3,7 @@
 import { homedir } from 'node:os';
 import { CODE_WRITES, SQL_WRITES, codeDestroysParent, destroysData, destroysParent, gitParts, INTERPRETERS, isMessageProgram, pipedDestroys, runsShell, writes } from './bash-data';
 import { literal } from './bash-paths';
+import { duringOneCall } from './bash-memo';
 import { walkCommand, type Judge } from './bash-walk';
 import type { Segment } from './shell';
 
@@ -111,6 +112,9 @@ const codeDecision = (body: string, cwd: string | undefined): Decision => {
 const RANK: Record<Verdict, number> = { allow: 0, ask: 1, deny: 2 };
 const worst = (ds: readonly Decision[]): Decision => ds.reduce((a, b) => (RANK[b.decision] > RANK[a.decision] ? b : a), { decision: 'allow' });
 
+// Work that runs past the budget (bash-memo.ts) is refused like any other value that is too large to follow.
+const TOO_LARGE: Decision = { decision: 'deny', rule: 'G1', reason: 'This command is too large to check before the hook gives up. Split it into smaller commands.' };
+
 const judge: Judge<Decision> = {
   segment: (s, cwd) => [segmentDecision(s, cwd)],
   code: (body, cwd) => [codeDecision(body, cwd)],
@@ -120,4 +124,5 @@ const judge: Judge<Decision> = {
   runsCode: (s) => INTERPRETERS.has(s.program),
 };
 
-export const classifyCommand = (cmd: string, cwd?: string): Decision => worst(walkCommand(cmd, cwd && literal(cwd), judge, process.env.HOME || homedir()));
+export const classifyCommand = (cmd: string, cwd?: string): Decision =>
+  duringOneCall(() => worst(walkCommand(cmd, cwd && literal(cwd), judge, process.env.HOME || homedir())), TOO_LARGE);

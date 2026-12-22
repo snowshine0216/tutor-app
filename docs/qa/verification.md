@@ -158,7 +158,6 @@ functions on edge inputs.
   export const GATES: Gates = { accuracyDrop: 0.03, silentMisreadRise: 0, guessedSkipped: 0, confirmRateRise: 0.1 };
   ```
 
-
 ## T51 (2026-12-11): eval runner
 
 - **Replay is the default and is free.** A live run writes every call's raw reply (and each provider error) to
@@ -669,6 +668,23 @@ covered by the rows above.
 A PreToolUse guard hook that times out, fails to start or exits with a code other than 0 or 2 now blocks the call
 (`"onFailure": "block"`, Claude Code 2.1.295 or later, https://code.claude.com/docs/en/hooks). `hooks/settings.test.ts`
 (R237.1) proves the configuration only, not Claude Code's behaviour.
+
+`bash-memo.ts` joined the list with the per-call memo and budget. The last scoped run, over `bash-ancestors.ts`,
+`bash-memo.ts`, `bash-walk.ts` and `bash-paths.ts`, was 88.7 %: 55 survivors and 1 uncovered. Tests added after it kill
+seven targeted mutants, each checked by hand (long-name stars, repeating groups, long paths, segment weight, three in the
+memo); the run was not repeated. Survivors the rows above do not cover:
+
+| Survivors | Reason |
+|---|---|
+| Sizes of single charges: bash-walk.ts (the segment weight's terms, three `spend` sites, the memo-key length), bash-ancestors.ts (folder entries, the comparison), bash-paths.ts (the star count's arithmetic and regex) | Several charges feed one total, so changing one moves no tested command across the budget. **gap**: the sizes are tuned by measurement, not pinned. |
+| bash-memo.ts, `<= 0` for `< 0` (3) and the error text | A command that spends exactly the budget is the only difference. The text never leaves the call. |
+| bash-memo.ts, not clearing after a call | Every caller goes through `duringOneCall`, which starts a new state. |
+| bash-ancestors.ts, the `'reaches'` key prefix | The other keys start with `walk `, so an empty prefix cannot collide with them. |
+
+**Work budget (R232.4).** 1,000,000 units per `classifyCommand` call, spent in about 3 s or less on the machine where
+it was measured (load 5 to 18). A 200-segment script uses 56,000 and `rm -rf many/*` over 4096 folders 53,000. Past the
+budget: relative `cd`s nested in `$( )` from three levels, 16 folders nested four levels, about 20 different globs over
+4096 folders, a glob of many stars or repeating groups over a long name, and commands near 100,000 characters.
 
 ## T109 — code guards replace the ledger
 

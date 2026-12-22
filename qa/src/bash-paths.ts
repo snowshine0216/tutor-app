@@ -1,4 +1,5 @@
 import { isAbsolute, matchesGlob } from 'node:path';
+import { spend } from './bash-memo';
 import { touchesData, hasRun } from './path-rules';
 import { resolveTarget } from './paths';
 import { parseSegment } from './shell';
@@ -20,11 +21,24 @@ export const operands = (raw: string) => {
 };
 
 export const glob = /[*?[\]]/;
-export const matches = (part: string, name: string) =>
-  matchesGlob(name, part.replace(/\[[^\[\]]+\]/g, '?')) || /\[\[/.test(part);
+// A match that fails backtracks over every placing of the stars, inside one call that no other charge can see. A group
+// that repeats (`+(…)`, `*(…)`) can split the name in every way, once more for each group.
+const placings = (part: string, name: string) => {
+  const repeats = part.match(/[+*]\(/g)?.length ?? 0;
+  if (repeats) return (repeats + 1) ** name.length;
+  const stars = Math.min(part.match(/\*+/g)?.length ?? 0, Math.floor(name.length / 2));
+  return Array.from({ length: stars }).reduce<number>((ways, _, i) => (ways * (name.length - i)) / (i + 1), 1);
+};
+export const matches = (part: string, name: string) => {
+  spend(Math.ceil(placings(part, name) / 1000));
+  return matchesGlob(name, part.replace(/\[[^\[\]]+\]/g, '?')) || /\[\[/.test(part);
+};
 
 const unsafe = (word: string, base: string) => {
   const path = decode(word);
+  // Resolving rebuilds the path at every component: past a few hundred characters the cost grows with the square.
+  const length = path.length + base.length;
+  spend(1 + Math.ceil(length / 20 + Math.max(0, length - 500) ** 2 / 500));
   const target = resolveTarget(path, decode(base));
   const paths = [target.logical, target.physical];
   if (target.unresolved || paths.some(touchesData)) return true;

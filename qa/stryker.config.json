@@ -7,6 +7,7 @@
   "mutate": [
     "qa/src/commands.ts",
     "qa/src/bash-paths.ts",
+    "qa/src/bash-memo.ts",
     "qa/src/bash-walk.ts",
     "qa/src/bash-data.ts",
     "qa/src/bash-env.ts",
