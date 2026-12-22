@@ -666,6 +666,23 @@ After the review fixes (wrappers, `$PWD`, `git mv`, data-holding checkouts) the 
 `bash-ancestors.ts` and `bash-walk.ts` were rerun once after the review fixes (89.3 % and 87.4 %); their survivors are
 covered by the rows above.
 
+`bash-memo.ts` joined the list with the per-call memo and budget. The last scoped run, over `bash-ancestors.ts`,
+`bash-memo.ts`, `bash-walk.ts` and `bash-paths.ts`, was 88.7 %: 55 survivors and 1 uncovered. Tests added after it kill
+seven targeted mutants, each checked by hand (long-name stars, repeating groups, long paths, segment weight, three in the
+memo); the run was not repeated. Survivors the rows above do not cover:
+
+| Survivors | Reason |
+|---|---|
+| Sizes of single charges: bash-walk.ts (the segment weight's terms, three `spend` sites, the memo-key length), bash-ancestors.ts (folder entries, the comparison), bash-paths.ts (the star count's arithmetic and regex) | Several charges feed one total, so changing one moves no tested command across the budget. **gap**: the sizes are tuned by measurement, not pinned. |
+| bash-memo.ts, `<= 0` for `< 0` (3) and the error text | A command that spends exactly the budget is the only difference. The text never leaves the call. |
+| bash-memo.ts, not clearing after a call | Every caller goes through `duringOneCall`, which starts a new state. |
+| bash-ancestors.ts, the `'reaches'` key prefix | The other keys start with `walk `, so an empty prefix cannot collide with them. |
+
+**Work budget (R232.4).** 1,000,000 units per `classifyCommand` call, spent in about 3 s or less on the machine where
+it was measured (load 5 to 18). A 200-segment script uses 56,000 and `rm -rf many/*` over 4096 folders 53,000. Past the
+budget: relative `cd`s nested in `$( )` from three levels, 16 folders nested four levels, about 20 different globs over
+4096 folders, a glob of many stars or repeating groups over a long name, and commands near 100,000 characters.
+
 ## T109 — code guards replace the ledger
 
 - C5, C8, `npm run verify`, grade preparation, the context brief and `review:codex` read guards from code. Only a base that has no guards is still read through the old ledger.
