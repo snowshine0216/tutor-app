@@ -10,7 +10,7 @@ acs:
       - "test: qa/src/context/resolve.test.ts :: CTX1 negative controls an unrelated worksheet print module receives no J11 reading obligation and falls back to the full suite"
       - "test: qa/src/context/resolve.test.ts :: CTX1 negative controls a vague hint with no target returns a small candidate set instead of one guess"
   - id: CTX2
-    text: "Adapter event replay: a synthetic first Edit event through the real pre-write hook entry point delivers the applicable brief once per target before the write, the guard decision keeps precedence, and the kill switch delivers nothing. This proves adapter event replay only; live client cold-start delivery and Codex or other clients remain UNPROVEN and are not claimed."
+    text: "Adapter event replay: a synthetic first Edit event through the real pre-write hook entry point delivers the applicable brief once per target before the write, the guard decision keeps precedence, and the kill switch delivers nothing. This proves adapter event replay only; live client cold-start delivery and Codex or other clients remain UNPROVEN and are not claimed. Follow-ups (M2, M3, M12): the guard resolves path components in order before classifying, matches whole components, and a brief counts as delivered only after it was written (at-least-once)."
     kind: unit
     evidence:
       - "test: qa/src/context/delivery.test.ts :: CTX2 pre-write context delivery delivers the brief on the first Edit, allows the retry, and re-delivers in a new session"
@@ -21,6 +21,15 @@ acs:
       - "test: qa/src/paths-links.test.ts :: T107 review N8: the guard classifies the logical and the physical path, and denies a link it cannot resolve a 17-hop dangling chain ending at .env is denied by a named rule, not allowed"
       - "test: qa/src/context/cache-race.test.ts :: T107 review N12: the first delivery of a key is exclusive across processes two first edits of the same session and target, released together, produce exactly one denial per key"
       - "test: qa/src/context/load.test.ts :: CTX2 world loading is hermetic reads sources from a plain directory (no git repository, as in a Stryker sandbox) and skips copies and build output"
+      - "test: qa/src/path-model.test.ts :: follows links before parent traversal"
+      - "test: qa/src/path-model.test.ts :: allows backend/database.ts"
+      - "test: qa/src/path-model.test.ts :: agrees with native realpath for generated targets and missing tails"
+      - "test: qa/src/path-model.test.ts :: fails closed after missing components and loops"
+      - "test: qa/src/context/ack.test.ts :: retries every failed resolver call"
+      - "test: qa/src/context/ack.test.ts :: reclaims an empty record"
+      - "test: qa/src/context/ack.test.ts :: recovers after crash at step 2"
+      - "test: qa/src/context/ack.test.ts :: recovers after crash at step 3"
+      - "test: qa/src/context/ack.test.ts :: a failed acknowledgement after the brief is written never throws out of emit"
   - id: A1
     text: "In J11, tapping 下一题 and then 读题目和选项 starts listening exactly once on the new question when auto mode is on: idle, already live, tapped while the socket is connecting, and tapped after the automatic narration finished. Every mic track generation is retired before the new page playback, at most one is ever live, one socket is open at the end, and a spoken answer is acknowledged once for the new question. Tapping 学会了，看题目 and then Read during a live chat on the same question never reopens listening."
     kind: ui
@@ -32,7 +41,7 @@ acs:
       - "journey: J11 :: 5 spoken-answer-on-q2"
       - "journey: J11 :: 2 read-stops-it-for-good"
   - id: A2
-    text: "The one-use navigation intent is armed only by 下一题 to a different question, is claimed only by the destination question of the same lesson and visit, is invalidated by any other move, child turn, stop, auto-off or unmount, and the navigation model (which runs the real useNavIntent reducer) starts only the eligible current question. A start held behind a pending crop upload is bound to a playback generation, cancelled by auto-off, a new photo, a child turn and unmount (and dropped by a question or chat change or a new Read), and released only from an effect."
+    text: "The one-use navigation intent is armed only by 下一题 to a different question, is claimed only by the destination question of the same lesson and visit, is invalidated by any other move, child turn, stop, auto-off or unmount, and the navigation model (which runs the real useNavIntent reducer) starts only the eligible current question. A start held behind a pending crop upload is bound to a playback generation, cancelled by auto-off, a new photo, a child turn and unmount (and dropped by a question or chat change or a new Read), and released only from an effect. Follow-up M5: invalidations are applied before a release in one effect, so a settlement and an invalidation in one commit never start listening."
     kind: unit
     evidence:
       - "test: web/src/reading/navigation-model.test.ts :: reading.next.listen: bounded navigation model keeps one owner and starts only the eligible current question"
@@ -43,6 +52,8 @@ acs:
       - "test: web/src/reading/listen-gate.test.ts :: T107 review N5: a held start never survives an invalidation T107 review N5: complete while pending, auto off, auto on, then settle starts nothing"
       - "test: web/src/reading/listen-gate-hook.test.ts :: T107 review N5: release happens in an effect, after committed state T107 review N5: a binding that settles during render starts nothing until the effects run"
       - "test: web/src/reading/listen-gate-model.test.ts :: T107 review N5: bounded model: a start fires only for a current playback, never after an invalidation"
+      - "test: web/src/reading/listen-gate-hook.test.ts :: a child turn and settlement in one commit never start listening"
+      - "test: web/src/reading/gate-step.test.ts :: orders invalidations before release for change mask 63"
   - id: B1
     text: "In J11, after a confirmed manual save and a navigation away and back to the question, the receipt still says 已手动加入学习情况; a late help receipt, an automatic save or a failed save never replaces or fakes it."
     kind: ui
@@ -51,15 +62,18 @@ acs:
       - "journey: J11 :: 2 navigate-away-and-back"
       - "journey: J11 :: 6 failed-save-then-retry"
   - id: B2
-    text: "The receipt names its saver from status alone, a remounted history keeps manual over a late help, a review that records nothing is an explicit retryable failure and never saved: true, and two questions across sessions never double-save or overwrite manual."
+    text: "The receipt names its saver from status alone, a remounted history keeps manual over a late help, a review that records nothing is an explicit retryable failure and never saved: true, and two questions across sessions never double-save or overwrite manual. Follow-up M1: a manual review is stored separately from the first answer and survives later answers and lessons in either order."
     kind: unit
     evidence:
       - "test: web/src/reading/receipts.test.ts :: reading.receipt.source: a remounted view of the per-question history keeps manual and ignores a late help"
       - "test: backend/src/routes/learning.test.ts :: reading.receipt.source: a review that records nothing is an explicit retryable failure, never saved: true"
       - "test: backend/src/memory/reading-model.test.ts :: reading.receipt.source: two questions across a new session never double-save, overwrite manual or write vocabulary"
       - "test: backend/src/memory/reading-manual.test.ts :: T107 review N1: a wrong first answer after a manual review keeps review in storage and receipt and records the answer once"
+      - "test: backend/src/memory/reading-manual.test.ts :: M1 wrong then review stays manual after a wrong answer in lesson two"
+      - "test: backend/src/memory/reading-provenance.test.ts :: manual provenance matches all 625 four-move traces and their prefixes"
+      - "test: backend/src/store/review-migration.test.ts :: migration 13 backfills only manual reviews twice without touching v12 attempts"
   - id: FLAG
-    text: "While FIGURES_ENABLED is off (the default; only an explicit 1 or true turns it on), the original-figure feature is inert: the settings response reports it off, prompts carry no figure text, parsers ignore figure fields, the figure routes return 404, history rows have no figure field, no visual, missing or pending marker or occurrence row is written, the cleanup sweep does not run, the voice payload has no figure text, and the Check page shows no crop preview, 调整配图, 补充配图, 配图缺失 or staging request. The attempt POST still rejects an unknown diagram payload."
+    text: "While FIGURES_ENABLED is off (the default; only an explicit 1 or true turns it on), the original-figure feature is inert: the settings response reports it off, prompts carry no figure text, parsers ignore figure fields, the figure routes return 404, history rows have no figure field, no visual, missing or pending marker or occurrence row is written, the cleanup sweep does not run, the voice payload has no figure text, and the Check page shows no crop preview, 调整配图, 补充配图, 配图缺失 or staging request. The attempt POST still rejects an unknown diagram payload. Follow-ups (M4, M6, M10, M11): stored figure identity never changes off-path matching across restart and on-to-off, reading routes use the original schemas, the voice payload is an explicit projection, and the page reads the flag from the latest response."
     kind: unit
     evidence:
       - "test: backend/src/figures/flag-off.test.ts :: FIGURES_ENABLED off: POST /api/figures, PUT and GET /api/attempts/:id/figure return 404"
@@ -69,15 +83,35 @@ acs:
       - "test: backend/src/figures/flag-off.test.ts :: FIGURES_ENABLED off: the voice reading payload has the same allowlist and no figure text"
       - "test: backend/src/config.test.ts :: FIGURES_ENABLED off: a missing or non-explicit value is off; only 1 or true turns it on"
       - "test: web/src/talk/grade-for-tool-off.test.ts :: FIGURES_ENABLED off: voice homework FIGURES_ENABLED off: gradeForTool makes no staging request and hands over the sheet"
+      - "test: backend/src/figures/parity.test.ts :: restart off masks figure identity"
+      - "test: backend/src/figures/parity.test.ts :: expired reading ignores null figure"
+      - "test: backend/src/figures/parity.test.ts :: voice excludes private lesson fields"
+      - "test: backend/src/figures/parity.test.ts :: off loader requires a feature and reads without figure tables"
+      - "test: web/src/figure/restart.test.ts :: settings reflect restart without reload"
+      - "test: web/src/figure/restart.test.ts :: grade delivery skips stalled settings"
   - id: REPLAY
     text: "The free offline replays are clean with figures off (the production default): the synthetic grading replay has no new failures versus the baseline and unchanged accuracy, and the scripted reading suite passes. The scripted figure groups (figure-dropped, swapped, region-off and text-merged detectors) are also clean with figures on, as exercised by the T108 code. Live localization accuracy on real photos is not claimed."
     kind: eval
     evidence:
       - "eval: @run/grading.json"
       - "eval: @run/reading.json"
+  - id: TOOLS
+    text: "Follow-ups M7, M8, M9, M13: C10 reads the reviewed base only from a separate Git snapshot and never lets an inline marker suppress an integrity finding; every function, including parameter defaults and returned arrows, is measured and a suite callback is held to 20 own lines; each allowance is capped at the reviewed base so a merge never turns loose entries into errors; and verify fails when a declared journey step is not attached at runtime or an attached step is not declared."
+    kind: unit
+    evidence:
+      - "test: qa/src/checks/trust.test.ts :: rejects forged base files"
+      - "test: qa/src/checks/trust.test.ts :: keeps integrity findings despite inline exceptions"
+      - "test: qa/src/checks/trust.test.ts :: measures default and returned arrows"
+      - "test: qa/src/checks/trust.test.ts :: counts only suite own lines"
+      - "test: qa/src/checks/limits.test.ts :: C10 allowances notes loose and stale entries after merge"
+      - "test: qa/src/checks/limits.test.ts :: C10 allowances flags growth despite a raised entry"
+      - "test: qa/src/checks/limits.test.ts :: C10 allowances flags new code despite an invented entry"
+      - "test: qa/src/reconcile.test.ts :: declares steps through const aliases"
+      - "test: qa/src/reconcile.test.ts :: rejects dead declarations and unexpected attachments"
   - id: H1
     text: "Owner approves implementing the T107 pilot (0a, 0b, A, B) of tasks/tutor-verification-example.md and the split of fix C into T108 behind a default-off FIGURES_ENABLED flag."
     kind: human
     evidence:
       - 'parent: 2026-12-21 requested implementation: "/incremental-implementation tasks/tutor-verification-example.md, spawn subagent with sonnet mode for the implementation you act as an orchestrator, stop when a 3rd model review is required"'
       - 'parent: 2026-12-22 chose option A: split fix C into T108 behind a default-off flag'
+      - 'parent: 2026-12-22 approved docs/SPEC-verification-followups.md (Q1-Q7 as recommended, including keeping T107 with a new TOOLS:unit criterion) and asked for implementation by gpt-6.3-astra subagents with Claude orchestrating and reviewing'
