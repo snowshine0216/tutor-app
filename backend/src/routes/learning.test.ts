@@ -10,8 +10,8 @@ it('updates knowledge without changing accuracy and consults it before explainin
   expect((await post('/api/knowledge', { ...entry, topic: ' ' })).statusCode).toBe(400);
   expect((await post('/api/knowledge', { ...entry, state: 'unknown', suggested: true })).json().state).toBe('learned');
   await post('/api/explain', { subject: 'math', worksheetId: 'x', items: [{ question: '8+4', student: '10', correct: '12' }] });
-  expect(provider.calls[0].prompt).toContain(entry.note);
-  expect(provider.calls[0].prompt).not.toContain('another subject');
+  expect(provider.calls.at(-1)!.prompt).toContain(entry.note); // the explanation follows the note pick (F08)
+  expect(provider.calls.every((c) => !c.prompt.includes('another subject'))).toBe(true);
   expect(db.prepare('SELECT count(*) AS n FROM attempts').get()).toMatchObject({ n: 0 });
   await done(app, db);
 });

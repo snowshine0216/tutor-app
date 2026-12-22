@@ -1,14 +1,12 @@
-// The notes block of an explain prompt: each item is looked up on its own (question, skill, link).
+// The notes block of an explain prompt: a linked item gets its note, the rest share one pick call (F08).
 import type { Subject } from '@tutor/shared';
+import type { Picker } from '../brain/pick';
 import type { Db } from '../store/db';
 import { listKnowledge } from './knowledge';
 import { explainContext } from './note-prompt';
-import { chooseNotes } from './notes';
+import { chooseForItems } from './notes';
 
 type Item = { question: string; skill?: string; knowledgeId?: number };
 
-export const explainNotes = (db: Db, subject: Subject, items: readonly Item[]) => {
-  const entries = listKnowledge(db);
-  return explainContext(items.map(({ question, skill, knowledgeId }) =>
-    chooseNotes(entries, { subject, question, skill, knowledgeId })));
-};
+export const explainNotes = async (db: Db, subject: Subject, items: readonly Item[], pick: Picker) =>
+  explainContext(await chooseForItems(listKnowledge(db), subject, items, pick));

@@ -1,12 +1,13 @@
-// F08: which knowledge notes one question gets. A linked question gets its own note; otherwise the best keyword
-// matches of its subject; otherwise none. notesFor reads the database, the rest is pure.
+// F08: which knowledge notes a question gets. A linked question gets its own note; an explanation then asks the
+// model to pick; everything else, and a failed pick, gets the best keyword matches of its subject; otherwise none.
 import type { Entry, Subject } from '@tutor/shared';
+import type { Picker } from '../brain/pick';
 import type { Db } from '../store/db';
 import { listKnowledge } from './knowledge';
 import { searchNotes, type NoteQuery } from './note-rank';
 
 type NoteRequest = NoteQuery & { subject: Subject; knowledgeId?: number };
-export type ChosenNotes = { via: 'link' | 'search' | 'none'; notes: Entry[] };
+export type ChosenNotes = { via: 'link' | 'pick' | 'search' | 'none'; notes: Entry[] };
 
 export const chooseNotes = (entries: readonly Entry[], { subject, knowledgeId, ...query }: NoteRequest): ChosenNotes => {
   const own = entries.filter((e) => e.subject === subject);
@@ -14,6 +15,26 @@ export const chooseNotes = (entries: readonly Entry[], { subject, knowledgeId, .
   if (linked) return { via: 'link', notes: [linked] };
   const notes = searchNotes(own, query);
   return { via: notes.length ? 'search' : 'none', notes };
+};
+
+const picked = (own: readonly Entry[], ids: readonly number[]): ChosenNotes => {
+  const notes = ids.flatMap((id) => own.filter((e) => e.id === id));
+  return { via: notes.length ? 'pick' : 'none', notes };
+};
+
+/** The questions of one explain request: one pick call for all that have no saved link. */
+export const chooseForItems = async (
+  entries: readonly Entry[], subject: Subject, items: readonly Omit<NoteRequest, 'subject'>[], pick: Picker,
+): Promise<ChosenNotes[]> => {
+  const own = entries.filter((e) => e.subject === subject);
+  const open = items.flatMap((it, k) => (own.some((e) => e.id === it.knowledgeId) ? [] : [k]));
+  const asked = open.map((k) => ({ question: items[k].question, skill: items[k].skill }));
+  const titles = own.map(({ id, topic }) => ({ id, title: topic }));
+  const answers = own.length && open.length ? await pick(subject, titles, asked) : undefined;
+  return items.map((it, k) => {
+    const ids = answers?.[open.indexOf(k)];
+    return ids ? picked(own, ids) : chooseNotes(entries, { ...it, subject });
+  });
 };
 
 export const notesFor = (db: Db, request: NoteRequest) => chooseNotes(listKnowledge(db), request);

@@ -24,7 +24,8 @@ const withinBudget = (chosen: readonly ChosenNotes[]) => {
   }, { size: 0, notes: [] as Entry[] }).notes;
 };
 
-const possible = (c: ChosenNotes) => (c.via === 'search' ? { possible: true } : {});
+// Picked or searched, a note may not fit: only a saved link is certain.
+const possible = (c: ChosenNotes) => (c.via === 'link' ? {} : { possible: true });
 const block = (lead: string, data: object) => `\n${lead}\n${JSON.stringify(data)}`;
 
 /** One question: the text follow-up and the voice session's current question. */

@@ -27,6 +27,7 @@ import { questionContext } from '../memory/note-prompt';
 import { notesFor, screenQuestion } from '../memory/notes';
 import { questionAt } from '../brain/reading';
 import { explainItems } from '../brain/explain';
+import { notePicker } from '../brain/pick';
 import { listAttempts } from '../memory/attempts';
 import { summarize } from '../memory/summary';
 import { brainDeps } from './grade';
@@ -49,7 +50,11 @@ const videoTool = (deps: ServerDeps, video: VideoService) => (topic: string) =>
 export const voiceTools = (deps: ServerDeps, s: Settings, video?: VideoService): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
   ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
   practice: (src) => makePractice(brainDeps(deps, 'practice'), src),
-  explain: (subject, items, worksheetId) => explainItems(brainDeps(deps, 'practice'), { subject, items, worksheetId, context: explainNotes(deps.db, subject, items) }),
+  explain: async (subject, items, worksheetId) => {
+    const d = brainDeps(deps, 'practice');
+    const context = await explainNotes(deps.db, subject, items, notePicker(d, worksheetId));
+    return explainItems(d, { subject, items, worksheetId, context });
+  },
   learner: () => summarize(listAttempts(deps.db, deps.figures), new Date()),
   save: deps.figures.save(deps.db),
 });

@@ -23,7 +23,7 @@ it('maps each note to its own item and sends the whole note, not the skill in th
     { question: '8 + 5 =', student: '1', correct: '13', knowledgeId: id },
     { question: '14 − 8 =', student: '1', correct: '6', knowledgeId: first },
   ] });
-  const { prompt } = provider.calls[0];
+  const { prompt } = provider.calls.at(-1)!; // the explanation; the calls before it pick notes
   const { records, items } = data(prompt);
   expect(items.map((x: { i: number; records: string[] }) => [x.i, x.records.map((k) => records[k][1])]))
     .toEqual([[0, ['凑十法']], [1, ['破十法']], [3, ['破十法']], [4, ['凑十法']]]);
@@ -37,8 +37,8 @@ it('puts no notes in the prompt of an unrelated question', async () => {
   const { db, provider, app, post } = await setup(['{"items":[]}']);
   await post('/api/knowledge', make);
   await post('/api/explain', { subject: 'math', worksheetId: 'w', items: [{ question: '图中有几个三角形？', student: '1', correct: '3', skill: '认识图形' }] });
-  expect(provider.calls[0].prompt).not.toContain(make.note);
-  expect(provider.calls[0].prompt).toContain('不要说“我们学过”');
+  expect(provider.calls.at(-1)!.prompt).not.toContain(make.note);
+  expect(provider.calls.at(-1)!.prompt).toContain('不要说“我们学过”');
   await done(app, db);
 });
 
@@ -84,6 +84,7 @@ it('passes each item’s skill on voice homework', async () => {
   const item = { question: '这是什么？', student: '', correct: '长方形' };
   await explain!('math', [item], 'w');
   await explain!('math', [{ ...item, skill: '认识图形' }], 'w');
-  expect(provider.calls.map((c) => c.prompt.includes('数一数有几条边'))).toEqual([false, true]);
+  const explained = provider.calls.filter((c) => c.prompt.includes('"student"')); // not the note picks
+  expect(explained.map((c) => c.prompt.includes('数一数有几条边'))).toEqual([false, true]);
   db.close();
 });

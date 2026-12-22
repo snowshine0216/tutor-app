@@ -5,6 +5,7 @@ import { SUBJECTS } from '@tutor/shared';
 import type { ServerDeps } from '../figures/feature';
 import { explainNotes } from '../memory/explain-notes';
 import { explainItems } from '../brain/explain';
+import { notePicker } from '../brain/pick';
 import { brainDeps, unavailable } from './grade';
 
 const body = z.object({
@@ -19,7 +20,9 @@ export const explainRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   app.post('/api/explain', async (req, reply) => {
     try {
       const b = body.parse(req.body);
-      return { items: await explainItems(brainDeps(deps, 'practice'), { ...b, context: explainNotes(deps.db, b.subject, b.items) }) };
+      const d = brainDeps(deps, 'practice');
+      const context = await explainNotes(deps.db, b.subject, b.items, notePicker(d, b.worksheetId));
+      return { items: await explainItems(d, { ...b, context }) };
     } catch (e) { return unavailable(reply, e); }
   });
 };
