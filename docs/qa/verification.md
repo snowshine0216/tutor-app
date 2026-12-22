@@ -666,6 +666,10 @@ After the review fixes (wrappers, `$PWD`, `git mv`, data-holding checkouts) the 
 `bash-ancestors.ts` and `bash-walk.ts` were rerun once after the review fixes (89.3 % and 87.4 %); their survivors are
 covered by the rows above.
 
+A PreToolUse guard hook that times out, fails to start or exits with a code other than 0 or 2 now blocks the call
+(`"onFailure": "block"`, Claude Code 2.1.295 or later, https://code.claude.com/docs/en/hooks). `hooks/settings.test.ts`
+(R237.1) proves the configuration only, not Claude Code's behaviour.
+
 ## T109 — code guards replace the ledger
 
 - C5, C8, `npm run verify`, grade preparation, the context brief and `review:codex` read guards from code. Only a base that has no guards is still read through the old ledger.
