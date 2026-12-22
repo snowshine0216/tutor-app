@@ -2,6 +2,8 @@
 // (chooseForItems, notePicker: same prompt, parser, retry, time limit and keyword fallback), live or replayed.
 // Nothing is written to any database.
 import { createHash } from 'node:crypto';
+import type { Entry } from '@tutor/shared';
+import { fakeProvider } from '../../../backend/src/brain/fake';
 import type { BrainProvider, BrainProviderId, Effort } from '../../../backend/src/brain/types';
 import { notePicker, PICK_LIMIT_MS, type Picker } from '../../../backend/src/brain/pick';
 import { sumSpend } from '../../../backend/src/lab/run';
@@ -45,6 +47,21 @@ const hashing = (p: BrainProvider, sent: string[]): BrainProvider => ({
     return p.complete(req);
   },
 });
+
+// The made-up notes are all shorter than what the prompt offers, so their hashes cannot show what is cut. One
+// synthetic note with a long title, a long body and 易错点, sent through the app's own path, does.
+const LONG: Entry = {
+  id: 1, subject: 'math', topic: '长标题'.repeat(60), note: `第一行\n\n第二行 ${'字'.repeat(300)}`, pitfalls: '易错点',
+  state: 'learned', learnedOn: '', updated: 0,
+};
+export const LONG_NOTE = 'long-note';
+export const longNotePrompt = async (): Promise<string> => {
+  const sent: string[] = [];
+  const provider = hashing(fakeProvider(['{"items":[{"i":0,"notes":[]}]}']), sent);
+  const pick = notePicker({ provider, effort: 'low', record: () => {}, now: () => new Date() }, 'eval');
+  await chooseForItems([LONG], 'math', [{ question: '8 + 5 =', skill: '进位加法' }], pick);
+  return sent[0] ?? '';
+};
 
 const callPicker = async (provider: BrainProvider, o: Options, spentCny: number, args: Parameters<Picker>) => {
   const sent: string[] = [];

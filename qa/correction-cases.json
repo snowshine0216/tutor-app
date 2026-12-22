@@ -500,5 +500,6 @@
   {"id":"R243","ref":"test: backend/src/brain/providers/openai-compatible.test.ts :: sends one request only when the call allows no retry","names":["makeCompatProvider sends one request only when the call allows no retry"]},
   {"id":"R243","ref":"test: backend/src/brain/providers/openai-compatible.test.ts :: ends a hung request when the caller aborts it","names":["makeCompatProvider ends a hung request when the caller aborts it"]},
   {"id":"R243","ref":"test: backend/src/brain/providers/openai-compatible.test.ts :: passes no request option for a call that sets neither","names":["makeCompatProvider passes no request option for a call that sets neither, as every call but the note pick does"]},
-  {"id":"R244","ref":"test: backend/src/memory/notes-pick.test.ts :: looks for printed choices without stalling","names":["chooseForItems looks for printed choices without stalling, whatever the question and choices are"]}
+  {"id":"R244","ref":"test: backend/src/memory/notes-pick.test.ts :: looks for printed choices without stalling","names":["chooseForItems looks for printed choices without stalling, whatever the question and choices are"]},
+  {"id":"R242","ref":"test: qa/src/evals/retrieval-live.test.ts :: takes from a long note changed","names":["live note-pick eval fails when what the prompt takes from a long note changed, which no short made-up note shows"]}
 ]

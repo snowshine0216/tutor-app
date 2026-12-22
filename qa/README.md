@@ -78,6 +78,8 @@ It also fails when a case did not get the notes its recorded reply names, or whe
 in `qa/evals/retrieval/prompts.json`: record the picks again. A live run writes `prompts.json` beside `replies.json`; commit both.
 The first one was made from the code of the recording's commit (9af2635): each case of its `cases.json` through its
 `chooseForItems` and `notePicker` with a fake provider, hashing the prompt that provider received; HEAD gave the same 30.
+The `long-note` entry is made the same way from one synthetic note longer than the prompt offers (`longNotePrompt` in
+`retrieval-jobs.ts`), because no made-up note is long enough to show what is cut.
 The bar: per 10 cases at most one missed right note and one unrelated note, and no note where nothing fits. Nothing fits
 only when a case has neither `right` nor `alsoFine` notes; a case with only `alsoFine` notes passes with none or one of them.
 A case's `oneOf` (two or more notes) counts as one right note, found by any of them; none of them is unrelated.

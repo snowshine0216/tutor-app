@@ -14,7 +14,7 @@ import { fromCaller } from './paths';
 import { barGaps, scoreSet, setSchema, summaryLine } from './retrieval';
 import { parseRetrievalArgs, type RetrievalArgs } from './retrieval-args';
 import { failures, promptsOf, type Prompts, type Recording } from './retrieval-gate';
-import type { Loaded, PickRecord } from './retrieval-jobs';
+import { LONG_NOTE, longNotePrompt, type Loaded, type PickRecord } from './retrieval-jobs';
 import { runLive } from './retrieval-live';
 import { replayPicks } from './retrieval-replay';
 import { resultLines, type Result } from './retrieval-score';
@@ -50,16 +50,17 @@ const keyword = ({ name, set }: Loaded) => {
 
 // Without a recording there is nothing to gate on: only a named case set, which has none, may run like that.
 // The committed recording must have its hashes; a live run being replayed with --from may predate them.
-const hashesBeside = (recording: string, required: boolean): Recording => {
+const hashesBeside = async (recording: string, required: boolean): Promise<Recording> => {
   const path = join(dirname(recording), 'prompts.json');
-  return { path, required, prompts: existsSync(path) ? readJson('prompt hashes', path, (v) => v as Prompts) : undefined };
+  const prompts = existsSync(path) ? readJson('prompt hashes', path, (v) => v as Prompts) : undefined;
+  return { path, required, prompts, longNote: await longNotePrompt() };
 };
 
 const replayed = async (sets: readonly Loaded[], records: PickRecord[] | undefined, path: string | null, required: boolean) => {
   if (path === null) return { passed: true, results: [] as Result[], lines: ['named case set, no recording: the keyword scores are information only'] };
   if (!records?.some((r) => r.set === 'made-up')) return { passed: false, results: [] as Result[], lines: [`FAIL made-up: no recorded picks in ${path}`] };
   const results = await replayPicks(sets, records);
-  const failed = failures(results.filter((r) => r.set === 'made-up'), hashesBeside(path, required));
+  const failed = failures(results.filter((r) => r.set === 'made-up'), await hashesBeside(path, required));
   return { passed: !failed.length, results, lines: [...results.flatMap(resultLines), ...failed] };
 };
 
@@ -114,12 +115,13 @@ const live = async (a: RetrievalArgs) => {
 };
 
 // Made-up replies may be committed; private ones stay in their own file under the git-ignored qa/runs/.
-const save = (dir: string, records: readonly PickRecord[]) => {
+const save = async (dir: string, records: readonly PickRecord[]) => {
   const write = (file: string, set: PickRecord['set']) =>
     writeFileSync(join(dir, file), JSON.stringify(records.filter((r) => r.set === set), null, 2) + '\n');
   write('replies.json', 'made-up');
   write('private-replies.json', 'private');
-  writeFileSync(join(dir, 'prompts.json'), JSON.stringify(promptsOf(records), null, 2) + '\n');
+  const prompts = { ...promptsOf(records), [LONG_NOTE]: await longNotePrompt() };
+  writeFileSync(join(dir, 'prompts.json'), JSON.stringify(prompts, null, 2) + '\n');
 };
 
 export const runRetrieval = async (argv: readonly string[]) => {
@@ -131,7 +133,7 @@ export const runRetrieval = async (argv: readonly string[]) => {
   const dir = reserveRunDir(join(root, 'qa/runs'), runDirName(new Date().toISOString(), sha) + '-eval-retrieval');
   const file = { suite: 'retrieval', sha, dirty: treeStatus().trim() !== '', ...result };
   writeFileSync(join(dir, 'eval.json'), JSON.stringify(file, null, 2) + '\n');
-  if (records) save(dir, records);
+  if (records) await save(dir, records);
   console.log([...lines, `results: ${dir}`].join('\n'));
   if (!result.passed) process.exitCode = 1;
 };
