@@ -115,7 +115,7 @@ describe('live note-pick eval', () => {
   // One recorded pick for the one case, with the prompt hashes the report finds beside it.
   const gateOn = async (said: string, hashes?: (prompt: string) => object) => {
     const provider = fakeProvider([said]);
-    const { records } = await runLive([{ name: 'made-up', set: sums }], args(), edges(provider).edges);
+    const { records } = await runLive([{ name: 'made-up', set: sums }], args('--repeats', '3'), edges(provider).edges);
     const dir = mkdtempSync(join(tmpdir(), 'picks-'));
     const file = (name: string, value: unknown) => { writeFileSync(join(dir, name), JSON.stringify(value)); return join(dir, name); };
     try {
@@ -129,6 +129,10 @@ describe('live note-pick eval', () => {
     const report = await gateOn(reply([1, 99]), asRecorded); // 99 is no note: the app can only drop it
     expect(report.passed).toBe(false);
     expect(report.lines.join('\n')).toContain('FAIL made-up: cases 1 did not get the notes of their recorded reply');
+  });
+  it('fails a complete, used recording only for missing the bar', async () => {
+    const report = await gateOn(reply([2]), asRecorded); // the wrong note
+    expect(report.lines.filter((l) => l.startsWith('FAIL'))).toEqual(['FAIL made-up: the recorded picks do not meet the bar']);
   });
   it('fails when today’s pick prompt is not the recorded one, or the hashes are missing', async () => {
     const changed = await gateOn(reply([1]), (prompt) => ({ 1: sha(prompt + ' '), 'long-note': long }));
@@ -144,16 +148,18 @@ describe('live note-pick eval', () => {
     expect(report.lines.join('\n')).toContain('FAIL made-up: the pick prompt of a long note changed: record the picks again');
   });
   it('lets the offline report pass on a recording that meets the bar', async () => {
-    const perfect = fakeProvider([reply([1]), reply([2]), reply([]), reply([3])]);
-    const { records } = await runLive([made], args(), edges(perfect).edges);
+    const script = [reply([1]), reply([2]), reply([]), reply([3])];
+    const perfect = fakeProvider([...script, ...script, ...script]);
+    const { records } = await runLive([made], args('--repeats', '3'), edges(perfect).edges);
     const dir = mkdtempSync(join(tmpdir(), 'picks-'));
     const file = (name: string, value: unknown) => { writeFileSync(join(dir, name), JSON.stringify(value)); return join(dir, name); };
     try {
-      file('prompts.json', { ...Object.fromEntries(perfect.calls.map((c, i) => [i + 1, sha(c.prompt)])), 'long-note': long });
-      expect(promptsOf(records)).toEqual(Object.fromEntries(perfect.calls.map((c, i) => [i + 1, sha(c.prompt)])));
+      const hashes = Object.fromEntries(perfect.calls.slice(0, 4).map((c, i) => [i + 1, sha(c.prompt)]));
+      file('prompts.json', { ...hashes, 'long-note': long });
+      expect(promptsOf(records)).toEqual(hashes);
       const report = await retrievalReport(file('cases.json', made.set), join(dir, 'absent.json'), file('replies.json', records));
       expect(report.passed).toBe(true);
-      expect(report.lines.join('\n')).toMatch(/made-up #1: right notes found 3\/3.*bar met/);
+      expect(report.lines.join('\n')).toMatch(/made-up #1: right notes found 3\/3.*bar met[\s\S]*made-up #3: right notes found 3\/3.*bar met/);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });

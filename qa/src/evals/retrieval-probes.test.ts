@@ -24,7 +24,7 @@ const file = (name: string, value: unknown) => { writeFileSync(join(dir, name), 
 
 const record = async () => {
   const provider = fakeProvider(['{"items":[{"i":0,"notes":[1]}]}']);
-  const { records } = await runLive([{ name: 'made-up', set }], parseRetrievalArgs(['retrieval', '--mode', 'live', '--budget', '5']),
+  const { records } = await runLive([{ name: 'made-up', set }], parseRetrievalArgs(['retrieval', '--mode', 'live', '--budget', '5', '--repeats', '3']),
     { env: { ALLOW_SPEND: '1' }, envFileText: '', provider: () => provider, log: () => {}, now: () => new Date() });
   file('prompts.json', { 1: createHash('sha256').update(provider.calls[0].prompt).digest('hex'), 'long-note': await longNotePrompt() });
   return { cases: file('cases.json', set), replies: file('replies.json', records) };
