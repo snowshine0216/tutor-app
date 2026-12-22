@@ -70,3 +70,21 @@ it('manual provenance matches all 625 four-move traces and their prefixes', () =
     sequences.forEach(trace => check(db, trace));
   } finally { db.close(); }
 });
+
+it.each([' 粗心 ', 'right', 'help', 'blank', ''])('parent edit preserves %j independently of verdict and review', err => {
+  const db = openDb(':memory:');
+  try {
+    const figures = { feature: OFF, dataDir: '' };
+    const first = page(0);
+    recordTurn(db, figures, first, 1, observations.wrong);
+    recordTurn(db, figures, first, 1, observations.review);
+    db.exec('DELETE FROM attempt_reviews');
+    db.prepare('UPDATE attempts SET err=?').run(err);
+    const next = page(1);
+    const receipt = recordTurn(db, figures, next, 1, { ...observations.wrong, answer: 'brother' });
+    expect(receipt?.status).toBe('wrong');
+    expect(listAttempts(db, OFF)).toMatchObject([{ student: 'uncle', right: false, manual: false, err, failCount: 2 }]);
+    expect(recordTurn(db, figures, next, 1, observations.review)?.status).toBe('review');
+    expect(listAttempts(db, OFF)).toMatchObject([{ manual: true, err: 'review' }]);
+  } finally { db.close(); }
+});

@@ -20,7 +20,7 @@ const persistDecision = (db: Db, decision: ReadingDecision, candidate: Attempt, 
   const { action, outcome, manual } = decision;
   const row = action.kind === 'create' ? candidate : action.attempt;
   const right = !manual && (outcome === 'help' || outcome === 'right');
-  const a = { ...row, manual, right, err: storedErr(outcome, manual) };
+  const a = { ...row, manual, right, err: storedErr(decision) };
   if (action.kind === 'create') {
     saveAttempts(db, [a]);
     return a;

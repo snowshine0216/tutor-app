@@ -1,3 +1,5 @@
+import { setup as readingSetup, done } from './learning-support';
+import { lesson } from '../memory/reading-fixture';
 import { expect, it } from 'vitest';
 import { buildServer } from '../server';
 import { testConfig } from '../test-config';
@@ -76,4 +78,23 @@ it('parent edits set and clear manual provenance and new reviews start marked', 
     expect(marked()).toEqual(db.prepare("SELECT id AS attempt_id FROM attempts WHERE err='review'").all());
     expect(marked()).toHaveLength(1);
   } finally { await app.close(); db.close(); }
+});
+
+it('keeps the parent classification after review and a wrong answer in a new lesson', async () => {
+  const replies = [JSON.stringify(lesson), '{"reply":"Try again?"}'];
+  const { app, db, post } = await readingSetup([...replies, ...replies]);
+  try {
+    const read = async () => (await post('/api/read', { image: 'photo' })).json().id;
+    const wrong = async (id: string) => (await post('/api/read/ask', { id, n: 1, question: 'uncle' })).json().mistake;
+    const rows = async () => (await app.inject('/api/attempts')).json().rows;
+    const id = await read();
+    expect(await wrong(id)).toMatchObject({ status: 'wrong' });
+    expect((await post('/api/read/review', { id, n: 1 })).json().mistake.status).toBe('review');
+    const [row] = await rows();
+    const patch = await app.inject({ method: 'PATCH', url: '/api/attempts/' + row.id, payload: { ...row, err: '审题' } });
+    expect(patch.statusCode).toBe(200);
+    expect(db.prepare('SELECT * FROM attempt_reviews').all()).toEqual([]);
+    expect(await wrong(await read())).toMatchObject({ status: 'wrong', updated: true, failCount: 2 });
+    expect((await rows())[0].err).toBe('审题');
+  } finally { await done(app, db); }
 });

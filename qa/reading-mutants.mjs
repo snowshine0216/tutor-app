@@ -31,7 +31,8 @@ const cases = [
   ['backend/src/brain/worksheet-summary', 'worksheet-summary', "parts.join(', ')", "parts[0] ?? ''"],
   ['backend/src/brain/worksheet-summary', 'worksheet-summary', '&& !leaks(part)', '&& true'],
   ['backend/src/memory/reading-decision', 'reading-model', "event.right ? 'help' : 'wrong'", "'wrong'"],
-  ['backend/src/memory/reading-decision', 'reading-model', "manual ? 'review' : outcome", 'outcome'], // T107 review N1
+  ['backend/src/memory/reading-decision', 'reading-model', "manual ? 'review' : classification ?? outcome", 'classification ?? outcome'], // T107 review N1
+  ['backend/src/memory/reading-decision', 'reading-provenance', 'classification: prior.err', 'classification: undefined'],
   ['backend/src/memory/reading-decision', 'reading-manual', '|| !!prior?.manual', ''],
   ['backend/src/memory/reading-decision', 'reading-manual', '|| !!session?.manual', ''],
   ['web/src/reading/receipts', 'receipts', "last === 'resolved'", 'false'],

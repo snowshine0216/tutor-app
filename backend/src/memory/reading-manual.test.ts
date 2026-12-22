@@ -54,3 +54,10 @@ it('manual session protects a first answer even without a matching prior', () =>
   const event = { kind: 'answer', answer: 'x', right: false } as const;
   expect(decideReadingAttempt(event, session)).toMatchObject({ manual: true, outcome: 'wrong', action: { kind: 'fill' } });
 });
+
+it('a refresh carries the stored classification separately from the first outcome', () => {
+  const prior = { id: 'a', ts: 1, day: '2026-12-22', source: 'homework', subject: 'english', skill: 'read',
+    question: 'A', student: 'x', correct: 'y', right: false, err: 'help' } as const;
+  const event = { kind: 'answer', answer: 'z', right: false } as const;
+  expect(decideReadingAttempt(event, undefined, prior)).toMatchObject({ outcome: 'wrong', classification: 'help', manual: false });
+});
