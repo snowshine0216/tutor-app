@@ -1,6 +1,6 @@
 # 1B · Onboard a project to shared verification
 
-[Session 1 overview](plan-skills-and-enforcement.md) · [Global setup](plan-global-verification.md) · [Tutor worked example](tutor-verification-example.md)
+[Session 1 overview](plan-skills-and-enforcement.md) · [Global setup](plan-global-verification.md) · [Tutor worked example](plan-verification-pilot.md)
 
 **Goal.** The same change must select the same checks for an agent, a contributor or CI in a clean checkout. [Who owns each part](#where-does-this-live) · [Fuzzing, PBT and other checks](#which-checks-run-and-why) · [Python example](#example-of-an-enforceable-selection)
 
@@ -118,7 +118,7 @@ Before wiring the runner, classify each changed boundary. **Apply every matching
 | Critical guard or regression | Targeted **mutation testing** in `scripts/mutate.py` via `make mutate`. Tutor uses Stryker and targeted variants | Remove deduplication in an isolated copy. The named duplicate-order assertion must fail. A compile error, timeout or unrelated failure cannot count as a kill |
 | Provider protocol or incident | Contract tests and offline **replay** in `tests/test_replay.py` via `make replay` | Replay named synthetic responses twice. Check response shape, call count, order and final effects. Empty recordings are unproven |
 | Replacement algorithm or stable output | Differential or golden tests via `make test` | Compare to an independent reference or a reviewed snapshot. Surface the first difference. Never refresh expected output automatically |
-| User-visible journey | Playwright via `make e2e` for web projects. [Bombadil](tutor-verification-example.md#where-fast-check-and-bombadil-fit) optionally explores browser actions | Require mapped desktop and mobile assertions and traces. Convert a reproducible discovery into a fixed regression. Headless services can exclude this row with a reason |
+| User-visible journey | Playwright via `make e2e` for web projects. [Bombadil](plan-verification-guards.md#where-fast-check-and-bombadil-fit) optionally explores browser actions | Require mapped desktop and mobile assertions and traces. Convert a reproducible discovery into a fixed regression. Headless services can exclude this row with a reason |
 
 The project implements these **proposed targets**. Use the repo's existing equivalents first. The initial Python pilot can use fixed seeds, a bounded corpus and isolated source variants without new dependencies. Random exploration is extra. Keep failing examples as deterministic regressions.
 
@@ -178,7 +178,7 @@ A user asks to retry submissions after timeouts. A change to `orders/submit.py` 
 | Before closing | Replay the failing schedule twice. Retain the event order, retry count and final rows. Exercise the real persistence adapter against a temporary database. Verify that the runtime retry limit produces a recoverable outcome. Review whether the message gives a safe next action |
 | In CI | Run the same proposed `make verify` command with a clean home and no hooks. Drop the retry witness, replay an old report and try an empty suite. Each must prevent a verified result. A reviewer cannot waive an omitted case |
 
-Require full, bounded deep checks and offline replay for this change. Quick is optional. Exclude browser tests for a headless service with a recorded reason. Live, hosted and release actions require their own authority. Add an external formal model only if a specific concurrency question survives the bounded checks. The [Tutor example](tutor-verification-example.md) shows the equivalent decisions for a TypeScript browser app.
+Require full, bounded deep checks and offline replay for this change. Quick is optional. Exclude browser tests for a headless service with a recorded reason. Live, hosted and release actions require their own authority. Add an external formal model only if a specific concurrency question survives the bounded checks. The [Tutor example](plan-verification-pilot.md) shows the equivalent decisions for a TypeScript browser app.
 
 ## 5. Decide whether onboarding is complete
 

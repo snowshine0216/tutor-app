@@ -1,6 +1,6 @@
 # T107 verification pilot: todo
 
-Plan: [tutor-verification-example.md](tutor-verification-example.md). Criteria: `tasks/acceptance.yaml` T107.
+Plan: [plan-verification-pilot.md](plan-verification-pilot.md). Criteria: `tasks/acceptance.yaml` T107.
 Each slice lands as its own commit with a failing-first witness.
 
 - [ ] **0a Repository context resolver** (CTX1, unit). Does each intended target (ReadButton.tsx, Remember.tsx, memory/question.ts) produce its applicable rules and neighbouring controls on a clean tree, with unmapped paths reported as a gap?

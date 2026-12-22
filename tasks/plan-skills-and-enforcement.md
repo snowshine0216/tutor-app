@@ -8,7 +8,7 @@
 |---|---|---|
 | Change global instructions, skill visibility or automatic routing | [1A · Global instructions and skills](plan-global-verification.md) | Shared tooling in `~/.agents`, then managed client entries |
 | Onboard a new or existing repository | [1B · Project onboarding](plan-project-onboarding.md) | [Where checks live](plan-project-onboarding.md#where-does-this-live) and [when to run PBT, fuzzing and other tests](plan-project-onboarding.md#which-checks-run-and-why) |
-| See how one actual defect goes through the workflow | [Tutor worked example](tutor-verification-example.md) | Existing Tutor QA, including the voice regression, property tests and Bombadil pilot |
+| See how one actual defect goes through the workflow | [Tutor worked example](plan-verification-pilot.md) | Existing Tutor QA, including the voice regression, property tests and Bombadil pilot |
 
 ## Decisions for review
 
@@ -23,5 +23,5 @@
 **Implement in this order**
 
 1. **Global first.** Implement the [six Pstack methods](plan-global-verification.md#what-to-borrow-from-pstack) as shared executable rules. Pass the [portability check](plan-global-verification.md#portability-check-before-project-work) on disposable npm and Make projects, then pin the tested version. Defer installation of both formal-verification skills.
-2. **Tutor next.** [Bind the shared rules to Tutor](tutor-verification-example.md#apply-the-shared-rules-to-tutor) and run in report-only mode. Keep application paths, test cases and commands in the repository.
+2. **Tutor next.** [Bind the shared rules to Tutor](plan-verification-guards.md#apply-the-shared-rules-to-tutor) and run in report-only mode. Keep application paths, test cases and commands in the repository.
 3. **Port to a second stack.** Reuse the same version through [1B](plan-project-onboarding.md#3-connect-the-native-runner). Change the adapter and native tests only. Demonstrate a caught defect and rejected missing evidence in both real projects before retiring skills or activating new gates. Existing requirements remain in force.

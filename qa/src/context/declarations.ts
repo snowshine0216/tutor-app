@@ -1,7 +1,7 @@
-// Curated pilot declarations (T107 slice 0a): code, not Markdown. Sources: tasks/tutor-verification-example.md.
+// Curated pilot declarations (T107 slice 0a): code, not Markdown. Sources: tasks/plan-verification-pilot.md.
 import type { Binding, CheckDecl } from './types';
 
-const PLAN = 'tasks/tutor-verification-example.md';
+const PLAN = 'tasks/plan-verification-pilot.md';
 const T105 = { spec: 'docs/SPEC-reading-worksheet-regressions.md', ref: 'T105 A1' };
 
 export const CHECKS: readonly CheckDecl[] = [
