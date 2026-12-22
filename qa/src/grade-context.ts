@@ -9,16 +9,18 @@ import { acceptedFor, criterionProblems, REGISTRY } from './acceptance';
 import { VERIFY_STEPS } from './steps';
 
 const text = z.string().trim().min(1);
+// A value that is later compared exactly, such as a test name: it keeps its spaces and still may not be blank.
+const exact = z.string().refine((value) => value.trim() !== '', 'is blank');
 const evidenceSchema = z.object({ task: text, acs: z.array(z.object({ id: text, kind: z.enum(['unit', 'api', 'ui', 'eval', 'review', 'human']), text, evidence: z.array(text) })).min(1) });
 const journeySchema = z.object({
-  title: text, durationMs: z.number().default(0), status: z.literal('passed'), steps: z.array(z.object({ name: text, path: text })),
+  title: exact, durationMs: z.number().default(0), status: z.literal('passed'), steps: z.array(z.object({ name: exact, path: text })),
   video: text.optional(), trace: text.optional(), end: text.optional(),
 });
 const reportSchema = z.object({
   sha: text, dirty: z.literal(false), ok: z.literal(true), startedAt: z.iso.datetime(),
   steps: z.array(z.object({ name: text, command: text, status: z.literal('pass') })), journeys: z.array(journeySchema).min(1),
 });
-const testsSchema = z.array(z.object({ file: text, name: text, status: z.literal('passed'), guards: z.array(text).optional() })).min(1);
+const testsSchema = z.array(z.object({ file: exact, name: exact, status: z.literal('passed'), guards: z.array(exact).optional() })).min(1);
 export const sha256 = (data: string | Buffer): string => createHash('sha256').update(data).digest('hex');
 export const evidenceCriteria = (bytes: string, task: string, accepted: readonly string[]): string[] => {
   const evidence = evidenceSchema.parse(parse(bytes));

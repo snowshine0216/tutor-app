@@ -84,3 +84,36 @@ describe('grade request context', () => {
     expect(() => prepareGradeContext({ ...failedCheck, readArtifact: (p) => (p === '@run/checks.json' ? bytes : read(p)) })).toThrow(/C9 failed/);
   });
 });
+
+// A request whose one guarded case is declared as `title`, and whose run recorded `recorded`.
+const named = (title: string, recorded = title) => {
+  const key = 'R1.1';
+  const source = `it(${JSON.stringify(title)}, { meta: { guards: [${JSON.stringify(key)}] } }, () => { expect(1).toBe(1); });`;
+  const tree = [{ path: 'qa/src/example.test.ts', text: source }];
+  const summary = { rows: 1, groups: 1, members: 1, problems: [], outcomes: [{ key, status: 'passed' }] };
+  const proof = exampleProof(report.sha).set('@run/corrections.json', Buffer.from(JSON.stringify(summary)));
+  return {
+    ...input(), sources: { candidate: tree, base: tree }, readArtifact: (p: string) => proof.get(p) ?? Buffer.from('test content'),
+    testsBytes: JSON.stringify([{ file: 'qa/src/example.test.ts', name: recorded, status: 'passed', guards: [key] }]),
+  };
+};
+// The same request, with one journey whose title and step the feature map names with edge spaces.
+const walked = () => {
+  const journey = { ...exampleJourney, title: 'J1 example ', steps: [{ name: ' 1 screen', path: 'screen.png' }] };
+  const map = { journeys: [{ id: 'J1', cases: [journey.title], caseSteps: { [journey.title]: [' 1 screen'] }, steps: [' 1 screen'] }] };
+  const i = input();
+  return {
+    ...i, reportBytes: JSON.stringify({ ...report, journeys: [journey] }),
+    readArtifact: (p: string) => (p === 'qa/feature-map.yaml' ? Buffer.from(JSON.stringify(map)) : i.readArtifact(p)),
+  };
+};
+
+describe('grade request names', () => {
+  it('compares a case and a journey by the exact name, edge spaces included', { meta: { guards: ['R238.1'] } }, () => {
+    for (const request of [named('ends in a space '), named(' starts with one'), walked()])
+      expect(prepareGradeContext(request).criteria).toEqual(['C1']);
+    for (const [title, recorded] of [['ends in a space ', 'ends in a space'], ['plain', 'plain ']])
+      expect(() => prepareGradeContext(named(title, recorded))).toThrow(/missing case.*extra case/);
+    expect(() => prepareGradeContext(named('plain', '  '))).toThrow(/name/);
+  });
+});

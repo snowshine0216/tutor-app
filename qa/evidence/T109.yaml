@@ -124,6 +124,7 @@ acs:
       - "test: qa/src/check-executions.test.ts :: checks:verify reads each check's own execution is INCOMPLETE when a run records no check executions"
       - "test: qa/src/check-executions.test.ts :: checks:verify reads each check's own execution is INCOMPLETE when a check failed behind a passing checks step, or the file has the wrong shape"
       - "test: qa/src/check-executions.test.ts :: checks:verify reads each check's own execution is INCOMPLETE without per-key outcomes, or when a failed key is left out of the problems"
+      - "test: qa/src/grade-context.test.ts :: grade request names compares a case and a journey by the exact name, edge spaces included"
   - id: MUTANT
     text: "Each R111 mutation is killed by its own layer's guarded test, and the clean control passes"
     kind: unit
