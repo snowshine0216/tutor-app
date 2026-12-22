@@ -4,7 +4,7 @@ import { contextualReply, matchesList, type ListEvidence } from './reading-conte
 import { optionIndex, optionText } from './choice';
 import { isHelpQuestion } from './help';
 import { auxiliaryReplies, passageGrounding, shortPredicate } from './reading-fill-evidence';
-import { afterLead, heardLetter, letterNamed, notAPhrase, uncertainFill } from './letter-name';
+import { afterLead, heardLetter, letterNamed, mixedReading, notAPhrase, uncertainFill } from './letter-name';
 import { answerKeyMatch, norm, normCmp, rightAnswer } from './verify';
 import type { Check, Subject } from './types';
 
@@ -571,12 +571,12 @@ export const assessReadingAnswer = (q: KeyedReading, said: string): ReadingAnswe
   if (isQuestionEcho(q, trimmed, accepted)) return { kind: 'none' };
   const found = answerIn(q, trimmed);
   const verdict = found === null ? null : judgeReading(q, found);
-  const named = heardLetter(q.answerSpec, trimmed, found, verdict?.right);
+  const named = mixedReading(q.answerSpec, trimmed, found, (english) => assessReadingAnswer(q, english)) ?? heardLetter(q.answerSpec, trimmed, found, verdict?.right);
   if (named) return named;
   if (found !== null) return verdict ? notAPhrase(q.answerSpec, { kind: 'verdict', verdict }) : { kind: 'none' };
   if (q.answerSpec?.kind === 'english-fill') {
     const wrong = extractWrongFillCandidate(q.answerSpec, trimmed);
-    if (wrong?.uncertain) return notAPhrase(q.answerSpec, uncertainFill(q.answerSpec.pattern, wrong.candidate));
+    if (wrong?.uncertain) return notAPhrase(q.answerSpec, uncertainFill(q.answerSpec, wrong.candidate));
   }
   return { kind: 'none' };
 };

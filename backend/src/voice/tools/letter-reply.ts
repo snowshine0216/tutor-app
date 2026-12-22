@@ -29,9 +29,8 @@ const named = (q: KeyedReading, text: string) => namedLetters(text, blankSize(q.
 // Letters that could be her new answer: enough for the blank, and no word among them that fits the printed pattern.
 const fresh = (q: KeyedReading, text: string) => {
   const found = named(q, text);
-  const pattern = q.answerSpec?.kind === 'english-fill' ? q.answerSpec.pattern : undefined;
   const enough = found && found.letter.length >= Math.min(2, blankSize(q.answerSpec));
-  return enough && !fittingWord(found.words, pattern) ? found : undefined;
+  return enough && !fittingWord(found.words, q.answerSpec) ? found : undefined;
 };
 
 const newLetter = (found: { letter: string; plain: boolean }): LetterReply =>

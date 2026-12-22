@@ -136,3 +136,21 @@ it.each(['No, B.', 'No b', '不，B', '不是，B'])('F03 route: %s refuses the 
     expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
   } finally { await s.close(); }
 });
+
+it.each(['好的，it\'s you。', '我说 it\'s you。', '没错，it\'s you。', '妈妈说 the letter you。'])(
+  'F03 route: the mixed reply %s asks about U and yes writes no attempt', async (heard) => {
+    const s = await setup();
+    try {
+      expect(await s.say(heard)).toBe('Do you mean the letter "U"?');
+      expect(await s.say('yes')).toContain('Great job, "u" is right!');
+      expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+    } finally { await s.close(); }
+  });
+
+it.each(['我说 a U。', '我说 it\'s soup。'])('F03 route: the mixed reply %s is right and writes no attempt', async (heard) => {
+  const s = await setup();
+  try {
+    expect(await s.say(heard)).toContain('Great job');
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+  } finally { await s.close(); }
+});

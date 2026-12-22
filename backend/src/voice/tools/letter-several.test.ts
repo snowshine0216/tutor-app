@@ -12,7 +12,9 @@ const lesson: KeyedLesson = { id: 'several', ...parseLesson(JSON.stringify({ sub
   blank('Write the missing letters. h _ _ s e', 'ou', ['house']),
   blank('Write the missing letter. _ i g', 'p'),
   blank('Write the missing letter. _ e a', 't', ['tea']),
+  blank('Write the missing letter. _e', 'b', ['be']),
   { kind: 'fill', sentence: 'How are ____?', answer: 'you', options: [], meaning: '问好', prompt: '怎么填？' },
+  blank('Write the missing letter. s o _ p', 'u', ['soup']),
 ] })) };
 
 const session = (n: number, heard?: string) => {
@@ -122,7 +124,7 @@ it.each(['be', 'Be.'])('F03 %s names the letter B', (heard) => {
 });
 
 it('F03 L3: the parent sentence "How are ____?" never turns you into a letter', () => {
-  const s = session(7);
+  const s = session(8);
   expect(s.say('you')).toBe('continue'); // no printed key can be checked, so nothing is asked or stored
   expect(s.saved).toEqual([]);
 });
@@ -141,3 +143,43 @@ it.each([[5, 'bee', 'no'], [5, 'bee', '不是'], [6, 'sea', 'no'], [1, 'bee bee'
     s.say('yes');
     expect(s.saved).toEqual([]);
   });
+
+it.each(['the P P', 'a p p', 'The P, P', 'a P P'])('F03 the article: %s is P P, on the first turn and on an open question', (reply) => {
+  const first = session(1);
+  first.say(reply);
+  expect(first.saved).toEqual([['pp', true]]);
+  const open = session(1, 'bee bee');
+  open.say(reply);
+  open.say('yes');
+  expect(open.saved).toEqual([['pp', true]]);
+});
+
+it.each([['the B B', 'B, B'], ['a a', 'A, A'], ['the a a', 'A, A']])('F03 the article: %s asks about %s', (reply, letters) => {
+  expect(session(1).say(reply)).toBe(ask(letters));
+});
+
+it('F03 gap length: "bee" does not fill "_ e", so it is asked about as the letter B', () => {
+  const s = session(7);
+  expect(s.say('bee')).toBe('Do you mean the letter "B"?');
+  s.say('yes');
+  expect(s.saved).toEqual([['b', true]]);
+});
+
+it.each([[1, '好的，it\'s you。', 'U'], [1, '我说 it\'s you。', 'U'], [1, '没错，it\'s you。', 'U'], [1, '妈妈说 the letter you。', 'U']] as const)(
+  'F03 mixed: question %i, %s asks about the letter U', (_n, heard, letter) => {
+    const s = session(9);
+    expect(s.say(heard)).toBe(`Do you mean the letter "${letter}"?`);
+    expect(s.saved).toEqual([]);
+  });
+
+it('F03 mixed: "我说 a U。" is the right letter with an article, never "aU"', () => {
+  const s = session(9);
+  s.say('我说 a U。');
+  expect(s.saved).toEqual([['u', true]]);
+});
+
+it('F03 mixed: "我说 it\'s O U。" on two blanks is right', () => {
+  const s = session(4);
+  s.say('我说 it\'s O U。');
+  expect(s.saved).toEqual([['ou', true]]);
+});

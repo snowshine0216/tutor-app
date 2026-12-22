@@ -6,7 +6,7 @@ import { readingKit } from './reading';
 // F03 root cause: over one- and several-letter blanks, spoken and through check_answer, no mistake appears
 // that she did not make. [pattern, key, word, the wrong letters]
 const BLANKS = [['s o _ p', 'u', 'soup', 'a'], ['_ i g', 'p', 'pig', 'b'], ['_ e a', 't', 'tea', 'c'],
-  ['a _ _ l e', 'pp', 'apple', 'bb'], ['b _ _ k', 'oo', 'book', 'ee'], ['bu__er', 'tt', 'butter', 'pp'], ['h _ _ s e', 'ou', 'house', 'ai']] as const;
+  ['_e', 'b', 'be', 'a'], ['a _ _ l e', 'pp', 'apple', 'bb'], ['b _ _ k', 'oo', 'book', 'ee'], ['bu__er', 'tt', 'butter', 'pp'], ['h _ _ s e', 'ou', 'house', 'ai']] as const;
 const NAMES: Record<string, string> = { a: 'a', b: 'bee', c: 'sea', e: 'e', i: 'eye', o: 'oh', p: 'pea', t: 'tea', u: 'you' };
 const PREFIXES = ['', 'it is ', 'um, ', 'I mean ', 'yes, ', 'no, ', 'No ', '不，', '不是，'];
 
@@ -15,7 +15,7 @@ const lesson: KeyedLesson = { id: 'invariants', ...parseLesson(JSON.stringify({ 
 
 const forms = (letters: string) => [[...letters].join(' '), [...letters].map((l) => NAMES[l]).join(' '), NAMES[letters[0]!]!];
 
-type Case = { n: number; opener: string; reply: string; said: string[]; refused?: string; tool: boolean };
+type Case = { n: number; opener: string; reply: string; said: readonly string[]; refused?: string; tool: boolean };
 
 const caseOf = (n: number, key: string, wrong: string, [opener, text, letters, prefix, tool]: readonly [string, string, string, string, boolean]): Case => {
   const before = opener === forms(key)[1] ? key : opener ? wrong : '';
@@ -39,8 +39,9 @@ const run = async ({ n, opener, reply, tool }: Case) => {
   const before = wrong.length; // an opener graded on its own is not the reply's doing
   if (tool) await kit.run([{ callId: reply, name: 'check_answer', args: { n, answer: reply } }]);
   else say(reply);
+  const atOnce = wrong.slice(before);
   say('yes');
-  return { wrong, later: wrong.slice(before) };
+  return { wrong, atOnce, later: wrong.slice(before) };
 };
 
 // She said the letters when they are what she named, one of them repeated or not; a name that fits the
@@ -62,4 +63,47 @@ it('F03 invariants: no false mistake over one- and several-letter blanks', async
   expect(show(results.filter(({ c, later }) => later.length && accepted(c)))).toEqual([]);
   expect(show(results.filter(({ c, wrong }) => wrong.some((answer) => !saidThose(answer, c))))).toEqual([]);
   expect(show(results.filter(({ c, later }) => c.refused && later.includes(c.refused)))).toEqual([]);
+});
+
+// A mixed Chinese/English reply: the Chinese is never part of her answer. [English part, the letters it names]
+const CORES = [['you', 'u'], ["it's you", 'u'], ['the letter you', 'u'], ['a U', 'u'], ["it's O U", 'ou'], ['O U', 'ou'], ['a', 'a'], ['u', 'u'],
+  ['bee', 'b'], ['P P', 'pp'], ['the P P', 'pp'], ['pea pea', 'pp'], ['it is a a', 'aa'], ['good', ''], ['it is good', ''], ['soup', ''], ['apple', '']] as const;
+const ZH_BEFORE = ['好的，', '我说 ', '没错，', '妈妈说 ', '老师，', '我们老师讲过是', '刚才那个', '哈哈 ', '这道题我会，', '应该填', '我觉得是', '答案是', '嗯，'];
+const ZH_AFTER = ['', '。', ' 吧', '呀', ' 对吧？', ' 就这个', ' 我写好了', ' 不对', ' 吗', ' 老师你看'];
+type Mixed = { core: string; letters: string; reply: string };
+
+const mixedReplies = (): Mixed[] => {
+  const zh = [...ZH_BEFORE.map((before) => [before, ''] as const), ...ZH_AFTER.map((after) => ['', after] as const),
+    ['我说 ', ' 呀'] as const, ['妈妈，', ' 对不对'] as const];
+  const all = CORES.flatMap(([core, letters]) => zh.map(([before, after]) => ({ core, letters, reply: `${before}${core}${after}` })));
+  return all.filter(({ reply }) => /\p{Script=Han}/u.test(reply));
+};
+
+const mixedCase = (i: number, opener: string, tool: boolean, row: Mixed) => {
+  const [, key, , wrong] = BLANKS[i]!;
+  // Where two letters are missing, the "a" of "a U" is one of them.
+  const letters = row.core === 'a U' && key.length > 1 ? 'au' : row.letters;
+  return { ...row, n: i + 1, opener, said: [opener ? wrong : '', letters], tool };
+};
+
+const mixedCases = () => {
+  const replies = mixedReplies();
+  const asked = BLANKS.flatMap(([, , , wrong], i) => ['', forms(wrong)[1]!].map((opener) => [i, opener] as const));
+  const channels = asked.flatMap(([i, opener]) => [false, true].map((tool) => [i, opener, tool] as const));
+  return channels.flatMap(([i, opener, tool]) => replies.map((row) => mixedCase(i, opener, tool, row)));
+};
+
+it('F03 invariants: the Chinese in a mixed reply is never graded as her answer', async () => {
+  const results = await Promise.all(mixedCases().map(async (c) => ({ c, ...await run(c) })));
+  const show = (rows: typeof results) => rows.map(({ c, wrong }) =>
+    `${c.n}|${c.opener}|${c.reply}|${c.tool ? 'tool' : 'spoken'} -> ${wrong.join()}`).slice(0, 15);
+  expect(show(results.filter(({ c, wrong }) => wrong.some((answer) => !saidThose(answer.toLowerCase(), c))))).toEqual([]);
+  // At once, only as many letters as the blank takes, and only letters she named.
+  const stray = (c: Case, answer: string) => answer.length !== BLANKS[c.n - 1]![1].length || !saidThose(answer.toLowerCase(), c);
+  expect(show(results.filter(({ c, atOnce }) => atOnce.some((answer) => stray(c, answer))))).toEqual([]);
+  const accepted = (n: number, text: string) => {
+    const a = assessReadingAnswer(lesson.questions[n - 1]!, text);
+    return a.kind === 'verdict' && a.verdict.right;
+  };
+  expect(show(results.filter(({ c, later }) => later.length && accepted(c.n, c.core)))).toEqual([]);
 });
