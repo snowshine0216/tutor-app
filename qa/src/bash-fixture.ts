@@ -3,11 +3,10 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { onTestFinished } from 'vitest';
+import { afterAll, expect, onTestFinished } from 'vitest';
 
-export const checkout = () => {
+const build = () => {
   const base = realpathSync.native(mkdtempSync(join(tmpdir(), 'bash-')));
-  onTestFinished(() => rmSync(base, { recursive: true, force: true }));
   const root = join(base, 'co');
   const own = join(base, 'own');
   for (const dir of ['.git', 'backend/data', 'backend/src', 'qa/x', 'dist', 'node_modules'])
@@ -15,6 +14,34 @@ export const checkout = () => {
   mkdirSync(join(own, 'backend'), { recursive: true });
   symlinkSync('backend', join(root, 'alias'));
   return { base, root, own };
+};
+const remove = ({ base }: { base: string }) => rmSync(base, { recursive: true, force: true });
+
+export const checkout = () => {
+  const tree = build();
+  onTestFinished(() => remove(tree));
+  return tree;
+};
+
+const filled = () => {
+  const tree = build();
+  for (let i = 0; i < 4096; i++) mkdirSync(join(tree.root, `many/d${i}`), { recursive: true });
+  return tree;
+};
+/** One checkout with 4096 folders in many/ for a whole test file: built at first use, removed after the last test. */
+export const crowdedCheckout = () => {
+  let tree: ReturnType<typeof build> | undefined;
+  afterAll(() => { if (tree) remove(tree); });
+  return () => (tree ??= filled());
+};
+
+// The PreToolUse hook is cut off after 15 s, so a decision must come well before. Not judged in a Stryker worker: the
+// refusal is counted in units and holds at any speed, instrumented code is several times slower, and the normal test
+// step still enforces the bound.
+const QUICK = 10_000;
+export const expectQuick = (from: number, label: string) => {
+  if (process.env.STRYKER_MUTATOR_WORKER !== undefined) return;
+  expect.soft(performance.now() - from, `${label}: milliseconds`).toBeLessThan(QUICK);
 };
 
 // For folders inside a checkout() tree only: the live folder is never named or touched.

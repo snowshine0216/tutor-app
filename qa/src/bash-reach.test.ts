@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkout, giveData, linkDataAway } from './bash-fixture';
+import { checkout, crowdedCheckout, expectQuick, giveData, linkDataAway } from './bash-fixture';
 import { classifyCommand } from './commands';
 
 const denies = (cwd: string, ...cmds: string[]) => {
@@ -68,14 +68,14 @@ describe('T109 G2: what a target really holds', () => {
 });
 
 describe('T109 G2: the guard answers before the hook gives up', () => {
-  // The PreToolUse hook is cut off after 15 s, and a hook that is cut off does not block the command.
+  // A hook that is cut off does not block the command.
+  const crowded = crowdedCheckout();
   it('4096 matches in a checkout that holds data', { meta: { guards: ['R232.3'] }, timeout: 60_000 }, () => {
-    const { root } = checkout();
-    for (let i = 0; i < 4096; i++) mkdirSync(join(root, `many/d${i}`), { recursive: true });
+    const { root } = crowded();
     for (const [cmd, decision] of [['rm -rf many/*', 'allow'], ['rm -rf many/* backend', 'deny']]) {
       const from = performance.now();
       expect.soft(classifyCommand(cmd, root).decision, cmd).toBe(decision);
-      expect.soft(performance.now() - from, `${cmd}: milliseconds`).toBeLessThan(10_000);
+      expectQuick(from, cmd!);
     }
   });
 
@@ -84,12 +84,11 @@ describe('T109 G2: the guard answers before the hook gives up', () => {
   const nest = (root: string, inner: string, levels: number): string =>
     (levels ? `echo $(${sixteen(root)}${nest(root, inner, levels - 1)})` : inner);
   it('sixteen folders do not multiply the work', { timeout: 120_000 }, () => {
-    const { root } = checkout();
-    for (let i = 0; i < 4096; i++) mkdirSync(join(root, `many/d${i}`), { recursive: true });
+    const { root } = crowded();
     for (const [name, cmd] of [['nested', `${sixteen(root)}${nest(root, 'rm -rf x', 3)}`], ['one glob', `${sixteen(root)}rm -rf${` ${root}/many/*`.repeat(8)}`]]) {
       const from = performance.now();
       expect.soft(classifyCommand(cmd, root).decision, name).toBe('allow');
-      expect.soft(performance.now() - from, `${name}: milliseconds`).toBeLessThan(10_000);
+      expectQuick(from, name!);
     }
     denies(root, `${sixteen(root)}${nest(root, `rm -rf ${root}/backend/data`, 3)}`);
   });

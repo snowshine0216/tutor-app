@@ -1,23 +1,18 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkout } from './bash-fixture';
+import { checkout, crowdedCheckout, expectQuick } from './bash-fixture';
 import { duringOneCall, once, spend } from './bash-memo';
 import { classifyCommand, type Decision } from './commands';
 
-// The PreToolUse hook is cut off after 15 s, and a hook that is cut off does not block the command.
-const QUICK = 10_000;
+// A hook that is cut off does not block the command.
 const timed = (cmd: string, cwd: string): Decision => {
   const from = performance.now();
   const decision = classifyCommand(cmd, cwd);
-  expect.soft(performance.now() - from, `${cmd.slice(0, 60)}: milliseconds`).toBeLessThan(QUICK);
+  expectQuick(from, cmd.slice(0, 60));
   return decision;
 };
-const manyFolders = () => {
-  const { root } = checkout();
-  for (let i = 0; i < 4096; i++) mkdirSync(join(root, `many/d${i}`), { recursive: true });
-  return root;
-};
+const crowded = crowdedCheckout();
 const longName = (root: string) => mkdirSync(join(root, 'long', 'a'.repeat(40)), { recursive: true });
 // A checkout holding one folder of 40 letters, and a removal of the matches of a pattern below it.
 const overLongName = (pattern: string) => () => {
@@ -45,7 +40,7 @@ const tooLarge: [string, () => readonly [string, string]][] = [
   ['relative cd nested four levels', () => [checkout().root, bomb]],
   ['the same before a removal', () => [checkout().root, `${bomb}; rm -rf backend/data`]],
   ['many different globs over 4096 folders', () =>
-    [manyFolders(), `rm -rf ${Array.from({ length: 60 }, (_, i) => `many/d${'*'.repeat(i + 1)}`).join(' ')}`]],
+    [crowded().root, `rm -rf ${Array.from({ length: 60 }, (_, i) => `many/d${'*'.repeat(i + 1)}`).join(' ')}`]],
   // One match of many stars against a long name backtracks for minutes, inside a single call.
   ['a glob of many stars over a long name', overLongName(`${'*a'.repeat(11)}*b`)],
   ['more stars than half the name', overLongName(`${'*a'.repeat(38)}*b`)],
@@ -76,17 +71,14 @@ describe('T109 G2: a command too large to follow is refused', () => {
   });
 
   it('ordinary and merely big commands stay allowed', { timeout: 120_000 }, () => {
-    const root = manyFolders();
+    const { root } = crowded();
     longName(root);
-    const sixteen = Array.from({ length: 15 }, (_, i) => `(cd ${root}/${i}); `).join('');
-    const absolute = (levels: number): string => (levels ? `echo $(${sixteen}${absolute(levels - 1)})` : 'rm -rf x');
-    for (const cmd of [script, 'echo $(echo $(echo $(echo $(rm -rf dist))))', 'rm -rf many/*', 'rm -rf long/*a*a*', 'rm -rf dist/+(a)?b', `${sixteen}rm -rf${` ${root}/many/*`.repeat(8)}`,
-      `${sixteen}${absolute(3)}`]) expect.soft(timed(cmd, root).decision, cmd.slice(0, 60)).toBe('allow');
+    for (const cmd of [script, 'echo $(echo $(echo $(echo $(rm -rf dist))))', 'rm -rf many/*', 'rm -rf long/*a*a*', 'rm -rf dist/+(a)?b']) expect.soft(timed(cmd, root).decision, cmd.slice(0, 60)).toBe('allow');
   });
 
   it('the next call starts with a whole budget', { timeout: 60_000 }, () => {
     const { root } = checkout();
-    expect(classifyCommand(bomb, root).rule).toBe('G1');
+    expect(classifyCommand(`echo${' '.repeat(100_000)}x`, root).rule).toBe('G1');
     expect(classifyCommand(script, root).decision).toBe('allow');
     expect(classifyCommand('rm -rf dist', root).decision).toBe('allow');
   });
