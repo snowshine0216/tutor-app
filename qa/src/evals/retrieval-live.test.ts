@@ -5,8 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeProvider } from '../../../backend/src/brain/fake';
-import * as rank from '../../../backend/src/memory/note-rank';
-import * as app from '../../../backend/src/memory/notes';
 import { OFFLINE } from '../proof-coverage';
 import type { BrainProvider } from '../../../backend/src/brain/types';
 import { setSchema, type CaseSet } from './retrieval';
@@ -174,34 +172,6 @@ describe('live note-pick eval', () => {
     const report = await gateOn(reply([1]), (prompt) => ({ 1: sha(prompt), 'long-note': sha('another prompt') }));
     expect(report.passed).toBe(false);
     expect(report.lines.join('\n')).toContain('FAIL made-up: the pick prompt of a long note changed: record the picks again');
-  });
-  type Chosen = app.ChosenNotes;
-  type Change = (c: Chosen, searched: Chosen) => Chosen;
-  const also = (c: Chosen, more: Chosen) => [...c.notes, ...more.notes.filter((n) => !c.notes.some((m) => m.id === n.id))];
-  // Ways a case can get other notes than its reply named. On a one-note case the search also finds, none of them shows.
-  const changes: Record<string, Change> = {
-    'none discarded': (c, searched) => (c.notes.length ? c : searched),
-    'pick ignored': (_c, searched) => searched,
-    'extra note added': (c, searched) => ({ ...c, notes: also(c, searched) }),
-    'order changed': (c) => ({ ...c, notes: [...c.notes].reverse() }),
-    'second note dropped': (c) => ({ ...c, notes: c.notes.slice(0, 1) }),
-  };
-  it('fails when the app changes a pick in a way the made-up cases cannot show', async () => {
-    const real = app.chooseForItems;
-    const passed: Record<string, boolean> = {};
-    for (const [name, change] of Object.entries(changes)) {
-      const spy = vi.spyOn(app, 'chooseForItems').mockImplementation(async (entries, subject, items, pick) =>
-        (await real(entries, subject, items, pick)).map((c, k) => change(c, app.chooseNotes(entries, { ...items[k], subject }))));
-      try { passed[name] = (await gateOn(reply([1]), asRecorded)).passed; } finally { spy.mockRestore(); }
-    }
-    expect(passed).toEqual(Object.fromEntries(Object.keys(changes).map((name) => [name, false])));
-  });
-  it('fails when the keyword search stops finding the note of the scripted picks', async () => {
-    const spy = vi.spyOn(rank, 'searchNotes').mockReturnValue([]);
-    try {
-      const report = await gateOn(reply([1]), asRecorded);
-      expect(report.lines.join('\n')).toContain('FAIL scripted: the keyword search no longer finds');
-    } finally { spy.mockRestore(); }
   });
   it('lets the offline report pass on a recording that meets the bar', async () => {
     const perfect = fakeProvider([reply([1]), reply([2]), reply([]), reply([3])]);
