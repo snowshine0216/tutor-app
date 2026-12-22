@@ -71,7 +71,7 @@ export type GradeResult = FeatureResponse & { rightOptions?: string[]; notes?: s
 export const gradePhoto = (b: { image: string; mime: string; subject: Subject }) => post<GradeResult>('/api/grade', b);
 export const regradeItems = (b: { worksheetId: string; items: Array<{ i: number; n: number; part?: string; question: string; answer: string; correct_answer?: string; accepted_answers?: string[]; options?: string[] }> }) =>
   post<{ items: Array<{ i?: number; n: number; is_correct: boolean; correct_answer: string; error_type: string }> }>('/api/regrade', b);
-export const explainItems = (b: { worksheetId: string; subject: GradeResult['subject']; items: Array<{ question: string; student: string; correct: string; part?: string; skill?: string }> }) =>
+export const explainItems = (b: { worksheetId: string; subject: GradeResult['subject']; items: Array<{ question: string; student: string; correct: string; part?: string; skill?: string; options?: string[] }> }) =>
   post<{ items: import('./check/view').Explanation[] }>('/api/explain', b);
 
 export type PracticeSet = { setId: string; subject: SheetSubject; skill: string; items: import('@tutor/shared').PracticeItem[]; tip?: import('@tutor/shared').Tip | null; intro?: Array<{ title: string; body: string }>; model: string };

@@ -477,5 +477,7 @@
   {"id":"R235","ref":"test: backend/src/routes/note-routes.test.ts :: maps each note to its own item","names":["maps each note to its own item and sends the whole note, not the skill in the item list"]},
   {"id":"R235","ref":"test: backend/src/routes/note-routes.test.ts :: puts no notes in the prompt of an unrelated question","names":["puts no notes in the prompt of an unrelated question"]},
   {"id":"R235","ref":"test: qa/src/evals/retrieval.test.ts :: passes on a good made-up set","names":["retrieval report passes on a good made-up set and says skipped when the private file is absent"]},
-  {"id":"R236","ref":"test: backend/src/routes/pick-routes.test.ts :: a word problem sharing no words with its method note","names":["a word problem sharing no words with its method note gets the note the model picked"]}
+  {"id":"R236","ref":"test: backend/src/routes/pick-routes.test.ts :: a word problem sharing no words with its method note","names":["a word problem sharing no words with its method note gets the note the model picked"]},
+  {"id":"R237","ref":"test: backend/src/routes/pick-choices.test.ts :: shows the picker the printed choices","names":["shows the picker the printed choices of an a/an question"]},
+  {"id":"R237","ref":"test: web/src/check/explain-input.test.ts :: sends her printed choices","names":["sends her printed choices when the question has them, so the right note is chosen (F08)"]}
 ]

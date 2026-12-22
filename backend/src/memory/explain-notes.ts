@@ -6,7 +6,7 @@ import { listKnowledge } from './knowledge';
 import { explainContext } from './note-prompt';
 import { chooseForItems } from './notes';
 
-type Item = { question: string; skill?: string; knowledgeId?: number };
+type Item = { question: string; options?: readonly string[]; skill?: string; knowledgeId?: number };
 
 export const explainNotes = async (db: Db, subject: Subject, items: readonly Item[], pick: Picker) =>
   explainContext(await chooseForItems(listKnowledge(db), subject, items, pick));

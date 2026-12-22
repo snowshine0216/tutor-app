@@ -17,6 +17,18 @@ export const chooseNotes = (entries: readonly Entry[], { subject, knowledgeId, .
   return { via: notes.length ? 'search' : 'none', notes };
 };
 
+const EDGE = '[\\p{Script=Latin}\\p{N}]';
+// Between two printed choices there is only punctuation, "or" or a choice letter ("A." "B)").
+const BETWEEN = '(?:[^\\p{L}\\p{N}]|or\\b|还是|[A-H][.)、])+';
+const literal = (s: string) => s.normalize('NFKC').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const lists = (question: string, options: readonly string[]) =>
+  new RegExp(`(?<!${EDGE})${options.map(literal).join(BETWEEN)}(?!${EDGE})`, 'iu').test(question.normalize('NFKC'));
+
+type Asked = Omit<NoteRequest, 'subject'> & { options?: readonly string[] };
+/** The question with its printed choices, added only when it does not already list them. */
+const withChoices = (subject: Subject, { question, options = [] }: Asked) =>
+  (options.length && !lists(question, options) ? screenQuestion(subject, { sentence: question, options }) : question);
+
 const picked = (own: readonly Entry[], ids: readonly number[]): ChosenNotes => {
   const notes = ids.flatMap((id) => own.filter((e) => e.id === id));
   return { via: notes.length ? 'pick' : 'none', notes };
@@ -24,14 +36,15 @@ const picked = (own: readonly Entry[], ids: readonly number[]): ChosenNotes => {
 
 /** The questions of one explain request: one pick call for all that have no saved link. */
 export const chooseForItems = async (
-  entries: readonly Entry[], subject: Subject, items: readonly Omit<NoteRequest, 'subject'>[], pick: Picker,
+  entries: readonly Entry[], subject: Subject, items: readonly Asked[], pick: Picker,
 ): Promise<ChosenNotes[]> => {
+  const shown = items.map((it) => ({ ...it, question: withChoices(subject, it) }));
   const own = entries.filter((e) => e.subject === subject);
   const open = items.flatMap((it, k) => (own.some((e) => e.id === it.knowledgeId) ? [] : [k]));
-  const asked = open.map((k) => ({ question: items[k].question, skill: items[k].skill }));
+  const asked = open.map((k) => ({ question: shown[k].question, skill: shown[k].skill }));
   const titles = own.map(({ id, topic }) => ({ id, title: topic }));
   const answers = own.length && open.length ? await pick(subject, titles, asked) : undefined;
-  return items.map((it, k) => {
+  return shown.map((it, k) => {
     const ids = answers?.[open.indexOf(k)];
     return ids ? picked(own, ids) : chooseNotes(entries, { ...it, subject });
   });

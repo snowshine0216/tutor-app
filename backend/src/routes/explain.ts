@@ -13,6 +13,7 @@ const body = z.object({
   items: z.array(z.object({
     question: z.string().max(600), student: z.string().max(200), correct: z.string().max(200), part: z.string().max(20).optional(),
     skill: z.string().transform((s) => s.slice(0, 200)).optional(), knowledgeId: z.number().int().positive().optional(),
+    options: z.array(z.string().transform((s) => s.slice(0, 200))).max(10).optional(),
   })).min(1).max(30),
 });
 
@@ -22,7 +23,8 @@ export const explainRoutes = (app: FastifyInstance, deps: ServerDeps) => {
       const b = body.parse(req.body);
       const d = brainDeps(deps, 'practice');
       const context = await explainNotes(deps.db, b.subject, b.items, notePicker(d, b.worksheetId));
-      return { items: await explainItems(d, { ...b, context }) };
+      const items = b.items.map(({ options: _o, ...it }) => it); // the choices only help choose the note (F08)
+      return { items: await explainItems(d, { ...b, items, context }) };
     } catch (e) { return unavailable(reply, e); }
   });
 };

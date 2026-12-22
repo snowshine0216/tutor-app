@@ -111,10 +111,10 @@ export const toExplain = (items: readonly GradedItem[], have: Explanations, pend
   });
 };
 
-export const explainInput = (it: GradedItem) =>
-  ({
+export const explainInput = (it: GradedItem) => ({
   question: it.question, student: it.student_answer, correct: it.correct_answer,
   ...(it.part ? { part: it.part } : {}), ...(it.skill ? { skill: it.skill } : {}), // the skill finds her notes (F08)
+  ...(it.options?.length ? { options: it.options } : {}), // her printed choices, to choose the note (F08)
 });
 
 export const withExplanations = (items: readonly GradedItem[], have: Explanations): GradedItem[] =>
