@@ -455,6 +455,22 @@ and the equivalent-path cases in `qa/src/guard.test.ts` and `qa/src/hooks/pretoo
 | `paths.ts:6` `isLink` catch block emptied | Equivalent: the empty block returns `undefined`, which is falsy exactly like `false`. |
 | `paths.ts:15` `parent === abs` forced `false` | Equivalent: `parent === abs` only at the filesystem root, which always exists, so the `realpath` in `real` succeeds before this line is reached. |
 
+## T107 review N8 · logical and physical guard paths under mutation
+
+`paths.ts` was rewritten (`inspectPath`: logical path, physical path, `unresolved`). Decision recorded: the guard classifies both and the most
+restrictive wins; for write tools a link chain it cannot fully resolve (over 16 hops, a loop, a non-ENOENT/ENOTDIR filesystem error, or a
+dangling link whose target is outside the repo root) is denied by the named rule G8 (fail safe). A dangling link whose lexical target is inside
+the repo and unprotected may proceed (creating a file through a link). `paths-links.test.ts` kills everything but the survivors below; after
+the added tests the `qa` run scored `paths.ts` **85.5 %** (up from 78.9 % with the first tests; the file grew from 20 to 52 lines).
+
+| Survivor | Reason |
+|---|---|
+| `paths.ts:18` `isLink` catch emptied, `:19` `target` catch emptied (no coverage) | Equivalent / unreachable: an emptied catch yields `undefined` (falsy), as `false` does for `isLink`; `readlink` failing on a path `lstat` just reported as a link needs a fault-injecting filesystem (node:fs ESM namespace functions cannot be spied). |
+| `:20` `?? ''` fallback replaced | Equivalent: an error without a `code` is in neither list, so any non-matching string behaves the same. |
+| `:24` `dangling: true` → `false` on an unreadable or over-long link | Equivalent: that branch already returns `unresolved: true`, so `dangling` is never consulted. |
+| `:29` `dangling: false` → `true` at the filesystem root | Equivalent: the root is reached only with `odd` set (already unresolved) or after a successful `realpath`, which returns before this line. |
+| `:45` `inside`: `some` → `every`, `rel === ''`, `rel === '..'` forced false, string literals | Equivalent: `inside` is asked only about the target of a link that dangles, so it never equals the root or its parent (both exist, so they could not dangle); `root` and its real path are the same except under a symlinked root, where both spellings are accepted. |
+
 ## T107 review #17 · C10 code limits under mutation
 
 `qa/src/checks/limits.ts` and `limits-measure.ts` are now in `qa/stryker.config.json`, killed by `limits.test.ts` (limit boundaries, baseline

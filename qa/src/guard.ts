@@ -1,6 +1,6 @@
 // Pure classifier for one-way doors (docs/SPEC-qa.md Rule 4). Used by the Claude PreToolUse hook and the git pre-commit hook.
 import { classifyCommand, type Decision } from './commands';
-import { canonicalPath } from './paths';
+import { inspectPath } from './paths';
 
 export { classifyCommand, type Decision, type Verdict } from './commands';
 
@@ -18,14 +18,22 @@ const escalate = (d: Decision, mode: string | undefined): Decision =>
     ? { ...d, decision: 'deny', reason: `${d.reason} This session cannot ask, so it is blocked: the parent runs it with ! in the prompt.` }
     : d;
 
-export const classifyToolUse = (u: ToolUse): Decision => {
+const G8_FILE: Decision = { decision: 'deny', rule: 'G8', reason: 'This path goes through a symlink chain that cannot be fully resolved (too many hops, a loop, or a link dangling outside the repo), so its real target is unknown. Write to a real file inside the repo.' };
+const ALLOW: Decision = { decision: 'allow' };
+const byPath = (p: string): Decision => (touchesData(p) ? G1_FILE : isEnvFile(p) ? G7_FILE : ALLOW);
+
+// T107 review #10, N8: the logical spelling and the physical target are both classified; the most restrictive wins, and a
+// link that cannot be resolved is denied (G8) because its target is unknown. Context delivery never runs before this.
+const classifyFile = (raw: string, base: string, root?: string): Decision => {
+  const t = inspectPath(raw, base, root);
+  return [byPath(t.logical), byPath(t.physical), t.unresolved ? G8_FILE : ALLOW].find((d) => d.decision !== 'allow') ?? ALLOW;
+};
+
+export const classifyToolUse = (u: ToolUse, root?: string): Decision => {
   if (u.tool_name === 'Bash') return escalate(classifyCommand(u.tool_input?.command ?? '', u.cwd), u.permission_mode);
-  if (!FILE_TOOLS.includes(u.tool_name ?? '')) return { decision: 'allow' };
-  // T107 review #10: classify the canonical target (`.`, `..`, `//`, symlinks resolved from the event cwd), never the raw string.
+  if (!FILE_TOOLS.includes(u.tool_name ?? '')) return ALLOW;
   const raw = u.tool_input?.file_path ?? u.tool_input?.notebook_path ?? '';
-  const path = raw ? canonicalPath(raw, u.cwd ?? process.cwd()) : '';
-  if (touchesData(path)) return G1_FILE;
-  return isEnvFile(path) ? G7_FILE : { decision: 'allow' };
+  return raw ? classifyFile(raw, u.cwd ?? root ?? process.cwd(), root) : ALLOW;
 };
 
 type Line = { path: string; text: string };

@@ -1,4 +1,4 @@
-// One PreToolUse invocation (docs/SPEC-qa.md Rule 4, T107 0b). The guard decides first, on canonical paths; the context
+// One PreToolUse invocation (docs/SPEC-qa.md Rule 4, T107 0b). The guard decides first, on the logical and the physical path (N8); the context
 // resolver is imported lazily and only for an allowed write, inside a fail-open boundary (T107 review #10, #14).
 import { fileURLToPath } from 'node:url';
 import { classifyToolUse, type ToolUse } from '../guard';
@@ -45,7 +45,7 @@ export const handleEvent = async (raw: string, env: Env, load: EdgeLoader = defa
   const parsed = JSON.parse(raw || '{}') as Event;
   const root = env.CLAUDE_PROJECT_DIR || REPO_ROOT;
   const use = canonicalUse(parsed, parsed.cwd || root);
-  const g = classifyToolUse(use);
+  const g = classifyToolUse({ ...parsed, cwd: parsed.cwd || root }, root);
   if (g.decision !== 'allow') return { stdout: out(g.decision, `[${g.rule}] ${g.reason}`), stderr: '' };
   if (env.TUTOR_CONTEXT_HOOK === 'off' || !WRITE_TOOLS.includes(use.tool_name ?? '')) return QUIET;
   return deliver(use, env, root, load);

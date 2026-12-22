@@ -17,6 +17,8 @@ acs:
       - "test: qa/src/context/delivery.test.ts :: CTX2 pre-write context delivery keeps the guard decision first: a protected .env write is the G7 denial, not a brief"
       - "test: qa/src/context/delivery.test.ts :: CTX2 pre-write context delivery TUTOR_CONTEXT_HOOK=off allows with no brief (negative control), guard still runs"
       - "test: qa/src/context/delivery.test.ts :: CTX2 pre-write context delivery real entry point: the sh hook prints the brief for a synthetic Edit event and the G7 denial for .env"
+      - "test: qa/src/paths-links.test.ts :: T107 review N8: the real hook with a mocked filesystem backend/data/x resolving to /mock/storage/x and .env resolving to /mock/secrets are still denied"
+      - "test: qa/src/paths-links.test.ts :: T107 review N8: the guard classifies the logical and the physical path, and denies a link it cannot resolve a 17-hop dangling chain ending at .env is denied by a named rule, not allowed"
       - "test: qa/src/context/load.test.ts :: CTX2 world loading is hermetic reads sources from a plain directory (no git repository, as in a Stryker sandbox) and skips copies and build output"
   - id: A1
     text: "In J11, tapping 下一题 and then 读题目和选项 starts listening exactly once on the new question when auto mode is on: idle, already live, tapped while the socket is connecting, and tapped after the automatic narration finished. Every mic track generation is retired before the new page playback, at most one is ever live, one socket is open at the end, and a spoken answer is acknowledged once for the new question. Tapping 学会了，看题目 and then Read during a live chat on the same question never reopens listening."
