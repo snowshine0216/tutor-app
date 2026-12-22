@@ -4,7 +4,13 @@ import type { Db } from '../store/db';
 import { listAttempts, localDay, saveAttempts, toAttempt, type Attempt } from './attempts';
 import { decideReadingAttempt, type ReadingDecision, type ReadingObservation } from './reading-decision';
 import { sameItem } from './question';
-import { latestStaged, linkAttempt, resolveBinding, type Resolved } from '../figures/store';
+import { latestStaged, linkAttempt, pruneFigures, removeFiles, resolveBinding, type Resolved } from '../figures/store';
+
+// Link the crop and drop the one it replaced, in the caller's transaction; the files to delete after COMMIT are returned.
+const replaceLink = (db: Db, attemptId: string, figure: Resolved, source?: string): string[] => {
+  const replaced = linkAttempt(db, attemptId, figure, source);
+  return replaced ? pruneFigures(db, [replaced]) : [];
+};
 
 export type ReadingMistakeEvent = {
   saved: true; status: 'help' | 'resolved' | 'review' | 'wrong'; updated: boolean; failCount: number; n: number; question: string;
@@ -30,11 +36,12 @@ const persistDecision = (db: Db, decision: Exclude<ReadingDecision, { kind: 'ign
 // Carry the checked verdict across the transport boundary without parsing it as another utterance.
 // figureRef: an explicit staged crop for this question (rejected before any write if it is foreign); without one, the
 // newest live crop staged for this lesson and question is used (voice answers carry no ref).
-export const recordTurn = (db: Db, page: Conversation, n: number, event: ReadingObservation, now = new Date(), figureRef?: FigureArg) => {
+export const recordTurn = (db: Db, page: Conversation, n: number, event: ReadingObservation, now = new Date(), figureRef?: FigureArg, dataDir?: string) => {
   const solved = page.solved?.get(n);
   if (event.kind === 'answer' && solved) return null;
   const observation = (event.kind === 'help' || event.kind === 'review') && solved ? { ...event, solved } : event;
-  const receipt = persistObservation(db, page.lesson, n, observation, now, page.recorded, figureRef);
+  const release = (files: readonly string[]) => { if (dataDir) removeFiles(dataDir, files); }; // after COMMIT only
+  const receipt = persistObservation(db, page.lesson, n, observation, now, release, page.recorded, figureRef);
   if (event.kind === 'answer' && event.right && !solved) page.solved?.set(n, event.answer);
   return receipt;
 };
@@ -51,8 +58,9 @@ const figureFor = (db: Db, q: KeyedQuestion, lessonId: string, now: Date, arg?: 
 const itemFigure = (r?: Resolved, source?: string) => (r ? { key: `${source ?? r.scope}|${r.occ}||${r.figure?.hash ?? ''}`, missing: !r.figure } : undefined);
 
 const persistObservation = (
-  db: Db, lesson: KeyedLesson, n: number, observation: ReadingObservation, now: Date, sessionSeen?: Map<number, string>, figureRef?: FigureArg,
-): ReadingMistakeEvent | null => {
+  db: Db, lesson: KeyedLesson, n: number, observation: ReadingObservation, now: Date, release: (files: readonly string[]) => void,
+  sessionSeen?: Map<number, string>, figureRef?: FigureArg,
+):ReadingMistakeEvent | null => {
   if (observation.kind === 'ignore') return null;
   const q = questionAt(lesson, n);
   const key = `reading-${lesson.id}-${q.n}`;
@@ -72,14 +80,16 @@ const persistObservation = (
       err: observation.kind === 'answer' ? 'wrong' : observation.kind === 'review' ? 'review' : 'blank',
     }, session, prior);
     if (decision.kind === 'ignore') {
-      if (figure && session && !session.deleted) linkAttempt(db, session.id, figure, lesson.source); // a crop that finished uploading after the first save
+      const files = figure && session && !session.deleted ? replaceLink(db, session.id, figure, lesson.source) : []; // a crop that finished uploading after the first save
       db.exec('COMMIT');
+      release(files);
       return null;
     }
     const saved = persistDecision(db, decision, now, key);
     db.prepare('INSERT OR IGNORE INTO reading_sessions (id, attempt_id) VALUES (?,?)').run(key, saved.id);
-    if (figure) linkAttempt(db, saved.id, figure, lesson.source); // a replaced crop is purged once its staging window passes
+    const files = figure ? replaceLink(db, saved.id, figure, lesson.source) : [];
     db.exec('COMMIT');
+    release(files);
     sessionSeen?.set(q.n, saved.id);
     if (decision.kind !== 'create' && !decision.notify) return null;
     const status = saved.right ? 'resolved' : observation.kind === 'review' || saved.err === 'review' ? 'review'

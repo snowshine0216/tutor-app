@@ -97,8 +97,8 @@ export const voiceRoutes = (app: FastifyInstance, deps: AppDeps, lookup: (id: st
       now: () => new Date(),
       tools: page ? undefined : voiceTools(deps, s, video),
       kit: page ? readingKit(page.lesson, {
-        onAnswer: (n, _answer, verdict) => notifyMistake(recordTurn(deps.db, page, n, { kind: 'answer', ...verdict })),
-        onHelp: n => notifyMistake(recordTurn(deps.db, page, n, { kind: 'help' })),
+        onAnswer: (n, _answer, verdict) => notifyMistake(recordTurn(deps.db, page, n, { kind: 'answer', ...verdict }, new Date(), undefined, deps.config.dataDir)),
+        onHelp: n => notifyMistake(recordTurn(deps.db, page, n, { kind: 'help' }, new Date(), undefined, deps.config.dataDir)),
         onAdvance: (n) => { current = n; },
         ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
         show: sendJson,

@@ -3,7 +3,7 @@
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type { Config } from '../config';
-import { buildServer } from '../server';
+import { buildServer, type ServerOptions } from '../server';
 import { openDb, type Db } from '../store/db';
 import { testConfig } from '../test-config';
 import { qkeyOf } from './occurrences';
@@ -11,9 +11,9 @@ import { b64 } from './test-images';
 
 export type World = { app: FastifyInstance; db: Db; config: Config; close: () => Promise<void> };
 
-export const openWorld = async (config: Config = testConfig({})): Promise<World> => {
+export const openWorld = async (config: Config = testConfig({}), opts: ServerOptions = {}): Promise<World> => {
   const db = openDb(join(config.dataDir, 'tutor.db'));
-  const app = await buildServer({ db, config, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) });
+  const app = await buildServer({ db, config, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) }, opts);
   return { app, db, config, close: async () => { await app.close(); db.close(); } };
 };
 

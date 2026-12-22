@@ -14,6 +14,7 @@ import { usageRoutes } from './routes/usage';
 import { practiceRoutes } from './routes/practice';
 import { memoryRoutes } from './routes/memory';
 import { figureRoutes } from './routes/figures';
+import { startSweeper, type SweepOptions } from './figures/sweep';
 import { traceRoutes } from './routes/trace';
 import { videoRoutes } from './routes/video';
 import { videoService } from './video/service';
@@ -24,7 +25,7 @@ import { voiceRoutes } from './routes/voice';
 
 const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
-export type ServerOptions = { serveWeb?: boolean; logger?: boolean };
+export type ServerOptions = { serveWeb?: boolean; logger?: boolean } & SweepOptions;
 
 const registerWeb = async (app: FastifyInstance) => {
   if (!existsSync(WEB_DIST)) return;
@@ -56,5 +57,7 @@ export const buildServer = async (deps: AppDeps, opts: ServerOptions = {}): Prom
   videoRoutes(app, deps, undefined, video);
   voiceRoutes(app, deps, readingRoutes(app, deps), video);
   if (opts.serveWeb) await registerWeb(app);
+  const stopSweeper = startSweeper(deps.db, deps.config.dataDir, opts); // expired figure staging is cleaned at start and on an interval
+  app.addHook('onClose', async () => stopSweeper());
   return app;
 };
