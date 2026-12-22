@@ -3,6 +3,7 @@
 import type { Entry, Subject } from '@tutor/shared';
 import type { Picker } from '../brain/pick';
 import { searchNotes, type NoteQuery } from './note-rank';
+import { listsChoices } from './printed-choices';
 
 type NoteRequest = NoteQuery & { subject: Subject; knowledgeId?: number };
 export type ChosenNotes = { via: 'link' | 'pick' | 'search' | 'none'; notes: Entry[] };
@@ -15,17 +16,10 @@ export const chooseNotes = (entries: readonly Entry[], { subject, knowledgeId, .
   return { via: notes.length ? 'search' : 'none', notes };
 };
 
-const EDGE = '[\\p{Script=Latin}\\p{N}]';
-// Between two printed choices there is only punctuation, "or" or a choice letter ("A." "B)").
-const BETWEEN = '(?:[^\\p{L}\\p{N}]|or\\b|还是|[A-H][.)、])+';
-const literal = (s: string) => s.normalize('NFKC').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const lists = (question: string, options: readonly string[]) =>
-  new RegExp(`(?<!${EDGE})${options.map(literal).join(BETWEEN)}(?!${EDGE})`, 'iu').test(question.normalize('NFKC'));
-
 type Asked = Omit<NoteRequest, 'subject'> & { options?: readonly string[] };
 /** The question with its printed choices, added only when it does not already list them. One-word options are choices. */
 const withChoices = ({ question, options = [] }: Asked) => {
-  if (!options.length || lists(question, options)) return question;
+  if (!options.length || listsChoices(question, options)) return question;
   const words = options.length > 1 && options.every((o) => /^[\p{L}'-]+$/u.test(o));
   const offered = words ? `(${options.join(' / ')})` : options.join(' ');
   return [question, offered].filter(Boolean).join(' ');
