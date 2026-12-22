@@ -61,3 +61,14 @@ export const talk = (r: Random): Talk => {
   const reply = pieces.map((t, i) => ({ ...t, loose: gaps[i] === ' ' }));
   return { blank, opener, reply, text, tool: r.next() < 0.35 };
 };
+
+// Sentences printed with I and a beside the blank: not letter blanks, so main's behaviour is what must hold.
+export const SENTENCES: ReadonlyArray<readonly [sentence: string, answer: string]> = [['I ____ a girl.', 'am'],
+  ['I ____ a chair.', 'have'], ['I ____ a train.', 'see'], ['Hi, Maria! I ____ a sailor.', 'am'], ['I____ a snail.', 'see'],
+  ['____ I a girl?', 'Am'], ['Am I a ____?', 'girl'], ['I ____ a.', 'am']];
+
+/** Any reply, or an ordinary sentence word, said to one of those sentences. */
+export const sentenceTalk = (r: Random) => {
+  const said = () => [r.pick(['', '', 'I see', 'you are', 'am', 'have']), talk(r).text].filter(Boolean).join(' ');
+  return { sentence: Math.floor(r.next() * SENTENCES.length), opener: r.next() < 0.5 ? said() : '', text: said(), tool: r.next() < 0.35 };
+};

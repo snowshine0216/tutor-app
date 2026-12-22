@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import { readAsMain } from '@tutor/shared';
+import { assessReadingAnswer, readAsMain } from '@tutor/shared';
 import { parseLesson, type KeyedLesson } from '../../brain/reading';
 import { readingKit } from './reading';
 import { askedAfter, violations } from './letter-oracle';
-import { BLANKS, random, talk, type Talk } from './letter-random';
+import { BLANKS, random, sentenceTalk, SENTENCES, talk, type Talk } from './letter-random';
 
 // F03 root cause: whatever she says around one- and several-letter blanks, spoken and through check_answer, no
 // mistake appears that she did not make. Replies are random but seeded, so a failure repeats.
@@ -68,4 +68,15 @@ it('F03 invariants: a right form among hesitations is graded right', () => {
   });
   const lost = cases.filter(({ n, text }) => { const s = session(n); s.say(text); return !s.saved.some(([, right]) => right); });
   expect(lost).toEqual([]);
+});
+
+const sentences = parseLesson(JSON.stringify({ subject: 'english', questions: SENTENCES.map(([sentence, answer]) =>
+  ({ kind: 'fill', sentence, answer, options: [], meaning: '补全单词', prompt: '缺哪个字母？' })) })).questions;
+
+it('F03 invariants: a sentence with I and a around its blank is read as main reads it', () => {
+  const r = random(11);
+  const talks = Array.from({ length: 3000 }, () => sentenceTalk(r));
+  const differ = talks.filter(({ sentence, text }) => JSON.stringify(assessReadingAnswer(sentences[sentence]!, text))
+    !== JSON.stringify(readAsMain(sentences[sentence]!, text)));
+  expect(differ.slice(0, 20)).toEqual([]);
 });

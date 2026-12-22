@@ -4,7 +4,7 @@ acs:
   - id: L1
     text: |-
       Words used below. "Letter blank" is rule 1. "Gate" is rule 9. "Framing" is the one shared list of words around an answer (it is, the answer is, is it, right, a letter, 我觉得 and the like).
-      1. A letter blank is a missing-letters blank of a word. A blank whose printed neighbours are only the stand-alone words I and a in a sentence is not one: it behaves as main does. It reads as a sentence when a word follows the blank (____ I a girl?, I ____ a 7-year-old girl.) or I and a stand on both sides of one long blank (I ____ a.). a _ t, I _ e, _a and a_ stay letter blanks (spaced _ a and a _ are already unresolved to the classifier, as on main).
+      1. A letter blank is a missing-letters blank of a word, and only what touches the blank decides. A mask that prints any letter besides I and a (c _ t, s o _ p, a _ t, I _ e) is one. Where it prints only I or a: a letter joined with no space to one or two underscores (a_ apple, I_ is a dog., _a) belongs to the word, so it is a letter blank; so is one with two printed letters touching the blank. Otherwise (I or a spaced from the blank, or joined to three or more underscores, I____ a girl.) it is a sentence when, before the next . ? ! : or ;, a word follows the blank, or I and a stand on both sides of it, or the blank has three or more underscores and a word anywhere beside it (Am I a ____?). A sentence behaves as main does, navigation included; everything else stays a letter blank (I _ a, a _ a). Spaced _ a and a _ are already unresolved to the classifier, as on main.
       2. An answer the key accepts always wins, over a refusal reading, an open question and a tool call alike, since it can only record a right answer. It is recognised first, also after a yes or a no, after the article the or a, before a trailing next or 下一题, and through check_answer. The key is also tried after hesitations, framing and tails are removed, before any article is. A whole word that is also a letter name (be) stays that word.
       3. Hesitations (um, uh, er, hmm, ah, huh, 呃) are removed from anywhere in a reply before it is read, unless the key accepts that word.
       4. An article comes off only when the one word after it could be her answer. An a with nothing after it, also after rule 3 (A um), or with a pause before another letter, is the letter A. Where several letters are missing, a a is two letters.
@@ -96,6 +96,8 @@ acs:
       - "test: backend/src/routes/letter-confirm.test.ts :: refuses the letter and writes no attempt"
       - "test: backend/src/voice/tools/letter-mixed.test.ts :: F03 open mixed"
       - "test: backend/src/voice/tools/letter-cleaning.test.ts :: F03 a hesitation never turns"
+      - "test: backend/src/voice/tools/letter-blank.test.ts :: F03"
+      - "test: backend/src/voice/tools/letter-invariants.test.ts :: F03 invariants: a sentence with I and a"
       - "test: backend/src/voice/tools/letter-cleaning.test.ts :: F03 a hesitation is never a yes"
       - "test: backend/src/voice/tools/letter-cleaning.test.ts :: F03 a wrong letter beside"
       - "test: backend/src/voice/tools/letter-cleaning.test.ts :: F03 a letter right after"

@@ -505,7 +505,8 @@ const isRight = (a: ReadingAnswerAssessment) => a.kind === 'verdict' && a.verdic
 /** The reading without any letter rule, which is main's. */
 export const readAsMain = (q: KeyedReading, said: string) => assessed(q, said, null);
 
-export const rightReading = (q: KeyedReading, said: string) => isRight(assessReadingAnswer(q, said));
+/** Whether a letter blank's whole reply is right; other blanks are read as main reads them. */
+export const rightReading = (q: KeyedReading, said: string) => Boolean(letterBlank(q)) && isRight(assessReadingAnswer(q, said));
 
 /** Unified assessment used across voice, text and mistake recording: confirms ambiguous/negated/uncertain answers before recording a miss.
  *  What is right without the letter rules always wins; anything wrong in a letter blank passes the last gate. */

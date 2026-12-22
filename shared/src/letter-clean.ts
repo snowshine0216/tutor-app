@@ -3,22 +3,25 @@ import type { KeyedReading, ReadingAnswerSpec } from './reading-check';
 
 export type MissingLetters = Extract<ReadingAnswerSpec, { kind: 'english-fill' }>;
 
-// "I ____ a girl" is printed with only the words I and a beside the blank: a sentence, not the letters of a word.
-// It reads as one when a word follows the blank ("____ I a girl?"), or I and a stand on both sides of one long blank.
-const ONLY_I_OR_A = /^_*[Ia](?:_*[Ia])?_*$/; // the pattern drops the sentence's spaces
-const GLUED = /[ia]{2}/i;
+// Only what touches the blank decides. A letter joined to one or two underscores ("a_", "I_") is part of the word;
+// a spaced I or a in a sentence, or one joined to three or more ("I____ a girl."), is a word of its own.
+const ONLY_I_OR_A = /^_*[ia](?:_*[ia])?_*$/i; // the mask prints nothing else; the pattern drops the sentence's spaces
+const TWO_TOUCH = /_[ia]{2}|[ia]{2}_/i;
+const JOINED = /(?<![a-z])[ia]_{1,2}(?!_)|(?<!_)_{1,2}[ia](?![a-z])/i;
 const BOTH_SIDES = /(?<![a-z])(?:i\s*_{2,}\s*a|a\s*_{2,}\s*i)(?![a-z])/i;
+// A word follows the blank, I and a stand on both sides of it, or a long blank has a word anywhere beside it.
 const inSentence = (sentence: string) => {
   const part = sentence.split(/[.?!:;。！？：；]/).find((s) => s.includes('_')) ?? '';
-  return /[a-z]{2,}/i.test(part.slice(part.indexOf('_'))) || BOTH_SIDES.test(part);
+  return /[a-z]{2,}/i.test(part.slice(part.indexOf('_'))) || BOTH_SIDES.test(part) || (/___/.test(part) && /[a-z]{2,}/i.test(part));
 };
 
 /** The spec of a blank that really misses letters of a word; every letter rule starts here. */
 export const letterBlank = (q: KeyedReading): MissingLetters | undefined => {
   const spec = q.answerSpec;
   if (spec?.kind !== 'english-fill' || spec.mode !== 'missing-letters') return undefined;
-  const beside = ONLY_I_OR_A.test(spec.pattern ?? '') && !GLUED.test(q.sentence ?? '');
-  return beside && inSentence(q.sentence ?? '') ? undefined : spec;
+  const sentence = q.sentence ?? '';
+  const beside = ONLY_I_OR_A.test(spec.pattern ?? '') && !TWO_TOUCH.test(sentence) && !JOINED.test(sentence);
+  return beside && inSentence(sentence) ? undefined : spec;
 };
 
 const LETTER_NAMES = new Map([
