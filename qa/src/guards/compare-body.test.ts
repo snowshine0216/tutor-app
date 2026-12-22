@@ -1,0 +1,33 @@
+// A weakening that keeps every assertion statement is still shown to the reviewer as `body changed`.
+import { describe, expect, it } from 'vitest';
+import { between } from './compare-fixture';
+import { FILE, meta } from './fixture';
+
+const note = { problems: [], notes: [`R1.1 (${FILE}): body changed`] };
+const clean = { problems: [], notes: [] };
+const inline = (body: string, head = '() =>') => `it('t', ${meta("'R1.1'")}, ${head} { ${body} });`;
+const BASE = 'const x = 1n; expect(f(x)).toBe(1);';
+const run = (was: string, now: string) => between({ text: was }, { text: now });
+
+describe('BASE: body changed', () => {
+  it.each([
+    ['an early return', inline(`return; ${BASE}`)],
+    ['swapped setup', inline('const x = 2n; expect(f(x)).toBe(1);')],
+    ['an added assertion', inline(`${BASE} expect(g()).toBe(2);`)],
+    ['a new parameter', inline(BASE, '(f) =>')],
+    ['a guard clause', inline(`if (off) return; ${BASE}`)],
+  ])('notes %s', (_name, now) => {
+    expect(run(inline(BASE), now)).toEqual(note);
+  });
+
+  it('formatting, comments, quotes and trailing commas do not count', () => {
+    const now = `it( 't' , ${meta("'R1.1'")} , ( ) => {\n // why\n  const x = 1n\n  /* and */ expect( f(x,) ).toBe(1)\n});`;
+    expect(run(inline(BASE), now)).toEqual(clean);
+  });
+
+  const byReference = (body: string) => `function check() { ${body} }\nit('t', ${meta("'R1.1'")}, check);`;
+  it('compares the body of a callback passed by reference', () => {
+    expect(run(byReference(BASE), byReference(`return; ${BASE}`))).toEqual(note);
+    expect(run(byReference(BASE), byReference(BASE))).toEqual(clean);
+  });
+});

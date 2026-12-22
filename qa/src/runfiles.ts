@@ -2,10 +2,14 @@
 import { relative } from 'node:path';
 import type { TestRow } from './evidence';
 
-type VitestJson = { testResults?: readonly { name: string; assertionResults?: readonly { fullName: string; status: string }[] }[] };
+type Assertion = { fullName: string; status: string; meta?: { guards?: unknown } };
+type VitestJson = { testResults?: readonly { name: string; assertionResults?: readonly Assertion[] }[] };
+
+const guardsOf = ({ meta }: Assertion) =>
+  Array.isArray(meta?.guards) && meta.guards.every((g) => typeof g === 'string') ? { guards: meta.guards as string[] } : {};
 
 export const testRows = (json: VitestJson, root: string): TestRow[] =>
-  (json.testResults ?? []).flatMap((f) => (f.assertionResults ?? []).map((a) => ({ file: relative(root, f.name), name: a.fullName, status: a.status })));
+  (json.testResults ?? []).flatMap((f) => (f.assertionResults ?? []).map((a) => ({ file: relative(root, f.name), name: a.fullName, status: a.status, ...guardsOf(a) })));
 
 export type LogInput = { sha: string; dirty: boolean; at: string; command: string; exit: number | null; output: string };
 

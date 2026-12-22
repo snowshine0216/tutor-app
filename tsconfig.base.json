@@ -1,4 +1,5 @@
 {
+  "files": ["./shared/src/vitest-meta.d.ts"],
   "compilerOptions": {
     "target": "ES2024",
     "module": "ESNext",

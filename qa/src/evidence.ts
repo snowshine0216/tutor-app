@@ -6,7 +6,7 @@ export type Kind = 'unit' | 'api' | 'ui' | 'eval' | 'review' | 'human';
 export type Ac = { id: string; text: string; kind: Kind; evidence: readonly string[] };
 export type EvidenceFile = { task: string; since?: string; acs: readonly Ac[] };
 export type RunReport = { sha: string; dirty: boolean; ok: boolean; journeys?: readonly Journey[] };
-export type TestRow = { file: string; name: string; status: string };
+export type TestRow = { file: string; name: string; status: string; guards?: readonly string[] };
 export type DiffLine = { path: string; text: string };
 export type JudgeInput = {
   accepted: readonly string[];
