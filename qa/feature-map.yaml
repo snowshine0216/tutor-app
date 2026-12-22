@@ -62,6 +62,7 @@ journeys:
         - 8 explanation-with-note
     acIds:
       - T103.T2
+      - T111.J1
       - T44.AC1
       - T44.AC2
       - T57.AC3
