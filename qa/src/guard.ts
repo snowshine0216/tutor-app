@@ -1,6 +1,9 @@
 // Pure classifier for one-way doors (docs/SPEC-qa.md Rule 4). Used by the Claude PreToolUse hook and the git pre-commit hook.
+import { parse } from '@babel/parser';
 import { classifyCommand, type Decision } from './commands';
-import { inspectPath } from './paths';
+import { resolveTarget, type CanonicalTarget } from './paths';
+import { touchesData, isEnvFile } from './path-rules';
+export { isEnvFile } from './path-rules';
 
 export { classifyCommand, type Decision, type Verdict } from './commands';
 
@@ -8,7 +11,6 @@ export { classifyCommand, type Decision, type Verdict } from './commands';
 export type ToolUse = { tool_name?: string; tool_input?: { command?: string; file_path?: string; notebook_path?: string }; permission_mode?: string; cwd?: string };
 const CANNOT_ASK = ['bypassPermissions', 'dontAsk', 'auto'];
 const FILE_TOOLS = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
-const touchesData = (p: string) => /backend\/data/i.test(p);
 const G1_FILE: Decision = { decision: 'deny', rule: 'G1', reason: "backend/data is the child's live history and photos. Agents never write there; the parent does data changes by hand." };
 const G7_FILE: Decision = { decision: 'deny', rule: 'G7', reason: '.env holds the keys, and ALLOW_SPEND must never be set there. Agents never edit it; the parent does.' };
 
@@ -24,8 +26,7 @@ const byPath = (p: string): Decision => (touchesData(p) ? G1_FILE : isEnvFile(p)
 
 // T107 review #10, N8: the logical spelling and the physical target are both classified; the most restrictive wins, and a
 // link that cannot be resolved is denied (G8) because its target is unknown. Context delivery never runs before this.
-const classifyFile = (raw: string, base: string, root?: string): Decision => {
-  const t = inspectPath(raw, base, root);
+const classifyFile = (t: CanonicalTarget): Decision => {
   return [byPath(t.logical), byPath(t.physical), t.unresolved ? G8_FILE : ALLOW].find((d) => d.decision !== 'allow') ?? ALLOW;
 };
 
@@ -33,7 +34,7 @@ export const classifyToolUse = (u: ToolUse, root?: string): Decision => {
   if (u.tool_name === 'Bash') return escalate(classifyCommand(u.tool_input?.command ?? '', u.cwd), u.permission_mode);
   if (!FILE_TOOLS.includes(u.tool_name ?? '')) return ALLOW;
   const raw = u.tool_input?.file_path ?? u.tool_input?.notebook_path ?? '';
-  return raw ? classifyFile(raw, u.cwd ?? root ?? process.cwd(), root) : ALLOW;
+  return raw ? classifyFile(resolveTarget(raw, u.cwd ?? root ?? process.cwd(), root)) : ALLOW;
 };
 
 type Line = { path: string; text: string };
@@ -66,7 +67,6 @@ export const manifestEntries = (m: unknown): Record<string, string> => {
   return Object.fromEntries([...(j.images ?? []), ...(j.files ?? [])].map((e) => [e.file, e.sha256]));
 };
 export const DATA_FILE = /\.(sqlite|db)(-wal|-shm|-journal)?$/i;
-export const isEnvFile = (p: string) => { const name = (p.split('/').pop() ?? '').toLowerCase(); return /^\.env(\..+)?$/.test(name) && name !== '.env.example'; };
 const GATE_FILE = (p: string) => p.startsWith('qa/evals/baselines/') || p === 'qa/src/evals/gates.ts';
 // T54 Codex review #4: project-format keys (sk-proj-…) and quoted JSON names ("X_API_KEY": "…") count too.
 export const KEY_VALUE = /\bsk-[A-Za-z0-9_-]{20,}|(API_KEY|TOKEN|SECRET)['"]?\s*[=:]\s*['"]?[A-Za-z0-9_-]{16,}/;
@@ -87,7 +87,17 @@ const deletedRows = (s: Staged) => {
 };
 // An exception marker (the form checks/index.ts honours) silences a check. The checks' own tests hold markers as fixtures.
 const ALLOW_MARKER = /qa-allow\(C\d+\):/;
-const addedExceptions = (s: Staged) => s.added.filter((l) => ALLOW_MARKER.test(l.text) && !/^qa\/src\/checks\/.*\.test\.ts$/.test(l.path));
+const addedExceptions = (s: Staged) => s.added.filter(({ path, text }) => {
+  if (!ALLOW_MARKER.test(text)) return false;
+  if (!/^qa\/src\/checks\/.*\.test\.ts$/.test(path)) return true;
+  try {
+    const ast = parse(text, { plugins: ['typescript'], sourceType: 'module' });
+    return ast.comments?.some(c => ALLOW_MARKER.test(c.value));
+  } catch {
+    // Incomplete diff fragments cannot prove that a marker is fixture data.
+    return true;
+  }
+});
 
 const S1 = 'Photos, audio and PDFs may show the child or her handwriting. Only synthetic files under qa/fixtures/ or qa/evals/grading/synthetic/ are committed.';
 const S1_MANIFEST = 'A media file in a synthetic folder must be listed, with its sha256, in that folder\'s MANIFEST.json, written by the generator (review #13). Run the generator again, or move a real photo out.';
@@ -109,7 +119,7 @@ const S4 = 'Changing a baseline, a gate, a check, a correction row, or adding a 
 
 const pathFinding = (p: string): StagedFinding | null => {
   if (MEDIA.test(p) && !isSyntheticPath(p)) return { rule: 'S1', path: p, reason: S1 };
-  if (p.startsWith('backend/data/') || DATA_FILE.test(p) || isEnvFile(p)) return { rule: 'S2', path: p, reason: S2 };
+  if (touchesData(p) || DATA_FILE.test(p) || isEnvFile(p)) return { rule: 'S2', path: p, reason: S2 };
   if (GATE_FILE(p)) return { rule: 'S4', path: p, reason: S4 };
   return null;
 };

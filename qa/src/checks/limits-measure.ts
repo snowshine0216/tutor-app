@@ -3,16 +3,14 @@
 // synchronous parser API (only an IPC client for its native server), so this uses @babel/parser, as C9 already does.
 //  - module-lines: source lines of the file (a trailing newline does not count).
 //  - function-lines: source lines from the first to the last line of a function's body (arrow expression bodies included).
-//    Only the callbacks of describe/suite containers in test files and journey specs are exempt: a describe body is a list of
-//    tests, and each it/test callback and hook inside it is a function measured against the hard limit like any other.
-//    A describe body still counts nesting (its own unit); it/test/hook callbacks each start a unit of their own.
+//    Containers may have up to 20 own lines after excluding nested test callbacks.
 //  - nesting: the deepest chain of if / for / while / do / switch / try statements and callbacks (a function expression or
 //    arrow passed as a call or JSX argument) inside one unit. An `else if` is not a new level. A unit is a function
 //    declaration, method, named arrow, exempt test callback or the module's top level; a named nested function is its own unit.
 import { parse } from '@babel/parser';
 
 export type Kind = 'module-lines' | 'function-lines' | 'nesting';
-export type Measure = { path: string; symbol: string; kind: Kind; value: number; line: number };
+export type Measure = { path: string; symbol: string; kind: Kind; value: number; line: number; ownLines?: true };
 export const LIMIT: Record<Kind, number> = { 'module-lines': 200, 'function-lines': 20, nesting: 4 };
 
 type N = { type: string; start: number; end: number; loc: { start: { line: number }; end: { line: number } }; [key: string]: any };
@@ -54,6 +52,32 @@ const chainNames = (e: N): string[] => {
 };
 const isContainer = (fn: N, parent: N | undefined) => isTestCallback(fn, parent) && chainNames((parent as N).callee).some((n) => n === 'describe' || n === 'suite');
 
+// Ignore the registration wrapper only where it shares a line with its callback.
+// An independent statement or expression beside the registration still belongs to the suite.
+const testRanges = (node: N, text: string, parent?: N): N[] => {
+  if (node.type === 'CallExpression' && isTestRoot(node.callee)) {
+    const names = chainNames(node.callee);
+    const test = ['it', 'test'].includes(names[0]) && !names.some(n => /^(before|after)(All|Each)$/.test(n));
+    const callback = node.arguments.find((a: N) => FUNCTIONS.has(a.type) && isTestCallback(a, node) && !isContainer(a, node));
+    if (test && callback) return [callbackRange(callback, text, parent)];
+  }
+  return childrenOf(node).flatMap(child => testRanges(child, text, node));
+};
+
+const callbackRange = (fn: N, text: string, statement?: N): N => {
+  if (statement?.type !== 'ExpressionStatement') return fn;
+  const start = Math.max(statement.start, text.lastIndexOf('\n', fn.start) + 1);
+  const end = statement.loc.end.line === fn.loc.end.line ? statement.end : fn.end;
+  return { ...fn, start, end };
+};
+
+const suiteSize = (fn: N, text: string) => {
+  const source = text.slice(fn.start, fn.end);
+  const masked = testRanges(fn.body, text).reverse().reduce((s, n) =>
+    s.slice(0, n.start - fn.start) + Array(spanLines(n)).fill('\0').join('\n') + s.slice(n.end - fn.start), source);
+  return masked.split('\n').filter(line => !line.includes('\0') || line.replaceAll('\0', '').trim()).length;
+};
+
 const keyName = (key: N, text: string): string => (key.type === 'Identifier' ? key.name : text.slice(key.start, key.end));
 
 const calleeLabel = (call: N, text: string) => {
@@ -74,7 +98,7 @@ const nameOf = (fn: N, parent: N | undefined, text: string): string => {
 const join = (scope: string, name: string) => clean(scope ? `${scope} > ${name}` : name);
 const merge = (walks: Walk[], depth: number): Walk => ({ measures: walks.flatMap((w) => w.measures), depth: Math.max(depth, ...walks.map((w) => w.depth)) });
 const measure = (env: Env, kind: Kind, symbol: string, value: number, line: number): Measure[] =>
-  value >= LIMIT[kind] ? [{ path: env.path, symbol, kind, value, line }] : [];
+  [{ path: env.path, symbol, kind, value, line }];
 
 const visitChildren = (node: N, env: Env, depth: number): Walk => merge(childrenOf(node).map((c) => visit(c, node, env, depth)), depth);
 
@@ -83,18 +107,24 @@ const visitFn = (fn: N, parent: N | undefined, env: Env, depth: number): Walk =>
   const testUnit = env.exemptable && isTestCallback(fn, parent);
   const container = env.exemptable && isContainer(fn, parent);
   const line = fn.loc.start.line;
-  const own = container ? [] : measure(env, 'function-lines', symbol, spanLines(fn.body), line);
+  const size = container ? suiteSize(fn, env.text) : spanLines(fn.body);
+  const lines = measure(env, 'function-lines', symbol, size, line);
+  const own = container ? lines.map(m => ({ ...m, ownLines: true as const })) : lines;
   const inner = { ...env, scope: symbol };
   if (isCallback(fn, parent) && !testUnit) {
-    const body = visitChildren(fn.body, inner, depth + 1);
+    const body = visitChildren(fn, inner, depth + 1);
     return { measures: [...own, ...body.measures], depth: body.depth };
   }
-  const unit = visitChildren(fn.body, inner, 0);
+  const unit = visitChildren(fn, inner, 0);
   return { measures: [...own, ...measure(env, 'nesting', symbol, unit.depth, line), ...unit.measures], depth };
 };
 
-const visit = (node: N, parent: N | undefined, env: Env, depth: number): Walk =>
-  FUNCTIONS.has(node.type) ? visitFn(node, parent, env, depth) : visitChildren(node, env, depth + (isBlockStatement(node, parent) ? 1 : 0));
+const visit = (node: N, parent: N | undefined, env: Env, depth: number): Walk => {
+  if (FUNCTIONS.has(node.type)) return visitFn(node, parent, env, depth);
+  const owner = ['ClassDeclaration', 'ClassExpression', 'ObjectExpression'].includes(node.type);
+  const scope = owner ? join(env.scope, nameOf(node, parent, env.text)) : env.scope;
+  return visitChildren(node, { ...env, scope }, depth + (isBlockStatement(node, parent) ? 1 : 0));
+};
 
 const withOrdinals = (all: Measure[]): Measure[] => {
   const seen = new Map<string, number>();
@@ -113,5 +143,6 @@ export const measureFile = (path: string, text: string): Measure[] => {
   const env: Env = { text, path, exemptable: isSpecFile(path), scope: '' };
   const top = visitChildren(parseFile(path, text), env, 0);
   const lines = text.replace(/\n$/, '').split('\n').length;
-  return withOrdinals([...measure(env, 'module-lines', '(module)', lines, 1), ...measure(env, 'nesting', '(module)', top.depth, 1), ...top.measures]);
+  return withOrdinals([...measure(env, 'module-lines', '(module)', lines, 1), ...measure(env, 'nesting', '(module)', top.depth, 1), ...top.measures])
+    .filter(m => m.ownLines ? m.value > 20 : m.value >= LIMIT[m.kind]);
 };

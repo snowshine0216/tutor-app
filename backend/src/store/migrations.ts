@@ -97,4 +97,8 @@ export const MIGRATIONS: readonly string[] = [
    CREATE TABLE IF NOT EXISTS figure_pending (
      attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE, scope TEXT NOT NULL, occ INTEGER NOT NULL);
    CREATE INDEX IF NOT EXISTS figure_pending_occ ON figure_pending (scope, occ);`,
+  // 13: preserve manual review requests independently of the first answer, including existing reviews.
+  `CREATE TABLE IF NOT EXISTS attempt_reviews (
+     attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE, at TEXT NOT NULL);
+   INSERT OR IGNORE INTO attempt_reviews SELECT id, ts FROM attempts WHERE err='review';`,
 ];

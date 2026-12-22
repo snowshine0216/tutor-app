@@ -1,3 +1,4 @@
+import type { FigureFeature } from '../figures/feature';
 import type { Entry } from '@tutor/shared';
 import { listAttempts, type Attempt } from './attempts';
 import { latestHomework } from './summary';
@@ -46,23 +47,23 @@ export const withTopics = (db: Db, rows: Answer[]) => {
   });
 };
 
-export const relatedAnswers = (db: Db, entries: Entry[]) => {
-  const attempts = latestHomework(listAttempts(db));
+export const relatedAnswers = (db: Db, feature: FigureFeature, entries: Entry[]) => {
+  const attempts = latestHomework(listAttempts(db, feature));
   const match = matcher(db);
   return entries.map(k => attempts.filter(a => match(a, k) === true));
 };
 
-export const forTopic = (db: Db, id: number) => {
+export const forTopic = (db: Db, feature: FigureFeature, id: number) => {
   const entry = listKnowledge(db).find(k => k.id === id);
-  return entry ? relatedAnswers(db, [entry])[0] : [];
+  return entry ? relatedAnswers(db, feature, [entry])[0] : [];
 };
 
-export const linkedMistakes = (db: Db, entries: Entry[]) =>
-  relatedAnswers(db, entries).flatMap((rows, i) => rows.filter(a => !a.right).slice(0, 3)
+export const linkedMistakes = (db: Db, feature: FigureFeature, entries: Entry[]) =>
+  relatedAnswers(db, feature, entries).flatMap((rows, i) => rows.filter(a => !a.right).slice(0, 3)
     .map(({ question, student, correct }) => ({ question, student, correct, knowledgeId: entries[i].id })));
 
-export const withStats = (db: Db, entries: Entry[]) => {
-  const groups = relatedAnswers(db, entries);
+export const withStats = (db: Db, feature: FigureFeature, entries: Entry[]) => {
+  const groups = relatedAnswers(db, feature, entries);
   return entries.map((k, i) => {
     const wrong = groups[i].filter(a => !a.right);
     const recent = wrong.slice(0, 3).map(({ id, question, day }) => ({ id, question, day }));

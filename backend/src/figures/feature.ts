@@ -1,0 +1,65 @@
+import { isVisual } from '@tutor/shared';
+import type { KeyedQuestion } from '../brain/reading';
+import type { Db } from '../store/db';
+import { latestStaged, removeFiles, resolveBinding, type Resolved } from './store';
+import { z } from 'zod';
+import type { AppDeps } from '../deps';
+import { figureRoutes } from '../routes/figures';
+import { recordOccurrences } from './occurrences';
+import { revokeAndPrune, SAME_ITEM } from './revoke';
+import { startSweeper } from './sweep';
+import { resolveAll, voiceSave } from './bind';
+import { healRows } from './integrity';
+
+const followup = z.object({
+  id: z.string(), question: z.string().trim().min(1).max(300),
+  n: z.number().int().positive().optional(),
+  order: z.array(z.number().int().positive()).max(15).optional(),
+});
+const review = followup.pick({ id: true, n: true }).required();
+const binding = { figure: z.union([z.string().min(1).max(80), z.object({ missing: z.literal(true) }).strict()]).optional() };
+const schemas = { followup: followup.extend(binding), review: review.extend(binding) };
+
+const attemptQuery = (columns: string, joins: string) =>
+  `SELECT attempts.*, o.question AS original_question, o.subject AS original_subject,
+    COALESCE(st.fail_count, 1) AS fail_count, ${columns}
+    EXISTS(SELECT 1 FROM attempt_reviews ar WHERE ar.attempt_id=attempts.id) AS manual,
+    EXISTS(SELECT 1 FROM deleted_attempts d WHERE d.id=attempts.id) AS deleted
+    FROM attempts LEFT JOIN attempt_originals o ON o.id=attempts.id
+    ${joins}
+    LEFT JOIN attempt_stats st ON st.id=attempts.id ORDER BY ts DESC, attempts.id DESC LIMIT ?`;
+
+export type FigureArg = string | { missing: true }; // a staged ref, or the explicit marker for a known visual question with no figure
+// Without a ref the newest live staged crop is used; a question the photo call knew to be visual but has none is recorded as missing.
+const figureFor = (db: Db, q: KeyedQuestion, lessonId: string, now: Date, arg?: FigureArg): Resolved | undefined => {
+  const occ = { scope: lessonId, occ: q.n }; // a reading question's position is its occurrence id (D71)
+  if (typeof arg === 'object') return { ...occ, figure: null };
+  if (arg) return resolveBinding(db, lessonId, { ref: arg, occ: q.n }, now);
+  return latestStaged(db, occ, now) ?? (isVisual(q.figure) ? { ...occ, figure: null, pending: true as const } : undefined);
+};
+
+export const ON = {
+  enabled: true, schemas, sameItemSql: SAME_ITEM,
+  attemptQuery: attemptQuery(
+    'af.scope AS fig_scope, af.n AS fig_n, af.part AS fig_part, af.hash AS fig_hash, af.missing AS fig_missing, af.figure_id AS fig_id, fs.source AS fig_source,',
+    `LEFT JOIN attempt_figures af ON af.attempt_id=attempts.id
+     LEFT JOIN attempt_figure_sources fs ON fs.attempt_id=attempts.id`),
+  routes: figureRoutes, sweep: startSweeper, record: recordOccurrences, resolve: resolveAll, heal: healRows,
+  save: (db: Db) => voiceSave(db, true),
+  reading: figureFor, removeFiles,
+  revoke: (db: Db, ids: string[]): string[] => revokeAndPrune(db, ids, SAME_ITEM),
+};
+
+// With no figure join, latestHomework masks deleted items by text alone. No crop SQL is executed.
+const unchanged: typeof healRows = (_db, _dir, rows) => [...rows];
+const plain: { [K in keyof typeof schemas]: z.ZodType<z.output<typeof schemas[K]>> } = { followup, review };
+
+export const OFF = {
+  enabled: false, schemas: plain, sameItemSql: null, attemptQuery: attemptQuery('', ''),
+  routes: () => {}, sweep: () => () => {}, record: () => {}, resolve: () => [], revoke: () => [],
+  heal: unchanged, reading: () => undefined, removeFiles: () => {},
+  save: (db: Db) => voiceSave(db, false),
+};
+
+export type FigureFeature = typeof ON | typeof OFF;
+export type ServerDeps = AppDeps & { figures: FigureFeature };

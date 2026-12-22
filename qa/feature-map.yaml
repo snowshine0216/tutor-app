@@ -6,7 +6,8 @@ journeys:
     result: covers photo, readings, the confirm step for an unsure reading, marks with the calculator, and the
       first spoken hint before waiting for the child. Confirmed homework retains its first written answer and
       calculator result after dashboard reload on desktop and phone. With `FIGURES_ENABLED` off (the default)
-      a diagram sheet shows no crop preview and stages nothing (`J1 figures-off`).
+      a diagram sheet shows no crop preview and stages nothing (`J1 figures-off`). The readings step checks
+      that the grade reports figures off by default.
     subFeatures:
       - j1-pick
       - j1-read
@@ -38,6 +39,21 @@ journeys:
       - 7 confirmed-dashboard-390
       - 1 diagram-sheet-readings
       - 2 save-and-history
+    caseSteps:
+      "J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation":
+        - 1 check-page
+        - 2 photo-picked
+        - 3 readings
+        - 4 marks
+        - 5 explanation
+      J1 B12 confirmation gates homework writes and the dashboard retains the calculator result:
+        - 6 unconfirmed-1280
+        - 6 unconfirmed-390
+        - 7 confirmed-dashboard-1280
+        - 7 confirmed-dashboard-390
+      "J1 figures-off: a diagram sheet shows no crop preview, stages nothing and saves no figure while FIGURES_ENABLED is off":
+        - 1 diagram-sheet-readings
+        - 2 save-and-history
     acIds:
       - T103.T2
       - T44.AC1
@@ -65,6 +81,11 @@ journeys:
       - 1 readings
       - 2 corrected
       - 3 marks
+    caseSteps:
+      "J2 child corrects a misread answer: the mark changes and the old explanation is dropped":
+        - 1 readings
+        - 2 corrected
+        - 3 marks
     acIds:
       - T45.AC1
       - T57.AC3
@@ -95,6 +116,13 @@ journeys:
       - 3 hint-after-wrong
       - 4 all-answered
       - 5 print
+    caseSteps:
+      "J3 practice from the last mistakes: six questions easy to hard, a hint after a wrong answer, a 2-page A4 print":
+        - 1 checked-sheet
+        - 2 practice-made
+        - 3 hint-after-wrong
+        - 4 all-answered
+        - 5 print
     acIds:
       - T45.AC2
       - T57.AC3
@@ -102,7 +130,8 @@ journeys:
     title: "Talk: check homework by voice"
     result: covers the injected mic, the scripted voice, check_homework (photo), marks on screen and in captions,
       the spoken confirmation, a second photo starting a clean conversation (the first sheet saved then), and
-      saving at the end. The reading eval separately checks the full story and spoken hints.
+      saving at the end. The reading eval separately checks the full story and spoken hints. The graded sheet
+      appears without another settings request.
     subFeatures:
       - j4-full-passage
       - j4-math-turns
@@ -130,6 +159,14 @@ journeys:
       - 4 confirmed-by-voice
       - 5 new-photo-new-chat
       - 6 ended-and-saved
+    caseSteps:
+      "J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved":
+        - 1 live
+        - 2 asked-for-photo
+        - 3 sheet-on-screen
+        - 4 confirmed-by-voice
+        - 5 new-photo-new-chat
+        - 6 ended-and-saved
     acIds:
       - T47.AC1
   - id: J5
@@ -153,6 +190,13 @@ journeys:
       - 3 sheet-on-screen
       - 4 how-to-read
       - 5 ended-question-not-saved
+    caseSteps:
+      "J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer":
+        - 1 live
+        - 2 how-to-write
+        - 3 sheet-on-screen
+        - 4 how-to-read
+        - 5 ended-question-not-saved
     acIds:
       - T47.AC3
       - T48b.AC6
@@ -178,6 +222,12 @@ journeys:
       - 2 how-to-spell
       - 3 how-to-write
       - 4 explanation
+    caseSteps:
+      "J6 语文 check: 怎么拼 spells dà, 怎么写 draws 田 stroke by stroke, 听讲解 explains":
+        - 1 marks
+        - 2 how-to-spell
+        - 3 how-to-write
+        - 4 explanation
     acIds:
       - T45.AC4
   - id: J7
@@ -203,6 +253,13 @@ journeys:
       - 3 switched
       - 4 graded-by-deepseek
       - 5 call-record
+    caseSteps:
+      "J7 parent switches the grading model: the next check uses it, and the call record shows it":
+        - 1 graded-by-qwen
+        - 2 settings-before
+        - 3 switched
+        - 4 graded-by-deepseek
+        - 5 call-record
     acIds:
       - T46.AC1
   - id: J8
@@ -227,6 +284,12 @@ journeys:
       - 2 compared
       - 3 standard-answer
       - 4 accuracy
+    caseSteps:
+      "J8 lab: compare two models on a photo, save the standard answer, re-run it and see the accuracy":
+        - 1 empty-lab
+        - 2 compared
+        - 3 standard-answer
+        - 4 accuracy
     acIds:
       - T46.AC3
   - id: J9
@@ -259,6 +322,15 @@ journeys:
       - 5 dashboard
       - 6 dashboard-empty
       - 7 phone-390
+    caseSteps:
+      "J9 parent lists: filters and pages in the URL, empty states, no sideways scroll on a phone":
+        - 1 costs
+        - 2 costs-filtered
+        - 3 costs-empty
+        - 4 trace-page-2
+        - 5 dashboard
+        - 6 dashboard-empty
+        - 7 phone-390
     acIds:
       - T46.AC4
   - id: J10
@@ -281,6 +353,12 @@ journeys:
       - 2 correct-one-step
       - 3 scored-by-step
       - 4 phone-lab
+    caseSteps:
+      "J10 lab word problems: each step has its own row, standard answer and mark":
+        - 1 step-rows
+        - 2 correct-one-step
+        - 3 scored-by-step
+        - 4 phone-lab
     acIds:
       - T51b.AC4
       - T57.AC3
@@ -304,7 +382,8 @@ journeys:
       question and mistake rows with one measured playback start per response on desktop and phone. Photo text
       and voice transcripts without a tool call retain the first miss and one repeat count per recognition in
       the dashboard on desktop and phone. A confirmed manual 记为待复习题 says 已手动加入学习情况 (automatic saves say
-      已自动加入学习情况) beside the controls, survives 上一步 → 下一题 and never shows after a failed save.
+      已自动加入学习情况) beside the controls, survives 上一步 → 下一题 and never shows after a failed save. The photo step
+      checks that the lesson reports figures off by default.
     subFeatures:
       - j11-full-passage
       - j11-worksheet-6q
@@ -413,6 +492,68 @@ journeys:
       - 8 first-answer-390
       - 9 dashboard-1280
       - 9 dashboard-390
+    caseSteps:
+      J11 read a photo without keywords, auto-add mistakes, use auto/video toggles, ask by text or voice, review a saved word:
+        - 1 photo
+        - 2 sentence
+        - 3 next-question
+        - 4 voice
+        - 5 retry-phone
+        - 6 notebook
+        - 7 word-practice
+      J11 pending reading shows progress and blocks duplicate taps on desktop and phone: []
+      J11 English math starts with translation only and photo connection failures are explicit: []
+      J11 B12 photo and direct voice preserve first misses in the dashboard on desktop and phone:
+        - 8 first-answer-1280
+        - 8 first-answer-390
+        - 9 dashboard-1280
+        - 9 dashboard-390
+      J11 manual Read stops live voice chat without reopening, and refreshed single-question Read starts listening once: []
+      "J11 figure-race: auto listening does not start while the diagram crop uploads, then starts once when it settles":
+        - 1 no-mic-while-crop-uploads
+        - 2 mic-once-after-crop-settles
+      "J11 next-read-listen: 下一题 then 读题目和选项 listens once on the new question, idle or already live":
+        - 1 idle-next-then-read
+        - 2 live-next-then-read
+        - 3 connecting-handoff
+        - 4 read-after-narration
+        - 5 spoken-answer-on-q2
+      "J11 next-read-same-question: 学会了，看题目 then 读题目和选项 during a live chat stops it and never reopens":
+        - 1 live-chat-on-the-knowledge-point
+        - 2 read-stops-it-for-good
+      J11 replacing photo A with photo B and back to A while A speech is delayed keeps B controls responsive across desktop, tablet and phone: []
+      "J11 F5/F7: leaving mid-upload restores controls on return, and failed WAV playback never opens mic in auto mode": []
+      "J11 F3: spoken right answer then Yes advances through real readingKit with zero mistakes recorded": []
+      J11 save receipt appears beside controls and failed review save never implies success: []
+      J11 F3 polite confirmation preserves attempt rows and starts next audio once on desktop and phone:
+        - 1 answer-orange-1280
+        - 1 answer-orange-390
+        - 2 polite-next-once-1280
+        - 2 polite-next-once-390
+      J11 F3 reread before and after answer preserves attempts and starts audio once on desktop and phone:
+        - 1 repeat-before-answer-1280
+        - 1 repeat-before-answer-390
+        - 2 repeat-after-answer-1280
+        - 2 repeat-after-answer-390
+        - 3 yes-next-one-once-1280
+        - 3 yes-next-one-once-390
+      J11 F4 help replaces next invitation and retry keeps current question on desktop and phone:
+        - 1 help-after-praise-1280
+        - 1 help-after-praise-390
+        - 2 yes-retries-current-1280
+        - 2 yes-retries-current-390
+        - 3 new-completion-can-advance-1280
+        - 3 new-completion-can-advance-390
+      J11 reload then read both numbered passages and start one conversation: []
+      J11 accepts five contextual replies and clears a help receipt without a new miss: []
+      J11 auto mic denial gives a retry and an off setting survives reload: []
+      J11 manual-review-receipt:
+        - 2 navigate-away-and-back
+        - 4 automatic-then-manual
+        - 1 fresh-manual-then-late-help
+        - 3 automatic-alone
+        - 5 help-correct-manual
+        - 6 failed-save-then-retry
     acIds:
       - T103.T2
       - T104.F5F6F7
@@ -451,6 +592,14 @@ journeys:
       - 3 worksheet
       - 1 eleven-selected
       - 2 eleven-printed
+    caseSteps:
+      J12 select a specific mistake by variant and generate six printable questions:
+        - 1 select-variant
+        - 2 phone
+        - 3 worksheet
+      J12 customize eleven selected mistakes on desktop:
+        - 1 eleven-selected
+        - 2 eleven-printed
     acIds: []
   - id: J13
     title: Worksheet grading
@@ -472,13 +621,19 @@ journeys:
       - 1 expressions
       - 2 confirm-lines
       - 3 matched
+    caseSteps:
+      J13 grade formula boxes and matching rows without skipping either:
+        - 1 expressions
+        - 2 confirm-lines
+        - 3 matched
     acIds: []
   - id: J14
     title: Answer management
-    result: edits, cancels and confirms a single deletion and removes a selected page on mobile, and, only when
-      `FIGURES_ENABLED` is on (T108, off by default), keeps each same-stem and each same-numbered question's
-      own original figure (crop preview, 调整配图, 配图缺失 reattachment, including a figure file removed from disk,
-      zoom, restart, delete) in 答题记录. With the flag off none of those buttons, routes or rows exist.
+    result: sets and clears manual review in 错误类型, edits answers, cancels and confirms a single deletion and
+      removes a selected page on mobile, and, only when `FIGURES_ENABLED` is on (T108, off by default), keeps
+      each same-stem and each same-numbered question's own original figure (crop preview, 调整配图, 配图缺失
+      reattachment, including a figure file removed from disk, zoom, restart, delete) in 答题记录. With the flag
+      off none of those buttons, routes or rows exist.
     subFeatures:
       - j14-edit
       - j14-single
@@ -503,7 +658,8 @@ journeys:
     steps:
       - 1 edit-and-refresh-statistics
       - 2 cancel-single-delete
-      - 3 phone-multiple-delete
+      - 3 set-and-clear-review
+      - 4 phone-multiple-delete
       - 1 sheet-a-crop-preview
       - 2 sheet-b-adjust
       - 3 rotated-clipped-and-text-only
@@ -514,6 +670,23 @@ journeys:
       - 7 delete-one-keeps-the-others
       - 8 two-sections-both-question-1
       - 9 file-removed-on-disk
+    caseSteps:
+      J14 parent edits answers and removes individual or selected records:
+        - 1 edit-and-refresh-statistics
+        - 2 cancel-single-delete
+        - 3 set-and-clear-review
+        - 4 phone-multiple-delete
+      "J14 figure-history: same-stem questions keep their own figures through reload, restart, reattachment and deletion":
+        - 1 sheet-a-crop-preview
+        - 2 sheet-b-adjust
+        - 3 rotated-clipped-and-text-only
+        - 4 history-zoom-1280
+        - 4 history-zoom-390
+        - 5 restart-backend
+        - 6 reattach-missing-and-clear-traces
+        - 7 delete-one-keeps-the-others
+        - 8 two-sections-both-question-1
+        - 9 file-removed-on-disk
     acIds: []
   - id: J15
     title: Help questions
@@ -544,6 +717,16 @@ journeys:
       - 4 practice-exit-390
       - 5 practice-correction-1280
       - 5 practice-correction-390
+    caseSteps:
+      J15 help questions leave answer history and first-try accuracy unchanged:
+        - 1 unanswered-photo
+        - 2 typed-help
+        - 3 answer-after-help
+      J15 B12 a first practice miss survives immediate exit and a correction without duplicate writes:
+        - 4 practice-exit-1280
+        - 4 practice-exit-390
+        - 5 practice-correction-1280
+        - 5 practice-correction-390
     acIds:
       - T103.T2
   - id: J17
@@ -572,6 +755,12 @@ journeys:
       - 2 turned-on
       - 3 check-explanation
       - 4 practice-hint
+    caseSteps:
+      "J17 video demos: off by default, on in 设置, offered under explanations and hints, generated only on a tap":
+        - 1 off-by-default
+        - 2 turned-on
+        - 3 check-explanation
+        - 4 practice-hint
     acIds: []
   - id: J16
     title: Knowledge worksheets
@@ -604,6 +793,16 @@ journeys:
       - 5 worksheet-print
       - 1 english-worksheet-options
       - 2 english-worksheet-print
+    caseSteps:
+      J16 backfill, link and combine topics across pages into a worksheet:
+        - 1 long-lesson
+        - 2 linked-mistake
+        - 3 multi-page
+        - 4 worksheet-options
+        - 5 worksheet-print
+      J16 English custom-prompt worksheet has zero Chinese, no question subtitles, and diverse open-ended + choice questions:
+        - 1 english-worksheet-options
+        - 2 english-worksheet-print
     acIds:
       - T105.W1
   - id: J18
@@ -630,6 +829,13 @@ journeys:
       - 3 reconnected-same-photo
       - 4 answered
       - 5 ended-saved-once
+    caseSteps:
+      "J18 talk stall: a chat that goes silent after her line says so, reconnects about the same photo, and counts it once":
+        - 1 photo-chat
+        - 2 stalled
+        - 3 reconnected-same-photo
+        - 4 answered
+        - 5 ended-saved-once
     acIds:
       - T103.T5
 notDriven:

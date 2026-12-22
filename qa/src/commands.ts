@@ -1,6 +1,7 @@
-// Pure: classify one shell command line for the Claude PreToolUse hook (docs/SPEC-qa.md Rule 4). Each segment is read
+// Classify one shell command line for the Claude PreToolUse hook (docs/SPEC-qa.md Rule 4). Each segment is read
 // on its own (review #10); quotes, refspecs and the working directory are read the way the shell reads them (review #3, #7).
-import { isAbsolute, join } from 'node:path';
+import { isDataPath, literal, operands } from './bash-paths';
+import { isAbsolute } from 'node:path';
 import { extractHeredocs, HEREDOC_MARK, nestedCommands, parseSegment, splitCommand, type Segment } from './shell';
 
 export type Verdict = 'allow' | 'ask' | 'deny';
@@ -46,15 +47,17 @@ const isMessageProgram = (s: Segment) =>
 const viewOf = (s: Segment) => (isMessageProgram(s) ? blank(s.raw) : s.raw);
 
 // --- G1: the live data -------------------------------------------------------------------------------------------
-const isDataPath = (p: string, cwd: string | undefined) =>
-  /backend\/data(\/|$|\s|['"])/i.test(p) ||
-  (!!cwd && /(^|\/)backend\/?$/.test(cwd) && /^(\.\/)?data(\/|$)/.test(p));
-const inDataDir = (cwd: string | undefined) => !!cwd && /backend\/data(\/|$)/.test(cwd);
-const touchesData = (s: Segment, cwd: string | undefined) =>
-  inDataDir(cwd) || /backend\/data/i.test(viewOf(s)) || s.tokens.some((t) => isDataPath(t, cwd)) ||
-  (!!cwd && /(^|\/)backend\/?$/.test(cwd) && /['"](\.\/)?data(\/[^'"]*)?['"]/.test(s.raw));
-const redirectTargets = (view: string) => [...view.matchAll(/(?:^|[^<>&])(?:\d+|&)?>>?\|?\s*([^\s;&|<>]+)/g)].map((m) => m[1].replace(/['"]/g, ''));
+const inDataDir = (cwd?: string) => isDataPath('.', cwd);
+// Preserve quoted filenames. Only code and assignments contain embedded path operands.
+const touchesData = (s: Segment, cwd?: string) => {
+  if (inDataDir(cwd) || s.tokens.some(t => isDataPath(t, cwd))) return true;
+  if (CODE_WRITES.test(s.raw) || SQL_WRITES.test(s.raw))
+    return s.raw.split(/[\s'"=(),<>]/).some(part => isDataPath(literal(part), cwd));
+  return s.tokens.some(t => t.includes('=') && isDataPath(t.slice(t.indexOf('=') + 1), cwd));
+};
 const targetOf = (s: Segment) => {
+  const attached = s.args.find(a => /^(--target-directory=|-t.)/.test(a));
+  if (attached) return attached.replace(/^(--target-directory=|-t)/, '');
   const t = s.args.findIndex((a) => a === '-t' || a === '--target-directory');
   return t >= 0 ? s.args[t + 1] ?? '' : [...s.args].reverse().find((a) => !a.startsWith('-')) ?? '';
 };
@@ -66,18 +69,19 @@ const cleansIgnored = (s: Segment) => {
 const outputTargets = (s: Segment) => (s.program !== 'git' ? [] : s.args.flatMap((a, i) =>
   a.startsWith('--output=') ? [a.slice('--output='.length)] : a === '--output' ? [s.args[i + 1] ?? ''] : []));
 const destroysData = (s: Segment, cwd: string | undefined): boolean => {
-  const writes = [...redirectTargets(viewOf(s)), ...outputTargets(s)];
+  const paths = operands(s.raw);
+  const writes = [...paths.redirects, ...outputTargets(paths)];
   if (writes.some((t) => isDataPath(t, cwd) || (inDataDir(cwd) && !isAbsolute(t)))) return true;
-  if (!touchesData(s, cwd)) return false;
+  if (TARGET_LAST.has(s.program)) return isDataPath(targetOf(paths), cwd) || inDataDir(cwd);
+  if (!touchesData(paths, cwd)) return false;
   if (ALWAYS_DESTROYS.has(s.program)) return true;
-  if (TARGET_LAST.has(s.program)) return isDataPath(targetOf(s), cwd) || inDataDir(cwd);
   if (s.program === 'find') return /\s-delete\b|\s-exec(dir)?\s+(rm|mv|shred|unlink|truncate)\b/.test(s.raw);
   if (s.program === 'sqlite3' && !s.args.includes('-readonly')) return true;
   return !isMessageProgram(s) && (SQL_WRITES.test(s.raw) || CODE_WRITES.test(s.raw));
 };
 // `find backend/data … | xargs rm` and `ls … | sh`: the data path and the destroying command sit in different segments.
 const pipedIntoDestroyer = (segs: readonly Segment[], cwd: string | undefined) => {
-  const first = segs.findIndex((s) => touchesData(s, cwd));
+  const first = segs.findIndex((s) => touchesData(operands(s.raw), cwd));
   return first >= 0 && segs.slice(first + 1).some((s) => (s.viaXargs && (ALWAYS_DESTROYS.has(s.program) || TARGET_LAST.has(s.program))) || runsShell(s));
 };
 
@@ -151,9 +155,9 @@ const segmentDecision = (s: Segment, cwd: string | undefined): Decision => {
 
 const nextCwd = (s: Segment, cwd: string | undefined) => {
   if (s.program !== 'cd' && s.program !== 'pushd') return cwd;
-  const to = s.args.find((a) => !a.startsWith('-'));
+  const to = operands(s.raw).args.find((a) => !a.startsWith('-'));
   if (!to) return undefined;
-  return isAbsolute(to) || to.startsWith('~') || !cwd ? to : join(cwd, to);
+  return isAbsolute(to) || to.startsWith('~') || !cwd ? to : `${cwd}/${to}`;
 };
 
 // A body fed to python, node, sqlite3 … is code, not shell: it destroys data only if it names the path and writes.
@@ -185,4 +189,4 @@ const collect = (cmd: string, cwd: string | undefined, depth: number): Decision[
   return out;
 };
 
-export const classifyCommand = (cmd: string, cwd?: string): Decision => worst(collect(cmd, cwd, 0));
+export const classifyCommand = (cmd: string, cwd?: string): Decision => worst(collect(cmd, cwd && literal(cwd), 0));

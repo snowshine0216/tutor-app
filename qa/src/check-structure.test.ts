@@ -8,18 +8,18 @@ vi.setConfig({ testTimeout: 60_000 });
 afterEach(cleanupTempDirs);
 const GOOD_ROW = { file: 'qa/src/x.test.ts', name: 't', status: 'passed' };
 
-describe('checks:verify validates the structure of the native artifacts', () => {
-  const strict = (over: Overrides) => {
-    const { repo, args } = cleanRun(over);
-    return cli('check-cli.ts', args, repo);
-  };
-  const incomplete = (over: Overrides, pattern: RegExp) => {
-    const r = strict(over);
-    expect([r.status, r.stdout]).toEqual([1, expect.stringMatching(pattern)]);
-    expect(r.stdout).not.toMatch(/completed classes: .*(static|unit)/);
-  };
-  const noDirty = (r: Record<string, unknown>) => { const { dirty: _d, ...rest } = r; return rest; };
+const strict = (over: Overrides) => {
+  const { repo, args } = cleanRun(over);
+  return cli('check-cli.ts', args, repo);
+};
+const incomplete = (over: Overrides, pattern: RegExp) => {
+  const r = strict(over);
+  expect([r.status, r.stdout]).toEqual([1, expect.stringMatching(pattern)]);
+  expect(r.stdout).not.toMatch(/completed classes: .*(static|unit)/);
+};
+const noDirty = (r: Record<string, unknown>) => { const { dirty: _d, ...rest } = r; return rest; };
 
+describe('checks:verify validates the structure of the native artifacts', () => {
   it('is INCOMPLETE when report.dirty is omitted from the report and the receipt', () => {
     incomplete({ report: noDirty }, /INCOMPLETE[\s\S]*report\.dirty is missing or not the boolean false/);
   });
@@ -77,7 +77,9 @@ describe('checks:verify validates the structure of the native artifacts', () => 
     incomplete({ report: (r) => ({ ...r, journeys: [{ title: 'J1', status: 'failed' }] }) }, /native journey "J1" is failed/);
     incomplete({ tests: JSON.stringify([GOOD_ROW, { ...GOOD_ROW, name: 'broke', status: 'failed' }]) }, /native test "broke" is failed/);
   });
+});
 
+describe('checks:verify validates the structure of the native artifacts', () => {
   describe('e2e/e2e.json is reconciled with report.journeys', () => {
     const playwright = (...rows: [string, string][]) => ({ suites: [{ title: 'j.spec.ts', specs: rows.map(([title, status]) => ({ title, tests: [{ results: [{ status, duration: 1, attachments: [] }] }] })) }] });
     const withJourneys = (...rows: [string, string][]) => (r: Record<string, unknown>) => ({ ...r, journeys: rows.map(([title, status]) => ({ title, status, steps: [] })) });
@@ -115,7 +117,9 @@ describe('checks:verify validates the structure of the native artifacts', () => 
       incomplete({ e2e: ['not', 'a', 'report'] }, /e2e\/e2e\.json is not a Playwright report/);
     });
   });
+});
 
+describe('checks:verify validates the structure of the native artifacts', () => {
   describe('report.json and corrections.json fields follow the producer', () => {
     const stepsOf = (r: Record<string, unknown>) => r.steps as Record<string, unknown>[];
     const withStep0 = (change: Record<string, unknown>) => (r: Record<string, unknown>) => ({ ...r, steps: stepsOf(r).map((s, i) => (i === 0 ? { ...s, ...change } : s)) });

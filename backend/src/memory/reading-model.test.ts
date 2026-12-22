@@ -1,3 +1,4 @@
+import { OFF } from '../figures/feature';
 import { expect, it } from 'vitest';
 import { openDb } from '../store/db';
 import { parseLesson } from '../brain/reading';
@@ -41,32 +42,31 @@ const fresh = (obs: Move, solved?: string): Row =>
 // The stored err a first answer leaves on a row that had none, by whether the row is a manual review (rule table, T105/R184/R189).
 const FIRST_ANSWER_ERR = { manual: { right: 'review', wrong: 'review' }, auto: { right: 'help', wrong: 'wrong' } } as const;
 const inSession = (row: Row, obs: Move): Row | null => {
-  if (obs.kind === 'review') return { ...row, right: false, err: row.right || !row.student ? 'review' : row.err };
+  if (obs.kind === 'review') return { ...row, right: false, err: 'review' };
   if (obs.kind !== 'answer' || row.student) return null;
   const err = FIRST_ANSWER_ERR[row.err === 'review' ? 'manual' : 'auto'][obs.right ? 'right' : 'wrong'];
   return { ...row, student: obs.answer, right: obs.right && row.err !== 'review', err };
 };
 const refreshed = (prior: Row, obs: Move, solved = ''): Row => ({ ...prior, failCount: prior.failCount + 1,
   student: prior.student || (obs.kind === 'answer' ? obs.answer : solved),
-  err: prior.err === 'review' || (!prior.student && obs.kind === 'review') ? 'review'
+  err: prior.err === 'review' || obs.kind === 'review' ? 'review'
     : prior.student ? prior.err : obs.kind === 'answer' ? 'wrong' : prior.err });
 const bySig = (rows: Row[]) => [...rows].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
-const step = (w: World, s: Sess, ev: Move): { w: World; s: Sess } => {
-  if (ev.kind === 'lost' || (ev.kind === 'answer' && s.solved !== undefined)) return { w, s };
-  const obs = ev;
+const step = (w: World, s: Sess, obs: Move): { w: World; s: Sess } => {
+  if (obs.kind === 'lost' || (obs.kind === 'answer' && s.solved !== undefined)) return { w, s };
   const solved = obs.kind === 'help' || obs.kind === 'review' ? s.solved : undefined;
   const done = (rows: Row[], row: Row, kind: string, sess: Sess = s) =>
     ({ w: { rows, receipts: [...w.receipts, status(row, kind)] }, s: { ...sess, row } });
-  const solvedNow = ev.kind === 'answer' && ev.right ? { ...s, solved: ev.answer } : s;
+  const solvedNow = obs.kind === 'answer' && obs.right ? { ...s, solved: obs.answer } : s;
   if (s.row) {
     const next = inSession(s.row, obs);
     return next ? done(w.rows.map(r => (r === s.row ? next : r)), next, obs.kind) : { w, s };
   }
   if (obs.kind === 'answer' && obs.right) return { w, s: solvedNow };
-  if (obs.kind === 'help' && solved) return done([...w.rows, fresh(obs, solved)], fresh(obs, solved), 'help');
   const prior = w.rows.find(r => !r.right);
+  const row = fresh(solved && prior?.err === 'review' ? { kind: 'review' } : obs, solved);
+  if (!prior || (obs.kind === 'help' && solved)) return done([...w.rows, row], row, obs.kind);
   if (obs.kind === 'help' && prior) return { w, s };
-  if (!prior) { const r = fresh(obs, solved); return done([...w.rows, r], r, obs.kind); }
   const next = refreshed(prior, obs, solved);
   return done(w.rows.map(r => (r === prior ? next : r)), next, obs.kind);
 };
@@ -84,14 +84,14 @@ const play = (db: ReturnType<typeof openDb>, trace: readonly (typeof moves)[numb
     if (event.kind === 'lost') return null;
     const second = i % 2 ? { kind: 'help' as const } : { kind: 'answer' as const, right: true, answer: 'ball' };
     model2 = step(model2.w, model2.s, second);
-    const r2 = recordTurn(db, page, 2, second);
+    const r2 = recordTurn(db, { feature: OFF, dataDir: '' }, page, 2, second);
     if (r2) statuses2 = [...statuses2, r2.status];
-    return recordTurn(db, page, 1, event);
+    return recordTurn(db, { feature: OFF, dataDir: '' }, page, 1, event);
   });
   return { model, model2, receipts, statuses2 };
 };
 
-const rowsOf = (db: ReturnType<typeof openDb>, question: string): Row[] => listAttempts(db).filter(a => a.question === question)
+const rowsOf = (db: ReturnType<typeof openDb>, question: string): Row[] => listAttempts(db, OFF).filter(a => a.question === question)
   .map(a => ({ student: a.student, right: a.right, err: a.err, failCount: a.failCount ?? 1 }));
 
 // A manual review opens the first session (event 0): the next event of that session, right or wrong, leaves a review receipt
@@ -127,17 +127,16 @@ it('reading.receipt.source: two questions across a new session never double-save
 it('G4 models first-answer and review history across every three-event sequence', () => {
   const db = openDb(':memory:');
   try {
-    for (const a of events) for (const b of events) for (const c of events) {
+    for (const trace of product(events, 3)) {
       db.exec('DELETE FROM attempts');
       const page = { lesson, turns: [], solved: new Map<number, string>(), recorded: new Map<number, string>() };
-      const trace = [a, b, c];
-      for (const event of trace) recordTurn(db, page, 1, event);
+      for (const event of trace) recordTurn(db, { feature: OFF, dataDir: '' }, page, 1, event);
       const first = trace.find(e => e.kind === 'answer');
       const manual = trace.some(e => e.kind === 'review');
       const help = trace.some(e => e.kind === 'help');
       const expected = manual || help || first?.right === false
         ? [{ student: first?.answer ?? '', right: !manual && first?.right === true, failCount: 1 }] : [];
-      expect(listAttempts(db), JSON.stringify(trace)).toMatchObject(expected);
+      expect(listAttempts(db, OFF), JSON.stringify(trace)).toMatchObject(expected);
     }
   } finally { db.close(); }
 });

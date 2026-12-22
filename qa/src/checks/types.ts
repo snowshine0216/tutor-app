@@ -1,7 +1,8 @@
 // Shared shapes and helpers for repo checks. Every check is a pure function of the repo's files.
 export type SourceFile = { path: string; text: string };
-export type Finding = { check: string; path: string; line: number; message: string };
-export type Check = { id: string; title: string; run: (files: readonly SourceFile[]) => Finding[] };
+export type BaseSnapshot = { rev: string; files: ReadonlyMap<string, string> };
+export type Finding = { integrity?: true; check: string; path: string; line: number; message: string };
+export type Check = { id: string; title: string; run: (files: readonly SourceFile[], base?: BaseSnapshot) => Finding[] };
 
 export const isTest = (path: string) => /\.test\.tsx?$/.test(path);
 export const isCode = (path: string) => /\.(ts|tsx|mjs|js)$/.test(path);

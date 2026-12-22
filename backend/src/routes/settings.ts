@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { AppDeps } from '../deps';
+import type { ServerDeps } from '../figures/feature';
 import { providerStatus } from '../config';
 import { BRAIN_MODELS } from '../brain/registry';
 import { EFFORTS } from '../brain/types';
@@ -19,7 +19,7 @@ const parsePing = (text: string) => {
   return true;
 };
 
-const ping = async (deps: AppDeps, provider: 'deepseek' | 'qwen') => {
+const ping = async (deps: ServerDeps, provider: 'deepseek' | 'qwen') => {
   const pick = deps.pickBrain({ provider, effort: 'off' });
   if ('missing' in pick) return { status: 503, body: { code: 'provider_unavailable', missing: pick.missing } };
   const rows: UsageRow[] = [];
@@ -30,16 +30,16 @@ const ping = async (deps: AppDeps, provider: 'deepseek' | 'qwen') => {
   return { status: 200, body: { ok: true, model: pick.provider.model, latencyMs: s.latencyMs, cost: s.cost, currency: s.currency } };
 };
 
-const settingsView = (deps: AppDeps) => {
+const settingsView = (deps: ServerDeps) => {
   const status = providerStatus(deps.config);
   return {
     settings: loadSettings(deps.db), voices: VOICES, efforts: EFFORTS,
-    features: { figures: deps.config.figuresEnabled }, // server-driven toggles the pages read (FIGURES_ENABLED)
+    features: { figures: deps.figures.enabled }, // server-driven toggles the pages read (FIGURES_ENABLED)
     models: BRAIN_MODELS.map((m) => ({ ...m, ...status[m.id] })),
   };
 };
 
-export const settingsRoutes = (app: FastifyInstance, deps: AppDeps) => {
+export const settingsRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   app.get('/api/settings', async () => settingsView(deps));
   app.put('/api/settings', async (req, reply) => {
     const r = applyPatch(loadSettings(deps.db), req.body ?? {});

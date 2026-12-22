@@ -3,11 +3,11 @@
 // missing from the baseline, or measured larger than its entry, is a finding. Entries that are now fixed or smaller are
 // reported by `fixedEntries` (not a failure) so they can be removed. Never add a violation this branch introduced to the
 // baseline: regenerate it from origin/main with `npm run limits:baseline` (docs/qa/verification.md). The baseline is itself
-// checked against the reviewed base (limits-provenance.ts): an entry the base does not measure at that size fails (N15).
-// Test files: describe/suite bodies are containers and exempt from function-lines; it/test callbacks and hooks are functions.
+// checked against the reviewed base (limits-provenance.ts): only the smaller of the entry and base measure is allowed.
+// Test files: describe/suite bodies are containers with up to 20 own lines; it/test callbacks and hooks are functions.
 import { LIMIT, measureFile, type Measure } from './limits-measure';
-import { keyOf, provenanceFindings } from './limits-provenance';
-import type { Check, Finding, SourceFile } from './types';
+import { BASE_PREFIX, keyOf, reviewedBaseline } from './limits-provenance';
+import type { BaseSnapshot, Check, Finding, SourceFile } from './types';
 
 export const BASELINE_PATH = 'qa/code-limits.txt';
 const SCOPE = /^(shared|backend|web|qa)\/.+\.tsx?$/;
@@ -33,18 +33,21 @@ const baselineMap = (files: readonly SourceFile[]): Map<string, number> =>
   new Map(baselineLines(files).flatMap((l) => { const e = parseLine(l); return e ? [[e.key, e.value] as const] : []; }));
 
 const finding = (m: Measure, message: string): Finding => ({ check: 'C10', path: m.path, line: m.line, message });
-const limitText = (m: Measure) => `${m.kind} ${m.value} (limit ${LIMIT[m.kind] - 1})`;
+const limitText = (m: Measure) => m.ownLines ? `function-lines ${m.value} own lines (limit 20)` : `${m.kind} ${m.value} (limit ${LIMIT[m.kind] - 1})`;
 
-const judge = (base: Map<string, number>) => (m: Measure): Finding[] => {
+const judge = (base: ReadonlyMap<string, number>) => (m: Measure): Finding[] => {
   const was = base.get(keyOf(m));
   if (was === undefined) return [finding(m, `${m.symbol}: ${limitText(m)} exceeds the code limits; split it (new code is not baselined)`)];
   return m.value > was ? [finding(m, `${m.symbol}: ${limitText(m)} grew past its baseline of ${was}; split it`)] : [];
 };
 
-const run = (files: readonly SourceFile[]): Finding[] => {
+const run = (files: readonly SourceFile[], snapshot?: BaseSnapshot): Finding[] => {
   const base = baselineMap(files);
-  const malformed = baselineLines(files).filter((l) => !parseLine(l)).map((l): Finding => ({ check: 'C10', path: BASELINE_PATH, line: 1, message: `malformed baseline entry "${l}": use path :: symbol :: kind :: value` }));
-  return [...malformed, ...provenanceFindings(base, files), ...measureAll(files).flatMap(judge(base))];
+  const malformed = baselineLines(files).filter((l) => !parseLine(l)).map((l): Finding => ({ integrity: true, check: 'C10', path: BASELINE_PATH, line: 1, message: `malformed baseline entry "${l}": use path :: symbol :: kind :: value` }));
+  const { allowed, findings } = reviewedBaseline(base, snapshot);
+  const reserved = files.filter(f => f.path.startsWith(BASE_PREFIX)).map(({ path }): Finding =>
+    ({ integrity: true, check: 'C10', path, line: 1, message: 'reserved base path' }));
+  return [...reserved, ...malformed, ...findings, ...measureAll(files).flatMap(judge(allowed))];
 };
 
 // Repo paths the baseline names: the I/O edge reads their base copies (limits-base-git.ts).

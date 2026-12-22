@@ -9,6 +9,7 @@ import { parse } from 'yaml';
 import { assessCorrections } from './correction-proof';
 import { parseLedger, LEDGER_FILE } from './checks/corrections';
 import { CHECKS } from './checks/index';
+import { stepGaps } from './reconcile';
 import { caseGaps } from './proof-coverage';
 import { MAP_PATH } from './checks/coverage';
 import { featureIds, journeyGaps, journeysFrom } from './journeys';
@@ -60,7 +61,8 @@ for (const s of VERIFY_STEPS) {
 const dirty = dirtyBefore || treeStatus(root).trim().length > 0;
 
 const e2eJson = join(e2eDir, 'e2e.json');
-const journeys = existsSync(e2eJson) ? journeysFrom(JSON.parse(readFileSync(e2eJson, 'utf8')), dir) : [];
+const playwright = existsSync(e2eJson) ? JSON.parse(readFileSync(e2eJson, 'utf8')) : undefined;
+const journeys = journeysFrom(playwright, dir);
 // The e2e step passes only if every journey passed and every journey in the verification map ran (P2 review #2).
 const gaps = journeyGaps(journeys, featureIds(readFileSync(join(root, MAP_PATH), 'utf8')));
 const tests = resultFiles.filter(existsSync).flatMap((f) => testRows(JSON.parse(readFileSync(f, 'utf8')), root));
@@ -69,7 +71,10 @@ const passed = ran.some(s => s.name === 'checks' && s.status === 'pass') ? CHECK
 const proof = assessCorrections(parseLedger(read(LEDGER_FILE)), JSON.parse(read('qa/correction-cases.json')), tests, passed);
 writeNoFollow(join(dir, 'corrections.json'), JSON.stringify(proof, null, 2));
 const problems = [...proof.problems, ...resultFiles.filter(f => !existsSync(f)).map(f => 'missing ' + f)];
-gaps.push(...caseGaps(parse(read('qa/feature-map.yaml')).journeys, journeys, p => existsSync(join(dir, p))));
+const recipes = parse(read('qa/feature-map.yaml')).journeys;
+const specs = recipes.map((r: { spec: string }) => r.spec);
+gaps.push(...stepGaps(specs, playwright, path => existsSync(join(root, path)) ? read(path) : undefined));
+gaps.push(...caseGaps(recipes, journeys, p => existsSync(join(dir, p))));
 const steps = ran.map((s): Step => {
   if (s.status === 'skip') return s;
   const issues = s.name === 'e2e' ? gaps : s.name === 'test' ? problems : [];

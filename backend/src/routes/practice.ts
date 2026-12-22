@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { SUBJECTS } from '@tutor/shared';
-import type { AppDeps } from '../deps';
+import type { ServerDeps } from '../figures/feature';
 import { makePractice } from '../brain/practice';
 import { makeWorksheet } from '../brain/worksheet';
 import { listKnowledge } from '../memory/knowledge';
@@ -25,16 +25,16 @@ const body = z.object({
   usePitfalls: z.boolean().optional(), useMistakes: z.boolean().optional(), useMethods: z.boolean().optional(),
 });
 
-export const practiceRoutes = (app: FastifyInstance, deps: AppDeps) => {
+export const practiceRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   app.post('/api/practice', async (req, reply) => {
     try {
       const data = body.parse(req.body);
       if (data.mistakes?.length && data.count && !data.knowledgeIds && !data.knowledgeId) {
         const ids = new Set(data.attemptIds);
         const lookup = topicLookup(deps.db);
-        const linked = listAttempts(deps.db).filter(a => ids.has(a.id) && !a.deleted && a.subject === data.subject).flatMap(lookup);
+        const linked = listAttempts(deps.db, deps.figures).filter(a => ids.has(a.id) && !a.deleted && a.subject === data.subject).flatMap(lookup);
         const entries = [...new Map(linked.map(k => [k.id, k])).values()];
-        const extra = data.useMistakes && entries.length ? linkedMistakes(deps.db, entries)
+        const extra = data.useMistakes && entries.length ? linkedMistakes(deps.db, deps.figures, entries)
           .filter(m => !data.mistakes?.some(s => s.question === m.question)).slice(0, 3) : [];
         const topic = { topic: data.skill,
           note: entries.map(k => k.note).filter(Boolean).join('。').slice(0, 5000),
@@ -56,7 +56,7 @@ export const practiceRoutes = (app: FastifyInstance, deps: AppDeps) => {
         return reply.code(400).send({ code: 'bad_request', message: '请选择同一科目的知识点，题目数至少等于知识点数。' });
       }
       const selected = entries.filter(k => k !== undefined);
-      const mistakes = data.useMistakes ? linkedMistakes(deps.db, selected) : [];
+      const mistakes = data.useMistakes ? linkedMistakes(deps.db, deps.figures, selected) : [];
       return await makeWorksheet(brainDeps(deps, 'practice'), selected, data, mistakes);
     } catch (e) { return unavailable(reply, e); }
   });

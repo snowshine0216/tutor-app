@@ -1,5 +1,5 @@
 // Pure recording policy. A correction never replaces a nonempty first answer.
-import type { Attempt, AttemptInput } from './attempts';
+import type { Attempt } from './attempts';
 
 export type ReadingObservation =
   | { kind: 'ignore' }
@@ -7,43 +7,41 @@ export type ReadingObservation =
   | { kind: 'help'; solved?: string }
   | { kind: 'answer'; answer: string; right: boolean };
 
-export type ReadingDecision =
-  | { kind: 'ignore' }
-  | { kind: 'create'; input: AttemptInput }
-  | { kind: 'fill' | 'review' | 'refresh'; attempt: Attempt; notify: boolean; touchDate?: boolean };
+type Outcome = 'right' | 'wrong' | 'blank' | 'help';
+type Action = { kind: 'create' } | { kind: 'fill' | 'review' | 'refresh'; attempt: Attempt; touchDate?: boolean };
+type Write = { action: Action; outcome: Outcome; classification?: string };
+export type ReadingDecision = Write & { manual: boolean };
 
-// An explicit manual review is kept across lessons: a later refresh or answer never turns it back into help or wrong.
-const refreshedErr = (observation: ReadingObservation, input: AttemptInput, prior: Attempt): string => {
-  if (prior.err === 'review' || (observation.kind === 'review' && !prior.student)) return 'review';
-  return prior.student ? prior.err : input.student ? 'wrong' : prior.err || 'blank';
+export const storedErr = ({ outcome, classification, manual }: ReadingDecision) => manual ? 'review' : classification ?? outcome;
+
+const firstOutcome = (row: Attempt): Outcome => !row.student ? 'blank' : row.right ? 'help' : 'wrong';
+
+const inSession = (event: ReadingObservation, session: Attempt): Write | null => {
+  if (event.kind === 'review') {
+    return { action: { kind: 'review', attempt: session, touchDate: session.right }, outcome: firstOutcome(session) };
+  }
+  if (event.kind !== 'answer' || session.student) return null;
+  const attempt = { ...session, student: event.answer };
+  return { action: { kind: 'fill', attempt }, outcome: event.right ? 'help' : 'wrong' };
+};
+
+const newSession = (event: Exclude<ReadingObservation, { kind: 'ignore' }>, prior?: Attempt): Write | null => {
+  if (event.kind === 'answer' && event.right) return null;
+  if (event.kind === 'help' && event.solved) return { action: { kind: 'create' }, outcome: 'help' };
+  if (event.kind === 'help' && prior) return null;
+  const student = event.kind === 'answer' ? event.answer : event.solved ?? '';
+  const outcome: Outcome = event.kind === 'answer' ? 'wrong' : student ? 'right' : 'blank';
+  if (!prior) return { action: { kind: 'create' }, outcome };
+  const attempt = { ...prior, student: prior.student || student, failCount: (prior.failCount ?? 1) + 1 };
+  const first = prior.student ? { outcome: firstOutcome(prior), classification: prior.err } : { outcome };
+  return { action: { kind: 'refresh', attempt }, ...first };
 };
 
 export const decideReadingAttempt = (
-  observation: ReadingObservation,
-  input: AttemptInput,
-  session: Attempt | undefined,
-  prior: Attempt | undefined,
-): ReadingDecision => {
-  if (observation.kind === 'ignore' || session?.deleted) return { kind: 'ignore' };
-  if (session) {
-    if (observation.kind === 'review') {
-      return { kind: 'review', attempt: { ...session, right: false, err: session.right || !session.student ? 'review' : session.err }, notify: true, touchDate: session.right };
-    }
-    if (observation.kind === 'answer' && !session.student) {
-      return { kind: 'fill', attempt: { ...session, student: observation.answer, right: observation.right && session.err !== 'review',
-        err: session.err === 'review' ? 'review' : observation.right ? 'help' : 'wrong' }, notify: true };
-    }
-    return { kind: 'ignore' };
-  }
-  if (observation.kind === 'answer' && observation.right) return { kind: 'ignore' };
-  // A request for an explanation cannot increment an older failed attempt.
-  if (observation.kind === 'help') {
-    if (observation.solved) return { kind: 'create', input: { ...input, student: observation.solved, right: true, err: 'help' } };
-    if (prior) return { kind: 'ignore' };
-  }
-  if (prior) {
-    return { kind: 'refresh', attempt: { ...prior, failCount: (prior.failCount ?? 1) + 1,
-      student: prior.student || input.student, err: refreshedErr(observation, input, prior) }, notify: true };
-  }
-  return { kind: 'create', input };
+  event: ReadingObservation, session?: Attempt, prior?: Attempt,
+): ReadingDecision | null => {
+  if (event.kind === 'ignore' || session?.deleted) return null;
+  const write = session ? inSession(event, session) : newSession(event, prior);
+  const manual = event.kind === 'review' || !!session?.manual || !!prior?.manual;
+  return write && { ...write, manual };
 };

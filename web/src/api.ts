@@ -66,7 +66,8 @@ export type UsageSummary = {
 };
 export const getUsageSummary = (period: Period) => call<UsageSummary>(`/api/usage/summary?period=${period}`);
 
-export type GradeResult = { rightOptions?: string[]; notes?: string[]; worksheetId: string; subject: SheetSubject; title: string; items: GradedItem[]; skipped?: string[]; model: string; cached?: boolean };
+export type FeatureResponse = { features?: { figures: boolean } };
+export type GradeResult = FeatureResponse & { rightOptions?: string[]; notes?: string[]; worksheetId: string; subject: SheetSubject; title: string; items: GradedItem[]; skipped?: string[]; model: string; cached?: boolean };
 export const gradePhoto = (b: { image: string; mime: string; subject: Subject }) => post<GradeResult>('/api/grade', b);
 export const regradeItems = (b: { worksheetId: string; items: Array<{ i: number; n: number; part?: string; question: string; answer: string; correct_answer?: string; accepted_answers?: string[]; options?: string[] }> }) =>
   post<{ items: Array<{ i?: number; n: number; is_correct: boolean; correct_answer: string; error_type: string }> }>('/api/regrade', b);
@@ -174,7 +175,7 @@ export type ReadingMistake = { status?: 'help' | 'review' | 'wrong' | 'resolved'
 export const readPhoto = async (photo: import('./photo').Photo, focus: string, signal?: AbortSignal) => {
   const { signal: bound, clear } = timedSignal(45_000, signal);
   try {
-    return await call<Lesson>('/api/read', {
+    return await call<Lesson & FeatureResponse>('/api/read', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ image: photo.base64, mime: photo.mime, focus }), signal: bound,
     });

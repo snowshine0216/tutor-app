@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { contextOutcome, defaultDeps, type Deps } from './deliver';
-import { handleEvent as handle, type Env, type Event } from '../hooks/pretool';
+import { emit, handleEvent as handle, type Env, type Event } from '../hooks/pretool';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const world = defaultDeps(ROOT).load();
@@ -13,8 +13,20 @@ const ev = (tool_name: string, file: string, session_id = 'S') =>
   JSON.stringify({ tool_name, session_id, tool_input: { file_path: join(ROOT, file) } });
 const READ = 'web/src/reading/ReadButton.tsx';
 /** The hook with the real guard and the real resolver edge, bound to these deps. */
-const handleEvent = (raw: string, env: Env, d: Deps) => handle(raw, env, async () => (u: Event, e: Env) => contextOutcome(u, e, d));
+const handleEvent = async (raw: string, env: Env, d: Deps) => {
+  const result = await handle(raw, env, async () => (u: Event, e: Env) => contextOutcome(u, e, d));
+  if (result.stdout) emit(result, () => undefined);
+  return result;
+};
 const reasonOf = (stdout: string) => (stdout ? JSON.parse(stdout).hookSpecificOutput : {});
+
+const tmpRoot = () => {
+  const root = mkdtempSync(join(tmpdir(), 'ctx2-root-'));
+  mkdirSync(join(root, 'web/src/reading'), { recursive: true });
+  mkdirSync(join(root, 'qa/src/context'), { recursive: true });
+  return root;
+};
+const editIn = (root: string) => JSON.stringify({ tool_name: 'Edit', session_id: 'S', tool_input: { file_path: join(root, READ) } });
 
 describe('CTX2 pre-write context delivery', () => {
   it('delivers the brief on the first Edit, allows the retry, and re-delivers in a new session', async () => {
@@ -40,14 +52,6 @@ describe('CTX2 pre-write context delivery', () => {
     expect(r.permissionDecisionReason).toContain('unmapped');
     expect((await handleEvent(ev('Write', f), {}, d)).stdout).toBe('');
   });
-
-  const tmpRoot = () => {
-    const root = mkdtempSync(join(tmpdir(), 'ctx2-root-'));
-    mkdirSync(join(root, 'web/src/reading'), { recursive: true });
-    mkdirSync(join(root, 'qa/src/context'), { recursive: true });
-    return root;
-  };
-  const editIn = (root: string) => JSON.stringify({ tool_name: 'Edit', session_id: 'S', tool_input: { file_path: join(root, READ) } });
 
   it('does not re-deliver when only the target content changes (consecutive edits, same brief)', async () => {
     const root = tmpRoot();

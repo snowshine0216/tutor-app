@@ -15,8 +15,9 @@ const cases = [
   ['web/src/reading/auto-conversation', 'listen-gate', 'gate.generation() !== generation', 'false'], // T107 review N5: skip the generation check
   ['web/src/reading/auto-conversation', 'listen-gate-model', 'gate.generation() !== generation', 'false'],
   ['web/src/reading/listen-gate', 'listen-gate', 'state.generation += 1', 'state.generation += 0'], // cancel no longer voids a running playback
-  ['web/src/reading/listen-gate', 'listen-gate-hook', 'useEffect(() => { g.set(settled); }, [g, settled]);', 'g.set(settled);'], // release during render
-  ['web/src/reading/listen-gate', 'listen-gate-hook', 'useEffect(() => { gate.drop(); }, [gate, on.question, on.phase]);', ''],
+  ['web/src/reading/listen-gate', 'listen-gate-hook', ' || prev.said !== next.said', ''], // M5: a child turn no longer cancels
+  ['web/src/reading/listen-gate', 'gate-step', "...(cancel ? ['cancel' as const] : []),", ''], // M5: invalidation skipped before release
+  ['web/src/reading/listen-gate', 'gate-step', "...(drop ? ['drop' as const] : []),", ''],
   ['web/src/reading/auto-conversation', 'nav-intent', 'claimed ?? (interrupted ? undefined : ordinary)', 'interrupted ? undefined : ordinary'],
   ['web/src/reading/auto-conversation', 'navigation-model', 'claimed ?? (interrupted ? undefined : ordinary)', 'interrupted ? undefined : ordinary'],
   ['web/src/reading/auto-conversation', 'nav-intent', 'i.lesson === at.lesson', 'true'],
@@ -29,8 +30,11 @@ const cases = [
   ['shared/src/reading-context', 'reading-context', "key, 'I have ' + count[2] + ' ' + key", 'key'],
   ['backend/src/brain/worksheet-summary', 'worksheet-summary', "parts.join(', ')", "parts[0] ?? ''"],
   ['backend/src/brain/worksheet-summary', 'worksheet-summary', '&& !leaks(part)', '&& true'],
-  ['backend/src/memory/reading-decision', 'reading-model', "observation.right && session.err !== 'review'", 'false'],
-  ['backend/src/memory/reading-decision', 'reading-model', "session.err === 'review' ? 'review' : observation.right", 'observation.right'], // T107 review N1
+  ['backend/src/memory/reading-decision', 'reading-model', "event.right ? 'help' : 'wrong'", "'wrong'"],
+  ['backend/src/memory/reading-decision', 'reading-model', "manual ? 'review' : classification ?? outcome", 'classification ?? outcome'], // T107 review N1
+  ['backend/src/memory/reading-decision', 'reading-provenance', 'classification: prior.err', 'classification: undefined'],
+  ['backend/src/memory/reading-decision', 'reading-manual', '|| !!prior?.manual', ''],
+  ['backend/src/memory/reading-decision', 'reading-manual', '|| !!session?.manual', ''],
   ['web/src/reading/receipts', 'receipts', "last === 'resolved'", 'false'],
   ['web/src/reading/receipts', 'receipts', "return '已手动加入学习情况'", "return '已自动加入学习情况'"], // reading.receipt.source: always 自动
   ['web/src/reading/receipts', 'receipts', 'res.id === id && ', ''],

@@ -1,10 +1,11 @@
+import { OFF } from '../figures/feature';
 import { expect, it } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
 import { migrate, openDb } from '../store/db';
 import { MIGRATIONS } from '../store/migrations';
 import { buildServer } from '../server';
 import { testConfig } from '../test-config';
-import { listKnowledge } from '../memory/knowledge';
+import { listKnowledge, saveKnowledge, teachingContext } from '../memory/knowledge';
 import { localDay } from '../memory/attempts';
 
 const setup = async () => {
@@ -132,7 +133,6 @@ it('validates unknown IDs, invalid filters and explicit overrides without creati
 
 it('prioritizes case-insensitive teaching matches and bounds long prompts without losing stored text', async () => {
   const db = openDb(':memory:');
-  const { teachingContext, saveKnowledge } = await import('../memory/knowledge');
   try {
     expect(teachingContext(db)).toBe('');
     const data = { ...record, subject: 'english' as const, state: 'learned' as const, topic: 'BlOcKs', note: '例'.repeat(500), pitfalls: '错'.repeat(500) };
@@ -181,7 +181,6 @@ it('matches full question text despite spacing and picks only three recent examp
 
 it('uses the original answer date when creating a suggested entry and includes only related errors', async () => {
   const { linkedMistakes } = await import('../memory/links');
-  const { saveKnowledge } = await import('../memory/knowledge');
   const { saveAttempts, toAttempt } = await import('../memory/attempts');
   const db = openDb(':memory:');
   try {
@@ -191,7 +190,7 @@ it('uses the original answer date when creating a suggested entry and includes o
     saveAttempts(db, [true, false, false, false, false].map((right, i) => toAttempt({
       ...answer, subject: 'math', source: 'practice', right, err: right ? '' : 'concept', student: String(i),
     }, new Date(1000 - i), String(i))));
-    expect(linkedMistakes(db, listKnowledge(db)).map(m => m.student)).toEqual(['1', '2', '3']);
+    expect(linkedMistakes(db, OFF, listKnowledge(db)).map(m => m.student)).toEqual(['1', '2', '3']);
     db.exec("CREATE TRIGGER reject_update BEFORE UPDATE ON knowledge_details BEGIN SELECT RAISE(ABORT, 'test failure'); END;");
     expect(() => saveKnowledge(db, { ...k, note: 'changed' }, false, 5)).toThrow('test failure');
     expect(listKnowledge(db)[0].note).toBe('');

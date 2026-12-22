@@ -14,7 +14,7 @@ export const exampleProof = (sha: string) => {
     [replayInputs.practice]: [practice],
     [replayInputs.worksheets]: [{ ...identity, case: 'test' }],
     'tasks/acceptance.yaml': { T999: ['C1:unit'] },
-    'qa/feature-map.yaml': { journeys: [{ id: 'J1', cases: ['J1 example'], steps: ['1 screen'] }] },
+    'qa/feature-map.yaml': { journeys: [{ id: 'J1', cases: ['J1 example'], caseSteps: { 'J1 example': ['1 screen'] }, steps: ['1 screen'] }] },
     'docs/qa/corrections.md': '| R1 | 2026-12-17 | example | test | test: qa/src/example.test.ts :: detects defect |\n',
     'qa/correction-cases.json': [{ id: 'R1', ref: 'test: qa/src/example.test.ts :: detects defect', names: ['detects defect'] }],
     '@run/corrections.json': { rows: 1, groups: 1, members: 1, problems: [] },

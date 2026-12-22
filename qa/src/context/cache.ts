@@ -1,7 +1,7 @@
 // Delivery records (T107 review #14, N12): one file per key in a private per-user directory, claimed exclusively.
 // A directory that is not ours, is a symlink or is group/world-writable is refused (callers fail open, nothing is written).
-import { createHash } from 'node:crypto';
-import { closeSync, constants, lstatSync, mkdirSync, openSync, unlinkSync, writeSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { closeSync, constants, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const GROUP_WORLD_WRITE = 0o022;
@@ -19,15 +19,28 @@ export const privateDir = (dir: string): string => {
   return dir;
 };
 
-/** True only for a regular file we wrote: a symlink at the record path never counts. */
-export const hasRecord = (dir: string, key: string): boolean =>
-  lstatSync(join(privateDir(dir), fileName(key)), { throwIfNoEntry: false })?.isFile() === true;
+const pathFor = (dir: string, key: string) => join(privateDir(dir), fileName(key));
+const exclusive = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW;
 
-/** Creates the record file itself with O_EXCL (never following a link): true for the one creator, false if it already exists. */
-const create = (path: string): boolean => {
+const contents = (path: string): string => {
+  if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return '';
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+  try { return readFileSync(fd, 'utf8'); } finally { closeSync(fd); }
+};
+
+export const recordState = (dir: string, key: string, digest: string) => {
+  const text = contents(pathFor(dir, key));
+  if (text === `delivered ${digest}\n`) return 'delivered';
+  const pending = /^pending ([1-9]\d*) (\d+)\n$/.exec(text);
+  if (!pending) return 'absent';
+  const age = Date.now() - Number(pending[2]);
+  return age >= 0 && age <= 30_000 ? 'pending' : 'absent';
+};
+
+const create = (path: string, text: string): boolean => {
   try {
-    const fd = openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600);
-    try { writeSync(fd, 'delivered\n'); } finally { closeSync(fd); }
+    const fd = openSync(path, exclusive, 0o600);
+    try { writeFileSync(fd, text); } finally { closeSync(fd); }
     return true;
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === 'EEXIST') return false;
@@ -35,15 +48,18 @@ const create = (path: string): boolean => {
   }
 };
 
-/**
- * Claims the delivery of `key`: exactly one caller, across processes, gets `true` (and must deliver); every other gets `false`
- * (and allows silently). Something that is not a regular file at the record path (a planted symlink) is not a delivery: it is
- * replaced once, then claimed the same way.
- */
-export const claimRecord = (dir: string, key: string): boolean => {
-  const path = join(privateDir(dir), fileName(key));
-  if (create(path)) return true;
-  if (lstatSync(path, { throwIfNoEntry: false })?.isFile()) return false;
+export const claimRecord = (dir: string, key: string, digest = key): boolean => {
+  const path = pathFor(dir, key);
+  const pending = `pending ${process.pid} ${Date.now()}\n`;
+  if (!lstatSync(path, { throwIfNoEntry: false })) return create(path, pending);
+  if (recordState(dir, key, digest) !== 'absent') return false;
   unlinkSync(path);
-  return create(path);
+  return create(path, pending);
+};
+
+export const markDelivered = (dir: string, key: string, digest: string): void => {
+  const path = pathFor(dir, key);
+  const temp = `${path}.${randomUUID()}`;
+  if (!create(temp, `delivered ${digest}\n`)) throw new Error('context acknowledgement collision');
+  try { renameSync(temp, path); } catch (e) { unlinkSync(temp); throw e; }
 };

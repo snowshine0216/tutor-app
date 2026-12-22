@@ -1,0 +1,63 @@
+import { isAbsolute, matchesGlob } from 'node:path';
+import { touchesData, hasRun } from './path-rules';
+import { resolveTarget } from './paths';
+import { parseSegment } from './shell';
+
+// Preserve literal metacharacters through quote removal. Separate redirects even when
+// adjacent to a word, without splitting quoted whitespace or treating prose as I/O.
+const encode = (c: string) => '%' + c.charCodeAt(0).toString(16);
+const decode = (s: string) => s.replace(/%([\da-f]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+const protect = (s: string) => s.replace(/[*?{}[\],>]/g, encode);
+export const literal = (s: string) => protect(s.replaceAll('%', '%25'));
+const syntax = /'[^']*'|"(?:[^"\\]|\\.)*"|\\.|(?:(?<!\S)\d+|&)?>>?\|?/g;
+export const operands = (raw: string) => {
+  const text = raw.replace(/%/g, '%25').replace(syntax, word =>
+    /^[&\d>]/.test(word) ? ' > ' : protect(word));
+  const segment = parseSegment(text);
+  const redirects = segment.tokens.filter((_, i, words) => words[i - 1] === '>');
+  const args = segment.args.filter((word, i, words) => word !== '>' && words[i - 1] !== '>');
+  return { ...segment, raw, args, redirects };
+};
+
+const glob = /[*?[\]]/;
+const matches = (part: string, name: string) =>
+  matchesGlob(name, part.replace(/\[[^\[\]]+\]/g, '?')) || /\[\[/.test(part);
+
+const unsafe = (word: string, base: string) => {
+  const path = decode(word);
+  const target = resolveTarget(path, decode(base));
+  const paths = [target.logical, target.physical];
+  if (target.unresolved || paths.some(touchesData)) return true;
+  if (!glob.test(word) && !glob.test(base)) return false;
+  return paths.some(p => hasRun(p, ['backend', 'data'], matches));
+};
+
+// Expand innermost alternatives first. Bound both nesting and total fan-out.
+// Ranges and malformed braces are uncertain, so a write fails closed.
+const branches = (word: string, group: RegExpMatchArray) => {
+  const choices = group[1].split(',');
+  if (choices.length > 128) return undefined;
+  if (choices.length > 1) return choices.map(choice => word.replace(group[0], () => choice));
+  if (group[1].includes('..')) return undefined;
+  return [word.replace(group[0], () => protect(group[0]))];
+};
+
+const alternatives = (word: string, check: (path: string) => boolean) => {
+  const pending = [word];
+  for (let i = 0; i < 128; i++) {
+    const next = pending.pop();
+    if (next === undefined) return false;
+    const group = next.match(/\{([^{}]*)\}/);
+    if (!group) {
+      if (/[{}]/.test(next) || check(next)) return true;
+      continue;
+    }
+    const expanded = branches(next, group);
+    if (!expanded) return true;
+    pending.push(...expanded);
+  }
+  return true;
+};
+
+export const isDataPath = (word: string, cwd = '') =>
+  alternatives(word, path => isAbsolute(path) ? unsafe(path, '') : alternatives(cwd, base => unsafe(path, base)));

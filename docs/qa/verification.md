@@ -526,3 +526,110 @@ non-literal step arguments. Survivors that remain:
 **N16 evidence.** `npm run feature-map` on the real specs produces the same `qa/feature-map.yaml` as before (no journey was importing a step it did not
 execute). Negative control in `qa/src/journey-steps.test.ts`: a spec that imports a helper but never calls it contributes none of its steps, and the same
 spec with the call contributes them.
+
+## T107 follow-up M2 and M12 guard mutations
+
+The root mutation script also runs unrelated workspaces. For this slice the QA step was scoped to both path modules,
+file classification, staged S2 and Bash path operands.
+
+```sh
+node_modules/.bin/stryker run qa/stryker.config.json --mutate 'qa/src/paths.ts,qa/src/path-rules.ts,qa/src/guard.ts:24-36,qa/src/guard.ts:111-111,qa/src/commands.ts:50-58' --concurrency 4
+```
+
+The local report in `qa/runs/mutation/qa.json` recorded 171 killed, 15 survived and one uncovered (91.44%).
+The remaining mutations are grouped by source line below.
+
+| Location | Why the mutation survives |
+| --- | --- |
+| paths.ts 16 | The first walk always receives an absolute path and resets the starting directory to the filesystem root. |
+| paths.ts 18, 23 | An empty catch still returns undefined. Removing the missing-link check throws in the nested walk instead, and the surrounding step catches that error and marks the target unresolved. The disappearing-link test checks G8. |
+| paths.ts 29 (four), 33 (two) | Joining an empty or dot component keeps the current path. Joining a parent component after link expansion already computes its dirname. The explicit branches avoid redundant filesystem probes on the generated tree. Missing and unresolved states are handled before parent traversal. |
+| commands.ts 50, 51 (default strings) | The substitute directory name has no protected components and leaves relative data runs intact. |
+| commands.ts 51 (arrow) | The tested destructive commands also carry relative tokens including the program name, so joining them to a protected cwd independently detects the directory. The separate cwd check preserves conservative handling for target-last commands. |
+| commands.ts 57 | An empty includes argument also tests ordinary tokens, but without an equals sign the slice starts at zero and repeats the earlier whole-token check. |
+| guard.ts 33, 34 | The replacement command performs no guarded operation and the replacement tool name belongs to no write tool. |
+| path-rules.ts 11 (uncovered) | The empty component list has no filename. Neither the empty fallback nor its replacement matches the environment filename rule. |
+## T107 follow-ups M7–M9
+C10 accepts reviewed content only through a separate Git snapshot. Reserved paths, malformed entries and missing
+provenance remain findings even with an inline exception. The M13 minimum still caps each allowance. Suite callbacks
+may use 20 own lines, excluding the union of nested test callback spans. Hooks and nested suite setup still count.
+The feature map records declarations. After e2e, verify recomputes those declarations from source and compares them
+with numbered attachments from the last attempt of each Playwright project, grouped by spec file and case title. A missing or extra
+label fails the e2e step. The existing case and screenshot checks still run.
+Scoped mutation uses the QA Stryker configuration with `--mutate` for both C10 measurement and provenance, the
+reconciler, alias resolution and attachment extraction. The root script also runs unrelated shared and backend suites.
+The previous C10 tables cover unchanged walker branches. For the changed code, the following mutants survive.
+| Mutation | Reason |
+|---|---|
+| `limits-provenance.ts` empty snapshot fallback gains a string | Without a revision, nonempty entries already fail closed. With no entries, no base measure can grant an allowance. |
+| `limits-measure.ts` hook regex loses either anchor | The supported hook names are exactly beforeEach, afterEach, beforeAll and afterAll. No supported modifier extends a hook name. |
+| `journey-steps.ts` redundant declaration and identifier guards | Only variable declarations in a statement list have kind const. A destructuring pattern lacks an identifier name. Only identifiers among supported alias references have a name to look up. |
+| `journey-steps.ts` initializer optional access and initial cycle list | Ordinary const declarations have initializers. The injected string contains spaces and cannot be an identifier in a cycle. |
+
+### T107 follow-up M3 — delivery acknowledgement
+
+Scoped QA run with `node_modules/.bin/stryker run qa/stryker.config.json --mutate 'qa/src/context/deliver.ts,qa/src/context/cache.ts' --concurrency 4`.
+The local `qa/runs/mutation/qa.json` recorded 124 killed, 10 surviving and 11 uncovered (85.52%).
+
+| Location | Remaining coverage limits |
+| --- | --- |
+| cache.ts 14, 16 | The fixtures pre-create most directories. Recursive mkdir on an existing directory has no visible effect. The symlink fixture is also a non-directory under lstat, so the altered conjunction still refuses it. |
+| cache.ts 26 | The changed sentinel for a non-file still fails parsing and remains reclaimable. |
+| cache.ts 28, 43 | Four mutations omit descriptor closes. Short hook processes release descriptors at exit. The suite checks contents and permissions without counting open descriptors. |
+| deliver.ts 23, 42 | The fixtures have UTF-8 declarations and absolute roots. Default decoding hashes the same bytes and an absolute root ignores the fallback base. |
+| cache.ts 10, 45–46, 63–64 and deliver.ts 19 | Uncovered branches include systems without getuid, exclusive-create errors, UUID collisions and failed renames. The real concurrent claimants run outside Stryker's instrumented Vitest process. |
+
+## T107 round 4 P1 Bash operands (R225)
+
+The scoped QA step of the mutation script ran offline.
+
+```sh
+node_modules/.bin/stryker run qa/stryker.config.json --mutate 'qa/src/bash-paths.ts,qa/src/path-rules.ts,qa/src/shell.ts:89-89,qa/src/commands.ts:50-62,qa/src/commands.ts:71-85,qa/src/commands.ts:156-161,qa/src/commands.ts:192-192' --concurrency 4
+```
+
+The report in `qa/runs/mutation/qa.json` recorded 328 killed, nine survivors and three uncovered (96.47%).
+
+| Location | Explanation |
+| --- | --- |
+| bash-paths.ts 39 (two), 47 | The traversal budget also denies 128 or more alternatives. The separate fan-out cap limits allocation before traversal. One extra iteration changes the cutoff by one, while the excessive expansion test exceeds both limits. |
+| bash-paths.ts 62, 63 | The substitute default directory has no protected components in the fixtures. Absolute operands ignore the base entirely. |
+| commands.ts 50, 56 | The empty path and dot both resolve to the working directory. Testing every token for assignments repeats the whole-token check when no equals sign is present. |
+| commands.ts 60 | The preceding anchored search already guarantees the attached target option starts at offset zero. |
+| shell.ts 89 | Stripping just one space before the closing group leaves whitespace that tokenization discards. |
+| commands.ts 62 (two uncovered), path-rules.ts 11 (one uncovered) | Missing copy destinations and an empty environment basename are fallback paths outside the valid Bash write cases. |
+## T107 round 4 · QA tooling P3–P6
+The generated map keeps the spec overview and adds `caseSteps` keyed by Playwright title. Both verification
+and grade preparation check each case against its own numbered PNGs. To exercise the real report, set
+`T107_REPORT` to the absolute path of an existing e2e.json when running `npm test -w qa -- attribution.test`.
+The test reads the original and moves a J1 attachment in memory. Without the variable it uses a local J1 fixture.
+C10 counts independent statements beside test callbacks. It assigns ordinals before filtering and includes
+class and object owners. The following function-line keys were renamed one for one. All values were checked
+against the merge base `cdea422`.
+| File | Previous symbol | New symbol | Lines |
+|---|---|---|---|
+| `backend/src/voice/fake-provider.ts` | `fakeVoice > open` | `fakeVoice > provider > open` | 26 |
+| `backend/src/voice/relay.ts` | `startRelay > listeners > userText` | `startRelay > listeners > (anonymous) > userText` | 24 |
+| `backend/src/voice/relay.ts` | `startRelay > onText` | `startRelay > (anonymous) > onText` | 30 |
+| `backend/src/voice/seeduplex/provider.ts` | `seeduplexProvider > open` | `seeduplexProvider > (anonymous) > open` | 104 |
+| `backend/src/voice/seeduplex/provider.ts` | `seeduplexProvider > open > Promise#cb` | `seeduplexProvider > (anonymous) > open > Promise#cb` | 104 |
+| `backend/src/voice/tools/reading.ts` | `readingKit > noteBotTurn` | `readingKit > (anonymous) > noteBotTurn` | 22 |
+| `qa/e2e/fake-voice-script.ts` | `scriptedVoice > open` | `scriptedVoice > (anonymous) > open` | 55 |
+| `qa/e2e/journeys/j16-notebook.spec.ts` | `test("J16 English custom-prompt worksheet has zero Chinese, no question subtitles, and diverse open-ended + choice questions")#cb > step#cb` | `test("J16 English custom-prompt worksheet has zero Chinese, no question subtitles, and diverse open-ended + choice questions")#cb > step#cb #2` | 41 |
+| `qa/e2e/journeys/j16-notebook.spec.ts` | `test("J16 backfill, link and combine topics across pages into a worksheet")#cb > step#cb #2` | `test("J16 backfill, link and combine topics across pages into a worksheet")#cb > step#cb #5` | 33 |
+| `qa/e2e/journeys/j16-notebook.spec.ts` | `test("J16 backfill, link and combine topics across pages into a worksheet")#cb > step#cb` | `test("J16 backfill, link and combine topics across pages into a worksheet")#cb > step#cb #2` | 22 |
+| `web/src/talk/useVoiceChat.ts` | `useVoiceChat > useCallback#cb` | `useVoiceChat > useCallback#cb #2` | 20 |
+Check tests cannot exempt C10. S4 inspects added lines in those files with Babel and asks for approval
+if a marker occurs in a comment or if an incomplete fragment cannot be parsed. A multiline fixture may
+therefore need approval when only part of it appears in the diff.
+The scoped QA step of the mutation script ran with the following command.
+node_modules/.bin/stryker run qa/stryker.config.json --mutate 'qa/src/checks/index.ts:21-35,qa/src/checks/limits-measure.ts:55-79,qa/src/checks/limits-measure.ts:100-112,qa/src/checks/limits-measure.ts:122-148,qa/src/checks/limits-provenance.ts,qa/src/guard.ts:90-100,qa/src/journey-steps.ts:116-117,qa/src/journey-steps.ts:129-154,qa/src/journeys.ts:25-31,qa/src/proof-coverage.ts:8-24,qa/src/reconcile.ts,qa/src/feature-map.ts:33-38,qa/src/feature-map.ts:55-59' --concurrency 4
+The local report `qa/runs/mutation/qa.json` recorded 385 killed, 17 survivors and two uncovered (95.30%).
+The following rows account for every remaining mutation.
+|---|---|
+| feature-map.ts 36, 56 (2 surviving, 2 uncovered) | Every checked-in journey declares steps, so the empty-spec guard and both error strings have no negative input. The guides have no inline prose resembling a subfeature bullet. These checks exercise the actual repository export. |
+| checks/index.ts 23, 25, 32 (3) | Neither missing-file fallback contains a marker. Removing the prefilter only adds parsing work. An empty catch and explicit false both deny exemptions in the caller. |
+| checks/index.ts 31 and guard.ts 95 (2) | Babel supplies a comments array even for a file without comments. Removing optional access has no effect on parsed inputs. |
+| limits-measure.ts 60, 68 (3) | Neither regex anchor affects supported hook names. A test registration within a suite block has a parent, so direct parent access gives the same result there. |
+| limits-measure.ts 69, 78 (2) | The offset mutation can consume the previous line break but the preceding nonempty title still counts in the multiline control. Blank lines just before the callback remain a boundary gap. Searching for an empty string in includes sends every line through trimming. The scoped tests lack an unmasked blank suite line at the threshold. |
+| limits-measure.ts 131, 145 (4) | The measured fixtures already traverse same-named functions in source order, so all three sorting variants retain their ordinals. Replacing a final newline with non-newline text leaves the line count unchanged. |
+| limits-provenance.ts 14 (1) | Without a reviewed revision, entries fail closed. With no entries, the fallback cannot grant an allowance. |

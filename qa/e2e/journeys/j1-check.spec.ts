@@ -1,7 +1,7 @@
 // J1 Child checks a math sheet (docs/SPEC-qa.md Rule 2; .claude/skills/verify-tutor/features/j1-check.md):
 // /check → photo → readings → the low-confidence item is yellow ("我看到你写的是 12") → confirm → marks → 听讲解.
 import { expect, test } from '@playwright/test';
-import { consoleErrors, pickPhoto, step, viewportStep } from './steps';
+import { figuresOffResponse, consoleErrors, pickPhoto, step, viewportStep } from './steps';
 import { figuresOff } from './figures-off-journey';
 
 test('J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation', async ({ page }, info) => {
@@ -20,8 +20,7 @@ test('J1 child checks a math sheet: confirm the unsure reading, see the marks, h
   });
 
   await step(page, info, 3, 'readings', async () => {
-    await page.getByRole('button', { name: '开始检查' }).click();
-    await expect(page.getByRole('button', { name: '都对，开始批改' })).toBeVisible();
+    await figuresOffResponse(page, '/api/grade', () => page.getByRole('button', { name: '开始检查' }).click());
     await expect(page.locator('.items .it')).toHaveCount(5);
     const unsure = page.locator('.it.unsure');
     await expect(unsure).toHaveCount(1); // only 7 + 6, read at confidence 0.6, asks her to confirm

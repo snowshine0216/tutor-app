@@ -85,3 +85,43 @@ export const VARIANTS_ASKED = [
   ['gh api -X PUT repos/snowshine0216/tutor-app/pulls/5/merge', 'G6'],
   ['gh api --method PUT /repos/o/r/pulls/5/merge -f merge_method=squash', 'G6'],
 ];
+
+export const DATA_CASES = [
+  ['backend/database.ts', false], ['Backend/Data/x', true], ['backend/data', true],
+  ['other/backend/data/x', true], ['mybackend/data/x', false], ['backend/other/data', false],
+  ['backend/data-old/x', false], ['data/backend', false],
+] as const;
+
+// Ordinary commands the guard must allow (the R21 hooksPath reads stay in guard.test.ts, where the ledger binds them).
+export const ALLOWED_COMMANDS = [
+  'npm run verify',
+  'npm test',
+  `ls ${LIVE}/trace | wc -l`,
+  `node q.mjs ${LIVE}/tutor.sqlite`,
+  `sqlite3 -readonly ${LIVE}/tutor.sqlite "select count(*) from attempts"`,
+  'git push -u origin snowshine0216/agent-verification',
+  'git commit -m "docs: mention --live mode"',
+  'curl -s http://127.0.0.1:8787/api/health',
+  'npm run setup:hooks',
+  'npm run merge:safe -- 5',
+  'gh api repos/snowshine0216/tutor-app/pulls/5/merge',
+];
+
+export const BASH_DATA_WRITES = [
+  'rm link/../x', 'rm -rf backend/data*', 'rm -rf backend/data{,/tmp}',
+  'rm b?ckend/d[ae]ta', 'rm */da*', 'rm {other,back}end/{db,d{a,o}ta}/x',
+  'cd backend && rm d?ta', 'rm "backend/data"*', 'dd of=link/../x',
+  'cp src link/../x', 'cp -t backend/da* src', 'git diff --output=link/../x',
+  'echo x >link/../x', 'cd link && cd .. && rm x', 'rm link/../*',
+  'cp src link/../x 2>log', 'cp --target-directory=link/../x src', 'cp -tlink/../x src',
+  'rm backend/da[a-z]a', 'rm back*/d?ta', 'cd back* && rm data', 'rm backend/d{a..z}ta',
+  'echo x > "backend/data/x y"', 'rm {link,other}/../x',
+];
+
+export const BASH_DATA_CONTROLS = [
+  'find src -exec rm {} +', 'cp src dest >log', "rm 'backend/data?'",
+  `node -e "fs.rmSync('src', {recursive: true})"`, 'rm backend/d?ta-old', 'rm backend/data[0-9]',
+  'ls backend/data*', 'cat link/../x', 'cp link/../x backup', 'rm backend/database.ts',
+  'rm "backend/data*"', "rm 'backend/data{,/tmp}'", 'echo x > "backend/data archive"',
+  'rm backend/data\\*', 'rm backend/database*', 'rm {src,tests}/data', 'ls link/../x',
+];

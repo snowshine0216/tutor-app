@@ -9,7 +9,7 @@ import { slotKey } from '../figure/binding';
 import { slotNotice, slotSettled } from '../figure/notice';
 import type { useFigures } from '../figure/useFigures';
 import { afterQuestion } from './auto-conversation';
-import { useGateInvalidation, useListenGate } from './listen-gate';
+import { useListenGate } from './listen-gate';
 import { useNavIntent, type Via } from './useNavIntent';
 import { rememberReceipt } from './receipts';
 import { focusOrder, nextQuestion, questionOf, readSteps, spokenQuestion, voiceNext, type ReadStep } from './steps';
@@ -77,9 +77,8 @@ const useReceipts = () => {
 // figure.attach: this question's own crop (scope lesson.id, n, no part). A save waits while it uploads; voice binds it server side.
 const useFigureSlot = (figures: Figures | undefined, current: LessonQuestion) => {
   const slot = figures?.state.slots[slotKey(current.n)]; // a reading question's position is its occurrence id
-  const gate = useListenGate(slotSettled(slot)); // review #7: no automatic listening while this question's crop uploads
   const figureRef: ReadingFigure | undefined = slot?.status === 'staged' ? slot.ref : slot?.status === 'missing' ? { missing: true } : undefined;
-  return { slot, figureWait: slotNotice(slot), gate, figureRef };
+  return { slot, figureWait: slotNotice(slot), figureRef };
 };
 
 export const useReadState = (lesson: Lesson, focus: string, figures: Figures | undefined) => {
@@ -102,14 +101,6 @@ const useNextFromVoice = (lesson: Lesson, s: ReadState, navRef: MutableRefObject
   s.setIndex(target);
 }, [s.steps, lesson.questions]); // eslint-disable-line react-hooks/exhaustive-deps
 
-// The navigation intent and the listen gate both follow the same events (review N5): auto, a new photo and a child turn void
-// held and running starts; a question or chat phase change drops the held one.
-const useNavAndGate = (lesson: Lesson, s: ReadState, chat: Chat) => {
-  const childSaid = chat.captions.lines.filter((l) => l.who === 'child').map((l) => l.text).join('|');
-  useGateInvalidation(s.gate, { auto: s.autoMode, lesson: lesson.id, said: childSaid, question: s.current.n, phase: chat.phase });
-  return useNavIntent({ lesson: lesson.id, question: s.current.n }, s.autoMode, chat.phase, childSaid);
-};
-
 const useChatWithNav = (lesson: Lesson, s: ReadState) => {
   const navRef = useRef<Nav | undefined>(undefined);
   const handleNextFromVoice = useNextFromVoice(lesson, s, navRef);
@@ -123,9 +114,10 @@ const useChatWithNav = (lesson: Lesson, s: ReadState) => {
   autoRef.current = s.autoMode;
   const chatRef = useRef(chat);
   chatRef.current = chat;
-  const nav = useNavAndGate(lesson, s, chat);
+  const said = chat.captions.lines.filter((l) => l.who === 'child').map((l) => l.text).join('|');
+  const nav = useNavIntent({ lesson: lesson.id, question: s.current.n }, s.autoMode, chat.phase, said);
   navRef.current = nav;
-  return { chat, nav, autoRef, chatRef };
+  return { chat, nav, autoRef, chatRef, said };
 };
 
 type Refs = { nav: Nav; autoRef: MutableRefObject<boolean>; chatRef: MutableRefObject<Chat>; gate: Gate };
@@ -162,8 +154,11 @@ const useQuestionCompletion = (current: LessonQuestion, autoMode: boolean, { aut
 };
 
 export const useReadVoice = (lesson: Lesson, s: ReadState) => {
-  const { chat, nav, autoRef, chatRef } = useChatWithNav(lesson, s);
-  const refs = { nav, autoRef, chatRef, gate: s.gate };
+  const { chat, nav, autoRef, chatRef, said } = useChatWithNav(lesson, s);
+  const gate = useListenGate({
+    settled: slotSettled(s.slot), auto: s.autoMode, lesson: lesson.id, said, question: s.current.n, phase: chat.phase,
+  });
+  const refs = { nav, autoRef, chatRef, gate };
   const { owner, stopChatBeforeRead } = useOwner(refs);
   const onQuestionReadComplete = useQuestionCompletion(s.current, s.autoMode, refs);
   const move = (i: number) => { nav.move(); s.setIndex(i); };

@@ -1,3 +1,4 @@
+import { textLesson } from './public-lesson';
 import { assessReadingAnswer, buildEnglishFillSpec, extractMeaningWord, extractPronounceWord, optionIndex, plausible, SUBJECTS, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type ReadingVerdict, type Subject, type Turn } from '@tutor/shared';
 import { mathHint, mathSubject } from './math-reading';
 import { asksMethod, needsHelp } from './reading-intent';
@@ -99,13 +100,7 @@ export const parseLesson = (raw: string, figures = false): Omit<KeyedLesson, 'id
   };
 };
 
-// D66: what the page and the voice model see — no answer key or answer evidence.
-export const publicLesson = (l: KeyedLesson): Lesson =>
-  ({ ...l, questions: l.questions.map(({ answer: _a, check: _c, kind: _k, answerSpec: _s, ...q }) => q) });
-
-// figure.attach: the voice model and the follow-up brain get text only, never figure regions or any picture reference.
-export const textLesson = (l: Lesson): Lesson =>
-  ({ ...l, questions: l.questions.map(({ figure: _figure, ...q }) => q) });
+export { publicLesson, textLesson } from './public-lesson';
 
 // Reading and short follow-ups only need transcription and paraphrase. Grading keeps its configured effort.
 const quick = (d: BrainDeps): BrainDeps => ({ ...d, effort: 'off' });
@@ -200,7 +195,7 @@ export const askLesson = async (d: BrainDeps, context: Conversation, question: s
   const word = pronounce ? null : extractMeaningWord(question);
   const targetWord = pronounce ?? word;
   const source = targetWord && options.find(s => s.toLowerCase().split(/[^a-z'-]+/).includes(targetWord.toLowerCase()));
-  const material = source ? { source, turns: context.turns } : { lesson: textLesson(publicLesson(context.lesson)), turns: context.turns, n: current.n };
+  const material = source ? { source, turns: context.turns } : { lesson: textLesson(context.lesson), turns: context.turns, n: current.n };
   const askedInChinese = /[\u4e00-\u9fff]/.test(question);
   const task = verdict
     ? `她给出了第 ${current.label ?? current.n} 题的答案，代码已经核对过：${JSON.stringify(verdict)}。对错以 right 为准，不要改判。${verdictRule(verdict, options, english, hasNext)}`

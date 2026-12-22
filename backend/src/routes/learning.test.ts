@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { setup, entry, lesson, listen, done } from './learning-support';
+import { recognitions, setup, entry, lesson, listen, done } from './learning-support';
 
 it('updates knowledge without changing accuracy and consults it before explaining', async () => {
   const { db, provider, app, post } = await setup(['{"items":[{"i":0,"hint_zh":"先看十格框？"}]}']);
@@ -326,11 +326,11 @@ it('figure.attach: review and ask accept an explicit missing marker and record t
 });
 
 it('T107 review #5: each recognition has its own lesson id, but the same photo bytes give the same source identity and another photo another', async () => {
-  const { post, app, db } = await setup([JSON.stringify(lesson), JSON.stringify(lesson), JSON.stringify(lesson)], { FIGURES_ENABLED: '1' });
-  const [a, b, c] = [await post('/api/read', { image: 'photo' }), await post('/api/read', { image: 'photo' }), await post('/api/read', { image: 'other' })].map(r => r.json());
+  const { a, b, c, page } = await recognitions();
+  expect(page.features).toEqual({ figures: true });
+  expect(page).not.toHaveProperty('source');
   expect(a.id).not.toBe(b.id);
   expect(a.source).toMatch(/^[0-9a-f]{64}$/);
   expect(b.source).toBe(a.source);
   expect(c.source).not.toBe(a.source);
-  await done(app, db);
 });

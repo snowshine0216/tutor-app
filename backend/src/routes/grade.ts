@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto';
 import { occurrenceRows, SUBJECTS } from '@tutor/shared';
-import { recordOccurrences } from '../figures/occurrences';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import type { AppDeps } from '../deps';
+import type { ServerDeps } from '../figures/feature';
 import { gradePhoto, regrade } from '../brain/grade';
 import { FriendlyError, type BrainDeps } from '../brain/call';
 import { recordUsage } from '../usage/ledger';
@@ -32,10 +31,10 @@ export const sendError = (reply: FastifyReply, e: unknown) => {
   throw e;
 };
 
-export const brainDeps = (deps: AppDeps, slot: 'grading' | 'practice'): BrainDeps => {
+export const brainDeps = (deps: ServerDeps, slot: 'grading' | 'practice'): BrainDeps => {
   const pick = deps.brainFor(slot);
   if ('missing' in pick) throw Object.assign(new FriendlyError('provider_unavailable', `Missing ${pick.missing}`), { missing: pick.missing });
-  return { ...pick, record: (r) => recordUsage(deps.db, r), now: () => new Date(), keepImage: keepImage(deps.config.dataDir), figures: deps.config.figuresEnabled };
+  return { ...pick, record: (r) => recordUsage(deps.db, r), now: () => new Date(), keepImage: keepImage(deps.config.dataDir), figures: deps.figures.enabled };
 };
 
 // Same photo → same worksheet id, so checking it again replaces the earlier result in 学习情况.
@@ -46,7 +45,7 @@ export const unavailable = (reply: FastifyReply, e: unknown) =>
     ? reply.code(503).send({ code: e.code, missing: (e as FriendlyError & { missing: string }).missing })
     : sendError(reply, e);
 
-export const gradeRoutes = (app: FastifyInstance, deps: AppDeps) => {
+export const gradeRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   app.get('/api/cache', async () => makeGradeCache(deps.db).stats());
   app.delete('/api/cache', async () => ({ removed: makeGradeCache(deps.db).clear() }));
   app.post('/api/grade', async (req, reply) => {
@@ -54,8 +53,8 @@ export const gradeRoutes = (app: FastifyInstance, deps: AppDeps) => {
       const body = gradeBody.parse(req.body);
       const cache = loadSettings(deps.db).cacheGrading ? makeGradeCache(deps.db) : undefined; // read per request: hot
       const graded = await gradePhoto(brainDeps(deps, 'grading'), { image: { mime: body.mime, base64: body.image }, subject: body.subject, cache, worksheetId: sheetId(body.image) });
-      if (deps.config.figuresEnabled) recordOccurrences(deps.db, graded.worksheetId, occurrenceRows(graded.items)); // the server's own list of what this photo holds (T107 review #6)
-      return graded;
+      deps.figures.record(deps.db, graded.worksheetId, occurrenceRows(graded.items)); // the server's own list of what this photo holds (T107 review #6)
+      return { ...graded, features: { figures: deps.figures.enabled } };
     } catch (e) { return unavailable(reply, e); }
   });
   app.post('/api/regrade', async (req, reply) => {

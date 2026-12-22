@@ -1,9 +1,14 @@
 import { z } from 'zod';
 import type { Journey } from './journeys';
 
-type Recipe = { id: string; cases: string[]; steps: string[] };
+type Recipe = { id: string; cases: string[]; steps: string[]; caseSteps: Record<string, string[]> };
 const sameSet = (a: string[], b: string[]) =>
   a.length === b.length && new Set(a).size === a.length && a.every(x => b.includes(x));
+
+const mismatched = (recipe: Recipe, row: Journey) => {
+  const labels = recipe.caseSteps?.[row.title];
+  return !labels || !sameSet(labels, row.steps.map(s => s.name));
+};
 
 export const caseGaps = (recipes: Recipe[], results: Journey[], exists: (path: string) => boolean) => {
   const titles = recipes.flatMap(r => r.cases);
@@ -11,6 +16,7 @@ export const caseGaps = (recipes: Recipe[], results: Journey[], exists: (path: s
   for (const recipe of recipes) {
     const cases = results.filter(r => recipe.cases.includes(r.title));
     const steps = cases.flatMap(r => r.steps);
+    gaps.push(...cases.filter(row => mismatched(recipe, row)).map(row => row.title + ' step mismatch'));
     if (!recipe.cases.length || !sameSet(recipe.steps, steps.map(s => s.name))) gaps.push(recipe.id + ' step mismatch');
     for (const step of steps) if (!exists(step.path)) gaps.push('missing screenshot ' + step.path);
   }

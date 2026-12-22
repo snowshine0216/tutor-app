@@ -37,8 +37,8 @@ const useStaging = (scope: string, photo: Photo | null, dispatch: Dispatch) => {
   return { stage, upload };
 };
 
-export const useFigures = (storeKey: string, scope: string, photo: Photo | null, occurrences: readonly VisualOccurrence[]) => {
-  const enabled = useFiguresEnabled(); // FIGURES_ENABLED off: no slot is ever built, so nothing is staged, shown or waited for
+export const useFigures = (storeKey: string, scope: string, photo: Photo | null, occurrences: readonly VisualOccurrence[], response: import('../api').FeatureResponse | null) => {
+  const enabled = useFiguresEnabled(response); // FIGURES_ENABLED off: no slot is ever built, so nothing is staged, shown or waited for
   const [state, setState] = useKept<Bindings>(storeKey, emptyBindings);
   const dispatch = useCallback((a: Action) => setState((s) => reduceBindings(s, a)), [setState]);
   const started = useRef(new WeakSet<Slot>()); // slot objects, so a rebuilt binding generation (grade A, B, A) is never blocked
