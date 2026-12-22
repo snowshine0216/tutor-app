@@ -14,7 +14,7 @@ const INIT = `(() => {
   window.__qaMic = {
     lastTracks: [],
     tracks: [], // every track generation: { born, ended } in performance.now() ms; ended is null while live
-    playbacks: [], // every page read-aloud start (audio element or speech synthesis), in performance.now() ms
+    playbacks: [], // every page read-aloud: { start, end } in ms; end is null until it finished, was paused, failed or cancelled
 
     play: async (b64) => {
       await ctx.resume();
@@ -37,13 +37,31 @@ const INIT = `(() => {
     });
     return stream;
   };
+  const begin = () => { const rec = { start: performance.now(), end: null }; window.__qaMic.playbacks.push(rec); return rec; };
+  const finish = (recs) => recs.forEach((rec) => { rec.end ??= performance.now(); });
+  const open = (recs) => recs.filter((rec) => rec.end === null);
   const play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function (...args) {
-    if (!String(this.src).startsWith('data:')) window.__qaMic.playbacks.push(performance.now()); // data: is the silent unlock
+    if (String(this.src).startsWith('data:')) return play.apply(this, args); // data: is the silent unlock
+    this.__qaRecs ??= [];
+    if (!this.__qaWired) {
+      this.__qaWired = true;
+      ['ended', 'pause', 'error', 'abort', 'emptied'].forEach((name) => this.addEventListener(name, () => finish(this.__qaRecs)));
+    }
+    this.__qaRecs.push(begin()); // a playback ends when it finishes, is paused, fails or is aborted
     return play.apply(this, args);
   };
-  const speak = window.speechSynthesis?.speak?.bind(window.speechSynthesis);
-  if (speak) window.speechSynthesis.speak = (u) => { window.__qaMic.playbacks.push(performance.now()); speak(u); };
+  const synth = window.speechSynthesis;
+  const speak = synth?.speak?.bind(synth);
+  const cancel = synth?.cancel?.bind(synth);
+  const spoken = [];
+  if (speak) synth.speak = (u) => {
+    const rec = begin();
+    spoken.push(rec);
+    ['end', 'error'].forEach((name) => u.addEventListener(name, () => finish([rec])));
+    speak(u);
+  };
+  if (cancel) synth.cancel = () => { finish(open(spoken)); cancel(); };
 })();`;
 
 export const injectMic = async (page: Page): Promise<void> => { await page.addInitScript(INIT); };

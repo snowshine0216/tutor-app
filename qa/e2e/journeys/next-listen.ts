@@ -1,9 +1,8 @@
 // Evidence helpers for J11 next-read-listen (T107 review #15): a voice-socket proxy that can hold a connect, and the audit of
 // every mic track generation against the page's read-aloud starts. The mic generations come from qa/e2e/journeys/mic.ts.
 import { expect, type Page, type WebSocketRoute } from '@playwright/test';
+import { auditHandoff, auditOneAtATime, type Log, type Mark } from '../mic-audit';
 
-type Gen = { born: number; ended: number | null };
-type Log = { tracks: Gen[]; playbacks: number[] };
 const readLog = (page: Page): Promise<Log> => page.evaluate('({ tracks: window.__qaMic.tracks, playbacks: window.__qaMic.playbacks })') as Promise<Log>;
 
 type Entry = { closed: boolean };
@@ -48,22 +47,14 @@ export const voiceProxy = async (page: Page) => {
 };
 
 /** Marks where a step starts: later audits look only at what happened after it. */
-export const mark = async (page: Page) => { const log = await readLog(page); return { tracks: log.tracks.length, playbacks: log.playbacks.length }; };
+export const mark = async (page: Page): Promise<Mark> => { const log = await readLog(page); return { tracks: log.tracks.length, playbacks: log.playbacks.length }; };
 
-/** The mic handoff: since `from`, the page read aloud, and every mic track older than that read had ended before it started. */
-export const expectRetiredBeforePlayback = async (page: Page, from: { tracks: number; playbacks: number }, generations = 1) => {
-  const log = await readLog(page);
-  const start = log.playbacks[from.playbacks];
-  expect(start, 'the page read the question aloud after the tap').toBeDefined();
-  const older = log.tracks.filter((t) => t.born < start);
-  expect(older.every((t) => t.ended !== null && t.ended <= start), 'every older mic track ended before playback started').toBe(true);
-  expect(log.tracks.length - from.tracks, 'mic generations opened in this step').toBe(generations);
+/** The mic handoff over every page playback since `from` (qa/e2e/mic-audit.ts): no live mic during any of them, the replacement opens after the last. */
+export const expectRetiredBeforePlayback = async (page: Page, from: Mark, generations = 1) => {
+  expect(auditHandoff(await readLog(page), from, generations), 'the mic handoff around the page read-aloud').toEqual([]);
 };
 
 /** Over the whole journey: no two mic tracks were ever live together; `live` of them are live now. */
 export const expectOneMicAtATime = async (page: Page, live: number) => {
-  const { tracks } = await readLog(page);
-  const overlap = tracks.some((t, i) => tracks.slice(0, i).some((o) => o.ended === null || o.ended > t.born));
-  expect(overlap, 'two mic tracks were live at once').toBe(false);
-  expect(tracks.filter((t) => t.ended === null).length).toBe(live);
+  expect(auditOneAtATime((await readLog(page)).tracks, live), 'one mic at a time').toEqual([]);
 };
