@@ -3,14 +3,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it, onTestFinished } from 'vitest';
 import { classifyCommand, classifyStaged, classifyToolUse } from './guard';
-import { DATA_CASES } from './guard-cases';
+import { BASH_DATA_WRITES, BASH_DATA_CONTROLS, DATA_CASES } from './guard-cases';
 import { resolveTarget, type CanonicalTarget } from './paths';
+import { parseSegment } from './shell';
 import { hasRun } from './path-rules';
 
 const tree = () => {
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'model-')));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
-  const sub = join('backend', 'data', 'sub');
+  const sub = join('backend', 'data', 'subdir');
   mkdirSync(join(root, sub), { recursive: true });
   symlinkSync(sub, join(root, 'link'));
   return root;
@@ -61,7 +62,7 @@ const generate = (root: string, depth: number): string[] => {
 it('agrees with native realpath for generated targets and missing tails', () => {
   const root = tree();
   symlinkSync('link/..', join(root, 'embedded'));
-  const targets = [...generate(root, 3), root + '/link/..', root + '/embedded', root + '/embedded/sub'];
+  const targets = [...generate(root, 3), root + '/link/..', root + '/embedded', root + '/embedded/subdir'];
   for (const path of targets.flatMap(p => [p, p + '//.', p + '/..'])) {
     const expected = realpathSync.native(path);
     expect(resolveTarget(path, root, root)).toMatchObject({ physical: expected, unresolved: false });
@@ -119,4 +120,77 @@ it('rejects a dangling destination exactly one level above the root', () => {
 it('allows harmless assignments and protects writes from the data directory', () => {
   expect(classifyCommand('dd if=input of=output').decision).toBe('allow');
   expect(classifyCommand('rm ../outside', '/repo/backend/data').rule).toBe('G1');
+});
+
+it('denies Bash writes through links and shell expansions', () => {
+  const root = tree();
+  expect(edit(root, 'link/../x').rule).toBe('G1');
+  for (const command of BASH_DATA_WRITES)
+    expect.soft(classifyCommand(command, root).decision, command).toBe('deny');
+});
+
+it.each(BASH_DATA_WRITES)('applies G1 to %s', command => {
+  expect(classifyCommand(command, tree()).rule).toBe('G1');
+});
+
+it.each(BASH_DATA_CONTROLS)('allows ordinary Bash operands and reads for %s', command => {
+  expect(classifyCommand(command, tree()).decision).toBe('allow');
+});
+
+it('resolves quoted metacharacters literally and applies globs to physical parents', () => {
+  const root = tree();
+  symlinkSync('backend', join(root, 'alias'));
+  for (const name of ['data*', 'data?', 'data[1]', 'data{a,b}', 'data%2a', 'data>', 'data{}']) {
+    symlinkSync('link', join(root, name));
+    expect(classifyCommand(`rm "${name}/x"`, root).rule).toBe('G1');
+  }
+  expect(classifyCommand('rm data%2a/x', root).rule).toBe('G1');
+  expect(classifyCommand('rm data{}/x', root).rule).toBe('G1');
+  expect(classifyCommand('rm alias/dat*', root).rule).toBe('G1');
+  expect(classifyCommand('rm ../outside', root + '/link').rule).toBe('G1');
+  expect(classifyCommand('rm missing/../x', root).decision).toBe('deny');
+});
+
+it('denies generated globs covering either protected component', () => {
+  const root = tree();
+  for (const path of ['backend/data', 'BACKEND/DATA']) {
+    for (const [i, c] of [...path].entries()) {
+      if (c === '/') continue;
+      const masks = ['*', '?', '[' + c + ']', '{z,' + c + '}'];
+      const rules = masks.map(mask => classifyCommand('rm ' + path.slice(0, i) + mask + path.slice(i + 1), root).rule);
+      expect(rules).toEqual(masks.map(() => 'G1'));
+    }
+  }
+});
+
+it('fails closed on malformed or excessive expansions', () => {
+  const root = tree();
+  for (const pattern of ['{open', 'close}', '{a,b}'.repeat(8), '{' + 'x,'.repeat(129) + 'y}', 'd[[:alpha:]]ta'])
+    expect(classifyCommand('rm backend/' + pattern, root).rule).toBe('G1');
+});
+
+it('keeps brace operands intact when stripping shell groups', () => {
+  expect(parseSegment('rm backend/data{,/tmp}').args).toEqual(['backend/data{,/tmp}']);
+  expect(parseSegment('{ rm file }').args).toEqual(['file']);
+  expect(parseSegment('(rm file))').args).toEqual(['file']);
+  expect(parseSegment('rm name }more').args).toEqual(['name', '}more']);
+});
+
+it('keeps a literal working directory and resolves absolute outputs independently', () => {
+  const root = tree();
+  const cwd = join(root, 'dir{a,b}%25');
+  mkdirSync(cwd);
+  symlinkSync('../link', join(cwd, 'pointer'));
+  expect(classifyCommand('rm pointer/x', cwd).rule).toBe('G1');
+  expect(classifyCommand('echo x > ../notes', root + '/backend/data').rule).toBe('G1');
+  expect(classifyCommand('echo x > /tmp/notes', root + '/backend/data').decision).toBe('allow');
+});
+
+it('checks expanded alternatives and literal assignment targets', () => {
+  const root = tree();
+  symlinkSync('link', join(root, 'x=y'));
+  for (const command of ['dd of=link/x', 'rm x=y/x', 'rm {other,link}/x', 'cp -tlink/x src',
+    'cp src link/x 12>log', 'rm backend/d[[:alpha:]]ta', 'rm backend/d[0-9]ta'])
+    expect(classifyCommand(command, root).rule, command).toBe('G1');
+  expect(classifyCommand('rm backend/d[0-9]ta-old', root).decision).toBe('allow');
 });

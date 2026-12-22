@@ -578,3 +578,22 @@ The local `qa/runs/mutation/qa.json` recorded 124 killed, 10 surviving and 11 un
 | cache.ts 28, 43 | Four mutations omit descriptor closes. Short hook processes release descriptors at exit. The suite checks contents and permissions without counting open descriptors. |
 | deliver.ts 23, 42 | The fixtures have UTF-8 declarations and absolute roots. Default decoding hashes the same bytes and an absolute root ignores the fallback base. |
 | cache.ts 10, 45–46, 63–64 and deliver.ts 19 | Uncovered branches include systems without getuid, exclusive-create errors, UUID collisions and failed renames. The real concurrent claimants run outside Stryker's instrumented Vitest process. |
+
+## T107 round 4 P1 Bash operands (R225)
+
+The scoped QA step of the mutation script ran offline.
+
+```sh
+node_modules/.bin/stryker run qa/stryker.config.json --mutate 'qa/src/bash-paths.ts,qa/src/path-rules.ts,qa/src/shell.ts:89-89,qa/src/commands.ts:50-62,qa/src/commands.ts:71-85,qa/src/commands.ts:156-161,qa/src/commands.ts:192-192' --concurrency 4
+```
+
+The report in `qa/runs/mutation/qa.json` recorded 328 killed, nine survivors and three uncovered (96.47%).
+
+| Location | Explanation |
+| --- | --- |
+| bash-paths.ts 39 (two), 47 | The traversal budget also denies 128 or more alternatives. The separate fan-out cap limits allocation before traversal. One extra iteration changes the cutoff by one, while the excessive expansion test exceeds both limits. |
+| bash-paths.ts 62, 63 | The substitute default directory has no protected components in the fixtures. Absolute operands ignore the base entirely. |
+| commands.ts 50, 56 | The empty path and dot both resolve to the working directory. Testing every token for assignments repeats the whole-token check when no equals sign is present. |
+| commands.ts 60 | The preceding anchored search already guarantees the attached target option starts at offset zero. |
+| shell.ts 89 | Stripping just one space before the closing group leaves whitespace that tokenization discards. |
+| commands.ts 62 (two uncovered), path-rules.ts 11 (one uncovered) | Missing copy destinations and an empty environment basename are fallback paths outside the valid Bash write cases. |

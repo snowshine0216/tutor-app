@@ -86,7 +86,7 @@ const stripParens = (seg: string) => {
   const lead = seg.replace(/^[({\s]+/, '');
   const opens = (lead.match(/\(/g) ?? []).length;
   const closes = (lead.match(/\)/g) ?? []).length;
-  return closes > opens ? lead.replace(/[)}\s]+$/, '') : lead.replace(/\s*}\s*$/, '');
+  return closes > opens ? lead.replace(/[)}\s]+$/, '') : lead.replace(/\s+}\s*$/, '');
 };
 
 export const parseSegment = (raw: string): Segment => {
