@@ -1,8 +1,8 @@
 // D69: the voice tools and turn controller of a 拍照读题 session.
 // One pure answer checker, one question order, and one turn state machine govern speech, tools and navigation.
 import { mathVoice } from '../../brain/math-reading';
-import { AFFIRMATION as PURE_YES, DECLINE as PURE_NO, REREAD } from './reading-action';
-import { confirmNext, confirmPrompt, confirmReason, confirmStep, heldLetter, toolCorrects, toolRefuses, type ConfirmReason } from './letter-confirm';
+import { AFFIRMATION as PURE_YES, DECLINE as PURE_NO, REREAD, CLEAR_SKIP, COMMANDS } from './reading-action';
+import { answersBlank, confirmNext, confirmPrompt, confirmReason, confirmStep, heldLetter, toolCorrects, toolRefuses, type ConfirmReason } from './letter-confirm';
 import { z } from 'zod';
 import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, judgeReading, norm, optionIndex, rightReading, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
@@ -59,7 +59,6 @@ const ASKED_NEXT = /shall we (?:do|go to) the next|try another one|next one\??\s
 const ASKED_UNDERSTAND = /do you understand\??\s*$|明白了吗[？?]?\s*$|听懂了吗[？?]?\s*$|懂了吗[？?]?\s*$/i;
 const ASKED_RETRY = /再试一次|try again|想试着答|want to try(?: answering)?/i;
 const VERDICT_EXPLAINED = /\b(?:is right|right answer|correct answer|great job|not quite|doesn't fit)\b|答对了|正确答案|还不太对/i;
-const CLEAR_SKIP = /^(?:(?:耶|好|嗯|那|走吧|继续)[，,\s]*)*(?:下一题|换下一题|跳过|跳过这题|next|next one|skip|go to the next one)(?:[，,\s]*(?:下一题|next|next one))*[.!。！？\s]*$/i;
 const TRAILING_NEXT = /(?:[，,\s]+|\b)(?:下一题|跳过|next one|next)[.!。！？\s]*$/i;
 
 // Grade 1 English core vocabulary contextual glossary so spoken "<word> 是什么意思" always explains the word first.
@@ -197,6 +196,11 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     recentAdvance = undefined;
   };
 
+  // F03: a letter question gives way to her answer, before any other reading of the reply, and closes on a repeat.
+  const yieldLetter = (q: KeyedQuestion, said: string, commands: readonly RegExp[]) => {
+    if (getState(q.n).pendingReason === 'letter' && (REREAD.test(said) || answersBlank(q, said, commands))) resetQuestion(q.n);
+  };
+
   const specs: ToolSpec[] = [
     CHECK_ANSWER,
     ...(opts.autoNext ? [NEXT_QUESTION] : []),
@@ -237,6 +241,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       return { checked: false, stale: true, n: activeFocus, next: '孩子已经切到新的一题了，请只讲当前屏幕上这一题。' };
     }
     const q = questionAt(lesson, a.n ?? activeFocus);
+    yieldLetter(q, a.answer, []); // a tool call's bare word is judged by the checks below, as main does
     const curState = getState(q.n);
     if (curState.phase === 'awaiting_next' || curState.phase === 'finished') {
       return {
@@ -411,7 +416,6 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     const trimmed = text.trim();
     if (!trimmed) return { kind: 'continue' };
     const q = questionAt(lesson, focus);
-    const st = getState(q.n);
     const english = lesson.subject === 'english';
 
     // 0. Ignore a one-shot duplicate final navigation echo (e.g. a second final "Yes." arriving immediately after moving to q.n).
@@ -423,7 +427,10 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       recentAdvance = undefined;
     }
 
-    // A reread preserves the pending action and never passes through answer grading.
+    yieldLetter(q, trimmed, COMMANDS);
+    const st = getState(q.n);
+
+    // A reread preserves any other pending action and never passes through answer grading.
     if (REREAD.test(trimmed)) return { kind: 'reply', speak: spokenNextLine(q, lesson.subject) };
 
     // 1. Confirmation turn ("Did you say 'bee'?"): resolve confirmation before any persistence.

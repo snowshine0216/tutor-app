@@ -13,7 +13,7 @@ export const BLANKS: readonly Blank[] = [['c _ t', 'a', 'cat', 'o'], ['d _ g', '
   ['s u n f l o w _ r', 'e', 'sunflower', 'a'], ['w a t _ r', 'e', 'water', 'a'], ['d r _ m', 'u', 'drum', 'a'],
 ].map(([mask, key, word, wrong]) => ({ mask: mask!, key: key!, word: word!, wrong: wrong! }));
 
-const NAMES: Record<string, string> = { a: 'a', b: 'bee', e: 'e', g: 'gee', h: 'aitch', i: 'eye', o: 'oh', p: 'pea', u: 'you' };
+const NAMES: Record<string, string> = { a: 'a', b: 'bee', e: 'e', g: 'gee', h: 'aitch', i: 'eye', k: 'kay', l: 'ell', o: 'oh', p: 'pea', s: 'ess', u: 'you', x: 'ex' };
 const of = (kind: Kind, texts: readonly string[]): Token[] => texts.map((text) => ({ text, kind }));
 const AGREEING = of('yes', ['yes', 'okay', 'right', 'sure', '是', '对', '好的', '没错', '嗯']);
 const FRAMING = of('other', ['I think', 'it is', 'the answer is', 'is it', 'the letter', 'a letter',

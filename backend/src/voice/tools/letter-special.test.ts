@@ -1,0 +1,69 @@
+import { judgeReading, letterBlank, readAsMain } from '@tutor/shared';
+import { describe, expect, it } from 'vitest';
+import { parseLesson, type KeyedLesson, type KeyedQuestion } from '../../brain/reading';
+import { needsHelp } from '../../brain/reading-intent';
+import { readingKit } from './reading';
+import { AFFIRMATION, DECLINE, REREAD } from './reading-action';
+import { SPECIAL_WORDS } from './letter-words';
+
+// F03 the class: a blank's own word may also be a command, a yes, a no, a letter name or framing. With one letter of
+// each such word blanked, whatever main records as right is recorded as right, and never as a mistake.
+const sheet = (word: string, at: number): KeyedLesson => ({ id: `${word}${at}`, ...parseLesson(JSON.stringify({ subject: 'english', questions: [
+  { kind: 'fill', sentence: `Fill in: ${[...word].map((c, i) => (i === at ? '_' : c)).join(' ')}`, answer: word[at], accepted: [word], options: [], meaning: '补全单词', prompt: '缺哪个字母？' },
+  { kind: 'fill', sentence: 'z _ o', answer: 'o', options: [], meaning: '补全单词', prompt: '缺哪个字母？' }] })) });
+
+const BLANKS = SPECIAL_WORDS.flatMap((word) => [...word].map((_, at) => ({ word, lesson: sheet(word, at) })))
+  .filter(({ lesson }) => letterBlank(lesson.questions[0]!));
+
+const VARIANTS = [(w: string) => w, (w: string) => `${w}?`, (w: string) => `${w}.`, (w: string) => `${w}, please`,
+  (w: string) => `${w} 下一题`, (w: string) => `yes, ${w}`, (w: string) => `no, ${w}`, (w: string) => `um, ${w}`];
+
+// Main's turn: spoken, a bare repeat, skip, yes, no or help is that command; a tool call only when not the word itself.
+const SKIP = /^(?:(?:耶|好|嗯|那|走吧|继续)[，,\s]*)*(?:下一题|换下一题|跳过|跳过这题|next|next one|skip|go to the next one)(?:[，,\s]*(?:下一题|next|next one))*[.!。！？\s]*$/i;
+const NEXT = /(?:[，,\s]+|\b)(?:下一题|跳过|next one|next)[.!。！？\s]*$/i;
+const takes = (q: KeyedQuestion, said: string) => {
+  const a = readAsMain(q, said);
+  if (a.kind === 'verdict') return a.verdict.right;
+  return a.kind === 'confirm' && a.reason !== 'ambiguous' && Boolean(judgeReading(q, a.candidate)?.right);
+};
+const mainRight = (q: KeyedQuestion, word: string, said: string, tool: boolean) => {
+  const command = REREAD.test(said) || ((!tool || said.replace(/[.?!\s]+$/, '') !== word) && [SKIP, AFFIRMATION, DECLINE].some((re) => re.test(said)));
+  return !command && !needsHelp(said) && [said, said.replace(NEXT, '')].some((t) => takes(q, t));
+};
+
+const run = async (lesson: KeyedLesson, reply: string, opener: string, tool: boolean) => {
+  const saved: boolean[] = [];
+  const kit = readingKit(lesson, { focus: () => 1, onAnswer: (_q, _a, v) => saved.push(v.right) });
+  const say = (text: string) => { kit.resolveTurn(text, 1); kit.noteAudioDone(); };
+  if (opener) say(opener);
+  if (tool) await kit.run([{ callId: reply, name: 'check_answer', args: { n: 1, answer: reply } }]);
+  else say(reply);
+  say('yes');
+  return saved;
+};
+
+const cases = BLANKS.flatMap(({ word, lesson }) => VARIANTS.flatMap((vary) => ['', word.includes('j') ? 'zee' : 'jay']
+  .flatMap((opener) => [false, true].map((tool) => ({ word, lesson, reply: vary(word), opener, tool })))))
+  .filter((c) => mainRight(c.lesson.questions[0]!, c.word, c.reply, c.tool));
+
+describe('F03 a blank whose word is special to some list', () => {
+  it('covers the command, yes, no and letter-name words', () => {
+    expect(BLANKS.map((b) => b.word)).toEqual(expect.arrayContaining(['next', 'skip', 'yes', 'okay', 'nope', 'not', 'right', 'help', 'please', 'bee', 'you', 'the']));
+    expect(cases.length).toBeGreaterThan(1000);
+  });
+
+  it('records every answer main records as right, and no mistake, then yes', async () => {
+    const results = await Promise.all(cases.map(async (c) => ({ c, saved: await run(c.lesson, c.reply, c.opener, c.tool) })));
+    expect(results.filter(({ saved }) => !saved.includes(true) || saved.includes(false))
+      .map(({ c, saved }) => `${c.lesson.id}|${c.opener}|${c.reply}|${c.tool ? 'tool' : 'spoken'} -> ${saved.join() || '-'}`)).toEqual([]);
+  }, 60_000);
+});
+
+// L2 rule 3: a repeat request reads the question again and closes the letter question.
+describe('F03 a repeat request closes the letter question', () => {
+  it.each(['再说一遍', 'say it again', 'please repeat', 'read the question again', '重读'])('"%s": a later yes saves nothing', async (ask) => {
+    for (const tool of [false, true]) {
+      expect(await run(sheet('soup', 2), ask, 'pea', tool)).toEqual([]);
+    }
+  });
+});

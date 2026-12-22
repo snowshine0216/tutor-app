@@ -1,5 +1,5 @@
 // The confirm step of a 拍照读题 turn: what the tutor asks and what a reply to that question does.
-import { assessReadingAnswer, cleanReply, hesitates, judgeReading, letterBlank, namedLetters, spokenWords, whichLetters, type KeyedReading, type ReadingAnswerAssessment, type Subject } from '@tutor/shared';
+import { assessReadingAnswer, cleanReply, hesitates, judgeReading, letterBlank, namedLetters, readAsMain, spokenWords, TRAILING_NAV, whichLetters, type KeyedReading, type ReadingAnswerAssessment, type Subject } from '@tutor/shared';
 import { asksForHelp, letterReply } from './letter-reply';
 import { AFFIRMATION, DECLINE } from './reading-action';
 
@@ -119,3 +119,14 @@ export const heldLetter = (q: KeyedReading, heard: string, { pendingCandidate: c
   const letters = reply.kind === 'answer' || reply.kind === 'ask' ? reply.letter : candidate;
   return { kind: 'confirm' as const, candidate: letters, reason: 'uncertain' as const, letter: true };
 };
+
+// What main records as right: at once, or asked back and then accepted.
+const mainTakes = (q: KeyedReading, said: string) => {
+  const a = readAsMain(q, said);
+  if (a.kind === 'verdict') return a.verdict.right;
+  return a.kind === 'confirm' && a.reason !== 'ambiguous' && Boolean(judgeReading(q, a.candidate)?.right);
+};
+
+/** A reply to a missing-letter blank that main takes as her answer, also before "next". One of \`commands\` stays that. */
+export const answersBlank = (q: KeyedReading, said: string, commands: readonly RegExp[]) => Boolean(letterBlank(q))
+  && !commands.some((re) => re.test(said)) && [said, said.replace(TRAILING_NAV, '')].some((t) => mainTakes(q, t));

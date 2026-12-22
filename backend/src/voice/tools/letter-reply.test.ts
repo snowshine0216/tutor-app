@@ -117,8 +117,8 @@ it.each([['you you', 'you'], ['u u', 'you'], ['U, U', 'you'], ['yes, U U', 'you'
     expect(s.saved).toEqual([[1, 'u', true]]);
   });
 
-it.each([['Repeat please', B], ['before 是什么意思', []], ['我不知道', []]] as const)(
-  'F03 %s saves nothing and keeps today’s behaviour', (reply, afterYes) => {
+it.each([['Repeat please', []], ['before 是什么意思', []], ['我不知道', []]] as const)(
+  'F03 %s saves nothing, and a later yes saves nothing either', (reply, afterYes) => {
     const s = session(2, 'bee');
     s.say(reply);
     expect(s.saved).toEqual([]);
