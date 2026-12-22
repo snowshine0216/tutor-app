@@ -1,0 +1,39 @@
+task: T110
+since: 7fec21d1008aa7ea984f625387e48e4da9c6119a
+acs:
+  - id: L1
+    text: "In a missing-letter blank a heard letter name is asked about as the letter (Do you mean the letter U?), in the same words whether right or wrong, and one clear yes records that letter once: no mistake is saved for a right letter, and a wrong letter is saved as the letter, not the heard word."
+    kind: unit
+    evidence:
+      - "test: shared/src/letter-name.test.ts :: F03 asks about the letter when a missing-letters blank hears its name"
+      - "test: backend/src/voice/tools/letter-confirm.test.ts :: asks the same way for"
+      - "test: backend/src/voice/tools/letter-confirm.test.ts :: F03 grades the letter once when the open question hears"
+      - "test: backend/src/voice/tools/letter-confirm.test.ts :: F03 saves one real miss as the letter, not the heard word"
+      - "test: backend/src/routes/letter-confirm.test.ts :: saves no mistake and speaks praise"
+  - id: L2
+    text: "While the letter question is open, a correction records only the corrected letter, a refusal or navigation saves nothing, a doubtful reply asks again, and a repeated check_answer tool call never confirms by itself. Known gap: an unrelated single word such as good is still graded as her answer."
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/tools/letter-reply.test.ts :: confirms the open letter once"
+      - "test: backend/src/voice/tools/letter-reply.test.ts :: grades P as her new answer once"
+      - "test: backend/src/voice/tools/letter-reply.test.ts :: saves nothing and asks about"
+      - "test: backend/src/voice/tools/letter-reply.test.ts :: reopens the blank and a later Yes saves nothing"
+      - "test: backend/src/voice/tools/letter-reply.test.ts :: moves on without confirming the letter"
+      - "test: backend/src/voice/tools/letter-reply.test.ts :: never confirms by itself"
+      - "test: backend/src/routes/letter-confirm.test.ts :: grades only the letter she corrected to"
+  - id: L3
+    text: "Outside missing-letter blanks the word you stays a word (How are ____?), and inside one a heard word that fits the printed pattern stays that word."
+    kind: unit
+    evidence:
+      - "test: shared/src/letter-name.test.ts :: outside missing-letters blanks"
+      - "test: shared/src/letter-name.test.ts :: when it fits the printed pattern"
+  - id: REPLAY
+    text: "The free scripted reading replay passes with the change. It uses no real speech recognition and no live model, so live behaviour is UNPROVEN and not claimed."
+    kind: eval
+    evidence:
+      - "eval: @run/reading.json"
+  - id: H1
+    text: "Owner asked for the F03 fix and agreed to push the branch and open a PR. Merge, deploy and family-server restart are not included."
+    kind: human
+    evidence:
+      - 'parent: 2026-12-22 asked "start with the F03 fix using sonnet 5.6 model and you act as an orchestrator and reviewer", then agreed to push the branch and open a PR after reading the review report and its listed gaps'
