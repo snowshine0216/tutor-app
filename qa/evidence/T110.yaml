@@ -54,7 +54,8 @@ acs:
     evidence:
       - "eval: @run/reading.json"
   - id: H1
-    text: "Owner asked for the F03 fix and agreed to push the branch and open a PR. Merge, deploy and family-server restart are not included."
+    text: "Owner asked for the F03 fix and agreed to push the branch and open a PR. The PR also carries the T109 fix for the delivery-record race in the QA tooling. Merge, deploy and family-server restart are not included."
     kind: human
     evidence:
       - 'parent: 2026-12-22 asked "start with the F03 fix using sonnet 5.6 model and you act as an orchestrator and reviewer", then agreed to push the branch and open a PR after reading the review report and its listed gaps'
+      - 'parent: 2026-12-22 chose to include the delivery-record race fix 9206475 from the T109 branch in this PR, because its bug made npm run verify fail at random'
