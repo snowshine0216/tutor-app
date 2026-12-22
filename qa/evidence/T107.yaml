@@ -49,44 +49,28 @@ acs:
       - "test: web/src/reading/receipts.test.ts :: reading.receipt.source: a remounted view of the per-question history keeps manual and ignores a late help"
       - "test: backend/src/routes/learning.test.ts :: reading.receipt.source: a review that records nothing is an explicit retryable failure, never saved: true"
       - "test: backend/src/memory/reading-model.test.ts :: reading.receipt.source: two questions across a new session never double-save, overwrite manual or write vocabulary"
-  - id: C1
-    text: "Figure regions are requested in the existing photo call; a valid diagram keeps its regions, while any malformed region, truncation or wrong type degrades to uncertain without a crash or guessed region; crops map exactly with clamping; staged refs bind by occurrence and a save racing an upload is never silently text-only; the scripted report keeps five failure groups and gates figure retention separately."
+  - id: FLAG
+    text: "While FIGURES_ENABLED is off (the default; only an explicit 1 or true turns it on), the original-figure feature is inert: the settings response reports it off, prompts carry no figure text, parsers ignore figure fields, the figure routes return 404, history rows have no figure field, no visual, missing or pending marker or occurrence row is written, the cleanup sweep does not run, the voice payload has no figure text, and the Check page shows no crop preview, 调整配图, 补充配图, 配图缺失 or staging request. The attempt POST still rejects an unknown diagram payload."
     kind: unit
     evidence:
-      - "test: backend/src/brain/figure-contract.test.ts :: T107 C1 figure.extract contract keeps each item's own figure when several items have figures"
-      - "test: backend/src/brain/figure-property.test.ts :: T107 C1 figure region property (bounded, seeded) one invalid region among valid ones makes the whole item uncertain, at any position"
-      - "test: backend/src/brain/figure-fuzz.test.ts :: T107 C1 figure fuzz (bounded) a seeded mutation sweep over the figure object keeps every parsed figure inside the contract"
-      - "test: web/src/figure/crop.test.ts :: T107 C1 cropRect clamps to the image at every edge and never returns an empty or outside rect"
-      - "test: web/src/figure/binding.test.ts :: T107 C1 figure binding state a staged crop is sent as a ref keyed by occurrence, whatever order the questions are saved in"
-      - "test: qa/src/proof-coverage.test.ts :: T107 C the scripted reading report keeps five failure groups and gates figure retention separately"
-  - id: C2
-    text: "Two questions with the same stem but different figures stay two history rows; a crop binds only to its own worksheet, question and part; rows from the prior schema stay readable and the binding survives a restart; deletion revokes the crop; a known visual question without a figure is recorded as missing; the voice payload never carries image data, paths or figure refs."
-    kind: unit
-    evidence:
-      - "test: backend/src/memory/figure-identity.test.ts :: figure.history: identity of visual questions figure.history: the same stem with two different figures (two sheets) stays two history rows"
-      - "test: backend/src/store/figure-migration.test.ts :: figure.history: the figure link round-trips and survives a restart (close and reopen the file)"
-      - "test: backend/src/store/figure-migration.test.ts :: figure.history: upgrade from the prior schema keeps every old row untouched and readable, without inventing a figure"
-      - "test: backend/src/routes/figures.test.ts :: figure.display: history, restart and revocation figure.display: soft deletion revokes the crop (404) and removes its file; a neighbour is untouched (single and bulk)"
-      - "test: backend/src/figures/figure-model.test.ts :: figure.history / figure.display: the model fails by name when the server has each seeded fault figure.display: a server that swaps crops between the two rows fails only the swap assertion"
-      - "test: backend/src/figures/figure-fuzz.test.ts :: figure.attach: fuzz of cross-question refs: a ref only ever binds to its own worksheet, question and part, and a valid neighbour saves"
-      - "test: backend/src/routes/voice.test.ts :: readingFor privacy figure.attach: the voice payload is an allowlist: no image data, path, figure ref or private map reaches the provider"
-      - "test: backend/src/memory/reading-figure.test.ts :: figure.attach: a known visual question with an unavailable figure is recorded as missing figure.attach: a reading save with an explicit missing marker records {missing:true}, never an ordinary text row"
-  - id: C3
-    text: "In J14, both same-stem questions show their own original figures in 答题记录 after reload and a backend restart, 配图缺失 can be reattached, and deleting one record keeps the others' figures; the history cell exposes a thumbnail, an accessible zoom and the retention note."
-    kind: ui
-    evidence:
-      - "journey: J14 :: 5 restart-backend"
-      - "journey: J14 :: 6 reattach-missing-and-clear-traces"
-      - "journey: J14 :: 7 delete-one-keeps-the-others"
-      - "journey: J14 :: 4 history-zoom-1280"
+      - "test: backend/src/figures/flag-off.test.ts :: FIGURES_ENABLED off: POST /api/figures, PUT and GET /api/attempts/:id/figure return 404"
+      - "test: backend/src/figures/flag-off.test.ts :: FIGURES_ENABLED off: the grading and reading prompts contain no figure-region text; on, they do"
+      - "test: backend/src/figures/flag-off.test.ts :: FIGURES_ENABLED off: an attempt save ignores a figure binding, history rows have no figure field, the unknown diagram payload is still rejected"
+      - "test: backend/src/figures/flag-off.test.ts :: FIGURES_ENABLED off: the startup and interval cleanup sweep does not run; on, it does"
+      - "test: backend/src/figures/flag-off.test.ts :: FIGURES_ENABLED off: the voice reading payload has the same allowlist and no figure text"
+      - "test: backend/src/config.test.ts :: FIGURES_ENABLED off: a missing or non-explicit value is off; only 1 or true turns it on"
+      - "test: web/src/talk/grade-for-tool-off.test.ts :: FIGURES_ENABLED off: voice homework FIGURES_ENABLED off: gradeForTool makes no staging request and hands over the sheet"
+      - "journey: J1 :: 1 diagram-sheet-readings"
+      - "journey: J1 :: 2 save-and-history"
   - id: REPLAY
-    text: "The free offline replays stay clean after the figure-region prompt change: the synthetic grading replay has no new failures versus the baseline and unchanged accuracy, and the scripted reading suite passes including the separate figure-retention groups (figure-dropped, swapped, region-off and text-merged detectors). Live localization accuracy on real photos is not claimed."
+    text: "The free offline replays are clean with figures off (the production default): the synthetic grading replay has no new failures versus the baseline and unchanged accuracy, and the scripted reading suite passes. The scripted figure groups (figure-dropped, swapped, region-off and text-merged detectors) are also clean with figures on, as exercised by the T108 code. Live localization accuracy on real photos is not claimed."
     kind: eval
     evidence:
       - "eval: @run/grading.json"
       - "eval: @run/reading.json"
   - id: H1
-    text: "Owner approves implementing the T107 pilot (0a, 0b, A, B, C) of tasks/tutor-verification-example.md."
+    text: "Owner approves implementing the T107 pilot (0a, 0b, A, B) of tasks/tutor-verification-example.md and the split of fix C into T108 behind a default-off FIGURES_ENABLED flag."
     kind: human
     evidence:
       - 'parent: 2026-12-21 requested implementation: "/incremental-implementation tasks/tutor-verification-example.md, spawn subagent with sonnet mode for the implementation you act as an orchestrator, stop when a 3rd model review is required"'
+      - 'parent: 2026-12-22 chose option A: split fix C into T108 behind a default-off flag'
