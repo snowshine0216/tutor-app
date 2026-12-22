@@ -1,4 +1,4 @@
-// Pure: did the right note reach the prompt? Runs the real chooser on retrieval cases (F08). Free: no model calls.
+// Pure: did the right note reach the prompt? The case schema, the keyword scoring and the bar of retrieval (F08).
 import { z } from 'zod';
 import { SUBJECTS, type Entry } from '@tutor/shared';
 import { chooseNotes } from '../../../backend/src/memory/notes';
@@ -15,8 +15,10 @@ export const setSchema = z.object({
   })).min(1),
 });
 export type CaseSet = z.input<typeof setSchema>;
+export type ParsedSet = z.output<typeof setSchema>;
+export type Case = ParsedSet['cases'][number];
 
-const scoreCase = (c: z.output<typeof setSchema>['cases'][number], got: string[]) => ({
+const scoreCase = (c: Case, got: string[]) => ({
   id: c.id,
   right: c.right.length,
   found: c.right.filter((r) => got.includes(r)).length,
@@ -25,16 +27,23 @@ const scoreCase = (c: z.output<typeof setSchema>['cases'][number], got: string[]
   nothing: Number(!c.right.length && !got.length),
 });
 
-export const scoreSet = (set: CaseSet, withSkill: boolean) => {
-  const { notes, cases } = setSchema.parse(set);
-  const entries: Entry[] = notes.map((n, i) => ({ ...n, id: i + 1, state: 'learned' }));
-  const rows = cases.map((c) => {
-    const chosen = chooseNotes(entries, { subject: c.subject, question: c.question, skill: withSkill ? c.skill : undefined });
-    return scoreCase(c, chosen.notes.map((n) => notes[n.id - 1].id));
-  });
+/** The case file's notes as app entries: the app's ids are numbers, so a note's id is its position plus one. */
+export const entriesOf = ({ notes }: ParsedSet): Entry[] => notes.map((n, i) => ({ ...n, id: i + 1, state: 'learned' }));
+
+/** The score of the note ids each case received, in the order of the cases. */
+export const scoreGot = (cases: readonly Case[], got: readonly string[][]) => {
+  const rows = cases.map((c, i) => scoreCase(c, got[i] ?? []));
   const sum = (key: 'right' | 'found' | 'unrelated' | 'none' | 'nothing') => rows.reduce((a, r) => a + r[key], 0);
   const failing = rows.filter((r) => r.found < r.right || r.unrelated || r.nothing < r.none).map((r) => r.id);
   return { cases: rows.length, right: sum('right'), found: sum('found'), unrelated: sum('unrelated'), none: sum('none'), nothing: sum('nothing'), failing };
+};
+
+/** The keyword search on its own: what an explanation gets when the pick fails. */
+export const scoreSet = (input: CaseSet, withSkill: boolean) => {
+  const set = setSchema.parse(input);
+  const entries = entriesOf(set);
+  return scoreGot(set.cases, set.cases.map((c) => chooseNotes(entries, { subject: c.subject, question: c.question, skill: withSkill ? c.skill : undefined })
+    .notes.map((n) => set.notes[n.id - 1].id)));
 };
 export type Score = ReturnType<typeof scoreSet>;
 

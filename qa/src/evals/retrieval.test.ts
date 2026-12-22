@@ -36,20 +36,29 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const file = (name: string, content: string) => { writeFileSync(join(dir, name), content); return join(dir, name); };
 
 describe('retrieval report', () => {
-  it('passes on a good made-up set and says skipped when the private file is absent', () => {
-    const report = retrievalReport(file('good.json', JSON.stringify(good)), join(dir, 'absent.json'));
+  const absent = join(dir, 'absent.json');
+  it('passes on a good made-up set and says skipped when the private file is absent', async () => {
+    const report = await retrievalReport(file('good.json', JSON.stringify(good)), absent, absent);
     expect(report.passed).toBe(true);
     expect(report.private).toBe('skipped');
     expect(report.lines.join('\n')).toContain('private: skipped');
+    expect(report.lines.join('\n')).toContain('no recorded picks');
   });
-  it('fails when the made-up set misses the bar, not for the private set', () => {
-    const poor = file('bad.json', JSON.stringify(bad));
-    expect(retrievalReport(poor, join(dir, 'absent.json')).passed).toBe(false);
-    expect(retrievalReport(file('good.json', JSON.stringify(good)), poor).passed).toBe(true);
+  it('gives the keyword scores as information: without recorded picks they never fail the run', async () => {
+    const report = await retrievalReport(file('bad.json', JSON.stringify(bad)), absent, absent);
+    expect(report.passed).toBe(true);
+    expect(report.lines.join('\n')).toMatch(/keyword search is below the bar/);
   });
-  it('never prints note text or titles, even for a broken file', () => {
-    const report = retrievalReport(file('good.json', JSON.stringify(good)), file('private.json', JSON.stringify(bad)));
+  it('fails on recorded picks that miss the bar or no longer cover the cases', async () => {
+    const made = file('good.json', JSON.stringify(good));
+    expect((await retrievalReport(made, absent, file('empty.json', '[]'))).passed).toBe(false);
+    const stale = [{ key: 'old', set: 'made-up', repeat: 1, cases: [1, 2, 3], provider: 'deepseek', model: 'deepseek-flash', effort: 'low', calls: [] }];
+    expect((await retrievalReport(made, absent, file('stale.json', JSON.stringify(stale)))).passed).toBe(false);
+  });
+  it('never prints note text or titles, even for a broken file', async () => {
+    const report = await retrievalReport(file('good.json', JSON.stringify(good)), file('private.json', JSON.stringify(bad)), join(dir, 'absent.json'));
     expect(report.lines.join('\n')).not.toMatch(/凑十|整时|先用十减/);
-    expect(() => retrievalReport(join(dir, 'good.json'), file('broken.json', '{"notes": 凑十法'))).toThrow(/^cannot read the private cases$/);
+    expect(report.passed).toBe(true); // the private set never gates
+    await expect(retrievalReport(join(dir, 'good.json'), file('broken.json', '{"notes": 凑十法'))).rejects.toThrow(/^cannot read the private cases$/);
   });
 });

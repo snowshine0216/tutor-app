@@ -1,0 +1,112 @@
+// F08: the live note-pick eval (fake provider, no network): batching, guards, budget, fallbacks and replay.
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { fakeProvider } from '../../../backend/src/brain/fake';
+import type { BrainProvider } from '../../../backend/src/brain/types';
+import { setSchema, type CaseSet } from './retrieval';
+import { parseRetrievalArgs } from './retrieval-args';
+import { batchesOf } from './retrieval-jobs';
+import { runLive, type LiveEdges } from './retrieval-live';
+import { replayPicks } from './retrieval-replay';
+import { retrievalReport } from './retrieval-run';
+
+const notes: CaseSet['notes'] = [
+  { id: 'M1', subject: 'math', topic: '凑十法', note: '先凑成十' },
+  { id: 'M2', subject: 'math', topic: '破十法', note: '先用十减' },
+  { id: 'C1', subject: 'chinese', topic: '量词', note: '一只鸟' },
+];
+const one = (id: number, question: string, right: string[], subject: 'math' | 'chinese' | 'english' = 'math') =>
+  ({ id, subject, question, right });
+const made = { name: 'made-up' as const, set: setSchema.parse({ notes, cases: [
+  one(1, '鱼和虾一共几条', ['M1']), one(2, '还剩几个', ['M2']), one(3, '图里有几个角', []), one(4, '一（ ）鸟', ['C1'], 'chinese'),
+  one(5, 'a or an', [], 'english'),
+] }) };
+const hidden = { name: 'private' as const, set: setSchema.parse({ notes, cases: [one(9, '秘密题目', ['M1'])] }) };
+
+const reply = (...rows: number[][]) => JSON.stringify({ items: rows.map((n, i) => ({ i, notes: n })) });
+const args = (...more: string[]) => parseRetrievalArgs(['retrieval', '--mode', 'live', '--budget', '5', ...more]);
+const edges = (provider: BrainProvider, env: LiveEdges['env'] = { ALLOW_SPEND: '1' }) => {
+  const log: string[] = [];
+  const open = vi.fn(() => provider);
+  return { log, open, edges: { env, envFileText: '', provider: open, log: (l: string) => { log.push(l); }, now: () => new Date('2026-12-22T12:00:00Z') } };
+};
+const good = () => fakeProvider([reply([1]), reply([2]), reply([]), reply([3])]); // cases 1–4 asked one at a time
+
+describe('retrieval arguments', () => {
+  it('asks one question per call unless --batch says otherwise', () => {
+    expect(args()).toMatchObject({ mode: 'live', repeats: 1, batch: 1, budgetCny: 5 });
+    expect(args('--repeats', '3', '--batch', '6', '--cases', 'a.json', '--private-cases', 'b.json'))
+      .toMatchObject({ repeats: 3, batch: 6, cases: 'a.json', privateCases: 'b.json' });
+    expect(parseRetrievalArgs(['retrieval'])).toMatchObject({ mode: 'replay' });
+    for (const bad of [['--batch', '0'], ['--batch', '31'], ['--repeats', '1.5'], ['--budget', '0'], ['--mode', 'x'], ['--nope']]) {
+      expect(() => parseRetrievalArgs(['retrieval', ...bad])).toThrow(/Usage/);
+    }
+  });
+  it('groups a batch by subject and note set', () => {
+    const shape = (size: number) => batchesOf([made, hidden], 1, size).map((b) => [b.from.name, b.cases.map((c) => c.id)]);
+    expect(shape(2)).toEqual([['made-up', [1, 2]], ['made-up', [3]], ['made-up', [4]], ['made-up', [5]], ['private', [9]]]);
+  });
+});
+
+describe('live note-pick eval', () => {
+  it('prints the estimate before it refuses, and opens no provider without ALLOW_SPEND or within budget', async () => {
+    const a = edges(good(), {});
+    await expect(runLive([made], args(), a.edges)).rejects.toThrow(/ALLOW_SPEND/);
+    expect(a.log[0]).toMatch(/4 calls .*estimated ¥0\.0\d+ \(budget ¥5\)/);
+    const b = edges(good());
+    await expect(runLive([made], parseRetrievalArgs(['retrieval', '--mode', 'live', '--budget', '0.001']), b.edges)).rejects.toThrow(/over the budget/);
+    expect([a.open.mock.calls.length, b.open.mock.calls.length]).toEqual([0, 0]);
+  });
+  it('scores every repeat of each set through the app’s prompt and parser', async () => {
+    const provider = good();
+    const r = await runLive([made], args(), edges(provider).edges);
+    expect(provider.calls).toHaveLength(4); // the english case has no notes, so it is not asked
+    expect(provider.calls[0].prompt).toContain('"title":"凑十法"');
+    expect(r.results[0]).toMatchObject({ set: 'made-up', repeat: 1, fellBack: [], gaps: [],
+      score: { found: 3, right: 3, unrelated: 0, nothing: 2, none: 2, failing: [] },
+      usage: { calls: 4, inputTokens: 4000, outputTokens: 2000, averageMs: 1234, longestMs: 1234 } });
+    expect(r.spentCny).toBeGreaterThan(0);
+  });
+  it('falls back to the keyword search on an error or a reply slower than the app’s limit, and names the cases', async () => {
+    const fast = good();
+    const slow: BrainProvider = { ...fast, complete: async (req) => ({ ...(await fast.complete(req)), latencyMs: 20_000 }) };
+    expect((await runLive([made], args(), edges(slow).edges)).results[0].fellBack).toEqual([1, 2, 3, 4]);
+    const down = await runLive([made], args(), edges(fakeProvider([new Error('down')])).edges);
+    expect(down.results[0]).toMatchObject({ fellBack: [1, 2, 3, 4], score: { found: 0 } });
+  });
+  it('stops at the budget, counting the parse retry, and scores no unfinished repeat', async () => {
+    const provider = fakeProvider(['nope']);
+    const tiny = { ...args(), budgetCny: 0.04 }; // 4 calls are estimated under it; 5,000 output tokens a call are not
+    const costly: BrainProvider = { ...provider, complete: async (req) => ({ ...(await provider.complete(req)), usage: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 5000 } }) };
+    const r = await runLive([made], { ...tiny, repeats: 1 }, edges(costly).edges);
+    expect(r.stopped).toMatch(/stopped at the budget/);
+    expect(provider.calls.length).toBeLessThan(8);
+    expect(r.results).toEqual([]);
+  });
+  it('keeps private replies apart, and replays both files to the same scores', async () => {
+    const r = await runLive([made, hidden], args('--repeats', '2'), edges(fakeProvider([reply([1])])).edges);
+    expect(r.records.map((x) => x.set)).toEqual([...Array(4).fill('made-up'), 'private', ...Array(4).fill('made-up'), 'private']);
+    const again = await replayPicks([made, hidden], r.records);
+    expect(again.map((x) => [x.set, x.repeat, x.score, x.unrecorded])).toEqual(r.results.map((x) => [x.set, x.repeat, x.score, []]));
+  });
+  it('reports a case whose question changed as not recorded', async () => {
+    const r = await runLive([made], args(), edges(good()).edges);
+    const changed = { ...made, set: { ...made.set, cases: made.set.cases.map((c) => (c.id === 2 ? { ...c, question: '新题目' } : c)) } };
+    const [again] = await replayPicks([changed], r.records);
+    expect(again.unrecorded).toEqual([2]);
+    expect(again.gaps.join()).toMatch(/not recorded/);
+  });
+  it('lets the offline report pass on a recording that meets the bar', async () => {
+    const perfect = fakeProvider([reply([1]), reply([2]), reply([]), reply([3])]);
+    const { records } = await runLive([made], args(), edges(perfect).edges);
+    const dir = mkdtempSync(join(tmpdir(), 'picks-'));
+    const file = (name: string, value: unknown) => { writeFileSync(join(dir, name), JSON.stringify(value)); return join(dir, name); };
+    try {
+      const report = await retrievalReport(file('cases.json', made.set), join(dir, 'absent.json'), file('replies.json', records));
+      expect(report.passed).toBe(true);
+      expect(report.lines.join('\n')).toMatch(/made-up #1: right notes found 3\/3.*bar met/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+});

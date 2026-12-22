@@ -120,6 +120,18 @@
    "tempting": []
   },
   {
+   "id": 2,
+   "subject": "math",
+   "question": "小猫钓了 9 条鱼，小狗钓了 6 条鱼，一共钓了多少条？",
+   "skill": "解决问题（应用题）",
+   "set": "final",
+   "right": [
+    "M1"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
    "id": 3,
    "subject": "math",
    "question": "14 − 8 = （ ）",
@@ -127,6 +139,18 @@
    "set": "tune",
    "right": [
     "M2"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 4,
+   "subject": "math",
+   "question": "分针指着 6，时针在 3 和 4 中间。现在是什么时间？",
+   "skill": "认识钟表",
+   "set": "final",
+   "right": [
+    "M4"
    ],
    "alsoFine": [],
    "tempting": []
@@ -180,6 +204,18 @@
    "tempting": []
   },
   {
+   "id": 9,
+   "subject": "chinese",
+   "question": "选一选：一（ ）小狗。只／棵／朵",
+   "skill": "量词",
+   "set": "final",
+   "right": [
+    "C3"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
    "id": 10,
    "subject": "chinese",
    "question": "写出意思相反的词：高 —（ ）",
@@ -199,6 +235,18 @@
    "set": "tune",
    "right": [
     "C2"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 12,
+   "subject": "english",
+   "question": "They ____ my friends. (am / is / are)",
+   "skill": "常用词 Sight words",
+   "set": "final",
+   "right": [
+    "E1"
    ],
    "alsoFine": [],
    "tempting": []
@@ -254,6 +302,19 @@
    "tempting": []
   },
   {
+   "id": 17,
+   "subject": "math",
+   "question": "9 + 4 ○ 12",
+   "skill": "比大小（>、<、=）",
+   "set": "final",
+   "right": [
+    "M3",
+    "M1"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
    "id": 18,
    "subject": "english",
    "question": "She ____ my sister. (is / are) This is ____ bag. (his / her)",
@@ -281,6 +342,20 @@
    ]
   },
   {
+   "id": 20,
+   "subject": "math",
+   "question": "哥哥有 8 本书，又买来 6 本。现在有多少本？",
+   "skill": "解决问题（应用题）",
+   "set": "final",
+   "right": [
+    "M1"
+   ],
+   "alsoFine": [],
+   "tempting": [
+    "M5"
+   ]
+  },
+  {
    "id": 21,
    "subject": "chinese",
    "question": "圈出翘舌音的字：四、草、虫",
@@ -295,11 +370,35 @@
    ]
   },
   {
+   "id": 22,
+   "subject": "english",
+   "question": "Tom has a bike. ____ bike is blue. (His / Her)",
+   "skill": "常用词 Sight words",
+   "set": "final",
+   "right": [
+    "E4"
+   ],
+   "alsoFine": [],
+   "tempting": [
+    "E1"
+   ]
+  },
+  {
    "id": 23,
    "subject": "math",
    "question": "45 + 20 = （ ）",
    "skill": "100以内的加减法",
    "set": "tune",
+   "right": [],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 24,
+   "subject": "math",
+   "question": "6 + 3 = （ ）",
+   "skill": "6～10的认识和加减法",
+   "set": "final",
    "right": [],
    "alsoFine": [],
    "tempting": []
@@ -325,6 +424,16 @@
    "tempting": []
   },
   {
+   "id": 27,
+   "subject": "chinese",
+   "question": "“明”字的偏旁是（ ）",
+   "skill": "偏旁部首",
+   "set": "final",
+   "right": [],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
    "id": 28,
    "subject": "chinese",
    "question": "把句子写完整：春天来了，（ ）。",
@@ -340,6 +449,16 @@
    "question": "What colour is the banana?",
    "skill": "颜色 Colours",
    "set": "tune",
+   "right": [],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 30,
+   "subject": "english",
+   "question": "“Good morning!” Your answer: ____",
+   "skill": "问候 Greetings",
+   "set": "final",
    "right": [],
    "alsoFine": [],
    "tempting": []

@@ -1,50 +1,123 @@
-// I/O edge of `npm run eval -- retrieval` (F08). The made-up set is committed and gates the run. The parent's real
-// notes are in qa/evals/private/ (git-ignored): scored when present, ids and counts only, never their text.
+// I/O edge of `npm run eval -- retrieval` (F08). Free by default: the keyword search (information only) and, once a
+// live recording is committed as qa/evals/retrieval/replies.json, a replay of its picks that must meet the bar.
+// The parent's real notes are in qa/evals/private/ (git-ignored): ids and counts only, never their text.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
+import { DEFAULT_BRAIN, pickBrain } from '../../../backend/src/brain/defaults';
+import { loadConfig } from '../../../backend/src/config';
 import { runDirName } from '../report';
 import { treeStatus } from '../tree-status';
+import { fromCaller } from './paths';
 import { barGaps, scoreSet, setSchema, summaryLine } from './retrieval';
+import { parseRetrievalArgs, type RetrievalArgs } from './retrieval-args';
+import type { Loaded, PickRecord } from './retrieval-jobs';
+import { runLive } from './retrieval-live';
+import { replayPicks } from './retrieval-replay';
+import { resultLines, type Result } from './retrieval-score';
 import { reserveRunDir } from './run-directory';
 
 const evals = (path: string) => fileURLToPath(new URL('../../evals/' + path, import.meta.url));
+const MADE = evals('retrieval/cases.json');
+const PRIVATE = evals('private/retrieval/cases.json');
+const RECORDED = evals('retrieval/replies.json');
 
-const load = (label: string, path: string) => {
+const readJson = <T>(what: string, path: string, parse: (value: unknown) => T): T => {
   try {
-    return setSchema.parse(JSON.parse(readFileSync(path, 'utf8')));
+    return parse(JSON.parse(readFileSync(path, 'utf8')));
   } catch {
-    throw new Error(`cannot read the ${label} cases`); // parser messages quote the file
+    throw new Error(`cannot read the ${what}`); // parser messages quote the file
   }
 };
 
-const score = (label: string, path: string) => {
-  const set = load(label, path);
+const load = (name: Loaded['name'], path: string): Loaded =>
+  ({ name, set: readJson(`${name} cases`, path, (v) => setSchema.parse(v)) });
+const loadSets = (madePath: string, privatePath: string) =>
+  [load('made-up', madePath), ...(existsSync(privatePath) ? [load('private', privatePath)] : [])];
+const loadRecords = (path: string) =>
+  (existsSync(path) ? readJson('recorded picks', path, (v) => v as PickRecord[]) : undefined);
+
+const keyword = ({ name, set }: Loaded) => {
   const [skill, noSkill] = [scoreSet(set, true), scoreSet(set, false)];
-  return { skill, noSkill, lines: [summaryLine(label, skill), summaryLine(`${label} without skill names`, noSkill)] };
+  const gaps = barGaps(skill);
+  const lines = [summaryLine(`${name} keyword search`, skill), summaryLine(`${name} keyword search without skill names`, noSkill),
+    ...(gaps.length ? [`note: the ${name} keyword search is below the bar: ${gaps.join('; ')}`] : [])];
+  return { skill, noSkill, lines };
 };
 
-export const retrievalReport = (madePath = evals('retrieval/cases.json'), privatePath = evals('private/retrieval/cases.json')) => {
-  const made = score('made-up', madePath);
-  const real = existsSync(privatePath) ? score('private', privatePath) : undefined;
-  const gaps = barGaps(made.skill);
+const replayed = async (sets: readonly Loaded[], records: PickRecord[] | undefined) => {
+  if (!records) return { passed: true, results: [] as Result[], lines: ['no recorded picks yet: the keyword scores are information only'] };
+  const results = await replayPicks(sets, records);
+  const made = results.filter((r) => r.set === 'made-up');
+  const passed = made.length > 0 && made.every((r) => !r.gaps.length);
+  return { passed, results, lines: [...results.flatMap(resultLines), ...(passed ? [] : ['FAIL made-up: the recorded picks do not meet the bar'])] };
+};
+
+export const retrievalReport = async (madePath = MADE, privatePath = PRIVATE, recordedPath = RECORDED, privateRecordedPath?: string) => {
+  const sets = loadSets(madePath, privatePath);
+  const [made, real] = [keyword(sets[0]), sets[1] && keyword(sets[1])];
+  const own = loadRecords(recordedPath);
+  const picks = await replayed(sets, own && [...own, ...(privateRecordedPath ? loadRecords(privateRecordedPath) ?? [] : [])]);
   return {
-    passed: gaps.length === 0,
+    passed: picks.passed, results: picks.results,
     made: { skill: made.skill, noSkill: made.noSkill },
     private: real ? { skill: real.skill, noSkill: real.noSkill } : 'skipped' as const,
-    lines: [...made.lines, ...(real?.lines ?? ['private: skipped (no private cases file)']), ...gaps.map((g) => `FAIL made-up: ${g}`)],
+    lines: [...made.lines, ...(real?.lines ?? ['private: skipped (no private cases file)']), ...picks.lines],
   };
 };
 
-export const runRetrieval = () => {
-  const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+
+// A file the parent names must exist; only the default private file may be absent.
+const paths = (a: RetrievalArgs) => {
+  const privatePath = a.privateCases ? fromCaller(a.privateCases) : PRIVATE;
+  if (a.privateCases && !existsSync(privatePath)) throw new Error('cannot read the private cases');
+  return { madePath: a.cases ? fromCaller(a.cases) : MADE, privatePath };
+};
+
+const offline = async (a: RetrievalArgs) => {
+  const { madePath, privatePath } = paths(a);
+  if (!a.from) return { mode: 'scripted' as const, spentCny: 0, ...await retrievalReport(madePath, privatePath) };
+  const from = fromCaller(a.from);
+  if (!existsSync(from)) throw new Error('cannot read the recorded picks');
+  const report = await retrievalReport(madePath, privatePath, from, join(dirname(from), 'private-replies.json'));
+  return { mode: 'replay' as const, spentCny: 0, ...report };
+};
+
+const live = async (a: RetrievalArgs) => {
+  const { madePath, privatePath } = paths(a);
+  const envFile = join(git('rev-parse', '--show-toplevel'), '.env');
+  const envFileText = existsSync(envFile) ? readFileSync(envFile, 'utf8') : '';
+  const provider = () => {
+    const pick = pickBrain(loadConfig({ ...parseEnv(envFileText), ...process.env }), DEFAULT_BRAIN.practice);
+    if ('missing' in pick) throw new Error(`${DEFAULT_BRAIN.practice.provider} needs ${pick.missing} in .env`);
+    return pick.provider;
+  };
+  const run = await runLive(loadSets(madePath, privatePath), a, { env: process.env, envFileText, provider, log: console.log, now: () => new Date() });
+  const lines = [...run.results.flatMap(resultLines), ...(run.stopped ? [run.stopped] : []), `spent ¥${run.spentCny.toFixed(4)}`];
+  return { mode: 'live' as const, ...run, passed: !run.stopped, lines };
+};
+
+// Made-up replies may be committed; private ones stay in their own file under the git-ignored qa/runs/.
+const save = (dir: string, records: readonly PickRecord[]) => {
+  const write = (file: string, set: PickRecord['set']) =>
+    writeFileSync(join(dir, file), JSON.stringify(records.filter((r) => r.set === set), null, 2) + '\n');
+  write('replies.json', 'made-up');
+  write('private-replies.json', 'private');
+};
+
+export const runRetrieval = async (argv: readonly string[]) => {
+  const a = parseRetrievalArgs(argv);
   const root = git('rev-parse', '--show-toplevel');
   const sha = git('rev-parse', 'HEAD');
-  const { lines, ...result } = retrievalReport();
+  const out = a.mode === 'live' ? await live(a) : await offline(a);
+  const { lines, records, ...result } = { records: undefined as PickRecord[] | undefined, ...out };
   const dir = reserveRunDir(join(root, 'qa/runs'), runDirName(new Date().toISOString(), sha) + '-eval-retrieval');
-  const file = { suite: 'retrieval', mode: 'scripted', sha, dirty: treeStatus().trim() !== '', spentCny: 0, ...result };
+  const file = { suite: 'retrieval', sha, dirty: treeStatus().trim() !== '', ...result };
   writeFileSync(join(dir, 'eval.json'), JSON.stringify(file, null, 2) + '\n');
+  if (records) save(dir, records);
   console.log([...lines, `results: ${dir}`].join('\n'));
   if (!result.passed) process.exitCode = 1;
 };
