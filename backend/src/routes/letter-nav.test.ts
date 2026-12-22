@@ -7,6 +7,20 @@ import { fakeProvider } from '../brain/fake';
 
 const q = (sentence: string, answer: string) => ({ kind: 'fill', sentence, answer, options: [], meaning: '补全单词', prompt: '缺哪个字母？' });
 
+type Server = Awaited<ReturnType<typeof buildServer>>;
+
+// The lesson's voice socket, with what the tutor says.
+const listen = async (app: Server, id: string) => {
+  const said: string[] = [];
+  const socket = await app.injectWS(`/ws/voice?reading=${id}&q=1&auto=1`, { headers: { host: 'localhost' } }, {
+    onInit: (ws) => ws.on('message', (data, binary) => {
+      const frame = binary ? undefined : JSON.parse(data.toString());
+      if (frame?.type === 'botText') said.push(frame.text);
+    }),
+  });
+  return { socket, said };
+};
+
 // The real voice route with an in-memory database: what it stores after these spoken turns.
 const rowsAfter = async (sentence: string, answer: string, turns: readonly string[]) => {
   const db = openDb(':memory:');
@@ -15,13 +29,7 @@ const rowsAfter = async (sentence: string, answer: string, turns: readonly strin
   const app = await buildServer({ db, config: testConfig({}), pickBrain: () => ({ missing: 'X' }),
     brainFor: () => ({ provider: fakeProvider([JSON.stringify(sheet)]), effort: 'off' }), voice: () => voice.provider });
   const { id } = (await app.inject({ method: 'POST', url: '/api/read', payload: { image: 'synthetic' } })).json();
-  const said: string[] = [];
-  const socket = await app.injectWS(`/ws/voice?reading=${id}&q=1&auto=1`, { headers: { host: 'localhost' } }, {
-    onInit: (ws) => ws.on('message', (data, binary) => {
-      const frame = binary ? undefined : JSON.parse(data.toString());
-      if (frame?.type === 'botText') said.push(frame.text);
-    }),
-  });
+  const { socket, said } = await listen(app, id);
   for (const text of turns) {
     const before = said.length;
     voice.emit().userText?.(text, true);

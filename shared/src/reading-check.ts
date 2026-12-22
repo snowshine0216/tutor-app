@@ -467,8 +467,7 @@ export const judgeReading = (q: KeyedReading, heard: string): ReadingVerdict | n
     }
     const matched = matchAcceptedIn(spec, answer);
     if (matched !== null) return { answer: matched, right: true, correct: spec.answer };
-    const { core } = stripFraming(answer);
-    const clean = collapseSpacedLetters(core, spec.mode === 'missing-letters') || answer.trim();
+    const clean = collapseSpacedLetters(stripFraming(answer).core, spec.mode === 'missing-letters') || answer.trim();
     return { answer: clean, right: answerKeyMatch(clean, spec.answer, spec.accepted), correct: spec.answer };
   }
   const [mine, key] = [optionIndex(answer, q.options), optionIndex(q.answer, q.options)];
