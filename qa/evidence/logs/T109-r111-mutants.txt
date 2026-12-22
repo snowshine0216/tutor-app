@@ -1,4 +1,0 @@
-npm run -s mutate:reading on 69a67f1e0119a359912d78d37bb48e25994e4d92, 2026-12-22. Exit 0. Each R111 mutation is killed by the test that carries its own key.
-Killed backend/src/voice/relay-state state.awaitingStart by keeps the reducer deadline when output arrives before the start marker after a cancel [R111.2]
-Killed backend/src/voice/relay if (lifecycle.awaitingStart) { by never forwards a cancelled reply audio frame to the browser before the start marker [R111.3]
-All mutations killed: 35; other result lines: 0

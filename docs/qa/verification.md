@@ -699,6 +699,9 @@ Scoped mutation run over the changed gate files (`checks/corrections.ts`, `comme
 - `extract.ts` the parse `catch` body and the per-file memo: an empty body also returns `undefined`; the memo only saves time.
 - `checks/index.ts` the `BASE_PREFIX` filter: older behaviour (`trust.test.ts` covers the C10 side), unchanged here.
 
+`npm run mutate:reading` kills both R111 relay mutations by the test that carries the key: `state.awaitingStart` by R111.2 and
+the lifecycle check by R111.3. All 35 mutations of that set were killed.
+
 `parity.test.ts` reads the real checkout, so it also passes inside a mutation sandbox.
 
 The four comparison modules (`guards/{legacy,compare,entries,prove}.ts`) were rerun after the full qa run left survivors.
