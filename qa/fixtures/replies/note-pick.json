@@ -1,5 +1,5 @@
 {
   "promptIncludes": "which saved study notes",
-  "note": "F08 note pick (J1 explanation note): the one question gets note 1, the only note that journey saves.",
+  "note": "F08 note pick (J1 explanation note): the one question gets note 1, the first note that journey saves, which the keyword search would not choose.",
   "reply": { "items": [{ "i": 0, "notes": [1] }] }
 }

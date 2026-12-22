@@ -42,6 +42,7 @@ journeys:
       - 7 confirmed-dashboard-390
       - 1 diagram-sheet-readings
       - 2 save-and-history
+      - 8 note-picked-before-confirm
       - 8 explanation-with-note
     caseSteps:
       "J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation":
@@ -59,6 +60,7 @@ journeys:
         - 1 diagram-sheet-readings
         - 2 save-and-history
       "J1 explanation note: 听讲解 gets the saved note the model picks for that question":
+        - 8 note-picked-before-confirm
         - 8 explanation-with-note
     acIds:
       - T103.T2
