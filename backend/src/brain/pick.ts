@@ -1,43 +1,64 @@
-// F08: one short model call per question picks its notes, a few at once. A failed, unreadable or slow call gives
-// undefined for its question alone, and the caller falls back to the keyword search.
+// F08: one model call per question picks its notes, a few at once, with no retry. A failed, unreadable or late call
+// gives undefined for its question alone, and the caller falls back to the keyword search.
 import type { Subject } from '@tutor/shared';
-import { callAndParse, type BrainDeps } from './call';
+import { callOnce, type BrainDeps } from './call';
 import { parsePick, pickPrompt, type PickItem, type PickNote, type Picks } from './pick-prompt';
 
-/** One call: about three times the slowest of 62 recorded single-question picks (3.6 s). */
+/** One call. Most recorded single-question picks took under 4 s; later runs recorded 7.9 s and 11.9 s, cut off here. */
 export const PICK_LIMIT_MS = 10_000;
 /** All the calls of one explain request (30 questions at most): the longest the explanation waits for notes. */
 export const PICK_TOTAL_MS = 12_000;
-/** 30 questions are five rounds, well inside the total at the recorded 1.4 s (nine calls in ten), in a small burst. */
+/** Calls open at once in one request. At 3 s a reply, about 12 of 30 questions run out of time. */
 export const PICK_CONCURRENCY = 6;
 
 export type Picker = (subject: Subject, notes: readonly PickNote[], items: readonly PickItem[]) => Promise<Picks | undefined>;
 type Limits = { limitMs: number; totalMs: number };
 const LIMITS: Limits = { limitMs: PICK_LIMIT_MS, totalMs: PICK_TOTAL_MS };
+type Ask = { prompt: string; ref: string; offered: number[]; ms: number; ended: AbortSignal };
 
-// A late call is left to finish: the provider bills it either way, and callOnce logs what it cost.
-const within = <T>(ms: number, work: Promise<T>) => new Promise<T | undefined>((resolve) => {
-  const timer = setTimeout(() => resolve(undefined), ms);
-  const settle = (value: T | undefined) => { clearTimeout(timer); resolve(value); };
-  work.then(settle, () => settle(undefined));
-});
-
-// The workers share one iterator, so each takes the next item when its own call ends.
-const pooled = async <T, R>(list: readonly T[], size: number, run: (item: T) => Promise<R>): Promise<R[]> => {
-  const results = new Array<R>(list.length);
-  const queue = list.entries();
-  const worker = async () => { for (const [k, item] of queue) results[k] = await run(item); };
-  await Promise.all(Array.from({ length: Math.min(size, list.length) }, worker));
-  return results;
+// Settles only when the provider's call does, so its place stays taken until then. An aborted call may still be
+// billed; callOnce records it as a failed row, with no cost because no usage came back.
+const askOne = async (d: BrainDeps, { prompt, ref, offered, ms, ended }: Ask): Promise<number[] | undefined> => {
+  const call = new AbortController();
+  const abort = () => call.abort();
+  const timer = setTimeout(abort, ms);
+  ended.addEventListener('abort', abort, { once: true });
+  try {
+    const text = await callOnce(d, { prompt, signal: call.signal, maxRetries: 0 }, { purpose: 'note-pick', ref });
+    return call.signal.aborted ? undefined : parsePick(text, offered, 1)[0];
+  } catch {
+    return undefined; // the keyword search stands in; a failed call is already in the ledger
+  } finally {
+    clearTimeout(timer);
+    ended.removeEventListener('abort', abort);
+  }
 };
 
-export const notePicker = (d: BrainDeps, ref: string, { limitMs, totalMs } = LIMITS): Picker => (subject, notes, items) => {
+// The workers share one iterator, so each takes the next item when its own call ends.
+const pooled = async <T>(list: readonly T[], size: number, run: (item: T, k: number) => Promise<void>): Promise<void> => {
+  const queue = list.entries();
+  const worker = async () => { for (const [k, item] of queue) await run(item, k); };
+  await Promise.all(Array.from({ length: Math.min(size, list.length) }, worker));
+};
+
+// Waits for the work, but no longer than `ms`; `end` then stops what is still running.
+const within = (ms: number, work: Promise<void>, end: () => void) => new Promise<void>((resolve) => {
+  const settle = () => { clearTimeout(timer); resolve(); };
+  const timer = setTimeout(() => { end(); settle(); }, ms);
+  work.then(settle, settle);
+});
+
+export const notePicker = (d: BrainDeps, ref: string, { limitMs, totalMs } = LIMITS): Picker => async (subject, notes, items) => {
   const deadline = Date.now() + totalMs;
+  const request = new AbortController(); // aborted at the total limit: no call starts and no reply counts after it
   const offered = notes.map((n) => n.id);
-  const parse = (raw: string) => parsePick(raw, offered, 1)[0];
-  return pooled(items, PICK_CONCURRENCY, async (item) => {
+  const picks: Picks = Array.from({ length: items.length }, () => undefined);
+  const work = pooled(items, PICK_CONCURRENCY, async (item, k) => {
     const ms = Math.min(limitMs, deadline - Date.now());
-    if (ms <= 0) return undefined; // out of time: not asked, so not paid
-    return within(ms, callAndParse(d, { prompt: pickPrompt(subject, notes, item) }, parse, { purpose: 'note-pick', ref }));
+    if (ms <= 0 || request.signal.aborted) return; // out of time: not asked, so not paid
+    const answer = await askOne(d, { prompt: pickPrompt(subject, notes, item), ref, offered, ms, ended: request.signal });
+    if (!request.signal.aborted) picks[k] = answer;
   });
+  await within(totalMs, work, () => request.abort());
+  return [...picks];
 };

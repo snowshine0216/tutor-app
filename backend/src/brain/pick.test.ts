@@ -5,7 +5,7 @@ import type { BrainDeps } from './call';
 import { fakeProvider } from './fake';
 import { notePicker, PICK_CONCURRENCY, PICK_LIMIT_MS, PICK_TOTAL_MS } from './pick';
 import { parsePick, pickPrompt, START_LENGTH } from './pick-prompt';
-import type { BrainProvider } from './types';
+import type { BrainProvider, CompleteRequest, CompleteResult as Reply } from './types';
 
 const body = `第一行\n\n  第二行 ${'字'.repeat(300)}`;
 const notes = [{ id: 3, title: '凑十法', body }, { id: 7, title: '长'.repeat(200), body: '短' }, { id: 9, title: '破十法', body: '' }];
@@ -22,6 +22,38 @@ const answering = (complete: (prompt: string) => Promise<string>): BrainProvider
   complete: async (req) => ({ text: await complete(req.prompt), usage: { inputTokens: 1, cachedInputTokens: 0, outputTokens: 1 }, latencyMs: 1 }),
 });
 const never = () => new Promise<string>(() => undefined);
+const usage = { inputTokens: 1, cachedInputTokens: 0, outputTokens: 1 };
+type Seen = { open: number; most: number; starts: number[]; asked: CompleteRequest[] };
+type Behaviour = { ms?: number; aborts: boolean };
+/** One reply: after `ms`, or never; `aborts` says whether it gives up when told to, as the SDK does. */
+const held = (seen: Seen, text: string, { ms, aborts }: Behaviour, signal?: AbortSignal) => new Promise<Reply>((resolve, reject) => {
+  const end = (settle: () => void) => { seen.open -= 1; settle(); };
+  const timer = ms === undefined ? undefined : setTimeout(() => end(() => resolve({ text, usage, latencyMs: ms })), ms);
+  const stop = () => { clearTimeout(timer); end(() => reject(new Error('Request was aborted.'))); };
+  if (aborts) signal?.addEventListener('abort', stop);
+});
+/** A provider that counts what is open. */
+const counting = (text: string, behaviour: Behaviour) => {
+  const seen: Seen = { open: 0, most: 0, starts: [], asked: [] };
+  const t0 = Date.now();
+  const complete: BrainProvider['complete'] = (req) => {
+    seen.asked.push(req);
+    seen.starts.push(Date.now() - t0);
+    seen.most = Math.max(seen.most, seen.open += 1);
+    return held(seen, text, behaviour, req.signal);
+  };
+  return { seen, provider: { ...fakeProvider(['']), complete } satisfies BrainProvider };
+};
+/** Runs one picker over `count` questions on fake time, then lets `later` pass after it has returned. */
+const timed = async (provider: BrainProvider, count: number, later = 30_000) => {
+  const { d, rows } = deps(provider);
+  const done = vi.fn();
+  void notePicker(d, 'w')('math', notes, many(count)).then(done);
+  await vi.advanceTimersByTimeAsync(PICK_TOTAL_MS);
+  expect(done).toHaveBeenCalledOnce();
+  await vi.advanceTimersByTimeAsync(later);
+  return { rows, picks: done.mock.calls[0][0] as unknown[] };
+};
 const many = (count: number) => Array.from({ length: count }, (_, k) => ({ question: `q${k}` }));
 
 describe('pickPrompt', () => {
@@ -79,9 +111,11 @@ describe('notePicker', () => {
     const provider = answering((prompt) => {
       if (prompt.includes('"q1"')) return Promise.reject(new Error('down'));
       if (prompt.includes('"q2"')) return Promise.resolve('nope');
-      return prompt.includes('"q3"') ? never() : Promise.resolve(one(3));
+      return Promise.resolve(one(3));
     });
-    const picked = await notePicker(deps(provider).d, 'w', { limitMs: 20, totalMs: 1000 })('math', notes, many(5));
+    const slow = counting('', { aborts: true }).provider; // q3 hangs until it is aborted
+    const both: BrainProvider = { ...provider, complete: (req) => (req.prompt.includes('"q3"') ? slow : provider).complete(req) };
+    const picked = await notePicker(deps(both).d, 'w', { limitMs: 20, totalMs: 1000 })('math', notes, many(5));
     expect(picked).toEqual([[3], undefined, undefined, undefined, [3]]);
   });
   it('runs a limited number of calls at once', async () => {
@@ -98,14 +132,48 @@ describe('notePicker', () => {
   });
   it('ends a 30-question request at the overall limit and starts no call after it', async () => {
     vi.useFakeTimers();
-    const complete = vi.fn(never);
+    const { seen, provider } = counting('', { aborts: true });
     const done = vi.fn();
-    void notePicker(deps(answering(complete)).d, 'w')('math', notes, many(30)).then(done);
+    void notePicker(deps(provider).d, 'w')('math', notes, many(30)).then(done);
     await vi.advanceTimersByTimeAsync(PICK_TOTAL_MS - 1);
     expect(done).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(done).toHaveBeenCalledWith(Array(30).fill(undefined));
-    expect(complete).toHaveBeenCalledTimes(12); // six ran their 10 s, six had the last 2 s
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(seen.asked).toHaveLength(12); // six ran their 10 s, six had the last 2 s
     expect([PICK_LIMIT_MS, PICK_TOTAL_MS]).toEqual([10_000, 12_000]);
+  });
+  it('asks once for a question, also when the reply cannot be read', async () => {
+    const provider = fakeProvider(['nope']);
+    const { d, rows } = deps(provider);
+    expect(await notePicker(d, 'w')('math', notes, many(30))).toEqual(Array(30).fill(undefined));
+    expect([provider.calls.length, rows.length]).toEqual([30, 30]);
+  });
+  it('never has more than six calls open, whether or not a hung call gives up when aborted', async () => {
+    vi.useFakeTimers();
+    for (const aborts of [true, false]) {
+      const { seen, provider } = counting('', { aborts });
+      await timed(provider, 30);
+      expect(seen.most).toBe(6);
+      expect(seen.asked).toHaveLength(aborts ? 12 : 6); // a call that will not end keeps its place
+    }
+  });
+  it('starts no call after the request has returned, and uses no late reply', async () => {
+    vi.useFakeTimers();
+    // A provider that ignores the abort: its places free up only when it ends, at 11 s still inside the total.
+    for (const [text, ms, calls] of [['nope', 12_500, 6], ['nope', 11_000, 12], [one(3), 11_000, 12]] as const) {
+      const { seen, provider } = counting(text, { ms, aborts: false });
+      const { picks } = await timed(provider, 30);
+      expect([seen.asked.length, seen.most]).toEqual([calls, 6]);
+      expect(Math.max(...seen.starts)).toBeLessThan(PICK_TOTAL_MS);
+      expect(picks).toEqual(Array(30).fill(undefined));
+    }
+  });
+  it('aborts a slow call, asks the client for no retry and records a failed note-pick row', async () => {
+    vi.useFakeTimers();
+    const { seen, provider } = counting('', { aborts: true });
+    const { rows } = await timed(provider, 1);
+    expect(seen.asked.map((r) => [r.maxRetries, r.signal?.aborted])).toEqual([[0, true]]);
+    expect(rows.map((r) => [r.purpose, r.ok, r.error, r.cost])).toEqual([['note-pick', false, 'Request was aborted.', 0]]);
   });
 });

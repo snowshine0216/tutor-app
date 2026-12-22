@@ -38,12 +38,12 @@ it('a word problem sharing no words with its method note gets the note the model
 });
 
 it('falls back to the keyword search and still explains when the pick fails', async () => {
-  const { db, provider, app, post } = await setup(['nope', 'nope', '{"items":[{"i":0,"explain_zh":"好"}]}']);
+  const { db, provider, app, post } = await setup(['nope', '{"items":[{"i":0,"explain_zh":"好"}]}']);
   await post('/api/knowledge', make);
   const res = await explain(post, [sum]);
   expect(res.json().items[0]).toEqual({ explain_zh: '好' });
-  expect(provider.calls).toHaveLength(3);
-  expect(records(provider.calls[2].prompt)).toEqual(['凑十法']);
+  expect(provider.calls).toHaveLength(2); // the unreadable pick is not asked again
+  expect(records(provider.calls[1].prompt)).toEqual(['凑十法']);
   await done(app, db);
 });
 
