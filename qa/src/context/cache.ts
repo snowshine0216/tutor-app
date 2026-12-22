@@ -1,7 +1,7 @@
-// Delivery records (T107 review #14): one file per key in a private per-user directory, written atomically.
+// Delivery records (T107 review #14, N12): one file per key in a private per-user directory, claimed exclusively.
 // A directory that is not ours, is a symlink or is group/world-writable is refused (callers fail open, nothing is written).
-import { createHash, randomBytes } from 'node:crypto';
-import { closeSync, constants, lstatSync, mkdirSync, openSync, renameSync, unlinkSync, writeSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { closeSync, constants, lstatSync, mkdirSync, openSync, unlinkSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 
 const GROUP_WORLD_WRITE = 0o022;
@@ -23,10 +23,27 @@ export const privateDir = (dir: string): string => {
 export const hasRecord = (dir: string, key: string): boolean =>
   lstatSync(join(privateDir(dir), fileName(key)), { throwIfNoEntry: false })?.isFile() === true;
 
-/** Temp file created with O_EXCL, then renamed over the record (rename replaces a symlink, it never follows one). */
-export const writeRecord = (dir: string, key: string): void => {
-  const final = join(privateDir(dir), fileName(key));
-  const tmp = `${final}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
-  const fd = openSync(tmp, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600);
-  try { writeSync(fd, 'delivered\n'); closeSync(fd); renameSync(tmp, final); } catch (e) { try { unlinkSync(tmp); } catch { /* gone */ } throw e; }
+/** Creates the record file itself with O_EXCL (never following a link): true for the one creator, false if it already exists. */
+const create = (path: string): boolean => {
+  try {
+    const fd = openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600);
+    try { writeSync(fd, 'delivered\n'); } finally { closeSync(fd); }
+    return true;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'EEXIST') return false;
+    throw e;
+  }
+};
+
+/**
+ * Claims the delivery of `key`: exactly one caller, across processes, gets `true` (and must deliver); every other gets `false`
+ * (and allows silently). Something that is not a regular file at the record path (a planted symlink) is not a delivery: it is
+ * replaced once, then claimed the same way.
+ */
+export const claimRecord = (dir: string, key: string): boolean => {
+  const path = join(privateDir(dir), fileName(key));
+  if (create(path)) return true;
+  if (lstatSync(path, { throwIfNoEntry: false })?.isFile()) return false;
+  unlinkSync(path);
+  return create(path);
 };

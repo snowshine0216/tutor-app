@@ -2,7 +2,7 @@ import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, sy
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { hasRecord, privateDir, writeRecord } from './cache';
+import { hasRecord, privateDir, claimRecord } from './cache';
 import { contextOutcome, defaultDeps } from './deliver';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'ctx-cache-'));
@@ -15,10 +15,15 @@ describe('T107 review #14: delivery records', () => {
   it('keeps two interleaved deliveries in one session (no shared array to overwrite)', () => {
     const dir = join(tmp(), 'cache');
     expect([hasRecord(dir, 'S|a'), hasRecord(dir, 'S|b')]).toEqual([false, false]);
-    writeRecord(dir, 'S|a');
-    writeRecord(dir, 'S|b');
+    claimRecord(dir, 'S|a');
+    claimRecord(dir, 'S|b');
     expect([hasRecord(dir, 'S|a'), hasRecord(dir, 'S|b'), hasRecord(dir, 'S|c')]).toEqual([true, true, false]);
     expect(readdirSync(dir).every((n) => n.endsWith('.rec'))).toBe(true);
+  });
+
+  it('T107 review N12: a second claim of the same key loses, a different key still wins', () => {
+    const dir = tmp();
+    expect([claimRecord(dir, 'k'), claimRecord(dir, 'k'), claimRecord(dir, 'other')]).toEqual([true, false, true]);
   });
 
   it('creates a new directory with mode 0700', () => {
@@ -30,11 +35,11 @@ describe('T107 review #14: delivery records', () => {
   it('refuses a group/world-writable directory and a symlinked directory, writing nothing', () => {
     const open = tmp();
     chmodSync(open, 0o777);
-    expect(() => writeRecord(open, 'k')).toThrow(/writable/);
+    expect(() => claimRecord(open, 'k')).toThrow(/writable/);
     const target = tmp();
     const link = join(tmp(), 'link');
     symlinkSync(target, link);
-    expect(() => writeRecord(link, 'k')).toThrow(/symlink/);
+    expect(() => claimRecord(link, 'k')).toThrow(/symlink/);
     expect([readdirSync(open), readdirSync(target)]).toEqual([[], []]);
   });
 
@@ -42,12 +47,12 @@ describe('T107 review #14: delivery records', () => {
     const dir = tmp();
     const victim = join(tmp(), 'victim.txt');
     writeFileSync(victim, 'keep');
-    writeRecord(dir, 'k');
+    claimRecord(dir, 'k');
     const rec = join(dir, readdirSync(dir)[0]);
     rmSync(rec);
     symlinkSync(victim, rec);
     expect(hasRecord(dir, 'k')).toBe(false);
-    writeRecord(dir, 'k');
+    claimRecord(dir, 'k');
     expect(readFileSync(victim, 'utf8')).toBe('keep');
     expect(hasRecord(dir, 'k')).toBe(true);
   });

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { canonicalPath } from '../paths';
-import { hasRecord, writeRecord } from './cache';
+import { claimRecord, hasRecord } from './cache';
 import { digest, keyOf, message, pending, targetsOf, type Inputs, type WriteUse } from './delivery';
 import { loadWorld } from './load';
 import { resolveContext } from './resolve';
@@ -40,9 +40,11 @@ export const contextOutcome = (use: WriteUse, env: Record<string, string | undef
     const delivered = new Set(targets.filter((t) => hasRecord(d.cacheDir, recordKey(d, keyOf(i, t)))).map((t) => keyOf(i, t)));
     const todo = pending(targets, delivered, i);
     if (!todo.length) return {};
-    const reason = message(d.resolve({ targets: todo }, world), todo);
-    todo.forEach((t) => writeRecord(d.cacheDir, recordKey(d, keyOf(i, t))));
-    return { reason };
+    message(d.resolve({ targets: todo }, world), todo); // a resolver failure surfaces before anything is claimed
+    // N12: claim each key by exclusive creation; only the claimant delivers, a concurrent loser allows silently.
+    const mine = todo.filter((t) => claimRecord(d.cacheDir, recordKey(d, keyOf(i, t))));
+    if (!mine.length) return {};
+    return { reason: message(d.resolve({ targets: mine }, world), mine) };
   } catch (e) {
     return { warn: `context delivery skipped (fail open): ${(e as Error).message}` };
   }
