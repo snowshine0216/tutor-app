@@ -99,7 +99,9 @@ export type Explanation = { explain_zh?: string; explain_en?: string; hint_zh?: 
 export type Explanations = Readonly<Record<string, Explanation>>;
 
 // n is left out: the confirm step fills in a missing n, which must not look like a new reading (review 2026-12-10).
-export const exKey = (it: GradedItem): string => JSON.stringify([it.part ?? '', it.question, it.student_answer.trim(), it.correct_answer]);
+// The printed choices and the skill are part of the question: they decide its note, so also its explanation (F08).
+export const exKey = (it: GradedItem): string =>
+  JSON.stringify([it.part ?? '', it.question, it.student_answer.trim(), it.correct_answer, it.options ?? [], it.skill ?? '']);
 
 export const toExplain = (items: readonly GradedItem[], have: Explanations, pending: readonly string[]): GradedItem[] => {
   const seen = new Set([...Object.keys(have), ...pending]);
