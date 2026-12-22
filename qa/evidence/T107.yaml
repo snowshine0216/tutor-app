@@ -31,12 +31,12 @@ acs:
       - "journey: J11 :: 4 read-after-narration"
       - "journey: J11 :: 5 spoken-answer-on-q2"
       - "journey: J11 :: 2 read-stops-it-for-good"
-      - "test: qa/e2e/mic-audit.test.ts :: T107 review N13: the mic audit covers every page playback of a step fails the reviewer counterexample: a track born between two playbacks stays live through the second"
   - id: A2
     text: "The one-use navigation intent is armed only by 下一题 to a different question, is claimed only by the destination question of the same lesson and visit, is invalidated by any other move, child turn, stop, auto-off or unmount, and the navigation model (which runs the real useNavIntent reducer) starts only the eligible current question. A start held behind a pending crop upload is bound to a playback generation, cancelled by auto-off, a new photo, a child turn and unmount (and dropped by a question or chat change or a new Read), and released only from an effect."
     kind: unit
     evidence:
       - "test: web/src/reading/navigation-model.test.ts :: reading.next.listen: bounded navigation model keeps one owner and starts only the eligible current question"
+      - "test: qa/e2e/mic-audit.test.ts :: T107 review N13: the mic audit covers every page playback of a step fails the reviewer counterexample: a track born between two playbacks stays live through the second"
       - "test: web/src/reading/nav-intent.test.ts :: reading.next.listen: one-use navigation intent reading.next.listen: another question cannot claim it"
       - "test: web/src/reading/nav-intent.test.ts :: reading.next.listen: one-use navigation intent reading.next.listen: a token from an earlier visit (A to B to A) no longer matches the current one"
       - "test: web/src/reading/nav-intent.test.ts :: T107 review #1: only 下一题 to another question arms the listen intent T107 review #1: a knowledge point to its question (same question) does not arm"
@@ -69,8 +69,6 @@ acs:
       - "test: backend/src/figures/flag-off.test.ts :: FIGURES_ENABLED off: the voice reading payload has the same allowlist and no figure text"
       - "test: backend/src/config.test.ts :: FIGURES_ENABLED off: a missing or non-explicit value is off; only 1 or true turns it on"
       - "test: web/src/talk/grade-for-tool-off.test.ts :: FIGURES_ENABLED off: voice homework FIGURES_ENABLED off: gradeForTool makes no staging request and hands over the sheet"
-      - "journey: J1 :: 1 diagram-sheet-readings"
-      - "journey: J1 :: 2 save-and-history"
   - id: REPLAY
     text: "The free offline replays are clean with figures off (the production default): the synthetic grading replay has no new failures versus the baseline and unchanged accuracy, and the scripted reading suite passes. The scripted figure groups (figure-dropped, swapped, region-off and text-merged detectors) are also clean with figures on, as exercised by the T108 code. Live localization accuracy on real photos is not claimed."
     kind: eval

@@ -40,7 +40,6 @@ journeys:
       - 2 save-and-history
     acIds:
       - T103.T2
-      - T107.FLAG
       - T44.AC1
       - T44.AC2
       - T57.AC3
