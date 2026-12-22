@@ -66,8 +66,8 @@ describe('F03 a blank whose word is special to some list', () => {
     const said = ([word, at, reply]: readonly [string, number, string]) => {
       const kit = readingKit(sheet(word, at), { focus: () => 1 });
       kit.resolveTurn('bee', 1); kit.noteAudioDone();
-      const { kind, speak } = kit.resolveTurn(reply, 1);
-      return speak?.startsWith('Great job') ? 'right' : kind;
+      const turn = kit.resolveTurn(reply, 1);
+      return 'speak' in turn && turn.speak?.startsWith('Great job') ? 'right' : turn.kind;
     };
     expect(([['yes', 2, 'yes'], ['okay', 1, 'okay.'], ['nope', 1, 'nope'], ['wait', 2, 'wait']] as const).map(said)).toEqual(['right', 'right', 'right', 'right']);
     expect(([['next', 2, 'next'], ['skip', 3, 'skip']] as const).map(said)).toEqual(['advance', 'advance']);
