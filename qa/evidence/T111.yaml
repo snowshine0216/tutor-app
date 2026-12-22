@@ -2,11 +2,12 @@ task: T111
 since: 7fec21d1008aa7ea984f625387e48e4da9c6119a
 acs:
   - id: ORDER
-    text: "Each question explained by 听讲解 or voice homework gets the model's pick, where an empty pick means no notes; else, only when the pick call fails, is unreadable or runs out of time, at most two same-subject keyword matches; else no notes. /api/explain honours a knowledgeId when one is sent, but no page sends one yet. Known misses: the unseen test was not passed (private case 78); private cases 48 and 36 and made-up case 16 miss in some runs."
+    text: "Each question explained by 听讲解 or voice homework gets the model's pick, where an empty pick means no notes; else, only when the pick call fails, is unreadable or runs out of time, at most two same-subject keyword matches; else no notes. One explain request carries at most 24,000 characters of note text, in whole notes, every question's first note before any second one: a note that does not fit is left out without a message. /api/explain honours a knowledgeId when one is sent, but no page sends one yet. Known misses: the unseen test was not passed (private case 78; private case 81 and made-up case 67 also missed in one run each); private cases 48 and 36 and made-up case 16 miss in some runs."
     kind: unit
     evidence:
       - "test: backend/src/memory/notes-pick.test.ts :: asks for the unlinked items only"
       - "test: backend/src/routes/note-routes.test.ts :: maps each note to its own item"
+      - "test: backend/src/memory/note-prompt.test.ts :: bounds a long prompt by whole notes, every first note before any second one"
       - "test: backend/src/memory/notes-pick.test.ts :: looks for printed choices without stalling"
       - "test: backend/src/memory/notes-pick.test.ts :: respects none and does not fall back to the search"
       - "test: backend/src/memory/notes-pick.test.ts :: falls back to the keyword search for the items the pick did not answer"
@@ -47,7 +48,7 @@ acs:
     evidence:
       - "test: backend/src/routes/note-routes.test.ts :: a photo question and a live page session get the same notes as 7fec21d"
   - id: J1
-    text: "On the 检查 page, 听讲解 on a wrong question makes one pick call and the explanation prompt carries the picked note whole (fake model)."
+    text: "On the 检查 page a wrong question makes one pick call as soon as the photo is graded, before 听讲解 is tapped, and the explanation prompt carries the picked note whole (fake model)."
     kind: ui
     evidence:
       - "journey: J1 :: 8 explanation-with-note"

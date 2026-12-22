@@ -10,6 +10,11 @@ Criteria: `tasks/acceptance.yaml` T111. Evidence: `qa/evidence/T111.yaml`.
 - The unseen test (run 20261222-111205-eb5b223, spent once) was **not passed**. Both sets together, per run: right notes
   16, 16 and 17 of 17; unrelated notes 1, 0 and 1; nothing when nothing fits 3, 4 and 3 of 4. Private case 78 is the one cause
   only when both sets are taken together; scored per set, the made-up half also missed the bar in run 1 (case 67).
+  Private case 81 missed in run 2, within the bar.
+- One explain request carries at most 24,000 characters of note text. Beyond that a picked note is left out without a message:
+  three questions with a different 9,000-character note each send only the first two notes.
+- The pick is made with the explanation, as soon as the photo is graded, while she still confirms the readings:
+  every wrong question is paid for even if 听讲解 is never tapped, and a corrected reading asks again.
 - Private cases 48 and 36 miss in some runs. Made-up case 16 was missed in two of three recorded runs, within the bar.
 - A saved link never reaches an explanation: `/api/explain` honours a knowledgeId when one is sent, but no page sends one
   yet. Keeping links is a separate later step.
