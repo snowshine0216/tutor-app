@@ -70,6 +70,9 @@ Known gaps, not covered by T110:
   yes.
 - First turn: "yes, you" for U asks which letter is missing and saves nothing.
 - check_answer("okay next") on the blank for "okay" is not recorded, as on main.
+- In a letter blank "why" with only framing, yes or no around it is read as the letter Y, so "is it why?" or "why, why?" asked
+  as a real question gets "Do you mean the letter Y?", and a yes then saves Y. With a letter asked about, that letter with a
+  trailing next ("why next", "you next") asks which letter is missing and saves nothing.
 - Two-letter blank: "oh I see" said twice confirms "I, C" and saves it as a mistake.
 - Two processes taking over the same dead delivery lock at once could both win (race-fix remark); this only repeats a
   brief.
