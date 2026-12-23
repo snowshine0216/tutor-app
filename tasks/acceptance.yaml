@@ -3,7 +3,7 @@
 T103: [T1:unit, T2:ui, T3:unit, T4:unit, T5:ui, T6:eval, T7:unit, H1:human]
 T107: [CTX1:unit, CTX2:unit, A1:ui, A2:unit, B1:ui, B2:unit, FLAG:unit, TOOLS:unit, REPLAY:eval, H1:human]
 T108: [C1:unit, C2:unit, C3:ui, H1:human]
-T111: [ORDER:unit, LIMITS:unit, PRIVACY:unit, COST:unit, PHOTO:unit, J1:ui, REPLAY:eval, H1:human]
+T111: [ORDER:unit, LIMITS:unit, PRIVACY:unit, COST:unit, PHOTO:unit, J1:ui, J1NOTE:unit, REPLAY:eval, GATE:unit, H1:human]
 
 # Historical requirements frozen at e9b9a51. Do not regenerate from new submissions.
 T38: [AC1:unit, AC2:api, H1:human]

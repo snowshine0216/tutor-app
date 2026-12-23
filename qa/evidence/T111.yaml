@@ -57,23 +57,40 @@ acs:
       - "test: backend/src/routes/note-routes.test.ts :: a photo question and a live page session get the same notes as 7fec21d"
       - "test: backend/src/routes/note-routes.test.ts :: gives a photo reading and its live chat twenty notes of the subject"
   - id: J1
-    text: "On the 检查 page a wrong question has had its one pick call and its explanation while the readings are still being confirmed, before 都对，开始批改 or 听讲解 is tapped; tapping them makes no second pick or explanation request; the explanation prompt carries the picked note whole, one the keyword search would not choose, and not the note the search would choose (fake model)."
+    text: "On the 检查 page a wrong question has had its one pick call and its explanation while the readings are still being confirmed, before 都对，开始批改 or 听讲解 is tapped; tapping them makes no second pick or explanation request; the explanation prompt carries the picked note whole and not the other note (fake model). J1NOTE shows that the keyword search would choose that other note."
     kind: ui
     evidence:
       - "journey: J1 :: 8 note-picked-before-confirm"
       - "journey: J1 :: 8 explanation-with-note"
+  - id: J1NOTE
+    text: "For the wrong question of the J1 journey, the keyword search would choose only the other note, not the one the fake model picks, so J1 cannot pass on the keyword search."
+    kind: unit
+    evidence:
       - "test: qa/src/explain-note-j1.test.ts :: the keyword search would choose the other note than the scripted pick"
   - id: REPLAY
-    text: "The free offline run replays the committed recording of the 30 tracked made-up cases. The offline retrieval gate fails when the committed recording is absent or has no made-up records; it lacks one of the 3 repeats, or in a repeat a record or a case that has a recorded prompt; it misses the bar; a made-up case did not use its recorded pick (fallback or not asked) or did not get the notes its reply names; today's pick prompt differs from the recorded one; or a scripted pick of none, or of two notes in a given order, does not give exactly those notes. It does not check the time limits or that the app's routes use the picker: unit tests, route tests and J1 do. npm run verify and the grade accept its report only with result rows for every committed case in each of 3 repeats, matching the notes the committed reply of that case and repeat names, with no fallback, unasked, unrecorded or differing case. It does not show live quality beyond the recorded runs, and the bar was not met on the unseen cases (private case 78)."
+    text: "The free offline run replays the committed recording of the 30 tracked made-up cases. What makes that gate fail is in GATE. It does not show live quality beyond the recorded runs, and the bar was not met on the unseen cases (private case 78)."
     kind: eval
     evidence:
       - "eval: @run/retrieval.json"
+  - id: GATE
+    text: "The offline retrieval gate fails when the committed recording is absent or has no made-up records; it lacks one of the 3 repeats, or in a repeat a record or a case that has a recorded prompt; it misses the bar; a made-up case did not use its recorded pick (fallback or not asked) or did not get the notes its reply names; today's pick prompt differs from the recorded one; or a scripted pick of none, or of two notes in a given order, does not give exactly those notes. It does not check the time limits or that the app's routes use the picker: unit tests, route tests and J1 do. npm run verify and the grade accept its report only with result rows for every committed case in each of 3 repeats, matching the notes the committed reply of that case and repeat names, with no fallback, unasked, unrecorded or differing case."
+    kind: unit
+    evidence:
       - "test: qa/src/retrieval-proof.test.ts :: rejects a retrieval report with a passing header and no result rows"
       - "test: qa/src/retrieval-proof.test.ts :: rejects a missing or repeated repeat"
       - "test: qa/src/retrieval-proof.test.ts :: rejects fallback, unasked, unrecorded, differing and contradicting rows"
       - "test: qa/src/evals/retrieval-gate.test.ts :: fails when a whole repeat is gone from the recording"
       - "test: qa/src/evals/retrieval-gate.test.ts :: fails when the case file lost cases that have a recorded prompt"
       - "test: qa/src/evals/retrieval-gate.test.ts :: fails when one record is gone"
+      - "test: qa/src/evals/retrieval-live.test.ts :: fails a committed recording with a reply the app cannot use"
+      - "test: qa/src/evals/retrieval-live.test.ts :: names a case that should have asked the model and never did"
+      - "test: qa/src/evals/retrieval-live.test.ts :: fails when the committed recording is absent"
+      - "test: qa/src/evals/retrieval-live.test.ts :: did not get the notes its recorded reply names"
+      - "test: qa/src/evals/retrieval-live.test.ts :: only for missing the bar"
+      - "test: qa/src/evals/retrieval-live.test.ts :: pick prompt is not the recorded one"
+      - "test: qa/src/evals/retrieval-live.test.ts :: takes from a long note changed"
+      - "test: qa/src/evals/retrieval-probes.test.ts :: a way the made-up cases cannot show"
+      - "test: qa/src/evals/retrieval-probes.test.ts :: stops finding the note of the scripted picks"
   - id: H1
     text: "Parent decisions on the note picker and its known miss. These sign-offs do not cover a review of the diff or of the changed eval harness, which is still to do at the PR. Merge, deploy and family-server restart are not included."
     kind: human
