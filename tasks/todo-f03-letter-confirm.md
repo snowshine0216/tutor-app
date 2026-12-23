@@ -64,6 +64,13 @@ Known gaps, not covered by T110:
 - A spaced blank after the word "a" ("It is a c _ t.", "This is a d _ g.", "I see a b _ r d."): the right word ("cat") is
   graded wrong at once and saved, because the "a" is joined to the word in the key ("acat"). The letter alone is right, and
   so is the unspaced "c_t". Main does the same. It is not part of T110 and needs its own fix.
+  The same holds for the right word on "I l i k _ milk." ("like") and "I h a _ e a cat." ("have"): graded wrong at once,
+  as on main. T113 fixes these.
+- "soup soup" (the right word said twice) asks which letter is missing and saves nothing. Main saves a mistake after a
+  yes.
+- First turn: "yes, you" for U asks which letter is missing and saves nothing.
+- check_answer("okay next") on the blank for "okay" is not recorded, as on main.
+- Two-letter blank: "oh I see" said twice confirms "I, C" and saves it as a mistake.
 - Two processes taking over the same dead delivery lock at once could both win (race-fix remark); this only repeats a
   brief.
 - A whole word of the wrong length is graded as said ("ab", "abc", and main's words above); the word rule is a
