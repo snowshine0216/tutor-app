@@ -160,7 +160,9 @@ const AROUND = [['缺 ', ''], ['我们老师说 ', '。'], ['圆圆的那个 ', 
 const openCases = () => {
   const said = OPEN.flatMap(([n, opener, pending, others]) => others.map((other) => ({ n, opener, pending, other })));
   const replies = said.flatMap((row) => AROUND.map(([a, b]) => ({ ...row, reply: a + row.other + b })));
-  return replies.flatMap((row) => [false, true].map((tool) => ({ ...row, tool })));
+  // "oh, okay." and "yes, oh okay" agree to the open letter (letter-oh.test.ts).
+  return replies.filter(({ reply }) => !/(?<![a-z])oh?, okay|(?<![a-z])oh? okay/i.test(reply))
+    .flatMap((row) => [false, true].map((tool) => ({ ...row, tool })));
 };
 
 it('F03 unclear invariant: naming another letter, O and A included, then yes, never saves the open one', async () => {

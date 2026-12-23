@@ -5,7 +5,7 @@ import { whichLetters } from './letter-name';
 import type { ReadingAnswerAssessment } from './reading-check';
 
 // The checker takes the whole letter reading from here.
-export { letterBlank, unhesitated } from './letter-clean';
+export { letterBlank, ohAgreement, unhesitated } from './letter-clean';
 export { afterLead, heardLetter, lastGate, letterHelp, letterNamed, misheard, uncertainFill } from './letter-name';
 
 // A closed list: any wording not on it is unclear, so new wording falls on the safe side.

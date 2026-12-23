@@ -53,9 +53,24 @@ const hesitations = (reply: readonly Token[], word: string, { atOnce, rightAtOnc
   return [...atOnce, ...(silent ? rightAtOnce : [])];
 };
 
+const OH = /^oh?(?![a-z])/i;
+
+// Only "oh" and agreement, the agreement after the "oh": a yes to what was asked, naming no O. Not where O is the
+// key or the letter asked about.
+const agreeingOh = (reply: readonly Token[], key: string, pending: string) => {
+  const oh = reply.findIndex((t) => OH.test(t.text));
+  // An agreement token after the "oh", or one that holds both ("oh yes").
+  const agrees = (t: Token, i: number) => t.kind === 'yes' && (i > oh || t.text.replace(OH, '') !== t.text);
+  return !`${key}${pending}`.includes('o') && oh >= 0 && reply.every((t) => t.kind === 'yes' || OH.test(t.text))
+    && reply.some((t, i) => i >= oh && agrees(t, i));
+};
+
 /** The saved letter mistakes she did not make (`pending` is what the opener left asked), and whether an answer
  *  main's reading grades right was lost. */
-export const violations = ({ blank, opener, reply }: Talk, pending: string, heard: Heard) => {
+export const violations = ({ blank, opener, reply: said }: Talk, pending: string, heard: Heard) => {
+  // Where O is the key or was asked about, the "oh" of "oh yeah" may be her letter.
+  const hearsO = `${BLANKS[blank]!.key}${pending}`.includes('o');
+  const reply = said.flatMap((t): Token[] => (hearsO && t.kind === 'yes' && OH.test(t.text) ? [{ text: 'oh', kind: 'letter', letter: 'o' }, t] : [t]));
   const size = BLANKS[blank]!.key.length;
   const wrong = (answer: string) => !saidWord([...opener, ...reply], answer);
   const may = (x: string) => x.length === size && named(reply, x, size) && !refused(reply, x, pending);
@@ -63,6 +78,10 @@ export const violations = ({ blank, opener, reply }: Talk, pending: string, hear
     && (namedNothing(reply) || named(reply, x, size));
   // Her reply was itself the yes to the letters already asked about.
   const yes = (x: string) => x === pending && reply.some((t) => t.kind === 'yes' || t.text === 'right') && namedNothing(reply) && !refused(reply, x, pending);
+  // The only mistake such a reply, or the yes after it, may store is the one already asked about.
+  if (agreeingOh(reply, BLANKS[blank]!.key, pending)) {
+    return { mistakes: [...heard.atOnce, ...heard.byYes].filter((x) => x !== pending), lost: heard.mainRight && !heard.savedRight };
+  }
   const mistakes = [...heard.atOnce.filter((x) => wrong(x) && !may(x) && !yes(x)), ...heard.byYes.filter((x) => wrong(x) && !agreed(x)),
     ...hesitations(reply, BLANKS[blank]!.word, heard)];
   return { mistakes, lost: heard.mainRight && !heard.savedRight };

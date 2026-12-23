@@ -143,6 +143,27 @@ export const FRAMES = [LEAD, TAIL, /^oh (?=.)/] as const;
 // Words to us or about her answer, never the answer itself.
 const NOT_ANSWER = /^(?:yes|yeah|yea|yep|yup|ya|ok|okay|sure|no|nope|not|right|correct|please|thanks|next|letters?)$/i;
 
+// "Oh, yes!" agrees; the "oh" is not the letter O. Every word is "oh" (or "o"), an agreement or "please".
+const AGREE = "(?:yes|yeah|yea|yep|yup|ya|okay|ok|sure|right|correct|that'?s (?:right|correct)|that is (?:right|correct)|对的?|是的?|好的?|没错|嗯+)(?![a-z])";
+const OH = 'oh?(?![a-z])';
+const ONLY_AGREEING = new RegExp(`^(?:(?:${OH}|${AGREE}|please(?![a-z])|[呀啊])\\s*)+$`);
+// The agreement comes after the "oh"; "yes, oh" alone may be naming the letter.
+const OH_THEN_AGREE = new RegExp(`(?<![a-z])${OH}.*(?<![a-z])${AGREE}`);
+
+// O is one of the letters this blank takes, so her "oh" may be answering.
+const takesO = (spec: MissingLetters) => keysOf(spec).some((k) => k.replace(/[^a-z]/g, '').length === blankSize(spec) && k.includes('o'));
+
+/** Her agreement after "oh": a yes to the letters asked about, never a new O. With a question mark
+ *  it only asks. Not read where O is in the answer, or one of the words is the blank's own. */
+export const ohAgreement = (spec: MissingLetters | undefined, said: string): 'yes' | 'asking' | undefined => {
+  if (!spec || takesO(spec)) return undefined;
+  const words = said.toLowerCase().replace(/’/g, "'").replace(/[\s.,!?;:~，。！？、；：…～]+/g, ' ').trim();
+  const agrees = ONLY_AGREEING.test(words) && OH_THEN_AGREE.test(words);
+  if (!agrees || words.split(' ').some((w) => keysOf(spec).includes(w))) return undefined;
+  // Where the blank's word agrees too ("yes", "okay"), her next one may be the answer: keep asking.
+  return /[?？]/.test(said) || keysOf(spec).some((k) => ONLY_AGREEING.test(k)) ? 'asking' : 'yes';
+};
+
 /** An article comes off only before the one word left, and only when that word could be her answer; "a" with
  *  nothing after it is the letter A. */
 const unarticled = (text: string, spec: MissingLetters | undefined) =>

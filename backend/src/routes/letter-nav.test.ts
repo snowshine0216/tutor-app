@@ -22,7 +22,7 @@ const listen = async (app: Server, id: string) => {
 };
 
 // The real voice route with an in-memory database: what it stores after these spoken turns.
-const rowsAfter = async (sentence: string, answer: string, turns: readonly string[]) => {
+const rowsAfter = async (sentence: string, answer: string, turns: readonly string[], silent: readonly string[] = []) => {
   const db = openDb(':memory:');
   const voice = fakeVoice();
   const sheet = { subject: 'english', questions: [q(sentence, answer), q('z _ o', 'o')] };
@@ -33,7 +33,8 @@ const rowsAfter = async (sentence: string, answer: string, turns: readonly strin
   for (const text of turns) {
     const before = said.length;
     voice.emit().userText?.(text, true);
-    await expect.poll(() => said.length).toBeGreaterThan(before);
+    if (silent.includes(text)) await new Promise((done) => setTimeout(done, 100)); // left to the voice model
+    else await expect.poll(() => said.length).toBeGreaterThan(before);
   }
   const rows = db.prepare('SELECT student FROM attempts WHERE is_right = 0').all();
   socket.terminate(); await app.close(); db.close();
@@ -56,4 +57,16 @@ it('F03 route: "it\'s why" then yes on the blank for "happy" is praised and stor
   const { rows, said } = await rowsAfter('h a p p _', 'y', ['it\'s why', 'yes']);
   expect(rows).toEqual([]);
   expect(said.join(' ')).toContain('Great job');
+});
+
+it.each(['Oh, yes!', 'oh yeah', 'oh right', 'oh，对', 'oh okay'])('F03 route: "%s" agrees to the letter U and stores no mistake', async (reply) => {
+  const { rows, said } = await rowsAfter('s o _ p', 'u', ['you', reply]);
+  expect(rows).toEqual([]);
+  expect(said.join(' ')).toContain('Great job');
+});
+
+it('F03 route: a first "oh yes" then yes stores no mistake', async () => {
+  const { rows, said } = await rowsAfter('s o _ p', 'u', ['oh yes', 'yes'], ['oh yes']);
+  expect(rows).toEqual([]);
+  expect(said.join(' ')).not.toContain('Do you mean');
 });

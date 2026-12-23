@@ -4,7 +4,7 @@ import { contextualReply, matchesList, type ListEvidence } from './reading-conte
 import { optionIndex, optionText } from './choice';
 import { isHelpQuestion } from './help';
 import { auxiliaryReplies, passageGrounding, shortPredicate } from './reading-fill-evidence';
-import { afterLead, heardLetter, lastGate, letterBlank, letterHelp, mixedReading, uncertainFill, unhesitated } from './letter-mixed';
+import { afterLead, heardLetter, lastGate, letterBlank, letterHelp, mixedReading, ohAgreement, uncertainFill, unhesitated } from './letter-mixed';
 import { TRAILING_NAV } from './letter-name';
 import { hyphenSpaced, unframed, type MissingLetters } from './letter-clean';
 import { collapseSpacedLetters, extractWrongFillCandidate, stripFraming } from './reading-fill-wrong';
@@ -548,6 +548,7 @@ const assessed = (q: KeyedReading, said: string, letters: Letters): ReadingAnswe
     return v ? { kind: 'verdict', verdict: v } : { kind: 'none' };
   }
   if (isGeneralHelp(trimmed) || letterHelp(letters ?? undefined, trimmed)) return { kind: 'none' };
+  if (ohAgreement(letters ?? undefined, trimmed)) return { kind: 'none' }; // nothing is asked about, so nothing to agree to
   if (q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'context') {
     const spec = q.answerSpec;
     if (isNegatedGuess(trimmed, spec.accepted) || isQuestionEcho(q, trimmed, spec.accepted)) return { kind: 'none' };

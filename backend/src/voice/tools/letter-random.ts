@@ -20,6 +20,8 @@ const NAMES: Record<string, string> = { a: 'a', b: 'bee', c: 'see', d: 'dee', e:
   w: 'double u', x: 'ex', y: 'why', z: 'zee' };
 const of = (kind: Kind, texts: readonly string[]): Token[] => texts.map((text) => ({ text, kind }));
 const AGREEING = of('yes', ['yes', 'okay', 'right', 'sure', '是', '对', '好的', '没错', '嗯']);
+// "Oh, yes!" agrees; its "oh" is not the letter O.
+const OH_AGREEING = of('yes', ['Oh, yes!', 'oh yeah', 'oh right', 'oh okay', 'oh sure', 'oh，对', 'oh 是的', 'oh 没错', 'o yes']);
 const FRAMING = of('other', ['I think', 'it is', 'the answer is', 'is it', 'the letter', 'a letter',
   'please', 'I mean', 'thank you', 'maybe']);
 const HESITATIONS = of('hesitation', ['um', 'uh', 'hmm', 'er', 'ah', '呃']);
@@ -65,7 +67,10 @@ export const talk = (r: Random): Talk => {
   const spec = BLANKS[blank]!;
   const opened = r.next() < 0.7 ? r.pick([spec.wrong, spec.wrong, spec.key]) : '';
   const opener: Token[] = [...opened].map((letter) => ({ text: NAMES[letter]!, kind: 'letter', letter }));
-  const pieces = Array.from({ length: 1 + Math.floor(r.next() * 6) }, () => token(r, spec));
+  // Some replies are only "oh" and agreement, together or apart.
+  const onlyOh = r.next() < 0.08;
+  const pieces = onlyOh ? [r.pick([r.pick(OH_AGREEING), { text: 'oh', kind: 'letter' as const, letter: 'o' }]), r.pick([...OH_AGREEING, ...AGREEING])]
+    : Array.from({ length: 1 + Math.floor(r.next() * 6) }, () => token(r, spec));
   const gaps = pieces.slice(1).map(() => r.pick(SEPARATORS));
   const text = pieces.reduce((said, t, i) => (i ? said + gaps[i - 1] + t.text : t.text), '') + r.pick(ENDS);
   const reply = pieces.map((t, i) => ({ ...t, loose: gaps[i] === ' ' }));

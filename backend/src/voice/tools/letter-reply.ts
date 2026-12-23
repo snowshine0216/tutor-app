@@ -1,7 +1,7 @@
 // F03: what her reply means while "Do you mean the letter X?" is open. Pure.
 // A right answer is recognised first. Otherwise only a clear yes or clear letters are graded. Anything else asks
 // again, and drops the pending letter when it names something else, so a later yes has nothing old to save.
-import { agreeing, askedRight, assessReadingAnswer, blankSize, dehesitated, englishPart, extractMeaningWord, extractPronounceWord, fittingWord, judgeReading, lastGate, letterBlank, letterHelp, namedLetters, paused, spokenWords, TRAILING_NAV, unframed, whichLetters, type KeyedReading } from '@tutor/shared';
+import { agreeing, askedRight, assessReadingAnswer, blankSize, dehesitated, englishPart, extractMeaningWord, extractPronounceWord, fittingWord, judgeReading, lastGate, letterBlank, letterHelp, namedLetters, ohAgreement, paused, spokenWords, TRAILING_NAV, unframed, whichLetters, type KeyedReading } from '@tutor/shared';
 import { needsHelp } from '../../brain/reading-intent';
 
 type LetterReply =
@@ -105,6 +105,8 @@ const reply = (q: KeyedReading, said: string, pending: string): LetterReply => {
   const body = spokenWords(heard);
   if (asksForHelp(q, said)) return { kind: 'pass' };
   if (NAV.test(body)) return { kind: 'skip' };
+  const oh = pending.includes('o') ? undefined : ohAgreement(letterBlank(q), said); // with O asked about, as before
+  if (oh) return { kind: oh === 'yes' ? 'confirm' : 'again' };
   if (accepted(q, said)) return { kind: 'pass' };
   if (takesBack(q, body, pending)) return { kind: 'reopen' };
   if (NO.test(body)) return afterNo(q, heard, body, pending);

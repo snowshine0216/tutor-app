@@ -89,9 +89,9 @@ const SHAPES = [(w: string) => w, (w: string) => `${w}.`, (w: string) => `${w} $
   (w: string) => `${w}, please`, (w: string) => `I ${w} it`, (w: string) => `${w} next`, (w: string) => `老师 ${w}`];
 
 it('F03 property: no generated non-letter reply writes an attempt, spoken or through check_answer', async () => {
-  // "yes right" is a yes to the open letter, so it is graded on purpose.
+  // "yes right" and "oh right" are a yes to the open letter, so they are graded on purpose.
   const replies = WORDS.flatMap((word) => SHAPES.map((shape) => shape(word)))
-    .filter((reply) => !['yes right', 'yes letter'].includes(reply));
+    .filter((reply) => !['yes right', 'yes letter', 'oh right'].includes(reply));
   const spoken = replies.filter((reply) => { const s = session(2, 'bee'); s.say(reply); return s.saved.length > 0; });
   expect(spoken).toEqual([]);
   const tooled = await Promise.all(replies.map(async (reply) => {
