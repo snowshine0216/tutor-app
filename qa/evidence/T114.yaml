@@ -1,0 +1,19 @@
+task: T114
+since: 2d29acb646f0368166120c45c3297c8c5ec428a7
+acs:
+  - id: LIMIT
+    text: "The hosted verify-tutor job may run for 60 minutes instead of 30, and the grade-tutor job still for 10. Nothing else in the workflow changes."
+    kind: unit
+    evidence:
+      - "test: qa/src/hosted.test.ts :: gives the full verify an hour on the hosted runner, and the grade check ten minutes"
+      - "test: qa/src/hosted.test.ts :: publishes the exact required names with owner approval after both independent jobs"
+  - id: H1
+    text: The parent agrees to raise the limit in a separate PR. Merge, deploy and family-server restart are not included.
+    kind: human
+    evidence:
+      - 'parent: 2026-12-23 agreed to raise the GitHub check limit from 30 to 60 minutes in a separate PR (relayed by the coordinating agent)'
+# Known gaps
+# - Not shown before the PR runs: that the hosted job finishes within 60 minutes. On PR #27 it was cancelled at 30 minutes, after
+#   27 minutes in the mutation step. On 2026-12-22 that step took 17 minutes and the whole job 25. If it is still cancelled at 60,
+#   the step may be hanging and needs its own look.
+# - A hosted job that hangs now uses up to 60 minutes instead of 30.
