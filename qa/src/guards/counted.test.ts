@@ -48,3 +48,11 @@ it('does not count a generator call as an assertion', { meta: { guards: ['R243.5
   expect(messages(inTest('function* check() { expect(1).toBe(2); } check();')))
     .toEqual(only('the callback has no assertion'));
 });
+
+it('counts value references in property syntax and ignores names used only as keys', { meta: { guards: ['R244.1'] } }, () => {
+  const helper = 'function check() { expect(1).toBe(2); } ';
+  for (const use of ['void { check: 0 };', 'void row.check;', 'void row?.check;', 'void { check() {} };'])
+    expect(messages(inTest(helper + use)), use).toEqual(only('the callback has no assertion'));
+  for (const use of ['void { check };', 'void { [check]: 0 };', 'void row[check];', 'check();'])
+    expect(messages(inTest(helper + use)), use).toEqual([]);
+});

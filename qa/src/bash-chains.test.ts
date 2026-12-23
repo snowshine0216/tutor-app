@@ -62,3 +62,9 @@ describe('T109 G2: chains of && and || run left to right', () => {
       'cd dist || exit 1 && rm -rf *', 'X=backend/data; true && X=/tmp && rm -rf $X', 'true || cd qa && cd dist && rm -rf *');
   });
 });
+
+it('keeps the current directory after a pipeline containing cd', { meta: { guards: ['R245.2'] } }, () => {
+  const { root } = checkout();
+  expect(classifyCommand('cd qa | cat; rm -rf backend', root)).toMatchObject({ rule: 'G1', decision: 'deny' });
+  expect(classifyCommand('cd qa | cat; rm -rf dist', root).decision).toBe('allow');
+});

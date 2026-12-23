@@ -77,3 +77,9 @@ it('resolves a required parameter with a known nonempty value', { meta: { guards
   expect(decision('X=dist; rm -rf "${X:?}"', root)).toBe('allow');
   expect(decision("X=backend; rm -rf '${X:?}'", root)).toBe('allow');
 });
+
+it('recognizes removal after a leading output descriptor redirect', { meta: { guards: ['R245.1'] } }, () => {
+  const { root } = checkout();
+  expect(classifyCommand('2>&1 rm -rf backend', root)).toMatchObject({ rule: 'G1', decision: 'deny' });
+  expect(classifyCommand('2>&1 echo backend', root).decision).toBe('allow');
+});

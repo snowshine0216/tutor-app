@@ -20,7 +20,7 @@ const reportSchema = z.object({
   sha: text, dirty: z.literal(false), ok: z.literal(true), startedAt: z.iso.datetime(),
   steps: z.array(z.object({ name: text, command: text, status: z.literal('pass') })), journeys: z.array(journeySchema).min(1),
 });
-const testsSchema = z.array(z.object({ file: exact, name: exact, status: z.literal('passed'), guards: z.array(exact).optional() })).min(1);
+const testsSchema = z.array(z.object({ file: exact, name: exact, status: exact, guards: z.array(exact).optional() })).min(1);
 export const sha256 = (data: string | Buffer): string => createHash('sha256').update(data).digest('hex');
 export const evidenceCriteria = (bytes: string, task: string, accepted: readonly string[]): string[] => {
   const evidence = evidenceSchema.parse(parse(bytes));

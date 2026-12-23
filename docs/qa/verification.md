@@ -718,6 +718,13 @@ value from keeping it when the shell would abort, or applying that filter to an 
 The scanner also has survivors for escaped whitespace and multi-character braced names. The new
 leading-redirection reader in `shell.ts` is covered by R243.3 and sits outside the QA mutation file list.
 
+The R244–R245 mutation run found no new survivors in the pipeline or grade-proof changes.
+In `bash-paths.ts`, the descriptor cases use `2>&1` followed by a space. They leave optional and
+multi-digit descriptors, whitespace, the end of the command and the separator left behind untested.
+In `bash-vars.ts`, the final size checks can mask missing early exits on combinations or rendered text.
+The tests cover a single value charge and large repeated expansions. They leave the rate for multiple
+names, exact pattern-marker size boundaries, inherited names and the empty-value cases above unpinned.
+
 ### Known gaps of the Bash guard
 
 The guard stops mistakes, not someone deliberately trying to get around it. These are still allowed, on `main` too, along

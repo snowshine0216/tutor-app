@@ -132,8 +132,10 @@ const runPipeline = <T>(ctx: Context<T>) => ({ state: previous, out }: Step<T>, 
   const all = views.flat();
   const bodyKind = all.some(ctx.judge.runsShell) ? 'shell' : all.some(ctx.judge.runsCode) ? 'code' : 'text';
   const done = reads.reduce(runSegment(ctx, bodyKind), { state, out });
+  // Pipeline commands usually run in subshells. Keep the incoming folders along with the previous conservative views.
+  const cwds = reads.length > 1 ? some([...state.cwds, ...done.state.cwds]) : done.state.cwds;
   spend(weight(all) * state.cwds.length);
-  return { state: done.state, out: [...done.out, ...state.cwds.flatMap(cwd => ctx.judge.pipeline(views, cwd))] };
+  return { state: { ...done.state, cwds }, out: [...done.out, ...state.cwds.flatMap(cwd => ctx.judge.pipeline(views, cwd))] };
 };
 
 const readCommand = <T>(cmd: string, cwd: Cwd, judge: Judge<T>, depth: number, vars: Vars): T[] => {

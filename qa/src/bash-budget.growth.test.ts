@@ -59,3 +59,14 @@ describe('T109 G2: a command too large to follow is refused', () => {
     expect(classifyCommand('rm -rf dist', root).decision).toBe('allow');
   });
 });
+
+it('charges repeated large variable expansions before rendering them', {
+  meta: { guards: ['R245.3'] }, timeout: 120_000,
+}, () => {
+  const { root } = checkout();
+  const values = Array.from({ length: 128 }, (_, i) => '${A}' + i).join(' ');
+  const echo = 'echo "' + '$X'.repeat(50) + '"; ';
+  const setup = 'A=' + 'a'.repeat(4000) + '; for X in ' + values + '; do ';
+  expect(timed(setup + echo.repeat(1080) + 'done; rm -rf backend', root)).toEqual(TOO_LARGE);
+  expect(timed(setup + echo + 'done', root).decision).toBe('allow');
+});

@@ -39,3 +39,10 @@ it('fails when a base assertion survives only in an unused same-named helper', {
     `R1.1 (${FILE}): none of its base assertions remain (the body was replaced)`,
   ]);
 });
+
+it('fails when a base assertion survives only in a helper named like a property', { meta: { guards: ['R244.2'] } }, () => {
+  const now = inline(`function check() { ${BASE} } void { check: 0 }; expect(true).toBe(true);`);
+  expect(run(inline(BASE), now).problems).toEqual([
+    `R1.1 (${FILE}): none of its base assertions remain (the body was replaced)`,
+  ]);
+});

@@ -13,6 +13,18 @@ const input = () => ({
   sources: exampleSources(),
 });
 
+const SOURCE = [
+  "it('detects defect', { meta: { guards: ['R1.1'] } }, () => { expect(1).toBe(1); });",
+  "it('guards regression', { meta: { guards: ['R2.1'] } }, () => { expect(2).toBe(2); });",
+].join('\n');
+const tree = (text: string) => [{ path: 'qa/src/example.test.ts', text }];
+const bothTests = ['detects defect', 'guards regression'].map((name, i) => ({ file: 'qa/src/example.test.ts', name, status: 'passed', guards: [`R${i + 1}.1`] }));
+const summary = { rows: 2, groups: 2, members: 2, problems: [], outcomes: bothTests.map((r) => ({ key: r.guards[0], status: 'passed' })) };
+const make = (tests: unknown[], recorded: unknown = summary, sources = { candidate: tree(SOURCE), base: tree(SOURCE) }) => {
+  const base = exampleProof(report.sha).set('@run/corrections.json', Buffer.from(JSON.stringify(recorded)));
+  return { ...input(), sources, testsBytes: JSON.stringify(tests), readArtifact: (p: string) => base.get(p) ?? Buffer.from('test content') };
+};
+
 describe('grade request context', () => {
   it('derives criterion identities and binds actual test artifact contents', () => {
     const first = prepareGradeContext(input());
@@ -42,18 +54,6 @@ describe('grade request context', () => {
   it('hashes report and execution results rather than their path alone', () => {
     expect(prepareGradeContext({ ...input(), testsBytes: input().testsBytes + '\n' }).evidenceDigest).not.toBe(prepareGradeContext(input()).evidenceDigest);
   });
-  const SOURCE = [
-    "it('detects defect', { meta: { guards: ['R1.1'] } }, () => { expect(1).toBe(1); });",
-    "it('guards regression', { meta: { guards: ['R2.1'] } }, () => { expect(2).toBe(2); });",
-  ].join('\n');
-  const tree = (text: string) => [{ path: 'qa/src/example.test.ts', text }];
-  const bothTests = ['detects defect', 'guards regression'].map((name, i) => ({ file: 'qa/src/example.test.ts', name, status: 'passed', guards: [`R${i + 1}.1`] }));
-  const summary = { rows: 2, groups: 2, members: 2, problems: [], outcomes: bothTests.map((r) => ({ key: r.guards[0], status: 'passed' })) };
-  const make = (tests: unknown[], recorded: unknown = summary, sources = { candidate: tree(SOURCE), base: tree(SOURCE) }) => {
-    const base = exampleProof(report.sha).set('@run/corrections.json', Buffer.from(JSON.stringify(recorded)));
-    return { ...input(), sources, testsBytes: JSON.stringify(tests), readArtifact: (p: string) => base.get(p) ?? Buffer.from('test content') };
-  };
-
   it('recomputes exact correction membership and rejects omitted, duplicated or summary-mismatched tests', { meta: { guards: ['R121.1'] } }, () => {
     expect(prepareGradeContext(make(bothTests)).criteria).toEqual(['C1']);
     expect(() => prepareGradeContext(make([bothTests[0]]))).toThrow(/corrections.*R2\.1.*missing/);
@@ -65,6 +65,16 @@ describe('grade request context', () => {
   it('fails a skipped or wrong-file result by its own key', { meta: { guards: ['R236.1'] } }, () => {
     expect(() => prepareGradeContext(make([bothTests[0], { ...bothTests[1], status: 'failed' }]))).toThrow();
     expect(() => prepareGradeContext(make([bothTests[0], { ...bothTests[1], file: 'qa/src/other.test.ts' }]))).toThrow(/R2\.1.*missing/);
+  });
+
+  it('names the key for skipped and failed rows and rejects unguarded nonpassing rows', { meta: { guards: ['R244.3'] } }, () => {
+    for (const status of ['skipped', 'failed']) {
+      expect(() => prepareGradeContext(make([bothTests[0], { ...bothTests[1], status }])))
+        .toThrow(new RegExp(`R2\\.1.*${status}`));
+      expect(() => prepareGradeContext(make([...bothTests, {
+        file: bothTests[0].file, name: 'unguarded', status,
+      }]))).toThrow(new RegExp(`unguarded.*${status}`));
+    }
   });
 
   it('compares the candidate sources with the reviewed base, and needs one', () => {

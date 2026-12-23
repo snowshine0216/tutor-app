@@ -1,5 +1,7 @@
 // Pure, quote-aware expansion of $X, ${X}, ${X:?} and a leading ~ in one command segment (T109 G2). Text in single quotes and
 // after a backslash is never expanded. A variable that is not in `env` is left as written.
+import { spend } from './bash-memo';
+
 /** The possible literal values of each known variable. An empty list means too large to follow. */
 export type Env = Readonly<Record<string, readonly string[]>>;
 export type Expanded = { texts: string[]; over: boolean };
@@ -29,20 +31,49 @@ const render = (value: string, quoted: boolean) => {
   return quoted ? value.replace(/["\\$`]/g, '\\$&') : bareText(value, /['"\\$`;&|<>(){}#]/g);
 };
 
-const choose = (names: readonly string[], env: Env): Record<string, string>[] =>
-  names.reduce<Record<string, string>[]>((picks, name) =>
-    picks.length > LIMIT ? picks : picks.flatMap(pick => env[name].map(value => ({ ...pick, [name]: value }))), [{}]);
+const choose = (names: readonly string[], env: Env): Record<string, string>[] => {
+  let picks: Record<string, string>[] = [{}];
+  for (const [i, name] of names.entries()) {
+    const values = env[name];
+    const count = picks.length * values.length;
+    if (!count || count > LIMIT) return [];
+    spend(Math.ceil(count * (i + 1) / 8));
+    picks = picks.flatMap(pick => values.map(value => ({ ...pick, [name]: value })));
+  }
+  return picks;
+};
+
+const fill = (parts: readonly Part[], pick: Record<string, string>): string | undefined => {
+  spend(Math.ceil(parts.length / 8));
+  let text = '';
+  for (const part of parts) {
+    const value = typeof part === 'string' || !Object.hasOwn(pick, part.name) ? undefined : pick[part.name];
+    if (value !== undefined) {
+      spend(Math.ceil(value.length / 5));
+      const length = value.length - Number(value.startsWith(PATTERN));
+      if (text.length + length > SIZE) return undefined;
+    }
+    text += typeof part === 'string' ? part : value === undefined ? part.text : render(value, part.quoted);
+    if (text.length > SIZE) return undefined;
+  }
+  return text;
+};
 
 export const expand = (raw: string, env: Env): Expanded => {
   const parts = scan(raw);
-  const names = [...new Set(parts.flatMap(p => (typeof p !== 'string' && env[p.name] ? [p.name] : [])))];
+  const names = [...new Set(parts.flatMap(p => (typeof p !== 'string' && Object.hasOwn(env, p.name) ? [p.name] : [])))];
   if (!names.length) return { texts: [raw], over: false };
   const picks = choose(names, env);
   if (!picks.length || picks.length > LIMIT) return { texts: [], over: true };
-  const required = parts.flatMap(p => typeof p !== 'string' && p.text.endsWith(':?}') && env[p.name] ? [p.name] : []);
-  const texts = picks.filter(pick => required.every(name => pick[name] !== '')).map(pick =>
-    parts.map(p => (typeof p === 'string' ? p : p.name in pick ? render(pick[p.name], p.quoted) : p.text)).join(''));
-  return texts.some(t => t.length > SIZE) ? { texts: [], over: true } : { texts, over: false };
+  const required = parts.flatMap(p => typeof p !== 'string' && p.text.endsWith(':?}') && Object.hasOwn(env, p.name) ? [p.name] : []);
+  const texts: string[] = [];
+  for (const pick of picks) {
+    if (required.some(name => pick[name] === '')) continue;
+    const text = fill(parts, pick);
+    if (text === undefined) return { texts: [], over: true };
+    texts.push(text);
+  }
+  return { texts, over: false };
 };
 
 /** True when the text holds nothing the shell would still substitute. */

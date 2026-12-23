@@ -10,10 +10,12 @@ const encode = (c: string) => '%' + c.charCodeAt(0).toString(16);
 export const decode = (s: string) => s.replace(/%([\da-f]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
 const protect = (s: string) => s.replace(/[*?{}[\],>]/g, encode);
 export const literal = (s: string) => protect(s.replaceAll('%', '%25'));
-const syntax = /'[^']*'|"(?:[^"\\]|\\.)*"|\\.|(?:(?<!\S)\d+|&)?>>?\|?/g;
+const syntax = /'[^']*'|"(?:[^"\\]|\\.)*"|\\.|((?:(?<!\S)\d+)?>&\s*(?:\d+|-)(?=$|[\s<>]))|(?:(?<!\S)\d+|&)?>>?\|?/g;
 export const operands = (raw: string) => {
-  const text = raw.replace(/%/g, '%25').replace(syntax, word =>
-    /^[&\d>]/.test(word) ? ' > ' : protect(word));
+  const text = raw.replace(/%/g, '%25').replace(syntax, (word, descriptor?: string) => {
+    if (descriptor) return ' ';
+    return /^[&\d>]/.test(word) ? ' > ' : protect(word);
+  });
   const segment = parseSegment(text);
   const redirects = segment.tokens.filter((_, i, words) => words[i - 1] === '>');
   const args = segment.args.filter((word, i, words) => word !== '>' && words[i - 1] !== '>');

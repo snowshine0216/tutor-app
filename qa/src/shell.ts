@@ -105,7 +105,7 @@ const stripParens = (seg: string) => {
 
 // Remove leading output redirects from the program view. The raw text and tokens still expose their targets.
 const withoutLeadingRedirects = (text: string) => {
-  const redirect = /\s*(?:\d+|&)?(?:>\||>>?)\s*(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\\[\s\S]|[^\s<>|&'"\\])+/y;
+  const redirect = /\s*(?:\d+|&)?(?:>&\s*(?:\d+|-)(?=$|[\s<>])|(?:>\||>>?)\s*(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\\[\s\S]|[^\s<>|&'"\\])+)/y;
   let from = 0;
   while (redirect.test(text)) from = redirect.lastIndex;
   return text.slice(from);

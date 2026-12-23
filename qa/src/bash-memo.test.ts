@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { duringOneCall, once, spend } from './bash-memo';
 import { chargePath, matches } from './bash-paths';
+import { expand } from './bash-vars';
 
 const BUDGET = 300_000;
 const fits = (run: () => unknown) => duringOneCall(() => { run(); return true; }, false);
@@ -40,4 +41,12 @@ describe('T109 G2: the edges of the work budget', () => {
     expect(fits(() => chargePath('a/'.repeat(16_000)))).toBe(false);
     expect(fits(() => chargePath('x', 'a/'.repeat(16_000)))).toBe(false);
   });
+});
+
+it('charges the bytes of a variable value before expanding it', () => {
+  const withLeft = (left: number) => fits(() => {
+    spend(BUDGET - left);
+    expand('$X', { X: ['a'.repeat(11)] });
+  });
+  expect([withLeft(4), withLeft(5)]).toEqual([false, true]);
 });

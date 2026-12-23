@@ -78,9 +78,12 @@ Reproduced on `7fec21d` with `classifyCommand`: all of these are allowed today.
 Rules: a literal assignment is carried to later segments of the same command and expanded before classification. An unknown
 variable keeps today's result, so `rm -rf "$TMP"` stays allowed. A recursive destroyer is denied when its target, or a match
 of its glob, is an ancestor of a protected folder in the working directory's checkout. `rm -rf node_modules`, `rm -rf qa/x`,
-`rm *.log`, `rm -f *` (not recursive) and reads stay allowed. Nothing denied today becomes allowed, with one exception:
-a leading `~` is expanded to the home folder. Today it is walked as a missing component, so `cd ~/x && cd ../y && npm ci 2>&1`
-is refused although it touches nothing, and the ancestor rule could not see `rm -rf ~/<checkout>` at all.
+`rm *.log`, `rm -f *` (not recursive) and reads stay allowed. Preserve earlier denials of destructive commands.
+The parent approved allowing demonstrated harmless false positives on 2026-12-23. For example,
+`env -u rm echo backend/data` removes a variable from the child environment and prints a path.
+R245.4 pairs this allowance with a required denial of `env -u rm rm -rf backend`.
+A leading `~` expands to the home folder. The base treated it as a missing component, refusing
+`cd ~/x && cd ../y && npm ci 2>&1` and missing the ancestor in `rm -rf ~/<checkout>`.
 
 A command too large to follow is refused, because a hook that times out does not block. Each call has a work budget
 (`bash-memo.ts`), counted in units and never in time: segments per folder and view, nested commands, folder entries and
@@ -122,5 +125,5 @@ binding), T108, live spend, new dependencies, baselines and gates.
 | NOLEDGER | unit | In a disposable repository with no ledger files and hooks off, deleting R111's guard and its test together fails and names R111 |
 | PROOF | unit | A missing, skipped, duplicate or wrong-file result fails its own key in verify and in grade preparation |
 | MUTANT | unit | Each R111 mutation is killed by its own layer's guarded test, and the clean control passes |
-| BASH | unit | Every command listed as a gap in section 5 is denied, every listed control is allowed, and no earlier denial is lost |
+| BASH | unit | Every command listed as a gap in section 5 is denied, every listed control is allowed, and destructive commands denied by the base stay denied. Only demonstrated harmless false positives may become allowed |
 | H1 | human | The parent approves decisions D1–D8, the frozen ledger and the C3 exception for exact case names in `meta.cases` |

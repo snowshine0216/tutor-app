@@ -47,3 +47,9 @@ describe('T109 G2: the program behind a wrapper', () => {
       'sudo -u root rm -rf dist', 'find . -name x | xargs -I {} echo {}', 'env -S "node -v"', 'time -p npm test');
   });
 });
+
+it('distinguishes an unset variable named rm from the program rm', { meta: { guards: ['R245.4'] } }, () => {
+  const { root } = checkout();
+  expect(classifyCommand('env -u rm echo backend/data', root).decision).toBe('allow');
+  expect(classifyCommand('env -u rm rm -rf backend', root)).toMatchObject({ rule: 'G1', decision: 'deny' });
+});

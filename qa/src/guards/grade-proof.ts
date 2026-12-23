@@ -39,6 +39,8 @@ export const proveForGrade = (sources: Sources, tests: readonly TestRow[], check
   const checks = checksSchema.parse(JSON.parse(checksBytes.toString()));
   const now = correctionsReport(judged.candidate, tests, checks);
   refuse([...now.problems, ...checks.filter((c) => c.status !== 'passed').map((c) => `check ${c.id} ${c.status}`)]);
+  const nonpassing = tests.find((row) => row.status !== 'passed');
+  if (nonpassing) throw new Error(`test "${nonpassing.name}" in ${nonpassing.file} did not pass: ${nonpassing.status}`);
   const recorded = recordedSchema.parse(JSON.parse(recordedBytes.toString()));
   if (summary(recorded) !== summary(now)) throw new Error('corrections summary mismatch');
   return inventory(judged.candidate.guards, sources.candidate);
