@@ -84,6 +84,8 @@ of its glob, is an ancestor of a protected folder in the working directory's che
 The parent approved allowing demonstrated harmless false positives on 2026-12-23. For example,
 `env -u rm echo backend/data` removes a variable from the child environment and prints a path.
 R265.4 pairs this allowance with a required denial of `env -u rm rm -rf backend`.
+The parent also authorized on 2026-12-23 deferring pre-existing non-regression shell-parser corner cases
+(already allowed on the merge base and not listed above) to follow-up rounds, as documented in `docs/qa/verification.md`.
 A leading `~` expands to the home folder. The base treated it as a missing component, refusing
 `cd ~/x && cd ../y && npm ci 2>&1` and missing the ancestor in `rm -rf ~/<checkout>`.
 

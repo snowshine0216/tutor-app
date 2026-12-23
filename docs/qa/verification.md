@@ -743,9 +743,13 @@ while single-quoted backslash-newline stays literal.
 
 ### Known gaps of the Bash guard
 
-The guard stops mistakes, not someone deliberately trying to get around it. These are still allowed, on `main` too, along
-with the rows marked **gap** in the tables of this T109 section:
+The guard stops mistakes, not someone deliberately trying to get around it. On 2026-12-23 the parent authorized
+deferring pre-existing non-regression shell-parser corner cases (already allowed on the merge base and not listed in
+section 5 of `docs/SPEC-code-guards.md`) to follow-up rounds; T109 fixes regressions and listed spec gaps. These are
+still allowed, on `main` too, along with the rows marked **gap** in the tables of this T109 section:
 
+- quotes or apostrophes inside an inline `#` comment before a newline (for example `X=backend # don't ...\nrm -rf "$X"`), which `splitPipelines` treats as opening a quote across the newline;
+- direct `rm -rf .env`, wrapped `find -exec` actions rooted directly at `backend/data`, trailing `rsync` option values when targeting `backend/data` itself, and `pushd`/`popd` directory stacks;
 - an assignment with an escaped space before `timeout`;
 - the program reader handles output redirects before the command. Other prefix forms, such as input redirects and redirects interleaved with assignments, can still hide the program;
 - required parameters of the form `${X:?}` are followed for known values. Other parameter operators and custom error words are unresolved;
