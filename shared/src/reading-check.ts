@@ -4,6 +4,10 @@ import { contextualReply, matchesList, type ListEvidence } from './reading-conte
 import { optionIndex, optionText } from './choice';
 import { isHelpQuestion } from './help';
 import { auxiliaryReplies, passageGrounding, shortPredicate } from './reading-fill-evidence';
+import { afterLead, heardLetter, lastGate, letterBlank, letterHelp, mixedReading, ohAgreement, uncertainFill, unhesitated } from './letter-mixed';
+import { TRAILING_NAV } from './letter-name';
+import { hyphenSpaced, unframed, type MissingLetters } from './letter-clean';
+import { collapseSpacedLetters, extractWrongFillCandidate, stripFraming } from './reading-fill-wrong';
 import { answerKeyMatch, norm, normCmp, rightAnswer } from './verify';
 import type { Check, Subject } from './types';
 
@@ -24,10 +28,10 @@ export type KeyedReading = {
 };
 
 export type ReadingVerdict = { answer: string; right: boolean; correct: string };
-type ReadingAnswerAssessment =
+export type ReadingAnswerAssessment =
   | { kind: 'none' }
   | { kind: 'retry'; prompt: string }
-  | { kind: 'confirm'; candidate: string; reason: 'ambiguous' | 'negated' | 'uncertain' }
+  | { kind: 'confirm'; candidate: string; reason: 'ambiguous' | 'negated' | 'uncertain'; letter?: boolean }
   | { kind: 'verdict'; verdict: ReadingVerdict };
 
 const textOf = (option: string) => optionText(option).toLowerCase().trim();
@@ -63,13 +67,6 @@ const POLITE_OFFER = /^(?:(?:sure|yes|of course|ok|okay)[,\s]+)?here you are[.!]
 const POLITE_EQUIV = ['Sure, here you are.', 'Here you are.', 'Yes, here you are.', 'Of course, here you are.'];
 const OPEN_PERSONAL = /\b(?:what(?:'s| is) your name|my name is\s+_{2,}|how old are you|i am\s+_{2,}\s+years old|where are you from|i am from\s+_{2,}|your favou?rite|my favou?rite\b[^_]*_{2,}|what\b[^?]{0,24}\bdo you like\??|who is your (?:best )?friend|my (?:best )?friend is\s+_{2,}|(?:^|[.?!:：]\s*)i (?:like|want|love)\s+_{2,})\b/i;
 const FACTUAL_SENSORY = /\b(?:taste|smell|see|hear|touch|feel)\s+with\b|\bwith\s+(?:my|your|our)\s+_{2,}|\bhow many\b|\bwhat day\b|\bwhat colou?r is (?:the|a|an)\b/i;
-const LETTER_HOMOPHONES = new Set(['pea', 'pee', 'bee', 'bea', 'see', 'sea', 'tea', 'tee', 'jay', 'kay', 'queue', 'cue', 'why', 'eye', 'oh', 'you', 'are']);
-const FILLER_WORDS = new Set([
-  'um', 'uh', 'hmm', 'hm', 'er', 'ah', 'oh', 'wait', 'hello', 'hi', 'sorry',
-  'ok', 'okay', 'please', 'thanks', 'next', 'next one', 'skip',
-  'yes', 'yeah', 'yep', 'yup', 'no', 'nope', 'nah', 'sure', 'go on', 'continue',
-  'got it', 'understand', 'i understand', 'not yet',
-]);
 const HELP_STOP_WORDS = new Set([
   'it', 'this', 'that', 'these', 'those', 'they', 'them', 'the', 'a', 'an',
   'word', 'sentence', 'question', 'one', 'here', 'there',
@@ -329,27 +326,6 @@ export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswe
   return { kind: 'unresolved' };
 };
 
-const collapseSpacedLetters = (s: string, allowPair = false): string => {
-  const collapsed = s.replace(/\b([a-zA-Z])(?:[\s,，\-]+([a-zA-Z])){2,}\b/g, (m) => m.replace(/[^a-zA-Z]/g, ''));
-  if (allowPair && /^[a-zA-Z][\s,，\-]+[a-zA-Z]$/.test(collapsed.trim())) {
-    return collapsed.replace(/[^a-zA-Z]/g, '');
-  }
-  return collapsed;
-};
-
-const stripFraming = (said: string): { core: string; explicitFrame: boolean } => {
-  let s = said.trim();
-  let explicitFrame = false;
-  const before = s;
-  s = s.replace(/^(?:(?:喵老师|老师|嗯+|哦+|啊+|那个|我觉得|我觉着|我想|应该|可能|答案|这里|这个空|这个单词|这个|这题|可以|我选|我填|我写|选|填|写|缺|少了|是|字母|单词)[，,、\s]*)+/g, '');
-  s = s.replace(/(?:[，,、\s]*(?:对吗|对不对|对吧|行吗|可以吗|好吗|吗|吧|呀|呢|啊|哦|了|[？?。！!]))+$/g, '');
-  s = s.replace(/^(?:(?:i think it'?s|i think|is it|is the answer|my answer is|the answer is|it is|it'?s|should it be|the letter|letter)\s+)+/i, '');
-  s = s.replace(/(?:[,\s]+(?:right|correct|is that right|is it right|please)\??)+$/i, '');
-  s = s.trim();
-  if (s !== before.trim()) explicitFrame = true;
-  return { core: s, explicitFrame };
-};
-
 const hasCompetingGuesses = (said: string, accepted: readonly string[] = []): boolean => {
   if (accepted.some((a) => norm(a) === norm(said))) return false;
   if (/([a-zA-Z0-9\u4e00-\u9fff]+)\s*(?:还是|或者|和)\s*([a-zA-Z0-9\u4e00-\u9fff]+)/.test(said) && !accepted.some((a) => /和/.test(a))) return true;
@@ -422,42 +398,6 @@ const matchAcceptedIn = (spec: Extract<ReadingAnswerSpec, { kind: 'english-fill'
   return null;
 };
 
-const extractWrongFillCandidate = (
-  spec: Extract<ReadingAnswerSpec, { kind: 'english-fill' }>,
-  said: string,
-): { candidate: string; uncertain: boolean } | null => {
-  const allowPair = spec.mode === 'missing-letters';
-  const collapsed = collapseSpacedLetters(said, allowPair);
-  const { core: rawCore, explicitFrame } = stripFraming(said);
-  const core = collapseSpacedLetters(rawCore, allowPair);
-  const cleaned = core.replace(/^(?:a|an|the)\s+/i, '').trim();
-  const isFiller = (s: string) => FILLER_WORDS.has(s) && !spec.accepted.some((a) => /^(?:yes|no)$/i.test(a.trim()));
-  if (!cleaned || CJK.test(cleaned)) {
-    const engTokens = collapsed.match(/[a-zA-Z][a-zA-Z']*(?:\s+[a-zA-Z][a-zA-Z']*){0,5}/g) ?? [];
-    const usable = engTokens.filter((t) => !isFiller(t.toLowerCase()));
-    if (usable.length === 1 && usable[0] && explicitFrame) {
-      const c = usable[0].trim();
-      return { candidate: c, uncertain: spec.mode === 'missing-letters' && LETTER_HOMOPHONES.has(c.toLowerCase()) };
-    }
-    return null;
-  }
-  const low = norm(cleaned);
-  if (isFiller(low)) return null;
-  if (!/[a-zA-Z]/.test(cleaned)) return null;
-  const words = cleaned.split(/\s+/);
-  if (words.length > 6) return null;
-  if (spec.mode === 'missing-letters') {
-    if (LETTER_HOMOPHONES.has(low)) return { candidate: cleaned, uncertain: true };
-    if (words.length === 1 && /^[a-zA-Z]+$/.test(cleaned)) return { candidate: cleaned, uncertain: false };
-    return { candidate: cleaned, uncertain: !explicitFrame };
-  }
-  if (spec.mode === 'word') {
-    if (words.length <= 2) return { candidate: cleaned, uncertain: false };
-    return { candidate: cleaned, uncertain: !explicitFrame };
-  }
-  return { candidate: cleaned, uncertain: false };
-};
-
 const hasClearContextAnswer = (text: string, accepted: readonly string[]) => {
   const core = stripFraming(text.replace(/^(?:没错|非常|我说|我认为)[，,、 ]*/, '')).core;
   if (!CJK.test(core)) return true;
@@ -470,7 +410,7 @@ const hasClearContextAnswer = (text: string, accepted: readonly string[]) => {
 
 /** Her answer in what she said: the one option she names, a lone number/sign for maths, or a validated English fill-in;
  *  null when there is none, she is asking for help, or the utterance is negated / competing guesses. */
-export const answerIn = (q: KeyedReading, said: string): string | null => {
+export const answerIn = (q: KeyedReading, said: string, letters: Letters = letterBlank(q)): string | null => {
   if (q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'context') {
     const text = answerAfterPrompt(q, said);
     const { accepted } = q.answerSpec;
@@ -495,19 +435,20 @@ export const answerIn = (q: KeyedReading, said: string): string | null => {
     return normCmp(said);
   }
   if (q.answerSpec?.kind === 'english-fill') {
-    if (isGeneralHelp(said) || isHelpQuestion(said)) return null;
+    if (isGeneralHelp(said) || letterHelp(letters ?? undefined, said)) return null;
     if (hasCompetingGuesses(said, q.answerSpec.accepted) || isNegatedGuess(said, q.answerSpec.accepted)) return null;
     if (isQuestionEcho(q, said, q.answerSpec.accepted)) return null;
     const hit = matchAcceptedIn(q.answerSpec, said);
     if (hit !== null) return hit;
-    const wrong = extractWrongFillCandidate(q.answerSpec, said);
+    const wrong = extractWrongFillCandidate(q.answerSpec, said, letters ?? undefined);
     return wrong && !wrong.uncertain ? wrong.candidate : null;
   }
   return null;
 };
 
 /** Right or wrong against the key; null when there is no key or no answer. */
-export const judgeReading = (q: KeyedReading, answer: string): ReadingVerdict | null => {
+export const judgeReading = (q: KeyedReading, heard: string): ReadingVerdict | null => {
+  const answer = hyphenSpaced(q, heard);
   if (!q.answer.trim() || !answer.trim()) return null;
   if (q.check?.kind === 'arith' || q.check?.kind === 'compare') {
     if (isNegatedGuess(answer) || hasCompetingGuesses(answer)) {
@@ -526,8 +467,7 @@ export const judgeReading = (q: KeyedReading, answer: string): ReadingVerdict | 
     }
     const matched = matchAcceptedIn(spec, answer);
     if (matched !== null) return { answer: matched, right: true, correct: spec.answer };
-    const { core } = stripFraming(answer);
-    const clean = collapseSpacedLetters(core, spec.mode === 'missing-letters') || answer.trim();
+    const clean = collapseSpacedLetters(stripFraming(answer).core, spec.mode === 'missing-letters') || answer.trim();
     return { answer: clean, right: answerKeyMatch(clean, spec.answer, spec.accepted), correct: spec.answer };
   }
   const [mine, key] = [optionIndex(answer, q.options), optionIndex(q.answer, q.options)];
@@ -540,24 +480,75 @@ export const judgeReading = (q: KeyedReading, answer: string): ReadingVerdict | 
   return { answer: answer.trim(), right: answerKeyMatch(answer, correct), correct };
 };
 
+/** Her reply as every letter rule reads it: right as said (also before a trailing "next") it stays whole, else
+ *  its hesitations go. Other blanks and questions are left alone. */
+export const cleanReply = (q: KeyedReading, said: string, letters: Letters = letterBlank(q)): string => {
+  if (!letters || isRight(assessed(q, said, null))) return said;
+  const stem = said.replace(TRAILING_NAV, '');
+  return isRight(assessed(q, stem, null)) ? stem : unhesitated(said, letters);
+};
+
 // A separate Chinese prompt from the adult followed by a complete English answer.
-export const answerAfterPrompt = (q: KeyedReading, said: string): string => {
+export const answerAfterPrompt = (q: KeyedReading, said: string, letters: Letters = letterBlank(q)): string => {
   const text = said.trim();
   const tail = text.match(/^[^a-z]*回答是什么[?？]\s*([a-z -]+[。.!]?)$/i)?.[1];
   if (tail && q.answerSpec?.kind === 'english-fill' && !isGeneralHelp(text)
     && q.answerSpec.accepted.some(value => norm(value) === norm(tail))) return tail;
-  return text;
+  return afterLead(letters ?? undefined, cleanReply(q, text, letters), matchAcceptedIn);
 };
 
-/** Unified assessment used across voice, text and mistake recording: confirms ambiguous/negated/uncertain answers before recording a miss. */
-export const assessReadingAnswer = (q: KeyedReading, said: string): ReadingAnswerAssessment => {
-  const trimmed = answerAfterPrompt(q, said);
+// null: read the reply without any letter rule, as main does.
+type Letters = MissingLetters | null | undefined;
+
+const isRight = (a: ReadingAnswerAssessment) => a.kind === 'verdict' && a.verdict.right;
+
+/** The reading without any letter rule, which is main's. */
+export const readAsMain = (q: KeyedReading, said: string) => assessed(q, said, null);
+
+/** Whether a letter blank's whole reply is right; other blanks are read as main reads them. */
+export const rightReading = (q: KeyedReading, said: string) => Boolean(letterBlank(q)) && isRight(assessReadingAnswer(q, said));
+
+/** Unified assessment used across voice, text and mistake recording: confirms ambiguous/negated/uncertain answers before recording a miss.
+ *  What is right without the letter rules always wins; anything wrong in a letter blank passes the last gate. */
+export const assessReadingAnswer = (q: KeyedReading, heard: string): ReadingAnswerAssessment => {
+  const said = hyphenSpaced(q, heard);
+  const letters = letterBlank(q);
+  const plain = letters && assessed(q, said, null);
+  if (plain && isRight(plain)) return plain;
+  const read = lastGate(letters, said, assessed(q, said, letters ?? null));
+  // The letter reading comes first; only where it finds nothing right does main's question stand.
+  return letters && !holdsRight(q, read) ? askedRight(q, said) ?? read : read;
+};
+
+const holdsRight = (q: KeyedReading, a: ReadingAnswerAssessment) => isRight(a)
+  || (a.kind === 'confirm' && a.reason !== 'ambiguous' && Boolean(judgeReading(q, a.candidate)?.right));
+
+// Her words as main asks them back, when what it asks is right.
+const askedAs = (q: KeyedReading, said: string): ReadingAnswerAssessment | undefined => {
+  const a = assessed(q, said, null);
+  if (a.kind === 'confirm' && holdsRight(q, a)) return a;
+  // A question mark inside her reply ("a pple? right") is tried too: the marks and the framing then come off.
+  const forms = [said, unframed(said.replace(/[.!?。！？]+/g, ' ').trim(), letterBlank(q))];
+  const words = forms.map((f) => f.replace(/[.!?。！？\s]+$/, '')).find((f) => judgeReading(q, f)?.right);
+  return (a.kind === 'confirm' || a.kind === 'verdict') && words
+    ? { kind: 'confirm', candidate: words, reason: 'uncertain' } : undefined;
+};
+
+/** The question to ask back about words the key accepts but the reading would record as a mistake or drop ("ice
+ *  cream", "cat S", "a pple"): main's own question where it has one. Her hesitations are set aside first; the words
+ *  as heard are tried next, since taking one out may leave words main cannot read. */
+export const askedRight = (q: KeyedReading, said: string): ReadingAnswerAssessment | undefined =>
+  askedAs(q, cleanReply(q, said)) ?? askedAs(q, said);
+
+const assessed = (q: KeyedReading, said: string, letters: Letters): ReadingAnswerAssessment => {
+  const trimmed = answerAfterPrompt(q, hyphenSpaced(q, said), letters);
   if (!trimmed) return { kind: 'none' };
   if (q.options.length && optionIndex(trimmed, q.options) >= 0) {
     const v = judgeReading(q, trimmed);
     return v ? { kind: 'verdict', verdict: v } : { kind: 'none' };
   }
-  if (isGeneralHelp(trimmed) || isHelpQuestion(trimmed)) return { kind: 'none' };
+  if (isGeneralHelp(trimmed) || letterHelp(letters ?? undefined, trimmed)) return { kind: 'none' };
+  if (ohAgreement(letters ?? undefined, trimmed)) return { kind: 'none' }; // nothing is asked about, so nothing to agree to
   if (q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'context') {
     const spec = q.answerSpec;
     if (isNegatedGuess(trimmed, spec.accepted) || isQuestionEcho(q, trimmed, spec.accepted)) return { kind: 'none' };
@@ -565,18 +556,22 @@ export const assessReadingAnswer = (q: KeyedReading, said: string): ReadingAnswe
     if (verdict) return { kind: 'verdict', verdict };
     return { kind: 'retry', prompt: spec.list ? 'Can you tell me all the items together?' : 'Can you check the clues and try again?' };
   }
+  return assessedReply(q, trimmed, letters);
+};
+
+const assessedReply = (q: KeyedReading, trimmed: string, letters: Letters): ReadingAnswerAssessment => {
   const accepted = q.answerSpec?.kind === 'english-fill' ? q.answerSpec.accepted : q.options;
   if (hasCompetingGuesses(trimmed, accepted)) return { kind: 'confirm', candidate: trimmed, reason: 'ambiguous' };
   if (isNegatedGuess(trimmed, accepted)) return { kind: 'confirm', candidate: trimmed, reason: 'negated' };
   if (isQuestionEcho(q, trimmed, accepted)) return { kind: 'none' };
-  const found = answerIn(q, trimmed);
-  if (found !== null) {
-    const v = judgeReading(q, found);
-    return v ? { kind: 'verdict', verdict: v } : { kind: 'none' };
-  }
+  const found = answerIn(q, trimmed, letters);
+  const verdict = found === null ? null : judgeReading(q, found);
+  const named = verdict?.right ? undefined : mixedReading(letters ?? undefined, trimmed, found, (english) => assessReadingAnswer(q, english)) ?? heardLetter(letters ?? undefined, trimmed, found);
+  if (named) return named;
+  if (found !== null) return verdict ? { kind: 'verdict', verdict } : { kind: 'none' };
   if (q.answerSpec?.kind === 'english-fill') {
-    const wrong = extractWrongFillCandidate(q.answerSpec, trimmed);
-    if (wrong?.uncertain) return { kind: 'confirm', candidate: wrong.candidate, reason: 'uncertain' };
+    const wrong = extractWrongFillCandidate(q.answerSpec, trimmed, letters ?? undefined);
+    if (wrong?.uncertain) return uncertainFill(letters ?? undefined, wrong.candidate);
   }
   return { kind: 'none' };
 };

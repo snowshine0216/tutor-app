@@ -50,3 +50,6 @@ T105: [P1:ui, P2:unit, A1:ui, G1:unit, G2:unit, G3:unit, G4:ui, W1:ui, W2:unit, 
 
 # Plan 1B report-only trust-loop onboarding; criteria approved by the parent 2026-12-21.
 T106: [AD1:unit, PIN1:unit, EV1:unit, EV2:unit, EV3:unit, RC1:unit, CLI1:unit, RO1:unit, REVIEW:review, H1:human]
+
+# F03 letter confirmation. Criteria drafted by the agent from the "Done when" of the parent's voice-fix plan; the parent reviews them in the PR.
+T110: [L1:unit, L2:unit, L3:unit, REPLAY:eval, H1:human]

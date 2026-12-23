@@ -239,7 +239,7 @@ it('F3/F4: real /ws/voice resolves navigation, decline, retry, confirmation, foc
     expect(attempts()).toEqual([]);
 
     // 6. Uncertain "bee" on Q3 -> asks confirmation, ZERO mistakes; "No" clears it, ZERO mistakes;
-    //    then "bee" -> "Yes" confirms the miss for "bee" (NOT "Yes"!)
+    //    then "bee" -> "Yes" confirms the miss for letter "b" (NOT "Yes"!)
     voice.emit().userText?.('bee', true);
     expect(attempts()).toEqual([]);
     voice.emit().userText?.('No', true);
@@ -247,7 +247,7 @@ it('F3/F4: real /ws/voice resolves navigation, decline, retry, confirmation, foc
     voice.emit().userText?.('bee', true);
     expect(attempts()).toEqual([]);
     voice.emit().userText?.('Yes', true);
-    expect(attempts()).toEqual([{ question: 'Look and complete: sou___', student: 'bee', correct: 'p', is_right: 0 }]);
+    expect(attempts()).toEqual([{ question: 'Look and complete: sou___', student: 'b', correct: 'p', is_right: 0 }]);
   } finally { socket.terminate(); await app.close(); db.close(); }
 });
 

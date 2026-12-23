@@ -1,0 +1,186 @@
+import { expect, it } from 'vitest';
+import { buildServer } from '../server';
+import { testConfig } from '../test-config';
+import { openDb } from '../store/db';
+import { fakeVoice } from '../voice/fake-provider';
+import { fakeProvider } from '../brain/fake';
+
+const sheetOf = (sentence: string, answer: string) => ({ subject: 'english', questions: [
+  { kind: 'fill', sentence, answer, options: [], meaning: '补全单词', prompt: '缺哪个字母？' },
+] });
+const soup = sheetOf('Write the missing letter. s o _ p', 'u');
+
+type Server = Awaited<ReturnType<typeof buildServer>>;
+
+// Opens the lesson's voice socket and collects what the tutor says.
+const listen = async (app: Server, id: string) => {
+  const said: string[] = [];
+  const socket = await app.injectWS(`/ws/voice?reading=${id}&q=1&auto=1`, { headers: { host: 'localhost' } }, {
+    onInit: (ws) => ws.on('message', (data, binary) => {
+      const frame = binary ? undefined : JSON.parse(data.toString());
+      if (frame?.type === 'botText') said.push(frame.text);
+    }),
+  });
+  return { socket, said };
+};
+
+const setup = async (sheet = soup) => {
+  const db = openDb(':memory:');
+  const voice = fakeVoice();
+  const app = await buildServer({ db, config: testConfig({}), pickBrain: () => ({ missing: 'X' }),
+    brainFor: () => ({ provider: fakeProvider([JSON.stringify(sheet)]), effort: 'off' }), voice: () => voice.provider });
+  const { id } = (await app.inject({ method: 'POST', url: '/api/read', payload: { image: 'synthetic' } })).json();
+  const { socket, said } = await listen(app, id);
+  const say = async (text: string) => {
+    const before = said.length;
+    voice.emit().userText?.(text, true);
+    await expect.poll(() => said.length).toBeGreaterThan(before);
+    return said.at(-1);
+  };
+  const count = (table: string) => db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE is_right = 0`).get();
+  return { say, db, count, close: async () => { socket.terminate(); await app.close(); db.close(); } };
+};
+
+it('F03 route: "you" then "yes" on s o _ p saves no mistake and speaks praise', async () => {
+  const s = await setup();
+  try {
+    expect(await s.say('you')).toBe('Do you mean the letter "U"?');
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+    expect(await s.say('yes')).toContain('Great job, "u" is right!');
+    expect(s.count('attempts')).toEqual({ n: 0 });
+  } finally { await s.close(); }
+});
+
+// A correct first answer stores no row; the wrong-letter control shows that a real miss does, as the letter.
+it.each([
+  ['No, P.', 'Great job, "p" is right!', []],
+  ['No, A.', 'Not quite', [{ student: 'a', is_right: 0 }]],
+])('F03 route: %s after "bee" grades only the letter she corrected to', async (reply, spoken, expected) => {
+  const s = await setup(sheetOf('Write the missing letter. _ i g', 'p'));
+  const rows = () => s.db.prepare('SELECT student, is_right FROM attempts').all();
+  try {
+    expect(await s.say('bee')).toBe('Do you mean the letter "B"?');
+    expect(await s.say(reply)).toContain(spoken);
+    expect(rows()).toEqual(expected);
+    await s.say('yes');
+    expect(rows()).toEqual(expected);
+  } finally { await s.close(); }
+});
+
+it.each(['um, you', 'You, you.', 'oh, you', 'I said you'])('F03 route: first turn %s then yes saves no mistake', async (heard) => {
+  const s = await setup();
+  try {
+    expect(await s.say(heard)).toBe('Do you mean the letter "U"?');
+    expect(await s.say('yes')).toContain('Great job, "u" is right!');
+    expect(s.count('attempts')).toEqual({ n: 0 });
+  } finally { await s.close(); }
+});
+
+it('F03 route: unknown replies to the open question write no attempt and ask again', async () => {
+  const s = await setup();
+  try {
+    await s.say('you');
+    for (const reply of ['um', 'thank you', '没错', '下一题吧']) {
+      expect(await s.say(reply)).toBe('Do you mean the letter "U"?');
+    }
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+    expect(await s.say('yes')).toContain('Great job, "u" is right!');
+    expect(s.count('attempts')).toEqual({ n: 0 });
+  } finally { await s.close(); }
+});
+
+it('F03 route: "go next" on the only question writes no attempt', async () => {
+  const s = await setup();
+  try {
+    await s.say('you');
+    expect(await s.say('go next')).toBe('That was the last question!');
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+  } finally { await s.close(); }
+});
+
+it.each(['maybe you', 'no, you'])('F03 route: the phrase %s then yes writes no attempt', async (heard) => {
+  const s = await setup();
+  try {
+    expect(await s.say(heard)).toBe('Which letter is missing? Just tell me the letter.');
+    expect(await s.say('yes')).toBe('What is your answer?');
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+  } finally { await s.close(); }
+});
+
+const apple = sheetOf('Write the missing letters. a _ _ l e', 'pp');
+
+it('F03 route: "pea" on a two-letter blank asks for the letters, and "P P" is right', async () => {
+  const s = await setup(apple);
+  try {
+    expect(await s.say('pea')).toBe('Which letters are missing? Just tell me the letters.');
+    expect(await s.say('P P')).toContain('Great job');
+    expect(s.count('attempts')).toEqual({ n: 0 });
+  } finally { await s.close(); }
+});
+
+it('F03 route: "pea pea" then "yes" on a two-letter blank saves no mistake', async () => {
+  const s = await setup(apple);
+  try {
+    expect(await s.say('pea pea')).toBe('Do you mean the letters "P, P"?');
+    expect(await s.say('yes')).toContain('Great job');
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+  } finally { await s.close(); }
+});
+
+it.each(['No, B.', 'No b', '不，B', '不是，B'])('F03 route: %s refuses the letter and writes no attempt', async (reply) => {
+  const s = await setup(sheetOf('Write the missing letter. _ i g', 'p'));
+  try {
+    await s.say('bee');
+    expect(await s.say(reply)).toBe('Okay, what is your answer?');
+    expect(await s.say('yes')).toBe('What is your answer?');
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+  } finally { await s.close(); }
+});
+
+it.each(['好的，it\'s you。', '我说 it\'s you。', '没错，it\'s you。'])(
+  'F03 route: the mixed reply %s asks about U and yes writes no attempt', async (heard) => {
+    const s = await setup();
+    try {
+      expect(await s.say(heard)).toBe('Do you mean the letter "U"?');
+      expect(await s.say('yes')).toContain('Great job, "u" is right!');
+      expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+    } finally { await s.close(); }
+  });
+
+it.each(['我说 a U。', '我说 it\'s soup。'])('F03 route: the mixed reply %s is right and writes no attempt', async (heard) => {
+  const s = await setup();
+  try {
+    expect(await s.say(heard)).toContain('Great job');
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+  } finally { await s.close(); }
+});
+
+it('F03 route: a mixed reply to the open question asks about the new letter, not the old one', async () => {
+  const s = await setup();
+  try {
+    expect(await s.say('bee')).toBe('Do you mean the letter "B"?');
+    expect(await s.say('我说 it\'s you。')).toBe('Do you mean the letter "U"?');
+    expect(await s.say('yes')).toContain('Great job, "u" is right!');
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+  } finally { await s.close(); }
+});
+
+it('F03 route: "um, a p p l e" then yes writes no attempt', async () => {
+  const s = await setup(sheetOf('Write the missing letters. a _ _ l e', 'apple'));
+  try {
+    expect(await s.say('um, a p p l e')).toContain('Great job');
+    expect(await s.say('yes')).toBeDefined();
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+  } finally { await s.close(); }
+});
+
+it('F03 route: a question about the open letter saves nothing, and naming another letter drops it', async () => {
+  const s = await setup(sheetOf('Write the missing letter. _ i g', 'p'));
+  try {
+    await s.say('bee');
+    expect(await s.say('什么是 B')).toBe('Do you mean the letter "B"?');
+    expect(await s.say('P，pig 的 P。')).toBe('Which letter is missing? Just tell me the letter.');
+    expect(await s.say('yes')).toBe('What is your answer?');
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
+  } finally { await s.close(); }
+});

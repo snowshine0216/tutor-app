@@ -1,7 +1,8 @@
-// Delivery records (T107 review #14, N12): one file per key in a private per-user directory, claimed exclusively.
+// Delivery records (T107 review #14, N12, R231): one file per key in a private per-user directory, claimed exclusively.
+// A record is written to a private file first and then linked or renamed into place, so it is never seen half written (R231).
 // A directory that is not ours, is a symlink or is group/world-writable is refused (callers fail open, nothing is written).
 import { createHash, randomUUID } from 'node:crypto';
-import { closeSync, constants, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, constants, linkSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const GROUP_WORLD_WRITE = 0o022;
@@ -28,19 +29,34 @@ const contents = (path: string): string => {
   try { return readFileSync(fd, 'utf8'); } finally { closeSync(fd); }
 };
 
+/** True for a complete pending record within its 30 s lease. */
+const isLive = (text: string): boolean => {
+  const pending = /^pending ([1-9]\d*) (\d+)\n$/.exec(text);
+  if (!pending) return false;
+  const age = Date.now() - Number(pending[2]);
+  return age >= 0 && age <= 30_000;
+};
+
 export const recordState = (dir: string, key: string, digest: string) => {
   const text = contents(pathFor(dir, key));
   if (text === `delivered ${digest}\n`) return 'delivered';
-  const pending = /^pending ([1-9]\d*) (\d+)\n$/.exec(text);
-  if (!pending) return 'absent';
-  const age = Date.now() - Number(pending[2]);
-  return age >= 0 && age <= 30_000 ? 'pending' : 'absent';
+  return isLive(text) ? 'pending' : 'absent';
 };
 
-const create = (path: string, text: string): boolean => {
+/** Writes `text` to a new private file beside `path`, hands it to `place`, and always removes what is left of it (R231). */
+const viaTemp = (path: string, text: string, place: (temp: string) => void): void => {
+  const temp = `${path}.${randomUUID()}`;
   try {
-    const fd = openSync(path, exclusive, 0o600);
+    const fd = openSync(temp, exclusive, 0o600);
     try { writeFileSync(fd, text); } finally { closeSync(fd); }
+    place(temp);
+  } finally { rmSync(temp, { force: true }); }
+};
+
+/** Creates `path` with its full content, or returns false when it already exists. */
+const publish = (path: string, text: string): boolean => {
+  try {
+    viaTemp(path, text, (temp) => linkSync(temp, path));
     return true;
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === 'EEXIST') return false;
@@ -48,18 +64,34 @@ const create = (path: string, text: string): boolean => {
   }
 };
 
+const replace = (path: string, text: string): void => viaTemp(path, text, (temp) => renameSync(temp, path));
+
+/** A lock whose holder died is taken over after the lease: a second brief is better than one never delivered. */
+const takeLock = (lock: string, text: string): boolean => {
+  if (publish(lock, text)) return true;
+  if (isLive(contents(lock))) return false;
+  rmSync(lock, { force: true });
+  return publish(lock, text);
+};
+
+/** Replaces a reclaimable record under its lock, looking again first: another process may have just reclaimed it. */
+const reclaim = (path: string, pending: string, stillAbsent: () => boolean): boolean => {
+  const lock = `${path}.lock`;
+  if (!takeLock(lock, pending)) return false;
+  try {
+    if (!stillAbsent()) return false;
+    replace(path, pending);
+    return true;
+  } finally { rmSync(lock, { force: true }); }
+};
+
 export const claimRecord = (dir: string, key: string, digest = key): boolean => {
   const path = pathFor(dir, key);
   const pending = `pending ${process.pid} ${Date.now()}\n`;
-  if (!lstatSync(path, { throwIfNoEntry: false })) return create(path, pending);
-  if (recordState(dir, key, digest) !== 'absent') return false;
-  unlinkSync(path);
-  return create(path, pending);
+  if (!lstatSync(path, { throwIfNoEntry: false })) return publish(path, pending);
+  const absent = () => recordState(dir, key, digest) === 'absent';
+  return absent() && reclaim(path, pending, absent);
 };
 
-export const markDelivered = (dir: string, key: string, digest: string): void => {
-  const path = pathFor(dir, key);
-  const temp = `${path}.${randomUUID()}`;
-  if (!create(temp, `delivered ${digest}\n`)) throw new Error('context acknowledgement collision');
-  try { renameSync(temp, path); } catch (e) { unlinkSync(temp); throw e; }
-};
+export const markDelivered = (dir: string, key: string, digest: string): void =>
+  replace(pathFor(dir, key), `delivered ${digest}\n`);
