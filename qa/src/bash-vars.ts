@@ -1,4 +1,4 @@
-// Pure, quote-aware expansion of $X, ${X} and a leading ~ in one command segment (T109 G2). Text in single quotes and
+// Pure, quote-aware expansion of $X, ${X}, ${X:?} and a leading ~ in one command segment (T109 G2). Text in single quotes and
 // after a backslash is never expanded. A variable that is not in `env` is left as written.
 /** The possible literal values of each known variable. An empty list means too large to follow. */
 export type Env = Readonly<Record<string, readonly string[]>>;
@@ -7,8 +7,8 @@ export const LIMIT = 128;
 export const SIZE = 4096;
 
 type Part = string | { name: string; quoted: boolean; text: string };
-const SCAN = /"(?:[^"\\]|\\[\s\S])*"|'[^']*'|\\[\s\S]|\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)|[\s\S]/g;
-const INSIDE = /\\[\s\S]|\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)|[\s\S]/g;
+const SCAN = /"(?:[^"\\]|\\[\s\S])*"|'[^']*'|\\[\s\S]|\$\{([A-Za-z_]\w*)(?::\?)?\}|\$([A-Za-z_]\w*)|[\s\S]/g;
+const INSIDE = /\\[\s\S]|\$\{([A-Za-z_]\w*)(?::\?)?\}|\$([A-Za-z_]\w*)|[\s\S]/g;
 
 const part = ([text, braced, plain]: RegExpMatchArray, quoted: boolean): Part =>
   braced ?? plain ? { name: braced ?? plain, quoted, text } : text;
@@ -39,7 +39,8 @@ export const expand = (raw: string, env: Env): Expanded => {
   if (!names.length) return { texts: [raw], over: false };
   const picks = choose(names, env);
   if (!picks.length || picks.length > LIMIT) return { texts: [], over: true };
-  const texts = picks.map(pick =>
+  const required = parts.flatMap(p => typeof p !== 'string' && p.text.endsWith(':?}') && env[p.name] ? [p.name] : []);
+  const texts = picks.filter(pick => required.every(name => pick[name] !== '')).map(pick =>
     parts.map(p => (typeof p === 'string' ? p : p.name in pick ? render(pick[p.name], p.quoted) : p.text)).join(''));
   return texts.some(t => t.length > SIZE) ? { texts: [], over: true } : { texts, over: false };
 };

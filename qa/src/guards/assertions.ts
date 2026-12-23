@@ -35,7 +35,7 @@ const isAssertion = (call: N, names: Names): boolean => {
 const reached = (node: N, names: Names): N[] => [node, ...names.live(node).flatMap((child) => reached(child, names))];
 const asserts = (body: N, names: Names) => reached(body, names).some((n) => isCall(n) && isAssertion(n, names));
 
-const functionsIn = (program: N): N[] => descend(program).filter(isFunction);
+const functionsIn = (program: N): N[] => descend(program).filter((n) => isFunction(n) && !n.generator);
 
 const assertImports = (program: N): string[] => program.body
   .filter((s: N) => s.type === 'ImportDeclaration' && ASSERT_MODULE.test(s.source.value))
@@ -76,10 +76,10 @@ export const assertionReader = (source: Source, resolve: Resolve): ((callback: N
   const imported = new Set(assertImports(source.program));
   const functions = functionsIn(source.program);
   const assert = new Set(['assert', ...imported]);
-  const names = grow(functions, { assert, imported, helpers: new Set(), resolve, live: reachable(source.program) });
+  const names = grow(functions, { assert, imported, helpers: new Set(), resolve, live: reachable(source.program, resolve) });
   const tainted = taint(functions, names, new Set());
   return (callback) => ({
-    assertions: [...new Set(units(callback.body, callback.body, names))].map(source.normal),
+    assertions: callback.generator ? [] : [...new Set(units(callback.body, callback.body, names))].map(source.normal),
     reassigned: reaches(callback.body, names, tainted),
   });
 };

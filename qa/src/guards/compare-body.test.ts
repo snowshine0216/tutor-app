@@ -31,3 +31,11 @@ describe('BASE: body changed', () => {
     expect(run(byReference(BASE), byReference(BASE))).toEqual(clean);
   });
 });
+
+it('fails when a base assertion survives only in an unused same-named helper', { meta: { guards: ['R243.2'] } }, () => {
+  const other = "it('other', () => { const check = () => {}; check(); });";
+  const now = inline(`const check = () => { ${BASE} }; expect(true).toBe(true);`) + other;
+  expect(run(inline(BASE), now).problems).toEqual([
+    `R1.1 (${FILE}): none of its base assertions remain (the body was replaced)`,
+  ]);
+});

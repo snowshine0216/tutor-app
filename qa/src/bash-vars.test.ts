@@ -70,3 +70,10 @@ describe('T109 G2: a leading ~ is the home folder', () => {
       expect(decision(cmd, own), cmd).toBe('allow');
   });
 });
+
+it('resolves a required parameter with a known nonempty value', { meta: { guards: ['R243.4'] } }, () => {
+  const { root } = checkout();
+  expect(rule('X=backend; rm -rf "${X:?}"', root)).toBe('G1');
+  expect(decision('X=dist; rm -rf "${X:?}"', root)).toBe('allow');
+  expect(decision("X=backend; rm -rf '${X:?}'", root)).toBe('allow');
+});

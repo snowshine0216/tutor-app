@@ -103,9 +103,19 @@ const stripParens = (seg: string) => {
   return closes > opens ? trimEndOf(lead, /[)}\s]/) : withoutGroupEnd(lead);
 };
 
+// Remove leading output redirects from the program view. The raw text and tokens still expose their targets.
+const withoutLeadingRedirects = (text: string) => {
+  const redirect = /\s*(?:\d+|&)?(?:>\||>>?)\s*(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\\[\s\S]|[^\s<>|&'"\\])+/y;
+  let from = 0;
+  while (redirect.test(text)) from = redirect.lastIndex;
+  return text.slice(from);
+};
+
 export const parseSegment = (raw: string): Segment => {
-  const tokens = tokenize(stripParens(raw));
-  const { words, at, envs, viaXargs } = unwrap(tokens, tokenize);
+  const text = stripParens(raw);
+  const tokens = tokenize(text);
+  const command = withoutLeadingRedirects(text);
+  const { words, at, envs, viaXargs } = unwrap(command === text ? tokens : tokenize(command), tokenize);
   const program = (words[at] ?? '').split('/').pop() ?? '';
   return { raw, tokens, envs: [...envs], program, args: words.slice(at + 1), viaXargs };
 };

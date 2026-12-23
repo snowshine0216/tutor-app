@@ -36,3 +36,15 @@ describe('a misplaced list with a readable key', () => {
     expect(keys('{ guards: keys }')).toEqual([]);
   });
 });
+
+it('counts a helper only in the scope that references it', { meta: { guards: ['R243.1'] } }, () => {
+  const other = "it('other', () => { function check() {} check(); });";
+  const helper = 'function check() { expect(1).toBe(2); }';
+  expect(messages(inTest(helper, other))).toEqual(only('the callback has no assertion'));
+  expect(messages(inTest(helper + ' check();', other))).toEqual([]);
+});
+
+it('does not count a generator call as an assertion', { meta: { guards: ['R243.5'] } }, () => {
+  expect(messages(inTest('function* check() { expect(1).toBe(2); } check();')))
+    .toEqual(only('the callback has no assertion'));
+});

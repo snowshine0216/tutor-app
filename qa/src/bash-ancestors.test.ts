@@ -79,3 +79,10 @@ describe('T109 G2: a parent is judged from where the command stands and what it 
     expect((await handleEvent(raw, {})).stdout).toContain('[G1]');
   });
 });
+
+it('sees a recursive removal after a leading output redirection', { meta: { guards: ['R243.3'] } }, () => {
+  const { root } = checkout();
+  for (const cmd of ['2>/dev/null rm -rf backend', '2> /dev/null rm -rf backend', '>"out log" rm -rf backend'])
+    expect(rule(cmd, root), cmd).toBe('G1');
+  expect(decision('2>/dev/null rm -rf dist', root)).toBe('allow');
+});

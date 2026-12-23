@@ -712,12 +712,20 @@ Single-run scores over the changed files: `bash-env.ts` 86.1 %, `bash-walk.ts` 8
 | shell-wrappers.ts `indexOf` bounds, empty long-option lists, `--` | The same word count for every option tested. **gap**: a `-x` program after `--`. |
 | shell-split.ts quote, `$(` and `&` bounds | Moved unchanged from `splitCommand`, which `shell.ts` never mutated. |
 
+The R243 mutation run left survivors in the `bash-vars.ts` required-parameter filter. R243.4 checks
+nonempty protected and safe values and a single-quoted literal. It does not distinguish dropping an empty
+value from keeping it when the shell would abort, or applying that filter to an ordinary expansion.
+The scanner also has survivors for escaped whitespace and multi-character braced names. The new
+leading-redirection reader in `shell.ts` is covered by R243.3 and sits outside the QA mutation file list.
+
 ### Known gaps of the Bash guard
 
 The guard stops mistakes, not someone deliberately trying to get around it. These are still allowed, on `main` too, along
 with the rows marked **gap** in the tables of this T109 section:
 
 - a backslash-newline inside a double-quoted path, and an assignment with an escaped space before `timeout`;
+- the program reader handles output redirects before the command. Other prefix forms, such as input redirects and redirects interleaved with assignments, can still hide the program;
+- required parameters of the form `${X:?}` are followed for known values. Other parameter operators and custom error words are unresolved;
 - `env -C` and `sudo -D`, which change the folder, and `ionice` and `taskpolicy`, which are not read as wrappers;
 - a `cd` inside an `if` or a loop, which replaces the folder although it may not have run.
 
@@ -731,6 +739,8 @@ The reader works from one file's text. "Prove" says whether the Prove step, from
 - An early `return`, false condition, swallowing `try` or unawaited callback around an assertion: only `body changed`, and nothing for a new guard. Prove: no.
 - `expect` imported or assigned from a fake: nothing. Prove: no.
 - A same-file helper or table that changes but still asserts little: a note only. Prove: no.
+- A same-file generator contributes no assertions. The reader does not track consumption of its iterator.
+- Helper references are resolved by lexical scope. The reader does not track whether a reference is executed or an ordinary function value passed as an argument is called.
 - A check's `run` that still returns something but finds nothing: a note only. Prove: no.
 - Imported helpers, tables and constants, object methods, and constants outside helpers and tables: changes not seen. Prove: no.
 - Chai property assertions (`to.be.true`) do not count, so such a test is refused.
