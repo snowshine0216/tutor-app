@@ -58,4 +58,15 @@ describe('offline retrieval gate', () => {
     expect(await failed(set, [...records, second])).toEqual({ passed: false, lines: 'FAIL made-up: recorded picks no case uses: 1 (repeat 1)' });
     expect((await failed(set, [...records, { ...first, repeat: 4 }])).lines).toContain('recorded picks no case uses: 1 (repeat 4)');
   });
+  it('fails when the recording holds a record with another label or more than one call', async () => {
+    const { 16: _hash, ...others } = committed('prompts.json');
+    file('prompts.json', others); // the picks of the removed case are kept under another label
+    const relabelled = records.map((r) => (r.case === 16 ? { ...r, set: 'private' as const } : r));
+    const removed = await failed({ ...set, cases: set.cases.filter((c) => c.id !== 16) }, relabelled);
+    file('prompts.json', committed('prompts.json'));
+    expect(removed).toEqual({ passed: false, lines: 'FAIL made-up: recorded picks no case uses: 16 (repeat 1), 16 (repeat 2), 16 (repeat 3)' });
+    const [first, ...rest] = records;
+    const twice = { ...first, calls: [...first.calls, ...first.calls] };
+    expect(await failed(set, [twice, ...rest])).toEqual({ passed: false, lines: `FAIL made-up: recorded picks no case uses: ${first.case} (repeat ${first.repeat})` });
+  });
 });

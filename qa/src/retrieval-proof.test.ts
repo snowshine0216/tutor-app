@@ -46,11 +46,17 @@ it('F08 rejects a committed reply that no case used, because the notes of its su
 
 it('F08 rejects a committed reply beyond the one of each asked case in each repeat', () => {
   const extra = (change: object) => [...replies, { ...replies[0], ...change }];
-  // A case that is not in the file, a second reply that contradicts the first, and a fourth repeat.
-  for (const change of [{ case: 3 }, { calls: [{ text: '{"items":[{"i":0,"notes":[1]}]}' }] }, { repeat: 4 }]) {
+  // A case that is not in the file, a second reply that contradicts the first, a repeat other than 1 to 3, another label.
+  for (const change of [{ case: 3 }, { calls: [{ text: '{"items":[{"i":0,"notes":[1]}]}' }] }, { repeat: 4 }, { repeat: 1.5 },
+    { set: 'private', case: 3 }, { set: 'private' }]) {
     expect(gaps(report, { cases, replies: extra(change) })).toHaveLength(1);
   }
-  expect(gaps(report, { cases, replies: extra({ set: 'private', case: 3 }) })).toEqual([]); // private ones are never gated
+});
+
+it('F08 rejects a committed record with more than the one call the app makes', () => {
+  const contradicting = { text: '{"items":[{"i":0,"notes":[1]}]}' };
+  const [first, ...others] = replies;
+  expect(gaps(report, { cases, replies: [{ ...first, calls: [...first.calls, contradicting, ...first.calls] }, ...others] })).toHaveLength(1);
 });
 
 it('F08 rejects fallback, unasked, unrecorded, differing and contradicting rows', () => {

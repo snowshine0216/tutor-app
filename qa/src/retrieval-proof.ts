@@ -30,15 +30,17 @@ const named = (text: string, notes: Committed['cases']['notes']): string[] | und
 };
 
 type Asked = { notes: ReadonlyArray<{ subject: string }>; cases: ReadonlyArray<{ id: number; subject: string }> };
-type Reply = { set: string; repeat: number; case: number };
+type Reply = { set: string; repeat: number; case: number; calls: readonly unknown[] };
 
-/** The made-up replies beyond one per repeat of each case that is asked: a removed case, a second reply, a fourth
- *  repeat. They prove nothing, so a recording that holds one is not the recording of these cases. */
+const REPEATS = Array.from({ length: RETRIEVAL_REPEATS }, (_, i) => i + 1);
+
+/** The records beyond one made-up record with one call per repeat of each case that is asked: another label, a removed
+ *  case, a second record, another repeat, more calls. They prove nothing, so a committed recording must hold none. */
 export const strayReplies = <R extends Reply>({ notes, cases }: Asked, replies: readonly R[]): R[] => {
   const asked = cases.filter((c) => notes.some((n) => n.subject === c.subject)).map((c) => c.id);
-  const made = replies.filter((r) => r.set === 'made-up');
-  const same = (a: R, b: R) => a.repeat === b.repeat && a.case === b.case;
-  return made.filter((r, i) => !asked.includes(r.case) || r.repeat < 1 || r.repeat > RETRIEVAL_REPEATS || made.findIndex((m) => same(m, r)) !== i);
+  const used = (r: R) => r.set === 'made-up' && asked.includes(r.case) && REPEATS.includes(r.repeat) && r.calls.length === 1;
+  const same = (a: R, b: R) => a.set === b.set && a.repeat === b.repeat && a.case === b.case;
+  return replies.filter((r, i) => !used(r) || replies.findIndex((m) => same(m, r)) !== i);
 };
 
 // A case with notes of its subject was asked and got what its reply names; any other case got nothing.
