@@ -78,3 +78,13 @@ it('refuses 34 repeated optional extglob groups over a long name', {
   longName(root);
   expect(timed(`rm -rf long/${'?(a)'.repeat(34)}b*`, root)).toEqual(TOO_LARGE);
 });
+
+it('refuses deep literal tails after a wide glob before the hook times out', {
+  meta: { guards: ['R270.3'] }, timeout: 120_000,
+}, () => {
+  const { root } = crowded();
+  expect(timed(`rm -rf many/*/${'a/'.repeat(400)}x`, root)).toEqual(TOO_LARGE);
+  expect(timed(`rm -rf many/*/${'a/'.repeat(600)}x; rm -rf backend`, root)).toEqual(TOO_LARGE);
+  expect(timed('rm -rf many/*', root).decision).toBe('allow');
+  expect(timed('rm -rf many/*/sub', root).decision).toBe('allow');
+});

@@ -70,6 +70,13 @@ describe('T109 G2: the guard answers before the hook gives up', () => {
     giveData(join(own, 'p'));
     denies(own, 'rm -rf p', 'rm -rf p*');
   });
+
+  it('charges deep literal tails expanded after a glob', () => {
+    const { own } = checkout();
+    for (let i = 0; i < 200; i++) mkdirSync(join(own, `many/d${i}`), { recursive: true });
+    denies(own, `rm -rf many/*/${'a/'.repeat(400)}x`);
+    allows(own, 'rm -rf many/*', 'rm -rf many/*/sub');
+  });
 });
 
 describe('T109 G2: values that cannot be followed, pipes and subshells', () => {

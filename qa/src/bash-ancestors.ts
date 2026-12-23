@@ -47,9 +47,11 @@ const holdsData = (path: string) => isHome(path) || (!isLink(path) && entries(pa
 
 // The files a pattern would match now. Undefined when there are too many to follow.
 const globbed = (pattern: string) => parts(pattern).reduce<string[] | undefined>((dirs, part) => {
-  const next = dirs?.flatMap(dir => !glob.test(part) ? [join(dir, decode(part))] : entries(dir)
+  if (!dirs) return undefined;
+  spend(dirs.length * (1 + Math.ceil((dirs[0]?.length ?? 0) / 100)));
+  const next = dirs.flatMap(dir => !glob.test(part) ? [join(dir, decode(part))] : entries(dir)
     .filter(name => matches(part, name)).map(name => join(dir, name)));
-  return next && next.length <= MAX_MATCHES ? next : undefined;
+  return next.length <= MAX_MATCHES ? next : undefined;
 }, ['/']);
 
 // A trailing `/`, `.` or `..` reaches through a link; otherwise the link itself is what is removed or moved.

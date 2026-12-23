@@ -5,6 +5,7 @@ acs:
     text: "Every malformed declaration in section 3 is reported by key and file, and a comment or string never counts as a guard"
     kind: unit
     evidence:
+      - "test: qa/src/guards/counted.test.ts :: ignores a named function expression self-binding when checking reachability"
       - "test: qa/src/guards/counted.test.ts :: counts value references in property syntax and ignores names used only as keys"
       - "test: qa/src/guards/counted.test.ts :: counts a helper only in the scope that references it"
       - "test: qa/src/guards/counted.test.ts :: does not count a generator call as an assertion"
@@ -49,6 +50,7 @@ acs:
     text: "Removing a key, moving it to another test, dropping one case or replacing the body fails by key against the base, and an unchanged control passes"
     kind: unit
     evidence:
+      - "test: qa/src/guards/compare-body.test.ts :: fails when a base assertion survives only in an unused named function expression"
       - "test: qa/src/guards/compare-body.test.ts :: fails when a base assertion survives only in a helper named like a property"
       - "test: qa/src/guards/compare-body.test.ts :: fails when a base assertion survives only in an unused same-named helper"
       - "test: qa/src/guards/noted.test.ts :: a reviewed note or problem for what a guard depends on covers a check run, table rows and same-file helpers, whatever the layout"
@@ -270,6 +272,7 @@ acs:
       - "test: qa/src/bash-budget.test.ts :: T109 G2: a command too large to follow is refused a broad catch cannot swallow a spent budget"
       - "test: qa/src/bash-budget.test.ts :: T109 G2: a command too large to follow is refused a command nested past what is read is refused"
       - "test: qa/src/bash-budget.test.ts :: T109 G2: a command too large to follow is refused refuses repeated extglob and brace groups and allows short-name controls"
+      - "test: qa/src/bash-budget.growth.test.ts :: refuses deep literal tails after a wide glob before the hook times out"
       - "test: qa/src/bash-budget.growth.test.ts :: refuses 34 repeated optional extglob groups over a long name"
       - "test: qa/src/bash-linear.growth.test.ts :: T109 G2: a long command is read in time in proportion to its length spaces"
       - "test: qa/src/bash-linear.growth.test.ts :: T109 G2: a long command is read in time in proportion to its length tabs and spaces"

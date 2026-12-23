@@ -56,3 +56,12 @@ it('counts value references in property syntax and ignores names used only as ke
   for (const use of ['void { check };', 'void { [check]: 0 };', 'void row[check];', 'check();'])
     expect(messages(inTest(helper + use)), use).toEqual([]);
 });
+
+it('ignores a named function expression self-binding when checking reachability', { meta: { guards: ['R270.1'] } }, () => {
+  expect(messages(inTest('const check = function verify() { expect(1).toBe(2); };')))
+    .toEqual(only('the callback has no assertion'));
+  expect(messages(inTest('const check = function verify() { expect(1).toBe(1); }; check();')))
+    .toEqual([]);
+  expect(messages(inTest('(function verify() { expect(1).toBe(1); })();')))
+    .toEqual([]);
+});

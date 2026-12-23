@@ -749,6 +749,13 @@ R269 replaces the quadratic `slice`/`find` scan in `dashC` (`qa/src/shell.ts`) w
 `next`, so commands repeating `-c` tens of thousands of times are read in linear time without per-flag allocations
 while keeping the same extracted command list.
 
+R270 excludes `FunctionExpression.id` from `nonReferences` in `reachable` (`qa/src/guards/reach.ts`) so a named
+function expression's self-binding no longer keeps an unused helper reachable (leaving IIFEs reachable), and charges
+proportional work per path component inside `globbed` (`qa/src/bash-ancestors.ts`) with an early `!dirs` exit so deep
+literal tails after a wide glob return `TOO_LARGE` well before the hook deadline. Stryker leaves two survivors in
+`globbed`: the `!dirs` early return after exceeding `MAX_MATCHES` (exercised in `bash-reach.growth.test.ts`, excluded
+from Stryker) and optional chaining on `dirs[0]?.length` when a glob matches zero directories.
+
 ### Known gaps of the Bash guard
 
 The guard stops mistakes, not someone deliberately trying to get around it. On 2026-12-23 the parent authorized

@@ -17,10 +17,15 @@ const propertyName = (n: N): N | undefined => {
   return PROPERTY_KEYS.test(n.type) && !n.shorthand ? n.key : undefined;
 };
 
+const nonReference = (n: N): N | undefined => {
+  if (n.type === 'FunctionExpression') return n.id ?? undefined;
+  return binding(n) ?? propertyName(n);
+};
+
 /** `children` of a node as they can run, for one file. */
 export const reachable = (program: N, resolve: Resolve): ((node: N) => N[]) => {
   const all = descend(program);
-  const nonReferences = new Set(all.flatMap((n) => binding(n) ?? propertyName(n) ?? []));
+  const nonReferences = new Set(all.flatMap((n) => nonReference(n) ?? []));
   const named = new Set(all.flatMap((n) =>
     n.type === 'Identifier' && !nonReferences.has(n) ? resolve(n.name, n) ?? [] : []));
   const dead = (n: N) => {
