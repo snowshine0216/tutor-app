@@ -37,7 +37,7 @@ const rowsAfter = async (sentence: string, answer: string, turns: readonly strin
   }
   const rows = db.prepare('SELECT student FROM attempts WHERE is_right = 0').all();
   socket.terminate(); await app.close(); db.close();
-  return { rows, last: said.at(-1) };
+  return { rows, last: said.at(-1), said };
 };
 
 it.each([[['the next']], [['bee', 'the next']]])('F03 route: %j on the blank for "next" stores no mistake', async (turns) => {
@@ -50,4 +50,10 @@ it.each([[['good-bye', 'yes']], [["it's good-bye"]]])('F03 route: %j stores no m
   const { rows, last } = await rowsAfter('g o o d b _ e', 'y', turns);
   expect(rows).toEqual([]);
   expect(last).toContain('Great job');
+});
+
+it('F03 route: "it\'s why" then yes on the blank for "happy" is praised and stores no mistake', async () => {
+  const { rows, said } = await rowsAfter('h a p p _', 'y', ['it\'s why', 'yes']);
+  expect(rows).toEqual([]);
+  expect(said.join(' ')).toContain('Great job');
 });

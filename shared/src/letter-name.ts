@@ -1,6 +1,8 @@
 // F03: speech recognition writes a spoken letter name as a word ("u" is heard as "you"). Pure.
 // Replies are cleaned in letter-clean.ts; this reads the letters named in them and holds the last gate.
+import { isHelpQuestion } from './help';
 import { blankSize, dehesitated, fillsGap, fittingWord, FRAMES, hesitates, letterOf, nameOf, paused, unframed, type MissingLetters } from './letter-clean';
+import { englishPart } from './letter-mixed';
 import type { ReadingAnswerAssessment, ReadingAnswerSpec } from './reading-check';
 
 // "yes, P P" and "no, P P" lead with a word to us; a Chinese "不是" needs its pause, or it means "not".
@@ -22,6 +24,17 @@ export const afterLead = (spec: MissingLetters | undefined, said: string, match:
   if (!spec || said.includes('吗')) return said;
   const right = peeled([said, spokenWords(said)]).filter((f) => !/\p{Script=Han}/u.test(f) && match(spec, f) !== null);
   return right.length ? right.reduce((a, b) => (b.length < a.length ? b : a)) : said;
+};
+
+const ONLY_WHY = /^why(?: why)*$/;
+
+/** A help check for a reply in a letter blank. "why" is Y's name, so a reply that is only "why" once framing, yes or
+ *  no and navigation are gone is that letter; "why is it …" and other words around it still ask. */
+export const letterHelp = (spec: MissingLetters | undefined, said: string) => {
+  const english = spokenWords(dehesitated(/\p{Script=Han}/u.test(said) ? (englishPart(said) ?? said) : said, spec));
+  const onlyWhy = Boolean(spec) && !/\bwhy is (?:it|that)\b/.test(english) && peeled([english]).some((f) => ONLY_WHY.test(f));
+  // Chinese asking around it ("为什么 why") still counts.
+  return isHelpQuestion(onlyWhy ? said.replace(/\bwhy\b/gi, 'y') : said);
 };
 
 const oneName = (text: string) => text.replace(/\bdouble (?:u|you)\b/g, 'double-u');

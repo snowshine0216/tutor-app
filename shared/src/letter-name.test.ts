@@ -53,3 +53,11 @@ it.each(['sea', 'um, sea', 'sea sea', 'I said sea'])('F03 asks about the word, n
   const tea = fill('Write the missing letter. _ e a', 't', ['tea']);
   expect(assessReadingAnswer(tea, heard)).toMatchObject({ kind: 'confirm', candidate: 'sea' });
 });
+
+it.each(['it\'s why', 'the letter why', 'why why', 'I think it\'s why', '好的，it\'s why'])('F03 takes "%s" as the letter Y, not a question', (heard) => {
+  expect(assessReadingAnswer(soup, heard)).toMatchObject({ kind: 'confirm', candidate: 'y', letter: true });
+});
+
+it.each(['why is it y?', 'why is that right?', 'tell me why', 'why not', 'but why', 'why u', 'I don\'t know why'])('F03 leaves "%s" a question', (heard) => {
+  expect(assessReadingAnswer(soup, heard)).toEqual({ kind: 'none' });
+});

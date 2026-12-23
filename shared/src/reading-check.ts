@@ -4,7 +4,7 @@ import { contextualReply, matchesList, type ListEvidence } from './reading-conte
 import { optionIndex, optionText } from './choice';
 import { isHelpQuestion } from './help';
 import { auxiliaryReplies, passageGrounding, shortPredicate } from './reading-fill-evidence';
-import { afterLead, heardLetter, lastGate, letterBlank, mixedReading, uncertainFill, unhesitated } from './letter-mixed';
+import { afterLead, heardLetter, lastGate, letterBlank, letterHelp, mixedReading, uncertainFill, unhesitated } from './letter-mixed';
 import { TRAILING_NAV } from './letter-name';
 import { hyphenSpaced, unframed, type MissingLetters } from './letter-clean';
 import { collapseSpacedLetters, extractWrongFillCandidate, stripFraming } from './reading-fill-wrong';
@@ -435,7 +435,7 @@ export const answerIn = (q: KeyedReading, said: string, letters: Letters = lette
     return normCmp(said);
   }
   if (q.answerSpec?.kind === 'english-fill') {
-    if (isGeneralHelp(said) || isHelpQuestion(said)) return null;
+    if (isGeneralHelp(said) || letterHelp(letters ?? undefined, said)) return null;
     if (hasCompetingGuesses(said, q.answerSpec.accepted) || isNegatedGuess(said, q.answerSpec.accepted)) return null;
     if (isQuestionEcho(q, said, q.answerSpec.accepted)) return null;
     const hit = matchAcceptedIn(q.answerSpec, said);
@@ -547,7 +547,7 @@ const assessed = (q: KeyedReading, said: string, letters: Letters): ReadingAnswe
     const v = judgeReading(q, trimmed);
     return v ? { kind: 'verdict', verdict: v } : { kind: 'none' };
   }
-  if (isGeneralHelp(trimmed) || isHelpQuestion(trimmed)) return { kind: 'none' };
+  if (isGeneralHelp(trimmed) || letterHelp(letters ?? undefined, trimmed)) return { kind: 'none' };
   if (q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'context') {
     const spec = q.answerSpec;
     if (isNegatedGuess(trimmed, spec.accepted) || isQuestionEcho(q, trimmed, spec.accepted)) return { kind: 'none' };

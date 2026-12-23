@@ -5,7 +5,7 @@ import { WORD_GLOSSARY } from './reading-glossary';
 import { AFFIRMATION as PURE_YES, DECLINE as PURE_NO, REREAD, CLEAR_SKIP, COMMANDS } from './reading-action';
 import { yieldsLetter, confirmNext, confirmPrompt, confirmReason, confirmStep, heldLetter, toolCorrects, toolRefuses, type ConfirmReason } from './letter-confirm';
 import { z } from 'zod';
-import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, judgeReading, norm, optionIndex, rightReading, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
+import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, judgeReading, letterBlank, letterHelp, norm, optionIndex, rightReading, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
 import { questionAt, verdictRule, type KeyedLesson, type KeyedQuestion } from '../../brain/reading';
 import { needsHelp } from '../../brain/reading-intent';
@@ -219,7 +219,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       };
     }
     const isExactOption = q.options.length > 0 && optionIndex(a.answer, q.options) >= 0;
-    if (!isExactOption && !(curState.phase === 'awaiting_confirm' && toolCorrects(q, a.answer)) && (isHelpQuestion(answerAfterPrompt(q, a.answer)) || needsHelp(a.answer) || Boolean(extractMeaningWord(a.answer) || extractPronounceWord(a.answer)))) {
+    if (!isExactOption && !(curState.phase === 'awaiting_confirm' && toolCorrects(q, a.answer)) && (letterHelp(letterBlank(q), answerAfterPrompt(q, a.answer)) || needsHelp(a.answer) || Boolean(extractMeaningWord(a.answer) || extractPronounceWord(a.answer)))) {
       if (curState.pendingReason === 'letter') resetQuestion(q.n); return { // as spoken help does: a later yes saves nothing
         checked: false, not_an_answer: true, n: q.n,
         next: '她在提问，不是在作答。不要判对错，也不要泄露答案，先回答她的问题再请她试着作答。',

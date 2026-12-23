@@ -6,7 +6,7 @@ import type { ReadingAnswerAssessment } from './reading-check';
 
 // The checker takes the whole letter reading from here.
 export { letterBlank, unhesitated } from './letter-clean';
-export { afterLead, heardLetter, lastGate, letterNamed, misheard, uncertainFill } from './letter-name';
+export { afterLead, heardLetter, lastGate, letterHelp, letterNamed, misheard, uncertainFill } from './letter-name';
 
 // A closed list: any wording not on it is unclear, so new wording falls on the safe side.
 const AGREEING = /^(?:是的|是|对的|对|嗯|呃|哦|就是|应该是|我说的是|我是说|我说|没错|好的|好|字母|填|喵老师|老师|那个|我觉得|我想是|我选|答案是|应该填|填的是|这个是)*[啊呀吧]*$/;

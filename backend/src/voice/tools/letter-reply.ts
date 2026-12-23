@@ -1,7 +1,7 @@
 // F03: what her reply means while "Do you mean the letter X?" is open. Pure.
 // A right answer is recognised first. Otherwise only a clear yes or clear letters are graded. Anything else asks
 // again, and drops the pending letter when it names something else, so a later yes has nothing old to save.
-import { agreeing, askedRight, assessReadingAnswer, blankSize, dehesitated, englishPart, extractMeaningWord, extractPronounceWord, fittingWord, isHelpQuestion, judgeReading, lastGate, letterBlank, namedLetters, paused, spokenWords, TRAILING_NAV, unframed, whichLetters, type KeyedReading } from '@tutor/shared';
+import { agreeing, askedRight, assessReadingAnswer, blankSize, dehesitated, englishPart, extractMeaningWord, extractPronounceWord, fittingWord, judgeReading, lastGate, letterBlank, letterHelp, namedLetters, paused, spokenWords, TRAILING_NAV, unframed, whichLetters, type KeyedReading } from '@tutor/shared';
 import { needsHelp } from '../../brain/reading-intent';
 
 type LetterReply =
@@ -95,15 +95,15 @@ const mixedReply = (q: KeyedReading, said: string, pending: string): LetterReply
 };
 
 // "I mean U" corrects herself; it does not ask what something means.
-export const asksForHelp = (heard: string) => {
+export const asksForHelp = (q: KeyedReading, heard: string) => {
   const said = heard.replace(/\bi meant?\b/gi, ' ');
-  return needsHelp(said) || isHelpQuestion(said) || Boolean(extractMeaningWord(said) || extractPronounceWord(said));
+  return needsHelp(said) || letterHelp(letterBlank(q), said) || Boolean(extractMeaningWord(said) || extractPronounceWord(said));
 };
 
 const reply = (q: KeyedReading, said: string, pending: string): LetterReply => {
   const heard = paused(said);
   const body = spokenWords(heard);
-  if (asksForHelp(said)) return { kind: 'pass' };
+  if (asksForHelp(q, said)) return { kind: 'pass' };
   if (NAV.test(body)) return { kind: 'skip' };
   if (accepted(q, said)) return { kind: 'pass' };
   if (takesBack(q, body, pending)) return { kind: 'reopen' };

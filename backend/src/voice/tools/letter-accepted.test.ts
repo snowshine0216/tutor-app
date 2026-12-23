@@ -6,7 +6,7 @@ import { readingKit } from './reading';
 const BLANKS = [['s o _ p', 'u', 'soup', 'a'], ['_ i g', 'p', 'pig', 'b'], ['_e', 'b', 'be', 'a'], ['a _ _ l e', 'pp', 'apple', 'bb'],
   ['b _ _ k', 'oo', 'book', 'ee'], ['h _ _ s e', 'ou', 'house', 'ai'],
   ['r _ _ _ t', 'igh', 'right', 'ee'], ['d _ g', 'o', 'dog', 'a'], ['c _ t', 'a', 'cat', 'o']] as const;
-const NAMES: Record<string, string> = { a: 'a', b: 'bee', e: 'e', g: 'gee', h: 'aitch', i: 'eye', o: 'oh', p: 'pea', u: 'you' };
+const NAMES: Record<string, string> = { a: 'a', b: 'bee', e: 'e', g: 'gee', h: 'aitch', i: 'eye', o: 'oh', p: 'pea', u: 'you', y: 'why' };
 const BEFORE = ['', 'um, ', 'uh ', '嗯，', 'oh, ', 'um, oh, ', 'I think ', 'it is ', 'the ', 'um, the ', 'um, I think it is '];
 const AFTER = ['', ' yes', ' yeah', ' please', ' 吧', '呀', ' 对', ' yes please'];
 

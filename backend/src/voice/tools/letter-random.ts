@@ -11,9 +11,13 @@ export const BLANKS: readonly Blank[] = [['c _ t', 'a', 'cat', 'o'], ['d _ g', '
   ['b _ _ k', 'oo', 'book', 'ee'], ['a _ _ l e', 'pp', 'apple', 'bb'], ['h _ _ s e', 'ou', 'house', 'ai'],
   // Their second piece sounds like a hesitation ("sunflow er", "dr um").
   ['s u n f l o w _ r', 'e', 'sunflower', 'a'], ['w a t _ r', 'e', 'water', 'a'], ['d r _ m', 'u', 'drum', 'a'],
+  // Y's name is also a question word.
+  ['h a p p _', 'y', 'happy', 'a'],
 ].map(([mask, key, word, wrong]) => ({ mask: mask!, key: key!, word: word!, wrong: wrong! }));
 
-const NAMES: Record<string, string> = { a: 'a', b: 'bee', e: 'e', g: 'gee', h: 'aitch', i: 'eye', k: 'kay', l: 'ell', o: 'oh', p: 'pea', s: 'ess', u: 'you', x: 'ex' };
+const NAMES: Record<string, string> = { a: 'a', b: 'bee', c: 'see', d: 'dee', e: 'e', f: 'eff', g: 'gee', h: 'aitch', i: 'eye',
+  j: 'jay', k: 'kay', l: 'ell', m: 'em', n: 'en', o: 'oh', p: 'pea', q: 'queue', r: 'are', s: 'ess', t: 'tea', u: 'you', v: 'vee',
+  w: 'double u', x: 'ex', y: 'why', z: 'zee' };
 const of = (kind: Kind, texts: readonly string[]): Token[] => texts.map((text) => ({ text, kind }));
 const AGREEING = of('yes', ['yes', 'okay', 'right', 'sure', '是', '对', '好的', '没错', '嗯']);
 const FRAMING = of('other', ['I think', 'it is', 'the answer is', 'is it', 'the letter', 'a letter',
@@ -48,7 +52,7 @@ const splits = ({ word, key }: Blank) => of('word', [...[...word.slice(1)].map((
   `${word} ${key.toUpperCase()}`]);
 
 const token = (r: Random, blank: Blank): Token => {
-  const pools = [lettersOf(blank.key), lettersOf(blank.key), lettersOf(blank.wrong), lettersOf('abopu'), AGREEING, FRAMING,
+  const pools = [lettersOf(blank.key), lettersOf(blank.key), lettersOf(blank.wrong), lettersOf('abopuy'), lettersOf(Object.keys(NAMES).join('')), AGREEING, FRAMING,
     HESITATIONS, HESITATIONS, PARTICLES, CHINESE, ARTICLES, REFUSALS, NAVIGATION, of('word', [blank.word]), splits(blank), WRONG_WORDS];
   return r.pick(r.pick(pools));
 };

@@ -92,7 +92,7 @@ export const toolRefuses = (q: KeyedReading, said: string) => Boolean(letterBlan
 const I_MEAN = /\bi meant?\b/gi;
 
 /** "I mean P" to an open question corrects herself; it is not a question about meaning. */
-export const toolCorrects = (q: KeyedReading, said: string) => Boolean(letterBlank(q)) && said.search(I_MEAN) >= 0 && !asksForHelp(said);
+export const toolCorrects = (q: KeyedReading, said: string) => Boolean(letterBlank(q)) && said.search(I_MEAN) >= 0 && !asksForHelp(q, said);
 
 // What a tool call does with a reply that is not about the open letter: record it if right, ask if that is all it
 // does, and otherwise close the question, as speech does, so a later yes saves nothing.
