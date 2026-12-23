@@ -86,4 +86,10 @@ Known gaps, not covered by T110:
 - "oh" or "why" said while thinking asks about that letter; nothing is saved without a yes.
 - "go next" moves on, but "下一题吧" only asks again; "exactly" and "you are right" drop the letter and ask which one
   instead of confirming.
+- Other spellings of letter names ("el", "ef", "cee", "es", "wy") are not in the name list, so on the first turn they are
+  graded wrong at once, as on main.
+- "pea why" on "h a p _ _" is read as a question: not recorded and no mistake saved, as on main.
+- "A one" on "c _ t" saves "one" as a mistake, as on main.
+- Where O is in a several-letter answer ("h _ _ s e"), "oh oh yeah" is still read as the letters and can save "oo".
+- With O asked about, "oh" plus agreement is read as before: "oh right" or "oh yes" records O, "oh okay" does not.
 - No J11 browser step and no real speech recognition run; the proof is unit tests plus the real relay route with a database.
