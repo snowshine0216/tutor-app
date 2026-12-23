@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { figuresOffResponse, consoleErrors, pickPhoto, step, viewportStep } from './steps';
 import { figuresOff } from './figures-off-journey';
+import { explainWithNote } from './explain-note-journey';
 
 test('J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation', async ({ page }, info) => {
   const errors = consoleErrors(page);
@@ -93,4 +94,9 @@ test('J1 B12 confirmation gates homework writes and the dashboard retains the ca
 // no crop preview, no staging request and no 配图 text; the steps live in figures-off-journey.ts (private flag-off server).
 test('J1 figures-off: a diagram sheet shows no crop preview, stages nothing and saves no figure while FIGURES_ENABLED is off', async ({ page }, info) => {
   await figuresOff(page, info);
+});
+
+// T111 (F08): the explanation of a wrong item gets the note the model picked for it (steps in explain-note-journey.ts).
+test('J1 explanation note: 听讲解 gets the saved note the model picks for that question', async ({ page }, info) => {
+  await explainWithNote(page, info);
 });

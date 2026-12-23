@@ -17,6 +17,6 @@ describe('costs view helpers', () => {
     expect(barPct(0, 0)).toBe(0);
   });
   it('names every purpose in Chinese', () => {
-    expect(['grade', 'regrade', 'practice', 'voice', 'lab', 'ping'].every((p) => PURPOSE_ZH[p])).toBe(true);
+    expect(['grade', 'regrade', 'practice', 'voice', 'lab', 'ping', 'explain', 'note-pick'].every((p) => PURPOSE_ZH[p])).toBe(true);
   });
 });

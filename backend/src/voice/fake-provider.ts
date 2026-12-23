@@ -5,7 +5,7 @@ import type { VoiceUsage } from './seeduplex/events';
 export const FAKE_USAGE: VoiceUsage = { inputText: 100, inputAudio: 0, cachedText: 0, cachedAudio: 0, outputText: 10, outputAudio: 50 };
 
 export const fakeVoice = (o: { fail?: string; silent?: boolean } = {}) => {
-  const opened: VoiceOpen[] = []; const said: string[] = []; const raw: object[] = [];
+  const opened: VoiceOpen[] = []; const said: string[] = []; const raw: object[] = []; const updates: string[] = [];
   const audio: Buffer[] = []; let muted: boolean[] = []; let closed = 0; let on: Partial<VoiceEvents> = {};
   const provider: VoiceProvider = {
     id: 'doubao', model: 'seeduplex-test',
@@ -29,12 +29,12 @@ export const fakeVoice = (o: { fail?: string; silent?: boolean } = {}) => {
           }, 1);
           timers.add(t);
         },
-        sendRaw: (ev) => raw.push(ev),
+        sendRaw: (ev) => raw.push(ev), updateInstructions: (instructions) => updates.push(instructions),
         sessionId: () => 'fake-session',
         close: async () => { timers.forEach(clearTimeout); timers.clear(); closed += 1; events.closed?.(); },
       };
       return s;
     },
   };
-  return { provider, opened, said, raw, audio, muted: () => muted, closed: () => closed, emit: () => on };
+  return { provider, opened, said, raw, updates, audio, muted: () => muted, closed: () => closed, emit: () => on };
 };

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
-import { OFFLINE, replayInputs, evalGaps, type Suite } from './proof-coverage';
+import { OFFLINE, expectedOf, evalGaps, type Suite } from './proof-coverage';
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
@@ -15,7 +15,7 @@ for (const suite of Object.keys(OFFLINE) as Suite[]) {
   if (!path || !resolve(path).startsWith(join(root, 'qa', 'runs') + sep)) throw new Error('Missing ' + suite + ' report');
   const data = readFileSync(join(path, 'eval.json'), 'utf8');
   const result = JSON.parse(data);
-  const expected = suite === 'reading' ? undefined : JSON.parse(readFileSync(join(root, replayInputs[suite]), 'utf8'));
+  const expected = expectedOf(suite, (file) => readFileSync(join(root, file), 'utf8'));
   const problems = evalGaps(suite, sha, result, expected);
   if (problems.length) throw new Error(problems.join('\n'));
   writeFileSync(join(dir, '..', suite + '.json'), data);

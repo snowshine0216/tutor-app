@@ -6,7 +6,7 @@ import { gradeBytes, type GradeContext } from './grade';
 import { assessCorrections, type Binding } from './correction-proof';
 import { LEDGER_FILE, parseLedger } from './checks/corrections';
 import { CHECKS } from './checks/index';
-import { caseGaps, evalGaps, replayInputs, OFFLINE, type Suite } from './proof-coverage';
+import { caseGaps, evalGaps, expectedOf, OFFLINE, type Suite } from './proof-coverage';
 import { acceptedFor, criterionProblems, REGISTRY } from './acceptance';
 import { VERIFY_STEPS } from './steps';
 
@@ -77,8 +77,7 @@ export const prepareGradeContext = (i: GradeRequestInput): GradeContext => {
       }
     }
     const suite = suites.find(s => path === '@run/' + s + '.json');
-    const expected = suite && suite !== 'reading' ? JSON.parse(i.readArtifact(replayInputs[suite])?.toString() ?? 'null') : undefined;
-    if (suite && evalGaps(suite, i.candidate, JSON.parse(bytes.toString()), expected).length) throw new Error('invalid ' + suite + ' evidence');
+    if (suite && evalGaps(suite, i.candidate, JSON.parse(bytes.toString()), expectedOf(suite, (p) => i.readArtifact(p)?.toString())).length) throw new Error('invalid ' + suite + ' evidence');
     return { path, digest: sha256(bytes) };
   });
   const evidenceDigest = sha256(gradeBytes({ evidence: sha256(i.evidenceBytes), report: sha256(i.reportBytes), tests: sha256(i.testsBytes), artifacts }));

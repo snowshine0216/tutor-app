@@ -98,4 +98,5 @@ const main = async () => {
 if (process.argv[2] === 'practice') await import('./practice-run').then((m) => m.runPractice(process.argv.slice(2))).catch((e: Error) => stop(e.message));
 else if (process.argv[2] === 'reading') await import('./reading-run').then((m) => m.runReading(process.argv.slice(3))).catch((e: Error) => stop(e.message));
 else if (process.argv[2] === 'worksheets') await import('./worksheet-eval').then((m) => m.runWorksheets(process.argv.slice(3))).catch((e: Error) => stop(e.message));
+else if (process.argv[2] === 'retrieval') await import('./retrieval-run').then((m) => m.runRetrieval(process.argv.slice(2))).catch((e: Error) => stop(e.message));
 else await main().catch((e: Error) => stop(e.message));

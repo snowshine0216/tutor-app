@@ -112,7 +112,7 @@ export type SheetExplanation = { explain_zh?: string; explain_en?: string; hint_
 const needsHelp = (it: GradedItem) => { const st = itemStatus(it); return st === 'wrong' || st === 'blank'; };
 
 export const explainNeeds = (s: Sheet) => s.items.flatMap((it, i) => (needsHelp(it)
-  ? [{ id: i + 1, input: { question: it.question, student: it.student_answer, correct: it.correct_answer, ...(it.part ? { part: it.part } : {}), ...optionsOf(it) } }]
+  ? [{ id: i + 1, input: { question: it.question, student: it.student_answer, correct: it.correct_answer, ...(it.part ? { part: it.part } : {}), ...(it.skill ? { skill: it.skill } : {}), ...optionsOf(it) } }]
   : []));
 
 // readAs = the reading each explanation was written for: a reading she has corrected since keeps none (review).

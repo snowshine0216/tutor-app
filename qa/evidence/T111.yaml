@@ -1,0 +1,108 @@
+task: T111
+since: 99d3b1d14356e6518d48a53f901f5b86c3efd0a9
+acs:
+  - id: ORDER
+    text: "Each question explained by 听讲解 or voice homework gets the model's pick, where an empty pick means no notes; else, only when the pick call fails, is unreadable or runs out of time, at most two same-subject keyword matches; else no notes. One explain request carries at most 24,000 characters of note text, in whole notes, every question's first note before any second one: a note that does not fit is left out without a message. A reply names notes by whole numbers or strings of digits; a list that is not empty but names no offered note is no answer and uses the keyword search. The 检查 page explains questions that differ in printed choices or skill separately, each with its own pick. Once a photo is graded, confirming, regrading a corrected answer or tapping 听讲解 asks again only for a changed reading and for a question whose explanation request failed; grading a photo again, also the same one, asks again for every wrong or blank question. Each time it asks, the pick is made and paid for again. /api/explain honours a knowledgeId when one is sent, but no page sends one yet. Known misses: the unseen test was not passed (private case 78; private case 81 and made-up case 67 also missed in one run each); private cases 48 and 36 and made-up case 16 miss in some runs."
+    kind: unit
+    evidence:
+      - "test: backend/src/memory/notes-pick.test.ts :: asks for the unlinked items only"
+      - "test: backend/src/routes/note-routes.test.ts :: maps each note to its own item"
+      - "test: backend/src/memory/note-prompt.test.ts :: bounds a long prompt by whole notes, every first note before any second one"
+      - "test: backend/src/memory/notes-pick.test.ts :: looks for printed choices without stalling"
+      - "test: backend/src/memory/notes-pick.test.ts :: respects none and does not fall back to the search"
+      - "test: backend/src/memory/notes-pick.test.ts :: falls back to the keyword search for the items the pick did not answer"
+      - "test: backend/src/memory/notes-pick.test.ts :: does not call when the subject has no notes or every item is linked"
+      - "test: backend/src/memory/notes.test.ts :: gives nothing when nothing fits, and searches the same subject only"
+      - "test: backend/src/routes/pick-routes.test.ts :: falls back to the keyword search and still explains when the pick fails"
+      - "test: backend/src/routes/pick-routes.test.ts :: picks once for voice homework explanations too"
+      - "test: backend/src/routes/pick-routes.test.ts :: a word problem sharing no words with its method note gets the note the model picked"
+      - "test: backend/src/brain/pick.test.ts :: reads only whole numbers and strings of digits as ids"
+      - "test: web/src/check/explain-key.test.ts :: asks for both questions that share a stem, and shows each its own explanation"
+      - "test: web/src/check/explain-key.test.ts :: makes one request for unchanged questions through confirm"
+      - "test: web/src/check/explain-key.test.ts :: asks once more for the one edited question"
+  - id: LIMITS
+    text: "One pick call per question, with no retry, at most six open at once in one explain request; a call is aborted after 10 s, and none starts after the request has returned. The 12 s limit is checked before a question's prompt is built, so a call can start a few milliseconds late (building one prompt took 0.8 ms over 40 long notes, and about 12 ms over 40 notes of the longest allowed size). A question found out of time at that check is not asked and not paid for. An aborted call may still be billed: it is a failed note-pick row and its cost is unknown. A late or aborted question uses the keyword search."
+    kind: unit
+    evidence:
+      - "test: backend/src/brain/pick.test.ts :: makes one call per question and logs each as note-pick"
+      - "test: backend/src/brain/pick.test.ts :: runs a limited number of calls at once"
+      - "test: backend/src/brain/pick.test.ts :: ends a 30-question request at the overall limit and starts no call after it"
+      - "test: backend/src/brain/pick.test.ts :: lets a failed, unreadable or slow call fall back alone"
+      - "test: backend/src/brain/pick.test.ts :: asks once for a question"
+      - "test: backend/src/brain/pick.test.ts :: never has more than six calls open"
+      - "test: backend/src/brain/pick.test.ts :: starts no call after the request has returned"
+      - "test: backend/src/brain/pick.test.ts :: aborts a slow call"
+      - "test: backend/src/brain/providers/openai-compatible.test.ts :: sends one request only when the call allows no retry"
+      - "test: backend/src/brain/providers/openai-compatible.test.ts :: ends a hung request when the caller aborts it"
+      - "test: backend/src/brain/providers/openai-compatible.test.ts :: passes no request option for a call that sets neither"
+  - id: PRIVACY
+    text: "The picker is offered each same-subject note's id, title and the first 120 characters of its body, and the question with its skill and printed choices: never 易错点, the rest of the body, her answer or the correct answer."
+    kind: unit
+    evidence:
+      - "test: backend/src/brain/pick.test.ts :: offers each note as id, title cut at 140"
+      - "test: backend/src/routes/pick-routes.test.ts :: a word problem sharing no words with its method note gets the note the model picked"
+  - id: COST
+    text: "Every pick call of the app is recorded in the usage ledger as note-pick and counts toward the cost of its worksheet. A paid eval -- retrieval run starts a call only if what is left of --budget covers the most that call can cost (every byte of the prompt as an input token, all the output the request allows, the dearer price of now and 10 minutes later), and else stops and says so. A failed or aborted call has no known cost and may still be billed, so it is not counted against that budget. The grading and practice evals still check only what is already spent."
+    kind: unit
+    evidence:
+      - "test: backend/src/brain/pick.test.ts :: makes one call per question and logs each as note-pick"
+      - "test: backend/src/usage/summary.test.ts :: counts the note pick of an explanation in the cost of its worksheet"
+      - "test: qa/src/evals/retrieval-budget.test.ts :: stops before a call that could pass the budget"
+      - "test: qa/src/evals/retrieval-budget.test.ts :: starts calls while what is left covers the dearest one"
+      - "test: qa/src/evals/retrieval-budget.test.ts :: makes no call when the budget is under one dearest call"
+  - id: PHOTO
+    text: "This task leaves the notes of the photo pages as they were at 7fec21d: reading a photo, its text follow-up and its live voice chat still get up to 20 notes cut to 200 characters, and make no pick call. (T110, merged since, changed how the voice chat hears a missing letter, not its notes.)"
+    kind: unit
+    evidence:
+      - "test: backend/src/routes/note-routes.test.ts :: a photo question and a live page session get the same notes as 7fec21d"
+      - "test: backend/src/routes/note-routes.test.ts :: gives a photo reading and its live chat twenty notes of the subject"
+  - id: J1
+    text: "On the 检查 page a wrong question has had its one pick call and its explanation while the readings are still being confirmed, before 都对，开始批改 or 听讲解 is tapped; tapping them makes no second pick or explanation request; the explanation prompt carries the picked note whole and not the other note (fake model). J1NOTE shows that the keyword search would choose that other note."
+    kind: ui
+    evidence:
+      - "journey: J1 :: 8 note-picked-before-confirm"
+      - "journey: J1 :: 8 explanation-with-note"
+  - id: J1NOTE
+    text: "For the wrong question of the J1 journey, the keyword search would choose only the other note, not the one the fake model picks, so J1 cannot pass on the keyword search."
+    kind: unit
+    evidence:
+      - "test: qa/src/explain-note-j1.test.ts :: the keyword search would choose the other note than the scripted pick"
+  - id: REPLAY
+    text: "The free offline run replays the committed recording of the 30 tracked made-up cases. What makes that gate fail is in GATE. It does not show live quality beyond the recorded runs, and the bar was not met on the unseen cases (private case 78)."
+    kind: eval
+    evidence:
+      - "eval: @run/retrieval.json"
+  - id: GATE
+    text: "The offline retrieval gate fails when the committed recording is absent or has no made-up records; it lacks one of the 3 repeats, or in a repeat a record or a case that has a recorded prompt; a case with a recorded prompt is no longer asked; it holds a record no case uses (labelled other than made-up, of a removed case or one not asked, a second one for the same case and repeat, or a repeat other than 1 to 3) or a record without exactly one call; it misses the bar; a made-up case did not use its recorded pick (fallback or not asked) or did not get the notes its reply names; today's pick prompt differs from the recorded one; or a scripted pick of none, or of two notes in a given order, does not give exactly those notes. It does not check the app's time limits (only a recorded reply slower than the 10 s call limit fails it) or that the app's routes use the picker: unit tests, route tests and J1 do. It does not check a used record's model name or extra fields, or further JSON after the first answer of its reply. It compares the committed files with each other, so a deliberate edit that keeps them consistent still passes and shows only in the diff, for example a case removed with its records and hash, a repeat copied over another, a reply changed to a right answer, or a case listed twice. npm run verify and the grade accept its report only with result rows for every committed case in each of 3 repeats, matching the notes the committed reply of that case and repeat names, with no fallback, unasked, unrecorded or differing case, and only when the committed recording is exactly one made-up record with one call for each asked case in each repeat."
+    kind: unit
+    evidence:
+      - "test: qa/src/retrieval-proof.test.ts :: rejects a retrieval report with a passing header and no result rows"
+      - "test: qa/src/retrieval-proof.test.ts :: rejects a missing or repeated repeat"
+      - "test: qa/src/retrieval-proof.test.ts :: rejects fallback, unasked, unrecorded, differing and contradicting rows"
+      - "test: qa/src/evals/retrieval-gate.test.ts :: fails when a whole repeat is gone from the recording"
+      - "test: qa/src/evals/retrieval-gate.test.ts :: fails when the case file lost cases that have a recorded prompt"
+      - "test: qa/src/evals/retrieval-gate.test.ts :: fails when one record is gone"
+      - "test: qa/src/evals/retrieval-gate.test.ts :: fails when cases with a recorded prompt are no longer asked"
+      - "test: qa/src/retrieval-proof.test.ts :: rejects a committed reply that no case used"
+      - "test: qa/src/evals/retrieval-gate.test.ts :: fails when the recording holds a pick no case uses"
+      - "test: qa/src/retrieval-proof.test.ts :: rejects a committed reply beyond the one of each asked case in each repeat"
+      - "test: qa/src/retrieval-proof.test.ts :: rejects a committed record with more than the one call the app makes"
+      - "test: qa/src/evals/retrieval-gate.test.ts :: fails when the recording holds a record with another label or more than one call"
+      - "test: qa/src/evals/retrieval-gate.test.ts :: fails when a record answers for another case, by swapped numbers or a second case with the same question"
+      - "test: qa/src/evals/retrieval-live.test.ts :: fails a committed recording with a reply the app cannot use"
+      - "test: qa/src/evals/retrieval-live.test.ts :: names a case that should have asked the model and never did"
+      - "test: qa/src/evals/retrieval-live.test.ts :: fails when the committed recording is absent"
+      - "test: qa/src/evals/retrieval-live.test.ts :: did not get the notes its recorded reply names"
+      - "test: qa/src/evals/retrieval-live.test.ts :: only for missing the bar"
+      - "test: qa/src/evals/retrieval-live.test.ts :: pick prompt is not the recorded one"
+      - "test: qa/src/evals/retrieval-live.test.ts :: takes from a long note changed"
+      - "test: qa/src/evals/retrieval-probes.test.ts :: a way the made-up cases cannot show"
+      - "test: qa/src/evals/retrieval-probes.test.ts :: stops finding the note of the scripted picks"
+  - id: H1
+    text: "Parent decisions on the note picker and its known miss. These sign-offs do not cover a review of the diff or of the changed eval harness, which is still to do at the PR. Merge, deploy and family-server restart are not included."
+    kind: human
+    evidence:
+      - "parent: 2026-12-22 agreed that the explaining model picks the note, with 20 new cases and a ¥5 limit (relayed by the coordinating agent)"
+      - "parent: 2026-12-22 ruled on cases 59, 43 and 51 after seeing results (relayed by the coordinating agent)"
+      - "parent: 2026-12-22 chose to use the picker although the unseen test was not passed; was told the photo pages keep their current behaviour; merge, deploy and family-server restart are not included (relayed by the coordinating agent)"
+      - "parent: 2026-12-23 approved that the paid note pick starts once the photo is graded, before 听讲解 is tapped, and chose to fix the Codex findings 1-6 on PR #27 and correct the wording of 7 (relayed by the coordinating agent)"

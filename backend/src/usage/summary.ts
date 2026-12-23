@@ -12,7 +12,7 @@ export const periodStart = (period: Period, now: Date): number => {
 
 const CHILD = "AND purpose NOT IN ('lab','ping','replay')";
 const LAB = "AND purpose IN ('lab','ping','replay')";
-const WORKSHEET = "AND purpose IN ('grade','regrade','explain') AND ref IS NOT NULL";
+const WORKSHEET = "AND purpose IN ('grade','regrade','explain','note-pick') AND ref IS NOT NULL";
 
 // Only sheets graded in the window count as worksheets (a cached re-check makes explain calls but no grade call).
 const gradedSince = (since: number) => `AND ref IN (SELECT ref FROM usage WHERE purpose = 'grade' AND ts >= ${Math.trunc(since)})`;

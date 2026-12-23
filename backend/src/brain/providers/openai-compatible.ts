@@ -26,6 +26,12 @@ export const buildBody = (cfg: CompatConfig, req: CompleteRequest) => ({
   ...cfg.effortBody(req.effort),
 });
 
+// Only what the caller set: the SDK rejects a key that is present and undefined for some of its options.
+export const requestOptions = ({ signal, maxRetries }: CompleteRequest) => ({
+  ...(signal ? { signal } : {}),
+  ...(maxRetries === undefined ? {} : { maxRetries }),
+});
+
 type RawUsage = {
   prompt_tokens?: number; completion_tokens?: number; total_tokens?: number;
   prompt_cache_hit_tokens?: number; prompt_cache_miss_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } | null;
@@ -47,7 +53,8 @@ export const makeCompatProvider = (cfg: CompatConfig, apiKey: string): BrainProv
     complete: async (req) => {
       const t0 = Date.now();
       // Provider-specific fields (thinking, enable_thinking, …) are top-level body properties in the Node SDK.
-      const res = await client.chat.completions.create(buildBody(cfg, req) as unknown as OpenAI.ChatCompletionCreateParamsNonStreaming);
+      const body = buildBody(cfg, req) as unknown as OpenAI.ChatCompletionCreateParamsNonStreaming;
+      const res = await client.chat.completions.create(body, requestOptions(req));
       return { text: res.choices[0]?.message?.content ?? '', usage: extractUsage(res.usage as RawUsage), latencyMs: Date.now() - t0 };
     },
   };
