@@ -86,3 +86,22 @@ it('sees a recursive removal after a leading output redirection', { meta: { guar
     expect(rule(cmd, root), cmd).toBe('G1');
   expect(decision('2>/dev/null rm -rf dist', root)).toBe('allow');
 });
+
+it('joins backslash-newline line continuations outside single quotes', { meta: { guards: ['R267.1'] } }, () => {
+  const { root } = checkout();
+  for (const cmd of [
+    'rm -rf \\\nbackend',
+    'X=backend; rm -rf \\\n$X',
+    'X=back\\\nend; rm -rf $X',
+    'rm -rf back\\\nend',
+    'rm \\\n-rf backend',
+    'rm -rf "back\\\nend"',
+  ]) expect(rule(cmd, root), cmd).toBe('G1');
+  for (const cmd of [
+    'rm -rf \\\ndist',
+    "echo 'rm -rf \\\nbackend'",
+    'echo "rm -rf \\\nbackend"',
+    "X=backend; rm -rf \\\n'$X'",
+    'X=backend; rm -rf \\\n/tmp/safe',
+  ]) expect(decision(cmd, root), cmd).toBe('allow');
+});

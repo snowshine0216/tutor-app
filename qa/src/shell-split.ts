@@ -47,6 +47,7 @@ export const splitPipelines = (text: string): Pipeline[] => {
   const inside = { quote: '', depth: 0 };
   let cur = '';
   for (let i = 0; i < text.length; i++) {
+    if (inside.quote !== "'" && text[i] === '\\' && text[i + 1] === '\n') { i++; continue; }
     const piece = opaque(text, i, inside);
     const by = piece === undefined ? separatorAt(text, i, cur) : undefined;
     if (by === undefined) { cur += piece ?? text[i]; i += (piece?.length ?? 1) - 1; continue; }

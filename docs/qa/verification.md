@@ -737,12 +737,16 @@ names and untested rsync option names. The pipeline tests check the affected dir
 They do not pin the exact charge for each directory, the empty nested result, the parser’s fallback
 joiner or every spelling of a conditional exit.
 
+R267 strips backslash-newline line continuations outside single quotes in `splitPipelines` (`qa/src/shell-split.ts`)
+and `tokenize` (`qa/src/shell.ts`), so split commands, flags, assignments and double-quoted paths are read as one line
+while single-quoted backslash-newline stays literal.
+
 ### Known gaps of the Bash guard
 
 The guard stops mistakes, not someone deliberately trying to get around it. These are still allowed, on `main` too, along
 with the rows marked **gap** in the tables of this T109 section:
 
-- a backslash-newline inside a double-quoted path, and an assignment with an escaped space before `timeout`;
+- an assignment with an escaped space before `timeout`;
 - the program reader handles output redirects before the command. Other prefix forms, such as input redirects and redirects interleaved with assignments, can still hide the program;
 - required parameters of the form `${X:?}` are followed for known values. Other parameter operators and custom error words are unresolved;
 - `env -C` and `sudo -D`, which change the folder, and `ionice` and `taskpolicy`, which are not read as wrappers;

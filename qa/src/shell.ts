@@ -61,15 +61,13 @@ export const splitCommand = (text: string): string[][] => splitPipelines(text).m
 // Words with quotes removed and their content kept, as the program receives them.
 export const tokenize = (seg: string): string[] => {
   const tokens: string[] = [];
-  let cur = '';
-  let quote = '';
-  let started = false;
+  let cur = '', quote = '', started = false;
   for (let i = 0; i < seg.length; i++) {
     const c = seg[i];
+    if (quote !== "'" && c === '\\' && seg[i + 1] === '\n') { i++; continue; }
     if (quote) {
       if (c === quote) quote = '';
-      else if (c === '\\' && quote === '"' && i + 1 < seg.length) cur += seg[++i];
-      else cur += c;
+      else cur += c === '\\' && quote === '"' && i + 1 < seg.length ? seg[++i] : c;
       continue;
     }
     if (c === "'" || c === '"') { quote = c; started = true; continue; }

@@ -19,6 +19,11 @@ describe('splitCommand', () => {
   it('T57: >| is a redirect (noclobber override), not a pipe', () => {
     expect(splitCommand('echo x >| out.txt | wc -l')).toEqual([['echo x >| out.txt', 'wc -l']]);
   });
+  it('joins backslash-newline continuations outside single quotes', () => {
+    expect(splitCommand('rm -rf \\\nbackend')).toEqual([['rm -rf backend']]);
+    expect(splitCommand('rm -rf "back\\\nend"')).toEqual([['rm -rf "backend"']]);
+    expect(splitCommand("echo 'a\\\nb'")).toEqual([["echo 'a\\\nb'"]]);
+  });
 });
 
 describe('tokenize and parseSegment', () => {
@@ -28,6 +33,13 @@ describe('tokenize and parseSegment', () => {
   it('finds the program after env assignments, wrappers and a subshell paren', () => {
     expect(parseSegment('(FOO=1 sudo -E rm -rf x')).toMatchObject({ envs: ['FOO=1'], program: 'rm', args: ['-rf', 'x'] });
     expect(parseSegment('xargs -0 rm')).toMatchObject({ program: 'rm', viaXargs: true });
+  });
+  it('joins backslash-newline continuations in tokenize outside single quotes', () => {
+    expect(tokenize('rm -rf \\\nbackend')).toEqual(['rm', '-rf', 'backend']);
+    expect(tokenize('rm -rf back\\\nend')).toEqual(['rm', '-rf', 'backend']);
+    expect(tokenize('rm -rf "back\\\nend"')).toEqual(['rm', '-rf', 'backend']);
+    expect(tokenize("echo 'a\\\nb'")).toEqual(['echo', 'a\\\nb']);
+    expect(tokenize('a\\\\\nb')).toEqual(['a\\', 'b']);
   });
 });
 

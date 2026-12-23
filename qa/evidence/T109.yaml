@@ -166,6 +166,7 @@ acs:
       - "test: qa/src/bash-budget.growth.test.ts :: charges repeated large variable expansions before rendering them"
       - "test: qa/src/bash-wrapper-options.test.ts :: distinguishes an unset variable named rm from the program rm"
       - "test: qa/src/bash-ancestors.test.ts :: sees a recursive removal after a leading output redirection"
+      - "test: qa/src/bash-ancestors.test.ts :: joins backslash-newline line continuations outside single quotes"
       - "test: qa/src/bash-vars.test.ts :: resolves a required parameter with a known nonempty value"
       - "test: qa/src/bash-chains.test.ts :: T109 G2: chains of && and || run left to right holds every value bash can end with, for all two and three joiner chains"
       - "test: qa/src/bash-chains.test.ts :: T109 G2: chains of && and || run left to right keeps what a skipped step leaves once a later `&&` runs after `||`"
