@@ -741,6 +741,10 @@ R267 strips backslash-newline line continuations outside single quotes in `split
 and `tokenize` (`qa/src/shell.ts`), so split commands, flags, assignments and double-quoted paths are read as one line
 while single-quoted backslash-newline stays literal.
 
+R268 extends `placings` (`qa/src/bash-paths.ts`) to count all extglob operators (`+(`, `*(`, `?(`, `@(`, `!(`) and
+brace groups (`{`), using `Math.max(name.length, repeats)` as the exponent so repeated negation, optional, alternation
+or quoted-brace groups paired with a glob are refused within budget even on short names.
+
 ### Known gaps of the Bash guard
 
 The guard stops mistakes, not someone deliberately trying to get around it. On 2026-12-23 the parent authorized

@@ -1,5 +1,7 @@
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { timed, TOO_LARGE } from './bash-budget-fixture';
+import { longName, timed, TOO_LARGE } from './bash-budget-fixture';
 import { checkout } from './bash-fixture';
 import { duringOneCall, once, spend } from './bash-memo';
 import { classifyCommand } from './commands';
@@ -50,5 +52,23 @@ describe('T109 G2: a command too large to follow is refused', () => {
     expect(() => duringOneCall(() => { throw new Error('other'); }, 'refused')).toThrow('other');
     expect(() => spend(Infinity)).not.toThrow();
     expect([once('key', () => 1), once('key', () => 2)]).toEqual([1, 2]);
+  });
+
+  // Guard runs inside Stryker too: group counts stay fast even if placings is mutated.
+  it('refuses repeated extglob and brace groups and allows short-name controls', {
+    meta: { guards: ['R268.1'] }, timeout: 30_000,
+  }, () => {
+    const { root } = checkout();
+    longName(root);
+    mkdirSync(join(root, 'dist', 'ab'), { recursive: true });
+    // Quote `|` so splitPipelines keeps the extglob in one word reaching matches().
+    const refused = [
+      `rm -rf long/${'?(a)'.repeat(24)}b*`, `rm -rf long/"${'@(a|aa)'.repeat(24)}"b*`,
+      `rm -rf dist/${'!(x)'.repeat(9)}b*`, `rm -rf long/"${'{a,aa}'.repeat(18)}"b*`,
+      'rm -rf long/*(a)b*', 'rm -rf long/+(a)b*',
+    ];
+    for (const cmd of refused) expect.soft(timed(cmd, root), cmd).toEqual(TOO_LARGE);
+    for (const cmd of ['rm -rf dist/?(a)b', 'rm -rf dist/"@(a|b)"*', 'rm -rf dist/@(a|b)', 'rm -rf dist/!(x)', 'rm -rf dist/"{a}"*'])
+      expect.soft(timed(cmd, root).decision, cmd).toBe('allow');
   });
 });

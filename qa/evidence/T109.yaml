@@ -269,6 +269,8 @@ acs:
       - "test: qa/src/bash-budget.growth.test.ts :: T109 G2: a command too large to follow is refused the next call starts with a whole budget"
       - "test: qa/src/bash-budget.test.ts :: T109 G2: a command too large to follow is refused a broad catch cannot swallow a spent budget"
       - "test: qa/src/bash-budget.test.ts :: T109 G2: a command too large to follow is refused a command nested past what is read is refused"
+      - "test: qa/src/bash-budget.test.ts :: T109 G2: a command too large to follow is refused refuses repeated extglob and brace groups and allows short-name controls"
+      - "test: qa/src/bash-budget.growth.test.ts :: refuses 34 repeated optional extglob groups over a long name"
       - "test: qa/src/bash-linear.growth.test.ts :: T109 G2: a long command is read in time in proportion to its length spaces"
       - "test: qa/src/bash-linear.growth.test.ts :: T109 G2: a long command is read in time in proportion to its length tabs and spaces"
       - "test: qa/src/bash-linear.growth.test.ts :: T109 G2: a long command is read in time in proportion to its length one long word of closing brackets"

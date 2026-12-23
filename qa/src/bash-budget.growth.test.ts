@@ -70,3 +70,11 @@ it('charges repeated large variable expansions before rendering them', {
   expect(timed(setup + echo.repeat(1080) + 'done; rm -rf backend', root)).toEqual(TOO_LARGE);
   expect(timed(setup + echo + 'done', root).decision).toBe('allow');
 });
+
+it('refuses 34 repeated optional extglob groups over a long name', {
+  meta: { guards: ['R268.2'] }, timeout: 120_000,
+}, () => {
+  const { root } = checkout();
+  longName(root);
+  expect(timed(`rm -rf long/${'?(a)'.repeat(34)}b*`, root)).toEqual(TOO_LARGE);
+});

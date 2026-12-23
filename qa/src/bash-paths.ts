@@ -23,11 +23,11 @@ export const operands = (raw: string) => {
 };
 
 export const glob = /[*?[\]]/;
-// A match that fails backtracks over every placing of the stars, inside one call that no other charge can see. A group
-// that repeats (`+(…)`, `*(…)`) can split the name in every way, once more for each group.
+// A match that fails backtracks over every placing of the stars, inside one call that no other charge can see. Extglob
+// (`+(…)`, `*(…)`, `?(…)`, `@(…)`, `!(…)`) and brace (`{…}`) groups can split a name or multiply regex work per group.
 const placings = (part: string, name: string) => {
-  const repeats = part.match(/[+*]\(/g)?.length ?? 0;
-  if (repeats) return (repeats + 1) ** name.length;
+  const repeats = part.match(/[+*?@!]\(|\{/g)?.length ?? 0;
+  if (repeats) return (repeats + 1) ** Math.max(name.length, repeats);
   const stars = Math.min(part.match(/\*+/g)?.length ?? 0, Math.floor(name.length / 2));
   return Array.from({ length: stars }).reduce<number>((ways, _, i) => (ways * (name.length - i)) / (i + 1), 1);
 };
