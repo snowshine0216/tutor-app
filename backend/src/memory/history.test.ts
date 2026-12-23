@@ -55,7 +55,7 @@ describe('summarize with a filter (Q4: date and subject drive the KPIs)', () => 
   });
 });
 
-it('B12 exposes recurring mistakes and their counts to the dashboard', () => {
+it('B12 exposes recurring mistakes and their counts to the dashboard', { meta: { guards: ['R99.1'] } }, () => {
   const row = a({ id: 'repeat', failCount: 3 });
   expect(attemptHistory([row], {}, { page: 1, size: 20 }).rows[0]).toMatchObject({ failCount: 3 });
 });

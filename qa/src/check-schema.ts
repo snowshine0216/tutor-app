@@ -68,8 +68,27 @@ export const reportShapeProblems = (report: unknown): string[] => {
   ];
 };
 
+const OUTCOME_STATUS = oneOf('passed', 'failed');
+
+// Per-key outcomes: a failed key must also stand in `problems`, which is what the verdict reads.
+const outcomeProblems = (corrections: unknown): string[] => {
+  const { outcomes, problems } = isObject(corrections) ? corrections : {};
+  if (!Array.isArray(outcomes)) return ['corrections.outcomes is not an array'];
+  const failed = outcomes.filter((o) => isObject(o) && o.status === 'failed').map((o) => `corrections.outcomes fails ${String(o.key)} but corrections.problems is empty`);
+  return [
+    ...rowProblems('corrections.outcomes', outcomes, { key: NONEMPTY, status: OUTCOME_STATUS }),
+    ...(Array.isArray(problems) && problems.length ? [] : failed),
+  ];
+};
+
+export const checksShapeProblems = (checks: unknown): string[] =>
+  Array.isArray(checks) && checks.length
+    ? rowProblems('checks.json', checks, { id: NONEMPTY, status: OUTCOME_STATUS })
+    : ['checks.json is not a non-empty array'];
+
 export const correctionsShapeProblems = (corrections: unknown): string[] => [
   ...correctionsCoreProblems(corrections),
+  ...outcomeProblems(corrections),
   ...(['groups', 'members'] as const).filter((f) => !(isObject(corrections) && isCount(corrections[f]))).map((f) => `corrections.${f} is not a nonnegative integer`),
 ];
 

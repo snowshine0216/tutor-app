@@ -24,7 +24,7 @@ describe('parseGrade', () => {
     expect(parseGrade(item('["大小"]')).items[0].accepted_answers).toEqual(['大小']);
     expect(parseGrade(item('"大小"')).items[0].accepted_answers).toBeUndefined();
   });
-  it('B3 (R49): keeps each question\'s printed options and the sheet\'s instruction and knowledge boxes', () => {
+  it('B3 (R49): keeps each question\'s printed options and the sheet\'s instruction and knowledge boxes', { meta: { guards: ['R49.1'] } }, () => {
     const g = parseGrade(JSON.stringify({ subject: 'english', title: 't', notes: ['知识点总结: Where are you from? → I am from + 国家'], items: [
       { n: 1, question: 'A: Where are you from? B: ___', options: ['I am from Canada.', 'I live in China.', 'I am in the U.K.'], student_answer: 'I live in China.', correct_answer: 'I am from Canada.', is_correct: false, check: { kind: 'none' } }] }));
     expect(g.notes).toEqual(['知识点总结: Where are you from? → I am from + 国家']);

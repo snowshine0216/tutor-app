@@ -10,14 +10,14 @@ const uncertain = (occ: number, n = 1): VisualOccurrence => ({ occ, n, part: '',
 const run = (actions: Action[], from: Bindings = emptyBindings): Bindings => actions.reduce(reduceBindings, from);
 
 describe('T107 review #3: occurrence id, not n + part, owns a figure slot', () => {
-  it('two sections that both print question 1 keep two slots: one diagram, one uncertain', () => {
+  it('two sections that both print question 1 keep two slots: one diagram, one uncertain', { meta: { guards: ['R192.2'] } }, () => {
     const s = run([{ type: 'scope', scope: 'w', occurrences: [withDiagram(0), uncertain(1)] }]);
     expect(Object.keys(s.slots)).toHaveLength(2);
     expect(bindingFor(s, { occ: 0 })).toBeUndefined(); // still uploading
     expect(bindingFor(s, { occ: 1 })).toEqual({ missing: true, occ: 1 });
   });
 
-  it('reversing the section order never gives both attempts the diagram', () => {
+  it('reversing the section order never gives both attempts the diagram', { meta: { guards: ['R192.3'] } }, () => {
     const staged = (order: VisualOccurrence[]) => {
       const s = run([{ type: 'scope', scope: 'w', occurrences: order }]);
       return run([{ type: 'start', key: slotKey(0), token: 1, region }, { type: 'done', key: slotKey(0), token: 1, ref: 'fig_a' }], s);
@@ -29,7 +29,7 @@ describe('T107 review #3: occurrence id, not n + part, owns a figure slot', () =
     }
   });
 
-  it('a visual item with no printed number still owns a slot', () => {
+  it('a visual item with no printed number still owns a slot', { meta: { guards: ['R192.4'] } }, () => {
     const s = run([{ type: 'scope', scope: 'w', occurrences: [{ occ: 4, part: '', figure: { kind: 'uncertain' } }] }]);
     expect(Object.keys(s.slots)).toHaveLength(1);
     expect(bindingFor(s, { occ: 4 })).toEqual({ missing: true, occ: 4 });

@@ -48,7 +48,7 @@ describe('extractUsage', () => {
 
 // The real SDK client against a server on this machine: a per-request maxRetries and signal reach it.
 describe('makeCompatProvider', () => {
-  it('passes no request option for a call that sets neither, as every call but the note pick does', () => {
+  it('passes no request option for a call that sets neither, as every call but the note pick does', { meta: { guards: ['R243.7'] } }, () => {
     expect(requestOptions(req)).toEqual({});
     expect(Object.keys(requestOptions({ ...req, signal: undefined, maxRetries: undefined }))).toEqual([]);
   });
@@ -58,7 +58,7 @@ describe('makeCompatProvider', () => {
     const baseURL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     try { await run(makeCompatProvider({ ...DEEPSEEK, baseURL }, 'test-key').complete); } finally { server.closeAllConnections(); server.close(); }
   };
-  it('sends one request only when the call allows no retry', async () => {
+  it('sends one request only when the call allows no retry', { meta: { guards: ['R243.5'] } }, async () => {
     const hits: string[] = [];
     await against((q, res) => { hits.push(q.url!); res.writeHead(500, { 'retry-after-ms': '1' }).end(); }, async (complete) => {
       await expect(complete({ prompt: 'p', effort: 'low', maxRetries: 0 })).rejects.toThrow(/500/);
@@ -67,7 +67,7 @@ describe('makeCompatProvider', () => {
       expect(hits).toHaveLength(3); // other calls keep the client's one retry
     });
   });
-  it('ends a hung request when the caller aborts it', async () => {
+  it('ends a hung request when the caller aborts it', { meta: { guards: ['R243.6'] } }, async () => {
     const closed: boolean[] = [];
     await against((_q, res) => { res.on('close', () => closed.push(true)); }, async (complete) => {
       const call = new AbortController();

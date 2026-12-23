@@ -27,21 +27,38 @@ const session = (n = 1) => {
 const ask = (letter: string) => `Do you mean the letter "${letter}"?`;
 
 it.each([[1, 'you', 'U'], [2, 'you', 'U'], [2, 'bee', 'B'], [3, 'sea', 'C']])(
-  'F03 question %i asks the same way for %s, right letter or not', (n, heard, letter) => {
+  'F03 question %i asks the same way for %s, right letter or not', { meta: { guards: ['R233.5'], cases: [
+    'F03 question 1 asks the same way for you, right letter or not',
+    'F03 question 2 asks the same way for you, right letter or not',
+    'F03 question 2 asks the same way for bee, right letter or not',
+    'F03 question 3 asks the same way for sea, right letter or not',
+  ] } }, (n, heard, letter) => {
     const s = session(n);
     expect(s.say(heard)).toBe(ask(letter));
     expect(s.saved).toEqual([]);
   });
 
 it.each(['yes', 'Yes.', 'yes, U', 'Yes, U.', 'yes the letter U', 'U', 'u.', 'the letter U', 'you', 'You.', 'yes, you'])(
-  'F03 grades the letter once when the open question hears %s', (reply) => {
+  'F03 grades the letter once when the open question hears %s', { meta: { guards: ['R233.6'], cases: [
+    'F03 grades the letter once when the open question hears yes',
+    'F03 grades the letter once when the open question hears Yes.',
+    'F03 grades the letter once when the open question hears yes, U',
+    'F03 grades the letter once when the open question hears Yes, U.',
+    'F03 grades the letter once when the open question hears yes the letter U',
+    'F03 grades the letter once when the open question hears U',
+    'F03 grades the letter once when the open question hears u.',
+    'F03 grades the letter once when the open question hears the letter U',
+    'F03 grades the letter once when the open question hears you',
+    'F03 grades the letter once when the open question hears You.',
+    'F03 grades the letter once when the open question hears yes, you',
+  ] } }, (reply) => {
     const s = session();
     expect(s.say('You.')).toBe(ask('U'));
     expect(s.say(reply)).toContain('Great job');
     expect(s.saved).toEqual([[1, 'u', true]]);
   });
 
-it('F03 saves one real miss as the letter, not the heard word', () => {
+it('F03 saves one real miss as the letter, not the heard word', { meta: { guards: ['R233.7'] } }, () => {
   const s = session(2);
   s.say('bee');
   expect(s.say('yes')).toContain('Not quite');
@@ -49,7 +66,7 @@ it('F03 saves one real miss as the letter, not the heard word', () => {
   expect(s.saved).toEqual([[2, 'b', false]]);
 });
 
-it('F03 No reopens the blank with no save, then grades a later letter', () => {
+it('F03 No reopens the blank with no save, then grades a later letter', { meta: { guards: ['R233.8'] } }, () => {
   const s = session();
   s.say('you');
   expect(s.say('No.')).toBe('Okay, what is your answer?');
@@ -66,7 +83,7 @@ it.each([['a', false], ['soup', true], ['yes, a', false]] as const)('F03 grades 
   expect(s.saved.map((row) => row[1])).not.toContain('u');
 });
 
-it('F03 check_answer names the letter, saves nothing, and a following Yes resolves it once', async () => {
+it('F03 check_answer names the letter, saves nothing, and a following Yes resolves it once', { meta: { guards: ['R233.9'] } }, async () => {
   const s = session();
   const out = await s.check('you');
   expect(out).toMatchObject({ checked: false, confirm: true });

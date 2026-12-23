@@ -39,7 +39,7 @@ describe('chooseForItems', () => {
     const text = explainContext(await chooseForItems(entries, 'math', [word], picking([[1]])));
     expect(JSON.parse(text.split('\n').at(-1)!).items).toEqual([{ i: 0, records: ['K1'], possible: true }]);
   });
-  it('looks for printed choices without stalling, whatever the question and choices are', async () => {
+  it('looks for printed choices without stalling, whatever the question and choices are', { meta: { guards: ['R244.1'] }, timeout: 30_000 }, async () => {
     const hard: [string, string[]][] = [
       ['_'.repeat(300), ['_', '_', '_', 'z']], ['_'.repeat(20_000), ['_', 'z']],
       ['.'.repeat(400), ['', '', '', 'z']], ['A.'.repeat(21), [...Array<string>(9).fill('A'), 'z']],
@@ -48,5 +48,5 @@ describe('chooseForItems', () => {
     const started = performance.now();
     await chooseForItems(entries, 'math', hard.map(([question, options]) => ({ question, options })), picking([]));
     expect(performance.now() - started).toBeLessThan(1_000);
-  }, 30_000);
+  });
 });

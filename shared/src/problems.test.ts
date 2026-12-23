@@ -8,10 +8,10 @@ const item = (student_answer: string, more: Partial<GradedItem> = {}): GradedIte
 });
 const attempts = (items: GradedItem[]) => homeworkAttempts({ worksheetId: 'help-photo', subject: 'english', title: 'Matching', items });
 
-it('an unanswered photo question is available for explanation without becoming an attempt', () => {
+it('an unanswered photo question is available for explanation without becoming an attempt', { meta: { guards: ['R45.1'] } }, () => {
   expect(attempts([item(''), item('   ')])).toEqual([]);
 });
-it('questions asked as text are not homework answers, while an actual question-shaped answer is preserved', () => {
+it('questions asked as text are not homework answers, while an actual question-shaped answer is preserved', { meta: { guards: ['R45.2'] } }, () => {
   expect(attempts([item('blocks 是什么意思？'), item('how do I match this?')])).toEqual([]);
   expect(attempts([item('How are you?', { correct_answer: 'How are you?', is_correct: true })])).toHaveLength(1);
 });
@@ -46,7 +46,7 @@ const strokeSheet = [
 ];
 const chinese = (items: GradedItem[]) => homeworkAttempts({ worksheetId: 'strokes', subject: 'chinese', title: '第七单元', items });
 
-it('R72: each sub-question (1)(2) of one numbered question is its own problem, saved under its own stem', () => {
+it('R72: each sub-question (1)(2) of one numbered question is its own problem, saved under its own stem', { meta: { guards: ['R72.1'] } }, () => {
   const wrong = chinese(strokeSheet).filter((a) => !a.right);
   expect(wrong).toEqual([
     expect.objectContaining({ question: '“里”字共___笔，第五笔是___', student: '(2)第二空：一', correct: '(2)第二空：竖（丨）' }),
@@ -81,7 +81,7 @@ it('figure.attach: homeworkOccurrences is parallel to homeworkAttempts and names
   expect(occurrences).toEqual([{ occ: 0, n: 1, part: '(1)' }, { occ: 2, n: 1, part: '(2)' }, { occ: 4, n: 2, part: '' }, { occ: 5, part: '' }]);
 });
 
-it('figure.attach: homeworkOccurrences marks a visual occurrence so a save without a crop records it as missing', () => {
+it('figure.attach: homeworkOccurrences marks a visual occurrence so a save without a crop records it as missing', { meta: { guards: ['R186.6'] } }, () => {
   const items = [
     item('2', { n: 1, is_correct: false, figure: { kind: 'diagram', regions: [{ x: 0, y: 0, w: 0.5, h: 0.5 }] } }),
     item('3', { n: 2, is_correct: true, figure: { kind: 'uncertain' } }), item('4', { n: 3, is_correct: true, figure: { kind: 'text-only' } }), item('5', { n: 4, is_correct: true }),

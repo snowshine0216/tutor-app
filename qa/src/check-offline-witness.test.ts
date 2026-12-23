@@ -16,7 +16,7 @@ const probe = (a: Record<string, unknown>) => ({
 });
 
 describe('a named witness is satisfied by a test row only, never by a native step', () => {
-  it('does not credit a replay obligation named offline from the native offline step', () => {
+  it('does not credit a replay obligation named offline from the native offline step', { meta: { guards: ['R179.1'] } }, () => {
     const { repo, args } = cleanRun({ adapter: probe });
     const r = cli('check-cli.ts', [...args, '--json'], repo);
     expect(r.stdout).not.toMatch(/"completed":\s*\[[^\]]*"replay"/);

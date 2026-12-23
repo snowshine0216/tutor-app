@@ -29,7 +29,7 @@ const sameSheetTwice = async (w: World) => {
 };
 
 describe('figure.display: revocation follows the item identity, not one figure row', () => {
-  it('T107 review #8: deleting the visible attempt revokes every superseded link of the same item, and a neighbour stays 200', async () => {
+  it('T107 review #8: deleting the visible attempt revokes every superseded link of the same item, and a neighbour stays 200', { meta: { guards: ['R198.1'] } }, async () => {
     const w = world = await openWorld();
     const { old, current, neighbour, lookalike } = await sameSheetTwice(w);
     expect((await history(w)).rows).toHaveLength(3); // the older duplicate is hidden behind the latest
@@ -40,7 +40,7 @@ describe('figure.display: revocation follows the item identity, not one figure r
     expect(files(w)).toHaveLength(2);
     expect(count(w, 'figures')).toBe(2);
   });
-  it('T107 review #8: a bulk deletion revokes the hidden superseded links too, and neighbours stay 200', async () => {
+  it('T107 review #8: a bulk deletion revokes the hidden superseded links too, and neighbours stay 200', { meta: { guards: ['R198.2'] } }, async () => {
     const w = world = await openWorld();
     const { old, current, neighbour, lookalike } = await sameSheetTwice(w);
     expect((await remove(w, [current, neighbour])).statusCode).toBe(200);

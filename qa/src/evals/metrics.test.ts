@@ -23,7 +23,7 @@ describe('metrics: one row per model × effort over every case and repeat', () =
     expect(m).toMatchObject({ blanks: 5, correct: 4, accuracy: 0.8 });
   });
 
-  it('v0.6.1 (R63): a Lab label\'s two blanks of one number, read in the other order and with commas, both count right', () => {
+  it('v0.6.1 (R63): a Lab label\'s two blanks of one number, read in the other order and with commas, both count right', { meta: { guards: ['R63.6'] } }, () => {
     const lab = { case: 'real-y', skipped: [], items: [{ n: 4, answer: '9 10 11 12 13' }, { n: 4, answer: '5' }] };
     const m = metrics([lab], [run('real-y', [read(4, '5'), read(4, '9,10,11,12,13')])])[0];
     expect(m).toMatchObject({ blanks: 2, correct: 2, extra: 0, missed: 0, silentMisreads: 0 });
@@ -92,7 +92,7 @@ describe('T52d: the marks she sees, against the expected marks (P3 review #5)', 
   const marked = (n: number, ans: string, mark: 'right' | 'wrong' | 'blank' | 'suspect', conf = 0.9) => ({ ...read(n, ans, conf), mark });
   const S04_MARKED = S04_RIGHT.map((r) => ({ ...r, mark: 'right' as const }));
 
-  it('a right answer marked wrong is a wrong mark, silent unless the app asks her first', () => {
+  it('a right answer marked wrong is a wrong mark, silent unless the app asks her first', { meta: { guards: ['R36.1'] } }, () => {
     const m = one([run('s01', [marked(1, '13', 'wrong'), marked(2, '12', 'wrong', 0.5), marked(3, '<', 'right')]), run('s04', S04_MARKED)]);
     expect(m).toMatchObject({ marked: 5, wrongMarks: 2, silentWrongMarks: 1, silentWrongMarkRate: 0.2, missedMistakes: 0 });
   });

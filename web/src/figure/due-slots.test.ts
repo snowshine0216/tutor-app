@@ -23,7 +23,7 @@ const grade = (s: Bindings, scope: string, started: WeakSet<Slot>, tokens: { n: 
 };
 
 describe('T107 review #11: restaging after grade A, B, A without unmounting', () => {
-  it('the second grade of the identical sheet A uploads again and is not left proposed forever', () => {
+  it('the second grade of the identical sheet A uploads again and is not left proposed forever', { meta: { guards: ['R194.1'] } }, () => {
     const [started, tokens] = [new WeakSet<Slot>(), { n: 0 }];
     const a1 = grade(emptyBindings, 'A', started, tokens);
     const b = grade(a1.state, 'B', started, tokens);
@@ -32,7 +32,7 @@ describe('T107 review #11: restaging after grade A, B, A without unmounting', ()
     expect(Object.values(a2.state.slots).map((x) => x.status)).toEqual(['staging']);
   });
 
-  it('a slot already handed over is not handed over again while its upload runs (re-render with the same state)', () => {
+  it('a slot already handed over is not handed over again while its upload runs (re-render with the same state)', { meta: { guards: ['R194.2'] } }, () => {
     const started = new WeakSet<Slot>();
     const s = reduceBindings(emptyBindings, { type: 'scope', scope: 'A', occurrences: sheet() });
     const calls: number[] = [];

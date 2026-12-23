@@ -5,7 +5,7 @@ const FROM = { tracks: 0, playbacks: 0 };
 const log = (tracks: Log['tracks'], playbacks: Log['playbacks']): Log => ({ tracks, playbacks });
 
 describe('T107 review N13: the mic audit covers every page playback of a step', () => {
-  it('fails the reviewer counterexample: a track born between two playbacks stays live through the second', () => {
+  it('fails the reviewer counterexample: a track born between two playbacks stays live through the second', { meta: { guards: ['R208.1'] } }, () => {
     const l = log([{ born: 15, ended: null }], [{ start: 10, end: 14 }, { start: 20, end: 25 }]);
     expect(auditHandoff(l, FROM, 1).join('\n')).toMatch(/live during page playback 2/);
   });
@@ -15,7 +15,7 @@ describe('T107 review N13: the mic audit covers every page playback of a step', 
     expect(auditHandoff(l, FROM, 1)).toEqual([]);
   });
 
-  it('fails a mic that opens before the narration ends, and a playback that never ended', () => {
+  it('fails a mic that opens before the narration ends, and a playback that never ended', { meta: { guards: ['R208.2'] } }, () => {
     const early = log([{ born: 22, ended: null }], [{ start: 20, end: 25 }]);
     expect(auditHandoff(early, FROM, 1).join('\n')).toMatch(/live during page playback 1/);
     const open = log([{ born: 30, ended: null }], [{ start: 20, end: null }]);
@@ -27,7 +27,7 @@ describe('T107 review N13: the mic audit covers every page playback of a step', 
     expect(auditHandoff(log([], [{ start: 1, end: 2 }]), FROM, 1).join('\n')).toMatch(/mic generations opened in this step: 0, expected 1/);
   });
 
-  it('passes a retired older track and a replacement that opens after the last playback, and only steps since the mark count', () => {
+  it('passes a retired older track and a replacement that opens after the last playback, and only steps since the mark count', { meta: { guards: ['R208.3'] } }, () => {
     const l = log([{ born: 1, ended: 9 }, { born: 30, ended: null }], [{ start: 2, end: 3 }, { start: 10, end: 12 }, { start: 20, end: 25 }]);
     expect(auditHandoff(l, { tracks: 1, playbacks: 1 }, 1)).toEqual([]);
     expect(auditHandoff(l, { tracks: 0, playbacks: 1 }, 2)).toEqual([]);
@@ -38,7 +38,7 @@ describe('T107 review N13: the mic audit covers every page playback of a step', 
     expect(auditHandoff(l, { tracks: 1, playbacks: 0 }, 1).join('\n')).toMatch(/live during page playback 1/);
   });
 
-  it('one mic at a time: overlapping tracks and the live count are reported', () => {
+  it('one mic at a time: overlapping tracks and the live count are reported', { meta: { guards: ['R208.4'] } }, () => {
     expect(auditOneAtATime([{ born: 1, ended: 5 }, { born: 5, ended: null }], 1)).toEqual([]);
     expect(auditOneAtATime([{ born: 1, ended: 6 }, { born: 5, ended: null }], 1).join('\n')).toMatch(/two mic tracks were live at once/);
     expect(auditOneAtATime([{ born: 1, ended: null }, { born: 5, ended: null }], 2).join('\n')).toMatch(/live at once/);

@@ -4,6 +4,11 @@ import { retrievalInputs } from './retrieval-proof';
 export const exampleJourney = {
   title: 'J1 example', steps: [{ name: '1 screen', path: 'screen.png' }], status: 'passed',
 };
+// A string, so this declaration is a fixture and not one of the suite's guards.
+const GUARDED = "it('detects defect', { meta: { guards: ['R1.1'] } }, () => { expect(1).toBe(1); });\n";
+export const exampleSources = () => ({
+  candidate: [{ path: 'qa/src/example.test.ts', text: GUARDED }], base: [{ path: 'qa/src/example.test.ts', text: GUARDED }],
+});
 const retrievalProof = (replay: object) => {
   const repeats = [1, 2, 3];
   return {
@@ -26,9 +31,9 @@ export const exampleProof = (sha: string) => {
     [replayInputs.worksheets]: [{ ...identity, case: 'test' }],
     'tasks/acceptance.yaml': { T999: ['C1:unit'] },
     'qa/feature-map.yaml': { journeys: [{ id: 'J1', cases: ['J1 example'], caseSteps: { 'J1 example': ['1 screen'] }, steps: ['1 screen'] }] },
-    'docs/qa/corrections.md': '| R1 | 2026-12-17 | example | test | test: qa/src/example.test.ts :: detects defect |\n',
-    'qa/correction-cases.json': [{ id: 'R1', ref: 'test: qa/src/example.test.ts :: detects defect', names: ['detects defect'] }],
-    '@run/corrections.json': { rows: 1, groups: 1, members: 1, problems: [] },
+    'qa/src/example.test.ts': GUARDED,
+    '@run/corrections.json': { rows: 1, groups: 1, members: 1, problems: [], outcomes: [{ key: 'R1.1', status: 'passed', problems: [] }] },
+    '@run/checks.json': [{ id: 'C5', status: 'passed' }],
     '@run/grading.json': { ...replay, suite: 'grading', runs: [{ ...grade, ok: true, items: [{}] }] },
     '@run/practice.json': { ...replay, suite: 'practice', runs: [{ ...practice, findings: [] }] },
     '@run/worksheets.json': { ...replay, suite: 'worksheets', runs: [{ ...identity, id: 'test', findings: [] }] }, ...retrievalProof(replay),

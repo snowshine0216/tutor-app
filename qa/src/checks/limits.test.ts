@@ -64,7 +64,7 @@ describe('C10 nesting limit: depth 3 passes, depth 4 fails', () => {
 
 describe('C10 tests and journey specs: describe is a container, an it callback is a function under the hard limit (N15)', () => {
   const spec = (inner: string[]) => ['describe("d", () => {', '  it("long", () => {', ...inner, '  });', '});'];
-  it('measures a long it callback in a test file and in a journey spec, but not its describe', () => {
+  it('measures a long it callback in a test file and in a journey spec, but not its describe', { meta: { guards: ['R210.6'] } }, () => {
     expect(measured('web/src/a.test.ts', ...spec(body(30)))).toEqual(['web/src/a.test.ts :: describe("d")#cb > it("long")#cb :: function-lines :: 32']);
     expect(measured('qa/e2e/journeys/j1.spec.ts', ...spec(body(30)))).toEqual(['qa/e2e/journeys/j1.spec.ts :: describe("d")#cb > it("long")#cb :: function-lines :: 32']);
   });
@@ -81,9 +81,9 @@ describe('C10 tests and journey specs: describe is a container, an it callback i
 
 describe('C10 baseline: new and worse violations fail, listed ones pass, fixed ones are reported', () => {
   const big = f('web/src/a.ts', ...fn('big', 18));
-  it('fails a new violation not in the baseline', () => expect(only([big, base()])).toEqual(['web/src/a.ts:1 big']));
+  it('fails a new violation not in the baseline', { meta: { guards: ['R203.1'] } }, () => expect(only([big, base()])).toEqual(['web/src/a.ts:1 big']));
   it('passes a violation at its baseline value', () => expect(only([big, base('web/src/a.ts :: big :: function-lines :: 20')], at(big))).toEqual([]));
-  it('fails when a baselined violation got worse', () => {
+  it('fails when a baselined violation got worse', { meta: { guards: ['R203.2'] } }, () => {
     const out = limitsCheck.run([f('web/src/a.ts', ...fn('big', 19)), base('web/src/a.ts :: big :: function-lines :: 20')], at(big));
     expect(out.map((x) => x.message)).toEqual([expect.stringContaining('grew past its baseline of 20')]);
   });
@@ -108,24 +108,24 @@ describe('C10 baseline: new and worse violations fail, listed ones pass, fixed o
 describe('C10 baseline provenance: an entry must be a violation the reviewed base already had (N15)', () => {
   const big = f('web/src/a.ts', ...fn('big', 18));
   const messages = (files: SourceFile[], snapshot?: BaseSnapshot) => limitsCheck.run(files, snapshot).map((x) => x.message);
-  it('fails an entry the base does not measure, so the baseline cannot launder a new violation', () => {
+  it('fails an entry the base does not measure, so the baseline cannot launder a new violation', { meta: { guards: ['R210.1'] } }, () => {
     const files = [big, base('web/src/a.ts :: big :: function-lines :: 20')];
     expect(messages(files, at(f('web/src/a.ts', ...fn('big', 3))))).toEqual([expect.stringContaining('exceeds the code limits')]);
   });
-  it('fails an entry whose value is raised above what the base measures', () => {
+  it('fails an entry whose value is raised above what the base measures', { meta: { guards: ['R210.2'] } }, () => {
     const files = [f('web/src/a.ts', ...fn('big', 22)), base('web/src/a.ts :: big :: function-lines :: 24')];
     expect(messages(files, at(big))).toEqual([expect.stringContaining('grew past its baseline of 20')]);
   });
-  it('fails an entry for a file the base does not have', () => {
+  it('fails an entry for a file the base does not have', { meta: { guards: ['R210.3'] } }, () => {
     expect(messages([big, base('web/src/a.ts :: big :: function-lines :: 20')], at())).toEqual([expect.stringContaining('exceeds the code limits')]);
   });
-  it('passes a lowered entry and a removed one', () => {
+  it('passes a lowered entry and a removed one', { meta: { guards: ['R210.4'] } }, () => {
     const worse = f('web/src/a.ts', ...fn('big', 23));
     expect(only([worse, base('web/src/a.ts :: big :: function-lines :: 20')], at(worse))).toEqual(['web/src/a.ts:1 big']);
     expect(messages([big, base('web/src/a.ts :: big :: function-lines :: 20')], at(worse))).toEqual([]);
     expect(messages([f('web/src/a.ts', ...fn('small', 3)), base()], at(worse))).toEqual([]);
   });
-  it('with no reviewed base, fails closed as UNPROVEN while the baseline has entries', () => {
+  it('with no reviewed base, fails closed as UNPROVEN while the baseline has entries', { meta: { guards: ['R210.5'] } }, () => {
     const out = limitsCheck.run([big, base('web/src/a.ts :: big :: function-lines :: 20')]);
     expect(out).toEqual([{ integrity: true, check: 'C10', path: BASELINE_PATH, line: 1, message: expect.stringContaining('UNPROVEN') }]);
     expect(messages([f('web/src/a.ts', 'const a = 1;'), base()])).toEqual([]);
@@ -167,7 +167,7 @@ describe('C10 allowances', () => {
   const path = 'web/src/a.ts';
   const big = f(path, '', ...fn('big', 18));
   const raised = base('web/src/a.ts :: big :: function-lines :: 24');
-  it('notes loose and stale entries after merge', () => {
+  it('notes loose and stale entries after merge', { meta: { guards: ['R212.1'] } }, () => {
     const files = [big, raised];
     expect(limitsCheck.run(files, at(big))).toEqual([]);
     expect(fixedEntries(files)).toEqual([expect.stringContaining('lower it')]);
@@ -175,12 +175,12 @@ describe('C10 allowances', () => {
     expect(limitsCheck.run(stale, at())).toEqual([]);
     expect(fixedEntries(stale)).toEqual([expect.stringContaining('remove it')]);
   });
-  it('flags growth despite a raised entry', () => {
+  it('flags growth despite a raised entry', { meta: { guards: ['R212.2'] } }, () => {
     const files = [f(path, '', ...fn('big', 19)), raised];
     expect(only(files, at(big))).toEqual(['web/src/a.ts:2 big']);
     expect(limitsCheck.run(files, at(big))[0].message).toContain('grew past its baseline of 20');
   });
-  it('flags new code despite an invented entry', () => {
+  it('flags new code despite an invented entry', { meta: { guards: ['R212.3'] } }, () => {
     const files = [big, raised];
     expect(only(files, at())).toEqual(['web/src/a.ts:2 big']);
     expect(limitsCheck.run(files, at())[0].message).toContain('exceeds the code limits');

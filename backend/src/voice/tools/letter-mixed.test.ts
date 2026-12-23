@@ -24,14 +24,25 @@ const session = (n: number, heard: string) => {
 };
 
 it.each(['我说 it\'s you。', '应该是 you', '老师 you', '那个 you', '就是 you', '没错 you', '对，you'])(
-  'F03 open mixed: after bee, %s asks about U, never the old B', (reply) => {
+  'F03 open mixed: after bee, %s asks about U, never the old B', { meta: { guards: ['R233.74'], cases: [
+    'F03 open mixed: after bee, 我说 it\'s you。 asks about U, never the old B',
+    'F03 open mixed: after bee, 应该是 you asks about U, never the old B',
+    'F03 open mixed: after bee, 老师 you asks about U, never the old B',
+    'F03 open mixed: after bee, 那个 you asks about U, never the old B',
+    'F03 open mixed: after bee, 就是 you asks about U, never the old B',
+    'F03 open mixed: after bee, 没错 you asks about U, never the old B',
+    'F03 open mixed: after bee, 对，you asks about U, never the old B',
+  ] } }, (reply) => {
     const s = session(1, 'bee');
     expect(s.say(reply)).toBe('Do you mean the letter "U"?');
     s.say('yes');
     expect(s.saved).toEqual([['u', true]]);
   });
 
-it.each(['我们老师说 you', 'you 可以吗'])('F03 open mixed: after bee, unlisted %s asks which letter, never the old B', (reply) => {
+it.each(['我们老师说 you', 'you 可以吗'])('F03 open mixed: after bee, unlisted %s asks which letter, never the old B', { meta: { guards: ['R233.75'], cases: [
+  'F03 open mixed: after bee, unlisted 我们老师说 you asks which letter, never the old B',
+  'F03 open mixed: after bee, unlisted you 可以吗 asks which letter, never the old B',
+] } }, (reply) => {
   const s = session(1, 'bee');
   expect(s.say(reply)).toBe('Which letter is missing? Just tell me the letter.');
   s.say('yes');
@@ -39,28 +50,36 @@ it.each(['我们老师说 you', 'you 可以吗'])('F03 open mixed: after bee, un
 });
 
 it.each(['不是 you', '我说 you，不是 bee', 'B 错了', '别填 B', '对，it is not B'])(
-  'F03 open mixed refusal: after bee, %s never saves B', (reply) => {
+  'F03 open mixed refusal: after bee, %s never saves B', { meta: { guards: ['R233.76'], cases: [
+    'F03 open mixed refusal: after bee, 不是 you never saves B',
+    'F03 open mixed refusal: after bee, 我说 you，不是 bee never saves B',
+    'F03 open mixed refusal: after bee, B 错了 never saves B', 'F03 open mixed refusal: after bee, 别填 B never saves B',
+    'F03 open mixed refusal: after bee, 对，it is not B never saves B',
+  ] } }, (reply) => {
     const s = session(1, 'bee');
     s.say(reply);
     s.say('yes');
     expect(s.saved).toEqual([]);
   });
 
-it.each(['不是 you', '我说 you，不是 bee'])('F03 open mixed refusal: check_answer(%s) never saves B', async (answer) => {
+it.each(['不是 you', '我说 you，不是 bee'])('F03 open mixed refusal: check_answer(%s) never saves B', { meta: { guards: ['R233.77'], cases: [
+  'F03 open mixed refusal: check_answer(不是 you) never saves B',
+  'F03 open mixed refusal: check_answer(我说 you，不是 bee) never saves B',
+] } }, async (answer) => {
   const s = session(1, 'bee');
   await s.check(answer);
   s.say('yes');
   expect(s.saved).toEqual([]);
 });
 
-it('F03 open mixed: check_answer(老师 you) asks about U instead of B', async () => {
+it('F03 open mixed: check_answer(老师 you) asks about U instead of B', { meta: { guards: ['R233.78'] } }, async () => {
   const s = session(1, 'bee');
   await s.check('老师 you');
   s.say('yes');
   expect(s.saved).toEqual([['u', true]]);
 });
 
-it('F03 open mixed: the letter asked about, inside Chinese, confirms it once', () => {
+it('F03 open mixed: the letter asked about, inside Chinese, confirms it once', { meta: { guards: ['R233.79'] } }, () => {
   const s = session(2, 'bee');
   s.say('就是B');
   expect(s.saved).toEqual([['b', false]]);

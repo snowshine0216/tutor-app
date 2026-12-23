@@ -32,7 +32,7 @@ const checkHomework = async (db: ReturnType<typeof openDb>, graded: GradeResult)
 };
 
 describe('T107 review #4: voice homework records a missing figure through the real grade → tool → database path', () => {
-  it('T107 review #4: an uncertain figure is saved missing, a diagram with a staged crop binds it, text stays text', async () => {
+  it('T107 review #4: an uncertain figure is saved missing, a diagram with a staged crop binds it, text stays text', { meta: { guards: ['R195.1'] } }, async () => {
     const db = openDb(':memory:');
     const config = testConfig({ FIGURES_ENABLED: '1' });
     const app = await buildServer({ config, db, brainFor: () => ({ provider: fakeProvider([reply]), effort: 'off' }), pickBrain: () => ({ missing: 'X' }) });

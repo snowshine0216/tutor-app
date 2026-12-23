@@ -25,7 +25,14 @@ const SPOKEN = [
 ] as const;
 
 describe('F03 bare words on an open letter question', () => {
-  it.each(SPOKEN)('spoken: %s', (_what, words, answer, saves) => {
+  it.each(SPOKEN)('spoken: %s', { meta: { guards: ['R233.164'], cases: [
+    'F03 bare words on an open letter question spoken: confirms B',
+    'F03 bare words on an open letter question spoken: drops B',
+    'F03 bare words on an open letter question spoken: moves on',
+    'F03 bare words on an open letter question spoken: asks about B again',
+    'F03 bare words on an open letter question spoken: asks which letter',
+    'F03 bare words on an open letter question spoken: reads the question again',
+  ] } }, (_what, words, answer, saves) => {
     for (const word of words) {
       const { saved, say } = session(sheet('s o _ p', 'u', 'soup'));
       say('bee');
@@ -34,7 +41,7 @@ describe('F03 bare words on an open letter question', () => {
     }
   });
 
-  it('the word of its own blank is her answer, except next, skip, repeat and the help words', async () => {
+  it('the word of its own blank is her answer, except next, skip, repeat and the help words', { meta: { guards: ['R233.165'] } }, async () => {
     const recorded = async (word: string, tool: boolean) => {
       const { saved, say, check } = session(lastBlanked(word));
       say('bee');

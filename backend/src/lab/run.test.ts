@@ -34,14 +34,20 @@ describe('runLab', () => {
     expect(rows.map((r) => [r.purpose, r.ref, r.effort])).toEqual([['lab', 'run-1', 'off'], ['lab', 'run-1', 'low']]);
   });
   it('runs the choices in parallel', async () => {
-    const slow = (model: string) => ({ ...fakeProvider([reply('13')], model), complete: async () => {
-      await new Promise((r) => setTimeout(r, 50));
-      return { text: reply('13'), usage: { inputTokens: 1, cachedInputTokens: 0, outputTokens: 1 }, latencyMs: 50 };
-    } });
-    const { d } = deps({ deepseek: slow('deepseek-flash'), qwen: slow('qwen3.8-flash') });
-    const t0 = Date.now();
+    let started = 0;
+    const startedAtReply: number[] = []; // how many calls had begun when each one replied
+    const gated = (model: string) => {
+      const fake = fakeProvider([reply('13')], model);
+      return { ...fake, complete: async (req: Parameters<typeof fake.complete>[0]) => {
+        started += 1;
+        await new Promise((r) => setImmediate(r)); // lets every concurrent call begin; a sequential one cannot
+        startedAtReply.push(started);
+        return fake.complete(req);
+      } };
+    };
+    const { d } = deps({ deepseek: gated('deepseek-flash'), qwen: gated('qwen3.8-flash') });
     await runLab(d, input([{ provider: 'deepseek', effort: 'off' }, { provider: 'qwen', effort: 'off' }]));
-    expect(Date.now() - t0).toBeLessThan(95);
+    expect(startedAtReply, 'both calls must start before either replies').toEqual([2, 2]);
   });
   it('a missing key fails only its own column, naming the variable', async () => {
     const { d } = deps({ deepseek: fakeProvider([reply('13')]), qwen: null });

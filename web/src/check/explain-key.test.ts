@@ -23,19 +23,19 @@ const requests = (edits: Record<number, string>, verdict: Partial<RegradeResult>
 };
 
 describe('explanation key (F08)', () => {
-  it('asks for both questions that share a stem, and shows each its own explanation', () => {
+  it('asks for both questions that share a stem, and shows each its own explanation', { meta: { guards: ['R249.1'] } }, () => {
     expect(toExplain([articles, pronouns], {}, []).map((x) => x.skill)).toEqual(['冠词', '代词']);
     expect(exKey({ ...articles, skill: undefined })).not.toBe(exKey({ ...pronouns, skill: undefined })); // choices alone
     expect(exKey({ ...articles, options: undefined })).not.toBe(exKey({ ...pronouns, options: undefined })); // skill alone
     const shown = withExplanations([articles, pronouns], { [exKey(articles)]: { explain_zh: '冠词' }, [exKey(pronouns)]: { explain_zh: '代词' } });
     expect(shown.map((x) => x.explain_zh)).toEqual(['冠词', '代词']);
   });
-  it('makes one request for unchanged questions through confirm, also when another one is regraded', () => {
+  it('makes one request for unchanged questions through confirm, also when another one is regraded', { meta: { guards: ['R249.2'] } }, () => {
     expect(requests({}).map((body) => body.length)).toEqual([3]);
     expect(requests({ 2: 'shu4' }).map((body) => body.length)).toEqual([3]); // right by the answer key
     expect(requests({ 2: 'sū' }, { is_correct: true }).map((body) => body.length)).toEqual([3]);
   });
-  it('asks once more for the one edited question, with its choices and skill kept through the regrade', () => {
+  it('asks once more for the one edited question, with its choices and skill kept through the regrade', { meta: { guards: ['R249.3'] } }, () => {
     const [, second, ...more] = requests({ 0: 'C' });
     expect(second).toEqual([expect.objectContaining({ student: 'C', options: articles.options, skill: '冠词' })]);
     expect(more).toEqual([]);

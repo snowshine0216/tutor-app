@@ -20,14 +20,14 @@ describe('retrieval scorer', () => {
     expect(scoreSet(good, true)).toEqual({ cases: 3, right: 2, found: 2, unrelated: 0, none: 1, nothing: 1, failing: [] });
     expect(scoreSet(bad, true)).toEqual({ cases: 3, right: 2, found: 0, unrelated: 2, none: 1, nothing: 0, failing: [1, 2, 3] });
   });
-  it('treats a case as nothing-fits only without right and also-fine notes', () => {
+  it('treats a case as nothing-fits only without right and also-fine notes', { meta: { guards: ['R240.1'] } }, () => {
     const { cases } = setSchema.parse({ notes, cases: [one(1, 'q', [], ['M1'])] });
     const score = (got: string[]) => scoreGot(cases, [got]);
     for (const got of [[], ['M1']]) expect(score(got)).toMatchObject({ none: 0, nothing: 0, unrelated: 0, failing: [] });
     expect(score(['M2'])).toMatchObject({ none: 0, unrelated: 1, failing: [1] });
     expect(score(['M1', 'M2'])).toMatchObject({ unrelated: 1, failing: [1] });
   });
-  it('counts oneOf as one right note, found by either, with neither one unrelated', () => {
+  it('counts oneOf as one right note, found by either, with neither one unrelated', { meta: { guards: ['R240.2'] } }, () => {
     const { cases } = setSchema.parse({ notes, cases: [{ ...one(1, 'q', []), oneOf: ['M1', 'M2'] }] });
     const score = (got: string[]) => scoreGot(cases, [got]);
     for (const got of [['M1'], ['M2'], ['M1', 'M2']]) {
@@ -67,7 +67,7 @@ const file = (name: string, content: string) => { writeFileSync(join(dir, name),
 
 describe('retrieval report', () => {
   const absent = join(dir, 'absent.json');
-  it('passes on a good made-up set and says skipped when the private file is absent', async () => {
+  it('passes on a good made-up set and says skipped when the private file is absent', { meta: { guards: ['R235.3'] } }, async () => {
     const report = await retrievalReport(file('good.json', JSON.stringify(good)), absent, null);
     expect(report.passed).toBe(true);
     expect(report.private).toBe('skipped');

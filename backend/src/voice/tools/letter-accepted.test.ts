@@ -47,15 +47,23 @@ const run = async ({ n, opener, reply, tool }: Case) => {
   return s.saved.slice(before).filter(([, right]) => !right).map(([answer]) => answer);
 };
 
-it('F03 accepted: hesitations, framing and tails around any accepted form never save a mistake', async () => {
+it('F03 accepted: hesitations, framing and tails around any accepted form never save a mistake', { meta: { guards: ['R233.81'] }, timeout: 30_000 }, async () => {
   const bad = await Promise.all(BLANKS.flatMap(casesOf).map(async (c) => ({ c, wrong: await run(c) })));
   expect(bad.filter(({ wrong }) => wrong.length).map(({ c, wrong }) =>
     `${c.n}|${c.opener}|${c.reply}|${c.tool ? 'tool' : 'spoken'} -> ${wrong.join()}`).slice(0, 20)).toEqual([]);
-}, 30_000); // seconds of work; it passed 5s under a loaded suite
+}); // seconds of work; it passed 5s under a loaded suite
 
 it.each([[1, 'um, u'], [4, 'um, a p p l e'], [4, 'a p p l e yes'], [4, 'um, the a p p l e'], [4, 'oh, a p p l e'], [1, 'um, soup'], [5, 'book yes'],
   [7, 'the right'], [7, 'the right 对'], [7, 'um, the right please']] as const)(
-  'F03 accepted: question %i, %s is right at once', (n, reply) => {
+  'F03 accepted: question %i, %s is right at once', { meta: { guards: ['R233.82'], cases: [
+    'F03 accepted: question 1, um, u is right at once', 'F03 accepted: question 4, um, a p p l e is right at once',
+    'F03 accepted: question 4, a p p l e yes is right at once',
+    'F03 accepted: question 4, um, the a p p l e is right at once',
+    'F03 accepted: question 4, oh, a p p l e is right at once', 'F03 accepted: question 1, um, soup is right at once',
+    'F03 accepted: question 5, book yes is right at once', 'F03 accepted: question 7, the right is right at once',
+    'F03 accepted: question 7, the right 对 is right at once',
+    'F03 accepted: question 7, um, the right please is right at once',
+  ] } }, (n, reply) => {
     for (const s of [session(n, ''), session(n, 'bee')]) {
       s.say(reply);
       expect(s.saved.map((row) => row[1])).toEqual([true]);
@@ -63,14 +71,18 @@ it.each([[1, 'um, u'], [4, 'um, a p p l e'], [4, 'a p p l e yes'], [4, 'um, the 
   });
 
 it.each(['p p l e s x', 'b c d e f g', 'um, bee bee pea pea tea tea'])(
-  'F03 accepted: %s is more letters than the blank has in any form, so it asks which letters', (reply) => {
+  'F03 accepted: %s is more letters than the blank has in any form, so it asks which letters', { meta: { guards: ['R233.83'], cases: [
+    'F03 accepted: p p l e s x is more letters than the blank has in any form, so it asks which letters',
+    'F03 accepted: b c d e f g is more letters than the blank has in any form, so it asks which letters',
+    'F03 accepted: um, bee bee pea pea tea tea is more letters than the blank has in any form, so it asks which letters',
+  ] } }, (reply) => {
     const s = session(4, '');
     expect(s.say(reply)).toBe('Which letters are missing? Just tell me the letters.');
     s.say('yes');
     expect(s.saved).toEqual([]);
   });
 
-it('F03 accepted: too many letters drop the pending ones and save nothing at once', () => {
+it('F03 accepted: too many letters drop the pending ones and save nothing at once', { meta: { guards: ['R233.84'] } }, () => {
   const s = session(4, 'bee bee');
   expect(s.say('p p l e p p')).toBe('Which letters are missing? Just tell me the letters.');
   expect(s.saved).toEqual([]);

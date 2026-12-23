@@ -26,7 +26,7 @@ const titles = (prompt: string) => {
   return items.map((item) => [item.i, (item.records ?? []).map((key) => notes[key][1])]);
 };
 
-it('a word problem sharing no words with its method note gets the note the model picked', async () => {
+it('a word problem sharing no words with its method note gets the note the model picked', { meta: { guards: ['R236.1', 'R238.1'] } }, async () => {
   const { db, provider, app, post } = await setup([picks([1]), picks([]), '{"items":[]}']);
   await post('/api/knowledge', long);
   await post('/api/knowledge', clock);
@@ -62,7 +62,7 @@ it('makes no pick call without notes or when every item is linked', async () => 
   await done(app, db);
 });
 
-it('picks once for voice homework explanations too', async () => {
+it('picks once for voice homework explanations too', { meta: { guards: ['R251.1'] } }, async () => {
   const db = openDb(':memory:');
   const provider = fakeProvider([picks([1]), '{"items":[]}']);
   saveKnowledge(db, { subject: 'math', topic: '凑十法', note: '先凑成十', state: 'learned' }, false, 1);

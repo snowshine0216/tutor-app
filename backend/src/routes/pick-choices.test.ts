@@ -16,7 +16,7 @@ const explain = (post: Awaited<ReturnType<typeof setup>>['post'], items: object[
   post('/api/explain', { subject: 'english', worksheetId: 'w', items });
 const asked = (prompt: string) => JSON.parse(prompt.match(/Question:\n(.*)\n/)![1])[0].question;
 
-it('shows the picker the printed choices of an a/an question', async () => {
+it('shows the picker the printed choices of an a/an question', { meta: { guards: ['R237.1'] } }, async () => {
   const { db, provider, app, post } = await setup([NONE, '{"items":[]}']);
   await post('/api/knowledge', note);
   expect((await explain(post, [chosen])).statusCode).toBe(200);

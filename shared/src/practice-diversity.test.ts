@@ -13,7 +13,7 @@ describe('worksheet variety', () => {
     const repeated = Array.from({ length: 6 }, (_, k) => ({ q_en: 'Which word means happy?', q_zh: `不同提示${k}` }));
     expect(practiceDiversity(repeated, '常用词 Sight words', 'english')).toContain('同一种题干最多出现 2 次');
   });
-  it('R94: catches repeated English missing-letter templates even when emojis and words differ', () => {
+  it('R94: catches repeated English missing-letter templates even when emojis and words differ', { meta: { guards: ['R94.1'] } }, () => {
     const repeated = [
       { q_en: 'Look at the picture 🥟. Choose the missing letter: d __ mplings', q_zh: '', choices: ['u', 'a', 'o'] },
       { q_en: 'Look at the picture 🚗. Choose the missing letter: c __ r', q_zh: '', choices: ['a', 'e', 'o'] },
@@ -32,7 +32,7 @@ describe('worksheet variety', () => {
     expect(englishTaskType({ q_en: 'Tom has a red car. He likes to play with his robot.\nWhat color is Tom\'s car?', q_zh: '' })).toBe('reading');
     expect(englishTaskType({ q_en: 'Write the missing letter: d __ mplings', q_zh: '' })).toBe('spelling');
   });
-  it('R94: flags Chinese characters on English worksheets and when requirements forbid Chinese', () => {
+  it('R94: flags Chinese characters on English worksheets and when requirements forbid Chinese', { meta: { guards: ['R94.2'] } }, () => {
     const withChinese = [
       { q_en: 'Look at the picture 🥟. Choose the missing letter: d __ mplings (饺子)', q_zh: '看图片选字母', choices: ['u', 'a', 'o'], answer: 'u', hint_en: '想想饺子怎么拼' },
     ];
@@ -40,7 +40,7 @@ describe('worksheet variety', () => {
     expect(chineseContentIssues([{ q_en: 'Write the missing letter: c _ r', q_zh: '', choices: [], answer: 'a', hint_en: 'Think of the vowel sound.' }], 'english')).toEqual([]);
     expect(chineseContentIssues([{ q_en: '', q_zh: '小猫有8条鱼，一共有几条？', choices: [], answer: '13' }], 'math', 'no more Chinese in the worksheet')).not.toEqual([]);
   });
-  it('R94: parses and enforces custom requirements for no-options and requested question types', () => {
+  it('R94: parses and enforces custom requirements for no-options and requested question types', { meta: { guards: ['R94.3'] } }, () => {
     const req = '1. no more Chinese in the worksheet 2. Diversify the questions, to include 1) filling blanks - with or without options provided 2) dialogue - without or without options provided 3) Reading 4) spelling';
     const spec = parseRequirementSpec(req);
     expect(spec.noChinese).toBe(true);
@@ -66,7 +66,7 @@ describe('worksheet variety', () => {
   it('allows practice with a result blank, a missing addend and a short story', () => {
     expect(practiceDiversity(questions(['8+2=?', '7+3=?', '8+□=12', '7+□=13', '小猫有8条鱼，又得到4条，一共有几条？', '小猫有9条鱼，又得到6条，一共有几条？']))).toEqual([]);
   });
-  it('requires different 移多补少 unknowns even if the stories use different words', () => {
+  it('requires different 移多补少 unknowns even if the stories use different words', { meta: { guards: ['R42.1'] } }, () => {
     const repeated = questions(['小明有10个，小红有4个，给几个两人一样多？', '小猫有12条鱼，小狗有6条鱼，拿几个后一样多？', '哥哥有14本，妹妹有8本，给几本两人同样多？', '苹果有8个，梨有4个，移几个后两边相等？', '左边有16个，右边有8个，给几个两边一样多？', '甲有18张，乙有10张，给几张两人一样多？']);
     expect(practiceDiversity(repeated, '移多补少')).toContain('移多补少至少练 3 种不同的已知条件或所求量');
   });

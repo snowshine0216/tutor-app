@@ -49,7 +49,7 @@ describe('worksheet eval checks (I3, T69)', () => {
     const adds = Array.from({ length: 6 }, (_, k) => q(k + 1, 7, 4 + k, 0, '+', k));
     expect(checkSheet(selection, { items: adds, intro: [] })).toEqual([{ check: 'mistake-focus', detail: 'no subtraction question for "15 - 9 ="' }]);
   });
-  it('R94: flags Chinese content, all-options-only sets, and missing requested types on English custom worksheets', () => {
+  it('R94: flags Chinese content, all-options-only sets, and missing requested types on English custom worksheets', { meta: { guards: ['R94.8'] } }, () => {
     const customEn = SHEET_CASES.find((c) => c.id === 'english-custom-diverse-8');
     expect(customEn).toBeDefined();
     const badItems: PracticeItem[] = Array.from({ length: 8 }, (_, k) => ({

@@ -6,7 +6,7 @@ describe('samePinyin (D31: how a child writes it vs the answer key)', () => {
     ['shù', 'shu4'], ['shù', ' shù '], ['lǜ', 'lv4'], ['lǜ', 'lü4'], ['lǜ', 'lu:4'], ['píng guǒ', 'píngguǒ'],
     ['píng guǒ', 'ping2 guo3'], ['Shù', 'shù'], ['mā ma', 'ma1 ma'], ['mā ma', 'ma1 ma5'],
     ['jú', 'jv2'], ['qù', 'qv4'], ['xué', 'xve2'], ['yú', 'yv2'], ['nǚ', 'nv3'],
-  ])('%s = %s', (a, b) => expect(samePinyin(a, b)).toBe(true));
+  ])('%s = %s', { meta: { guards: ['R14.1'], cases: ['samePinyin (D31: how a child writes it vs the answer key) shù = shu4', 'samePinyin (D31: how a child writes it vs the answer key) shù =  shù ', 'samePinyin (D31: how a child writes it vs the answer key) lǜ = lv4', 'samePinyin (D31: how a child writes it vs the answer key) lǜ = lü4', 'samePinyin (D31: how a child writes it vs the answer key) lǜ = lu:4', 'samePinyin (D31: how a child writes it vs the answer key) píng guǒ = píngguǒ', 'samePinyin (D31: how a child writes it vs the answer key) píng guǒ = ping2 guo3', 'samePinyin (D31: how a child writes it vs the answer key) Shù = shù', 'samePinyin (D31: how a child writes it vs the answer key) mā ma = ma1 ma', 'samePinyin (D31: how a child writes it vs the answer key) mā ma = ma1 ma5', 'samePinyin (D31: how a child writes it vs the answer key) jú = jv2', 'samePinyin (D31: how a child writes it vs the answer key) qù = qv4', 'samePinyin (D31: how a child writes it vs the answer key) xué = xve2', 'samePinyin (D31: how a child writes it vs the answer key) yú = yv2', 'samePinyin (D31: how a child writes it vs the answer key) nǚ = nv3'] } }, (a, b) => expect(samePinyin(a, b)).toBe(true));
   it.each([['shu', 'shù'], ['shú', 'shù'], ['lu4', 'lǜ'], ['zhi', 'zi']])('%s ≠ %s', (a, b) => expect(samePinyin(a, b)).toBe(false));
   it('normalises decomposed tone marks (NFD) too', () => expect(normPinyin('shù')).toBe('shù'));
 });
@@ -33,7 +33,7 @@ describe('splitPinyin (怎么拼: 声母 + 韵母 + 声调)', () => {
     expect(splitPinyin('yī')).toMatchObject({ whole: true, tone: 1 });
   });
   it('a syllable with no initial', () => expect(splitPinyin('ài')).toMatchObject({ initial: '', final: 'ai', tone: 4 }));
-  it('only real syllables: English words are not pinyin', () => {
+  it('only real syllables: English words are not pinyin', { meta: { guards: ['R9.1'] } }, () => {
     expect(splitPinyin('cat')).toBeNull();
     expect(splitPinyin('big')).toBeNull();
     expect(splitPinyin('xuéxiào')).toBeNull(); // two syllables: use syllablesOf first

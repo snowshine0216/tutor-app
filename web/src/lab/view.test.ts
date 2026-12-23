@@ -74,7 +74,7 @@ describe('ground truth editing', () => {
     expect(setAnswer(t, 1, '<')).toEqual([{ n: 1, answer: '12' }, { n: 2, answer: '<' }]);
     expect(t[1].answer).toBe('>');
   });
-  it('T51b: editing one step of a word problem leaves the other step alone', () => {
+  it('T51b: editing one step of a word problem leaves the other step alone', { meta: { guards: ['R29.2'] } }, () => {
     const t = [{ n: 1, part: '算式', answer: '15-6=9' }, { n: 1, part: '答', answer: '8' }];
     expect(setAnswer(t, 1, '9')).toEqual([{ n: 1, part: '算式', answer: '15-6=9' }, { n: 1, part: '答', answer: '9' }]);
   });

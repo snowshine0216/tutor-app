@@ -14,6 +14,7 @@ const runDir = (): string => {
   writeFileSync(join(dir, 'report.json'), '{}');
   writeFileSync(join(dir, 'tests.json'), '[]');
   writeFileSync(join(dir, 'corrections.json'), '{}');
+  writeFileSync(join(dir, 'checks.json'), '[]');
   return dir;
 };
 

@@ -8,16 +8,16 @@ const END = chunk('IEND', Buffer.alloc(0));
 const idat = (rows: Buffer) => chunk('IDAT', deflateSync(rows));
 
 describe('figure.attach: T107 review #9 media is proven decodable, not header-shaped', () => {
-  it('T107 review #9: a PNG with a signature, IHDR and IEND but no IDAT is corrupt', () => {
+  it('T107 review #9: a PNG with a signature, IHDR and IEND but no IDAT is corrupt', { meta: { guards: ['R197.1'] } }, () => {
     const probe = Buffer.concat([PNG_SIG, chunk('IHDR', ihdr(16, 16)), END]);
     expect([probe.length, code(probe)]).toEqual([45, 'figure_corrupt']);
   });
-  it('T107 review #9: a JPEG with 50,000 fill bytes is rejected by name and never overflows the stack', () => {
+  it('T107 review #9: a JPEG with 50,000 fill bytes is rejected by name and never overflows the stack', { meta: { guards: ['R197.2'] } }, () => {
     const probe = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(50000, 0xff), Buffer.from([0xd9])]);
     expect(code(probe)).toBe('figure_corrupt');
     expect(code(Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.alloc(50000, 0xff), Buffer.from([0xd9])]))).toBe('figure_corrupt');
   });
-  it('T107 review #9: a PNG whose IDAT stream is truncated, over-long, short or CRC-damaged is corrupt', () => {
+  it('T107 review #9: a PNG whose IDAT stream is truncated, over-long, short or CRC-damaged is corrupt', { meta: { guards: ['R197.3'] } }, () => {
     const whole = idat(rasterRows(1, 16, 16));
     const cut = Buffer.concat([whole.subarray(0, whole.length - 20), whole.subarray(whole.length - 4)]);
     const build = (data: Buffer) => Buffer.concat([PNG_SIG, chunk('IHDR', ihdr(16, 16)), data, END]);
@@ -36,7 +36,7 @@ describe('figure.attach: T107 review #9 media is proven decodable, not header-sh
     expect(code(make(ihdr(16, 16, 8, 0, 1), 286))).toBe('ok'); // the seven Adam7 passes of a 16x16 grey image
     expect(code(make(ihdr(16, 16, 8, 0, 1), 16 * 17))).toBe('figure_corrupt');
   });
-  it('T107 review #9: a JPEG missing its scan or EOI, or with a damaged segment, is corrupt and a complete one is accepted', () => {
+  it('T107 review #9: a JPEG missing its scan or EOI, or with a damaged segment, is corrupt and a complete one is accepted', { meta: { guards: ['R197.4'] } }, () => {
     const whole = jpeg(24, 16);
     const sos = whole.indexOf(Buffer.from([0xff, 0xda]));
     const sof = whole.indexOf(Buffer.from([0xff, 0xc0]));

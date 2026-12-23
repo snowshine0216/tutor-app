@@ -15,7 +15,7 @@ vi.mock('../api', () => ({ gradePhoto: async () => graded, stageFigure: async (b
 vi.mock('../photo', () => ({ shrinkPhoto: async () => ({ base64: 'AAAA', mime: 'image/jpeg' }), cropRegion: async () => ({ mime: 'image/png', base64: 'AAAA', dataUrl: '' }), wholePhotoCrop: async () => ({}) }));
 
 describe('T107 review #4: what the browser gives the voice tools', () => {
-  it('T107 review #4: the sheet keeps occurrence ids and no figure or visual marker; only the diagram is staged, the uncertain one never uploads', async () => {
+  it('T107 review #4: the sheet keeps occurrence ids and no figure or visual marker; only the diagram is staged, the uncertain one never uploads', { meta: { guards: ['R195.2'] } }, async () => {
     const { gradeForTool } = await import('./ToolPanels');
     const reply = await gradeForTool(new File([''], 'p.jpg'));
     expect(reply.ok).toBe(true);

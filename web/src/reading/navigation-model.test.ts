@@ -107,7 +107,7 @@ const simulate = (phase0: Phase, auto0: boolean, run: Event[]) => {
 
 const runsOf = (length: number): Event[][] => (length === 0 ? [[]] : events.flatMap(e => runsOf(length - 1).map(rest => [e, ...rest])));
 
-it('reading.next.listen: bounded navigation model keeps one owner and starts only the eligible current question', () => {
+it('reading.next.listen: bounded navigation model keeps one owner and starts only the eligible current question', { meta: { guards: ['R183.1', 'R201.3', 'R202.1'] } }, () => {
   let count = 0;
   const grid = runsOf(4);
   for (const phase of ['idle', 'connecting', 'live'] as const) for (const auto of [true, false]) {

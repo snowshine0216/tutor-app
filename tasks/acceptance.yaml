@@ -1,4 +1,6 @@
 # Required criterion IDs and evidence types, independent of submitted task evidence.
+# Order 1 of the guards plan. Proposed with docs/SPEC-code-guards.md; the parent accepts it by merging.
+T109: [EXTRACT:unit, BASE:unit, PARITY:unit, NOLEDGER:unit, PROOF:unit, MUTANT:unit, BASH:unit, H1:human]
 # T103 follows the seven Tutor requirements in docs/SPEC-agent-trust-loop.md plus owner review.
 T103: [T1:unit, T2:ui, T3:unit, T4:unit, T5:ui, T6:eval, T7:unit, H1:human]
 T107: [CTX1:unit, CTX2:unit, A1:ui, A2:unit, B1:ui, B2:unit, FLAG:unit, TOOLS:unit, REPLAY:eval, H1:human]

@@ -41,31 +41,42 @@ const rowsAfter = async (sentence: string, answer: string, turns: readonly strin
   return { rows, last: said.at(-1), said };
 };
 
-it.each([[['the next']], [['bee', 'the next']]])('F03 route: %j on the blank for "next" stores no mistake', async (turns) => {
+it.each([[['the next']], [['bee', 'the next']]])('F03 route: %j on the blank for "next" stores no mistake', { meta: { guards: ['R233.173'], cases: [
+  'F03 route: ["the next"] on the blank for "next" stores no mistake',
+  'F03 route: ["bee","the next"] on the blank for "next" stores no mistake',
+] } }, async (turns) => {
   const { rows, last } = await rowsAfter('Turn right at the n_xt street.', 'e', turns);
   expect(rows).toEqual([]);
   expect(last).toContain('Great job');
 });
 
-it.each([[['good-bye', 'yes']], [["it's good-bye"]]])('F03 route: %j stores no mistake', async (turns) => {
+it.each([[['good-bye', 'yes']], [["it's good-bye"]]])('F03 route: %j stores no mistake', { meta: { guards: ['R233.174'], cases: [
+  'F03 route: ["good-bye","yes"] stores no mistake', 'F03 route: ["it\'s good-bye"] stores no mistake',
+] } }, async (turns) => {
   const { rows, last } = await rowsAfter('g o o d b _ e', 'y', turns);
   expect(rows).toEqual([]);
   expect(last).toContain('Great job');
 });
 
-it('F03 route: "it\'s why" then yes on the blank for "happy" is praised and stores no mistake', async () => {
+it('F03 route: "it\'s why" then yes on the blank for "happy" is praised and stores no mistake', { meta: { guards: ['R233.175'] } }, async () => {
   const { rows, said } = await rowsAfter('h a p p _', 'y', ['it\'s why', 'yes']);
   expect(rows).toEqual([]);
   expect(said.join(' ')).toContain('Great job');
 });
 
-it.each(['Oh, yes!', 'oh yeah', 'oh right', 'oh，对', 'oh okay'])('F03 route: "%s" agrees to the letter U and stores no mistake', async (reply) => {
+it.each(['Oh, yes!', 'oh yeah', 'oh right', 'oh，对', 'oh okay'])('F03 route: "%s" agrees to the letter U and stores no mistake', { meta: { guards: ['R233.176'], cases: [
+  'F03 route: "Oh, yes!" agrees to the letter U and stores no mistake',
+  'F03 route: "oh yeah" agrees to the letter U and stores no mistake',
+  'F03 route: "oh right" agrees to the letter U and stores no mistake',
+  'F03 route: "oh，对" agrees to the letter U and stores no mistake',
+  'F03 route: "oh okay" agrees to the letter U and stores no mistake',
+] } }, async (reply) => {
   const { rows, said } = await rowsAfter('s o _ p', 'u', ['you', reply]);
   expect(rows).toEqual([]);
   expect(said.join(' ')).toContain('Great job');
 });
 
-it('F03 route: a first "oh yes" then yes stores no mistake', async () => {
+it('F03 route: a first "oh yes" then yes stores no mistake', { meta: { guards: ['R233.177'] } }, async () => {
   const { rows, said } = await rowsAfter('s o _ p', 'u', ['oh yes', 'yes'], ['oh yes']);
   expect(rows).toEqual([]);
   expect(said.join(' ')).not.toContain('Do you mean');

@@ -13,7 +13,7 @@ const make = { ...know, topic: '凑十法', note: '先凑成十' + '，再加剩
 const take = { ...know, topic: '破十法', note: '先用十减' };
 const data = (prompt: string) => JSON.parse(prompt.split('\n').at(-1)!);
 
-it('maps each note to its own item and sends the whole note, not the skill in the item list', async () => {
+it('maps each note to its own item and sends the whole note, not the skill in the item list', { meta: { guards: ['R235.1'] } }, async () => {
   const { db, provider, app, post } = await setup(['{"items":[]}']);
   const [first, id] = [(await post('/api/knowledge', make)).json().id, (await post('/api/knowledge', take)).json().id];
   await post('/api/explain', { subject: 'math', worksheetId: 'w', items: [
@@ -33,7 +33,7 @@ it('maps each note to its own item and sends the whole note, not the skill in th
   await done(app, db);
 });
 
-it('puts no notes in the prompt of an unrelated question', async () => {
+it('puts no notes in the prompt of an unrelated question', { meta: { guards: ['R235.2'] } }, async () => {
   const { db, provider, app, post } = await setup(['{"items":[]}']);
   await post('/api/knowledge', make);
   await post('/api/explain', { subject: 'math', worksheetId: 'w', items: [{ question: '图中有几个三角形？', student: '1', correct: '3', skill: '认识图形' }] });
@@ -50,7 +50,7 @@ const rowOf = ({ subject, topic, state, note, pitfalls }: Record<string, string>
 const am = { subject: 'english', topic: 'am, is, are', state: 'learned', note: 'I am. He is.', pitfalls: '' };
 
 // F08 changed explanations only: a photo question and a live page keep the notes they had at 7fec21d.
-it('a photo question and a live page session get the same notes as 7fec21d', async () => {
+it('a photo question and a live page session get the same notes as 7fec21d', { meta: { guards: ['R241.1'] } }, async () => {
   const { db, provider, app, post, voice } = await setup([JSON.stringify(page), '{"reply":"先想什么？"}']);
   for (const k of [make, { ...take, pitfalls: '' }, am]) await post('/api/knowledge', k);
   const [made, taken, english] = [rowOf(make), rowOf({ ...take, pitfalls: '' }), rowOf(am)];
@@ -70,7 +70,7 @@ it('a photo question and a live page session get the same notes as 7fec21d', asy
   } finally { socket.terminate(); await done(app, db); }
 });
 
-it('gives a photo reading and its live chat twenty notes of the subject, no fewer and no more', async () => {
+it('gives a photo reading and its live chat twenty notes of the subject, no fewer and no more', { meta: { guards: ['R251.2'] } }, async () => {
   const { provider, app, db, post, voice } = await setup([JSON.stringify(page)]);
   const numbered = Array.from({ length: 21 }, (_, n) => ({ ...make, topic: `方法${n}号` }));
   for (const k of numbered) await post('/api/knowledge', k);

@@ -119,12 +119,12 @@ describe('parseSelftestArgs', () => {
   it('refuses --only with no names', () => expect(() => parseSelftestArgs(['--only'])).toThrow(/--only needs/));
 });
 
-it('never counts a skipped step as a detected seeded defect, even when its output names the check', () => {
+it('never counts a skipped step as a detected seeded defect, even when its output names the check', { meta: { guards: ['R108.1'] } }, () => {
   const skipped = { ...step('checks', 'fail', SEED.expect[0]), status: 'skip' };
   expect(judgeSeed(SEED, run({ ok: false, steps: [skipped] })).caught).toBe(false);
 });
 
-it('recognizes an exact seed witness split by terminal color codes', () => {
+it('recognizes an exact seed witness split by terminal color codes', { meta: { guards: ['R112.1'] } }, () => {
   const output = 'C4 \u001b[2mweb/src/App.tsx\u001b[22m';
   expect(judgeSeed(SEED, run(report([step('checks', 'fail', output)]))).caught).toBe(true);
 });

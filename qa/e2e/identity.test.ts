@@ -10,7 +10,7 @@ describe('fakeInstanceProblem', () => {
 
   it('accepts the seeded fake instance', () => expect(fakeInstanceProblem(8788, seeded)).toBeNull());
 
-  it('refuses a server whose child is not the synthetic seed (her app)', () => {
+  it('refuses a server whose child is not the synthetic seed (her app)', { meta: { guards: ['R39.1'] } }, () => {
     expect(fakeInstanceProblem(9123, { settings: { childName: '小雪' } })).toMatch(/not the synthetic seed/);
   });
 

@@ -1,0 +1,134 @@
+{
+  "statement": {
+    "task": "T109",
+    "candidate": "d7d609fa6a07c5f50432c08264a5979a44b30e8d",
+    "builderId": "agent-builder",
+    "runId": "20261223-142317-d7d609f",
+    "policyDigest": "9794056b124ca2af27bfcfd6ebb5c0baa6a16a15594709ea75aec7de7b7842a5",
+    "criteria": [
+      "EXTRACT",
+      "BASE",
+      "PARITY",
+      "NOLEDGER",
+      "PROOF",
+      "MUTANT",
+      "BASH",
+      "H1"
+    ],
+    "evidenceDigest": "c15ad5b828568c0e8c605b797935853796c61b74433354cf24ddd345dd557606",
+    "runStartedAt": "2026-12-23T14:23:17.006Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "codex-gpt-6.3-astra-reviewer",
+      "sessionId": "T109-d7d609f-20261223-225141-independent",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-23T14:53:02.415Z",
+    "counterexample": "I created a separate repository in scratch with hooks disabled, no ledger files and the real R111.2 reducer test. The clean control exited 0. Removing the test and its guard together exited 1 with exactly one C5 finding naming R111.2 and backend/src/voice/relay-state.test.ts. Independently, disabling ancestor detection caused 44 of 83 ancestor tests to fail. Removing each R111 protection separately also failed its own guarded test.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "EXTRACT",
+        "status": "MET",
+        "evidence": [
+          "qa/src/guards/extract-problems.test.ts",
+          "qa/src/guards/extract.test.ts",
+          "qa/src/guards/counted.test.ts",
+          "qa/src/guards/scope.test.ts",
+          "qa/src/guards/stray.test.ts",
+          "qa/src/guards/suites.test.ts",
+          "qa/runs/20261223-142317-d7d609f/tests.json"
+        ],
+        "finding": "All 41 cited rows passed. The extractor tests exercise malformed declarations, missing callbacks and assertions, dynamic titles, duplicate keys and misplaced metadata with clean controls. My independent empty-callback probe reported its key and file. A valid callback and a comment-only declaration produced no findings."
+      },
+      {
+        "id": "BASE",
+        "status": "MET",
+        "evidence": [
+          "qa/src/guards/compare.test.ts",
+          "qa/src/guards/compare-body.test.ts",
+          "qa/src/guards/compare-spent.test.ts",
+          "qa/src/guards/noted.test.ts",
+          "qa/src/checks/guard-base.test.ts",
+          "qa/src/hooks/pre-commit-guards.test.ts"
+        ],
+        "finding": "All 31 cited rows passed. I independently removed R8.3, changed its title, dropped a case and replaced all assertions. Each comparison failed by key, while the unchanged control passed. The rerun also covered spent exceptions, retired keys, scoped helpers, missing bases and staged declaration changes."
+      },
+      {
+        "id": "PARITY",
+        "status": "MET",
+        "evidence": [
+          "qa/src/guards/parity.test.ts",
+          "qa/src/guards/legacy.ts",
+          "qa/correction-cases.json",
+          "docs/qa/corrections.md",
+          "qa/runs/20261223-142317-d7d609f/tests.json"
+        ],
+        "finding": "All 12 cited rows passed. I independently compared the Git base bindings with native guarded rows. All 1,647 distinct base test memberships were present, along with all six check citations. The 29 additional memberships on older corrections consist of 14 sibling R14 cases, 12 sibling R21 cases and three additional R111 layer tests. The actual base comparison returned no problems."
+      },
+      {
+        "id": "NOLEDGER",
+        "status": "MET",
+        "evidence": [
+          "qa/src/guards/no-ledger.test.ts",
+          "qa/src/checks/corrections.ts",
+          "scratch/work/isolated.py"
+        ],
+        "finding": "All four cited rows passed after the sandbox-only launcher adjustment. My separate disposable repository also passed untouched and failed with exactly one named R111.2 finding after deleting its test and declaration together. Neither ledger file was present and hooks were disabled."
+      },
+      {
+        "id": "PROOF",
+        "status": "MET",
+        "evidence": [
+          "qa/src/guards/prove.test.ts",
+          "qa/src/correction-proof.test.ts",
+          "qa/src/grade-context.test.ts",
+          "qa/src/check-executions.test.ts",
+          "qa/src/guards/grade-proof.ts",
+          "scratch/work/proof.mts"
+        ],
+        "finding": "All 30 cited rows passed. I recomputed proof from the actual Git trees and recorded native rows. The clean inventory passed. Missing, duplicated, skipped, renamed and wrong-file R111.2 rows each produced a keyed verification failure and rejection by grade preparation. Separate tests exercise absent, failed and duplicated check executions."
+      },
+      {
+        "id": "MUTANT",
+        "status": "MET",
+        "evidence": [
+          "qa/reading-mutants.mjs",
+          "qa/src/mutants/judge.test.ts",
+          "backend/src/voice/relay-state.test.ts",
+          "backend/src/voice/relay-lifecycle.test.ts",
+          "backend/src/voice/relay-model.test.ts",
+          "scratch/work/review.py"
+        ],
+        "finding": "All 12 cited rows passed. I independently replaced state.awaitingStart with false and observed R111.2 fail. Disabling the lifecycle awaitingStart branch failed R111.3 and R111.1. The corresponding clean suites passed, and all 18 relay tests passed after restoration. The mutation judge rejects unrelated failures and missing carriers."
+      },
+      {
+        "id": "BASH",
+        "status": "MET",
+        "evidence": [
+          "qa/src/commands.ts",
+          "qa/src/bash-vars.test.ts",
+          "qa/src/bash-ancestors.test.ts",
+          "qa/src/bash-chains.test.ts",
+          "qa/src/bash-wrapper-options.test.ts",
+          "qa/src/bash-budget.growth.test.ts",
+          "qa/src/bash-linear.growth.test.ts",
+          "qa/src/mutation-config.test.ts",
+          "scratch/work/check.mts",
+          "scratch/work/differential.mts"
+        ],
+        "finding": "All 144 cited rows and all 23 native rows carrying R263–R270 passed. I directly compared the two classifiers on every listed destructive gap and control, including the approved env allowance and its destructive counterpart. All required decisions matched. Differential checks over earlier test inputs and 7,200 generated command variants found no lost earlier denial. Removing ancestor detection caused 44 test failures. No destructive command was executed."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T109.yaml",
+          "docs/SPEC-code-guards.md"
+        ],
+        "finding": "The evidence records the parent's dated 2026-12-22 agreement covering D1–D8, the frozen ledger, the C3 exception for meta.cases and the CLAUDE.md update. This satisfies the requested documentary check."
+      }
+    ]
+  }
+}

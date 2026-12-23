@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { ReadingMistake } from '../api';
 import { confirmedReview, receiptLabel, rememberReceipt } from './receipts';
 
-it('G4 keeps a late help receipt from reopening a solved or manually reviewed question', () => {
+it('G4 keeps a late help receipt from reopening a solved or manually reviewed question', { meta: { guards: ['R150.4'] } }, () => {
   const help = { saved: true, status: 'help', n: 1, failCount: 1, updated: false, question: 'test' } as const;
   const resolved = { ...help, status: 'resolved' } as const;
   const review = { ...help, status: 'review' } as const;

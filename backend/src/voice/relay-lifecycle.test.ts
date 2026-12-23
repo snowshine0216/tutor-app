@@ -33,7 +33,7 @@ it('B16 cancellation and reconnect traces isolate callbacks but preserve late us
   expect(trace.slice(before)).toEqual([{ usage: 'fake-session' }]);
 });
 
-it('B16 newest photo wins when provider opens complete in reverse order', async () => {
+it('B16 newest photo wins when provider opens complete in reverse order', { meta: { guards: ['R103.1'] } }, async () => {
   vi.useFakeTimers();
   const f = fakeVoice({ silent: true });
   const finish: Array<() => void> = [];
@@ -53,7 +53,7 @@ it('B16 newest photo wins when provider opens complete in reverse order', async 
   await r.onClose();
 });
 
-it('B16 close control settles photo work and ignores later browser input', async () => {
+it('B16 close control settles photo work and ignores later browser input', { meta: { guards: ['R100.1'] } }, async () => {
   vi.useFakeTimers();
   const f = fakeVoice({ silent: true }); const { r, trace } = await setup(f.provider);
   f.emit().toolCalls?.([{ callId: 'photo', name: 'check_homework', args: {} }]);
@@ -66,7 +66,7 @@ it('B16 close control settles photo work and ignores later browser input', async
   expect(trace).toHaveLength(before);
 });
 
-it('B16 a completed silent turn gets visible recovery within eight virtual seconds', async () => {
+it('B16 a completed silent turn gets visible recovery within eight virtual seconds', { meta: { guards: ['R101.1'] } }, async () => {
   vi.useFakeTimers();
   const f = fakeVoice({ silent: true }); const { r, trace } = await setup(f.provider);
   f.emit().userText?.('synthetic answer', true);
@@ -75,7 +75,7 @@ it('B16 a completed silent turn gets visible recovery within eight virtual secon
   await r.onClose(); expect(vi.getTimerCount()).toBe(0);
 });
 
-it('B17 a retired practice completion cannot publish a panel after a new photo', async () => {
+it('B17 a retired practice completion cannot publish a panel after a new photo', { meta: { guards: ['R102.1'] } }, async () => {
   vi.useFakeTimers();
   const f = fakeVoice({ silent: true }); const trace: object[] = [];
   let complete!: (v: never) => void;
@@ -93,7 +93,7 @@ it('B17 a retired practice completion cannot publish a panel after a new photo',
   await r.onClose();
 });
 
-it('B18 retired captions cannot cancel the current generation response deadline', async () => {
+it('B18 retired captions cannot cancel the current generation response deadline', { meta: { guards: ['R104.1'] } }, async () => {
   vi.useFakeTimers(); const f = fakeVoice({ silent: true }); const { r, trace } = await setup(f.provider);
   const old = f.emit(); r.onText(sheet('current')); await vi.advanceTimersByTimeAsync(0);
   f.emit().userText?.('synthetic', true);
@@ -121,7 +121,7 @@ it('B18 audio settles a turn while interruption and provider close release pendi
   await r.onClose(); expect(f.closed()).toBe(1);
 });
 
-it('keeps the new turn deadline when a cancelled reply leaks another audio frame', async () => {
+it('keeps the new turn deadline when a cancelled reply leaks another audio frame', { meta: { guards: ['R111.1'] } }, async () => {
   vi.useFakeTimers();
   const f = fakeVoice({ silent: true });
   const { r, trace } = await setup(f.provider);
@@ -146,5 +146,21 @@ it('lets fresh audio settle a turn after cancellation only after its start marke
   await vi.advanceTimersByTimeAsync(8000);
   expect(trace).toContainEqual({ audio: true });
   expect(trace).not.toContainEqual(expect.objectContaining({ code: 'response_timeout' }));
+  await r.onClose();
+});
+
+// The adapter's own protection, apart from the deadline the reducer keeps (relay-state.test.ts).
+it('never forwards a cancelled reply audio frame to the browser before the start marker', { meta: { guards: ['R111.3'] } }, async () => {
+  vi.useFakeTimers();
+  const f = fakeVoice({ silent: true });
+  const { r, trace } = await setup(f.provider);
+  f.emit().userText?.('first', true);
+  r.onText('{"type":"interrupt"}');
+  f.emit().userText?.('second', true);
+  f.emit().audio?.(Buffer.alloc(2));
+  expect(trace).not.toContainEqual({ audio: true });
+  f.emit().audioStarted?.();
+  f.emit().audio?.(Buffer.alloc(2));
+  expect(trace).toContainEqual({ audio: true });
   await r.onClose();
 });

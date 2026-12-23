@@ -20,6 +20,8 @@ export type TutorRunInput = {
   report: { sha: string; dirty: boolean; ok: boolean; startedAt?: string; steps: readonly TutorStepRow[]; journeys?: readonly TutorJourneyRow[] };
   tests: readonly TutorTestRow[];
   corrections?: { rows: number; problems: readonly string[] };
+  /** Each static check's own recorded run (checks.json). */
+  checks?: readonly { id: string; status: string }[];
 };
 
 const toAssertion = (row: TutorTestRow): CheckAssertion => ({

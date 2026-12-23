@@ -17,7 +17,7 @@ const fixture = () => ({ suites: [{ specs: recipes[0].cases.map((title: string, 
   return { title, file: 'j1-check.spec.ts', tests: [{ results: [{ attachments }] }] };
 }) }] });
 
-it('rejects a moved J1 screenshot', () => {
+it('rejects a moved J1 screenshot', { meta: { guards: ['R227.1'] } }, () => {
   const json = file ? JSON.parse(readFileSync(file, 'utf8')) : fixture();
   const map = file ? recipes : recipes.slice(0, 1);
   const check = () => [

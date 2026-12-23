@@ -50,17 +50,17 @@ const run = async (t: Talk) => {
 
 const show = (t: Talk) => `${t.blank + 1}|${t.opener.map((x) => x.text).join(' ')}|${t.text}|${t.tool ? 'tool' : 'spoken'}`;
 
-it('F03 invariants: a letter mistake is saved only for letters she named or agreed to', async () => {
+it('F03 invariants: a letter mistake is saved only for letters she named or agreed to', { meta: { guards: ['R233.52'] }, timeout: 60_000 }, async () => {
   const r = random(20261222);
   const talks = Array.from({ length: 20000 }, () => talk(r));
   const results = await Promise.all(talks.map(async (t) => ({ t, found: await run(t) })));
   expect(results.filter(({ found }) => found.mistakes.length).map(({ t, found }) => `${show(t)} -> ${found.mistakes.join()}`).slice(0, 20)).toEqual([]);
   expect(results.filter(({ found }) => found.lost).map(({ t }) => show(t)).slice(0, 20)).toEqual([]);
-}, 60_000);
+});
 
 const HESITATIONS = ['', 'um', 'uh', 'hmm', 'er', 'ah'];
 
-it('F03 invariants: a right form among hesitations is graded right', () => {
+it('F03 invariants: a right form among hesitations is graded right', { meta: { guards: ['R233.53'] } }, () => {
   const r = random(7);
   const cases = Array.from({ length: 2000 }, () => {
     const blank = Math.floor(r.next() * BLANKS.length);
@@ -75,7 +75,7 @@ it('F03 invariants: a right form among hesitations is graded right', () => {
 const sentences = parseLesson(JSON.stringify({ subject: 'english', questions: SENTENCES.map(([sentence, answer]) =>
   ({ kind: 'fill', sentence, answer, options: [], meaning: '补全单词', prompt: '缺哪个字母？' })) })).questions;
 
-it('F03 invariants: a sentence with I and a around its blank is read as main reads it', () => {
+it('F03 invariants: a sentence with I and a around its blank is read as main reads it', { meta: { guards: ['R233.147'] } }, () => {
   const r = random(11);
   const talks = Array.from({ length: 3000 }, () => sentenceTalk(r));
   const differ = talks.filter(({ sentence, text }) => JSON.stringify(assessReadingAnswer(sentences[sentence]!, text))

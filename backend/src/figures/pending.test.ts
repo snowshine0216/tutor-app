@@ -29,7 +29,7 @@ const world = () => {
 };
 
 describe('T107 review #7: a save that races the crop upload', () => {
-  it('T107 review #7: a save while the upload is pending is missing, and the completed upload links that attempt exactly once', () => {
+  it('T107 review #7: a save while the upload is pending is missing, and the completed upload links that attempt exactly once', { meta: { guards: ['R196.1'] } }, () => {
     const w = world();
     w.save(at(1));
     expect(w.figure()).toMatchObject({ available: false, missing: true });
@@ -49,7 +49,7 @@ describe('T107 review #7: a save that races the crop upload', () => {
     const retry = w.stage(9, at(3));
     expect(w.figure()).toMatchObject({ key: `w1|1||${retry.hash}`, available: true });
   });
-  it('T107 review #7: a crop staged before the occurrence was recorded again is never chosen', () => {
+  it('T107 review #7: a crop staged before the occurrence was recorded again is never chosen', { meta: { guards: ['R196.2'] } }, () => {
     const w = world();
     w.stage(5, at(-30)); // an earlier generation of this worksheet
     recordOccurrences(w.db, 'w1', [{ occ: 1, n: 1, part: '', question: 'q1', visual: true }], at(0));

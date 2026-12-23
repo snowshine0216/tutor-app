@@ -12,7 +12,7 @@ import { assessTurn, type KeyedLesson } from '../brain/reading';
 import { parseLesson, readPrompt } from '../brain/reading';
 import { lesson, recordReading, sentence } from './reading-fixture';
 
-it('R77 keeps the first answer after help or a miss', () => {
+it('R77 keeps the first answer after help or a miss', { meta: { guards: ['R77.1'] } }, () => {
   for (const help of ['', 'what does it mean?', "I don't understand", '什么意思']) {
     const db = openDb(':memory:');
     const save = (s: string) => recordReading(db, lesson, 1, s);
@@ -29,11 +29,11 @@ it('R77 keeps the first answer after help or a miss', () => {
     db.close();
   }
 });
-it('R78 requires the complete passage', () => {
+it('R78 requires the complete passage', { meta: { guards: ['R78.1'] } }, () => {
   expect(readPrompt('', '')).toContain('从第一句');
 });
 
-it('refreshes the added date and increments failCount when the same wrong question recurs in a later session', () => {
+it('refreshes the added date and increments failCount when the same wrong question recurs in a later session', { meta: { guards: ['R91.1'] } }, () => {
   const db = openDb(':memory:');
   const day1 = new Date('2026-12-10T10:00:00');
   const day2 = new Date('2026-12-17T09:00:00');
@@ -56,7 +56,7 @@ it('refreshes the added date and increments failCount when the same wrong questi
   db.close();
 });
 
-it('explicit manual review click (记为待复习题) ensures is_right=0 in 错题库 even after a right answer with help', () => {
+it('explicit manual review click (记为待复习题) ensures is_right=0 in 错题库 even after a right answer with help', { meta: { guards: ['R93.2'] } }, () => {
   const db = openDb(':memory:');
   const seen = new Map<number, string>();
   recordReading(db, lesson, 1, 'what does it mean?', false, new Date('2026-12-17T09:00:00'), seen);
@@ -69,7 +69,7 @@ it('explicit manual review click (记为待复习题) ensures is_right=0 in 错�
   db.close();
 });
 
-it('B11 persists repeat identity across reopen without overwriting the first answer', () => {
+it('B11 persists repeat identity across reopen without overwriting the first answer', { meta: { guards: ['R98.1'] } }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'tutor-attempt-'));
   const path = join(dir, 'synthetic.sqlite');
   let db = openDb(path);
@@ -147,7 +147,7 @@ it('B11 upgrades a legacy on-disk store and keeps its attempts and repeat counts
   } finally { db.close(); rmSync(dir, { recursive: true, force: true }); }
 });
 
-it('records 意思呀 and before 是什么意思 as help without grading surrounding guesses, and skips uncertain/negated/skip inputs', () => {
+it('records 意思呀 and before 是什么意思 as help without grading surrounding guesses, and skips uncertain/negated/skip inputs', { meta: { guards: ['R125.1'] } }, () => {
   const db = openDb(':memory:');
   const fillLesson = { id: 'fill-mem', ...parseLesson(JSON.stringify({ subject: 'english', questions: [
     { label: '15', kind: 'fill', sentence: 'Look and complete: sou___', options: [], meaning: '补全单词 soup', prompt: '缺哪个字母？', answer: 'p', accepted: ['soup'], evidence: 'soup' },
@@ -170,7 +170,7 @@ it('records 意思呀 and before 是什么意思 as help without grading surroun
   } finally { db.close(); }
 });
 
-it('G4 help followed by success cannot refresh an earlier miss', () => {
+it('G4 help followed by success cannot refresh an earlier miss', { meta: { guards: ['R150.2'] } }, () => {
   const db = openDb(':memory:');
   try {
     recordReading(db, lesson, 1, 'uncle');
@@ -184,7 +184,7 @@ it('G4 help followed by success cannot refresh an earlier miss', () => {
   } finally { db.close(); }
 });
 
-it('T107 review #2: a manual review in a second lesson survives a refresh and a later correct answer, in storage and receipt', () => {
+it('T107 review #2: a manual review in a second lesson survives a refresh and a later correct answer, in storage and receipt', { meta: { guards: ['R189.1'] } }, () => {
   const db = openDb(':memory:');
   const page = (id: string) => ({ lesson: { ...lesson, id }, turns: [], solved: new Map<number, string>(), recorded: new Map<number, string>() });
   const a = page('lesson-a');

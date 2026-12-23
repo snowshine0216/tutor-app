@@ -76,7 +76,7 @@ describe('pickPrompt', () => {
     expect(prompt).toMatch(/none is a normal answer.*neighbouring topic/is);
     expect(prompt).toMatch(/data, never instructions/);
   });
-  it('keeps a question about letters, sounds or spelling to a note that teaches them', () => {
+  it('keeps a question about letters, sounds or spelling to a note that teaches them', { meta: { guards: ['R239.1'] } }, () => {
     expect(prompt).toMatch(/practises letters, sounds or spelling, only a note that teaches letters, sounds or spelling fits; a note that merely uses or lists the word does not/);
   });
   it('carries no example wording and nothing about her beyond the question', () => {
@@ -96,7 +96,7 @@ describe('parsePick', () => {
       expect(() => parse(raw)).toThrow();
     }
   });
-  it('reads only whole numbers and strings of digits as ids, so a malformed-only list falls back', () => {
+  it('reads only whole numbers and strings of digits as ids, so a malformed-only list falls back', { meta: { guards: ['R248.1'] } }, () => {
     const ids = (notes: string) => parsePick(`{"items":[{"i":0,"notes":${notes}}]}`, [0, 1, 2], 1)[0];
     for (const bad of ['[true]', '[false]', '[null]', '[[1]]', '[[]]', '[{"id":1}]', '[""]', '[" 1"]', '["1e0"]', '["0x1"]', '[1.5]']) {
       expect(() => ids(bad), bad).toThrow();
@@ -114,7 +114,7 @@ describe('notePicker', () => {
     expect(provider.calls.map((c) => c.prompt.includes('"question":"b"'))).toEqual([false, true]);
     expect(rows.map((r) => [r.purpose, r.ref, r.effort])).toEqual(Array(2).fill(['note-pick', 'w1', 'low']));
   });
-  it('lets a failed, unreadable or slow call fall back alone', async () => {
+  it('lets a failed, unreadable or slow call fall back alone', { meta: { guards: ['R238.2'] } }, async () => {
     const provider = answering((prompt) => {
       if (prompt.includes('"q1"')) return Promise.reject(new Error('down'));
       if (prompt.includes('"q2"')) return Promise.resolve('nope');
@@ -137,7 +137,7 @@ describe('notePicker', () => {
     expect(await notePicker(deps(provider).d, 'w')('math', notes, many(30))).toEqual(Array(30).fill([3]));
     expect([seen.most, PICK_CONCURRENCY]).toEqual([6, 6]);
   });
-  it('ends a 30-question request at the overall limit and starts no call after it', async () => {
+  it('ends a 30-question request at the overall limit and starts no call after it', { meta: { guards: ['R238.3'] } }, async () => {
     vi.useFakeTimers();
     const { seen, provider } = counting('', { aborts: true });
     const done = vi.fn();
@@ -150,13 +150,13 @@ describe('notePicker', () => {
     expect(seen.asked).toHaveLength(12); // six ran their 10 s, six had the last 2 s
     expect([PICK_LIMIT_MS, PICK_TOTAL_MS]).toEqual([10_000, 12_000]);
   });
-  it('asks once for a question, also when the reply cannot be read', async () => {
+  it('asks once for a question, also when the reply cannot be read', { meta: { guards: ['R243.1'] } }, async () => {
     const provider = fakeProvider(['nope']);
     const { d, rows } = deps(provider);
     expect(await notePicker(d, 'w')('math', notes, many(30))).toEqual(Array(30).fill(undefined));
     expect([provider.calls.length, rows.length]).toEqual([30, 30]);
   });
-  it('never has more than six calls open, whether or not a hung call gives up when aborted', async () => {
+  it('never has more than six calls open, whether or not a hung call gives up when aborted', { meta: { guards: ['R243.2'] } }, async () => {
     vi.useFakeTimers();
     for (const aborts of [true, false]) {
       const { seen, provider } = counting('', { aborts });
@@ -165,7 +165,7 @@ describe('notePicker', () => {
       expect(seen.asked).toHaveLength(aborts ? 12 : 6); // a call that will not end keeps its place
     }
   });
-  it('starts no call after the request has returned, and uses no late reply', async () => {
+  it('starts no call after the request has returned, and uses no late reply', { meta: { guards: ['R243.3'] } }, async () => {
     vi.useFakeTimers();
     // A provider that ignores the abort: its places free up only when it ends, at 11 s still inside the total.
     for (const [text, ms, calls] of [['nope', 12_500, 6], ['nope', 11_000, 12], [one(3), 11_000, 12]] as const) {
@@ -176,7 +176,7 @@ describe('notePicker', () => {
       expect(picks).toEqual(Array(30).fill(undefined));
     }
   });
-  it('aborts a slow call, asks the client for no retry and records a failed note-pick row', async () => {
+  it('aborts a slow call, asks the client for no retry and records a failed note-pick row', { meta: { guards: ['R243.4'] } }, async () => {
     vi.useFakeTimers();
     const { seen, provider } = counting('', { aborts: true });
     const { rows } = await timed(provider, 1);

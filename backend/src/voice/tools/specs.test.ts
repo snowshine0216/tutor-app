@@ -14,7 +14,7 @@ describe('voice tool declarations (session.tools)', () => {
     expect(rec?.parameters.required).toEqual(['source', 'id', 'answer']);
     expect(rec?.description).toMatch(/怎么写[^。]*不要调用/);
   });
-  it('B2 (R53): make_video is declared only when 视频小演示 is on', () => {
+  it('B2 (R53): make_video is declared only when 视频小演示 is on', { meta: { guards: ['R53.4'] } }, () => {
     expect(toolSpecsFor({ video: false })).toEqual(TOOL_SPECS);
     const on = toolSpecsFor({ video: true });
     expect(on.map((t) => t.name)).toContain('make_video');
@@ -25,7 +25,7 @@ describe('voice tool declarations (session.tools)', () => {
   });
 });
 
-it('F7 (R58): check_homework is not called when her words are an option of the open question', () => {
+it('F7 (R58): check_homework is not called when her words are an option of the open question', { meta: { guards: ['R58.6'] } }, () => {
   const d = TOOL_SPECS.find((t) => t.name === 'check_homework')?.description ?? '';
   expect(d).toMatch(/选项[^。]*不要调用[^。]*record_attempt/);
 });

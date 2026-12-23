@@ -46,7 +46,7 @@ describe('explainItems', () => {
     const r = await explainItems(d, { subject: 'math', worksheetId: 'w', items: [wrong, wrong] });
     expect(r.map((x) => x.explain_zh)).toEqual(['一', '二']);
   });
-  it('a reply numbered from 1 instead of 0 still lands on the right items (review)', () => {
+  it('a reply numbered from 1 instead of 0 still lands on the right items (review)', { meta: { guards: ['R10.1'] } }, () => {
     expect(alignExplanations([{ i: 1, explain_zh: '一' }, { i: 2, explain_zh: '二' }], 2).map((x) => x.explain_zh)).toEqual(['一', '二']);
     expect(alignExplanations([{ i: 0, explain_zh: '一' }, { i: 1, explain_zh: '二' }], 2).map((x) => x.explain_zh)).toEqual(['一', '二']);
   });

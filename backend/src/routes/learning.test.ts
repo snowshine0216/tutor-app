@@ -37,7 +37,7 @@ it('reads once, keeps printed choices and prior turns, and saves a help request 
   await done(app, db);
 });
 
-it('reading.receipt.source: a review that records nothing is an explicit retryable failure, never saved: true', async () => {
+it('reading.receipt.source: a review that records nothing is an explicit retryable failure, never saved: true', { meta: { guards: ['R184.1'] } }, async () => {
   const { post, db, app } = await setup([JSON.stringify(lesson)]);
   const { id } = (await post('/api/read', { image: 'photo' })).json();
   const first = await post('/api/read/review', { id, n: 1 });
@@ -75,14 +75,14 @@ it('limits a word-meaning question to its source line so other answers cannot le
   await done(app, db);
 });
 
-it('retries an unfinished answer instead of displaying a fragment', async () => {
+it('retries an unfinished answer instead of displaying a fragment', { meta: { guards: ['R43.2'] } }, async () => {
   const { post, db, app } = await setup([JSON.stringify(lesson), '{"reply":"build 就是"}', '{"reply":"build 是搭建。你能搭一座桥吗？"}']);
   const { id } = (await post('/api/read', { image: 'photo' })).json();
   expect((await post('/api/read/ask', { id, question: 'build 是什么意思？' })).json().reply).toContain('搭建');
   await app.close(); db.close();
 });
 
-it('starts a voice follow-up with the same choices, prior text question and saved methods; its only tool is check_answer (D69)', async () => {
+it('starts a voice follow-up with the same choices, prior text question and saved methods; its only tool is check_answer (D69)', { meta: { guards: ['R73.4'] } }, async () => {
   const { app, post, db, voice } = await setup([JSON.stringify(lesson), '{"reply":"试试画一条线好吗？"}']);
   await post('/api/knowledge', { subject: 'english', topic: 'Match', note: '用卡片配对', state: 'learned' });
   const { id } = (await post('/api/read', { image: 'photo' })).json();
@@ -109,7 +109,7 @@ it('D69: the text follow-up checks her answer for the question she is on', async
   await app.close(); db.close();
 });
 
-it('F4 (R61): the knowledge boxes on the page come back as points, are asked for in the prompt, and are optional', async () => {
+it('F4 (R61): the knowledge boxes on the page come back as points, are asked for in the prompt, and are optional', { meta: { guards: ['R61.1'] } }, async () => {
   const points = [{ text: '知识点总结 Where are you from? → I am from + 国家', explain: '别人问你从哪里来，就用 I am from 加国家来回答。' }];
   const { post, provider, app, db } = await setup([JSON.stringify({ ...lesson, points }), JSON.stringify(lesson)]);
   const read = await post('/api/read', { image: 'photo', focus: '' });
@@ -119,7 +119,7 @@ it('F4 (R61): the knowledge boxes on the page come back as points, are asked for
   await done(app, db);
 });
 
-it('R77 voice help follows the active question and a correction preserves the first try', async () => {
+it('R77 voice help follows the active question and a correction preserves the first try', { meta: { guards: ['R77.2'] } }, async () => {
   const second = { ...lesson, sentence: 'Jack is my ___.', options: ['uncle', 'cousin'], kind: 'choose', answer: 'cousin' };
   const { app, db, post, voice } = await setup([JSON.stringify({subject:'english', questions:[lesson,second]})]);
   const { id } = (await post('/api/read', { image: 'photo' })).json();
@@ -138,7 +138,7 @@ it('R77 voice help follows the active question and a correction preserves the fi
   } finally { socket.terminate(); await app.close(); db.close(); }
 });
 
-it('auto-adds wrong answers with mistake metadata on /api/read/ask and emits mistakeSaved + auto/video tools on /ws/voice', async () => {
+it('auto-adds wrong answers with mistake metadata on /api/read/ask and emits mistakeSaved + auto/video tools on /ws/voice', { meta: { guards: ['R91.2'] } }, async () => {
   const two = { subject: 'english', points: [], questions: [
     { n: 1, sentence: 'Mum: Is Grandpa in the garden? Ben: ___', options: ["No, he isn't.", 'Yes, I am.'], meaning: '爷爷在花园里吗？', prompt: '选哪个？', answer: "No, he isn't.", kind: 'choose' },
     { n: 2, sentence: 'Tom: Do you have a sister? Amy: ___', options: ['Yes, I do.', 'Yes, I am.'], meaning: '你有姐妹吗？', prompt: '选哪个？', answer: 'Yes, I do.', kind: 'choose' },
@@ -157,7 +157,7 @@ it('auto-adds wrong answers with mistake metadata on /api/read/ask and emits mis
   } finally { socket.terminate(); await app.close(); db.close(); }
 });
 
-it('saves a direct spoken wrong answer in 拍照读题 voice to 错题库 (attempts) even without check_answer tool call and never to 知识库', async () => {
+it('saves a direct spoken wrong answer in 拍照读题 voice to 错题库 (attempts) even without check_answer tool call and never to 知识库', { meta: { guards: ['R93.1'] } }, async () => {
   const one = { subject: 'english', points: [], questions: [
     { n: 1, sentence: 'Mum: Is Grandpa in the garden? Ben: ___', options: ["No, he isn't.", 'Yes, I am.'], meaning: '爷爷在花园里吗？', prompt: '选哪个？', answer: "No, he isn't.", kind: 'choose' },
   ] };
@@ -178,7 +178,7 @@ it('saves a direct spoken wrong answer in 拍照读题 voice to 错题库 (attem
   } finally { socket.terminate(); await app.close(); db.close(); }
 });
 
-it('F3/F4: real /ws/voice resolves navigation, decline, retry, confirmation, focus invalidation and stale tools before writing attempts', async () => {
+it('F3/F4: real /ws/voice resolves navigation, decline, retry, confirmation, focus invalidation and stale tools before writing attempts', { meta: { guards: ['R130.1'] } }, async () => {
   const sheet = { subject: 'english', points: [], questions: [
     { label: '1', kind: 'fill', sentence: 'Mia likes oranges. What fruit does Mia like? ____', options: [], meaning: '米娅喜欢什么水果？', prompt: '填什么？', answer: 'orange', evidence: 'Mia likes oranges' },
     { label: '2', kind: 'choose', sentence: 'Is Grandpa in the garden?', options: ['Yes', 'No'], meaning: '爷爷在花园里吗？', prompt: '选哪个？', answer: 'Yes' },
@@ -251,7 +251,7 @@ it('F3/F4: real /ws/voice resolves navigation, decline, retry, confirmation, foc
   } finally { socket.terminate(); await app.close(); db.close(); }
 });
 
-it('F4: accepting a math retry prompt ("好") stays on the same question with zero misses', async () => {
+it('F4: accepting a math retry prompt ("好") stays on the same question with zero misses', { meta: { guards: ['R130.2'] } }, async () => {
   const mathSheet = { subject: 'math', points: [], questions: [
     { label: '1', kind: 'fill', sentence: '8 + 5 = ___', options: [], meaning: '八加五等于几？', prompt: '等于几？', answer: '13', check: { kind: 'arith', expr: '8+5' } },
     { label: '2', kind: 'fill', sentence: '9 + 2 = ___', options: [], meaning: '九加二等于几？', prompt: '等于几？', answer: '11', check: { kind: 'arith', expr: '9+2' } },
@@ -270,7 +270,7 @@ it('F4: accepting a math retry prompt ("好") stays on the same question with ze
   } finally { socket.terminate(); await app.close(); db.close(); }
 });
 
-it('Cycle 2 F3/Gap3: duplicate final Yes suppresses provider botText/toolCalls on Yes/No Q2, missing final does nothing, and reconnect starts clean at Q2', async () => {
+it('Cycle 2 F3/Gap3: duplicate final Yes suppresses provider botText/toolCalls on Yes/No Q2, missing final does nothing, and reconnect starts clean at Q2', { meta: { guards: ['R135.3'] } }, async () => {
   const sheet = { subject: 'english', points: [], questions: [
     { label: '1', kind: 'fill', sentence: 'Mia likes oranges. What fruit does Mia like? ____', options: [], meaning: '米娅喜欢什么水果？', prompt: '填什么？', answer: 'orange', evidence: 'Mia likes oranges' },
     { label: '2', kind: 'choose', sentence: 'Is Grandpa in the garden?', options: ['A. Yes', 'B. No'], meaning: '爷爷在花园里吗？', prompt: '选哪个？', answer: 'B. No' },
@@ -313,7 +313,7 @@ it('Cycle 2 F3/Gap3: duplicate final Yes suppresses provider botText/toolCalls o
   } finally { s2.terminate(); await app.close(); db.close(); }
 });
 
-it('figure.attach: review and ask accept an explicit missing marker and record the known visual question as missing', async () => {
+it('figure.attach: review and ask accept an explicit missing marker and record the known visual question as missing', { meta: { guards: ['R186.5'] } }, async () => {
   const { post, db, app } = await setup([JSON.stringify(lesson), JSON.stringify(lesson), '{"reply":"我们一起看？"}'], { FIGURES_ENABLED: '1' });
   const a = (await post('/api/read', { image: 'photo' })).json().id as string;
   expect((await post('/api/read/review', { id: a, n: 1, figure: { missing: true } })).statusCode).toBe(200);
@@ -325,7 +325,7 @@ it('figure.attach: review and ask accept an explicit missing marker and record t
   await done(app, db);
 });
 
-it('T107 review #5: each recognition has its own lesson id, but the same photo bytes give the same source identity and another photo another', async () => {
+it('T107 review #5: each recognition has its own lesson id, but the same photo bytes give the same source identity and another photo another', { meta: { guards: ['R190.3'] } }, async () => {
   const { a, b, c, page } = await recognitions();
   expect(page.features).toEqual({ figures: true });
   expect(page).not.toHaveProperty('source');

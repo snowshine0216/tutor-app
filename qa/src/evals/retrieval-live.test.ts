@@ -73,7 +73,7 @@ describe('live note-pick eval', () => {
     expect(again.unrecorded).toEqual([2]);
     expect(again.gaps.join()).toMatch(/not recorded/);
   });
-  it('fails a committed recording with a reply the app cannot use, though the keyword search alone meets the bar', async () => {
+  it('fails a committed recording with a reply the app cannot use, though the keyword search alone meets the bar', { meta: { guards: ['R242.1'] } }, async () => {
     const sums = setSchema.parse({ notes, cases: [one(1, '8 + 5 =', ['M1'])] });
     const { records } = await runLive([{ name: 'made-up', set: sums }], args(), edges(fakeProvider([reply([1])])).edges);
     const broken = records.map((r) => ({ ...r, calls: [{ text: 'nope', latencyMs: 1, usage: { inputTokens: 1, cachedInputTokens: 0, outputTokens: 1 } }] }));
@@ -86,12 +86,12 @@ describe('live note-pick eval', () => {
       expect(report.lines.join('\n')).toContain('FAIL made-up: a recorded pick was not used');
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
-  it('names a case that should have asked the model and never did', () => {
+  it('names a case that should have asked the model and never did', { meta: { guards: ['R242.2'] } }, () => {
     const planned = questionsOf([made], 1);
     const done = planned.map((question) => ({ question, got: [], fellBack: false, unrecorded: false, rows: [], latencies: [], cny: 0 }));
     expect(resultsOf(planned, done, 7)[0].unasked).toEqual([1, 2, 3, 4]); // case 5's subject has no notes to ask about
   });
-  it('fails when the committed recording is absent or has no made-up records, naming the file', async () => {
+  it('fails when the committed recording is absent or has no made-up records, naming the file', { meta: { guards: ['R242.3'] } }, async () => {
     const dir = mkdtempSync(join(tmpdir(), 'picks-'));
     const file = (name: string, value: unknown) => { writeFileSync(join(dir, name), JSON.stringify(value)); return join(dir, name); };
     const { records } = await runLive([hidden], args(), edges(fakeProvider([reply([1])])).edges);
@@ -104,7 +104,7 @@ describe('live note-pick eval', () => {
       }
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
-  it('gives information only for a named case set, which the run verify makes cannot reach', () => {
+  it('gives information only for a named case set, which the run verify makes cannot reach', { meta: { guards: ['R242.4'] } }, () => {
     const recordingOf = (...more: string[]) => recordingFor(parseRetrievalArgs(['retrieval', ...more]));
     expect(recordingOf(...OFFLINE.retrieval)).toMatch(/qa\/evals\/retrieval\/replies\.json$/);
     expect(recordingOf('--private-cases', 'p.json')).toBe(recordingOf());
@@ -124,17 +124,17 @@ describe('live note-pick eval', () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   };
   const asRecorded = (prompt: string) => ({ 1: sha(prompt), 'long-note': long });
-  it('fails when a case did not get the notes its recorded reply names', async () => {
+  it('fails when a case did not get the notes its recorded reply names', { meta: { guards: ['R242.5'] } }, async () => {
     expect((await gateOn(reply([1]), asRecorded)).passed).toBe(true);
     const report = await gateOn(reply([1, 99]), asRecorded); // 99 is no note: the app can only drop it
     expect(report.passed).toBe(false);
     expect(report.lines.join('\n')).toContain('FAIL made-up: cases 1 did not get the notes of their recorded reply');
   });
-  it('fails a complete, used recording only for missing the bar', async () => {
+  it('fails a complete, used recording only for missing the bar', { meta: { guards: ['R251.3'] } }, async () => {
     const report = await gateOn(reply([2]), asRecorded); // the wrong note
     expect(report.lines.filter((l) => l.startsWith('FAIL'))).toEqual(['FAIL made-up: the recorded picks do not meet the bar']);
   });
-  it('fails when today’s pick prompt is not the recorded one, or the hashes are missing', async () => {
+  it('fails when today’s pick prompt is not the recorded one, or the hashes are missing', { meta: { guards: ['R242.6'] } }, async () => {
     const changed = await gateOn(reply([1]), (prompt) => ({ 1: sha(prompt + ' '), 'long-note': long }));
     expect(changed.passed).toBe(false);
     expect(changed.lines.join('\n')).toContain('FAIL made-up: the pick prompt of cases 1 changed: record the picks again');
@@ -142,7 +142,7 @@ describe('live note-pick eval', () => {
     expect(missing.passed).toBe(false);
     expect(missing.lines.join('\n')).toMatch(/FAIL made-up: no prompt hashes in .*prompts\.json/);
   });
-  it('fails when what the prompt takes from a long note changed, which no short made-up note shows', async () => {
+  it('fails when what the prompt takes from a long note changed, which no short made-up note shows', { meta: { guards: ['R242.7'] } }, async () => {
     const report = await gateOn(reply([1]), (prompt) => ({ 1: sha(prompt), 'long-note': sha('another prompt') }));
     expect(report.passed).toBe(false);
     expect(report.lines.join('\n')).toContain('FAIL made-up: the pick prompt of a long note changed: record the picks again');

@@ -10,7 +10,7 @@ import { correctionsCheck } from './corrections';
 import { coverageCheck } from './coverage';
 import { limitsCheck } from './limits';
 import { BASE_PREFIX } from './limits-provenance';
-import type { BaseSnapshot, Check, Finding, SourceFile } from './types';
+import { isFixtureHolder, type BaseSnapshot, type Check, type Finding, type SourceFile } from './types';
 
 const BASE: readonly Check[] = [envCheck, webSecretsCheck, testDataDirCheck, pageCallCheck, coverageCheck, focusCheck, commentCheck, limitsCheck];
 export const CHECKS: readonly Check[] = [...BASE, correctionsCheck([...BASE.map((c) => c.id), 'C5'])];
@@ -19,7 +19,7 @@ export const CHECKS: readonly Check[] = [...BASE, correctionsCheck([...BASE.map(
 const allowMarker = (id: string) => new RegExp(`qa-allow\\(${id}\\):\\s*\\S`);
 
 const isAllowed = (files: ReadonlyMap<string, string>, x: Finding) => {
-  if (x.integrity || (x.check === 'C10' && FIXTURE_HOLDER.test(x.path))) return false;
+  if (x.integrity || (x.check === 'C10' && isFixtureHolder(x.path))) return false;
   const text = files.get(x.path) ?? '';
   const marker = allowMarker(x.check);
   if (!marker.test(text)) return false;
@@ -34,19 +34,29 @@ const isAllowed = (files: ReadonlyMap<string, string>, x: Finding) => {
   }
 };
 
-// The checks' own tests hold the other checks' violations as fixtures. C7 still scans them (a focused test there
-// would shrink the suite too), and C5 reads them to resolve ledger test refs.
-const FIXTURE_HOLDER = /^qa\/src\/checks\/.*\.test\.ts$/;
-const SCANS_FIXTURES = new Set(['C7', 'C5', 'C10']);
+// C7 still scans the checks' own tests (a focused test there would shrink the suite too); C5 and C8 read the guards
+// declared in them.
+const SCANS_FIXTURES = new Set(['C7', 'C5', 'C8', 'C10']);
+const READS_BASE = new Set(['C5', 'C10']);
 // C10 reports reserved paths. Other checks ignore them.
 const scopeFor = (c: Check, files: readonly SourceFile[]) => {
   const own = c.id === 'C10' ? files : files.filter((f) => !f.path.startsWith(BASE_PREFIX));
-  return SCANS_FIXTURES.has(c.id) ? own : own.filter((f) => !FIXTURE_HOLDER.test(f.path));
+  return SCANS_FIXTURES.has(c.id) ? own : own.filter((f) => !isFixtureHolder(f.path));
 };
 
-export const runChecks = (checks: readonly Check[], files: readonly SourceFile[], base?: BaseSnapshot): Finding[] => {
+export type Ran = { id: string; findings: Finding[] };
+
+/** Each check's own run, so one check's result is never read from another's (spec section 3, Prove). */
+export const runEach = (checks: readonly Check[], files: readonly SourceFile[], base?: BaseSnapshot, note?: (id: string, text: string) => void): Ran[] => {
   const byPath = new Map(files.map((f) => [f.path, f.text] as const));
-  return checks.flatMap((c) => c.run(scopeFor(c, files), c.id === 'C10' ? base : undefined)).filter((x) => !isAllowed(byPath, x));
+  return checks.map((c) => ({
+    id: c.id,
+    findings: c.run(scopeFor(c, files), READS_BASE.has(c.id) ? base : undefined, (text) => note?.(c.id, text))
+      .filter((x) => !isAllowed(byPath, x)),
+  }));
 };
+
+export const runChecks = (checks: readonly Check[], files: readonly SourceFile[], base?: BaseSnapshot): Finding[] =>
+  runEach(checks, files, base).flatMap((r) => r.findings);
 
 export const formatFinding = (x: Finding): string => `${x.check} ${x.path}:${x.line}  ${x.message}`;

@@ -4,18 +4,18 @@ import { buildReceipt, receiptProblems, sha256Hex, type Artifacts, type RunIdent
 const SHA = '26287e628a8b9004fee9a9e349a641de2903cd45';
 const ID: RunIdentity = { runId: '20261220-101500-26287e6', sha: SHA, dirty: false, startedAt: '2026-12-20T10:15:00.000Z' };
 const arts = (): Artifacts => ({
-  'report.json': '{"ok":true}', 'tests.json': '[{"name":"new"}]', 'corrections.json': '{"rows":1}', 'e2e/e2e.json': null,
+  'report.json': '{"ok":true}', 'tests.json': '[{"name":"new"}]', 'corrections.json': '{"rows":1}', 'checks.json': '[]', 'e2e/e2e.json': null,
 });
 
 describe('run receipt', () => {
   it('hashes the present artifacts and accepts an untouched run', () => {
     const receipt = buildReceipt(ID, arts());
     expect(receipt.files['report.json']).toBe(sha256Hex('{"ok":true}'));
-    expect(Object.keys(receipt.files)).toEqual(['report.json', 'tests.json', 'corrections.json']);
+    expect(Object.keys(receipt.files)).toEqual(['report.json', 'tests.json', 'corrections.json', 'checks.json']);
     expect(receiptProblems(receipt, ID, SHA, arts())).toEqual([]);
   });
 
-  it('rejects an older run tests.json swapped in under the current report', () => {
+  it('rejects an older run tests.json swapped in under the current report', { meta: { guards: ['R159.1'] } }, () => {
     const receipt = buildReceipt(ID, arts());
     const swapped = { ...arts(), 'tests.json': '[{"name":"old, since removed"}]' };
     expect(receiptProblems(receipt, ID, SHA, swapped)).toEqual(['tests.json does not match its receipt hash']);

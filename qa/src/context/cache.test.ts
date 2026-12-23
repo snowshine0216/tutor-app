@@ -24,7 +24,7 @@ describe('T107 review #14: delivery records', () => {
     expect(readdirSync(dir).every((n) => n.endsWith('.rec'))).toBe(true);
   });
 
-  it('T107 review N12: a second claim of the same key loses, a different key still wins', () => {
+  it('T107 review N12: a second claim of the same key loses, a different key still wins', { meta: { guards: ['R207.3'] } }, () => {
     const dir = tmp();
     expect([claimRecord(dir, 'k'), claimRecord(dir, 'k'), claimRecord(dir, 'other')]).toEqual([true, false, true]);
   });
@@ -35,7 +35,7 @@ describe('T107 review #14: delivery records', () => {
     expect(statSync(dir).mode & 0o777).toBe(0o700);
   });
 
-  it('refuses a group/world-writable directory and a symlinked directory, writing nothing', () => {
+  it('refuses a group/world-writable directory and a symlinked directory, writing nothing', { meta: { guards: ['R187.4'] } }, () => {
     const open = tmp();
     chmodSync(open, 0o777);
     expect(() => claimRecord(open, 'k')).toThrow(/writable/);
@@ -46,7 +46,7 @@ describe('T107 review #14: delivery records', () => {
     expect([readdirSync(open), readdirSync(target)]).toEqual([[], []]);
   });
 
-  it('never follows a symlinked record file: it is not a delivery, and the write replaces the link', () => {
+  it('never follows a symlinked record file: it is not a delivery, and the write replaces the link', { meta: { guards: ['R187.5'] } }, () => {
     const dir = tmp();
     const victim = join(tmp(), 'victim.txt');
     writeFileSync(victim, 'keep');
@@ -70,7 +70,7 @@ describe('T107 review #14: delivery records', () => {
     expect(readdirSync(open)).toEqual([]);
   });
 
-  it('two deliveries of different targets in one session both stay delivered', () => {
+  it('two deliveries of different targets in one session both stay delivered', { meta: { guards: ['R187.3'] } }, () => {
     const d = { ...defaultDeps(ROOT), cacheDir: tmp() };
     const read = contextOutcome(READ, {}, d);
     expect(read.reason).toBeDefined();

@@ -1,5 +1,7 @@
 # QA harness — verification and review log
 
+**Corrections (T109):** a correction is now a test with a guard. [corrections.md](corrections.md) is frozen. The dated sections below describe the harness as it was then.
+
 ## P1 checkpoint review (2026-12-11, fresh-context agent; brief = spec + diff only, not the builder's summary)
 
 The reviewer found 14 issues the builder had missed, 3 of them high severity. Each was fixed test-first now or
@@ -155,7 +157,6 @@ functions on edge inputs.
   import type { Gates } from './compare';
   export const GATES: Gates = { accuracyDrop: 0.03, silentMisreadRise: 0, guessedSkipped: 0, confirmRateRise: 0.1 };
   ```
-
 
 ## T51 (2026-12-11): eval runner
 
@@ -633,3 +634,206 @@ The following rows account for every remaining mutation.
 | limits-measure.ts 69, 78 (2) | The offset mutation can consume the previous line break but the preceding nonempty title still counts in the multiline control. Blank lines just before the callback remain a boundary gap. Searching for an empty string in includes sends every line through trimming. The scoped tests lack an unmasked blank suite line at the threshold. |
 | limits-measure.ts 131, 145 (4) | The measured fixtures already traverse same-named functions in source order, so all three sorting variants retain their ordinals. Replacing a final newline with non-newline text leaves the line count unchanged. |
 | limits-provenance.ts 14 (1) | Without a reviewed revision, entries fail closed. With no entries, the fallback cannot grant an allowance. |
+
+## T109 G2 · Bash variables, parent folders and `~` under mutation
+
+`qa/stryker.config.json` now also mutates the `qa/src/bash-*.ts` modules. The scoped run was
+`stryker run qa/stryker.config.json --mutate` over `commands.ts` and those modules: **91.5 %**, 143 survivors and 9
+uncovered. The first run was 79.3 %. Every remaining mutation falls under one row below. Rows marked **gap** are behaviour
+that no test pins; the others cannot change a decision or only change what a command that is already odd expands to.
+
+| Survivors (surviving + uncovered) | Reason |
+|---|---|
+| commands.ts (41) | Lines carried over unchanged from before this slice (message blanking, git, spend and merge rules), covered by the T55b list. The two `allow` literals behind `worst` and code bodies rank the same as their mutants. |
+| bash-data.ts (13 + 4) | Mostly lines moved unchanged from `commands.ts` (`?? ''`, `[]` and anchor defaults in git options, `--output` and target-directory reading). A `ls` or `.` default and the empty producer list are never reached by a target. |
+| bash-vars.ts (21) | `\s\S` variants in the quote scanners, equal for every character the tests and real commands put after a backslash. The early stop in `choose` only saves work: the size test after it decides. `typeof p` variants: a text part has no name to look up. |
+| bash-env.ts (27 + 3) | The word regex variants and `''` / `[]` fillers. Trimming regexes for `{ }` and leading `(`: the word reader ignores what they would leave. `over` implies no texts, so `every` runs on an empty list. `every` / `some` agree because all texts share one template. **gap**: a `}` glued to the last word, and `then` followed by no space at the end of a command. |
+| bash-targets.ts (9 + 1) | With no `--`, `end <= 0` differs only when the command starts with it, where both readings give the same operands. Flags left by `-t` filtering are dropped later as flags. The `find` defaults all end at `.`. |
+| bash-walk.ts (10 + 1) | `[]` fillers, and a one-view list that is its own filtered copy. Pipelines keep no assignments, so which earlier segment seeds the next cannot matter. **gap**: the 16-folder bound; its mutant only reads more, which can only refuse more. The nesting depth of 4 is pinned by R252.5. |
+| bash-ancestors.ts (17) | A target as deep as the protected folder is the folder itself, already refused by the data rule. A `$` component never matches a real name, so skipping unknown words mostly saves reads. `'/'` as the base of an absolute path is ignored. **gap**: the filesystem-root end of `parents`, and an unreadable or missing path. |
+| bash-paths.ts (5) | The 128 brace bound at its exact edge and unused `''` defaults, as before this slice. |
+
+After the review fixes (wrappers, `$PWD`, `git mv`, data-holding checkouts) the changed modules were rerun through
+`mutate-turn.sh`: `bash-data.ts` 94.4 % (19 + 4), `bash-env.ts` 84.2 % (42 + 3). The survivors on new lines are:
+
+| Survivors | Reason |
+|---|---|
+| bash-env.ts, `TIMEOUT` regex | The anchor and single-space variants. **gap**: repeated spaces inside `timeout` options. |
+| bash-data.ts, `git -C` slice | Reading all arguments instead of those before `mv` differs only if `-C` follows `mv`, which git rejects. |
+
+`shell.ts` was mutated over the `-c` reader and `nestedCommands` only; its five survivors got tests in `shell.test.ts`.
+`bash-ancestors.ts` and `bash-walk.ts` were rerun once after the review fixes (89.3 % and 87.4 %); their survivors are
+covered by the rows above.
+
+A PreToolUse guard hook that times out, fails to start or exits with a code other than 0 or 2 now blocks the call
+(`"onFailure": "block"`, Claude Code 2.1.295 or later, https://code.claude.com/docs/en/hooks). `hooks/settings.test.ts`
+(R257.1) proves the configuration only, not Claude Code's behaviour.
+
+`bash-memo.ts` and `shell-quotes.ts` joined the list with the per-call budget and the linear readers. Scoped runs
+(`--concurrency 4`, stopped at the time limit): `bash-data.ts` 89.9 %, `bash-env.ts` 84.6 %, `bash-memo.ts` 87.1 %,
+`bash-paths.ts` 94.2 %, `bash-targets.ts` 100 %, `bash-walk.ts` 83.0 %, the changed lines of `commands.ts` 100 % and of
+`shell.ts` 85.4 %; then `shell-quotes.ts` 88.9 % and the judge charge in `bash-ancestors.ts` 100 %. `shell-linear.growth.test.ts`
+and one `bash-reach` case were added after the figures for `bash-data.ts`, `shell.ts` and the parent-folder loop,
+and were not remeasured. Survivors the rows above do not cover:
+
+| Survivors | Reason |
+|---|---|
+| shell-quotes.ts (9) | Equivalent: the extra turn reads past the text, retrying a failed double quote finds nothing, no run ends at 0, and the character before `from` is a quote or nothing. |
+| bash-walk.ts (21 + 1 uncovered), bash-paths.ts (star count, choices and loop bounds, `''` defaults) | Sizes of single charges, array fillers and bounds. Several charges feed one total, so changing one moves no tested command across the budget. **gap**: sizes are tuned by measurement, not pinned; the working-directory bound is not pinned at its edge (the depth bound is, by R252.5). |
+| bash-memo.ts (4) | `<= 0` for `< 0` differs only for a command that spends exactly the budget; the error text never leaves the call. |
+| bash-env.ts (4) | Bounds of the closing-bracket trim, and one or several leading brackets before an assignment. **gap**: `(( X=…` with several. |
+| bash-data.ts, `removesListed` and `pipedFromParent` (3) | `every` for `some` over a segment's views, `<=` for `<`, and `find` as a listing source. **gap**. |
+| shell.ts, bash-data.ts `opensForWriting`, measured before `shell-linear.growth.test.ts` | That test compares each linear reader with the pattern it replaced on every short text. |
+
+**Work budget (R252.4).** 300,000 units per `classifyCommand` call. At load 2 to 5 the slowest refusal measured took
+0.74 s, very deep paths included, and no input of 25,000 to 200,000 characters took longer. Of 23,452 real commands the
+largest used 98,000 units, and their decisions are the same as before the limit was lowered. A 200-segment script uses
+134,000 and `rm -rf many/*` over 4096 folders 53,000. Past the budget: relative `cd`s nested in `$( )` from two levels,
+16 folders nested two levels, about 6 different globs over 4096 folders, a glob of many stars or repeating groups over a
+long name, about 22,000 one-letter words, paths of a few thousand components, and commands of about 1.5 MB.
+
+The length charge is linear (one unit for 5 characters), because the patterns that were quadratic are now linear:
+trailing brackets and `}`, `timeout` after many `(`, quoted text after many escaped quotes, short-flag clusters,
+unclosed `open(`, heredoc marks and long pipelines. A path named only as the source of `cp` or `rsync` was not charged
+(60 s at 100,000 components), and `parents` in `bash-ancestors.ts` recursed until the stack overflowed at about 8,000;
+the hook blocks a call it cannot judge, so only the first could let one through.
+
+### Conditional commands, wrappers and copies (R260)
+
+Single-run scores over the changed files: `bash-env.ts` 86.1 %, `bash-walk.ts` 82.5 %, `shell-split.ts` 88.2 %,
+`shell-wrappers.ts` 85.9 %. Survivors on new lines:
+
+| Survivors | Reason |
+|---|---|
+| Charge amounts and divisors | As below: they only make the guard slower or stricter. |
+| `GROUP_OPEN`, `GROUP_CLOSE` anchor and space variants, `|| exit` test | A segment starts at its first word. **gap**: a command that only mentions `exit` after `||`. |
+| bash-walk.ts `nextCwd` target tests | **gap**: a target with `$`, `~` or a glob in a folder other than the first. |
+| bash-env.ts `either` and `joined` shortcuts | Less work, or the same list; **gap**: exactly 128 values. |
+| shell-wrappers.ts `indexOf` bounds, empty long-option lists, `--` | The same word count for every option tested. **gap**: a `-x` program after `--`. |
+| shell-split.ts quote, `$(` and `&` bounds | Moved unchanged from `splitCommand`, which `shell.ts` never mutated. |
+
+The R263 mutation run left survivors in the `bash-vars.ts` required-parameter filter. R263.4 checks
+nonempty protected and safe values and a single-quoted literal. It does not distinguish dropping an empty
+value from keeping it when the shell would abort, or applying that filter to an ordinary expansion.
+The scanner also has survivors for escaped whitespace and multi-character braced names. The new
+leading-redirection reader in `shell.ts` is covered by R263.3 and sits outside the QA mutation file list.
+
+The R264–R265 mutation run found no new survivors in the pipeline or grade-proof changes.
+In `bash-paths.ts`, the descriptor cases use `2>&1` followed by a space. They leave optional and
+multi-digit descriptors, whitespace, the end of the command and the separator left behind untested.
+In `bash-vars.ts`, the final size checks can mask missing early exits on combinations or rendered text.
+The tests cover a single value charge and large repeated expansions. They leave the rate for multiple
+names, exact pattern-marker size boundaries, inherited names and the empty-value cases above unpinned.
+
+R266 covers removals inside pipelines, background directory changes and assignments, wrapped
+`find -exec` actions and trailing `rsync` options. The classifier follows its listed wrappers and
+destructive executables. It cannot infer what an arbitrary external script does. It recognizes the
+value-taking options listed in `RSYNC_VALUE`. An unrecognized option with a separate argument
+after the destination can still obscure that destination.
+
+R266 mutation survivors cluster around the overlap between direct and tokenized find detection,
+multiple or incomplete actions and their terminators, optional executable paths, less common action
+names and untested rsync option names. The pipeline tests check the affected directories and values.
+They do not pin the exact charge for each directory, the empty nested result, the parser’s fallback
+joiner or every spelling of a conditional exit.
+
+R267 strips backslash-newline line continuations outside single quotes in `splitPipelines` (`qa/src/shell-split.ts`)
+and `tokenize` (`qa/src/shell.ts`), so split commands, flags, assignments and double-quoted paths are read as one line
+while single-quoted backslash-newline stays literal.
+
+R268 extends `placings` (`qa/src/bash-paths.ts`) to count all extglob operators (`+(`, `*(`, `?(`, `@(`, `!(`) and
+brace groups (`{`), using `Math.max(name.length, repeats)` as the exponent so repeated negation, optional, alternation
+or quoted-brace groups paired with a glob are refused within budget even on short names.
+
+R269 replaces the quadratic `slice`/`find` scan in `dashC` (`qa/src/shell.ts`) with a single monotonic forward index
+`next`, so commands repeating `-c` tens of thousands of times are read in linear time without per-flag allocations
+while keeping the same extracted command list.
+
+R270 excludes `FunctionExpression.id` from `nonReferences` in `reachable` (`qa/src/guards/reach.ts`) so a named
+function expression's self-binding no longer keeps an unused helper reachable (leaving IIFEs reachable), and charges
+proportional work per path component inside `globbed` (`qa/src/bash-ancestors.ts`) with an early `!dirs` exit so deep
+literal tails after a wide glob return `TOO_LARGE` well before the hook deadline. Stryker leaves two survivors in
+`globbed`: the `!dirs` early return after exceeding `MAX_MATCHES` (exercised in `bash-reach.growth.test.ts`, excluded
+from Stryker) and optional chaining on `dirs[0]?.length` when a glob matches zero directories.
+
+### Known gaps of the Bash guard
+
+The guard stops mistakes, not someone deliberately trying to get around it. On 2026-12-23 the parent authorized
+deferring pre-existing non-regression shell-parser corner cases (already allowed on the merge base and not listed in
+section 5 of `docs/SPEC-code-guards.md`) to follow-up rounds; T109 fixes regressions and listed spec gaps. These are
+still allowed, on `main` too, along with the rows marked **gap** in the tables of this T109 section:
+
+- quotes or apostrophes inside an inline `#` comment before a newline (for example `X=backend # don't ...\nrm -rf "$X"`), which `splitPipelines` treats as opening a quote across the newline;
+- direct `rm -rf .env`, wrapped `find -exec` actions rooted directly at `backend/data`, trailing `rsync` option values when targeting `backend/data` itself, and `pushd`/`popd` directory stacks;
+- an assignment with an escaped space before `timeout`;
+- the program reader handles output redirects before the command. Other prefix forms, such as input redirects and redirects interleaved with assignments, can still hide the program;
+- required parameters of the form `${X:?}` are followed for known values. Other parameter operators and custom error words are unresolved;
+- `env -C` and `sudo -D`, which change the folder, and `ionice` and `taskpolicy`, which are not read as wrappers;
+- a `cd` inside an `if` or a loop, which replaces the folder although it may not have run.
+
+### Known limits of the guard reader
+
+The reader works from one file's text. "Prove" says whether the Prove step, from the run's results, still fails the key.
+
+- `skip`, `todo`, `describe.skip`, a skip option or `ctx.skip()`: not read. Prove: yes.
+- An emptied table, `if (false)` or an empty loop around a test: not read. Prove: yes (missing case).
+- A changed title constant, a custom suite wrapper, or a later spread that replaces `meta`: not read. Prove: yes (missing case).
+- An early `return`, false condition, swallowing `try` or unawaited callback around an assertion: only `body changed`, and nothing for a new guard. Prove: no.
+- `expect` imported or assigned from a fake: nothing. Prove: no.
+- A same-file helper or table that changes but still asserts little: a note only. Prove: no.
+- A same-file generator contributes no assertions. The reader does not track consumption of its iterator.
+- Helper references are resolved by lexical scope. The reader does not track whether a reference is executed or an ordinary function value passed as an argument is called.
+- A check's `run` that still returns something but finds nothing: a note only. Prove: no.
+- Imported helpers, tables and constants, object methods, and constants outside helpers and tables: changes not seen. Prove: no.
+- Chai property assertions (`to.be.true`) do not count, so such a test is refused.
+- Journey guards are not proven yet, so Prove fails every one of them.
+
+### What the qa mutation step leaves out
+
+Stryker runs `qa/vitest.mutation.config.ts`, which leaves out `*.growth.test.ts`: the work-budget, long-command and
+many-folder tests of the Bash guard. They took most of the run (about 50 minutes, 1105 of 4237 mutants "killed" by a
+timeout). `npm test` still runs every one, and `mutation-config.test.ts` checks both lists. Never add `.growth` to a test
+only to get it out of the mutation step. `timeoutMS` is 30000 because static mutants run whole test files and, with many
+workers, passed the default without looping.
+
+So the mutation step does not catch a mutant that only makes the guard slower or changes the size of a charge. The normal
+tests still enforce the bounds. Survivors seen for the first time, not covered by the rows above:
+
+| Survivors | Reason |
+|---|---|
+| bash-paths.ts `chargePath` and its calls, bash-ancestors.ts and bash-walk.ts `spend` amounts | Charge amounts. |
+| bash-ancestors.ts `!named`, `<= MAX_MATCHES` | Seen only with more than 4,096 matches, which the growth tests make. |
+| bash-vars.ts early stop in `choose`, bash-walk.ts `new Set` of folders, bash-ancestors.ts `isFile` filter and cache key, bash-memo.ts `once` conditions | Only less or repeated work. |
+| bash-data.ts `=` and `'.'` literals, `gitMove` and `outputTargets` conditions | The same decision, or one more refusal. |
+| bash-paths.ts `/\*/g`, `''` and `cwd` fillers | Counts more stars, which only refuses more, or the same path. |
+| commands.ts `gh`, `ALLOW_SPEND` and `core.hookspath` conditions and anchors, array fillers | The same decision, or one more question or refusal. `\S*=` differs only for a spaced `=`, which the shell does not read as an assignment. |
+| bash-env.ts `opened` | A segment starts at its first bracket, so the anchor changes nothing; `((` is the gap above. |
+| bash-env.ts `split(/\s/)`, `keyword !== 'in'` | Only empty loop items differ, or a `for` the shell would reject. |
+| shell-quotes.ts loop and redirect bounds, final `?? 0` | Equivalent: one more step reads past the text or a character that is no space, `|` or `>`. |
+| paths.ts `step` with `.` and `..` | `join` gives the same path. |
+
+## T109 — code guards replace the ledger
+
+- C5, C8, `npm run verify`, grade preparation, the context brief and `review:codex` read guards from code. Only a base that has no guards is still read through the old ledger.
+- C5 finds removed, moved and renamed guards against the merge base. A changed callback is a note for the reviewer. A replaced body (no base assertion left) fails.
+- The pre-commit hook (S4) asks for the parent when a guard declaration is removed or edited, or a change entry is added, edited or removed. In a merge, only what the merge itself changes counts.
+- Limit: C5 reads the working tree and the base. It cannot tell a weakened assertion that keeps every statement; review the `body changed` notes.
+
+Scoped mutation run over the changed gate files (`checks/corrections.ts`, `comments.ts`, `index.ts` runner lines, `guards/{judge,report,drift,grade-proof,list,ledger,extract}.ts`, the S4 drift line of `guard.ts`). Survivors without a test:
+
+- `drift.ts` default for absent `cases`, `report.ts` `kind === 'test'` (a check expects one name either way), `grade-proof.ts` default for an absent `changes.ts` and `trim()` on recorded keys: the same result for every input that can occur.
+- `extract.ts` the parse `catch` body and the per-file memo: an empty body also returns `undefined`; the memo only saves time.
+- `checks/index.ts` the `BASE_PREFIX` filter: older behaviour (`trust.test.ts` covers the C10 side), unchanged here.
+
+`npm run mutate:reading` kills both R111 relay mutations by the test that carries the key: `state.awaitingStart` by R111.2 and
+the lifecycle check by R111.3. All 35 mutations of that set were killed.
+
+`parity.test.ts` reads the real checkout, so it also passes inside a mutation sandbox.
+
+The four comparison modules (`guards/{legacy,compare,entries,prove}.ts`) were rerun after the full qa run left survivors.
+These have no input that tells the mutant from the code; every other one got a test:
+
+- `legacy.ts` `text(BINDINGS_FILE) ?? ''` filler: `JSON.parse` throws on the empty string and on the filler alike.
+- `legacy.ts` the emptied `catch` block of `bindingsIn`: it still returns `undefined`.
+- `legacy.ts` `text(LEDGER_FILE) ?? ''` filler: `parseLedger` finds no row in either string.
+- `compare.ts` the default of `comparison`'s `problems`: every call passes that argument, so the default is never used.

@@ -6,7 +6,7 @@ import { BY_SEARCH, PICKED } from '../e2e/journeys/explain-notes';
 
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/replies/${name}`, import.meta.url), 'utf8'));
 
-it('F08 J1 explanation note: the keyword search would choose the other note than the scripted pick', () => {
+it('F08 J1 explanation note: the keyword search would choose the other note than the scripted pick', { meta: { guards: ['R250.1'] } }, () => {
   const reply = fixture('sheet-1.json').reply as { items: Array<{ question: string; skill?: string; is_correct: boolean }> };
   const wrong = reply.items.filter((item) => !item.is_correct);
   const entries = [PICKED, BY_SEARCH].map((note, i) => ({ ...note, id: i + 1, pitfalls: '', learnedOn: '', updated: 0 }));

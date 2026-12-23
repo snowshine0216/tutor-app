@@ -37,7 +37,7 @@ describe('hear: utterances in the mic stream', () => {
     expect(pickScript(photo, utterances(Buffer.concat([wav('thirteen.wav'), quiet]))[0])?.name).toBe('photo');
     expect(pickScript(photo, utterances(Buffer.concat([wav('read.wav'), quiet]))[0])?.name).toBe('photo-help');
   });
-  it('R71 (J18): after a new photo, a long first line (check.wav) picks the stall script', () => {
+  it('R71 (J18): after a new photo, a long first line (check.wav) picks the stall script', { meta: { guards: ['R71.8'] } }, () => {
     const quiet = Buffer.alloc(1000 * 32);
     const photo = SCRIPTS.filter((x) => x.afterPhoto);
     expect(pickScript(photo, utterances(Buffer.concat([wav('check.wav'), quiet]))[0])?.name).toBe('photo-stall');
@@ -89,7 +89,7 @@ describe('scriptedVoice: the voice model side of a Talk session', () => {
     expect(got.bot[2]).toMatch(/tián/);
   });
 
-  it('F6 (R62): a session opened for a new photo opens by confirming its first unsure reading, then takes her answer', async () => {
+  it('F6 (R62): a session opened for a new photo opens by confirming its first unsure reading, then takes her answer', { meta: { guards: ['R62.5'] } }, async () => {
     const got: string[] = []; const tools: { name: string }[] = [];
     const sheet = { confirm_first: [{ id: 2, question: '7 + 6 =', read_as: '12' }] };
     const instructions = `persona\n${NEW_PHOTO}…\n${JSON.stringify(sheet)}`;
@@ -109,7 +109,7 @@ describe('scriptedVoice: the voice model side of a Talk session', () => {
 });
 
 describe('R71 (J18): a stalled session', () => {
-  it('shows her line as unfinished and then says nothing at all', async () => {
+  it('shows her line as unfinished and then says nothing at all', { meta: { guards: ['R71.7'] } }, async () => {
     const events: string[] = [];
     const on: Partial<VoiceEvents> = {
       userText: (t, final) => events.push(`user:${final}:${t}`), botText: (t) => events.push(`bot:${t}`),
@@ -153,7 +153,7 @@ it('J11 action scripts emit only child transcripts so the real reading kit decid
   await session.close();
 });
 
-it('J11 fake voice respects synchronous interruption of its natural response during a controlled answer', async () => {
+it('J11 fake voice respects synchronous interruption of its natural response during a controlled answer', { meta: { guards: ['R141.1'] } }, async () => {
   const spoken: string[] = [];
   let session: Awaited<ReturnType<ReturnType<typeof scriptedVoice>['open']>>;
   session = await scriptedVoice().open({ instructions: 'Amy likes oranges very much', voice: 'v', speed: 0,
@@ -179,11 +179,11 @@ describe('T107 review N14: a help line spoken before any answer', () => {
     return got;
   };
 
-  it('the worksheet session focused on question 2 first asks what the sentence means, so the real kit saves a help', async () => {
+  it('the worksheet session focused on question 2 first asks what the sentence means, so the real kit saves a help', { meta: { guards: ['R209.1'] } }, async () => {
     expect(await said('Amy likes oranges very much {"at":2}')).toEqual(['什么意思呀？']);
   });
 
-  it('the same worksheet focused on question 4 keeps the answer-first action script', async () => {
+  it('the same worksheet focused on question 4 keeps the answer-first action script', { meta: { guards: ['R209.2'] } }, async () => {
     expect(await said('Amy likes oranges very much {"at":4}')).toEqual(['Orange']);
   });
 });

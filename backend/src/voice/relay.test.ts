@@ -159,7 +159,7 @@ describe('v0.6.1 relay: one photo = one conversation (F6), her answer is not a c
   it('parses the sheet message', () => {
     expect(parseClientMessage(sheetMsg(english))).toMatchObject({ type: 'sheet', reply: { ok: true } });
   });
-  it('F6 (R62): a new photo saves the old sheet, closes the old session and opens a clean one that knows only the new sheet', async () => {
+  it('F6 (R62): a new photo saves the old sheet, closes the old session and opens a clean one that knows only the new sheet', { meta: { guards: ['R62.1'] } }, async () => {
     const f = fakeVoice(); const b = browser(); const saved: AttemptInput[][] = [];
     const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools: deps(saved) });
     r.onText(sheetMsg(sheet));
@@ -183,7 +183,7 @@ describe('v0.6.1 relay: one photo = one conversation (F6), her answer is not a c
     await r.onClose();
     expect(saved).toHaveLength(2);
   });
-  it('H2 (R70): the sheet of a new photo and the opener reach the voice model with English numbers spelled', async () => {
+  it('H2 (R70): the sheet of a new photo and the opener reach the voice model with English numbers spelled', { meta: { guards: ['R70.4'] } }, async () => {
     const f = fakeVoice(); const b = browser();
     const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools: deps([]) });
     const cards = { ...english, notes: [], items: [{ ...english.items[0], question: 'Tom has 8 cards.', options: ['I have 2 cards.', 'I have 10 cards.'] }] };
@@ -194,7 +194,7 @@ describe('v0.6.1 relay: one photo = one conversation (F6), her answer is not a c
     expect(f.opened[1].instructions).not.toContain('Tom has 8 cards');
     expect(f.said.at(-1)).toContain('question one');
   });
-  it('F6 (R62): events of the retired session never reach the page', async () => {
+  it('F6 (R62): events of the retired session never reach the page', { meta: { guards: ['R62.2'] } }, async () => {
     const f = fakeVoice(); const b = browser();
     const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools: deps([]) });
     const old = f.emit();
@@ -212,7 +212,7 @@ describe('v0.6.1 relay: one photo = one conversation (F6), her answer is not a c
     expect(f.opened).toHaveLength(1);
     expect(b.json).toContainEqual(expect.objectContaining({ type: 'error' }));
   });
-  it('F7 (R58): after she said an option of the sheet, check_homework asks the page for no photo', async () => {
+  it('F7 (R58): after she said an option of the sheet, check_homework asks the page for no photo', { meta: { guards: ['R58.4'] } }, async () => {
     const f = fakeVoice(); const b = browser();
     const r = await startRelay({ socket: b.socket, provider: f.provider, settings, record: () => undefined, now: () => new Date(), tools: deps([]) });
     r.onText(sheetMsg(english));
@@ -225,7 +225,7 @@ describe('v0.6.1 relay: one photo = one conversation (F6), her answer is not a c
 });
 
 describe('R71 (I2): the relay logs each voice session by id, never what was said', () => {
-  it('logs ready (plain and photo) and the end with the session id; no transcript, reply or sheet in any field', async () => {
+  it('logs ready (plain and photo) and the end with the session id; no transcript, reply or sheet in any field', { meta: { guards: ['R71.4'] } }, async () => {
     const f = fakeVoice(); const b = browser(); const lines: Array<{ event: string; fields: Record<string, unknown> }> = [];
     const log = (event: string, fields: Record<string, unknown> = {}) => lines.push({ event, fields });
     const tools = { practice: async () => { throw new Error('unused'); }, learner: () => summarize([], new Date()), save: () => undefined };
@@ -268,7 +268,7 @@ describe('D70 relay: say', () => {
   });
 });
 
-it('R82 speaks only the translation until a method is requested and advances once per final turn', async () => {
+it('R82 speaks only the translation until a method is requested and advances once per final turn', { meta: { guards: ['R82.1'] } }, async () => {
   const f = fakeVoice({silent:true});
   const b = browser();
   const translation = '汤姆有八张卡片，送出两张，还剩几张？';
@@ -284,7 +284,7 @@ it('R82 speaks only the translation until a method is requested and advances onc
   await r.onClose();
 });
 
-it('R84 discards late model captions and tools after a controlled turn, then resumes on the next question', async () => {
+it('R84 discards late model captions and tools after a controlled turn, then resumes on the next question', { meta: { guards: ['R84.1'] } }, async () => {
   const f = fakeVoice({silent:true});
   const b = browser();
   const r = await startRelay({socket:b.socket,provider:f.provider,settings,record:()=>{},now:()=>new Date(),
@@ -300,7 +300,7 @@ it('R84 discards late model captions and tools after a controlled turn, then res
   await r.onClose();
 });
 
-it('falls back to directAnswer when the child gives a bare option answer and the voice model stays silent', async () => {
+it('falls back to directAnswer when the child gives a bare option answer and the voice model stays silent', { meta: { guards: ['R89.2'] } }, async () => {
   const f = fakeVoice({ silent: true });
   const b = browser();
   const r = await startRelay({
@@ -318,7 +318,7 @@ it('falls back to directAnswer when the child gives a bare option answer and the
   await r.onClose();
 });
 
-it('auto-advances to the next question on Yes after Shall we do the next one and sends warning on asrFailed', async () => {
+it('auto-advances to the next question on Yes after Shall we do the next one and sends warning on asrFailed', { meta: { guards: ['R92.2'] } }, async () => {
   const f = fakeVoice({ silent: true });
   const b = browser();
   const r = await startRelay({
@@ -341,7 +341,7 @@ it('auto-advances to the next question on Yes after Shall we do the next one and
 });
 
 describe('photo-reading relay turn control, focus echo, interim recognition, and live auto toggle', () => {
-  it('delivers server-verified verdict once even when the voice model emits a wrong unsolicited hint or duplicate check_answer', async () => {
+  it('delivers server-verified verdict once even when the voice model emits a wrong unsolicited hint or duplicate check_answer', { meta: { guards: ['R124.3'] } }, async () => {
     const f = fakeVoice({ silent: true });
     const b = browser();
     let toolRuns = 0;
@@ -366,7 +366,7 @@ describe('photo-reading relay turn control, focus echo, interim recognition, and
     await r.onClose();
   });
 
-  it('ignores interim Yes, advances once on final Yes, keeps focus echo from cancelling new audio, and acknowledges live auto toggle', async () => {
+  it('ignores interim Yes, advances once on final Yes, keeps focus echo from cancelling new audio, and acknowledges live auto toggle', { meta: { guards: ['R126.2'] } }, async () => {
     const f = fakeVoice({ silent: true });
     const b = browser();
     let autoState = false;
@@ -406,7 +406,7 @@ describe('photo-reading relay turn control, focus echo, interim recognition, and
     await r.onClose();
   });
 
-  it('F6: discards stale audio leaked from a cancelled reply after a controlled turn and preserves silent-reply recovery until audioStarted', async () => {
+  it('F6: discards stale audio leaked from a cancelled reply after a controlled turn and preserves silent-reply recovery until audioStarted', { meta: { guards: ['R132.1'] } }, async () => {
     const f = fakeVoice({ silent: true });
     const b = browser();
     const r = await startRelay({
@@ -444,7 +444,7 @@ describe('photo-reading relay turn control, focus echo, interim recognition, and
     await r.onClose();
   });
 
-  it('drives the real readingKit through startRelay across Yes, No, partial speech, manual focus, and spaced spelling with single audio starts', async () => {
+  it('drives the real readingKit through startRelay across Yes, No, partial speech, manual focus, and spaced spelling with single audio starts', { meta: { guards: ['R130.3'] } }, async () => {
     const f = fakeVoice({ silent: true });
     const b = browser();
     const lesson = { id: 'real-kit', ...parseLesson(JSON.stringify({
@@ -496,7 +496,7 @@ describe('photo-reading relay turn control, focus echo, interim recognition, and
     await r.onClose();
   });
 
-  it('F6: focus-before-say keeps the silent-reply deadline armed across the subsequent focus echo', async () => {
+  it('F6: focus-before-say keeps the silent-reply deadline armed across the subsequent focus echo', { meta: { guards: ['R134.3', 'R136.3'] } }, async () => {
     vi.useFakeTimers();
     const f = fakeVoice({ silent: true });
     const b = browser();

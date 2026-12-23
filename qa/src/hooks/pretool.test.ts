@@ -18,7 +18,7 @@ const brokenLoader = (): EdgeLoader => {
 };
 
 describe('T107 review #14: the guard never depends on the context resolver', () => {
-  it('a syntax error in the resolver module still denies .env and allows a normal edit with a warning', async () => {
+  it('a syntax error in the resolver module still denies .env and allows a normal edit with a warning', { meta: { guards: ['R187.1'] } }, async () => {
     const load = brokenLoader();
     expect((await handleEvent(ev('Write', join(ROOT, '.env')), {}, load)).stdout).toContain('[G7]');
     const ok = await handleEvent(ev('Edit', NORMAL), {}, load);
@@ -26,7 +26,7 @@ describe('T107 review #14: the guard never depends on the context resolver', () 
     expect(ok.stderr).toContain('context delivery skipped (fail open)');
   });
 
-  it('TUTOR_CONTEXT_HOOK=off never imports the resolver, and neither do denied writes or Bash', async () => {
+  it('TUTOR_CONTEXT_HOOK=off never imports the resolver, and neither do denied writes or Bash', { meta: { guards: ['R187.2'] } }, async () => {
     const load = vi.fn<EdgeLoader>(async () => () => ({}));
     expect((await handleEvent(ev('Edit', NORMAL), OFF, load)).stdout).toBe('');
     await handleEvent(ev('Write', join(ROOT, '.env')), {}, load);

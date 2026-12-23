@@ -31,25 +31,39 @@ const SOUP = sheet('s o _ p', 'u');
 const WHYS = ['it\'s why', 'the letter why', 'why why', 'I think it\'s why', 'why please', 'um, why', '好的，it\'s why', '老师，why', 'why why why'];
 
 describe('F03 the letter Y written as why', () => {
-  it.each(WHYS)('"%s" is her right letter Y: first turn, letter open and check_answer', async (reply) => {
+  it.each(WHYS)('"%s" is her right letter Y: first turn, letter open and check_answer', { meta: { guards: ['R233.180'], cases: [
+    'F03 the letter Y written as why "it\'s why" is her right letter Y: first turn, letter open and check_answer',
+    'F03 the letter Y written as why "the letter why" is her right letter Y: first turn, letter open and check_answer',
+    'F03 the letter Y written as why "why why" is her right letter Y: first turn, letter open and check_answer',
+    'F03 the letter Y written as why "I think it\'s why" is her right letter Y: first turn, letter open and check_answer',
+    'F03 the letter Y written as why "why please" is her right letter Y: first turn, letter open and check_answer',
+    'F03 the letter Y written as why "um, why" is her right letter Y: first turn, letter open and check_answer',
+    'F03 the letter Y written as why "好的，it\'s why" is her right letter Y: first turn, letter open and check_answer',
+    'F03 the letter Y written as why "老师，why" is her right letter Y: first turn, letter open and check_answer',
+    'F03 the letter Y written as why "why why why" is her right letter Y: first turn, letter open and check_answer',
+  ] } }, async (reply) => {
     for (const turns of [[reply, 'yes'], ['why', reply, 'yes'], [`T:${reply}`, 'yes'], ['why', `T:${reply}`, 'yes']]) {
       expect((await talk(HAPPY, turns)).saved, turns.join(' | ')).toEqual(['y:true']);
     }
   });
 
-  it.each(['yes, why', 'yes, it\'s why', 'yes why yes'])('"%s" with the letter open records Y', async (reply) => {
+  it.each(['yes, why', 'yes, it\'s why', 'yes why yes'])('"%s" with the letter open records Y', { meta: { guards: ['R233.181'], cases: [
+    'F03 the letter Y written as why "yes, why" with the letter open records Y',
+    'F03 the letter Y written as why "yes, it\'s why" with the letter open records Y',
+    'F03 the letter Y written as why "yes why yes" with the letter open records Y',
+  ] } }, async (reply) => {
     for (const turns of [['why', reply], ['why', `T:${reply}`, 'yes']]) {
       expect((await talk(HAPPY, turns)).saved, turns.join(' | ')).toEqual(['y:true']);
     }
   });
 
-  it('"it\'s why" where Y is wrong is asked about as "it\'s you" is, never recorded before a yes', async () => {
+  it('"it\'s why" where Y is wrong is asked about as "it\'s you" is, never recorded before a yes', { meta: { guards: ['R233.182'] } }, async () => {
     expect(await talk(SOUP, ['it\'s why'])).toMatchObject({ saved: [], said: ['Do you mean the letter "Y"?'] });
     expect((await talk(SOUP, ['it\'s why', 'yes'])).saved).toEqual(['y:false']);
     expect(await talk(SOUP, ['yes, why', 'yes'])).toMatchObject({ saved: [] });
   });
 
-  it('records the word "why" itself', async () => {
+  it('records the word "why" itself', { meta: { guards: ['R233.183'] } }, async () => {
     expect((await talk(sheet('w h _', 'y'), ['it\'s why', 'yes'])).saved).toEqual(['why:true']);
   });
 });
@@ -58,13 +72,25 @@ const ASKING = ['why is it y?', 'why is it right?', 'why is that right?', 'tell 
   'I don\'t know why', '为什么 why', '我不知道 why'];
 
 describe('F03 a question with why in it', () => {
-  it.each(ASKING)('"%s" stays a question: nothing saved, also with a letter open and by check_answer', async (reply) => {
+  it.each(ASKING)('"%s" stays a question: nothing saved, also with a letter open and by check_answer', { meta: { guards: ['R233.184'], cases: [
+    'F03 a question with why in it "why is it y?" stays a question: nothing saved, also with a letter open and by check_answer',
+    'F03 a question with why in it "why is it right?" stays a question: nothing saved, also with a letter open and by check_answer',
+    'F03 a question with why in it "why is that right?" stays a question: nothing saved, also with a letter open and by check_answer',
+    'F03 a question with why in it "tell me why" stays a question: nothing saved, also with a letter open and by check_answer',
+    'F03 a question with why in it "why not" stays a question: nothing saved, also with a letter open and by check_answer',
+    'F03 a question with why in it "but why" stays a question: nothing saved, also with a letter open and by check_answer',
+    'F03 a question with why in it "why u" stays a question: nothing saved, also with a letter open and by check_answer',
+    'F03 a question with why in it "why u why?" stays a question: nothing saved, also with a letter open and by check_answer',
+    'F03 a question with why in it "I don\'t know why" stays a question: nothing saved, also with a letter open and by check_answer',
+    'F03 a question with why in it "为什么 why" stays a question: nothing saved, also with a letter open and by check_answer',
+    'F03 a question with why in it "我不知道 why" stays a question: nothing saved, also with a letter open and by check_answer',
+  ] } }, async (reply) => {
     for (const lesson of [HAPPY, SOUP]) for (const turns of [[reply, 'yes'], [`T:${reply}`, 'yes']]) {
       expect((await talk(lesson, turns)).saved, turns.join(' | ')).toEqual([]);
     }
   });
 
-  it('"why?" alone is read as before, and other blanks still take "it\'s why" as a question', async () => {
+  it('"why?" alone is read as before, and other blanks still take "it\'s why" as a question', { meta: { guards: ['R233.185'] } }, async () => {
     expect((await talk(HAPPY, ['why?', 'yes'])).saved).toEqual(['y:true']);
     const thank = sheet('Thank you. I thank ____.', 'you');
     expect(await talk(thank, ['it\'s why', 'yes'])).toMatchObject({ saved: [] });
@@ -90,11 +116,11 @@ const outcomes = async ([letter, name, sentence]: readonly [string, string, stri
   return Promise.all(all.map(async (turns, i) => `${i} ${(await talk(lesson, turns)).saved.join().replaceAll(`${letter}:`, '')}`));
 };
 
-it('F03 every letter name is taken alike in every reply form', async () => {
+it('F03 every letter name is taken alike in every reply form', { meta: { guards: ['R233.186'] }, timeout: 30_000 }, async () => {
   const bee = await outcomes(['b', 'bee', '_ i r d']);
   const differ = await Promise.all(NAMED.filter(([letter]) => letter !== 'e').map(async (one) => {
     const got = await outcomes(one);
     return got.flatMap((o, i) => (o === bee[i] ? [] : [`${one[1]}: ${o} not ${bee[i]}`]));
   }));
   expect(differ.flat()).toEqual([]);
-}, 30_000);
+});

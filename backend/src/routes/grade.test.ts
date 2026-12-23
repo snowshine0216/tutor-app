@@ -33,7 +33,7 @@ describe('POST /api/grade', () => {
   });
   // T107 review #3/#6: the server stamps each item with an occurrence id and records the sheet's occurrence list, so a crop
   // can be staged and an attempt bound only to what the server itself read (two sections may both print question 1).
-  it('stamps every item with an occurrence id and records the worksheet occurrences it can later be held to', async () => {
+  it('stamps every item with an occurrence id and records the worksheet occurrences it can later be held to', { meta: { guards: ['R192.6'] } }, async () => {
     const twoOnes = JSON.stringify({ subject: 'math', title: '加法', items: [
       { n: 1, question: '8 + 5 =', student_answer: '13', correct_answer: '13', is_correct: true, check: { kind: 'arith', expr: '8+5' } },
       { n: 1, question: '3 + 4 =', student_answer: '7', correct_answer: '7', is_correct: true, check: { kind: 'arith', expr: '3+4' } },
@@ -64,7 +64,7 @@ describe('POST /api/grade', () => {
 });
 
 describe('POST /api/regrade', () => {
-  it('G1b (R64): accepts each item\'s position, part and options and returns the position with every result', async () => {
+  it('G1b (R64): accepts each item\'s position, part and options and returns the position with every result', { meta: { guards: ['R64.4'] } }, async () => {
     const { app } = setup(fakeProvider(['{"items":[{"n":2,"is_correct":true,"correct_answer":"shū","error_type":"none"}]}']));
     const items = [{ i: 7, n: 2, part: '叔叔', question: '读生字选一选：叔叔', answer: 'shū', correct_answer: 'shū', options: ['sū', 'shū'] }];
     const res = await (await app).inject({ method: 'POST', url: '/api/regrade', payload: { worksheetId: 'w1', items } });

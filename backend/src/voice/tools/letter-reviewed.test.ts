@@ -30,7 +30,11 @@ const talk = async (lesson: KeyedLesson, turns: readonly string[]) => {
 describe('F03 the word next is her answer', () => {
   const streets = [sheet('Turn right at the n_xt street.', 'e'), sheet('n e _ t', 'x')];
 
-  it.each(['the next', 'it is the next', 'The next.'])('"%s" is recorded as right, also with a letter open and by check_answer', async (reply) => {
+  it.each(['the next', 'it is the next', 'The next.'])('"%s" is recorded as right, also with a letter open and by check_answer', { meta: { guards: ['R233.167'], cases: [
+    'F03 the word next is her answer "the next" is recorded as right, also with a letter open and by check_answer',
+    'F03 the word next is her answer "it is the next" is recorded as right, also with a letter open and by check_answer',
+    'F03 the word next is her answer "The next." is recorded as right, also with a letter open and by check_answer',
+  ] } }, async (reply) => {
     for (const lesson of streets) for (const turns of [[reply], ['bee', reply], [`T:${reply}`], ['bee', `T:${reply}`]]) {
       const { saved } = await talk(lesson, turns);
       expect(saved, turns.join(' | ')).toHaveLength(1);
@@ -38,7 +42,10 @@ describe('F03 the word next is her answer', () => {
     }
   });
 
-  it.each(['a next', 'my next'])('"%s" then yes stores no mistake', async (reply) => {
+  it.each(['a next', 'my next'])('"%s" then yes stores no mistake', { meta: { guards: ['R233.168'], cases: [
+    'F03 the word next is her answer "a next" then yes stores no mistake',
+    'F03 the word next is her answer "my next" then yes stores no mistake',
+  ] } }, async (reply) => {
     for (const lesson of streets) for (const turns of [[reply, 'yes'], ['bee', reply, 'yes'], [`T:${reply}`, 'yes']]) {
       const { saved } = await talk(lesson, turns);
       expect(saved.filter((s) => s.endsWith(':false')), turns.join(' | ')).toEqual([]);
@@ -46,7 +53,7 @@ describe('F03 the word next is her answer', () => {
     }
   });
 
-  it('"e next" and "Orange 下一题" still grade and move on once, and bare "next" still moves on', async () => {
+  it('"e next" and "Orange 下一题" still grade and move on once, and bare "next" still moves on', { meta: { guards: ['R233.169'] } }, async () => {
     expect(await talk(streets[0]!, ['e next'])).toMatchObject({ saved: ['e:true'], focus: 2 });
     expect(await talk(sheet('I like or_nge.', 'a'), ['Orange 下一题'])).toMatchObject({ saved: ['orange:true'], focus: 2 });
     expect(await talk(streets[0]!, ['next'])).toMatchObject({ saved: [], focus: 2 });
@@ -60,7 +67,12 @@ const WAYS = [(w: string) => [w, 'yes'], (w: string) => [`it's ${w}`, 'yes'], (w
 
 // Speech recognition may hyphenate the right word; that is the spaced spelling, never a new answer.
 describe('F03 a hyphen in the right word', () => {
-  it.each(HYPHENATED)('%s: "%s" hyphenated behaves as spaced', async (sentence, answer, word) => {
+  it.each(HYPHENATED)('%s: "%s" hyphenated behaves as spaced', { meta: { guards: ['R233.170'], cases: [
+    'F03 a hyphen in the right word g o o d b _ e: "y" hyphenated behaves as spaced',
+    'F03 a hyphen in the right word x-r_y: "a" hyphenated behaves as spaced',
+    'F03 a hyphen in the right word T-sh_rt: "i" hyphenated behaves as spaced',
+    'F03 a hyphen in the right word yo-y_: "o" hyphenated behaves as spaced',
+  ] } }, async (sentence, answer, word) => {
     for (const way of WAYS) {
       const [hyphened, spaced] = await Promise.all([way(word), way(word.replace('-', ' '))].map((turns) => talk(sheet(sentence, answer), turns)));
       expect(hyphened, way(word).join(' | ')).toEqual(spaced);
@@ -68,13 +80,13 @@ describe('F03 a hyphen in the right word', () => {
     }
   });
 
-  it('records "good-bye" and "it\'s good-bye" as right', async () => {
+  it('records "good-bye" and "it\'s good-bye" as right', { meta: { guards: ['R233.171'] } }, async () => {
     for (const turns of [['good-bye', 'yes'], ["it's good-bye"], ['jay', 'good-bye', 'yes']]) {
       expect((await talk(sheet('g o o d b _ e', 'y'), turns)).saved, turns.join(' | ')).toEqual(['good bye:true']);
     }
   });
 
-  it('leaves a hyphenated wrong word and spelled letters as they were', async () => {
+  it('leaves a hyphenated wrong word and spelled letters as they were', { meta: { guards: ['R233.172'] } }, async () => {
     const bye = sheet('g o o d b _ e', 'y');
     expect((await talk(bye, ['good-boy', 'yes'])).saved).toEqual(['good-boy:false']);
     expect((await talk(bye, ['g-o-o-d-b-y-e'])).saved).toEqual((await talk(bye, ['g o o d b y e'])).saved);

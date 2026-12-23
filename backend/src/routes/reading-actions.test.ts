@@ -37,7 +37,10 @@ const setup = async () => {
   return { app, db, voice, socket, say, rows, moves, frames, close: async () => { socket.terminate(); await app.close(); db.close(); } };
 };
 
-it.each(['Yes, please.', 'Yes, next one.'])('F3 route: %s advances and reads once, with unchanged attempt rows and repeat counts', async (confirmation) => {
+it.each(['Yes, please.', 'Yes, next one.'])('F3 route: %s advances and reads once, with unchanged attempt rows and repeat counts', { meta: { guards: ['R137.3'], cases: [
+  'F3 route: Yes, please. advances and reads once, with unchanged attempt rows and repeat counts',
+  'F3 route: Yes, next one. advances and reads once, with unchanged attempt rows and repeat counts',
+] } }, async (confirmation) => {
   const s = await setup();
   try {
     expect(await s.say('Orange')).toContain('Great job');
@@ -52,7 +55,7 @@ it.each(['Yes, please.', 'Yes, next one.'])('F3 route: %s advances and reads onc
   } finally { await s.close(); }
 });
 
-it('F3 route: reread leaves a confirmed miss and its repeat count unchanged, without exposing the key', async () => {
+it('F3 route: reread leaves a confirmed miss and its repeat count unchanged, without exposing the key', { meta: { guards: ['R137.4'] } }, async () => {
   const s = await setup();
   try {
     await s.say('skip');
@@ -68,7 +71,10 @@ it('F3 route: reread leaves a confirmed miss and its repeat count unchanged, wit
   } finally { await s.close(); }
 });
 
-it.each(['Yes.', 'No.'])('F4 route: help replaces praise before %s, stays at Q1 and saves help once', async (answer) => {
+it.each(['Yes.', 'No.'])('F4 route: help replaces praise before %s, stays at Q1 and saves help once', { meta: { guards: ['R137.5'], cases: [
+  'F4 route: help replaces praise before Yes., stays at Q1 and saves help once',
+  'F4 route: help replaces praise before No., stays at Q1 and saves help once',
+] } }, async (answer) => {
   const s = await setup();
   try {
     await s.say('Orange');
@@ -94,7 +100,7 @@ it.each(['Yes.', 'No.'])('F4 route: help replaces praise before %s, stays at Q1 
   } finally { await s.close(); }
 });
 
-it('G4 delivers a resolution after help and a correct answer, without another wrong receipt', async () => {
+it('G4 delivers a resolution after help and a correct answer, without another wrong receipt', { meta: { guards: ['R150.1'] } }, async () => {
   const s = await setup();
   try {
     await s.say('before 是什么意思');

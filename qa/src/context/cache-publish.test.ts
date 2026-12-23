@@ -45,25 +45,25 @@ const interleaved = (dir: string, at: Point) => {
 const winners = (claims: boolean[]) => [claims.length, claims.filter(Boolean).length];
 
 describe('delivery record publication', () => {
-  it('a second claim made while the first record is being written leaves exactly one winner', () => {
+  it('a second claim made while the first record is being written leaves exactly one winner', { meta: { guards: ['R231.1'] } }, () => {
     const dir = tmp();
     expect(winners(interleaved(dir, 'writeFileSync'))).toEqual([2, 1]);
     expect(readdirSync(dir).map((n) => readFileSync(join(dir, n), 'utf8'))).toEqual([expect.stringMatching(PENDING)]);
   });
 
-  it('a stale record reclaimed by another process after it was read is not reclaimed twice', () => {
+  it('a stale record reclaimed by another process after it was read is not reclaimed twice', { meta: { guards: ['R231.2'] } }, () => {
     const dir = tmp();
     staleRecord(dir);
     expect(winners(interleaved(dir, 'readFileSync'))).toEqual([2, 1]);
   });
 
-  it('a claim arriving while a stale record is being replaced loses', () => {
+  it('a claim arriving while a stale record is being replaced loses', { meta: { guards: ['R231.3'] } }, () => {
     const dir = tmp();
     staleRecord(dir);
     expect(winners(interleaved(dir, 'renameSync'))).toEqual([2, 1]);
   });
 
-  it('a lock left by a reclaimer that died never blocks the brief', () => {
+  it('a lock left by a reclaimer that died never blocks the brief', { meta: { guards: ['R231.4'] } }, () => {
     for (const left of [stale(), '', 'garbage']) {
       const dir = tmp();
       writeFileSync(`${staleRecord(dir)}.lock`, left);
@@ -72,14 +72,14 @@ describe('delivery record publication', () => {
     }
   });
 
-  it('a failed publication throws and leaves no temporary file', () => {
+  it('a failed publication throws and leaves no temporary file', { meta: { guards: ['R231.5'] } }, () => {
     const dir = tmp();
     arm('linkSync', () => { throw new Error('no hard links here'); });
     expect(() => claimRecord(dir, 'k')).toThrow('no hard links here');
     expect(readdirSync(dir)).toEqual([]);
   });
 
-  it('leaves only 0600 records behind after a win, a loss, a reclaim and an acknowledgement', () => {
+  it('leaves only 0600 records behind after a win, a loss, a reclaim and an acknowledgement', { meta: { guards: ['R231.6'] } }, () => {
     const dir = tmp();
     const path = staleRecord(dir);
     expect([claimRecord(dir, 'k'), claimRecord(dir, 'k')]).toEqual([true, false]);

@@ -73,3 +73,44 @@ it('checks late audio across a cancelled turn with and without a fresh start mar
     expect(end.effects.includes('warnTimeout')).toBe(!fresh);
   }
 });
+
+// Every suffix of length 0-4 after turn → cancel → turn. A start marker is assumed to belong to the fresh reply.
+const suffixAlphabet = ['output', 'audioStarted', 'timeout', 'close'] as const;
+type Suffix = typeof suffixAlphabet[number];
+const suffixes = (length: number): Suffix[][] =>
+  length === 0 ? [[]] : suffixes(length - 1).flatMap((head) => suffixAlphabet.map((next) => [...head, next]));
+const eventOf = (input: Suffix): RelayEvent => (input === 'close' ? { type: 'close' } : { type: input, generation: 0 });
+const afterCancelledTurn = (['turn', 'cancel', 'turn'] as const)
+  .reduce((s, type) => transitionRelay(s, { type }).state, initialRelayState);
+// The oracle never reads the reducer's state: one warning is owed until fresh audio, the first timeout or close.
+const owedAfter = (o: { owed: boolean; fresh: boolean; closed: boolean }, input: Suffix) => ({
+  fresh: o.fresh || input === 'audioStarted',
+  closed: o.closed || input === 'close',
+  owed: o.owed && input !== 'timeout' && input !== 'close' && !(input === 'output' && o.fresh),
+});
+const violates = (path: readonly Suffix[], transition: typeof transitionRelay): boolean => {
+  let state = afterCancelledTurn;
+  let oracle = { owed: true, fresh: false, closed: false };
+  return path.some((input) => {
+    const next = transition(state, eventOf(input));
+    const warned = next.effects.includes('warnTimeout');
+    const afterClose = oracle.closed && (next.effects.length > 0 || next.state !== state);
+    const wrong = afterClose || warned !== (input === 'timeout' && oracle.owed);
+    state = next.state;
+    oracle = owedAfter(oracle, input);
+    return wrong;
+  });
+};
+const allSuffixes = [0, 1, 2, 3, 4].flatMap(suffixes);
+
+it('warns at most once in all 341 suffixes after a cancelled turn, until fresh audio, timeout or close', { meta: { guards: ['R111.4'] } }, () => {
+  expect(allSuffixes).toHaveLength(341);
+  expect(allSuffixes.filter((path) => violates(path, transitionRelay))).toEqual([]);
+});
+
+it('the suffix oracle rejects a reducer that lets unmarked output settle the turn or keeps warning', () => {
+  const unmarked: typeof transitionRelay = (s, e) => transitionRelay({ ...s, awaitingStart: false }, e);
+  const repeating: typeof transitionRelay = (s, e) => transitionRelay(e.type === 'timeout' ? { ...s, waiting: true } : s, e);
+  expect(allSuffixes.find((path) => violates(path, unmarked))).toEqual(['output', 'timeout']);
+  expect(allSuffixes.find((path) => violates(path, repeating))).toEqual(['timeout', 'timeout']);
+});

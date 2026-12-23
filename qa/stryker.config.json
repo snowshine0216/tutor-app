@@ -2,12 +2,34 @@
   "$schema": "../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "vitest",
   "vitest": {
-    "dir": "qa"
+    "dir": "qa",
+    "configFile": "qa/vitest.mutation.config.ts"
   },
   "mutate": [
     "qa/src/commands.ts",
+    "qa/src/bash-paths.ts",
+    "qa/src/bash-memo.ts",
+    "qa/src/bash-walk.ts",
+    "qa/src/bash-data.ts",
+    "qa/src/bash-env.ts",
+    "qa/src/bash-vars.ts",
+    "qa/src/bash-targets.ts",
+    "qa/src/bash-ancestors.ts",
+    "qa/src/shell-quotes.ts",
+    "qa/src/shell-split.ts",
+    "qa/src/shell-wrappers.ts",
     "qa/src/evidence.ts",
     "qa/src/checks/corrections.ts",
+    "qa/src/guards/compare.ts",
+    "qa/src/guards/entries.ts",
+    "qa/src/guards/extract.ts",
+    "qa/src/guards/prove.ts",
+    "qa/src/guards/report.ts",
+    "qa/src/guards/judge.ts",
+    "qa/src/guards/drift.ts",
+    "qa/src/guards/legacy.ts",
+    "qa/src/guards/grade-proof.ts",
+    "qa/src/guards/ledger.ts",
     "qa/src/checks/limits.ts",
     "qa/src/checks/limits-measure.ts",
     "qa/src/checks/limits-provenance.ts",
@@ -35,6 +57,7 @@
     "/.claude/settings.local.json"
   ],
   "coverageAnalysis": "perTest",
+  "timeoutMS": 30000,
   "reporters": [
     "clear-text",
     "json"

@@ -12,6 +12,11 @@ import { VERIFY_STEPS } from './steps';
 vi.setConfig({ testTimeout: 60_000 });
 
 const dirs: string[] = [];
+const keys = ['R1.1']; // named, so the row below is not read as a declaration
+const RUN_ROWS = [
+  { file: 'qa/src/gate.ts', name: 'rejects defects', status: 'passed' },
+  { file: 'qa/src/example.test.ts', name: 'detects defect', status: 'passed', guards: keys },
+];
 afterEach(() => dirs.splice(0).forEach((p) => rmSync(p, { recursive: true, force: true })));
 const fixture = () => {
   const root = mkdtempSync(join(tmpdir(), 'tutor-grade-test-')); dirs.push(root);
@@ -72,7 +77,7 @@ describe('grade CLI hosted boundary', () => {
     const runDir = join(root, 'qa/runs/run-1'); mkdirSync(runDir, { recursive: true });
     writeFileSync(join(root, 'qa/runs/latest'), runDir);
     writeFileSync(join(runDir, 'report.json'), JSON.stringify({ sha: candidate, dirty: false, ok: true, startedAt: statement.runStartedAt, journeys: [exampleJourney], steps: VERIFY_STEPS.map((step) => ({ ...step, status: 'pass' })) }));
-    const tests = JSON.stringify([{ file: 'qa/src/gate.ts', name: 'rejects defects', status: 'passed' }]);
+    const tests = JSON.stringify(RUN_ROWS);
     writeFileSync(join(runDir, 'tests.json'), tests);
     for (const [file, value] of exampleProof(candidate)) {
       if (file.startsWith('@run/')) writeFileSync(join(runDir, file.slice(5)), value);
@@ -97,7 +102,7 @@ describe('grade CLI hosted boundary', () => {
   });
 });
 
-it('binds hosted grades to the contract and cannot narrow policy review using since', () => {
+it('binds hosted grades to the contract and cannot narrow policy review using since', { meta: { guards: ['R117.1'] } }, () => {
   const { root } = fixture();
   const git = (...args: string[]) => {
     const r = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
@@ -115,7 +120,7 @@ it('binds hosted grades to the contract and cannot narrow policy review using si
   expect(taskVerdict(root, 'T999')?.verdict.problems.join()).toContain('human AC');
 });
 
-it('hashes the tracked verification skill link without following its directory', () => {
+it('hashes the tracked verification skill link without following its directory', { meta: { guards: ['R119.1'] } }, () => {
   const { root } = fixture();
   const alias = '.agents/skills/verify-tutor';
   mkdirSync(join(root, '.agents/skills'), { recursive: true });

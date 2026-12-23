@@ -7,7 +7,7 @@ const KEY_LITERAL = /\bsk-[A-Za-z0-9]{20,}/;
 const inWeb = (path: string) => path.startsWith('web/src/') && isCode(path) && !isTest(path);
 
 export const webSecretsCheck: Check = {
-  id: 'C2',
+  id: 'C2', guards: ['R17.2'],
   title: 'No keys or provider calls in web/src; no key-like literals anywhere',
   run: (files) => [
     ...files.filter((f) => inWeb(f.path)).flatMap((f) => matchLines('C2', f, WEB_FORBIDDEN,

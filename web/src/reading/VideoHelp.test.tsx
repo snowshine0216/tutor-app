@@ -13,7 +13,7 @@ it('makes video optional with an explicit five-second price estimate and no auto
   expect(videoMessage({ taskId: '1', status: 'FAILED', estimateCny: 1.5 })).toContain('实物');
 });
 
-it('B2 (R53): shows nothing until the parent turns 视频小演示 on, but always shows a clip the voice tutor started', () => {
+it('B2 (R53): shows nothing until the parent turns 视频小演示 on, but always shows a clip the voice tutor started', { meta: { guards: ['R53.3'] } }, () => {
   expect(renderToStaticMarkup(<VideoHelp topic="x" />)).toBe('');
   expect(renderToStaticMarkup(<VideoHelp topic="x" initialAvailability={{ available: true, enabled: false, estimateCny: 1.5 }} />)).toBe('');
   const started = renderToStaticMarkup(<VideoHelp topic="x" started={{ taskId: 't1', status: 'RUNNING', estimateCny: 1.5 }} />);

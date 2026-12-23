@@ -49,22 +49,22 @@ describe('homework sheet for the voice tutor', () => {
     const word: GradedItem = { question: 'apple 的意思', student_answer: '香焦', read_confidence: 0.5, correct_answer: '苹果', is_correct: false, check: { kind: 'none' } };
     expect(confirmReading(base([word]), 1, ' 苹果 ').verdict).toMatchObject({ right: true, checked_by: 'answer key' });
   });
-  it('B1 (R48): a corrected reading in the instruction\'s other language is right by the accepted answers', () => {
+  it('B1 (R48): a corrected reading in the instruction\'s other language is right by the accepted answers', { meta: { guards: ['R48.3'] } }, () => {
     const word: GradedItem = { question: '图形是按照 ____ 分组的。', student_answer: '大', read_confidence: 0.5, correct_answer: 'size', accepted_answers: ['大小'], is_correct: false, check: { kind: 'none' } };
     expect(confirmReading(base([word]), 1, '大小').verdict).toMatchObject({ right: true, checked_by: 'answer key' });
   });
-  it('B3 (R49): the voice tutor gets each question\'s options and the sheet notes, also before a reading is confirmed', () => {
+  it('B3 (R49): the voice tutor gets each question\'s options and the sheet notes, also before a reading is confirmed', { meta: { guards: ['R49.3'] } }, () => {
     const q: GradedItem = { n: 1, question: 'A: Where are you from? B: ___', options: ['I am from Canada.', 'I live in China.'], student_answer: 'I live in China.', read_confidence: 0.5, correct_answer: 'I am from Canada.', is_correct: false, check: { kind: 'none' } };
     const v = sheetForVoice(newSheet({ worksheetId: 'w', subject: 'english', title: 'My school', items: [q], notes: ['知识点总结: Where are you from? → I am from …'] }));
     expect(v.notes).toEqual(['知识点总结: Where are you from? → I am from …']);
     expect(v.items[0]).toMatchObject({ options: ['I am from Canada.', 'I live in China.'] });
     expect(v.confirm_first[0]).toMatchObject({ options: ['I am from Canada.', 'I live in China.'] });
   });
-  it('B5a (R51): every homework verdict ends by asking whether to go on', () => {
+  it('B5a (R51): every homework verdict ends by asking whether to go on', { meta: { guards: ['R51.2'] } }, () => {
     const v = confirmReading(base([arith('8+5=', '8+5', '13')]), 1, '13').verdict as { next: string };
     expect(v.next).toMatch(/要做下一题吗/);
   });
-  it('B4 B5b (R50, R52): an English wrong answer: why and what to watch in English, "Do you understand?", Chinese only after no, no plain re-read', () => {
+  it('B4 B5b (R50, R52): an English wrong answer: why and what to watch in English, "Do you understand?", Chinese only after no, no plain re-read', { meta: { guards: ['R50.2', 'R52.3'] } }, () => {
     const q: GradedItem = { n: 1, question: 'A: Where are you from? B: ___', options: ['I am from Canada.', 'I live in China.'], student_answer: 'I live in China.', read_confidence: 0.95, correct_answer: 'I am from Canada.', is_correct: false, check: { kind: 'none' }, hint_zh: '看问的是哪里来', hint_en: 'Is it asking where you live, or where you are from?' };
     const s = newSheet({ worksheetId: 'w', subject: 'english', title: 'My school', items: [q] });
     expect(sheetForVoice(s).next).toMatch(/English[^]*as printed[^]*not translate/i);
@@ -105,7 +105,7 @@ describe('explanations for the voice sheet (D28)', () => {
     expect(confirmReading(withEx, 1, '12').verdict).toMatchObject({ right: false, explain: '凑十', hint: '先凑十' });
     expect(confirmReading(s, 1, '12').verdict).toMatchObject({ explain: '', hint: '' });
   });
-  it('an explanation made for a reading she has since corrected is not used (review)', () => {
+  it('an explanation made for a reading she has since corrected is not used (review)', { meta: { guards: ['R13.1'] } }, () => {
     const s = base([bare('8+5=', '8+5', '12')]);
     const corrected = confirmReading(s, 1, '11').sheet;
     const late = withSheetExplanations(corrected, [1], [{ explain_zh: '你写的 12…' }], ['12']);
@@ -126,23 +126,23 @@ describe('v0.6.1 (F4, F5): knowledge boxes first, every option explained', () =>
   const english = (items: GradedItem[], withNotes = true) =>
     newSheet({ worksheetId: 'e1', subject: 'english', title: 'My school', items, ...(withNotes ? { notes } : {}) });
 
-  it('F4 (R60): a sheet with knowledge boxes hands them over as teach_first, and next teaches them before any question', () => {
+  it('F4 (R60): a sheet with knowledge boxes hands them over as teach_first, and next teaches them before any question', { meta: { guards: ['R60.1'] } }, () => {
     const v = sheetForVoice(english([mc('I live in China.')]));
     expect(v.teach_first).toEqual(notes);
     expect(v.next.indexOf('teach_first')).toBeLessThan(v.next.indexOf('confirm_first'));
     expect(v.next).toMatch(/never skip/i);
   });
-  it('F4 (R60): no boxes, no teach_first and no teaching step', () => {
+  it('F4 (R60): no boxes, no teach_first and no teaching step', { meta: { guards: ['R60.2'] } }, () => {
     const v = sheetForVoice(english([mc('I am from Canada.')], false));
     expect(v).not.toHaveProperty('teach_first');
     expect(v.next).not.toContain('teach_first');
   });
-  it('F4 (R60): read_sheet_text for the whole sheet teaches the boxes first; one question does not', () => {
+  it('F4 (R60): read_sheet_text for the whole sheet teaches the boxes first; one question does not', { meta: { guards: ['R60.3'] } }, () => {
     const s = english([mc('I live in China.')]);
     expect(sheetText(s).next).toMatch(/读题之前先.*notes|notes.*读题之前先/);
     expect(sheetText(s, 1).next).not.toMatch(/notes/);
   });
-  it('H1 (R69): read_sheet_text says read it as printed, no method or tips unless she asks how', () => {
+  it('H1 (R69): read_sheet_text says read it as printed, no method or tips unless she asks how', { meta: { guards: ['R69.2'] } }, () => {
     const t = sheetText(english([mc('I live in China.')]), 1).next;
     expect(t).toMatch(/只读题[^]*不讲方法/);
     expect(t).toMatch(/所有选项[^]*英语[^]*不加解释/);
@@ -156,18 +156,18 @@ describe('v0.6.1 (F4, F5): knowledge boxes first, every option explained', () =>
     expect(sheetOpener(english([mc('I live in China.')], false))).toMatch(/question 1/);
     expect(sheetOpener(base([arith('8+5=', '8+5', '13')]))).toMatch(/第一题/);
   });
-  it('F5 (R59): a wrong options answer says what her option means; once she fixes it every option is gone through', () => {
+  it('F5 (R59): a wrong options answer says what her option means; once she fixes it every option is gone through', { meta: { guards: ['R59.2'] } }, () => {
     const s = english([mc('I live in China.')]);
     const wrong = confirmReading(s, 1, 'I live in China.');
     expect(wrong.verdict).toMatchObject({ options: opts, next: expect.stringMatching(/option she chose means/) });
     const fixed = confirmReading(wrong.sheet, 1, 'I am from Canada.');
     expect(fixed.verdict).toMatchObject({ right: true, next: expect.stringMatching(/every option/) });
   });
-  it('F5 (R59): a first-try right answer does not lecture through the options', () => {
+  it('F5 (R59): a first-try right answer does not lecture through the options', { meta: { guards: ['R59.1'] } }, () => {
     const r = confirmReading(english([mc('I am from Canada.')]), 1, 'I am from Canada.');
     expect(r.verdict).not.toMatchObject({ next: expect.stringMatching(/every option/) });
   });
-  it('F5 (R59): the background explanation gets the options', () => {
+  it('F5 (R59): the background explanation gets the options', { meta: { guards: ['R59.3'] } }, () => {
     expect(explainNeeds(english([mc('I live in China.')]))[0].input).toMatchObject({ options: opts });
   });
 });

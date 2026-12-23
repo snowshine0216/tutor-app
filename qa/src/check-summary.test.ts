@@ -7,7 +7,7 @@ const failingUnit = (): TutorRunInput => ({ ...validRun(), tests: [{ file: 'a.te
 const REQUIRED: CheckClass[] = ['unit', 'static'];
 
 describe('class lists are separate: launched, completed, failed, unproven', () => {
-  it('keeps a failed class out of completed and lists it as failed', () => {
+  it('keeps a failed class out of completed and lists it as failed', { meta: { guards: ['R167.1'] } }, () => {
     const verdict = clean(REQUIRED, {}, failingUnit());
     expect(verdict.launched).toEqual(['unit', 'static']);
     expect(verdict.completed).toEqual(['static']);

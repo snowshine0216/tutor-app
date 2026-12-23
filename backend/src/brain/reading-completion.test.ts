@@ -8,7 +8,7 @@ const good = 'Great job, "orange" is right! You finished all the questions!';
 const deps = (replies: string[]) => ({ provider: fakeProvider(replies.map(reply => JSON.stringify({ reply }))), effort: 'off' as const, now: () => new Date(0), record() {} });
 
 describe('F8 completed reading responses', () => {
-  it('rejects next and comprehension invitations on final, rotated and single items', async () => {
+  it('rejects next and comprehension invitations on final, rotated and single items', { meta: { guards: ['R139.1'] } }, async () => {
     for (const [count, n, order] of [[2, 2, [1, 2]], [2, 1, [2, 1]], [1, 1, [1]]] as const) {
       for (const bad of ['Great job! Shall we do the next one?', 'Great job! Do you understand?', '答对了！听懂了吗？', '答对了！要做下一题吗？', 'Great job! Tell me if you understand.', 'Great job! Let us do the next question.', 'Great job! Shall we continue.', '答对了！再做一道题吧。', 'Great job! Try one more.', 'Great job! Would you like to keep going.', '答对啦！我们接着练习吧。', 'Great job! Tell me if that makes sense.']) {
         const d = deps([bad, good]);
@@ -18,7 +18,7 @@ describe('F8 completed reading responses', () => {
     }
   });
 
-  it('owns final completion even when the provider offers an invalid invitation', async () => {
+  it('owns final completion even when the provider offers an invalid invitation', { meta: { guards: ['R139.2'] } }, async () => {
     const d = deps(['Great job! Do you understand?']);
     const result = await askLesson(d, { lesson: lesson(1), turns: [] }, 'Orange', '', 1);
     expect(result.reply).toMatch(/finished|完成|做完/);
@@ -26,7 +26,7 @@ describe('F8 completed reading responses', () => {
     expect(d.provider.calls).toHaveLength(0);
   });
 
-  it('completes without a provider call and retains provider-backed intermediate teaching checks', async () => {
+  it('completes without a provider call and retains provider-backed intermediate teaching checks', { meta: { guards: ['R139.3', 'R143.1'] } }, async () => {
     const d = deps([good]);
     expect(await askLesson(d, { lesson: lesson(1), turns: [] }, 'Orange', '', 1)).toEqual({ reply: good });
     expect(d.provider.calls).toHaveLength(0);

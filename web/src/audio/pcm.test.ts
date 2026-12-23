@@ -22,7 +22,7 @@ describe('PCM helpers (mic → 16 kHz int16, server 24 kHz int16 → float)', ()
     expect(level(new Float32Array(10))).toBe(0);
     expect(level(Float32Array.from([0.5, -0.5]))).toBeCloseTo(0.5);
   });
-  it('normalizeSpeech lifts quiet speech cleanly without clipping loud speech or amplifying silence', () => {
+  it('normalizeSpeech lifts quiet speech cleanly without clipping loud speech or amplifying silence', { meta: { guards: ['R129.1'] } }, () => {
     const sine = (amp: number, n = 480) => Float32Array.from({ length: n }, (_, i) => amp * Math.sin((2 * Math.PI * i) / 48));
     const peak = (f: Float32Array) => f.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
 

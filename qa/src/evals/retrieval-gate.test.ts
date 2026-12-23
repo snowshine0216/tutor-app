@@ -25,20 +25,20 @@ describe('offline retrieval gate', () => {
   it('passes on the committed cases and recording', async () => {
     expect(await failed(set, records)).toEqual({ passed: true, lines: '' });
   });
-  it('fails when a whole repeat is gone from the recording', async () => {
+  it('fails when a whole repeat is gone from the recording', { meta: { guards: ['R247.1'] } }, async () => {
     const report = await failed(set, records.filter((r) => r.repeat !== 2));
     expect(report).toEqual({ passed: false, lines: 'FAIL made-up: repeat 2 is missing from the recording' });
   });
-  it('fails when the case file lost cases that have a recorded prompt', async () => {
+  it('fails when the case file lost cases that have a recorded prompt', { meta: { guards: ['R247.2'] } }, async () => {
     const report = await failed({ ...set, cases: set.cases.slice(0, 5) }, records);
     expect(report.passed).toBe(false);
     expect(report.lines).toMatch(/repeat 1 lacks cases 6, 7, 8.*\n.*repeat 2 lacks cases.*\n.*repeat 3 lacks cases/);
   });
-  it('fails when one record is gone', async () => {
+  it('fails when one record is gone', { meta: { guards: ['R247.3'] } }, async () => {
     const report = await failed(set, records.filter((r) => !(r.repeat === 3 && r.case === 7)));
     expect(report.passed).toBe(false);
   });
-  it('fails when cases with a recorded prompt are no longer asked, because their notes are gone', async () => {
+  it('fails when cases with a recorded prompt are no longer asked, because their notes are gone', { meta: { guards: ['R242.10'] } }, async () => {
     // With no English note these cases are rightly not asked, and with no right note expected the bar is still met.
     const english = set.cases.filter((c) => c.subject === 'english').map((c) => c.id);
     const cases = { notes: set.notes.filter((n) => n.subject !== 'english'), cases: set.cases.map((c) => (c.subject === 'english' ? { ...c, right: [] } : c)) };
@@ -47,7 +47,7 @@ describe('offline retrieval gate', () => {
     expect(await failed(cases, records)).toEqual({ passed: false, lines: `${missing}\nFAIL made-up: recorded picks no case uses: ${unused}` });
     expect(await failed(cases, records.filter((r) => !english.includes(r.case)))).toEqual({ passed: false, lines: missing });
   });
-  it('fails when the recording holds a pick no case uses: of a removed case, a second one, or a fourth repeat', async () => {
+  it('fails when the recording holds a pick no case uses: of a removed case, a second one, or a fourth repeat', { meta: { guards: ['R242.12'] } }, async () => {
     const { 16: _hash, ...others } = committed('prompts.json');
     file('prompts.json', others); // the case and its hash are removed together, its three picks are left
     const removed = await failed({ ...set, cases: set.cases.filter((c) => c.id !== 16) }, records);
@@ -58,7 +58,7 @@ describe('offline retrieval gate', () => {
     expect(await failed(set, [...records, second])).toEqual({ passed: false, lines: 'FAIL made-up: recorded picks no case uses: 1 (repeat 1)' });
     expect((await failed(set, [...records, { ...first, repeat: 4 }])).lines).toContain('recorded picks no case uses: 1 (repeat 4)');
   });
-  it('fails when a record answers for another case, by swapped numbers or a second case with the same question', async () => {
+  it('fails when a record answers for another case, by swapped numbers or a second case with the same question', { meta: { guards: ['R242.16'] } }, async () => {
     const swap = new Map([[1, 2], [2, 1]]);
     const swapped = await failed(set, records.map((r) => (r.repeat === 1 ? { ...r, case: swap.get(r.case) ?? r.case } : r)));
     expect(swapped.passed).toBe(false);
@@ -69,7 +69,7 @@ describe('offline retrieval gate', () => {
     file('prompts.json', hashes);
     expect(unread.passed).toBe(false);
   });
-  it('fails when the recording holds a record with another label or more than one call', async () => {
+  it('fails when the recording holds a record with another label or more than one call', { meta: { guards: ['R242.15'] } }, async () => {
     const { 16: _hash, ...others } = committed('prompts.json');
     file('prompts.json', others); // the picks of the removed case are kept under another label
     const relabelled = records.map((r) => (r.case === 16 ? { ...r, set: 'private' as const } : r));

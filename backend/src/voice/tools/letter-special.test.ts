@@ -50,19 +50,19 @@ const casesOf = ({ word, lesson }: (typeof BLANKS)[number]) => VARIANTS
 const cases = BLANKS.flatMap(casesOf).filter((c) => mainRight(c.lesson.questions[0]!, c.word, c.reply, c.tool));
 
 describe('F03 a blank whose word is special to some list', () => {
-  it('covers the command, yes, no and letter-name words', () => {
+  it('covers the command, yes, no and letter-name words', { meta: { guards: ['R233.160'] } }, () => {
     expect(BLANKS.map((b) => b.word)).toEqual(expect.arrayContaining(['next', 'skip', 'yes', 'okay', 'nope', 'not', 'right', 'help', 'please', 'bee', 'you', 'the']));
     expect(cases.length).toBeGreaterThan(1000);
   });
 
-  it('records every answer main records as right, and no mistake, then yes', async () => {
+  it('records every answer main records as right, and no mistake, then yes', { meta: { guards: ['R233.161'] }, timeout: 60_000 }, async () => {
     const results = await Promise.all(cases.map(async (c) => ({ c, saved: await run(c.lesson, c.reply, c.opener, c.tool) })));
     expect(results.filter(({ saved }) => !saved.includes(true) || saved.includes(false))
       .map(({ c, saved }) => `${c.lesson.id}|${c.opener}|${c.reply}|${c.tool ? 'tool' : 'spoken'} -> ${saved.join() || '-'}`)).toEqual([]);
-  }, 60_000);
+  });
 
   // L1 rule 2: a bare yes or no word is her answer when it is the blank's own word; next and skip stay commands.
-  it('takes a bare yes or no word as her answer to its own blank, and moves on at next and skip', () => {
+  it('takes a bare yes or no word as her answer to its own blank, and moves on at next and skip', { meta: { guards: ['R233.162'] } }, () => {
     const said = ([word, at, reply]: readonly [string, number, string]) => {
       const kit = readingKit(sheet(word, at), { focus: () => 1 });
       kit.resolveTurn('bee', 1); kit.noteAudioDone();
@@ -76,7 +76,13 @@ describe('F03 a blank whose word is special to some list', () => {
 
 // L2 rule 3: a repeat request reads the question again and closes the letter question.
 describe('F03 a repeat request closes the letter question', () => {
-  it.each(['再说一遍', 'say it again', 'please repeat', 'read the question again', '重读'])('"%s": a later yes saves nothing', async (ask) => {
+  it.each(['再说一遍', 'say it again', 'please repeat', 'read the question again', '重读'])('"%s": a later yes saves nothing', { meta: { guards: ['R233.163'], cases: [
+    'F03 a repeat request closes the letter question "再说一遍": a later yes saves nothing',
+    'F03 a repeat request closes the letter question "say it again": a later yes saves nothing',
+    'F03 a repeat request closes the letter question "please repeat": a later yes saves nothing',
+    'F03 a repeat request closes the letter question "read the question again": a later yes saves nothing',
+    'F03 a repeat request closes the letter question "重读": a later yes saves nothing',
+  ] } }, async (ask) => {
     for (const tool of [false, true]) {
       expect(await run(sheet('soup', 2), ask, 'pea', tool)).toEqual([]);
     }
@@ -86,7 +92,12 @@ describe('F03 a repeat request closes the letter question', () => {
 // Main asks back the word as heard. Taking the hesitation out first may leave words it cannot read.
 describe('F03 a right answer main asks back from the words as heard', () => {
   it.each([['you', 'next 呃 you?', 1], ['you', 'ah 老师 next，you。oh！', 1], ['you', 'ah，you? hmm。呃? sure, hmm?', 1],
-    ['bee', '呃, bee, sure。', 1]])('%s: "%s" is recorded as right and never as a mistake', async (word, reply, at) => {
+    ['bee', '呃, bee, sure。', 1]])('%s: "%s" is recorded as right and never as a mistake', { meta: { guards: ['R233.166'], cases: [
+      'F03 a right answer main asks back from the words as heard you: "next 呃 you?" is recorded as right and never as a mistake',
+      'F03 a right answer main asks back from the words as heard you: "ah 老师 next，you。oh！" is recorded as right and never as a mistake',
+      'F03 a right answer main asks back from the words as heard you: "ah，you? hmm。呃? sure, hmm?" is recorded as right and never as a mistake',
+      'F03 a right answer main asks back from the words as heard bee: "呃, bee, sure。" is recorded as right and never as a mistake',
+    ] } }, async (word, reply, at) => {
     for (const opener of ['', 'jay']) for (const tool of [false, true]) {
       expect(await run(sheet(word, at), reply, opener, tool), `${opener}|${tool}`).toEqual([true]);
     }

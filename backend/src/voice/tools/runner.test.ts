@@ -121,7 +121,7 @@ describe('voice tool runner', () => {
     await new Promise((res) => setTimeout(res, 0));
     expect(h.saved).toEqual([]);
   });
-  it('an answer that is the answer key is recorded even when it sounds like a question (review: "How are you?")', async () => {
+  it('an answer that is the answer key is recorded even when it sounds like a question (review: "How are you?")', { meta: { guards: ['R8.1'] } }, async () => {
     const english = { worksheetId: 'w9', subject: 'english', title: 'Greetings', items: [
       { question: 'Answer: ___ (问候)', student_answer: 'How are you?', read_confidence: 0.95, correct_answer: 'How are you?', is_correct: true, check: { kind: 'none' }, skill: '问候 Greetings' }] };
     const h = harness({ ok: true, sheet: english });
@@ -152,7 +152,7 @@ describe('voice tool runner', () => {
   });
 });
 
-it('recalls exact right-side options across turns and drops them when the sheet changes', async () => {
+it('recalls exact right-side options across turns and drops them when the sheet changes', { meta: { guards: ['R41.2'] } }, async () => {
   const rightOptions = ['e. happy and smiling', 'h. toys you can build with', 'c. not kind'];
   const photo = { ok: true, sheet: { ...sheet, rightOptions } };
   const { tools } = harness(photo);
@@ -164,7 +164,7 @@ it('recalls exact right-side options across turns and drops them when the sheet 
   expect((await tools.run([call('read_sheet_text')]))[0].output).toMatchObject({ rightOptions: [] });
 });
 
-it('B3 (R49): read_sheet_text returns the printed question, its options and the knowledge boxes, verbatim', async () => {
+it('B3 (R49): read_sheet_text returns the printed question, its options and the knowledge boxes, verbatim', { meta: { guards: ['R49.4'] } }, async () => {
   const q = (n: number, question: string, options: string[]) => ({ n, question, options, student_answer: options[0], correct_answer: options[0], is_correct: true, check: { kind: 'none' } });
   const notes = ['知识点总结: Where are you from? → I am from + 国家', '解题方法提示: What is this?'];
   const { tools } = harness({ ok: true, sheet: { worksheetId: 'mc', subject: 'english', title: 'My school', notes, items: [
@@ -184,7 +184,7 @@ it('B3 (R49): with no sheet, read_sheet_text asks her to show the photo instead 
   expect((await tools.run([call('read_sheet_text')]))[0].output).toMatchObject({ questions: [], next: expect.stringMatching(/check_homework/) });
 });
 
-it('B2 (R53): make_video starts one clip for the asked topic and shows it on screen; without the toggle it is refused', async () => {
+it('B2 (R53): make_video starts one clip for the asked topic and shows it on screen; without the toggle it is refused', { meta: { guards: ['R53.2'] } }, async () => {
   const started: string[] = []; const shown: object[] = [];
   const base = { ...({} as ToolDeps), askBrowser: async () => ({}), practice: async () => pset, learner: () => summarize([], new Date()), save: () => undefined, show: (m: object) => { shown.push(m); } };
   const on = makeTools({ ...base, video: async (topic) => { started.push(topic); return { taskId: 't1', status: 'PENDING', estimateCny: 1.5 }; } });
@@ -194,7 +194,7 @@ it('B2 (R53): make_video starts one clip for the asked topic and shows it on scr
   expect((await makeTools(base).run([call('make_video', { topic: 'x' })]))[0].output).toMatchObject({ error: expect.stringMatching(/视频小演示/) });
 });
 
-it('review #1: a clip refused because 视频小演示 was turned off mid-conversation says so', async () => {
+it('review #1: a clip refused because 视频小演示 was turned off mid-conversation says so', { meta: { guards: ['R55.2'] } }, async () => {
   const base = { ...({} as ToolDeps), askBrowser: async () => ({}), practice: async () => pset, learner: () => summarize([], new Date()), save: () => undefined, show: () => undefined };
   const off = makeTools({ ...base, video: async () => { throw new Error('video_off'); } });
   expect((await off.run([call('make_video', { topic: 'x' })]))[0].output).toMatchObject({ error: expect.stringMatching(/视频小演示/) });
@@ -245,14 +245,14 @@ describe('F7 (R58): her answer is never taken as a command', () => {
     const h = harness({ ok: true, sheet }, heard);
     return { ...h, run: async (c: ToolCall) => (await h.tools.run([c]))[0].output };
   };
-  it('matches the current practice choices and sheet options, case and punctuation ignored', async () => {
+  it('matches the current practice choices and sheet options, case and punctuation ignored', { meta: { guards: ['R58.3'] } }, async () => {
     const sheetItems = [{ question: 'Q', options: ['I am from Canada.', 'I live in China.'], student_answer: '', correct_answer: 'I am from Canada.', is_correct: false }] as GradedItem[];
     expect(optionSaid('take a photo', undefined, choiceSet)).toEqual({ source: 'practice', id: 1, option: 'Take a photo.' });
     expect(optionSaid('I live in China', sheetItems, undefined)).toEqual({ source: 'homework', id: 1, option: 'I live in China.' });
     expect(optionSaid('我拍好了，帮我看看作业', sheetItems, choiceSet)).toBeNull();
     expect(optionSaid('', sheetItems, choiceSet)).toBeNull();
   });
-  it('check_homework right after she said a choice of the open practice set is refused and asks for no photo', async () => {
+  it('check_homework right after she said a choice of the open practice set is refused and asks for no photo', { meta: { guards: ['R58.2'] } }, async () => {
     const asked: string[] = [];
     const tools = makeTools({
       askBrowser: async (_c, n) => { asked.push(n); return { ok: true, sheet }; },
@@ -264,14 +264,14 @@ describe('F7 (R58): her answer is never taken as a command', () => {
     expect(asked).toEqual([]);
     expect(r.output).toMatchObject({ not_a_request: true, answer_of: { source: 'practice', id: 1 }, next: expect.stringContaining('record_attempt') });
   });
-  it('a real request ("帮我看看作业") still asks the page for the photo', async () => {
+  it('a real request ("帮我看看作业") still asks the page for the photo', { meta: { guards: ['R58.1'] } }, async () => {
     const h = withSet('帮我看看作业');
     await h.run(call('check_homework'));
     expect(h.asked).toHaveLength(1);
   });
 });
 
-it('H2 (R70): tool results reach the voice model with numbers in English text spelled out ("8 cards" → "eight cards")', async () => {
+it('H2 (R70): tool results reach the voice model with numbers in English text spelled out ("8 cards" → "eight cards")', { meta: { guards: ['R70.3'] } }, async () => {
   const q = { n: 1, question: 'Tom has 8 cards. He gives away 3. How many cards are left?', student_answer: '5', read_confidence: 0.95, correct_answer: '5', is_correct: true, check: { kind: 'none' } };
   const { tools } = harness({ ok: true, sheet: { worksheetId: 'cards', subject: 'math', title: 'Cards', items: [q] } });
   await tools.run([call('check_homework')]);

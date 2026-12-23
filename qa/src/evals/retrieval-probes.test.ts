@@ -50,7 +50,7 @@ const passesWith = async (change: Change) => {
   try { return (await gate()).passed; } finally { spy.mockRestore(); }
 };
 
-it('fails when the app changes a pick in a way the made-up cases cannot show', async () => {
+it('fails when the app changes a pick in a way the made-up cases cannot show', { meta: { guards: ['R242.8'] } }, async () => {
   expect(await passesWith((c) => c)).toBe(true);
   const names = Object.keys(changes);
   const passed: boolean[] = [];
@@ -58,7 +58,7 @@ it('fails when the app changes a pick in a way the made-up cases cannot show', a
   expect(Object.fromEntries(names.map((name, k) => [name, passed[k]]))).toEqual(Object.fromEntries(names.map((name) => [name, false])));
 });
 
-it('fails when the keyword search stops finding the note of the scripted picks', async () => {
+it('fails when the keyword search stops finding the note of the scripted picks', { meta: { guards: ['R242.9'] } }, async () => {
   const spy = vi.spyOn(rank, 'searchNotes').mockReturnValue([]);
   try {
     expect((await gate()).lines.join('\n')).toContain('FAIL scripted: the keyword search no longer finds');

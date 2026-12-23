@@ -61,7 +61,7 @@ describe('Talk page tool view', () => {
 });
 
 describe('F6 (R62): a new photo', () => {
-  it('reset clears every panel and the photo request; the new sheet then shows with its boxes', () => {
+  it('reset clears every panel and the photo request; the new sheet then shows with its boxes', { meta: { guards: ['R62.4'] } }, () => {
     const before = run([{ type: 'tool', name: 'check_homework', callId: 'c1' }, { type: 'show', view: 'practice', set }]);
     const after = run([{ type: 'reset' }, { type: 'show', view: 'sheet', subject: 'english', title: 'My school', notes: ['知识点总结 …'], items: [], pending: [] }], before);
     expect(after.practice).toBeNull();

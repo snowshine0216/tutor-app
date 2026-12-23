@@ -39,7 +39,7 @@ const pcmBytes = (amp: number, n = 480): ArrayBuffer => {
 };
 
 describe('makePlayer (single-stage peak-limited speech output and flush)', () => {
-  it('lifts quiet PCM without clipping loud PCM, keeps silence silent, and flushes cleanly on interruption', () => {
+  it('lifts quiet PCM without clipping loud PCM, keeps silence silent, and flushes cleanly on interruption', { meta: { guards: ['R129.2'] } }, () => {
     const { ctx, buffers, stopped, sources } = mockCtx();
     const events: boolean[] = [];
     const player = makePlayer(ctx, (on) => events.push(on));

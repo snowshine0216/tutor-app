@@ -12,7 +12,7 @@ const a = (p: Partial<Attempt>): Attempt => ({
 
 // F07 (parent-reported): two different pictures with one printed stem were listed as one row.
 describe('figure.history: identity of visual questions', () => {
-  it('figure.history: the same stem with two different figures (two sheets) stays two history rows', () => {
+  it('figure.history: the same stem with two different figures (two sheets) stays two history rows', { meta: { guards: ['R185.1'] } }, () => {
     const rows = [
       a({ id: 'one', ts: 10, worksheetId: 'w1', student: '2', figure: fig('w1', 1, 'aaaa') }),
       a({ id: 'two', ts: 20, worksheetId: 'w2', student: '4', figure: fig('w2', 1, 'bbbb') }),
