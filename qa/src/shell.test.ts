@@ -55,6 +55,11 @@ describe('nestedCommands: -c in a cluster, and eval', () => {
   it('reads the first word after the flag that is not an option', () => {
     expect(nested('bash -lc "npm test"')).toEqual(['npm test']);
     expect(nested('bash -o pipefail -cx -e "a b"')).toEqual(['a b']);
+    expect(nested("bash -c 'echo 1'")).toEqual(['echo 1']);
+    expect(nested("bash -lc -e 'echo 1'")).toEqual(['echo 1']);
+    expect(nested("bash -c 'echo 1' -c -e 'echo 2'")).toEqual(['echo 1', 'echo 2']);
+    expect(nested("bash -c -c 'echo 1'")).toEqual(['echo 1', 'echo 1']);
+    expect(nested('bash -c -e')).toEqual([]);
   });
   it('takes no other option for -c', () => {
     expect([nested('bash --norc x.sh'), nested('bash -c1 x'), nested('bash x.sh')]).toEqual([[], [], []]);

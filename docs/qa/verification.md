@@ -745,6 +745,10 @@ R268 extends `placings` (`qa/src/bash-paths.ts`) to count all extglob operators 
 brace groups (`{`), using `Math.max(name.length, repeats)` as the exponent so repeated negation, optional, alternation
 or quoted-brace groups paired with a glob are refused within budget even on short names.
 
+R269 replaces the quadratic `slice`/`find` scan in `dashC` (`qa/src/shell.ts`) with a single monotonic forward index
+`next`, so commands repeating `-c` tens of thousands of times are read in linear time without per-flag allocations
+while keeping the same extracted command list.
+
 ### Known gaps of the Bash guard
 
 The guard stops mistakes, not someone deliberately trying to get around it. On 2026-12-23 the parent authorized

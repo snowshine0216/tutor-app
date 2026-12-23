@@ -135,10 +135,17 @@ const substitutions = (raw: string): string[] => {
 };
 
 // `-c`, also inside a cluster such as `-lc`. The command is the first word after it that is not another option.
-const dashC = (args: readonly string[]) => args.flatMap((a, i) => {
-  const command = shortFlag(a, /c/) ? args.slice(i + 1).find(next => !/^[-+]/.test(next)) : undefined;
-  return command === undefined ? [] : [command];
-});
+const dashC = (args: readonly string[]) => {
+  const found: string[] = [];
+  let next = 0;
+  for (let i = 0; i < args.length; i++) {
+    if (!shortFlag(args[i]!, /c/)) continue;
+    next = Math.max(next, i + 1);
+    while (next < args.length && /^[-+]/.test(args[next]!)) next++;
+    if (next < args.length) found.push(args[next]!);
+  }
+  return found;
+};
 
 // Commands that run inside this one: $( ), backticks, sh -c '…', eval '…'.
 export const nestedCommands = (s: Segment): string[] => {

@@ -58,4 +58,11 @@ describe('T109 G2: a long command is read in time in proportion to its length', 
     const views = ['cat backend/data', ...Array<string>(40_000).fill('cat x')].map(raw => [parseSegment(raw)]);
     expect(inTime(() => pipedDestroys(views, undefined))).toBe(false);
   });
+
+  it('repeated -c flags', { meta: { guards: ['R269.1'] }, timeout: 120_000 }, () => {
+    const { root } = checkout();
+    const repeated = '-c '.repeat(60_000);
+    expect(inTime(() => classifyCommand(`bash -c true backend/data ${repeated}true`, root)).decision).toBe('allow');
+    expect(inTime(() => classifyCommand(`bash ${repeated}"rm -rf backend"`, root)).rule).toBe('G1');
+  });
 });

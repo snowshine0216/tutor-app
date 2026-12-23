@@ -282,6 +282,7 @@ acs:
       - "test: qa/src/bash-linear.growth.test.ts :: T109 G2: a long command is read in time in proportion to its length heredoc marks that never close, or all on one line"
       - "test: qa/src/bash-linear.growth.test.ts :: T109 G2: a long command is read in time in proportion to its length a very deep path"
       - "test: qa/src/bash-linear.growth.test.ts :: T109 G2: a long command is read in time in proportion to its length one very long pipeline"
+      - "test: qa/src/bash-linear.growth.test.ts :: T109 G2: a long command is read in time in proportion to its length repeated -c flags"
       - "test: qa/src/bash-conditional.test.ts :: T109 G2: a conditional command may not have run keeps the value or folder from before it"
       - "test: qa/src/bash-conditional.test.ts :: T109 G2: a conditional command may not have run keeps it past every kind of block, a comment, and a value too large to follow"
       - "test: qa/src/bash-conditional.test.ts :: T109 G2: a conditional command may not have run reads a chain that did run as it is written"
