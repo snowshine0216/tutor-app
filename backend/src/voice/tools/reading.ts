@@ -1,9 +1,11 @@
 // D69: the voice tools and turn controller of a 拍照读题 session.
 // One pure answer checker, one question order, and one turn state machine govern speech, tools and navigation.
 import { mathVoice } from '../../brain/math-reading';
-import { AFFIRMATION as PURE_YES, DECLINE as PURE_NO, REREAD } from './reading-action';
+import { WORD_GLOSSARY } from './reading-glossary';
+import { AFFIRMATION as PURE_YES, DECLINE as PURE_NO, REREAD, CLEAR_SKIP, COMMANDS } from './reading-action';
+import { yieldsLetter, confirmNext, confirmPrompt, confirmReason, confirmStep, heldLetter, toolCorrects, toolRefuses, type ConfirmReason } from './letter-confirm';
 import { z } from 'zod';
-import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, judgeReading, norm, optionIndex, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
+import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, judgeReading, letterBlank, letterHelp, norm, optionIndex, rightReading, spokenDeep, type ReadingVerdict, type Subject } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
 import { questionAt, verdictRule, type KeyedLesson, type KeyedQuestion } from '../../brain/reading';
 import { needsHelp } from '../../brain/reading-intent';
@@ -50,44 +52,15 @@ export type ReadingKitOptions = {
 };
 
 type TurnPhase = 'awaiting_answer' | 'awaiting_teaching' | 'awaiting_next' | 'awaiting_retry' | 'awaiting_confirm' | 'finished';
-type ConfirmReason = 'ambiguous' | 'negated' | 'uncertain';
 type TurnState = { phase: TurnPhase; hasMoreTeaching: boolean; pendingCandidate?: string; pendingReason?: ConfirmReason };
+type TurnOutcome = { kind: 'advance'; nextN: number; speak: string } | { kind: 'reply'; speak: string } | { kind: 'ignore' } | { kind: 'continue' };
 type PromptRecord = { n: number; kind: 'next' | 'understand_done' | 'retry' };
 
 const ASKED_NEXT = /shall we (?:do|go to) the next|try another one|next one\??\s*$|要做下一题|下一题吗/i;
 const ASKED_UNDERSTAND = /do you understand\??\s*$|明白了吗[？?]?\s*$|听懂了吗[？?]?\s*$|懂了吗[？?]?\s*$/i;
 const ASKED_RETRY = /再试一次|try again|想试着答|want to try(?: answering)?/i;
 const VERDICT_EXPLAINED = /\b(?:is right|right answer|correct answer|great job|not quite|doesn't fit)\b|答对了|正确答案|还不太对/i;
-const CLEAR_SKIP = /^(?:(?:耶|好|嗯|那|走吧|继续)[，,\s]*)*(?:下一题|换下一题|跳过|跳过这题|next|next one|skip|go to the next one)(?:[，,\s]*(?:下一题|next|next one))*[.!。！？\s]*$/i;
 const TRAILING_NEXT = /(?:[，,\s]+|\b)(?:下一题|跳过|next one|next)[.!。！？\s]*$/i;
-
-// Grade 1 English core vocabulary contextual glossary so spoken "<word> 是什么意思" always explains the word first.
-const WORD_GLOSSARY: Readonly<Record<string, string>> = {
-  before: '在……之前', after: '在……之后', under: '在……下面', behind: '在……后面',
-  between: '在……之间', beside: '在……旁边', above: '在……上面', near: '在……附近',
-  each: '每一个', every: '每一个', both: '两个都', all: '全部', many: '许多', much: '许多',
-  some: '一些', any: '任何/一些', more: '更多', less: '更少', first: '第一/先', last: '最后',
-  always: '总是', never: '从不', often: '经常', sometimes: '有时', usually: '通常',
-  today: '今天', tomorrow: '明天', yesterday: '昨天', morning: '早上', afternoon: '下午',
-  evening: '傍晚', night: '晚上', breakfast: '早饭', lunch: '午饭', dinner: '晚饭',
-  hungry: '饿的', thirsty: '渴的', happy: '开心的', sad: '难过的', tired: '累的',
-  tall: '高的', short: '矮的/短的', big: '大的', small: '小的', long: '长的',
-  fast: '快的', slow: '慢的', hot: '热的', cold: '冷的', warm: '暖和的', cool: '凉爽的',
-  fruit: '水果', soup: '汤', tongue: '舌头', orange: '橙子/橙色', apple: '苹果',
-  banana: '香蕉', water: '水', milk: '牛奶', bread: '面包', rice: '米饭', noodles: '面条',
-  family: '家庭/家人', father: '爸爸', mother: '妈妈', brother: '哥哥/弟弟', sister: '姐姐/妹妹',
-  grandfather: '爷爷/外公', grandmother: '奶奶/外婆', uncle: '叔叔/舅舅', aunt: '阿姨/姑姑',
-  cousin: '堂/表兄弟姐妹', friend: '朋友', teacher: '老师', student: '学生',
-  school: '学校', classroom: '教室', library: '图书馆', garden: '花园', kitchen: '厨房',
-  bedroom: '卧室', bathroom: '洗手间', wash: '洗', brush: '刷', clean: '打扫/干净的',
-  eat: '吃', drink: '喝', sleep: '睡觉', play: '玩', read: '读', write: '写', draw: '画',
-  please: '请', sorry: '对不起', sure: '当然', here: '这里', there: '那里',
-  where: '在哪里', when: '什么时候', who: '谁', whose: '谁的', which: '哪一个',
-  what: '什么', why: '为什么', how: '怎么样', match: '配对/连线', circle: '圈出',
-  complete: '补全', choose: '选择', fill: '填写', blank: '空格',
-  left: '左边', right: '右边/对的', early: '早的', late: '晚的', start: '开始', finish: '完成',
-  like: '喜欢', want: '想要', need: '需要', have: '有', give: '给', take: '拿',
-};
 
 const normalizedOrder = (lesson: KeyedLesson, order?: readonly number[]): number[] => {
   const valid = new Set(lesson.questions.map((q) => q.n));
@@ -154,17 +127,6 @@ const shortPraise = (lesson: KeyedLesson, verdict: ReadingVerdict): string => {
     : `这题正确答案是“${verdict.correct}”。`;
 };
 
-const confirmPrompt = (subject: Subject, candidate: string, reason: ConfirmReason = 'uncertain'): string => {
-  if (reason === 'ambiguous') {
-    return subject === 'english'
-      ? 'You mentioned more than one answer—which single one do you choose?'
-      : '你说了不止一个答案，你最终选哪一个呢？';
-  }
-  return subject === 'english'
-    ? `Did you say "${candidate}"? Please tell me your answer clearly.`
-    : `你是说“${candidate}”吗？再告诉我一次你的答案好吗？`;
-};
-
 const GENERAL_MEANING = /什么意思|啥意思|意思呀|这题(?:是?什么|的)意思|what does (?:it|this|the question) mean/i;
 
 const meaningGuide = (lesson: KeyedLesson, q: KeyedQuestion, text: string): string | undefined => {
@@ -192,6 +154,9 @@ const meaningGuide = (lesson: KeyedLesson, q: KeyedQuestion, text: string): stri
 const normalizeOpts = (o?: OnReadingAnswer | ReadingKitOptions): ReadingKitOptions =>
   (typeof o === 'function' ? { onAnswer: o } : (o ?? {}));
 
+const specsFor = (opts: ReadingKitOptions): ToolSpec[] =>
+  [CHECK_ANSWER, ...(opts.autoNext ? [NEXT_QUESTION] : []), ...(opts.video ? [MAKE_VIDEO] : [])];
+
 export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer | ReadingKitOptions) => {
   const opts = normalizeOpts(optsOrAnswer);
   const order = normalizedOrder(lesson, opts.order);
@@ -207,11 +172,10 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     recentAdvance = undefined;
   };
 
-  const specs: ToolSpec[] = [
-    CHECK_ANSWER,
-    ...(opts.autoNext ? [NEXT_QUESTION] : []),
-    ...(opts.video ? [MAKE_VIDEO] : []),
-  ];
+  // F03: the question's state once a letter question has given way to her answer or closed on a repeat.
+  const stateAfter = (q: KeyedQuestion, said: string, commands: readonly RegExp[]): TurnState => { if (yieldsLetter(q, getState(q.n), said, commands)) resetQuestion(q.n); return getState(q.n); };
+
+  const specs = specsFor(opts);
 
   const hasNextAfter = (n: number): boolean => Boolean(nextQuestionOf(lesson, order, n));
 
@@ -247,7 +211,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       return { checked: false, stale: true, n: activeFocus, next: '孩子已经切到新的一题了，请只讲当前屏幕上这一题。' };
     }
     const q = questionAt(lesson, a.n ?? activeFocus);
-    const curState = getState(q.n);
+    const curState = stateAfter(q, a.answer, []); // a tool call's bare word is judged by the checks below, as main does
     if (curState.phase === 'awaiting_next' || curState.phase === 'finished') {
       return {
         checked: false, not_an_answer: true, n: q.n,
@@ -255,14 +219,14 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       };
     }
     const isExactOption = q.options.length > 0 && optionIndex(a.answer, q.options) >= 0;
-    if (!isExactOption && (isHelpQuestion(answerAfterPrompt(q, a.answer)) || needsHelp(a.answer) || Boolean(extractMeaningWord(a.answer) || extractPronounceWord(a.answer)))) {
-      return {
+    if (!isExactOption && !(curState.phase === 'awaiting_confirm' && toolCorrects(q, a.answer)) && (letterHelp(letterBlank(q), answerAfterPrompt(q, a.answer)) || needsHelp(a.answer) || Boolean(extractMeaningWord(a.answer) || extractPronounceWord(a.answer)))) {
+      if (curState.pendingReason === 'letter') resetQuestion(q.n); return { // as spoken help does: a later yes saves nothing
         checked: false, not_an_answer: true, n: q.n,
         next: '她在提问，不是在作答。不要判对错，也不要泄露答案，先回答她的问题再请她试着作答。',
       };
     }
-    const promptResponse = (curState.phase === 'awaiting_retry' || curState.phase === 'awaiting_teaching')
-      && (PURE_YES.test(a.answer) || PURE_NO.test(a.answer));
+    if (curState.phase === 'awaiting_confirm' && toolRefuses(q, a.answer)) resetQuestion(q.n);
+    const promptResponse = (curState.phase === 'awaiting_retry' || curState.phase === 'awaiting_teaching') && (PURE_YES.test(a.answer) || PURE_NO.test(a.answer));
     if (promptResponse || REREAD.test(a.answer) || (!acceptsActionAnswer(q, a.answer)
       && (CLEAR_SKIP.test(a.answer) || PURE_YES.test(a.answer) || PURE_NO.test(a.answer)))) {
       return {
@@ -270,15 +234,13 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
         next: '她不是在回答这道题，不要判错也不要泄露答案。',
       };
     }
-    const assessment = assessReadingAnswer(q, a.answer);
-    if (assessment.kind === 'retry') return { checked: false, n: q.n, next: assessment.prompt };
+    const assessment = heldLetter(q, a.answer, curState) ?? assessReadingAnswer(q, a.answer);
+    if (assessment.kind === 'retry') { if (curState.phase === 'awaiting_confirm') resetQuestion(q.n); return { checked: false, n: q.n, next: assessment.prompt }; }
     if (assessment.kind === 'confirm') {
-      setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate, pendingReason: assessment.reason });
+      setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate, pendingReason: confirmReason(assessment) });
       return {
         checked: false, n: q.n, confirm: true,
-        next: assessment.reason === 'ambiguous'
-          ? '她说了不止一个答案，请她先选定一个再说，不要判对错也不要说答案。'
-          : `先确认她是不是想说“${assessment.candidate}”，不要判错也不要说答案。`,
+        next: confirmNext(lesson.subject, assessment.candidate, confirmReason(assessment)),
       };
     }
     if (assessment.kind !== 'verdict') return { checked: false, n: q.n, next: NOT_CHECKED };
@@ -346,6 +308,13 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     return meaningGuide(lesson, q, text);
   };
 
+  // Every move records her words, so a repeated final of the same words is ignored once.
+  const moveTo = (nextQ: KeyedQuestion, said: string) => {
+    resetQuestion(nextQ.n);
+    recentAdvance = { to: nextQ.n, normText: norm(said) };
+    return { nextN: nextQ.n, speak: spokenNextLine(nextQ, lesson.subject) };
+  };
+
   const advanceFor = (text: string, focus?: number, _lastBotText = ''): { nextN: number; speak: string } | undefined => {
     const trimmed = text.trim();
     if (!trimmed) return undefined;
@@ -358,24 +327,20 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       && !(PURE_YES.test(trimmed) && st.phase === 'awaiting_next')) {
       if (!nextQ) return undefined;
       const prefix = trimmed.replace(TRAILING_NEXT, '').trim();
-      if (prefix) {
+      if (prefix && (!rightReading(q, trimmed) || rightReading(q, prefix))) { // "the next" may be her word
         const assessment = assessReadingAnswer(q, prefix);
         if (assessment.kind === 'verdict') {
           opts.onAnswer?.(q.n, assessment.verdict.answer, assessment.verdict);
           const praise = shortPraise(lesson, assessment.verdict);
-          resetQuestion(nextQ.n);
-          recentAdvance = { to: nextQ.n, normText: norm(trimmed) };
-          return { nextN: nextQ.n, speak: `${praise} ${spokenNextLine(nextQ, lesson.subject)}` };
+          const moved = moveTo(nextQ, trimmed);
+          return { ...moved, speak: `${praise} ${moved.speak}` };
         }
       }
     }
 
     // 2. Clear skip alone ("下一题", "耶下一题下一题", "跳过"): move once without creating a mistake.
     if (CLEAR_SKIP.test(trimmed)) {
-      if (!nextQ) return undefined;
-      resetQuestion(nextQ.n);
-      recentAdvance = { to: nextQ.n, normText: norm(trimmed) };
-      return { nextN: nextQ.n, speak: spokenNextLine(nextQ, lesson.subject) };
+      return nextQ && moveTo(nextQ, trimmed);
     }
 
     // 3. Final affirmative ("Yes", "yes.", "好", "OK") only when bound to THIS question's completion prompt.
@@ -389,10 +354,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     const boundPrompt = lastPrompt?.n === q.n
       && (lastPrompt.kind === 'next' || (lastPrompt.kind === 'understand_done' && !st.hasMoreTeaching));
     const promptAllowsAdvance = st.phase === 'awaiting_next' || boundPrompt;
-    if (!promptAllowsAdvance || !nextQ) return undefined;
-    resetQuestion(nextQ.n);
-    recentAdvance = { to: nextQ.n, normText: norm(trimmed) };
-    return { nextN: nextQ.n, speak: spokenNextLine(nextQ, lesson.subject) };
+    return promptAllowsAdvance && nextQ ? moveTo(nextQ, trimmed) : undefined;
   };
 
   const directAnswerFor = (text: string, focus?: number): string | undefined => {
@@ -401,8 +363,8 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     const assessment = assessReadingAnswer(q, text);
     if (assessment.kind === 'retry') return assessment.prompt;
     if (assessment.kind === 'confirm') {
-      setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate, pendingReason: assessment.reason });
-      return confirmPrompt(lesson.subject, assessment.candidate, assessment.reason);
+      setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate, pendingReason: confirmReason(assessment) });
+      return confirmPrompt(lesson.subject, assessment.candidate, confirmReason(assessment));
     }
     if (assessment.kind !== 'verdict') return undefined;
     opts.onAnswer?.(q.n, assessment.verdict.answer, assessment.verdict);
@@ -410,15 +372,19 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     return conciseDirectReply(lesson, q, assessment.verdict, hasNextAfter(q.n));
   };
 
-  const resolveTurn = (
-    text: string,
-    focus?: number,
-    lastBotText = '',
-  ): { kind: 'advance'; nextN: number; speak: string } | { kind: 'reply'; speak: string } | { kind: 'ignore' } | { kind: 'continue' } => {
+  const gradeConfirmed = (q: KeyedQuestion, answer: string): TurnOutcome => {
+    setState(q.n, { phase: 'awaiting_answer', hasMoreTeaching: false });
+    const verdict = judgeReading(q, answer);
+    if (!verdict) return { kind: 'reply', speak: lesson.subject === 'english' ? 'Got it! Try saying your answer again.' : '好，再告诉我一次你的答案吧。' };
+    opts.onAnswer?.(q.n, verdict.answer, verdict);
+    recordVerdictPhase(q, verdict);
+    return { kind: 'reply', speak: conciseDirectReply(lesson, q, verdict, hasNextAfter(q.n)) };
+  };
+
+  const resolveTurn = (text: string, focus?: number, lastBotText = ''): TurnOutcome => {
     const trimmed = text.trim();
     if (!trimmed) return { kind: 'continue' };
     const q = questionAt(lesson, focus);
-    const st = getState(q.n);
     const english = lesson.subject === 'english';
 
     // 0. Ignore a one-shot duplicate final navigation echo (e.g. a second final "Yes." arriving immediately after moving to q.n).
@@ -430,30 +396,25 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       recentAdvance = undefined;
     }
 
-    // A reread preserves the pending action and never passes through answer grading.
+    const st = stateAfter(q, trimmed, COMMANDS);
+    // A reread preserves any other pending action and never passes through answer grading.
     if (REREAD.test(trimmed)) return { kind: 'reply', speak: spokenNextLine(q, lesson.subject) };
 
     // 1. Confirmation turn ("Did you say 'bee'?"): resolve confirmation before any persistence.
     if (st.phase === 'awaiting_confirm' && st.pendingCandidate) {
-      if (PURE_YES.test(trimmed)) {
-        if (st.pendingReason === 'ambiguous') {
-          return { kind: 'reply', speak: confirmPrompt(lesson.subject, st.pendingCandidate, 'ambiguous') };
-        }
-        const confirmed = st.pendingCandidate;
-        setState(q.n, { phase: 'awaiting_answer', hasMoreTeaching: false });
-        const verdict = judgeReading(q, confirmed);
-        if (verdict) {
-          opts.onAnswer?.(q.n, verdict.answer, verdict);
-          recordVerdictPhase(q, verdict);
-          return { kind: 'reply', speak: conciseDirectReply(lesson, q, verdict, hasNextAfter(q.n)) };
-        }
-        return { kind: 'reply', speak: english ? 'Got it! Try saying your answer again.' : '好，再告诉我一次你的答案吧。' };
-      }
-      if (PURE_NO.test(trimmed)) {
-        resetQuestion(q.n);
-        return { kind: 'reply', speak: english ? 'Okay, what is your answer?' : '好的，那你的答案是什么？' };
+      const step = confirmStep(q, lesson.subject, trimmed, st);
+      if (step.kind === 'grade') return gradeConfirmed(q, step.answer);
+      if (step.kind === 'say') {
+        if (step.pending) setState(q.n, { ...st, pendingCandidate: step.pending });
+        else resetQuestion(q.n);
+        return { kind: 'reply', speak: step.speak };
       }
       setState(q.n, { phase: 'awaiting_answer', hasMoreTeaching: false });
+      if (step.kind === 'skip') { // "继续" instead of a yes: move on as "下一题" does, saving nothing.
+        const moved = resolveTurn('下一题', q.n);
+        if (moved.kind === 'advance') recentAdvance = { to: moved.nextN, normText: norm(trimmed) };
+        return moved;
+      }
     }
 
     // 2. Retry acknowledgment (e.g. math wrong -> "好"): stay on same question, zero DB write.
@@ -503,7 +464,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     // Last-question answer + 下一题 (e.g. "Orange 下一题" or "apple 下一题" on the final item): grade prefix once.
     if (TRAILING_NEXT.test(trimmed)) {
       const prefix = trimmed.replace(TRAILING_NEXT, '').trim();
-      if (prefix) {
+      if (prefix && !rightReading(q, trimmed)) { // the whole reply being right wins
         const directLast = directAnswerFor(prefix, q.n);
         if (directLast) return { kind: 'reply', speak: directLast };
       }

@@ -1,0 +1,77 @@
+{
+  "statement": {
+    "task": "T110",
+    "candidate": "3284cc51b419faad73737a4b83e4fd7af20283ea",
+    "builderId": "agent-builder",
+    "runId": "20261223-031358-3284cc5",
+    "policyDigest": "d658ba67afad78c9f11c1f504666c49b4145b6cb42b369db3d3b41878d261d3e",
+    "criteria": [
+      "L1",
+      "L2",
+      "L3",
+      "REPLAY",
+      "H1"
+    ],
+    "evidenceDigest": "cae8f336232c83f72dbb8431189eea584d4d98e26782b422e47739217b833afa",
+    "runStartedAt": "2026-12-23T03:13:58.556Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "claude-independent-reviewer-14",
+      "sessionId": "5e6146b8-0b02-431c-8cc4-e71128467ba2/t110-grade10-3284cc5",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-23T03:38:43.000Z",
+    "counterexample": "About 130,900 talks: her right letter asked about, then 53 agreements with 34 interjections before or after, then yes, on ten blanks. \"Oh, yes!\", oh yeah, oh right and oh okay now record U on the real voice route, where the base stores \"Oh, yes\" as a mistake. One counterexample was found that Known gaps do not list: \"O.K.\" or \"O K\" in a several-letter blank with letters asked about (\"pea pea\", then \"O.K.\" on a _ _ l e) is read as the letters O, K and saved at once as the mistake \"ok\"; the base saves nothing for that spelling. \"OK\", \"ok\" and \"okay\" confirm P, P. This spelling is not in Known gaps. Judged unlikely, because it needs the dotted or spaced spelling, and L1 rule 10 says letters written as letters are graded at once after another letter question.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "L1",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261223-031358-3284cc5/tests.json: every bound L1 reference matches passing tests",
+          "Own first-turn sweep of 26 letters, 132 spellings and 50 framings (6,600 cases) against the base",
+          "Own 241,408 cases of right words whole, split, hyphenated and spelled out, first turn and with a letter open, spoken and by check_answer",
+          "Own random talks against the base on three seeds (about 468,000 talks) and 60 talks on the real /ws/voice route with an in-memory database"
+        ],
+        "finding": "Within its stated limits the rule text matches the code. No right answer the base records was lost in the split-word cases, no wrong letter was praised in the 26-letter sweep, and every false mistake on a right letter there came from other spellings of a letter name (el, ef, cee and the like) or an ordinary word (a teacher), both Known gaps the base shares. Low findings outside the text or gaps: \"O.K.\" or \"O K\" in a several-letter blank with letters asked about (\"pea pea\", then \"O.K.\" on a _ _ l e) is read as the letters O, K and saved at once as the mistake \"ok\"; the base saves nothing for that spelling. \"OK\", \"ok\" and \"okay\" confirm P, P. This spelling is not in Known gaps. \"I mean you\" with no question open is left to the voice model although the key accepts U (as on the base, nothing saved). The mask \"_ - s h i r t\" with spaces round the hyphen is classified as a word, so \"tea\" for T is graded wrong at once, as on the base."
+      },
+      {
+        "id": "L2",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261223-031358-3284cc5/tests.json: every bound L2 reference matches passing tests",
+          "Own open-question sweep (yes, no and neutral replies on 11 question states, spoken and by check_answer)",
+          "Own 130,910 interjection and agreement talks",
+          "Own talks on the real /ws/voice route, tool calls included"
+        ],
+        "finding": "The defect that failed 85df2bf is fixed: oh plus agreement confirms the letter asked about. The narrowed tests are justified: the replies they leave out now agree to the open letter by rule 9 and are asserted in letter-oh.test.ts, and the changed oracle still reports any saved letter other than the one asked about. Refused letters, help, commands and hesitations saved nothing in my runs. \"Oh\" as a turn of its own and then yes still saves O, a Known gap; the base saves nothing there. \"Oh, yes, it is!\" and \"yes, teacher\" ask which letter again and save nothing. The unlisted \"O.K.\" spelling described under L1 also departs from rule 3 (ok confirms) in several-letter blanks; judged unlikely, not blocking."
+      },
+      {
+        "id": "L3",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261223-031358-3284cc5/tests.json: every bound L3 reference matches passing tests",
+          "Own comparison with the base: 21,120 talks on 22 questions, then 9 more dialogue, word, phrase and unresolved questions with 960 talks each, none of them letter blanks"
+        ],
+        "finding": "The only differences came after moving on to a following letter blank. \"you\" stays a word in How are ____?, and words that fit the printed pattern (tea, see, bee, you, why in their own blanks) stay words."
+      },
+      {
+        "id": "REPLAY",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261223-031358-3284cc5/reading.json: scripted, passed true, spentCny 0, voice unverified, sha 3284cc5, dirty false"
+        ],
+        "finding": "The free scripted replay passed for this commit. Live behaviour is unproven and not claimed, as the criterion says."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T110.yaml: four dated parent entries of 2026-12-22 and 2026-12-23"
+        ],
+        "finding": "The entries exist and are consistent with the branch (race fix included, no merge or deploy claimed) and with the limiting sentence and gaps. They are relayed by the coordinating agent and were not authenticated. The \"O.K.\" finding is newer than the acceptance."
+      }
+    ]
+  }
+}

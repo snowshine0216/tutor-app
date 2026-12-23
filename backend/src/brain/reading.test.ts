@@ -227,9 +227,8 @@ describe('constrained English fill-in parsing and public stripping', () => {
     expect((await ask('P 对吗？')).reply).toContain('is right!');
     expect((await ask('S O U P')).reply).toContain('is right!');
     expect((await ask('b 对吗？')).prompt).toContain('"right":false');
-    const neg = (await ask('not p')).prompt;
-    expect(neg).not.toContain('代码已经核对');
-    expect(neg).toMatch(/先确认/);
+    const neg = await ask('not p'); // a phrase in a missing-letter blank: the server asks, no model call, no verdict
+    expect(neg).toEqual({ reply: 'Which letter is missing? Just tell me the letter.', prompt: '' });
   });
 
   it('F8: accepts a final completion statement without a question mark on the last question (including rotated order) and ends single-question math without inviting a next question', async () => {
