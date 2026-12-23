@@ -1,5 +1,5 @@
 task: T111
-since: 7fec21d1008aa7ea984f625387e48e4da9c6119a
+since: 99d3b1d14356e6518d48a53f901f5b86c3efd0a9
 acs:
   - id: ORDER
     text: "Each question explained by 听讲解 or voice homework gets the model's pick, where an empty pick means no notes; else, only when the pick call fails, is unreadable or runs out of time, at most two same-subject keyword matches; else no notes. One explain request carries at most 24,000 characters of note text, in whole notes, every question's first note before any second one: a note that does not fit is left out without a message. A reply names notes by whole numbers or strings of digits; a list with none of these is no answer and uses the keyword search. The 检查 page explains questions that differ in printed choices or skill separately, each with its own pick. Once a photo is graded, confirming, regrading a corrected answer or tapping 听讲解 asks again only for a changed reading and for a question whose explanation request failed; grading a photo again, also the same one, asks again for every wrong or blank question. Each time it asks, the pick is made and paid for again. /api/explain honours a knowledgeId when one is sent, but no page sends one yet. Known misses: the unseen test was not passed (private case 78; private case 81 and made-up case 67 also missed in one run each); private cases 48 and 36 and made-up case 16 miss in some runs."
@@ -51,7 +51,7 @@ acs:
       - "test: qa/src/evals/retrieval-budget.test.ts :: starts calls while what is left covers the dearest one"
       - "test: qa/src/evals/retrieval-budget.test.ts :: makes no call when the budget is under one dearest call"
   - id: PHOTO
-    text: "Photo pages are unchanged from 7fec21d: reading a photo, its text follow-up and its live voice chat still get up to 20 notes cut to 200 characters, and make no pick call."
+    text: "This task leaves the notes of the photo pages as they were at 7fec21d: reading a photo, its text follow-up and its live voice chat still get up to 20 notes cut to 200 characters, and make no pick call. (T110, merged since, changed how the voice chat hears a missing letter, not its notes.)"
     kind: unit
     evidence:
       - "test: backend/src/routes/note-routes.test.ts :: a photo question and a live page session get the same notes as 7fec21d"
