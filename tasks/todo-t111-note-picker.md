@@ -3,7 +3,7 @@
 Criteria: `tasks/acceptance.yaml` T111. Evidence: `qa/evidence/T111.yaml`.
 
 - [ ] **T111 Note picker for explanations** · 听讲解 (`/api/explain`) and voice homework explanations only.
-  - Accept: ORDER a sent knowledgeId, then pick, then keyword search on failure, else no notes; LIMITS one call per question without retry, six open at once, 10 s per call, no question is started once 12 s have passed (checked before its prompt is built); PRIVACY 易错点 never sent to the picker; COST recorded as note-pick; PHOTO photo pages unchanged (unit); J1 one pick before the tap and the explanation with the picked note (ui); REPLAY the offline retrieval gate on the committed made-up recording, as stated under Known gaps (eval); H1 parent decisions (human).
+  - Accept: ORDER a sent knowledgeId, then pick, then keyword search on failure, else no notes; LIMITS one call per question without retry, six open at once, 10 s per call, no question is started once 12 s have passed (checked before its prompt is built); PRIVACY 易错点 never sent to the picker; COST recorded as note-pick; PHOTO photo pages unchanged (unit); J1 one pick before the tap and the explanation with the picked note (ui); J1NOTE the keyword search would choose the other note (unit); REPLAY the committed made-up recording replays and meets the bar (eval); GATE what makes the offline retrieval gate and the proof check fail, as stated under Known gaps (unit); H1 parent decisions (human).
 
 ## Known gaps
 
@@ -14,7 +14,9 @@ Criteria: `tasks/acceptance.yaml` T111. Evidence: `qa/evidence/T111.yaml`.
 - One explain request carries at most 24,000 characters of note text. Beyond that a picked note is left out without a message:
   three questions with a different 9,000-character note each send only the first two notes.
 - The pick is made with the explanation, as soon as the photo is graded, while she still confirms the readings:
-  every wrong question is paid for even if 听讲解 is never tapped, and a corrected reading asks again.
+  every wrong question is paid for even if 听讲解 is never tapped. A corrected reading asks and pays again. So does a
+  question whose explanation request failed, at the confirmation or a tap on 听讲解, and every wrong question when a photo
+  is graded again, also the same one.
 - Private cases 48 and 36 miss in some runs. Made-up case 16 was missed in two of three recorded runs, within the bar.
 - A saved link never reaches an explanation: `/api/explain` honours a knowledgeId when one is sent, but no page sends one
   yet. Keeping links is a separate later step.
@@ -25,8 +27,8 @@ Criteria: `tasks/acceptance.yaml` T111. Evidence: `qa/evidence/T111.yaml`.
 - With slow answers (3 s each) about 12 of 30 questions run out of time and use the keyword search.
 - Six calls at once is per explain request; two requests at the same time can have twelve open.
 - The offline retrieval gate fails when the committed recording is absent or has no made-up records; it lacks one of the 3 repeats, or in a repeat a record or a case that has a recorded prompt; it misses the bar; a made-up case did not use its recorded pick (fallback or not asked) or did not get the notes its reply names; today's pick prompt differs from the recorded one; or a scripted pick of none, or of two notes in a given order, does not give exactly those notes. It does not check the time limits or that the app's routes use the picker: unit tests, route tests and J1 do.
-- The 12 s limit is checked before a question's prompt is built, so a call can start a few milliseconds late (0.8 ms to
-  build one prompt over 40 long notes).
+- The 12 s limit is checked before a question's prompt is built, so a call can start a few milliseconds late (building
+  one prompt took 0.8 ms over 40 long notes, and about 12 ms over 40 notes of the longest allowed size).
 - A paid retrieval run does not count failed or aborted calls against its budget: their cost is unknown. The grading and
   practice evals still check only what is already spent, so their last call can pass the budget (as on main).
 - Calls cut off at the 12 s limit show cost 0 in the ledger and may still be billed.
