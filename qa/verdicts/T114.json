@@ -1,0 +1,48 @@
+{
+  "statement": {
+    "task": "T114",
+    "candidate": "f224d4da4f87e6b8b217cdad7d184ad2e5d1eb47",
+    "builderId": "agent-builder",
+    "runId": "20261223-063115-f224d4d",
+    "policyDigest": "9de5441c5930a57e1009a3e0a47de8b9834a8182272657645d145a24e98f251e",
+    "criteria": [
+      "LIMIT",
+      "H1"
+    ],
+    "evidenceDigest": "14140ae6390ccaee05885e96de758a6554d93024245d07a59db975e53295c658",
+    "runStartedAt": "2026-12-23T06:31:15.432Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "claude-independent-reviewer-25",
+      "sessionId": "t114-grade1-fresh-20261223-f224d4d",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-23T06:51:37.535Z",
+    "counterexample": "In a separate copy I ran qa/src/hosted.test.ts against altered workflows. Base workflow (30/10): the new test fails with [30, 10] instead of [60, 10]. Grade limit raised to 60: fails. Verify limit removed: fails. Verify step changed from npm run verify to npm run check:fast: all three tests still pass, so the tests do not by themselves prove that nothing else in the workflow changes. The diff from the base does: line 14, 30 to 60, is the only changed line of verify.yml.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "LIMIT",
+        "status": "MET",
+        "evidence": [
+          "git diff 2d29acb..f224d4d -- .github/workflows/verify.yml: one line, timeout-minutes 30 to 60 in job verify",
+          "qa/runs/20261223-063115-f224d4d/tests.json: both named tests in qa/src/hosted.test.ts passed; receipt.json hashes match its four files",
+          "qa/src/hosted.test.ts run in a copy: 3 of 3 pass on the candidate, the new test fails on the base workflow",
+          "GitHub job 158309588075 (annotation: exceeded the maximum execution time of 30m0s) and job 157385371821 of run 50979943855"
+        ],
+        "finding": "The verify-tutor job has a limit of 60 minutes and grade-tutor still 10; the new test pins both values. \"Nothing else in the workflow changes\" is established by the diff, not by the tests. No shorter limit in the workflow, verify.ts or merge-safe.ts still applies. Minor: tasks/plan-verification-guards.md line 231 still says \"the existing 30-minute PR budget\"; no test or gate reads it. That the hosted job finishes within 60 minutes is unproven and is disclosed."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T114.yaml H1: dated parent entry of 2026-12-23",
+          "review/v1-done.log lists H1 as signed off",
+          ".github/workflows is the only operational change in the diff"
+        ],
+        "finding": "The agreement to raise the limit from 30 to 60 minutes in a separate PR is recorded with a date, and the criterion excludes merge, deploy and restart. It was relayed by the coordinating agent; I cannot authenticate the parent, and the entry says it was relayed."
+      }
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 # Code guards replace the corrections ledger (guards plan, Order 1)
 
 Task **T109**. Source: [plan-verification-guards.md](../tasks/plan-verification-guards.md), section 1 and delivery Order 1.
-Task list: [todo-code-guards.md](../tasks/todo-code-guards.md). Reviewed base: `main` at `2d29acb` (PRs #27 and #28).
+Task list: [todo-code-guards.md](../tasks/todo-code-guards.md). Reviewed base: `main` at `4c9fc8e` (PRs #27–29).
 
 The original freeze at R230 now includes the corrections merged through R251. R231 has the same delivery-record test on both branches. T109’s local IDs R232–R245 are now R252–R265 so the merged ledger keeps its numbers.
 
