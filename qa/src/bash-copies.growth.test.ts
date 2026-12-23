@@ -36,3 +36,27 @@ describe('T109 G2: state left by earlier commands does not multiply the work', (
     expect(cpuMs() - from, 'CPU milliseconds').toBeLessThan(1000);
   });
 });
+
+// A sample of the sweep over long runs of one fragment: what stands before a program is read once, not once per word.
+const PREFIXES: [string, string][] = [
+  ['assignments', `${'A= '.repeat(90_000)}true`],
+  ['wrappers', `${'env '.repeat(25_000)}true`],
+  ['wrapper options', `env ${'-x '.repeat(33_000)}true`],
+  ['split strings', `env ${'-S "a=" '.repeat(12_000)}true`],
+  ['split strings attached to each other', `env ${'-S'.repeat(50_000)}x`],
+];
+
+describe('T109 G2: a long run before the program is read once', () => {
+  it.each(PREFIXES)('answers %s within a second', { meta: { guards: ['R241.2'], cases: [
+    'T109 G2: a long run before the program is read once answers assignments within a second',
+    'T109 G2: a long run before the program is read once answers wrappers within a second',
+    'T109 G2: a long run before the program is read once answers wrapper options within a second',
+    'T109 G2: a long run before the program is read once answers split strings within a second',
+    'T109 G2: a long run before the program is read once answers split strings attached to each other within a second',
+  ] }, timeout: 120_000 }, (_, cmd) => {
+    const { root } = checkout();
+    const from = cpuMs();
+    classifyCommand(cmd, root);
+    expect(cpuMs() - from, 'CPU milliseconds').toBeLessThan(1000);
+  });
+});

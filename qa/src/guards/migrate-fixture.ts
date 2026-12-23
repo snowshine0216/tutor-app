@@ -19,7 +19,7 @@ export const A_TEXT = [
   "});",
   "function check() { expect(1).toBe(1); }",
 ].join('\n');
-export const CHECK_TEXT = "export const aCheck: Check = { id: 'C7', title: 'a', run: () => [] };\n";
+export const CHECK_TEXT = "export const aCheck: Check = { id: 'C7', title: 'a', run: (files) => find(files) };\n";
 
 const row = (name: string, line: number, column: number): LocatedRow => ({ file: A, name: `outer ${name}`, line, column });
 export const RUN: LocatedRow[] = [

@@ -19,8 +19,8 @@ describe('EXTRACT: the recognized forms', () => {
   });
 
   it('reads guards on a check object', () => {
-    const text = `export const c = { id: 'C10', title: 'limits', guards: ['R1.1'], run: () => [] };`;
-    expect(read(text, CHECK_FILE)).toEqual({ problems: [], guards: [{ key: 'R1.1', correction: 'R1', kind: 'check', file: CHECK_FILE, line: 1, describe: [], title: 'C10', assertions: [] }] });
+    const text = `export const c = { id: 'C10', title: 'limits', guards: ['R1.1'], run: (files) => find(files) };`;
+    expect(read(text, CHECK_FILE)).toEqual({ problems: [], guards: [{ key: 'R1.1', correction: 'R1', kind: 'check', file: CHECK_FILE, line: 1, describe: [], title: 'C10', assertions: [], body: expect.any(String) }] });
   });
 
   it('reads a journey annotation, alone or in an array', () => {

@@ -34,7 +34,7 @@ it('rejects empty cases, repeated cases, duplicate keys, undeclared keys and a t
   expect(proof([first, last, { ...first, guards: unknown }]).join()).toContain('no source declares it');
 });
 it('requires each check key to have its own recorded pass', () => {
-  const text = "export const c = { id: 'C4', guards: ['R2.1'], run: () => [] };";
+  const text = "export const c = { id: 'C4', guards: ['R2.1'], run: files => files.filter(f => f.problem) };";
   const run = (checks: { id: string; status: string }[]) =>
     correctionsReport(extract([{ path: 'qa/src/checks/c.ts', text }]), [], checks).problems.join();
   expect(run([{ id: 'C4', status: 'passed' }])).toBe('');

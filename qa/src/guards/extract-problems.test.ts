@@ -53,7 +53,7 @@ describe('EXTRACT: guard metadata that would otherwise disappear', () => {
     ['check outside qa/src/checks', 'qa/src/a.ts', "const c = { id: 'C1', guards: ['R1.1'], run };", `R1.1 qa/src/a.ts:1 ${stray}`],
   ])('%s', (_name, path, text, expected) => {
     expect(messages(text, path)).toContain(expected);
-    expect(messages("const c = { id: 'C1', guards: ['R1.1'], run };", CHECK_FILE)).toEqual([]);
+    expect(messages("const c = { id: 'C1', guards: ['R1.1'], run: (files) => find(files) };", CHECK_FILE)).toEqual([]);
   });
 
   it('ignores an unparsable file that never mentions a guard, and files that are not code', () => {

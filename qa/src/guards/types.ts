@@ -15,8 +15,11 @@ export type Guard = {
   cases?: readonly string[];
   /** Normalized assertion statements of the callback; empty for a check. */
   assertions: readonly string[];
-  /** The callback's syntax without layout or comments; absent for a check or a missing callback. */
+  /** The callback's syntax (a check's `run`) without layout or comments; absent when there is none to read. */
   body?: string;
+  /** Same-file functions the callback reaches, and the rows of the tables around it; absent when there are none. */
+  helpers?: string;
+  rows?: string;
 };
 
 export type Problem = { key: string | null; path: string; line: number; message: string };

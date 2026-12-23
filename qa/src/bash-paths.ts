@@ -1,5 +1,5 @@
 import { isAbsolute, matchesGlob } from 'node:path';
-import { spend } from './bash-memo';
+import { once, spend } from './bash-memo';
 import { touchesData, hasRun } from './path-rules';
 import { resolveTarget } from './paths';
 import { parseSegment } from './shell';
@@ -45,7 +45,8 @@ export const chargePath = (path: string, base = '') => {
 const unsafe = (word: string, base: string) => {
   const path = decode(word);
   chargePath(path, base);
-  const target = resolveTarget(path, decode(base));
+  // Repeated wrapper words need one filesystem walk per command. Each occurrence still pays the path charge.
+  const target = once(JSON.stringify(['target', path, base]), () => resolveTarget(path, decode(base)));
   const paths = [target.logical, target.physical];
   if (target.unresolved || paths.some(touchesData)) return true;
   if (!glob.test(word) && !glob.test(base)) return false;

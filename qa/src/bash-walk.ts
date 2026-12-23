@@ -19,8 +19,10 @@ export type Judge<T> = {
   runsCode: (s: Segment) => boolean;
 };
 // `cwds` holds every folder the next command may run in; the first is the one read from the text as written. `level`
-// counts the open groups and blocks. `skipped` is what held before the first command of a chain that may not have run.
-type Skipped = { env: Vars['env']; cwds: readonly Cwd[]; level: number };
+// counts the open groups and blocks. `skipped` holds, for each level with a chain still open, what was so before the
+// first command of it that may not have run. `by` is the joiner that skips: after `&&` the chain has failed there,
+// after `||` it has succeeded.
+type Skipped = { env: Vars['env']; cwds: readonly Cwd[]; level: number; by: '&&' | '||'; outer?: Skipped };
 type State = { vars: Vars; cwds: readonly Cwd[]; saved: readonly (readonly Cwd[])[]; level: number; skipped?: Skipped };
 type Step<T> = { state: State; out: T[] };
 type Context<T> = { judge: Judge<T>; bodies: readonly string[]; depth: number };
@@ -64,18 +66,32 @@ const GROUP_CLOSE = /^[\s)]*(?:\}|fi|done|esac)(?=[\s;)<>|&]|$)/;
 const levelAfter = (level: number, raw: string) =>
   Math.max(0, level + opened(raw) + (GROUP_OPEN.test(raw) ? 1 : 0) - closed(raw) - (GROUP_CLOSE.test(raw) ? 1 : 0));
 
-// A chain has ended, unless this is its next `&&` or still inside a group it opened. What it skipped is possible again.
-// After `|| exit` only the chain that succeeded goes on.
-const settle = (state: State, { joined, segments }: Pipeline): State => {
-  const { skipped, ...rest } = state;
-  if (!skipped || joined === '&&' || state.level > skipped.level) return state;
-  if (joined === '||' && /^(?:exit|return)\b/.test(segments[0]!)) return rest;
-  return { ...rest, vars: { ...state.vars, env: either(state.vars.env, skipped.env) }, cwds: some([...state.cwds, ...skipped.cwds]) };
+const restored = (state: State, { env, cwds, outer }: Skipped): State =>
+  ({ ...state, vars: { ...state.vars, env: either(state.vars.env, env) }, cwds: some([...state.cwds, ...cwds]), skipped: outer });
+// The chain may also stop here: what holds now joins what it has already skipped.
+const stopped = (state: State, skipped: Skipped): State =>
+  ({ ...state, skipped: { ...skipped, env: either(skipped.env, state.vars.env), cwds: some([...skipped.cwds, ...state.cwds]) } });
+// The chains of groups that have closed are over.
+const closedOver = (state: State): State => {
+  let now = state;
+  while (now.skipped && now.skipped.level > now.level) now = restored(now, now.skipped);
+  return now;
+};
+// What this level's chain skipped stays apart only for an `&&` that follows the `&&` which skipped it: that one runs
+// only if the step before it ran. Anywhere else it is possible again. After `&& … || exit` it is gone.
+const settle = (before: State, { joined, segments }: Pipeline): State => {
+  const state = closedOver(before);
+  const { skipped } = state;
+  if (!skipped || skipped.level < state.level) return state;
+  if (joined === '&&' && skipped.by === '&&') return stopped(state, skipped);
+  const leaves = joined === '||' && skipped.by === '&&' && /^(?:exit|return)\b/.test(segments[0]!);
+  return leaves ? { ...state, skipped: skipped.outer } : restored(state, skipped);
 };
 const entering = (before: State, pipeline: Pipeline): State => {
   const state = settle(before, pipeline);
-  if (!pipeline.joined || state.skipped) return state;
-  return { ...state, skipped: { env: state.vars.env, cwds: state.cwds, level: state.level } };
+  const { vars, cwds, level, skipped } = state;
+  if (!pipeline.joined || skipped?.level === level) return state;
+  return { ...state, skipped: { env: vars.env, cwds, level, by: pipeline.joined, outer: skipped } };
 };
 
 // Each open subshell keeps the folders from before it. The list is copied only where it changes, and that is charged.

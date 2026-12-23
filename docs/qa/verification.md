@@ -721,6 +721,21 @@ with the rows marked **gap** in the tables of this T109 section:
 - `env -C` and `sudo -D`, which change the folder, and `ionice` and `taskpolicy`, which are not read as wrappers;
 - a `cd` inside an `if` or a loop, which replaces the folder although it may not have run.
 
+### Known limits of the guard reader
+
+The reader works from one file's text. "Prove" says whether the Prove step, from the run's results, still fails the key.
+
+- `skip`, `todo`, `describe.skip`, a skip option or `ctx.skip()`: not read. Prove: yes.
+- An emptied table, `if (false)` or an empty loop around a test: not read. Prove: yes (missing case).
+- A changed title constant, a custom suite wrapper, or a later spread that replaces `meta`: not read. Prove: yes (missing case).
+- An early `return`, false condition, swallowing `try` or unawaited callback around an assertion: only `body changed`, and nothing for a new guard. Prove: no.
+- `expect` imported or assigned from a fake: nothing. Prove: no.
+- A same-file helper or table that changes but still asserts little: a note only. Prove: no.
+- A check's `run` that still returns something but finds nothing: a note only. Prove: no.
+- Imported helpers, tables and constants, object methods, and constants outside helpers and tables: changes not seen. Prove: no.
+- Chai property assertions (`to.be.true`) do not count, so such a test is refused.
+- Journey guards are not proven yet, so Prove fails every one of them.
+
 ### What the qa mutation step leaves out
 
 Stryker runs `qa/vitest.mutation.config.ts`, which leaves out `*.growth.test.ts`: the work-budget, long-command and

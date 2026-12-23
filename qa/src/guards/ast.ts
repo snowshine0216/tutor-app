@@ -33,11 +33,14 @@ export const chain = (e: N): string[] => {
 const LAYOUT = new Set([...SKIPPED, 'start', 'end', 'comments']);
 
 /** A function's syntax as text: the same for any layout, comments, quoting or optional punctuation. */
-export const shape = ({ async, generator, params, body }: N): string =>
-  JSON.stringify({ async, generator, params, body }, (key, value) => {
-    if (LAYOUT.has(key)) return undefined;
-    return typeof value === 'bigint' ? String(value) : value;
-  });
+export const shape = ({ async, generator, params, body }: N): string => print({ async, generator, params, body });
+
+/** The same for any syntax; the spacing of a template (a tagged table) does not count either. */
+export const print = (syntax: object): string => JSON.stringify(syntax, function (this: { type?: string }, key, value) {
+  if (LAYOUT.has(key)) return undefined;
+  if (this.type === 'TemplateElement' && key === 'value') return value.raw.replace(/\s+/g, ' ').trim();
+  return typeof value === 'bigint' ? String(value) : value;
+});
 
 // Tokens without comments, semicolons and trailing commas, so formatting never counts as a changed assertion.
 const normalizer = (text: string, tokens: readonly N[]) => (n: N): string => {

@@ -44,7 +44,7 @@ describe('C5: what the reviewed base guarded is still guarded', () => {
   });
 
   it('fails a guard on a check that is not registered', () => {
-    const rogue = file('qa/src/checks/rogue.ts', "export const rogue = { id: 'C99', guards: ['R1.1'], run: () => [] };");
+    const rogue = file('qa/src/checks/rogue.ts', "export const rogue = { id: 'C99', guards: ['R1.1'], run: (files) => find(files) };");
     expect(messages([rogue], base())).toEqual(['R1.1: check C99 is not a registered check']);
   });
 

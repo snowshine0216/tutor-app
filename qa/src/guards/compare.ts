@@ -38,6 +38,12 @@ const rewritten = (was: Guard, now: Guard, at: string, said: Comparison): Compar
   return comparison([], silent && was.body !== now.body ? [`${at}body changed`] : []);
 };
 
+// Changes outside the callback that decide what it checks: always shown, never a failure by themselves.
+const leaned = (was: Guard, now: Guard, at: string): Comparison => comparison([], [
+  ...(was.helpers === now.helpers ? [] : [`${at}a helper it calls changed`]),
+  ...(was.rows === now.rows ? [] : [`${at}its table rows changed`]),
+]);
+
 const judgeGuard = (was: Guard, candidate: ReadonlyMap<string, Guard>): Comparison => {
   const at = `${was.key} (${was.file}): `;
   const now = candidate.get(was.key);
@@ -46,7 +52,7 @@ const judgeGuard = (was: Guard, candidate: ReadonlyMap<string, Guard>): Comparis
   const changed = identity(was).filter(([name, value]) => after.get(name) !== value).map(([name]) => name);
   const moved = changed.length ? [`${at}changed ${changed.join(', ')} without a reviewed change`] : [];
   const said = all([comparison(moved), bodyChange(was, now, at)]);
-  return all([said, rewritten(was, now, at, said)]);
+  return all([said, rewritten(was, now, at, said), leaned(was, now, at)]);
 };
 
 const guardObligations = (base: readonly Guard[]): Obligation[] =>

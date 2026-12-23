@@ -1,29 +1,27 @@
 // What counts as an assertion (spec section 3): a matcher called on expect()/expect.soft()/expect.poll()/expectTypeOf(),
 // expect.fail()/unreachable(), assert or anything imported from node:assert, and a call of a function declared in the same
 // file whose body asserts, directly or through another such function. An imported helper is not one.
-import { chain, descend, isFunction, kids, type N, type Source } from './ast';
+import { chain, descend, isFunction, type N, type Source } from './ast';
+import { isAssertFunction, isCall, isMatcherCall } from './matchers';
+import { reachable } from './reach';
 import type { Resolve } from './scope';
 
-const EXPECT = new Set(['expect', 'expectTypeOf']);
 const ASSERT_MODULE = /^(node:)?assert(\/strict)?$/;
 
-type Names = { assert: ReadonlySet<string>; imported: ReadonlySet<string>; helpers: ReadonlySet<N>; resolve: Resolve };
+type Names = {
+  assert: ReadonlySet<string>; imported: ReadonlySet<string>; helpers: ReadonlySet<N>; resolve: Resolve; live: (node: N) => N[];
+};
 
 const isAssertName = (name: string, at: N, names: Names) =>
   names.assert.has(name) && !(names.imported.has(name) && names.resolve.shadowed(name, at));
 
-const isMember = (n: N) => n.type === 'MemberExpression' || n.type === 'OptionalMemberExpression';
-const isCall = (n: N) => n.type === 'CallExpression' || n.type === 'OptionalCallExpression';
-
-// The object of a matcher call leads back to an expect(...) call: expect(a).resolves.not.toBe.
-const fromExpect = (object: N): boolean => {
-  if (isMember(object)) return fromExpect(object.object);
-  return isCall(object) && EXPECT.has(chain(object.callee)[0]);
+// expect.fail(), expect.unreachable(), expect.assert(x) and assert.<function>().
+const isDirect = (path: readonly string[], call: N, names: Names): boolean => {
+  const [root, next] = path;
+  const last = path[path.length - 1];
+  if (root === 'expect') return (path.length === 2 && ['fail', 'unreachable', 'assert'].includes(next)) || (next === 'assert' && isAssertFunction(last));
+  return isAssertName(root, call, names) && path.length > 1 && isAssertFunction(last);
 };
-
-// A function this file declares under an `expect` name is not the matcher.
-const localExpect = (object: N, names: Names): boolean => descend(object)
-  .some((n) => isCall(n) && n.callee.type === 'Identifier' && EXPECT.has(n.callee.name) && !!names.resolve(n.callee.name, n));
 
 const isAssertion = (call: N, names: Names): boolean => {
   const callee: N = call.callee;
@@ -31,13 +29,11 @@ const isAssertion = (call: N, names: Names): boolean => {
     const local = names.resolve(callee.name, call);
     return local ? names.helpers.has(local) : isAssertName(callee.name, call, names);
   }
-  const [root, next] = chain(callee);
-  if (isAssertName(root, call, names)) return true;
-  if (root === 'expect' && (next === 'fail' || next === 'unreachable')) return true;
-  return isMember(callee) && fromExpect(callee.object) && !localExpect(callee.object, names);
+  return isDirect(chain(callee), call, names) || isMatcherCall(callee, (name, at) => !!names.resolve(name, at));
 };
 
-const asserts = (body: N, names: Names) => descend(body).some((n) => isCall(n) && isAssertion(n, names));
+const reached = (node: N, names: Names): N[] => [node, ...names.live(node).flatMap((child) => reached(child, names))];
+const asserts = (body: N, names: Names) => reached(body, names).some((n) => isCall(n) && isAssertion(n, names));
 
 const functionsIn = (program: N): N[] => descend(program).filter(isFunction);
 
@@ -69,7 +65,7 @@ const units = (node: N, unit: N, names: Names): N[] => {
   const statement = /(Statement|VariableDeclaration)$/.test(node.type) && node.type !== 'BlockStatement';
   const here = statement ? node : unit;
   const own = isCall(node) && isAssertion(node, names) ? [here] : [];
-  const nested = kids(node).flatMap((child) => units(child, isFunction(node) && child === node.body ? child : here, names));
+  const nested = names.live(node).flatMap((child) => units(child, isFunction(node) && child === node.body ? child : here, names));
   return [...own, ...nested];
 };
 
@@ -79,7 +75,8 @@ export type Assertions = { assertions: string[]; reassigned: boolean };
 export const assertionReader = (source: Source, resolve: Resolve): ((callback: N) => Assertions) => {
   const imported = new Set(assertImports(source.program));
   const functions = functionsIn(source.program);
-  const names = grow(functions, { assert: new Set(['assert', ...imported]), imported, helpers: new Set(), resolve });
+  const assert = new Set(['assert', ...imported]);
+  const names = grow(functions, { assert, imported, helpers: new Set(), resolve, live: reachable(source.program) });
   const tainted = taint(functions, names, new Set());
   return (callback) => ({
     assertions: [...new Set(units(callback.body, callback.body, names))].map(source.normal),

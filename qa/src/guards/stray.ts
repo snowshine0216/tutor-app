@@ -2,10 +2,10 @@
 // a key-like string, `guards` inside `meta` or on a check-like object (`id: 'C<n>'`), and a `type: 'guard'` annotation.
 // A `guards` property holding anything else is ordinary data (test rows carry `{ guards: keys }`).
 import { descend, literal, prop, type N, type Source } from './ast';
-import { isGuardEntry, literals, strings } from './declarations';
+import { isGuardEntry, literals } from './declarations';
 import type { Problem } from './types';
 
-const keyLike = (value: N) => strings(value)?.some((s) => /^R\d+/.test(s)) ?? false;
+const keyLike = (value: N) => literals(value).some((s) => /^R\d+/.test(s));
 
 const suspects = (node: N): N[] => {
   if (node.type !== 'ObjectExpression') return [];

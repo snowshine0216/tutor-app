@@ -11,7 +11,7 @@ export const startVars = (home: string): Vars => ({ env: { HOME: [home] }, stack
 
 const WORD = /(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\\[\s\S]|\$\((?:[^()]|\([^()]*\))*\)|`[^`]*`|[^\s'"\\`$]|\$)+/g;
 const words = (text: string): string[] => text.match(WORD) ?? [];
-const KEYWORDS = /^([\s({]*)(?:(?:do|then|else|elif|if|while|until)\s+)+/;
+const KEYWORDS = /^([\s({]*)(?:(?:do|then|else|elif|if|while|until|!)\s+)+/;
 // `timeout [options] DURATION cmd` runs cmd. The segment as written is still judged, so this only adds a reading.
 // The lookahead keeps the first run whole: giving part of a run of `(` back to the path only repeats the same reading.
 const TIMEOUT = /^([\s({]*(?![\s({])(?:(?:sudo|env|nohup|nice|command|exec|time|xargs|!|[A-Za-z_]\w*=\S*)\s+)*)(?:\S*\/)?g?timeout\s+(?:(?:-[sk]|--signal|--kill-after)\s+\S+\s+|-\S+\s+)*\S+\s+/;
