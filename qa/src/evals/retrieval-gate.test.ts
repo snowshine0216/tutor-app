@@ -58,6 +58,17 @@ describe('offline retrieval gate', () => {
     expect(await failed(set, [...records, second])).toEqual({ passed: false, lines: 'FAIL made-up: recorded picks no case uses: 1 (repeat 1)' });
     expect((await failed(set, [...records, { ...first, repeat: 4 }])).lines).toContain('recorded picks no case uses: 1 (repeat 4)');
   });
+  it('fails when a record answers for another case, by swapped numbers or a second case with the same question', async () => {
+    const swap = new Map([[1, 2], [2, 1]]);
+    const swapped = await failed(set, records.map((r) => (r.repeat === 1 ? { ...r, case: swap.get(r.case) ?? r.case } : r)));
+    expect(swapped.passed).toBe(false);
+    const hashes = committed('prompts.json');
+    file('prompts.json', { ...hashes, 99: hashes[1] });
+    const twin = records.filter((r) => r.case === 1).map((r) => ({ ...r, case: 99, calls: [{ ...r.calls[0], text: 'nothing to read' }] }));
+    const unread = await failed({ ...set, cases: [...set.cases, { ...set.cases.find((c) => c.id === 1)!, id: 99 }] }, [...records, ...twin]);
+    file('prompts.json', hashes);
+    expect(unread.passed).toBe(false);
+  });
   it('fails when the recording holds a record with another label or more than one call', async () => {
     const { 16: _hash, ...others } = committed('prompts.json');
     file('prompts.json', others); // the picks of the removed case are kept under another label

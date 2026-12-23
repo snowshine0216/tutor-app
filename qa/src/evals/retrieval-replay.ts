@@ -1,5 +1,5 @@
 // Free: the replies a live note-pick run recorded, through today's parser and fallback (F08). A recorded call is
-// found by what was asked, so a changed question or note shows as not recorded, never as a stale pass.
+// found by its case and what was asked, so a changed question or note shows as not recorded, never as a stale pass.
 import { DEFAULT_BRAIN } from '../../../backend/src/brain/defaults';
 import { DEFAULT_SETTINGS } from '../../../backend/src/settings/schema';
 import { replayProvider } from './replies';
@@ -13,8 +13,8 @@ export const replayPicks = async (sets: readonly Loaded[], records: readonly Pic
     const recorded = sets.filter((from) => records.some((r) => r.set === from.name && r.repeat === repeat));
     return questionsOf(recorded, 1).map((q) => ({ ...q, repeat }));
   });
-  const providerFor = (key: string, { from, repeat }: Question) => {
-    const found = records.find((r) => r.key === key && r.set === from.name && r.repeat === repeat);
+  const providerFor = (key: string, { from, repeat, asked }: Question) => {
+    const found = records.find((r) => r.key === key && r.set === from.name && r.repeat === repeat && r.case === asked.id);
     return found && replayProvider({ ...found, case: String(found.case) });
   };
   const run = await askAll(questions, { effort: DEFAULT_BRAIN.practice.effort, now: () => new Date(), fx: FX, providerFor });
