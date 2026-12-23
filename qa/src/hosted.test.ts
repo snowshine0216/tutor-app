@@ -34,3 +34,9 @@ it('publishes the exact required names with owner approval after both independen
     expect(workflow.jobs[id].steps[0].with['persist-credentials']).toBe(false);
   }
 });
+
+// T114: at 30 minutes the job was cancelled in the mutation step, before the build and the browser tests ran.
+it('gives the full verify an hour on the hosted runner, and the grade check ten minutes', () => {
+  const { verify, grade } = parse(readFileSync(new URL('../../.github/workflows/verify.yml', import.meta.url), 'utf8')).jobs;
+  expect([verify['timeout-minutes'], grade['timeout-minutes']]).toEqual([60, 10]);
+});
