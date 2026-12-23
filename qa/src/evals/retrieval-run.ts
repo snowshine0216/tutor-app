@@ -9,6 +9,7 @@ import { parseEnv } from 'node:util';
 import { DEFAULT_BRAIN, pickBrain } from '../../../backend/src/brain/defaults';
 import { loadConfig } from '../../../backend/src/config';
 import { runDirName } from '../report';
+import { strayReplies } from '../retrieval-proof';
 import { treeStatus } from '../tree-status';
 import { fromCaller } from './paths';
 import { barGaps, scoreSet, setSchema, summaryLine } from './retrieval';
@@ -62,7 +63,9 @@ const replayed = async (sets: readonly Loaded[], records: PickRecord[] | undefin
   if (!records?.some((r) => r.set === 'made-up')) return { passed: false, results: [] as Result[], lines: [`FAIL made-up: no recorded picks in ${path}`] };
   const results = await replayPicks(sets, records);
   const made = results.filter((r) => r.set === 'made-up');
-  const failed = [...failures(made, await hashesBeside(path, required)), ...await probeFailures()];
+  const unused = required ? strayReplies(sets[0].set, records).map((r) => `${r.case} (repeat ${r.repeat})`) : [];
+  const failed = [...failures(made, await hashesBeside(path, required)),
+    ...(unused.length ? [`FAIL made-up: recorded picks no case uses: ${unused.join(', ')}`] : []), ...await probeFailures()];
   return { passed: !failed.length, results, lines: [...results.flatMap(resultLines), ...failed] };
 };
 

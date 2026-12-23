@@ -44,6 +44,15 @@ it('F08 rejects a committed reply that no case used, because the notes of its su
   expect(gaps(report, { cases, replies: [...replies, ...unused] })).toHaveLength(1);
 });
 
+it('F08 rejects a committed reply beyond the one of each asked case in each repeat', () => {
+  const extra = (change: object) => [...replies, { ...replies[0], ...change }];
+  // A case that is not in the file, a second reply that contradicts the first, and a fourth repeat.
+  for (const change of [{ case: 3 }, { calls: [{ text: '{"items":[{"i":0,"notes":[1]}]}' }] }, { repeat: 4 }]) {
+    expect(gaps(report, { cases, replies: extra(change) })).toHaveLength(1);
+  }
+  expect(gaps(report, { cases, replies: extra({ set: 'private', case: 3 }) })).toEqual([]); // private ones are never gated
+});
+
 it('F08 rejects fallback, unasked, unrecorded, differing and contradicting rows', () => {
   for (const change of [{ fellBack: [1] }, { unasked: [1] }, { unrecorded: [1] }, { differs: [1] }, { gaps: ['missed'] },
     { rows: [{ case: 1, got: ['M1'] }, { case: 2, got: [] }] }, { rows: [{ case: 1, got: ['M2'] }, { case: 2, got: ['M1'] }] }]) {

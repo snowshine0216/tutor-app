@@ -43,7 +43,19 @@ describe('offline retrieval gate', () => {
     const english = set.cases.filter((c) => c.subject === 'english').map((c) => c.id);
     const cases = { notes: set.notes.filter((n) => n.subject !== 'english'), cases: set.cases.map((c) => (c.subject === 'english' ? { ...c, right: [] } : c)) };
     const missing = [1, 2, 3].map((k) => `FAIL made-up: repeat ${k} did not ask cases ${english.join(', ')}`).join('\n');
-    expect(await failed(cases, records)).toEqual({ passed: false, lines: missing });
+    const unused = [1, 2, 3].flatMap((k) => english.map((id) => `${id} (repeat ${k})`)).join(', ');
+    expect(await failed(cases, records)).toEqual({ passed: false, lines: `${missing}\nFAIL made-up: recorded picks no case uses: ${unused}` });
     expect(await failed(cases, records.filter((r) => !english.includes(r.case)))).toEqual({ passed: false, lines: missing });
+  });
+  it('fails when the recording holds a pick no case uses: of a removed case, a second one, or a fourth repeat', async () => {
+    const { 16: _hash, ...others } = committed('prompts.json');
+    file('prompts.json', others); // the case and its hash are removed together, its three picks are left
+    const removed = await failed({ ...set, cases: set.cases.filter((c) => c.id !== 16) }, records);
+    file('prompts.json', committed('prompts.json'));
+    expect(removed).toEqual({ passed: false, lines: 'FAIL made-up: recorded picks no case uses: 16 (repeat 1), 16 (repeat 2), 16 (repeat 3)' });
+    const first = records.find((r) => r.repeat === 1 && r.case === 1)!;
+    const second = { ...first, calls: [{ ...first.calls[0], text: '{"items":[{"i":0,"notes":[2]}]}' }] } as PickRecord;
+    expect(await failed(set, [...records, second])).toEqual({ passed: false, lines: 'FAIL made-up: recorded picks no case uses: 1 (repeat 1)' });
+    expect((await failed(set, [...records, { ...first, repeat: 4 }])).lines).toContain('recorded picks no case uses: 1 (repeat 4)');
   });
 });

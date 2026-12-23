@@ -29,12 +29,24 @@ const named = (text: string, notes: Committed['cases']['notes']): string[] | und
   }
 };
 
-// A case with notes of its subject was asked and got what its reply names; any other case got nothing and has no reply.
+type Asked = { notes: ReadonlyArray<{ subject: string }>; cases: ReadonlyArray<{ id: number; subject: string }> };
+type Reply = { set: string; repeat: number; case: number };
+
+/** The made-up replies beyond one per repeat of each case that is asked: a removed case, a second reply, a fourth
+ *  repeat. They prove nothing, so a recording that holds one is not the recording of these cases. */
+export const strayReplies = <R extends Reply>({ notes, cases }: Asked, replies: readonly R[]): R[] => {
+  const asked = cases.filter((c) => notes.some((n) => n.subject === c.subject)).map((c) => c.id);
+  const made = replies.filter((r) => r.set === 'made-up');
+  const same = (a: R, b: R) => a.repeat === b.repeat && a.case === b.case;
+  return made.filter((r, i) => !asked.includes(r.case) || r.repeat < 1 || r.repeat > RETRIEVAL_REPEATS || made.findIndex((m) => same(m, r)) !== i);
+};
+
+// A case with notes of its subject was asked and got what its reply names; any other case got nothing.
 const rowsMatch = ({ cases: { notes, cases }, replies }: Committed, { repeat, rows }: MadeResult): boolean =>
   rows.length === cases.length && cases.every((c) => {
     const row = rows.find((r) => r.case === c.id);
     const reply = replies.find((r) => r.set === 'made-up' && r.repeat === repeat && r.case === c.id);
-    const want = notes.some((n) => n.subject === c.subject) ? reply && named(reply.calls.at(-1)!.text, notes) : reply ? undefined : [];
+    const want = notes.some((n) => n.subject === c.subject) ? reply && named(reply.calls.at(-1)!.text, notes) : [];
     return Boolean(row && want) && JSON.stringify(row?.got) === JSON.stringify(want);
   });
 
@@ -43,5 +55,5 @@ export const retrievalComplete = (expected: unknown, results: unknown): boolean 
   const list = z.array(z.looseObject({ set: z.string() })).safeParse(results);
   if (!input.success || !list.success) return false;
   const made = z.array(madeResult).length(RETRIEVAL_REPEATS).safeParse(list.data.filter((r) => r.set === 'made-up'));
-  return made.success && made.data.every((r, k) => r.repeat === k + 1 && rowsMatch(input.data, r));
+  return made.success && !strayReplies(input.data.cases, input.data.replies).length && made.data.every((r, k) => r.repeat === k + 1 && rowsMatch(input.data, r));
 };
