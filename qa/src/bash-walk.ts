@@ -52,10 +52,10 @@ const knownDirs = (cwds: readonly Cwd[]) =>
 // What one view costs to judge: every word may be resolved on disk, and the text is read again by many rules.
 const weight = (views: readonly Segment[]) => views.reduce((sum, v) => sum + 10 + v.tokens.length + Math.ceil(v.raw.length / 100), 0);
 
-const readSegments = (pipeline: readonly string[], vars: Vars, pwd: readonly string[]) =>
-  pipeline.reduce<Read[]>((done, raw) => {
+const readSegments = ({ segments, background }: Pipeline, vars: Vars, pwd: readonly string[]) =>
+  segments.reduce<Read[]>((done, raw) => {
     const before = done.at(-1)?.next ?? vars;
-    const { texts, over, next } = readVars(before, raw, pipeline.length === 1, pwd);
+    const { texts, over, next } = readVars(before, raw, segments.length === 1 && !background, pwd);
     const views = texts.map(parseSegment);
     spend(weight(views));
     return [...done, { raw, views, over, before, next }];
@@ -79,12 +79,12 @@ const closedOver = (state: State): State => {
 };
 // What this level's chain skipped stays apart only for an `&&` that follows the `&&` which skipped it: that one runs
 // only if the step before it ran. Anywhere else it is possible again. After `&& … || exit` it is gone.
-const settle = (before: State, { joined, segments }: Pipeline): State => {
+const settle = (before: State, { joined, segments, background }: Pipeline): State => {
   const state = closedOver(before);
   const { skipped } = state;
   if (!skipped || skipped.level < state.level) return state;
   if (joined === '&&' && skipped.by === '&&') return stopped(state, skipped);
-  const leaves = joined === '||' && skipped.by === '&&' && /^(?:exit|return)\b/.test(segments[0]!);
+  const leaves = !background && segments.length === 1 && joined === '||' && skipped.by === '&&' && /^(?:exit|return)\b/.test(segments[0]!);
   return leaves ? { ...state, skipped: skipped.outer } : restored(state, skipped);
 };
 const entering = (before: State, pipeline: Pipeline): State => {
@@ -115,10 +115,12 @@ const nested = <T>(read: Read, state: State, ctx: Context<T>, bodyKind: string):
   ];
 };
 
-const runSegment = <T>(ctx: Context<T>, bodyKind: string) => ({ state, out }: Step<T>, read: Read): Step<T> => {
-  spend(weight(read.views) * state.cwds.length);
-  const here = read.views.flatMap(view => state.cwds.flatMap(cwd => ctx.judge.segment(view, cwd)));
-  const found = [...out, ...here, ...(read.over ? read.views.flatMap(ctx.judge.overflow) : []), ...nested(read, state, ctx, bodyKind)];
+const runSegment = <T>(ctx: Context<T>, bodyKind: string, incoming: readonly Cwd[]) => ({ state, out }: Step<T>, read: Read): Step<T> => {
+  const dirs = incoming.length ? some([...incoming, ...state.cwds]) : state.cwds;
+  spend(weight(read.views) * dirs.length);
+  const here = read.views.flatMap(view => dirs.flatMap(cwd => ctx.judge.segment(view, cwd)));
+  const inner = nested(read, { ...state, cwds: dirs }, ctx, bodyKind);
+  const found = [...out, ...here, ...(read.over ? read.views.flatMap(ctx.judge.overflow) : []), ...inner];
   const { saved, back } = reopened(state.saved, state.cwds, read.raw);
   const cwds = moved(state.cwds, read.views);
   const after = back ? some([...back, ...cwds]) : cwds;
@@ -127,13 +129,14 @@ const runSegment = <T>(ctx: Context<T>, bodyKind: string) => ({ state, out }: St
 
 const runPipeline = <T>(ctx: Context<T>) => ({ state: previous, out }: Step<T>, pipeline: Pipeline): Step<T> => {
   const state = entering(previous, pipeline);
-  const reads = readSegments(pipeline.segments, state.vars, knownDirs(state.cwds));
+  const reads = readSegments(pipeline, state.vars, knownDirs(state.cwds));
   const views = reads.map(r => r.views);
   const all = views.flat();
   const bodyKind = all.some(ctx.judge.runsShell) ? 'shell' : all.some(ctx.judge.runsCode) ? 'code' : 'text';
-  const done = reads.reduce(runSegment(ctx, bodyKind), { state, out });
-  // Pipeline commands usually run in subshells. Keep the incoming folders along with the previous conservative views.
-  const cwds = reads.length > 1 ? some([...state.cwds, ...done.state.cwds]) : done.state.cwds;
+  const incoming = reads.length > 1 ? state.cwds : [];
+  const done = reads.reduce(runSegment(ctx, bodyKind, incoming), { state, out });
+  // Keep conservative directory views for pipelines, including the parent shell's directory.
+  const cwds = pipeline.background ? state.cwds : some([...incoming, ...done.state.cwds]);
   spend(weight(all) * state.cwds.length);
   return { state: { ...done.state, cwds }, out: [...done.out, ...state.cwds.flatMap(cwd => ctx.judge.pipeline(views, cwd))] };
 };

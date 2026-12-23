@@ -725,6 +725,18 @@ In `bash-vars.ts`, the final size checks can mask missing early exits on combina
 The tests cover a single value charge and large repeated expansions. They leave the rate for multiple
 names, exact pattern-marker size boundaries, inherited names and the empty-value cases above unpinned.
 
+R266 covers removals inside pipelines, background directory changes and assignments, wrapped
+`find -exec` actions and trailing `rsync` options. The classifier follows its listed wrappers and
+destructive executables. It cannot infer what an arbitrary external script does. It recognizes the
+value-taking options listed in `RSYNC_VALUE`. An unrecognized option with a separate argument
+after the destination can still obscure that destination.
+
+R266 mutation survivors cluster around the overlap between direct and tokenized find detection,
+multiple or incomplete actions and their terminators, optional executable paths, less common action
+names and untested rsync option names. The pipeline tests check the affected directories and values.
+They do not pin the exact charge for each directory, the empty nested result, the parser’s fallback
+joiner or every spelling of a conditional exit.
+
 ### Known gaps of the Bash guard
 
 The guard stops mistakes, not someone deliberately trying to get around it. These are still allowed, on `main` too, along

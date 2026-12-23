@@ -157,6 +157,10 @@ acs:
     text: "Every command listed as a gap in section 5 is denied, every listed control is allowed, and destructive commands denied by the base stay denied. Only demonstrated harmless false positives may become allowed"
     kind: unit
     evidence:
+      - "test: qa/src/bash-chains.test.ts :: checks each pipeline command from the incoming directory"
+      - "test: qa/src/bash-chains.test.ts :: keeps the parent directory and variables after background commands"
+      - "test: qa/src/bash-targets.test.ts :: denies wrapped destructive find actions and allows wrapped reads"
+      - "test: qa/src/bash-targets.test.ts :: ignores trailing rsync option values when locating the delete destination"
       - "test: qa/src/bash-vars.test.ts :: recognizes removal after a leading output descriptor redirect"
       - "test: qa/src/bash-chains.test.ts :: keeps the current directory after a pipeline containing cd"
       - "test: qa/src/bash-budget.growth.test.ts :: charges repeated large variable expansions before rendering them"

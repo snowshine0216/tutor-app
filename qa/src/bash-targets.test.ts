@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { codeTargets, findDestroys, targetsOf } from './bash-targets';
+import { checkout } from './bash-fixture';
+import { classifyCommand } from './commands';
 import { parseSegment } from './shell';
 
 const of = (cmd: string) => targetsOf(parseSegment(cmd));
@@ -45,4 +47,19 @@ describe('T109 G2: flag values, find tests and code calls', () => {
     expect(codeTargets(`fs.rmSync('a')`)).toEqual([]);
     expect(codeTargets(`shutil.rmtree(path); print('a')`)).toEqual([]);
   });
+});
+
+it('denies wrapped destructive find actions and allows wrapped reads', { meta: { guards: ['R266.3'] } }, () => {
+  const { root } = checkout();
+  for (const action of ['-exec sudo rm -f {} +', '-execdir env -u TMP rm -f {} +'])
+    expect(classifyCommand(`find backend -type f ${action}`, root).rule).toBe('G1');
+  expect(classifyCommand('find backend -exec sudo cat {} +', root).decision).toBe('allow');
+  expect(classifyCommand('find dist -exec sudo rm -f {} +', root).decision).toBe('allow');
+});
+
+it('ignores trailing rsync option values when locating the delete destination', { meta: { guards: ['R266.4'] } }, () => {
+  const { root } = checkout();
+  for (const flags of ['--log-file /tmp/log', '--log-file=/tmp/log', '--timeout 30 --log-file /tmp/log'])
+    expect(classifyCommand(`rsync -a --delete /tmp/empty/ backend/ ${flags}`, root).rule).toBe('G1');
+  expect(classifyCommand('rsync -a --delete /tmp/empty/ dist/ --log-file /tmp/log', root).decision).toBe('allow');
 });

@@ -1,5 +1,5 @@
 // Pure: cuts a command line into pipelines and their commands, keeping what joined each to the one before (T109 G2).
-export type Pipeline = { segments: string[]; joined: '' | '&&' | '||' };
+export type Pipeline = { segments: string[]; joined: '' | '&&' | '||'; background: boolean };
 type Inside = { quote: string; depth: number };
 
 // The next piece that separates nothing: an escape, quoted text, `$(` or what is inside it.
@@ -33,7 +33,7 @@ const collector = () => {
   const endSegment = (segment: string) => { if (segment) segments.push(segment); };
   const endPipeline = (by: string) => {
     const comment = segments.every(s => s.startsWith('#'));
-    if (segments.length) pipelines.push({ segments, joined: comment ? '' : joined });
+    if (segments.length) pipelines.push({ segments, joined: comment ? '' : joined, background: by === '&' });
     if (!comment) joined = '';
     if (by === '&&' || by === '||') joined = by;
     segments = [];

@@ -68,3 +68,18 @@ it('keeps the current directory after a pipeline containing cd', { meta: { guard
   expect(classifyCommand('cd qa | cat; rm -rf backend', root)).toMatchObject({ rule: 'G1', decision: 'deny' });
   expect(classifyCommand('cd qa | cat; rm -rf dist', root).decision).toBe('allow');
 });
+
+it('checks each pipeline command from the incoming directory', { meta: { guards: ['R266.1'] } }, () => {
+  const { root } = checkout();
+  expect(classifyCommand('cd dist | rm -rf backend', root)).toMatchObject({ rule: 'G1', decision: 'deny' });
+  denies(root, 'false && cd dist || exit 1 | cat; rm -rf backend');
+  allows(root, 'cd dist | rm -rf dist', 'X=backend/data; X=dist | echo "$X"');
+});
+
+it('keeps the parent directory and variables after background commands', { meta: { guards: ['R266.2'] } }, () => {
+  const { root } = checkout();
+  expect(classifyCommand('cd dist & rm -rf backend', root)).toMatchObject({ rule: 'G1', decision: 'deny' });
+  expect(classifyCommand('X=backend/data; X=dist & rm -rf "$X"', root)).toMatchObject({ rule: 'G1', decision: 'deny' });
+  denies(root, 'false && cd dist || exit 1 & rm -rf backend');
+  allows(root, 'cd dist & rm -rf dist', 'X=dist; X=backend/data & rm -rf "$X"');
+});
