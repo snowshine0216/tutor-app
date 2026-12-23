@@ -9,7 +9,7 @@ import type { PickRecord } from './retrieval-jobs';
 import { retrievalReport } from './retrieval-run';
 
 const committed = (name: string) => JSON.parse(readFileSync(fileURLToPath(new URL(`../../evals/retrieval/${name}`, import.meta.url)), 'utf8'));
-const set = committed('cases.json') as { cases: unknown[] };
+const set = committed('cases.json') as { notes: Array<{ subject: string }>; cases: Array<{ id: number; subject: string }> };
 const records = committed('replies.json') as PickRecord[];
 
 const dir = mkdtempSync(join(tmpdir(), 'gate-'));
@@ -37,5 +37,13 @@ describe('offline retrieval gate', () => {
   it('fails when one record is gone', async () => {
     const report = await failed(set, records.filter((r) => !(r.repeat === 3 && r.case === 7)));
     expect(report.passed).toBe(false);
+  });
+  it('fails when cases with a recorded prompt are no longer asked, because their notes are gone', async () => {
+    // With no English note these cases are rightly not asked, and with no right note expected the bar is still met.
+    const english = set.cases.filter((c) => c.subject === 'english').map((c) => c.id);
+    const cases = { notes: set.notes.filter((n) => n.subject !== 'english'), cases: set.cases.map((c) => (c.subject === 'english' ? { ...c, right: [] } : c)) };
+    const missing = [1, 2, 3].map((k) => `FAIL made-up: repeat ${k} did not ask cases ${english.join(', ')}`).join('\n');
+    expect(await failed(cases, records)).toEqual({ passed: false, lines: missing });
+    expect(await failed(cases, records.filter((r) => !english.includes(r.case)))).toEqual({ passed: false, lines: missing });
   });
 });

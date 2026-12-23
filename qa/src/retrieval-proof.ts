@@ -29,12 +29,12 @@ const named = (text: string, notes: Committed['cases']['notes']): string[] | und
   }
 };
 
-// A case with notes of its subject was asked and got what its reply names; any other case got nothing.
+// A case with notes of its subject was asked and got what its reply names; any other case got nothing and has no reply.
 const rowsMatch = ({ cases: { notes, cases }, replies }: Committed, { repeat, rows }: MadeResult): boolean =>
   rows.length === cases.length && cases.every((c) => {
     const row = rows.find((r) => r.case === c.id);
     const reply = replies.find((r) => r.set === 'made-up' && r.repeat === repeat && r.case === c.id);
-    const want = notes.some((n) => n.subject === c.subject) ? reply && named(reply.calls.at(-1)!.text, notes) : [];
+    const want = notes.some((n) => n.subject === c.subject) ? reply && named(reply.calls.at(-1)!.text, notes) : reply ? undefined : [];
     return Boolean(row && want) && JSON.stringify(row?.got) === JSON.stringify(want);
   });
 

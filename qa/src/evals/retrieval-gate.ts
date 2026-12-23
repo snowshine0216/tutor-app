@@ -31,7 +31,10 @@ const coverageFailures = (made: readonly Result[], { prompts, required }: Record
     const result = made.find((r) => r.repeat === repeat);
     if (!result) return [`FAIL made-up: repeat ${repeat} is missing from the recording`];
     const lost = ids.filter((id) => !result.rows.some((row) => row.case === id));
-    return lost.length ? [`FAIL made-up: repeat ${repeat} lacks cases ${lost.join(', ')}`] : [];
+    // A case whose notes are gone is rightly not asked, but then its recorded pick proves nothing.
+    const silent = ids.filter((id) => !lost.includes(id) && !(id in result.prompts) && !result.unrecorded.includes(id));
+    return [...(lost.length ? [`FAIL made-up: repeat ${repeat} lacks cases ${lost.join(', ')}`] : []),
+      ...(silent.length ? [`FAIL made-up: repeat ${repeat} did not ask cases ${silent.join(', ')}`] : [])];
   });
 };
 

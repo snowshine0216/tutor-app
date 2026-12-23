@@ -39,6 +39,11 @@ it('F08 rejects a missing or repeated repeat, a missing case, and a repeat witho
   expect(gaps(report, null)).toHaveLength(1);
 });
 
+it('F08 rejects a committed reply that no case used, because the notes of its subject are gone', () => {
+  const unused = [1, 2, 3].map((repeat) => ({ set: 'made-up', repeat, case: 2, calls: [{ text: '{"items":[{"i":0,"notes":[1]}]}' }] }));
+  expect(gaps(report, { cases, replies: [...replies, ...unused] })).toHaveLength(1);
+});
+
 it('F08 rejects fallback, unasked, unrecorded, differing and contradicting rows', () => {
   for (const change of [{ fellBack: [1] }, { unasked: [1] }, { unrecorded: [1] }, { differs: [1] }, { gaps: ['missed'] },
     { rows: [{ case: 1, got: ['M1'] }, { case: 2, got: [] }] }, { rows: [{ case: 1, got: ['M2'] }, { case: 2, got: ['M1'] }] }]) {
