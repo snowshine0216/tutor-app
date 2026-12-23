@@ -649,7 +649,7 @@ that no test pins; the others cannot change a decision or only change what a com
 | bash-vars.ts (21) | `\s\S` variants in the quote scanners, equal for every character the tests and real commands put after a backslash. The early stop in `choose` only saves work: the size test after it decides. `typeof p` variants: a text part has no name to look up. |
 | bash-env.ts (27 + 3) | The word regex variants and `''` / `[]` fillers. Trimming regexes for `{ }` and leading `(`: the word reader ignores what they would leave. `over` implies no texts, so `every` runs on an empty list. `every` / `some` agree because all texts share one template. **gap**: a `}` glued to the last word, and `then` followed by no space at the end of a command. |
 | bash-targets.ts (9 + 1) | With no `--`, `end <= 0` differs only when the command starts with it, where both readings give the same operands. Flags left by `-t` filtering are dropped later as flags. The `find` defaults all end at `.`. |
-| bash-walk.ts (10 + 1) | `[]` fillers, and a one-view list that is its own filtered copy. Pipelines keep no assignments, so which earlier segment seeds the next cannot matter. **gap**: the 16-folder bound; its mutant only reads more, which can only refuse more. The nesting depth of 4 is pinned by R232.5. |
+| bash-walk.ts (10 + 1) | `[]` fillers, and a one-view list that is its own filtered copy. Pipelines keep no assignments, so which earlier segment seeds the next cannot matter. **gap**: the 16-folder bound; its mutant only reads more, which can only refuse more. The nesting depth of 4 is pinned by R252.5. |
 | bash-ancestors.ts (17) | A target as deep as the protected folder is the folder itself, already refused by the data rule. A `$` component never matches a real name, so skipping unknown words mostly saves reads. `'/'` as the base of an absolute path is ignored. **gap**: the filesystem-root end of `parents`, and an unreadable or missing path. |
 | bash-paths.ts (5) | The 128 brace bound at its exact edge and unused `''` defaults, as before this slice. |
 
@@ -667,7 +667,7 @@ covered by the rows above.
 
 A PreToolUse guard hook that times out, fails to start or exits with a code other than 0 or 2 now blocks the call
 (`"onFailure": "block"`, Claude Code 2.1.295 or later, https://code.claude.com/docs/en/hooks). `hooks/settings.test.ts`
-(R237.1) proves the configuration only, not Claude Code's behaviour.
+(R257.1) proves the configuration only, not Claude Code's behaviour.
 
 `bash-memo.ts` and `shell-quotes.ts` joined the list with the per-call budget and the linear readers. Scoped runs
 (`--concurrency 4`, stopped at the time limit): `bash-data.ts` 89.9 %, `bash-env.ts` 84.6 %, `bash-memo.ts` 87.1 %,
@@ -679,13 +679,13 @@ and were not remeasured. Survivors the rows above do not cover:
 | Survivors | Reason |
 |---|---|
 | shell-quotes.ts (9) | Equivalent: the extra turn reads past the text, retrying a failed double quote finds nothing, no run ends at 0, and the character before `from` is a quote or nothing. |
-| bash-walk.ts (21 + 1 uncovered), bash-paths.ts (star count, choices and loop bounds, `''` defaults) | Sizes of single charges, array fillers and bounds. Several charges feed one total, so changing one moves no tested command across the budget. **gap**: sizes are tuned by measurement, not pinned; the working-directory bound is not pinned at its edge (the depth bound is, by R232.5). |
+| bash-walk.ts (21 + 1 uncovered), bash-paths.ts (star count, choices and loop bounds, `''` defaults) | Sizes of single charges, array fillers and bounds. Several charges feed one total, so changing one moves no tested command across the budget. **gap**: sizes are tuned by measurement, not pinned; the working-directory bound is not pinned at its edge (the depth bound is, by R252.5). |
 | bash-memo.ts (4) | `<= 0` for `< 0` differs only for a command that spends exactly the budget; the error text never leaves the call. |
 | bash-env.ts (4) | Bounds of the closing-bracket trim, and one or several leading brackets before an assignment. **gap**: `(( X=…` with several. |
 | bash-data.ts, `removesListed` and `pipedFromParent` (3) | `every` for `some` over a segment's views, `<=` for `<`, and `find` as a listing source. **gap**. |
 | shell.ts, bash-data.ts `opensForWriting`, measured before `shell-linear.growth.test.ts` | That test compares each linear reader with the pattern it replaced on every short text. |
 
-**Work budget (R232.4).** 300,000 units per `classifyCommand` call. At load 2 to 5 the slowest refusal measured took
+**Work budget (R252.4).** 300,000 units per `classifyCommand` call. At load 2 to 5 the slowest refusal measured took
 0.74 s, very deep paths included, and no input of 25,000 to 200,000 characters took longer. Of 23,452 real commands the
 largest used 98,000 units, and their decisions are the same as before the limit was lowered. A 200-segment script uses
 134,000 and `rm -rf many/*` over 4096 folders 53,000. Past the budget: relative `cd`s nested in `$( )` from two levels,
@@ -698,7 +698,7 @@ unclosed `open(`, heredoc marks and long pipelines. A path named only as the sou
 (60 s at 100,000 components), and `parents` in `bash-ancestors.ts` recursed until the stack overflowed at about 8,000;
 the hook blocks a call it cannot judge, so only the first could let one through.
 
-### Conditional commands, wrappers and copies (R240)
+### Conditional commands, wrappers and copies (R260)
 
 Single-run scores over the changed files: `bash-env.ts` 86.1 %, `bash-walk.ts` 82.5 %, `shell-split.ts` 88.2 %,
 `shell-wrappers.ts` 85.9 %. Survivors on new lines:
@@ -712,13 +712,13 @@ Single-run scores over the changed files: `bash-env.ts` 86.1 %, `bash-walk.ts` 8
 | shell-wrappers.ts `indexOf` bounds, empty long-option lists, `--` | The same word count for every option tested. **gap**: a `-x` program after `--`. |
 | shell-split.ts quote, `$(` and `&` bounds | Moved unchanged from `splitCommand`, which `shell.ts` never mutated. |
 
-The R243 mutation run left survivors in the `bash-vars.ts` required-parameter filter. R243.4 checks
+The R263 mutation run left survivors in the `bash-vars.ts` required-parameter filter. R263.4 checks
 nonempty protected and safe values and a single-quoted literal. It does not distinguish dropping an empty
 value from keeping it when the shell would abort, or applying that filter to an ordinary expansion.
 The scanner also has survivors for escaped whitespace and multi-character braced names. The new
-leading-redirection reader in `shell.ts` is covered by R243.3 and sits outside the QA mutation file list.
+leading-redirection reader in `shell.ts` is covered by R263.3 and sits outside the QA mutation file list.
 
-The R244–R245 mutation run found no new survivors in the pipeline or grade-proof changes.
+The R264–R265 mutation run found no new survivors in the pipeline or grade-proof changes.
 In `bash-paths.ts`, the descriptor cases use `2>&1` followed by a space. They leave optional and
 multi-digit descriptors, whitespace, the end of the command and the separator left behind untested.
 In `bash-vars.ts`, the final size checks can mask missing early exits on combinations or rendered text.

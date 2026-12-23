@@ -1,0 +1,136 @@
+{
+  "statement": {
+    "task": "T111",
+    "candidate": "3fe2be48537f2e9f63b1b68ccf9aed04a15877f9",
+    "builderId": "agent-builder",
+    "runId": "20261223-043400-3fe2be4",
+    "policyDigest": "eeb04725882b46f6ddf149f20ed82b02bcc651fa971de7a031c38c34e50c6e8b",
+    "criteria": [
+      "ORDER",
+      "LIMITS",
+      "PRIVACY",
+      "COST",
+      "PHOTO",
+      "J1",
+      "J1NOTE",
+      "REPLAY",
+      "GATE",
+      "H1"
+    ],
+    "evidenceDigest": "f199b3412281c9040aaa7f45528cd65e7f76bbd37c7b6ba4f2ca8c1281315cea",
+    "runStartedAt": "2026-12-23T04:34:00.066Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "claude-independent-reviewer-20",
+      "sessionId": "t111-grade9-fresh-20261223-3fe2be4",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-23T04:51:29.000Z",
+    "counterexample": "Tried to pass the offline gate with a second case (id 99) that repeats the question of case 1, with its hash and records for only two of the three repeats, expecting the missing record to be hidden by the record of case 1: the gate failed with \"the recorded picks do not meet the bar\" and the proof check refused it. With all three records present and readable it passed, which GATE discloses as a consistent edit. Also ran 1,500 random graded sheets through the Check page logic, looking for an unchanged reading that is asked and paid for again at the confirmation or a tap: none was.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "ORDER",
+        "status": "MET",
+        "evidence": [
+          "tests.json: all 15 named ORDER tests passed in run 20261223-043400-3fe2be4",
+          "grade9/copy/web/src/g9.test.ts (the real Check page logic with mocked edges, 9 tests)",
+          "grade9/copy/backend/src/routes/g9.test.ts",
+          "grade9/mut-out.txt, grade9/mut2-out.txt",
+          "qa/runs/20261222-111205-eb5b223-eval-retrieval/eval.json, ids and counts only"
+        ],
+        "finding": "Pick, empty pick, unreadable or unoffered lists falling back to the search, digit strings, two notes in order, and the 24,000 limit (exactly 24,000 characters is kept, 24,001 drops the second note silently) behave as written through the real explain route. On the page: grade, confirm, taps, regrade of one item, a failed, pending or empty explanation and grading again ask exactly as the text says; 1,500 random sheets confirmed without edits never asked again. Mutants of the order, fallback, id parsing, choices, skill and voice wiring are killed by unit tests. The known misses agree with the recorded live results."
+      },
+      {
+        "id": "LIMITS",
+        "status": "MET",
+        "evidence": [
+          "tests.json: all 11 named LIMITS tests passed",
+          "grade9/mut-out.txt: retry, no abort signal, seven open, 20 s call limit, 60 s total and no deadline check are each killed",
+          "grade9/timing.txt"
+        ],
+        "finding": "One call per question, maxRetries 0, six open, abort at 10 s and no start after the 12 s return are enforced in backend/src/brain/pick.ts, and each has a test that fails when it is changed. With 3 s answers 24 of 30 calls started and 18 counted, so 12 fall back. Building a prompt was no slower here than the text says."
+      },
+      {
+        "id": "PRIVACY",
+        "status": "MET",
+        "evidence": [
+          "tests.json: both named PRIVACY tests passed",
+          "grade9/copy/backend/src/routes/g9.test.ts, first test",
+          "qa/evals/retrieval/prompts.json (long-note hash)"
+        ],
+        "finding": "Prompts captured from the explain route and from voice homework hold title, start of body, question, skill and choices, and none of 易错点, her answer, the correct answer or notes of another subject, also for short notes. Weakness, not a false claim: a mutant that appends 易错点 to the offered body passes the named unit tests, because their note with 易错点 is longer than 120 characters; the offline retrieval gate does fail on it."
+      },
+      {
+        "id": "COST",
+        "status": "MET",
+        "evidence": [
+          "tests.json: all 5 named COST tests passed",
+          "grade9/mut-out.txt: removing note-pick from the worksheet cost and weakening the budget check are killed",
+          "grade9/scripts/live.mts"
+        ],
+        "finding": "Pick calls are ledger rows with purpose note-pick and the worksheet ref, and count in its cost. The budget check uses prompt bytes, the 16,384 output tokens the request allows and the dearer price: at 00:55 UTC it used the peak price that starts at 01:00, at 00:45 it did not. No named test covers that last clause (a mutant that ignores the later price survives); I checked it by running it. The grading and practice evals still use the older check of money already spent."
+      },
+      {
+        "id": "PHOTO",
+        "status": "MET",
+        "evidence": [
+          "tests.json: both named PHOTO tests passed",
+          "git diff 7fec21d HEAD: backend/src/memory/knowledge.ts is unchanged",
+          "grade9/mut-out.txt: 19 notes or 201 characters are killed"
+        ],
+        "finding": "The three photo paths still call teachingContext, unchanged since 7fec21d, with 20 notes cut to 200 characters, and make no pick call. The merged T110 code does not touch these notes."
+      },
+      {
+        "id": "J1",
+        "status": "MET",
+        "evidence": [
+          "e2e/journeys/j1-check-J1-explanation-no-1ef27-del-picks-for-that-question: both step screenshots and trace.zip",
+          "qa/e2e/journeys/explain-note-journey.ts"
+        ],
+        "finding": "The journey passed. In its trace the only POST /api/explain is at 04:39:27.673, before the confirmation tap, and none follows the two taps. The journey asserts one note-pick row and one explain row before and after the taps, the picked note whole in the explanation prompt and the other note absent."
+      },
+      {
+        "id": "J1NOTE",
+        "status": "MET",
+        "evidence": [
+          "tests.json: the named explain-note-j1 test passed",
+          "grade9/mut2-out.txt"
+        ],
+        "finding": "For the one wrong question of the fixture the keyword search returns only the other note. Renaming the picked note so that the search finds it makes the test fail."
+      },
+      {
+        "id": "REPLAY",
+        "status": "MET",
+        "evidence": [
+          "@run/retrieval.json",
+          "grade9/gate-out.txt",
+          "grade9/scripts/forge.mts"
+        ],
+        "finding": "The report is for this commit, clean, passed, with 30 rows in each of 3 repeats and no fallback, unasked, unrecorded or differing case. I reproduced the pass on a copy. Right notes found 25, 25 and 26 of 26, nothing unrelated. The text states the limits: no live quality beyond the recorded runs, and the unseen bar not met."
+      },
+      {
+        "id": "GATE",
+        "status": "MET",
+        "evidence": [
+          "tests.json: all 22 named GATE tests passed",
+          "grade9/gate-out.txt: 92 edits of copies of the case file, recording and hashes",
+          "grade9/mut-out.txt and grade9/mut2-out.txt: app and gate mutants",
+          "grade9/scripts/forge.mts: 25 forged reports or replies",
+          "grade9/scripts/live.mts"
+        ],
+        "finding": "Every listed failure was made and failed the gate, including the holes of the earlier reviews: swapped case numbers, a twin case with an unread, missing or unhashed record, other labels, second records, other repeats and extra calls. Every disclosed exception passes as disclosed. The proof check refused all 25 forged reports or replies. A simulated live run of 3 repeats, with and without private cases, writes a recording that the gate and the proof check accept. Notes on wording only: provider, effort and token counts of a record are not checked either, and further JSON is ignored only inside the reply object; a second object after it fails the gate."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T111.yaml H1: four dated parent entries",
+          "review/v14-done.log lists them as signed off"
+        ],
+        "finding": "The four decisions are recorded with dates and say what they do not cover: review of the diff and of the eval harness, merge, deploy and restart. They were relayed by the coordinating agent; I cannot authenticate the parent, and the entries say so."
+      }
+    ]
+  }
+}

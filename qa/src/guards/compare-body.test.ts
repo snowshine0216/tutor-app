@@ -32,7 +32,7 @@ describe('BASE: body changed', () => {
   });
 });
 
-it('fails when a base assertion survives only in an unused same-named helper', { meta: { guards: ['R243.2'] } }, () => {
+it('fails when a base assertion survives only in an unused same-named helper', { meta: { guards: ['R263.2'] } }, () => {
   const other = "it('other', () => { const check = () => {}; check(); });";
   const now = inline(`const check = () => { ${BASE} }; expect(true).toBe(true);`) + other;
   expect(run(inline(BASE), now).problems).toEqual([
@@ -40,7 +40,7 @@ it('fails when a base assertion survives only in an unused same-named helper', {
   ]);
 });
 
-it('fails when a base assertion survives only in a helper named like a property', { meta: { guards: ['R244.2'] } }, () => {
+it('fails when a base assertion survives only in a helper named like a property', { meta: { guards: ['R264.2'] } }, () => {
   const now = inline(`function check() { ${BASE} } void { check: 0 }; expect(true).toBe(true);`);
   expect(run(inline(BASE), now).problems).toEqual([
     `R1.1 (${FILE}): none of its base assertions remain (the body was replaced)`,

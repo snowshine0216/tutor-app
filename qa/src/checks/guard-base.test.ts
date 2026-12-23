@@ -18,7 +18,7 @@ const ledger = file('docs/qa/corrections.md', '## Rules and enforcers', `| R1 | 
 const bindings = file('qa/correction-cases.json', JSON.stringify([{ id: 'R1', ref: `test: ${A} :: keeps it`, names: ['keeps it'] }]));
 
 describe('C5: what the reviewed base guarded is still guarded', () => {
-  it('fails when a guard and its test are removed together, although the ledger is edited to match', { meta: { guards: ['R233.1'] } }, () => {
+  it('fails when a guard and its test are removed together, although the ledger is edited to match', { meta: { guards: ['R253.1'] } }, () => {
     const emptied = file('docs/qa/corrections.md', '## Rules and enforcers');
     expect(messages([emptied, file(A, '')], base(file(A, guarded('R1.1'))))).toEqual([`R1.1 (${A}): removed without a reviewed change`]);
   });
@@ -60,7 +60,7 @@ describe('C5: what the reviewed base guarded is still guarded', () => {
 describe('C8: a cited correction is one that a guard declares', () => {
   const comment = file('web/src/a.ts', '// for now the cache stays off (R7)');
 
-  it('accepts a declared number, also one declared in the tests of a check', { meta: { guards: ['R233.2'] } }, () => {
+  it('accepts a declared number, also one declared in the tests of a check', { meta: { guards: ['R253.2'] } }, () => {
     expect(commentCheck.run([comment, file(A, guarded('R7.1'))])).toEqual([]);
     expect(commentCheck.run([comment, file('qa/src/checks/x.test.ts', guarded('R7.2'))])).toEqual([]);
   });

@@ -6,7 +6,7 @@ import { classifyCommand } from './commands';
 const DATA = 'X=backend/data; ';
 
 describe('T109 G2: a conditional command may not have run', () => {
-  it('keeps the value or folder from before it', { meta: { guards: ['R240.1'] } }, () => {
+  it('keeps the value or folder from before it', { meta: { guards: ['R260.1'] } }, () => {
     const { root } = checkout();
     expect(classifyCommand(`${DATA}false && X=/tmp; rm -rf $X`, root)).toMatchObject({ rule: 'G1', decision: 'deny' });
     denies(root, ...['false && X=/tmp', 'true || X=/tmp', 'false && export X=/tmp', 'false && unset X', 'false &&\n X=/tmp',

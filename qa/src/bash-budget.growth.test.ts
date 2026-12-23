@@ -30,7 +30,7 @@ const tooLarge: [string, () => readonly [string, string]][] = [
 ];
 
 describe('T109 G2: a command too large to follow is refused', () => {
-  it.each(tooLarge)('refuses %s', { meta: { guards: ['R232.4'], cases: [
+  it.each(tooLarge)('refuses %s', { meta: { guards: ['R252.4'], cases: [
     'T109 G2: a command too large to follow is refused refuses relative cd nested four levels',
     'T109 G2: a command too large to follow is refused refuses the same before a removal',
     'T109 G2: a command too large to follow is refused refuses many different globs over 4096 folders',
@@ -61,7 +61,7 @@ describe('T109 G2: a command too large to follow is refused', () => {
 });
 
 it('charges repeated large variable expansions before rendering them', {
-  meta: { guards: ['R245.3'] }, timeout: 120_000,
+  meta: { guards: ['R265.3'] }, timeout: 120_000,
 }, () => {
   const { root } = checkout();
   const values = Array.from({ length: 128 }, (_, i) => '${A}' + i).join(' ');

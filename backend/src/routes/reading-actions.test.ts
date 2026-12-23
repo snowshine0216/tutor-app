@@ -60,10 +60,10 @@ it('F3 route: reread leaves a confirmed miss and its repeat count unchanged, wit
   try {
     await s.say('skip');
     await s.say('skip');
-    expect(await s.say('bee')).toContain('Did you say');
+    expect(await s.say('bee')).toContain('Do you mean the letter "B"?');
     expect(s.rows()).toEqual([]);
     expect(await s.say('Yes')).toContain('Not quite');
-    expect(s.rows()).toEqual([expect.objectContaining({ student: 'bee', is_right: 0, fail_count: 1 })]);
+    expect(s.rows()).toEqual([expect.objectContaining({ student: 'b', is_right: 0, fail_count: 1 })]);
     const before = s.rows();
     expect(await s.say('Repeat please')).toBe('Question three. Look and complete: soublank');
     expect(s.moves()).toEqual([2, 3]);

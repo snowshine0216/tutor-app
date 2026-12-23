@@ -19,7 +19,7 @@ describe('T109 G2: what a target really holds', () => {
 describe('T109 G2: the guard answers before the hook gives up', () => {
   // A hook that is cut off does not block the command.
   const crowded = crowdedCheckout();
-  it('4096 matches in a checkout that holds data', { meta: { guards: ['R232.3'] }, timeout: 60_000 }, () => {
+  it('4096 matches in a checkout that holds data', { meta: { guards: ['R252.3'] }, timeout: 60_000 }, () => {
     const { root } = crowded();
     for (const [cmd, decision] of [['rm -rf many/*', 'allow'], ['rm -rf many/* backend', 'deny']]) {
       const from = cpuMs();

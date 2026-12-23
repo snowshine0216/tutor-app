@@ -5,6 +5,7 @@ T107: [CTX1:unit, CTX2:unit, A1:ui, A2:unit, B1:ui, B2:unit, FLAG:unit, TOOLS:un
 T108: [C1:unit, C2:unit, C3:ui, H1:human]
 # Order 1 of the guards plan. Proposed with docs/SPEC-code-guards.md; the parent accepts it by merging.
 T109: [EXTRACT:unit, BASE:unit, PARITY:unit, NOLEDGER:unit, PROOF:unit, MUTANT:unit, BASH:unit, H1:human]
+T111: [ORDER:unit, LIMITS:unit, PRIVACY:unit, COST:unit, PHOTO:unit, J1:ui, J1NOTE:unit, REPLAY:eval, GATE:unit, H1:human]
 
 # Historical requirements frozen at e9b9a51. Do not regenerate from new submissions.
 T38: [AC1:unit, AC2:api, H1:human]
@@ -51,3 +52,6 @@ T105: [P1:ui, P2:unit, A1:ui, G1:unit, G2:unit, G3:unit, G4:ui, W1:ui, W2:unit, 
 
 # Plan 1B report-only trust-loop onboarding; criteria approved by the parent 2026-12-21.
 T106: [AD1:unit, PIN1:unit, EV1:unit, EV2:unit, EV3:unit, RC1:unit, CLI1:unit, RO1:unit, REVIEW:review, H1:human]
+
+# F03 letter confirmation. Criteria drafted by the agent from the "Done when" of the parent's voice-fix plan; the parent reviews them in the PR.
+T110: [L1:unit, L2:unit, L3:unit, REPLAY:eval, H1:human]

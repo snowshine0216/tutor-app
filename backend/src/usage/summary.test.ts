@@ -67,6 +67,11 @@ describe('usageSummary', () => {
     recordUsage(db, row({ ref: 'w-old', purpose: 'explain', cost: 0.0001 }));
     expect(usageSummary(db, { period: 'today', now, fx: 7.1, budgetCny: 0 }).perWorksheet).toMatchObject({ worksheets: 2 });
   });
+  it('counts the note pick of an explanation in the cost of its worksheet (F08)', () => {
+    const db = seed();
+    recordUsage(db, row({ ref: 'w2', purpose: 'note-pick', cost: 0.002 }));
+    expect(usageSummary(db, { period: 'today', now, fx: 7.1, budgetCny: 0 }).perWorksheet.usd).toBeCloseTo(0.004, 10);
+  });
   it('the window follows the period', () => {
     const db = seed();
     expect(usageSummary(db, { period: '7d', now, fx: 7.1, budgetCny: 0 }).child.calls).toBe(5);

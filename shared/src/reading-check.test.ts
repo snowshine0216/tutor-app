@@ -155,7 +155,7 @@ describe('constrained English fill-in evidence and checking', () => {
     expect(answerIn(soup, 'p or b')).toBeNull();
     expect(answerIn(soup, 'p 还是 b')).toBeNull();
     expect(assessReadingAnswer(soup, 'p or b')).toMatchObject({ kind: 'confirm', reason: 'ambiguous' });
-    expect(assessReadingAnswer(soup, 'not p')).toMatchObject({ kind: 'confirm', reason: 'negated' });
+    expect(assessReadingAnswer(soup, 'not p')).toMatchObject({ kind: 'retry' });
     expect(assessReadingAnswer(soup, 'bee')).toMatchObject({ kind: 'confirm', reason: 'uncertain' });
     expect(assessReadingAnswer(soup, 'before 是什么意思，是 orange 吗')).toEqual({ kind: 'none' });
   });
@@ -277,7 +277,7 @@ describe('constrained English fill-in evidence and checking', () => {
     const catQ = mkFill('Complete: c _ t', 'a');
     const milkQ = mkFill('Complete: m _ l k', 'i');
     expect(assessReadingAnswer(catQ, 'a dog')).toMatchObject({ kind: 'verdict', verdict: { right: false } });
-    expect(assessReadingAnswer(milkQ, 'I guess o')).toMatchObject({ kind: 'confirm', reason: 'uncertain' });
+    expect(assessReadingAnswer(milkQ, 'I guess o')).toMatchObject({ kind: 'retry' });
     expect(assessReadingAnswer(soupQ, 'b and p')).toMatchObject({ kind: 'confirm', reason: 'ambiguous' });
     // Single-letter key still matches lone letter or Chinese-framed lone letter
     expect(assessReadingAnswer(catQ, 'a 对吗')).toMatchObject({ kind: 'verdict', verdict: { right: true } });

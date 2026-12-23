@@ -19,7 +19,7 @@ const SHAPES: [string, string][] = [
 ];
 
 describe('T109 G2: state left by earlier commands does not multiply the work', () => {
-  it.each(SHAPES)('answers %s within a second', { meta: { guards: ['R240.3'], cases: [
+  it.each(SHAPES)('answers %s within a second', { meta: { guards: ['R260.3'], cases: [
     'T109 G2: state left by earlier commands does not multiply the work answers 12 000 assignments within a second',
     'T109 G2: state left by earlier commands does not multiply the work answers one export of 12 000 names within a second',
     'T109 G2: state left by earlier commands does not multiply the work answers one read of 12 000 names after as many values within a second',
@@ -47,7 +47,7 @@ const PREFIXES: [string, string][] = [
 ];
 
 describe('T109 G2: a long run before the program is read once', () => {
-  it.each(PREFIXES)('answers %s within a second', { meta: { guards: ['R241.2'], cases: [
+  it.each(PREFIXES)('answers %s within a second', { meta: { guards: ['R261.2'], cases: [
     'T109 G2: a long run before the program is read once answers assignments within a second',
     'T109 G2: a long run before the program is read once answers wrappers within a second',
     'T109 G2: a long run before the program is read once answers wrapper options within a second',

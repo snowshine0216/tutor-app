@@ -54,4 +54,4 @@ QA background: `qa/README.md`, `docs/qa/playbook.md`, `docs/SPEC-qa.md`.
 Every parent correction and review finding is a test (or static check) with a guard:
 `it('title', { meta: { guards: ['R<n>.<k>'] } }, fn)`. `npm run guards` lists them and `npm run guards -- --next` gives the next
 number. C5 compares them with the merge base: removing, moving or renaming a guard needs an entry in `qa/src/guards/changes.ts`,
-which the parent commits. [`docs/qa/corrections.md`](docs/qa/corrections.md) holds the history up to R230 and is frozen: read it, add no rows.
+which the parent commits. [`docs/qa/corrections.md`](docs/qa/corrections.md) holds the history up to R251 and is frozen: read it, add no rows.

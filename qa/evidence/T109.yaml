@@ -1,5 +1,5 @@
 task: T109
-since: 7fec21d1008aa7ea984f625387e48e4da9c6119a
+since: 2d29acb646f0368166120c45c3297c8c5ec428a7
 acs:
   - id: EXTRACT
     text: "Every malformed declaration in section 3 is reported by key and file, and a comment or string never counts as a guard"
@@ -80,7 +80,7 @@ acs:
       - "test: qa/src/checks/guard-base.test.ts :: C5: what the reviewed base guarded is still guarded fails a guard on a check that is not registered"
       - "test: qa/src/checks/guard-base.test.ts :: C5: what the reviewed base guarded is still guarded gives a changed body to the reviewer as a note, not a failure"
   - id: PARITY
-    text: "Every base ledger membership (ID, file and test name) is declared exactly. Extra guards are allowed only on other rows of the same table test, as an added layer of a fully covered correction, or for corrections newer than R230"
+    text: "Every base ledger membership (ID, file and test name) is declared exactly. Extra guards are allowed only on other rows of the same table test, as an added layer of a fully covered correction, or for corrections newer than the highest ledger ID (R251)"
     kind: unit
     evidence:
       - "test: qa/src/guards/parity.test.ts :: parity between the ledger and the declared guards has the same memberships and check citations in both directions"

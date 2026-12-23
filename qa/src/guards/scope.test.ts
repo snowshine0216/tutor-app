@@ -38,7 +38,7 @@ const two = `${helper('a', 'R1.1', '')}\n${helper('b', 'R1.2', 'expect(1).toBe(1
 const assertionsOf = (text: string) => guardsOf(text).map((g) => g.assertions);
 
 describe('names are followed by lexical scope', () => {
-  it('keeps each suite its own callback and helpers, and reports a name that is not a function there', { meta: { guards: ['R239.1'] } }, () => {
+  it('keeps each suite its own callback and helpers, and reports a name that is not a function there', { meta: { guards: ['R259.1'] } }, () => {
     expect(judged(file('')).problems).toEqual([expect.stringContaining('R1.1')]);
     expect(judged(file('expect(f()).toBe(1);')).problems).toEqual([]);
     UNRESOLVED.forEach((before) => expect(messages(before.includes('it(') ? before : guarded(before)).join()).toContain('missing callback'));

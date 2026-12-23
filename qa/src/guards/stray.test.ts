@@ -20,7 +20,7 @@ const FAULTY = [
 ];
 
 describe('stray guard metadata', () => {
-  it('is reported once per literal key, and without a key only when none can be read', { meta: { guards: ['R239.2'] } }, () => {
+  it('is reported once per literal key, and without a key only when none can be read', { meta: { guards: ['R259.2'] } }, () => {
     expect(keys(`describe('d', ${meta("'R1.1', 'R1.2'")}, () => {});`)).toEqual(['R1.1', 'R1.2']);
     expect(keys(`const o = ${meta("'R1.1', OTHER, 'R1.1'")};\nit('t', o, ${body});`)).toEqual(['R1.1']);
     expect(keys("const c = { id: 'C1', guards: ['R1.1'] };")).toEqual(['R1.1']);

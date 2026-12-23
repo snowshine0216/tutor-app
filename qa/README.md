@@ -57,6 +57,9 @@ npm run eval:compare -- qa/runs/<run>/eval.json       # against qa/evals/baselin
 npm run eval -- practice --data <dataDir>     # free: the app's own practice and explain calls, deterministic checks (T53)
 npm run eval -- practice --from qa/runs/<run>/replies.json   # free: a live practice run, re-checked
 ALLOW_SPEND=1 npm run eval -- practice --mode live --skills all --sets 3 --budget 2   # costs money: the parent runs it
+npm run eval -- retrieval                       # free: does the right knowledge note reach the prompt? (F08; her private cases if present)
+npm run eval -- retrieval --from qa/runs/<run>/replies.json   # free: a live note-pick run, replayed
+ALLOW_SPEND=1 npm run eval -- retrieval --mode live --repeats 3 --budget 4   # costs money: the parent runs it ([--cases f] [--private-cases f])
 npm run eval -- worksheets                      # free: the committed 知识库/学习情况 worksheet replies (qa/evals/worksheet/), re-checked (T69)
 npm run eval -- worksheets --from qa/runs/<run>/replies.json   # free: a live worksheet run, re-checked
 ALLOW_SPEND=1 npm run eval -- worksheets --mode live --budget 1.5   # costs money: several topics, count, difficulty, requirements, sections, selected mistakes
@@ -65,6 +68,20 @@ ALLOW_SPEND=1 npm run eval:judge -- --mode live --budget 1   # the other family 
 npm run eval:judge -- --from qa/runs/<judge run>/replies.json   # free: re-read a judge run
 # The judge gates only with ≥ 20 labelled cells, ≥ 80 % agreement, kappa ≥ 0.4 and half the parent's noes caught (R31).
 ```
+
+Retrieval: the offline run prints the keyword search (the fallback) as information and replays the note picks in
+`qa/evals/retrieval/replies.json`, a live run's committed `replies.json` (made-up cases only). Only a `--cases` run, a set
+without a recording, is information alone.
+The offline retrieval gate fails when the committed recording is absent or has no made-up records; it lacks one of the 3 repeats, or in a repeat a record or a case that has a recorded prompt; a case with a recorded prompt is no longer asked; it holds a record no case uses (labelled other than made-up, of a removed case or one not asked, a second one for the same case and repeat, or a repeat other than 1 to 3) or a record without exactly one call; it misses the bar; a made-up case did not use its recorded pick (fallback or not asked) or did not get the notes its reply names; today's pick prompt differs from the recorded one; or a scripted pick of none, or of two notes in a given order, does not give exactly those notes. It does not check the app's time limits (only a recorded reply slower than the 10 s call limit fails it) or that the app's routes use the picker: unit tests, route tests and J1 do. It does not check a used record's model name or extra fields, or further JSON after the first answer of its reply. It compares the committed files with each other, so a deliberate edit that keeps them consistent still passes and shows only in the diff, for example a case removed with its records and hash, a repeat copied over another, a reply changed to a right answer, or a case listed twice.
+`private-replies.json` stays in `qa/runs/`. A changed case question, note title or note body needs a new recording.
+A live run writes `prompts.json` (the sha256 of each pick prompt) beside `replies.json`; commit both. The first one was
+made from the code of the recording's commit (9af2635): each case of its `cases.json` through its `chooseForItems` and
+`notePicker` with a fake provider, hashing the prompt that provider received; HEAD gave the same 30. The `long-note` entry
+is made the same way from one synthetic note longer than the prompt offers (`longNotePrompt` in `retrieval-jobs.ts`),
+because no made-up note is long enough to show what is cut. The scripted picks are in `retrieval-probes.ts`.
+The bar: per 10 cases at most one missed right note and one unrelated note, and no note where nothing fits. Nothing fits
+only when a case has neither `right` nor `alsoFine` notes; a case with only `alsoFine` notes passes with none or one of them.
+A case's `oneOf` (two or more notes) counts as one right note, found by any of them; none of them is unrelated.
 
 Practice checks (report only, no gate yet): six questions, levels never go down, every answer equals the calculator's,
 numbers within the skill's range, the skill's operation, no duplicates, a printable tip with true examples, three

@@ -4,7 +4,8 @@ journeys:
   - id: J1
     title: Check a math sheet
     result: covers photo, readings, the confirm step for an unsure reading, marks with the calculator, and the
-      first spoken hint before waiting for the child. Confirmed homework retains its first written answer and
+      first spoken hint before waiting for the child. Each wrong item is explained with the knowledge note the
+      model picks for that question, or with none. Confirmed homework retains its first written answer and
       calculator result after dashboard reload on desktop and phone. With `FIGURES_ENABLED` off (the default)
       a diagram sheet shows no crop preview and stages nothing (`J1 figures-off`). The readings step checks
       that the grade reports figures off by default.
@@ -13,6 +14,7 @@ journeys:
       - j1-read
       - j1-confirm
       - j1-explain
+      - j1-explain-note
       - j1-figures-off
     routes:
       - /check
@@ -27,6 +29,7 @@ journeys:
       - J1 B12 confirmation gates homework writes and the dashboard retains the calculator result
       - "J1 figures-off: a diagram sheet shows no crop preview, stages nothing and saves no figure while
         FIGURES_ENABLED is off"
+      - "J1 explanation note: 听讲解 gets the saved note the model picks for that question"
     steps:
       - 1 check-page
       - 2 photo-picked
@@ -39,6 +42,8 @@ journeys:
       - 7 confirmed-dashboard-390
       - 1 diagram-sheet-readings
       - 2 save-and-history
+      - 8 note-picked-before-confirm
+      - 8 explanation-with-note
     caseSteps:
       "J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation":
         - 1 check-page
@@ -54,8 +59,12 @@ journeys:
       "J1 figures-off: a diagram sheet shows no crop preview, stages nothing and saves no figure while FIGURES_ENABLED is off":
         - 1 diagram-sheet-readings
         - 2 save-and-history
+      "J1 explanation note: 听讲解 gets the saved note the model picks for that question":
+        - 8 note-picked-before-confirm
+        - 8 explanation-with-note
     acIds:
       - T103.T2
+      - T111.J1
       - T44.AC1
       - T44.AC2
       - T57.AC3

@@ -10,7 +10,7 @@ const decision = (cmd: string, cwd?: string) => classifyCommand(cmd, cwd).decisi
 describe('T109 G2: the parent-folder gaps of the spec', () => {
   it.each([
     'rm -rf backend', 'rm -rf .', 'rm -rf *', 'mv backend /tmp/x', 'find . -delete', 'rsync -a --delete /tmp/e/ backend/',
-  ])('denies the spec gap %s', { meta: { guards: ['R232.2'], cases: [
+  ])('denies the spec gap %s', { meta: { guards: ['R252.2'], cases: [
     'T109 G2: the parent-folder gaps of the spec denies the spec gap rm -rf backend',
     'T109 G2: the parent-folder gaps of the spec denies the spec gap rm -rf .',
     'T109 G2: the parent-folder gaps of the spec denies the spec gap rm -rf *',
@@ -80,7 +80,7 @@ describe('T109 G2: a parent is judged from where the command stands and what it 
   });
 });
 
-it('sees a recursive removal after a leading output redirection', { meta: { guards: ['R243.3'] } }, () => {
+it('sees a recursive removal after a leading output redirection', { meta: { guards: ['R263.3'] } }, () => {
   const { root } = checkout();
   for (const cmd of ['2>/dev/null rm -rf backend', '2> /dev/null rm -rf backend', '>"out log" rm -rf backend'])
     expect(rule(cmd, root), cmd).toBe('G1');

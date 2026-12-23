@@ -1,0 +1,1892 @@
+[
+  {
+    "key": "0aa227d663951043",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 1,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[1]}]}",
+        "usage": {
+          "inputTokens": 607,
+          "cachedInputTokens": 256,
+          "outputTokens": 86,
+          "reasoningTokens": 71
+        },
+        "latencyMs": 878
+      }
+    ]
+  },
+  {
+    "key": "2f84c241b5c96053",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 2,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[1]}]}",
+        "usage": {
+          "inputTokens": 623,
+          "cachedInputTokens": 256,
+          "outputTokens": 74,
+          "reasoningTokens": 59
+        },
+        "latencyMs": 653
+      }
+    ]
+  },
+  {
+    "key": "888cad3861e743da",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 3,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[2]}]}",
+        "usage": {
+          "inputTokens": 608,
+          "cachedInputTokens": 256,
+          "outputTokens": 76,
+          "reasoningTokens": 61
+        },
+        "latencyMs": 710
+      }
+    ]
+  },
+  {
+    "key": "bd4497be2e8bd730",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 4,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[4]}]}",
+        "usage": {
+          "inputTokens": 620,
+          "cachedInputTokens": 256,
+          "outputTokens": 83,
+          "reasoningTokens": 68
+        },
+        "latencyMs": 791
+      }
+    ]
+  },
+  {
+    "key": "9c3ef389ed2f6804",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 5,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[5]}]}",
+        "usage": {
+          "inputTokens": 623,
+          "cachedInputTokens": 256,
+          "outputTokens": 103,
+          "reasoningTokens": 88
+        },
+        "latencyMs": 776
+      }
+    ]
+  },
+  {
+    "key": "03c32593daca5d78",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 6,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[6]}]}",
+        "usage": {
+          "inputTokens": 615,
+          "cachedInputTokens": 256,
+          "outputTokens": 78,
+          "reasoningTokens": 63
+        },
+        "latencyMs": 566
+      }
+    ]
+  },
+  {
+    "key": "dc171ce359d00b8e",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 7,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[3]}]}",
+        "usage": {
+          "inputTokens": 612,
+          "cachedInputTokens": 256,
+          "outputTokens": 98,
+          "reasoningTokens": 83
+        },
+        "latencyMs": 546
+      }
+    ]
+  },
+  {
+    "key": "e20a7a2090801fd4",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 8,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[7]}]}",
+        "usage": {
+          "inputTokens": 541,
+          "cachedInputTokens": 384,
+          "outputTokens": 97,
+          "reasoningTokens": 82
+        },
+        "latencyMs": 582
+      }
+    ]
+  },
+  {
+    "key": "70cb846264399a22",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 9,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[9]}]}",
+        "usage": {
+          "inputTokens": 542,
+          "cachedInputTokens": 384,
+          "outputTokens": 59,
+          "reasoningTokens": 44
+        },
+        "latencyMs": 630
+      }
+    ]
+  },
+  {
+    "key": "2685df04a5210112",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 10,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[10]}]}",
+        "usage": {
+          "inputTokens": 537,
+          "cachedInputTokens": 384,
+          "outputTokens": 58,
+          "reasoningTokens": 43
+        },
+        "latencyMs": 480
+      }
+    ]
+  },
+  {
+    "key": "7e754c6c39304af3",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 11,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[8]}]}",
+        "usage": {
+          "inputTokens": 546,
+          "cachedInputTokens": 384,
+          "outputTokens": 74,
+          "reasoningTokens": 59
+        },
+        "latencyMs": 1003
+      }
+    ]
+  },
+  {
+    "key": "52c5c3b35e6a83db",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 12,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[12]}]}",
+        "usage": {
+          "inputTokens": 487,
+          "cachedInputTokens": 128,
+          "outputTokens": 87,
+          "reasoningTokens": 72
+        },
+        "latencyMs": 633
+      }
+    ]
+  },
+  {
+    "key": "b2eeac9b93dc4e75",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 13,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[13]}]}",
+        "usage": {
+          "inputTokens": 485,
+          "cachedInputTokens": 128,
+          "outputTokens": 55,
+          "reasoningTokens": 40
+        },
+        "latencyMs": 642
+      }
+    ]
+  },
+  {
+    "key": "f839bbe1277d3a7d",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 14,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[14]}]}",
+        "usage": {
+          "inputTokens": 489,
+          "cachedInputTokens": 128,
+          "outputTokens": 49,
+          "reasoningTokens": 34
+        },
+        "latencyMs": 930
+      }
+    ]
+  },
+  {
+    "key": "c01c7a57b61af862",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 15,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[2,3]}]}",
+        "usage": {
+          "inputTokens": 612,
+          "cachedInputTokens": 256,
+          "outputTokens": 342,
+          "reasoningTokens": 325
+        },
+        "latencyMs": 2851
+      }
+    ]
+  },
+  {
+    "key": "8f538a8d7dc8e710",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 16,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[5]}]}",
+        "usage": {
+          "inputTokens": 623,
+          "cachedInputTokens": 256,
+          "outputTokens": 62,
+          "reasoningTokens": 47
+        },
+        "latencyMs": 736
+      }
+    ]
+  },
+  {
+    "key": "83ac68c8292c356d",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 17,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[1,3]}]}",
+        "usage": {
+          "inputTokens": 612,
+          "cachedInputTokens": 256,
+          "outputTokens": 285,
+          "reasoningTokens": 268
+        },
+        "latencyMs": 1548
+      }
+    ]
+  },
+  {
+    "key": "526b46e13f334896",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 18,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[12,15]}]}",
+        "usage": {
+          "inputTokens": 495,
+          "cachedInputTokens": 128,
+          "outputTokens": 213,
+          "reasoningTokens": 196
+        },
+        "latencyMs": 1417
+      }
+    ]
+  },
+  {
+    "key": "81215a142646622e",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 19,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[2]}]}",
+        "usage": {
+          "inputTokens": 608,
+          "cachedInputTokens": 256,
+          "outputTokens": 92,
+          "reasoningTokens": 77
+        },
+        "latencyMs": 883
+      }
+    ]
+  },
+  {
+    "key": "d82a46bab6267c25",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 20,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[1]}]}",
+        "usage": {
+          "inputTokens": 619,
+          "cachedInputTokens": 256,
+          "outputTokens": 114,
+          "reasoningTokens": 99
+        },
+        "latencyMs": 806
+      }
+    ]
+  },
+  {
+    "key": "f1ba08f8ae7be255",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 21,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[11]}]}",
+        "usage": {
+          "inputTokens": 546,
+          "cachedInputTokens": 384,
+          "outputTokens": 67,
+          "reasoningTokens": 52
+        },
+        "latencyMs": 888
+      }
+    ]
+  },
+  {
+    "key": "56df261036a1bebc",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 22,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[15]}]}",
+        "usage": {
+          "inputTokens": 490,
+          "cachedInputTokens": 128,
+          "outputTokens": 72,
+          "reasoningTokens": 57
+        },
+        "latencyMs": 685
+      }
+    ]
+  },
+  {
+    "key": "0b48585509142a4c",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 23,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 607,
+          "cachedInputTokens": 256,
+          "outputTokens": 96,
+          "reasoningTokens": 82
+        },
+        "latencyMs": 857
+      }
+    ]
+  },
+  {
+    "key": "353ea22c76b17071",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 24,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 610,
+          "cachedInputTokens": 256,
+          "outputTokens": 151,
+          "reasoningTokens": 137
+        },
+        "latencyMs": 1618
+      }
+    ]
+  },
+  {
+    "key": "b0804eff9e6de6d0",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 25,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 605,
+          "cachedInputTokens": 256,
+          "outputTokens": 62,
+          "reasoningTokens": 48
+        },
+        "latencyMs": 640
+      }
+    ]
+  },
+  {
+    "key": "e28bcfd0aa77c825",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 26,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 603,
+          "cachedInputTokens": 256,
+          "outputTokens": 38,
+          "reasoningTokens": 24
+        },
+        "latencyMs": 609
+      }
+    ]
+  },
+  {
+    "key": "c02733c951d86915",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 27,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 538,
+          "cachedInputTokens": 384,
+          "outputTokens": 118,
+          "reasoningTokens": 104
+        },
+        "latencyMs": 660
+      }
+    ]
+  },
+  {
+    "key": "ed7a2b8bde1a0e24",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 28,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 536,
+          "cachedInputTokens": 384,
+          "outputTokens": 116,
+          "reasoningTokens": 102
+        },
+        "latencyMs": 707
+      }
+    ]
+  },
+  {
+    "key": "2b019bff82f92c8c",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 29,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 480,
+          "cachedInputTokens": 128,
+          "outputTokens": 56,
+          "reasoningTokens": 42
+        },
+        "latencyMs": 926
+      }
+    ]
+  },
+  {
+    "key": "a2608c8864c2c2ae",
+    "set": "made-up",
+    "repeat": 1,
+    "case": 30,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 482,
+          "cachedInputTokens": 128,
+          "outputTokens": 54,
+          "reasoningTokens": 40
+        },
+        "latencyMs": 520
+      }
+    ]
+  },
+  {
+    "key": "0aa227d663951043",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 1,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[1]}]}",
+        "usage": {
+          "inputTokens": 607,
+          "cachedInputTokens": 384,
+          "outputTokens": 73,
+          "reasoningTokens": 58
+        },
+        "latencyMs": 1071
+      }
+    ]
+  },
+  {
+    "key": "2f84c241b5c96053",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 2,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[1]}]}",
+        "usage": {
+          "inputTokens": 623,
+          "cachedInputTokens": 384,
+          "outputTokens": 59,
+          "reasoningTokens": 44
+        },
+        "latencyMs": 964
+      }
+    ]
+  },
+  {
+    "key": "888cad3861e743da",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 3,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[2]}]}",
+        "usage": {
+          "inputTokens": 608,
+          "cachedInputTokens": 384,
+          "outputTokens": 81,
+          "reasoningTokens": 66
+        },
+        "latencyMs": 1262
+      }
+    ]
+  },
+  {
+    "key": "bd4497be2e8bd730",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 4,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[4]}]}",
+        "usage": {
+          "inputTokens": 620,
+          "cachedInputTokens": 384,
+          "outputTokens": 79,
+          "reasoningTokens": 64
+        },
+        "latencyMs": 508
+      }
+    ]
+  },
+  {
+    "key": "9c3ef389ed2f6804",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 5,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[5]}]}",
+        "usage": {
+          "inputTokens": 623,
+          "cachedInputTokens": 384,
+          "outputTokens": 67,
+          "reasoningTokens": 52
+        },
+        "latencyMs": 576
+      }
+    ]
+  },
+  {
+    "key": "03c32593daca5d78",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 6,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[6]}]}",
+        "usage": {
+          "inputTokens": 615,
+          "cachedInputTokens": 384,
+          "outputTokens": 84,
+          "reasoningTokens": 69
+        },
+        "latencyMs": 682
+      }
+    ]
+  },
+  {
+    "key": "dc171ce359d00b8e",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 7,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[3]}]}",
+        "usage": {
+          "inputTokens": 612,
+          "cachedInputTokens": 384,
+          "outputTokens": 87,
+          "reasoningTokens": 72
+        },
+        "latencyMs": 784
+      }
+    ]
+  },
+  {
+    "key": "e20a7a2090801fd4",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 8,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[7]}]}",
+        "usage": {
+          "inputTokens": 541,
+          "cachedInputTokens": 384,
+          "outputTokens": 204,
+          "reasoningTokens": 189
+        },
+        "latencyMs": 1318
+      }
+    ]
+  },
+  {
+    "key": "70cb846264399a22",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 9,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[9]}]}",
+        "usage": {
+          "inputTokens": 542,
+          "cachedInputTokens": 384,
+          "outputTokens": 97,
+          "reasoningTokens": 82
+        },
+        "latencyMs": 830
+      }
+    ]
+  },
+  {
+    "key": "2685df04a5210112",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 10,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[10]}]}",
+        "usage": {
+          "inputTokens": 537,
+          "cachedInputTokens": 384,
+          "outputTokens": 64,
+          "reasoningTokens": 49
+        },
+        "latencyMs": 665
+      }
+    ]
+  },
+  {
+    "key": "7e754c6c39304af3",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 11,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[8]}]}",
+        "usage": {
+          "inputTokens": 546,
+          "cachedInputTokens": 384,
+          "outputTokens": 51,
+          "reasoningTokens": 36
+        },
+        "latencyMs": 674
+      }
+    ]
+  },
+  {
+    "key": "52c5c3b35e6a83db",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 12,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[12]}]}",
+        "usage": {
+          "inputTokens": 487,
+          "cachedInputTokens": 256,
+          "outputTokens": 78,
+          "reasoningTokens": 63
+        },
+        "latencyMs": 831
+      }
+    ]
+  },
+  {
+    "key": "b2eeac9b93dc4e75",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 13,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[13]}]}",
+        "usage": {
+          "inputTokens": 485,
+          "cachedInputTokens": 256,
+          "outputTokens": 43,
+          "reasoningTokens": 28
+        },
+        "latencyMs": 667
+      }
+    ]
+  },
+  {
+    "key": "f839bbe1277d3a7d",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 14,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[14]}]}",
+        "usage": {
+          "inputTokens": 489,
+          "cachedInputTokens": 256,
+          "outputTokens": 48,
+          "reasoningTokens": 33
+        },
+        "latencyMs": 961
+      }
+    ]
+  },
+  {
+    "key": "c01c7a57b61af862",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 15,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[2,3]}]}",
+        "usage": {
+          "inputTokens": 612,
+          "cachedInputTokens": 384,
+          "outputTokens": 253,
+          "reasoningTokens": 236
+        },
+        "latencyMs": 2108
+      }
+    ]
+  },
+  {
+    "key": "8f538a8d7dc8e710",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 16,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[5]}]}",
+        "usage": {
+          "inputTokens": 623,
+          "cachedInputTokens": 384,
+          "outputTokens": 67,
+          "reasoningTokens": 52
+        },
+        "latencyMs": 1145
+      }
+    ]
+  },
+  {
+    "key": "83ac68c8292c356d",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 17,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[1,3]}]}",
+        "usage": {
+          "inputTokens": 612,
+          "cachedInputTokens": 384,
+          "outputTokens": 364,
+          "reasoningTokens": 347
+        },
+        "latencyMs": 3098
+      }
+    ]
+  },
+  {
+    "key": "526b46e13f334896",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 18,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[12,15]}]}",
+        "usage": {
+          "inputTokens": 495,
+          "cachedInputTokens": 256,
+          "outputTokens": 146,
+          "reasoningTokens": 129
+        },
+        "latencyMs": 1062
+      }
+    ]
+  },
+  {
+    "key": "81215a142646622e",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 19,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[2]}]}",
+        "usage": {
+          "inputTokens": 608,
+          "cachedInputTokens": 384,
+          "outputTokens": 88,
+          "reasoningTokens": 73
+        },
+        "latencyMs": 1060
+      }
+    ]
+  },
+  {
+    "key": "d82a46bab6267c25",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 20,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[1]}]}",
+        "usage": {
+          "inputTokens": 619,
+          "cachedInputTokens": 384,
+          "outputTokens": 54,
+          "reasoningTokens": 39
+        },
+        "latencyMs": 631
+      }
+    ]
+  },
+  {
+    "key": "f1ba08f8ae7be255",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 21,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[11]}]}",
+        "usage": {
+          "inputTokens": 546,
+          "cachedInputTokens": 384,
+          "outputTokens": 108,
+          "reasoningTokens": 93
+        },
+        "latencyMs": 1000
+      }
+    ]
+  },
+  {
+    "key": "56df261036a1bebc",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 22,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[15]}]}",
+        "usage": {
+          "inputTokens": 490,
+          "cachedInputTokens": 256,
+          "outputTokens": 94,
+          "reasoningTokens": 79
+        },
+        "latencyMs": 1130
+      }
+    ]
+  },
+  {
+    "key": "0b48585509142a4c",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 23,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 607,
+          "cachedInputTokens": 384,
+          "outputTokens": 131,
+          "reasoningTokens": 117
+        },
+        "latencyMs": 1842
+      }
+    ]
+  },
+  {
+    "key": "353ea22c76b17071",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 24,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 610,
+          "cachedInputTokens": 384,
+          "outputTokens": 86,
+          "reasoningTokens": 72
+        },
+        "latencyMs": 821
+      }
+    ]
+  },
+  {
+    "key": "b0804eff9e6de6d0",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 25,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 605,
+          "cachedInputTokens": 384,
+          "outputTokens": 52,
+          "reasoningTokens": 38
+        },
+        "latencyMs": 781
+      }
+    ]
+  },
+  {
+    "key": "e28bcfd0aa77c825",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 26,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 603,
+          "cachedInputTokens": 384,
+          "outputTokens": 65,
+          "reasoningTokens": 51
+        },
+        "latencyMs": 666
+      }
+    ]
+  },
+  {
+    "key": "c02733c951d86915",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 27,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 538,
+          "cachedInputTokens": 384,
+          "outputTokens": 49,
+          "reasoningTokens": 35
+        },
+        "latencyMs": 403
+      }
+    ]
+  },
+  {
+    "key": "ed7a2b8bde1a0e24",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 28,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 536,
+          "cachedInputTokens": 384,
+          "outputTokens": 80,
+          "reasoningTokens": 66
+        },
+        "latencyMs": 683
+      }
+    ]
+  },
+  {
+    "key": "2b019bff82f92c8c",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 29,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 480,
+          "cachedInputTokens": 256,
+          "outputTokens": 40,
+          "reasoningTokens": 26
+        },
+        "latencyMs": 880
+      }
+    ]
+  },
+  {
+    "key": "a2608c8864c2c2ae",
+    "set": "made-up",
+    "repeat": 2,
+    "case": 30,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 482,
+          "cachedInputTokens": 256,
+          "outputTokens": 65,
+          "reasoningTokens": 51
+        },
+        "latencyMs": 722
+      }
+    ]
+  },
+  {
+    "key": "0aa227d663951043",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 1,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[1]}]}",
+        "usage": {
+          "inputTokens": 607,
+          "cachedInputTokens": 384,
+          "outputTokens": 64,
+          "reasoningTokens": 49
+        },
+        "latencyMs": 541
+      }
+    ]
+  },
+  {
+    "key": "2f84c241b5c96053",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 2,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[1]}]}",
+        "usage": {
+          "inputTokens": 623,
+          "cachedInputTokens": 384,
+          "outputTokens": 69,
+          "reasoningTokens": 54
+        },
+        "latencyMs": 1199
+      }
+    ]
+  },
+  {
+    "key": "888cad3861e743da",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 3,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[2]}]}",
+        "usage": {
+          "inputTokens": 608,
+          "cachedInputTokens": 384,
+          "outputTokens": 85,
+          "reasoningTokens": 70
+        },
+        "latencyMs": 657
+      }
+    ]
+  },
+  {
+    "key": "bd4497be2e8bd730",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 4,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[4]}]}",
+        "usage": {
+          "inputTokens": 620,
+          "cachedInputTokens": 384,
+          "outputTokens": 69,
+          "reasoningTokens": 54
+        },
+        "latencyMs": 1112
+      }
+    ]
+  },
+  {
+    "key": "9c3ef389ed2f6804",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 5,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[5]}]}",
+        "usage": {
+          "inputTokens": 623,
+          "cachedInputTokens": 384,
+          "outputTokens": 69,
+          "reasoningTokens": 54
+        },
+        "latencyMs": 881
+      }
+    ]
+  },
+  {
+    "key": "03c32593daca5d78",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 6,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[6]}]}",
+        "usage": {
+          "inputTokens": 615,
+          "cachedInputTokens": 384,
+          "outputTokens": 59,
+          "reasoningTokens": 44
+        },
+        "latencyMs": 1087
+      }
+    ]
+  },
+  {
+    "key": "dc171ce359d00b8e",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 7,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[3]}]}",
+        "usage": {
+          "inputTokens": 612,
+          "cachedInputTokens": 384,
+          "outputTokens": 58,
+          "reasoningTokens": 43
+        },
+        "latencyMs": 529
+      }
+    ]
+  },
+  {
+    "key": "e20a7a2090801fd4",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 8,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[7]}]}",
+        "usage": {
+          "inputTokens": 541,
+          "cachedInputTokens": 384,
+          "outputTokens": 93,
+          "reasoningTokens": 78
+        },
+        "latencyMs": 1091
+      }
+    ]
+  },
+  {
+    "key": "70cb846264399a22",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 9,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[9]}]}",
+        "usage": {
+          "inputTokens": 542,
+          "cachedInputTokens": 384,
+          "outputTokens": 57,
+          "reasoningTokens": 42
+        },
+        "latencyMs": 675
+      }
+    ]
+  },
+  {
+    "key": "2685df04a5210112",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 10,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[10]}]}",
+        "usage": {
+          "inputTokens": 537,
+          "cachedInputTokens": 384,
+          "outputTokens": 48,
+          "reasoningTokens": 33
+        },
+        "latencyMs": 884
+      }
+    ]
+  },
+  {
+    "key": "7e754c6c39304af3",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 11,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[8]}]}",
+        "usage": {
+          "inputTokens": 546,
+          "cachedInputTokens": 384,
+          "outputTokens": 63,
+          "reasoningTokens": 48
+        },
+        "latencyMs": 1193
+      }
+    ]
+  },
+  {
+    "key": "52c5c3b35e6a83db",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 12,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[12]}]}",
+        "usage": {
+          "inputTokens": 487,
+          "cachedInputTokens": 256,
+          "outputTokens": 73,
+          "reasoningTokens": 58
+        },
+        "latencyMs": 580
+      }
+    ]
+  },
+  {
+    "key": "b2eeac9b93dc4e75",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 13,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[13]}]}",
+        "usage": {
+          "inputTokens": 485,
+          "cachedInputTokens": 256,
+          "outputTokens": 69,
+          "reasoningTokens": 54
+        },
+        "latencyMs": 869
+      }
+    ]
+  },
+  {
+    "key": "f839bbe1277d3a7d",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 14,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[14]}]}",
+        "usage": {
+          "inputTokens": 489,
+          "cachedInputTokens": 256,
+          "outputTokens": 55,
+          "reasoningTokens": 40
+        },
+        "latencyMs": 662
+      }
+    ]
+  },
+  {
+    "key": "c01c7a57b61af862",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 15,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[2,3]}]}",
+        "usage": {
+          "inputTokens": 612,
+          "cachedInputTokens": 384,
+          "outputTokens": 266,
+          "reasoningTokens": 249
+        },
+        "latencyMs": 1756
+      }
+    ]
+  },
+  {
+    "key": "8f538a8d7dc8e710",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 16,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[5,2]}]}",
+        "usage": {
+          "inputTokens": 623,
+          "cachedInputTokens": 384,
+          "outputTokens": 641,
+          "reasoningTokens": 624
+        },
+        "latencyMs": 3466
+      }
+    ]
+  },
+  {
+    "key": "83ac68c8292c356d",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 17,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[1,3]}]}",
+        "usage": {
+          "inputTokens": 612,
+          "cachedInputTokens": 384,
+          "outputTokens": 212,
+          "reasoningTokens": 195
+        },
+        "latencyMs": 1287
+      }
+    ]
+  },
+  {
+    "key": "526b46e13f334896",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 18,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[12,15]}]}",
+        "usage": {
+          "inputTokens": 495,
+          "cachedInputTokens": 256,
+          "outputTokens": 251,
+          "reasoningTokens": 234
+        },
+        "latencyMs": 1318
+      }
+    ]
+  },
+  {
+    "key": "81215a142646622e",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 19,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[2]}]}",
+        "usage": {
+          "inputTokens": 608,
+          "cachedInputTokens": 384,
+          "outputTokens": 80,
+          "reasoningTokens": 65
+        },
+        "latencyMs": 596
+      }
+    ]
+  },
+  {
+    "key": "d82a46bab6267c25",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 20,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[1]}]}",
+        "usage": {
+          "inputTokens": 619,
+          "cachedInputTokens": 384,
+          "outputTokens": 46,
+          "reasoningTokens": 31
+        },
+        "latencyMs": 493
+      }
+    ]
+  },
+  {
+    "key": "f1ba08f8ae7be255",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 21,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[11]}]}",
+        "usage": {
+          "inputTokens": 546,
+          "cachedInputTokens": 384,
+          "outputTokens": 66,
+          "reasoningTokens": 51
+        },
+        "latencyMs": 549
+      }
+    ]
+  },
+  {
+    "key": "56df261036a1bebc",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 22,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[15]}]}",
+        "usage": {
+          "inputTokens": 490,
+          "cachedInputTokens": 256,
+          "outputTokens": 60,
+          "reasoningTokens": 45
+        },
+        "latencyMs": 874
+      }
+    ]
+  },
+  {
+    "key": "0b48585509142a4c",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 23,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 607,
+          "cachedInputTokens": 384,
+          "outputTokens": 96,
+          "reasoningTokens": 82
+        },
+        "latencyMs": 1254
+      }
+    ]
+  },
+  {
+    "key": "353ea22c76b17071",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 24,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 610,
+          "cachedInputTokens": 384,
+          "outputTokens": 70,
+          "reasoningTokens": 56
+        },
+        "latencyMs": 481
+      }
+    ]
+  },
+  {
+    "key": "b0804eff9e6de6d0",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 25,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 605,
+          "cachedInputTokens": 384,
+          "outputTokens": 73,
+          "reasoningTokens": 59
+        },
+        "latencyMs": 745
+      }
+    ]
+  },
+  {
+    "key": "e28bcfd0aa77c825",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 26,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 603,
+          "cachedInputTokens": 384,
+          "outputTokens": 79,
+          "reasoningTokens": 65
+        },
+        "latencyMs": 802
+      }
+    ]
+  },
+  {
+    "key": "c02733c951d86915",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 27,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 538,
+          "cachedInputTokens": 384,
+          "outputTokens": 69,
+          "reasoningTokens": 55
+        },
+        "latencyMs": 692
+      }
+    ]
+  },
+  {
+    "key": "ed7a2b8bde1a0e24",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 28,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 536,
+          "cachedInputTokens": 384,
+          "outputTokens": 74,
+          "reasoningTokens": 60
+        },
+        "latencyMs": 725
+      }
+    ]
+  },
+  {
+    "key": "2b019bff82f92c8c",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 29,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 480,
+          "cachedInputTokens": 256,
+          "outputTokens": 78,
+          "reasoningTokens": 64
+        },
+        "latencyMs": 950
+      }
+    ]
+  },
+  {
+    "key": "a2608c8864c2c2ae",
+    "set": "made-up",
+    "repeat": 3,
+    "case": 30,
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "low",
+    "calls": [
+      {
+        "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+        "usage": {
+          "inputTokens": 482,
+          "cachedInputTokens": 256,
+          "outputTokens": 60,
+          "reasoningTokens": 46
+        },
+        "latencyMs": 570
+      }
+    ]
+  }
+]

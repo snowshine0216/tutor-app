@@ -19,7 +19,7 @@ const INVERTED = [`it.${'fails'}('t', ${meta("'R1.1'")}, () => { expect(1).toBe(
 const only = (message: string) => [`R1.1 ${FILE}:2 ${message}`];
 
 describe('an assertion that can fail the test', () => {
-  it('is a matcher that exists, called on an expect call, and not in a function that never runs', { meta: { guards: ['R242.1'] } }, () => {
+  it('is a matcher that exists, called on an expect call, and not in a function that never runs', { meta: { guards: ['R262.1'] } }, () => {
     NOT_ASSERTIONS.forEach((body) => expect(messages(inTest(body)), body).toEqual(only('the callback has no assertion')));
     ASSERTIONS.forEach((body) => expect(messages(inTest(body)), body).toEqual([]));
     expect(messages(inTest('verify();', 'function verify() { expect(1).toString(); }'))).toEqual(only('the callback has no assertion'));
@@ -28,7 +28,7 @@ describe('an assertion that can fail the test', () => {
 });
 
 describe('a misplaced list with a readable key', () => {
-  it('is reported by that key, however the rest is written', { meta: { guards: ['R242.2'] } }, () => {
+  it('is reported by that key, however the rest is written', { meta: { guards: ['R262.2'] } }, () => {
     const keys = (options: string) => messages(`it('t', ${options}, () => { expect(1).toBe(1); });`).map((m) => m.split(' ')[0]);
     expect(keys("{ guards: ['R1.1', other] }")).toEqual(['R1.1']);
     expect(keys("{ guards: [...more, 'R1.1', 'R1.2'] }")).toEqual(['R1.1', 'R1.2']);
@@ -37,19 +37,19 @@ describe('a misplaced list with a readable key', () => {
   });
 });
 
-it('counts a helper only in the scope that references it', { meta: { guards: ['R243.1'] } }, () => {
+it('counts a helper only in the scope that references it', { meta: { guards: ['R263.1'] } }, () => {
   const other = "it('other', () => { function check() {} check(); });";
   const helper = 'function check() { expect(1).toBe(2); }';
   expect(messages(inTest(helper, other))).toEqual(only('the callback has no assertion'));
   expect(messages(inTest(helper + ' check();', other))).toEqual([]);
 });
 
-it('does not count a generator call as an assertion', { meta: { guards: ['R243.5'] } }, () => {
+it('does not count a generator call as an assertion', { meta: { guards: ['R263.5'] } }, () => {
   expect(messages(inTest('function* check() { expect(1).toBe(2); } check();')))
     .toEqual(only('the callback has no assertion'));
 });
 
-it('counts value references in property syntax and ignores names used only as keys', { meta: { guards: ['R244.1'] } }, () => {
+it('counts value references in property syntax and ignores names used only as keys', { meta: { guards: ['R264.1'] } }, () => {
   const helper = 'function check() { expect(1).toBe(2); } ';
   for (const use of ['void { check: 0 };', 'void row.check;', 'void row?.check;', 'void { check() {} };'])
     expect(messages(inTest(helper + use)), use).toEqual(only('the callback has no assertion'));

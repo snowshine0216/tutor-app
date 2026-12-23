@@ -17,7 +17,7 @@ const suite = (rows: string) => `describe.each(${rows})('d %s', (n) => { it('t',
 const helper = (body: string) => `const deep = (x) => ${body};\nfunction verify(x) { expect(deep(x)).toBe(1); }\nit('t', ${meta("'R1.1'")}, () => { verify(2); });`;
 
 describe('a reviewed note or problem for what a guard depends on', () => {
-  it('covers a check run, table rows and same-file helpers, whatever the layout', { meta: { guards: ['R242.4'] } }, () => {
+  it('covers a check run, table rows and same-file helpers, whatever the layout', { meta: { guards: ['R262.4'] } }, () => {
     const at = note('body changed', CHECK_FILE);
     expect(judged(check(RUN), check('run: (files) => files.filter(other)'), CHECK_FILE)).toEqual(at);
     expect(judged(check('run', 'const run = (f) => f.filter(bad);'), check('run', 'const run = (f) => f.slice(9);'), CHECK_FILE)).toEqual(at);

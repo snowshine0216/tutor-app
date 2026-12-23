@@ -18,7 +18,7 @@ const tooDeep = [
 ];
 
 describe('T109 G2: a command too large to follow is refused', () => {
-  it('a command nested past what is read is refused', { meta: { guards: ['R232.5'] } }, () => {
+  it('a command nested past what is read is refused', { meta: { guards: ['R252.5'] } }, () => {
     const { root } = checkout();
     for (const cmd of tooDeep) expect.soft(classifyCommand(cmd, root), cmd.slice(0, 80)).toEqual(TOO_LARGE);
     for (const cmd of [times(4, dollar, 'ls dist'), times(4, shell, 'ls dist'), times(4, dollar, 'echo $( )')])

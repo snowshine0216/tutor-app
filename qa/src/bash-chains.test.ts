@@ -47,7 +47,7 @@ describe('T109 G2: chains of && and || run left to right', () => {
     expect({ count: wrong.length, first: wrong.slice(0, 6) }).toEqual({ count: 0, first: [] });
   });
 
-  it('keeps what a skipped step leaves once a later `&&` runs after `||`', { meta: { guards: ['R241.1'] } }, () => {
+  it('keeps what a skipped step leaves once a later `&&` runs after `||`', { meta: { guards: ['R261.1'] } }, () => {
     const { root } = checkout();
     expect(classifyCommand('X=backend/data; true || X=dist && rm -rf "$X"', root)).toMatchObject({ rule: 'G1', decision: 'deny' });
     expect(classifyCommand('cd backend; true || cd /tmp && rm -rf data', root)).toMatchObject({ rule: 'G1', decision: 'deny' });
@@ -63,7 +63,7 @@ describe('T109 G2: chains of && and || run left to right', () => {
   });
 });
 
-it('keeps the current directory after a pipeline containing cd', { meta: { guards: ['R245.2'] } }, () => {
+it('keeps the current directory after a pipeline containing cd', { meta: { guards: ['R265.2'] } }, () => {
   const { root } = checkout();
   expect(classifyCommand('cd qa | cat; rm -rf backend', root)).toMatchObject({ rule: 'G1', decision: 'deny' });
   expect(classifyCommand('cd qa | cat; rm -rf dist', root).decision).toBe('allow');

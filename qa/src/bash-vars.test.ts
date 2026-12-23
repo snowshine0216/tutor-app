@@ -9,7 +9,7 @@ describe('T109 G2: the variable gaps of the spec', () => {
   it.each([
     'X=backend/data; rm -rf $X', 'X=backend; rm -rf $X/data', 'export X=backend/data; rm -rf "${X}"',
     'for d in backend/data; do rm -rf $d; done',
-  ])('denies the spec gap %s', { meta: { guards: ['R232.1'], cases: [
+  ])('denies the spec gap %s', { meta: { guards: ['R252.1'], cases: [
     'T109 G2: the variable gaps of the spec denies the spec gap X=backend/data; rm -rf $X',
     'T109 G2: the variable gaps of the spec denies the spec gap X=backend; rm -rf $X/data',
     'T109 G2: the variable gaps of the spec denies the spec gap export X=backend/data; rm -rf "${X}"',
@@ -71,14 +71,14 @@ describe('T109 G2: a leading ~ is the home folder', () => {
   });
 });
 
-it('resolves a required parameter with a known nonempty value', { meta: { guards: ['R243.4'] } }, () => {
+it('resolves a required parameter with a known nonempty value', { meta: { guards: ['R263.4'] } }, () => {
   const { root } = checkout();
   expect(rule('X=backend; rm -rf "${X:?}"', root)).toBe('G1');
   expect(decision('X=dist; rm -rf "${X:?}"', root)).toBe('allow');
   expect(decision("X=backend; rm -rf '${X:?}'", root)).toBe('allow');
 });
 
-it('recognizes removal after a leading output descriptor redirect', { meta: { guards: ['R245.1'] } }, () => {
+it('recognizes removal after a leading output descriptor redirect', { meta: { guards: ['R265.1'] } }, () => {
   const { root } = checkout();
   expect(classifyCommand('2>&1 rm -rf backend', root)).toMatchObject({ rule: 'G1', decision: 'deny' });
   expect(classifyCommand('2>&1 echo backend', root).decision).toBe('allow');

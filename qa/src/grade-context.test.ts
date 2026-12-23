@@ -62,12 +62,12 @@ describe('grade request context', () => {
     expect(() => prepareGradeContext(make(bothTests, { ...summary, rows: 1 }))).toThrow(/corrections.*mismatch/);
   });
 
-  it('fails a skipped or wrong-file result by its own key', { meta: { guards: ['R236.1'] } }, () => {
+  it('fails a skipped or wrong-file result by its own key', { meta: { guards: ['R256.1'] } }, () => {
     expect(() => prepareGradeContext(make([bothTests[0], { ...bothTests[1], status: 'failed' }]))).toThrow();
     expect(() => prepareGradeContext(make([bothTests[0], { ...bothTests[1], file: 'qa/src/other.test.ts' }]))).toThrow(/R2\.1.*missing/);
   });
 
-  it('names the key for skipped and failed rows and rejects unguarded nonpassing rows', { meta: { guards: ['R244.3'] } }, () => {
+  it('names the key for skipped and failed rows and rejects unguarded nonpassing rows', { meta: { guards: ['R264.3'] } }, () => {
     for (const status of ['skipped', 'failed']) {
       expect(() => prepareGradeContext(make([bothTests[0], { ...bothTests[1], status }])))
         .toThrow(new RegExp(`R2\\.1.*${status}`));
@@ -119,7 +119,7 @@ const walked = () => {
 };
 
 describe('grade request names', () => {
-  it('compares a case and a journey by the exact name, edge spaces included', { meta: { guards: ['R238.1'] } }, () => {
+  it('compares a case and a journey by the exact name, edge spaces included', { meta: { guards: ['R258.1'] } }, () => {
     for (const request of [named('ends in a space '), named(' starts with one'), walked()])
       expect(prepareGradeContext(request).criteria).toEqual(['C1']);
     for (const [title, recorded] of [['ends in a space ', 'ends in a space'], ['plain', 'plain ']])

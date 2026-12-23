@@ -1,0 +1,467 @@
+{
+ "notes": [
+  {
+   "id": "M1",
+   "subject": "math",
+   "topic": "凑十法",
+   "note": "看大数，分小数，先凑成十。9 + 4：把 4 分成 1 和 3，9 + 1 = 10，10 + 3 = 13",
+   "pitfalls": "忘记加剩下的数"
+  },
+  {
+   "id": "M2",
+   "subject": "math",
+   "topic": "破十法",
+   "note": "个位不够减，先用 10 减。13 − 9：把 13 分成 10 和 3，10 − 9 = 1，1 + 3 = 4",
+   "pitfalls": "最后一步是加，不是减"
+  },
+  {
+   "id": "M3",
+   "subject": "math",
+   "topic": "比大小",
+   "note": "先算出两边各是多少，再比。开口朝着大数",
+   "pitfalls": "没有算就直接比"
+  },
+  {
+   "id": "M4",
+   "subject": "math",
+   "topic": "整时和半时",
+   "note": "分针指 12 是几时，分针指 6 是几时半",
+   "pitfalls": "半时的时针在两个数中间，容易读成后一个数"
+  },
+  {
+   "id": "M5",
+   "subject": "math",
+   "topic": "谁比谁多几",
+   "note": "一个对一个排好，多出来的就是答案。用大数减小数",
+   "pitfalls": "看到“多”就用加法"
+  },
+  {
+   "id": "M6",
+   "subject": "math",
+   "topic": "十几的组成",
+   "note": "十几就是 1 个十和几个一。1 个十和 4 个一是 14",
+   "pitfalls": "把 14 写成 41"
+  },
+  {
+   "id": "C1",
+   "subject": "chinese",
+   "topic": "标声调",
+   "note": "有 a 标在 a 上，没有 a 找 o 和 e，i 和 u 在一起标在后面",
+   "pitfalls": "iu 和 ui 标错位置"
+  },
+  {
+   "id": "C2",
+   "subject": "chinese",
+   "topic": "整体认读音节",
+   "note": "不用拼，直接读出来：zhi chi shi ri zi ci si yi wu yu ye yue yuan yin yun ying",
+   "pitfalls": "把 yuan 拆开拼"
+  },
+  {
+   "id": "C3",
+   "subject": "chinese",
+   "topic": "量词",
+   "note": "一只鸟，一条鱼，一棵树，一朵花，一条小船",
+   "pitfalls": "什么都说“一个”"
+  },
+  {
+   "id": "C4",
+   "subject": "chinese",
+   "topic": "反义词",
+   "note": "意思相反的一对词：大和小，多和少，上和下",
+   "pitfalls": "写成意思相近的词"
+  },
+  {
+   "id": "C5",
+   "subject": "chinese",
+   "topic": "平舌音和翘舌音",
+   "note": "z c s 舌头放平，zh ch sh r 舌头翘起来",
+   "pitfalls": "s 和 sh 分不清"
+  },
+  {
+   "id": "E1",
+   "subject": "english",
+   "topic": "am, is, are",
+   "note": "I am. He, she, it is. We, you, they are",
+   "pitfalls": "Says “they is”"
+  },
+  {
+   "id": "E2",
+   "subject": "english",
+   "topic": "a and an",
+   "note": "Use an before a, e, i, o, u sounds: an apple, an egg. Use a before the others",
+   "pitfalls": "Says “a apple”"
+  },
+  {
+   "id": "E3",
+   "subject": "english",
+   "topic": "Short a",
+   "note": "The letter a says /æ/ in cat, hat, bag",
+   "pitfalls": "Mixes it up with e in bed"
+  },
+  {
+   "id": "E4",
+   "subject": "english",
+   "topic": "his and her",
+   "note": "A boy: his. A girl: her",
+   "pitfalls": "Uses his for a girl"
+  }
+ ],
+ "cases": [
+  {
+   "id": 1,
+   "subject": "math",
+   "question": "8 + 5 = （ ）",
+   "skill": "20以内的进位加法",
+   "set": "tune",
+   "right": [
+    "M1"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 2,
+   "subject": "math",
+   "question": "小猫钓了 9 条鱼，小狗钓了 6 条鱼，一共钓了多少条？",
+   "skill": "解决问题（应用题）",
+   "set": "final",
+   "right": [
+    "M1"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 3,
+   "subject": "math",
+   "question": "14 − 8 = （ ）",
+   "skill": "20以内的退位减法",
+   "set": "tune",
+   "right": [
+    "M2"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 4,
+   "subject": "math",
+   "question": "分针指着 6，时针在 3 和 4 中间。现在是什么时间？",
+   "skill": "认识钟表",
+   "set": "final",
+   "right": [
+    "M4"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 5,
+   "subject": "math",
+   "question": "小红有 8 朵花，小明有 5 朵花。小红比小明多几朵？",
+   "skill": "解决问题（应用题）",
+   "set": "tune",
+   "right": [
+    "M5"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 6,
+   "subject": "math",
+   "question": "1 个十和 6 个一合起来是（ ）",
+   "skill": "11～20的认识",
+   "set": "tune",
+   "right": [
+    "M6"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 7,
+   "subject": "math",
+   "question": "5 + 3 ○ 9",
+   "skill": "比大小（>、<、=）",
+   "set": "tune",
+   "right": [
+    "M3"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 8,
+   "subject": "chinese",
+   "question": "给音节加上声调：xiao niao（小鸟）",
+   "skill": "声调",
+   "set": "tune",
+   "right": [
+    "C1"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 9,
+   "subject": "chinese",
+   "question": "选一选：一（ ）小狗。只／棵／朵",
+   "skill": "量词",
+   "set": "final",
+   "right": [
+    "C3"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 10,
+   "subject": "chinese",
+   "question": "写出意思相反的词：高 —（ ）",
+   "skill": "反义词",
+   "set": "tune",
+   "right": [
+    "C4"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 11,
+   "subject": "chinese",
+   "question": "哪个音节要直接读，不能拆开拼？yuan、hua、ting",
+   "skill": "整体认读音节",
+   "set": "tune",
+   "right": [
+    "C2"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 12,
+   "subject": "english",
+   "question": "They ____ my friends. (am / is / are)",
+   "skill": "常用词 Sight words",
+   "set": "final",
+   "right": [
+    "E1"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 13,
+   "subject": "english",
+   "question": "This is ____ orange. (a / an)",
+   "skill": "常用词 Sight words",
+   "set": "tune",
+   "right": [
+    "E2"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 14,
+   "subject": "english",
+   "question": "Write the missing letter: c _ t (picture of a cat)",
+   "skill": "自然拼读 Phonics",
+   "set": "tune",
+   "right": [
+    "E3"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 15,
+   "subject": "math",
+   "question": "16 − 8 ○ 9",
+   "skill": "比大小（>、<、=）",
+   "set": "tune",
+   "right": [
+    "M3",
+    "M2"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 16,
+   "subject": "math",
+   "question": "小红有 12 朵花，小明有 8 朵花。小红比小明多几朵？",
+   "skill": "解决问题（应用题）",
+   "set": "tune",
+   "right": [
+    "M5",
+    "M2"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 17,
+   "subject": "math",
+   "question": "9 + 4 ○ 12",
+   "skill": "比大小（>、<、=）",
+   "set": "final",
+   "right": [
+    "M3",
+    "M1"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 18,
+   "subject": "english",
+   "question": "She ____ my sister. (is / are) This is ____ bag. (his / her)",
+   "skill": "常用词 Sight words",
+   "set": "tune",
+   "right": [
+    "E1",
+    "E4"
+   ],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 19,
+   "subject": "math",
+   "question": "16 − 8 = （ ）",
+   "skill": "20以内的退位减法",
+   "set": "tune",
+   "right": [
+    "M2"
+   ],
+   "alsoFine": [],
+   "tempting": [
+    "M1"
+   ]
+  },
+  {
+   "id": 20,
+   "subject": "math",
+   "question": "哥哥有 8 本书，又买来 6 本。现在有多少本？",
+   "skill": "解决问题（应用题）",
+   "set": "final",
+   "right": [
+    "M1"
+   ],
+   "alsoFine": [],
+   "tempting": [
+    "M5"
+   ]
+  },
+  {
+   "id": 21,
+   "subject": "chinese",
+   "question": "圈出翘舌音的字：四、草、虫",
+   "skill": "汉语拼音（声母韵母）",
+   "set": "tune",
+   "right": [
+    "C5"
+   ],
+   "alsoFine": [],
+   "tempting": [
+    "C2"
+   ]
+  },
+  {
+   "id": 22,
+   "subject": "english",
+   "question": "Tom has a bike. ____ bike is blue. (His / Her)",
+   "skill": "常用词 Sight words",
+   "set": "final",
+   "right": [
+    "E4"
+   ],
+   "alsoFine": [],
+   "tempting": [
+    "E1"
+   ]
+  },
+  {
+   "id": 23,
+   "subject": "math",
+   "question": "45 + 20 = （ ）",
+   "skill": "100以内的加减法",
+   "set": "tune",
+   "right": [],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 24,
+   "subject": "math",
+   "question": "6 + 3 = （ ）",
+   "skill": "6～10的认识和加减法",
+   "set": "final",
+   "right": [],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 25,
+   "subject": "math",
+   "question": "1 元 = （ ）角",
+   "skill": "认识人民币",
+   "set": "tune",
+   "right": [],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 26,
+   "subject": "math",
+   "question": "图中有几个三角形？",
+   "skill": "认识图形",
+   "set": "tune",
+   "right": [],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 27,
+   "subject": "chinese",
+   "question": "“明”字的偏旁是（ ）",
+   "skill": "偏旁部首",
+   "set": "final",
+   "right": [],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 28,
+   "subject": "chinese",
+   "question": "把句子写完整：春天来了，（ ）。",
+   "skill": "句子",
+   "set": "tune",
+   "right": [],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 29,
+   "subject": "english",
+   "question": "What colour is the banana?",
+   "skill": "颜色 Colours",
+   "set": "tune",
+   "right": [],
+   "alsoFine": [],
+   "tempting": []
+  },
+  {
+   "id": 30,
+   "subject": "english",
+   "question": "“Good morning!” Your answer: ____",
+   "skill": "问候 Greetings",
+   "set": "final",
+   "right": [],
+   "alsoFine": [],
+   "tempting": []
+  }
+ ]
+}

@@ -52,7 +52,7 @@ const allowed = (dir: string) => {
 };
 
 describe('pre-commit S4: guard declarations', () => {
-  it('refuses a removed guard unless the parent approves', { meta: { guards: ['R234.1'] } }, () => {
+  it('refuses a removed guard unless the parent approves', { meta: { guards: ['R254.1'] } }, () => {
     const dir = repo();
     put(dir, A, '');
     expect(refused(dir)).toContain(`S4 ${A}`);

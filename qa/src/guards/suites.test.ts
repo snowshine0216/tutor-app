@@ -14,7 +14,7 @@ const UNREAD = [
 ];
 
 describe('a suite callback passed by name', () => {
-  it('gives its tests the path of that suite, and a problem by key when no one path is certain', { meta: { guards: ['R242.3'] } }, () => {
+  it('gives its tests the path of that suite, and a problem by key when no one path is certain', { meta: { guards: ['R262.3'] } }, () => {
     const named = (title: string) => `${GROUP}\ndescribe('${title}', group);`;
     expect(paths(named('a'))).toEqual([['a']]);
     expect(judged(named('a'), named('b'))).toEqual([expect.stringMatching(/^R1\.1 .*changed describe path/)]);

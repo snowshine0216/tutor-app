@@ -1,7 +1,9 @@
 # Code guards replace the corrections ledger (guards plan, Order 1)
 
 Task **T109**. Source: [plan-verification-guards.md](../tasks/plan-verification-guards.md), section 1 and delivery Order 1.
-Task list: [todo-code-guards.md](../tasks/todo-code-guards.md). Base: `main` at `7fec21d` (PR #26, T107 follow-ups).
+Task list: [todo-code-guards.md](../tasks/todo-code-guards.md). Reviewed base: `main` at `2d29acb` (PRs #27 and #28).
+
+The original freeze at R230 now includes the corrections merged through R251. R231 has the same delivery-record test on both branches. T109’s local IDs R232–R245 are now R252–R265 so the merged ledger keeps its numbers.
 
 ## 1. Problem
 
@@ -81,7 +83,7 @@ of its glob, is an ancestor of a protected folder in the working directory's che
 `rm *.log`, `rm -f *` (not recursive) and reads stay allowed. Preserve earlier denials of destructive commands.
 The parent approved allowing demonstrated harmless false positives on 2026-12-23. For example,
 `env -u rm echo backend/data` removes a variable from the child environment and prints a path.
-R245.4 pairs this allowance with a required denial of `env -u rm rm -rf backend`.
+R265.4 pairs this allowance with a required denial of `env -u rm rm -rf backend`.
 A leading `~` expands to the home folder. The base treated it as a missing component, refusing
 `cd ~/x && cd ../y && npm ci 2>&1` and missing the ancestor in `rm -rf ~/<checkout>`.
 
@@ -121,7 +123,7 @@ binding), T108, live spend, new dependencies, baselines and gates.
 |---|---|---|
 | EXTRACT | unit | Every malformed declaration in section 3 is reported by key and file, and a comment or string never counts as a guard |
 | BASE | unit | Removing a key, moving it to another test, dropping one case or replacing the body fails by key against the base, and an unchanged control passes |
-| PARITY | unit | Every base ledger membership (ID, file and test name) is declared exactly. Extra guards are allowed only on other rows of the same table test, as an added layer of a fully covered correction, or for corrections newer than R230 |
+| PARITY | unit | Every base ledger membership (ID, file and test name) is declared exactly. Extra guards are allowed only on other rows of the same table test, as an added layer of a fully covered correction, or for corrections newer than the highest ledger ID (R251) |
 | NOLEDGER | unit | In a disposable repository with no ledger files and hooks off, deleting R111's guard and its test together fails and names R111 |
 | PROOF | unit | A missing, skipped, duplicate or wrong-file result fails its own key in verify and in grade preparation |
 | MUTANT | unit | Each R111 mutation is killed by its own layer's guarded test, and the clean control passes |

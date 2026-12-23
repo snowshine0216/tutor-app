@@ -12,7 +12,7 @@ const guarding = groups.flatMap((g) => g.hooks.filter((h) => h.command.includes(
   .map((handler) => ({ tools: g.matcher.split('|'), handler })));
 
 describe('.claude/settings.json: the PreToolUse guard', () => {
-  it('blocks on a failed hook for every tool that can run a command or write a file', { meta: { guards: ['R237.1'] } }, () => {
+  it('blocks on a failed hook for every tool that can run a command or write a file', { meta: { guards: ['R257.1'] } }, () => {
     expect(guarding).toHaveLength(1);
     const [{ tools, handler }] = guarding as [(typeof guarding)[number]];
     expect(tools).toEqual(expect.arrayContaining(['Bash', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit']));

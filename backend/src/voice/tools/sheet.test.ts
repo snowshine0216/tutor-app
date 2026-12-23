@@ -97,7 +97,7 @@ describe('explanations for the voice sheet (D28)', () => {
   const bare = (q: string, expr: string, ans: string) => arith(q, expr, ans, 0.95, { explain_zh: undefined, hint_zh: undefined });
   it('asks only for wrong and blank items, by position', () => {
     const s = base([bare('8+5=', '8+5', '12'), bare('2+2=', '2+2', '4'), bare('9+4=', '9+4', '')]);
-    expect(explainNeeds(s)).toEqual([{ id: 1, input: { question: '8+5=', student: '12', correct: '13' } }, { id: 3, input: { question: '9+4=', student: '', correct: '13' } }]);
+    expect(explainNeeds(s)).toEqual([{ id: 1, input: { question: '8+5=', student: '12', correct: '13', skill: '20以内的进位加法' } }, { id: 3, input: { question: '9+4=', student: '', correct: '13', skill: '20以内的进位加法' } }]);
   });
   it('adds them to the items, so a verdict after her confirmation carries explain and hint', () => {
     const s = base([bare('8+5=', '8+5', '12')]);
@@ -170,4 +170,12 @@ describe('v0.6.1 (F4, F5): knowledge boxes first, every option explained', () =>
   it('F5 (R59): the background explanation gets the options', { meta: { guards: ['R59.3'] } }, () => {
     expect(explainNeeds(english([mc('I live in China.')]))[0].input).toMatchObject({ options: opts });
   });
+});
+
+it('F08: passes the graded item’s skill to the explanation, not to the voice model', () => {
+  const s = newSheet({ worksheetId: 'w', subject: 'math', title: '加法', items: [
+    { question: '8+5=', student_answer: '12', correct_answer: '13', is_correct: false, skill: '进位加法' } as never,
+  ] });
+  expect(explainNeeds(s)[0].input).toMatchObject({ skill: '进位加法' });
+  expect(JSON.stringify(sheetForVoice(s))).not.toContain('进位加法');
 });

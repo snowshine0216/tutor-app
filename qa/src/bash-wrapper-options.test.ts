@@ -10,7 +10,7 @@ const WRAPPED = [
 ];
 
 describe('T109 G2: the program behind a wrapper', () => {
-  it('is found past every value an option takes', { meta: { guards: ['R240.2'] } }, () => {
+  it('is found past every value an option takes', { meta: { guards: ['R260.2'] } }, () => {
     const { root } = checkout();
     expect(classifyCommand('sudo -u root rm -rf backend', root)).toMatchObject({ rule: 'G1', decision: 'deny' });
     denies(root, ...WRAPPED.map(wrapper => `${wrapper} rm -rf backend`), "env -S 'rm -rf backend'",
@@ -48,7 +48,7 @@ describe('T109 G2: the program behind a wrapper', () => {
   });
 });
 
-it('distinguishes an unset variable named rm from the program rm', { meta: { guards: ['R245.4'] } }, () => {
+it('distinguishes an unset variable named rm from the program rm', { meta: { guards: ['R265.4'] } }, () => {
   const { root } = checkout();
   expect(classifyCommand('env -u rm echo backend/data', root).decision).toBe('allow');
   expect(classifyCommand('env -u rm rm -rf backend', root)).toMatchObject({ rule: 'G1', decision: 'deny' });

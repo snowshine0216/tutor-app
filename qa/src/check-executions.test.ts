@@ -16,7 +16,7 @@ const passed = { id: 'C5', status: 'passed' };
 const corrections = (outcomes: unknown) => JSON.stringify({ rows: 1, groups: 1, members: 1, problems: [], outcomes });
 
 describe('checks:verify reads each check\'s own execution', () => {
-  it('is INCOMPLETE when a run records no check executions', { meta: { guards: ['R235.1'] } }, () => {
+  it('is INCOMPLETE when a run records no check executions', { meta: { guards: ['R255.1'] } }, () => {
     incomplete({ checks: null }, /checks\.json is missing from the run/);
   });
 
