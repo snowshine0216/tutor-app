@@ -40,6 +40,18 @@ const askPrompt = (letters: string): string =>
     ? `The blanks are the letters "${formatLetters(letters)}". Right?`
     : `The blank is the letter "${letters.toUpperCase()}". Right?`);
 
+const normLine = (s: string): string => s
+  .toLowerCase()
+  .replace(/(\p{Script=Han})(\p{Script=Latin})|(\p{Script=Latin})(\p{Script=Han})/gu, '$1$3 $2$4')
+  .replace(/[^\p{L}\p{N}]+/gu, ' ')
+  .trim();
+
+const askedExact = (line: string, letters: string): boolean => {
+  const want = normLine(askPrompt(letters));
+  const got = normLine(line);
+  return got === want || got.endsWith(` ${want}`);
+};
+
 const whichPrompt = (spec: MissingLetters): string =>
   (blankSize(spec) > 1
     ? 'Which letters are missing? Just tell me the letters.'
@@ -79,11 +91,12 @@ const onYes = (
   spec: MissingLetters,
   open: LetterOpen | undefined,
   channel: LetterChannel,
+  lastLine: string,
   letters?: string,
 ): LetterTurnOutcome => {
   if (letters && (!open || letters !== open.letters)) return onLetters(spec, open, letters);
   if (!open) return sayPlain(whichPrompt(spec));
-  if (channel === 'tool') return ask(open.letters, open.repeats);
+  if (channel === 'tool' || !askedExact(lastLine, open.letters)) return ask(open.letters, open.repeats);
   if (isRight(spec, open.letters)) return { kind: 'save-right', answer: open.letters, open: undefined };
   return { kind: 'save-wrong', confirmed: makeConfirmed(open.letters), open: undefined };
 };
@@ -97,6 +110,7 @@ const onNo = (spec: MissingLetters, open: LetterOpen | undefined, letters?: stri
 const onAskingLetters = (spec: MissingLetters, open: LetterOpen | undefined, letters: string): LetterTurnOutcome => {
   if (!open) return ask(letters, 0);
   if (letters === open.letters) return ask(open.letters, open.repeats);
+  if (letters !== 'o' && setsOf(spec).missingLetters.has(letters.toLowerCase())) return ask(letters, 0);
   return sayPlain(whichPrompt(spec));
 };
 
@@ -118,15 +132,16 @@ type TurnInput = {
   open: LetterOpen | undefined;
   reply: BlankReply;
   channel: LetterChannel;
+  lastLine?: string;
 };
 
-/** One turn on a missing-letter blank: pure transition from (open question, reply, channel) to outcome. */
-export const letterTurn = ({ blank, open, reply, channel }: TurnInput): LetterTurnOutcome => {
+/** One turn on a missing-letter blank: pure transition from (open question, reply, channel, lastLine) to outcome. */
+export const letterTurn = ({ blank, open, reply, channel, lastLine = '' }: TurnInput): LetterTurnOutcome => {
   if (reply.kind === 'skip' || reply.kind === 'repeat' || reply.kind === 'help') {
     return { kind: 'pass', reason: reply.kind, open: undefined };
   }
   if (reply.kind === 'right') return { kind: 'save-right', answer: reply.answer, open: undefined };
-  if (reply.kind === 'yes') return onYes(blank, open, channel, reply.letters);
+  if (reply.kind === 'yes') return onYes(blank, open, channel, lastLine, reply.letters);
   if (reply.kind === 'no') return onNo(blank, open, reply.letters);
   if (reply.kind === 'letters') return onLetters(blank, open, reply.letters, reply.asking);
   if (reply.kind === 'asking') return open ? ask(open.letters, open.repeats) : sayPlain(whichPrompt(blank));

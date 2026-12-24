@@ -4,15 +4,30 @@ import type { SavedAnswer } from './letter-transcript';
 
 export type JudgeTurn = GenTurn & { line: string; saved: readonly SavedAnswer[] };
 
-const ASKED_NEW = /The blanks? (?:is|are) the letters? \\?"([A-Z, ]+)\\?"\. Right\?/;
-const ASKED_OLD = /Do you mean the letters? \\?"([A-Z, ]+)\\?"\?/;
-const ASKED_ZH = /你是说字母“([A-Z, ]+)”吗？/;
+const ASKED_EXACT = /The blanks? (?:is|are) the letters? \\?"([A-Z, ]+)\\?"\. Right\?/;
 
 const DISQUALIFY: ReadonlySet<PieceKind> = new Set(['refusal', 'hesitation', 'navigation', 'letter', 'word', 'article', 'question']);
 
+const normLine = (s: string): string => s
+  .toLowerCase()
+  .replace(/(\p{Script=Han})(\p{Script=Latin})|(\p{Script=Latin})(\p{Script=Han})/gu, '$1$3 $2$4')
+  .replace(/[^\p{L}\p{N}]+/gu, ' ')
+  .trim();
+
+const exactPrompt = (letters: string): string => {
+  const up = letters.toUpperCase();
+  return up.length > 1
+    ? `The blanks are the letters "${[...up].join(', ')}". Right?`
+    : `The blank is the letter "${up}". Right?`;
+};
+
 export const askedLetters = (line: string): string | undefined => {
-  const raw = ASKED_NEW.exec(line)?.[1] ?? ASKED_OLD.exec(line)?.[1] ?? ASKED_ZH.exec(line)?.[1];
-  return raw ? raw.replace(/[\s,]+/g, '').toLowerCase() : undefined;
+  const match = ASKED_EXACT.exec(line);
+  if (!match?.[1]) return undefined;
+  const letters = match[1].replace(/[\s,]+/g, '').toLowerCase();
+  const got = normLine(line);
+  const want = normLine(exactPrompt(letters));
+  return got === want || got.endsWith(` ${want}`) ? letters : undefined;
 };
 
 const normalizedAnswer = (answer: string): string | undefined => {
@@ -54,9 +69,16 @@ const wrongAllowed = (prevLine: string | undefined, turn: JudgeTurn, answer: str
 
 type RuleViolation = { turn: number; answer: string; reason: string };
 
+const lastTutorLine = (turns: readonly JudgeTurn[], index: number): string | undefined => {
+  for (let i = index - 1; i >= 0; i--) {
+    if (turns[i]!.line) return turns[i]!.line;
+  }
+  return undefined;
+};
+
 const checkTurn = (turns: readonly JudgeTurn[], index: number): readonly RuleViolation[] => {
   const turn = turns[index]!;
-  const prevLine = index > 0 ? turns[index - 1]!.line : undefined;
+  const prevLine = lastTutorLine(turns, index);
   const wrongs = turn.saved.filter((s) => !s.right);
   return wrongs
     .filter((s) => !wrongAllowed(prevLine, turn, s.answer))

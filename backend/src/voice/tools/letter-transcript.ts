@@ -23,9 +23,9 @@ const recordLine = (state: State, text: string, before: number) => {
   return state.saved.slice(before);
 };
 
-const sayWith = (kit: Kit, state: State) => (text: string): TurnResult => {
+const sayWith = (kit: Kit, state: State) => (text: string, lastBotText?: string): TurnResult => {
   const before = state.saved.length;
-  const turn = kit.resolveTurn(text, state.current);
+  const turn = lastBotText === undefined ? kit.resolveTurn(text, state.current) : kit.resolveTurn(text, state.current, lastBotText);
   kit.noteAudioDone();
   if (turn.kind === 'advance') state.current = turn.nextN;
   const spoke = turn.kind === 'reply' || turn.kind === 'advance' ? turn.speak : turn.kind;
@@ -38,9 +38,19 @@ const checkWith = (kit: Kit, state: State) => async (answer: string): Promise<Tu
   return { kind: 'tool', text: nextOf(out[0]?.output), saved: recordLine(state, nextOf(out[0]?.output), before) };
 };
 
+const TOOL_ASK_RE = /The blanks? (?:is|are) the letters? "[A-Z, ]+"\. Right\?/;
+
+/** Test helper mirroring relay.ts: feeds the model's confirm question line from a check_answer output into noteBotTurn. */
+export const relayToolAsk = (kit: Pick<Kit, 'noteBotTurn'>, output: unknown, focus: number): void => {
+  const text = typeof output === 'string' ? output : JSON.stringify(output).replace(/\\"/g, '"');
+  const match = TOOL_ASK_RE.exec(text);
+  if (match) kit.noteBotTurn(match[0], focus);
+};
+
 export const transcript = (input: BlankInput) => {
   const state: State = { saved: [], lines: [], current: 1 };
   const onAnswer = (n: number, answer: string, v: { right: boolean }) => { state.saved = [...state.saved, { n, answer, right: v.right }]; };
   const kit = readingKit(makeLesson(input), { focus: () => state.current, onAnswer });
-  return { say: sayWith(kit, state), check: checkWith(kit, state), saved: () => state.saved, lines: () => state.lines, focus: () => state.current };
+  const noteBotTurn = (text: string) => { kit.noteBotTurn(text, state.current); state.lines = [...state.lines, text]; };
+  return { say: sayWith(kit, state), check: checkWith(kit, state), noteBotTurn, saved: () => state.saved, lines: () => state.lines, focus: () => state.current };
 };

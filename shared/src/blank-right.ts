@@ -1,6 +1,6 @@
 // T112: checks whether a missing-letter blank reply consists solely of right forms. Pure.
 import { isPlainToken, isZh, norm, type BlankInfo, type BlankSets } from './blank-parse';
-import { EN_ARTICLES, HESITATION_RE, isLetterName, letterOf, MAX_NON_RIGHT_WORDS, ZH_FRAMING_RE, ZH_YES_RE } from './blank-words';
+import { EN_ARTICLES, HESITATION_RE, isLetterName, isZhFraming, letterOf, MAX_NON_RIGHT_WORDS, ZH_YES_RE } from './blank-words';
 
 const EN_POSSESSIVES: ReadonlySet<string> = new Set(['my', 'your', 'his', 'her', 'its', 'our', 'their', 'some']);
 
@@ -68,7 +68,7 @@ const tryRight = (blank: BlankInfo, core: readonly string[], sets: BlankSets, si
 };
 
 const afterLastZhFraming = (tokens: readonly string[]): readonly string[] => {
-  const isFrame = (t: string) => isZh(t) && (ZH_FRAMING_RE.test(t) || ZH_YES_RE.test(t));
+  const isFrame = (t: string) => isZh(t) && (isZhFraming(t) || ZH_YES_RE.test(t));
   const idx = tokens.reduce((last, t, i) => (isFrame(t) ? i : last), -1);
   return idx >= 0 && idx + 1 < tokens.length ? tokens.slice(idx + 1) : [];
 };

@@ -182,7 +182,6 @@ describe('constrained English fill-in evidence and checking', () => {
     expect(assessReadingAnswer(spacedSalad, 'salad')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
     expect(assessReadingAnswer(spacedMeat, 'e')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
     expect(assessReadingAnswer(spacedMeat, 'meat')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
-
     expect(taste.answerSpec?.kind).toBe('english-fill');
     expect(assessReadingAnswer(taste, 'tongue')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
     expect(assessReadingAnswer(taste, 'my tongue')).toMatchObject({ kind: 'verdict', verdict: { right: true } });

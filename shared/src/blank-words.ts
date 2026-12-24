@@ -46,7 +46,7 @@ export const areHomophones = (a: string, b: string): boolean => {
   return Boolean((lx && ly && lx === ly) || HOMOPHONE_INDEX.get(x)?.has(y));
 };
 
-export const HESITATION_RE = /^(?:u+m+|u+h+|e+r+m*|h+m+|m{2,}|a+h+|eh+|huh|呃+|额+)$/i;
+export const HESITATION_RE = /^(?:u+m+|u+h+|e+r+m*|h+m+|m+h+m+|m{2,}|a+h+|eh+|huh|呃+|额+)$/i;
 export const UH_HUH_RE = /\buh[\s-]+huh\b/i;
 
 export const EN_LEAD_PHRASES: readonly (readonly string[])[] = [
@@ -73,7 +73,7 @@ export const EN_RIGHT_TAILS: readonly (readonly string[])[] = [
 ];
 
 export const EN_LEAD_NAV: readonly (readonly string[])[] = [
-  ['yes'], ['yeah'], ['yea'], ['yep'], ['yup'], ['ya'], ['ok'], ['okay'], ['sure'],
+  ['yes'], ['yeah'], ['yea'], ['yep'], ['yup'], ['ya'], ['ok'], ['okay'], ['sure'], ['right'],
 ];
 export const EN_LEAD_NO: readonly (readonly string[])[] = [['no'], ['nope'], ['nah']];
 export const EN_ARTICLES: ReadonlySet<string> = new Set(['a', 'an', 'the']);
@@ -89,17 +89,18 @@ const ZH_YES_WORDS: readonly string[] = [
 ];
 const ZH_NO_WORDS: readonly string[] = ['不是', '不对', '不', '不要', '不用'];
 const ZH_FRAMING_WORDS: readonly string[] = [
-  '是的', '是', '对的', '对', '嗯', '呃', '哦',
+  '是的', '是', '对的', '对', '嗯', '呃', '额', '哦',
   '就是', '应该是', '应该填', '应该', '我说的是', '我是说', '我说',
   '没错', '好的', '好', '字母', '单词', '填的是', '填',
+  '缺了', '缺', '少了', '少', '一个', '个', '里面', '里', '第一个', '空格里填', '空格是', '空格', '空',
   '我填', '我写', '我选', '写', '选', '答案是', '答案',
   '这个空', '这个单词', '这个', '这题', '这里', '喵老师', '老师',
   '那个', '我觉得', '我觉着', '我想是', '我想', '可能', '可以',
-  '行', '要', '空格里填', '空格是', '对了', '对吗', '对不对',
-  '对吧', '行吗', '可以吗', '好吗', '吗', '吧', '啊', '呀', '呢', '哦', '了',
+  '行', '要', '对了', '对吗', '对不对',
+  '对吧', '行吗', '可以吗', '好吗', '吗', '吧', '啊', '呀', '呢', '了',
 ];
 const ZH_REFUSAL_PARTS: readonly string[] = [
-  '不是', '不对', '不选', '不填', '不写', '不要', '别', '错(?<!没错)', '没(?!错)',
+  '(?<!是)不是', '(?<!对)不对', '不选', '不填', '不写', '不要', '别', '错(?<!没错)', '没(?!错)',
 ];
 const HELP_ZH_PARTS: readonly string[] = [
   '什么意思', '啥意思', '意思呀', '的意思', '怎么(?:读|念|做|拼|写|算)',
@@ -112,11 +113,28 @@ const HELP_EN_PARTS: readonly string[] = [
   'confused', "can['’]?t understand", 'hint',
 ];
 
+const ZH_FRAMING_BY_FIRST: ReadonlyMap<string, readonly string[]> = ZH_FRAMING_WORDS.reduce((map, w) => {
+  const ch = w[0]!;
+  return map.set(ch, [...(map.get(ch) ?? []), w]);
+}, new Map<string, readonly string[]>());
+
+/** Linear-time match of repeated ZH_FRAMING_WORDS (positions reachable by listed words; no regex backtracking). */
+export const isZhFraming = (s: string): boolean => {
+  const reach = new Uint8Array(s.length + 1);
+  reach[0] = 1;
+  for (let i = 0; i < s.length; i++) {
+    if (!reach[i]) continue;
+    for (const w of ZH_FRAMING_BY_FIRST.get(s[i]!) ?? []) {
+      if (i + w.length <= s.length && s.startsWith(w, i)) reach[i + w.length] = 1;
+    }
+  }
+  return reach[s.length] === 1;
+};
+
 export const ZH_YES_RE = new RegExp(`^(?:${ZH_YES_WORDS.join('|')})[呀啊]*$`);
 export const ZH_NO_RE = new RegExp(`^(?:${ZH_NO_WORDS.join('|')})$`);
-export const ZH_FRAMING_RE = new RegExp(`^(?:${ZH_FRAMING_WORDS.join('|')})*$`);
 export const ZH_REFUSAL_RE = new RegExp(ZH_REFUSAL_PARTS.join('|'));
-export const ZH_ASKS_RE = /[?？]|吗|[对是好]吧/;
+export const ZH_ASKS_RE = /[?？]|吗|[对是好]吧|对不对|是不是/;
 export const HELP_RE = new RegExp([...HELP_ZH_PARTS, ...HELP_EN_PARTS].join('|'), 'i');
 
 const NAV_SKIP_LEAD = '(?:(?:yes|yeah|ok|okay|好的|好|嗯|那|走吧|继续)[，,\\s]*)*';

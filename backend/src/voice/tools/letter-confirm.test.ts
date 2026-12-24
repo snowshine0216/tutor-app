@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { parseLesson, type KeyedLesson } from '../../brain/reading';
 import { readingKit } from './reading';
+import { relayToolAsk } from './letter-transcript';
 
 // F03: a heard letter name is confirmed as the letter, and graded once.
 const blank = (sentence: string, answer: string) =>
@@ -19,8 +20,11 @@ const session = (n = 1) => {
     kit.noteAudioDone();
     return turn.kind === 'reply' ? turn.speak : turn.kind;
   };
-  const check = async (answer: string) =>
-    (await kit.run([{ callId: answer, name: 'check_answer', args: { n, answer } }]))[0]!.output as Record<string, unknown>;
+  const check = async (answer: string) => {
+    const out = (await kit.run([{ callId: answer, name: 'check_answer', args: { n, answer } }]))[0]!.output as Record<string, unknown>;
+    relayToolAsk(kit, out, n);
+    return out;
+  };
   return { say, check, saved };
 };
 

@@ -9538,6 +9538,102 @@
       "reply": "I think 填 E！",
       "mode": "once",
       "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "缺 A",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 0,
+      "reply": "少了 A",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 0,
+      "reply": "这里缺 A",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 0,
+      "reply": "缺字母 A",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 0,
+      "reply": "缺一个 A",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 0,
+      "reply": "里面是 A",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 0,
+      "reply": "第一个是 A",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 0,
+      "reply": "a mhm",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 0,
+      "reply": "填上 A",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 0,
+      "reply": "中间是 A",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 0,
+      "reply": "大写 A",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 0,
+      "reply": "小写 a",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 0,
+      "reply": "我知道是 A",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 0,
+      "reply": "加 A",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 0,
+      "reply": "填入 A",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 0,
+      "reply": "A 啦",
+      "mode": "once",
+      "source": "existing"
     }
   ]
 }

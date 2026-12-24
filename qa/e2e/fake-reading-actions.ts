@@ -12,4 +12,14 @@ export const READING_ACTION_SCRIPTS: readonly Script[] = [
 // T107 review N14 (J11 manual-review-receipt): a session focused on question 2 of that worksheet asks for help before any
 // answer, so the real reading kit saves a help and the real server emits its `mistakeSaved` frame.
 const HELP_FIRST: readonly Script[] = [{ name: 'reading-help-first', minFirstMs: 0, turns: turns('什么意思呀？') }];
-export const actionScripts = (instructions: string): readonly Script[] => (/"at":2\b/.test(instructions) ? HELP_FIRST : READING_ACTION_SCRIPTS);
+// T112 (B9, J11 letter-blank): question 3 ("s o u ____", key p) refuses a wrong letter before answering right,
+// and on a long opening utterance (control world) confirms the wrong letter "o" with "yes".
+const LETTER_BLANK: readonly Script[] = [
+  { name: 'reading-letter-blank-confirm', minFirstMs: 2500, turns: turns('o', 'yes') },
+  { name: 'reading-letter-blank', minFirstMs: 0, turns: turns('o', 'no', 'p') },
+];
+export const actionScripts = (instructions: string): readonly Script[] => {
+  if (/"at":2\b/.test(instructions)) return HELP_FIRST;
+  if (/"at":3\b/.test(instructions)) return LETTER_BLANK;
+  return READING_ACTION_SCRIPTS;
+};

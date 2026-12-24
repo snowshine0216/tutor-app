@@ -4,7 +4,8 @@ import { contextualReply, matchesList, type ListEvidence } from './reading-conte
 import { optionIndex, optionText } from './choice';
 import { isHelpQuestion } from './help';
 import { auxiliaryReplies, passageGrounding, shortPredicate } from './reading-fill-evidence';
-import { blankFills, blankSize, letterBlank, type BlankReading, type MissingLetters } from './blank-fills';
+import { blankFills, blankSize, letterBlank, ONLY_I_OR_A, type BlankReading, type MissingLetters } from './blank-fills';
+import { mainMissingSpec, trimMainEdges } from './blank-main';
 import { readBlankReply } from './blank-reply';
 import { collapseSpacedLetters, extractWrongFillCandidate, stripFraming } from './reading-fill-wrong';
 import { answerKeyMatch, norm, normCmp, rightAnswer } from './verify';
@@ -220,7 +221,7 @@ export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswe
     const { readings, accepted, pattern } = blankFills(input.sentence, masks[0], answer, evidence, extra);
     const fitting = readings.filter((f) => !evidenceContradicts(evidence, f.word, f.pattern, f.missing));
     if (!fitting.length && (readings.length || !accepted.length)) return { kind: 'unresolved' };
-    return {
+    const spec: ReadingAnswerSpec = {
       kind: 'english-fill' as const,
       mode: 'missing-letters' as const,
       answer,
@@ -229,6 +230,9 @@ export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswe
       ...(evidence ? { evidence } : {}),
       accepted,
     };
+    return letterBlank({ sentence: input.sentence, options: input.options, answer, answerSpec: spec })
+      ? spec
+      : mainMissingSpec(masks[0], answer, evidence, extra, evidenceContradicts);
   }
 
   // 2. Reject unrelated multi-blank questions unless it is a repeated auxiliary context blank.
@@ -336,6 +340,17 @@ const isQuestionEcho = (q: KeyedReading, said: string, accepted: readonly string
   return false;
 };
 
+const isMainMissing = (spec: Extract<ReadingAnswerSpec, { kind: 'english-fill' }>): boolean =>
+  spec.mode === 'missing-letters' && !spec.readings && !ONLY_I_OR_A.test(spec.pattern ?? '');
+
+const mainEdgeVariants = (spec: Extract<ReadingAnswerSpec, { kind: 'english-fill' }>, said: string, rawCore: string): string[] => {
+  if (!isMainMissing(spec)) return [];
+  const edges = trimMainEdges(said);
+  const inner = trimMainEdges(stripFraming(edges).core);
+  const coreEdges = trimMainEdges(rawCore);
+  return [edges, inner, coreEdges].flatMap((v) => [v, v.replace(/^(?:a|an|the)\s+/i, '')]);
+};
+
 const matchAcceptedIn = (spec: Extract<ReadingAnswerSpec, { kind: 'english-fill' }>, said: string): string | null => {
   if (spec.list) return matchesList(spec.list, said) ? spec.answer : null;
   const allowPair = spec.mode === 'missing-letters';
@@ -343,7 +358,7 @@ const matchAcceptedIn = (spec: Extract<ReadingAnswerSpec, { kind: 'english-fill'
   const { core: rawCore } = stripFraming(said);
   const core = collapseSpacedLetters(rawCore, allowPair);
   const coreNoArticle = core.replace(/^(?:a|an|the)\s+/i, '');
-  const variants = uniqueNorm([said, collapsed, rawCore, core, coreNoArticle]);
+  const variants = uniqueNorm([said, collapsed, rawCore, core, coreNoArticle, ...mainEdgeVariants(spec, said, rawCore)]);
   const sorted = [...spec.accepted].sort((a, b) => b.length - a.length);
   for (const cand of sorted) {
     if (variants.some((v) => norm(v) === norm(cand))) return cand;

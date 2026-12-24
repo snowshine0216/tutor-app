@@ -6,22 +6,22 @@ Started 2026-12-24.
 ## Phase 0 · Prepare
 - [x] **P0.1 Branch.** `feat/t112-blank-confirm` from `4e36007`, squashed and rebased on `main`. Accept: typecheck and all tests pass.
 - [x] **P0.2 T113's own records removed.** Accept: `npm run verify:checks` passes without a new ledger row or case list.
-- [ ] **P0.3 Guard list.** Every guarded letter test whose result changes, old and new. Accept: the parent has seen it.
-- [ ] **P0.4 Records.** Spec, plan, todo and handoffs on the branch; the parent's answers in the spec; T112 and T112b in `tasks/acceptance.yaml`.
+- [ ] **P0.3 Guard list.** Every guarded letter test whose result changes, old and new. Accept: the parent has seen it. *(39 entries in `qa/src/guards/changes.ts`; awaits owner review.)*
+- [ ] **P0.4 Records.** Spec, plan, todo and handoffs on the branch; the parent's answers in the spec; T112 and T112b in `tasks/acceptance.yaml`. *(`T112` added in p7; `T112b` pending for PR 2.)*
 
 ## Phase 1 · Failing tests
-- [ ] **P1.1 B1 conversations.** Accept: fails on the P0.1 code, and its judge does not import the app's reader.
-- [ ] **P1.2 Carried-over cases.** Accept: every row of the spec's section 11 and of both review files is in the table or named as left out, with a reason.
-- [ ] **P1.3 B2 list.** Accept: made from `main`, fixed seeds, passes on `main`.
+- [x] **P1.1 B1 conversations.** Accept: fails on the P0.1 code, and its judge does not import the app's reader.
+- [x] **P1.2 Carried-over cases.** Accept: every row of the spec's section 11 and of both review files is in the table or named as left out, with a reason.
+- [x] **P1.3 B2 list.** Accept: made from `main`, fixed seeds, passes on `main`.
 
 ## Phase 2 · T112 (PR 1)
-- [ ] **P2.1 Blank.** Accept: one list of right answers; the clue decides between readings.
-- [ ] **P2.2 Reader.** Accept: no result called wrong; 180 words of talk under 50 ms.
-- [ ] **P2.3 Turn.** Accept: only its yes branch makes a `Confirmed` value.
-- [ ] **P2.4 Connect.** Accept: one save function; B1, B2, B4, B7, B8 pass.
-- [ ] **P2.5 Delete the replaced code.** Accept: nothing unused is left; B1 and B2 still pass.
-- [ ] **P2.6 Early Codex review of the structure.**
-- [ ] **P2.7 B9 browser step, replay, mutations, feature file, evidence.**
+- [x] **P2.1 Blank.** Accept: one list of right answers; the clue decides between readings.
+- [x] **P2.2 Reader.** Accept: no result called wrong; 180 words of talk under 50 ms.
+- [x] **P2.3 Turn.** Accept: only its yes branch makes a `Confirmed` value.
+- [x] **P2.4 Connect.** Accept: one save function; B1, B2, B4, B7, B8 pass.
+- [x] **P2.5 Delete the replaced code.** Accept: nothing unused is left; B1 and B2 still pass.
+- [x] **P2.6 Early Codex review of the structure.** *(cx1 review completed; findings fixed in p8.)*
+- [ ] **P2.7 B9 browser step, replay, mutations, feature file, evidence.** *(All written: feature files, `R271.1`–`R271.9`, B9 journey with its `o -> yes` control, evidence file. Closed by P2.9's full run; the parent chose on 2026-12-24 to publish without a live try.)*
 - [ ] **P2.8 The parent commits the changed guards.**
 - [ ] **P2.9 Full verify, grade, push, PR.** The merge waits for the parent.
 
@@ -30,3 +30,12 @@ Started 2026-12-24.
 - [ ] **P3.2 Unclear steps** (B5).
 - [ ] **P3.3 One letter at a time** (B6).
 - [ ] **P3.4 Same checks as P2.6 to P2.9.**
+
+## Known gaps and later ideas
+- A paraphrased model question after `check_answer` does not count as asking the exact letter, so a following `yes` costs one extra question.
+- `我特别确定是A` costs one extra question because 别 inside 特别 counts as a negation (then A is marked right).
+- 22 random mixed replies in `backend/src/voice/tools/letter-invariants.accepted.json` differ from `origin/main`: they save nothing and ask again instead of saving right (checked on fixed seeds, not every possible reply).
+- `"回答是什么？A"` asks again / returns unclear because of the question mark and unknown Chinese.
+- `a _ I girl.` (ambiguous `a` / `I` spacing edge case).
+- `reading-fill-wrong.ts` nested repeats on the ordinary path were left untouched.
+- PR 2 notes: keep gap boundaries in `BlankReading`, put partial answers in the turn state, and use one shared correctness operation.

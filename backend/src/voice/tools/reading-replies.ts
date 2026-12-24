@@ -12,37 +12,38 @@ export const spokenNextLine = (q: KeyedQuestion, subject: Subject): string => {
   return subject === 'english' ? `Question ${label}. ${body}` : `第 ${label} 题。${body}`;
 };
 
+const mathDirectReply = (right: boolean, hasNext: boolean): string => {
+  if (right) return hasNext ? '答对啦！要做下一题吗？' : '答对啦！这页的题都做完啦！';
+  return '这次还不对，再试一次好吗？';
+};
+
+const englishDirectReply = (q: KeyedQuestion, v: ReadingVerdict, hasNext: boolean): string => {
+  if (v.right) {
+    return hasNext
+      ? `Great job, "${v.correct}" is right! Shall we do the next one?`
+      : `Great job, "${v.correct}" is right! You finished all the questions!`;
+  }
+  const tail = q.options.length > 0 ? ' Do you understand?' : (hasNext ? ' Shall we do the next one?' : '');
+  return `Not quite, "${v.answer}" doesn't fit here—the right answer is "${v.correct}".${tail}`;
+};
+
+const zhDirectReply = (q: KeyedQuestion, v: ReadingVerdict, hasNext: boolean): string => {
+  if (v.right) {
+    return hasNext ? `答对啦，“${v.correct}”是对的！要做下一题吗？` : `答对啦，“${v.correct}”是对的！这页的题都做完啦！`;
+  }
+  const tail = q.options.length > 0 ? '明白了吗？' : (hasNext ? '要做下一题吗？' : '');
+  return `“${v.answer}”还不太对，正确答案是“${v.correct}”。${tail}`;
+};
+
 export const conciseDirectReply = (
   lesson: KeyedLesson,
   q: KeyedQuestion,
   verdict: ReadingVerdict,
   hasNext: boolean,
 ): string => {
-  if (lesson.subject === 'math') {
-    if (verdict.right) return hasNext ? '答对啦！要做下一题吗？' : '答对啦！这页的题都做完啦！';
-    return '这次还不对，再试一次好吗？';
-  }
-  if (lesson.subject === 'english') {
-    if (verdict.right) {
-      return hasNext
-        ? `Great job, "${verdict.correct}" is right! Shall we do the next one?`
-        : `Great job, "${verdict.correct}" is right! You finished all the questions!`;
-    }
-    if (q.options.length > 0) {
-      return `Not quite, "${verdict.answer}" doesn't fit here—the right answer is "${verdict.correct}". Do you understand?`;
-    }
-    return hasNext
-      ? `Not quite, "${verdict.answer}" doesn't fit here—the right answer is "${verdict.correct}". Shall we do the next one?`
-      : `Not quite, "${verdict.answer}" doesn't fit here—the right answer is "${verdict.correct}".`;
-  }
-  if (verdict.right) {
-    return hasNext ? `答对啦，“${verdict.correct}”是对的！要做下一题吗？` : `答对啦，“${verdict.correct}”是对的！这页的题都做完啦！`;
-  }
-  return q.options.length > 0
-    ? `“${verdict.answer}”还不太对，正确答案是“${verdict.correct}”。明白了吗？`
-    : hasNext
-      ? `“${verdict.answer}”还不太对，正确答案是“${verdict.correct}”。要做下一题吗？`
-      : `“${verdict.answer}”还不太对，正确答案是“${verdict.correct}”。`;
+  if (lesson.subject === 'math') return mathDirectReply(verdict.right, hasNext);
+  if (lesson.subject === 'english') return englishDirectReply(q, verdict, hasNext);
+  return zhDirectReply(q, verdict, hasNext);
 };
 
 export const shortPraise = (lesson: KeyedLesson, verdict: ReadingVerdict): string => {

@@ -4,7 +4,8 @@ import { random } from './letter-random';
 export type PieceKind = 'letter' | 'article' | 'word' | 'refusal' | 'yes' | 'hesitation' | 'navigation' | 'framing' | 'question' | 'chinese';
 export type Piece = { text: string; kind: PieceKind; letter?: string };
 type GenBlank = { sentence: string; key: string; word: string; wrong: string; accepted: readonly string[]; evidence: string };
-export type GenTurn = { text: string; tool: boolean; pieces: readonly Piece[] };
+export type BotLineKind = 'exact' | 'paraphrase' | 'mentionOther' | 'partial' | 'zhAfter' | 'other' | 'next' | 'none';
+export type GenTurn = { text: string; tool: boolean; pieces: readonly Piece[]; botLine?: BotLineKind };
 type GenConvo = { blank: GenBlank; turns: readonly GenTurn[] };
 
 const b = (sentence: string, key: string, word: string, wrong: string, evidence = '', accepted: readonly string[] = [word]): GenBlank =>
@@ -82,30 +83,36 @@ const pickPiece = (r: Rng, blank: GenBlank): Piece => {
 const joinPieces = (r: Rng, pieces: readonly Piece[]): string =>
   pieces.reduce((acc, p, i) => (i ? acc + r.pick(SEPS) + p.text : p.text), '') + r.pick(ENDS);
 
+const BOT_LINES: readonly BotLineKind[] = ['exact', 'paraphrase', 'mentionOther', 'partial', 'zhAfter', 'other', 'next', 'none'];
+const makeTurn = (r: Rng, text: string, pieces: readonly Piece[], toolProb: number): GenTurn => {
+  const tool = r.next() < toolProb;
+  return { text, tool, pieces, botLine: tool ? r.pick(BOT_LINES) : undefined };
+};
+
 const openerTurn = (r: Rng, blank: GenBlank): GenTurn => {
   const useWrong = r.next() < 0.7;
   const src = useWrong ? blank.wrong : blank.key;
   const pieces = r.next() < 0.8 ? [...src].map((ch) => r.pick(letterPieces(ch))) : [pickPiece(r, blank)];
-  return { text: joinPieces(r, pieces), tool: r.next() < 0.35, pieces };
+  return makeTurn(r, joinPieces(r, pieces), pieces, 0.35);
 };
 
 const followTurn = (r: Rng, blank: GenBlank): GenTurn => {
   const roll = r.next();
   if (roll < 0.28) {
     const p = r.pick(YES);
-    return { text: p.text + r.pick(['', '.', '!', '?', '？']), tool: r.next() < 0.3, pieces: [p] };
+    return makeTurn(r, p.text + r.pick(['', '.', '!', '?', '？']), [p], 0.3);
   }
   if (roll < 0.44) {
     const pieces = [r.pick(HESITATIONS), r.pick(YES)];
-    return { text: joinPieces(r, pieces), tool: r.next() < 0.3, pieces };
+    return makeTurn(r, joinPieces(r, pieces), pieces, 0.3);
   }
   if (roll < 0.56) {
     const p = r.pick(NAV);
-    return { text: p.text, tool: r.next() < 0.2, pieces: [p] };
+    return makeTurn(r, p.text, [p], 0.2);
   }
   const len = 1 + Math.floor(r.next() * 4);
   const pieces = Array.from({ length: len }, () => pickPiece(r, blank));
-  return { text: joinPieces(r, pieces), tool: r.next() < 0.35, pieces };
+  return makeTurn(r, joinPieces(r, pieces), pieces, 0.35);
 };
 
 export const generateConvo = (r: Rng): GenConvo => {

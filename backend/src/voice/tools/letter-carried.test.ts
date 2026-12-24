@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CARRIED_ROWS, type CarriedRow } from './letter-carried.data';
 import { transcript, type SavedAnswer } from './letter-transcript';
 
+const TOOL_ASK_RE = /The blanks? (?:is|are) the letters? "[A-Z, ]+"\. Right\?/;
+
 const runRow = async (row: CarriedRow) => {
   const s = transcript({
     sentence: row.sentence,
@@ -13,6 +15,10 @@ const runRow = async (row: CarriedRow) => {
   let lines: readonly string[] = [];
   for (const step of row.steps) {
     const res = typeof step === 'string' ? s.say(step) : await s.check(step.tool);
+    if (typeof step !== 'string') {
+      const m = TOOL_ASK_RE.exec(res.text);
+      if (m) s.noteBotTurn(m[0]);
+    }
     lines = [...lines, res.text];
   }
   return { saved: s.saved(), lines };

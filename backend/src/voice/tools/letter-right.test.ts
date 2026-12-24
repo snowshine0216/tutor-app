@@ -27,7 +27,7 @@ const checkEntry = (entry: Entry): string | undefined => {
 };
 
 describe('B2: every right reply on origin/main stays right', () => {
-  it('saves every fixture reply right once (at once where main did it at once, else at once or after yes)', { timeout: 25_000 }, () => {
+  it('saves every fixture reply right once (at once where main did it at once, else at once or after yes)', { meta: { guards: ['R271.2'] }, timeout: 25_000 }, () => {
     expect(FIXTURE.entries.length).toBeGreaterThanOrEqual(1500);
     const failures = FIXTURE.entries.map(checkEntry).filter((x): x is string => x !== undefined);
     expect(failures.length, `${failures.length} lost right replies:\n${failures.slice(0, 25).join('\n')}`).toBe(0);

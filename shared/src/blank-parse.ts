@@ -2,8 +2,8 @@
 import type { BlankReading } from './blank-fills';
 import {
   EN_LEAD_NAV, EN_LEAD_NO, EN_LEAD_PHRASES, EN_NO_WORDS, EN_REFUSAL_WORDS, EN_RIGHT_LEADS,
-  EN_TAIL_PHRASES, EN_YES_WORDS, HESITATION_RE, letterOf,
-  ZH_FRAMING_RE, ZH_NO_RE, ZH_REFUSAL_RE, ZH_YES_RE,
+  EN_TAIL_PHRASES, EN_YES_WORDS, HESITATION_RE, isZhFraming, letterOf,
+  ZH_NO_RE, ZH_REFUSAL_RE, ZH_YES_RE,
 } from './blank-words';
 
 export type BlankInfo = {
@@ -52,21 +52,21 @@ export const norm = (s: string) =>
 export const isZh = (tok: string): boolean => /\p{Script=Han}/u.test(tok);
 
 const isZhFramingOnly = (tok: string): boolean =>
-  isZh(tok) && ZH_FRAMING_RE.test(tok) && !ZH_YES_RE.test(tok) && !ZH_NO_RE.test(tok);
+  isZh(tok) && isZhFraming(tok) && !ZH_YES_RE.test(tok) && !ZH_NO_RE.test(tok);
 
 export const isFiller = (tok: string): boolean => HESITATION_RE.test(tok) || isZhFramingOnly(tok);
 
-const expandDouble = (tokens: readonly string[]): string[] =>
-  tokens.reduce<string[]>((acc, tok, i) => {
-    if (tok === 'double' && i + 1 < tokens.length) {
-      const next = tokens[i + 1]!;
-      if (next === 'u' || next === 'you') return [...acc, 'double-u'];
-      if (letterOf(next)) return [...acc, next, next];
-    }
-    const prev = i > 0 ? tokens[i - 1] : '';
-    if (prev === 'double' && (tok === 'u' || tok === 'you' || letterOf(tok))) return acc;
-    return [...acc, tok];
-  }, []);
+const expandDouble = (tokens: readonly string[]): string[] => {
+  const out: string[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i]!;
+    const next = tokens[i + 1];
+    if (tok === 'double' && next && (next === 'u' || next === 'you')) { out.push('double-u'); i++; continue; }
+    if (tok === 'double' && next && letterOf(next)) { out.push(next, next); i++; continue; }
+    out.push(tok);
+  }
+  return out;
+};
 
 const keepUhHuhHyphen = (said: string, match: string, at: number): string =>
   (/uh-huh/i.test(said.slice(Math.max(0, at - 2), at + 4)) ? match : ' ');
@@ -127,7 +127,7 @@ const stepRight = (
 ): EdgeState | null => {
   const last = tokens[s.hi - 1]!;
   if (!rightMode && HESITATION_RE.test(last) && !prot.has(last)) return { ...s, hi: s.hi - 1, hasHesitation: true };
-  if (isZh(last) && ZH_FRAMING_RE.test(last) && !prot.has(last) && !ZH_YES_RE.test(last)) {
+  if (isZh(last) && isZhFraming(last) && !prot.has(last) && !ZH_YES_RE.test(last)) {
     return { ...s, hi: s.hi - 1, hasFraming: true };
   }
   if (!rightMode && s.hi - 1 > s.lo && (EN_YES_WORDS.has(last) || ZH_YES_RE.test(last)) && !prot.has(last)) {

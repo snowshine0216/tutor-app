@@ -380,19 +380,22 @@ journeys:
       Read without auto-reopening (except the first full Read after 下一题 in auto mode, which resumes listening
       once on the new question), retires pending audio locks cleanly on same-tab photo replacement (A→B→A
       across desktop, tablet, and phone), shows pending read progress and blocks duplicate requests, validates
-      constrained English fill-ins and explains requested words in context, auto-adds every reading
-      difficulty/wrong answer (typed, voice even without tool call, and manual `记为待复习题` button) strictly to
-      错题库 (`/api/attempts`, never `/api/knowledge`) with fail count, date refresh, and inline save receipts
-      without faking success on failure, translates English math before hints and uses the reading eval for
-      full passages, 6-question printed worksheets, constrained English fills (`s19-english-fills`), two
-      separate passages numbered 19 and 20 (`s21-two-passages`), and <=2-sentence interactive explanations,
-      accepts a typed question, opens voice with the same reading, retries the photo and generates practice
-      from a saved word. Polite next confirmations, reread requests and help interruptions preserve the active
-      question and mistake rows with one measured playback start per response on desktop and phone. Photo text
-      and voice transcripts without a tool call retain the first miss and one repeat count per recognition in
-      the dashboard on desktop and phone. A confirmed manual 记为待复习题 says 已手动加入学习情况 (automatic saves say
-      已自动加入学习情况) beside the controls, survives 上一步 → 下一题 and never shows after a failed save. The photo step
-      checks that the lesson reports figures off by default.
+      constrained English fill-ins and explains requested words in context, confirms missing-letter blanks
+      before saving any mistake (`The blank is the letter "O". Right?` → no → `Okay. Which letter goes in the
+      blank?`, same wrong letter re-asked once then asked which letter, photo reading stores mistakes only so
+      a right first answer leaves no row, typed plain letters marked at once; `J11 letter-blank`), auto-adds
+      every reading difficulty/wrong answer (typed, voice even without tool call, and manual `记为待复习题` button)
+      strictly to 错题库 (`/api/attempts`, never `/api/knowledge`) with fail count, date refresh, and inline save
+      receipts without faking success on failure, translates English math before hints and uses the reading
+      eval for full passages, 6-question printed worksheets, constrained English fills (`s19-english-fills`),
+      two separate passages numbered 19 and 20 (`s21-two-passages`), and <=2-sentence interactive
+      explanations, accepts a typed question, opens voice with the same reading, retries the photo and
+      generates practice from a saved word. Polite next confirmations, reread requests and help interruptions
+      preserve the active question and mistake rows with one measured playback start per response on desktop
+      and phone. Photo text and voice transcripts without a tool call retain the first miss and one repeat
+      count per recognition in the dashboard on desktop and phone. A confirmed manual 记为待复习题 says 已手动加入学习情况
+      (automatic saves say 已自动加入学习情况) beside the controls, survives 上一步 → 下一题 and never shows after a failed
+      save. The photo step checks that the lesson reports figures off by default.
     subFeatures:
       - j11-full-passage
       - j11-worksheet-6q
@@ -458,6 +461,7 @@ journeys:
       - J11 accepts five contextual replies and clears a help receipt without a new miss
       - J11 auto mic denial gives a retry and an off setting survives reload
       - J11 manual-review-receipt
+      - "J11 letter-blank: wrong letter is confirmed, refused, then answered right with no mistake saved"
     steps:
       - 1 photo
       - 2 sentence
@@ -501,6 +505,10 @@ journeys:
       - 8 first-answer-390
       - 9 dashboard-1280
       - 9 dashboard-390
+      - 1 ask-wrong-letter
+      - 2 refuse-letter
+      - 3 answer-right
+      - 4 confirm-wrong-letter
     caseSteps:
       J11 read a photo without keywords, auto-add mistakes, use auto/video toggles, ask by text or voice, review a saved word:
         - 1 photo
@@ -563,6 +571,11 @@ journeys:
         - 3 automatic-alone
         - 5 help-correct-manual
         - 6 failed-save-then-retry
+      "J11 letter-blank: wrong letter is confirmed, refused, then answered right with no mistake saved":
+        - 1 ask-wrong-letter
+        - 2 refuse-letter
+        - 3 answer-right
+        - 4 confirm-wrong-letter
     acIds:
       - T103.T2
       - T104.F5F6F7
@@ -572,6 +585,7 @@ journeys:
       - T105.G4
       - T107.A1
       - T107.B1
+      - T112.B9
   - id: J12
     title: Selected mistakes
     result: filters 移多补少 by the requested quantity, updates accuracy after topic linking, saves/applies/deletes

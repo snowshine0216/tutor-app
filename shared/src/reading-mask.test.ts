@@ -157,7 +157,7 @@ describe('T113: nothing accepted before is lost, and wrong stays wrong', () => {
 
   it.each([['It\'s a c _ t.', 'a', 'sacat'], ['It\'s a c _ t.', 'cat', 'saccatt']])(
     'drops contraction-joined forms on %s keyed %s', (sentence, key, before) => {
-      expect(isRight(read(sentence, key), before)).toBe(before === 'sacat');
+      expect(isRight(read(sentence, key), before)).toBe(false);
     });
 
   it('keeps a wrong word and a wrong letter wrong', () => {

@@ -7,26 +7,39 @@ const FRAMES = ['%', 'It is a %.', 'I see %.', '% is big.', "It's a %.", 'I % a 
 
 type Case = { sentence: string; mask: string; key: string; word: string; clue: string; accepted: string[] };
 
+const casesForMask = (w: string, mask: string, slice: string): Case[] =>
+  FRAMES.flatMap((f) => {
+    const sentence = f.replace('%', mask);
+    return ([[slice, ''], [w, ''], [slice, w]] as const)
+      .map(([key, clue]) => ({ sentence, mask, key, word: w, clue, accepted: key === w ? [] : [w] }));
+  });
+
+const casesForSpan = (w: string, i: number, n: number): Case[] => {
+  const slice = w.slice(i, i + n);
+  return [...new Set([n, 1, 2, 4])].flatMap((u) => [true, false].flatMap((spaced) => {
+    const gap = spaced && u === n ? Array(u).fill('_').join(' ') : '_'.repeat(u);
+    const mask = [...w.slice(0, i), gap, ...w.slice(i + n)].filter(Boolean).join(spaced ? ' ' : '');
+    return casesForMask(w, mask, slice);
+  }));
+};
+
 const casesForWord = (w: string): Case[] =>
   Array.from({ length: w.length }, (_, i) => i).flatMap((i) =>
     Array.from({ length: Math.min(3, w.length - 1) }, (_, d) => d + 1)
       .filter((n) => i + n <= w.length)
-      .flatMap((n) => [...new Set([n, 1, 2, 4])].flatMap((u) => [true, false].flatMap((spaced) => {
-        const gap = spaced && u === n ? Array(u).fill('_').join(' ') : '_'.repeat(u);
-        const mask = [...w.slice(0, i), gap, ...w.slice(i + n)].filter(Boolean).join(spaced ? ' ' : '');
-        const slice = w.slice(i, i + n);
-        return FRAMES.flatMap((f) => {
-          const sentence = f.replace('%', mask);
-          return ([[slice, ''], [w, ''], [slice, w]] as const)
-            .map(([key, clue]) => ({ sentence, mask, key, word: w, clue, accepted: key === w ? [] : [w] }));
-        });
-      }))));
+      .flatMap((n) => casesForSpan(w, i, n)));
 
 const buildCases = (): Case[] => WORDS.flatMap(casesForWord);
 
-// The only blanks origin/main itself leaves unresolved in this generator are 2-token spaced masks (e.g. `_ t`, `c _`).
-// Any 3-token spaced mask or attached mask (like `c__t`, `aw__y`, `th_`) MUST resolve.
-const isMainUnresolved = (mask: string): boolean => mask.split(' ').length === 2;
+// The only blanks origin/main itself leaves unresolved in this generator are 2-token spaced masks (e.g. `_ t`, `c _`)
+// and 8 article-adjacent cases where letterBlank is undefined so main's spec applies.
+const MAIN_UNRESOLVED = new Set([
+  'I a _ _ a girl.|nt|ant', 'I a _ _ _ a girl.|way|away', 'I _ _ _ a a girl.|ide|idea',
+  'It is a i ____ a.|de|idea', "It's a i ____ a.|de|idea", 'I i ____ a a girl.|de|idea',
+  'I i _ _ _ a girl.|dea|idea', 'I a _ _ a girl.|ir|air',
+]);
+const isMainUnresolved = (c: Case): boolean =>
+  c.mask.split(' ').length === 2 || MAIN_UNRESOLVED.has(`${c.sentence}|${c.key}|${c.clue}`);
 
 const runReply = (c: Case, reply: string): { resolved: boolean; ok: boolean } => {
   const q = { kind: 'fill', sentence: c.sentence, answer: c.key, accepted: c.accepted, evidence: c.clue, options: [], meaning: 'm', prompt: 'What is it?' };
@@ -49,16 +62,20 @@ const MAIN_WORD_REFUSED = new Set([
   'It is a a __.|m', 'It is a a __.|n', 'It is a a __.|t', 'It is a a __.|way',
   'It is a a ____.|ir', 'It is a a ____.|m', 'It is a a ____.|n', 'It is a a ____.|nt',
   'It is a a ____.|t', 'It is a a ____.|way',
+  'It is a i ____.|dea', 'It is a i ____.|ce',
+  "It's a __ a.|ide", "It's a ____ a.|ide",
+  "It's a a ____.|ir", "It's a a ____.|nt", "It's a a ____.|way",
+  "It's a i ____.|dea", "It's a i ____.|ce",
 ]);
 
 describe('B2: generated letter blanks accept their own key and word', () => {
-  it('accepts every generated blank key and word (excluding origin/main exceptions)', { timeout: 60_000 }, () => {
+  it('accepts every generated blank key and word (excluding origin/main exceptions)', { meta: { guards: ['R271.6'] }, timeout: 60_000 }, () => {
     const failures: string[] = [];
     for (const c of buildCases()) {
       const id = `${c.sentence}|${c.key}|${c.clue}`;
       const k = runReply(c, c.key);
       if (!k.resolved) {
-        if (!isMainUnresolved(c.mask)) failures.push(`UNRESOLVED ${id}`);
+        if (!isMainUnresolved(c)) failures.push(`UNRESOLVED ${id}`);
         continue;
       }
       if (!k.ok) failures.push(`KEY ${id}`);

@@ -37,6 +37,8 @@ After the question:
 | "Yes?", a hesitation | Asks the same question again | Nothing |
 | Anything else | Unclear, section 4. The old letter is dropped, so a later yes saves nothing | Nothing |
 
+A yes counts only if the tutor's last line asked about exactly those letters; otherwise the tutor asks again and saves nothing. A questioning or doubtful yes (such as "is that right", "可能，对", "对吧", or "对不对") also asks the same question again without saving.
+
 ## 3. The answer format
 
 She may say any of these, in English or Chinese. None is required: "a" or "cat" alone is enough.
