@@ -1,0 +1,41 @@
+task: T118
+since: f0ceb0f559d1a4a14ed1b47b63cb3882cfffb4fb
+acs:
+  - id: UNITS
+    text: "The unit and env files hold the addresses, users, hardening and settings of spec sections 6 and 7."
+    kind: unit
+    evidence:
+      - "test: qa/src/deploy-files/units.test.ts :: tutor.service holds the spec 6 user, loopback bind, data dir and hardening"
+      - "test: qa/src/deploy-files/units.test.ts :: tutor-deploy.service runs the installed deployer as root every minute"
+      - "test: qa/src/deploy-files/units.test.ts :: tutor-backup.service copies tutor.sqlite at 03:30 Singapore and keeps 14 days"
+      - "test: qa/src/deploy-files/units.test.ts :: tutor.env.example names the public host and empty provider keys"
+      - "test: qa/src/deploy-files/phoenix.test.ts :: phoenix.service runs as phoenix on loopback with MemoryMax 2G and no tutor dependency"
+      - "test: qa/src/deploy-files/phoenix.test.ts :: phoenix-backup.service copies phoenix.sqlite at 03:30 Singapore and keeps 14 days"
+      - "test: qa/src/deploy-files/phoenix.test.ts :: phoenix.env.example holds the spec 7 addresses, auth, retention and empty secrets"
+      - "test: qa/src/deploy-files/phoenix.test.ts :: phoenix requirements pin arize-phoenix 23.2.0 with hashes for linux x86_64"
+      - "test: qa/src/deploy-files/pins.test.ts :: pins Node 24.19.0 linux-x64 and uv 0.14.0 with official SHA-256 values"
+      - "test: qa/src/deploy-files/pins.test.ts :: pins GitHub SSH host keys from the official Ed25519, ECDSA and RSA entries"
+  - id: INSTALL
+    text: "The script refuses to overwrite env, key, secret and data, and names no other service."
+    kind: unit
+    evidence:
+      - "test: qa/src/deploy-files/install.test.ts :: install.sh names no other service"
+      - "test: qa/src/deploy-files/install.test.ts :: install.sh refuses to overwrite env, key, secret and data"
+  - id: SOP
+    text: "Every command and path in the SOP exists in deploy/."
+    kind: unit
+    evidence:
+      - "test: qa/src/deploy-files/sop.test.ts :: every deploy/ path in the SOP exists in the repository or is a T117 contract file"
+      - "test: qa/src/deploy-files/sop.test.ts :: every server path in the SOP appears in a file under deploy/"
+      - "test: qa/src/deploy-files/sop.test.ts :: the SOP uses the parent placeholders and names the required operations"
+  - id: H1
+    text: Parent decisions V6 and V7.
+    kind: human
+    evidence:
+      - 'parent: 2026-12-24 replied "agree" to the listed decisions of the VPS plan (relayed by the coordinating agent)'
+# Known gaps
+# - These tests do not run a real Ubuntu install, systemd, or a network download of Node, uv or Phoenix.
+# - T117 owns deploy/src/cli.ts and deploy/src/backup-cli.ts. This branch names those contract paths; the files are not here yet.
+# - Phoenix reads the 90-day default only on first start. The 20,000-trace cap and daily check are set later in the Phoenix settings page.
+# - The hashed Phoenix lock was compiled on this Mac for linux x86_64 and Python 3.14. It was not installed on Ubuntu 26.04 in this task.
+# - Node 24.19.0 is the pin named for this task. nodejs.org currently lists a newer Node 24 release.
