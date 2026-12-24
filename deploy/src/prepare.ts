@@ -50,13 +50,14 @@ const runBuild = async (io: Io, dest: string, env: Record<string, string>): Prom
 
 export const preflightRelease = async (io: Io, sha: string): Promise<void> => {
   const dataDir = preflightDir(io.layout, sha);
-  mkdirSync(dataDir, { recursive: true });
-  io.chown(dataDir, 'tutor:tutor');
+  rmSync(dataDir, { recursive: true, force: true });
+  mkdirSync(dataDir, { mode: 0o700 });
   if (existsSync(io.layout.dbFile)) {
     const copy = join(dataDir, 'tutor.sqlite');
     await backupDatabase(io.layout.dbFile, copy);
     io.chown(copy, 'tutor:tutor');
   }
+  io.chown(dataDir, 'tutor:tutor');
   const env = preflightEnv(io.layout.nodeBin, io.layout.buildHome, dataDir, io.layout.preflightPort);
   const child = await io.startPreflight({ release: join(io.layout.releases, sha), dataDir, env });
   try { await assertPreflight(io, child); }

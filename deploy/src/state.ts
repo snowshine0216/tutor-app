@@ -9,9 +9,9 @@ export const emptyState = (): State => ({
   live: null, previous: null, failed: {}, paused: false, phase: 'idle', candidate: null, backup: null, blocked: null,
 });
 
-export const statePath = (layout: Layout): string => join(layout.stateDir, 'state.json');
+export const statePath = (layout: Pick<Layout, 'stateDir'>): string => join(layout.stateDir, 'state.json');
 
-export const readState = (layout: Layout): State => {
+export const readState = (layout: Pick<Layout, 'stateDir'>): State => {
   const text = readText(statePath(layout));
   if (text === undefined) throw new Error('state.json is missing');
   if (!text.trim()) throw new Error('state.json is empty');

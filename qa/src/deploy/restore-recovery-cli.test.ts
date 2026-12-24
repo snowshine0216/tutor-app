@@ -14,12 +14,13 @@ const cli = fileURLToPath(new URL('../../../deploy/src/restore-cli.ts', import.m
 const backupOf = (world: World) => join(world.root, 'checked.sqlite');
 const logOf = (world: World) => join(world.root, 'systemctl.log');
 
-const attempt = (world: World, service: string, database = world.layout.dbFile) =>
+const attempt = (world: World, service: string, database = world.layout.dbFile, loseBackup = false) =>
   spawnSync(process.execPath, [cli, backupOf(world), database, service], {
     cwd: world.root, encoding: 'utf8', timeout: 5_000,
     env: {
       PATH: world.root, TUTOR_DEPLOY_STATE: world.layout.stateDir, TUTOR_CURRENT: world.layout.current,
       TUTOR_DATA_DIR: world.layout.dataDir, SYSTEMCTL_LOG: logOf(world),
+      DROP_BACKUP_ON_STOP: loseBackup ? backupOf(world) : '',
     },
   });
 
@@ -27,7 +28,11 @@ const withRestoreWorld = async (test: (world: World) => void): Promise<void> => 
   const world = makeWorld();
   try {
     writeNote(backupOf(world), 'restored-answer');
-    writeFileSync(join(world.root, 'systemctl'), '#!/bin/bash\nprintf "%s\\n" "$*" >> "$SYSTEMCTL_LOG"\nif [[ "$1" == is-active ]]; then echo inactive; exit 3; fi\n', { mode: 0o700 });
+    writeFileSync(join(world.root, 'systemctl'), `#!/bin/bash
+printf '%s\\n' "$*" >> "$SYSTEMCTL_LOG"
+if [[ "$1" == stop && -n "$DROP_BACKUP_ON_STOP" ]]; then /bin/rm -f "$DROP_BACKUP_ON_STOP"; fi
+if [[ "$1" == is-active ]]; then echo inactive; exit 3; fi
+`, { mode: 0o700 });
     test(world);
   } finally { rmSync(world.root, { recursive: true, force: true }); }
 };
@@ -82,8 +87,7 @@ it('restores a paused Tutor stuck rolling back and clears the candidate without 
 it('keeps the pending phase and candidate after a failed operator restore', { meta: { guards: ['R294.11'] } }, async () => {
   await withRestoreWorld((world) => {
     const before = stuck(world);
-    mkdirSync(`${world.layout.dbFile}.restore`);
-    const result = attempt(world, 'tutor.service');
+    const result = attempt(world, 'tutor.service', world.layout.dbFile, true);
     expect(result.status).toBe(1);
     expect(readFileSync(logOf(world), 'utf8')).toContain('stop tutor.service\n');
     expect(readState(world.layout)).toEqual(before);

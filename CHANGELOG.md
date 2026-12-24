@@ -17,6 +17,10 @@ All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/
 - The VPS SOP's database copy and restore blocks stop on a failed step and leave the operator's shell open. Tutor resumes only after a successful restore and any temporary-copy cleanup.
 - Manual rollback requires an idle phase and an existing database. A paused Tutor can restore an older backup during `rolling-back` and keep its failure counts. Restore accepts the exact service names and their configured database paths.
 - The VPS SOP separates SSH logins from commands to run on the server. Server updates stop at the first failure, and SSH commands with no input leave later pasted lines available to the Mac shell.
+- Tutor startup and idle deploys require a database once history has been initialized. Restore and backup protect their staging writes from planted links, and preflight starts with a clean folder.
+- The VPS SOP calls out the base-domain placeholder. The installer reports domain mismatches, refuses incomplete secrets, and publishes new secrets from private temporary files.
+- The public Tutor host accepts only its exact HTTPS Origin when one is supplied. Deployer health checks time out while reading the response body as well as waiting for headers.
+- Removed the generated Vitest report and ignored the local report directory.
 
 ## [0.6.12] - 2026-12-19
 

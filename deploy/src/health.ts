@@ -24,9 +24,11 @@ const timed = async <T>(work: Promise<T>, timeoutMs: number): Promise<T> => {
 export const fetchHealth = async (port: number, timeoutMs: number, fetcher: HealthFetch = fetch as HealthFetch): Promise<boolean> => {
   const ctrl = new AbortController();
   try {
-    const res = await timed(fetcher(`http://127.0.0.1:${port}/api/health`, { signal: ctrl.signal }), timeoutMs);
-    const body = await res.json();
-    return res.ok && body.ok === true;
+    const request = async (): Promise<boolean> => {
+      const res = await fetcher(`http://127.0.0.1:${port}/api/health`, { signal: ctrl.signal });
+      return res.ok && (await res.json()).ok === true;
+    };
+    return await timed(request(), timeoutMs);
   } catch { return false; }
   finally { ctrl.abort(); }
 };

@@ -5,7 +5,7 @@ it('the SOP edits tutor.env on a mode-600 temporary copy before it reaches the s
   const section = readRepo('docs/SOP-deploy.md').split('## 3.')[1]?.split('## 4.')[0] ?? '';
   expect(section).toMatch(/mktemp/);
   expect(section).toMatch(/chmod 600/);
-  expect(section).toMatch(/TUTOR_PUBLIC_HOST=tutor\.example\.com/);
+  expect(section).toMatch(/tutor_host='tutor\.<base-domain>'/);
   expect(section).toMatch(/umask 077/);
   expect(section).not.toMatch(/scp \.env root@<server-ip>:\/etc\/tutor\/tutor\.env/);
   expect(section).toMatch(/rm -f "\$env_copy"/);

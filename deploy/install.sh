@@ -10,16 +10,24 @@ require_root
 DOMAIN=${1:-}
 
 require_domain() {
-  if [ -f "$(path_of /etc/phoenix/phoenix.env)" ]; then return 0; fi
-  if [ -z "$DOMAIN" ]; then
-    echo "first install needs a base domain, for example: bash deploy/install.sh example.com" >&2
-    exit 1
-  fi
-  if ! valid_domain "$DOMAIN"; then
+  local env_file
+  env_file=$(path_of /etc/phoenix/phoenix.env)
+  if [ -n "$DOMAIN" ] && ! valid_domain "$DOMAIN"; then
     echo "invalid base domain: $DOMAIN" >&2
     exit 1
   fi
+  if [ -e "$env_file" ] || [ -L "$env_file" ]; then
+    validate_phoenix_env "$env_file"
+    if [ -n "$DOMAIN" ] && ! grep -Fqix "PHOENIX_ROOT_URL=https://phoenix.${DOMAIN}" "$env_file"; then
+      echo "given base domain differs from the existing Phoenix domain; keeping phoenix.env" >&2
+    fi
+  elif [ -z "$DOMAIN" ]; then
+    echo "first install needs a base domain" >&2
+    exit 1
+  fi
 }
+
+require_domain
 
 ensure_user tutor /var/lib/tutor
 ensure_user tutor-build /var/cache/tutor-build
@@ -39,7 +47,7 @@ ensure_dir "$(path_of /var/backups/tutor)" 0700
 ensure_dir "$(path_of /var/backups/phoenix)" 0700
 ensure_dir "$(path_of /etc/systemd/system)" 0755
 own tutor:tutor "$(path_of /var/lib/tutor/data)"
-own tutor:tutor "$(path_of /var/lib/tutor-preflight)"
+own root:root "$(path_of /var/lib/tutor-preflight)"
 own tutor-build:tutor-build "$(path_of /var/cache/tutor-build)"
 own phoenix:phoenix "$(path_of /var/lib/phoenix)"
 
@@ -54,31 +62,41 @@ install_known_hosts() {
   chmod 0644 "$dest"
 }
 
-install_deploy_key() {
+install_deploy_key() (
   dest=$(path_of /etc/tutor/deploy_key)
-  if keep_file "$dest"; then
-    echo "Deploy public key (/etc/tutor/deploy_key.pub):"
-    if [ -f "${dest}.pub" ]; then cat "${dest}.pub"; fi
-    return 0
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    if [ -L "$dest" ] || [ ! -f "$dest" ] || ! ssh-keygen -y -P '' -f "$dest" >/dev/null 2>&1; then
+      echo "incomplete deploy key: check /etc/tutor/deploy_key" >&2
+      exit 1
+    fi
+  else
+    umask 077
+    stage=$(mktemp -d "${dest}.XXXXXX")
+    trap 'rm -rf "$stage"' EXIT
+    ssh-keygen -t ed25519 -f "$stage/key" -N '' -C tutor-deploy >/dev/null
+    mv "$stage/key.pub" "${dest}.pub"
+    mv "$stage/key" "$dest"
   fi
-  ssh-keygen -t ed25519 -f "$dest" -N '' -C tutor-deploy >/dev/null
-  chmod 0600 "$dest"
   echo "Deploy public key (/etc/tutor/deploy_key.pub):"
-  cat "${dest}.pub"
-}
+  if [ -f "${dest}.pub" ] && [ ! -L "${dest}.pub" ]; then cat "${dest}.pub"; fi
+)
 
-install_phoenix_env() {
+install_phoenix_env() (
   dest=$(path_of /etc/phoenix/phoenix.env)
   if keep_file "$dest"; then return 0; fi
+  umask 077
+  stage=$(mktemp "${dest}.XXXXXX")
+  trap 'rm -f "$stage"' EXIT
   secret=$(openssl rand -hex 32)
   pass=$(openssl rand -hex 16)
   origin="https://phoenix.${DOMAIN}"
   sed -e "s/^PHOENIX_SECRET=$/PHOENIX_SECRET=${secret}/" \
     -e "s/^PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD=$/PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD=${pass}/" \
     -e "s#https://phoenix.example.com#${origin}#g" \
-    "$HERE/env/phoenix.env.example" > "$dest"
-  chmod 0600 "$dest"
-}
+    "$HERE/env/phoenix.env.example" > "$stage"
+  validate_phoenix_env "$stage"
+  mv "$stage" "$dest"
+)
 
 install_deployer() {
   dest=$(path_of /opt/tutor/deployer)
@@ -138,7 +156,6 @@ enable_units() {
   fi
 }
 
-require_domain
 install_units
 install_known_hosts
 install_deploy_key

@@ -26,14 +26,14 @@ const runEnvCase = (newline: boolean, host: boolean): void => {
   const lines = ['DOUBAO_API_KEY=keep-me', ...(host ? ['TUTOR_PUBLIC_HOST=old.example.com'] : []), 'DEEPSEEK_API_KEY=also-keep'];
   const text = `${lines.join('\n')}${newline ? '\n' : ''}`;
   writeFileSync(join(mac, '.env'), text);
-  const ran = spawnSync('bash', ['-c', envBlock().replaceAll('<server-ip>', 'example.test')], {
+  const ran = spawnSync('bash', ['-c', envBlock().replaceAll('<server-ip>', 'example.test').replaceAll('<base-domain>', 'example.test')], {
     cwd: mac, encoding: 'utf8', env: { ...process.env, PATH: `${stubSsh(server)}:${process.env.PATH}` },
   });
   expect(ran.status).toBe(0);
   expect(readFileSync(join(mac, '.env'), 'utf8')).toBe(text);
   const written = readFileSync(join(server, 'etc', 'tutor', 'tutor.env'), 'utf8');
   expect(statSync(join(server, 'etc', 'tutor', 'tutor.env')).mode & 0o777).toBe(0o600);
-  expect(written).toContain('TUTOR_PUBLIC_HOST=tutor.example.com');
+  expect(written).toContain('TUTOR_PUBLIC_HOST=tutor.example.test');
   expect(written).toContain('DOUBAO_API_KEY=keep-me');
   expect(written).toContain('DEEPSEEK_API_KEY=also-keep');
   expect(written.split('\n').filter((line) => line.startsWith('TUTOR_PUBLIC_HOST=')).length).toBe(1);

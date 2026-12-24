@@ -1,31 +1,37 @@
 import { backup, DatabaseSync } from 'node:sqlite';
-import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, statSync, unlinkSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, statSync, unlinkSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { inspectDatabase } from './inspect.ts';
+import { regularStat } from './safe-files.ts';
 
 export const checkIntegrity = (path: string): boolean => {
   try { inspectDatabase(path); return true; } catch { return false; }
 };
 
 const refuseEmpty = (source: string): void => {
-  if (!existsSync(source)) throw new Error(`backup source missing: ${source}`);
-  if (statSync(source).size === 0) throw new Error(`backup source empty: ${source}`);
+  const stat = regularStat(source);
+  if (!stat) throw new Error(`backup source missing: ${source}`);
+  if (stat.size === 0) throw new Error(`backup source empty: ${source}`);
+  regularStat(`${source}-wal`);
+  regularStat(`${source}-shm`);
 };
 
-const dropPartial = (partial: string): void => {
-  try { unlinkSync(partial); } catch { /* none */ }
+const sqliteCopy = async (source: string, dest: string): Promise<void> => {
+  const db = new DatabaseSync(source, { readOnly: true });
+  try { await backup(db, dest); }
+  finally { db.close(); }
 };
 
 export const backupDatabase = async (source: string, dest: string): Promise<void> => {
   refuseEmpty(source);
-  const partial = `${dest}.partial`;
-  const db = new DatabaseSync(source);
-  try { await backup(db, partial); }
-  catch (error) { db.close(); dropPartial(partial); throw error; }
-  db.close();
-  if (!checkIntegrity(partial)) { dropPartial(partial); throw new Error(`backup failed integrity_check: ${dest}`); }
-  chmodSync(partial, 0o600);
-  renameSync(partial, dest);
+  const stage = mkdtempSync(join(dirname(dest), '.backup-'));
+  const partial = join(stage, 'copy.partial');
+  try {
+    await sqliteCopy(source, partial);
+    if (!checkIntegrity(partial)) throw new Error(`backup failed integrity_check: ${dest}`);
+    chmodSync(partial, 0o600);
+    renameSync(partial, dest);
+  } finally { rmSync(stage, { recursive: true, force: true }); }
 };
 
 export const backupStamp = (now: Date): string => now.toISOString().replace(/[:.]/g, '');

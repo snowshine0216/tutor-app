@@ -2,7 +2,7 @@ import { bumpFail, decideTip } from './decide.ts';
 import { descendsFrom, fetchMain } from './git.ts';
 import { acquireLock, releaseLock } from './lock.ts';
 import { buildRelease, preflightRelease } from './prepare.ts';
-import { recover } from './recover.ts';
+import { recover, requireHistory } from './recover.ts';
 import { isPaused } from './pause.ts';
 import { rebuildBrokenState, readState, writeState } from './state.ts';
 import { switchRelease } from './switch.ts';
@@ -28,7 +28,10 @@ export const runDeploy = async (io: Io): Promise<number> => {
 
 const runLocked = async (io: Io): Promise<number> => {
   const current = rebuildBrokenState(io.layout, io.log);
-  if (isPaused(io.layout) && (current.phase === 'idle' || current.phase === 'preparing')) return 0;
+  if (isPaused(io.layout) && (current.phase === 'idle' || current.phase === 'preparing')) {
+    requireHistory(io, current);
+    return 0;
+  }
   const recovered = await recover(io, current);
   if (recovered.phase !== 'idle') return 1;
   if (current.phase === 'rolling-back' || current.phase === 'restored') return 1;

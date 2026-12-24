@@ -47,7 +47,7 @@ Users: `tutor` runs the app, `tutor-build` runs `npm ci` and the web build, `pho
 - Unset or blank: today's behaviour, unchanged.
 - The match is exact and ignores case. No suffix, subdomain or wildcard match.
 - A value with a scheme, port, path, space, wildcard or no dot stops the start with a message naming `TUTOR_PUBLIC_HOST`.
-- With the public host set, the Origin must be the public host over `https:`; `http://` on it is refused. Loopback and `.ts.net` rules stay as they are.
+- When Host is the public host, a supplied Origin must be exactly `https://` plus that host, ignoring case. Requests to loopback and `.ts.net` hosts retain their existing Origin rules.
 - The server keeps listening on `127.0.0.1`.
 
 ## 5. Deployer (T117)
@@ -58,9 +58,9 @@ with commands and files injected, so tests run on macOS without root, systemd or
 1. Take a lock. A second run exits quietly. A pause flag also exits quietly.
 2. Fetch `main`. While holding the lock, drop stale `*.lock` files and the top-level index in `repo.git`. Clone to a temporary sibling, then rename. A leftover temporary folder is removed. A `repo.git` that is not a valid bare repository is cloned again. If fetch or rev-parse fails, clone to the temporary sibling; if that clone works, replace `repo.git`; if it fails too, keep the old one. Report Git's stderr when the operation fails. Nothing to do if the tip is live, or if it has failed 3 times. A tip that does not descend from the live commit is refused (rewritten history).
 3. Export the commit to a new release folder. As `tutor-build`, with an empty environment that holds no keys: `npm ci --ignore-scripts`, then `npm run build`.
-4. **Preflight:** copy the live database with SQLite's online backup into a temporary data folder. As `tutor`, start the new release on `127.0.0.1:8788` with no provider keys. `/api/health` must answer `ok: true` and `/` must return the page. Stop it and delete the temporary folder.
+4. **Preflight:** remove any leftover folder for the release. Copy the live database with SQLite's online backup into a fresh temporary data folder under a root-owned parent, then hand the folder to Tutor. As `tutor`, start the new release on `127.0.0.1:8788` with no provider keys. `/api/health` must answer `ok: true` and `/` must return the page. Stop it and delete the temporary folder. The per-request health timeout includes reading the body.
 5. **Switch:** record phase `before-start`, stop the app, make a verified backup (`PRAGMA integrity_check`), and move `current`. Record phase `switching` just before starting the candidate and waiting for health on 8787. Recovery in `before-start` restarts the previous release and can retry the tip without restoring its database. Once starting has been attempted, roll back a failed switch. After health is ok, a prune error is logged only, and a failed state write leaves phase `switching` for the next run to finish.
-6. **If health fails:** record the failed switch and phase `rolling-back` before restoring. Count each switch once, including when recovery finds the unhealthy candidate after an interruption. Stop, copy the step 5 backup to a temporary name, set mode and owner, fsync and check it, then move the live files aside, rename, and fsync the folder. A copy failure leaves the live files untouched. A failure after the move puts the live files back.
+6. **If health fails:** record the failed switch and phase `rolling-back` before restoring. Count each switch once, including when recovery finds the unhealthy candidate after an interruption. Stop, create the replacement exclusively without following links, copy through its descriptor, set mode and owner, fsync and check it, then move the live files to a fresh aside directory, rename, and fsync the folder. A symlink in place of the live database is refused. A copy failure leaves the live files untouched. A failure after the move puts the live files back.
 
    A successful restore writes phase `restored` immediately. Point `current` back, start the old release, and check health. Finish in phase `idle` even if the old release fails to start or is unhealthy. Report the failure and return exit 1. A later run can deploy a fixed tip. On a first install with no previous release, remove `current` and leave the failed candidate stopped.
 
@@ -76,7 +76,7 @@ Tutor restore takes the deploy lock before reading pause or phase and requires p
 
 `rollback` requires phase `idle` and an existing database. Otherwise it exits 1, leaves state, `current`, pause and the service as they were, and directs the operator to wait for the next automatic run and check status. For an eligible rollback it first takes a backup, with the same exit status and preserved state if the backup fails. It then writes `manual-rollback`, stops, points, starts, and writes idle plus pause. Rollback keeps the live database. It refuses a second rollback onto the blocked release. `pause` during an unfinished phase reports pending recovery. Logs go to the journal and omit environment values.
 
-Backups run nightly at 03:30 Singapore time, use SQLite's online backup and check the copy before pruning older ones. An empty source is refused. A failed backup removes its own `.partial` and never prunes.
+Backups run nightly at 03:30 Singapore time, use SQLite's online backup, and verify a copy in a private staging directory before renaming it into place and pruning. An empty or symlinked source is refused. A failed backup removes its own staging directory and keeps older backups.
 Photos, traces and other files in the data folder are copied by the off-server command in the SOP.
 SOP SSH login blocks contain only the login. Subsequent server blocks run inside that session. Remote commands without input use `ssh -n`. The deployer update, Mac database migration, and restore commands stop on the first failed step. Restore commands still attempt to remove the temporary upload. Tutor resumes after a successful restore and any required cleanup. The shell stays open on failure.
 
@@ -85,6 +85,7 @@ SOP SSH login blocks contain only the login. Subsequent server blocks run inside
 `tutor.service`: user `tutor`, `NODE_ENV=production`, `HOST=127.0.0.1`, `PORT=8787`, `TZ=Asia/Singapore` (the app groups days by local time),
 `TUTOR_DATA_DIR`, `RestartSec=3`, restart on failure, and the hardening Daybook uses (`NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `UMask=0077`).
 `EnvironmentFile` can override `Environment=`, so `ExecStart` forces `HOST`, `PORT`, `TUTOR_DATA_DIR`, `NODE_ENV` and `TZ` with `/usr/bin/env` after the env file.
+A first start can initialize the database. The service records initialization in the root-owned deploy state directory before launching Tutor. Once initialized, or when state already records a live release, an idle deploy and a service start refuse a missing database and direct the operator to restore in SOP section 12. Restore can repopulate the file while the service is stopped.
 Phoenix does the same for `PHOENIX_HOST`, `PHOENIX_PORT` and `PHOENIX_GRPC_PORT`.
 
 ## 7. Phoenix (T118)
@@ -102,8 +103,8 @@ Real family traces wait for the tracing PR, which must make the app's clear butt
 
 ## 8. Setup script
 
-`deploy/install.sh` runs as root, can be repeated safely, and never overwrites an existing env file, key, secret or data. The first install takes the base domain
-(`install.sh example.com`) and writes the Phoenix origin and root URL from it. Later runs do not need the domain. It creates users, folders, units and
+`deploy/install.sh` runs as root, can be repeated safely, and never overwrites an existing env file, key, secret or data. The first install takes a plain base domain
+(`install.sh '<base-domain>'`, with the placeholder replaced) and writes the Phoenix origin and root URL from it. Later runs can omit the domain. An invalid domain is refused before installation, and a changed domain is reported while preserving the Phoenix configuration. The installer publishes the generated Phoenix settings and deploy key by renaming private temporary files. Incomplete Phoenix settings or an invalid existing deploy key require repair before installation continues. It creates users, folders, units and
 the pinned Node and Python environments, prints the deploy **public** key only, and does not start the app until `tutor.env` exists.
 It never touches Daybook, Xray, cloudflared or sshd files.
 

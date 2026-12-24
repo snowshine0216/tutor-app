@@ -8,7 +8,8 @@ import '../deploy/test-timeout';
 
 const blocks = (text: string): string[] => [...text.matchAll(/```bash\n([\s\S]*?)```/g)].map((match) => match[1]!);
 const sop = readRepo('docs/SOP-deploy.md');
-const substitute = (block: string): string => block.replaceAll('<server-ip>', 'example.test').replaceAll('<family-email>', 'family@example.test');
+const substitute = (block: string): string =>
+  block.replaceAll('<server-ip>', 'example.test').replaceAll('<family-email>', 'family@example.test').replaceAll('<base-domain>', 'example.test');
 
 it('every SOP bash block passes bash syntax checking with placeholders filled in', { meta: { guards: ['R292.1'] } }, () => {
   expect(blocks(sop).length).toBeGreaterThan(0);
@@ -49,7 +50,7 @@ const restore = (source: string, service: 'tutor' | 'phoenix') => {
 const remove = (service: string) => `ssh -n ${host} rm -f /root/${service}-restore.sqlite`;
 const copy = (dir: string, service: string) => `scp ${dir}/tutor-offserver/${service}/${chosen} ${host}:/root/${service}-restore.sqlite`;
 const backupName = 'tutor-checked.sqlite';
-const stat = `ssh -n ${host} chown -R tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data && stat -c %s /var/lib/tutor/data/tutor.sqlite`;
+const stat = `ssh -n ${host} chown -Rh tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data && stat -c %s /var/lib/tutor/data/tutor.sqlite`;
 
 const cases = (dir: string) => [
   { name: '3.3', find: 'backup-cli.ts', calls: ['mktemp -d', `node deploy/src/backup-cli.ts backend/data/tutor.sqlite ${dir}/backup 14`, `scp ${dir}/backup/${backupName} ${host}:/var/lib/tutor/data/tutor.sqlite`, stat] },

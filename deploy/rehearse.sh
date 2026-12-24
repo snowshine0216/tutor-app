@@ -52,8 +52,10 @@ case "$cmd" in
       [ -e /opt/tutor/current ] || { echo "tutor.service: current release missing" >&2; exit 1; }
       work=$(unit_val WorkingDirectory)
       user=$(unit_val User)
+      exec_condition=$(unit_val ExecCondition)
       exec_start=$(unit_val ExecStart)
-      [ -n "$work" ] && [ -n "$user" ] && [ -n "$exec_start" ] || { echo "tutor.service unit incomplete" >&2; exit 1; }
+      [ -n "$work" ] && [ -n "$user" ] && [ -n "$exec_condition" ] && [ -n "$exec_start" ] || { echo "tutor.service unit incomplete" >&2; exit 1; }
+      ${exec_condition#+} || exit 1
       set -a; . /etc/tutor/tutor.env; set +a
       cd "$work"
       # shellcheck disable=SC2086
@@ -307,6 +309,25 @@ restore_checked_backup() {
   echo "restore-cli"
 }
 
+missing_live_database_requires_restore() {
+  local database=/var/lib/tutor/data/tutor.sqlite backup_dir backup
+  backup_dir=$(mktemp -d)
+  /opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts "$database" "$backup_dir" 14
+  backup=$(find "$backup_dir" -name 'tutor-*.sqlite')
+  systemctl stop tutor.service
+  rm -f "$database" "$database-wal" "$database-shm"
+  if systemctl start tutor.service; then refuse "started with a missing live database"; fi
+  if cli run; then refuse "deployed with a missing live database"; fi
+  [ ! -e "$database" ] || refuse "missing database was recreated"
+  cli pause
+  /opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts "$backup" "$database" tutor.service >>"$LOG" 2>&1
+  health_ok
+  note_present "$WAL_ROW"
+  rm -rf "$backup_dir"
+  cli resume
+  echo "missing live database requires restore"
+}
+
 git_cache_damage_does_not_block() {
   : > /opt/tutor/repo.git/index.lock
   : > /opt/tutor/repo.git/refs/heads/main
@@ -362,6 +383,7 @@ manual_rollback_keeps_rows
 e1_unwritable_backup
 restore_missing_refuses
 restore_checked_backup
+missing_live_database_requires_restore
 git_cache_damage_does_not_block
 empty_state_pauses
 check_release_modes &

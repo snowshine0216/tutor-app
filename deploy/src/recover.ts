@@ -1,4 +1,5 @@
 import { bumpFail } from './decide.ts';
+import { historyMarker, MISSING_HISTORY } from './database-history.ts';
 import { setPauseFile } from './pause.ts';
 import { currentSha, pointCurrent } from './release.ts';
 import { beginRollback, finishRollback, markRestored, startIfSafe, tryRestore, tryStartLive } from './switch.ts';
@@ -11,7 +12,14 @@ export const stopThenPoint = async (io: Io, sha: string | null): Promise<void> =
   pointCurrent(io.layout, sha);
 };
 
-export const ensureRunning = async (io: Io): Promise<void> => {
+export const requireHistory = (io: Io, state: State): void => {
+  if ((state.live || io.exists(historyMarker(io.layout.stateDir))) && !io.exists(io.layout.dbFile)) {
+    throw new Error(MISSING_HISTORY);
+  }
+};
+
+const ensureRunning = async (io: Io, state: State): Promise<void> => {
+  requireHistory(io, state);
   if (!io.exists(io.layout.envFile) || !currentSha(io.layout)) return;
   if (!(await io.idleHealthy())) await tryStartLive(io);
 };
@@ -66,7 +74,7 @@ const liveAccepted = async (io: Io, state: State): Promise<boolean> =>
 export const recover = async (io: Io, state: State): Promise<State> => {
   if (state.phase === 'manual-rollback') return finishManualRollback(io, state);
   if (state.phase === 'idle' || state.phase === 'preparing') {
-    await ensureRunning(io);
+    await ensureRunning(io, state);
     if (state.phase === 'preparing') writeState(io.layout, { ...state, phase: 'idle', candidate: null });
     return { ...state, phase: 'idle', candidate: null };
   }

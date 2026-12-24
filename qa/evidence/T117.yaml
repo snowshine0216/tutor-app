@@ -24,6 +24,8 @@ acs:
       - "test: qa/src/deploy/git-recover.test.ts :: reports Git stderr when the first clone is refused"
       - "test: qa/src/deploy/missing.test.ts :: waits for tutor.env and counts no failed attempt"
       - "test: qa/src/deploy/missing.test.ts :: treats a missing database as a first install and skips the backup"
+      - "test: qa/src/deploy/missing.test.ts :: refuses every idle run with missing history and points to SOP 12"
+      - "test: qa/src/deploy/missing.test.ts :: checks history at boot, permits first install and starts again after restore"
       - "test: qa/src/deploy/round3b.test.ts :: does not start the app when tutor.env is missing and nothing is listening"
       - "test: qa/src/deploy/round3b.test.ts :: says a deploy is running when the lock is held"
       - "test: qa/src/deploy/rollback-state.test.ts :: does not redeploy the rolled-back tip after resume until a newer commit exists"
@@ -46,6 +48,7 @@ acs:
       - "test: qa/src/deploy/owners.test.ts :: never follows a symlink when changing owners"
       - "test: qa/src/deploy/owners.test.ts :: uses tutor-build as the build user in the production runner"
       - "test: qa/src/deploy/preflight-prod.test.ts :: puts the preflight database in a tutor-owned folder named by sha"
+      - "test: qa/src/deploy/preflight-prod.test.ts :: removes the previous preflight folder before staging a new copy"
       - "test: qa/src/deploy/preflight-prod.test.ts :: starts the preflight child as user tutor with the injected spawn"
       - "test: qa/src/deploy/preflight-prod.test.ts :: fails preflight when the child exits even if port 8788 still answers"
       - "test: qa/src/deploy/preflight-prod.test.ts :: waits for the child to exit and then SIGKILLs after the limit"
@@ -56,6 +59,7 @@ acs:
       - "test: qa/src/deploy/health-wait.test.ts :: allows 60 seconds after a start and 2 seconds per request"
       - "test: qa/src/deploy/health-wait.test.ts :: keeps the every-minute idle check quick"
       - "test: qa/src/deploy/health-wait.test.ts :: aborts a health request that exceeds the per-request timeout"
+      - "test: qa/src/deploy/health-wait.test.ts :: bounds the health response body read by the request timeout"
       - "test: qa/src/deploy/restore-mode.test.ts :: keeps the original mode and writes through a rename"
       - "test: qa/src/deploy/restore-mode.test.ts :: never overwrites an earlier failed copy"
       - "test: qa/src/deploy/build-log.test.ts :: logs the last 40 lines of a failed build"
@@ -87,6 +91,7 @@ acs:
       - "test: qa/src/deploy/restore-refuse.test.ts :: refuses to back up an empty source database"
       - "test: qa/src/deploy/restore-order.test.ts :: leaves the live database untouched when the backup cannot be copied"
       - "test: qa/src/deploy/restore-order.test.ts :: puts the live files back when the replacement cannot take the live name"
+      - "test: qa/src/deploy/symlink-writes.test.ts :: restore and backup leave planted symlink targets and their modes unchanged"
       - "test: qa/src/deploy/rollback-restore.test.ts :: starts the old release on the unrestored database and counts the failure"
       - "test: qa/src/deploy/rollback-restore.test.ts :: keeps rolling-back when the old release is also unhealthy after a failed restore"
       - "test: qa/src/deploy/succeed-keep.test.ts :: logs a prune error and keeps answers written after the healthy switch"
@@ -168,4 +173,4 @@ acs:
 # - Hosted CI, Cloudflare and a real merge-to-deploy loop were not tried.
 # - ConnectTimeout is 15 seconds; the review named ConnectTimeout without a value.
 # - The container has no systemd, so the rehearsal uses a stand-in that reads ExecStart from deploy/systemd/tutor.service.
-# - The rehearsal ran on arm64 on commit ac8cf80. The installer's own x86_64 downloads and the Phoenix install are first exercised on the VPS.
+# - The rehearsal ran on arm64; its log names the commit. The installer's own x86_64 downloads and the Phoenix install are first exercised on the VPS.

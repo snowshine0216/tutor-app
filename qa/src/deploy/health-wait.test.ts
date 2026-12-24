@@ -19,4 +19,12 @@ describe('health timeouts', () => {
     expect(ok).toBe(false);
     expect(Date.now() - started).toBeLessThan(1_000);
   });
+
+  it('bounds the health response body read by the request timeout', { meta: { guards: ['R295.7'] } }, async () => {
+    const ok = await fetchHealth(9, 10, async () => ({
+      ok: true,
+      json: async () => { await new Promise((resolve) => setTimeout(resolve, 100)); return { ok: true }; },
+    }));
+    expect(ok).toBe(false);
+  });
 });

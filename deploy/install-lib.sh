@@ -41,6 +41,7 @@ fetch_checked() {
 }
 
 ensure_dir() {
+  if [ -L "$1" ]; then echo "refusing symlink directory: $1" >&2; return 1; fi
   mkdir -p "$1"
   if [ -n "${2:-}" ]; then chmod "$2" "$1"; fi
 }
@@ -52,15 +53,29 @@ ensure_user() {
 }
 
 own() {
-  if is_real; then chown "$1" "$2"; fi
+  if is_real; then chown -h "$1" "$2"; fi
 }
 
 valid_domain() {
-  case "$1" in
-    ''|.*|*.|*..*|*[!A-Za-z0-9.-]*) return 1 ;;
-  esac
-  case "$1" in
-    *.*) return 0 ;;
-  esac
+  local LC_ALL=C label='[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?' pattern
+  pattern="^${label}(\\.${label})+$"
+  [[ ${#1} -le 253 && "$1" =~ $pattern ]]
+}
+
+has_secret() {
+  awk -v key="$1" '
+    index($0, key "=") == 1 {
+      value = substr($0, length(key) + 2)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
+      count++
+    }
+    END { exit !(count == 1 && value != "" && value != "\"\"" && value != "\047\047" && value !~ /^#/) }
+  ' "$2"
+}
+
+validate_phoenix_env() {
+  if [ ! -L "$1" ] && [ -f "$1" ] && has_secret PHOENIX_SECRET "$1" &&
+     has_secret PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD "$1"; then return 0; fi
+  echo "incomplete Phoenix configuration: check PHOENIX_SECRET and PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD" >&2
   return 1
 }

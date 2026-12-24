@@ -72,7 +72,7 @@ it('install.sh starts the timers before tutor.env exists and leaves tutor stoppe
 
 it('the SOP pauses before a deployer update and resumes only after a fix is merged', () => {
   const sop = readRepo('docs/SOP-deploy.md');
-  expect(sop).toContain('sudo bash deploy/install.sh example.com');
+  expect(sop).toContain("sudo bash deploy/install.sh '<base-domain>'");
   expect(sop).toMatch(/pause first/i);
   expect(sop).toMatch(/resume only when a fix is merged/i);
   expect(sop).toMatch(/no other service/i);
