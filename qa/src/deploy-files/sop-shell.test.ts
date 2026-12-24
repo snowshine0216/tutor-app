@@ -22,18 +22,34 @@ it('no SOP bash block exits the parent shell', { meta: { guards: ['R292.2'] } },
   for (const block of blocks(sop)) expect(block).not.toMatch(/\bexit\b/);
 });
 
+const bareLogin = /^\s*ssh root@<server-ip>\s*$/;
+
+it('puts each interactive SSH login in a block by itself', { meta: { guards: ['R294.3'] } }, () => {
+  const blocksWithLogin = blocks(sop).filter((block) => block.split('\n').some((line) => bareLogin.test(line)));
+  expect(blocksWithLogin).toHaveLength(2);
+  expect(blocksWithLogin.every((block) => bareLogin.test(block))).toBe(true);
+});
+
+it('uses ssh -n for each SOP command without stdin', { meta: { guards: ['R294.12'] } }, () => {
+  const commands = blocks(sop).flatMap((block) => block.split('\n')).map((line) => line.trim()).filter((line) => /^ssh /.test(line));
+  const fed = commands.filter((line) => line.includes('< "$env_copy"'));
+  expect(fed).toHaveLength(1);
+  expect(fed[0]).toMatch(/^ssh root@<server-ip> /);
+  expect(commands.filter((line) => !bareLogin.test(line) && !fed.includes(line) && !line.startsWith('ssh -n '))).toEqual([]);
+});
+
 const host = 'root@example.test';
 const node = '/opt/tutor/node/bin/node /opt/tutor/deployer/src';
 const chosen = 'chosen.sqlite';
-const cli = (word: string) => `ssh ${host} ${node}/cli.ts ${word}`;
+const cli = (word: string) => `ssh -n ${host} ${node}/cli.ts ${word}`;
 const restore = (source: string, service: 'tutor' | 'phoenix') => {
   const live = service === 'tutor' ? 'tutor/data/tutor' : 'phoenix/phoenix';
-  return `ssh ${host} ${node}/restore-cli.ts ${source} /var/lib/${live}.sqlite ${service}.service`;
+  return `ssh -n ${host} ${node}/restore-cli.ts ${source} /var/lib/${live}.sqlite ${service}.service`;
 };
-const remove = (service: string) => `ssh ${host} rm -f /root/${service}-restore.sqlite`;
+const remove = (service: string) => `ssh -n ${host} rm -f /root/${service}-restore.sqlite`;
 const copy = (dir: string, service: string) => `scp ${dir}/tutor-offserver/${service}/${chosen} ${host}:/root/${service}-restore.sqlite`;
 const backupName = 'tutor-checked.sqlite';
-const stat = `ssh ${host} chown -R tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data && stat -c %s /var/lib/tutor/data/tutor.sqlite`;
+const stat = `ssh -n ${host} chown -R tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data && stat -c %s /var/lib/tutor/data/tutor.sqlite`;
 
 const cases = (dir: string) => [
   { name: '3.3', find: 'backup-cli.ts', calls: ['mktemp -d', `node deploy/src/backup-cli.ts backend/data/tutor.sqlite ${dir}/backup 14`, `scp ${dir}/backup/${backupName} ${host}:/var/lib/tutor/data/tutor.sqlite`, stat] },
@@ -49,7 +65,7 @@ printf '%s\\n' "$call" >> "$SOP_DIR/calls"
 [[ "$call" != "$FAIL_CALL" ]] || exit 17
 case "\${0##*/}" in
   mktemp) printf '%s/backup\\n' "$SOP_DIR" ;;
-  node) : > "$3/${backupName}" ;;
+  node) if [[ "$1" == deploy/src/backup-cli.ts ]]; then : > "$3/${backupName}"; fi ;;
 esac
 `;
 
@@ -78,6 +94,36 @@ const casesInTemp = (test: (dir: string, fixture: ReturnType<typeof cases>[numbe
     for (const fixture of cases(dir)) test(dir, fixture);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 };
+
+const updateCalls = (dir: string): string[] => [
+  `node /opt/tutor/deployer/src/cli.ts pause`, `cd ${dir}/tutor-app`, 'git pull --ff-only',
+  'bash deploy/install.sh', 'node /opt/tutor/deployer/src/cli.ts status', 'node /opt/tutor/deployer/src/cli.ts resume',
+];
+
+const tryUpdate = (dir: string, text: string, failure: string) => {
+  const log = join(dir, 'calls');
+  rmSync(log, { force: true });
+  const result = spawnSync('/bin/zsh', ['-fc', `cd() { "$SOP_DIR/cd" "$@" && builtin cd "$@"; }\n${text}`], {
+    cwd: dir, encoding: 'utf8', timeout: 5_000,
+    env: { HOME: dir, PATH: dir, SOP_DIR: dir, FAIL_CALL: failure },
+  });
+  if (result.stderr) throw new Error(result.stderr);
+  return { code: result.status, calls: existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [] };
+};
+
+it('runs the server update in zsh and stops at every failing step', { meta: { guards: ['R294.4'] } }, () => {
+  const section = sop.split('## 8.')[1]!.split('## 9.')[0]!;
+  const block = substitute(blocks(section).find((part) => part.includes('git pull'))!).replaceAll('/opt/tutor/node/bin/node', 'node');
+  const dir = mkdtempSync(join(tmpdir(), 'tutor-sop-update-'));
+  try {
+    mkdirSync(join(dir, 'tutor-app'));
+    for (const name of ['node', 'cd', 'git', 'bash', 'ssh']) writeFileSync(join(dir, name), stub, { mode: 0o700 });
+    const calls = updateCalls(dir);
+    const attempts = calls.map((call) => tryUpdate(dir, block, call));
+    expect(attempts).toEqual(calls.map((_, index) => ({ code: 17, calls: calls.slice(0, index + 1) })));
+    expect(tryUpdate(dir, block, '')).toEqual({ code: 0, calls });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
 
 it('SOP 3.3 and all restore blocks run each command in order with resume last', { meta: { guards: ['R292.13'] } }, () => {
   const failures: string[] = [];

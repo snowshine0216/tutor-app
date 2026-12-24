@@ -10,10 +10,13 @@ Repo files named below: `deploy/install.sh`, `deploy/src/cli.ts`, `deploy/src/ba
 
 Order: clone, install, deploy key, stop the Mac app, copy data and fix owners, copy `tutor.env` last, then watch the first deploy.
 
-1. Log in and clone the public repository:
+1. Log in to the server:
    ```bash
    ssh root@<server-ip>
-   git clone https://github.com/snowshine0216/tutor-app.git
+   ```
+   Once logged in, run this block on the server:
+   ```bash
+   git clone https://github.com/snowshine0216/tutor-app.git &&
    cd tutor-app
    ```
 2. Save the running services, then install. First install takes the base domain:
@@ -52,7 +55,7 @@ Stop the Mac app first. A live copy of a running SQLite database can be torn. Ru
    backup_dir=$(mktemp -d) &&
    node deploy/src/backup-cli.ts backend/data/tutor.sqlite "$backup_dir" 14 &&
    scp "$backup_dir"/tutor-*.sqlite root@<server-ip>:/var/lib/tutor/data/tutor.sqlite &&
-   ssh root@<server-ip> 'chown -R tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data && stat -c %s /var/lib/tutor/data/tutor.sqlite'
+   ssh -n root@<server-ip> 'chown -R tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data && stat -c %s /var/lib/tutor/data/tutor.sqlite'
    ```
 4. Go on only if that line shows the size. Copy `tutor.env` last. Edit the host line on a mode-600 temporary copy so the Mac `.env` stays unchanged. The timer can start the app within a minute, so the file must never be readable by others on the server, not even briefly. Join the commands so a failure stops:
    ```bash
@@ -72,8 +75,8 @@ Stop the Mac app first. A live copy of a running SQLite database can be torn. Ru
 5. After moving, the Mac app must not be used, or the two histories diverge.
 6. Watch the first deploy:
    ```bash
-   ssh root@<server-ip> 'journalctl -u tutor-deploy -u tutor -n 100 --no-pager'
-   ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts status'
+   ssh -n root@<server-ip> 'journalctl -u tutor-deploy -u tutor -n 100 --no-pager'
+   ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts status'
    ```
 7. Once the server shows the data, delete the Mac backup folder. It holds her history.
    ```bash
@@ -96,9 +99,9 @@ Do these in order. No inbound port is opened.
 ## 5. Daily status and logs
 
 ```bash
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts status'
-ssh root@<server-ip> 'systemctl status tutor phoenix tutor-deploy.timer tutor-backup.timer phoenix-backup.timer'
-ssh root@<server-ip> 'journalctl -u tutor -u phoenix -u tutor-deploy -u tutor-backup -u phoenix-backup -n 100 --no-pager'
+ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts status'
+ssh -n root@<server-ip> 'systemctl status tutor phoenix tutor-deploy.timer tutor-backup.timer phoenix-backup.timer'
+ssh -n root@<server-ip> 'journalctl -u tutor -u phoenix -u tutor-deploy -u tutor-backup -u phoenix-backup -n 100 --no-pager'
 ```
 
 ## 6. Pause and resume
@@ -106,29 +109,34 @@ ssh root@<server-ip> 'journalctl -u tutor -u phoenix -u tutor-deploy -u tutor-ba
 Pause before a live voice chat if you do not want a restart. If a command says a deploy is running, try again in a few minutes.
 
 ```bash
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause'
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
+ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause'
+ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
 ```
 
 ## 7. Rollback
 
-Rollback returns to the previous release and pauses automatic deploys. It does not restore a database. After a rollback, resume only when a fix is merged.
+Rollback returns to the previous release, keeps the live database, and pauses automatic deploys. It requires an idle deploy phase and a live database. If it refuses because recovery is pending, wait for the next automatic run and check status. After a rollback, resume only when a fix is merged.
 
 ```bash
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts rollback'
+ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts rollback'
 ```
 
 ## 8. Update the deployer itself
 
-A merge to `main` never changes `/opt/tutor/deployer`. Pause first, then update the server clone:
+A merge to `main` never changes `/opt/tutor/deployer`. Log in to the server:
 
 ```bash
 ssh root@<server-ip>
-/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause
-cd ~/tutor-app
-git pull --ff-only
-bash deploy/install.sh
-/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts status
+```
+
+Once logged in, run this block on the server:
+
+```bash
+/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause &&
+cd ~/tutor-app &&
+git pull --ff-only &&
+bash deploy/install.sh &&
+/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts status &&
 /opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume
 ```
 
@@ -137,7 +145,7 @@ bash deploy/install.sh
 1. Edit `/etc/tutor/tutor.env` on the server. Do not copy it into git.
 2. Restart Tutor:
    ```bash
-   ssh root@<server-ip> 'systemctl restart tutor'
+   ssh -n root@<server-ip> 'systemctl restart tutor'
    ```
 
 ## 10. Backup
@@ -150,8 +158,8 @@ Nightly backups run at 03:30 Singapore time and keep 14 days.
 Manual copy:
 
 ```bash
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts /var/lib/tutor/data/tutor.sqlite /var/backups/tutor 14'
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts /var/lib/phoenix/phoenix.sqlite /var/backups/phoenix 14'
+ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts /var/lib/tutor/data/tutor.sqlite /var/backups/tutor 14'
+ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts /var/lib/phoenix/phoenix.sqlite /var/backups/phoenix 14'
 ```
 
 A failed backup does not delete older files. Photos and other files in `/var/lib/tutor/data` are not in the nightly database copy.
@@ -162,8 +170,8 @@ Backups on the VPS do not survive losing the VPS. A live copy of a running SQLit
 
 ```bash
 mkdir -p ~/tutor-offserver
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts /var/lib/tutor/data/tutor.sqlite /var/backups/tutor 14'
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts /var/lib/phoenix/phoenix.sqlite /var/backups/phoenix 14'
+ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts /var/lib/tutor/data/tutor.sqlite /var/backups/tutor 14'
+ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts /var/lib/phoenix/phoenix.sqlite /var/backups/phoenix 14'
 scp -r root@<server-ip>:/var/backups/tutor ~/tutor-offserver/
 scp -r root@<server-ip>:/var/backups/phoenix ~/tutor-offserver/
 rsync -a --exclude /tutor.sqlite --exclude '/tutor.sqlite-wal' --exclude '/tutor.sqlite-shm' \
@@ -179,7 +187,7 @@ Copying over `tutor.sqlite` while old `-wal` or `-shm` files remain corrupts it.
 Tutor, from a backup already on the server:
 
 ```bash
-ssh root@<server-ip> 'ls -1 /var/backups/tutor'
+ssh -n root@<server-ip> 'ls -1 /var/backups/tutor'
 ```
 
 ```bash
@@ -187,9 +195,9 @@ chosen=tutor-2026-12-24T033000000Z.sqlite
 ```
 
 ```bash
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause' &&
-ssh root@<server-ip> /opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /var/backups/tutor/"$chosen" /var/lib/tutor/data/tutor.sqlite tutor.service &&
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
+ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause' &&
+ssh -n root@<server-ip> /opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /var/backups/tutor/"$chosen" /var/lib/tutor/data/tutor.sqlite tutor.service &&
+ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
 ```
 
 Tutor, from the Mac copy:
@@ -203,13 +211,13 @@ chosen=tutor-2026-12-24T033000000Z.sqlite
 ```
 
 ```bash
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause' &&
+ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause' &&
 scp ~/tutor-offserver/tutor/"$chosen" root@<server-ip>:/root/tutor-restore.sqlite &&
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /root/tutor-restore.sqlite /var/lib/tutor/data/tutor.sqlite tutor.service'
+ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /root/tutor-restore.sqlite /var/lib/tutor/data/tutor.sqlite tutor.service'
 rc=$?
-ssh root@<server-ip> 'rm -f /root/tutor-restore.sqlite' || rc=$?
+ssh -n root@<server-ip> 'rm -f /root/tutor-restore.sqlite' || rc=$?
 if [ "$rc" -eq 0 ]; then
-  ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
+  ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
 else
   echo 'restore or cleanup failed. Check deploy pause status.'
   false
@@ -219,7 +227,7 @@ fi
 Phoenix, from a backup already on the server:
 
 ```bash
-ssh root@<server-ip> 'ls -1 /var/backups/phoenix'
+ssh -n root@<server-ip> 'ls -1 /var/backups/phoenix'
 ```
 
 ```bash
@@ -227,7 +235,7 @@ chosen=phoenix-2026-12-24T033000000Z.sqlite
 ```
 
 ```bash
-ssh root@<server-ip> /opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /var/backups/phoenix/"$chosen" /var/lib/phoenix/phoenix.sqlite phoenix.service
+ssh -n root@<server-ip> /opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /var/backups/phoenix/"$chosen" /var/lib/phoenix/phoenix.sqlite phoenix.service
 ```
 
 Phoenix, from the Mac copy:
@@ -242,9 +250,9 @@ chosen=phoenix-2026-12-24T033000000Z.sqlite
 
 ```bash
 scp ~/tutor-offserver/phoenix/"$chosen" root@<server-ip>:/root/phoenix-restore.sqlite &&
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /root/phoenix-restore.sqlite /var/lib/phoenix/phoenix.sqlite phoenix.service'
+ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /root/phoenix-restore.sqlite /var/lib/phoenix/phoenix.sqlite phoenix.service'
 rc=$?
-ssh root@<server-ip> 'rm -f /root/phoenix-restore.sqlite' || rc=$?
+ssh -n root@<server-ip> 'rm -f /root/phoenix-restore.sqlite' || rc=$?
 if [ "$rc" -ne 0 ]; then
   echo 'restore or cleanup failed'
   false
@@ -257,7 +265,7 @@ fi
 2. Phoenix then asks for its own login. The email is `admin@localhost`.
 3. Read the first password on the server:
    ```bash
-   ssh root@<server-ip> 'grep PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD /etc/phoenix/phoenix.env'
+   ssh -n root@<server-ip> 'grep PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD /etc/phoenix/phoenix.env'
    ```
 4. Change that password after the first login.
 
@@ -287,7 +295,7 @@ Upgrade:
 
 1. Back up Phoenix first:
    ```bash
-   ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts /var/lib/phoenix/phoenix.sqlite /var/backups/phoenix 14'
+   ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts /var/lib/phoenix/phoenix.sqlite /var/backups/phoenix 14'
    ```
 2. Put the new hashed file at `deploy/phoenix/requirements.txt`.
 3. Copy the repository to the server.
@@ -302,7 +310,7 @@ Restore: use section 12.
 2. If a bad Tutor release is live, roll back (section 7). Resume only when a fix is merged.
 3. To retry a failed deploy after the cause is fixed:
    ```bash
-   ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
+   ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
    ```
    Resume clears the failed counts so the same tip can be tried again.
 4. If Tutor will not start, check that `/etc/tutor/tutor.env` exists and that `/var/lib/tutor/data/tutor.sqlite` is present.
@@ -311,8 +319,9 @@ Restore: use section 12.
 7. If the disk is full, copy data to the Mac (section 11) before deleting anything.
 8. Check that no other service was changed: Daybook, Xray, the shared tunnel and ssh stay as they are. This install does not change them. Diff the saved before-install list against a new list. New lines should be only tutor and phoenix. Checking only ssh proves nothing.
    ```bash
-   ssh root@<server-ip> 'systemctl list-units --type=service --state=running --no-pager --plain --no-legend > /root/tutor-services-after.txt'
-   ssh root@<server-ip> 'diff /root/tutor-services-before.txt /root/tutor-services-after.txt'
+   ssh -n root@<server-ip> 'systemctl list-units --type=service --state=running --no-pager --plain --no-legend > /root/tutor-services-after.txt'
+   ssh -n root@<server-ip> 'diff /root/tutor-services-before.txt /root/tutor-services-after.txt'
    ```
 9. Deleting `/opt/tutor/repo.git` is safe. It is only a cache. The next deploy clones it again.
 10. If the log says `state.json was unreadable`, check status (section 5), then resume.
+11. If status shows `rolling-back` for more than a few minutes, restore an older checked Tutor backup using section 12.

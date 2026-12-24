@@ -14,7 +14,26 @@ const cliWords = (text: string): string[] =>
   [...text.matchAll(/src\/cli\.ts ([a-z]+)/g)].map((match) => match[1]!);
 
 const backupNames = (text: string): string[] =>
-  [...text.matchAll(/\b(?:tutor|phoenix)-\d{4}-\d{2}-\d{2}T\d+Z\.sqlite\b/g)].map((match) => match[0]);
+  [...text.matchAll(/\b(?:tutor|phoenix)-[^\s'"`/<>;|&]+\.sqlite\b/g)].map((match) => match[0]);
+
+const isBackupName = (name: string): boolean => {
+  const parts = /^(tutor|phoenix)-(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})(\d{2})(\d{3})Z\.sqlite$/.exec(name);
+  if (!parts) return false;
+  const [, service, day, h, m, s, ms] = parts;
+  const date = new Date(`${day}T${h}:${m}:${s}.${ms}Z`);
+  return Number.isFinite(date.getTime()) && name === backupFileName(`${service}.sqlite`, date);
+};
+
+const invalidBackupNames = (text: string): string[] => {
+  const migration = text.indexOf('## 3.');
+  const end = text.indexOf('## 4.', migration);
+  const allowedGlob = /(^[ \t]+scp "\$backup_dir"\/)tutor-\*\.sqlite(?= root@<server-ip>:\/var\/lib\/tutor\/data\/tutor\.sqlite)/m;
+  const checked = migration >= 0 && end > migration
+    ? text.slice(0, migration) + text.slice(migration, end).replace(allowedGlob, '$1') + text.slice(end)
+    : text;
+  const withoutStaging = checked.replace(/\/root\/(?:tutor|phoenix)-restore\.sqlite\b/g, '');
+  return backupNames(withoutStaging).filter((name) => !isBackupName(name));
+};
 
 const argsAfterCli = (prefix: string, suffix: string): string[] => {
   const openQuote = prefix.replace(/'[^']*'|"[^"]*"/g, '').match(/['"]/)?.[0];
@@ -34,12 +53,14 @@ it('every SOP deployer command is a real cli.ts word', { meta: { guards: ['R279.
 });
 
 it('every SOP backup example matches the real backup name function', { meta: { guards: ['R279.2'] } }, () => {
-  const when = new Date('2026-12-24T03:30:00.000Z');
-  expect(backupNames(sop()).length).toBeGreaterThan(0);
-  backupNames(sop()).forEach((name) => {
-    const source = name.startsWith('phoenix-') ? 'phoenix.sqlite' : 'tutor.sqlite';
-    expect(name).toBe(backupFileName(source, when));
-  });
+  expect(backupNames(sop()).some(isBackupName)).toBe(true);
+  expect(invalidBackupNames(sop())).toEqual([]);
+});
+
+it('detects malformed Tutor and Phoenix backup examples and misplaced globs', { meta: { guards: ['R294.7'] } }, () => {
+  expect(invalidBackupNames('tutor-YYYYMMDD.sqlite phoenix-2026-02-30T033000000Z.sqlite tutor-*.sqlite phoenix-2026-02-28T033000000Z.sqlite')).toEqual([
+    'tutor-YYYYMMDD.sqlite', 'phoenix-2026-02-30T033000000Z.sqlite', 'tutor-*.sqlite',
+  ]);
 });
 
 it('every SOP backup-cli and restore-cli call has the real argument count', { meta: { guards: ['R279.3'] } }, () => {
