@@ -16,8 +16,9 @@ Order: clone, install, deploy key, stop the Mac app, copy data and fix owners, c
    git clone https://github.com/snowshine0216/tutor-app.git
    cd tutor-app
    ```
-2. First install takes the base domain:
+2. Save the running services, then install. First install takes the base domain:
    ```bash
+   systemctl list-units --type=service --state=running --no-pager --plain --no-legend > /root/tutor-services-before.txt
    sudo bash deploy/install.sh example.com
    ```
    Later runs do not need the domain: `sudo bash deploy/install.sh`.
@@ -38,7 +39,7 @@ The script may be run again. It never overwrites `/etc/tutor/tutor.env`, `/etc/t
 
 ## 3. Copy keys and data from the Mac
 
-Stop the Mac app first. A live copy of a running SQLite database can be torn.
+Stop the Mac app first. A live copy of a running SQLite database can be torn. Run the Mac commands from the Mac's main checkout of the repository, in one shell.
 
 1. On the Mac, stop `npm start` or `npm run dev`. Newest answers can still sit only in `tutor.sqlite-wal` until a checked backup is made.
 2. Copy photos and other files, not the live database. Copy `backup-*.sqlite` files too: they are history.
@@ -48,9 +49,9 @@ Stop the Mac app first. A live copy of a running SQLite database can be torn.
    ```
 3. On the Mac, make one checked file with `backup-cli`, then copy that as tutor.sqlite and fix owners:
    ```bash
-   mkdir -p /tmp/tutor-mac-backup
-   node deploy/src/backup-cli.ts backend/data/tutor.sqlite /tmp/tutor-mac-backup 14
-   scp /tmp/tutor-mac-backup/tutor-*.sqlite root@<server-ip>:/var/lib/tutor/data/tutor.sqlite
+   backup_dir=$(mktemp -d)
+   node deploy/src/backup-cli.ts backend/data/tutor.sqlite "$backup_dir" 14
+   scp "$backup_dir"/tutor-*.sqlite root@<server-ip>:/var/lib/tutor/data/tutor.sqlite
    ssh root@<server-ip> 'chown -R tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data'
    ```
 4. Copy `tutor.env` last, then edit it on the server so `TUTOR_PUBLIC_HOST=tutor.example.com`:
@@ -63,6 +64,10 @@ Stop the Mac app first. A live copy of a running SQLite database can be torn.
    ```bash
    ssh root@<server-ip> 'journalctl -u tutor-deploy -u tutor -n 100 --no-pager'
    ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts status'
+   ```
+7. Once the server shows the data, delete the Mac backup folder. It holds her history.
+   ```bash
+   rm -rf "$backup_dir"
    ```
 
 Phoenix starts empty. Leave the Mac Phoenix data where it is.
@@ -105,25 +110,16 @@ ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts ro
 
 ## 8. Update the deployer itself
 
-A merge to `main` never changes `/opt/tutor/deployer`. To update it, pause first:
+A merge to `main` never changes `/opt/tutor/deployer`. Pause first, then update the server clone:
 
 ```bash
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause'
-```
-
-Then update the clone and copy it onto the server:
-
-```bash
+ssh root@<server-ip>
+/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause
 cd ~/tutor-app
-git pull
-```
-
-Then run:
-
-```bash
-sudo bash deploy/install.sh
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts status'
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
+git pull --ff-only
+bash deploy/install.sh
+/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts status
+/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume
 ```
 
 ## 9. Change a key
@@ -209,12 +205,12 @@ Until the tracing change lands, leave Phoenix running with made-up data only.
 
 ## 15. Retention
 
-Phoenix keeps traces for 90 days. That value is read only on the first start with a new database.
+Phoenix's default policy already keeps traces for 90 days, but that check runs only on Sundays. The 90-day value is read only on the first start with a new database.
 
-After login, open Phoenix settings and set:
+After login, open Phoenix settings and change:
 
-1. The 20,000-trace cap.
-2. The daily check.
+1. The schedule from Sunday to daily.
+2. The 20,000-trace cap.
 
 Expired traces can stay in `/var/backups/phoenix` for up to 14 more days.
 
@@ -242,7 +238,8 @@ Restore: use section 12.
 5. If Phoenix is down, Tutor still runs. The two services do not depend on each other.
 6. If login fails, confirm Access, then **Protect with Access**, then the Phoenix password.
 7. If the disk is full, copy data to the Mac (section 11) before deleting anything.
-8. Check that no other service was changed: Daybook, Xray, the shared tunnel and ssh stay as they are. This install does not change them. List running services before install and after install, then compare the two lists. Checking only ssh proves nothing.
+8. Check that no other service was changed: Daybook, Xray, the shared tunnel and ssh stay as they are. This install does not change them. Diff the saved before-install list against a new list. New lines should be only tutor and phoenix. Checking only ssh proves nothing.
    ```bash
-   ssh root@<server-ip> 'systemctl list-units --type=service --state=running --no-pager'
+   ssh root@<server-ip> 'systemctl list-units --type=service --state=running --no-pager --plain --no-legend > /root/tutor-services-after.txt'
+   ssh root@<server-ip> 'diff /root/tutor-services-before.txt /root/tutor-services-after.txt'
    ```

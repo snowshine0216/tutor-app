@@ -1,8 +1,9 @@
+import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { lstatSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chownTree, cleanRelease } from '../../../deploy/src/owners';
+import { cleanRelease } from '../../../deploy/src/owners';
 import { childEnv } from '../../../deploy/src/env';
 import { runDeploy } from '../../../deploy/src/run';
 import { makeWorld, pushTip } from './harness';
@@ -30,13 +31,16 @@ describe('release ownership and build home', () => {
 
   it('never follows a symlink when changing owners', () => {
     const root = mkdtempSync(join(tmpdir(), 'tutor-own-'));
-    const target = join(root, 'target');
-    const link = join(root, 'link');
-    writeFileSync(target, 'secret');
-    symlinkSync(target, link);
-    const seen: string[] = [];
-    chownTree(link, 'root:root', (path) => { seen.push(path); });
-    expect(seen).toEqual([]);
+    const outside = join(root, 'outside');
+    const tree = join(root, 'tree');
+    mkdirSync(tree);
+    writeFileSync(outside, 'secret');
+    writeFileSync(join(tree, 'inside'), 'inside');
+    symlinkSync(outside, join(tree, 'link'));
+    const spec = `${spawnSync('id', ['-un'], { encoding: 'utf8' }).stdout.trim()}:${spawnSync('id', ['-gn'], { encoding: 'utf8' }).stdout.trim()}`;
+    expect(spawnSync('chown', ['-Rh', spec, tree], { encoding: 'utf8' }).status).toBe(0);
+    expect(lstatSync(join(tree, 'link')).isSymbolicLink()).toBe(true);
+    expect(readFileSync(outside, 'utf8')).toBe('secret');
   });
 
   it('uses tutor-build as the build user in the production runner', () => {

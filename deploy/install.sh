@@ -96,8 +96,7 @@ install_node() {
   if [ -x "$dest/bin/node" ]; then return 0; fi
   if ! is_real; then return 0; fi
   tmp=$(mktemp -d)
-  curl -fsSL -o "$tmp/$NODE_FILE" "https://nodejs.org/dist/v${NODE_VERSION}/${NODE_FILE}"
-  check_sha "$tmp/$NODE_FILE" "$NODE_SHA256"
+  fetch_checked "$tmp" "$NODE_FILE" "https://nodejs.org/dist/v${NODE_VERSION}/${NODE_FILE}" "$NODE_SHA256"
   tar -xJf "$tmp/$NODE_FILE" -C "$tmp"
   rm -rf "$dest"
   mv "$tmp/node-v${NODE_VERSION}-linux-x64" "$dest"
@@ -109,8 +108,7 @@ install_uv() {
   if [ -x "$dest" ]; then return 0; fi
   if ! is_real; then return 0; fi
   tmp=$(mktemp -d)
-  curl -fsSL -o "$tmp/$UV_FILE" "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/${UV_FILE}"
-  check_sha "$tmp/$UV_FILE" "$UV_SHA256"
+  fetch_checked "$tmp" "$UV_FILE" "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/${UV_FILE}" "$UV_SHA256"
   tar -xzf "$tmp/$UV_FILE" -C "$tmp"
   mv "$tmp/uv-x86_64-unknown-linux-gnu/uv" "$dest"
   chmod 0755 "$dest"
@@ -124,7 +122,7 @@ install_phoenix() {
   if ! is_real; then return 0; fi
   rm -rf "$venv"
   "$(path_of /opt/phoenix/uv)" venv --python /usr/bin/python3 "$venv"
-  "$(path_of /opt/phoenix/uv)" pip install --python "$venv/bin/python" --require-hashes -r "$HERE/phoenix/requirements.txt"
+  UV_HTTP_TIMEOUT=120 "$(path_of /opt/phoenix/uv)" pip install --python "$venv/bin/python" --require-hashes -r "$HERE/phoenix/requirements.txt"
   : > "$ok"
 }
 

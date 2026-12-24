@@ -27,6 +27,7 @@ acs:
       - "test: qa/src/deploy-files/round2.test.ts :: install.sh swaps the deployer folder and does not treat a half Phoenix venv as installed"
       - "test: qa/src/deploy-files/round2.test.ts :: install.sh later runs without a domain and rejects a URL as the domain"
       - "test: qa/src/deploy-files/round2.test.ts :: install.sh starts the timers before tutor.env exists and leaves tutor stopped"
+      - "test: qa/src/deploy-files/round4.test.ts :: install.sh retries both downloads and leaves nothing installed after a failure"
   - id: SOP
     text: "Every command and path in the SOP exists in deploy/."
     kind: unit
@@ -40,6 +41,10 @@ acs:
       - "test: qa/src/deploy-files/round3.test.ts :: the SOP copies a checked Mac backup as tutor.sqlite and keeps backup history files"
       - "test: qa/src/deploy-files/round3.test.ts :: the SOP names git pull, compares running services, and removes temporary restore files"
       - "test: qa/src/deploy-files/round3.test.ts :: rehearse.sh defines helpers before it calls them"
+      - "test: qa/src/deploy-files/round4.test.ts :: the SOP copies a Mac backup from a mktemp folder and deletes it after the server has the data"
+      - "test: qa/src/deploy-files/round4.test.ts :: the SOP updates the deployer in one server block with git pull --ff-only"
+      - "test: qa/src/deploy-files/round4.test.ts :: the SOP states Phoenix keeps 90 days on Sundays and names the daily cap changes"
+      - "test: qa/src/deploy-files/round4.test.ts :: the SOP saves running services before install and diffs that list later"
   - id: H1
     text: Parent decisions V6 and V7.
     kind: human
@@ -48,7 +53,7 @@ acs:
 # Known gaps
 # - These tests do not run a real Ubuntu install, systemd, or a network download of Node, uv or Phoenix.
 # - deploy/rehearse.sh is the Ubuntu 26.04 container rehearsal. The passing linux/arm64 run is qa/evidence/logs/T117-rehearsal.txt.
-# - Phoenix reads the 90-day default only on first start. The 20,000-trace cap and daily check are set later in the Phoenix settings page.
+# - Phoenix reads the 90-day default only on first start. That default check runs on Sundays. The 20,000-trace cap and daily schedule are set later in the Phoenix settings page.
 # - The hashed Phoenix lock was compiled on this Mac for linux x86_64 and Python 3.14. It was not installed on Ubuntu 26.04 in this task.
 # - Node 24.19.0 is the pin named for this task. nodejs.org currently lists a newer Node 24 release.
 # - PHOENIX_ROOT_URL is kept because Phoenix authentication docs name it.

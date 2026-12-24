@@ -22,10 +22,20 @@ sha256_of() {
   fi
 }
 
-check_sha() {
-  got=$(sha256_of "$1")
-  if [ "$got" != "$2" ]; then
-    echo "SHA-256 mismatch for $1" >&2
+fetch_checked() {
+  tmp=$1
+  name=$2
+  url=$3
+  want=$4
+  if ! curl -fsSL --retry 5 --retry-all-errors --connect-timeout 15 -o "$tmp/$name" "$url"; then
+    rm -rf "$tmp"
+    echo "download failed: $url" >&2
+    exit 1
+  fi
+  got=$(sha256_of "$tmp/$name")
+  if [ "$got" != "$want" ]; then
+    rm -rf "$tmp"
+    echo "SHA-256 mismatch for $tmp/$name" >&2
     exit 1
   fi
 }

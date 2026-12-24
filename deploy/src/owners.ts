@@ -1,28 +1,9 @@
-import { existsSync, lstatSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 
 export const cleanRelease = (dest: string, keep: readonly string[]): void => {
   if (keep.includes(dest)) return;
   if (existsSync(dest)) rmSync(dest, { recursive: true, force: true });
   mkdirSync(dest, { recursive: true });
-};
-
-export const chownTree = (path: string, spec: string, chown: (path: string, spec: string) => void): void => {
-  if (!existsSync(path)) return;
-  const stat = lstatSync(path);
-  if (stat.isSymbolicLink()) return;
-  chown(path, spec);
-  if (!stat.isDirectory()) return;
-  readdirSync(path).forEach((name) => chownTree(join(path, name), spec, chown));
-};
-
-export const chmodTree = (path: string, dirMode: number, fileMode: number, chmod: (path: string, mode: number) => void): void => {
-  if (!existsSync(path)) return;
-  const stat = lstatSync(path);
-  if (stat.isSymbolicLink()) return;
-  chmod(path, stat.isDirectory() ? dirMode : fileMode);
-  if (!stat.isDirectory()) return;
-  readdirSync(path).forEach((name) => chmodTree(join(path, name), dirMode, fileMode, chmod));
 };
 
 export const giveRelease = (
