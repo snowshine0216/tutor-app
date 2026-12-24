@@ -39,7 +39,7 @@ export const buildServer = async (input: AppDeps, opts: ServerOptions = {}): Pro
   const deps = { ...input, figures: input.config.figuresEnabled ? ON : OFF };
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 15 * 1024 * 1024 });
   app.addHook('onRequest', async (req, reply) => {
-    if (!allowedRequest({ host: req.headers.host, origin: req.headers.origin })) return reply.code(403).send({ error: 'forbidden' });
+    if (!allowedRequest({ host: req.headers.host, origin: req.headers.origin }, deps.config.publicHost)) return reply.code(403).send({ error: 'forbidden' });
   });
   await app.register(fastifyWebsocket, { options: { maxPayload: 1024 * 1024 } });
   app.get('/api/health', async () => ({ ok: true, providers: providerStatus(deps.config) }));
