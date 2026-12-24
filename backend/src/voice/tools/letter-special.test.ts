@@ -1,10 +1,11 @@
-import { judgeReading, letterBlank, readAsMain } from '@tutor/shared';
+import { readFileSync } from 'node:fs';
+import { letterBlank } from '@tutor/shared';
 import { describe, expect, it } from 'vitest';
-import { parseLesson, type KeyedLesson, type KeyedQuestion } from '../../brain/reading';
-import { needsHelp } from '../../brain/reading-intent';
+import { parseLesson, type KeyedLesson } from '../../brain/reading';
 import { readingKit } from './reading';
-import { AFFIRMATION, DECLINE, REREAD } from './reading-action';
 import { SPECIAL_WORDS } from './letter-words';
+
+const MAIN_RIGHT: Record<string, readonly string[]> = JSON.parse(readFileSync(new URL('./letter-special.main.json', import.meta.url), 'utf8'));
 
 // F03 the class: a blank's own word may also be a command, a yes, a no, a letter name or framing. With one letter of
 // each such word blanked, whatever main records as right is recorded as right, and never as a mistake.
@@ -18,18 +19,9 @@ const BLANKS = SPECIAL_WORDS.flatMap((word) => [...word].map((_, at) => ({ word,
 const VARIANTS = [(w: string) => w, (w: string) => `${w}?`, (w: string) => `${w}.`, (w: string) => `${w}, please`,
   (w: string) => `${w} 下一题`, (w: string) => `yes, ${w}`, (w: string) => `no, ${w}`, (w: string) => `um, ${w}`];
 
-// Main's turn: spoken, a bare repeat, skip, yes, no or help is that command; a tool call only when not the word itself.
-const SKIP = /^(?:(?:耶|好|嗯|那|走吧|继续)[，,\s]*)*(?:下一题|换下一题|跳过|跳过这题|next|next one|skip|go to the next one)(?:[，,\s]*(?:下一题|next|next one))*[.!。！？\s]*$/i;
-const NEXT = /(?:[，,\s]+|\b)(?:下一题|跳过|next one|next)[.!。！？\s]*$/i;
-const takes = (q: KeyedQuestion, said: string) => {
-  const a = readAsMain(q, said);
-  if (a.kind === 'verdict') return a.verdict.right;
-  return a.kind === 'confirm' && a.reason !== 'ambiguous' && Boolean(judgeReading(q, a.candidate)?.right);
-};
-const mainRight = (q: KeyedQuestion, word: string, said: string, tool: boolean) => {
-  const command = REREAD.test(said) || ((!tool || said.replace(/[.?!\s]+$/, '') !== word) && [SKIP, AFFIRMATION, DECLINE].some((re) => re.test(said)));
-  return !command && !needsHelp(said) && [said, said.replace(NEXT, '')].some((t) => takes(q, t));
-};
+// Main's turn: recorded from origin/main (letter-special.main.json).
+const mainRight = (word: string, said: string, tool: boolean) =>
+  (MAIN_RIGHT[word] ?? []).includes(`${said}|${tool ? 't' : 's'}`);
 
 const run = async (lesson: KeyedLesson, reply: string, opener: string, tool: boolean) => {
   const saved: boolean[] = [];
@@ -47,7 +39,7 @@ const waysOf = (word: string) => ['', word.includes('j') ? 'zee' : 'jay']
 const casesOf = ({ word, lesson }: (typeof BLANKS)[number]) => VARIANTS
   .flatMap((vary) => waysOf(word).map((way) => ({ word, lesson, reply: vary(word), ...way })));
 
-const cases = BLANKS.flatMap(casesOf).filter((c) => mainRight(c.lesson.questions[0]!, c.word, c.reply, c.tool));
+const cases = BLANKS.flatMap(casesOf).filter((c) => mainRight(c.word, c.reply, c.tool));
 
 describe('F03 a blank whose word is special to some list', () => {
   it('covers the command, yes, no and letter-name words', { meta: { guards: ['R233.160'] } }, () => {

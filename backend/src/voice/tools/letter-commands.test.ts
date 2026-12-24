@@ -17,12 +17,14 @@ const session = (lesson: KeyedLesson) => {
 
 const SPOKEN = [
   ['confirms B', ['yes', 'yeah', 'yep', 'yup', 'ok', 'okay', 'sure', '好', '好的', '对', '是', '是的', '嗯'], /^Not quite, "b"/, 'b wrong'],
-  ['drops B', ['no', 'nope', 'nah', 'not yet', '不', '不是', '不对', '不要', '不用'], /^Okay, what is your answer\?$/, ''],
+  ['drops B', ['no', 'nope', 'nah', 'not yet', '不', '不是', '不对', '不要', '不用'], /^Okay\. Which letter goes in the blank\?$/, ''],
   ['moves on', ['next', 'skip', 'go on', '下一题', '跳过', '继续'], /^Question 2/, ''],
-  ['asks about B again', ['可以', '行', '要', '懂了', '明白', '明白了', '知道了', '等一下', '再说一次'], /^Do you mean the letter "B"\?$/, ''],
-  ['asks which letter', ['wait', 'got it', 'understand', 'I understand', 'help'], /^Which letter is missing\?/, ''],
+  ['asks about B again', ['可以', '行', '要', '懂了', '明白', '明白了', '知道了', '等一下', '再说一次'], /^The blank is the letter "B"\. Right\?$/, ''],
+  ['asks which letter', ['wait', 'got it', 'understand', 'I understand', 'help'], /^Which letter is missing\?|continue/, ''],
   ['reads the question again', ['repeat', 'say it again', 'please repeat', '再说一遍', '再读一遍', '重读'], /^Question 1/, ''],
 ] as const;
+
+const UNCLEAR_OPEN = new Set(['懂了', '明白', '明白了', '知道了', '等一下', '再说一次']);
 
 describe('F03 bare words on an open letter question', () => {
   it.each(SPOKEN)('spoken: %s', { meta: { guards: ['R233.164'], cases: [
@@ -36,7 +38,7 @@ describe('F03 bare words on an open letter question', () => {
     for (const word of words) {
       const { saved, say } = session(sheet('s o _ p', 'u', 'soup'));
       say('bee');
-      expect(say(word), word).toMatch(answer);
+      expect(say(word), word).toMatch(UNCLEAR_OPEN.has(word) ? /^Which letter is missing\?/ : answer);
       expect(saved.join(), word).toBe(saves);
     }
   });

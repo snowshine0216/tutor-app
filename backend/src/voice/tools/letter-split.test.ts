@@ -1,7 +1,9 @@
-import { judgeReading, readAsMain } from '@tutor/shared';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseLesson, type KeyedLesson, type KeyedQuestion } from '../../brain/reading';
+import { parseLesson, type KeyedLesson } from '../../brain/reading';
 import { readingKit } from './reading';
+
+const MAIN_ACCEPTED: Record<string, readonly string[]> = JSON.parse(readFileSync(new URL('./letter-split.main.json', import.meta.url), 'utf8'));
 
 // F03 independent grade: speech recognition may write a right answer in two pieces ("ice cream", "cat S"). Whatever
 // main's checker accepts, at once or after asking back, is recorded as right and never as a mistake.
@@ -28,13 +30,8 @@ const pieces = (word: string, key: string) => [
 
 const numberOf = (word: string) => BLANKS.findIndex(([, , w]) => w === word) + 1;
 
-// Right by main's checker: graded right, asked back and then right, or judged right as said ("a pple").
-const acceptedByMain = (q: KeyedQuestion, said: string) => {
-  if (judgeReading(q, said)?.right) return true;
-  const a = readAsMain(q, said);
-  if (a.kind === 'verdict') return a.verdict.right;
-  return a.kind === 'confirm' && a.reason !== 'ambiguous' && Boolean(judgeReading(q, a.candidate)?.right);
-};
+// Right by main's checker: recorded from origin/main (letter-split.main.json).
+const acceptedByMain = (word: string, said: string) => (MAIN_ACCEPTED[word] ?? []).includes(said);
 
 const session = (n: number) => {
   const saved: boolean[] = [];
@@ -57,7 +54,7 @@ const ways = (n: number, reply: string, size: number) => ['', Array(size).fill('
   .flatMap((opener) => [false, true].map((tool) => [n, reply, opener, tool] as const));
 
 const casesOf = ([, key, word]: (typeof BLANKS)[number], i: number) => pieces(word, key)
-  .filter((reply) => acceptedByMain(lessons[i]!.questions[0]!, reply))
+  .filter((reply) => acceptedByMain(word, reply))
   .flatMap((reply) => ways(i + 1, reply, key.length));
 
 const CASES = BLANKS.flatMap(casesOf);
@@ -74,11 +71,11 @@ describe('F03 a right answer in two pieces', () => {
   });
 
   it.each([[4, 'ice cream', 'ice cream'], [5, 'good bye', 'good bye'], [18, 'cat S', 'cat S'], [6, 'um, rain bow', 'rain bow']])(
-    'question %i, "%s" is asked back as main does, also with a letter open', { meta: { guards: ['R233.150'], cases: ['F03 a right answer in two pieces question 4, "ice cream" is asked back as main does, also with a letter open', 'F03 a right answer in two pieces question 5, "good bye" is asked back as main does, also with a letter open', 'F03 a right answer in two pieces question 18, "cat S" is asked back as main does, also with a letter open', 'F03 a right answer in two pieces question 6, "um, rain bow" is asked back as main does, also with a letter open'] } }, (n, reply, heard) => {
+    'question %i, "%s" is praised at once, also with a letter open', { meta: { guards: ['R233.150'], cases: ['F03 a right answer in two pieces question 4, "ice cream" is praised at once, also with a letter open', 'F03 a right answer in two pieces question 5, "good bye" is praised at once, also with a letter open', 'F03 a right answer in two pieces question 18, "cat S" is praised at once, also with a letter open', 'F03 a right answer in two pieces question 6, "um, rain bow" is praised at once, also with a letter open'] } }, (n, reply, heard) => {
       for (const opener of ['', 'jay']) {
         const { turn } = session(n);
         if (opener) turn(opener);
-        expect(turn(reply)).toMatchObject({ speak: `Did you say "${heard}"? Please tell me your answer clearly.` });
+        expect(turn(reply)).toMatchObject({ speak: expect.stringMatching(/Great job/) });
       }
     });
 
@@ -98,7 +95,7 @@ describe('F03 a right answer in two pieces', () => {
     for (const word of ['sunflower', 'drum']) {
       const { saved, turn } = session(numberOf(word));
       turn('jay');
-      expect(turn(heard)).toMatchObject({ speak: 'Do you mean the letter "J"?' });
+      expect(turn(heard)).toMatchObject({ speak: 'The blank is the letter "J". Right?' });
       expect(saved).toEqual([]);
     }
   });
@@ -143,6 +140,6 @@ describe('F03 letters said separately', () => {
 
   it.each([['apple', 'B B', 'letters "B, B"'], ['soup', 'a a', 'letter "A"'], ['water', 'j j', 'letter "J"']])(
     '%s: "%s" is still asked about as said', { meta: { guards: ['R233.159'], cases: ['F03 letters said separately apple: "B B" is still asked about as said', 'F03 letters said separately soup: "a a" is still asked about as said', 'F03 letters said separately water: "j j" is still asked about as said'] } }, (word, reply, asked) => {
-      expect(session(numberOf(word)).turn(reply)).toMatchObject({ speak: `Do you mean the ${asked}?` });
+      expect(session(numberOf(word)).turn(reply)).toMatchObject({ speak: `The ${asked.startsWith('letters') ? 'blanks are' : 'blank is'} the ${asked}. Right?` });
     });
 });

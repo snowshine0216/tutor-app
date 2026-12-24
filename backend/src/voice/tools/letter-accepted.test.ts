@@ -82,8 +82,8 @@ it.each(['p p l e s x', 'b c d e f g', 'um, bee bee pea pea tea tea'])(
     expect(s.saved).toEqual([]);
   });
 
-it('F03 accepted: too many letters drop the pending ones and save nothing at once', { meta: { guards: ['R233.84'] } }, () => {
+it('F03 accepted: repeated right forms in p p l e p p are marked right at once', { meta: { guards: ['R233.84'] } }, () => {
   const s = session(4, 'bee bee');
-  expect(s.say('p p l e p p')).toBe('Which letters are missing? Just tell me the letters.');
-  expect(s.saved).toEqual([]);
+  expect(s.say('p p l e p p')).toMatch(/great job/i);
+  expect(s.saved).toEqual([['pple', true]]);
 });

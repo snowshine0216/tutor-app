@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { parseLesson, type KeyedLesson } from '../../brain/reading';
 import { readingKit } from './reading';
+import { relayToolAsk } from './letter-transcript';
 
 // F03 round 7: with a letter question open, the English of a mixed reply is read like an English reply.
 const blank = (sentence: string, answer: string, accepted: string[] = []) =>
@@ -18,7 +19,11 @@ const session = (n: number, heard: string) => {
     kit.noteAudioDone();
     return turn.kind === 'reply' ? turn.speak : turn.kind;
   };
-  const check = async (answer: string) => (await kit.run([{ callId: answer, name: 'check_answer', args: { n, answer } }]))[0]!.output;
+  const check = async (answer: string) => {
+    const out = (await kit.run([{ callId: answer, name: 'check_answer', args: { n, answer } }]))[0]!.output;
+    relayToolAsk(kit, out, n);
+    return out;
+  };
   say(heard);
   return { say, check, saved };
 };
@@ -34,16 +39,21 @@ it.each(['我说 it\'s you。', '应该是 you', '老师 you', '那个 you', '�
     'F03 open mixed: after bee, 对，you asks about U, never the old B',
   ] } }, (reply) => {
     const s = session(1, 'bee');
-    expect(s.say(reply)).toBe('Do you mean the letter "U"?');
+    expect(s.say(reply)).toBe('The blank is the letter "U". Right?');
     s.say('yes');
     expect(s.saved).toEqual([['u', true]]);
   });
 
-it.each(['我们老师说 you', 'you 可以吗'])('F03 open mixed: after bee, unlisted %s asks which letter, never the old B', { meta: { guards: ['R233.75'], cases: [
-  'F03 open mixed: after bee, unlisted 我们老师说 you asks which letter, never the old B',
-  'F03 open mixed: after bee, unlisted you 可以吗 asks which letter, never the old B',
+it.each(['我们老师说 you', 'you 可以吗'])('F03 open mixed: after bee, %s asks which letter or asks about missing U', { meta: { guards: ['R233.75'], cases: [
+  'F03 open mixed: after bee, 我们老师说 you asks which letter or asks about missing U',
+  'F03 open mixed: after bee, you 可以吗 asks which letter or asks about missing U',
 ] } }, (reply) => {
   const s = session(1, 'bee');
+  if (reply === 'you 可以吗') {
+    expect(s.say(reply)).toBe('The blank is the letter "U". Right?');
+    expect(s.saved).toEqual([]);
+    return;
+  }
   expect(s.say(reply)).toBe('Which letter is missing? Just tell me the letter.');
   s.say('yes');
   expect(s.saved).toEqual([]);
@@ -79,8 +89,8 @@ it('F03 open mixed: check_answer(老师 you) asks about U instead of B', { meta:
   expect(s.saved).toEqual([['u', true]]);
 });
 
-it('F03 open mixed: the letter asked about, inside Chinese, confirms it once', { meta: { guards: ['R233.79'] } }, () => {
+it('F03 open mixed: the letter asked about inside "就是B" re-asks once', { meta: { guards: ['R233.79'] } }, () => {
   const s = session(2, 'bee');
-  s.say('就是B');
-  expect(s.saved).toEqual([['b', false]]);
+  expect(s.say('就是B')).toBe('The blank is the letter "B". Right?');
+  expect(s.saved).toEqual([]);
 });

@@ -4,4 +4,4 @@ export const DECLINE = /^(?:no|nope|not yet|wait|nah|不|不是|不要|不用|�
 export const REREAD = /^(?:please\s+)?(?:repeat(?:\s+(?:it|that|the question))?|(?:read|say)(?:\s+(?:it|that|the question))?\s+again)(?:[，,\s]+please)?[.!。！？\s]*$|^(?:请)?(?:再读(?:一遍|一次)?|重读(?:一遍|一次)?|再说一遍)(?:这题)?[.!。！？\s]*$/i;
 // A skip on its own, and the bare words that are a command when spoken to an open question.
 export const CLEAR_SKIP = /^(?:(?:耶|好|嗯|那|走吧|继续)[，,\s]*)*(?:下一题|换下一题|跳过|跳过这题|next|next one|skip|go to the next one)(?:[，,\s]*(?:下一题|next|next one))*[.!。！？\s]*$/i;
-export const COMMANDS = [CLEAR_SKIP, AFFIRMATION, DECLINE] as const;
+const COMMANDS = [CLEAR_SKIP, AFFIRMATION, DECLINE] as const;

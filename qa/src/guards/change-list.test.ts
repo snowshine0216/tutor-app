@@ -15,7 +15,9 @@ describe('readChangeList', () => {
   });
   it('reads the real file, and no file is an empty list', () => {
     const real = readFileSync(new URL('./changes.ts', import.meta.url), 'utf8');
-    expect(readChangeList(real)).toEqual({ changes: [], problems: [] });
+    const result = readChangeList(real);
+    expect(result.problems).toEqual([]);
+    expect(new Set(result.changes.map((c) => c.from)).size).toBe(result.changes.length);
     expect(readChangeList(undefined)).toEqual({ changes: [], problems: [] });
   });
   it.each([

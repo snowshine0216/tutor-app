@@ -82,13 +82,13 @@ describe('F03 a hyphen in the right word', () => {
 
   it('records "good-bye" and "it\'s good-bye" as right', { meta: { guards: ['R233.171'] } }, async () => {
     for (const turns of [['good-bye', 'yes'], ["it's good-bye"], ['jay', 'good-bye', 'yes']]) {
-      expect((await talk(sheet('g o o d b _ e', 'y'), turns)).saved, turns.join(' | ')).toEqual(['good bye:true']);
+      expect((await talk(sheet('g o o d b _ e', 'y'), turns)).saved, turns.join(' | ')).toEqual(['goodbye:true']);
     }
   });
 
-  it('leaves a hyphenated wrong word and spelled letters as they were', { meta: { guards: ['R233.172'] } }, async () => {
+  it('does not mark a hyphenated wrong word at once and leaves spelled letters as they were', { meta: { guards: ['R233.172'] } }, async () => {
     const bye = sheet('g o o d b _ e', 'y');
-    expect((await talk(bye, ['good-boy', 'yes'])).saved).toEqual(['good-boy:false']);
+    expect((await talk(bye, ['good-boy', 'yes'])).saved).toEqual([]);
     expect((await talk(bye, ['g-o-o-d-b-y-e'])).saved).toEqual((await talk(bye, ['g o o d b y e'])).saved);
     expect((await talk(sheet('a _ _ l e', 'pp'), ['p-p'])).said).toEqual((await talk(sheet('a _ _ l e', 'pp'), ['p p'])).said);
   });

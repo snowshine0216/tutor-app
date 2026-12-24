@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseLesson, type KeyedLesson } from '../../brain/reading';
 import { readingKit } from './reading';
+import { relayToolAsk } from './letter-transcript';
 
 const q = (sentence: string, answer: string) => ({ kind: 'fill', sentence, answer, options: [], meaning: '补全单词', prompt: '缺哪个字母？' });
 const sheet = (sentence: string, answer: string): KeyedLesson =>
@@ -15,6 +16,7 @@ const talk = async (lesson: KeyedLesson, turns: readonly string[]) => {
   for (const text of turns) {
     if (text.startsWith('T:')) {
       const [out] = await kit.run([{ callId: text, name: 'check_answer', args: { n: focus, answer: text.slice(2) } }]);
+      relayToolAsk(kit, out!.output, focus);
       said.push(JSON.stringify(out!.output));
       continue;
     }
@@ -57,10 +59,10 @@ describe('F03 the letter Y written as why', () => {
     }
   });
 
-  it('"it\'s why" where Y is wrong is asked about as "it\'s you" is, never recorded before a yes', { meta: { guards: ['R233.182'] } }, async () => {
-    expect(await talk(SOUP, ['it\'s why'])).toMatchObject({ saved: [], said: ['Do you mean the letter "Y"?'] });
+  it('"it\'s why" where Y is wrong asks before saving, and "yes, why" then "yes" saves Y', { meta: { guards: ['R233.182'] } }, async () => {
+    expect(await talk(SOUP, ['it\'s why'])).toMatchObject({ saved: [], said: ['The blank is the letter "Y". Right?'] });
     expect((await talk(SOUP, ['it\'s why', 'yes'])).saved).toEqual(['y:false']);
-    expect(await talk(SOUP, ['yes, why', 'yes'])).toMatchObject({ saved: [] });
+    expect(await talk(SOUP, ['yes, why', 'yes'])).toMatchObject({ saved: ['y:false'] });
   });
 
   it('records the word "why" itself', { meta: { guards: ['R233.183'] } }, async () => {

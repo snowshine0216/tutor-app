@@ -1,0 +1,90 @@
+task: T112
+since: f8a4168dc1a21d6f11192728892372383b042314
+acs:
+  - id: B1
+    text: "On the listed and generated conversations tested (20,000 generated conversations in letter-rule.test.ts and 20,000 generated talks in letter-invariants.test.ts), a mistake on a letter blank is saved only when her last reply was a clear yes and the tutor's last line asked about exactly those letters. The judge does not import the app's reader. Clear yes with plain naming frames (the letter, a letter, letter, the letter is, I mean, I meant, I said, the answer is, my answer is, 字母, 我说, 我说的是, 答案是) confirms; doubt or question frames (I think, maybe, is it, is that, should it be, 可能, 应该, 我觉得, 吧, 吗) and hesitations never confirm. This does not prove every possible reply: a paraphrased model question costs one extra question, and live speech was never tried."
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/tools/letter-rule.test.ts :: recognises only the exact backend question at the end of the line"
+      - "test: backend/src/voice/tools/letter-rule.test.ts :: allows a saved wrong answer only on a clear spoken yes to the exact question"
+      - "test: backend/src/voice/tools/letter-rule.test.ts :: rejects every disallowed confirmation shape"
+      - "test: backend/src/voice/tools/letter-rule.test.ts :: never saves a wrong answer without a clear spoken yes to the exact letters asked"
+      - "test: backend/src/voice/tools/letter-invariants.test.ts :: F03 invariants: a letter mistake is saved only for letters she named or agreed to"
+      - "test: backend/src/voice/tools/letter-asked.test.ts :: re-asks when the model paraphrases the question after check_answer"
+      - "test: backend/src/voice/tools/letter-asked.test.ts :: saves on yes when the model finishes with the exact question after check_answer"
+      - "test: shared/src/blank-agree.test.ts :: allows kind yes only when remaining words are yes words or agree frames"
+      - "test: shared/src/blank-agree.test.ts :: allows 没错 inside unknown Chinese while keeping 对不对/是不是 unclear"
+      - "test: backend/src/routes/letter-blank-voice.test.ts :: asks about \"bee\", records one mistake on \"yes\", then records \"A\" right"
+      - "test: backend/src/routes/letter-blank-voice.test.ts :: records nothing on \"bee\" followed by \"um, yes\""
+  - id: B2
+    text: "On the fixed list of 1,568 entries across 25 blanks in letter-right.fixture.json and the generated right-form blanks in letter-blanks.test.ts, every reply that origin/main marks right is still marked right (at once where main did it at once, else at once or after yes), and right forms among hesitations in letter-invariants.test.ts stay right. Unknown Chinese containing 不/别/没/无 (except inside 没错, 对不对, 是不是) is never marked right; the 22 random mixed replies in letter-invariants.accepted.json that differ from origin/main save nothing and ask again. This is checked on fixed lists and seeded generated conversations, not every possible reply, and live speech was never tried."
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/tools/letter-right.test.ts :: saves every fixture reply right once (at once where main did it at once, else at once or after yes)"
+      - "test: backend/src/voice/tools/letter-blanks.test.ts :: accepts every generated blank key and word (excluding origin/main exceptions)"
+      - "test: backend/src/voice/tools/letter-invariants.test.ts :: F03 invariants: a right form among hesitations is graded right"
+      - "test: backend/src/routes/letter-blank-voice.test.ts :: records \"cat\" on `It is a c _ t.` right at once"
+  - id: B4
+    text: "On the listed cases in letter-question.test.ts, letter-question-variants.test.ts and letter-carried.test.ts, wrong letters, letter names (right or wrong), fitting words and several letters lead to the exact confirmation question; homophones (sea/see, pee/pea, tee/tea, son/sun) lead to the which-letter question and never save a mistake; unclear replies ask which letter(s) are missing and save nothing; repeated right letters are praised at once and repeated wrong letters re-ask without saving. Negated unknown Chinese replies are unclear and never right. Not every possible reply is tested; live speech was never tried."
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/tools/letter-question.test.ts :: asks the exact question for wrong letter, letter name (right or wrong), fitting word and several letters"
+      - "test: backend/src/voice/tools/letter-question.test.ts :: gives which-letter line on"
+      - "test: backend/src/voice/tools/letter-question.test.ts :: asks which letter(s) are missing for unclear replies and saves nothing"
+      - "test: backend/src/voice/tools/letter-question.test.ts :: moves on on next, closes on help and rereads on say it again without saving"
+      - "test: backend/src/voice/tools/letter-question.test.ts :: handles clear yes on right letter and \"no\" refusal"
+      - "test: backend/src/voice/tools/letter-question.test.ts :: handles right answer and another letter while a question is open"
+      - "test: backend/src/voice/tools/letter-question.test.ts :: re-asks once then gives which-letter on repeated wrong letter; marks repeated right letter right"
+      - "test: backend/src/voice/tools/letter-question.test.ts :: closes the question on unclear reply so a later yes saves nothing"
+      - "test: backend/src/voice/tools/letter-question-variants.test.ts :: processes a 180-word reply in under 50 ms"
+      - "test: backend/src/voice/tools/letter-question-variants.test.ts :: processes 180 different ordinary words in under 50 ms (spoken and check_answer)"
+      - "test: backend/src/voice/tools/letter-carried.test.ts :: T112 carried-over cases from spec §11 and both T113 reviews"
+      - "test: shared/src/blank-agree.test.ts :: rejects an 800-letter word on b_n_n_s quickly"
+      - "test: shared/src/blank-agree.test.ts :: strips repeated leading 不， and no in one pass"
+  - id: B7
+    text: "On the listed cases and the real /ws/voice route tests, check_answer follows the same reading rules as speech, never confirms an open letter by itself, and never saves an unconfirmed mistake when the model does not end with the exact question or mentions the letter in another question. Not every possible reply is tested; live speech was never tried."
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/tools/letter-question.test.ts :: saves the asked wrong letter on spoken \"yes\" and never on check_answer"
+      - "test: backend/src/voice/tools/letter-asked.test.ts :: re-asks when yes follows check_answer without a model line"
+      - "test: backend/src/voice/tools/letter-asked.test.ts :: re-asks when the model says an unrelated line after check_answer"
+      - "test: backend/src/voice/tools/letter-asked.test.ts :: re-asks when the model asks about a different letter after check_answer"
+      - "test: backend/src/voice/tools/letter-asked.test.ts :: re-asks when the model mentions the letter in another question after check_answer"
+      - "test: backend/src/voice/tools/letter-asked.test.ts :: re-asks when Chinese follows the exact question after check_answer"
+      - "test: backend/src/voice/tools/letter-asked.test.ts :: saves on yes when Chinese precedes the exact question without a space"
+      - "test: backend/src/routes/letter-blank-voice.test.ts :: re-asks instead of saving when the model says something else after check_answer"
+      - "test: backend/src/routes/letter-blank-voice.test.ts :: re-asks when the model mentions the letter in another question after check_answer"
+      - "test: backend/src/routes/letter-blank-voice.test.ts :: re-asks when an exact question is followed by a partial interrupted line"
+      - "test: backend/src/routes/letter-blank-voice.test.ts :: re-asks when Chinese follows the exact question after check_answer"
+  - id: B8
+    text: "On the 38 non-letter questions and 608 fixture rows in letter-outside.fixture.json, accepted answers, saved answers, outcome kind, spoken line and assessment match origin/main. On the contraction whole-word table in blank-contractions.test.ts, every reply that origin/main marks right at once is right at once again, and hedged/yes wrong words are never marked right or directly saved. On the 3,000 generated sentence talks in letter-invariants.test.ts, sentences with I and a around the blank match origin/main. Questions outside that fixed fixture and generated set are not separately tested; live speech was never tried."
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/tools/letter-outside.test.ts :: matches accepted answers for every non-letter fixture question"
+      - "test: backend/src/voice/tools/letter-outside.test.ts :: matches saved answers, outcome kind, spoken line and assessment for every fixture row"
+      - "test: backend/src/voice/tools/letter-invariants.test.ts :: F03 invariants: a sentence with I and a around its blank is read as main reads it"
+      - "test: shared/src/blank-contractions.test.ts :: marks every reply that main marks right at once right at once across the three sentences"
+      - "test: shared/src/blank-contractions.test.ts :: keeps wrong-word verdicts aligned with main and never marks hedged/yes wrong words right"
+      - "test: shared/src/blank-contractions.test.ts :: never marks \"um, dog\" or \"yes, dog\" right and never returns a direct verdict on them"
+      - "test: shared/src/blank-contractions.test.ts :: leaves non-contraction unresolved blanks and letter blanks unchanged"
+  - id: B9
+    text: "The J11 letter-blank browser journey drives a fake voice server on a fresh SQLite database: first world asks about wrong letter O, refuses it, and answers right letter P with zero English attempt rows saved; control world asks about O and confirms yes, saving exactly one wrong row (student: o). It uses fake voice clips and fake providers, not real speech recognition."
+    kind: ui
+    evidence:
+      - "journey: J11 :: 1 ask-wrong-letter"
+      - "journey: J11 :: 2 refuse-letter"
+      - "journey: J11 :: 3 answer-right"
+      - "journey: J11 :: 4 confirm-wrong-letter"
+  - id: REPLAY
+    text: "The free scripted reading replay passes with the change. It uses no real speech recognition and no live model, so live speech behaviour is UNPROVEN and not claimed."
+    kind: eval
+    evidence:
+      - "eval: @run/reading.json"
+  - id: H1
+    text: "The parent accepted the T112 spec and the plan's four decisions, set which findings stop publishing, and chose to publish without a live try with real speech. Live speech is therefore UNPROVEN and not claimed. The guard changes are approved only by the parent's own commit of qa/src/guards/changes.ts. Merge, deploy and family-server restart are not included."
+    kind: human
+    evidence:
+      - 'parent: 2026-12-23 accepted the T112 spec with its recommendations, and authorised folding other failures into T112 as long as nothing regresses (relayed by the coordinating agent)'
+      - 'parent: 2026-12-24 chose to build T112 on the unpublished T113 branch and publish both together, and agreed to the plan: two PRs, main as the B2 baseline, a repeated letter is not a yes, and typed letters are marked at once (relayed by the coordinating agent)'
+      - 'parent: 2026-12-24 asked for agy to write the code, Codex to review and the coordinating agent to own the judgement on review findings (relayed by the coordinating agent)'
+      - 'parent: 2026-12-24 replied "we can publish without one" when asked whether to do a short live try with real speech (relayed by the coordinating agent)'

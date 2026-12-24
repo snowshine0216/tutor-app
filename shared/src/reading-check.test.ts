@@ -154,9 +154,9 @@ describe('constrained English fill-in evidence and checking', () => {
     expect(answerIn(soup, '不是 b')).toBeNull();
     expect(answerIn(soup, 'p or b')).toBeNull();
     expect(answerIn(soup, 'p 还是 b')).toBeNull();
-    expect(assessReadingAnswer(soup, 'p or b')).toMatchObject({ kind: 'confirm', reason: 'ambiguous' });
+    expect(assessReadingAnswer(soup, 'p or b')).toEqual({ kind: 'none' });
     expect(assessReadingAnswer(soup, 'not p')).toMatchObject({ kind: 'retry' });
-    expect(assessReadingAnswer(soup, 'bee')).toMatchObject({ kind: 'confirm', reason: 'uncertain' });
+    expect(assessReadingAnswer(soup, 'bee')).toEqual({ kind: 'none' });
     expect(assessReadingAnswer(soup, 'before 是什么意思，是 orange 吗')).toEqual({ kind: 'none' });
   });
 
@@ -174,6 +174,7 @@ describe('constrained English fill-in evidence and checking', () => {
       expect(assessReadingAnswer(q, 'soup')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
       expect(assessReadingAnswer(q, 'S O U P')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
       expect(assessReadingAnswer(q, 'b 对吗？')).toMatchObject({ kind: 'verdict', verdict: { right: false } });
+      expect(assessReadingAnswer(q, 'b')).toMatchObject({ kind: 'verdict', verdict: { right: false } });
     }
     expect(assessReadingAnswer(spacedOrange, 'g')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
     expect(assessReadingAnswer(spacedOrange, 'orange')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
@@ -181,7 +182,6 @@ describe('constrained English fill-in evidence and checking', () => {
     expect(assessReadingAnswer(spacedSalad, 'salad')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
     expect(assessReadingAnswer(spacedMeat, 'e')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
     expect(assessReadingAnswer(spacedMeat, 'meat')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
-
     expect(taste.answerSpec?.kind).toBe('english-fill');
     expect(assessReadingAnswer(taste, 'tongue')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
     expect(assessReadingAnswer(taste, 'my tongue')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
@@ -276,9 +276,9 @@ describe('constrained English fill-in evidence and checking', () => {
     // Single-letter key must NOT match inside multi-word English phrases
     const catQ = mkFill('Complete: c _ t', 'a');
     const milkQ = mkFill('Complete: m _ l k', 'i');
-    expect(assessReadingAnswer(catQ, 'a dog')).toMatchObject({ kind: 'verdict', verdict: { right: false } });
-    expect(assessReadingAnswer(milkQ, 'I guess o')).toMatchObject({ kind: 'retry' });
-    expect(assessReadingAnswer(soupQ, 'b and p')).toMatchObject({ kind: 'confirm', reason: 'ambiguous' });
+    expect(assessReadingAnswer(catQ, 'a dog')).toEqual({ kind: 'none' });
+    expect(assessReadingAnswer(milkQ, 'I guess o')).toEqual({ kind: 'none' });
+    expect(assessReadingAnswer(soupQ, 'b and p')).toEqual({ kind: 'none' });
     // Single-letter key still matches lone letter or Chinese-framed lone letter
     expect(assessReadingAnswer(catQ, 'a 对吗')).toMatchObject({ kind: 'verdict', verdict: { right: true } });
     expect(assessReadingAnswer(soupQ, '填 p')).toMatchObject({ kind: 'verdict', verdict: { right: true } });

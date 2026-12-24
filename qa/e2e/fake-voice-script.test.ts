@@ -186,4 +186,13 @@ describe('T107 review N14: a help line spoken before any answer', () => {
   it('the same worksheet focused on question 4 keeps the answer-first action script', { meta: { guards: ['R209.2'] } }, async () => {
     expect(await said('Amy likes oranges very much {"at":4}')).toEqual(['Orange']);
   });
+
+  it('the same worksheet focused on question 3 scripts a wrong letter, refusal, and right letter', async () => {
+    const got: string[] = [];
+    const session = await scriptedVoice().open({ instructions: 'Amy likes oranges very much {"at":3}', voice: 'v', speed: 0, tools }, { userText: text => got.push(text) });
+    const loud = Buffer.alloc(32000); loud.fill(100);
+    for (let i = 0; i < 3; i++) { session.sendAudio(loud); session.sendAudio(Buffer.alloc(24000)); }
+    await session.close();
+    expect(got).toEqual(['o', 'no', 'p']);
+  });
 });
