@@ -30,29 +30,41 @@ const startOld = async (io: Io, state: State): Promise<State> => {
   return next;
 };
 
-const restoreOnce = async (io: Io, state: State): Promise<State> => {
-  await io.stopLive();
-  const hadDb = io.exists(io.layout.dbFile) || Boolean(state.backup);
-  const restored = state.phase === 'restored' || tryRestore(io, state.backup, join(io.layout.dataDir, `failed-${state.candidate ?? 'unknown'}`));
-  if (restored && state.backup && state.phase !== 'restored') writeState(io.layout, { ...state, phase: 'restored' });
-  if (state.live) pointCurrent(io.layout, state.live);
-  await startIfSafe(io, hadDb);
-  if (!restored && !(await io.liveHealthy())) return keepRollingBack(io, state);
-  if (!restored) writeState(io.layout, { ...state, failed: bumpFail(state.failed, state.candidate ?? 'unknown'), phase: 'idle', candidate: null });
-  return finishRestored(io, { ...state, phase: restored ? 'restored' : 'idle' });
+const counted = (state: State): State => {
+  const sha = state.candidate ?? 'unknown';
+  if ((state.failed[sha] ?? 0) > 0) return state;
+  return { ...state, failed: bumpFail(state.failed, sha) };
 };
 
-const finishRestored = async (io: Io, state: State): Promise<State> => {
-  const next = { ...state, phase: 'idle' as const, candidate: null };
+const acceptLive = (io: Io, state: State): State => {
+  const next = { ...counted(state), phase: 'idle' as const, candidate: null };
   writeState(io.layout, next);
   return next;
 };
 
-const keepRollingBack = (io: Io, state: State): State => {
-  const next = { ...state, phase: 'rolling-back' as const };
+const keepDue = (io: Io, state: State, restored: boolean): State => {
+  const phase = restored && state.backup ? 'restored' as const : 'rolling-back' as const;
+  const next = { ...counted(state), phase };
   writeState(io.layout, next);
   io.log(`rollback unhealthy: previous release ${state.live ?? 'none'} is not healthy`);
   return next;
+};
+
+const markRestored = (io: Io, state: State): State => {
+  const next = { ...state, phase: 'restored' as const };
+  writeState(io.layout, next);
+  return next;
+};
+
+export const restoreDue = async (io: Io, state: State): Promise<State> => {
+  await io.stopLive();
+  const restored = state.phase === 'restored' || tryRestore(io, state.backup, join(io.layout.dataDir, `failed-${state.candidate ?? 'unknown'}`), io);
+  const marked = restored && state.backup && state.phase !== 'restored' ? markRestored(io, state) : state;
+  if (state.live) pointCurrent(io.layout, state.live);
+  if (io.exists(io.layout.dbFile)) await io.startLive();
+  else if (state.backup) return keepDue(io, marked, restored);
+  if (await io.liveHealthy()) return acceptLive(io, marked);
+  return keepDue(io, marked, restored);
 };
 
 export const finishManualRollback = async (io: Io, state: State): Promise<State> => {
@@ -64,6 +76,9 @@ export const finishManualRollback = async (io: Io, state: State): Promise<State>
   return next;
 };
 
+const liveAccepted = async (io: Io, state: State): Promise<boolean> =>
+  currentSha(io.layout) === state.live && io.exists(io.layout.dbFile) && (await io.liveHealthy());
+
 export const recover = async (io: Io, state: State): Promise<State> => {
   if (state.phase === 'manual-rollback') return finishManualRollback(io, state);
   if (state.phase === 'idle' || state.phase === 'preparing') {
@@ -71,9 +86,10 @@ export const recover = async (io: Io, state: State): Promise<State> => {
     if (state.phase === 'preparing') writeState(io.layout, { ...state, phase: 'idle', candidate: null });
     return { ...state, phase: 'idle', candidate: null };
   }
-  if (state.phase === 'restored') return startOld(io, state);
+  if (state.phase === 'rolling-back' && (await liveAccepted(io, state))) return acceptLive(io, state);
+  if (state.phase === 'rolling-back' || state.phase === 'restored') return restoreDue(io, state);
   const pointed = currentSha(io.layout) === state.candidate;
   if (state.phase === 'switching' && pointed && (await io.liveHealthy())) return finishSwitch(io, state);
   if (!pointed) return startOld(io, state);
-  return restoreOnce(io, state);
+  return restoreDue(io, { ...state, phase: 'rolling-back' });
 };

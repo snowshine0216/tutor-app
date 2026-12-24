@@ -31,6 +31,7 @@ const runLocked = async (io: Io): Promise<number> => {
   if (isPaused(io.layout) && (current.phase === 'idle' || current.phase === 'preparing')) return 0;
   const recovered = await recover(io, current);
   if (recovered.phase !== 'idle') return 1;
+  if (current.phase === 'rolling-back' || current.phase === 'restored') return 1;
   if (isPaused(io.layout)) return 0;
   if (!io.exists(io.layout.envFile)) { io.log('waiting for /etc/tutor/tutor.env'); return 0; }
   const tip = fetchMain(io.layout, io.upstream);

@@ -8,10 +8,17 @@ import type { Io, State } from './types.ts';
 
 const crashed = (error: unknown): boolean => error instanceof Error && error.message.startsWith('crash:');
 
-export const tryRestore = (io: Io, backup: string | null, aside: string): boolean => {
+export const tryRestore = (io: Io, backup: string | null, aside: string, host: Io = io): boolean => {
   if (!backup) return true;
-  try { restoreDatabase(io.layout.dbFile, backup, aside); return true; }
-  catch { io.log('the database was not restored'); return false; }
+  try {
+    restoreDatabase(io.layout.dbFile, backup, aside, () => host.interrupt('restore-aside'));
+    host.interrupt('restore-renamed');
+    return true;
+  } catch (error) {
+    if (crashed(error)) throw error;
+    io.log('the database was not restored');
+    return false;
+  }
 };
 
 export const startIfSafe = async (io: Io, hadDb: boolean): Promise<void> => {
@@ -51,35 +58,36 @@ const switchAfterStop = async (io: Io, pending: State, sha: string): Promise<{ s
 
 const succeed = (io: Io, state: State, sha: string, backup: string): { state: State; code: number } => {
   const next = { ...state, live: sha, previous: state.live, phase: 'idle' as const, candidate: null, backup };
-  writeState(io.layout, next);
-  pruneReleases(io.layout, [sha, state.live ?? sha]);
+  try { writeState(io.layout, next); }
+  catch { io.log('state write failed; phase stays switching'); return { state: { ...state, backup }, code: 1 }; }
+  try { pruneReleases(io.layout, [sha, state.live ?? sha]); }
+  catch { io.log('prune failed after a healthy switch'); }
   io.log(`deployed ${sha}`);
   return { state: next, code: 0 };
 };
 
 export const rollback = async (io: Io, state: State, sha: string): Promise<{ state: State; code: number }> => {
-  writeState(io.layout, { ...state, phase: 'rolling-back', candidate: sha });
+  const failed = bumpFail(state.failed, sha);
+  writeState(io.layout, { ...state, phase: 'rolling-back', candidate: sha, failed });
   io.interrupt('during-rollback');
   await io.stopLive();
-  const hadDb = io.exists(io.layout.dbFile) || Boolean(state.backup);
-  const restored = tryRestore(io, state.backup, join(io.layout.dataDir, `failed-${sha}`));
+  const restored = tryRestore(io, state.backup, join(io.layout.dataDir, `failed-${sha}`), io);
+  if (restored && state.backup) writeState(io.layout, { ...state, phase: 'restored', candidate: sha, failed });
   if (state.live) pointCurrent(io.layout, state.live);
-  await startIfSafe(io, hadDb);
-  return finishRollback(io, state, sha, restored);
+  if (io.exists(io.layout.dbFile)) await io.startLive();
+  return finishRollback(io, { ...state, failed }, sha, restored);
 };
 
 const finishRollback = async (io: Io, state: State, sha: string, restored: boolean): Promise<{ state: State; code: number }> => {
-  const healthy = await io.liveHealthy();
-  if (!restored && !healthy) return keepRolling(io, state, sha);
-  const failed = { ...state, failed: bumpFail(state.failed, sha), phase: 'idle' as const, candidate: null };
-  writeState(io.layout, failed);
-  if (healthy) { io.log(restored ? `rolled back ${sha}` : `rolled back ${sha}; the database was not restored`); return { state: failed, code: 1 }; }
-  io.log(`rollback unhealthy: previous release ${state.live ?? 'none'} is not healthy`);
-  return { state: failed, code: 1 };
-};
-
-const keepRolling = (io: Io, state: State, sha: string): { state: State; code: number } => {
-  const next = { ...state, phase: 'rolling-back' as const, candidate: sha };
+  const healthy = io.exists(io.layout.dbFile) && (await io.liveHealthy());
+  if (healthy) {
+    const failed = { ...state, failed: state.failed, phase: 'idle' as const, candidate: null };
+    writeState(io.layout, failed);
+    io.log(restored ? `rolled back ${sha}` : `rolled back ${sha}; the database was not restored`);
+    return { state: failed, code: 1 };
+  }
+  const phase = restored && state.backup ? 'restored' as const : 'rolling-back' as const;
+  const next = { ...state, phase, candidate: sha, failed: state.failed };
   writeState(io.layout, next);
   io.log(`rollback unhealthy: previous release ${state.live ?? 'none'} is not healthy`);
   return { state: next, code: 1 };

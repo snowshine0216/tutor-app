@@ -27,6 +27,8 @@ describe('failed restore during automatic rollback', () => {
     expect(notes(world)).toEqual(['first-answer']);
     expect(world.logs.join('\n')).toMatch(/database was not restored/i);
     expect(JSON.parse(readFileSync(join(world.layout.stateDir, 'state.json'), 'utf8')).phase).toBe('idle');
+    expect(JSON.parse(readFileSync(join(world.layout.stateDir, 'state.json'), 'utf8')).failed[tip]).toBe(1);
+    expect(world.spawns.filter((call) => call.argv.join(' ').includes('npm ci')).length).toBe(1);
   });
 
   it('keeps rolling-back when the old release is also unhealthy after a failed restore', { meta: { guards: ['R276.4'] } }, async () => {
