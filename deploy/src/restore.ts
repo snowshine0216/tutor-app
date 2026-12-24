@@ -1,4 +1,4 @@
-import { chmodSync, copyFileSync, existsSync, mkdirSync, openSync, closeSync, fsyncSync, renameSync, statSync, unlinkSync } from 'node:fs';
+import { chmodSync, chownSync, copyFileSync, existsSync, mkdirSync, openSync, closeSync, fsyncSync, renameSync, statSync, unlinkSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 const SIDECARS = ['', '-wal', '-shm'] as const;
@@ -16,12 +16,17 @@ const moveAside = (liveDb: string, asideDir: string): void => {
   });
 };
 
-const modeOf = (path: string): number => (existsSync(path) ? statSync(path).mode & 0o777 : 0o600);
+const metaOf = (path: string): { mode: number; uid: number; gid: number } => {
+  if (!existsSync(path)) return { mode: 0o600, uid: process.getuid?.() ?? 0, gid: process.getgid?.() ?? 0 };
+  const st = statSync(path);
+  return { mode: st.mode & 0o777, uid: st.uid, gid: st.gid };
+};
 
-const writeRestored = (liveDb: string, backupFile: string, mode: number): void => {
+const writeRestored = (liveDb: string, backupFile: string, meta: { mode: number; uid: number; gid: number }): void => {
   const tmp = `${liveDb}.restore`;
   copyFileSync(backupFile, tmp);
-  chmodSync(tmp, mode);
+  chmodSync(tmp, meta.mode);
+  try { chownSync(tmp, meta.uid, meta.gid); } catch { /* same owner on this Mac */ }
   const fd = openSync(tmp, 'r');
   fsyncSync(fd);
   closeSync(fd);
@@ -29,8 +34,8 @@ const writeRestored = (liveDb: string, backupFile: string, mode: number): void =
 };
 
 export const restoreDatabase = (liveDb: string, backupFile: string, asideDir: string): void => {
-  const mode = modeOf(liveDb);
+  const meta = metaOf(liveDb);
   moveAside(liveDb, uniqueAside(asideDir));
-  writeRestored(liveDb, backupFile, mode);
+  writeRestored(liveDb, backupFile, meta);
   SIDECARS.slice(1).forEach((suffix) => { try { unlinkSync(`${liveDb}${suffix}`); } catch { /* none */ } });
 };

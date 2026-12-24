@@ -40,7 +40,7 @@ describe('deploy failures leave the old release running', () => {
     const live = oldRelease(world);
     const tip = pushTip(world, 'unhealthy');
     world.health[tip] = false;
-    expect(await runDeploy(world.io)).toBe(0);
+    expect(await runDeploy(world.io)).toBe(1);
     expect(liveSha(world)).toBe(live);
     expect(world.running.live).toBe(true);
     expect(notes(world)).toEqual(['first-answer']);

@@ -46,7 +46,7 @@ export const rollback = async (io: Io, state: State, sha: string): Promise<{ sta
   await io.startLive();
   const failed = { ...state, failed: bumpFail(state.failed, sha), phase: 'idle' as const, candidate: null };
   writeState(io.layout, failed);
-  if (await io.liveHealthy()) { io.log(`rolled back ${sha}`); return { state: failed, code: 0 }; }
+  if (await io.liveHealthy()) { io.log(`rolled back ${sha}`); return { state: failed, code: 1 }; }
   io.log(`rollback unhealthy: previous release ${state.live ?? 'none'} is not healthy`);
   return { state: failed, code: 1 };
 };

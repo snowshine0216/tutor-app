@@ -17,7 +17,7 @@ describe('deploy interruption recovery', () => {
     world.crashAt.point = null;
     world.io.alive = () => false;
     writeFileSync(join(world.layout.stateDir, 'lock'), '999999\n');
-    expect(await runDeploy(world.io)).toBe(0);
+    expect(await runDeploy(world.io)).toBe(point === 'during-rollback' ? 1 : 0);
     expect(world.running.live).toBe(true);
     expect(notes(world)).toEqual(['first-answer']);
     expect([live, tip]).toContain(liveSha(world));

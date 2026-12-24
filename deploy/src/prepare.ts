@@ -30,11 +30,14 @@ export const buildRelease = async (io: Io, sha: string): Promise<string> => {
   return dest;
 };
 
+const tail = (result: { stdout: string; stderr: string }): string =>
+  `${result.stdout}\n${result.stderr}`.trim().split('\n').slice(-40).join('\n');
+
 const runBuild = async (io: Io, dest: string, env: Record<string, string>): Promise<void> => {
   const ci = await io.run({ user: 'tutor-build', argv: ['npm', 'ci', '--ignore-scripts'], cwd: dest, env });
-  if (ci.status !== 0) throw new Error('build failed: npm ci');
+  if (ci.status !== 0) throw new Error(`build failed: npm ci\n${tail(ci)}`);
   const built = await io.run({ user: 'tutor-build', argv: ['npm', 'run', 'build'], cwd: dest, env });
-  if (built.status !== 0) throw new Error('build failed: npm run build');
+  if (built.status !== 0) throw new Error(`build failed: npm run build\n${tail(built)}`);
 };
 
 export const preflightRelease = async (io: Io, sha: string): Promise<void> => {

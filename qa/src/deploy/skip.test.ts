@@ -39,9 +39,9 @@ describe('deploy skips', () => {
     const world = makeWorld();
     const tip = pushTip(world, 'bad');
     world.health[tip] = false;
-    expect(await runDeploy(world.io)).toBe(0);
-    expect(await runDeploy(world.io)).toBe(0);
-    expect(await runDeploy(world.io)).toBe(0);
+    expect(await runDeploy(world.io)).toBe(1);
+    expect(await runDeploy(world.io)).toBe(1);
+    expect(await runDeploy(world.io)).toBe(1);
     const builds = world.spawns.filter((s) => s.argv.join(' ').includes('npm ci')).length;
     expect(await runDeploy(world.io)).toBe(0);
     expect(world.spawns.filter((s) => s.argv.join(' ').includes('npm ci')).length).toBe(builds);
