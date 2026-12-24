@@ -1,30 +1,17 @@
-commit: 1b67c2fecf390c144693fb2e9de2ca06ef0eec5b
+commit: f403527ff240e0daf8f46095cd577ee10033c405
 dirty: false
-at: 2026-12-24T06:50:38.795Z
+at: 2026-12-24T09:40:16.052Z
 command: npm test -w backend -- src/config.test.ts src/guard.test.ts src/server.test.ts
 exit: 0
 ---
-
-> @tutor/backend@0.6.12 test
-> vitest run src/config.test.ts src/guard.test.ts src/server.test.ts
-
 
  RUN  v5.1.2 /Users/snow/orca/workspaces/tutor-app/dragonfish/backend
 
 
  Test Files  3 passed (3)
       Tests  19 passed (19)
-   Start at  14:50:38
-   Duration  356ms (import 56%, transform 27%, tests 15%, worker 2%)
+   Start at  17:40:15
+   Duration  423ms (import 48%, transform 36%, tests 14%, worker 1%)
 
-npm warn Unknown env config "allow-scripts". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
-npm warn Unknown user config "allow-scripts". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
-(node:32196) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:70544) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:32197) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:32200) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:32199) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:32197) ExperimentalWarning: SQLite is an experimental feature and might change at any time
