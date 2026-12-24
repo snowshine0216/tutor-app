@@ -44,7 +44,7 @@ Stop the Mac app first. A live copy of a running SQLite database can be torn. Ru
 1. On the Mac, stop `npm start` or `npm run dev`. Newest answers can still sit only in `tutor.sqlite-wal` until a checked backup is made.
 2. Copy photos and other files, not the live database. Copy `backup-*.sqlite` files too: they are history.
    ```bash
-   rsync -a --exclude tutor.sqlite --exclude 'tutor.sqlite-wal' --exclude 'tutor.sqlite-shm' \
+   rsync -a --exclude /tutor.sqlite --exclude '/tutor.sqlite-wal' --exclude '/tutor.sqlite-shm' \
      backend/data/ root@<server-ip>:/var/lib/tutor/data/
    ```
 3. On the Mac, make one checked file with `backup-cli`, then copy that as tutor.sqlite and fix owners:
@@ -54,10 +54,17 @@ Stop the Mac app first. A live copy of a running SQLite database can be torn. Ru
    scp "$backup_dir"/tutor-*.sqlite root@<server-ip>:/var/lib/tutor/data/tutor.sqlite
    ssh root@<server-ip> 'chown -R tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data'
    ```
-4. Copy `tutor.env` last, then edit it on the server so `TUTOR_PUBLIC_HOST=tutor.example.com`:
+4. Copy `tutor.env` last. Edit the host line on a mode-600 temporary copy so the Mac `.env` stays unchanged. The timer can start the app within a minute, so the file must never be readable by others on the server, not even briefly:
    ```bash
-   scp .env root@<server-ip>:/etc/tutor/tutor.env
+   env_copy=$(mktemp)
+   chmod 600 "$env_copy"
+   cp .env "$env_copy"
+   chmod 600 "$env_copy"
+   grep -q '^TUTOR_PUBLIC_HOST=' "$env_copy" && sed -i.bak 's/^TUTOR_PUBLIC_HOST=.*/TUTOR_PUBLIC_HOST=tutor.example.com/' "$env_copy" || echo 'TUTOR_PUBLIC_HOST=tutor.example.com' >> "$env_copy"
+   rm -f "$env_copy.bak"
+   ssh root@<server-ip> 'umask 077; cat > /etc/tutor/tutor.env' < "$env_copy"
    ssh root@<server-ip> 'chmod 600 /etc/tutor/tutor.env'
+   rm -f "$env_copy"
    ```
 5. After moving, the Mac app must not be used, or the two histories diverge.
 6. Watch the first deploy:
@@ -156,32 +163,31 @@ ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cl
 ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts /var/lib/phoenix/phoenix.sqlite /var/backups/phoenix 14'
 scp -r root@<server-ip>:/var/backups/tutor ~/tutor-offserver/
 scp -r root@<server-ip>:/var/backups/phoenix ~/tutor-offserver/
-rsync -a --exclude tutor.sqlite --exclude 'tutor.sqlite-wal' --exclude 'tutor.sqlite-shm' \
+rsync -a --exclude /tutor.sqlite --exclude '/tutor.sqlite-wal' --exclude '/tutor.sqlite-shm' \
   root@<server-ip>:/var/lib/tutor/data/ ~/tutor-offserver/data/
-rsync -a --exclude phoenix.sqlite --exclude 'phoenix.sqlite-wal' --exclude 'phoenix.sqlite-shm' \
+rsync -a --exclude /phoenix.sqlite --exclude '/phoenix.sqlite-wal' --exclude '/phoenix.sqlite-shm' \
   root@<server-ip>:/var/lib/phoenix/ ~/tutor-offserver/phoenix/
 ```
 
 ## 12. Restore
 
-Copying over `tutor.sqlite` while old `-wal` or `-shm` files remain corrupts it. Use `restore-cli`. Pause first for Tutor.
+Copying over `tutor.sqlite` while old `-wal` or `-shm` files remain corrupts it. Use `restore-cli`. Pause first for Tutor. List the backups, pick one real file, and keep the commands joined so the first failure stops the rest. The replaced database is kept as `tutor.sqlite.aside*` (Phoenix: `phoenix.sqlite.aside*`).
 
 Tutor:
 
 ```bash
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause'
-scp ~/tutor-offserver/tutor/tutor-YYYYMMDD.sqlite root@<server-ip>:/tmp/tutor-restore.sqlite
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /tmp/tutor-restore.sqlite /var/lib/tutor/data/tutor.sqlite tutor.service'
-ssh root@<server-ip> 'rm -f /tmp/tutor-restore.sqlite'
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
+ssh root@<server-ip> 'ls -1 /var/backups/tutor'
+# backup names look like tutor-2026-12-24T033000000Z.sqlite
+chosen=tutor-2026-12-24T033000000Z.sqlite
+ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause' && scp ~/tutor-offserver/tutor/"$chosen" root@<server-ip>:/tmp/tutor-restore.sqlite && ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /tmp/tutor-restore.sqlite /var/lib/tutor/data/tutor.sqlite tutor.service' && ssh root@<server-ip> 'rm -f /tmp/tutor-restore.sqlite' && ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
 ```
 
 Phoenix:
 
 ```bash
-scp ~/tutor-offserver/phoenix/phoenix-YYYYMMDD.sqlite root@<server-ip>:/tmp/phoenix-restore.sqlite
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /tmp/phoenix-restore.sqlite /var/lib/phoenix/phoenix.sqlite phoenix.service'
-ssh root@<server-ip> 'rm -f /tmp/phoenix-restore.sqlite'
+ssh root@<server-ip> 'ls -1 /var/backups/phoenix'
+chosen=phoenix-2026-12-24T033000000Z.sqlite
+scp ~/tutor-offserver/phoenix/"$chosen" root@<server-ip>:/tmp/phoenix-restore.sqlite && ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /tmp/phoenix-restore.sqlite /var/lib/phoenix/phoenix.sqlite phoenix.service' && ssh root@<server-ip> 'rm -f /tmp/phoenix-restore.sqlite'
 ```
 
 ## 13. Phoenix login
@@ -218,10 +224,14 @@ Expired traces can stay in `/var/backups/phoenix` for up to 14 more days.
 
 Upgrade:
 
-1. Put the new hashed file at `deploy/phoenix/requirements.txt`.
-2. Copy the repository to the server.
-3. Run `sudo bash deploy/install.sh`. A half-finished Phoenix install is not treated as installed. To force a rebuild, stop Phoenix, remove `/opt/phoenix/installed-ok` and `/opt/phoenix/venv`, then run the script again.
-4. Start Phoenix and log in.
+1. Back up Phoenix first:
+   ```bash
+   ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts /var/lib/phoenix/phoenix.sqlite /var/backups/phoenix 14'
+   ```
+2. Put the new hashed file at `deploy/phoenix/requirements.txt`.
+3. Copy the repository to the server.
+4. Stop Phoenix, remove `/opt/phoenix/installed-ok` and `/opt/phoenix/venv`, then run `sudo bash deploy/install.sh`. A half-finished Phoenix install is not treated as installed.
+5. Start Phoenix and log in.
 
 Restore: use section 12.
 

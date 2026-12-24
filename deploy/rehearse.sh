@@ -114,6 +114,16 @@ cli() { /opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts "$@" 2>&1 | tee 
 
 live_sha() { basename "$(readlink /opt/tutor/current)"; }
 
+running_sha() {
+  pid=$(cat /run/tutor-rehearse.pid)
+  cwd=$(readlink "/proc/$pid/cwd")
+  basename "$(dirname "$cwd")"
+}
+
+assert_running_current() {
+  [ "$(running_sha)" = "$(live_sha)" ] || refuse "running release $(running_sha) is not current $(live_sha)"
+}
+
 health_ok() {
   n=0
   while [ "$n" -lt 60 ]; do
@@ -182,6 +192,7 @@ first_deploy_keeps_wal() {
   write_tutor_env
   cli run
   health_ok
+  assert_running_current
   if [ -f /run/tutor-rehearse-wal.pid ]; then kill "$(cat /run/tutor-rehearse-wal.pid)" || true; fi
   note_present "$WAL_ROW"
   echo "first deploy with WAL row $(live_sha)"
@@ -192,6 +203,7 @@ second_deploy() {
   commit_work second
   cli run
   health_ok
+  assert_running_current
   note_present "$WAL_ROW"
   echo "second deploy $(live_sha)"
 }
@@ -201,6 +213,7 @@ rollback_keeps_writable_db() {
   commit_work fail-live
   if cli run; then refuse "unhealthy live release must fail the deploy"; fi
   health_ok
+  assert_running_current
   note_present "$WAL_ROW"
   write_note after-rollback
   note_present after-rollback
@@ -255,9 +268,11 @@ manual_rollback_keeps_rows() {
   write_note newest-before-rollback
   cli rollback
   health_ok
+  assert_running_current
   note_present newest-before-rollback
   note_present "$WAL_ROW"
   echo "manual rollback keeps newest rows"
+
 }
 
 e1_unwritable_backup() {
