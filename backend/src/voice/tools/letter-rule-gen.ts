@@ -4,7 +4,7 @@ import { random } from './letter-random';
 export type PieceKind = 'letter' | 'article' | 'word' | 'refusal' | 'yes' | 'hesitation' | 'navigation' | 'framing' | 'question' | 'chinese';
 export type Piece = { text: string; kind: PieceKind; letter?: string };
 type GenBlank = { sentence: string; key: string; word: string; wrong: string; accepted: readonly string[]; evidence: string };
-export type BotLineKind = 'exact' | 'paraphrase' | 'mentionOther' | 'partial' | 'zhAfter' | 'other' | 'next' | 'none';
+export type BotLineKind = 'exact' | 'paraphrase' | 'mentionOther' | 'partial' | 'zhAfter' | 'midSentence' | 'other' | 'next' | 'none';
 export type GenTurn = { text: string; tool: boolean; pieces: readonly Piece[]; botLine?: BotLineKind };
 type GenConvo = { blank: GenBlank; turns: readonly GenTurn[] };
 
@@ -83,7 +83,7 @@ const pickPiece = (r: Rng, blank: GenBlank): Piece => {
 const joinPieces = (r: Rng, pieces: readonly Piece[]): string =>
   pieces.reduce((acc, p, i) => (i ? acc + r.pick(SEPS) + p.text : p.text), '') + r.pick(ENDS);
 
-const BOT_LINES: readonly BotLineKind[] = ['exact', 'paraphrase', 'mentionOther', 'partial', 'zhAfter', 'other', 'next', 'none'];
+const BOT_LINES: readonly BotLineKind[] = ['exact', 'paraphrase', 'mentionOther', 'partial', 'zhAfter', 'midSentence', 'other', 'next', 'none'];
 const makeTurn = (r: Rng, text: string, pieces: readonly Piece[], toolProb: number): GenTurn => {
   const tool = r.next() < toolProb;
   return { text, tool, pieces, botLine: tool ? r.pick(BOT_LINES) : undefined };

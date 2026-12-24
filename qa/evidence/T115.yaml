@@ -1,0 +1,51 @@
+task: T115
+since: c5f4e755238d7b7b77039239933fdbecf94b1c35
+acs:
+  - id: C1
+    text: "On `It's a ____.`, `That's a ____.` and `I'm a ____.` (key `cat`), `assessReadingAnswer` returns `{ kind: 'confirm', reason: 'uncertain', candidate: 'dog' }` for `um, dog`, `uh, dog`, `嗯, dog`, `yes, dog`, `yeah, dog`, `ok, dog`, `对, dog`, `dog 老师`, `dog老师`, `dog, um` and `dog, yes`, and `{ kind: 'confirm', reason: 'uncertain', candidate: 'b' }` for `b`. It keeps direct wrong verdicts for `dog`, `dog, please`, `a dog` and `it's a dog`, keeps the 15 right replies in `RIGHT_REPLIES_FROM_MAIN` right at once, and leaves `This is a ____.`, `It is a ____.`, `Read: I see a cat. I see a ____.` and `It is a c _ t.` unchanged. On `/ws/voice` for `It's a ____.` (key `cat`), `嗯, dog` asks `Did you say \"dog\"? Please tell me your answer clearly.` with no row saved; `yes` then saves one row (`student: 'dog', is_right: 0`); `嗯, dog` followed by `no` replies `Okay, what is your answer?` with no row saved."
+    kind: unit
+    evidence:
+      - "test: shared/src/blank-contractions.test.ts :: keeps wrong-word verdicts aligned with main and never marks hedged/yes wrong words right"
+      - "test: shared/src/blank-contractions.test.ts :: marks every reply that main marks right at once right at once across the three sentences"
+      - "test: shared/src/blank-contractions.test.ts :: leaves non-contraction unresolved blanks and letter blanks unchanged"
+      - "test: backend/src/routes/letter-blank-voice.test.ts :: asks about \"dog\" on \"嗯, dog\" for `It's a ____.` (key cat), saves on yes, saves nothing on no"
+  - id: C2
+    text: "On `It is a c _ t.` (key `a`, evidence `cat`), after `check_answer('b')`, `askedExact` re-asks and saves nothing on `yes` for `I don’t think the blank is the letter \"B\". Right?`, `It is false that the blank is the letter \"B\". Right?`, `Okay, so the blank is the letter \"B\". Right?` and `我不觉得the blank is the letter \"B\". Right?`, while `Hmm. The blank is the letter \"B\". Right?`, `我听到了。The blank is the letter \"B\". Right?`, and tolerated punctuation/quote/case variants of `askPrompt(letters)` (`The blank is the letter \"B\". Right`, `the blank is the letter B. right?`, `The blank is the letter “B”. Right?` and `Hmm. “The blank is the letter “B”. Right?”`) still save `b` wrong on `yes`. On `/ws/voice`, `I don’t think the blank is the letter \"B\". Right?` after `check_answer('bee')` re-asks and saves no row on `yes`. The standalone judge rejects `我听到了The blank is the letter \"B\". Right?`, `Okay, the blank is the letter \"B\". Right?` and those four mid-sentence lines, accepts `我听到了。The blank is the letter \"B\". Right?`, `Hmm. The blank is the letter \"B\". Right?` and the same tolerated punctuation/quote/case forms, and passes all 20,000 generated conversations with `midSentence` included in `BOT_LINES`."
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/tools/letter-asked.test.ts :: saves on yes when Chinese precedes the exact question without a space"
+      - "test: backend/src/voice/tools/letter-asked.test.ts :: re-asks when the question is not its own sentence: %s"
+      - "test: backend/src/voice/tools/letter-asked.test.ts :: saves on yes when another sentence ends before the exact question"
+      - "test: backend/src/voice/tools/letter-asked.test.ts :: saves on yes for tolerated wording: %s"
+      - "test: backend/src/routes/letter-blank-voice.test.ts :: re-asks when the exact question appears mid-sentence after check_answer"
+      - "test: backend/src/voice/tools/letter-rule.test.ts :: recognises only the exact backend question at the end of the line"
+      - "test: backend/src/voice/tools/letter-rule.test.ts :: tolerates punctuation, quote and case variants of the exact question"
+      - "test: backend/src/voice/tools/letter-rule.test.ts :: rejects every disallowed confirmation shape"
+      - "test: backend/src/voice/tools/letter-rule.test.ts :: never saves a wrong answer without a clear spoken yes to the exact letters asked"
+  - id: C3
+    text: "On `It is a c _ t.` (key `a`, accepted `cat`), `readBlankReply` returns `{ kind: 'asking' }` for `yes⁇`, `yes⁈`, `yes⁉` and `yes‽` using the shared `QUESTION_MARK_RE` constant in `shared/src/blank-words.ts` (reused by `ZH_ASKS_RE` and `blank-parse.ts`). The standalone judge uses the same marks and rejects saves after `yes⁇`, `yes⁈`, `yes⁉`, `yes‽` and `I think yes`."
+    kind: unit
+    evidence:
+      - "test: shared/src/blank-agree.test.ts :: treats \"%s\" as asking, never yes"
+      - "test: backend/src/voice/tools/letter-rule.test.ts :: rejects every disallowed confirmation shape"
+      - "test: backend/src/voice/tools/letter-rule.test.ts :: never saves a wrong answer without a clear spoken yes to the exact letters asked"
+  - id: C4
+    text: "Five existing guarded tests have tightened bodies without changing titles, guards, cases or files: R233.29 (`letter-open.test.ts`) removes `yes, right` (not generated) and asserts exact spoken line/saved outcome plus empty `check_answer` saves for `um, right` (asks B, saves nothing) and `yes right`, `yes letter`, `oh right`, `right`, `right.`, `right right`, `right, please`, `it is right`, `老师 right` (replies `Not quite, \"b\" doesn't fit here—the right answer is \"p\". Shall we do the next one?`, saves `[[2, 'b', false]]`); R233.36 (`routes/letter-confirm.test.ts`) adds `下一题吧` on an open U question and a closing `yes` after `没错` with zero rows in `attempts`; R233.47 (`letter-several.test.ts`) checks a trailing `yes` after `double p` adds no extra row and after `oh, oh you` saves nothing; R233.164 (`letter-commands.test.ts`) allows `continue` only for `help` and requires `Which letter is missing?` for `wait`, `got it`, `understand` and `I understand`; R233.174 (`routes/letter-nav.test.ts`) asserts `Great job` on `said[0]`."
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/tools/letter-open.test.ts :: F03 property: no generated non-letter reply writes an attempt, spoken or through check_answer"
+      - "test: backend/src/routes/letter-confirm.test.ts :: F03 route: unknown replies to the open question write no attempt and ask again"
+      - "test: backend/src/voice/tools/letter-several.test.ts :: F03 several: blank %i, %s asks about all the letters and one yes grades them once"
+      - "test: backend/src/voice/tools/letter-commands.test.ts :: spoken: %s"
+      - "test: backend/src/routes/letter-nav.test.ts :: F03 route: %j stores no mistake"
+  - id: REPLAY
+    text: "The free scripted reading replay passes with the change. It uses no real speech recognition and no live model, so live speech behaviour is UNPROVEN and not claimed."
+    kind: eval
+    evidence:
+      - "eval: @run/reading.json"
+  - id: H1
+    text: "The parent decided that a hedged wrong word on a contraction question is asked about first (`Did you say \"dog\"?`) and asked for the smallest possible scope. No live try with real speech was done, so live speech is UNPROVEN and not claimed. Merge, deploy and family-server restart are not included."
+    kind: human
+    evidence:
+      - 'parent: 2026-12-24 replied: ask "Did you say dog?" first, start the fix round, and make the scope as small as you can (relayed by the coordinating agent)'
+      - 'parent: 2026-12-24 kept the working rule of the previous round: agy writes the code, Codex reviews (relayed by the coordinating agent)'

@@ -99,10 +99,23 @@ const SHAPES = [(w: string) => w, (w: string) => `${w}.`, (w: string) => `${w} $
   (w: string) => `oh ${w}`, (w: string) => `it is ${w}`, (w: string) => `yes ${w}`, (w: string) => `no ${w}`,
   (w: string) => `${w}, please`, (w: string) => `I ${w} it`, (w: string) => `${w} next`, (w: string) => `老师 ${w}`];
 
+const checkExcluded = async (replies: readonly string[], spokenExpected: string, saved: Saved) => {
+  for (const reply of replies) {
+    const s = session(2, 'bee');
+    expect(s.say(reply), reply).toBe(spokenExpected);
+    expect(s.saved, reply).toEqual(saved);
+    const t = session(2, 'bee');
+    await t.check(reply);
+    expect(t.saved, reply).toEqual([]);
+  }
+};
+
 it('F03 property: no generated non-letter reply writes an attempt, spoken or through check_answer', { meta: { guards: ['R233.29'] } }, async () => {
-  // "yes right" and "oh right" are a yes to the open letter, so they are graded on purpose.
+  const askOnly = ['um, right'];
+  const graded = ['yes right', 'yes letter', 'oh right', 'right', 'right.', 'right right', 'right, please', 'it is right', '老师 right'];
+  const excluded = [...askOnly, ...graded];
   const replies = WORDS.flatMap((word) => SHAPES.map((shape) => shape(word)))
-    .filter((reply) => !['yes right', 'yes letter', 'oh right', 'right', 'right.', 'right right', 'right, please', 'um, right', 'yes, right', 'it is right', '老师 right'].includes(reply));
+    .filter((reply) => !excluded.includes(reply));
   const spoken = replies.filter((reply) => { const s = session(2, 'bee'); s.say(reply); return s.saved.length > 0; });
   expect(spoken).toEqual([]);
   const tooled = await Promise.all(replies.map(async (reply) => {
@@ -111,6 +124,8 @@ it('F03 property: no generated non-letter reply writes an attempt, spoken or thr
     return s.saved.length ? reply : '';
   }));
   expect(tooled.filter(Boolean)).toEqual([]);
+  await checkExcluded(askOnly, ask('B'), []);
+  await checkExcluded(graded, 'Not quite, "b" doesn\'t fit here—the right answer is "p". Shall we do the next one?', B);
 });
 
 it.each(['soup', 's o u p', 'it is soup', 'soup next'])('F03 open question: the right answer %s is graded as right', { meta: { guards: ['R233.30'], cases: ['F03 open question: the right answer soup is graded as right', 'F03 open question: the right answer s o u p is graded as right', 'F03 open question: the right answer it is soup is graded as right', 'F03 open question: the right answer soup next is graded as right'] } }, (reply) => {

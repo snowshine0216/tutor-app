@@ -1,10 +1,14 @@
 // T112: origin/main missing-letters spec builder for blanks that are not letter blanks. Pure.
 import { EN_YES_WORDS, HESITATION_RE, ZH_YES_RE } from './blank-words';
+import type { ReadingAnswerSpec } from './reading-check';
+import { extractWrongFillCandidate } from './reading-fill-wrong';
 import { norm } from './verify';
 
 type MainSpec =
   | { kind: 'english-fill'; mode: 'missing-letters'; answer: string; accepted: string[]; pattern: string; evidence?: string }
   | { kind: 'unresolved' };
+
+type FillSpec = Extract<ReadingAnswerSpec, { kind: 'english-fill' }>;
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const cleanAz = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
@@ -59,7 +63,7 @@ export const mainMissingSpec = (
 };
 
 const isMainEdge = (tok: string): boolean =>
-  HESITATION_RE.test(tok) || EN_YES_WORDS.has(tok) || ZH_YES_RE.test(tok);
+  HESITATION_RE.test(tok) || EN_YES_WORDS.has(tok) || ZH_YES_RE.test(tok) || tok === '老师';
 
 const splitMainTokens = (text: string): string[] => text
   .toLowerCase()
@@ -70,12 +74,29 @@ const splitMainTokens = (text: string): string[] => text
   .split(/\s+/)
   .filter(Boolean);
 
-/** Drop leading and trailing hesitation and yes words using the existing token lists. */
-export const trimMainEdges = (text: string): string => {
+/** Drop leading and trailing hesitation, yes words and 老师, reporting whether any edge was dropped. */
+const trimMainInfo = (text: string): { text: string; trimmed: boolean } => {
   const tokens = splitMainTokens(text);
   let lo = 0;
   let hi = tokens.length;
   while (lo + 1 < hi && isMainEdge(tokens[lo]!)) lo += 1;
   while (hi - 1 > lo && isMainEdge(tokens[hi - 1]!)) hi -= 1;
-  return tokens.slice(lo, hi).join(' ');
+  return { text: tokens.slice(lo, hi).join(' '), trimmed: lo > 0 || hi < tokens.length };
+};
+
+/** Drop leading and trailing hesitation, yes words and 老师 using the existing token lists. */
+export const trimMainEdges = (text: string): string => trimMainInfo(text).text;
+
+/** Ask to confirm trimmed hedged/yes/老师-framed or single-letter wrong replies on contraction blanks. */
+export const mainWrongConfirm = (
+  spec: FillSpec,
+  trimmed: string,
+  alreadyRight: boolean,
+): { kind: 'confirm'; reason: 'uncertain'; candidate: string } | null => {
+  if (alreadyRight) return null;
+  const edge = trimMainInfo(trimmed);
+  const wrong = extractWrongFillCandidate(spec, edge.text);
+  if (!wrong) return null;
+  const needsConfirm = edge.trimmed || /^[a-z]$/i.test(wrong.candidate) || wrong.uncertain;
+  return needsConfirm ? { kind: 'confirm', reason: 'uncertain', candidate: wrong.candidate } : null;
 };

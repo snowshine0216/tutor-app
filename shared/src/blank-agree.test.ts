@@ -20,6 +20,15 @@ describe('Part 1: clear yes vs question/doubt framing', () => {
     expect(readBlankReply(catBlank, reply)).toEqual({ kind: 'asking' });
   });
 
+  it.each(['yes⁇', 'yes⁈', 'yes⁉', 'yes‽'])('treats "%s" as asking, never yes', { meta: { guards: ['R272.5'], cases: [
+    'treats "yes⁇" as asking, never yes',
+    'treats "yes⁈" as asking, never yes',
+    'treats "yes⁉" as asking, never yes',
+    'treats "yes‽" as asking, never yes',
+  ] } }, (reply) => {
+    expect(readBlankReply(catBlank, reply)).toEqual({ kind: 'asking' });
+  });
+
   it.each([
     'yes', 'right', 'correct', "that's right", 'that is right', "it's right", 'it is right',
     'yes I do', 'oh yes', 'Oh, yes!', 'okay right', 'yes please', 'right, thank you',

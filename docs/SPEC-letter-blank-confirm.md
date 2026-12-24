@@ -112,6 +112,8 @@ a single letter or a word starting with that printed letter (`a____ apple`: n or
 - Where the blank's own word is a yes-word (`y e _`), "是" can still confirm the letter asked about.
 - Without a printed clue, both readings beside an a or I count ("way" for away).
 
+Decided 2026-12-24: on whole-word blanks after a contraction (`It's a ____.`, `That's a ____.`, `I'm a ____.`), wrong replies with a leading or trailing hesitation or yes word, `老师`, or a single letter ask `Did you say "<word>"?` with the trimmed candidate before saving.
+
 ## 8. Choices for the parent (decided 2026-12-23)
 
 1. **The question hints that she is wrong.** A plain right letter is praised at once, so a question often means "not right", and she may

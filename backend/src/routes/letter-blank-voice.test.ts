@@ -152,4 +152,36 @@ describe('T112: letter blank confirmation on the real /ws/voice route', () => {
     await started.app.close();
     started.db.close();
   });
+
+  it('asks about "dog" on "嗯, dog" for `It\'s a ____.` (key cat), saves on yes, saves nothing on no', { meta: { guards: ['R272.2'] } }, async () => {
+    const yesRun = await talk(await start("It's a ____.", 'cat'));
+    expect(await yesRun.turn('嗯, dog')).toBe('Did you say "dog"? Please tell me your answer clearly.');
+    expect(yesRun.attempts()).toEqual([]);
+    expect(await yesRun.turn('yes')).toMatch(/not quite/i);
+    expect(yesRun.attempts()).toEqual([{ student: 'dog', is_right: 0 }]);
+    await yesRun.close();
+    const noRun = await talk(await start("It's a ____.", 'cat'));
+    expect(await noRun.turn('嗯, dog')).toBe('Did you say "dog"? Please tell me your answer clearly.');
+    expect(noRun.attempts()).toEqual([]);
+    expect(await noRun.turn('no')).toBe('Okay, what is your answer?');
+    expect(noRun.attempts()).toEqual([]);
+    await noRun.close();
+  });
+
+  it('re-asks when the exact question appears mid-sentence after check_answer', { meta: { guards: ['R272.4'] } }, async () => {
+    const started = await start('It is a c _ t.', 'a', 'cat');
+    const spoken: string[] = [];
+    const socket = await openVoice(started, spoken);
+    started.voice.emit().toolCalls?.([{ callId: 't5', name: 'check_answer', args: { n: 1, answer: 'bee' } }]);
+    await expect.poll(() => started.voice.raw.some((m) => JSON.stringify(m).includes('t5'))).toBe(true);
+    started.voice.emit().botText?.('I don’t think the blank is the letter "B". Right?', true);
+    const before = spoken.length;
+    started.voice.emit().userText?.('yes', true);
+    await expect.poll(() => spoken.length).toBeGreaterThan(before);
+    expect(spoken.at(-1)).toBe('The blank is the letter "B". Right?');
+    expect(started.db.prepare('SELECT student, is_right FROM attempts').all()).toEqual([]);
+    socket.terminate();
+    await started.app.close();
+    started.db.close();
+  });
 });

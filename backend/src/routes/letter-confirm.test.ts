@@ -80,13 +80,14 @@ it('F03 route: unknown replies to the open question write no attempt and ask aga
   const s = await setup();
   try {
     await s.say('you');
-    for (const reply of ['um']) {
-      expect(await s.say(reply)).toBe('The blank is the letter "U". Right?');
-    }
+    expect(await s.say('um')).toBe('The blank is the letter "U". Right?');
     expect(await s.say('thank you')).toBe('Which letter is missing? Just tell me the letter.');
     await s.say('you');
+    expect(await s.say('下一题吧')).toBe('Which letter is missing? Just tell me the letter.');
+    await s.say('you');
     expect(await s.say('没错')).toContain('Great job, "u" is right!');
-    expect(s.count('attempts')).toEqual({ n: 0 });
+    expect(await s.say('yes')).toBe('You already finished all the questions! Great work!');
+    expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
   } finally { await s.close(); }
 });
 

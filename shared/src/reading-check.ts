@@ -5,7 +5,7 @@ import { optionIndex, optionText } from './choice';
 import { isHelpQuestion } from './help';
 import { auxiliaryReplies, passageGrounding, shortPredicate } from './reading-fill-evidence';
 import { blankFills, blankSize, letterBlank, ONLY_I_OR_A, type BlankReading, type MissingLetters } from './blank-fills';
-import { mainMissingSpec, trimMainEdges } from './blank-main';
+import { mainMissingSpec, mainWrongConfirm, trimMainEdges } from './blank-main';
 import { readBlankReply } from './blank-reply';
 import { collapseSpacedLetters, extractWrongFillCandidate, stripFraming } from './reading-fill-wrong';
 import { answerKeyMatch, norm, normCmp, rightAnswer } from './verify';
@@ -346,9 +346,7 @@ const isMainMissing = (spec: Extract<ReadingAnswerSpec, { kind: 'english-fill' }
 const mainEdgeVariants = (spec: Extract<ReadingAnswerSpec, { kind: 'english-fill' }>, said: string, rawCore: string): string[] => {
   if (!isMainMissing(spec)) return [];
   const edges = trimMainEdges(said);
-  const inner = trimMainEdges(stripFraming(edges).core);
-  const coreEdges = trimMainEdges(rawCore);
-  return [edges, inner, coreEdges].flatMap((v) => [v, v.replace(/^(?:a|an|the)\s+/i, '')]);
+  return [edges, trimMainEdges(stripFraming(edges).core), trimMainEdges(rawCore)].flatMap((v) => [v, v.replace(/^(?:a|an|the)\s+/i, '')]);
 };
 
 const matchAcceptedIn = (spec: Extract<ReadingAnswerSpec, { kind: 'english-fill' }>, said: string): string | null => {
@@ -525,16 +523,15 @@ const assessed = (q: KeyedReading, said: string): ReadingAnswerAssessment => {
 };
 
 const assessedReply = (q: KeyedReading, trimmed: string): ReadingAnswerAssessment => {
-  const accepted = q.answerSpec?.kind === 'english-fill' ? q.answerSpec.accepted : q.options;
+  const fill = q.answerSpec?.kind === 'english-fill' ? q.answerSpec : undefined;
+  const accepted = fill ? fill.accepted : q.options;
   if (hasCompetingGuesses(trimmed, accepted)) return { kind: 'confirm', candidate: trimmed, reason: 'ambiguous' };
   if (isNegatedGuess(trimmed, accepted)) return { kind: 'confirm', candidate: trimmed, reason: 'negated' };
   if (isQuestionEcho(q, trimmed, accepted)) return { kind: 'none' };
-  const found = answerIn(q, trimmed);
+  const hit = fill && isMainMissing(fill) ? mainWrongConfirm(fill, trimmed, matchAcceptedIn(fill, trimmed) !== null) : null;
+  const found = hit ? null : answerIn(q, trimmed);
   const verdict = found === null ? null : judgeReading(q, found);
-  if (found !== null) return verdict ? { kind: 'verdict', verdict } : { kind: 'none' };
-  if (q.answerSpec?.kind === 'english-fill') {
-    const wrong = extractWrongFillCandidate(q.answerSpec, trimmed);
-    if (wrong?.uncertain) return { kind: 'confirm', reason: 'uncertain', candidate: wrong.candidate };
-  }
-  return { kind: 'none' };
+  if (hit || found !== null) return hit ?? (verdict ? { kind: 'verdict', verdict } : { kind: 'none' });
+  const wrong = fill ? extractWrongFillCandidate(fill, trimmed) : null;
+  return wrong?.uncertain ? { kind: 'confirm', reason: 'uncertain', candidate: wrong.candidate } : { kind: 'none' };
 };

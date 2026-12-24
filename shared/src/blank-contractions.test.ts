@@ -81,8 +81,19 @@ const WRONG_REPLIES_MAIN_VERDICT: readonly (readonly [reply: string, expected: t
   ['a dog', WRONG_DOG],
   ["it's a dog", WRONG_DOG],
 ];
-const WRONG_REPLIES_NOT_SAVED: readonly string[] = [
-  'um, dog', 'uh, dog', '嗯, dog', 'yes, dog', 'yeah, dog', 'ok, dog', '对, dog', 'dog 老师', 'dog老师', 'dog, um', 'dog, yes',
+const WRONG_REPLIES_CONFIRM: readonly (readonly [reply: string, candidate: string])[] = [
+  ['um, dog', 'dog'],
+  ['uh, dog', 'dog'],
+  ['嗯, dog', 'dog'],
+  ['yes, dog', 'dog'],
+  ['yeah, dog', 'dog'],
+  ['ok, dog', 'dog'],
+  ['对, dog', 'dog'],
+  ['dog 老师', 'dog'],
+  ['dog老师', 'dog'],
+  ['dog, um', 'dog'],
+  ['dog, yes', 'dog'],
+  ['b', 'b'],
 ];
 
 describe('T112 p12 part 2: contraction whole-word blanks match main for right-at-once replies', () => {
@@ -97,19 +108,19 @@ describe('T112 p12 part 2: contraction whole-word blanks match main for right-at
     expect(diffs).toEqual([]);
   });
 
-  it('keeps wrong-word verdicts aligned with main and never marks hedged/yes wrong words right', () => {
+  it('keeps wrong-word verdicts aligned with main and never marks hedged/yes wrong words right', { meta: { guards: ['R272.1'] } }, () => {
     const diffs = CONTRACTION_SENTENCES.flatMap((sentence) => {
       const q = { sentence, options: [] as string[], answer: 'cat', answerSpec: classify(sentence, 'cat').answerSpec };
       const exactDiffs = WRONG_REPLIES_MAIN_VERDICT.flatMap(([reply, expected]) => {
         const got = assessReadingAnswer(q, reply);
         return JSON.stringify(got) === JSON.stringify(expected) ? [] : [`${sentence} | ${reply}: ${JSON.stringify(got)}`];
       });
-      const hedgedDiffs = WRONG_REPLIES_NOT_SAVED.flatMap((reply) => {
+      const confirmDiffs = WRONG_REPLIES_CONFIRM.flatMap(([reply, candidate]) => {
         const got = assessReadingAnswer(q, reply);
-        const unsafe = got.kind === 'verdict' && got.verdict.right;
-        return unsafe ? [`${sentence} | ${reply}: marked right (${JSON.stringify(got)})`] : [];
+        const expected = { kind: 'confirm', reason: 'uncertain', candidate };
+        return JSON.stringify(got) === JSON.stringify(expected) ? [] : [`${sentence} | ${reply}: ${JSON.stringify(got)}`];
       });
-      return [...exactDiffs, ...hedgedDiffs];
+      return [...exactDiffs, ...confirmDiffs];
     });
     expect(diffs).toEqual([]);
   });
