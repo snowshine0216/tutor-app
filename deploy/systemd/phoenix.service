@@ -1,0 +1,23 @@
+[Unit]
+Description=Phoenix
+After=network.target
+
+[Service]
+Type=simple
+User=phoenix
+Group=phoenix
+WorkingDirectory=/var/lib/phoenix
+EnvironmentFile=/etc/phoenix/phoenix.env
+ExecStart=/usr/bin/env PHOENIX_HOST=127.0.0.1 PHOENIX_PORT=6006 PHOENIX_GRPC_PORT=4319 /opt/phoenix/venv/bin/phoenix serve
+Restart=on-failure
+RestartSec=3
+MemoryMax=2G
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UMask=0077
+ReadWritePaths=/var/lib/phoenix
+
+[Install]
+WantedBy=multi-user.target

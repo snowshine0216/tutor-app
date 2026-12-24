@@ -44,7 +44,7 @@ const sampleMerge = (report: ReturnType<typeof buildReport>): MergeInput => ({
 });
 
 describe('T119: QA_MUTATE_ELSEWHERE skips only mutate', () => {
-  it('skips only mutate when QA_MUTATE_ELSEWHERE=1 and preserves QA_SEED_STEP', { meta: { guards: ['R275.5'] } }, () => {
+  it('skips only mutate when QA_MUTATE_ELSEWHERE=1 and preserves QA_SEED_STEP', { meta: { guards: ['R296.5'] } }, () => {
     const env = { QA_MUTATE_ELSEWHERE: '1' };
     const others = VERIFY_STEPS.map((s) => s.name).filter((n) => n !== 'mutate');
     expect(stepSkipReason('mutate', [], env)).toBe(MUTATE_ELSEWHERE_REASON);

@@ -61,7 +61,7 @@ beforeAll(() => {
 afterAll(cleanupTempDirs);
 
 describe('verify:checks flushes long output before exiting', () => {
-  it('keeps the final line and exit code for clean and failing repos', { meta: { guards: ['R276.1'] }, ...OPTIONS }, async () => {
+  it('keeps the final line and exit code for clean and failing repos', { meta: { guards: ['R296.6'] }, ...OPTIONS }, async () => {
     const clean = await runSlowly(500);
     expect(clean.stdout.length, clean.stderr).toBeGreaterThan(200_000);
     expect(clean.stdout.trimEnd().split('\n').at(-1), clean.stderr).toMatch(/^verify:checks — .*: clean$/);

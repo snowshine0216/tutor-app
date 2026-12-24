@@ -16,6 +16,7 @@ export type Config = {
   dashscopeBaseUrl?: string;
   happywanWorkspaceId?: string;
   figuresEnabled: boolean; // FIGURES_ENABLED: the original-figure feature (T108), off unless explicitly 1 or true
+  publicHost?: string;
   keys: Readonly<Record<ProviderId, string | undefined>>;
 };
 
@@ -26,6 +27,16 @@ const clean = (v: string | undefined) => (v && v.trim() ? v.trim() : undefined);
 
 const flag = (v: string | undefined): boolean => /^(1|true)$/i.test(v?.trim() ?? '');
 
+const PUBLIC_HOST = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+
+const parsePublicHost = (raw: string | undefined): string | undefined => {
+  const value = clean(raw);
+  if (!value) return undefined;
+  const host = value.toLowerCase();
+  if (!PUBLIC_HOST.test(host)) throw new Error(`Invalid TUTOR_PUBLIC_HOST: use one hostname with a dot, no scheme, port, path, space or wildcard`);
+  return host;
+};
+
 export const loadConfig = (env: Env): Config => ({
   port: Number(env.PORT ?? 8787),
   host: clean(env.HOST) ?? '127.0.0.1',
@@ -33,6 +44,7 @@ export const loadConfig = (env: Env): Config => ({
   dashscopeBaseUrl: clean(env.DASHSCOPE_BASE_URL),
   happywanWorkspaceId: clean(env.HAPPY_WAN_WORKSPACE_ID),
   figuresEnabled: flag(env.FIGURES_ENABLED),
+  publicHost: parsePublicHost(env.TUTOR_PUBLIC_HOST),
   keys: {
     deepseek: clean(env[KEY_VARS.deepseek]),
     qwen: clean(env[KEY_VARS.qwen]),

@@ -1,0 +1,58 @@
+{
+  "statement": {
+    "task": "T116",
+    "candidate": "205696a5874de46ad72cd3b691352894a5cddfbc",
+    "builderId": "agent-builder",
+    "runId": "20261224-121928-205696a",
+    "policyDigest": "62fc716d14c441012b410a89821d523adae47900e6f438279571934c115a3707",
+    "criteria": [
+      "HOST",
+      "SERVE",
+      "H1"
+    ],
+    "evidenceDigest": "327a97790435d7f59aa23031dceb4a7d7f507201d6d095feecd2274d41e3bc64",
+    "runStartedAt": "2026-12-24T12:19:28.698Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "claude-independent-reviewer-vps-1",
+      "sessionId": "t116-vps-fresh-20261224-205696a",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-24T12:47:41.126Z",
+    "counterexample": "On 205696a I started the real server on a loopback port and sent raw socket requests. The public Host with its exact https Origin got 200 on HTTP and 101 on WebSocket. All ten attacks got 403: Origin from a .ts.net page, from localhost, with another port, null, or over http; and a subdomain Host, trailing-dot Host, spoofed X-Forwarded-Host, duplicate Host headers and an absolute-form URL. Removing the exact-Origin line made the named server test fail.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "HOST",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261224-121928-205696a/report.json: clean tree at 205696a, all 7 steps passed (checks, typecheck, test, offline, mutate, build, e2e); tests.json: every test named for this criterion passed",
+          "backend/src/config.ts and backend/src/guard.ts read in full",
+          "config, guard and server test files run in my copy: 20 of 20 passed",
+          "my configuration probes: trailing dot, userinfo, query, non-ASCII and leading-hyphen values all stop the start and name TUTOR_PUBLIC_HOST"
+        ],
+        "finding": "Exactly one extra host is accepted, matched exactly and ignoring case. Blank keeps the earlier behaviour. On the public Host a supplied Origin must be exactly https plus that host; loopback and .ts.net Hosts keep their earlier Origin rules. The default listen address stays 127.0.0.1. An IPv4 literal is accepted as a value, which the listed refusals do not cover."
+      },
+      {
+        "id": "SERVE",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/logs/T116-serve.txt: exit 0, 20 of 20, on ed478f7, whose code equals the candidate",
+          "qa/runs/20261224-121928-205696a/report.json: clean tree at 205696a, all 7 steps passed (checks, typecheck, test, offline, mutate, build, e2e); tests.json: every test named for this criterion passed",
+          "my raw-socket run on the candidate"
+        ],
+        "finding": "A request and a WebSocket through the real server pass with the public host, and a foreign Host or Origin gets 403. Live access through Cloudflare was not tried; the criterion does not ask for it and the evidence file records it as a gap."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T116.yaml H1: dated parent entry of 2026-12-24",
+          "docs/SPEC-vps-deploy.md section 2, decisions table"
+        ],
+        "finding": "The dated record exists and its scope matches decisions V1 and V2. It was relayed by the coordinating agent, so I confirm the record, not its origin. It does not authorise a merge, deploy or server restart."
+      }
+    ]
+  }
+}

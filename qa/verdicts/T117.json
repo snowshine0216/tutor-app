@@ -1,0 +1,94 @@
+{
+  "statement": {
+    "task": "T117",
+    "candidate": "205696a5874de46ad72cd3b691352894a5cddfbc",
+    "builderId": "agent-builder",
+    "runId": "20261224-121928-205696a",
+    "policyDigest": "62fc716d14c441012b410a89821d523adae47900e6f438279571934c115a3707",
+    "criteria": [
+      "FLOW",
+      "FAIL",
+      "RESUME",
+      "BACKUP",
+      "SECRET",
+      "H1"
+    ],
+    "evidenceDigest": "bd3f250438585b0797e49ac5e5c20c0484aca72cfb6fcb2419520c4f5ea00ce2",
+    "runStartedAt": "2026-12-24T12:19:28.698Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "claude-independent-reviewer-vps-1",
+      "sessionId": "t117-vps-fresh-20261224-205696a",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-24T12:47:41.126Z",
+    "counterexample": "On 205696a I killed the real restore-cli process with SIGKILL at staggered moments in 60 runs. The live file was always one complete database: the old one 54 times and the restored one 5 times; one run finished first. Rerunning the restore succeeded every time. On e7a10f9 (same code) I forced the kill between the two renames, which left no database: the boot check exited 255, the deployer refused to run, neither created an empty history, and SOP section 12 then restored the backup. I also found a rare dead end, described under RESUME.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "FLOW",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261224-121928-205696a/report.json: clean tree at 205696a, all 7 steps passed (checks, typecheck, test, offline, mutate, build, e2e); tests.json: every test named for this criterion passed",
+          "deploy/src/run.ts, decide.ts, git.ts, lock.ts, prepare.ts and switch.ts read in full",
+          "qa/evidence/logs/T117-rehearsal.txt: first and second deploy, pause, stop after 3 attempts",
+          "my sequence on d88cd9c: deploy, rollback, resume, unhealthy fix, good fix"
+        ],
+        "finding": "A new tip deploys once. A live, paused, locked, rewritten, rolled-back or thrice-failed tip does nothing. An idle run with a live release and no database is refused. A real merge reaching the server is a go-live check."
+      },
+      {
+        "id": "FAIL",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261224-121928-205696a/report.json: clean tree at 205696a, all 7 steps passed (checks, typecheck, test, offline, mutate, build, e2e); tests.json: every test named for this criterion passed",
+          "deploy/src/switch.ts, restore.ts, safe-files.ts, health.ts and check-live-db.ts read in full",
+          "qa/evidence/logs/T117-rehearsal.txt on e7a10f9: rollback keeps the row, broken build leaves the app up, missing database requires restore",
+          "disabling exclusive creation or the missing-history check in my copy makes a named test fail"
+        ],
+        "finding": "Failures before the switch leave the running app alone; later ones return to the old release. A replaced database is moved aside, never deleted. Answers written to a failed candidate during its health wait stay only in that aside copy, as the spec intends. The rehearsal uses a stand-in for systemctl, so the unit start check on real systemd is untested and is a go-live check."
+      },
+      {
+        "id": "RESUME",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261224-121928-205696a/report.json: clean tree at 205696a, all 7 steps passed (checks, typecheck, test, offline, mutate, build, e2e); tests.json: every test named for this criterion passed (the four %s titles expand to 10, 6, 28 and 6 passing cases)",
+          "deploy/src/recover.ts and state.ts read in full",
+          "matrix, resume, running-release, rollback-retry and hard-kill test files run singly in my copy: all passed",
+          "removing the stop before current moves (on d88cd9c) makes the matrix tests fail"
+        ],
+        "finding": "An interruption at each step recovers at the next run. Known rare defect, needing two faults: if the database file is also missing while the phase is preparing, before-start or manual-rollback, restore-cli refuses the phase and state.json needs a manual edit. I reproduced the preparing case with the real commands. No history is lost. It goes beyond an interruption alone, so it does not fail this criterion; it should be fixed later."
+      },
+      {
+        "id": "BACKUP",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261224-121928-205696a/report.json: clean tree at 205696a, all 7 steps passed (checks, typecheck, test, offline, mutate, build, e2e); tests.json: every test named for this criterion passed",
+          "deploy/src/backup.ts and inspect.ts read in full",
+          "my test on e7a10f9: writer killed with its newest row only in the WAL, then the real backup command, with and without the -shm file"
+        ],
+        "finding": "The newest WAL row is in the checked copy, and older files are pruned only after success. Minor: a backup killed midway leaves a hidden staging folder in the root-only backup folder that pruning does not remove."
+      },
+      {
+        "id": "SECRET",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261224-121928-205696a/report.json: clean tree at 205696a, all 7 steps passed (checks, typecheck, test, offline, mutate, build, e2e); tests.json: every test named for this criterion passed",
+          "deploy/src/env.ts, git.ts, spawn.ts and all io.log calls read",
+          "deploy/systemd/tutor-deploy.service has no environment file",
+          "qa/evidence/logs/T117-rehearsal.txt: no fake key value in any deploy output"
+        ],
+        "finding": "Build, preflight and Git children get an explicitly built environment without provider keys, and no log path prints environment values."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T117.yaml H1: dated parent entry of 2026-12-24",
+          "docs/SPEC-vps-deploy.md section 2, decisions table"
+        ],
+        "finding": "The dated record exists and its scope matches decisions V3, V4 and V5. It was relayed by the coordinating agent, so I confirm the record, not its origin. It does not authorise a merge, deploy or server restart."
+      }
+    ]
+  }
+}

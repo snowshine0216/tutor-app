@@ -64,7 +64,7 @@ it('gives the full verify an hour on the hosted runner, and the grade check ten 
   expect([runFor('success'), runFor('failure'), runFor('cancelled'), runFor('skipped')]).toEqual([0, 1, 1, 1]);
 });
 
-it('runs verify on macos-15 and mutate on ubuntu-24.04 with TMPDIR set to runner.temp', { meta: { guards: ['R276.2'] } }, () => {
+it('runs verify on macos-15 and mutate on ubuntu-24.04 with TMPDIR set to runner.temp', { meta: { guards: ['R296.7'] } }, () => {
   const { verify, mutate } = parse(readFileSync(new URL('../../.github/workflows/verify.yml', import.meta.url), 'utf8')).jobs;
   expect(verify['runs-on']).toBe('macos-15');
   expect(mutate['runs-on']).toBe('ubuntu-24.04');

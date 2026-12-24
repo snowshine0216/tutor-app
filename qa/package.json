@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p ../deploy/tsconfig.json",
     "verify": "tsx src/verify.ts",
     "verify:checks": "tsx src/checks/run.ts",
     "limits:baseline": "tsx src/checks/limits-baseline.ts",

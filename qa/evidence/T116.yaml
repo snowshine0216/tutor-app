@@ -1,0 +1,28 @@
+task: T116
+since: bda33b6eb17b24c0d945b271b425dd6d865a6f2d
+acs:
+  - id: HOST
+    text: "TUTOR_PUBLIC_HOST names exactly one extra host that the guard accepts for Host and Origin. Unset or blank keeps today's behaviour. The match is exact and ignores case, with no suffix, subdomain or wildcard. A value with a scheme, port, path, space, wildcard or no dot stops the start with a message naming TUTOR_PUBLIC_HOST. When Host is public, any supplied Origin must be exactly https:// plus that host. Loopback and .ts.net Hosts retain their existing Origin rules. The server still defaults to listening on 127.0.0.1."
+    kind: unit
+    evidence:
+      - "test: backend/src/config.test.ts :: leaves the public host unset when TUTOR_PUBLIC_HOST is missing or blank"
+      - "test: backend/src/config.test.ts :: reads one public host and keeps listening on 127.0.0.1"
+      - "test: backend/src/config.test.ts :: stops the start when TUTOR_PUBLIC_HOST has a scheme, port, path, space, wildcard or no dot"
+      - "test: backend/src/guard.test.ts :: accepts the exact public host for Host, ignoring case, and no suffix or subdomain"
+      - "test: backend/src/guard.test.ts :: requires https Origin on the public host and still allows loopback and .ts.net"
+      - "test: backend/src/guard.test.ts :: accepts only the exact HTTPS Origin when Host is public"
+      - "test: backend/src/guard.test.ts :: keeps today's Host and Origin rules when the public host is unset"
+      - "test: backend/src/server.test.ts :: lets the public host through on HTTP and WebSocket, and refuses a foreign Host or Origin"
+  - id: SERVE
+    text: "A request and a WebSocket through the real server with the public host pass; a foreign Host or Origin gets 403. Proven by the backend server test log, not a live Cloudflare request."
+    kind: api
+    evidence:
+      - "log: qa/evidence/logs/T116-serve.txt"
+  - id: H1
+    text: The parent agreed to hostnames through the existing Cloudflare Tunnel and Cloudflare Access as the login (V1, V2). Merge, deploy and family-server restart are not included.
+    kind: human
+    evidence:
+      - 'parent: 2026-12-24 replied "agree" to the listed decisions of the VPS plan (relayed by the coordinating agent)'
+# Known gaps
+# - Live HTTPS through Cloudflare Tunnel and Access was not tried; that waits for the server install.
+# - Mutation of backend/src/guard.ts is a full-verify deep stage and was not run in this implementation pass.
