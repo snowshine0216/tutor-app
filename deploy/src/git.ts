@@ -29,8 +29,13 @@ const walkLocks = (dir: string): void => {
   readdirSync(dir).forEach((name) => {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) { walkLocks(path); return; }
-    if (name.endsWith('.lock') || name === 'index') unlinkSync(path);
+    if (name.endsWith('.lock')) unlinkSync(path);
   });
+};
+
+const dropTopIndex = (repoGit: string): void => {
+  const index = join(repoGit, 'index');
+  if (existsSync(index) && statSync(index).isFile()) unlinkSync(index);
 };
 
 const validBare = (repoGit: string): boolean =>
@@ -43,25 +48,36 @@ const drop = (path: string): void => {
 export const prepareRepo = (layout: Layout): void => {
   drop(`${layout.repoGit}.tmp`);
   if (existsSync(layout.repoGit) && !validBare(layout.repoGit)) drop(layout.repoGit);
-  if (existsSync(layout.repoGit)) walkLocks(layout.repoGit);
+  if (!existsSync(layout.repoGit)) return;
+  walkLocks(layout.repoGit);
+  dropTopIndex(layout.repoGit);
+};
+
+const cloneBare = (layout: Layout, upstream: string, spawn: GitSpawn): boolean => {
+  const tmp = `${layout.repoGit}.tmp`;
+  drop(tmp);
+  const cloned = git(spawn, ['clone', '--bare', upstream, tmp]);
+  if (cloned.status !== 0) { drop(tmp); return false; }
+  if (existsSync(tmp)) { drop(layout.repoGit); renameSync(tmp, layout.repoGit); }
+  return true;
+};
+
+const fetchTip = (layout: Layout, upstream: string, spawn: GitSpawn): string | undefined => {
+  const fetched = git(spawn, ['--git-dir', layout.repoGit, 'fetch', upstream, '+refs/heads/main:refs/heads/main']);
+  if (fetched.status !== 0) return undefined;
+  const tip = git(spawn, ['--git-dir', layout.repoGit, 'rev-parse', 'refs/heads/main']);
+  return tip.status === 0 && tip.stdout ? tip.stdout : undefined;
 };
 
 export const fetchMain = (layout: Layout, upstream: string, spawn: GitSpawn = realGit): string => {
   prepareRepo(layout);
-  if (!existsSync(layout.repoGit)) cloneBare(layout, upstream, spawn);
-  const fetched = git(spawn, ['--git-dir', layout.repoGit, 'fetch', upstream, '+refs/heads/main:refs/heads/main']);
-  if (fetched.status !== 0) throw new Error(`fetch failed: ${fetched.stderr || fetched.stdout}`);
-  const tip = git(spawn, ['--git-dir', layout.repoGit, 'rev-parse', 'refs/heads/main']);
-  if (tip.status !== 0) throw new Error(`fetch failed: ${tip.stderr || tip.stdout}`);
-  return tip.stdout;
-};
-
-const cloneBare = (layout: Layout, upstream: string, spawn: GitSpawn): void => {
-  const tmp = `${layout.repoGit}.tmp`;
-  drop(tmp);
-  const cloned = git(spawn, ['clone', '--bare', upstream, tmp]);
-  if (cloned.status !== 0) { drop(tmp); throw new Error(`fetch failed: ${cloned.stderr || cloned.stdout}`); }
-  if (existsSync(tmp)) renameSync(tmp, layout.repoGit);
+  if (!existsSync(layout.repoGit) && !cloneBare(layout, upstream, spawn)) throw new Error('fetch failed: clone failed');
+  const first = fetchTip(layout, upstream, spawn);
+  if (first) return first;
+  if (!cloneBare(layout, upstream, spawn)) throw new Error('fetch failed: kept the existing repository');
+  const again = fetchTip(layout, upstream, spawn);
+  if (!again) throw new Error('fetch failed: rev-parse failed');
+  return again;
 };
 
 export const descendsFrom = (layout: Layout, live: string, tip: string, spawn: GitSpawn = realGit): boolean =>

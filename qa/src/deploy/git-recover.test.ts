@@ -52,6 +52,28 @@ describe('git cache recovers from a hard kill', () => {
     expect(existsSync(join(layout.repoGit, 'HEAD'))).toBe(true);
   });
 
+  it('reclones when refs/heads/main is empty and still fetches', { meta: { guards: ['R287.1'] } }, () => {
+    const root = mkdtempSync(join(tmpdir(), 'tutor-git-empty-main-'));
+    const { bare } = initUpstream(root);
+    const layout = layoutOf(root);
+    cloneBare(bare, layout.repoGit);
+    writeFileSync(join(layout.repoGit, 'refs', 'heads', 'main'), '');
+    expect(fetchMain(layout, bare)).toMatch(/^[0-9a-f]{40}$/);
+  });
+
+  it('deletes only the top-level index, not a nested file of that name', { meta: { guards: ['R287.2'] } }, () => {
+    const root = mkdtempSync(join(tmpdir(), 'tutor-git-nested-index-'));
+    const { bare } = initUpstream(root);
+    const layout = layoutOf(root);
+    cloneBare(bare, layout.repoGit);
+    mkdirSync(join(layout.repoGit, 'objects', 'keep'), { recursive: true });
+    writeFileSync(join(layout.repoGit, 'index'), 'stale-index');
+    writeFileSync(join(layout.repoGit, 'objects', 'keep', 'index'), 'keep-me');
+    expect(fetchMain(layout, bare)).toMatch(/^[0-9a-f]{40}$/);
+    expect(existsSync(join(layout.repoGit, 'index'))).toBe(false);
+    expect(existsSync(join(layout.repoGit, 'objects', 'keep', 'index'))).toBe(true);
+  });
+
   it('keeps a valid bare repository when fetch fails for a network reason', { meta: { guards: ['R278.3'] } }, () => {
     const root = mkdtempSync(join(tmpdir(), 'tutor-git-net-'));
     const { bare } = initUpstream(root);
