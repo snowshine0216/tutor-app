@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { commitPush, initUpstream, shaOf } from './git-fixture';
@@ -29,6 +29,9 @@ const layoutOf = (root: string): Layout => ({
   nodeBin: '/opt/tutor/node/bin',
   livePort: 18787,
   preflightPort: 18788,
+  envFile: join(root, 'tutor.env'),
+  buildHome: join(root, 'tutor-build-home'),
+  preflightRoot: join(root, 'preflight'),
 });
 
 const fakeRun = (world: World, call: SpawnCall) => {
@@ -46,7 +49,8 @@ export const makeWorld = (): World => {
   const root = mkdtempSync(join(tmpdir(), 'tutor-deploy-'));
   const { work, bare } = initUpstream(root);
   const layout = layoutOf(root);
-  [layout.releases, layout.dataDir, layout.stateDir, layout.backupDir].forEach((d) => mkdirSync(d, { recursive: true }));
+  [layout.releases, layout.dataDir, layout.stateDir, layout.backupDir, layout.buildHome, layout.preflightRoot].forEach((d) => mkdirSync(d, { recursive: true }));
+  writeFileSync(layout.envFile, 'TUTOR_PUBLIC_HOST=tutor.example.com\n');
   writeNote(layout.dbFile, 'first-answer');
   const sha = shaOf(work);
   mkdirSync(join(layout.releases, sha), { recursive: true });
@@ -71,8 +75,12 @@ const ioOf = (world: World, bare: string): Io => ({
   stopLive: async () => { world.running.live = false; },
   startLive: async () => { world.running.live = true; },
   liveHealthy: async () => world.running.live && world.health[currentSha(world)] !== false,
-  startPreflight: async (opts) => { world.preflightEnvs.push({ ...opts.env }); return { stop: async () => undefined }; },
+  idleHealthy: async () => world.running.live && world.health[currentSha(world)] !== false,
+  startPreflight: async (opts) => { world.preflightEnvs.push({ ...opts.env }); return { stop: async () => undefined, exited: () => false }; },
   preflightOk: async () => true,
+  exists: (path) => existsSync(path),
+  chown: () => undefined,
+  chmod: () => undefined,
 });
 
 export const tipOf = (world: World): string => shaOf(world.work);

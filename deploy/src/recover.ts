@@ -4,7 +4,7 @@ import { writeState } from './state.ts';
 import type { Io, State } from './types.ts';
 
 export const ensureRunning = async (io: Io): Promise<void> => {
-  if (!(await io.liveHealthy())) await io.startLive();
+  if (!(await io.idleHealthy())) await io.startLive();
 };
 
 const finishSwitch = (io: Io, state: State): State => {

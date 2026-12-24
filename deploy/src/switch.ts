@@ -16,7 +16,9 @@ export const switchRelease = async (io: Io, state: State, sha: string): Promise<
 
 const switchAfterStop = async (io: Io, pending: State, sha: string): Promise<{ state: State; code: number }> => {
   io.interrupt('after-stop');
-  const backup = await backupAndPrune({ source: io.layout.dbFile, folder: io.layout.backupDir, days: 14, now: io.now() });
+  const backup = io.exists(io.layout.dbFile)
+    ? await backupAndPrune({ source: io.layout.dbFile, folder: io.layout.backupDir, days: 14, now: io.now() })
+    : '';
   writeState(io.layout, { ...pending, backup });
   io.interrupt('after-backup');
   pointCurrent(io.layout, sha);

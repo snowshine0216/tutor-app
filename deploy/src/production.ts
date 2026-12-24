@@ -1,8 +1,12 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, lchownSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEFAULT_UPSTREAM } from './git.ts';
-import { waitUntil } from './health.ts';
-import type { Io, Layout, SpawnCall } from './types.ts';
+import { fetchHealth, HEALTH_AFTER_START_MS, HEALTH_REQUEST_MS, IDLE_HEALTH_MS, waitUntil } from './health.ts';
+import { realPreflightSpawn, startPreflightProcess, stopChild } from './preflight.ts';
+import { runChild, runSystemctl } from './spawn.ts';
+import { startUnit, stopUnit } from './systemd.ts';
+import type { Io, Layout } from './types.ts';
 
 const layoutFromEnv = (): Layout => ({
   repoGit: process.env.TUTOR_REPO_GIT ?? '/opt/tutor/repo.git',
@@ -15,26 +19,25 @@ const layoutFromEnv = (): Layout => ({
   nodeBin: process.env.TUTOR_NODE_BIN ?? '/opt/tutor/node/bin',
   livePort: 8787,
   preflightPort: 8788,
+  envFile: process.env.TUTOR_ENV_FILE ?? '/etc/tutor/tutor.env',
+  buildHome: process.env.TUTOR_BUILD_HOME ?? '/var/cache/tutor-build',
+  preflightRoot: process.env.TUTOR_PREFLIGHT_ROOT ?? '/var/lib/tutor-preflight',
 });
 
-const run = async (call: SpawnCall) => {
-  const argv = call.user ? ['-u', call.user, '--', ...call.argv] : [...call.argv];
-  const bin = call.user ? 'runuser' : call.argv[0]!;
-  const args = call.user ? argv : call.argv.slice(1);
-  const r = spawnSync(bin, args, { cwd: call.cwd, env: { ...call.env }, encoding: 'utf8' });
-  return { status: r.status ?? 1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+const idsOf = (spec: string): { uid: number; gid: number } => {
+  const [user, group] = spec.split(':');
+  const uid = Number(spawnSync('id', ['-u', user ?? 'root'], { encoding: 'utf8' }).stdout.trim());
+  const gid = Number(spawnSync('id', ['-g', group ?? user ?? 'root'], { encoding: 'utf8' }).stdout.trim());
+  return { uid, gid };
 };
 
-const systemctl = (args: readonly string[]): void => {
-  spawnSync('systemctl', [...args], { encoding: 'utf8' });
-};
+const pause = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 200); });
 
-const healthy = async (port: number): Promise<boolean> => {
-  try {
-    const res = await fetch(`http://127.0.0.1:${port}/api/health`);
-    const body = await res.json() as { ok?: boolean };
-    return res.ok && body.ok === true;
-  } catch { return false; }
+const triesFor = (totalMs: number): number => Math.max(1, Math.ceil(totalMs / 200));
+
+const pageOk = async (port: number): Promise<boolean> => {
+  try { return (await fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(HEALTH_REQUEST_MS) })).ok; }
+  catch { return false; }
 };
 
 export const productionIo = (): Io => {
@@ -47,24 +50,23 @@ export const productionIo = (): Io => {
     now: () => new Date(),
     log: (line) => { console.log(line); },
     interrupt: () => undefined,
-    run,
-    stopLive: async () => { systemctl(['stop', 'tutor.service']); },
-    startLive: async () => { systemctl(['start', 'tutor.service']); },
-    liveHealthy: () => waitUntil(() => healthy(layout.livePort), 25, pause),
+    run: async (call) => runChild(call),
+    stopLive: () => stopUnit(runSystemctl, 'tutor.service'),
+    startLive: () => startUnit(runSystemctl, 'tutor.service'),
+    liveHealthy: () => waitUntil(() => fetchHealth(layout.livePort, HEALTH_REQUEST_MS), triesFor(HEALTH_AFTER_START_MS), pause),
+    idleHealthy: () => waitUntil(() => fetchHealth(layout.livePort, HEALTH_REQUEST_MS), triesFor(IDLE_HEALTH_MS), pause),
     startPreflight: async (opts) => startNode(layout, opts),
-    preflightOk: () => waitUntil(async () => (await healthy(layout.preflightPort)) && (await pageOk(layout.preflightPort)), 25, pause),
+    preflightOk: () => waitUntil(async () => (await fetchHealth(layout.preflightPort, HEALTH_REQUEST_MS)) && (await pageOk(layout.preflightPort)), triesFor(HEALTH_AFTER_START_MS), pause),
+    exists: (path) => existsSync(path),
+    chown: (path, spec) => { const { uid, gid } = idsOf(spec); lchownSync(path, uid, gid); },
+    chmod: (path, mode) => { chmodSync(path, mode); },
   };
 };
 
-const pageOk = async (port: number): Promise<boolean> => {
-  try { return (await fetch(`http://127.0.0.1:${port}/`)).ok; } catch { return false; }
-};
-
-const pause = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 200); });
-
 const startNode = async (layout: Layout, opts: { release: string; dataDir: string; env: Record<string, string> }) => {
-  const child = spawn('runuser', ['-u', 'tutor', '--', join(layout.nodeBin, 'node'), '--import', 'tsx', 'src/main.ts'], {
-    cwd: join(opts.release, 'backend'), env: opts.env, stdio: 'ignore',
-  });
-  return { stop: async () => { child.kill('SIGTERM'); } };
+  const child = await startPreflightProcess(realPreflightSpawn, { nodeBin: layout.nodeBin, release: opts.release, env: opts.env });
+  return {
+    stop: () => stopChild(child, 5_000),
+    exited: () => child.exitCode !== null,
+  };
 };

@@ -28,6 +28,7 @@ export const runDeploy = async (io: Io): Promise<number> => {
 const runLocked = async (io: Io): Promise<number> => {
   const recovered = await recover(io, readState(io.layout));
   if (recovered.paused) return 0;
+  if (!io.exists(io.layout.envFile)) { io.log('waiting for /etc/tutor/tutor.env'); return 0; }
   const tip = fetchMain(io.layout, io.upstream);
   io.interrupt('after-fetch');
   return applyTip(io, recovered, tip);

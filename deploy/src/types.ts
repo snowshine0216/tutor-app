@@ -9,6 +9,9 @@ export type Layout = {
   nodeBin: string;
   livePort: number;
   preflightPort: number;
+  envFile: string;
+  buildHome: string;
+  preflightRoot: string;
 };
 
 export type SpawnCall = {
@@ -44,6 +47,10 @@ export type Io = {
   stopLive: () => Promise<void>;
   startLive: () => Promise<void>;
   liveHealthy: () => Promise<boolean>;
-  startPreflight: (opts: { release: string; dataDir: string; env: Record<string, string> }) => Promise<{ stop: () => Promise<void> }>;
+  idleHealthy: () => Promise<boolean>;
+  startPreflight: (opts: { release: string; dataDir: string; env: Record<string, string> }) => Promise<{ stop: () => Promise<void>; exited?: () => boolean }>;
   preflightOk: () => Promise<boolean>;
+  exists: (path: string) => boolean;
+  chown: (path: string, spec: string) => void;
+  chmod: (path: string, mode: number) => void;
 };
