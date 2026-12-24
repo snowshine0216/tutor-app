@@ -26,6 +26,7 @@ install_standin() {
 set -eu
 cmd=${1:-}; shift || true
 pidfile=/run/tutor-rehearse.pid
+shafile=/run/tutor-rehearse.sha
 unit=/src/deploy/systemd/tutor.service
 alive() { [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; }
 unit_val() { sed -n "s/^$1=//p" "$unit" | head -n 1; }
@@ -39,7 +40,7 @@ case "$cmd" in
     if alive; then kill "$(cat "$pidfile")" || true; fi
     for _ in 1 2 3 4 5 6 7 8 9 10; do alive || break; sleep 0.2; done
     if alive; then kill -9 "$(cat "$pidfile")" || true; fi
-    rm -f "$pidfile"
+    rm -f "$pidfile" "$shafile"
     echo inactive
     exit 0
     ;;
@@ -58,6 +59,7 @@ case "$cmd" in
       # shellcheck disable=SC2086
       runuser -u "$user" -- env HOME=/var/lib/tutor $exec_start >/var/log/tutor-rehearse.log 2>&1 &
       echo $! > "$pidfile"
+      basename "$(dirname "$(readlink -f "$work")")" > "$shafile"
     done
     exit 0
     ;;
@@ -114,11 +116,7 @@ cli() { /opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts "$@" 2>&1 | tee 
 
 live_sha() { basename "$(readlink /opt/tutor/current)"; }
 
-running_sha() {
-  pid=$(cat /run/tutor-rehearse.pid)
-  cwd=$(readlink "/proc/$pid/cwd")
-  basename "$(dirname "$cwd")"
-}
+running_sha() { cat /run/tutor-rehearse.sha; }
 
 assert_running_current() {
   [ "$(running_sha)" = "$(live_sha)" ] || refuse "running release $(running_sha) is not current $(live_sha)"
@@ -327,7 +325,6 @@ empty_state_pauses() {
   echo "empty state.json pauses and keeps the app running"
   cli resume
 }
-
 
 check_release_modes() {
   tutor_write=$(runuser -u tutor -- find /opt/tutor/releases -writable)

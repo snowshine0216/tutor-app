@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { runHealthyFallbackCase } from './matrix-harness';
 import { runAutoMatrix, runManualMatrix } from './matrix-workers';
+import './test-timeout';
 
 describe('automatic switch interrupt matrix', () => {
   it('recovers every interrupt, health and extra-failure combination without losing healthy notes', { meta: { guards: ['R289.1', 'R292.4'] }, timeout: 60_000 }, async () => {

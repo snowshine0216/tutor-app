@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { runDeploy } from '../../../deploy/src/run';
 import { writeNote } from './db-fixture';
 import { makeWorld, notes, pushTip } from './harness';
+import './test-timeout';
 
 const crashThenWrite = async (point: string) => {
   const world = makeWorld();

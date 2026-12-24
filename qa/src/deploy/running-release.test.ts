@@ -5,6 +5,7 @@ import { dispatch } from '../../../deploy/src/commands';
 import { runDeploy } from '../../../deploy/src/run';
 import { writeNote } from './db-fixture';
 import { aligned, liveSha, makeWorld, pushTip, runningSha } from './harness';
+import './test-timeout';
 
 const POINTS = ['after-lock', 'after-fetch', 'after-export', 'after-build', 'after-preflight', 'after-stop', 'after-backup', 'after-current', 'after-start', 'during-rollback'] as const;
 const ROLLBACK = ['rollback-phase', 'rollback-backup', 'rollback-stop', 'rollback-current', 'rollback-state', 'rollback-start'] as const;

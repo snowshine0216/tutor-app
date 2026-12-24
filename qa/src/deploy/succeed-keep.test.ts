@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { runDeploy } from '../../../deploy/src/run';
 import { writeNote } from './db-fixture';
 import { currentOf, liveSha, makeWorld, notes, pushTip } from './harness';
+import './test-timeout';
 
 describe('a healthy new release is never rolled back', () => {
   it('logs a prune error and keeps answers written after the healthy switch', { meta: { guards: ['R284.1'] } }, async () => {

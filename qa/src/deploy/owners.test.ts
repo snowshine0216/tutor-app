@@ -7,6 +7,7 @@ import { cleanRelease } from '../../../deploy/src/owners';
 import { childEnv } from '../../../deploy/src/env';
 import { runDeploy } from '../../../deploy/src/run';
 import { makeWorld, pushTip } from './harness';
+import './test-timeout';
 
 describe('release ownership and build home', () => {
   it('gives the build a dedicated home outside the root state folder', async () => {

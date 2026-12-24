@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { restoreFromBackup } from '../../../deploy/src/restore-cli';
 import { backupDatabase } from '../../../deploy/src/backup';
 import { readNotes, writeNote } from './db-fixture';
+import './test-timeout';
 
 describe('restore-cli', () => {
   it('releases the deploy lock when the CLI refuses a Tutor restore', { meta: { guards: ['R292.6'] } }, () => {

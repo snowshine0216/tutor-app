@@ -5,6 +5,7 @@ import { dispatch } from '../../../deploy/src/commands';
 import { runDeploy } from '../../../deploy/src/run';
 import { writeNote } from './db-fixture';
 import { liveSha, makeWorld, notes, pushTip } from './harness';
+import './test-timeout';
 
 const deployed = async () => {
   const world = makeWorld();

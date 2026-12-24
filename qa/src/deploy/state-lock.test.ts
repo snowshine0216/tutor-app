@@ -10,6 +10,7 @@ import { dispatch } from '../../../deploy/src/commands';
 import { runDeploy } from '../../../deploy/src/run';
 import { writeNote } from './db-fixture';
 import { liveSha, makeWorld, pushTip } from './harness';
+import './test-timeout';
 
 describe('state, lock and restore-cli hold the deploy lock', () => {
   it('treats a live restore-cli process as the lock holder', { meta: { guards: ['R280.5'] } }, () => {

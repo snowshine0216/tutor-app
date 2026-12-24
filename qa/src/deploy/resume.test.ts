@@ -3,6 +3,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runDeploy } from '../../../deploy/src/run';
 import { liveSha, makeWorld, notes, pushTip } from './harness';
+import './test-timeout';
 
 const POINTS = ['after-lock', 'after-fetch', 'after-export', 'after-build', 'after-preflight', 'after-stop', 'after-backup', 'after-current', 'after-start', 'during-rollback'] as const;
 

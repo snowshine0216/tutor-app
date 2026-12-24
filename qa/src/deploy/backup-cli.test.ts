@@ -6,6 +6,7 @@ import { backupAndPrune } from '../../../deploy/src/backup';
 import { writeNote } from './db-fixture';
 import { spawnSync } from 'node:child_process';
 import { ROOT } from '../deploy-files/files';
+import './test-timeout';
 
 describe('backup files', () => {
   it('names the copy after the source database and keeps it 0600', async () => {

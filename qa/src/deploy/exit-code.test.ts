@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { runDeploy } from '../../../deploy/src/run';
 import { makeWorld, pushTip } from './harness';
+import './test-timeout';
 
 describe('failed deploy exit code', () => {
   it('returns 1 when a deploy rolls back cleanly so systemd marks it failed', async () => {

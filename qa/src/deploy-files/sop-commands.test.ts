@@ -6,6 +6,7 @@ import { expect, it } from 'vitest';
 import { backupFileName } from '../../../deploy/src/backup';
 import { COMMANDS } from '../../../deploy/src/commands';
 import { ROOT, readRepo } from './files';
+import '../deploy/test-timeout';
 
 const sop = (): string => readRepo('docs/SOP-deploy.md');
 

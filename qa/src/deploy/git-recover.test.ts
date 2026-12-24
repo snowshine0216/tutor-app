@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { fetchMain } from '../../../deploy/src/git';
 import { initUpstream } from './git-fixture';
 import type { Layout } from '../../../deploy/src/types';
+import './test-timeout';
 
 const layoutOf = (root: string): Layout => ({
   repoGit: join(root, 'repo.git'),

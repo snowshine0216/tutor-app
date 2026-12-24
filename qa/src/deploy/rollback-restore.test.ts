@@ -3,6 +3,7 @@ import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runDeploy } from '../../../deploy/src/run';
 import { liveSha, makeWorld, notes, pushTip } from './harness';
+import './test-timeout';
 
 const crashDuringRollback = async (world: ReturnType<typeof makeWorld>) => {
   world.crashAt.point = 'during-rollback';

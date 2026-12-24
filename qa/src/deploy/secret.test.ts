@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { runDeploy } from '../../../deploy/src/run';
 import { makeWorld, pushTip } from './harness';
+import './test-timeout';
 
 const KEYS = ['DEEPSEEK_API_KEY', 'DASHSCOPE_API_KEY', 'DOUBAO_API_KEY'];
 

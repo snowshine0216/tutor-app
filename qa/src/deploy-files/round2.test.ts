@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 import { ROOT, hasAll, readRepo } from './files';
+import '../deploy/test-timeout';
 
 const runInstall = (root: string, domain?: string) =>
   spawnSync('bash', [join(ROOT, 'deploy/install.sh'), ...(domain ? [domain] : [])], {

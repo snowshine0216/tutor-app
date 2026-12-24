@@ -12,6 +12,7 @@ import { runDeploy } from '../../../deploy/src/run';
 import { backupDatabase } from '../../../deploy/src/backup';
 import { writeNote } from './db-fixture';
 import { liveSha, makeWorld, pushTip } from './harness';
+import './test-timeout';
 
 const realRun = (argv: readonly string[]) => {
   const ran = spawnSync(argv[0]!, argv.slice(1), { encoding: 'utf8' });

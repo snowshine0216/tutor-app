@@ -3,6 +3,7 @@ import { existsSync, readlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { runDeploy } from '../../../deploy/src/run';
 import { liveSha, makeWorld, notes, pushTip, tipOf } from './harness';
+import './test-timeout';
 
 describe('deploy flow', () => {
   it('deploys a new commit once and leaves the live database rows in place', async () => {

@@ -3,6 +3,7 @@ import { readlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runDeploy } from '../../../deploy/src/run';
 import { liveSha, makeWorld, notes, pushTip } from './harness';
+import './test-timeout';
 
 const oldRelease = (world: ReturnType<typeof makeWorld>) => liveSha(world);
 

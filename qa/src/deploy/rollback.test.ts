@@ -3,6 +3,7 @@ import { dispatch } from '../../../deploy/src/commands';
 import { runDeploy } from '../../../deploy/src/run';
 import { liveSha, makeWorld, notes, pushTip } from './harness';
 import { writeNote } from './db-fixture';
+import './test-timeout';
 
 describe('manual rollback', () => {
   it('returns to the previous release, pauses deploys, and never restores the database', async () => {

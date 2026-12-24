@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { runDeploy } from '../../../deploy/src/run';
 import { liveSha, makeWorld, pushTip } from './harness';
 import { deployerAlive } from '../../../deploy/src/lock';
+import './test-timeout';
 
 describe('deploy lock identity', () => {
   it('takes over an empty lock file left by a crash before the pid was written', async () => {

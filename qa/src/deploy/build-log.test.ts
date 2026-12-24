@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { runDeploy } from '../../../deploy/src/run';
 import { makeWorld, pushTip } from './harness';
 import { CHILD_MAX_BUFFER, CHILD_TIMEOUT_MS } from '../../../deploy/src/spawn';
+import './test-timeout';
 
 describe('build failure logs', () => {
   it('logs the last 40 lines of a failed build', async () => {

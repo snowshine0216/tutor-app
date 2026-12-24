@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 import { ROOT, readRepo } from './files';
+import '../deploy/test-timeout';
 
 const OTHER = /daybook|xray|cloudflared|sshd/i;
 

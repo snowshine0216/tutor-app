@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dispatch } from '../../../deploy/src/commands';
 import { runDeploy } from '../../../deploy/src/run';
 import { liveSha, makeWorld, pushTip } from './harness';
+import './test-timeout';
 
 describe('manual rollback state', () => {
   it('does not redeploy the rolled-back tip after resume until a newer commit exists', async () => {

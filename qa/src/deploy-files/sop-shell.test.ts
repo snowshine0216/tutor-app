@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { readRepo } from './files';
+import '../deploy/test-timeout';
 
 const blocks = (text: string): string[] => [...text.matchAll(/```bash\n([\s\S]*?)```/g)].map((match) => match[1]!);
 const sop = readRepo('docs/SOP-deploy.md');

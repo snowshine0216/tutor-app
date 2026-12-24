@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runDeploy } from '../../../deploy/src/run';
 import { liveSha, makeWorld, pushTip } from './harness';
+import './test-timeout';
 
 describe('deploy lock', () => {
   it('takes over a stale lock left by a crashed run', async () => {

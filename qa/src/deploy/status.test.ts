@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { dispatch } from '../../../deploy/src/commands';
 import { liveSha, makeWorld } from './harness';
+import './test-timeout';
 
 afterEach(() => { delete process.env.DEEPSEEK_API_KEY; });
 

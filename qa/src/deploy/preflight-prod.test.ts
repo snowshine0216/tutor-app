@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { preflightDir } from '../../../deploy/src/prepare';
 import { startPreflightProcess, stopChild } from '../../../deploy/src/preflight';
 import { makeWorld } from './harness';
+import './test-timeout';
 
 describe('preflight process and folder', () => {
   it('puts the preflight database in a tutor-owned folder named by sha', () => {

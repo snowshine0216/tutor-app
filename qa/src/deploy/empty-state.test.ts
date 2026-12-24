@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { dispatch } from '../../../deploy/src/commands';
 import { runDeploy } from '../../../deploy/src/run';
 import { liveSha, makeWorld, pushTip } from './harness';
+import './test-timeout';
 
 describe('empty or missing state is not a new install', () => {
   it('treats an empty state.json as unreadable, rebuilds from current, and pauses', { meta: { guards: ['R285.1'] } }, async () => {

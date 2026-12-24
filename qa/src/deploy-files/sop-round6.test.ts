@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { readRepo } from './files';
+import '../deploy/test-timeout';
 
 const sop = (): string => readRepo('docs/SOP-deploy.md');
 const section = (from: string, to: string): string => sop().slice(sop().indexOf(from), sop().indexOf(to));

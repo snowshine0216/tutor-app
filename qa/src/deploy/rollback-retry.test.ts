@@ -6,6 +6,7 @@ import { backupDatabase } from '../../../deploy/src/backup';
 import { emptyState, writeState } from '../../../deploy/src/state';
 import { writeNote } from './db-fixture';
 import { aligned, currentOf, liveSha, makeWorld, notes, pushTip } from './harness';
+import './test-timeout';
 
 const stateOf = (world: ReturnType<typeof makeWorld>) =>
   JSON.parse(readFileSync(join(world.layout.stateDir, 'state.json'), 'utf8')) as { phase: string; failed: Record<string, number>; live: string; backup: string | null };

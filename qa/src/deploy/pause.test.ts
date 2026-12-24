@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { dispatch } from '../../../deploy/src/commands';
 import { runDeploy } from '../../../deploy/src/run';
 import { liveSha, makeWorld, pushTip } from './harness';
+import './test-timeout';
 
 describe('pause means hands off', () => {
   it('does nothing at all when paused and no switch is in progress', async () => {

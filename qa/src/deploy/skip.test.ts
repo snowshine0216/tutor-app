@@ -5,6 +5,7 @@ import { dispatch } from '../../../deploy/src/commands';
 import { runDeploy } from '../../../deploy/src/run';
 import { rewriteMain } from './git-fixture';
 import { liveSha, makeWorld, notes, pushTip } from './harness';
+import './test-timeout';
 
 describe('deploy skips', () => {
   it('exits quietly when paused, then deploys after resume', async () => {
