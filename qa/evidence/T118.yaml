@@ -37,6 +37,9 @@ acs:
       - "test: qa/src/deploy-files/round2.test.ts :: the SOP clones with https, copies checked backups, and restores with restore-cli"
       - "test: qa/src/deploy-files/round2.test.ts :: the SOP pauses before a deployer update and resumes only after a fix is merged"
       - "test: qa/src/deploy-files/round2.test.ts :: rehearse.sh refuses to run outside a disposable container"
+      - "test: qa/src/deploy-files/round3.test.ts :: the SOP copies a checked Mac backup as tutor.sqlite and keeps backup history files"
+      - "test: qa/src/deploy-files/round3.test.ts :: the SOP names git pull, compares running services, and removes temporary restore files"
+      - "test: qa/src/deploy-files/round3.test.ts :: rehearse.sh defines helpers before it calls them"
   - id: H1
     text: Parent decisions V6 and V7.
     kind: human
@@ -44,7 +47,7 @@ acs:
       - 'parent: 2026-12-24 replied "agree" to the listed decisions of the VPS plan (relayed by the coordinating agent)'
 # Known gaps
 # - These tests do not run a real Ubuntu install, systemd, or a network download of Node, uv or Phoenix.
-# - deploy/rehearse.sh is the Ubuntu 26.04 container rehearsal; Docker was not running on this Mac, so it was not executed here.
+# - deploy/rehearse.sh is the Ubuntu 26.04 container rehearsal. The passing linux/arm64 run is qa/evidence/logs/T117-rehearsal.txt.
 # - Phoenix reads the 90-day default only on first start. The 20,000-trace cap and daily check are set later in the Phoenix settings page.
 # - The hashed Phoenix lock was compiled on this Mac for linux x86_64 and Python 3.14. It was not installed on Ubuntu 26.04 in this task.
 # - Node 24.19.0 is the pin named for this task. nodejs.org currently lists a newer Node 24 release.

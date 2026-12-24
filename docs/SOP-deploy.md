@@ -40,15 +40,17 @@ The script may be run again. It never overwrites `/etc/tutor/tutor.env`, `/etc/t
 
 Stop the Mac app first. A live copy of a running SQLite database can be torn.
 
-1. On the Mac, stop `npm start` or `npm run dev`.
-2. Copy photos and other files, not the live database:
+1. On the Mac, stop `npm start` or `npm run dev`. Newest answers can still sit only in `tutor.sqlite-wal` until a checked backup is made.
+2. Copy photos and other files, not the live database. Copy `backup-*.sqlite` files too: they are history.
    ```bash
    rsync -a --exclude tutor.sqlite --exclude 'tutor.sqlite-wal' --exclude 'tutor.sqlite-shm' \
      backend/data/ root@<server-ip>:/var/lib/tutor/data/
    ```
-3. Copy the stopped database, then fix owners:
+3. On the Mac, make one checked file with `backup-cli`, then copy that as tutor.sqlite and fix owners:
    ```bash
-   scp backend/data/tutor.sqlite root@<server-ip>:/var/lib/tutor/data/tutor.sqlite
+   mkdir -p /tmp/tutor-mac-backup
+   node deploy/src/backup-cli.ts backend/data/tutor.sqlite /tmp/tutor-mac-backup 14
+   scp /tmp/tutor-mac-backup/tutor-*.sqlite root@<server-ip>:/var/lib/tutor/data/tutor.sqlite
    ssh root@<server-ip> 'chown -R tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data'
    ```
 4. Copy `tutor.env` last, then edit it on the server so `TUTOR_PUBLIC_HOST=tutor.example.com`:
@@ -86,7 +88,7 @@ ssh root@<server-ip> 'journalctl -u tutor -u phoenix -u tutor-deploy -u tutor-ba
 
 ## 6. Pause and resume
 
-Pause before a live voice chat if you do not want a restart.
+Pause before a live voice chat if you do not want a restart. If a command says a deploy is running, try again in a few minutes.
 
 ```bash
 ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause'
@@ -109,7 +111,14 @@ A merge to `main` never changes `/opt/tutor/deployer`. To update it, pause first
 ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause'
 ```
 
-Then copy the new repository onto the server and run:
+Then update the clone and copy it onto the server:
+
+```bash
+cd ~/tutor-app
+git pull
+```
+
+Then run:
 
 ```bash
 sudo bash deploy/install.sh
@@ -167,6 +176,7 @@ Tutor:
 ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause'
 scp ~/tutor-offserver/tutor/tutor-YYYYMMDD.sqlite root@<server-ip>:/tmp/tutor-restore.sqlite
 ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /tmp/tutor-restore.sqlite /var/lib/tutor/data/tutor.sqlite tutor.service'
+ssh root@<server-ip> 'rm -f /tmp/tutor-restore.sqlite'
 ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
 ```
 
@@ -175,6 +185,7 @@ Phoenix:
 ```bash
 scp ~/tutor-offserver/phoenix/phoenix-YYYYMMDD.sqlite root@<server-ip>:/tmp/phoenix-restore.sqlite
 ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /tmp/phoenix-restore.sqlite /var/lib/phoenix/phoenix.sqlite phoenix.service'
+ssh root@<server-ip> 'rm -f /tmp/phoenix-restore.sqlite'
 ```
 
 ## 13. Phoenix login
@@ -231,7 +242,7 @@ Restore: use section 12.
 5. If Phoenix is down, Tutor still runs. The two services do not depend on each other.
 6. If login fails, confirm Access, then **Protect with Access**, then the Phoenix password.
 7. If the disk is full, copy data to the Mac (section 11) before deleting anything.
-8. Check that no other service was changed: Daybook, Xray, the shared tunnel and ssh stay as they are. This install does not change them.
+8. Check that no other service was changed: Daybook, Xray, the shared tunnel and ssh stay as they are. This install does not change them. List running services before install and after install, then compare the two lists. Checking only ssh proves nothing.
    ```bash
-   ssh root@<server-ip> 'systemctl is-active ssh'
+   ssh root@<server-ip> 'systemctl list-units --type=service --state=running --no-pager'
    ```
