@@ -11,31 +11,31 @@ const soup = fill('Write the missing letter. s o _ p', 'u', ['soup']);
 it.each([
   ['pea', 'p'], ['pee', 'p'], ['bee', 'b'], ['bea', 'b'], ['see', 'c'], ['sea', 'c'], ['tea', 't'], ['tee', 't'],
   ['jay', 'j'], ['kay', 'k'], ['queue', 'q'], ['cue', 'q'], ['why', 'y'], ['eye', 'i'], ['oh', 'o'], ['you', 'u'], ['are', 'r'],
-])('F03 asks about the letter when a missing-letters blank hears its name %s', { meta: { guards: ['R233.1'], cases: [
-  'F03 asks about the letter when a missing-letters blank hears its name pea',
-  'F03 asks about the letter when a missing-letters blank hears its name pee',
-  'F03 asks about the letter when a missing-letters blank hears its name bee',
-  'F03 asks about the letter when a missing-letters blank hears its name bea',
-  'F03 asks about the letter when a missing-letters blank hears its name see',
-  'F03 asks about the letter when a missing-letters blank hears its name sea',
-  'F03 asks about the letter when a missing-letters blank hears its name tea',
-  'F03 asks about the letter when a missing-letters blank hears its name tee',
-  'F03 asks about the letter when a missing-letters blank hears its name jay',
-  'F03 asks about the letter when a missing-letters blank hears its name kay',
-  'F03 asks about the letter when a missing-letters blank hears its name queue',
-  'F03 asks about the letter when a missing-letters blank hears its name cue',
-  'F03 asks about the letter when a missing-letters blank hears its name why',
-  'F03 asks about the letter when a missing-letters blank hears its name eye',
-  'F03 asks about the letter when a missing-letters blank hears its name oh',
-  'F03 asks about the letter when a missing-letters blank hears its name you',
-  'F03 asks about the letter when a missing-letters blank hears its name are',
+])('F03 leaves the spoken letter name %s ungraded in typed assessReadingAnswer', { meta: { guards: ['R233.1'], cases: [
+  'F03 leaves the spoken letter name pea ungraded in typed assessReadingAnswer',
+  'F03 leaves the spoken letter name pee ungraded in typed assessReadingAnswer',
+  'F03 leaves the spoken letter name bee ungraded in typed assessReadingAnswer',
+  'F03 leaves the spoken letter name bea ungraded in typed assessReadingAnswer',
+  'F03 leaves the spoken letter name see ungraded in typed assessReadingAnswer',
+  'F03 leaves the spoken letter name sea ungraded in typed assessReadingAnswer',
+  'F03 leaves the spoken letter name tea ungraded in typed assessReadingAnswer',
+  'F03 leaves the spoken letter name tee ungraded in typed assessReadingAnswer',
+  'F03 leaves the spoken letter name jay ungraded in typed assessReadingAnswer',
+  'F03 leaves the spoken letter name kay ungraded in typed assessReadingAnswer',
+  'F03 leaves the spoken letter name queue ungraded in typed assessReadingAnswer',
+  'F03 leaves the spoken letter name cue ungraded in typed assessReadingAnswer',
+  'F03 leaves the spoken letter name why ungraded in typed assessReadingAnswer',
+  'F03 leaves the spoken letter name eye ungraded in typed assessReadingAnswer',
+  'F03 leaves the spoken letter name oh ungraded in typed assessReadingAnswer',
+  'F03 leaves the spoken letter name you ungraded in typed assessReadingAnswer',
+  'F03 leaves the spoken letter name are ungraded in typed assessReadingAnswer',
 ] } }, (heard) => {
   expect(assessReadingAnswer(soup, heard)).toEqual({ kind: 'none' });
 });
 
-it.each(['You.', 'you。', 'I think you', 'the letter you'])('F03 reads the letter name inside %s', { meta: { guards: ['R233.2'], cases: [
-  'F03 reads the letter name inside You.', 'F03 reads the letter name inside you。',
-  'F03 reads the letter name inside I think you', 'F03 reads the letter name inside the letter you',
+it.each(['You.', 'you。', 'I think you', 'the letter you'])('F03 leaves %s ungraded in typed assessReadingAnswer', { meta: { guards: ['R233.2'], cases: [
+  'F03 leaves You. ungraded in typed assessReadingAnswer', 'F03 leaves you。 ungraded in typed assessReadingAnswer',
+  'F03 leaves I think you ungraded in typed assessReadingAnswer', 'F03 leaves the letter you ungraded in typed assessReadingAnswer',
 ] } }, (heard) => {
   expect(assessReadingAnswer(soup, heard)).toEqual({ kind: 'none' });
 });
@@ -69,34 +69,34 @@ it.each(['sea', 'pea', 'Sea.'])('F03 keeps the word %s when it fits the printed 
 it.each([
   ['dee', 'd'], ['gee', 'g'], ['ell', 'l'], ['em', 'm'], ['en', 'n'], ['ar', 'r'], ['ess', 's'], ['ex', 'x'], ['eff', 'f'],
   ['vee', 'v'], ['zee', 'z'], ['zed', 'z'], ['aitch', 'h'], ['double u', 'w'], ['Double you.', 'w'],
-])('F03 knows the written letter name %s', { meta: { guards: ['R233.22'], cases: [
-  'F03 knows the written letter name dee', 'F03 knows the written letter name gee',
-  'F03 knows the written letter name ell', 'F03 knows the written letter name em',
-  'F03 knows the written letter name en', 'F03 knows the written letter name ar',
-  'F03 knows the written letter name ess', 'F03 knows the written letter name ex',
-  'F03 knows the written letter name eff', 'F03 knows the written letter name vee',
-  'F03 knows the written letter name zee', 'F03 knows the written letter name zed',
-  'F03 knows the written letter name aitch', 'F03 knows the written letter name double u',
-  'F03 knows the written letter name Double you.',
+])('F03 leaves the written letter name %s ungraded in typed assessReadingAnswer', { meta: { guards: ['R233.22'], cases: [
+  'F03 leaves the written letter name dee ungraded in typed assessReadingAnswer', 'F03 leaves the written letter name gee ungraded in typed assessReadingAnswer',
+  'F03 leaves the written letter name ell ungraded in typed assessReadingAnswer', 'F03 leaves the written letter name em ungraded in typed assessReadingAnswer',
+  'F03 leaves the written letter name en ungraded in typed assessReadingAnswer', 'F03 leaves the written letter name ar ungraded in typed assessReadingAnswer',
+  'F03 leaves the written letter name ess ungraded in typed assessReadingAnswer', 'F03 leaves the written letter name ex ungraded in typed assessReadingAnswer',
+  'F03 leaves the written letter name eff ungraded in typed assessReadingAnswer', 'F03 leaves the written letter name vee ungraded in typed assessReadingAnswer',
+  'F03 leaves the written letter name zee ungraded in typed assessReadingAnswer', 'F03 leaves the written letter name zed ungraded in typed assessReadingAnswer',
+  'F03 leaves the written letter name aitch ungraded in typed assessReadingAnswer', 'F03 leaves the written letter name double u ungraded in typed assessReadingAnswer',
+  'F03 leaves the written letter name Double you. ungraded in typed assessReadingAnswer',
 ] } }, (heard) => {
   expect(assessReadingAnswer(soup, heard)).toEqual({ kind: 'none' });
 });
 
-it.each(['sea', 'um, sea', 'sea sea', 'I said sea'])('F03 asks about the word, not the letter, for %s when it fits', { meta: { guards: ['R233.23'], cases: [
-  'F03 asks about the word, not the letter, for sea when it fits',
-  'F03 asks about the word, not the letter, for um, sea when it fits',
-  'F03 asks about the word, not the letter, for sea sea when it fits',
-  'F03 asks about the word, not the letter, for I said sea when it fits',
+it.each(['sea', 'um, sea', 'sea sea', 'I said sea'])('F03 grades plain fitting word sea wrong and leaves framed %s ungraded when typed', { meta: { guards: ['R233.23'], cases: [
+  'F03 grades plain fitting word sea wrong and leaves framed sea ungraded when typed',
+  'F03 grades plain fitting word sea wrong and leaves framed um, sea ungraded when typed',
+  'F03 grades plain fitting word sea wrong and leaves framed sea sea ungraded when typed',
+  'F03 grades plain fitting word sea wrong and leaves framed I said sea ungraded when typed',
 ] } }, (heard) => {
   const tea = fill('Write the missing letter. _ e a', 't', ['tea']);
   expect(assessReadingAnswer(tea, heard)).toEqual(heard === 'sea' ? { kind: 'verdict', verdict: { answer: 's', right: false, correct: 't' } } : { kind: 'none' });
 });
 
-it.each(['it\'s why', 'the letter why', 'why why', 'I think it\'s why', '好的，it\'s why'])('F03 takes "%s" as the letter Y, not a question', { meta: { guards: ['R233.178'], cases: [
-  'F03 takes "it\'s why" as the letter Y, not a question', 'F03 takes "the letter why" as the letter Y, not a question',
-  'F03 takes "why why" as the letter Y, not a question',
-  'F03 takes "I think it\'s why" as the letter Y, not a question',
-  'F03 takes "好的，it\'s why" as the letter Y, not a question',
+it.each(['it\'s why', 'the letter why', 'why why', 'I think it\'s why', '好的，it\'s why'])('F03 leaves "%s" ungraded in typed assessReadingAnswer', { meta: { guards: ['R233.178'], cases: [
+  'F03 leaves "it\'s why" ungraded in typed assessReadingAnswer', 'F03 leaves "the letter why" ungraded in typed assessReadingAnswer',
+  'F03 leaves "why why" ungraded in typed assessReadingAnswer',
+  'F03 leaves "I think it\'s why" ungraded in typed assessReadingAnswer',
+  'F03 leaves "好的，it\'s why" ungraded in typed assessReadingAnswer',
 ] } }, (heard) => {
   expect(assessReadingAnswer(soup, heard)).toEqual({ kind: 'none' });
 });

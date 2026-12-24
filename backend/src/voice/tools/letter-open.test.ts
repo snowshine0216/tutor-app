@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { parseLesson, type KeyedLesson } from '../../brain/reading';
 import { readingKit } from './reading';
+import { relayToolAsk } from './letter-transcript';
 
 // F03 round 3: while a letter question is open, asking again is the default. Only a yes, a clear letter or a right answer is graded.
 const blank = (sentence: string, answer: string, accepted: string[] = []) =>
@@ -23,8 +24,11 @@ const session = (start: number, heard?: string) => {
     kit.noteAudioDone();
     return turn.kind === 'reply' ? turn.speak : turn.kind;
   };
-  const check = async (answer: string) =>
-    (await kit.run([{ callId: answer, name: 'check_answer', args: { n: focus, answer } }]))[0]!.output as Record<string, unknown>;
+  const check = async (answer: string) => {
+    const out = (await kit.run([{ callId: answer, name: 'check_answer', args: { n: focus, answer } }]))[0]!.output as Record<string, unknown>;
+    relayToolAsk(kit, out, focus);
+    return out;
+  };
   if (heard) say(heard);
   return { say, check, saved };
 };
@@ -45,7 +49,7 @@ it('F03 open question: "oh, um" is the letter O, asked in place of the open one'
   expect(s.saved).toEqual([]);
 });
 
-it.each(UNLISTED)('F03 open question: %s saves nothing and asks the same letter again', { meta: { guards: ['R233.27'], cases: ['F03 open question: thank you saves nothing and asks the same letter again', 'F03 open question: um saves nothing and asks the same letter again', 'F03 open question: 没错 saves nothing and asks the same letter again', 'F03 open question: 下一题吧 saves nothing and asks the same letter again', 'F03 open question: 太难了 saves nothing and asks the same letter again', 'F03 open question: 这个好难 saves nothing and asks the same letter again', 'F03 open question: 我选好了 saves nothing and asks the same letter again', 'F03 open question: 老师 saves nothing and asks the same letter again', 'F03 open question: 等等我想想 saves nothing and asks the same letter again'] } }, (reply) => {
+it.each(UNLISTED)('F03 open question: %s re-asks, confirms 没错, or asks which letter', { meta: { guards: ['R233.27'], cases: ['F03 open question: thank you re-asks, confirms 没错, or asks which letter', 'F03 open question: um re-asks, confirms 没错, or asks which letter', 'F03 open question: 没错 re-asks, confirms 没错, or asks which letter', 'F03 open question: 下一题吧 re-asks, confirms 没错, or asks which letter', 'F03 open question: 太难了 re-asks, confirms 没错, or asks which letter', 'F03 open question: 这个好难 re-asks, confirms 没错, or asks which letter', 'F03 open question: 我选好了 re-asks, confirms 没错, or asks which letter', 'F03 open question: 老师 re-asks, confirms 没错, or asks which letter', 'F03 open question: 等等我想想 re-asks, confirms 没错, or asks which letter'] } }, (reply) => {
   const s = session(2, 'bee');
   const keeps = ['um', '我选好了', '老师'].includes(reply);
   if (reply === '没错') {
@@ -59,7 +63,7 @@ it.each(UNLISTED)('F03 open question: %s saves nothing and asks the same letter 
   expect(s.saved).toEqual(keeps ? B : []);
 });
 
-it.each(UNLISTED)('F03 check_answer(%s) during the open question saves nothing', { meta: { guards: ['R233.28'], cases: ['F03 check_answer(thank you) during the open question saves nothing', 'F03 check_answer(um) during the open question saves nothing', 'F03 check_answer(没错) during the open question saves nothing', 'F03 check_answer(下一题吧) during the open question saves nothing', 'F03 check_answer(太难了) during the open question saves nothing', 'F03 check_answer(这个好难) during the open question saves nothing', 'F03 check_answer(我选好了) during the open question saves nothing', 'F03 check_answer(老师) during the open question saves nothing', 'F03 check_answer(等等我想想) during the open question saves nothing'] } }, async (answer) => {
+it.each(UNLISTED)('F03 check_answer(%s) during the open question keeps confirm or asks which letter', { meta: { guards: ['R233.28'], cases: ['F03 check_answer(thank you) during the open question keeps confirm or asks which letter', 'F03 check_answer(um) during the open question keeps confirm or asks which letter', 'F03 check_answer(没错) during the open question keeps confirm or asks which letter', 'F03 check_answer(下一题吧) during the open question keeps confirm or asks which letter', 'F03 check_answer(太难了) during the open question keeps confirm or asks which letter', 'F03 check_answer(这个好难) during the open question keeps confirm or asks which letter', 'F03 check_answer(我选好了) during the open question keeps confirm or asks which letter', 'F03 check_answer(老师) during the open question keeps confirm or asks which letter', 'F03 check_answer(等等我想想) during the open question keeps confirm or asks which letter'] } }, async (answer) => {
   const s = session(2, 'bee');
   const keeps = ['um', '没错', '我选好了', '老师'].includes(answer);
   expect(await s.check(answer)).toMatchObject(keeps ? { checked: false, confirm: true } : { checked: false });

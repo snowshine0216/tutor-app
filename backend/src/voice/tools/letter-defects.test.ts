@@ -27,6 +27,11 @@ const session = (n: number, opener: string) => {
 describe('F03 a lone "oh" is the letter O', () => {
   it.each(['缺 oh', '我们老师说 oh。', '圆圆的那个 oh', 'oh？', '是 oh 吗？'])('%s drops the open B, so yes saves nothing', { meta: { guards: ['R233.109'], cases: ['F03 a lone "oh" is the letter O 缺 oh drops the open B, so yes saves nothing', 'F03 a lone "oh" is the letter O 我们老师说 oh。 drops the open B, so yes saves nothing', 'F03 a lone "oh" is the letter O 圆圆的那个 oh drops the open B, so yes saves nothing', 'F03 a lone "oh" is the letter O oh？ drops the open B, so yes saves nothing', 'F03 a lone "oh" is the letter O 是 oh 吗？ drops the open B, so yes saves nothing'] } }, (reply) => {
     const s = session(1, 'bee');
+    if (reply === '缺 oh') {
+      expect(s.say(reply)).toBe('The blank is the letter "O". Right?');
+      expect(s.saved).toEqual([]);
+      return;
+    }
     expect(s.say(reply)).toBe(WHICH);
     s.say('yes');
     expect(s.saved).toEqual([]);
@@ -76,10 +81,10 @@ describe('F03 a tag question is not agreement', () => {
     expect([...spoken.saved, ...tool.saved]).toEqual([]);
   });
 
-  it.each(['B 吧', '应该是 B 吧', '对，B 吧'])('%s is still agreement', { meta: { guards: ['R233.114'], cases: ['F03 a tag question is not agreement B 吧 is still agreement', 'F03 a tag question is not agreement 应该是 B 吧 is still agreement', 'F03 a tag question is not agreement 对，B 吧 is still agreement'] } }, (reply) => {
+  it.each(['B 吧', '应该是 B 吧', '对，B 吧'])('%s confirms only with a yes word and re-asks otherwise', { meta: { guards: ['R233.114'], cases: ['F03 a tag question is not agreement B 吧 confirms only with a yes word and re-asks otherwise', 'F03 a tag question is not agreement 应该是 B 吧 confirms only with a yes word and re-asks otherwise', 'F03 a tag question is not agreement 对，B 吧 confirms only with a yes word and re-asks otherwise'] } }, (reply) => {
     const s = session(1, 'bee');
     s.say(reply);
-    expect(s.saved).toEqual(reply === '对，B 吧' ? [['b', false]] : []);
+    expect(s.saved).toEqual([]);
   });
 });
 

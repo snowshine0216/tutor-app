@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { parseLesson, type KeyedLesson } from '../../brain/reading';
 import { readingKit } from './reading';
+import { relayToolAsk } from './letter-transcript';
 
 // F03 round 5: blanks that take several letters, right answers first, and refusals.
 const blank = (sentence: string, answer: string, accepted: string[] = []) =>
@@ -25,8 +26,10 @@ const session = (n: number, heard?: string) => {
     kit.noteAudioDone();
     return turn.kind === 'reply' ? turn.speak : turn.kind;
   };
-  const check = async (answer: string) =>
-    (await kit.run([{ callId: answer, name: 'check_answer', args: { n, answer } }]))[0]!.output as Record<string, unknown>;
+  const check = async (answer: string) => {
+    const out = (await kit.run([{ callId: answer, name: 'check_answer', args: { n, answer } }]))[0]!.output as Record<string, unknown>;
+    relayToolAsk(kit, out, n); return out;
+  };
   if (heard) say(heard);
   return { say, check, saved };
 };
@@ -165,15 +168,15 @@ it.each(['the P P', 'a p p', 'The P, P', 'a P P'])('F03 the article: %s is P P, 
   expect(open.saved).toEqual([['pp', true]]);
 });
 
-it.each([['the B B', 'B, B'], ['a a', 'A, A'], ['the a a', 'A, A']])('F03 the article: %s asks about %s', { meta: { guards: ['R233.67'], cases: ['F03 the article: the B B asks about B, B', 'F03 the article: a a asks about A, A', 'F03 the article: the a a asks about A, A'] } }, (reply, letters) => {
+it.each([['the B B', 'B, B'], ['a a', 'A, A'], ['the a a', 'A, A']])('F03 the article: %s asks about %s or which letters', { meta: { guards: ['R233.67'], cases: ['F03 the article: the B B asks about B, B or which letters', 'F03 the article: a a asks about A, A or which letters', 'F03 the article: the a a asks about A, A or which letters'] } }, (reply, letters) => {
   expect(session(1).say(reply)).toBe(reply === 'a a' ? ask(letters) : WHICH);
 });
 
 it('F03 gap length: "bee" does not fill "_ e", so it is asked about as the letter B', { meta: { guards: ['R233.68'] } }, () => {
   const s = session(7);
-  expect(s.say('bee')).toBe('Which letter is missing? Just tell me the letter.');
+  expect(s.say('bee')).toBe('The blank is the letter "B". Right?');
   s.say('yes');
-  expect(s.saved).toEqual([]);
+  expect(s.saved).toEqual([['b', true]]);
 });
 
 it.each([[1, '好的，it\'s you。', 'U'], [1, '我说 it\'s you。', 'U'], [1, '没错，it\'s you。', 'U']] as const)(

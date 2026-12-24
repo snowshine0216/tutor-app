@@ -71,7 +71,7 @@ describe('F03 a right answer in two pieces', () => {
   });
 
   it.each([[4, 'ice cream', 'ice cream'], [5, 'good bye', 'good bye'], [18, 'cat S', 'cat S'], [6, 'um, rain bow', 'rain bow']])(
-    'question %i, "%s" is asked back as main does, also with a letter open', { meta: { guards: ['R233.150'], cases: ['F03 a right answer in two pieces question 4, "ice cream" is asked back as main does, also with a letter open', 'F03 a right answer in two pieces question 5, "good bye" is asked back as main does, also with a letter open', 'F03 a right answer in two pieces question 18, "cat S" is asked back as main does, also with a letter open', 'F03 a right answer in two pieces question 6, "um, rain bow" is asked back as main does, also with a letter open'] } }, (n, reply, heard) => {
+    'question %i, "%s" is praised at once, also with a letter open', { meta: { guards: ['R233.150'], cases: ['F03 a right answer in two pieces question 4, "ice cream" is praised at once, also with a letter open', 'F03 a right answer in two pieces question 5, "good bye" is praised at once, also with a letter open', 'F03 a right answer in two pieces question 18, "cat S" is praised at once, also with a letter open', 'F03 a right answer in two pieces question 6, "um, rain bow" is praised at once, also with a letter open'] } }, (n, reply, heard) => {
       for (const opener of ['', 'jay']) {
         const { turn } = session(n);
         if (opener) turn(opener);

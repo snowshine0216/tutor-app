@@ -99,7 +99,7 @@ it('F03 route: "go next" on the only question writes no attempt', { meta: { guar
   } finally { await s.close(); }
 });
 
-it.each(['maybe you', 'no, you'])('F03 route: the phrase %s then yes writes no attempt', { meta: { guards: ['R233.44'], cases: ['F03 route: the phrase maybe you then yes writes no attempt', 'F03 route: the phrase no, you then yes writes no attempt'] } }, async (heard) => {
+it.each(['maybe you', 'no, you'])('F03 route: "maybe you" writes no attempt; "no, you" asks about U (%s)', { meta: { guards: ['R233.44'], cases: ['F03 route: "maybe you" writes no attempt; "no, you" asks about U (maybe you)', 'F03 route: "maybe you" writes no attempt; "no, you" asks about U (no, you)'] } }, async (heard) => {
   const s = await setup();
   try {
     expect(await s.say(heard)).toBe(heard === 'no, you' ? 'The blank is the letter "U". Right?' : 'Which letter is missing? Just tell me the letter.');
@@ -180,8 +180,8 @@ it('F03 route: a question about the open letter saves nothing, and naming anothe
   try {
     await s.say('bee');
     expect(await s.say('什么是 B')).toBe('Which letter is missing? Just tell me the letter.');
-    expect(await s.say('P，pig 的 P。')).toBe('Which letter is missing? Just tell me the letter.');
-    expect(await s.say('yes')).toBe('Which letter is missing? Just tell me the letter.');
+    expect(await s.say('P，pig 的 P。')).toMatch(/Great job, "p" is right!/);
+    expect(await s.say('yes')).toMatch(/already finished/i);
     expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
   } finally { await s.close(); }
 });

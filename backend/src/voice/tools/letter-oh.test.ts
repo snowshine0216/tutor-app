@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseLesson, type KeyedLesson } from '../../brain/reading';
 import { readingKit } from './reading';
+import { relayToolAsk } from './letter-transcript';
 
 const q = (sentence: string, answer: string) => ({ kind: 'fill', sentence, answer, options: [], meaning: '补全单词', prompt: '缺哪个字母？' });
 const sheet = (sentence: string, answer: string): KeyedLesson =>
@@ -15,6 +16,7 @@ const talk = async (lesson: KeyedLesson, turns: readonly string[]) => {
   for (const text of turns) {
     if (text.startsWith('T:')) {
       const [out] = await kit.run([{ callId: text, name: 'check_answer', args: { n: focus, answer: text.slice(2) } }]);
+      relayToolAsk(kit, out!.output, focus);
       said.push(JSON.stringify(out!.output));
       continue;
     }
@@ -50,7 +52,7 @@ describe('F03 "oh" before an agreement is no letter', () => {
     }
   });
 
-  it('confirms O where O was asked about, and keeps every record where O is the key', { meta: { guards: ['R233.190'] } }, async () => {
+  it('confirms O on oh + agreement where O is not missing, and keeps records where O is the key', { meta: { guards: ['R233.190'] } }, async () => {
     expect((await talk(SOUP, ['oh', 'oh right'])).saved).toEqual(['o:false']);
     expect((await talk(SOUP, ['oh', 'oh okay'])).saved).toEqual(['o:false']); // I5: oh before an agreement is a yes
     const dog = sheet('d _ g', 'o');

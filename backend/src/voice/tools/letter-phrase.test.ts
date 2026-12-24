@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { parseLesson, type KeyedLesson } from '../../brain/reading';
 import { readingKit } from './reading';
+import { relayToolAsk } from './letter-transcript';
 
 // F03 round 4: in a missing-letters blank a phrase is never her answer, so no "yes" can save one.
 const blank = (sentence: string, answer: string, accepted: string[] = []) =>
@@ -18,8 +19,11 @@ const session = (n = 1) => {
     kit.noteAudioDone();
     return turn.kind === 'reply' ? turn.speak : turn.kind;
   };
-  const check = async (answer: string) =>
-    (await kit.run([{ callId: answer, name: 'check_answer', args: { n, answer } }]))[0]!.output as Record<string, unknown>;
+  const check = async (answer: string) => {
+    const out = (await kit.run([{ callId: answer, name: 'check_answer', args: { n, answer } }]))[0]!.output as Record<string, unknown>;
+    relayToolAsk(kit, out, n);
+    return out;
+  };
   return { say, check, saved };
 };
 
@@ -28,29 +32,29 @@ const SEEN = ['ok you', 'maybe you', 'yes, you', 'no, you', 'I choose you', 'I s
   'thank you', 'I see', 'I do not know', 'let me think', 'come on', 'oh no', 'one more time', 'um, good', 'you are right',
   'I think thank you', 'the letter come on', '不是u', '不对 you'];
 
-it.each(SEEN)('F03 phrase: %s asks which letter is missing and a later yes saves nothing', { meta: { guards: ['R233.38'], cases: [
-  'F03 phrase: ok you asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: maybe you asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: yes, you asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: no, you asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: I choose you asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: I say you asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: it should be you asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: write you asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: not u asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: thank you asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: I see asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: I do not know asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: let me think asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: come on asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: oh no asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: one more time asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: um, good asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: you are right asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: I think thank you asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: the letter come on asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: 不是u asks which letter is missing and a later yes saves nothing',
-  'F03 phrase: 不对 you asks which letter is missing and a later yes saves nothing',
+it.each(SEEN)('F03 phrase: ok/yes/no + you ask about U; %s otherwise asks which letter', { meta: { guards: ['R233.38'], cases: [
+  'F03 phrase: ok/yes/no + you ask about U; ok you otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; maybe you otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; yes, you otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; no, you otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; I choose you otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; I say you otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; it should be you otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; write you otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; not u otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; thank you otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; I see otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; I do not know otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; let me think otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; come on otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; oh no otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; one more time otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; um, good otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; you are right otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; I think thank you otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; the letter come on otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; 不是u otherwise asks which letter',
+  'F03 phrase: ok/yes/no + you ask about U; 不对 you otherwise asks which letter',
 ] } }, (reply) => {
   const s = session();
   const asksU = ['ok you', 'yes, you', 'no, you'].includes(reply);
@@ -60,29 +64,29 @@ it.each(SEEN)('F03 phrase: %s asks which letter is missing and a later yes saves
   if (!asksU) { s.say('u'); expect(s.saved).toEqual([['u', true]]); }
 });
 
-it.each(SEEN)('F03 phrase: check_answer(%s) saves nothing and a later yes saves nothing', { meta: { guards: ['R233.39'], cases: [
-  'F03 phrase: check_answer(ok you) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(maybe you) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(yes, you) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(no, you) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(I choose you) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(I say you) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(it should be you) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(write you) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(not u) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(thank you) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(I see) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(I do not know) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(let me think) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(come on) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(oh no) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(one more time) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(um, good) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(you are right) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(I think thank you) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(the letter come on) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(不是u) saves nothing and a later yes saves nothing',
-  'F03 phrase: check_answer(不对 you) saves nothing and a later yes saves nothing',
+it.each(SEEN)('F03 phrase: check_answer(%s) asks about U for ok/yes/no + you and saves nothing otherwise', { meta: { guards: ['R233.39'], cases: [
+  'F03 phrase: check_answer(ok you) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(maybe you) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(yes, you) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(no, you) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(I choose you) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(I say you) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(it should be you) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(write you) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(not u) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(thank you) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(I see) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(I do not know) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(let me think) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(come on) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(oh no) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(one more time) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(um, good) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(you are right) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(I think thank you) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(the letter come on) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(不是u) asks about U for ok/yes/no + you and saves nothing otherwise',
+  'F03 phrase: check_answer(不对 you) asks about U for ok/yes/no + you and saves nothing otherwise',
 ] } }, async (answer) => {
   const s = session();
   expect(await s.check(answer)).toMatchObject({ checked: false });
