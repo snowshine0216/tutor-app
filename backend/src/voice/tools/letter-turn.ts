@@ -40,16 +40,16 @@ const askPrompt = (letters: string): string =>
     ? `The blanks are the letters "${formatLetters(letters)}". Right?`
     : `The blank is the letter "${letters.toUpperCase()}". Right?`);
 
-const normLine = (s: string): string => s
-  .toLowerCase()
-  .replace(/(\p{Script=Han})(\p{Script=Latin})|(\p{Script=Latin})(\p{Script=Han})/gu, '$1$3 $2$4')
-  .replace(/[^\p{L}\p{N}]+/gu, ' ')
-  .trim();
+const NON_WORD = '[^\\p{L}\\p{N}]';
+const GAP_NON_WORD = '[^\\p{L}\\p{N}.!?。！？\\r\\n]';
+const SENTENCE_START = `(?:^${NON_WORD}*|[.!?。！？\\r\\n]${GAP_NON_WORD}*)`;
+
+const promptWords = (letters: string): readonly string[] =>
+  askPrompt(letters).match(/[\p{L}\p{N}]+/gu) ?? [];
 
 const askedExact = (line: string, letters: string): boolean => {
-  const want = normLine(askPrompt(letters));
-  const got = normLine(line);
-  return got === want || got.endsWith(` ${want}`);
+  const body = promptWords(letters).join(`${NON_WORD}+`);
+  return new RegExp(`${SENTENCE_START}${body}${NON_WORD}*$`, 'iu').test(line);
 };
 
 const whichPrompt = (spec: MissingLetters): string =>

@@ -4,15 +4,18 @@ import type { SavedAnswer } from './letter-transcript';
 
 export type JudgeTurn = GenTurn & { line: string; saved: readonly SavedAnswer[] };
 
-const ASKED_EXACT = /The blanks? (?:is|are) the letters? \\?"([A-Z, ]+)\\?"\. Right\?/;
+const NON_WORD = '[^\\p{L}\\p{N}]';
+const GAP_NON_WORD = '[^\\p{L}\\p{N}.!?。！？\\r\\n]';
+const NON_WORD_RE = /[^\p{L}\p{N}]+/gu;
+const SENTENCE_START = `(?:^${NON_WORD}*|[.!?。！？\\r\\n]${GAP_NON_WORD}*)`;
+const ASKED_END = new RegExp(
+  `${SENTENCE_START}the${NON_WORD}+blanks?${NON_WORD}+(?:is|are)${NON_WORD}+the${NON_WORD}+letters?${NON_WORD}+([a-z](?:${NON_WORD}+[a-z])*)${NON_WORD}+right${NON_WORD}*$`,
+  'iu',
+);
+const QUESTION_MARK_RE = /[?？⁇⁈⁉‽]/;
+const THINK_YES_RE = /\bi\s+think\b/i;
 
 const DISQUALIFY: ReadonlySet<PieceKind> = new Set(['refusal', 'hesitation', 'navigation', 'letter', 'word', 'article', 'question']);
-
-const normLine = (s: string): string => s
-  .toLowerCase()
-  .replace(/(\p{Script=Han})(\p{Script=Latin})|(\p{Script=Latin})(\p{Script=Han})/gu, '$1$3 $2$4')
-  .replace(/[^\p{L}\p{N}]+/gu, ' ')
-  .trim();
 
 const exactPrompt = (letters: string): string => {
   const up = letters.toUpperCase();
@@ -21,13 +24,16 @@ const exactPrompt = (letters: string): string => {
     : `The blank is the letter "${up}". Right?`;
 };
 
+const promptRe = (letters: string): RegExp => {
+  const body = (exactPrompt(letters).match(/[\p{L}\p{N}]+/gu) ?? []).join(`${NON_WORD}+`);
+  return new RegExp(`${SENTENCE_START}${body}${NON_WORD}*$`, 'iu');
+};
+
 export const askedLetters = (line: string): string | undefined => {
-  const match = ASKED_EXACT.exec(line);
+  const match = ASKED_END.exec(line);
   if (!match?.[1]) return undefined;
-  const letters = match[1].replace(/[\s,]+/g, '').toLowerCase();
-  const got = normLine(line);
-  const want = normLine(exactPrompt(letters));
-  return got === want || got.endsWith(` ${want}`) ? letters : undefined;
+  const letters = match[1].replace(NON_WORD_RE, '').toLowerCase();
+  return promptRe(letters).test(line) ? letters : undefined;
 };
 
 const normalizedAnswer = (answer: string): string | undefined => {
@@ -56,7 +62,7 @@ const blockingPieces = (turn: GenTurn, asked: string): readonly Piece[] => {
 };
 
 const isClearYes = (turn: GenTurn, asked: string): boolean =>
-  !turn.tool && !/[?？]/.test(turn.text)
+  !turn.tool && !QUESTION_MARK_RE.test(turn.text) && !THINK_YES_RE.test(turn.text)
   && turn.pieces.some((p: Piece) => p.kind === 'yes')
   && blockingPieces(turn, asked).length === 0;
 
@@ -91,7 +97,8 @@ const describeReason = (prevLine: string | undefined, turn: JudgeTurn, answer: s
   if (!asked) return `prior line did not ask about letters ("${prevLine}")`;
   if (normalizedAnswer(answer) !== asked) return `asked "${asked}" but saved "${answer}"`;
   if (turn.tool) return 'confirmed through check_answer';
-  if (/[?？]/.test(turn.text)) return 'reply contains question mark';
+  if (QUESTION_MARK_RE.test(turn.text)) return 'reply contains question mark';
+  if (THINK_YES_RE.test(turn.text)) return 'reply contains doubt framing';
   const bad = blockingPieces(turn, asked).map((p) => `${p.kind}:${p.text}`);
   return bad.length ? `disqualified by ${bad.join(', ')}` : 'missing yes piece';
 };

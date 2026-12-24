@@ -112,6 +112,8 @@ a single letter or a word starting with that printed letter (`a____ apple`: n or
 - Where the blank's own word is a yes-word (`y e _`), "是" can still confirm the letter asked about.
 - Without a printed clue, both readings beside an a or I count ("way" for away).
 
+Decided 2026-12-24: on whole-word blanks after a contraction (`It's a ____.`, `That's a ____.`, `I'm a ____.`), T115 asks `Did you say "<word>"?` with the trimmed candidate only where `main` already gave a confirm or a wrong verdict (`um, dog`, `uh, dog`, `嗯, dog`, `yes, dog`, `yeah, dog`, `ok, dog`, `dog, um`, `dog, yes`, and `b`). Where `main` gave no verdict, it never asks or marks her wrong and the voice model answers (including `对, dog`, `dog 老师`, `dog老师`, `um, is that right?`, and the other 50 everyday-phrase combinations tested where `base` gives `none`). Right verdicts stay right at once. One difference is accepted by the parent: a right answer with a hesitation or yes word in front and `老师` at the end, such as `um, cat 老师` or `yes, cat 老师`, is praised at once, where `main` gave no verdict. When `嗯, dog` opens the confirm question, a clear yes saves that word, "next" moves on and saves nothing, "I understand" or "yes?" saves nothing, and a new answer is graded as usual. Other whole-word blanks keep the old rule for "next" until a later round.
+
 ## 8. Choices for the parent (decided 2026-12-23)
 
 1. **The question hints that she is wrong.** A plain right letter is praised at once, so a question often means "not right", and she may

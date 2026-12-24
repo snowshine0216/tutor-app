@@ -8,7 +8,7 @@ import { confirmNext, confirmPrompt, confirmStep, type ConfirmReason } from './l
 import { isConfirmed, type Confirmed, type LetterOpen } from './letter-turn';
 import { handleLetterSpoken, letterAdvance, letterCheck, letterResolve, type LetterSessionDeps } from './letter-dispatch';
 import { z } from 'zod';
-import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, judgeReading, letterBlank, norm, optionIndex, rightReading, spokenDeep, type ReadingVerdict } from '@tutor/shared';
+import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, isMainMissingQuestion, judgeReading, letterBlank, norm, optionIndex, rightReading, spokenDeep, type ReadingVerdict } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
 import { questionAt, verdictRule, type KeyedLesson, type KeyedQuestion } from '../../brain/reading';
 import { needsHelp } from '../../brain/reading-intent';
@@ -367,7 +367,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
 
     // 1. Confirmation turn ("Did you say 'bee'?"): resolve confirmation before any persistence.
     if (st.phase === 'awaiting_confirm' && st.pendingCandidate) {
-      const step = confirmStep(lesson.subject, trimmed, st);
+      const step = confirmStep(lesson.subject, trimmed, st, isMainMissingQuestion(q));
       if (step.kind === 'grade') return gradeConfirmed(q, step.answer);
       if (step.kind === 'say') {
         if (step.pending) setState(q.n, { ...st, pendingCandidate: step.pending });

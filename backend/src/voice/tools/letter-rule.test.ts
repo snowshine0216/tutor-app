@@ -41,6 +41,7 @@ const modelLineFor = (toolText: string, kind: BotLineKind): string | undefined =
   if (kind === 'exact') return exact;
   if (kind === 'partial') return `${exact} Wait, let me`;
   if (kind === 'zhAfter') return `${exact} 你要跳过吗？`;
+  if (kind === 'midSentence') return `I don’t think ${exact.charAt(0).toLowerCase()}${exact.slice(1)}`;
   return `Do you mean the ${letters.includes(',') ? 'letters' : 'letter'} ${letters}?`;
 };
 
@@ -69,10 +70,26 @@ describe('B1 judge self-tests', () => {
     expect(askedLetters('You said "B". Do you need help?')).toBeUndefined();
     expect(askedLetters('The blank is the letter "B". Right? Wait, let me')).toBeUndefined();
     expect(askedLetters('The blank is the letter "B". Right? 你要跳过吗？')).toBeUndefined();
-    expect(askedLetters('我听到了The blank is the letter "B". Right?')).toBe('b');
+    expect(askedLetters('我听到了The blank is the letter "B". Right?')).toBeUndefined();
+    expect(askedLetters('我听到了。The blank is the letter "B". Right?')).toBe('b');
+    expect(askedLetters('Hmm. The blank is the letter "B". Right?')).toBe('b');
+    expect(askedLetters('I don’t think the blank is the letter "B". Right?')).toBeUndefined();
+    expect(askedLetters('It is false that the blank is the letter "B". Right?')).toBeUndefined();
+    expect(askedLetters('Okay, so the blank is the letter "B". Right?')).toBeUndefined();
+    expect(askedLetters('我不觉得the blank is the letter "B". Right?')).toBeUndefined();
     expect(askedLetters('你是说字母“C”吗？')).toBeUndefined();
     expect(askedLetters('Did you say "sea"? Please tell me your answer clearly.')).toBeUndefined();
     expect(askedLetters('Which letter is missing? Just tell me the letter.')).toBeUndefined();
+  });
+
+  it('tolerates punctuation, quote and case variants of the exact question', () => {
+    expect(askedLetters('The blank is the letter "B". Right')).toBe('b');
+    expect(askedLetters('the blank is the letter B. right?')).toBe('b');
+    expect(askedLetters('The blank is the letter “B”. Right?')).toBe('b');
+    expect(askedLetters('Hmm. “The blank is the letter “B”. Right?”')).toBe('b');
+    expect(askedLetters('the blanks are the letters a, i. right')).toBe('ai');
+    expect(askedLetters('The blanks are the letter "A, I". Right?')).toBeUndefined();
+    expect(askedLetters('Okay, the blank is the letter "B". Right?')).toBeUndefined();
   });
 
   it('allows a saved wrong answer only on a clear spoken yes to the exact question', () => {
@@ -86,18 +103,18 @@ describe('B1 judge self-tests', () => {
     const askO = turn('oh', 'The blank is the letter "O". Right?', [bee]);
     const wrongSave = [{ n: 1, answer: 'o', right: false }];
     const bad: readonly (readonly JudgeTurn[])[] = [
-      [turn('o', 'Not quite', [bee], wrongSave)],
-      [turn('oh', 'Do you mean the letter "O"?', [bee]), turn('yes', 'Not quite', [yes], wrongSave)],
+      [turn('o', 'Not quite', [bee], wrongSave)], [turn('oh', 'Do you mean the letter "O"?', [bee]), turn('yes', 'Not quite', [yes], wrongSave)],
       [turn('oh', 'You said "O". Do you need help?', [bee]), turn('yes', 'Not quite', [yes], wrongSave)],
       [turn('oh', 'The blank is the letter "O". Right? Wait, let me', [bee]), turn('yes', 'Not quite', [yes], wrongSave)],
       [turn('bee', 'The blank is the letter "B". Right? 你要跳过吗？', [bee]), turn('yes', 'Not quite', [yes], [{ n: 1, answer: 'b', right: false }])],
-      [askO, turn('yes', 'Not quite', [yes], [{ n: 1, answer: 'b', right: false }])],
-      [askO, turn('yes', 'Not quite', [yes], wrongSave, true)], [askO, turn('um, yes', 'Not quite', [um, yes], wrongSave)],
-      [askO, turn('yes?', 'Not quite', [yes], wrongSave)], [askO, turn('no, yes', 'Not quite', [no, yes], wrongSave)],
-      [askO, turn('yes next', 'Not quite', [yes, next], wrongSave)], [askO, turn('yes, bee', 'Not quite', [yes, bee], wrongSave)],
-      [askO, turn('yes, cat', 'Not quite', [yes, cat], wrongSave)],
+      [askO, turn('yes', 'Not quite', [yes], [{ n: 1, answer: 'b', right: false }])], [askO, turn('yes', 'Not quite', [yes], wrongSave, true)],
+      [askO, turn('um, yes', 'Not quite', [um, yes], wrongSave)], [askO, turn('yes?', 'Not quite', [yes], wrongSave)],
+      [askO, turn('no, yes', 'Not quite', [no, yes], wrongSave)], [askO, turn('yes next', 'Not quite', [yes, next], wrongSave)],
+      [askO, turn('yes, bee', 'Not quite', [yes, bee], wrongSave)], [askO, turn('yes, cat', 'Not quite', [yes, cat], wrongSave)],
       [askO, turn('please repeat', 'Question 1.', [next]), turn('yes', 'Not quite', [yes], wrongSave)],
       [turn('sea', 'Did you say "sea"?', [cat]), turn('yes', 'Not quite', [yes], [{ n: 1, answer: 'sea', right: false }])],
+      [turn('oh', 'I don’t think the blank is the letter "O". Right?', [bee]), turn('yes', 'Not quite', [yes], wrongSave)],
+      ...['yes⁇', 'yes⁈', 'yes⁉', 'yes‽', 'I think yes'].map((t) => [askO, turn(t, 'Not quite', [yes], wrongSave)]),
     ];
     expect(bad.every((tr) => judgeConvo(tr).length > 0)).toBe(true);
   });

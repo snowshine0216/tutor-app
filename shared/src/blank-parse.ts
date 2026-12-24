@@ -2,7 +2,7 @@
 import type { BlankReading } from './blank-fills';
 import {
   EN_LEAD_NAV, EN_LEAD_NO, EN_LEAD_PHRASES, EN_NO_WORDS, EN_REFUSAL_WORDS, EN_RIGHT_LEADS,
-  EN_TAIL_PHRASES, EN_YES_WORDS, HESITATION_RE, isZhFraming, letterOf,
+  EN_TAIL_PHRASES, EN_YES_WORDS, HESITATION_RE, isZhFraming, letterOf, QUESTION_MARK_RE,
   ZH_NO_RE, ZH_REFUSAL_RE, ZH_YES_RE,
 } from './blank-words';
 
@@ -189,7 +189,7 @@ export const parseReply = (blank: BlankInfo, sets: BlankSets, said: string): Par
   const stripped = stripEdges(tokens, sets.plainRight);
   const enRefusal = tokens.some((t) => EN_REFUSAL_WORDS.has(t) && !sets.plainRight.has(t));
   const hasRefusal = enRefusal || zhRuns.some((r) => ZH_REFUSAL_RE.test(r));
-  return { raw, hasQ: /[?？]/.test(raw), tokens, zhRuns, hasRefusal, ...stripped, size };
+  return { raw, hasQ: QUESTION_MARK_RE.test(raw), tokens, zhRuns, hasRefusal, ...stripped, size };
 };
 
 export const isPlainToken = (tok: string): boolean => /^[a-z]$/.test(tok);
