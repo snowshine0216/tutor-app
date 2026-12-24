@@ -1,0 +1,9 @@
+{
+  "name": "@tutor/deploy",
+  "private": true,
+  "version": "0.6.12",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

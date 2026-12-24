@@ -1,0 +1,81 @@
+import { mkdirSync, mkdtempSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
+import { commitPush, initUpstream, shaOf } from './git-fixture';
+import { readNotes, writeNote } from './db-fixture';
+import type { Io, Layout, SpawnCall } from '../../../deploy/src/types';
+
+export type World = {
+  root: string;
+  work: string;
+  layout: Layout;
+  io: Io;
+  logs: string[];
+  spawns: SpawnCall[];
+  health: Record<string, boolean>;
+  running: { live: boolean };
+  crashAt: { point: string | null };
+  preflightEnvs: Record<string, string>[];
+};
+
+const layoutOf = (root: string): Layout => ({
+  repoGit: join(root, 'repo.git'),
+  releases: join(root, 'releases'),
+  current: join(root, 'current'),
+  dataDir: join(root, 'data'),
+  dbFile: join(root, 'data', 'tutor.sqlite'),
+  stateDir: join(root, 'state'),
+  backupDir: join(root, 'backups'),
+  nodeBin: '/opt/tutor/node/bin',
+  livePort: 18787,
+  preflightPort: 18788,
+});
+
+const fakeRun = (world: World, call: SpawnCall) => {
+  world.spawns.push(call);
+  const cmd = call.argv.join(' ');
+  if (cmd.includes('npm ci') || cmd.includes('npm run build')) {
+    mkdirSync(join(call.cwd, 'web', 'dist'), { recursive: true });
+    writeFileSync(join(call.cwd, 'web', 'dist', 'index.html'), '<html>tutor</html>');
+    return { status: 0, stdout: '', stderr: '' };
+  }
+  return { status: 0, stdout: '', stderr: '' };
+};
+
+export const makeWorld = (): World => {
+  const root = mkdtempSync(join(tmpdir(), 'tutor-deploy-'));
+  const { work, bare } = initUpstream(root);
+  const layout = layoutOf(root);
+  [layout.releases, layout.dataDir, layout.stateDir, layout.backupDir].forEach((d) => mkdirSync(d, { recursive: true }));
+  writeNote(layout.dbFile, 'first-answer');
+  const sha = shaOf(work);
+  mkdirSync(join(layout.releases, sha), { recursive: true });
+  symlinkSync(join(layout.releases, sha), layout.current);
+  writeFileSync(join(layout.stateDir, 'state.json'), `${JSON.stringify({ live: sha, previous: null, failed: {}, paused: false, phase: 'idle', candidate: null, backup: null })}\n`);
+  const world = { root, work, layout, logs: [] as string[], spawns: [] as SpawnCall[], health: { [sha]: true } as Record<string, boolean>, running: { live: true }, crashAt: { point: null as string | null }, preflightEnvs: [] as Record<string, string>[], io: null as unknown as Io };
+  world.io = ioOf(world, bare);
+  return world;
+};
+
+const currentSha = (world: World): string => basename(readlinkSync(world.layout.current));
+
+const ioOf = (world: World, bare: string): Io => ({
+  layout: world.layout,
+  upstream: bare,
+  pid: 4242,
+  alive: (pid) => pid === 4242,
+  now: () => new Date('2026-12-24T03:30:00+08:00'),
+  log: (line) => { world.logs.push(line); },
+  interrupt: (point) => { if (world.crashAt.point === point) throw new Error(`crash:${point}`); },
+  run: async (call) => fakeRun(world, call),
+  stopLive: async () => { world.running.live = false; },
+  startLive: async () => { world.running.live = true; },
+  liveHealthy: async () => world.running.live && world.health[currentSha(world)] !== false,
+  startPreflight: async (opts) => { world.preflightEnvs.push({ ...opts.env }); return { stop: async () => undefined }; },
+  preflightOk: async () => true,
+});
+
+export const tipOf = (world: World): string => shaOf(world.work);
+export const liveSha = (world: World): string => JSON.parse(readFileSync(join(world.layout.stateDir, 'state.json'), 'utf8')).live;
+export const notes = (world: World): string[] => readNotes(world.layout.dbFile);
+export const pushTip = (world: World, text: string): string => commitPush(world.work, text);
