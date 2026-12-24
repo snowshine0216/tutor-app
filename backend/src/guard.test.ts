@@ -37,4 +37,11 @@ describe('allowedRequest — no login, so only this Mac and the tailnet may talk
     expect(allowedRequest({ host: 'tutor.example.com' })).toBe(false);
     expect(allowedRequest({ host: 'localhost:8787', origin: 'http://tutor.example.com' })).toBe(false);
   });
+  it('accepts only the exact HTTPS Origin when Host is public', { meta: { guards: ['R295.6'] } }, () => {
+    const host = 'tutor.example.com';
+    const denied = ['http://localhost:5173', 'https://mac.tail0000.ts.net', 'https://tutor.example.com:444', 'https://tutor.example.com/path'];
+    expect(denied.map((origin) => allowedRequest({ host, origin }, host))).toEqual(denied.map(() => false));
+    expect(allowedRequest({ host, origin: 'https://tutor.example.com' }, host)).toBe(true);
+    expect(allowedRequest({ host: 'localhost', origin: denied[0] }, host)).toBe(true);
+  });
 });

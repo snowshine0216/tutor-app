@@ -27,7 +27,10 @@ const originAllowed = (origin: string, publicHost?: string): boolean => {
 };
 
 export const allowedRequest = (h: { host?: string; origin?: string }, publicHost?: string): boolean => {
-  if (!h.host || !hostAllowed(hostnameOf(h.host), publicHost)) return false;
+  if (!h.host) return false;
+  const hostname = hostnameOf(h.host);
+  if (!hostAllowed(hostname, publicHost)) return false;
   if (h.origin === undefined) return true;
+  if (hostname === publicHost) return h.origin.toLowerCase() === `https://${publicHost}`;
   return originAllowed(h.origin, publicHost);
 };

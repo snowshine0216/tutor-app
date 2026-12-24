@@ -41,12 +41,14 @@ describe('request guard (no login: only this Mac and the tailnet)', () => {
     expect((await get({ host: 'tutor.example.com', origin: 'https://tutor.example.com' })).statusCode).toBe(200);
     expect((await get({ host: 'evil.example', origin: 'https://tutor.example.com' })).statusCode).toBe(403);
     expect((await get({ host: 'tutor.example.com', origin: 'http://tutor.example.com' })).statusCode).toBe(403);
+    expect((await get({ host: 'tutor.example.com', origin: 'http://localhost:5173' })).statusCode).toBe(403);
     const ok = { host: 'tutor.example.com', origin: 'https://tutor.example.com', connection: 'upgrade', upgrade: 'websocket', 'sec-websocket-version': '13', 'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==' };
     let accepted = 0;
     const socket = await app.injectWS('/ws/voice', { headers: { host: 'tutor.example.com', origin: 'https://tutor.example.com' } }, { onOpen: (ws) => { accepted = ws.readyState; } });
     expect(accepted).toBe(1);
     socket.close();
     expect((await get({ ...ok, origin: 'https://evil.example' }, '/ws/voice')).statusCode).toBe(403);
+    expect((await get({ ...ok, origin: 'https://mac.tail1.ts.net' }, '/ws/voice')).statusCode).toBe(403);
     await app.close();
   });
 });
