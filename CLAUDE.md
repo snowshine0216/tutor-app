@@ -46,7 +46,7 @@ For focused iteration use `npm run check:fast`. Full verification proves every c
 | A parent correction | Fix at the highest level (architecture → types → check → test → docs), add a guard on a test that failed on the old code |
 | Claiming done | `npm run verify` green on a committed tree; its `qa/runs/` report is the evidence. A skipped step is not proven |
 
-Merging: `npm run merge:safe -- <pr>` for low-risk PRs (`qa/src/merge.ts`); anything else, deploys and family-server restarts wait for the parent.
+Merging: only the parent merges, because a merge now goes live. Agents run `npm run merge:safe -- <pr> --dry-run` only. Deploys and family-server restarts wait for the parent.
 QA background: `qa/README.md`, `docs/qa/playbook.md`, `docs/SPEC-qa.md`.
 
 ## Correction guards

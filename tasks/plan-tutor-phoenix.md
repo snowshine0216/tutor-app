@@ -2,7 +2,7 @@
 
 [Overview](plan-tutor-tracing-evals.md)
 
-Phoenix 23.2.0 already runs on this Mac at `http://localhost:6006`. It shows whole conversations, and lets you write notes and mark PASS or FAIL. It has no review queue and no alerts, so filters and a small local script cover those.
+Phoenix 23.2.0 runs on this Mac at `http://localhost:6006` and, after the VPS install, at `https://phoenix.example.com`. Trace data may live on the VPS (V6). Phoenix on the server starts empty; the Mac Phoenix data stays where it is (V7). It shows whole conversations, and lets you write notes and mark PASS or FAIL. It has no review queue and no alerts, so filters and a small local script cover those.
 
 ## Before any family data
 

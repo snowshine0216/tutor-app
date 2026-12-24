@@ -2,6 +2,11 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [Unreleased]
+
+### Added
+- VPS install files, systemd units and the parent SOP for Tutor and Phoenix. A merge to `main` now goes live, so only the parent merges.
+
 ## [0.6.12] - 2026-12-19
 
 ### Fixed
