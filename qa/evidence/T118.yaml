@@ -36,6 +36,7 @@ acs:
       - "test: qa/src/deploy-files/sop.test.ts :: the SOP uses the parent placeholders and names the required operations"
       - "test: qa/src/deploy-files/round2.test.ts :: the SOP clones with https, copies checked backups, and restores with restore-cli"
       - "test: qa/src/deploy-files/round2.test.ts :: the SOP pauses before a deployer update and resumes only after a fix is merged"
+      - "test: qa/src/deploy-files/round2.test.ts :: rehearse.sh refuses to run outside a disposable container"
   - id: H1
     text: Parent decisions V6 and V7.
     kind: human

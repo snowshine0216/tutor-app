@@ -76,3 +76,9 @@ it('the SOP pauses before a deployer update and resumes only after a fix is merg
   expect(sop).toMatch(/resume only when a fix is merged/i);
   expect(sop).toMatch(/no other service/i);
 });
+
+it('rehearse.sh refuses to run outside a disposable container', () => {
+  const ran = spawnSync('bash', [join(ROOT, 'deploy/rehearse.sh')], { encoding: 'utf8' });
+  expect(ran.status).not.toBe(0);
+  expect(`${ran.stderr}${ran.stdout}`).toMatch(/container|TUTOR_REHEARSE/i);
+});
