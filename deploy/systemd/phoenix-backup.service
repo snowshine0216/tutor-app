@@ -4,3 +4,4 @@ Description=Phoenix database backup
 [Service]
 Type=oneshot
 ExecStart=/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts /var/lib/phoenix/phoenix.sqlite /var/backups/phoenix 14
+# Files land in /var/backups/phoenix/

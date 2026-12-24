@@ -83,6 +83,12 @@ acs:
       - "test: qa/src/deploy/restore-order.test.ts :: puts the live files back when the replacement cannot take the live name"
       - "test: qa/src/deploy/rollback-restore.test.ts :: starts the old release on the unrestored database and counts the failure"
       - "test: qa/src/deploy/rollback-restore.test.ts :: keeps rolling-back when the old release is also unhealthy after a failed restore"
+      - "test: qa/src/deploy/succeed-keep.test.ts :: logs a prune error and keeps answers written after the healthy switch"
+      - "test: qa/src/deploy/succeed-keep.test.ts :: leaves phase switching when the idle state write fails, then finishes without restoring"
+      - "test: qa/src/deploy/inspect-place.test.ts :: opens a WAL-mode file without copying it or creating sidecars"
+      - "test: qa/src/deploy/inspect-place.test.ts :: refuses a backup that has a non-empty WAL sidecar"
+      - "test: qa/src/deploy/restore-restart.test.ts :: takes the lock before reading pause or phase"
+      - "test: qa/src/deploy/restore-restart.test.ts :: starts the service again when restore fails after the stop and a database file exists"
       - "test: qa/src/deploy/manual-rollback-order.test.ts :: leaves state, current, pause and the process untouched when the backup fails"
       - "test: qa/src/deploy/manual-rollback-order.test.ts :: refuses a second rollback onto the blocked release"
       - "test: qa/src/deploy/backup-partial.test.ts :: removes its own partial file when a backup fails"
@@ -101,6 +107,16 @@ acs:
       - "test: qa/src/deploy/git-recover.test.ts :: clears stale lock files and the index, then fetches"
       - "test: qa/src/deploy/git-recover.test.ts :: reclones a half-made repo.git and removes a leftover temporary clone"
       - "test: qa/src/deploy/git-recover.test.ts :: keeps a valid bare repository when fetch fails for a network reason"
+      - "test: qa/src/deploy/git-recover.test.ts :: reclones when refs/heads/main is empty and still fetches"
+      - "test: qa/src/deploy/git-recover.test.ts :: deletes only the top-level index, not a nested file of that name"
+      - "test: qa/src/deploy/rollback-retry.test.ts :: retries a failed restore while the old release is unhealthy and counts at most 3 switches"
+      - "test: qa/src/deploy/rollback-retry.test.ts :: accepts a healthy live release in rolling-back and does not restore newer answers"
+      - "test: qa/src/deploy/rollback-retry.test.ts :: retries restore when the live database file is missing instead of refusing forever"
+      - "test: qa/src/deploy/empty-state.test.ts :: treats an empty state.json as unreadable, rebuilds from current, and pauses"
+      - "test: qa/src/deploy/empty-state.test.ts :: rebuilds and pauses when state.json is missing but current exists"
+      - "test: qa/src/deploy/empty-state.test.ts :: rebuilds a broken state before resume so the pause file is cleared"
+      - "test: qa/src/deploy/matrix.test.ts :: recovers every interrupt, health and extra-failure combination without losing healthy notes"
+      - "test: qa/src/deploy/matrix.test.ts :: recovers every manual rollback interrupt for a healthy or unhealthy previous release"
       - "test: qa/src/deploy/state-lock.test.ts :: treats a live restore-cli process as the lock holder"
       - "test: qa/src/deploy/state-lock.test.ts :: refuses tutor restore unless the deploy phase is idle"
       - "test: qa/src/deploy/state-lock.test.ts :: says recovery is pending when pause is used during an unfinished phase"
@@ -135,3 +151,4 @@ acs:
 # - ConnectTimeout is 15 seconds; the review named ConnectTimeout without a value.
 # - The container has no systemd, so the rehearsal uses a stand-in that reads ExecStart from deploy/systemd/tutor.service.
 # - Round 5 changed deploy/rehearse.sh to prove the running release. Docker was not available here, so that script was syntax-checked only; the reviewer runs it.
+# - Round 6 added rehearsal steps for a missing restore, git cache damage and an empty state file. Docker was not available here, so those steps were syntax-checked only.

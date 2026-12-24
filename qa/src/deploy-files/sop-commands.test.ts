@@ -37,19 +37,31 @@ it('every SOP backup-cli and restore-cli call has the real argument count', { me
   cliCalls(sop(), 'restore-cli\\.ts').forEach((args) => expect(args).toHaveLength(3));
 });
 
-it('a failing scp in the restore block never reaches restore-cli or resume', { meta: { guards: ['R279.4'] } }, () => {
+const restoreBlocks = (): string[] => {
   const section = sop().slice(sop().indexOf('## 12.'), sop().indexOf('## 13.'));
-  const block = section.match(/```bash\n([\s\S]*?)```/)?.[1] ?? '';
+  return [...section.matchAll(/```bash\n([\s\S]*?)```/g)].map((match) => match[1] ?? '').filter((block) => block.includes('restore-cli'));
+};
+
+const stubFail = (fail: 'scp' | 'ssh'): { bin: string; log: string } => {
   const bin = mkdtempSync(join(tmpdir(), 'tutor-sop-stub-'));
   const log = join(bin, 'calls.log');
-  writeFileSync(join(bin, 'ssh'), `#!/bin/bash\necho "ssh $*" >> "${log}"\nexit 0\n`);
-  writeFileSync(join(bin, 'scp'), `#!/bin/bash\necho "scp $*" >> "${log}"\nexit 1\n`);
+  writeFileSync(join(bin, 'ssh'), `#!/bin/bash\necho "ssh $*" >> "${log}"\n${fail === 'ssh' ? 'exit 1' : 'exit 0'}\n`);
+  writeFileSync(join(bin, 'scp'), `#!/bin/bash\necho "scp $*" >> "${log}"\n${fail === 'scp' ? 'exit 1' : 'exit 0'}\n`);
   chmodSync(join(bin, 'ssh'), 0o755);
   chmodSync(join(bin, 'scp'), 0o755);
-  const ran = spawnSync('bash', ['-c', block], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
-  const calls = spawnSync('cat', [log], { encoding: 'utf8' }).stdout;
-  expect(ran.status).not.toBe(0);
-  expect(calls).not.toMatch(/restore-cli/);
-  expect(calls).not.toMatch(/resume/);
+  return { bin, log };
+};
+
+it('a failing scp in the restore block never reaches restore-cli or resume', { meta: { guards: ['R279.4'] } }, () => {
+  expect(restoreBlocks().length).toBeGreaterThan(0);
+  restoreBlocks().forEach((block) => {
+    const fail = block.includes('scp ') ? 'scp' : 'ssh';
+    const { bin, log } = stubFail(fail);
+    const ran = spawnSync('bash', ['-c', block.replaceAll('<server-ip>', 'example.test')], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+    const calls = spawnSync('cat', [log], { encoding: 'utf8' }).stdout;
+    expect(ran.status).not.toBe(0);
+    if (fail === 'scp') expect(calls).not.toMatch(/restore-cli/);
+    expect(calls).not.toMatch(/resume/);
+  });
   expect(ROOT).toBeTruthy();
 });

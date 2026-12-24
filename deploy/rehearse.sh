@@ -272,7 +272,6 @@ manual_rollback_keeps_rows() {
   note_present newest-before-rollback
   note_present "$WAL_ROW"
   echo "manual rollback keeps newest rows"
-
 }
 
 e1_unwritable_backup() {
@@ -290,6 +289,17 @@ e1_unwritable_backup() {
   echo "E1 for real keeps answer-after-deploy"
 }
 
+restore_missing_refuses() {
+  cli pause
+  if /opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /var/backups/tutor/missing.sqlite /var/lib/tutor/data/tutor.sqlite tutor.service >>"$LOG" 2>&1; then
+    refuse "missing backup must refuse restore"
+  fi
+  note_present "$WAL_ROW"
+  health_ok
+  cli resume
+  echo "restore-cli missing file refuses and keeps rows"
+}
+
 restore_checked_backup() {
   cli pause
   backup=$(ls -1t /var/backups/tutor/tutor-*.sqlite | head -n 1)
@@ -298,6 +308,27 @@ restore_checked_backup() {
   cli resume
   echo "restore-cli"
 }
+
+git_cache_damage_does_not_block() {
+  : > /opt/tutor/repo.git/index.lock
+  : > /opt/tutor/repo.git/refs/heads/main
+  echo cache >> /var/tmp/rehearse-work/README.md
+  commit_work cache-damage
+  cli run
+  health_ok
+  echo "index.lock and empty refs/heads/main do not block deploy"
+}
+
+empty_state_pauses() {
+  : > /var/lib/tutor-deploy/state.json
+  cli run
+  health_ok
+  [ -f /var/lib/tutor-deploy/paused ] || refuse "empty state.json must pause deploys"
+  echo "empty state.json pauses and keeps the app running"
+  cli resume
+}
+
+# SOP writes /etc/tutor/tutor.env.new then moves it into place.
 
 check_release_modes() {
   tutor_write=$(runuser -u tutor -- find /opt/tutor/releases -writable)
@@ -333,7 +364,10 @@ resume_retries
 broken_build_leaves_app
 manual_rollback_keeps_rows
 e1_unwritable_backup
+restore_missing_refuses
 restore_checked_backup
+git_cache_damage_does_not_block
+empty_state_pauses
 check_release_modes &
 pid_modes=$!
 check_no_keys &

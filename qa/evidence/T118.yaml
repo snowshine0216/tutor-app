@@ -52,6 +52,11 @@ acs:
       - "test: qa/src/deploy-files/sop-round5.test.ts :: the SOP edits tutor.env on a mode-600 temporary copy before it reaches the server"
       - "test: qa/src/deploy-files/sop-round5.test.ts :: the SOP anchors rsync excludes so set-aside databases are copied"
       - "test: qa/src/deploy-files/sop-round5.test.ts :: the SOP upgrades Phoenix only after a backup and removes installed-ok and venv"
+      - "test: qa/src/deploy-files/sop-round6.test.ts :: the SOP 3.4 env copy keeps keys intact with or without a final newline"
+      - "test: qa/src/deploy-files/sop-round6.test.ts :: the SOP 3.3 copy is joined and prints the copied database size"
+      - "test: qa/src/deploy-files/sop-round6.test.ts :: the SOP restore lists server or Mac copies, stages under /root, and stays paused on failure"
+      - "test: qa/src/deploy-files/sop-round6.test.ts :: the SOP says repo.git is only a cache and how to resume after unreadable state"
+      - "test: qa/src/deploy-files/rehearse-round6.test.ts :: rehearse.sh covers a missing restore, git cache damage and an empty state file"
   - id: H1
     text: Parent decisions V6 and V7.
     kind: human
@@ -65,3 +70,4 @@ acs:
 # - Node 24.19.0 is the pin named for this task. nodejs.org currently lists a newer Node 24 release.
 # - PHOENIX_ROOT_URL is kept because Phoenix authentication docs name it.
 # - Round 5 changed deploy/rehearse.sh. Docker was not available here, so the reviewer runs the container rehearsal.
+# - Round 6 SOP restore blocks were checked with stub ssh and scp. A real restore on the VPS was not tried.

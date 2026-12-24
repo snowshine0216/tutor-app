@@ -11,6 +11,7 @@ All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/
 - Restore refuses a missing, empty or wrong-table backup before the service stops, writes the replacement before moving the live database, and keeps the live file if the copy fails.
 - Automatic rollback that cannot restore the backup starts the old release on the database as it is. Recovery stops the app before moving `current`. A second rollback onto the blocked release is refused.
 - A hard kill during git fetch no longer blocks later deploys. A truncated `state.json` is kept aside, rebuilt from `current`, and deploys pause.
+- A failed restore retries while phase is `rolling-back`, even if `current` already names the live release. A healthy switch is never rolled back. An empty `state.json` pauses deploys. Restore-cli starts the app again if a restore fails after the stop.
 
 ## [0.6.12] - 2026-12-19
 

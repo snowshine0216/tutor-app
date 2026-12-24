@@ -13,7 +13,7 @@ it('the SOP names git pull, compares running services, and removes temporary res
   expect(sop).toContain('git pull');
   expect(sop).toContain('~/tutor-app');
   expect(sop).toMatch(/list-units|running services/i);
-  expect(sop).toMatch(/rm .*\/tmp\/tutor-restore\.sqlite/);
+  expect(sop).toMatch(/rm .*\/root\/tutor-restore\.sqlite/);
   expect(sop).toMatch(/deploy is running/i);
 });
 
