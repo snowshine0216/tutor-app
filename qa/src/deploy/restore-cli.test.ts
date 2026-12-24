@@ -16,9 +16,9 @@ describe('restore-cli', () => {
     const backup = join(dir, 'backup.sqlite');
     writeNote(backup, 'answer');
     try {
-      const result = spawnSync(process.execPath, [cli, backup, join(dir, 'live.sqlite'), 'tutor.service'], {
+      const result = spawnSync(process.execPath, [cli, backup, join(dir, 'tutor.sqlite'), 'tutor.service'], {
         encoding: 'utf8', timeout: 2_000, cwd: dir,
-        env: { PATH: '', TUTOR_DEPLOY_STATE: dir, TUTOR_CURRENT: join(dir, 'current') },
+        env: { PATH: '', TUTOR_DATA_DIR: dir, TUTOR_DEPLOY_STATE: dir, TUTOR_CURRENT: join(dir, 'current') },
       });
       expect(result.status).toBe(1);
       expect(result.stderr).toContain('pause tutor deploys first');

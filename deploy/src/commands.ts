@@ -3,7 +3,7 @@ import { acquireLock, releaseLock } from './lock.ts';
 import { isPaused, setPauseFile } from './pause.ts';
 import { finishManualRollback } from './recover.ts';
 import { pointCurrent } from './release.ts';
-import { rebuildBrokenState, writeState } from './state.ts';
+import { readState, rebuildBrokenState, writeState } from './state.ts';
 import { runDeploy } from './run.ts';
 import type { Io, State } from './types.ts';
 
@@ -49,8 +49,17 @@ const rollbackCmd = async (io: Io): Promise<number> => {
   try { return await rollbackLocked(io); } finally { releaseLock(io); }
 };
 
+const idleWithDatabase = (io: Io): State | undefined => {
+  if (!io.exists(io.layout.dbFile)) return undefined;
+  try {
+    const state = readState(io.layout);
+    return state.phase === 'idle' ? state : undefined;
+  } catch { return undefined; }
+};
+
 const rollbackLocked = async (io: Io): Promise<number> => {
-  const state = rebuildBrokenState(io.layout, io.log);
+  const state = idleWithDatabase(io);
+  if (!state) { io.log('rollback refused: wait for the next automatic run, then check status'); return 1; }
   if (!state.previous) { io.log('rollback failed: no previous release'); return 1; }
   if (state.previous === state.blocked) {
     io.log('rollback refused: the previous release is the blocked one; merge a fix and resume');
@@ -69,7 +78,7 @@ const rollbackLocked = async (io: Io): Promise<number> => {
 
 const backupFirst = async (io: Io): Promise<void> => {
   io.interrupt('rollback-backup');
-  if (io.exists(io.layout.dbFile)) await backupAndPrune({ source: io.layout.dbFile, folder: io.layout.backupDir, days: 14, now: io.now() });
+  await backupAndPrune({ source: io.layout.dbFile, folder: io.layout.backupDir, days: 14, now: io.now() });
 };
 
 const beginManualRollback = async (io: Io, state: State): Promise<void> => {

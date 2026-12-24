@@ -15,6 +15,8 @@ All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/
 - A completed database restore lets newer releases deploy even if the previous release stays unhealthy. Interrupted switches count once, and a failed first install leaves its candidate stopped.
 - Git fetch failures include Git's diagnostic. A refused Tutor restore releases the deploy lock.
 - The VPS SOP's database copy and restore blocks stop on a failed step and leave the operator's shell open. Tutor resumes only after a successful restore and any temporary-copy cleanup.
+- Manual rollback requires an idle phase and an existing database. A paused Tutor can restore an older backup during `rolling-back` and keep its failure counts. Restore accepts the exact service names and their configured database paths.
+- The VPS SOP separates SSH logins from commands to run on the server. Server updates stop at the first failure, and SSH commands with no input leave later pasted lines available to the Mac shell.
 
 ## [0.6.12] - 2026-12-19
 

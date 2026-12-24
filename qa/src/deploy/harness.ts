@@ -106,3 +106,8 @@ export const aligned = (world: World): boolean =>
   world.running.live && runningSha(world) === currentOf(world) && currentOf(world) === liveSha(world);
 export const notes = (world: World): string[] => readNotes(world.layout.dbFile);
 export const pushTip = (world: World, text: string): string => commitPush(world.work, text);
+
+export const rebootApp = async (io: Io, enabled: boolean): Promise<void> => {
+  await io.stopLive();
+  if (enabled && io.exists(io.layout.current)) await io.startLive();
+};
