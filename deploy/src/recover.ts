@@ -1,5 +1,6 @@
-import { currentSha } from './release.ts';
-import { rollback } from './switch.ts';
+import { join } from 'node:path';
+import { currentSha, pointCurrent } from './release.ts';
+import { restoreDatabase } from './restore.ts';
 import { writeState } from './state.ts';
 import type { Io, State } from './types.ts';
 
@@ -13,17 +14,32 @@ const finishSwitch = (io: Io, state: State): State => {
   return next;
 };
 
+const startOld = async (io: Io, state: State): Promise<State> => {
+  if (state.live) pointCurrent(io.layout, state.live);
+  await io.startLive();
+  const next = { ...state, phase: 'idle' as const, candidate: null };
+  writeState(io.layout, next);
+  return next;
+};
+
+const restoreOnce = async (io: Io, state: State): Promise<State> => {
+  await io.stopLive();
+  if (state.backup && state.phase !== 'restored') {
+    restoreDatabase(io.layout.dbFile, state.backup, join(io.layout.dataDir, `failed-${state.candidate ?? 'unknown'}`));
+    writeState(io.layout, { ...state, phase: 'restored' });
+  }
+  return startOld(io, { ...state, phase: 'restored' });
+};
+
 export const recover = async (io: Io, state: State): Promise<State> => {
   if (state.phase === 'idle' || state.phase === 'preparing') {
     await ensureRunning(io);
     if (state.phase === 'preparing') writeState(io.layout, { ...state, phase: 'idle', candidate: null });
     return { ...state, phase: 'idle', candidate: null };
   }
-  await io.startLive();
-  const healthyNew = state.phase === 'switching' && currentSha(io.layout) === state.candidate && (await io.liveHealthy());
-  if (healthyNew) return finishSwitch(io, state);
-  if (state.candidate) return (await rollback(io, state, state.candidate)).state;
-  await ensureRunning(io);
-  writeState(io.layout, { ...state, phase: 'idle' });
-  return { ...state, phase: 'idle' };
+  if (state.phase === 'restored') return startOld(io, state);
+  const pointed = currentSha(io.layout) === state.candidate;
+  if (state.phase === 'switching' && pointed && (await io.liveHealthy())) return finishSwitch(io, state);
+  if (!pointed) return startOld(io, state);
+  return restoreOnce(io, state);
 };

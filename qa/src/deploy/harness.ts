@@ -55,7 +55,7 @@ export const makeWorld = (): World => {
   const sha = shaOf(work);
   mkdirSync(join(layout.releases, sha), { recursive: true });
   symlinkSync(join(layout.releases, sha), layout.current);
-  writeFileSync(join(layout.stateDir, 'state.json'), `${JSON.stringify({ live: sha, previous: null, failed: {}, paused: false, phase: 'idle', candidate: null, backup: null })}\n`);
+  writeFileSync(join(layout.stateDir, 'state.json'), `${JSON.stringify({ live: sha, previous: null, failed: {}, paused: false, phase: 'idle', candidate: null, backup: null, blocked: null })}\n`);
   const world = { root, work, layout, logs: [] as string[], spawns: [] as SpawnCall[], health: { [sha]: true } as Record<string, boolean>, running: { live: true }, crashAt: { point: null as string | null }, preflightEnvs: [] as Record<string, string>[], io: null as unknown as Io };
   world.io = ioOf(world, bare);
   return world;

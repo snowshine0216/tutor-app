@@ -3,16 +3,22 @@ import { readText } from './files.ts';
 import { lockPath } from './state.ts';
 import type { Io } from './types.ts';
 
-const holder = (io: Io): number | undefined => {
+export const deployerAlive = (pid: number, cmdlineOf: (pid: number) => string): boolean => {
+  const cmd = cmdlineOf(pid);
+  return cmd.includes('deployer/src/cli.ts') || cmd.includes('deploy/src/cli.ts');
+};
+
+const holder = (io: Io): number | 'stale' | undefined => {
   const text = readText(lockPath(io.layout));
-  if (!text) return undefined;
+  if (text === undefined) return undefined;
   const pid = Number(text.trim());
-  return Number.isInteger(pid) ? pid : undefined;
+  if (!text.trim() || !Number.isInteger(pid)) return 'stale';
+  return pid;
 };
 
 export const acquireLock = (io: Io): boolean => {
   const pid = holder(io);
-  if (pid !== undefined && io.alive(pid) && pid !== io.pid) return false;
+  if (typeof pid === 'number' && io.alive(pid) && pid !== io.pid) return false;
   if (pid !== undefined) unlinkSync(lockPath(io.layout));
   try { writeFileSync(lockPath(io.layout), `${io.pid}\n`, { flag: 'wx' }); return true; }
   catch { return false; }

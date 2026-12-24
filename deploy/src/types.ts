@@ -23,7 +23,7 @@ export type SpawnCall = {
 
 export type RunResult = { status: number; stdout: string; stderr: string };
 
-export type Phase = 'idle' | 'preparing' | 'switching' | 'rolling-back';
+export type Phase = 'idle' | 'preparing' | 'switching' | 'rolling-back' | 'restored';
 
 export type State = {
   live: string | null;
@@ -33,6 +33,7 @@ export type State = {
   phase: Phase;
   candidate: string | null;
   backup: string | null;
+  blocked: string | null;
 };
 
 export type Io = {

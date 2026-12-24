@@ -3,6 +3,7 @@ import { descendsFrom, fetchMain } from './git.ts';
 import { acquireLock, releaseLock } from './lock.ts';
 import { buildRelease, preflightRelease } from './prepare.ts';
 import { recover } from './recover.ts';
+import { isPaused } from './pause.ts';
 import { readState, writeState } from './state.ts';
 import { switchRelease } from './switch.ts';
 import type { Io, State } from './types.ts';
@@ -26,8 +27,10 @@ export const runDeploy = async (io: Io): Promise<number> => {
 };
 
 const runLocked = async (io: Io): Promise<number> => {
-  const recovered = await recover(io, readState(io.layout));
-  if (recovered.paused) return 0;
+  const current = readState(io.layout);
+  if (isPaused(io.layout) && (current.phase === 'idle' || current.phase === 'preparing')) return 0;
+  const recovered = await recover(io, current);
+  if (isPaused(io.layout)) return 0;
   if (!io.exists(io.layout.envFile)) { io.log('waiting for /etc/tutor/tutor.env'); return 0; }
   const tip = fetchMain(io.layout, io.upstream);
   io.interrupt('after-fetch');
@@ -36,7 +39,7 @@ const runLocked = async (io: Io): Promise<number> => {
 
 const applyTip = async (io: Io, state: State, tip: string): Promise<number> => {
   const descends = state.live === null || descendsFrom(io.layout, state.live, tip);
-  const decision = decideTip({ tip, live: state.live, failCount: state.failed[tip] ?? 0, descends });
+  const decision = decideTip({ tip, live: state.live, failCount: state.failed[tip] ?? 0, descends, blocked: state.blocked });
   if (decision.action === 'idle') return 0;
   if (decision.action === 'refuse') { io.log(decision.reason); return 1; }
   return deployTip(io, state, decision.sha);

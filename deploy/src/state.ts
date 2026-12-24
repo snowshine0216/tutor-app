@@ -3,7 +3,7 @@ import { readText, writeAtomic } from './files.ts';
 import type { Layout, State } from './types.ts';
 
 export const emptyState = (): State => ({
-  live: null, previous: null, failed: {}, paused: false, phase: 'idle', candidate: null, backup: null,
+  live: null, previous: null, failed: {}, paused: false, phase: 'idle', candidate: null, backup: null, blocked: null,
 });
 
 export const statePath = (layout: Layout): string => join(layout.stateDir, 'state.json');

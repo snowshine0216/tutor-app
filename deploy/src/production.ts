@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, lchownSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEFAULT_UPSTREAM } from './git.ts';
+import { deployerAlive } from './lock.ts';
 import { fetchHealth, HEALTH_AFTER_START_MS, HEALTH_REQUEST_MS, IDLE_HEALTH_MS, waitUntil } from './health.ts';
 import { realPreflightSpawn, startPreflightProcess, stopChild } from './preflight.ts';
 import { runChild, runSystemctl } from './spawn.ts';
@@ -23,6 +24,12 @@ const layoutFromEnv = (): Layout => ({
   buildHome: process.env.TUTOR_BUILD_HOME ?? '/var/cache/tutor-build',
   preflightRoot: process.env.TUTOR_PREFLIGHT_ROOT ?? '/var/lib/tutor-preflight',
 });
+
+const cmdlineOf = (pid: number): string => {
+  const linux = spawnSync('cat', [`/proc/${pid}/cmdline`], { encoding: 'utf8' });
+  if (linux.status === 0 && linux.stdout) return linux.stdout.replace(/\0/g, ' ');
+  return spawnSync('ps', ['-p', String(pid), '-o', 'command='], { encoding: 'utf8' }).stdout ?? '';
+};
 
 const idsOf = (spec: string): { uid: number; gid: number } => {
   const [user, group] = spec.split(':');
@@ -46,7 +53,7 @@ export const productionIo = (): Io => {
     layout,
     upstream: process.env.TUTOR_UPSTREAM ?? DEFAULT_UPSTREAM,
     pid: process.pid,
-    alive: (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } },
+    alive: (pid) => deployerAlive(pid, cmdlineOf),
     now: () => new Date(),
     log: (line) => { console.log(line); },
     interrupt: () => undefined,
