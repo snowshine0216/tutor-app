@@ -1,0 +1,250 @@
+task: T113
+since: 4c9fc8e7a5c2fce3f99c25f6217aa7a188d54e5b
+acs:
+  - id: S1
+    text: "For the listed sentences, such as \"It is a c _ t.\", \"I _ m a girl.\" and \"It is an a p p _ e.\", the whole word and the missing letters are both graded right, whether the key holds the word or the letters."
+    kind: unit
+    evidence:
+      - "test: shared/src/reading-mask.test.ts :: grades the word and the letters of %s right under either key"
+  - id: S2
+    text: "With only the letters keyed, the whole word and the letters are graded right for the listed words that begin or end with a or I, such as \"I see a n _ s.\" (ants), \"I have a r _ s.\" (arms), \"I am A m _.\" (Amy), \"This i _ a cat.\" (is) and \"I look a _ a cat.\" (at)."
+    kind: unit
+    evidence:
+      - "test: shared/src/reading-mask.test.ts :: keeps the whole word and the letters of %s right"
+  - id: S3
+    text: "On \"It is a c _ t.\" keyed \"a\" or \"cat\", the replies \"cat\", \"c a t\", \"a c a t\", \"It is a c a t.\" and \"acat\" are graded right; \"acat\" was accepted before under the key \"a\" only. With the key \"a\", \"dog\", \"o\", \"a dog\" and \"cot\" are not."
+    kind: unit
+    evidence:
+      - "test: shared/src/reading-mask.test.ts :: accepts the printed letters read aloud with the article under the key %s"
+      - "test: shared/src/reading-mask.test.ts :: keeps a wrong word and a wrong letter wrong"
+  - id: S4
+    text: "A letter right after an apostrophe can be left out of the word: the word is graded right on \"It's a c _ t.\", \"That’s a d _ g.\", \"He's a b _ y.\", \"I'm a g _ r l.\" and \"It's a _ t.\", and \"bo\" stays right on \"He's _ _ y\". The letters read aloud with the article are right too under a whole-word key, such as \"a b i r d\" on \"It's a b _ r _.\"; \"a d o g\" is not."
+    kind: unit
+    evidence:
+      - "test: shared/src/reading-mask.test.ts :: leaves the letter of the contraction out of the word in %s"
+      - "test: shared/src/reading-mask.test.ts :: keeps the reading of a contraction that leaves only one printed letter"
+      - "test: shared/src/reading-mask.test.ts :: accepts the letters read aloud with the article on %s keyed %s"
+  - id: S5
+    text: "The word alone and the key itself are graded right on \"It is a c _ t.\" keyed \"a cat\" and on \"I a _ a girl.\" keyed \"I am\"."
+    kind: unit
+    evidence:
+      - "test: shared/src/reading-mask.test.ts :: reads %s keyed with its article or subject"
+  - id: S6
+    text: "The joined forms accepted before this change in the listed cases (\"accatt\", \"acatat\", \"asee\", \"isee\", \"sacat\", \"saccatt\") are still accepted."
+    kind: unit
+    evidence:
+      - "test: shared/src/reading-mask.test.ts :: still accepts what was accepted before on %s keyed %s"
+  - id: S7
+    text: "For the listed cases the pattern leaves the article or contraction letter out (\"c_t\", \"s_e\"), keeps an a that follows another determiner (\"app_e\") and an I that nothing follows or that stands before \"is\" (\"I_e\"), keeps the whole run where a shorter pattern would print only I and a (\"Ia_a\"), and puts a reading named by the printed evidence first without dropping the other."
+    kind: unit
+    evidence:
+      - "test: shared/src/reading-mask.test.ts :: keeps the likely pattern of %s under the key %s"
+      - "test: shared/src/reading-mask.test.ts :: puts the reading the printed evidence names first and still accepts the other"
+  - id: S8
+    text: "\"I ____ a girl.\", \"I ____ a cat.\" and \"____ I a girl?\" keep the accepted words they had before this change."
+    kind: unit
+    evidence:
+      - "test: shared/src/reading-mask.test.ts :: leaves %s as it was read before"
+  - id: S9
+    text: "With I and a both before the word, after \"am\" or \"was\", both can be left out: on \"Am I a g _ r l?\", \"Am I a b _ y?\", \"Am I a d o c t _ r?\" and \"Was I a b a _ _?\" the word, the missing letters, \"a\" and the word, and \"a\" and the spelled word are graded right, whether the key is the word, the letters or \"a\" and the word; \"dog\" and \"a d o g\" are not. Without \"am\" or \"was\" the a stays in the word: \"I a t _ a cake.\" is \"ate\" and \"May I a s _ a question?\" is \"ask\", and \"te\" and \"sk\" are not right. Under a key of \"a\" and the word, the word is right on \"Aren't I a g _ r l?\", \"Wasn’t I a b _ b y?\" and \"Have I a f _ _ h?\" too. Printed in capitals, \"AM I A G _ R L?\" keyed \"a girl\" takes \"i\", \"girl\" and \"a girl\"."
+    kind: unit
+    evidence:
+      - "test: shared/src/reading-mask-letters.test.ts :: takes %s on AM I A G _ R L? keyed \"a girl\""
+      - "test: shared/src/reading-mask.test.ts :: keeps the word of %s right when the key is a and %s"
+      - "test: shared/src/reading-mask.test.ts :: keeps the word and the letters of %s right under every key"
+      - "test: shared/src/reading-mask.test.ts :: reads %s keyed %s as %s with the pattern %s"
+  - id: S10
+    text: "Under a whole-word key, the letters read aloud with the I before them are graded right also where an a or I follows the word: \"I c a t c h\" on \"I c a t _ h a ball.\", \"I s e e\" on \"I s _ e a bird.\", \"I h a v e\" on \"I h a _ e a cat.\" and \"I a m\" on \"I _ m a girl.\"; \"I r u n\" is not."
+    kind: unit
+    evidence:
+      - "test: shared/src/reading-mask.test.ts :: accepts the letters read aloud with the I before them on %s keyed %s"
+  - id: S11
+    text: "Only a key of \"a\", \"an\", \"the\" or \"I\" and one more word is cut down to that word; the listed whole-sentence keys are read as before: \"The d o _ is big.\" keyed \"The dog is big.\", \"The c a _ is black.\" keyed \"The cat is black.\" and \"I am A m _.\" keyed \"I am Amy.\" stay ungraded, as before this change."
+    kind: unit
+    evidence:
+      - "test: shared/src/reading-mask.test.ts :: leaves %s keyed with the whole sentence ungraded, as before"
+  - id: S12
+    text: "Printed evidence that names a two-letter word does not make \"a_\" or \"i_\" the pattern: on \"I a _ a girl.\" (evidence \"am\" or \"I am a girl.\"), \"It's i _ the box.\" (evidence \"in\") and \"I'm a _ school.\" (evidence \"at\") the replies \"em\", \"en\" and \"T T\" are asked about and not graded, and the word, also after \"um\", is graded right."
+    kind: unit
+    evidence:
+      - "test: shared/src/reading-mask-letters.test.ts :: asks about the letter on %s keyed %s with the evidence %s for the reply %s"
+  - id: S13
+    text: "On the listed blanks the short spellings \"el\", \"ef\", \"es\", \"cee\", \"ee\" and \"wy\" of the missing letter's name, as a first reply, are asked about like \"ell\" and \"ess\" and not graded wrong; where they are the missing letters themselves (\"c a m _ _\", \"b o x _ _\", \"b _ _\") they are graded right. This does not hold for a blank that T110 L1 reads as a word because only i or a is printed beside it."
+    kind: unit
+    evidence:
+      - "test: shared/src/reading-mask-letters.test.ts :: knows the letter on %s keyed %s, evidence %s, by its short name %s"
+      - "test: shared/src/reading-mask-letters.test.ts :: still reads el, es and ee as the missing letters where they are"
+  - id: S14
+    text: "Where the pattern leaves the a out, the name of just the missing letters is asked about as those letters, not as a word: \"ell\" and \"el\" on \"We a _ l go home.\", \"pee\", \"gee\" and \"see\" on \"a _ e\" keyed \"p\", \"g\" and \"c\", \"um, tee\" on \"We a _ e a cake.\", \"pee\" on \"I have a _ e a in a bag.\" and \"a why\" on \"Go a w _ _.\" keyed \"ay\". \"sea\" on \"It is a _ e a.\" keyed \"t\" names another letter, so it is asked about as C, as before."
+    kind: unit
+    evidence:
+      - "test: shared/src/reading-mask-letters.test.ts :: asks about the letters of %s keyed %s for %s: %s"
+      - "test: shared/src/reading-mask-letters.test.ts :: asks about another letter as before, though its name fits the shorter pattern"
+  - id: S15
+    text: "For the listed replies, letters that spell an accepted answer are asked about in full, also when the first is heard as \"a\" or \"oh\": \"a em\" on \"I _ m a girl.\" (am), \"a tea\" on \"Look _ t a cat.\" (at), \"oh en\" on \"The cat is _ n a box.\" and on \"_n\" (on), \"oh ex\" on \"It is a _ x.\" (ox) and \"a en tea\" on \"It's _ _ t.\" (ant). \"AY AY\" on \"Let's p l _ _ a game!\" and \"AR AR\" on \"I see a c _ _.\" are asked about as \"ay\" and \"ar\". \"a tea\" where the answer is am, \"oh em\" where it is on, and \"not a em\" are not graded right and not asked about as the accepted answer. Letter names joined by hyphens (\"see-ay-tea\", \"a-em\", \"be-U-S\", \"pea-eye-gee\", \"pea-why\") and a key that ends in a full stop (\"am.\") are asked about in the same way, and so are the listed replies with other words around or between the letters (\"letter A, letter M\", \"see ay tea，老师\", \"C、A、T，老师\", \"字母 C，字母 A，字母 T\", \"see ay tea, teacher\", \"the letters are letter A, letter T\") or with spaced or mixed hyphens (\"a - en - tea\", \"a en-tea\", \"a -em\", \"see - ay - tea\"). This does not hold for a blank that T110 L1 reads as a word because only i or a is printed beside it."
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: asks about all the letters on %s keyed %s for %s (%s), and they are a yes when said again"
+      - "test: backend/src/voice/tools/letter-filler.test.ts :: asks about every letter on %s keyed %s (%s) for %s (%s), and a yes or the same again is right"
+      - "test: backend/src/voice/tools/letter-filler.test.ts :: asks about every letter on %s keyed %s (%s) for %s (%s), and a yes, the same again or the checker is right"
+      - "test: shared/src/reading-mask-letters.test.ts :: asks about every letter on %s keyed %s for the reply %s: %s"
+      - "test: shared/src/reading-mask-letters.test.ts :: asks about the letters said twice on %s keyed %s for the reply %s: %s"
+      - "test: shared/src/reading-mask-letters.test.ts :: does not make %s keyed %s right for the reply %s"
+  - id: S16
+    text: "While the question about every letter of a spelled word is open, the same letters said again are a yes to it, also after \"yes\", \"um\" or \"yes, the letters are\", and are recorded as right: \"a em\", \"oh en\", \"a tea\", \"a en tea\", \"be you ess\", \"a ar t\", \"jay you em pea\", \"bee oh why\" and \"pea why\" on the listed sentences, and \"oh-en\", \"A-em\" and \"oh-ex\" with a hyphen when just the same is said again, with nothing before or after it. On the sentences listed without a hyphen: with a question mark they are asked about again, unless that reply is right on its own as before (\"a ar t?\", and \"I R?\" for ir). After \"no, \" or \"not \" and the same letters, or the same letters and \"no\", a later yes saves nothing. This does not hold for the hyphenated forms (Known gaps). Where \"no\" and the letters were right at once before, they still are: \"no, S E\" on \"I _ _ e a girl.\", \"no, A T\" on \"Is it a c__?\" and \"no, A G\" on \"This is a b__.\". \"a ar m\" on \"Is it a a _ _?\" keyed \"rm\" is asked about as R, M, and said again it is a yes. Where she spelled the whole word in the listed cases, \"Oh, yes!\" and the like never save a mistake (\"dee oh gee\" on \"This is a do_.\"); another reply there is asked about when it names the right letter (\"em?\", \"gee?\", \"no, gee\", \"letters ay next\"), right at once when it is right on its own (\"no, U\", \"no, py\", \"no, c a t\"), asked about again when it is the same word (\"C 和 A 和 T 老师\", also from the checker with 下一题 after it), and otherwise (\"bee\", \"yes, oh\", \"C D\") gets the which-letter question, and a yes to that saves nothing. In the listed cases \"why\", \"I see\" and \"okay, you are right\" while the right letters are asked about get the same question again. The listed right letters passed to check_answer while their question is open are recorded (\"U S\", \"I R\", \"C A T\"). While the letter B is asked about, \"ell\" on \"We a _ l go home.\", \"tee\" on \"We a _ e a cake.\" and \"pee\" on \"a _ e\" are asked about as the new letter."
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: takes the same letters as a yes on %s keyed %s: %s (%s), after \"%s\""
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: takes the letters back on %s keyed %s: %s (%s), after \"%s\""
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: asks again on %s keyed %s when she asks %s? (%s), and a yes is right"
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: takes the letters back on %s keyed %s after %s (%s) and no"
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: is right as before after a no on %s keyed %s: %s, then %s"
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: is a yes on %s keyed %s for %s, though it asked about fewer letters (%s)"
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: is right on its own with a question mark, as before, on %s keyed %s (%s): %s, then %s"
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: never saves a mistake on %s keyed %s (%s) for %s, then %s and yes"
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: saves no mistake on %s keyed %s (%s) for %s, then %s and yes"
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: asks about the right letter on %s keyed %s for %s, then %s"
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: asks the same again on %s keyed %s (%s): %s, then %s"
+      - "test: backend/src/voice/tools/letter-filler.test.ts :: is right at once on %s keyed %s (%s) for %s, then %s"
+      - "test: backend/src/voice/tools/letter-filler.test.ts :: asks about the word again when she names it with other words between"
+      - "test: backend/src/voice/tools/letter-filler.test.ts :: stay asked about"
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: records the right letters from the checker on %s keyed %s (%s): %s, then %s"
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: asks about it on %s keyed %s for %s, though the word fits the print"
+      - "test: backend/src/voice/tools/letter-filler.test.ts :: is a yes on %s keyed %s for %s"
+  - id: S17
+    text: "For the listed replies that hold the missing letters and the word, she is asked about the letters and a yes is right: \"ee, see\" on \"Can I s _ _?\" and \"What can I s _ _?\", \"E E, see\" on \"Can I s _ _?\" (E, E), \"O O, moon\" on \"I see the m _ _ n.\" (O, O) and \"bee oh why, boy\" on \"It is a b _ y.\" (B, O, Y). Where the missing letters are \"um\", an \"um\" before the word is a hesitation and the word is right at once (\"um, drum\", \"it is um, drum\", \"um, jump\", \"um, um, mum\", \"no, um, mum\"), and \"um\" alone is right."
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: asks about the letters on %s keyed %s for the reply %s, and a yes is right"
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: is a hesitation before the word on %s keyed %s: %s"
+      - "test: backend/src/voice/tools/letter-spelled.test.ts :: is still the answer on its own"
+  - id: S18
+    text: "Reading the word without the a or I beside it adds right answers and no new mistakes in the listed cases. Where the printed clue or the key did not fit before, such as \"I a _ at school.\" (clue \"I am at school.\"), \"A cat i _ a pet.\" (clue \"A cat is a pet.\"), \"It is a c _ t.\" (key \"a\", clue \"cat\"), \"Is _ t a dog?\" (clue \"Is it a dog?\"), \"The a i _ is cold.\" keyed \"the air\" and \"It is a du_k.\" keyed \"a duck\", the word, the letters and the key are recorded as right, and the listed wrong replies (\"em\", \"eye ess\", \"dog\", \"Is it a dog?\", \"ear\") save no mistake at once, after a yes, before 下一题 or from the checker. Where only the which-letter question was asked before (\"sea\" on \"I s _ _ a cat.\", \"em\" on \"I _ m a girl.\" keyed \"am\", \"why\" and \"oh\" on \"It is a j u _ p.\", \"o\" on \"It is a c _ t.\" keyed \"cat\", \"um, cut\"), it still is, and a yes to it saves nothing. On \"I a _ a girl.\" with the clue, \"bee\" or \"b\" from the checker while M is asked about gets the which-letter question, and a yes to that records nothing. \"dog\" on \"It is a c _ t.\" with the clue \"It is a cat.\" is still marked wrong. \"em\" on \"I _ m a girl.\" keyed \"a\" is asked about as M, as before, so \"next\" moves on without a mistake. \"it is\" and \"that is right\" while I is asked about on \"He _ s a boy.\" get the same question again. A short letter name beside other words (\"um, ee\", \"um, el\", \"es, ess\", \"cee，老师\", \"是 ef\", \"a es el ee ee p\" with the key \"He is asleep.\") that is not the answer gets the which-letter question, as before, when no letter is asked about, spoken or from the checker; said after a spoken \"bee\" and followed by a yes, it saves no mistake either. This does not hold when the checker is given both replies (Known gaps). In the listed cases a wrong first reply is asked about, or left alone, as before: \"bee ay tea\" on \"It is a c _ t.\" keyed \"cat\" is asked about as B, A, T, and \"I think so\" or \"bat\" after it saves nothing; with the key \"a\" and the clue \"cat\", \"c u t\", \"dog dog\" and \"um, ee\" are not asked about."
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/tools/letter-right-only.test.ts :: saves no mistake on %s keyed %s (clue %s) for %s, also after a yes, before 下一题 and from the checker"
+      - "test: backend/src/voice/tools/letter-right-only.test.ts :: still records the right answer on %s keyed %s (clue %s) for %s"
+      - "test: backend/src/voice/tools/letter-right-only.test.ts :: asks which letters are missing, as before, on %s keyed %s for %s"
+      - "test: backend/src/voice/tools/letter-right-only.test.ts :: saves no mistake while the right letter is asked about: %s, then %s"
+      - "test: backend/src/voice/tools/letter-right-only.test.ts :: asks which letter is missing for another letter, and a yes to that records nothing"
+      - "test: backend/src/voice/tools/letter-right-only.test.ts :: still marks a wrong answer where the clue left the blank graded before"
+      - "test: backend/src/voice/tools/letter-right-only.test.ts :: asks about the letter, as before, for %s, and %s moves on without a mistake"
+      - "test: backend/src/voice/tools/letter-right-only.test.ts :: asks about the right letter again for \"%s\", though \"is\" is the word, and a yes is right"
+      - "test: backend/src/voice/tools/letter-right-only.test.ts :: asks which letters are missing on %s keyed %s for a short letter name beside other words: %s"
+      - "test: backend/src/voice/tools/letter-right-only.test.ts :: lets the older reading decide on %s keyed %s (%j, clue %s) for %s (asks %s), then %s"
+      - "test: backend/src/voice/tools/letter-right-only.test.ts :: leaves %s ungraded and unasked on It is a c _ t. keyed a (clue cat), as before"
+  - id: S19
+    text: "A long reply that repeats the right letter and then says something else (24 times \"b\" and \"dog\" on \"It is a _at.\", 24 times \"ay\" and \"dog\" on \"It is _y.\") is read within two seconds, and so are the listed replies of 60 and 100 words. In 73a1c42 the first two took about 15 seconds and twice as long with each repeat."
+    kind: unit
+    evidence:
+      - "test: shared/src/letter-spelled.test.ts :: finishes within 2 s for 24 repeated \"b\" words followed by \"dog\""
+      - "test: shared/src/letter-spelled.test.ts :: finishes within 2 s for 24 repeated \"ay\" words followed by \"dog\" on a blank accepting \"a\" and \"ay\""
+      - "test: shared/src/letter-spelled.test.ts :: handles a long reply of 60 letters and a 100-word unmatched reply quickly"
+      - "test: shared/src/letter-spelled.test.ts :: handles 60 letters with matching words quickly"
+  - id: V1
+    text: "On the real /ws/voice route with a database, the listed right replies (the word, or the printed letters with the article, on letter-keyed sentences, on two contractions keyed with the word, and on \"Am I a g _ r l?\" keyed \"i\" or \"a girl\") save no attempt and the reply says the answer is right."
+    kind: unit
+    evidence:
+      - "test: backend/src/routes/voice-article-blank.test.ts :: saves no mistake when the key is the word with its article after I"
+      - "test: backend/src/routes/voice-article-blank.test.ts :: saves no mistake on %s keyed %s for the reply %s"
+      - "test: backend/src/routes/voice-article-blank.test.ts :: saves no mistake on %s keyed with the word %s for the letters read aloud"
+  - id: V3
+    text: "On the real /ws/voice route with printed evidence, \"em\" on \"I a _ a girl.\", \"en\" on \"It's i _ the box.\" and \"T T\" on \"I'm a _ school.\", and without it \"ell\" on \"We a _ l go home.\" and \"pee\" on \"a _ e\", save no attempt and are answered with a question naming the letter."
+    kind: unit
+    evidence:
+      - "test: backend/src/routes/voice-article-blank.test.ts :: asks about the letter and saves no mistake on %s keyed %s with the evidence %s for the reply %s"
+  - id: V2
+    text: "On the real /ws/voice route, the replies to \"It is a c a t.\" and \"dog\" on \"It is a c _ t.\" do not contain \"acat\"."
+    kind: unit
+    evidence:
+      - "test: backend/src/routes/voice-article-blank.test.ts :: never names the joined letters as the answer"
+  - id: V4
+    text: "On the real /ws/voice route, \"a em\" on \"I _ m a girl.\", \"a tea\" on \"Look _ t a cat.\" and \"oh en\" on \"The cat is _ n a box.\", keyed with the word, are answered with a question naming both letters, and after a yes no attempt is saved and the reply says the answer is right."
+    kind: unit
+    evidence:
+      - "test: backend/src/routes/voice-article-blank.test.ts :: asks about every letter on %s keyed %s for the reply %s, and a yes saves no mistake"
+  - id: H1
+    text: The parent agrees to fix this bug next. Merge, deploy and family-server restart are not included.
+    kind: human
+    evidence:
+      - 'parent: 2026-12-23 agreed to fix the "It is a c _ t." bug next, before the word-fit rule (relayed by the coordinating agent)'
+      - 'parent: 2026-12-23 chose to fix the "Am I a g _ r l?" and whole-sentence-key mistakes found in review, not to list them as gaps (relayed by the coordinating agent)'
+      - 'parent: 2026-12-23 asked to apply the fix for "em" on "I a _ a girl." with printed evidence, and to fix similar small ones without asking (relayed by the coordinating agent)'
+# Known gaps ("as before" means as on main 4c9fc8e, which has T110)
+# - Non-words are accepted if said: the joined form ("acat", "accatt", "sacat", "icatch") and the word without its
+#   first or last a or I ("nts" for ants, "pple" for apple, "fraid" for afraid), or both together ("ate" for tea on
+#   "It is a _ e a." keyed "t", which was marked wrong before). "acat" was accepted before under the key
+#   "a". Some of these are other real words, such as "my" for Amy, "way" for away, "live" for alive, "long" for along, "go"
+#   for ago and "part" for apart. "I _ a girl." also accepts joined forms such as "iam". "I ____ a girl." accepts "iama", as before.
+# - A whole sentence said back ("Let's sing!", "We sing!", "I can go.") is asked about (which letter is missing), and a
+#   yes to that saves nothing, as before. "It is a cat." is right. "This is a c a t." is asked about in the same way.
+#   Not so after "is it": "Is it a dog?" on "Is _ t a dog?" keyed "i" is graded wrong at once as "dog", as before; with
+#   the evidence "Is it a dog?" it stays ungraded.
+# - Some blanks were left ungraded before because the printed clue or the key did not fit the joined letters (key "a" and
+#   clue "cat" on "It is a c _ t.", "the air" on "The a i _ is cold.", "a duck" on "It is a du_k."). There only right
+#   answers are recorded now. A wrong one is still not marked, so the voice model alone answers it, as before.
+# - "This i _ a cat." keyed "s" is read as a word blank (T110 L1: only i and a are printed), so "s" and "is" are right but
+#   "S S", "es" and "ess" are graded wrong, and after a yes so are "um, is", "is, is", "I S, is", "eye ess" and "This is a
+#   cat.", as before without evidence; so is "N N" for "in" on "It is i _ a box.". The same holds for other blanks where
+#   only i and a are printed, such as "A cat i _ a pet." and "The i _ _ a is big.". T112 is planned to ask before a mistake is saved.
+# - The sentence with the word spelled out, where the word begins with a ("That is a a n t" on "That is a _ n t.", "Is it
+#   a a l l?" on "Is it a _ l l?"), was right at once before under the key "a". It is asked about now, and a yes is right.
+#   The same goes for "um, a A N T" and "yes, a a n t" there.
+# - A word that sounds like the right one: "sea" for see on "We s__ a cat." is asked about as heard, and on "I s _ e a cat."
+#   keyed "e" as the letter C; a yes to either saves a mistake, as before. A same-sounding word that is no letter's name ("son" for
+#   sun) is graded wrong at once, as before. T112 is planned to ask which letters are missing instead.
+# - Worse than before, saves a mistake: some replies that hold the right letters are asked
+#   about now, where another question or none came before: "M, Tom" on "My name is T o _.". If she then says something wrong,
+#   it is graded or asked about by the accepted T110 rules for that question, and can be saved where nothing was saved
+#   before. So "yes, oh" there is read as the letter O and a yes saves a mistake; a plain "oh" and a yes saved one there
+#   before too. Words that are no answer, such as "I think so" (read as "so"), "again" and "wrong", are graded as words on many
+#   blanks when no question is open, as before. Here and there a question is closed now that was still open before, so one of
+#   them is saved on a third reply where it was not: "again" after "yes, A - tee" and "oh, ell, double u" on "Look _ t a cat."
+#   keyed "at". Right after "M, Tom" they were saved before and are not now.
+# - Worse than before, saves a mistake: when a wrong letter is asked about and she says it again by a short name ("eff" and then
+#   "um, ef" on "We a_l go home."), it stays asked about, and a yes saves it. Before, the short name was not known and she was
+#   asked which letter is missing.
+# - Worse than before, asks once more or records nothing (no mistake is saved): with the clue "It is a cat." on "It is a
+#   c _ t." keyed "cat", "a see ay tea" is asked about as A, C, A, T; a yes or the same again is right, as before, but "see
+#   ay tea" is asked about once more. After such a question about more letters than are missing, the missing letters said
+#   another way are asked about too and not right at once: "O O" after "oh en" on "The cat is _ n a box.", "A, N." after "ay
+#   en tea" on "I see an __t.". After "ay, cat", "ay next" gets the which-letter question. "next" while letters are asked
+#   about moves on without recording, by the T110 rule. Some right answers were asked about as words before, where "next"
+#   counts as a yes, and are asked about as letters now: "C. A. T，对吗" on "It is a c _ t." keyed "cat", "tea, T" on "It is _ e
+#   a and a dog.", and "are, Are" passed to check_answer on "A _ e you a boy?".
+# - "see" on "I __e a cat." keyed "se" is asked about as the letter C, and a yes saves a mistake, as before.
+# - "oh" before a few short words is graded wrong, as before, such as "oh, air!" on "The a i _ is cold." keyed "air".
+# - A whole-sentence key that begins with the printed letters ("A cat is big." on "A c a _ is big.", "I am cat." on
+#   "I am _ a t.") grades "cat" wrong, as before; so does one that ends with them ("He is asleep." on "He is _ s l e e p."
+#   grades "asleep" wrong, and "a s l e e p" and a yes save a mistake).
+# - "it is a cat." on "_t is a cat." keyed "it" is graded wrong, as before.
+# - When the voice model passes spelled letters "a c a t" to check_answer, the tool result carries her_answer "acat"
+#   (right, and correct_answer is still the key), as before for a letter key.
+# - A blank of two or more joined underscores with only a or I printed is still read as a whole word: "am" on
+#   "I a __ a girl." keyed "m" and "at" on "Look a ____ a cat." keyed "t" are graded wrong, as before.
+# - Still not read as a letter blank, as before: one printed letter and one blank with no a or I beside it
+#   ("It is _ m", ungraded) and one printed letter after "an" ("It is an _ _ t": keyed "an", "ant" is graded wrong). On
+#   "____ I _ _ t?" keyed "ea", "eat" is graded wrong, as before.
+# - The reply "a what" is read as a question, as before.
+# - Found by the review of 73a1c42 and left for T112 by the parent's decision of 2026-12-23. The wording of S13, S15, S16 and S18
+#   was narrowed to what holds, after that review found S15, S16 and S18 not met as they were written.
+# - Worse than before, saves a mistake, also after a plain yes or "next": the name of a letter said twice that fits the print as a
+#   word is asked about as that word: "ee ee" on "Can _e go?" keyed "w" and "es es" on "He _s my friend." keyed "i", with the clue. A yes
+#   or "next" saves "ee" or "es". Before, she was asked which letter is missing.
+# - Worse than before, saves a mistake: a short letter name while another letter is asked about. "ee" after "bee" on "This is a
+#   c_t." is asked about as E and a yes saves it; "ef" after "eff" on "We a_l go home." with the clue is graded wrong at once. When
+#   check_answer is given both replies, "um, ee" after "bee" on "It is a c _ t." and "um, el" after "bee" on "d _ c k" are asked about
+#   as E and L, and a yes saves them. Before, the second reply got the which-letter question.
+# - Worse than before, saves a mistake: "Oh, yes!" after a wrong word spelled out ("C A T" on "I see a b o _." keyed "boy") is a
+#   yes and saves "cat"; before, only a plain yes did.
+# - Worse than before, no mistake is saved: "A-em" on "I a _ a girl." is asked about as M alone (so are "oh-en" on "The cat is o _ a
+#   box." as N and "oh-ex" on "It is a o _." as X). "um, A-em" after it asks the same again each time, where it was right before;
+#   "no, A-em" after it asks about A, M, and a yes is recorded as right, where the no was kept before.
+# - Changed: "why", "I see" and "you are right" while the right letter is asked about repeat that question, also when "why" is meant
+#   as Y. "no, see ay tea" on "I see a c _ t." is asked about as C, A, T. "not a cat" on "It is a c _ t." with the clue "cat" is left
+#   to the voice model.
+# - The non-words above are also accepted when spelled: "em why" for my on "I am A m _." and "en tea ess" for nts are asked about,
+#   and a yes is right.
+# - "a tea" on "I _ m a girl." and "oh em" on "The cat is _ n a box." are asked about as A, T and O, M, and a yes saves a mistake,
+#   as before.
+# - No real child speech, live voice model or real photo was run.

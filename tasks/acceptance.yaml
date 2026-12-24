@@ -56,3 +56,6 @@ T106: [AD1:unit, PIN1:unit, EV1:unit, EV2:unit, EV3:unit, RC1:unit, CLI1:unit, R
 
 # F03 letter confirmation. Criteria drafted by the agent from the "Done when" of the parent's voice-fix plan; the parent reviews them in the PR.
 T110: [L1:unit, L2:unit, L3:unit, REPLAY:eval, H1:human]
+
+# A spaced blank beside a or I; the parent asked for this fix before the word-fit rule, 2026-12-23.
+T113: [S1:unit, S2:unit, S3:unit, S4:unit, S5:unit, S6:unit, S7:unit, S8:unit, S9:unit, S10:unit, S11:unit, S12:unit, S13:unit, S14:unit, S15:unit, S16:unit, S17:unit, S18:unit, S19:unit, V1:unit, V2:unit, V3:unit, V4:unit, H1:human]

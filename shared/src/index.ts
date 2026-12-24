@@ -17,4 +17,5 @@ export * from './reading-check';
 export * from './letter-clean';
 export * from './letter-mixed';
 export * from './letter-name';
+export * from './letter-spelled';
 export * from './figure';

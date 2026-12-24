@@ -12,7 +12,7 @@ const ANY_ARTICLE = /^(?:a|the)\s+(?=.)/i;
 export const TRAILING_NAV = /(?:[，,\s]+|\b)(?:下一题|跳过|next one|next)[.!。！？\s]*$/i;
 
 // Every way to take some of it off, so an answer that is itself one of those words ("right") is still tried.
-const peeled = (forms: readonly string[]): readonly string[] => {
+export const peeled = (forms: readonly string[]): readonly string[] => {
   const steps = [...FRAMES, ANSWER_LEAD, ANY_ARTICLE, TRAILING_NAV].map((re) => (f: string) => f.replace(re, ''));
   const next = [...new Set(forms.flatMap((f) => steps.map((step) => step(f).trim())))].filter((f) => f && !forms.includes(f));
   return next.length ? peeled([...forms, ...next]) : forms;
@@ -63,6 +63,9 @@ const namedLetter = (said: string, spec: MissingLetters) => {
 
 const doubled = (text: string) => text.replace(/\bdouble (\S+)/g, (both, word) => (letterOf(word) ? `${word} ${word}` : both));
 
+/** The words of a spelled reply, "double p" written out. */
+export const spokenLetters = (text: string) => doubled(oneName(text)).split(' ');
+
 // Every letter in order, repeats kept ("oh you" is "ou"); a leading "oh" beyond the blank's size is a hesitation.
 const letterRun = (said: string, spec: MissingLetters, size: number) => {
   const all = doubled(oneName(bare(said.replace(/-/g, ' '), spec))).split(' ');
@@ -79,12 +82,12 @@ export const namedLetters = (said: string, spec: MissingLetters) => {
   return size > 1 ? letterRun(said, spec, size) : namedLetter(said, spec);
 };
 
-const uncertain = (candidate: string) => ({ kind: 'confirm' as const, reason: 'uncertain' as const, candidate });
+export const uncertain = (candidate: string) => ({ kind: 'confirm' as const, reason: 'uncertain' as const, candidate });
 
 /** What to confirm for an uncertain fill: the letter a heard name stands for, unless the word itself fits the pattern. */
 export const uncertainFill = (spec: ReadingAnswerSpec | undefined, heard: string) => {
   const letter = letterNamed(heard);
-  const named = letter && fillsGap(spec) && !fittingWord([spokenWords(heard)], spec);
+  const named = letter && fillsGap(spec) && !fittingWord([spokenWords(heard)], spec, letter);
   return named ? { ...uncertain(letter), letter: true } : uncertain(heard);
 };
 
@@ -96,14 +99,14 @@ export const whichLetters = (spec: ReadingAnswerSpec | undefined) => {
 // A blank for several letters is asked about all of them in order, never about one.
 const heardSeveral = (spec: MissingLetters, said: string) => {
   const named = namedLetters(said, spec);
-  if (!named || fittingWord(named.words, spec)) return undefined;
+  if (!named || fittingWord(named.words, spec, named.letter)) return undefined;
   return { ...uncertain(named.letter), letter: true };
 };
 
 const heardOne = (spec: MissingLetters, said: string) => {
   const named = namedLetter(said, spec);
   if (!named) return undefined;
-  const word = fittingWord(named.words, spec);
+  const word = fittingWord(named.words, spec, named.letter);
   if (!word) return { ...uncertain(named.letter), letter: true };
   // The bare word is left as heard; a framed one is asked about without its framing.
   return word === said.toLowerCase().replace(/[.。!！\s]+$/, '') ? undefined : uncertain(word);

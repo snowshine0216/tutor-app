@@ -5,9 +5,11 @@ import { optionIndex, optionText } from './choice';
 import { isHelpQuestion } from './help';
 import { auxiliaryReplies, passageGrounding, shortPredicate } from './reading-fill-evidence';
 import { afterLead, heardLetter, lastGate, letterBlank, letterHelp, mixedReading, ohAgreement, uncertainFill, unhesitated } from './letter-mixed';
-import { TRAILING_NAV } from './letter-name';
-import { hyphenSpaced, unframed, type MissingLetters } from './letter-clean';
+import { TRAILING_NAV, whichLetters } from './letter-name';
+import { spelledOut } from './letter-spelled';
+import { dehesitated, hyphenSpaced, shortNamed, unframed, type MissingLetters } from './letter-clean';
 import { collapseSpacedLetters, extractWrongFillCandidate, stripFraming } from './reading-fill-wrong';
+import { letterFills } from './reading-mask';
 import { answerKeyMatch, norm, normCmp, rightAnswer } from './verify';
 import type { Check, Subject } from './types';
 
@@ -16,7 +18,7 @@ type EnglishFillMode = 'context' | 'missing-letters' | 'dialogue' | 'word' | 'ph
 export type ReadingAnswerSpec =
   | { kind: 'calc'; answer: string; check: Extract<Check, { kind: 'arith' | 'compare' }> }
   | { kind: 'choice'; answer: string; options: readonly string[] }
-  | { kind: 'english-fill'; answer: string; accepted: readonly string[]; mode: EnglishFillMode; list?: ListEvidence; pattern?: string; evidence?: string }
+  | { kind: 'english-fill'; answer: string; accepted: readonly string[]; mode: EnglishFillMode; list?: ListEvidence; pattern?: string; evidence?: string; before?: ReadingAnswerSpec }
   | { kind: 'unresolved' };
 
 export type KeyedReading = {
@@ -218,41 +220,18 @@ export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswe
   if (masks.length > 1) return { kind: 'unresolved' };
   if (masks.length === 1 && masks[0]) {
     if (standaloneBlanks(remainder) > 1) return { kind: 'unresolved' };
-    const pattern = masks[0];
-    const gapCount = (pattern.match(/_+/g) ?? []).length;
-    const re = new RegExp('^' + escape(pattern.toLowerCase()).replace(/(_)+/g, '([a-z]+)') + '$');
     const clean = answer.toLowerCase().replace(/[^a-z]/g, '');
-    const fullMatch = clean.match(re);
-    if (fullMatch) {
-      const missing = fullMatch.slice(1).join('');
-      if (!missing || missing.length > 8) return { kind: 'unresolved' };
-      if (evidenceContradicts(evidence, clean, pattern, missing)) return { kind: 'unresolved' };
-      const accepted = uniqueNorm([answer, clean, missing, ...extra.filter((e) => {
-        const ec = e.toLowerCase().replace(/[^a-z]/g, '');
-        return ec === clean || ec === missing;
-      })]);
-      return { kind: 'english-fill', mode: 'missing-letters', answer, accepted, pattern, ...(evidence ? { evidence } : {}) };
-    }
-    if (gapCount === 1 && /^[a-z]{1,4}$/.test(clean)) {
-      const fullWord = pattern.toLowerCase().replace(/_+/, clean);
-      if (evidenceContradicts(evidence, fullWord, pattern, clean)) return { kind: 'unresolved' };
-      const accepted = uniqueNorm([answer, clean, fullWord, ...extra.filter((e) => {
-        const ec = e.toLowerCase().replace(/[^a-z]/g, '');
-        return ec === fullWord || ec === clean;
-      })]);
-      return { kind: 'english-fill', mode: 'missing-letters', answer, accepted, pattern, ...(evidence ? { evidence } : {}) };
-    }
-    if (gapCount > 1 && clean.length === gapCount && /^[a-z]+$/.test(clean)) {
-      let i = 0;
-      const fullWord = pattern.toLowerCase().replace(/_+/g, () => clean[i++] ?? '');
-      if (evidenceContradicts(evidence, fullWord, pattern, clean)) return { kind: 'unresolved' };
-      const accepted = uniqueNorm([answer, clean, fullWord, ...extra.filter((e) => {
-        const ec = e.toLowerCase().replace(/[^a-z]/g, '');
-        return ec === fullWord || ec === clean;
-      })]);
-      return { kind: 'english-fill', mode: 'missing-letters', answer, accepted, pattern, ...(evidence ? { evidence } : {}) };
-    }
-    return { kind: 'unresolved' };
+    const fills = letterFills(input.sentence, masks[0], answer, evidence);
+    const fitting = fills.filter((f) => !evidenceContradicts(evidence, f.word, f.pattern, f.missing));
+    if (!fitting.length) return { kind: 'unresolved' };
+    const specOf = (from: typeof fills, forms: readonly string[]) => ({
+      kind: 'english-fill' as const, mode: 'missing-letters' as const, answer, pattern: from[0]!.pattern, ...(evidence ? { evidence } : {}),
+      accepted: uniqueNorm([answer, clean, ...forms, ...extra.filter((e) => forms.includes(e.toLowerCase().replace(/[^a-z]/g, '')))]),
+    });
+    const spec = specOf(fills, fills.flatMap((f) => [f.word, f.missing, ...(f.joined ?? [])]));
+    const run = fitting.filter((f) => f.asRun);
+    const before = run.length ? specOf(run, run.flatMap((f) => [f.word, f.missing])) : { kind: 'unresolved' as const };
+    return fills.every((f) => f.asRun) ? spec : { ...spec, before };
   }
 
   // 2. Reject unrelated multi-blank questions unless it is a repeated auxiliary context blank.
@@ -485,7 +464,10 @@ export const judgeReading = (q: KeyedReading, heard: string): ReadingVerdict | n
 export const cleanReply = (q: KeyedReading, said: string, letters: Letters = letterBlank(q)): string => {
   if (!letters || isRight(assessed(q, said, null))) return said;
   const stem = said.replace(TRAILING_NAV, '');
-  return isRight(assessed(q, stem, null)) ? stem : unhesitated(said, letters);
+  if (isRight(assessed(q, stem, null))) return stem;
+  // "um" can be the missing letters of the very word she hesitates before ("um, drum", T113).
+  const word = dehesitated(said);
+  return word !== said && isRight(assessed(q, word, letters)) ? word : unhesitated(said, letters);
 };
 
 // A separate Chinese prompt from the adult followed by a complete English answer.
@@ -517,7 +499,18 @@ export const assessReadingAnswer = (q: KeyedReading, heard: string): ReadingAnsw
   if (plain && isRight(plain)) return plain;
   const read = lastGate(letters, said, assessed(q, said, letters ?? null));
   // The letter reading comes first; only where it finds nothing right does main's question stand.
-  return letters && !holdsRight(q, read) ? askedRight(q, said) ?? read : read;
+  const a = letters && !holdsRight(q, read) ? askedRight(q, said) ?? read : read;
+  if (holdsRight(q, a)) return a;
+  // The older reading decides first so an unresolved blank stays ungraded; shortNamed runs on it, or here if none.
+  return asWholeRun(q, said) ?? (letters && a.kind === 'confirm' && a.letter && shortNamed(said) ? whichLetters(letters) : a);
+};
+
+/** Reading the word without the a or I beside it only adds right answers (T113). Anything else is read against the
+ *  whole printed run, as before; undefined where that is the only reading. */
+export const asWholeRun = (q: KeyedReading, said: string): ReadingAnswerAssessment | undefined => {
+  const before = q.answerSpec?.kind === 'english-fill' ? q.answerSpec.before : undefined;
+  if (!before) return undefined;
+  return before.kind === 'unresolved' ? { kind: 'none' } : assessReadingAnswer({ ...q, answerSpec: before }, said);
 };
 
 const holdsRight = (q: KeyedReading, a: ReadingAnswerAssessment) => isRight(a)
@@ -536,9 +529,10 @@ const askedAs = (q: KeyedReading, said: string): ReadingAnswerAssessment | undef
 
 /** The question to ask back about words the key accepts but the reading would record as a mistake or drop ("ice
  *  cream", "cat S", "a pple"): main's own question where it has one. Her hesitations are set aside first; the words
- *  as heard are tried next, since taking one out may leave words main cannot read. */
+ *  as heard are tried next, since taking one out may leave words main cannot read. A word she spelled is asked about
+ *  letter by letter. */
 export const askedRight = (q: KeyedReading, said: string): ReadingAnswerAssessment | undefined =>
-  askedAs(q, cleanReply(q, said)) ?? askedAs(q, said);
+  spelledOut(letterBlank(q), hyphenSpaced(q, said)) ?? askedAs(q, cleanReply(q, said)) ?? askedAs(q, said);
 
 const assessed = (q: KeyedReading, said: string, letters: Letters): ReadingAnswerAssessment => {
   const trimmed = answerAfterPrompt(q, hyphenSpaced(q, said), letters);

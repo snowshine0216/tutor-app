@@ -29,7 +29,14 @@ const LETTER_NAMES = new Map([
   ['jay', 'j'], ['kay', 'k'], ['queue', 'q'], ['cue', 'q'], ['why', 'y'], ['eye', 'i'], ['oh', 'o'], ['you', 'u'], ['are', 'r'], ['be', 'b'],
   ['dee', 'd'], ['gee', 'g'], ['ell', 'l'], ['em', 'm'], ['en', 'n'], ['ar', 'r'], ['ess', 's'], ['ex', 'x'], ['eff', 'f'],
   ['vee', 'v'], ['zee', 'z'], ['zed', 'z'], ['aitch', 'h'], ['double-u', 'w'], ['ay', 'a'],
+  ['el', 'l'], ['ef', 'f'], ['es', 's'], ['cee', 'c'], ['ee', 'e'], ['wy', 'y'],
 ]);
+
+/** A short letter name known since T113, beside other words ("um, el", "是 ef"): only a right answer is read out of it. */
+export const shortNamed = (said: string) => {
+  const rest = said.replace(/(?<![a-z'])(?:el|ef|es|cee|ee|wy)(?![a-z'])/i, '');
+  return rest !== said && /\p{L}/u.test(rest);
+};
 
 export const letterOf = (word: string) => (/^[a-z]$/.test(word) ? word : LETTER_NAMES.get(word));
 export const nameOf = (word: string) => LETTER_NAMES.get(word);
@@ -82,7 +89,7 @@ export const unhesitated = (said: string, spec: MissingLetters | undefined) => {
 };
 
 /** "good-bye" read as "good bye" where it spells the right word, as the key or the print has it ("x-ray").
- *  Single letters ("g-o-o-d") are spelling, not a word. */
+ *  Single letters ("g-o-o-d") are spelling, not a word; letter names ("see-ay-tea") come apart (T113). */
 export const hyphenSpaced = (q: KeyedReading, said: string) => {
   const spec = letterBlank(q);
   if (!spec) return said;
@@ -91,7 +98,8 @@ export const hyphenSpaced = (q: KeyedReading, said: string) => {
   const words = new Set([...spec.accepted, ...printed].map((w) => w.toLowerCase().replace(/[^a-z]/g, '')));
   return said.replace(/[a-z]+(?:-[a-z]+)+/gi, (heard) => {
     const parts = heard.split('-');
-    return parts.some((p) => p.length > 1) && words.has(parts.join('').toLowerCase()) ? parts.join(' ') : heard;
+    const named = parts.map((p) => letterOf(p.toLowerCase()) ?? '?').join('');
+    return parts.some((p) => p.length > 1) && (words.has(parts.join('').toLowerCase()) || words.has(named)) ? parts.join(' ') : heard;
   });
 };
 
@@ -109,9 +117,10 @@ export const fillsGap = (spec: ReadingAnswerSpec | undefined) => {
   return (word: string) => shape.test(word) && gaps.includes(word.length - printed);
 };
 
-/** The heard word that fits the printed blank, so it stays a word. */
-export const fittingWord = (words: readonly string[], spec: ReadingAnswerSpec | undefined) => {
-  const fills = fillsGap(spec);
+/** The heard word that fits the printed blank, so it stays a word, unless it `names` just what the blank takes (T113):
+ *  "ell" fits the "_ l" of "a _ l", and is its missing letter. */
+export const fittingWord = (words: readonly string[], spec: ReadingAnswerSpec | undefined, names?: string) => {
+  const fills = names && spec?.kind === 'english-fill' && spec.accepted.includes(names) ? undefined : fillsGap(spec);
   return fills && words.find((w) => w.length > 1 && fills(w));
 };
 
