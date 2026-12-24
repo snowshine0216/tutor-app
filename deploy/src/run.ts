@@ -32,6 +32,7 @@ const runLocked = async (io: Io): Promise<number> => {
   const recovered = await recover(io, current);
   if (recovered.phase !== 'idle') return 1;
   if (current.phase === 'rolling-back' || current.phase === 'restored') return 1;
+  if (current.candidate && recovered.failed[current.candidate] !== current.failed[current.candidate]) return 1;
   if (isPaused(io.layout)) return 0;
   if (!io.exists(io.layout.envFile)) { io.log('waiting for /etc/tutor/tutor.env'); return 0; }
   const tip = fetchMain(io.layout, io.upstream);
@@ -61,7 +62,9 @@ const deployTip = async (io: Io, state: State, sha: string): Promise<number> => 
   } catch (error) {
     if (crashed(error)) throw error;
     const now = readState(io.layout);
-    writeState(io.layout, { ...now, failed: bumpFail(now.failed, sha) });
+    if (now.phase !== 'rolling-back' && now.phase !== 'restored') {
+      writeState(io.layout, { ...now, failed: bumpFail(now.failed, sha) });
+    }
     throw error;
   }
 };

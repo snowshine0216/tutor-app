@@ -2,7 +2,8 @@ import { existsSync, lstatSync, readdirSync, readlinkSync, renameSync, rmSync, s
 import { join } from 'node:path';
 import type { Layout } from './types.ts';
 
-export const pointCurrent = (layout: Layout, sha: string): void => {
+export const pointCurrent = (layout: Layout, sha: string | null): void => {
+  if (sha === null) { rmSync(layout.current, { force: true }); return; }
   const tmp = `${layout.current}.tmp`;
   if (existsSync(tmp)) unlinkSync(tmp);
   symlinkSync(join(layout.releases, sha), tmp);

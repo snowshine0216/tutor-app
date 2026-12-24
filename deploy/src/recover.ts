@@ -1,19 +1,19 @@
 import { bumpFail } from './decide.ts';
 import { setPauseFile } from './pause.ts';
 import { currentSha, pointCurrent } from './release.ts';
-import { startIfSafe, tryRestore } from './switch.ts';
+import { beginRollback, finishRollback, markRestored, startIfSafe, tryRestore, tryStartLive } from './switch.ts';
 import { writeState } from './state.ts';
 import type { Io, State } from './types.ts';
 import { join } from 'node:path';
 
 export const stopThenPoint = async (io: Io, sha: string | null): Promise<void> => {
   await io.stopLive();
-  if (sha) pointCurrent(io.layout, sha);
+  pointCurrent(io.layout, sha);
 };
 
 export const ensureRunning = async (io: Io): Promise<void> => {
   if (!io.exists(io.layout.envFile) || !currentSha(io.layout)) return;
-  if (!(await io.idleHealthy())) await io.startLive();
+  if (!(await io.idleHealthy())) await tryStartLive(io);
 };
 
 const finishSwitch = (io: Io, state: State): State => {
@@ -24,7 +24,7 @@ const finishSwitch = (io: Io, state: State): State => {
 
 const startOld = async (io: Io, state: State): Promise<State> => {
   await stopThenPoint(io, state.live);
-  await startIfSafe(io, io.exists(io.layout.dbFile) || Boolean(state.backup));
+  if (state.live) await startIfSafe(io, io.exists(io.layout.dbFile) || Boolean(state.backup));
   const next = { ...state, phase: 'idle' as const, candidate: null };
   writeState(io.layout, next);
   return next;
@@ -42,29 +42,13 @@ const acceptLive = (io: Io, state: State): State => {
   return next;
 };
 
-const keepDue = (io: Io, state: State, restored: boolean): State => {
-  const phase = restored && state.backup ? 'restored' as const : 'rolling-back' as const;
-  const next = { ...counted(state), phase };
-  writeState(io.layout, next);
-  io.log(`rollback unhealthy: previous release ${state.live ?? 'none'} is not healthy`);
-  return next;
-};
-
-const markRestored = (io: Io, state: State): State => {
-  const next = { ...state, phase: 'restored' as const };
-  writeState(io.layout, next);
-  return next;
-};
-
-export const restoreDue = async (io: Io, state: State): Promise<State> => {
+const restoreDue = async (io: Io, state: State): Promise<State> => {
   await io.stopLive();
-  const restored = state.phase === 'restored' || tryRestore(io, state.backup, join(io.layout.dataDir, `failed-${state.candidate ?? 'unknown'}`), io);
-  const marked = restored && state.backup && state.phase !== 'restored' ? markRestored(io, state) : state;
-  if (state.live) pointCurrent(io.layout, state.live);
-  if (io.exists(io.layout.dbFile)) await io.startLive();
-  else if (state.backup) return keepDue(io, marked, restored);
-  if (await io.liveHealthy()) return acceptLive(io, marked);
-  return keepDue(io, marked, restored);
+  const alreadyRestored = state.phase === 'restored' && io.exists(io.layout.dbFile);
+  const restored = alreadyRestored || tryRestore(io, state.backup, join(io.layout.dataDir, `failed-${state.candidate ?? 'unknown'}`), io);
+  const pending = counted(state);
+  if (restored) markRestored(io, pending);
+  return finishRollback(io, pending, restored);
 };
 
 export const finishManualRollback = async (io: Io, state: State): Promise<State> => {
@@ -90,6 +74,6 @@ export const recover = async (io: Io, state: State): Promise<State> => {
   if (state.phase === 'rolling-back' || state.phase === 'restored') return restoreDue(io, state);
   const pointed = currentSha(io.layout) === state.candidate;
   if (state.phase === 'switching' && pointed && (await io.liveHealthy())) return finishSwitch(io, state);
-  if (!pointed) return startOld(io, state);
-  return restoreDue(io, { ...state, phase: 'rolling-back' });
+  if (!pointed || state.phase === 'before-start') return startOld(io, state);
+  return restoreDue(io, beginRollback(io, state, state.candidate ?? 'unknown'));
 };

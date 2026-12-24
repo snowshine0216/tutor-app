@@ -53,31 +53,36 @@ export const prepareRepo = (layout: Layout): void => {
   dropTopIndex(layout.repoGit);
 };
 
-const cloneBare = (layout: Layout, upstream: string, spawn: GitSpawn): boolean => {
+const gitError = (operation: string, result: RunResult): string =>
+  [`${operation} failed`, result.stderr || result.stdout].filter(Boolean).join(': ');
+
+const cloneBare = (layout: Layout, upstream: string, spawn: GitSpawn): string | null => {
   const tmp = `${layout.repoGit}.tmp`;
   drop(tmp);
   const cloned = git(spawn, ['clone', '--bare', upstream, tmp]);
-  if (cloned.status !== 0) { drop(tmp); return false; }
+  if (cloned.status !== 0) { drop(tmp); return gitError('clone', cloned); }
   if (existsSync(tmp)) { drop(layout.repoGit); renameSync(tmp, layout.repoGit); }
-  return true;
+  return null;
 };
 
-const fetchTip = (layout: Layout, upstream: string, spawn: GitSpawn): string | undefined => {
+const fetchTip = (layout: Layout, upstream: string, spawn: GitSpawn): { tip: string } | { error: string } => {
   const fetched = git(spawn, ['--git-dir', layout.repoGit, 'fetch', upstream, '+refs/heads/main:refs/heads/main']);
-  if (fetched.status !== 0) return undefined;
+  if (fetched.status !== 0) return { error: gitError('fetch', fetched) };
   const tip = git(spawn, ['--git-dir', layout.repoGit, 'rev-parse', 'refs/heads/main']);
-  return tip.status === 0 && tip.stdout ? tip.stdout : undefined;
+  return tip.status === 0 && tip.stdout ? { tip: tip.stdout } : { error: gitError('rev-parse', tip) };
 };
 
 export const fetchMain = (layout: Layout, upstream: string, spawn: GitSpawn = realGit): string => {
   prepareRepo(layout);
-  if (!existsSync(layout.repoGit) && !cloneBare(layout, upstream, spawn)) throw new Error('fetch failed: clone failed');
+  const initialError = existsSync(layout.repoGit) ? null : cloneBare(layout, upstream, spawn);
+  if (initialError) throw new Error(`fetch failed: ${initialError}`);
   const first = fetchTip(layout, upstream, spawn);
-  if (first) return first;
-  if (!cloneBare(layout, upstream, spawn)) throw new Error('fetch failed: kept the existing repository');
+  if ('tip' in first) return first.tip;
+  const cloneError = cloneBare(layout, upstream, spawn);
+  if (cloneError) throw new Error(`fetch failed: kept the existing repository: ${first.error}; ${cloneError}`);
   const again = fetchTip(layout, upstream, spawn);
-  if (!again) throw new Error('fetch failed: rev-parse failed');
-  return again;
+  if ('error' in again) throw new Error(`fetch failed: ${again.error}`);
+  return again.tip;
 };
 
 export const descendsFrom = (layout: Layout, live: string, tip: string, spawn: GitSpawn = realGit): boolean =>

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -21,6 +21,15 @@ const cloneBare = (upstream: string, dest: string): void => {
 };
 
 describe('git cache recovers from a hard kill', () => {
+  it('reports Git stderr when the first clone is refused', { meta: { guards: ['R292.5'] } }, () => {
+    const root = mkdtempSync(join(tmpdir(), 'tutor-git-denied-'));
+    const spawn = () => ({ status: 128, stdout: '', stderr: 'Permission denied (publickey)' });
+    try {
+      expect(() => fetchMain(layoutOf(root), 'git@example.test:tutor.git', spawn))
+        .toThrow(/fetch failed.*clone failed.*Permission denied \(publickey\)/);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
   it('clears stale lock files and the index, then fetches', { meta: { guards: ['R278.1'] } }, () => {
     const root = mkdtempSync(join(tmpdir(), 'tutor-git-lock-'));
     const { work, bare } = initUpstream(root);

@@ -21,6 +21,7 @@ acs:
       - "test: qa/src/deploy/git-ssh.test.ts :: defaults the upstream to the public GitHub repository"
       - "test: qa/src/deploy/git-ssh.test.ts :: gives git an SSH command that uses only the deploy key"
       - "test: qa/src/deploy/git-ssh.test.ts :: passes the deploy-key environment and a timeout to every git fetch"
+      - "test: qa/src/deploy/git-recover.test.ts :: reports Git stderr when the first clone is refused"
       - "test: qa/src/deploy/missing.test.ts :: waits for tutor.env and counts no failed attempt"
       - "test: qa/src/deploy/missing.test.ts :: treats a missing database as a first install and skips the backup"
       - "test: qa/src/deploy/round3b.test.ts :: does not start the app when tutor.env is missing and nothing is listening"
@@ -62,6 +63,7 @@ acs:
       - "test: qa/src/deploy/exit-code.test.ts :: returns 1 when a deploy rolls back cleanly so systemd marks it failed"
       - "test: qa/src/deploy/restore-cli.test.ts :: refuses a backup that fails integrity_check"
       - "test: qa/src/deploy/restore-cli.test.ts :: requires pause for tutor.service and restores a checked backup"
+      - "test: qa/src/deploy/restore-cli.test.ts :: releases the deploy lock when the CLI refuses a Tutor restore"
       - "test: qa/src/deploy/round3.test.ts :: keeps answers written after deploy when the rollback backup cannot be written"
       - "test: qa/src/deploy/round3.test.ts :: only automatic rollback of a started candidate and restore-cli restore a database"
       - "test: qa/src/deploy/round3b.test.ts :: keeps the execute bit on a release binary after the release is handed back"
@@ -98,6 +100,8 @@ acs:
     kind: unit
     evidence:
       - "test: qa/src/deploy/resume.test.ts :: recovers after a crash at %s and never leaves the app stopped"
+      - "test: qa/src/deploy/resume.test.ts :: retries a candidate interrupted before its first start without restoring the database"
+      - "test: qa/src/deploy/resume.test.ts :: restarts the old release without restoring if a switch errors before candidate start"
       - "test: qa/src/deploy/lock.test.ts :: takes over a stale lock left by a crashed run"
       - "test: qa/src/deploy/recover-order.test.ts :: keeps answers written after a crash at after-stop"
       - "test: qa/src/deploy/recover-order.test.ts :: keeps answers written after a crash at after-backup"
@@ -112,10 +116,17 @@ acs:
       - "test: qa/src/deploy/rollback-retry.test.ts :: retries a failed restore while the old release is unhealthy and counts at most 3 switches"
       - "test: qa/src/deploy/rollback-retry.test.ts :: accepts a healthy live release in rolling-back and does not restore newer answers"
       - "test: qa/src/deploy/rollback-retry.test.ts :: retries restore when the live database file is missing instead of refusing forever"
+      - "test: qa/src/deploy/rollback-retry.test.ts :: restores a missing database even after a restore was recorded"
+      - "test: qa/src/deploy/rollback-retry.test.ts :: deploys a fixed tip after a successful restore and unhealthy old release during the switch"
+      - "test: qa/src/deploy/rollback-retry.test.ts :: deploys a fixed tip after a successful restore and unhealthy old release after interruption"
+      - "test: qa/src/deploy/rollback-retry.test.ts :: counts each unhealthy switch interrupted after start and stops after three"
+      - "test: qa/src/deploy/rollback-retry.test.ts :: leaves an unhealthy first release stopped and deploys the next good commit"
+      - "test: qa/src/deploy/rollback-retry.test.ts :: counts once and deploys the fix when starting the restored release keeps throwing"
       - "test: qa/src/deploy/empty-state.test.ts :: treats an empty state.json as unreadable, rebuilds from current, and pauses"
       - "test: qa/src/deploy/empty-state.test.ts :: rebuilds and pauses when state.json is missing but current exists"
       - "test: qa/src/deploy/empty-state.test.ts :: rebuilds a broken state before resume so the pause file is cleared"
       - "test: qa/src/deploy/matrix.test.ts :: recovers every interrupt, health and extra-failure combination without losing healthy notes"
+      - "test: qa/src/deploy/matrix.test.ts :: keeps a note served by the recovered old release while a restore is due"
       - "test: qa/src/deploy/matrix.test.ts :: recovers every manual rollback interrupt for a healthy or unhealthy previous release"
       - "test: qa/src/deploy/state-lock.test.ts :: treats a live restore-cli process as the lock holder"
       - "test: qa/src/deploy/state-lock.test.ts :: refuses tutor restore unless the deploy phase is idle"
@@ -145,6 +156,7 @@ acs:
     evidence:
       - 'parent: 2026-12-24 replied "agree" to the listed decisions of the VPS plan (relayed by the coordinating agent)'
 # Known gaps
+# - Round 7 used the TypeScript loader directly for verify:checks because the sandbox blocks the tsx CLI socket. The broader check:fast run was blocked by QA subprocesses that require that socket.
 # - Production start uses runuser and waits for /api/health; that path is exercised by deploy/rehearse.sh in ubuntu:26.04 linux/arm64. The passing run is qa/evidence/logs/T117-rehearsal.txt.
 # - Full npm run verify was left for the reviewer.
 # - Hosted CI, Cloudflare and a real merge-to-deploy loop were not tried.

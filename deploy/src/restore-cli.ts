@@ -68,7 +68,7 @@ const cli = async (): Promise<void> => {
   try { await cliRestore(io, backup, database, service); }
   catch (error) {
     console.error(error instanceof Error ? error.message : 'restore failed');
-    process.exit(1);
+    process.exitCode = 1;
   } finally { if (service === 'tutor.service') releaseLock(io); }
 };
 

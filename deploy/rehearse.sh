@@ -328,7 +328,6 @@ empty_state_pauses() {
   cli resume
 }
 
-# SOP writes /etc/tutor/tutor.env.new then moves it into place.
 
 check_release_modes() {
   tutor_write=$(runuser -u tutor -- find /opt/tutor/releases -writable)
