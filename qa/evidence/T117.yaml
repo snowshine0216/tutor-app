@@ -168,4 +168,4 @@ acs:
 # - Hosted CI, Cloudflare and a real merge-to-deploy loop were not tried.
 # - ConnectTimeout is 15 seconds; the review named ConnectTimeout without a value.
 # - The container has no systemd, so the rehearsal uses a stand-in that reads ExecStart from deploy/systemd/tutor.service.
-# - The rehearsal ran on arm64 on commit ec2d62f. The installer's own x86_64 downloads and the Phoenix install are first exercised on the VPS.
+# - The rehearsal ran on arm64 on commit ac8cf80. The installer's own x86_64 downloads and the Phoenix install are first exercised on the VPS.
