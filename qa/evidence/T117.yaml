@@ -1,0 +1,58 @@
+task: T117
+since: f0ceb0f559d1a4a14ed1b47b63cb3882cfffb4fb
+acs:
+  - id: FLOW
+    text: "Steps 1–5 deploy a new commit once, and a live, paused, locked, rewritten or thrice-failed tip does nothing."
+    kind: unit
+    evidence:
+      - "test: qa/src/deploy/flow.test.ts :: deploys a new commit once and leaves the live database rows in place"
+      - "test: qa/src/deploy/flow.test.ts :: does nothing when the tip is already live"
+      - "test: qa/src/deploy/skip.test.ts :: exits quietly when paused, then deploys after resume"
+      - "test: qa/src/deploy/skip.test.ts :: exits quietly when another live run holds the lock"
+      - "test: qa/src/deploy/skip.test.ts :: refuses a tip that does not descend from the live commit"
+      - "test: qa/src/deploy/skip.test.ts :: does nothing after the same tip has failed 3 times"
+      - "test: qa/src/deploy/lock.test.ts :: takes over a stale lock left by a crashed run"
+  - id: FAIL
+    text: "A failure at every step ends with the old release running and no data lost."
+    kind: unit
+    evidence:
+      - "test: qa/src/deploy/fail.test.ts :: leaves the app untouched when fetch fails"
+      - "test: qa/src/deploy/fail.test.ts :: leaves the app untouched when the build fails"
+      - "test: qa/src/deploy/fail.test.ts :: leaves the app untouched when preflight fails"
+      - "test: qa/src/deploy/fail.test.ts :: rolls back when the new release is unhealthy and keeps the database"
+      - "test: qa/src/deploy/fail.test.ts :: starts the old release again when the pre-switch backup fails"
+      - "test: qa/src/deploy/fail.test.ts :: exits non-zero with a clear message when rollback is also unhealthy"
+      - "test: qa/src/deploy/rollback.test.ts :: returns to the previous release, pauses deploys, and never restores the database"
+      - "test: qa/src/deploy/rollback.test.ts :: exits non-zero when the previous release is unhealthy"
+      - "test: qa/src/deploy/wal.test.ts :: restores the backup even when -wal and -shm sit beside the live database"
+      - "test: qa/src/deploy/wal.test.ts :: does not replay a leftover WAL row onto the restored backup"
+  - id: RESUME
+    text: "An interruption at every step recovers at the next run."
+    kind: unit
+    evidence:
+      - "test: qa/src/deploy/resume.test.ts :: recovers after a crash at %s and never leaves the app stopped"
+      - "test: qa/src/deploy/lock.test.ts :: takes over a stale lock left by a crashed run"
+  - id: BACKUP
+    text: "A real SQLite file in WAL mode is copied with its newest row, checked, and pruned only after success."
+    kind: unit
+    evidence:
+      - "test: qa/src/deploy/backup.test.ts :: copies a WAL database with its newest row and checks the copy"
+      - "test: qa/src/deploy/backup.test.ts :: copies the newest WAL row while the source connection is still open"
+      - "test: qa/src/deploy/backup.test.ts :: does not prune older backups when the new backup fails"
+      - "test: qa/src/deploy/backup.test.ts :: prunes backups older than the keep window only after a successful copy"
+  - id: SECRET
+    text: "No key reaches the build, the preflight or a log line."
+    kind: unit
+    evidence:
+      - "test: qa/src/deploy/secret.test.ts :: gives build and preflight children an explicit environment with no provider keys"
+      - "test: qa/src/deploy/status.test.ts :: prints the live commit and never prints environment values"
+  - id: H1
+    text: The parent agreed that every main commit deploys if the server checks pass, only the parent merges, and the Mac history moves to the server (V3, V4, V5). Merge, deploy and family-server restart are not included.
+    kind: human
+    evidence:
+      - 'parent: 2026-12-24 replied "agree" to the listed decisions of the VPS plan (relayed by the coordinating agent)'
+# Known gaps
+# - systemd units, install.sh and the live VPS were not run here; the other implementor owns those files.
+# - Production start uses runuser and waits for /api/health; that path was not exercised against a real tutor.service.
+# - Full npm run verify was left for the reviewer.
+# - Hosted CI, Cloudflare and a real merge-to-deploy loop were not tried.
