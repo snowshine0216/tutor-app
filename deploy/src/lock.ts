@@ -5,7 +5,8 @@ import type { Io } from './types.ts';
 
 export const deployerAlive = (pid: number, cmdlineOf: (pid: number) => string): boolean => {
   const cmd = cmdlineOf(pid);
-  return cmd.includes('deployer/src/cli.ts') || cmd.includes('deploy/src/cli.ts');
+  return cmd.includes('deployer/src/cli.ts') || cmd.includes('deploy/src/cli.ts')
+    || cmd.includes('deployer/src/restore-cli.ts') || cmd.includes('deploy/src/restore-cli.ts');
 };
 
 const holder = (io: Io): number | 'stale' | undefined => {
