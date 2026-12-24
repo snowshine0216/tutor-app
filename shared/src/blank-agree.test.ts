@@ -21,10 +21,10 @@ describe('Part 1: clear yes vs question/doubt framing', () => {
   });
 
   it.each(['yes⁇', 'yes⁈', 'yes⁉', 'yes‽'])('treats "%s" as asking, never yes', { meta: { guards: ['R272.5'], cases: [
-    'treats "yes⁇" as asking, never yes',
-    'treats "yes⁈" as asking, never yes',
-    'treats "yes⁉" as asking, never yes',
-    'treats "yes‽" as asking, never yes',
+    'Part 1: clear yes vs question/doubt framing treats "yes⁇" as asking, never yes',
+    'Part 1: clear yes vs question/doubt framing treats "yes⁈" as asking, never yes',
+    'Part 1: clear yes vs question/doubt framing treats "yes⁉" as asking, never yes',
+    'Part 1: clear yes vs question/doubt framing treats "yes‽" as asking, never yes',
   ] } }, (reply) => {
     expect(readBlankReply(catBlank, reply)).toEqual({ kind: 'asking' });
   });

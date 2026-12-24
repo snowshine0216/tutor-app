@@ -98,10 +98,10 @@ describe('Part 2: a yes only counts for the question the tutor really asked', ()
   });
 
   it.each(MID_LINES)('re-asks when the question is not its own sentence: %s', { meta: { guards: ['R272.3'], cases: [
-    're-asks when the question is not its own sentence: I don’t think the blank is the letter "B". Right?',
-    're-asks when the question is not its own sentence: It is false that the blank is the letter "B". Right?',
-    're-asks when the question is not its own sentence: Okay, so the blank is the letter "B". Right?',
-    're-asks when the question is not its own sentence: 我不觉得the blank is the letter "B". Right?',
+    'Part 2: a yes only counts for the question the tutor really asked re-asks when the question is not its own sentence: I don’t think the blank is the letter "B". Right?',
+    'Part 2: a yes only counts for the question the tutor really asked re-asks when the question is not its own sentence: It is false that the blank is the letter "B". Right?',
+    'Part 2: a yes only counts for the question the tutor really asked re-asks when the question is not its own sentence: Okay, so the blank is the letter "B". Right?',
+    'Part 2: a yes only counts for the question the tutor really asked re-asks when the question is not its own sentence: 我不觉得the blank is the letter "B". Right?',
   ] } }, async (line) => {
     const s = transcript(CAT);
     await s.check('b');
