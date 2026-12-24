@@ -156,11 +156,8 @@ acs:
     evidence:
       - 'parent: 2026-12-24 replied "agree" to the listed decisions of the VPS plan (relayed by the coordinating agent)'
 # Known gaps
-# - Round 7 used the TypeScript loader directly for verify:checks because the sandbox blocks the tsx CLI socket. The broader check:fast run was blocked by QA subprocesses that require that socket.
 # - Production start uses runuser and waits for /api/health; that path is exercised by deploy/rehearse.sh in ubuntu:26.04 linux/arm64. The passing run is qa/evidence/logs/T117-rehearsal.txt.
-# - Full npm run verify was left for the reviewer.
 # - Hosted CI, Cloudflare and a real merge-to-deploy loop were not tried.
 # - ConnectTimeout is 15 seconds; the review named ConnectTimeout without a value.
 # - The container has no systemd, so the rehearsal uses a stand-in that reads ExecStart from deploy/systemd/tutor.service.
-# - Round 5 changed deploy/rehearse.sh to prove the running release. Docker was not available here, so that script was syntax-checked only; the reviewer runs it.
-# - Round 6 added rehearsal steps for a missing restore, git cache damage and an empty state file. Docker was not available here, so those steps were syntax-checked only.
+# - The rehearsal ran on arm64 on commit ec2d62f. The installer's own x86_64 downloads and the Phoenix install are first exercised on the VPS.

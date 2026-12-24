@@ -69,12 +69,10 @@ acs:
     evidence:
       - 'parent: 2026-12-24 replied "agree" to the listed decisions of the VPS plan (relayed by the coordinating agent)'
 # Known gaps
-# - In round 7, deploy/rehearse.sh was syntax-checked only. The three tests that read synthetic .env files were reserved for the reviewer.
 # - These tests do not run a real Ubuntu install, systemd, or a network download of Node, uv or Phoenix.
 # - deploy/rehearse.sh is the Ubuntu 26.04 container rehearsal. The passing linux/arm64 run is qa/evidence/logs/T117-rehearsal.txt.
 # - Phoenix reads the 90-day default only on first start. That default check runs on Sundays. The 20,000-trace cap and daily schedule are set later in the Phoenix settings page.
 # - The hashed Phoenix lock was compiled on this Mac for linux x86_64 and Python 3.14. It was not installed on Ubuntu 26.04 in this task.
 # - Node 24.19.0 is the pin named for this task. nodejs.org currently lists a newer Node 24 release.
 # - PHOENIX_ROOT_URL is kept because Phoenix authentication docs name it.
-# - Round 5 changed deploy/rehearse.sh. Docker was not available here, so the reviewer runs the container rehearsal.
 # - Round 6 SOP restore blocks were checked with stub ssh and scp. A real restore on the VPS was not tried.

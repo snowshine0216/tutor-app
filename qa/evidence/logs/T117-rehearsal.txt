@@ -1,29 +1,29 @@
-commit: b11d498adc81243d11ecd190c4554bca039753de
+commit: ec2d62fd824b959b315e0efb1381d8046100957e
 dirty: false
-at: 2026-12-24T08:13:58.540Z
+at: 2026-12-24T11:18:19.539Z
 command: docker rm -f tutor-t117-rehearse >/dev/null 2>&1 || true; docker run --name tutor-t117-rehearse --platform linux/arm64 --memory=5g -e TUTOR_REHEARSE=1 -v "$PWD:/src:ro" -v tutor-t117-npm:/root/.npm -v tutor-t117-build:/var/cache/tutor-build ubuntu:26.04 bash /src/deploy/rehearse.sh
 exit: 0
 ---
 /tmp/node-arm/node-v24.19.0-linux-arm64.tar.xz: OK
 Deploy public key (/etc/tutor/deploy_key.pub):
-ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIDS/aEF9VII/KpVNwY2WofbgOIruTZbXpUz0uT6kRee tutor-deploy
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPeJYjJHlNPn2r907M1BVmVbJRVE6RsAsgdCTOukL8ws tutor-deploy
 tutor.service stays stopped until /etc/tutor/tutor.env and a release exist
 waiting for /etc/tutor/tutor.env
 waiting without tutor.env
-deployed 74c7be58345e4a07a0273572c56930761e3f7035
-first deploy with WAL row 74c7be58345e4a07a0273572c56930761e3f7035
-deployed 067db20f9bdea12ac2e317cf0d3ba0983966a55b
-second deploy 067db20f9bdea12ac2e317cf0d3ba0983966a55b
-rolled back 8aa18939879d01974f12b25756c8b849363ac51d
+deployed cdfd29372993bf2d446d290ff724c0555b47cae1
+first deploy with WAL row cdfd29372993bf2d446d290ff724c0555b47cae1
+deployed e9022e53af3f2faa4081d64d9d2aa2a367a71d2e
+second deploy e9022e53af3f2faa4081d64d9d2aa2a367a71d2e
+rolled back 71921b507e3722960c72c3b02adc4904cf9a8457
 automatic rollback keeps the row and tutor can write
-rolled back 8aa18939879d01974f12b25756c8b849363ac51d
-rolled back 8aa18939879d01974f12b25756c8b849363ac51d
+rolled back 71921b507e3722960c72c3b02adc4904cf9a8457
+rolled back 71921b507e3722960c72c3b02adc4904cf9a8457
 same bad commit stops after 3 attempts
 paused
 paused does nothing
 resumed
-deployed 97e6365c64af3ead38290146bf48b32a60656d87
-resume retries 97e6365c64af3ead38290146bf48b32a60656d87
+deployed 916a86667af81a1bcb727dc7d29b138aaecec55a
+resume retries 916a86667af81a1bcb727dc7d29b138aaecec55a
 build failed: npm ci
 npm error     Limits the ability for npm to fetch dependencies from urls.
 npm error
@@ -64,19 +64,27 @@ npm error
 npm error aliases: clean-install, ic, install-clean, isntall-clean
 npm error
 npm error Run "npm help ci" for more info
-npm error A complete log of this run can be found in: /var/cache/tutor-build/.npm/_logs/2026-12-24T08_13_32_989Z-debug-0.log
+npm error A complete log of this run can be found in: /var/cache/tutor-build/.npm/_logs/2026-12-24T11_17_42_057Z-debug-0.log
 broken build leaves the app up
 resumed
-deployed acaf7273c8f29134ab645a25e4c05ed3f3b3e595
-rolled back to 97e6365c64af3ead38290146bf48b32a60656d87
+deployed 82b4b46aa6c7426a222a929660d93451e915ebf0
+rolled back to 916a86667af81a1bcb727dc7d29b138aaecec55a
 manual rollback keeps newest rows
 resumed
-deployed d9f43fde57d07c722869b24f91e491eace2a8e2f
-rolled back to 97e6365c64af3ead38290146bf48b32a60656d87
+deployed 63614414e5a539acf8fccf2ce20b92f74bb63d47
+rolled back to 916a86667af81a1bcb727dc7d29b138aaecec55a
 E1 for real keeps answer-after-deploy
 paused
 resumed
+restore-cli missing file refuses and keeps rows
+paused
+resumed
 restore-cli
+deployed a77698dee5a36b534d6652ccffb35f264b23cf74
+index.lock and empty refs/heads/main do not block deploy
+state.json was unreadable; kept as state.json.broken, rebuilt from current, deploys paused
+empty state.json pauses and keeps the app running
+resumed
 no fake key value in any deploy output
 release files not writable by tutor or tutor-build
 rehearse ok
