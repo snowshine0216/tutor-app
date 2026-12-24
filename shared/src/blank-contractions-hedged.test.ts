@@ -25,6 +25,25 @@ const BASE_EXPECTED: readonly (readonly [reply: string, expected: unknown])[] = 
   ['um, right', { kind: 'none' }],
 ];
 
+// 51 of 80 combinations (leads: 'um, ', 'yes, ', '对, ', ''; tails: '', ' 老师';
+// phrases: 'is that right?', 'is this right?', 'can you help me', 'let me think',
+// 'say it again', 'I know', 'read it', 'why', 'the answer is', 'good') returned none on base.
+const BASE_NONE_EVERYDAY: readonly string[] = [
+  'um, is that right?', 'um, is that right? 老师', 'um, is this right? 老师', 'um, can you help me 老师',
+  'um, let me think 老师', 'um, say it again 老师', 'um, I know 老师', 'um, read it 老师',
+  'um, why', 'um, why 老师', 'um, the answer is 老师', 'um, good 老师',
+  'yes, is that right?', 'yes, is that right? 老师', 'yes, is this right? 老师', 'yes, can you help me 老师',
+  'yes, let me think 老师', 'yes, say it again 老师', 'yes, I know 老师', 'yes, read it 老师',
+  'yes, why', 'yes, why 老师', 'yes, the answer is 老师', 'yes, good 老师',
+  '对, is that right? 老师', '对, is this right? 老师', '对, can you help me', '对, can you help me 老师',
+  '对, let me think', '对, let me think 老师', '对, say it again', '对, say it again 老师',
+  '对, I know', '对, I know 老师', '对, read it', '对, read it 老师',
+  '对, why', '对, why 老师', '对, the answer is', '对, the answer is 老师',
+  '对, good', '对, good 老师',
+  'is that right? 老师', 'is this right? 老师', 'can you help me 老师', 'let me think 老师',
+  'say it again 老师', 'I know 老师', 'read it 老师', 'why 老师', 'good 老师',
+];
+
 const CASES = SENTENCES.flatMap((sentence) => BASE_EXPECTED.map(([reply, expected]) => [sentence, reply, expected] as const));
 
 describe('contraction hedged-only confirm', () => {
@@ -57,5 +76,16 @@ describe('contraction hedged-only confirm', () => {
     for (const reply of ['I think yes', 'yes, I think', 'um, I mean', 'yes, I mean', 'um, right']) {
       expect(mainWrongConfirm(spec, reply, false)).toBeNull();
     }
+  });
+
+  it('keeps everyday phrases that return none on base as none across the three contraction sentences', { meta: { guards: ['R274.3'] } }, () => {
+    const diffs = SENTENCES.flatMap((sentence) => {
+      const q = questionFor(sentence);
+      return BASE_NONE_EVERYDAY.flatMap((reply) => {
+        const got = assessReadingAnswer(q, reply);
+        return got.kind === 'none' ? [] : [`${sentence} | ${reply}: ${JSON.stringify(got)}`];
+      });
+    });
+    expect(diffs).toEqual([]);
   });
 });

@@ -20,7 +20,7 @@ const openSession = async (
   const lesson = makeLesson(questions);
   const kit = readingKit(lesson, { focus: () => startN, onAnswer: (n, answer, v) => saved.push([n, answer, v.right]) });
   if (via === 'speech') {
-    const expected = opener === '对, dog'
+    const expected = opener === '嗯, dog'
       ? 'Did you say "dog"? Please tell me your answer clearly.'
       : 'You mentioned more than one answer—which single one do you choose?';
     expect(kit.resolveTurn(opener, startN)).toEqual({ kind: 'reply', speak: expected });
@@ -57,7 +57,7 @@ describe('contraction confirm: only clear yes saves', () => {
     'contraction confirm: only clear yes saves tool -> yes: 嗯', 'contraction confirm: only clear yes saves tool -> yes: 对', 'contraction confirm: only clear yes saves tool -> yes: 是的', 'contraction confirm: only clear yes saves tool -> yes: 可以', 'contraction confirm: only clear yes saves tool -> yes: yes, please', 'contraction confirm: only clear yes saves tool -> yes: 好的，please', 'contraction confirm: only clear yes saves tool -> skip: next', 'contraction confirm: only clear yes saves tool -> skip: next one', 'contraction confirm: only clear yes saves tool -> skip: go on', 'contraction confirm: only clear yes saves tool -> skip: 继续', 'contraction confirm: only clear yes saves tool -> skip: 下一题',
     'contraction confirm: only clear yes saves tool -> skip: yes, next', 'contraction confirm: only clear yes saves tool -> skip: 好的，请继续', 'contraction confirm: only clear yes saves tool -> ask: I understand', 'contraction confirm: only clear yes saves tool -> ask: got it', 'contraction confirm: only clear yes saves tool -> ask: understand', 'contraction confirm: only clear yes saves tool -> ask: 懂了', 'contraction confirm: only clear yes saves tool -> ask: 明白', 'contraction confirm: only clear yes saves tool -> ask: 明白了', 'contraction confirm: only clear yes saves tool -> ask: 知道了', 'contraction confirm: only clear yes saves tool -> ask: yes？', 'contraction confirm: only clear yes saves tool -> ask: 好的？',
   ] } }, async (via, kind, reply) => {
-    const s = await openSession(TWO_Q, 1, '对, dog', via);
+    const s = await openSession(TWO_Q, 1, '嗯, dog', via);
     const out = s.say(reply);
     if (kind === 'yes') {
       expect(out.kind).toBe('reply');
@@ -76,7 +76,7 @@ describe('contraction confirm: only clear yes saves', () => {
   });
 
   it.each(MOVE_ON)('last question move-on saves nothing and closes confirm: %s', async (reply) => {
-    const s = await openSession(ONE_Q, 1, '对, dog', 'speech');
+    const s = await openSession(ONE_Q, 1, '嗯, dog', 'speech');
     expect(s.say(reply)).toEqual({ kind: 'reply', speak: 'That was the last question!' });
     expect(s.saved).toEqual([]);
     expect(s.say('yes')).toEqual({ kind: 'reply', speak: 'What is your answer?' });
@@ -84,13 +84,13 @@ describe('contraction confirm: only clear yes saves', () => {
   });
 
   it.each(QUESTION_MARKS)('saves nothing for questioned reply: %s', { meta: { guards: ['R273.2'], cases: ['contraction confirm: only clear yes saves saves nothing for questioned reply: yes?', 'contraction confirm: only clear yes saves saves nothing for questioned reply: yes⁇', 'contraction confirm: only clear yes saves saves nothing for questioned reply: yes⁈', 'contraction confirm: only clear yes saves saves nothing for questioned reply: yes⁉', 'contraction confirm: only clear yes saves saves nothing for questioned reply: yes‽'] } }, async (reply) => {
-    const s = await openSession(TWO_Q, 1, '对, dog', 'speech');
+    const s = await openSession(TWO_Q, 1, '嗯, dog', 'speech');
     s.say(reply);
     expect(s.saved).toEqual([]);
   });
 
   it('keeps decline and ambiguous confirm unchanged', async () => {
-    const dec = await openSession(TWO_Q, 1, '对, dog', 'speech');
+    const dec = await openSession(TWO_Q, 1, '嗯, dog', 'speech');
     expect(dec.say('no')).toEqual({ kind: 'reply', speak: 'Okay, what is your answer?' });
     expect(dec.saved).toEqual([]);
     const amb = await openSession(TWO_Q, 1, 'dog or cat', 'speech');
@@ -112,5 +112,14 @@ describe('contraction confirm: only clear yes saves', () => {
     expect(saved).toEqual([]);
     expect(kit.resolveTurn('next', 1).kind).toBe('reply');
     expect(saved).toEqual([[1, 'big dog', false]]);
+  });
+
+  it('asks nothing and saves nothing on yes after "um, is that right?"', { meta: { guards: ['R274.2'] } }, () => {
+    const saved: Array<[number, string, boolean]> = [];
+    const lesson = makeLesson(TWO_Q);
+    const kit = readingKit(lesson, { focus: () => 1, onAnswer: (n, answer, v) => saved.push([n, answer, v.right]) });
+    expect(kit.resolveTurn('um, is that right?', 1)).toEqual({ kind: 'continue' });
+    expect(kit.resolveTurn('yes', 1)).toEqual({ kind: 'reply', speak: 'What is your answer?' });
+    expect(saved).toEqual([]);
   });
 });

@@ -529,10 +529,11 @@ const assessedReply = (q: KeyedReading, trimmed: string): ReadingAnswerAssessmen
   if (hasCompetingGuesses(trimmed, accepted)) return { kind: 'confirm', candidate: trimmed, reason: 'ambiguous' };
   if (isNegatedGuess(trimmed, accepted)) return { kind: 'confirm', candidate: trimmed, reason: 'negated' };
   if (isQuestionEcho(q, trimmed, accepted)) return { kind: 'none' };
-  const hit = fill && isMainMissing(fill) ? mainWrongConfirm(fill, trimmed, matchAcceptedIn(fill, trimmed) !== null) : null;
-  const found = hit ? null : answerIn(q, trimmed);
+  const found = answerIn(q, trimmed);
   const verdict = found === null ? null : judgeReading(q, found);
-  if (hit || found !== null) return hit ?? (verdict ? { kind: 'verdict', verdict } : { kind: 'none' });
-  const wrong = fill ? extractWrongFillCandidate(fill, trimmed) : null;
-  return wrong?.uncertain ? { kind: 'confirm', reason: 'uncertain', candidate: wrong.candidate } : { kind: 'none' };
+  const wrong = found === null && fill ? extractWrongFillCandidate(fill, trimmed) : null;
+  const old: ReadingAnswerAssessment = found !== null ? (verdict ? { kind: 'verdict', verdict } : { kind: 'none' })
+    : wrong?.uncertain ? { kind: 'confirm', reason: 'uncertain', candidate: wrong.candidate } : { kind: 'none' };
+  const asksFirst = fill && isMainMissing(fill) && (old.kind === 'confirm' || (old.kind === 'verdict' && !old.verdict.right));
+  return (asksFirst ? mainWrongConfirm(fill, trimmed, matchAcceptedIn(fill, trimmed) !== null) : null) ?? old;
 };

@@ -27,6 +27,11 @@ const buildApp = async () => {
   return { app, db, voice, id };
 };
 
+const waitForReply = async (spoken: string[], before: number) => {
+  await expect.poll(() => spoken.length).toBeGreaterThan(before);
+  return spoken.at(-1);
+};
+
 const openSession = async () => {
   const { app, db, voice, id } = await buildApp();
   const spoken: string[] = [];
@@ -36,21 +41,30 @@ const openSession = async () => {
       if (frame?.type === 'botText') spoken.push(frame.text);
     }),
   });
-  const turn = async (text: string) => {
-    const before = spoken.length;
-    voice.emit().userText?.(text, true);
-    await expect.poll(() => spoken.length).toBeGreaterThan(before);
-    return spoken.at(-1);
-  };
+  const turn = async (text: string) => { const n = spoken.length; voice.emit().userText?.(text, true); return waitForReply(spoken, n); };
+  const emitUser = async (text: string) => { voice.emit().userText?.(text, true); await new Promise((r) => setTimeout(r, 20)); };
+  const emitBot = async (text: string) => { const n = spoken.length; voice.emit().botText?.(text, true); return waitForReply(spoken, n); };
   const attempts = () => db.prepare('SELECT student, is_right FROM attempts').all();
   const close = async () => { socket.terminate(); await app.close(); db.close(); };
-  return { turn, attempts, close };
+  return { turn, emitUser, emitBot, spokenCount: () => spoken.length, attempts, close };
 };
 
 describe('contraction confirm on /ws/voice', () => {
   it('moves to question 2 and saves no row when "next" follows "对, dog"', { meta: { guards: ['R273.3'] } }, async () => {
     const s = await openSession();
-    expect(await s.turn('对, dog')).toBe('Did you say "dog"? Please tell me your answer clearly.');
+    const before = s.spokenCount();
+    await s.emitUser('对, dog');
+    expect(s.spokenCount()).toBe(before);
+    expect(await s.emitBot('What do you think goes in the blank?')).toBe('What do you think goes in the blank?');
+    expect(s.attempts()).toEqual([]);
+    expect(await s.turn('next')).toContain('z _ o');
+    expect(s.attempts()).toEqual([]);
+    await s.close();
+  });
+
+  it('asks about "dog" on "嗯, dog", moves to question 2 on "next", and saves no row', { meta: { guards: ['R274.1'] } }, async () => {
+    const s = await openSession();
+    expect(await s.turn('嗯, dog')).toBe('Did you say "dog"? Please tell me your answer clearly.');
     expect(s.attempts()).toEqual([]);
     expect(await s.turn('next')).toContain('z _ o');
     expect(s.attempts()).toEqual([]);
