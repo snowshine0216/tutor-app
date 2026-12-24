@@ -23,6 +23,7 @@ acs:
     evidence:
       - "test: qa/src/deploy-files/install.test.ts :: install.sh names no other service"
       - "test: qa/src/deploy-files/install.test.ts :: install.sh refuses to overwrite env, key, secret and data"
+      - "test: qa/src/deploy-files/install-safety.test.ts :: publishes installer secrets atomically and refuses incomplete Phoenix settings"
       - "test: qa/src/deploy-files/round2.test.ts :: install.sh writes Phoenix origin and root URL from the first-install domain"
       - "test: qa/src/deploy-files/round2.test.ts :: install.sh swaps the deployer folder and does not treat a half Phoenix venv as installed"
       - "test: qa/src/deploy-files/round2.test.ts :: install.sh later runs without a domain and rejects a URL as the domain"
@@ -36,6 +37,7 @@ acs:
       - "test: qa/src/deploy-files/sop.test.ts :: each managed server path in the SOP or its parent is used by the deployment files"
       - "test: qa/src/deploy-files/sop.test.ts :: accepts tracked server paths and their immediate children with no help from comments"
       - "test: qa/src/deploy-files/sop.test.ts :: the SOP uses the parent placeholders and names the required operations"
+      - "test: qa/src/deploy-files/install-safety.test.ts :: requires a real base-domain substitution before local or server install steps"
       - "test: qa/src/deploy-files/round2.test.ts :: the SOP clones with https, copies checked backups, and restores with restore-cli"
       - "test: qa/src/deploy-files/round2.test.ts :: the SOP pauses before a deployer update and resumes only after a fix is merged"
       - "test: qa/src/deploy-files/round2.test.ts :: rehearse.sh refuses to run outside a disposable container"

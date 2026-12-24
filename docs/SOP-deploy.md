@@ -1,6 +1,6 @@
 # SOP: Tutor and Phoenix on the VPS
 
-This is for the parent. Commands use `<server-ip>` and `<family-email>`. Do not paste keys into chat or git.
+This is for the parent. Commands use `<server-ip>`, `<family-email>`, and `<base-domain>`. Replace all three before pasting. Do not paste keys into chat or git.
 
 The server is Ubuntu 26.04. Tutor listens on `127.0.0.1` only. The iPad reaches it through Cloudflare.
 
@@ -22,9 +22,9 @@ Order: clone, install, deploy key, stop the Mac app, copy data and fix owners, c
 2. Save the running services, then install. First install takes the base domain:
    ```bash
    systemctl list-units --type=service --state=running --no-pager --plain --no-legend > /root/tutor-services-before.txt
-   sudo bash deploy/install.sh example.com
+   sudo bash deploy/install.sh '<base-domain>'
    ```
-   Later runs do not need the domain: `sudo bash deploy/install.sh`.
+   Later runs can use `sudo bash deploy/install.sh`. If you supply a different domain, the installer reports the mismatch and keeps the existing Phoenix settings.
 3. The script prints the deploy public key from `/etc/tutor/deploy_key.pub`. It does not print private keys or Phoenix passwords.
 4. The timers start at install. Until `/etc/tutor/tutor.env` exists the deployer logs `waiting for /etc/tutor/tutor.env` and counts no failed attempt. A missing database is a valid first install.
 5. `systemctl start tutor` cannot work before a release exists. Watch the first deploy instead (step 3.6).
@@ -55,19 +55,24 @@ Stop the Mac app first. A live copy of a running SQLite database can be torn. Ru
    backup_dir=$(mktemp -d) &&
    node deploy/src/backup-cli.ts backend/data/tutor.sqlite "$backup_dir" 14 &&
    scp "$backup_dir"/tutor-*.sqlite root@<server-ip>:/var/lib/tutor/data/tutor.sqlite &&
-   ssh -n root@<server-ip> 'chown -R tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data && stat -c %s /var/lib/tutor/data/tutor.sqlite'
+   ssh -n root@<server-ip> 'chown -Rh tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data && stat -c %s /var/lib/tutor/data/tutor.sqlite'
    ```
 4. Go on only if that line shows the size. Copy `tutor.env` last. Edit the host line on a mode-600 temporary copy so the Mac `.env` stays unchanged. The timer can start the app within a minute, so the file must never be readable by others on the server, not even briefly. Join the commands so a failure stops:
    ```bash
+   tutor_host='tutor.<base-domain>' &&
+   case "$tutor_host" in
+     *[!A-Za-z0-9.-]*) echo 'Replace <base-domain> with your real base domain before pasting.' >&2; false ;;
+     *) true ;;
+   esac &&
    env_copy=$(mktemp) &&
    chmod 600 "$env_copy" &&
    cp .env "$env_copy" &&
    chmod 600 "$env_copy" &&
    if grep -q '^TUTOR_PUBLIC_HOST=' "$env_copy"; then
-     sed -i.bak 's/^TUTOR_PUBLIC_HOST=.*/TUTOR_PUBLIC_HOST=tutor.example.com/' "$env_copy" && rm -f "$env_copy.bak"
+     sed -i.bak "s/^TUTOR_PUBLIC_HOST=.*/TUTOR_PUBLIC_HOST=$tutor_host/" "$env_copy" && rm -f "$env_copy.bak"
    else
      if [ -n "$(tail -c 1 "$env_copy")" ]; then printf '\n' >> "$env_copy"; fi
-     printf '%s\n' 'TUTOR_PUBLIC_HOST=tutor.example.com' >> "$env_copy"
+     printf '%s\n' "TUTOR_PUBLIC_HOST=$tutor_host" >> "$env_copy"
    fi &&
    ssh root@<server-ip> 'umask 077; cat > /etc/tutor/tutor.env.new && chmod 600 /etc/tutor/tutor.env.new && mv /etc/tutor/tutor.env.new /etc/tutor/tutor.env' < "$env_copy" &&
    rm -f "$env_copy"
@@ -89,10 +94,10 @@ Phoenix starts empty. Leave the Mac Phoenix data where it is.
 
 Do these in order. No inbound port is opened.
 
-1. Create a Cloudflare Access application for `tutor.example.com`. Allow `<family-email>`.
-2. Create a second Access application for `phoenix.example.com`. Allow `<family-email>`.
-3. Add the tunnel route for `tutor.example.com` to `http://127.0.0.1:8787`.
-4. Add the tunnel route for `phoenix.example.com` to `http://127.0.0.1:6006`.
+1. Create a Cloudflare Access application for `tutor.<base-domain>`. Allow `<family-email>`.
+2. Create a second Access application for `phoenix.<base-domain>`. Allow `<family-email>`.
+3. Add the tunnel route for `tutor.<base-domain>` to `http://127.0.0.1:8787`.
+4. Add the tunnel route for `phoenix.<base-domain>` to `http://127.0.0.1:6006`.
 5. On each route, turn on **Protect with Access**.
 6. Open both hostnames. Each one must ask for login.
 
@@ -261,7 +266,7 @@ fi
 
 ## 13. Phoenix login
 
-1. Open `https://phoenix.example.com`. Cloudflare Access asks for `<family-email>`.
+1. Open `https://phoenix.<base-domain>`. Cloudflare Access asks for `<family-email>`.
 2. Phoenix then asks for its own login. The email is `admin@localhost`.
 3. Read the first password on the server:
    ```bash
@@ -325,3 +330,4 @@ Restore: use section 12.
 9. Deleting `/opt/tutor/repo.git` is safe. It is only a cache. The next deploy clones it again.
 10. If the log says `state.json was unreadable`, check status (section 5), then resume.
 11. If status shows `rolling-back` for more than a few minutes, restore an older checked Tutor backup using section 12.
+12. If Tutor reports a missing database after it has already served a release, restore a checked Tutor backup using section 12. The timer and service start check refuse to recreate an empty history.
