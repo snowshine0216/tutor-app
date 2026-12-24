@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
+import { DEFAULT_UPSTREAM } from './git.ts';
 import { waitUntil } from './health.ts';
 import type { Io, Layout, SpawnCall } from './types.ts';
 
@@ -40,7 +41,7 @@ export const productionIo = (): Io => {
   const layout = layoutFromEnv();
   return {
     layout,
-    upstream: process.env.TUTOR_UPSTREAM ?? layout.repoGit,
+    upstream: process.env.TUTOR_UPSTREAM ?? DEFAULT_UPSTREAM,
     pid: process.pid,
     alive: (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } },
     now: () => new Date(),
