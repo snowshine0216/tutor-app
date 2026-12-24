@@ -1,29 +1,29 @@
-commit: d88cd9cbf70ef31b3a725a8c719b2ff394a69cb4
+commit: e7a10f94de4a17a91912790b5b4d1a96454b7dc8
 dirty: false
-at: 2026-12-24T11:40:03.050Z
+at: 2026-12-24T12:19:01.728Z
 command: docker rm -f tutor-t117-rehearse >/dev/null 2>&1 || true; docker run --name tutor-t117-rehearse --platform linux/arm64 --memory=5g -e TUTOR_REHEARSE=1 -v "$PWD:/src:ro" -v tutor-t117-npm:/root/.npm -v tutor-t117-build:/var/cache/tutor-build ubuntu:26.04 bash /src/deploy/rehearse.sh
 exit: 0
 ---
 /tmp/node-arm/node-v24.19.0-linux-arm64.tar.xz: OK
 Deploy public key (/etc/tutor/deploy_key.pub):
-ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPzqYD7S+a1q44+kAbIGjRNAyX0+EAa7N+lynfqrB3MG tutor-deploy
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDzCYI4UzYhI7jFfNZH0zKGlueuuyijFEfkpRfscrYQB tutor-deploy
 tutor.service stays stopped until /etc/tutor/tutor.env and a release exist
 waiting for /etc/tutor/tutor.env
 waiting without tutor.env
-deployed f9b0d6cfa65d46fe3fc29bad80ef84d11927d11f
-first deploy with WAL row f9b0d6cfa65d46fe3fc29bad80ef84d11927d11f
-deployed a84df76e7cd6ac577d84ad06fa7dcf9edccefc26
-second deploy a84df76e7cd6ac577d84ad06fa7dcf9edccefc26
-rolled back a3d8b6c339afd7ca61316b67e64589bff0059d75
+deployed f377d3ee0703716df0534f273ecc2dce22c713d0
+first deploy with WAL row f377d3ee0703716df0534f273ecc2dce22c713d0
+deployed cc812e38fe10c991cfb0e63fe49bc09e9ebc00c7
+second deploy cc812e38fe10c991cfb0e63fe49bc09e9ebc00c7
+rolled back 27b33481419a00ee3af18e612b6c0df6e4a86fbf
 automatic rollback keeps the row and tutor can write
-rolled back a3d8b6c339afd7ca61316b67e64589bff0059d75
-rolled back a3d8b6c339afd7ca61316b67e64589bff0059d75
+rolled back 27b33481419a00ee3af18e612b6c0df6e4a86fbf
+rolled back 27b33481419a00ee3af18e612b6c0df6e4a86fbf
 same bad commit stops after 3 attempts
 paused
 paused does nothing
 resumed
-deployed 4e186526ffb07685e46655d46b98729b4742bbd0
-resume retries 4e186526ffb07685e46655d46b98729b4742bbd0
+deployed 559918fb5de863bd1862f4db0c3522c2b9b0c947
+resume retries 559918fb5de863bd1862f4db0c3522c2b9b0c947
 build failed: npm ci
 npm error     Limits the ability for npm to fetch dependencies from urls.
 npm error
@@ -64,15 +64,15 @@ npm error
 npm error aliases: clean-install, ic, install-clean, isntall-clean
 npm error
 npm error Run "npm help ci" for more info
-npm error A complete log of this run can be found in: /var/cache/tutor-build/.npm/_logs/2026-12-24T11_39_26_961Z-debug-0.log
+npm error A complete log of this run can be found in: /var/cache/tutor-build/.npm/_logs/2026-12-24T12_18_19_407Z-debug-0.log
 broken build leaves the app up
 resumed
-deployed 385d89fb628c52ec0e5aac1468821ebd9638d6e6
-rolled back to 4e186526ffb07685e46655d46b98729b4742bbd0
+deployed fe2b7e5258ce54989f66853e190e9d16ad68d634
+rolled back to 559918fb5de863bd1862f4db0c3522c2b9b0c947
 manual rollback keeps newest rows
 resumed
-deployed 5b7874ea2a3dd564758faf59dd9a09dded04da94
-rolled back to 4e186526ffb07685e46655d46b98729b4742bbd0
+deployed 39da96e7804592d326ca239f85b036aaeca24774
+rolled back to 559918fb5de863bd1862f4db0c3522c2b9b0c947
 E1 for real keeps answer-after-deploy
 paused
 resumed
@@ -80,7 +80,12 @@ restore-cli missing file refuses and keeps rows
 paused
 resumed
 restore-cli
-deployed cf30cfce307d5fb1091ee5c6e189cc164cf9e1fa
+inactive
+Tutor database is missing. Restore it using SOP 12.
+paused
+resumed
+missing live database requires restore
+deployed 1dbed0cfc653509a7bfeafbc3ae1cdabb300df2b
 index.lock and empty refs/heads/main do not block deploy
 state.json was unreadable; kept as state.json.broken, rebuilt from current, deploys paused
 empty state.json pauses and keeps the app running
@@ -88,4 +93,6 @@ resumed
 no fake key value in any deploy output
 release files not writable by tutor or tutor-build
 rehearse ok
+curl: (7) Failed to connect to 127.0.0.1 port 8787 after 0 ms: Could not connect to server
+Tutor database is missing. Restore it using SOP 12.
 curl: (7) Failed to connect to 127.0.0.1 port 8787 after 0 ms: Could not connect to server
