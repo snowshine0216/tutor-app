@@ -5,4 +5,9 @@ if (!source || !folder || !daysText) {
   console.error('usage: backup-cli.ts <source.sqlite> <backup-folder> <days-to-keep>');
   process.exit(2);
 }
-await backupAndPrune({ source, folder, days: parseDays(daysText), now: new Date() });
+try {
+  await backupAndPrune({ source, folder, days: parseDays(daysText), now: new Date() });
+} catch (error) {
+  console.error(error instanceof Error ? error.message : 'backup failed');
+  process.exit(1);
+}

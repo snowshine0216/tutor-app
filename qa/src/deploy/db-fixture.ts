@@ -5,7 +5,7 @@ import { dirname } from 'node:path';
 export const writeNote = (path: string, note: string): void => {
   mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
-  db.exec('PRAGMA journal_mode = WAL; CREATE TABLE IF NOT EXISTS notes (note TEXT);');
+  db.exec('PRAGMA journal_mode = WAL; CREATE TABLE IF NOT EXISTS notes (note TEXT); CREATE TABLE IF NOT EXISTS attempts (id TEXT PRIMARY KEY);');
   db.prepare('INSERT INTO notes (note) VALUES (?)').run(note);
   db.close();
 };
