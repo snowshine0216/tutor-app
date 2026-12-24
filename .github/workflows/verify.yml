@@ -35,7 +35,10 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$TUTOR_HEAD"
           test ! -f .env
-          npm run verify || true
+          rm -f qa/runs/latest
+          rc=0
+          npm run verify || rc=$?
+          test "$rc" -eq 1
           node_modules/.bin/tsx qa/src/hosted-report-cli.ts
   mutate:
     name: mutate-part (${{ matrix.part }})
@@ -68,6 +71,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$TUTOR_HEAD"
           test ! -f .env
           npm run -s mutate:part -- ${{ matrix.part }}
+          status=$(git status --porcelain --untracked-files=normal)
+          test -z "$status"
   mutated:
     name: mutate-tutor
     needs: mutate

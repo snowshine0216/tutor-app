@@ -10,7 +10,7 @@ acs:
       - "test: qa/src/mutation-parts.test.ts :: matches the workflow matrix part names exactly"
       - "test: qa/src/mutation-parts.test.ts :: stops at the first failing command with its exit code and rejects bad part names"
   - id: SKIP
-    text: "QA_MUTATE_ELSEWHERE=1 skips only mutate with an output naming the hosted jobs while keeping QA_SEED_STEP working; the report stays ok: false with skipped: ['mutate'] and exit code 1, and is refused by verify:done, merge:safe and checks:verify. hosted-report accepts only a clean matching-commit report with no failures, skipped exactly ['mutate'], and every VERIFY_STEPS step once in order with all others pass."
+    text: "QA_MUTATE_ELSEWHERE=1 skips only mutate with an output naming the hosted jobs while keeping QA_SEED_STEP working; the report stays ok: false with skipped: ['mutate'] and exit code 1, and is refused by verify:done, merge:safe and checks:verify. hosted-report checks only matching commit, not dirty, ok false, an empty failed list, only mutate skipped, and the expected step names and statuses in order."
     kind: unit
     evidence:
       - "test: qa/src/steps.test.ts :: skips only mutate when QA_MUTATE_ELSEWHERE=1 and preserves QA_SEED_STEP"
@@ -19,12 +19,14 @@ acs:
       - "test: qa/src/hosted-report.test.ts :: refuses %s"
       - "test: qa/src/hosted-report.test.ts :: CLI exits 0 on valid report and 1 when missing or invalid"
   - id: HOSTED
-    text: "verify.yml runs verify-tutor with QA_MUTATE_ELSEWHERE=1 and hosted-report-cli.ts, five macos-15 mutate-part matrix jobs (60 min, fail-fast: false), mutate-tutor aggregator (ubuntu-latest, permissions: {}, 5 min) that succeeds only if every part succeeded, and approve-tutor needing [verify, mutated, grade]. All candidate jobs check out head SHA without persisted credentials, and REQUIRED_JOBS includes mutate-tutor."
+    text: "verify.yml runs verify-tutor with QA_MUTATE_ELSEWHERE=1 (removing qa/runs/latest before verify, requiring exit code 1, then running hosted-report-cli.ts), five macos-15 mutate-part matrix jobs (60 min, fail-fast: false; failing after each part if the working tree is dirty or git status fails), mutate-tutor aggregator (ubuntu-latest, permissions: {}, 5 min) that succeeds only if every part succeeded, and approve-tutor needing [verify, mutated, grade]. All candidate jobs check out head SHA without persisted credentials, and REQUIRED_JOBS includes mutate-tutor."
     kind: unit
     evidence:
       - "test: qa/src/hosted.test.ts :: rejects missing, skipped, neutral, stale, duplicate and wrong-source hosted checks"
       - "test: qa/src/hosted.test.ts :: publishes the exact required names with owner approval after both independent jobs"
       - "test: qa/src/hosted.test.ts :: gives the full verify an hour on the hosted runner, and the grade check ten minutes"
+      - "test: qa/src/hosted-steps.test.ts :: verify step clears latest, requires exit 1 from verify, and runs the report checker"
+      - "test: qa/src/hosted-steps.test.ts :: mutate step fails when the part fails, the tree is dirty, or git status fails"
   - id: H1
     text: "The parent agreed on 2026-12-24 to the proposal that the hosted check is fixed before T112b in one small PR that gives the mutation tests their own job, because they do not finish within the 60 minutes of `verify-tutor`. One job would hit the same limit, so the split into five parallel jobs and the new required check `mutate-tutor` were explained to the parent afterwards. Push of a passing candidate and the PR are part of that plan; merge, deploy and family-server restart are not included."
     kind: human
@@ -32,3 +34,4 @@ acs:
       - 'parent: 2026-12-24 replied: agree, start the GitHub check fix (relayed by the coordinating agent)'
 # Known gaps
 # - Not shown before the PR runs: that the hosted verify-tutor job and all five mutate-part jobs finish within 60 minutes on GitHub's macos-15 runners.
+# - hosted-report.ts does not compare step commands or single journeys (a failed journey already fails the e2e step).

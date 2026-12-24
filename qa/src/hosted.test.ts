@@ -11,6 +11,17 @@ const good: HostedRun = {
   jobs: ['verify-tutor', 'mutate-tutor', 'grade-tutor', 'approve-tutor'].map(name => ({ name, conclusion: 'success' })),
 };
 
+const jobCases = () => REQUIRED_JOBS.flatMap((name) => {
+  const job = good.jobs.find((j) => j.name === name)!;
+  return [
+    { jobs: good.jobs.filter((j) => j.name !== name) },
+    { jobs: [...good.jobs, job] },
+    ...['skipped', 'neutral', 'failure', null].map((conclusion) => ({
+      jobs: good.jobs.map((j) => (j.name === name ? { ...j, conclusion } : j)),
+    })),
+  ];
+});
+
 it('rejects missing, skipped, neutral, stale, duplicate and wrong-source hosted checks', { meta: { guards: ['R109.1'] } }, () => {
   const check = (run?: HostedRun) => hostedProblems(run, 'candidate', 9);
   expect(check(good)).toEqual([]);
@@ -19,9 +30,7 @@ it('rejects missing, skipped, neutral, stale, duplicate and wrong-source hosted 
     { path: '.github/workflows/other.yml' }, { head_sha: 'old' }, { event: 'push' },
     { pull_requests: [{ number: 8 }] }, { status: 'queued' }, { conclusion: 'failure' },
     { jobs: [] }, { jobs: good.jobs.slice(1) }, { jobs: [...good.jobs, good.jobs[0]] },
-    ...['skipped', 'neutral', 'failure', null].map(conclusion => ({
-      jobs: good.jobs.map((job, i) => i === 1 ? { ...job, conclusion } : job),
-    })),
+    ...jobCases(),
   ]) expect(check({ ...good, ...change }), JSON.stringify(change)).not.toEqual([]);
 });
 
