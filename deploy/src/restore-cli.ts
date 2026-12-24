@@ -1,4 +1,5 @@
 // Server: /opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts <backup.sqlite> <database.sqlite> <service>
+import { existsSync } from 'node:fs';
 import { assertBackup } from './inspect.ts';
 import { acquireLock, releaseLock } from './lock.ts';
 import { isPaused } from './pause.ts';
@@ -24,18 +25,36 @@ export type RestoreInput = {
 
 export const restoreFromBackup = async (input: RestoreInput): Promise<void> => {
   assertBackup(input.backup, input.service);
+  if (input.lock && !input.lock()) throw new Error('restore refused: a deploy is running');
+  try { await restoreLocked(input); }
+  finally { input.unlock?.(); }
+};
+
+const restoreLocked = async (input: RestoreInput): Promise<void> => {
   if (input.service === 'tutor.service' && !input.paused) throw new Error('restore refused: pause tutor deploys first');
   if (input.service === 'tutor.service' && (input.phase ?? 'idle') !== 'idle') throw new Error('restore refused: deploy phase is not idle');
-  if (input.lock && !input.lock()) throw new Error('restore refused: a deploy is running');
-  try { await restoreStopped(input); }
-  finally { input.unlock?.(); }
+  await restoreStopped(input);
 };
 
 const restoreStopped = async (input: RestoreInput): Promise<void> => {
   await input.stop();
   if (!(await input.inactive())) throw new Error(`restore refused: ${input.service} is still active`);
-  restoreDatabase(input.database, input.backup, `${input.database}.aside`);
+  try { restoreDatabase(input.database, input.backup, `${input.database}.aside`); }
+  catch (error) {
+    if (existsSync(input.database)) await input.start();
+    throw error;
+  }
   await input.start();
+};
+
+const cliRestore = async (io: ReturnType<typeof productionIo>, backup: string, database: string, service: string): Promise<void> => {
+  const state = rebuildBrokenState(io.layout, io.log);
+  await restoreFromBackup({
+    backup, database, service, paused: isPaused(io.layout), phase: state.phase,
+    stop: () => stopUnit(runSystemctl, service),
+    start: () => startUnit(runSystemctl, service),
+    inactive: async () => runSystemctl(['is-active', service]).stdout.trim() !== 'active',
+  });
 };
 
 const cli = async (): Promise<void> => {
@@ -45,20 +64,12 @@ const cli = async (): Promise<void> => {
     process.exit(2);
   }
   const io = productionIo();
-  try {
-    const state = rebuildBrokenState(io.layout, io.log);
-    await restoreFromBackup({
-      backup, database, service, paused: isPaused(io.layout), phase: state.phase,
-      lock: service === 'tutor.service' ? () => acquireLock(io) : undefined,
-      unlock: service === 'tutor.service' ? () => releaseLock(io) : undefined,
-      stop: () => stopUnit(runSystemctl, service),
-      start: () => startUnit(runSystemctl, service),
-      inactive: async () => runSystemctl(['is-active', service]).stdout.trim() !== 'active',
-    });
-  } catch (error) {
+  if (service === 'tutor.service' && !acquireLock(io)) { console.error('restore refused: a deploy is running'); process.exit(1); }
+  try { await cliRestore(io, backup, database, service); }
+  catch (error) {
     console.error(error instanceof Error ? error.message : 'restore failed');
     process.exit(1);
-  }
+  } finally { if (service === 'tutor.service') releaseLock(io); }
 };
 
 if (process.argv[1]?.endsWith('restore-cli.ts')) await cli();
