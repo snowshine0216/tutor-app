@@ -1,0 +1,27 @@
+[Unit]
+Description=Tutor
+After=network.target
+
+[Service]
+Type=simple
+User=tutor
+Group=tutor
+WorkingDirectory=/opt/tutor/current/backend
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=8787
+Environment=TZ=Asia/Singapore
+Environment=TUTOR_DATA_DIR=/var/lib/tutor/data
+Environment=PATH=/opt/tutor/node/bin:/usr/bin
+EnvironmentFile=/etc/tutor/tutor.env
+ExecStart=/opt/tutor/node/bin/node --import tsx src/main.ts
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UMask=0077
+ReadWritePaths=/var/lib/tutor/data
+
+[Install]
+WantedBy=multi-user.target

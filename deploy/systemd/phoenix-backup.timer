@@ -1,0 +1,10 @@
+[Unit]
+Description=Phoenix backup at 03:30 Singapore
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Asia/Singapore
+Persistent=true
+Unit=phoenix-backup.service
+
+[Install]
+WantedBy=timers.target
