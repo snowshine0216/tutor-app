@@ -54,5 +54,12 @@ const deployTip = async (io: Io, state: State, sha: string): Promise<number> => 
     writeState(io.layout, { ...state, phase: 'idle', candidate: null, failed: bumpFail(state.failed, sha) });
     throw error;
   }
-  return (await switchRelease(io, { ...state, phase: 'preparing', candidate: sha }, sha)).code;
+  try {
+    return (await switchRelease(io, { ...state, phase: 'preparing', candidate: sha }, sha)).code;
+  } catch (error) {
+    if (crashed(error)) throw error;
+    const now = readState(io.layout);
+    writeState(io.layout, { ...now, failed: bumpFail(now.failed, sha) });
+    throw error;
+  }
 };

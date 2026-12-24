@@ -2,12 +2,14 @@ export const HEALTH_AFTER_START_MS = 60_000;
 export const HEALTH_REQUEST_MS = 2_000;
 export const IDLE_HEALTH_MS = 5_000;
 
-export const waitUntil = async (ok: () => Promise<boolean>, tries: number, pause: () => Promise<void>): Promise<boolean> => {
-  for (let n = 0; n < tries; n += 1) {
+export const waitUntil = async (ok: () => Promise<boolean>, limitMs: number, pause: () => Promise<void>): Promise<boolean> => {
+  const deadline = Date.now() + limitMs;
+  while (Date.now() < deadline) {
     if (await ok()) return true;
+    if (Date.now() >= deadline) break;
     await pause();
   }
-  return false;
+  return Date.now() < deadline ? ok() : false;
 };
 
 type HealthFetch = (url: string, init: { signal: AbortSignal }) => Promise<{ ok: boolean; json: () => Promise<{ ok?: boolean }> }>;

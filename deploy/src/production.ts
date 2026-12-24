@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { DEFAULT_UPSTREAM } from './git.ts';
 import { deployerAlive } from './lock.ts';
 import { fetchHealth, HEALTH_AFTER_START_MS, HEALTH_REQUEST_MS, IDLE_HEALTH_MS, waitUntil } from './health.ts';
-import { realPreflightSpawn, startPreflightProcess, stopChild } from './preflight.ts';
+import { childExited, realPreflightSpawn, startPreflightProcess, stopChild } from './preflight.ts';
 import { runChild, runSystemctl } from './spawn.ts';
 import { startUnit, stopUnit } from './systemd.ts';
 import type { Io, Layout } from './types.ts';
@@ -40,8 +40,6 @@ const idsOf = (spec: string): { uid: number; gid: number } => {
 
 const pause = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 200); });
 
-const triesFor = (totalMs: number): number => Math.max(1, Math.ceil(totalMs / 200));
-
 const pageOk = async (port: number): Promise<boolean> => {
   try { return (await fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(HEALTH_REQUEST_MS) })).ok; }
   catch { return false; }
@@ -60,10 +58,10 @@ export const productionIo = (): Io => {
     run: async (call) => runChild(call),
     stopLive: () => stopUnit(runSystemctl, 'tutor.service'),
     startLive: () => startUnit(runSystemctl, 'tutor.service'),
-    liveHealthy: () => waitUntil(() => fetchHealth(layout.livePort, HEALTH_REQUEST_MS), triesFor(HEALTH_AFTER_START_MS), pause),
-    idleHealthy: () => waitUntil(() => fetchHealth(layout.livePort, HEALTH_REQUEST_MS), triesFor(IDLE_HEALTH_MS), pause),
+    liveHealthy: () => waitUntil(() => fetchHealth(layout.livePort, HEALTH_REQUEST_MS), HEALTH_AFTER_START_MS, pause),
+    idleHealthy: () => waitUntil(() => fetchHealth(layout.livePort, HEALTH_REQUEST_MS), IDLE_HEALTH_MS, pause),
     startPreflight: async (opts) => startNode(layout, opts),
-    preflightOk: () => waitUntil(async () => (await fetchHealth(layout.preflightPort, HEALTH_REQUEST_MS)) && (await pageOk(layout.preflightPort)), triesFor(HEALTH_AFTER_START_MS), pause),
+    preflightOk: () => waitUntil(async () => (await fetchHealth(layout.preflightPort, HEALTH_REQUEST_MS)) && (await pageOk(layout.preflightPort)), HEALTH_AFTER_START_MS, pause),
     exists: (path) => existsSync(path),
     chown: (path, spec) => { const { uid, gid } = idsOf(spec); lchownSync(path, uid, gid); },
     chmod: (path, mode) => { chmodSync(path, mode); },
@@ -74,6 +72,6 @@ const startNode = async (layout: Layout, opts: { release: string; dataDir: strin
   const child = await startPreflightProcess(realPreflightSpawn, { nodeBin: layout.nodeBin, release: opts.release, env: opts.env });
   return {
     stop: () => stopChild(child, 5_000),
-    exited: () => child.exitCode !== null,
+    exited: () => childExited(child),
   };
 };

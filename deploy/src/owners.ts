@@ -24,3 +24,14 @@ export const chmodTree = (path: string, dirMode: number, fileMode: number, chmod
   if (!stat.isDirectory()) return;
   readdirSync(path).forEach((name) => chmodTree(join(path, name), dirMode, fileMode, chmod));
 };
+
+export const giveRelease = (
+  path: string,
+  spec: string,
+  run: (argv: readonly string[]) => { status: number; stdout: string; stderr: string },
+): void => {
+  const owned = run(['chown', '-Rh', spec, path]);
+  if (owned.status !== 0) throw new Error(`chown failed: ${path}`);
+  const mode = run(['chmod', '-R', 'u=rwX,go=rX', path]);
+  if (mode.status !== 0) throw new Error(`chmod failed: ${path}`);
+};

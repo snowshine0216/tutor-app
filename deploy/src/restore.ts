@@ -1,5 +1,5 @@
 import { chmodSync, chownSync, copyFileSync, existsSync, mkdirSync, openSync, closeSync, fsyncSync, renameSync, statSync, unlinkSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 const SIDECARS = ['', '-wal', '-shm'] as const;
 
@@ -17,9 +17,12 @@ const moveAside = (liveDb: string, asideDir: string): void => {
 };
 
 const metaOf = (path: string): { mode: number; uid: number; gid: number } => {
-  if (!existsSync(path)) return { mode: 0o600, uid: process.getuid?.() ?? 0, gid: process.getgid?.() ?? 0 };
-  const st = statSync(path);
-  return { mode: st.mode & 0o777, uid: st.uid, gid: st.gid };
+  if (existsSync(path)) {
+    const st = statSync(path);
+    return { mode: st.mode & 0o777, uid: st.uid, gid: st.gid };
+  }
+  const folder = statSync(dirname(path));
+  return { mode: 0o600, uid: folder.uid, gid: folder.gid };
 };
 
 const writeRestored = (liveDb: string, backupFile: string, meta: { mode: number; uid: number; gid: number }): void => {

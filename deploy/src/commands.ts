@@ -4,7 +4,9 @@ import { isPaused, setPauseFile } from './pause.ts';
 import { pointCurrent } from './release.ts';
 import { readState, writeState } from './state.ts';
 import { runDeploy } from './run.ts';
-import type { Io } from './types.ts';
+import type { Io, State } from './types.ts';
+
+export const LOCK_BUSY = 'a deploy is running; try again in a few minutes';
 
 export const dispatch = async (cmd: string, io: Io): Promise<number> => {
   if (cmd === 'run') return runDeploy(io);
@@ -17,7 +19,7 @@ export const dispatch = async (cmd: string, io: Io): Promise<number> => {
 };
 
 const withLock = async (io: Io, fn: () => number): Promise<number> => {
-  if (!acquireLock(io)) { io.log('lock held'); return 1; }
+  if (!acquireLock(io)) { io.log(LOCK_BUSY); return 1; }
   try { return fn(); } finally { releaseLock(io); }
 };
 
@@ -40,20 +42,34 @@ const setPaused = (io: Io, paused: boolean): number => {
 };
 
 const rollbackCmd = async (io: Io): Promise<number> => {
-  if (!acquireLock(io)) { io.log('lock held'); return 1; }
+  if (!acquireLock(io)) { io.log(LOCK_BUSY); return 1; }
   try { return await rollbackLocked(io); } finally { releaseLock(io); }
 };
 
 const rollbackLocked = async (io: Io): Promise<number> => {
   const state = readState(io.layout);
   if (!state.previous) { io.log('rollback failed: no previous release'); return 1; }
-  writeState(io.layout, { ...state, phase: 'rolling-back', candidate: state.live });
+  await beginManualRollback(io, state);
+  return finishManualRollback(io, state);
+};
+
+const beginManualRollback = async (io: Io, state: State): Promise<void> => {
+  writeState(io.layout, { ...state, phase: 'manual-rollback', candidate: state.live });
+  io.interrupt('rollback-phase');
   if (io.exists(io.layout.dbFile)) await backupAndPrune({ source: io.layout.dbFile, folder: io.layout.backupDir, days: 14, now: io.now() });
+  io.interrupt('rollback-backup');
   await io.stopLive();
-  pointCurrent(io.layout, state.previous);
-  writeState(io.layout, { ...state, live: state.previous, previous: state.live, phase: 'idle', blocked: state.live });
+  io.interrupt('rollback-stop');
+  pointCurrent(io.layout, state.previous!);
+  io.interrupt('rollback-current');
+};
+
+const finishManualRollback = async (io: Io, state: State): Promise<number> => {
+  writeState(io.layout, { ...state, live: state.previous, previous: state.live, phase: 'idle', blocked: state.live, candidate: null });
+  io.interrupt('rollback-state');
   setPauseFile(io.layout, true);
   await io.startLive();
+  io.interrupt('rollback-start');
   if (await io.liveHealthy()) { io.log(`rolled back to ${state.previous}`); return 0; }
   io.log(`rollback unhealthy: previous release ${state.previous} is not healthy`);
   return 1;

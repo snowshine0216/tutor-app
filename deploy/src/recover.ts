@@ -1,10 +1,12 @@
 import { join } from 'node:path';
+import { setPauseFile } from './pause.ts';
 import { currentSha, pointCurrent } from './release.ts';
 import { restoreDatabase } from './restore.ts';
 import { writeState } from './state.ts';
 import type { Io, State } from './types.ts';
 
 export const ensureRunning = async (io: Io): Promise<void> => {
+  if (!io.exists(io.layout.envFile) || !currentSha(io.layout)) return;
   if (!(await io.idleHealthy())) await io.startLive();
 };
 
@@ -31,7 +33,17 @@ const restoreOnce = async (io: Io, state: State): Promise<State> => {
   return startOld(io, { ...state, phase: 'restored' });
 };
 
+const finishManualRollback = async (io: Io, state: State): Promise<State> => {
+  if (state.previous) pointCurrent(io.layout, state.previous);
+  const next = { ...state, live: state.previous, previous: state.live, phase: 'idle' as const, candidate: null, blocked: state.live };
+  writeState(io.layout, next);
+  setPauseFile(io.layout, true);
+  await io.startLive();
+  return next;
+};
+
 export const recover = async (io: Io, state: State): Promise<State> => {
+  if (state.phase === 'manual-rollback') return finishManualRollback(io, state);
   if (state.phase === 'idle' || state.phase === 'preparing') {
     await ensureRunning(io);
     if (state.phase === 'preparing') writeState(io.layout, { ...state, phase: 'idle', candidate: null });
