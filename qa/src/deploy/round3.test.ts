@@ -46,7 +46,8 @@ it('only automatic rollback of a started candidate and restore-cli restore a dat
   const dir = new URL('../../../deploy/src/', import.meta.url);
   const callers = readdirSync(dir).filter((name) => name.endsWith('.ts') && name !== 'restore.ts')
     .filter((name) => /restoreDatabase\(/.test(readFileSync(new URL(name, dir), 'utf8')));
-  expect(callers.sort()).toEqual(['recover.ts', 'restore-cli.ts', 'switch.ts']);
+  expect(callers.sort()).toEqual(['restore-cli.ts', 'switch.ts']);
+  expect(readFileSync(new URL('recover.ts', dir), 'utf8')).toMatch(/tryRestore/);
   expect(readFileSync(new URL('recover.ts', dir), 'utf8')).toMatch(/manual-rollback/);
   expect(readFileSync(new URL('commands.ts', dir), 'utf8')).not.toMatch(/restoreDatabase/);
 });

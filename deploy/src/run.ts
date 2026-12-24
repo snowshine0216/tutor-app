@@ -4,7 +4,7 @@ import { acquireLock, releaseLock } from './lock.ts';
 import { buildRelease, preflightRelease } from './prepare.ts';
 import { recover } from './recover.ts';
 import { isPaused } from './pause.ts';
-import { readState, writeState } from './state.ts';
+import { rebuildBrokenState, readState, writeState } from './state.ts';
 import { switchRelease } from './switch.ts';
 import type { Io, State } from './types.ts';
 
@@ -27,9 +27,10 @@ export const runDeploy = async (io: Io): Promise<number> => {
 };
 
 const runLocked = async (io: Io): Promise<number> => {
-  const current = readState(io.layout);
+  const current = rebuildBrokenState(io.layout, io.log);
   if (isPaused(io.layout) && (current.phase === 'idle' || current.phase === 'preparing')) return 0;
   const recovered = await recover(io, current);
+  if (recovered.phase !== 'idle') return 1;
   if (isPaused(io.layout)) return 0;
   if (!io.exists(io.layout.envFile)) { io.log('waiting for /etc/tutor/tutor.env'); return 0; }
   const tip = fetchMain(io.layout, io.upstream);

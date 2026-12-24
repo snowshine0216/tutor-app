@@ -13,7 +13,7 @@ export type World = {
   logs: string[];
   spawns: SpawnCall[];
   health: Record<string, boolean>;
-  running: { live: boolean };
+  running: { live: boolean; sha: string | null };
   crashAt: { point: string | null };
   preflightEnvs: Record<string, string>[];
 };
@@ -56,34 +56,40 @@ export const makeWorld = (): World => {
   mkdirSync(join(layout.releases, sha), { recursive: true });
   symlinkSync(join(layout.releases, sha), layout.current);
   writeFileSync(join(layout.stateDir, 'state.json'), `${JSON.stringify({ live: sha, previous: null, failed: {}, paused: false, phase: 'idle', candidate: null, backup: null, blocked: null })}\n`);
-  const world = { root, work, layout, logs: [] as string[], spawns: [] as SpawnCall[], health: { [sha]: true } as Record<string, boolean>, running: { live: true }, crashAt: { point: null as string | null }, preflightEnvs: [] as Record<string, string>[], io: null as unknown as Io };
+  const world = { root, work, layout, logs: [] as string[], spawns: [] as SpawnCall[], health: { [sha]: true } as Record<string, boolean>, running: { live: true, sha }, crashAt: { point: null as string | null }, preflightEnvs: [] as Record<string, string>[], io: null as unknown as Io };
   world.io = ioOf(world, bare);
   return world;
 };
 
 const currentSha = (world: World): string => basename(readlinkSync(world.layout.current));
 
+const liveIo = (world: World) => ({
+  stopLive: async () => { world.running.live = false; world.running.sha = null; },
+  startLive: async () => {
+    if (world.running.live) return;
+    world.running.live = true;
+    world.running.sha = currentSha(world);
+  },
+  liveHealthy: async () => world.running.live && world.health[world.running.sha ?? ''] !== false,
+  idleHealthy: async () => world.running.live && world.health[world.running.sha ?? ''] !== false,
+});
+
 const ioOf = (world: World, bare: string): Io => ({
-  layout: world.layout,
-  upstream: bare,
-  pid: 4242,
-  alive: (pid) => pid === 4242,
+  layout: world.layout, upstream: bare, pid: 4242, alive: (pid) => pid === 4242,
   now: () => new Date('2026-12-24T03:30:00+08:00'),
   log: (line) => { world.logs.push(line); },
   interrupt: (point) => { if (world.crashAt.point === point) throw new Error(`crash:${point}`); },
   run: async (call) => fakeRun(world, call),
-  stopLive: async () => { world.running.live = false; },
-  startLive: async () => { world.running.live = true; },
-  liveHealthy: async () => world.running.live && world.health[currentSha(world)] !== false,
-  idleHealthy: async () => world.running.live && world.health[currentSha(world)] !== false,
+  ...liveIo(world),
   startPreflight: async (opts) => { world.preflightEnvs.push({ ...opts.env }); return { stop: async () => undefined, exited: () => false }; },
-  preflightOk: async () => true,
-  exists: (path) => existsSync(path),
-  chown: () => undefined,
-  chmod: () => undefined,
+  preflightOk: async () => true, exists: (path) => existsSync(path), chown: () => undefined, chmod: () => undefined,
 });
 
 export const tipOf = (world: World): string => shaOf(world.work);
 export const liveSha = (world: World): string => JSON.parse(readFileSync(join(world.layout.stateDir, 'state.json'), 'utf8')).live;
+export const currentOf = (world: World): string => currentSha(world);
+export const runningSha = (world: World): string | null => world.running.sha;
+export const aligned = (world: World): boolean =>
+  world.running.live && runningSha(world) === currentOf(world) && currentOf(world) === liveSha(world);
 export const notes = (world: World): string[] => readNotes(world.layout.dbFile);
 export const pushTip = (world: World, text: string): string => commitPush(world.work, text);
