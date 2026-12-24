@@ -1,0 +1,10 @@
+[Unit]
+Description=Tutor backup at 03:30 Singapore
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Asia/Singapore
+Persistent=true
+Unit=tutor-backup.service
+
+[Install]
+WantedBy=timers.target

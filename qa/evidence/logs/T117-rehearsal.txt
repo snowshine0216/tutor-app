@@ -1,0 +1,98 @@
+commit: e7a10f94de4a17a91912790b5b4d1a96454b7dc8
+dirty: false
+at: 2026-12-24T12:19:01.728Z
+command: docker rm -f tutor-t117-rehearse >/dev/null 2>&1 || true; docker run --name tutor-t117-rehearse --platform linux/arm64 --memory=5g -e TUTOR_REHEARSE=1 -v "$PWD:/src:ro" -v tutor-t117-npm:/root/.npm -v tutor-t117-build:/var/cache/tutor-build ubuntu:26.04 bash /src/deploy/rehearse.sh
+exit: 0
+---
+/tmp/node-arm/node-v24.19.0-linux-arm64.tar.xz: OK
+Deploy public key (/etc/tutor/deploy_key.pub):
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDzCYI4UzYhI7jFfNZH0zKGlueuuyijFEfkpRfscrYQB tutor-deploy
+tutor.service stays stopped until /etc/tutor/tutor.env and a release exist
+waiting for /etc/tutor/tutor.env
+waiting without tutor.env
+deployed f377d3ee0703716df0534f273ecc2dce22c713d0
+first deploy with WAL row f377d3ee0703716df0534f273ecc2dce22c713d0
+deployed cc812e38fe10c991cfb0e63fe49bc09e9ebc00c7
+second deploy cc812e38fe10c991cfb0e63fe49bc09e9ebc00c7
+rolled back 27b33481419a00ee3af18e612b6c0df6e4a86fbf
+automatic rollback keeps the row and tutor can write
+rolled back 27b33481419a00ee3af18e612b6c0df6e4a86fbf
+rolled back 27b33481419a00ee3af18e612b6c0df6e4a86fbf
+same bad commit stops after 3 attempts
+paused
+paused does nothing
+resumed
+deployed 559918fb5de863bd1862f4db0c3522c2b9b0c947
+resume retries 559918fb5de863bd1862f4db0c3522c2b9b0c947
+build failed: npm ci
+npm error     Limits the ability for npm to fetch dependencies from urls.
+npm error
+npm error   --allow-scripts
+npm error     Comma-separated list of packages whose install-time lifecycle scripts
+npm error
+npm error   --strict-allow-scripts
+npm error     If `true`, turn the install-script policy from a warning into a hard
+npm error
+npm error   --dangerously-allow-all-scripts
+npm error     If `true`, bypass the `allowScripts` policy entirely and run every
+npm error
+npm error   --audit
+npm error     When "true" submit audit reports alongside the current npm command to the
+npm error
+npm error   --bin-links
+npm error     Tells npm to create symlinks (or `.cmd` shims on Windows) for package
+npm error
+npm error   --fund
+npm error     When "true" displays the message at the end of each `npm install`
+npm error
+npm error   --dry-run
+npm error     Indicates that you don't want npm to make any changes and that it should
+npm error
+npm error   -w|--workspace
+npm error     Enable running a command in the context of the configured workspaces of the
+npm error
+npm error   --workspaces
+npm error     Set to true to run the command in the context of **all** configured
+npm error
+npm error   --include-workspace-root
+npm error     Include the workspace root when workspaces are enabled for a command.
+npm error
+npm error   --install-links
+npm error     When set file: protocol dependencies will be packed and installed as
+npm error
+npm error
+npm error aliases: clean-install, ic, install-clean, isntall-clean
+npm error
+npm error Run "npm help ci" for more info
+npm error A complete log of this run can be found in: /var/cache/tutor-build/.npm/_logs/2026-12-24T12_18_19_407Z-debug-0.log
+broken build leaves the app up
+resumed
+deployed fe2b7e5258ce54989f66853e190e9d16ad68d634
+rolled back to 559918fb5de863bd1862f4db0c3522c2b9b0c947
+manual rollback keeps newest rows
+resumed
+deployed 39da96e7804592d326ca239f85b036aaeca24774
+rolled back to 559918fb5de863bd1862f4db0c3522c2b9b0c947
+E1 for real keeps answer-after-deploy
+paused
+resumed
+restore-cli missing file refuses and keeps rows
+paused
+resumed
+restore-cli
+inactive
+Tutor database is missing. Restore it using SOP 12.
+paused
+resumed
+missing live database requires restore
+deployed 1dbed0cfc653509a7bfeafbc3ae1cdabb300df2b
+index.lock and empty refs/heads/main do not block deploy
+state.json was unreadable; kept as state.json.broken, rebuilt from current, deploys paused
+empty state.json pauses and keeps the app running
+resumed
+no fake key value in any deploy output
+release files not writable by tutor or tutor-build
+rehearse ok
+curl: (7) Failed to connect to 127.0.0.1 port 8787 after 0 ms: Could not connect to server
+Tutor database is missing. Restore it using SOP 12.
+curl: (7) Failed to connect to 127.0.0.1 port 8787 after 0 ms: Could not connect to server

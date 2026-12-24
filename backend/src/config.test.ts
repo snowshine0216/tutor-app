@@ -36,4 +36,18 @@ describe('loadConfig', () => {
     expect(loadConfig({ HOST: '0.0.0.0' }).host).toBe('0.0.0.0');
     expect(loadConfig({ HOST: '  ' }).host).toBe('127.0.0.1');
   });
+  it('leaves the public host unset when TUTOR_PUBLIC_HOST is missing or blank', () => {
+    expect(loadConfig({}).publicHost).toBeUndefined();
+    expect(loadConfig({ TUTOR_PUBLIC_HOST: '' }).publicHost).toBeUndefined();
+    expect(loadConfig({ TUTOR_PUBLIC_HOST: '  ' }).publicHost).toBeUndefined();
+  });
+  it('reads one public host and keeps listening on 127.0.0.1', () => {
+    const cfg = loadConfig({ TUTOR_PUBLIC_HOST: ' Tutor.Example.COM ' });
+    expect(cfg.publicHost).toBe('tutor.example.com');
+    expect(cfg.host).toBe('127.0.0.1');
+  });
+  it('stops the start when TUTOR_PUBLIC_HOST has a scheme, port, path, space, wildcard or no dot', () => {
+    const bad = ['https://tutor.example.com', 'tutor.example.com:443', 'tutor.example.com/app', 'tutor example.com', '*.example.com', 'localhost'];
+    bad.forEach((v) => expect(() => loadConfig({ TUTOR_PUBLIC_HOST: v })).toThrow(/TUTOR_PUBLIC_HOST/));
+  });
 });

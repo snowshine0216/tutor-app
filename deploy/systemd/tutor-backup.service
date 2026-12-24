@@ -1,0 +1,6 @@
+[Unit]
+Description=Tutor database backup
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts /var/lib/tutor/data/tutor.sqlite /var/backups/tutor 14

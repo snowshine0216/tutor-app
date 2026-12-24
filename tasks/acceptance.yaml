@@ -59,5 +59,9 @@ T106: [AD1:unit, PIN1:unit, EV1:unit, EV2:unit, EV3:unit, RC1:unit, CLI1:unit, R
 T110: [L1:unit, L2:unit, L3:unit, REPLAY:eval, H1:human]
 # T112 letter blank confirmation (PR 1). Criteria from docs/SPEC-letter-blank-confirm.md section 9.
 T112: [B1:unit, B2:unit, B4:unit, B7:unit, B8:unit, B9:ui, REPLAY:eval, H1:human]
+# T116–T118 Tutor and Phoenix on the VPS. Criteria from docs/SPEC-vps-deploy.md; the parent accepted the plan 2026-12-24.
+T116: [HOST:unit, SERVE:api, H1:human]
+T117: [FLOW:unit, FAIL:unit, RESUME:unit, BACKUP:unit, SECRET:unit, H1:human]
+T118: [UNITS:unit, INSTALL:unit, SOP:unit, H1:human]
 # T115 follow-up fixes and restored guard checks after T112.
 T115: [C1:unit, C2:unit, C3:unit, C4:unit, REPLAY:eval, H1:human]

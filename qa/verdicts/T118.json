@@ -1,0 +1,70 @@
+{
+  "statement": {
+    "task": "T118",
+    "candidate": "205696a5874de46ad72cd3b691352894a5cddfbc",
+    "builderId": "agent-builder",
+    "runId": "20261224-121928-205696a",
+    "policyDigest": "62fc716d14c441012b410a89821d523adae47900e6f438279571934c115a3707",
+    "criteria": [
+      "UNITS",
+      "INSTALL",
+      "SOP",
+      "H1"
+    ],
+    "evidenceDigest": "6d709e2729b57aa2f561e9ff8ffa1a14e57e61cb3b8958792aa914f111630ef1",
+    "runStartedAt": "2026-12-24T12:19:28.698Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "claude-independent-reviewer-vps-1",
+      "sessionId": "t118-vps-fresh-20261224-205696a",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-24T12:47:41.126Z",
+    "counterexample": "On e7a10f9 (same code) I ran the installer into an empty root. A domain with a newline, a domain with a space and an empty domain were refused before anything was created. After a valid install, runs with another domain and with none left the Phoenix settings and deploy key byte-identical; a symlinked deploy key was refused. On d88cd9c a wrong SOP command, a wrong SOP path and a removed overwrite check each made a named test fail.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "UNITS",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261224-121928-205696a/report.json: clean tree at 205696a, all 7 steps passed (checks, typecheck, test, offline, mutate, build, e2e); tests.json: every test named for this criterion passed",
+          "all files in deploy/systemd and deploy/env read against spec sections 6 and 7",
+          "systemd.service manual: the + prefix skips user and file-system sandboxing, and ExecCondition exit 255 marks the unit failed"
+        ],
+        "finding": "Users, loopback addresses, ports, hardening, memory limit and Phoenix settings match the spec, and the bind address is forced after the environment file. Minor: the writable deploy-state path in tutor.service is not needed; that folder is root-only. The units have not run under real systemd, which is recorded as a gap."
+      },
+      {
+        "id": "INSTALL",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261224-121928-205696a/report.json: clean tree at 205696a, all 7 steps passed (checks, typecheck, test, offline, mutate, build, e2e); tests.json: every test named for this criterion passed",
+          "deploy/install.sh and install-lib.sh read in full",
+          "my repeated installs into a temporary root",
+          "the pinned Node and uv SHA-256 values match the publishers' own checksum files"
+        ],
+        "finding": "Existing env files, key, secrets and data are kept, and no other service is named. New secrets are written to private temporary files and renamed. Minor: if the parent deletes the first Phoenix password line, later installs stop with a message naming it. The x86_64 downloads and the Phoenix install were not run and are recorded as gaps."
+      },
+      {
+        "id": "SOP",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261224-121928-205696a/report.json: clean tree at 205696a, all 7 steps passed (checks, typecheck, test, offline, mutate, build, e2e); tests.json: every test named for this criterion passed",
+          "docs/SOP-deploy.md read in full",
+          "SOP test files run singly in my copy: all passed",
+          "qa/evidence/logs/T117-rehearsal.txt: deployer, backup and restore commands run in a container"
+        ],
+        "finding": "Every command and path in the SOP exists in deploy/. The placeholders are named, and the settings step stops if the base domain is not replaced. The SOP's remote steps were checked with stub ssh and scp, not on a real server. Section 12 cannot help in the rare two-fault case described in the T117 statement."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T118.yaml H1: dated parent entry of 2026-12-24",
+          "docs/SPEC-vps-deploy.md section 2, decisions table"
+        ],
+        "finding": "The dated record exists and its scope matches decisions V6 and V7. It was relayed by the coordinating agent, so I confirm the record, not its origin. It does not authorise a merge, deploy or server restart."
+      }
+    ]
+  }
+}

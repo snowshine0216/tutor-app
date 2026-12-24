@@ -43,6 +43,7 @@
     "!/shared",
     "!/backend",
     "!/web",
+    "!/deploy",
     "!/docs",
     "!/tasks",
     "!/reference",

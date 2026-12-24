@@ -32,7 +32,7 @@ The [casebook](tutor-eval-casebook.md) holds your original failure reports and d
 | 6 | Put eval effort into generated content and conversation, less into photo recognition | Parent |
 | 7 | Fix F03 before other work. Keep eval files in `qa/evals/` | Parent agreed |
 
-"Local" means this Mac only. Nothing here allows a hosted service, a commit of family data or a hosted judge reading it.
+Trace data may live on the VPS (V6, 2026-12-24). The Mac stays as a fallback. Nothing here allows a commit of family data or a hosted judge reading it.
 
 ### 7. Delivery order and acceptance experiments
 

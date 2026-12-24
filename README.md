@@ -59,3 +59,4 @@ The [playbook](docs/qa/playbook.md) explains the five rules with examples.
 See the [changelog](CHANGELOG.md) for release history. The [worksheet guide](docs/worksheet-tutor.md)
 covers 拍照读题, 知识库, selected mistakes and private evals. [Video setup](docs/video-demonstrations.md)
 is optional. The [release checklist](docs/qa/release-0.5.0.md) covers the family server upgrade and rollback.
+The [VPS SOP](docs/SOP-deploy.md) covers first install, Cloudflare Access, backups and Phoenix on the server.

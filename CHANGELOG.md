@@ -2,6 +2,26 @@
 
 All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/Shanghai).
 
+## [Unreleased]
+
+### Added
+- VPS install files, systemd units and the parent SOP for Tutor and Phoenix. A merge to `main` now goes live, so only the parent merges.
+
+### Fixed
+- Restore refuses a missing, empty or wrong-table backup before the service stops, writes the replacement before moving the live database, and keeps the live file if the copy fails.
+- Automatic rollback that cannot restore the backup starts the old release on the database as it is. Recovery stops the app before moving `current`. A second rollback onto the blocked release is refused.
+- A hard kill during git fetch no longer blocks later deploys. A truncated `state.json` is kept aside, rebuilt from `current`, and deploys pause.
+- A failed restore retries while phase is `rolling-back`, even if `current` already names the live release. A healthy switch is never rolled back. An empty `state.json` pauses deploys. Restore-cli starts the app again if a restore fails after the stop.
+- A completed database restore lets newer releases deploy even if the previous release stays unhealthy. Interrupted switches count once, and a failed first install leaves its candidate stopped.
+- Git fetch failures include Git's diagnostic. A refused Tutor restore releases the deploy lock.
+- The VPS SOP's database copy and restore blocks stop on a failed step and leave the operator's shell open. Tutor resumes only after a successful restore and any temporary-copy cleanup.
+- Manual rollback requires an idle phase and an existing database. A paused Tutor can restore an older backup during `rolling-back` and keep its failure counts. Restore accepts the exact service names and their configured database paths.
+- The VPS SOP separates SSH logins from commands to run on the server. Server updates stop at the first failure, and SSH commands with no input leave later pasted lines available to the Mac shell.
+- Tutor startup and idle deploys require a database once history has been initialized. Restore and backup protect their staging writes from planted links, and preflight starts with a clean folder.
+- The VPS SOP calls out the base-domain placeholder. The installer reports domain mismatches, refuses incomplete secrets, and publishes new secrets from private temporary files.
+- The public Tutor host accepts only its exact HTTPS Origin when one is supplied. Deployer health checks time out while reading the response body as well as waiting for headers.
+- Removed the generated Vitest report and ignored the local report directory.
+
 ## [0.6.12] - 2026-12-19
 
 ### Fixed
