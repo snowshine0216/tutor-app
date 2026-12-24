@@ -1,5 +1,5 @@
 task: T116
-since: f0ceb0f559d1a4a14ed1b47b63cb3882cfffb4fb
+since: bda33b6eb17b24c0d945b271b425dd6d865a6f2d
 acs:
   - id: HOST
     text: "TUTOR_PUBLIC_HOST names exactly one extra host that the guard accepts for Host and Origin. Unset or blank keeps today's behaviour. The match is exact and ignores case, with no suffix, subdomain or wildcard. A value with a scheme, port, path, space, wildcard or no dot stops the start with a message naming TUTOR_PUBLIC_HOST. With the public host set, Origin must be that host over https; http on it is refused. Loopback and .ts.net rules stay. The server still defaults to listening on 127.0.0.1."
