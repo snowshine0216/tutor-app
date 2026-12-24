@@ -53,19 +53,21 @@ it.each(PAIRS.flatMap(([n, name, said, key]) => ['', 'it is ', 'yes, ', 'No, '].
     expect(s.saved).toEqual([[key, true]]);
   });
 
+const checkDirect = (s: ReturnType<typeof session>, heard: string, saved: Array<[string, boolean]>, reply: string | RegExp) => {
+  const got = s.say(heard);
+  if (reply instanceof RegExp) expect(got).toMatch(reply);
+  else expect(got).toBe(reply);
+  expect(s.saved).toEqual(saved);
+  s.say('yes');
+  expect(s.saved).toEqual(saved);
+};
 it.each([[1, 'pea pea', 'P, P', 'pp', true], [2, 'oh oh', 'O, O', 'oo', true], [3, 'tea tea', 'T, T', 'tt', true],
   [4, 'oh you', 'O, U', 'ou', true], [1, 'bee bee', 'B, B', 'bb', false], [1, 'a a', 'A, A', 'aa', false],
   [2, 'um, oh, oh', 'O, O', 'oo', true], [1, 'double p', 'P, P', 'pp', true], [4, 'oh, oh you', 'O, U', 'ou', true]] as const)(
   'F03 several: blank %i, %s asks about all the letters and one yes grades them once', { meta: { guards: ['R233.47'], cases: ['F03 several: blank 1, pea pea asks about all the letters and one yes grades them once', 'F03 several: blank 2, oh oh asks about all the letters and one yes grades them once', 'F03 several: blank 3, tea tea asks about all the letters and one yes grades them once', 'F03 several: blank 4, oh you asks about all the letters and one yes grades them once', 'F03 several: blank 1, bee bee asks about all the letters and one yes grades them once', 'F03 several: blank 1, a a asks about all the letters and one yes grades them once', 'F03 several: blank 2, um, oh, oh asks about all the letters and one yes grades them once', 'F03 several: blank 1, double p asks about all the letters and one yes grades them once', 'F03 several: blank 4, oh, oh you asks about all the letters and one yes grades them once'] } }, (n, heard, shown, letters, right) => {
     const s = session(n);
-    if (heard === 'double p') {
-      expect(s.say(heard)).toMatch(/great job/i); s.say('yes');
-      expect(s.saved).toEqual([[letters, right]]); return;
-    }
-    if (heard === 'oh, oh you') {
-      expect(s.say(heard)).toBe(WHICH); s.say('yes');
-      expect(s.saved).toEqual([]); return;
-    }
+    if (heard === 'double p') return checkDirect(s, heard, [[letters, right]], /great job/i);
+    if (heard === 'oh, oh you') return checkDirect(s, heard, [], WHICH);
     expect(s.say(heard)).toBe(ask(shown));
     expect(s.saved).toEqual([]);
     s.say('yes');

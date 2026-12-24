@@ -342,6 +342,7 @@ const isQuestionEcho = (q: KeyedReading, said: string, accepted: readonly string
 
 const isMainMissing = (spec: Extract<ReadingAnswerSpec, { kind: 'english-fill' }>): boolean =>
   spec.mode === 'missing-letters' && !spec.readings && !ONLY_I_OR_A.test(spec.pattern ?? '');
+export const isMainMissingQuestion = (q: KeyedReading): boolean => q.answerSpec?.kind === 'english-fill' && isMainMissing(q.answerSpec);
 
 const mainEdgeVariants = (spec: Extract<ReadingAnswerSpec, { kind: 'english-fill' }>, said: string, rawCore: string): string[] => {
   if (!isMainMissing(spec)) return [];

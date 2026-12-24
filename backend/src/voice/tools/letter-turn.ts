@@ -41,7 +41,8 @@ const askPrompt = (letters: string): string =>
     : `The blank is the letter "${letters.toUpperCase()}". Right?`);
 
 const NON_WORD = '[^\\p{L}\\p{N}]';
-const SENTENCE_START = `(?:^|[.!?。！？\\r\\n])${NON_WORD}*`;
+const GAP_NON_WORD = '[^\\p{L}\\p{N}.!?。！？\\r\\n]';
+const SENTENCE_START = `(?:^${NON_WORD}*|[.!?。！？\\r\\n]${GAP_NON_WORD}*)`;
 
 const promptWords = (letters: string): readonly string[] =>
   askPrompt(letters).match(/[\p{L}\p{N}]+/gu) ?? [];

@@ -5,8 +5,9 @@ import type { SavedAnswer } from './letter-transcript';
 export type JudgeTurn = GenTurn & { line: string; saved: readonly SavedAnswer[] };
 
 const NON_WORD = '[^\\p{L}\\p{N}]';
+const GAP_NON_WORD = '[^\\p{L}\\p{N}.!?。！？\\r\\n]';
 const NON_WORD_RE = /[^\p{L}\p{N}]+/gu;
-const SENTENCE_START = `(?:^|[.!?。！？\\r\\n])${NON_WORD}*`;
+const SENTENCE_START = `(?:^${NON_WORD}*|[.!?。！？\\r\\n]${GAP_NON_WORD}*)`;
 const ASKED_END = new RegExp(
   `${SENTENCE_START}the${NON_WORD}+blanks?${NON_WORD}+(?:is|are)${NON_WORD}+the${NON_WORD}+letters?${NON_WORD}+([a-z](?:${NON_WORD}+[a-z])*)${NON_WORD}+right${NON_WORD}*$`,
   'iu',

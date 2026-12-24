@@ -74,7 +74,7 @@ const RIGHT_REPLIES_FROM_MAIN: readonly (readonly [reply: string, expected: type
   ['cat, yes', RIGHT_CAT],
 ];
 
-// Wrong-word rows read from main (main retried on hedged/yes-prefixed dog; asking "Did you say ...?" is also allowed).
+// Wrong-word rows read from main (main asks about `um, dog` / `yes, dog` in full, marks `嗯, dog` wrong at once, and gives no verdict for `对, dog`).
 const WRONG_REPLIES_MAIN_VERDICT: readonly (readonly [reply: string, expected: typeof WRONG_DOG])[] = [
   ['dog', WRONG_DOG],
   ['dog, please', WRONG_DOG],

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { askedLetters } from './letter-rule-judge';
 import { transcript } from './letter-transcript';
 
 const CAT = { sentence: 'It is a c _ t.', answer: 'a', accepted: ['cat'], evidence: 'cat', hasNext: true };
@@ -124,5 +125,21 @@ describe('Part 2: a yes only counts for the question the tutor really asked', ()
     s.noteBotTurn(line);
     expect(s.say('yes').text).toMatch(/not quite/i);
     expect(s.saved()).toEqual([{ n: 1, answer: 'b', right: false }]);
+  });
+
+  it('checks 32,000 full stops plus Wait in linear time under 50 ms', { meta: { guards: ['R273.5'] } }, async () => {
+    const s = transcript(CAT);
+    await s.check('b');
+    const line = `${'.'.repeat(32_000)}Wait`;
+    s.noteBotTurn(line);
+    const t0 = performance.now();
+    const reply = s.say('yes').text;
+    const elapsed = performance.now() - t0;
+    expect(reply).toBe('The blank is the letter "B". Right?');
+    expect(s.saved()).toEqual([]);
+    expect(elapsed).toBeLessThan(50);
+    const j0 = performance.now();
+    expect(askedLetters(line)).toBeUndefined();
+    expect(performance.now() - j0).toBeLessThan(50);
   });
 });
