@@ -2,7 +2,7 @@
 import type { SourceFile } from '../checks/types';
 import { CHANGES_PATH, readChangeList } from './change-list';
 import { judgeEntries } from './entries';
-import { extract } from './extract';
+import { extract, isDuplicateKey } from './extract';
 import type { Extraction, Guard } from './types';
 
 export type Comparison = { problems: string[]; notes: string[] };
@@ -58,24 +58,32 @@ const judgeGuard = (was: Guard, candidate: ReadonlyMap<string, Guard>): Comparis
 const guardObligations = (base: readonly Guard[]): Obligation[] =>
   base.map((g) => ({ key: g.key, judge: (candidate) => judgeGuard(g, candidate) }));
 
-/** `candidate` is the extracted guards of the candidate tree; `texts` are both copies of changes.ts. */
-export const judgeObligations = (obligations: readonly Obligation[], candidate: readonly Guard[], texts: ChangeTexts): Comparison => {
+const judge = (obligations: readonly Obligation[], candidate: readonly Guard[], texts: ChangeTexts) => {
   const declared = new Map(candidate.map((g) => [g.key, g]));
   const [was, now] = [readChangeList(texts.base), readChangeList(texts.candidate)];
   const owed = new Set(obligations.map((o) => o.key));
   const entries = judgeEntries({ base: was.changes, candidate: now.changes }, owed, declared);
-  return all([
+  const result = all([
     comparison([...was.problems.map((p) => `base ${p}`), ...now.problems]), comparison(entries.problems, entries.notes),
     ...obligations.filter((o) => !entries.excused.has(o.key)).map((o) => o.judge(declared)),
   ]);
+  return { result, excused: entries.excused };
 };
+
+/** `candidate` is the extracted guards of the candidate tree; `texts` are both copies of changes.ts. */
+export const judgeObligations = (obligations: readonly Obligation[], candidate: readonly Guard[], texts: ChangeTexts): Comparison =>
+  judge(obligations, candidate, texts).result;
 
 export const changesText = (files: readonly SourceFile[]) => files.find((f) => f.path === CHANGES_PATH)?.text;
 
 /** `base` must hold every code file of the base tree, so that a deleted file's guards are still owed. */
 export const compare = (base: readonly SourceFile[], candidate: readonly SourceFile[]): Comparison & { candidate: Extraction } => {
   const [was, now] = [extract(base), extract(candidate)];
-  const unread = was.problems.map((p) => `base ${p.path}:${p.line}: ${p.message}`);
-  const judged = judgeObligations(guardObligations(was.guards), now.guards, { base: changesText(base), candidate: changesText(candidate) });
-  return { ...all([comparison(unread), judged]), candidate: now };
+  const texts = { base: changesText(base), candidate: changesText(candidate) };
+  const { result, excused } = judge(guardObligations(was.guards), now.guards, texts);
+  const broken = new Set(now.problems.map((p) => p.key));
+  const unread = was.problems
+    .filter((p) => !(isDuplicateKey(p) && p.key && excused.has(p.key) && !broken.has(p.key)))
+    .map((p) => `base ${p.path}:${p.line}: ${p.message}`);
+  return { ...all([comparison(unread), result]), candidate: now };
 };

@@ -7,7 +7,7 @@ T107: [CTX1:unit, CTX2:unit, A1:ui, A2:unit, B1:ui, B2:unit, FLAG:unit, TOOLS:un
 T108: [C1:unit, C2:unit, C3:ui, H1:human]
 T114: [LIMIT:unit, H1:human]
 T119: [PARTS:unit, SKIP:unit, HOSTED:unit, H1:human]
-T122: [LINUX:unit, OUTPUT:unit, H1:human]
+T122: [LINUX:unit, OUTPUT:unit, GUARDS:unit, H1:human]
 T111: [ORDER:unit, LIMITS:unit, PRIVACY:unit, COST:unit, PHOTO:unit, J1:ui, J1NOTE:unit, REPLAY:eval, GATE:unit, H1:human]
 
 # Historical requirements frozen at e9b9a51. Do not regenerate from new submissions.

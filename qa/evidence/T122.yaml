@@ -1,8 +1,8 @@
 task: T122
-since: 79d01b6f08f58f5a050516e6e0ee1abf980db2e8
+since: 6cc6724095cbd8014ca52dd792c34f626201020b
 acs:
   - id: LINUX
-    text: "verify.yml keeps verify-tutor on macos-15 and moves the five mutate-part matrix jobs to ubuntu-24.04 with TMPDIR set to runner.temp and only npm ci --ignore-scripts in the install step. bash-reach.test.ts expects rm -rf P to be refused only when the test folder ignores case and allowed otherwise."
+    text: "verify.yml keeps verify-tutor on macos-15 and moves the five mutate-part matrix jobs to ubuntu-24.04 with TMPDIR set to runner.temp and zsh installed with apt-get before npm ci --ignore-scripts. bash-reach.test.ts expects rm -rf P to be refused only when the test folder ignores case and allowed otherwise."
     kind: unit
     evidence:
       - "test: qa/src/hosted.test.ts :: runs verify on macos-15 and mutate on ubuntu-24.04 with TMPDIR set to runner.temp"
@@ -12,11 +12,22 @@ acs:
     kind: unit
     evidence:
       - "test: qa/src/checks/run.test.ts :: keeps the final line and exit code for clean and failing repos"
+  - id: GUARDS
+    text: "The seven guard keys that this side shared with the VPS deploy work are now R296.1 to R296.7, the five that were declared twice on main have change entries, and no key is declared twice. In C5 a duplicate key of the base stops counting only when the candidate has a new change entry for that key and no problem of its own for it."
+    kind: unit
+    evidence:
+      - "test: qa/src/guards/parity.test.ts :: has the same memberships and check citations in both directions"
+      - "test: qa/src/guards/compare-duplicate.test.ts :: clears a repaired base duplicate with a new entry"
+      - "test: qa/src/guards/compare-duplicate.test.ts :: keeps a base duplicate without an entry"
+      - "test: qa/src/guards/compare-duplicate.test.ts :: keeps a base duplicate when the candidate still declares it twice"
+      - "test: qa/src/guards/compare-duplicate.test.ts :: keeps a base duplicate when the only entry is spent"
+      - "test: qa/src/guards/compare-duplicate.test.ts :: keeps other base problems for an excused key"
   - id: H1
-    text: "The parent asked on 2026-12-24 to try the hosted mutation jobs on Linux before T112b, after GitHub had cancelled a mutation part of PR #34 three times for lack of Mac machines. `verify-tutor` stays on a Mac. Push of a passing candidate and the PR are part of the plan shown to the parent; merge, deploy and family-server restart are not included."
+    text: "The parent asked on 2026-12-24 to try the hosted mutation jobs on Linux before T112b, after GitHub had cancelled a mutation part of PR #34 three times for lack of Mac machines. `verify-tutor` stays on a Mac. Push of a passing candidate and the PR are part of the plan shown to the parent. On 2026-12-25 the parent agreed to repair main inside T122. Merging stays with the parent because a merge now deploys (docs/SPEC-vps-deploy.md V3, V4)."
     kind: human
     evidence:
       - 'parent: 2026-12-24 replied: clean up, then linux to try the mutation jobs on Linux first (relayed by the coordinating agent)'
+      - 'parent: 2026-12-25 replied to the four-step repair of main (renumber, change entries, compare rule, zsh): Agree and for the fixing, use codex gpt-6.2-sol in med effort (relayed by the coordinating agent)'
 # Known gaps
 # - Not shown before the PR runs: that all five mutate-part jobs pass and finish on GitHub's Linux machines.
-# - The case-insensitive `P` check in bash-reach.test.ts has no effect on Linux.
+# - On a case-sensitive folder the test requires `P` to be allowed; on a case-insensitive folder it requires G1.

@@ -68,6 +68,7 @@ it('runs verify on macos-15 and mutate on ubuntu-24.04 with TMPDIR set to runner
   const { verify, mutate } = parse(readFileSync(new URL('../../.github/workflows/verify.yml', import.meta.url), 'utf8')).jobs;
   expect(verify['runs-on']).toBe('macos-15');
   expect(mutate['runs-on']).toBe('ubuntu-24.04');
-  expect(mutate.steps[3].env.TMPDIR).toBe('${{ runner.temp }}');
-  expect(mutate.steps[2].run.trim()).toBe('npm ci --ignore-scripts');
+  expect(mutate.steps[2].run.trim()).toBe('sudo apt-get update\nsudo apt-get install -y zsh');
+  expect(mutate.steps[3].run.trim()).toBe('npm ci --ignore-scripts');
+  expect(mutate.steps[4].env.TMPDIR).toBe('${{ runner.temp }}');
 });

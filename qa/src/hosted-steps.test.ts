@@ -69,7 +69,7 @@ const runBash = (dir: string, script: string, env: NodeJS.ProcessEnv) =>
 
 describe('hosted workflow step scripts', () => {
   const verifyScript = WORKFLOW.jobs.verify.steps[3].run as string;
-  const mutateScript = (WORKFLOW.jobs.mutate.steps[3].run as string).replaceAll('${{ matrix.part }}', 'qa-1');
+  const mutateScript = (WORKFLOW.jobs.mutate.steps[4].run as string).replaceAll('${{ matrix.part }}', 'qa-1');
 
   it('verify step clears latest, requires exit 1 from verify, and runs the report checker', { ...OPTIONS, meta: { guards: ['R275.10'] } }, () => {
     const run = (opts: StubOpts) => withTempDir((dir) => {
