@@ -50,8 +50,8 @@ Stop the Mac app first. A live copy of a running SQLite database can be torn. Ru
 3. On the Mac, make one checked file with `backup-cli`, then copy that as tutor.sqlite and fix owners. Join the commands so a failure stops. The last line prints the size of the copied database on the server:
    ```bash
    backup_dir=$(mktemp -d) &&
-   node deploy/src/backup-cli.ts backend/data/tutor.sqlite "$backup_dir" 14
-   && scp "$backup_dir"/tutor-*.sqlite root@<server-ip>:/var/lib/tutor/data/tutor.sqlite &&
+   node deploy/src/backup-cli.ts backend/data/tutor.sqlite "$backup_dir" 14 &&
+   scp "$backup_dir"/tutor-*.sqlite root@<server-ip>:/var/lib/tutor/data/tutor.sqlite &&
    ssh root@<server-ip> 'chown -R tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data && stat -c %s /var/lib/tutor/data/tutor.sqlite'
    ```
 4. Go on only if that line shows the size. Copy `tutor.env` last. Edit the host line on a mode-600 temporary copy so the Mac `.env` stays unchanged. The timer can start the app within a minute, so the file must never be readable by others on the server, not even briefly. Join the commands so a failure stops:
@@ -174,7 +174,7 @@ rsync -a --exclude /phoenix.sqlite --exclude '/phoenix.sqlite-wal' --exclude '/p
 
 ## 12. Restore
 
-Copying over `tutor.sqlite` while old `-wal` or `-shm` files remain corrupts it. Use `restore-cli`. Pause first for Tutor. Pick one real file and keep the commands joined so the first failure stops the rest. If a restore fails, Tutor deploys stay paused. The replaced database is kept as `tutor.sqlite.aside*` (Phoenix: `phoenix.sqlite.aside*`). A temporary copy goes to `/root`, never `/tmp`, and is removed even when the restore fails.
+Copying over `tutor.sqlite` while old `-wal` or `-shm` files remain corrupts it. Use `restore-cli`. Pause first for Tutor. Pick one real file and keep the commands joined so the first failure stops the rest. If a restore or temporary-file cleanup fails, Tutor deploys stay paused. The replaced database is kept as `tutor.sqlite.aside*` (Phoenix: `phoenix.sqlite.aside*`). The Mac restore commands stage a temporary copy in `/root` and try to remove it even when the restore fails.
 
 Tutor, from a backup already on the server:
 
@@ -188,8 +188,8 @@ chosen=tutor-2026-12-24T033000000Z.sqlite
 
 ```bash
 ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause' &&
-ssh root@<server-ip> /opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /var/backups/tutor/"$chosen" /var/lib/tutor/data/tutor.sqlite tutor.service
-&& ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
+ssh root@<server-ip> /opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /var/backups/tutor/"$chosen" /var/lib/tutor/data/tutor.sqlite tutor.service &&
+ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
 ```
 
 Tutor, from the Mac copy:
@@ -203,10 +203,17 @@ chosen=tutor-2026-12-24T033000000Z.sqlite
 ```
 
 ```bash
-ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause' && scp ~/tutor-offserver/tutor/"$chosen" root@<server-ip>:/root/tutor-restore.sqlite && ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /root/tutor-restore.sqlite /var/lib/tutor/data/tutor.sqlite tutor.service'
+ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause' &&
+scp ~/tutor-offserver/tutor/"$chosen" root@<server-ip>:/root/tutor-restore.sqlite &&
+ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /root/tutor-restore.sqlite /var/lib/tutor/data/tutor.sqlite tutor.service'
 rc=$?
-ssh root@<server-ip> 'rm -f /root/tutor-restore.sqlite'
-if [ "$rc" -eq 0 ]; then ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'; else echo 'restore failed; deploys stay paused'; exit 1; fi
+ssh root@<server-ip> 'rm -f /root/tutor-restore.sqlite' || rc=$?
+if [ "$rc" -eq 0 ]; then
+  ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
+else
+  echo 'restore or cleanup failed. Check deploy pause status.'
+  false
+fi
 ```
 
 Phoenix, from a backup already on the server:
@@ -234,10 +241,14 @@ chosen=phoenix-2026-12-24T033000000Z.sqlite
 ```
 
 ```bash
-scp ~/tutor-offserver/phoenix/"$chosen" root@<server-ip>:/root/phoenix-restore.sqlite && ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /root/phoenix-restore.sqlite /var/lib/phoenix/phoenix.sqlite phoenix.service'
+scp ~/tutor-offserver/phoenix/"$chosen" root@<server-ip>:/root/phoenix-restore.sqlite &&
+ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /root/phoenix-restore.sqlite /var/lib/phoenix/phoenix.sqlite phoenix.service'
 rc=$?
-ssh root@<server-ip> 'rm -f /root/phoenix-restore.sqlite'
-if [ "$rc" -ne 0 ]; then echo 'restore failed'; exit 1; fi
+ssh root@<server-ip> 'rm -f /root/phoenix-restore.sqlite' || rc=$?
+if [ "$rc" -ne 0 ]; then
+  echo 'restore or cleanup failed'
+  false
+fi
 ```
 
 ## 13. Phoenix login

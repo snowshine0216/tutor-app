@@ -33,7 +33,8 @@ acs:
     kind: unit
     evidence:
       - "test: qa/src/deploy-files/sop.test.ts :: every deploy/ path in the SOP exists in the repository"
-      - "test: qa/src/deploy-files/sop.test.ts :: every server path in the SOP appears in a file under deploy/"
+      - "test: qa/src/deploy-files/sop.test.ts :: each managed server path in the SOP or its parent is used by the deployment files"
+      - "test: qa/src/deploy-files/sop.test.ts :: accepts tracked server paths and their immediate children with no help from comments"
       - "test: qa/src/deploy-files/sop.test.ts :: the SOP uses the parent placeholders and names the required operations"
       - "test: qa/src/deploy-files/round2.test.ts :: the SOP clones with https, copies checked backups, and restores with restore-cli"
       - "test: qa/src/deploy-files/round2.test.ts :: the SOP pauses before a deployer update and resumes only after a fix is merged"
@@ -48,7 +49,12 @@ acs:
       - "test: qa/src/deploy-files/sop-commands.test.ts :: every SOP deployer command is a real cli.ts word"
       - "test: qa/src/deploy-files/sop-commands.test.ts :: every SOP backup example matches the real backup name function"
       - "test: qa/src/deploy-files/sop-commands.test.ts :: every SOP backup-cli and restore-cli call has the real argument count"
+      - "test: qa/src/deploy-files/sop-commands.test.ts :: the SOP argument parser stops at quotes and shell separators"
       - "test: qa/src/deploy-files/sop-commands.test.ts :: a failing scp in the restore block never reaches restore-cli or resume"
+      - "test: qa/src/deploy-files/sop-shell.test.ts :: every SOP bash block passes bash syntax checking with placeholders filled in"
+      - "test: qa/src/deploy-files/sop-shell.test.ts :: no SOP bash block exits the parent shell"
+      - "test: qa/src/deploy-files/sop-shell.test.ts :: SOP 3.3 and all restore blocks run each command in order with resume last"
+      - "test: qa/src/deploy-files/sop-shell.test.ts :: SOP 3.3 and all restore blocks stop after each failed step except for cleanup"
       - "test: qa/src/deploy-files/sop-round5.test.ts :: the SOP edits tutor.env on a mode-600 temporary copy before it reaches the server"
       - "test: qa/src/deploy-files/sop-round5.test.ts :: the SOP anchors rsync excludes so set-aside databases are copied"
       - "test: qa/src/deploy-files/sop-round5.test.ts :: the SOP upgrades Phoenix only after a backup and removes installed-ok and venv"
@@ -63,6 +69,7 @@ acs:
     evidence:
       - 'parent: 2026-12-24 replied "agree" to the listed decisions of the VPS plan (relayed by the coordinating agent)'
 # Known gaps
+# - In round 7, deploy/rehearse.sh was syntax-checked only. The three tests that read synthetic .env files were reserved for the reviewer.
 # - These tests do not run a real Ubuntu install, systemd, or a network download of Node, uv or Phoenix.
 # - deploy/rehearse.sh is the Ubuntu 26.04 container rehearsal. The passing linux/arm64 run is qa/evidence/logs/T117-rehearsal.txt.
 # - Phoenix reads the 90-day default only on first start. That default check runs on Sundays. The 20,000-trace cap and daily schedule are set later in the Phoenix settings page.

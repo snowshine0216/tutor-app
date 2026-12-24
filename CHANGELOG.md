@@ -12,6 +12,9 @@ All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/
 - Automatic rollback that cannot restore the backup starts the old release on the database as it is. Recovery stops the app before moving `current`. A second rollback onto the blocked release is refused.
 - A hard kill during git fetch no longer blocks later deploys. A truncated `state.json` is kept aside, rebuilt from `current`, and deploys pause.
 - A failed restore retries while phase is `rolling-back`, even if `current` already names the live release. A healthy switch is never rolled back. An empty `state.json` pauses deploys. Restore-cli starts the app again if a restore fails after the stop.
+- A completed database restore lets newer releases deploy even if the previous release stays unhealthy. Interrupted switches count once, and a failed first install leaves its candidate stopped.
+- Git fetch failures include Git's diagnostic. A refused Tutor restore releases the deploy lock.
+- The VPS SOP's database copy and restore blocks stop on a failed step and leave the operator's shell open. Tutor resumes only after a successful restore and any temporary-copy cleanup.
 
 ## [0.6.12] - 2026-12-19
 
