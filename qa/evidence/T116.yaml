@@ -11,6 +11,7 @@ acs:
       - "test: backend/src/guard.test.ts :: accepts the exact public host for Host, ignoring case, and no suffix or subdomain"
       - "test: backend/src/guard.test.ts :: requires https Origin on the public host and still allows loopback and .ts.net"
       - "test: backend/src/guard.test.ts :: keeps today's Host and Origin rules when the public host is unset"
+      - "test: backend/src/server.test.ts :: lets the public host through on HTTP and WebSocket, and refuses a foreign Host or Origin"
   - id: SERVE
     text: "A request and a WebSocket through the real server with the public host pass; a foreign Host or Origin gets 403. Proven by the backend server test log, not a live Cloudflare request."
     kind: api

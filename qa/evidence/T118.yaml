@@ -45,6 +45,13 @@ acs:
       - "test: qa/src/deploy-files/round4.test.ts :: the SOP updates the deployer in one server block with git pull --ff-only"
       - "test: qa/src/deploy-files/round4.test.ts :: the SOP states Phoenix keeps 90 days on Sundays and names the daily cap changes"
       - "test: qa/src/deploy-files/round4.test.ts :: the SOP saves running services before install and diffs that list later"
+      - "test: qa/src/deploy-files/sop-commands.test.ts :: every SOP deployer command is a real cli.ts word"
+      - "test: qa/src/deploy-files/sop-commands.test.ts :: every SOP backup example matches the real backup name function"
+      - "test: qa/src/deploy-files/sop-commands.test.ts :: every SOP backup-cli and restore-cli call has the real argument count"
+      - "test: qa/src/deploy-files/sop-commands.test.ts :: a failing scp in the restore block never reaches restore-cli or resume"
+      - "test: qa/src/deploy-files/sop-round5.test.ts :: the SOP edits tutor.env on a mode-600 temporary copy before it reaches the server"
+      - "test: qa/src/deploy-files/sop-round5.test.ts :: the SOP anchors rsync excludes so set-aside databases are copied"
+      - "test: qa/src/deploy-files/sop-round5.test.ts :: the SOP upgrades Phoenix only after a backup and removes installed-ok and venv"
   - id: H1
     text: Parent decisions V6 and V7.
     kind: human
@@ -57,3 +64,4 @@ acs:
 # - The hashed Phoenix lock was compiled on this Mac for linux x86_64 and Python 3.14. It was not installed on Ubuntu 26.04 in this task.
 # - Node 24.19.0 is the pin named for this task. nodejs.org currently lists a newer Node 24 release.
 # - PHOENIX_ROOT_URL is kept because Phoenix authentication docs name it.
+# - Round 5 changed deploy/rehearse.sh. Docker was not available here, so the reviewer runs the container rehearsal.

@@ -73,6 +73,20 @@ acs:
       - "test: qa/src/deploy/round3b.test.ts :: treats a child ended by a signal as exited"
       - "test: qa/src/deploy/round3b.test.ts :: starts user children with the absolute runuser path"
       - "test: qa/src/deploy/round3b.test.ts :: hands a failed build folder back to root so tutor-build cannot keep writing it"
+      - "test: qa/src/deploy/restore-refuse.test.ts :: refuses a missing backup without creating it or stopping the service"
+      - "test: qa/src/deploy/restore-refuse.test.ts :: refuses an empty backup file and leaves the live database byte-identical"
+      - "test: qa/src/deploy/restore-refuse.test.ts :: refuses a backup that lacks the tables its service needs"
+      - "test: qa/src/deploy/restore-refuse.test.ts :: refuses a Phoenix backup that lacks the projects table"
+      - "test: qa/src/deploy/restore-refuse.test.ts :: never creates a missing file or sidecar files while checking a WAL backup"
+      - "test: qa/src/deploy/restore-refuse.test.ts :: refuses to back up an empty source database"
+      - "test: qa/src/deploy/restore-order.test.ts :: leaves the live database untouched when the backup cannot be copied"
+      - "test: qa/src/deploy/restore-order.test.ts :: puts the live files back when the replacement cannot take the live name"
+      - "test: qa/src/deploy/rollback-restore.test.ts :: starts the old release on the unrestored database and counts the failure"
+      - "test: qa/src/deploy/rollback-restore.test.ts :: keeps rolling-back when the old release is also unhealthy after a failed restore"
+      - "test: qa/src/deploy/manual-rollback-order.test.ts :: leaves state, current, pause and the process untouched when the backup fails"
+      - "test: qa/src/deploy/manual-rollback-order.test.ts :: refuses a second rollback onto the blocked release"
+      - "test: qa/src/deploy/backup-partial.test.ts :: removes its own partial file when a backup fails"
+      - "test: qa/src/deploy/running-release.test.ts :: keeps the process that current named at start, even if current later moves"
   - id: RESUME
     text: "An interruption at every step recovers at the next run."
     kind: unit
@@ -82,6 +96,16 @@ acs:
       - "test: qa/src/deploy/recover-order.test.ts :: keeps answers written after a crash at after-stop"
       - "test: qa/src/deploy/recover-order.test.ts :: keeps answers written after a crash at after-backup"
       - "test: qa/src/deploy/round3.test.ts :: keeps newer answers after a crash at %s"
+      - "test: qa/src/deploy/running-release.test.ts :: after a crash at %s, running release = current = state.live"
+      - "test: qa/src/deploy/running-release.test.ts :: after a manual rollback crash at %s, running release = current = state.live"
+      - "test: qa/src/deploy/git-recover.test.ts :: clears stale lock files and the index, then fetches"
+      - "test: qa/src/deploy/git-recover.test.ts :: reclones a half-made repo.git and removes a leftover temporary clone"
+      - "test: qa/src/deploy/git-recover.test.ts :: keeps a valid bare repository when fetch fails for a network reason"
+      - "test: qa/src/deploy/state-lock.test.ts :: treats a live restore-cli process as the lock holder"
+      - "test: qa/src/deploy/state-lock.test.ts :: refuses tutor restore unless the deploy phase is idle"
+      - "test: qa/src/deploy/state-lock.test.ts :: says recovery is pending when pause is used during an unfinished phase"
+      - "test: qa/src/deploy/state-lock.test.ts :: rebuilds a truncated state from current, pauses deploys, and keeps the broken file"
+      - "test: qa/src/deploy/state-lock.test.ts :: fsyncs an atomic write so a torn state cannot replace the last good file"
   - id: BACKUP
     text: "A real SQLite file in WAL mode is copied with its newest row, checked, and pruned only after success."
     kind: unit
@@ -110,3 +134,4 @@ acs:
 # - Hosted CI, Cloudflare and a real merge-to-deploy loop were not tried.
 # - ConnectTimeout is 15 seconds; the review named ConnectTimeout without a value.
 # - The container has no systemd, so the rehearsal uses a stand-in that reads ExecStart from deploy/systemd/tutor.service.
+# - Round 5 changed deploy/rehearse.sh to prove the running release. Docker was not available here, so that script was syntax-checked only; the reviewer runs it.
