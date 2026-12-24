@@ -42,6 +42,7 @@ counts (155 IDs, 307 groups) predate T107; parity is computed from the files, ne
 - any other change to the callback prints the note `body changed`. Layout and comments do not count. A callback passed
   by name is read from the same file;
 - `changes.ts` is read from both trees as text. An entry whose content is already in the base excuses nothing;
+- a base duplicate counts unless a valid new change entry excuses its key and the candidate has no problem for that key;
 - removing or editing an entry that is in the base fails;
 - a key that a base entry removed or renamed to another key fails if it is declared again;
 - only one new entry may use a key as `from`. Base entries do not count, so a key can be renamed again later;

@@ -14,7 +14,7 @@ const mutateFiles = (cmd: string): string[] => {
 };
 
 describe('mutation-parts: complete partition of npm run mutate', () => {
-  it('covers every file in qa/stryker.config.json exactly once across qa parts', { meta: { guards: ['R275.1'] } }, () => {
+  it('covers every file in qa/stryker.config.json exactly once across qa parts', { meta: { guards: ['R296.1'] } }, () => {
     const config = readJson('qa/stryker.config.json') as { mutate: string[] };
     const listed = PART_NAMES.flatMap((name) => MUTATION_PARTS[name]).flatMap(mutateFiles);
     expect(new Set(listed).size).toBe(listed.length);
@@ -22,7 +22,7 @@ describe('mutation-parts: complete partition of npm run mutate', () => {
     expect(PART_NAMES).toEqual(['rest', 'qa-1', 'qa-2', 'qa-3', 'qa-4']);
   });
 
-  it('matches the commands of package.json mutate script when --mutate and duplicates are removed', { meta: { guards: ['R275.2'] } }, () => {
+  it('matches the commands of package.json mutate script when --mutate and duplicates are removed', { meta: { guards: ['R296.2'] } }, () => {
     const pkg = readJson('package.json') as { scripts: { mutate: string; 'mutate:part': string } };
     const expected = pkg.scripts.mutate.split('&&').map((s) => s.trim());
     const fromParts = [...new Set(PART_NAMES.flatMap((name) => MUTATION_PARTS[name]).map(stripMutate))];
@@ -30,12 +30,12 @@ describe('mutation-parts: complete partition of npm run mutate', () => {
     expect(pkg.scripts['mutate:part']).toBe('tsx qa/src/mutation-part-cli.ts');
   });
 
-  it('matches the workflow matrix part names exactly', { meta: { guards: ['R275.3'] } }, () => {
+  it('matches the workflow matrix part names exactly', { meta: { guards: ['R296.3'] } }, () => {
     const workflow = parse(readFileSync(join(root, '.github/workflows/verify.yml'), 'utf8'));
     expect(workflow.jobs.mutate.strategy.matrix.part).toEqual(PART_NAMES);
   });
 
-  it('stops at the first failing command with its exit code and rejects bad part names', { meta: { guards: ['R275.4'] } }, () => {
+  it('stops at the first failing command with its exit code and rejects bad part names', { meta: { guards: ['R296.4'] } }, () => {
     const seen: string[] = [];
     const code = runMutationPart(['rest'], (cmd) => {
       seen.push(cmd);

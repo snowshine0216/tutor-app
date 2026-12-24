@@ -28,11 +28,14 @@ const readFile = (file: SourceFile): Extraction => {
   return extraction(read.guards, [...read.problems, ...strayGuards(source, read.consumed)]);
 };
 
+const DUPLICATE_KEY = 'duplicate key, also declared at ';
+export const isDuplicateKey = (problem: Problem) => problem.message.startsWith(DUPLICATE_KEY);
+
 const duplicates = (guards: readonly Guard[]): Problem[] => {
   const first = new Map<string, Guard>([...guards].reverse().map((g) => [g.key, g]));
   return guards.filter((g) => first.get(g.key) !== g).map((g) => {
     const was = first.get(g.key)!;
-    return { key: g.key, path: g.file, line: g.line, message: `duplicate key, also declared at ${was.file}:${was.line}` };
+    return { key: g.key, path: g.file, line: g.line, message: `${DUPLICATE_KEY}${was.file}:${was.line}` };
   });
 };
 

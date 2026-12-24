@@ -1,0 +1,6 @@
+# T122 hosted mutation jobs on Linux: todo
+
+Criteria: `tasks/acceptance.yaml` T122.
+
+- [ ] **T122 Hosted mutation jobs run on Linux** · See `qa/evidence/T122.yaml` for evidence bindings.
+  - Accept: LINUX `verify.yml` keeps `verify-tutor` on `macos-15` and moves the five `mutate-part` jobs to `ubuntu-24.04` with `TMPDIR: ${{ runner.temp }}` and `zsh` installed with `apt-get` before `npm ci --ignore-scripts`; `bash-reach.test.ts` expects `rm -rf P` to be refused only on case-insensitive folders and allowed otherwise (unit); OUTPUT `qa/src/checks/run.ts` sets `process.exitCode` instead of calling `process.exit` so long reports (> 200 KB) keep their final `verify:checks` line and exit code when read late and slowly (unit). GUARDS The seven guard keys that this side shared with the VPS deploy work are now R296.1 to R296.7, the five that were declared twice on main have change entries, and no key is declared twice. In C5 a duplicate key of the base stops counting only when the candidate has a new change entry for that key and no problem of its own for it (unit). H1 the parent asked to try the mutation jobs on Linux and agreed to repair main inside T122. Merging stays with the parent because a merge now deploys (docs/SPEC-vps-deploy.md V3, V4) (human).

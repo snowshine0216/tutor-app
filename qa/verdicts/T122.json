@@ -1,0 +1,88 @@
+{
+  "statement": {
+    "task": "T122",
+    "candidate": "a0f183e4b7a9bb8d84a17f440f11f674604a6bb3",
+    "builderId": "agent-builder",
+    "runId": "20261224-222014-a0f183e",
+    "policyDigest": "86b5f30a5d2066a3f9f099b3795791c54da66e8a1dc326a2bee59b62349c8215",
+    "criteria": [
+      "LINUX",
+      "OUTPUT",
+      "GUARDS",
+      "H1"
+    ],
+    "evidenceDigest": "16f2e9c9219d5c03e0a505742c028afa16e5bbe240e354641ea60db8af196a72",
+    "runStartedAt": "2026-12-24T22:20:14.097Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "codex-independent-reviewer-40",
+      "sessionId": "c88d4d1b-9182-429d-a7e6-91e338ac4a0a",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-24T22:48:46.024Z",
+    "counterexample": "I reduced three declarations of one key to two with a fresh entry. Both C5 versions still failed. With a fully repaired pair and an unrelated guard deleted, renamed or wholly replaced, the candidate removed only the base duplicate diagnostic and still failed on the unrelated guard. Both versions allowed unreachable assertions with a body-change note in isolation.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "LINUX",
+        "status": "MET",
+        "evidence": [
+          ".github/workflows/verify.yml",
+          "qa/src/mutation-parts.ts",
+          "@run/report.json",
+          "@run/tests.json — qa/src/mutation-parts.test.ts R296.1–4 and both qa/src/hosted-steps.test.ts cases",
+          "grade2/workflow.log",
+          "@run/tests.json — qa/src/hosted.test.ts :: runs verify on macos-15 and mutate on ubuntu-24.04 with TMPDIR set to runner.temp",
+          "@run/tests.json — qa/src/bash-reach.test.ts :: T109 G2: what a target really holds a folder with backend/data below it, checkout or not"
+        ],
+        "finding": "Verify stays on macos-15. All five mutation parts use ubuntu-24.04 with apt-get zsh before npm ci --ignore-scripts and runner.temp as TMPDIR on the execution step. The P assertion follows the actual folder lookup. Both revisions rejected injected shell failures for every part. GitHub completion remains unproven."
+      },
+      {
+        "id": "OUTPUT",
+        "status": "MET",
+        "evidence": [
+          "qa/src/checks/run.ts",
+          "@run/report.md",
+          "@run/checks.json",
+          "grade2/pipe.log",
+          "grade2/many.log",
+          "@run/tests.json — qa/src/checks/run.test.ts :: verify:checks flushes long output before exiting keeps the final line and exit code for clean and failing repos"
+        ],
+        "finding": "The passing Git fixture covers both exits. Independent delayed reads with simulated Git discovery retained 309,849 and 309,994 bytes and final clean/one-finding lines with codes 0/1. A 3,001-finding stream matched the direct file byte for byte. The base truncated all three. Early close is separate and caused EPIPE on the candidate."
+      },
+      {
+        "id": "GUARDS",
+        "status": "MET",
+        "evidence": [
+          "qa/src/guards/changes.ts",
+          "qa/src/guards/compare.ts",
+          "qa/src/guards/extract.ts",
+          "@run/corrections.json",
+          "@run/checks.json — C5 passed",
+          "grade2/bound.log",
+          "grade2/guards.log",
+          "@run/tests.json — qa/src/guards/parity.test.ts :: parity between the ledger and the declared guards has the same memberships and check citations in both directions",
+          "@run/tests.json — qa/src/guards/compare-duplicate.test.ts :: clears a repaired base duplicate with a new entry",
+          "@run/tests.json — qa/src/guards/compare-duplicate.test.ts :: keeps a base duplicate without an entry",
+          "@run/tests.json — qa/src/guards/compare-duplicate.test.ts :: keeps a base duplicate when the candidate still declares it twice",
+          "@run/tests.json — qa/src/guards/compare-duplicate.test.ts :: keeps a base duplicate when the only entry is spent",
+          "@run/tests.json — qa/src/guards/compare-duplicate.test.ts :: keeps other base problems for an excused key"
+        ],
+        "finding": "Base extraction found five R275 duplicates. The first parent of e86efc5 also used R276.1–2 for the two new tests. All seven now occupy R296.1–7, with five fresh entries and 941 unique passing guards including R296.8. Invalid, spent, missing and unrelated entries, remaining duplicates and same-key stray metadata all failed. Independent deletions, title changes and total assertion replacements still failed. Partial weakening remains note-only under the existing rule."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T122.yaml — H1 parent records dated 2026-12-24 and 2026-12-25",
+          "tasks/todo-t122-mutation-linux.md",
+          "docs/SPEC-vps-deploy.md V3–V4",
+          "CLAUDE.md",
+          "e86efc5 — qa/src/guards/changes.ts"
+        ],
+        "finding": "The dated relay records Linux first and agreement to the four-part repair. H1 records the queue history and push/PR plan. The workflow retains Mac verification and V3–V4 reserve merging to the parent. I assessed the record only. I could not authenticate the conversation, personal authorship or GitHub cancellation history."
+      }
+    ]
+  }
+}
