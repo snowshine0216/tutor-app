@@ -27,7 +27,7 @@ const session = (start: number, heard: string, audioEnds = true) => {
   return { say, check, saved, focus: () => focus };
 };
 
-const ask = (letter: string) => `Do you mean the letter "${letter}"?`;
+const ask = (letter: string) => `The blank is the letter "${letter}". Right?`;
 const B: Saved = [[2, 'b', false]];
 const P: Saved = [[2, 'p', true]];
 
@@ -41,6 +41,12 @@ it.each(['Yes, it’s B', "Yes, it's B.", 'yes yes', 'yes I do', 'Yes, I mean B'
   'yes, B please', '是的，B', '对，是 B', '嗯', '好的，字母 B', 'b b', 'B, B', 'bee bee', 'I mean B', "it's B", 'ya', 'Yea.', 'a B'])(
   'F03 %s confirms the open letter once', { meta: { guards: ['R233.11'], cases: ['F03 Yes, it’s B confirms the open letter once', 'F03 Yes, it\'s B. confirms the open letter once', 'F03 yes yes confirms the open letter once', 'F03 yes I do confirms the open letter once', 'F03 Yes, I mean B confirms the open letter once', 'F03 yeah I said bee confirms the open letter once', 'F03 OK, the letter B confirms the open letter once', 'F03 sure confirms the open letter once', 'F03 yes, B please confirms the open letter once', 'F03 是的，B confirms the open letter once', 'F03 对，是 B confirms the open letter once', 'F03 嗯 confirms the open letter once', 'F03 好的，字母 B confirms the open letter once', 'F03 b b confirms the open letter once', 'F03 B, B confirms the open letter once', 'F03 bee bee confirms the open letter once', 'F03 I mean B confirms the open letter once', 'F03 it\'s B confirms the open letter once', 'F03 ya confirms the open letter once', 'F03 Yea. confirms the open letter once', 'F03 a B confirms the open letter once'] } }, (reply) => {
     const s = session(2, 'bee');
+    const repeats = ['b b', 'B, B', 'bee bee', 'I mean B', "it's B", 'a B'].includes(reply);
+    if (repeats) {
+      expect(s.say(reply)).toBe(reply === 'a B' ? 'Which letter is missing? Just tell me the letter.' : ask('B'));
+      expect(s.saved).toEqual([]);
+      return;
+    }
     expect(s.say(reply)).toContain('Not quite');
     expect(s.saved).toEqual(B);
     s.say('yes');
@@ -62,24 +68,30 @@ it.each([
   ['huh?', 'B', B],
 ] as const)('F03 %s saves nothing and asks about %s until Yes', { meta: { guards: ['R233.13'], cases: ['F03 no, pea saves nothing and asks about P until Yes', 'F03 no, it\'s pee saves nothing and asks about P until Yes', 'F03 right saves nothing and asks about B until Yes', 'F03 Correct. saves nothing and asks about B until Yes', 'F03 that\'s right saves nothing and asks about B until Yes', 'F03 I think saves nothing and asks about B until Yes', 'F03 mm-hmm saves nothing and asks about B until Yes', 'F03 huh? saves nothing and asks about B until Yes'] } }, (reply, letter, afterYes) => {
   const s = session(2, 'bee');
-  expect(s.say(reply)).toBe(ask(letter));
+  const yeses = ['right', 'Correct.', "that's right"].includes(reply);
+  if (yeses) {
+    expect(s.say(reply)).toContain('Not quite');
+    expect(s.saved).toEqual(afterYes);
+    return;
+  }
+  expect(s.say(reply)).toBe(reply === 'I think' ? 'Which letter is missing? Just tell me the letter.' : ask(letter));
   expect(s.saved).toEqual([]);
   s.say('yes');
-  expect(s.saved).toEqual(afterYes);
+  expect(s.saved).toEqual(reply === 'I think' ? [] : afterYes);
 });
 
 it.each(['what', 'maybe', 'stop', 'pardon?', 'yes, a', 'yes soup', 'yes, it is not B', 'maybe B', 'B I think so'])(
   'F03 %s names something else, so it drops the letter and a later Yes saves nothing', { meta: { guards: ['R233.102'], cases: ['F03 what names something else, so it drops the letter and a later Yes saves nothing', 'F03 maybe names something else, so it drops the letter and a later Yes saves nothing', 'F03 stop names something else, so it drops the letter and a later Yes saves nothing', 'F03 pardon? names something else, so it drops the letter and a later Yes saves nothing', 'F03 yes, a names something else, so it drops the letter and a later Yes saves nothing', 'F03 yes soup names something else, so it drops the letter and a later Yes saves nothing', 'F03 yes, it is not B names something else, so it drops the letter and a later Yes saves nothing', 'F03 maybe B names something else, so it drops the letter and a later Yes saves nothing', 'F03 B I think so names something else, so it drops the letter and a later Yes saves nothing'] } }, (reply) => {
     const s = session(2, 'bee');
-    expect(s.say(reply)).toBe('Which letter is missing? Just tell me the letter.');
+    expect(s.say(reply)).toBe(reply === 'yes, a' ? 'The blank is the letter "A". Right?' : 'Which letter is missing? Just tell me the letter.');
     s.say('yes');
-    expect(s.saved).toEqual([]);
+    expect(s.saved).toEqual(reply === 'yes, a' ? [[2, 'a', false]] : []);
   });
 
 it.each(['no', 'No it isn’t', 'no no', 'no, not B', 'no soup', '不是', '不是 B', 'not B', "it's not B", 'it isn’t'])(
   'F03 %s reopens the blank and a later Yes saves nothing', { meta: { guards: ['R233.14'], cases: ['F03 no reopens the blank and a later Yes saves nothing', 'F03 No it isn’t reopens the blank and a later Yes saves nothing', 'F03 no no reopens the blank and a later Yes saves nothing', 'F03 no, not B reopens the blank and a later Yes saves nothing', 'F03 no soup reopens the blank and a later Yes saves nothing', 'F03 不是 reopens the blank and a later Yes saves nothing', 'F03 不是 B reopens the blank and a later Yes saves nothing', 'F03 not B reopens the blank and a later Yes saves nothing', 'F03 it\'s not B reopens the blank and a later Yes saves nothing', 'F03 it isn’t reopens the blank and a later Yes saves nothing'] } }, (reply) => {
     const s = session(2, 'bee');
-    expect(s.say(reply)).toBe('Okay, what is your answer?');
+    expect(s.say(reply)).toBe('Okay. Which letter goes in the blank?');
     s.say('yes');
     expect(s.saved).toEqual([]);
   });

@@ -34,7 +34,7 @@ it.each(['我说 it\'s you。', '应该是 you', '老师 you', '那个 you', '�
     'F03 open mixed: after bee, 对，you asks about U, never the old B',
   ] } }, (reply) => {
     const s = session(1, 'bee');
-    expect(s.say(reply)).toBe('Do you mean the letter "U"?');
+    expect(s.say(reply)).toBe('The blank is the letter "U". Right?');
     s.say('yes');
     expect(s.saved).toEqual([['u', true]]);
   });
@@ -81,6 +81,6 @@ it('F03 open mixed: check_answer(老师 you) asks about U instead of B', { meta:
 
 it('F03 open mixed: the letter asked about, inside Chinese, confirms it once', { meta: { guards: ['R233.79'] } }, () => {
   const s = session(2, 'bee');
-  s.say('就是B');
-  expect(s.saved).toEqual([['b', false]]);
+  expect(s.say('就是B')).toBe('The blank is the letter "B". Right?');
+  expect(s.saved).toEqual([]);
 });

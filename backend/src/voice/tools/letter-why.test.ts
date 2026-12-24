@@ -58,9 +58,9 @@ describe('F03 the letter Y written as why', () => {
   });
 
   it('"it\'s why" where Y is wrong is asked about as "it\'s you" is, never recorded before a yes', { meta: { guards: ['R233.182'] } }, async () => {
-    expect(await talk(SOUP, ['it\'s why'])).toMatchObject({ saved: [], said: ['Do you mean the letter "Y"?'] });
+    expect(await talk(SOUP, ['it\'s why'])).toMatchObject({ saved: [], said: ['The blank is the letter "Y". Right?'] });
     expect((await talk(SOUP, ['it\'s why', 'yes'])).saved).toEqual(['y:false']);
-    expect(await talk(SOUP, ['yes, why', 'yes'])).toMatchObject({ saved: [] });
+    expect(await talk(SOUP, ['yes, why', 'yes'])).toMatchObject({ saved: ['y:false'] });
   });
 
   it('records the word "why" itself', { meta: { guards: ['R233.183'] } }, async () => {

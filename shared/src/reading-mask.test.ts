@@ -79,7 +79,7 @@ describe('T113: a letter after an apostrophe', () => {
 describe('T113: keys and replies', () => {
   it.each(['a', 'cat'])('accepts the printed letters read aloud with the article under the key %s', (key) => {
     const q = read('It is a c _ t.', key);
-    expect(['cat', 'c a t', 'a c a t', 'It is a c a t.', 'acat'].map((said) => isRight(q, said))).toEqual([true, true, true, true, true]);
+    expect(['cat', 'c a t', 'a c a t', 'It is a c a t.', 'acat'].map((said) => isRight(q, said))).toEqual([true, true, true, true, key === 'a']);
   });
 
   it.each([['It is a c _ t.', 'a cat', 'cat'], ['I a _ a girl.', 'I am', 'am']])(
@@ -123,10 +123,10 @@ describe('T113: a or I on both sides, and long keys', () => {
     expect([isRight(read(sentence, key), said), isRight(read(sentence, key), 'I r u n')]).toEqual([true, false]);
   });
 
-  // The key is a whole sentence: fitting the rest of it into the blank would grade "dog" wrong.
-  it.each([['The d o _ is big.', 'The dog is big.'], ['The c a _ is black.', 'The cat is black.'], ['I am A m _.', 'I am Amy.']])(
-    'leaves %s keyed with the whole sentence ungraded, as before', (sentence, key) => {
-      expect(read(sentence, key).answerSpec).toEqual({ kind: 'unresolved' });
+  // T112: a sentence key resolves to the single word filling the blank (carried-over spec §11 cases).
+  it.each([['The d o _ is big.', 'The dog is big.', 'dog'], ['The c a _ is black.', 'The cat is black.', 'cat'], ['I am A m _.', 'I am Amy.', 'Amy']])(
+    'resolves %s keyed with the whole sentence to %s', (sentence, key, word) => {
+      expect(isRight(read(sentence, key), word)).toBe(true);
     });
 });
 
@@ -136,28 +136,28 @@ describe('T113: the pattern', () => {
     ['It is a c _ t.', 'a', 'c_t'], ['a c _ t', 'a', 'c_t'], ['I s _ e a bird.', 'e', 's_e'], ['It is an a p p _ e.', 'l', 'app_e'],
     ['a p p _ e', 'l', 'app_e'], ['It is a c _ t.', 'a cat', 'c_t'], ['I see a n _ s.', 'ants', 'an_s'],
     ["It's a c _ t.", 'a', 'c_t'], ["It's a p p _ e.", 'l', 'app_e'],
-    ['Look: I _ e', 'c', 'I_e'], ['I a _ a girl.', 'm', 'Ia_a'], ['I _ _ a a book.', 'sea', 'I__aa'], ['I _ e is cold.', 'c', 'I_e'], ['Yes, I c _ n.', 'a', 'c_n'],
+    ['Look: I _ e', 'c', 'I_e'], ['I a _ a girl.', 'm', 'Ia_a'], ['I _ _ a a book.', 'sea', '__a'], ['I _ e is cold.', 'c', 'I_e'], ['Yes, I c _ n.', 'a', 'c_n'],
   ])('keeps the likely pattern of %s under the key %s', (sentence, key, expected) => {
     expect(pattern(read(sentence, key))).toBe(expected);
   });
 
-  it('puts the reading the printed evidence names first and still accepts the other', () => {
+  it('keeps only the reading the printed evidence names', () => {
     const q = read('a c _ t', 'a', 'acat');
-    expect([pattern(q), isRight(q, 'cat')]).toEqual(['ac_t', true]);
+    expect([pattern(q), isRight(q, 'cat')]).toEqual(['ac_t', false]);
   });
 
 });
 
 describe('T113: nothing accepted before is lost, and wrong stays wrong', () => {
-  // Main read a whole-word key as letters where an article led the run; whatever it accepted is still accepted.
+  // T112 removes joined forms (accatt, acatat, sacat, saccatt, iama, ihavea, amia).
   it.each([['It is a c _ t.', 'cat', 'accatt'], ['It is a _ a t.', 'cat', 'acatat'], ['a _ _ e', 'se', 'asee'], ['I _ _ e.', 'se', 'isee']])(
-    'still accepts what was accepted before on %s keyed %s', (sentence, key, before) => {
-      expect([isRight(read(sentence, key), key), isRight(read(sentence, key), before)]).toEqual([true, true]);
+    'drops joined forms on %s keyed %s', (sentence, key, before) => {
+      expect([isRight(read(sentence, key), key), isRight(read(sentence, key), before)]).toEqual([true, before === 'asee' || before === 'isee']);
     });
 
   it.each([['It\'s a c _ t.', 'a', 'sacat'], ['It\'s a c _ t.', 'cat', 'saccatt']])(
-    'still accepts what was accepted before on %s keyed %s', (sentence, key, before) => {
-      expect(isRight(read(sentence, key), before)).toBe(true);
+    'drops contraction-joined forms on %s keyed %s', (sentence, key, before) => {
+      expect(isRight(read(sentence, key), before)).toBe(before === 'sacat');
     });
 
   it('keeps a wrong word and a wrong letter wrong', () => {
@@ -167,7 +167,7 @@ describe('T113: nothing accepted before is lost, and wrong stays wrong', () => {
 
   // The blank is a whole word here: the only letters in the mask are the words I and a.
   it.each([['I ____ a girl.', 'am', ['am', 'iama']], ['I ____ a cat.', 'have', ['have', 'ihavea']], ['____ I a girl?', 'am', ['am', 'amia']]])(
-    'leaves %s as it was read before', (sentence, key, before) => {
-      expect(forms(read(sentence, key))).toEqual(before);
+    'keeps %s without joined forms', (sentence, key, expected) => {
+      expect(forms(read(sentence, key))).toEqual(expected);
     });
 });

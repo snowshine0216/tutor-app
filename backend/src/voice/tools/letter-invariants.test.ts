@@ -1,9 +1,13 @@
+import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { assessReadingAnswer, judgeReading, readAsMain } from '@tutor/shared';
+import { assessReadingAnswer } from '@tutor/shared';
 import { parseLesson, type KeyedLesson } from '../../brain/reading';
 import { readingKit } from './reading';
 import { askedAfter, violations } from './letter-oracle';
 import { BLANKS, random, sentenceTalk, SENTENCES, talk, type Talk } from './letter-random';
+
+const MAIN_RIGHT = new Set<string>(JSON.parse(readFileSync(new URL('./letter-invariants.main.json', import.meta.url), 'utf8')));
+const MAIN_SENTENCES: Record<string, unknown> = JSON.parse(readFileSync(new URL('./letter-invariants-sentences.main.json', import.meta.url), 'utf8'));
 
 // F03 root cause: whatever she says around one- and several-letter blanks, spoken and through check_answer, no
 // mistake appears that she did not make. Replies are random but seeded, so a failure repeats.
@@ -21,15 +25,9 @@ const session = (n: number) => {
   return { say, check, saved, graded, asked: () => asked };
 };
 
-// Whether main's reading grades this reply right. A tool call after the opener was already graded is refused as
-// finished, so nothing is lost there.
-const lostToMain = (t: Talk, graded: number) => {
-  if (t.tool && graded > 0) return false;
-  const q = lesson.questions[t.blank]!;
-  const main = readAsMain(q, t.text);
-  if (main.kind === 'verdict') return main.verdict.right;
-  return main.kind === 'confirm' && main.reason !== 'ambiguous' && Boolean(judgeReading(q, main.candidate)?.right);
-};
+// Whether main's reading grades this reply right (recorded from origin/main in letter-invariants.main.json).
+const lostToMain = (t: Talk, graded: number) =>
+  !(t.tool && graded > 0) && MAIN_RIGHT.has(`${t.blank}|${t.text}`);
 
 const run = async (t: Talk) => {
   const s = session(t.blank + 1);
@@ -79,6 +77,6 @@ it('F03 invariants: a sentence with I and a around its blank is read as main rea
   const r = random(11);
   const talks = Array.from({ length: 3000 }, () => sentenceTalk(r));
   const differ = talks.filter(({ sentence, text }) => JSON.stringify(assessReadingAnswer(sentences[sentence]!, text))
-    !== JSON.stringify(readAsMain(sentences[sentence]!, text)));
+    !== JSON.stringify(MAIN_SENTENCES[`${sentence}|${text}`]));
   expect(differ.slice(0, 20)).toEqual([]);
 });

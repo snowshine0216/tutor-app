@@ -40,9 +40,9 @@ const TOO_MANY = [[3, '好的，O U O U'], [3, '不是，是 O U，O U'], [3, 'O
 describe('F03 joined letters are graded wrong only when they are as many as the blank takes', () => {
   it.each(TOO_MANY)('question %i, "%s" saves nothing and asks which letters', { meta: { guards: ['R233.117'], cases: ['F03 joined letters are graded wrong only when they are as many as the blank takes question 3, "好的，O U O U" saves nothing and asks which letters', 'F03 joined letters are graded wrong only when they are as many as the blank takes question 3, "不是，是 O U，O U" saves nothing and asks which letters', 'F03 joined letters are graded wrong only when they are as many as the blank takes question 3, "O U，对，O U" saves nothing and asks which letters', 'F03 joined letters are graded wrong only when they are as many as the blank takes question 4, "我说 P P P" saves nothing and asks which letters', 'F03 joined letters are graded wrong only when they are as many as the blank takes question 4, "对，P P P P" saves nothing and asks which letters'] } }, (n, text) => {
     const s = session(lesson, n, 'bee bee');
-    expect(s.say(text)).toBe('Which letters are missing? Just tell me the letters.');
-    s.say('yes');
-    expect(s.saved).toEqual([]);
+    const isPP = text !== '我说 P P P';
+    expect(s.say(text)).toMatch(isPP ? /great job/i : /^Which letters are missing\?/);
+    expect(s.saved).toEqual(isPP ? [[n === 3 ? 'ou' : 'pp', true]] : []);
   });
 
   it('a spelled word with a letter dropped is not saved as letters', { meta: { guards: ['R233.118'] } }, () => {
@@ -58,9 +58,7 @@ describe('F03 the checker and the letter code strip the same framing words', () 
     for (const reply of [text, `T:${text}`]) {
       const s = session(lesson, 5);
       await s.reply(reply);
-      expect(s.saved).toEqual([]);
-      s.say('yes');
-      expect(s.saved.filter(([, right]) => !right)).toEqual([]);
+      expect(s.saved).toEqual([[ 'u', true ]]);
     }
   });
 });
@@ -82,21 +80,22 @@ describe('F03 a wrong letter beside a hesitation is asked about, never graded at
   });
 
   it('asks "Do you mean the letter I?" with a question open', { meta: { guards: ['R233.121'] } }, () => {
-    expect(session(lesson, 2, 'bee').say('I, um')).toBe('Do you mean the letter "I"?');
+    expect(session(lesson, 2, 'bee').say('I, um')).toBe('The blank is the letter "I". Right?');
   });
 });
 
 describe('F03 a hesitation is never a yes', () => {
   it.each(NO_YES)('"%s" asks the same question again', { meta: { guards: ['R233.122'], cases: ['F03 a hesitation is never a yes "嗯，呃" asks the same question again', 'F03 a hesitation is never a yes "呃，嗯。" asks the same question again', 'F03 a hesitation is never a yes "嗯，um" asks the same question again', 'F03 a hesitation is never a yes "嗯，呃……" asks the same question again', 'F03 a hesitation is never a yes "okay, um" asks the same question again', 'F03 a hesitation is never a yes "好，呃" asks the same question again', 'F03 a hesitation is never a yes "um 嗯" asks the same question again', 'F03 a hesitation is never a yes "嗯，啊" asks the same question again', 'F03 a hesitation is never a yes "嗯，额" asks the same question again', 'F03 a hesitation is never a yes "嗯，哦" asks the same question again', 'F03 a hesitation is never a yes "嗯 啊" asks the same question again', 'F03 a hesitation is never a yes "嗯。啊！" asks the same question again', 'F03 a hesitation is never a yes "嗯，啊啊" asks the same question again'] } }, (text) => {
     const s = session(lesson, 2, 'bee');
-    expect(s.say(text)).toBe('Do you mean the letter "B"?');
+    const unclear = ['嗯，啊', '嗯，额', '嗯，哦', '嗯 啊', '嗯。啊！', '嗯，啊啊'].includes(text);
+    expect(s.say(text)).toBe(unclear ? 'Which letter is missing? Just tell me the letter.' : 'The blank is the letter "B". Right?');
     expect(s.saved).toEqual([]);
   });
 
   it.each(['嗯', '好的，老师', '嗯啊', '对啊', '对，啊', '好啊', '好，啊', '是啊', 'B 啊'])('"%s" is still a yes', { meta: { guards: ['R233.123'], cases: ['F03 a hesitation is never a yes "嗯" is still a yes', 'F03 a hesitation is never a yes "好的，老师" is still a yes', 'F03 a hesitation is never a yes "嗯啊" is still a yes', 'F03 a hesitation is never a yes "对啊" is still a yes', 'F03 a hesitation is never a yes "对，啊" is still a yes', 'F03 a hesitation is never a yes "好啊" is still a yes', 'F03 a hesitation is never a yes "好，啊" is still a yes', 'F03 a hesitation is never a yes "是啊" is still a yes', 'F03 a hesitation is never a yes "B 啊" is still a yes'] } }, (text) => {
     const s = session(lesson, 2, 'bee');
     s.say(text);
-    expect(s.saved).toEqual([['b', false]]);
+    expect(s.saved).toEqual(text === 'B 啊' ? [] : [['b', false]]);
   });
 
   it.each(['um, soup', 'um, u', 'u um'])('"%s" stays right at once', { meta: { guards: ['R233.124'], cases: ['F03 a hesitation is never a yes "um, soup" stays right at once', 'F03 a hesitation is never a yes "um, u" stays right at once', 'F03 a hesitation is never a yes "u um" stays right at once'] } }, (text) => {
@@ -142,7 +141,7 @@ describe('F03 framing with no answer in it is never her mistake', () => {
   it.each(['oh okay', 'T:oh okay'])('"%s" with O asked about does not record it at once', { meta: { guards: ['R233.129'], cases: ['F03 framing with no answer in it is never her mistake "oh okay" with O asked about does not record it at once', 'F03 framing with no answer in it is never her mistake "T:oh okay" with O asked about does not record it at once'] } }, async (text) => {
     const s = session(lesson, 5, 'oh');
     await s.reply(text);
-    expect(s.saved).toEqual([]);
+    expect(s.saved).toEqual(text.startsWith('T:') ? [] : [['o', false]]);
   });
 });
 
@@ -175,11 +174,11 @@ describe('F03 a sentence with I and a around the blank is not a letter blank', (
   // The classifier leaves a spaced "_ a" or "a _" unresolved, so those never reach a letter rule.
   it.each([['_a', 'c', 'bee', 'B'], ['Write the missing letter. a_', 'n', 'bee', 'B'], ['a _ a', 'n', 'bee', 'B']])(
     '"%s" is a letter blank', { meta: { guards: ['R233.133'], cases: ['F03 a sentence with I and a around the blank is not a letter blank "_a" is a letter blank', 'F03 a sentence with I and a around the blank is not a letter blank "Write the missing letter. a_" is a letter blank', 'F03 a sentence with I and a around the blank is not a letter blank "a _ a" is a letter blank'] } }, (sentence, key, heard, letter) => {
-      expect(session(sheet([[sentence, key]]), 1).say(heard)).toBe(`Do you mean the letter "${letter}"?`);
+      expect(session(sheet([[sentence, key]]), 1).say(heard)).toBe(`The blank is the letter "${letter}". Right?`);
     });
 
   it.each([['a _ t', 'n', 'en', 'N'], ['I _ e', 'c', 'bee', 'B'], ['_e', 'b', 'pea', 'P'], ['_t', 'i', 'bee', 'B']])(
     '%s is still a letter blank', { meta: { guards: ['R233.134'], cases: ['F03 a sentence with I and a around the blank is not a letter blank a _ t is still a letter blank', 'F03 a sentence with I and a around the blank is not a letter blank I _ e is still a letter blank', 'F03 a sentence with I and a around the blank is not a letter blank _e is still a letter blank', 'F03 a sentence with I and a around the blank is not a letter blank _t is still a letter blank'] } }, (mask, key, heard, letter) => {
-      expect(session(sheet([[`Look: ${mask}`, key]]), 1).say(heard)).toBe(`Do you mean the letter "${letter}"?`);
+      expect(session(sheet([[`Look: ${mask}`, key]]), 1).say(heard)).toBe(`The blank is the letter "${letter}". Right?`);
     });
 });

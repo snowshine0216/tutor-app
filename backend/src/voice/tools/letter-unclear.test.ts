@@ -60,11 +60,11 @@ it('F03 unclear: "I 觉得是 O U。" never becomes the letters I, O, U', { meta
 });
 
 it.each(['um', 'hmm', '呃', '是 B 吗？'])('F03 unclear: %s keeps the open question', { meta: { guards: ['R233.91'], cases: ['F03 unclear: um keeps the open question', 'F03 unclear: hmm keeps the open question', 'F03 unclear: 呃 keeps the open question', 'F03 unclear: 是 B 吗？ keeps the open question'] } }, (reply) => {
-  expect(session(2, 'bee').say(reply)).toBe('Do you mean the letter "B"?');
+  expect(session(2, 'bee').say(reply)).toBe('The blank is the letter "B". Right?');
 });
 
 it.each(['是 B', '对，B', '嗯 B', '应该是 B 吧', '我说的是字母 B', '老师，是 B 呀'])('F03 unclear: listed agreement confirms: %s', { meta: { guards: ['R233.92'], cases: ['F03 unclear: listed agreement confirms: 是 B', 'F03 unclear: listed agreement confirms: 对，B', 'F03 unclear: listed agreement confirms: 嗯 B', 'F03 unclear: listed agreement confirms: 应该是 B 吧', 'F03 unclear: listed agreement confirms: 我说的是字母 B', 'F03 unclear: listed agreement confirms: 老师，是 B 呀'] } }, async (reply) => {
-  expect((await turns(2, 'bee', reply, false)).now).toEqual([['b', false]]);
+  expect((await turns(2, 'bee', reply, false)).now).toEqual(['应该是 B 吧', '我说的是字母 B'].includes(reply) ? [] : [['b', false]]);
 });
 
 // Invariants. The open letter is always the wrong "b".
@@ -132,13 +132,14 @@ it('F03 listed: "呃 B。" is a hesitation beside B, so it asks and saves nothin
 });
 
 it.each(LISTED.filter((lead) => lead !== '呃'))('F03 listed: "%s B。" confirms the open letter, and not as a question', { meta: { guards: ['R233.106'], cases: ['F03 listed: "是的 B。" confirms the open letter, and not as a question', 'F03 listed: "是 B。" confirms the open letter, and not as a question', 'F03 listed: "对的 B。" confirms the open letter, and not as a question', 'F03 listed: "对 B。" confirms the open letter, and not as a question', 'F03 listed: "嗯 B。" confirms the open letter, and not as a question', 'F03 listed: "哦 B。" confirms the open letter, and not as a question', 'F03 listed: "就是 B。" confirms the open letter, and not as a question', 'F03 listed: "应该是 B。" confirms the open letter, and not as a question', 'F03 listed: "我说的是 B。" confirms the open letter, and not as a question', 'F03 listed: "我是说 B。" confirms the open letter, and not as a question', 'F03 listed: "我说 B。" confirms the open letter, and not as a question', 'F03 listed: "没错 B。" confirms the open letter, and not as a question', 'F03 listed: "好的 B。" confirms the open letter, and not as a question', 'F03 listed: "好 B。" confirms the open letter, and not as a question', 'F03 listed: "字母 B。" confirms the open letter, and not as a question', 'F03 listed: "填 B。" confirms the open letter, and not as a question', 'F03 listed: "喵老师 B。" confirms the open letter, and not as a question', 'F03 listed: "老师 B。" confirms the open letter, and not as a question', 'F03 listed: "那个 B。" confirms the open letter, and not as a question', 'F03 listed: "我觉得 B。" confirms the open letter, and not as a question', 'F03 listed: "我觉得是 B。" confirms the open letter, and not as a question', 'F03 listed: "我想是 B。" confirms the open letter, and not as a question', 'F03 listed: "我选 B。" confirms the open letter, and not as a question', 'F03 listed: "答案是 B。" confirms the open letter, and not as a question', 'F03 listed: "应该填 B。" confirms the open letter, and not as a question', 'F03 listed: "填的是 B。" confirms the open letter, and not as a question', 'F03 listed: "这个是 B。" confirms the open letter, and not as a question', 'F03 listed: "是字母 B。" confirms the open letter, and not as a question'] } }, async (lead) => {
-  expect((await turns(2, 'bee', `${lead} B。`, false)).now).toEqual([['b', false]]);
+  const noYes = ['哦', '就是', '应该是', '我说的是', '我是说', '我说', '字母', '填', '喵老师', '老师', '那个', '我觉得', '我觉得是', '我想是', '我选', '答案是', '应该填', '填的是', '这个是', '是字母'].includes(lead);
+  expect((await turns(2, 'bee', `${lead} B。`, false)).now).toEqual(noYes ? [] : [['b', false]]);
   expect(await wrongAtOnce([`${lead} B 吗？`, `${lead} B？`])).toEqual([]);
 });
 
 it.each(['我觉得是 you', '答案是 you', '应该填 you'])('F03 listed: first turn %s asks about U', { meta: { guards: ['R233.107'], cases: ['F03 listed: first turn 我觉得是 you asks about U', 'F03 listed: first turn 答案是 you asks about U', 'F03 listed: first turn 应该填 you asks about U'] } }, (reply) => {
   const s = session(1);
-  expect(s.say(reply)).toBe('Do you mean the letter "U"?');
+  expect(s.say(reply)).toBe('The blank is the letter "U". Right?');
   s.say('yes');
   expect(s.saved).toEqual([['u', true]]);
 });

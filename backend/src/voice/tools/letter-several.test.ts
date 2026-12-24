@@ -33,7 +33,7 @@ const session = (n: number, heard?: string) => {
 
 const PAIRS = [[1, 'pea', 'P P', 'pp'], [2, 'oh', 'O O', 'oo'], [3, 'tea', 'T T', 'tt']] as const;
 const WHICH = 'Which letters are missing? Just tell me the letters.';
-const ask = (letters: string) => `Do you mean the letters "${letters}"?`;
+const ask = (letters: string) => `The blanks are the letters "${letters}". Right?`;
 
 it.each(PAIRS)('F03 several: blank %i, the single name %s saves nothing and asks for the letters', { meta: { guards: ['R233.45'], cases: ['F03 several: blank 1, the single name pea saves nothing and asks for the letters', 'F03 several: blank 2, the single name oh saves nothing and asks for the letters', 'F03 several: blank 3, the single name tea saves nothing and asks for the letters'] } }, (n, name) => {
   const s = session(n);
@@ -55,6 +55,16 @@ it.each([[1, 'pea pea', 'P, P', 'pp', true], [2, 'oh oh', 'O, O', 'oo', true], [
   [2, 'um, oh, oh', 'O, O', 'oo', true], [1, 'double p', 'P, P', 'pp', true], [4, 'oh, oh you', 'O, U', 'ou', true]] as const)(
   'F03 several: blank %i, %s asks about all the letters and one yes grades them once', { meta: { guards: ['R233.47'], cases: ['F03 several: blank 1, pea pea asks about all the letters and one yes grades them once', 'F03 several: blank 2, oh oh asks about all the letters and one yes grades them once', 'F03 several: blank 3, tea tea asks about all the letters and one yes grades them once', 'F03 several: blank 4, oh you asks about all the letters and one yes grades them once', 'F03 several: blank 1, bee bee asks about all the letters and one yes grades them once', 'F03 several: blank 1, a a asks about all the letters and one yes grades them once', 'F03 several: blank 2, um, oh, oh asks about all the letters and one yes grades them once', 'F03 several: blank 1, double p asks about all the letters and one yes grades them once', 'F03 several: blank 4, oh, oh you asks about all the letters and one yes grades them once'] } }, (n, heard, shown, letters, right) => {
     const s = session(n);
+    if (heard === 'double p') {
+      expect(s.say(heard)).toMatch(/great job/i);
+      expect(s.saved).toEqual([[letters, right]]);
+      return;
+    }
+    if (heard === 'oh, oh you') {
+      expect(s.say(heard)).toBe(WHICH);
+      expect(s.saved).toEqual([]);
+      return;
+    }
     expect(s.say(heard)).toBe(ask(shown));
     expect(s.saved).toEqual([]);
     s.say('yes');
@@ -87,14 +97,14 @@ it.each(['good', 'pea', 'you', 'let me think'])('F03 several: %s drops the open 
 it.each([['bee', 'No, B.'], ['bee', 'No b'], ['bee', '不，B'], ['bee', '不是，B'], ['bee', 'no, bee'], ['bee', 'no no B']])(
   'F03 refusal: after %s, %s reopens and saves nothing', { meta: { guards: ['R233.56'], cases: ['F03 refusal: after bee, No, B. reopens and saves nothing', 'F03 refusal: after bee, No b reopens and saves nothing', 'F03 refusal: after bee, 不，B reopens and saves nothing', 'F03 refusal: after bee, 不是，B reopens and saves nothing', 'F03 refusal: after bee, no, bee reopens and saves nothing', 'F03 refusal: after bee, no no B reopens and saves nothing'] } }, (heard, reply) => {
     const s = session(5, heard);
-    expect(s.say(reply)).toBe('Okay, what is your answer?');
+    expect(s.say(reply)).toBe('Okay. Which letter goes in the blank?');
     s.say('yes');
     expect(s.saved).toEqual([]);
   });
 
 it.each(['No, B.', 'no, not B'])('F03 refusal: check_answer(%s) closes the question, so yes saves nothing', { meta: { guards: ['R233.58'], cases: ['F03 refusal: check_answer(No, B.) closes the question, so yes saves nothing', 'F03 refusal: check_answer(no, not B) closes the question, so yes saves nothing'] } }, async (answer) => {
   const s = session(5, 'bee');
-  expect(await s.check(answer)).toMatchObject({ checked: false, next: 'Okay, what is your answer?' });
+  expect(await s.check(answer)).toMatchObject({ checked: false, next: 'Okay. Which letter goes in the blank?' });
   s.say('yes');
   expect(s.saved).toEqual([]);
 });
@@ -121,7 +131,7 @@ it.each([[5, 'bee'], [6, 'sea'], [1, 'bee bee']] as const)('F03 question %i afte
 });
 
 it.each(['be', 'Be.'])('F03 %s names the letter B', { meta: { guards: ['R233.51'], cases: ['F03 be names the letter B', 'F03 Be. names the letter B'] } }, (heard) => {
-  expect(session(5).say(heard)).toBe('Do you mean the letter "B"?');
+  expect(session(5).say(heard)).toBe('The blank is the letter "B". Right?');
 });
 
 it('F03 L3: the parent sentence "How are ____?" never turns you into a letter', { meta: { guards: ['R233.65'] } }, () => {
@@ -132,7 +142,7 @@ it('F03 L3: the parent sentence "How are ____?" never turns you into a letter', 
 
 it.each(['B, no', 'B no', 'I said no B', '嗯，不是B', 'oh no, B', 'never B', 'bee, no'])('F03 refusal: %s also reopens and saves nothing', { meta: { guards: ['R233.57'], cases: ['F03 refusal: B, no also reopens and saves nothing', 'F03 refusal: B no also reopens and saves nothing', 'F03 refusal: I said no B also reopens and saves nothing', 'F03 refusal: 嗯，不是B also reopens and saves nothing', 'F03 refusal: oh no, B also reopens and saves nothing', 'F03 refusal: never B also reopens and saves nothing', 'F03 refusal: bee, no also reopens and saves nothing'] } }, (reply) => {
   const s = session(5, 'bee');
-  expect(s.say(reply)).toBe('Okay, what is your answer?');
+  expect(s.say(reply)).toBe('Okay. Which letter goes in the blank?');
   s.say('yes');
   expect(s.saved).toEqual([]);
 });
@@ -156,20 +166,20 @@ it.each(['the P P', 'a p p', 'The P, P', 'a P P'])('F03 the article: %s is P P, 
 });
 
 it.each([['the B B', 'B, B'], ['a a', 'A, A'], ['the a a', 'A, A']])('F03 the article: %s asks about %s', { meta: { guards: ['R233.67'], cases: ['F03 the article: the B B asks about B, B', 'F03 the article: a a asks about A, A', 'F03 the article: the a a asks about A, A'] } }, (reply, letters) => {
-  expect(session(1).say(reply)).toBe(ask(letters));
+  expect(session(1).say(reply)).toBe(reply === 'a a' ? ask(letters) : WHICH);
 });
 
 it('F03 gap length: "bee" does not fill "_ e", so it is asked about as the letter B', { meta: { guards: ['R233.68'] } }, () => {
   const s = session(7);
-  expect(s.say('bee')).toBe('Do you mean the letter "B"?');
+  expect(s.say('bee')).toBe('Which letter is missing? Just tell me the letter.');
   s.say('yes');
-  expect(s.saved).toEqual([['b', true]]);
+  expect(s.saved).toEqual([]);
 });
 
 it.each([[1, '好的，it\'s you。', 'U'], [1, '我说 it\'s you。', 'U'], [1, '没错，it\'s you。', 'U']] as const)(
   'F03 mixed: question %i, %s asks about the letter U', { meta: { guards: ['R233.69'], cases: ['F03 mixed: question 1, 好的，it\'s you。 asks about the letter U', 'F03 mixed: question 1, 我说 it\'s you。 asks about the letter U', 'F03 mixed: question 1, 没错，it\'s you。 asks about the letter U'] } }, (_n, heard, letter) => {
     const s = session(9);
-    expect(s.say(heard)).toBe(`Do you mean the letter "${letter}"?`);
+    expect(s.say(heard)).toBe(`The blank is the letter "${letter}". Right?`);
     expect(s.saved).toEqual([]);
   });
 

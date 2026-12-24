@@ -3,12 +3,10 @@ import { readFileSync } from 'node:fs';
 
 const SHARED = '../../../../shared/src/';
 const LISTS: ReadonlyArray<readonly [file: string, names: readonly string[]]> = [
-  [`${SHARED}letter-clean.ts`, ['LETTER_NAMES', 'NOT_ANSWER', 'EN_LEAD', 'EN_TAIL', 'LEAD_EN', 'TAIL_EN']],
+  [`${SHARED}blank-words.ts`, ['LETTER_NAMES', 'HOMOPHONE_GROUPS', 'EN_LEAD_PHRASES', 'EN_TAIL_PHRASES', 'EN_YES_WORDS', 'EN_NO_WORDS', 'EN_REFUSAL_WORDS', 'NAV_SKIP_RE', 'NAV_REPEAT_RE']],
   [`${SHARED}reading-fill-wrong.ts`, ['FILLER_WORDS', 'HOMOPHONES']],
   ['./reading.ts', ['TRAILING_NEXT']],
   ['./reading-action.ts', ['AFFIRMATION', 'DECLINE', 'REREAD', 'CLEAR_SKIP']],
-  ['./letter-reply.ts', ['NAV', 'YES', 'NO', 'REFUSAL']],
-  ['./letter-confirm.ts', ['ASKING_YES']],
   ['../../brain/reading-intent.ts', ['needsHelp', 'asksMethod']],
 ];
 // Written as patterns in the code (u+m+), or grammar rather than a list.

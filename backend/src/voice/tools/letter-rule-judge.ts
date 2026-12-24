@@ -21,19 +21,35 @@ const normalizedAnswer = (answer: string): string | undefined => {
   return trimmed.replace(/[\s,]+/g, '').toLowerCase();
 };
 
-const isClearYes = (turn: GenTurn): boolean => {
-  if (turn.tool) return false;
-  if (/[?？]/.test(turn.text)) return false;
-  const hasYes = turn.pieces.some((p: Piece) => p.kind === 'yes');
-  const blocked = turn.pieces.some((p: Piece) => DISQUALIFY.has(p.kind));
-  return hasYes && !blocked;
+const isOhPiece = (p: Piece): boolean => p.kind === 'letter' && (p.text.toLowerCase() === 'oh' || p.text.toLowerCase() === 'o');
+
+const dropOhPieces = (pieces: readonly Piece[], asked: string): readonly Piece[] => {
+  if (asked.includes('o')) return pieces;
+  const trim = (xs: readonly Piece[]): readonly Piece[] =>
+    (xs.length > 1 && isOhPiece(xs[0]!) && xs.slice(1).some((u) => u.kind === 'yes') ? trim(xs.slice(1)) : xs);
+  const lead = trim(pieces);
+  return lead.filter((p, i) => !(p.kind === 'letter' && p.text.toLowerCase() === 'oh'
+    && i > 0 && i < lead.length - 1 && lead[i - 1]!.kind === 'yes' && lead[i + 1]!.kind === 'yes'));
 };
+
+const blockingPieces = (turn: GenTurn, asked: string): readonly Piece[] => {
+  const rest = dropOhPieces(turn.pieces, asked);
+  const isLetterLike = (p: Piece) => p.kind === 'letter' || (p.kind === 'article' && p.text.toLowerCase() === 'a');
+  const letterPieces = rest.filter(isLetterLike);
+  const lettersOk = letterPieces.length > 0 && letterPieces.map((p) => p.letter ?? p.text.toLowerCase()).join('').toLowerCase() === asked;
+  return rest.filter((p) => DISQUALIFY.has(p.kind) && !(isLetterLike(p) && lettersOk));
+};
+
+const isClearYes = (turn: GenTurn, asked: string): boolean =>
+  !turn.tool && !/[?？]/.test(turn.text)
+  && turn.pieces.some((p: Piece) => p.kind === 'yes')
+  && blockingPieces(turn, asked).length === 0;
 
 const wrongAllowed = (prevLine: string | undefined, turn: JudgeTurn, answer: string): boolean => {
   if (!prevLine) return false;
   const asked = askedLetters(prevLine);
   const got = normalizedAnswer(answer);
-  return asked !== undefined && got !== undefined && asked === got && isClearYes(turn);
+  return asked !== undefined && got !== undefined && asked === got && isClearYes(turn, asked);
 };
 
 type RuleViolation = { turn: number; answer: string; reason: string };
@@ -54,7 +70,7 @@ const describeReason = (prevLine: string | undefined, turn: JudgeTurn, answer: s
   if (normalizedAnswer(answer) !== asked) return `asked "${asked}" but saved "${answer}"`;
   if (turn.tool) return 'confirmed through check_answer';
   if (/[?？]/.test(turn.text)) return 'reply contains question mark';
-  const bad = turn.pieces.filter((p) => DISQUALIFY.has(p.kind)).map((p) => `${p.kind}:${p.text}`);
+  const bad = blockingPieces(turn, asked).map((p) => `${p.kind}:${p.text}`);
   return bad.length ? `disqualified by ${bad.join(', ')}` : 'missing yes piece';
 };
 

@@ -53,9 +53,9 @@ it.each([[['the next']], [['bee', 'the next']]])('F03 route: %j on the blank for
 it.each([[['good-bye', 'yes']], [["it's good-bye"]]])('F03 route: %j stores no mistake', { meta: { guards: ['R233.174'], cases: [
   'F03 route: ["good-bye","yes"] stores no mistake', 'F03 route: ["it\'s good-bye"] stores no mistake',
 ] } }, async (turns) => {
-  const { rows, last } = await rowsAfter('g o o d b _ e', 'y', turns);
+  const { rows, said } = await rowsAfter('g o o d b _ e', 'y', turns);
   expect(rows).toEqual([]);
-  expect(last).toContain('Great job');
+  expect(said.join(' ')).toContain('Great job');
 });
 
 it('F03 route: "it\'s why" then yes on the blank for "happy" is praised and stores no mistake', { meta: { guards: ['R233.175'] } }, async () => {

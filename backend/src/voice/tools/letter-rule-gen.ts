@@ -49,7 +49,7 @@ const ALT_NAMES: Record<string, readonly string[]> = {
 };
 
 const tag = (kind: PieceKind, texts: readonly string[]): readonly Piece[] => texts.map((text) => ({ text, kind }));
-const YES = tag('yes', ['yes', 'yeah', 'okay', 'ok', 'sure', 'Oh, yes!', '对', '是的', '好的', '没错', '嗯']);
+const YES = tag('yes', ['yes', 'yeah', 'okay', 'ok', 'sure', 'right', 'Oh, yes!', '对', '是的', '好的', '没错', '嗯']);
 const REFUSALS = tag('refusal', ['no', 'nope', 'not', '不是', '不对', '别']);
 const HESITATIONS = tag('hesitation', ['um', 'uh', 'hmm', 'er', 'ah', '呃']);
 const NAV = tag('navigation', ['next', 'next one', 'go on', 'skip', 'please repeat', 'repeat', '下一题', '跳过', '再读一遍']);

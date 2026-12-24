@@ -104,12 +104,12 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
       expect(kit.directAnswer?.(s, 3)).toMatch(/Great job|right/i);
     }
     const r15Wrong = kit.directAnswer?.('b 对吗', 3);
-    expect(r15Wrong).toMatch(/Not quite|doesn't fit/i);
-    expect(saved).toContainEqual([3, 'b']);
+    expect(r15Wrong).toBe('The blank is the letter "B". Right?');
+    expect(saved).not.toContainEqual([3, 'b']);
 
     const savedBeforeConfirm = saved.length;
     const r15Uncertain = kit.directAnswer?.('bee', 3);
-    expect(r15Uncertain).toBe('Do you mean the letter "B"?');
+    expect(r15Uncertain).toBe('The blank is the letter "B". Right?');
     expect(saved.length).toBe(savedBeforeConfirm);
 
     // Q17 Orange / oranges

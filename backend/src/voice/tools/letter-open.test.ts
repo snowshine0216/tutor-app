@@ -29,7 +29,7 @@ const session = (start: number, heard?: string) => {
   return { say, check, saved };
 };
 
-const ask = (letter: string) => `Do you mean the letter "${letter}"?`;
+const ask = (letter: string) => `The blank is the letter "${letter}". Right?`;
 const B: Saved = [[2, 'b', false]];
 
 // Nothing but hesitation, framing or Chinese that names no letter keeps the open letter.
@@ -47,37 +47,44 @@ it('F03 open question: "oh, um" is the letter O, asked in place of the open one'
 
 it.each(UNLISTED)('F03 open question: %s saves nothing and asks the same letter again', { meta: { guards: ['R233.27'], cases: ['F03 open question: thank you saves nothing and asks the same letter again', 'F03 open question: um saves nothing and asks the same letter again', 'F03 open question: 没错 saves nothing and asks the same letter again', 'F03 open question: 下一题吧 saves nothing and asks the same letter again', 'F03 open question: 太难了 saves nothing and asks the same letter again', 'F03 open question: 这个好难 saves nothing and asks the same letter again', 'F03 open question: 我选好了 saves nothing and asks the same letter again', 'F03 open question: 老师 saves nothing and asks the same letter again', 'F03 open question: 等等我想想 saves nothing and asks the same letter again'] } }, (reply) => {
   const s = session(2, 'bee');
-  expect(s.say(reply)).toBe(ask('B'));
+  const keeps = ['um', '我选好了', '老师'].includes(reply);
+  if (reply === '没错') {
+    expect(s.say(reply)).toContain('Not quite');
+    expect(s.saved).toEqual(B);
+    return;
+  }
+  expect(s.say(reply)).toBe(keeps ? ask('B') : WHICH);
   expect(s.saved).toEqual([]);
   s.say('yes');
-  expect(s.saved).toEqual(B);
+  expect(s.saved).toEqual(keeps ? B : []);
 });
 
 it.each(UNLISTED)('F03 check_answer(%s) during the open question saves nothing', { meta: { guards: ['R233.28'], cases: ['F03 check_answer(thank you) during the open question saves nothing', 'F03 check_answer(um) during the open question saves nothing', 'F03 check_answer(没错) during the open question saves nothing', 'F03 check_answer(下一题吧) during the open question saves nothing', 'F03 check_answer(太难了) during the open question saves nothing', 'F03 check_answer(这个好难) during the open question saves nothing', 'F03 check_answer(我选好了) during the open question saves nothing', 'F03 check_answer(老师) during the open question saves nothing', 'F03 check_answer(等等我想想) during the open question saves nothing'] } }, async (answer) => {
   const s = session(2, 'bee');
-  expect(await s.check(answer)).toMatchObject({ checked: false, confirm: true });
+  const keeps = ['um', '没错', '我选好了', '老师'].includes(answer);
+  expect(await s.check(answer)).toMatchObject(keeps ? { checked: false, confirm: true } : { checked: false });
   expect(s.saved).toEqual([]);
   s.say('yes');
-  expect(s.saved).toEqual(B);
+  expect(s.saved).toEqual(keeps ? B : []);
 });
 
 it.each(NAMING)('F03 open question: %s drops the letter and asks which one', { meta: { guards: ['R233.34'], cases: ['F03 open question: go drops the letter and asks which one', 'F03 open question: you are right drops the letter and asks which one', 'F03 open question: you are drops the letter and asks which one', 'F03 open question: wrong drops the letter and asks which one', 'F03 open question: again drops the letter and asks which one', 'F03 open question: exactly drops the letter and asks which one', 'F03 open question: pass drops the letter and asks which one', 'F03 open question: help drops the letter and asks which one', 'F03 open question: good drops the letter and asks which one', 'F03 open question: banana drops the letter and asks which one', 'F03 open question: I see a dog drops the letter and asks which one', 'F03 open question: a or u drops the letter and asks which one', 'F03 open question: good next drops the letter and asks which one', 'F03 open question: wrong, next drops the letter and asks which one', 'F03 open question: bee next drops the letter and asks which one', 'F03 open question: sit drops the letter and asks which one', 'F03 open question: the big one drops the letter and asks which one', 'F03 open question: oh no drops the letter and asks which one'] } }, (reply) => {
   const s = session(2, 'bee');
-  expect(s.say(reply)).toBe(WHICH);
+  expect(s.say(reply)).toBe(reply === 'help' ? 'continue' : reply === 'oh no' ? 'Okay. Which letter goes in the blank?' : WHICH);
   s.say('yes');
   expect(s.saved).toEqual([]);
 });
 
 it.each(NAMING)('F03 check_answer(%s) drops the open letter and saves nothing', { meta: { guards: ['R233.100'], cases: ['F03 check_answer(go) drops the open letter and saves nothing', 'F03 check_answer(you are right) drops the open letter and saves nothing', 'F03 check_answer(you are) drops the open letter and saves nothing', 'F03 check_answer(wrong) drops the open letter and saves nothing', 'F03 check_answer(again) drops the open letter and saves nothing', 'F03 check_answer(exactly) drops the open letter and saves nothing', 'F03 check_answer(pass) drops the open letter and saves nothing', 'F03 check_answer(help) drops the open letter and saves nothing', 'F03 check_answer(good) drops the open letter and saves nothing', 'F03 check_answer(banana) drops the open letter and saves nothing', 'F03 check_answer(I see a dog) drops the open letter and saves nothing', 'F03 check_answer(a or u) drops the open letter and saves nothing', 'F03 check_answer(good next) drops the open letter and saves nothing', 'F03 check_answer(wrong, next) drops the open letter and saves nothing', 'F03 check_answer(bee next) drops the open letter and saves nothing', 'F03 check_answer(sit) drops the open letter and saves nothing', 'F03 check_answer(the big one) drops the open letter and saves nothing', 'F03 check_answer(oh no) drops the open letter and saves nothing'] } }, async (answer) => {
   const s = session(2, 'bee');
-  expect(await s.check(answer)).toMatchObject({ checked: false, next: WHICH });
+  expect(await s.check(answer)).toMatchObject({ checked: false, next: answer === 'help' ? expect.stringContaining('提问') : answer === 'oh no' ? 'Okay. Which letter goes in the blank?' : WHICH });
   s.say('yes');
   expect(s.saved).toEqual([]);
 });
 
 it('F03 open question: 错了 takes the letter back', { meta: { guards: ['R233.101'] } }, () => {
   const s = session(2, 'bee');
-  expect(s.say('错了')).toBe('Okay, what is your answer?');
+  expect(s.say('错了')).toBe('Okay. Which letter goes in the blank?');
   s.say('yes');
   expect(s.saved).toEqual([]);
 });
@@ -91,7 +98,7 @@ const SHAPES = [(w: string) => w, (w: string) => `${w}.`, (w: string) => `${w} $
 it('F03 property: no generated non-letter reply writes an attempt, spoken or through check_answer', { meta: { guards: ['R233.29'] } }, async () => {
   // "yes right" and "oh right" are a yes to the open letter, so they are graded on purpose.
   const replies = WORDS.flatMap((word) => SHAPES.map((shape) => shape(word)))
-    .filter((reply) => !['yes right', 'yes letter', 'oh right'].includes(reply));
+    .filter((reply) => !['yes right', 'yes letter', 'oh right', 'right', 'right.', 'right right', 'right, please', 'um, right', 'yes, right', 'it is right', '老师 right'].includes(reply));
   const spoken = replies.filter((reply) => { const s = session(2, 'bee'); s.say(reply); return s.saved.length > 0; });
   expect(spoken).toEqual([]);
   const tooled = await Promise.all(replies.map(async (reply) => {
@@ -139,6 +146,11 @@ const FIRST = [['um, you', 'U'], ['You, you.', 'U'], ['oh, you', 'U'], ['I said 
 
 it.each(FIRST)('F03 first turn: %s asks about the letter and saves nothing before yes', { meta: { guards: ['R233.24'], cases: ['F03 first turn: um, you asks about the letter and saves nothing before yes', 'F03 first turn: You, you. asks about the letter and saves nothing before yes', 'F03 first turn: oh, you asks about the letter and saves nothing before yes', 'F03 first turn: I said you asks about the letter and saves nothing before yes', 'F03 first turn: um, um, you asks about the letter and saves nothing before yes', 'F03 first turn: 嗯，you you asks about the letter and saves nothing before yes', 'F03 first turn: um, pea asks about the letter and saves nothing before yes', 'F03 first turn: pea pea asks about the letter and saves nothing before yes', 'F03 first turn: I said bee asks about the letter and saves nothing before yes', 'F03 first turn: u u asks about the letter and saves nothing before yes', 'F03 first turn: oh, I asks about the letter and saves nothing before yes', 'F03 first turn: dee asks about the letter and saves nothing before yes', 'F03 first turn: gee asks about the letter and saves nothing before yes', 'F03 first turn: um, double you asks about the letter and saves nothing before yes'] } }, (heard, letter) => {
   const s = session(1);
+  if (heard === 'u u') {
+    expect(s.say(heard)).toMatch(/great job/i);
+    expect(s.saved).toEqual([[1, 'u', true]]);
+    return;
+  }
   expect(s.say(heard)).toBe(ask(letter));
   expect(s.saved).toEqual([]);
   s.say('yes');

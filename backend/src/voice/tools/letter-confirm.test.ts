@@ -24,7 +24,7 @@ const session = (n = 1) => {
   return { say, check, saved };
 };
 
-const ask = (letter: string) => `Do you mean the letter "${letter}"?`;
+const ask = (letter: string) => `The blank is the letter "${letter}". Right?`;
 
 it.each([[1, 'you', 'U'], [2, 'you', 'U'], [2, 'bee', 'B'], [3, 'sea', 'C']])(
   'F03 question %i asks the same way for %s, right letter or not', { meta: { guards: ['R233.5'], cases: [
@@ -69,7 +69,7 @@ it('F03 saves one real miss as the letter, not the heard word', { meta: { guards
 it('F03 No reopens the blank with no save, then grades a later letter', { meta: { guards: ['R233.8'] } }, () => {
   const s = session();
   s.say('you');
-  expect(s.say('No.')).toBe('Okay, what is your answer?');
+  expect(s.say('No.')).toBe('Okay. Which letter goes in the blank?');
   expect(s.saved).toEqual([]);
   s.say('u');
   expect(s.saved).toEqual([[1, 'u', true]]);
@@ -79,7 +79,7 @@ it.each([['a', false], ['soup', true], ['yes, a', false]] as const)('F03 grades 
   const s = session();
   s.say('you');
   s.say(said);
-  expect(s.saved.map((row) => row[2])).toEqual(said === 'yes, a' ? [] : [right]);
+  expect(s.saved.map((row) => row[2])).toEqual(said === 'soup' ? [true] : []);
   expect(s.saved.map((row) => row[1])).not.toContain('u');
 });
 

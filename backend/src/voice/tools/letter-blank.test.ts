@@ -12,7 +12,7 @@ const ROWS: ReadonlyArray<readonly [sentence: string, answer: string, kind: Kind
   ['I ____ a 7-year-old girl.', 'am', 'sentence'], ['I ____ a.', 'am', 'sentence'], ['I ____ a', 'am', 'sentence'],
   ['____ I a girl?', 'Am', 'sentence'], ['____ I a good sailor?', 'Am', 'sentence'], ['Am I a ____?', 'girl', 'sentence'],
   ['Am I a____?', 'girl', 'sentence'], ['I____ a girl.', 'am', 'sentence'], ['I____a girl.', 'am', 'sentence'],
-  ['I ____a girl.', 'am', 'sentence'], ['I___ a train!', 'see', 'sentence'], ['a____ apple', 'n', 'sentence'],
+  ['I ____a girl.', 'am', 'sentence'], ['I___ a train!', 'see', 'sentence'], ['a____ apple', 'n', 'letter'],
   ['i ____ a chair!', 'have', 'sentence'], ['I __ a boy, too.', 'am', 'sentence'], ['I _ a rain hat.', 'am', 'sentence'],
   ['Look at Maria. I ____ a bird.', 'see', 'sentence'],
   ['a_ apple', 'n', 'letter'], ['I_ is a dog.', 't', 'letter'], ['I_ this a cat?', 's', 'letter'], ['a_ (at)', 'n', 'letter'],
@@ -57,7 +57,7 @@ describe('F03 blank kinds', () => {
     const size = answer.length;
     const s = session(sentence, answer);
     const letters = Array(size).fill('J').join(', ');
-    expect(s.say(Array(size).fill('jay').join(' '))).toBe(`Do you mean the letter${size > 1 ? 's' : ''} "${letters}"?`);
+    expect(s.say(Array(size).fill('jay').join(' '))).toBe(`The blank${size > 1 ? 's are' : ' is'} the letter${size > 1 ? 's' : ''} "${letters}". Right?`);
     expect(s.saved).toEqual([]);
   });
 });

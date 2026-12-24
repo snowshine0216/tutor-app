@@ -34,8 +34,8 @@ const saidWord = (tokens: readonly Token[], answer: string) => {
 };
 
 // The app moving on: it asks which letter, asks for an answer again, or reads another question.
-const MOVED_ON = /Which letters? (?:is|are) missing|Okay, what is your answer|好的，那你的答案是什么|Question \d/;
-const ASKED = /(?:Do you mean the letters? |问：Do you mean the letters? )\\?"([A-Z, ]+)\\?"/;
+const MOVED_ON = /Which letters? (?:is|are) missing|Okay\. Which letters? go(?:es)? in the blanks?|Okay, what is your answer|好的，那你的答案是什么|Question \d/;
+const ASKED = /(?:The blanks? (?:is|are) the letters? |Do you mean the letters? |问：(?:The blanks? (?:is|are) the letters? |Do you mean the letters? ))\\?"([A-Z, ]+)\\?"/;
 
 /** The letters a later "yes" may agree to, after the app said or returned this. */
 export const askedAfter = (asked: string, output: string) =>

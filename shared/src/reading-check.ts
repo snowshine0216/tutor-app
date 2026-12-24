@@ -4,12 +4,9 @@ import { contextualReply, matchesList, type ListEvidence } from './reading-conte
 import { optionIndex, optionText } from './choice';
 import { isHelpQuestion } from './help';
 import { auxiliaryReplies, passageGrounding, shortPredicate } from './reading-fill-evidence';
-import { afterLead, heardLetter, lastGate, letterBlank, letterHelp, mixedReading, ohAgreement, uncertainFill, unhesitated } from './letter-mixed';
-import { TRAILING_NAV, whichLetters } from './letter-name';
-import { spelledOut } from './letter-spelled';
-import { dehesitated, hyphenSpaced, shortNamed, unframed, type MissingLetters } from './letter-clean';
+import { blankFills, blankSize, letterBlank, type BlankReading, type MissingLetters } from './blank-fills';
+import { readBlankReply } from './blank-reply';
 import { collapseSpacedLetters, extractWrongFillCandidate, stripFraming } from './reading-fill-wrong';
-import { letterFills } from './reading-mask';
 import { answerKeyMatch, norm, normCmp, rightAnswer } from './verify';
 import type { Check, Subject } from './types';
 
@@ -18,7 +15,7 @@ type EnglishFillMode = 'context' | 'missing-letters' | 'dialogue' | 'word' | 'ph
 export type ReadingAnswerSpec =
   | { kind: 'calc'; answer: string; check: Extract<Check, { kind: 'arith' | 'compare' }> }
   | { kind: 'choice'; answer: string; options: readonly string[] }
-  | { kind: 'english-fill'; answer: string; accepted: readonly string[]; mode: EnglishFillMode; list?: ListEvidence; pattern?: string; evidence?: string; before?: ReadingAnswerSpec }
+  | { kind: 'english-fill'; answer: string; accepted: readonly string[]; mode: EnglishFillMode; list?: ListEvidence; pattern?: string; evidence?: string; readings?: readonly BlankReading[] }
   | { kind: 'unresolved' };
 
 export type KeyedReading = {
@@ -30,7 +27,7 @@ export type KeyedReading = {
 };
 
 export type ReadingVerdict = { answer: string; right: boolean; correct: string };
-export type ReadingAnswerAssessment =
+type ReadingAnswerAssessment =
   | { kind: 'none' }
   | { kind: 'retry'; prompt: string }
   | { kind: 'confirm'; candidate: string; reason: 'ambiguous' | 'negated' | 'uncertain'; letter?: boolean }
@@ -125,7 +122,7 @@ const extractMasks = (sentence: string): { masks: string[]; remainder: string } 
     const letterCount = parts.filter((p) => /^[a-zA-Z]$/.test(p)).length;
     const blankCount = parts.filter((p) => /^_+$/.test(p)).length;
     const multiBlankCount = parts.filter((p) => /^_{2,}$/.test(p)).length;
-    if (letterCount >= 2 && blankCount >= 1 && multiBlankCount <= 1 && letterCount + blankCount === parts.length) {
+    if ((letterCount >= 2 || blankCount >= 2) && blankCount >= 1 && multiBlankCount <= 1 && letterCount + blankCount === parts.length) {
       masks.push(parts.join(''));
       return `${pre} `;
     }
@@ -220,18 +217,18 @@ export const buildEnglishFillSpec = (input: BuildEnglishFillInput): ReadingAnswe
   if (masks.length > 1) return { kind: 'unresolved' };
   if (masks.length === 1 && masks[0]) {
     if (standaloneBlanks(remainder) > 1) return { kind: 'unresolved' };
-    const clean = answer.toLowerCase().replace(/[^a-z]/g, '');
-    const fills = letterFills(input.sentence, masks[0], answer, evidence);
-    const fitting = fills.filter((f) => !evidenceContradicts(evidence, f.word, f.pattern, f.missing));
-    if (!fitting.length) return { kind: 'unresolved' };
-    const specOf = (from: typeof fills, forms: readonly string[]) => ({
-      kind: 'english-fill' as const, mode: 'missing-letters' as const, answer, pattern: from[0]!.pattern, ...(evidence ? { evidence } : {}),
-      accepted: uniqueNorm([answer, clean, ...forms, ...extra.filter((e) => forms.includes(e.toLowerCase().replace(/[^a-z]/g, '')))]),
-    });
-    const spec = specOf(fills, fills.flatMap((f) => [f.word, f.missing, ...(f.joined ?? [])]));
-    const run = fitting.filter((f) => f.asRun);
-    const before = run.length ? specOf(run, run.flatMap((f) => [f.word, f.missing])) : { kind: 'unresolved' as const };
-    return fills.every((f) => f.asRun) ? spec : { ...spec, before };
+    const { readings, accepted, pattern } = blankFills(input.sentence, masks[0], answer, evidence, extra);
+    const fitting = readings.filter((f) => !evidenceContradicts(evidence, f.word, f.pattern, f.missing));
+    if (!fitting.length && (readings.length || !accepted.length)) return { kind: 'unresolved' };
+    return {
+      kind: 'english-fill' as const,
+      mode: 'missing-letters' as const,
+      answer,
+      pattern,
+      readings,
+      ...(evidence ? { evidence } : {}),
+      accepted,
+    };
   }
 
   // 2. Reject unrelated multi-blank questions unless it is a repeated auxiliary context blank.
@@ -389,7 +386,7 @@ const hasClearContextAnswer = (text: string, accepted: readonly string[]) => {
 
 /** Her answer in what she said: the one option she names, a lone number/sign for maths, or a validated English fill-in;
  *  null when there is none, she is asking for help, or the utterance is negated / competing guesses. */
-export const answerIn = (q: KeyedReading, said: string, letters: Letters = letterBlank(q)): string | null => {
+export const answerIn = (q: KeyedReading, said: string): string | null => {
   if (q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'context') {
     const text = answerAfterPrompt(q, said);
     const { accepted } = q.answerSpec;
@@ -414,20 +411,19 @@ export const answerIn = (q: KeyedReading, said: string, letters: Letters = lette
     return normCmp(said);
   }
   if (q.answerSpec?.kind === 'english-fill') {
-    if (isGeneralHelp(said) || letterHelp(letters ?? undefined, said)) return null;
+    if (isGeneralHelp(said) || isHelpQuestion(said)) return null;
     if (hasCompetingGuesses(said, q.answerSpec.accepted) || isNegatedGuess(said, q.answerSpec.accepted)) return null;
     if (isQuestionEcho(q, said, q.answerSpec.accepted)) return null;
     const hit = matchAcceptedIn(q.answerSpec, said);
     if (hit !== null) return hit;
-    const wrong = extractWrongFillCandidate(q.answerSpec, said, letters ?? undefined);
+    const wrong = extractWrongFillCandidate(q.answerSpec, said);
     return wrong && !wrong.uncertain ? wrong.candidate : null;
   }
   return null;
 };
 
 /** Right or wrong against the key; null when there is no key or no answer. */
-export const judgeReading = (q: KeyedReading, heard: string): ReadingVerdict | null => {
-  const answer = hyphenSpaced(q, heard);
+export const judgeReading = (q: KeyedReading, answer: string): ReadingVerdict | null => {
   if (!q.answer.trim() || !answer.trim()) return null;
   if (q.check?.kind === 'arith' || q.check?.kind === 'compare') {
     if (isNegatedGuess(answer) || hasCompetingGuesses(answer)) {
@@ -459,90 +455,50 @@ export const judgeReading = (q: KeyedReading, heard: string): ReadingVerdict | n
   return { answer: answer.trim(), right: answerKeyMatch(answer, correct), correct };
 };
 
-/** Her reply as every letter rule reads it: right as said (also before a trailing "next") it stays whole, else
- *  its hesitations go. Other blanks and questions are left alone. */
-export const cleanReply = (q: KeyedReading, said: string, letters: Letters = letterBlank(q)): string => {
-  if (!letters || isRight(assessed(q, said, null))) return said;
-  const stem = said.replace(TRAILING_NAV, '');
-  if (isRight(assessed(q, stem, null))) return stem;
-  // "um" can be the missing letters of the very word she hesitates before ("um, drum", T113).
-  const word = dehesitated(said);
-  return word !== said && isRight(assessed(q, word, letters)) ? word : unhesitated(said, letters);
-};
-
 // A separate Chinese prompt from the adult followed by a complete English answer.
-export const answerAfterPrompt = (q: KeyedReading, said: string, letters: Letters = letterBlank(q)): string => {
+export const answerAfterPrompt = (q: KeyedReading, said: string): string => {
   const text = said.trim();
   const tail = text.match(/^[^a-z]*回答是什么[?？]\s*([a-z -]+[。.!]?)$/i)?.[1];
   if (tail && q.answerSpec?.kind === 'english-fill' && !isGeneralHelp(text)
     && q.answerSpec.accepted.some(value => norm(value) === norm(tail))) return tail;
-  return afterLead(letters ?? undefined, cleanReply(q, text, letters), matchAcceptedIn);
+  return text;
 };
 
-// null: read the reply without any letter rule, as main does.
-type Letters = MissingLetters | null | undefined;
+const assessLetterTyped = (q: KeyedReading, blank: MissingLetters, heard: string): ReadingAnswerAssessment => {
+  const reply = readBlankReply({ sentence: q.sentence, answer: blank.answer, accepted: blank.accepted, readings: blank.readings }, heard);
+  if (reply.kind === 'right') return { kind: 'verdict', verdict: { answer: reply.answer, right: true, correct: blank.answer } };
+  if (reply.kind === 'letters' && reply.plain) return { kind: 'verdict', verdict: { answer: reply.letters, right: false, correct: blank.answer } };
+  if (reply.kind === 'no') {
+    const prompt = blankSize(blank) > 1
+      ? 'Which letters are missing? Just tell me the letters.'
+      : 'Which letter is missing? Just tell me the letter.';
+    return { kind: 'retry', prompt };
+  }
+  return { kind: 'none' };
+};
 
-const isRight = (a: ReadingAnswerAssessment) => a.kind === 'verdict' && a.verdict.right;
+/** Whether a letter blank's whole reply is right; other blanks are false. */
+export const rightReading = (q: KeyedReading, said: string): boolean => {
+  const blank = letterBlank(q);
+  if (!blank) return false;
+  return readBlankReply({ sentence: q.sentence, answer: blank.answer, accepted: blank.accepted, readings: blank.readings }, said).kind === 'right';
+};
 
-/** The reading without any letter rule, which is main's. */
-export const readAsMain = (q: KeyedReading, said: string) => assessed(q, said, null);
-
-/** Whether a letter blank's whole reply is right; other blanks are read as main reads them. */
-export const rightReading = (q: KeyedReading, said: string) => Boolean(letterBlank(q)) && isRight(assessReadingAnswer(q, said));
-
-/** Unified assessment used across voice, text and mistake recording: confirms ambiguous/negated/uncertain answers before recording a miss.
- *  What is right without the letter rules always wins; anything wrong in a letter blank passes the last gate. */
+/** Unified assessment used across voice, text and mistake recording: confirms ambiguous/negated/uncertain answers before recording a miss. */
 export const assessReadingAnswer = (q: KeyedReading, heard: string): ReadingAnswerAssessment => {
-  const said = hyphenSpaced(q, heard);
-  const letters = letterBlank(q);
-  const plain = letters && assessed(q, said, null);
-  if (plain && isRight(plain)) return plain;
-  const read = lastGate(letters, said, assessed(q, said, letters ?? null));
-  // The letter reading comes first; only where it finds nothing right does main's question stand.
-  const a = letters && !holdsRight(q, read) ? askedRight(q, said) ?? read : read;
-  if (holdsRight(q, a)) return a;
-  // The older reading decides first so an unresolved blank stays ungraded; shortNamed runs on it, or here if none.
-  return asWholeRun(q, said) ?? (letters && a.kind === 'confirm' && a.letter && shortNamed(said) ? whichLetters(letters) : a);
+  const blank = letterBlank(q);
+  if (blank) return assessLetterTyped(q, blank, heard);
+  return assessed(q, heard);
 };
 
-/** Reading the word without the a or I beside it only adds right answers (T113). Anything else is read against the
- *  whole printed run, as before; undefined where that is the only reading. */
-export const asWholeRun = (q: KeyedReading, said: string): ReadingAnswerAssessment | undefined => {
-  const before = q.answerSpec?.kind === 'english-fill' ? q.answerSpec.before : undefined;
-  if (!before) return undefined;
-  return before.kind === 'unresolved' ? { kind: 'none' } : assessReadingAnswer({ ...q, answerSpec: before }, said);
-};
-
-const holdsRight = (q: KeyedReading, a: ReadingAnswerAssessment) => isRight(a)
-  || (a.kind === 'confirm' && a.reason !== 'ambiguous' && Boolean(judgeReading(q, a.candidate)?.right));
-
-// Her words as main asks them back, when what it asks is right.
-const askedAs = (q: KeyedReading, said: string): ReadingAnswerAssessment | undefined => {
-  const a = assessed(q, said, null);
-  if (a.kind === 'confirm' && holdsRight(q, a)) return a;
-  // A question mark inside her reply ("a pple? right") is tried too: the marks and the framing then come off.
-  const forms = [said, unframed(said.replace(/[.!?。！？]+/g, ' ').trim(), letterBlank(q))];
-  const words = forms.map((f) => f.replace(/[.!?。！？\s]+$/, '')).find((f) => judgeReading(q, f)?.right);
-  return (a.kind === 'confirm' || a.kind === 'verdict') && words
-    ? { kind: 'confirm', candidate: words, reason: 'uncertain' } : undefined;
-};
-
-/** The question to ask back about words the key accepts but the reading would record as a mistake or drop ("ice
- *  cream", "cat S", "a pple"): main's own question where it has one. Her hesitations are set aside first; the words
- *  as heard are tried next, since taking one out may leave words main cannot read. A word she spelled is asked about
- *  letter by letter. */
-export const askedRight = (q: KeyedReading, said: string): ReadingAnswerAssessment | undefined =>
-  spelledOut(letterBlank(q), hyphenSpaced(q, said)) ?? askedAs(q, cleanReply(q, said)) ?? askedAs(q, said);
-
-const assessed = (q: KeyedReading, said: string, letters: Letters): ReadingAnswerAssessment => {
-  const trimmed = answerAfterPrompt(q, hyphenSpaced(q, said), letters);
+const assessed = (q: KeyedReading, said: string): ReadingAnswerAssessment => {
+  const trimmed = answerAfterPrompt(q, said);
   if (!trimmed) return { kind: 'none' };
   if (q.options.length && optionIndex(trimmed, q.options) >= 0) {
     const v = judgeReading(q, trimmed);
     return v ? { kind: 'verdict', verdict: v } : { kind: 'none' };
   }
-  if (isGeneralHelp(trimmed) || letterHelp(letters ?? undefined, trimmed)) return { kind: 'none' };
-  if (ohAgreement(letters ?? undefined, trimmed)) return { kind: 'none' }; // nothing is asked about, so nothing to agree to
+  if (isGeneralHelp(trimmed) || isHelpQuestion(trimmed)) return { kind: 'none' };
   if (q.answerSpec?.kind === 'english-fill' && q.answerSpec.mode === 'context') {
     const spec = q.answerSpec;
     if (isNegatedGuess(trimmed, spec.accepted) || isQuestionEcho(q, trimmed, spec.accepted)) return { kind: 'none' };
@@ -550,22 +506,20 @@ const assessed = (q: KeyedReading, said: string, letters: Letters): ReadingAnswe
     if (verdict) return { kind: 'verdict', verdict };
     return { kind: 'retry', prompt: spec.list ? 'Can you tell me all the items together?' : 'Can you check the clues and try again?' };
   }
-  return assessedReply(q, trimmed, letters);
+  return assessedReply(q, trimmed);
 };
 
-const assessedReply = (q: KeyedReading, trimmed: string, letters: Letters): ReadingAnswerAssessment => {
+const assessedReply = (q: KeyedReading, trimmed: string): ReadingAnswerAssessment => {
   const accepted = q.answerSpec?.kind === 'english-fill' ? q.answerSpec.accepted : q.options;
   if (hasCompetingGuesses(trimmed, accepted)) return { kind: 'confirm', candidate: trimmed, reason: 'ambiguous' };
   if (isNegatedGuess(trimmed, accepted)) return { kind: 'confirm', candidate: trimmed, reason: 'negated' };
   if (isQuestionEcho(q, trimmed, accepted)) return { kind: 'none' };
-  const found = answerIn(q, trimmed, letters);
+  const found = answerIn(q, trimmed);
   const verdict = found === null ? null : judgeReading(q, found);
-  const named = verdict?.right ? undefined : mixedReading(letters ?? undefined, trimmed, found, (english) => assessReadingAnswer(q, english)) ?? heardLetter(letters ?? undefined, trimmed, found);
-  if (named) return named;
   if (found !== null) return verdict ? { kind: 'verdict', verdict } : { kind: 'none' };
   if (q.answerSpec?.kind === 'english-fill') {
-    const wrong = extractWrongFillCandidate(q.answerSpec, trimmed, letters ?? undefined);
-    if (wrong?.uncertain) return uncertainFill(letters ?? undefined, wrong.candidate);
+    const wrong = extractWrongFillCandidate(q.answerSpec, trimmed);
+    if (wrong?.uncertain) return { kind: 'confirm', reason: 'uncertain', candidate: wrong.candidate };
   }
   return { kind: 'none' };
 };
