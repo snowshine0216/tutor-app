@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { commitPush, initUpstream, shaOf } from './git-fixture';
@@ -45,14 +46,26 @@ const fakeRun = (world: World, call: SpawnCall) => {
   return { status: 0, stdout: '', stderr: '' };
 };
 
-export const makeWorld = (): World => {
+const spawnBareHead = (bare: string): string =>
+  spawnSync('git', ['--git-dir', bare, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
+
+const placeCopy = (copied: { work: string; bare: string; skipWork?: boolean; sharedBare?: boolean }, work: string, bare: string): void => {
+  if (!copied.skipWork) cpSync(copied.work, work, { recursive: true });
+  else mkdirSync(work);
+  if (!copied.sharedBare) cpSync(copied.bare, bare, { recursive: true });
+};
+
+export const makeWorld = (copied?: { work: string; bare: string; skipWork?: boolean; sharedBare?: boolean }): World => {
   const root = mkdtempSync(join(tmpdir(), 'tutor-deploy-'));
-  const { work, bare } = initUpstream(root);
+  const work = join(root, 'work');
+  const bare = copied?.sharedBare ? copied.bare : join(root, 'upstream.git');
+  if (copied) placeCopy(copied, work, bare);
+  else initUpstream(root);
   const layout = layoutOf(root);
   [layout.releases, layout.dataDir, layout.stateDir, layout.backupDir, layout.buildHome, layout.preflightRoot].forEach((d) => mkdirSync(d, { recursive: true }));
   writeFileSync(layout.envFile, 'TUTOR_PUBLIC_HOST=tutor.example.com\n');
   writeNote(layout.dbFile, 'first-answer');
-  const sha = shaOf(work);
+  const sha = copied?.skipWork || copied?.sharedBare ? spawnBareHead(bare) : shaOf(work);
   mkdirSync(join(layout.releases, sha), { recursive: true });
   symlinkSync(join(layout.releases, sha), layout.current);
   writeFileSync(join(layout.stateDir, 'state.json'), `${JSON.stringify({ live: sha, previous: null, failed: {}, paused: false, phase: 'idle', candidate: null, backup: null, blocked: null })}\n`);
