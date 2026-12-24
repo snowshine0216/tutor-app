@@ -46,6 +46,7 @@
     "eval:judge": "npm run eval:judge -w @tutor/qa --",
     "review:codex": "npm run -s review:codex -w @tutor/qa --",
     "mutate:reading": "node qa/reading-mutants.mjs",
+    "mutate:part": "tsx qa/src/mutation-part-cli.ts",
     "mutate": "npm run -s mutate:reading && stryker run shared/stryker.config.json && stryker run backend/stryker.config.json && stryker run qa/stryker.config.json"
   },
   "devDependencies": {

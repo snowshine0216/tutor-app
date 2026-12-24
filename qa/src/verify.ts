@@ -18,7 +18,7 @@ import { createRunDir, writeNoFollow } from './check-contain';
 import { writeReceipt } from './check-run-files';
 import { buildReport, exitCode, renderMarkdown, runDirName, type Step } from './report';
 import { testRows } from './runfiles';
-import { TEST_RESULTS_FILE, VERIFY_STEPS } from './steps';
+import { stepSkipReason, TEST_RESULTS_FILE, VERIFY_STEPS } from './steps';
 import { treeStatus } from './tree-status';
 
 const git = (root: string, args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'utf8' }).stdout.trim();
@@ -58,8 +58,8 @@ const envFor = (step: string) => (step === 'checks' ? { ...env, QA_CHECKS_OUT: c
 // A negative probe can stop after its designated step actually fails. A passing run always executes everything.
 const ran: Step[] = [];
 for (const s of VERIFY_STEPS) {
-  const caught = ran.some(r => r.name === process.env.QA_SEED_STEP && r.status === 'fail');
-  ran.push(caught ? { ...s, status: 'skip', durationMs: 0, output: 'Seed failure already observed' } : runStep(root, envFor(s.name), s));
+  const skip = stepSkipReason(s.name, ran, process.env);
+  ran.push(skip ? { ...s, status: 'skip', durationMs: 0, output: skip } : runStep(root, envFor(s.name), s));
 }
 // Sampled again after the steps: a step that rewrites a tracked file makes the run unfit as evidence (review #14).
 const dirty = dirtyBefore || treeStatus(root).trim().length > 0;

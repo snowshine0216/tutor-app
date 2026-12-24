@@ -1,4 +1,4 @@
-export const REQUIRED_JOBS = ['verify-tutor', 'grade-tutor', 'approve-tutor'] as const;
+export const REQUIRED_JOBS = ['verify-tutor', 'mutate-tutor', 'grade-tutor', 'approve-tutor'] as const;
 
 export type HostedRun = {
   path: string; head_sha: string; event: string; status: string; conclusion: string | null;

@@ -1,0 +1,57 @@
+// Pure: validate the report.json produced by hosted `verify-tutor` (QA_MUTATE_ELSEWHERE=1).
+import { VERIFY_STEPS } from './steps';
+
+const EXPECTED_SKIP = 'mutate';
+const EXPECTED_NAMES: readonly string[] = VERIFY_STEPS.map((s) => s.name);
+
+type RawStep = { name?: unknown; status?: unknown };
+type RawReport = { sha?: unknown; dirty?: unknown; ok?: unknown; failed?: unknown; skipped?: unknown; steps?: unknown };
+
+const isRecord = (v: unknown): v is RawReport => typeof v === 'object' && v !== null && !Array.isArray(v);
+const stepName = (s: unknown): string => (isRecord(s) && typeof (s as RawStep).name === 'string' ? (s as RawStep).name as string : '');
+const stepStatus = (s: unknown): string => (isRecord(s) && typeof (s as RawStep).status === 'string' ? (s as RawStep).status as string : '');
+
+const skipProblems = (skipped: unknown): string[] => {
+  if (!Array.isArray(skipped)) return ['report.skipped must be an array'];
+  if (skipped.length === 0) return ['QA_MUTATE_ELSEWHERE=1 was not applied: expected skipped to be ["mutate"], got []'];
+  if (skipped.length !== 1 || skipped[0] !== EXPECTED_SKIP) return [`expected skipped to be exactly ["${EXPECTED_SKIP}"], got ${JSON.stringify(skipped)}`];
+  return [];
+};
+
+const stepOrderProblems = (names: readonly string[]): string[] => {
+  const missing = EXPECTED_NAMES.filter((n) => !names.includes(n)).map((n) => `missing step "${n}"`);
+  const extra = names.filter((n) => !EXPECTED_NAMES.includes(n)).map((n) => `unexpected step "${n}"`);
+  const dups = EXPECTED_NAMES.filter((n) => names.filter((x) => x === n).length > 1).map((n) => `duplicate step "${n}"`);
+  const shape = [...missing, ...extra, ...dups];
+  if (shape.length) return shape;
+  const wrongOrder = names.some((n, i) => n !== EXPECTED_NAMES[i]);
+  return wrongOrder ? [`steps out of order: expected ${EXPECTED_NAMES.join(', ')}, got ${names.join(', ')}`] : [];
+};
+
+const stepStatusProblems = (steps: readonly unknown[]): string[] =>
+  steps.flatMap((s) => {
+    const name = stepName(s);
+    const status = stepStatus(s);
+    const expected = name === EXPECTED_SKIP ? 'skip' : 'pass';
+    return EXPECTED_NAMES.includes(name) && status !== expected ? [`step "${name}" expected ${expected}, got ${status || 'missing'}`] : [];
+  });
+
+const metaProblems = (r: RawReport, expectedSha: string): string[] => [
+  ...(r.sha === expectedSha ? [] : [`report commit ${String(r.sha)} does not match expected ${expectedSha}`]),
+  ...(r.dirty === false ? [] : ['verify report came from a dirty tree']),
+  ...(r.ok === false ? [] : ['report.ok must be false when mutate is skipped']),
+  ...(Array.isArray(r.failed) && r.failed.length === 0 ? [] : [`report has failed steps: ${JSON.stringify(r.failed)}`]),
+  ...skipProblems(r.skipped),
+];
+
+export const hostedReportProblems = (report: unknown, expectedSha: string): string[] => {
+  if (!expectedSha) return ['missing expected commit SHA (TUTOR_HEAD)'];
+  if (!isRecord(report)) return ['no verify report found'];
+  const steps = Array.isArray(report.steps) ? report.steps : [];
+  return [
+    ...metaProblems(report, expectedSha),
+    ...(Array.isArray(report.steps) ? [] : ['report.steps must be an array']),
+    ...stepOrderProblems(steps.map(stepName)),
+    ...stepStatusProblems(steps),
+  ];
+};
