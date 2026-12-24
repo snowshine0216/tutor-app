@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, unlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Layout, RunResult } from './types.ts';
 
 export const DEFAULT_UPSTREAM = 'git@github.com:snowshine0216/tutor-app.git';
@@ -23,7 +24,30 @@ const realGit: GitSpawn = (args, opts) => {
 
 const git = (spawn: GitSpawn, args: readonly string[]): RunResult => spawn(args, { env: gitEnv(), timeout: GIT_TIMEOUT_MS });
 
+const walkLocks = (dir: string): void => {
+  if (!existsSync(dir)) return;
+  readdirSync(dir).forEach((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) { walkLocks(path); return; }
+    if (name.endsWith('.lock') || name === 'index') unlinkSync(path);
+  });
+};
+
+const validBare = (repoGit: string): boolean =>
+  existsSync(join(repoGit, 'HEAD')) && existsSync(join(repoGit, 'objects')) && existsSync(join(repoGit, 'refs'));
+
+const drop = (path: string): void => {
+  if (existsSync(path)) rmSync(path, { recursive: true, force: true });
+};
+
+export const prepareRepo = (layout: Layout): void => {
+  drop(`${layout.repoGit}.tmp`);
+  if (existsSync(layout.repoGit) && !validBare(layout.repoGit)) drop(layout.repoGit);
+  if (existsSync(layout.repoGit)) walkLocks(layout.repoGit);
+};
+
 export const fetchMain = (layout: Layout, upstream: string, spawn: GitSpawn = realGit): string => {
+  prepareRepo(layout);
   if (!existsSync(layout.repoGit)) cloneBare(layout, upstream, spawn);
   const fetched = git(spawn, ['--git-dir', layout.repoGit, 'fetch', upstream, '+refs/heads/main:refs/heads/main']);
   if (fetched.status !== 0) throw new Error(`fetch failed: ${fetched.stderr || fetched.stdout}`);
@@ -33,8 +57,11 @@ export const fetchMain = (layout: Layout, upstream: string, spawn: GitSpawn = re
 };
 
 const cloneBare = (layout: Layout, upstream: string, spawn: GitSpawn): void => {
-  const cloned = git(spawn, ['clone', '--bare', upstream, layout.repoGit]);
-  if (cloned.status !== 0) throw new Error(`fetch failed: ${cloned.stderr || cloned.stdout}`);
+  const tmp = `${layout.repoGit}.tmp`;
+  drop(tmp);
+  const cloned = git(spawn, ['clone', '--bare', upstream, tmp]);
+  if (cloned.status !== 0) { drop(tmp); throw new Error(`fetch failed: ${cloned.stderr || cloned.stdout}`); }
+  if (existsSync(tmp)) renameSync(tmp, layout.repoGit);
 };
 
 export const descendsFrom = (layout: Layout, live: string, tip: string, spawn: GitSpawn = realGit): boolean =>
