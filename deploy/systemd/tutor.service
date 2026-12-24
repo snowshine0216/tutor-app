@@ -14,8 +14,9 @@ Environment=TZ=Asia/Singapore
 Environment=TUTOR_DATA_DIR=/var/lib/tutor/data
 Environment=PATH=/opt/tutor/node/bin:/usr/bin
 EnvironmentFile=/etc/tutor/tutor.env
-ExecStart=/opt/tutor/node/bin/node --import tsx src/main.ts
+ExecStart=/usr/bin/env HOST=127.0.0.1 PORT=8787 TUTOR_DATA_DIR=/var/lib/tutor/data NODE_ENV=production TZ=Asia/Singapore PATH=/opt/tutor/node/bin:/usr/bin /opt/tutor/node/bin/node --import tsx src/main.ts
 Restart=on-failure
+RestartSec=3
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true

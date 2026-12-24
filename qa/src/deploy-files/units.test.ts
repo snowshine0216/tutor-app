@@ -3,10 +3,10 @@ import { hasAll, readRepo } from './files';
 
 const TUTOR = [
   'User=tutor', 'WorkingDirectory=/opt/tutor/current/backend',
-  'ExecStart=/opt/tutor/node/bin/node --import tsx src/main.ts',
+  'ExecStart=/usr/bin/env HOST=127.0.0.1 PORT=8787 TUTOR_DATA_DIR=/var/lib/tutor/data NODE_ENV=production TZ=Asia/Singapore',
   'Environment=NODE_ENV=production', 'Environment=HOST=127.0.0.1', 'Environment=PORT=8787',
   'Environment=TZ=Asia/Singapore', 'Environment=TUTOR_DATA_DIR=/var/lib/tutor/data',
-  'EnvironmentFile=/etc/tutor/tutor.env', 'Restart=on-failure',
+  'EnvironmentFile=/etc/tutor/tutor.env', 'Restart=on-failure', 'RestartSec=3',
   'NoNewPrivileges=true', 'ProtectSystem=strict', 'ProtectHome=true', 'PrivateTmp=true', 'UMask=0077',
   'ReadWritePaths=/var/lib/tutor/data',
 ];

@@ -44,3 +44,13 @@ ensure_user() {
 own() {
   if is_real; then chown "$1" "$2"; fi
 }
+
+valid_domain() {
+  case "$1" in
+    ''|.*|*.|*..*|*[!A-Za-z0-9.-]*) return 1 ;;
+  esac
+  case "$1" in
+    *.*) return 0 ;;
+  esac
+  return 1
+}

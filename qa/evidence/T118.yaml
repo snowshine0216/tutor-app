@@ -9,6 +9,8 @@ acs:
       - "test: qa/src/deploy-files/units.test.ts :: tutor-deploy.service runs the installed deployer as root every minute"
       - "test: qa/src/deploy-files/units.test.ts :: tutor-backup.service copies tutor.sqlite at 03:30 Singapore and keeps 14 days"
       - "test: qa/src/deploy-files/units.test.ts :: tutor.env.example names the public host and empty provider keys"
+      - "test: qa/src/deploy-files/round2.test.ts :: forces loopback bind and data dir after the env file and sets RestartSec=3"
+      - "test: qa/src/deploy-files/round2.test.ts :: tutor.env.example names the optional DashScope URL and HappyWan workspace"
       - "test: qa/src/deploy-files/phoenix.test.ts :: phoenix.service runs as phoenix on loopback with MemoryMax 2G and no tutor dependency"
       - "test: qa/src/deploy-files/phoenix.test.ts :: phoenix-backup.service copies phoenix.sqlite at 03:30 Singapore and keeps 14 days"
       - "test: qa/src/deploy-files/phoenix.test.ts :: phoenix.env.example holds the spec 7 addresses, auth, retention and empty secrets"
@@ -21,13 +23,19 @@ acs:
     evidence:
       - "test: qa/src/deploy-files/install.test.ts :: install.sh names no other service"
       - "test: qa/src/deploy-files/install.test.ts :: install.sh refuses to overwrite env, key, secret and data"
+      - "test: qa/src/deploy-files/round2.test.ts :: install.sh writes Phoenix origin and root URL from the first-install domain"
+      - "test: qa/src/deploy-files/round2.test.ts :: install.sh swaps the deployer folder and does not treat a half Phoenix venv as installed"
+      - "test: qa/src/deploy-files/round2.test.ts :: install.sh later runs without a domain and rejects a URL as the domain"
+      - "test: qa/src/deploy-files/round2.test.ts :: install.sh starts the timers before tutor.env exists and leaves tutor stopped"
   - id: SOP
     text: "Every command and path in the SOP exists in deploy/."
     kind: unit
     evidence:
-      - "test: qa/src/deploy-files/sop.test.ts :: every deploy/ path in the SOP exists in the repository or is a T117 contract file"
+      - "test: qa/src/deploy-files/sop.test.ts :: every deploy/ path in the SOP exists in the repository"
       - "test: qa/src/deploy-files/sop.test.ts :: every server path in the SOP appears in a file under deploy/"
       - "test: qa/src/deploy-files/sop.test.ts :: the SOP uses the parent placeholders and names the required operations"
+      - "test: qa/src/deploy-files/round2.test.ts :: the SOP clones with https, copies checked backups, and restores with restore-cli"
+      - "test: qa/src/deploy-files/round2.test.ts :: the SOP pauses before a deployer update and resumes only after a fix is merged"
   - id: H1
     text: Parent decisions V6 and V7.
     kind: human
@@ -35,7 +43,8 @@ acs:
       - 'parent: 2026-12-24 replied "agree" to the listed decisions of the VPS plan (relayed by the coordinating agent)'
 # Known gaps
 # - These tests do not run a real Ubuntu install, systemd, or a network download of Node, uv or Phoenix.
-# - T117 owns deploy/src/cli.ts and deploy/src/backup-cli.ts. This branch names those contract paths; the files are not here yet.
+# - deploy/rehearse.sh is the Ubuntu 26.04 container rehearsal; Docker was not running on this Mac, so it was not executed here.
 # - Phoenix reads the 90-day default only on first start. The 20,000-trace cap and daily check are set later in the Phoenix settings page.
 # - The hashed Phoenix lock was compiled on this Mac for linux x86_64 and Python 3.14. It was not installed on Ubuntu 26.04 in this task.
 # - Node 24.19.0 is the pin named for this task. nodejs.org currently lists a newer Node 24 release.
+# - PHOENIX_ROOT_URL is kept because Phoenix authentication docs name it.

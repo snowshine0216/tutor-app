@@ -4,19 +4,26 @@ This is for the parent. Commands use `<server-ip>` and `<family-email>`. Do not 
 
 The server is Ubuntu 26.04. Tutor listens on `127.0.0.1` only. The iPad reaches it through Cloudflare.
 
+Repo files named below: `deploy/install.sh`, `deploy/src/cli.ts`, `deploy/src/backup-cli.ts`, `deploy/src/restore-cli.ts`.
+
 ## 1. First install
 
-1. Copy this repository to the server, or clone it there.
-2. Log in:
+Order: clone, install, deploy key, stop the Mac app, copy data and fix owners, copy `tutor.env` last, then watch the first deploy.
+
+1. Log in and clone the public repository:
    ```bash
    ssh root@<server-ip>
+   git clone https://github.com/snowshine0216/tutor-app.git
+   cd tutor-app
    ```
-3. From the repository folder on the server:
+2. First install takes the base domain:
    ```bash
-   sudo bash deploy/install.sh
+   sudo bash deploy/install.sh example.com
    ```
-4. The script prints the deploy public key from `/etc/tutor/deploy_key.pub`. It does not print private keys or Phoenix passwords.
-5. Tutor stays stopped until `/etc/tutor/tutor.env` exists.
+   Later runs do not need the domain: `sudo bash deploy/install.sh`.
+3. The script prints the deploy public key from `/etc/tutor/deploy_key.pub`. It does not print private keys or Phoenix passwords.
+4. The timers start at install. Until `/etc/tutor/tutor.env` exists the deployer logs `waiting for /etc/tutor/tutor.env` and counts no failed attempt. A missing database is a valid first install.
+5. `systemctl start tutor` cannot work before a release exists. Watch the first deploy instead (step 3.6).
 
 The script may be run again. It never overwrites `/etc/tutor/tutor.env`, `/etc/tutor/deploy_key`, `/etc/phoenix/phoenix.env`, `/var/lib/tutor/data` or `/var/lib/phoenix`.
 
@@ -31,22 +38,29 @@ The script may be run again. It never overwrites `/etc/tutor/tutor.env`, `/etc/t
 
 ## 3. Copy keys and data from the Mac
 
-Stop the Mac app first. A live copy can miss the newest answers.
+Stop the Mac app first. A live copy of a running SQLite database can be torn.
 
 1. On the Mac, stop `npm start` or `npm run dev`.
-2. Copy the env file, then edit it on the server so `TUTOR_PUBLIC_HOST=tutor.example.com`:
+2. Copy photos and other files, not the live database:
+   ```bash
+   rsync -a --exclude tutor.sqlite --exclude 'tutor.sqlite-wal' --exclude 'tutor.sqlite-shm' \
+     backend/data/ root@<server-ip>:/var/lib/tutor/data/
+   ```
+3. Copy the stopped database, then fix owners:
+   ```bash
+   scp backend/data/tutor.sqlite root@<server-ip>:/var/lib/tutor/data/tutor.sqlite
+   ssh root@<server-ip> 'chown -R tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data'
+   ```
+4. Copy `tutor.env` last, then edit it on the server so `TUTOR_PUBLIC_HOST=tutor.example.com`:
    ```bash
    scp .env root@<server-ip>:/etc/tutor/tutor.env
    ssh root@<server-ip> 'chmod 600 /etc/tutor/tutor.env'
    ```
-3. Copy the data folder:
+5. After moving, the Mac app must not be used, or the two histories diverge.
+6. Watch the first deploy:
    ```bash
-   scp -r backend/data/. root@<server-ip>:/var/lib/tutor/data/
-   ssh root@<server-ip> 'chown -R tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data'
-   ```
-4. Start Tutor:
-   ```bash
-   ssh root@<server-ip> 'systemctl start tutor'
+   ssh root@<server-ip> 'journalctl -u tutor-deploy -u tutor -n 100 --no-pager'
+   ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts status'
    ```
 
 Phoenix starts empty. Leave the Mac Phoenix data where it is.
@@ -81,7 +95,7 @@ ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts re
 
 ## 7. Rollback
 
-Rollback returns to the previous release and pauses automatic deploys. It does not restore a database.
+Rollback returns to the previous release and pauses automatic deploys. It does not restore a database. After a rollback, resume only when a fix is merged.
 
 ```bash
 ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts rollback'
@@ -89,11 +103,19 @@ ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts ro
 
 ## 8. Update the deployer itself
 
-A merge to `main` never changes `/opt/tutor/deployer`. To update it:
+A merge to `main` never changes `/opt/tutor/deployer`. To update it, pause first:
 
-1. Copy the new repository onto the server.
-2. Run `sudo bash deploy/install.sh` again.
-3. Check `status`.
+```bash
+ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause'
+```
+
+Then copy the new repository onto the server and run:
+
+```bash
+sudo bash deploy/install.sh
+ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts status'
+ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
+```
 
 ## 9. Change a key
 
@@ -121,38 +143,38 @@ A failed backup does not delete older files. Photos and other files in `/var/lib
 
 ## 11. Off-server copy to the Mac
 
-Backups on the VPS do not survive losing the VPS.
+Backups on the VPS do not survive losing the VPS. A live copy of a running SQLite database can be torn. Copy the checked backups for the databases and only the other files from the data folder.
 
 ```bash
 mkdir -p ~/tutor-offserver
-scp -r root@<server-ip>:/var/lib/tutor/data ~/tutor-offserver/
+ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts /var/lib/tutor/data/tutor.sqlite /var/backups/tutor 14'
+ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/backup-cli.ts /var/lib/phoenix/phoenix.sqlite /var/backups/phoenix 14'
 scp -r root@<server-ip>:/var/backups/tutor ~/tutor-offserver/
-scp -r root@<server-ip>:/var/lib/phoenix ~/tutor-offserver/
 scp -r root@<server-ip>:/var/backups/phoenix ~/tutor-offserver/
+rsync -a --exclude tutor.sqlite --exclude 'tutor.sqlite-wal' --exclude 'tutor.sqlite-shm' \
+  root@<server-ip>:/var/lib/tutor/data/ ~/tutor-offserver/data/
+rsync -a --exclude phoenix.sqlite --exclude 'phoenix.sqlite-wal' --exclude 'phoenix.sqlite-shm' \
+  root@<server-ip>:/var/lib/phoenix/ ~/tutor-offserver/phoenix/
 ```
 
 ## 12. Restore
 
-1. Pause deploys.
-2. Stop the service.
-3. Copy the chosen database back.
-4. Start the service and check health.
+Copying over `tutor.sqlite` while old `-wal` or `-shm` files remain corrupts it. Use `restore-cli`. Pause first for Tutor.
 
 Tutor:
 
 ```bash
 ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts pause'
-ssh root@<server-ip> 'systemctl stop tutor'
-scp ~/tutor-offserver/data/tutor.sqlite root@<server-ip>:/var/lib/tutor/data/tutor.sqlite
-ssh root@<server-ip> 'chown tutor:tutor /var/lib/tutor/data/tutor.sqlite && systemctl start tutor'
+scp ~/tutor-offserver/tutor/tutor-YYYYMMDD.sqlite root@<server-ip>:/tmp/tutor-restore.sqlite
+ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /tmp/tutor-restore.sqlite /var/lib/tutor/data/tutor.sqlite tutor.service'
+ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
 ```
 
 Phoenix:
 
 ```bash
-ssh root@<server-ip> 'systemctl stop phoenix'
-scp ~/tutor-offserver/phoenix/phoenix.sqlite root@<server-ip>:/var/lib/phoenix/phoenix.sqlite
-ssh root@<server-ip> 'chown phoenix:phoenix /var/lib/phoenix/phoenix.sqlite && systemctl start phoenix'
+scp ~/tutor-offserver/phoenix/phoenix-YYYYMMDD.sqlite root@<server-ip>:/tmp/phoenix-restore.sqlite
+ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts /tmp/phoenix-restore.sqlite /var/lib/phoenix/phoenix.sqlite phoenix.service'
 ```
 
 ## 13. Phoenix login
@@ -191,7 +213,7 @@ Upgrade:
 
 1. Put the new hashed file at `deploy/phoenix/requirements.txt`.
 2. Copy the repository to the server.
-3. Run `sudo bash deploy/install.sh`. The script leaves `/opt/phoenix/venv` in place if Phoenix is already installed. To force a rebuild, stop Phoenix, move `/opt/phoenix/venv` aside, then run the script again.
+3. Run `sudo bash deploy/install.sh`. A half-finished Phoenix install is not treated as installed. To force a rebuild, stop Phoenix, remove `/opt/phoenix/installed-ok` and `/opt/phoenix/venv`, then run the script again.
 4. Start Phoenix and log in.
 
 Restore: use section 12.
@@ -199,9 +221,17 @@ Restore: use section 12.
 ## 17. When something is wrong
 
 1. Read status and logs (section 5).
-2. If a bad Tutor release is live, roll back (section 7).
-3. If Tutor will not start, check that `/etc/tutor/tutor.env` exists and that `/var/lib/tutor/data/tutor.sqlite` is present.
-4. If Phoenix is down, Tutor still runs. The two services do not depend on each other.
-5. If login fails, confirm Access, then **Protect with Access**, then the Phoenix password.
-6. If the disk is full, copy data to the Mac (section 11) before deleting anything.
-7. Daybook, Xray, the shared tunnel and ssh stay as they are. This install does not change them.
+2. If a bad Tutor release is live, roll back (section 7). Resume only when a fix is merged.
+3. To retry a failed deploy after the cause is fixed:
+   ```bash
+   ssh root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
+   ```
+   Resume clears the failed counts so the same tip can be tried again.
+4. If Tutor will not start, check that `/etc/tutor/tutor.env` exists and that `/var/lib/tutor/data/tutor.sqlite` is present.
+5. If Phoenix is down, Tutor still runs. The two services do not depend on each other.
+6. If login fails, confirm Access, then **Protect with Access**, then the Phoenix password.
+7. If the disk is full, copy data to the Mac (section 11) before deleting anything.
+8. Check that no other service was changed: Daybook, Xray, the shared tunnel and ssh stay as they are. This install does not change them.
+   ```bash
+   ssh root@<server-ip> 'systemctl is-active ssh'
+   ```

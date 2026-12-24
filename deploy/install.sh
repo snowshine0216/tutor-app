@@ -7,9 +7,22 @@ HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 # shellcheck source=pins
 . "$HERE/pins"
 require_root
+DOMAIN=${1:-}
+
+require_domain() {
+  if [ -f "$(path_of /etc/phoenix/phoenix.env)" ]; then return 0; fi
+  if [ -z "$DOMAIN" ]; then
+    echo "first install needs a base domain, for example: bash deploy/install.sh example.com" >&2
+    exit 1
+  fi
+  if ! valid_domain "$DOMAIN"; then
+    echo "invalid base domain: $DOMAIN" >&2
+    exit 1
+  fi
+}
 
 ensure_user tutor /var/lib/tutor
-ensure_user tutor-build /opt/tutor
+ensure_user tutor-build /var/cache/tutor-build
 ensure_user phoenix /var/lib/phoenix
 
 ensure_dir "$(path_of /opt/tutor)" 0755
@@ -19,11 +32,15 @@ ensure_dir "$(path_of /etc/tutor)" 0700
 ensure_dir "$(path_of /etc/phoenix)" 0700
 ensure_dir "$(path_of /var/lib/tutor/data)" 0700
 ensure_dir "$(path_of /var/lib/tutor-deploy)" 0700
+ensure_dir "$(path_of /var/lib/tutor-preflight)" 0755
+ensure_dir "$(path_of /var/cache/tutor-build)" 0755
 ensure_dir "$(path_of /var/lib/phoenix)" 0700
 ensure_dir "$(path_of /var/backups/tutor)" 0700
 ensure_dir "$(path_of /var/backups/phoenix)" 0700
 ensure_dir "$(path_of /etc/systemd/system)" 0755
 own tutor:tutor "$(path_of /var/lib/tutor/data)"
+own tutor:tutor "$(path_of /var/lib/tutor-preflight)"
+own tutor-build:tutor-build "$(path_of /var/cache/tutor-build)"
 own phoenix:phoenix "$(path_of /var/lib/phoenix)"
 
 install_units() {
@@ -55,16 +72,23 @@ install_phoenix_env() {
   if keep_file "$dest"; then return 0; fi
   secret=$(openssl rand -hex 32)
   pass=$(openssl rand -hex 16)
+  origin="https://phoenix.${DOMAIN}"
   sed -e "s/^PHOENIX_SECRET=$/PHOENIX_SECRET=${secret}/" \
     -e "s/^PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD=$/PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD=${pass}/" \
+    -e "s#https://phoenix.example.com#${origin}#g" \
     "$HERE/env/phoenix.env.example" > "$dest"
   chmod 0600 "$dest"
 }
 
 install_deployer() {
   dest=$(path_of /opt/tutor/deployer)
-  ensure_dir "$dest" 0755
-  if [ -d "$HERE/src" ]; then cp -R "$HERE/src" "$dest/"; fi
+  next=$(path_of /opt/tutor/deployer.new)
+  rm -rf "$next"
+  mkdir -p "$next"
+  if [ -d "$HERE/src" ]; then cp -R "$HERE/src" "$next/"; fi
+  if [ -d "$dest" ]; then rm -rf "${dest}.old"; mv "$dest" "${dest}.old"; fi
+  mv "$next" "$dest"
+  rm -rf "${dest}.old"
 }
 
 install_node() {
@@ -95,10 +119,13 @@ install_uv() {
 
 install_phoenix() {
   venv=$(path_of /opt/phoenix/venv)
-  if [ -x "$venv/bin/phoenix" ]; then return 0; fi
+  ok=$(path_of /opt/phoenix/installed-ok)
+  if [ -f "$ok" ]; then return 0; fi
   if ! is_real; then return 0; fi
+  rm -rf "$venv"
   "$(path_of /opt/phoenix/uv)" venv --python /usr/bin/python3 "$venv"
   "$(path_of /opt/phoenix/uv)" pip install --python "$venv/bin/python" --require-hashes -r "$HERE/phoenix/requirements.txt"
+  : > "$ok"
 }
 
 enable_units() {
@@ -113,6 +140,7 @@ enable_units() {
   fi
 }
 
+require_domain
 install_units
 install_known_hosts
 install_deploy_key

@@ -64,7 +64,8 @@ with commands and files injected, so tests run on macOS without root, systemd or
 7. A failure in steps 2–4 leaves the running app untouched.
 8. An interruption at any point is recovered at the next run: state is written before and after the switch, atomically. The app is never left stopped.
 
-Commands: `status`, `run`, `pause`, `resume`, `rollback`. `rollback` returns to the previous release, pauses automatic deploys, takes
+Commands: `status`, `run`, `pause`, `resume`, `rollback`. Restore a checked backup with
+`restore-cli.ts <backup.sqlite> <database.sqlite> <service>` (`deploy/src/restore-cli.ts`). `rollback` returns to the previous release, pauses automatic deploys, takes
 a backup and **never restores a database** by itself, because newer answers would be lost. Logs go to the journal and never contain environment values.
 
 Backups run nightly at 03:30 Singapore time, use SQLite's online backup and check the copy before pruning older ones. A failed backup never prunes.
@@ -73,7 +74,9 @@ Photos, traces and other files in the data folder are copied by the off-server c
 ## 6. Services
 
 `tutor.service`: user `tutor`, `NODE_ENV=production`, `HOST=127.0.0.1`, `PORT=8787`, `TZ=Asia/Singapore` (the app groups days by local time),
-`TUTOR_DATA_DIR`, restart on failure, and the hardening Daybook uses (`NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `UMask=0077`).
+`TUTOR_DATA_DIR`, `RestartSec=3`, restart on failure, and the hardening Daybook uses (`NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `UMask=0077`).
+`EnvironmentFile` can override `Environment=`, so `ExecStart` forces `HOST`, `PORT`, `TUTOR_DATA_DIR`, `NODE_ENV` and `TZ` with `/usr/bin/env` after the env file.
+Phoenix does the same for `PHOENIX_HOST`, `PHOENIX_PORT` and `PHOENIX_GRPC_PORT`.
 
 ## 7. Phoenix (T118)
 
@@ -90,7 +93,8 @@ Real family traces wait for the tracing PR, which must make the app's clear butt
 
 ## 8. Setup script
 
-`deploy/install.sh` runs as root, can be repeated safely, and never overwrites an existing env file, key, secret or data. It creates users, folders, units and
+`deploy/install.sh` runs as root, can be repeated safely, and never overwrites an existing env file, key, secret or data. The first install takes the base domain
+(`install.sh example.com`) and writes the Phoenix origin and root URL from it. Later runs do not need the domain. It creates users, folders, units and
 the pinned Node and Python environments, prints the deploy **public** key only, and does not start the app until `tutor.env` exists.
 It never touches Daybook, Xray, cloudflared or sshd files.
 

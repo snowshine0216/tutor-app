@@ -14,8 +14,9 @@ const ENV = [
 it('phoenix.service runs as phoenix on loopback with MemoryMax 2G and no tutor dependency', () => {
   const unit = readRepo('deploy/systemd/phoenix.service');
   expect(hasAll(unit, [
-    'User=phoenix', 'EnvironmentFile=/etc/phoenix/phoenix.env', 'MemoryMax=2G',
-    'ExecStart=/opt/phoenix/venv/bin/phoenix serve', 'WorkingDirectory=/var/lib/phoenix',
+    'User=phoenix', 'EnvironmentFile=/etc/phoenix/phoenix.env', 'MemoryMax=2G', 'RestartSec=3',
+    'ExecStart=/usr/bin/env PHOENIX_HOST=127.0.0.1 PHOENIX_PORT=6006 PHOENIX_GRPC_PORT=4319 /opt/phoenix/venv/bin/phoenix serve',
+    'WorkingDirectory=/var/lib/phoenix',
     'NoNewPrivileges=true', 'ProtectSystem=strict', 'ProtectHome=true', 'PrivateTmp=true', 'UMask=0077',
     'ReadWritePaths=/var/lib/phoenix',
   ])).toEqual([]);

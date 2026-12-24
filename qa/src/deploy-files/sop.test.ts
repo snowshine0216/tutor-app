@@ -19,11 +19,12 @@ const repoPaths = (text: string): string[] => [...text.matchAll(/\bdeploy\/[A-Za
 const serverPaths = (text: string): string[] =>
   [...text.matchAll(/\/(?:opt|etc|var)\/[A-Za-z0-9_./-]+/g)].map((m) => m[0].replace(/[.,;:]+$/, ''));
 
-const CONTRACT = new Set(['deploy/src/cli.ts', 'deploy/src/backup-cli.ts']);
-
-it('every deploy/ path in the SOP exists in the repository or is a T117 contract file', () => {
-  const missing = repoPaths(sop()).filter((path) => !existsSync(join(ROOT, path)) && !CONTRACT.has(path));
+it('every deploy/ path in the SOP exists in the repository', () => {
+  const missing = repoPaths(sop()).filter((path) => !existsSync(join(ROOT, path)));
   expect(missing).toEqual([]);
+  expect(sop()).toContain('deploy/src/cli.ts');
+  expect(sop()).toContain('deploy/src/backup-cli.ts');
+  expect(sop()).toContain('deploy/src/restore-cli.ts');
 });
 
 it('every server path in the SOP appears in a file under deploy/', () => {

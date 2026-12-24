@@ -1,3 +1,4 @@
+// Server: /opt/tutor/node/bin/node /opt/tutor/deployer/src/restore-cli.ts <backup.sqlite> <database.sqlite> <service>
 import { checkIntegrity } from './backup.ts';
 import { isPaused } from './pause.ts';
 import { restoreDatabase } from './restore.ts';
