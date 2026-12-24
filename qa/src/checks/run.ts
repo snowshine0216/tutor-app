@@ -30,4 +30,4 @@ findings.forEach((x) => console.log(formatFinding(x)));
 console.log(`verify:checks — ${ran.map((r) => r.id).join(' ')} over ${files.length} files: ${findings.length ? `${findings.length} finding(s)` : 'clean'}`);
 const executions = ran.map((r) => ({ id: r.id, status: r.findings.length ? 'failed' : 'passed' }));
 if (process.env.QA_CHECKS_OUT) writeNoFollow(process.env.QA_CHECKS_OUT, `${JSON.stringify(executions, null, 1)}\n`);
-process.exit(findings.length ? 1 : 0);
+process.exitCode = findings.length ? 1 : 0;

@@ -42,7 +42,7 @@ jobs:
           node_modules/.bin/tsx qa/src/hosted-report-cli.ts
   mutate:
     name: mutate-part (${{ matrix.part }})
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -58,15 +58,14 @@ jobs:
         with:
           node-version: 24.19.0
       - name: Install isolated replay dependencies
-        run: |
-          npm ci --ignore-scripts
-          brew install poppler
-          npx --no-install playwright install ffmpeg
+        run: npm ci --ignore-scripts
       - name: Run mutation part
         env:
           TUTOR_DATA_DIR: ${{ runner.temp }}/synthetic-tutor
           TUTOR_HEAD: ${{ github.event.pull_request.head.sha }}
           TUTOR_SKIP_SYNTHETIC_GEN: '1'
+          # Keep temp files out of /tmp so look-alike data dirs left there do not trigger the bash guard.
+          TMPDIR: ${{ runner.temp }}
         run: |
           test "$(git rev-parse HEAD)" = "$TUTOR_HEAD"
           test ! -f .env

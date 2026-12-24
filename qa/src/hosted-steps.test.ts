@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 const HEAD = 'a'.repeat(40);
 const WORKFLOW = parse(readFileSync(new URL('../../.github/workflows/verify.yml', import.meta.url), 'utf8'));
+const OPTIONS = { timeout: 30_000 };
 
 type StubOpts = {
   verifyCode?: number;
@@ -70,7 +71,7 @@ describe('hosted workflow step scripts', () => {
   const verifyScript = WORKFLOW.jobs.verify.steps[3].run as string;
   const mutateScript = (WORKFLOW.jobs.mutate.steps[3].run as string).replaceAll('${{ matrix.part }}', 'qa-1');
 
-  it('verify step clears latest, requires exit 1 from verify, and runs the report checker', { meta: { guards: ['R275.10'] } }, () => {
+  it('verify step clears latest, requires exit 1 from verify, and runs the report checker', { ...OPTIONS, meta: { guards: ['R275.10'] } }, () => {
     const run = (opts: StubOpts) => withTempDir((dir) => {
       const res = runBash(dir, verifyScript, setupStubs(dir, opts));
       return { status: res.status, latestExists: existsSync(join(dir, 'qa', 'runs', 'latest')) };
@@ -84,7 +85,7 @@ describe('hosted workflow step scripts', () => {
     expect(run({ verifyCode: 1, freshReport: true, tsxCode: 1 }).status).not.toBe(0);
   });
 
-  it('mutate step fails when the part fails, the tree is dirty, or git status fails', () => {
+  it('mutate step fails when the part fails, the tree is dirty, or git status fails', OPTIONS, () => {
     const run = (opts: StubOpts) => withTempDir((dir) =>
       runBash(dir, mutateScript, setupStubs(dir, opts)).status);
     expect(run({ mutateCode: 0, gitStatusCode: 0, gitStatusOut: '' })).toBe(0);

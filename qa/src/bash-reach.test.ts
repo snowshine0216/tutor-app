@@ -1,4 +1,4 @@
-import { mkdirSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { allows, checkout, denies, giveData, linkDataAway } from './bash-fixture';
@@ -8,8 +8,9 @@ describe('T109 G2: what a target really holds', () => {
     const { own } = checkout();
     giveData(join(own, 'p'));
     mkdirSync(join(own, 'q/other/data'), { recursive: true });
-    denies(own, 'rm -rf p', 'rm -rf P', 'rm -rf p/backend', 'rm -rf *', 'rm -rf .');
-    allows(own, 'rm -rf q', 'rm -rf q/other', 'rm -rf backend', 'rm -rf nothing/*');
+    const ignoresCase = existsSync(join(own, 'P'));
+    denies(own, 'rm -rf p', ...(ignoresCase ? ['rm -rf P'] : []), 'rm -rf p/backend', 'rm -rf *', 'rm -rf .');
+    allows(own, 'rm -rf q', 'rm -rf q/other', 'rm -rf backend', 'rm -rf nothing/*', ...(ignoresCase ? [] : ['rm -rf P']));
   });
 
   it('a glob skips hidden folders unless it starts with a dot', () => {

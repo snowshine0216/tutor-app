@@ -1,0 +1,22 @@
+task: T122
+since: 79d01b6f08f58f5a050516e6e0ee1abf980db2e8
+acs:
+  - id: LINUX
+    text: "verify.yml keeps verify-tutor on macos-15 and moves the five mutate-part matrix jobs to ubuntu-24.04 with TMPDIR set to runner.temp and only npm ci --ignore-scripts in the install step. bash-reach.test.ts expects rm -rf P to be refused only when the test folder ignores case and allowed otherwise."
+    kind: unit
+    evidence:
+      - "test: qa/src/hosted.test.ts :: runs verify on macos-15 and mutate on ubuntu-24.04 with TMPDIR set to runner.temp"
+      - "test: qa/src/bash-reach.test.ts :: a folder with backend/data below it, checkout or not"
+  - id: OUTPUT
+    text: "qa/src/checks/run.ts sets process.exitCode instead of calling process.exit so reports longer than a pipe buffer (> 200 KB) keep their final verify:checks line and exit code when stdout is read late and slowly, for both clean and failing repositories."
+    kind: unit
+    evidence:
+      - "test: qa/src/checks/run.test.ts :: keeps the final line and exit code for clean and failing repos"
+  - id: H1
+    text: "The parent asked on 2026-12-24 to try the hosted mutation jobs on Linux before T112b, after GitHub had cancelled a mutation part of PR #34 three times for lack of Mac machines. `verify-tutor` stays on a Mac. Push of a passing candidate and the PR are part of the plan shown to the parent; merge, deploy and family-server restart are not included."
+    kind: human
+    evidence:
+      - 'parent: 2026-12-24 replied: clean up, then linux to try the mutation jobs on Linux first (relayed by the coordinating agent)'
+# Known gaps
+# - Not shown before the PR runs: that all five mutate-part jobs pass and finish on GitHub's Linux machines.
+# - The case-insensitive `P` check in bash-reach.test.ts has no effect on Linux.
