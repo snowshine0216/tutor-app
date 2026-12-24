@@ -3,7 +3,7 @@ import { acquireLock, releaseLock } from './lock.ts';
 import { isPaused, setPauseFile } from './pause.ts';
 import { finishManualRollback } from './recover.ts';
 import { pointCurrent } from './release.ts';
-import { rebuildBrokenState, readState, writeState } from './state.ts';
+import { rebuildBrokenState, writeState } from './state.ts';
 import { runDeploy } from './run.ts';
 import type { Io, State } from './types.ts';
 
@@ -36,9 +36,10 @@ const status = (io: Io): number => {
 };
 
 const setPaused = (io: Io, paused: boolean): number => {
+  const state = rebuildBrokenState(io.layout, io.log);
   setPauseFile(io.layout, paused);
-  if (!paused) writeState(io.layout, { ...rebuildBrokenState(io.layout, io.log), failed: {} });
-  const pending = paused && readState(io.layout).phase !== 'idle' ? '; recovery is pending' : '';
+  if (!paused) writeState(io.layout, { ...state, failed: {} });
+  const pending = paused && state.phase !== 'idle' ? '; recovery is pending' : '';
   io.log(`${paused ? 'paused' : 'resumed'}${pending}`);
   return 0;
 };

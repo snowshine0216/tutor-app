@@ -13,21 +13,30 @@ export const statePath = (layout: Layout): string => join(layout.stateDir, 'stat
 
 export const readState = (layout: Layout): State => {
   const text = readText(statePath(layout));
-  if (!text) return emptyState();
+  if (text === undefined) throw new Error('state.json is missing');
+  if (!text.trim()) throw new Error('state.json is empty');
   return { ...emptyState(), ...(JSON.parse(text) as Partial<State>) };
+};
+
+const keepBroken = (path: string): void => {
+  renameSync(path, existsSync(`${path}.broken`) ? `${path}.broken-${Date.now()}` : `${path}.broken`);
+};
+
+const rebuiltFromCurrent = (layout: Layout, log: (line: string) => void): State => {
+  const next = { ...emptyState(), live: currentSha(layout), phase: 'idle' as const };
+  writeState(layout, next);
+  setPauseFile(layout, true);
+  log('state.json was unreadable; kept as state.json.broken, rebuilt from current, deploys paused');
+  return next;
 };
 
 export const rebuildBrokenState = (layout: Layout, log: (line: string) => void): State => {
   const path = statePath(layout);
-  if (!existsSync(path)) return emptyState();
+  if (!existsSync(path)) return currentSha(layout) ? rebuiltFromCurrent(layout, log) : emptyState();
   try { return readState(layout); }
   catch {
-    renameSync(path, existsSync(`${path}.broken`) ? `${path}.broken-${Date.now()}` : `${path}.broken`);
-    const next = { ...emptyState(), live: currentSha(layout), phase: 'idle' as const };
-    writeState(layout, next);
-    setPauseFile(layout, true);
-    log('state.json was unreadable; kept as state.json.broken, rebuilt from current, deploys paused');
-    return next;
+    keepBroken(path);
+    return rebuiltFromCurrent(layout, log);
   }
 };
 
