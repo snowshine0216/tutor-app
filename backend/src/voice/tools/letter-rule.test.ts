@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import { random } from './letter-random';
+import { generateConvo, type Piece } from './letter-rule-gen';
+import { askedLetters, formatConvo, judgeConvo, type JudgeTurn } from './letter-rule-judge';
+import { transcript } from './letter-transcript';
+
+const yes: Piece = { text: 'yes', kind: 'yes' };
+const um: Piece = { text: 'um', kind: 'hesitation' };
+const no: Piece = { text: 'no', kind: 'refusal' };
+const bee: Piece = { text: 'bee', kind: 'letter', letter: 'b' };
+const next: Piece = { text: 'next', kind: 'navigation' };
+const cat: Piece = { text: 'cat', kind: 'word' };
+
+const turn = (text: string, line: string, pieces: readonly Piece[], saved: JudgeTurn['saved'] = [], tool = false): JudgeTurn =>
+  ({ text, line, pieces, saved, tool });
+
+const hasTool = (c: ReturnType<typeof generateConvo>) => c.turns.some((t) => t.tool);
+
+const openTranscript = (c: ReturnType<typeof generateConvo>) =>
+  transcript({ sentence: c.blank.sentence, answer: c.blank.key, accepted: c.blank.accepted, evidence: c.blank.evidence, hasNext: true });
+
+const runConvoSync = (c: ReturnType<typeof generateConvo>) => {
+  const s = openTranscript(c);
+  const played: readonly JudgeTurn[] = c.turns.map((t) => {
+    const res = s.say(t.text);
+    return { ...t, line: res.text, saved: res.saved };
+  });
+  return { c, played, violations: judgeConvo(played) };
+};
+
+const runConvoAsync = async (c: ReturnType<typeof generateConvo>) => {
+  const s = openTranscript(c);
+  const played: JudgeTurn[] = [];
+  for (const t of c.turns) {
+    const res = t.tool ? await s.check(t.text) : s.say(t.text);
+    played.push({ ...t, line: res.text, saved: res.saved });
+  }
+  return { c, played, violations: judgeConvo(played) };
+};
+
+describe('B1 judge self-tests', () => {
+  it('recognises new, old, Chinese and tool wording, and rejects non-letter prompts', () => {
+    expect(askedLetters('The blank is the letter "O". Right?')).toBe('o');
+    expect(askedLetters('The blanks are the letters "A, I". Right?')).toBe('ai');
+    expect(askedLetters('Do you mean the letter "B"?')).toBe('b');
+    expect(askedLetters('Do you mean the letters "A, I"?')).toBe('ai');
+    expect(askedLetters('先确认她是不是想说字母“B”（问：Do you mean the letter "B"?），不要判错。')).toBe('b');
+    expect(askedLetters('你是说字母“C”吗？')).toBe('c');
+    expect(askedLetters('Did you say "sea"? Please tell me your answer clearly.')).toBeUndefined();
+    expect(askedLetters('Which letter is missing? Just tell me the letter.')).toBeUndefined();
+  });
+
+  it('allows a saved wrong answer only on a clear spoken yes to the exact letters asked', () => {
+    const okNew = [turn('oh', 'The blank is the letter "O". Right?', [bee]), turn('yes', 'Not quite', [yes], [{ n: 1, answer: 'o', right: false }])];
+    const okOld = [turn('bee', 'Do you mean the letter "B"?', [bee]), turn('yes', 'Not quite', [yes], [{ n: 1, answer: 'b', right: false }])];
+    const okMulti = [turn('a i', 'The blanks are the letters "A, I". Right?', [bee]), turn('yes', 'Not quite', [yes], [{ n: 1, answer: 'ai', right: false }])];
+    const okRight = [turn('a', 'Great job', [bee], [{ n: 1, answer: 'a', right: true }])];
+    expect([okNew, okOld, okMulti, okRight].flatMap(judgeConvo)).toEqual([]);
+  });
+
+  it('rejects every disallowed confirmation shape', () => {
+    const askO = turn('oh', 'The blank is the letter "O". Right?', [bee]);
+    const wrongSave = [{ n: 1, answer: 'o', right: false }];
+    const bad: readonly (readonly JudgeTurn[])[] = [
+      [turn('o', 'Not quite', [bee], wrongSave)],
+      [askO, turn('yes', 'Not quite', [yes], [{ n: 1, answer: 'b', right: false }])],
+      [askO, turn('yes', 'Not quite', [yes], wrongSave, true)],
+      [askO, turn('um, yes', 'Not quite', [um, yes], wrongSave)],
+      [askO, turn('yes?', 'Not quite', [yes], wrongSave)],
+      [askO, turn('no, yes', 'Not quite', [no, yes], wrongSave)],
+      [askO, turn('yes next', 'Not quite', [yes, next], wrongSave)],
+      [askO, turn('yes, bee', 'Not quite', [yes, bee], wrongSave)],
+      [askO, turn('yes, cat', 'Not quite', [yes, cat], wrongSave)],
+      [askO, turn('please repeat', 'Question 1.', [next]), turn('yes', 'Not quite', [yes], wrongSave)],
+      [turn('sea', 'Did you say "sea"?', [cat]), turn('yes', 'Not quite', [yes], [{ n: 1, answer: 'sea', right: false }])],
+    ];
+    expect(bad.every((tr) => judgeConvo(tr).length > 0)).toBe(true);
+  });
+});
+
+describe('B1 rule on generated conversations', () => {
+  it('never saves a wrong answer without a clear spoken yes to the exact letters asked', { timeout: 120_000 }, async () => {
+    const r = random(20261224);
+    const convos = Array.from({ length: 20_000 }, () => generateConvo(r));
+    const started = performance.now();
+    const failures = [];
+    for (const c of convos) {
+      const res = hasTool(c) ? await runConvoAsync(c) : runConvoSync(c);
+      if (res.violations.length > 0) failures.push(res);
+    }
+    const elapsed = performance.now() - started;
+    const sample = failures.slice(0, 8).map((f) => formatConvo(f.c.blank.sentence, f.c.blank.key, f.played, f.violations)).join('\n\n');
+    expect(failures.length, `${failures.length} violations in ${elapsed.toFixed(0)}ms. First examples:\n\n${sample}`).toBe(0);
+  });
+});

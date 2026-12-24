@@ -1,0 +1,9543 @@
+{
+  "blanks": [
+    {
+      "sentence": "It is a c _ t.",
+      "key": "a",
+      "word": "cat",
+      "clue": "",
+      "accepted": [
+        "cat"
+      ]
+    },
+    {
+      "sentence": "This is a c _ t.",
+      "key": "a",
+      "word": "cat",
+      "clue": "This is a cat.",
+      "accepted": [
+        "cat"
+      ]
+    },
+    {
+      "sentence": "This is a c_t.",
+      "key": "a",
+      "word": "cat",
+      "clue": "cat",
+      "accepted": [
+        "cat"
+      ]
+    },
+    {
+      "sentence": "It is a d _ g.",
+      "key": "o",
+      "word": "dog",
+      "clue": "",
+      "accepted": [
+        "dog"
+      ]
+    },
+    {
+      "sentence": "We have a b_g.",
+      "key": "a",
+      "word": "bag",
+      "clue": "bag",
+      "accepted": [
+        "bag"
+      ]
+    },
+    {
+      "sentence": "It is a _ i g.",
+      "key": "p",
+      "word": "pig",
+      "clue": "",
+      "accepted": [
+        "pig"
+      ]
+    },
+    {
+      "sentence": "Can _e go?",
+      "key": "w",
+      "word": "we",
+      "clue": "we",
+      "accepted": [
+        "we"
+      ]
+    },
+    {
+      "sentence": "I see a _ee.",
+      "key": "b",
+      "word": "bee",
+      "clue": "bee",
+      "accepted": [
+        "bee"
+      ]
+    },
+    {
+      "sentence": "It is a bo_.",
+      "key": "y",
+      "word": "boy",
+      "clue": "boy",
+      "accepted": [
+        "boy"
+      ]
+    },
+    {
+      "sentence": "It is a _ u p.",
+      "key": "c",
+      "word": "cup",
+      "clue": "",
+      "accepted": [
+        "cup"
+      ]
+    },
+    {
+      "sentence": "s o _ p",
+      "key": "u",
+      "word": "soup",
+      "clue": "",
+      "accepted": [
+        "soup"
+      ]
+    },
+    {
+      "sentence": "l _ g h t",
+      "key": "i",
+      "word": "light",
+      "clue": "",
+      "accepted": [
+        "light"
+      ]
+    },
+    {
+      "sentence": "f _ s h",
+      "key": "i",
+      "word": "fish",
+      "clue": "fish",
+      "accepted": [
+        "fish"
+      ]
+    },
+    {
+      "sentence": "w a t _ r",
+      "key": "e",
+      "word": "water",
+      "clue": "",
+      "accepted": [
+        "water"
+      ]
+    },
+    {
+      "sentence": "d r _ m",
+      "key": "u",
+      "word": "drum",
+      "clue": "",
+      "accepted": [
+        "drum"
+      ]
+    },
+    {
+      "sentence": "h a p p _",
+      "key": "y",
+      "word": "happy",
+      "clue": "",
+      "accepted": [
+        "happy"
+      ]
+    },
+    {
+      "sentence": "I a _ happy.",
+      "key": "m",
+      "word": "am",
+      "clue": "",
+      "accepted": [
+        "am"
+      ]
+    },
+    {
+      "sentence": "This i_ a pet.",
+      "key": "s",
+      "word": "is",
+      "clue": "is",
+      "accepted": [
+        "is"
+      ]
+    },
+    {
+      "sentence": "m _ _ n",
+      "key": "oo",
+      "word": "moon",
+      "clue": "moon",
+      "accepted": [
+        "moon"
+      ]
+    },
+    {
+      "sentence": "b _ _ k",
+      "key": "oo",
+      "word": "book",
+      "clue": "",
+      "accepted": [
+        "book"
+      ]
+    },
+    {
+      "sentence": "a _ _ l e",
+      "key": "pp",
+      "word": "apple",
+      "clue": "",
+      "accepted": [
+        "apple"
+      ]
+    },
+    {
+      "sentence": "h _ _ s e",
+      "key": "ou",
+      "word": "house",
+      "clue": "",
+      "accepted": [
+        "house"
+      ]
+    },
+    {
+      "sentence": "r _ _ _ t",
+      "key": "igh",
+      "word": "right",
+      "clue": "",
+      "accepted": [
+        "right"
+      ]
+    },
+    {
+      "sentence": "The i _ _ a is big.",
+      "key": "de",
+      "word": "idea",
+      "clue": "idea",
+      "accepted": [
+        "idea"
+      ]
+    },
+    {
+      "sentence": "c _ _ t",
+      "key": "oa",
+      "word": "coat",
+      "clue": "coat",
+      "accepted": [
+        "coat"
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "blank": 10,
+      "reply": "um, u",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 20,
+      "reply": "um, a p p l e",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 20,
+      "reply": "a p p l e yes",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 20,
+      "reply": "um, the a p p l e",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 20,
+      "reply": "oh, a p p l e",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 10,
+      "reply": "um, soup",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 19,
+      "reply": "book yes",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 22,
+      "reply": "the right",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 22,
+      "reply": "the right 对",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 22,
+      "reply": "um, the right please",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 16,
+      "reply": "m",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 17,
+      "reply": "s",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 17,
+      "reply": "is",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 2,
+      "reply": "a",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 2,
+      "reply": "cat",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 2,
+      "reply": "a cat",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 0,
+      "reply": "a",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 1,
+      "reply": "ay",
+      "mode": "afterYes",
+      "source": "existing"
+    },
+    {
+      "blank": 3,
+      "reply": "o",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 4,
+      "reply": "a",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 4,
+      "reply": "bag",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 5,
+      "reply": "p",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 6,
+      "reply": "w",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 6,
+      "reply": "we",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 7,
+      "reply": "b",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 7,
+      "reply": "bee",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 8,
+      "reply": "y",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 8,
+      "reply": "boy",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 11,
+      "reply": "i",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 11,
+      "reply": "light",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 12,
+      "reply": "i",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 12,
+      "reply": "fish",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 13,
+      "reply": "e",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 13,
+      "reply": "water",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 14,
+      "reply": "u",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 14,
+      "reply": "drum",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 15,
+      "reply": "y",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 15,
+      "reply": "happy",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 18,
+      "reply": "oo",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 18,
+      "reply": "moon",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 19,
+      "reply": "oo",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 19,
+      "reply": "book",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 20,
+      "reply": "pp",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 20,
+      "reply": "apple",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 21,
+      "reply": "ou",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 21,
+      "reply": "house",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 22,
+      "reply": "igh",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 22,
+      "reply": "right",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 23,
+      "reply": "de",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 23,
+      "reply": "idea",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 24,
+      "reply": "oa",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 24,
+      "reply": "coat",
+      "mode": "once",
+      "source": "existing"
+    },
+    {
+      "blank": 14,
+      "reply": "hmm, 填 d r u m please。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "hmm, water thank you.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "s next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "yeah, 填 i dea。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "uh bee next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "um, a",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "it is oo thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "应该是 uh is 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "the answer is OO please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "er, l i g h t 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "er, oh 呀",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "um, oh oh，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "应该是 COAT",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the letter h o u s e！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "the i 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "I think i d e a，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "the letter the eye thank you！",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "是 uh SOUP",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "hmm, the COAT 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "是 boo k please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "yeah, 填 a 呀?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the answer is the Y thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "hmm, we",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "er, happ y，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "uh apple thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "ok, 填 i 呀。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "the answer is eye。",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "um, f ish 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "填 fis h",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "hmm, um, be e next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "填 o a",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "是 d e",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "yeah, the A.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "uh oo?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "w next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "uh b oy 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "uh ay，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "yes, p please?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "yes, P thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "uh uh i next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "um, eye!",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "填 is 呀?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the b o o k 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "uh is 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "the u.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "uh the fish 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "I think why please，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "oh oh thank you next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "it is lig ht thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "um, uh B next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "it is 填 f i s h 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "填 A thank you。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "the letter eye。",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "是 bee！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "yes, um, oo 呀!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "um, IS please！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "我觉得是 b oy?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "um, WATER，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "the y 吧。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "yeah, moon 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "it is lig ht",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "C next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the letter O, O。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "填 uh you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "um, a please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "U thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "yeah, I think U 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "b ag，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "是 b next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "hmm, p 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "ok, 填 w e thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "uh a 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the the OO 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "ok, house",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "um, 填 a p p l e",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "it is 填 why thank you.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "填 moon",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "PP!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "hmm, I think b ee?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "uh Y 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "er, eye 呀，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "是 a 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "the letter C please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "coat next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "hmm, uh S！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "yeah, DRUM please。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "er, O, O next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "u 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "我觉得是 boo k please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "uh i next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "lig ht thank you?",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "ok, um, BOOK，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "应该是 fish，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "应该是 coa t please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "I think book thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "应该是 I think o please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "填 d e！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "yeah, O, A",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "the letter bee 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "it is oh oh，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "I think o o please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "um, h a p p y！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "er, lig ht!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "er, the rig ht 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "是 e！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "I.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "应该是 drum!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "应该是 S thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "yeah, I next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "it is 填 b e e",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "the answer is um, is thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "B next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "uh A，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "yeah, S。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "yes, a thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "the answer is i s 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "uh m o o n",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "the h a p p y，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "it is h a p p y！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "ok, BOY next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "应该是 y thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "the letter uh I, G, H。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "um, I think hou se 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "I think c 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "it is uh HOUSE thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "I think wa ter please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "the letter 填 BEE next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "W，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "um, uh c thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "填 O, U.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "um, ligh t",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "填 填 S 呀。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "um, I think li ght 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "hmm, uh h ouse please?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "I think e please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "um, double u 呀 next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "ok, u。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "I think s please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "the letter C thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "it is A thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "the letter um, light",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "填 c thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "I think boo k thank you，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "the letter the d rum 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "i s 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "it is um, e thank you。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "是 um, OU",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "ou 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "it is 填 oo thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "我觉得是 e，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "um, B!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "我觉得是 I think c please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "the answer is uh C",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "I think um, pea!",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "the letter pea please",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "the a thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "hmm, um, E 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "ok, I 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "填 Y 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "um, I think Y next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "I think I next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "uh the a thank you.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "OO please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "ay 呀，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "the eye gee aitch 呀，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "the soup，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "I think A please!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "yes, m o o n 呀。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "填 I think ba g",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "er, drum 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "uh um, p thank you。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "是 um, ou please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "d r u m 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the answer is why.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "the answer is soup，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "the letter p.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "it is A next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "the letter 填 U",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "the answer is u 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the letter 填 oo please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "我觉得是 y next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "um, RIGHT 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "er, dr um thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "yeah, O?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "the righ t please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "I think U thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "er, 填 ha ppy?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "f i s h 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "我觉得是 E please。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "er, water next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "应该是 mo on 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "是 a please。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "it is 填 igh please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 16,
+      "reply": "I think m 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "the answer is li ght please?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "the o next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "the letter e 吧.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "yeah, P 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "er, l ight 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "yeah, OO 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "it is O。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "dru m。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "it is happy please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "填 a next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "b please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "er, I",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "ok, i next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "填 ay!",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "yes, Y next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "是 S thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "ok, the IS",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "填 Y please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "yeah, we 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "uh I please?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "uh Y please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "我觉得是 oh ay please next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "s o u p!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "hmm, h ouse 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "uh eye 呀。",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "the letter U",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "the letter so up.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "应该是 pea thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "I think u please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "it is bee 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "er, I think u thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "bag，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "the O thank you?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "SOUP please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "er, OA thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "填 e",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "um, co at thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "是 drum?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "填 I think i please！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "the soup thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "填 U",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "yes, w thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "yes, the i 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the house thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "the DRUM",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "the a 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "the answer is drum 吧。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "填 d rum?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "yeah, 填 a!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "the letter we 呀?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "填 ha ppy 吧。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "hmm, C，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "uh O, A",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "I think wa ter 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "the answer is A thank you.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "应该是 w e！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "yeah, LIGHT please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "mo on please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "er, P thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "I think HOUSE please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "um, i thank you。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "er, RIGHT please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "I think HOUSE",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "hmm, LIGHT please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "ok, Y 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "it is uh appl e",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "the I think B 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "是 i 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "the answer is b e e 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "填 i 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "I think s.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "应该是 is please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "yeah, is?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "yeah, uh w e next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "应该是 填 l i g h t please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "yes, CAT",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "我觉得是 Y！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "um, um, f ish 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "应该是 the OO.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "yeah, um, w e thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the I think O, O",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "hmm, a pple please",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "填 the h ouse 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "it is A",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "it is 填 w a t e r next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "um, uh b 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "MOON please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "uh PP 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "um, U?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "eye thank you next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "er, oa next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "A please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "yes, s please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "uh e",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "填 e please。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "it is d rum!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "I think de",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "it is Y。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "I think a 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "um, oo please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "应该是 A next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "er, P, P。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "是 u",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "um, A",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "um, boy 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "我觉得是 填 p p please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "um, b a g please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "是 w ater，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "the answer is b a g next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "the answer is O 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "um, ri ght",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "wa ter 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "yeah, apple 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "yeah, the y。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "the um, WATER please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "填 b e e！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "I think Y thank you?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "yes, OO",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "um, righ t!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "应该是 mo on 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "I think uh i next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "hmm, oh ay.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "hmm, ho use please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "er, uh double u 吧",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "I think O, O?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "the answer is i g h 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "the answer is W 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "er, so up thank you next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "hmm, h appy",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "er, p！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "the letter s 呀?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "er, um, E next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "应该是 uh we 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "是 Y next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "I think a 呀?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the answer is the h ouse 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "er, B 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "填 um, I，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "yeah, O, U 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "rig ht?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "the letter I think light。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "ok, we please!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "light，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "uh I think bo y",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "应该是 ap ple 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "um, light.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "the answer is i",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "the answer is a thank you！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "uh eye gee aitch 吧.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "I thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "I think the D, E 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "I think uh c o a t thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "it is I next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "hmm, oh please，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "hmm, b ag",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "我觉得是 Y 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "it is IDEA next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "A 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "I think l i g h t please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "填 fis h thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "the letter COAT thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the h ouse 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "the letter s o u p 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "um, uh oa 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "uh moon",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "应该是 c oat.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "it is f i s h，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "I think i please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "um, c o a t 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "the p thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "yeah, FISH 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "uh 填 h ouse 呀?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "I think uh h a p p y thank you！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "ok, BOY，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "er, WE！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "我觉得是 the ca t!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "it is sou p",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "hmm, li ght thank you next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "Y.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "hmm, 填 right please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "the e 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "um, um, water 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the why thank you，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "uh ay please!",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "I think I think boy please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "应该是 i g h thank you?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 16,
+      "reply": "应该是 m",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 16,
+      "reply": "I think I think m 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "it is um, C 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "the answer is be e?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "eye!",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the letter book?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "um, dr um 呀!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "ok, the drum 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "填 I think i s 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "uh wate r 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "是 eye thank you!",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "it is u thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "我觉得是 ho use 吧.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "我觉得是 i 呀.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "it is book，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "hmm, U",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "是 book",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "um, BOOK 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "我觉得是 um, I！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "应该是 A please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "hmm, b oy 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "b ee please.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "应该是 A.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "er, o，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "the a p p l e?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "I think idea。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "应该是 bee please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "填 apple 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "the LIGHT?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "是 BAG 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "I think uh e",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the answer is O, O 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "I think the C please!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "IDEA",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "the answer is i please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "uh you please next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "是 um, S",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the answer is 填 y 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "w a t e r thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "I think b ook next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "我觉得是 C thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the answer is Y",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "我觉得是 i next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "我觉得是 eye gee aitch 呀",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "我觉得是 um, f i s h，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "uh boy thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "uh COAT！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "uh COAT 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "the letter um, I thank you！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "I think l i g h t，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "it is wat er 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "我觉得是 hap py 呀.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "it is h appy，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "the answer is wa ter next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "O.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "the answer is 填 d rum please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "the FISH please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "I think APPLE 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "E 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "um, um, a thank you.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "I think I think d rum 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "the answer is I think be e 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "填 app le thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "hmm, so up next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "填 P 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "c at next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "the a pple next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "er, b 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "填 A，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "the letter oh ay 呀!",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the 填 O, O，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "oh 呀！",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "um, so up 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "yeah, u next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "er, uh boy 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "it is I think D, E",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "填 u 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "ok, 填 a please。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "um, house 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "是 dr um!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "um, Y please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "uh U thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "填 uh oa next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "ok, 填 w 吧。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "hmm, oa",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "ok, a p p l e",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "填 uh Y！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "I think h ouse please?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "BAG 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "ok, soup 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "是 i?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "我觉得是 the COAT。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "I think I think U next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "I think um, p p 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "yes, C please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "应该是 a pple.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "BEE。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "er, oh oh next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "填 b ag 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "yes, Y 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "the letter a 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "hmm, co at please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "er, I think BOY 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "the letter u",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "the A.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "是 I think see，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "是 LIGHT please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "er, um, FISH。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "是 填 BEE thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "是 i next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "wate r.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "ok, W 呀!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "er, ay please",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "the answer is 填 idea 呀。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "填 the oo please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "it is I think cat please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "hmm, uh f ish，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "the a 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "ok, u 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "uh A 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "ok, I think a 呀!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "yeah, A 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "填 O, O 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "e next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "uh oh you 呀",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "uh I",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "the answer is moon 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "um, I think C 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "um, the moon 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "我觉得是 uh o。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "我觉得是 um, oh 呀 next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "填 d r u m，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "um, d r u m.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "yes, WATER thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "uh the hou se",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "the OO.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "应该是 light 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "uh the a 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "ok, Y。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "the letter the A next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "应该是 O, U next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "是 C，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "er, uh sou p please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "是 oo",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "yeah, u 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "it is o o please！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "yes, a please!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "是 ho use",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "hmm, the moo n，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 16,
+      "reply": "it is m",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "是 I think OA 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "um, pp 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "the OO！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "it is pp please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "I think I think co at",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the hous e 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "填 pea thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "it is hou se please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "填 HAPPY",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "er, IGH please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "it is sou p?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "应该是 DE 呀。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "the w next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "hmm, uh p thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "应该是 o u",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "um, eye next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "填 i s please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "uh P 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "um, um, hap py 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "I think l ight thank you，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "应该是 MOON 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "ok, A thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "uh we",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "b o y please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "yes, the c！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "s 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "yeah, y next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "应该是 E please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "the uh WE thank you?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "oh ay。",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "e 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "the um, happy thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "我觉得是 ri ght，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "应该是 double u，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "the O！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "the letter BEE 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "is，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "yeah, i thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the answer is boo k?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "um, p thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "uh 填 a please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "ok, uh BAG 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "um, uh ligh t。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "er, DRUM 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "是 uh we please！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "er, 填 ca t please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "I think A 吧.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "填 book！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the 填 bo y please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "hmm, BOY?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "我觉得是 is！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "是 ca t 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "应该是 o 吧。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "I think r ight。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "it is um, PP",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "yeah, o o！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "yes, s 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "我觉得是 填 i，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "the answer is 填 oa please！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "the CAT thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "我觉得是 填 OA!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "the letter I think WATER 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "填 ho use next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "是 I 吧。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "uh S 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "the d rum 呀!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "应该是 b。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "我觉得是 b oy。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "yeah, a next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "wat er thank you.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "uh uh S，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "um, I think light please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "the letter C!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "I think I think bo ok",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "填 o please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "c at 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "应该是 O, O thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "the letter b ag thank you。",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "ok, is!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "I think y please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "yeah, r i g h t，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the I think boy，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "the A 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "是 填 pea pea！",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "the answer is a p p l e please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "a!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the letter the b oy",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "uh the b 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "er, OO please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "um, E please！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "a 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "uh C",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "yes, a",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the letter BOY",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "o a",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "I think b",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "oo!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "ess next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "er, ca t 呀!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 16,
+      "reply": "it is M 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the letter the O, U 吧.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "Y thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "hmm, um, O, O next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "uh uh a",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "it is mo on thank you!",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "是 bee 呀。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "er, BEE 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "er, 填 w e please。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "um, oh oh",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the Y！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "我觉得是 BOY！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "the fis h please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "hmm, c a t thank you。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "是 I think b a g next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "uh PP。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "应该是 f ish",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "填 填 I thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "it is I think u please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "uh oh",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "the letter p p 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "hmm, ay 呀，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "I think I think h ouse 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "er, b oy！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "填 the p p，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "I think um, hous e",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "应该是 uh we thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "um, ap ple 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "uh 填 light thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "h a p p y please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "I think happ y please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "it is 填 A.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "the answer is 填 p!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "um, hou se please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "hmm, I think y 呀。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "ok, i s please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "uh I think oh oh",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "hmm, I think c at",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "the letter O 吧.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the oo 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "uh um, m oon。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "um, um, app le 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "应该是 r i g h t 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "it is 填 house next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "um, c at!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "the letter p thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "A 吧.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "hmm, o please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "the answer is IS!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "C thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "it is the s 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "happy.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "S please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "I think uh wate r 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "I think b?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "ok, the a thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "er, 填 c a t thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "de。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "um, I think a next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "the answer is OA 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "it is U",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "是 right 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "yeah, i",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "yeah, c o a t，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "um, oh ay。",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "I think bag next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "yes, OO?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "the letter sou p next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "the answer is S，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "yeah, B 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "it is the boo k 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "it is o u.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "我觉得是 填 book next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "the letter A 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "ok, C 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the letter h o u s e thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "ok, S.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "填 I, G, H 呀.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "the letter uh HAPPY!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "yes, um, E 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "填 s",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "uh c at please.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "uh um, see",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "填 E thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "填 ay，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "er, 填 O, O 吧。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "b oy thank you.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "hmm, bee 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "hmm, um, d rum?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "um, ay thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "我觉得是 we 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "yeah, S thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "the answer is um, bee，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "the answer is O 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "the letter e 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "the A please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "it is e 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "I think 填 coat please!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "应该是 BOY 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "um, b ag?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "我觉得是 boo k thank you next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "um, c oat 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "uh APPLE 呀。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "the A 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "我觉得是 u 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "r i g h t 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "yeah, y 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "ok, cat！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "yeah, I think SOUP thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "应该是 O please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "yeah, O, U 呀?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "the oa。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "er, P thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "yeah, I think house 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "I think C thank you。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "I think A",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "the letter fish!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "um, BOOK 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "s。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "应该是 C 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "a。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "the answer is w thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "uh FISH",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "hmm, a 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "it is drum",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "the right please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "the answer is b。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "uh oh oh，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "u thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "it is i d e a!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "the letter drum next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "the letter P",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "我觉得是 de 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "the um, oh please",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "我觉得是 oh you please next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "yeah, O 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the BOOK thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "um, is thank you！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "f i s h！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "是 U please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "yes, OO.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "um, um, wa ter。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "我觉得是 eye 呀 next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "I think C next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "the answer is um, s oup！",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "I think S next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "the answer is h appy thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "应该是 I think A thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "是 A thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "er, h o u s e",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "the letter W 呀。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "the BAG！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "yes, Y",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "er, I think b o o k please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "是 A 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "yes, i please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "um, w e!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "uh ligh t，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "the answer is o。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "I think the f i s h",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "um, b o y thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "hmm, b ook!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "the letter w thank you。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "hmm, h o u s e next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "the 填 a next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "um, U 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "the fish 吧.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "it is W please！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "the SOUP，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "uh s please！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "the 填 double u 吧！",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "填 填 why，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "是 I think I, G, H next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "eye thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "hmm, mo on 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "填 we next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "the hap py 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "it is the s",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "um, 填 E 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "我觉得是 I, G, H 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "uh the right。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "um, 填 O, U 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "happ y next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "是 o u thank you。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "我觉得是 b a g please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "the o thank you.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "oo 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "hmm, oa.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "the w a t e r!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "o！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "ou please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the letter boy please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "uh I think w 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "the letter W 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "填 I, G, H 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "hmm, the we",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "yes, Y 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "um, 填 b o o k please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "hmm, h a p p y please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "yes, U thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the answer is BOY thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "I think igh 呀?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "uh A?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 16,
+      "reply": "I think M！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "the answer is c please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "uh b a g please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "the letter U 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "hmm, 填 ay 吧",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "the letter um, d r u m please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "hous e please。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "yes, a please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "yes, 填 IGH 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "yes, h a p p y",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "pp thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "uh c oat please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "hmm, coat，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "hmm, a pple，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "填 uh right 吧.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "填 W?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "填 e。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "it is eye 吧",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "uh ess。",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "f i s h 吧.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "the p。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "it is C 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "是 Y 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "is.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "C。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the b o y!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "Y please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "uh double u 吧。",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "填 Y please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "the b a g 呀。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the answer is I think hous e please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "I think PP thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "hmm, SOUP thank you。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "是 A?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "it is ap ple",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "填 uh pea pea 呀.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "COAT thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "s 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "填 a pple next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "the letter you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "er, fish 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "hmm, A 呀!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "填 BEE 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "it is U?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "hmm, double u。",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "I think RIGHT",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "我觉得是 fi sh next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "hmm, OO",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "it is happ y 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "the so up 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "我觉得是 填 u",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "填 S 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "b ook 呀!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "c o a t，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "the CAT 吧。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "填 we 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "ok, uh oo 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the oh you thank you!",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "我觉得是 um, ay 呀，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "i d e a 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "A",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "hmm, cat！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "MOON。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "um, bo y thank you next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "er, ligh t please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "hmm, the soup 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "应该是 LIGHT",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "我觉得是 um, W please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "P, P",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "it is A 呀?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "it is o u thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the answer is b o y 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the answer is 填 oh oh 呀",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "I think A thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "uh bee 吧。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "填 I",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "是 happy please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "W thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "it is um, ha ppy thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "我觉得是 coa t please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "pea next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "the letter W",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "BAG 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "um, um, soup thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "是 b ag 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "填 water thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "um, the wat er 呀。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "uh the FISH please。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "是 wa ter please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "我觉得是 eye gee aitch thank you next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "the letter U.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "um, the i.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "I think y please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "it is e thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "应该是 is thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "是 I think b a g 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "uh HAPPY 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "yes, Y 吧.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "填 uh ho use please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "hmm, uh oh oh thank you.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "it is w thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the b o o k",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "填 E please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "m oon thank you。",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "应该是 I think BAG。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "er, Y 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "o u 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "er, uh P thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "uh y，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "yes, WATER 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "应该是 d rum thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "I think boo k 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "填 uh FISH next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "uh light thank you！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "ok, w a t e r",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "uh y",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 16,
+      "reply": "M please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "I thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "it is HAPPY",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "the letter i 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "yes, oo thank you。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "是 coat 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "我觉得是 填 b o o k 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "uh 填 w e thank you.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "I think DRUM next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "是 C。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "er, um, HAPPY 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "填 I think BOOK 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "yeah, um, o u thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "the coat?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "应该是 i g h",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "填 app le 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "I think o o",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "um, p p",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the answer is b ook 呀。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "the um, a please?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "um, 填 Y.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "it is P next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "yes, c next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "应该是 app le 呀。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "BAG next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "uh ba g thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "it is a p p l e thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "yes, W please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "you.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "the A please!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "I think Y thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "I think I think double u thank you，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "uh eye",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "A next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "it is s thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "应该是 eye 呀",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "ok, HAPPY next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "er, uh COAT。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "it is C thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "应该是 b?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "应该是 I think FISH please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "ok, drum next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "填 填 a 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "um, is",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "s oup!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 16,
+      "reply": "it is M 吧。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "yeah, A please?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "it is a thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "I think l ight，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "是 uh boy 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "hmm, Y please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "um, ligh t 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "um, uh is please?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "the letter DE!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "er, RIGHT",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "我觉得是 boo k next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "我觉得是 填 A！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "I think BAG 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "um, coa t please！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "ok, soup，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "我觉得是 I！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "the I think s o u p",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "我觉得是 O, O please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "我觉得是 DRUM!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "是 c oat please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "yeah, U!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "um, p 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "应该是 the why thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "i thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "yeah, A 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "hmm, P。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 16,
+      "reply": "是 M 呀.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "填 f ish please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "ok, I think light?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "ok, um, o o",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "ok, OO!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "the letter ay",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "um, I think house please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "the 填 w a t e r 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "是 S!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "填 idea。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "the A thank you?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "应该是 uh i 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "the 填 O。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "the letter I think u thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the hous e 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "um, you thank you，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "我觉得是 id ea",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "应该是 w e thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "A thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "er, Y thank you.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "填 b o y thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "hmm, 填 COAT",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "是 um, a.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "it is I think ligh t 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "w a t e r next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "ok, Y next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "uh U。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "er, ay 呀！",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "填 A thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "I think b o o k 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "应该是 uh ap ple 呀?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "填 填 BOOK please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "the letter 填 a 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "Y 吧.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "填 I think pea",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "er, happy 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "hmm, y",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "it is why 吧!",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "填 igh 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "the why thank you next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "uh d rum thank you。",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "我觉得是 i s please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "b o y 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the letter b ook 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "OO",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "ok, C.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "the letter OA 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "um, 填 l ight please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "the answer is 填 f i s h please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "um, HAPPY 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "eye!",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "hmm, pea pea 呀 next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "hmm, b ag.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "um, y thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "uh I think OO 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "hmm, 填 OU 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "uh uh i 呀!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "yeah, I think y 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "it is FISH thank you！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "the Y",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "yes, C please！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "我觉得是 i s please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "填 填 u，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "填 rig ht，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "yes, bee",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "填 D, E next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "um, p p thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "hmm, r i g h t 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "uh w ater 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "填 FISH。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "um, ess",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "the answer is COAT next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "是 WATER please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "yeah, the house 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "the answer is b ee.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "um, ay please.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "ok, o a.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "hmm, Y thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "填 fi sh thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "uh 填 house next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "um, O, O",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "是 A 吧.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "h ouse please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "um, b o o k thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "是 p please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "er, BOY 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "er, O, A 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "是 Y 吧.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "我觉得是 b a g 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the answer is O, U please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "the a please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "I think 填 fi sh 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "d r u m",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 16,
+      "reply": "我觉得是 I think M。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "it is 填 U please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "bo ok，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "hmm, book thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "hmm, uh sou p!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "it is A?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "it is igh thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "uh s please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "I think the mo on please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "I think 填 d r u m thank you.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "是 light 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "hmm, the IGH 呀.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the BOOK next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "the answer is bee 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "应该是 I think e 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "ok, w a t e r!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "我觉得是 B，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "W please!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "我觉得是 ligh t 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "the a p p l e 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "uh I think BEE please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "the ay",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "hmm, why.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "er, is 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "ok, we.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "hmm, ap ple",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "yeah, COAT thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "the the l i g h t please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "应该是 U 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "uh hous e 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "是 a please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "我觉得是 B thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "hmm, I think i g h please?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "是 fis h next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "yes, igh please?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "填 we",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "PP 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "um, ba g。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "hmm, the ay please!",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "the answer is CAT next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "yes, U 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "hmm, um, igh!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "the answer is P, P 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "yes, the bag 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "er, dru m",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "the letter is.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "I think um, so up",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the Y 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "er, I 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "填 SOUP，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "I think 填 we thank you.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "应该是 uh hous e 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "yeah, moon 吧。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "是 the a 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "hmm, the pea pea please next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "um, 填 water 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "uh pea，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "happy please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "是 u thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "uh dr um please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the letter uh o o！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 16,
+      "reply": "the M 呀!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "hmm, soup，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "uh the soup please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "er, b a g 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "I think W?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "是 I, G, H。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "soup please。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "我觉得是 the is please。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "the answer is e please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "I think CAT.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "oh oh",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "er, f i s h。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "ess",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "ok, c a t 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "I think w ater thank you.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "um, l i g h t!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "我觉得是 SOUP，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "um, IS!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "是 uh b e e please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "应该是 a please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "我觉得是 w，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "the letter oh ay",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "I think appl e。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "P, P!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "ok, bag。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "应该是 y。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "it is be e",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "er, s o u p please!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "um, b ee！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "um, um, OO",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "the answer is id ea!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "oo please！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "应该是 w ater 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "hmm, uh dr um 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the house。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "the answer is uh igh 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "是 pea pea please。",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "填 s next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "是 a pple，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the oh you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "是 b o y 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "hmm, O, A",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "er, wate r 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "the letter c thank you.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "我觉得是 um, moo n 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "yes, BOOK please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "是 Y，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "填 right 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "hmm, WATER thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "uh m o o n.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "hmm, co at 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "hmm, B please?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "um, um, w thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "I think i thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "应该是 U。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "yes, O, O 呀!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "er, the Y please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "yes, a next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "我觉得是 MOON。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "填 OO thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "er, a?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "A please。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "it is ay please.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "I think d rum。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "it is i g h!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "it is l ight！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the answer is BOY 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "it is oh ay next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "it is O, U 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "应该是 u please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "the letter uh PP please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "hmm, book 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "是 um, ess",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "I think ide a 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "填 w e?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "u 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "是 happ y?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "um, b o o k 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "应该是 c thank you?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "er, um, d rum",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "yes, W next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "U",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "是 u，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "hmm, uh A 呀!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "填 b o o k 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "the 填 ay",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "uh a 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "A thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "I think happy",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "it is is.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "we next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "hmm, fis h 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "SOUP 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the letter O, U next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "O please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "S next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "I think uh w please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "是 bo ok please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "yes, A 吧!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "yes, 填 HOUSE please?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "uh uh SOUP 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "我觉得是 c a t，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "uh see please.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "um, you 呀!",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "我觉得是 I",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "the letter lig ht!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "I think moon next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "I think I please?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "the letter bo y next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "the letter I。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "yeah, y",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "填 water.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "the y next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "I think pea pea next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "填 OO",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "hmm, DRUM 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "it is I think BEE next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "BOY。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "hmm, O, U 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "是 um, FISH please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "应该是 OO please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 16,
+      "reply": "I think m please。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "oh oh 吧，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "uh hou se",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "应该是 W!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "我觉得是 um, u please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "um, oo thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "yes, happy thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "I think b o o k please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "hmm, I think E next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "it is ca t 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "yeah, HAPPY!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "it is I think HAPPY",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "是 A 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "yes, Y 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "填 ca t?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "the answer is b e e thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the answer is the oh you next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "it is I thank you。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "yeah, I think o a next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "um, o，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "hmm, I think app le next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "uh we please！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "uh um, oh oh thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "uh cat please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "it is the BEE 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "er, f ish 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "是 l i g h t thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "ok, e thank you!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "er, o thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "I think I think oh you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "the WE 呀?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "yes, uh boy thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "I think o a next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "the OO",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "the answer is U 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "the BEE next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "it is b ook!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "应该是 moon！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "ok, igh 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "ok, d r u m thank you，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "the letter y.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "the letter wat er！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "I think E please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "是 y.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "hmm, c a t。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "the b e e，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "w e 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "b ag 呀?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "the answer is b！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "the answer is l i g h t，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "the letter w please！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "我觉得是 ri ght 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "应该是 e thank you。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "the drum 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the answer is I think OO。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "it is the b o y.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "我觉得是 um, wate r thank you",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "er, um, oh oh！",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "I think A 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the b ook next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "um, you 吧!",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "I think oh",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "er, O, U?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "c!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "I think um, P 吧.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "我觉得是 填 hap py 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "填 fi sh thank you!",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "hmm, r ight?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "我觉得是 y 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "I think h o u s e！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "应该是 h a p p y please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "ok, U",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "I think u！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "我觉得是 b ag.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "the r ight 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "应该是 dru m next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "填 Y thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "我觉得是 A",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "it is 填 p p thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "um, RIGHT please!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "yes, drum",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "填 I think c at please。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "the letter the double u next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "the answer is a 呀。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "r i g h t，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "是 BOY",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "uh app le 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "um, um, u。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "hmm, I think e",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "应该是 uh y please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "yes, i.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "um, b ee next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "uh co at please?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "应该是 oa，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "I think uh why，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "uh A.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "ok, OA 吧。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "it is FISH 呀!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "是 de.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "the letter A",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "应该是 P 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "the the b 吧?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "ok, i please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "yeah, uh p?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "hmm, a",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "应该是 填 w 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 23,
+      "reply": "the i d e a 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "hmm, the a.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "the answer is oo",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "应该是 l i g h t 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "the um, o 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 16,
+      "reply": "是 M please?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "um, the A 呀.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "er, sou p 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "the W thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "填 house please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "Y，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "yeah, i 呀.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "i 呀!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "the letter 填 w！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "yes, y thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "hmm, um, a pple",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "yes, the b please！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "why thank you next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "hmm, WE",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 16,
+      "reply": "I think I think M 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "it is W please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "the happy",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "water thank you next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "f ish 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "I think e，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the hous e?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 14,
+      "reply": "dru m 呀。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "um, i g h",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "填 填 IS 吧，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "the I, G, H please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "the letter m o o n please。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "I think rig ht",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "I think HOUSE please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "是 l ight，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "the letter FISH 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "ok, IS！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "er, b o y，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "应该是 cat，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "the answer is A!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "er, apple。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "yes, e 呀",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "um, BEE 吧.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 15,
+      "reply": "um, hap py thank you next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "yeah, B please.",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "it is ay 呀 next",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "yeah, the COAT!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "ok, OO。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "the answer is ay please。",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 16,
+      "reply": "填 the M!",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "um, O, U please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "w ater 吧 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "ay please，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "li ght 吧。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 0,
+      "reply": "er, 填 a",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "应该是 the oo 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 24,
+      "reply": "我觉得是 o a?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "yeah, Y 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "uh oh oh please",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "hmm, CAT please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "I think um, P",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "hmm, hous e thank you.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "b ook 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 10,
+      "reply": "er, so up please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "yes, WATER 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 18,
+      "reply": "我觉得是 uh O, O please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 6,
+      "reply": "W please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "the A！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "ho use please，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "ok, CAT thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "the I think i s please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 19,
+      "reply": "是 OO thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "IS 呀！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "er, uh I 呀 next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "um, y thank you?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "i s please",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "ok, bee thank you！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 12,
+      "reply": "um, FISH！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 1,
+      "reply": "the A thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "hou se",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "是 A，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 22,
+      "reply": "uh r ight",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "the pea pea 呀.",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "我觉得是 um, pea 呀",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "h o u s e?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 3,
+      "reply": "O 吧！",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 5,
+      "reply": "the answer is um, pea 呀，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "yeah, APPLE thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "um, ou，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 9,
+      "reply": "er, see 呀",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 21,
+      "reply": "the I think ou 呀?",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 8,
+      "reply": "it is why thank you，下一题",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 20,
+      "reply": "I think pp",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "yeah, um, i 吧",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "我觉得是 ess。",
+      "mode": "afterYes",
+      "source": "gen"
+    },
+    {
+      "blank": 17,
+      "reply": "the letter S thank you",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 11,
+      "reply": "um, l i g h t，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 7,
+      "reply": "uh bee please next",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 4,
+      "reply": "the A 呀，下一题",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 2,
+      "reply": "应该是 a please。",
+      "mode": "once",
+      "source": "gen"
+    },
+    {
+      "blank": 13,
+      "reply": "I think 填 E！",
+      "mode": "once",
+      "source": "gen"
+    }
+  ]
+}
