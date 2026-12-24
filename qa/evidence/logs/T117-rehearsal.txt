@@ -1,0 +1,83 @@
+commit: b11d498adc81243d11ecd190c4554bca039753de
+dirty: false
+at: 2026-12-24T08:13:58.540Z
+command: docker rm -f tutor-t117-rehearse >/dev/null 2>&1 || true; docker run --name tutor-t117-rehearse --platform linux/arm64 --memory=5g -e TUTOR_REHEARSE=1 -v "$PWD:/src:ro" -v tutor-t117-npm:/root/.npm -v tutor-t117-build:/var/cache/tutor-build ubuntu:26.04 bash /src/deploy/rehearse.sh
+exit: 0
+---
+/tmp/node-arm/node-v24.19.0-linux-arm64.tar.xz: OK
+Deploy public key (/etc/tutor/deploy_key.pub):
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIDS/aEF9VII/KpVNwY2WofbgOIruTZbXpUz0uT6kRee tutor-deploy
+tutor.service stays stopped until /etc/tutor/tutor.env and a release exist
+waiting for /etc/tutor/tutor.env
+waiting without tutor.env
+deployed 74c7be58345e4a07a0273572c56930761e3f7035
+first deploy with WAL row 74c7be58345e4a07a0273572c56930761e3f7035
+deployed 067db20f9bdea12ac2e317cf0d3ba0983966a55b
+second deploy 067db20f9bdea12ac2e317cf0d3ba0983966a55b
+rolled back 8aa18939879d01974f12b25756c8b849363ac51d
+automatic rollback keeps the row and tutor can write
+rolled back 8aa18939879d01974f12b25756c8b849363ac51d
+rolled back 8aa18939879d01974f12b25756c8b849363ac51d
+same bad commit stops after 3 attempts
+paused
+paused does nothing
+resumed
+deployed 97e6365c64af3ead38290146bf48b32a60656d87
+resume retries 97e6365c64af3ead38290146bf48b32a60656d87
+build failed: npm ci
+npm error     Limits the ability for npm to fetch dependencies from urls.
+npm error
+npm error   --allow-scripts
+npm error     Comma-separated list of packages whose install-time lifecycle scripts
+npm error
+npm error   --strict-allow-scripts
+npm error     If `true`, turn the install-script policy from a warning into a hard
+npm error
+npm error   --dangerously-allow-all-scripts
+npm error     If `true`, bypass the `allowScripts` policy entirely and run every
+npm error
+npm error   --audit
+npm error     When "true" submit audit reports alongside the current npm command to the
+npm error
+npm error   --bin-links
+npm error     Tells npm to create symlinks (or `.cmd` shims on Windows) for package
+npm error
+npm error   --fund
+npm error     When "true" displays the message at the end of each `npm install`
+npm error
+npm error   --dry-run
+npm error     Indicates that you don't want npm to make any changes and that it should
+npm error
+npm error   -w|--workspace
+npm error     Enable running a command in the context of the configured workspaces of the
+npm error
+npm error   --workspaces
+npm error     Set to true to run the command in the context of **all** configured
+npm error
+npm error   --include-workspace-root
+npm error     Include the workspace root when workspaces are enabled for a command.
+npm error
+npm error   --install-links
+npm error     When set file: protocol dependencies will be packed and installed as
+npm error
+npm error
+npm error aliases: clean-install, ic, install-clean, isntall-clean
+npm error
+npm error Run "npm help ci" for more info
+npm error A complete log of this run can be found in: /var/cache/tutor-build/.npm/_logs/2026-12-24T08_13_32_989Z-debug-0.log
+broken build leaves the app up
+resumed
+deployed acaf7273c8f29134ab645a25e4c05ed3f3b3e595
+rolled back to 97e6365c64af3ead38290146bf48b32a60656d87
+manual rollback keeps newest rows
+resumed
+deployed d9f43fde57d07c722869b24f91e491eace2a8e2f
+rolled back to 97e6365c64af3ead38290146bf48b32a60656d87
+E1 for real keeps answer-after-deploy
+paused
+resumed
+restore-cli
+no fake key value in any deploy output
+release files not writable by tutor or tutor-build
+rehearse ok
+curl: (7) Failed to connect to 127.0.0.1 port 8787 after 0 ms: Could not connect to server
