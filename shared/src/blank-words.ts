@@ -134,7 +134,8 @@ export const isZhFraming = (s: string): boolean => {
 export const ZH_YES_RE = new RegExp(`^(?:${ZH_YES_WORDS.join('|')})[呀啊]*$`);
 export const ZH_NO_RE = new RegExp(`^(?:${ZH_NO_WORDS.join('|')})$`);
 export const ZH_REFUSAL_RE = new RegExp(ZH_REFUSAL_PARTS.join('|'));
-export const ZH_ASKS_RE = /[?？]|吗|[对是好]吧|对不对|是不是/;
+export const QUESTION_MARK_RE = /[?？⁇⁈⁉‽]/;
+export const ZH_ASKS_RE = new RegExp(`${QUESTION_MARK_RE.source}|吗|[对是好]吧|对不对|是不是`);
 export const HELP_RE = new RegExp([...HELP_ZH_PARTS, ...HELP_EN_PARTS].join('|'), 'i');
 
 const NAV_SKIP_LEAD = '(?:(?:yes|yeah|ok|okay|好的|好|嗯|那|走吧|继续)[，,\\s]*)*';

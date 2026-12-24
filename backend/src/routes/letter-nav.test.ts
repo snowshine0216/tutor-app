@@ -55,7 +55,7 @@ it.each([[['good-bye', 'yes']], [["it's good-bye"]]])('F03 route: %j stores no m
 ] } }, async (turns) => {
   const { rows, said } = await rowsAfter('g o o d b _ e', 'y', turns);
   expect(rows).toEqual([]);
-  expect(said.join(' ')).toContain('Great job');
+  expect(said[0]).toContain('Great job');
 });
 
 it('F03 route: "it\'s why" then yes on the blank for "happy" is praised and stores no mistake', { meta: { guards: ['R233.175'] } }, async () => {

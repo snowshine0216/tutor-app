@@ -62,3 +62,5 @@ T112: [B1:unit, B2:unit, B4:unit, B7:unit, B8:unit, B9:ui, REPLAY:eval, H1:human
 T116: [HOST:unit, SERVE:api, H1:human]
 T117: [FLOW:unit, FAIL:unit, RESUME:unit, BACKUP:unit, SECRET:unit, H1:human]
 T118: [UNITS:unit, INSTALL:unit, SOP:unit, H1:human]
+# T115 follow-up fixes and restored guard checks after T112.
+T115: [C1:unit, C2:unit, C3:unit, C4:unit, REPLAY:eval, H1:human]

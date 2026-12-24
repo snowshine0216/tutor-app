@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest';
+import { askedLetters } from './letter-rule-judge';
 import { transcript } from './letter-transcript';
 
 const CAT = { sentence: 'It is a c _ t.', answer: 'a', accepted: ['cat'], evidence: 'cat', hasNext: true };
+const MID_LINES = [
+  'I don’t think the blank is the letter "B". Right?',
+  'It is false that the blank is the letter "B". Right?',
+  'Okay, so the blank is the letter "B". Right?',
+  '我不觉得the blank is the letter "B". Right?',
+];
+
+const TOLERATED_LINES = [
+  'The blank is the letter "B". Right',
+  'the blank is the letter B. right?',
+  'The blank is the letter “B”. Right?',
+  'Hmm. “The blank is the letter “B”. Right?”',
+];
 
 describe('Part 2: a yes only counts for the question the tutor really asked', () => {
   it('re-asks when yes follows check_answer without a model line', async () => {
@@ -79,8 +93,53 @@ describe('Part 2: a yes only counts for the question the tutor really asked', ()
   it('saves on yes when Chinese precedes the exact question without a space', async () => {
     const s = transcript(CAT);
     await s.check('b');
-    s.noteBotTurn('我听到了The blank is the letter "B". Right?');
+    s.noteBotTurn('我听到了。The blank is the letter "B". Right?');
     expect(s.say('yes').text).toMatch(/not quite/i);
     expect(s.saved()).toEqual([{ n: 1, answer: 'b', right: false }]);
+  });
+
+  it.each(MID_LINES)('re-asks when the question is not its own sentence: %s', { meta: { guards: ['R272.3'], cases: [
+    'Part 2: a yes only counts for the question the tutor really asked re-asks when the question is not its own sentence: I don’t think the blank is the letter "B". Right?',
+    'Part 2: a yes only counts for the question the tutor really asked re-asks when the question is not its own sentence: It is false that the blank is the letter "B". Right?',
+    'Part 2: a yes only counts for the question the tutor really asked re-asks when the question is not its own sentence: Okay, so the blank is the letter "B". Right?',
+    'Part 2: a yes only counts for the question the tutor really asked re-asks when the question is not its own sentence: 我不觉得the blank is the letter "B". Right?',
+  ] } }, async (line) => {
+    const s = transcript(CAT);
+    await s.check('b');
+    s.noteBotTurn(line);
+    expect(s.say('yes').text).toBe('The blank is the letter "B". Right?');
+    expect(s.saved()).toEqual([]);
+  });
+
+  it('saves on yes when another sentence ends before the exact question', { meta: { guards: ['R272.6'] } }, async () => {
+    const s = transcript(CAT);
+    await s.check('b');
+    s.noteBotTurn('Hmm. The blank is the letter "B". Right?');
+    expect(s.say('yes').text).toMatch(/not quite/i);
+    expect(s.saved()).toEqual([{ n: 1, answer: 'b', right: false }]);
+  });
+
+  it.each(TOLERATED_LINES)('saves on yes for tolerated wording: %s', async (line) => {
+    const s = transcript(CAT);
+    await s.check('b');
+    s.noteBotTurn(line);
+    expect(s.say('yes').text).toMatch(/not quite/i);
+    expect(s.saved()).toEqual([{ n: 1, answer: 'b', right: false }]);
+  });
+
+  it('checks 32,000 full stops plus Wait in linear time under 50 ms', { meta: { guards: ['R273.5'] } }, async () => {
+    const s = transcript(CAT);
+    await s.check('b');
+    const line = `${'.'.repeat(32_000)}Wait`;
+    s.noteBotTurn(line);
+    const t0 = performance.now();
+    const reply = s.say('yes').text;
+    const elapsed = performance.now() - t0;
+    expect(reply).toBe('The blank is the letter "B". Right?');
+    expect(s.saved()).toEqual([]);
+    expect(elapsed).toBeLessThan(50);
+    const j0 = performance.now();
+    expect(askedLetters(line)).toBeUndefined();
+    expect(performance.now() - j0).toBeLessThan(50);
   });
 });
