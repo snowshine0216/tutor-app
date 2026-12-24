@@ -25,6 +25,9 @@ const ran = [
   { id: 'C9', findings: architecture(files, retained) },
 ];
 const findings = ran.flatMap((r) => r.findings);
+process.stdout.on('error', (error: NodeJS.ErrnoException) => {
+  if (error.code !== 'EPIPE') throw error;
+});
 findings.forEach((x) => console.log(formatFinding(x)));
 [...notes, ...fixedEntries(files).map((x) => `C10 note  ${x}`)].forEach((x) => console.log(x)); // not failures
 console.log(`verify:checks — ${ran.map((r) => r.id).join(' ')} over ${files.length} files: ${findings.length ? `${findings.length} finding(s)` : 'clean'}`);

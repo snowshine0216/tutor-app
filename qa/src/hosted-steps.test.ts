@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
+import { PART_NAMES } from './mutation-parts';
 
 const HEAD = 'a'.repeat(40);
 const WORKFLOW = parse(readFileSync(new URL('../../.github/workflows/verify.yml', import.meta.url), 'utf8'));
@@ -43,7 +44,9 @@ const writeNpmStub = (bin: string, opts: StubOpts) => writeExe(join(bin, 'npm'),
   opts.freshReport ? '  echo fresh-run > qa/runs/latest' : '  :',
   `  exit ${opts.verifyCode ?? 1}`,
   'fi',
-  `if [ "$1" = "run" ] && [ "$2" = "-s" ] && [ "$3" = "mutate:part" ]; then exit ${opts.mutateCode ?? 0}; fi`,
+  'if [ "$#" -eq 5 ] && [ "$1" = "run" ] && [ "$2" = "-s" ] && [ "$3" = "mutate:part" ] && [ "$4" = "--" ] && [ "$5" = "$TUTOR_PART" ]; then',
+  `  exit ${opts.mutateCode ?? 0}`,
+  'fi',
   'exit 97',
 ]);
 
@@ -69,7 +72,7 @@ const runBash = (dir: string, script: string, env: NodeJS.ProcessEnv) =>
 
 describe('hosted workflow step scripts', () => {
   const verifyScript = WORKFLOW.jobs.verify.steps[3].run as string;
-  const mutateScript = (WORKFLOW.jobs.mutate.steps[4].run as string).replaceAll('${{ matrix.part }}', 'qa-1');
+  const mutateScript = WORKFLOW.jobs.mutate.steps[4].run as string;
 
   it('verify step clears latest, requires exit 1 from verify, and runs the report checker', { ...OPTIONS, meta: { guards: ['R275.10'] } }, () => {
     const run = (opts: StubOpts) => withTempDir((dir) => {
@@ -86,9 +89,11 @@ describe('hosted workflow step scripts', () => {
   });
 
   it('mutate step fails when the part fails, the tree is dirty, or git status fails', OPTIONS, () => {
-    const run = (opts: StubOpts) => withTempDir((dir) =>
-      runBash(dir, mutateScript, setupStubs(dir, opts)).status);
-    expect(run({ mutateCode: 0, gitStatusCode: 0, gitStatusOut: '' })).toBe(0);
+    const run = (opts: StubOpts, part = 'qa-1') => withTempDir((dir) =>
+      runBash(dir, mutateScript.replaceAll('${{ matrix.part }}', part), { ...setupStubs(dir, opts), TUTOR_PART: part }).status);
+    for (const part of PART_NAMES) {
+      expect(run({ mutateCode: 0, gitStatusCode: 0, gitStatusOut: '' }, part), part).toBe(0);
+    }
     expect(run({ mutateCode: 0, gitStatusCode: 0, gitStatusOut: ' M file.ts\n' })).not.toBe(0);
     expect(run({ mutateCode: 0, gitStatusCode: 0, gitStatusOut: '?? extra.ts\n' })).not.toBe(0);
     expect(run({ mutateCode: 0, gitStatusCode: 128, gitStatusOut: '' })).not.toBe(0);

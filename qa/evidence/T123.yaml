@@ -1,0 +1,27 @@
+task: T123
+since: 477af38ee576c56a3becddc61e313996bea6eaaa
+acs:
+  - id: NAMES
+    text: "`readRepoFiles` returns tracked and untracked files with Chinese names and their text alongside an ASCII file. It skips a tracked file deleted in the working tree."
+    kind: unit
+    evidence:
+      - "test: qa/src/checks/repo-files.test.ts :: reads tracked and untracked Chinese paths and skips deleted files"
+  - id: EARLYCLOSE
+    text: "When the stdout reader closes early, `verify:checks` exits 0 for a clean repository and 1 for a repository with findings, with no EPIPE on stderr. Any other stdout error still fails."
+    kind: unit
+    evidence:
+      - "test: qa/src/checks/run.test.ts :: keeps the check exit code when stdout closes early"
+  - id: PARTNAME
+    text: "The npm stub accepts mutation only with `run -s mutate:part -- <part>` and the exact expected part. The hosted mutation step passes the all-good case for every name in `PART_NAMES`."
+    kind: unit
+    evidence:
+      - "test: qa/src/hosted-steps.test.ts :: mutate step fails when the part fails, the tree is dirty, or git status fails"
+  - id: H1
+    text: "The parent asked on 2026-12-25 for another small round of fixing after PR #36. The documentation wording is corrected too. Push and PR are included. Merging needs the parent's word for this PR."
+    kind: human
+    evidence:
+      - 'parent: 2026-12-25 replied: Also do another small round of fixing after this pr is merged (relayed by the coordinating agent)'
+# Known gaps
+# - Partial loss of assertions in a guarded test is still only a C5 note.
+# - Mutation jobs have no limit for mutant errors or minimum score for backend and qa.
+# - Both gaps need a rule change and wait for the parent.
