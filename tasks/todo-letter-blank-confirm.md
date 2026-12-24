@@ -3,10 +3,13 @@
 Plan: [plan-letter-blank-confirm.md](plan-letter-blank-confirm.md) · Spec: [SPEC-letter-blank-confirm.md](../docs/SPEC-letter-blank-confirm.md)
 Started 2026-12-24.
 
+- [ ] **T112 No wrong mark on a letter blank without her yes (PR 1)** · 拍照读题 by voice; see `qa/evidence/T112.yaml` for evidence bindings.
+  - Accept: B1 a mistake is saved only after a clear yes to a question about exactly those letters (unit); B2 every fixed-list reply that `main` marks right stays right (unit); B4 other letters and fitting words are asked about, same-sounding words lead to the which-letter question (unit); B7 `check_answer` follows the same rules (unit); B8 other questions unchanged (unit); B9 a J11 step asks about a wrong letter, is refused, then marks the right one (ui); REPLAY the free reading replay passes (eval); H1 parent decisions (human).
+
 ## Phase 0 · Prepare
 - [x] **P0.1 Branch.** `feat/t112-blank-confirm` from `4e36007`, squashed and rebased on `main`. Accept: typecheck and all tests pass.
 - [x] **P0.2 T113's own records removed.** Accept: `npm run verify:checks` passes without a new ledger row or case list.
-- [ ] **P0.3 Guard list.** Every guarded letter test whose result changes, old and new. Accept: the parent has seen it. *(39 entries in `qa/src/guards/changes.ts`; awaits owner review.)*
+- [ ] **P0.3 Guard list.** Every guarded letter test whose result changes, old and new. Accept: the parent has seen it. *(41 entries in `qa/src/guards/changes.ts`; awaits owner review.)*
 - [ ] **P0.4 Records.** Spec, plan, todo and handoffs on the branch; the parent's answers in the spec; T112 and T112b in `tasks/acceptance.yaml`. *(`T112` added in p7; `T112b` pending for PR 2.)*
 
 ## Phase 1 · Failing tests

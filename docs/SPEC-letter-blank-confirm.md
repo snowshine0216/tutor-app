@@ -1,6 +1,6 @@
 # Spec: T112 — ask what goes in the blank before marking it wrong
 
-Status: **Accepted by the parent on 2026-12-23, with the recommended choice for all items in section 8. No code yet.**
+Status: **Accepted by the parent on 2026-12-23, with the recommended choice for all items in section 8.** Built in two PRs: T112 (section 8, item 5), then T112b.
 Start condition, set by the parent: T112 starts only after the F03 (T110, PR #28), T113 and F08 (T111, PR #27) PRs are all merged.
 Replaces the planned word-fit rule (old T112, branch `fix/word-fits-pattern`), which will not be used.
 Changed by the parent on 2026-12-24: T113 is not published alone. T112 is built on its branch (`4e36007`) with `main` merged in.
