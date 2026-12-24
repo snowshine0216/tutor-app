@@ -8,7 +8,7 @@ const base = (over: Partial<MergeInput> = {}): MergeInput => ({
     hosted: {
       path: '.github/workflows/verify.yml', head_sha: sha, event: 'pull_request',
       status: 'completed', conclusion: 'success', pull_requests: [{ number: 5 }],
-      jobs: ['verify-tutor', 'grade-tutor', 'approve-tutor'].map(name => ({ name, conclusion: 'success' })),
+      jobs: ['verify-tutor', 'mutate-tutor', 'grade-tutor', 'approve-tutor'].map(name => ({ name, conclusion: 'success' })),
     },
     checks: [{ name: 'ci', state: 'SUCCESS' }],
     files: [{ path: 'web/src/check/view.ts', additions: 30, deletions: 4 }, { path: 'web/src/check/view.test.ts', additions: 40, deletions: 0 }],

@@ -107,7 +107,8 @@ the synthetic folders, the DB, `backend/data`, `.env`, binary bytes, a pasted im
 ## Mutation testing (docs/SPEC-qa.md Rule 3.3)
 
 ```
-npm run mutate        # ≈ 30 s: shared/src/verify.ts (fails below 85 %), then parse.ts and the gate files (reported)
+npm run mutate        # shared/src/verify.ts (fails below 85 %), reading mutants, parse.ts and the gate files
+npm run -s mutate:part -- qa-1   # one hosted mutation part; others: rest, qa-2, qa-3, qa-4 (QA_MUTATE_ELSEWHERE=1 skips mutate in verify, leaving ok: false)
 ```
 
 Configs: `shared/`, `backend/` and `qa/stryker.config.json`. Each runs from the repo root, because TypeScript 7 has no
