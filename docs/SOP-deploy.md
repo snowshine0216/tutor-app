@@ -126,6 +126,8 @@ Rollback returns to the previous release, keeps the live database, and pauses au
 ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts rollback'
 ```
 
+The release you rolled back from stays blocked, so it cannot install itself again. `resume` turns automatic deploys back on but does not lift the block: the server stays on the previous release until a newer commit reaches `main`. That commit also contains the blocked release's changes, so it must fix or revert the bad one. `status` does not show the block. Do not edit `state.json` to force it.
+
 ## 8. Update the deployer itself
 
 A merge to `main` never changes `/opt/tutor/deployer`. Log in to the server:
@@ -317,7 +319,7 @@ Restore: use section 12.
    ```bash
    ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts resume'
    ```
-   Resume clears the failed counts so the same tip can be tried again.
+   Resume clears the failed counts so the same tip can be tried again. It does not unblock a release you rolled back from (section 7).
 4. If Tutor will not start, check that `/etc/tutor/tutor.env` exists and that `/var/lib/tutor/data/tutor.sqlite` is present.
 5. If Phoenix is down, Tutor still runs. The two services do not depend on each other.
 6. If login fails, confirm Access, then **Protect with Access**, then the Phoenix password.
