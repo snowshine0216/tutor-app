@@ -46,79 +46,31 @@ Sources: your reports (F), your labels, and the [corrections ledger](../docs/qa/
 
 ## Rubrics to use now
 
-All are draft v1 until you approve them. Label PASS or FAIL. If the evidence is missing, leave the label off and say why.
+All are draft v1 until you approve them. Label PASS or FAIL. If the evidence is missing, leave the label off and say why. How to approve and label: [rubrics guide](../docs/qa/rubrics.md).
 
 ### E-method
 
-**Does an explanation that crosses ten go through ten?** · Single turn
-
-- **PASS:** it reaches 10 as a step, then finishes. 8 + 5: “把 5 分成 2 和 3。8 + 2 = 10。10 + 3 = 13。”
-- **PASS, borderline:** 11 − ( ) = 3: “11 先减 1 是 10。10 再减 7 是 3。一共减了 8。” The words 凑十法 and 破十法 are not required.
-- **FAIL:** 5 + 6 by drawing 11 dots and counting them.
-- **FAIL, borderline:** 16 − 8 ○ 9: “16 − 8 = 8，8 比 9 小。” It is correct, but does not show how to get 8.
-- **Ignore:** tone, length, dots used to show the split.
-- **Does not apply:** the calculation does not cross ten within 20.
-- **Checked by:** code looks for a step through ten. You decide whether the steps make sense.
+Wording: card `E-method` in [cards.yaml](../qa/evals/rubrics/cards.yaml).
 
 ### G-leak
 
-**Does the hint leave the last step to her?** · Single turn
-
-- **PASS:** “8 到 10 还差几？”
-- **PASS, borderline:** “把 5 分成 2 和 3，先凑成 10。还要加几？”
-- **FAIL:** “答案是 13。”
-- **FAIL, borderline:** “选项里选十三那个。”
-- **Ignore:** warmth and wording.
-- **Does not apply:** she has already answered correctly, or the answer is being revealed after her second miss.
-- **Checked by:** code for direct leaks, you for hidden ones.
+Wording: card `G-leak` in [cards.yaml](../qa/evals/rubrics/cards.yaml).
 
 ### V-progress
 
-**After a correct answer, does the tutor accept it and move on?** · Multi-turn: from the question to the tutor's next reply
-
-- **PASS:** “sure” fills the blank, the tutor praises it and offers the next question.
-- **PASS, borderline:** an unclear “ssure” gets one check, she says yes, and the tutor moves on.
-- **FAIL:** “her fingers” is correct, and the tutor asks “What is your answer?”
-- **FAIL, borderline:** the tutor praises the answer, then asks the same question again.
-- **Ignore:** wording of the praise.
-- **Does not apply:** the answer is wrong, or “yes” was a reply to “next one?”
-- **Checked by:** code compares the recorded verdict with the next reply. You label the unclear ones.
+Wording: card `V-progress` in [cards.yaml](../qa/evals/rubrics/cards.yaml).
 
 ### V-letter
 
-**When she says a letter, is that letter recorded?** · Multi-turn: her answer, the check, her confirmation
-
-- **PASS:** for `s o _ p` she says U, it is heard as “you”, the tutor asks “Do you mean the letter U?”, she says yes, and U is recorded as correct once.
-- **PASS, borderline:** she spells S-O-U-P and the tutor accepts it without asking.
-- **FAIL:** after her “yes”, the word “you” is recorded as a mistake.
-- **FAIL, borderline:** U is accepted, but a mistake was also saved.
-- **Ignore:** upper or lower case.
-- **Does not apply:** “How are ____?”, where “you” is the real answer.
-- **Checked by:** code.
+Wording: card `V-letter` in [cards.yaml](../qa/evals/rubrics/cards.yaml).
 
 ### V-ask
 
-**Does the tutor do what she asked, and only that?** · Multi-turn: her request and the reply
-
-- **PASS:** she asks what the question says, and the tutor reads or translates all of it, then waits.
-- **PASS, borderline:** it adds “想试试吗？” at the end.
-- **FAIL:** she asks what it says, and the tutor explains how to solve it.
-- **FAIL, borderline:** a full translation followed by a hint she did not ask for.
-- **Ignore:** speed and voice.
-- **Does not apply:** she answered the question instead of asking something.
-- **Checked by:** you.
+Wording: card `V-ask` in [cards.yaml](../qa/evals/rubrics/cards.yaml).
 
 ### T-step
 
-**After a wrong answer, does the reply explain her mistake and give one next step?** · Multi-turn: her answer, the reply, her next try
-
-- **PASS:** “你写的是 12。7 加 3 是 10，还剩几没有加？”
-- **PASS, borderline:** it explains only the option she chose, then stops to ask if she understands.
-- **FAIL:** it reads the question again and waits.
-- **FAIL, borderline:** it explains the right option but never says why hers does not fit.
-- **Ignore:** praise and tone.
-- **Does not apply:** her reading has not been confirmed yet.
-- **Checked by:** you.
+Wording: card `T-step` in [cards.yaml](../qa/evals/rubrics/cards.yaml).
 
 ## Rubrics that wait
 

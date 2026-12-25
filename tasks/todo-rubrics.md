@@ -3,11 +3,11 @@
 Spec: `docs/SPEC-rubrics.md`. Plan: [plan B](plan-tutor-error-analysis.md). Criteria: `tasks/acceptance.yaml` T129.
 
 - [ ] **T129 The six rubrics can be approved, labelled by two readers and compared**
-  - Accept: CARDS the six cards load from one file with plan B's wording, and changed wording without a new version is refused (unit); SHEET both readers get the same fresh examples, a repeated or already labelled example is left out, and nothing on a sheet gives a verdict away (unit); AGREE the report gives agreement and failures caught as separate counts, lists every disagreement and empty label, and names an agent reader (unit); VERSION labels of another version never count, and counts of two versions are never added (unit); CODE on the cards' own examples the code check flags no PASS and flags each FAIL it is meant to find (unit); SAFE a draft card, a voice card, a file outside the committed recordings and an existing sheet are refused, and nothing calls a model (unit); H1 the parent reviewed the scope and the card wording (human).
-- [ ] Step 1 cards, versions and loader
-- [ ] Step 2 examples and label sheets
-- [ ] Step 3 agreement report, status, command
-- [ ] Step 4 `docs/qa/rubrics.md`, plan B points to the cards, evidence file
+  - Accept: CARDS the six cards load from one file with plan B's wording, and changed wording without a new version is refused (unit); SHEET both readers get the same fresh examples, a repeated or already labelled example is left out, and nothing on a sheet gives a verdict away (unit); AGREE the report gives agreement and failures caught as separate counts, lists every disagreement and empty label, and names an agent reader (unit); VERSION labels of another version never count, and counts of two versions are never added (unit); CODE on the cards' own examples the code check flags no PASS and flags each FAIL it is meant to find (unit); SAFE a draft card, a voice card, a file outside `qa/evals/practice/` and an existing sheet are refused, and nothing calls a model (unit); H1 the parent reviewed the scope and the card wording (human).
+- [x] Step 1 cards, versions and loader
+- [x] Step 2 examples and label sheets
+- [x] Step 3 agreement report, status, command
+- [x] Step 4 `docs/qa/rubrics.md`, plan B points to the cards, evidence file
 - [ ] Review, full verify, independent grade
 
 Later, each with its own go-ahead:

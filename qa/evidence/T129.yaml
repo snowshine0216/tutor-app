@@ -1,0 +1,78 @@
+task: T129
+since: 0368439a4d070f5a3c7aea6dc87884c75126bf8d
+acs:
+  - id: CARDS
+    text: 'The six cards load from one file with plan B''s wording, and changed wording without a new version is refused.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: the six cards load from one file, all drafts dated 2026-12-25'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: the wording is plan B''s, including text with # : and quotes'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: changed wording without a new version is refused, and the message says what to do'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: the fingerprint ignores key order and line wrapping, and not the words'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: a missing field, another card or a missing card is refused by name'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: a voice card says which turns count, in the card and its fingerprint'
+  - id: SHEET
+    text: 'Both readers get the same fresh examples, a repeated or already labelled example is left out, and nothing on a sheet gives a verdict away.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/rubrics/examples.test.ts :: SHEET: E-method takes crossing and word-problem explanations and leaves the others out'
+      - 'test: qa/src/evals/rubrics/examples.test.ts :: SHEET: an unreadable reply gives no example'
+      - 'test: qa/src/evals/rubrics/examples.test.ts :: SHEET: G-leak takes each hint left after the app''s clean-up'
+      - 'test: qa/src/evals/rubrics/examples.test.ts :: SHEET: the same input gives the same examples, whatever the order of the recordings'
+      - 'test: qa/src/evals/rubrics/examples.test.ts :: SHEET: a used source, its text elsewhere and a used text are left out'
+      - 'test: qa/src/evals/rubrics/examples.test.ts :: SHEET: the same source id in the other recording is other content'
+      - 'test: qa/src/evals/rubrics/examples.test.ts :: SHEET: one shown text appears once, and too few left is refused with the number'
+      - 'test: qa/src/evals/rubrics/examples.test.ts :: SHEET: both committed recordings give a first batch for both rubrics'
+      - 'test: qa/src/evals/rubrics/sheet.test.ts :: SHEET: both readers get the same examples in the same order, with empty labels'
+      - 'test: qa/src/evals/rubrics/sheet.test.ts :: SHEET: a sheet shows the card and the examples, and no verdict'
+      - 'test: qa/src/evals/rubrics/sheet.test.ts :: SHEET: a label is PASS, FAIL, NA or empty, with full-width letters and spaces accepted'
+      - 'test: qa/src/evals/rubrics/cli.test.ts :: SHEET: writes two sheets, and the next batch and the labelled sheet share nothing'
+      - 'test: qa/src/evals/rubrics/cli.test.ts :: SHEET: --from limits the recording, and the default count is 20'
+      - 'test: qa/src/evals/rubrics/examples.test.ts :: SHEET: a question with no calculation is a word problem only if it holds two numbers'
+  - id: AGREE
+    text: 'The report gives agreement and failures caught as separate counts, lists every disagreement and empty label, and names an agent reader.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/rubrics/sheet.test.ts :: AGREE: an unknown label word is refused with the file, the example and what to write'
+      - 'test: qa/src/evals/rubrics/sheet.test.ts :: AGREE: a changed example is refused'
+      - 'test: qa/src/evals/rubrics/sheet.test.ts :: AGREE: a sheet that cannot be read is refused by name'
+      - 'test: qa/src/evals/rubrics/agree.test.ts :: AGREE: agreement and failures caught are separate counts'
+      - 'test: qa/src/evals/rubrics/agree.test.ts :: AGREE: every disagreement is listed with the shown text and both reasons'
+      - 'test: qa/src/evals/rubrics/agree.test.ts :: AGREE: an empty label does not count and is listed with its why'
+      - 'test: qa/src/evals/rubrics/agree.test.ts :: AGREE: NA by both is listed and is not agreement; NA by one reader is a disagreement'
+      - 'test: qa/src/evals/rubrics/agree.test.ts :: AGREE: with no parent FAIL nothing is known about catching failures'
+      - 'test: qa/src/evals/rubrics/agree.test.ts :: AGREE: the code check is counted on the parent''s FAILs and PASSes'
+      - 'test: qa/src/evals/rubrics/agree.test.ts :: AGREE: an agent reader is named in words, and a missing or unknown kind is refused'
+      - 'test: qa/src/evals/rubrics/agree.test.ts :: AGREE: two sheets that do not hold the same examples are refused'
+      - 'test: qa/src/evals/rubrics/cli.test.ts :: AGREE: the sheets the command wrote are compared once labelled, and status counts them'
+      - 'test: qa/src/evals/rubrics/agree.test.ts :: AGREE: a parent FAIL the second reader skipped or marked NA is not caught'
+  - id: VERSION
+    text: 'Labels of another version never count, and counts of two versions are never added.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: VERSION: approval adds 1.0, wording changes add 1.1 or 2.0, and each gets its own label name'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: VERSION: a version out of order or written without quotes is refused'
+      - 'test: qa/src/evals/rubrics/agree.test.ts :: VERSION: labels of another rubric, version or wording are refused'
+      - 'test: qa/src/evals/rubrics/agree.test.ts :: VERSION: each card shows its version, batches and labels, and two versions are never added'
+      - 'test: qa/src/evals/rubrics/agree.test.ts :: VERSION: a draft card says draft, and old wording under the same version does not count'
+      - 'test: qa/src/evals/rubrics/cli.test.ts :: VERSION: after a version change the old labels are refused'
+  - id: CODE
+    text: 'On the cards'' own examples the code check flags no PASS and flags each FAIL it is meant to find.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/rubrics/examples.test.ts :: CODE: E-method flags both FAIL examples of the card and neither PASS'
+      - 'test: qa/src/evals/rubrics/examples.test.ts :: CODE: G-leak flags both FAIL examples of the card and neither PASS'
+  - id: SAFE
+    text: 'A draft card, a voice card, a file outside `qa/evals/practice/` and an existing sheet are refused, and nothing calls a model.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/rubrics/cli.test.ts :: SAFE: a draft card is refused'
+      - 'test: qa/src/evals/rubrics/cli.test.ts :: SAFE: a voice card is refused'
+      - 'test: qa/src/evals/rubrics/cli.test.ts :: SAFE: a file outside qa/evals/practice/ is refused'
+      - 'test: qa/src/evals/rubrics/cli.test.ts :: SAFE: an existing sheet is never overwritten'
+      - 'test: qa/src/evals/rubrics/cli.test.ts :: SAFE: a link out of the recordings, another kind of file and a bad argument are refused'
+      - 'test: qa/src/evals/rubrics/cli.test.ts :: SAFE: nothing here can call a model'
+  - id: H1
+    text: 'The parent reviewed the scope and the card wording. Approving a card as 1.0 and labelling are later tasks in tasks/todo-rubrics.md.'
+    kind: human
+    evidence: []

@@ -12,7 +12,7 @@ import { CRITERIA, type RubricKind } from './rubric';
 export type LabelItem = { id: string; kind: RubricKind; source: string; show: string };
 export type Label = { item: string; criterion: string; answer: boolean | null };
 
-const lastText = (calls: readonly RecordedCall[]) => [...calls].reverse().find((c): c is Extract<RecordedCall, { text: string }> => 'text' in c)?.text ?? '';
+export const lastText = (calls: readonly RecordedCall[]) => [...calls].reverse().find((c): c is Extract<RecordedCall, { text: string }> => 'text' in c)?.text ?? '';
 const firstOf = <T>(xs: readonly T[], key: (x: T) => string) => xs.filter((x, k) => xs.findIndex((y) => key(y) === key(x)) === k);
 const base = (id: string) => id.replace(/#\d+$/, '');
 const tipOf = (raw: string) => { try { return cleanTip((JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) as { tip?: unknown }).tip); } catch { return null; } };

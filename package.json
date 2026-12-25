@@ -44,6 +44,7 @@
     "verify:e2e": "npm run build && npm run verify:e2e -w @tutor/qa --",
     "eval:labels": "npm run eval:labels -w @tutor/qa --",
     "eval:judge": "npm run eval:judge -w @tutor/qa --",
+    "eval:rubric": "npm run eval:rubric -w @tutor/qa --",
     "review:codex": "npm run -s review:codex -w @tutor/qa --",
     "mutate:reading": "node qa/reading-mutants.mjs",
     "mutate:part": "tsx qa/src/mutation-part-cli.ts",

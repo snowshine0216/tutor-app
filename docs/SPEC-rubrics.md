@@ -6,7 +6,7 @@ Status: written by the agent on 2026-12-25 from plan B, after the parent asked f
 ## 1. Cards
 
 - `qa/evals/rubrics/cards.yaml` is the only source of the rubric wording: E-method, G-leak, V-progress, V-letter, V-ask, T-step. No other card.
-- A card has: `id`, `question`, `scope` (`single` or `multi`), four examples (`pass`, `pass_borderline`, `fail`, `fail_borderline`), `ignore`, `not_applicable`, `checked_by`, `history`.
+- A card has: `id`, `question`, `scope` (`single` or `multi`), `span` (which turns count; only and always on a `multi` card), four examples (`pass`, `pass_borderline`, `fail`, `fail_borderline`), `ignore`, `not_applicable`, `checked_by`, `history`.
 - The text comes from plan B word for word. Nothing is added to a card.
 - `history` is a list of `{ version, date, change, fingerprint }`, oldest first. The last entry is the current version. The fingerprint is a hash of
   everything in the card except `history`. A card whose wording does not match its last fingerprint is refused, so wording cannot change without a new version.
@@ -21,7 +21,7 @@ Status: written by the agent on 2026-12-25 from plan B, after the parent asked f
 - Works for E-method and G-leak, whose examples come from the committed recordings of made-up questions. The four voice cards are refused with a message:
   their examples are real conversations, which are labelled in Phoenix and never written to a committed folder.
 - `--from` refuses a file outside `qa/evals/practice/`. Without it both committed recordings are used.
-- E-method examples: one per explained question whose calculation crosses ten within 20, or that shows no calculation (a word problem; the reader decides whether it
+- E-method examples: one per explained question whose calculation crosses ten within 20, or that shows no calculation but at least two numbers (a word problem; the reader decides whether it
   applies). A question whose calculation does not cross ten is left out. Shown: question, what she wrote, correct answer, explanation.
 - G-leak examples: one per practice hint that is left after the app's own clean-up. Shown: question, choices, answer, hint.
 - **Fresh:** an example is left out when its source was in `qa/evals/practice/labels.yaml` or in any earlier batch of the same rubric, or when the same shown text was. Two examples with the
@@ -36,8 +36,9 @@ Status: written by the agent on 2026-12-25 from plan B, after the parent asked f
 `npm run eval:rubric -- agree --rubric E-method --batch 1` reads the two sheets and prints a report.
 
 - The parent is the reference. It gives counts, never a percentage alone: `17 of 20 agreed`, and separately `4 of 5 failures caught`.
-- An empty label does not count and is listed with its `why`. An empty label without a `why` is an error. `NA` by both is listed but is not agreement on PASS or FAIL.
+- An empty label does not count as agreement or disagreement and is listed with its `why`. An empty label without a `why` is an error. `NA` by both is listed but is not agreement on PASS or FAIL.
   `NA` by one reader only is a disagreement.
+- Failures caught is counted out of **all** the parent's FAILs. One the second reader left empty or marked `NA` is not caught, so skipping the hard ones cannot look perfect.
 - No parent FAIL in the batch: the report says that nothing is known about catching failures.
 - Every disagreement is listed with the shown text and both reasons.
 - One line for the code check on the same examples: how many of the parent's FAILs it flagged, and how many of the parent's PASSes. The code check only says “fail” or
@@ -65,5 +66,5 @@ Status: written by the agent on 2026-12-25 from plan B, after the parent asked f
 | AGREE | the report gives agreement and failures caught as separate counts, lists every disagreement and empty label, and names an agent reader | unit |
 | VERSION | labels of another version never count, and counts of two versions are never added | unit |
 | CODE | on the cards' own examples the code check flags no PASS and flags each FAIL it is meant to find | unit |
-| SAFE | a draft card, a voice card, a file outside the committed recordings and an existing sheet are refused, and nothing calls a model | unit |
+| SAFE | a draft card, a voice card, a file outside `qa/evals/practice/` and an existing sheet are refused, and nothing calls a model | unit |
 | H1 | the parent reviewed the scope and the card wording | human |

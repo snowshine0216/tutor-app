@@ -22,6 +22,7 @@
     "eval:baseline": "tsx src/evals/baseline-cli.ts",
     "eval:labels": "tsx src/evals/judge-cli.ts labels",
     "eval:judge": "tsx src/evals/judge-cli.ts judge",
+    "eval:rubric": "tsx src/evals/rubrics/cli.ts",
     "review:codex": "tsx src/review-codex-cli.ts"
   },
   "dependencies": {
