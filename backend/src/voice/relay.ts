@@ -13,7 +13,7 @@ import type { UsageRow } from '../usage/ledger';
 import type { VoiceEvents, VoiceLog, VoiceProvider, VoiceSession } from './types';
 import type { ToolSpec } from './seeduplex/events';
 import { personaFor, type PersonaInput } from './persona';
-import { withTranscript } from './transcript';
+import { sayUnrecorded, withTranscript } from './transcript';
 import { spokenDeep, spokenNumbers } from '@tutor/shared';
 import { toolResults, type ToolCall } from './seeduplex/events';
 import { toolSpecsFor } from './tools/specs';
@@ -175,7 +175,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     lastBotText = spoken;
     botBuf = '';
     socket.sendJson({ type: 'botText', text: spoken, done: true });
-    speech.start(() => session?.say(spoken));
+    speech.start(() => { if (session) sayUnrecorded(session, spoken); });
   };
 
   const applyTurnOutcome = (

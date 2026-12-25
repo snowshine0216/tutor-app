@@ -27,6 +27,8 @@ acs:
       - "test: backend/src/voice/transcript.test.ts :: VOICE: attaches waiting turns to the next usage row and skips an empty close row"
       - "test: backend/src/voice/transcript.test.ts :: VOICE: records client say lines once even when provider emits botText echo"
       - "test: backend/src/voice/transcript.test.ts :: VOICE: stores a direct-speech line retried after 3 s without audio only once"
+      - "test: backend/src/voice/transcript.test.ts :: VOICE: a usage event before the 3 s retry does not store the line twice"
+      - "test: backend/src/voice/transcript.test.ts :: VOICE: leftover audio before the 3 s retry does not store the line twice"
       - "test: backend/src/voice/transcript.test.ts :: VOICE: stores the same tutor sentence again when genuinely spoken in a later turn"
       - "test: backend/src/voice/transcript.test.ts :: VOICE: stores the same client say line again after audio arrived on the previous reply"
       - "test: backend/src/tracing/span.test.ts :: VOICE: separates child input and tutor output, keeps ordered turns, sums voice tokens"

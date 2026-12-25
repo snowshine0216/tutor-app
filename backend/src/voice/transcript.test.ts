@@ -103,4 +103,34 @@ describe('relay transcript recording', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].meta).toEqual({ turns: [{ who: 'child', text: 'P 对吗' }, { who: 'tutor', text: 'Great job!' }, { who: 'tutor', text: 'Great job!' }] });
   });
+
+  it('VOICE: a usage event before the 3 s retry does not store the line twice', async () => {
+    vi.useFakeTimers();
+    const kit = { specs: [], run: async () => [], resolveTurn: (t: string) => (t === 'P 对吗' ? { kind: 'reply' as const, speak: 'Great job!' } : { kind: 'continue' as const }) };
+    const { f, rows, relay } = await openRelay({ silent: true, kit });
+    try {
+      f.emit().userText?.('P 对吗', true);
+      f.emit().usage?.({ inputText: 5, inputAudio: 0, cachedText: 0, cachedAudio: 0, outputText: 2, outputAudio: 4 });
+      await vi.advanceTimersByTimeAsync(3_100);
+      expect(f.said).toEqual(['Great job!', 'Great job!']);
+      await relay.onClose();
+    } finally { vi.useRealTimers(); }
+    const allTurns = rows.flatMap((r) => (r.meta as { turns?: Array<{ who: string; text: string }> } | undefined)?.turns ?? []);
+    expect(allTurns).toEqual([{ who: 'child', text: 'P 对吗' }, { who: 'tutor', text: 'Great job!' }]);
+  });
+
+  it('VOICE: leftover audio before the 3 s retry does not store the line twice', async () => {
+    vi.useFakeTimers();
+    const kit = { specs: [], run: async () => [], resolveTurn: (t: string) => (t === 'P 对吗' ? { kind: 'reply' as const, speak: 'Great job!' } : { kind: 'continue' as const }) };
+    const { f, rows, relay } = await openRelay({ silent: true, kit });
+    try {
+      f.emit().userText?.('P 对吗', true);
+      f.emit().audio?.(Buffer.alloc(480, 9)); // stale audio from cancelled reply, dropped by relay
+      await vi.advanceTimersByTimeAsync(3_100);
+      expect(f.said).toEqual(['Great job!', 'Great job!']);
+      await relay.onClose();
+    } finally { vi.useRealTimers(); }
+    const allTurns = rows.flatMap((r) => (r.meta as { turns?: Array<{ who: string; text: string }> } | undefined)?.turns ?? []);
+    expect(allTurns).toEqual([{ who: 'child', text: 'P 对吗' }, { who: 'tutor', text: 'Great job!' }]);
+  });
 });

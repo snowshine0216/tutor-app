@@ -1,4 +1,4 @@
-// Per-session voice transcript buffer: keeps final texts and self-spoken lines once, never partials or audio.
+// Per-session voice transcript buffer: keeps final texts and uncaptioned say lines once, never partials or audio.
 import type { UsageRow } from '../usage/ledger';
 import type { VoiceUsage } from './seeduplex/events';
 import type { VoiceEvents, VoiceOpen, VoiceProvider, VoiceSession } from './types';
@@ -7,16 +7,19 @@ import { voiceRow } from './usage';
 export type VoiceTurn = { who: 'child' | 'tutor'; text: string };
 type SocketLike = { sendJson: (m: object) => void; sendBinary: (b: Buffer) => void; close: () => void };
 type TranscriptDeps = { socket: SocketLike; provider: VoiceProvider; record: (r: UsageRow) => void; now: () => Date };
-type BufState = { turns: VoiceTurn[]; pendingEcho?: string; pendingSay?: string; retrySay?: string };
+type BufState = { turns: VoiceTurn[]; pendingEcho?: string };
 
 const MAX_TEXT = 20_000;
 const clip = (text: string): string => text.trim().slice(0, MAX_TEXT);
+const rawSays = new WeakMap<VoiceSession, (text: string) => void>();
+
+/** Sends speech to the provider without recording a transcript entry (for lines already sent as a final botText). */
+export const sayUnrecorded = (s: VoiceSession, text: string): void => (rawSays.get(s) ?? ((t) => s.say(t)))(text);
 
 type TurnBuffer = {
   childFinal: (text: string) => void;
   tutorFinal: (text: string) => void;
   tutorSay: (text: string) => void;
-  audioArrived: () => void;
   take: () => VoiceTurn[];
 };
 
@@ -29,35 +32,23 @@ const onTutorFinal = (st: BufState, raw: string) => {
   const text = clip(raw);
   const isEcho = st.pendingEcho !== undefined && text === st.pendingEcho;
   st.pendingEcho = undefined;
-  st.retrySay = undefined;
-  st.pendingSay = text || undefined;
   if (!isEcho && text) st.turns = [...st.turns, { who: 'tutor', text }];
 };
 
 const onTutorSay = (st: BufState, raw: string) => {
   const text = clip(raw);
   if (!text) return;
-  const dup = st.pendingSay === text || st.retrySay === text;
-  st.retrySay = st.pendingSay === text ? text : undefined;
-  st.pendingSay = undefined;
   st.pendingEcho = text;
-  if (!dup) st.turns = [...st.turns, { who: 'tutor', text }];
-};
-
-const resetPending = (st: BufState) => {
-  st.pendingEcho = undefined;
-  st.pendingSay = undefined;
-  st.retrySay = undefined;
+  st.turns = [...st.turns, { who: 'tutor', text }];
 };
 
 export const makeTurnBuffer = (): TurnBuffer => {
   const st: BufState = { turns: [] };
   return {
-    childFinal: (raw) => { resetPending(st); addTurn(st, 'child', raw); },
+    childFinal: (raw) => { st.pendingEcho = undefined; addTurn(st, 'child', raw); },
     tutorFinal: (raw) => onTutorFinal(st, raw),
     tutorSay: (raw) => onTutorSay(st, raw),
-    audioArrived: () => { st.retrySay = undefined; },
-    take: () => { const out = st.turns; st.turns = []; resetPending(st); return out; },
+    take: () => { const out = st.turns; st.turns = []; st.pendingEcho = undefined; return out; },
   };
 };
 
@@ -73,13 +64,13 @@ const usageWithTurns = (u: VoiceUsage, buf: TurnBuffer, m: { model: string; purp
   return voiceRow(u, turns.length ? { ...m, turns } : m);
 };
 
+type BotMemo = { buf: string; last: string };
+
 const wrapListeners = (
   d: TranscriptDeps, buf: TurnBuffer, getSid: () => string | undefined, active: () => boolean,
   bot: BotMemo, on: Partial<VoiceEvents>,
 ): Partial<VoiceEvents> => ({
   ...on,
-  audioStarted: () => { if (active()) buf.audioArrived(); on.audioStarted?.(); },
-  audio: (pcm) => { if (active() && pcm.length) buf.audioArrived(); on.audio?.(pcm); },
   userText: (text, final) => { if (final && active()) buf.childFinal(text); on.userText?.(text, final); },
   botText: (text, done) => {
     if (done) { bot.last = text || bot.buf; bot.buf = ''; } else bot.buf += text;
@@ -88,20 +79,20 @@ const wrapListeners = (
   usage: (u) => d.record(usageWithTurns(u, buf, { model: d.provider.model, purpose: 'voice', ref: getSid(), now: d.now() })),
 } as Partial<VoiceEvents>);
 
-type BotMemo = { buf: string; last: string };
-
 const flushBuffer = (d: TranscriptDeps, buf: TurnBuffer, ref: string | undefined) => {
   const waiting = buf.take();
   if (waiting.length) d.record(emptyVoiceRow(waiting, { provider: d.provider.id, model: d.provider.model, ref, now: d.now() }));
 };
 
-const wrapSession = (d: TranscriptDeps, s: VoiceSession, buf: TurnBuffer): VoiceSession => ({
-  ...s,
-  say: (text) => { buf.tutorSay(text); s.say(text); },
-  close: async () => {
-    try { await s.close(); } finally { flushBuffer(d, buf, s.sessionId()); }
-  },
-});
+const wrapSession = (d: TranscriptDeps, s: VoiceSession, buf: TurnBuffer): VoiceSession => {
+  const wrapped: VoiceSession = {
+    ...s,
+    say: (text) => { buf.tutorSay(text); s.say(text); },
+    close: async () => { try { await s.close(); } finally { flushBuffer(d, buf, s.sessionId()); } },
+  };
+  rawSays.set(wrapped, (text) => s.say(text));
+  return wrapped;
+};
 
 type ActiveRef = { current: { buf: TurnBuffer; bot: BotMemo } | null };
 
