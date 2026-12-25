@@ -42,8 +42,10 @@ const verifyNoShareWithExactSibling = async (world: World, q1: string) => {
   seed(world, 'new-exact', ws2, 200, q1);
   seed(world, 'new-reword', ws2, 200, '小明原有5支铅笔，又买了3支，一共有多少支？');
   linkPhotos(world.db, world.dataDir);
-  expect(lineOf(world, 'new-exact')?.origin).toBe('parent');
-  expect(lineOf(world, 'new-reword')?.origin).toBe('sheet');
+  // 答题记录 shows only one of two rows this alike: that one keeps the parent's picture, the hidden twin gets no line.
+  const origins = ['new-exact', 'new-reword'].map((id) => lineOf(world, id)?.origin);
+  expect(origins.filter((o) => o === 'parent')).toHaveLength(1);
+  expect(origins.filter((o) => o === undefined)).toHaveLength(1);
 };
 
 describe('reworded question carry-over (item 3 / P4)', () => {

@@ -43,7 +43,7 @@ describe('link fault isolation (E.1)', () => {
     mkdirSync(join(w.dataDir, 'trace', `${hash1}.jpg`), { recursive: true });
     writeTrace(w.dataDir, `${hash2}.jpg`, jpeg(24, 24));
     seedSheet(w, 'bad-1', ws1, 300, 'q1');
-    seedSheet(w, 'bad-2', ws1, 200, 'q2');
+    seedSheet(w, 'bad-2', ws1, 300, 'q2');
     seedSheet(w, 'good-1', ws2, 100, 'q3');
     const warn = vi.fn();
     expect(linkPhotos(w.db, w.dataDir, warn)).toBe(1);

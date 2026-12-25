@@ -137,9 +137,11 @@ describe('photo linking', () => {
     w = await openPhotoWorld();
     const file = `${imgHash}.jpg`;
     const stmt = w.db.prepare('INSERT INTO attempts (id,ts,day,source,subject,skill,question,student,correct,is_right,err,worksheet_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
+    w.db.exec('BEGIN');
     stmt.run('old-visible', 1, '2026-01-01', 'practice', 'math', '加法', '1+1=', '2', '2', 1, '', null);
     stmt.run('deleted-new', 99999, '2026-12-01', 'practice', 'math', '加法', '2+2=', '4', '4', 1, '', null);
     Array.from({ length: 5005 }, (_, i) => stmt.run(`p-${i}`, 10 + i, '2026-06-01', 'practice', 'math', '加法', `q${i}`, '1', '1', 1, '', null));
+    w.db.exec('COMMIT');
     w.db.prepare('INSERT INTO deleted_attempts (id) VALUES (?)').run('deleted-new');
     w.db.prepare("INSERT INTO attempt_photos (attempt_id, file, origin) VALUES (?, ?, 'parent')").run('old-visible', file);
     expect(orphanFiles(w.db, OFF, [file])).toEqual([]);
