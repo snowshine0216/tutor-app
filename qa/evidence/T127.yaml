@@ -23,6 +23,7 @@ acs:
       - 'test: backend/src/photos/review-guards.test.ts :: LINK: readingSource uses the newest reading session, not the oldest'
       - 'test: backend/src/photos/review-guards.test.ts :: LINK: readingSource uses the newest read line of usage ledger, not the oldest'
       - 'test: backend/src/photos/round2-hidden.test.ts :: LINK: hidden older row gets its sheet page once a newer check stops hiding it'
+      - 'test: backend/src/photos/fresh-review.test.ts :: LINK: a 拍照读题 row without a reading_sessions line gets its page at the next start'
       - 'test: backend/src/memory/question-groups.test.ts :: LINK: a row whose subject the parent changed is still the same question as before'
       - 'test: backend/src/memory/question-groups.test.ts :: LINK: the same visual question without its figure is still one question'
       - 'test: backend/src/memory/question-groups.test.ts :: LINK: grouping rows shows exactly the rows that comparing every pair shows'
@@ -54,6 +55,9 @@ acs:
       - 'test: backend/src/photos/round2-carry.test.ts :: KEEP: reworded match uses newest earlier check instead of oldest'
       - 'test: backend/src/photos/round2-carry.test.ts :: KEEP: reworded match ignores deleted rows'
       - 'test: backend/src/photos/round2-carry.test.ts :: KEEP: a question missing from the newest earlier check takes the choice from the check before it'
+      - 'test: backend/src/photos/fresh-review.test.ts :: KEEP: a removed picture stays removed when the other near-duplicate is shown after the re-check'
+      - 'test: backend/src/photos/fresh-review.test.ts :: KEEP: an uploaded picture stays when the other near-duplicate is shown, and no file is left behind'
+      - 'test: backend/src/photos/fresh-review.test.ts :: KEEP: a third wording that fits both near-duplicates carries the choice of the shown one'
   - id: DELETE
     text: 'A shared file goes with its last visible row, and is then no longer served.'
     kind: unit
