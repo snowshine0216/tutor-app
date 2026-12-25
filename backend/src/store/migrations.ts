@@ -110,5 +110,8 @@ export const MIGRATIONS: readonly string[] = [
      attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE,
      file TEXT NOT NULL DEFAULT '',
      origin TEXT NOT NULL CHECK(origin IN ('sheet', 'parent', 'none')));
-   CREATE INDEX IF NOT EXISTS attempt_photos_file ON attempt_photos (file);`,
+   CREATE INDEX IF NOT EXISTS attempt_photos_file ON attempt_photos (file);
+   CREATE INDEX IF NOT EXISTS attempts_worksheet ON attempts (worksheet_id, ts);
+   CREATE INDEX IF NOT EXISTS reading_sessions_attempt ON reading_sessions (attempt_id);
+   CREATE INDEX IF NOT EXISTS usage_purpose_ref ON usage (purpose, ref);`,
 ];

@@ -1,16 +1,21 @@
 // Automatic photo linking (P5/P6): fills only active homework rows that have no attempt_photos line.
+import { sameQuestion } from '../memory/question';
 import type { Db } from '../store/db';
-import { copyFromTrace, listTracePhotos, validPhotoName } from './store';
+import { copyFromTrace, listTracePhotos, photoExists, validPhotoName } from './store';
 
 const WORKSHEET_ID = /^[a-f0-9]{16}$/;
 const SESSION_ID = /^reading-(.+)-\d+$/;
 
 type Candidate = { id: string; ts: number; worksheet_id: string | null; orig_question: string };
 type Carried = { file: string; origin: 'parent' | 'none' };
+type PriorRow = { orig_question: string; file: string | null; origin: string | null };
 type Stmt = ReturnType<Db['prepare']>;
 type Index = { traceSet: Set<string>; byPrefix: Map<string, string> };
 type Warn = (fields: object, msg: string) => void;
-type LinkCtx = { dataDir: string; index: Index; carryStmt: Stmt; sessionsStmt: Stmt; readStmt: Stmt; insertStmt: Stmt; warn: Warn };
+type LinkCtx = {
+  dataDir: string; index: Index; carryStmt: Stmt; prevCheckStmt: Stmt; newCheckStmt: Stmt;
+  sessionsStmt: Stmt; readStmt: Stmt; insertStmt: Stmt; warn: Warn;
+};
 
 const unlinkedHomework = (db: Db): Candidate[] => db.prepare(`
   SELECT a.id, a.ts, a.worksheet_id, COALESCE(o.question, a.question) AS orig_question
@@ -22,13 +27,26 @@ const unlinkedHomework = (db: Db): Candidate[] => db.prepare(`
   ORDER BY a.ts DESC, a.id DESC
 `).all() as Candidate[];
 
-// P4: carry over parent photo or removal from the newest earlier active row with the same sheet and original text.
-const carryOver = (carryStmt: Stmt, row: Candidate): Carried | null => {
-  if (!row.worksheet_id || !WORKSHEET_ID.test(row.worksheet_id)) return null;
-  const prev = carryStmt.get(row.worksheet_id, row.orig_question, row.id, row.ts, row.ts, row.id) as { file: string; origin: string } | undefined;
-  if (!prev) return null;
+const toCarried = (dataDir: string, prev: { file: string | null; origin: string | null }): Carried | null => {
   if (prev.origin === 'none') return { file: '', origin: 'none' };
-  return prev.origin === 'parent' && validPhotoName(prev.file) ? { file: prev.file, origin: 'parent' } : null;
+  const file = prev.file ?? '';
+  return prev.origin === 'parent' && photoExists(dataDir, file) ? { file, origin: 'parent' } : null;
+};
+
+// P4: exact original text first; else unique sameQuestion match in the newest earlier check, not claimed by another row.
+const fuzzyCarry = (ctx: LinkCtx, row: Candidate, wsId: string): Carried | null => {
+  const prevRows = ctx.prevCheckStmt.all(wsId, wsId, row.ts) as PriorRow[];
+  const matches = prevRows.filter((p) => sameQuestion(p.orig_question, row.orig_question));
+  if (matches.length !== 1) return null;
+  const hit = matches[0];
+  const others = new Set((ctx.newCheckStmt.all(wsId, row.ts, row.id) as { orig_question: string }[]).map((r) => r.orig_question));
+  return others.has(hit.orig_question) ? null : toCarried(ctx.dataDir, hit);
+};
+
+const carryOver = (ctx: LinkCtx, row: Candidate): Carried | null => {
+  if (!row.worksheet_id || !WORKSHEET_ID.test(row.worksheet_id)) return null;
+  const prev = ctx.carryStmt.get(row.worksheet_id, row.orig_question, row.id, row.ts, row.ts, row.id) as { file: string; origin: string } | undefined;
+  return prev ? toCarried(ctx.dataDir, prev) : fuzzyCarry(ctx, row, row.worksheet_id);
 };
 
 const indexTrace = (files: readonly string[]): Index => ({
@@ -62,19 +80,34 @@ const readingSource = (sessionsStmt: Stmt, readStmt: Stmt, traceSet: Set<string>
 
 const defaultWarn: Warn = (fields, msg) => console.warn(msg, fields);
 
+const CARRY_SQL = `SELECT p.file, p.origin FROM attempts a JOIN attempt_photos p ON p.attempt_id = a.id LEFT JOIN attempt_originals o ON o.id = a.id
+  WHERE a.source = 'homework' AND a.worksheet_id = ? AND COALESCE(o.question, a.question) = ?
+    AND a.id != ? AND (a.ts < ? OR (a.ts = ? AND a.id < ?))
+    AND NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)
+  ORDER BY a.ts DESC, a.id DESC LIMIT 1`;
+
+const PREV_CHECK_SQL = `SELECT COALESCE(o.question, a.question) AS orig_question, p.file, p.origin
+  FROM attempts a LEFT JOIN attempt_originals o ON o.id = a.id LEFT JOIN attempt_photos p ON p.attempt_id = a.id
+  WHERE a.source = 'homework' AND a.worksheet_id = ?
+    AND a.ts = (SELECT MAX(a2.ts) FROM attempts a2 WHERE a2.source = 'homework' AND a2.worksheet_id = ? AND a2.ts < ?
+      AND NOT EXISTS (SELECT 1 FROM deleted_attempts d2 WHERE d2.id = a2.id))
+    AND NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)`;
+
+const NEW_CHECK_SQL = `SELECT COALESCE(o.question, a.question) AS orig_question
+  FROM attempts a LEFT JOIN attempt_originals o ON o.id = a.id
+  WHERE a.source = 'homework' AND a.worksheet_id = ? AND a.ts = ? AND a.id != ?
+    AND NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)`;
+
+const prepareStatements = (db: Db) => ({
+  carryStmt: db.prepare(CARRY_SQL),
+  prevCheckStmt: db.prepare(PREV_CHECK_SQL),
+  newCheckStmt: db.prepare(NEW_CHECK_SQL),
+});
+
 const prepareContext = (db: Db, dataDir: string, warn: Warn): LinkCtx => ({
   dataDir,
   index: indexTrace(listTracePhotos(dataDir)),
-  carryStmt: db.prepare(`
-    SELECT p.file, p.origin
-    FROM attempts a
-    JOIN attempt_photos p ON p.attempt_id = a.id
-    LEFT JOIN attempt_originals o ON o.id = a.id
-    WHERE a.source = 'homework' AND a.worksheet_id = ? AND COALESCE(o.question, a.question) = ?
-      AND a.id != ? AND (a.ts < ? OR (a.ts = ? AND a.id < ?))
-      AND NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)
-    ORDER BY a.ts DESC, a.id DESC LIMIT 1
-  `),
+  ...prepareStatements(db),
   sessionsStmt: db.prepare('SELECT id FROM reading_sessions WHERE attempt_id = ? ORDER BY rowid DESC'),
   readStmt: db.prepare("SELECT meta FROM usage WHERE purpose = 'read' AND ref = ? ORDER BY id DESC LIMIT 1"),
   insertStmt: db.prepare('INSERT OR IGNORE INTO attempt_photos (attempt_id, file, origin) VALUES (?, ?, ?)'),
@@ -83,7 +116,7 @@ const prepareContext = (db: Db, dataDir: string, warn: Warn): LinkCtx => ({
 
 const linkOne = (row: Candidate, ctx: LinkCtx): number => {
   try {
-    const carried = carryOver(ctx.carryStmt, row);
+    const carried = carryOver(ctx, row);
     if (carried) return Number(ctx.insertStmt.run(row.id, carried.file, carried.origin).changes);
     const source = sheetSource(row.worksheet_id, ctx.index.byPrefix) ?? readingSource(ctx.sessionsStmt, ctx.readStmt, ctx.index.traceSet, row.id);
     const copied = source ? copyFromTrace(ctx.dataDir, source) : null;

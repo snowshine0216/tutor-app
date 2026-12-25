@@ -29,6 +29,11 @@ export const photoDraftView = (existingUrl: string | undefined, draft: PhotoDraf
     : { previewUrl: null, pickLabel: '添加图片', canRemove: false, canUndo: false, pendingNote: '' };
 };
 
+const TEXT_FIELDS = ['subject', 'day', 'skill', 'question', 'student', 'correct', 'right', 'err'] as const;
+
+export const isTextChanged = (initial: AttemptRow, current: AttemptRow): boolean =>
+  TEXT_FIELDS.some((key) => initial[key] !== current[key]);
+
 export const attemptPatchBody = (row: AttemptRow): Omit<AttemptRow, 'photo'> => {
   const { photo: _photo, ...body } = row;
   return body;
@@ -64,12 +69,19 @@ export const saveAttemptWithPhoto = async (
   row: AttemptRow,
   draft: PhotoDraft,
   deps: SaveDeps,
+  initial?: AttemptRow,
 ): Promise<SaveOutcome> => {
-  try {
-    await deps.patchAttempt(id, attemptPatchBody(row));
-  } catch (err) {
-    return { ok: false, stage: 'text', message: err instanceof Error ? err.message : '保存失败，请重试。' };
+  if (!initial || isTextChanged(initial, row)) {
+    try {
+      await deps.patchAttempt(id, attemptPatchBody(row));
+    } catch (err) {
+      return { ok: false, stage: 'text', message: err instanceof Error ? err.message : '保存失败，请重试。' };
+    }
   }
+  return savePhotoOnly(id, draft, deps);
+};
+
+const savePhotoOnly = async (id: string, draft: PhotoDraft, deps: SaveDeps): Promise<SaveOutcome> => {
   if (draft.kind === 'keep') return { ok: true };
   try {
     if (draft.kind === 'replace') await deps.putPhoto(id, draft.photo.base64);

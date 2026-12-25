@@ -3,9 +3,9 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { ServerDeps } from '../figures/feature';
 import { inspectJpeg } from '../figures/jpeg';
-import { orphanFiles } from '../photos/cleanup';
+import { takeOrphanFiles } from '../photos/cleanup';
 import { isPhotoServed } from '../photos/read';
-import { photoUrl, putPhoto, readPhotoBytes, removePhotoFiles, validPhotoName } from '../photos/store';
+import { photoUrl, putPhoto, readPhotoBytes, removePhotosSafe, validPhotoName } from '../photos/store';
 import type { Db } from '../store/db';
 
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -38,10 +38,26 @@ const setPhotoRow = (deps: ServerDeps, id: string, file: string, origin: 'parent
     db.prepare(`INSERT INTO attempt_photos (attempt_id, file, origin) VALUES (?, ?, ?)
       ON CONFLICT(attempt_id) DO UPDATE SET file = excluded.file, origin = excluded.origin`).run(id, file, origin);
     const oldFile = prev?.file && prev.file !== file ? [prev.file] : [];
-    const remove = orphanFiles(db, figures, oldFile);
+    const remove = takeOrphanFiles(db, figures, oldFile);
     db.exec('COMMIT');
     return remove;
   } catch (e) { db.exec('ROLLBACK'); throw e; }
+};
+
+const isFileReferenced = (db: Db, file: string): boolean =>
+  Boolean(db.prepare("SELECT 1 AS ok FROM attempt_photos WHERE file = ? AND origin IN ('sheet', 'parent') LIMIT 1").get(file));
+
+const saveUpload = (deps: ServerDeps, id: string, file: string, warn: (f: object, m: string) => void): string[] => {
+  try {
+    return setPhotoRow(deps, id, file, 'parent');
+  } catch (e) {
+    try {
+      if (!isFileReferenced(deps.db, file)) removePhotosSafe(deps.config.dataDir, [file], warn);
+    } catch (checkErr) {
+      warn({ file, err: (checkErr as Error).message }, 'check uploaded photo reference failed');
+    }
+    throw e;
+  }
 };
 
 const serve = (deps: ServerDeps) => async (req: FastifyRequest<{ Params: { name: string } }>, reply: FastifyReply) => {
@@ -58,16 +74,17 @@ const upload = (deps: ServerDeps) => async (req: FastifyRequest<{ Params: { id: 
   if (!isActive(deps.db, req.params.id)) return reply.code(404).send({ code: 'not_found' });
   const decoded = decodeJpeg(parsed.data.image);
   if (!decoded.ok) return reply.code(decoded.status).send({ code: decoded.code });
+  const warn = (f: object, m: string) => req.log.warn(f, m);
   const file = putPhoto(deps.config.dataDir, decoded.bytes, 'jpg');
-  const remove = setPhotoRow(deps, req.params.id, file, 'parent');
-  removePhotoFiles(deps.config.dataDir, remove);
+  const remove = saveUpload(deps, req.params.id, file, warn);
+  removePhotosSafe(deps.config.dataDir, remove, warn);
   return { photo: { url: photoUrl(file) } };
 };
 
 const remove = (deps: ServerDeps) => async (req: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) => {
   if (!isActive(deps.db, req.params.id)) return reply.code(404).send({ code: 'not_found' });
   const files = setPhotoRow(deps, req.params.id, '', 'none');
-  removePhotoFiles(deps.config.dataDir, files);
+  removePhotosSafe(deps.config.dataDir, files, (f, m) => req.log.warn(f, m));
   return { removed: true };
 };
 
