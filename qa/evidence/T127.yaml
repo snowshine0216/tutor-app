@@ -142,3 +142,4 @@ acs:
     kind: human
     evidence:
       - 'parent: 2026-12-25 accepted the plan ("accept")'
+      - 'parent: 2026-12-26 accepted the rules added after reviews ("Agree, committed") in docs/SPEC-attempt-photo.md'

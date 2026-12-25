@@ -1,6 +1,6 @@
 # T127 The worksheet photo in 学习情况
 
-Status: first version (faab96a) accepted by the parent on 2026-12-25 ("accept"). Added after reviews and waiting for the parent: the details of P4, P5, P6 and P9, and the limits after the fourth. Tasks: [todo-attempt-photo.md](../tasks/todo-attempt-photo.md).
+Status: first version (faab96a) accepted by the parent on 2026-12-25 ("accept"). Added after reviews (43ebe97) and accepted by the parent on 2026-12-26 ("Agree, committed"): the details of P4, P5, P6 and P9, and the limits after the fourth. Tasks: [todo-attempt-photo.md](../tasks/todo-attempt-photo.md).
 T108 (one crop per question, `FIGURES_ENABLED`) stays paused and off. This feature does not use its tables, routes or flag.
 
 ## 1. Problem
