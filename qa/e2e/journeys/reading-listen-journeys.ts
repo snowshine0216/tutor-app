@@ -3,7 +3,7 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { consoleErrors, pickPhoto, step } from './steps';
 import { injectMic, sayLine } from './mic';
-import { expectOneMicAtATime, expectRetiredBeforePlayback, mark, voiceProxy } from './next-listen';
+import { expectOneMicAtATime, expectRetiredBeforePlayback, mark, usedWebAudioSince, voiceProxy } from './next-listen';
 import { attempts } from './reading-actions';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -100,17 +100,49 @@ const openAutoReading = async (page: Page) => {
   return voice;
 };
 
-export const nextReadListen = async (page: Page, info: TestInfo) => {
+export type SpeakMode = 'saved' | 'streamed';
+
+const fulfillStreamed = async (route: import('@playwright/test').Route) => {
+  const response = await route.fetch();
+  const body = await response.body();
+  const { 'content-length': _len, ...rest } = response.headers();
+  await route.fulfill({ status: response.status(), headers: { ...rest, 'x-cache': 'miss' }, body });
+};
+
+const fulfillSaved = async (route: import('@playwright/test').Route) => {
+  let response = await route.fetch();
+  for (let i = 0; i < 6 && response.headers()['x-cache'] !== 'hit'; i += 1) {
+    await response.body();
+    await response.dispose();
+    response = await route.fetch();
+  }
+  if (response.headers()['x-cache'] !== 'hit') {
+    const got = response.headers()['x-cache'] ?? 'none';
+    await response.dispose();
+    throw new Error(`expected /api/speak to return x-cache: hit within 6 tries, got ${got}`);
+  }
+  await route.fulfill({ response });
+};
+
+const routeSpeakMode = (page: Page, mode: SpeakMode) =>
+  page.route('**/api/speak', (route) => (mode === 'streamed' ? fulfillStreamed(route) : fulfillSaved(route)));
+
+export const nextReadListen = async (page: Page, info: TestInfo, mode: SpeakMode = 'saved') => {
   const errors = consoleErrors(page);
+  await routeSpeakMode(page, mode);
   const voice = await openAutoReading(page);
   await button(page, '学会了，看题目').click();
   await page.getByLabel(/自动模式/).check();
+  const started = await mark(page);
   const w: World = { page, voice, before: await writesToQ1(page) };
   await step(page, info, 1, 'idle-next-then-read', () => idleNextThenRead(w));
+  expect(await usedWebAudioSince(page, started), `expected /api/speak mode "${mode}"`).toBe(mode === 'streamed');
   await step(page, info, 2, 'live-next-then-read', () => liveNextThenRead(w));
   await step(page, info, 3, 'connecting-handoff', () => connectingHandoff(w));
   await step(page, info, 4, 'read-after-narration', () => readAfterNarration(w));
   await step(page, info, 5, 'spoken-answer-on-q2', () => spokenAnswerOnQ2(w));
+  expect(await usedWebAudioSince(page, started), `expected /api/speak mode "${mode}"`).toBe(mode === 'streamed');
+  await page.unroute('**/api/speak');
   expect(errors).toEqual([]);
 };
 
