@@ -1,6 +1,6 @@
 # T124 · Send Tutor's traces to Phoenix
 
-Status: **draft for the parent's review, 2026-12-25. No code before approval.**
+Status: **accepted by the parent, 2026-12-25.** Contract: `docs/SPEC-tracing.md`.
 
 Builds step 6 and part of step 7 of [the tracing overview](plan-tutor-tracing-evals.md), using the choices in [part D](plan-tutor-phoenix.md).
 Where this page differs from part D, this page is the newer proposal. The differences are listed at the end.
