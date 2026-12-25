@@ -156,11 +156,13 @@ const seedDb = (dbPath: string): void => {
 };
 
 export const seedTutorData = (dataDir: string): { dbPath: string } => {
-  for (const sub of ['trace', 'lab', 'voice-incidents']) mkdirSync(join(dataDir, sub), { recursive: true });
+  for (const sub of ['trace', 'lab', 'figures', 'voice-incidents', 'speak']) mkdirSync(join(dataDir, sub), { recursive: true });
   writeFileSync(join(dataDir, 'trace', 'worksheet-1.jpg'), 'fake-photo-bytes-1');
   writeFileSync(join(dataDir, 'lab', 'lab-1.png'), 'fake-lab-bytes');
+  writeFileSync(join(dataDir, 'figures', 'fig-1.png'), 'fake-figure-bytes');
   writeFileSync(join(dataDir, 'voice-incidents', 'inc-1.json'), '{"ok":true}');
   writeFileSync(join(dataDir, 'video-tasks.json'), '[]');
+  writeFileSync(join(dataDir, 'speak', 'skip.mp3'), 'ignored');
   writeFileSync(join(dataDir, 'speak-ignored.mp3'), 'ignored');
   const dbPath = join(dataDir, 'tutor.sqlite');
   seedDb(dbPath);

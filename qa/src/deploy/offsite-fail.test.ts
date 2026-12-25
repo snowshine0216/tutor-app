@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runOffsite } from '../../../deploy/src/offsite';
 import { makeEnv, seedTutorData, startFakeR2, writeSettingsFile, writeStandInAge } from './offsite-fixture';
@@ -40,12 +40,12 @@ describe('offsite FAIL', () => {
       expect(await runOffsite('database', opts(env, settingsPath, r2.cert))).toBe(1);
       writeFileSync(db, 'not a sqlite file');
       expect(await runOffsite('database', opts(env, settingsPath, r2.cert))).toBe(1);
-      const linkTarget = join(env.root, 'real.sqlite');
-      writeFileSync(linkTarget, 'x');
-      symlinkSync(linkTarget, join(env.dataDir, 'link.sqlite'));
+      seedTutorData(join(env.root, 'real'));
+      rmSync(db);
+      symlinkSync(join(env.root, 'real', 'tutor.sqlite'), db);
+      expect(await runOffsite('database', opts(env, settingsPath, r2.cert))).toBe(1);
       expect(stageEmpty(env.stateDir)).toBe(true);
-      const status = JSON.parse(readFileSync(join(env.stateDir, 'status.json'), 'utf8'));
-      expect(status.lastError.code).toBe('source');
+      expect(JSON.parse(readFileSync(join(env.stateDir, 'status.json'), 'utf8')).lastError.code).toBe('source');
     } finally { await r2.close(); r2.cleanup(); env.cleanup(); }
   });
 

@@ -23,6 +23,13 @@ const expectRefused = (dir: string, value: string): void => {
   expect(msg).not.toContain(value);
 };
 
+const makeCurlEnvProbe = (dir: string) => {
+  const dump = join(dir, 'curl.env');
+  const bin = join(dir, 'curl-wrap');
+  writeFileSync(bin, `#!/bin/sh\n/usr/bin/env >> ${JSON.stringify(dump)}\nexec /usr/bin/curl "$@"\n`, { mode: 0o755 });
+  return { dump, bin };
+};
+
 describe('offsite SEAL and SECRET', () => {
   it('SEAL: sends only encrypted bytes and removes unencrypted staging files before upload', async () => {
     const r2 = await startFakeR2();
@@ -72,13 +79,13 @@ describe('offsite SEAL and SECRET', () => {
     const env = makeEnv();
     try {
       const real = writeSettingsFile(env.root);
+      expect(() => readOffsiteSettings(real)).toThrow(/owned by root/i);
       const link = join(env.root, 'link.env');
       symlinkSync(real, link);
       expect(() => readOffsiteSettings(link, { requireRootOwner: false })).toThrow(/OFFSITE_ENV|symlink/i);
       chmodSync(real, 0o640);
       expect(() => readOffsiteSettings(real, { requireRootOwner: false })).toThrow(/permission/i);
-      const httpFile = writeSettingsFile(env.root, { OFFSITE_ENDPOINT: 'http://127.0.0.1:80' });
-      expect(() => readOffsiteSettings(httpFile, { requireRootOwner: false })).toThrow(/OFFSITE_ENDPOINT/);
+      expect(() => readOffsiteSettings(writeSettingsFile(env.root, { OFFSITE_ENDPOINT: 'http://127.0.0.1:80' }), { requireRootOwner: false })).toThrow(/OFFSITE_ENDPOINT/);
       expect(() => escapeCurlValue('bad\nvalue')).toThrow(/line break/i);
       expect(() => escapeCurlValue('bad\rvalue')).toThrow(/line break/i);
     } finally { env.cleanup(); }
@@ -89,15 +96,19 @@ describe('offsite SEAL and SECRET', () => {
     const env = makeEnv();
     const logs: string[] = [];
     const seenArgs: string[][] = [];
+    const probe = makeCurlEnvProbe(env.root);
+    process.env.OFFSITE_KEY_SECRET = TEST_SECRET;
     try {
       seedTutorData(env.dataDir);
       const settingsPath = writeSettingsFile(env.root, { OFFSITE_ENDPOINT: r2.endpoint, OFFSITE_KEY_SECRET: TEST_SECRET });
       const cfg = buildCurlConfig({ keyId: TEST_KEY_ID, keySecret: TEST_SECRET, url: `${r2.endpoint}/b/k`, contentMd5: 'abc==' });
       expect([cfg.includes('\\"'), cfg.includes('\\\\')]).toEqual([true, true]);
-      expect(await runOffsite('database', { ...optsFor(env, settingsPath, r2.cert, logs), onSpawn: (cmd, args) => seenArgs.push([cmd, ...args]) })).toBe(0);
+      expect(await runOffsite('database', { ...optsFor(env, settingsPath, r2.cert, logs), curlBin: probe.bin, onSpawn: (cmd, args) => seenArgs.push([cmd, ...args]) })).toBe(0);
+      const curlEnv = readFileSync(probe.dump, 'utf8');
+      expect([curlEnv.includes(TEST_SECRET), curlEnv.includes(TEST_KEY_ID)]).toEqual([false, false]);
       const all = [logs.join('\n'), readFileSync(join(env.stateDir, 'status.json'), 'utf8'), JSON.stringify(seenArgs)].join('\n');
       for (const secret of [TEST_SECRET, TEST_KEY_ID, r2.endpoint]) expect(all).not.toContain(secret);
-    } finally { await r2.close(); r2.cleanup(); env.cleanup(); }
+    } finally { delete process.env.OFFSITE_KEY_SECRET; await r2.close(); r2.cleanup(); env.cleanup(); }
   });
 
   it('SECRET: error messages never leak secret, response body, data filename or endpoint', async () => {
@@ -107,15 +118,13 @@ describe('offsite SEAL and SECRET', () => {
     try {
       seedTutorData(env.dataDir);
       writeFileSync(join(env.dataDir, 'trace', 'secret-name-xyz.jpg'), 'img');
-      r2.hooks.putStatus = 500;
       const settingsPath = writeSettingsFile(env.root, { OFFSITE_ENDPOINT: r2.endpoint, OFFSITE_KEY_SECRET: TEST_SECRET });
-      const code = await runOffsite('database', optsFor(env, settingsPath, r2.cert, logs));
-      expect(code).toBe(1);
-      const joined = `${logs.join('\n')}\n${readFileSync(join(env.stateDir, 'status.json'), 'utf8')}`;
-      expect(joined).not.toContain(TEST_SECRET);
-      expect(joined).not.toContain('SECRET_BODY_LEAK');
-      expect(joined).not.toContain('secret-name-xyz');
-      expect(joined).not.toContain(r2.endpoint);
+      for (const status of [500, 403]) {
+        r2.hooks.putStatus = status;
+        expect(await runOffsite('database', optsFor(env, settingsPath, r2.cert, logs))).toBe(1);
+        const joined = `${logs.join('\n')}\n${readFileSync(join(env.stateDir, 'status.json'), 'utf8')}`;
+        for (const bad of [TEST_SECRET, 'SECRET_BODY_LEAK', 'secret-name-xyz', r2.endpoint]) expect(joined).not.toContain(bad);
+      }
     } finally { await r2.close(); r2.cleanup(); env.cleanup(); }
   });
 });

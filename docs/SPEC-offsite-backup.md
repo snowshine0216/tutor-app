@@ -7,7 +7,7 @@ Plan and reasons: `tasks/plan-offsite-backup.md`. The parent approved it on 2026
 | Kind | Contents | Timer (Asia/Singapore, `Persistent=true`) | Object key |
 |---|---|---|---|
 | `database` | SQLite online copy of `tutor.sqlite`, integrity checked, gzip | every day 03:45 | `db/tutor-<stamp>.sqlite.gz.age` |
-| `photos` | tar of `trace/`, `lab/`, `voice-incidents/`, `video-tasks.json` | Sunday 04:15 | `photos/tutor-photos-<stamp>.tar.age` |
+| `photos` | tar of `trace/`, `lab/`, `figures/`, `voice-incidents/`, `video-tasks.json` | Sunday 04:15 | `photos/tutor-photos-<stamp>.tar.age` |
 
 `<stamp>` is `backupStamp(now)`, so a key is never reused. R2 rules set by the parent delete `db/` after 90 days and `photos/` after 35, and lock every object for 30 days. The server never deletes an object.
 Not copied: `speak/`, `spike/`, `backup-*.sqlite`, Phoenix, everything under `/etc`.
@@ -23,7 +23,7 @@ Not copied: `speak/`, `spike/`, `backup-*.sqlite`, Phoenix, everything under `/e
 1. Take its own lock (not the deploy lock), with the same stale-lock rule as `lock.ts`. If a live run holds it: log and exit 1. The two timers are 30 minutes apart.
 2. Make a private staging folder, 0700, under `/var/lib/tutor-offsite/stage`. Remove leftovers of dead runs first.
 3. `database`: `backupDatabase` into staging, then gzip. A missing, empty, linked or damaged database is an error.
-   `photos`: copy regular files into staging, never following links. A file that vanishes between listing and copying is skipped. A missing `trace/` folder, or no photo in it, is an error; the other three may be absent. Then tar.
+   `photos`: copy regular files into staging, never following links. A file that vanishes between listing and copying is skipped. A missing `trace/` folder, or no photo in it, is an error; the other four may be absent. Then tar.
 4. Encrypt with `/opt/tutor/age/age -r <recipient>`. Delete the unencrypted files as soon as the encrypted file exists.
 5. Upload with one `curl` PUT, `--aws-sigv4 "aws:amz:auto:s3"`, HTTPS only, no redirects, with a time limit and bounded retries. Key ID and secret go to curl on standard input (`--config -`): never in arguments, environment, logs or errors. Send `Content-MD5` so that R2 refuses a damaged upload. Refuse a file over 4.5 GB with a clear message.
 6. Ask for the object again (HEAD) and compare its length. Only then record success.
@@ -49,7 +49,7 @@ A failed run keeps the last good entry and sets `lastError`. A good run of the s
 - 调用记录 says: 每晚服务器备份最多保留 14 天；加密的异地备份中，文字最多保留 90 天，照片最多 35 天。
 
 ## 7. Install
-`install.sh` installs `age` from the pinned official release (checksum in `deploy/pins`, like Node and uv), creates the folders, copies the units, and enables and starts the two timers. It never creates, prints or overwrites `offsite.env`. Repeating it is safe. No Ubuntu package is added and no other service is restarted.
+`install.sh` installs `age` from the pinned official release (checksum in `deploy/pins`, like Node and uv), creates the folders, copies the units, and enables and starts the two timers. It never creates, prints or overwrites `offsite.env`. Repeating it is safe. No Ubuntu package is added and no other service is restarted. Because `tutor.service` reads `TUTOR_OFFSITE_STATUS` only at start, the parent restarts Tutor once after setup (not while the app is in use, since it ends a live voice chat).
 The two services are `Type=oneshot` with a start limit, `UMask=0077`, `PrivateTmp`, `ProtectHome`, `NoNewPrivileges`, `ProtectSystem=strict` and write access only to `/var/lib/tutor-offsite` and what the SQLite online copy needs in the data folder.
 
 ## 8. Tests

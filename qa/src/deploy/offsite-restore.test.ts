@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { DatabaseSync } from 'node:sqlite';
 import { gunzipSync } from 'node:zlib';
 import { runOffsite } from '../../../deploy/src/offsite';
 import { checkOffsiteDatabase } from '../../../deploy/src/offsite-check';
@@ -19,6 +20,22 @@ const opts = (env: ReturnType<typeof makeEnv>, settingsPath: string, caCert: str
 const decrypt = (ageBin: string, input: string, output: string): void => {
   const res = spawnSync(ageBin, ['-d', '-o', output, input], { encoding: 'utf8' });
   expect(res.status, res.stderr).toBe(0);
+};
+
+const listFiles = (root: string, prefix = ''): string[] =>
+  readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    return entry.isDirectory() ? listFiles(join(root, entry.name), rel) : [rel];
+  }).sort();
+
+const makeIndexCorruptDb = (path: string): void => {
+  const db = new DatabaseSync(path);
+  db.exec("PRAGMA journal_mode = DELETE; CREATE TABLE attempts (id TEXT PRIMARY KEY); CREATE TABLE reading_sessions (id TEXT PRIMARY KEY); CREATE TABLE usage (id TEXT PRIMARY KEY); INSERT INTO attempts VALUES ('a1'); INSERT INTO reading_sessions VALUES ('r1'); INSERT INTO usage VALUES ('INTEGRITY_MARK_1');");
+  db.close();
+  const buf = readFileSync(path);
+  const first = buf.indexOf(Buffer.from('INTEGRITY_MARK_1'));
+  buf[buf.indexOf(Buffer.from('INTEGRITY_MARK_1'), first + 1)] = 'X'.charCodeAt(0);
+  writeFileSync(path, buf);
 };
 
 describe('offsite RESTORE and STATE', () => {
@@ -54,10 +71,9 @@ describe('offsite RESTORE and STATE', () => {
       writeFileSync(agePath, r2.objects.get(`/${TEST_BUCKET}/photos/tutor-photos-2026-12-25T034500000Z.tar.age`)!.bytes);
       decrypt(env.ageBin, agePath, tarPath);
       expect(spawnSync('tar', ['-xf', tarPath, '-C', outDir]).status).toBe(0);
+      expect(listFiles(outDir)).toEqual(['figures/fig-1.png', 'lab/lab-1.png', 'trace/worksheet-1.jpg', 'video-tasks.json', 'voice-incidents/inc-1.json']);
       expect(readFileSync(join(outDir, 'trace', 'worksheet-1.jpg'), 'utf8')).toBe('fake-photo-bytes-1');
-      expect(readFileSync(join(outDir, 'lab', 'lab-1.png'), 'utf8')).toBe('fake-lab-bytes');
-      expect(readFileSync(join(outDir, 'voice-incidents', 'inc-1.json'), 'utf8')).toBe('{"ok":true}');
-      expect(readFileSync(join(outDir, 'video-tasks.json'), 'utf8')).toBe('[]');
+      expect(readFileSync(join(outDir, 'figures', 'fig-1.png'), 'utf8')).toBe('fake-figure-bytes');
     } finally { await r2.close(); r2.cleanup(); env.cleanup(); }
   });
 
@@ -71,6 +87,8 @@ describe('offsite RESTORE and STATE', () => {
       });
       expect(code).toBe(0);
       expect(logs).toEqual(['offsite: not set up']);
+      expect(existsSync(join(env.stateDir, 'status.json'))).toBe(false);
+      expect(readdirSync(env.stateDir)).toEqual([]);
     } finally { env.cleanup(); }
   });
 
@@ -101,6 +119,9 @@ describe('offsite RESTORE and STATE', () => {
       const corrupt = join(env.root, 'corrupt.sqlite');
       writeFileSync(corrupt, 'not-sqlite');
       expect(() => checkOffsiteDatabase(corrupt)).toThrow();
+      const indexCorrupt = join(env.root, 'index-corrupt.sqlite');
+      makeIndexCorruptDb(indexCorrupt);
+      expect(() => checkOffsiteDatabase(indexCorrupt)).toThrow(/integrity_check/);
     } finally { env.cleanup(); }
   });
 });

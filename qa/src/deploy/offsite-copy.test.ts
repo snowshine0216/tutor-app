@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { runOffsite } from '../../../deploy/src/offsite';
@@ -36,17 +36,20 @@ describe('offsite COPY', () => {
   it('COPY: stores photos under a new stamp and skips absent optional entries', async () => {
     const r2 = await startFakeR2();
     const env = makeEnv();
+    let stageDuringPut: string[] = [];
     try {
       mkdirSync(join(env.dataDir, 'trace'), { recursive: true });
       writeFileSync(join(env.dataDir, 'trace', 'only.jpg'), 'img');
-      const settingsPath = writeSettingsFile(env.root, { OFFSITE_ENDPOINT: r2.endpoint });
-      const code = await runOffsite('photos', baseOpts(env, settingsPath, r2.cert));
+      r2.hooks.onPutStart = () => {
+        stageDuringPut = readdirSync(join(env.stateDir, 'stage')).flatMap((d) => readdirSync(join(env.stateDir, 'stage', d)));
+      };
+      const code = await runOffsite('photos', baseOpts(env, writeSettingsFile(env.root, { OFFSITE_ENDPOINT: r2.endpoint }), r2.cert));
       expect(code).toBe(0);
+      expect(stageDuringPut.every((name) => name.endsWith('.age'))).toBe(true);
       const key = `/${TEST_BUCKET}/photos/tutor-photos-2026-12-25T034500000Z.tar.age`;
       expect(r2.objects.has(key)).toBe(true);
-      const status = JSON.parse(readFileSync(join(env.stateDir, 'status.json'), 'utf8'));
-      expect(status.photos.at).toBe('2026-12-25T03:45:00.000Z');
-      expect(status.photos.bytes).toBe(r2.objects.get(key)!.bytes.length);
+      expect(JSON.parse(readFileSync(join(env.stateDir, 'status.json'), 'utf8')).photos)
+        .toEqual({ at: '2026-12-25T03:45:00.000Z', bytes: r2.objects.get(key)!.bytes.length });
     } finally { await r2.close(); r2.cleanup(); env.cleanup(); }
   });
 

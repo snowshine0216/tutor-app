@@ -388,6 +388,14 @@ Encrypted copies run from `deploy/src/offsite-cli.ts` (`tutor-offsite-db.timer` 
    unset OFFSITE_KEY_SECRET OFFSITE_KEY_ID
    ```
    The installer never creates, prints, or overwrites `/etc/tutor/offsite.env`. The server encrypts with `/opt/tutor/age/age` using only the public key.
+4. If the offsite timers are not installed yet, rerun the installer as in section 8 (do not duplicate those commands here). Then restart Tutor so it reads `TUTOR_OFFSITE_STATUS` (do not run while she is using the app — restarting ends a live voice chat):
+   ```bash
+   ssh -n root@<server-ip> 'systemctl restart tutor'
+   ```
+   After running the first copy below, check on the server that the route reports `"setUp":true`:
+   ```bash
+   ssh -n root@<server-ip> 'curl -fsS --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:8787/api/offsite/status'
+   ```
 
 ### Manual run and checking
 
@@ -433,10 +441,15 @@ ssh -n root@<server-ip> 'journalctl -u tutor-offsite-db -u tutor-offsite-photos 
    mkdir -p "$photos_dir/out" &&
    tar -xf "$photos_dir/photos.tar" -C "$photos_dir/out"
    ```
-3. Copy back the folders you need (`trace/`, `lab/`, `voice-incidents/`, `video-tasks.json`) and fix ownership on the server:
+3. Copy back the folders you need (`trace/`, `lab/`, `figures/`, `voice-incidents/`, `video-tasks.json`) without changing ownership or directory permissions on `/var/lib/tutor/data`. Repair ownership even if `rsync` stops partway, while still failing the block:
    ```bash
-   rsync -a "$photos_dir/out/" root@<server-ip>:/var/lib/tutor/data/ &&
-   ssh -n root@<server-ip> 'chown -Rh tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data'
+   rsync -rt --omit-dir-times "$photos_dir/out/" root@<server-ip>:/var/lib/tutor/data/
+   rc=$?
+   ssh -n root@<server-ip> 'chown -Rh tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data' || rc=$?
+   if [ "$rc" -ne 0 ]; then
+     echo 'photo restore or ownership repair failed'
+     false
+   fi
    ```
 4. Delete the opened files on the Mac when finished:
    ```bash

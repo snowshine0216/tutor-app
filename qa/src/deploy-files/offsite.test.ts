@@ -54,7 +54,8 @@ it('INSTALL: offsite units have hardening, timers, exact ReadWritePaths and no E
   const dbSvc = readRepo('deploy/systemd/tutor-offsite-db.service');
   const phSvc = readRepo('deploy/systemd/tutor-offsite-photos.service');
   expect(hasAll(dbSvc, [...UNIT_HARDENING, 'ExecStart=/opt/tutor/node/bin/node /opt/tutor/deployer/src/offsite-cli.ts database', 'ReadWritePaths=/var/lib/tutor-offsite /var/lib/tutor/data'])).toEqual([]);
-  expect(hasAll(phSvc, [...UNIT_HARDENING, 'ExecStart=/opt/tutor/node/bin/node /opt/tutor/deployer/src/offsite-cli.ts photos', 'ReadWritePaths=/var/lib/tutor-offsite'])).toEqual([]);
+  expect(hasAll(phSvc, [...UNIT_HARDENING, 'After=tutor-offsite-db.service', 'ExecStart=/opt/tutor/node/bin/node /opt/tutor/deployer/src/offsite-cli.ts photos', 'ReadWritePaths=/var/lib/tutor-offsite'])).toEqual([]);
+  expect(phSvc).not.toMatch(/^(Requires|Wants)=.*tutor-offsite-db/m);
   expect(dbSvc + phSvc).not.toContain('EnvironmentFile=');
   expect(hasAll(readRepo('deploy/systemd/tutor-offsite-db.timer'), ['OnCalendar=*-*-* 03:45:00 Asia/Singapore', 'Persistent=true', 'Unit=tutor-offsite-db.service'])).toEqual([]);
   expect(hasAll(readRepo('deploy/systemd/tutor-offsite-photos.timer'), ['OnCalendar=Sun *-*-* 04:15:00 Asia/Singapore', 'Persistent=true', 'Unit=tutor-offsite-photos.service'])).toEqual([]);
@@ -69,12 +70,11 @@ it('INSTALL: install.sh is repeatable, creates offsite dirs, never touches offsi
     writeFileSync(join(root, 'etc/tutor/offsite.env'), 'KEEP_OFFSITE_ENV\n', { mode: 0o600 });
     chmodSync(join(root, 'etc/tutor/offsite.env'), 0o600);
     const second = runInstall(root);
-    expect([second.status, (second.stdout + second.stderr).includes('KEEP_OFFSITE_ENV')]).toEqual([0, false]);
-    expect(readFileSync(join(root, 'etc/tutor/offsite.env'), 'utf8')).toBe('KEEP_OFFSITE_ENV\n');
-    expect(hasAll(readRepo('deploy/install.sh'), [
-      'systemctl enable tutor-offsite-db.timer tutor-offsite-photos.timer',
-      'systemctl start tutor-offsite-db.timer tutor-offsite-photos.timer',
-    ])).toEqual([]);
+    expect([second.status, (second.stdout + second.stderr).includes('KEEP_OFFSITE_ENV'), readFileSync(join(root, 'etc/tutor/offsite.env'), 'utf8'), statSync(join(root, 'etc/tutor/offsite.env')).mode & 0o777])
+      .toEqual([0, false, 'KEEP_OFFSITE_ENV\n', 0o600]);
+    expect(statSync(join(ROOT, 'deploy/env/offsite.env.example')).mode & 0o777).toBe(0o644);
+    expect(readRepo('deploy/install.sh')).toMatch(/^install_age$/m);
+    expect(hasAll(readRepo('deploy/install.sh'), ['systemctl enable tutor-offsite-db.timer tutor-offsite-photos.timer', 'systemctl start tutor-offsite-db.timer tutor-offsite-photos.timer'])).toEqual([]);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -85,11 +85,16 @@ it('RESTORE: SOP documents offsite setup, manual run, checking, restore and 90/3
   expect(sop.slice(sop.indexOf('## 11.'), sop.indexOf('## 12.'))).toContain('tutor-offserver');
   expect(hasAll(s15, ['90 days', '35 days'])).toEqual([]);
   expect(hasAll(s18, [
-    'age-keygen', 'two places', '/etc/tutor/offsite.env', 'offsite-cli.ts database',
-    'offsite-cli.ts photos', 'offsite-check.ts', 'restore-cli.ts', 'age -d', 'gunzip', 'tar -x',
+    'age-keygen', 'two places', '/etc/tutor/offsite.env', 'section 8', 'systemctl restart tutor',
+    'http://127.0.0.1:8787/api/offsite/status', 'offsite-cli.ts database', 'offsite-cli.ts photos',
+    'offsite-check.ts', 'restore-cli.ts', 'age -d', 'gunzip', 'tar -x', 'figures/',
+    'rsync -rt --omit-dir-times',
   ])).toEqual([]);
+  const [envAt, restartAt, checkAt] = [s18.indexOf('mv "$stage" /etc/tutor/offsite.env'), s18.indexOf('systemctl restart tutor'), s18.indexOf('/api/offsite/status')];
+  expect(envAt > 0 && restartAt > envAt && checkAt > restartAt).toBe(true);
+  expect(s18).toMatch(/rc=\$\?[\s\S]*chown -Rh tutor:tutor \/var\/lib\/tutor\/data && chmod 700 \/var\/lib\/tutor\/data' \|\| rc=\$\?[\s\S]*if \[ "\$rc" -ne 0 \]/);
   expect(s18).toMatch(/delete the opened/i);
-  expect(s18).not.toMatch(/\/Users\/|\/home\/[a-z]|\b(?:\d{1,3}\.){3}\d{1,3}\b/);
+  expect(s18.replaceAll('127.0.0.1', '')).not.toMatch(/\/Users\/|\/home\/[a-z]|\b(?:\d{1,3}\.){3}\d{1,3}\b/);
 });
 
 it('INSTALL: install_age_archive verifies SHA-256, extracts age/age mode 0755, and cleans up on mismatch', () => {

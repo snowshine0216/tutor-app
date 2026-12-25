@@ -16,7 +16,7 @@ export type PackResult = {
   cleanupPaths: string[];
 };
 
-const OPTIONAL_DIRS = ['lab', 'voice-incidents'] as const;
+const OPTIONAL_DIRS = ['lab', 'figures', 'voice-incidents'] as const;
 const OPTIONAL_FILES = ['video-tasks.json'] as const;
 
 export const createStageDir = (stageRoot: string): string => {

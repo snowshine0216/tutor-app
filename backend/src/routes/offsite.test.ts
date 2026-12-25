@@ -93,6 +93,7 @@ describe('STATE: GET /api/offsite/status', () => {
 
   it('STATE: enforces the same host/origin guard as other parent routes', async () => {
     const app = await makeApp();
+    expect((await app.inject({ url: '/api/offsite/status', headers: { host: '127.0.0.1:8787' } })).statusCode).toBe(200);
     const res = await app.inject({ url: '/api/offsite/status', headers: { host: 'evil.example' } });
     expect(res.statusCode).toBe(403);
   });
