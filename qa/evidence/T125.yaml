@@ -25,6 +25,8 @@ acs:
       - 'test: backend/src/voice/speak-stream.test.ts :: LONG: times out when first audio never arrives'
       - 'test: backend/src/voice/speak-stream.test.ts :: LONG: times out on mid-clip silence and never caches the incomplete clip'
       - 'test: web/src/voice/reader-stream.test.ts :: LONG: plays past 20 s while chunks arrive; 12 s silence errors without browser fallback'
+      - 'test: web/src/voice/playback-edges.test.ts :: LONG: a 30 s clip that arrives at once plays to the end'
+      - 'test: web/src/voice/playback-edges.test.ts :: LONG: a 4 s gap in delivery is not the end of the line'
   - id: ONCE
     text: 'Each clip is paid for, recorded and cached once, also after a stop, a closed page or a second request in progress, and an incomplete clip is not cached.'
     kind: unit
@@ -34,6 +36,7 @@ acs:
       - 'test: backend/src/routes/speak-stream-route.test.ts :: ONCE: cache hit returns full WAV with Content-Length and x-cache hit'
       - 'test: backend/src/routes/speak-stream-route.test.ts :: ONCE: second request joins in progress from start with one provider call'
       - 'test: backend/src/routes/speak-stream-route.test.ts :: ONCE: client disconnecting before first audio settles the route and still caches once'
+      - 'test: web/src/voice/playback-edges.test.ts :: ONCE: a saved clip plays through the shared audio element'
   - id: FAIL
     text: 'Every failure ends the line, and the button can be used again.'
     kind: unit
