@@ -8,11 +8,11 @@ Spec: `docs/SPEC-rubrics.md`. Plan: [plan B](plan-tutor-error-analysis.md). Crit
 - [x] Step 2 examples and label sheets
 - [x] Step 3 agreement report, status, command
 - [x] Step 4 `docs/qa/rubrics.md`, plan B points to the cards, evidence file
+- [x] Step 5 the parent agreed to the scope and the wording on 2026-12-25; the six cards are version 1.0
 - [ ] Review, full verify, independent grade
 
 Later, each with its own go-ahead:
 
-- [ ] The parent approves the wording of the six cards (version 1.0)
 - [ ] The parent and a second reader label batch 1 of E-method and G-leak
 - [ ] Record the verdict with the voice turns, then check V-progress and V-letter by code. After T127 and T128 are merged
 - [ ] Weekly pick: every flagged conversation and ten ordinary ones. After the Phoenix export exists

@@ -7,7 +7,10 @@ the wording. Nothing here calls a model or costs money. Spec: [SPEC-rubrics](../
 
 ## Approve a card
 
-Every card starts as `draft-1`, and a draft cannot be labelled.
+All six cards are `1.0`, approved by the parent on 2026-12-25 with the wording unchanged. They can be labelled.
+To change a `1.0` card, see "Change a version".
+
+A card that is still a draft (`draft-N`) cannot be labelled. To approve a draft:
 
 1. Read the card. Tell the agent what to correct.
 2. The agent adds a `history` entry: `version: '1.0'` (in quotes), the date, one line on the change, and the fingerprint.

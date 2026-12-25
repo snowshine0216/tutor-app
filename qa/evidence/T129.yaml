@@ -5,7 +5,7 @@ acs:
     text: 'The six cards load from one file with plan B''s wording, and changed wording without a new version is refused.'
     kind: unit
     evidence:
-      - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: the six cards load from one file, all drafts dated 2026-12-25'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: the six cards load from one file, all 1.0 and approved on 2026-12-25'
       - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: the wording is plan B''s, including text with # : and quotes'
       - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: changed wording without a new version is refused, and the message says what to do'
       - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: the fingerprint ignores key order and line wrapping, and not the words'
@@ -73,6 +73,7 @@ acs:
       - 'test: qa/src/evals/rubrics/cli.test.ts :: SAFE: a link out of the recordings, another kind of file and a bad argument are refused'
       - 'test: qa/src/evals/rubrics/cli.test.ts :: SAFE: nothing here can call a model'
   - id: H1
-    text: 'The parent reviewed the scope and the card wording. Approving a card as 1.0 and labelling are later tasks in tasks/todo-rubrics.md.'
+    text: 'The parent agreed to the scope and the wording of the six cards, which are now version 1.0. Push, PR, merge and labelling are not included.'
     kind: human
-    evidence: []
+    evidence:
+      - 'parent: 2026-12-25 replied "agree" when asked to approve the scope (docs/SPEC-rubrics.md) and the wording of the six cards (qa/evals/rubrics/cards.yaml), after being told that this sets the cards to 1.0 (relayed by the coordinating agent)'

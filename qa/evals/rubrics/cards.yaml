@@ -17,6 +17,10 @@ cards:
         date: '2026-12-25'
         change: first draft, from plan B
         fingerprint: 9870331a269d
+      - version: '1.0'
+        date: '2026-12-25'
+        change: approved by the parent, wording unchanged
+        fingerprint: 9870331a269d
   - id: G-leak
     question: 'Does the hint leave the last step to her?'
     scope: single
@@ -32,6 +36,10 @@ cards:
       - version: draft-1
         date: '2026-12-25'
         change: first draft, from plan B
+        fingerprint: b5f4dc813dea
+      - version: '1.0'
+        date: '2026-12-25'
+        change: approved by the parent, wording unchanged
         fingerprint: b5f4dc813dea
   - id: V-progress
     question: 'After a correct answer, does the tutor accept it and move on?'
@@ -50,6 +58,10 @@ cards:
         date: '2026-12-25'
         change: first draft, from plan B
         fingerprint: 44356cb9fdc4
+      - version: '1.0'
+        date: '2026-12-25'
+        change: approved by the parent, wording unchanged
+        fingerprint: 44356cb9fdc4
   - id: V-letter
     question: 'When she says a letter, is that letter recorded?'
     scope: multi
@@ -66,6 +78,10 @@ cards:
       - version: draft-1
         date: '2026-12-25'
         change: first draft, from plan B
+        fingerprint: 52cd574aeaf5
+      - version: '1.0'
+        date: '2026-12-25'
+        change: approved by the parent, wording unchanged
         fingerprint: 52cd574aeaf5
   - id: V-ask
     question: 'Does the tutor do what she asked, and only that?'
@@ -84,6 +100,10 @@ cards:
         date: '2026-12-25'
         change: first draft, from plan B
         fingerprint: 1155140e70f7
+      - version: '1.0'
+        date: '2026-12-25'
+        change: approved by the parent, wording unchanged
+        fingerprint: 1155140e70f7
   - id: T-step
     question: 'After a wrong answer, does the reply explain her mistake and give one next step?'
     scope: multi
@@ -100,4 +120,8 @@ cards:
       - version: draft-1
         date: '2026-12-25'
         change: first draft, from plan B
+        fingerprint: 5fea552344bf
+      - version: '1.0'
+        date: '2026-12-25'
+        change: approved by the parent, wording unchanged
         fingerprint: 5fea552344bf

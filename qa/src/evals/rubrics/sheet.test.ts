@@ -2,10 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { readCards } from './cards';
-import { approvedCards } from './fixture';
 import { readSheet, renderSheet } from './sheet';
 
-const [card] = readCards(approvedCards(readFileSync(new URL('../../../evals/rubrics/cards.yaml', import.meta.url), 'utf8')), 'cards.yaml');
+const [card] = readCards(readFileSync(new URL('../../../evals/rubrics/cards.yaml', import.meta.url), 'utf8'), 'cards.yaml');
 const examples = [
   { from: 'a.json', source: '20以内#1', show: '题目：# 8 + 5 = □\n讲解：“凑十”: 8 + 2 = 10 # 好 ●●\n提示：- 是: 的' },
   { from: 'a.json', source: 's#2', show: '题目：11 - (        ) = 3\n讲解：yes' },

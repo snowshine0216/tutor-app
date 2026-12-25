@@ -11,13 +11,15 @@ const entry = (version: string, card: object) => ({ version, date: '2026-12-26',
 const withVersions = (...versions: string[]) => edit((d) => { d.cards[0].history = [d.cards[0].history[0], ...versions.map((v) => entry(v, d.cards[0]))]; });
 
 describe('rubric cards', () => {
-  it('CARDS: the six cards load from one file, all drafts dated 2026-12-25', () => {
+  it('CARDS: the six cards load from one file, all 1.0 and approved on 2026-12-25', () => {
     const cards = load();
     expect(cards.map((c) => c.id)).toEqual(['E-method', 'G-leak', 'V-progress', 'V-letter', 'V-ask', 'T-step']);
     expect(cards.map((c) => c.scope)).toEqual(['single', 'single', 'multi', 'multi', 'multi', 'multi']);
-    expect(cards.map(currentOf)).toEqual(cards.map(() => expect.objectContaining({ version: 'draft-1', date: '2026-12-25' })));
-    expect(cards.map(isApproved)).toEqual(cards.map(() => false));
-    expect(cards.map(labelName)[0]).toBe('e-method-draft-1');
+    expect(cards.map(currentOf)).toEqual(cards.map((c) => (
+      { version: '1.0', date: '2026-12-25', change: 'approved by the parent, wording unchanged', fingerprint: c.history[0].fingerprint })));
+    expect(cards.map((c) => c.history.map((h) => h.version))).toEqual(cards.map(() => ['draft-1', '1.0']));
+    expect(cards.map(isApproved)).toEqual(cards.map(() => true));
+    expect(cards.map(labelName)[0]).toBe('e-method-v1.0');
   });
 
   it('CARDS: the wording is plan B\'s, including text with # : and quotes', () => {
@@ -68,7 +70,7 @@ describe('rubric cards', () => {
   it('VERSION: a version out of order or written without quotes is refused', () => {
     [['1.1'], ['1.0', '1.0'], ['1.0', '1.2'], ['1.0', '2.1'], ['1.0', 'draft-2'], ['draft-3']]
       .forEach((v) => expect(() => load(withVersions(...v)), v.join()).toThrow(/E-method: history: .*cannot follow/));
-    const unquoted = TEXT.replace('version: draft-1', 'version: 1.0');
-    expect(() => load(unquoted)).toThrow(/E-method: history\.0\.version.*quotes/);
+    const unquoted = TEXT.replace("version: '1.0'", 'version: 1.0');
+    expect(() => load(unquoted)).toThrow(/E-method: history\.1\.version.*quotes/);
   });
 });

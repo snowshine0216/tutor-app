@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { parse, stringify } from 'yaml';
 import { main, type Places } from './cli';
-import { approvedCards } from './fixture';
+import { draftCards } from './fixture';
 import { readSheet } from './sheet';
 
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -19,24 +19,36 @@ afterAll(() => rmSync(temp, { recursive: true, force: true }));
 
 const places = (name: string): Places => {
   const cards = join(temp, `${name}.cards.yaml`);
-  writeFileSync(cards, approvedCards(readFileSync(join(EVALS, 'rubrics/cards.yaml'), 'utf8')));
+  copyFileSync(join(EVALS, 'rubrics/cards.yaml'), cards);
   return { cards, batches: join(temp, name), practice: join(EVALS, 'practice'), labels: join(EVALS, 'practice/labels.yaml') };
 };
 // A process of its own, with no key in its environment.
 const node = (args: string[]) => spawnSync(process.execPath, ['--import', 'tsx', ...args], { cwd: at('../../../'), encoding: 'utf8', env: { PATH: process.env.PATH } });
 const sheet = (rubric: string, batch: number, ...more: string[]) => ['sheet', '--rubric', rubric, '--batch', String(batch), ...more];
 const read = (dir: string, name: string) => readSheet(readFileSync(join(dir, name), 'utf8'), name);
+// The command in a process of its own, pointed at temporary places.
+const command = (args: string[], p: Places) => node(['--input-type=module', '-e',
+  `const m = await import(${JSON.stringify(CLI)}); const r = m.main(${JSON.stringify(args)}, ${JSON.stringify(p)}); console.log(r.out); process.exit(r.code);`]);
 const fill = (dir: string, name: string, label: string, reader = '') => writeFileSync(join(dir, name),
   readFileSync(join(dir, name), 'utf8').replace(/^( +label:)$/gm, `$1 ${label}`).replace(/^reader:$/m, `reader: ${reader}`));
 
 describe('eval:rubric as a process', () => {
+  // These run on the real places, where the parent's own sheets may be: none may be added.
+  const written = () => (existsSync(join(EVALS, 'rubrics/batches')) ? readdirSync(join(EVALS, 'rubrics/batches')) : []);
   const refused = (args: string[], message: RegExp) => {
+    const before = written();
     const r = node([CLI, ...args]);
     expect([r.status, r.stderr]).toEqual([1, expect.stringMatching(message)]);
-    expect(existsSync(join(EVALS, 'rubrics/batches'))).toBe(false);
+    expect(written()).toEqual(before);
   };
 
-  it('SAFE: a draft card is refused', () => refused(sheet('E-method', 1), /E-method is draft-1.*parent approves/));
+  it('SAFE: a draft card is refused', () => {
+    const p = places('draft');
+    writeFileSync(p.cards, draftCards(readFileSync(p.cards, 'utf8')));
+    const r = command(sheet('E-method', 1), p);
+    expect([r.status, r.stdout]).toEqual([1, expect.stringMatching(/E-method is draft-1.*parent approves/)]);
+    expect(existsSync(p.batches)).toBe(false);
+  });
   it('SAFE: a voice card is refused', () => refused(sheet('V-ask', 1), /V-ask.*Phoenix/));
   it('SAFE: a file outside qa/evals/practice/ is refused', () =>
     refused(sheet('G-leak', 1, '--from', 'evals/rubrics/cards.yaml'), /cards\.yaml is outside qa\/evals\/practice\//));
@@ -45,8 +57,7 @@ describe('eval:rubric as a process', () => {
     const p = places('again');
     expect(main(sheet('G-leak', 1), p).code).toBe(0);
     const before = readFileSync(join(p.batches, 'g-leak-v1.0-b1.parent.yaml'), 'utf8');
-    const script = `const m = await import(${JSON.stringify(CLI)}); const r = m.main(${JSON.stringify(sheet('G-leak', 1))}, ${JSON.stringify(p)}); console.log(r.out); process.exit(r.code);`;
-    const r = node(['--input-type=module', '-e', script]);
+    const r = command(sheet('G-leak', 1), p);
     expect([r.status, r.stdout]).toEqual([1, expect.stringMatching(/b1\.parent\.yaml already exists.*--batch/)]);
     expect(readFileSync(join(p.batches, 'g-leak-v1.0-b1.parent.yaml'), 'utf8')).toBe(before);
   });

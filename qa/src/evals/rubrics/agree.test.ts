@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { agreeReport } from './agree';
 import { readCards } from './cards';
-import { approvedCards } from './fixture';
+import { draftCards } from './fixture';
 import type { Label, Row, Sheet } from './sheet';
 import { statusReport } from './status';
 
 const committed = readFileSync(new URL('../../../evals/rubrics/cards.yaml', import.meta.url), 'utf8');
-const cards = readCards(approvedCards(committed), 'cards.yaml');
+const cards = readCards(committed, 'cards.yaml');
 const [card] = cards;
 const { fingerprint } = card.history[card.history.length - 1];
 const show = (k: number) => `题目：8 + 5 =\n讲解：第 ${k} 个${k % 2 ? '，8 + 2 = 10' : ''}`;
@@ -112,7 +112,7 @@ describe('status', () => {
   });
 
   it('VERSION: a draft card says draft, and old wording under the same version does not count', () => {
-    const draft = readCards(committed, 'cards.yaml');
+    const draft = readCards(draftCards(committed), 'cards.yaml');
     const out = statusReport(draft, [sheet(['PASS'], { version: 'draft-1', fingerprint: 'other' })]);
     expect(out).toContain('E-method: draft-1, draft');
     expect(out).toContain('labels that count: 0');

@@ -1,7 +1,7 @@
 # SPEC: rubric cards, label sheets and agreement (T129)
 
 Builds the part of [plan B](../tasks/plan-tutor-error-analysis.md) that is free, offline and needs no family data.
-Status: written by the agent on 2026-12-25 from plan B, after the parent asked for its implementation. The parent reviews it in the PR.
+Status: written by the agent on 2026-12-25 from plan B, after the parent asked for its implementation. The parent agreed to the scope and the card wording on 2026-12-25.
 
 ## 1. Cards
 
