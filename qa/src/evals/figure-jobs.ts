@@ -42,7 +42,7 @@ export const figureJobs = async (): Promise<Record<string, string[]>> => {
   const run = async (id: string): Promise<FigureGot> => ({ id, figure: (await gradePhoto(d, { image, subject: 'auto' })).items[0].figure });
   const got = [await run('sheetA-1'), await run('sheetB-1'), await run('control-1'), await run('clipped-1')];
   const old = await run('old-1');
-  const read = await readLesson(d, image, '', '');
+  const read = await readLesson(d, image, '');
   return {
     figureGrading: checkFigures(truth, got),
     figureSameStem: got[0].figure && got[1].figure && JSON.stringify(got[0].figure) !== JSON.stringify(got[1].figure) ? [] : ['same-stem-figures-merged'],

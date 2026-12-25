@@ -13,7 +13,7 @@ it('rejects missing, duplicated and reordered passages against the visible inven
       expect(() => read(labels, broken)).toThrow();
     }
   }
-  expect(readPrompt('', '')).toContain('visibleLabels');
+  expect(readPrompt('')).toContain('visibleLabels');
 });
 
 it('preserves nonconsecutive paper labels separately from internal positions', () => {

@@ -15,8 +15,8 @@ of 8,300 characters. The live voice chat loads up to 20 notes when it opens, bef
 | Moment | Notes |
 |---|---|
 | 拍照读题, photo to text | Never. `readPrompt` and `readLesson` have no parameter for them |
-| Typed follow-up that asks how to do it or says she does not understand, or a wrong answer, when the model writes the reply | Of that question |
-| Typed follow-up: a word's meaning or sound, reading aloud, "did you mean", a right answer, every scripted reply | Never |
+| Typed follow-up that asks how to do it or why, or says she does not understand or does not know, or a wrong answer, when the model writes the reply | Of that question |
+| Typed follow-up: what a word, a sentence or the question means, how it is read, a translation, reading aloud, "did you mean", a right answer, every scripted reply | Never |
 | Live voice, 拍照读题 and 说话: opening, a new photo, another question on screen | Never |
 | Live voice: `check_answer` or a practice `record_attempt` says wrong (maths on 拍照读题 excepted: there she only hears right or wrong) | Of that question, in the tool result |
 | Live voice: she asks how to do it, or does not understand an explanation | Of that question, through the new tool `get_method` |

@@ -61,22 +61,22 @@ export const scripted = () => fakeProvider([
 
 export const readingJobs = async (deps: BrainDeps) => {
   const image = photo('s16-family-story');
-  const reading = await readLesson(deps, image, '第10题', '');
+  const reading = await readLesson(deps, image, '第10题');
   const q = reading.questions.find(x => x.label === '10');
   const graded = await gradePhoto(deps, { image, subject:'auto' });
   const talk = sheetText(newSheet(graded), 10).questions[0];
-  const lesson = await readLesson(deps, photo('s17-card-math'), '', '');
+  const lesson = await readLesson(deps, photo('s17-card-math'), '');
   const talkMath = await gradePhoto(deps, {image:photo('s17-card-math'),subject:'auto'});
   const first = lesson.questions[0];
   const turns: Turn[] = [{ question:script[0].question, reply:spokenQuestion(first, lesson.subject) }];
   for (const { question } of script.slice(1)) {
-    const { reply } = await askLesson(deps, { lesson, turns:turns.slice(1) }, question, '', first.n);
+    const { reply } = await askLesson(deps, { lesson, turns:turns.slice(1) }, question, async () => '', first.n);
     turns.push({ question, reply });
   }
-  const sheet6 = await readLesson(deps, photo('s18-printed-practice-6q'), '', '');
+  const sheet6 = await readLesson(deps, photo('s18-printed-practice-6q'), '');
   const q5 = sheet6.questions.find(x => x.label === '5') ?? sheet6.questions[4];
-  const explanation = q5 ? (await askLesson(deps, { lesson: sheet6, turns: [] }, 'Yes, I am', '', q5.n)).reply : '';
-  const fillsLesson = await readLesson(deps, photo('s19-english-fills'), '', '');
+  const explanation = q5 ? (await askLesson(deps, { lesson: sheet6, turns: [] }, 'Yes, I am', async () => '', q5.n)).reply : '';
+  const fillsLesson = await readLesson(deps, photo('s19-english-fills'), '');
   const fillAnswers: Array<[number, string]> = [];
   const fillKit = readingKit(fillsLesson, { autoNext: false, onAnswer: (n, a) => fillAnswers.push([n, a]) });
   const turnText = (r: ReturnType<typeof fillKit.resolveTurn>) => (r.kind === 'reply' || r.kind === 'advance' ? r.speak : '');
@@ -114,13 +114,13 @@ export const readingJobs = async (deps: BrainDeps) => {
     ...checkConciseExplanation(r1, { english: true, closing: 'completed-next' }),
     ...checkConciseExplanation(r5Final, { english: true, closing: 'completed-final' }),
   ];
-  const repairLesson = await readLesson(deps, photo('s20-reading-answer-evidence'), '', '');
+  const repairLesson = await readLesson(deps, photo('s20-reading-answer-evidence'), '');
   const repairEvidence = checkReadingRepairs(repairLesson);
-  const pair = await readLesson(deps, photo('s21-two-passages'), '', '');
+  const pair = await readLesson(deps, photo('s21-two-passages'), '');
   const complete = pair.questions.length === portrait.items.length && portrait.items.every((item, index) =>
     pair.questions[index]?.label === String(item.n) &&
     pair.questions[index]?.sentence.replace(/\s+/g, ' ').trim() === item.question);
-  const context = await readLesson(deps, photo('s22-context'), '', '');
+  const context = await readLesson(deps, photo('s22-context'), '');
   const responses = ['Kind.', 'Sure, here you are, 对吗？', 'He likes chicken dumplings and corn.', 'I have ten fingers.', 'Bandage.'];
   const missed = responses.flatMap((answer, i) => {
     const turn = readingKit(context).resolveTurn(answer, i + 1);

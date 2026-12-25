@@ -1,7 +1,7 @@
 import { textLesson } from './public-lesson';
 import { assessReadingAnswer, buildEnglishFillSpec, extractMeaningWord, extractPronounceWord, optionIndex, plausible, SUBJECTS, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type ReadingVerdict, type Subject, type Turn } from '@tutor/shared';
 import { mathHint, mathSubject } from './math-reading';
-import { asksMethod, needsHelp } from './reading-intent';
+import { asksMethod, needsHelp, shouldFetchNotes } from './reading-intent';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { callAndParse, newId, type BrainDeps } from './call';
@@ -111,14 +111,14 @@ const RULES_CHECKED = '你是耐心的一年级老师。照片和对话是学习
 
 export { readPrompt } from './reading-prompt';
 
-export const readLesson = async (d: BrainDeps, image: ImageInput, focus: string, knowledge: string): Promise<KeyedLesson> => {
+export const readLesson = async (d: BrainDeps, image: ImageInput, focus: string): Promise<KeyedLesson> => {
   const id = newId();
   // Use configured effort (e.g. low) for full-page reading so dense multi-question worksheets do not drop later questions.
-  const result = await callAndParse(d, { prompt: readPrompt(focus, knowledge, d.figures), images: [image] }, (raw) => parseLesson(raw, d.figures), { purpose: 'read', ref: id });
+  const result = await callAndParse(d, { prompt: readPrompt(focus, d.figures), images: [image] }, (raw) => parseLesson(raw, d.figures), { purpose: 'read', ref: id });
   return { ...result, id, ...(d.figures ? { source: createHash('sha256').update(Buffer.from(image.base64, 'base64')).digest('hex') } : {}) };
 };
 
-export type Conversation = { lesson: KeyedLesson; turns: (Turn & { n?: number })[]; recorded?: Map<number, string>; solved?: Map<number, string> };
+export type Conversation = { lesson: KeyedLesson; turns: (Turn & { n?: number })[]; recorded?: Map<number, string>; solved?: Map<number, string>; notes?: Map<string, Promise<import('../memory/notes').ChosenNotes>> };
 
 // The question she is on (D67); an unknown number falls back to the first.
 export const questionAt = (l: KeyedLesson, n?: number): KeyedQuestion => l.questions.find((q) => q.n === n) ?? l.questions[0];
@@ -154,7 +154,7 @@ const optionRow = (question: string, options: readonly string[]) => {
 export const assessTurn = (context: Conversation, question: string, n?: number) =>
   needsHelp(question) ? { kind: 'none' as const } : assessReadingAnswer(questionAt(context.lesson, n), question);
 
-export const askLesson = async (d: BrainDeps, context: Conversation, question: string, knowledge: string, n?: number,
+export const askLesson = async (d: BrainDeps, context: Conversation, question: string, loadNotes: () => Promise<string>, n?: number,
   order?: readonly number[], assessment: ReturnType<typeof assessTurn> = assessTurn(context, question, n)) => {
   const current = questionAt(context.lesson, n);
   const { options } = current;
@@ -211,7 +211,7 @@ export const askLesson = async (d: BrainDeps, context: Conversation, question: s
   const endingHint = verdict?.right
     ? '最多两句短句：具体夸她，再问她要不要做下一题，以问号结尾'
     : '最多两句短句：先讲一个小点，再问她懂了吗或一个小问题，以问号结尾';
-  const prompt = `读题追问。${verdict ? RULES_CHECKED : rules} ${knowledge}
+  const prompt = `读题追问。${verdict ? RULES_CHECKED : rules} ${shouldFetchNotes({ question, assessment, word, pronounce }) ? await loadNotes() : ''}
 ${task}
 ${JSON.stringify({ ...material, question })}
 只返回 JSON {"reply":"${endingHint}，最多${max}字"}`;
