@@ -742,8 +742,10 @@ journeys:
       - 1 photo-after-check
       - 2 photo-zoom-1280
       - 2 photo-zoom-390
-      - 3 photo-edit
-      - 4 photo-retry
+      - 3 photo-edit-1280
+      - 3 photo-edit-390
+      - 4 photo-retry-1280
+      - 4 photo-retry-390
       - 5 photo-save-failed
       - 6 photo-delete
     caseSteps:
@@ -767,8 +769,10 @@ journeys:
         - 1 photo-after-check
         - 2 photo-zoom-1280
         - 2 photo-zoom-390
-        - 3 photo-edit
-        - 4 photo-retry
+        - 3 photo-edit-1280
+        - 3 photo-edit-390
+        - 4 photo-retry-1280
+        - 4 photo-retry-390
         - 5 photo-save-failed
         - 6 photo-delete
     acIds:

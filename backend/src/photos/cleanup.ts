@@ -20,10 +20,19 @@ export const orphanFiles = (db: Db, feature: FigureFeature, candidates: readonly
   return unique.filter((file) => !hasVisibleHolder(stmt, visible, file));
 };
 
+// Also drop every sheet/parent line naming an orphan file so hidden rows cannot carry over a dead picture.
+export const takeOrphanFiles = (db: Db, feature: FigureFeature, candidates: readonly string[]): string[] => {
+  const orphans = orphanFiles(db, feature, candidates);
+  if (!orphans.length) return [];
+  const del = db.prepare("DELETE FROM attempt_photos WHERE file = ? AND origin IN ('sheet', 'parent')");
+  orphans.forEach((file) => del.run(file));
+  return orphans;
+};
+
 export const dropAttemptPhotos = (db: Db, feature: FigureFeature, ids: readonly string[]): string[] => {
   if (!ids.length) return [];
   const marks = ids.map(() => '?').join(',');
   const files = (db.prepare(`SELECT file FROM attempt_photos WHERE attempt_id IN (${marks})`).all(...ids) as { file: string }[]).map((r) => r.file);
   db.prepare(`DELETE FROM attempt_photos WHERE attempt_id IN (${marks})`).run(...ids);
-  return orphanFiles(db, feature, files);
+  return takeOrphanFiles(db, feature, files);
 };

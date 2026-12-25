@@ -9,6 +9,7 @@ export const rowPhotoRun = (): PhotoRun => ({ sheetUrl: '', practiceId: '', indu
 export const SHEET = 'sheet-4.png';
 export const [WRONG_A, WRONG_B, RIGHT_A, RIGHT_B] = ['给“大”注音 (  )', 'tián (  )', 'shān (  )', 'mù (  )'];
 export const PRACTICE_Q = 'J14配图练习 6 + 7 =';
+export const HELP_Q = '3 + 4 =';
 export const DASH_CHINESE = '/parent/dashboard?subject=chinese&result=all';
 export const DASH_CHINESE_WRONG = '/parent/dashboard?subject=chinese&result=wrong';
 export const DASH_PRACTICE = '/parent/dashboard?skill=J14%E9%85%8D%E5%9B%BE&result=all';
@@ -66,11 +67,11 @@ export const scrollFullSize = async (dialog: Locator) => {
   expect(moved).toBeGreaterThan(0);
 };
 
-export const checkHiddenInputBoxAndFocus = async (page: Page, editor: Locator) => {
+export const checkHiddenInputBoxAndFocus = async (page: Page, editor: Locator, width = 1280) => {
   const fileInput = editor.getByRole('group', { name: '配图' }).locator('input[type="file"]');
   const box = await fileInput.boundingBox();
   expect(box && box.width <= 2 && box.height <= 2, `hidden file input box too large: ${JSON.stringify(box)}`).toBe(true);
-  expect(await pageScrollWidth(page)).toBeLessThanOrEqual(1280);
+  expect(await pageScrollWidth(page)).toBeLessThanOrEqual(width);
   await editor.getByLabel('错误类型').focus();
   await page.keyboard.press('Tab');
   expect(await fileInput.evaluate((el) => (globalThis as unknown as { document: { activeElement: unknown } }).document.activeElement === el)).toBe(true);

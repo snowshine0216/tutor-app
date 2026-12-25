@@ -54,6 +54,9 @@ export const copyFromTrace = (dataDir: string, traceName: string): string | null
   return traceName;
 };
 
+export const photoExists = (dataDir: string, name: string): boolean =>
+  validPhotoName(name) && existsSync(join(photosDir(dataDir), name));
+
 export const readPhotoBytes = (dataDir: string, name: string): { mime: string; bytes: Buffer } | null => {
   const mime = mimeOfPhoto(name);
   if (!mime) return null;
@@ -61,7 +64,11 @@ export const readPhotoBytes = (dataDir: string, name: string): { mime: string; b
   return existsSync(file) ? { mime, bytes: readFileSync(file) } : null;
 };
 
-export const removePhotoFiles = (dataDir: string, names: readonly string[]): void => {
+// Best-effort post-COMMIT removal: log failures and continue so committed writes still return 200.
+export const removePhotosSafe = (dataDir: string, names: readonly string[], warn: (f: object, m: string) => void): void => {
   const dir = photosDir(dataDir);
-  names.filter(validPhotoName).forEach((name) => rmSync(join(dir, name), { force: true }));
+  names.filter(validPhotoName).forEach((name) => {
+    try { rmSync(join(dir, name), { force: true }); }
+    catch (e) { warn({ file: name, err: (e as Error).message }, 'remove photo failed'); }
+  });
 };
