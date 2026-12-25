@@ -27,3 +27,18 @@ it('preserves the notebook when upgrading again after a schema 2 server restart'
     expect(db.prepare('SELECT topic FROM knowledge').get()?.topic).toBe('凑十法');
   } finally { db.close(); }
 });
+
+it('adds trace_export and nullable usage.code idempotently across a downgrade to v13 and preserves code on clear', async () => {
+  const { recordUsage } = await import('../usage/ledger');
+  const { clearTraceText } = await import('../trace/repo');
+  const db = openDb(':memory:');
+  try {
+    expect(tables(db)).toContain('trace_export');
+    expect(db.prepare('PRAGMA table_info(usage)').all().map((c) => c.name)).toContain('code');
+    db.exec('UPDATE schema_version SET version = 13');
+    migrate(db);
+    recordUsage(db, { ts: 1, kind: 'brain', provider: 'deepseek', model: 'deepseek-flash', purpose: 'grade', cost: 0, currency: 'USD', ok: true, meta: { prompt: 'secret', reply: 'ok' } });
+    clearTraceText(db);
+    expect(db.prepare('SELECT code, meta FROM usage').get()).toEqual({ code: 'dev', meta: null });
+  } finally { db.close(); }
+});

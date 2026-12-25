@@ -1,7 +1,7 @@
 // One HappyWan service per server: configuration, de-duplicated task starts and polling. Shared by the /api/video
 // routes and the voice tool make_video. Whether the parent allows video (视频小演示) is decided by the callers.
 import type { AppDeps } from '../deps';
-import { createVideo, pollVideo, VIDEO_ESTIMATE_CNY, type VideoConfig, type VideoTask } from './happywan';
+import { createVideo, pollVideo, VIDEO_ESTIMATE_CNY, videoPrompt, type VideoConfig, type VideoTask } from './happywan';
 import { topicHash, videoTasks } from './tasks';
 import { recordUsage } from '../usage/ledger';
 
@@ -17,6 +17,13 @@ const complete = (status: string) => !['PENDING', 'RUNNING'].includes(status);
 const missingOf = (key: string | undefined, workspace: string | undefined) =>
   !key ? 'DASHSCOPE_API_KEY' : !workspace || !/^[A-Za-z0-9-]{1,80}$/.test(workspace) ? 'HAPPY_WAN_WORKSPACE_ID' : undefined;
 
+const recordVideo = (deps: AppDeps, taskId: string, topic: string) =>
+  recordUsage(deps.db, {
+    ts: Date.now(), kind: 'video', provider: 'qwen', model: 'happywan', purpose: 'video',
+    cost: VIDEO_ESTIMATE_CNY, currency: 'CNY', ok: true, ref: taskId,
+    meta: { estimated: true, duration: 5, resolution: '480P', prompt: videoPrompt(topic).slice(0, 20_000) },
+  });
+
 export const videoService = (deps: AppDeps, fetcher: typeof fetch = deps.videoFetch ?? fetch): VideoService => {
   const store = videoTasks(deps.config.dataDir);
   const inflight = new Map<string, Promise<VideoTask>>();
@@ -25,8 +32,7 @@ export const videoService = (deps: AppDeps, fetcher: typeof fetch = deps.videoFe
   const create = async (topic: string) => {
     const task = await createVideo(cfg, topic, fetcher);
     store.put({ ...task, topicHash: topicHash(topic), ts: Date.now() });
-    recordUsage(deps.db, { ts: Date.now(), kind: 'video', provider: 'qwen', model: 'happywan', purpose: 'video',
-      cost: VIDEO_ESTIMATE_CNY, currency: 'CNY', ok: true, ref: task.taskId, meta: { estimated: true, duration: 5, resolution: '480P' } });
+    recordVideo(deps, task.taskId, topic);
     return task;
   };
   const start = async (topic: string) => {

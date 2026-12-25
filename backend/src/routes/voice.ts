@@ -63,6 +63,9 @@ export const voiceTools = (deps: ServerDeps, s: Settings, video?: VideoService):
 export const readingFor = (page: Conversation, at?: number): string =>
   JSON.stringify(spokenDeep({ lesson: textLesson(page.lesson), turns: page.turns, ...(at ? { at } : {}) }));
 
+const recordSpeak = (deps: ServerDeps, model: string, reply: string, usage: Parameters<typeof voiceRow>[0][], t0: number) =>
+  usage.forEach((u) => recordUsage(deps.db, voiceRow(u, { model, purpose: 'speak', now: new Date(), latencyMs: Date.now() - t0, reply: reply.slice(0, 20_000) })));
+
 export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id: string) => Conversation | undefined, video?: VideoService) => {
   app.get('/ws/voice', { websocket: true }, (socket, req) => {
     const provider = voiceOf(deps);
@@ -134,7 +137,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id:
     const t0 = Date.now();
     try {
       const spoken = await speakText(provider, input);
-      spoken.usage.forEach((u) => recordUsage(deps.db, voiceRow(u, { model: provider.model, purpose: 'speak', now: new Date(), latencyMs: Date.now() - t0 })));
+      recordSpeak(deps, provider.model, body.data.text, spoken.usage, t0);
       const wav = wavFromPcm(spoken.pcm, OUTPUT_RATE);
       if (spoken.pcm.length) cache.put(input, wav);
       return reply.type('audio/wav').header('x-cache', 'miss').send(wav);

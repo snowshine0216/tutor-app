@@ -1,4 +1,5 @@
 import type { Db } from '../store/db';
+import { currentCodeVersion } from '../tracing/settings';
 import { toBoth } from './cost';
 import type { Currency } from './prices';
 
@@ -6,7 +7,7 @@ export type UsageRow = {
   ts: number; kind: 'brain' | 'voice' | 'video'; provider: string; model: string; effort?: string; purpose: string;
   inputTokens?: number; cachedInputTokens?: number; outputTokens?: number; reasoningTokens?: number;
   inputAudioTokens?: number; cachedAudioTokens?: number; outputAudioTokens?: number;
-  cost: number; currency: Currency; latencyMs?: number; ok: boolean; error?: string; ref?: string; meta?: unknown;
+  cost: number; currency: Currency; latencyMs?: number; ok: boolean; error?: string; ref?: string; code?: string; meta?: unknown;
 };
 
 const COLUMNS = [
@@ -14,12 +15,13 @@ const COLUMNS = [
   ['input_tokens', 'inputTokens'], ['cached_input_tokens', 'cachedInputTokens'], ['output_tokens', 'outputTokens'],
   ['reasoning_tokens', 'reasoningTokens'], ['input_audio_tokens', 'inputAudioTokens'], ['cached_audio_tokens', 'cachedAudioTokens'],
   ['output_audio_tokens', 'outputAudioTokens'], ['cost', 'cost'], ['currency', 'currency'], ['latency_ms', 'latencyMs'],
-  ['ok', 'ok'], ['error', 'error'], ['ref', 'ref'], ['meta', 'meta'],
+  ['ok', 'ok'], ['error', 'error'], ['ref', 'ref'], ['code', 'code'], ['meta', 'meta'],
 ] as const;
 
 const toSql = (r: UsageRow) => COLUMNS.map(([, k]) => {
   const v = r[k];
   if (k === 'ok') return v ? 1 : 0;
+  if (k === 'code') return r.code ?? currentCodeVersion();
   if (k === 'meta') return v === undefined ? null : JSON.stringify(v);
   if (k.endsWith('Tokens')) return (v as number | undefined) ?? 0;
   return (v as string | number | undefined) ?? null;

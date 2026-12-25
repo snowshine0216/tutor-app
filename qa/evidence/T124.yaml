@@ -1,0 +1,98 @@
+task: T124
+since: 086cd98630bab696d9c918689189c831480b8910
+acs:
+  - id: ROWS
+    text: "Every new usage row appears in Phoenix exactly once, including failures, after a retry and after a restart."
+    kind: unit
+    evidence:
+      - "test: backend/src/tracing/loop.test.ts :: ROWS: skips pre-existing rows, waits on delayed 202, sends failures, survives restart"
+      - "test: backend/src/tracing/loop.test.ts :: ROWS: batches at most 50 rows in id order"
+      - "test: backend/src/tracing/loop.test.ts :: ROWS: handles 400 duplicate_spans and invalid_spans while still sending all valid rows"
+      - "test: backend/src/tracing/loop.test.ts :: ROWS: a resent batch that was already stored ends with skipped 0"
+      - "test: backend/src/tracing/loop-recovery.test.ts :: ROWS: isolates and skips a row that causes unrecognised 400 or 422 while sending good siblings once"
+      - "test: backend/src/tracing/loop-recovery.test.ts :: ROWS: isolates an accepted-but-never-stored row after 3 ticks, keeps first miss silent, reports not_stored from second"
+      - "test: backend/src/tracing/client.test.ts :: posts spans with Bearer auth, handles 202 and delayed visibility on GET"
+      - "test: backend/src/tracing/client.test.ts :: parses unwrapped text/plain 400 holding duplicate_spans and invalid_spans"
+      - "test: backend/src/tracing/client.test.ts :: parses wrapped detail JSON string holding duplicate_spans and invalid_spans"
+      - "test: backend/src/tracing/client.test.ts :: treats FastAPI 422 detail arrays as bad_payload without skipping known duplicate spans"
+      - "test: backend/src/tracing/span.test.ts :: derives deterministic OTel hex ids from dbId and usage id without cross-db collisions"
+      - "test: backend/src/tracing/span.test.ts :: maps a brain call to one LLM root span with public photo links and no double-counted tokens"
+      - "test: backend/src/store/db.test.ts :: adds trace_export and nullable usage.code idempotently across a downgrade to v13 and preserves code on clear"
+  - id: VOICE
+    text: "Each final sentence from the child and the tutor is stored once, also in an interrupted turn, no audio is stored, and voice rows offer no replay."
+    kind: unit
+    evidence:
+      - "test: backend/src/voice/transcript.test.ts :: VOICE: keeps final child/tutor texts in order, deduplicates immediate say echoes, clips at 20,000 chars"
+      - "test: backend/src/voice/transcript.test.ts :: VOICE: stores final texts once without partials or audio, including interrupted turns"
+      - "test: backend/src/voice/transcript.test.ts :: VOICE: attaches waiting turns to the next usage row and skips an empty close row"
+      - "test: backend/src/voice/transcript.test.ts :: VOICE: records client say lines once even when provider emits botText echo"
+      - "test: backend/src/voice/transcript.test.ts :: VOICE: stores a direct-speech line retried after 3 s without audio only once"
+      - "test: backend/src/voice/transcript.test.ts :: VOICE: a usage event before the 3 s retry does not store the line twice"
+      - "test: backend/src/voice/transcript.test.ts :: VOICE: leftover audio before the 3 s retry does not store the line twice"
+      - "test: backend/src/voice/transcript.test.ts :: VOICE: stores the same tutor sentence again when genuinely spoken in a later turn"
+      - "test: backend/src/voice/transcript.test.ts :: VOICE: stores the same client say line again after audio arrived on the previous reply"
+      - "test: backend/src/tracing/span.test.ts :: VOICE: separates child input and tutor output, keeps ordered turns, sums voice tokens"
+      - "test: backend/src/routes/trace.test.ts :: VOICE: voice rows expose turns, have hasPrompt=false and refuse replay with 410"
+      - "test: backend/src/routes/trace.test.ts :: video rows with a prompt report hasPrompt=false and refuse replay with 410"
+      - "test: backend/src/routes/voice.test.ts :: returns 24 kHz WAV with the voice and speed from Settings, and logs a voice usage row"
+      - "test: backend/src/routes/video.test.ts :: creates one explicit 5s 480P task, caches repeated requests and records its estimate"
+      - "test: web/src/trace/TraceView.test.tsx :: PAGE: renders voice turns as 她 / 猫老师 with no replay and no cleared-prompt wording"
+      - "test: web/src/trace/TraceView.test.tsx :: PAGE: offers no replay and no cleared-prompt wording for video rows"
+      - "test: web/src/trace/TraceView.test.tsx :: PAGE: shows cleared-prompt note only for cleared brain rows"
+  - id: DOWN
+    text: "With Phoenix refusing, hanging or failing, grading and voice give the same result without waiting and the rows arrive later."
+    kind: unit
+    evidence:
+      - "test: backend/src/tracing/loop.test.ts :: DOWN: backs off up to 5 minutes on 5xx/hang, logs one warning per state change, then recovers"
+      - "test: backend/src/tracing/loop-recovery.test.ts :: DOWN: an outage (404/408/429/503) during single-row mode never skips a row"
+      - "test: backend/src/routes/trace.test.ts :: DOWN: grading returns normally without waiting when Phoenix hangs or fails"
+      - "test: backend/src/routes/trace.test.ts :: DOWN: a voice chat runs and ends normally while Phoenix hangs, and its row arrives later"
+      - "test: backend/src/tracing/client.test.ts :: maps 401, 5xx and hanging sockets to short error codes without leaking secrets"
+      - "test: web/src/trace/view.test.ts :: formats Phoenix export status for off, all sent, waiting, skipped, pending clear and errors"
+      - "test: web/src/trace/view.test.ts :: polls only while tracing is enabled and rows are waiting or clearing"
+      - "test: web/src/trace/TraceView.test.tsx :: PAGE: displays sent, waiting, pending clear and skipped states in plain Chinese"
+  - id: SECRET
+    text: "Planted fake keys appear in no request body, log or stored span."
+    kind: unit
+    evidence:
+      - "test: backend/src/tracing/redact.test.ts :: SECRET: replaces every configured provider and Phoenix key of at least 8 chars everywhere in a span"
+      - "test: backend/src/tracing/redact.test.ts :: SECRET: ignores keys shorter than 8 characters and redacts longer overlapping secrets first"
+      - "test: backend/src/tracing/redact.test.ts :: replaces lone UTF-16 surrogates with well-formed replacement chars after redaction"
+      - "test: backend/src/tracing/loop.test.ts :: SECRET: planted fake keys appear in no request body, log or stored Phoenix span"
+  - id: CLEAR
+    text: "Clearing removes Phoenix data, also when Phoenix was down or a send was running, and never reports it early."
+    kind: unit
+    evidence:
+      - "test: backend/src/tracing/loop-recovery.test.ts :: CLEAR: waits for two empty checks 5s apart, keeps mark on outage, finishes in-flight batch"
+      - "test: backend/src/tracing/loop-recovery.test.ts :: CLEAR: a second clear keeps the later time and resets the double-check"
+      - "test: backend/src/tracing/loop-recovery.test.ts :: CLEAR: a span that appears between the two empty checks is deleted and clearing stays true until a new double check passes"
+      - "test: backend/src/routes/trace.test.ts :: CLEAR: keeps clearing=true in status when tracing was previously enabled and is now off"
+      - "test: backend/src/tracing/client.test.ts :: deletes traces in a time window and treats 404 project as empty"
+      - "test: web/src/trace/view.test.ts :: reports Phoenix 已清除 only when clearing is false and a post-clear status confirmed it"
+      - "test: web/src/trace/status-state.test.ts :: never confirms a clear from a delayed or stale pre-clear status response"
+      - "test: web/src/trace/status-state.test.ts :: keeps confirmed=false when the post-clear status request fails, then confirms on retry"
+  - id: OFF
+    text: "Without the settings nothing is sent and nothing else changes, and tests never read the real settings."
+    kind: unit
+    evidence:
+      - "test: backend/src/tracing/settings.test.ts :: OFF: returns undefined when all three PHOENIX_* variables are unset or blank"
+      - "test: backend/src/tracing/settings.test.ts :: OFF: testConfig ignores PHOENIX_* variables from process.env"
+      - "test: backend/src/tracing/loop.test.ts :: OFF: never initializes trace_export when tracing was never turned on"
+      - "test: backend/src/routes/trace.test.ts :: OFF: reports tracing status as off and keeps clearing unmarked when never enabled"
+      - "test: qa/src/deploy-files/sop-tracing.test.ts :: both env example files list the three PHOENIX_* settings commented out and empty"
+  - id: PAGE
+    text: "The trace page shows the sent, waiting and 待清除 states, voice text and correct wording."
+    kind: ui
+    evidence:
+      - "journey: J9 :: 1 trace-all-sent"
+      - "journey: J9 :: 2 trace-voice-text"
+      - "journey: J9 :: 3 trace-waiting-down"
+      - "journey: J9 :: 4 trace-pending-clear"
+      - "journey: J9 :: 5 trace-cleared-recovered"
+      - "journey: J9 :: 6 trace-status-layout-1280"
+      - "journey: J9 :: 6 trace-status-layout-390"
+  - id: H1
+    text: "The parent agreed to the tracing plan. Merge, deploy and switching tracing on are not included. The parent's check of one real worksheet and one voice chat in Phoenix, and of clearing them, can only happen after the merge; it is still open in tasks/todo-tracing.md."
+    kind: human
+    evidence:
+      - 'parent: 2026-12-25 replied "agree" to the tracing plan (relayed by the coordinating agent); on the same day agreed that the check in Phoenix is a separate open task for after the merge; it has not happened yet'

@@ -28,7 +28,9 @@ describe('POST /api/speak (Doubao read-aloud)', () => {
     const wav = pcmFromWav(res.rawPayload);
     expect([wav.sampleRate, wav.pcm.length]).toEqual([24000, 960]);
     expect(f.opened[0]).toMatchObject({ voice: 'zh_female_xiaohe_uranus_bigtts', speed: 10 });
-    expect(recentUsage(db, 5)).toEqual([expect.objectContaining({ kind: 'voice', provider: 'doubao', purpose: 'speak', currency: 'CNY' })]);
+    expect(recentUsage(db, 5)).toEqual([expect.objectContaining({
+      kind: 'voice', provider: 'doubao', purpose: 'speak', currency: 'CNY', meta: { reply: '你真棒！' },
+    })]);
   });
   it('the same text again comes from the cache: no second voice call, no second cost row', async () => {
     const f = fakeVoice();
