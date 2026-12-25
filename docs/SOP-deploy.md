@@ -319,6 +319,8 @@ After login, open Phoenix settings and set:
 
 Cleared and expired data can stay in both nightly backups (`/var/backups/tutor` and `/var/backups/phoenix`) for up to 14 days.
 
+Encrypted off-server copies keep cleared text for up to 90 days and cleared photos for up to 35 days.
+
 ## 16. Phoenix upgrade and restore
 
 Upgrade:
@@ -356,3 +358,87 @@ Restore: use section 12.
 10. If the log says `state.json was unreadable`, check status (section 5), then resume.
 11. If status shows `rolling-back` for more than a few minutes, restore an older checked Tutor backup using section 12.
 12. If Tutor reports a missing database after it has already served a release, restore a checked Tutor backup using section 12. The timer and service start check refuse to recreate an empty history.
+
+## 18. Encrypted off-server backup (Cloudflare R2)
+
+Encrypted copies run from `deploy/src/offsite-cli.ts` (`tutor-offsite-db.timer` daily at 03:45 Singapore and `tutor-offsite-photos.timer` Sunday at 04:15 Singapore). Section 11 stays as the manual way to copy directly to the Mac.
+
+### Setup
+
+1. On the Mac, install `age` and create the key pair:
+   ```bash
+   brew install age
+   age-keygen -o '<key-file>'
+   ```
+   Copy the `Public key: age1...` line. Save the private key (`AGE-SECRET-KEY-...`) in **two places**: your password manager and a second offline place. **Without it no copy can ever be opened.** Never put the private key on the server, in git, or in chat.
+2. In Cloudflare R2, create the private bucket, set the 30-day bucket lock, set lifecycle rules (`db/` 90 days, `photos/` 35 days), and create a bucket-scoped **Object Read & Write** token.
+3. Log in to the server as in section 1 and fill `/etc/tutor/offsite.env` without putting the secret in shell history, chat, or command arguments. Reference template: `deploy/env/offsite.env.example`. Values after `=` are read verbatim (do not wrap the secret in quotes). Run this block on the server:
+   ```bash
+   umask 077 &&
+   read -rp 'Endpoint (https://<account-id>.r2.cloudflarestorage.com): ' OFFSITE_ENDPOINT &&
+   read -rp 'Bucket name: ' OFFSITE_BUCKET &&
+   read -rp 'R2 Access Key ID: ' OFFSITE_KEY_ID &&
+   read -rsp 'R2 Secret Access Key: ' OFFSITE_KEY_SECRET && echo &&
+   read -rp 'age public key (age1...): ' OFFSITE_RECIPIENT &&
+   stage=$(mktemp /etc/tutor/offsite.env.XXXXXX) &&
+   printf 'OFFSITE_ENDPOINT=%s\nOFFSITE_BUCKET=%s\nOFFSITE_KEY_ID=%s\nOFFSITE_KEY_SECRET=%s\nOFFSITE_RECIPIENT=%s\n' \
+     "$OFFSITE_ENDPOINT" "$OFFSITE_BUCKET" "$OFFSITE_KEY_ID" "$OFFSITE_KEY_SECRET" "$OFFSITE_RECIPIENT" > "$stage" &&
+   chown root:root "$stage" && chmod 600 "$stage" &&
+   mv "$stage" /etc/tutor/offsite.env &&
+   unset OFFSITE_KEY_SECRET OFFSITE_KEY_ID
+   ```
+   The installer never creates, prints, or overwrites `/etc/tutor/offsite.env`. The server encrypts with `/opt/tutor/age/age` using only the public key.
+
+### Manual run and checking
+
+```bash
+ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/offsite-cli.ts database'
+ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/offsite-cli.ts photos'
+```
+
+Check the latest copies and logs:
+
+```bash
+ssh -n root@<server-ip> '/opt/tutor/node/bin/node /opt/tutor/deployer/src/cli.ts status'
+ssh -n root@<server-ip> 'systemctl status tutor-offsite-db.timer tutor-offsite-photos.timer'
+ssh -n root@<server-ip> 'journalctl -u tutor-offsite-db -u tutor-offsite-photos -n 50 --no-pager'
+```
+
+`status` prints `offsite database <ISO|never>` and `offsite photos <ISO|never>`, or `offsite not set up` before `/etc/tutor/offsite.env` exists.
+
+### Restore a database copy
+
+1. Download `db/tutor-<chosen-timestamp>.sqlite.gz.age` from the Cloudflare R2 dashboard into a temporary folder on the Mac.
+2. Decrypt, decompress, and check integrity and row counts read-only using `deploy/src/offsite-check.ts`:
+   ```bash
+   restore_dir=$(mktemp -d) &&
+   age -d -i '<key-file>' -o "$restore_dir/tutor.sqlite.gz" '<downloaded-db.age>' &&
+   gunzip "$restore_dir/tutor.sqlite.gz" &&
+   node deploy/src/offsite-check.ts "$restore_dir/tutor.sqlite"
+   ```
+   Expect `integrity ok` and counts for `attempts`, `reading_sessions`, and `usage`.
+3. Restore with `restore-cli.ts` following section 12 (pause deploys, copy to `/root/tutor-restore.sqlite`, run `restore-cli.ts`, remove `/root/tutor-restore.sqlite`, resume only on success).
+4. Delete the opened files on the Mac when finished:
+   ```bash
+   rm -rf "$restore_dir"
+   ```
+
+### Restore a photo copy
+
+1. Download `photos/tutor-photos-<chosen-timestamp>.tar.age` from the Cloudflare R2 dashboard into a temporary folder on the Mac.
+2. Decrypt and unpack into an empty folder:
+   ```bash
+   photos_dir=$(mktemp -d) &&
+   age -d -i '<key-file>' -o "$photos_dir/photos.tar" '<downloaded-photos.age>' &&
+   mkdir -p "$photos_dir/out" &&
+   tar -xf "$photos_dir/photos.tar" -C "$photos_dir/out"
+   ```
+3. Copy back the folders you need (`trace/`, `lab/`, `voice-incidents/`, `video-tasks.json`) and fix ownership on the server:
+   ```bash
+   rsync -a "$photos_dir/out/" root@<server-ip>:/var/lib/tutor/data/ &&
+   ssh -n root@<server-ip> 'chown -Rh tutor:tutor /var/lib/tutor/data && chmod 700 /var/lib/tutor/data'
+   ```
+4. Delete the opened files on the Mac when finished:
+   ```bash
+   rm -rf "$photos_dir"
+   ```

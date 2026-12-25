@@ -1,0 +1,14 @@
+[Unit]
+Description=Tutor encrypted off-server photos backup
+StartLimitIntervalSec=3600
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tutor/node/bin/node /opt/tutor/deployer/src/offsite-cli.ts photos
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UMask=0077
+ReadWritePaths=/var/lib/tutor-offsite

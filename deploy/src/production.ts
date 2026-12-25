@@ -23,6 +23,7 @@ const layoutFromEnv = (): Layout => ({
   envFile: process.env.TUTOR_ENV_FILE ?? '/etc/tutor/tutor.env',
   buildHome: process.env.TUTOR_BUILD_HOME ?? '/var/cache/tutor-build',
   preflightRoot: process.env.TUTOR_PREFLIGHT_ROOT ?? '/var/lib/tutor-preflight',
+  offsiteStatus: process.env.TUTOR_OFFSITE_STATUS ?? '/var/lib/tutor-offsite/status.json',
 });
 
 const cmdlineOf = (pid: number): string => {
