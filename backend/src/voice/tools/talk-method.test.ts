@@ -27,6 +27,38 @@ const secondSet: PracticeSet = {
   items: [{ level: 1, q_zh: '9 - 4 = ?', q_en: '', answer: '5', check: { kind: 'arith', expr: '9-4' }, choices: [], hint_zh: '' }],
 };
 
+const dupSet: PracticeSet = {
+  setId: 'm-dup', subject: 'math', skill: 'dup', tip: null, model: 'm',
+  items: [
+    { level: 1, q_zh: '8 + 5 = ?', q_en: '', answer: '13', check: { kind: 'arith', expr: '8+5' }, choices: [], hint_zh: '' },
+    { level: 2, q_zh: '8+5=?', q_en: '', answer: '13', check: { kind: 'arith', expr: '8+5' }, choices: [], hint_zh: '' },
+  ],
+};
+
+const dupSheet = {
+  ok: true,
+  sheet: {
+    worksheetId: 'w-dup', subject: 'math', title: 'Dup', skipped: [],
+    items: [
+      { question: '9-4=?', student_answer: '4', read_confidence: 1, correct_answer: '5', is_correct: false, check: { kind: 'arith', expr: '9-4' } },
+      { question: '9 - 4 = ?', student_answer: '3', read_confidence: 1, correct_answer: '5', is_correct: false, check: { kind: 'arith', expr: '9-4' } },
+    ],
+  },
+};
+
+const dynamicRunner = (load: NoteLookup) => {
+  const sets = [cardsSet, secondSet];
+  let idx = 0;
+  return import('./runner').then(({ makeTools }) => makeTools({
+    askBrowser: async () => cardsSheet,
+    practice: async () => sets[idx++] ?? secondSet,
+    learner: () => ({ totalAttempts: 0, rightAttempts: 0, accuracy: 0, weakSkills: [], recentMistakes: [], dueReview: [] } as never),
+    save: () => undefined,
+    show: () => undefined,
+    notes: load,
+  }));
+};
+
 describe('talk get_method and practice notes (part 4)', () => {
   it('VOICE: talk get_method matches spokenNumbers sheet and practice items ignoring case, spaces and punctuation, sharing one pick', { meta: { guards: ['R330.65'] } }, async () => {
     const cache: QuestionNoteCache = new Map();
@@ -71,19 +103,6 @@ describe('talk get_method and practice notes (part 4)', () => {
     expect(methodResult(EMPTY_NOTES).next).toContain(rule);
   });
 
-const dynamicRunner = (load: NoteLookup) => {
-  const sets = [cardsSet, secondSet];
-  let idx = 0;
-  return import('./runner').then(({ makeTools }) => makeTools({
-    askBrowser: async () => cardsSheet,
-    practice: async () => sets[idx++] ?? secondSet,
-    learner: () => ({ totalAttempts: 0, rightAttempts: 0, accuracy: 0, weakSkills: [], recentMistakes: [], dueReview: [] } as never),
-    save: () => undefined,
-    show: () => undefined,
-    notes: load,
-  }));
-};
-
   it('VOICE: talk get_method and practice wrong-answer notes return stale when a new practice set opens during pick', { meta: { guards: ['R330.72'] } }, async () => {
     const g1 = defer<ChosenNotes>();
     const g2 = defer<ChosenNotes>();
@@ -97,5 +116,46 @@ const dynamicRunner = (load: NoteLookup) => {
     g2.resolve({ via: 'pick', notes: [make] });
     expect((await pMethod)[0].output).toMatchObject({ stale: true, notes: [] });
     expect((await pWrong)[0].output).not.toHaveProperty('notes');
+  });
+
+  it('VOICE: talk get_method keeps digits apart, preserves math operators and distinguishes minus from blanks', { meta: { guards: ['R330.89'] } }, async () => {
+    const seen: string[] = [];
+    const mathSet: PracticeSet = {
+      setId: 'm-ops', subject: 'math', skill: 'ops', tip: null, model: 'm',
+      items: [
+        { level: 1, q_zh: '53-1=?', q_en: '', answer: '52', check: { kind: 'arith', expr: '53-1' }, choices: [], hint_zh: '' },
+        { level: 1, q_zh: '8 ___ 5', q_en: '', answer: '>', check: { kind: 'none' }, choices: [], hint_zh: '' },
+      ],
+    };
+    const h = talkHarness(async (it) => { seen.push(it.key); return { via: 'pick', notes: [make] }; }, mathSet);
+    await h.tools.run([call('make_practice', { skill: 'ops', subject: 'math' })]);
+    await h.tools.run([call('get_method', { question: '5-3-1=?', subject: 'math' })]);
+    await h.tools.run([call('get_method', { question: '8-5', subject: 'math' })]);
+    await h.tools.run([call('get_method', { question: '5 3-1=?', subject: 'math' })]);
+    expect(seen.every((k) => !k.startsWith('practice:m-ops:'))).toBe(true);
+  });
+
+  it('VOICE: talk get_method treats underscore, parens, box and spoken blank as one blank mark', { meta: { guards: ['R330.90'] } }, async () => {
+    const seen: string[] = [];
+    const blankSet: PracticeSet = {
+      setId: 'm-blank', subject: 'math', skill: 'cmp', tip: null, model: 'm',
+      items: [{ level: 1, q_zh: '8 ___ 5', q_en: '', answer: '>', check: { kind: 'none' }, choices: [], hint_zh: '' }],
+    };
+    const h = talkHarness(async (it) => { seen.push(it.key); return { via: 'pick', notes: [make] }; }, blankSet);
+    await h.tools.run([call('make_practice', { skill: 'cmp', subject: 'math' })]);
+    for (const q of ['8 （ ） 5', '8 ( ) 5', '8 □ 5', '8 blank 5']) {
+      await h.tools.run([call('get_method', { question: q, subject: 'math' })]);
+    }
+    expect(seen).toEqual(['practice:m-blank:1', 'practice:m-blank:1', 'practice:m-blank:1', 'practice:m-blank:1']);
+  });
+
+  it('VOICE: talk get_method uses no item when two items in a sheet or practice set share the same normalized text', { meta: { guards: ['R330.91'] } }, async () => {
+    const seen: string[] = [];
+    const h = talkHarness(async (it) => { seen.push(it.key); return { via: 'pick', notes: [make] }; }, dupSet, dupSheet);
+    await h.tools.run([call('check_homework')]);
+    await h.tools.run([call('get_method', { question: '9 - 4 = ?', subject: 'math' })]);
+    await h.tools.run([call('make_practice', { skill: 'dup', subject: 'math' })]);
+    await h.tools.run([call('get_method', { question: '8 + 5 = ?', subject: 'math' })]);
+    expect(seen.every((k) => k.startsWith('talk:'))).toBe(true);
   });
 });

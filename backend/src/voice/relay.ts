@@ -5,7 +5,7 @@
 // Relay → browser: binary = 24 kHz int16 audio; JSON = ready | userText | botText | speechStarted | audioDone | error | closed
 //   + tool {name, callId} (a tool started) | toolDone {names} | show {view: sheet | practice | practiceMark, …}
 //   + reset (a new photo started a new conversation: clear the captions and panels).
-import { initialRelayState, isLiveGeneration, transitionRelay, type RelayEvent } from './relay-state';
+import { initialRelayState, initialTurnState, isLiveGeneration, nextTurn, replaceStaleNoteTools, transitionRelay, type RelayEvent, type TurnEvent } from './relay-state';
 import { directSpeech } from './direct-speech';
 import { timeoutObserver } from './incident-sink';
 import { z } from 'zod';
@@ -129,6 +129,14 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     }
   };
   let focus = d.initialFocus;
+  let turn = initialTurnState;
+  const markTurn = (ev: TurnEvent) => { turn = nextTurn(turn, ev); };
+  const moveFocus = (n: number) => {
+    markTurn({ type: 'focus', n, current: focus });
+    focus = n;
+    d.focus?.(n);
+    if (d.updateInstructions) session?.updateInstructions?.(d.updateInstructions(n));
+  };
   let heard = ''; // her last finished sentence (F7)
   let botBuf = '';
   let lastBotText = '';
@@ -143,17 +151,18 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
 
   const onToolCalls = (calls: ToolCall[], g: number) => {
     if (!runner || lifecycle.closed) return; // the page has left: no paid tool calls, no new photo wait
+    markTurn({ type: 'batch', focus });
+    const started = turn;
     calls.forEach((c) => socket.sendJson({ type: 'tool', name: c.name, callId: c.callId }));
-    void runner.run(calls).then((out) => {
+    void runner.run(calls).then((raw) => {
       if (!isLiveGeneration(lifecycle, g)) return; // a newer photo replaced this session
-      const movedN = nextFocusFrom(calls, out);
-      if (movedN !== undefined) {
-        focus = movedN;
-        d.focus?.(movedN);
-        if (d.updateInstructions) session?.updateInstructions?.(d.updateInstructions(movedN));
-      }
+      const now = turn; // before this batch's own move to the next question
+      const movedN = now.focusSeq === started.focusSeq ? nextFocusFrom(calls, raw) : undefined;
+      if (movedN !== undefined) moveFocus(movedN);
+      const out = replaceStaleNoteTools(calls, raw, started, now);
+      markTurn({ type: 'delivered', calls, out, started });
       session?.sendRaw(toolResults(out));
-      step({ type: 'toolResult', generation: g });
+      if (now.seq === started.seq) step({ type: 'toolResult', generation: g });
       socket.sendJson({ type: 'toolDone', names: calls.map((c) => c.name), callIds: calls.map((c) => c.callId) });
     }).catch(() => {
       if (isLiveGeneration(lifecycle, g)) socket.sendJson({ type: 'error', message: '这次没有完成，请再试一次。' });
@@ -184,9 +193,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     heard = text;
     if (outcome.kind === 'ignore') return true;
     if (outcome.kind === 'advance' && session) {
-      focus = outcome.nextN;
-      d.focus?.(outcome.nextN);
-      if (d.updateInstructions) session.updateInstructions?.(d.updateInstructions(outcome.nextN));
+      moveFocus(outcome.nextN);
       socket.sendJson({ type: 'show', view: 'nextQuestion', n: outcome.nextN });
       speakControlled(outcome.speak);
       return true;
@@ -208,9 +215,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     d.onFinal?.(text);
     const adv = activeKit?.autoAdvance?.(text, focus, lastBotText);
     if (adv && session) {
-      focus = adv.nextN;
-      d.focus?.(adv.nextN);
-      if (d.updateInstructions) session.updateInstructions?.(d.updateInstructions(adv.nextN));
+      moveFocus(adv.nextN);
       socket.sendJson({ type: 'show', view: 'nextQuestion', n: adv.nextN });
       speakControlled(adv.speak);
       return true;
@@ -253,18 +258,17 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
           const activeKit = tools ? undefined : runner;
           if (activeKit?.resolveTurn) {
             const outcome = activeKit.resolveTurn(text, focus, lastBotText);
-            if (outcome.kind === 'ignore') {
-              controlled = true;
-              return;
-            }
+            if (outcome.kind === 'ignore') { controlled = true; return; }
             if (text.trim()) speech.cancel();
             step({ type: 'turn' });
             controlled = applyTurnOutcome(text, outcome);
+            markTurn({ type: 'userText', text, final: true, direct: controlled });
             return;
           }
           if (text.trim()) speech.cancel();
           step({ type: 'turn' });
           controlled = respond(text);
+          markTurn({ type: 'userText', text, final: true, direct: controlled });
           return;
         }
         // A stray speechStarted without a transcript can be the cancellation echo.
@@ -387,18 +391,16 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
         cancelFallback();
         session?.interrupt();
         step({ type: 'cancel' });
-        focus = m.n;
+        moveFocus(m.n);
         lastBotText = '';
         botBuf = '';
-        d.focus?.(m.n);
         if (!tools) runner?.setFocus?.(m.n);
-        if (d.updateInstructions) session?.updateInstructions?.(d.updateInstructions(m.n));
         return;
       }
       if (m && ['interrupt', 'close', 'say'].includes(m.type)) { speech.cancel(); cancelFallback(); }
       if (m?.type === 'close') { void close(); return; }
-      if (m?.type === 'interrupt') step({ type: 'cancel' });
-      if (m?.type === 'say') step({ type: 'turn' });
+      if (m?.type === 'interrupt') { markTurn({ type: 'interrupt' }); step({ type: 'cancel' }); }
+      if (m?.type === 'say') { markTurn({ type: 'say' }); step({ type: 'turn' }); }
       if (m?.type === 'sheet') void newPhoto(m.reply);
       else if (m && session) apply(session, m, pending);
     },

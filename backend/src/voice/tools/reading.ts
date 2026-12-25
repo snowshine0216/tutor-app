@@ -8,13 +8,13 @@ import { confirmNext, confirmPrompt, confirmStep, type ConfirmReason } from './l
 import { isConfirmed, type Confirmed, type LetterOpen } from './letter-turn';
 import { handleLetterSpoken, letterAdvance, letterCheck, letterResolve, type LetterSessionDeps } from './letter-dispatch';
 import { z } from 'zod';
-import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, isMainMissingQuestion, judgeReading, letterBlank, norm, optionIndex, rightReading, spokenDeep, type ReadingVerdict } from '@tutor/shared';
+import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, isMainMissingQuestion, judgeReading, letterBlank, norm, optionIndex, rightReading, type ReadingVerdict } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
 import { questionAt, verdictRule, type KeyedLesson, type KeyedQuestion } from '../../brain/reading';
 import { needsHelp } from '../../brain/reading-intent';
 import { MAKE_VIDEO } from './specs';
 import { GET_METHOD_READING, runReadingMethod, STALE_FOCUS_NEXT, withReadingWrongNotes } from './reading-method';
-import type { NoteLookup } from './get-method';
+import { toToolOutput, withPlain, type NoteLookup } from './get-method';
 import type { ToolOutput } from './runner';
 import type { VideoTask } from '../../video/happywan';
 
@@ -120,7 +120,6 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
   const letterOpens = new Map<number, LetterOpen>();
   let lastPrompt: PromptRecord | undefined;
   let lastLine = '';
-  let turnSeq = 0;
   let recentAdvance: { to: number; normText: string } | undefined;
   const getState = (n: number): TurnState => states.get(n) ?? { phase: 'awaiting_answer', hasMoreTeaching: false };
   const setState = (n: number, state: TurnState) => { states.set(n, state); };
@@ -233,9 +232,13 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     return { moved: true, n: nextQ.n, label: nextQ.label, sentence: nextQ.sentence, options: nextQ.options, next: nextToolPrompt(lesson.subject) };
   };
 
-  const runOne = async (c: ToolCall): Promise<unknown> => {
-    if (c.name === 'check_answer') return withReadingWrongNotes(lesson, checkAnswer(c.args ?? {}), opts.focus, opts.notes, () => turnSeq);
-    if (c.name === 'get_method') return runReadingMethod(lesson, c.args, () => opts.focus?.(), opts.notes, () => turnSeq);
+  const runOne = async (c: ToolCall, hasNext: boolean): Promise<unknown> => {
+    if (c.name === 'check_answer') {
+      const base = checkAnswer(c.args ?? {});
+      const out = await withReadingWrongNotes(lesson, base, opts.focus, hasNext ? undefined : opts.notes);
+      return out !== base && 'notes' in out ? withPlain(out, base) : out;
+    }
+    if (c.name === 'get_method') return runReadingMethod(lesson, c.args, () => opts.focus?.(), hasNext ? undefined : opts.notes);
     if (c.name === 'next_question' && autoNext) return runNext();
     if (c.name === 'make_video' && opts.video) return runVideoTool(opts.video, opts.show, c.args);
     return { error: `unknown tool ${c.name}` };
@@ -335,7 +338,6 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
   };
 
   const remember = (o: TurnOutcome): TurnOutcome => (o.kind === 'reply' || o.kind === 'advance' ? (lastLine = o.speak, o) : o);
-  const trackTurn = (o: TurnOutcome): TurnOutcome => (o.kind === 'reply' || o.kind === 'advance' ? (turnSeq += 1, o) : o);
   const resolveTurn = (text: string, focus?: number, lastBotText?: string): TurnOutcome => {
     const trimmed = text.trim();
     if (!trimmed) return { kind: 'continue' };
@@ -443,7 +445,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
 
   return {
     setAutoNext: (on: boolean) => { autoNext = on; },
-    setFocus: (n: number) => { turnSeq += 1; resetQuestion(n); },
+    setFocus: (n: number) => { resetQuestion(n); },
     noteBotTurn: (text: string, focus?: number) => {
       const q = questionAt(lesson, focus);
       lastLine = text;
@@ -466,15 +468,16 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       }
     },
     noteAudioDone: () => { recentAdvance = undefined; },
-    resolveTurn: (text: string, focus?: number, lastBotText?: string) => trackTurn(resolveTurn(text, focus, lastBotText)),
+    resolveTurn,
     guide: guideFor,
     autoAdvance: advanceFor,
     directAnswer: directAnswerFor,
     specs: specs as readonly ToolSpec[],
     run: async (calls: readonly ToolCall[]): Promise<ToolOutput[]> => {
+      const hasNext = calls.some((c) => c.name === 'next_question');
       const out: ToolOutput[] = [];
       for (const c of calls) {
-        out.push({ callId: c.callId, output: spokenDeep(await runOne(c)) }); // H2 (R70)
+        out.push(toToolOutput(c.callId, await runOne(c, hasNext))); // H2 (R70)
       }
       return out;
     },

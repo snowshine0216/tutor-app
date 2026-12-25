@@ -3,7 +3,7 @@
 // { error } result so the model can say something kind — a tool never crashes the conversation.
 import { mathVoice } from '../../brain/math-reading';
 import { z } from 'zod';
-import { acceptedOf, answerKeyMatch, isHelpQuestion, problemsOf, spokenDeep, SUBJECTS, type AttemptInput, type ItemOccurrence, type Subject } from '@tutor/shared';
+import { acceptedOf, answerKeyMatch, isHelpQuestion, problemsOf, SUBJECTS, type AttemptInput, type ItemOccurrence, type Subject } from '@tutor/shared';
 import type { ToolCall } from '../seeduplex/events';
 import type { PracticeSet } from '../../brain/practice';
 import type { ExplainInput, PracticeSource } from '../../brain/prompts';
@@ -13,7 +13,7 @@ import { answerPractice, practiceForVoice, startPractice, type PracticeState } f
 import { summaryForVoice } from './summary';
 import { notARequest, optionSaid } from './said';
 import type { VideoTask } from '../../video/happywan';
-import { runTalkMethod, withPracticeNotes, type NoteLookup } from './get-method';
+import { runTalkMethod, toToolOutput, withPlain, withPracticeNotes, type NoteLookup } from './get-method';
 import { NO_PHOTO, NOT_AN_ANSWER, VIDEO_OFF, WRITING_NEXT } from './runner-messages';
 
 export type ToolDeps = {
@@ -27,7 +27,7 @@ export type ToolDeps = {
   heard?: () => string; // her last finished sentence (F7)
   notes?: NoteLookup; // T128: per-chat question note lookup
 };
-export type ToolOutput = { callId: string; output: unknown };
+export type ToolOutput = { callId: string; output: unknown; plainOutput?: unknown };
 
 const subject = z.enum(SUBJECTS);
 const gradedItem = z.object({ question: z.string(), student_answer: z.string(), correct_answer: z.string(), is_correct: z.boolean() }).passthrough();
@@ -142,14 +142,15 @@ export const makeTools = (d: ToolDeps) => {
     return Boolean(it && (answerKeyMatch(args.answer, it.answer) || it.choices.includes(args.answer.trim())));
   };
 
-  const record = (args: z.infer<typeof recordArgs>) => {
+  const record = async (args: z.infer<typeof recordArgs>) => {
     if (!args.answer.trim() || (!matchesItem(args) && isHelpQuestion(args.answer))) return NOT_AN_ANSWER;
     if (args.source === 'practice') {
       const r = answerPractice(practice, args.id, args.answer);
       practice = r.state;
       if (r.attempt) d.save([r.attempt]);
       d.show({ type: 'show', view: 'practiceMark', id: args.id, verdict: r.verdict });
-      return withPracticeNotes(r.verdict, practice, args.id, () => epoch + practiceEpoch, d.notes);
+      const res = await withPracticeNotes(r.verdict, practice, args.id, () => epoch + practiceEpoch, d.notes);
+      return res !== r.verdict && 'notes' in res ? withPlain(res, r.verdict) : res;
     }
     if (!sheet) return { error: '还没有检查作业，先调用 check_homework。' };
     const r = confirmReading(sheet, args.id, args.answer);
@@ -185,7 +186,7 @@ export const makeTools = (d: ToolDeps) => {
   return {
     guide: (text: string) => practice ? undefined : guide?.(text),
     run: (calls: readonly ToolCall[]): Promise<ToolOutput[]> =>
-      Promise.all(calls.map(async (c) => ({ callId: c.callId, output: spokenDeep(await safe(c)) }))), // H2 (R70)
+      Promise.all(calls.map(async (c) => toToolOutput(c.callId, await safe(c)))), // H2 (R70)
     flush,
     newPhoto,
   };

@@ -1,7 +1,7 @@
 // T128 (N5, N6): shared voice-note formatting and 说话 get_method / practice wrong-answer helpers.
 // Kept free of runtime brain/ imports so voice/relay.ts never pulls in brain/parse.ts.
 import { z } from 'zod';
-import { spokenNumbers, SUBJECTS, type Entry, type Subject } from '@tutor/shared';
+import { spokenDeep, spokenNumbers, SUBJECTS, type Entry, type Subject } from '@tutor/shared';
 import type { ChosenNotes } from '../../memory/notes';
 import { EMPTY_NOTES, type QuestionItem } from '../../memory/question-notes';
 import type { ToolSpec } from '../seeduplex/events';
@@ -53,13 +53,36 @@ export const withWrongNotes = <T extends { next: string }>(base: T, chosen: Chos
   return notes.length ? { ...base, notes, next: `${base.next} ${WRONG_NOTES_HINT}` } : base;
 };
 
+const PLAIN = Symbol('plain');
+type WithPlain<T> = { [PLAIN]: true; output: T; plain: unknown };
+export const withPlain = <T>(output: T, plain: unknown): WithPlain<T> => ({ [PLAIN]: true, output, plain });
+export const toToolOutput = (callId: string, raw: unknown): { callId: string; output: unknown; plainOutput?: unknown } => {
+  const wrapped = raw && typeof raw === 'object' && PLAIN in raw ? (raw as WithPlain<unknown>) : undefined;
+  return wrapped
+    ? { callId, output: spokenDeep(wrapped.output), plainOutput: spokenDeep(wrapped.plain) }
+    : { callId, output: spokenDeep(raw) };
+};
+
 export const safeLoad = (load: NoteLookup | undefined, item: QuestionItem): Promise<ChosenNotes> => {
   if (!load) return Promise.resolve(EMPTY_NOTES);
   return Promise.resolve().then(() => load(item)).catch(() => EMPTY_NOTES);
 };
 
-// Match spoken tool echo ("I have eight cards. blank are red.") against stored item text.
-const normMatch = (s: string) => spokenNumbers(s).toLowerCase().replace(/[\p{P}\s]+/gu, '');
+// Match spoken tool echo ("I have eight cards. blank are red.") while keeping digits, math operators and blanks distinct.
+const BLANK_MARK = /_{2,}|(?<![A-Za-z0-9])_(?![A-Za-z0-9])|（\s*）|\(\s*\)|□+|\[填空\]|\bblank\b/gi;
+const SENTENCE_PUNCT = /[.,!?;:'"“”‘’。，！？；：、…·（）()[\]{}【】《》]/g;
+const normMatch = (s: string) =>
+  spokenNumbers(s.replace(BLANK_MARK, '▢'))
+    .toLowerCase()
+    .replace(/\u2212/g, '-')
+    .replace(SENTENCE_PUNCT, '')
+    .replace(/(?<=\d)\s+(?=\d)/g, '\u0001')
+    .replace(/\s+/g, '');
+
+const uniqueIndex = (matches: readonly boolean[]): number => {
+  const first = matches.indexOf(true);
+  return first >= 0 && matches.indexOf(true, first + 1) === -1 ? first : -1;
+};
 
 const guessSubject = (text: string): Subject =>
   (/[A-Za-z]{2,}/.test(text) && !/[\u3400-\u9fff]/.test(text) ? 'english' : 'math');
@@ -81,13 +104,13 @@ const practiceItem = (state: PracticeState, id: number): QuestionItem | undefine
 
 const matchPractice = (norm: string, practice?: PracticeState): QuestionItem | undefined => {
   if (!practice || !norm) return undefined;
-  const idx = practice.set.items.findIndex((it) => normMatch(it.q_zh) === norm || normMatch(it.q_en) === norm);
+  const idx = uniqueIndex(practice.set.items.map((it) => normMatch(it.q_zh) === norm || normMatch(it.q_en) === norm));
   return idx >= 0 ? practiceItem(practice, idx + 1) : undefined;
 };
 
 const matchSheet = (norm: string, sheet?: Sheet): QuestionItem | undefined => {
   if (!sheet || !norm) return undefined;
-  const idx = sheet.items.findIndex((it) => normMatch(it.question) === norm);
+  const idx = uniqueIndex(sheet.items.map((it) => normMatch(it.question) === norm));
   if (idx < 0) return undefined;
   const it = sheet.items[idx];
   return {

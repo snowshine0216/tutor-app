@@ -1,4 +1,4 @@
-// T128 (N5, N6): 拍照读题 get_method spec, focus/turn staleness checks and wrong-answer attachment.
+// T128 (N5, N6): 拍照读题 get_method spec, focus staleness check and wrong-answer attachment.
 import { z } from 'zod';
 import { questionAt, type KeyedLesson, type KeyedQuestion } from '../../brain/reading';
 import { EMPTY_NOTES, type QuestionItem } from '../../memory/question-notes';
@@ -6,8 +6,6 @@ import type { ToolSpec } from '../seeduplex/events';
 import { METHOD_DESC, methodResult, safeLoad, STALE_METHOD, withWrongNotes, type MethodResult, type NoteLookup, type VoiceNote } from './get-method';
 
 export const STALE_FOCUS_NEXT = '孩子已经切到新的一题了，请只讲当前屏幕上这一题。';
-const SUPERSEDED_NEXT = '这次调用已经过期了，不用回应它。';
-const SUPERSEDED_METHOD: MethodResult = { stale: true, notes: [], next: SUPERSEDED_NEXT };
 
 export const GET_METHOD_READING: ToolSpec = {
   name: 'get_method',
@@ -35,29 +33,25 @@ const parseReadingN = (raw: unknown): { ok: true; n?: number } | { ok: false } =
 const staleCheck = (next: string, n?: number) => ({ checked: false, stale: true, n, next });
 
 export const runReadingMethod = async (
-  lesson: KeyedLesson, raw: unknown, focus: () => number | undefined, load?: NoteLookup, turn?: () => number,
+  lesson: KeyedLesson, raw: unknown, focus: () => number | undefined, load?: NoteLookup,
 ): Promise<MethodResult> => {
   const args = parseReadingN(raw);
   if (!args.ok) return methodResult(EMPTY_NOTES);
   const q = args.n === undefined ? questionAt(lesson, focus()) : lesson.questions.find((x) => x.n === args.n);
   if (!q) return methodResult(EMPTY_NOTES);
   const startedFocus = focus();
-  const startedTurn = turn?.();
   const chosen = await safeLoad(load, readingNoteItem(lesson, q));
-  if (turn && turn() !== startedTurn) return SUPERSEDED_METHOD;
   if (focus() !== startedFocus) return STALE_METHOD;
   return { ...methodResult(chosen), n: q.n };
 };
 
-/** For non-math wrong check_answer results, attach notes without returning stale verdicts after focus/turn moves. */
+/** For non-math wrong check_answer results, attach notes without returning stale verdicts after focus moves. */
 export const withReadingWrongNotes = async <T extends { checked?: boolean; right?: boolean; n?: number; next?: string }>(
-  lesson: KeyedLesson, result: T, focus: (() => number | undefined) | undefined, load?: NoteLookup, turn?: () => number,
+  lesson: KeyedLesson, result: T, focus: (() => number | undefined) | undefined, load?: NoteLookup,
 ): Promise<T & { notes?: VoiceNote[] }> => {
   if (lesson.subject === 'math' || result.checked !== true || result.right !== false || !load) return result;
   const startedFocus = focus?.();
-  const startedTurn = turn?.();
   const chosen = await safeLoad(load, readingNoteItem(lesson, questionAt(lesson, result.n)));
-  if (turn && turn() !== startedTurn) return staleCheck(SUPERSEDED_NEXT, focus?.()) as unknown as T;
   if (focus?.() !== startedFocus) return staleCheck(STALE_FOCUS_NEXT, focus?.()) as unknown as T;
   return withWrongNotes(result as T & { next: string }, chosen);
 };
