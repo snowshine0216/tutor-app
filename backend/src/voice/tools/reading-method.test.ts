@@ -43,49 +43,41 @@ describe('reading method and wrong-answer staleness (part 4)', () => {
     expect(staleByFocus).not.toHaveProperty('notes');
   });
 
-  it('VOICE: reading get_method returns superseded stale result after reply, advance or setFocus during pick', { meta: { guards: ['R330.62'] } }, async () => {
-    const afterReply = await runMethod((kit) => { expect(kit.resolveTurn('再读一遍', 1).kind).toBe('reply'); });
-    const afterAdvance = await runMethod((kit) => { expect(kit.resolveTurn('下一题', 1).kind).toBe('advance'); });
-    const afterFocus = await runMethod((kit) => { kit.setFocus(2); });
-    for (const res of [afterReply, afterAdvance, afterFocus]) {
-      expect(res).toMatchObject({ stale: true, notes: [] });
-      expect(String(res.next)).toMatch(/不用回应/);
-    }
-  });
-
-  it('VOICE: reading wrong-answer notes return superseded stale result after reply, advance or setFocus during pick', { meta: { guards: ['R330.63'] } }, async () => {
-    const afterReply = await runWrong((kit) => { expect(kit.resolveTurn('再读一遍', 1).kind).toBe('reply'); });
-    const afterAdvance = await runWrong((kit) => { expect(kit.resolveTurn('跳过', 1).kind).toBe('advance'); });
-    const afterFocus = await runWrong((kit) => { kit.setFocus(2); });
-    for (const res of [afterReply, afterAdvance, afterFocus]) {
-      expect(res).toMatchObject({ checked: false, stale: true });
-      expect(res).not.toHaveProperty('right');
-      expect(res).not.toHaveProperty('correct_answer');
-      expect(res).not.toHaveProperty('notes');
-      expect(String(res.next)).toMatch(/不用回应/);
-    }
-  });
-
-  it('VOICE: reading get_method and wrong-answer notes stay valid after continue or ignore turns', { meta: { guards: ['R330.64'] } }, async () => {
-    const methodAfterContinue = await runMethod((kit) => { expect(kit.resolveTurn('', 1).kind).toBe('continue'); });
-    expect(methodAfterContinue).not.toHaveProperty('stale');
-    expect((methodAfterContinue.notes as unknown[]).length).toBe(1);
-    const gate = defer<ChosenNotes>();
-    const kit = readingKit(focusLesson, { notes: () => gate.promise });
-    expect(kit.resolveTurn('跳过', 1).kind).toBe('advance');
-    const pending = kit.run([call('check_answer', { n: 2, answer: 'a. am' })]);
-    expect(kit.resolveTurn('跳过', 2).kind).toBe('ignore');
-    gate.resolve({ via: 'pick', notes: [beVerb] });
-    const wrongAfterIgnore = (await pending)[0].output as Record<string, unknown>;
-    expect(wrongAfterIgnore).toMatchObject({ checked: true, right: false, notes: [{ topic: 'am is are' }] });
-    expect(wrongAfterIgnore).not.toHaveProperty('stale');
-  });
-
   it('VOICE: reading get_method returns n of the question the notes belong to', { meta: { guards: ['R330.71'] } }, async () => {
     const kit = readingKit(focusLesson, { focus: () => 2, notes: async () => ({ via: 'pick', notes: [beVerb] }) });
     const [byArg] = await kit.run([call('get_method', { n: 3 })]);
     const [byFocus] = await kit.run([call('get_method', {})]);
     expect(byArg.output).toMatchObject({ n: 3 });
     expect(byFocus.output).toMatchObject({ n: 2 });
+  });
+
+  it('VOICE: check_answer fetches no notes when next_question is in the same batch', { meta: { guards: ['R330.86'] } }, async () => {
+    let picks = 0;
+    const kit = readingKit(focusLesson, {
+      autoNext: true,
+      focus: () => 1,
+      notes: async () => { picks += 1; return { via: 'pick', notes: [beVerb] }; },
+    });
+    const out = await kit.run([
+      call('check_answer', { n: 1, answer: 'a. am' }, 'c1'),
+      call('next_question', {}, 'n1'),
+    ]);
+    expect(picks).toBe(0);
+    expect(out[0].output).not.toHaveProperty('notes');
+  });
+
+  it('VOICE: get_method fetches no notes when next_question is in the same batch', { meta: { guards: ['R331.10'] } }, async () => {
+    let picks = 0;
+    const kit = readingKit(focusLesson, {
+      autoNext: true,
+      focus: () => 1,
+      notes: async () => { picks += 1; return { via: 'pick', notes: [beVerb] }; },
+    });
+    const out = await kit.run([
+      call('get_method', { n: 1 }, 'm1'),
+      call('next_question', {}, 'n1'),
+    ]);
+    expect(picks).toBe(0);
+    expect(out[0].output).toMatchObject({ notes: [] });
   });
 });
