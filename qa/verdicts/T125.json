@@ -1,0 +1,108 @@
+{
+  "statement": {
+    "task": "T125",
+    "candidate": "253dc4c2c89b27fa9d646b96d0bc10a54e8e8fae",
+    "builderId": "agent-builder",
+    "runId": "20261225-072335-253dc4c",
+    "policyDigest": "22c5ec712136ae688e4b500b5bd1d7ee1b090f153149c4c3d088abb056dec431",
+    "criteria": [
+      "START",
+      "LONG",
+      "ONCE",
+      "FAIL",
+      "STOP",
+      "PAGE",
+      "H1"
+    ],
+    "evidenceDigest": "d565d57cae80ab9bd616a96bcf20c025ca6f3f5165bf0521bc74dcaad29a6561",
+    "runStartedAt": "2026-12-25T07:23:35.812Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "t125-independent-reviewer",
+      "sessionId": "t125-grader-20261225-253dc4c",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-25T07:48:15.000Z",
+    "counterexample": "In a scratch copy of this candidate I made a saved line report its end 60 ms after it started, while its audio was still playing. The mic then opened during playback, and J11 next-read-listen failed in saved mode with a live mic during page playback and two mic generations. With the shipped code the same journey passes and each mic opens only after the playback entry has ended. A second breakage was not caught: removing the pause when a saved clip is stopped; the shipped code does pause, and the gap is recorded under STOP.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "START",
+        "status": "MET",
+        "evidence": [
+          "tests.json (all evidence tests listed for this criterion are passed)",
+          "backend/src/voice/speak-stream.ts",
+          "web/src/voice/stream-read.ts",
+          "web/src/voice/playback.ts"
+        ],
+        "finding": "The server sends headers with the first audio and forwards each chunk while the clip is still being made; the page plays after about 0.5 s of audio, before the response ends. Checked by reading the code (application code is unchanged since my earlier review), by my own scenarios on the real playback module with a fake audio context, and by breaking it: a context treated as never running is caught. Corner cases: if the audio context is not running the page collects the whole clip and the button stays on loading meanwhile, as the spec accepts. Whether the production tunnel delivers the audio without buffering is unproven until the live check after the merge, and real iPad playback has not been heard."
+      },
+      {
+        "id": "LONG",
+        "status": "MET",
+        "evidence": [
+          "tests.json (all evidence tests listed for this criterion are passed)",
+          "web/src/voice/playback-edges.test.ts",
+          "backend/src/voice/speak-stream.test.ts"
+        ],
+        "finding": "A 30 s clip arriving at speaking speed, a 30 s clip arriving at once and a 4 s delivery gap all completed in my scenarios. A 20 s total limit, an idle timer that never resets, a gap treated as the end, a remaining time of 0 and timers that are never cleared are all caught by tests. Corner case: the specified 5 minute server limit could cut an estimated 800 character text at the slowest speed setting."
+      },
+      {
+        "id": "ONCE",
+        "status": "MET",
+        "evidence": [
+          "tests.json (all evidence tests listed for this criterion are passed)",
+          "backend/src/routes/speak-stream-route.test.ts",
+          "backend/src/voice/seeduplex/provider.ts"
+        ],
+        "finding": "One producer per text, voice and speed; a second reader joined from the start, a leaving reader did not stop it, and late usage through the real provider code against a local fake server was recorded once. Failed and dropped clips were not cached. Double usage, no joining, a leaver stopping the clip and caching after a provider error are caught. Corner cases: usage that arrives before the end of the audio would finish and cache a short clip (recorded provider behaviour sends it last); a new request after a failed clip is a new paid clip."
+      },
+      {
+        "id": "FAIL",
+        "status": "MET",
+        "evidence": [
+          "tests.json (all evidence tests listed for this criterion are passed)",
+          "web/src/voice/reader-edge.test.ts",
+          "web/src/tutor.test.tsx",
+          "e2e/e2e.json: J11 F5/F7 failed WAV playback never opens mic, passed"
+        ],
+        "finding": "No reply, no first audio, silence, a read error in the middle, bytes that are not a WAV, a frozen clock, a silent browser voice and a refused audio element each end the line with an error and free the button. The breakages that survived in my first round (20 s timer, mid-clip error, clean end after a server failure) are now caught. The no-sound message uses the UI language. Corner cases: a cut-off clip that closes cleanly counts as completed; a direct connection breaks correctly, but whether the tunnel passes that on is unproven until the live check. A saved clip that the system pauses without any event has no watchdog, as before this change."
+      },
+      {
+        "id": "STOP",
+        "status": "MET",
+        "evidence": [
+          "tests.json (all evidence tests listed for this criterion are passed)",
+          "web/src/voice/playback.test.ts",
+          "web/src/pages/Talk.test.tsx",
+          "web/src/voice/reader-edge.test.ts"
+        ],
+        "finding": "Stopping while loading, in the pre-buffer and while draining silenced the line, with no late callbacks in the next 30 s (application code unchanged since that check), and the audio session was restored once, before the talk page's own setting. Not flushing the player, not stopping before the talk page starts and not guarding late audio are caught. Removing only one of the two timer clearing places survives, which is acceptable because the other clears the same timers and callbacks check that their line is current. Corner case: a line started from the cancel callback of another line leaves the outer line loading; the app does not do this. In the browser, the streamed J11 run also fails when the player is not flushed on stop. Test gap: no test I ran protects silencing a saved clip. With the pause removed from its stop, all 390 web unit tests and both next-read-listen modes still passed. The shipped code does pause the audio element on stop, which I saw in my own scenario, so the behaviour holds; a unit test for it is recommended."
+      },
+      {
+        "id": "PAGE",
+        "status": "MET",
+        "evidence": [
+          "e2e/e2e.json: J1 stream-read passed, no retry",
+          "e2e/journeys J1 stream-read 01-playing-before-complete.png",
+          "e2e/journeys J1 stream-read 02-idle-after-end.png",
+          "qa/e2e/journeys/stream-read-journey.ts",
+          "e2e/e2e.json: J11 next-read-listen and next-read-listen-streamed passed, no retry",
+          "qa/e2e/journeys/mic.ts",
+          "qa/e2e/journeys/speak-route.ts"
+        ],
+        "finding": "The journey asserts the reading state while the server still holds the clip and the request is unfinished, then the idle button after release. I inspected both screenshots: the button shows the reading label and the cat is talking, then the normal label returns. All 47 journeys passed with none skipped or flaky, including both next-read-listen modes. I ran those two myself in a scratch copy: both pass, also with the CPU slowed 6 times and 1.5 s added before three of the taps. They fail when a mic track is not stopped or a tap on read does not stop the chat first; the saved run fails when a line reports its end while still playing, and the streamed run fails when the player is not flushed. Entry end times are now right for saved lines too; before this candidate the probe closed them almost at once, which my earlier grade missed. I found no weakened assertion and no remaining timing race. Corner case: the probe merges overlapping streamed lines into one entry, so an overlap that began before a step's mark could be reported less exactly or missed. This is desktop Chrome with a fake provider, not Safari on an iPad. I read the stream-read artifacts and did not rerun that journey."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T125.yaml H1",
+          "tasks/todo-read-aloud-stream.md"
+        ],
+        "finding": "The recorded wording is met: the parent agreed to this fix on 2026-12-25. The sign-off is relayed by the coordinating agent and I could not confirm it with the parent directly. It does not include merge or deploy. The fix has not been heard on the iPad; that is an open item in the task list for after the merge."
+      }
+    ]
+  }
+}

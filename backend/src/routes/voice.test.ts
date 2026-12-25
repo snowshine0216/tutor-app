@@ -37,8 +37,10 @@ describe('POST /api/speak (Doubao read-aloud)', () => {
     const { db, app } = setup(() => f.provider);
     const a = await (await app).inject({ method: 'POST', url: '/api/speak', payload: { text: '让我仔细看看…' } });
     const b = await (await app).inject({ method: 'POST', url: '/api/speak', payload: { text: '让我仔细看看…' } });
-    expect(b.rawPayload.equals(a.rawPayload)).toBe(true);
+    expect(a.headers['x-cache']).toBe('miss');
     expect(b.headers['x-cache']).toBe('hit');
+    expect(pcmFromWav(b.rawPayload).pcm.equals(a.rawPayload.subarray(44))).toBe(true);
+    expect(b.rawPayload.readUInt32LE(40)).toBe(960);
     expect(f.said).toHaveLength(1);
     expect(recentUsage(db, 5)).toHaveLength(1);
   });

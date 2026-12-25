@@ -1,22 +1,73 @@
-// Browser audio edges for the reader: one shared <audio> element (unlocked on the first tap, which iPad Safari
-// requires before audio can start after a network wait) and the browser's speech voice as the fallback.
+// Browser audio edges for the reader: one shared <audio> element (unlocked on the first tap),
+// one shared AudioContext for streaming PCM via the talk page's player, and the browser speech fallback.
 import { spokenBlanks } from '@tutor/shared';
-import { speakAudio } from '../api';
-import { makeReader, type Lang } from './reader';
+import { ApiError } from '../api';
+import { makePlayer } from '../audio/player';
+import { createAudioLifecycle } from './audio-context';
+import { makeReader, type Lang, type ReadResponse, type StreamPlayer } from './reader';
 
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=';
-
 const audioEl = typeof Audio !== 'undefined' ? new Audio() : null;
+let savedSession: string | null = null;
+
+const audioLife = createAudioLifecycle({
+  create: () => (typeof AudioContext === 'undefined' ? null : new AudioContext()),
+});
 
 const unlockOnce = () => {
   if (!audioEl || typeof document === 'undefined') return;
   const unlock = () => { audioEl.src = SILENT_WAV; void audioEl.play().catch(() => undefined); };
   document.addEventListener('pointerdown', unlock, { once: true, capture: true });
+  audioLife.bindPointerDown(document);
 };
 unlockOnce();
 
-// A stopped clip may still be loading, and revoking its URL then logs net::ERR_FILE_NOT_FOUND (journey J2 caught it).
-// So a clip's URL is revoked only once the element has moved on to the next clip: at most one URL stays alive.
+const speakStream = async (text: string, signal?: AbortSignal): Promise<ReadResponse> => {
+  const res = await fetch('/api/speak', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }), signal });
+  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({})));
+  if (res.headers.get('x-cache') === 'hit' || !res.body) return { kind: 'blob', blob: await res.blob() };
+  const reader = res.body.getReader();
+  return { kind: 'stream', read: () => reader.read(), cancel: () => { void reader.cancel().catch(() => undefined); } };
+};
+
+const audioSession = {
+  enter: () => {
+    try {
+      const s = (navigator as unknown as { audioSession?: { type?: string } }).audioSession;
+      if (!s || typeof s !== 'object') return;
+      if (savedSession === null) savedSession = s.type ?? 'auto';
+      s.type = 'playback';
+    } catch { /* unsupported browser */ }
+  },
+  restore: () => {
+    try {
+      if (savedSession === null) return;
+      const s = (navigator as unknown as { audioSession?: { type?: string } }).audioSession;
+      if (s && typeof s === 'object') s.type = savedSession;
+      savedSession = null;
+    } catch { /* unsupported browser */ }
+  },
+};
+
+const createStreamPlayer = (_rate: number, onDrain: () => void): StreamPlayer => {
+  const ctx = audioLife.ensure();
+  let finished = false;
+  let player: ReturnType<typeof makePlayer> | null = null;
+  const checkDrain = () => { if (finished && !player?.playing()) onDrain(); };
+  return {
+    isAudioRunning: () => ctx?.state === 'running',
+    play: (pcm) => {
+      if (!ctx) return;
+      player ??= makePlayer(ctx, (on) => { if (!on) checkDrain(); });
+      player.play(pcm);
+    },
+    finish: () => { finished = true; checkDrain(); },
+    stop: () => { finished = false; player?.flush(); },
+    remainingSeconds: () => player?.remaining() ?? 0,
+  };
+};
+
+// Revoke a clip's URL only once the element moves to the next clip (avoids ERR_FILE_NOT_FOUND on stopped loads).
 const clip = { url: '' };
 
 const playBlob = (blob: Blob, onEnd: () => void, onError?: () => void) => {
@@ -30,7 +81,7 @@ const playBlob = (blob: Blob, onEnd: () => void, onError?: () => void) => {
   if (clip.url) URL.revokeObjectURL(clip.url);
   clip.url = url;
   void audioEl.play().catch(fail);
-  return { stop: () => { audioEl.pause(); done(); } };
+  return { stop: () => { audioEl.pause(); audioEl.onended = null; audioEl.onerror = null; } };
 };
 
 const browserVoice = (text: string, lang: Lang, onStart: () => void, onEnd: () => void, onError?: () => void) => {
@@ -45,4 +96,11 @@ const browserVoice = (text: string, lang: Lang, onStart: () => void, onEnd: () =
   return { stop: () => synth.cancel() };
 };
 
-export const readAloud = makeReader({ fetchAudio: speakAudio, play: playBlob, browser: browserVoice });
+export const readAloud = makeReader({
+  fetchStream: speakStream,
+  createStreamPlayer,
+  prepareAudio: audioLife.prepare,
+  audioSession,
+  play: playBlob,
+  browser: browserVoice,
+});

@@ -22,7 +22,10 @@ type Sim = {
 const makeSim = (phase: Phase, auto: boolean): Sim => {
   const pending: Pending[] = [];
   const reader = makeReader({
-    fetchAudio: async () => new Blob(),
+    fetchStream: async () => ({ kind: 'blob', blob: new Blob() }),
+    createStreamPlayer: () => ({ isAudioRunning: () => true, play: () => undefined, finish: () => undefined, stop: () => undefined }),
+    prepareAudio: () => undefined,
+    audioSession: { enter: () => undefined, restore: () => undefined },
     play: () => { throw new Error('browser speech only'); },
     browser: (_t, _l, start, end, fail) => { start(); pending.push({ end, fail: fail! }); return { stop: () => {} }; },
   });

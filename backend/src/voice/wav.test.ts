@@ -11,6 +11,12 @@ describe('wav', () => {
   it('rejects non-WAV input', () => {
     expect(() => pcmFromWav(Buffer.from('hello world, not a wav file'))).toThrow(/WAV/);
   });
+  it('START: builds a 44-byte streaming WAV header with unknown length', async () => {
+    const { wavStreamHeader } = await import('./wav');
+    const h = wavStreamHeader(24000);
+    expect([h.length, h.subarray(0, 4).toString(), h.subarray(8, 12).toString()]).toEqual([44, 'RIFF', 'WAVE']);
+    expect([h.readUInt32LE(4), h.readUInt32LE(24), h.readUInt32LE(40)]).toEqual([0xffffffff, 24000, 0xffffffff]);
+  });
 });
 
 describe('chunkPcm', () => {

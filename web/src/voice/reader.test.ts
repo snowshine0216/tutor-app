@@ -1,11 +1,21 @@
 import { describe, it, expect } from 'vitest';
-import { makeReader, type ReaderDeps } from './reader';
+import { makeReader, type ReaderDeps, type ReadResponse } from './reader';
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
+const stubStreamPlayer = () => ({ isAudioRunning: () => true, play: () => undefined, finish: () => undefined, stop: () => undefined, remainingSeconds: () => 0 });
+const stubSession = { enter: () => undefined, restore: () => undefined };
+const badStream = (text: string): ReadResponse => {
+  const bytes = new TextEncoder().encode(text);
+  let sent = false;
+  return { kind: 'stream', read: async () => (sent ? { done: true } : ((sent = true), { done: false, value: bytes })), cancel: () => undefined };
+};
 const deps = (o: { fail?: boolean; slow?: Record<string, number> } = {}) => {
   const log: string[] = [];
   const d: ReaderDeps = {
-    fetchAudio: (text) => new Promise((res, rej) => setTimeout(() => (o.fail ? rej(new Error('503')) : res(new Blob([text]))), o.slow?.[text] ?? 0)),
+    fetchStream: (text) => new Promise((res, rej) => setTimeout(() => (o.fail ? rej(new Error('503')) : res({ kind: 'blob', blob: new Blob([text]) })), o.slow?.[text] ?? 0)),
+    createStreamPlayer: stubStreamPlayer,
+    prepareAudio: () => undefined,
+    audioSession: stubSession,
     play: (_b, onEnd) => { log.push('play'); return { stop: () => { log.push('stop'); onEnd(); } }; },
     browser: (text, _lang, onStart) => { log.push(`browser:${text}`); onStart(); return { stop: () => log.push('browser-stop') }; },
   };
@@ -28,7 +38,7 @@ describe('makeReader (who speaks a line)', () => {
   });
   it('browser mode never calls the server', async () => {
     const { d, log } = deps();
-    makeReader({ ...d, fetchAudio: () => { throw new Error('should not fetch'); } })('hi', 'en', 'browser', () => undefined, () => undefined);
+    makeReader({ ...d, fetchStream: () => { throw new Error('should not fetch'); } })('hi', 'en', 'browser', () => undefined, () => undefined);
     expect(log).toEqual(['browser:hi']);
   });
   it('the latest line wins: a slow earlier line is dropped and the playing one stops', async () => {
@@ -91,18 +101,15 @@ describe('makeReader states (D33: loading → playing → idle, for the listen b
 
 describe('makeReader cancellation, abort signal and completion outcome', () => {
   it('aborts in-flight fetchAudio on replacement/stop and reports completed vs cancelled vs error outcomes distinctly', { meta: { guards: ['R127.1', 'R128.1'] } }, async () => {
-    const signals: AbortSignal[] = [];
-    const outcomes: string[] = [];
+    const signals: AbortSignal[] = []; const outcomes: string[] = [];
     let endPlay = () => {};
     const d: ReaderDeps = {
-      fetchAudio: (text, signal) => new Promise((res, rej) => {
+      fetchStream: (text, signal) => new Promise((res, rej) => {
         if (signal) signals.push(signal);
-        if (text === 'slow') {
-          signal?.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError')));
-          return;
-        }
-        setTimeout(() => res(new Blob([text])), 0);
+        if (text === 'slow') { signal?.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))); return; }
+        setTimeout(() => res({ kind: 'blob', blob: new Blob([text]) }), 0);
       }),
+      createStreamPlayer: stubStreamPlayer, prepareAudio: () => undefined, audioSession: stubSession,
       play: (_b, onEnd) => { endPlay = onEnd; return { stop: () => onEnd() }; },
       browser: (_t, _l, onStart, onEnd) => { onStart(); return { stop: () => onEnd() }; },
     };
@@ -110,12 +117,9 @@ describe('makeReader cancellation, abort signal and completion outcome', () => {
     read('slow', 'en', 'doubao', () => undefined, () => undefined, () => undefined, (o) => outcomes.push(`slow:${o}`));
     expect(signals).toHaveLength(1);
     expect(signals[0].aborted).toBe(false);
-
-    // Replacing with a new line aborts slow's fetch and emits cancelled (never completed!)
     read('fresh', 'en', 'doubao', () => undefined, () => undefined, () => undefined, (o) => outcomes.push(`fresh:${o}`));
     expect(signals[0].aborted).toBe(true);
     expect(outcomes).toEqual(['slow:cancelled']);
-
     await tick(); await tick();
     endPlay();
     expect(outcomes).toEqual(['slow:cancelled', 'fresh:completed']);
@@ -124,7 +128,8 @@ describe('makeReader cancellation, abort signal and completion outcome', () => {
   it('F7: failed audio playback or speech synthesis reports error, never completed', { meta: { guards: ['R132.2'] } }, async () => {
     const outcomes: string[] = [];
     const d: ReaderDeps = {
-      fetchAudio: async () => new Blob(['not-a-wav']),
+      fetchStream: async () => badStream('not-a-wav'),
+      createStreamPlayer: stubStreamPlayer, prepareAudio: () => undefined, audioSession: stubSession,
       play: (_b, _onEnd, onError) => { setTimeout(() => onError?.(), 0); return { stop: () => undefined }; },
       browser: (_t, _l, onStart, _onEnd, onError) => { onStart(); setTimeout(() => onError?.(), 0); return { stop: () => undefined }; },
     };

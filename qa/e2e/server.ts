@@ -14,6 +14,7 @@ import { openDb } from '../../backend/src/store/db';
 import { settingsBrainFor } from '../../backend/src/settings/brain';
 import { loadSettings } from '../../backend/src/settings/repo';
 import { scriptedVoice } from './fake-voice-script';
+import type { VoiceProvider } from '../../backend/src/voice/types';
 import type { BrainProvider, BrainProviderId } from '../../backend/src/brain/types';
 import type { BrainChoice } from '../../backend/src/brain/defaults';
 import type { BrainSlot } from '../../backend/src/deps';
@@ -47,7 +48,7 @@ export type FakeServer = {
   brain: (slot: BrainSlot) => BrainProvider; settings: () => ReturnType<typeof loadSettings>; close: () => Promise<void>;
 };
 
-export const bootFakeServer = async (o: { env?: Record<string, string | undefined>; now?: Date; tracing?: TracingLoopOptions } = {}): Promise<FakeServer> => {
+export const bootFakeServer = async (o: { env?: Record<string, string | undefined>; now?: Date; tracing?: TracingLoopOptions; voice?: () => VoiceProvider } = {}): Promise<FakeServer> => {
   const config = testConfig({ HAPPY_WAN_WORKSPACE_ID: QA_VIDEO_WORKSPACE, ...o.env }); // a fresh temp dataDir, asserted to be scratch (R2)
   const db = openDb(join(config.dataDir, 'tutor.sqlite'));
   applySeed(db, o.now ?? new Date());
@@ -56,7 +57,7 @@ export const bootFakeServer = async (o: { env?: Record<string, string | undefine
   const pickBrain = (c: BrainChoice) => ({ provider: brains[c.provider], effort: c.effort });
   const brainFor = settingsBrainFor(db, pickBrain);
   const app = await buildServer(
-    { config, db, brainFor, pickBrain, voice: () => scriptedVoice(), videoFetch: scriptedVideoFetch },
+    { config, db, brainFor, pickBrain, voice: o.voice ?? (() => scriptedVoice()), videoFetch: scriptedVideoFetch },
     { serveWeb: true, tracing: o.tracing },
   );
   const brain = (slot: BrainSlot) => { const p = brainFor(slot); if ('missing' in p) throw new Error(p.missing); return p.provider; };

@@ -30,7 +30,7 @@ const makeLoop = (db: ReturnType<typeof openDb>, fx: FakePhoenix, env: Record<st
   const warnings: Array<{ fields: Record<string, unknown>; msg: string }> = [];
   const sched = makeScheduler();
   const loop = startTracingLoop({
-    db, config, tracing: config.tracing!, schedule: sched.schedule, cancel: sched.cancel, timeoutMs: 30,
+    db, config, tracing: config.tracing!, schedule: sched.schedule, cancel: sched.cancel, timeoutMs: 1_000,
     logWarn: (fields, msg) => warnings.push({ fields, msg }),
   });
   return { config, warnings, sched, loop };

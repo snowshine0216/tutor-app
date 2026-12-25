@@ -2,7 +2,7 @@
 import { int16ToFloat, normalizeSpeech, PLAY_RATE } from './pcm';
 import { nextSlot } from './schedule';
 
-export type Player = { play: (pcm: ArrayBuffer) => void; flush: () => void; playing: () => boolean };
+export type Player = { play: (pcm: ArrayBuffer) => void; flush: () => void; playing: () => boolean; remaining: () => number };
 
 export const makePlayer = (ctx: AudioContext, onPlaying: (on: boolean) => void): Player => {
   // I/O edge: what is scheduled, and until when.
@@ -33,5 +33,5 @@ export const makePlayer = (ctx: AudioContext, onPlaying: (on: boolean) => void):
     if (was) onPlaying(false);
   };
 
-  return { play, flush, playing: () => live.size > 0 };
+  return { play, flush, playing: () => live.size > 0, remaining: () => (live.size > 0 ? Math.max(0, until - ctx.currentTime) : 0) };
 };

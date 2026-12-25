@@ -3,7 +3,9 @@
 import { expect, type Page, type WebSocketRoute } from '@playwright/test';
 import { auditHandoff, auditOneAtATime, type Log, type Mark } from '../mic-audit';
 
-const readLog = (page: Page): Promise<Log> => page.evaluate('({ tracks: window.__qaMic.tracks, playbacks: window.__qaMic.playbacks })') as Promise<Log>;
+type RawPlayback = { start: number; end: number | null; webAudio?: boolean; chat?: boolean };
+type RawLog = { tracks: Log['tracks']; playbacks: RawPlayback[] };
+const readRaw = (page: Page): Promise<RawLog> => page.evaluate('({ tracks: window.__qaMic.tracks, playbacks: window.__qaMic.playbacks })') as Promise<RawLog>;
 
 type Entry = { closed: boolean };
 
@@ -46,15 +48,29 @@ export const voiceProxy = async (page: Page) => {
   };
 };
 
-/** Marks where a step starts: later audits look only at what happened after it. */
-export const mark = async (page: Page): Promise<Mark> => { const log = await readLog(page); return { tracks: log.tracks.length, playbacks: log.playbacks.length }; };
+/** Marks where a step starts: later audits look only at what happened after it (raw index stays stable if entries are later flagged chat). */
+export const mark = async (page: Page): Promise<Mark> => { const log = await readRaw(page); return { tracks: log.tracks.length, playbacks: log.playbacks.length }; };
 
-/** The mic handoff over every page playback since `from` (qa/e2e/mic-audit.ts): no live mic during any of them, the replacement opens after the last. */
+/** Non-chat playbacks recorded after `from`. */
+export const nonChatPlaybacksSince = async (page: Page, from: Mark): Promise<RawPlayback[]> =>
+  (await readRaw(page)).playbacks.slice(from.playbacks).filter((p) => !p.chat);
+
+/** Mic track generations opened after `from`. */
+export const tracksSince = async (page: Page, from: Mark): Promise<Log['tracks']> =>
+  (await readRaw(page)).tracks.slice(from.tracks);
+
+/** Whether any non-chat Web Audio read-aloud entry occurred after `from`. */
+export const usedWebAudioSince = async (page: Page, from: Mark): Promise<boolean> =>
+  (await nonChatPlaybacksSince(page, from)).some((p) => Boolean(p.webAudio));
+
+/** The mic handoff over every non-chat page playback since `from` (qa/e2e/mic-audit.ts): no live mic during any of them, the replacement opens after the last. */
 export const expectRetiredBeforePlayback = async (page: Page, from: Mark, generations = 1) => {
-  expect(auditHandoff(await readLog(page), from, generations), 'the mic handoff around the page read-aloud').toEqual([]);
+  const raw = await readRaw(page);
+  const log: Log = { tracks: raw.tracks, playbacks: raw.playbacks.slice(from.playbacks).filter((p) => !p.chat) };
+  expect(auditHandoff(log, { tracks: from.tracks, playbacks: 0 }, generations), 'the mic handoff around the page read-aloud').toEqual([]);
 };
 
 /** Over the whole journey: no two mic tracks were ever live together; `live` of them are live now. */
 export const expectOneMicAtATime = async (page: Page, live: number) => {
-  expect(auditOneAtATime((await readLog(page)).tracks, live), 'one mic at a time').toEqual([]);
+  expect(auditOneAtATime((await readRaw(page)).tracks, live), 'one mic at a time').toEqual([]);
 };

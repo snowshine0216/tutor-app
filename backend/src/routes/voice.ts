@@ -1,6 +1,7 @@
 // Voice routes: POST /api/speak (Doubao read-aloud → WAV) and GET /ws/voice (Talk page relay, voice/relay.ts).
 import { join } from 'node:path';
-import type { FastifyInstance } from 'fastify';
+import { PassThrough } from 'node:stream';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { ServerDeps } from '../figures/feature';
 import type { Config } from '../config';
@@ -8,10 +9,10 @@ import { KEY_VARS } from '../config';
 import { loadSettings } from '../settings/repo';
 import { recordUsage } from '../usage/ledger';
 import { seeduplexProvider } from '../voice/seeduplex/provider';
-import { speakText } from '../voice/speak';
 import { speakCache } from '../voice/speak-cache';
+import { createSpeakHub, type SpeakHub } from '../voice/speak-stream';
 import { voiceRow } from '../voice/usage';
-import { wavFromPcm } from '../voice/wav';
+import { wavStreamHeader } from '../voice/wav';
 import { OUTPUT_RATE } from '../voice/seeduplex/events';
 import type { VoiceProvider } from '../voice/types';
 import { startRelay } from '../voice/relay';
@@ -63,10 +64,55 @@ export const voiceTools = (deps: ServerDeps, s: Settings, video?: VideoService):
 export const readingFor = (page: Conversation, at?: number): string =>
   JSON.stringify(spokenDeep({ lesson: textLesson(page.lesson), turns: page.turns, ...(at ? { at } : {}) }));
 
-const recordSpeak = (deps: ServerDeps, model: string, reply: string, usage: Parameters<typeof voiceRow>[0][], t0: number) =>
-  usage.forEach((u) => recordUsage(deps.db, voiceRow(u, { model, purpose: 'speak', now: new Date(), latencyMs: Date.now() - t0, reply: reply.slice(0, 20_000) })));
+const recordSpeak = (deps: ServerDeps, model: string, reply: string, usage: Parameters<typeof voiceRow>[0], t0: number) =>
+  recordUsage(deps.db, voiceRow(usage, { model, purpose: 'speak', now: new Date(), latencyMs: Date.now() - t0, reply: reply.slice(0, 20_000) }));
+
+const closeSpeak = (sub: ReturnType<SpeakHub['subscribe']>, stream: PassThrough | null, reply: FastifyReply, settle: (r: FastifyReply) => void) => {
+  if (reply.raw.writableEnded) return;
+  sub.unsubscribe();
+  if (stream) stream.destroy();
+  else { reply.hijack(); settle(reply); }
+};
+
+const writeSpeakChunk = (chunk: Buffer, out: PassThrough) => { if (!out.destroyed && !out.writableEnded) out.write(chunk); };
+
+const pipeSpeak = (sub: ReturnType<SpeakHub['subscribe']>, req: FastifyRequest, reply: FastifyReply) =>
+  new Promise<FastifyReply>((resolve) => {
+    let stream: PassThrough | null = null;
+    let settled = false;
+    const settle = (r: FastifyReply) => { if (!settled) { settled = true; resolve(r); } };
+    const open = () => {
+      stream = new PassThrough();
+      stream.write(wavStreamHeader(OUTPUT_RATE));
+      settle(reply.type('audio/wav').header('x-cache', 'miss').send(stream));
+      return stream;
+    };
+    reply.raw.on('close', () => closeSpeak(sub, stream, reply, settle));
+    sub.onChunk((chunk) => { if (!settled || stream) writeSpeakChunk(chunk, stream ?? open()); })
+      .onEnd(() => { stream?.end(); })
+      .onError((e) => {
+        req.log.warn({ err: e.message }, 'read-aloud failed');
+        if (stream) stream.destroy(e);
+        else settle(reply.code(502).send({ code: 'provider_error', message: e.message }));
+      });
+  });
+
+const streamFromHub = (hub: SpeakHub, deps: ServerDeps, req: FastifyRequest, reply: FastifyReply, text: string) => {
+  const provider = voiceOf(deps);
+  if ('missing' in provider) return reply.code(503).send({ code: 'provider_unavailable', missing: provider.missing });
+  const s = loadSettings(deps.db);
+  const input = { text, voice: s.voice, speed: s.speed };
+  const cache = speakCache(deps.config.dataDir);
+  const hit = cache.get(input);
+  if (hit) return reply.type('audio/wav').header('x-cache', 'hit').send(hit);
+  const t0 = Date.now();
+  const sub = hub.subscribe(input, provider, { onCache: (i, wav) => cache.put(i, wav), onUsage: (u) => recordSpeak(deps, provider.model, text, u, t0) });
+  return pipeSpeak(sub, req, reply);
+};
 
 export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id: string) => Conversation | undefined, video?: VideoService) => {
+  const speakHub = createSpeakHub();
+  app.addHook('preClose', async () => speakHub.shutdown());
   app.get('/ws/voice', { websocket: true }, (socket, req) => {
     const provider = voiceOf(deps);
     if ('missing' in provider) {
@@ -127,23 +173,6 @@ export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id:
   app.post('/api/speak', async (req, reply) => {
     const body = speakBody.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ code: 'bad_request', issues: body.error.issues });
-    const provider = voiceOf(deps);
-    if ('missing' in provider) return reply.code(503).send({ code: 'provider_unavailable', missing: provider.missing });
-    const s = loadSettings(deps.db); // read per request: hot
-    const input = { text: body.data.text, voice: s.voice, speed: s.speed };
-    const cache = speakCache(deps.config.dataDir);
-    const hit = cache.get(input);
-    if (hit) return reply.type('audio/wav').header('x-cache', 'hit').send(hit);
-    const t0 = Date.now();
-    try {
-      const spoken = await speakText(provider, input);
-      recordSpeak(deps, provider.model, body.data.text, spoken.usage, t0);
-      const wav = wavFromPcm(spoken.pcm, OUTPUT_RATE);
-      if (spoken.pcm.length) cache.put(input, wav);
-      return reply.type('audio/wav').header('x-cache', 'miss').send(wav);
-    } catch (e) {
-      req.log.warn({ err: (e as Error).message }, 'read-aloud failed');
-      return reply.code(502).send({ code: 'provider_error', message: (e as Error).message });
-    }
+    return streamFromHub(speakHub, deps, req, reply, body.data.text);
   });
 };

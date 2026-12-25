@@ -5,7 +5,7 @@ import { figuresOffResponse, consoleErrors, pickPhoto, sheet, step, viewportStep
 import { injectMic, MIC_LAUNCH, sayLine } from './mic';
 import { FRUIT, NEXT, attempts, open, turn, prepareReadingActions } from './reading-actions';
 import { expectReceipt } from './reading-receipts';
-import { nextReadListen, nextReadSameQuestion } from './reading-listen-journeys';
+import { nextReadListen, nextReadListenStreamed, nextReadSameQuestion } from './reading-listen-journeys';
 import { figureRace } from './figure-race-journey';
 import { manualReviewReceipt } from './manual-review-journey';
 import { firstMisses } from './first-misses-journey';
@@ -201,9 +201,8 @@ test('J11 manual Read stops live voice chat without reopening, and refreshed sin
 test('J11 figure-race: auto listening does not start while the diagram crop uploads, then starts once when it settles', ({ page }, info) => figureRace(page, info));
 
 test('J11 next-read-listen: 下一题 then 读题目和选项 listens once on the new question, idle or already live', ({ page }, info) => nextReadListen(page, info));
-
-// T107 review #1: only 下一题 to another question arms the resume. 学会了，看题目 keeps the same question, so a Read during a live
-// chat still stops it and does not reopen it (R127).
+test('J11 next-read-listen-streamed: 下一题 then 读题目和选项 listens once on the new question, idle or already live', ({ page }, info) => nextReadListenStreamed(page, info));
+// T107 review #1: only 下一题 to another question arms the resume (学会了，看题目 keeps the same question, R127).
 test('J11 next-read-same-question: 学会了，看题目 then 读题目和选项 during a live chat stops it and never reopens', ({ page }, info) => nextReadSameQuestion(page, info));
 
 test('J11 replacing photo A with photo B and back to A while A speech is delayed keeps B controls responsive across desktop, tablet and phone', async ({ page }, info) => {
