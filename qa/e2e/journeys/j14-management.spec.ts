@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import * as figure from '../figure-history-steps';
+import { photoEdit } from './row-photo-edit';
 import * as rowPhoto from './row-photo-journey';
 import { consoleErrors, MAC, step, viewportStep } from './steps';
 
@@ -103,7 +104,7 @@ test('J14 worksheet photo: a row shows its page, and 编辑 adds, changes and re
   const run = rowPhoto.rowPhotoRun();
   await step(page, info, 1, 'photo-after-check', () => rowPhoto.photoAfterCheck(page, run));
   for (const w of WIDTHS) { await page.setViewportSize({ width: w, height: 844 }); await viewportStep(page, info, 2, 'photo-zoom', () => rowPhoto.photoZoom(page, info, run, w)); }
-  for (const w of WIDTHS) { await page.setViewportSize({ width: w, height: 844 }); await viewportStep(page, info, 3, 'photo-edit', () => rowPhoto.photoEdit(page, info, run, w)); }
+  for (const w of WIDTHS) { await page.setViewportSize({ width: w, height: 844 }); await viewportStep(page, info, 3, 'photo-edit', () => photoEdit(page, info, run, w)); }
   for (const w of WIDTHS) { await page.setViewportSize({ width: w, height: 844 }); await viewportStep(page, info, 4, 'photo-retry', () => rowPhoto.photoRetry(page, info, run, w)); }
   await page.setViewportSize({ width: 1280, height: 844 });
   await step(page, info, 5, 'photo-save-failed', () => rowPhoto.photoSaveFailed(page, info, run));

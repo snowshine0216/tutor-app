@@ -4,7 +4,7 @@ import {
   apiAttempts, checkHiddenInputBoxAndFocus, checkSheetCaptureHash, DASH_CHINESE, DASH_PRACTICE,
   editRow, formOf, HELP_Q, pageScrollWidth, PRACTICE_Q, rowByQ, WRONG_A, WRONG_B, type PhotoRun,
 } from './row-photo-checks';
-import { sheet, shot } from './steps';
+import { sheet, step } from './steps';
 
 const seedPracticeRow = async (page: Page, run: PhotoRun) => {
   const rowData = { source: 'practice', subject: 'math', skill: 'J14配图', question: PRACTICE_Q, student: '12', correct: '13', right: false, err: 'careless' };
@@ -19,8 +19,7 @@ const editPracticePhoto = async (page: Page, info: TestInfo, run: PhotoRun) => {
   await editRow(row);
   await checkHiddenInputBoxAndFocus(page, editor, 1280);
   await editor.locator('input[type="file"]').setInputFiles(sheet('sheet-3.png'));
-  await expect(editor.getByAltText('配图预览')).toBeVisible();
-  await shot(page, info, 3, 'photo-edit-chosen-1280');
+  await step(page, info, 3, 'photo-edit-chosen-1280', () => expect(editor.getByAltText('配图预览')).toBeVisible());
   await editor.getByRole('button', { name: '取消编辑' }).click();
   await expect(row.locator('[data-photo]')).toHaveCount(0);
   await editRow(row);
@@ -76,9 +75,10 @@ const editMathHelpAtPhone = async (page: Page, info: TestInfo) => {
   const [row, editor] = [rowByQ(page, HELP_Q), formOf(page)];
   await editRow(row);
   await editor.locator('input[type="file"]').setInputFiles(sheet('sheet-6.png'));
-  await expect(editor.getByAltText('配图预览')).toBeVisible();
-  expect(await pageScrollWidth(page)).toBeLessThanOrEqual(390);
-  await shot(page, info, 3, 'photo-edit-chosen-390');
+  await step(page, info, 3, 'photo-edit-chosen-390', async () => {
+    await expect(editor.getByAltText('配图预览')).toBeVisible();
+    expect(await pageScrollWidth(page)).toBeLessThanOrEqual(390);
+  });
   await editor.getByRole('button', { name: '保存修改' }).click();
   await expect(editor).toBeHidden();
   const firstSrc = await row.locator('[data-photo="image"] .photo-thumb img').getAttribute('src');
