@@ -47,8 +47,16 @@ const writingArgs = z.object({ text: z.string().trim(), kind: z.enum(['hanzi', '
 const toolError = (e: Error) =>
   ({ error: e.message.startsWith('出题失败') ? e.message : `工具出错了：${e.message}` });
 
+const mistakesFor = (sheet: Sheet | undefined, learner: () => LearnerSummary, subj: Subject, fromMistake?: boolean) => {
+  if (!fromMistake) return [];
+  if (sheet) return problemsOf(sheet.items).filter((p) => !p.right).map(({ question, student, correct }) => ({ question, student, correct }));
+  return learner().recentMistakes.filter((m) => m.subject === subj).slice(0, 5)
+    .map(({ question, student, correct }) => ({ question, student, correct }));
+};
+
 export const makeTools = (d: ToolDeps) => {
   let epoch = 0; // invalidate async tools when a sheet is replaced or the relay closes
+  let practiceEpoch = 0; // invalidate in-flight note picks when a new practice set opens
   let guide: ReturnType<typeof mathVoice> | undefined;
   let sheet: Sheet | undefined;
   let practice: PracticeState | undefined;
@@ -103,20 +111,14 @@ export const makeTools = (d: ToolDeps) => {
     return r;
   };
 
-  const mistakesFor = (subj: Subject, fromMistake?: boolean) => {
-    if (!fromMistake) return [];
-    if (sheet) return problemsOf(sheet.items).filter((p) => !p.right).map(({ question, student, correct }) => ({ question, student, correct }));
-    return d.learner().recentMistakes.filter((m) => m.subject === subj).slice(0, 5)
-      .map(({ question, student, correct }) => ({ question, student, correct }));
-  };
-
   const makePracticeTool = async (args: z.infer<typeof practiceArgs>) => {
     const started = epoch;
     const subj = args.subject ?? sheet?.subject ?? 'math';
-    const mistakes = mistakesFor(subj, args.from_mistake);
+    const mistakes = mistakesFor(sheet, d.learner, subj, args.from_mistake);
     const set = await d.practice({ subject: subj, skill: args.skill, ...(mistakes.length ? { mistakes } : {}) })
       .catch((e: Error) => { throw new Error(`出题失败了：${e.message}`); });
     if (started !== epoch) return { error: '这次调用已经结束。' };
+    practiceEpoch += 1;
     practice = startPractice(set);
     d.show({ type: 'show', view: 'practice', set });
     return practiceForVoice(set);
@@ -147,7 +149,7 @@ export const makeTools = (d: ToolDeps) => {
       practice = r.state;
       if (r.attempt) d.save([r.attempt]);
       d.show({ type: 'show', view: 'practiceMark', id: args.id, verdict: r.verdict });
-      return withPracticeNotes(r.verdict, practice, args.id, () => epoch, d.notes);
+      return withPracticeNotes(r.verdict, practice, args.id, () => epoch + practiceEpoch, d.notes);
     }
     if (!sheet) return { error: '还没有检查作业，先调用 check_homework。' };
     const r = confirmReading(sheet, args.id, args.answer);
@@ -167,7 +169,7 @@ export const makeTools = (d: ToolDeps) => {
       case 'make_practice': return withArgs(practiceArgs, c.args, makePracticeTool);
       case 'make_video': return withArgs(videoArgs, c.args, makeVideo);
       case 'read_sheet_text': return sheetText(sheet, sheetTextArgs.parse(c.args ?? {}).n);
-      case 'get_method': return runTalkMethod(c.args, sheet, practice, () => epoch, d.notes);
+      case 'get_method': return runTalkMethod(c.args, sheet, practice, () => epoch + practiceEpoch, d.notes);
       case 'get_learner_summary': return summaryForVoice(d.learner());
       case 'record_attempt': return withArgs(recordArgs, c.args, record);
       case 'show_writing': return withArgs(writingArgs, c.args, (a) => {

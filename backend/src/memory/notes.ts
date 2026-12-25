@@ -1,6 +1,6 @@
 // F08: which knowledge notes each explained question gets: the note of a knowledgeId when one is sent (no page
 // sends one yet), else the model's pick (which may be none),
-// else, when the pick fails, the best keyword matches of its subject. Photo pages keep knowledge.ts teachingContext.
+// else, when the pick fails, the best keyword matches of its subject.
 import type { Entry, Subject } from '@tutor/shared';
 import type { Picker } from '../brain/pick';
 import { searchNotes, type NoteQuery } from './note-rank';

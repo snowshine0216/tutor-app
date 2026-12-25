@@ -12,6 +12,7 @@ acs:
       - 'test: backend/src/voice/voice-notes.test.ts :: READ: relay newPhoto in talk carries no notes and makes no pick call'
       - 'test: backend/src/routes/voice-notes.test.ts :: READ: opening /ws/voice, focus and next_question carry no notes and make no pick call'
       - 'test: backend/src/routes/voice-notes.test.ts :: READ: opening Talk /ws/voice carries no notes and makes no pick call'
+      - 'test: backend/src/voice/voice-notes.test.ts :: READ: voice relay runtime imports never reach brain/reading.ts or brain/parse.ts'
   - id: ASK
     text: 'A typed follow-up gets the notes of its question when it explains, and none when it does not.'
     kind: unit
@@ -24,6 +25,10 @@ acs:
       - 'test: backend/src/brain/reading-intent.test.ts :: ASK: why keeps its existing answer, confirm, retry and math paths'
       - 'test: backend/src/routes/reading-notes.test.ts :: ASK: maths, English and 语文 follow-ups fetch notes only when explaining'
       - 'test: backend/src/routes/reading-notes.test.ts :: ASK: excludes notes of another subject and of another question on the same page'
+      - 'test: backend/src/brain/reading-intent.test.ts :: ASK: shouldFetchNotes returns false for reading, word and hanzi writing phrases and near misses'
+      - 'test: backend/src/brain/reading-intent.test.ts :: ASK: shouldFetchNotes returns true for fill, choose, question-write, why, confused and explain phrases'
+      - 'test: backend/src/brain/reading-intent.test.ts :: ASK: needsHelp and asksMethod keep their exact behaviour on all new phrases and near misses'
+      - 'test: backend/src/brain/reading-intent.test.ts :: ASK: shouldFetchNotes returns true when they ask to be taught again or cannot choose which word to fill'
   - id: VOICE
     text: 'A wrong answer and get_method return at most two notes of that question and no other.'
     kind: unit
@@ -46,6 +51,15 @@ acs:
       - 'test: backend/src/voice/voice-notes.test.ts :: VOICE: relay declares get_method on talk page and sends its output to sendRaw'
       - 'test: backend/src/routes/voice-notes.test.ts :: VOICE: reading get_method via /ws/voice returns only the question notes, excluding other subjects and questions'
       - 'test: backend/src/routes/voice-notes.test.ts :: VOICE: reading check_answer wrong via /ws/voice includes notes for English and Chinese and never for math'
+      - 'test: backend/src/voice/tools/reading-method.test.ts :: VOICE: withReadingWrongNotes returns check_answer stale result when focus changes during pick'
+      - 'test: backend/src/voice/tools/reading-method.test.ts :: VOICE: reading get_method returns superseded stale result after reply, advance or setFocus during pick'
+      - 'test: backend/src/voice/tools/reading-method.test.ts :: VOICE: reading wrong-answer notes return superseded stale result after reply, advance or setFocus during pick'
+      - 'test: backend/src/voice/tools/reading-method.test.ts :: VOICE: reading get_method and wrong-answer notes stay valid after continue or ignore turns'
+      - 'test: backend/src/voice/tools/reading-method.test.ts :: VOICE: reading get_method returns n of the question the notes belong to'
+      - 'test: backend/src/voice/tools/talk-method.test.ts :: VOICE: talk get_method matches spokenNumbers sheet and practice items ignoring case, spaces and punctuation, sharing one pick'
+      - 'test: backend/src/voice/tools/talk-method.test.ts :: VOICE: talk get_method requires subject and follows item, arg, practice, sheet, guess order safely'
+      - 'test: backend/src/voice/tools/talk-method.test.ts :: VOICE: get_method next says not to reveal the answer only if it has not been told yet'
+      - 'test: backend/src/voice/tools/talk-method.test.ts :: VOICE: talk get_method and practice wrong-answer notes return stale when a new practice set opens during pick'
   - id: ONCE
     text: 'A question is picked once per lesson or chat.'
     kind: unit
@@ -78,6 +92,9 @@ acs:
       - 'test: backend/src/routes/voice-notes.test.ts :: SAFE: /ws/voice get_method with missing practice key returns normal empty result without error'
       - 'test: backend/src/routes/voice-notes.test.ts :: SAFE: /ws/voice wrong check_answer with throwing pick still saves the mistake and sends result'
       - 'test: backend/src/routes/voice-notes-slow.test.ts :: SAFE: wrong check_answer whose pick takes 4 s saves the answer before the pick ends and never sends response_timeout'
+      - 'test: backend/src/voice/relay-state.test.ts :: SAFE: relay-state restarts deadline on toolResult at most once per live waiting turn'
+      - 'test: backend/src/voice/voice-notes.test.ts :: SAFE: relay restarts silence deadline once on tool result so pick at 2.2 s finishing at 6.2 s with audio at 9 s sends no warning'
+      - 'test: backend/src/voice/voice-notes.test.ts :: SAFE: relay still warns when no audio arrives within 8 s after a tool result'
   - id: J11
     text: 'On 拍照读题 the photo prompt has no note and 怎么做 has the right one.'
     kind: ui

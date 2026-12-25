@@ -7,6 +7,6 @@ Spec: `docs/SPEC-notes-when-explaining.md`. Criteria: `tasks/acceptance.yaml` T1
 - [x] Photo and typed follow-up
 - [x] Live voice: 拍照读题 and 说话
 - [x] Journey, feature files, feature map
-- [ ] The parent commits the guard changes for R241.1 and R251.2
+- [x] The parent commits the guard changes for R241.1 and R251.2
 - [ ] Review, full verify, independent grade, PR
 - [ ] After the merge: the parent asks 怎么做 by voice on a real page and checks in 调用记录 that one `note-pick` was made

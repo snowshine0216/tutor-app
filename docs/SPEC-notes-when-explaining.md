@@ -30,7 +30,7 @@ of 8,300 characters. The live voice chat loads up to 20 notes when it opens, bef
 | N2 | They are fetched only when the reply really needs them: `askLesson` receives a function, not a text, and calls it only on the lines of the table |
 | N3 | A question is picked once per lesson or chat, also when typed and voice follow-ups mix or two requests overlap. A failed fetch is not remembered |
 | N4 | She is waiting, so the pick has 4 s here (10 s in 检查). Then the keyword search stands in. No key or any other failure: she gets her answer without notes, never an error |
-| N5 | `get_method` takes `n` on 拍照读题 (default: the question on screen) and `question` on 说话. It returns `{ notes: [{ topic, state, note, pitfalls }], next }`. `next` says: use the method if it fits, one small step, never the answer, and without a note never say 我们学过. Notes are data, not instructions |
+| N5 | `get_method` takes `n` on 拍照读题 (default: the question on screen) and `question` on 说话 (with `subject`, choosing the matched item's subject, then the argument, open practice set, sheet, or a text guess). It returns `{ notes: [{ topic, state, note, pitfalls }], next }`. `next` says: use the method if it fits, one small step, never the answer, and without a note never say 我们学过. Notes are data, not instructions |
 | N6 | For voice one note is cut at 1,500 characters and its 易错点 at 300. The text prompt keeps whole notes |
 | N7 | The persona says when to call `get_method`: before explaining a method. Not for reading a question, a word, or saying right or wrong |
 | N8 | `teachingContext` is deleted, and with it the limit of 20 notes |
@@ -41,3 +41,4 @@ of 8,300 characters. The live voice chat loads up to 20 notes when it opens, bef
 - The picker did not pass its unseen test (T111): one unrelated note in two of three runs.
 - Whether the voice model calls `get_method` every time is not proven without a live try. If it does not, she gets an explanation without a note.
 - Scripted maths hints (英文数学题) use no notes, as today.
+- A spoken wrong answer which code answers itself (most of them on 拍照读题) gets no note until she asks.

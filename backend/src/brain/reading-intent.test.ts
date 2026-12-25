@@ -88,3 +88,39 @@ it('READ: brain/reading.ts imports ChosenNotes with a top-level import type', { 
   expect(src).toMatch(/^import type \{ ChosenNotes \} from '\.\.\/memory\/notes';/m);
   expect(src).not.toContain("import('../memory/notes')");
 });
+
+const OLD_ASKS_METHOD = /怎么(?:做|解题|解决|算|想|解(?:[？?。]|$))|如何(?:做|解|算)|提示|下一步|how (?:do|can|to).*?(?:solve|do|work out|calculate)|hint|next step/i;
+const NEW_FALSE = [
+  '这个字我不会读', '我不会念', '我不知道这个词', '我不认识这个字', "I don't know this word",
+  '解释一下这个词', '读一下提示', 'How do you read the window sentence', 'how do you say this', '树怎么写',
+  '读一下这个提示', 'how do I read the shadow word', '这个词怎么写', 'Can you explain this word?',
+];
+const NEW_TRUE = [
+  '怎么填', '怎么选', '这题怎么写', '这道题怎么写', '为啥', '为啥选 b',
+  '不太明白', '我不理解', '教教我', '给我讲讲', '讲一讲这题', 'Can you explain it?',
+  'help me', 'I am stuck', 'show me how', '我不会', '我不会做', '不知道怎么填',
+  '读一下提示，怎么做？', "I'm stuck", '第2题怎么写', '给我讲一下怎么填', '读不懂',
+];
+
+it('ASK: shouldFetchNotes returns false for reading, word and hanzi writing phrases and near misses', { meta: { guards: ['R330.67'] } }, () => {
+  expect(NEW_FALSE.map((q) => [q, shouldFetchNotes({ ...base, question: q })]))
+    .toEqual(NEW_FALSE.map((q) => [q, false]));
+});
+
+it('ASK: shouldFetchNotes returns true for fill, choose, question-write, why, confused and explain phrases', { meta: { guards: ['R330.68'] } }, () => {
+  expect(NEW_TRUE.map((q) => [q, shouldFetchNotes({ ...base, question: q })]))
+    .toEqual(NEW_TRUE.map((q) => [q, true]));
+});
+
+it('ASK: needsHelp and asksMethod keep their exact behaviour on all new phrases and near misses', { meta: { guards: ['R330.69'] } }, () => {
+  const all = [...NEW_FALSE, ...NEW_TRUE];
+  expect(all.map((s) => [s, asksMethod(s)])).toEqual(all.map((s) => [s, OLD_ASKS_METHOD.test(s)]));
+  expect(all.map((s) => [s, needsHelp(s)])).toEqual(all.map((s) => [s, OLD_ASKS_METHOD.test(s) || OLD_NEEDS_HELP.test(s)]));
+});
+
+it('ASK: shouldFetchNotes returns true when they ask to be taught again or cannot choose which word to fill', { meta: { guards: ['R330.76'] } }, () => {
+  const teach = ['再讲一遍', '你能教我吗', '我不知道选哪个字', '我不知道填哪个词'];
+  expect(teach.map((q) => [q, shouldFetchNotes({ ...base, question: q })])).toEqual(teach.map((q) => [q, true]));
+  const read = ['教我读一下', '再读一遍', '我不知道这个字', '我不知道这个字怎么读', '讲的是什么'];
+  expect(read.map((q) => [q, shouldFetchNotes({ ...base, question: q })])).toEqual(read.map((q) => [q, false]));
+});

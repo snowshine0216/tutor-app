@@ -6,7 +6,7 @@ import type { ServerDeps } from '../figures/feature';
 import { needsHelp } from '../brain/reading-intent';
 import { figuresOf, recordTurn } from '../memory/reading';
 import { explainContext } from '../memory/note-prompt';
-import { readingNoteItem } from '../voice/tools/get-method';
+import { readingNoteItem } from '../voice/tools/reading-method';
 import { tryLinkPhotos } from '../photos/link';
 import { brainDeps, unavailable } from './grade';
 import { noteLookup } from './note-lookup';

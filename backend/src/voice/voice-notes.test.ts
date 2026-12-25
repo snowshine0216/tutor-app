@@ -1,5 +1,8 @@
 // T128 (READ, VOICE, SAFE): persona N7 rule, relay tool declaration and sendRaw delivery.
-import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Entry } from '@tutor/shared';
 import type { KeyedLesson } from '../brain/reading';
 import { summarize } from '../memory/summary';
@@ -91,5 +94,74 @@ describe('persona and relay get_method integration', () => {
     resolve({ via: 'pick', notes: [note] });
     await new Promise((r) => setTimeout(r, 10));
     expect(f.raw).toEqual([]);
+  });
+});
+
+const resolveImport = (from: string, spec: string): string | null => {
+  const base = resolve(dirname(from), spec);
+  return [base, `${base}.ts`, resolve(base, 'index.ts')].find((p) => existsSync(p)) ?? null;
+};
+
+const runtimeDeps = (file: string): string[] => {
+  const src = readFileSync(file, 'utf8');
+  const re = /^\s*(?:import|export)\s+(?!type\b)(?:[^'"]*from\s+)?['"](\.[^'"]+)['"]/gm;
+  const specs = [...src.matchAll(re)].map((m) => m[1]);
+  return specs.map((s) => resolveImport(file, s)).filter((p): p is string => p !== null);
+};
+
+const collectRuntimeGraph = (entry: string): string[] => {
+  const seen = new Set<string>();
+  const queue = [entry];
+  while (queue.length) {
+    const cur = queue.shift()!;
+    if (seen.has(cur)) continue;
+    seen.add(cur);
+    for (const next of runtimeDeps(cur)) if (!seen.has(next)) queue.push(next);
+  }
+  return [...seen];
+};
+
+const hasTimeout = (sent: object[]) => sent.some((m) => 'code' in m && (m as { code?: string }).code === 'response_timeout');
+
+describe('relay import boundary and tool-result silence deadline (part 4)', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('READ: voice relay runtime imports never reach brain/reading.ts or brain/parse.ts', { meta: { guards: ['R330.60'] } }, () => {
+    const entry = resolve(dirname(fileURLToPath(import.meta.url)), 'relay.ts');
+    const files = collectRuntimeGraph(entry).map((p) => p.replaceAll('\\', '/'));
+    expect(files.some((p) => p.endsWith('/brain/reading.ts'))).toBe(false);
+    expect(files.some((p) => p.endsWith('/brain/parse.ts'))).toBe(false);
+  });
+
+  it('SAFE: relay restarts silence deadline once on tool result so pick at 2.2 s finishing at 6.2 s with audio at 9 s sends no warning', { meta: { guards: ['R330.74'] } }, async () => {
+    vi.useFakeTimers();
+    const f = fakeVoice({ silent: true });
+    const { sent, socket } = socketSpy();
+    const tools = talkDeps(() => new Promise<{ via: 'pick'; notes: Entry[] }>((r) => setTimeout(() => r({ via: 'pick', notes: [note] }), 4000)));
+    const relay = await startRelay({ socket, provider: f.provider, settings: baseSettings, record: () => undefined, now: () => new Date(), tools });
+    f.emit().userText?.('8加5怎么算', true);
+    await vi.advanceTimersByTimeAsync(2200);
+    f.emit().toolCalls?.([{ callId: 't1', name: 'get_method', args: { question: '8+5=?', subject: 'math' } }]);
+    await vi.advanceTimersByTimeAsync(6800);
+    f.emit().audio?.(Buffer.alloc(2));
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(hasTimeout(sent)).toBe(false);
+    await relay.onClose();
+  });
+
+  it('SAFE: relay still warns when no audio arrives within 8 s after a tool result', { meta: { guards: ['R330.75'] } }, async () => {
+    vi.useFakeTimers();
+    const f = fakeVoice({ silent: true });
+    const { sent, socket } = socketSpy();
+    const tools = talkDeps(() => new Promise<{ via: 'pick'; notes: Entry[] }>((r) => setTimeout(() => r({ via: 'pick', notes: [note] }), 4000)));
+    const relay = await startRelay({ socket, provider: f.provider, settings: baseSettings, record: () => undefined, now: () => new Date(), tools });
+    f.emit().userText?.('8加5怎么算', true);
+    await vi.advanceTimersByTimeAsync(2200);
+    f.emit().toolCalls?.([{ callId: 't1', name: 'get_method', args: { question: '8+5=?', subject: 'math' } }]);
+    await vi.advanceTimersByTimeAsync(11999);
+    expect(hasTimeout(sent)).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(hasTimeout(sent)).toBe(true);
+    await relay.onClose();
   });
 });

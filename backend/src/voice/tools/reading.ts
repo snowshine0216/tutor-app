@@ -13,7 +13,8 @@ import type { ToolCall, ToolSpec } from '../seeduplex/events';
 import { questionAt, verdictRule, type KeyedLesson, type KeyedQuestion } from '../../brain/reading';
 import { needsHelp } from '../../brain/reading-intent';
 import { MAKE_VIDEO } from './specs';
-import { GET_METHOD_READING, runReadingMethod, withReadingWrongNotes, type NoteLookup } from './get-method';
+import { GET_METHOD_READING, runReadingMethod, STALE_FOCUS_NEXT, withReadingWrongNotes } from './reading-method';
+import type { NoteLookup } from './get-method';
 import type { ToolOutput } from './runner';
 import type { VideoTask } from '../../video/happywan';
 
@@ -100,6 +101,17 @@ const retryReply = (english: boolean, yes: boolean): string => (yes
   ? (english ? 'Great, try again! What is your answer?' : '好呀，再算算看，你觉得是多少？')
   : (english ? 'Okay, ask me for a hint whenever you want.' : '没关系，需要提示随时告诉我。'));
 
+const acceptsActionAnswer = (q: KeyedQuestion, text: string): boolean =>
+  optionIndex(text, q.options) >= 0 || (q.answerSpec?.kind === 'english-fill'
+    && q.answerSpec.accepted.some((answer) => norm(answer) === norm(text)));
+
+const saveCheckedAnswer = (opts: ReadingKitOptions, q: KeyedQuestion, verdict: ReadingVerdict, confirmed?: Confirmed) => {
+  if (!verdict.right && letterBlank(q) && (!isConfirmed(confirmed) || confirmed.answer !== verdict.answer)) {
+    throw new Error(`Unconfirmed wrong answer on letter blank ${q.n}`);
+  }
+  opts.onAnswer?.(q.n, verdict.answer, verdict);
+};
+
 export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer | ReadingKitOptions) => {
   const opts = normalizeOpts(optsOrAnswer);
   const order = normalizedOrder(lesson, opts.order);
@@ -108,6 +120,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
   const letterOpens = new Map<number, LetterOpen>();
   let lastPrompt: PromptRecord | undefined;
   let lastLine = '';
+  let turnSeq = 0;
   let recentAdvance: { to: number; normText: string } | undefined;
   const getState = (n: number): TurnState => states.get(n) ?? { phase: 'awaiting_answer', hasMoreTeaching: false };
   const setState = (n: number, state: TurnState) => { states.set(n, state); };
@@ -119,12 +132,8 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     recentAdvance = undefined;
   };
 
-  const saveAnswer = (q: KeyedQuestion, verdict: ReadingVerdict, confirmed?: Confirmed) => {
-    if (!verdict.right && letterBlank(q) && (!isConfirmed(confirmed) || confirmed.answer !== verdict.answer)) {
-      throw new Error(`Unconfirmed wrong answer on letter blank ${q.n}`);
-    }
-    opts.onAnswer?.(q.n, verdict.answer, verdict);
-  };
+  const saveAnswer = (q: KeyedQuestion, verdict: ReadingVerdict, confirmed?: Confirmed) =>
+    saveCheckedAnswer(opts, q, verdict, confirmed);
 
   const specs = specsFor(opts);
 
@@ -151,15 +160,11 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     lastPrompt = hasNext ? { n: q.n, kind: 'next' } : undefined;
   };
 
-  const acceptsActionAnswer = (q: KeyedQuestion, text: string): boolean =>
-    optionIndex(text, q.options) >= 0 || (q.answerSpec?.kind === 'english-fill'
-      && q.answerSpec.accepted.some((answer) => norm(answer) === norm(text)));
-
   const checkAnswer = (raw: Record<string, unknown>) => {
     const a = args.parse(raw);
     const activeFocus = opts.focus?.();
     if (activeFocus !== undefined && (a.n === undefined ? lesson.questions.length > 1 : a.n !== activeFocus)) {
-      return { checked: false, stale: true, n: activeFocus, next: '孩子已经切到新的一题了，请只讲当前屏幕上这一题。' };
+      return { checked: false, stale: true, n: activeFocus, next: STALE_FOCUS_NEXT };
     }
     const q = questionAt(lesson, a.n ?? activeFocus);
     const curState = getState(q.n);
@@ -229,8 +234,8 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
   };
 
   const runOne = async (c: ToolCall): Promise<unknown> => {
-    if (c.name === 'check_answer') return withReadingWrongNotes(lesson, checkAnswer(c.args ?? {}), opts.focus, opts.notes);
-    if (c.name === 'get_method') return runReadingMethod(lesson, c.args, () => opts.focus?.(), opts.notes);
+    if (c.name === 'check_answer') return withReadingWrongNotes(lesson, checkAnswer(c.args ?? {}), opts.focus, opts.notes, () => turnSeq);
+    if (c.name === 'get_method') return runReadingMethod(lesson, c.args, () => opts.focus?.(), opts.notes, () => turnSeq);
     if (c.name === 'next_question' && autoNext) return runNext();
     if (c.name === 'make_video' && opts.video) return runVideoTool(opts.video, opts.show, c.args);
     return { error: `unknown tool ${c.name}` };
@@ -330,6 +335,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
   };
 
   const remember = (o: TurnOutcome): TurnOutcome => (o.kind === 'reply' || o.kind === 'advance' ? (lastLine = o.speak, o) : o);
+  const trackTurn = (o: TurnOutcome): TurnOutcome => (o.kind === 'reply' || o.kind === 'advance' ? (turnSeq += 1, o) : o);
   const resolveTurn = (text: string, focus?: number, lastBotText?: string): TurnOutcome => {
     const trimmed = text.trim();
     if (!trimmed) return { kind: 'continue' };
@@ -437,7 +443,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
 
   return {
     setAutoNext: (on: boolean) => { autoNext = on; },
-    setFocus: (n: number) => { resetQuestion(n); },
+    setFocus: (n: number) => { turnSeq += 1; resetQuestion(n); },
     noteBotTurn: (text: string, focus?: number) => {
       const q = questionAt(lesson, focus);
       lastLine = text;
@@ -460,7 +466,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       }
     },
     noteAudioDone: () => { recentAdvance = undefined; },
-    resolveTurn,
+    resolveTurn: (text: string, focus?: number, lastBotText?: string) => trackTurn(resolveTurn(text, focus, lastBotText)),
     guide: guideFor,
     autoAdvance: advanceFor,
     directAnswer: directAnswerFor,
