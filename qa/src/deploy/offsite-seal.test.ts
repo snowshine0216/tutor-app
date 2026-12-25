@@ -14,6 +14,15 @@ const optsFor = (env: ReturnType<typeof makeEnv>, settingsPath: string, caCert: 
   log: (line: string) => logs.push(line),
 });
 
+const expectRefused = (dir: string, value: string): void => {
+  const file = writeSettingsFile(dir, { OFFSITE_RECIPIENT: value });
+  let msg = '';
+  try { readOffsiteSettings(file, { requireRootOwner: false }); }
+  catch (err) { msg = err instanceof Error ? err.message : String(err); }
+  expect(msg).toMatch(/OFFSITE_RECIPIENT/);
+  expect(msg).not.toContain(value);
+};
+
 describe('offsite SEAL and SECRET', () => {
   it('SEAL: sends only encrypted bytes and removes unencrypted staging files before upload', async () => {
     const r2 = await startFakeR2();
@@ -39,6 +48,24 @@ describe('offsite SEAL and SECRET', () => {
       const p = writeSettingsFile(env.root, { OFFSITE_RECIPIENT: 'AGE-SECRET-KEY-1QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ' });
       expect(() => readOffsiteSettings(p, { requireRootOwner: false })).toThrow(/private key|OFFSITE_RECIPIENT/i);
     } finally { env.cleanup(); }
+  });
+
+  it('SEAL: accepts classic and post-quantum public keys and refuses cut-off or private ones', async () => {
+    const pq = `age1pq1${'q'.repeat(1952)}`;
+    const r2 = await startFakeR2();
+    const env = makeEnv();
+    const ageArgs: string[][] = [];
+    try {
+      seedTutorData(env.dataDir);
+      expect(readOffsiteSettings(writeSettingsFile(env.root, { OFFSITE_RECIPIENT: TEST_RECIPIENT }), { requireRootOwner: false })).toMatchObject({ kind: 'ok', settings: { recipient: TEST_RECIPIENT } });
+      for (const bad of [`age1pq1${'q'.repeat(1951)}`, `age1pq1${'q'.repeat(1953)}`, `AGE-SECRET-KEY-PQ-1${'Q'.repeat(40)}`]) expectRefused(env.root, bad);
+      const pqFile = writeSettingsFile(env.root, { OFFSITE_ENDPOINT: r2.endpoint, OFFSITE_RECIPIENT: pq });
+      expect(readOffsiteSettings(pqFile, { requireRootOwner: false })).toMatchObject({ kind: 'ok', settings: { recipient: pq } });
+      const code = await runOffsite('database', { ...optsFor(env, pqFile, r2.cert, []), onSpawn: (cmd, args) => { if (cmd === env.ageBin) ageArgs.push([...args]); } });
+      expect(code).toBe(0);
+      expect(ageArgs).toHaveLength(1);
+      expect(ageArgs[0]![ageArgs[0]!.indexOf('-r') + 1]).toBe(pq);
+    } finally { await r2.close(); r2.cleanup(); env.cleanup(); }
   });
 
   it('SEAL: refuses symlink, non-https endpoint, group/world perms, and line breaks in settings', () => {

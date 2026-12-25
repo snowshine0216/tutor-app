@@ -6,6 +6,8 @@ import { execAsync } from './offsite-exec.ts';
 import type { OffsiteSettings } from './offsite-settings.ts';
 
 export const MAX_OBJECT_BYTES = 4_500_000_000;
+const MAX_PUT_ATTEMPTS = 3;
+const REFUSED_STATUSES = new Set([400, 401, 403]);
 
 export type UploadOptions = {
   settings: OffsiteSettings;
@@ -62,29 +64,24 @@ const parseContentLength = (headerText: string): number | null => {
   return Number.isSafeInteger(value) && value >= 0 ? value : null;
 };
 
-const baseCurlArgs = (opts: UploadOptions, maxTimeSec: number): string[] => [
+const baseCurlArgs = (opts: UploadOptions, maxTimeSec: number, withRetry: boolean): string[] => [
   '--config', '-',
   '--silent', '--show-error',
   '--proto', '=https',
   '--max-redirs', '0',
   '--connect-timeout', '15',
   '--max-time', String(maxTimeSec),
-  '--retry', '3',
-  '--retry-delay', String(opts.retryDelaySec ?? 2),
-  '--retry-connrefused',
+  ...(withRetry ? ['--retry', '3', '--retry-delay', String(opts.retryDelaySec ?? 2), '--retry-connrefused'] : []),
   '--aws-sigv4', 'aws:amz:auto:s3',
   ...(opts.caCert ? ['--cacert', opts.caCert] : []),
   '--output', '/dev/null',
   '--write-out', '%{http_code}',
 ];
 
-const objectUrlOf = (settings: OffsiteSettings, objectKey: string): string =>
-  `${settings.endpoint}/${settings.bucket}/${objectKey}`;
-
-const runCurl = (opts: UploadOptions, extraArgs: string[], config: string, timeoutMs: number) =>
+const runCurl = (opts: UploadOptions, extraArgs: string[], config: string, timeoutMs: number, withRetry: boolean) =>
   execAsync({
     bin: opts.curlBin ?? '/usr/bin/curl',
-    args: [...baseCurlArgs(opts, Math.max(1, Math.floor(timeoutMs / 1000) - 30)), ...extraArgs],
+    args: [...baseCurlArgs(opts, Math.max(1, Math.floor(timeoutMs / 1000) - 30), withRetry), ...extraArgs],
     env: { PATH: '/usr/bin:/bin', HOME: opts.stageDir, LANG: 'C' },
     input: config,
     timeoutMs,
@@ -92,35 +89,70 @@ const runCurl = (opts: UploadOptions, extraArgs: string[], config: string, timeo
     onSpawn: opts.onSpawn,
   });
 
-const putObject = async (opts: UploadOptions, url: string, md5: string): Promise<void> => {
-  const config = buildCurlConfig({ keyId: opts.settings.keyId, keySecret: opts.settings.keySecret, url, contentMd5: md5 });
-  const res = await runCurl(opts, ['--upload-file', opts.filePath], config, 630_000);
+type ProbeResult =
+  | { kind: 'found'; bytes: number | null }
+  | { kind: 'absent' }
+  | { kind: 'error'; status: number };
+
+const probeRemote = async (opts: UploadOptions, url: string): Promise<ProbeResult> => {
+  const headersPath = join(opts.stageDir, 'head.headers');
+  const config = buildCurlConfig({ keyId: opts.settings.keyId, keySecret: opts.settings.keySecret, url });
+  const res = await runCurl(opts, ['--head', '--dump-header', headersPath], config, 90_000, true);
   const http = parseHttpCode(res.stdout);
-  if (res.status !== 0 || http < 200 || http >= 300) {
-    throw new OffsiteError('upload', `upload failed (status ${http || 'err'})`);
-  }
+  if (http === 404) return { kind: 'absent' };
+  if (res.status !== 0 || http < 200 || http >= 300) return { kind: 'error', status: http };
+  return { kind: 'found', bytes: parseContentLength(readFileSync(headersPath, 'utf8')) };
 };
 
 const verifyRemoteSize = async (opts: UploadOptions, url: string, expectedBytes: number): Promise<void> => {
-  const headersPath = join(opts.stageDir, 'head.headers');
-  const config = buildCurlConfig({ keyId: opts.settings.keyId, keySecret: opts.settings.keySecret, url });
-  const res = await runCurl(opts, ['--head', '--dump-header', headersPath], config, 90_000);
-  const http = parseHttpCode(res.stdout);
-  if (res.status !== 0 || http < 200 || http >= 300) {
-    throw new OffsiteError('check', `head check failed (status ${http || 'err'})`);
-  }
-  if (parseContentLength(readFileSync(headersPath, 'utf8')) !== expectedBytes) {
+  const probe = await probeRemote(opts, url);
+  if (probe.kind !== 'found') throw new OffsiteError('check', `head check failed (status ${probe.kind === 'absent' ? 404 : probe.status || 'err'})`);
+  if (probe.bytes !== expectedBytes) throw new OffsiteError('check', 'remote length mismatch');
+};
+
+const delay = (ms: number, signal?: AbortSignal): Promise<void> => new Promise((resolve) => {
+  if (ms <= 0 || signal?.aborted) { resolve(); return; }
+  const timer = setTimeout(() => { signal?.removeEventListener('abort', onAbort); resolve(); }, ms);
+  const onAbort = () => { clearTimeout(timer); resolve(); };
+  signal?.addEventListener('abort', onAbort, { once: true });
+});
+
+const putOnce = async (opts: UploadOptions, url: string, md5: string) => {
+  const config = buildCurlConfig({ keyId: opts.settings.keyId, keySecret: opts.settings.keySecret, url, contentMd5: md5 });
+  const res = await runCurl(opts, ['--upload-file', opts.filePath], config, 630_000, false);
+  if (res.spawnError) throw new OffsiteError('upload', 'curl unavailable');
+  return { ok: res.status === 0 && parseHttpCode(res.stdout) >= 200 && parseHttpCode(res.stdout) < 300, http: parseHttpCode(res.stdout) };
+};
+
+const handleFailedPut = async (opts: UploadOptions, url: string, size: number, http: number): Promise<'done' | 'retry'> => {
+  const probe = await probeRemote(opts, url);
+  if (probe.kind === 'found') {
+    if (probe.bytes === size) return 'done';
     throw new OffsiteError('check', 'remote length mismatch');
+  }
+  if (REFUSED_STATUSES.has(http)) throw new OffsiteError('upload', `upload refused (status ${http})`);
+  if (probe.kind === 'absent') return 'retry';
+  if (probe.status === 0) throw new OffsiteError('upload', `upload failed (status ${http || 'err'})`);
+  throw new OffsiteError('check', `head check failed (status ${probe.status})`);
+};
+
+const uploadWithRecovery = async (opts: UploadOptions, url: string, md5: string, size: number): Promise<void> => {
+  for (let attempt = 1; attempt <= MAX_PUT_ATTEMPTS; attempt += 1) {
+    if (opts.signal?.aborted) throw new OffsiteError('upload', 'upload aborted');
+    const res = await putOnce(opts, url, md5);
+    if (res.ok) { await verifyRemoteSize(opts, url, size); return; }
+    const action = await handleFailedPut(opts, url, size, res.http);
+    if (action === 'done') return;
+    if (attempt === MAX_PUT_ATTEMPTS) throw new OffsiteError('upload', `upload failed (status ${res.http || 'err'})`);
+    await delay((opts.retryDelaySec ?? 2) * 1000, opts.signal);
   }
 };
 
 export const uploadEncrypted = async (opts: UploadOptions): Promise<number> => {
   const size = statSync(opts.filePath).size;
-  const limit = opts.maxObjectBytes ?? MAX_OBJECT_BYTES;
-  if (size > limit) throw new OffsiteError('upload', 'encrypted file exceeds 4.5 GB limit');
+  if (size > (opts.maxObjectBytes ?? MAX_OBJECT_BYTES)) throw new OffsiteError('upload', 'encrypted file exceeds 4.5 GB limit');
   const md5 = await fileMd5Base64(opts.filePath);
-  const url = objectUrlOf(opts.settings, opts.objectKey);
-  await putObject(opts, url, md5);
-  await verifyRemoteSize(opts, url, size);
+  const url = `${opts.settings.endpoint}/${opts.settings.bucket}/${opts.objectKey}`;
+  await uploadWithRecovery(opts, url, md5, size);
   return size;
 };

@@ -13,7 +13,7 @@ Plan and reasons: `tasks/plan-offsite-backup.md`. The parent approved it on 2026
 Not copied: `speak/`, `spike/`, `backup-*.sqlite`, Phoenix, everything under `/etc`.
 
 ## 2. Settings
-`/etc/tutor/offsite.env`, root 0600, five names: `OFFSITE_ENDPOINT` (`https://<account>.r2.cloudflarestorage.com`), `OFFSITE_BUCKET`, `OFFSITE_KEY_ID`, `OFFSITE_KEY_SECRET`, `OFFSITE_RECIPIENT` (an `age1…` public key). `deploy/env/offsite.env.example` holds the empty names.
+`/etc/tutor/offsite.env`, root 0600, five names: `OFFSITE_ENDPOINT` (`https://<account>.r2.cloudflarestorage.com`), `OFFSITE_BUCKET`, `OFFSITE_KEY_ID`, `OFFSITE_KEY_SECRET`, `OFFSITE_RECIPIENT` (either a classic 62-character `age1…` public key or an `age` 1.4.0 1,959-character `age1pq1…` post-quantum public key). `deploy/env/offsite.env.example` holds the empty names.
 - File missing: the run logs `offsite: not set up`, writes nothing and exits 0.
 - File present but a name missing, empty or malformed: exit 1 and name the setting, never its value. The endpoint must be `https`. A recipient starting with `AGE-SECRET-KEY-` is refused: the private key must never be on the server.
 - The CLI reads the file itself and refuses a symlink, a non-root owner, or group or world permissions. The units do not load it as an environment file.

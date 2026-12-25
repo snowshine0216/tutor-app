@@ -43,7 +43,7 @@ Accepted by the parent on 2026-12-25. Plan and reasons: [plan-tracing-pr.md](../
 
 - `GET /api/trace/status`: `{ enabled, waiting, skipped, clearing, lastError }`, where `lastError` is a short code, never content.
 - The 调用记录 page shows: off, all sent, N waiting, or “Phoenix 待清除”. After a clear it says 已清除 for Tutor's own part, and says it for Phoenix only when `clearing` is false.
-- It says that nightly server backups keep a copy for up to 14 days.
+- It says that nightly server backups keep a copy for up to 14 days, and encrypted off-server backups keep text for up to 90 days and photos for up to 35 days.
 - “只存在这台电脑上…不会上传” is replaced by wording that is true on the server and with tracing on or off.
 - A voice row shows the turns as 她 / 猫老师.
 - D17 in `docs/SPEC.md` is amended: a self-hosted Phoenix is allowed. A third-party hosted service is still not.
@@ -51,5 +51,5 @@ Accepted by the parent on 2026-12-25. Plan and reasons: [plan-tracing-pr.md](../
 ## 6. Limits
 
 - No new dependency. Modules under 200 lines, functions under 20 lines.
-- Phoenix's own nightly backups and Tutor's keep cleared data for up to 14 days.
+- Phoenix's own nightly backups and Tutor's keep cleared data for up to 14 days; Tutor's encrypted off-server copies keep cleared text for up to 90 days and cleared photos for up to 35 days.
 - A voice chat open during a clear can write a sentence spoken just before it.

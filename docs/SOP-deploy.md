@@ -370,7 +370,7 @@ Encrypted copies run from `deploy/src/offsite-cli.ts` (`tutor-offsite-db.timer` 
    brew install age
    age-keygen -o '<key-file>'
    ```
-   Copy the `Public key: age1...` line. Save the private key (`AGE-SECRET-KEY-...`) in **two places**: your password manager and a second offline place. **Without it no copy can ever be opened.** Never put the private key on the server, in git, or in chat.
+   The public key is one long line (`age` 1.4.0 creates a 1,959-character post-quantum key by default; classic 62-character keys are also accepted). Print only the public key with `age-keygen -y '<key-file>'` (or copy it directly with `age-keygen -y '<key-file>' | pbcopy`). Save the private key (`AGE-SECRET-KEY-...` / `AGE-SECRET-KEY-PQ-1...`) in **two places**: your password manager and a second offline place. **Without it no copy can ever be opened.** Never put the private key on the server, in git, or in chat.
 2. In Cloudflare R2, create the private bucket, set the 30-day bucket lock, set lifecycle rules (`db/` 90 days, `photos/` 35 days), and create a bucket-scoped **Object Read & Write** token.
 3. Log in to the server as in section 1 and fill `/etc/tutor/offsite.env` without putting the secret in shell history, chat, or command arguments. Reference template: `deploy/env/offsite.env.example`. Values after `=` are read verbatim (do not wrap the secret in quotes). Run this block on the server:
    ```bash

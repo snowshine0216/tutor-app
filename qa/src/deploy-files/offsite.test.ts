@@ -58,6 +58,7 @@ it('INSTALL: offsite units have hardening, timers, exact ReadWritePaths and no E
   expect(dbSvc + phSvc).not.toContain('EnvironmentFile=');
   expect(hasAll(readRepo('deploy/systemd/tutor-offsite-db.timer'), ['OnCalendar=*-*-* 03:45:00 Asia/Singapore', 'Persistent=true', 'Unit=tutor-offsite-db.service'])).toEqual([]);
   expect(hasAll(readRepo('deploy/systemd/tutor-offsite-photos.timer'), ['OnCalendar=Sun *-*-* 04:15:00 Asia/Singapore', 'Persistent=true', 'Unit=tutor-offsite-photos.service'])).toEqual([]);
+  expect(readRepo('deploy/systemd/tutor.service')).toContain('Environment=TUTOR_OFFSITE_STATUS=/var/lib/tutor-offsite/status.json');
 });
 
 it('INSTALL: install.sh is repeatable, creates offsite dirs, never touches offsite.env and starts new timers', () => {

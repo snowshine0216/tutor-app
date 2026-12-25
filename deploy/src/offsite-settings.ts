@@ -77,11 +77,11 @@ const parseKeyId = (raw: string): string => {
   return raw;
 };
 
+const RECIPIENT_RE = /^(?:age1[023456789acdefghjklmnpqrstuvwxyz]{58}|age1pq1[023456789acdefghjklmnpqrstuvwxyz]{1952})$/;
+
 const parseRecipient = (raw: string): string => {
   if (raw.startsWith('AGE-SECRET-KEY-')) throw new OffsiteError('settings', 'private key refused in OFFSITE_RECIPIENT');
-  if (!/^age1[023456789acdefghjklmnpqrstuvwxyz]{58}$/.test(raw)) {
-    throw new OffsiteError('settings', 'malformed OFFSITE_RECIPIENT');
-  }
+  if (!RECIPIENT_RE.test(raw)) throw new OffsiteError('settings', 'malformed OFFSITE_RECIPIENT');
   return raw;
 };
 

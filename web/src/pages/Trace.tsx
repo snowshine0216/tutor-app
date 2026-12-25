@@ -33,7 +33,7 @@ export const Trace = () => {
             <button className="btn sm pri" onClick={clear}>确定清除</button><button className="btn sm" onClick={() => setConfirmClear(false)}>取消</button></div>
           : <button className="btn sm" onClick={() => setConfirmClear(true)}>清除记录</button>}
       </div>
-      <p className="note">这里保存模型调用的文字和照片链接；未开启 Phoenix 追踪时不会外传，开启后只发送到自建的 Phoenix。每晚服务器备份最多保留 14 天。</p>
+      <p className="note">这里保存模型调用的文字和照片链接；未开启 Phoenix 追踪时不会外传，开启后只发送到自建的 Phoenix。每晚服务器备份最多保留 14 天；加密的异地备份中，文字最多保留 90 天，照片最多保留 35 天。</p>
       <TraceStatusBanner status={exportState.status} />
       {notice && <div className="status" role="status">{notice}</div>}
       <Filters fields={calls.fields} query={calls.query} onChange={calls.change} onClear={calls.clear} />

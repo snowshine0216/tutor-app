@@ -16,6 +16,7 @@ export type StoredObject = { bytes: Buffer; contentMd5: string; auth: string; me
 export type R2Hooks = {
   putStatus?: number; putLocation?: string; headStatus?: number;
   headLength?: number | null; onPutStart?: () => void; onPutBody?: (buf: Buffer) => void;
+  putStatuses?: number[]; dropAfterStore?: boolean; refuseOverwrite?: boolean;
 };
 export type FakeR2 = {
   endpoint: string; cert: string; objects: Map<string, StoredObject>;
@@ -57,10 +58,16 @@ const makeCert = (dir: string) => {
   return { key: readFileSync(keyPath), certBuf: readFileSync(certPath), cert: certPath };
 };
 
-const failPut = (res: ServerResponse, r2: FakeR2, secret: string): boolean => {
-  if (!r2.hooks.putStatus || r2.hooks.putStatus === 200) return false;
+const failPut = (req: IncomingMessage, res: ServerResponse, r2: FakeR2, secret: string): boolean => {
+  const next = r2.hooks.putStatuses?.shift() ?? r2.hooks.putStatus;
+  if (!next || next === 200) {
+    if (r2.hooks.refuseOverwrite && r2.objects.has(req.url ?? '')) {
+      res.writeHead(403); res.end(`LOCKED:${secret}`); return true;
+    }
+    return false;
+  }
   if (r2.hooks.putLocation) res.setHeader('location', r2.hooks.putLocation);
-  res.writeHead(r2.hooks.putStatus);
+  res.writeHead(next);
   res.end(`SECRET_BODY_LEAK:${secret}`);
   return true;
 };
@@ -69,19 +76,21 @@ const handlePut = async (req: IncomingMessage, res: ServerResponse, r2: FakeR2, 
   r2.hooks.onPutStart?.();
   const body = await readBody(req);
   r2.hooks.onPutBody?.(body);
-  if (failPut(res, r2, secret)) return;
+  if (failPut(req, res, r2, secret)) return;
   const sentMd5 = String(req.headers['content-md5'] ?? '');
   if (!verifySigV4(req, secret) || sentMd5 !== createHash('md5').update(body).digest('base64')) {
     res.writeHead(403); res.end(`BAD_SIG:${secret}`); return;
   }
   r2.objects.set(req.url ?? '', { bytes: body, contentMd5: sentMd5, auth: req.headers.authorization ?? '', method: 'PUT' });
+  if (r2.hooks.dropAfterStore) { r2.hooks.dropAfterStore = false; req.socket.destroy(); return; }
   res.writeHead(200); res.end('ok');
 };
 
 const handleHead = (req: IncomingMessage, res: ServerResponse, r2: FakeR2, secret: string): void => {
   if (r2.hooks.headStatus && r2.hooks.headStatus !== 200) { res.writeHead(r2.hooks.headStatus); res.end(); return; }
   const obj = r2.objects.get(req.url ?? '');
-  if (!verifySigV4(req, secret) || !obj) { res.writeHead(403); res.end(); return; }
+  if (!verifySigV4(req, secret)) { res.writeHead(403); res.end(); return; }
+  if (!obj) { res.writeHead(404); res.end(); return; }
   if (r2.hooks.headLength !== null) res.setHeader('content-length', String(r2.hooks.headLength ?? obj.bytes.length));
   res.writeHead(200); res.end();
 };

@@ -10,7 +10,7 @@ export type ExecCall = {
   onSpawn?: (bin: string, args: readonly string[]) => void;
 };
 
-export type ExecResult = { status: number; stdout: string; stderr: string };
+export type ExecResult = { status: number; stdout: string; stderr: string; spawnError?: boolean };
 
 const attachAbort = (signal: AbortSignal | undefined, kill: () => void): (() => void) => {
   if (!signal) return () => undefined;
@@ -20,12 +20,13 @@ const attachAbort = (signal: AbortSignal | undefined, kill: () => void): (() => 
   return () => signal.removeEventListener('abort', onAbort);
 };
 
-const collect = (child: ChildProcessWithoutNullStreams, onDone: (code: number) => void) => {
+const collect = (child: ChildProcessWithoutNullStreams, onDone: (code: number, spawnError?: boolean) => void) => {
   const out: Buffer[] = [];
   const err: Buffer[] = [];
+  child.stdin.on('error', () => undefined);
   child.stdout.on('data', (chunk: Buffer) => out.push(chunk));
   child.stderr.on('data', (chunk: Buffer) => err.push(chunk));
-  child.on('error', () => onDone(1));
+  child.on('error', () => onDone(1, true));
   child.on('close', (code) => onDone(code ?? 1));
   return () => ({ stdout: Buffer.concat(out).toString('utf8'), stderr: Buffer.concat(err).toString('utf8') });
 };
@@ -35,15 +36,15 @@ export const execAsync = (call: ExecCall): Promise<ExecResult> =>
     call.onSpawn?.(call.bin, call.args);
     const child = spawn(call.bin, [...call.args], { env: { ...call.env }, stdio: ['pipe', 'pipe', 'pipe'] });
     let done = false;
-    const finish = (status: number) => {
+    const finish = (status: number, spawnError?: boolean) => {
       if (done) return;
       done = true;
       clearTimeout(timer);
       detach();
-      resolve({ status, ...read() });
+      resolve({ status, ...read(), ...(spawnError ? { spawnError } : {}) });
     };
     const read = collect(child, finish);
     const timer = setTimeout(() => { child.kill('SIGKILL'); finish(1); }, call.timeoutMs);
     const detach = attachAbort(call.signal, () => { child.kill('SIGTERM'); });
-    child.stdin.end(call.input);
+    if (!child.stdin.destroyed) child.stdin.end(call.input);
   });
