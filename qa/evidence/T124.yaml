@@ -95,4 +95,4 @@ acs:
     text: "The parent agreed to the tracing plan. Merge, deploy and switching tracing on are not included. The parent's check of one real worksheet and one voice chat in Phoenix, and of clearing them, can only happen after the merge; it is still open in tasks/todo-tracing.md."
     kind: human
     evidence:
-      - 'parent: 2026-12-25 replied "agree" to the tracing plan (relayed by the coordinating agent); the check in Phoenix has not happened yet'
+      - 'parent: 2026-12-25 replied "agree" to the tracing plan (relayed by the coordinating agent); on the same day agreed that the check in Phoenix is a separate open task for after the merge; it has not happened yet'

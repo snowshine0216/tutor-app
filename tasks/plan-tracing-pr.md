@@ -54,7 +54,7 @@ The trace page says today that records stay on this computer and are never uploa
 | CLEAR | clearing removes Phoenix data, also when Phoenix was down or a send was running, and the page never says 已清除 early | unit |
 | OFF | without the three settings nothing is sent and nothing else changes | unit |
 | PAGE | the trace page shows sent, waiting and 待清除 states, voice text, and correct wording | ui |
-| H1 | the parent sees one real worksheet and one voice chat in Phoenix, clears them, and they are gone | human |
+| H1 | the parent agreed to the tracing plan; merge, deploy and switching tracing on are not included. The check of one real worksheet and one voice chat in Phoenix is a separate open task for after the merge (parent, 2026-12-25) | human |
 
 ## Work
 
@@ -66,7 +66,7 @@ The trace page says today that records stay on this computer and are never uploa
 | 4. Review the code, then test it with made-up data against a throwaway Phoenix 23.2.0 | Claude |
 | 5. One full `npm run verify` on the final commit, one independent grade, then the PR | Claude and a fresh reviewer |
 | 6. Merge | Parent |
-| 7. Create a Phoenix key, add the three settings on the server, restart, check H1 | Parent, with exact commands |
+| 7. Create a Phoenix key, add the three settings on the server, restart, then the check in Phoenix | Parent, with exact commands |
 
 Merging changes nothing by itself: tracing stays off until step 7. Affected tests run during steps 2 to 4; the full run happens once.
 Corner cases found in review are listed in the PR, not fixed in new rounds. Loss of history, a key leak or broken normal use still stops the PR.
