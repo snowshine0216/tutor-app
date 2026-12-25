@@ -1,10 +1,10 @@
 {
   "statement": {
     "task": "T125",
-    "candidate": "cf7b37aa90ddf529c7d03142aa5360cc58b006ac",
+    "candidate": "253dc4c2c89b27fa9d646b96d0bc10a54e8e8fae",
     "builderId": "agent-builder",
-    "runId": "20261225-060612-cf7b37a",
-    "policyDigest": "b22adfe1cf65809786dae2a35aeb7326d0469c6ade6e9b394618c1d83d57feef",
+    "runId": "20261225-072335-253dc4c",
+    "policyDigest": "22c5ec712136ae688e4b500b5bd1d7ee1b090f153149c4c3d088abb056dec431",
     "criteria": [
       "START",
       "LONG",
@@ -14,17 +14,17 @@
       "PAGE",
       "H1"
     ],
-    "evidenceDigest": "0e8ad7371af4089a017fefe8772a9693fbc20977473e0019e2626b2860dbb193",
-    "runStartedAt": "2026-12-25T06:06:12.594Z",
+    "evidenceDigest": "d565d57cae80ab9bd616a96bcf20c025ca6f3f5165bf0521bc74dcaad29a6561",
+    "runStartedAt": "2026-12-25T07:23:35.812Z",
     "schema": 1,
     "reviewer": {
       "id": "t125-independent-reviewer",
-      "sessionId": "t125-grader-20261225-cf7b37a",
+      "sessionId": "t125-grader-20261225-253dc4c",
       "freshContext": true,
       "readOnly": true
     },
-    "issuedAt": "2026-12-25T06:40:37.000Z",
-    "counterexample": "In a scratch copy of this candidate I made a streamed line report its end 100 ms after the response finished, while its audio was still playing. The mic then opened about 41 ms before the audio ended, and J11 next-read-listen-streamed failed with a live mic during page playback. With the shipped code the same journey passes and each mic opens only after the playback entry has ended. I also flagged the read-aloud context as chat in the probe: the journey failed because no page read-aloud was seen, so a wrong exclusion does not pass silently.",
+    "issuedAt": "2026-12-25T07:48:15.000Z",
+    "counterexample": "In a scratch copy of this candidate I made a saved line report its end 60 ms after it started, while its audio was still playing. The mic then opened during playback, and J11 next-read-listen failed in saved mode with a live mic during page playback and two mic generations. With the shipped code the same journey passes and each mic opens only after the playback entry has ended. A second breakage was not caught: removing the pause when a saved clip is stopped; the shipped code does pause, and the gap is recorded under STOP.",
     "unresolvedRisks": [],
     "results": [
       {
@@ -78,7 +78,7 @@
           "web/src/pages/Talk.test.tsx",
           "web/src/voice/reader-edge.test.ts"
         ],
-        "finding": "Stopping while loading, in the pre-buffer and while draining silenced the line, with no late callbacks in the next 30 s (application code unchanged since that check), and the audio session was restored once, before the talk page's own setting. Not flushing the player, not stopping before the talk page starts and not guarding late audio are caught. Removing only one of the two timer clearing places survives, which is acceptable because the other clears the same timers and callbacks check that their line is current. Corner case: a line started from the cancel callback of another line leaves the outer line loading; the app does not do this. In the browser, the streamed J11 run also fails when the player is not flushed on stop."
+        "finding": "Stopping while loading, in the pre-buffer and while draining silenced the line, with no late callbacks in the next 30 s (application code unchanged since that check), and the audio session was restored once, before the talk page's own setting. Not flushing the player, not stopping before the talk page starts and not guarding late audio are caught. Removing only one of the two timer clearing places survives, which is acceptable because the other clears the same timers and callbacks check that their line is current. Corner case: a line started from the cancel callback of another line leaves the outer line loading; the app does not do this. In the browser, the streamed J11 run also fails when the player is not flushed on stop. Test gap: no test I ran protects silencing a saved clip. With the pause removed from its stop, all 390 web unit tests and both next-read-listen modes still passed. The shipped code does pause the audio element on stop, which I saw in my own scenario, so the behaviour holds; a unit test for it is recommended."
       },
       {
         "id": "PAGE",
@@ -89,9 +89,10 @@
           "e2e/journeys J1 stream-read 02-idle-after-end.png",
           "qa/e2e/journeys/stream-read-journey.ts",
           "e2e/e2e.json: J11 next-read-listen and next-read-listen-streamed passed, no retry",
-          "qa/e2e/journeys/mic.ts"
+          "qa/e2e/journeys/mic.ts",
+          "qa/e2e/journeys/speak-route.ts"
         ],
-        "finding": "The journey asserts the reading state while the server still holds the clip and the request is unfinished, then the idle button after release. I inspected both screenshots: the button shows the reading label and the cat is talking, then the normal label returns. All 47 journeys passed with none skipped or flaky, including both next-read-listen modes. I ran those two myself in a scratch copy: they pass, and the streamed one fails when the mic opens before the streamed audio ends, when a tap on read does not stop the chat first, when mic tracks are not stopped, or when the clip is not played through Web Audio. The new probe weakened no assertion that I could find. Corner case: it merges overlapping page lines into one entry, so a step could miss an overlap that began before its mark; in my breakages of that kind the check still failed, with a less exact message. This is desktop Chrome with a fake provider, not Safari on an iPad. I read the stream-read artifacts and did not rerun that journey."
+        "finding": "The journey asserts the reading state while the server still holds the clip and the request is unfinished, then the idle button after release. I inspected both screenshots: the button shows the reading label and the cat is talking, then the normal label returns. All 47 journeys passed with none skipped or flaky, including both next-read-listen modes. I ran those two myself in a scratch copy: both pass, also with the CPU slowed 6 times and 1.5 s added before three of the taps. They fail when a mic track is not stopped or a tap on read does not stop the chat first; the saved run fails when a line reports its end while still playing, and the streamed run fails when the player is not flushed. Entry end times are now right for saved lines too; before this candidate the probe closed them almost at once, which my earlier grade missed. I found no weakened assertion and no remaining timing race. Corner case: the probe merges overlapping streamed lines into one entry, so an overlap that began before a step's mark could be reported less exactly or missed. This is desktop Chrome with a fake provider, not Safari on an iPad. I read the stream-read artifacts and did not rerun that journey."
       },
       {
         "id": "H1",
