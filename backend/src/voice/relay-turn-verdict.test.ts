@@ -133,4 +133,21 @@ describe('verdict survival and say turn marking (part 6)', () => {
     );
     expect(res.output).toEqual({ stale: true, next: expect.stringMatching(/新/) });
   });
+
+  it('VOICE: after code answered her itself a dropped result tells the model to stay silent, else to answer her newest words', { meta: { guards: ['R331.17'] } }, async () => {
+    const method = { callId: 'm1', name: 'get_method', args: { n: 1 } };
+    const nextAfter = async (trigger: Parameters<typeof runReadingDuringPick>[1]) =>
+      String((await runReadingDuringPick(method, trigger)).output.next);
+    const handled = [
+      await nextAfter((h) => { h.f.emit().userText?.('再读一遍', true); }),
+      await nextAfter((h) => { h.relay.onText(JSON.stringify({ type: 'say', text: '准备好了吗？' })); }),
+      await nextAfter((h) => { h.relay.onText(JSON.stringify({ type: 'focus', n: 2 })); }),
+    ];
+    handled.forEach((next) => { expect(next).toMatch(/什么都别说/); expect(next).not.toMatch(/回应最新/); });
+    const asks = await Promise.all([[], ['interrupt'], ['say']].map((before) => nextAfter((h) => {
+      before.forEach((type) => h.relay.onText(JSON.stringify({ type, text: '好' })));
+      h.f.emit().userText?.('这题讲个故事吧', true);
+    })));
+    asks.forEach((next) => { expect(next).toMatch(/只回应最新的/); });
+  });
 });

@@ -96,6 +96,7 @@ acs:
       - 'test: backend/src/voice/relay-turn-verdict.test.ts :: VOICE: client say during pick makes note tool outputs stale'
       - 'test: backend/src/voice/relay-turn-verdict.test.ts :: VOICE: talk keeps the pending answer reveal when a newer record_attempt brings no verdict'
       - 'test: backend/src/voice/relay-turn-verdict.test.ts :: VOICE: a newer check_answer without a verdict never drops the pending wrong verdict'
+      - 'test: backend/src/voice/relay-turn-verdict.test.ts :: VOICE: after code answered her itself a dropped result tells the model to stay silent, else to answer her newest words'
   - id: ONCE
     text: 'A question is picked once per lesson or chat.'
     kind: unit

@@ -47,7 +47,12 @@ export type TurnEvent =
 const VERDICT_TOOLS = new Set(['check_answer', 'record_attempt']);
 const NOTE_TOOLS = new Set(['get_method', ...VERDICT_TOOLS]);
 const STALE_STOP_NEXT = '她按了停一下：先什么都别说，安静等她再开口。';
+// Code already spoke (or the page did): a second reply from the model would talk over it.
+const STALE_HANDLED_NEXT = '她已经说了新的话或换了新题，已经有人回应她了：先什么都别说，安静等她再开口。';
 const STALE_NEW_NEXT = '她已经说了新的话或换了新题：只回应最新的那个，不要再回头讲这一条。';
+
+// What the model should do now depends on the latest thing that happened.
+const STALE_NEXT: Readonly<Record<TurnChange, string>> = { stop: STALE_STOP_NEXT, new: STALE_HANDLED_NEXT, speech: STALE_NEW_NEXT };
 
 const posInt = (v: unknown): number | undefined => {
   if (typeof v === 'number' && Number.isInteger(v) && v > 0) return v;
@@ -96,7 +101,7 @@ const isVerdictSuperseded = (call: ToolCallLike, started: TurnState, current: Tu
 
 const replaceOne = <T extends ToolOutputLike>(call: ToolCallLike, o: T, started: TurnState, current: TurnState): T => {
   if (!NOTE_TOOLS.has(call.name)) return o;
-  const next = current.reason === 'stop' ? STALE_STOP_NEXT : STALE_NEW_NEXT;
+  const next = STALE_NEXT[current.reason ?? 'speech'];
   if (current.hardSeq !== started.hardSeq) return { ...o, output: { stale: true, next } };
   if (VERDICT_TOOLS.has(call.name) && isVerdictSuperseded(call, started, current)) return { ...o, output: { stale: true, next: STALE_NEW_NEXT } };
   if (current.seq === started.seq) return o;
