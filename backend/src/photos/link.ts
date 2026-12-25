@@ -12,7 +12,7 @@ type Stmt = ReturnType<Db['prepare']>;
 type Index = { traceSet: Set<string>; byPrefix: Map<string, string> };
 type Warn = (fields: object, msg: string) => void;
 type LinkCtx = {
-  dataDir: string; index: Index; photos: ReadonlyMap<string, string>; checks: PhotoChecks; visible: ReadonlySet<string>;
+  dataDir: string; index: Index; photos: ReadonlyMap<string, readonly string[]>; checks: PhotoChecks; visible: ReadonlySet<string>;
   sourceStmt: Stmt; insertStmt: Stmt; warn: Warn;
 };
 
@@ -54,13 +54,14 @@ const readingSource = (sessionsStmt: Stmt, readStmt: Stmt, traceSet: Set<string>
   return [...sessions, attemptId].map((id) => lessonImage(readStmt, traceSet, id)).find((n): n is string => n !== null) ?? null;
 };
 
-// The photo of each row (first 16 characters of its hash): worksheet_id, or for 拍照读题 the photo its lesson read.
-const photosOf = (db: Db, { traceSet }: Index, candidates: readonly Candidate[]): ReadonlyMap<string, string> => {
+// The photos of each row (first 16 characters of the hash): worksheet_id, then the photo a 拍照读题 lesson read. A 检查 row
+// that a later reading used again has both.
+const photosOf = (db: Db, { traceSet }: Index, candidates: readonly Candidate[]): ReadonlyMap<string, readonly string[]> => {
   const sessionsStmt = db.prepare('SELECT id FROM reading_sessions WHERE attempt_id = ? ORDER BY rowid DESC');
   const readStmt = db.prepare("SELECT meta FROM usage WHERE purpose = 'read' AND ref = ? ORDER BY id DESC LIMIT 1");
-  const photoOf = (row: Candidate) =>
-    (row.worksheet_id && WORKSHEET_ID.test(row.worksheet_id) ? row.worksheet_id : readingSource(sessionsStmt, readStmt, traceSet, row.id)?.slice(0, 16));
-  return new Map(candidates.flatMap((row) => { const photo = photoOf(row); return photo ? [[row.id, photo] as const] : []; }));
+  const sheetOf = (row: Candidate) => (row.worksheet_id && WORKSHEET_ID.test(row.worksheet_id) ? [row.worksheet_id] : []);
+  const readOf = (row: Candidate) => [readingSource(sessionsStmt, readStmt, traceSet, row.id)?.slice(0, 16)].filter((p) => p !== undefined);
+  return new Map(candidates.map((row) => [row.id, [...sheetOf(row), ...readOf(row)]] as const));
 };
 
 const defaultWarn: Warn = (fields, msg) => console.warn(msg, fields);
@@ -70,7 +71,7 @@ const prepareContext = (db: Db, dataDir: string, candidates: readonly Candidate[
   const photos = photosOf(db, index, candidates);
   return {
     dataDir, index, photos, visible, warn,
-    checks: loadChecks(db, [...photos.values()]),
+    checks: loadChecks(db, [...photos.values()].flat()),
     sourceStmt: db.prepare('INSERT OR REPLACE INTO attempt_sources (attempt_id, photo) VALUES (?, ?)'),
     insertStmt: db.prepare('INSERT OR IGNORE INTO attempt_photos (attempt_id, file, origin) VALUES (?, ?, ?)'),
   };
@@ -78,12 +79,12 @@ const prepareContext = (db: Db, dataDir: string, candidates: readonly Candidate[
 
 const linkOne = (row: Candidate, ctx: LinkCtx): number => {
   try {
-    const photo = ctx.photos.get(row.id);
-    if (!photo) return 0;
-    if (photo !== row.worksheet_id) ctx.sourceStmt.run(row.id, photo); // outlives 清除调用记录, so a later reading finds this row
-    const carried = carryOver(ctx.dataDir, row, ctx.checks.get(photo) ?? [], ctx.visible);
+    const photos = ctx.photos.get(row.id) ?? [];
+    // Kept apart from the call records, so a later reading finds this row after 清除调用记录.
+    photos.filter((p) => p !== row.worksheet_id).forEach((p) => ctx.sourceStmt.run(row.id, p));
+    const carried = photos.map((p) => carryOver(ctx.dataDir, row, ctx.checks.get(p) ?? [], ctx.visible)).find((c) => c !== null);
     if (carried) return Number(ctx.insertStmt.run(row.id, carried.file, carried.origin).changes);
-    const source = ctx.index.byPrefix.get(photo);
+    const source = photos.map((p) => ctx.index.byPrefix.get(p)).find((name) => name !== undefined);
     const copied = source ? copyFromTrace(ctx.dataDir, source) : null;
     return copied ? Number(ctx.insertStmt.run(row.id, copied, 'sheet').changes) : 0;
   } catch (e) {

@@ -98,3 +98,40 @@ describe('KEEP: the same photo in 拍照读题 and 检查', () => {
     expect((await first()).photo).toEqual({ url: pageUrl });
   });
 });
+
+describe('KEEP and LINK: an older row the app uses again for a new mistake', () => {
+  const page2 = b64(jpeg(40, 40));
+  const checked = async (right: boolean) => {
+    await later();
+    await call('POST', '/api/attempts', { attempts: ['Pick one:', 'What colour is the sky?'].map((question) =>
+      attemptOf({ subject: 'english', worksheetId: hash.slice(0, 16), question, right, err: right ? '' : 'wrong' })) });
+    return ((await call('GET', '/api/attempts?size=100')).rows as Row[]).find((r) => r.question === 'Pick one:')!;
+  };
+
+  it.each([
+    ['removal', removeOn, false], ['upload', uploadOn, true],
+  ] as const)('KEEP: the %s on the shown row also counts for the hidden older row', { meta: { guards: ['R321.25'], cases: [
+    'KEEP and LINK: an older row the app uses again for a new mistake KEEP: the removal on the shown row also counts for the hidden older row',
+    'KEEP and LINK: an older row the app uses again for a new mistake KEEP: the upload on the shown row also counts for the hidden older row',
+  ] } }, async (_, change, hasPhoto) => {
+    await open();
+    const old = await readAnd('no');
+    const shown = await checked(true);
+    expect(shown.id).not.toBe(old.id);
+    const url = await change(shown);
+    const next = await readAnd('no');
+    expect(next).toMatchObject({ id: old.id, right: false });
+    expect(next.photo).toEqual(hasPhoto ? { url } : undefined);
+  });
+
+  it('LINK: a 检查 row whose photo is gone gets the page of a new reading that uses the row again', { meta: { guards: ['R321.26'] } }, async () => {
+    w = await openPhotoWorld([lesson, reply]);
+    await call('POST', '/api/attempts', { attempts: [attemptOf({ subject: 'english', worksheetId: hash.slice(0, 16), question: 'Pick one:', err: 'wrong' })] });
+    const old = await first();
+    expect(old.photo).toBeUndefined();
+    await later();
+    const { id } = await call('POST', '/api/read', { image: page2, mime: 'image/jpeg' });
+    await call('POST', '/api/read/ask', { id, n: 1, question: 'no' });
+    expect(await first()).toMatchObject({ id: old.id, photo: { url: `/api/photos/${hashOf(page2)}.jpg` } });
+  });
+});
