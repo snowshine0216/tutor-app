@@ -82,14 +82,19 @@ const runBrowser = (c: CallCtx) => {
 
 const onStreamResponse = (res: ReadResponse, c: CallCtx, controller: AbortController | null, markAudio: () => void) => {
   if (!c.isCurrent() || controller?.signal.aborted) { if (res.kind === 'stream') res.cancel(); return; }
-  if (res.kind === 'blob') { c.timers.clear(); c.start(); c.setPlaying(c.d.play(res.blob, () => c.end('completed'), () => c.end('error'))); return; }
+  const noSound = () => { if (c.isCurrent()) notifyNoSound(c); };
+  if (res.kind === 'blob') {
+    c.timers.clear(); c.start();
+    c.setPlaying(c.d.play(res.blob, () => c.end('completed'), () => { noSound(); c.end('error'); }));
+    return;
+  }
   const onIdle = () => { if (!c.isCurrent()) return; controller?.abort(); c.stopCurrent(); c.end('error'); };
   pumpReadStream(res, c.d, {
     isCurrent: () => c.isCurrent() && !controller?.signal.aborted,
     onAudio: () => { markAudio(); c.timers.resetIdle(onIdle); },
     clearTimers: () => c.timers.clear(),
     armDrain: (ms, fn) => c.timers.armDrain(ms, fn),
-    start: c.start, end: (o) => c.end(o), fallback: () => runBrowser(c), setPlaying: c.setPlaying,
+    start: c.start, end: (o) => c.end(o), noSound, fallback: () => runBrowser(c), setPlaying: c.setPlaying,
   });
 };
 

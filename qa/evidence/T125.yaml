@@ -16,6 +16,7 @@ acs:
       - 'test: web/src/voice/audio-context.test.ts :: wires pointerdown listener with capture and without once so every tap resumes'
       - 'test: web/src/voice/audio-context.test.ts :: resumes whenever state is suspended or interrupted, not when running'
       - 'test: web/src/voice/reader-stream.test.ts :: iPad: when audio context is not running, collects PCM and plays via shared audio element'
+      - 'test: web/src/voice/playback.test.ts :: START: playback completes after response finishes and scheduled source ends'
   - id: LONG
     text: 'A clip whose audio takes longer than 20 s to arrive is heard to the end, and only silence times out.'
     kind: unit
@@ -46,6 +47,11 @@ acs:
       - 'test: web/src/voice/reader-stream.test.ts :: FAIL: browser voice silent for 5 s ends with error, frees button and notifies no-sound'
       - 'test: web/src/voice/reader.test.ts :: F7: failed audio playback or speech synthesis reports error, never completed'
       - 'test: web/src/voice/reader-edge.test.ts :: computes drainTimeoutMs as remaining audio plus 5 s grace'
+      - 'test: web/src/voice/reader-edge.test.ts :: FAIL: no reply within 20 s falls back to browser voice'
+      - 'test: web/src/voice/reader-edge.test.ts :: FAIL: read error after audio started stops player, reports error, never calls browser voice'
+      - 'test: web/src/voice/reader-edge.test.ts :: FAIL: shared audio refusal on saved clip or iPad fallback shows no-sound and frees button; cancel shows none'
+      - 'test: backend/src/routes/speak-stream-route.test.ts :: FAIL: provider error after first audio rejects client read and caches nothing'
+      - 'test: web/src/tutor.test.tsx :: FAIL: no-sound bubble uses the UI language, not the line language'
   - id: STOP
     text: 'A stop, a new line or the talk page silences the old line at once.'
     kind: unit
@@ -55,6 +61,10 @@ acs:
       - 'test: web/src/voice/reader-stream.test.ts :: STOP: stop silences active stream, ignores late audio and restores audioSession'
       - 'test: web/src/voice/reader-stream.test.ts :: STOP: stopping a blob player whose stop() invokes onEnd reports cancelled, never completed'
       - 'test: web/src/voice/reader.test.ts :: the latest line wins: a slow earlier line is dropped and the playing one stops'
+      - 'test: web/src/voice/playback.test.ts :: STOP: playback stop() flushes scheduled AudioBufferSourceNodes and restores audioSession once'
+      - 'test: web/src/pages/Talk.test.tsx :: STOP: starting voice chat stops any active read-aloud line first'
+      - 'test: web/src/voice/reader-edge.test.ts :: STOP: replacing a line clears the old line timers so they never affect the new line'
+      - 'test: web/src/voice/reader-edge.test.ts :: STOP: cancelling a saved clip whose stop() fires onError shows no no-sound message'
   - id: PAGE
     text: 'In the browser a slow line starts before it is complete, and ends normally.'
     kind: ui

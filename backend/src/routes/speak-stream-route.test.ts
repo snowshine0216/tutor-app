@@ -129,18 +129,33 @@ describe('POST /api/speak streaming (inject payloadAsStream)', () => {
   });
 
   it('ONCE: client disconnecting before first audio settles the route and still caches once', async () => {
-    let turn: FakeTurn | null = null;
+    let turn: FakeTurn | null = null; let sent = 0; let closed = false;
     const f = fakeVoice({ pace: (t) => { turn = t; } });
-    const { db, app, url } = await listen(() => f.provider);
+    const { db, app } = await boot(() => f.provider);
+    app.addHook('onRequest', (req, reply, done) => { if (req.url === '/api/speak') reply.raw.once('close', () => { closed = true; }); done(); });
+    app.addHook('onSend', (req, _reply, payload, done) => { if (req.url === '/api/speak') sent += 1; done(null, payload); });
+    const url = await app.listen({ port: 0, host: '127.0.0.1' });
     const ac = new AbortController();
     const pending = postHttp(url, '提前断开', ac.signal).catch(() => null);
     await waitFor(() => Boolean(turn));
     ac.abort();
     expect(await pending).toBeNull();
+    await waitFor(() => closed);
     turn!.audio(Buffer.alloc(480, 1)); turn!.done(); turn!.usage(FAKE_USAGE);
     await waitFor(() => recentUsage(db, 5).length === 1);
-    const elapsed = await closeWithin(app, 1000);
-    apps.length = 0;
-    expect(elapsed).toBeLessThan(1000);
+    const cache = (await app.inject({ method: 'GET', url: '/api/speak/cache' })).json() as { entries: number };
+    expect([sent, cache.entries]).toEqual([0, 1]);
+  });
+
+  it('FAIL: provider error after first audio rejects client read and caches nothing', async () => {
+    let turn: FakeTurn | null = null;
+    const f = fakeVoice({ pace: (t) => { turn = t; t.started(); t.audio(Buffer.alloc(480, 1)); } });
+    const { app, url } = await listen(() => f.provider);
+    const res = await postHttp(url, '中途失败');
+    const reader = await readOne(res);
+    turn!.error('mid-clip boom');
+    await expect(reader.read()).rejects.toThrow();
+    const cache = (await app.inject({ method: 'GET', url: '/api/speak/cache' })).json() as { entries: number };
+    expect(cache.entries).toBe(0);
   });
 });

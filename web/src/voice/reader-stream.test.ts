@@ -136,8 +136,8 @@ describe('makeReader streaming (START, LONG, FAIL, STOP, iPad)', () => {
     await vi.waitFor(() => expect(events).toContain('start'));
     read('', 'zh', 'doubao', () => undefined, () => undefined);
     const countBefore = mp.played.length;
-    q.push(new Uint8Array(4800));
-    await Promise.resolve();
+    q.push(new Uint8Array(48_000));
+    await new Promise((r) => setTimeout(r, 10));
     expect([mp.stopped(), mp.played.length, outcomes]).toEqual([true, countBefore, ['cancelled']]);
     expect(events.slice(0, 4)).toEqual(['enter', 'start', 'restore', 'end']);
   });

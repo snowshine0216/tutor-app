@@ -26,6 +26,7 @@ type StreamHandle = {
   armDrain: (ms: number, fn: () => void) => void;
   start: () => void;
   end: (outcome: 'completed' | 'error') => void;
+  noSound: () => void;
   fallback: () => void;
   setPlaying: (p: Playing) => void;
 };
@@ -65,7 +66,8 @@ const pushSink = (st: SinkState, pcm: ArrayBuffer, d: ReaderDeps, h: StreamHandl
 const completeSink = (st: SinkState, rate: number, d: ReaderDeps, h: StreamHandle, stop: () => void) => {
   if (!st.running || !st.player) {
     h.start();
-    h.setPlaying(d.play(wavBlobFromPcm(st.buffered, rate), () => h.end('completed'), () => h.end('error')));
+    const failPlay = () => { if (h.isCurrent()) h.noSound(); h.end('error'); };
+    h.setPlaying(d.play(wavBlobFromPcm(st.buffered, rate), () => h.end('completed'), failPlay));
     return;
   }
   flushSink(st, h);

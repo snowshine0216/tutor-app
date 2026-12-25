@@ -50,7 +50,7 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
       () => setMood('talk'), () => setMood('idle'),
       (state) => { preparing.current = state === 'loading'; setSpeech({ key, state }); },
       (outcome) => { if (outcome === 'completed') opts.onComplete?.(); },
-      () => setBubble(t(lang, 'noSound')),
+      () => setBubble(t(prefs.lang, 'noSound')),
     );
   }, [prefs.lang, prefs.readAloud]);
   const think = useCallback((on: boolean) => setMood(on ? 'think' : 'idle'), []);

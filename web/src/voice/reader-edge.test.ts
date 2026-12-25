@@ -27,7 +27,7 @@ const makeQueue = () => {
     if (items.length) { const [it, ...rest] = items; items = rest; settle(it, { res, rej }); return; }
     pending = [...pending, { res, rej }];
   });
-  return { res: { kind: 'stream' as const, read, cancel: () => undefined }, push: enqueue, close: () => enqueue('done') };
+  return { res: { kind: 'stream' as const, read, cancel: () => undefined }, push: enqueue, close: () => enqueue('done'), fail: enqueue };
 };
 
 const makePlayerSpy = (remaining = 0) => {
@@ -99,5 +99,82 @@ describe('makeReader edge cases (frozen clock, 200 ms blocks, sync/async browser
     read('cancel-me', 'en', 'browser', () => undefined, () => undefined);
     read('', 'en', 'browser', () => undefined, () => undefined);
     expect(noSound).toEqual(['zh']);
+  });
+
+  it('FAIL: no reply within 20 s falls back to browser voice', async () => {
+    vi.useFakeTimers();
+    const mp = makePlayerSpy(); let aborted = false; let browserCalls = 0;
+    const d = depsOf(makeQueue().res, mp.make, {
+      fetchStream: (_t, signal) => new Promise(() => { signal?.addEventListener('abort', () => { aborted = true; }); }),
+      browser: (_t, _l, onStart, onEnd) => { browserCalls += 1; onStart(); return { stop: onEnd }; },
+    });
+    makeReader(d)('hang', 'zh', 'doubao', () => undefined, () => undefined);
+    await vi.advanceTimersByTimeAsync(19_999);
+    expect([aborted, browserCalls]).toEqual([false, 0]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect([aborted, browserCalls]).toEqual([true, 1]);
+  });
+
+  it('FAIL: read error after audio started stops player, reports error, never calls browser voice', async () => {
+    const q = makeQueue(); const mp = makePlayerSpy();
+    let browserCalls = 0; const outcomes: string[] = [];
+    const d = depsOf(q.res, mp.make, { browser: () => { browserCalls += 1; return { stop: () => undefined }; } });
+    makeReader(d)('drop', 'zh', 'doubao', () => undefined, () => undefined, () => undefined, (o) => outcomes.push(o));
+    q.push(new Uint8Array([...header24k(), ...new Uint8Array(24_000)]));
+    await vi.waitFor(() => expect(mp.played.length).toBe(1));
+    q.fail(new Error('network reset'));
+    await vi.waitFor(() => expect(outcomes).toEqual(['error']));
+    expect([mp.stopped(), browserCalls]).toEqual([true, 0]);
+  });
+
+  it('STOP: replacing a line clears the old line timers so they never affect the new line', async () => {
+    vi.useFakeTimers();
+    const mp = makePlayerSpy(); let browserCalls = 0; const outcomes: string[] = [];
+    const d = depsOf(makeQueue().res, mp.make, {
+      fetchStream: () => new Promise(() => undefined),
+      browser: () => { browserCalls += 1; return { stop: () => undefined }; },
+    });
+    const read = makeReader(d);
+    read('old', 'zh', 'doubao', () => undefined, () => undefined, () => undefined, (o) => outcomes.push(`old:${o}`));
+    await vi.advanceTimersByTimeAsync(10_000);
+    read('new', 'zh', 'doubao', () => undefined, () => undefined, () => undefined, (o) => outcomes.push(`new:${o}`));
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect([browserCalls, outcomes]).toEqual([0, ['old:cancelled']]);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(browserCalls).toBe(1);
+    read('', 'zh', 'doubao', () => undefined, () => undefined);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('FAIL: shared audio refusal on saved clip or iPad fallback shows no-sound and frees button; cancel shows none', async () => {
+    const events: string[] = [];
+    const dBlob = depsOf(makeQueue().res, makePlayerSpy().make, {
+      fetchStream: async () => ({ kind: 'blob', blob: new Blob(['wav']) }),
+      play: (_b, _e, onErr) => { onErr?.(); return { stop: () => undefined }; },
+      onNoSound: () => events.push('noSound'),
+    });
+    makeReader(dBlob)('saved', 'zh', 'doubao', () => undefined, () => undefined, (s) => events.push(s), (o) => events.push(o));
+    await vi.waitFor(() => expect(events).toContain('error'));
+    expect(events).toEqual(['loading', 'playing', 'noSound', 'idle', 'error']);
+    events.length = 0;
+    const q = makeQueue();
+    const makeOff = (): StreamPlayer => ({ isAudioRunning: () => false, play: () => undefined, finish: () => undefined, stop: () => undefined });
+    makeReader(depsOf(q.res, makeOff, { play: (_b, _e, onErr) => { setTimeout(() => onErr?.(), 0); return { stop: () => onErr?.() }; }, onNoSound: () => events.push('noSound') }))('ipad', 'zh', 'doubao', () => undefined, () => undefined, () => undefined, (o) => events.push(o));
+    q.push(new Uint8Array([...header24k(), ...new Uint8Array(4800)])); q.close();
+    await vi.waitFor(() => expect(events).toEqual(['noSound', 'error']));
+  });
+
+  it('STOP: cancelling a saved clip whose stop() fires onError shows no no-sound message', async () => {
+    const noSound: string[] = [];
+    const d = depsOf(makeQueue().res, makePlayerSpy().make, {
+      fetchStream: async () => ({ kind: 'blob', blob: new Blob(['wav']) }),
+      play: (_b, _e, onErr) => ({ stop: () => onErr?.() }),
+      onNoSound: (l) => noSound.push(l),
+    });
+    const read = makeReader(d);
+    read('cached', 'zh', 'doubao', () => undefined, () => undefined);
+    await Promise.resolve(); await Promise.resolve();
+    read('', 'zh', 'doubao', () => undefined, () => undefined);
+    expect(noSound).toEqual([]);
   });
 });
