@@ -5,21 +5,31 @@ import type { AppDeps } from '../deps';
 import type { BrainProviderId, Effort, ImageInput } from '../brain/types';
 import { callOnce } from '../brain/call';
 import { recordUsage } from '../usage/ledger';
-import { clearTraceText, getTrace, listTraces, type Trace } from '../trace/repo';
+import { getTrace, listTraces, type Trace } from '../trace/repo';
 import { clearImages, keepImage, readImage } from '../trace/images';
+import { clearTraceAndMark, readTraceStatus, type TraceStatus } from '../tracing/state';
 import { unavailable } from './grade';
 
 const listQuery = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50), before: z.coerce.number().int().optional() });
 const idParam = z.object({ id: z.coerce.number().int() });
 
-// The stored request, or null when it was cleared (or a photo is gone).
+// The stored request, or null when it is not a brain call, was cleared, or a photo is gone.
 const replayRequest = (dataDir: string, t: Trace): { prompt: string; images: ImageInput[] } | null => {
-  if (!t.prompt) return null;
+  if (t.kind !== 'brain' || !t.prompt) return null;
   const images = t.images.map((n) => readImage(dataDir, n));
   return images.every((x): x is ImageInput => x !== null) ? { prompt: t.prompt, images } : null;
 };
 
-export const traceRoutes = (app: FastifyInstance, deps: AppDeps) => {
+type TraceRouteOptions = { status?: () => TraceStatus; now?: () => number };
+
+const statusAndClear = (app: FastifyInstance, deps: AppDeps, opts: TraceRouteOptions) => {
+  const now = opts.now ?? (() => Date.now());
+  const statusOf = opts.status ?? (() => readTraceStatus(deps.db, false, null));
+  app.get('/api/trace/status', async () => statusOf());
+  app.delete('/api/trace', async () => ({ calls: clearTraceAndMark(deps.db, now()), photos: clearImages(deps.config.dataDir) }));
+};
+
+export const traceRoutes = (app: FastifyInstance, deps: AppDeps, opts: TraceRouteOptions = {}) => {
   const dataDir = deps.config.dataDir;
   app.get('/api/trace', async (req) => ({ rows: listTraces(deps.db, listQuery.parse(req.query)) }));
 
@@ -49,5 +59,5 @@ export const traceRoutes = (app: FastifyInstance, deps: AppDeps) => {
     } catch (e) { return unavailable(reply, e); }
   });
 
-  app.delete('/api/trace', async () => ({ calls: clearTraceText(deps.db), photos: clearImages(dataDir) }));
+  statusAndClear(app, deps, opts);
 };

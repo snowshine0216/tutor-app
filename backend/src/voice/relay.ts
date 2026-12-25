@@ -13,7 +13,7 @@ import type { UsageRow } from '../usage/ledger';
 import type { VoiceEvents, VoiceLog, VoiceProvider, VoiceSession } from './types';
 import type { ToolSpec } from './seeduplex/events';
 import { personaFor, type PersonaInput } from './persona';
-import { voiceRow } from './usage';
+import { withTranscript } from './transcript';
 import { spokenDeep, spokenNumbers } from '@tutor/shared';
 import { toolResults, type ToolCall } from './seeduplex/events';
 import { toolSpecsFor } from './tools/specs';
@@ -102,7 +102,7 @@ ${NEW_PHOTO}这张已经批改好了，不用再调用 check_homework（除非�
 ${JSON.stringify(spokenDeep(voice))}`; // H2 (R70): English numbers spelled
 
 export const startRelay = async (d: RelayDeps): Promise<Relay> => {
-  const { socket } = d;
+  const { socket, provider } = withTranscript(d);
   let session: VoiceSession | null = null; // null while a new photo's session is opening
   let lifecycle = initialRelayState;
   const observe = timeoutObserver(d.incidentDir, () => d.now().getTime());
@@ -296,7 +296,6 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
         json({ type: 'audioDone' });
       },
       toolCalls: (calls) => { if (live() && !controlled) { cancelFallback(); onToolCalls(calls, g); } },
-      usage: (u) => d.record(voiceRow(u, { model: d.provider.model, purpose: 'voice', ref: sid(), now: d.now() })), // every session is billed
       error: (message) => json({ type: 'error', message }),
       closed: () => { if (live()) { json({ type: 'closed' }); void close(); } },
       log: (event, fields) => d.log?.(event, { sessionId: sid(), ...fields }), // every session, current or not
@@ -307,7 +306,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     if (advance) step({ type: 'open' });
     const g = lifecycle.generation;
     let s: VoiceSession | undefined;
-    s = await d.provider.open(
+    s = await provider.open(
       { instructions, voice: d.settings.voice, speed: d.settings.speed, ...(runner ? { tools: runner.specs } : {}) },
       listeners(g, () => s?.sessionId()),
     );

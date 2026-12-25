@@ -101,4 +101,8 @@ export const MIGRATIONS: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS attempt_reviews (
      attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE, at TEXT NOT NULL);
    INSERT OR IGNORE INTO attempt_reviews SELECT id, ts FROM attempts WHERE err='review';`,
+  // 14: T124 Phoenix trace export cursor and pending clear mark. usage.code is added idempotently in db.ts.
+  `CREATE TABLE IF NOT EXISTS trace_export (
+     id INTEGER PRIMARY KEY CHECK (id = 1), db_id TEXT NOT NULL,
+     last_id INTEGER NOT NULL DEFAULT 0, skipped INTEGER NOT NULL DEFAULT 0, clear_at INTEGER);`,
 ];

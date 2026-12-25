@@ -60,4 +60,63 @@ describe('trace API (调用记录)', () => {
     expect(row).toMatchObject({ hasPrompt: false, imageCount: 0, cost: expect.any(Number) });
     expect((await app.inject({ method: 'POST', url: `/api/trace/${row.id}/replay` })).statusCode).toBe(410);
   });
+  it('OFF: reports tracing status as off and keeps clearing unmarked when never enabled', async () => {
+    const { app } = await setup();
+    expect((await app.inject({ url: '/api/trace/status' })).json()).toEqual({
+      enabled: false, waiting: 0, skipped: 0, clearing: false, lastError: null,
+    });
+    await app.inject({ method: 'DELETE', url: '/api/trace' });
+    expect((await app.inject({ url: '/api/trace/status' })).json()).toEqual({
+      enabled: false, waiting: 0, skipped: 0, clearing: false, lastError: null,
+    });
+  });
+  it('CLEAR: keeps clearing=true in status when tracing was previously enabled and is now off', async () => {
+    const { initTraceExport } = await import('../tracing/state');
+    const { app, db } = await setup();
+    initTraceExport(db);
+    await app.inject({ method: 'DELETE', url: '/api/trace' });
+    expect((await app.inject({ url: '/api/trace/status' })).json()).toEqual({
+      enabled: false, waiting: 0, skipped: 0, clearing: true, lastError: null,
+    });
+  });
+  it('VOICE: voice rows expose turns, have hasPrompt=false and refuse replay with 410', async () => {
+    const { recordUsage } = await import('../usage/ledger');
+    const { app, db } = await setup();
+    recordUsage(db, {
+      ts: 1000, kind: 'voice', provider: 'doubao', model: 'seeduplex-test', purpose: 'voice',
+      cost: 0, currency: 'CNY', ok: true, meta: { turns: [{ who: 'child', text: '你好' }, { who: 'tutor', text: '你真棒' }] },
+    });
+    const [latest] = (await app.inject({ url: '/api/trace' })).json().rows;
+    expect(latest.hasPrompt).toBe(false);
+    const full = (await app.inject({ url: `/api/trace/${latest.id}` })).json();
+    expect(full.turns).toEqual([{ who: 'child', text: '你好' }, { who: 'tutor', text: '你真棒' }]);
+    expect((await app.inject({ method: 'POST', url: `/api/trace/${latest.id}/replay` })).statusCode).toBe(410);
+  });
+  it('video rows with a prompt report hasPrompt=false and refuse replay with 410', async () => {
+    const { recordUsage } = await import('../usage/ledger');
+    const { app, db } = await setup();
+    recordUsage(db, {
+      ts: 1000, kind: 'video', provider: 'qwen', model: 'happywan', purpose: 'video',
+      cost: 1.5, currency: 'CNY', ok: true, meta: { prompt: 'video prompt', estimated: true },
+    });
+    const [latest] = (await app.inject({ url: '/api/trace' })).json().rows;
+    expect(latest.hasPrompt).toBe(false);
+    expect((await app.inject({ method: 'POST', url: `/api/trace/${latest.id}/replay` })).statusCode).toBe(410);
+  });
+  it('DOWN: grading returns normally without waiting when Phoenix hangs or fails', async () => {
+    const db = openDb(':memory:');
+    const provider = fakeProvider([graded]);
+    const hangingFetch: typeof fetch = (_url, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+    });
+    const app = await buildServer({
+      config: testConfig({ PHOENIX_URL: 'http://127.0.0.1:6006', PHOENIX_API_KEY: 'px-key-1234', PHOENIX_PROJECT: 'tutor-dev' }),
+      db, brainFor: () => ({ provider, effort: 'low' }), pickBrain: (c) => ({ provider, effort: c.effort }),
+    }, { tracing: { fetcher: hangingFetch, timeoutMs: 20, intervalMs: 60_000 } });
+    try {
+      const res = await app.inject({ method: 'POST', url: '/api/grade', payload: { image: photo, mime: 'image/jpeg', subject: 'math' } });
+      expect(res.statusCode).toBe(200);
+      expect((await app.inject({ url: '/api/trace/status' })).json()).toMatchObject({ enabled: true, waiting: 1, clearing: false });
+    } finally { await app.close(); }
+  });
 });

@@ -56,7 +56,10 @@ it('creates one explicit 5s 480P task, caches repeated requests and records its 
   expect(body).toMatchObject({ model: 'happywan', parameters: { reference_task_type: 'auto', resolution: '480P', duration: 5, audio: true } });
   expect(body.input.prompt).toContain('等孩子回应');
   expect(body.input.media).toBeUndefined();
-  expect(recentUsage(h.db, 5)[0]).toMatchObject({ kind: 'video', model: 'happywan', cost: 1.5, currency: 'CNY', meta: { estimated: true } });
+  expect(recentUsage(h.db, 5)[0]).toMatchObject({
+    kind: 'video', model: 'happywan', cost: 1.5, currency: 'CNY',
+    meta: { estimated: true, prompt: expect.stringContaining('等孩子回应') },
+  });
 });
 
 it('polls only known tasks, returns safe video URLs and persists them across registration', async () => {
