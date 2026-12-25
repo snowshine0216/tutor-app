@@ -335,11 +335,12 @@ journeys:
       - 6 dashboard-empty
       - 7 phone-390
       - 1 trace-all-sent
-      - 2 trace-waiting-down
-      - 3 trace-pending-clear
-      - 4 trace-cleared-recovered
-      - 5 trace-status-layout-1280
-      - 5 trace-status-layout-390
+      - 2 trace-voice-text
+      - 3 trace-waiting-down
+      - 4 trace-pending-clear
+      - 5 trace-cleared-recovered
+      - 6 trace-status-layout-1280
+      - 6 trace-status-layout-390
     caseSteps:
       "J9 parent lists: filters and pages in the URL, empty states, no sideways scroll on a phone":
         - 1 costs
@@ -351,11 +352,12 @@ journeys:
         - 7 phone-390
       J9 trace export status shows sent, waiting, pending clear and cleared across 1280 and 390:
         - 1 trace-all-sent
-        - 2 trace-waiting-down
-        - 3 trace-pending-clear
-        - 4 trace-cleared-recovered
-        - 5 trace-status-layout-1280
-        - 5 trace-status-layout-390
+        - 2 trace-voice-text
+        - 3 trace-waiting-down
+        - 4 trace-pending-clear
+        - 5 trace-cleared-recovered
+        - 6 trace-status-layout-1280
+        - 6 trace-status-layout-390
     acIds:
       - T124.PAGE
       - T46.AC4

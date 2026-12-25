@@ -32,7 +32,7 @@ Preconditions:
 - **Paging.** `/parent/trace`, then `下一页`. The URL has `page=2`, the page reads `第 2 / N 页`, and the rows are `T − 20` (at most 20). After a reload it is still page 2. Choosing a 模型 drops `page=2`, and `qwen3.8-flash` gives `第 1 / 1 页 · 共 3 条`.
 - **学习情况.** `做过的题` equals `/api/summary` total. `科目` = `语文` adds `subject=chinese`, and the KPI equals the API's 语文 total (it stays after a reload). Then `来源` = `练习` shows `没有符合条件的记录。`.
 - **Phone.** At 390×844, `/parent/costs`, `/parent/trace`, `/parent/dashboard`, `/parent/settings` and `/parent/lab` have `scrollWidth ≤ clientWidth`.
-- **Phoenix sync status.** A private QA server pointed at a local fake Phoenix verifies `/parent/trace` shows `已全部发送`, `1 条待发送` with `暂时不可用` while Phoenix is down, `Phoenix 待清除` (never `Phoenix 已清除` early) after clearing while down, and `已全部发送` + `Phoenix 已清除` once Phoenix recovers, with no sideways scroll at 1280 and 390 px.
+- **Phoenix sync status.** A private QA server pointed at a local fake Phoenix verifies `/parent/trace` shows `已全部发送`, opens a recorded voice row (`她` / `猫老师`, no replay button, no `提示词已清除`), waits for it to send, then shows `1 条待发送` with `暂时不可用` while Phoenix is down, `Phoenix 待清除` (never `Phoenix 已清除` early) after clearing while down, and `已全部发送` + `Phoenix 已清除` once Phoenix recovers, with no sideways scroll at 1280 and 390 px.
 
 ## Gotchas
 

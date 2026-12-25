@@ -31,6 +31,9 @@ acs:
       - "test: backend/src/routes/trace.test.ts :: video rows with a prompt report hasPrompt=false and refuse replay with 410"
       - "test: backend/src/routes/voice.test.ts :: returns 24 kHz WAV with the voice and speed from Settings, and logs a voice usage row"
       - "test: backend/src/routes/video.test.ts :: creates one explicit 5s 480P task, caches repeated requests and records its estimate"
+      - "test: web/src/trace/TraceView.test.tsx :: PAGE: renders voice turns as 她 / 猫老师 with no replay and no cleared-prompt wording"
+      - "test: web/src/trace/TraceView.test.tsx :: PAGE: offers no replay and no cleared-prompt wording for video rows"
+      - "test: web/src/trace/TraceView.test.tsx :: PAGE: shows cleared-prompt note only for cleared brain rows"
   - id: DOWN
     text: "With Phoenix refusing, hanging or failing, grading and voice give the same result without waiting and the rows arrive later."
     kind: unit
@@ -39,6 +42,9 @@ acs:
       - "test: backend/src/tracing/loop-recovery.test.ts :: DOWN: an outage (404/408/429/503) during single-row mode never skips a row"
       - "test: backend/src/routes/trace.test.ts :: DOWN: grading returns normally without waiting when Phoenix hangs or fails"
       - "test: backend/src/tracing/client.test.ts :: maps 401, 5xx and hanging sockets to short error codes without leaking secrets"
+      - "test: web/src/trace/view.test.ts :: formats Phoenix export status for off, all sent, waiting, skipped, pending clear and errors"
+      - "test: web/src/trace/view.test.ts :: polls only while tracing is enabled and rows are waiting or clearing"
+      - "test: web/src/trace/TraceView.test.tsx :: PAGE: displays sent, waiting, pending clear and skipped states in plain Chinese"
   - id: SECRET
     text: "Planted fake keys appear in no request body, log or stored span."
     kind: unit
@@ -55,6 +61,9 @@ acs:
       - "test: backend/src/tracing/loop-recovery.test.ts :: CLEAR: a second clear keeps the later time and resets the double-check"
       - "test: backend/src/routes/trace.test.ts :: CLEAR: keeps clearing=true in status when tracing was previously enabled and is now off"
       - "test: backend/src/tracing/client.test.ts :: deletes traces in a time window and treats 404 project as empty"
+      - "test: web/src/trace/view.test.ts :: reports Phoenix 已清除 only when clearing is false and a post-clear status confirmed it"
+      - "test: web/src/trace/status-state.test.ts :: never confirms a clear from a delayed or stale pre-clear status response"
+      - "test: web/src/trace/status-state.test.ts :: keeps confirmed=false when the post-clear status request fails, then confirms on retry"
   - id: OFF
     text: "Without the settings nothing is sent and nothing else changes, and tests never read the real settings."
     kind: unit
@@ -68,18 +77,15 @@ acs:
     text: "The trace page shows the sent, waiting and 待清除 states, voice text and correct wording."
     kind: ui
     evidence:
-      - "journey: J9"
-      - "test: web/src/trace/view.test.ts :: formats Phoenix export status for off, all sent, waiting, skipped, pending clear and errors"
-      - "test: web/src/trace/view.test.ts :: polls only while tracing is enabled and rows are waiting or clearing"
-      - "test: web/src/trace/view.test.ts :: reports Phoenix 已清除 only when clearing is false and a post-clear status confirmed it"
-      - "test: web/src/trace/status-state.test.ts :: never confirms a clear from a delayed or stale pre-clear status response"
-      - "test: web/src/trace/status-state.test.ts :: keeps confirmed=false when the post-clear status request fails, then confirms on retry"
-      - "test: web/src/trace/TraceView.test.tsx :: PAGE: renders voice turns as 她 / 猫老师 with no replay and no cleared-prompt wording"
-      - "test: web/src/trace/TraceView.test.tsx :: PAGE: offers no replay and no cleared-prompt wording for video rows"
-      - "test: web/src/trace/TraceView.test.tsx :: PAGE: shows cleared-prompt note only for cleared brain rows"
-      - "test: web/src/trace/TraceView.test.tsx :: PAGE: displays sent, waiting, pending clear and skipped states in plain Chinese"
+      - "journey: J9 :: 1 trace-all-sent"
+      - "journey: J9 :: 2 trace-voice-text"
+      - "journey: J9 :: 3 trace-waiting-down"
+      - "journey: J9 :: 4 trace-pending-clear"
+      - "journey: J9 :: 5 trace-cleared-recovered"
+      - "journey: J9 :: 6 trace-status-layout-1280"
+      - "journey: J9 :: 6 trace-status-layout-390"
   - id: H1
-    text: "The parent sees one real worksheet and one voice chat in Phoenix, clears them, and they are gone."
+    text: "The parent agreed to the tracing plan. Merge, deploy and switching tracing on are not included. The parent's check of one real worksheet and one voice chat in Phoenix, and of clearing them, can only happen after the merge; it is still open in tasks/todo-tracing.md."
     kind: human
     evidence:
-      - "parent: accepted the plan on 2026-12-25 and will check a real worksheet and voice chat after the merge"
+      - 'parent: 2026-12-25 replied "agree" to the tracing plan (relayed by the coordinating agent); the check in Phoenix has not happened yet'

@@ -4,7 +4,8 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
 
-export type TraceRun = { page: Page; url: string; send: (cmd: 'down' | 'up' | 'add') => void };
+type ServerCmd = 'down' | 'up' | 'add' | 'voice';
+export type TraceRun = { page: Page; url: string; send: (cmd: ServerCmd) => void };
 
 const QA = fileURLToPath(new URL('..', import.meta.url));
 const waitReady = (child: ChildProcess): Promise<string> => new Promise((resolve, reject) => {
@@ -30,7 +31,7 @@ export const withRun = async (page: Page, body: (run: TraceRun) => Promise<void>
   const child = spawn('npx', ['tsx', 'e2e/trace-export-server.ts'], { cwd: QA, env: cleanEnv(), stdio: ['pipe', 'pipe', 'inherit'] });
   try {
     const url = await waitReady(child);
-    const send = (cmd: 'down' | 'up' | 'add') => { child.stdin?.write(`${cmd}\n`); };
+    const send = (cmd: ServerCmd) => { child.stdin?.write(`${cmd}\n`); };
     await body({ page, url, send });
   } finally { await stopChild(child); }
 };
@@ -38,6 +39,22 @@ export const withRun = async (page: Page, body: (run: TraceRun) => Promise<void>
 export const allSent = async (run: TraceRun) => {
   await run.page.goto(`${run.url}/parent/trace`);
   await expect(run.page.getByText('Phoenix 同步：已全部发送')).toBeVisible();
+};
+
+export const voiceText = async (run: TraceRun) => {
+  run.send('voice');
+  const row = run.page.locator('table.trace-list tbody tr').filter({ hasText: 'seeduplex-1.2.6.1' }).first();
+  await expect(async () => {
+    await run.page.reload();
+    await expect(row).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 5_000 });
+  await row.click();
+  const detail = run.page.locator('article.trace-detail');
+  await expect(detail).toContainText('她：八加五等于几呀？');
+  await expect(detail).toContainText('猫老师：先从八往后数五个吧！');
+  await expect(detail.getByRole('button', { name: /重放/ })).toHaveCount(0);
+  await expect(detail).not.toContainText('提示词已清除');
+  await expect(run.page.getByText('Phoenix 同步：已全部发送')).toBeVisible({ timeout: 10_000 });
 };
 
 export const waitingWhileDown = async (run: TraceRun) => {
