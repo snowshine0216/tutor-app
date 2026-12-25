@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildServer } from '../server';
+import { downHarness, waitFor } from './trace-down-helper';
 import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
 import { fakeProvider } from '../brain/fake';
@@ -59,5 +60,84 @@ describe('trace API (调用记录)', () => {
     const [row] = (await app.inject({ url: '/api/trace' })).json().rows;
     expect(row).toMatchObject({ hasPrompt: false, imageCount: 0, cost: expect.any(Number) });
     expect((await app.inject({ method: 'POST', url: `/api/trace/${row.id}/replay` })).statusCode).toBe(410);
+  });
+  it('OFF: reports tracing status as off and keeps clearing unmarked when never enabled', async () => {
+    const { app } = await setup();
+    expect((await app.inject({ url: '/api/trace/status' })).json()).toEqual({
+      enabled: false, waiting: 0, skipped: 0, clearing: false, lastError: null,
+    });
+    await app.inject({ method: 'DELETE', url: '/api/trace' });
+    expect((await app.inject({ url: '/api/trace/status' })).json()).toEqual({
+      enabled: false, waiting: 0, skipped: 0, clearing: false, lastError: null,
+    });
+  });
+  it('CLEAR: keeps clearing=true in status when tracing was previously enabled and is now off', async () => {
+    const { initTraceExport } = await import('../tracing/state');
+    const { app, db } = await setup();
+    initTraceExport(db);
+    await app.inject({ method: 'DELETE', url: '/api/trace' });
+    expect((await app.inject({ url: '/api/trace/status' })).json()).toEqual({
+      enabled: false, waiting: 0, skipped: 0, clearing: true, lastError: null,
+    });
+  });
+  it('VOICE: voice rows expose turns, have hasPrompt=false and refuse replay with 410', async () => {
+    const { recordUsage } = await import('../usage/ledger');
+    const { app, db } = await setup();
+    recordUsage(db, {
+      ts: 1000, kind: 'voice', provider: 'doubao', model: 'seeduplex-test', purpose: 'voice',
+      cost: 0, currency: 'CNY', ok: true, meta: { turns: [{ who: 'child', text: '你好' }, { who: 'tutor', text: '你真棒' }] },
+    });
+    const [latest] = (await app.inject({ url: '/api/trace' })).json().rows;
+    expect(latest.hasPrompt).toBe(false);
+    const full = (await app.inject({ url: `/api/trace/${latest.id}` })).json();
+    expect(full.turns).toEqual([{ who: 'child', text: '你好' }, { who: 'tutor', text: '你真棒' }]);
+    expect((await app.inject({ method: 'POST', url: `/api/trace/${latest.id}/replay` })).statusCode).toBe(410);
+  });
+  it('video rows with a prompt report hasPrompt=false and refuse replay with 410', async () => {
+    const { recordUsage } = await import('../usage/ledger');
+    const { app, db } = await setup();
+    recordUsage(db, {
+      ts: 1000, kind: 'video', provider: 'qwen', model: 'happywan', purpose: 'video',
+      cost: 1.5, currency: 'CNY', ok: true, meta: { prompt: 'video prompt', estimated: true },
+    });
+    const [latest] = (await app.inject({ url: '/api/trace' })).json().rows;
+    expect(latest.hasPrompt).toBe(false);
+    expect((await app.inject({ method: 'POST', url: `/api/trace/${latest.id}/replay` })).statusCode).toBe(410);
+  });
+  it('DOWN: grading returns normally without waiting when Phoenix hangs or fails', async () => {
+    const off = await buildServer({
+      config: testConfig({}), db: openDb(':memory:'),
+      brainFor: () => ({ provider: fakeProvider([graded]), effort: 'low' }), pickBrain: (c) => ({ provider: fakeProvider([graded]), effort: c.effort }),
+    });
+    const baseline = (await off.inject({ method: 'POST', url: '/api/grade', payload: { image: photo, mime: 'image/jpeg', subject: 'math' } })).json();
+    await off.close();
+    const h = await downHarness(graded);
+    try {
+      await h.triggerHang();
+      const res = await h.app.inject({ method: 'POST', url: '/api/grade', payload: { image: photo, mime: 'image/jpeg', subject: 'math' } });
+      expect([res.statusCode, h.inFlight() > 0, res.json()]).toEqual([200, true, baseline]);
+      h.recover();
+      await waitFor(async () => (await h.app.inject({ url: '/api/trace/status' })).json().waiting === 0);
+      expect(h.stored().length).toBeGreaterThanOrEqual(2);
+    } finally { await h.app.close(); }
+  });
+  it('DOWN: a voice chat runs and ends normally while Phoenix hangs, and its row arrives later', async () => {
+    const { fakeVoice } = await import('../voice/fake-provider');
+    const h = await downHarness(graded, () => fakeVoice().provider);
+    try {
+      await h.triggerHang();
+      const msgs: Array<Record<string, unknown>> = [];
+      const ws = await h.app.injectWS('/ws/voice', { headers: { host: 'localhost:8787' } }, {
+        onInit: (w) => w.on('message', (d, isBin) => { if (!isBin) msgs.push(JSON.parse(d.toString())); }),
+      });
+      await waitFor(() => msgs.some((m) => m.type === 'ready'));
+      expect(h.inFlight()).toBeGreaterThan(0);
+      ws.send(JSON.stringify({ type: 'say', text: '你好' }));
+      await waitFor(() => msgs.some((m) => m.type === 'audioDone'));
+      ws.terminate();
+      h.recover();
+      await waitFor(async () => (await h.app.inject({ url: '/api/trace/status' })).json().waiting === 0 && h.stored().some((s) => s.name === 'voice'));
+      expect(h.stored().some((s) => s.name === 'voice')).toBe(true);
+    } finally { await h.app.close(); }
   });
 });

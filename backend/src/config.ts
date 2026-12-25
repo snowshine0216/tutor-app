@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { parseTracingConfig, type TracingConfig } from './tracing/settings';
 
 type Env = Record<string, string | undefined>;
 export type ProviderId = 'deepseek' | 'qwen' | 'doubao';
@@ -17,6 +18,7 @@ export type Config = {
   happywanWorkspaceId?: string;
   figuresEnabled: boolean; // FIGURES_ENABLED: the original-figure feature (T108), off unless explicitly 1 or true
   publicHost?: string;
+  tracing?: TracingConfig;
   keys: Readonly<Record<ProviderId, string | undefined>>;
 };
 
@@ -45,6 +47,7 @@ export const loadConfig = (env: Env): Config => ({
   happywanWorkspaceId: clean(env.HAPPY_WAN_WORKSPACE_ID),
   figuresEnabled: flag(env.FIGURES_ENABLED),
   publicHost: parsePublicHost(env.TUTOR_PUBLIC_HOST),
+  tracing: parseTracingConfig(env),
   keys: {
     deepseek: clean(env[KEY_VARS.deepseek]),
     qwen: clean(env[KEY_VARS.qwen]),

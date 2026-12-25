@@ -2,7 +2,8 @@
 // filters and paging live in the URL (they survive a reload), changing a filter goes back to page 1, empty states
 // say so, and no page scrolls sideways on a 390 px phone.
 import { expect, test, type Page } from '@playwright/test';
-import { consoleErrors, MAC, step } from './steps';
+import * as traceExport from '../trace-export-steps';
+import { consoleErrors, MAC, step, viewportStep } from './steps';
 
 test.use(MAC);
 
@@ -90,5 +91,21 @@ test('J9 parent lists: filters and pages in the URL, empty states, no sideways s
     for (const path of ['/parent/costs', '/parent/trace', '/parent/dashboard', '/parent/settings', '/parent/lab']) await noSideScroll(page, path);
   });
 
+  expect(errors).toEqual([]);
+});
+
+test('J9 trace export status shows sent, waiting, pending clear and cleared across 1280 and 390', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await traceExport.withRun(page, async (run) => {
+    await step(page, info, 1, 'trace-all-sent', () => traceExport.allSent(run));
+    await step(page, info, 2, 'trace-voice-text', () => traceExport.voiceText(run));
+    await step(page, info, 3, 'trace-waiting-down', () => traceExport.waitingWhileDown(run));
+    await step(page, info, 4, 'trace-pending-clear', () => traceExport.pendingClearWhileDown(run));
+    await step(page, info, 5, 'trace-cleared-recovered', () => traceExport.clearedAfterRecovery(run));
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await viewportStep(page, info, 6, 'trace-status-layout', () => traceExport.checkLayout(run, width));
+    }
+  });
   expect(errors).toEqual([]);
 });

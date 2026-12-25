@@ -8,6 +8,8 @@ import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../../backend/src/server';
 import { testConfig } from '../../backend/src/test-config';
 import { KEY_VARS } from '../../backend/src/config';
+import type { Db } from '../../backend/src/store/db';
+import type { TracingLoopOptions } from '../../backend/src/tracing/loop';
 import { openDb } from '../../backend/src/store/db';
 import { settingsBrainFor } from '../../backend/src/settings/brain';
 import { loadSettings } from '../../backend/src/settings/repo';
@@ -41,11 +43,11 @@ export const PLACEHOLDER_KEYS: Readonly<Record<string, string>> =
   Object.fromEntries(Object.values(KEY_VARS).map((name) => [name, 'fake-placeholder']));
 
 export type FakeServer = {
-  app: FastifyInstance; dataDir: string;
+  app: FastifyInstance; dataDir: string; db: Db;
   brain: (slot: BrainSlot) => BrainProvider; settings: () => ReturnType<typeof loadSettings>; close: () => Promise<void>;
 };
 
-export const bootFakeServer = async (o: { env?: Record<string, string | undefined>; now?: Date } = {}): Promise<FakeServer> => {
+export const bootFakeServer = async (o: { env?: Record<string, string | undefined>; now?: Date; tracing?: TracingLoopOptions } = {}): Promise<FakeServer> => {
   const config = testConfig({ HAPPY_WAN_WORKSPACE_ID: QA_VIDEO_WORKSPACE, ...o.env }); // a fresh temp dataDir, asserted to be scratch (R2)
   const db = openDb(join(config.dataDir, 'tutor.sqlite'));
   applySeed(db, o.now ?? new Date());
@@ -53,10 +55,13 @@ export const bootFakeServer = async (o: { env?: Record<string, string | undefine
   const brains = { qwen: brainForProvider('qwen'), deepseek: brainForProvider('deepseek') };
   const pickBrain = (c: BrainChoice) => ({ provider: brains[c.provider], effort: c.effort });
   const brainFor = settingsBrainFor(db, pickBrain);
-  const app = await buildServer({ config, db, brainFor, pickBrain, voice: () => scriptedVoice(), videoFetch: scriptedVideoFetch }, { serveWeb: true });
+  const app = await buildServer(
+    { config, db, brainFor, pickBrain, voice: () => scriptedVoice(), videoFetch: scriptedVideoFetch },
+    { serveWeb: true, tracing: o.tracing },
+  );
   const brain = (slot: BrainSlot) => { const p = brainFor(slot); if ('missing' in p) throw new Error(p.missing); return p.provider; };
   const close = async () => { await app.close(); db.close(); rmSync(config.dataDir, { recursive: true, force: true }); };
-  return { app, dataDir: config.dataDir, brain, settings: () => loadSettings(db), close };
+  return { app, dataDir: config.dataDir, db, brain, settings: () => loadSettings(db), close };
 };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

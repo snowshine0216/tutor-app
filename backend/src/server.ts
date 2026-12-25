@@ -16,6 +16,7 @@ import { memoryRoutes } from './routes/memory';
 import { ON, OFF } from './figures/feature';
 import type { SweepOptions } from './figures/sweep';
 import { traceRoutes } from './routes/trace';
+import { startTracingLoop, type TracingLoopOptions } from './tracing/loop';
 import { videoRoutes } from './routes/video';
 import { videoService } from './video/service';
 import { readingRoutes } from './routes/reading';
@@ -25,7 +26,7 @@ import { voiceRoutes } from './routes/voice';
 
 const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
-export type ServerOptions = { serveWeb?: boolean; logger?: boolean } & SweepOptions;
+export type ServerOptions = { serveWeb?: boolean; logger?: boolean; tracing?: TracingLoopOptions } & SweepOptions;
 
 const registerWeb = async (app: FastifyInstance) => {
   if (!existsSync(WEB_DIST)) return;
@@ -33,6 +34,14 @@ const registerWeb = async (app: FastifyInstance) => {
   app.setNotFoundHandler((req, reply) =>
     req.url.startsWith('/api') ? reply.code(404).send({ error: 'not found' }) : reply.sendFile('index.html'),
   );
+};
+
+const attachTracing = (app: FastifyInstance, deps: AppDeps, opts: ServerOptions) => {
+  const loop = deps.config.tracing
+    ? startTracingLoop({ db: deps.db, config: deps.config, tracing: deps.config.tracing, logWarn: (f, m) => app.log.warn(f, m), ...opts.tracing })
+    : null;
+  traceRoutes(app, deps, { status: loop?.status, now: opts.tracing?.now });
+  return () => loop?.stop();
 };
 
 export const buildServer = async (input: AppDeps, opts: ServerOptions = {}): Promise<FastifyInstance> => {
@@ -43,13 +52,14 @@ export const buildServer = async (input: AppDeps, opts: ServerOptions = {}): Pro
   });
   await app.register(fastifyWebsocket, { options: { maxPayload: 1024 * 1024 } });
   app.get('/api/health', async () => ({ ok: true, providers: providerStatus(deps.config) }));
-  [gradeRoutes, explainRoutes, labRoutes, settingsRoutes, usageRoutes, practiceRoutes, memoryRoutes, traceRoutes, knowledgeRoutes, promptRoutes].forEach((register) => register(app, deps));
+  [gradeRoutes, explainRoutes, labRoutes, settingsRoutes, usageRoutes, practiceRoutes, memoryRoutes, knowledgeRoutes, promptRoutes].forEach((register) => register(app, deps));
+  const stopTracing = attachTracing(app, deps, opts);
   deps.figures.routes(app, deps); // off: POST /api/figures and /api/attempts/:id/figure are plain 404s
   const video = videoService(deps);
   videoRoutes(app, deps, undefined, video);
   voiceRoutes(app, deps, readingRoutes(app, deps), video);
   if (opts.serveWeb) await registerWeb(app);
   const stop = deps.figures.sweep(deps.db, deps.config.dataDir, opts);
-  app.addHook('onClose', async () => stop());
+  app.addHook('onClose', async () => { stop(); stopTracing(); });
   return app;
 };

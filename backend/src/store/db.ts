@@ -11,9 +11,17 @@ const currentVersion = (db: Db): number => {
   return row?.version ?? 0;
 };
 
+const hasColumn = (db: Db, table: string, column: string): boolean =>
+  (db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>).some((c) => c.name === column);
+
+const ensureColumns = (db: Db): void => {
+  if (!hasColumn(db, 'usage', 'code')) db.exec('ALTER TABLE usage ADD COLUMN code TEXT');
+};
+
 export const migrate = (db: Db): void => {
   const from = currentVersion(db);
   MIGRATIONS.slice(from).forEach((sql) => db.exec(sql));
+  ensureColumns(db);
   db.exec('DELETE FROM schema_version');
   db.prepare('INSERT INTO schema_version (version) VALUES (?)').run(MIGRATIONS.length);
 };

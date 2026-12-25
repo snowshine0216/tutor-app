@@ -1,10 +1,11 @@
 // The trace page reads the usage ledger: one row per model call, with the prompt/reply/photo names in meta.
 import type { Db } from '../store/db';
 
-type Meta = { prompt?: string; reply?: string; images?: string[] };
+type Meta = { prompt?: string; reply?: string; images?: string[]; turns?: Array<{ who: 'child' | 'tutor'; text: string }> };
 type Raw = Record<string, unknown>;
 
 const metaOf = (r: Raw): Meta => (typeof r.meta === 'string' ? JSON.parse(r.meta) as Meta : {});
+const replayable = (r: Raw, m: Meta): boolean => r.kind === 'brain' && Boolean(m.prompt);
 
 export const summaryOf = (r: Raw) => {
   const m = metaOf(r);
@@ -15,11 +16,11 @@ export const summaryOf = (r: Raw) => {
     outputTokens: r.output_tokens as number, reasoningTokens: r.reasoning_tokens as number,
     inputAudioTokens: r.input_audio_tokens as number, outputAudioTokens: r.output_audio_tokens as number,
     cost: r.cost as number, currency: r.currency as string, latencyMs: (r.latency_ms as number | null) ?? 0,
-    ok: r.ok === 1, error: (r.error as string | null) ?? '', hasPrompt: Boolean(m.prompt), imageCount: m.images?.length ?? 0,
+    ok: r.ok === 1, error: (r.error as string | null) ?? '', hasPrompt: replayable(r, m), imageCount: m.images?.length ?? 0,
   };
 };
 export type TraceSummary = ReturnType<typeof summaryOf>;
-export type Trace = TraceSummary & { prompt: string; reply: string; images: string[] };
+export type Trace = TraceSummary & { prompt: string; reply: string; images: string[]; turns?: Array<{ who: 'child' | 'tutor'; text: string }> };
 
 export const listTraces = (db: Db, q: { limit: number; before?: number }): TraceSummary[] =>
   (db.prepare('SELECT * FROM usage WHERE id < ? ORDER BY id DESC LIMIT ?').all(q.before ?? Number.MAX_SAFE_INTEGER, q.limit) as Raw[])
@@ -29,7 +30,13 @@ export const getTrace = (db: Db, id: number): Trace | null => {
   const r = db.prepare('SELECT * FROM usage WHERE id = ?').get(id) as Raw | undefined;
   if (!r) return null;
   const m = metaOf(r);
-  return { ...summaryOf(r), prompt: m.prompt ?? '', reply: m.reply ?? '', images: m.images ?? [] };
+  return {
+    ...summaryOf(r),
+    prompt: m.prompt ?? '',
+    reply: m.reply ?? '',
+    images: m.images ?? [],
+    ...(Array.isArray(m.turns) ? { turns: m.turns } : {}),
+  };
 };
 
 // Costs stay (the Costs page needs them); only the texts and photo names go.
