@@ -5,10 +5,17 @@ import { afterQuestion } from './auto-conversation';
 const actions = ['read', 'replace', 'toggle', 'stop', 'end', 'fail', 'late'] as const;
 type Action = typeof actions[number];
 
+const stubStream = {
+  fetchStream: async () => ({ kind: 'blob' as const, blob: new Blob() }),
+  createStreamPlayer: () => ({ isAudioRunning: () => true, play: () => undefined, finish: () => undefined, stop: () => undefined }),
+  prepareAudio: () => undefined,
+  audioSession: { enter: () => undefined, restore: () => undefined },
+};
+
 function exercise(sequence: Action[]) {
   const pending: { end: () => void; fail: () => void }[] = [];
   const read = makeReader({
-    fetchAudio: async () => new Blob(),
+    ...stubStream,
     play: () => { throw new Error('browser speech only'); },
     browser: (_text, _lang, start, end, fail) => {
       start();

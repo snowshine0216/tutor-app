@@ -14,7 +14,7 @@ const INIT = `(() => {
   window.__qaMic = {
     lastTracks: [],
     tracks: [], // every track generation: { born, ended } in performance.now() ms; ended is null while live
-    playbacks: [], // every page read-aloud: { start, end } in ms; end is null until it finished, was paused, failed or cancelled
+    playbacks: [], // every page read-aloud: { start, end, webAudio?, chat? } in ms; end is null while active
 
     play: async (b64) => {
       await ctx.resume();
@@ -37,18 +37,21 @@ const INIT = `(() => {
     });
     return stream;
   };
-  const begin = () => { const rec = { start: performance.now(), end: null }; window.__qaMic.playbacks.push(rec); return rec; };
+  const begin = (extra = {}) => { const rec = { start: performance.now(), end: null, ...extra }; window.__qaMic.playbacks.push(rec); return rec; };
   const finish = (recs) => recs.forEach((rec) => { rec.end ??= performance.now(); });
   const open = (recs) => recs.filter((rec) => rec.end === null);
   const play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function (...args) {
-    if (String(this.src).startsWith('data:')) return play.apply(this, args); // data: is the silent unlock
     this.__qaRecs ??= [];
+    finish(open(this.__qaRecs)); // a new play() (including the data: unlock) replaces any still-open clip
+    if (String(this.src).startsWith('data:')) return play.apply(this, args); // data: is the silent unlock
     if (!this.__qaWired) {
       this.__qaWired = true;
-      ['ended', 'pause', 'error', 'abort', 'emptied'].forEach((name) => this.addEventListener(name, () => finish(this.__qaRecs)));
+      // Changing src queues abort/emptied for the old clip while paused=false; ignore those so the new entry stays open.
+      const onStop = () => { if (this.paused || this.ended || this.error) finish(this.__qaRecs); };
+      ['ended', 'pause', 'error', 'abort', 'emptied'].forEach((name) => this.addEventListener(name, onStop));
     }
-    this.__qaRecs.push(begin()); // a playback ends when it finishes, is paused, fails or is aborted
+    this.__qaRecs.push(begin()); // a playback ends when it finishes, is paused, fails or is replaced
     return play.apply(this, args);
   };
   const synth = window.speechSynthesis;
@@ -62,6 +65,45 @@ const INIT = `(() => {
     speak(u);
   };
   if (cancel) synth.cancel = () => { finish(open(spoken)); cancel(); };
+  // Streamed read-aloud (T125): one entry per run of AudioBufferSourceNodes connected to their context's destination.
+  const ctxStates = new WeakMap();
+  const stateOf = (c) => {
+    if (!ctxStates.has(c)) ctxStates.set(c, { live: new Set(), run: null, chat: false, recs: [] });
+    return ctxStates.get(c);
+  };
+  const toDest = new WeakSet();
+  const origConnect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (destination, ...rest) {
+    if (this instanceof AudioBufferSourceNode && destination === this.context.destination) toDest.add(this);
+    return origConnect.call(this, destination, ...rest);
+  };
+  const origMicSrc = AudioContext.prototype.createMediaStreamSource;
+  AudioContext.prototype.createMediaStreamSource = function (...args) {
+    const st = stateOf(this);
+    st.chat = true; st.live.clear(); st.run = null;
+    st.recs.forEach((rec) => { rec.chat = true; rec.end ??= performance.now(); });
+    return origMicSrc.apply(this, args);
+  };
+  const finishNode = (node) => {
+    const st = stateOf(node.context);
+    if (!st.live.delete(node)) return;
+    if (!st.live.size && st.run) { st.run.end ??= performance.now(); st.run = null; }
+  };
+  const origStart = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...args) {
+    const st = stateOf(this.context);
+    if (!st.chat && toDest.has(this)) {
+      if (!st.run) { st.run = begin({ webAudio: true }); st.recs.push(st.run); }
+      st.live.add(this);
+      this.addEventListener('ended', () => finishNode(this), { once: true });
+    }
+    return origStart.apply(this, args);
+  };
+  const origStop = AudioBufferSourceNode.prototype.stop;
+  AudioBufferSourceNode.prototype.stop = function (...args) {
+    finishNode(this);
+    return origStop.apply(this, args);
+  };
 })();`;
 
 export const injectMic = async (page: Page): Promise<void> => { await page.addInitScript(INIT); };

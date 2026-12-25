@@ -71,3 +71,5 @@ T118: [UNITS:unit, INSTALL:unit, SOP:unit, H1:human]
 T115: [C1:unit, C2:unit, C3:unit, C4:unit, REPLAY:eval, H1:human]
 # T124 Tutor traces in Phoenix. Criteria from docs/SPEC-tracing.md; the parent accepted the plan 2026-12-25.
 T124: [ROWS:unit, VOICE:unit, DOWN:unit, SECRET:unit, CLEAR:unit, OFF:unit, PAGE:ui, H1:human]
+# T125 Read-aloud plays while it is being made. Criteria from docs/SPEC-read-aloud-stream.md; the parent agreed 2026-12-25.
+T125: [START:unit, LONG:unit, ONCE:unit, FAIL:unit, STOP:unit, PAGE:ui, H1:human]

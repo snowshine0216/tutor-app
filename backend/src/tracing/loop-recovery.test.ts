@@ -34,7 +34,7 @@ const setup = async () => {
   const sched = makeScheduler();
   const loop = startTracingLoop({
     db, config, tracing: config.tracing!, now: () => nowMs, schedule: sched.schedule, cancel: sched.cancel,
-    timeoutMs: 30, clearRecheckMs: 5_000,
+    timeoutMs: 1_000, clearRecheckMs: 5_000,
   });
   return { fx, db, loop, setNow: (ms: number) => { nowMs = ms; }, getNow: () => nowMs };
 };

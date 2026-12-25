@@ -1,0 +1,81 @@
+task: T125
+since: 755dc2ee17e8635a71cdc1241a793769f3b18889
+acs:
+  - id: START
+    text: 'The first audio reaches the page and plays while the clip is still being made.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/voice/speak-stream.test.ts :: START: delivers first audio before the clip finishes and caches once done'
+      - 'test: backend/src/routes/speak-stream-route.test.ts :: START: streams 24 kHz WAV with no Content-Length before the clip finishes'
+      - 'test: backend/src/voice/speak.test.ts :: START: finishes on audioDone without waiting for usage'
+      - 'test: web/src/voice/wav-stream.test.ts :: START: parses a 44-byte header split one byte at a time'
+      - 'test: web/src/voice/wav-stream.test.ts :: START: keeps a split 16-bit sample byte across chunks'
+      - 'test: web/src/voice/wav-stream.test.ts :: START: skips unknown chunks before data'
+      - 'test: web/src/voice/reader-edge.test.ts :: START: joins 100 small 20 ms chunks into at most 10 play calls preserving all samples'
+      - 'test: web/src/voice/reader-stream.test.ts :: START: buffers ~0.5 s, plays before response ends, and waits for player drain to end'
+      - 'test: web/src/voice/audio-context.test.ts :: wires pointerdown listener with capture and without once so every tap resumes'
+      - 'test: web/src/voice/audio-context.test.ts :: resumes whenever state is suspended or interrupted, not when running'
+      - 'test: web/src/voice/reader-stream.test.ts :: iPad: when audio context is not running, collects PCM and plays via shared audio element'
+      - 'test: web/src/voice/playback.test.ts :: START: playback completes after response finishes and scheduled source ends'
+  - id: LONG
+    text: 'A clip whose audio takes longer than 20 s to arrive is heard to the end, and only silence times out.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/voice/speak-stream.test.ts :: LONG: a clip longer than 20 s completes while audio arrives, and silence times out'
+      - 'test: backend/src/voice/speak-stream.test.ts :: LONG: times out when first audio never arrives'
+      - 'test: backend/src/voice/speak-stream.test.ts :: LONG: times out on mid-clip silence and never caches the incomplete clip'
+      - 'test: web/src/voice/reader-stream.test.ts :: LONG: plays past 20 s while chunks arrive; 12 s silence errors without browser fallback'
+      - 'test: web/src/voice/playback-edges.test.ts :: LONG: a 30 s clip that arrives at once plays to the end'
+      - 'test: web/src/voice/playback-edges.test.ts :: LONG: a 4 s gap in delivery is not the end of the line'
+  - id: ONCE
+    text: 'Each clip is paid for, recorded and cached once, also after a stop, a closed page or a second request in progress, and an incomplete clip is not cached.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/voice/speak-stream.test.ts :: ONCE: second request joins in progress from start; usage and cache run once'
+      - 'test: backend/src/voice/speak-stream.test.ts :: ONCE: leaving reader does not stop producer; cache and usage still run once'
+      - 'test: backend/src/routes/speak-stream-route.test.ts :: ONCE: cache hit returns full WAV with Content-Length and x-cache hit'
+      - 'test: backend/src/routes/speak-stream-route.test.ts :: ONCE: second request joins in progress from start with one provider call'
+      - 'test: backend/src/routes/speak-stream-route.test.ts :: ONCE: client disconnecting before first audio settles the route and still caches once'
+      - 'test: web/src/voice/playback-edges.test.ts :: ONCE: a saved clip plays through the shared audio element'
+  - id: FAIL
+    text: 'Every failure ends the line, and the button can be used again.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/voice/speak-stream.test.ts :: FAIL: open failure with no listeners emits no unhandled rejection and clears active'
+      - 'test: web/src/voice/wav-stream.test.ts :: FAIL: rejects non-WAV bytes and truncated streams'
+      - 'test: web/src/voice/reader-edge.test.ts :: FAIL: frozen player clock after response ends errors after remaining audio + 5 s'
+      - 'test: web/src/voice/reader-edge.test.ts :: FAIL: synchronous browser failure does not arm 5 s timer and notifies no-sound once'
+      - 'test: web/src/voice/reader-edge.test.ts :: FAIL: async browser error before start notifies no-sound; cancelled line shows no message'
+      - 'test: web/src/voice/reader-stream.test.ts :: FAIL: HTTP 200 non-WAV reports error without browser fallback or completed'
+      - 'test: web/src/voice/reader-stream.test.ts :: FAIL: browser voice silent for 5 s ends with error, frees button and notifies no-sound'
+      - 'test: web/src/voice/reader.test.ts :: F7: failed audio playback or speech synthesis reports error, never completed'
+      - 'test: web/src/voice/reader-edge.test.ts :: computes drainTimeoutMs as remaining audio plus 5 s grace'
+      - 'test: web/src/voice/reader-edge.test.ts :: FAIL: no reply within 20 s falls back to browser voice'
+      - 'test: web/src/voice/reader-edge.test.ts :: FAIL: read error after audio started stops player, reports error, never calls browser voice'
+      - 'test: web/src/voice/reader-edge.test.ts :: FAIL: shared audio refusal on saved clip or iPad fallback shows no-sound and frees button; cancel shows none'
+      - 'test: backend/src/routes/speak-stream-route.test.ts :: FAIL: provider error after first audio rejects client read and caches nothing'
+      - 'test: web/src/tutor.test.tsx :: FAIL: no-sound bubble uses the UI language, not the line language'
+  - id: STOP
+    text: 'A stop, a new line or the talk page silences the old line at once.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/voice/speak-stream.test.ts :: STOP: shutdown fails active clips immediately without caching or waiting for usage'
+      - 'test: backend/src/routes/speak-stream-route.test.ts :: STOP: server shutdown completes promptly while a real socket reads a held clip'
+      - 'test: web/src/voice/reader-stream.test.ts :: STOP: stop silences active stream, ignores late audio and restores audioSession'
+      - 'test: web/src/voice/reader-stream.test.ts :: STOP: stopping a blob player whose stop() invokes onEnd reports cancelled, never completed'
+      - 'test: web/src/voice/reader.test.ts :: the latest line wins: a slow earlier line is dropped and the playing one stops'
+      - 'test: web/src/voice/playback.test.ts :: STOP: playback stop() flushes scheduled AudioBufferSourceNodes and restores audioSession once'
+      - 'test: web/src/pages/Talk.test.tsx :: STOP: starting voice chat stops any active read-aloud line first'
+      - 'test: web/src/voice/reader-edge.test.ts :: STOP: replacing a line clears the old line timers so they never affect the new line'
+      - 'test: web/src/voice/reader-edge.test.ts :: STOP: cancelling a saved clip whose stop() fires onError shows no no-sound message'
+  - id: PAGE
+    text: 'In the browser a slow line starts before it is complete, and ends normally.'
+    kind: ui
+    evidence:
+      - 'journey: J1 :: 1 playing-before-complete'
+      - 'journey: J1 :: 2 idle-after-end'
+  - id: H1
+    text: 'The parent agreed to this fix. Merge and deploy are not included. Hearing it on the iPad is an open task for after the merge in tasks/todo-read-aloud-stream.md.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-25 replied "agree, start the read-aloud fix with agy" (relayed by the coordinating agent); it has not been heard on the iPad yet'
