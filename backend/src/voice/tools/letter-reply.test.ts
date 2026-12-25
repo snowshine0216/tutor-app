@@ -48,7 +48,7 @@ it.each(['Yes, it’s B', "Yes, it's B.", 'yes yes', 'yes I do', 'Yes, I mean B'
     const s = session(2, 'bee');
     const reasks = ['b b', 'B, B', 'bee bee', 'I mean B', "it's B", 'a B'].includes(reply);
     if (reasks) {
-      expect(s.say(reply)).toBe(reply === 'a B' ? 'Which letter is missing? Just tell me the letter.' : ask('B'));
+      expect(s.say(reply)).toBe(reply === 'a B' ? 'Tell me like this: the blank is Z. Which letter goes in the blank?' : ask('B'));
       expect(s.saved).toEqual([]);
       return;
     }
@@ -79,7 +79,7 @@ it.each([
     expect(s.saved).toEqual(afterYes);
     return;
   }
-  expect(s.say(reply)).toBe(reply === 'I think' ? 'Which letter is missing? Just tell me the letter.' : ask(letter));
+  expect(s.say(reply)).toBe(reply === 'I think' ? 'Tell me like this: the blank is Z. Which letter goes in the blank?' : ask(letter));
   expect(s.saved).toEqual([]);
   s.say('yes');
   expect(s.saved).toEqual(reply === 'I think' ? [] : afterYes);
@@ -94,7 +94,7 @@ it.each(['what', 'maybe', 'stop', 'pardon?', 'yes, a', 'yes soup', 'yes, it is n
       expect(s.saved).toEqual([[2, 'a', false]]);
       return;
     }
-    expect(s.say(reply)).toBe('Which letter is missing? Just tell me the letter.');
+    expect(s.say(reply)).toBe('Tell me like this: the blank is Z. Which letter goes in the blank?');
     s.say('yes');
     expect(s.saved).toEqual([]);
   });

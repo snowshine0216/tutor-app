@@ -38,6 +38,8 @@ const GEN_BLANKS: readonly GenBlank[] = [
   b('It is a d _ _ _.', 'og', 'dog', 'at', 'dog'),
   b('We read a b__k.', 'oo', 'book', 'ee'),
   b('We a_l go home.', 'l', 'all', 'f'),
+  b('It is a z _ o.', 'o', 'zoo', 'a'),
+  b('It is a p i _ _ a.', 'zz', 'pizza', 'ss'),
 ];
 
 const NAMES: Record<string, string> = {
@@ -55,10 +57,19 @@ const REFUSALS = tag('refusal', ['no', 'nope', 'not', '不是', '不对', '别']
 const HESITATIONS = tag('hesitation', ['um', 'uh', 'hmm', 'er', 'ah', '呃']);
 const NAV = tag('navigation', ['next', 'next one', 'go on', 'skip', 'please repeat', 'repeat', '下一题', '跳过', '再读一遍']);
 const FRAMING = tag('framing', ['please', 'I think', 'it is', 'the letter', 'I mean']);
+const OPENINGS = tag('framing', [
+  'the blank is', 'blank is', 'the letter is', 'letter', 'the black is', 'the plank is',
+  '空格里填', '空格是', '填', '这个空填',
+]);
+const ORD_OPENINGS = tag('framing', [
+  'the first blank is', 'the second blank is', 'the third blank is', 'the fourth blank is',
+  'the first one is', 'the second one is', '第一个空填', '第二个空填', '第三个空格里填',
+]);
+const UNCLEAR = tag('word', ['good', 'dog', 'cot', 'sea', 'son', 'tea', 'pee', 'sit', 'again', 'wrong', 'uh-huh']);
 const QUESTIONS = tag('question', ['why', 'what does it mean', 'help', '怎么读', '什么意思', '我不知道']);
 const ARTICLES = tag('article', ['a', 'an']);
 const CHINESE = tag('chinese', ['我觉得是', '应该是', '老师', '那个']);
-const WRONG_WORDS = tag('word', ['good', 'dog', 'cot', 'sea', 'son', 'tea', 'pee', 'sit', 'again', 'wrong', 'uh-huh']);
+const WRONG_WORDS = UNCLEAR;
 const SEPS = [' ', ' ', ', ', '，', ' - '];
 const ENDS = ['', '', '', '.', '?', '？', '!', '。'];
 
@@ -89,34 +100,63 @@ const makeTurn = (r: Rng, text: string, pieces: readonly Piece[], toolProb: numb
   return { text, tool, pieces, botLine: tool ? r.pick(BOT_LINES) : undefined };
 };
 
+const formatTurn = (r: Rng, blank: GenBlank): GenTurn => {
+  const ord = blank.key.length > 1 && r.next() < 0.65;
+  const open = r.pick(ord ? ORD_OPENINGS : OPENINGS);
+  const src = r.next() < 0.6 ? blank.wrong : blank.key;
+  const ch = src[Math.floor(r.next() * src.length)]!;
+  const val = r.pick(letterPieces(ch));
+  const pieces = r.next() < 0.25 ? [r.pick(HESITATIONS), open, val] : [open, val];
+  return makeTurn(r, joinPieces(r, pieces), pieces, 0.3);
+};
+
+const partTurn = (r: Rng, blank: GenBlank): GenTurn => {
+  const src = r.next() < 0.6 ? blank.wrong : blank.key;
+  const ch = src[Math.floor(r.next() * src.length)]!;
+  const val = r.pick(letterPieces(ch));
+  return makeTurn(r, val.text, [val], 0.3);
+};
+
 const openerTurn = (r: Rng, blank: GenBlank): GenTurn => {
+  const roll = r.next();
+  if (roll < 0.2) return formatTurn(r, blank);
+  if (roll < 0.35 && blank.key.length > 1) return partTurn(r, blank);
   const useWrong = r.next() < 0.7;
   const src = useWrong ? blank.wrong : blank.key;
   const pieces = r.next() < 0.8 ? [...src].map((ch) => r.pick(letterPieces(ch))) : [pickPiece(r, blank)];
   return makeTurn(r, joinPieces(r, pieces), pieces, 0.35);
 };
 
+const offerConvo = (r: Rng, blank: GenBlank): GenConvo => {
+  const unclearTurns = Array.from({ length: 3 }, () => {
+    const p = r.pick(UNCLEAR);
+    return makeTurn(r, p.text, [p], 0.2);
+  });
+  const replyRoll = r.next();
+  const after: Piece[] = replyRoll < 0.35 ? [r.pick(YES)]
+    : replyRoll < 0.55 ? [r.pick(REFUSALS)]
+      : replyRoll < 0.7 ? [r.pick(HESITATIONS)]
+        : replyRoll < 0.85 ? [r.pick(ORD_OPENINGS), r.pick(letterPieces(blank.wrong[0]!))]
+          : [r.pick(UNCLEAR)];
+  const follow = makeTurn(r, joinPieces(r, after), after, 0.3);
+  const extra = r.next() < 0.5 ? [followTurn(r, blank)] : [];
+  return { blank, turns: [...unclearTurns, follow, ...extra] };
+};
+
 const followTurn = (r: Rng, blank: GenBlank): GenTurn => {
   const roll = r.next();
-  if (roll < 0.28) {
-    const p = r.pick(YES);
-    return makeTurn(r, p.text + r.pick(['', '.', '!', '?', '？']), [p], 0.3);
-  }
-  if (roll < 0.44) {
-    const pieces = [r.pick(HESITATIONS), r.pick(YES)];
-    return makeTurn(r, joinPieces(r, pieces), pieces, 0.3);
-  }
-  if (roll < 0.56) {
-    const p = r.pick(NAV);
-    return makeTurn(r, p.text, [p], 0.2);
-  }
-  const len = 1 + Math.floor(r.next() * 4);
-  const pieces = Array.from({ length: len }, () => pickPiece(r, blank));
+  if (roll < 0.16) return formatTurn(r, blank);
+  if (roll < 0.3 && blank.key.length > 1) return partTurn(r, blank);
+  if (roll < 0.5) { const p = r.pick(YES); return makeTurn(r, p.text + r.pick(['', '.', '!', '?', '？']), [p], 0.3); }
+  if (roll < 0.62) { const ps = [r.pick(HESITATIONS), r.pick(YES)]; return makeTurn(r, joinPieces(r, ps), ps, 0.3); }
+  if (roll < 0.72) { const p = r.pick(NAV); return makeTurn(r, p.text, [p], 0.2); }
+  const pieces = Array.from({ length: 1 + Math.floor(r.next() * 4) }, () => pickPiece(r, blank));
   return makeTurn(r, joinPieces(r, pieces), pieces, 0.35);
 };
 
 export const generateConvo = (r: Rng): GenConvo => {
   const blank = r.pick(GEN_BLANKS);
+  if (r.next() < 0.15) return offerConvo(r, blank);
   const count = 2 + Math.floor(r.next() * 4);
   const turns = Array.from({ length: count }, (_, i) => (i === 0 ? openerTurn(r, blank) : followTurn(r, blank)));
   return { blank, turns };

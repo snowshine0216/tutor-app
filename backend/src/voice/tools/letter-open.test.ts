@@ -41,7 +41,7 @@ const UNLISTED = ['thank you', 'um', '没错', '下一题吧', '太难了', '这
 // Naming another letter or word drops it, so a later "yes" has nothing to save.
 const NAMING = ['go', 'you are right', 'you are', 'wrong', 'again', 'exactly', 'pass', 'help', 'good', 'banana',
   'I see a dog', 'a or u', 'good next', 'wrong, next', 'bee next', 'sit', 'the big one', 'oh no'];
-const WHICH = 'Which letter is missing? Just tell me the letter.';
+const WHICH = 'Tell me like this: the blank is Z. Which letter goes in the blank?';
 
 it('F03 open question: "oh, um" is the letter O, asked in place of the open one', { meta: { guards: ['R233.135'] } }, () => {
   const s = session(2, 'bee');

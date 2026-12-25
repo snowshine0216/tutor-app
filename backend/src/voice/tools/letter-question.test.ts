@@ -4,9 +4,10 @@ import { transcript } from './letter-transcript';
 const ASK_ONE = (ch: string) => `The blank is the letter "${ch}". Right?`;
 const ASK_MANY = (chs: string) => `The blanks are the letters "${chs}". Right?`;
 const NO_ONE = 'Okay. Which letter goes in the blank?';
-const NO_MANY = 'Okay. Which letters go in the blanks?';
+const NO_MANY = 'Okay. What is the first missing letter?';
 const WHICH_ONE = 'Which letter is missing? Just tell me the letter.';
 const WHICH_MANY = 'Which letters are missing? Just tell me the letters.';
+const UNCLEAR_ONE = 'Tell me like this: the blank is Z. Which letter goes in the blank?';
 
 const CAT = { sentence: 'It is a c _ t.', answer: 'a', accepted: ['cat'], hasNext: true };
 const HOUSE = { sentence: 'h _ _ s e', answer: 'ou', accepted: ['house'], hasNext: true };
@@ -40,8 +41,8 @@ describe('B4/B7: spec section 2 first-turn reactions (spoken and check_answer)',
   it('asks which letter(s) are missing for unclear replies and saves nothing', async () => {
     for (const reply of ['good', 'dog', 'this is a wrong sentence']) {
       const [sp, tl] = [transcript(CAT), transcript(CAT)];
-      expect(sp.say(reply).text).toBe(WHICH_ONE);
-      expect((await tl.check(reply)).text).toContain(WHICH_ONE);
+      expect(sp.say(reply).text).toBe(UNCLEAR_ONE);
+      expect((await tl.check(reply)).text).toContain(UNCLEAR_ONE);
       expect([...sp.saved(), ...tl.saved()]).toEqual([]);
     }
   });
@@ -143,10 +144,10 @@ describe('B4/B7: after the question (spoken and check_answer)', () => {
   it('closes the question on unclear reply so a later yes saves nothing', async () => {
     const [sp, tl] = [transcript(CAT), transcript(CAT)];
     sp.say('o');
-    expect(sp.say('good').text).toBe(WHICH_ONE);
+    expect(sp.say('good').text).toBe(UNCLEAR_ONE);
     sp.say('yes');
     tl.say('o');
-    expect((await tl.check('good')).text).toContain(WHICH_ONE);
+    expect((await tl.check('good')).text).toContain(UNCLEAR_ONE);
     tl.say('yes');
     expect([...sp.saved(), ...tl.saved()]).toEqual([]);
   });

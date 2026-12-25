@@ -3,6 +3,7 @@ import {
   blankHasAgree, dropSubseq, hasAnyQuestion, hasYesWithOtherFrame, hasZhAsks, hasZhNegation, isAgreementTokens, isZhTagQuestion, missingHasO,
 } from './blank-agree';
 import { fittingGap } from './blank-fills';
+import { readBarePart, readFormatted } from './blank-format';
 import {
   isFiller, isPlainToken, isSingleNo, isZh, norm, parseReply, setsOf, stripEdges,
   type BlankInfo, type BlankSets, type Parsed,
@@ -20,6 +21,7 @@ export { setsOf } from './blank-parse';
 export type BlankReply =
   | { kind: 'right'; answer: string }
   | { kind: 'letters'; letters: string; plain?: boolean; asking?: boolean }
+  | { kind: 'part'; letters: string; at?: number }
   | { kind: 'yes'; letters?: string }
   | { kind: 'no'; letters?: string }
   | { kind: 'sounds' | 'asking' | 'skip' | 'repeat' | 'help' | 'unclear' };
@@ -72,7 +74,7 @@ const readNoRest = (blank: BlankInfo, rest: string): BlankReply => {
   if (!cleaned) return { kind: 'no' };
   const sub = readOnce(blank, cleaned);
   if (sub.kind === 'right') return sub;
-  return 'letters' in sub && sub.letters ? { kind: 'no', letters: sub.letters } : { kind: 'no' };
+  return sub.kind !== 'part' && 'letters' in sub && sub.letters ? { kind: 'no', letters: sub.letters } : { kind: 'no' };
 };
 
 const classifyYesNo = (p: Parsed, sets: BlankSets, blank: BlankInfo): BlankReply | null => {
@@ -187,7 +189,8 @@ const readOnce = (blank: BlankInfo, said: string, isTool = false): BlankReply =>
   return (NAV_REPEAT_RE.test(p.raw) ? { kind: 'repeat' } : null) ?? (HELP_RE.test(p.raw) ? { kind: 'help' } : null)
     ?? (!isTool && BARE_SKIP_RE.test(p.raw) ? { kind: 'skip' } : null) ?? directRight(blank, sets, p)
     ?? (NAV_SKIP_RE.test(p.raw) ? { kind: 'skip' } : null) ?? (p.tokens.length === 1 && p.tokens[0] === 'help' ? { kind: 'help' } : null)
-    ?? zhLeadingNo(blank, p) ?? bareEn(p) ?? (p.tokens.every(isFiller) ? { kind: 'asking' } : null) ?? readParsed(blank, sets, p);
+    ?? zhLeadingNo(blank, p) ?? bareEn(p) ?? (p.tokens.every(isFiller) ? { kind: 'asking' } : null)
+    ?? readFormatted(blank, sets, p) ?? readBarePart(sets, p) ?? readParsed(blank, sets, p);
 };
 
 /** Classify any reply on a missing-letter blank into one non-verdict kind. Linear in reply length. */
