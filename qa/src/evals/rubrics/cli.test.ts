@@ -26,7 +26,7 @@ const places = (name: string): Places => {
 const node = (args: string[]) => spawnSync(process.execPath, ['--import', 'tsx', ...args], { cwd: at('../../../'), encoding: 'utf8', env: { PATH: process.env.PATH } });
 const sheet = (rubric: string, batch: number, ...more: string[]) => ['sheet', '--rubric', rubric, '--batch', String(batch), ...more];
 const read = (dir: string, name: string) => readSheet(readFileSync(join(dir, name), 'utf8'), name);
-// The command in a process of its own, pointed at temporary places.
+// The command in a process of its own, on the places it is given.
 const command = (args: string[], p: Places) => node(['--input-type=module', '-e',
   `const m = await import(${JSON.stringify(CLI)}); const r = m.main(${JSON.stringify(args)}, ${JSON.stringify(p)}); console.log(r.out); process.exit(r.code);`]);
 const fill = (dir: string, name: string, label: string, reader = '') => writeFileSync(join(dir, name),
