@@ -1,6 +1,6 @@
 # Off-server backups in Cloudflare R2: plan
 
-Status: draft, waiting for the parent's approval. Nothing is built or changed on the server yet.
+Status: approved. The parent replied "agree, start building the backup with agy" on 2026-12-25, accepting all three choices below. Contract: [SPEC-offsite-backup.md](../docs/SPEC-offsite-backup.md).
 
 ## Why
 The live data and its nightly backups are on the same VPS. Losing the VPS loses both. The nightly backup also holds only the database: worksheet photos (`trace/`), lab photos and voice incident files exist once.
@@ -30,19 +30,19 @@ Worst case after losing the server: about one day of answers and one week of pho
 R2 gives 10 GB of storage, 1 million writes and 10 million reads a month free, and downloads are free. We would use under 1 GB. Above 10 GB, storage is $0.015 per GB a month, rising to $0.0185 in 2027. Turning R2 on goes through a checkout page; the docs do not say whether it needs a card. (Cloudflare pricing page, read 2026-12-25.)
 
 ## What changes for privacy
-清除记录 says that backups keep cleared data for up to 14 days. With this plan, encrypted copies keep it for up to 90 days. The text on the page and the SOP must say so in the same PR.
+The 清除记录 page says that backups keep cleared data for up to 14 days. With this plan, encrypted copies keep cleared text for up to 90 days and cleared photos for up to 35 days. The text on the page and the SOP must say so in the same PR.
 
 ## Tasks
 
 | Task | What | Who |
 |---|---|---|
-| T127 | `deploy/src/offsite.ts` and its CLI: take a checked database copy or the photo folders, pack, encrypt with `age`, upload, check the stored size, record the result. Two services and timers, `install.sh`, `status` lines, SOP for setup and restore | agy writes, Claude reviews |
-| T128 | 设置 shows the last off-server copies and the warning; the 清除记录 text says 90 days; browser journey step and feature map | agy writes, Claude reviews |
+| T130 server | The copy command, two services and timers, `install.sh`, `status` lines, SOP for setup and restore | agy writes, Claude reviews |
+| T130 page | 设置 shows the last off-server copies and the warning; the 调用记录 text gives the new limits; browser journey step and feature map | agy writes, Claude reviews |
 | R2 setup | The steps in the next section | Parent |
-| Install | Add `age` (Ubuntu package 1.2.1, one new package, no upgrade of others), the settings file and the timers. No restart of other services on the shared server | Sonnet agent, after the merge |
+| Install | Run `install.sh` again: it adds the pinned `age` release, the services and the timers. The parent fills the settings file. No restart of other services on the shared server | Sonnet agent, after the merge |
 | Restore drill | Download one database copy and one photo copy, decrypt, `integrity_check`, compare counts, delete the opened files | Parent runs the decrypt command, Claude checks the counts |
 
-T127 and T128 go in one PR, with one full verify and one independent grade.
+One task and one PR, with one full verify and one independent grade.
 
 Details that the tests must prove:
 - The upload uses `curl` with the key on standard input, never in the command line or the logs.
@@ -77,7 +77,7 @@ Details that the tests must prove:
 | hosted | required | GitHub checks on the PR |
 | release | pending-authority | The parent merges; install after that |
 
-## Decisions for the parent
+## Decisions, accepted by the parent on 2026-12-25
 1. Copy the photos too, once a week? Recommended: yes.
 2. Keep database copies for 90 days? Recommended: yes. Shorter removes cleared data sooner; longer gives more time to notice damage.
 3. Leave Phoenix out? Recommended: yes.
