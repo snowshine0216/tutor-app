@@ -276,25 +276,48 @@ fi
    ```
 4. Change that password after the first login.
 
-## 14. Phoenix API key
+## 14. Phoenix API key and tracing
 
-Tracing is not on yet. When it is:
+Tracing is off until all three `PHOENIX_*` settings are present in `/etc/tutor/tutor.env`. Tutor refuses to start if only some of the three are set. Never pass the API key as a command argument or paste it into chat or git.
 
-1. In Phoenix, open Settings and create a system API key.
-2. Store the key only in the ignored env file. Never commit it.
+Turn tracing on:
 
-Until the tracing change lands, leave Phoenix running with made-up data only.
+1. In Phoenix (`https://phoenix.<base-domain>`), open Settings and create a system API key.
+2. Log in to the server as in section 1, open `/etc/tutor/tutor.env` with an editor (for example `nano /etc/tutor/tutor.env`), and add these three lines (paste the key inside the editor):
+   ```text
+   PHOENIX_URL=http://127.0.0.1:6006
+   PHOENIX_PROJECT=tutor-prod
+   PHOENIX_API_KEY=<paste-key-here>
+   ```
+   Save and close the editor. Keep file mode `600`.
+3. Restart Tutor (restarting ends a live voice chat):
+   ```bash
+   ssh -n root@<server-ip> 'systemctl restart tutor'
+   ```
+4. Check the export status:
+   ```bash
+   ssh -n root@<server-ip> 'curl -fsS --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:8787/api/trace/status'
+   ```
+   Expect `"enabled":true`. Rows wait in SQLite if Phoenix is down and arrive when it recovers.
+
+Turn tracing off again:
+
+1. Open `/etc/tutor/tutor.env` in the editor and remove or comment out all three `PHOENIX_*` lines (never leave only one or two, or Tutor refuses to start).
+2. Restart Tutor and confirm `"enabled":false`:
+   ```bash
+   ssh -n root@<server-ip> 'systemctl restart tutor && curl -fsS --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:8787/api/trace/status'
+   ```
 
 ## 15. Retention
 
-Phoenix's default policy already keeps traces for 90 days, but that check runs only on Sundays. The 90-day value is read only on the first start with a new database.
+Phoenix's initial default policy was 90 days (read only on the first start with a new database), with a 20,000-trace cap. Tutor's tracing policy is now **30 days** with no trace cap.
 
-After login, open Phoenix settings and change:
+After login, open Phoenix settings and set:
 
-1. The schedule from Sunday to daily.
-2. The 20,000-trace cap.
+1. Retention to 30 days (remove the 20,000-trace cap if set).
+2. Clean-up schedule: Phoenix runs on Sundays at 00:00 UTC by default. Change it to daily (`0 0 * * *`) if you want daily clean-up.
 
-Expired traces can stay in `/var/backups/phoenix` for up to 14 more days.
+Cleared and expired data can stay in both nightly backups (`/var/backups/tutor` and `/var/backups/phoenix`) for up to 14 days.
 
 ## 16. Phoenix upgrade and restore
 
