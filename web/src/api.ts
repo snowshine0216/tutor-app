@@ -135,6 +135,13 @@ export type TraceDetail = TraceRow & { prompt: string; reply: string; images: st
 export type TraceStatus = { enabled: boolean; waiting: number; skipped: number; clearing: boolean; lastError: string | null };
 export const getTrace = (id: number) => call<TraceDetail>(`/api/trace/${id}`);
 export const getTraceStatus = () => call<TraceStatus>('/api/trace/status');
+export type OffsiteStatus = {
+  setUp: boolean;
+  database: { at: string } | null;
+  photos: { at: string } | null;
+  warning: null | 'database' | 'photos' | 'both';
+};
+export const getOffsiteStatus = () => call<OffsiteStatus>('/api/offsite/status');
 export const traceImageUrl = (name: string) => `/api/trace/image/${name}`;
 export const replayTrace = (id: number) => post<{ reply: string; model: string }>(`/api/trace/${id}/replay`, {});
 export const clearTraces = () => call<{ calls: number; photos: number }>('/api/trace', { method: 'DELETE' });

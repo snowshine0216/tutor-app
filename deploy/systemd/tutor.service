@@ -12,6 +12,7 @@ Environment=HOST=127.0.0.1
 Environment=PORT=8787
 Environment=TZ=Asia/Singapore
 Environment=TUTOR_DATA_DIR=/var/lib/tutor/data
+Environment=TUTOR_OFFSITE_STATUS=/var/lib/tutor-offsite/status.json
 Environment=PATH=/opt/tutor/node/bin:/usr/bin
 EnvironmentFile=/etc/tutor/tutor.env
 ExecCondition=+/opt/tutor/node/bin/node /opt/tutor/deployer/src/check-live-db.ts /var/lib/tutor-deploy /var/lib/tutor/data/tutor.sqlite

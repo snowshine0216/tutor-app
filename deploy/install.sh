@@ -35,12 +35,15 @@ ensure_user phoenix /var/lib/phoenix
 
 ensure_dir "$(path_of /opt/tutor)" 0755
 ensure_dir "$(path_of /opt/tutor/releases)" 0755
+ensure_dir "$(path_of /opt/tutor/age)" 0755
 ensure_dir "$(path_of /opt/phoenix)" 0755
 ensure_dir "$(path_of /etc/tutor)" 0700
 ensure_dir "$(path_of /etc/phoenix)" 0700
 ensure_dir "$(path_of /var/lib/tutor/data)" 0700
 ensure_dir "$(path_of /var/lib/tutor-deploy)" 0700
 ensure_dir "$(path_of /var/lib/tutor-preflight)" 0755
+ensure_dir "$(path_of /var/lib/tutor-offsite)" 0755
+ensure_dir "$(path_of /var/lib/tutor-offsite/stage)" 0700
 ensure_dir "$(path_of /var/cache/tutor-build)" 0755
 ensure_dir "$(path_of /var/lib/phoenix)" 0700
 ensure_dir "$(path_of /var/backups/tutor)" 0700
@@ -48,6 +51,8 @@ ensure_dir "$(path_of /var/backups/phoenix)" 0700
 ensure_dir "$(path_of /etc/systemd/system)" 0755
 own tutor:tutor "$(path_of /var/lib/tutor/data)"
 own root:root "$(path_of /var/lib/tutor-preflight)"
+own root:root "$(path_of /var/lib/tutor-offsite)"
+own root:root "$(path_of /var/lib/tutor-offsite/stage)"
 own tutor-build:tutor-build "$(path_of /var/cache/tutor-build)"
 own phoenix:phoenix "$(path_of /var/lib/phoenix)"
 
@@ -133,6 +138,13 @@ install_uv() {
   rm -rf "$tmp"
 }
 
+install_age() {
+  dest=$(path_of /opt/tutor/age/age)
+  if [ -x "$dest" ]; then return 0; fi
+  if ! is_real; then return 0; fi
+  install_age_archive "$dest" "$AGE_VERSION" "$AGE_FILE" "$AGE_SHA256"
+}
+
 install_phoenix() {
   venv=$(path_of /opt/phoenix/venv)
   ok=$(path_of /opt/phoenix/installed-ok)
@@ -149,6 +161,8 @@ enable_units() {
   systemctl daemon-reload
   systemctl enable tutor.service phoenix.service tutor-deploy.timer tutor-backup.timer phoenix-backup.timer
   systemctl start phoenix.service tutor-deploy.timer tutor-backup.timer phoenix-backup.timer
+  systemctl enable tutor-offsite-db.timer tutor-offsite-photos.timer
+  systemctl start tutor-offsite-db.timer tutor-offsite-photos.timer
   if [ -f "$(path_of /etc/tutor/tutor.env)" ] && [ -e "$(path_of /opt/tutor/current)" ]; then
     systemctl start tutor.service
   else
@@ -162,6 +176,7 @@ install_deploy_key
 install_phoenix_env
 install_deployer
 install_node
+install_age
 install_uv
 install_phoenix
 enable_units

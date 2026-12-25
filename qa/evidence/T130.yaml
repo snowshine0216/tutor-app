@@ -1,0 +1,86 @@
+task: T130
+since: 3b5b135662f30081006a5ad5f579e232a8849917
+acs:
+  - id: COPY
+    text: "a run stores a checked database copy or all photo files under a new name and records it only after R2 confirms the size"
+    kind: unit
+    evidence:
+      - "test: qa/src/deploy/offsite-copy.test.ts :: COPY: stores a checked WAL database copy while open and records after HEAD confirms size"
+      - "test: qa/src/deploy/offsite-copy.test.ts :: COPY: stores photos under a new stamp and skips absent optional entries"
+      - "test: qa/src/deploy/offsite-copy.test.ts :: COPY: refuses to record success when HEAD does not match uploaded length"
+      - "test: qa/src/deploy/offsite-copy.test.ts :: COPY: refuses a file larger than the 4.5 GB upload limit"
+      - "test: qa/src/deploy/offsite-copy.test.ts :: COPY: skips a photo that vanishes between listing and copying"
+  - id: SEAL
+    text: "only encrypted files leave the server, unencrypted files are removed, and a private key on the server is refused"
+    kind: unit
+    evidence:
+      - "test: qa/src/deploy/offsite-seal.test.ts :: SEAL: sends only encrypted bytes and removes unencrypted staging files before upload"
+      - "test: qa/src/deploy/offsite-seal.test.ts :: SEAL: refuses a private age key on the server"
+      - "test: qa/src/deploy/offsite-seal.test.ts :: SEAL: refuses symlink, non-https endpoint, group/world perms, and line breaks in settings"
+      - "test: qa/src/deploy/offsite-seal.test.ts :: SEAL: accepts classic and post-quantum public keys and refuses cut-off or private ones"
+  - id: FAIL
+    text: "a failure at any step exits with an error, keeps the last good record and leaves no staging files"
+    kind: unit
+    evidence:
+      - "test: qa/src/deploy/offsite-fail.test.ts :: FAIL: missing, empty, symlink or corrupt database fails cleanly and keeps staging empty"
+      - "test: qa/src/deploy/offsite-fail.test.ts :: FAIL: missing or empty trace folder is an error, never an empty archive"
+      - "test: qa/src/deploy/offsite-fail.test.ts :: FAIL: encrypt failure, HTTP 403, HTTP 500, and redirect keep last good record and clear staging"
+      - "test: qa/src/deploy/offsite-fail.test.ts :: FAIL: refuses concurrent live run while taking over stale lock and never touching deploy lock"
+      - "test: qa/src/deploy/offsite-fail.test.ts :: FAIL: refuses symlink inside trace folder and replaces damaged status.json"
+      - "test: qa/src/deploy/offsite-fail.test.ts :: FAIL: cleans staging when aborted mid-run by signal"
+      - "test: qa/src/deploy/offsite-faults.test.ts :: FAIL: lost reply after PUT with bucket lock succeeds via HEAD with one stored object"
+      - "test: qa/src/deploy/offsite-faults.test.ts :: FAIL: lost reply where HEAD reports another length fails with code check"
+      - "test: qa/src/deploy/offsite-faults.test.ts :: FAIL: retries PUT up to 3 attempts on two 500s when HEAD sees no object"
+      - "test: qa/src/deploy/offsite-faults.test.ts :: FAIL: clear 403 refusal with no object stops after one PUT"
+      - "test: qa/src/deploy/offsite-faults.test.ts :: FAIL: missing curl and missing age binaries fail cleanly keeping last good record"
+      - "test: qa/src/deploy/offsite-faults.test.ts :: FAIL: child exiting immediately with large stdin never crashes with EPIPE"
+  - id: SECRET
+    text: "a planted key appears in no argument, output, log or record"
+    kind: unit
+    evidence:
+      - "test: qa/src/deploy/offsite-seal.test.ts :: SECRET: quotes and backslashes survive curl stdin config and never leak into args, logs or record"
+      - "test: qa/src/deploy/offsite-seal.test.ts :: SECRET: error messages never leak secret, response body, data filename or endpoint"
+  - id: INSTALL
+    text: "the installer is repeatable, never touches the settings file and starts only the new timers"
+    kind: unit
+    evidence:
+      - "test: qa/src/deploy-files/offsite.test.ts :: INSTALL: pins age 1.4.0 linux-amd64 with official SHA-256 and provides empty env template"
+      - "test: qa/src/deploy-files/offsite.test.ts :: INSTALL: offsite units have hardening, timers, exact ReadWritePaths and no EnvironmentFile"
+      - "test: qa/src/deploy-files/offsite.test.ts :: INSTALL: install.sh is repeatable, creates offsite dirs, never touches offsite.env and starts new timers"
+      - "test: qa/src/deploy-files/offsite.test.ts :: INSTALL: install_age_archive verifies SHA-256, extracts age/age mode 0755, and cleans up on mismatch"
+  - id: RESTORE
+    text: "a stored copy opens again with the same rows and files, and the SOP commands match"
+    kind: unit
+    evidence:
+      - "test: qa/src/deploy/offsite-restore.test.ts :: RESTORE: stored database copy opens with matching integrity and table counts"
+      - "test: qa/src/deploy/offsite-restore.test.ts :: RESTORE: stored photo archive extracts the same files and skips ignored files"
+      - "test: qa/src/deploy/offsite-restore.test.ts :: RESTORE: offsite-check rejects missing, empty or corrupt database files"
+      - "test: qa/src/deploy-files/offsite.test.ts :: RESTORE: SOP documents offsite setup, manual run, checking, restore and 90/35 retention"
+  - id: STATE
+    text: "the status route and `status` report missing, fresh, old and damaged records correctly"
+    kind: unit
+    evidence:
+      - "test: qa/src/deploy/offsite-contract.test.ts :: STATE: backend strictly parses every record state written by deploy"
+      - "test: qa/src/deploy/offsite-restore.test.ts :: STATE: missing settings logs not set up, writes nothing and exits 0"
+      - "test: qa/src/deploy/offsite-restore.test.ts :: STATE: cli status appends offsite lines after existing ones for missing, fresh and damaged records"
+      - "test: backend/src/routes/offsite.test.ts :: STATE: handles exact 48h and 8d boundaries and counts null entries from since"
+      - "test: backend/src/routes/offsite.test.ts :: STATE: treats future timestamps up to 1h as fresh and beyond 1h as stale"
+      - "test: backend/src/routes/offsite.test.ts :: STATE: returns setUp false when unset or missing, and never reads /var/lib"
+      - "test: backend/src/routes/offsite.test.ts :: STATE: returns only public fields and never leaks bytes, codes, paths or settings"
+      - "test: backend/src/routes/offsite.test.ts :: STATE: reports setUp true with warning both for damaged or unreadable status files"
+      - "test: backend/src/routes/offsite.test.ts :: STATE: enforces the same host/origin guard as other parent routes"
+  - id: PAGE
+    text: "设置 shows the last copies and the warning, and 调用记录 gives the new limits"
+    kind: ui
+    evidence:
+      - "journey: J9 :: 1 offsite-unset"
+      - "journey: J9 :: 2 offsite-warning"
+      - "journey: J9 :: 3 offsite-layout-1280"
+      - "journey: J9 :: 3 offsite-layout-390"
+      - "journey: J9 :: 4 offsite-error"
+      - "journey: J9 :: 5 offsite-retention-note"
+  - id: H1
+    text: "the parent approved the plan, with setup and the restore drill as the open tasks below"
+    kind: human
+    evidence:
+      - "parent: 2026-12-25 replied \"agree, start building the backup with agy\" (relayed by the coordinating agent)"
