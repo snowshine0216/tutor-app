@@ -26,6 +26,7 @@ acs:
       - 'test: backend/src/photos/fresh-review.test.ts :: LINK: a 拍照读题 row without a reading_sessions line gets its page at the next start'
       - 'test: backend/src/photos/same-photo.test.ts :: LINK: another question on the same photo still gets the page'
       - 'test: backend/src/photos/same-photo.test.ts :: LINK: a 检查 row whose photo is gone gets the page of a new reading that uses the row again'
+      - 'test: backend/src/photos/same-photo.test.ts :: LINK: a 练一练 row that 拍照读题 uses again gets the page, and other practice rows get none'
       - 'test: backend/src/memory/question-groups.test.ts :: LINK: a row whose subject the parent changed is still the same question as before'
       - 'test: backend/src/memory/question-groups.test.ts :: LINK: the same visual question without its figure is still one question'
       - 'test: backend/src/memory/question-groups.test.ts :: LINK: grouping rows shows exactly the rows that comparing every pair shows'
@@ -70,6 +71,11 @@ acs:
       - 'test: backend/src/photos/same-photo.test.ts :: KEEP: a removal on a 拍照读题 row survives checking the same photo in 检查'
       - 'test: backend/src/photos/same-photo.test.ts :: KEEP: the removal on the shown row also counts for the hidden older row'
       - 'test: backend/src/photos/same-photo.test.ts :: KEEP: the upload on the shown row also counts for the hidden older row'
+      - 'test: backend/src/photos/same-photo.test.ts :: KEEP: an older row shown again takes the newer choice: removal over the page'
+      - 'test: backend/src/photos/same-photo.test.ts :: KEEP: an older row shown again takes the newer choice: upload over the page'
+      - 'test: backend/src/photos/same-photo.test.ts :: KEEP: an older row shown again takes the newer choice: upload over a removal'
+      - 'test: backend/src/photos/same-photo.test.ts :: KEEP: an older row shown again takes the newer choice: upload with cleared call records'
+      - 'test: backend/src/photos/same-photo.test.ts :: KEEP: a removal never deletes an upload that may belong to another question'
   - id: DELETE
     text: 'A shared file goes with its last visible row, and is then no longer served.'
     kind: unit
@@ -136,3 +142,4 @@ acs:
     kind: human
     evidence:
       - 'parent: 2026-12-25 accepted the plan ("accept")'
+      - 'parent: 2026-12-26 accepted the rules added after reviews ("Agree, committed") in docs/SPEC-attempt-photo.md'

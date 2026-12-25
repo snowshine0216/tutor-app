@@ -82,6 +82,9 @@ const hideReadRowAndDropFile = async (world: World) => {
     await w.app.inject({ method: 'POST', url: '/api/attempts', payload: { attempts: [attemptOf({ source: 'practice', question: 'unrelated' })] } });
     expect(lineOf(w, readId)).toBeUndefined();
     expect(photoFiles(w.dataDir)).toEqual([]);
+    // The parent deletes the newer row too: its removal no longer counts for the question (P4).
+    const newer = (await w.app.inject('/api/attempts?size=10')).json().rows.find((r: { question: string }) => r.question === 'Which apple?');
+    await w.app.inject({ method: 'POST', url: '/api/attempts/delete', payload: { ids: [newer.id] } });
     await sleep(10);
     await w.app.inject({ method: 'POST', url: '/api/attempts', payload: { attempts: [attemptOf({ subject: 'english', question: 'Third q', worksheetId: ws1 })] } });
     expect(lineOf(w, readId)).toEqual({ file: `${hash1}.jpg`, origin: 'sheet' });
