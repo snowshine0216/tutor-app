@@ -1,0 +1,121 @@
+{
+  "statement": {
+    "task": "T124",
+    "candidate": "1ecab508a2a18e11c6bdcf7e4cba09df7db5e6a4",
+    "builderId": "agent-builder",
+    "runId": "20261225-015508-1ecab50",
+    "policyDigest": "be4107249b91c37937d4841374161724ddd2e1c696fb6bad2eef4cdc61c5451f",
+    "criteria": [
+      "ROWS",
+      "VOICE",
+      "DOWN",
+      "SECRET",
+      "CLEAR",
+      "OFF",
+      "PAGE",
+      "H1"
+    ],
+    "evidenceDigest": "a1bd4a03ba5b5ca0d874b3e181c58e4fd76cd8675adeba2ea6a701754ee2f961",
+    "runStartedAt": "2026-12-25T01:55:08.424Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "claude-independent-reviewer-t124",
+      "sessionId": "34c32d2b-4ff6-45f8-87b2-9692971a3e5b",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-25T02:21:35.000Z",
+    "counterexample": "Through the real relay with a fake provider I let a controlled tutor line go unheard for 3 seconds so it was retried, with a usage event or leftover audio from the cancelled reply arriving first. Commit 8d28e11 stored the line twice; ef38ca7, whose code is identical to the candidate's, stored it once. I also made a span appear between the two clear checks: it was deleted and clearing was not reported until a new double check passed.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "ROWS",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json — backend/src/tracing/loop.test.ts, loop-recovery.test.ts, client.test.ts, span.test.ts",
+          "backend/src/tracing/batch.ts",
+          "backend/src/tracing/state.ts",
+          "backend/src/tracing/span.ts"
+        ],
+        "finding": "Ids are fixed per row, the position moves only after spans are read back, duplicates count as arrived, and invalid rows are skipped and counted. The cited tests cover failures, retry and restart. Checked against the in-process fake server; I did not run a real Phoenix, and the builder's test against 23.2.0 is not my evidence. Corner cases: after restoring an older Tutor backup, reused usage ids are treated as duplicates and those new rows never reach Phoenix; a row with an impossible timestamp blocks the queue. Tutor keeps its own rows in both cases."
+      },
+      {
+        "id": "VOICE",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json — backend/src/voice/transcript.test.ts, backend/src/routes/trace.test.ts",
+          "backend/src/voice/transcript.ts",
+          "backend/src/voice/relay.ts"
+        ],
+        "finding": "An earlier commit stored a retried tutor line twice; this candidate records a controlled line only from its caption. My relay cases for retry, late usage, leftover audio, echo, reopened session, opener and page say stored each line once, apart from the corner cases below. Recording the retry again failed 6 tests in a scratch copy. Rows hold text only and the server refuses their replay. Corner cases, only if the provider echoes lines it was told to speak: a page say followed by a usage event and then an echo, or an echo arriving in her next free turn, is stored twice. A crash loses text not yet written. No real voice session was run."
+      },
+      {
+        "id": "DOWN",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json — backend/src/routes/trace.test.ts :: both DOWN tests",
+          "@run/tests.json — backend/src/tracing/loop.test.ts and loop-recovery.test.ts :: DOWN",
+          "backend/src/routes/trace-down-helper.ts"
+        ],
+        "finding": "Grading and a voice chat complete while a Phoenix call is really hanging, grading equals the tracing-off reply, and the rows arrive after recovery. Making requests wait for the exporter in a scratch copy failed both tests. Refusal and 5xx are covered at the loop and client level."
+      },
+      {
+        "id": "SECRET",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json — backend/src/tracing/redact.test.ts and loop.test.ts :: SECRET",
+          "backend/src/tracing/redact.ts",
+          "backend/src/tracing/loop.ts"
+        ],
+        "finding": "Whole configured keys are replaced in every span string before sending, and exporter warnings carry only a code. Removing redaction failed 10 tests; omitting only the Phoenix key failed 2. A pattern search of the branch diff up to d742a49 found no real key; I read the later diffs. Corner case: text is cut at 20,000 characters before redaction, so a key lying exactly across the cut would leave a partial key."
+      },
+      {
+        "id": "CLEAR",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json — backend/src/tracing/loop-recovery.test.ts :: CLEAR",
+          "@run/tests.json — web/src/trace/status-state.test.ts and view.test.ts",
+          "backend/src/tracing/loop.ts",
+          "@run/e2e/journeys/j9-parent-lists-J9-trace-e-fb8f7-cleared-across-1280-and-390/04-trace-pending-clear.png",
+          "@run/e2e/journeys/j9-parent-lists-J9-trace-e-fb8f7-cleared-across-1280-and-390/05-trace-cleared-recovered.png"
+        ],
+        "finding": "A clear is saved with the local clear, waits for a running send, survives an outage and a restart, and ends only after two empty checks. A late span between the checks was deleted and clearing stayed true; ignoring it in the second check fails the new test. Corner cases, from reading: a clear made while rolled back to the previous release does not mark Phoenix, and changing the project during a pending clear clears the new project. Backups keep data for up to 14 days, as the page says."
+      },
+      {
+        "id": "OFF",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json — backend/src/tracing/settings.test.ts, loop.test.ts, backend/src/routes/trace.test.ts :: OFF",
+          "backend/src/server.ts",
+          "docs/SPEC-tracing.md",
+          "docs/SOP-deploy.md"
+        ],
+        "finding": "Without the settings no loop starts, no export state is created and nothing is sent; test configuration ignores the real environment. As SPEC section 2 intends, voice, read-aloud and video text is now stored locally even with tracing off. Calls made while tracing is off after it was once on are sent when it is switched on again; the SOP says so."
+      },
+      {
+        "id": "PAGE",
+        "status": "MET",
+        "evidence": [
+          "@run/e2e/journeys/j9-parent-lists-J9-trace-e-fb8f7-cleared-across-1280-and-390/01-trace-all-sent.png",
+          "@run/e2e/journeys/j9-parent-lists-J9-trace-e-fb8f7-cleared-across-1280-and-390/02-trace-voice-text.png",
+          "@run/e2e/journeys/j9-parent-lists-J9-trace-e-fb8f7-cleared-across-1280-and-390/03-trace-waiting-down.png",
+          "@run/e2e/journeys/j9-parent-lists-J9-trace-e-fb8f7-cleared-across-1280-and-390/04-trace-pending-clear.png",
+          "@run/e2e/journeys/j9-parent-lists-J9-trace-e-fb8f7-cleared-across-1280-and-390/05-trace-cleared-recovered.png",
+          "@run/e2e/journeys/j9-parent-lists-J9-trace-e-fb8f7-cleared-across-1280-and-390/06-trace-status-layout-390.png",
+          "@run/report.json"
+        ],
+        "finding": "I viewed these screenshots. They show all sent, one waiting with the outage reason, pending clear without an early cleared message, then cleared. The voice row shows both speakers' text and no replay button. The upload and 14-day backup wording is present. The J9 journey passed, including its 1280 and 390 px width checks."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T124.yaml",
+          "tasks/plan-tracing-pr.md",
+          "tasks/todo-tracing.md"
+        ],
+        "finding": "Judged on its approved wording: the parent agreed to the tracing plan. That agreement, and the parent's agreement on 2026-12-25 to this rewording, were relayed by the coordinating agent; I did not see them directly. The parent's check in Phoenix has not happened and is an open task for after the merge. Merge, deploy and switching tracing on are not covered."
+      }
+    ]
+  }
+}
