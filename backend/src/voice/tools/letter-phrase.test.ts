@@ -27,7 +27,7 @@ const session = (n = 1) => {
   return { say, check, saved };
 };
 
-const WHICH = 'Which letter is missing? Just tell me the letter.';
+const WHICH = 'Tell me like this: the blank is Z. Which letter goes in the blank?';
 const SEEN = ['ok you', 'maybe you', 'yes, you', 'no, you', 'I choose you', 'I say you', 'it should be you', 'write you', 'not u',
   'thank you', 'I see', 'I do not know', 'let me think', 'come on', 'oh no', 'one more time', 'um, good', 'you are right',
   'I think thank you', 'the letter come on', '不是u', '不对 you'];
@@ -132,6 +132,6 @@ it('F03 phrase: competing guesses keep their own question', { meta: { guards: ['
 
 it('F03 phrase: a blank for two letters asks for the letters', { meta: { guards: ['R233.43'] } }, () => {
   const s = session(2);
-  expect(s.say('let me think')).toBe('Which letters are missing? Just tell me the letters.');
+  expect(s.say('let me think')).toBe('Tell me like this: the first blank is Z. What is the first missing letter?');
   expect(s.saved).toEqual([]);
 });

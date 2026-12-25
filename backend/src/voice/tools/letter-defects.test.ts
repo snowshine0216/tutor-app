@@ -7,8 +7,8 @@ const lesson: KeyedLesson = { id: 'defects', ...parseLesson(JSON.stringify({ sub
   ([['d _ g', 'o', 'dog'], ['b _ _ k', 'oo', 'book'], ['c _ t', 'a', 'cat']] as const).map(([mask, key, word]) =>
     ({ kind: 'fill', sentence: `Write the missing letters. ${mask}`, answer: key, accepted: [word], options: [], meaning: '补全单词', prompt: '缺哪个字母？' })) })) };
 
-const WHICH = 'Which letter is missing? Just tell me the letter.';
-const WHICH_TWO = 'Which letters are missing? Just tell me the letters.';
+const WHICH = 'Tell me like this: the blank is Z. Which letter goes in the blank?';
+const WHICH_TWO = 'Tell me like this: the first blank is Z. What is the first missing letter?';
 const ASK_B = 'The blank is the letter "B". Right?';
 
 const session = (n: number, opener: string) => {

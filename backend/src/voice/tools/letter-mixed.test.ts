@@ -54,7 +54,7 @@ it.each(['我们老师说 you', 'you 可以吗'])('F03 open mixed: after bee, %s
     expect(s.saved).toEqual([]);
     return;
   }
-  expect(s.say(reply)).toBe('Which letter is missing? Just tell me the letter.');
+  expect(s.say(reply)).toBe('Tell me like this: the blank is Z. Which letter goes in the blank?');
   s.say('yes');
   expect(s.saved).toEqual([]);
 });

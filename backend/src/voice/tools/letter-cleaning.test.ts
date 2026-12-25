@@ -51,7 +51,7 @@ describe('F03 joined letters are graded wrong only when they are as many as the 
       expect(s.saved).toEqual([[n === 3 ? 'ou' : 'pp', true]]);
       return;
     }
-    expect(s.say(text)).toBe('Which letters are missing? Just tell me the letters.');
+    expect(s.say(text)).toBe('Tell me like this: the first blank is Z. What is the first missing letter?');
     s.say('yes');
     expect(s.saved).toEqual([]);
   });
@@ -100,7 +100,7 @@ describe('F03 a hesitation is never a yes', () => {
   it.each(NO_YES)('"%s" asks the same question again', { meta: { guards: ['R233.122'], cases: ['F03 a hesitation is never a yes "嗯，呃" asks the same question again', 'F03 a hesitation is never a yes "呃，嗯。" asks the same question again', 'F03 a hesitation is never a yes "嗯，um" asks the same question again', 'F03 a hesitation is never a yes "嗯，呃……" asks the same question again', 'F03 a hesitation is never a yes "okay, um" asks the same question again', 'F03 a hesitation is never a yes "好，呃" asks the same question again', 'F03 a hesitation is never a yes "um 嗯" asks the same question again', 'F03 a hesitation is never a yes "嗯，啊" asks the same question again', 'F03 a hesitation is never a yes "嗯，额" asks the same question again', 'F03 a hesitation is never a yes "嗯，哦" asks the same question again', 'F03 a hesitation is never a yes "嗯 啊" asks the same question again', 'F03 a hesitation is never a yes "嗯。啊！" asks the same question again', 'F03 a hesitation is never a yes "嗯，啊啊" asks the same question again'] } }, (text) => {
     const s = session(lesson, 2, 'bee');
     const unclear = ['嗯，啊', '嗯，哦', '嗯 啊', '嗯。啊！', '嗯，啊啊'].includes(text);
-    expect(s.say(text)).toBe(unclear ? 'Which letter is missing? Just tell me the letter.' : 'The blank is the letter "B". Right?');
+    expect(s.say(text)).toBe(unclear ? 'Tell me like this: the blank is Z. Which letter goes in the blank?' : 'The blank is the letter "B". Right?');
     expect(s.saved).toEqual([]);
   });
 

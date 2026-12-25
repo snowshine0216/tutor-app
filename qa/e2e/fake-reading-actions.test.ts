@@ -30,4 +30,8 @@ describe('T112 letter-blank fake reading scripts', () => {
   it('picks the confirm control script (o, yes) when opened with check.wav', async () => {
     expect(await runClips(['check.wav', 'thirteen.wav'])).toEqual(['o', 'yes']);
   });
+
+  it('picks the three-unclear offer script (good, dog, bad, yes) when opened with read.wav', async () => {
+    expect(await runClips(['read.wav', 'thirteen.wav', 'thirteen.wav', 'thirteen.wav'])).toEqual(['good', 'dog', 'bad', 'yes']);
+  });
 });

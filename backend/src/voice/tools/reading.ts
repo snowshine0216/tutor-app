@@ -5,7 +5,7 @@ import { conciseDirectReply, meaningGuide, shortPraise, spokenNextLine } from '.
 export { spokenNextLine };
 import { AFFIRMATION as PURE_YES, DECLINE as PURE_NO, REREAD, CLEAR_SKIP } from './reading-action';
 import { confirmNext, confirmPrompt, confirmStep, type ConfirmReason } from './letter-confirm';
-import { isConfirmed, type Confirmed, type LetterOpen } from './letter-turn';
+import { isConfirmed, type Confirmed, type LetterState } from './letter-turn';
 import { handleLetterSpoken, letterAdvance, letterCheck, letterResolve, type LetterSessionDeps } from './letter-dispatch';
 import { z } from 'zod';
 import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, isMainMissingQuestion, judgeReading, letterBlank, norm, optionIndex, rightReading, spokenDeep, type ReadingVerdict } from '@tutor/shared';
@@ -120,7 +120,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
   const order = normalizedOrder(lesson, opts.order);
   let autoNext = Boolean(opts.autoNext);
   const states = new Map<number, TurnState>();
-  const letterOpens = new Map<number, LetterOpen>();
+  const letterOpens = new Map<number, LetterState>();
   let lastPrompt: PromptRecord | undefined;
   let lastLine = '';
   let recentAdvance: { to: number; normText: string } | undefined;
@@ -185,7 +185,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
         next: '这道题已经核对完成啦，不要再重复判分。',
       };
     }
-    const letterRes = letterCheck(letterDeps, q, a.answer, NOT_CHECKED);
+    const letterRes = letterCheck(letterDeps, q, a.answer, NOT_CHECKED, lastLine);
     if (letterRes) return letterRes;
     if (isHelpArgs(q, a.answer)) {
       return {
