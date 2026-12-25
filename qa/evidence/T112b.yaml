@@ -80,9 +80,10 @@ acs:
     evidence:
       - "eval: @run/reading.json"
   - id: H1
-    text: "The parent accepted the T112 spec with sections 3 to 5, chose two pull requests and asked for T112b to be started. Spec decisions 10 to 14 were chosen by the coordinating agent, not by the parent. No live try with real speech was done for T112b, so live speech is UNPROVEN and not claimed; the parent's choice to publish without one on 2026-12-24 was made for T112. Merge, deploy and family-server restart are not included."
+    text: "The parent accepted the T112 spec with sections 3 to 5, chose two pull requests and asked for T112b to be started. Spec decisions 10 to 14 were chosen by the coordinating agent, not by the parent. The parent chose to publish T112b without a live try with real speech, so live speech is UNPROVEN and not claimed. The four changed guards are approved by the parent's own commit of qa/src/guards/changes.ts. Merge, deploy and family-server restart are not included."
     kind: human
     evidence:
       - 'parent: 2026-12-23 accepted the T112 spec, sections 3 to 5 included, with its recommendations (relayed by the coordinating agent)'
       - 'parent: 2026-12-24 agreed to the plan with two pull requests, T112 first and T112b second (relayed by the coordinating agent)'
       - 'parent: 2026-12-25 asked for T112b to be started with agy as implementer (relayed by the coordinating agent)'
+      - 'parent: 2026-12-25 replied "agree to publish without a live try" after seeing the changed guards and spec decisions 10 to 14 (relayed by the coordinating agent)'
