@@ -1,0 +1,48 @@
+{
+  "statement": {
+    "task": "T126",
+    "candidate": "88a153a694ffceebf0ee6d5523ac55196481cfc4",
+    "builderId": "agent-builder",
+    "runId": "20261225-085434-88a153a",
+    "policyDigest": "8fefbd451e48356efc7c1b6a56880e8317534849d448c0f1e345b5ea21fa9881",
+    "criteria": [
+      "SAVED",
+      "H1"
+    ],
+    "evidenceDigest": "96d17127192e29b66b245f2917e6e75398b9b524639fc4311f7754923989ef90",
+    "runStartedAt": "2026-12-25T08:54:34.810Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "t125-independent-reviewer",
+      "sessionId": "t126-grader-20261225-88a153a",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-25T09:22:22.000Z",
+    "counterexample": "In a scratch copy with the same application and test code as this candidate, I removed the pause from the saved-clip stop. The SAVED test failed: no pause was recorded and the audio element was still playing. It also failed when the pause came one microtask later or only once the clip had ended. With the shipped code it passes.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "SAVED",
+        "status": "MET",
+        "evidence": [
+          "tests.json: web/src/voice/playback-edges.test.ts SAVED test, guard R299.1, passed",
+          "web/src/voice/playback-edges.test.ts",
+          "web/src/voice/playback.ts",
+          "web/src/voice/reader.ts",
+          "report.json: exact commit, clean tree, all seven steps passed"
+        ],
+        "finding": "The test plays a saved clip through the real playback module with a fake audio element, stops it with an empty line and checks in the same turn that the element was paused while playing, that the line ended as cancelled and that the button is idle again. In a scratch copy I broke this in eleven ways, including no pause, a late pause, a reader that never calls stop, a wrong outcome, a button that is not freed and a late ended event that is not ignored; every one was caught. The older tests in the file kept their assertions and still caught the three earlier breakages I repeated. The last commit changes only task-list wording. Limits: the audio session check adds nothing for a saved clip, and replacing a saved line with a real new line is not covered by this test, nor claimed by the criterion."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T126.yaml H1",
+          "tasks/todo-read-aloud-stream.md"
+        ],
+        "finding": "The recorded wording is met: the parent agreed to this follow-up on 2026-12-25. The sign-off is relayed by the coordinating agent and I could not confirm it with the parent directly. It does not cover the iPad points: a new long line starting within a few seconds, playing to the end and playing with the silent switch on stay open in the task list, as does the live check of the tunnel. They belong to T125 and are not part of these criteria."
+      }
+    ]
+  }
+}

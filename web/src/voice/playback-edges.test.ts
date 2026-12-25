@@ -11,7 +11,7 @@ const header24k = (dataBytes = 0xffffffff): Uint8Array => {
 };
 
 type Src = { onended: (() => void) | null; stop: () => void };
-type AudioLog = { plays: number; src: string; onended: (() => void) | null };
+type AudioLog = { plays: number; pauses: number; pausedWhilePlaying: boolean[]; playing: boolean; src: string; onended: (() => void) | null };
 
 const makeAudioCtx = (addSource: (s: Src) => void) => class FakeAudioContext {
   state = 'running'; currentTime = 0; destination = {};
@@ -26,11 +26,13 @@ const makeAudioCtx = (addSource: (s: Src) => void) => class FakeAudioContext {
 const makeFakeAudio = (log: AudioLog) => class FakeAudio {
   onended: (() => void) | null = null; onerror: (() => void) | null = null;
   get src() { return log.src; } set src(v: string) { log.src = v; }
-  play = async () => { log.plays += 1; log.onended = this.onended; }; pause = () => undefined;
+  play = async () => { log.plays += 1; log.playing = true; log.onended = this.onended; };
+  pause = () => { log.pauses += 1; log.pausedWhilePlaying = [...log.pausedWhilePlaying, log.playing]; log.playing = false; };
 };
 
 const setupEnv = () => {
-  let sources: Src[] = []; const audio: AudioLog = { plays: 0, src: '', onended: null };
+  let sources: Src[] = [];
+  const audio: AudioLog = { plays: 0, pauses: 0, pausedWhilePlaying: [], playing: false, src: '', onended: null };
   let sessionType = 'auto';
   const nav = { audioSession: { get type() { return sessionType; }, set type(v: string) { sessionType = v; } } };
   vi.stubGlobal('AudioContext', makeAudioCtx((s) => { sources = [...sources, s]; })); vi.stubGlobal('Audio', makeFakeAudio(audio));
@@ -105,5 +107,24 @@ describe('playback.ts fast-arrival, gap and cache-hit edges', () => {
     expect([env.audio.plays, env.audio.src.startsWith('blob:'), env.sources.length]).toEqual([1, true, 0]);
     env.audio.onended?.();
     expect([states, outcomes]).toEqual([['loading', 'playing', 'idle'], ['completed']]);
+  });
+
+  it('SAVED: stopping a saved line pauses the shared audio element at once', { meta: { guards: ['R299.1'] } }, async () => {
+    vi.useFakeTimers();
+    const env = setupEnv();
+    const s = makeControlledStream();
+    s.send(new Uint8Array([...header24k(24_000), ...new Uint8Array(24_000)])); s.close();
+    stubStreamFetch(s.body, 'hit');
+    const { readAloud } = await import('./playback');
+    let states: string[] = []; let outcomes: string[] = [];
+    readAloud('saved', 'zh', 'doubao', () => undefined, () => undefined, (st) => { states = [...states, st]; }, (o) => { outcomes = [...outcomes, o]; });
+    await flushMicrotasks();
+    const lateEnded = env.audio.onended;
+    expect([env.audio.plays, env.audio.playing, env.audio.pauses, typeof lateEnded, states]).toEqual([1, true, 0, 'function', ['loading', 'playing']]);
+    readAloud('', 'zh', 'doubao', () => undefined, () => undefined);
+    expect([env.audio.pauses, env.audio.pausedWhilePlaying, env.audio.playing]).toEqual([1, [true], false]);
+    expect([states, outcomes, env.sessionType()]).toEqual([['loading', 'playing', 'idle'], ['cancelled'], 'auto']);
+    lateEnded?.();
+    expect([states, outcomes, env.sessionType()]).toEqual([['loading', 'playing', 'idle'], ['cancelled'], 'auto']);
   });
 });
