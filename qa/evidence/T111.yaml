@@ -51,11 +51,11 @@ acs:
       - "test: qa/src/evals/retrieval-budget.test.ts :: starts calls while what is left covers the dearest one"
       - "test: qa/src/evals/retrieval-budget.test.ts :: makes no call when the budget is under one dearest call"
   - id: PHOTO
-    text: "This task leaves the notes of the photo pages as they were at 7fec21d: reading a photo, its text follow-up and its live voice chat still get up to 20 notes cut to 200 characters, and make no pick call. (T110, merged since, changed how the voice chat hears a missing letter, not its notes.)"
+    text: "This task leaves the notes of the photo pages as they were at 7fec21d: reading a photo, its text follow-up and its live voice chat still get up to 20 notes cut to 200 characters, and make no pick call. (T110, merged since, changed how the voice chat hears a missing letter, not its notes.) T128 replaced this rule so photo reading and live sessions get no notes until explaining a question."
     kind: unit
     evidence:
-      - "test: backend/src/routes/note-routes.test.ts :: a photo question and a live page session get the same notes as 7fec21d"
-      - "test: backend/src/routes/note-routes.test.ts :: gives a photo reading and its live chat twenty notes of the subject"
+      - "test: backend/src/routes/note-routes.test.ts :: a photo question and a live page session get no notes until she asks how"
+      - "test: backend/src/routes/note-routes.test.ts :: gives a photo reading and its live chat none of twenty-one notes"
   - id: J1
     text: "On the 检查 page a wrong question has had its one pick call and its explanation while the readings are still being confirmed, before 都对，开始批改 or 听讲解 is tapped; tapping them makes no second pick or explanation request; the explanation prompt carries the picked note whole and not the other note (fake model). J1NOTE shows that the keyword search would choose that other note."
     kind: ui

@@ -146,7 +146,7 @@
   {"id":"R73","ref":"test: backend/src/voice/persona.test.ts :: D69 (R73)","names":["personaFor (voice instructions from Settings) D69 (R73): in 拍照读题 her answer is checked by check_answer and explained, never left unjudged"]},
   {"id":"R73","ref":"test: backend/src/brain/reading.test.ts :: her answer gets the verdict from code","names":["askLesson (D69: the text follow-up checks her answer by code) her answer gets the verdict from code, and the prompt never holds the answer key otherwise"]},
   {"id":"R73","ref":"test: backend/src/voice/tools/reading.test.ts :: marks her answer against the key","names":["readingKit (D69: 拍照读题 voice checks her answer by code) marks her answer against the key of the question she is on"]},
-  {"id":"R73","ref":"test: backend/src/routes/learning.test.ts :: its only tool is check_answer","names":["starts a voice follow-up with the same choices, prior text question and saved methods; its only tool is check_answer (D69)"]},
+  {"id":"R73","ref":"test: backend/src/routes/learning.test.ts :: its only tool is check_answer","names":["starts a voice follow-up with the same choices and prior text question, and no saved notes; its tools are check_answer and get_method (D69, T128)"]},
   {"id":"R74","ref":"test: backend/src/brain/reading.test.ts :: keeps every question in printed order","names":["parseLesson (D66: every question on the photo) keeps every question in printed order with its number and answer key"]},
   {"id":"R74","ref":"test: web/src/reading/steps.test.ts :: D67: every question on the photo","names":["readSteps (拍照读题 order) D67: every question on the photo gets its own steps, in order"]},
   {"id":"R74","ref":"test: web/src/reading/steps.test.ts :: reads the question, then every option","names":["spokenQuestion (D67) reads the question, then every option in printed order"]},
@@ -597,7 +597,7 @@
   {"id":"R239","ref":"test: backend/src/brain/pick.test.ts :: keeps a question about letters, sounds or spelling","names":["pickPrompt keeps a question about letters, sounds or spelling to a note that teaches them"]},
   {"id":"R240","ref":"test: qa/src/evals/retrieval.test.ts :: treats a case as nothing-fits only without right","names":["retrieval scorer treats a case as nothing-fits only without right and also-fine notes"]},
   {"id":"R240","ref":"test: qa/src/evals/retrieval.test.ts :: counts oneOf as one right note","names":["retrieval scorer counts oneOf as one right note, found by either, with neither one unrelated"]},
-  {"id":"R241","ref":"test: backend/src/routes/note-routes.test.ts :: a photo question and a live page session get the same notes","names":["a photo question and a live page session get the same notes as 7fec21d"]},
+  {"id":"R241","ref":"test: backend/src/routes/note-routes.test.ts :: a photo question and a live page session get the same notes","names":["a photo question and a live page session get no notes until she asks how"]},
   {"id":"R242","ref":"test: qa/src/evals/retrieval-live.test.ts :: fails a committed recording with a reply the app cannot use","names":["live note-pick eval fails a committed recording with a reply the app cannot use, though the keyword search alone meets the bar"]},
   {"id":"R242","ref":"test: qa/src/evals/retrieval-live.test.ts :: names a case that should have asked the model and never did","names":["live note-pick eval names a case that should have asked the model and never did"]},
   {"id":"R242","ref":"test: qa/src/evals/retrieval-live.test.ts :: fails when the committed recording is absent","names":["live note-pick eval fails when the committed recording is absent or has no made-up records, naming the file"]},
@@ -637,6 +637,6 @@
   {"id":"R249","ref":"test: web/src/check/explain-key.test.ts :: asks once more for the one edited question, with its choices and skill kept through the regrade","names":["explanation key (F08) asks once more for the one edited question, with its choices and skill kept through the regrade"]},
   {"id":"R250","ref":"test: qa/src/explain-note-j1.test.ts :: the keyword search would choose the other note than the scripted pick","names":["F08 J1 explanation note: the keyword search would choose the other note than the scripted pick"]},
   {"id":"R251","ref":"test: backend/src/routes/pick-routes.test.ts :: picks once for voice homework explanations too","names":["picks once for voice homework explanations too"]},
-  {"id":"R251","ref":"test: backend/src/routes/note-routes.test.ts :: gives a photo reading and its live chat twenty notes of the subject","names":["gives a photo reading and its live chat twenty notes of the subject, no fewer and no more"]},
+  {"id":"R251","ref":"test: backend/src/routes/note-routes.test.ts :: gives a photo reading and its live chat twenty notes of the subject","names":["gives a photo reading and its live chat none of twenty-one notes"]},
   {"id":"R251","ref":"test: qa/src/evals/retrieval-live.test.ts :: fails a complete, used recording only for missing the bar","names":["live note-pick eval fails a complete, used recording only for missing the bar"]}
 ]
