@@ -24,9 +24,9 @@ const check = (x: World, ts: number, questions: readonly (readonly [string, stri
 };
 const upload = async (x: World, id: string) =>
   (await x.app.inject({ method: 'PUT', url: `/api/attempts/${id}/photo`, payload: { image: own, mime: 'image/jpeg' } })).json().photo.url as string;
-const remove = async (x: World, id: string) => { await x.app.inject({ method: 'DELETE', url: `/api/attempts/${id}/photo` }); return undefined; };
+const remove = (x: World, id: string) => x.app.inject({ method: 'DELETE', url: `/api/attempts/${id}/photo` });
 
-const onTwins = async (x: World, act: (x: World, id: string) => Promise<string | undefined>) => {
+const onTwins = async <T>(x: World, act: (x: World, id: string) => Promise<T>): Promise<T> => {
   writeTrace(x.dataDir, `${pageHash}.jpg`, page);
   check(x, 100, [['old-1', qA], ['old-2', qB]]);
   expect((await rowsOf(x)).map((r) => r.id)).toEqual(['old-2']);
