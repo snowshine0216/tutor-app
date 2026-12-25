@@ -1,0 +1,13 @@
+task: T126
+since: 99861bb72adab25eb8c683d6eb3d6b09b0caa086
+acs:
+  - id: SAVED
+    text: 'Stopping a saved line, or replacing it with an empty one, pauses the shared audio element, and the line ends as cancelled with a usable button.'
+    kind: unit
+    evidence:
+      - 'test: web/src/voice/playback-edges.test.ts :: SAVED: stopping a saved line pauses the shared audio element at once'
+  - id: H1
+    text: 'The parent agreed to this follow-up.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-25 replied "agree, start the follow-up PR with agy" (relayed by the coordinating agent)'
