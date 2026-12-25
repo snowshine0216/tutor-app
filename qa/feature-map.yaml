@@ -314,10 +314,12 @@ journeys:
   - id: J9
     title: Parent lists
     result: "covers 费用, 调用记录 and 学习情况: filters and paging in the URL, empty states, Phoenix export status
-      (`已全部发送`, `N 条待发送`, `Phoenix 待清除`, `Phoenix 已清除`), and 1280 / 390 px."
+      (`已全部发送`, `N 条待发送`, `Phoenix 待清除`, `Phoenix 已清除`), 异地备份 status in 设置 (`未设置`, Singapore dates, 48 h / 8
+      day warnings, `读不到备份状态`), 14/90/35-day backup retention wording, and 1280 / 390 px."
     subFeatures:
       - j9-costs
       - j9-trace
+      - j9-offsite
       - j9-dashboard
       - j9-empty
       - j9-phone
@@ -325,17 +327,20 @@ journeys:
       - /parent/costs
       - /parent/trace
       - /parent/dashboard
+      - /parent/settings
       - /api/usage/summary
       - /api/usage/calls
       - /api/usage/facets
       - /api/summary
       - /api/attempts
       - /api/trace/status
+      - /api/offsite/status
     guide: .claude/skills/verify-tutor/features/j9-parent-lists.md
     spec: qa/e2e/journeys/j9-parent-lists.spec.ts
     cases:
       - "J9 parent lists: filters and pages in the URL, empty states, no sideways scroll on a phone"
       - J9 trace export status shows sent, waiting, pending clear and cleared across 1280 and 390
+      - J9 offsite backup status shows unset, dates, warnings, errors and retention across 1280 and 390
     steps:
       - 1 costs
       - 2 costs-filtered
@@ -351,6 +356,12 @@ journeys:
       - 5 trace-cleared-recovered
       - 6 trace-status-layout-1280
       - 6 trace-status-layout-390
+      - 1 offsite-unset
+      - 2 offsite-warning
+      - 3 offsite-layout-1280
+      - 3 offsite-layout-390
+      - 4 offsite-error
+      - 5 offsite-retention-note
     caseSteps:
       "J9 parent lists: filters and pages in the URL, empty states, no sideways scroll on a phone":
         - 1 costs
@@ -368,8 +379,16 @@ journeys:
         - 5 trace-cleared-recovered
         - 6 trace-status-layout-1280
         - 6 trace-status-layout-390
+      J9 offsite backup status shows unset, dates, warnings, errors and retention across 1280 and 390:
+        - 1 offsite-unset
+        - 2 offsite-warning
+        - 3 offsite-layout-1280
+        - 3 offsite-layout-390
+        - 4 offsite-error
+        - 5 offsite-retention-note
     acIds:
       - T124.PAGE
+      - T130.PAGE
       - T46.AC4
   - id: J10
     title: 识别测试 word problems

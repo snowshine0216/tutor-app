@@ -2,6 +2,7 @@ import { backupAndPrune } from './backup.ts';
 import { acquireLock, releaseLock } from './lock.ts';
 import { isPaused, setPauseFile } from './pause.ts';
 import { finishManualRollback } from './recover.ts';
+import { formatOffsiteStatusLines, readOffsiteStatus } from './offsite-status.ts';
 import { pointCurrent } from './release.ts';
 import { readState, rebuildBrokenState, writeState } from './state.ts';
 import { runDeploy } from './run.ts';
@@ -32,6 +33,8 @@ const status = (io: Io): number => {
   io.log(`phase ${state.phase}`);
   io.log(`failed ${JSON.stringify(state.failed)}`);
   io.log(`backup ${state.backup ?? 'none'}`);
+  const offsite = io.layout.offsiteStatus ? readOffsiteStatus(io.layout.offsiteStatus) : { kind: 'missing' as const };
+  for (const line of formatOffsiteStatusLines(offsite)) io.log(line);
   return 0;
 };
 

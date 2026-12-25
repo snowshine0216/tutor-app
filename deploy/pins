@@ -4,3 +4,6 @@ NODE_FILE=node-v24.19.0-linux-x64.tar.xz
 UV_VERSION=0.14.0
 UV_SHA256=5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
 UV_FILE=uv-x86_64-unknown-linux-gnu.tar.gz
+AGE_VERSION=1.4.0
+AGE_SHA256=63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
+AGE_FILE=age-v1.4.0-linux-amd64.tar.gz
