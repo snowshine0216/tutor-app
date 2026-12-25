@@ -9,3 +9,4 @@ Spec: `docs/SPEC-attempt-photo.md`. Criteria: `tasks/acceptance.yaml` T127. The 
 - [x] Journey, feature files, feature map
 - [ ] Review, full verify, independent grade, PR
 - [ ] After the merge: the parent opens the two ①②③④ rows of 2026-12-24 and sees their sheet
+- [ ] Before `FIGURES_ENABLED` is ever turned on (T108): carry a picture over by figure as well as by words (spec, limits)

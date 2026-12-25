@@ -58,6 +58,8 @@ acs:
       - 'test: backend/src/photos/fresh-review.test.ts :: KEEP: a removed picture stays removed when the other near-duplicate is shown after the re-check'
       - 'test: backend/src/photos/fresh-review.test.ts :: KEEP: an uploaded picture stays when the other near-duplicate is shown, and no file is left behind'
       - 'test: backend/src/photos/fresh-review.test.ts :: KEEP: a third wording that fits both near-duplicates carries the choice of the shown one'
+      - 'test: backend/src/photos/fresh-review.test.ts :: KEEP: a removal survives when the shown row of the next check was deleted and its near-duplicate stayed hidden'
+      - 'test: backend/src/photos/fresh-review.test.ts :: KEEP: a check whose linking failed never undoes the choice of the check before it'
   - id: DELETE
     text: 'A shared file goes with its last visible row, and is then no longer served.'
     kind: unit
