@@ -88,6 +88,17 @@ describe('T112b part 2: check_answer read-only rules and resets', () => {
     expect(right.saved()).toEqual([{ n: 1, answer: 'ou', right: true }]);
   });
 
+  it('check_answer("no") clears collected letters, but keeps them and the offer while the offer is open', { meta: { guards: ['R310.29'] } }, async () => {
+    const [collecting, offered] = [transcript(HOUSE), transcript(HOUSE)];
+    collecting.say('o');
+    expect((await collecting.check('no')).text).toBe(NO_FIRST);
+    expect(collecting.say('u').text).toBe('And the second one?');
+    ['o', 'good', 'dog', 'bad'].forEach((said) => offered.say(said));
+    expect((await offered.check('no')).text).toBe(LINE1_AT('second'));
+    expect(offered.say('u').text).toMatch(/great job/i);
+    expect([collecting.saved(), offered.saved()]).toEqual([[], [{ n: 1, answer: 'ou', right: true }]]);
+  });
+
   it('replays spec section 6 examples and clears all state on new question', { meta: { guards: ['R310.18'] } }, () => {
     const [ex1, ex2, ex3] = [transcript(HOUSE), transcript(HOUSE), transcript(CAT_LAST)];
     expect([ex1.say('o').text, ex1.say('u').text]).toEqual(['And the second one?', expect.stringMatching(/great job/i)]);

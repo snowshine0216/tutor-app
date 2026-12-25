@@ -190,7 +190,7 @@ const readOnce = (blank: BlankInfo, said: string, isTool = false): BlankReply =>
     ?? (!isTool && BARE_SKIP_RE.test(p.raw) ? { kind: 'skip' } : null) ?? directRight(blank, sets, p)
     ?? (NAV_SKIP_RE.test(p.raw) ? { kind: 'skip' } : null) ?? (p.tokens.length === 1 && p.tokens[0] === 'help' ? { kind: 'help' } : null)
     ?? zhLeadingNo(blank, p) ?? bareEn(p) ?? (p.tokens.every(isFiller) ? { kind: 'asking' } : null)
-    ?? readFormatted(blank, sets, p) ?? readBarePart(sets, p) ?? readParsed(blank, sets, p);
+    ?? (blank.typed ? null : readFormatted(blank, sets, p) ?? readBarePart(sets, p)) ?? readParsed(blank, sets, p);
 };
 
 /** Classify any reply on a missing-letter blank into one non-verdict kind. Linear in reply length. */

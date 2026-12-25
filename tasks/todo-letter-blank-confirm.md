@@ -14,7 +14,7 @@ Started 2026-12-24.
 - [x] **P0.1 Branch.** `feat/t112-blank-confirm` from `4e36007`, squashed and rebased on `main`. Accept: typecheck and all tests pass.
 - [x] **P0.2 T113's own records removed.** Accept: `npm run verify:checks` passes without a new ledger row or case list.
 - [ ] **P0.3 Guard list.** Every guarded letter test whose result changes, old and new. Accept: the parent has seen it. *(41 entries in `qa/src/guards/changes.ts`; awaits owner review.)*
-- [ ] **P0.4 Records.** Spec, plan, todo and handoffs on the branch; the parent's answers in the spec; T112 and T112b in `tasks/acceptance.yaml`. *(`T112` added in p7; `T112b` pending for PR 2.)*
+- [ ] **P0.4 Records.** Spec, plan, todo and handoffs on the branch; the parent's answers in the spec; T112 and T112b in `tasks/acceptance.yaml`. *(`T112` added in p7; `T112b` added in PR 2.)*
 
 ## Phase 1 · Failing tests
 - [x] **P1.1 B1 conversations.** Accept: fails on the P0.1 code, and its judge does not import the app's reader.
@@ -45,6 +45,7 @@ Started 2026-12-24.
 - `"回答是什么？A"` asks again / returns unclear because of the question mark and unknown Chinese.
 - `a _ I girl.` (ambiguous `a` / `I` spacing edge case).
 - `reading-fill-wrong.ts` nested repeats on the ordinary path were left untouched.
-- `check_answer("no")` while letters are being collected clears them; an unclear `check_answer` after all letters were given can cost one more question; `"oh"` after a finished single-letter question can open it again, as on main.
+- `check_answer("no")` while letters are being collected clears them (during the move-on offer it keeps them); an unclear `check_answer` after all letters were given can cost one more question, and a letter given by position right after it can be put together with the earlier letters (still asked before anything is saved); `"oh"` after a finished single-letter question can open it again, as on main.
 - Remaining PR 2 notes: keep gap boundaries in `BlankReading` and use one shared correctness operation (partial answers are now in `LetterState.parts`).
-- A typed question without the answer format (`O?`, `b 对吗？`) is still marked at once, as on main; guard R131.1 expects it.
+- When both Z and Q are in the answer (`_ u i z`, quiz), the example letter Q gives the missing letter away; nothing is saved.
+- Typed answers are read exactly as on main: a short typed question (`O?`, `b 对吗？`, `空格里填O，没错吧`) is marked at once (guard R131.1 expects it), and typed `the blank is A` is not graded.

@@ -3,7 +3,7 @@ import { blankFills } from './blank-fills';
 import { readBlankReply } from './blank-reply';
 import { LETTER_NAMES } from './blank-words';
 import type { BlankInfo } from './blank-parse';
-import { assessReadingAnswer } from './reading-check';
+import { assessReadingAnswer, buildEnglishFillSpec } from './reading-check';
 
 const makeBlank = (sentence: string, answer: string, pattern: string, accepted: string[] = []): BlankInfo => {
   const filled = blankFills(sentence, pattern, answer, '', accepted);
@@ -112,8 +112,11 @@ const checkFramingTails = (catBlank: BlankInfo, houseBlank: BlankInfo): void => 
   expect(readBlankReply(houseBlank, 'yes, the first blank is A, the second blank is I, 老师')).toEqual({ kind: 'yes', letters: 'ai' });
 };
 
-const typedCat: Parameters<typeof assessReadingAnswer>[0] = {
-  sentence: 'It is a c _ t.', options: [], answer: 'a', answerSpec: { kind: 'english-fill', mode: 'missing-letters', answer: 'a', accepted: ['cat'] },
+const typedCat = (said: string) => {
+  const sentence = 'It is a c _ t.';
+  const answerSpec = buildEnglishFillSpec({ subject: 'english', kind: 'fill', sentence, options: [], answer: 'a' });
+  const got = assessReadingAnswer({ sentence, options: [], answer: 'a', answerSpec }, said);
+  return got.kind === 'verdict' ? got.verdict.right : got.kind;
 };
 
 describe('T112b: openings and answer format', () => {
@@ -139,11 +142,11 @@ describe('T112b: openings and answer format', () => {
     checkFramingTails(catBlank, houseBlank);
   });
 
-  it('leaves a typed question in the answer format ungraded and marks a typed statement', { meta: { guards: ['R310.28'] } }, () => {
-    const typed = (said: string) => assessReadingAnswer(typedCat, said);
-    for (const said of ['the blank is O?', 'the blank is A?', '空格里填 O 吗', 'the first blank is O, is that right']) expect(typed(said), said).toEqual({ kind: 'none' });
-    expect(typed('the blank is O')).toMatchObject({ kind: 'verdict', verdict: { answer: 'o', right: false } });
-    expect(typed('the blank is A')).toMatchObject({ kind: 'verdict', verdict: { answer: 'a', right: true } });
-    expect(typed('b 对吗？')).toMatchObject({ kind: 'verdict', verdict: { answer: 'b', right: false } });
+  it('keeps typed replies out of the spoken answer format', { meta: { guards: ['R310.28'] } }, () => {
+    for (const start of ['the blank is ', 'the black is ', 'the first blank is ', 'yes, the blank is ', 'um, the blank is ']) {
+      for (const end of ['', '?', '，没错吧', '，可以吧', '，可能吧', '呢', ', is that right']) expect(typedCat(`${start}O${end}`), `${start}O${end}`).toBe('none');
+    }
+    for (const said of ['a', 'cat', 'the letter is A', '空格里填 A']) expect(typedCat(said), said).toBe(true);
+    for (const said of ['o', 'the letter is O', '空格里填 O', 'b 对吗？']) expect(typedCat(said), said).toBe(false);
   });
 });

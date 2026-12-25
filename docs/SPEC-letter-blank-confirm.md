@@ -139,6 +139,7 @@ Decided 2026-12-24: on whole-word blanks after a contraction (`It's a ____.`, `T
 7. **The same letter said again is not a yes.** The question is asked once more, then she is asked which letter is missing. Nothing is saved.
    A right letter said again is marked right.
 8. **Typed answers:** a typed letter or fitting word is marked at once, because nothing can be misheard. Other typed words are not graded.
+   The answer format of section 3 is for voice only; typed answers are read as before T112b (the parent's choice, 2026-12-25).
 9. **Reviews:** the coordinator judges which review findings matter. A false mistake, a lost right answer on the fixed list, a change outside letter
    blanks, or a slow or crashing backend stops publishing. Other findings are recorded for later.
 10. "black" and "plank" after "the" (or alone before "is") count as "blank", because speech recognition may write them (chosen by the coordinating agent on 2026-12-25; the parent may change it).
