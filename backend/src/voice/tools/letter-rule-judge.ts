@@ -15,7 +15,7 @@ const ASKED_END = new RegExp(
 const QUESTION_MARK_RE = /[?？⁇⁈⁉‽]/;
 const THINK_YES_RE = /\bi\s+think\b/i;
 
-const DISQUALIFY: ReadonlySet<PieceKind> = new Set(['refusal', 'hesitation', 'navigation', 'letter', 'word', 'article', 'question']);
+const DISQUALIFY: ReadonlySet<PieceKind> = new Set(['refusal', 'hesitation', 'doubt', 'navigation', 'letter', 'word', 'article', 'question']);
 
 const exactPrompt = (letters: string): string => {
   const up = letters.toUpperCase();

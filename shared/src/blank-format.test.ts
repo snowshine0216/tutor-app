@@ -3,6 +3,7 @@ import { blankFills } from './blank-fills';
 import { readBlankReply } from './blank-reply';
 import { LETTER_NAMES } from './blank-words';
 import type { BlankInfo } from './blank-parse';
+import { assessReadingAnswer } from './reading-check';
 
 const makeBlank = (sentence: string, answer: string, pattern: string, accepted: string[] = []): BlankInfo => {
   const filled = blankFills(sentence, pattern, answer, '', accepted);
@@ -88,8 +89,8 @@ const checkPoliteAndRight = (catBlank: BlankInfo, funBlank: BlankInfo, milkBlank
 const checkQuestionsAndWhy = (catBlank: BlankInfo, funBlank: BlankInfo): void => {
   expect(readBlankReply(funBlank, 'the blank is you?')).toEqual({ kind: 'letters', letters: 'u', plain: false, asking: true });
   expect(readBlankReply(funBlank, '空格里填 you 吗')).toEqual({ kind: 'letters', letters: 'u', plain: false, asking: true });
-  expect(readBlankReply(catBlank, 'the blank is A?')).toEqual({ kind: 'letters', letters: 'a', plain: true, asking: true });
-  expect(readBlankReply(catBlank, 'the blank is O?')).toEqual({ kind: 'letters', letters: 'o', plain: true, asking: true });
+  expect(readBlankReply(catBlank, 'the blank is A?')).toEqual({ kind: 'letters', letters: 'a', plain: false, asking: true });
+  expect(readBlankReply(catBlank, 'the blank is O?')).toEqual({ kind: 'letters', letters: 'o', plain: false, asking: true });
   expect(readBlankReply(catBlank, 'the blank is why?')).toEqual({ kind: 'letters', letters: 'y', plain: false, asking: true });
   expect(readBlankReply(catBlank, 'the blank is why')).toEqual({ kind: 'letters', letters: 'y', plain: false });
   expect(readBlankReply(oneLetterBlank('y'), 'the blank is why')).toEqual({ kind: 'right', answer: 'y' });
@@ -97,10 +98,29 @@ const checkQuestionsAndWhy = (catBlank: BlankInfo, funBlank: BlankInfo): void =>
   expect(readBlankReply(catBlank, '空格里填 good')).toEqual({ kind: 'unclear' });
 };
 
+const checkFramingTails = (catBlank: BlankInfo, houseBlank: BlankInfo): void => {
+  for (const tail of ['可能吧', '吧', '我想', '应该是', '呀']) {
+    for (const p of ['', '。', '？']) {
+      for (const [b, s] of [[catBlank, `对，空格里填O，${tail}${p}`], [catBlank, `yes, the blank is O, ${tail}${p}`], [houseBlank, `yes, the first blank is A, the second blank is I, ${tail}${p}`]] as const) {
+        expect(readBlankReply(b, s).kind, s).not.toBe('yes');
+      }
+    }
+  }
+  for (const s of ['对，空格里填O', 'yes, the blank is O', 'yes, the blank is O, please', '对，空格里填O，老师', 'yes, the blank is O, 老师']) {
+    expect(readBlankReply(catBlank, s), s).toEqual({ kind: 'yes', letters: 'o' });
+  }
+  expect(readBlankReply(houseBlank, 'yes, the first blank is A, the second blank is I, 老师')).toEqual({ kind: 'yes', letters: 'ai' });
+};
+
+const typedCat: Parameters<typeof assessReadingAnswer>[0] = {
+  sentence: 'It is a c _ t.', options: [], answer: 'a', answerSpec: { kind: 'english-fill', mode: 'missing-letters', answer: 'a', accepted: ['cat'] },
+};
+
 describe('T112b: openings and answer format', () => {
   const catBlank = makeBlank('It is a c _ t.', 'a', 'c_t', ['cat']);
   const funBlank = makeBlank('It is f _ n.', 'u', 'f_n', ['fun']);
   const milkBlank = makeBlank('Drink m i _ k.', 'l', 'mi_k', ['milk']);
+  const houseBlank = makeBlank('It is a h _ _ s e.', 'ou', 'h__se', ['house']);
 
   it('reads every letter and listed spelling after every opening (right and wrong)', { meta: { guards: ['R310.1'] } }, () => {
     const byLetter = spellingsByLetter();
@@ -113,5 +133,17 @@ describe('T112b: openings and answer format', () => {
     checkQuestionsAndWhy(catBlank, funBlank);
     checkYesNoRefusal(catBlank);
     checkOrdinalBounds(catBlank);
+  });
+
+  it('never confirms a Chinese framing tail as yes while keeping clear and polite forms', { meta: { guards: ['R310.25'] } }, () => {
+    checkFramingTails(catBlank, houseBlank);
+  });
+
+  it('leaves a typed question in the answer format ungraded and marks a typed statement', { meta: { guards: ['R310.28'] } }, () => {
+    const typed = (said: string) => assessReadingAnswer(typedCat, said);
+    for (const said of ['the blank is O?', 'the blank is A?', '空格里填 O 吗', 'the first blank is O, is that right']) expect(typed(said), said).toEqual({ kind: 'none' });
+    expect(typed('the blank is O')).toMatchObject({ kind: 'verdict', verdict: { answer: 'o', right: false } });
+    expect(typed('the blank is A')).toMatchObject({ kind: 'verdict', verdict: { answer: 'a', right: true } });
+    expect(typed('b 对吗？')).toMatchObject({ kind: 'verdict', verdict: { answer: 'b', right: false } });
   });
 });

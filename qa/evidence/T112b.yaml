@@ -2,11 +2,13 @@ task: T112b
 since: 56372635c8d015eb609db05e9d7c31651964450f
 acs:
   - id: B3
-    text: "All 26 letters and all 39 listed spellings in LETTER_NAMES (91 spellings total including lower and upper case) are checked after all 29 single-blank English and Chinese openings (both right and wrong: 5,278 checks) in blank-format.test.ts; 第N个是 across all 8 ordinals matches 第N个空是 in blank-format-parts.test.ts. Bare letter names remain questions, yes/no/refusal/junk/ordinal-out-of-range cases behave as specified, and a 180-word reply full of openings finishes under 50 ms. Live speech is UNPROVEN and not claimed."
+    text: "All 26 letters (lower and upper case) and all 39 names in LETTER_NAMES (with double-u supplied as \"double u\"; 91 spellings total) are checked after all 29 single-blank English and Chinese openings (both right and wrong: 5,278 checks) in blank-format.test.ts; 第N个是 across all 8 ordinals matches 第N个空是 in blank-format-parts.test.ts. Bare letter names remain questions, yes/no/refusal/junk/ordinal-out-of-range cases behave as specified, doubtful Chinese framing tails never confirm as yes, a typed question in the answer format is left ungraded while a typed statement is marked, and a 180-word reply full of openings finishes under 50 ms. Live speech is UNPROVEN and not claimed."
     kind: unit
     evidence:
       - "test: shared/src/blank-format.test.ts :: reads every letter and listed spelling after every opening (right and wrong)"
       - "test: shared/src/blank-format.test.ts :: keeps bare letter names as questions and enforces refusal, yes/no, junk and ordinal bounds"
+      - "test: shared/src/blank-format.test.ts :: never confirms a Chinese framing tail as yes while keeping clear and polite forms"
+      - "test: shared/src/blank-format.test.ts :: leaves a typed question in the answer format ungraded and marks a typed statement"
       - "test: shared/src/blank-format-parts.test.ts :: reads 第N个是 across all eight ordinals like 第N个空是"
       - "test: shared/src/blank-format-parts.test.ts :: reads a 180-word reply full of openings in under 50 ms"
   - id: B5
@@ -21,7 +23,7 @@ acs:
       - "test: backend/src/routes/letter-steps-voice.test.ts :: moves on with no row after three unclear replies and \"yes\""
       - "test: backend/src/routes/letter-steps-voice.test.ts :: stops cleanly on the last question after three unclear replies and \"yes\""
   - id: B6
-    text: "On the listed cases in blank-format-parts.test.ts, letter-steps-parts.test.ts and the real /ws/voice route test in letter-steps-voice.test.ts, longer blanks collect parts in order, support at-positions and replacement, handle multi-letter parts, whole words, yes/no during collection and open confirm, accept single LETTER_NAMES only while asking for one letter of a longer blank, replay the spec section 6 examples, clear state on a new question, and do not reopen a finished question on a part reply. Live speech is UNPROVEN and not claimed."
+    text: "On the listed cases in blank-format-parts.test.ts, letter-steps-parts.test.ts and the real /ws/voice route test in letter-steps-voice.test.ts, longer blanks collect parts in order, support at-positions and replacement, handle multi-letter parts, whole words, yes/no during collection and open confirm, treat a bare \"oh\" as O at once when an O is missing and accept other single LETTER_NAMES such as \"you\" only while one letter is asked, cover the three section 6 examples and coming back to question 1, and do not reopen a finished question on a part reply. Live speech is UNPROVEN and not claimed."
     kind: unit
     evidence:
       - "test: shared/src/blank-format-parts.test.ts :: reads single letters, ordinals, combined openings, and guards edge phrases"
@@ -32,7 +34,7 @@ acs:
       - "test: backend/src/voice/tools/letter-steps-parts.test.ts :: does not reopen a finished question on a part reply in awaiting_next or finished phase"
       - "test: backend/src/routes/letter-steps-voice.test.ts :: handles `h _ _ s e`: \"o\", \"u\" right with no row, and \"a\", \"i\", \"yes\" saves one mistake \"ai\""
   - id: B1
-    text: "On 20,000 generated conversations in letter-rule.test.ts (with openings, ordinals, part replies and offer replies added) and 20,000 generated talks in letter-invariants.test.ts, a mistake on a letter blank is saved only when her last reply was a clear yes and the tutor's last line asked about exactly those letters. The judge does not import the app's reader. Live speech is UNPROVEN and not claimed."
+    text: "On 20,000 generated conversations in letter-rule.test.ts (with openings, ordinals, part replies, offer replies and doubtful tails such as 可能吧, 吧, 我想, 应该是, 呀, 对吧, 对吗, 对不对, 是吗, maybe, I think, I guess, perhaps, probably added) and 20,000 generated talks in letter-invariants.test.ts, a mistake on a letter blank is saved only when her last reply was a clear yes and the tutor's last line asked about exactly those letters. The judge does not import the app's reader. Live speech is UNPROVEN and not claimed."
     kind: unit
     evidence:
       - "test: backend/src/voice/tools/letter-rule.test.ts :: recognises only the exact backend question at the end of the line"
@@ -40,15 +42,17 @@ acs:
       - "test: backend/src/voice/tools/letter-rule.test.ts :: rejects every disallowed confirmation shape"
       - "test: backend/src/voice/tools/letter-rule.test.ts :: never saves a wrong answer without a clear spoken yes to the exact letters asked"
       - "test: backend/src/voice/tools/letter-invariants.test.ts :: F03 invariants: a letter mistake is saved only for letters she named or agreed to"
+      - "test: shared/src/blank-format-table.test.ts :: never confirms a mistake with a doubt word, and confirms every clear form"
+      - "test: backend/src/voice/tools/letter-steps.test.ts :: re-asks instead of saving a mistake when a yes opening ends with a Chinese framing tail"
   - id: B2
-    text: "On the fixed list of 1,568 entries across 25 blanks in letter-right.fixture.json, the generated right-form blanks in letter-blanks.test.ts, and right forms among hesitations in letter-invariants.test.ts, every reply that these lists expect to be right is still marked right. The lists, their exceptions and letter-invariants.accepted.json (22 mixed replies that ask again) are the ones T112 merged and are unchanged. Not every possible reply is tested. Live speech is UNPROVEN and not claimed."
+    text: "On the fixed list of 1,568 entries across 25 blanks in letter-right.fixture.json, the generated right-form blanks in letter-blanks.test.ts, and right forms among hesitations in letter-invariants.test.ts, every reply that these lists expect to be right is still marked right. The lists, their exceptions and letter-invariants.accepted.json (22 mixed replies: 21 ask again and one continues after an answer already marked right) are the ones T112 merged and are unchanged. Not every possible reply is tested. Live speech is UNPROVEN and not claimed."
     kind: unit
     evidence:
       - "test: backend/src/voice/tools/letter-right.test.ts :: saves every fixture reply right once (at once where main did it at once, else at once or after yes)"
       - "test: backend/src/voice/tools/letter-blanks.test.ts :: accepts every generated blank key and word (excluding origin/main exceptions)"
       - "test: backend/src/voice/tools/letter-invariants.test.ts :: F03 invariants: a right form among hesitations is graded right"
   - id: B7
-    text: "On the listed cases in letter-steps-parts.test.ts, check_answer only looks for part and unclear replies: it returns the current step line without changing parts, count or offer, never moves on or confirms by itself, and saves right answers as today. As before this change, an unclear reply through check_answer drops an open letter question. Not every possible reply is tested. Live speech is UNPROVEN and not claimed."
+    text: "On the listed cases in letter-steps-parts.test.ts, check_answer only looks for part and unclear replies: it returns the current step line without changing parts, count or offer, never moves on or confirms by itself, and saves right answers as today. A refusal through check_answer clears collected letters, and as before this change, an unclear reply through check_answer drops an open letter question. Not every possible reply is tested. Live speech is UNPROVEN and not claimed."
     kind: unit
     evidence:
       - "test: backend/src/voice/tools/letter-steps-parts.test.ts :: only looks for part and unclear, never changes parts/count/offer, never moves on or confirms"

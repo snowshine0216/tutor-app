@@ -33,16 +33,18 @@ Started 2026-12-24.
 - [ ] **P2.9 Full verify, grade, push, PR.** The merge waits for the parent.
 
 ## Phase 3 · T112b (PR 2), after PR 1 is merged
-- [x] **P3.1 Answer format** (B3). Accept: 26 letters × 39 listed spellings × 29 openings (right/wrong), `第N个是` ordinals, edge bounds and 180-word reply < 50 ms pass in `blank-format*.test.ts`.
+- [x] **P3.1 Answer format** (B3). Accept: (26 × 2 + 39) spellings (with `double-u` supplied as `"double u"`) × 29 openings (right and wrong: 5,278 checks), `第N个是` ordinals, edge bounds, doubtful Chinese framing tails and 180-word reply < 50 ms pass in `blank-format*.test.ts`.
 - [x] **P3.2 Unclear steps** (B5). Accept: English format, Chinese format, move-on/last-question offer, Z/Q, offer yes/no words, `noteBotTurn` safety and `/ws/voice` routes pass in `letter-steps.test.ts` and `letter-steps-voice.test.ts`.
-- [x] **P3.3 One letter at a time** (B6). Accept: ordered/indexed/replaced parts, single letter names only while asked, read-only `check_answer`, finished-question guard and `/ws/voice` route pass in `letter-steps-parts.test.ts` and `letter-steps-voice.test.ts`.
+- [x] **P3.3 One letter at a time** (B6). Accept: ordered/indexed/replaced parts, bare `"oh"` counted as O when an O is missing and other single letter names (such as `"you"`) only while asked, three section 6 examples and coming back to question 1, read-only `check_answer` (a refusal clears collected letters), finished-question guard and `/ws/voice` route pass in `letter-steps-parts.test.ts` and `letter-steps-voice.test.ts`.
 - [ ] **P3.4 Same checks as P2.6 to P2.9.**
 
 ## Known gaps and later ideas
 - A paraphrased model question after `check_answer` does not count as asking the exact letter, so a following `yes` costs one extra question.
 - `我特别确定是A` costs one extra question because 别 inside 特别 counts as a negation (then A is marked right).
-- 22 random mixed replies in `backend/src/voice/tools/letter-invariants.accepted.json` differ from `origin/main`: they save nothing and ask again instead of saving right (checked on fixed seeds, not every possible reply).
+- 22 random mixed replies in `backend/src/voice/tools/letter-invariants.accepted.json` differ from `origin/main`: 21 save nothing and ask again instead of saving right, and one continues after an answer already marked right (checked on fixed seeds, not every possible reply).
 - `"回答是什么？A"` asks again / returns unclear because of the question mark and unknown Chinese.
 - `a _ I girl.` (ambiguous `a` / `I` spacing edge case).
 - `reading-fill-wrong.ts` nested repeats on the ordinary path were left untouched.
+- `check_answer("no")` while letters are being collected clears them; an unclear `check_answer` after all letters were given can cost one more question; `"oh"` after a finished single-letter question can open it again, as on main.
 - Remaining PR 2 notes: keep gap boundaries in `BlankReading` and use one shared correctness operation (partial answers are now in `LetterState.parts`).
+- A typed question without the answer format (`O?`, `b 对吗？`) is still marked at once, as on main; guard R131.1 expects it.

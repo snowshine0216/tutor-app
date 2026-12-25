@@ -51,7 +51,7 @@ it.each(OTHER)('F03 unclear: %i after %s, %s then yes saves no mistake', { meta:
   const s = session(n, opener);
   const spoke = s.say(reply);
   if (reply === 'P，pig 的 P。' || reply === 'pig 的 P') expect(spoke).toMatch(/right/i);
-  else expect(spoke).toMatch(/^Tell me like this: the (?:first )?blank is Z\./);
+  else expect(spoke).toMatch(/^Tell me like this: the (?:first )?blank is Z\. (?:Which letter goes in the blank\?|What is the first missing letter\?)$/);
   s.say('yes');
   expect(s.saved.filter((row) => !row[1])).toEqual([]);
 });

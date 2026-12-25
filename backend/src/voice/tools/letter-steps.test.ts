@@ -96,4 +96,27 @@ describe('T112b part 2: unclear escalation (B5)', () => {
       .forEach((said) => check(CAT, false, said, ['reply', LINE1_ONE('Z'), 1, []]));
     check(CAT, true, '可以吗？', ['reply', OFFER_NEXT, 1, []]);
   });
+
+  const checkTailPair = (tail: string, p: string) => {
+    const HOUSE = { sentence: 'It is a h _ _ s e.', answer: 'ou', accepted: ['house'], hasNext: true };
+    const s = transcript(CAT);
+    expect(s.say('o').text).toBe(ASK_ONE('O'));
+    expect(s.say(`对，空格里填O，${tail}${p}`).saved, `${tail}${p}`).toEqual([]);
+    expect(s.saved()).toEqual([]);
+    const h = transcript(HOUSE);
+    expect(h.say('a i').text).toBe('The blanks are the letters "A, I". Right?');
+    expect(h.say(`yes, the first blank is A, the second blank is I, ${tail}${p}`).saved).toEqual([]);
+    expect(h.saved()).toEqual([]);
+  };
+
+  it('re-asks instead of saving a mistake when a yes opening ends with a Chinese framing tail', { meta: { guards: ['R310.27'] } }, () => {
+    for (const p of ['', '。', '？']) {
+      for (const tail of ['可能吧', '吧', '我想', '应该是', '呀']) checkTailPair(tail, p);
+    }
+    for (const clear of ['对，空格里填O', 'yes, the blank is O', 'yes, the blank is O, please', '对，空格里填O，老师']) {
+      const s = transcript(CAT);
+      expect(s.say('o').text).toBe(ASK_ONE('O'));
+      expect(s.say(clear).saved, clear).toEqual([{ n: 1, answer: 'o', right: false }]);
+    }
+  });
 });

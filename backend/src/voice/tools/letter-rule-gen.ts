@@ -1,7 +1,7 @@
 // B1 generator: 2-5 turn conversations on varied missing-letter blanks using tagged reply pieces (no app reader imports).
 import { random } from './letter-random';
 
-export type PieceKind = 'letter' | 'article' | 'word' | 'refusal' | 'yes' | 'hesitation' | 'navigation' | 'framing' | 'question' | 'chinese';
+export type PieceKind = 'letter' | 'article' | 'word' | 'refusal' | 'yes' | 'hesitation' | 'doubt' | 'navigation' | 'framing' | 'question' | 'chinese';
 export type Piece = { text: string; kind: PieceKind; letter?: string };
 type GenBlank = { sentence: string; key: string; word: string; wrong: string; accepted: readonly string[]; evidence: string };
 export type BotLineKind = 'exact' | 'paraphrase' | 'mentionOther' | 'partial' | 'zhAfter' | 'midSentence' | 'other' | 'next' | 'none';
@@ -55,6 +55,7 @@ const tag = (kind: PieceKind, texts: readonly string[]): readonly Piece[] => tex
 const YES = tag('yes', ['yes', 'yeah', 'okay', 'ok', 'sure', 'right', 'Oh, yes!', '对', '是的', '好的', '没错', '嗯']);
 const REFUSALS = tag('refusal', ['no', 'nope', 'not', '不是', '不对', '别']);
 const HESITATIONS = tag('hesitation', ['um', 'uh', 'hmm', 'er', 'ah', '呃']);
+const DOUBT_TAILS = tag('doubt', ['可能吧', '吧', '我想', '应该是', '应该', '呀', '啊', '呢', '了', '可能', '我觉得', '我觉着', '我想是', '对吧', '对吗', '对不对', '是吗', 'maybe', 'I think', 'I guess', 'perhaps', 'probably']);
 const NAV = tag('navigation', ['next', 'next one', 'go on', 'skip', 'please repeat', 'repeat', '下一题', '跳过', '再读一遍']);
 const FRAMING = tag('framing', ['please', 'I think', 'it is', 'the letter', 'I mean']);
 const OPENINGS = tag('framing', [
@@ -86,7 +87,7 @@ const pickPiece = (r: Rng, blank: GenBlank): Piece => {
   const allNames = Object.keys(NAMES).map((ch) => ({ text: NAMES[ch]!, kind: 'letter' as const, letter: ch }));
   const pools: readonly (readonly Piece[])[] = [
     wrongLetters, wrongLetters, keyLetters, allNames, YES, YES, REFUSALS,
-    HESITATIONS, NAV, FRAMING, QUESTIONS, ARTICLES, CHINESE, WRONG_WORDS, tag('word', [blank.word]),
+    HESITATIONS, DOUBT_TAILS, NAV, FRAMING, QUESTIONS, ARTICLES, CHINESE, WRONG_WORDS, tag('word', [blank.word]),
   ];
   return r.pick(r.pick(pools));
 };
@@ -106,7 +107,10 @@ const formatTurn = (r: Rng, blank: GenBlank): GenTurn => {
   const src = r.next() < 0.6 ? blank.wrong : blank.key;
   const ch = src[Math.floor(r.next() * src.length)]!;
   const val = r.pick(letterPieces(ch));
-  const pieces = r.next() < 0.25 ? [r.pick(HESITATIONS), open, val] : [open, val];
+  const roll = r.next();
+  const pieces = roll < 0.25 ? [r.pick(HESITATIONS), open, val]
+    : roll < 0.6 ? [r.pick(YES), open, val, r.pick(DOUBT_TAILS)]
+      : [open, val];
   return makeTurn(r, joinPieces(r, pieces), pieces, 0.3);
 };
 

@@ -20,7 +20,7 @@ const SPOKEN = [
   ['drops B', ['no', 'nope', 'nah', 'not yet', '不', '不是', '不对', '不要', '不用'], /^Okay\. Which letter goes in the blank\?$/, ''],
   ['moves on', ['next', 'skip', 'go on', '下一题', '跳过', '继续'], /^Question 2/, ''],
   ['asks about B again', ['可以', '行', '要', '懂了', '明白', '明白了', '知道了', '等一下', '再说一次'], /^The blank is the letter "B"\. Right\?$/, ''],
-  ['asks which letter', ['wait', 'got it', 'understand', 'I understand', 'help'], /^Tell me like this: the blank is Z\./, ''],
+  ['asks which letter', ['wait', 'got it', 'understand', 'I understand', 'help'], /^Tell me like this: the blank is Z\. Which letter goes in the blank\?$/, ''],
   ['reads the question again', ['repeat', 'say it again', 'please repeat', '再说一遍', '再读一遍', '重读'], /^Question 1/, ''],
 ] as const;
 
@@ -38,7 +38,7 @@ describe('F03 bare words on an open letter question', () => {
     for (const word of words) {
       const { saved, say } = session(sheet('s o _ p', 'u', 'soup'));
       say('bee');
-      const expected = word === 'help' ? /^continue$/ : UNCLEAR_OPEN.has(word) ? /^Tell me like this: the blank is Z\./ : answer;
+      const expected = word === 'help' ? /^continue$/ : UNCLEAR_OPEN.has(word) ? /^Tell me like this: the blank is Z\. Which letter goes in the blank\?$/ : answer;
       expect(say(word), word).toMatch(expected);
       expect(saved.join(), word).toBe(saves);
     }

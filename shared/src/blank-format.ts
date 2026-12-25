@@ -75,7 +75,7 @@ const stepRightEdge = (toks: readonly string[], e: FormatEdges): FormatEdges | n
   const qt = matchSuffix(toks, e.lo, e.hi, EN_Q_TAILS);
   if (qt) return { ...e, hi: e.hi - qt, tailQ: true };
   if (isZh(last) && isZhFraming(last) && !ZH_YES_RE.test(last)) {
-    return { ...e, hi: e.hi - 1, tailQ: e.tailQ || ZH_ASKS_RE.test(last) };
+    return { ...e, hi: e.hi - 1, hasHesitation: true, tailQ: e.tailQ || ZH_ASKS_RE.test(last) };
   }
   return null;
 };
@@ -109,7 +109,7 @@ const readClauses = (toks: readonly string[], lo: number, hi: number, maxClauses
 const finishLetters = (sets: BlankSets, letters: string, plain: boolean, e: FormatEdges, isQ: boolean, plural = false): BlankReply => {
   const low = letters.toLowerCase();
   const right = sets.plainRight.has(low) || sets.missingLetters.has(low);
-  if (isQ) return { kind: 'letters', letters: low, plain, asking: true };
+  if (isQ) return { kind: 'letters', letters: low, plain: false, asking: true }; // never marked, spoken or typed
   if (right) return { kind: 'right', answer: low };
   if (e.leadingNo) return { kind: 'no', letters: low };
   if (e.leadingYes && !e.hasHesitation) {
