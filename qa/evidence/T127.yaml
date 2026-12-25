@@ -24,6 +24,7 @@ acs:
       - 'test: backend/src/photos/review-guards.test.ts :: LINK: readingSource uses the newest read line of usage ledger, not the oldest'
       - 'test: backend/src/photos/round2-hidden.test.ts :: LINK: hidden older row gets its sheet page once a newer check stops hiding it'
       - 'test: backend/src/photos/fresh-review.test.ts :: LINK: a 拍照读题 row without a reading_sessions line gets its page at the next start'
+      - 'test: backend/src/photos/same-photo.test.ts :: LINK: another question on the same photo still gets the page'
       - 'test: backend/src/memory/question-groups.test.ts :: LINK: a row whose subject the parent changed is still the same question as before'
       - 'test: backend/src/memory/question-groups.test.ts :: LINK: the same visual question without its figure is still one question'
       - 'test: backend/src/memory/question-groups.test.ts :: LINK: grouping rows shows exactly the rows that comparing every pair shows'
@@ -60,6 +61,12 @@ acs:
       - 'test: backend/src/photos/fresh-review.test.ts :: KEEP: a third wording that fits both near-duplicates carries the choice of the shown one'
       - 'test: backend/src/photos/fresh-review.test.ts :: KEEP: a removal survives when the shown row of the next check was deleted and its near-duplicate stayed hidden'
       - 'test: backend/src/photos/fresh-review.test.ts :: KEEP: a check whose linking failed never undoes the choice of the check before it'
+      - 'test: backend/src/photos/same-photo.test.ts :: KEEP: a removal on a row the app marked right survives a new mistake on the same photo'
+      - 'test: backend/src/photos/same-photo.test.ts :: KEEP: an upload on a row the app marked right survives a new mistake on the same photo'
+      - 'test: backend/src/photos/same-photo.test.ts :: KEEP: a removal survives a second reading after the parent marks the row right'
+      - 'test: backend/src/photos/same-photo.test.ts :: KEEP: a removal survives a second reading after the parent corrects the subject'
+      - 'test: backend/src/photos/same-photo.test.ts :: KEEP: a removal survives clearing the call records and a restart before the second reading'
+      - 'test: backend/src/photos/same-photo.test.ts :: KEEP: a removal on a 拍照读题 row survives checking the same photo in 检查'
   - id: DELETE
     text: 'A shared file goes with its last visible row, and is then no longer served.'
     kind: unit
