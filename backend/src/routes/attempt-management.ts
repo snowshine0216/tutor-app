@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { evalExpr, normCmp, SUBJECTS, truthOf } from '@tutor/shared';
 import type { ServerDeps } from '../figures/feature';
 import { editReview } from '../memory/attempts';
+import { dropAttemptPhotos } from '../photos/cleanup';
+import { removePhotoFiles } from '../photos/store';
 
 const calendarDay = z.iso.date();
 const edit = z.object({
@@ -18,14 +20,16 @@ const calculatorConflict = (value: z.infer<typeof edit>) => {
   return truth !== null && (evalExpr(value.correct) !== truth || value.right !== (evalExpr(value.student) === truth));
 };
 
-// Soft-delete in one transaction: the crop is revoked with the row, orphan files go after COMMIT.
+// Soft-delete in one transaction: photo lines and crops go with the row, orphan files go after COMMIT.
 const deleteAttempts = ({ db, config, figures }: ServerDeps, targets: string[]) => {
   db.exec('BEGIN');
   try {
     const remove = db.prepare('INSERT INTO deleted_attempts(id) VALUES(?)');
     targets.forEach(id => remove.run(id));
+    const photoFiles = dropAttemptPhotos(db, figures, targets);
     const files = figures.revoke(db, targets);
     db.exec('COMMIT');
+    removePhotoFiles(config.dataDir, photoFiles);
     figures.removeFiles(config.dataDir, files);
   } catch (error) { db.exec('ROLLBACK'); throw error; }
 };

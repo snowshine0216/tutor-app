@@ -110,6 +110,7 @@ export type AttemptRow = {
   id: string; ts: number; day: string; source: 'homework' | 'practice'; subject: SheetSubject; skill: string;
   question: string; student: string; correct: string; right: boolean; err: string; failCount?: number;
   figure?: FigureView; // T107 C: the original diagram of a visual question (attempt-scoped image URL)
+  photo?: { url: string }; // T127: the worksheet page photo (always shown, independent of FIGURES_ENABLED)
 };
 // figure.display: text-only rows say { available: false }; a visual row has a url (GET, private no-store);
 // a known visual question saved without a crop says missing (offer manual reattachment: PUT /api/attempts/:id/figure).
@@ -120,6 +121,10 @@ type FigureView = { available: boolean; url?: string; missing?: boolean; occurre
 // figure.display: manual reattachment of a missing figure; ref is a staged crop (POST /api/figures) of this attempt's own question.
 export const replaceAttemptFigure = (id: string, b: { ref: string; occ: number }) =>
   call<{ figure: FigureView }>(`/api/attempts/${encodeURIComponent(id)}/figure`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+export const putAttemptPhoto = (id: string, image: string) =>
+  call<{ photo: { url: string } }>(`/api/attempts/${encodeURIComponent(id)}/photo`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ image, mime: 'image/jpeg' }) });
+export const deleteAttemptPhoto = (id: string) =>
+  call<{ removed: true }>(`/api/attempts/${encodeURIComponent(id)}/photo`, { method: 'DELETE' });
 export const getAttempts = (q: Readonly<Record<string, string>>) => call<Page<AttemptRow>>(`/api/attempts${qs(q)}`);
 export const getCalls = (q: Readonly<Record<string, string>>) => call<Page<TraceRow>>(`/api/usage/calls${qs(q)}`);
 export const getFacets = () => call<{ models: string[]; purposes: string[] }>('/api/usage/facets');

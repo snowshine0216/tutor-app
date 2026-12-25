@@ -1,0 +1,55 @@
+# T127 The worksheet photo in 学习情况
+
+Status: accepted by the parent on 2026-12-25 ("accept"). Tasks: [todo-attempt-photo.md](../tasks/todo-attempt-photo.md).
+T108 (one crop per question, `FIGURES_ENABLED`) stays paused and off. This feature does not use its tables, routes or flag.
+
+## 1. Problem
+
+答题记录 shows a question without its picture, so "不能滚动，只能推动的是（ ）" cannot be understood later. The photo is already on the
+server: `keepImage` writes every photo sent to a model to `<dataDir>/trace/<sha256>.<ext>`, and a homework row's `worksheet_id` is
+the first 16 characters of the same hash. Nothing links them, 清除调用记录 deletes the photo, and 编辑 has no picture field.
+
+## 2. What the parent gets
+
+- A row saved from 检查, voice homework or 拍照读题 shows a small picture of its worksheet page. A tap enlarges it.
+- 编辑 has 配图: 添加图片 or 换一张, and 移除图片. It works on every row, also practice and rows with no photo.
+- Rows saved before this feature get their photo at the next server start, if the file still exists.
+
+## 3. Rules
+
+| # | Rule |
+|---|---|
+| P1 | The picture is the whole page. No crop, no model call, no prompt change |
+| P2 | Pictures live in `<dataDir>/photos/<sha256>.<jpg/png/webp/heic>`, apart from `trace/`. 清除调用记录 never removes them |
+| P3 | `attempt_photos` has one line per row: `attempt_id`, `file`, `origin` (`sheet`, `parent`, `none`). `none` (file `''`) means the parent removed it |
+| P4 | Automatic linking only fills rows without a line. It never changes `parent`, `none` or an existing `sheet`. Checking the same sheet again makes new rows: a new row takes over the parent's picture or removal from the newest earlier row with the same `worksheet_id` and the same original question text |
+| P5 | One function links: every active homework row without a line whose source photo still exists. It runs at server start and after each save. It costs no model call. A failure is logged and never fails the save or the start, and one bad file never stops the other rows |
+| P6 | Source photo of a 检查 or voice row: the trace file whose name starts with `worksheet_id`, which must be exactly 16 lower-case hex characters. Of a 拍照读题 row: `reading_sessions` (newest first) → lesson ID → the photo name in the newest `read` line of the usage ledger |
+| P7 | A read (list or picture) never writes or deletes anything |
+| P8 | A file is served only while an active (not deleted) row uses it |
+| P9 | Deleting rows, 换一张 and 移除图片 delete the old file once no visible row uses it. Visible means shown by 答题记录 (`latestHomework`): an older check of the same sheet, hidden behind the newer one, does not keep a file. Files go after COMMIT |
+| P10 | An upload is a JPEG of at most 4 MB and 2,048 px a side, checked by the server (`inspectJpeg`). The page converts any chosen photo first (`shrinkPhoto`) |
+| P11 | Photos and their names never reach a model, the voice provider or Phoenix |
+
+## 4. Interface
+
+- `GET /api/attempts`: a row with a picture has `photo: { url }`. Without one the field is absent.
+- `GET /api/photos/:name`: the bytes, `private, max-age=86400` like the call-record photos; 404 when P8 fails or the name is not `<64 hex>.<ext>`.
+- `PUT /api/attempts/:id/photo` `{ image, mime: 'image/jpeg' }` → `{ photo: { url } }`. 400 bad image, 413 too large, 404 unknown or deleted row.
+- `DELETE /api/attempts/:id/photo` → `{ removed: true }`; also right when there was none. 404 unknown or deleted row.
+- `/api/grade` keeps the photo itself, also when the marks come from the cache and the trace was cleared.
+
+## 5. Page
+
+- Row: a thumbnail under the date line. Loading fails: 图片暂时打不开 with 重试, which asks for the same picture again. No picture: nothing.
+- Enlarged: a dialog (Escape, 关闭, tap outside) that fits the width. 放大 shows it at full size and lets her scroll; 缩小 goes back.
+- 编辑: the picture change is previewed and only saved with 保存修改; 取消编辑 drops it. If the text saves and the picture does not, the form
+  stays open, says 图片没保存 and a second 保存修改 tries again.
+- Works at 1280 and 390 px without sideways scrolling.
+
+## 6. Limits
+
+- Several rows of one sheet show the same page. The parent finds the question on it, or uploads a smaller picture.
+- A photo cleared from the call records before this feature first starts cannot be recovered.
+- Deleting a row does not delete the copy in the call records; 清除调用记录 does, as today.
+- The nightly backup copies the database only. Pictures are copied by the off-server command in the SOP, like other files.

@@ -5,6 +5,7 @@ All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/
 ## [Unreleased]
 
 ### Added
+- 答题记录 shows each homework row's whole worksheet photo with zoom, full-size scroll, retry on load failure, and `配图` add/replace/remove controls in `编辑` (carried over on re-checks and kept apart from `trace/`, T127).
 - VPS install files, systemd units and the parent SOP for Tutor and Phoenix. A merge to `main` now goes live, so only the parent merges.
 
 ### Fixed
