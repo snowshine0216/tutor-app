@@ -1,10 +1,11 @@
 // J11 scenarios about when the mic opens (T107 review #1, #7, #15), split into named steps so the spec stays small.
 // Each scenario keeps its numbered, named steps; the spec only calls the scenario.
-import { expect, type Page, type Route, type TestInfo } from '@playwright/test';
+import { expect, type Page, type TestInfo } from '@playwright/test';
 import { consoleErrors, pickPhoto, step } from './steps';
 import { injectMic, sayLine } from './mic';
-import { expectOneMicAtATime, expectRetiredBeforePlayback, mark, usedWebAudioSince, voiceProxy } from './next-listen';
+import { expectOneMicAtATime, expectRetiredBeforePlayback, mark, nonChatPlaybacksSince, tracksSince, usedWebAudioSince, voiceProxy } from './next-listen';
 import { attempts } from './reading-actions';
+import { routeSpeakMode, type SpeakMode, type SpeakRoute } from './speak-route';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const tablet = (page: Page) => page.setViewportSize({ width: 820, height: 1180 });
@@ -12,7 +13,7 @@ const tablet = (page: Page) => page.setViewportSize({ width: 820, height: 1180 }
 // ---- next-read-listen: 下一题 then 读题目和选项 listens once on the new question, idle or already live ----
 type Voice = Awaited<ReturnType<typeof voiceProxy>>;
 type Mark = Awaited<ReturnType<typeof mark>>;
-type World = { page: Page; voice: Voice; before: unknown[] };
+type World = { page: Page; voice: Voice; speak: SpeakRoute; before: unknown[] };
 const Q1 = 'Draw a line from each word to what it means.';
 const listening = (page: Page) => page.getByText('我在听，你说吧。');
 const onQ2 = (page: Page) => expect(page.locator('.question-card .original')).toHaveText('Which one is a pet?');
@@ -33,12 +34,35 @@ const handoff = async ({ page, voice }: World, from: Mark, generations = 1) => {
   await expectOneMicAtATime(page, 1);
 };
 
+const waitPlaying = async (page: Page, from: Mark) => {
+  await expect.poll(async () => {
+    const ps = await nonChatPlaybacksSince(page, from);
+    return ps.length ? ps[ps.length - 1].end : 'missing';
+  }, 'step 1 long narration should be playing before tapping 读题目和选项').toBeNull();
+  expect(await tracksSince(page, from), 'no mic opened before tapping 读题目和选项').toEqual([]);
+  return (await nonChatPlaybacksSince(page, from)).length;
+};
+
+const expectEndedAtTap = async (page: Page, from: Mark, count: number, tapAt: number, afterTapAt: number) => {
+  const narration = (await nonChatPlaybacksSince(page, from))[count - 1];
+  expect(narration?.end, 'long narration ended after tap').not.toBeNull();
+  const end = narration.end as number;
+  expect(end, 'long narration did not end before tap').toBeGreaterThanOrEqual(tapAt);
+  expect(end, 'long narration ended at the tap').toBeLessThanOrEqual(afterTapAt + 2000);
+  expect(end - narration.start, 'long narration stopped well before 20 s').toBeLessThan(10_000);
+};
+
 const idleNextThenRead = async (w: World) => {
   const from = await mark(w.page);
-  await button(w.page, '下一题').click(); // idle: the page starts reading question 2
+  w.speak.longOnceFor('Which one is a pet?');
+  await button(w.page, '下一题').click(); // idle: the page starts reading question 2 (20 s clip)
+  const count = await waitPlaying(w.page, from);
+  const tapAt = await w.page.evaluate(() => performance.now());
   await button(w.page, '读题目和选项').click(); // the first full Read after 下一题
+  const afterTapAt = await w.page.evaluate(() => performance.now());
   await onQ2(w.page);
   await handoff(w, from);
+  await expectEndedAtTap(w.page, from, count, tapAt, afterTapAt);
   expect(w.voice.total()).toBe(1);
 };
 
@@ -100,41 +124,14 @@ const openAutoReading = async (page: Page) => {
   return voice;
 };
 
-export type SpeakMode = 'saved' | 'streamed';
-
-const fulfillStreamed = async (route: Route) => {
-  const response = await route.fetch();
-  const body = await response.body();
-  const { 'content-length': _len, ...rest } = response.headers();
-  await route.fulfill({ status: response.status(), headers: { ...rest, 'x-cache': 'miss' }, body });
-};
-
-const fulfillSaved = async (route: Route) => {
-  let response = await route.fetch();
-  for (let i = 0; i < 6 && response.headers()['x-cache'] !== 'hit'; i += 1) {
-    await response.body();
-    await response.dispose();
-    response = await route.fetch();
-  }
-  if (response.headers()['x-cache'] !== 'hit') {
-    const got = response.headers()['x-cache'] ?? 'none';
-    await response.dispose();
-    throw new Error(`expected /api/speak to return x-cache: hit within 6 tries, got ${got}`);
-  }
-  await route.fulfill({ response });
-};
-
-const routeSpeakMode = (page: Page, mode: SpeakMode) =>
-  page.route('**/api/speak', (route) => (mode === 'streamed' ? fulfillStreamed(route) : fulfillSaved(route)));
-
 const beginNextReadListen = async (page: Page, mode: SpeakMode) => {
   const errors = consoleErrors(page);
-  await routeSpeakMode(page, mode);
+  const speak = await routeSpeakMode(page, mode);
   const voice = await openAutoReading(page);
   await button(page, '学会了，看题目').click();
   await page.getByLabel(/自动模式/).check();
   const started = await mark(page);
-  const w: World = { page, voice, before: await writesToQ1(page) };
+  const w: World = { page, voice, speak, before: await writesToQ1(page) };
   return { errors, started, w };
 };
 

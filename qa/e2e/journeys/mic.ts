@@ -42,13 +42,16 @@ const INIT = `(() => {
   const open = (recs) => recs.filter((rec) => rec.end === null);
   const play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function (...args) {
-    if (String(this.src).startsWith('data:')) return play.apply(this, args); // data: is the silent unlock
     this.__qaRecs ??= [];
+    finish(open(this.__qaRecs)); // a new play() (including the data: unlock) replaces any still-open clip
+    if (String(this.src).startsWith('data:')) return play.apply(this, args); // data: is the silent unlock
     if (!this.__qaWired) {
       this.__qaWired = true;
-      ['ended', 'pause', 'error', 'abort', 'emptied'].forEach((name) => this.addEventListener(name, () => finish(this.__qaRecs)));
+      // Changing src queues abort/emptied for the old clip while paused=false; ignore those so the new entry stays open.
+      const onStop = () => { if (this.paused || this.ended || this.error) finish(this.__qaRecs); };
+      ['ended', 'pause', 'error', 'abort', 'emptied'].forEach((name) => this.addEventListener(name, onStop));
     }
-    this.__qaRecs.push(begin()); // a playback ends when it finishes, is paused, fails or is aborted
+    this.__qaRecs.push(begin()); // a playback ends when it finishes, is paused, fails or is replaced
     return play.apply(this, args);
   };
   const synth = window.speechSynthesis;
