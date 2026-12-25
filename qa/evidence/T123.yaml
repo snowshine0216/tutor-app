@@ -1,0 +1,39 @@
+task: T123
+since: 477af38ee576c56a3becddc61e313996bea6eaaa
+acs:
+  - id: NAMES
+    text: "`readRepoFiles` returns tracked and untracked files with Chinese names and their text alongside an ASCII file. It skips a tracked file deleted in the working tree."
+    kind: unit
+    evidence:
+      - "test: qa/src/checks/repo-files.test.ts :: reads tracked and untracked Chinese paths and skips deleted files"
+  - id: EARLYCLOSE
+    text: "When the stdout reader closes early, `verify:checks` exits 0 for a clean repository and 1 for a repository with findings, with no EPIPE on stderr. Any other stdout error still fails."
+    kind: unit
+    evidence:
+      - "test: qa/src/checks/run.test.ts :: keeps the check exit code when stdout closes early"
+  - id: PARTNAME
+    text: "The npm stub accepts mutation only with `run -s mutate:part -- <part>` and the exact expected part. The hosted mutation step passes the all-good case for every name in `PART_NAMES`."
+    kind: unit
+    evidence:
+      - "test: qa/src/hosted-steps.test.ts :: mutate step fails when the part fails, the tree is dirty, or git status fails"
+  - id: H1
+    text: "The parent asked on 2026-12-25 for another small round of fixing after PR #36. The documentation wording is corrected too. Push and PR are included. Merging needs the parent's word for this PR."
+    kind: human
+    evidence:
+      - 'parent: 2026-12-25 replied: Also do another small round of fixing after this pr is merged (relayed by the coordinating agent)'
+      - 'parent: 2026-12-25 replied to the first grade: accept both as known gaps (the syntax-error and outside-link gaps below; relayed by the coordinating agent)'
+# Known gaps
+# - Partial loss of assertions in a guarded test is still only a C5 note.
+# - Mutation jobs have no limit for mutant errors or minimum score for backend and qa.
+# - Both gaps above need a rule change and wait for the parent.
+# - Accepted by the parent on 2026-12-25: a file with a syntax error stops `verify:checks` with exit 1 before it prints or records any other
+#   finding. Files that were read before T123 already did this; files with names that Git quotes, skipped before T123, now do it too.
+# - Accepted by the parent on 2026-12-25: a symlink to a file outside the repository is read as if it were inside, so C9 can miss an unused
+#   export. The same holds: files read before already did this, newly read ones now do it too.
+# - Found by the second grade, not separately accepted when this was written. The same cause, any weak spot of a check now also applies to newly
+#   read files: a commented-out route satisfies C6, a local parameter named `require` hides an unused export from C9, and a route text from an
+#   outside symlink is printed. Git also quotes names with a double quote, backslash or newline, not only non-ASCII ones.
+# - No tracked file has such a name today.
+# - On the old code the early-close failure was rare (1 of 18 runs with `head` on macOS), so the early-close assertions alone may pass there. The
+#   unwritable-output assertion failed on the old code in 6 of 6 runs inside the test suite, but outside it the old code already exited 1 with
+#   EBADF in 32 of 32 runs. The reason for the difference is not known.

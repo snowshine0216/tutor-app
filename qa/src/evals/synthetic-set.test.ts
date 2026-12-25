@@ -87,8 +87,7 @@ describe('the synthetic grading set', () => {
 });
 
 // GitHub's hosted macos-15 runner does not include Apple's on-demand Chinese font assets (/System/Library/AssetsV2/).
-// Local runs always verify byte-for-byte regeneration; hosted CI sets TUTOR_SKIP_SYNTHETIC_GEN=1 while still running
-// all 8 committed MANIFEST sha256 and truth checks above with zero skipped tests.
+// Hosted CI runs all committed-set tests and omits only byte-for-byte regeneration with TUTOR_SKIP_SYNTHETIC_GEN=1.
 if (process.env.TUTOR_SKIP_SYNTHETIC_GEN !== '1') {
   describe('make-set.py', () => {
     const out = mkdtempSync(join(tmpdir(), 'qa-synthetic-'));

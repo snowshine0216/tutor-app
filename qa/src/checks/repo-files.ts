@@ -51,7 +51,7 @@ export const readBaseTree = (root: string, accept: (path: string) => boolean, he
 };
 
 export const readRepoFiles = (root: string, accept: (path: string) => boolean): SourceFile[] =>
-  spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: root, encoding: 'utf8' })
-    .stdout.split('\n').filter((p) => p && accept(p)).flatMap((path) => {
+  spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root, encoding: 'utf8' })
+    .stdout.split('\0').filter((p) => p && accept(p)).flatMap((path) => {
       try { return [{ path, text: readFileSync(join(root, path), 'utf8') }]; } catch { return []; } // deleted in the working tree
     });
