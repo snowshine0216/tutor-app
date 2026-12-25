@@ -1,0 +1,178 @@
+{
+  "statement": {
+    "task": "T112b",
+    "candidate": "fecc404c1b32ca45f5e0ff7127ecd5adbdfb4bf9",
+    "builderId": "agent-builder",
+    "runId": "20261225-082644-fecc404",
+    "policyDigest": "06c80568f973bb78cc4c711df021e6f3749e16dad8835dbcefb6d7035319dfa7",
+    "criteria": [
+      "B3",
+      "B5",
+      "B6",
+      "B1",
+      "B2",
+      "B7",
+      "B8",
+      "B9",
+      "REPLAY",
+      "H1"
+    ],
+    "evidenceDigest": "735333a13f2d91f28f6c805e7b641710f26bfdc0c62366c910dd84fef15798dd",
+    "runStartedAt": "2026-12-25T08:26:44.029Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "codex-independent-reviewer-45",
+      "sessionId": "257fb3e0-be3a-4674-bc8f-d955cb96a016",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-25T08:58:59.517Z",
+    "counterexample": "On We s__ a cat. with key ee, good → dog → bad → sea → yes left base asking for letters. Candidate asked for letters after sea but then advanced or stopped on yes. Neither saved anything. On a _ I girl. keyed i, both versions stored wrong o immediately without agreement, including through the fake voice route. This predates the change.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "B3",
+        "status": "MET",
+        "evidence": [
+          "test: shared/src/blank-format.test.ts :: reads every letter and listed spelling after every opening (right and wrong)",
+          "test: shared/src/blank-format.test.ts :: keeps bare letter names as questions and enforces refusal, yes/no, junk and ordinal bounds",
+          "test: shared/src/blank-format.test.ts :: never confirms a Chinese framing tail as yes while keeping clear and polite forms",
+          "test: shared/src/blank-format.test.ts :: keeps typed replies out of the spoken answer format",
+          "test: shared/src/blank-format-parts.test.ts :: reads 第N个是 across all eight ordinals like 第N个空是",
+          "test: shared/src/blank-format-parts.test.ts :: reads a 180-word reply full of openings in under 50 ms",
+          "qa/runs/20261225-082644-fecc404/tests.json",
+          "grade3 comparisons in cand.matrix, cand.typed, base.typed, cand.route, base.route"
+        ],
+        "finding": "All 5,278 opening checks passed, including spaced double u. I reproduced the matrix through readingKit, checked bare names, eight ordinal assertions, refusal, bounds, doubt and timing. All 12,000 built-spec typed assessments matched base. POST the blank is O，没错吧 left SQLite empty on both."
+      },
+      {
+        "id": "B5",
+        "status": "MET",
+        "evidence": [
+          "test: backend/src/voice/tools/letter-steps.test.ts :: escalates one-blank unclear replies, uses Q for zoo/pizza, and switches offer on last question",
+          "test: backend/src/voice/tools/letter-steps.test.ts :: counts yes/no/asking without open question as unclear, but keeps sounds and 3rd repeat unchanged",
+          "test: backend/src/voice/tools/letter-steps.test.ts :: drops open letter on unclear, resets on clear reply, and handles every reply while offer is open",
+          "test: backend/src/voice/tools/letter-steps.test.ts :: never triggers ASKED_NEXT, ASKED_RETRY or ASKED_UNDERSTAND through noteBotTurn",
+          "test: backend/src/voice/tools/letter-steps.test.ts :: handles Chinese and English yes/no replies only while the move-on offer is open and saves nothing",
+          "test: backend/src/routes/letter-steps-voice.test.ts :: moves on with no row after three unclear replies and \"yes\"",
+          "test: backend/src/routes/letter-steps-voice.test.ts :: stops cleanly on the last question after three unclear replies and \"yes\"",
+          "qa/runs/20261225-082644-fecc404/tests.json",
+          "grade3 comparisons in cand.probe, cand.gaps"
+        ],
+        "finding": "The listed hints, Q substitution, resets, repeat and sound controls, prompt handling and offer replies passed. Fake voice routes verify focus 2 or the stop line with empty attempts. Outside these cases a same-sounding word can leave an earlier offer active."
+      },
+      {
+        "id": "B6",
+        "status": "MET",
+        "evidence": [
+          "test: shared/src/blank-format-parts.test.ts :: reads single letters, ordinals, combined openings, and guards edge phrases",
+          "test: backend/src/voice/tools/letter-steps-parts.test.ts :: collects parts in order, supports at-positions, replaces, and fills multi-letter parts",
+          "test: backend/src/voice/tools/letter-steps-parts.test.ts :: handles no, yes, part-with-at, part-without-at, and whole words across steps and open confirm",
+          "test: backend/src/voice/tools/letter-steps-parts.test.ts :: accepts a single LETTER_NAME only while asking for one letter of a longer blank",
+          "test: backend/src/voice/tools/letter-steps-parts.test.ts :: replays spec section 6 examples and clears all state on new question",
+          "test: backend/src/voice/tools/letter-steps-parts.test.ts :: does not reopen a finished question on a part reply in awaiting_next or finished phase",
+          "test: backend/src/routes/letter-steps-voice.test.ts :: handles `h _ _ s e`: \"o\", \"u\" right with no row, and \"a\", \"i\", \"yes\" saves one mistake \"ai\"",
+          "qa/runs/20261225-082644-fecc404/tests.json",
+          "grade3 comparisons in cand.probe, cand.gaps, cand.extra"
+        ],
+        "finding": "Ordered and indexed letters, replacement, multi-letter parts, complete words, oh and prompted names, refusals and exact confirmation passed. The named reset test refocuses Q1. I also switched to Q2 and back. Stray parts left finished longer blanks closed. The route stored only confirmed ai."
+      },
+      {
+        "id": "B1",
+        "status": "MET",
+        "evidence": [
+          "test: backend/src/voice/tools/letter-rule.test.ts :: recognises only the exact backend question at the end of the line",
+          "test: backend/src/voice/tools/letter-rule.test.ts :: allows a saved wrong answer only on a clear spoken yes to the exact question",
+          "test: backend/src/voice/tools/letter-rule.test.ts :: rejects every disallowed confirmation shape",
+          "test: backend/src/voice/tools/letter-rule.test.ts :: never saves a wrong answer without a clear spoken yes to the exact letters asked",
+          "test: backend/src/voice/tools/letter-invariants.test.ts :: F03 invariants: a letter mistake is saved only for letters she named or agreed to",
+          "test: shared/src/blank-format-table.test.ts :: never confirms a mistake with a doubt word, and confirms every clear form",
+          "test: backend/src/voice/tools/letter-steps.test.ts :: re-asks instead of saving a mistake when a yes opening ends with a Chinese framing tail",
+          "qa/runs/20261225-082644-fecc404/tests.json",
+          "grade3 comparisons in cand.seeds, cand.doubt, cand.more, cand.probe"
+        ],
+        "finding": "Both fixed seeds passed. I independently observed 1,443 and 2,189 wrong callbacks, each after the exact matching question and spoken agreement. The tagged judge imports no app reader. The older invariant alone is weaker. This result covers the samples only."
+      },
+      {
+        "id": "B2",
+        "status": "MET",
+        "evidence": [
+          "test: backend/src/voice/tools/letter-right.test.ts :: saves every fixture reply right once (at once where main did it at once, else at once or after yes)",
+          "test: backend/src/voice/tools/letter-blanks.test.ts :: accepts every generated blank key and word (excluding origin/main exceptions)",
+          "test: backend/src/voice/tools/letter-invariants.test.ts :: F03 invariants: a right form among hesitations is graded right",
+          "qa/runs/20261225-082644-fecc404/tests.json",
+          "grade3 comparisons in cand.tables, base.tables, cand.seeds.log, cand/times.json, base/times.json"
+        ],
+        "finding": "The unchanged 25-blank fixture preserved all 1,568 rights, five earlier. I found no loss in 34,802 generated checks or 2,000 hesitation cases. The 22 unchanged exceptions gave 21 re-prompts and one continue after a prior right on both revisions."
+      },
+      {
+        "id": "B7",
+        "status": "MET",
+        "evidence": [
+          "test: backend/src/voice/tools/letter-steps-parts.test.ts :: only looks for part and unclear, never changes parts/count/offer, never moves on or confirms",
+          "test: backend/src/voice/tools/letter-steps-parts.test.ts :: check_answer(\"no\") clears collected letters, but keeps them and the offer while the offer is open",
+          "test: backend/src/voice/tools/letter-question.test.ts :: saves the asked wrong letter on spoken \"yes\" and never on check_answer",
+          "test: backend/src/voice/tools/letter-asked.test.ts :: re-asks when yes follows check_answer without a model line",
+          "qa/runs/20261225-082644-fecc404/tests.json",
+          "grade3 comparisons in cand.extra, cand.probe, base.probe"
+        ],
+        "finding": "Tool part and unclear probes preserved collection progress as listed. A tool refusal cleared an ordinary partial answer. During an offer it returned a hint and preserved O and the offer, confirmed separately by following with U or yes. An unclear tool call dropped the open confirmation. Tool yes alone never saved a mistake."
+      },
+      {
+        "id": "B8",
+        "status": "MET",
+        "evidence": [
+          "test: backend/src/voice/tools/letter-outside.test.ts :: matches accepted answers for every non-letter fixture question",
+          "test: backend/src/voice/tools/letter-outside.test.ts :: matches saved answers, outcome kind, spoken line and assessment for every fixture row",
+          "test: backend/src/voice/tools/letter-invariants.test.ts :: F03 invariants: a sentence with I and a around its blank is read as main reads it",
+          "test: shared/src/blank-contractions.test.ts :: marks every reply that main marks right at once right at once across the three sentences",
+          "test: shared/src/blank-contractions.test.ts :: keeps wrong-word verdicts aligned with main and never marks hedged/yes wrong words right",
+          "test: shared/src/blank-contractions.test.ts :: never marks \"um, dog\" or \"yes, dog\" right and never returns a direct verdict on them",
+          "test: shared/src/blank-contractions.test.ts :: leaves non-contraction unresolved blanks and letter blanks unchanged",
+          "qa/runs/20261225-082644-fecc404/tests.json",
+          "grade3 comparisons in cand/outside.json, base/outside.json, cand.tables"
+        ],
+        "finding": "The unchanged accepted sets, 608 rows for 38 questions, contraction controls and 3,000 sentence assessments passed. Full speech and tool outputs and saves matched base for the fixture and 38 additional sequences."
+      },
+      {
+        "id": "B9",
+        "status": "MET",
+        "evidence": [
+          "journey: J11 :: 1 ask-wrong-letter",
+          "journey: J11 :: 2 refuse-letter",
+          "journey: J11 :: 3 answer-right",
+          "journey: J11 :: 4 confirm-wrong-letter",
+          "journey: J11 :: 5 offer-after-three-unclear",
+          "qa/runs/20261225-082644-fecc404/report.json",
+          "qa/runs/20261225-082644-fecc404/e2e/journeys/j11-reading-J11-letter-bla-55f75-right-with-no-mistake-saved/trace.zip",
+          "qa/e2e/journeys/letter-blank-journey.ts"
+        ],
+        "finding": "All five named J11 steps passed. The script uses three fresh SQLite worlds and fake providers. The trace returned empty English attempts after refusal and right P, one wrong o after confirmation, then empty attempts after three hints and yes. The route test separately verifies focus 2."
+      },
+      {
+        "id": "REPLAY",
+        "status": "MET",
+        "evidence": [
+          "eval: @run/reading.json",
+          "qa/runs/20261225-082644-fecc404/reading.json"
+        ],
+        "finding": "The clean matching reading artifact reports scripted mode, passed true, zero spend, no failures and voice unverified."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "parent: 2026-12-23 accepted the T112 spec, sections 3 to 5 included, with its recommendations (relayed by the coordinating agent)",
+          "parent: 2026-12-24 agreed to the plan with two pull requests, T112 first and T112b second (relayed by the coordinating agent)",
+          "parent: 2026-12-25 asked for T112b to be started with agy as implementer (relayed by the coordinating agent)",
+          "parent: 2026-12-25 replied \"agree to publish without a live try\" after seeing the changed guards and spec decisions 10 to 14 (relayed by the coordinating agent)",
+          "parent: 2026-12-25 chose option B, typed answers do not use the new answer format (relayed by the coordinating agent)",
+          "qa/evidence/T112b.yaml",
+          "docs/SPEC-letter-blank-confirm.md §8",
+          "0e701124161c7a33371ca82e80326fcfa74a9e66 qa/src/guards/changes.ts"
+        ],
+        "finding": "The dated record supports spec acceptance, the two PRs, start, waiver of a live try and the typed choice. Decisions 10–14 are credited to the coordinator. Commit 0e70112 adds the four approvals. I cannot inspect the conversation or independently authenticate the parent or author."
+      }
+    ]
+  }
+}
