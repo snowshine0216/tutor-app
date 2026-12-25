@@ -303,7 +303,8 @@ journeys:
       - T46.AC3
   - id: J9
     title: Parent lists
-    result: "covers 费用, 调用记录 and 学习情况: filters and paging in the URL, empty states, and 390 px."
+    result: "covers 费用, 调用记录 and 学习情况: filters and paging in the URL, empty states, Phoenix export status
+      (`已全部发送`, `N 条待发送`, `Phoenix 待清除`, `Phoenix 已清除`), and 1280 / 390 px."
     subFeatures:
       - j9-costs
       - j9-trace
@@ -319,10 +320,12 @@ journeys:
       - /api/usage/facets
       - /api/summary
       - /api/attempts
+      - /api/trace/status
     guide: .claude/skills/verify-tutor/features/j9-parent-lists.md
     spec: qa/e2e/journeys/j9-parent-lists.spec.ts
     cases:
       - "J9 parent lists: filters and pages in the URL, empty states, no sideways scroll on a phone"
+      - J9 trace export status shows sent, waiting, pending clear and cleared across 1280 and 390
     steps:
       - 1 costs
       - 2 costs-filtered
@@ -331,6 +334,12 @@ journeys:
       - 5 dashboard
       - 6 dashboard-empty
       - 7 phone-390
+      - 1 trace-all-sent
+      - 2 trace-waiting-down
+      - 3 trace-pending-clear
+      - 4 trace-cleared-recovered
+      - 5 trace-status-layout-1280
+      - 5 trace-status-layout-390
     caseSteps:
       "J9 parent lists: filters and pages in the URL, empty states, no sideways scroll on a phone":
         - 1 costs
@@ -340,7 +349,15 @@ journeys:
         - 5 dashboard
         - 6 dashboard-empty
         - 7 phone-390
+      J9 trace export status shows sent, waiting, pending clear and cleared across 1280 and 390:
+        - 1 trace-all-sent
+        - 2 trace-waiting-down
+        - 3 trace-pending-clear
+        - 4 trace-cleared-recovered
+        - 5 trace-status-layout-1280
+        - 5 trace-status-layout-390
     acIds:
+      - T124.PAGE
       - T46.AC4
   - id: J10
     title: 识别测试 word problems
@@ -890,7 +907,7 @@ notDriven:
     reason: no page calls it (read-aloud cache stats and clear, for the parent at the terminal).
   - routes:
       - /api/trace
-    reason: the list (GET) is not used by a page; 调用记录 清空 (DELETE) is not clicked.
+    reason: the list (GET) is not used by a page; `DELETE /api/trace` is clicked in J9's Phoenix sync test.
   - routes:
       - /api/trace/:id
       - /api/trace/image/:name

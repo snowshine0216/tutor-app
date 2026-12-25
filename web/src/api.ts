@@ -130,8 +130,11 @@ export type TraceRow = {
   ok: boolean; error: string; hasPrompt: boolean; imageCount: number;
   cachedInputTokens?: number; inputAudioTokens?: number; outputAudioTokens?: number;
 };
-export type TraceDetail = TraceRow & { prompt: string; reply: string; images: string[] };
+export type VoiceTurn = { who: 'child' | 'tutor'; text: string };
+export type TraceDetail = TraceRow & { prompt: string; reply: string; images: string[]; turns?: VoiceTurn[] };
+export type TraceStatus = { enabled: boolean; waiting: number; skipped: number; clearing: boolean; lastError: string | null };
 export const getTrace = (id: number) => call<TraceDetail>(`/api/trace/${id}`);
+export const getTraceStatus = () => call<TraceStatus>('/api/trace/status');
 export const traceImageUrl = (name: string) => `/api/trace/image/${name}`;
 export const replayTrace = (id: number) => post<{ reply: string; model: string }>(`/api/trace/${id}/replay`, {});
 export const clearTraces = () => call<{ calls: number; photos: number }>('/api/trace', { method: 'DELETE' });
