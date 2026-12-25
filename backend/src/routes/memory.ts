@@ -80,7 +80,7 @@ const creationRoute = (app: FastifyInstance, deps: ServerDeps) => {
       const resolved = deps.figures.resolve(deps.db, inputs, now);
       const list = inputs.map((a) => toAttempt(a, now, newId()));
       commitAttempts(deps.db, inputs, list, resolved);
-      tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => req.log.warn(f, m));
+      tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => req.log.warn(f, m), deps.figures);
       return { saved: list.length };
     } catch (e) { return sendError(reply, e); }
   });

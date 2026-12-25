@@ -97,12 +97,31 @@ const cancelAfterFail = async (page: Page, pattern: string, run: PhotoRun) => {
   } finally { await page.unroute(pattern, h); }
 };
 
-// Step 5: PUT fails once with screenshot & retry saving; then PUT fails once and 取消编辑 refreshes the saved text.
+const revertAfterFail = async (page: Page, pattern: string, run: PhotoRun) => {
+  const [row, editor] = [rowByQ(page, PRACTICE_Q), formOf(page)];
+  const h = await failOnce(page, pattern, 'PUT', run);
+  try {
+    await editRow(row);
+    await editor.getByLabel('孩子的答案').fill('10');
+    await editor.locator('input[type="file"]').setInputFiles(sheet('sheet-8.png'));
+    await editor.getByRole('button', { name: '保存修改' }).click();
+    await expect(editor.getByRole('alert')).toContainText('图片没保存');
+    await editor.getByLabel('孩子的答案').fill('11');
+    await editor.getByRole('button', { name: '撤销' }).click();
+    await editor.getByRole('button', { name: '保存修改' }).click();
+    await expect(editor).toBeHidden();
+    await page.reload();
+    await expect(row).toContainText('11');
+  } finally { await page.unroute(pattern, h); }
+};
+
+// Step 5: PUT fails once with screenshot & retry; then cancel refreshes saved text; then revert after PUT fail saves 11.
 export const photoSaveFailed = async (page: Page, info: TestInfo, run: PhotoRun) => {
   const pattern = `**/api/attempts/${run.practiceId}/photo`;
   await page.goto(DASH_PRACTICE);
   await retryAfterFail(page, info, pattern, run);
   await cancelAfterFail(page, pattern, run);
+  await revertAfterFail(page, pattern, run);
 };
 
 // Step 6: delete one of two rows sharing sheetUrl -> the other keeps it; delete the second -> 404.

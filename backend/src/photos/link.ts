@@ -1,6 +1,8 @@
-// Automatic photo linking (P5/P6): fills only active homework rows that have no attempt_photos line.
+// Automatic photo linking (P4-P6): fills only visible homework rows without an attempt_photos line.
+import { OFF, type FigureFeature } from '../figures/feature';
 import { sameQuestion } from '../memory/question';
 import type { Db } from '../store/db';
+import { visibleIdsOf } from './cleanup';
 import { copyFromTrace, listTracePhotos, photoExists, validPhotoName } from './store';
 
 const WORKSHEET_ID = /^[a-f0-9]{16}$/;
@@ -8,51 +10,80 @@ const SESSION_ID = /^reading-(.+)-\d+$/;
 
 type Candidate = { id: string; ts: number; worksheet_id: string | null; orig_question: string };
 type Carried = { file: string; origin: 'parent' | 'none' };
-type PriorRow = { orig_question: string; file: string | null; origin: string | null };
+type SheetRow = { id: string; ts: number; orig_question: string; file: string | null; origin: string | null };
+type Match = { hit: true; carried: Carried | null } | { hit: false };
 type Stmt = ReturnType<Db['prepare']>;
 type Index = { traceSet: Set<string>; byPrefix: Map<string, string> };
 type Warn = (fields: object, msg: string) => void;
+type SheetCheck = { ts: number; rows: SheetRow[] };
 type LinkCtx = {
-  dataDir: string; index: Index; carryStmt: Stmt; prevCheckStmt: Stmt; newCheckStmt: Stmt;
+  dataDir: string; index: Index; sheets: ReadonlyMap<string, SheetCheck[]>; visible: ReadonlySet<string>;
   sessionsStmt: Stmt; readStmt: Stmt; insertStmt: Stmt; warn: Warn;
 };
 
-const unlinkedHomework = (db: Db): Candidate[] => db.prepare(`
+const UNLINKED_SQL = `
   SELECT a.id, a.ts, a.worksheet_id, COALESCE(o.question, a.question) AS orig_question
   FROM attempts a
   LEFT JOIN attempt_originals o ON o.id = a.id
   WHERE a.source = 'homework'
     AND NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)
     AND NOT EXISTS (SELECT 1 FROM attempt_photos p WHERE p.attempt_id = a.id)
-  ORDER BY a.ts DESC, a.id DESC
-`).all() as Candidate[];
+  ORDER BY a.ts DESC, a.id DESC`;
 
-const toCarried = (dataDir: string, prev: { file: string | null; origin: string | null }): Carried | null => {
+const SHEET_ROWS_SQL = `
+  SELECT a.id, a.ts, COALESCE(o.question, a.question) AS orig_question, p.file, p.origin
+  FROM attempts a
+  LEFT JOIN attempt_originals o ON o.id = a.id
+  LEFT JOIN attempt_photos p ON p.attempt_id = a.id
+  WHERE a.source = 'homework' AND a.worksheet_id = ?
+    AND NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)
+  ORDER BY a.ts DESC, a.id DESC`;
+
+const unlinkedHomework = (db: Db): Candidate[] => db.prepare(UNLINKED_SQL).all() as Candidate[];
+
+const groupChecksDesc = (rows: readonly SheetRow[]): SheetCheck[] =>
+  [...Map.groupBy(rows, (r) => r.ts).entries()].sort((a, b) => b[0] - a[0]).map(([ts, xs]) => ({ ts, rows: xs }));
+
+const toCarried = (dataDir: string, prev: SheetRow): Carried | null => {
   if (prev.origin === 'none') return { file: '', origin: 'none' };
   const file = prev.file ?? '';
   return prev.origin === 'parent' && photoExists(dataDir, file) ? { file, origin: 'parent' } : null;
 };
 
-// P4: exact original text first; else unique sameQuestion match in the newest earlier check, not claimed by another row.
-const fuzzyCarry = (ctx: LinkCtx, row: Candidate, wsId: string): Carried | null => {
-  const prevRows = ctx.prevCheckStmt.all(wsId, wsId, row.ts) as PriorRow[];
-  const matches = prevRows.filter((p) => sameQuestion(p.orig_question, row.orig_question));
-  if (matches.length !== 1) return null;
-  const hit = matches[0];
-  const others = new Set((ctx.newCheckStmt.all(wsId, row.ts, row.id) as { orig_question: string }[]).map((r) => r.orig_question));
-  return others.has(hit.orig_question) ? null : toCarried(ctx.dataDir, hit);
+// D: if another visible row of the new check fits the same old row (exact or reworded), carry over nothing.
+const siblingClaims = (siblings: readonly SheetRow[], hit: SheetRow): boolean =>
+  siblings.some((s) => s.orig_question === hit.orig_question || sameQuestion(hit.orig_question, s.orig_question));
+
+const matchInCheck = (dataDir: string, row: Candidate, check: readonly SheetRow[], siblings: readonly SheetRow[]): Match => {
+  const exact = check.find((p) => p.orig_question === row.orig_question);
+  if (exact) return { hit: true, carried: toCarried(dataDir, exact) };
+  const fuzzy = check.filter((p) => sameQuestion(p.orig_question, row.orig_question));
+  if (fuzzy.length !== 1) return { hit: false };
+  return { hit: true, carried: siblingClaims(siblings, fuzzy[0]) ? null : toCarried(dataDir, fuzzy[0]) };
 };
 
+// B/D: walk earlier checks newest to oldest; exact then unique sameQuestion; the first matching check decides.
 const carryOver = (ctx: LinkCtx, row: Candidate): Carried | null => {
   if (!row.worksheet_id || !WORKSHEET_ID.test(row.worksheet_id)) return null;
-  const prev = ctx.carryStmt.get(row.worksheet_id, row.orig_question, row.id, row.ts, row.ts, row.id) as { file: string; origin: string } | undefined;
-  return prev ? toCarried(ctx.dataDir, prev) : fuzzyCarry(ctx, row, row.worksheet_id);
+  const checks = ctx.sheets.get(row.worksheet_id) ?? [];
+  const earlier = checks.filter((c) => c.ts < row.ts);
+  if (!earlier.length) return null;
+  const siblings = (checks.find((c) => c.ts === row.ts)?.rows ?? []).filter((r) => r.id !== row.id && ctx.visible.has(r.id));
+  const decided = earlier.reduce<Match>((found, c) => (found.hit ? found : matchInCheck(ctx.dataDir, row, c.rows, siblings)), { hit: false });
+  return decided.hit ? decided.carried : null;
 };
 
 const indexTrace = (files: readonly string[]): Index => ({
   traceSet: new Set(files),
   byPrefix: new Map(files.map((name) => [name.slice(0, 16), name])),
 });
+
+const loadSheets = (db: Db, candidates: readonly Candidate[]): ReadonlyMap<string, SheetCheck[]> => {
+  const wsIds = [...new Set(candidates.map((c) => c.worksheet_id).filter((w): w is string => Boolean(w && WORKSHEET_ID.test(w))))];
+  if (!wsIds.length) return new Map();
+  const stmt = db.prepare(SHEET_ROWS_SQL);
+  return new Map(wsIds.map((ws) => [ws, groupChecksDesc(stmt.all(ws) as SheetRow[])]));
+};
 
 const sheetSource = (worksheetId: string | null, byPrefix: Map<string, string>): string | null =>
   worksheetId && WORKSHEET_ID.test(worksheetId) ? byPrefix.get(worksheetId) ?? null : null;
@@ -80,34 +111,11 @@ const readingSource = (sessionsStmt: Stmt, readStmt: Stmt, traceSet: Set<string>
 
 const defaultWarn: Warn = (fields, msg) => console.warn(msg, fields);
 
-const CARRY_SQL = `SELECT p.file, p.origin FROM attempts a JOIN attempt_photos p ON p.attempt_id = a.id LEFT JOIN attempt_originals o ON o.id = a.id
-  WHERE a.source = 'homework' AND a.worksheet_id = ? AND COALESCE(o.question, a.question) = ?
-    AND a.id != ? AND (a.ts < ? OR (a.ts = ? AND a.id < ?))
-    AND NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)
-  ORDER BY a.ts DESC, a.id DESC LIMIT 1`;
-
-const PREV_CHECK_SQL = `SELECT COALESCE(o.question, a.question) AS orig_question, p.file, p.origin
-  FROM attempts a LEFT JOIN attempt_originals o ON o.id = a.id LEFT JOIN attempt_photos p ON p.attempt_id = a.id
-  WHERE a.source = 'homework' AND a.worksheet_id = ?
-    AND a.ts = (SELECT MAX(a2.ts) FROM attempts a2 WHERE a2.source = 'homework' AND a2.worksheet_id = ? AND a2.ts < ?
-      AND NOT EXISTS (SELECT 1 FROM deleted_attempts d2 WHERE d2.id = a2.id))
-    AND NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)`;
-
-const NEW_CHECK_SQL = `SELECT COALESCE(o.question, a.question) AS orig_question
-  FROM attempts a LEFT JOIN attempt_originals o ON o.id = a.id
-  WHERE a.source = 'homework' AND a.worksheet_id = ? AND a.ts = ? AND a.id != ?
-    AND NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)`;
-
-const prepareStatements = (db: Db) => ({
-  carryStmt: db.prepare(CARRY_SQL),
-  prevCheckStmt: db.prepare(PREV_CHECK_SQL),
-  newCheckStmt: db.prepare(NEW_CHECK_SQL),
-});
-
-const prepareContext = (db: Db, dataDir: string, warn: Warn): LinkCtx => ({
+const prepareContext = (db: Db, dataDir: string, candidates: readonly Candidate[], visible: ReadonlySet<string>, warn: Warn): LinkCtx => ({
   dataDir,
   index: indexTrace(listTracePhotos(dataDir)),
-  ...prepareStatements(db),
+  sheets: loadSheets(db, candidates),
+  visible,
   sessionsStmt: db.prepare('SELECT id FROM reading_sessions WHERE attempt_id = ? ORDER BY rowid DESC'),
   readStmt: db.prepare("SELECT meta FROM usage WHERE purpose = 'read' AND ref = ? ORDER BY id DESC LIMIT 1"),
   insertStmt: db.prepare('INSERT OR IGNORE INTO attempt_photos (attempt_id, file, origin) VALUES (?, ?, ?)'),
@@ -127,18 +135,21 @@ const linkOne = (row: Candidate, ctx: LinkCtx): number => {
   }
 };
 
-// Lists <dataDir>/trace once per call, carries over P4 choices, and isolates copy failures per row (P4/P5).
-export const linkPhotos = (db: Db, dataDir: string, warn: Warn = defaultWarn): number => {
-  const candidates = unlinkedHomework(db);
+// Lists <dataDir>/trace once per call, fills only visible rows (latestHomework), and isolates copy failures.
+export const linkPhotos = (db: Db, dataDir: string, warn: Warn = defaultWarn, feature: FigureFeature = OFF): number => {
+  const unlinked = unlinkedHomework(db);
+  if (!unlinked.length) return 0;
+  const visible = visibleIdsOf(db, feature);
+  const candidates = unlinked.filter((row) => visible.has(row.id));
   if (!candidates.length) return 0;
-  const ctx = prepareContext(db, dataDir, warn);
+  const ctx = prepareContext(db, dataDir, candidates, visible, warn);
   return candidates.reduce((count, row) => count + linkOne(row, ctx), 0);
 };
 
 // Safe wrapper (P5): a link failure is logged and never breaks a save or server start.
-export const tryLinkPhotos = (db: Db, dataDir: string, warn: Warn = defaultWarn): number => {
+export const tryLinkPhotos = (db: Db, dataDir: string, warn: Warn = defaultWarn, feature: FigureFeature = OFF): number => {
   try {
-    return linkPhotos(db, dataDir, warn);
+    return linkPhotos(db, dataDir, warn, feature);
   } catch (e) {
     warn({ err: (e as Error).message }, 'link photos failed');
     return 0;

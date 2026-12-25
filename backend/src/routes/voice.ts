@@ -50,7 +50,7 @@ const saveAndLink = (deps: ServerDeps, warn?: Warn) => {
   const save = deps.figures.save(deps.db);
   return (list: Parameters<typeof save>[0], items?: Parameters<typeof save>[1]) => {
     save(list, items);
-    tryLinkPhotos(deps.db, deps.config.dataDir, warn);
+    tryLinkPhotos(deps.db, deps.config.dataDir, warn, deps.figures);
   };
 };
 
@@ -143,7 +143,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id:
     const s = loadSettings(deps.db); // read when the conversation starts: hot
     let current = at;
     const sendJson = (m: object) => { if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(m)); };
-    const notifyMistake = (m: ReadingMistakeEvent | null) => { if (m) { tryLinkPhotos(deps.db, deps.config.dataDir, (f, msg) => req.log.warn(f, msg)); sendJson({ type: 'mistakeSaved', ...m }); } };
+    const notifyMistake = (m: ReadingMistakeEvent | null) => { if (m) { tryLinkPhotos(deps.db, deps.config.dataDir, (f, msg) => req.log.warn(f, msg), deps.figures); sendJson({ type: 'mistakeSaved', ...m }); } };
     const knowledge = teachingContext(deps.db, page?.lesson.subject, page?.lesson.questions.map((x) => x.sentence).join(' '));
     const relay = startRelay({
       incidentDir: join(deps.config.dataDir, 'voice-incidents'),

@@ -1,11 +1,12 @@
 // Photo clean-up (P9): return files no visible row (latestHomework across all attempts) still uses.
-import type { FigureFeature } from '../figures/feature';
+import { OFF, type FigureFeature } from '../figures/feature';
 import { listAttempts } from '../memory/attempts';
 import { latestHomework } from '../memory/summary';
 import type { Db } from '../store/db';
 import { validPhotoName } from './store';
 
-const visibleIdsOf = (db: Db, feature: FigureFeature): Set<string> =>
+// Shared visibility rule for cleanup (P9) and automatic linking (P5): rows 答题记录 shows.
+export const visibleIdsOf = (db: Db, feature: FigureFeature = OFF): Set<string> =>
   new Set(latestHomework(listAttempts(db, feature, Number.MAX_SAFE_INTEGER)).map((a) => a.id));
 
 const hasVisibleHolder = (stmt: ReturnType<Db['prepare']>, visible: Set<string>, file: string): boolean =>
