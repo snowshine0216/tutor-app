@@ -72,7 +72,7 @@ it('INSTALL: install.sh is repeatable, creates offsite dirs, never touches offsi
     const second = runInstall(root);
     expect([second.status, (second.stdout + second.stderr).includes('KEEP_OFFSITE_ENV'), readFileSync(join(root, 'etc/tutor/offsite.env'), 'utf8'), statSync(join(root, 'etc/tutor/offsite.env')).mode & 0o777])
       .toEqual([0, false, 'KEEP_OFFSITE_ENV\n', 0o600]);
-    expect(statSync(join(ROOT, 'deploy/env/offsite.env.example')).mode & 0o777).toBe(0o644);
+    expect(readRepo('deploy/install.sh')).not.toMatch(/systemctl\s+(?:try-)?restart/);
     expect(readRepo('deploy/install.sh')).toMatch(/^install_age$/m);
     expect(hasAll(readRepo('deploy/install.sh'), ['systemctl enable tutor-offsite-db.timer tutor-offsite-photos.timer', 'systemctl start tutor-offsite-db.timer tutor-offsite-photos.timer'])).toEqual([]);
   } finally { rmSync(root, { recursive: true, force: true }); }
