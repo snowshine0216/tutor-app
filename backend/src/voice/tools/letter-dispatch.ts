@@ -1,7 +1,8 @@
 // T112: small adapter connecting readingKit to the pure letterTurn transition table.
-import { letterBlank, readBlankReply, type BlankReply, type MissingLetters, type ReadingVerdict, type Subject } from '@tutor/shared';
+import { letterBlank, type BlankReply, type MissingLetters, type ReadingVerdict, type Subject } from '@tutor/shared';
 import type { KeyedQuestion } from '../../brain/reading';
-import { letterTurn, type Confirmed, type LetterOpen } from './letter-turn';
+import { EMPTY_STATE, readStepReply, STOP_LINE, type LetterState } from './letter-steps';
+import { letterTurn, type Confirmed } from './letter-turn';
 
 type SaveFn = (q: KeyedQuestion, verdict: ReadingVerdict, confirmed?: Confirmed) => void;
 type RecordPhaseFn = (q: KeyedQuestion, verdict: ReadingVerdict) => void;
@@ -12,7 +13,7 @@ type ReplyResult =
 
 export type LetterSessionDeps = {
   subject: Subject;
-  opens: Map<number, LetterOpen>;
+  opens: Map<number, LetterState>;
   save: SaveFn;
   recordPhase: RecordPhaseFn;
   hasNext: (n: number) => boolean;
@@ -26,17 +27,17 @@ const blankInfoOf = (q: KeyedQuestion, blank: MissingLetters) => ({
   sentence: q.sentence, answer: blank.answer, accepted: blank.accepted, readings: blank.readings,
 });
 
-const applyOpen = (opens: Map<number, LetterOpen>, n: number, open: LetterOpen | undefined) => {
-  if (open) opens.set(n, open);
+const applyState = (opens: Map<number, LetterState>, n: number, state: LetterState | undefined) => {
+  if (state) opens.set(n, state);
   else opens.delete(n);
 };
 
 const runReply = (
-  opens: Map<number, LetterOpen>, q: KeyedQuestion, blank: MissingLetters,
+  d: LetterSessionDeps, q: KeyedQuestion, blank: MissingLetters,
   reply: BlankReply, channel: 'spoken' | 'tool', lastLine = '',
 ) => {
-  const out = letterTurn({ blank, open: opens.get(q.n), reply, channel, lastLine });
-  applyOpen(opens, q.n, out.open);
+  const out = letterTurn({ blank, state: d.opens.get(q.n), reply, channel, lastLine, hasNext: d.hasNext(q.n) });
+  applyState(d.opens, q.n, out.state);
   return out;
 };
 
@@ -48,7 +49,7 @@ const saveAndRecord = (d: Pick<LetterSessionDeps, 'save' | 'recordPhase'>, q: Ke
 const handleLetterReply = (
   d: LetterSessionDeps, q: KeyedQuestion, blank: MissingLetters, reply: BlankReply, said: string, lastLine = '',
 ): ReplyResult => {
-  const out = runReply(d.opens, q, blank, reply, 'spoken', lastLine);
+  const out = runReply(d, q, blank, reply, 'spoken', lastLine);
   if (out.kind === 'save-right' || out.kind === 'save-wrong') {
     const v: ReadingVerdict = out.kind === 'save-right'
       ? { answer: out.answer, right: true, correct: blank.answer }
@@ -58,6 +59,7 @@ const handleLetterReply = (
   }
   if (out.kind === 'say') return { kind: 'reply', speak: out.speak };
   if (out.reason === 'repeat') return { kind: 'reply', speak: d.reread(q) };
+  if (out.reason === 'stop') return { kind: 'reply', speak: STOP_LINE };
   if (out.reason === 'skip') {
     const moved = d.skip(q, said);
     if (moved) return { kind: 'advance', ...moved };
@@ -69,12 +71,16 @@ const handleLetterReply = (
 const isActivePhase = (phase: string, reply: BlankReply): boolean =>
   phase !== 'awaiting_next' && phase !== 'finished' && phase !== 'awaiting_teaching' && reply.kind !== 'help';
 
+const isPartActive = (phase: string, reply: BlankReply): boolean =>
+  reply.kind === 'part' && phase !== 'awaiting_next' && phase !== 'finished';
+
 const tryLetterTurn = (
   d: LetterSessionDeps, q: KeyedQuestion, blank: MissingLetters, phase: string, said: string, lastLine: string,
 ): Exclude<ReplyResult, { kind: 'help' }> | undefined => {
-  const reply = readBlankReply(blankInfoOf(q, blank), said);
+  const state = d.opens.get(q.n) ?? EMPTY_STATE;
+  const reply = readStepReply(blankInfoOf(q, blank), blank, state, said, lastLine);
   const hasLetterYn = (reply.kind === 'no' || reply.kind === 'yes') && Boolean(reply.letters);
-  const active = Boolean(d.opens.get(q.n)) || reply.kind === 'right' || reply.kind === 'letters' || hasLetterYn || isActivePhase(phase, reply);
+  const active = Boolean(d.opens.get(q.n)) || reply.kind === 'right' || reply.kind === 'letters' || isPartActive(phase, reply) || hasLetterYn || isActivePhase(phase, reply);
   if (!active) return undefined;
   const out = handleLetterReply(d, q, blank, reply, said, lastLine);
   return out.kind === 'help' ? undefined : out;
@@ -82,9 +88,12 @@ const tryLetterTurn = (
 
 export const handleLetterSpoken = (
   d: LetterSessionDeps, q: KeyedQuestion, blank: MissingLetters, said: string, lastLine = '',
-): ReplyResult => handleLetterReply(d, q, blank, readBlankReply(blankInfoOf(q, blank), said), said, lastLine);
+): ReplyResult => {
+  const state = d.opens.get(q.n) ?? EMPTY_STATE;
+  return handleLetterReply(d, q, blank, readStepReply(blankInfoOf(q, blank), blank, state, said, lastLine), said, lastLine);
+};
 
-const toolPassOutput = (n: number, reason: 'skip' | 'repeat' | 'help') => ({
+const toolPassOutput = (n: number, reason: 'skip' | 'stop' | 'repeat' | 'help') => ({
   checked: false, not_an_answer: true, n,
   next: reason === 'help'
     ? '她在提问，不是在作答。不要判对错，也不要泄露答案，先回答她的问题再请她试着作答。'
@@ -100,23 +109,25 @@ const toolRightOutput = (d: LetterSessionDeps, q: KeyedQuestion, blank: MissingL
   };
 };
 
-const handleLetterTool = (d: LetterSessionDeps, q: KeyedQuestion, blank: MissingLetters, said: string, notChecked: string) => {
-  const reply = readBlankReply(blankInfoOf(q, blank), said, true);
-  const out = runReply(d.opens, q, blank, reply, 'tool');
+const handleLetterTool = (d: LetterSessionDeps, q: KeyedQuestion, blank: MissingLetters, said: string, notChecked: string, lastLine: string) => {
+  const state = d.opens.get(q.n) ?? EMPTY_STATE;
+  const reply = readStepReply(blankInfoOf(q, blank), blank, state, said, lastLine, true);
+  const out = runReply(d, q, blank, reply, 'tool', lastLine);
   if (out.kind === 'pass') return toolPassOutput(q.n, out.reason);
   if (out.kind === 'say') return { checked: false, n: q.n, ...(out.confirm ? { confirm: true } : {}), next: out.toolNext };
   if (out.kind === 'save-wrong') return { checked: false, n: q.n, next: notChecked };
   return toolRightOutput(d, q, blank, out.answer);
 };
 
-export const letterCheck = (d: LetterSessionDeps, q: KeyedQuestion, said: string, notChecked: string) => {
+export const letterCheck = (d: LetterSessionDeps, q: KeyedQuestion, said: string, notChecked: string, lastLine = '') => {
   const blank = letterBlank(q);
-  return blank ? handleLetterTool(d, q, blank, said, notChecked) : undefined;
+  return blank ? handleLetterTool(d, q, blank, said, notChecked, lastLine) : undefined;
 };
 
 const handleLetterAdvance = (d: LetterSessionDeps, q: KeyedQuestion, blank: MissingLetters, prefix: string): ReadingVerdict | undefined => {
-  const reply = readBlankReply(blankInfoOf(q, blank), prefix);
-  const out = letterTurn({ blank, open: d.opens.get(q.n), reply, channel: 'spoken' });
+  const state = d.opens.get(q.n) ?? EMPTY_STATE;
+  const reply = readStepReply(blankInfoOf(q, blank), blank, state, prefix, '');
+  const out = letterTurn({ blank, state: d.opens.get(q.n), reply, channel: 'spoken', hasNext: d.hasNext(q.n) });
   if (out.kind !== 'save-right') return undefined;
   d.opens.delete(q.n);
   const verdict: ReadingVerdict = { answer: out.answer, right: true, correct: blank.answer };

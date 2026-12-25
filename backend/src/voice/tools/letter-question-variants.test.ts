@@ -3,8 +3,8 @@ import { transcript } from './letter-transcript';
 
 const ASK_ONE = (ch: string) => `The blank is the letter "${ch}". Right?`;
 const ASK_MANY = (chs: string) => `The blanks are the letters "${chs}". Right?`;
-const WHICH_ONE = 'Which letter is missing? Just tell me the letter.';
-const WHICH_MANY = 'Which letters are missing? Just tell me the letters.';
+const WHICH_ONE = 'Tell me like this: the blank is Z. Which letter goes in the blank?';
+const WHICH_MANY = 'Tell me like this: the first blank is Z. What is the first missing letter?';
 
 const CAT = { sentence: 'It is a c _ t.', answer: 'a', accepted: ['cat'], hasNext: true };
 const BAT = { sentence: 'It is a _at.', answer: 'b', accepted: ['bat'], evidence: 'bat' };

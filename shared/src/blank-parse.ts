@@ -11,6 +11,7 @@ export type BlankInfo = {
   answer: string;
   accepted: readonly string[];
   readings?: readonly BlankReading[];
+  typed?: boolean; // typed answers keep the plain reader: the answer format is for speech only
 };
 
 export type Parsed = {

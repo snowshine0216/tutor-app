@@ -106,11 +106,11 @@ describe('F03 a right answer in two pieces', () => {
   });
 
   it.each([[4, 'ice crime'], [6, 'rain bough'], [18, 'cat F']])('question %i, the wrong "%s" still asks which letter', { meta: { guards: ['R233.155'], cases: ['F03 a right answer in two pieces question 4, the wrong "ice crime" still asks which letter', 'F03 a right answer in two pieces question 6, the wrong "rain bough" still asks which letter', 'F03 a right answer in two pieces question 18, the wrong "cat F" still asks which letter'] } }, (n, reply) => {
-    expect(session(n).turn(reply)).toMatchObject({ speak: 'Which letter is missing? Just tell me the letter.' });
+    expect(session(n).turn(reply)).toMatchObject({ speak: 'Tell me like this: the blank is Z. Which letter goes in the blank?' });
   });
 });
 
-const WHICH = 'Which letter is missing? Just tell me the letter.';
+const WHICH = 'Tell me like this: the blank is Z. Which letter goes in the blank?';
 
 // L1 rule 9: letters named one by one are never joined into a letter's name ("b e" is not B).
 describe('F03 letters said separately', () => {

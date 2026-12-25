@@ -1,6 +1,6 @@
 // T112: closed vocabularies for reading a reply to a missing-letter blank. Pure.
 
-const LETTER_NAMES: ReadonlyMap<string, string> = new Map([
+export const LETTER_NAMES: ReadonlyMap<string, string> = new Map([
   ['ay', 'a'], ['bee', 'b'], ['be', 'b'], ['bea', 'b'], ['cee', 'c'], ['see', 'c'], ['sea', 'c'],
   ['dee', 'd'], ['ee', 'e'], ['ef', 'f'], ['eff', 'f'], ['gee', 'g'], ['aitch', 'h'], ['eye', 'i'],
   ['jay', 'j'], ['kay', 'k'], ['el', 'l'], ['ell', 'l'], ['em', 'm'], ['en', 'n'], ['oh', 'o'],
@@ -151,3 +151,29 @@ const NAV_REPEAT_ZH = '^(?:请)?(?:再读(?:一遍|一次)?|重读(?:一遍|一�
 export const NAV_REPEAT_RE = new RegExp(`${NAV_REPEAT_LEAD}${NAV_REPEAT_EN_BODY}${NAV_REPEAT_EN_TAIL}|${NAV_REPEAT_ZH}`, 'i');
 
 export const MAX_NON_RIGHT_WORDS = 40;
+
+export const EN_ORDINAL_WORDS: ReadonlyMap<string, number> = new Map([
+  ['first', 0], ['second', 1], ['third', 2], ['fourth', 3],
+  ['fifth', 4], ['sixth', 5], ['seventh', 6], ['eighth', 7],
+]);
+
+export const EN_BLANK_WORDS: ReadonlySet<string> = new Set(['blank', 'black', 'plank']);
+
+export const EN_POLITE_PHRASES: readonly (readonly string[])[] = [
+  ['thank', 'you'], ['thanks'], ['please'], ['teacher'], ['老师'], ['喵老师'],
+];
+
+export const EN_Q_TAILS: readonly (readonly string[])[] = [
+  ['is', 'that', 'right'], ['is', 'it', 'right'],
+];
+
+export const ZH_ORDINALS: ReadonlyMap<string, number> = new Map([
+  ['一', 0], ['二', 1], ['三', 2], ['四', 3],
+  ['五', 4], ['六', 5], ['七', 6], ['八', 7],
+]);
+
+export const ZH_PLAIN_OPENINGS: ReadonlySet<string> = new Set([
+  '空格里填', '空格里是', '空格填', '空格是', '填', '这个空填',
+]);
+
+export const ZH_ORD_OPENING_RE = /^第([一二三四五六七八])个(?:空填|空格里?填|空是|字母是|是)$/;

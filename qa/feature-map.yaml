@@ -544,6 +544,7 @@ journeys:
       - 2 refuse-letter
       - 3 answer-right
       - 4 confirm-wrong-letter
+      - 5 offer-after-three-unclear
     caseSteps:
       J11 read a photo without keywords, auto-add mistakes, use auto/video toggles, ask by text or voice, review a saved word:
         - 1 photo
@@ -617,6 +618,7 @@ journeys:
         - 2 refuse-letter
         - 3 answer-right
         - 4 confirm-wrong-letter
+        - 5 offer-after-three-unclear
     acIds:
       - T103.T2
       - T104.F5F6F7
@@ -627,6 +629,7 @@ journeys:
       - T107.A1
       - T107.B1
       - T112.B9
+      - T112b.B9
   - id: J12
     title: Selected mistakes
     result: filters 移多补少 by the requested quantity, updates accuracy after topic linking, saves/applies/deletes
