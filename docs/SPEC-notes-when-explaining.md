@@ -1,6 +1,6 @@
 # T128 Knowledge notes only when Tutor explains
 
-Status: first version (83c46c0) accepted by the parent on 2026-12-25 ("accept"). Added after reviews and waiting for the parent: the details of N4, N5 and N6, and the limits after the fourth. Tasks: [todo-notes-when-explaining.md](../tasks/todo-notes-when-explaining.md).
+Status: first version (83c46c0) accepted by the parent on 2026-12-25 ("accept"). Added after reviews (4fe7ef0) and accepted by the parent on 2026-12-26 ("Agree, committed"): the details of N4, N5 and N6, and the limits after the fourth. Tasks: [todo-notes-when-explaining.md](../tasks/todo-notes-when-explaining.md).
 Replaces the photo-page rule of T111 (criterion PHOTO, guards R241.1 and R251.2). The note picker itself does not change.
 
 ## 1. Problem
