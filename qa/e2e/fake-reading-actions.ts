@@ -13,9 +13,10 @@ export const READING_ACTION_SCRIPTS: readonly Script[] = [
 // answer, so the real reading kit saves a help and the real server emits its `mistakeSaved` frame.
 const HELP_FIRST: readonly Script[] = [{ name: 'reading-help-first', minFirstMs: 0, turns: turns('什么意思呀？') }];
 // T112 (B9, J11 letter-blank): question 3 ("s o u ____", key p) refuses a wrong letter before answering right,
-// and on a long opening utterance (control world) confirms the wrong letter "o" with "yes".
+// confirms the wrong letter "o" with "yes" on a long opener (control world), and offers to move on after three unclear replies.
 const LETTER_BLANK: readonly Script[] = [
   { name: 'reading-letter-blank-confirm', minFirstMs: 2500, turns: turns('o', 'yes') },
+  { name: 'reading-letter-blank-unclear', minFirstMs: 1020, turns: turns('good', 'dog', 'bad', 'yes') },
   { name: 'reading-letter-blank', minFirstMs: 0, turns: turns('o', 'no', 'p') },
 ];
 export const actionScripts = (instructions: string): readonly Script[] => {

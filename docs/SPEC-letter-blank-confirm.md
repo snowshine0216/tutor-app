@@ -141,6 +141,11 @@ Decided 2026-12-24: on whole-word blanks after a contraction (`It's a ____.`, `T
 8. **Typed answers:** a typed letter or fitting word is marked at once, because nothing can be misheard. Other typed words are not graded.
 9. **Reviews:** the coordinator judges which review findings matter. A false mistake, a lost right answer on the fixed list, a change outside letter
    blanks, or a slow or crashing backend stops publishing. Other findings are recorded for later.
+10. "black" and "plank" after "the" (or alone before "is") count as "blank", because speech recognition may write them (chosen by the coordinating agent on 2026-12-25; the parent may change it).
+11. Longer blanks get the same hints with "first", "second" (chosen by the coordinating agent on 2026-12-25; the parent may change it).
+12. On the last question the third line is `没关系，我们先做到这里，好吗？`; yes saves nothing and she can still try (chosen by the coordinating agent on 2026-12-25; the parent may change it).
+13. Only what she says out loud moves the steps on; `check_answer` only looks (chosen by the coordinating agent on 2026-12-25; the parent may change it).
+14. While the tutor asks for one letter of a longer blank, a letter name alone ("you", "pea") counts as that letter (chosen by the coordinating agent on 2026-12-25; the parent may change it).
 
 ## 9. Acceptance criteria
 
