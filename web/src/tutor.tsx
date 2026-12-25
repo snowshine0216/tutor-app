@@ -44,14 +44,13 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
     if (!opts.speak || !text) return;
     preparing.current = true;
     const key = opts.key ?? '';
+    const lang = opts.lang ?? prefs.lang;
     readAloud(
-      text,
-      opts.lang ?? prefs.lang,
-      prefs.readAloud,
-      () => setMood('talk'),
-      () => setMood('idle'),
+      text, lang, prefs.readAloud,
+      () => setMood('talk'), () => setMood('idle'),
       (state) => { preparing.current = state === 'loading'; setSpeech({ key, state }); },
       (outcome) => { if (outcome === 'completed') opts.onComplete?.(); },
+      () => setBubble(t(lang, 'noSound')),
     );
   }, [prefs.lang, prefs.readAloud]);
   const think = useCallback((on: boolean) => setMood(on ? 'think' : 'idle'), []);

@@ -12,6 +12,13 @@ export const wavFromPcm = (pcm: Buffer, sampleRate: number, channels = 1, bits =
   return Buffer.concat([h, pcm]);
 };
 
+export const wavStreamHeader = (sampleRate: number, channels = 1, bits = 16): Buffer => {
+  const h = wavFromPcm(Buffer.alloc(0), sampleRate, channels, bits);
+  h.writeUInt32LE(0xffffffff, 4);
+  h.writeUInt32LE(0xffffffff, 40);
+  return h;
+};
+
 const findChunk = (buf: Buffer, id: string): { start: number; size: number } | null => {
   for (let off = 12; off + 8 <= buf.length; ) {
     const size = buf.readUInt32LE(off + 4);

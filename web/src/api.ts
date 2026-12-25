@@ -156,18 +156,6 @@ const timedSignal = (ms: number, outer?: AbortSignal): { signal: AbortSignal; cl
   };
 };
 
-export const speakAudio = async (text: string, signal?: AbortSignal): Promise<Blob> => {
-  const { signal: bound, clear } = timedSignal(15_000, signal);
-  try {
-    const res = await fetch('/api/speak', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text }), signal: bound,
-    });
-    if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({})));
-    return await res.blob();
-  } finally { clear(); }
-};
-
 export type Topic = Entry & { stats: { total: number; wrong: number; recent: { id: string; question: string; day: string }[] } };
 export const getKnowledge = (query: Readonly<Record<string, string>> = {}) =>
   call<{ entries: Topic[]; page: number; size: number; total: number }>('/api/knowledge' + qs(query));

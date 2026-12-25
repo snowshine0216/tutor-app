@@ -7,5 +7,6 @@ Spec: `docs/SPEC-tracing.md`. Criteria: `tasks/acceptance.yaml` T124.
 - [x] Step 1 backend: settings, migration, recording, sender, redaction, clearing, status route
 - [x] Step 2 page, journey, feature map, SOP section 14 and 15, `tutor.env.example`, `.env.example`, D17
 - [x] Step 3 test against a throwaway Phoenix 23.2.0 with made-up data
-- [ ] Step 4 full verify once, independent grade, PR
-- [ ] After the merge: the parent creates the Phoenix key, switches tracing on ([SOP](../docs/SOP-deploy.md) section 14), sees one real worksheet and one voice chat in Phoenix, clears them and sees that they are gone
+- [x] Step 4 full verify, independent grade, PR #39 (merged 2026-12-25)
+- [x] After the merge: the parent switched tracing on and saw one real worksheet and one voice chat in Phoenix (2026-12-25). Tutor and Phoenix both had 7 records, each once
+- [ ] The parent clears the call records and sees that they are gone from Phoenix too. Skipped by the parent on 2026-12-25, because the button also removes the saved text of all older call records; to be checked the first time a real clear is wanted

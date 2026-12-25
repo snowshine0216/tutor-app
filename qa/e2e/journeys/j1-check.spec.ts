@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import { figuresOffResponse, consoleErrors, pickPhoto, step, viewportStep } from './steps';
 import { figuresOff } from './figures-off-journey';
 import { explainWithNote } from './explain-note-journey';
+import { streamRead } from './stream-read-journey';
 
 test('J1 child checks a math sheet: confirm the unsure reading, see the marks, hear the explanation', async ({ page }, info) => {
   const errors = consoleErrors(page);
@@ -100,3 +101,6 @@ test('J1 figures-off: a diagram sheet shows no crop preview, stages nothing and 
 test('J1 explanation note: 听讲解 gets the saved note the model picks for that question', async ({ page }, info) => {
   await explainWithNote(page, info);
 });
+
+// T125: streamed read-aloud starts playing before the held fake-server response completes, and returns to idle after release.
+test('J1 stream-read: held clip plays before response completes and returns to idle after end', ({ page }, info) => streamRead(page, info));
