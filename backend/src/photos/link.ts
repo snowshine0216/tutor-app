@@ -54,10 +54,17 @@ const toCarried = (dataDir: string, prev: SheetRow): Carried | null => {
 const siblingClaims = (siblings: readonly SheetRow[], hit: SheetRow): boolean =>
   siblings.some((s) => s.orig_question === hit.orig_question || sameQuestion(hit.orig_question, s.orig_question));
 
+// Of near-duplicates in one check only one was ever shown and has a line; the hidden ones say nothing about the parent's choice.
+const fitting = (row: Candidate, check: readonly SheetRow[]): readonly SheetRow[] => {
+  const fits = check.filter((p) => p.orig_question === row.orig_question || sameQuestion(p.orig_question, row.orig_question));
+  const shown = fits.filter((p) => p.origin !== null);
+  return shown.length ? shown : fits;
+};
+
 const matchInCheck = (dataDir: string, row: Candidate, check: readonly SheetRow[], siblings: readonly SheetRow[]): Match => {
-  const exact = check.find((p) => p.orig_question === row.orig_question);
+  const fuzzy = fitting(row, check);
+  const exact = fuzzy.find((p) => p.orig_question === row.orig_question);
   if (exact) return { hit: true, carried: toCarried(dataDir, exact) };
-  const fuzzy = check.filter((p) => sameQuestion(p.orig_question, row.orig_question));
   if (fuzzy.length !== 1) return { hit: false };
   return { hit: true, carried: siblingClaims(siblings, fuzzy[0]) ? null : toCarried(dataDir, fuzzy[0]) };
 };
@@ -105,8 +112,9 @@ const lessonImage = (readStmt: Stmt, traceSet: Set<string>, sessionId: string): 
 };
 
 const readingSource = (sessionsStmt: Stmt, readStmt: Stmt, traceSet: Set<string>, attemptId: string): string | null => {
-  const sessions = sessionsStmt.all(attemptId) as { id: string }[];
-  return sessions.map((s) => lessonImage(readStmt, traceSet, s.id)).find((n): n is string => n !== null) ?? null;
+  const sessions = (sessionsStmt.all(attemptId) as { id: string }[]).map((s) => s.id);
+  // Rows of 0.6.7 to 0.6.11 have no session line; their own ID names the lesson.
+  return [...sessions, attemptId].map((id) => lessonImage(readStmt, traceSet, id)).find((n): n is string => n !== null) ?? null;
 };
 
 const defaultWarn: Warn = (fields, msg) => console.warn(msg, fields);
