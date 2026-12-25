@@ -8,8 +8,8 @@ const run = async (args: Record<string, unknown>, name = 'check_answer') =>
   (await readingKit(lesson).run([{ callId: 'c', name, args }]))[0].output as Record<string, unknown>;
 
 describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () => {
-  it('declares only check_answer', () => {
-    expect(readingKit(lesson).specs.map((s) => s.name)).toEqual(['check_answer']);
+  it('declares check_answer and get_method', () => {
+    expect(readingKit(lesson).specs.map((s) => s.name)).toEqual(['check_answer', 'get_method']);
   });
   it('marks her answer against the key of the question she is on', { meta: { guards: ['R73.3'] } }, async () => {
     expect(await run({ n: 1, answer: 'grandfather' })).toMatchObject({ right: true, correct_answer: 'grandfather' });
@@ -54,7 +54,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     const q6 = q(6, ['Yes, I do.', 'Yes, I am.', "No, I don't."], 'Yes, I do.');
     const l: KeyedLesson = { id: 'e', subject: 'english', questions: [q5, q6] };
     const kit = readingKit(l, { autoNext: true, focus: () => 5 });
-    expect(kit.specs.map((s) => s.name)).toEqual(['check_answer', 'next_question']);
+    expect(kit.specs.map((s) => s.name)).toEqual(['check_answer', 'get_method', 'next_question']);
     expect(kit.autoAdvance?.('Yes, I am', 5, 'Great job! Shall we do the next one?')).toBeUndefined();
     expect(kit.autoAdvance?.('Yes', 5, 'What is your answer?')).toBeUndefined();
     kit.noteBotTurn('Great job! Shall we do the next one?', 5);
@@ -68,7 +68,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
       video: async () => ({ taskId: 'v1', status: 'PENDING', estimateCny: 1.5 }),
       show: (m) => shown.push(m),
     });
-    expect(kit.specs.map((s) => s.name)).toEqual(['check_answer', 'make_video']);
+    expect(kit.specs.map((s) => s.name)).toEqual(['check_answer', 'get_method', 'make_video']);
     const [res] = await kit.run([{ callId: 'v', name: 'make_video', args: { topic: 'Explain uncle vs aunt' } }]);
     expect(res.output).toMatchObject({ started: true, taskId: 'v1' });
     expect(shown).toContainEqual(expect.objectContaining({ type: 'show', view: 'video', topic: 'Explain uncle vs aunt' }));

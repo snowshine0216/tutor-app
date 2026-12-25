@@ -3,17 +3,18 @@
 // { error } result so the model can say something kind — a tool never crashes the conversation.
 import { mathVoice } from '../../brain/math-reading';
 import { z } from 'zod';
-import { acceptedOf, answerKeyMatch, isHelpQuestion, problemsOf, spokenDeep, SUBJECTS, type AttemptInput, type ItemOccurrence } from '@tutor/shared';
+import { acceptedOf, answerKeyMatch, isHelpQuestion, problemsOf, spokenDeep, SUBJECTS, type AttemptInput, type ItemOccurrence, type Subject } from '@tutor/shared';
 import type { ToolCall } from '../seeduplex/events';
 import type { PracticeSet } from '../../brain/practice';
 import type { ExplainInput, PracticeSource } from '../../brain/prompts';
-import type { Subject } from '@tutor/shared';
 import type { LearnerSummary } from '../../memory/summary';
 import { confirmReading, explainNeeds, newSheet, pendingIds, sheetAttempts, sheetOccurrences, sheetForVoice, sheetOpener, sheetText, withSheetExplanations, type Sheet, type SheetExplanation } from './sheet';
 import { answerPractice, practiceForVoice, startPractice, type PracticeState } from './practice';
 import { summaryForVoice } from './summary';
 import { notARequest, optionSaid } from './said';
 import type { VideoTask } from '../../video/happywan';
+import { runTalkMethod, withPracticeNotes, type NoteLookup } from './get-method';
+import { NO_PHOTO, NOT_AN_ANSWER, VIDEO_OFF, WRITING_NEXT } from './runner-messages';
 
 export type ToolDeps = {
   askBrowser: (callId: string, name: string) => Promise<unknown>; // check_homework: the page takes the photo and grades it
@@ -24,6 +25,7 @@ export type ToolDeps = {
   explain?: (subject: Subject, items: ExplainInput[], worksheetId: string) => Promise<SheetExplanation[]>; // D28
   video?: (topic: string) => Promise<VideoTask>; // only while 视频小演示 is on (B2)
   heard?: () => string; // her last finished sentence (F7)
+  notes?: NoteLookup; // T128: per-chat question note lookup
 };
 export type ToolOutput = { callId: string; output: unknown };
 
@@ -33,7 +35,6 @@ const photoReply = z.union([
   z.object({ ok: z.literal(true), sheet: z.object({ worksheetId: z.string(), subject, title: z.string(), rightOptions: z.array(z.string()).optional(), notes: z.array(z.string()).optional(), items: z.array(gradedItem).min(1), skipped: z.array(z.string()).optional() }) }),
   z.object({ ok: z.literal(false), reason: z.string() }),
 ]);
-const VIDEO_OFF = '家长没有打开“视频小演示”，现在不能做视频。可以用积木或手指来演示。';
 const videoArgs = z.object({ topic: z.string().trim().min(1).max(300) });
 // n: null or "" means the whole sheet (review #6); coercing them would ask for question 0.
 const sheetTextArgs = z.object({ n: z.preprocess((v) => (v === null || v === '' ? undefined : v), z.coerce.number().int().positive().optional()) }).catch({});
@@ -42,21 +43,9 @@ const recordArgs = z.object({ source: z.enum(['homework', 'practice']), id: z.co
 
 const writingArgs = z.object({ text: z.string().trim(), kind: z.enum(['hanzi', 'word']) })
   .refine((a) => (a.kind === 'hanzi' ? /^[\u4e00-\u9fff]{1,4}$/ : /^[A-Za-z][A-Za-z'-]{0,24}$/).test(a.text), { message: 'text: 1–4 个汉字，或者一个英语单词' });
-const WRITING_NEXT = {
-  hanzi: '屏幕上正在播放笔顺动画。跟着动画一笔一笔讲：先说是什么结构、什么偏旁，再说先写哪部分，最后组一个词。这是她在提问，不要判断对错。',
-  word: '屏幕上显示了这个单词。慢慢读两三遍，再一个音一个音地读，请她跟着读。这是她在提问，不要判断对错。',
-};
-// D29: a question she asks is never graded or saved.
-const NOT_AN_ANSWER = {
-  not_an_answer: true,
-  next: '她是在提问，不是在回答。先回答她的问题（讲题意、读音或写法），不要判断对错，也不要记录；讲完再请她自己回答这道题。',
-};
 
-const NO_PHOTO: Record<string, string> = {
-  cancelled: '她还没有拍照片。问问她要不要现在拍，准备好了再调用 check_homework。',
-  timeout: '等了很久没有收到照片。问问她是不是还要检查作业。',
-  superseded: '这次调用已经被后面一次 check_homework 代替了，不用回应它。',
-};
+const toolError = (e: Error) =>
+  ({ error: e.message.startsWith('出题失败') ? e.message : `工具出错了：${e.message}` });
 
 export const makeTools = (d: ToolDeps) => {
   let epoch = 0; // invalidate async tools when a sheet is replaced or the relay closes
@@ -158,7 +147,7 @@ export const makeTools = (d: ToolDeps) => {
       practice = r.state;
       if (r.attempt) d.save([r.attempt]);
       d.show({ type: 'show', view: 'practiceMark', id: args.id, verdict: r.verdict });
-      return r.verdict;
+      return withPracticeNotes(r.verdict, practice, args.id, () => epoch, d.notes);
     }
     if (!sheet) return { error: '还没有检查作业，先调用 check_homework。' };
     const r = confirmReading(sheet, args.id, args.answer);
@@ -178,6 +167,7 @@ export const makeTools = (d: ToolDeps) => {
       case 'make_practice': return withArgs(practiceArgs, c.args, makePracticeTool);
       case 'make_video': return withArgs(videoArgs, c.args, makeVideo);
       case 'read_sheet_text': return sheetText(sheet, sheetTextArgs.parse(c.args ?? {}).n);
+      case 'get_method': return runTalkMethod(c.args, sheet, practice, () => epoch, d.notes);
       case 'get_learner_summary': return summaryForVoice(d.learner());
       case 'record_attempt': return withArgs(recordArgs, c.args, record);
       case 'show_writing': return withArgs(writingArgs, c.args, (a) => {
@@ -188,8 +178,7 @@ export const makeTools = (d: ToolDeps) => {
     }
   };
 
-  const safe = (c: ToolCall) => runOne(c).catch((e: Error) =>
-    ({ error: e.message.startsWith('出题失败') ? e.message : `工具出错了：${e.message}` }));
+  const safe = (c: ToolCall) => runOne(c).catch(toolError);
 
   return {
     guide: (text: string) => practice ? undefined : guide?.(text),

@@ -5,11 +5,10 @@ import { askLesson, assessTurn, publicLesson, questionAt, readLesson, type Conve
 import type { ServerDeps } from '../figures/feature';
 import { needsHelp } from '../brain/reading-intent';
 import { figuresOf, recordTurn } from '../memory/reading';
-import { notePicker } from '../brain/pick';
-import { listKnowledge } from '../memory/knowledge';
 import { explainContext } from '../memory/note-prompt';
-import { QUESTION_PICK_MS, questionNotes } from '../memory/question-notes';
+import { readingNoteItem } from '../voice/tools/get-method';
 import { brainDeps, unavailable } from './grade';
+import { noteLookup } from './note-lookup';
 
 const photo = z.object({
   image: z.string().min(1), mime: z.enum(['image/jpeg', 'image/png']).default('image/jpeg'),
@@ -23,16 +22,10 @@ type Handler = (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 const recordLessonOccurrences = (deps: ServerDeps, lesson: Conversation['lesson']) =>
   deps.figures.record(deps.db, lesson.id, lesson.questions.map((q) => ({ occ: q.n, n: q.n, part: '', question: q.sentence, visual: isVisual(q.figure) })));
 
-const practicePicker = (deps: ServerDeps, ref: string) => () => {
-  try { return notePicker(brainDeps(deps, 'practice'), ref, { limitMs: QUESTION_PICK_MS, totalMs: QUESTION_PICK_MS }); }
-  catch { return undefined; }
-};
-
 const notesOf = (deps: ServerDeps, context: Conversation, n?: number) => () => {
   const current = questionAt(context.lesson, n);
-  const item = { key: String(current.n), subject: context.lesson.subject, question: current.sentence, options: current.options };
-  return questionNotes(context.notes ?? new Map(), { entries: () => listKnowledge(deps.db), picker: practicePicker(deps, context.lesson.id) }, item)
-    .then((chosen) => explainContext([chosen]));
+  const load = noteLookup(deps, context.notes ?? new Map(), context.lesson.id);
+  return load(readingNoteItem(context.lesson, current)).then((chosen) => explainContext([chosen]));
 };
 
 const readPhoto = (deps: ServerDeps, conversations: Pages): Handler => async (req, reply) => {

@@ -1,5 +1,6 @@
 // The four voice tools (SPEC §4.6), declared in session.tools. Descriptions tell the voice model when to call them.
 import type { ToolSpec } from '../seeduplex/events';
+import { GET_METHOD_TALK } from './get-method';
 
 const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties, required });
 
@@ -45,6 +46,7 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
     description: '取回当前作业照片上的原文：题目、每题的选项、说明、知识点总结和方法提示、连线题右栏，按纸上的顺序。她问“这题有哪些选项”“再读一遍”“知识点是什么”时调用，不用重拍。',
     parameters: obj({ n: { type: 'integer', description: '只要某一题时填题号；不填就返回整页' } }),
   },
+  GET_METHOD_TALK,
 ];
 
 export const MAKE_VIDEO: ToolSpec = {

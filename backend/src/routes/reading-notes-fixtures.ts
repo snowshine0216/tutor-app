@@ -14,7 +14,7 @@ export const MATH_CN = { subject: 'math', questions: [
 const MATH_EN = { subject: 'math', questions: [
   { label: '1', kind: 'other', sentence: 'Tom has 8 cards. He gives away 2. How many remain?', meaning: '汤姆有八张卡片，送出两张。', prompt: '还剩几张？', options: [], answer: '6', check: { kind: 'arith', expr: '8-2' } },
 ] };
-const ENGLISH = { subject: 'english', questions: [
+export const ENGLISH = { subject: 'english', questions: [
   { label: '1', kind: 'choose', sentence: 'He ___ my brother. Match the word.', meaning: '选择合适的动词。', prompt: '选哪个？', options: ['a. am', 'b. is', 'c. are'], answer: 'b. is', check: { kind: 'none' } },
   { label: '2', kind: 'other', sentence: 'Who is your father?', meaning: '问爸爸是谁。', prompt: '说说看？', options: [], answer: '', check: { kind: 'none' } },
 ] };

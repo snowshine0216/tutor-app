@@ -1,7 +1,7 @@
 // D69: the voice tools and turn controller of a 拍照读题 session.
 // One pure answer checker, one question order, and one turn state machine govern speech, tools and navigation.
 import { mathVoice } from '../../brain/math-reading';
-import { conciseDirectReply, meaningGuide, shortPraise, spokenNextLine } from './reading-replies';
+import { conciseDirectReply, meaningGuide, nextToolPrompt, runVideoTool, shortPraise, spokenNextLine } from './reading-replies';
 export { spokenNextLine };
 import { AFFIRMATION as PURE_YES, DECLINE as PURE_NO, REREAD, CLEAR_SKIP } from './reading-action';
 import { confirmNext, confirmPrompt, confirmStep, type ConfirmReason } from './letter-confirm';
@@ -13,6 +13,7 @@ import type { ToolCall, ToolSpec } from '../seeduplex/events';
 import { questionAt, verdictRule, type KeyedLesson, type KeyedQuestion } from '../../brain/reading';
 import { needsHelp } from '../../brain/reading-intent';
 import { MAKE_VIDEO } from './specs';
+import { GET_METHOD_READING, runReadingMethod, withReadingWrongNotes, type NoteLookup } from './get-method';
 import type { ToolOutput } from './runner';
 import type { VideoTask } from '../../video/happywan';
 
@@ -38,7 +39,6 @@ const args = z.object({
   n: z.coerce.number().int().optional().catch(undefined),
   answer: z.union([z.string(), z.number()]).transform(String).catch(''),
 });
-const videoArgs = z.object({ topic: z.string().trim().min(1).max(300) });
 const NOT_CHECKED = '这道题代码不核对（填空、连线、一题好几处要答），或者没听清她的答案。不要说对或错：用一两句短话问问她是怎么想的，请她自己再检查一遍；没听清就请她再说一次。'; // D71
 
 export type OnReadingAnswer = (n: number, answer: string, verdict: ReadingVerdict) => void;
@@ -52,6 +52,7 @@ export type ReadingKitOptions = {
   autoNext?: boolean;
   order?: readonly number[];
   focus?: () => number | undefined;
+  notes?: NoteLookup;
 };
 
 type TurnPhase = 'awaiting_answer' | 'awaiting_teaching' | 'awaiting_next' | 'awaiting_retry' | 'awaiting_confirm' | 'finished';
@@ -83,19 +84,7 @@ const normalizeOpts = (o?: OnReadingAnswer | ReadingKitOptions): ReadingKitOptio
   (typeof o === 'function' ? { onAnswer: o } : (o ?? {}));
 
 const specsFor = (opts: ReadingKitOptions): ToolSpec[] =>
-  [CHECK_ANSWER, ...(opts.autoNext ? [NEXT_QUESTION] : []), ...(opts.video ? [MAKE_VIDEO] : [])];
-
-const runVideoTool = async (video: (topic: string) => Promise<VideoTask>, show: ReadingKitOptions['show'], rawArgs?: Record<string, unknown>) => {
-  const parsed = videoArgs.safeParse(rawArgs ?? {});
-  if (!parsed.success) return { error: '请说一下想看什么小演示。' };
-  try {
-    const task = await video(parsed.data.topic);
-    show?.({ type: 'show', view: 'video', topic: parsed.data.topic, task });
-    return { started: true, taskId: task.taskId, next: '告诉她小视频正在生成，等一两分钟会出现在屏幕上，现在先继续用一两句话聊这题。' };
-  } catch (e) {
-    return { error: (e as Error).message === 'video_off' ? '视频小演示还没有打开。' : (e as Error).message };
-  }
-};
+  [CHECK_ANSWER, GET_METHOD_READING, ...(opts.autoNext ? [NEXT_QUESTION] : []), ...(opts.video ? [MAKE_VIDEO] : [])];
 
 const isHelpArgs = (q: KeyedQuestion, answer: string): boolean => {
   const isExactOption = q.options.length > 0 && optionIndex(answer, q.options) >= 0;
@@ -110,10 +99,6 @@ const isNotAnAnswer = (phase: TurnPhase, answer: string, accepts: boolean): bool
 const retryReply = (english: boolean, yes: boolean): string => (yes
   ? (english ? 'Great, try again! What is your answer?' : '好呀，再算算看，你觉得是多少？')
   : (english ? 'Okay, ask me for a hint whenever you want.' : '没关系，需要提示随时告诉我。'));
-
-const nextToolPrompt = (subject: 'math' | 'english' | 'chinese'): string => (subject === 'english'
-  ? 'Read this next question and all its options verbatim in English, then ask "What is your answer?" and stop.'
-  : '照原文把这道新题和选项读出来，然后问她的答案并停下来等她。');
 
 export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer | ReadingKitOptions) => {
   const opts = normalizeOpts(optsOrAnswer);
@@ -223,32 +208,30 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     };
   };
 
-  const runOne = async (c: ToolCall): Promise<unknown> => {
-    if (c.name === 'check_answer') return checkAnswer(c.args ?? {});
-    if (c.name === 'next_question' && autoNext) {
-      const curN = opts.focus?.() ?? order[0];
-      const st = getState(curN);
-      const canAdvance = st.phase === 'awaiting_next'
-        || (lastPrompt?.n === curN && (lastPrompt.kind === 'next' || (lastPrompt.kind === 'understand_done' && !st.hasMoreTeaching)));
-      if (!canAdvance) {
-        return { moved: false, next: '孩子还没有完成当前这道题，先继续当前这一题。' };
+  const runNext = () => {
+    const curN = opts.focus?.() ?? order[0];
+    const st = getState(curN);
+    const canAdvance = st.phase === 'awaiting_next'
+      || (lastPrompt?.n === curN && (lastPrompt.kind === 'next' || (lastPrompt.kind === 'understand_done' && !st.hasMoreTeaching)));
+    if (!canAdvance) return { moved: false, next: '孩子还没有完成当前这道题，先继续当前这一题。' };
+    const nextQ = nextQuestionOf(lesson, order, curN);
+    if (!nextQ) {
+      if (curN !== undefined) {
+        setState(curN, { phase: 'finished', hasMoreTeaching: false });
+        lastPrompt = undefined;
       }
-      const nextQ = nextQuestionOf(lesson, order, curN);
-      if (!nextQ) {
-        if (curN !== undefined) {
-          setState(curN, { phase: 'finished', hasMoreTeaching: false });
-          lastPrompt = undefined;
-        }
-        return { moved: false, done: true, next: '已经是最后一题啦！用一句简短的话夸夸她全部做完了。' };
-      }
-      resetQuestion(nextQ.n);
-      opts.onAdvance?.(nextQ.n);
-      opts.show?.({ type: 'show', view: 'nextQuestion', n: nextQ.n });
-      return {
-        moved: true, n: nextQ.n, label: nextQ.label, sentence: nextQ.sentence, options: nextQ.options,
-        next: nextToolPrompt(lesson.subject),
-      };
+      return { moved: false, done: true, next: '已经是最后一题啦！用一句简短的话夸夸她全部做完了。' };
     }
+    resetQuestion(nextQ.n);
+    opts.onAdvance?.(nextQ.n);
+    opts.show?.({ type: 'show', view: 'nextQuestion', n: nextQ.n });
+    return { moved: true, n: nextQ.n, label: nextQ.label, sentence: nextQ.sentence, options: nextQ.options, next: nextToolPrompt(lesson.subject) };
+  };
+
+  const runOne = async (c: ToolCall): Promise<unknown> => {
+    if (c.name === 'check_answer') return withReadingWrongNotes(lesson, checkAnswer(c.args ?? {}), opts.focus, opts.notes);
+    if (c.name === 'get_method') return runReadingMethod(lesson, c.args, () => opts.focus?.(), opts.notes);
+    if (c.name === 'next_question' && autoNext) return runNext();
     if (c.name === 'make_video' && opts.video) return runVideoTool(opts.video, opts.show, c.args);
     return { error: `unknown tool ${c.name}` };
   };

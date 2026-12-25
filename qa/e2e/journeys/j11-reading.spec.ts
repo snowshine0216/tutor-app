@@ -11,6 +11,8 @@ import { manualReviewReceipt } from './manual-review-journey';
 import { firstMisses } from './first-misses-journey';
 import { letterBlank } from './letter-blank-journey';
 import { practiceFromSavedWord, reviewSavedWord } from './j11-notebook';
+import { englishMathJourney } from './reading-math-journey';
+import { readingNotesJourney } from './reading-notes-journey';
 
 test.use(MIC_LAUNCH);
 
@@ -126,24 +128,7 @@ test('J11 pending reading shows progress and blocks duplicate taps on desktop an
   }
 });
 
-test('J11 English math starts with translation only and photo connection failures are explicit', async ({ page }) => {
-  const meaning = '汤姆有八张卡片，送出两张，还剩几张？';
-  const question = { n: 1, sentence: 'Tom has 8 cards. He gives away 2. How many remain?', meaning,
-    keywords: [], options: [], prompt: '你能用减法吗？' };
-  await page.route('**/api/read', route => route.fulfill({ json: { id: 'math', subject: 'math', questions: [question] } }));
-  for (const width of [1280, 390]) {
-    await page.setViewportSize({ width, height: 844 });
-    await page.goto('/read');
-    await pickPhoto(page, 'sheet-7.png');
-    await expect(page.getByText(meaning, {exact:true})).toBeVisible();
-    await expect(page.getByText(question.prompt)).toHaveCount(0);
-    await expect(page.getByRole('button', {name:'听中文题意'})).toBeVisible();
-  }
-  await page.route('**/api/read', route => route.abort());
-  await page.getByRole('button', {name:'重新识别'}).click();
-  await expect(page.getByRole('alert')).toContainText('连不上服务器');
-  await expect(page.getByRole('alert')).toHaveClass(/alert-banner/);
-});
+test('J11 English math starts with translation only and photo connection failures are explicit', ({ page }) => englishMathJourney(page));
 
 test('J11 B12 photo and direct voice preserve first misses in the dashboard on desktop and phone', ({ page }, info) => firstMisses(page, info));
 
@@ -596,3 +581,4 @@ test('J11 auto mic denial gives a retry and an off setting survives reload', asy
 test('J11 manual-review-receipt', ({ page }, info) => manualReviewReceipt(page, info));
 // T112 (B9): wrong letter asked about, refused, then answered right (no row saved — mistakes only); control confirms "o" saves one wrong row.
 test('J11 letter-blank: wrong letter is confirmed, refused, then answered right with no mistake saved', ({ page }, info) => letterBlank(page, info));
+test('J11 reading-notes: photo call has no notes and typing 怎么做 gets only the fitting note', ({ page }, info) => readingNotesJourney(page, info));

@@ -3,7 +3,7 @@ import { TOOL_SPECS, toolSpecsFor } from './specs';
 
 describe('voice tool declarations (session.tools)', () => {
   it('declares the SPEC tools plus show_writing (D30) with JSON-schema object parameters', () => {
-    expect(TOOL_SPECS.map((t) => t.name)).toEqual(['check_homework', 'make_practice', 'get_learner_summary', 'record_attempt', 'show_writing', 'read_sheet_text']);
+    expect(TOOL_SPECS.map((t) => t.name)).toEqual(['check_homework', 'make_practice', 'get_learner_summary', 'record_attempt', 'show_writing', 'read_sheet_text', 'get_method']);
     TOOL_SPECS.forEach((t) => {
       expect(t.description.length).toBeGreaterThan(10);
       expect(t.parameters).toMatchObject({ type: 'object', properties: expect.any(Object) });
