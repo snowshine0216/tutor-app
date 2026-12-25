@@ -43,6 +43,18 @@ const siblingClaims = (siblings: readonly PhotoRow[], hit: PhotoRow): boolean =>
 const fitting = (row: Candidate, check: readonly PhotoRow[]): readonly PhotoRow[] =>
   check.filter((p) => p.origin !== null && (p.orig_question === row.orig_question || sameQuestion(p.orig_question, row.orig_question)));
 
+// Rows of other saves that the page hides behind this one: same photo, same question. The app can use such a row again.
+export const hiddenTwins = (db: Db, id: string, visible: () => ReadonlySet<string>): { id: string; file: string }[] => {
+  const row = db.prepare(`SELECT a.id, a.ts, a.worksheet_id, COALESCE(o.question, a.question) AS orig_question, s.photo
+    FROM attempts a LEFT JOIN attempt_originals o ON o.id = a.id LEFT JOIN attempt_sources s ON s.attempt_id = a.id
+    WHERE a.id = ? AND a.source = 'homework'`).get(id) as (Candidate & { photo: string | null }) | undefined;
+  const photos = [row?.worksheet_id, row?.photo].filter((p): p is string => Boolean(p));
+  const twins = [...loadChecks(db, photos).values()].flat().filter((c) => c.ts !== row!.ts).flatMap((c) => fitting(row!, c.rows));
+  if (!twins.length) return [];
+  const shown = visible();
+  return twins.filter((r) => !shown.has(r.id)).map((r) => ({ id: r.id, file: r.file ?? '' }));
+};
+
 const matchInCheck = (dataDir: string, row: Candidate, check: readonly PhotoRow[], siblings: readonly PhotoRow[]): Match => {
   const fuzzy = fitting(row, check);
   const exact = fuzzy.find((p) => p.orig_question === row.orig_question);

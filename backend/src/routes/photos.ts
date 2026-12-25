@@ -3,7 +3,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { ServerDeps } from '../figures/feature';
 import { inspectJpeg } from '../figures/jpeg';
-import { takeOrphanFiles } from '../photos/cleanup';
+import { hiddenTwins } from '../photos/carry';
+import { takeOrphanFiles, visibleIdsOf } from '../photos/cleanup';
 import { isPhotoServed } from '../photos/read';
 import { photoUrl, putPhoto, readPhotoBytes, removePhotosSafe, validPhotoName } from '../photos/store';
 import type { Db } from '../store/db';
@@ -30,6 +31,7 @@ const decodeJpeg = (image: string): DecodeResult => {
 const isActive = (db: Db, id: string): boolean =>
   Boolean(db.prepare('SELECT 1 AS ok FROM attempts WHERE id = ? AND NOT EXISTS(SELECT 1 FROM deleted_attempts WHERE id = attempts.id)').get(id));
 
+// Rows hidden behind this one lose a line that says something else: used again, they take this newer choice (P4).
 const setPhotoRow = (deps: ServerDeps, id: string, file: string, origin: 'parent' | 'none'): string[] => {
   const { db, figures } = deps;
   db.exec('BEGIN');
@@ -37,8 +39,11 @@ const setPhotoRow = (deps: ServerDeps, id: string, file: string, origin: 'parent
     const prev = db.prepare('SELECT file FROM attempt_photos WHERE attempt_id = ?').get(id) as { file: string } | undefined;
     db.prepare(`INSERT INTO attempt_photos (attempt_id, file, origin) VALUES (?, ?, ?)
       ON CONFLICT(attempt_id) DO UPDATE SET file = excluded.file, origin = excluded.origin`).run(id, file, origin);
-    const oldFile = prev?.file && prev.file !== file ? [prev.file] : [];
-    const remove = takeOrphanFiles(db, figures, oldFile);
+    const outdated = hiddenTwins(db, id, () => visibleIdsOf(db, figures)).filter((t) => t.file !== file);
+    const drop = db.prepare('DELETE FROM attempt_photos WHERE attempt_id = ?');
+    outdated.forEach((t) => drop.run(t.id));
+    const oldFiles = [prev?.file ?? '', ...outdated.map((t) => t.file)].filter((f) => f && f !== file);
+    const remove = takeOrphanFiles(db, figures, oldFiles);
     db.exec('COMMIT');
     return remove;
   } catch (e) { db.exec('ROLLBACK'); throw e; }
