@@ -42,7 +42,9 @@ of 8,300 characters. The live voice chat loads up to 20 notes when it opens, bef
 - Whether the voice model calls `get_method` every time is not proven without a live try. If it does not, she gets an explanation without a note.
 - Scripted maths hints (英文数学题) use no notes, as today.
 - A spoken wrong answer which code answers itself (most of them on 拍照读题) gets no note until she asks.
-- A tool call that arrives later than 4 s after her words can still show the silence warning.
+- A tool call that arrives later than 4 s after her words can still show the silence warning. So can a second call after a quick first one, when its lookup is slow: the 8 s limit is extended once per turn.
+- The 4 s limit is per batch. If a lookup times out and the model then asks for the same notes in its next turn, she can wait up to 4 s again.
+- A video start in the same batch still holds the other results until it answers, as before. If saving her answer fails, that video has already started.
 - A reworded question asks the picker again.
 - Typed follow-ups are sorted by fixed word lists; the tables in `brain/note-intent.test.ts` are the contract. A sentence outside them can be sorted wrongly in both directions: a rare way of asking to read or explain a word can still get notes, and a rare way of asking for help gets none (she still gets her explanation). When it is unclear there are no notes.
 - In a batch containing `next_question`, neither `check_answer` nor `get_method` fetches notes so moving on is not delayed.

@@ -89,6 +89,7 @@ acs:
       - 'test: backend/src/voice/tools/talk-method.test.ts :: VOICE: get_method next says not to reveal the answer only if it has not been told yet'
       - 'test: backend/src/voice/tools/talk-method.test.ts :: VOICE: talk get_method and practice wrong-answer notes return stale when a new practice set opens during pick'
       - 'test: backend/src/voice/tools/reading-method.test.ts :: VOICE: get_method fetches no notes when next_question is in the same batch'
+      - 'test: backend/src/voice/tools/reading-method.test.ts :: VOICE: a batch with next_question keeps its order: the move waits for the call before it'
       - 'test: backend/src/voice/relay-turn-verdict.test.ts :: VOICE: talk record_attempt keeps wrong verdict without notes or note sentence when she says 嗯？ during pick'
       - 'test: backend/src/voice/relay-turn-verdict.test.ts :: VOICE: reading check_answer keeps wrong verdict without notes or note sentence when she says 嗯？ during pick'
       - 'test: backend/src/voice/relay-turn-verdict.test.ts :: VOICE: reading keeps right verdict in one batch with a slow tool when she says something unanswered during pick'

@@ -66,6 +66,19 @@ describe('reading method and wrong-answer staleness (part 4)', () => {
     expect(out[0].output).not.toHaveProperty('notes');
   });
 
+  it('VOICE: a batch with next_question keeps its order: the move waits for the call before it', { meta: { guards: ['R331.20'] } }, async () => {
+    const started = defer<never>();
+    const moves: number[] = [];
+    const kit = readingKit(focusLesson, { autoNext: true, focus: () => 1, video: () => started.promise, onAdvance: (n) => { moves.push(n); } });
+    await kit.run([call('check_answer', { n: 1, answer: 'b. is' })]);
+    const pending = kit.run([call('make_video', { topic: 'is' }, 'v1'), call('next_question', {}, 'n1')]);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(moves).toEqual([]);
+    started.resolve({ taskId: 't1', status: 'queued' } as never);
+    expect((await pending).map((o) => o.callId)).toEqual(['v1', 'n1']);
+    expect(moves).toEqual([2]);
+  });
+
   it('VOICE: get_method fetches no notes when next_question is in the same batch', { meta: { guards: ['R331.10'] } }, async () => {
     let picks = 0;
     const kit = readingKit(focusLesson, {
