@@ -751,6 +751,13 @@ journeys:
       - 4 photo-retry-390
       - 5 photo-save-failed
       - 6 photo-delete
+      - 3 photo-edit-chosen-1280
+      - 3 photo-edit-chosen-390
+      - 2 photo-zoom-open-1280
+      - 2 photo-zoom-open-390
+      - 4 photo-retry-open-1280
+      - 4 photo-retry-open-390
+      - 5 photo-save-failed-open
     caseSteps:
       J14 parent edits answers and removes individual or selected records:
         - 1 edit-and-refresh-statistics
@@ -778,6 +785,13 @@ journeys:
         - 4 photo-retry-390
         - 5 photo-save-failed
         - 6 photo-delete
+        - 3 photo-edit-chosen-1280
+        - 3 photo-edit-chosen-390
+        - 2 photo-zoom-open-1280
+        - 2 photo-zoom-open-390
+        - 4 photo-retry-open-1280
+        - 4 photo-retry-open-390
+        - 5 photo-save-failed-open
     acIds:
       - T127.PAGE
   - id: J15

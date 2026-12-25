@@ -5,10 +5,9 @@ import {
   editRow, expectPhotoBytes, failOnce, formOf, measureDialogImage, pageScrollWidth,
   PRACTICE_Q, RIGHT_A, RIGHT_B, rowByQ, scrollFullSize, WRONG_A, WRONG_B, type PhotoRun,
 } from './row-photo-checks';
-import { sheet, shot } from './steps';
+import { sheet, step, viewportStep } from './steps';
 
 export { rowPhotoRun, unexpectedErrors, type PhotoRun } from './row-photo-checks';
-export { photoEdit } from './row-photo-edit';
 
 // Step 1: check a sheet with two wrong answers, confirm, verify both rows share its exact bytes, and clear traces.
 export const photoAfterCheck = async (page: Page, run: PhotoRun) => {
@@ -46,10 +45,11 @@ export const photoZoom = async (page: Page, info: TestInfo, run: PhotoRun, width
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect.poll(async () => (await measureDialogImage(dialog)).naturalWidth).toBeGreaterThan(0);
-  const fit = await measureDialogImage(dialog);
-  expect(fit.width >= fit.innerW * 0.9 || fit.height >= fit.vh * 0.75 - 1).toBe(true);
-  expect(await pageScrollWidth(page)).toBeLessThanOrEqual(width);
-  await shot(page, info, 2, `photo-zoom-open-${width}`);
+  await viewportStep(page, info, 2, 'photo-zoom-open', async () => {
+    const fit = await measureDialogImage(dialog);
+    expect(fit.width >= fit.innerW * 0.9 || fit.height >= fit.vh * 0.75 - 1).toBe(true);
+    expect(await pageScrollWidth(page)).toBeLessThanOrEqual(width);
+  });
   await toggleZoomAndClose(page, dialog, width);
 };
 
@@ -59,9 +59,10 @@ export const photoRetry = async (page: Page, info: TestInfo, run: PhotoRun, widt
   try {
     await page.goto(DASH_CHINESE_WRONG);
     const row = rowByQ(page, WRONG_B);
-    await expect(row.getByText('图片暂时打不开')).toBeVisible();
-    expect(await pageScrollWidth(page)).toBeLessThanOrEqual(width);
-    await shot(page, info, 4, `photo-retry-open-${width}`);
+    await viewportStep(page, info, 4, 'photo-retry-open', async () => {
+      await expect(row.getByText('图片暂时打不开')).toBeVisible();
+      expect(await pageScrollWidth(page)).toBeLessThanOrEqual(width);
+    });
     await row.getByRole('button', { name: '重试' }).click();
     await expect(row.locator('[data-photo="image"] .photo-thumb img')).toBeVisible();
     await expect.poll(() => row.locator('[data-photo="image"] .photo-thumb img').evaluate((el) => (el as unknown as { naturalWidth: number }).naturalWidth)).toBeGreaterThan(0);
@@ -76,8 +77,7 @@ const retryAfterFail = async (page: Page, info: TestInfo, pattern: string, run: 
     await editRow(row);
     await editor.locator('input[type="file"]').setInputFiles(sheet('sheet-5.png'));
     await editor.getByRole('button', { name: '保存修改' }).click();
-    await expect(editor.getByRole('alert')).toContainText('图片没保存');
-    await shot(page, info, 5, 'photo-save-failed-open');
+    await step(page, info, 5, 'photo-save-failed-open', () => expect(editor.getByRole('alert')).toContainText('图片没保存'));
     await editor.getByRole('button', { name: '保存修改' }).click();
     await expect(editor).toBeHidden();
   } finally { await page.unroute(pattern, h); }
