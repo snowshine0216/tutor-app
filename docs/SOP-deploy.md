@@ -298,7 +298,7 @@ Turn tracing on:
    ```bash
    ssh -n root@<server-ip> 'curl -fsS --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:8787/api/trace/status'
    ```
-   Expect `"enabled":true`. Rows wait in SQLite if Phoenix is down and arrive when it recovers.
+   Expect `"enabled":true`. Rows wait in SQLite if Phoenix is down and arrive when it recovers. Calls made while tracing was switched off, after it had been on once, are sent when it is switched on again.
 
 Turn tracing off again:
 

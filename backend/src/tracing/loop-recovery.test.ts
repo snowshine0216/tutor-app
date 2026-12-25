@@ -66,6 +66,26 @@ describe('tracing loop clear and poison-row isolation', () => {
     h.loop.stop();
   });
 
+  it('CLEAR: a span that appears between the two empty checks is deleted and clearing stays true until a new double check passes', async () => {
+    const h = await setup();
+    const clearAt = h.getNow();
+    clearTraceAndMark(h.db, clearAt);
+    await h.loop.runOnce();
+    expect(h.loop.status().clearing).toBe(true);
+    h.fx.seed({
+      name: 'late', context: { trace_id: 'a'.repeat(32), span_id: 'b'.repeat(16) }, span_kind: 'LLM',
+      start_time: new Date(clearAt).toISOString(), end_time: new Date(clearAt).toISOString(), status_code: 'OK', status_message: '',
+      attributes: { 'input.value': '', 'output.value': '', 'llm.model_name': 'm', 'llm.provider': 'p', 'llm.token_count.prompt': 0, 'llm.token_count.completion': 0, 'llm.token_count.total': 0, metadata: { usageId: 9, cost: 0, currency: 'USD', code: 'dev' } },
+    });
+    await runAt(h, 5_000);
+    expect([h.fx.storedSpans(), h.loop.status().clearing]).toEqual([[], true]);
+    await runAt(h, 4_999);
+    expect(h.loop.status().clearing).toBe(true);
+    await runAt(h, 1);
+    expect([h.loop.status().clearing, getTraceExport(h.db)?.clearAt]).toEqual([false, null]);
+    h.loop.stop();
+  });
+
   it('CLEAR: a second clear keeps the later time and resets the double-check', async () => {
     const h = await setup();
     recordUsage(h.db, row({ ts: h.getNow() }));

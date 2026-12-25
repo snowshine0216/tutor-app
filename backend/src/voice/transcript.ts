@@ -7,7 +7,7 @@ import { voiceRow } from './usage';
 export type VoiceTurn = { who: 'child' | 'tutor'; text: string };
 type SocketLike = { sendJson: (m: object) => void; sendBinary: (b: Buffer) => void; close: () => void };
 type TranscriptDeps = { socket: SocketLike; provider: VoiceProvider; record: (r: UsageRow) => void; now: () => Date };
-type BufState = { turns: VoiceTurn[]; pendingEcho?: string; pendingSay?: string };
+type BufState = { turns: VoiceTurn[]; pendingEcho?: string; pendingSay?: string; retrySay?: string };
 
 const MAX_TEXT = 20_000;
 const clip = (text: string): string => text.trim().slice(0, MAX_TEXT);
@@ -16,6 +16,7 @@ type TurnBuffer = {
   childFinal: (text: string) => void;
   tutorFinal: (text: string) => void;
   tutorSay: (text: string) => void;
+  audioArrived: () => void;
   take: () => VoiceTurn[];
 };
 
@@ -28,6 +29,7 @@ const onTutorFinal = (st: BufState, raw: string) => {
   const text = clip(raw);
   const isEcho = st.pendingEcho !== undefined && text === st.pendingEcho;
   st.pendingEcho = undefined;
+  st.retrySay = undefined;
   st.pendingSay = text || undefined;
   if (!isEcho && text) st.turns = [...st.turns, { who: 'tutor', text }];
 };
@@ -35,19 +37,27 @@ const onTutorFinal = (st: BufState, raw: string) => {
 const onTutorSay = (st: BufState, raw: string) => {
   const text = clip(raw);
   if (!text) return;
-  const dup = st.pendingSay === text;
+  const dup = st.pendingSay === text || st.retrySay === text;
+  st.retrySay = st.pendingSay === text ? text : undefined;
   st.pendingSay = undefined;
   st.pendingEcho = text;
   if (!dup) st.turns = [...st.turns, { who: 'tutor', text }];
 };
 
+const resetPending = (st: BufState) => {
+  st.pendingEcho = undefined;
+  st.pendingSay = undefined;
+  st.retrySay = undefined;
+};
+
 export const makeTurnBuffer = (): TurnBuffer => {
   const st: BufState = { turns: [] };
   return {
-    childFinal: (raw) => { st.pendingEcho = undefined; st.pendingSay = undefined; addTurn(st, 'child', raw); },
+    childFinal: (raw) => { resetPending(st); addTurn(st, 'child', raw); },
     tutorFinal: (raw) => onTutorFinal(st, raw),
     tutorSay: (raw) => onTutorSay(st, raw),
-    take: () => { const out = st.turns; st.turns = []; st.pendingEcho = undefined; st.pendingSay = undefined; return out; },
+    audioArrived: () => { st.retrySay = undefined; },
+    take: () => { const out = st.turns; st.turns = []; resetPending(st); return out; },
   };
 };
 
@@ -68,6 +78,8 @@ const wrapListeners = (
   bot: BotMemo, on: Partial<VoiceEvents>,
 ): Partial<VoiceEvents> => ({
   ...on,
+  audioStarted: () => { if (active()) buf.audioArrived(); on.audioStarted?.(); },
+  audio: (pcm) => { if (active() && pcm.length) buf.audioArrived(); on.audio?.(pcm); },
   userText: (text, final) => { if (final && active()) buf.childFinal(text); on.userText?.(text, final); },
   botText: (text, done) => {
     if (done) { bot.last = text || bot.buf; bot.buf = ''; } else bot.buf += text;

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildServer } from '../server';
+import { downHarness, waitFor } from './trace-down-helper';
 import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
 import { fakeProvider } from '../brain/fake';
@@ -104,19 +105,39 @@ describe('trace API (调用记录)', () => {
     expect((await app.inject({ method: 'POST', url: `/api/trace/${latest.id}/replay` })).statusCode).toBe(410);
   });
   it('DOWN: grading returns normally without waiting when Phoenix hangs or fails', async () => {
-    const db = openDb(':memory:');
-    const provider = fakeProvider([graded]);
-    const hangingFetch: typeof fetch = (_url, init) => new Promise((_resolve, reject) => {
-      init?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+    const off = await buildServer({
+      config: testConfig({}), db: openDb(':memory:'),
+      brainFor: () => ({ provider: fakeProvider([graded]), effort: 'low' }), pickBrain: (c) => ({ provider: fakeProvider([graded]), effort: c.effort }),
     });
-    const app = await buildServer({
-      config: testConfig({ PHOENIX_URL: 'http://127.0.0.1:6006', PHOENIX_API_KEY: 'px-key-1234', PHOENIX_PROJECT: 'tutor-dev' }),
-      db, brainFor: () => ({ provider, effort: 'low' }), pickBrain: (c) => ({ provider, effort: c.effort }),
-    }, { tracing: { fetcher: hangingFetch, timeoutMs: 20, intervalMs: 60_000 } });
+    const baseline = (await off.inject({ method: 'POST', url: '/api/grade', payload: { image: photo, mime: 'image/jpeg', subject: 'math' } })).json();
+    await off.close();
+    const h = await downHarness(graded);
     try {
-      const res = await app.inject({ method: 'POST', url: '/api/grade', payload: { image: photo, mime: 'image/jpeg', subject: 'math' } });
-      expect(res.statusCode).toBe(200);
-      expect((await app.inject({ url: '/api/trace/status' })).json()).toMatchObject({ enabled: true, waiting: 1, clearing: false });
-    } finally { await app.close(); }
+      await h.triggerHang();
+      const res = await h.app.inject({ method: 'POST', url: '/api/grade', payload: { image: photo, mime: 'image/jpeg', subject: 'math' } });
+      expect([res.statusCode, h.inFlight() > 0, res.json()]).toEqual([200, true, baseline]);
+      h.recover();
+      await waitFor(async () => (await h.app.inject({ url: '/api/trace/status' })).json().waiting === 0);
+      expect(h.stored().length).toBeGreaterThanOrEqual(2);
+    } finally { await h.app.close(); }
+  });
+  it('DOWN: a voice chat runs and ends normally while Phoenix hangs, and its row arrives later', async () => {
+    const { fakeVoice } = await import('../voice/fake-provider');
+    const h = await downHarness(graded, () => fakeVoice().provider);
+    try {
+      await h.triggerHang();
+      const msgs: Array<Record<string, unknown>> = [];
+      const ws = await h.app.injectWS('/ws/voice', { headers: { host: 'localhost:8787' } }, {
+        onInit: (w) => w.on('message', (d, isBin) => { if (!isBin) msgs.push(JSON.parse(d.toString())); }),
+      });
+      await waitFor(() => msgs.some((m) => m.type === 'ready'));
+      expect(h.inFlight()).toBeGreaterThan(0);
+      ws.send(JSON.stringify({ type: 'say', text: '你好' }));
+      await waitFor(() => msgs.some((m) => m.type === 'audioDone'));
+      ws.terminate();
+      h.recover();
+      await waitFor(async () => (await h.app.inject({ url: '/api/trace/status' })).json().waiting === 0 && h.stored().some((s) => s.name === 'voice'));
+      expect(h.stored().some((s) => s.name === 'voice')).toBe(true);
+    } finally { await h.app.close(); }
   });
 });

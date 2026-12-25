@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { startRelay, type RelayDeps } from './relay';
 import { fakeVoice } from './fake-provider';
 import type { UsageRow } from '../usage/ledger';
@@ -63,5 +63,44 @@ describe('relay transcript recording', () => {
     await relay.onClose();
     expect(rows).toHaveLength(1);
     expect(rows[0].meta).toEqual({ turns: [{ who: 'tutor', text: 'Question two.' }] });
+  });
+
+  it('VOICE: stores a direct-speech line retried after 3 s without audio only once', async () => {
+    vi.useFakeTimers();
+    const kit = { specs: [], run: async () => [], resolveTurn: (t: string) => (t === 'P 对吗' ? { kind: 'reply' as const, speak: 'Great job!' } : { kind: 'continue' as const }) };
+    const { f, rows, relay } = await openRelay({ silent: true, kit });
+    try {
+      f.emit().userText?.('P 对吗', true);
+      await vi.advanceTimersByTimeAsync(3_100);
+      expect(f.said).toEqual(['Great job!', 'Great job!']);
+      await relay.onClose();
+    } finally { vi.useRealTimers(); }
+    expect(rows).toHaveLength(1);
+    expect(rows[0].meta).toEqual({ turns: [{ who: 'child', text: 'P 对吗' }, { who: 'tutor', text: 'Great job!' }] });
+  });
+
+  it('VOICE: stores the same tutor sentence again when genuinely spoken in a later turn', async () => {
+    const kit = { specs: [], run: async () => [], resolveTurn: () => ({ kind: 'reply' as const, speak: 'Great job!' }) };
+    const { f, rows, relay } = await openRelay({ silent: true, kit });
+    f.emit().userText?.('第一题', true);
+    f.emit().audioStarted?.();
+    f.emit().userText?.('第二题', true);
+    f.emit().audioStarted?.();
+    await relay.onClose();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].meta).toEqual({
+      turns: [{ who: 'child', text: '第一题' }, { who: 'tutor', text: 'Great job!' }, { who: 'child', text: '第二题' }, { who: 'tutor', text: 'Great job!' }],
+    });
+  });
+
+  it('VOICE: stores the same client say line again after audio arrived on the previous reply', async () => {
+    const kit = { specs: [], run: async () => [], resolveTurn: () => ({ kind: 'reply' as const, speak: 'Great job!' }) };
+    const { f, rows, relay } = await openRelay({ silent: true, kit });
+    f.emit().userText?.('P 对吗', true);
+    f.emit().audioStarted?.();
+    relay.onText(JSON.stringify({ type: 'say', text: 'Great job!' }));
+    await relay.onClose();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].meta).toEqual({ turns: [{ who: 'child', text: 'P 对吗' }, { who: 'tutor', text: 'Great job!' }, { who: 'tutor', text: 'Great job!' }] });
   });
 });
