@@ -54,12 +54,9 @@ const toCarried = (dataDir: string, prev: SheetRow): Carried | null => {
 const siblingClaims = (siblings: readonly SheetRow[], hit: SheetRow): boolean =>
   siblings.some((s) => s.orig_question === hit.orig_question || sameQuestion(hit.orig_question, s.orig_question));
 
-// Of near-duplicates in one check only one was ever shown and has a line; the hidden ones say nothing about the parent's choice.
-const fitting = (row: Candidate, check: readonly SheetRow[]): readonly SheetRow[] => {
-  const fits = check.filter((p) => p.orig_question === row.orig_question || sameQuestion(p.orig_question, row.orig_question));
-  const shown = fits.filter((p) => p.origin !== null);
-  return shown.length ? shown : fits;
-};
+// Only a row with a picture line says anything about the parent's choice: a hidden near-duplicate or an unlinked row has none.
+const fitting = (row: Candidate, check: readonly SheetRow[]): readonly SheetRow[] =>
+  check.filter((p) => p.origin !== null && (p.orig_question === row.orig_question || sameQuestion(p.orig_question, row.orig_question)));
 
 const matchInCheck = (dataDir: string, row: Candidate, check: readonly SheetRow[], siblings: readonly SheetRow[]): Match => {
   const fuzzy = fitting(row, check);

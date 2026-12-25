@@ -58,6 +58,27 @@ describe('KEEP: a hidden near-duplicate of the earlier check never decides', () 
     check(w, 200, [['new-1', qC]]);
     expect(await rowsOf(w)).toMatchObject([{ id: 'new-1', photo: { url } }]);
   });
+
+  it('KEEP: a removal survives when the shown row of the next check was deleted and its near-duplicate stayed hidden', { meta: { guards: ['R321.17'] } }, async () => {
+    w = await openPhotoWorld();
+    await onTwins(w, remove);
+    check(w, 200, [['mid-1', qA], ['mid-2', qB]]);
+    expect((await w.app.inject({ method: 'POST', url: '/api/attempts/delete', payload: { ids: ['mid-2'] } })).statusCode).toBe(200);
+    check(w, 300, [['new-1', qB]]);
+    expect((await rowsOf(w)).find((r) => r.id === 'new-1')).toBeDefined();
+    expect((await rowsOf(w)).find((r) => r.id === 'new-1')?.photo).toBeUndefined();
+  });
+
+  it('KEEP: a check whose linking failed never undoes the choice of the check before it', { meta: { guards: ['R321.18'] } }, async () => {
+    w = await openPhotoWorld();
+    writeTrace(w.dataDir, `${pageHash}.jpg`, page);
+    check(w, 100, [['c1', qA]]);
+    await remove(w, 'c1');
+    saveAttempts(w.db, [toAttempt(attemptOf({ worksheetId: ws, question: qA }), new Date(200), 'c2')]); // saved, never linked
+    check(w, 300, [['c3', qA]]);
+    expect(await rowsOf(w)).toMatchObject([{ id: 'c3' }]);
+    expect((await rowsOf(w))[0].photo).toBeUndefined();
+  });
 });
 
 describe('LINK: reading rows saved before reading_sessions existed', () => {
