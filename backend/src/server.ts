@@ -23,6 +23,8 @@ import { readingRoutes } from './routes/reading';
 import { knowledgeRoutes } from './routes/knowledge';
 import { promptRoutes } from './routes/prompts';
 import { voiceRoutes } from './routes/voice';
+import { photoRoutes } from './routes/photos';
+import { tryLinkPhotos } from './photos/link';
 
 const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
@@ -44,6 +46,11 @@ const attachTracing = (app: FastifyInstance, deps: AppDeps, opts: ServerOptions)
   return () => loop?.stop();
 };
 
+const registerRoutes = (app: FastifyInstance, deps: AppDeps & { figures: typeof ON | typeof OFF }) => {
+  [gradeRoutes, explainRoutes, labRoutes, settingsRoutes, usageRoutes, practiceRoutes, memoryRoutes, knowledgeRoutes, promptRoutes, photoRoutes].forEach((register) => register(app, deps));
+  tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => app.log.warn(f, m));
+};
+
 export const buildServer = async (input: AppDeps, opts: ServerOptions = {}): Promise<FastifyInstance> => {
   const deps = { ...input, figures: input.config.figuresEnabled ? ON : OFF };
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 15 * 1024 * 1024 });
@@ -52,7 +59,7 @@ export const buildServer = async (input: AppDeps, opts: ServerOptions = {}): Pro
   });
   await app.register(fastifyWebsocket, { options: { maxPayload: 1024 * 1024 } });
   app.get('/api/health', async () => ({ ok: true, providers: providerStatus(deps.config) }));
-  [gradeRoutes, explainRoutes, labRoutes, settingsRoutes, usageRoutes, practiceRoutes, memoryRoutes, knowledgeRoutes, promptRoutes].forEach((register) => register(app, deps));
+  registerRoutes(app, deps);
   const stopTracing = attachTracing(app, deps, opts);
   deps.figures.routes(app, deps); // off: POST /api/figures and /api/attempts/:id/figure are plain 404s
   const video = videoService(deps);

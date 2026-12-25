@@ -22,8 +22,8 @@ the first 16 characters of the same hash. Nothing links them, 清除调用记录
 | P1 | The picture is the whole page. No crop, no model call, no prompt change |
 | P2 | Pictures live in `<dataDir>/photos/<sha256>.<jpg/png/webp/heic>`, apart from `trace/`. 清除调用记录 never removes them |
 | P3 | `attempt_photos` has one line per row: `attempt_id`, `file`, `origin` (`sheet`, `parent`, `none`). `none` (file `''`) means the parent removed it |
-| P4 | Automatic linking only fills rows without a line. It never changes `parent`, `none` or an existing `sheet` |
-| P5 | One function links: every active homework row without a line whose source photo still exists. It runs at server start and after each save. It costs no model call. A failure is logged and never fails the save or the start |
+| P4 | Automatic linking only fills rows without a line. It never changes `parent`, `none` or an existing `sheet`. Checking the same sheet again makes new rows: a new row takes over the parent's picture or removal from the newest earlier row with the same `worksheet_id` and the same original question text |
+| P5 | One function links: every active homework row without a line whose source photo still exists. It runs at server start and after each save. It costs no model call. A failure is logged and never fails the save or the start, and one bad file never stops the other rows |
 | P6 | Source photo of a 检查 or voice row: the trace file whose name starts with `worksheet_id`, which must be exactly 16 lower-case hex characters. Of a 拍照读题 row: `reading_sessions` (newest first) → lesson ID → the photo name in the newest `read` line of the usage ledger |
 | P7 | A read (list or picture) never writes or deletes anything |
 | P8 | A file is served only while an active (not deleted) row uses it |
@@ -34,7 +34,7 @@ the first 16 characters of the same hash. Nothing links them, 清除调用记录
 ## 4. Interface
 
 - `GET /api/attempts`: a row with a picture has `photo: { url }`. Without one the field is absent.
-- `GET /api/photos/:name`: the bytes, `private`; 404 when P8 fails or the name is not `<64 hex>.<ext>`.
+- `GET /api/photos/:name`: the bytes, `private, max-age=86400` like the call-record photos; 404 when P8 fails or the name is not `<64 hex>.<ext>`.
 - `PUT /api/attempts/:id/photo` `{ image, mime: 'image/jpeg' }` → `{ photo: { url } }`. 400 bad image, 413 too large, 404 unknown or deleted row.
 - `DELETE /api/attempts/:id/photo` → `{ removed: true }`; also right when there was none. 404 unknown or deleted row.
 - `/api/grade` keeps the photo itself, also when the marks come from the cache and the trace was cleared.
