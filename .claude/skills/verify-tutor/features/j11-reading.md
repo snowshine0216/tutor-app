@@ -67,9 +67,3 @@ The persistence boundary uses a pure typed reading decision and a transactional 
 ### Action and audio regressions
 
 The J11 F3/F4 action journeys upload the synthetic s19 worksheet through the real photo route and select question 4. Scripted final transcripts cover Orange → Yes, please; Repeat please before and after answering → Yes, next one; and Orange → before 是什么意思 → Yes → retry → next. Each controlled response starts exactly one speaker-bound Web Audio source. Navigation and reread preserve complete attempt rows; help saves once and accepting its retry invitation keeps the same question. Runs cover 1280 px and 390 px. The fake voice honors interruption; backend relay regressions separately exercise late provider events. This is not a measurement of physical speaker loudness or a live provider.
-
-## Known gaps
-
-- `check_answer("no")` while letters are being collected clears them.
-- An unclear `check_answer` after all letters were given can cost one more question.
-- `"oh"` after a finished single-letter question can open it again, as on main.
