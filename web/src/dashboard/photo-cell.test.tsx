@@ -33,6 +33,13 @@ describe('photo-cell model and PhotoCell view', () => {
     expect(html).toContain('>关闭<');
   });
 
+  it('PAGE: a closed zoom dialog does not download the full photo: every image in the cell is lazy', { meta: { guards: ['R320.61'] } }, () => {
+    const html = renderToStaticMarkup(<PhotoCell row={{ question: '大', photo: { url: '/api/photos/a.jpg' } }} />);
+    const images = html.match(/<img[^>]*>/g) ?? [];
+    expect(images).toHaveLength(2);
+    expect(images.filter((tag) => !tag.includes('loading="lazy"'))).toEqual([]);
+  });
+
   it('PAGE: failed photo state shows 图片暂时打不开 and 重试 with the question in the button name', { meta: { guards: ['R320.42'] } }, () => {
     const failed = nextPhotoState(initialPhotoState, 'error');
     const model = photoCell(withPhoto, failed);

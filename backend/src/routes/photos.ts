@@ -49,7 +49,7 @@ const serve = (deps: ServerDeps) => async (req: FastifyRequest<{ Params: { name:
   if (!validPhotoName(name) || !isPhotoServed(deps.db, name)) return reply.code(404).send({ code: 'not_found' });
   const found = readPhotoBytes(deps.config.dataDir, name);
   if (!found) return reply.code(404).send({ code: 'not_found' });
-  return reply.type(found.mime).header('cache-control', 'private, no-store').header('x-content-type-options', 'nosniff').send(found.bytes);
+  return reply.type(found.mime).header('cache-control', 'private, max-age=86400').header('x-content-type-options', 'nosniff').send(found.bytes);
 };
 
 const upload = (deps: ServerDeps) => async (req: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) => {

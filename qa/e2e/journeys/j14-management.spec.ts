@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import * as figure from '../figure-history-steps';
+import * as rowPhoto from './row-photo-journey';
 import { consoleErrors, MAC, step, viewportStep } from './steps';
 
 test.use(MAC);
@@ -92,4 +93,21 @@ test('J14 figure-history: same-stem questions keep their own figures through rel
     await step(page, info, 9, 'file-removed-on-disk', () => figure.fileRemovedOnDisk(run));
   });
   expect(errors).toEqual([]);
+});
+
+test('J14 worksheet photo: a row shows its page, and 编辑 adds, changes and removes the picture', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const errors = consoleErrors(page);
+  const run = rowPhoto.rowPhotoRun();
+  await step(page, info, 1, 'photo-after-check', () => rowPhoto.photoAfterCheck(page, run));
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await viewportStep(page, info, 2, 'photo-zoom', () => rowPhoto.photoZoom(page, run, width));
+  }
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await step(page, info, 3, 'photo-edit', () => rowPhoto.photoEdit(page, run));
+  await step(page, info, 4, 'photo-retry', () => rowPhoto.photoRetry(page, run));
+  await step(page, info, 5, 'photo-save-failed', () => rowPhoto.photoSaveFailed(page, run));
+  await step(page, info, 6, 'photo-delete', () => rowPhoto.photoDelete(page, run));
+  expect(rowPhoto.unexpectedErrors(errors, run)).toEqual([]);
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { SUBJECTS, SUBJECT_LABELS, ERROR_LABELS } from '@tutor/shared';
 import { call, deleteAttemptPhoto, post, putAttemptPhoto, type AttemptRow } from '../api';
-import { initialPhotoDraft, reducePhotoDraft, saveAttemptWithPhoto, type PhotoDraft } from './attempt-photo';
+import { cancelAction, initialPhotoDraft, nextTextSaved, reducePhotoDraft, saveAttemptWithPhoto, type PhotoDraft } from './attempt-photo';
 import { AttemptPhotoField } from './AttemptPhotoField';
 import './management.css';
 
@@ -31,22 +31,24 @@ const EditorFields = ({ value, onChange }: { value: AttemptRow; onChange: (v: At
   <label>错误类型<input maxLength={20} list="error-types" value={value.err} onChange={(e) => onChange({ ...value, err: e.target.value })} /><datalist id="error-types">{Object.entries(ERROR_LABELS).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</datalist></label>
 </>;
 
-const useAttemptEditor = (row: AttemptRow, saved: () => void) => {
+const useAttemptEditor = (row: AttemptRow, close: () => void, saved: () => void, refresh?: () => void) => {
   const [value, setValue] = useState(row), [draft, setDraft] = useState<PhotoDraft>(initialPhotoDraft);
   const [busy, setBusy] = useState(false), [reading, setReading] = useState(false);
+  const [textSaved, setTextSaved] = useState(false);
   const [error, setError] = useState(''), [photoError, setPhotoError] = useState('');
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setError('');
     const outcome = await submitAttempt(row.id, value, draft);
     setBusy(false);
     if (outcome.ok) saved();
-    else setError(outcome.message);
+    else { setTextSaved((prev) => nextTextSaved(prev, outcome)); setError(outcome.message); }
   };
-  return { value, setValue, draft, setDraft, locked: busy || reading, error, photoError, setPhotoError, setReading, onSubmit };
+  const onCancel = () => { close(); if (cancelAction(textSaved).refresh) refresh?.(); };
+  return { value, setValue, draft, setDraft, locked: busy || reading, error, photoError, setPhotoError, setReading, onSubmit, onCancel };
 };
 
-export const AttemptEditor = ({ row, close, saved }: { row: AttemptRow; close: () => void; saved: () => void }) => {
-  const ed = useAttemptEditor(row, saved);
+export const AttemptEditor = ({ row, close, saved, refresh }: { row: AttemptRow; close: () => void; saved: () => void; refresh?: () => void }) => {
+  const ed = useAttemptEditor(row, close, saved, refresh);
   const editor = useRef<HTMLFormElement>(null);
   useEffect(() => { editor.current?.scrollIntoView({ block: 'start' }); }, []);
   return <form ref={editor} className="attempt-editor" aria-label="编辑答题记录" onSubmit={(e) => void ed.onSubmit(e)}>
@@ -54,6 +56,6 @@ export const AttemptEditor = ({ row, close, saved }: { row: AttemptRow; close: (
     <EditorFields value={ed.value} onChange={ed.setValue} />
     <AttemptPhotoField existingUrl={row.photo?.url} draft={ed.draft} error={ed.photoError} disabled={ed.locked} onChange={(ev) => ed.setDraft((d) => reducePhotoDraft(d, ev))} onError={ed.setPhotoError} onReading={ed.setReading} />
     <p role="alert">{ed.error}</p>
-    <div className="row"><button type="button" className="btn" disabled={ed.locked} onClick={close}>取消编辑</button><button className="btn pri" disabled={ed.locked}>保存修改</button></div>
+    <div className="row"><button type="button" className="btn" disabled={ed.locked} onClick={ed.onCancel}>取消编辑</button><button className="btn pri" disabled={ed.locked}>保存修改</button></div>
   </form>;
 };

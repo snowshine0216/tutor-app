@@ -30,8 +30,9 @@ const ZoomContent = ({ url, alt, closeLabel, allowFullSize, full, toggle, close 
       <button type="button" className="btn sm" autoFocus onClick={close}>{closeLabel}</button>
     </>;
   }
+  // Lazy: a closed dialog is not displayed, so the full photo is fetched only when it opens.
   return <>
-    <div className={full ? 'photo-zoom-body full' : 'photo-zoom-body'}><img src={url} alt={alt} /></div>
+    <div className={full ? 'photo-zoom-body full' : 'photo-zoom-body'}><img src={url} alt={alt} loading="lazy" /></div>
     <div className="photo-zoom-actions">
       <button type="button" className="btn sm" onClick={toggle}>{full ? '缩小' : '放大'}</button>
       <button type="button" className="btn sm" autoFocus onClick={close}>{closeLabel}</button>

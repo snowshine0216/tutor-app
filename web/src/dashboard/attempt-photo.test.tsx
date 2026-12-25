@@ -5,7 +5,7 @@ import type { Photo } from '../photo';
 import { AttemptEditor } from './AttemptEditor';
 import { AttemptPhotoField } from './AttemptPhotoField';
 import {
-  attemptPatchBody, initialPhotoDraft, PHOTO_READ_ERROR, PHOTO_SAVE_ERROR,
+  attemptPatchBody, cancelAction, initialPhotoDraft, nextTextSaved, PHOTO_READ_ERROR, PHOTO_SAVE_ERROR,
   photoDraftView, pickPhotoFile, reducePhotoDraft, saveAttemptWithPhoto,
 } from './attempt-photo';
 
@@ -103,6 +103,14 @@ describe('attempt-photo save sequence', () => {
     const second = await saveAttemptWithPhoto('a1', baseRow, draft, deps);
     expect(second).toEqual({ ok: true });
     expect(order).toEqual(['patch', 'put', 'patch', 'put']);
+  });
+
+  it('PAGE: cancel refreshes the list once text was saved, even after a later text failure', { meta: { guards: ['R320.60'] } }, () => {
+    expect(cancelAction(nextTextSaved(false, { ok: false, stage: 'text', message: 'fail' }))).toEqual({ close: true, refresh: false });
+    const afterPhotoFail = nextTextSaved(false, { ok: false, stage: 'photo', message: PHOTO_SAVE_ERROR });
+    expect(afterPhotoFail).toBe(true);
+    expect(cancelAction(afterPhotoFail)).toEqual({ close: true, refresh: true });
+    expect(cancelAction(nextTextSaved(afterPhotoFail, { ok: false, stage: 'text', message: 'fail' }))).toEqual({ close: true, refresh: true });
   });
 });
 

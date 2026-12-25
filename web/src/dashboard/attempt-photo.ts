@@ -53,6 +53,12 @@ type SaveDeps = {
 
 type SaveOutcome = { ok: true } | { ok: false; stage: 'text' | 'photo'; message: string };
 
+export const nextTextSaved = (prev: boolean, outcome: SaveOutcome): boolean =>
+  prev || (!outcome.ok && outcome.stage === 'photo');
+
+export const cancelAction = (textSaved: boolean): { close: true; refresh: boolean } =>
+  ({ close: true, refresh: textSaved });
+
 export const saveAttemptWithPhoto = async (
   id: string,
   row: AttemptRow,

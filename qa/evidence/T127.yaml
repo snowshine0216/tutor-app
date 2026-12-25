@@ -1,0 +1,104 @@
+task: T127
+since: 99861bb72adab25eb8c683d6eb3d6b09b0caa086
+acs:
+  - id: LINK
+    text: 'A row saved from 检查, voice homework or 拍照读题 has its page photo without a tap, and older rows get it at the next start while the file exists.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/photos/link.test.ts :: LINK: creates attempt_photos table and file index idempotently across downgrade'
+      - 'test: backend/src/photos/link.test.ts :: LINK: links a 检查 row saved through POST /api/attempts'
+      - 'test: backend/src/photos/link.test.ts :: LINK: links a voice homework row saved through voiceTools'
+      - 'test: backend/src/photos/link.test.ts :: LINK: links a 拍照读题 row saved from review and ask'
+      - 'test: backend/src/photos/link.test.ts :: LINK: links a 拍照读题 row whose mistake reuses an older unlinked row'
+      - 'test: backend/src/photos/link.test.ts :: LINK: links older unlinked rows at server start'
+      - 'test: backend/src/photos/link.test.ts :: LINK: ignores worksheet_id that is not 16 lower-case hex, has no file, or has ../ or %'
+      - 'test: backend/src/photos/link.test.ts :: LINK: a cached grade after trace was cleared still gives a photo'
+      - 'test: backend/src/photos/link.test.ts :: LINK: voice reading callbacks (onAnswer and onHelp) link the saved row'
+      - 'test: backend/src/photos/link.test.ts :: LINK: reads all attempts for latestHomework beyond the 5000 default'
+      - 'test: backend/src/photos/link.test.ts :: LINK: lists the trace folder once per linkPhotos call'
+  - id: KEEP
+    text: 'Automatic linking never replaces a picture the parent chose or removed, carries over parent/none on re-checks (P4), and 清除调用记录 removes no linked picture.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/photos/keep-delete-read.test.ts :: KEEP: parent upload survives a save, a second check and a restart'
+      - 'test: backend/src/photos/keep-delete-read.test.ts :: KEEP: parent removal (none) survives a save, a second check and a restart'
+      - 'test: backend/src/photos/keep-delete-read.test.ts :: KEEP: DELETE /api/trace leaves every linked picture served'
+      - 'test: backend/src/photos/fault-and-carry.test.ts :: KEEP: second check carries over parent photo for matching row and gives other rows the sheet page'
+      - 'test: backend/src/photos/fault-and-carry.test.ts :: KEEP: second check matches attempt_originals.question after the earlier row text was edited'
+      - 'test: backend/src/photos/fault-and-carry.test.ts :: KEEP: second check carries over removal (none) and keeps the sheet photo on other rows'
+      - 'test: backend/src/photos/fault-and-carry.test.ts :: KEEP: a deleted earlier row is not carried over; the new row gets the sheet page'
+      - 'test: backend/src/photos/fault-and-carry.test.ts :: KEEP: carry-over takes from the newest earlier not-deleted row (parent then none gives none)'
+      - 'test: backend/src/photos/fault-and-carry.test.ts :: KEEP: carry-over still runs when the trace folder is empty'
+  - id: DELETE
+    text: 'A shared file goes with its last visible row, and is then no longer served.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/photos/keep-delete-read.test.ts :: DELETE: two rows share a file; deleting one keeps it, deleting the second removes it'
+      - 'test: backend/src/photos/keep-delete-read.test.ts :: DELETE: an older hidden check of the same sheet does not keep the file'
+      - 'test: backend/src/photos/keep-delete-read.test.ts :: DELETE: 换一张 and 移除图片 remove the old file when no visible row uses it'
+      - 'test: backend/src/photos/keep-delete-read.test.ts :: DELETE: a visible row using the file as parent keeps it, and missing file is no error'
+      - 'test: backend/src/photos/fault-and-carry.test.ts :: DELETE: carried-over parent file survives while the new row is visible and goes when deleted'
+  - id: READ
+    text: 'A read writes nothing, only a file used by an active row is served, and cache-control is private, max-age=86400.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/photos/keep-delete-read.test.ts :: READ: GET /api/attempts and GET /api/photos/:name write nothing, even with a missing file'
+      - 'test: backend/src/photos/keep-delete-read.test.ts :: READ: 404 for a deleted row file, a removed file, and bad names'
+      - 'test: backend/src/photos/fault-and-carry.test.ts :: READ: GET /api/photos/:name sends cache-control private, max-age=86400'
+      - 'test: backend/src/photos/upload-safe-private.test.ts :: PRIVATE: no photo field or file name in voice instructions, learner summary or model prompt'
+  - id: UPLOAD
+    text: 'A file that is no valid JPEG within the limits is refused and changes nothing.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/photos/upload-safe-private.test.ts :: UPLOAD: rejects wrong mime type with 400 and changes nothing'
+      - 'test: backend/src/photos/upload-safe-private.test.ts :: UPLOAD: rejects PNG bytes declared as JPEG with 400 and changes nothing'
+      - 'test: backend/src/photos/upload-safe-private.test.ts :: UPLOAD: rejects header-only JPEG with 400 and changes nothing'
+      - 'test: backend/src/photos/upload-safe-private.test.ts :: UPLOAD: rejects JPEG larger than 4 MB with 413 and changes nothing'
+      - 'test: backend/src/photos/upload-safe-private.test.ts :: UPLOAD: rejects JPEG over 2048 px a side with 400 and changes nothing'
+      - 'test: backend/src/photos/upload-safe-private.test.ts :: UPLOAD: rejects unknown and deleted row with 404 and changes nothing'
+      - 'test: backend/src/photos/upload-safe-private.test.ts :: UPLOAD: accepts a valid JPEG over 512 KB (figures limit does not apply)'
+  - id: SAFE
+    text: 'A failed link never fails a save or the start, and one bad file never stops the other rows.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/photos/upload-safe-private.test.ts :: SAFE: when linking throws, POST /api/attempts, voice save and server start still succeed'
+      - 'test: backend/src/photos/fault-and-carry.test.ts :: SAFE: a directory with a valid trace photo name fails one row without stopping another, logging once'
+      - 'test: backend/src/photos/fault-and-carry.test.ts :: SAFE: an unreadable file failure logs once per failing row and links the remaining rows'
+  - id: PAGE
+    text: 'The thumbnail, the enlarged view, the failed state with 重试 and 配图 in 编辑 work at 1280 and 390 px.'
+    kind: ui
+    evidence:
+      - 'journey: J14 :: 1 photo-after-check'
+      - 'journey: J14 :: 2 photo-zoom-1280'
+      - 'journey: J14 :: 2 photo-zoom-390'
+      - 'journey: J14 :: 3 photo-edit'
+      - 'journey: J14 :: 4 photo-retry'
+      - 'journey: J14 :: 5 photo-save-failed'
+      - 'journey: J14 :: 6 photo-delete'
+      - 'test: web/src/dashboard/photo-cell.test.tsx :: PAGE: row without photo renders nothing and model returns none'
+      - 'test: web/src/dashboard/photo-cell.test.tsx :: PAGE: row with photo renders lazy thumbnail with question in accessible name and zoom dialog'
+      - 'test: web/src/dashboard/photo-cell.test.tsx :: PAGE: a closed zoom dialog does not download the full photo: every image in the cell is lazy'
+      - 'test: web/src/dashboard/photo-cell.test.tsx :: PAGE: failed photo state shows 图片暂时打不开 and 重试 with the question in the button name'
+      - 'test: web/src/dashboard/photo-cell.test.tsx :: PAGE: retry increments attempt and appends a new query string preserving params and hash'
+      - 'test: web/src/dashboard/photo-cell.test.tsx :: PAGE: load after retry replaces the failure state back to the image at the retried url'
+      - 'test: web/src/dashboard/photo-cell.test.tsx :: PAGE: second failure after retry stays failed and next retry uses a new query string'
+      - 'test: web/src/dashboard/photo-cell.test.tsx :: PAGE: PhotoCell retry probe requests the new URL while keeping the failure message until load'
+      - 'test: web/src/dashboard/photo-cell.test.tsx :: PAGE: PhotoZoom keeps FigureCell buttons when allowFullSize is omitted and adds 放大 when enabled'
+      - 'test: web/src/dashboard/photo-cell.test.tsx :: PAGE: History renders PhotoCell under the date line even when FIGURES_ENABLED is off'
+      - 'test: web/src/dashboard/photo-cell.test.tsx :: PAGE: History leaves photo-less rows clean when FIGURES_ENABLED is off'
+      - 'test: web/src/dashboard/photo-cell.test.tsx :: PAGE: putAttemptPhoto and deleteAttemptPhoto call the section 4 endpoints with jpeg body'
+      - 'test: web/src/dashboard/attempt-photo.test.tsx :: PAGE: reducer handles replace, remove and undo without mutating previous state'
+      - 'test: web/src/dashboard/attempt-photo.test.tsx :: PAGE: draft view shows 添加图片 without photo, 换一张 and 移除图片 with photo, and pending notes'
+      - 'test: web/src/dashboard/attempt-photo.test.tsx :: PAGE: unreadable file returns 这张图片打不开，请换一张 and keeps previous draft'
+      - 'test: web/src/dashboard/attempt-photo.test.tsx :: PAGE: PATCH body strips photo field and sends text before picture for replace'
+      - 'test: web/src/dashboard/attempt-photo.test.tsx :: PAGE: save with remove sends PATCH without photo then DELETE, and keep skips picture calls'
+      - 'test: web/src/dashboard/attempt-photo.test.tsx :: PAGE: text save failure stops before any picture request'
+      - 'test: web/src/dashboard/attempt-photo.test.tsx :: PAGE: picture failure after text save reports 图片没保存 and retry sends text again then picture'
+      - 'test: web/src/dashboard/attempt-photo.test.tsx :: PAGE: cancel refreshes the list once text was saved, even after a later text failure'
+      - 'test: web/src/dashboard/attempt-photo.test.tsx :: PAGE: AttemptEditor renders 配图 alongside all existing fields and buttons unchanged'
+      - 'test: web/src/dashboard/attempt-photo.test.tsx :: PAGE: AttemptPhotoField disables file input and action buttons while saving'
+  - id: H1
+    text: 'The parent accepted the plan on 2026-12-25. Seeing it on the two ①②③④ rows of 2026-12-24 after merge is the open task in tasks/todo-attempt-photo.md.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-25 accepted the plan ("accept")'

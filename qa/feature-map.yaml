@@ -694,15 +694,17 @@ journeys:
   - id: J14
     title: Answer management
     result: sets and clears manual review in 错误类型, edits answers, cancels and confirms a single deletion and
-      removes a selected page on mobile, and, only when `FIGURES_ENABLED` is on (T108, off by default), keeps
-      each same-stem and each same-numbered question's own original figure (crop preview, 调整配图, 配图缺失
-      reattachment, including a figure file removed from disk, zoom, restart, delete) in 答题记录. With the flag
-      off none of those buttons, routes or rows exist.
+      removes a selected page on mobile, shows each checked row's worksheet photo with zoom, retry,
+      add/replace/remove in 编辑 (carried over across re-checks under P4) and clean-up on delete, and, only when
+      `FIGURES_ENABLED` is on (T108, off by default), keeps each same-stem and each same-numbered question's
+      own original figure (crop preview, 调整配图, 配图缺失 reattachment, including a figure file removed from disk,
+      zoom, restart, delete) in 答题记录. With the flag off none of those crop buttons, routes or rows exist.
     subFeatures:
       - j14-edit
       - j14-single
       - j14-bulk
       - j14-figure-history
+      - j14-worksheet-photo
     routes:
       - /parent/dashboard
       - /check
@@ -711,6 +713,8 @@ journeys:
       - /api/summary
       - /api/attempts/:id
       - /api/attempts/delete
+      - /api/photos/:name
+      - /api/attempts/:id/photo
       - /api/figures
       - /api/attempts/:id/figure
     guide: .claude/skills/verify-tutor/features/j14-management.md
@@ -719,6 +723,7 @@ journeys:
       - J14 parent edits answers and removes individual or selected records
       - "J14 figure-history: same-stem questions keep their own figures through reload, restart, reattachment
         and deletion"
+      - "J14 worksheet photo: a row shows its page, and 编辑 adds, changes and removes the picture"
     steps:
       - 1 edit-and-refresh-statistics
       - 2 cancel-single-delete
@@ -734,6 +739,13 @@ journeys:
       - 7 delete-one-keeps-the-others
       - 8 two-sections-both-question-1
       - 9 file-removed-on-disk
+      - 1 photo-after-check
+      - 2 photo-zoom-1280
+      - 2 photo-zoom-390
+      - 3 photo-edit
+      - 4 photo-retry
+      - 5 photo-save-failed
+      - 6 photo-delete
     caseSteps:
       J14 parent edits answers and removes individual or selected records:
         - 1 edit-and-refresh-statistics
@@ -751,7 +763,16 @@ journeys:
         - 7 delete-one-keeps-the-others
         - 8 two-sections-both-question-1
         - 9 file-removed-on-disk
-    acIds: []
+      "J14 worksheet photo: a row shows its page, and 编辑 adds, changes and removes the picture":
+        - 1 photo-after-check
+        - 2 photo-zoom-1280
+        - 2 photo-zoom-390
+        - 3 photo-edit
+        - 4 photo-retry
+        - 5 photo-save-failed
+        - 6 photo-delete
+    acIds:
+      - T127.PAGE
   - id: J15
     title: Help questions
     result: keeps unanswered photos and typed help out of assessment history. A practice miss is saved before exit

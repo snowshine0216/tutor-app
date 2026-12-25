@@ -12,6 +12,8 @@
 .photo-retry-probe { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .photo-error { color: var(--red); font-weight: 600; margin: 0; }
 .attempt-photo-field { grid-column: 1 / -1; display: grid; gap: 10px; padding: 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); min-width: 0; }
-.attempt-photo-field label.btn { display: inline-flex; align-items: center; justify-content: center; }
+.attempt-photo-field label.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.attempt-photo-field label.btn:has(input:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
+.attempt-editor .attempt-photo-field input.sr { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; margin: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .attempt-photo-preview { display: block; max-width: min(100%, 240px); max-height: 160px; object-fit: contain; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
 .attempt-photo-field .row { gap: 8px; }
