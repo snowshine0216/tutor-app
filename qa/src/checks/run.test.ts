@@ -8,6 +8,7 @@ import { repoRoot } from './repo-files';
 
 const root = repoRoot(fileURLToPath(new URL('.', import.meta.url)));
 const RUN = join(root, 'qa/src/checks/run.ts');
+const TSX = join(root, 'node_modules/.bin/tsx');
 const nodeArgs = () => ['--import', import.meta.resolve('tsx'), RUN];
 const BASELINE_ROWS = Array.from({ length: 3000 }, (_, i) => `qa/f${i}.ts :: longFn${i} :: function-lines :: 25`).join('\n') + '\n';
 const OPTIONS = { timeout: 30_000 };
@@ -29,7 +30,7 @@ const drainSlowly = (stream: NodeJS.ReadableStream, chunks: Buffer[]) => {
 };
 
 const runSlowly = (delayMs: number) => new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve, reject) => {
-  const child = spawn(process.execPath, nodeArgs(), { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(TSX, [RUN], { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] });
   const out: Buffer[] = [];
   const err: Buffer[] = [];
   let started = false;

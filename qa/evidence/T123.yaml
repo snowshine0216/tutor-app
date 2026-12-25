@@ -21,7 +21,14 @@ acs:
     kind: human
     evidence:
       - 'parent: 2026-12-25 replied: Also do another small round of fixing after this pr is merged (relayed by the coordinating agent)'
+      - 'parent: 2026-12-25 replied to the first grade: accept both as known gaps (the syntax-error and outside-link gaps below; relayed by the coordinating agent)'
 # Known gaps
 # - Partial loss of assertions in a guarded test is still only a C5 note.
 # - Mutation jobs have no limit for mutant errors or minimum score for backend and qa.
-# - Both gaps need a rule change and wait for the parent.
+# - Both gaps above need a rule change and wait for the parent.
+# - Accepted by the parent on 2026-12-25: a file with a syntax error stops `verify:checks` with exit 1 before it prints or records any other
+#   finding. Files with English names already did this; files with non-ASCII names, skipped before T123, now do it too.
+# - Accepted by the parent on 2026-12-25: a symlink to a file outside the repository is read as if it were inside, so C9 can miss an unused
+#   export. Links with English names already did this; links with non-ASCII names now do it too.
+# - On the old code the early-close failure was rare (1 of 18 runs with `head` on macOS), so the early-close assertions alone may pass there. The
+#   unwritable-output assertion fails on the old code every time.
