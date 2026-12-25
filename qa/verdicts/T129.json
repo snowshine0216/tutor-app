@@ -1,10 +1,10 @@
 {
   "statement": {
     "task": "T129",
-    "candidate": "4f1c81272155002f0db9a0f665ee7caa5c176626",
+    "candidate": "49dfb70153da07951ec769e5291ae6cf46dc80d0",
     "builderId": "agent-builder",
-    "runId": "20261225-123912-4f1c812",
-    "policyDigest": "6cb45583ed250c50f11a737a766d6ba1964be74d5dbeb212b88bfd7519ab5ba4",
+    "runId": "20261225-224702-49dfb70",
+    "policyDigest": "5cce4eeabde8d9dea86be55f096038f175b7347e5abf66229b1a4c5a4489aca7",
     "criteria": [
       "CARDS",
       "SHEET",
@@ -14,76 +14,77 @@
       "SAFE",
       "H1"
     ],
-    "evidenceDigest": "da83118b78b4413751b95acd6d295a501d1a96080ca78360fadc0f21df05fcbe",
-    "runStartedAt": "2026-12-25T12:39:12.015Z",
+    "evidenceDigest": "66dcea435ba33303931f889c608525be3d3088b60a70cec09d2a8e0dd9112fc6",
+    "runStartedAt": "2026-12-25T22:47:02.831Z",
     "schema": 1,
     "reviewer": {
-      "id": "t129-independent-reviewer",
-      "sessionId": "t129-review-20261225T132456Z-4f1c812",
+      "id": "t129-independent-reviewer-2",
+      "sessionId": "t129-review2-20261225T233144Z-49dfb70",
       "freshContext": true,
       "readOnly": true
     },
-    "issuedAt": "2026-12-25T13:29:19.000Z",
-    "counterexample": "All in a scratch export of the candidate. (1) Made batches until none were left for both rubrics, looking for a repeated text, a repeated source or a labelled source: none in 70 examples. (2) Changed a card without a new version: refused. Then also rewrote the stored fingerprints by hand: the card loads as 1.0 approved and all 47 rubric tests still pass, but earlier labels stop counting and agree refuses them. (3) A second reader skipping hard examples with NA: still counted as not caught. (4) Removed the same rows from both sheets: agree accepts the smaller pair without a notice. (5) Outside paths, voice cards, a draft and an existing sheet: all refused. (6) Ran the commands with the network replaced by errors: nothing tried to connect. (7) 19 deliberate code changes: 14 made a test fail; 5 did not (text in the sheet header, reuse from an older version, a model import over several lines, a fetch call, order of examples by length), and the committed code has none of these faults.",
+    "issuedAt": "2026-12-25T23:31:44.000Z",
+    "counterexample": "All in a scratch export of the candidate. (1) Deleted both same-text rules in batch.ts: all 47 rubric tests still passed, so one SHEET test does not prove those rules; the committed code itself refuses the case (7 asked, only 6 fresh). (2) Drained both rubrics in batches of 5: 70 examples, no repeat and none labelled before. (3) Reworded a card: refused. Also rewrote its 1.0 fingerprint: it loads, but earlier labels stop counting and agree refuses them. (4) Deleted one example from both sheets: agree accepts the smaller pair without a notice; from one sheet only, it refuses. (5) Labelled batch 1 in versions 1.0 and 1.1 and mixed the sheets: counts stay apart and the mixed pair is refused. (6) Replaced the network with errors: sheet, agree and status never used it. (7) 18 deliberate code changes: 11 made a test fail, 7 did not (three of them the same-text rules, the others a header comment, the crosses-ten condition, voice cards other than V-ask, and an added fetch call); the committed code has none of these faults.",
     "unresolvedRisks": [],
     "results": [
       {
         "id": "CARDS",
         "status": "MET",
         "evidence": [
-          "tests.json: 6 CARDS tests in qa/src/evals/rubrics/cards.test.ts, all passed",
+          "qa/runs/20261225-224702-49dfb70/tests.json: 6 cited CARDS tests in qa/src/evals/rubrics/cards.test.ts, all passed",
           "qa/evals/rubrics/cards.yaml",
           "git show 0368439:tasks/plan-tutor-error-analysis.md"
         ],
-        "finding": "I parsed the six sections of the plan at 0368439 and compared id, question, scope/span and all seven lines of each card with cards.yaml: 66 comparisons, 0 differences. The approved 1.0 fingerprints equal the draft-1 ones. Changing the wording alone is refused with the card name and the next step. Limit: the lock is the fingerprint stored in the same file, so somebody who also rewrites that fingerprint by hand is not refused; labels made before are then excluded. The specification defines the refusal as a mismatch with the last fingerprint, and that holds."
+        "finding": "I compared the six cards with the original plan by script: 78 values, 0 differences. The committed tests check only a few strings and the spans, so the word-for-word claim rests on this comparison. Rewording a card is refused with its name and the next step. Limit: somebody who also rewrites the stored 1.0 fingerprint by hand is not refused; labels made before then stop counting. The specification defines the refusal as a mismatch with the last fingerprint, and that holds, but its words 'cannot change without a new version' are too strong."
       },
       {
         "id": "SHEET",
         "status": "MET",
         "evidence": [
-          "tests.json: 14 SHEET tests in examples.test.ts, sheet.test.ts and cli.test.ts, all passed",
+          "qa/runs/20261225-224702-49dfb70/tests.json: 14 cited SHEET tests in examples.test.ts, sheet.test.ts and cli.test.ts, all passed",
           "qa/src/evals/rubrics/batch.ts",
-          "qa/src/evals/rubrics/sheet.ts",
+          "qa/src/evals/rubrics/examples.test.ts lines 62-67",
           "qa/evals/practice/labels.yaml"
         ],
-        "finding": "In a scratch copy I made batches of 7 until the command refused, for both rubrics: 5 batches and 35 examples each, both sheets identical, no shown text or source repeated across batches, none from a labelled source. A new batch after a change to version 1.1 shared nothing with the 1.0 batch. The sheets hold the card, the examples and empty labels; no code result, old label or other answer appears, although the code check flags 4 of the 20 E-method examples in batch 1."
+        "finding": "I drained both rubrics in batches of 5: 70 examples, both sheets equal except for the reader field, no repeated text or source, none from a labelled source, labels empty, no code result shown. Tests prove that labelled sources, sources of earlier batches and repeats within a batch are left out: removing any of the first two rules makes one fail. Known test gap: the test 'a used source, its text elsewhere and a used text are left out' does not prove its two text parts. Deleting both same-text rules in batch.ts leaves all 47 rubric tests passing, because the test asks for 6 examples and its seed sorts the two forbidden ones last. I ran the committed code on that case with 7 asked and it was refused with 'only 6 fresh examples are left', so the behaviour is correct at this commit; the two real recordings contain no such case. The gap would let a later change go unnoticed and needs a follow-up test."
       },
       {
         "id": "AGREE",
         "status": "MET",
         "evidence": [
-          "tests.json: 13 AGREE tests in sheet.test.ts, agree.test.ts and cli.test.ts, all passed",
+          "qa/runs/20261225-224702-49dfb70/tests.json: 13 cited AGREE tests in sheet.test.ts, agree.test.ts and cli.test.ts, all passed",
           "qa/src/evals/rubrics/agree.ts"
         ],
-        "finding": "With real sheets labelled FAIL FAIL FAIL PASS NA against FAIL NA PASS PASS NA the report said 2 of 4 agreed and, separately, 1 of 3 failures caught, listed both disagreements with the shown text, listed the NA pair and named the second reader as an AI agent. The tests cover empty labels with and without a reason, and changing the denominator in a scratch copy makes one fail."
+        "finding": "On real sheets with 8 mixed labels the report gave what I had worked out beforehand: 2 of 4 agreed and, separately, 1 of 4 failures caught, both disagreements with the shown text and reasons, all 4 empty labels with their reasons, the NA pair, and the second reader named as an AI agent. Changing the failure count or dropping the list of empty labels makes a test fail. Limit: if the same example is deleted from both sheets, the smaller pair is accepted without a notice."
       },
       {
         "id": "VERSION",
         "status": "MET",
         "evidence": [
-          "tests.json: 6 VERSION tests in cards.test.ts, agree.test.ts and cli.test.ts, all passed",
+          "qa/runs/20261225-224702-49dfb70/tests.json: 6 cited VERSION tests in cards.test.ts, agree.test.ts and cli.test.ts, all passed",
           "qa/src/evals/rubrics/status.ts",
           "qa/src/evals/rubrics/agree.ts"
         ],
-        "finding": "After a 1.1 entry, agree refused the 1.0 labels, and status showed 5 labels that count and 10 that do not on separate lines. Labels with the same version but another fingerprint are also refused and counted apart. Removing the version check, the fingerprint check or the separation in status makes tests fail."
+        "finding": "With batch 1 labelled in 1.0 and again in 1.1, status showed 4 labels that count and 6 that do not on separate lines. agree refused the 1.0 labels and a pair of mixed versions, and refused labels with the same version but other wording. The documented way to confirm old labels works. Removing the version check in status or the fingerprint check in agree makes tests fail."
       },
       {
         "id": "CODE",
         "status": "MET",
         "evidence": [
-          "tests.json: 2 CODE tests in examples.test.ts, both passed",
-          "qa/evals/rubrics/cards.yaml"
+          "qa/runs/20261225-224702-49dfb70/tests.json: 2 cited CODE tests in examples.test.ts, both passed",
+          "qa/evals/rubrics/cards.yaml",
+          "qa/src/evals/rubrics/examples.ts"
         ],
-        "finding": "The tests type the examples again, so I also ran the code check on the quoted text read from cards.yaml: both FAIL examples flagged and neither PASS, for E-method and for G-leak, the latter with two different questions whose answer is 13."
+        "finding": "The tests type the examples again, so I also ran the code check on the text read from cards.yaml. For E-method and for G-leak it flagged both FAIL examples and neither PASS example."
       },
       {
         "id": "SAFE",
         "status": "MET",
         "evidence": [
-          "tests.json: 6 SAFE tests in cli.test.ts, all passed",
+          "qa/runs/20261225-224702-49dfb70/tests.json: 6 cited SAFE tests in cli.test.ts, all passed",
           "qa/src/evals/rubrics/cli.ts"
         ],
-        "finding": "Refused with nothing written: a draft card, all four voice cards for sheet and agree, /etc/hosts, a ../ path, a directory, a link out of the folder, non-recordings inside the folder and an existing sheet, including when only the second sheet exists. All commands worked with fetch and socket connections replaced by errors. The modules loaded at run time include no provider module. The import test alone is weak, so this finding rests on the run-time check."
+        "finding": "Refused with nothing written: a draft card, all four voice cards for sheet and agree, six wrong --from values including a ../ path, a folder and the recorded judge replies, and a batch of which only the second sheet is left. sheet, agree and status ran with fetch, socket connections and name lookup replaced by errors, and none was used; the modules they load contain no network call. The import test is weak (an added fetch call does not fail it), so the no-model part rests on this run-time check."
       },
       {
         "id": "H1",
@@ -93,7 +94,7 @@
           "git show c406ef0 and d981afc",
           "tasks/acceptance.yaml T129"
         ],
-        "finding": "The record claims agreement to the scope and the card wording and to setting the cards to 1.0, and says that push, PR, merge and labelling are not included. The history fits: H1 had no evidence at c406ef0, d981afc added the reply, the card wording did not change between them and the specification changed only in its status line. I found no document claiming more. This rests on the record, which says it was relayed by the coordinating agent; I did not see the conversation and cannot authenticate the parent."
+        "finding": "The record says the parent agreed to the scope and the wording of the six cards after being told that this makes them 1.0, and that push, PR, merge and labelling are not included. Card wording is the same before and after the approval commit, and the specification changed only in its status line. No document claims more. This rests on the committed record alone, which says it was relayed by the coordinating agent; I did not see the reply and cannot authenticate the parent."
       }
     ]
   }
