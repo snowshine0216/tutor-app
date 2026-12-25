@@ -1,0 +1,105 @@
+{
+  "statement": {
+    "task": "T125",
+    "candidate": "2b39fadfad8a48483141ebaec322ff9f50d695be",
+    "builderId": "agent-builder",
+    "runId": "20261225-041521-2b39fad",
+    "policyDigest": "f105a02d4c099dfe8a512981b93324a30dd32275d8e6a121a8b3611d79f59d19",
+    "criteria": [
+      "START",
+      "LONG",
+      "ONCE",
+      "FAIL",
+      "STOP",
+      "PAGE",
+      "H1"
+    ],
+    "evidenceDigest": "9882e61c9b4b8e6e5dde93e76a93174b15e547b15372a0d1b047cdc8343d5c7e",
+    "runStartedAt": "2026-12-25T04:15:21.734Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "t125-independent-reviewer",
+      "sessionId": "t125-grader-20261225",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-25T04:41:02.000Z",
+    "counterexample": "In a scratch copy of the candidate I made timer clearing in the page reader do nothing: a 30 s clip that arrives at once is then cut off by the 12 s silence timer. The shipped code plays it to the end, and the new test catches the breakage. I also dropped the provider connection in the middle of a clip: the line ended with an error after the silence limit and nothing was cached.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "START",
+        "status": "MET",
+        "evidence": [
+          "tests.json (all evidence tests listed for this criterion are passed)",
+          "backend/src/voice/speak-stream.ts",
+          "web/src/voice/stream-read.ts",
+          "web/src/voice/playback.ts"
+        ],
+        "finding": "The server sends headers with the first audio and forwards each chunk while the clip is still being made; the page plays after about 0.5 s of audio, before the response ends. Checked by reading the code, by my own scenarios on the real playback module with a fake audio context, and by breaking it: a context treated as never running is caught. Corner cases: if the audio context is not running the page collects the whole clip and the button stays on loading meanwhile, as the spec accepts. Whether the production tunnel delivers the audio without buffering is unproven until the live check after the merge, and real iPad playback has not been heard."
+      },
+      {
+        "id": "LONG",
+        "status": "MET",
+        "evidence": [
+          "tests.json (all evidence tests listed for this criterion are passed)",
+          "web/src/voice/playback-edges.test.ts",
+          "backend/src/voice/speak-stream.test.ts"
+        ],
+        "finding": "A 30 s clip arriving at speaking speed, a 30 s clip arriving at once and a 4 s delivery gap all completed in my scenarios. A 20 s total limit, an idle timer that never resets, a gap treated as the end, a remaining time of 0 and timers that are never cleared are all caught by tests. Corner case: the specified 5 minute server limit could cut an estimated 800 character text at the slowest speed setting."
+      },
+      {
+        "id": "ONCE",
+        "status": "MET",
+        "evidence": [
+          "tests.json (all evidence tests listed for this criterion are passed)",
+          "backend/src/routes/speak-stream-route.test.ts",
+          "backend/src/voice/seeduplex/provider.ts"
+        ],
+        "finding": "One producer per text, voice and speed; a second reader joined from the start, a leaving reader did not stop it, and late usage through the real provider code against a local fake server was recorded once. Failed and dropped clips were not cached. Double usage, no joining, a leaver stopping the clip and caching after a provider error are caught. Corner cases: usage that arrives before the end of the audio would finish and cache a short clip (recorded provider behaviour sends it last); a new request after a failed clip is a new paid clip."
+      },
+      {
+        "id": "FAIL",
+        "status": "MET",
+        "evidence": [
+          "tests.json (all evidence tests listed for this criterion are passed)",
+          "web/src/voice/reader-edge.test.ts",
+          "web/src/tutor.test.tsx",
+          "e2e/e2e.json: J11 F5/F7 failed WAV playback never opens mic, passed"
+        ],
+        "finding": "No reply, no first audio, silence, a read error in the middle, bytes that are not a WAV, a frozen clock, a silent browser voice and a refused audio element each end the line with an error and free the button. The breakages that survived in my first round (20 s timer, mid-clip error, clean end after a server failure) are now caught. The no-sound message uses the UI language. Corner cases: a cut-off clip that closes cleanly counts as completed; a direct connection breaks correctly, but whether the tunnel passes that on is unproven until the live check. A saved clip that the system pauses without any event has no watchdog, as before this change."
+      },
+      {
+        "id": "STOP",
+        "status": "MET",
+        "evidence": [
+          "tests.json (all evidence tests listed for this criterion are passed)",
+          "web/src/voice/playback.test.ts",
+          "web/src/pages/Talk.test.tsx",
+          "web/src/voice/reader-edge.test.ts"
+        ],
+        "finding": "Stopping while loading, in the pre-buffer and while draining silenced the line, with no late callbacks in the next 30 s, and the audio session was restored once, before the talk page's own setting. Not flushing the player, not stopping before the talk page starts and not guarding late audio are caught. Removing only one of the two timer clearing places survives, which is acceptable because the other clears the same timers and callbacks check that their line is current. Corner case: a line started from the cancel callback of another line leaves the outer line loading; the app does not do this."
+      },
+      {
+        "id": "PAGE",
+        "status": "MET",
+        "evidence": [
+          "e2e/e2e.json: J1 stream-read passed, no retry",
+          "e2e/journeys J1 stream-read 01-playing-before-complete.png",
+          "e2e/journeys J1 stream-read 02-idle-after-end.png",
+          "qa/e2e/journeys/stream-read-journey.ts"
+        ],
+        "finding": "The journey asserts the reading state while the server still holds the clip and the request is unfinished, then the idle button after release. I inspected both screenshots: the button shows the reading label and the cat is talking, then the normal label returns. All 46 journeys passed with none skipped or flaky, including J11, whose bubble checks still hold. This is desktop Chrome with a fake provider, not Safari on an iPad. I read the artifacts and did not rerun the journey."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T125.yaml H1",
+          "tasks/todo-read-aloud-stream.md"
+        ],
+        "finding": "The recorded wording is met: the parent agreed to this fix on 2026-12-25. The sign-off is relayed by the coordinating agent and I could not confirm it with the parent directly. It does not include merge or deploy. The fix has not been heard on the iPad; that is an open item in the task list for after the merge."
+      }
+    ]
+  }
+}
