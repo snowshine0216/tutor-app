@@ -7,6 +7,7 @@ import { buildServer } from '../server';
 import { openDb } from '../store/db';
 import { testConfig } from '../test-config';
 import { fakeVoice } from '../voice/fake-provider';
+import type { ToolCall } from '../voice/seeduplex/events';
 import type { VoiceEvents, VoiceOpen, VoiceProvider, VoiceSession } from '../voice/types';
 import { done, listen } from './learning-support';
 import { ALL, ENGLISH, make, MATH_CN } from './reading-notes-fixtures';
@@ -103,6 +104,29 @@ const checkSlowPick = async () => {
   } finally { vi.useRealTimers(); socket.terminate(); await done(ctx.app, ctx.db); }
 };
 
+const twoLookups: [string, ToolCall[]][] = [
+  ['a wrong answer and get_method of one question', [{ callId: 'b1', name: 'check_answer', args: { n: 1, answer: 'a. am' } }, { callId: 'b2', name: 'get_method', args: { n: 1 } }]],
+  ['get_method of two questions', [{ callId: 'b1', name: 'get_method', args: { n: 1 } }, { callId: 'b2', name: 'get_method', args: { n: 2 } }]],
+];
+
+const checkSlowBatch = async (_: string, calls: ToolCall[]) => {
+  const voice = fakeVoice();
+  const { provider, started } = slowAbortPicker();
+  const ctx = await openServer(ENGLISH, provider, voice.provider);
+  const { socket, received } = await listen(ctx.app, `/ws/voice?reading=${ctx.id}&q=1`);
+  try {
+    await waitFor(() => voice.opened.length > 0);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    voice.emit().userText?.('uh maybe the first one? why?', true);
+    voice.emit().toolCalls?.(calls);
+    await started;
+    await vi.advanceTimersByTimeAsync(QUESTION_PICK_MS);
+    await vi.waitFor(() => { expect(voice.raw.length).toBeGreaterThan(0); });
+    expect(calls.filter((c) => !JSON.stringify(voice.raw).includes(c.callId))).toEqual([]);
+    expect(hasTimeout(received)).toBe(false);
+  } finally { vi.useRealTimers(); socket.terminate(); await done(ctx.app, ctx.db); }
+};
+
 const deferredPicker = (gate: Promise<string>, picks: CompleteRequest[]): BrainProvider => ({
   ...fakeProvider(['']),
   complete: async (req) => {
@@ -134,6 +158,11 @@ describe('/ws/voice slow and shared picks', () => {
   afterEach(() => { vi.useRealTimers(); });
 
   it('SAFE: wrong check_answer whose pick takes 4 s saves the answer before the pick ends and never sends response_timeout', { meta: { guards: ['R330.56'] } }, checkSlowPick);
+
+  it.each(twoLookups)('SAFE: one photo-page batch shares the 4 s limit: %s', { meta: { guards: ['R331.18'], cases: [
+    '/ws/voice slow and shared picks SAFE: one photo-page batch shares the 4 s limit: a wrong answer and get_method of one question',
+    '/ws/voice slow and shared picks SAFE: one photo-page batch shares the 4 s limit: get_method of two questions',
+  ] } }, checkSlowBatch);
 
   it('ONCE: a second chat on the same page while the first is still picking shares the pick', { meta: { guards: ['R330.57'] } }, checkSharedPick);
 });

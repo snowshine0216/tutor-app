@@ -475,11 +475,11 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
     specs: specs as readonly ToolSpec[],
     run: async (calls: readonly ToolCall[]): Promise<ToolOutput[]> => {
       const hasNext = calls.some((c) => c.name === 'next_question');
-      const out: ToolOutput[] = [];
-      for (const c of calls) {
-        out.push(toToolOutput(c.callId, await runOne(c, hasNext))); // H2 (R70)
-      }
-      return out;
+      const one = async (c: ToolCall) => toToolOutput(c.callId, await runOne(c, hasNext)); // H2 (R70)
+      // Together, so the note lookups of one batch share one 4 s limit (T128 N4).
+      if (!hasNext) return Promise.all(calls.map(one));
+      // A batch that moves on looks nothing up and keeps its strict order.
+      return calls.reduce<Promise<ToolOutput[]>>(async (done, c) => [...await done, await one(c)], Promise.resolve([]));
     },
   };
 };

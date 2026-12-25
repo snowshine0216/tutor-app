@@ -11,6 +11,7 @@ acs:
       - 'test: backend/src/voice/voice-notes.test.ts :: READ: personaFor omits knowledge and adds the N7 get_method rule on both pages'
       - 'test: backend/src/voice/voice-notes.test.ts :: READ: relay newPhoto in talk carries no notes and makes no pick call'
       - 'test: backend/src/routes/voice-notes.test.ts :: READ: opening /ws/voice, focus and next_question carry no notes and make no pick call'
+      - 'test: backend/src/routes/voice-notes.test.ts :: READ: a real next_question moves on without a pick call or a note'
       - 'test: backend/src/routes/voice-notes.test.ts :: READ: opening Talk /ws/voice carries no notes and makes no pick call'
       - 'test: backend/src/voice/voice-notes.test.ts :: READ: voice relay runtime imports never reach brain/reading.ts or brain/parse.ts'
   - id: ASK
@@ -129,6 +130,8 @@ acs:
       - 'test: backend/src/routes/voice-notes.test.ts :: SAFE: /ws/voice get_method with missing practice key returns normal empty result without error'
       - 'test: backend/src/routes/voice-notes.test.ts :: SAFE: /ws/voice wrong check_answer with throwing pick still saves the mistake and sends result'
       - 'test: backend/src/routes/voice-notes-slow.test.ts :: SAFE: wrong check_answer whose pick takes 4 s saves the answer before the pick ends and never sends response_timeout'
+      - 'test: backend/src/routes/voice-notes-slow.test.ts :: SAFE: one photo-page batch shares the 4 s limit: a wrong answer and get_method of one question'
+      - 'test: backend/src/routes/voice-notes-slow.test.ts :: SAFE: one photo-page batch shares the 4 s limit: get_method of two questions'
       - 'test: backend/src/voice/relay-state.test.ts :: SAFE: relay-state restarts deadline on toolResult at most once per live waiting turn'
       - 'test: backend/src/voice/relay-state.test.ts :: SAFE: turn counter moves on non-blank final userText, interrupt, focus change and say, and ignores interim, blank, ignored echo, focus echo and toolResult'
       - 'test: backend/src/voice/relay-state.test.ts :: SAFE: turn counter separates unanswered speech and direct replies'

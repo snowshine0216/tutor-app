@@ -72,6 +72,23 @@ describe('/ws/voice notes only when explaining', () => {
     } finally { socket.terminate(); await done(ctx.app, ctx.db); }
   });
 
+  it('READ: a real next_question moves on without a pick call or a note', { meta: { guards: ['R331.19'] } }, async () => {
+    const ctx = await open([JSON.stringify(ENGLISH)], beVerb.topic);
+    const { id } = (await ctx.post('/api/read', { image: 'photo' })).json();
+    const { socket } = await listen(ctx.app, `/ws/voice?reading=${id}&q=1&auto=1`);
+    try {
+      await waitFor(() => ctx.voice.opened.length > 0);
+      ctx.voice.emit().toolCalls?.([{ callId: 'c1', name: 'check_answer', args: { n: 1, answer: 'b. is' } }]);
+      await waitFor(() => ctx.voice.raw.length === 1);
+      ctx.voice.emit().toolCalls?.([{ callId: 'c2', name: 'next_question', args: {} }]);
+      await waitFor(() => ctx.voice.raw.length === 2);
+      const sent = JSON.stringify([ctx.voice.raw, ctx.voice.updates]);
+      expect(sent).toContain('Who is your father?');
+      expect(ALL.filter((k) => sent.includes(k.note))).toEqual([]);
+      expect(ctx.picks).toHaveLength(0);
+    } finally { socket.terminate(); await done(ctx.app, ctx.db); }
+  });
+
   it('READ: opening Talk /ws/voice carries no notes and makes no pick call', { meta: { guards: ['R330.43'] } }, async () => {
     const ctx = await open([], '凑十法');
     const { socket } = await listen(ctx.app, '/ws/voice');
