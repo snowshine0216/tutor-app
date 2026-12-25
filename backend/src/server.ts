@@ -48,7 +48,7 @@ const attachTracing = (app: FastifyInstance, deps: AppDeps, opts: ServerOptions)
 
 const registerRoutes = (app: FastifyInstance, deps: AppDeps & { figures: typeof ON | typeof OFF }) => {
   [gradeRoutes, explainRoutes, labRoutes, settingsRoutes, usageRoutes, practiceRoutes, memoryRoutes, knowledgeRoutes, promptRoutes, photoRoutes].forEach((register) => register(app, deps));
-  tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => app.log.warn(f, m));
+  tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => app.log.warn(f, m), deps.figures);
 };
 
 export const buildServer = async (input: AppDeps, opts: ServerOptions = {}): Promise<FastifyInstance> => {

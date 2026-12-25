@@ -61,6 +61,9 @@ type SaveOutcome = { ok: true } | { ok: false; stage: 'text' | 'photo'; message:
 export const nextTextSaved = (prev: boolean, outcome: SaveOutcome): boolean =>
   prev || (!outcome.ok && outcome.stage === 'photo');
 
+export const nextLastSaved = (prev: AttemptRow, submitted: AttemptRow, outcome: SaveOutcome): AttemptRow =>
+  (outcome.ok || outcome.stage === 'photo' ? submitted : prev);
+
 export const cancelAction = (textSaved: boolean): { close: true; refresh: boolean } =>
   ({ close: true, refresh: textSaved });
 

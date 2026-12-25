@@ -35,12 +35,12 @@ const session = (n: number, heard?: string) => {
 };
 
 const PAIRS = [[1, 'pea', 'P P', 'pp'], [2, 'oh', 'O O', 'oo'], [3, 'tea', 'T T', 'tt']] as const;
-const WHICH = 'Which letters are missing? Just tell me the letters.';
+const WHICH = 'Tell me like this: the first blank is Z. What is the first missing letter?';
 const ask = (letters: string) => `The blanks are the letters "${letters}". Right?`;
 
 it.each(PAIRS)('F03 several: blank %i, the single name %s saves nothing and asks for the letters', { meta: { guards: ['R233.45'], cases: ['F03 several: blank 1, the single name pea saves nothing and asks for the letters', 'F03 several: blank 2, the single name oh saves nothing and asks for the letters', 'F03 several: blank 3, the single name tea saves nothing and asks for the letters'] } }, (n, name) => {
   const s = session(n);
-  expect(s.say(name)).toBe(WHICH);
+  expect(s.say(name)).toBe(name === 'oh' ? 'And the second one?' : WHICH);
   s.say('yes');
   expect(s.saved).toEqual([]);
 });
@@ -92,7 +92,7 @@ it.each(['P P', 'it is P P', 'yes, P P', 'no, P P', 'apple'])('F03 several: chec
 
 it.each(['good', 'pea', 'you', 'let me think'])('F03 several: %s drops the open letters and asks which ones', { meta: { guards: ['R233.50'], cases: ['F03 several: good drops the open letters and asks which ones', 'F03 several: pea drops the open letters and asks which ones', 'F03 several: you drops the open letters and asks which ones', 'F03 several: let me think drops the open letters and asks which ones'] } }, (reply) => {
   const s = session(1, 'bee bee');
-  expect(s.say(reply)).toBe('Which letters are missing? Just tell me the letters.');
+  expect(s.say(reply)).toBe(WHICH);
   s.say('yes');
   expect(s.saved).toEqual([]);
 });

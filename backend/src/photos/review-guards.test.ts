@@ -162,6 +162,7 @@ describe('missing guards (item 7 a-h)', () => {
     w = await openPhotoWorld();
     writeTrace(w.dataDir, `${hash1}.jpg`, jpeg(16, 16));
     seed(w, 'old', ws1, 50);
+    linkPhotos(w.db, w.dataDir); // linked while visible; r1 hides it below
     seed(w, 'r1', ws1, 100);
     linkPhotos(w.db, w.dataDir);
     // Throw inside setPhotoRow after the UPDATE via a failing DELETE trigger when takeOrphanFiles cleans the hidden row.
@@ -175,14 +176,15 @@ describe('missing guards (item 7 a-h)', () => {
     expect(retry.statusCode).toBe(200);
   });
 
-  it('KEEP: carry-over ignores newer rows and only checks earlier rows', { meta: { guards: ['R320.92'] } }, async () => {
+  it('KEEP: an older row hidden by a newer check gets no picture line and never takes the removal of the newer row', { meta: { guards: ['R320.92'] } }, async () => {
     w = await openPhotoWorld();
     writeTrace(w.dataDir, `${hash1}.jpg`, jpeg(16, 16));
     seed(w, 'earlier', ws1, 100, 'qA');
     seed(w, 'later', ws1, 200, 'qA');
     w.db.prepare("INSERT INTO attempt_photos (attempt_id, file, origin) VALUES ('later', '', 'none')").run();
     const warn = vi.fn();
-    expect(linkPhotos(w.db, w.dataDir, warn)).toBe(1);
-    expect(w.db.prepare('SELECT file, origin FROM attempt_photos WHERE attempt_id = ?').get('earlier')).toEqual({ file: `${hash1}.jpg`, origin: 'sheet' });
+    // P5: the newer check hides the earlier row, so it gets no line at all, and never the newer row's removal.
+    expect(linkPhotos(w.db, w.dataDir, warn)).toBe(0);
+    expect(w.db.prepare('SELECT file, origin FROM attempt_photos WHERE attempt_id = ?').get('earlier')).toBeUndefined();
   });
 });

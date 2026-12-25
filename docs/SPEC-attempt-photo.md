@@ -22,8 +22,8 @@ the first 16 characters of the same hash. Nothing links them, 清除调用记录
 | P1 | The picture is the whole page. No crop, no model call, no prompt change |
 | P2 | Pictures live in `<dataDir>/photos/<sha256>.<jpg/png/webp/heic>`, apart from `trace/`. 清除调用记录 never removes them |
 | P3 | `attempt_photos` has one line per row: `attempt_id`, `file`, `origin` (`sheet`, `parent`, `none`). `none` (file `''`) means the parent removed it |
-| P4 | Automatic linking only fills rows without a line. It never changes `parent`, `none` or an existing `sheet`. Checking the same sheet again makes new rows: a new row takes over the parent's picture or removal from the newest earlier active row with the same `worksheet_id` and the same original question text. If there is no exact match, it uses `sameQuestion` among the rows of the newest earlier check of this sheet, only when exactly one row fits and its text is not the exact text of another row of the new check; otherwise it falls through to the sheet page. Only a `parent` file that still exists on disk is carried over; `none` lines always stay and carry over |
-| P5 | One function links: every active homework row without a line whose source photo still exists. It runs at server start and after each save. It costs no model call. A failure is logged and never fails the save or the start, and one bad file never stops the other rows |
+| P4 | Automatic linking only fills rows without a line. It never changes `parent`, `none` or an existing `sheet`. Checking the same sheet again makes new rows: walk the earlier active checks of this sheet from newest to oldest; in each check try the exact original question text, then the unique `sameQuestion` match. The first check that has a match decides (`parent` with a file on disk or `none` is carried over; `sheet`, no line or a missing file means the sheet page). If another visible row of the new check also fits the same old row (exact or `sameQuestion`), carry over nothing (sheet page), unless this row has the exact text. `none` lines always stay and carry over |
+| P5 | One function links: every visible homework row (`latestHomework`, the same visibility rule P9 uses) without a line whose source photo still exists. It runs at server start and after each save. It costs no model call. A failure is logged and never fails the save or the start, and one bad file never stops the other rows |
 | P6 | Source photo of a 检查 or voice row: the trace file whose name starts with `worksheet_id`, which must be exactly 16 lower-case hex characters. Of a 拍照读题 row: `reading_sessions` (newest first) → lesson ID → the photo name in the newest `read` line of the usage ledger |
 | P7 | A read (list or picture) never writes or deletes anything |
 | P8 | A file is served only while an active (not deleted) row uses it |
@@ -43,7 +43,7 @@ the first 16 characters of the same hash. Nothing links them, 清除调用记录
 
 - Row: a thumbnail under the date line. Loading fails: 图片暂时打不开 with 重试, which asks for the same picture again. No picture: nothing.
 - Enlarged: a dialog (Escape, 关闭, tap outside) that fits the width. 放大 shows it at full size and lets her scroll; 缩小 goes back.
-- 编辑: the picture change is previewed and only saved with 保存修改; 取消编辑 drops it. If no text field changed from the opened row, no `PATCH` is sent and the picture change runs directly (with unchanged text and `keep`, the form closes without any request). If the text changed and saves and the picture does not, the form stays open, says 图片没保存 and a second 保存修改 tries again.
+- 编辑: the picture change is previewed and only saved with 保存修改; 取消编辑 drops it. If no text field changed from the last saved text (initially the opened row), no `PATCH` is sent and the picture change runs directly (with unchanged text and `keep`, the form closes without any request, refreshing the list if text was already saved). If the text changed and saves and the picture does not, the form stays open, says 图片没保存, remembers that saved text for later comparisons, and a second 保存修改 tries again.
 - Works at 1280 and 390 px without sideways scrolling.
 
 ## 6. Limits
@@ -53,3 +53,6 @@ the first 16 characters of the same hash. Nothing links them, 清除调用记录
 - Deleting a row does not delete the copy in the call records; 清除调用记录 does, as today.
 - The nightly backup copies the database only. Pictures are copied by the off-server command in the SOP, like other files.
 - There is no sweep that deletes unreferenced files in `photos/` at start or on a timer: after a restored backup, such a sweep would delete real pictures.
+- Photographing a sheet twice makes two photos. Deleting the visible row removes only its own; the older one stays in `photos/`, is served at its address and no page shows it. The same goes for an upload on a question that a later check no longer finds.
+- When one check holds two questions that both fit a reworded one, that check is skipped and the check before it decides.
+- If a save reaches the server but its answer is lost, the form does not know that the text was saved; closing and opening 编辑 shows the saved text.

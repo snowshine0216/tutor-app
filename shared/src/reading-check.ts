@@ -479,7 +479,7 @@ export const answerAfterPrompt = (q: KeyedReading, said: string): string => {
 };
 
 const assessLetterTyped = (q: KeyedReading, blank: MissingLetters, heard: string): ReadingAnswerAssessment => {
-  const reply = readBlankReply({ sentence: q.sentence, answer: blank.answer, accepted: blank.accepted, readings: blank.readings }, heard);
+  const reply = readBlankReply({ sentence: q.sentence, answer: blank.answer, accepted: blank.accepted, readings: blank.readings, typed: true }, heard);
   if (reply.kind === 'right') return { kind: 'verdict', verdict: { answer: reply.answer, right: true, correct: blank.answer } };
   if (reply.kind === 'letters' && reply.plain) return { kind: 'verdict', verdict: { answer: reply.letters, right: false, correct: blank.answer } };
   if (reply.kind === 'no') {

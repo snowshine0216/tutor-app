@@ -22,6 +22,11 @@ acs:
       - 'test: backend/src/photos/review-guards.test.ts :: LINK: /api/read/ask links the saved row for a typed question'
       - 'test: backend/src/photos/review-guards.test.ts :: LINK: readingSource uses the newest reading session, not the oldest'
       - 'test: backend/src/photos/review-guards.test.ts :: LINK: readingSource uses the newest read line of usage ledger, not the oldest'
+      - 'test: backend/src/photos/round2-hidden.test.ts :: LINK: hidden older row gets its sheet page once a newer check stops hiding it'
+      - 'test: backend/src/memory/question-groups.test.ts :: LINK: a row whose subject the parent changed is still the same question as before'
+      - 'test: backend/src/memory/question-groups.test.ts :: LINK: the same visual question without its figure is still one question'
+      - 'test: backend/src/memory/question-groups.test.ts :: LINK: grouping rows shows exactly the rows that comparing every pair shows'
+      - 'test: backend/src/memory/question-groups.test.ts :: LINK: the same question is found by 80 % equal character pairs, counting repeated ones'
   - id: KEEP
     text: 'Automatic linking never replaces a picture the parent chose or removed, carries over parent/none on re-checks (P4), and 清除调用记录 removes no linked picture.'
     kind: unit
@@ -39,7 +44,16 @@ acs:
       - 'test: backend/src/photos/reword.test.ts :: KEEP: reworded question 有几支 to 有多少支 keeps an uploaded parent picture'
       - 'test: backend/src/photos/reword.test.ts :: KEEP: two similar questions on one sheet never swap or share a picture'
       - 'test: backend/src/photos/reword.test.ts :: KEEP: reworded question with different numbers never matches and gets the sheet page'
-      - 'test: backend/src/photos/review-guards.test.ts :: KEEP: carry-over ignores newer rows and only checks earlier rows'
+      - 'test: backend/src/photos/review-guards.test.ts :: KEEP: an older row hidden by a newer check gets no picture line and never takes the removal of the newer row'
+      - 'test: backend/src/photos/round2-carry.test.ts :: KEEP: check 1 wording A upload, check 2 wording B upload, check 3 wording A keeps check 2 upload'
+      - 'test: backend/src/photos/round2-carry.test.ts :: KEEP: check 1 wording A upload, check 2 wording B removal, check 3 wording A keeps removal'
+      - 'test: backend/src/photos/round2-carry.test.ts :: KEEP: check 1 wording A removal, check 2 wording B upload, check 3 wording A keeps upload'
+      - 'test: backend/src/photos/round2-carry.test.ts :: KEEP: check 1 wording A upload, check 2 wording B sheet line, check 3 wording A gets sheet page'
+      - 'test: backend/src/photos/round2-carry.test.ts :: KEEP: two reworded new rows fitting one old row get sheet page, unless one has exact text'
+      - 'test: backend/src/photos/round2-carry.test.ts :: KEEP: reworded match refuses multiple candidates when all carry parent photos'
+      - 'test: backend/src/photos/round2-carry.test.ts :: KEEP: reworded match uses newest earlier check instead of oldest'
+      - 'test: backend/src/photos/round2-carry.test.ts :: KEEP: reworded match ignores deleted rows'
+      - 'test: backend/src/photos/round2-carry.test.ts :: KEEP: a question missing from the newest earlier check takes the choice from the check before it'
   - id: DELETE
     text: 'A shared file goes with its last visible row, and is then no longer served.'
     kind: unit
@@ -53,6 +67,8 @@ acs:
       - 'test: backend/src/photos/dead-and-reword.test.ts :: DELETE: dead picture scenario with restart before final recheck shows the sheet page'
       - 'test: backend/src/photos/review-guards.test.ts :: DELETE: deleteAttempts stays 200 and logs when post-COMMIT file removal fails'
       - 'test: backend/src/photos/review-guards.test.ts :: DELETE: photo upload and remove stay 200 and log when post-COMMIT file removal fails'
+      - 'test: backend/src/photos/round2-hidden.test.ts :: DELETE: deleted sheet photo stays 404 and absent from photos/ after unrelated save and restart'
+      - 'test: backend/src/photos/round2-hidden.test.ts :: DELETE: removed sheet photo stays 404 and absent from photos/ after unrelated save and restart'
   - id: READ
     text: 'A read writes nothing, only a file used by an active row is served, and cache-control is private, max-age=86400.'
     kind: unit

@@ -48,7 +48,7 @@ const review = (deps: ServerDeps, conversations: Pages): Handler => async (req, 
     const mistake = recordTurn(deps.db, figuresOf(deps), page, n, { kind: 'review' }, new Date(), figure);
     // Nothing was recorded (for example the attempt was deleted): say so, so the page can offer a retry.
     if (!mistake) return reply.code(409).send({ saved: false, code: 'not_recorded', retryable: true });
-    tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => req.log.warn(f, m));
+    tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => req.log.warn(f, m), deps.figures);
     return { saved: true, id, mistake, features: { figures: deps.figures.enabled } };
   } catch (e) { return unavailable(reply, e); }
 };
@@ -61,7 +61,7 @@ const ask = (deps: ServerDeps, conversations: Pages): Handler => async (req, rep
     const assessment = assessTurn(context, question, n);
     const mistake = recordTurn(deps.db, figuresOf(deps), context, questionAt(context.lesson, n).n, assessment.kind === 'verdict'
       ? { kind: 'answer', ...assessment.verdict } : { kind: needsHelp(question) ? 'help' : 'ignore' }, new Date(), figure);
-    if (mistake) tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => req.log.warn(f, m));
+    if (mistake) tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => req.log.warn(f, m), deps.figures);
     const result = await askLesson(brainDeps(deps, 'grading'), context, question, notesOf(deps, context, n), n, order, assessment);
     conversations.set(id, { ...context, turns: [...context.turns.slice(-5), { n: questionAt(context.lesson, n).n, question, ...result }] });
     return { ...result, features: { figures: deps.figures.enabled }, ...(mistake ? { mistake } : {}) };

@@ -81,9 +81,9 @@ it('F03 route: unknown replies to the open question write no attempt and ask aga
   try {
     await s.say('you');
     expect(await s.say('um')).toBe('The blank is the letter "U". Right?');
-    expect(await s.say('thank you')).toBe('Which letter is missing? Just tell me the letter.');
+    expect(await s.say('thank you')).toBe('Tell me like this: the blank is Z. Which letter goes in the blank?');
     await s.say('you');
-    expect(await s.say('下一题吧')).toBe('Which letter is missing? Just tell me the letter.');
+    expect(await s.say('下一题吧')).toBe('Tell me like this: the blank is Z. Which letter goes in the blank?');
     await s.say('you');
     expect(await s.say('没错')).toContain('Great job, "u" is right!');
     expect(await s.say('yes')).toBe('You already finished all the questions! Great work!');
@@ -103,8 +103,8 @@ it('F03 route: "go next" on the only question writes no attempt', { meta: { guar
 it.each(['maybe you', 'no, you'])('F03 route: "maybe you" writes no attempt; "no, you" asks about U (%s)', { meta: { guards: ['R233.44'], cases: ['F03 route: "maybe you" writes no attempt; "no, you" asks about U (maybe you)', 'F03 route: "maybe you" writes no attempt; "no, you" asks about U (no, you)'] } }, async (heard) => {
   const s = await setup();
   try {
-    expect(await s.say(heard)).toBe(heard === 'no, you' ? 'The blank is the letter "U". Right?' : 'Which letter is missing? Just tell me the letter.');
-    expect(await s.say('yes')).toBe(heard === 'no, you' ? 'Great job, "u" is right! You finished all the questions!' : 'Which letter is missing? Just tell me the letter.');
+    expect(await s.say(heard)).toBe(heard === 'no, you' ? 'The blank is the letter "U". Right?' : 'Tell me like this: the blank is Z. Which letter goes in the blank?');
+    expect(await s.say('yes')).toBe(heard === 'no, you' ? 'Great job, "u" is right! You finished all the questions!' : '可以这样说：空格里填 Z。你觉得空格里填哪个字母？');
     expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
   } finally { await s.close(); }
 });
@@ -114,7 +114,7 @@ const apple = sheetOf('Write the missing letters. a _ _ l e', 'pp');
 it('F03 route: "pea" on a two-letter blank asks for the letters, and "P P" is right', { meta: { guards: ['R233.54'] } }, async () => {
   const s = await setup(apple);
   try {
-    expect(await s.say('pea')).toBe('Which letters are missing? Just tell me the letters.');
+    expect(await s.say('pea')).toBe('Tell me like this: the first blank is Z. What is the first missing letter?');
     expect(await s.say('P P')).toContain('Great job');
     expect(s.count('attempts')).toEqual({ n: 0 });
   } finally { await s.close(); }
@@ -134,7 +134,7 @@ it.each(['No, B.', 'No b', '不，B', '不是，B'])('F03 route: %s refuses the 
   try {
     await s.say('bee');
     expect(await s.say(reply)).toBe('Okay. Which letter goes in the blank?');
-    expect(await s.say('yes')).toBe('Which letter is missing? Just tell me the letter.');
+    expect(await s.say('yes')).toBe('Tell me like this: the blank is Z. Which letter goes in the blank?');
     expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);
   } finally { await s.close(); }
 });
@@ -180,7 +180,7 @@ it('F03 route: a question about the open letter saves nothing, and naming anothe
   const s = await setup(sheetOf('Write the missing letter. _ i g', 'p'));
   try {
     await s.say('bee');
-    expect(await s.say('什么是 B')).toBe('Which letter is missing? Just tell me the letter.');
+    expect(await s.say('什么是 B')).toBe('Tell me like this: the blank is Z. Which letter goes in the blank?');
     expect(await s.say('P，pig 的 P。')).toMatch(/Great job, "p" is right!/);
     expect(await s.say('yes')).toMatch(/already finished/i);
     expect(s.db.prepare('SELECT * FROM attempts').all()).toEqual([]);

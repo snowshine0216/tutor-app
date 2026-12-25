@@ -550,6 +550,7 @@ journeys:
       - 2 refuse-letter
       - 3 answer-right
       - 4 confirm-wrong-letter
+      - 5 offer-after-three-unclear
       - 1 photo-no-note
       - 2 how-gets-note
     caseSteps:
@@ -625,6 +626,7 @@ journeys:
         - 2 refuse-letter
         - 3 answer-right
         - 4 confirm-wrong-letter
+        - 5 offer-after-three-unclear
       "J11 reading-notes: photo call has no notes and typing 怎么做 gets only the fitting note":
         - 1 photo-no-note
         - 2 how-gets-note
@@ -638,6 +640,7 @@ journeys:
       - T107.A1
       - T107.B1
       - T112.B9
+      - T112b.B9
       - T128.J11
   - id: J12
     title: Selected mistakes

@@ -1,6 +1,7 @@
 // J11 letter-blank (T112, B9): photo reading stores mistakes only, so a right first answer leaves no row in SQLite.
 // First fresh world: o -> no -> p leaves /api/attempts?subject=english&size=100 completely empty.
 // Control fresh world: o -> yes leaves exactly one wrong row (`student: 'o'`).
+// Third fresh world: three unclear replies show the English format, Chinese format and move-on offer, then yes moves on with no row saved.
 import { fileURLToPath } from 'node:url';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { consoleErrors, step } from './steps';
@@ -54,6 +55,17 @@ const confirmWrongControl = async (page: Page, world: FigureWorld) => {
   ]);
 };
 
+const offerAfterUnclear = async (page: Page, world: FigureWorld) => {
+  await openBlank(page, world.url);
+  await sayAndExpect(page, 'read.wav', 'Tell me like this: the blank is Z.');
+  await sayAndExpect(page, 'thirteen.wav', '空格里填 Z');
+  await sayAndExpect(page, 'thirteen.wav', '没关系，我们先做下一题，好吗？');
+  await sayLine(page, 'thirteen.wav');
+  await expect(page.locator('.question-card .original')).not.toHaveText(BLANK);
+  await page.getByRole('button', { name: '结束语音', exact: true }).click();
+  expect(await englishRows(page, world.url)).toEqual([]);
+};
+
 // Runs each case on a private fake server with an empty database so manual-review-receipt on the shared instance stays isolated.
 export const letterBlank = async (page: Page, info: TestInfo) => {
   const errors = consoleErrors(page);
@@ -68,5 +80,6 @@ export const letterBlank = async (page: Page, info: TestInfo) => {
     expect(await englishRows(page, world.url)).toEqual([]);
   });
   await withFreshWorld((world) => step(page, info, 4, 'confirm-wrong-letter', () => confirmWrongControl(page, world)));
+  await withFreshWorld((world) => step(page, info, 5, 'offer-after-three-unclear', () => offerAfterUnclear(page, world)));
   expect(errors).toEqual([]);
 };

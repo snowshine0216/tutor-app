@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { SUBJECTS, SUBJECT_LABELS, ERROR_LABELS } from '@tutor/shared';
 import { call, deleteAttemptPhoto, post, putAttemptPhoto, type AttemptRow } from '../api';
-import { cancelAction, initialPhotoDraft, isTextChanged, nextTextSaved, reducePhotoDraft, saveAttemptWithPhoto, type PhotoDraft } from './attempt-photo';
+import { cancelAction, initialPhotoDraft, isTextChanged, nextLastSaved, nextTextSaved, reducePhotoDraft, saveAttemptWithPhoto, type PhotoDraft } from './attempt-photo';
 import { AttemptPhotoField } from './AttemptPhotoField';
 import './management.css';
 
@@ -32,18 +32,19 @@ const EditorFields = ({ initial, value, onChange }: { initial: AttemptRow; value
 </>;
 
 const useAttemptEditor = (row: AttemptRow, close: () => void, saved: () => void, refresh?: () => void) => {
-  const [value, setValue] = useState(row), [draft, setDraft] = useState<PhotoDraft>(initialPhotoDraft);
+  const [value, setValue] = useState(row), [lastSaved, setLastSaved] = useState(row);
+  const [draft, setDraft] = useState<PhotoDraft>(initialPhotoDraft);
   const [busy, setBusy] = useState(false), [reading, setReading] = useState(false);
   const [textSaved, setTextSaved] = useState(false);
   const [error, setError] = useState(''), [photoError, setPhotoError] = useState('');
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isTextChanged(row, value) && draft.kind === 'keep') { close(); return; }
+    if (!isTextChanged(lastSaved, value) && draft.kind === 'keep') { close(); if (cancelAction(textSaved).refresh) refresh?.(); return; }
     setBusy(true); setError('');
-    const outcome = await submitAttempt(row, value, draft);
+    const outcome = await submitAttempt(lastSaved, value, draft);
     setBusy(false);
     if (outcome.ok) saved();
-    else { setTextSaved((prev) => nextTextSaved(prev, outcome)); setError(outcome.message); }
+    else { setLastSaved((prev) => nextLastSaved(prev, value, outcome)); setTextSaved((prev) => nextTextSaved(prev, outcome)); setError(outcome.message); }
   };
   const onCancel = () => { close(); if (cancelAction(textSaved).refresh) refresh?.(); };
   return { value, setValue, draft, setDraft, locked: busy || reading, error, photoError, setPhotoError, setReading, onSubmit, onCancel };

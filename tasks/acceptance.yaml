@@ -63,6 +63,8 @@ T106: [AD1:unit, PIN1:unit, EV1:unit, EV2:unit, EV3:unit, RC1:unit, CLI1:unit, R
 T110: [L1:unit, L2:unit, L3:unit, REPLAY:eval, H1:human]
 # T112 letter blank confirmation (PR 1). Criteria from docs/SPEC-letter-blank-confirm.md section 9.
 T112: [B1:unit, B2:unit, B4:unit, B7:unit, B8:unit, B9:ui, REPLAY:eval, H1:human]
+# T112b answer format, three unclear steps and one letter at a time (PR 2). Criteria from docs/SPEC-letter-blank-confirm.md section 9.
+T112b: [B3:unit, B5:unit, B6:unit, B1:unit, B2:unit, B7:unit, B8:unit, B9:ui, REPLAY:eval, H1:human]
 # T116–T118 Tutor and Phoenix on the VPS. Criteria from docs/SPEC-vps-deploy.md; the parent accepted the plan 2026-12-24.
 T116: [HOST:unit, SERVE:api, H1:human]
 T117: [FLOW:unit, FAIL:unit, RESUME:unit, BACKUP:unit, SECRET:unit, H1:human]
@@ -73,3 +75,5 @@ T115: [C1:unit, C2:unit, C3:unit, C4:unit, REPLAY:eval, H1:human]
 T124: [ROWS:unit, VOICE:unit, DOWN:unit, SECRET:unit, CLEAR:unit, OFF:unit, PAGE:ui, H1:human]
 # T125 Read-aloud plays while it is being made. Criteria from docs/SPEC-read-aloud-stream.md; the parent agreed 2026-12-25.
 T125: [START:unit, LONG:unit, ONCE:unit, FAIL:unit, STOP:unit, PAGE:ui, H1:human]
+# T126 The missing test for stopping a saved line, found in the T125 review; the parent agreed 2026-12-25.
+T126: [SAVED:unit, H1:human]

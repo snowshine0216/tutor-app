@@ -21,6 +21,7 @@ const ASK = (letters: string) => new RegExp(`The blanks? (?:is|are) the letters?
 const WHICH = /^Which letters? (?:is|are) missing\? Just tell me the letters?\.$/;
 const WHICH_ANY = /Which letters? (?:is|are) missing\?/;
 const NO_LINE = /^Okay\. Which letters? (?:go|goes) in the blanks?\?$/;
+const UNCLEAR = /^Tell me like this: the (?:first )?blank is [ZQ]\. (?:Which letter goes in the blank|What is the first missing letter)\?$/;
 
 const r = (
   id: string, group: string, sentence: string, key: string, steps: readonly Step[], saved: ExpectSaved,
@@ -69,8 +70,8 @@ export const CARRIED_ROWS: readonly CarriedRow[] = [
   r('stale-lw-again', 'stale', 'Look _ t a cat.', 'at', ['yes, A - tee', 'oh, ell, double u', 'again'], 'noWrong'),
   r('stale-car-wrong', 'stale', "It's a c _ r.", 'car', ['oh, ay 下一题', 'oh, bee en', 'wrong'], 'noWrong', { accepted: ['car'], hasNext: true }),
   r('stale-away-thinkso', 'stale', 'Go a _ a y.', 'w', ['it is w, away?', 'um, c, right?', 'I think so'], 'noWrong', { accepted: ['away'] }),
-  r('stale-oh-yes', 'stale', 'I see a b o _.', 'boy', ['C A T', 'Oh, yes!'], 'none', { line: WHICH, lineAt: 0 }),
-  r('stale-yes', 'stale', 'I see a b o _.', 'boy', ['C A T', 'yes'], 'none', { line: WHICH, lineAt: 0 }),
+  r('stale-oh-yes', 'stale', 'I see a b o _.', 'boy', ['C A T', 'Oh, yes!'], 'none', { line: UNCLEAR, lineAt: 0 }),
+  r('stale-yes', 'stale', 'I see a b o _.', 'boy', ['C A T', 'yes'], 'none', { line: UNCLEAR, lineAt: 0 }),
 
   // Group 3: check_answer channel consistency
   r('tool-bee-um-ee', 'tool', 'It is a c _ t.', 'a', [t('bee'), t('um, ee'), 'yes'], { wrong: 'e' }, { clue: 'It is a cat.', line: ASK('E'), lineAt: 1 }),
@@ -90,7 +91,7 @@ export const CARRIED_ROWS: readonly CarriedRow[] = [
   r('ref-aem-space-no', 'refusal', 'I a _ a girl.', 'm', ['a em'], 'right', { clue: 'I am a girl.', accepted: ['am'] }),
   r('ref-am-ctrl-no', 'refusal', 'I _ m a girl.', 'am', ['a em'], 'right'),
   r('ref-no-see-ay-tea', 'refusal', 'I see a c _ t.', 'a', ['no, see ay tea', 'yes'], 'noWrong', { clue: 'I see a cat.', accepted: ['cat'] }),
-  r('ref-not-a-cat', 'refusal', 'It is a c _ t.', 'a', ['not a cat', 'yes'], 'none', { clue: 'cat', line: WHICH, lineAt: 0 }),
+  r('ref-not-a-cat', 'refusal', 'It is a c _ t.', 'a', ['not a cat', 'yes'], 'none', { clue: 'cat', line: UNCLEAR, lineAt: 0 }),
 
   // Group 5: Homophones / same-sounding words
   r('hom-see-sea-1', 'homophone', 'We s__ a cat.', 'ee', ['sea', 'yes'], 'none', { line: WHICH, lineAt: 0 }),
@@ -117,13 +118,13 @@ export const CARRIED_ROWS: readonly CarriedRow[] = [
   r('ovr-at-joined', 'over', 'Look a ____ a cat.', 't', ['at'], 'noWrong'),
   r('ovr-ant-joined', 'over', 'It is an _ _ t', 'an', ['ant'], 'noWrong'),
   r('ovr-eat-joined', 'over', '____ I _ _ t?', 'ea', ['eat'], 'noWrong'),
-  r('ovr-amy-my', 'over', 'I am A m _.', 'y', ['my'], 'none', { clue: 'Amy', accepted: ['Amy'], line: WHICH }),
-  r('ovr-amy-em-why', 'over', 'I am A m _.', 'y', ['em why', 'yes'], 'none', { clue: 'Amy', accepted: ['Amy'], line: WHICH, lineAt: 0 }),
-  r('ovr-ate-tea', 'over', 'We a _ e a cake.', 't', ['T E A'], 'none', { clue: 'We ate a cake.', accepted: ['ate'], line: WHICH }),
-  r('ovr-cat-acat', 'over', 'It is a c _ t.', 'a', ['acat'], 'none', { clue: 'cat', accepted: ['cat'], line: WHICH }),
+  r('ovr-amy-my', 'over', 'I am A m _.', 'y', ['my'], 'none', { clue: 'Amy', accepted: ['Amy'], line: UNCLEAR }),
+  r('ovr-amy-em-why', 'over', 'I am A m _.', 'y', ['em why', 'yes'], 'none', { clue: 'Amy', accepted: ['Amy'], line: UNCLEAR, lineAt: 0 }),
+  r('ovr-ate-tea', 'over', 'We a _ e a cake.', 't', ['T E A'], 'none', { clue: 'We ate a cake.', accepted: ['ate'], line: UNCLEAR }),
+  r('ovr-cat-acat', 'over', 'It is a c _ t.', 'a', ['acat'], 'none', { clue: 'cat', accepted: ['cat'], line: UNCLEAR }),
   r('ovr-ants-nts', 'over', 'I see a n _ s.', 't', ['en tea ess', 'yes'], 'noWrong', { clue: 'ants', accepted: ['ants'] }),
-  r('ovr-cat-dog', 'over', 'It is a c _ t.', 'a', ['dog'], 'none', { clue: 'It is a cat.', line: WHICH }),
-  r('ovr-uh-huh', 'over', 'It is a c _ t.', 'a', ['uh-huh', 'yes'], 'none', { line: WHICH, lineAt: 0 }),
+  r('ovr-cat-dog', 'over', 'It is a c _ t.', 'a', ['dog'], 'none', { clue: 'It is a cat.', line: UNCLEAR }),
+  r('ovr-uh-huh', 'over', 'It is a c _ t.', 'a', ['uh-huh', 'yes'], 'none', { line: UNCLEAR, lineAt: 0 }),
   r('ovr-ant-aant', 'over', 'That is a _ n t.', 'a', ['That is a a n t', 'yes'], 'noWrong'),
   r('ovr-cat-spelled', 'over', 'It is a c _ t.', 'cat', ['a see ay tea', 'see ay tea'], 'right', { clue: 'It is a cat.' }),
   r('ovr-on-oo', 'over', 'The cat is _ n a box.', 'o', ['oh en', 'O O'], 'right'),
@@ -136,8 +137,8 @@ export const CARRIED_ROWS: readonly CarriedRow[] = [
   r('long-can-an', 'long', 'I c ____ see a cat.', 'can', ['an'], 'right'),
   r('long-leaf-el', 'long', 'It is a ___ e a f.', 'leaf', ['el', 'yes'], 'right', { clue: 'leaf', accepted: ['leaf', 'l'], line: ASK('L'), lineAt: 0 }),
   r('long-am-em', 'long', 'I _ m a girl.', 'a', ['em', 'yes'], { wrong: 'm' }, { accepted: ['am'], line: ASK('M'), lineAt: 0 }),
-  r('long-on-ohem', 'long', 'The cat is _ n a box.', 'on', ['oh em', 'yes'], 'none', { line: WHICH, lineAt: 0 }),
+  r('long-on-ohem', 'long', 'The cat is _ n a box.', 'on', ['oh em', 'yes'], 'none', { line: UNCLEAR, lineAt: 0 }),
   r('long-cat-a', 'long', 'It is a c __ t.', 'cat', ['a'], 'right', { accepted: ['a'] }),
-  r('long-boy-cat-why', 'long', 'I see a b o _.', 'boy', ['C A T', 'why', 'yes'], 'right', { line: WHICH, lineAt: 0 }),
+  r('long-boy-cat-why', 'long', 'I see a b o _.', 'boy', ['C A T', 'why', 'yes'], 'right', { line: UNCLEAR, lineAt: 0 }),
   r('long-boy-why-why', 'long', 'It is a bo_.', 'y', ['why', 'why', 'yes'], 'right', { clue: 'boy', accepted: ['boy'] }),
 ];

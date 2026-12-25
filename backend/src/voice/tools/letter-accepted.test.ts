@@ -77,7 +77,7 @@ it.each(['p p l e s x', 'b c d e f g', 'um, bee bee pea pea tea tea'])(
     'F03 accepted: um, bee bee pea pea tea tea is more letters than the blank has in any form, so it asks which letters',
   ] } }, (reply) => {
     const s = session(4, '');
-    expect(s.say(reply)).toBe('Which letters are missing? Just tell me the letters.');
+    expect(s.say(reply)).toBe('Tell me like this: the first blank is Z. What is the first missing letter?');
     s.say('yes');
     expect(s.saved).toEqual([]);
   });

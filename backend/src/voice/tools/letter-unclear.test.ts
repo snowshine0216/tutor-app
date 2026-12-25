@@ -51,14 +51,14 @@ it.each(OTHER)('F03 unclear: %i after %s, %s then yes saves no mistake', { meta:
   const s = session(n, opener);
   const spoke = s.say(reply);
   if (reply === 'P，pig 的 P。' || reply === 'pig 的 P') expect(spoke).toMatch(/right/i);
-  else expect(spoke).toMatch(/^Which letters? (is|are) missing\?/);
+  else expect(spoke).toMatch(/^Tell me like this: the (?:first )?blank is Z\. (?:Which letter goes in the blank\?|What is the first missing letter\?)$/);
   s.say('yes');
   expect(s.saved.filter((row) => !row[1])).toEqual([]);
 });
 
 it('F03 unclear: "I 觉得是 O U。" never becomes the letters I, O, U', { meta: { guards: ['R233.90'] } }, () => {
   const s = session(4);
-  expect(s.say('I 觉得是 O U。')).toBe('Which letters are missing? Just tell me the letters.');
+  expect(s.say('I 觉得是 O U。')).toBe('Tell me like this: the first blank is Z. What is the first missing letter?');
 });
 
 it.each(['um', 'hmm', '呃', '是 B 吗？'])('F03 unclear: %s keeps the open question', { meta: { guards: ['R233.91'], cases: ['F03 unclear: um keeps the open question', 'F03 unclear: hmm keeps the open question', 'F03 unclear: 呃 keeps the open question', 'F03 unclear: 是 B 吗？ keeps the open question'] } }, (reply) => {
@@ -117,7 +117,7 @@ it.each([['oh oh?'], ['oh oh 吗']])('F03 unclear: "%s" names other letters than
 
 it('F03 unclear: the blank\'s whole word is not framing, even when it is "right"', { meta: { guards: ['R233.98'] } }, () => {
   const s = session(6, 'e e e');
-  expect(s.say('I mean right 吗？')).toBe('Which letters are missing? Just tell me the letters.');
+  expect(s.say('I mean right 吗？')).toBe('Tell me like this: the first blank is Z. What is the first missing letter?');
 });
 
 it('F03 unclear: the whole word "be" behind stray English is right, though "be" also names the letter B', { meta: { guards: ['R233.86'] } }, () => {
