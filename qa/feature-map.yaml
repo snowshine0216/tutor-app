@@ -521,6 +521,11 @@ journeys:
       - 3 connecting-handoff
       - 4 read-after-narration
       - 5 spoken-answer-on-q2
+      - 1 streamed-idle-next-then-read
+      - 2 streamed-live-next-then-read
+      - 3 streamed-connecting-handoff
+      - 4 streamed-read-after-narration
+      - 5 streamed-spoken-answer-on-q2
       - 1 live-chat-on-the-knowledge-point
       - 2 read-stops-it-for-good
       - 1 no-mic-while-crop-uploads
@@ -566,11 +571,11 @@ journeys:
         - 4 read-after-narration
         - 5 spoken-answer-on-q2
       "J11 next-read-listen-streamed: 下一题 then 读题目和选项 listens once on the new question, idle or already live":
-        - 1 idle-next-then-read
-        - 2 live-next-then-read
-        - 3 connecting-handoff
-        - 4 read-after-narration
-        - 5 spoken-answer-on-q2
+        - 1 streamed-idle-next-then-read
+        - 2 streamed-live-next-then-read
+        - 3 streamed-connecting-handoff
+        - 4 streamed-read-after-narration
+        - 5 streamed-spoken-answer-on-q2
       "J11 next-read-same-question: 学会了，看题目 then 读题目和选项 during a live chat stops it and never reopens":
         - 1 live-chat-on-the-knowledge-point
         - 2 read-stops-it-for-good

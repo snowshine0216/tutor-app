@@ -1,6 +1,6 @@
 // J11 scenarios about when the mic opens (T107 review #1, #7, #15), split into named steps so the spec stays small.
 // Each scenario keeps its numbered, named steps; the spec only calls the scenario.
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page, type Route, type TestInfo } from '@playwright/test';
 import { consoleErrors, pickPhoto, step } from './steps';
 import { injectMic, sayLine } from './mic';
 import { expectOneMicAtATime, expectRetiredBeforePlayback, mark, usedWebAudioSince, voiceProxy } from './next-listen';
@@ -102,14 +102,14 @@ const openAutoReading = async (page: Page) => {
 
 export type SpeakMode = 'saved' | 'streamed';
 
-const fulfillStreamed = async (route: import('@playwright/test').Route) => {
+const fulfillStreamed = async (route: Route) => {
   const response = await route.fetch();
   const body = await response.body();
   const { 'content-length': _len, ...rest } = response.headers();
   await route.fulfill({ status: response.status(), headers: { ...rest, 'x-cache': 'miss' }, body });
 };
 
-const fulfillSaved = async (route: import('@playwright/test').Route) => {
+const fulfillSaved = async (route: Route) => {
   let response = await route.fetch();
   for (let i = 0; i < 6 && response.headers()['x-cache'] !== 'hit'; i += 1) {
     await response.body();
@@ -127,7 +127,7 @@ const fulfillSaved = async (route: import('@playwright/test').Route) => {
 const routeSpeakMode = (page: Page, mode: SpeakMode) =>
   page.route('**/api/speak', (route) => (mode === 'streamed' ? fulfillStreamed(route) : fulfillSaved(route)));
 
-export const nextReadListen = async (page: Page, info: TestInfo, mode: SpeakMode = 'saved') => {
+const beginNextReadListen = async (page: Page, mode: SpeakMode) => {
   const errors = consoleErrors(page);
   await routeSpeakMode(page, mode);
   const voice = await openAutoReading(page);
@@ -135,15 +135,39 @@ export const nextReadListen = async (page: Page, info: TestInfo, mode: SpeakMode
   await page.getByLabel(/自动模式/).check();
   const started = await mark(page);
   const w: World = { page, voice, before: await writesToQ1(page) };
-  await step(page, info, 1, 'idle-next-then-read', () => idleNextThenRead(w));
+  return { errors, started, w };
+};
+
+const assertMode = async (page: Page, started: Mark, mode: SpeakMode) => {
   expect(await usedWebAudioSince(page, started), `expected /api/speak mode "${mode}"`).toBe(mode === 'streamed');
+};
+
+const finishNextReadListen = async (page: Page, started: Mark, mode: SpeakMode, errors: string[]) => {
+  await assertMode(page, started, mode);
+  await page.unroute('**/api/speak');
+  expect(errors).toEqual([]);
+};
+
+export const nextReadListen = async (page: Page, info: TestInfo) => {
+  const { errors, started, w } = await beginNextReadListen(page, 'saved');
+  await step(page, info, 1, 'idle-next-then-read', () => idleNextThenRead(w));
+  await assertMode(page, started, 'saved');
   await step(page, info, 2, 'live-next-then-read', () => liveNextThenRead(w));
   await step(page, info, 3, 'connecting-handoff', () => connectingHandoff(w));
   await step(page, info, 4, 'read-after-narration', () => readAfterNarration(w));
   await step(page, info, 5, 'spoken-answer-on-q2', () => spokenAnswerOnQ2(w));
-  expect(await usedWebAudioSince(page, started), `expected /api/speak mode "${mode}"`).toBe(mode === 'streamed');
-  await page.unroute('**/api/speak');
-  expect(errors).toEqual([]);
+  await finishNextReadListen(page, started, 'saved', errors);
+};
+
+export const nextReadListenStreamed = async (page: Page, info: TestInfo) => {
+  const { errors, started, w } = await beginNextReadListen(page, 'streamed');
+  await step(page, info, 1, 'streamed-idle-next-then-read', () => idleNextThenRead(w));
+  await assertMode(page, started, 'streamed');
+  await step(page, info, 2, 'streamed-live-next-then-read', () => liveNextThenRead(w));
+  await step(page, info, 3, 'streamed-connecting-handoff', () => connectingHandoff(w));
+  await step(page, info, 4, 'streamed-read-after-narration', () => readAfterNarration(w));
+  await step(page, info, 5, 'streamed-spoken-answer-on-q2', () => spokenAnswerOnQ2(w));
+  await finishNextReadListen(page, started, 'streamed', errors);
 };
 
 // ---- next-read-same-question (T107 review #1): only 下一题 to another question arms the resume ----
