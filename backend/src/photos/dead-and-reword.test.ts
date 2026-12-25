@@ -86,6 +86,8 @@ const setupHiddenReadRow = async (world: World) => {
     expect(existsSync(join(w.dataDir, 'photos', `${hash1}.jpg`))).toBe(false);
     expect(lineOf(w, readRow.id)).toBeUndefined();
     expect(lineOf(w, 'none-row')).toEqual({ file: '', origin: 'none' });
+    // The parent deletes hider too: its own picture no longer counts for the question (P4).
+    await w.app.inject({ method: 'POST', url: '/api/attempts/delete', payload: { ids: ['hider'] } });
     // A newer check of ws1 without 'Which apple?' hides hider, so readRow becomes visible again; tryLinkPhotos restores it.
     await sleep(60);
     await w.app.inject({ method: 'POST', url: '/api/attempts', payload: { attempts: [attemptOf({ subject: 'english', question: 'Third q', worksheetId: ws1 })] } });

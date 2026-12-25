@@ -17,7 +17,7 @@ const PHOTO_ROWS_SQL = `
   FROM attempts a
   LEFT JOIN attempt_originals o ON o.id = a.id
   LEFT JOIN attempt_photos p ON p.attempt_id = a.id
-  WHERE a.source = 'homework' AND (a.worksheet_id = ? OR a.id IN (SELECT attempt_id FROM attempt_sources WHERE photo = ?))
+  WHERE (a.worksheet_id = ? OR a.id IN (SELECT attempt_id FROM attempt_sources WHERE photo = ?))
     AND NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)
   ORDER BY a.ts DESC, a.id DESC`;
 
@@ -40,33 +40,40 @@ const siblingClaims = (siblings: readonly PhotoRow[], hit: PhotoRow): boolean =>
   siblings.some((s) => s.orig_question === hit.orig_question || sameQuestion(hit.orig_question, s.orig_question));
 
 // Only a row with a picture line says anything about the parent's choice: a hidden near-duplicate or an unlinked row has none.
-const fitting = (row: Candidate, check: readonly PhotoRow[]): readonly PhotoRow[] =>
-  check.filter((p) => p.origin !== null && (p.orig_question === row.orig_question || sameQuestion(p.orig_question, row.orig_question)));
+// The exact text wins, then the only reworded one; two reworded ones decide nothing.
+const fitting = (row: Candidate, check: readonly PhotoRow[]): PhotoRow | undefined => {
+  const told = check.filter((p) => p.origin !== null);
+  const exact = told.find((p) => p.orig_question === row.orig_question);
+  if (exact) return exact;
+  const fuzzy = told.filter((p) => sameQuestion(p.orig_question, row.orig_question));
+  return fuzzy.length === 1 ? fuzzy[0] : undefined;
+};
 
 // Rows of other saves that the page hides behind this one: same photo, same question. The app can use such a row again.
 export const hiddenTwins = (db: Db, id: string, visible: () => ReadonlySet<string>): { id: string; file: string }[] => {
   const row = db.prepare(`SELECT a.id, a.ts, a.worksheet_id, COALESCE(o.question, a.question) AS orig_question, s.photo
     FROM attempts a LEFT JOIN attempt_originals o ON o.id = a.id LEFT JOIN attempt_sources s ON s.attempt_id = a.id
-    WHERE a.id = ? AND a.source = 'homework'`).get(id) as (Candidate & { photo: string | null }) | undefined;
+    WHERE a.id = ?`).get(id) as (Candidate & { photo: string | null }) | undefined;
   const photos = [row?.worksheet_id, row?.photo].filter((p): p is string => Boolean(p));
-  const twins = [...loadChecks(db, photos).values()].flat().filter((c) => c.ts !== row!.ts).flatMap((c) => fitting(row!, c.rows));
+  const twins = [...loadChecks(db, photos).values()].flat().filter((c) => c.ts !== row!.ts)
+    .map((c) => fitting(row!, c.rows)).filter((r) => r !== undefined);
   if (!twins.length) return [];
   const shown = visible();
   return twins.filter((r) => !shown.has(r.id)).map((r) => ({ id: r.id, file: r.file ?? '' }));
 };
 
 const matchInCheck = (dataDir: string, row: Candidate, check: readonly PhotoRow[], siblings: readonly PhotoRow[]): Match => {
-  const fuzzy = fitting(row, check);
-  const exact = fuzzy.find((p) => p.orig_question === row.orig_question);
-  if (exact) return { hit: true, carried: toCarried(dataDir, exact) };
-  if (fuzzy.length !== 1) return { hit: false };
-  return { hit: true, carried: siblingClaims(siblings, fuzzy[0]) ? null : toCarried(dataDir, fuzzy[0]) };
+  const old = fitting(row, check);
+  if (!old) return { hit: false };
+  const claimed = old.orig_question !== row.orig_question && siblingClaims(siblings, old);
+  return { hit: true, carried: claimed ? null : toCarried(dataDir, old) };
 };
 
-// B/D: walk earlier checks newest to oldest; exact then unique sameQuestion; the first matching check decides.
+// B/D: walk the other saves newest to oldest; the first one that has the question decides. A hidden row shown again is
+// older than the save with the parent's newest choice, so later saves count too.
 export const carryOver = (dataDir: string, row: Candidate, checks: readonly Check[], visible: ReadonlySet<string>): Carried | null => {
   const siblings = (checks.find((c) => c.ts === row.ts)?.rows ?? []).filter((r) => r.id !== row.id && visible.has(r.id));
-  const decided = checks.filter((c) => c.ts < row.ts)
+  const decided = checks.filter((c) => c.ts !== row.ts)
     .reduce<Match>((found, c) => (found.hit ? found : matchInCheck(dataDir, row, c.rows, siblings)), { hit: false });
   return decided.hit ? decided.carried : null;
 };

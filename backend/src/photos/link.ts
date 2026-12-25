@@ -1,4 +1,4 @@
-// Automatic photo linking (P4-P6): fills only visible homework rows without an attempt_photos line.
+// Automatic photo linking (P4-P6): fills only visible rows of a photo (检查, voice homework, 拍照读题) without an attempt_photos line.
 import { OFF, type FigureFeature } from '../figures/feature';
 import type { Db } from '../store/db';
 import { carryOver, loadChecks, type Candidate, type PhotoChecks } from './carry';
@@ -20,7 +20,7 @@ const UNLINKED_SQL = `
   SELECT a.id, a.ts, a.worksheet_id, COALESCE(o.question, a.question) AS orig_question
   FROM attempts a
   LEFT JOIN attempt_originals o ON o.id = a.id
-  WHERE a.source = 'homework'
+  WHERE (a.source = 'homework' OR EXISTS (SELECT 1 FROM reading_sessions r WHERE r.attempt_id = a.id))
     AND NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)
     AND NOT EXISTS (SELECT 1 FROM attempt_photos p WHERE p.attempt_id = a.id)
   ORDER BY a.ts DESC, a.id DESC`;
@@ -60,7 +60,10 @@ const photosOf = (db: Db, { traceSet }: Index, candidates: readonly Candidate[])
   const sessionsStmt = db.prepare('SELECT id FROM reading_sessions WHERE attempt_id = ? ORDER BY rowid DESC');
   const readStmt = db.prepare("SELECT meta FROM usage WHERE purpose = 'read' AND ref = ? ORDER BY id DESC LIMIT 1");
   const sheetOf = (row: Candidate) => (row.worksheet_id && WORKSHEET_ID.test(row.worksheet_id) ? [row.worksheet_id] : []);
-  const readOf = (row: Candidate) => [readingSource(sessionsStmt, readStmt, traceSet, row.id)?.slice(0, 16)].filter((p) => p !== undefined);
+  const keptStmt = db.prepare('SELECT photo FROM attempt_sources WHERE attempt_id = ?');
+  const keptOf = (row: Candidate) => (keptStmt.get(row.id) as { photo: string } | undefined)?.photo;
+  const readOf = (row: Candidate) =>
+    [readingSource(sessionsStmt, readStmt, traceSet, row.id)?.slice(0, 16) ?? keptOf(row)].filter((p) => p !== undefined);
   return new Map(candidates.map((row) => [row.id, [...sheetOf(row), ...readOf(row)]] as const));
 };
 
