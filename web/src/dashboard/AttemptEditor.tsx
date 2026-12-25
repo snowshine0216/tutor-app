@@ -1,29 +1,59 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { SUBJECTS, SUBJECT_LABELS, ERROR_LABELS } from '@tutor/shared';
-import { post, call, type AttemptRow } from '../api';
+import { call, deleteAttemptPhoto, post, putAttemptPhoto, type AttemptRow } from '../api';
+import { initialPhotoDraft, reducePhotoDraft, saveAttemptWithPhoto, type PhotoDraft } from './attempt-photo';
+import { AttemptPhotoField } from './AttemptPhotoField';
 import './management.css';
 
 export const deleteAttempts = (ids: string[]) => post<{ deleted: number }>('/api/attempts/delete', { ids });
+
+const submitAttempt = (id: string, value: AttemptRow, draft: PhotoDraft) =>
+  saveAttemptWithPhoto(id, value, draft, {
+    patchAttempt: (rowId, body) => call(`/api/attempts/${encodeURIComponent(rowId)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+    putPhoto: putAttemptPhoto,
+    deletePhoto: deleteAttemptPhoto,
+  });
+
+const TextField = ({ name, label, max, value, onChange }: {
+  name: 'skill' | 'question' | 'student' | 'correct' | 'day'; label: string; max: number; value: AttemptRow; onChange: (v: AttemptRow) => void;
+}) => <label>{label}{name === 'day'
+  ? <input type="date" required value={value[name]} onChange={(e) => onChange({ ...value, [name]: e.target.value })} />
+  : <textarea required={name === 'skill' || name === 'question'} rows={name === 'question' ? 3 : 2} maxLength={max} value={value[name]} onChange={(e) => onChange({ ...value, [name]: e.target.value })} />}</label>;
+
+const EditorFields = ({ value, onChange }: { value: AttemptRow; onChange: (v: AttemptRow) => void }) => <>
+  <label>科目<select value={value.subject} onChange={(e) => onChange({ ...value, subject: e.target.value as AttemptRow['subject'] })}>{SUBJECTS.map((s) => <option key={s} value={s}>{SUBJECT_LABELS[s][0]}</option>)}</select></label>
+  <TextField name="day" label="答题日期" max={10} value={value} onChange={onChange} />
+  <TextField name="skill" label="知识点" max={80} value={value} onChange={onChange} />
+  <TextField name="question" label="题目" max={600} value={value} onChange={onChange} />
+  <TextField name="student" label="孩子的答案" max={200} value={value} onChange={onChange} />
+  <TextField name="correct" label="正确答案" max={200} value={value} onChange={onChange} />
+  <label>对错状态<select value={String(value.right)} onChange={(e) => onChange({ ...value, right: e.target.value === 'true' })}><option value="true">正确</option><option value="false">错误</option></select></label>
+  <label>错误类型<input maxLength={20} list="error-types" value={value.err} onChange={(e) => onChange({ ...value, err: e.target.value })} /><datalist id="error-types">{Object.entries(ERROR_LABELS).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</datalist></label>
+</>;
+
+const useAttemptEditor = (row: AttemptRow, saved: () => void) => {
+  const [value, setValue] = useState(row), [draft, setDraft] = useState<PhotoDraft>(initialPhotoDraft);
+  const [busy, setBusy] = useState(false), [reading, setReading] = useState(false);
+  const [error, setError] = useState(''), [photoError, setPhotoError] = useState('');
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault(); setBusy(true); setError('');
+    const outcome = await submitAttempt(row.id, value, draft);
+    setBusy(false);
+    if (outcome.ok) saved();
+    else setError(outcome.message);
+  };
+  return { value, setValue, draft, setDraft, locked: busy || reading, error, photoError, setPhotoError, setReading, onSubmit };
+};
+
 export const AttemptEditor = ({ row, close, saved }: { row: AttemptRow; close: () => void; saved: () => void }) => {
-  const [value, set] = useState(row), [busy, wait] = useState(false), [error, show] = useState('');
+  const ed = useAttemptEditor(row, saved);
   const editor = useRef<HTMLFormElement>(null);
   useEffect(() => { editor.current?.scrollIntoView({ block: 'start' }); }, []);
-  const field = (key: 'skill' | 'question' | 'student' | 'correct' | 'day', label: string, max: number) => <label>{label}
-    {key === 'day' ? <input type="date" required value={value[key]} onChange={e => set({ ...value, [key]: e.target.value })} />
-      : <textarea required={key === 'skill' || key === 'question'} rows={key === 'question' ? 3 : 2} maxLength={max} value={value[key]} onChange={e => set({ ...value, [key]: e.target.value })} />}</label>;
-  return <form ref={editor} className="attempt-editor" aria-label="编辑答题记录" onSubmit={async e => {
-    e.preventDefault(); wait(true); show('');
-    try {
-      await call(`/api/attempts/${encodeURIComponent(row.id)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) });
-      saved();
-    } catch (error) { show(error instanceof Error ? error.message : '保存失败，请重试。'); }
-    finally { wait(false); }
-  }}>
+  return <form ref={editor} className="attempt-editor" aria-label="编辑答题记录" onSubmit={(e) => void ed.onSubmit(e)}>
     <h3>编辑答题记录</h3>
-    <label>科目<select value={value.subject} onChange={e => set({ ...value, subject: e.target.value as AttemptRow['subject'] })}>{SUBJECTS.map(s => <option key={s} value={s}>{SUBJECT_LABELS[s][0]}</option>)}</select></label>
-    {field('day', '答题日期', 10)}{field('skill', '知识点', 80)}{field('question', '题目', 600)}{field('student', '孩子的答案', 200)}{field('correct', '正确答案', 200)}
-    <label>对错状态<select value={String(value.right)} onChange={e => set({ ...value, right: e.target.value === 'true' })}><option value="true">正确</option><option value="false">错误</option></select></label>
-    <label>错误类型<input maxLength={20} list="error-types" value={value.err} onChange={e => set({ ...value, err: e.target.value })} /><datalist id="error-types">{Object.entries(ERROR_LABELS).map(([k,v]) => <option key={k} value={k}>{v[0]}</option>)}</datalist></label>
-    <p role="alert">{error}</p><div className="row"><button type="button" className="btn" disabled={busy} onClick={close}>取消编辑</button><button className="btn pri" disabled={busy}>保存修改</button></div>
+    <EditorFields value={ed.value} onChange={ed.setValue} />
+    <AttemptPhotoField existingUrl={row.photo?.url} draft={ed.draft} error={ed.photoError} disabled={ed.locked} onChange={(ev) => ed.setDraft((d) => reducePhotoDraft(d, ev))} onError={ed.setPhotoError} onReading={ed.setReading} />
+    <p role="alert">{ed.error}</p>
+    <div className="row"><button type="button" className="btn" disabled={ed.locked} onClick={close}>取消编辑</button><button className="btn pri" disabled={ed.locked}>保存修改</button></div>
   </form>;
 };

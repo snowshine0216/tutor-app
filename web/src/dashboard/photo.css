@@ -1,0 +1,17 @@
+/* T127: worksheet page photo in 答题记录 and 配图 field in AttemptEditor. Uses theme vars for light/dark readability. */
+.mist-photo { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
+.photo-thumb { padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: zoom-in; min-width: 44px; min-height: 44px; max-width: 100%; }
+.photo-thumb img { display: block; width: min(100%, 240px); max-height: 160px; object-fit: contain; border-radius: 10px; }
+.photo-zoom { max-width: min(96vw, 960px); width: fit-content; max-height: 94vh; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); text-align: center; }
+.photo-zoom::backdrop { background: rgba(0, 0, 0, .6); }
+.photo-zoom-body { overflow: auto; max-width: 100%; max-height: 75vh; margin: 0 auto 10px; }
+.photo-zoom-body img { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto; object-fit: contain; }
+.photo-zoom-body.full { max-width: calc(96vw - 24px); max-height: 75vh; }
+.photo-zoom-body.full img { max-width: none; max-height: none; width: auto; height: auto; }
+.photo-zoom-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.photo-retry-probe { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.photo-error { color: var(--red); font-weight: 600; margin: 0; }
+.attempt-photo-field { grid-column: 1 / -1; display: grid; gap: 10px; padding: 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); min-width: 0; }
+.attempt-photo-field label.btn { display: inline-flex; align-items: center; justify-content: center; }
+.attempt-photo-preview { display: block; max-width: min(100%, 240px); max-height: 160px; object-fit: contain; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.attempt-photo-field .row { gap: 8px; }

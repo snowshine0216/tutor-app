@@ -1,5 +1,6 @@
 import { KnowledgeLinks } from './KnowledgeLinks';
 import { FigureCell } from './FigureCell';
+import { PhotoCell } from './PhotoCell';
 import { figureRows, RETENTION_NOTE, showRetention } from './figure-cell';
 import { useFiguresEnabled } from '../figure/enabled';
 import './figure.css';
@@ -33,6 +34,7 @@ const HistoryRow = ({ m, checked, toggle, edit, remove, refresh }: RowProps) => 
     {!m.right && (m.failCount ?? 1) > 1 && <span className="fail-count">错 {m.failCount} 次</span>}
     <Answer m={m} />
     <div className="note">{m.day} · {SUBJECT_LABELS[m.subject]?.[0] ?? m.subject} · {SOURCE_ZH[m.source]} · {m.skill}</div>
+    <PhotoCell row={m} />
     <FigureCell row={m} refresh={refresh} />
     <KnowledgeLinks row={m} refresh={refresh} />
     <div className="row">{edit && <button className="btn sm" onClick={() => edit(m)}>编辑</button>}{remove && <button className="btn sm" onClick={() => remove(m)}>删除</button>}</div>
