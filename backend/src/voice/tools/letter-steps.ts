@@ -3,6 +3,7 @@ import {
   blankSize, HESITATION_RE, readBlankReply, setsOf,
   type BlankReply, type MissingLetters,
 } from '@tutor/shared';
+import { isRecordHelp } from '../../brain/note-intent';
 
 type BlankInfo = Parameters<typeof readBlankReply>[0];
 
@@ -128,6 +129,17 @@ const stripLeadingHesitations = (said: string): string => {
   return rest;
 };
 
+const notAnAnswer = (reply: BlankReply): boolean => {
+  if (reply.kind === 'unclear' || reply.kind === 'asking') return true;
+  return reply.kind === 'no' && !reply.letters;
+};
+
+// Shared reader already decides when "why" is a question; approved T112 keeps exactly "I do not know" as the format line.
+const KEEP_SHARED_RE = /\bwhy\b|^\s*i do not know[\s.!?。！？]*$/i;
+
+const asHelpIfAsked = (reply: BlankReply, said: string): BlankReply =>
+  (notAnAnswer(reply) && isRecordHelp(said) && !KEEP_SHARED_RE.test(said) ? { kind: 'help' } : reply);
+
 /** Read a reply on a missing-letter blank; accepts one LETTER_NAME only while a single-letter step is open. */
 export const readStepReply = (
   blankInfo: BlankInfo, spec: MissingLetters, state: LetterState, said: string, lastLine: string, isTool = false,
@@ -138,9 +150,9 @@ export const readStepReply = (
     if (OFFER_NO_RE.test(trimmed)) return { kind: 'no' };
   }
   const reply = readBlankReply(blankInfo, said, isTool);
-  if (reply.kind !== 'unclear' || !isAskingOnePart(spec, state, lastLine)) return reply;
+  if (reply.kind !== 'unclear' || !isAskingOnePart(spec, state, lastLine)) return asHelpIfAsked(reply, said);
   const rest = stripLeadingHesitations(said);
-  if (!rest) return reply;
+  if (!rest) return asHelpIfAsked(reply, said);
   const reread = readBlankReply(blankInfo, `the blank is ${rest}`, isTool);
-  return reread.kind === 'part' ? reread : reply;
+  return asHelpIfAsked(reread.kind === 'part' ? reread : reply, said);
 };

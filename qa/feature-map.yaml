@@ -443,7 +443,10 @@ journeys:
       and phone. Photo text and voice transcripts without a tool call retain the first miss and one repeat
       count per recognition in the dashboard on desktop and phone. A confirmed manual 记为待复习题 says 已手动加入学习情况
       (automatic saves say 已自动加入学习情况) beside the controls, survives 上一步 → 下一题 and never shows after a failed
-      save. The photo step checks that the lesson reports figures off by default.
+      save. The photo step checks that the lesson reports figures off by default. Photo reading carries no
+      saved notes, while typing 怎么做 fetches only the fitting note under the active lesson question number
+      (checked through `/parent/trace`, `J11 reading-notes`). Live voice uses `get_method` and wrong-answer
+      results for question-specific notes (T128).
     subFeatures:
       - j11-full-passage
       - j11-worksheet-6q
@@ -470,6 +473,7 @@ journeys:
     routes:
       - /api/attempts
       - /api/knowledge
+      - /parent/trace
       - /read
       - /api/read
       - /api/read/ask
@@ -478,6 +482,7 @@ journeys:
       - /api/settings
       - /parent/dashboard
       - /parent/knowledge
+      - /parent/trace
       - /api/knowledge
       - /api/video/status
       - /practice
@@ -511,6 +516,7 @@ journeys:
       - J11 auto mic denial gives a retry and an off setting survives reload
       - J11 manual-review-receipt
       - "J11 letter-blank: wrong letter is confirmed, refused, then answered right with no mistake saved"
+      - "J11 reading-notes: photo call has no notes and typing 怎么做 gets only the fitting note"
     steps:
       - 1 photo
       - 2 sentence
@@ -564,6 +570,8 @@ journeys:
       - 3 answer-right
       - 4 confirm-wrong-letter
       - 5 offer-after-three-unclear
+      - 1 photo-no-note
+      - 2 how-gets-note
     caseSteps:
       J11 read a photo without keywords, auto-add mistakes, use auto/video toggles, ask by text or voice, review a saved word:
         - 1 photo
@@ -638,6 +646,9 @@ journeys:
         - 3 answer-right
         - 4 confirm-wrong-letter
         - 5 offer-after-three-unclear
+      "J11 reading-notes: photo call has no notes and typing 怎么做 gets only the fitting note":
+        - 1 photo-no-note
+        - 2 how-gets-note
     acIds:
       - T103.T2
       - T104.F5F6F7
@@ -649,6 +660,7 @@ journeys:
       - T107.B1
       - T112.B9
       - T112b.B9
+      - T128.J11
   - id: J12
     title: Selected mistakes
     result: filters 移多补少 by the requested quantity, updates accuracy after topic linking, saves/applies/deletes

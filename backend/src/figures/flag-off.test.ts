@@ -54,9 +54,9 @@ describe('FIGURES_ENABLED off: prompts and parsers', () => {
   it('FIGURES_ENABLED off: the grading and reading prompts contain no figure-region text; on, they do', () => {
     expect(gradePrompt('math')).not.toMatch(/figure|diagram|region/i);
     expect(gradePrompt('auto')).not.toMatch(/figure|diagram|region/i);
-    expect(readPrompt('', '')).not.toMatch(/figure|diagram|region/i);
+    expect(readPrompt('')).not.toMatch(/figure|diagram|region/i);
     expect(gradePrompt('math', true)).toContain('"figure"');
-    expect(readPrompt('', '', true)).toContain('"figure"');
+    expect(readPrompt('', true)).toContain('"figure"');
   });
   it('FIGURES_ENABLED off: the parsers ignore figure fields; on, they keep them', () => {
     expect(parseGrade(gradeReply).items.every((i) => !('figure' in i))).toBe(true);

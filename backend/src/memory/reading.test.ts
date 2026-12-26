@@ -30,7 +30,7 @@ it('R77 keeps the first answer after help or a miss', { meta: { guards: ['R77.1'
   }
 });
 it('R78 requires the complete passage', { meta: { guards: ['R78.1'] } }, () => {
-  expect(readPrompt('', '')).toContain('从第一句');
+  expect(readPrompt('')).toContain('从第一句');
 });
 
 it('refreshes the added date and increments failCount when the same wrong question recurs in a later session', { meta: { guards: ['R91.1'] } }, () => {

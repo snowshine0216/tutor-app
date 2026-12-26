@@ -66,7 +66,7 @@ describe('T107 C1 figure.extract contract', () => {
   });
 
   it('asks for regions in the same photo call, in the existing reading and grading prompts (prompt test)', () => {
-    for (const p of [gradePrompt('auto', true), readPrompt('', '', true)]) {
+    for (const p of [gradePrompt('auto', true), readPrompt('', true)]) {
       expect(p).toContain('"figure"');
       expect(p).toContain('text-only');
       expect(p).toContain('uncertain');

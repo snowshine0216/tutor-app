@@ -41,7 +41,7 @@ export const done = async (app: App, db: { close(): unknown }) => {
 export const recognitions = async () => {
   const { post, app, db, provider } = await setup([JSON.stringify(lesson)], { FIGURES_ENABLED: '1' });
   const deps = { provider, effort: 'off' as const, now: () => new Date(), record() {}, figures: true };
-  const read = (base64: string) => readLesson(deps, { base64, mime: 'image/jpeg' }, '', '');
+  const read = (base64: string) => readLesson(deps, { base64, mime: 'image/jpeg' }, '');
   try {
     const [a, b, c] = await Promise.all(['photo', 'photo', 'other'].map(read));
     const page = (await post('/api/read', { image: 'photo' })).json();

@@ -1,6 +1,8 @@
 // Reply formatters for 拍照读题 voice turns (moved out of reading.ts to keep it small).
+import { z } from 'zod';
 import { extractMeaningWord, extractPronounceWord, type ReadingVerdict, type Subject } from '@tutor/shared';
 import type { KeyedLesson, KeyedQuestion } from '../../brain/reading';
+import type { VideoTask } from '../../video/happywan';
 import { WORD_GLOSSARY } from './reading-glossary';
 
 const GENERAL_MEANING = /什么意思|啥意思|意思呀|这题(?:是?什么|的)意思|what does (?:it|this|the question) mean/i;
@@ -70,4 +72,26 @@ export const meaningGuide = (q: KeyedQuestion, text: string): string | undefined
     return gloss ? `${word} 在这里是“${gloss}”的意思。你想试着答一下这题吗？` : undefined;
   }
   return GENERAL_MEANING.test(text) ? `${q.meaning} 你想试着答一答吗？` : undefined;
+};
+
+const videoArgs = z.object({ topic: z.string().trim().min(1).max(300) });
+
+export const nextToolPrompt = (subject: Subject): string => (subject === 'english'
+  ? 'Read this next question and all its options verbatim in English, then ask "What is your answer?" and stop.'
+  : '照原文把这道新题和选项读出来，然后问她的答案并停下来等她。');
+
+export const runVideoTool = async (
+  video: (topic: string) => Promise<VideoTask>,
+  show: ((m: object) => void) | undefined,
+  rawArgs?: Record<string, unknown>,
+) => {
+  const parsed = videoArgs.safeParse(rawArgs ?? {});
+  if (!parsed.success) return { error: '请说一下想看什么小演示。' };
+  try {
+    const task = await video(parsed.data.topic);
+    show?.({ type: 'show', view: 'video', topic: parsed.data.topic, task });
+    return { started: true, taskId: task.taskId, next: '告诉她小视频正在生成，等一两分钟会出现在屏幕上，现在先继续用一两句话聊这题。' };
+  } catch (e) {
+    return { error: (e as Error).message === 'video_off' ? '视频小演示还没有打开。' : (e as Error).message };
+  }
 };

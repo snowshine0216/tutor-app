@@ -5,9 +5,11 @@ import { askLesson, assessTurn, publicLesson, questionAt, readLesson, type Conve
 import type { ServerDeps } from '../figures/feature';
 import { needsHelp } from '../brain/reading-intent';
 import { figuresOf, recordTurn } from '../memory/reading';
-import { teachingContext } from '../memory/knowledge';
+import { followupContext } from '../memory/note-prompt';
+import { readingNoteItem } from '../voice/tools/reading-method';
 import { tryLinkPhotos } from '../photos/link';
 import { brainDeps, unavailable } from './grade';
+import { noteLookup } from './note-lookup';
 
 const photo = z.object({
   image: z.string().min(1), mime: z.enum(['image/jpeg', 'image/png']).default('image/jpeg'),
@@ -21,13 +23,18 @@ type Handler = (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 const recordLessonOccurrences = (deps: ServerDeps, lesson: Conversation['lesson']) =>
   deps.figures.record(deps.db, lesson.id, lesson.questions.map((q) => ({ occ: q.n, n: q.n, part: '', question: q.sentence, visual: isVisual(q.figure) })));
 
+const notesOf = (deps: ServerDeps, context: Conversation, n?: number) => () => {
+  const current = questionAt(context.lesson, n);
+  const load = noteLookup(deps, context.notes ?? new Map(), context.lesson.id);
+  return load(readingNoteItem(context.lesson, current)).then((chosen) => followupContext(chosen, current.n));
+};
+
 const readPhoto = (deps: ServerDeps, conversations: Pages): Handler => async (req, reply) => {
   try {
     const { image, mime, focus } = photo.parse(req.body);
-    const context = teachingContext(deps.db, undefined, focus);
-    const lesson = await readLesson(brainDeps(deps, 'grading'), { base64: image, mime }, focus, context);
+    const lesson = await readLesson(brainDeps(deps, 'grading'), { base64: image, mime }, focus);
     if (conversations.size >= 32) conversations.delete(conversations.keys().next().value!);
-    conversations.set(lesson.id, { lesson, turns: [], recorded: new Map(), solved: new Map() });
+    conversations.set(lesson.id, { lesson, turns: [], recorded: new Map(), solved: new Map(), notes: new Map() });
     recordLessonOccurrences(deps, lesson);
     return { ...publicLesson(lesson), features: { figures: deps.figures.enabled } }; // D66: the answer key stays on the server
   } catch (e) { return unavailable(reply, e); }
@@ -55,9 +62,9 @@ const ask = (deps: ServerDeps, conversations: Pages): Handler => async (req, rep
     const mistake = recordTurn(deps.db, figuresOf(deps), context, questionAt(context.lesson, n).n, assessment.kind === 'verdict'
       ? { kind: 'answer', ...assessment.verdict } : { kind: needsHelp(question) ? 'help' : 'ignore' }, new Date(), figure);
     if (mistake) tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => req.log.warn(f, m), deps.figures);
-    const knowledge = teachingContext(deps.db, context.lesson.subject, questionAt(context.lesson, n).sentence + question);
-    const result = await askLesson(brainDeps(deps, 'grading'), context, question, knowledge, n, order, assessment);
-    conversations.set(id, { ...context, turns: [...context.turns.slice(-5), { n: questionAt(context.lesson, n).n, question, ...result }] });
+    const result = await askLesson(brainDeps(deps, 'grading'), context, question, notesOf(deps, context, n), n, order, assessment);
+    const latest = conversations.get(id) ?? context;
+    conversations.set(id, { ...latest, turns: [...latest.turns.slice(-5), { n: questionAt(context.lesson, n).n, question, ...result }] });
     return { ...result, features: { figures: deps.figures.enabled }, ...(mistake ? { mistake } : {}) };
   } catch (e) { return unavailable(reply, e); }
 };
