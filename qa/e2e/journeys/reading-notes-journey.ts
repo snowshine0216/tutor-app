@@ -35,6 +35,7 @@ const checkHowCall = async (page: Page, parent: Page, base: string) => {
   await expect(page.locator('.follow-up [aria-live] > div').last()).toBeVisible();
   const prompt = await openPromptInTrace(parent, base, 'read-followup');
   await expect(prompt).toContainText(FIT_NOTE.note);
+  await expect(prompt).toContainText('"items":[{"n":1,"records":');
   await expect(prompt).not.toContainText(OTHER_NOTE.note);
 };
 

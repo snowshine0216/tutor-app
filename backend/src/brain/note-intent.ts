@@ -52,6 +52,12 @@ const LOST_OR_TEACH_EN = /\b(?:don['’]?t\s+(?:get|understand|know)|do\s+not\s+
 
 const isHintOrTeach = (s: string): boolean => HINT_ZH_EN.test(s) || LOST_OR_TEACH_ZH.test(s) || LOST_OR_TEACH_EN.test(s);
 
+export const isMethodQuestion = (text: string): boolean => {
+  if (/^[a-z]+[?.!]*$/i.test(text.trim())) return false;
+  const request = requestOf(text);
+  return isMethod(request) || (!isReadingOrWord(request) && (isEveryday(request) || isHintOrTeach(request)));
+};
+
 /** True only when a model-written follow-up clearly asks to explain the question or its answer. */
 export const shouldFetchNotes = ({ question, assessment, word, pronounce }: ExplainTurn): boolean => {
   if (assessment.kind === 'verdict') return !assessment.verdict.right;

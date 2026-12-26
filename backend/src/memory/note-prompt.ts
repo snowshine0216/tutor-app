@@ -10,6 +10,8 @@ const HEAD = '先参考学习记录（科目、知识点、状态、备注、易
 const NONE = '\n没有相关的学习记录：用熟悉的一年级方法讲，不要说“我们学过”。';
 const BY_ITEM = 'items 按题号 i 列出每道题的记录，只用在那道题上；没列出的题用熟悉的一年级方法讲，不要说“我们学过”。';
 
+const BY_QUESTION = 'items 按题号 n 列出这道题的记录，仅用于同一题号的问题。';
+
 const sizeOf = (n: Entry) => n.topic.length + n.note.length + n.pitfalls.length;
 const rowOf = (n: Entry) => [n.subject, n.topic, n.state, n.note, n.pitfalls];
 const keyOf = (n: Entry) => `K${n.id}`;
@@ -28,14 +30,19 @@ const withinBudget = (chosen: readonly ChosenNotes[]) => {
 const possible = (c: ChosenNotes) => (c.via === 'link' ? {} : { possible: true });
 const block = (lead: string, data: object) => `\n${lead}\n${JSON.stringify(data)}`;
 
-/** A list of questions (explanations): each item names its own records by its index i. */
-export const explainContext = (chosen: readonly ChosenNotes[]): string => {
+const contextFor = (chosen: readonly ChosenNotes[], n?: number): string => {
   const kept = withinBudget(chosen);
   if (!kept.length) return NONE;
   const ids = new Set(kept.map((n) => n.id));
   const items = chosen.flatMap((c, i) => {
     const records = c.notes.filter((n) => ids.has(n.id)).map(keyOf);
-    return records.length ? [{ i, records, ...possible(c) }] : [];
+    return records.length ? [{ ...(n === undefined ? { i } : { n }), records, ...possible(c) }] : [];
   });
-  return block(HEAD + BY_ITEM, { records: Object.fromEntries(kept.map((n) => [keyOf(n), rowOf(n)])), items });
+  return block(HEAD + (n === undefined ? BY_ITEM : BY_QUESTION), { records: Object.fromEntries(kept.map((n) => [keyOf(n), rowOf(n)])), items });
 };
+
+/** A list of questions (explanations): each item names its own records by its index i. */
+export const explainContext = (chosen: readonly ChosenNotes[]) => contextFor(chosen);
+
+/** A follow-up uses the question number in the reading lesson. */
+export const followupContext = (chosen: ChosenNotes, n: number) => contextFor([chosen], n);

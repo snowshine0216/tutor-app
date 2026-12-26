@@ -1,6 +1,7 @@
 // T128 (N5, N6): 拍照读题 get_method spec, focus staleness check and wrong-answer attachment.
 import { z } from 'zod';
-import { questionAt, type KeyedLesson, type KeyedQuestion } from '../../brain/reading';
+import type { KeyedLesson, KeyedQuestion } from '../../brain/reading';
+import { questionAt } from '../../brain/reading-turn-rules';
 import { EMPTY_NOTES, type QuestionItem } from '../../memory/question-notes';
 import type { ToolSpec } from '../seeduplex/events';
 import { METHOD_DESC, methodResult, safeLoad, STALE_METHOD, withWrongNotes, type MethodResult, type NoteLookup, type VoiceNote } from './get-method';

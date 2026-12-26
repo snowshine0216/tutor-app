@@ -146,8 +146,8 @@ export const makeTools = (d: ToolDeps) => {
     if (!args.answer.trim() || (!matchesItem(args) && isHelpQuestion(args.answer))) return NOT_AN_ANSWER;
     if (args.source === 'practice') {
       const r = answerPractice(practice, args.id, args.answer);
-      practice = r.state;
       if (r.attempt) d.save([r.attempt]);
+      practice = r.state;
       d.show({ type: 'show', view: 'practiceMark', id: args.id, verdict: r.verdict });
       const res = await withPracticeNotes(r.verdict, practice, args.id, () => epoch + practiceEpoch, d.notes);
       return res !== r.verdict && 'notes' in res ? withPlain(res, r.verdict) : res;

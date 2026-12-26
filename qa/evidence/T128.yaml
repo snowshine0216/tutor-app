@@ -45,6 +45,11 @@ acs:
       - 'test: backend/src/brain/note-intent-everyday.test.ts :: ASK: everyday questions about the method, the first step or what to write get notes'
       - 'test: backend/src/brain/note-intent-everyday.test.ts :: ASK: reading, writing one character and chat that look alike get no notes'
       - 'test: backend/src/brain/note-intent-everyday.test.ts :: ASK: a reading, word or chat request that also names a step, a rule or a use gets no notes'
+      - 'test: backend/src/routes/reading-review.test.ts :: ASK: a typed method question gets notes without saving a wrong answer'
+      - 'test: backend/src/routes/reading-review.test.ts :: ASK: method wording only suppresses wrong verdicts for non-option phrases'
+      - 'test: backend/src/routes/reading-review.test.ts :: ASK: notes for a typed follow-up use the active question number n'
+      - 'test: backend/src/routes/reading-review.test.ts :: ASK: overlapping typed replies append to the latest six lesson turns'
+      - 'test: backend/src/routes/explain-prompt-review.test.ts :: ASK: the check and background explanation prompts keep their original bytes'
   - id: VOICE
     text: 'A wrong answer and get_method return at most two notes of that question and no other.'
     kind: unit
@@ -111,6 +116,14 @@ acs:
       - 'test: backend/src/voice/relay-quiet.test.ts :: VOICE: when she already speaks again before the late result comes, the reply to her is heard'
       - 'test: backend/src/routes/voice-same-words.test.ts :: VOICE: picture questions with the same words and different skills each get their own note'
       - 'test: backend/src/routes/voice-same-words.test.ts :: VOICE: asking about words that stand for two skills uses neither item, and for one skill reuses its pick'
+      - 'test: backend/src/routes/reading-review.test.ts :: VOICE: a spoken method question on a reading photo saves nothing'
+      - 'test: backend/src/routes/reading-review.test.ts :: VOICE: spoken wrong answers stay wrong and method questions save nothing'
+      - 'test: backend/src/voice/tools/review-fixes.test.ts :: VOICE: a slow practice verdict is stale after the set changes and its attempt stays saved'
+      - 'test: backend/src/voice/tools/review-fixes.test.ts :: VOICE: a failed database save rolls back and practice retry saves exactly once'
+      - 'test: backend/src/voice/tools/review-fixes.test.ts :: VOICE: a late next_question does not advance the question newly in focus'
+      - 'test: backend/src/voice/tools/review-fixes.test.ts :: VOICE: next_question accepts focus changes made by its own batch'
+      - 'test: backend/src/voice/tools/review-fixes.test.ts :: VOICE: matching keeps grouped arithmetic distinct and ignores word parentheses'
+      - 'test: backend/src/voice/tools/review-fixes.test.ts :: VOICE: note and pitfall limits apply after spelling numbers on the wire'
   - id: ONCE
     text: 'A question is picked once per lesson or chat.'
     kind: unit
@@ -133,6 +146,7 @@ acs:
       - 'test: backend/src/routes/voice-sheet-notes.test.ts :: ONCE: questions with the same words but other choices, and items without words, keep their own pick'
       - 'test: backend/src/routes/voice-same-words.test.ts :: ONCE: numbers that differ only in the place of a mark are different questions'
       - 'test: backend/src/routes/voice-sheet-notes.test.ts :: ONCE: a word problem with its skill is picked once for both steps, a retake and her question; asking before the photo adds one'
+      - 'test: backend/src/voice/tools/review-fixes.test.ts :: ONCE: grouping parentheses distinguish the cached arithmetic questions'
   - id: SAFE
     text: 'A slow, failed or impossible pick never blocks or fails her answer.'
     kind: unit
@@ -159,6 +173,7 @@ acs:
       - 'test: backend/src/voice/voice-notes.test.ts :: SAFE: relay restarts silence deadline once on tool result so pick at 2.2 s finishing at 6.2 s with audio at 9 s sends no warning'
       - 'test: backend/src/voice/voice-notes.test.ts :: SAFE: relay still warns when no audio arrives within 8 s after a tool result'
       - 'test: backend/src/routes/voice-sheet-notes.test.ts :: SAFE: she waits at most 4 s for a slow background pick, and gets it later without a second one'
+      - 'test: backend/src/voice/relay-blank-final.test.ts :: SAFE: a blank final after stop reaches the page without arming the silence warning'
   - id: J11
     text: 'On 拍照读题 the photo prompt has no note and 怎么做 has the right one.'
     kind: ui

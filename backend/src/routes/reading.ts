@@ -5,7 +5,7 @@ import { askLesson, assessTurn, publicLesson, questionAt, readLesson, type Conve
 import type { ServerDeps } from '../figures/feature';
 import { needsHelp } from '../brain/reading-intent';
 import { figuresOf, recordTurn } from '../memory/reading';
-import { explainContext } from '../memory/note-prompt';
+import { followupContext } from '../memory/note-prompt';
 import { readingNoteItem } from '../voice/tools/reading-method';
 import { tryLinkPhotos } from '../photos/link';
 import { brainDeps, unavailable } from './grade';
@@ -26,7 +26,7 @@ const recordLessonOccurrences = (deps: ServerDeps, lesson: Conversation['lesson'
 const notesOf = (deps: ServerDeps, context: Conversation, n?: number) => () => {
   const current = questionAt(context.lesson, n);
   const load = noteLookup(deps, context.notes ?? new Map(), context.lesson.id);
-  return load(readingNoteItem(context.lesson, current)).then((chosen) => explainContext([chosen]));
+  return load(readingNoteItem(context.lesson, current)).then((chosen) => followupContext(chosen, current.n));
 };
 
 const readPhoto = (deps: ServerDeps, conversations: Pages): Handler => async (req, reply) => {
@@ -63,7 +63,8 @@ const ask = (deps: ServerDeps, conversations: Pages): Handler => async (req, rep
       ? { kind: 'answer', ...assessment.verdict } : { kind: needsHelp(question) ? 'help' : 'ignore' }, new Date(), figure);
     if (mistake) tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => req.log.warn(f, m), deps.figures);
     const result = await askLesson(brainDeps(deps, 'grading'), context, question, notesOf(deps, context, n), n, order, assessment);
-    conversations.set(id, { ...context, turns: [...context.turns.slice(-5), { n: questionAt(context.lesson, n).n, question, ...result }] });
+    const latest = conversations.get(id) ?? context;
+    conversations.set(id, { ...latest, turns: [...latest.turns.slice(-5), { n: questionAt(context.lesson, n).n, question, ...result }] });
     return { ...result, features: { figures: deps.figures.enabled }, ...(mistake ? { mistake } : {}) };
   } catch (e) { return unavailable(reply, e); }
 };

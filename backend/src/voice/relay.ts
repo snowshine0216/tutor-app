@@ -259,14 +259,12 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
           if (activeKit?.resolveTurn) {
             const outcome = activeKit.resolveTurn(text, focus, lastBotText);
             if (outcome.kind === 'ignore') { controlled = true; return; }
-            if (text.trim()) speech.cancel();
-            step({ type: 'turn' });
+            if (text.trim()) { speech.cancel(); step({ type: 'turn' }); }
             controlled = applyTurnOutcome(text, outcome);
             markTurn({ type: 'userText', text, final: true, direct: controlled });
             return;
           }
-          if (text.trim()) speech.cancel();
-          step({ type: 'turn' });
+          if (text.trim()) { speech.cancel(); step({ type: 'turn' }); }
           controlled = respond(text);
           markTurn({ type: 'userText', text, final: true, direct: controlled });
           return;
