@@ -3,7 +3,7 @@ import { clearTraces, getSettings, getTrace, type TraceDetail } from '../api';
 import { TraceList } from '../trace/List';
 import { TraceDetailView } from '../trace/Detail';
 import { TraceStatusBanner, useTraceStatus } from '../trace/StatusBar';
-import { clearResultText } from '../trace/view';
+import { CLEAR_QUESTION, clearResultText } from '../trace/view';
 import { Filters, Pager } from '../list/ListControls';
 import { pageOf } from '../list/query';
 import { useCalls } from '../list/useCalls';
@@ -29,11 +29,11 @@ export const Trace = () => {
       <div className="head">
         <h2>调用记录</h2>
         {confirmClear
-          ? <div className="row"><span>清除所有提示词、回复、对话文字和照片？费用记录会保留。</span>
+          ? <div className="row"><span>{CLEAR_QUESTION}</span>
             <button className="btn sm pri" onClick={clear}>确定清除</button><button className="btn sm" onClick={() => setConfirmClear(false)}>取消</button></div>
           : <button className="btn sm" onClick={() => setConfirmClear(true)}>清除记录</button>}
       </div>
-      <p className="note">这里保存模型调用的文字和照片链接；未开启 Phoenix 追踪时不会外传，开启后只发送到自建的 Phoenix。每晚服务器备份最多保留 14 天；加密的异地备份中，文字最多保留 90 天，照片最多保留 35 天。</p>
+      <p className="note">这里保存模型调用的文字和照片链接；未开启 Phoenix 追踪时不会外传，开启后只发送到自建的 Phoenix。每晚服务器备份最多保留 14 天；加密的异地备份中，文字最多保留 90 天，照片最多保留 35 天。学习情况里的配图不会到期，在那里移除后，旧备份里最多再留 35 天。</p>
       <TraceStatusBanner status={exportState.status} />
       {notice && <div className="status" role="status">{notice}</div>}
       <Filters fields={calls.fields} query={calls.query} onChange={calls.change} onClear={calls.clear} />

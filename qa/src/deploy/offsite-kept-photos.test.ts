@@ -46,4 +46,8 @@ describe('offsite copy of the 答题记录 pictures', () => {
   it('KEEP: the pictures are still copied after 清除调用记录 emptied trace/', { meta: { guards: ['R322.2'] } }, async () => {
     expect(await copyAndOpen((dataDir) => rmSync(join(dataDir, 'trace', 'worksheet-1.jpg')))).toEqual({ code: 0, picture: 'parent-upload' });
   });
+
+  it('KEEP: the pictures are still copied when a restore left no trace/ folder', { meta: { guards: ['R322.4'] } }, async () => {
+    expect(await copyAndOpen((dataDir) => rmSync(join(dataDir, 'trace'), { recursive: true }))).toEqual({ code: 0, picture: 'parent-upload' });
+  });
 });

@@ -47,8 +47,11 @@ export const exportStatusText = (s: TraceStatus | null): string => {
 export const shouldPollStatus = (s: TraceStatus | null, confirmed = true): boolean =>
   !confirmed || Boolean(s && s.enabled && (s.waiting > 0 || s.clearing));
 
+/** Asked before a clear. The pictures of 学习情况 are kept apart from the call records (T127). */
+export const CLEAR_QUESTION = '清除所有提示词、回复、对话文字和调用记录里的照片？费用记录和学习情况里的配图会保留。';
+
 export const clearResultText = (r: { calls: number; photos: number }, s: TraceStatus | null, confirmed = true): string => {
-  const base = `已清除 ${r.calls} 次调用的文字记录和 ${r.photos} 张照片（费用记录保留）。`;
+  const base = `已清除 ${r.calls} 次调用的文字记录和 ${r.photos} 张照片（费用记录和学习情况里的配图保留）。`;
   if (!confirmed || !s) return `${base} Phoenix 待清除状态未确认，稍后会自动再查。`;
   if (s.clearing) return `${base} Phoenix 待清除${s.enabled ? '，恢复后会自动清除。' : '（当前追踪已关闭）。'}`;
   return s.enabled ? `${base} Phoenix 已清除。` : base;

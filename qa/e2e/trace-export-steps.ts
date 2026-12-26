@@ -73,6 +73,7 @@ export const pendingClearWhileDown = async (run: TraceRun) => {
     await route.continue();
   });
   await run.page.getByRole('button', { name: '清除记录' }).click();
+  await expect(run.page.getByText('费用记录和学习情况里的配图会保留')).toBeVisible();
   await run.page.getByRole('button', { name: '确定清除' }).click();
   await expect(run.page.getByText(/Phoenix 待清除状态未确认/)).toBeVisible();
   await expect(run.page.getByText('Phoenix 已清除')).toHaveCount(0);
