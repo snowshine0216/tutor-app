@@ -14,7 +14,7 @@ type Index = { traceSet: Set<string>; byPrefix: Map<string, string> };
 type Warn = (fields: object, msg: string) => void;
 type LinkCtx = {
   dataDir: string; index: Index; photos: ReadonlyMap<string, readonly string[]>; checks: PhotoChecks; visible: ReadonlySet<string>;
-  sourceStmt: Stmt; insertStmt: Stmt; warn: Warn;
+  sourceStmt: Stmt; dropStmt: Stmt; insertStmt: Stmt; warn: Warn;
 };
 
 const CANDIDATES_SQL = `
@@ -25,7 +25,7 @@ const CANDIDATES_SQL = `
   LEFT JOIN attempt_photos p ON p.attempt_id = a.id
   WHERE NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)
     AND ((p.attempt_id IS NULL AND a.source = 'homework') OR (
-      (p.attempt_id IS NULL OR (a.worksheet_id IS NULL
+      (p.attempt_id IS NULL OR (a.source = 'practice' AND a.worksheet_id IS NULL
         AND NOT EXISTS (SELECT 1 FROM attempt_sources s WHERE s.attempt_id = a.id)))
       AND EXISTS (SELECT 1 FROM reading_sessions r WHERE r.attempt_id = a.id)
     ))
@@ -84,8 +84,25 @@ const prepareContext = (db: Db, dataDir: string, index: Index, candidates: reado
     dataDir, index, photos, visible, warn,
     checks: loadChecks(db, [...photos.values()].flat()),
     sourceStmt: db.prepare('INSERT OR REPLACE INTO attempt_sources (attempt_id, photo) VALUES (?, ?)'),
+    dropStmt: db.prepare('DELETE FROM attempt_sources WHERE attempt_id = ?'),
     insertStmt: db.prepare('INSERT OR IGNORE INTO attempt_photos (attempt_id, file, origin) VALUES (?, ?, ?)'),
   };
+};
+
+const carriedHit = (row: Candidate, photos: readonly string[], ctx: LinkCtx) =>
+  photos.map((photo) => ({ photo, carried: carryOver(ctx.dataDir, row, ctx.checks.get(photo) ?? [], ctx.visible) }))
+    .find((hit) => hit.carried != null) ?? null;
+
+const pageHit = (photos: readonly string[], ctx: LinkCtx) => {
+  const photo = photos.find((p) => ctx.index.byPrefix.has(p));
+  const name = photo ? ctx.index.byPrefix.get(photo) : undefined;
+  const file = name ? copyFromTrace(ctx.dataDir, name) : null;
+  return photo && file ? { photo, file, origin: 'sheet' as const } : null;
+};
+
+const decidingHit = (row: Candidate, photos: readonly string[], ctx: LinkCtx) => {
+  const carried = carriedHit(row, photos, ctx);
+  return carried?.carried ? { photo: carried.photo, file: carried.carried.file, origin: carried.carried.origin } : pageHit(photos, ctx);
 };
 
 const linkOne = (row: Candidate, ctx: LinkCtx): number => {
@@ -93,11 +110,10 @@ const linkOne = (row: Candidate, ctx: LinkCtx): number => {
     const photos = ctx.photos.get(row.id) ?? [];
     // Kept apart from the call records, so a later reading finds this row after 清除调用记录.
     photos.filter((p) => p !== row.worksheet_id).forEach((p) => ctx.sourceStmt.run(row.id, p));
-    const carried = photos.map((p) => carryOver(ctx.dataDir, row, ctx.checks.get(p) ?? [], ctx.visible)).find((c) => c !== null);
-    if (carried) return Number(ctx.insertStmt.run(row.id, carried.file, carried.origin).changes);
-    const source = photos.map((p) => ctx.index.byPrefix.get(p)).find((name) => name !== undefined);
-    const copied = source ? copyFromTrace(ctx.dataDir, source) : null;
-    return copied ? Number(ctx.insertStmt.run(row.id, copied, 'sheet').changes) : 0;
+    const hit = decidingHit(row, photos, ctx);
+    // The row does not belong to the other photo.
+    if (hit?.photo === row.worksheet_id) ctx.dropStmt.run(row.id);
+    return hit ? Number(ctx.insertStmt.run(row.id, hit.file, hit.origin).changes) : 0;
   } catch (e) {
     ctx.warn({ attemptId: row.id, err: (e as Error).message }, 'link photo failed');
     return 0;
