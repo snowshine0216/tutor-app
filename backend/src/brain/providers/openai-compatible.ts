@@ -2,6 +2,7 @@
 import OpenAI from 'openai';
 import type { BrainProvider, BrainProviderId, CompleteRequest, Effort } from '../types';
 import type { BrainUsage } from '../../usage/cost';
+import { classifyAttemptError, createAttemptTracker, safeHost, wrapFetchWithAttempts } from './call-attempts';
 
 export type CompatConfig = {
   id: BrainProviderId;
@@ -45,18 +46,36 @@ export const extractUsage = (u: RawUsage): BrainUsage => ({
   reasoningTokens: u?.completion_tokens_details?.reasoning_tokens ?? 0,
 });
 
-export const makeCompatProvider = (cfg: CompatConfig, apiKey: string): BrainProvider => {
-  const client = new OpenAI({ apiKey, baseURL: cfg.baseURL, timeout: 120_000, maxRetries: 1 });
+type CompatOptions = { fetch?: typeof fetch };
+
+const toCompleteResult = (res: OpenAI.ChatCompletion, t0: number, info: ReturnType<ReturnType<typeof createAttemptTracker>['snapshot']>) => {
+  const choice = res.choices[0];
   return {
-    id: cfg.id,
-    model: cfg.model,
-    complete: async (req) => {
-      const t0 = Date.now();
-      // Provider-specific fields (thinking, enable_thinking, …) are top-level body properties in the Node SDK.
-      const body = buildBody(cfg, req) as unknown as OpenAI.ChatCompletionCreateParamsNonStreaming;
-      const res = await client.chat.completions.create(body, requestOptions(req));
-      const choice = res.choices[0];
-      return { text: choice?.message?.content ?? '', finishReason: choice?.finish_reason, usage: extractUsage(res.usage as RawUsage), latencyMs: Date.now() - t0 };
-    },
+    text: choice?.message?.content ?? '', finishReason: choice?.finish_reason,
+    usage: extractUsage(res.usage as RawUsage), latencyMs: Date.now() - t0, ...info,
   };
+};
+
+const runComplete = async (
+  client: OpenAI, cfg: CompatConfig, baseFetch: typeof fetch, host: string | undefined, req: CompleteRequest,
+) => {
+  const t0 = Date.now();
+  const tracker = req.attemptTracker ?? createAttemptTracker(host);
+  if (host) tracker.setHost(host);
+  const callClient = client.withOptions({ fetch: wrapFetchWithAttempts(baseFetch, tracker, req.signal) });
+  // Provider-specific fields (thinking, enable_thinking, …) are top-level body properties in the Node SDK.
+  const body = buildBody(cfg, req) as unknown as OpenAI.ChatCompletionCreateParamsNonStreaming;
+  try {
+    return toCompleteResult(await callClient.chat.completions.create(body, requestOptions(req)), t0, tracker.snapshot());
+  } catch (err) {
+    tracker.finishInFlight(classifyAttemptError(err, req.signal));
+    throw err;
+  } finally { tracker.finishInFlight('aborted'); }
+};
+
+export const makeCompatProvider = (cfg: CompatConfig, apiKey: string, opts: CompatOptions = {}): BrainProvider => {
+  const client = new OpenAI({ apiKey, baseURL: cfg.baseURL, timeout: 120_000, maxRetries: 1 });
+  const host = safeHost(cfg.baseURL);
+  const baseFetch = opts.fetch ?? globalThis.fetch;
+  return { id: cfg.id, model: cfg.model, complete: (req) => runComplete(client, cfg, baseFetch, host, req) };
 };

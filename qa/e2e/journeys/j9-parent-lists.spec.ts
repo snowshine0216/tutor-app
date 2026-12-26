@@ -106,6 +106,8 @@ test('J9 trace export status shows sent, waiting, pending clear and cleared acro
       await page.setViewportSize({ width, height: 844 });
       await viewportStep(page, info, 6, 'trace-status-layout', () => traceExport.checkLayout(run, width));
     }
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await step(page, info, 7, 'trace-call-attempts', () => traceExport.callAttempts(run));
   });
   expect(errors).toEqual([]);
 });

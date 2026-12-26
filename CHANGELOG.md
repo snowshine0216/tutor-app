@@ -5,6 +5,7 @@ All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/
 ## [Unreleased]
 
 ### Added
+- 调用记录 now stores each model call's ordered HTTP attempt timings (through body completion, plus optional `headersMs`), outcomes and provider host in `usage.meta` JSON (no migration) and shows retried or failed attempts in short Chinese on the call detail view (T142).
 - 答题记录 shows each homework row's whole worksheet photo with zoom, full-size scroll, retry on load failure, and `配图` add/replace/remove controls in `编辑` (carried over on re-checks and kept apart from `trace/`, T127).
 - VPS install files, systemd units and the parent SOP for Tutor and Phoenix. A merge to `main` now goes live, so only the parent merges.
 

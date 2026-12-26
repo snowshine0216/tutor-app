@@ -1,0 +1,55 @@
+task: T142
+since: 597e6c3a08d4956b5729299a717326f8ece7e385
+acs:
+  - id: ATTEMPTS
+    text: 'Each model call records every HTTP attempt in order (total duration in ms through body end, optional headersMs, and HTTP status or fixed category) for success, failure, body failures, and deadline-stopped calls without changing retry count or timeouts.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/providers/call-attempts.test.ts :: classifies abort, timeout and network errors without leaking error text'
+      - 'test: backend/src/brain/providers/call-attempts.test.ts :: records 500 then 200 in order with host and unchanged single retry'
+      - 'test: backend/src/brain/providers/call-attempts.test.ts :: records network and timeout failures without leaking error text'
+      - 'test: backend/src/brain/providers/call-attempts.test.ts :: records non-retryable 400 once'
+      - 'test: backend/src/brain/providers/call-attempts.test.ts :: records caller abort as aborted and deadline abort as timeout'
+      - 'test: backend/src/brain/providers/call-attempts-body.test.ts :: waits for a slow body after early 200 headers and records headersMs below ms'
+      - 'test: backend/src/brain/providers/call-attempts-body.test.ts :: records a 200 body dropped halfway as network instead of success'
+      - 'test: backend/src/brain/providers/call-attempts-body.test.ts :: records a deadline during a stalled 200 body as timeout'
+      - 'test: backend/src/brain/providers/call-attempts-body.test.ts :: preserves status, headers, url, body and json() and settles 500 retry then 200'
+      - 'test: backend/src/brain/providers/call-attempts-body.test.ts :: settles a 500 followed by 200 through the SDK with headersMs on both attempts'
+      - 'test: backend/src/brain/call-attempts-store.test.ts :: records the in-flight attempt as timeout when the photo deadline wins Promise.race'
+  - id: HOST
+    text: 'The record holds only the lower-case provider hostname so regions can be compared later.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/providers/call-attempts.test.ts :: keeps only the lower-case hostname'
+  - id: SAFE
+    text: 'Keys, headers, full URLs, query strings, request bodies, and raw error text are never recorded or exposed in host or attempts.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/providers/call-attempts.test.ts :: keeps only valid durations, HTTP statuses and fixed failure categories'
+      - 'test: backend/src/brain/providers/call-attempts-body.test.ts :: sanitizes optional headersMs and keeps rows without headersMs valid'
+      - 'test: backend/src/brain/providers/call-attempts.test.ts :: records network and timeout failures without leaking error text'
+      - 'test: backend/src/brain/call-attempts-store.test.ts :: drops unsafe host or attempt fields when reading legacy or corrupted rows'
+  - id: ISOLATION
+    text: 'Concurrent model calls on the same provider instance never mix their attempts.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/providers/call-attempts.test.ts :: keeps concurrent calls completely isolated on one provider instance'
+  - id: STORE
+    text: 'One usage row per model call stores host and attempts inside the existing meta JSON with no database migration.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/call-attempts-store.test.ts :: stores one row with host and attempts in meta JSON on success and failure, and clears on DELETE'
+      - 'test: backend/src/brain/call-attempts-store.test.ts :: records the in-flight attempt as timeout when the photo deadline wins Promise.race'
+  - id: PAGE
+    text: 'The call detail view shows retried or failed attempts in short Chinese and hides the extra line for legacy rows and single successful attempts.'
+    kind: ui
+    evidence:
+      - 'test: web/src/trace/attempts.test.tsx :: formats retried and failed attempts in short Chinese'
+      - 'test: web/src/trace/attempts.test.tsx :: returns null for older rows and a single successful attempt'
+      - 'test: web/src/trace/attempts.test.tsx :: shows retried attempts and inline host on the model row'
+      - 'test: web/src/trace/attempts.test.tsx :: adds no extra row for older rows or one successful attempt'
+      - 'journey: J9 :: 7 trace-call-attempts'
+  - id: H1
+    text: 'After release, the parent checks a real retried Qwen call in 调用记录 to confirm the attempt breakdown and host.'
+    kind: human
+    evidence: []

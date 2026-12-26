@@ -16,11 +16,20 @@ const addVoiceCall = (srv: FakeServer) => recordUsage(srv.db, {
   meta: { turns: [{ who: 'child', text: '八加五等于几呀？' }, { who: 'tutor', text: '先从八往后数五个吧！' }] },
 });
 
+const addAttemptCall = (srv: FakeServer, purpose: 'grade' | 'explain', latencyMs: number, attempts: Array<{ ms: number; outcome: number | 'timeout' }>) =>
+  recordUsage(srv.db, {
+    ts: Date.now(), kind: 'brain', provider: 'qwen', model: 'qwen3.8-flash', purpose,
+    inputTokens: 100, outputTokens: 20, cost: 0.002, currency: 'CNY', latencyMs, ok: true,
+    meta: { prompt: 'P', reply: '{"ok":true}', host: 'dashscope.aliyuncs.com', attempts },
+  });
+
 const handleCommand = (line: string, fx: FakePhoenix, srv: FakeServer) => {
   if (line === 'down') fx.setMode('error', 503);
   if (line === 'up') fx.setMode('normal');
   if (line === 'add') addBrainCall(srv);
   if (line === 'voice') addVoiceCall(srv);
+  if (line === 'retry') addAttemptCall(srv, 'grade', 72_000, [{ ms: 60_000, outcome: 'timeout' }, { ms: 12_000, outcome: 200 }]);
+  if (line === 'single') addAttemptCall(srv, 'explain', 8_000, [{ ms: 8_000, outcome: 200 }]);
 };
 
 const main = async () => {

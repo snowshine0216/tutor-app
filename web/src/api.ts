@@ -141,8 +141,13 @@ export type TraceRow = {
   ok: boolean; error: string; hasPrompt: boolean; imageCount: number;
   cachedInputTokens?: number; inputAudioTokens?: number; outputAudioTokens?: number;
 };
+export type AttemptOutcome = number | 'network' | 'timeout' | 'aborted';
+export type CallAttempt = { ms: number; headersMs?: number; outcome: AttemptOutcome };
 export type VoiceTurn = { who: 'child' | 'tutor'; text: string };
-export type TraceDetail = TraceRow & { prompt: string; reply: string; images: string[]; turns?: VoiceTurn[] };
+export type TraceDetail = TraceRow & {
+  prompt: string; reply: string; images: string[]; turns?: VoiceTurn[];
+  host?: string; attempts?: CallAttempt[];
+};
 export type TraceStatus = { enabled: boolean; waiting: number; skipped: number; clearing: boolean; lastError: string | null };
 export const getTrace = (id: number) => call<TraceDetail>(`/api/trace/${id}`);
 export const getTraceStatus = () => call<TraceStatus>('/api/trace/status');

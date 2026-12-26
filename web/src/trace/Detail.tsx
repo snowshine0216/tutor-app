@@ -2,19 +2,24 @@ import { useState } from 'react';
 import { ApiError, replayTrace, traceImageUrl, type TraceDetail, type VoiceTurn } from '../api';
 import { fmtCost, fmtSec } from '../lab/view';
 import { prettyReply, purposeLabel, tokensText, traceTime } from './view';
+import { attemptsText } from './attempts';
 
-const Params = ({ t, fx }: { t: TraceDetail; fx: number }) => (
-  <dl className="trace-params">
-    <dt>时间</dt><dd>{traceTime(t.ts)}</dd>
-    <dt>模型</dt><dd>{t.provider} · {t.model}</dd>
-    <dt>思考强度</dt><dd>{t.effort || '—'}</dd>
-    <dt>tokens</dt><dd>{tokensText(t)}</dd>
-    <dt>用时</dt><dd>{t.latencyMs ? fmtSec(t.latencyMs) : '—'}</dd>
-    <dt>费用</dt><dd>{fmtCost(t.cost, t.currency, fx)}</dd>
-    {t.ref && <><dt>关联</dt><dd><code>{t.ref}</code></dd></>}
-    {t.error && <><dt>错误</dt><dd className="bad-text">{t.error}</dd></>}
-  </dl>
-);
+const Params = ({ t, fx }: { t: TraceDetail; fx: number }) => {
+  const attempts = attemptsText(t.attempts);
+  return (
+    <dl className="trace-params">
+      <dt>时间</dt><dd>{traceTime(t.ts)}</dd>
+      <dt>模型</dt><dd>{t.provider} · {t.model}{t.host ? `（${t.host}）` : ''}</dd>
+      <dt>思考强度</dt><dd>{t.effort || '—'}</dd>
+      <dt>tokens</dt><dd>{tokensText(t)}</dd>
+      <dt>用时</dt><dd>{t.latencyMs ? fmtSec(t.latencyMs) : '—'}</dd>
+      {attempts && <><dt>请求</dt><dd>{attempts}</dd></>}
+      <dt>费用</dt><dd>{fmtCost(t.cost, t.currency, fx)}</dd>
+      {t.ref && <><dt>关联</dt><dd><code>{t.ref}</code></dd></>}
+      {t.error && <><dt>错误</dt><dd className="bad-text">{t.error}</dd></>}
+    </dl>
+  );
+};
 
 type Replay = { state: 'idle' | 'confirm' | 'running' } | { state: 'done'; text: string; model: string } | { state: 'error'; text: string };
 

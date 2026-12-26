@@ -1,6 +1,7 @@
 // One model call with usage logging and a single retry on unreadable replies.
 import { randomUUID } from 'node:crypto';
 import type { BrainProvider, CompleteRequest, CompleteResult, Effort, ImageInput } from './types';
+import { createAttemptTracker, sanitizeAttempts, sanitizeHost, type CallAttemptInfo } from './providers/call-attempts';
 import type { PhotoDiagnostic } from './photo-call';
 import type { UsageRow } from '../usage/ledger';
 import { brainCost, priceCurrency } from '../usage/cost';
@@ -36,14 +37,28 @@ const usageRow = (d: BrainDeps, meta: CallMeta, fields: Partial<UsageRow>): Usag
 type Request = Omit<CompleteRequest, 'effort'>;
 export type Inspection<T> = { value: T; rejection?: string };
 
+const withAttemptInfo = <T extends Record<string, unknown>>(trace: T, info: CallAttemptInfo) => {
+  const host = sanitizeHost(info.host);
+  const attempts = sanitizeAttempts(info.attempts);
+  return { ...trace, ...(host ? { host } : {}), ...(attempts ? { attempts } : {}) };
+};
+
+const attemptInfoOf = (fromResult: CallAttemptInfo, fromTracker: CallAttemptInfo): CallAttemptInfo => ({
+  host: sanitizeHost(fromResult.host) ?? sanitizeHost(fromTracker.host),
+  attempts: sanitizeAttempts(fromResult.attempts) ?? sanitizeAttempts(fromTracker.attempts),
+});
+
 const providerReply = async (d: BrainDeps, req: Request, meta: CallMeta, trace: ReturnType<typeof traceOf>, end?: Promise<never>) => {
+  const tracker = createAttemptTracker();
   try {
-    const work = d.provider.complete({ ...req, effort: d.effort });
-    return await (end ? Promise.race([work, end]) : work);
+    const work = d.provider.complete({ ...req, effort: d.effort, attemptTracker: tracker });
+    const result = await (end ? Promise.race([work, end]) : work);
+    return { result, info: attemptInfoOf(result, tracker.snapshot()) };
   } catch (e) {
     const error = end && req.signal?.aborted && req.signal.reason instanceof FriendlyError
       ? req.signal.reason : new FriendlyError('provider_error', (e as Error).message);
-    d.record(usageRow(d, meta, { ok: false, error: error.message, meta: trace }));
+    tracker.finishInFlight(error.code === 'timeout' ? 'timeout' : 'aborted');
+    d.record(usageRow(d, meta, { ok: false, error: error.message, meta: withAttemptInfo(trace, tracker.snapshot()) }));
     throw error;
   }
 };
@@ -52,11 +67,11 @@ export const callCompletion = async <T>(
   d: BrainDeps, req: Request, meta: CallMeta, inspect: (result: CompleteResult) => Inspection<T>, end?: Promise<never>,
 ): Promise<T> => {
   const trace = traceOf(d, req);
-  const r = await providerReply(d, req, meta, trace, end);
+  const { result: r, info } = await providerReply(d, req, meta, trace, end);
   const { value, rejection } = inspect(r);
   const { cost, currency } = brainCost(d.provider.model, r.usage, d.now());
   // Keep local trace/replay data and billing even when the application cannot use the reply.
-  const replyTrace = { ...trace, reply: r.text.slice(0, MAX_TEXT), ...(r.finishReason ? { finishReason: r.finishReason } : {}) };
+  const replyTrace = withAttemptInfo({ ...trace, reply: r.text.slice(0, MAX_TEXT), ...(r.finishReason ? { finishReason: r.finishReason } : {}) }, info);
   d.record(usageRow(d, meta, { ...r.usage, cost, currency, latencyMs: r.latencyMs, meta: replyTrace,
     ...(rejection ? { ok: false, error: rejection } : {}) }));
   return value;

@@ -365,6 +365,7 @@ journeys:
       - 5 trace-cleared-recovered
       - 6 trace-status-layout-1280
       - 6 trace-status-layout-390
+      - 7 trace-call-attempts
       - 1 offsite-unset
       - 2 offsite-warning
       - 3 offsite-layout-1280
@@ -388,6 +389,7 @@ journeys:
         - 5 trace-cleared-recovered
         - 6 trace-status-layout-1280
         - 6 trace-status-layout-390
+        - 7 trace-call-attempts
       J9 offsite backup status shows unset, dates, warnings, errors and retention across 1280 and 390:
         - 1 offsite-unset
         - 2 offsite-warning
@@ -398,6 +400,7 @@ journeys:
     acIds:
       - T124.PAGE
       - T130.PAGE
+      - T142.PAGE
       - T46.AC4
   - id: J10
     title: 识别测试 word problems
