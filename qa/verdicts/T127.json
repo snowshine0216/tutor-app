@@ -1,0 +1,151 @@
+{
+  "statement": {
+    "task": "T127",
+    "candidate": "861da6afc2bc3c725d7c3d56078c992445068f86",
+    "builderId": "agent-builder",
+    "runId": "20261226-034003-861da6a",
+    "policyDigest": "3642be728f7e44cfc4f39607cd6fdd62799861b9c1eb59a5885c3cbfb1c0eb36",
+    "criteria": [
+      "LINK",
+      "KEEP",
+      "DELETE",
+      "READ",
+      "UPLOAD",
+      "SAFE",
+      "PAGE",
+      "H1"
+    ],
+    "evidenceDigest": "5926fe8c3a7a8712cdb428db84b1fdc1904bfc15b725435f6a20d48b12634e5b",
+    "runStartedAt": "2026-12-26T03:40:03.485Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "t127-independent-reviewer",
+      "sessionId": "8442ba2d-0e51-4a24-aa30-22cb6d121f59",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-26T04:24:30.000Z",
+    "counterexample": "In the separate scratch export (/Users/snow/Work/agent/codex/grade-T127/repo), I ran 10 uncovered multi-step probes (clear-trace-then-resave with sheet page already in photos/, reading reusing one of two checked rows on a sheet, PATCH question edit before DELETE /photo, exact 4 MB / 4 MB+1 / 2048x2048 / 16x2049 / 0x16 / trailing-junk / whitespace-base64 uploads, carried none after deleting the visible re-check, .png/.webp/.heic trace files, same question under two subjects, concurrent PUT+PUT+DELETE, stale open editor on a hidden row, and two reading questions sharing a sheet) plus 4 targeted code breakages. Dropping siblingClaims in hiddenTwins, dropping attempt_sources cleanup in linkOne, and dropping dropAttemptPhotos in commitDelete were each caught by focused tests (exit 1). Removing the isActive check from DELETE /api/attempts/:id/photo survived upload-safe-private.test.ts and keep-delete-read.test.ts; direct probing confirmed the shipped code does return 404 for unknown and deleted rows (test gap noted under UPLOAD). Probe P-1 confirmed that saving a new check of a sheet without /api/grade after DELETE /api/trace leaves the new visible row without a photo even when photos/ still holds the sheet page from an earlier hidden check (within spec Limit #7).",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "LINK",
+        "status": "MET",
+        "evidence": [
+          "tests.json (all 27 cited LINK tests passed; 5957/5957 total tests passed)",
+          "backend/src/photos/link.ts",
+          "backend/src/photos/store.ts",
+          "backend/src/routes/memory.ts",
+          "backend/src/routes/reading.ts",
+          "backend/src/routes/voice.ts",
+          "backend/src/routes/grade.ts",
+          "backend/src/server.ts",
+          "backend/src/store/migrations.ts",
+          "backend/src/memory/summary.ts"
+        ],
+        "finding": "Inspected linkPhotos/tryLinkPhotos, all save hooks (POST /api/attempts, voiceTools.save, /api/read/review, /api/read/ask, voice reading onAnswer/onHelp, server start), migration 15 indexes, and latestHomework bucketing. All 27 cited tests passed in run 20261226-034003-861da6a and genuinely exercise each save path, cached grade after trace clear, pre-reading_sessions fallback, reused practice and 检查 rows, >5000 attempts, single trace directory listing, and bad worksheet_id rejection. Scratch probes confirmed .png/.webp/.heic trace photos copy and serve with exact MIME types. Corner case: if trace/ is cleared while photos/ already holds a sheet page from an earlier check and a new save runs without /api/grade, pageHit only indexes trace/ so the new visible row gets no picture (consistent with Limit #7)."
+      },
+      {
+        "id": "KEEP",
+        "status": "MET",
+        "evidence": [
+          "tests.json (all 55 cited KEEP tests passed)",
+          "backend/src/photos/carry.ts",
+          "backend/src/photos/link.ts",
+          "backend/src/routes/photos.ts",
+          "backend/src/routes/trace.ts",
+          "deploy/src/offsite-pack.ts",
+          "web/src/pages/Trace.tsx",
+          "web/src/trace/view.ts"
+        ],
+        "finding": "Automatic linking only selects rows without a picture line (except recording missing reading sources on practice rows) and uses INSERT OR IGNORE, so parent uploads, removals (none), and existing sheet lines are never overwritten. Carry-over walks active saves newest to oldest (including newer saves when a hidden row reappears), matches exact original text then unique sameQuestion, skips unlinked/hidden-twin rows, keeps ambiguous hidden choices, isolates cross-photo choices, and preserves linked pictures across DELETE /api/trace. Trace UI states before and after clearing that 学习情况 pictures stay and that offsite backups require server setup, and deploy/src/offsite-pack.ts backs up photos/ even when trace/ is empty or absent. Breaking siblingClaims in hiddenTwins and attempt_sources cleanup in linkOne were both caught by hidden-choice.test.ts and cross-photo.test.ts in the scratch export."
+      },
+      {
+        "id": "DELETE",
+        "status": "MET",
+        "evidence": [
+          "tests.json (all 11 cited DELETE tests passed)",
+          "backend/src/photos/cleanup.ts",
+          "backend/src/routes/attempt-management.ts",
+          "backend/src/routes/photos.ts",
+          "backend/src/photos/store.ts"
+        ],
+        "finding": "commitDelete and setPhotoRow delete attempt_photos lines and orphan sheet/parent lines inside a single SQLite transaction against visibleIdsOf (latestHomework across all rows), keep none lines, and remove unreferenced files after COMMIT via removePhotosSafe so filesystem errors log and still return 200. Removing dropAttemptPhotos from commitDelete failed keep-delete-read.test.ts in the scratch export. Additional scratch probes verified PATCH question edits before DELETE /photo still clean hidden twins via attempt_originals, concurrent PUT/DELETE requests leave DB and disk consistent, removing a visible row's photo cleans up a stale upload on a hidden row, and removing one of two reading rows keeps the shared page for the other."
+      },
+      {
+        "id": "READ",
+        "status": "MET",
+        "evidence": [
+          "tests.json (all 6 cited READ/PRIVATE tests passed)",
+          "backend/src/photos/read.ts",
+          "backend/src/routes/photos.ts",
+          "backend/src/routes/memory.ts",
+          "backend/src/photos/upload-safe-private.test.ts"
+        ],
+        "finding": "attachPhotos and isPhotoServed execute read-only SELECT queries and never write or delete rows or files; GET /api/photos/:name validates the 64-hex filename pattern, verifies an active (non-deleted) sheet/parent reference, and responds with cache-control: private, max-age=86400 and x-content-type-options: nosniff (verified for .jpg, .png, .webp, and .heic). Unreferenced files, deleted rows, removed photos, and traversal/invalid names return 404. No photo URL or filename is added to voice instructions, learner summary, model prompts, or Phoenix export beyond existing T124 trace links."
+      },
+      {
+        "id": "UPLOAD",
+        "status": "MET",
+        "evidence": [
+          "tests.json (all 8 cited UPLOAD tests passed)",
+          "backend/src/routes/photos.ts",
+          "backend/src/figures/jpeg.ts",
+          "backend/src/photos/upload-safe-private.test.ts",
+          "backend/src/photos/dead-and-reword.test.ts"
+        ],
+        "finding": "PUT /api/attempts/:id/photo enforces mime === 'image/jpeg', active non-deleted attempt (404), strict base64, 4 MB byte limit (413), JPEG magic bytes, and structural inspectJpeg validation with dimensions in 1..2048 px (400), changing neither DB nor disk on refusal. Scratch boundary probes confirmed exact 4,194,304 bytes -> 200, 4,194,305 bytes -> 413, 2048x2048 -> 200, 16x2049 -> 400, 0x16 -> 400, trailing byte after EOI -> 400, and whitespace in base64 -> 400. Valid JPEGs over 512 KB and uploads/removals on unpatchable maths-help and empty-skill rows succeed. Minor test gap: removing isActive from DELETE /api/attempts/:id/photo survived existing tests; direct probing verified the shipped code returns 404 on unknown and deleted rows."
+      },
+      {
+        "id": "SAFE",
+        "status": "MET",
+        "evidence": [
+          "tests.json (all 10 cited SAFE tests passed)",
+          "backend/src/photos/link.ts",
+          "backend/src/routes/grade.ts",
+          "backend/src/routes/photos.ts",
+          "backend/src/photos/fault-and-carry.test.ts",
+          "backend/src/photos/review-guards.test.ts",
+          "backend/src/photos/upload-safe-private.test.ts",
+          "backend/src/photos/practice-sources.test.ts",
+          "backend/src/photos/cross-photo.test.ts"
+        ],
+        "finding": "tryLinkPhotos isolates top-level linking failures from POST /api/attempts, voice saves, reading saves, and server start; linkOne and recordMissingSources isolate per-row copy and source-write errors so remaining rows still link and each failure logs once. keepSafe in /api/grade isolates keepImage write failures so both cached and uncached grading reach the provider and succeed. Failed DB writes in PUT /api/attempts/:id/photo roll back the transaction cleanly and delete the newly written file unless another row references it."
+      },
+      {
+        "id": "PAGE",
+        "status": "MET",
+        "evidence": [
+          "e2e/e2e.json (49/49 journeys passed, 0 skipped, 0 unexpected, 0 flaky, including J14 worksheet photo)",
+          "e2e/journeys/j14-management-J14-workshe-6330f-ges-and-removes-the-picture/01-photo-after-check.png",
+          "e2e/journeys/j14-management-J14-workshe-6330f-ges-and-removes-the-picture/02-photo-zoom-open-1280.png",
+          "e2e/journeys/j14-management-J14-workshe-6330f-ges-and-removes-the-picture/02-photo-zoom-open-390.png",
+          "e2e/journeys/j14-management-J14-workshe-6330f-ges-and-removes-the-picture/03-photo-edit-chosen-1280.png",
+          "e2e/journeys/j14-management-J14-workshe-6330f-ges-and-removes-the-picture/03-photo-edit-chosen-390.png",
+          "e2e/journeys/j14-management-J14-workshe-6330f-ges-and-removes-the-picture/04-photo-retry-open-1280.png",
+          "e2e/journeys/j14-management-J14-workshe-6330f-ges-and-removes-the-picture/04-photo-retry-1280.png",
+          "e2e/journeys/j14-management-J14-workshe-6330f-ges-and-removes-the-picture/04-photo-retry-open-390.png",
+          "e2e/journeys/j14-management-J14-workshe-6330f-ges-and-removes-the-picture/04-photo-retry-390.png",
+          "e2e/journeys/j14-management-J14-workshe-6330f-ges-and-removes-the-picture/05-photo-save-failed-open.png",
+          "e2e/journeys/j14-management-J14-workshe-6330f-ges-and-removes-the-picture/06-photo-delete.png",
+          "qa/e2e/journeys/row-photo-journey.ts",
+          "qa/e2e/journeys/row-photo-edit.ts",
+          "web/src/dashboard/AttemptEditor.tsx",
+          "web/src/dashboard/PhotoCell.tsx",
+          "web/src/dashboard/PhotoZoom.tsx"
+        ],
+        "finding": "Inspected all 16 J14 worksheet-photo screenshots at 1280 and 390 px plus the journey scripts and React components. Checked rows show the thumbnail cleanly under the date line while photo-less rows show nothing; the enlarged dialog fits viewport width cleanly at 1280 and 390 px with working 放大/scroll/缩小 and Escape close; 配图 in 编辑 previews additions, replacements and removals without overflow and skips PATCH on unchanged text (verified on a maths help row at 390 px); failed loads show 图片暂时打不开 with working 重试 at both widths; partial save failure shows 图片没保存 and preserves saved text across retry, cancel, and revert; and shared-file deletion returns 404 after the last visible row goes. Supporting web unit tests all passed in tests.json. Minor limits: J14 closes zoom via Escape rather than clicking 关闭 or tapping the backdrop (both implemented in PhotoZoom.tsx), runs photo-save-failed at 1280 px only, and uses desktop Chrome with fake providers rather than a real iPad."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T127.yaml H1",
+          "docs/SPEC-attempt-photo.md",
+          "tasks/todo-attempt-photo.md"
+        ],
+        "finding": "The recorded criterion wording is met: the parent accepted the initial plan on 2026-12-25 (faab96a) and the review-driven rule and limit additions through 43ebe97 and 224309f on 2026-12-26, and seeing the feature on the two ①②③④ rows of 2026-12-24 plus re-running the server backup installer remain tracked as post-merge tasks in tasks/todo-attempt-photo.md. Note: sign-off is relayed by the coordinator and could not be verified directly with the parent; the subsequent spec edits since 224309f (made after the parent asked the coordinator to decide which review findings to fix, tightening P4/P6 and documenting four narrow cross-photo and stale-editor limits) have not been individually accepted yet and should be reviewed by the parent with the PR before merging. This grade does not authorize merge or deploy."
+      }
+    ]
+  }
+}
