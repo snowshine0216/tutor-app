@@ -16,6 +16,7 @@ import { memoryRoutes } from './routes/memory';
 import { ON, OFF } from './figures/feature';
 import type { SweepOptions } from './figures/sweep';
 import { traceRoutes } from './routes/trace';
+import { offsiteRoutes } from './routes/offsite';
 import { startTracingLoop, type TracingLoopOptions } from './tracing/loop';
 import { videoRoutes } from './routes/video';
 import { videoService } from './video/service';
@@ -43,6 +44,7 @@ const attachTracing = (app: FastifyInstance, deps: AppDeps, opts: ServerOptions)
     ? startTracingLoop({ db: deps.db, config: deps.config, tracing: deps.config.tracing, logWarn: (f, m) => app.log.warn(f, m), ...opts.tracing })
     : null;
   traceRoutes(app, deps, { status: loop?.status, now: opts.tracing?.now });
+  offsiteRoutes(app, deps, opts.tracing?.now);
   return () => loop?.stop();
 };
 

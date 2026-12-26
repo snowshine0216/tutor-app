@@ -12,6 +12,7 @@ export type Layout = {
   envFile: string;
   buildHome: string;
   preflightRoot: string;
+  offsiteStatus?: string;
 };
 
 export type SpawnCall = {

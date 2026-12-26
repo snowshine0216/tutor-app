@@ -18,6 +18,7 @@ export type Config = {
   happywanWorkspaceId?: string;
   figuresEnabled: boolean; // FIGURES_ENABLED: the original-figure feature (T108), off unless explicitly 1 or true
   publicHost?: string;
+  offsiteStatus?: string;
   tracing?: TracingConfig;
   keys: Readonly<Record<ProviderId, string | undefined>>;
 };
@@ -47,6 +48,7 @@ export const loadConfig = (env: Env): Config => ({
   happywanWorkspaceId: clean(env.HAPPY_WAN_WORKSPACE_ID),
   figuresEnabled: flag(env.FIGURES_ENABLED),
   publicHost: parsePublicHost(env.TUTOR_PUBLIC_HOST),
+  offsiteStatus: clean(env.TUTOR_OFFSITE_STATUS),
   tracing: parseTracingConfig(env),
   keys: {
     deepseek: clean(env[KEY_VARS.deepseek]),

@@ -1,0 +1,10 @@
+[Unit]
+Description=Tutor encrypted off-server database backup at 03:45 Singapore
+
+[Timer]
+OnCalendar=*-*-* 03:45:00 Asia/Singapore
+Persistent=true
+Unit=tutor-offsite-db.service
+
+[Install]
+WantedBy=timers.target
