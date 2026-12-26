@@ -1,0 +1,24 @@
+{
+  "image": "../images/notes-page.png",
+  "reply": {
+    "title": "Unit 4 Key Points",
+    "subject": "english",
+    "visibleLabels": [],
+    "points": [
+      {
+        "text": "Key Points 1: Asking about weather\nHow is the weather today? It is sunny. It is windy. It is rainy. Put on your coat when it is cold. Take your umbrella when it is rainy. Practice saying each weather word slowly with your partner, and point to the sky outside the window. Remember to use 'It is' before a weather word: It is sunny, not Sunny is.",
+        "explain": "这一节教你怎么问和回答今天的天气，记得用 It is 开头，还要根据天气准备外套或雨伞。"
+      },
+      {
+        "text": "Key Points 2: Polite classroom requests\nMay I borrow a pencil, please? Yes, here you are. Thank you very much. You are welcome. May I open the window? Sure, go ahead. May I drink some water? Yes, please go quietly. Always say 'please' before you ask and 'thank you' after someone helps you. These polite sentences help classmates work happily together every day.",
+        "explain": "这一节学习在教室里礼貌地请求帮助，开口前先说 please，别人帮忙后要说 thank you。"
+      },
+      {
+        "text": "Key Points 3: Days and hobbies\nOn Monday Milo reads a storybook. On Tuesday Milo paints a blue kite. On Wednesday Milo plays football with Sam. On Thursday Milo waters the garden plants. On Friday Milo sings a happy song. Every sentence starts with 'On' and the day name, then tells what Milo does. Notice the capital letter on every day of the week: Monday, Tuesday, Wednesday, Thursday, Friday.",
+        "explain": "这一节介绍星期一到星期五的活动，星期前面用 On，而且星期单词的第一个字母要大写。"
+      }
+    ],
+    "questions": [],
+    "items": []
+  }
+}

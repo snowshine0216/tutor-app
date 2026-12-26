@@ -7,6 +7,11 @@ const arith = (q: string, expr: string, ans: string, conf = 0.95, extra: Partial
   check: { kind: 'arith', expr }, skill: '20以内的进位加法', explain_zh: `讲解${q}`, hint_zh: `提示${q}`, ...extra,
 });
 const base = (items: GradedItem[]) => newSheet({ worksheetId: 'w1', subject: 'math', title: '口算', items, skipped: ['第9题'] });
+const qVoice = (s: ReturnType<typeof newSheet>) => {
+  const v = sheetForVoice(s);
+  if (!('confirm_first' in v)) throw new Error('Expected a question sheet');
+  return v;
+};
 
 describe('homework sheet for the voice tutor', () => {
   it('re-verifies every item with the calculator (the browser copy is not trusted)', () => {
@@ -14,7 +19,7 @@ describe('homework sheet for the voice tutor', () => {
     expect(s.items[0]).toMatchObject({ is_correct: false, correct_answer: '13', verified: true });
   });
   it('unsure readings come first, with no verdict, so the cat confirms them before marking', () => {
-    const v = sheetForVoice(base([arith('8+5=', '8+5', '13'), arith('15-9=', '15-9', '7', 0.4)]));
+    const v = qVoice(base([arith('8+5=', '8+5', '13'), arith('15-9=', '15-9', '7', 0.4)]));
     expect(v.confirm_first).toEqual([{ id: 2, question: '15-9=', read_as: '7' }]);
     expect(v.items[1]).toEqual({ id: 2, question: '15-9=', read_as: '7', status: 'needs_confirm' });
     expect(v.items[0]).toMatchObject({ id: 1, status: 'right', her_answer: '13' });
@@ -24,7 +29,7 @@ describe('homework sheet for the voice tutor', () => {
   });
   it('a wrong answer is never marked before her reading is confirmed, however sure the reading (CLAUDE.md)', () => {
     const s = base([arith('8+5=', '8+5', '12', 0.99)]);
-    const v = sheetForVoice(s);
+    const v = qVoice(s);
     expect(v.items[0]).toEqual({ id: 1, question: '8+5=', read_as: '12', status: 'needs_confirm' });
     expect(v.confirm_first).toEqual([{ id: 1, question: '8+5=', read_as: '12' }]);
     expect(JSON.stringify(v)).not.toContain('"13"'); // no answer leaks before the confirmation
@@ -55,7 +60,7 @@ describe('homework sheet for the voice tutor', () => {
   });
   it('B3 (R49): the voice tutor gets each question\'s options and the sheet notes, also before a reading is confirmed', { meta: { guards: ['R49.3'] } }, () => {
     const q: GradedItem = { n: 1, question: 'A: Where are you from? B: ___', options: ['I am from Canada.', 'I live in China.'], student_answer: 'I live in China.', read_confidence: 0.5, correct_answer: 'I am from Canada.', is_correct: false, check: { kind: 'none' } };
-    const v = sheetForVoice(newSheet({ worksheetId: 'w', subject: 'english', title: 'My school', items: [q], notes: ['知识点总结: Where are you from? → I am from …'] }));
+    const v = qVoice(newSheet({ worksheetId: 'w', subject: 'english', title: 'My school', items: [q], notes: ['知识点总结: Where are you from? → I am from …'] }));
     expect(v.notes).toEqual(['知识点总结: Where are you from? → I am from …']);
     expect(v.items[0]).toMatchObject({ options: ['I am from Canada.', 'I live in China.'] });
     expect(v.confirm_first[0]).toMatchObject({ options: ['I am from Canada.', 'I live in China.'] });
@@ -127,7 +132,7 @@ describe('v0.6.1 (F4, F5): knowledge boxes first, every option explained', () =>
     newSheet({ worksheetId: 'e1', subject: 'english', title: 'My school', items, ...(withNotes ? { notes } : {}) });
 
   it('F4 (R60): a sheet with knowledge boxes hands them over as teach_first, and next teaches them before any question', { meta: { guards: ['R60.1'] } }, () => {
-    const v = sheetForVoice(english([mc('I live in China.')]));
+    const v = qVoice(english([mc('I live in China.')]));
     expect(v.teach_first).toEqual(notes);
     expect(v.next.indexOf('teach_first')).toBeLessThan(v.next.indexOf('confirm_first'));
     expect(v.next).toMatch(/never skip/i);

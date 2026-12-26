@@ -10,6 +10,7 @@ All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/
 - VPS install files, systemd units and the parent SOP for Tutor and Phoenix. A merge to `main` now goes live, so only the parent merges.
 
 ### Fixed
+- Study-notes-only worksheet pages (no questions) now work cleanly in 拍照读题, 聊一聊 and 检查 without retrying or failing, preserve full-page notes up to 1,500 / 500 characters, teach English notes in English first, and save no attempts (T143).
 - Worksheet photos keep readable questions through damaged matching rows and slow retries, and explain which questions need a closer photo. Rejected model replies appear as failed with their measured usage and cost (T141).
 - Photo reading and live voice no longer inject 20 saved notes up front; explaining a question (typed follow-up, non-math wrong `check_answer`, wrong practice `record_attempt`, or `get_method`) fetches only that question's notes (at most two, 4 s limit, deleted `teachingContext`).
 - 拍照读题 and 聊一聊 keep readable worksheet questions and identify the ones that need a closer photo. Both show progress immediately, give a timing hint after 15 seconds, and distinguish recognition, provider and timeout failures.

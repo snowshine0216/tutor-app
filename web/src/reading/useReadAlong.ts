@@ -32,7 +32,8 @@ const useReadSteps = (lesson: Lesson, focus: string) => {
   const [steps] = useState(() => readSteps(lesson, order));
   const [index, setIndex] = useState(0);
   const step = steps[index] ?? steps[steps.length - 1];
-  return { orderedNs, steps, index, setIndex, step, current: questions[questionOf(steps, index)] };
+  const qIdx = questionOf(steps, index);
+  return { orderedNs, steps, index, setIndex, step, current: qIdx >= 0 ? questions[qIdx] : undefined };
 };
 
 const useAutoToggle = () => {
@@ -75,8 +76,8 @@ const useReceipts = () => {
 };
 
 // figure.attach: this question's own crop (scope lesson.id, n, no part). A save waits while it uploads; voice binds it server side.
-const useFigureSlot = (figures: Figures | undefined, current: LessonQuestion) => {
-  const slot = figures?.state.slots[slotKey(current.n)]; // a reading question's position is its occurrence id
+const useFigureSlot = (figures: Figures | undefined, current: LessonQuestion | undefined) => {
+  const slot = current ? figures?.state.slots[slotKey(current.n)] : undefined; // a reading question's position is its occurrence id
   const figureRef: ReadingFigure | undefined = slot?.status === 'staged' ? slot.ref : slot?.status === 'missing' ? { missing: true } : undefined;
   return { slot, figureWait: slotNotice(slot), figureRef };
 };
@@ -90,7 +91,7 @@ export const useReadState = (lesson: Lesson, focus: string, figures: Figures | u
   const figure = useFigureSlot(figures, reading.current);
   // Retiring this lesson cancels any pending or active read-aloud audio so the next photo is never blocked.
   useEffect(() => () => { tutor.stopSpeech(); }, [tutor.stopSpeech]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { tutor, ...reading, ...auto, ...video, ...receipts, ...figure };
+  return { tutor, ...reading, current: reading.current!, ...auto, ...video, ...receipts, ...figure };
 };
 export type ReadState = ReturnType<typeof useReadState>;
 

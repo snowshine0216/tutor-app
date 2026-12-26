@@ -105,10 +105,50 @@ def draw_sheet(name, spec, rng):
             "fonts": [os.path.basename(printed_path), os.path.basename(hand_path)]}
 
 
+# T143: a printed page of study notes with no questions, photographed sideways with a neighbouring sheet at its edge.
+# The invented words are the ones in qa/fixtures/replies/read-notes-page.json.
+NOTES_TITLE = "Unit 4 Key Points - Milo's Study Sheet"
+NOTES = [
+    ('Key Points 1: Asking about weather',
+     "How is the weather today? It is sunny. It is windy. It is rainy. Put on your coat when it is cold. Take your umbrella when it is rainy. Practice saying each weather word slowly with your partner, and point to the sky outside the window. Remember to use 'It is' before a weather word: It is sunny, not Sunny is."),
+    ('Key Points 2: Polite classroom requests',
+     "May I borrow a pencil, please? Yes, here you are. Thank you very much. You are welcome. May I open the window? Sure, go ahead. May I drink some water? Yes, please go quietly. Always say 'please' before you ask and 'thank you' after someone helps you. These polite sentences help classmates work happily together every day."),
+    ('Key Points 3: Days and hobbies',
+     "On Monday Milo reads a storybook. On Tuesday Milo paints a blue kite. On Wednesday Milo plays football with Sam. On Thursday Milo waters the garden plants. On Friday Milo sings a happy song. Every sentence starts with 'On' and the day name, then tells what Milo does. Notice the capital letter on every day of the week: Monday, Tuesday, Wednesday, Thursday, Friday."),
+]
+
+
+def wrap(d, text, width, size):
+    lines = [""]
+    for word in text.split(" "):
+        longer = f"{lines[-1]} {word}".strip()
+        lines = [*lines[:-1], longer] if d.textlength(longer, font_size=size) <= width else [*lines, word]
+    return lines
+
+
+def draw_notes(name):
+    page = Image.new("RGB", (860, 1180), "#fffdf5")
+    d = ImageDraw.Draw(page)
+    d.rectangle((820, 0, 860, 1180), fill="#ece9df", outline="#b9b5aa", width=2)
+    d.text((48, 36), NOTES_TITLE, fill="#222224", font_size=28)
+    y = 92
+    for heading, body in NOTES:
+        lines = [heading, *wrap(d, body, 700, 19)]
+        bottom = y + 46 + len(lines) * 28
+        d.rounded_rectangle((44, y, 788, bottom), radius=10, outline="#555558", width=2)
+        for i, line in enumerate(lines):
+            d.text((64, y + 18 + i * 28), line, fill="#252526", font_size=19)
+        y = bottom + 26
+    path = os.path.join(OUT, name)
+    img = page.rotate(90, expand=True)
+    img.save(path, optimize=True)
+    return {"file": name, "size": list(img.size), "sha256": hashlib.sha256(open(path, "rb").read()).hexdigest(), "fonts": ["PIL default"]}
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     rng = random.Random(SEED)
-    entries = [draw_sheet(name, spec, rng) for name, spec in SHEETS.items()]
+    entries = [draw_sheet(name, spec, rng) for name, spec in SHEETS.items()] + [draw_notes("notes-page.png")]
     manifest = {"generator": "qa/fixtures/make-images.py", "seed": SEED, "synthetic": True, "images": entries}
     with open(os.path.join(OUT, "MANIFEST.json"), "w") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)

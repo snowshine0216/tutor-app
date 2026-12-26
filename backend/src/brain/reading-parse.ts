@@ -2,7 +2,7 @@ import { buildEnglishFillSpec, optionIndex, plausible, SUBJECTS, truthOf, type L
 import { z } from 'zod';
 import { mathSubject } from './math-reading';
 import { extractJson, figureField } from './parse';
-import { fieldsOf, repairPoints, repairTeaching } from './reading-fields';
+import { fieldsOf, repairPoints, repairTeaching, withQuestionList } from './reading-fields';
 import type { ReportPhotoReply } from './photo-call';
 
 const line = (max: number) => z.string().trim().min(1).max(max);
@@ -86,7 +86,7 @@ export class InventoryMismatch extends Error {
 // A one-question reply in the old flat shape is question 1.
 const pageOf = (value: unknown) => {
   const raw = fieldsOf(value);
-  if ('questions' in raw || !('sentence' in raw)) return page.parse(raw);
+  if ('questions' in raw || !('sentence' in raw)) return page.parse(withQuestionList(raw, 'questions'));
   const { subject, points, ...one } = raw;
   return page.parse({ subject, points, questions: [one] });
 };
@@ -140,6 +140,10 @@ const readQuestions = (values: unknown[], labels: string[], positions: number[],
     return parsed.success ? [{ label: labels[index], q: parsed.data }] : [];
   });
 
+const isHonestNotesOnly = (
+  pointsCount: number, questions: unknown[], visibleLabels?: string[],
+) => pointsCount > 0 && questions.length === 0 && (!visibleLabels || visibleLabels.length === 0);
+
 export const parseLessonReply = (raw: unknown, figures: boolean, report?: ReportPhotoReply): ReadPage => {
   const { visibleLabels, questions, points, subject: suggested } = pageOf(raw);
   const labels = scanLabels(questions, visibleLabels);
@@ -151,10 +155,11 @@ export const parseLessonReply = (raw: unknown, figures: boolean, report?: Report
   const skipped = [...absent, ...missing(missing(labels, kept), absent)];
   if (skipped.length) reasons.add('reading_questions_skipped');
   const subject = mathSubject(suggested, readable.map(entry => entry.q));
-  const result = { subject, points: repairPoints(points, repair), questions: readable.map(({ q, label }, i) => toQuestion(q, i + 1, label, subject, figures)),
+  const parsedPoints = repairPoints(points, repair);
+  const result = { subject, points: parsedPoints, questions: readable.map(({ q, label }, i) => toQuestion(q, i + 1, label, subject, figures)),
     ...(skipped.length ? { skipped } : {}) };
   reasons.forEach(reason => report?.(reason));
-  if (!readable.length) throw new Error('No readable questions');
+  if (!readable.length && !isHonestNotesOnly(parsedPoints.length, questions, visibleLabels)) throw new Error('No readable questions');
   if (visibleLabels && disagrees(visibleLabels, labels)) throw new InventoryMismatch(result);
   return result;
 };

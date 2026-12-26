@@ -1,6 +1,7 @@
 // Tolerant JSON extraction + zod validation of model replies. Math truth still comes from @tutor/shared verify.
 import { z } from 'zod';
-import { cleanTip, fixItem, parseFigure, SUBJECTS, type FigureInfo, type GradedItem, type PracticeItem, type Subject, type Tip } from '@tutor/shared';
+import { cleanTip, fixItem, parseFigure, SUBJECTS, type FigureInfo, type GradedItem, type PracticeItem, type StudyPoint, type Subject, type Tip } from '@tutor/shared';
+import { repairPoints, withQuestionList } from './reading-fields';
 
 export const extractJson = (text: string): unknown => {
   const a = text.indexOf('{'), b = text.lastIndexOf('}');
@@ -43,11 +44,12 @@ const gradeReply = z.object({
   title: text,
   skipped: z.array(text).catch([]).default([]),
   notes: z.array(text).transform((a) => a.slice(0, 12)).optional().catch(undefined),
+  points: z.unknown().optional(),
   rightOptions: z.array(text).optional(), matching: z.unknown().optional(),
   items: z.array(z.unknown()),
 });
 
-export type GradeReply = { subject: Subject; title: string; skipped: string[]; omitted?: string[]; notes?: string[]; items: GradedItem[]; rightOptions?: string[]; matching?: MatchingSection[] };
+export type GradeReply = { subject: Subject; title: string; skipped: string[]; omitted?: string[]; notes?: string[]; points?: StudyPoint[]; items: GradedItem[]; rightOptions?: string[]; matching?: MatchingSection[] };
 
 const object = z.record(z.string(), z.unknown());
 const MAX_GRADE_ROWS = 30;
@@ -94,12 +96,13 @@ const matchingOf = (value: unknown) => {
 // Without the figures flag (the default) any figure field a model sends is ignored.
 const withoutFigure = <T extends { figure?: unknown }>({ figure: _figure, ...rest }: T): Omit<T, 'figure'> => rest;
 export const parseGradeValue = (value: unknown, figures: boolean): GradeReply => {
-  const { matching: rawMatching, items: rawItems, skipped, ...sheet } = gradeReply.parse(value);
+  const { matching: rawMatching, items: rawItems, skipped, points: rawPoints, ...sheet } = gradeReply.parse(withQuestionList(value, 'items'));
   const { matching, omitted: missingMatches = [] } = matchingOf(rawMatching);
   const items = eachReadable(rawItems, MAX_GRADE_ROWS, raw => gradeItem.safeParse(raw).data, gradeLabel);
   const omitted = [...items.omitted, ...missingMatches];
+  const points = repairPoints(rawPoints, () => {});
   return { ...sheet, skipped: [...skipped, ...omitted], ...(omitted.length ? { omitted } : {}),
-    ...(matching ? { matching } : {}), items: figures ? items.good : items.good.map(withoutFigure) };
+    ...(points.length ? { points } : {}), ...(matching ? { matching } : {}), items: figures ? items.good : items.good.map(withoutFigure) };
 };
 
 export const parseGrade = (raw: string, figures = false): GradeReply => parseGradeValue(extractJson(raw), figures);

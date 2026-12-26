@@ -1,4 +1,6 @@
 import contextual from '../../fixtures/replies/read-context.json';
+import notesPage from '../../fixtures/replies/read-notes-page.json';
+import { notesPageFailures } from './notes-page';
 import passages from '../../fixtures/replies/read-passages.json';
 import portrait from '../../evals/grading/synthetic/s21-two-passages.truth.json';
 import { readFileSync } from 'node:fs';
@@ -54,9 +56,7 @@ export const scripted = () => fakeProvider([
       };
     }),
   }),
-  JSON.stringify(evidenceReading),
-  JSON.stringify(passages.reply),
-  JSON.stringify(contextual.reply),
+  ...[evidenceReading, passages.reply, contextual.reply, notesPage.reply, notesPage.reply].map(reply => JSON.stringify(reply)),
 ]);
 
 export const readingJobs = async (deps: BrainDeps) => {
@@ -133,7 +133,7 @@ export const readingJobs = async (deps: BrainDeps) => {
       ...(q && spokenQuestion(q).startsWith(q.sentence) ? [] : ['read-aloud']),
       ...fillFailures,
       ...missed,
-      ...repairEvidence.failures,
+      ...repairEvidence.failures, ...await notesPageFailures(deps, photo('../../../fixtures/images/notes-page')),
     ],
     talk: [
       ...checkPassage(talk?.question ?? '', talk?.options ?? []),

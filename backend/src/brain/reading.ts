@@ -3,7 +3,7 @@ import type { ChosenNotes } from '../memory/notes';
 import { extractMeaningWord, extractPronounceWord, type Turn } from '@tutor/shared';
 import { mathHint } from './math-reading';
 import { asksMethod, needsHelp, shouldFetchNotes } from './reading-intent';
-import { assessReadingTurn, optionRow, questionAt, verdictRule } from './reading-turn-rules';
+import { assessReadingTurn, findQuestion, optionRow, questionAt, verdictRule } from './reading-turn-rules';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { callAndParse, newId, type BrainDeps } from './call';
@@ -40,10 +40,18 @@ export const readLesson = async (d: BrainDeps, image: ImageInput, focus: string)
 
 export type Conversation = { lesson: KeyedLesson; turns: (Turn & { n?: number })[]; recorded?: Map<number, string>; solved?: Map<number, string>; notes?: Map<string, Promise<ChosenNotes>> };
 
-export { questionAt, verdictRule } from './reading-turn-rules';
+export { findQuestion, verdictRule } from './reading-turn-rules';
 
-export const assessTurn = (context: Conversation, question: string, n?: number) =>
-  assessReadingTurn(questionAt(context.lesson, n), question);
+export const notesOnlyReply = (subject: KeyedLesson['subject']) => (
+  subject === 'english'
+    ? 'This page has only key points and no questions. Take a photo of the next page to see the questions!'
+    : '这一页只有知识点，没有题目。拍下一页看看题目吧！'
+);
+
+export const assessTurn = (context: Conversation, question: string, n?: number) => {
+  const current = findQuestion(context.lesson, n);
+  return current ? assessReadingTurn(current, question) : { kind: 'none' as const };
+};
 
 export const askLesson = async (d: BrainDeps, context: Conversation, question: string, loadNotes: () => Promise<string>, n?: number,
   order?: readonly number[], assessment: ReturnType<typeof assessTurn> = assessTurn(context, question, n)) => {

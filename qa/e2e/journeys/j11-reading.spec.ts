@@ -13,6 +13,7 @@ import { letterBlank } from './letter-blank-journey';
 import { practiceFromSavedWord, reviewSavedWord } from './j11-notebook';
 import { englishMathJourney } from './reading-math-journey';
 import { readingNotesJourney } from './reading-notes-journey';
+import { notesOnlyReading } from './notes-page-journey';
 import { slowReadingPhoto } from './photo-resilience';
 
 test.use(MIC_LAUNCH);
@@ -580,3 +581,4 @@ test('J11 a slow full worksheet keeps progress visible and returns a partial pag
   await slowReadingPhoto(page, info);
   await expect(page.getByText('第 24 题我没读清楚。', { exact: false })).toBeVisible();
 });
+test('J11 notes-only page shows study notes one by one with no question UI', ({ page }, info) => notesOnlyReading(page, info));

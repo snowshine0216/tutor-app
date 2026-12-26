@@ -74,7 +74,7 @@ export type UsageSummary = {
 export const getUsageSummary = (period: Period) => call<UsageSummary>(`/api/usage/summary?period=${period}`);
 
 export type FeatureResponse = { features?: { figures: boolean } };
-export type GradeResult = FeatureResponse & { rightOptions?: string[]; notes?: string[]; worksheetId: string; subject: SheetSubject; title: string; items: GradedItem[]; skipped?: string[]; model: string; cached?: boolean };
+export type GradeResult = FeatureResponse & { rightOptions?: string[]; notes?: string[]; points?: import('@tutor/shared').StudyPoint[]; worksheetId: string; subject: SheetSubject; title: string; items: GradedItem[]; skipped?: string[]; model: string; cached?: boolean };
 export const gradePhoto = (b: { image: string; mime: string; subject: Subject }) => postPhoto<GradeResult>('/api/grade', b);
 export const regradeItems = (b: { worksheetId: string; items: Array<{ i: number; n: number; part?: string; question: string; answer: string; correct_answer?: string; accepted_answers?: string[]; options?: string[] }> }) =>
   post<{ items: Array<{ i?: number; n: number; is_correct: boolean; correct_answer: string; error_type: string }> }>('/api/regrade', b);

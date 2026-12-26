@@ -50,6 +50,15 @@ const cases = [
   ['backend/src/brain/photo-call', 'photo-resilience', '}, PHOTO_SERVER_MS);', '}, 480_000);', 'R354.5'],
   ['web/src/photo-feedback', 'photo-error-table', "default: return '识别遇到了一点问题，请稍后再试。';", "default: return '识别服务暂时无法处理这张照片，请稍后再试。';", 'R354.6'],
   ['backend/src/brain/call', 'photo-call', '...(rejection ? { ok: false, error: rejection } : {})', '...(rejection ? {} : {})', 'R354.9'],
+  // T143: notes-only worksheet page invariants.
+  ['backend/src/brain/reading-parse', 'notes-page', 'if (!readable.length && !isHonestNotesOnly(parsedPoints.length, questions, visibleLabels))', 'if (!readable.length)', 'R358.1'],
+  ['backend/src/brain/reading-parse', 'notes-page', 'questions.length === 0 && (!visibleLabels || visibleLabels.length === 0)', 'true', 'R358.2'],
+  ['backend/src/brain/reading-fields', 'notes-page', 'const POINT_TEXT_MAX = 1500;', 'const POINT_TEXT_MAX = 400;', 'R358.3'],
+  ['backend/src/brain/grade', 'notes-page', 'if (value.items.length || value.notesOnly) return { value };', 'if (value.items.length) return { value };', 'R358.6'],
+  ['backend/src/voice/tools/sheet', 'notes-page', 'const isNotesOnlySheet = (s: Sheet) => s.items.length === 0 && Boolean(s.points?.length);', 'const isNotesOnlySheet = (_s: Sheet) => false;', 'R358.7'],
+  ['web/src/reading/steps', 'steps', "l.subject === 'math' && l.questions.length > 0", "l.subject === 'math'", 'R358.15'],
+  ['backend/src/brain/reading-fields', 'notes-page', '{ ...reply, [list]: [] }', 'value', 'R358.10'],
+  ['backend/src/brain/reading-fields', 'notes-page', 'list in reply || !repairPoints(reply.points, () => {}).length', 'list in reply', 'R358.11'],
   // R111: each layer against a late frame of a cancelled reply, by its own guarded test.
   ['backend/src/voice/relay-state', 'relay-state', 'state.awaitingStart', 'false', 'R111.2'],
   ['backend/src/voice/relay', 'relay-lifecycle', 'if (lifecycle.awaitingStart) {', 'if (false) {', 'R111.3'],

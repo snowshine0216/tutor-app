@@ -111,8 +111,8 @@ const denseRead = () => {
     { kind: 'match', options: [] }, { kind: 'many', prompt: null },
   ];
   const questions = labels.map((label, i) => ({ label, sentence: '6 + 7 =', meaning: '算一算', prompt: '一共有多少？', ...patches[i] }));
-  const point = { text: '知识'.repeat(220), explain: '讲解'.repeat(110) };
-  return { subject: 'math', visibleLabels: labels, questions, points: [null, ...Array(7).fill(point)] };
+  const point = { text: '知识'.repeat(800), explain: '讲解'.repeat(300) };
+  return { subject: 'math', visibleLabels: labels, questions, points: [null, ...Array(9).fill(point)] };
 };
 
 it('G1: reads a mixed fifteen-question worksheet with one model call', { meta: { guards: ['R354.1', 'R355.3'] } }, async () => {
@@ -128,7 +128,7 @@ it('G1: reads a mixed fifteen-question worksheet with one model call', { meta: {
     expect(questions[2].options).toEqual(['12', '13', '14']);
     expect(questions[3].options).toHaveLength(30);
     expect(questions[4].keywords).toEqual(Array(5).fill({ word: 'a'.repeat(60), meaning: 'b'.repeat(100) }));
-    expect(points.map((box: { explain: string }) => box.explain.length)).toEqual(Array(6).fill(200));
+    expect(points.map((box: { explain: string }) => box.explain.length)).toEqual(Array(8).fill(500));
     expect(provider.calls).toHaveLength(1);
   } finally { await app.close(); }
 });

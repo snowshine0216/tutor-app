@@ -21,7 +21,7 @@ import type { ToolDeps } from '../voice/tools/runner';
 import { makePractice } from '../brain/practice';
 import { textLesson, type Conversation } from '../brain/reading';
 import { figuresOf, recordTurn, type ReadingMistakeEvent } from '../memory/reading';
-import { readingKit } from '../voice/tools/reading';
+import { kitFor } from '../voice/tools/notes-kit';
 import { chatNotes } from './note-lookup';
 import type { NoteLookup } from '../voice/tools/get-method';
 import type { QuestionNoteCache } from '../memory/question-notes';
@@ -157,7 +157,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id:
       record: (r) => recordUsage(deps.db, r),
       now: () => new Date(),
       tools: page ? undefined : voiceTools(deps, s, video, (f, m) => req.log.warn(f, m), notes, cache),
-      kit: page ? readingKit(page.lesson, {
+      kit: page ? kitFor(page.lesson, {
         onAnswer: (n, _answer, verdict) => notifyMistake(recordTurn(deps.db, figuresOf(deps), page, n, { kind: 'answer', ...verdict }, new Date(), undefined)),
         onHelp: n => notifyMistake(recordTurn(deps.db, figuresOf(deps), page, n, { kind: 'help' }, new Date(), undefined)),
         onAdvance: (n) => { current = n; },

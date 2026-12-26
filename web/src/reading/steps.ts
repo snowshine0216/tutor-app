@@ -28,7 +28,7 @@ export const focusOrder = (l: Lesson, focus: string): number[] => {
 };
 
 export const readSteps = (l: Lesson, order: readonly number[] = l.questions.map((_, i) => i)): ReadStep[] => [
-  ...(l.subject === 'math' ? [] : l.points ?? []).map((p) => ({ kind: 'point' as const, ...p })),
+  ...(l.subject === 'math' && l.questions.length > 0 ? [] : l.points ?? []).map((p) => ({ kind: 'point' as const, ...p })),
   ...order.flatMap((q): ReadStep[] => translated(l.questions[q], l.subject) ? [{ kind: 'question', q }] : [
     { kind: 'question', q },
     { kind: 'meaning', q },
@@ -39,12 +39,12 @@ export const readSteps = (l: Lesson, order: readonly number[] = l.questions.map(
 export const nextQuestion = (steps: readonly ReadStep[], at: number): number =>
   steps.findIndex((s, i) => i > at && s.kind === 'question');
 
-/** The question shown with step `at`: a knowledge box shows the first question. */
+/** The question shown with step `at`: a knowledge box shows the first question, or -1 on a notes-only page. */
 export const questionOf = (steps: readonly ReadStep[], at: number): number => {
   const s = steps[at];
   if (s && s.kind !== 'point') return s.q;
   const first = steps.find((x) => x.kind !== 'point');
-  return first ? first.q : 0;
+  return first ? first.q : -1;
 };
 
 const ended = (s: string) => (/[.?!。？！]$/.test(s) ? s : s + (/[A-Za-z]/.test(s) ? '.' : '。'));

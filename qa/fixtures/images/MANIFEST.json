@@ -98,6 +98,17 @@
         "STHeiti Medium.ttc",
         "Kaiti.ttc"
       ]
+    },
+    {
+      "file": "notes-page.png",
+      "size": [
+        1180,
+        860
+      ],
+      "sha256": "fc7000434ae63eb1f4f25e355b2d892dcb7b92b4872ad414913443695fcedb35",
+      "fonts": [
+        "PIL default"
+      ]
     }
   ]
 }

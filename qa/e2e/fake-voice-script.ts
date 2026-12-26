@@ -49,6 +49,13 @@ const firstToConfirm = (out: Out) => (out?.confirm_first as { id: number; read_a
 const confirmLine = (out: Out) => {
   const c = firstToConfirm(out);
   const skipped = out?.skipped as string[] | undefined;
+  const points = out?.points as unknown[] | undefined;
+  const items = out?.items as unknown[] | undefined;
+  if (points?.length && !items?.length) {
+    return out?.subject === 'english'
+      ? "Let's learn the key points on this page one by one. Ready?"
+      : '这一页只有知识点，我们一个一个来学，好吗？';
+  }
   if (c) return `我看到第 ${c.id} 题你写的是 ${c.read_as}，对吗？`;
   if (skipped?.length) return `${skipped.join('、')}，请补拍。`;
   return String(out?.error ?? '我们一起看看这张作业吧。');

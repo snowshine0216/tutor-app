@@ -1,0 +1,66 @@
+task: T143
+since: a7947c271711c6406297dbb1fc9f361f13103368
+acs:
+  - id: READ
+    text: 'A page with usable study notes and honestly empty questions succeeds in one model call; visibleLabels, corrupt questions, or both empty still fail and retry.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/notes-page.test.ts :: succeeds in one model call when a page has usable points and empty questions'
+      - 'test: backend/src/brain/notes-page.test.ts :: rejects and retries when visibleLabels or corrupt questions appear alongside points, or when both are empty'
+      - 'test: backend/src/routes/notes-page.test.ts :: POST /api/read returns a notes-only lesson in one call, and /api/read/ask and /api/read/review return non-500 responses'
+      - 'test: backend/src/brain/notes-page.test.ts :: counts as an empty list when the notes are usable, in one call'
+      - 'test: backend/src/brain/notes-page.test.ts :: stays a bad reply when the notes are unusable or the list is malformed'
+  - id: LONG
+    text: 'Full-page notes (~700-1200 chars, explain up to 400 chars) arrive complete within bounded limits.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/notes-page.test.ts :: preserves full-page notes up to ~1200 chars and explains up to 400 chars while staying bounded'
+      - 'test: backend/src/brain/reading-resilience.test.ts :: clamps knowledge boxes, meaning, keywords and option counts and drops invalid boxes and keywords'
+  - id: PROMPT
+    text: 'Reading and grading prompts accept notes-only pages, forbid invented questions, split big boxes by section, ignore edge sheets, and return unreadable only when neither is readable.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/notes-page.test.ts :: reading prompt allows notes-only pages, forbids invented questions, splits sections, and ignores edge sheets'
+      - 'test: backend/src/brain/notes-page.test.ts :: gradePhoto accepts a notes-only page with items: [] and points, keeps notes meaning intact, and rejects empty or corrupt items'
+  - id: PAGE
+    text: '拍照读题 shows notes one by one with 读原文 / 听讲解, forward/back, friendly end line, no question UI or 0/0, and keeps points for notes-only math pages.'
+    kind: unit
+    evidence:
+      - 'test: web/src/reading/NotesOnly.test.tsx :: renders ReadAlong notes-only view with 读原文 / 听讲解, forward button, friendly end line, and no question UI'
+      - 'test: web/src/reading/NotesOnly.test.tsx :: keeps points for a notes-only math page and handles questionOf safely'
+      - 'test: web/src/reading/steps.test.ts :: keeps points for a notes-only math page and returns -1 from questionOf'
+  - id: ASK
+    text: 'Server routes and voice tools handle notes-only lessons without crashing or returning 500.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/notes-page.test.ts :: questionAt, askLesson, recordTurn and voice reading tools handle a notes-only lesson without crashing'
+      - 'test: backend/src/brain/notes-page.test.ts :: gives the voice tutor a kit that never grades, moves on or saves on a notes-only page'
+      - 'test: backend/src/routes/notes-page.test.ts :: POST /api/read returns a notes-only lesson in one call, and /api/read/ask and /api/read/review return non-500 responses'
+  - id: TALK
+    text: '/api/grade succeeds for a notes-only page with items: [] and points (preserving notes); Talk teaches one point at a time in English first without answers/scores/question 1; Check shows notes with nothing-to-check message; no attempts saved.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/notes-page.test.ts :: gradePhoto accepts a notes-only page with items: [] and points, keeps notes meaning intact, and rejects empty or corrupt items'
+      - 'test: backend/src/brain/notes-page.test.ts :: Talk tools accept a notes-only sheet, teach points one at a time in English first, and save no attempts'
+      - 'test: backend/src/brain/notes-page.test.ts :: a notes-only photo is shown on the Talk page and nothing is saved when the chat ends'
+      - 'test: backend/src/routes/notes-page.test.ts :: POST /api/grade succeeds for a notes-only page and keeps 422 for empty pages or corrupt items'
+      - 'test: web/src/reading/NotesOnly.test.tsx :: SheetView and NotesResult show notes and a clear nothing-to-check message without 0/0'
+  - id: JOURNEY
+    text: 'J11 and J4 include notes-only journey steps and feature docs are updated.'
+    kind: ui
+    evidence:
+      - 'journey: J11 :: 1 notes-only-first'
+      - 'journey: J11 :: 2 notes-only-nav'
+      - 'journey: J4 :: 1 notes-only-sheet'
+      - 'journey: J4 :: 2 notes-only-saved-none'
+  - id: REPLAY
+    text: 'Sideways synthetic notes-only fixture and offline reading/grading replays pass with zero spend.'
+    kind: eval
+    evidence:
+      - 'test: qa/src/evals/reading.test.ts :: passes all photos through production paths, stages both hints, and checks 6q worksheet + concise explanation'
+      - 'eval: @run/reading.json'
+      - 'eval: @run/grading.json'
+  - id: H1
+    text: 'The parent accepts the notes-only page fix. Trying the real page on the iPad after the merge is the open task in tasks/todo-notes-page.md.'
+    kind: human
+    evidence: []
