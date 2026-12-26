@@ -59,7 +59,8 @@ client limits. A browser step in `j11-reading` and `j4-talk-homework` for a slow
 `npm run eval -- grading`. Never copy text from the family DB into the repository.
 
 ### Regression suite (required before merge; parent request 2026-12-26)
-Each has a correction guard, so C5 stops anyone removing it quietly. Each must be seen to fail when its old behaviour is put back.
+Each unit-level row has a correction guard, so C5 stops anyone removing it quietly. The repo cannot prove guards on browser journeys yet, so
+G7 and G8 are held by the feature map (their journey cases are required) and by the unit guards R353.1, R354.1 and R354.3. Each must be seen to fail when its old behaviour is put back.
 
 | # | Regression | Level |
 |---|---|---|

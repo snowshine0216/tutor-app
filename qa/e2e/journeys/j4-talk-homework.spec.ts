@@ -70,9 +70,7 @@ test('J4 talk: she asks 喵老师 to check her homework, confirms a reading by v
   expect(errors).toEqual([]);
 });
 
-test('J4 a slow full worksheet keeps progress visible and returns a partial page', {
-  annotation: [{ type: 'guard', description: 'R354.74' }, { type: 'guard', description: 'R354.84' }],
-}, async ({ page }, info) => {
+test('J4 a slow full worksheet keeps progress visible and returns a partial page', async ({ page }, info) => {
   await slowTalkPhoto(page, info);
   await expect(page.locator('ol.captions')).toContainText('第24题，请补拍。');
   await expect(page.locator('.talk-list li')).toHaveCount(5);

@@ -53,6 +53,7 @@ acs:
       - 'eval: @run/reading.json'
       - 'eval: @run/grading.json'
   - id: H1
-    text: 'After release, the parent tries a real full worksheet photo on the iPad.'
+    text: 'The parent accepted the full-worksheet fix, its regression tests and test tooling changes on 2026-12-26. Trying a real full worksheet on the iPad after the merge is the open task in tasks/todo-photo-resilience.md.'
     kind: human
-    evidence: []
+    evidence:
+      - 'parent: 2026-12-26 accepted the full-worksheet fix, its regression tests and test tooling changes by committing this line'

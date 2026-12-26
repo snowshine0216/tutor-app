@@ -576,9 +576,7 @@ test('J11 manual-review-receipt', ({ page }, info) => manualReviewReceipt(page, 
 // T112 (B9): wrong letter asked about, refused, then answered right (no row saved — mistakes only); control confirms "o" saves one wrong row.
 test('J11 letter-blank: wrong letter is confirmed, refused, then answered right with no mistake saved', ({ page }, info) => letterBlank(page, info));
 test('J11 reading-notes: photo call has no notes and typing 怎么做 gets only the fitting note', ({ page }, info) => readingNotesJourney(page, info));
-test('J11 a slow full worksheet keeps progress visible and returns a partial page', {
-  annotation: [{ type: 'guard', description: 'R354.711' }, { type: 'guard', description: 'R354.811' }],
-}, async ({ page }, info) => {
+test('J11 a slow full worksheet keeps progress visible and returns a partial page', async ({ page }, info) => {
   await slowReadingPhoto(page, info);
   await expect(page.getByText('第 24 题我没读清楚。', { exact: false })).toBeVisible();
 });

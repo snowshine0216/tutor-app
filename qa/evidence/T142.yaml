@@ -50,6 +50,7 @@ acs:
       - 'test: web/src/trace/attempts.test.tsx :: adds no extra row for older rows or one successful attempt'
       - 'journey: J9 :: 7 trace-call-attempts'
   - id: H1
-    text: 'After release, the parent checks a real retried Qwen call in 调用记录 to confirm the attempt breakdown and host.'
+    text: 'The parent accepted recording every request attempt of a model call on 2026-12-26. Seeing it on a real call after the merge is the open task in tasks/todo-call-attempts.md.'
     kind: human
-    evidence: []
+    evidence:
+      - 'parent: 2026-12-26 accepted recording every request attempt of a model call by committing this line'

@@ -1,5 +1,8 @@
 # Worksheet photo resilience tasks
 
+- [ ] **T141 A full worksheet photo always gets a useful answer**
+  - Accept: READ A dense photo keeps readable questions, names omissions, and keeps the independent inventory check (unit); GRADE A dense grade keeps usable items, names omissions, preserves confirmation, and caches a page with model-reported cut-offs (unit); TIME A retry can finish within the client limit, and a hanging provider reaches the server deadline or preserves an earlier partial page (unit); TEXT Photo failures use distinct messages and unknown errors use neutral wording (unit); RECORD A rejected model reply appears once as failed with a safe reason, measured tokens, and its cost (unit); PAGE Both photo pages show progress immediately and return usable questions with the skipped label (ui); REPLAY Reading and grading replay checks pass with zero spend (eval); H1 After release, the parent tries a real full worksheet photo on the iPad (human)
+- [ ] After the merge: the parent tries a real full worksheet on the iPad in 拍照读题 and 聊一聊
 - [x] P1–P3. Repair teaching fields, preserve usable questions and enforce the inventory. See R344–R345 and the unchanged R146.1 test.
 - [x] P4. Keep partial grades and confirmation, reject empty grades and avoid caching incomplete results. See R346.
 - [x] P5, P7, P9. Bound both photo calls and the retry, return distinct errors and log safe reply metadata. See R347–R349.
