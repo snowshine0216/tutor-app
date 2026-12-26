@@ -10,3 +10,5 @@ Spec: `docs/SPEC-notes-when-explaining.md`. Criteria: `tasks/acceptance.yaml` T1
 - [x] The parent commits the guard changes for R241.1 and R251.2
 - [ ] Review, full verify, independent grade, PR
 - [ ] After the merge: the parent asks 怎么做 by voice on a real page and checks in 调用记录 that one `note-pick` was made
+- [ ] Follow-up: on a Chinese maths photo a typed request such as 帮帮我, 怎么填 or 用加法还是减法 gets only the scripted meaning of the question; only 怎么做 and similar words get a real explanation (as before T128)
+- [ ] Follow-up (small): full-width ＋ ＝ on a sheet do not match the spoken question (costs one more pick); after stop, another question and stop again the tutor stays silent until she speaks

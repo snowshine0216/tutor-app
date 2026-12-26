@@ -136,6 +136,11 @@ acs:
       - 'test: backend/src/voice/tools/record-help.test.ts :: VOICE: bare words and sentences that only contain a help word stay wrong answers'
       - 'test: backend/src/voice/tools/record-help.test.ts :: VOICE: a printed choice that looks like help is still graded on record_attempt'
       - 'test: backend/src/voice/tools/record-help.test.ts :: VOICE: bare 提示 stays a wrong 组词 answer and 给个提示 stays a hint'
+      - 'test: backend/src/voice/tools/letter-help.test.ts :: VOICE: a help request on a missing-letter question continues and saves nothing'
+      - 'test: backend/src/voice/tools/letter-help.test.ts :: VOICE: a help request sent to check_answer on a missing-letter question is not an answer'
+      - 'test: backend/src/voice/tools/letter-help.test.ts :: VOICE: letter answers, hesitations and open yes or no stay as they are today'
+      - 'test: backend/src/voice/tools/letter-help.test.ts :: VOICE: help still reaches the tutor with a letter open, a skip offer, or a half-filled blank'
+      - 'test: backend/src/voice/tools/letter-help.test.ts :: VOICE: spelling why and the approved I do not know line stay, while why questions and I don''t know reach the tutor'
   - id: ONCE
     text: 'A question is picked once per lesson or chat.'
     kind: unit
