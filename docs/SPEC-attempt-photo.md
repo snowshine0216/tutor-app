@@ -1,6 +1,6 @@
 # T127 The worksheet photo in 学习情况
 
-Status: first version (faab96a) accepted by the parent on 2026-12-25 ("accept"). Added after reviews (43ebe97) and accepted by the parent on 2026-12-26 ("Agree, committed"): the details of P4, P5, P6 and P9, and the limits after the fourth. Changed after the last review and waiting for the parent: the wording of P11 and the limit on backups. Tasks: [todo-attempt-photo.md](../tasks/todo-attempt-photo.md).
+Status: first version (faab96a) accepted by the parent on 2026-12-25 ("accept"). Added after reviews (43ebe97) and accepted by the parent on 2026-12-26 ("Agree, committed"): the details of P4, P5, P6 and P9, and the limits after the fourth. Changed after the last review and waiting for the parent: P2 (the page says that pictures stay), the wording of P11 and the limit on backups. Tasks: [todo-attempt-photo.md](../tasks/todo-attempt-photo.md).
 T108 (one crop per question, `FIGURES_ENABLED`) stays paused and off. This feature does not use its tables, routes or flag.
 
 ## 1. Problem
@@ -20,7 +20,7 @@ the first 16 characters of the same hash. Nothing links them, 清除调用记录
 | # | Rule |
 |---|---|
 | P1 | The picture is the whole page. No crop, no model call, no prompt change |
-| P2 | Pictures live in `<dataDir>/photos/<sha256>.<jpg/png/webp/heic>`, apart from `trace/`. 清除调用记录 never removes them |
+| P2 | Pictures live in `<dataDir>/photos/<sha256>.<jpg/png/webp/heic>`, apart from `trace/`. 清除调用记录 never removes them, and the page says so before and after clearing |
 | P3 | `attempt_photos` has one line per row: `attempt_id`, `file`, `origin` (`sheet`, `parent`, `none`). `none` (file `''`) means the parent removed it |
 | P4 | Automatic linking only fills rows without a line. It never changes `parent`, `none` or an existing `sheet`. The parent's choice belongs to the photo and the question. A row without a line walks the other active rows of its photo, from 检查 and 拍照读题 alike and whatever their subject or mark, save by save from newest to oldest. Newer saves count too, because an older row that was hidden can be shown again. In each save try the exact original question text, then the unique `sameQuestion` match. Only rows with a line count: a near-duplicate that 答题记录 hides, or a row that was never linked, has no line and is skipped. The first save that has a match decides (`parent` with a file on disk or `none` is carried over; `sheet` or a missing file means the sheet page). If another visible row of the new save also fits the same old row (exact or `sameQuestion`), carry over nothing (sheet page), unless this row has the exact text. A row with two photos (P6) looks for a choice on both before it gets a page. `none` lines stay when files are cleaned up, and carry over. When the parent changes a picture, hidden rows of other saves with the same photo and question lose a line that says something else, so a row that is used or shown again takes the newest choice. Deleting a row deletes its choice |
 | P5 | One function links: every visible homework row (`latestHomework`, the same visibility rule P9 uses), and every practice row that 拍照读题 used again, without a line whose source photo still exists. It runs at server start and after each save. It costs no model call. A failure is logged and never fails the save or the start, and one bad file never stops the other rows |
@@ -51,7 +51,7 @@ the first 16 characters of the same hash. Nothing links them, 清除调用记录
 - Several rows of one sheet show the same page. The parent finds the question on it, or uploads a smaller picture.
 - A photo cleared from the call records before this feature first starts cannot be recovered.
 - Deleting a row does not delete the copy in the call records; 清除调用记录 does, as today.
-- The nightly backup copies the database only. The weekly encrypted off-server copy (T130) holds `photos/`, so a lost server disk loses the pictures added since the last Sunday.
+- The nightly backup copies the database only. The weekly encrypted off-server copy (T130) holds `photos/` once the parent has set it up and has run the installer again after this feature is merged. Then a lost server disk loses the pictures added since the last good copy; until then it loses all that were not copied by hand.
 - There is no sweep that deletes unreferenced files in `photos/` at start or on a timer: after a restored backup, such a sweep would delete real pictures.
 - Photographing a sheet twice makes two photos. Deleting the visible row removes only its own; the older one stays in `photos/`, is served at its address and no page shows it. The same goes for an upload on a question that a later check no longer finds, and for a sheet page that only a hidden older row still names.
 - A row saved after its photo was cleared from the call records gets no picture; the parent can add one. If the parent changes the picture of such a 拍照读题 row, that choice is not carried over.

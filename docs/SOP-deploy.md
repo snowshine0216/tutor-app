@@ -319,7 +319,7 @@ After login, open Phoenix settings and set:
 
 Cleared and expired data can stay in both nightly backups (`/var/backups/tutor` and `/var/backups/phoenix`) for up to 14 days.
 
-Encrypted off-server copies keep cleared text for up to 90 days and cleared photos for up to 35 days.
+Encrypted off-server copies keep cleared text for up to 90 days and cleared photos for up to 35 days. Clearing the call records does not touch the pictures of 学习情况 (`photos/`): they stay on the server and in every weekly copy until they are removed there, and then up to 35 days in the older copies.
 
 ## 16. Phoenix upgrade and restore
 
@@ -451,7 +451,8 @@ ssh -n root@<server-ip> 'journalctl -u tutor-offsite-db -u tutor-offsite-photos 
      false
    fi
    ```
-4. Delete the opened files on the Mac when finished:
+4. When you restore the database too, put the photos back before anyone opens the app: a sheet checked in between gets its page again, not the picture you had uploaded.
+5. Delete the opened files on the Mac when finished:
    ```bash
    rm -rf "$photos_dir"
    ```

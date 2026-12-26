@@ -78,6 +78,8 @@ acs:
       - 'test: backend/src/photos/same-photo.test.ts :: KEEP: a removal never deletes an upload that may belong to another question'
       - 'test: qa/src/deploy/offsite-kept-photos.test.ts :: KEEP: the weekly off-server copy holds the pictures of 答题记录 and gives them back'
       - 'test: qa/src/deploy/offsite-kept-photos.test.ts :: KEEP: the pictures are still copied after 清除调用记录 emptied trace/'
+      - 'test: qa/src/deploy/offsite-kept-photos.test.ts :: KEEP: the pictures are still copied when a restore left no trace/ folder'
+      - 'test: web/src/pages/trace-kept-photos.test.tsx :: KEEP: 清除记录 says that the pictures in 学习情况 stay'
   - id: DELETE
     text: 'A shared file goes with its last visible row, and is then no longer served.'
     kind: unit

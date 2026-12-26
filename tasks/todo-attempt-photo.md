@@ -9,4 +9,5 @@ Spec: `docs/SPEC-attempt-photo.md`. Criteria: `tasks/acceptance.yaml` T127. The 
 - [x] Journey, feature files, feature map
 - [ ] Review, full verify, independent grade, PR
 - [ ] After the merge: the parent opens the two ①②③④ rows of 2026-12-24 and sees their sheet
+- [ ] After the merge: the parent runs the installer again (`docs/SOP-deploy.md` section 8), because a merge does not change the backup command on the server, and checks that the next photo copy contains `photos/`
 - [ ] Before `FIGURES_ENABLED` is ever turned on (T108): carry a picture over by figure as well as by words (spec, limits)

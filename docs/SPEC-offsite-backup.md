@@ -23,7 +23,7 @@ Not copied: `speak/`, `spike/`, `backup-*.sqlite`, Phoenix, everything under `/e
 1. Take its own lock (not the deploy lock), with the same stale-lock rule as `lock.ts`. If a live run holds it: log and exit 1. The two timers are 30 minutes apart.
 2. Make a private staging folder, 0700, under `/var/lib/tutor-offsite/stage`. Remove leftovers of dead runs first.
 3. `database`: `backupDatabase` into staging, then gzip. A missing, empty, linked or damaged database is an error.
-   `photos`: copy regular files into staging, never following links. A file that vanishes between listing and copying is skipped. A missing `trace/` folder is an error, and so is an empty one unless `photos/` has files (清除调用记录 empties only `trace/`); the other five may be absent. Then tar.
+   `photos`: copy regular files into staging, never following links. A file that vanishes between listing and copying is skipped. A missing or empty `trace/` folder is an error unless `photos/` has files (清除调用记录 empties only `trace/`); the other five may be absent. Then tar.
 4. Encrypt with `/opt/tutor/age/age -r <recipient>`. Delete the unencrypted files as soon as the encrypted file exists.
 5. Upload with one `curl` PUT, `--aws-sigv4 "aws:amz:auto:s3"`, HTTPS only, no redirects, with a time limit and bounded retries. Key ID and secret go to curl on standard input (`--config -`): never in arguments, environment, logs or errors. Send `Content-MD5` so that R2 refuses a damaged upload. Refuse a file over 4.5 GB with a clear message.
 6. Ask for the object again (HEAD) and compare its length. Only then record success.
@@ -46,7 +46,7 @@ A failed run keeps the last good entry and sets `lastError`. A good run of the s
 - `GET /api/offsite/status`, guarded like the other parent routes: `{ setUp, database: { at } | null, photos: { at } | null, warning: null | "database" | "photos" | "both" }`. It never returns sizes, codes, paths or settings. The backend reads the path in `TUTOR_OFFSITE_STATUS` (set in `tutor.service`). Unset or missing file: `setUp: false`. An unreadable or damaged file is `setUp: true` with warning `both`, never a crash.
 - Warning: `database` when the newest copy is older than 48 hours, `photos` when older than 8 days. With no copy yet, the age counts from `since`.
 - 设置 gets a section 异地备份: 未设置, or the two dates in Singapore time. A warning is shown in the page's error style: 备份超过 48 小时没有成功，请检查服务器。 / 照片备份超过 8 天没有成功，请检查服务器。
-- 调用记录 says: 每晚服务器备份最多保留 14 天；加密的异地备份中，文字最多保留 90 天，照片最多 35 天。
+- 调用记录 says: 每晚服务器备份最多保留 14 天；加密的异地备份中，文字最多保留 90 天，照片最多 35 天。学习情况里的配图不会到期，在那里移除后，旧备份里最多再留 35 天 (T127).
 
 ## 7. Install
 `install.sh` installs `age` from the pinned official release (checksum in `deploy/pins`, like Node and uv), creates the folders, copies the units, and enables and starts the two timers. It never creates, prints or overwrites `offsite.env`. Repeating it is safe. No Ubuntu package is added and no other service is restarted. Because `tutor.service` reads `TUTOR_OFFSITE_STATUS` only at start, the parent restarts Tutor once after setup (not while the app is in use, since it ends a live voice chat).
