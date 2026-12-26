@@ -76,5 +76,7 @@ T124: [ROWS:unit, VOICE:unit, DOWN:unit, SECRET:unit, CLEAR:unit, OFF:unit, PAGE
 T125: [START:unit, LONG:unit, ONCE:unit, FAIL:unit, STOP:unit, PAGE:ui, H1:human]
 # T126 The missing test for stopping a saved line, found in the T125 review; the parent agreed 2026-12-25.
 T126: [SAVED:unit, H1:human]
+# T129 rubric cards, label sheets and agreement. Criteria from docs/SPEC-rubrics.md, drafted by the agent from plan B; the parent agreed 2026-12-25.
+T129: [CARDS:unit, SHEET:unit, AGREE:unit, VERSION:unit, CODE:unit, SAFE:unit, H1:human]
 # T130 Encrypted off-server backups. Criteria from docs/SPEC-offsite-backup.md; the parent approved the plan 2026-12-25.
 T130: [COPY:unit, SEAL:unit, FAIL:unit, SECRET:unit, INSTALL:unit, RESTORE:unit, STATE:unit, PAGE:ui, H1:human]
