@@ -64,7 +64,7 @@ export const makeTools = (d: ToolDeps) => {
     if (done && list.length) d.save(list, sheetOccurrences(done));
   };
   const showSheet = (s: Sheet) =>
-    d.show({ type: 'show', view: 'sheet', subject: s.subject, title: s.title, rightOptions: s.rightOptions, notes: s.notes ?? [], ...(s.points?.length ? { points: s.points } : {}), items: s.items, pending: [...pendingIds(s)] });
+    d.show({ type: 'show', view: 'sheet', subject: s.subject, title: s.title, rightOptions: s.rightOptions, notes: s.notes ?? [], ...(s.points?.length ? { points: s.points } : {}), ...(s.skipped.length ? { skipped: s.skipped } : {}), items: s.items, pending: [...pendingIds(s)] });
 
   // Wrong / blank items are explained while she confirms her readings; a newer sheet drops a late answer.
   const explainLater = (s: Sheet) => {

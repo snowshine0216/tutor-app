@@ -53,6 +53,11 @@ describe('safeHost and sanitizers', () => {
     expect(sanitizeHost('dashscope.aliyuncs.com')).toBe('dashscope.aliyuncs.com');
   });
 
+  it('accepts nothing but a real hostname when reading a stored host', { meta: { guards: ['R357.7'] } }, () => {
+    for (const bad of ['https:synthetic-token', 'api.example.test:8443', 'user:secret', 'a:b:c', 'a..b', '-', '[secret]', '']) expect(sanitizeHost(bad)).toBeUndefined();
+    for (const good of ['127.0.0.1', '[::1]', 'localhost', 'ws-1.ap-southeast-1.maas.aliyuncs.com']) expect(sanitizeHost(good)).toBe(good);
+  });
+
   it('keeps only valid durations, HTTP statuses and fixed failure categories', { meta: { guards: ['R356.2'] } }, () => {
     expect(sanitizeAttempts([
       { ms: 123.6, outcome: 500, raw: 'sk-secret', url: 'https://x.test?k=1' },

@@ -8,6 +8,8 @@ acs:
       - 'test: backend/src/routes/photo-resilience.test.ts :: G1: reads a mixed fifteen-question worksheet with one model call'
       - 'test: backend/src/brain/reading-resilience.test.ts :: retains the other N−1 questions when one transcription is corrupt'
       - 'test: backend/src/brain/reading-inventory.test.ts :: rejects missing, duplicated and reordered passages against the visible inventory'
+      - 'test: backend/src/brain/reading-resilience.test.ts :: keeps every question when the model writes null for choices or labels, or capitalises the subject'
+      - 'test: backend/src/brain/reading-resilience.test.ts :: names only the paper label of an unlabelled question whose text is unusable'
   - id: GRADE
     text: 'A dense grade keeps usable items, names omissions, preserves confirmation, and caches a page with model-reported cut-offs.'
     kind: unit
@@ -19,6 +21,8 @@ acs:
       - 'test: backend/src/brain/grade-resilience.test.ts :: keeps checked, confirmable grade items and sends skipped labels to the voice sheet without caching'
       - 'test: backend/src/brain/grade-resilience.test.ts :: reuses a cached grade when only the model reported a photo cut-off'
       - 'test: web/src/photo-resilience.test.ts :: G3: Talk sends a dense partial grade and every skipped label to the voice session'
+      - 'test: backend/src/brain/grade-resilience.test.ts :: keeps a graded page when the model writes null for the right column or capitalises the subject'
+      - 'test: backend/src/brain/grade-resilience.test.ts :: names each of two damaged unnumbered items by its own place on the page'
   - id: TIME
     text: 'A retry can finish within the client limit, and a hanging provider reaches the server deadline or preserves an earlier partial page.'
     kind: unit

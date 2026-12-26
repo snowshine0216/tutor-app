@@ -3,7 +3,7 @@ import type { ChosenNotes } from '../memory/notes';
 import { extractMeaningWord, extractPronounceWord, type Turn } from '@tutor/shared';
 import { mathHint } from './math-reading';
 import { asksMethod, needsHelp, shouldFetchNotes } from './reading-intent';
-import { assessReadingTurn, findQuestion, optionRow, questionAt, verdictRule } from './reading-turn-rules';
+import { assessReadingTurn, findQuestion, optionRow, verdictRule } from './reading-turn-rules';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { callAndParse, newId, type BrainDeps } from './call';
@@ -11,7 +11,7 @@ import { extractJson } from './parse';
 import { ENGLISH_RULE, HELP_RULE, readPrompt, READING_RULES, RULES_CHECKED } from './reading-prompt';
 import { InventoryMismatch, parseLessonReply, type KeyedLesson } from './reading-parse';
 import type { ImageInput } from './types';
-import { callPhoto } from './photo-call';
+import { callPhoto, type ReportPhotoReply } from './photo-call';
 
 const line = (max: number) => z.string().trim().min(1).max(max);
 
@@ -24,17 +24,27 @@ const quick = (d: BrainDeps): BrainDeps => ({ ...d, effort: 'off' });
 
 export { readPrompt } from './reading-prompt';
 
+// A retry that only found the notes never replaces a page that already showed a question (T143).
+const lessonParser = (figures: boolean) => {
+  let sawQuestions = false;
+  return (value: unknown, report: ReportPhotoReply) => {
+    try {
+      const page = parseLessonReply(value, figures, report);
+      if (sawQuestions && !page.questions.length) throw new Error('The retry lost the questions');
+      return { value: page };
+    } catch (error) {
+      if (!(error instanceof InventoryMismatch)) throw error;
+      sawQuestions = true;
+      return { value: error.partial, retry: 'inventory_mismatch' as const };
+    }
+  };
+};
+
 export const readLesson = async (d: BrainDeps, image: ImageInput, focus: string): Promise<KeyedLesson> => {
   const id = newId();
   // Use configured effort (e.g. low) for full-page reading so dense multi-question worksheets do not drop later questions.
   const request = { prompt: readPrompt(focus, d.figures), images: [image] };
-  const result = await callPhoto(d, request, { purpose: 'read', ref: id }, (value, report) => {
-    try { return { value: parseLessonReply(value, Boolean(d.figures), report) }; }
-    catch (error) {
-      if (error instanceof InventoryMismatch) return { value: error.partial, retry: 'inventory_mismatch' };
-      throw error;
-    }
-  });
+  const result = await callPhoto(d, request, { purpose: 'read', ref: id }, lessonParser(Boolean(d.figures)));
   return { ...result, id, ...(d.figures ? { source: createHash('sha256').update(Buffer.from(image.base64, 'base64')).digest('hex') } : {}) };
 };
 
@@ -55,15 +65,15 @@ export const assessTurn = (context: Conversation, question: string, n?: number) 
 
 export const askLesson = async (d: BrainDeps, context: Conversation, question: string, loadNotes: () => Promise<string>, n?: number,
   order?: readonly number[], assessment: ReturnType<typeof assessTurn> = assessTurn(context, question, n)) => {
-  const current = questionAt(context.lesson, n);
+  const current = findQuestion(context.lesson, n);
+  if (!current) return { reply: notesOnlyReply(context.lesson.subject) };
   const { options } = current;
   const read = optionRow(question, options);
   if (read) return read;
   const validNs = new Set(context.lesson.questions.map((q) => q.n));
   const picked = (order ?? []).filter((id, i, arr) => validNs.has(id) && arr.indexOf(id) === i);
   const seq = [...picked, ...context.lesson.questions.map((q) => q.n).filter((id) => !picked.includes(id))];
-  const seqIdx = seq.indexOf(current.n);
-  const hasNext = seqIdx >= 0 && seqIdx < seq.length - 1;
+  const hasNext = seq.at(-1) !== current.n;
   const math = context.lesson.subject === 'math';
   const method = math && asksMethod(question);
   if (method && /[a-z]{2,}/i.test(current.sentence)) {

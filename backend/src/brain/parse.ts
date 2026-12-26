@@ -39,13 +39,15 @@ const matchingRow = z.object({
 });
 export type MatchingSection = { section: string; options: string[]; rows: z.infer<typeof matchingRow>[] };
 
+export const subjectField = z.preprocess(v => (typeof v === 'string' ? v.trim().toLowerCase() : v), z.enum(SUBJECTS));
+
 const gradeReply = z.object({
-  subject: z.enum(SUBJECTS).catch('math'),
+  subject: subjectField.catch('math'),
   title: text,
   skipped: z.array(text).catch([]).default([]),
   notes: z.array(text).transform((a) => a.slice(0, 12)).optional().catch(undefined),
   points: z.unknown().optional(),
-  rightOptions: z.array(text).optional(), matching: z.unknown().optional(),
+  rightOptions: z.array(text).optional().catch(undefined), matching: z.unknown().optional(),
   items: z.array(z.unknown()),
 });
 
@@ -69,6 +71,12 @@ const eachReadable = <T>(rows: unknown[], limit: number, parse: (v: unknown) => 
     else good.push(value);
   });
   return { good, omitted };
+};
+
+// An item without its question is damaged too: it is named by its own place on the page.
+const readableItem = (raw: unknown) => {
+  const item = gradeItem.safeParse(raw).data;
+  return item?.question.trim() ? item : undefined;
 };
 
 const optionText = z.union([z.string().trim().min(1), z.number()]).transform(String);
@@ -98,7 +106,7 @@ const withoutFigure = <T extends { figure?: unknown }>({ figure: _figure, ...res
 export const parseGradeValue = (value: unknown, figures: boolean): GradeReply => {
   const { matching: rawMatching, items: rawItems, skipped, points: rawPoints, ...sheet } = gradeReply.parse(withQuestionList(value, 'items'));
   const { matching, omitted: missingMatches = [] } = matchingOf(rawMatching);
-  const items = eachReadable(rawItems, MAX_GRADE_ROWS, raw => gradeItem.safeParse(raw).data, gradeLabel);
+  const items = eachReadable(rawItems, MAX_GRADE_ROWS, readableItem, gradeLabel);
   const omitted = [...items.omitted, ...missingMatches];
   const points = repairPoints(rawPoints, () => {});
   return { ...sheet, skipped: [...skipped, ...omitted], ...(omitted.length ? { omitted } : {}),

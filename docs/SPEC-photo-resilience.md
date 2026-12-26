@@ -32,7 +32,9 @@ Parent report 2026-12-26: a photo of a whole worksheet in 拍照读题 or 聊一
 - **P3 Inventory check stays (R146.1).** `parseLesson` still throws when labels and questions disagree. That mismatch gets one retry;
   if it persists, or no time is left for a retry, return the readable questions with the missing labels in `skipped`.
   Over 15 labels: keep the first 15 and list the rest in `skipped`. Never omit a question silently.
-- **P4 Grading.** Items with an empty question go to `skipped` and the others are graded. None left is `no_items`.
+- **P3b Harmless quirks.** A `null` list (`options`, `visibleLabels`, `rightOptions`) counts as absent, and a capitalised subject
+  is accepted. Neither costs a question or a page.
+- **P4 Grading.** Items with an empty question go to `skipped`, each named by its own place on the page, and the others are graded. None left is `no_items`.
   Calculator, reading-confirmation and marking rules do not change. An incomplete result must not be cached.
 - **P5 One time budget.** A photo request (read or grade, all attempts and SDK retries) ends within 150 s through the existing `signal`.
   No second attempt when the first used over half of the budget. Out of time is a new code `timeout` (504).

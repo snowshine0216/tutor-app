@@ -11,11 +11,12 @@ could not distinguish a slow call from a failed-and-retried call. Branch `feat/t
   response body has been read completely, cancelled, or failed), optional time to response headers (`headersMs`), and outcome
   (`outcome`: integer HTTP status 100–599, or fixed category `'network' | 'timeout' | 'aborted'`). A body failure after a
   `2xx` is recorded as `'network' | 'timeout' | 'aborted'` (never as a success); a deadline during the body is `'timeout'`.
-  A non-`2xx` response whose body is read or cancelled keeps its HTTP status. No attempt is left unsettled when a call
+  A non-`2xx` response whose body is read or cancelled keeps its HTTP status, unless the attempt was stopped first. An attempt
+  that is stopped by a timeout, deadline or caller ends at that moment, even when its body notices later or never. No attempt is left unsettled when a call
   finishes. Successful calls, failed calls, and calls stopped by their deadline all record them (including an in-flight
   attempt when the deadline wins `Promise.race`).
 - **HOST.** The record also holds the provider host name only (`host`, lower-case `URL.hostname`, for example
-  `dashscope.aliyuncs.com`), so regions can be compared later.
+  `dashscope.aliyuncs.com`), so regions can be compared later. A stored value that is not exactly a hostname is dropped.
 - **SAFE.** Never record an API key, header, full URL, query string, path, userinfo, request body, or raw error text in
   `attempts` or `host`. Both write and trace-read sanitize these fields.
 - **STORE.** Keep one `usage` row per model call. Store `host` and `attempts` in the existing `meta` JSON column. No database

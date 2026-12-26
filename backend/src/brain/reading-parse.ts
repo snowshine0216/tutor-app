@@ -1,7 +1,7 @@
-import { buildEnglishFillSpec, optionIndex, plausible, SUBJECTS, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type Subject } from '@tutor/shared';
+import { buildEnglishFillSpec, optionIndex, plausible, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type Subject } from '@tutor/shared';
 import { z } from 'zod';
 import { mathSubject } from './math-reading';
-import { extractJson, figureField } from './parse';
+import { extractJson, figureField, subjectField } from './parse';
 import { fieldsOf, repairPoints, repairTeaching, withQuestionList } from './reading-fields';
 import type { ReportPhotoReply } from './photo-call';
 
@@ -21,8 +21,9 @@ const numbering = z.object({
   n: z.coerce.number().int().positive().optional().catch(undefined),
   label: label.optional().catch(undefined),
 });
+const sentence = line(400);
 const question = numbering.extend({
-  sentence: line(400), meaning: line(400), prompt: line(100),
+  sentence, meaning: line(400), prompt: line(100),
   kind: z.enum(KINDS).catch('other').default('other'),
   keywords: z.array(z.object({ word: line(60), meaning: line(100) })).max(5).default([]),
   options: z.array(line(180)).max(30).default([]),
@@ -34,7 +35,7 @@ const question = numbering.extend({
 }).refine(q => !(q.kind === 'match' || /match the word|连线|连一连/i.test(q.sentence)) || q.options.length > 0);
 
 const page = z.object({
-  subject: z.enum(SUBJECTS), visibleLabels: z.array(label).optional(),
+  subject: subjectField, visibleLabels: z.array(label).nullish().transform(v => v ?? undefined),
   questions: z.array(z.unknown()), points: z.unknown().optional(),
 });
 
@@ -101,7 +102,7 @@ const scanLabels = (questions: unknown[], inventory?: string[]) => {
   const aligned = inventory && labels.length >= Math.min(PAGE_LIMIT, inventory.length)
     && labels.every((label, i) => label === undefined || label === inventory[i]);
   return labels.map((label, i) => label
-    ?? (aligned && !fieldsOf(questions[i]).sentence ? inventory[i] : undefined) ?? String(i + 1));
+    ?? (aligned && !sentence.safeParse(fieldsOf(questions[i]).sentence).success ? inventory[i] : undefined) ?? String(i + 1));
 };
 
 const pagePositions = (labels: string[], overflow?: string[]) => {

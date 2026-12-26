@@ -108,3 +108,19 @@ it('treats an empty visible inventory as a mismatch and keeps the readable quest
   expect((await read(provider)).questions.map(q => q.label)).toEqual(['19']);
   expect(provider.calls).toHaveLength(2);
 });
+
+it('keeps every question when the model writes null for choices or labels, or capitalises the subject', { meta: { guards: ['R359.1'] } }, async () => {
+  const provider = fakeProvider([raw([question('1', { options: null }), question('2')], { subject: 'Math', visibleLabels: null })]);
+  const result = await read(provider);
+  expect(result.questions.map(q => [q.label, q.options])).toEqual([['1', []], ['2', []]]);
+  expect(result.skipped).toBeUndefined();
+  expect(provider.calls).toHaveLength(1);
+});
+
+it('names only the paper label of an unlabelled question whose text is unusable', { meta: { guards: ['R359.2'] } }, () => {
+  for (const sentence of ['   ', 'x'.repeat(401)]) {
+    const result = parseLesson(raw([question('19'), { ...question('20'), label: undefined, sentence }, question('21')], { visibleLabels: ['19', '20', '21'] }));
+    expect(result.questions.map(q => q.label)).toEqual(['19', '21']);
+    expect(result.skipped).toEqual(['20']);
+  }
+});

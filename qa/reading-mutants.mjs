@@ -59,6 +59,11 @@ const cases = [
   ['web/src/reading/steps', 'steps', "l.subject === 'math' && l.questions.length > 0", "l.subject === 'math'", 'R358.15'],
   ['backend/src/brain/reading-fields', 'notes-page', '{ ...reply, [list]: [] }', 'value', 'R358.10'],
   ['backend/src/brain/reading-fields', 'notes-page', 'list in reply || !repairPoints(reply.points, () => {}).length', 'list in reply', 'R358.11'],
+  ['backend/src/brain/reading', 'notes-page-cut', 'sawQuestions = true;', '', 'R358.18'],
+  ['backend/src/voice/tools/sheet', 'notes-page-cut', 'skipped.length ? CUT_NEXT : NO_QUESTIONS_NEXT', 'NO_QUESTIONS_NEXT', 'R358.19'],
+  ['backend/src/voice/tools/runner', 'notes-page-cut', '...(s.skipped.length ? { skipped: s.skipped } : {}),', '', 'R358.20'],
+  ['backend/src/brain/providers/call-attempts', 'call-attempts-abort', 'if (entry.outcome === null) entry.fallbackOutcome = outcome;', '', 'R357.9'],
+  ['backend/src/brain/providers/call-attempts', 'call-attempts-abort', "attemptSignal?.addEventListener('abort', stopped, { once: true });", '', 'R357.8'],
   // R111: each layer against a late frame of a cancelled reply, by its own guarded test.
   ['backend/src/voice/relay-state', 'relay-state', 'state.awaitingStart', 'false', 'R111.2'],
   ['backend/src/voice/relay', 'relay-lifecycle', 'if (lifecycle.awaitingStart) {', 'if (false) {', 'R111.3'],

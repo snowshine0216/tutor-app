@@ -48,13 +48,13 @@ export const PhotoOffer = ({ onFile }: { onFile: (f?: File) => void }) => (
 const multiStep = (items: readonly GradedItem[], it: GradedItem) => Boolean(it.part) && items.filter((x) => x.n === it.n).length > 1;
 
 type SheetData = NonNullable<ToolView['sheet']>;
-const SheetNotes = ({ sheet: { notes, points, items, subject } }: { sheet: SheetData }) => {
+const SheetNotes = ({ sheet: { notes, points, items, subject, skipped } }: { sheet: SheetData }) => {
   const lang = subject === 'english' ? 'en' : undefined;
   return <>
     {notes?.length ? <div className="talk-notes" aria-label="知识点">
       {notes.map((line, i) => <p key={i} lang={lang}>{line}</p>)}</div> : null}
     {items.length === 0 && points?.length ? <div className="talk-notes" aria-label="知识点">
-      <p className="note">这一页只有知识点，没有题目。</p>
+      <p className="note">{skipped?.length ? `有题目没拍全：${skipped.join('；')}。先学知识点，再重新拍一张吧。` : '这一页只有知识点，没有题目。'}</p>
       {points.map((p, i) => <article key={i}><p lang={lang}>{p.text}</p><p>{p.explain}</p></article>)}</div> : null}
   </>;
 };

@@ -98,3 +98,17 @@ it('preserves ordinary questions when the matching collection itself has the wro
   expect(result.skipped).toEqual(['连线题']);
   expect(result.matching).toEqual([]);
 });
+
+it('keeps a graded page when the model writes null for the right column or capitalises the subject', { meta: { guards: ['R359.3'] } }, async () => {
+  const provider = fakeProvider([JSON.stringify({ subject: ' English ', title: 't', rightOptions: null, items: [{ ...item, check: { kind: 'none' } }] })]);
+  const result = await gradePhoto(deps(provider), input());
+  expect([result.items.length, result.subject]).toEqual([1, 'english']);
+  expect(provider.calls).toHaveLength(1);
+});
+
+it('names each of two damaged unnumbered items by its own place on the page', { meta: { guards: ['R359.4'] } }, async () => {
+  const provider = fakeProvider([JSON.stringify({ subject: 'math', title: '口算', items: [null, { question: '' }, { ...item, n: 3 }] })]);
+  const result = await gradePhoto(deps(provider), input());
+  expect(result.items.map(it => it.n)).toEqual([3]);
+  expect(result.skipped).toEqual(['第1题', '第2题']);
+});

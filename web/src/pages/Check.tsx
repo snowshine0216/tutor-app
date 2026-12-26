@@ -26,7 +26,7 @@ const errorKey = (e: unknown): { key: Key; parent?: string } => {
 
 // Where a checked photo leads: her readings to confirm, or the study notes when the page has no questions (T143).
 const landing = (r: GradeResult, lang: Lang): { to: Phase; note: string; say: string } => (r.items.length === 0 && r.points?.length
-  ? { to: 'notes', note: r.cached ? '（这张照片之前看过，用了缓存的结果）' : '', say: nothingToCheck(lang) }
+  ? { to: 'notes', note: r.cached ? '（这张照片之前看过，用了缓存的结果）' : '', say: nothingToCheck(lang, Boolean(r.skipped?.length)) }
   : { to: 'confirm', note: r.cached ? '（这张照片之前批改过，用了缓存的结果）' : '', say: t(lang, 'confirmSay') });
 
 const ResultHead = ({ items, lang }: { items: GradedItem[]; lang: Lang }) => {
@@ -153,7 +153,7 @@ export const Check = () => {
         <ConfirmPanel res={res} lang={lang} edits={edits} onEdit={(i, v) => setEdits((e) => ({ ...e, [i]: v }))} figs={figs} figureWait={figureWait} busy={busy} onConfirm={confirm} />
       )}
 
-      {res && phase === 'notes' && <NotesResult points={res.points ?? []} subject={res.subject} lang={lang} onReset={reset} />}
+      {res && phase === 'notes' && <NotesResult points={res.points ?? []} subject={res.subject} lang={lang} cut={Boolean(res.skipped?.length)} onReset={reset} />}
 
       {res && phase === 'done' && (
         <>

@@ -7,6 +7,7 @@ import { ReadAlong } from './ReadAlong';
 import { questionOf, readSteps } from './steps';
 import { SheetView } from '../talk/ToolPanels';
 import { NotesResult } from '../check/NotesResult';
+import { NO_TOOLS, toolsReduce } from '../talk/tools';
 
 const points = [
   { text: 'Key Points 1: Hello\nSay hello to greet someone.', explain: '用来打招呼的句子。' },
@@ -54,5 +55,22 @@ describe('notes-only web pages', () => {
     expect(checkHtml).toContain('Key Points 1: Hello');
     expect(checkHtml).toContain('没有需要批改的题目');
     expect(checkHtml).not.toContain('0 / 0');
+  });
+
+  it('tells her a question was cut off instead of saying the page has none', { meta: { guards: ['R358.22'] } }, () => {
+    const skipped = ['第3题右边没拍全'];
+    const talkHtml = renderToStaticMarkup(
+      <SheetView sheet={{ subject: 'english', title: 'Key Points', items: [], points, skipped, pending: [] }} />,
+    );
+    expect(talkHtml).toContain('第3题右边没拍全');
+    expect(talkHtml).not.toContain('没有题目');
+    const result = (lang: 'zh' | 'en') => renderToStaticMarkup(
+      <NotesResult points={points} subject="english" lang={lang} cut onReset={() => undefined} />,
+    );
+    expect(result('zh')).toContain('没拍全');
+    expect(result('zh')).not.toContain('没有需要批改的题目');
+    expect(result('en')).not.toContain('nothing to check');
+    const view = toolsReduce(NO_TOOLS, { type: 'show', view: 'sheet', subject: 'english', title: 't', items: [], points, skipped, pending: [] });
+    expect(view.sheet?.skipped).toEqual(skipped);
   });
 });

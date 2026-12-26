@@ -46,6 +46,7 @@ export const repairPoints = (value: unknown, repair: Repair) =>
   collection(value, POINT_LIMIT, repair, pair('text', 'explain', POINT_TEXT_MAX, POINT_EXPLAIN_MAX, repair));
 
 const readingOptions = (value: unknown, repair: Repair) => {
+  if (value === null) { repair(); return []; }
   if (!Array.isArray(value)) return value;
   if (value.length > 30) repair();
   return value.slice(0, 30).map(option => {

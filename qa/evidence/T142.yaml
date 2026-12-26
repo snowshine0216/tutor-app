@@ -15,11 +15,15 @@ acs:
       - 'test: backend/src/brain/providers/call-attempts-body.test.ts :: preserves status, headers, url, body and json() and settles 500 retry then 200'
       - 'test: backend/src/brain/providers/call-attempts-body.test.ts :: settles a 500 followed by 200 through the SDK with headersMs on both attempts'
       - 'test: backend/src/brain/call-attempts-store.test.ts :: records the in-flight attempt as timeout when the photo deadline wins Promise.race'
+      - 'test: backend/src/brain/providers/call-attempts-abort.test.ts :: is recorded as a timeout before the retry finishes'
+      - 'test: backend/src/brain/providers/call-attempts-abort.test.ts :: records why the call stopped, not the unread error status'
+      - 'test: backend/src/brain/providers/call-attempts-abort.test.ts :: keeps the status of an error reply whose body was dropped before a retry'
   - id: HOST
     text: 'The record holds only the lower-case provider hostname so regions can be compared later.'
     kind: unit
     evidence:
       - 'test: backend/src/brain/providers/call-attempts.test.ts :: keeps only the lower-case hostname'
+      - 'test: backend/src/brain/providers/call-attempts.test.ts :: accepts nothing but a real hostname when reading a stored host'
   - id: SAFE
     text: 'Keys, headers, full URLs, query strings, request bodies, and raw error text are never recorded or exposed in host or attempts.'
     kind: unit
@@ -28,6 +32,7 @@ acs:
       - 'test: backend/src/brain/providers/call-attempts-body.test.ts :: sanitizes optional headersMs and keeps rows without headersMs valid'
       - 'test: backend/src/brain/providers/call-attempts.test.ts :: records network and timeout failures without leaking error text'
       - 'test: backend/src/brain/call-attempts-store.test.ts :: drops unsafe host or attempt fields when reading legacy or corrupted rows'
+      - 'test: backend/src/brain/providers/call-attempts.test.ts :: accepts nothing but a real hostname when reading a stored host'
   - id: ISOLATION
     text: 'Concurrent model calls on the same provider instance never mix their attempts.'
     kind: unit

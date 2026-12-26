@@ -2,7 +2,10 @@
 type AttemptOutcome = number | 'network' | 'timeout' | 'aborted';
 export type CallAttempt = { ms: number; headersMs?: number; outcome: AttemptOutcome };
 export type CallAttemptInfo = { host?: string; attempts?: CallAttempt[] };
-type AttemptHandle = { markHeaders: (fallbackOutcome?: AttemptOutcome) => void; finish: (outcome: AttemptOutcome) => void };
+type AttemptHandle = {
+  markHeaders: (fallbackOutcome?: AttemptOutcome) => void; finish: (outcome: AttemptOutcome) => void;
+  stop: (outcome: 'timeout' | 'aborted') => void; // the call gave up on it: that is the outcome, not an unread error status
+};
 
 export type AttemptTracker = {
   setHost: (raw: string) => void;
@@ -16,6 +19,7 @@ const TIMEOUT_CODES = new Set([
   'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT', 'UND_ERR_CONNECT_TIMEOUT', 'ETIMEDOUT',
 ]);
 const SAFE_HOST = /^[a-z0-9.\-:\[\]]+$/;
+const HOST_LABELS = /^(?:\[.+\]|[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)*)$/;
 
 const isHttpStatus = (v: unknown): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= 100 && v <= 599;
@@ -33,8 +37,9 @@ export const safeHost = (baseURL: string): string | undefined => {
 };
 
 export const sanitizeHost = (value: unknown): string | undefined => {
-  if (typeof value !== 'string' || !value || value.includes('/')) return undefined;
-  return SAFE_HOST.test(value.toLowerCase()) ? value.toLowerCase() : undefined;
+  if (typeof value !== 'string') return undefined;
+  const host = value.toLowerCase();
+  return safeHost(`http://${host}`) === host && HOST_LABELS.test(host) ? host : undefined;
 };
 
 const oneAttempt = (value: unknown): CallAttempt | null => {
@@ -97,6 +102,7 @@ const makeEntryHandle = (entry: Entry, clock: () => number): AttemptHandle => ({
     if (fallbackOutcome !== undefined) entry.fallbackOutcome = fallbackOutcome;
   },
   finish: (outcome) => settle(entry, clock, outcome),
+  stop: (outcome) => { if (entry.outcome === null) entry.fallbackOutcome = outcome; settle(entry, clock, outcome); },
 });
 
 export const createAttemptTracker = (
@@ -165,6 +171,9 @@ export const wrapFetchWithAttempts = (
 ): typeof fetch => async (input, init) => {
   const handle = tracker.begin();
   const attemptSignal = init?.signal ?? undefined;
+  // A body may notice an abort seconds later, or never: the attempt ends here, before any retry is recorded.
+  const stopped = () => handle.stop(callerSignal?.aborted && !isTimeoutReason(callerSignal.reason) ? 'aborted' : 'timeout');
+  attemptSignal?.addEventListener('abort', stopped, { once: true });
   try {
     const res = await baseFetch(input, init);
     return wrapResponse(res, handle, callerSignal, attemptSignal);

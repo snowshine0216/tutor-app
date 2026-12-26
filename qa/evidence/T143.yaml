@@ -10,6 +10,7 @@ acs:
       - 'test: backend/src/routes/notes-page.test.ts :: POST /api/read returns a notes-only lesson in one call, and /api/read/ask and /api/read/review return non-500 responses'
       - 'test: backend/src/brain/notes-page.test.ts :: counts as an empty list when the notes are usable, in one call'
       - 'test: backend/src/brain/notes-page.test.ts :: stays a bad reply when the notes are unusable or the list is malformed'
+      - 'test: backend/src/brain/notes-page-cut.test.ts :: never replaces a first reply that already showed a question'
   - id: LONG
     text: 'Full-page notes (~700-1200 chars, explain up to 400 chars) arrive complete within bounded limits.'
     kind: unit
@@ -17,7 +18,7 @@ acs:
       - 'test: backend/src/brain/notes-page.test.ts :: preserves full-page notes up to ~1200 chars and explains up to 400 chars while staying bounded'
       - 'test: backend/src/brain/reading-resilience.test.ts :: clamps knowledge boxes, meaning, keywords and option counts and drops invalid boxes and keywords'
   - id: PROMPT
-    text: 'Reading and grading prompts accept notes-only pages, forbid invented questions, split big boxes by section, ignore edge sheets, and return unreadable only when neither is readable.'
+    text: 'Reading and grading prompts accept notes-only pages, forbid invented questions, split big boxes by section, and ignore edge sheets; the reading prompt returns unreadable only when neither is readable, and the grading prompt never offers unreadable.'
     kind: unit
     evidence:
       - 'test: backend/src/brain/notes-page.test.ts :: reading prompt allows notes-only pages, forbids invented questions, splits sections, and ignores edge sheets'
@@ -35,6 +36,7 @@ acs:
     evidence:
       - 'test: backend/src/brain/notes-page.test.ts :: questionAt, askLesson, recordTurn and voice reading tools handle a notes-only lesson without crashing'
       - 'test: backend/src/brain/notes-page.test.ts :: gives the voice tutor a kit that never grades, moves on or saves on a notes-only page'
+      - 'test: backend/src/brain/notes-page-cut.test.ts :: answers a question about a notes-only lesson without a model call'
       - 'test: backend/src/routes/notes-page.test.ts :: POST /api/read returns a notes-only lesson in one call, and /api/read/ask and /api/read/review return non-500 responses'
   - id: TALK
     text: '/api/grade succeeds for a notes-only page with items: [] and points (preserving notes); Talk teaches one point at a time in English first without answers/scores/question 1; Check shows notes with nothing-to-check message; no attempts saved.'
@@ -45,6 +47,9 @@ acs:
       - 'test: backend/src/brain/notes-page.test.ts :: a notes-only photo is shown on the Talk page and nothing is saved when the chat ends'
       - 'test: backend/src/routes/notes-page.test.ts :: POST /api/grade succeeds for a notes-only page and keeps 422 for empty pages or corrupt items'
       - 'test: web/src/reading/NotesOnly.test.tsx :: SheetView and NotesResult show notes and a clear nothing-to-check message without 0/0'
+      - 'test: web/src/reading/NotesOnly.test.tsx :: tells her a question was cut off instead of saying the page has none'
+      - 'test: backend/src/brain/notes-page-cut.test.ts :: tells her a question was cut off and never says there are none'
+      - 'test: backend/src/brain/notes-page-cut.test.ts :: sends the cut-off question to the Talk page'
   - id: JOURNEY
     text: 'J11 and J4 include notes-only journey steps and feature docs are updated.'
     kind: ui
