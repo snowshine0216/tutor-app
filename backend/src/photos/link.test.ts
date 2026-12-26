@@ -151,7 +151,8 @@ describe('photo linking', () => {
     const { linkPhotos } = await import('./link');
     w = await openPhotoWorld();
     writeTrace(w.dataDir, `${imgHash}.jpg`, jpeg(16, 16));
-    const rows = Array.from({ length: 5 }, (_, i) => toAttempt(attemptOf({ worksheetId: wsId, question: `q${i}` }), new Date(), `r-${i}`));
+    const now = new Date(); // one save has one time; a second one would hide the rows before it
+    const rows = Array.from({ length: 5 }, (_, i) => toAttempt(attemptOf({ worksheetId: wsId, question: `q${i}` }), now, `r-${i}`));
     saveAttempts(w.db, rows);
     traceCalls.count = 0;
     expect(linkPhotos(w.db, w.dataDir)).toBe(5);
