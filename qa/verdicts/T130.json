@@ -1,0 +1,121 @@
+{
+  "statement": {
+    "task": "T130",
+    "candidate": "6809574e59053a93359f5e6c3ad1ed2cea7f1e22",
+    "builderId": "agent-builder",
+    "runId": "20261225-140255-6809574",
+    "policyDigest": "97b05dada21579162a50730607461dd470e3ab96ba3576ba972a404de66d3836",
+    "criteria": [
+      "COPY",
+      "SEAL",
+      "FAIL",
+      "SECRET",
+      "INSTALL",
+      "RESTORE",
+      "STATE",
+      "PAGE",
+      "H1"
+    ],
+    "evidenceDigest": "2b58bc8fad9c399fb4f693f7b5c019b3b57a9f9b10b024a7746d7e6078600151",
+    "runStartedAt": "2026-12-25T14:02:55.136Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "t130-independent-reviewer",
+      "sessionId": "t130-grader-20261225-6809574",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-25T14:52:18.000Z",
+    "counterexample": "In scratch copies I made 46 separate breakages. Among them, uploading without encryption, skipping the size check, leaving plain files, printing the key, treating an old record as fresh and deleting the settings file all made cited tests fail. Three were not caught: two remove a guard that a second one repeats, so the run still fails as it should, and one rewrites the SOP restore block, whose test matches text only; I ran the shipped block and it works.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "COPY",
+        "status": "MET",
+        "evidence": [
+          "qa/src/deploy/offsite-copy.test.ts, 5 tests passed",
+          "deploy/src/offsite-pack.ts",
+          "deploy/src/offsite-upload.ts"
+        ],
+        "finding": "The size check, record-after-confirm, new name per run, size limit and WAL-safe copy were each broken in a scratch copy and a cited test failed every time. With the shipped code and real age 1.4.0, 5000 rows still only in the WAL and 301 photos in nested folders with spaces and Chinese names all came back. A missing length or a 403, 404 or 500 on the size request is never recorded as success. The copy now also includes the figures folder of the paused original-figure feature; dropping it fails a test. A symlink in a photo folder stops the whole photo copy with an error instead of leaving the photo out."
+      },
+      {
+        "id": "SEAL",
+        "status": "MET",
+        "evidence": [
+          "qa/src/deploy/offsite-seal.test.ts, 4 SEAL tests passed",
+          "deploy/src/offsite.ts",
+          "deploy/src/offsite-settings.ts"
+        ],
+        "finding": "Sending the plain file, skipping encryption, and leaving the plain file or uncompressed copy before upload were all caught. I checked with real age that classic and post-quantum keys both work, that uploads begin with the age header and that the wrong key cannot open them. Leaving the plain photo archive in place during upload and dropping the root-owner rule are now caught too. I also ran both cases directly: only the encrypted file was in staging, and the real command refused a settings file not owned by root."
+      },
+      {
+        "id": "FAIL",
+        "status": "MET",
+        "evidence": [
+          "qa/src/deploy/offsite-fail.test.ts, 6 tests passed",
+          "qa/src/deploy/offsite-faults.test.ts, 6 tests passed"
+        ],
+        "finding": "Exit 0 on failure, losing the last good entry, no staging cleanup and ignoring the lock were all caught. With the real command, SIGTERM during upload gave exit 1, empty staging and no lock; after SIGKILL only the encrypted file remained and the next run cleaned it. Nine upload statuses and an unreachable server all failed cleanly. The symlinked database is now really tested: two guards refuse it, and removing both fails the test. Limit: after downtime the photo job waits for the database job when both are queued; if photos has already started, the database copy can miss that night and runs again the next one. I did not test this on systemd."
+      },
+      {
+        "id": "SECRET",
+        "status": "MET",
+        "evidence": [
+          "qa/src/deploy/offsite-seal.test.ts, 2 SECRET tests passed",
+          "deploy/src/offsite-upload.ts"
+        ],
+        "finding": "Putting the key in curl's arguments, the success log or the failure log was caught. The process list did not show it during a real run, and it was absent from arguments, logs and the record across nine upload statuses and four bad size replies. A key in the refused (403) message or in curl's environment is now caught as well."
+      },
+      {
+        "id": "INSTALL",
+        "status": "MET",
+        "evidence": [
+          "qa/src/deploy-files/offsite.test.ts, 4 INSTALL tests passed",
+          "deploy/install.sh",
+          "deploy/install-lib.sh"
+        ],
+        "finding": "Deleting or changing the settings file and skipping the checksum were caught. I ran the real unit function with a stand-in systemctl: compared with the base it adds only enable and start for the two new timers and restarts nothing. The age step passes the pinned version and checksum and is skipped on a second run. Adding or changing to a service restart, dropping the age step and loosening the settings file mode are now all caught. Not run on a real server."
+      },
+      {
+        "id": "RESTORE",
+        "status": "MET",
+        "evidence": [
+          "qa/src/deploy/offsite-restore.test.ts, 3 RESTORE tests passed",
+          "qa/src/deploy-files/offsite.test.ts RESTORE test passed",
+          "docs/SOP-deploy.md section 18"
+        ],
+        "finding": "I ran the SOP decrypt, unpack and check commands on stored copies made with real age 1.4.0, for both key types: row counts matched and trace, lab, voice-incidents and video-tasks.json were identical; the figures file is compared by the cited test. A database with a damaged page is refused. Removing the integrity check and adding an ignored file are now caught. The new photo restore block kept existing modes and still repaired ownership after a failed copy, in scratch folders with a stand-in ssh. Limits: the SOP test matches text only; the ownership change on a server and a copy from the live bucket were not run."
+      },
+      {
+        "id": "STATE",
+        "status": "MET",
+        "evidence": [
+          "backend/src/routes/offsite.test.ts, 6 tests passed",
+          "qa/src/deploy/offsite-contract.test.ts, 1 test passed",
+          "qa/src/deploy/offsite-restore.test.ts, 2 STATE tests passed"
+        ],
+        "finding": "Treating an old record as fresh, a damaged one as not set up, and ignoring the start date were all caught. Writing a record without settings is now caught. The app reads the record path only at start, so the SOP now tells the parent to restart Tutor after the install and to check that the route says it is set up; removing that restart step fails a test. The restart stays a manual step."
+      },
+      {
+        "id": "PAGE",
+        "status": "MET",
+        "evidence": [
+          "J9 steps 1 to 5 screenshots and trace of this run",
+          "web/src/settings/offsite.test.tsx, 4 tests passed"
+        ],
+        "finding": "The images of steps 1, 2, 4 and 5 show the unset state, both dates in Singapore time, both warnings in red, the read error at phone width and the 14, 90 and 35 day limits. In this run the two step 3 layout images are damaged: they repeat the top of the page and do not reach the backup section. I treat that as a screenshot fault: the trace of this run records the section as visible with page width equal to window width at 1280 and 390, the page code is unchanged since an earlier run whose step 3 image was whole at 390 with both warnings, and another journey had the same fault in that earlier run. The journey uses made-up route replies; the route itself is covered by STATE."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T130.yaml H1",
+          "tasks/plan-offsite-backup.md",
+          "tasks/todo-offsite-backup.md"
+        ],
+        "finding": "The recorded wording is met: the parent agreed on 2026-12-25, relayed by the coordinating agent; I could not confirm it directly. The bucket setup, the install, the first real copies and the restore drill are open tasks and are not proven here."
+      }
+    ]
+  }
+}

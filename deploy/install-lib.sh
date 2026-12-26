@@ -79,3 +79,17 @@ validate_phoenix_env() {
   echo "incomplete Phoenix configuration: check PHOENIX_SECRET and PHOENIX_DEFAULT_ADMIN_INITIAL_PASSWORD" >&2
   return 1
 }
+
+install_age_archive() {
+  dest=$1
+  version=$2
+  file=$3
+  want=$4
+  tmp=$(mktemp -d)
+  fetch_checked "$tmp" "$file" "https://github.com/FiloSottile/age/releases/download/v${version}/${file}" "$want"
+  tar -xzf "$tmp/$file" -C "$tmp"
+  mv "$tmp/age/age" "$dest"
+  chmod 0755 "$dest"
+  own root:root "$dest"
+  rm -rf "$tmp"
+}

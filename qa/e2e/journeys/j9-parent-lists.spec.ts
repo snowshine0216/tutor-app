@@ -109,3 +109,53 @@ test('J9 trace export status shows sent, waiting, pending clear and cleared acro
   });
   expect(errors).toEqual([]);
 });
+
+const routeOffsite = (page: Page, status: number, body: unknown) =>
+  page.route('**/api/offsite/status', (route) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }));
+
+const showUnset = async (page: Page) => {
+  await routeOffsite(page, 200, { setUp: false, database: null, photos: null, warning: null });
+  await page.goto('/parent/settings');
+  await expect(page.getByRole('heading', { name: '异地备份' })).toBeVisible();
+  await expect(page.getByText('未设置')).toBeVisible();
+};
+
+const showWarning = async (page: Page) => {
+  await page.unroute('**/api/offsite/status');
+  await routeOffsite(page, 200, { setUp: true, database: { at: '2026-12-22T19:45:00.000Z' }, photos: { at: '2026-12-10T20:15:00.000Z' }, warning: 'both' });
+  await page.reload();
+  await expect(page.getByText('数据库：2026/12/23 03:45')).toBeVisible();
+  await expect(page.getByText('照片：2026/12/11 04:15')).toBeVisible();
+  await expect(page.getByText('备份超过 48 小时没有成功，请检查服务器。')).toBeVisible();
+  await expect(page.getByText('照片备份超过 8 天没有成功，请检查服务器。')).toBeVisible();
+};
+
+const showError = async (page: Page) => {
+  await page.unroute('**/api/offsite/status');
+  await routeOffsite(page, 500, { error: 'boom' });
+  await page.reload();
+  await expect(page.getByText('读不到备份状态')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '模型' })).toBeVisible();
+};
+
+const checkOffsiteLayout = async (page: Page, width: number) => {
+  await expect(page.getByRole('heading', { name: '异地备份' })).toBeVisible();
+  const { scroll, client } = await page.evaluate<{ scroll: number; client: number }>('({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth })');
+  expect(scroll, `/parent/settings scrolls sideways at ${width} px`).toBeLessThanOrEqual(client);
+};
+
+test('J9 offsite backup status shows unset, dates, warnings, errors and retention across 1280 and 390', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await step(page, info, 1, 'offsite-unset', () => showUnset(page));
+  await step(page, info, 2, 'offsite-warning', () => showWarning(page));
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await viewportStep(page, info, 3, 'offsite-layout', () => checkOffsiteLayout(page, width));
+  }
+  await step(page, info, 4, 'offsite-error', () => showError(page));
+  await step(page, info, 5, 'offsite-retention-note', async () => {
+    await page.goto('/parent/trace');
+    await expect(page.getByText(/每晚服务器备份最多保留 14 天；加密的异地备份中，文字最多保留 90 天，照片最多保留 35 天。/)).toBeVisible();
+  });
+  expect(errors.filter((e) => e !== 'HTTP 500 /api/offsite/status' && !/status of 500|Failed to load resource/i.test(e))).toEqual([]);
+});

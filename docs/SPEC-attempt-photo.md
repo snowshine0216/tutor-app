@@ -1,6 +1,6 @@
 # T127 The worksheet photo in 学习情况
 
-Status: first version (faab96a) accepted by the parent on 2026-12-25 ("accept"). Added after reviews (43ebe97) and accepted by the parent on 2026-12-26 ("Agree, committed"): the details of P4, P5, P6 and P9, and the limits after the fourth. Tasks: [todo-attempt-photo.md](../tasks/todo-attempt-photo.md).
+Status: first version (faab96a) accepted by the parent on 2026-12-25 ("accept"). Added after reviews (43ebe97) and accepted by the parent on 2026-12-26 ("Agree, committed"): the details of P4, P5, P6 and P9, and the limits after the fourth. Changed after the last review and waiting for the parent: the wording of P11 and the limit on backups. Tasks: [todo-attempt-photo.md](../tasks/todo-attempt-photo.md).
 T108 (one crop per question, `FIGURES_ENABLED`) stays paused and off. This feature does not use its tables, routes or flag.
 
 ## 1. Problem
@@ -29,7 +29,7 @@ the first 16 characters of the same hash. Nothing links them, 清除调用记录
 | P8 | A file is served only while an active (not deleted) row uses it |
 | P9 | Deleting rows, 换一张 and 移除图片 delete the old file once no visible row uses it, and delete in the same transaction every `sheet`/`parent` line that names that file (`none` lines stay). Visible means shown by 答题记录 (`latestHomework`): an older check of the same sheet, hidden behind the newer one, does not keep a file. Files go after COMMIT; a failed removal is logged and the reply stays 200. A failed database write after an upload removes the new file unless a line uses it |
 | P10 | An upload is a JPEG of at most 4 MB and 2,048 px a side, checked by the server (`inspectJpeg`). The page converts any chosen photo first (`shrinkPhoto`) |
-| P11 | Photos and their names never reach a model, the voice provider or Phoenix |
+| P11 | This feature sends no photo and no photo name to a model, the voice provider or Phoenix. A sheet page has the same file name as in the call records, and the older export (T124) already puts that name in its Phoenix links |
 
 ## 4. Interface
 
@@ -51,7 +51,7 @@ the first 16 characters of the same hash. Nothing links them, 清除调用记录
 - Several rows of one sheet show the same page. The parent finds the question on it, or uploads a smaller picture.
 - A photo cleared from the call records before this feature first starts cannot be recovered.
 - Deleting a row does not delete the copy in the call records; 清除调用记录 does, as today.
-- The nightly backup copies the database only. Pictures are copied by the off-server command in the SOP, like other files.
+- The nightly backup copies the database only. The weekly encrypted off-server copy (T130) holds `photos/`, so a lost server disk loses the pictures added since the last Sunday.
 - There is no sweep that deletes unreferenced files in `photos/` at start or on a timer: after a restored backup, such a sweep would delete real pictures.
 - Photographing a sheet twice makes two photos. Deleting the visible row removes only its own; the older one stays in `photos/`, is served at its address and no page shows it. The same goes for an upload on a question that a later check no longer finds, and for a sheet page that only a hidden older row still names.
 - A row saved after its photo was cleared from the call records gets no picture; the parent can add one. If the parent changes the picture of such a 拍照读题 row, that choice is not carried over.

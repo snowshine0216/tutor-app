@@ -7,7 +7,8 @@ so. The pages stay usable on a phone (no sideways scroll at 390 px).
 ## Sub-features
 
 - `j9-costs` shows 费用 totals (孩子使用 / 每张作业 / 识别测试), and the 调用明细 list with filters (从 / 到 / 用途 / 模型 / 类型 / 结果) and paging.
-- `j9-trace` is 调用记录: the same list, newest first, 20 per page, filter and page in the URL, plus the Phoenix sync status (`已全部发送`, `N 条待发送`, `Phoenix 待清除`, `Phoenix 已清除`, and 14-day backup wording).
+- `j9-trace` is 调用记录: the same list, newest first, 20 per page, filter and page in the URL, plus the Phoenix sync status (`已全部发送`, `N 条待发送`, `Phoenix 待清除`, `Phoenix 已清除`, and 14-day server / 90-day text / 35-day photo backup wording).
+- `j9-offsite` shows 异地备份 in 设置 (`未设置`, Singapore dates, 48 h / 8 day warnings in error style, and `读不到备份状态` when the status request fails) across 1280 and 390 px.
 - `j9-dashboard` is 学习情况: KPIs (做过的题 …), with date and subject filters for both KPIs and history. 来源, 对错, 知识点 and 移多补少变式 filter history only. J12 covers selection by variant.
 - `j9-empty` shows `没有符合条件的调用记录。` / `没有符合条件的记录。` with `共 0 条`.
 - `j9-phone` keeps the parent pages without sideways scroll at 390 px.
@@ -33,6 +34,7 @@ Preconditions:
 - **学习情况.** `做过的题` equals `/api/summary` total. `科目` = `语文` adds `subject=chinese`, and the KPI equals the API's 语文 total (it stays after a reload). Then `来源` = `练习` shows `没有符合条件的记录。`.
 - **Phone.** At 390×844, `/parent/costs`, `/parent/trace`, `/parent/dashboard`, `/parent/settings` and `/parent/lab` have `scrollWidth ≤ clientWidth`.
 - **Phoenix sync status.** A private QA server pointed at a local fake Phoenix verifies `/parent/trace` shows `已全部发送`, opens a recorded voice row (`她` / `猫老师`, no replay button, no `提示词已清除`), waits for it to send, then shows `1 条待发送` with `暂时不可用` while Phoenix is down, `Phoenix 待清除` (never `Phoenix 已清除` early) after clearing while down, and `已全部发送` + `Phoenix 已清除` once Phoenix recovers, with no sideways scroll at 1280 and 390 px.
+- **Offsite backup status.** On `/parent/settings`, `异地备份` shows `未设置` when unset, Singapore-time dates plus `48 小时` / `8 天` warnings when stale (no sideways scroll at 1280 and 390 px), and `读不到备份状态` when `/api/offsite/status` fails without breaking the rest of 设置; `/parent/trace` states 14-day server, 90-day text and 35-day photo limits.
 
 ## Gotchas
 

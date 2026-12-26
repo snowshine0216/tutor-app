@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ApiError, getSettings, putSettings, type Settings as S, type SettingsResponse } from '../api';
 import { useTutor } from '../tutor';
 import { CacheSection } from '../settings/CacheSection';
+import { OffsiteSection } from '../settings/OffsiteSection';
 import { BrainSlot } from '../settings/BrainSlot';
 import { speedLabel, toNumber } from '../settings/form';
 
@@ -19,6 +20,16 @@ const TextField = ({ label, value, onSave }: { label: string; value: string; onS
   useEffect(() => setRaw(value), [value]);
   return <label>{label}<input value={raw} maxLength={20} onChange={(e) => setRaw(e.target.value)} onBlur={() => raw !== value && onSave(raw)} /></label>;
 };
+
+const FeesSection = ({ s, saveNum }: { s: S; saveNum: (k: NumKey) => (n: number | null) => void }) => (
+  <>
+    <h3>费用</h3>
+    <div className="row">
+      <NumberField label="汇率（1 美元 = ? 元）" value={s.fxRate} step="0.01" onSave={saveNum('fxRate')} />
+      <NumberField label="每月预算提醒（元，0 = 关闭）" value={s.monthlyBudgetCny} step="10" onSave={saveNum('monthlyBudgetCny')} />
+    </div>
+  </>
+);
 
 export const Settings = () => {
   const [data, setData] = useState<SettingsResponse | null>(null);
@@ -101,11 +112,8 @@ export const Settings = () => {
 
       <CacheSection enabled={s.cacheGrading} onToggle={(cacheGrading) => save({ cacheGrading })} />
 
-      <h3>费用</h3>
-      <div className="row">
-        <NumberField label="汇率（1 美元 = ? 元）" value={s.fxRate} step="0.01" onSave={saveNum('fxRate')} />
-        <NumberField label="每月预算提醒（元，0 = 关闭）" value={s.monthlyBudgetCny} step="10" onSave={saveNum('monthlyBudgetCny')} />
-      </div>
+      <FeesSection s={s} saveNum={saveNum} />
+      <OffsiteSection />
     </section>
   );
 };

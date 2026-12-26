@@ -77,7 +77,7 @@ Tutor restore takes the deploy lock before reading pause or phase and requires p
 `rollback` requires phase `idle` and an existing database. Otherwise it exits 1, leaves state, `current`, pause and the service as they were, and directs the operator to wait for the next automatic run and check status. For an eligible rollback it first takes a backup, with the same exit status and preserved state if the backup fails. It then writes `manual-rollback`, stops, points, starts, and writes idle plus pause. Rollback keeps the live database. It refuses a second rollback onto the blocked release. `pause` during an unfinished phase reports pending recovery. Logs go to the journal and omit environment values.
 
 Backups run nightly at 03:30 Singapore time, use SQLite's online backup, and verify a copy in a private staging directory before renaming it into place and pruning. An empty or symlinked source is refused. A failed backup removes its own staging directory and keeps older backups.
-Photos, traces and other files in the data folder are copied by the off-server command in the SOP.
+Photos, traces and other files in the data folder are backed up weekly by the encrypted off-server job (`docs/SPEC-offsite-backup.md`); the manual copy-to-Mac command also remains in the SOP.
 SOP SSH login blocks contain only the login. Subsequent server blocks run inside that session. Remote commands without input use `ssh -n`. The deployer update, Mac database migration, and restore commands stop on the first failed step. Restore commands still attempt to remove the temporary upload. Tutor resumes after a successful restore and any required cleanup. The shell stays open on failure.
 
 ## 6. Services
@@ -113,4 +113,4 @@ It never touches Daybook, Xray, cloudflared or sshd files.
 - Cloudflare ends a request after 125 s without a reply. The slowest calls measured on the Mac were 40 s (grading) and 83 s (Lab).
 - A switch restarts the app and ends a live voice chat. Pause first when she is using it.
 - Voice passes through Cloudflare. Its delay is accepted or refused by the parent on the iPad (H1).
-- Backups on the VPS do not survive losing the VPS. The SOP has the copy-to-Mac command.
+- Backups on the VPS alone do not survive losing the VPS; Tutor's database and photos now also have encrypted off-server copies in Cloudflare R2 (`docs/SPEC-offsite-backup.md`), and the SOP keeps the manual copy-to-Mac command.

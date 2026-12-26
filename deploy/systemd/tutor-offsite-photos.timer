@@ -1,0 +1,10 @@
+[Unit]
+Description=Tutor encrypted off-server photos backup on Sunday 04:15 Singapore
+
+[Timer]
+OnCalendar=Sun *-*-* 04:15:00 Asia/Singapore
+Persistent=true
+Unit=tutor-offsite-photos.service
+
+[Install]
+WantedBy=timers.target
