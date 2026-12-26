@@ -150,8 +150,10 @@ journeys:
     result: covers the injected mic, the scripted voice, check_homework (photo), marks on screen and in captions,
       the spoken confirmation, a second photo starting a clean conversation (the first sheet saved then), and
       saving at the end. The reading eval separately checks the full story and spoken hints. The graded sheet
-      appears without another settings request.
+      appears without another settings request. A slow full page shows progress and a timing hint, then passes
+      omitted labels to the tutor with a partial grade.
     subFeatures:
+      - j4-photo-resilience
       - j4-full-passage
       - j4-math-turns
       - j4-live
@@ -171,6 +173,7 @@ journeys:
     spec: qa/e2e/journeys/j4-talk-homework.spec.ts
     cases:
       - "J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved"
+      - J4 a slow full worksheet keeps progress visible and returns a partial page
     steps:
       - 1 live
       - 2 asked-for-photo
@@ -178,6 +181,8 @@ journeys:
       - 4 confirmed-by-voice
       - 5 new-photo-new-chat
       - 6 ended-and-saved
+      - 1 slow-full-page
+      - 2 partial-page
     caseSteps:
       "J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved":
         - 1 live
@@ -186,6 +191,9 @@ journeys:
         - 4 confirmed-by-voice
         - 5 new-photo-new-chat
         - 6 ended-and-saved
+      J4 a slow full worksheet keeps progress visible and returns a partial page:
+        - 1 slow-full-page
+        - 2 partial-page
     acIds:
       - T47.AC1
   - id: J5
@@ -446,8 +454,10 @@ journeys:
       save. The photo step checks that the lesson reports figures off by default. Photo reading carries no
       saved notes, while typing 怎么做 fetches only the fitting note under the active lesson question number
       (checked through `/parent/trace`, `J11 reading-notes`). Live voice uses `get_method` and wrong-answer
-      results for question-specific notes (T128).
+      results for question-specific notes (T128). A slow full page shows progress and a timing hint, then
+      names skipped paper labels beside the readable questions.
     subFeatures:
+      - j11-photo-resilience
       - j11-full-passage
       - j11-worksheet-6q
       - j11-progressive-math
@@ -517,6 +527,7 @@ journeys:
       - J11 manual-review-receipt
       - "J11 letter-blank: wrong letter is confirmed, refused, then answered right with no mistake saved"
       - "J11 reading-notes: photo call has no notes and typing 怎么做 gets only the fitting note"
+      - J11 a slow full worksheet keeps progress visible and returns a partial page
     steps:
       - 1 photo
       - 2 sentence
@@ -572,6 +583,8 @@ journeys:
       - 5 offer-after-three-unclear
       - 1 photo-no-note
       - 2 how-gets-note
+      - 1 slow-full-page
+      - 2 partial-page
     caseSteps:
       J11 read a photo without keywords, auto-add mistakes, use auto/video toggles, ask by text or voice, review a saved word:
         - 1 photo
@@ -649,6 +662,9 @@ journeys:
       "J11 reading-notes: photo call has no notes and typing 怎么做 gets only the fitting note":
         - 1 photo-no-note
         - 2 how-gets-note
+      J11 a slow full worksheet keeps progress visible and returns a partial page:
+        - 1 slow-full-page
+        - 2 partial-page
     acIds:
       - T103.T2
       - T104.F5F6F7

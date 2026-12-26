@@ -24,7 +24,7 @@ import { QA_VIDEO_WORKSPACE, scriptedVideoFetch } from './fake-video';
 
 export const FIXTURES = fileURLToPath(new URL('../fixtures', import.meta.url));
 
-type ReplyFile = { image?: string; promptIncludes?: string; reply: unknown; itemOrder?: Partial<Record<BrainProviderId, number[]>> };
+type ReplyFile = { image?: string; delayMs?: number; promptIncludes?: string; reply: unknown; itemOrder?: Partial<Record<BrainProviderId, number[]>> };
 
 export const loadReplies = (dir = join(FIXTURES, 'replies'), provider: BrainProviderId = 'qwen'): ScriptedReply[] =>
   readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => {
@@ -35,7 +35,7 @@ export const loadReplies = (dir = join(FIXTURES, 'replies'), provider: BrainProv
     const text = typeof reply === 'string' ? reply : JSON.stringify(reply);
     if (!r.image) return { id: f, promptIncludes: r.promptIncludes, text };
     const base64 = readFileSync(join(FIXTURES, 'images', r.image)).toString('base64');
-    return { id: f, sha256: sha256Of(base64), size: imageSize(base64), text };
+    return { id: f, sha256: sha256Of(base64), size: imageSize(base64), text, delayMs: r.delayMs };
   });
 
 // Placeholder values (never real keys) so the parent pages list both models as available and can switch between

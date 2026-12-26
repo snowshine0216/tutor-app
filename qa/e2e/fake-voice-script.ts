@@ -46,7 +46,13 @@ export const STALL_LINE = 'yes go on';
 
 const firstToConfirm = (out: Out) => (out?.confirm_first as { id: number; read_as: string }[] | undefined)?.[0];
 
-const confirmLine = (out: Out) => { const c = firstToConfirm(out); return c ? `我看到第 ${c.id} 题你写的是 ${c.read_as}，对吗？` : String(out?.error ?? '我们一起看看这张作业吧。'); };
+const confirmLine = (out: Out) => {
+  const c = firstToConfirm(out);
+  const skipped = out?.skipped as string[] | undefined;
+  if (c) return `我看到第 ${c.id} 题你写的是 ${c.read_as}，对吗？`;
+  if (skipped?.length) return `${skipped.join('、')}，请补拍。`;
+  return String(out?.error ?? '我们一起看看这张作业吧。');
+};
 const CONFIRM_13: Turn = {
   child: '是十三。', tool: { name: 'record_attempt', args: { source: 'homework', id: 2, answer: '13' } },
   reply: (out) => (out?.right ? '对啦，是 13！这张作业全对，真棒！' : '我们再一起看看这一题。'),

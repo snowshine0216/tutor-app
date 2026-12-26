@@ -12,7 +12,7 @@ const cases = [
   ['shared/src/reading-check', 'reading-context', '!hasClearContextAnswer(text, accepted)', 'false'],
   ['backend/src/brain/worksheet-summary', 'worksheet-summary', 'const detail = points(note)', 'const detail = []'],
   ['shared/src/reading-context', 'reading-context', 'fragments.some(fragment => !framing.test(fragment))', 'false'],
-  ['backend/src/brain/reading', 'reading-inventory', 'visibleLabels && (', 'false && ('],
+  ['backend/src/brain/reading-parse', 'reading-inventory', 'visibleLabels && disagrees(visibleLabels, labels)', 'false', 'R146.1'],
   ['web/src/reading/auto-conversation', 'auto-conversation', 'now.enabled && now.idle', 'now.idle'],
   ['web/src/reading/auto-conversation', 'auto-conversation', 'now.question === question', 'true'],
   ['web/src/reading/auto-conversation', 'auto-conversation', 'now.start();', 'return;'],

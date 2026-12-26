@@ -837,3 +837,7 @@ These have no input that tells the mutant from the code; every other one got a t
 - `legacy.ts` the emptied `catch` block of `bindingsIn`: it still returns `undefined`.
 - `legacy.ts` `text(LEDGER_FILE) ?? ''` filler: `parseLedger` finds no row in either string.
 - `compare.ts` the default of `comparison`'s `problems`: every call passes that argument, so the default is never used.
+
+## Worksheet photo resilience (2026-12-26)
+
+The `parse.ts` mutant that removes the `v === undefined` check in optional text conversion is equivalent for JSON replies. Zod skips preprocessing omitted optional properties, and JSON cannot carry an explicit `undefined` property. A direct comparison of the original and mutated preprocessors confirmed matching results for omitted, null, text and numeric JSON fields.

@@ -1,0 +1,50 @@
+type Fields = Record<string, unknown>;
+type Repair = () => void;
+
+export const fieldsOf = (value: unknown): Fields =>
+  value && typeof value === 'object' && !Array.isArray(value) ? value as Fields : {};
+
+const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
+const clamped = (value: unknown, max: number, repair: Repair, fallback = '') => {
+  const line = text(value);
+  if (!line || line.length > max) repair();
+  return line.slice(0, max).trimEnd() || fallback;
+};
+
+const collection = <T>(value: unknown, max: number, repair: Repair, item: (value: unknown) => T | null): T[] => {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) { repair(); return []; }
+  const valid = value.flatMap(value => {
+    const parsed = item(value);
+    if (parsed === null) { repair(); return []; }
+    return [parsed];
+  });
+  if (valid.length > max) repair();
+  return valid.slice(0, max);
+};
+
+const pair = <K extends string, L extends string>(first: K, second: L, a: number, b: number, repair: Repair) => (value: unknown) => {
+  const row = fieldsOf(value);
+  if (!text(row[first]) || !text(row[second])) return null;
+  return { [first]: clamped(row[first], a, repair), [second]: clamped(row[second], b, repair) } as Record<K | L, string>;
+};
+
+const neutralPrompt = '你想先试一试吗？';
+const teachingPrompt = (value: unknown, repair: Repair) => {
+  const line = text(value);
+  const stripped = line.replace(/(?:\s*(?:（[^（）]*）|\([^()]*\)|【[^【】]*】|\[[^[\]]*\])\s*[。.]?)+$/u, '').trimEnd();
+  const prompt = stripped.length <= 100 && /[?？]$/.test(stripped) ? stripped : neutralPrompt;
+  if (prompt !== line) repair();
+  return prompt;
+};
+
+export const repairPoints = (value: unknown, repair: Repair) =>
+  collection(value, 6, repair, pair('text', 'explain', 400, 200, repair));
+
+export const repairTeaching = (q: Fields, repair: Repair) => ({
+  ...q,
+  meaning: clamped(q.meaning, 400, repair, '我们一起看看这题在问什么。'),
+  prompt: teachingPrompt(q.prompt, repair),
+  keywords: collection(q.keywords, 5, repair, pair('word', 'meaning', 60, 100, repair)),
+  options: Array.isArray(q.options) && q.options.length > 30 ? (repair(), q.options.slice(0, 30)) : q.options,
+});

@@ -55,11 +55,11 @@ describe('POST /api/grade', () => {
     expect(res.statusCode).toBe(503);
     expect(res.json()).toMatchObject({ code: 'provider_unavailable', missing: 'DEEPSEEK_API_KEY' });
   });
-  it('502 with a friendly code when the reply is unreadable', async () => {
+  it('502 with a friendly code when the reply cannot be parsed', async () => {
     const { app } = setup(fakeProvider(['x', 'y']));
     const res = await (await app).inject({ method: 'POST', url: '/api/grade', payload: { image: 'AAA', mime: 'image/jpeg' } });
     expect(res.statusCode).toBe(502);
-    expect(res.json()).toMatchObject({ code: 'unreadable' });
+    expect(res.json()).toMatchObject({ code: 'bad_reply' });
   });
 });
 

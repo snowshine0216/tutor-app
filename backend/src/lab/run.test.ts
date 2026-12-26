@@ -55,9 +55,9 @@ describe('runLab', () => {
     expect(cols[0].ok).toBe(true);
     expect(cols[1]).toMatchObject({ ok: false, code: 'provider_unavailable', missing: 'DASHSCOPE_API_KEY', cost: 0 });
   });
-  it('an unreadable reply fails its column but still reports what both attempts cost', async () => {
+  it('a malformed reply fails its column but still reports what both attempts cost', async () => {
     const { d } = deps({ deepseek: fakeProvider(['x', 'y']) });
     const [col] = await runLab(d, input([{ provider: 'deepseek', effort: 'off' }]));
-    expect(col).toMatchObject({ ok: false, code: 'unreadable', inputTokens: 2000, latencyMs: 2468 });
+    expect(col).toMatchObject({ ok: false, code: 'bad_reply', inputTokens: 2000, latencyMs: 2468 });
   });
 });

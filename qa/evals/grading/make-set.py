@@ -15,6 +15,8 @@ import json
 import os
 import random
 import re
+import runpy
+from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -484,6 +486,9 @@ def main():
     with open(os.path.join(out, "MANIFEST.json"), "w") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)
         f.write("\n")
+    # This fixture has scripted replies and its own truth. Keep it outside the recorded baseline case list.
+    resilience = runpy.run_path(os.path.join(HERE, "make-photo-resilience.py"))
+    resilience["generate"](Path(out) / "photo-resilience")
     for e in entries:
         print(e["file"], e["size"], e["fonts"][1], e["sha256"][:12])
 

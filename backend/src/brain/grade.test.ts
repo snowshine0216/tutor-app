@@ -48,7 +48,7 @@ describe('gradePhoto', () => {
   });
   it('gives a friendly error after two bad replies', async () => {
     await expect(gradePhoto(deps(fakeProvider(['nope', 'still nope'])), { image: photo, subject: 'auto' }))
-      .rejects.toMatchObject({ code: 'unreadable' });
+      .rejects.toMatchObject({ code: 'bad_reply' });
   });
   it('records a failed row and a friendly error when the provider throws', async () => {
     const rows: UsageRow[] = [];
@@ -161,16 +161,10 @@ it('R81 recognizes a calculation even when the English story is labeled English'
 });
 
 describe('B13: malformed semantic grade controls', () => {
-  it('retries a structurally valid grade containing no readable question before accepting a checked control', async () => {
-    const provider = fakeProvider([reply([{ ...wrongVerdict, question: '   ' }]), reply([wrongVerdict])]);
-    const result = await gradePhoto(deps(provider), { image: photo, subject: 'math' });
-    expect(provider.calls).toHaveLength(2);
-    expect(result.items[0]).toMatchObject({ question: '8 + 5 =', correct_answer: '13', is_correct: false });
-  });
-  it('rejects a repeated grade with no readable question instead of publishing an empty incorrect answer', async () => {
+  it('rejects a grade with no readable question instead of publishing an empty incorrect answer', async () => {
     const provider = fakeProvider([reply([{ ...wrongVerdict, question: '' }])]);
-    await expect(gradePhoto(deps(provider), { image: photo, subject: 'math' })).rejects.toMatchObject({ code: 'unreadable' });
-    expect(provider.calls).toHaveLength(2);
+    await expect(gradePhoto(deps(provider), { image: photo, subject: 'math' })).rejects.toMatchObject({ code: 'no_items' });
+    expect(provider.calls).toHaveLength(1);
   });
 });
 
@@ -187,6 +181,6 @@ it('B13: a malformed cached question cannot bypass fresh-grade safety checks', {
   const cached = parseGrade(reply([{ ...wrongVerdict, question: '' }]));
   const provider = fakeProvider([]);
   const cache = { get: () => cached, put: () => {}, stats: () => ({ entries: 1, hits: 1, bytes: 0 }), clear: () => 0 };
-  await expect(gradePhoto(deps(provider), { image: photo, subject: 'math', cache })).rejects.toMatchObject({ code: 'unreadable' });
+  await expect(gradePhoto(deps(provider), { image: photo, subject: 'math', cache })).rejects.toMatchObject({ code: 'no_items' });
   expect(provider.calls).toHaveLength(0);
 });

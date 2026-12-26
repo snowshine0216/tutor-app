@@ -1,0 +1,73 @@
+{
+  "case": "full-page",
+  "image": "full-page.png",
+  "title": "Addition worksheet",
+  "subject": "math",
+  "tags": [
+    "addition",
+    "photo-resilience"
+  ],
+  "skipped": [],
+  "items": [
+    {
+      "n": 19,
+      "question": "6 + 7 =",
+      "answer": "13",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "6+7"
+      }
+    },
+    {
+      "n": 20,
+      "question": "4 + 9 =",
+      "answer": "13",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "4+9"
+      }
+    },
+    {
+      "n": 21,
+      "question": "8 + 7 =",
+      "answer": "15",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "8+7"
+      }
+    },
+    {
+      "n": 22,
+      "question": "5 + 7 =",
+      "answer": "12",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "5+7"
+      }
+    },
+    {
+      "n": 23,
+      "question": "6 + 8 =",
+      "answer": "14",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "6+8"
+      }
+    },
+    {
+      "n": 24,
+      "question": "9 + 7 =",
+      "answer": "16",
+      "mark": "right",
+      "check": {
+        "kind": "arith",
+        "expr": "9+7"
+      }
+    }
+  ]
+}

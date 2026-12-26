@@ -38,8 +38,8 @@ describe('parseLesson (D66: every question on the photo)', () => {
     const l = parseLesson(reply({ questions: [q(1, { answer: '长'.repeat(300) }), q(2, { answer: { x: 1 } })] }));
     expect(l.questions.map((x) => x.answer)).toEqual(['', '']);
   });
-  it('a truncated question or an empty page is unreadable (the call retries); English no longer requires keywords', () => {
-    expect(() => parseLesson(reply({ questions: [q(1), q(2, { prompt: '你觉得它大概是' })] }))).toThrow();
+  it('a page with no readable question fails; English still accepts absent keywords', () => {
+    expect(() => parseLesson(reply({ questions: [q(1, { sentence: 'x'.repeat(401) })] }))).toThrow();
     expect(parseLesson(reply({ questions: [q(1, { keywords: [] })] })).questions).toHaveLength(1);
     expect(() => parseLesson(reply({ questions: [] }))).toThrow();
   });

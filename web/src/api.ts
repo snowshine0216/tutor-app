@@ -1,5 +1,6 @@
 // Thin fetch client for the backend API. No keys ever reach the browser.
 import type { Entry, Knowledge, Lesson, GradedItem, Subject as SheetSubject } from '@tutor/shared';
+import { timedSignal } from './request-timeout';
 import type { Choice, Effort, Provider, TruthItem } from './lab/view';
 
 export type ApiErrorBody = { code?: string; message?: string; missing?: string };
@@ -9,12 +10,17 @@ export class ApiError extends Error {
 
 export const call = async <T>(path: string, init?: RequestInit): Promise<T> => {
   const res = await fetch(path, init);
-  const body = await res.json().catch(() => ({}));
+  const body = await res.json().catch((error: unknown) => {
+    if (init?.signal?.aborted) throw init.signal.reason;
+    if (!res.ok && error instanceof SyntaxError) return {};
+    throw error;
+  });
   if (!res.ok) throw new ApiError(res.status, body as ApiErrorBody);
+  if (typeof body === 'object' && body !== null && typeof body.failedStatus === 'number') throw new ApiError(body.failedStatus, body);
   return body as T;
 };
-export const post = <T>(path: string, body: unknown) =>
-  call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+export const post = <T>(path: string, body: unknown, signal?: AbortSignal) =>
+  call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), ...(signal ? { signal } : {}) });
 
 export type ModelInfo = { id: Provider; model: string; label: string; available: boolean; missing?: string };
 export const getModels = () => call<{ efforts: Effort[]; models: ModelInfo[] }>('/api/brain/models');
@@ -68,23 +74,19 @@ export const getUsageSummary = (period: Period) => call<UsageSummary>(`/api/usag
 
 export type FeatureResponse = { features?: { figures: boolean } };
 export type GradeResult = FeatureResponse & { rightOptions?: string[]; notes?: string[]; worksheetId: string; subject: SheetSubject; title: string; items: GradedItem[]; skipped?: string[]; model: string; cached?: boolean };
-export const gradePhoto = (b: { image: string; mime: string; subject: Subject }) => post<GradeResult>('/api/grade', b);
+export const gradePhoto = (b: { image: string; mime: string; subject: Subject }) => postPhoto<GradeResult>('/api/grade', b);
 export const regradeItems = (b: { worksheetId: string; items: Array<{ i: number; n: number; part?: string; question: string; answer: string; correct_answer?: string; accepted_answers?: string[]; options?: string[] }> }) =>
   post<{ items: Array<{ i?: number; n: number; is_correct: boolean; correct_answer: string; error_type: string }> }>('/api/regrade', b);
 export const explainItems = (b: { worksheetId: string; subject: GradeResult['subject']; items: Array<{ question: string; student: string; correct: string; part?: string; skill?: string; options?: string[] }> }) =>
   post<{ items: import('./check/view').Explanation[] }>('/api/explain', b);
 
 export type PracticeSet = { setId: string; subject: SheetSubject; skill: string; items: import('@tutor/shared').PracticeItem[]; tip?: import('@tutor/shared').Tip | null; intro?: Array<{ title: string; body: string }>; model: string };
-export const makePractice = async (b: {
+export const makePractice = (b: {
   subject: SheetSubject; skill: string; question?: string; student?: string; correct?: string; focus?: string;
   mistakes?: Array<{ question: string; student?: string; correct?: string }>;
   knowledgeId?: number; knowledgeIds?: number[]; count?: number; difficulty?: 'basic' | 'medium' | 'challenge' | 'progressive'; requirements?: string;
   includeSummary?: boolean; includeHints?: boolean; includeExamples?: boolean; usePitfalls?: boolean; useMistakes?: boolean; useMethods?: boolean;
-}): Promise<PracticeSet> => {
-  const body = await post<PracticeSet | (ApiErrorBody & { failedStatus: number })>('/api/practice', b);
-  if (typeof body === 'object' && body !== null && 'failedStatus' in body && typeof body.failedStatus === 'number') throw new ApiError(body.failedStatus, body);
-  return body as PracticeSet;
-};
+}) => post<PracticeSet>('/api/practice', b);
 
 export type CacheStats = { entries: number; hits: number; bytes: number };
 export const getCacheStats = () => call<CacheStats>('/api/cache');
@@ -154,23 +156,6 @@ export const traceImageUrl = (name: string) => `/api/trace/image/${name}`;
 export const replayTrace = (id: number) => post<{ reply: string; model: string }>(`/api/trace/${id}/replay`, {});
 export const clearTraces = () => call<{ calls: number; photos: number }>('/api/trace', { method: 'DELETE' });
 
-const timedSignal = (ms: number, outer?: AbortSignal): { signal: AbortSignal; clear: () => void } => {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(new DOMException('timeout', 'TimeoutError')), ms);
-  const onAbort = () => controller.abort(outer?.reason);
-  if (outer) {
-    if (outer.aborted) controller.abort(outer.reason);
-    else outer.addEventListener('abort', onAbort, { once: true });
-  }
-  return {
-    signal: controller.signal,
-    clear: () => {
-      clearTimeout(timer);
-      outer?.removeEventListener('abort', onAbort);
-    },
-  };
-};
-
 export type Topic = Entry & { stats: { total: number; wrong: number; recent: { id: string; question: string; day: string }[] } };
 export const getKnowledge = (query: Readonly<Record<string, string>> = {}) =>
   call<{ entries: Topic[]; page: number; size: number; total: number }>('/api/knowledge' + qs(query));
@@ -178,15 +163,13 @@ export const setKnowledgeLink = (attemptId: string, knowledgeId: number, linked:
   post('/api/knowledge/link', { attemptId, knowledgeId, linked });
 export const saveKnowledge = (entry: Knowledge, suggested = false) => post<Entry>('/api/knowledge', { ...entry, suggested });
 export type ReadingMistake = { status?: 'help' | 'review' | 'wrong' | 'resolved'; saved: true; updated: boolean; failCount: number; n: number; question: string };
-export const readPhoto = async (photo: import('./photo').Photo, focus: string, signal?: AbortSignal) => {
-  const { signal: bound, clear } = timedSignal(45_000, signal);
-  try {
-    return await call<Lesson & FeatureResponse>('/api/read', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ image: photo.base64, mime: photo.mime, focus }), signal: bound,
-    });
-  } finally { clear(); }
+const postPhoto = async <T>(path: string, body: unknown, outer?: AbortSignal): Promise<T> => {
+  const { signal, clear } = timedSignal(170_000, outer);
+  try { return await post<T>(path, body, signal); }
+  finally { clear(); }
 };
+export const readPhoto = (photo: import('./photo').Photo, focus: string, signal?: AbortSignal) =>
+  postPhoto<Lesson & FeatureResponse>('/api/read', { image: photo.base64, mime: photo.mime, focus }, signal);
 // A reading save names its question's figure: a staged ref, or { missing: true } for a known visual question without one.
 export type ReadingFigure = string | { missing: true };
 export const askReading = (id: string, question: string, n?: number, order?: readonly number[], figure?: ReadingFigure) =>

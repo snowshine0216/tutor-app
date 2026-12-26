@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isVisual } from '@tutor/shared';
 import { askLesson, assessTurn, publicLesson, questionAt, readLesson, type Conversation } from '../brain/reading';
@@ -8,7 +8,9 @@ import { figuresOf, recordTurn } from '../memory/reading';
 import { followupContext } from '../memory/note-prompt';
 import { readingNoteItem } from '../voice/tools/reading-method';
 import { tryLinkPhotos } from '../photos/link';
-import { brainDeps, unavailable } from './grade';
+import { brainDeps, photoBrainDeps } from './grade';
+import { sendWithKeepAlive } from './keep-alive';
+import { unavailable } from './brain-errors';
 import { noteLookup } from './note-lookup';
 
 const photo = z.object({
@@ -29,14 +31,18 @@ const notesOf = (deps: ServerDeps, context: Conversation, n?: number) => () => {
   return load(readingNoteItem(context.lesson, current)).then((chosen) => followupContext(chosen, current.n));
 };
 
+const readSheet = async (deps: ServerDeps, conversations: Pages, body: z.infer<typeof photo>, log: FastifyBaseLogger) => {
+  const { image, mime, focus } = body;
+  const lesson = await readLesson(photoBrainDeps(deps, log), { base64: image, mime }, focus);
+  if (conversations.size >= 32) conversations.delete(conversations.keys().next().value!);
+  conversations.set(lesson.id, { lesson, turns: [], recorded: new Map(), solved: new Map(), notes: new Map() });
+  recordLessonOccurrences(deps, lesson);
+  return { ...publicLesson(lesson), features: { figures: deps.figures.enabled } }; // D66: keep the answer key server-side
+};
+
 const readPhoto = (deps: ServerDeps, conversations: Pages): Handler => async (req, reply) => {
   try {
-    const { image, mime, focus } = photo.parse(req.body);
-    const lesson = await readLesson(brainDeps(deps, 'grading'), { base64: image, mime }, focus);
-    if (conversations.size >= 32) conversations.delete(conversations.keys().next().value!);
-    conversations.set(lesson.id, { lesson, turns: [], recorded: new Map(), solved: new Map(), notes: new Map() });
-    recordLessonOccurrences(deps, lesson);
-    return { ...publicLesson(lesson), features: { figures: deps.figures.enabled } }; // D66: the answer key stays on the server
+    return await sendWithKeepAlive(reply, readSheet(deps, conversations, photo.parse(req.body), req.log));
   } catch (e) { return unavailable(reply, e); }
 };
 

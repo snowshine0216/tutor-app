@@ -6,6 +6,8 @@ The child opens a photo without starting a chat. Every complete question on the 
 
 ## Sub-features
 
+- `j11-photo-resilience` shows progress as soon as she picks a photo and a timing hint after 15 seconds. A partial page shows usable questions and names the paper labels to photograph again. The browser journey captures `1 slow-full-page` and `2 partial-page`.
+
 - `j11-full-passage` checks all of Q10 including its opening, spoken “blank” and options. Keep the printed underscores on screen.
 - `j11-worksheet-6q` reads all knowledge boxes and all 6 numbered questions of a printed worksheet (regression look-alike `s18-printed-practice-6q`).
 - `j11-progressive-math` starts with a Chinese translation. Meaning and confusion do not unlock hints. Each method request unlocks one new step.

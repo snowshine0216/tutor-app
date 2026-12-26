@@ -13,5 +13,5 @@ export const photoNext = (callId: string | null, held: Held): PhotoStep => {
 export const heldStatus = (held: Held): string => {
   if (!held) return '';
   if (held.state === 'grading') return '喵老师在看你的作业…';
-  return `没看清：${held.reason}。再拍一张试试？`;
+  return held.reason;
 };

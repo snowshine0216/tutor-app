@@ -12,7 +12,7 @@ export type CompleteRequest = {
   /** The client's own retries for this request only. */
   maxRetries?: number;
 };
-export type CompleteResult = { text: string; usage: BrainUsage; latencyMs: number };
+export type CompleteResult = { text: string; usage: BrainUsage; latencyMs: number; finishReason?: string | null };
 
 export type BrainProvider = {
   id: BrainProviderId;
