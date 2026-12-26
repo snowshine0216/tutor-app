@@ -109,6 +109,10 @@ const replaceOne = <T extends ToolOutputLike>(call: ToolCallLike, o: T, started:
   return o.plainOutput !== undefined ? { ...o, output: o.plainOutput } : o;
 };
 
+/** She tapped 老师停一下 while a note tool ran: the reply that its result starts must not be heard (T128). */
+export const stoppedDuring = (calls: readonly ToolCallLike[], started: TurnState, current: TurnState): boolean =>
+  current.reason === 'stop' && current.hardSeq !== started.hardSeq && calls.some((c) => NOTE_TOOLS.has(c.name));
+
 /** Replace late note-tool outputs when a newer turn, stop or verdict arrived while tools ran. */
 export const replaceStaleNoteTools = <T extends ToolOutputLike>(
   calls: readonly ToolCallLike[], out: readonly T[], started: TurnState, current: TurnState,

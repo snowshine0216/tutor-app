@@ -17,7 +17,16 @@ const QUESTION_WRITE = /(?:(?:这|那)(?:道|一|个)?|第\s*(?:\d+|[一二三�
 const WHY = /(?:为什么|为啥)(?!.*(?:读|念|发音))|\bwhy\b/i;
 const HOW_EN = /\bhow\s+(?:(?:do|can|should|would)\s+(?:i|you|we)|to)\s+(?:do|solve|choose|pick|answer|fill|find|work\s+out|figure\s+out|count|add|subtract|match|draw|circle|calculate|get|know|finish)\b|\bshow\s+me\s+how(?!\s+to\s+(?:read|say|pronounce|spell|write)\b)\b|\bwhat\s+(?:do|should)\s+i\s+do\b|^\s*how[?.!\s]*$/i;
 
-const isMethod = (s: string): boolean => HOW_ZH.test(s) || QUESTION_WRITE.test(s) || WHY.test(s) || HOW_EN.test(s);
+
+// Everyday wordings with their object: how to mark a tone, tell the time, use a method or check; the first step; which method.
+const STEP_ZH = /第\s*[一二三四两\d]\s*步(?!.*(?:读|念|意思))|^(?:然后|接下来)呢[？?。！!\s]*$/;
+const HOW_OBJECT_ZH = /怎么(?:标|验算|检查|找规律|(?:认|看)(?:时间|钟|表|几点)|用[^，,。？?]{0,6}法|背(?:乘法|口诀)|变成?(?:复数|大写|小写)|(?:加|减|乘|除)(?!不|了))|法怎么用|(?:空|答案|算式|竖式|得数)(?:应该|该|要)?怎么写/;
+const WHICH_METHOD_ZH = /[用有]什么(?:好)?(?:方法|办法)|用[^，,。？?]{1,6}还是|什么时候(?:该|要)?用|有什么(?:区别|不同|不一样)|造句.*(?:不懂|不会)/;
+const EVERYDAY_EN = /\bwhat\s+(?:do|should|can)\s+i\s+(?:write|put|choose|pick|fill|use|draw|circle)\b|\bhow\s+come\b|\bwhen\s+(?:do|should)\s+(?:i|you|we)\s+use\b|\b(?:first|second|third)\s+step\b|\bthe\s+rule\b|\bhow\s+does\s+(?:it|this|that)\s+work\b/i;
+const HOW_OBJECT_EN = /\bhow\s+(?:(?:do|can|should|would)\s+(?:i|you|we)|to)\s+(?:tell\s+(?:the\s+)?time|check|use(?!\s+(?:this|that|the)\s+word)|write\s+(?:the|my)\s+(?:answer|number|sentence))\b/i;
+
+const METHOD = [HOW_ZH, QUESTION_WRITE, WHY, HOW_EN, STEP_ZH, HOW_OBJECT_ZH, WHICH_METHOD_ZH, EVERYDAY_EN, HOW_OBJECT_EN];
+const isMethod = (s: string): boolean => METHOD.some((rule) => rule.test(s));
 
 // (c) Exception: trouble filling, choosing or writing the answer (not writing a character itself).
 const isAnswerAction = (s: string): boolean =>

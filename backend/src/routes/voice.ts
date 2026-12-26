@@ -22,11 +22,10 @@ import { makePractice } from '../brain/practice';
 import { textLesson, type Conversation } from '../brain/reading';
 import { figuresOf, recordTurn, type ReadingMistakeEvent } from '../memory/reading';
 import { readingKit } from '../voice/tools/reading';
-import { noteLookup } from './note-lookup';
+import { chatNotes } from './note-lookup';
 import type { NoteLookup } from '../voice/tools/get-method';
-import { explainNotes } from '../memory/explain-notes';
-import { explainItems } from '../brain/explain';
-import { notePicker } from '../brain/pick';
+import type { QuestionNoteCache } from '../memory/question-notes';
+import { sheetExplainer } from './sheet-explain';
 import { listAttempts } from '../memory/attempts';
 import { summarize } from '../memory/summary';
 import { tryLinkPhotos } from '../photos/link';
@@ -56,15 +55,11 @@ const saveAndLink = (deps: ServerDeps, warn?: Warn) => {
 };
 
 // Server side of the voice tools. One save = one moment, so a checked sheet stays one check in 学习情况.
-export const voiceTools = (deps: ServerDeps, s: Settings, video?: VideoService, warn?: Warn, notes?: NoteLookup): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
+export const voiceTools = (deps: ServerDeps, s: Settings, video?: VideoService, warn?: Warn, notes?: NoteLookup, cache: QuestionNoteCache = new Map()): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
   ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
   ...(notes ? { notes } : {}),
   practice: (src) => makePractice(brainDeps(deps, 'practice'), src),
-  explain: async (subject, items, worksheetId) => {
-    const d = brainDeps(deps, 'practice');
-    const context = await explainNotes(deps.db, subject, items, notePicker(d, worksheetId));
-    return explainItems(d, { subject, items, worksheetId, context });
-  },
+  explain: sheetExplainer(deps, cache),
   learner: () => summarize(listAttempts(deps.db, deps.figures), new Date()),
   save: saveAndLink(deps, warn),
 });
@@ -146,7 +141,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id:
     let current = at;
     const sendJson = (m: object) => { if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(m)); };
     const notifyMistake = (m: ReadingMistakeEvent | null) => { if (m) { tryLinkPhotos(deps.db, deps.config.dataDir, (f, msg) => req.log.warn(f, msg), deps.figures); sendJson({ type: 'mistakeSaved', ...m }); } };
-    const notes = noteLookup(deps, page ? (page.notes ?? new Map()) : new Map(), page?.lesson.id ?? 'talk');
+    const { cache, notes } = chatNotes(deps, page);
     const relay = startRelay({
       incidentDir: join(deps.config.dataDir, 'voice-incidents'),
       initialFocus: at,
@@ -161,7 +156,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id:
       settings: { ...s, reading: page ? readingFor(page, at) : undefined },
       record: (r) => recordUsage(deps.db, r),
       now: () => new Date(),
-      tools: page ? undefined : voiceTools(deps, s, video, (f, m) => req.log.warn(f, m), notes),
+      tools: page ? undefined : voiceTools(deps, s, video, (f, m) => req.log.warn(f, m), notes, cache),
       kit: page ? readingKit(page.lesson, {
         onAnswer: (n, _answer, verdict) => notifyMistake(recordTurn(deps.db, figuresOf(deps), page, n, { kind: 'answer', ...verdict }, new Date(), undefined)),
         onHelp: n => notifyMistake(recordTurn(deps.db, figuresOf(deps), page, n, { kind: 'help' }, new Date(), undefined)),

@@ -5,17 +5,17 @@
 // Relay → browser: binary = 24 kHz int16 audio; JSON = ready | userText | botText | speechStarted | audioDone | error | closed
 //   + tool {name, callId} (a tool started) | toolDone {names} | show {view: sheet | practice | practiceMark, …}
 //   + reset (a new photo started a new conversation: clear the captions and panels).
-import { initialRelayState, initialTurnState, isLiveGeneration, nextTurn, replaceStaleNoteTools, transitionRelay, type RelayEvent, type TurnEvent } from './relay-state';
+import { initialRelayState, initialTurnState, isLiveGeneration, nextTurn, replaceStaleNoteTools, stoppedDuring, transitionRelay, type RelayEvent, type TurnEvent } from './relay-state';
 import { directSpeech } from './direct-speech';
 import { timeoutObserver } from './incident-sink';
 import { z } from 'zod';
 import type { UsageRow } from '../usage/ledger';
 import type { VoiceEvents, VoiceLog, VoiceProvider, VoiceSession } from './types';
-import type { ToolSpec } from './seeduplex/events';
 import { personaFor, type PersonaInput } from './persona';
 import { sayUnrecorded, withTranscript } from './transcript';
 import { spokenDeep, spokenNumbers } from '@tutor/shared';
-import { toolResults, type ToolCall } from './seeduplex/events';
+import { toolResults, type ToolCall, type ToolSpec } from './seeduplex/events';
+import { makeQuiet } from './quiet';
 import { toolSpecsFor } from './tools/specs';
 import { makeTools, type ToolDeps, type ToolOutput } from './tools/runner';
 import { nextFocusFrom } from './relay-focus';
@@ -138,8 +138,8 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     if (d.updateInstructions) session?.updateInstructions?.(d.updateInstructions(n));
   };
   let heard = ''; // her last finished sentence (F7)
-  let botBuf = '';
-  let lastBotText = '';
+  let [botBuf, lastBotText] = ['', ''];
+  const quiet = makeQuiet(() => turn.reason, () => session?.interrupt());
   let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
   const cancelFallback = () => { if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = undefined; } };
   const pending: Pending = new Map();
@@ -161,6 +161,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
       if (movedN !== undefined) moveFocus(movedN);
       const out = replaceStaleNoteTools(calls, raw, started, now);
       markTurn({ type: 'delivered', calls, out, started });
+      quiet.after(g, stoppedDuring(calls, started, now));
       session?.sendRaw(toolResults(out));
       if (now.seq === started.seq) step({ type: 'toolResult', generation: g });
       socket.sendJson({ type: 'toolDone', names: calls.map((c) => c.name), callIds: calls.map((c) => c.callId) });
@@ -179,8 +180,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     session.interrupt();
     step({ type: 'cancel' });
     step({ type: 'turn' });
-    lastBotText = spoken;
-    botBuf = '';
+    [botBuf, lastBotText] = ['', spoken];
     socket.sendJson({ type: 'botText', text: spoken, done: true });
     speech.start(() => { if (session) sayUnrecorded(session, spoken); });
   };
@@ -310,7 +310,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     let s: VoiceSession | undefined;
     s = await provider.open(
       { instructions, voice: d.settings.voice, speed: d.settings.speed, ...(runner ? { tools: runner.specs } : {}) },
-      listeners(g, () => s?.sessionId()),
+      quiet.wrap(g, listeners(g, () => s?.sessionId())),
     );
     return { session: s, generation: g };
   };

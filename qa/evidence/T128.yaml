@@ -42,6 +42,8 @@ acs:
       - 'test: backend/src/brain/note-intent.test.ts :: ASK: already read, sounding out and what is written, and choosing or changing the answer'
       - 'test: backend/src/brain/note-intent.test.ts :: ASK: everyday reading requests get no notes and everyday help requests get them'
       - 'test: backend/src/brain/note-intent.test.ts :: ASK: a reading request wins over choosing and filling, and an English question can be hard'
+      - 'test: backend/src/brain/note-intent-everyday.test.ts :: ASK: everyday questions about the method, the first step or what to write get notes'
+      - 'test: backend/src/brain/note-intent-everyday.test.ts :: ASK: reading, writing one character and chat that look alike get no notes'
   - id: VOICE
     text: 'A wrong answer and get_method return at most two notes of that question and no other.'
     kind: unit
@@ -99,6 +101,12 @@ acs:
       - 'test: backend/src/voice/relay-turn-verdict.test.ts :: VOICE: talk keeps the pending answer reveal when a newer record_attempt brings no verdict'
       - 'test: backend/src/voice/relay-turn-verdict.test.ts :: VOICE: a newer check_answer without a verdict never drops the pending wrong verdict'
       - 'test: backend/src/voice/relay-turn-verdict.test.ts :: VOICE: after code answered her itself a dropped result tells the model to stay silent, else to answer her newest words'
+      - 'test: backend/src/voice/relay-quiet.test.ts :: VOICE: the reply to a result that comes after a stop is cancelled, not heard and not shown'
+      - 'test: backend/src/voice/relay-quiet.test.ts :: VOICE: after a stop the tutor is heard again when she speaks'
+      - 'test: backend/src/voice/relay-quiet.test.ts :: VOICE: after a stop the tutor is heard again when she starts to speak'
+      - 'test: backend/src/voice/relay-quiet.test.ts :: VOICE: after a stop the tutor is heard again when the page reads a line'
+      - 'test: backend/src/voice/relay-quiet.test.ts :: VOICE: after a stop the tutor is heard again when the question changes'
+      - 'test: backend/src/voice/relay-quiet.test.ts :: VOICE: without a stop, or with a stop after the result, replies are heard as before'
   - id: ONCE
     text: 'A question is picked once per lesson or chat.'
     kind: unit
@@ -114,6 +122,9 @@ acs:
       - 'test: backend/src/routes/voice-notes.test.ts :: ONCE: typed /api/read/ask followed by voice get_method on the same reading page makes one pick'
       - 'test: backend/src/routes/voice-notes.test.ts :: ONCE: repeated get_method calls on the same talk chat make one pick'
       - 'test: backend/src/routes/voice-notes-slow.test.ts :: ONCE: a second chat on the same page while the first is still picking shares the pick'
+      - 'test: backend/src/routes/voice-sheet-notes.test.ts :: ONCE: a homework question explained in the background is not picked again when she asks how'
+      - 'test: backend/src/routes/voice-sheet-notes.test.ts :: ONCE: the same photo sent again picks nothing again, and a question read differently gets its own pick'
+      - 'test: backend/src/routes/voice-sheet-notes.test.ts :: ONCE: a pick that failed in the background is tried again when she asks'
   - id: SAFE
     text: 'A slow, failed or impossible pick never blocks or fails her answer.'
     kind: unit
@@ -139,6 +150,7 @@ acs:
       - 'test: backend/src/voice/relay-state.test.ts :: SAFE: the newest delivered verdict of each question makes only older verdicts of that question stale'
       - 'test: backend/src/voice/voice-notes.test.ts :: SAFE: relay restarts silence deadline once on tool result so pick at 2.2 s finishing at 6.2 s with audio at 9 s sends no warning'
       - 'test: backend/src/voice/voice-notes.test.ts :: SAFE: relay still warns when no audio arrives within 8 s after a tool result'
+      - 'test: backend/src/routes/voice-sheet-notes.test.ts :: SAFE: she waits at most 4 s for a slow background pick, and gets it later without a second one'
   - id: J11
     text: 'On 拍照读题 the photo prompt has no note and 怎么做 has the right one.'
     kind: ui

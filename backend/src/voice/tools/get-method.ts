@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { spokenDeep, spokenNumbers, SUBJECTS, type Entry, type Subject } from '@tutor/shared';
 import type { ChosenNotes } from '../../memory/notes';
-import { EMPTY_NOTES, type QuestionItem } from '../../memory/question-notes';
+import { EMPTY_NOTES, sheetNoteKey, type QuestionItem } from '../../memory/question-notes';
 import type { ToolSpec } from '../seeduplex/events';
 import type { Sheet } from './sheet';
 import type { PracticeState } from './practice';
@@ -114,7 +114,7 @@ const matchSheet = (norm: string, sheet?: Sheet): QuestionItem | undefined => {
   if (idx < 0) return undefined;
   const it = sheet.items[idx];
   return {
-    key: `sheet:${sheet.worksheetId}:${idx + 1}`, subject: sheet.subject, question: it.question,
+    key: sheetNoteKey(sheet.worksheetId, idx + 1), subject: sheet.subject, question: it.question,
     options: it.options ?? [], ...(it.skill ? { skill: it.skill } : {}),
   };
 };
