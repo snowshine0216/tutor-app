@@ -1,7 +1,7 @@
 // T128 part 5 (ASK): rule-based shouldFetchNotes in brain/note-intent.ts and parity of needsHelp/asksMethod.
 import { describe, expect, it } from 'vitest';
 import { asksMethod, needsHelp } from './reading-intent';
-import { shouldFetchNotes, type ExplainTurn } from './note-intent';
+import { isMethodQuestion, shouldFetchNotes, type ExplainTurn } from './note-intent';
 
 const base: ExplainTurn = { question: '', assessment: { kind: 'none' }, word: null, pronounce: null };
 const check = (q: string) => shouldFetchNotes({ ...base, question: q });
@@ -121,4 +121,11 @@ it('ASK: a reading request wins over choosing and filling, and an English questi
   const help = ['这道英语题我不懂', '英语题我不懂', '英语作业我不懂', '英文题我看不懂', '填什么词', '选哪个字', 'please help', 'can you help', '答案是什么', '我不太会', '有点难', '哪儿错了', '讲这道题', '是a还是b', "I'm not sure"];
   expect(read.filter(check)).toEqual([]);
   expect(help.filter((q) => !check(q))).toEqual([]);
+});
+
+it('ASK: isMethodQuestion follows the same order as shouldFetchNotes, including which word to choose', { meta: { guards: ['R341.22'] } }, () => {
+  const asks = ['which word should I choose, is?', '写哪个字，is？', 'I do not know', 'when do I use is'] as const;
+  const answers = ['is', 'which one do I read', 'how do I read it'] as const;
+  expect(asks.map((q) => [q, isMethodQuestion(q), check(q)])).toEqual(asks.map((q) => [q, true, true]));
+  expect(answers.map((q) => [q, isMethodQuestion(q)])).toEqual(answers.map((q) => [q, false]));
 });

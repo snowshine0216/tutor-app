@@ -8,10 +8,10 @@ import { confirmNext, confirmPrompt, confirmStep, type ConfirmReason } from './l
 import { isConfirmed, type Confirmed, type LetterState } from './letter-turn';
 import { handleLetterSpoken, letterAdvance, letterCheck, letterResolve, type LetterSessionDeps } from './letter-dispatch';
 import { z } from 'zod';
-import { answerAfterPrompt, assessReadingAnswer, extractMeaningWord, extractPronounceWord, isHelpQuestion, isMainMissingQuestion, judgeReading, letterBlank, norm, optionIndex, rightReading, type ReadingVerdict } from '@tutor/shared';
+import { answerAfterPrompt, extractMeaningWord, extractPronounceWord, isHelpQuestion, isMainMissingQuestion, judgeReading, letterBlank, norm, optionIndex, rightReading, type ReadingVerdict } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
 import type { KeyedLesson, KeyedQuestion } from '../../brain/reading';
-import { questionAt, verdictRule } from '../../brain/reading-turn-rules';
+import { assessReadingTurn, questionAt, verdictRule } from '../../brain/reading-turn-rules';
 import { batchAdvance, nextQuestionOf, normalizedOrder } from './reading-navigation';
 import { needsHelp } from '../../brain/reading-intent';
 import { isMethodQuestion } from '../../brain/note-intent';
@@ -80,8 +80,8 @@ const isHelpArgs = (q: KeyedQuestion, answer: string): boolean => {
   const isExactOption = q.options.length > 0 && optionIndex(answer, q.options) >= 0;
   return !isExactOption && (isHelpQuestion(answerAfterPrompt(q, answer)) || needsHelp(answer) || Boolean(extractMeaningWord(answer) || extractPronounceWord(answer)));
 };
-// A wrong method question is a question, unless she named a printed option.
-const hidesWrongMethod = (q: KeyedQuestion, text: string, right: boolean): boolean => !right && optionIndex(text, q.options) < 0 && isMethodQuestion(text);
+// A method question is a question, unless she named a printed option or the verdict is right.
+const hidesWrongMethod = (q: KeyedQuestion, text: string): boolean => optionIndex(text, q.options) < 0 && isMethodQuestion(text) && assessReadingTurn(q, text).kind !== 'verdict';
 const ASKED_NOT_ANSWER = '她在提问，不是在作答。不要判对错，也不要泄露答案，先回答她的问题再请她试着作答。';
 
 const isNotAnAnswer = (phase: TurnPhase, answer: string, accepts: boolean): boolean => {
@@ -178,7 +178,7 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
         next: '她不是在回答这道题，不要判错也不要泄露答案。',
       };
     }
-    const assessment = assessReadingAnswer(q, a.answer);
+    const assessment = assessReadingTurn(q, a.answer);
     if (assessment.kind === 'retry') { if (curState.phase === 'awaiting_confirm') resetQuestion(q.n); return { checked: false, n: q.n, next: assessment.prompt }; }
     if (assessment.kind === 'confirm') {
       setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate, pendingReason: assessment.reason });
@@ -187,9 +187,9 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
         next: confirmNext(lesson.subject, assessment.candidate, assessment.reason),
       };
     }
+    if (hidesWrongMethod(q, a.answer)) return { checked: false, not_an_answer: true, n: q.n, next: ASKED_NOT_ANSWER };
     if (assessment.kind !== 'verdict') return { checked: false, n: q.n, next: NOT_CHECKED };
     const verdict = assessment.verdict;
-    if (hidesWrongMethod(q, a.answer, verdict.right)) return { checked: false, not_an_answer: true, n: q.n, next: ASKED_NOT_ANSWER };
     saveAnswer(q, verdict);
     recordVerdictPhase(q, verdict);
     const hasNext = hasNextAfter(q.n);
@@ -271,8 +271,8 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       if (prefix && (!rightReading(q, trimmed) || rightReading(q, prefix))) { // "the next" may be her word
         const letterAdv = letterAdvance(letterDeps, q, prefix, () => moveTo(nextQ, trimmed), (v) => shortPraise(lesson, v));
         if (letterAdv.handled) return letterAdv.result;
-        const assessment = assessReadingAnswer(q, prefix);
-        if (assessment.kind === 'verdict' && !hidesWrongMethod(q, prefix, assessment.verdict.right)) {
+        const assessment = assessReadingTurn(q, prefix);
+        if (assessment.kind === 'verdict' && !hidesWrongMethod(q, prefix)) {
           saveAnswer(q, assessment.verdict);
           const moved = moveTo(nextQ, trimmed);
           return { ...moved, speak: `${shortPraise(lesson, assessment.verdict)} ${moved.speak}` };
@@ -307,13 +307,13 @@ export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer |
       return res.kind === 'reply' ? (lastLine = res.speak) : undefined;
     }
     if (extractMeaningWord(text) || needsHelp(text)) return undefined;
-    const assessment = assessReadingAnswer(q, text);
+    const assessment = assessReadingTurn(q, text);
     if (assessment.kind === 'retry') return assessment.prompt;
     if (assessment.kind === 'confirm') {
       setState(q.n, { phase: 'awaiting_confirm', hasMoreTeaching: false, pendingCandidate: assessment.candidate, pendingReason: assessment.reason });
       return confirmPrompt(lesson.subject, assessment.candidate, assessment.reason);
     }
-    if (assessment.kind !== 'verdict' || hidesWrongMethod(q, text, assessment.verdict.right)) return undefined;
+    if (assessment.kind !== 'verdict' || hidesWrongMethod(q, text)) return undefined;
     saveAnswer(q, assessment.verdict);
     recordVerdictPhase(q, assessment.verdict);
     return conciseDirectReply(lesson, q, assessment.verdict, hasNextAfter(q.n));

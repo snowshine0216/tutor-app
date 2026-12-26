@@ -1,9 +1,22 @@
-import type { ReadingVerdict } from '@tutor/shared';
+import { assessReadingAnswer, optionIndex, type KeyedReading, type ReadingVerdict } from '@tutor/shared';
 import type { KeyedLesson, KeyedQuestion } from './reading';
 import { ENGLISH_RULE } from './reading-prompt';
+import { needsHelp } from './reading-intent';
+import { isMethodQuestion } from './note-intent';
 
 // The question she is on (D67); an unknown number falls back to the first.
 export const questionAt = (l: KeyedLesson, n?: number): KeyedQuestion => l.questions.find((q) => q.n === n) ?? l.questions[0];
+
+// A method question is never an answer, even when the checker asks to confirm or retry.
+export const assessReadingTurn = (item: KeyedReading, words: string) => {
+  const printedOption = optionIndex(words, item.options) >= 0;
+  if (!printedOption && needsHelp(words)) return { kind: 'none' as const };
+  const result = assessReadingAnswer(item, words);
+  if (printedOption || !isMethodQuestion(words)) return result;
+  if (result.kind === 'confirm' || result.kind === 'retry') return { kind: 'none' as const };
+  if (result.kind === 'verdict' && !result.verdict.right) return { kind: 'none' as const };
+  return result;
+};
 
 /** How to explain an answer code has checked (text follow-up and the voice tool check_answer). */
 export const verdictRule = (v: ReadingVerdict, options: readonly string[], english: boolean, hasNext = true): string => {

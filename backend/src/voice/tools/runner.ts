@@ -14,6 +14,7 @@ import { summaryForVoice } from './summary';
 import { notARequest, optionSaid } from './said';
 import type { VideoTask } from '../../video/happywan';
 import { runTalkMethod, toToolOutput, withPlain, withPracticeNotes, type NoteLookup } from './get-method';
+import { isRecordHelp } from '../../brain/note-intent';
 import { NO_PHOTO, NOT_AN_ANSWER, VIDEO_OFF, WRITING_NEXT } from './runner-messages';
 
 export type ToolDeps = {
@@ -40,7 +41,6 @@ const videoArgs = z.object({ topic: z.string().trim().min(1).max(300) });
 const sheetTextArgs = z.object({ n: z.preprocess((v) => (v === null || v === '' ? undefined : v), z.coerce.number().int().positive().optional()) }).catch({});
 const practiceArgs = z.object({ skill: z.string().trim().min(1).max(60), subject: subject.optional(), from_mistake: z.boolean().optional() });
 const recordArgs = z.object({ source: z.enum(['homework', 'practice']), id: z.coerce.number().int(), answer: z.union([z.string(), z.number()]).transform(String).pipe(z.string().max(200)) }); // a number is fine; null is not an answer
-
 const writingArgs = z.object({ text: z.string().trim(), kind: z.enum(['hanzi', 'word']) })
   .refine((a) => (a.kind === 'hanzi' ? /^[\u4e00-\u9fff]{1,4}$/ : /^[A-Za-z][A-Za-z'-]{0,24}$/).test(a.text), { message: 'text: 1–4 个汉字，或者一个英语单词' });
 
@@ -143,7 +143,7 @@ export const makeTools = (d: ToolDeps) => {
   };
 
   const record = async (args: z.infer<typeof recordArgs>) => {
-    if (!args.answer.trim() || (!matchesItem(args) && isHelpQuestion(args.answer))) return NOT_AN_ANSWER;
+    if (!args.answer.trim() || (!matchesItem(args) && (isHelpQuestion(args.answer) || isRecordHelp(args.answer)))) return NOT_AN_ANSWER;
     if (args.source === 'practice') {
       const r = answerPractice(practice, args.id, args.answer);
       if (r.attempt) d.save([r.attempt]);

@@ -129,6 +129,55 @@ it('VOICE: matching keeps grouped arithmetic distinct and ignores word parenthes
   ]));
 });
 
+const homework = {
+  ok: true as const,
+  sheet: {
+    worksheetId: 'w-zu', subject: 'chinese', title: '组词', skipped: [] as string[],
+    items: [{ question: '组词：困', student_answer: '困倦', read_confidence: 1, correct_answer: '困倦', is_correct: true, check: { kind: 'none' as const } }],
+  },
+};
+const talk = (save: ToolDeps['save'] = () => {}) => makeTools({
+  askBrowser: async () => homework, practice: async () => set, learner: () => { throw new Error('unused'); }, save, show: () => {},
+});
+const recorded = async (source: 'homework' | 'practice', answer: string) => {
+  const saved: { student: string }[] = [];
+  const tools = talk((list) => { saved.push(...list.map((a) => ({ student: a.student }))); });
+  if (source === 'homework') await tools.run([call('check_homework')]);
+  else await tools.run([practice()]);
+  const output = (await tools.run([call('record_attempt', { source, id: 1, answer })]))[0].output as { not_an_answer?: boolean; right?: boolean };
+  return { refused: output.not_an_answer === true, right: output.right ?? null, saved };
+};
+
+it('VOICE: a method, everyday or hint phrase sent to record_attempt is not an answer', { meta: { guards: ['R341.23'] } }, async () => {
+  const asks = ['怎么做？', 'when do I use is', '什么时候用 is', '这题怎么选', '给个提示'] as const;
+  const sources = ['homework', 'practice'] as const;
+  const rows = await Promise.all(sources.flatMap((source) => asks.map((answer) => recorded(source, answer))));
+  expect(rows.map(({ refused, saved }) => ({ refused, saved }))).toEqual(rows.map(() => ({ refused: true, saved: [] })));
+});
+
+it('VOICE: a short 组词 or word answer stays a wrong answer on record_attempt', { meta: { guards: ['R341.24'] } }, async () => {
+  const words = ['困难', '解释', '帮助', '不知道', 'how', 'why', '为什么', '不会'] as const;
+  const sources = ['homework', 'practice'] as const;
+  const rows = await Promise.all(sources.flatMap((source) => words.map((answer) => recorded(source, answer))));
+  expect(rows.map(({ refused, right }) => ({ refused, right }))).toEqual(rows.map(() => ({ refused: false, right: false })));
+});
+
+it('VOICE: spoken numbers in parentheses match the stored grouping', { meta: { guards: ['R341.25'] } }, async () => {
+  const notes = vi.fn(async () => EMPTY_NOTES);
+  const items = ['What is 8 - (3 + 2)?', 'What is 8 - 3 + 2?', 'Find (the answer)', '8 ___ 5'].map((q_zh) => ({ ...set.items[0], q_zh }));
+  const tools = runner({ notes, practice: async () => ({ ...set, items }) });
+  await tools.run([practice()]);
+  const cases = ['What is eight - (three + two)?', 'What is 8 - (3 + 2)?', 'What is eight - three + two?', 'Find the answer', '8 ( ) 5'] as const;
+  await Promise.all(cases.map((question) => tools.run([call('get_method', { question })])));
+  expect(notes.mock.calls).toEqual([
+    [expect.objectContaining({ key: 'practice:add:1' })],
+    [expect.objectContaining({ key: 'practice:add:1' })],
+    [expect.objectContaining({ key: 'practice:add:2' })],
+    [expect.objectContaining({ key: 'practice:add:3' })],
+    [expect.objectContaining({ key: 'practice:add:4' })],
+  ]);
+});
+
 it('VOICE: note and pitfall limits apply after spelling numbers on the wire', { meta: { guards: ['R341.10'] } }, () => {
   const note = '8 cards '.repeat(200);
   const pitfalls = '8 cards '.repeat(50);

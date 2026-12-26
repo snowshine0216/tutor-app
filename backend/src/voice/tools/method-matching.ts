@@ -5,10 +5,12 @@ import type { Sheet } from './sheet';
 
 // Match spoken tool echo ("I have eight cards. blank are red.") while keeping digits, math operators and blanks distinct.
 const BLANK_MARK = /_{2,}|(?<![A-Za-z0-9])_(?![A-Za-z0-9])|（\s*）|\(\s*\)|□+|\[填空\]|\bblank\b/gi;
-const CALC_GROUP = /\([\d０-９▢()\s+\-−×÷=<>*/＋－＝＜＞／＊.,．，]+\)|[()]/g;
+const NUM_WORD = 'zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred';
+const CALC_GROUP = new RegExp(`\\((?:[\\d０-９▢()\\s+\\-−×÷=<>*/＋－＝＜＞／＊.,．，]|\\b(?:${NUM_WORD})\\b)+\\)|[()]`, 'gi');
+const CALC_TOKEN = new RegExp(`[\\d０-９▢]|\\b(?:${NUM_WORD})\\b`, 'i');
 const OPERATOR = /[+\-−×÷=<>*/＋－＝＜＞／＊]/;
 const keepGrouping = (text: string) => text.replace(/（/g, '(').replace(/）/g, ')').replace(CALC_GROUP, (part, at: number, source: string) => {
-  if (!/[\d０-９▢]/.test(part)) return part.replace(/[()]/g, ' ');
+  if (!CALC_TOKEN.test(part)) return part.replace(/[()]/g, ' ');
   const before = source.slice(0, at).trimEnd().at(-1) ?? '';
   const after = source.slice(at + part.length).trimStart().at(0) ?? '';
   return OPERATOR.test(before + part + after) ? part : part.replace(/[()]/g, ' ');

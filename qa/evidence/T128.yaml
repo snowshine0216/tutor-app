@@ -49,6 +49,10 @@ acs:
       - 'test: backend/src/routes/reading-review.test.ts :: ASK: method wording only suppresses wrong verdicts for non-option phrases'
       - 'test: backend/src/routes/reading-review.test.ts :: ASK: notes for a typed follow-up use the active question number n'
       - 'test: backend/src/routes/reading-review.test.ts :: ASK: overlapping typed replies append to the latest six lesson turns'
+      - 'test: backend/src/routes/reading-review.test.ts :: ASK: a typed method question that looks unclear is not an answer'
+      - 'test: backend/src/routes/reading-review.test.ts :: ASK: a typed unclear method question gets notes without saving'
+      - 'test: backend/src/routes/reading-review.test.ts :: ASK: which word to choose is a method question, not the answer is'
+      - 'test: backend/src/brain/note-intent.test.ts :: ASK: isMethodQuestion follows the same order as shouldFetchNotes, including which word to choose'
       - 'test: backend/src/routes/explain-prompt-review.test.ts :: ASK: the check and background explanation prompts keep their original bytes'
   - id: VOICE
     text: 'A wrong answer and get_method return at most two notes of that question and no other.'
@@ -124,6 +128,10 @@ acs:
       - 'test: backend/src/voice/tools/review-fixes.test.ts :: VOICE: next_question accepts focus changes made by its own batch'
       - 'test: backend/src/voice/tools/review-fixes.test.ts :: VOICE: matching keeps grouped arithmetic distinct and ignores word parentheses'
       - 'test: backend/src/voice/tools/review-fixes.test.ts :: VOICE: note and pitfall limits apply after spelling numbers on the wire'
+      - 'test: backend/src/routes/reading-review.test.ts :: VOICE: a spoken unclear method question continues without confirming or saving'
+      - 'test: backend/src/voice/tools/review-fixes.test.ts :: VOICE: a method, everyday or hint phrase sent to record_attempt is not an answer'
+      - 'test: backend/src/voice/tools/review-fixes.test.ts :: VOICE: a short 组词 or word answer stays a wrong answer on record_attempt'
+      - 'test: backend/src/voice/tools/review-fixes.test.ts :: VOICE: spoken numbers in parentheses match the stored grouping'
   - id: ONCE
     text: 'A question is picked once per lesson or chat.'
     kind: unit

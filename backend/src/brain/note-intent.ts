@@ -52,10 +52,24 @@ const LOST_OR_TEACH_EN = /\b(?:don['’]?t\s+(?:get|understand|know)|do\s+not\s+
 
 const isHintOrTeach = (s: string): boolean => HINT_ZH_EN.test(s) || LOST_OR_TEACH_ZH.test(s) || LOST_OR_TEACH_EN.test(s);
 
+// Same order as N6: method, answer action, then not reading, then everyday, hint or lost.
+const asksExplain = (s: string): boolean => {
+  if (isMethod(s) || isAnswerAction(s)) return true;
+  if (isReadingOrWord(s)) return false;
+  return isEveryday(s) || isHintOrTeach(s);
+};
+
 export const isMethodQuestion = (text: string): boolean => {
   if (/^[a-z]+[?.!]*$/i.test(text.trim())) return false;
-  const request = requestOf(text);
-  return isMethod(request) || (!isReadingOrWord(request) && (isEveryday(request) || isHintOrTeach(request)));
+  return asksExplain(requestOf(text));
+};
+
+// 说话 record_attempt: method, everyday or hint. Short 组词 answers such as 为什么 stay answers.
+export const isRecordHelp = (text: string): boolean => {
+  const s = text.trim();
+  if (!s || /^[a-z]+[?.!]*$/i.test(s) || /^(?:为什么|为啥|不会|不知道)[？?。！!\s]*$/.test(s)) return false;
+  const request = requestOf(s);
+  return isMethod(request) || isAnswerAction(request) || isEveryday(request) || HINT_ZH_EN.test(request);
 };
 
 /** True only when a model-written follow-up clearly asks to explain the question or its answer. */
@@ -63,9 +77,5 @@ export const shouldFetchNotes = ({ question, assessment, word, pronounce }: Expl
   if (assessment.kind === 'verdict') return !assessment.verdict.right;
   if (assessment.kind === 'confirm' || assessment.kind === 'retry') return false;
   if (word || pronounce) return false;
-  const cleaned = requestOf(question);
-  if (isMethod(cleaned)) return true;
-  if (isAnswerAction(cleaned)) return true;
-  if (isReadingOrWord(cleaned)) return false;
-  return isEveryday(cleaned) || isHintOrTeach(cleaned);
+  return asksExplain(requestOf(question));
 };

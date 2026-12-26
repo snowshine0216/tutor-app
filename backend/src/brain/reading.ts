@@ -1,10 +1,9 @@
 import { textLesson } from './public-lesson';
 import type { ChosenNotes } from '../memory/notes';
-import { assessReadingAnswer, buildEnglishFillSpec, extractMeaningWord, extractPronounceWord, optionIndex, plausible, SUBJECTS, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type Subject, type Turn } from '@tutor/shared';
+import { buildEnglishFillSpec, extractMeaningWord, extractPronounceWord, optionIndex, plausible, SUBJECTS, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type Subject, type Turn } from '@tutor/shared';
 import { mathHint, mathSubject } from './math-reading';
 import { asksMethod, needsHelp, shouldFetchNotes } from './reading-intent';
-import { isMethodQuestion } from './note-intent';
-import { optionRow, questionAt, verdictRule } from './reading-turn-rules';
+import { assessReadingTurn, optionRow, questionAt, verdictRule } from './reading-turn-rules';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { callAndParse, newId, type BrainDeps } from './call';
@@ -121,16 +120,8 @@ export type Conversation = { lesson: KeyedLesson; turns: (Turn & { n?: number })
 
 export { questionAt, verdictRule } from './reading-turn-rules';
 
-export const assessTurn = (context: Conversation, question: string, n?: number) => {
-  const item = questionAt(context.lesson, n);
-  const printedOption = optionIndex(question, item.options) >= 0;
-  if (!printedOption && needsHelp(question)) return { kind: 'none' as const };
-  const result = assessReadingAnswer(item, question);
-  if (result.kind === 'verdict' && !result.verdict.right && !printedOption && isMethodQuestion(question)) {
-    return { kind: 'none' as const };
-  }
-  return result;
-};
+export const assessTurn = (context: Conversation, question: string, n?: number) =>
+  assessReadingTurn(questionAt(context.lesson, n), question);
 
 export const askLesson = async (d: BrainDeps, context: Conversation, question: string, loadNotes: () => Promise<string>, n?: number,
   order?: readonly number[], assessment: ReturnType<typeof assessTurn> = assessTurn(context, question, n)) => {

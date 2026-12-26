@@ -116,6 +116,67 @@ const openOverlap = async () => {
   return { db, app, lookup, id, ask, entered, resume };
 };
 
+const mathSheet = { subject: 'math', questions: [
+  { sentence: '8 + 5 = ___', meaning: '算一算', prompt: '等于几？', options: [], answer: '13', check: { kind: 'arith', expr: '8+5' }, kind: 'other' },
+  { sentence: '9 + 4 = ___', meaning: '算一算', prompt: '等于几？', options: [], answer: '13', check: { kind: 'arith', expr: '9+4' }, kind: 'other' },
+] };
+const mathLesson = { id: 'math', ...parseLesson(JSON.stringify(mathSheet)) };
+const kindOf = (result: ReturnType<typeof assessTurn>) => result.kind === 'verdict' ? (result.verdict.right ? 'right' : 'wrong') : result.kind;
+
+it('ASK: a typed method question that looks unclear is not an answer', { meta: { guards: ['R341.18'] } }, () => {
+  const context = { lesson: kitLesson, turns: [] };
+  const math = { lesson: mathLesson, turns: [] };
+  const asks = ['I do not know', "I'm not sure", "I can't do it", '选a还是b', '是a还是b', 'am 和 is 有什么区别'] as const;
+  const unsure = ['not a', 'a and b', 'I think is or am'] as const;
+  expect(asks.map((text) => kindOf(assessTurn(context, text, 1)))).toEqual(asks.map(() => 'none'));
+  expect(kindOf(assessTurn(math, '用加法还是减法', 1))).toBe('none');
+  expect(unsure.map((text) => kindOf(assessTurn(context, text, 1)))).toEqual(unsure.map(() => 'confirm'));
+});
+
+it('ASK: a typed unclear method question gets notes without saving', { meta: { guards: ['R341.19'] } }, async () => {
+  const h = await open(pick, reply);
+  try {
+    const res = await h.ask('I do not know');
+    expect(res.statusCode).toBe(200);
+    expect(h.db.prepare('SELECT student FROM attempts').all()).toEqual([]);
+    expect(res.json()).not.toHaveProperty('mistake');
+    expect(h.provider.calls[2].prompt).toContain(beVerb.note);
+    expect(h.provider.calls[2].prompt).not.toContain('有犹豫');
+  } finally { await done(h.app, h.db); }
+});
+
+const spokenYes = (text: string) => {
+  const saved: { student: string; right: boolean }[] = [];
+  const kit = readingKit(kitLesson, { onAnswer: (_q, student, verdict) => { saved.push({ student, right: verdict.right }); } });
+  const first = kit.resolveTurn(text, 1);
+  const yes = kit.resolveTurn('Yes', 1);
+  return { first: first.kind, yes: yes.kind, saved };
+};
+
+it('VOICE: a spoken unclear method question continues without confirming or saving', { meta: { guards: ['R341.20'] } }, async () => {
+  const asks = ['I do not know', "I'm not sure", "I can't do it", '选a还是b', '是a还是b', 'am 和 is 有什么区别'] as const;
+  const mathSaved: { student: string; right: boolean }[] = [];
+  const mathKit = readingKit(mathLesson, { onAnswer: (_q, student, verdict) => { mathSaved.push({ student, right: verdict.right }); } });
+  expect(asks.map(spoken)).toEqual(asks.map(() => ({ kind: 'continue', saved: [] })));
+  expect(asks.map(spokenYes)).toEqual(asks.map(() => ({ first: 'continue', yes: 'reply', saved: [] })));
+  expect(spoken('not a')).toEqual({ kind: 'reply', saved: [] });
+  expect(spoken('a and b').kind).toBe('reply');
+  expect(spoken('I think is or am').kind).toBe('reply');
+  expect(mathKit.resolveTurn('用加法还是减法', 1).kind).toBe('continue');
+  expect(mathSaved).toEqual([]);
+  expect(spoken(`${asks[0]} 下一题`).saved).toEqual([]);
+  expect(await Promise.all(asks.map(checked))).toEqual(asks.map(() => ({ saved: [], asked: true })));
+  expect((await checked('not a')).asked).toBe(false);
+});
+
+it('ASK: which word to choose is a method question, not the answer is', { meta: { guards: ['R341.21'] } }, async () => {
+  const context = { lesson: kitLesson, turns: [] };
+  const asks = ['which word should I choose, is?', '写哪个字，is？'] as const;
+  expect(asks.map((text) => kindOf(assessTurn(context, text, 1)))).toEqual(asks.map(() => 'none'));
+  expect(asks.map(spoken)).toEqual(asks.map(() => ({ kind: 'continue', saved: [] })));
+  expect(await Promise.all(asks.map(checked))).toEqual(asks.map(() => ({ saved: [], asked: true })));
+});
+
 it('ASK: overlapping typed replies append to the latest six lesson turns', { meta: { guards: ['R341.7'] } }, async () => {
   const h = await openOverlap();
   const prior = ['one', 'two', 'three', 'four', 'five', 'six'];
