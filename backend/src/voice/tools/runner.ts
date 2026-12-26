@@ -3,7 +3,7 @@
 // { error } result so the model can say something kind — a tool never crashes the conversation.
 import { mathVoice } from '../../brain/math-reading';
 import { z } from 'zod';
-import { acceptedOf, answerKeyMatch, isHelpQuestion, problemsOf, SUBJECTS, type AttemptInput, type ItemOccurrence, type Subject } from '@tutor/shared';
+import { acceptedOf, answerKeyMatch, isHelpQuestion, optionIndex, problemsOf, SUBJECTS, type AttemptInput, type ItemOccurrence, type Subject } from '@tutor/shared';
 import type { ToolCall } from '../seeduplex/events';
 import type { PracticeSet } from '../../brain/practice';
 import type { ExplainInput, PracticeSource } from '../../brain/prompts';
@@ -135,11 +135,14 @@ export const makeTools = (d: ToolDeps) => {
     return { started: true, status: task.status, next: '视频正在制作，要等几分钟，做好会出现在屏幕上。先接着学，不用等它。' };
   };
 
-  // The item's own answer key or choices are always answers, however they sound ("How are you?", "为什么").
+  // The item's own answer key or printed choices are always answers, however they sound ("How are you?", "第二步").
   const matchesItem = (args: z.infer<typeof recordArgs>) => {
-    if (args.source === 'homework') { const it = sheet?.items[args.id - 1]; return Boolean(it && answerKeyMatch(args.answer, it.correct_answer, acceptedOf(it))); }
+    if (args.source === 'homework') {
+      const it = sheet?.items[args.id - 1];
+      return Boolean(it && (answerKeyMatch(args.answer, it.correct_answer, acceptedOf(it)) || optionIndex(args.answer, it.options ?? []) >= 0));
+    }
     const it = practice?.set.items[args.id - 1];
-    return Boolean(it && (answerKeyMatch(args.answer, it.answer) || it.choices.includes(args.answer.trim())));
+    return Boolean(it && (answerKeyMatch(args.answer, it.answer) || optionIndex(args.answer, it.choices) >= 0));
   };
 
   const record = async (args: z.infer<typeof recordArgs>) => {

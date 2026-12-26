@@ -64,12 +64,27 @@ export const isMethodQuestion = (text: string): boolean => {
   return asksExplain(requestOf(text));
 };
 
-// 说话 record_attempt: method, everyday or hint. Short 组词 answers such as 为什么 stay answers.
+// Spoken lost/teach phrases that are never a 组词 or choice answer. Bare words stay answers.
+const saidPhrase = (s: string) => s.replace(/[’‘]/g, "'").replace(/[？?。！!，,.\s]+$/g, '').trim().toLowerCase();
+const ZH_START = '(?:(?:喵老师|这道题|这题|这个|老师|我还是|我也|我)[，,\\s]*)*';
+const ZH_LOST = '没听懂|没看懂|没明白|没懂|听不明白|看不明白|不太明白|不太懂|不太会|帮帮我|帮我一下|能帮我吗|教教我|教我一下|算不出来|做不出来|想不出来|填哪个|选哪个';
+const ZH_HELP = new RegExp(`^${ZH_START}(?:${ZH_LOST})[了啊呀吗呢吧]*$`);
+const ZH_OR = /^(?:选|是|填|用).{1,8}还是.{1,8}$/;
+const EN_LEAD = "(?:(?:sorry|please|teacher|but)[,.\\s]+)*";
+const EN_CORE = "(?:i\\s+(?:still\\s+)?(?:don't|do not)\\s+(?:know|understand|get it)|i(?:'m|\\s+am)\\s+(?:not sure|stuck|lost|confused)|i\\s+(?:can't|cannot)\\s+(?:do it|do this|understand)|(?:(?:can|could)\\s+you\\s+)?(?:please\\s+)?(?:help|teach|show)\\s+me)";
+const EN_TAIL = '(?:\\s+(?:this one|this question|about it|the answer|this|it|that|yet|please))?';
+const EN_HELP = new RegExp(`^${EN_LEAD}${EN_CORE}${EN_TAIL}$`);
+const isLostPhrase = (s: string) => {
+  const said = saidPhrase(s);
+  return ZH_HELP.test(said) || ZH_OR.test(said) || EN_HELP.test(said);
+};
+
+// 说话 record_attempt: method, everyday, hint or a lost/teach phrase. Short 组词 answers such as 为什么 and 提示 stay answers.
 export const isRecordHelp = (text: string): boolean => {
   const s = text.trim();
-  if (!s || /^[a-z]+[?.!]*$/i.test(s) || /^(?:为什么|为啥|不会|不知道)[？?。！!\s]*$/.test(s)) return false;
+  if (!s || /^[a-z]+[?.!]*$/i.test(s) || /^(?:为什么|为啥|不会|不知道|提示)[？?。！!\s]*$/.test(s)) return false;
   const request = requestOf(s);
-  return isMethod(request) || isAnswerAction(request) || isEveryday(request) || HINT_ZH_EN.test(request);
+  return isLostPhrase(s) || isMethod(request) || isAnswerAction(request) || isEveryday(request) || HINT_ZH_EN.test(request);
 };
 
 /** True only when a model-written follow-up clearly asks to explain the question or its answer. */

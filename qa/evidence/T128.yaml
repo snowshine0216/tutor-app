@@ -132,6 +132,10 @@ acs:
       - 'test: backend/src/voice/tools/review-fixes.test.ts :: VOICE: a method, everyday or hint phrase sent to record_attempt is not an answer'
       - 'test: backend/src/voice/tools/review-fixes.test.ts :: VOICE: a short 组词 or word answer stays a wrong answer on record_attempt'
       - 'test: backend/src/voice/tools/review-fixes.test.ts :: VOICE: spoken numbers in parentheses match the stored grouping'
+      - 'test: backend/src/voice/tools/record-help.test.ts :: VOICE: lost or teach phrases sent to record_attempt are not answers'
+      - 'test: backend/src/voice/tools/record-help.test.ts :: VOICE: bare words and sentences that only contain a help word stay wrong answers'
+      - 'test: backend/src/voice/tools/record-help.test.ts :: VOICE: a printed choice that looks like help is still graded on record_attempt'
+      - 'test: backend/src/voice/tools/record-help.test.ts :: VOICE: bare 提示 stays a wrong 组词 answer and 给个提示 stays a hint'
   - id: ONCE
     text: 'A question is picked once per lesson or chat.'
     kind: unit
