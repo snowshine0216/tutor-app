@@ -9,6 +9,7 @@ import { useListQuery } from '../list/useListQuery';
 import { History } from '../dashboard/History';
 import { PracticeSelection } from '../dashboard/PracticeSelection';
 import { AttemptEditor, deleteAttempts } from '../dashboard/AttemptEditor';
+import { editorAfterSave } from '../dashboard/editor-after-save';
 import { WorksheetOptions } from '../knowledge/WorksheetOptions';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -82,7 +83,7 @@ export const Dashboard = () => {
       {settings && canPractise && eligible.length > 0 &&
         <WorksheetOptions mistakes={eligible} close={() => configure(false)} />}
       <p role="status">{status}</p>
-      {editing && <AttemptEditor key={editing.id} row={editing} close={() => edit(null)} refresh={() => refresh(r => r + 1)} saved={() => { edit(null); setSelected([]); refresh(r => r + 1); show('已保存修改'); }} />}
+      {editing && <AttemptEditor key={editing.id} row={editing} close={() => edit(null)} refresh={() => refresh(r => r + 1)} saved={() => { const savedId = editing.id; edit(current => editorAfterSave(current, savedId)); setSelected([]); refresh(r => r + 1); show('已保存修改'); }} />}
       <div className="kpis">
         {kpis.map(([v, l]) => <div key={l} className="kpi"><b className={v.length > 6 ? 'long' : undefined}>{v}</b><span>{l}</span></div>)}
       </div>

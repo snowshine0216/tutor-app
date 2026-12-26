@@ -315,7 +315,7 @@ journeys:
     title: Parent lists
     result: "covers 费用, 调用记录 and 学习情况: filters and paging in the URL, empty states, Phoenix export status
       (`已全部发送`, `N 条待发送`, `Phoenix 待清除`, `Phoenix 已清除`), 异地备份 status in 设置 (`未设置`, Singapore dates, 48 h / 8
-      day warnings, `读不到备份状态`), 14/90/35-day backup retention wording, and 1280 / 390 px."
+      day warnings, `读不到备份状态`), 14/90/35-day backup retention and server setup wording, and 1280 / 390 px."
     subFeatures:
       - j9-costs
       - j9-trace

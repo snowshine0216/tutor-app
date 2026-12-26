@@ -34,7 +34,7 @@ Preconditions:
 - **学习情况.** `做过的题` equals `/api/summary` total. `科目` = `语文` adds `subject=chinese`, and the KPI equals the API's 语文 total (it stays after a reload). Then `来源` = `练习` shows `没有符合条件的记录。`.
 - **Phone.** At 390×844, `/parent/costs`, `/parent/trace`, `/parent/dashboard`, `/parent/settings` and `/parent/lab` have `scrollWidth ≤ clientWidth`.
 - **Phoenix sync status.** A private QA server pointed at a local fake Phoenix verifies `/parent/trace` shows `已全部发送`, opens a recorded voice row (`她` / `猫老师`, no replay button, no `提示词已清除`), waits for it to send, then shows `1 条待发送` with `暂时不可用` while Phoenix is down, `Phoenix 待清除` (never `Phoenix 已清除` early) after clearing while down, and `已全部发送` + `Phoenix 已清除` once Phoenix recovers, with no sideways scroll at 1280 and 390 px.
-- **Offsite backup status.** On `/parent/settings`, `异地备份` shows `未设置` when unset, Singapore-time dates plus `48 小时` / `8 天` warnings when stale (no sideways scroll at 1280 and 390 px), and `读不到备份状态` when `/api/offsite/status` fails without breaking the rest of 设置; `/parent/trace` states 14-day server, 90-day text and 35-day photo limits.
+- **Offsite backup status.** On `/parent/settings`, `异地备份` shows `未设置` when unset, Singapore-time dates plus `48 小时` / `8 天` warnings when stale (no sideways scroll at 1280 and 390 px), and `读不到备份状态` when `/api/offsite/status` fails without breaking the rest of 设置; `/parent/trace` states 14-day server, 90-day text and 35-day photo limits and says offsite backups require server setup.
 
 ## Gotchas
 

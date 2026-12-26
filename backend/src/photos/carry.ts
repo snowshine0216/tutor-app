@@ -35,9 +35,13 @@ const toCarried = (dataDir: string, prev: PhotoRow): Carried | null => {
   return prev.origin === 'parent' && photoExists(dataDir, file) ? { file, origin: 'parent' } : null;
 };
 
-// D: if another visible row of the new check fits the same old row (exact or reworded), carry over nothing.
-const siblingClaims = (siblings: readonly PhotoRow[], hit: PhotoRow): boolean =>
-  siblings.some((s) => s.orig_question === hit.orig_question || sameQuestion(hit.orig_question, s.orig_question));
+// An exact match wins. Otherwise another visible row that fits makes the choice ambiguous.
+const siblingClaims = (row: Candidate, siblings: readonly PhotoRow[], hit: PhotoRow): boolean =>
+  row.orig_question !== hit.orig_question
+  && siblings.some((s) => s.orig_question === hit.orig_question || sameQuestion(hit.orig_question, s.orig_question));
+
+const visibleSiblings = (row: Candidate, ownSave: readonly PhotoRow[], shown: ReadonlySet<string>): PhotoRow[] =>
+  ownSave.filter((r) => r.id !== row.id && shown.has(r.id));
 
 // Only a row with a picture line says anything about the parent's choice: a hidden near-duplicate or an unlinked row has none.
 // The exact text wins, then the only reworded one; two reworded ones decide nothing.
@@ -54,25 +58,27 @@ export const hiddenTwins = (db: Db, id: string, visible: () => ReadonlySet<strin
   const row = db.prepare(`SELECT a.id, a.ts, a.worksheet_id, COALESCE(o.question, a.question) AS orig_question, s.photo
     FROM attempts a LEFT JOIN attempt_originals o ON o.id = a.id LEFT JOIN attempt_sources s ON s.attempt_id = a.id
     WHERE a.id = ?`).get(id) as (Candidate & { photo: string | null }) | undefined;
-  const photos = [row?.worksheet_id, row?.photo].filter((p): p is string => Boolean(p));
-  const twins = [...loadChecks(db, photos).values()].flat().filter((c) => c.ts !== row!.ts)
-    .map((c) => fitting(row!, c.rows)).filter((r) => r !== undefined);
+  if (!row) return [];
+  const photos = [row.worksheet_id, row.photo].filter((p): p is string => Boolean(p));
+  const checks = [...loadChecks(db, photos).values()].flat();
+  const twins = checks.filter((c) => c.ts !== row.ts).map((c) => fitting(row, c.rows)).filter((r) => r !== undefined);
   if (!twins.length) return [];
   const shown = visible();
-  return twins.filter((r) => !shown.has(r.id)).map((r) => ({ id: r.id, file: r.file ?? '' }));
+  const siblings = visibleSiblings(row, checks.filter((c) => c.ts === row.ts).flatMap((c) => c.rows), shown);
+  return twins.filter((r) => !shown.has(r.id) && !siblingClaims(row, siblings, r)).map((r) => ({ id: r.id, file: r.file ?? '' }));
 };
 
 const matchInCheck = (dataDir: string, row: Candidate, check: readonly PhotoRow[], siblings: readonly PhotoRow[]): Match => {
   const old = fitting(row, check);
   if (!old) return { hit: false };
-  const claimed = old.orig_question !== row.orig_question && siblingClaims(siblings, old);
+  const claimed = siblingClaims(row, siblings, old);
   return { hit: true, carried: claimed ? null : toCarried(dataDir, old) };
 };
 
 // B/D: walk the other saves newest to oldest; the first one that has the question decides. A hidden row shown again is
 // older than the save with the parent's newest choice, so later saves count too.
 export const carryOver = (dataDir: string, row: Candidate, checks: readonly Check[], visible: ReadonlySet<string>): Carried | null => {
-  const siblings = (checks.find((c) => c.ts === row.ts)?.rows ?? []).filter((r) => r.id !== row.id && visible.has(r.id));
+  const siblings = visibleSiblings(row, checks.find((c) => c.ts === row.ts)?.rows ?? [], visible);
   const decided = checks.filter((c) => c.ts !== row.ts)
     .reduce<Match>((found, c) => (found.hit ? found : matchInCheck(dataDir, row, c.rows, siblings)), { hit: false });
   return decided.hit ? decided.carried : null;

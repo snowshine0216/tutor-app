@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { b64, jpeg } from '../figures/test-images';
@@ -23,6 +23,21 @@ const seedSheet = (world: World, id: string, wsId: string, ts: number, question:
 
 const photoOf = (world: World, id: string) =>
   world.db.prepare('SELECT file, origin FROM attempt_photos WHERE attempt_id = ?').get(id) as { file: string; origin: string } | undefined;
+
+it('SAFE: uncached grading reaches the provider when the trace photo write fails', { meta: { guards: ['R323.7'] } }, async () => {
+  w = await openPhotoWorld();
+  writeFileSync(join(w.dataDir, 'trace'), 'blocker');
+  const warn = vi.spyOn(w.app.log, 'warn');
+  const res = await w.app.inject({ method: 'POST', url: '/api/grade', payload: { image: img1 } });
+  const warnings = warn.mock.calls;
+  warn.mockRestore();
+  expect(res.statusCode).toBe(200);
+  expect(res.json()).toMatchObject({ cached: false });
+  expect(w.provider.calls).toMatchObject([{ images: [{ base64: img1 }] }]);
+  expect(warnings).toEqual([[{ err: expect.any(String) }, 'keep photo failed']]);
+  const trace = await w.app.inject('/api/trace');
+  expect(trace.json().rows).toMatchObject([{ purpose: 'grade', ok: true, imageCount: 0 }]);
+});
 
 describe('link fault isolation (E.1)', () => {
   it('SAFE: a directory with a valid trace photo name fails one row without stopping another, logging once', { meta: { guards: ['R320.30'] } }, async () => {

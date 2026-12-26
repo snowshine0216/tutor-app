@@ -1,4 +1,4 @@
-// Automatic photo linking (P4-P6): fills only visible rows of a photo (检查, voice homework, 拍照读题) without an attempt_photos line.
+// Automatic photo linking (P4-P6): fills missing picture lines and records reading sources for visible rows.
 import { OFF, type FigureFeature } from '../figures/feature';
 import type { Db } from '../store/db';
 import { carryOver, loadChecks, type Candidate, type PhotoChecks } from './carry';
@@ -9,6 +9,7 @@ const WORKSHEET_ID = /^[a-f0-9]{16}$/;
 const SESSION_ID = /^reading-(.+)-\d+$/;
 
 type Stmt = ReturnType<Db['prepare']>;
+type LinkCandidate = Candidate & { has_line: number };
 type Index = { traceSet: Set<string>; byPrefix: Map<string, string> };
 type Warn = (fields: object, msg: string) => void;
 type LinkCtx = {
@@ -16,16 +17,19 @@ type LinkCtx = {
   sourceStmt: Stmt; insertStmt: Stmt; warn: Warn;
 };
 
-const UNLINKED_SQL = `
-  SELECT a.id, a.ts, a.worksheet_id, COALESCE(o.question, a.question) AS orig_question
+const CANDIDATES_SQL = `
+  SELECT a.id, a.ts, a.worksheet_id, COALESCE(o.question, a.question) AS orig_question,
+         p.attempt_id IS NOT NULL AS has_line
   FROM attempts a
   LEFT JOIN attempt_originals o ON o.id = a.id
-  WHERE (a.source = 'homework' OR EXISTS (SELECT 1 FROM reading_sessions r WHERE r.attempt_id = a.id))
-    AND NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)
-    AND NOT EXISTS (SELECT 1 FROM attempt_photos p WHERE p.attempt_id = a.id)
+  LEFT JOIN attempt_photos p ON p.attempt_id = a.id
+  WHERE NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)
+    AND ((p.attempt_id IS NULL AND a.source = 'homework') OR (
+      (p.attempt_id IS NULL OR (a.worksheet_id IS NULL
+        AND NOT EXISTS (SELECT 1 FROM attempt_sources s WHERE s.attempt_id = a.id)))
+      AND EXISTS (SELECT 1 FROM reading_sessions r WHERE r.attempt_id = a.id)
+    ))
   ORDER BY a.ts DESC, a.id DESC`;
-
-const unlinkedHomework = (db: Db): Candidate[] => db.prepare(UNLINKED_SQL).all() as Candidate[];
 
 const indexTrace = (files: readonly string[]): Index => ({
   traceSet: new Set(files),
@@ -54,23 +58,27 @@ const readingSource = (sessionsStmt: Stmt, readStmt: Stmt, traceSet: Set<string>
   return [...sessions, attemptId].map((id) => lessonImage(readStmt, traceSet, id)).find((n): n is string => n !== null) ?? null;
 };
 
+const readingPrefixOf = (db: Db, { traceSet }: Index, order: 'ASC' | 'DESC') => {
+  const sessionsStmt = db.prepare(`SELECT id FROM reading_sessions WHERE attempt_id = ? ORDER BY rowid ${order}`);
+  const readStmt = db.prepare("SELECT meta FROM usage WHERE purpose = 'read' AND ref = ? ORDER BY id DESC LIMIT 1");
+  return (id: string) => readingSource(sessionsStmt, readStmt, traceSet, id)?.slice(0, 16);
+};
+
 // The photos of each row (first 16 characters of the hash): worksheet_id, then the photo a 拍照读题 lesson read. A 检查 row
 // that a later reading used again has both.
-const photosOf = (db: Db, { traceSet }: Index, candidates: readonly Candidate[]): ReadonlyMap<string, readonly string[]> => {
-  const sessionsStmt = db.prepare('SELECT id FROM reading_sessions WHERE attempt_id = ? ORDER BY rowid DESC');
-  const readStmt = db.prepare("SELECT meta FROM usage WHERE purpose = 'read' AND ref = ? ORDER BY id DESC LIMIT 1");
+const photosOf = (db: Db, index: Index, candidates: readonly Candidate[]): ReadonlyMap<string, readonly string[]> => {
+  const readingOf = readingPrefixOf(db, index, 'DESC');
   const sheetOf = (row: Candidate) => (row.worksheet_id && WORKSHEET_ID.test(row.worksheet_id) ? [row.worksheet_id] : []);
   const keptStmt = db.prepare('SELECT photo FROM attempt_sources WHERE attempt_id = ?');
   const keptOf = (row: Candidate) => (keptStmt.get(row.id) as { photo: string } | undefined)?.photo;
   const readOf = (row: Candidate) =>
-    [readingSource(sessionsStmt, readStmt, traceSet, row.id)?.slice(0, 16) ?? keptOf(row)].filter((p) => p !== undefined);
+    [readingOf(row.id) ?? keptOf(row)].filter((p) => p !== undefined);
   return new Map(candidates.map((row) => [row.id, [...sheetOf(row), ...readOf(row)]] as const));
 };
 
 const defaultWarn: Warn = (fields, msg) => console.warn(msg, fields);
 
-const prepareContext = (db: Db, dataDir: string, candidates: readonly Candidate[], visible: ReadonlySet<string>, warn: Warn): LinkCtx => {
-  const index = indexTrace(listTracePhotos(dataDir));
+const prepareContext = (db: Db, dataDir: string, index: Index, candidates: readonly Candidate[], visible: ReadonlySet<string>, warn: Warn): LinkCtx => {
   const photos = photosOf(db, index, candidates);
   return {
     dataDir, index, photos, visible, warn,
@@ -96,15 +104,34 @@ const linkOne = (row: Candidate, ctx: LinkCtx): number => {
   }
 };
 
+// A row with a picture keeps its first reading source so later readings can find its choice.
+const recordMissingSources = (db: Db, index: Index, rows: readonly Candidate[], warn: Warn): void => {
+  if (!rows.length) return;
+  const readingOf = readingPrefixOf(db, index, 'ASC');
+  const insert = db.prepare('INSERT OR IGNORE INTO attempt_sources (attempt_id, photo) VALUES (?, ?)');
+  rows.forEach(({ id }) => {
+    try {
+      const photo = readingOf(id);
+      if (photo) insert.run(id, photo);
+    } catch (e) {
+      warn({ attemptId: id, err: (e as Error).message }, 'link photo failed');
+    }
+  });
+};
+
 // Lists <dataDir>/trace once per call, fills only visible rows (latestHomework), and isolates copy failures.
 export const linkPhotos = (db: Db, dataDir: string, warn: Warn = defaultWarn, feature: FigureFeature = OFF): number => {
-  const unlinked = unlinkedHomework(db);
-  if (!unlinked.length) return 0;
+  const needed = db.prepare(CANDIDATES_SQL).all() as LinkCandidate[];
+  if (!needed.length) return 0;
   const visible = visibleIdsOf(db, feature);
-  const candidates = unlinked.filter((row) => visible.has(row.id));
+  const candidates = needed.filter((row) => visible.has(row.id));
   if (!candidates.length) return 0;
-  const ctx = prepareContext(db, dataDir, candidates, visible, warn);
-  return candidates.reduce((count, row) => count + linkOne(row, ctx), 0);
+  const index = indexTrace(listTracePhotos(dataDir));
+  recordMissingSources(db, index, candidates.filter((row) => row.has_line), warn);
+  const unlinked = candidates.filter((row) => !row.has_line);
+  if (!unlinked.length) return 0;
+  const ctx = prepareContext(db, dataDir, index, unlinked, visible, warn);
+  return unlinked.reduce((count, row) => count + linkOne(row, ctx), 0);
 };
 
 // Safe wrapper (P5): a link failure is logged and never breaks a save or server start.
