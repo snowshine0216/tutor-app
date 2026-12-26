@@ -12,3 +12,5 @@ Spec: `docs/SPEC-attempt-photo.md`. Criteria: `tasks/acceptance.yaml` T127. The 
 - [ ] After the merge: the parent runs the installer again (`docs/SOP-deploy.md` section 8), because a merge does not change the backup command on the server, and checks that the next photo copy contains `photos/`
 - [ ] Before `FIGURES_ENABLED` is ever turned on (T108): carry a picture over by figure as well as by words (spec, limits)
 - [ ] Later: tell the parent when an open 编辑 belongs to a row that a newer check replaced
+- [ ] Later: after a partial restore, copy a missing sheet page back from trace/ when a row names it
+- [ ] Later: 8-(3+2) and 8-3+2 count as one question in 学习情况, because question matching drops brackets (older than T127)

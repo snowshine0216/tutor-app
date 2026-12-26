@@ -58,6 +58,7 @@ the first 16 characters of the same hash. Nothing links them, 清除调用记录
 - Two questions with the same words on one photo count as one question, also when their options differ. A picture chosen for one can show on the other.
 - If the same question of one photo is shown twice, for example under two subjects, each row keeps its own picture and the newest one decides for the next row.
 - Another photo of the same question is another picture. A row first saved from one photo and used again for another keeps its first picture or the choice made on it, and a removal on a row of one photo does not count for a row of the other.
+- A row whose own photo was gone, or whose picture line was dropped as a hidden row, and that is then read again from another photo, takes the page of that other photo, and a choice made on such a row can count for both photos.
 - When one check holds two questions with a line that both fit a third wording, that check is skipped and the check before it decides, so an older choice can return. This also happens when the third wording itself was hidden in that check.
 - With `FIGURES_ENABLED` on (off today), two questions with the same words and different figures are both shown, but P4 compares words only: after a re-check both can get the picture chosen for one of them. This must be solved before the flag is turned on.
 - If a save reaches the server but its answer is lost, the form does not know that the text was saved; closing and opening 编辑 shows the saved text.
