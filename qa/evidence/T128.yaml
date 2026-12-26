@@ -44,6 +44,7 @@ acs:
       - 'test: backend/src/brain/note-intent.test.ts :: ASK: a reading request wins over choosing and filling, and an English question can be hard'
       - 'test: backend/src/brain/note-intent-everyday.test.ts :: ASK: everyday questions about the method, the first step or what to write get notes'
       - 'test: backend/src/brain/note-intent-everyday.test.ts :: ASK: reading, writing one character and chat that look alike get no notes'
+      - 'test: backend/src/brain/note-intent-everyday.test.ts :: ASK: a reading, word or chat request that also names a step, a rule or a use gets no notes'
   - id: VOICE
     text: 'A wrong answer and get_method return at most two notes of that question and no other.'
     kind: unit
@@ -107,6 +108,7 @@ acs:
       - 'test: backend/src/voice/relay-quiet.test.ts :: VOICE: after a stop the tutor is heard again when the page reads a line'
       - 'test: backend/src/voice/relay-quiet.test.ts :: VOICE: after a stop the tutor is heard again when the question changes'
       - 'test: backend/src/voice/relay-quiet.test.ts :: VOICE: without a stop, or with a stop after the result, replies are heard as before'
+      - 'test: backend/src/voice/relay-quiet.test.ts :: VOICE: when she already speaks again before the late result comes, the reply to her is heard'
   - id: ONCE
     text: 'A question is picked once per lesson or chat.'
     kind: unit
@@ -125,6 +127,8 @@ acs:
       - 'test: backend/src/routes/voice-sheet-notes.test.ts :: ONCE: a homework question explained in the background is not picked again when she asks how'
       - 'test: backend/src/routes/voice-sheet-notes.test.ts :: ONCE: the same photo sent again picks nothing again, and a question read differently gets its own pick'
       - 'test: backend/src/routes/voice-sheet-notes.test.ts :: ONCE: a pick that failed in the background is tried again when she asks'
+      - 'test: backend/src/routes/voice-sheet-notes.test.ts :: ONCE: 算式 and 答 of one word problem, the same page taken again and asking by voice make one pick'
+      - 'test: backend/src/routes/voice-sheet-notes.test.ts :: ONCE: questions with the same words but other choices, and items without words, keep their own pick'
   - id: SAFE
     text: 'A slow, failed or impossible pick never blocks or fails her answer.'
     kind: unit

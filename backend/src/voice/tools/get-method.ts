@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { spokenDeep, spokenNumbers, SUBJECTS, type Entry, type Subject } from '@tutor/shared';
 import type { ChosenNotes } from '../../memory/notes';
-import { EMPTY_NOTES, sheetNoteKey, type QuestionItem } from '../../memory/question-notes';
+import { EMPTY_NOTES, type QuestionItem } from '../../memory/question-notes';
 import type { ToolSpec } from '../seeduplex/events';
 import type { Sheet } from './sheet';
 import type { PracticeState } from './practice';
@@ -79,6 +79,18 @@ const normMatch = (s: string) =>
     .replace(/(?<=\d)\s+(?=\d)/g, '\u0001')
     .replace(/\s+/g, '');
 
+// One question is picked once in a chat (N3): its words and choices count, not its place or its photo. 3.5 is not 35.
+const sameQuestion = (subject: Subject, question: string, options: readonly string[] = []): { same?: string } => {
+  const words = normMatch(question.replace(/(?<=\d)\.(?=\d)/g, 'point'));
+  return words ? { same: [subject, words, ...options.map((o) => o.trim())].join('\n') } : {};
+};
+
+type SheetQuestion = { question: string; options?: readonly string[]; skill?: string };
+/** One question of a checked sheet, the same for the background explanation and for get_method. */
+export const sheetQuestion = (key: string, subject: Subject, it: SheetQuestion): QuestionItem => ({
+  key, subject, question: it.question, options: it.options ?? [], ...(it.skill ? { skill: it.skill } : {}), ...sameQuestion(subject, it.question, it.options),
+});
+
 const uniqueIndex = (matches: readonly boolean[]): number => {
   const first = matches.indexOf(true);
   return first >= 0 && matches.indexOf(true, first + 1) === -1 ? first : -1;
@@ -110,13 +122,10 @@ const matchPractice = (norm: string, practice?: PracticeState): QuestionItem | u
 
 const matchSheet = (norm: string, sheet?: Sheet): QuestionItem | undefined => {
   if (!sheet || !norm) return undefined;
-  const idx = uniqueIndex(sheet.items.map((it) => normMatch(it.question) === norm));
-  if (idx < 0) return undefined;
-  const it = sheet.items[idx];
-  return {
-    key: sheetNoteKey(sheet.worksheetId, idx + 1), subject: sheet.subject, question: it.question,
-    options: it.options ?? [], ...(it.skill ? { skill: it.skill } : {}),
-  };
+  const found = sheet.items.flatMap((it, i) => (normMatch(it.question) === norm ? [sheetQuestion(`sheet:${sheet.worksheetId}:${i + 1}`, sheet.subject, it)] : []));
+  if (new Set(found.map((it) => it.same)).size !== 1) return undefined;
+  // Several places with one question (算式 and 答): no single item, but its words and choices are known.
+  return found.length === 1 ? found[0] : { ...found[0], key: `talk:${sheet.subject}:${norm}` };
 };
 
 const talkItem = (question: string, argSubject: Subject | undefined, sheet?: Sheet, practice?: PracticeState): QuestionItem => {
@@ -124,7 +133,7 @@ const talkItem = (question: string, argSubject: Subject | undefined, sheet?: She
   const found = matchPractice(norm, practice) ?? matchSheet(norm, sheet);
   if (found) return found;
   const subject = argSubject ?? practice?.set.subject ?? sheet?.subject ?? guessSubject(question);
-  return { key: `talk:${subject}:${norm}`, subject, question };
+  return { key: `talk:${subject}:${norm}`, subject, question, ...sameQuestion(subject, question) };
 };
 
 export const runTalkMethod = async (

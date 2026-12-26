@@ -116,4 +116,30 @@ describe('/ws/voice homework notes', () => {
   });
 
   it('SAFE: she waits at most 4 s for a slow background pick, and gets it later without a second one', { meta: { guards: ['R332.4'] } }, checkSlowBackground);
+
+  it('ONCE: 算式 and 答 of one word problem, the same page taken again and asking by voice make one pick', { meta: { guards: ['R332.11'] } }, async () => {
+    const story = '树上有8只鸟，又飞来5只，一共有几只？';
+    const steps = [{ ...item(story, '8-5=3', '8+5=13'), n: 1, part: '算式' }, { ...item(story, '3', '13'), n: 1, part: '答' }];
+    const h = await setup(async (_, id) => id);
+    try {
+      h.ask('m0', story);
+      await expect.poll(() => h.answer('m0')).toMatchObject({ notes: [{ topic: make.topic }] });
+      h.send(sheet(steps));
+      await expect.poll(h.explained).toBe(1);
+      h.ask('m1', story);
+      await expect.poll(() => h.answer('m1')).toMatchObject({ notes: [{ topic: make.topic }] });
+      h.send(sheet(steps, 'w2'));
+      await expect.poll(h.explained).toBe(2);
+      expect(h.picks()).toHaveLength(1);
+    } finally { await h.end(); }
+  });
+
+  it('ONCE: questions with the same words but other choices, and items without words, keep their own pick', { meta: { guards: ['R332.12'] } }, async () => {
+    const h = await setup(async (_, id) => id);
+    try {
+      h.send(sheet([{ ...EIGHT, options: ['12', '13'] }, { ...EIGHT, options: ['13', '14'] }, item('3.5元', '1', '2'), item('35元', '1', '2'), item('？', '1', '2'), item('。', '1', '2')]));
+      await expect.poll(h.explained).toBe(1);
+      expect(h.picks()).toHaveLength(6);
+    } finally { await h.end(); }
+  });
 });

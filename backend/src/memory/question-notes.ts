@@ -9,20 +9,17 @@ export const QUESTION_PICK_MS = 4_000;
 export const EMPTY_NOTES: ChosenNotes = { via: 'none', notes: [] };
 
 export type QuestionNoteCache = Map<string, Promise<ChosenNotes>>;
-/** One question of a checked sheet; id is its 1-based position. The same key for the explanation and get_method. */
-export const sheetNoteKey = (worksheetId: string, id: number): string => `sheet:${worksheetId}:${id}`;
-
 export type QuestionItem = {
   key: string; subject: Subject; question: string;
   options?: readonly string[]; skill?: string; knowledgeId?: number;
+  same?: string; // items with an equal value are one question, wherever they stand (算式 and 答 of one word problem, a photo taken again)
 };
 type QuestionNoteSources = {
   entries: () => readonly Entry[];
   picker: () => Picker | undefined;
 };
 
-// A second check of one photo can read or order the questions differently, so the words count too.
-const slotOf = ({ key, question }: QuestionItem) => `${key} ${question}`;
+const slotOf = ({ key, question, same }: QuestionItem) => same ?? `${key} ${question}`;
 
 type PickOutcome = { chosen: ChosenNotes; cacheable: boolean };
 const FAILED: PickOutcome = { chosen: EMPTY_NOTES, cacheable: false };
@@ -86,7 +83,7 @@ export const questionNotes = (
 export const sheetNotes = (
   cache: QuestionNoteCache, sources: QuestionNoteSources, items: readonly QuestionItem[],
 ): Promise<ChosenNotes[]> => {
-  const open = items.filter((it) => !cache.has(slotOf(it)));
+  const open = [...new Map(items.map((it) => [slotOf(it), it])).values()].filter((it) => !cache.has(slotOf(it)));
   const picks = open.length ? pickAll(sources, open) : Promise.resolve([]);
   open.forEach((it, k) => { void remember(cache, slotOf(it), picks.then((r) => r[k])); });
   return Promise.all(items.flatMap((it) => cache.get(slotOf(it)) ?? []));

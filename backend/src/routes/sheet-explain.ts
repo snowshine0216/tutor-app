@@ -7,14 +7,14 @@ import type { ExplainInput } from '../brain/prompts';
 import type { ServerDeps } from '../figures/feature';
 import { listKnowledge } from '../memory/knowledge';
 import { explainContext } from '../memory/note-prompt';
-import { sheetNoteKey, sheetNotes, type QuestionNoteCache } from '../memory/question-notes';
+import { sheetNotes, type QuestionNoteCache } from '../memory/question-notes';
+import { sheetQuestion } from '../voice/tools/get-method';
 import { brainDeps } from './grade';
 
-/** ids: the 1-based position of each item on the sheet. */
 export const sheetExplainer = (deps: ServerDeps, cache: QuestionNoteCache) =>
-  async (subject: Subject, items: ExplainInput[], worksheetId: string, ids: readonly number[] = items.map((_, i) => i + 1)) => {
+  async (subject: Subject, items: ExplainInput[], worksheetId: string) => {
     const d = brainDeps(deps, 'practice');
     const sources = { entries: () => listKnowledge(deps.db), picker: () => notePicker(d, worksheetId) };
-    const asked = items.map((it, k) => ({ ...it, subject, key: sheetNoteKey(worksheetId, ids[k]) }));
+    const asked = items.map((it, k) => sheetQuestion(`explain:${worksheetId}:${k + 1}`, subject, it));
     return explainItems(d, { subject, items, worksheetId, context: explainContext(await sheetNotes(cache, sources, asked)) });
   };

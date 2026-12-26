@@ -19,14 +19,18 @@ const HOW_EN = /\bhow\s+(?:(?:do|can|should|would)\s+(?:i|you|we)|to)\s+(?:do|so
 
 
 // Everyday wordings with their object: how to mark a tone, tell the time, use a method or check; the first step; which method.
+// Checked after the reading rule, because "read the first step" is reading. Tones, clocks and 造句题 sound like reading, so they come first.
 const STEP_ZH = /第\s*[一二三四两\d]\s*步(?!.*(?:读|念|意思))|^(?:然后|接下来)呢[？?。！!\s]*$/;
-const HOW_OBJECT_ZH = /怎么(?:标|验算|检查|找规律|(?:认|看)(?:时间|钟|表|几点)|用[^，,。？?]{0,6}法|背(?:乘法|口诀)|变成?(?:复数|大写|小写)|(?:加|减|乘|除)(?!不|了))|法怎么用|(?:空|答案|算式|竖式|得数)(?:应该|该|要)?怎么写/;
-const WHICH_METHOD_ZH = /[用有]什么(?:好)?(?:方法|办法)|用[^，,。？?]{1,6}还是|什么时候(?:该|要)?用|有什么(?:区别|不同|不一样)|造句.*(?:不懂|不会)/;
+const HOW_OBJECT_ZH = /怎么(?:验算|检查|找规律|看(?:时间|钟|表|几点)|用[^，,。？?]{0,6}法|背(?:乘法|口诀)|变成?(?:复数|大写|小写)|(?:加|减|乘|除)(?!不|了))|法怎么用|(?:空|答案|算式|竖式|得数)(?:应该|该|要)?怎么写/;
+const WHICH_METHOD_ZH = /[用有]什么(?:好)?(?:方法|办法)|用(?!中文|英文|英语|汉语|普通话|方言)[^，,。？?]{1,6}还是|什么时候(?:该|要)?用|有什么(?:区别|不同|不一样)/;
+const TONE_OR_SENTENCE_ZH = /怎么标|怎么认(?:时间|钟|表)|造句(?:题|题目)?(?:我)?(?:都|还)?(?:不懂|不会)(?!读|念|写|认)/;
 const EVERYDAY_EN = /\bwhat\s+(?:do|should|can)\s+i\s+(?:write|put|choose|pick|fill|use|draw|circle)\b|\bhow\s+come\b|\bwhen\s+(?:do|should)\s+(?:i|you|we)\s+use\b|\b(?:first|second|third)\s+step\b|\bthe\s+rule\b|\bhow\s+does\s+(?:it|this|that)\s+work\b/i;
 const HOW_OBJECT_EN = /\bhow\s+(?:(?:do|can|should|would)\s+(?:i|you|we)|to)\s+(?:tell\s+(?:the\s+)?time|check|use(?!\s+(?:this|that|the)\s+word)|write\s+(?:the|my)\s+(?:answer|number|sentence))\b/i;
 
-const METHOD = [HOW_ZH, QUESTION_WRITE, WHY, HOW_EN, STEP_ZH, HOW_OBJECT_ZH, WHICH_METHOD_ZH, EVERYDAY_EN, HOW_OBJECT_EN];
+const METHOD = [HOW_ZH, QUESTION_WRITE, WHY, HOW_EN, TONE_OR_SENTENCE_ZH];
+const EVERYDAY = [STEP_ZH, HOW_OBJECT_ZH, WHICH_METHOD_ZH, EVERYDAY_EN, HOW_OBJECT_EN];
 const isMethod = (s: string): boolean => METHOD.some((rule) => rule.test(s));
+const isEveryday = (s: string): boolean => EVERYDAY.some((rule) => rule.test(s));
 
 // (c) Exception: trouble filling, choosing or writing the answer (not writing a character itself).
 const isAnswerAction = (s: string): boolean =>
@@ -57,5 +61,5 @@ export const shouldFetchNotes = ({ question, assessment, word, pronounce }: Expl
   if (isMethod(cleaned)) return true;
   if (isAnswerAction(cleaned)) return true;
   if (isReadingOrWord(cleaned)) return false;
-  return isHintOrTeach(cleaned);
+  return isEveryday(cleaned) || isHintOrTeach(cleaned);
 };

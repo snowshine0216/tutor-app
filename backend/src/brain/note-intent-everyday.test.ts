@@ -24,3 +24,15 @@ it('ASK: everyday questions about the method, the first step or what to write ge
 it('ASK: reading, writing one character and chat that look alike get no notes', { meta: { guards: ['R332.9'] } }, () => {
   expect(READ.filter(fetches)).toEqual([]);
 });
+
+it('ASK: a reading, word or chat request that also names a step, a rule or a use gets no notes', { meta: { guards: ['R332.13'] } }, () => {
+  const read = [
+    '读一下第一步', '翻译第一步', '第一步读给我听', '帮我念第二步', '第一步里的这个字我不认识', '解释一下第一步里的词', '第一步上面写的什么',
+    '用中文还是英文读', '用中文说还是用英文说', '用普通话还是方言念', '这两个词有什么区别', '这两个字有什么不一样', '什么时候用这个词', '造句这两个字我不会读', '造句这个词我不会读', '造句两个字是什么意思',
+    '有什么区别是什么意思', '什么方法是什么意思', '答案怎么读', '答案怎么写的英语怎么说', '算式怎么读', '时间怎么读', '钟表的英文怎么说', '乘法口诀怎么读', '这个方法怎么读',
+    'read the first step', 'can you read the first step', 'what does the rule mean', 'read the rule to me', 'say the first step again', 'translate the second step',
+    'when do I use this word', 'how do I spell the answer', 'how do I pronounce the answer', 'what should I write in Chinese', 'which letter does the first step say',
+    '什么时候能玩', '什么时候下课', '然后呢你去哪了', '有什么好玩的', '你用什么写字', '怎么加不了好友',
+  ];
+  expect(read.filter(fetches)).toEqual([]);
+});

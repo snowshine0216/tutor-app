@@ -139,7 +139,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
   };
   let heard = ''; // her last finished sentence (F7)
   let [botBuf, lastBotText] = ['', ''];
-  const quiet = makeQuiet(() => turn.reason, () => session?.interrupt());
+  const quiet = makeQuiet(() => turn, () => session?.interrupt());
   let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
   const cancelFallback = () => { if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = undefined; } };
   const pending: Pending = new Map();

@@ -78,3 +78,16 @@ describe('relay after 老师停一下', () => {
     await h.relay.onClose();
   });
 });
+
+it('VOICE: when she already speaks again before the late result comes, the reply to her is heard', { meta: { guards: ['R332.10'] } }, async () => {
+  const early = [(h: Awaited<ReturnType<typeof open>>) => h.f.emit().speechStarted?.(), (h: Awaited<ReturnType<typeof open>>) => h.f.emit().userText?.('那', false)];
+  for (const act of early) {
+    const h = await open();
+    h.page({ type: 'interrupt' });
+    act(h);
+    await h.deliver();
+    h.reply(6);
+    expect(h.heard).toEqual([6]);
+    await h.relay.onClose();
+  }
+});

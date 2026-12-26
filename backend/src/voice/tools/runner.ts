@@ -22,7 +22,7 @@ export type ToolDeps = {
   learner: () => LearnerSummary;
   save: (list: AttemptInput[], items?: readonly (ItemOccurrence | undefined)[]) => void; // items: the server binds staged crops by occurrence
   show: (m: object) => void; // on-screen updates for the Talk page
-  explain?: (subject: Subject, items: ExplainInput[], worksheetId: string, ids?: readonly number[]) => Promise<SheetExplanation[]>; // D28; ids: 1-based positions
+  explain?: (subject: Subject, items: ExplainInput[], worksheetId: string) => Promise<SheetExplanation[]>; // D28
   video?: (topic: string) => Promise<VideoTask>; // only while 视频小演示 is on (B2)
   heard?: () => string; // her last finished sentence (F7)
   notes?: NoteLookup; // T128: per-chat question note lookup
@@ -76,7 +76,7 @@ export const makeTools = (d: ToolDeps) => {
     const needs = explainNeeds(s);
     const explain = d.explain;
     if (!explain || !needs.length) return;
-    Promise.resolve().then(() => explain(s.subject, needs.map((x) => x.input), s.worksheetId, needs.map((x) => x.id))) // a missing key throws synchronously
+    Promise.resolve().then(() => explain(s.subject, needs.map((x) => x.input), s.worksheetId)) // a missing key throws synchronously
       .then((exps) => { if (sheet?.worksheetId === s.worksheetId) sheet = withSheetExplanations(sheet, needs.map((x) => x.id), exps, needs.map((x) => x.input.student)); })
       .catch(() => undefined); // the voice model explains by itself (persona)
   };
