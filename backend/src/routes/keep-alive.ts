@@ -1,6 +1,6 @@
 import { PassThrough } from 'node:stream';
 import type { FastifyBaseLogger, FastifyReply } from 'fastify';
-import { unavailable, unavailableReply } from './grade';
+import { unavailable, unavailableReply } from './brain-errors';
 
 const KEEP_ALIVE_MS = 15_000;
 const JSON_CONTENT_TYPE = 'application/json; charset=utf-8';

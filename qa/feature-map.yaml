@@ -150,8 +150,10 @@ journeys:
     result: covers the injected mic, the scripted voice, check_homework (photo), marks on screen and in captions,
       the spoken confirmation, a second photo starting a clean conversation (the first sheet saved then), and
       saving at the end. The reading eval separately checks the full story and spoken hints. The graded sheet
-      appears without another settings request.
+      appears without another settings request. A slow full page shows progress and a timing hint, then passes
+      omitted labels to the tutor with a partial grade.
     subFeatures:
+      - j4-photo-resilience
       - j4-full-passage
       - j4-math-turns
       - j4-live
@@ -171,6 +173,7 @@ journeys:
     spec: qa/e2e/journeys/j4-talk-homework.spec.ts
     cases:
       - "J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved"
+      - J4 a slow full worksheet keeps progress visible and returns a partial page
     steps:
       - 1 live
       - 2 asked-for-photo
@@ -178,6 +181,8 @@ journeys:
       - 4 confirmed-by-voice
       - 5 new-photo-new-chat
       - 6 ended-and-saved
+      - 1 slow-full-page
+      - 2 partial-page
     caseSteps:
       "J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved":
         - 1 live
@@ -186,6 +191,9 @@ journeys:
         - 4 confirmed-by-voice
         - 5 new-photo-new-chat
         - 6 ended-and-saved
+      J4 a slow full worksheet keeps progress visible and returns a partial page:
+        - 1 slow-full-page
+        - 2 partial-page
     acIds:
       - T47.AC1
   - id: J5
@@ -443,8 +451,10 @@ journeys:
       and phone. Photo text and voice transcripts without a tool call retain the first miss and one repeat
       count per recognition in the dashboard on desktop and phone. A confirmed manual 记为待复习题 says 已手动加入学习情况
       (automatic saves say 已自动加入学习情况) beside the controls, survives 上一步 → 下一题 and never shows after a failed
-      save. The photo step checks that the lesson reports figures off by default.
+      save. The photo step checks that the lesson reports figures off by default. A slow full page shows
+      progress and a timing hint, then names skipped paper labels beside the readable questions.
     subFeatures:
+      - j11-photo-resilience
       - j11-full-passage
       - j11-worksheet-6q
       - j11-progressive-math
@@ -511,6 +521,7 @@ journeys:
       - J11 auto mic denial gives a retry and an off setting survives reload
       - J11 manual-review-receipt
       - "J11 letter-blank: wrong letter is confirmed, refused, then answered right with no mistake saved"
+      - J11 a slow full worksheet keeps progress visible and returns a partial page
     steps:
       - 1 photo
       - 2 sentence
@@ -564,6 +575,8 @@ journeys:
       - 3 answer-right
       - 4 confirm-wrong-letter
       - 5 offer-after-three-unclear
+      - 1 slow-full-page
+      - 2 partial-page
     caseSteps:
       J11 read a photo without keywords, auto-add mistakes, use auto/video toggles, ask by text or voice, review a saved word:
         - 1 photo
@@ -638,6 +651,9 @@ journeys:
         - 3 answer-right
         - 4 confirm-wrong-letter
         - 5 offer-after-three-unclear
+      J11 a slow full worksheet keeps progress visible and returns a partial page:
+        - 1 slow-full-page
+        - 2 partial-page
     acIds:
       - T103.T2
       - T104.F5F6F7

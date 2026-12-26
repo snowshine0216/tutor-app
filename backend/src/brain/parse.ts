@@ -49,10 +49,12 @@ const gradeReply = z.object({
 export type GradeReply = { subject: Subject; title: string; skipped: string[]; notes?: string[]; items: GradedItem[]; rightOptions?: string[]; matching?: MatchingSection[] };
 // Without the figures flag (the default) any figure field a model sends is ignored: nothing downstream ever sees it.
 const withoutFigure = <T extends { figure?: unknown }>({ figure: _figure, ...rest }: T): Omit<T, 'figure'> => rest;
-export const parseGrade = (raw: string, figures = false): GradeReply => {
-  const reply = gradeReply.parse(extractJson(raw));
+export const parseGradeValue = (value: unknown, figures: boolean): GradeReply => {
+  const reply = gradeReply.parse(value);
   return figures ? reply : { ...reply, items: reply.items.map(withoutFigure) };
 };
+
+export const parseGrade = (raw: string, figures = false): GradeReply => parseGradeValue(extractJson(raw), figures);
 
 const practiceReply = z.object({ tip: z.unknown().optional(), items: z.array(z.record(z.string(), z.unknown())) });
 

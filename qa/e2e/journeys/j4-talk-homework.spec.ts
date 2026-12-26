@@ -7,6 +7,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { voiceSheet, consoleErrors, pickPhoto, step } from './steps';
 import { injectMic, MIC_LAUNCH, sayLine } from './mic';
 
+import { slowTalkPhoto } from './photo-resilience';
+
 test.use(MIC_LAUNCH);
 
 const captions = (page: Page) => page.locator('ol.captions');
@@ -67,3 +69,5 @@ test('J4 talk: she asks 喵老师 to check her homework, confirms a reading by v
 
   expect(errors).toEqual([]);
 });
+
+test('J4 a slow full worksheet keeps progress visible and returns a partial page', ({ page }, info) => slowTalkPhoto(page, info));

@@ -3,6 +3,7 @@ import { itemStatus, visualOccurrences, voiceSheetOf, type GradedItem } from '@t
 import { stageForVoice } from '../figure/stage';
 import { gradePhoto } from '../api';
 import { shrinkPhoto } from '../photo';
+import { photoErrorText } from '../photo-feedback';
 import { PhotoPick } from '../components/PhotoPick';
 import { Strokes } from '../components/Strokes';
 import { markOf } from '../check/view';
@@ -23,10 +24,7 @@ export const gradeForTool = async (f: File): Promise<PhotoReply> => {
     // The voice model never sees figure regions; the server alone knows which occurrences are visual (figure_occurrences).
     return { ok: true, sheet: voiceSheetOf(r) };
   } catch (e) {
-    const reason = e instanceof TypeError
-      ? '连不上服务器，请检查网络连接后重试。'
-      : '照片不够清晰或无法识别，请拿稳手机对准作业重新拍一张。';
-    return { ok: false, reason };
+    return { ok: false, reason: photoErrorText(e) };
   }
 };
 

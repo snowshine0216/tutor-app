@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { occurrenceRows, SUBJECTS } from '@tutor/shared';
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { ServerDeps } from '../figures/feature';
 import { gradePhoto, regrade } from '../brain/grade';
@@ -9,7 +9,9 @@ import { recordUsage } from '../usage/ledger';
 import { loadSettings } from '../settings/repo';
 import { makeGradeCache } from '../brain/cache';
 import { keepImage } from '../trace/images';
-import { FigureError } from '../figures/store';
+import { unavailable } from './brain-errors';
+import { sendWithKeepAlive } from './keep-alive';
+export { sendError, unavailable } from './brain-errors';
 
 const gradeBody = z.object({
   image: z.string().min(1), mime: z.string().default('image/jpeg'),
@@ -22,42 +24,19 @@ const regradeBody = z.object({
   })).min(1),
 });
 
-const STATUS = { provider_unavailable: 503, provider_error: 502, unreadable: 502, no_items: 422 } as const;
-
-type ErrorReply = { status: number; body: Record<string, unknown> };
-
-const errorReply = (e: unknown): ErrorReply | null => {
-  if (e instanceof z.ZodError) return { status: 400, body: { code: 'bad_request', issues: e.issues } };
-  if (e instanceof FigureError) return { status: e.status, body: { code: e.code, message: e.message } };
-  if (e instanceof FriendlyError) return { status: STATUS[e.code], body: { code: e.code, message: e.message } };
-  return null;
-};
-
-export const sendError = (reply: FastifyReply, e: unknown) => {
-  const mapped = errorReply(e);
-  if (mapped) return reply.code(mapped.status).send(mapped.body);
-  throw e;
-};
-
 export const brainDeps = (deps: ServerDeps, slot: 'grading' | 'practice'): BrainDeps => {
   const pick = deps.brainFor(slot);
   if ('missing' in pick) throw Object.assign(new FriendlyError('provider_unavailable', `Missing ${pick.missing}`), { missing: pick.missing });
   return { ...pick, record: (r) => recordUsage(deps.db, r), now: () => new Date(), keepImage: keepImage(deps.config.dataDir), figures: deps.figures.enabled };
 };
 
+export const photoBrainDeps = (deps: ServerDeps, log: FastifyBaseLogger): BrainDeps => ({
+  ...brainDeps(deps, 'grading'),
+  diagnostic: fields => log.warn(fields, 'worksheet model reply'),
+});
+
 // Same photo → same worksheet id, so checking it again replaces the earlier result in 学习情况.
 const sheetId = (base64: string) => createHash('sha256').update(base64).digest('hex').slice(0, 16);
-
-export const unavailableReply = (e: unknown): ErrorReply | null =>
-  e instanceof FriendlyError && e.code === 'provider_unavailable'
-    ? { status: 503, body: { code: e.code, missing: (e as FriendlyError & { missing: string }).missing } }
-    : errorReply(e);
-
-export const unavailable = (reply: FastifyReply, e: unknown) => {
-  const mapped = unavailableReply(e);
-  if (mapped) return reply.code(mapped.status).send(mapped.body);
-  throw e;
-};
 
 const keepSafe = (bd: BrainDeps, img: { mime: string; base64: string }, warn: (f: object, m: string) => void) => {
   try {
@@ -70,18 +49,21 @@ const keepSafe = (bd: BrainDeps, img: { mime: string; base64: string }, warn: (f
   }
 };
 
+const gradeSheet = async (deps: ServerDeps, body: z.infer<typeof gradeBody>, log: FastifyBaseLogger) => {
+  const cache = loadSettings(deps.db).cacheGrading ? makeGradeCache(deps.db) : undefined; // read per request: hot
+  const image = { mime: body.mime, base64: body.image };
+  const bd = keepSafe(photoBrainDeps(deps, log), image, (f, m) => log.warn(f, m));
+  const graded = await gradePhoto(bd, { image, subject: body.subject, cache, worksheetId: sheetId(body.image) });
+  deps.figures.record(deps.db, graded.worksheetId, occurrenceRows(graded.items)); // server-owned photo occurrences
+  return { ...graded, features: { figures: deps.figures.enabled } };
+};
+
 export const gradeRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   app.get('/api/cache', async () => makeGradeCache(deps.db).stats());
   app.delete('/api/cache', async () => ({ removed: makeGradeCache(deps.db).clear() }));
   app.post('/api/grade', async (req, reply) => {
     try {
-      const body = gradeBody.parse(req.body);
-      const cache = loadSettings(deps.db).cacheGrading ? makeGradeCache(deps.db) : undefined; // read per request: hot
-      const image = { mime: body.mime, base64: body.image };
-      const bd = keepSafe(brainDeps(deps, 'grading'), image, (f, m) => req.log.warn(f, m));
-      const graded = await gradePhoto(bd, { image, subject: body.subject, cache, worksheetId: sheetId(body.image) });
-      deps.figures.record(deps.db, graded.worksheetId, occurrenceRows(graded.items)); // the server's own list of what this photo holds (T107 review #6)
-      return { ...graded, features: { figures: deps.figures.enabled } };
+      return await sendWithKeepAlive(reply, gradeSheet(deps, gradeBody.parse(req.body), req.log));
     } catch (e) { return unavailable(reply, e); }
   });
   app.post('/api/regrade', async (req, reply) => {

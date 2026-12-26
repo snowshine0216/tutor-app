@@ -9,6 +9,8 @@ her to confirm any reading it is unsure of ("我看到你写的是 …，对吗�
 
 ## Sub-features
 
+- `j4-photo-resilience` shows progress as soon as she picks a photo and a timing hint after 15 seconds. A partial grade opens with the usable questions and passes skipped labels to the tutor for a closer photo. The browser journey captures `1 slow-full-page` and `2 partial-page`.
+
 - `j4-full-passage` checks the complete story and ordered options returned by read_sheet_text.
 - `j4-math-turns` checks math classification, Chinese-only reading and one hint per explicit request in one continuing math session.
 

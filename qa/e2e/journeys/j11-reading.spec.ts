@@ -11,6 +11,7 @@ import { manualReviewReceipt } from './manual-review-journey';
 import { firstMisses } from './first-misses-journey';
 import { letterBlank } from './letter-blank-journey';
 import { practiceFromSavedWord, reviewSavedWord } from './j11-notebook';
+import { slowReadingPhoto } from './photo-resilience';
 
 test.use(MIC_LAUNCH);
 
@@ -199,12 +200,10 @@ test('J11 manual Read stops live voice chat without reopening, and refreshed sin
 // question aloud, but no socket opens until the crop settles, and then exactly one does. (That the held crop is linked to the
 // attempt is proved server side, backend/src/figures/pending.test.ts: UNPROVEN in the browser.)
 test('J11 figure-race: auto listening does not start while the diagram crop uploads, then starts once when it settles', ({ page }, info) => figureRace(page, info));
-
 test('J11 next-read-listen: 下一题 then 读题目和选项 listens once on the new question, idle or already live', ({ page }, info) => nextReadListen(page, info));
 test('J11 next-read-listen-streamed: 下一题 then 读题目和选项 listens once on the new question, idle or already live', ({ page }, info) => nextReadListenStreamed(page, info));
 // T107 review #1: only 下一题 to another question arms the resume (学会了，看题目 keeps the same question, R127).
 test('J11 next-read-same-question: 学会了，看题目 then 读题目和选项 during a live chat stops it and never reopens', ({ page }, info) => nextReadSameQuestion(page, info));
-
 test('J11 replacing photo A with photo B and back to A while A speech is delayed keeps B controls responsive across desktop, tablet and phone', async ({ page }, info) => {
   const errors = consoleErrors(page);
   for (const width of [1280, 820, 390]) {
@@ -596,3 +595,4 @@ test('J11 auto mic denial gives a retry and an off setting survives reload', asy
 test('J11 manual-review-receipt', ({ page }, info) => manualReviewReceipt(page, info));
 // T112 (B9): wrong letter asked about, refused, then answered right (no row saved — mistakes only); control confirms "o" saves one wrong row.
 test('J11 letter-blank: wrong letter is confirmed, refused, then answered right with no mistake saved', ({ page }, info) => letterBlank(page, info));
+test('J11 a slow full worksheet keeps progress visible and returns a partial page', ({ page }, info) => slowReadingPhoto(page, info));

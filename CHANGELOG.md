@@ -9,6 +9,7 @@ All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/
 - VPS install files, systemd units and the parent SOP for Tutor and Phoenix. A merge to `main` now goes live, so only the parent merges.
 
 ### Fixed
+- 拍照读题 and 聊一聊 keep readable worksheet questions and identify the ones that need a closer photo. Both show progress immediately, give a timing hint after 15 seconds, and distinguish recognition, provider and timeout failures.
 - `POST /api/practice` streams keep-alive whitespace every 15 s once generation passes 15 s so Cloudflare Tunnel does not drop long worksheets, returning late errors as `failedStatus` for the client to throw as `ApiError` (R343).
 - Restore refuses a missing, empty or wrong-table backup before the service stops, writes the replacement before moving the live database, and keeps the live file if the copy fails.
 - Automatic rollback that cannot restore the backup starts the old release on the database as it is. Recovery stops the app before moving `current`. A second rollback onto the blocked release is refused.

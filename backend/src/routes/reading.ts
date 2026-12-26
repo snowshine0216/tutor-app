@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isVisual } from '@tutor/shared';
 import { askLesson, assessTurn, publicLesson, questionAt, readLesson, type Conversation } from '../brain/reading';
@@ -7,7 +7,9 @@ import { needsHelp } from '../brain/reading-intent';
 import { figuresOf, recordTurn } from '../memory/reading';
 import { teachingContext } from '../memory/knowledge';
 import { tryLinkPhotos } from '../photos/link';
-import { brainDeps, unavailable } from './grade';
+import { brainDeps, photoBrainDeps } from './grade';
+import { sendWithKeepAlive } from './keep-alive';
+import { unavailable } from './brain-errors';
 
 const photo = z.object({
   image: z.string().min(1), mime: z.enum(['image/jpeg', 'image/png']).default('image/jpeg'),
@@ -21,15 +23,19 @@ type Handler = (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 const recordLessonOccurrences = (deps: ServerDeps, lesson: Conversation['lesson']) =>
   deps.figures.record(deps.db, lesson.id, lesson.questions.map((q) => ({ occ: q.n, n: q.n, part: '', question: q.sentence, visual: isVisual(q.figure) })));
 
+const readSheet = async (deps: ServerDeps, conversations: Pages, body: z.infer<typeof photo>, log: FastifyBaseLogger) => {
+  const { image, mime, focus } = body;
+  const context = teachingContext(deps.db, undefined, focus);
+  const lesson = await readLesson(photoBrainDeps(deps, log), { base64: image, mime }, focus, context);
+  if (conversations.size >= 32) conversations.delete(conversations.keys().next().value!);
+  conversations.set(lesson.id, { lesson, turns: [], recorded: new Map(), solved: new Map() });
+  recordLessonOccurrences(deps, lesson);
+  return { ...publicLesson(lesson), features: { figures: deps.figures.enabled } }; // D66: keep the answer key server-side
+};
+
 const readPhoto = (deps: ServerDeps, conversations: Pages): Handler => async (req, reply) => {
   try {
-    const { image, mime, focus } = photo.parse(req.body);
-    const context = teachingContext(deps.db, undefined, focus);
-    const lesson = await readLesson(brainDeps(deps, 'grading'), { base64: image, mime }, focus, context);
-    if (conversations.size >= 32) conversations.delete(conversations.keys().next().value!);
-    conversations.set(lesson.id, { lesson, turns: [], recorded: new Map(), solved: new Map() });
-    recordLessonOccurrences(deps, lesson);
-    return { ...publicLesson(lesson), features: { figures: deps.figures.enabled } }; // D66: the answer key stays on the server
+    return await sendWithKeepAlive(reply, readSheet(deps, conversations, photo.parse(req.body), req.log));
   } catch (e) { return unavailable(reply, e); }
 };
 

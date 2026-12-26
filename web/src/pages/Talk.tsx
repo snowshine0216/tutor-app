@@ -6,6 +6,7 @@ import { useVoiceChat } from '../talk/useVoiceChat';
 import { toolStatus } from '../talk/tools';
 import { PhotoAsk, PhotoOffer, PracticeView, SheetView, WritingView, gradeForTool } from '../talk/ToolPanels';
 import { VideoHelp } from '../reading/VideoHelp';
+import { usePhotoProgress } from '../photo-feedback';
 import { activityLabel } from '../talk/activity';
 import { heldStatus, photoNext, type Held } from '../talk/held';
 
@@ -44,8 +45,8 @@ export const Talk = () => {
     sendSheet(reply);
   };
   const step = photoNext(live ? chat.tools.photo?.callId ?? null : null, held);
-  const status = chat.notice || heldStatus(held) || toolStatus(chat.tools) || (live && chat.activity !== 'listening' ? activityLabel(chat.activity) : ''); // R71: a stalled chat says so
-
+  const progress = usePhotoProgress(held?.state === 'grading' ? heldStatus(held) : '');
+  const status = progress || chat.notice || heldStatus(held) || toolStatus(chat.tools) || (live && chat.activity !== 'listening' ? activityLabel(chat.activity) : ''); // R71: a stalled chat says so
   const lastTutor = [...chat.captions.lines].reverse().find((l) => l.who === 'tutor')?.text;
   const { say } = tutor;
   useEffect(() => { if (lastTutor) say(lastTutor); }, [lastTutor, say]);
@@ -73,7 +74,7 @@ export const Talk = () => {
       </label>
       {chat.tools.sheet && <SheetView sheet={chat.tools.sheet} />}
       {chat.error && <p className="alert-banner alert-error" role="alert">{chat.error}</p>}
-      {status && <div className={chat.notice || held?.state === 'failed' ? 'status alert-banner alert-warn' : 'status'} role="status">{status}</div>}
+      {status && <div className={!progress && (chat.notice || held?.state === 'failed') ? 'status alert-banner alert-warn' : 'status'} role="status">{status}</div>}
       {step.do === 'ask' && (
         <PhotoAsk onFile={(f) => void givePhoto(f)} cancel={() => answerTool(step.callId, { ok: false, reason: 'cancelled' })} />
       )}

@@ -1,105 +1,20 @@
 import { textLesson } from './public-lesson';
-import { assessReadingAnswer, buildEnglishFillSpec, extractMeaningWord, extractPronounceWord, optionIndex, plausible, SUBJECTS, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type ReadingVerdict, type Subject, type Turn } from '@tutor/shared';
-import { mathHint, mathSubject } from './math-reading';
+import { assessReadingAnswer, extractMeaningWord, extractPronounceWord, type ReadingVerdict, type Turn } from '@tutor/shared';
+import { mathHint } from './math-reading';
 import { asksMethod, needsHelp } from './reading-intent';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { callAndParse, newId, type BrainDeps } from './call';
-import { extractJson, figureField } from './parse';
+import { extractJson } from './parse';
+import { InventoryMismatch, parseLessonReply, type KeyedLesson, type KeyedQuestion } from './reading-parse';
 import { readPrompt } from './reading-prompt';
 import type { ImageInput } from './types';
+import { callPhoto } from './photo-call';
 
 const line = (max: number) => z.string().trim().min(1).max(max);
-// D66: arith / compare let the calculator set a maths answer; anything else is checked as text.
-const check = z.union([
-  z.object({ kind: z.literal('arith'), expr: z.coerce.string() }),
-  z.object({ kind: z.literal('compare'), left: z.coerce.string(), right: z.coerce.string() }),
-  z.object({ kind: z.literal('none') }),
-]).catch({ kind: 'none' });
-// D71: what she has to do. Only choose keeps a printed-option key; match / fill / many are explained, never marked.
-const KINDS = ['choose', 'match', 'fill', 'many', 'other'] as const;
-const question = z.object({
-  n: z.coerce.number().int().positive().optional().catch(undefined), sentence: line(400), meaning: line(400), prompt: line(100),
-  label: z.coerce.string().trim().min(1).max(12).optional().catch(undefined), // the paper's number: "3" or "2(2)"
-  kind: z.enum(KINDS).catch('other').default('other'),
-  keywords: z.array(z.object({ word: line(60), meaning: line(100) })).max(5).default([]),
-  options: z.array(line(180)).max(30).default([]),
-  answer: z.preprocess((v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : ''), z.string().trim().max(180)).catch(''), // no key, never a failed read
-  accepted: z.array(z.string().trim().min(1).max(120)).max(8).catch([]).default([]),
-  evidence: z.string().trim().max(240).optional().catch(undefined),
-  check: check.default({ kind: 'none' }),
-  figure: figureField,
-}).refine(x => !/match the word|连线|连一连/i.test(x.sentence) || x.options.length > 0)
-  .refine(x => /[？?！!。.]$/.test(x.prompt));
-// A one-question reply in the old flat shape (sentence at the top) is question 1.
-const flatToQuestions = (v: unknown) => {
-  if (!v || typeof v !== 'object' || 'questions' in v || !('sentence' in v)) return v;
-  const { subject, points, ...one } = v as Record<string, unknown>;
-  return { subject, points, questions: [one] };
-};
-const lesson = z.preprocess(flatToQuestions, z.object({
-  subject: z.enum(SUBJECTS),
-  visibleLabels: z.array(z.coerce.string().trim().min(1).max(12)).min(1).max(15).optional(),
-  questions: z.array(question).min(1).transform((xs) => xs.slice(0, 15)),
-  points: z.array(z.object({ text: line(400), explain: line(200) })).max(6).default([]), // F4: the page's knowledge boxes
-}));
 
-type Check = z.infer<typeof check>;
-type Kind = typeof KINDS[number];
-export type KeyedQuestion = LessonQuestion & { answer: string; check: Check; kind?: Kind; answerSpec?: ReadingAnswerSpec };
-// source: sha-256 of the uploaded photo bytes (server side): the stable identity of a worksheet across recognitions.
-export type KeyedLesson = Omit<Lesson, 'questions'> & { questions: KeyedQuestion[]; source?: string };
-
-// The calculator's answer wins (CLAUDE.md); a formula with no Grade 1 answer leaves the key empty.
-// Choose keeps the printed option; constrained English fills validate against printed pattern, dialogue or passage.
-// Chinese fills (R76), matching, multi-part and ambiguous blanks remain unresolved with an empty key.
-const specOf = (
-  subject: Subject,
-  q: { sentence: string; answer: string; accepted: string[]; evidence?: string; check: Check; kind: Kind; options: string[] },
-): { answer: string; answerSpec: ReadingAnswerSpec } => {
-  const truth = truthOf(q.check);
-  if (truth !== null) {
-    if (!plausible(truth)) return { answer: '', answerSpec: { kind: 'unresolved' } };
-    const answer = String(truth);
-    if (q.check.kind === 'arith' || q.check.kind === 'compare') {
-      return { answer, answerSpec: { kind: 'calc', answer, check: q.check } };
-    }
-    return { answer, answerSpec: { kind: 'unresolved' } };
-  }
-  if (q.kind === 'choose') {
-    const k = optionIndex(q.answer, q.options);
-    if (k >= 0) return { answer: q.options[k], answerSpec: { kind: 'choice', answer: q.options[k], options: q.options } };
-  }
-  if (subject === 'english' && q.kind === 'fill') {
-    const spec = buildEnglishFillSpec({
-      subject, kind: q.kind, sentence: q.sentence, options: q.options,
-      answer: q.answer, accepted: q.accepted, evidence: q.evidence,
-    });
-    if (spec.kind === 'english-fill') return { answer: spec.answer, answerSpec: spec };
-  }
-  return { answer: '', answerSpec: { kind: 'unresolved' } };
-};
-
-// D71: n is the position, so each sub-question has its own id; the paper's number lives in label.
-export const parseLesson = (raw: string, figures = false): Omit<KeyedLesson, 'id'> => {
-  const { visibleLabels, ...l } = lesson.parse(extractJson(raw));
-  // A separate scan catches partial transcriptions before they become a successful lesson.
-  if (visibleLabels && (visibleLabels.length !== l.questions.length ||
-    visibleLabels.some((label, index) => label !== (l.questions[index]?.label ?? String(l.questions[index]?.n ?? index + 1))))) {
-    throw new Error('题号和题目未能一一对应，请重新识别。');
-  }
-  const subject = mathSubject(l.subject, l.questions);
-  return {
-    ...l,
-    subject,
-    questions: l.questions.map((q, i) => {
-      const { accepted: _acc, evidence: _ev, figure, ...rest } = q;
-      const resolved = specOf(subject, q);
-      return { ...rest, ...(figures && figure ? { figure } : {}), n: i + 1, label: q.label ?? String(q.n ?? i + 1), ...resolved };
-    }),
-  };
-};
-
+export { parseLesson } from './reading-parse';
+export type { KeyedLesson, KeyedQuestion } from './reading-parse';
 export { publicLesson, textLesson } from './public-lesson';
 
 // Reading and short follow-ups only need transcription and paraphrase. Grading keeps its configured effort.
@@ -114,7 +29,14 @@ export { readPrompt } from './reading-prompt';
 export const readLesson = async (d: BrainDeps, image: ImageInput, focus: string, knowledge: string): Promise<KeyedLesson> => {
   const id = newId();
   // Use configured effort (e.g. low) for full-page reading so dense multi-question worksheets do not drop later questions.
-  const result = await callAndParse(d, { prompt: readPrompt(focus, knowledge, d.figures), images: [image] }, (raw) => parseLesson(raw, d.figures), { purpose: 'read', ref: id });
+  const request = { prompt: readPrompt(focus, knowledge, d.figures), images: [image] };
+  const result = await callPhoto(d, request, { purpose: 'read', ref: id }, (value, report) => {
+    try { return { value: parseLessonReply(value, Boolean(d.figures), report) }; }
+    catch (error) {
+      if (error instanceof InventoryMismatch) return { value: error.partial, retry: 'inventory_mismatch' };
+      throw error;
+    }
+  });
   return { ...result, id, ...(d.figures ? { source: createHash('sha256').update(Buffer.from(image.base64, 'base64')).digest('hex') } : {}) };
 };
 

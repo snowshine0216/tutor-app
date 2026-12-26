@@ -17,6 +17,7 @@ export type LessonQuestion = {
 };
 export type Lesson = {
   id: string; subject: Subject; questions: LessonQuestion[];
+  skipped?: string[]; // paper labels of questions that could not be shown
   points?: { text: string; explain: string }[]; // F4: the page's knowledge boxes, taught before the question
 };
 export type Turn = { question: string; reply: string };

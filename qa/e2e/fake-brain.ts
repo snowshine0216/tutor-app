@@ -1,6 +1,7 @@
 // Pure: a BrainProvider that answers from scripted replies (qa/fixtures/replies/), for the fake-mode server (QD2).
 // A photo matches by exact hash, or by pixel size, because the web app re-encodes photos (web/src/photo.ts).
 import { createHash } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
 import type { BrainProvider, BrainProviderId, CompleteRequest } from '../../backend/src/brain/types';
 
 const ENGLISH_POOL = [
@@ -47,7 +48,7 @@ const customWorksheetReply = (prompt: string): string | undefined => {
 };
 
 export type Size = { width: number; height: number };
-export type ScriptedReply = { id: string; sha256?: string; size?: Size; promptIncludes?: string; text: string };
+export type ScriptedReply = { id: string; sha256?: string; size?: Size; promptIncludes?: string; text: string; delayMs?: number };
 
 const pngSize = (b: Buffer): Size | undefined =>
   b.length >= 24 && b.readUInt32BE(0) === 0x89504e47 && b.toString('ascii', 12, 16) === 'IHDR'
@@ -96,6 +97,7 @@ export const scriptedBrain = (replies: readonly ScriptedReply[], id: BrainProvid
       if (custom) return { text: custom, usage: { inputTokens: 1200, cachedInputTokens: 0, outputTokens: 300 }, latencyMs: 5 };
       const r = pick(replies, req);
       if (!r) throw new Error(`no scripted reply for ${describeRequest(req)}; add one to qa/fixtures/replies/`);
+      if (r.delayMs) await setTimeout(r.delayMs, undefined, { signal: req.signal });
       return { text: r.text, usage: { inputTokens: 1200, cachedInputTokens: 0, outputTokens: 300 }, latencyMs: 5 };
     },
   };

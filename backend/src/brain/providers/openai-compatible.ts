@@ -55,7 +55,8 @@ export const makeCompatProvider = (cfg: CompatConfig, apiKey: string): BrainProv
       // Provider-specific fields (thinking, enable_thinking, …) are top-level body properties in the Node SDK.
       const body = buildBody(cfg, req) as unknown as OpenAI.ChatCompletionCreateParamsNonStreaming;
       const res = await client.chat.completions.create(body, requestOptions(req));
-      return { text: res.choices[0]?.message?.content ?? '', usage: extractUsage(res.usage as RawUsage), latencyMs: Date.now() - t0 };
+      const choice = res.choices[0];
+      return { text: choice?.message?.content ?? '', finishReason: choice?.finish_reason, usage: extractUsage(res.usage as RawUsage), latencyMs: Date.now() - t0 };
     },
   };
 };

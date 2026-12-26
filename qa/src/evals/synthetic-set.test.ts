@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { truthErrors, type Truth } from './truth';
@@ -13,6 +13,9 @@ const GRADING = fileURLToPath(new URL('../../evals/grading/', import.meta.url));
 const SET = join(GRADING, 'synthetic');
 const sha = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
 const files = (dir: string) => readdirSync(dir).sort();
+// Compare the exact relative paths and bytes of the generated set, including nested scripted cases.
+const fullSet = (dir: string) => readdirSync(dir, { recursive: true, withFileTypes: true })
+  .map(entry => relative(dir, join(entry.parentPath, entry.name)) + (entry.isDirectory() ? '/' : '')).sort();
 const truths = () => files(SET).filter((f) => f.endsWith('.truth.json')).map((f) => JSON.parse(readFileSync(join(SET, f), 'utf8')) as Truth);
 const manifest = () => JSON.parse(readFileSync(join(SET, 'MANIFEST.json'), 'utf8')) as { images: { file: string; sha256: string }[] };
 
@@ -97,8 +100,9 @@ if (process.env.TUTOR_SKIP_SYNTHETIC_GEN !== '1') {
       const r = spawnSync('python3', [join(GRADING, 'make-set.py'), '--out', out], { encoding: 'utf8' });
       expect(r.stderr, 'python3 with Pillow and the macOS Chinese fonts are needed').toBe('');
       expect(r.status).toBe(0);
-      expect(files(out)).toEqual(files(SET));
-      expect(files(out).filter((f) => sha(join(out, f)) !== sha(join(SET, f)))).toEqual([]);
+      const generated = fullSet(out);
+      expect(generated).toEqual(fullSet(SET));
+      expect(generated.filter((f) => !f.endsWith('/') && sha(join(out, f)) !== sha(join(SET, f)))).toEqual([]);
     }, 60_000);
   });
 }
