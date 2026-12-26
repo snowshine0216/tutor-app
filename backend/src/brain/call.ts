@@ -1,6 +1,6 @@
 // One model call with usage logging and a single retry on unreadable replies.
 import { randomUUID } from 'node:crypto';
-import type { BrainProvider, CompleteRequest, Effort, ImageInput } from './types';
+import type { BrainProvider, CompleteRequest, CompleteResult, Effort, ImageInput } from './types';
 import type { PhotoDiagnostic } from './photo-call';
 import type { UsageRow } from '../usage/ledger';
 import { brainCost, priceCurrency } from '../usage/cost';
@@ -33,32 +33,52 @@ const usageRow = (d: BrainDeps, meta: CallMeta, fields: Partial<UsageRow>): Usag
   purpose: meta.purpose, ref: meta.ref, cost: 0, currency: priceCurrency(d.provider.model), ok: true, ...fields,
 });
 
-export const callCompletion = async (d: BrainDeps, req: Omit<CompleteRequest, 'effort'>, meta: CallMeta) => {
-  const trace = traceOf(d, req);
+type Request = Omit<CompleteRequest, 'effort'>;
+export type Inspection<T> = { value: T; rejection?: string };
+
+const providerReply = async (d: BrainDeps, req: Request, meta: CallMeta, trace: ReturnType<typeof traceOf>, end?: Promise<never>) => {
   try {
-    const r = await d.provider.complete({ ...req, effort: d.effort });
-    const { cost, currency } = brainCost(d.provider.model, r.usage, d.now());
-    d.record(usageRow(d, meta, { ...r.usage, cost, currency, latencyMs: r.latencyMs, meta: { ...trace, reply: r.text.slice(0, MAX_TEXT) } }));
-    return r;
+    const work = d.provider.complete({ ...req, effort: d.effort });
+    return await (end ? Promise.race([work, end]) : work);
   } catch (e) {
-    const msg = (e as Error).message;
-    d.record(usageRow(d, meta, { ok: false, error: msg, meta: trace }));
-    throw new FriendlyError('provider_error', msg);
+    const error = end && req.signal?.aborted && req.signal.reason instanceof FriendlyError
+      ? req.signal.reason : new FriendlyError('provider_error', (e as Error).message);
+    d.record(usageRow(d, meta, { ok: false, error: error.message, meta: trace }));
+    throw error;
   }
 };
 
-export const callOnce = async (d: BrainDeps, req: Omit<CompleteRequest, 'effort'>, meta: CallMeta) =>
-  (await callCompletion(d, req, meta)).text;
-
-export const callAndParse = async <T>(
-  d: BrainDeps, req: Omit<CompleteRequest, 'effort'>, parse: (text: string) => T, meta: CallMeta,
+export const callCompletion = async <T>(
+  d: BrainDeps, req: Request, meta: CallMeta, inspect: (result: CompleteResult) => Inspection<T>, end?: Promise<never>,
 ): Promise<T> => {
+  const trace = traceOf(d, req);
+  const r = await providerReply(d, req, meta, trace, end);
+  const { value, rejection } = inspect(r);
+  const { cost, currency } = brainCost(d.provider.model, r.usage, d.now());
+  // Keep local trace/replay data and billing even when the application cannot use the reply.
+  const replyTrace = { ...trace, reply: r.text.slice(0, MAX_TEXT), ...(r.finishReason ? { finishReason: r.finishReason } : {}) };
+  d.record(usageRow(d, meta, { ...r.usage, cost, currency, latencyMs: r.latencyMs, meta: replyTrace,
+    ...(rejection ? { ok: false, error: rejection } : {}) }));
+  return value;
+};
+
+const parsedReply = <T>(parse: (text: string) => T, r: CompleteResult): Inspection<{ value: T } | { error: unknown }> => {
+  try { return { value: { value: parse(r.text) } }; }
+  catch (error) { return { value: { error }, rejection: 'invalid_reply' }; }
+};
+
+export const callOnce = async <T>(d: BrainDeps, req: Request, meta: CallMeta, parse: (text: string) => T): Promise<T> => {
+  const result = await callCompletion(d, req, meta, r => parsedReply(parse, r));
+  if ('error' in result) throw result.error;
+  return result.value;
+};
+
+export const callAndParse = async <T>(d: BrainDeps, req: Request, parse: (text: string) => T, meta: CallMeta): Promise<T> => {
   const attempt = async (left: number): Promise<T> => {
-    const text = await callOnce(d, req, meta);
-    try { return parse(text); } catch (e) {
-      if (left > 0) return attempt(left - 1);
-      throw new FriendlyError('unreadable', (e as Error).message);
-    }
+    const result = await callCompletion(d, req, meta, r => parsedReply(parse, r));
+    if ('value' in result) return result.value;
+    if (left > 0) return attempt(left - 1);
+    throw new FriendlyError('unreadable', (result.error as Error).message);
   };
   return attempt(1);
 };

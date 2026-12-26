@@ -31,27 +31,75 @@ const gradeItem = z.object({
   explain_zh: optText, explain_en: optText, hint_zh: optText, hint_en: optText, figure: figureField,
 });
 
-const matchingSection = z.object({
-  section: text, options: z.array(text).max(30),
-  rows: z.array(z.object({ n: z.coerce.number(), left: text, selected: z.array(text).optional(), expected: optText, read_confidence: z.coerce.number().optional().catch(undefined) })).max(30),
+const printedNumber = z.union([z.number(), z.string().trim().min(1).transform(Number)]).pipe(z.number().int().positive());
+const matchingRow = z.object({
+  n: printedNumber, left: z.string().trim().min(1), selected: z.array(text).optional(),
+  expected: optText, read_confidence: z.coerce.number().optional().catch(undefined),
 });
-export type MatchingSection = z.infer<typeof matchingSection>;
+export type MatchingSection = { section: string; options: string[]; rows: z.infer<typeof matchingRow>[] };
 
 const gradeReply = z.object({
   subject: z.enum(SUBJECTS).catch('math'),
   title: text,
   skipped: z.array(text).catch([]).default([]),
   notes: z.array(text).transform((a) => a.slice(0, 12)).optional().catch(undefined),
-  rightOptions: z.array(text).optional(), matching: z.array(matchingSection).optional(),
-  items: z.array(gradeItem).transform((xs) => xs.slice(0, 30)),
+  rightOptions: z.array(text).optional(), matching: z.unknown().optional(),
+  items: z.array(z.unknown()),
 });
 
-export type GradeReply = { subject: Subject; title: string; skipped: string[]; notes?: string[]; items: GradedItem[]; rightOptions?: string[]; matching?: MatchingSection[] };
-// Without the figures flag (the default) any figure field a model sends is ignored: nothing downstream ever sees it.
+export type GradeReply = { subject: Subject; title: string; skipped: string[]; omitted?: string[]; notes?: string[]; items: GradedItem[]; rightOptions?: string[]; matching?: MatchingSection[] };
+
+const object = z.record(z.string(), z.unknown());
+const MAX_GRADE_ROWS = 30;
+const MAX_MATCH_OPTIONS = 30;
+const gradeLabel = (raw: unknown, position: number) => {
+  const fields = object.safeParse(raw).data;
+  const n = printedNumber.safeParse(fields?.n).data ?? position;
+  const part = typeof fields?.part === 'string' ? fields.part.trim() : '';
+  return `第${n}题${part ? `（${part}）` : ''}`;
+};
+
+const eachReadable = <T>(rows: unknown[], limit: number, parse: (v: unknown) => T | undefined, label: (v: unknown, i: number) => string) => {
+  const good: T[] = [], omitted: string[] = [];
+  rows.forEach((raw, i) => {
+    const value = i < limit ? parse(raw) : undefined;
+    if (value === undefined) omitted.push(label(raw, i + 1));
+    else good.push(value);
+  });
+  return { good, omitted };
+};
+
+const optionText = z.union([z.string().trim().min(1), z.number()]).transform(String);
+
+const parseMatching = (raw: unknown, i: number) => {
+  const fields = object.safeParse(raw).data;
+  const name = typeof fields?.section === 'string' && fields.section.trim() ? fields.section.trim() : `第${i + 1}组连线`;
+  const options = Array.isArray(fields?.options) ? fields.options : [];
+  const rows = Array.isArray(fields?.rows) ? fields.rows : [];
+  const choices = eachReadable(options, MAX_MATCH_OPTIONS, option => optionText.safeParse(option).data, (_, n) => `${name}第${n}个选项`);
+  const parsed = eachReadable(rows, MAX_GRADE_ROWS, row => choices.good.length ? matchingRow.safeParse(row).data : undefined,
+    (row, n) => name + gradeLabel(row, n));
+  const omitted = [...parsed.omitted, ...choices.omitted];
+  if (!parsed.good.length) return { matching: [], omitted: omitted.length ? omitted : [name] };
+  return { matching: [{ section: name, options: choices.good, rows: parsed.good }], omitted };
+};
+
+const matchingOf = (value: unknown) => {
+  if (value === undefined) return {};
+  if (!Array.isArray(value)) return { matching: [], omitted: ['连线题'] };
+  const sections = value.map(parseMatching);
+  return { matching: sections.flatMap(s => s.matching), omitted: sections.flatMap(s => s.omitted) };
+};
+
+// Without the figures flag (the default) any figure field a model sends is ignored.
 const withoutFigure = <T extends { figure?: unknown }>({ figure: _figure, ...rest }: T): Omit<T, 'figure'> => rest;
 export const parseGradeValue = (value: unknown, figures: boolean): GradeReply => {
-  const reply = gradeReply.parse(value);
-  return figures ? reply : { ...reply, items: reply.items.map(withoutFigure) };
+  const { matching: rawMatching, items: rawItems, skipped, ...sheet } = gradeReply.parse(value);
+  const { matching, omitted: missingMatches = [] } = matchingOf(rawMatching);
+  const items = eachReadable(rawItems, MAX_GRADE_ROWS, raw => gradeItem.safeParse(raw).data, gradeLabel);
+  const omitted = [...items.omitted, ...missingMatches];
+  return { ...sheet, skipped: [...skipped, ...omitted], ...(omitted.length ? { omitted } : {}),
+    ...(matching ? { matching } : {}), items: figures ? items.good : items.good.map(withoutFigure) };
 };
 
 export const parseGrade = (raw: string, figures = false): GradeReply => parseGradeValue(extractJson(raw), figures);

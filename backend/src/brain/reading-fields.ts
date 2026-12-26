@@ -41,10 +41,20 @@ const teachingPrompt = (value: unknown, repair: Repair) => {
 export const repairPoints = (value: unknown, repair: Repair) =>
   collection(value, 6, repair, pair('text', 'explain', 400, 200, repair));
 
+const readingOptions = (value: unknown, repair: Repair) => {
+  if (!Array.isArray(value)) return value;
+  if (value.length > 30) repair();
+  return value.slice(0, 30).map(option => {
+    if (typeof option !== 'number' || !Number.isFinite(option)) return option;
+    repair();
+    return String(option);
+  });
+};
+
 export const repairTeaching = (q: Fields, repair: Repair) => ({
   ...q,
   meaning: clamped(q.meaning, 400, repair, '我们一起看看这题在问什么。'),
   prompt: teachingPrompt(q.prompt, repair),
   keywords: collection(q.keywords, 5, repair, pair('word', 'meaning', 60, 100, repair)),
-  options: Array.isArray(q.options) && q.options.length > 30 ? (repair(), q.options.slice(0, 30)) : q.options,
+  options: readingOptions(q.options, repair),
 });

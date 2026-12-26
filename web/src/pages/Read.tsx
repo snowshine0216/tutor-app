@@ -11,7 +11,13 @@ import { photoErrorText, usePhotoProgress } from '../photo-feedback';
 import '../reading/learning.css';
 
 const skippedText = (skipped?: string[]) =>
-  skipped?.length ? `第 ${skipped.join('、')} 题。拍近一点再拍这几题。` : '';
+  skipped?.length ? `第 ${skipped.join('、')} 题我没读清楚。拍近一点再拍这几题吧。` : '';
+
+const PhotoReadStatus = ({ progress, skipped }: { progress: string; skipped?: string[] }) => {
+  if (progress) return <p role="status">{progress}</p>;
+  const omitted = skippedText(skipped);
+  return omitted ? <p role="status" className="alert-banner alert-warn">{omitted}</p> : null;
+};
 
 const visualQuestions = (lesson: Lesson | null): VisualOccurrence[] =>
   (lesson?.questions ?? []).flatMap((q) => (q.figure && q.figure.kind !== 'text-only' ? [{ occ: q.n, n: q.n, part: '', figure: q.figure }] : []));
@@ -59,7 +65,6 @@ export const Read = () => {
   const figures = useFigures('read.figures', lesson?.id ?? '', photo, useMemo(() => visualQuestions(lesson), [lesson]), lesson);
   const [busy, wait] = useState(false);
   const progress = usePhotoProgress(busy ? '正在读题目和选项…' : '');
-  const skipped = skippedText(lesson?.skipped);
   const [focus, setFocus] = useKept('read.focus', '');
   const [error, fail] = useState('');
   const startRequest = useLatestRequest(wait);
@@ -86,9 +91,10 @@ export const Read = () => {
     <h2>拍照读题</h2>
     <div className={photo ? 'reading-grid' : ''}>
       <PhotoDesk photo={photo} focus={focus} busy={busy} error={error} setFocus={setFocus} read={read} />
-      {progress && <p role="status">{progress}</p>}
-      {skipped && <p role="status" className="alert-banner alert-warn">{skipped}</p>}
-      {lesson && <ReadAlong key={lesson.id} lesson={lesson} focus={focus} figures={figures} />}
+      {(progress || lesson) && <div>
+        <PhotoReadStatus progress={progress} skipped={lesson?.skipped} />
+        {lesson && <ReadAlong key={lesson.id} lesson={lesson} focus={focus} figures={figures} />}
+      </div>}
     </div>
   </section>;
 };

@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { needsConfirm, voiceSheetOf } from '@tutor/shared';
 import { fakeProvider } from './fake';
 import { gradePhoto } from './grade';
+import { parseGradeValue } from './parse';
 
 const item = { n: 19, question: '6 + 7 =', student_answer: '12', read_confidence: 0.2, correct_answer: '12', is_correct: true, check: { kind: 'arith', expr: '6+7' } };
 const raw = (items: object[], skipped: string[] = []) => JSON.stringify({ subject: 'math', title: '口算', items, skipped });
@@ -33,8 +34,9 @@ it('returns no_items without retry when the only grade item has no question', { 
 
 it('does not cache a grade the provider already marked partial', { meta: { guards: ['R346.3'] } }, async () => {
   const photo = input();
-  const result = await gradePhoto(deps(fakeProvider([raw([item], ['第20题'])])), photo);
-  expect(result.skipped).toEqual(['第20题']);
+  const items = [item, { ...item, n: 21, question: '' }];
+  const result = await gradePhoto(deps(fakeProvider([raw(items, ['第20题'])])), photo);
+  expect(result.skipped).toEqual(['第20题', '第21题']);
   expect(photo.cache.put).not.toHaveBeenCalled();
 });
 
@@ -48,4 +50,51 @@ it('keeps a complete-looking token-limited result out of the grading cache', { m
   expect(result.items).toHaveLength(1);
   expect(photo.cache.put).not.toHaveBeenCalled();
   expect(fake.calls).toHaveLength(1);
+});
+
+it('keeps other matching rows and sections and reports invalid or capped structures', { meta: { guards: ['R355.1'] } }, async () => {
+  const rows = Array.from({ length: 31 }, (_, i) => ({
+    n: i + 31, left: `left ${i}`, expected: 'right', selected: ['right'],
+  }));
+  const brokenRow = { n: 'invalid', left: 'bad row', selected: ['right'] };
+  const section = { section: '连线', options: ['right', ...Array(30).fill('another')], rows: [brokenRow, ...rows] };
+  const items = Array.from({ length: 31 }, (_, i) => ({ ...item, n: i + 1, ...(i === 30 ? { part: ' 答 ' } : {}) }));
+  const provider = fakeProvider([JSON.stringify({
+    subject: 'math', items, matching: [section, { section: '词语', options: 'bad', rows: [{ n: 85, left: '词' }] }],
+  })]);
+  const photo = input();
+  const result = await gradePhoto(deps(provider), photo);
+  expect(result.items.map(it => it.n)).toEqual(Array.from({ length: 59 }, (_, i) => i + 1));
+  expect(result.skipped).toEqual(['第31题（答）', '连线第1题', '连线第60题', '连线第61题', '连线第31个选项', '词语第85题']);
+  expect(result.rightOptions).toHaveLength(30);
+  expect(photo.cache.put).not.toHaveBeenCalled();
+});
+
+it('reuses a cached grade when only the model reported a photo cut-off', { meta: { guards: ['R355.4'] } }, async () => {
+  const provider = fakeProvider([raw([item], ['第20题'])]);
+  const photo = input();
+  const values = new Map<string, import('./parse').GradeReply>();
+  const cache = { ...photo.cache, get: (key: string) => values.get(key) ?? null,
+    put: (key: string, reply: import('./parse').GradeReply) => { values.set(key, reply); } };
+  const fresh = await gradePhoto(deps(provider), { ...photo, cache });
+  const cached = await gradePhoto(deps(provider), { ...photo, cache });
+  expect(fresh.cached).toBe(false);
+  expect(cached).toMatchObject({ cached: true, skipped: ['第20题'] });
+  expect(provider.calls).toHaveLength(1);
+});
+
+
+it('names unreadable matching groups and preserves the intact section with its trimmed heading', { meta: { guards: ['R355.12'] } }, () => {
+  const valid = { section: ' 词语 ', options: ['right'], rows: [{ n: 2, left: 'left', expected: 'right' }] };
+  const result = parseGradeValue({ items: [item], matching: [null, { section: '  ', options: ['right'], rows: 'bad' }, valid] }, false);
+  expect(result.items.map(it => it.n)).toEqual([19]);
+  expect(result.skipped).toEqual(['第1组连线', '第2组连线']);
+  expect(result.matching).toEqual([{ ...valid, section: '词语' }]);
+});
+
+it('preserves ordinary questions when the matching collection itself has the wrong shape', { meta: { guards: ['R355.13'] } }, () => {
+  const result = parseGradeValue({ items: [item], matching: false }, false);
+  expect(result.items.map(it => it.n)).toEqual([19]);
+  expect(result.skipped).toEqual(['连线题']);
+  expect(result.matching).toEqual([]);
 });

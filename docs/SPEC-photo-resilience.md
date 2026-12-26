@@ -46,6 +46,8 @@ Parent report 2026-12-26: a photo of a whole worksheet in 拍照读题 or 聊一
   through the existing `skipped` path if there is one.
 - **P9 Diagnosable.** When a reply is rejected or repaired, the server logs the reason, output size and the provider's `finish_reason`,
   with no worksheet text. A reply cut off by the token limit is not repeated unchanged.
+- **P10 Failures count as failures.** A model reply that is rejected is stored in the call records as failed with a short reason (cost
+  and tokens kept), so the parent page shows it. It was stored as `ok`, which hid this bug.
 
 ## Out of scope
 Splitting a photo into several calls, changing model, effort or prices, and any live (paid) run.
@@ -55,3 +57,18 @@ Failing first. Parser: each table row as a synthetic look-alike, plus a property
 other N-1). Budget and retry with fake timers. Route tests for keep-alive and late failure. Web tests for texts, status priority and
 client limits. A browser step in `j11-reading` and `j4-talk-homework` for a slow full page and for a partial page. Free replays:
 `npm run eval -- grading`. Never copy text from the family DB into the repository.
+
+### Regression suite (required before merge; parent request 2026-12-26)
+Each has a correction guard, so C5 stops anyone removing it quietly. Each must be seen to fail when its old behaviour is put back.
+
+| # | Regression | Level |
+|---|---|---|
+| G1 | A dense page (15 questions, knowledge boxes, mixed kinds) with one defect of each known type is read with one model call | parser + `/api/read` |
+| G2 | Any single damaged question, at any position, never loses the others, and is named in `skipped` | property |
+| G3 | The same for a dense graded sheet, as 聊一聊 uses it | `/api/grade` + `gradeForTool` |
+| G4 | A slow first reply plus a retry still succeeds inside the client limit; the client limit is always above the server budget | fake timers |
+| G5 | A hanging provider ends as `timeout` within the budget, for both routes | fake timers |
+| G6 | Every error code has its own text, and only `unreadable` and `no_items` mention the photo; an unknown code never blames it | table |
+| G7 | Both pages show progress at once, also while a voice notice is present | browser |
+| G8 | A full-page photo gives questions on 拍照读题 and a sheet in 聊一聊, with the skipped question named | browser |
+| G9 | A rejected reply is recorded as failed with its reason | unit |

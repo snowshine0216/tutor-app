@@ -42,6 +42,14 @@ const cases = [
   ['web/src/reading/receipts', 'receipts', "last === 'resolved'", 'false'],
   ['web/src/reading/receipts', 'receipts', "return '已手动加入学习情况'", "return '已自动加入学习情况'"], // reading.receipt.source: always 自动
   ['web/src/reading/receipts', 'receipts', 'res.id === id && ', ''],
+  // T141: the named witness must fail under the restored behaviour.
+  ['backend/src/brain/reading-fields', 'photo-resilience', 'return String(option);', 'return option;', 'R354.1'],
+  ['backend/src/brain/reading-parse', 'reading-resilience', 'return parsed.success ? [{ label: labels[index], q: parsed.data }] : [];', 'return [{ label: labels[index], q: question.parse(repairTeaching(fieldsOf(values[index]), repair)) }];', 'R354.2'],
+  ['backend/src/brain/parse', 'photo-resilience', 'raw => gradeItem.safeParse(raw).data', 'raw => gradeItem.parse(raw)', 'R354.3'],
+  ['web/src/api', 'photo-resilience', 'timedSignal(PHOTO_CLIENT_MS, outer)', 'timedSignal(45_000, outer)', 'R354.4'],
+  ['backend/src/brain/photo-call', 'photo-resilience', '}, PHOTO_SERVER_MS);', '}, 480_000);', 'R354.5'],
+  ['web/src/photo-feedback', 'photo-error-table', "default: return '识别遇到了一点问题，请稍后再试。';", "default: return '识别服务暂时无法处理这张照片，请稍后再试。';", 'R354.6'],
+  ['backend/src/brain/call', 'photo-call', '...(rejection ? { ok: false, error: rejection } : {})', '...(rejection ? {} : {})', 'R354.9'],
   // R111: each layer against a late frame of a cancelled reply, by its own guarded test.
   ['backend/src/voice/relay-state', 'relay-state', 'state.awaitingStart', 'false', 'R111.2'],
   ['backend/src/voice/relay', 'relay-lifecycle', 'if (lifecycle.awaitingStart) {', 'if (false) {', 'R111.3'],

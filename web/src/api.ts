@@ -1,4 +1,5 @@
 // Thin fetch client for the backend API. No keys ever reach the browser.
+import { PHOTO_CLIENT_MS } from '@tutor/shared';
 import type { Entry, Knowledge, Lesson, GradedItem, Subject as SheetSubject } from '@tutor/shared';
 import { timedSignal } from './request-timeout';
 import type { Choice, Effort, Provider, TruthItem } from './lab/view';
@@ -164,7 +165,7 @@ export const setKnowledgeLink = (attemptId: string, knowledgeId: number, linked:
 export const saveKnowledge = (entry: Knowledge, suggested = false) => post<Entry>('/api/knowledge', { ...entry, suggested });
 export type ReadingMistake = { status?: 'help' | 'review' | 'wrong' | 'resolved'; saved: true; updated: boolean; failCount: number; n: number; question: string };
 const postPhoto = async <T>(path: string, body: unknown, outer?: AbortSignal): Promise<T> => {
-  const { signal, clear } = timedSignal(170_000, outer);
+  const { signal, clear } = timedSignal(PHOTO_CLIENT_MS, outer);
   try { return await post<T>(path, body, signal); }
   finally { clear(); }
 };

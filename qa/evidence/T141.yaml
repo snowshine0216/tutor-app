@@ -1,0 +1,58 @@
+task: T141
+since: 99861bb72adab25eb8c683d6eb3d6b09b0caa086
+acs:
+  - id: READ
+    text: 'A dense photo keeps readable questions, names omissions, and keeps the independent inventory check.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/photo-resilience.test.ts :: G1: reads a mixed fifteen-question worksheet with one model call'
+      - 'test: backend/src/brain/reading-resilience.test.ts :: retains the other N−1 questions when one transcription is corrupt'
+      - 'test: backend/src/brain/reading-inventory.test.ts :: rejects missing, duplicated and reordered passages against the visible inventory'
+  - id: GRADE
+    text: 'A dense grade keeps usable items, names omissions, preserves confirmation, and caches a page with model-reported cut-offs.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/photo-resilience.test.ts :: G3: every position of a dense grade can be damaged without losing the other items'
+      - 'test: backend/src/brain/grade-resilience.test.ts :: keeps other matching rows and sections and reports invalid or capped structures'
+      - 'test: backend/src/brain/grade-resilience.test.ts :: names unreadable matching groups and preserves the intact section with its trimmed heading'
+      - 'test: backend/src/brain/grade-resilience.test.ts :: preserves ordinary questions when the matching collection itself has the wrong shape'
+      - 'test: backend/src/brain/grade-resilience.test.ts :: keeps checked, confirmable grade items and sends skipped labels to the voice sheet without caching'
+      - 'test: backend/src/brain/grade-resilience.test.ts :: reuses a cached grade when only the model reported a photo cut-off'
+      - 'test: web/src/photo-resilience.test.ts :: G3: Talk sends a dense partial grade and every skipped label to the voice session'
+  - id: TIME
+    text: 'A retry can finish within the client limit, and a hanging provider reaches the server deadline or preserves an earlier partial page.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/photo-call.test.ts :: G4: a slow first call plus a slow retry can succeed on both photo paths'
+      - 'test: web/src/photo-resilience.test.ts :: G4: both clients accept a reply arriving after the previous cutoff but within the server budget'
+      - 'test: backend/src/routes/photo-resilience.test.ts :: G5: both photo routes time out a hanging provider that ignores abort'
+      - 'test: backend/src/brain/photo-call.test.ts :: returns the first readable partial page when a retry overruns the budget, even if abort is ignored'
+  - id: TEXT
+    text: 'Photo failures use distinct messages and unknown errors use neutral wording.'
+    kind: unit
+    evidence:
+      - 'test: web/src/photo-error-table.test.ts :: G6: distinguishes every photo error and gives unfamiliar failures neutral wording'
+  - id: RECORD
+    text: 'A rejected model reply appears once as failed with a safe reason, measured tokens, and its cost.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/photo-call.test.ts :: G9: each rejected, repaired, or partial reply uses one priced row with safe failure reasons'
+      - 'test: backend/src/routes/photo-resilience.test.ts :: a failed photo reply still pays into the Costs page and monthly budget and appears failed in traces'
+  - id: PAGE
+    text: 'Both photo pages show progress immediately and return usable questions with the skipped label.'
+    kind: ui
+    evidence:
+      - 'journey: J11 :: 1 slow-full-page'
+      - 'journey: J11 :: 2 partial-page'
+      - 'journey: J4 :: 1 slow-full-page'
+      - 'journey: J4 :: 2 partial-page'
+  - id: REPLAY
+    text: 'Reading and grading replay checks pass with zero spend.'
+    kind: eval
+    evidence:
+      - 'eval: @run/reading.json'
+      - 'eval: @run/grading.json'
+  - id: H1
+    text: 'After release, the parent tries a real full worksheet photo on the iPad.'
+    kind: human
+    evidence: []

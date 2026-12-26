@@ -150,8 +150,8 @@ journeys:
     result: covers the injected mic, the scripted voice, check_homework (photo), marks on screen and in captions,
       the spoken confirmation, a second photo starting a clean conversation (the first sheet saved then), and
       saving at the end. The reading eval separately checks the full story and spoken hints. The graded sheet
-      appears without another settings request. A slow full page shows progress and a timing hint, then passes
-      omitted labels to the tutor with a partial grade.
+      appears without another settings request. A slow full page shows progress even during a voice notice,
+      gives a timing hint, and passes omitted labels to the tutor with a partial grade.
     subFeatures:
       - j4-photo-resilience
       - j4-full-passage
@@ -195,6 +195,7 @@ journeys:
         - 1 slow-full-page
         - 2 partial-page
     acIds:
+      - T141.PAGE
       - T47.AC1
   - id: J5
     title: Talk help questions
@@ -677,6 +678,7 @@ journeys:
       - T112.B9
       - T112b.B9
       - T128.J11
+      - T141.PAGE
   - id: J12
     title: Selected mistakes
     result: filters 移多补少 by the requested quantity, updates accuracy after topic linking, saves/applies/deletes

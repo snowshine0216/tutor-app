@@ -24,8 +24,8 @@ const askOne = async (d: BrainDeps, { prompt, ref, offered, ms, ended }: Ask): P
   const timer = setTimeout(abort, ms);
   ended.addEventListener('abort', abort, { once: true });
   try {
-    const text = await callOnce(d, { prompt, signal: call.signal, maxRetries: 0 }, { purpose: 'note-pick', ref });
-    return call.signal.aborted ? undefined : parsePick(text, offered, 1)[0];
+    const parse = (text: string) => call.signal.aborted ? undefined : parsePick(text, offered, 1)[0];
+    return await callOnce(d, { prompt, signal: call.signal, maxRetries: 0 }, { purpose: 'note-pick', ref }, parse);
   } catch {
     return undefined; // the keyword search stands in; a failed call is already in the ledger
   } finally {

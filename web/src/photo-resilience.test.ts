@@ -1,3 +1,4 @@
+import { PHOTO_CLIENT_MS, PHOTO_SERVER_MS } from '@tutor/shared';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ApiError, gradePhoto, readPhoto } from './api';
 import { gradeForTool } from './talk/ToolPanels';
@@ -46,4 +47,23 @@ it('Talk reports API causes without blaming the photo for a backend or provider 
     expect(shown).toContain(message);
     if (code !== 'no_items' && code !== 'unreadable') expect(shown).not.toMatch(/没看清|再拍一张/);
   }
+});
+
+it('G4: both clients accept a reply arriving after the previous cutoff but within the server budget', { meta: { guards: ['R354.4'] } }, async () => {
+  expect(PHOTO_CLIENT_MS).toBeGreaterThan(PHOTO_SERVER_MS);
+  vi.useFakeTimers();
+  vi.stubGlobal('fetch', vi.fn((_path: string, { signal }: RequestInit) => new Promise((resolve, reject) => {
+    setTimeout(() => resolve(new Response('{"ready":true}')), 145_000);
+    signal?.addEventListener('abort', () => reject(signal.reason));
+  })));
+  const results = Promise.allSettled([read(), grade()]);
+  await vi.advanceTimersByTimeAsync(145_000);
+  expect(await results).toEqual(Array(2).fill({ status: 'fulfilled', value: { ready: true } }));
+});
+
+it('G3: Talk sends a dense partial grade and every skipped label to the voice session', { meta: { guards: ['R354.31'] } }, async () => {
+  const items = Array.from({ length: 29 }, (_, i) => ({ n: i + 2, question: '6 + 7 =', student_answer: '13', is_correct: true }));
+  const response = { worksheetId: 'sheet', title: '整页口算', subject: 'math', items, skipped: ['第1题'] };
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(response))));
+  await expect(gradeForTool({} as File)).resolves.toMatchObject({ ok: true, sheet: { items, skipped: ['第1题'] } });
 });

@@ -23,15 +23,18 @@ const gradeContents = (reply: GradeReply, cutOff = false) => {
   const matching = sections.map(section => ({ ...section, rows: section.rows.filter(row => row.left.trim()) }));
   const badMatches = sections.flatMap(section => section.rows.flatMap((row, i) => row.left.trim() ? [] : [skippedItem(row, i)]));
   const items = [...withoutMatchingCopies(usable, matching), ...matchingItems(matching, reply.subject)];
-  return { items, omitted: [...bad, ...badMatches], reply, cutOff };
+  return { items, omitted: [...(reply.omitted ?? []), ...bad, ...badMatches], reply, cutOff };
 };
 
+const noItems = () => new FriendlyError('no_items', 'No questions found in the photo');
+
 const fresh = (d: BrainDeps, input: GradeInput, prompt: string, worksheetId: string) =>
-  callPhoto(d, { prompt, images: [input.image] }, { purpose: input.purpose ?? 'grade', ref: worksheetId }, (raw, report, cutOff) => {
+  callPhoto<ReturnType<typeof gradeContents>>(d, { prompt, images: [input.image] }, { purpose: input.purpose ?? 'grade', ref: worksheetId }, (raw, report, cutOff) => {
     const value = gradeContents(parseGradeValue(raw, Boolean(d.figures)), cutOff);
     if (value.omitted.length) report('grade_items_skipped');
-    if (!value.items.length) report('no_items');
-    return { value };
+    if (value.items.length) return { value };
+    report('no_items');
+    return { error: noItems() };
   });
 
 // The steps of one question (算式 / 答) belong to one skill: the first step's. Only items with a part are steps —
@@ -48,9 +51,9 @@ export const gradePhoto = async (d: BrainDeps, input: GradeInput): Promise<Grade
   const key = input.cache && cacheKey({ image: input.image.base64, subject: input.subject, model: d.provider.model, effort: d.effort, prompt });
   const hit = key ? input.cache?.get(key) ?? null : null;
   const { reply, items, omitted, cutOff } = hit ? gradeContents(hit) : await fresh(d, input, prompt, worksheetId);
-  if (!items.length) throw new FriendlyError('no_items', 'No questions found in the photo');
+  if (!items.length) throw noItems();
   const skipped = [...new Set([...(reply.skipped ?? []), ...omitted])];
-  if (key && !hit && !skipped.length && !cutOff) input.cache?.put(key, reply, { model: d.provider.model, effort: d.effort, ts: d.now().getTime() });
+  if (key && !hit && !omitted.length && !cutOff) input.cache?.put(key, reply, { model: d.provider.model, effort: d.effort, ts: d.now().getTime() });
   // Cached replies are re-verified too, so calculator fixes always apply.
   return { worksheetId, subject: input.subject === 'auto' ? mathSubject(reply.subject, items) : reply.subject, title: reply.title, items: stamped(d, unifySkills(items.map(verifyItem))), skipped, model: d.provider.model, cached: Boolean(hit), ...rightOptionsOf(reply), ...(reply.notes?.length ? { notes: reply.notes } : {}) };
 };

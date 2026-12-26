@@ -18,3 +18,4 @@ export * from './blank-fills';
 export * from './blank-reply';
 export * from './blank-words';
 export * from './figure';
+export * from './photo-timing';

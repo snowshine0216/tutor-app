@@ -81,3 +81,6 @@ T126: [SAVED:unit, H1:human]
 T129: [CARDS:unit, SHEET:unit, AGREE:unit, VERSION:unit, CODE:unit, SAFE:unit, H1:human]
 # T130 Encrypted off-server backups. Criteria from docs/SPEC-offsite-backup.md; the parent approved the plan 2026-12-25.
 T130: [COPY:unit, SEAL:unit, FAIL:unit, SECRET:unit, INSTALL:unit, RESTORE:unit, STATE:unit, PAGE:ui, H1:human]
+
+# T141 full worksheet photo resilience and review regressions.
+T141: [READ:unit, GRADE:unit, TIME:unit, TEXT:unit, RECORD:unit, PAGE:ui, REPLAY:eval, H1:human]

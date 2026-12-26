@@ -34,12 +34,16 @@ describe('T107 C1 figure fuzz (bounded)', () => {
   });
 
   it('wrong envelopes are rejected as errors', () => {
-    for (const raw of ['[]', '{"items":5}', '{"items":[5]}', '{"figure":{"kind":"diagram"}}', 'no json', '{"items":[{"figure":', '']) {
+    for (const raw of ['[]', '{"items":5}', '{"figure":{"kind":"diagram"}}', 'no json', '{"items":[{"figure":', '']) {
       expect(outcome(parseGrade, raw), raw).toBe('rejected');
     }
     for (const raw of ['{"questions":[]}', '{"questions":[{"figure":{}}]}', '{"subject":"math","questions":"x"}']) {
       expect(outcome(parseLesson, raw), raw).toBe('rejected');
     }
+  });
+
+  it('names a malformed item inside a valid grading envelope', { meta: { guards: ['R355.11'] } }, () => {
+    expect(parseGrade('{"items":[5]}')).toMatchObject({ items: [], skipped: ['第1题'], omitted: ['第1题'] });
   });
 
   const inside = (r: { x: number; y: number; w: number; h: number }) => r.x >= 0 && r.y >= 0 && r.x + r.w <= 1 && r.y + r.h <= 1 && r.w > 0 && r.h > 0;

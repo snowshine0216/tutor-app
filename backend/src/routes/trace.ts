@@ -54,7 +54,7 @@ export const traceRoutes = (app: FastifyInstance, deps: AppDeps, opts: TraceRout
     if ('missing' in pick) return reply.code(503).send({ code: 'provider_unavailable', missing: pick.missing });
     try {
       const d = { ...pick, record: (r: Parameters<typeof recordUsage>[1]) => recordUsage(deps.db, r), now: () => new Date(), keepImage: keepImage(dataDir) };
-      const text = await callOnce(d, request, { purpose: 'replay', ref: String(t.id) });
+      const text = await callOnce(d, request, { purpose: 'replay', ref: String(t.id) }, text => text);
       return { reply: text, model: pick.provider.model };
     } catch (e) { return unavailable(reply, e); }
   });

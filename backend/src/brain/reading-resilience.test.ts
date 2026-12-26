@@ -40,7 +40,7 @@ it('repairs absent teaching fields and names all questions that cannot be safely
   expect(provider.calls).toHaveLength(1);
 });
 
-it('retains the other N−1 questions when one transcription is corrupt', { meta: { guards: ['R345.1'] } }, () => {
+it('retains the other N−1 questions when one transcription is corrupt', { meta: { guards: ['R345.1', 'R354.2'] } }, () => {
   const corruptions = [null, 4, '', 'x'.repeat(401)];
   for (let count = 2; count <= 15; count++) {
     const labels = Array.from({ length: count }, (_, i) => String(19 + i));
