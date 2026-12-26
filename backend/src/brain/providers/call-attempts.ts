@@ -19,7 +19,8 @@ const TIMEOUT_CODES = new Set([
   'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT', 'UND_ERR_CONNECT_TIMEOUT', 'ETIMEDOUT',
 ]);
 const SAFE_HOST = /^[a-z0-9.\-:\[\]]+$/;
-const HOST_LABELS = /^(?:\[.+\]|[a-z0-9][a-z0-9-]{0,62}(?:\.[a-z0-9][a-z0-9-]{0,62})*)$/;
+const HOST_LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
+const HOST_LABELS = new RegExp(`^(?:\\[.+\\]|${HOST_LABEL}(?:\\.${HOST_LABEL})*)$`);
 
 const isHttpStatus = (v: unknown): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= 100 && v <= 599;
@@ -37,7 +38,7 @@ export const safeHost = (baseURL: string): string | undefined => {
 };
 
 export const sanitizeHost = (value: unknown): string | undefined => {
-  if (typeof value !== 'string') return undefined;
+  if (typeof value !== 'string' || value.length > 253) return undefined;
   const host = value.toLowerCase();
   return safeHost(`http://${host}`) === host && HOST_LABELS.test(host) ? host : undefined;
 };

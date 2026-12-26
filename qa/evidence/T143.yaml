@@ -12,6 +12,12 @@ acs:
       - 'test: backend/src/brain/notes-page.test.ts :: stays a bad reply when the notes are unusable or the list is malformed'
       - 'test: backend/src/brain/notes-page-cut.test.ts :: never replaces a first reply that already showed a question'
       - 'test: backend/src/brain/notes-page-cut.test.ts :: names a question the first reply listed but could not copy'
+      - 'test: backend/src/brain/notes-page-cut.test.ts :: names every question an earlier reply listed and the final page lacks'
+      - 'test: backend/src/brain/notes-page-cut.test.ts :: counts repeated labels and survives a blank one in the first list'
+      - 'test: backend/src/brain/notes-page-cut.test.ts :: remembers the listed questions of a first reply that is malformed elsewhere'
+      - 'test: backend/src/brain/notes-page-cut.test.ts :: reads 19. and 19 as one question number in one call, even on a crowded page'
+      - 'test: backend/src/brain/notes-page-cut.test.ts :: remembers the number of a first reply in the old one-question shape'
+      - 'test: backend/src/brain/notes-page-cut.test.ts :: adds no false warning for a guessed position or a label written slightly differently'
   - id: LONG
     text: 'Full-page notes (~700-1200 chars, explain up to 400 chars) arrive complete within bounded limits.'
     kind: unit

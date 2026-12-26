@@ -113,13 +113,27 @@ it('names each of two damaged unnumbered items by its own place on the page', { 
   expect(result.skipped).toEqual(['第1题', '第2题']);
 });
 
-it('retries a right column in the wrong shape instead of losing it', { meta: { guards: ['R359.7'] } }, async () => {
-  const provider = fakeProvider([JSON.stringify({ subject: 'english', rightOptions: 'a. happy', items: [item] }), JSON.stringify({ subject: 'english', rightOptions: ['a. happy'], items: [item] })]);
-  expect((await gradePhoto(deps(provider), input())).rightOptions).toEqual(['a. happy']);
-  expect(provider.calls).toHaveLength(2);
+it('keeps the graded questions and names a right column in the wrong shape, uncached', { meta: { guards: ['R359.7'] } }, async () => {
+  for (const rightOptions of ['a. happy', [null], [{ toString: null }], ['a. happy', ' ']]) {
+    const provider = fakeProvider([JSON.stringify({ subject: 'english', rightOptions, items: [item] })]);
+    const photo = input();
+    expect(await gradePhoto(deps(provider), photo)).toMatchObject({ items: [{ n: 19 }], skipped: ['右边的选项'] });
+    expect(photo.cache.put).not.toHaveBeenCalled();
+    expect(provider.calls).toHaveLength(1);
+  }
 });
 
 it('names both damaged steps of one question when the model numbers them', { meta: { guards: ['R359.8'] } }, async () => {
   const items = [{ n: 5, part: 1, question: '' }, { n: 5, part: 2, question: '' }, item];
   expect((await gradePhoto(deps(fakeProvider([JSON.stringify({ subject: 'math', items })])), input())).skipped).toEqual(['第5题（1）', '第5题（2）']);
+});
+
+it('keeps a readable right column, and never lets a missing or broken one sink a notes page', { meta: { guards: ['R359.9'] } }, () => {
+  const parse = (reply: object) => parseGradeValue({ subject: 'english', items: [item], ...reply }, false);
+  expect(parse({ rightOptions: ['a. happy', 2] })).toMatchObject({ rightOptions: ['a. happy', '2'], skipped: [] });
+  for (const rightOptions of [null, undefined]) expect(parse({ rightOptions }).skipped).toEqual([]);
+  expect(parse({ rightOptions: 'broken', items: [], points: [{ text: 'Key', explain: '讲解' }] }).skipped).toEqual([]);
+  const matching = [{ section: '连线', options: ['A. Hello'], rows: [{ n: 1, left: 'Hi', expected: 'A' }] }];
+  expect(parse({ rightOptions: ['A. Hello', null], items: [], matching }).skipped).toEqual(['右边的选项']);
+  expect(parse({ items: [{ question: '  ' }] })).toMatchObject({ items: [], skipped: ['第1题'] });
 });

@@ -16,7 +16,9 @@ const check = z.union([
 ]).catch({ kind: 'none' });
 // D71: what she has to do. Only choose keeps a printed-option key; match / fill / many are explained, never marked.
 const KINDS = ['choose', 'match', 'fill', 'many', 'other'] as const;
-const label = z.union([z.string(), z.number()]).transform(String).pipe(line(12));
+// "19." and "19" are one question number: the printed dot is dropped where a label is read.
+const bareLabel = (value: string | number) => String(value).replace(/[\s.．、:：]+$/, '');
+const label = z.union([z.string(), z.number()]).transform(bareLabel).pipe(line(12));
 const numbering = z.object({
   n: z.coerce.number().int().positive().optional().catch(undefined),
   label: label.optional().catch(undefined),
@@ -33,8 +35,11 @@ const question = numbering.extend({
   figure: figureField,
 }).refine(q => !(q.kind === 'match' || /match the word|连线|连一连/i.test(q.sentence)) || q.options.length > 0);
 
+const isBlank = (v: unknown) => v === null || (typeof v === 'string' && !bareLabel(v).trim());
+const withoutBlanks = (labels?: unknown[] | null) => labels?.filter(v => !isBlank(v));
+
 const page = z.object({
-  subject: subjectField, visibleLabels: z.array(label).nullish().transform(v => v ?? undefined),
+  subject: subjectField, visibleLabels: z.array(z.unknown()).nullish().transform(withoutBlanks).pipe(z.array(label).optional()),
   questions: z.array(z.unknown()), points: z.unknown().optional(),
 });
 
@@ -76,22 +81,23 @@ const textAnswer = (subject: Subject, q: ParsedQuestion): Answer => {
   return { answer: '', answerSpec: { kind: 'unresolved' } };
 };
 
-type ReadPage = Omit<KeyedLesson, 'id'>;
+export type ReadPage = Omit<KeyedLesson, 'id'>;
 type ParsedQuestion = z.infer<typeof question>;
 
 export class InventoryMismatch extends Error {
   constructor(readonly partial: ReadPage) { super('题号和题目未能一一对应，请重新识别。'); }
 }
 
-// Nothing usable came back, though the reply may have named questions it could not copy.
+// Nothing usable came back. unread: what the reply had, unnumbered questions by their place.
 export class NoReadableQuestions extends Error {
-  constructor(readonly named: string[]) { super('No readable questions'); }
+  constructor(readonly unread: string[]) { super('No readable questions'); }
 }
 
 // A one-question reply in the old flat shape is question 1.
+const isFlat = (reply: Record<string, unknown>) => !('questions' in reply) && 'sentence' in reply;
 const pageOf = (value: unknown) => {
   const raw = fieldsOf(value);
-  if ('questions' in raw || !('sentence' in raw)) return page.parse(withQuestionList(raw, 'questions'));
+  if (!isFlat(raw)) return page.parse(withQuestionList(raw, 'questions'));
   const { subject, points, ...one } = raw;
   return page.parse({ subject, points, questions: [one] });
 };
@@ -99,6 +105,15 @@ const pageOf = (value: unknown) => {
 const explicitLabel = (value: unknown) => {
   const { label, n } = numbering.parse(fieldsOf(value));
   return label ?? (n === undefined ? undefined : String(n));
+};
+
+// The labels a reply wrote itself, read even from a reply that is malformed elsewhere.
+export const namedLabels = (value: unknown): string[] => {
+  const reply = fieldsOf(value);
+  const { visibleLabels, questions } = isFlat(reply) ? { ...reply, questions: [reply] } : reply;
+  const listed = (Array.isArray(visibleLabels) ? visibleLabels : []).flatMap(v => label.safeParse(v).data ?? []);
+  const written = (Array.isArray(questions) ? questions : []).flatMap(q => explicitLabel(q) ?? []);
+  return [...listed, ...missing(written, listed)];
 };
 
 const readQuestion = (value: unknown, repair: () => void) => question.safeParse(repairTeaching(fieldsOf(value), repair));
@@ -125,7 +140,7 @@ const disagrees = (inventory: string[], extracted: string[]) =>
   || extracted.some((label, i) => label !== inventory[i]);
 
 // Use counts so a duplicate label never masks a different missing question.
-const missing = (inventory: string[], kept: string[]) => {
+export const missing = (inventory: string[], kept: string[]) => {
   const counts = new Map<string, number>();
   for (const label of kept) counts.set(label, (counts.get(label) ?? 0) + 1);
   return inventory.filter(label => {
@@ -136,9 +151,12 @@ const missing = (inventory: string[], kept: string[]) => {
   });
 };
 
+// Without its choices nobody can tell the answer 2 from choice 2, so the question is explained and never marked.
+const UNMARKED: Answer = { answer: '', answerSpec: { kind: 'unresolved' } };
+
 const toQuestion = (q: ParsedQuestion, n: number, label: string, subject: Subject, figures: boolean): KeyedQuestion => {
   const { accepted: _acc, evidence: _ev, figure, ...rest } = q;
-  return { ...rest, ...(figures && figure ? { figure } : {}), n, label, ...specOf(subject, q) };
+  return { ...rest, ...(figures && figure ? { figure } : {}), n, label, ...(q.kind === 'choose' && !q.options.length ? UNMARKED : specOf(subject, q)) };
 };
 
 const readQuestions = (values: unknown[], labels: string[], positions: number[], repair: () => void) =>

@@ -9,9 +9,10 @@ import { z } from 'zod';
 import { callAndParse, newId, type BrainDeps } from './call';
 import { extractJson } from './parse';
 import { ENGLISH_RULE, HELP_RULE, readPrompt, READING_RULES, RULES_CHECKED } from './reading-prompt';
-import { InventoryMismatch, NoReadableQuestions, parseLessonReply, type KeyedLesson } from './reading-parse';
+import type { KeyedLesson } from './reading-parse';
+import { lessonParser } from './reading-retry';
 import type { ImageInput } from './types';
-import { callPhoto, type ReportPhotoReply } from './photo-call';
+import { callPhoto } from './photo-call';
 
 const line = (max: number) => z.string().trim().min(1).max(max);
 
@@ -23,24 +24,6 @@ export { publicLesson, textLesson } from './public-lesson';
 const quick = (d: BrainDeps): BrainDeps => ({ ...d, effort: 'off' });
 
 export { readPrompt } from './reading-prompt';
-
-// A retry that only found the notes never hides a question the first reply showed or named (T143).
-const lessonParser = (figures: boolean) => {
-  let first: { shown: boolean; named: string[] } = { shown: false, named: [] };
-  return (value: unknown, report: ReportPhotoReply) => {
-    try {
-      const page = parseLessonReply(value, figures, report);
-      if (page.questions.length || (!first.shown && !first.named.length)) return { value: page };
-      if (first.shown) throw new Error('The retry lost the questions');
-      return { value: { ...page, skipped: first.named } };
-    } catch (error) {
-      if (error instanceof NoReadableQuestions) first = { ...first, named: error.named };
-      if (!(error instanceof InventoryMismatch)) throw error;
-      first = { ...first, shown: true };
-      return { value: error.partial, retry: 'inventory_mismatch' as const };
-    }
-  };
-};
 
 export const readLesson = async (d: BrainDeps, image: ImageInput, focus: string): Promise<KeyedLesson> => {
   const id = newId();

@@ -10,7 +10,7 @@ acs:
       - 'test: backend/src/brain/reading-inventory.test.ts :: rejects missing, duplicated and reordered passages against the visible inventory'
       - 'test: backend/src/brain/reading-resilience.test.ts :: keeps every question when the model writes null for choices or labels, or capitalises the subject'
       - 'test: backend/src/brain/reading-resilience.test.ts :: names only the paper label of an unlabelled question whose text is unusable'
-      - 'test: backend/src/brain/reading-resilience.test.ts :: names a choice question whose choices are missing instead of showing it without them'
+      - 'test: backend/src/brain/reading-resilience.test.ts :: shows a choice question that came without its choices, but never marks it'
       - 'test: backend/src/brain/reading-resilience.test.ts :: names only the paper label of an unlabelled question damaged outside its text'
   - id: GRADE
     text: 'A dense grade keeps usable items, names omissions, preserves confirmation, and caches a page with model-reported cut-offs.'
@@ -25,7 +25,8 @@ acs:
       - 'test: web/src/photo-resilience.test.ts :: G3: Talk sends a dense partial grade and every skipped label to the voice session'
       - 'test: backend/src/brain/grade-resilience.test.ts :: keeps a graded page when the model writes null for the right column or capitalises the subject'
       - 'test: backend/src/brain/grade-resilience.test.ts :: names each of two damaged unnumbered items by its own place on the page'
-      - 'test: backend/src/brain/grade-resilience.test.ts :: retries a right column in the wrong shape instead of losing it'
+      - 'test: backend/src/brain/grade-resilience.test.ts :: keeps the graded questions and names a right column in the wrong shape, uncached'
+      - 'test: backend/src/brain/grade-resilience.test.ts :: keeps a readable right column, and never lets a missing or broken one sink a notes page'
       - 'test: backend/src/brain/grade-resilience.test.ts :: names both damaged steps of one question when the model numbers them'
   - id: TIME
     text: 'A retry can finish within the client limit, and a hanging provider reaches the server deadline or preserves an earlier partial page.'

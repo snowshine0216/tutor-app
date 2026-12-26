@@ -46,6 +46,7 @@ export const repairPoints = (value: unknown, repair: Repair) =>
   collection(value, POINT_LIMIT, repair, pair('text', 'explain', POINT_TEXT_MAX, POINT_EXPLAIN_MAX, repair));
 
 const readingOptions = (value: unknown, repair: Repair) => {
+  if (value === null) { repair(); return []; }
   if (!Array.isArray(value)) return value;
   if (value.length > 30) repair();
   return value.slice(0, 30).map(option => {
@@ -55,15 +56,12 @@ const readingOptions = (value: unknown, repair: Repair) => {
   });
 };
 
-// A null list means no choices, except where she must choose: there the choices are missing.
-const noOptions = (repair: Repair) => { repair(); return []; };
-
 export const repairTeaching = (q: Fields, repair: Repair) => ({
   ...q,
   meaning: clamped(q.meaning, 400, repair, '我们一起看看这题在问什么。'),
   prompt: teachingPrompt(q.prompt, repair),
   keywords: collection(q.keywords, 5, repair, pair('word', 'meaning', 60, 100, repair)),
-  options: q.options === null && q.kind !== 'choose' ? noOptions(repair) : readingOptions(q.options, repair),
+  options: readingOptions(q.options, repair),
 });
 
 // A notes-only reply sometimes leaves its empty question list out: with usable notes, a missing list means none.

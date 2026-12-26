@@ -47,7 +47,7 @@ const gradeReply = z.object({
   skipped: z.array(text).transform(a => a.filter(note => note.trim())).catch([]).default([]),
   notes: z.array(text).transform((a) => a.slice(0, 12)).optional().catch(undefined),
   points: z.unknown().optional(),
-  rightOptions: z.array(text).nullish().transform(v => v ?? undefined), matching: z.unknown().optional(),
+  rightOptions: z.unknown().optional(), matching: z.unknown().optional(),
   items: z.array(z.unknown()),
 });
 
@@ -101,16 +101,24 @@ const matchingOf = (value: unknown) => {
   return { matching: sections.flatMap(s => s.matching), omitted: sections.flatMap(s => s.omitted) };
 };
 
+// A right column in the wrong shape is named, and the graded questions stay.
+const rightColumn = (value: unknown, questions: boolean): { rightOptions?: string[]; lost: string[] } => {
+  if (value === undefined || value === null) return { lost: [] };
+  const read = z.array(optionText).safeParse(value);
+  return read.success ? { rightOptions: read.data, lost: [] } : { lost: questions ? ['右边的选项'] : [] };
+};
+
 // Without the figures flag (the default) any figure field a model sends is ignored.
 const withoutFigure = <T extends { figure?: unknown }>({ figure: _figure, ...rest }: T): Omit<T, 'figure'> => rest;
 export const parseGradeValue = (value: unknown, figures: boolean): GradeReply => {
-  const { matching: rawMatching, items: rawItems, skipped, points: rawPoints, ...sheet } = gradeReply.parse(withQuestionList(value, 'items'));
+  const { matching: rawMatching, items: rawItems, skipped, points: rawPoints, rightOptions: rawRight, ...sheet } = gradeReply.parse(withQuestionList(value, 'items'));
   const { matching, omitted: missingMatches = [] } = matchingOf(rawMatching);
   const items = eachReadable(rawItems, MAX_GRADE_ROWS, readableItem, gradeLabel);
-  const omitted = [...items.omitted, ...missingMatches];
+  const { rightOptions, lost } = rightColumn(rawRight, rawItems.length > 0 || Boolean(matching?.length));
+  const omitted = [...items.omitted, ...missingMatches, ...lost];
   const points = repairPoints(rawPoints, () => {});
   return { ...sheet, skipped: [...skipped, ...omitted], ...(omitted.length ? { omitted } : {}),
-    ...(points.length ? { points } : {}), ...(matching ? { matching } : {}), items: figures ? items.good : items.good.map(withoutFigure) };
+    ...(points.length ? { points } : {}), ...(matching ? { matching } : {}), ...(rightOptions ? { rightOptions } : {}), items: figures ? items.good : items.good.map(withoutFigure) };
 };
 
 export const parseGrade = (raw: string, figures = false): GradeReply => parseGradeValue(extractJson(raw), figures);

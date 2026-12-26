@@ -34,7 +34,9 @@ Parent report 2026-12-26: a photo of a whole worksheet in 拍照读题 or 聊一
   Over 15 labels: keep the first 15 and list the rest in `skipped`. Never omit a question silently.
 - **P3b Harmless quirks.** A `null` list (`options`, `visibleLabels`, `rightOptions`) counts as absent, and a capitalised subject
   is accepted. Neither costs a question or a page. A `choose` question
-  without its choices is damaged: it is named in `skipped`. A list in the wrong shape is retried, as before.
+  that came without its choices (`null`, empty or left out) is shown, because she has the paper, and is never marked, not even a sum: her "2" may mean choice ②. A `rightOptions` in the
+  wrong shape is named in `skipped`, the graded questions stay, and the grade is not cached. When a retry replaces a first reply, every label
+  the first reply wrote and the final page lacks is named in `skipped`.
 - **P4 Grading.** Items with an empty question go to `skipped`, each named by its own place on the page, and the others are graded. None left is `no_items`.
   Calculator, reading-confirmation and marking rules do not change. An incomplete result must not be cached.
 - **P5 One time budget.** A photo request (read or grade, all attempts and SDK retries) ends within 150 s through the existing `signal`.

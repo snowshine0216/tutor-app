@@ -40,6 +40,63 @@ describe('a retry that only finds the notes', () => {
   });
 });
 
+describe('a retry that finds other questions', () => {
+  const read = async (first: string, second: string) => readLesson(deps(fakeProvider([first, second])), image, '');
+
+  it('names every question an earlier reply listed and the final page lacks', { meta: { guards: ['R358.27'] } }, async () => {
+    for (const first of [page(['19', '20'], []), page(['19', '20', '21'], ['19', '20'])]) {
+      const lesson = await read(first, page(['20'], ['20']));
+      expect(lesson.questions.map(q => q.label)).toEqual(['20']);
+      expect(lesson.skipped).toContain('19');
+    }
+  });
+
+  it('counts repeated labels and survives a blank one in the first list', { meta: { guards: ['R358.29'] } }, async () => {
+    expect((await read(page(['1', '1', '2'], []), page(['1', '2'], ['1', '2']))).skipped).toEqual(['1']);
+    const holed = JSON.stringify({ subject: 'math', points, visibleLabels: ['19', null, ' '], questions: [] });
+    expect((await read(holed, page(['20'], ['20']))).skipped).toEqual(['19']);
+    expect((await read(page(['19', '19.'], []), page(['20'], ['20']))).skipped).toEqual(['19', '19']);
+  });
+
+  it('remembers the listed questions of a first reply that is malformed elsewhere', { meta: { guards: ['R358.30'] } }, async () => {
+    for (const broken of [{ visibleLabels: ['19'], questions: null }, { visibleLabels: [19, {}], questions: [] }]) {
+      const lesson = await read(JSON.stringify({ subject: 'math', points, ...broken }), page([], []));
+      expect(lesson).toMatchObject({ questions: [], skipped: ['19'] });
+    }
+    const dotted = JSON.stringify({ subject: 'math', points, visibleLabels: ['19', '20'], questions: [question('19.')] });
+    expect((await read(dotted, page(['20'], ['20']))).skipped).toEqual(['19']);
+  });
+
+  it('reads 19. and 19 as one question number in one call, even on a crowded page', { meta: { guards: ['R358.31'] } }, async () => {
+    const labels = Array.from({ length: 16 }, (_, i) => String(i + 19));
+    const provider = fakeProvider([page(labels, labels.map(label => `${label}.`))]);
+    const lesson = await readLesson(deps(provider), image, '');
+    expect(lesson.questions.map(q => q.label)).toEqual(labels.slice(0, 15));
+    expect(lesson.skipped).toEqual(['34']);
+    expect(provider.calls).toHaveLength(1);
+  });
+
+  it('remembers the number of a first reply in the old one-question shape', { meta: { guards: ['R358.32'] } }, async () => {
+    const flat = JSON.stringify({ label: '19', sentence: '', subject: 'math', points });
+    expect((await read(flat, page(['20'], ['20']))).skipped).toEqual(['19']);
+    expect((await read(page(['.'], []), page([], []))).skipped).toBeUndefined();
+    for (const heading of [{ label: 'Key Points' }, { n: 19 }]) {
+      const noQuestion = JSON.stringify({ subject: 'unsupported', points, ...heading }); // no sentence: not a question
+      expect((await read(noQuestion, page([], []))).skipped).toBeUndefined();
+    }
+  });
+
+  it('adds no false warning for a guessed position or a label written slightly differently', { meta: { guards: ['R358.28'] } }, async () => {
+    const guessed = JSON.stringify({ subject: 'math', points, questions: [{ sentence: '' }] });
+    expect((await read(guessed, page(['19'], ['19']))).skipped).toBeUndefined();
+    expect((await read(page(['19.'], []), page(['19'], ['19']))).skipped).toBeUndefined();
+    expect((await read(page(['19'], []), page(['19.'], ['19.']))).skipped).toBeUndefined();
+    const dotted = JSON.stringify({ subject: 'math', points, visibleLabels: ['1', '2', '3'], questions: ['1.', '2.', '3.'].map(question) });
+    expect((await read(dotted, page(['1', '2', '3'], ['1', '2', '3']))).skipped).toBeUndefined();
+    expect((await read(page(['.', '20'], []), page(['20'], ['20']))).skipped).toBeUndefined();
+  });
+});
+
 describe('a notes page with a question cut off by the photo edge', () => {
   const sheetData = (subject: 'english' | 'chinese') =>
     ({ worksheetId: 'w-cut', subject, title: 'Key Points', items: [], points, skipped: ['第3题右边没拍全'] });

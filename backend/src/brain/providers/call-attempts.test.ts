@@ -54,7 +54,7 @@ describe('safeHost and sanitizers', () => {
   });
 
   it('accepts nothing but a real hostname when reading a stored host', { meta: { guards: ['R357.7'] } }, () => {
-    for (const bad of ['https:synthetic-token', 'api.example.test:8443', 'user:secret', 'a:b:c', 'a..b', '-', '[secret]', '', `${'a'.repeat(64)}.test`]) expect(sanitizeHost(bad)).toBeUndefined();
+    for (const bad of ['https:synthetic-token', 'api.example.test:8443', 'user:secret', 'a:b:c', 'a..b', '-', '[secret]', '', `${'a'.repeat(64)}.test`, `${'a'.repeat(63)}.`.repeat(4) + 'test', 'region-.example.test']) expect(sanitizeHost(bad)).toBeUndefined();
     for (const good of ['127.0.0.1', '[::1]', 'localhost', 'ws-1.ap-southeast-1.maas.aliyuncs.com']) expect(sanitizeHost(good)).toBe(good);
     expect(safeHost('https://API.Example.Test./v1')).toBe('api.example.test');
   });

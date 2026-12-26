@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { assessReadingAnswer } from '@tutor/shared';
 import { fakeProvider } from './fake';
 import { parseLesson, publicLesson, readLesson } from './reading';
 
@@ -125,10 +126,15 @@ it('names only the paper label of an unlabelled question whose text is unusable'
   }
 });
 
-it('names a choice question whose choices are missing instead of showing it without them', { meta: { guards: ['R359.5'] } }, () => {
-  const result = parseLesson(raw([question('1', { kind: 'choose', options: null }), question('2')]));
-  expect(result.questions.map(q => q.label)).toEqual(['2']);
-  expect(result.skipped).toEqual(['1']);
+it('shows a choice question that came without its choices, but never marks it', { meta: { guards: ['R359.5'] } }, () => {
+  for (const options of [null, [], undefined]) {
+    const result = parseLesson(raw([question('1', { kind: 'choose', answer: 'red', options }), question('2')]));
+    expect(result.questions.map(q => q.label)).toEqual(['1', '2']);
+    expect(result.questions[0]).toMatchObject({ answer: '', answerSpec: { kind: 'unresolved' } });
+    const sum = parseLesson(raw([question('1', { kind: 'choose', options, answer: '②', check: { kind: 'arith', expr: '2+2' } })])); // her "2" may mean choice ②
+    expect(sum.questions[0]).toMatchObject({ answer: '', answerSpec: { kind: 'unresolved' } });
+    expect(assessReadingAnswer(sum.questions[0], '2').kind).not.toBe('verdict');
+  }
 });
 
 it('names only the paper label of an unlabelled question damaged outside its text', { meta: { guards: ['R359.6'] } }, () => {
