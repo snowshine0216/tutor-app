@@ -155,8 +155,6 @@ acs:
       - 'journey: J14 :: 4 photo-retry-390'
       - 'journey: J14 :: 5 photo-save-failed'
       - 'journey: J14 :: 6 photo-delete'
-      - 'test: web/src/dashboard/editor-after-save.test.ts :: PAGE: a finished save leaves the editor of another row open'
-      - 'test: web/src/dashboard/editor-after-save.test.ts :: PAGE: a finished save closes the editor of the same row'
   - id: H1
     text: 'The parent accepted the plan on 2026-12-25. Seeing it on the two ①②③④ rows of 2026-12-24 after merge is the open task in tasks/todo-attempt-photo.md.'
     kind: human
