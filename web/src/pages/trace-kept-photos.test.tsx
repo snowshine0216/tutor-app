@@ -11,3 +11,8 @@ it('KEEP: 清除记录 says that the pictures in 学习情况 stay', { meta: { g
   const html = renderToStaticMarkup(<MemoryRouter><Trace /></MemoryRouter>);
   expect(html).toContain('学习情况里的配图另外保存，不会到期，也会进入每周的异地备份。');
 });
+
+it('KEEP: the trace note says offsite backups require server setup', { meta: { guards: ['R323.8'] } }, () => {
+  const html = renderToStaticMarkup(<MemoryRouter><Trace /></MemoryRouter>);
+  expect(html).toContain('学习情况里的配图另外保存，不会到期，也会进入每周的异地备份。异地备份要先在服务器上设置好才会运行。');
+});

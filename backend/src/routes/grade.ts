@@ -46,7 +46,14 @@ export const unavailable = (reply: FastifyReply, e: unknown) =>
     : sendError(reply, e);
 
 const keepSafe = (bd: BrainDeps, img: { mime: string; base64: string }, warn: (f: object, m: string) => void) => {
-  try { bd.keepImage?.(img); } catch (e) { warn({ err: (e as Error).message }, 'keep photo failed'); }
+  try {
+    bd.keepImage?.(img);
+    return bd;
+  } catch (e) {
+    warn({ err: (e as Error).message }, 'keep photo failed');
+    const { keepImage: _keepImage, ...withoutPhoto } = bd;
+    return withoutPhoto;
+  }
 };
 
 export const gradeRoutes = (app: FastifyInstance, deps: ServerDeps) => {
@@ -56,9 +63,9 @@ export const gradeRoutes = (app: FastifyInstance, deps: ServerDeps) => {
     try {
       const body = gradeBody.parse(req.body);
       const cache = loadSettings(deps.db).cacheGrading ? makeGradeCache(deps.db) : undefined; // read per request: hot
-      const bd = brainDeps(deps, 'grading');
-      keepSafe(bd, { mime: body.mime, base64: body.image }, (f, m) => req.log.warn(f, m));
-      const graded = await gradePhoto(bd, { image: { mime: body.mime, base64: body.image }, subject: body.subject, cache, worksheetId: sheetId(body.image) });
+      const image = { mime: body.mime, base64: body.image };
+      const bd = keepSafe(brainDeps(deps, 'grading'), image, (f, m) => req.log.warn(f, m));
+      const graded = await gradePhoto(bd, { image, subject: body.subject, cache, worksheetId: sheetId(body.image) });
       deps.figures.record(deps.db, graded.worksheetId, occurrenceRows(graded.items)); // the server's own list of what this photo holds (T107 review #6)
       return { ...graded, features: { figures: deps.figures.enabled } };
     } catch (e) { return unavailable(reply, e); }

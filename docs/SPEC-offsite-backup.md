@@ -46,7 +46,7 @@ A failed run keeps the last good entry and sets `lastError`. A good run of the s
 - `GET /api/offsite/status`, guarded like the other parent routes: `{ setUp, database: { at } | null, photos: { at } | null, warning: null | "database" | "photos" | "both" }`. It never returns sizes, codes, paths or settings. The backend reads the path in `TUTOR_OFFSITE_STATUS` (set in `tutor.service`). Unset or missing file: `setUp: false`. An unreadable or damaged file is `setUp: true` with warning `both`, never a crash.
 - Warning: `database` when the newest copy is older than 48 hours, `photos` when older than 8 days. With no copy yet, the age counts from `since`.
 - 设置 gets a section 异地备份: 未设置, or the two dates in Singapore time. A warning is shown in the page's error style: 备份超过 48 小时没有成功，请检查服务器。 / 照片备份超过 8 天没有成功，请检查服务器。
-- 调用记录 says: 每晚服务器备份最多保留 14 天；加密的异地备份中，文字最多保留 90 天，照片最多 35 天。学习情况里的配图另外保存，不会到期，也会进入每周的异地备份 (T127).
+- 调用记录 says (T127): 每晚服务器备份最多保留 14 天；加密的异地备份中，文字最多保留 90 天，照片最多保留 35 天。学习情况里的配图另外保存，不会到期，也会进入每周的异地备份。异地备份要先在服务器上设置好才会运行。
 
 ## 7. Install
 `install.sh` installs `age` from the pinned official release (checksum in `deploy/pins`, like Node and uv), creates the folders, copies the units, and enables and starts the two timers. It never creates, prints or overwrites `offsite.env`. Repeating it is safe. No Ubuntu package is added and no other service is restarted. Because `tutor.service` reads `TUTOR_OFFSITE_STATUS` only at start, the parent restarts Tutor once after setup (not while the app is in use, since it ends a live voice chat).

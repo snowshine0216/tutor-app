@@ -27,6 +27,7 @@ acs:
       - 'test: backend/src/photos/same-photo.test.ts :: LINK: another question on the same photo still gets the page'
       - 'test: backend/src/photos/same-photo.test.ts :: LINK: a 检查 row whose photo is gone gets the page of a new reading that uses the row again'
       - 'test: backend/src/photos/same-photo.test.ts :: LINK: a 练一练 row that 拍照读题 uses again gets the page, and other practice rows get none'
+      - 'test: backend/src/photos/practice-sources.test.ts :: KEEP: startup records the first available reading photo of a practice row with an upload'
       - 'test: backend/src/memory/question-groups.test.ts :: LINK: a row whose subject the parent changed is still the same question as before'
       - 'test: backend/src/memory/question-groups.test.ts :: LINK: the same visual question without its figure is still one question'
       - 'test: backend/src/memory/question-groups.test.ts :: LINK: grouping rows shows exactly the rows that comparing every pair shows'
@@ -76,10 +77,15 @@ acs:
       - 'test: backend/src/photos/same-photo.test.ts :: KEEP: an older row shown again takes the newer choice: upload over a removal'
       - 'test: backend/src/photos/same-photo.test.ts :: KEEP: an older row shown again takes the newer choice: upload with cleared call records'
       - 'test: backend/src/photos/same-photo.test.ts :: KEEP: a removal never deletes an upload that may belong to another question'
+      - 'test: backend/src/photos/hidden-choice.test.ts :: KEEP: removing a reworded row picture preserves an ambiguous hidden upload'
+      - 'test: backend/src/photos/practice-sources.test.ts :: KEEP: a removal on a reused practice row follows a new reading of the photo'
+      - 'test: backend/src/photos/practice-sources.test.ts :: KEEP: a reused practice row carries its removal even after clearing the call records'
+      - 'test: backend/src/photos/practice-sources.test.ts :: KEEP: an upload on a reused practice row follows its first reading photo'
       - 'test: qa/src/deploy/offsite-kept-photos.test.ts :: KEEP: the weekly off-server copy holds the pictures of 答题记录 and gives them back'
       - 'test: qa/src/deploy/offsite-kept-photos.test.ts :: KEEP: the pictures are still copied after 清除调用记录 emptied trace/'
       - 'test: qa/src/deploy/offsite-kept-photos.test.ts :: KEEP: the pictures are still copied when a restore left no trace/ folder'
       - 'test: web/src/pages/trace-kept-photos.test.tsx :: KEEP: 清除记录 says that the pictures in 学习情况 stay'
+      - 'test: web/src/pages/trace-kept-photos.test.tsx :: KEEP: the trace note says offsite backups require server setup'
   - id: DELETE
     text: 'A shared file goes with its last visible row, and is then no longer served.'
     kind: unit
@@ -127,6 +133,8 @@ acs:
       - 'test: backend/src/photos/review-guards.test.ts :: SAFE: failed DB write after upload removes the new file when no line uses it'
       - 'test: backend/src/photos/review-guards.test.ts :: SAFE: failed DB write after upload keeps the file when another row uses it'
       - 'test: backend/src/photos/review-guards.test.ts :: SAFE: a failing keepImage write in /api/grade does not fail grading'
+      - 'test: backend/src/photos/fault-and-carry.test.ts :: SAFE: uncached grading reaches the provider when the trace photo write fails'
+      - 'test: backend/src/photos/practice-sources.test.ts :: SAFE: a failed source write leaves other practice rows eligible for their reading photos'
       - 'test: backend/src/photos/review-guards.test.ts :: SAFE: a failing DB write in photo save rolls back the transaction'
   - id: PAGE
     text: 'The thumbnail, the enlarged view, the failed state with 重试 and 配图 in 编辑 work at 1280 and 390 px.'
