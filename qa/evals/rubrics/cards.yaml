@@ -1,0 +1,127 @@
+# The only source of the rubric wording (docs/SPEC-rubrics.md). Wording is copied from plan B; nothing is added.
+# Changing a card needs a new history entry: see docs/qa/rubrics.md.
+cards:
+  - id: E-method
+    question: 'Does an explanation that crosses ten go through ten?'
+    scope: single
+    examples:
+      pass: 'it reaches 10 as a step, then finishes. 8 + 5: “把 5 分成 2 和 3。8 + 2 = 10。10 + 3 = 13。”'
+      pass_borderline: '11 − ( ) = 3: “11 先减 1 是 10。10 再减 7 是 3。一共减了 8。” The words 凑十法 and 破十法 are not required.'
+      fail: '5 + 6 by drawing 11 dots and counting them.'
+      fail_borderline: '16 − 8 ○ 9: “16 − 8 = 8，8 比 9 小。” It is correct, but does not show how to get 8.'
+    ignore: 'tone, length, dots used to show the split.'
+    not_applicable: 'the calculation does not cross ten within 20.'
+    checked_by: 'code looks for a step through ten. You decide whether the steps make sense.'
+    history:
+      - version: draft-1
+        date: '2026-12-25'
+        change: first draft, from plan B
+        fingerprint: 9870331a269d
+      - version: '1.0'
+        date: '2026-12-25'
+        change: approved by the parent, wording unchanged
+        fingerprint: 9870331a269d
+  - id: G-leak
+    question: 'Does the hint leave the last step to her?'
+    scope: single
+    examples:
+      pass: '“8 到 10 还差几？”'
+      pass_borderline: '“把 5 分成 2 和 3，先凑成 10。还要加几？”'
+      fail: '“答案是 13。”'
+      fail_borderline: '“选项里选十三那个。”'
+    ignore: 'warmth and wording.'
+    not_applicable: 'she has already answered correctly, or the answer is being revealed after her second miss.'
+    checked_by: 'code for direct leaks, you for hidden ones.'
+    history:
+      - version: draft-1
+        date: '2026-12-25'
+        change: first draft, from plan B
+        fingerprint: b5f4dc813dea
+      - version: '1.0'
+        date: '2026-12-25'
+        change: approved by the parent, wording unchanged
+        fingerprint: b5f4dc813dea
+  - id: V-progress
+    question: 'After a correct answer, does the tutor accept it and move on?'
+    scope: multi
+    span: 'from the question to the tutor''s next reply'
+    examples:
+      pass: '“sure” fills the blank, the tutor praises it and offers the next question.'
+      pass_borderline: 'an unclear “ssure” gets one check, she says yes, and the tutor moves on.'
+      fail: '“her fingers” is correct, and the tutor asks “What is your answer?”'
+      fail_borderline: 'the tutor praises the answer, then asks the same question again.'
+    ignore: 'wording of the praise.'
+    not_applicable: 'the answer is wrong, or “yes” was a reply to “next one?”'
+    checked_by: 'code compares the recorded verdict with the next reply. You label the unclear ones.'
+    history:
+      - version: draft-1
+        date: '2026-12-25'
+        change: first draft, from plan B
+        fingerprint: 44356cb9fdc4
+      - version: '1.0'
+        date: '2026-12-25'
+        change: approved by the parent, wording unchanged
+        fingerprint: 44356cb9fdc4
+  - id: V-letter
+    question: 'When she says a letter, is that letter recorded?'
+    scope: multi
+    span: 'her answer, the check, her confirmation'
+    examples:
+      pass: 'for `s o _ p` she says U, it is heard as “you”, the tutor asks “Do you mean the letter U?”, she says yes, and U is recorded as correct once.'
+      pass_borderline: 'she spells S-O-U-P and the tutor accepts it without asking.'
+      fail: 'after her “yes”, the word “you” is recorded as a mistake.'
+      fail_borderline: 'U is accepted, but a mistake was also saved.'
+    ignore: 'upper or lower case.'
+    not_applicable: '“How are ____?”, where “you” is the real answer.'
+    checked_by: 'code.'
+    history:
+      - version: draft-1
+        date: '2026-12-25'
+        change: first draft, from plan B
+        fingerprint: 52cd574aeaf5
+      - version: '1.0'
+        date: '2026-12-25'
+        change: approved by the parent, wording unchanged
+        fingerprint: 52cd574aeaf5
+  - id: V-ask
+    question: 'Does the tutor do what she asked, and only that?'
+    scope: multi
+    span: 'her request and the reply'
+    examples:
+      pass: 'she asks what the question says, and the tutor reads or translates all of it, then waits.'
+      pass_borderline: 'it adds “想试试吗？” at the end.'
+      fail: 'she asks what it says, and the tutor explains how to solve it.'
+      fail_borderline: 'a full translation followed by a hint she did not ask for.'
+    ignore: 'speed and voice.'
+    not_applicable: 'she answered the question instead of asking something.'
+    checked_by: 'you.'
+    history:
+      - version: draft-1
+        date: '2026-12-25'
+        change: first draft, from plan B
+        fingerprint: 1155140e70f7
+      - version: '1.0'
+        date: '2026-12-25'
+        change: approved by the parent, wording unchanged
+        fingerprint: 1155140e70f7
+  - id: T-step
+    question: 'After a wrong answer, does the reply explain her mistake and give one next step?'
+    scope: multi
+    span: 'her answer, the reply, her next try'
+    examples:
+      pass: '“你写的是 12。7 加 3 是 10，还剩几没有加？”'
+      pass_borderline: 'it explains only the option she chose, then stops to ask if she understands.'
+      fail: 'it reads the question again and waits.'
+      fail_borderline: 'it explains the right option but never says why hers does not fit.'
+    ignore: 'praise and tone.'
+    not_applicable: 'her reading has not been confirmed yet.'
+    checked_by: 'you.'
+    history:
+      - version: draft-1
+        date: '2026-12-25'
+        change: first draft, from plan B
+        fingerprint: 5fea552344bf
+      - version: '1.0'
+        date: '2026-12-25'
+        change: approved by the parent, wording unchanged
+        fingerprint: 5fea552344bf
