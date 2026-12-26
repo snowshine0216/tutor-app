@@ -75,13 +75,16 @@ export const explainItems = (b: { worksheetId: string; subject: GradeResult['sub
   post<{ items: import('./check/view').Explanation[] }>('/api/explain', b);
 
 export type PracticeSet = { setId: string; subject: SheetSubject; skill: string; items: import('@tutor/shared').PracticeItem[]; tip?: import('@tutor/shared').Tip | null; intro?: Array<{ title: string; body: string }>; model: string };
-export const makePractice = (b: {
+export const makePractice = async (b: {
   subject: SheetSubject; skill: string; question?: string; student?: string; correct?: string; focus?: string;
   mistakes?: Array<{ question: string; student?: string; correct?: string }>;
   knowledgeId?: number; knowledgeIds?: number[]; count?: number; difficulty?: 'basic' | 'medium' | 'challenge' | 'progressive'; requirements?: string;
   includeSummary?: boolean; includeHints?: boolean; includeExamples?: boolean; usePitfalls?: boolean; useMistakes?: boolean; useMethods?: boolean;
-}) =>
-  post<PracticeSet>('/api/practice', b);
+}): Promise<PracticeSet> => {
+  const body = await post<PracticeSet | (ApiErrorBody & { failedStatus: number })>('/api/practice', b);
+  if (typeof body === 'object' && body !== null && 'failedStatus' in body && typeof body.failedStatus === 'number') throw new ApiError(body.failedStatus, body);
+  return body as PracticeSet;
+};
 
 export type CacheStats = { entries: number; hits: number; bytes: number };
 export const getCacheStats = () => call<CacheStats>('/api/cache');
