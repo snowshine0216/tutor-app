@@ -109,6 +109,8 @@ acs:
       - 'test: backend/src/voice/relay-quiet.test.ts :: VOICE: after a stop the tutor is heard again when the question changes'
       - 'test: backend/src/voice/relay-quiet.test.ts :: VOICE: without a stop, or with a stop after the result, replies are heard as before'
       - 'test: backend/src/voice/relay-quiet.test.ts :: VOICE: when she already speaks again before the late result comes, the reply to her is heard'
+      - 'test: backend/src/routes/voice-same-words.test.ts :: VOICE: picture questions with the same words and different skills each get their own note'
+      - 'test: backend/src/routes/voice-same-words.test.ts :: VOICE: asking about words that stand for two skills uses neither item, and for one skill reuses its pick'
   - id: ONCE
     text: 'A question is picked once per lesson or chat.'
     kind: unit
@@ -129,6 +131,7 @@ acs:
       - 'test: backend/src/routes/voice-sheet-notes.test.ts :: ONCE: a pick that failed in the background is tried again when she asks'
       - 'test: backend/src/routes/voice-sheet-notes.test.ts :: ONCE: 算式 and 答 of one word problem, the same page taken again and asking by voice make one pick'
       - 'test: backend/src/routes/voice-sheet-notes.test.ts :: ONCE: questions with the same words but other choices, and items without words, keep their own pick'
+      - 'test: backend/src/routes/voice-same-words.test.ts :: ONCE: numbers that differ only in the place of a mark are different questions'
   - id: SAFE
     text: 'A slow, failed or impossible pick never blocks or fails her answer.'
     kind: unit

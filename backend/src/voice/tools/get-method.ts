@@ -79,16 +79,17 @@ const normMatch = (s: string) =>
     .replace(/(?<=\d)\s+(?=\d)/g, '\u0001')
     .replace(/\s+/g, '');
 
-// One question is picked once in a chat (N3): its words and choices count, not its place or its photo. 3.5 is not 35.
-const sameQuestion = (subject: Subject, question: string, options: readonly string[] = []): { same?: string } => {
-  const words = normMatch(question.replace(/(?<=\d)\.(?=\d)/g, 'point'));
-  return words ? { same: [subject, words, ...options.map((o) => o.trim())].join('\n') } : {};
+type SheetQuestion = { question: string; options?: readonly string[]; skill?: string };
+// One question is picked once in a chat (N3): what the picker sees counts, not its place or its photo. Picture questions
+// often share their words, so the skill counts too. A mark between digits stays: 3.5 is not 35, 8:30 is not 83:0.
+const sameQuestion = (subject: Subject, { question, options = [], skill = '' }: SheetQuestion): { same?: string } => {
+  const words = normMatch(question.replace(/(?<=\d)[.:：、,，](?=\d)/g, 'mark'));
+  return words ? { same: [subject, words, skill, ...options.map((o) => o.trim())].join('\n') } : {};
 };
 
-type SheetQuestion = { question: string; options?: readonly string[]; skill?: string };
 /** One question of a checked sheet, the same for the background explanation and for get_method. */
 export const sheetQuestion = (key: string, subject: Subject, it: SheetQuestion): QuestionItem => ({
-  key, subject, question: it.question, options: it.options ?? [], ...(it.skill ? { skill: it.skill } : {}), ...sameQuestion(subject, it.question, it.options),
+  key, subject, question: it.question, options: it.options ?? [], ...(it.skill ? { skill: it.skill } : {}), ...sameQuestion(subject, it),
 });
 
 const uniqueIndex = (matches: readonly boolean[]): number => {
@@ -133,7 +134,7 @@ const talkItem = (question: string, argSubject: Subject | undefined, sheet?: She
   const found = matchPractice(norm, practice) ?? matchSheet(norm, sheet);
   if (found) return found;
   const subject = argSubject ?? practice?.set.subject ?? sheet?.subject ?? guessSubject(question);
-  return { key: `talk:${subject}:${norm}`, subject, question, ...sameQuestion(subject, question) };
+  return { key: `talk:${subject}:${norm}`, subject, question, ...sameQuestion(subject, { question }) };
 };
 
 export const runTalkMethod = async (
