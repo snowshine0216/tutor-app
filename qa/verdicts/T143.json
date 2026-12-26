@@ -1,0 +1,138 @@
+{
+  "statement": {
+    "task": "T143",
+    "candidate": "221a877655dbff0564ec7fd5b5f1ff8c123d6bd2",
+    "builderId": "gemini-helium",
+    "runId": "20261226-230112-221a877",
+    "policyDigest": "01af4eb103ccff0c697563cf922fa956118375344d8119a76263c0ec52fbba4a",
+    "criteria": [
+      "READ",
+      "LONG",
+      "PROMPT",
+      "PAGE",
+      "ASK",
+      "TALK",
+      "JOURNEY",
+      "REPLAY",
+      "H1"
+    ],
+    "evidenceDigest": "6d3bc8bf969ba44888e0e31bc17cf7a3ee1c162bb7b94812d8c6a5cedf7b61b8",
+    "runStartedAt": "2026-12-26T23:01:12.627Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "codex-gpt-6.2-sol-reviewer",
+      "sessionId": "e42e92bf-09f2-42b6-95f7-e3846f6a6a9a",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-26T23:33:49.000Z",
+    "counterexample": "I ran backend/src/brain/notes-page-cut.test.ts on the final commit. A malformed first notes reply with a top-level Key Points label or number 19 but no sentence was retried. A valid notes-only second reply produced no skipped question. A malformed reply that actually used the old flat question format retained question 19 when the retry read question 20. All 13 tests passed.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "READ",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json",
+          "@run/report.json",
+          "backend/src/brain/notes-page.test.ts",
+          "backend/src/brain/notes-page-cut.test.ts",
+          "backend/src/routes/notes-page.test.ts"
+        ],
+        "finding": "All 13 cited tests passed by file and name. Usable notes returned in one call. Invalid responses entered the retry path. The retry tests retain genuinely named questions, count repeated labels, normalize dotted labels on a dense page and ignore unrelated top-level headings. The full rerun includes the review CLI test that previously timed out. It passed with a fresh temporary directory and the test inventory has no skips. The cause of the earlier timeout was reported and was not independently measured."
+      },
+      {
+        "id": "LONG",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json",
+          "backend/src/brain/notes-page.test.ts",
+          "backend/src/brain/reading-resilience.test.ts"
+        ],
+        "finding": "Both named tests passed. The reader preserves long notes and explanations within the expected range and clamps oversized fields."
+      },
+      {
+        "id": "PROMPT",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json",
+          "backend/src/brain/notes-page.test.ts",
+          "backend/src/brain/reading-prompt.ts",
+          "backend/src/brain/prompts.ts"
+        ],
+        "finding": "Both named tests passed. Both prompts accept notes-only pages, prohibit inventing questions, split note boxes by section and ignore neighboring sheets. Reading offers unreadable only when neither type of content is readable. Grading leaves that response out."
+      },
+      {
+        "id": "PAGE",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json",
+          "@run/e2e/journeys/j11-reading-J11-notes-only-7b2c1--by-one-with-no-question-UI/attachments/1-notes-only-first-7a45b5933a5a8274965b6b41c2b0e6887a19e0e5.png",
+          "@run/e2e/journeys/j11-reading-J11-notes-only-7b2c1--by-one-with-no-question-UI/attachments/2-notes-only-nav-2ff8b4d1ab64de87d063b23a6bd4e8fae76b81f6.png",
+          "@run/e2e/journeys/j11-reading-J11-notes-only-7b2c1--by-one-with-no-question-UI/trace.zip",
+          "web/src/reading/NotesOnly.test.tsx"
+        ],
+        "finding": "The four cited tests passed, including math notes. I opened both J11 step screenshots. They show the first and third of three points, both audio controls and the end message, with no question or score panel. The trace shows completed forward and back actions and no forward control at the end."
+      },
+      {
+        "id": "ASK",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json",
+          "backend/src/routes/notes-page.test.ts",
+          "backend/src/brain/notes-page.test.ts",
+          "backend/src/brain/notes-page-cut.test.ts"
+        ],
+        "finding": "All four named tests passed. They exercise notes-only reading, Ask and Review through the server and verify that voice tools handle an empty question list without crashing or returning a server error."
+      },
+      {
+        "id": "TALK",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json",
+          "@run/e2e/journeys/j4-talk-homework-J4-notes--9fb56-oints-and-saves-no-attempts/attachments/1-notes-only-sheet-1d666cc044e7d15cff234416c871813777290bf7.png",
+          "@run/e2e/journeys/j4-talk-homework-J4-notes--9fb56-oints-and-saves-no-attempts/attachments/2-notes-only-saved-none-24f8e69acda1f7ee77aea4b4147d2d3f909ba4c9.png",
+          "@run/e2e/journeys/j4-talk-homework-J4-notes--9fb56-oints-and-saves-no-attempts/trace.zip",
+          "web/src/reading/NotesOnly.test.tsx"
+        ],
+        "finding": "All ten cited tests passed. The J4 screenshots show retained notes, an English invitation to learn the first point and a completed chat with no score or question panel. The trace records the completed assertion of zero new attempts. The Check component shows the notes and the nothing-to-check message. The Talk journey uses scripted voice."
+      },
+      {
+        "id": "JOURNEY",
+        "status": "MET",
+        "evidence": [
+          "@run/e2e/journeys/j11-reading-J11-notes-only-7b2c1--by-one-with-no-question-UI/attachments/1-notes-only-first-7a45b5933a5a8274965b6b41c2b0e6887a19e0e5.png",
+          "@run/e2e/journeys/j11-reading-J11-notes-only-7b2c1--by-one-with-no-question-UI/attachments/2-notes-only-nav-2ff8b4d1ab64de87d063b23a6bd4e8fae76b81f6.png",
+          "@run/e2e/journeys/j4-talk-homework-J4-notes--9fb56-oints-and-saves-no-attempts/attachments/1-notes-only-sheet-1d666cc044e7d15cff234416c871813777290bf7.png",
+          "@run/e2e/journeys/j4-talk-homework-J4-notes--9fb56-oints-and-saves-no-attempts/attachments/2-notes-only-saved-none-24f8e69acda1f7ee77aea4b4147d2d3f909ba4c9.png",
+          "@run/e2e/journeys/j11-reading-J11-notes-only-7b2c1--by-one-with-no-question-UI/trace.zip",
+          "@run/e2e/journeys/j4-talk-homework-J4-notes--9fb56-oints-and-saves-no-attempts/trace.zip",
+          ".claude/skills/verify-tutor/features/j11-reading.md",
+          ".claude/skills/verify-tutor/features/j4-talk-homework.md"
+        ],
+        "finding": "I opened all four registered J11 and J4 step screenshots and checked the saved traces for completed steps. The feature docs describe the same notes-only reading and Talk steps."
+      },
+      {
+        "id": "REPLAY",
+        "status": "MET",
+        "evidence": [
+          "@run/reading.json",
+          "@run/grading.json",
+          "@run/report.json",
+          "qa/src/evals/notes-page.ts",
+          "qa/fixtures/images/notes-page.png"
+        ],
+        "finding": "The J11 screenshot shows the sideways fixture. The scripted reading check runs that fixture through both photo paths and reports no failures. The separate synthetic grading replay completed all 90 baseline entries. Both reports bind to the candidate and record zero spend. Live voice is unverified by the scripted replay."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T143.yaml",
+          "tasks/todo-notes-page.md"
+        ],
+        "finding": "The parent accepted the fix, its regression tests and the higher note limits on 2026-12-26. The real-page iPad trial remains the recorded post-merge task."
+      }
+    ]
+  }
+}
