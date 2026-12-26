@@ -44,10 +44,10 @@ export const subjectField = z.preprocess(v => (typeof v === 'string' ? v.trim().
 const gradeReply = z.object({
   subject: subjectField.catch('math'),
   title: text,
-  skipped: z.array(text).catch([]).default([]),
+  skipped: z.array(text).transform(a => a.filter(note => note.trim())).catch([]).default([]),
   notes: z.array(text).transform((a) => a.slice(0, 12)).optional().catch(undefined),
   points: z.unknown().optional(),
-  rightOptions: z.array(text).optional().catch(undefined), matching: z.unknown().optional(),
+  rightOptions: z.array(text).nullish().transform(v => v ?? undefined), matching: z.unknown().optional(),
   items: z.array(z.unknown()),
 });
 
@@ -59,7 +59,7 @@ const MAX_MATCH_OPTIONS = 30;
 const gradeLabel = (raw: unknown, position: number) => {
   const fields = object.safeParse(raw).data;
   const n = printedNumber.safeParse(fields?.n).data ?? position;
-  const part = typeof fields?.part === 'string' ? fields.part.trim() : '';
+  const part = typeof fields?.part === 'string' || typeof fields?.part === 'number' ? String(fields.part).trim() : '';
   return `第${n}题${part ? `（${part}）` : ''}`;
 };
 

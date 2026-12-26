@@ -112,3 +112,14 @@ it('names each of two damaged unnumbered items by its own place on the page', { 
   expect(result.items.map(it => it.n)).toEqual([3]);
   expect(result.skipped).toEqual(['第1题', '第2题']);
 });
+
+it('retries a right column in the wrong shape instead of losing it', { meta: { guards: ['R359.7'] } }, async () => {
+  const provider = fakeProvider([JSON.stringify({ subject: 'english', rightOptions: 'a. happy', items: [item] }), JSON.stringify({ subject: 'english', rightOptions: ['a. happy'], items: [item] })]);
+  expect((await gradePhoto(deps(provider), input())).rightOptions).toEqual(['a. happy']);
+  expect(provider.calls).toHaveLength(2);
+});
+
+it('names both damaged steps of one question when the model numbers them', { meta: { guards: ['R359.8'] } }, async () => {
+  const items = [{ n: 5, part: 1, question: '' }, { n: 5, part: 2, question: '' }, item];
+  expect((await gradePhoto(deps(fakeProvider([JSON.stringify({ subject: 'math', items })])), input())).skipped).toEqual(['第5题（1）', '第5题（2）']);
+});

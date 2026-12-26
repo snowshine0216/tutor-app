@@ -11,6 +11,7 @@ acs:
       - 'test: backend/src/brain/notes-page.test.ts :: counts as an empty list when the notes are usable, in one call'
       - 'test: backend/src/brain/notes-page.test.ts :: stays a bad reply when the notes are unusable or the list is malformed'
       - 'test: backend/src/brain/notes-page-cut.test.ts :: never replaces a first reply that already showed a question'
+      - 'test: backend/src/brain/notes-page-cut.test.ts :: names a question the first reply listed but could not copy'
   - id: LONG
     text: 'Full-page notes (~700-1200 chars, explain up to 400 chars) arrive complete within bounded limits.'
     kind: unit
@@ -30,6 +31,7 @@ acs:
       - 'test: web/src/reading/NotesOnly.test.tsx :: renders ReadAlong notes-only view with 读原文 / 听讲解, forward button, friendly end line, and no question UI'
       - 'test: web/src/reading/NotesOnly.test.tsx :: keeps points for a notes-only math page and handles questionOf safely'
       - 'test: web/src/reading/steps.test.ts :: keeps points for a notes-only math page and returns -1 from questionOf'
+      - 'test: web/src/reading/NotesOnly.test.tsx :: ends a notes page with an unread question by asking for a closer photo'
   - id: ASK
     text: 'Server routes and voice tools handle notes-only lessons without crashing or returning 500.'
     kind: unit
@@ -50,6 +52,8 @@ acs:
       - 'test: web/src/reading/NotesOnly.test.tsx :: tells her a question was cut off instead of saying the page has none'
       - 'test: backend/src/brain/notes-page-cut.test.ts :: tells her a question was cut off and never says there are none'
       - 'test: backend/src/brain/notes-page-cut.test.ts :: sends the cut-off question to the Talk page'
+      - 'test: backend/src/brain/notes-page-cut.test.ts :: reads again when a question was cut off, and reuses a whole page of notes'
+      - 'test: backend/src/brain/notes-page-cut.test.ts :: ignores blank cut-off notes, so a whole notes page never asks for a new photo'
   - id: JOURNEY
     text: 'J11 and J4 include notes-only journey steps and feature docs are updated.'
     kind: ui

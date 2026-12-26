@@ -51,7 +51,7 @@ const review = (deps: ServerDeps, conversations: Pages): Handler => async (req, 
   try {
     const { id, n, figure } = deps.figures.schemas.review.parse(req.body);
     const page = conversations.get(id);
-    if (page && !page.lesson.questions.length) return reply.code(422).send({ code: 'no_questions', message: notesOnlyReply(page.lesson.subject) });
+    if (page && !page.lesson.questions.length) return reply.code(422).send({ code: 'no_questions', message: notesOnlyReply(page.lesson) });
     if (!page?.lesson.questions.some(q => q.n === n)) return reply.code(404).send({ code: 'expired' });
     const mistake = recordTurn(deps.db, figuresOf(deps), page, n, { kind: 'review' }, new Date(), figure);
     // Nothing was recorded (for example the attempt was deleted): say so, so the page can offer a retry.
@@ -67,7 +67,7 @@ const ask = (deps: ServerDeps, conversations: Pages): Handler => async (req, rep
     const context = conversations.get(id);
     if (!context) return reply.code(404).send({ code: 'expired' });
     const current = findQuestion(context.lesson, n);
-    if (!current) return { reply: notesOnlyReply(context.lesson.subject), features: { figures: deps.figures.enabled } };
+    if (!current) return { reply: notesOnlyReply(context.lesson), features: { figures: deps.figures.enabled } };
     const assessment = assessTurn(context, question, n);
     const mistake = recordTurn(deps.db, figuresOf(deps), context, current.n, assessment.kind === 'verdict'
       ? { kind: 'answer', ...assessment.verdict } : { kind: needsHelp(question) ? 'help' : 'ignore' }, new Date(), figure);

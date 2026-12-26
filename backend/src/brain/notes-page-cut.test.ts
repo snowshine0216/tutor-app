@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fakeProvider } from './fake';
+import { gradePhoto } from './grade';
+import type { GradeReply } from './parse';
 import { askLesson, readLesson } from './reading';
 import { newSheet, sheetForVoice, sheetOpener, sheetText } from '../voice/tools/sheet';
 import { makeTools } from '../voice/tools/runner';
@@ -23,6 +25,19 @@ describe('a retry that only finds the notes', () => {
     expect(lesson.skipped).toEqual(['20']);
     expect(provider.calls).toHaveLength(2);
   });
+
+  it('names a question the first reply listed but could not copy', { meta: { guards: ['R358.23'] } }, async () => {
+    const notes = JSON.stringify({ visibleLabels: null, subject: 'math', points, questions: [] });
+    for (const first of [page(['19'], []), JSON.stringify({ subject: 'math', points, questions: [{ label: '19', sentence: '' }] })]) {
+      const provider = fakeProvider([first, notes]);
+      const lesson = await readLesson(deps(provider), image, '');
+      expect(lesson).toMatchObject({ questions: [], points, skipped: ['19'] });
+      const out = await askLesson(deps(provider), { lesson, turns: [] }, '有题目吗？', async () => '');
+      expect(out.reply).toMatch(/没读清楚/);
+      expect(out.reply).not.toMatch(/没有题目/);
+      expect(provider.calls).toHaveLength(2);
+    }
+  });
 });
 
 describe('a notes page with a question cut off by the photo edge', () => {
@@ -37,6 +52,7 @@ describe('a notes page with a question cut off by the photo edge', () => {
         expect(said).not.toMatch(/and no questions|with no questions|没有题目/);
       }
       expect(sheetForVoice(sheet).skipped).toEqual(['第3题右边没拍全']);
+      expect(sheetText(sheet)).toMatchObject({ skipped: ['第3题右边没拍全'] });
     }
   });
 
@@ -47,6 +63,29 @@ describe('a notes page with a question cut off by the photo edge', () => {
     const tools = makeTools({ askBrowser: unused, practice: unused, learner, save: () => {}, show: (m) => shown.push(m) });
     expect(tools.newPhoto({ ok: true, sheet: sheetData('english') })).not.toHaveProperty('error');
     expect(shown).toContainEqual(expect.objectContaining({ view: 'sheet', skipped: ['第3题右边没拍全'] }));
+  });
+});
+
+describe('checking a notes page twice', () => {
+  const store = () => {
+    const kept = new Map<string, GradeReply>();
+    return { get: (k: string) => kept.get(k) ?? null, put: (k: string, r: GradeReply) => { kept.set(k, r); }, stats: () => ({ entries: 0, hits: 0, bytes: 0 }), clear: () => 0 };
+  };
+  const twice = async (skipped: unknown[]) => {
+    const provider = fakeProvider([JSON.stringify({ subject: 'english', title: 't', points, items: [], skipped })]);
+    const input = { image, subject: 'auto' as const, cache: store() };
+    const first = await gradePhoto(deps(provider), input);
+    await gradePhoto(deps(provider), input);
+    return { first, calls: provider.calls.length };
+  };
+
+  it('reads again when a question was cut off, and reuses a whole page of notes', { meta: { guards: ['R358.24'] } }, async () => {
+    expect((await twice(['第3题右边没拍全'])).calls).toBe(2);
+    expect((await twice([])).calls).toBe(1);
+  });
+
+  it('ignores blank cut-off notes, so a whole notes page never asks for a new photo', { meta: { guards: ['R358.25'] } }, async () => {
+    expect((await twice([null, '  '])).first.skipped).toEqual([]);
   });
 });
 

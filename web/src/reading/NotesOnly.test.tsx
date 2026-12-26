@@ -73,4 +73,10 @@ describe('notes-only web pages', () => {
     const view = toolsReduce(NO_TOOLS, { type: 'show', view: 'sheet', subject: 'english', title: 't', items: [], points, skipped, pending: [] });
     expect(view.sheet?.skipped).toEqual(skipped);
   });
+
+  it('ends a notes page with an unread question by asking for a closer photo', { meta: { guards: ['R358.26'] } }, () => {
+    const html = renderToStaticMarkup(<MemoryRouter><TutorProvider><ReadAlong lesson={{ ...notesLesson, skipped: ['19'] }} /></TutorProvider></MemoryRouter>);
+    expect(html).toContain('没读清楚');
+    expect(html).not.toContain('没有题目');
+  });
 });

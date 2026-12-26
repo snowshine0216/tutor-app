@@ -103,7 +103,8 @@ export const sheetText = (s: Sheet | undefined, n?: number) => {
     ? notesOnlyNext(s)
     : (s.subject === 'english' ? READ_ENGLISH : '') + boxesFirst + '这是照片上的原文。按原文和纸上顺序读，保留字母，每次读她问的那一项。'
       + readOnly(s.subject) + '读完等她回答。';
-  return { notes, ...(points.length ? { points } : {}), questions, rightOptions, next: found ? read : `照片上没有读到${n === undefined ? '这部分' : `第 ${n} 题`}的文字。请她指一指在哪里，或者重新拍这一块，不能猜。` };
+  const cut = isNotesOnlySheet(s) && s.skipped.length > 0;
+  return { notes, ...(points.length ? { points } : {}), ...(cut ? { skipped: s.skipped } : {}), questions, rightOptions, next: found ? read : `照片上没有读到${n === undefined ? '这部分' : `第 ${n} 题`}的文字。请她指一指在哪里，或者重新拍这一块，不能猜。` };
 };
 
 // F6 (D45): the tutor's first line about a new photo; the knowledge boxes come first when the sheet has them (F4).

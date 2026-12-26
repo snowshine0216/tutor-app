@@ -124,3 +124,15 @@ it('names only the paper label of an unlabelled question whose text is unusable'
     expect(result.skipped).toEqual(['20']);
   }
 });
+
+it('names a choice question whose choices are missing instead of showing it without them', { meta: { guards: ['R359.5'] } }, () => {
+  const result = parseLesson(raw([question('1', { kind: 'choose', options: null }), question('2')]));
+  expect(result.questions.map(q => q.label)).toEqual(['2']);
+  expect(result.skipped).toEqual(['1']);
+});
+
+it('names only the paper label of an unlabelled question damaged outside its text', { meta: { guards: ['R359.6'] } }, () => {
+  const match = { ...question('20'), label: undefined, kind: 'match', options: null };
+  const result = parseLesson(raw([question('19'), match, question('21')], { visibleLabels: ['19', '20', '21'] }));
+  expect(result.skipped).toEqual(['20']);
+});

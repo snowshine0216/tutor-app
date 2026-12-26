@@ -21,9 +21,8 @@ const numbering = z.object({
   n: z.coerce.number().int().positive().optional().catch(undefined),
   label: label.optional().catch(undefined),
 });
-const sentence = line(400);
 const question = numbering.extend({
-  sentence, meaning: line(400), prompt: line(100),
+  sentence: line(400), meaning: line(400), prompt: line(100),
   kind: z.enum(KINDS).catch('other').default('other'),
   keywords: z.array(z.object({ word: line(60), meaning: line(100) })).max(5).default([]),
   options: z.array(line(180)).max(30).default([]),
@@ -84,6 +83,11 @@ export class InventoryMismatch extends Error {
   constructor(readonly partial: ReadPage) { super('题号和题目未能一一对应，请重新识别。'); }
 }
 
+// Nothing usable came back, though the reply may have named questions it could not copy.
+export class NoReadableQuestions extends Error {
+  constructor(readonly named: string[]) { super('No readable questions'); }
+}
+
 // A one-question reply in the old flat shape is question 1.
 const pageOf = (value: unknown) => {
   const raw = fieldsOf(value);
@@ -97,12 +101,14 @@ const explicitLabel = (value: unknown) => {
   return label ?? (n === undefined ? undefined : String(n));
 };
 
+const readQuestion = (value: unknown, repair: () => void) => question.safeParse(repairTeaching(fieldsOf(value), repair));
+
 const scanLabels = (questions: unknown[], inventory?: string[]) => {
   const labels = questions.map(explicitLabel);
   const aligned = inventory && labels.length >= Math.min(PAGE_LIMIT, inventory.length)
     && labels.every((label, i) => label === undefined || label === inventory[i]);
   return labels.map((label, i) => label
-    ?? (aligned && !sentence.safeParse(fieldsOf(questions[i]).sentence).success ? inventory[i] : undefined) ?? String(i + 1));
+    ?? (aligned && !readQuestion(questions[i], () => {}).success ? inventory[i] : undefined) ?? String(i + 1));
 };
 
 const pagePositions = (labels: string[], overflow?: string[]) => {
@@ -137,7 +143,7 @@ const toQuestion = (q: ParsedQuestion, n: number, label: string, subject: Subjec
 
 const readQuestions = (values: unknown[], labels: string[], positions: number[], repair: () => void) =>
   positions.flatMap(index => {
-    const parsed = question.safeParse(repairTeaching(fieldsOf(values[index]), repair));
+    const parsed = readQuestion(values[index], repair);
     return parsed.success ? [{ label: labels[index], q: parsed.data }] : [];
   });
 
@@ -160,7 +166,7 @@ export const parseLessonReply = (raw: unknown, figures: boolean, report?: Report
   const result = { subject, points: parsedPoints, questions: readable.map(({ q, label }, i) => toQuestion(q, i + 1, label, subject, figures)),
     ...(skipped.length ? { skipped } : {}) };
   reasons.forEach(reason => report?.(reason));
-  if (!readable.length && !isHonestNotesOnly(parsedPoints.length, questions, visibleLabels)) throw new Error('No readable questions');
+  if (!readable.length && !isHonestNotesOnly(parsedPoints.length, questions, visibleLabels)) throw new NoReadableQuestions(skipped);
   if (visibleLabels && disagrees(visibleLabels, labels)) throw new InventoryMismatch(result);
   return result;
 };

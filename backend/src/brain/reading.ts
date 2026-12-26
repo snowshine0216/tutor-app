@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { callAndParse, newId, type BrainDeps } from './call';
 import { extractJson } from './parse';
 import { ENGLISH_RULE, HELP_RULE, readPrompt, READING_RULES, RULES_CHECKED } from './reading-prompt';
-import { InventoryMismatch, parseLessonReply, type KeyedLesson } from './reading-parse';
+import { InventoryMismatch, NoReadableQuestions, parseLessonReply, type KeyedLesson } from './reading-parse';
 import type { ImageInput } from './types';
 import { callPhoto, type ReportPhotoReply } from './photo-call';
 
@@ -24,17 +24,19 @@ const quick = (d: BrainDeps): BrainDeps => ({ ...d, effort: 'off' });
 
 export { readPrompt } from './reading-prompt';
 
-// A retry that only found the notes never replaces a page that already showed a question (T143).
+// A retry that only found the notes never hides a question the first reply showed or named (T143).
 const lessonParser = (figures: boolean) => {
-  let sawQuestions = false;
+  let first: { shown: boolean; named: string[] } = { shown: false, named: [] };
   return (value: unknown, report: ReportPhotoReply) => {
     try {
       const page = parseLessonReply(value, figures, report);
-      if (sawQuestions && !page.questions.length) throw new Error('The retry lost the questions');
-      return { value: page };
+      if (page.questions.length || (!first.shown && !first.named.length)) return { value: page };
+      if (first.shown) throw new Error('The retry lost the questions');
+      return { value: { ...page, skipped: first.named } };
     } catch (error) {
+      if (error instanceof NoReadableQuestions) first = { ...first, named: error.named };
       if (!(error instanceof InventoryMismatch)) throw error;
-      sawQuestions = true;
+      first = { ...first, shown: true };
       return { value: error.partial, retry: 'inventory_mismatch' as const };
     }
   };
@@ -52,11 +54,12 @@ export type Conversation = { lesson: KeyedLesson; turns: (Turn & { n?: number })
 
 export { findQuestion, verdictRule } from './reading-turn-rules';
 
-export const notesOnlyReply = (subject: KeyedLesson['subject']) => (
-  subject === 'english'
-    ? 'This page has only key points and no questions. Take a photo of the next page to see the questions!'
-    : '这一页只有知识点，没有题目。拍下一页看看题目吧！'
-);
+const NOTES_REPLY = {
+  none: { en: 'This page has only key points and no questions. Take a photo of the next page to see the questions!', zh: '这一页只有知识点，没有题目。拍下一页看看题目吧！' },
+  unread: { en: 'I can see the key points, but I could not read a question. Take a closer photo of it!', zh: '知识点我看到了，还有题目没读清楚。拍近一点再拍一张吧！' },
+};
+export const notesOnlyReply = ({ subject, skipped }: Pick<KeyedLesson, 'subject' | 'skipped'>) =>
+  NOTES_REPLY[skipped?.length ? 'unread' : 'none'][subject === 'english' ? 'en' : 'zh'];
 
 export const assessTurn = (context: Conversation, question: string, n?: number) => {
   const current = findQuestion(context.lesson, n);
@@ -66,7 +69,7 @@ export const assessTurn = (context: Conversation, question: string, n?: number) 
 export const askLesson = async (d: BrainDeps, context: Conversation, question: string, loadNotes: () => Promise<string>, n?: number,
   order?: readonly number[], assessment: ReturnType<typeof assessTurn> = assessTurn(context, question, n)) => {
   const current = findQuestion(context.lesson, n);
-  if (!current) return { reply: notesOnlyReply(context.lesson.subject) };
+  if (!current) return { reply: notesOnlyReply(context.lesson) };
   const { options } = current;
   const read = optionRow(question, options);
   if (read) return read;

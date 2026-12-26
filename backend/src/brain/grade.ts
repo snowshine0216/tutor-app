@@ -25,7 +25,9 @@ const gradeContents = (reply: GradeReply, cutOff = false) => {
   const items = [...withoutMatchingCopies(usable, matching), ...matchingItems(matching, reply.subject)];
   const omitted = [...(reply.omitted ?? []), ...bad, ...badMatches];
   const notesOnly = !items.length && !omitted.length && Boolean(reply.points?.length);
-  return { items, omitted, reply, cutOff, notesOnly };
+  // Only a whole page is cached. Notes with a cut-off question are read again: the next try may see that question.
+  const whole = !omitted.length && !cutOff && !(notesOnly && reply.skipped?.length);
+  return { items, omitted, reply, whole, notesOnly };
 };
 
 const noItems = () => new FriendlyError('no_items', 'No questions found in the photo');
@@ -52,10 +54,10 @@ export const gradePhoto = async (d: BrainDeps, input: GradeInput): Promise<Grade
   const prompt = gradePrompt(input.subject, d.figures);
   const key = input.cache && cacheKey({ image: input.image.base64, subject: input.subject, model: d.provider.model, effort: d.effort, prompt });
   const hit = key ? input.cache?.get(key) ?? null : null;
-  const { reply, items, omitted, cutOff, notesOnly } = hit ? gradeContents(hit) : await fresh(d, input, prompt, worksheetId);
+  const { reply, items, omitted, whole, notesOnly } = hit ? gradeContents(hit) : await fresh(d, input, prompt, worksheetId);
   if (!items.length && !notesOnly) throw noItems();
   const skipped = [...new Set([...(reply.skipped ?? []), ...omitted])];
-  if (key && !hit && !omitted.length && !cutOff) input.cache?.put(key, reply, { model: d.provider.model, effort: d.effort, ts: d.now().getTime() });
+  if (key && !hit && whole) input.cache?.put(key, reply, { model: d.provider.model, effort: d.effort, ts: d.now().getTime() });
   // Cached replies are re-verified too, so calculator fixes always apply.
   return {
     worksheetId, subject: input.subject === 'auto' ? mathSubject(reply.subject, items) : reply.subject,

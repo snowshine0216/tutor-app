@@ -7,14 +7,14 @@ import type { ToolOutput } from './runner';
 type Kit = ReturnType<typeof readingKit>;
 const nothing = () => undefined;
 
-const notesKit = (subject: KeyedLesson['subject']): Kit => ({
+const notesKit = (lesson: KeyedLesson): Kit => ({
   setAutoNext: nothing, setFocus: nothing, noteBotTurn: nothing, noteAudioDone: nothing,
   resolveTurn: () => ({ kind: 'continue' }),
   guide: nothing, autoAdvance: nothing, directAnswer: nothing,
   specs: [],
   run: async (calls: readonly ToolCall[]): Promise<ToolOutput[]> =>
-    calls.map(({ callId }) => ({ callId, output: { checked: false, not_an_answer: true, next: notesOnlyReply(subject) } })),
+    calls.map(({ callId }) => ({ callId, output: { checked: false, not_an_answer: true, next: notesOnlyReply(lesson) } })),
 });
 
 export const kitFor = (lesson: KeyedLesson, opts: Parameters<typeof readingKit>[1]): Kit =>
-  (lesson.questions.length ? readingKit(lesson, opts) : notesKit(lesson.subject));
+  (lesson.questions.length ? readingKit(lesson, opts) : notesKit(lesson));
