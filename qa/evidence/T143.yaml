@@ -61,6 +61,7 @@ acs:
       - 'eval: @run/reading.json'
       - 'eval: @run/grading.json'
   - id: H1
-    text: 'The parent accepts the notes-only page fix. Trying the real page on the iPad after the merge is the open task in tasks/todo-notes-page.md.'
+    text: 'The parent accepted the notes-only page fix, its regression tests and the higher note limits on 2026-12-26. Trying the real page on the iPad after the merge is the open task in tasks/todo-notes-page.md.'
     kind: human
-    evidence: []
+    evidence:
+      - 'parent: 2026-12-26 accepted the notes-only page fix, its regression tests and the higher note limits by committing this line'
