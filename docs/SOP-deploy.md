@@ -441,7 +441,7 @@ ssh -n root@<server-ip> 'journalctl -u tutor-offsite-db -u tutor-offsite-photos 
    mkdir -p "$photos_dir/out" &&
    tar -xf "$photos_dir/photos.tar" -C "$photos_dir/out"
    ```
-3. Copy back the folders you need (`trace/`, `lab/`, `figures/`, `voice-incidents/`, `video-tasks.json`) without changing ownership or directory permissions on `/var/lib/tutor/data`. Repair ownership even if `rsync` stops partway, while still failing the block:
+3. Copy back the folders you need (`trace/`, `photos/`, `lab/`, `figures/`, `voice-incidents/`, `video-tasks.json`) without changing ownership or directory permissions on `/var/lib/tutor/data`. Repair ownership even if `rsync` stops partway, while still failing the block:
    ```bash
    rsync -rt --omit-dir-times "$photos_dir/out/" root@<server-ip>:/var/lib/tutor/data/
    rc=$?

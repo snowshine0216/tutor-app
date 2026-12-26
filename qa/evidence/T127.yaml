@@ -76,6 +76,8 @@ acs:
       - 'test: backend/src/photos/same-photo.test.ts :: KEEP: an older row shown again takes the newer choice: upload over a removal'
       - 'test: backend/src/photos/same-photo.test.ts :: KEEP: an older row shown again takes the newer choice: upload with cleared call records'
       - 'test: backend/src/photos/same-photo.test.ts :: KEEP: a removal never deletes an upload that may belong to another question'
+      - 'test: qa/src/deploy/offsite-kept-photos.test.ts :: KEEP: the weekly off-server copy holds the pictures of 答题记录 and gives them back'
+      - 'test: qa/src/deploy/offsite-kept-photos.test.ts :: KEEP: the pictures are still copied after 清除调用记录 emptied trace/'
   - id: DELETE
     text: 'A shared file goes with its last visible row, and is then no longer served.'
     kind: unit

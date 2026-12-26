@@ -7,7 +7,7 @@ Plan and reasons: `tasks/plan-offsite-backup.md`. The parent approved it on 2026
 | Kind | Contents | Timer (Asia/Singapore, `Persistent=true`) | Object key |
 |---|---|---|---|
 | `database` | SQLite online copy of `tutor.sqlite`, integrity checked, gzip | every day 03:45 | `db/tutor-<stamp>.sqlite.gz.age` |
-| `photos` | tar of `trace/`, `lab/`, `figures/`, `voice-incidents/`, `video-tasks.json` | Sunday 04:15 | `photos/tutor-photos-<stamp>.tar.age` |
+| `photos` | tar of `trace/`, `photos/` (the pictures of 答题记录, T127), `lab/`, `figures/`, `voice-incidents/`, `video-tasks.json` | Sunday 04:15 | `photos/tutor-photos-<stamp>.tar.age` |
 
 `<stamp>` is `backupStamp(now)`, so a key is never reused. R2 rules set by the parent delete `db/` after 90 days and `photos/` after 35, and lock every object for 30 days. The server never deletes an object.
 Not copied: `speak/`, `spike/`, `backup-*.sqlite`, Phoenix, everything under `/etc`.
@@ -23,7 +23,7 @@ Not copied: `speak/`, `spike/`, `backup-*.sqlite`, Phoenix, everything under `/e
 1. Take its own lock (not the deploy lock), with the same stale-lock rule as `lock.ts`. If a live run holds it: log and exit 1. The two timers are 30 minutes apart.
 2. Make a private staging folder, 0700, under `/var/lib/tutor-offsite/stage`. Remove leftovers of dead runs first.
 3. `database`: `backupDatabase` into staging, then gzip. A missing, empty, linked or damaged database is an error.
-   `photos`: copy regular files into staging, never following links. A file that vanishes between listing and copying is skipped. A missing `trace/` folder, or no photo in it, is an error; the other four may be absent. Then tar.
+   `photos`: copy regular files into staging, never following links. A file that vanishes between listing and copying is skipped. A missing `trace/` folder is an error, and so is an empty one unless `photos/` has files (清除调用记录 empties only `trace/`); the other five may be absent. Then tar.
 4. Encrypt with `/opt/tutor/age/age -r <recipient>`. Delete the unencrypted files as soon as the encrypted file exists.
 5. Upload with one `curl` PUT, `--aws-sigv4 "aws:amz:auto:s3"`, HTTPS only, no redirects, with a time limit and bounded retries. Key ID and secret go to curl on standard input (`--config -`): never in arguments, environment, logs or errors. Send `Content-MD5` so that R2 refuses a damaged upload. Refuse a file over 4.5 GB with a clear message.
 6. Ask for the object again (HEAD) and compare its length. Only then record success.

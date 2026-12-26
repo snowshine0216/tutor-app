@@ -16,7 +16,7 @@ export type PackResult = {
   cleanupPaths: string[];
 };
 
-const OPTIONAL_DIRS = ['lab', 'figures', 'voice-incidents'] as const;
+const OPTIONAL_DIRS = ['photos', 'lab', 'figures', 'voice-incidents'] as const;
 const OPTIONAL_FILES = ['video-tasks.json'] as const;
 
 export const createStageDir = (stageRoot: string): string => {
@@ -151,8 +151,10 @@ export const packPhotos = async (opts: {
   const traceDir = join(opts.dataDir, 'trace');
   dirExistsNoLink(traceDir, true);
   const traceCount = copyTree(traceDir, join(filesRoot, 'trace'), opts.beforeCopyFile);
-  if (traceCount === 0) throw new OffsiteError('source', 'no photos in trace folder');
-  const entries = ['trace', ...copyOptionalEntries(opts.dataDir, filesRoot, opts.beforeCopyFile)];
+  const optional = copyOptionalEntries(opts.dataDir, filesRoot, opts.beforeCopyFile);
+  // 清除调用记录 empties trace/ but not photos/ (T127): only when both are empty is something wrong.
+  if (traceCount === 0 && !optional.includes('photos')) throw new OffsiteError('source', 'no photos in trace folder');
+  const entries = [...(traceCount ? ['trace'] : []), ...optional];
   const archive = join(opts.stageDir, 'photos.tar');
   await runTar({ tarBin: opts.tarBin, archive, filesRoot, entries, signal: opts.signal, onSpawn: opts.onSpawn });
   rmSync(filesRoot, { recursive: true, force: true });
