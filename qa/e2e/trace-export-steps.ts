@@ -33,6 +33,8 @@ export const withRun = async (page: Page, body: (run: TraceRun) => Promise<void>
     const url = await waitReady(child);
     const send = (cmd: ServerCmd) => { child.stdin?.write(`${cmd}\n`); };
     await body({ page, url, send });
+    // The page asks for the export status every 2 s: leave it first, so no request meets a server that is shutting down.
+    await page.goto('about:blank');
   } finally { await stopChild(child); }
 };
 
