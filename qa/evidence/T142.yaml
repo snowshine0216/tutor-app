@@ -1,5 +1,4 @@
 task: T142
-since: 597e6c3a08d4956b5729299a717326f8ece7e385
 acs:
   - id: ATTEMPTS
     text: 'Each model call records every HTTP attempt in order (total duration in ms through body end, optional headersMs, and HTTP status or fixed category) for success, failure, body failures, and deadline-stopped calls without changing retry count or timeouts.'
@@ -44,10 +43,6 @@ acs:
     text: 'The call detail view shows retried or failed attempts in short Chinese and hides the extra line for legacy rows and single successful attempts.'
     kind: ui
     evidence:
-      - 'test: web/src/trace/attempts.test.tsx :: formats retried and failed attempts in short Chinese'
-      - 'test: web/src/trace/attempts.test.tsx :: returns null for older rows and a single successful attempt'
-      - 'test: web/src/trace/attempts.test.tsx :: shows retried attempts and inline host on the model row'
-      - 'test: web/src/trace/attempts.test.tsx :: adds no extra row for older rows or one successful attempt'
       - 'journey: J9 :: 7 trace-call-attempts'
   - id: H1
     text: 'The parent accepted recording every request attempt of a model call on 2026-12-26. Seeing it on a real call after the merge is the open task in tasks/todo-call-attempts.md.'

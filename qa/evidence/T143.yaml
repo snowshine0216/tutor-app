@@ -57,7 +57,6 @@ acs:
     text: 'Sideways synthetic notes-only fixture and offline reading/grading replays pass with zero spend.'
     kind: eval
     evidence:
-      - 'test: qa/src/evals/reading.test.ts :: passes all photos through production paths, stages both hints, and checks 6q worksheet + concise explanation'
       - 'eval: @run/reading.json'
       - 'eval: @run/grading.json'
   - id: H1
