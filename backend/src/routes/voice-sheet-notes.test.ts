@@ -142,4 +142,24 @@ describe('/ws/voice homework notes', () => {
       expect(h.picks()).toHaveLength(6);
     } finally { await h.end(); }
   });
+
+  it('ONCE: a word problem with its skill is picked once for both steps, a retake and her question; asking before the photo adds one', { meta: { guards: ['R332.17'] } }, async () => {
+    const story = '树上有8只鸟，又飞来5只，一共有几只？';
+    const steps = ['算式', '答'].map((part) => ({ ...item(story, '3', '13'), n: 1, part, skill: '解决问题（应用题）' }));
+    const h = await setup(async (_, id) => id);
+    try {
+      h.send(sheet(steps));
+      await expect.poll(h.explained).toBe(1);
+      h.ask('m1', story);
+      await expect.poll(() => h.answer('m1')).toMatchObject({ notes: [{ topic: make.topic }] });
+      h.send(sheet(steps, 'w2'));
+      await expect.poll(h.explained).toBe(2);
+      expect(h.picks()).toHaveLength(1);
+      h.ask('m2', '9+4=');
+      await expect.poll(() => h.answer('m2')).toBeDefined();
+      h.send(sheet([{ ...NINE, skill: '20以内进位加法' }], 'w3'));
+      await expect.poll(h.explained).toBe(3);
+      expect(h.picks()).toHaveLength(3);
+    } finally { await h.end(); }
+  });
 });

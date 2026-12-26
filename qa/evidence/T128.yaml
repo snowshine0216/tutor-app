@@ -132,6 +132,7 @@ acs:
       - 'test: backend/src/routes/voice-sheet-notes.test.ts :: ONCE: 算式 and 答 of one word problem, the same page taken again and asking by voice make one pick'
       - 'test: backend/src/routes/voice-sheet-notes.test.ts :: ONCE: questions with the same words but other choices, and items without words, keep their own pick'
       - 'test: backend/src/routes/voice-same-words.test.ts :: ONCE: numbers that differ only in the place of a mark are different questions'
+      - 'test: backend/src/routes/voice-sheet-notes.test.ts :: ONCE: a word problem with its skill is picked once for both steps, a retake and her question; asking before the photo adds one'
   - id: SAFE
     text: 'A slow, failed or impossible pick never blocks or fails her answer.'
     kind: unit
