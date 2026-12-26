@@ -93,7 +93,7 @@ describe('publicLesson (D66)', () => {
 
 describe('readPrompt (D66)', () => {
   it('asks for every complete question, each with its options, answer and a maths check, and names her focus', () => {
-    const p = readPrompt('第 2 题', '');
+    const p = readPrompt('第 2 题');
     expect(p).toContain('"questions"');
     expect(p).toContain('每一道完整的题');
     expect(p).toContain('"answer"');
@@ -102,7 +102,7 @@ describe('readPrompt (D66)', () => {
     expect(p).not.toContain('未指定则读最清楚的第一道完整题');
   });
   it('D71 revised: asks for each sub-question on its own with its paper label, kind, constrained English fill evidence and empty keys for ambiguous/Chinese fills', () => {
-    const p = readPrompt('', '');
+    const p = readPrompt('');
     expect(p).toMatch(/小题[^\n]*单独[^\n]*label[^\n]*2\(1\)/);
     expect(p).toMatch(/kind[^\n]*choose[^\n]*match[^\n]*fill[^\n]*many/);
     expect(p).toMatch(/answer[^\n]*choose[^\n]*选项/);
@@ -111,7 +111,7 @@ describe('readPrompt (D66)', () => {
     expect(p).toContain('最多15道');
   });
   it('scans the full page top to bottom and omits keywords from the schema', { meta: { guards: ['R88.1'] } }, () => {
-    const p = readPrompt('', '');
+    const p = readPrompt('');
     expect(p).toContain('从上到下扫描整张照片');
     expect(p).toContain('不能只读前两道就停');
     expect(p).not.toContain('"keywords"');
@@ -142,7 +142,7 @@ describe('askLesson (D69: the text follow-up checks her answer by code)', () => 
   const keyed = { id: 'r1', ...parseLesson(reply({ questions: [q(1), q(2, { sentence: "This is my father's sister. She is my ___.", options: ['aunt', 'uncle', 'cousin'], answer: 'aunt' })] })) };
   const ask = async (question: string, n?: number) => {
     const provider = fakeProvider(['{"reply":"Yes! Shall we do the next one?"}']);
-    await askLesson({ provider, effort: 'off', now: () => new Date(), record: () => undefined }, { lesson: keyed, turns: [] }, question, '', n);
+    await askLesson({ provider, effort: 'off', now: () => new Date(), record: () => undefined }, { lesson: keyed, turns: [] }, question, async () => '', n);
     return provider.calls[0].prompt;
   };
   it('her answer gets the verdict from code, and the prompt never holds the answer key otherwise', { meta: { guards: ['R73.2'] } }, async () => {
@@ -170,13 +170,13 @@ it('R79 translates English math without a hint before an explicit method request
     q(1,{sentence:'Tom has 8 cards. He gives away 2. How many remain?',meaning,options:[],check:{kind:'arith',expr:'8-2'}}),
   ]})) };
   for (const question of ['什么意思？','I don’t understand','8 是什么意思？']) {
-    expect(await askLesson(deps,{lesson, turns:[]},question,'')).toEqual({reply:meaning});
+    expect(await askLesson(deps,{lesson, turns:[]},question,async () => '')).toEqual({reply:meaning});
   }
   const question = '怎么做？';
-  const { reply } = await askLesson(deps, {lesson, turns:[]}, question, '');
+  const { reply } = await askLesson(deps, {lesson, turns:[]}, question, async () => '');
   expect(reply).toContain('画');
   expect(reply).not.toMatch(/减|划掉|还剩/);
-  const next = await askLesson(deps, {lesson, turns:[{question, reply}]}, '下一步呢？', '');
+  const next = await askLesson(deps, {lesson, turns:[{question, reply}]}, '下一步呢？', async () => '');
   expect(next.reply).toContain('划掉');
   expect(next.reply).not.toMatch(/数一数|还剩|6/);
   expect(provider.calls).toHaveLength(0);
@@ -221,7 +221,7 @@ describe('constrained English fill-in parsing and public stripping', () => {
     })) };
     const ask = async (question: string) => {
       const provider = fakeProvider(['{"reply":"Got it! Do you want to check?"}']);
-      const result = await askLesson({ provider, effort: 'off', now: () => new Date(), record: () => undefined }, { lesson: l, turns: [] }, question, '', 1);
+      const result = await askLesson({ provider, effort: 'off', now: () => new Date(), record: () => undefined }, { lesson: l, turns: [] }, question, async () => '', 1);
       return { reply: result.reply, prompt: provider.calls[0]?.prompt ?? '' };
     };
     expect((await ask('P 对吗？')).reply).toContain('is right!');
@@ -241,13 +241,13 @@ describe('constrained English fill-in parsing and public stripping', () => {
     })) };
     const provider = fakeProvider(['{"reply":"Great job! You finished all the questions!"}']);
     const deps = { provider, effort: 'off' as const, now: () => new Date(), record: () => undefined };
-    const res = await askLesson(deps, { lesson: two, turns: [] }, 'cat', '', 2);
+    const res = await askLesson(deps, { lesson: two, turns: [] }, 'cat', async () => '', 2);
     expect(res.reply).toBe('Great job, "cat" is right! You finished all the questions!');
     expect(provider.calls).toHaveLength(0);
 
     // Rotated order [2, 1]: Q1 is last, so it also accepts a final statement without '?'
     const rotProvider = fakeProvider(['{"reply":"Well done! All finished!"}']);
-    const rotRes = await askLesson({ ...deps, provider: rotProvider }, { lesson: two, turns: [] }, 'grandfather', '', 1, [2, 1]);
+    const rotRes = await askLesson({ ...deps, provider: rotProvider }, { lesson: two, turns: [] }, 'grandfather', async () => '', 1, [2, 1]);
     expect(rotRes.reply).toBe('Great job, "grandfather" is right! You finished all the questions!');
     expect(rotProvider.calls).toHaveLength(0);
 
@@ -256,7 +256,7 @@ describe('constrained English fill-in parsing and public stripping', () => {
       subject: 'math',
       questions: [{ sentence: '8 + 5 = ___', options: [], meaning: '八加五', prompt: '等于几？', answer: '13', check: { kind: 'arith', expr: '8+5' } }],
     })) };
-    const mathRes = await askLesson(deps, { lesson: singleMath, turns: [] }, '13', '', 1);
+    const mathRes = await askLesson(deps, { lesson: singleMath, turns: [] }, '13', async () => '', 1);
     expect(mathRes.reply).toContain('答对');
     expect(mathRes.reply).not.toMatch(/下一题/);
   });
@@ -275,7 +275,7 @@ describe('F1/F2 validated answer evidence across entry points', () => {
     expect(lesson.questions[0].answerSpec?.kind).toBe('english-fill');
     for (const said of ['I do', 'Yes, I do.']) {
       const provider = fakeProvider(['{"reply":"Not quite! Try again?"}']);
-      const result = await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, '', 1);
+      const result = await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, async () => '', 1);
       expect(result.reply).toContain('is right! Shall we do the next one?');
       expect(provider.calls).toHaveLength(0);
       expect(readingKit(lesson).resolveTurn(said, 1, '')).toMatchObject({ kind: 'reply', speak: expect.stringMatching(/right|correct|good|great/i) });
@@ -302,7 +302,7 @@ describe('F1/F2 validated answer evidence across entry points', () => {
         const lesson = page(sentence, key);
         expect(lesson.questions[0].answer).toBe('');
         const provider = fakeProvider(['{"reply":"Let us read that part together. What do you see?"}']);
-        await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, '', 1);
+        await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, async () => '', 1);
         expect(provider.calls[0].prompt).not.toContain('代码已经核对');
         const kit = readingKit(lesson, { onAnswer: (n, _, verdict) => { recordTurn(db, { feature: OFF, dataDir: '' }, { lesson, turns: [] }, n, { kind: 'answer', ...verdict }); } });
         const reply = kit.resolveTurn(said, 1, '');

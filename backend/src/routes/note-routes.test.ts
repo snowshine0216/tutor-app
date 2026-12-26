@@ -45,41 +45,42 @@ it('puts no notes in the prompt of an unrelated question', { meta: { guards: ['R
 const sum = (sentence: string, expr: string) => ({ sentence, meaning: '算一算。', prompt: '等于几？', options: [], answer: '', check: { kind: 'arith', expr } });
 const page = { subject: 'math', points: [], questions: [sum('8 + 5 = ___', '8+5'), sum('14 − 8 = ___', '14-8')] };
 
-const rowOf = ({ subject, topic, state, note, pitfalls }: Record<string, string>) =>
-  JSON.stringify([subject, topic, state, note.slice(0, 200), pitfalls.slice(0, 120)]);
+const fullRow = ({ subject, topic, state, note, pitfalls }: Record<string, string>) =>
+  JSON.stringify([subject, topic, state, note, pitfalls]);
 const am = { subject: 'english', topic: 'am, is, are', state: 'learned', note: 'I am. He is.', pitfalls: '' };
 
-// F08 changed explanations only: a photo question and a live page keep the notes they had at 7fec21d.
-it('a photo question and a live page session get the same notes as 7fec21d', { meta: { guards: ['R241.1'] } }, async () => {
-  const { db, provider, app, post, voice } = await setup([JSON.stringify(page), '{"reply":"先想什么？"}']);
+const hasAnyNote = (text: string) => [make.note, take.note, am.note].some((n) => text.includes(n));
+
+// T128 replaced the photo-page rule of T111: reading and live sessions get no notes until she asks how.
+it('a photo question and a live page session get no notes until she asks how', { meta: { guards: ['R241.1'] } }, async () => {
+  const { db, provider, app, post, voice } = await setup([JSON.stringify(page), '{"items":[{"i":0,"notes":[2]}]}', '{"reply":"先想什么？"}']);
   for (const k of [make, { ...take, pitfalls: '' }, am]) await post('/api/knowledge', k);
-  const [made, taken, english] = [rowOf(make), rowOf({ ...take, pitfalls: '' }), rowOf(am)];
+  const rows = [fullRow(make), fullRow({ ...take, pitfalls: '' }), fullRow(am)];
   const { id } = (await post('/api/read', { image: 'photo', focus: '凑十法' })).json();
   await post('/api/read/ask', { id, n: 2, question: '怎么做' });
-  const [reading, asked] = provider.calls.map((c) => c.prompt);
-  expect([made, taken, english].map((row) => reading.includes(row))).toEqual([true, true, true]);
-  expect([made, taken, english].map((row) => asked.includes(row))).toEqual([true, true, false]);
+  const [reading, pick, asked] = provider.calls.map((c) => c.prompt);
+  expect([hasAnyNote(reading), pick.includes('Notes to choose from')]).toEqual([false, true]);
+  expect(rows.map((row) => asked.includes(row))).toEqual([false, true, false]);
+  expect([make.note, am.note].some((n) => asked.includes(n))).toBe(false);
   const { socket } = await listen(app, `/ws/voice?reading=${id}&q=1`);
   try {
     socket.send(JSON.stringify({ type: 'focus', n: 2 }));
     await expect.poll(() => voice.updates.length).toBeGreaterThan(0);
-    for (const heard of [voice.opened[0].instructions, voice.updates.at(-1)!]) {
-      expect([made, taken, english].map((row) => heard.includes(row))).toEqual([true, true, false]);
-    }
-    expect(provider.calls).toHaveLength(2); // no call picks notes for a photo or for its live page
+    expect([voice.opened[0].instructions, voice.updates.at(-1)!].some(hasAnyNote)).toBe(false);
+    expect(provider.calls).toHaveLength(3); // 1 photo read + 1 note pick for the typed 怎么做 + 1 follow-up
   } finally { socket.terminate(); await done(app, db); }
 });
 
-it('gives a photo reading and its live chat twenty notes of the subject, no fewer and no more', { meta: { guards: ['R251.2'] } }, async () => {
+it('gives a photo reading and its live chat none of twenty-one notes', { meta: { guards: ['R251.2'] } }, async () => {
   const { provider, app, db, post, voice } = await setup([JSON.stringify(page)]);
   const numbered = Array.from({ length: 21 }, (_, n) => ({ ...make, topic: `方法${n}号` }));
   for (const k of numbered) await post('/api/knowledge', k);
   const { id } = (await post('/api/read', { image: 'photo' })).json();
-  const sent = (prompt: string) => numbered.filter((k) => prompt.includes(rowOf(k))).length;
+  const sent = (prompt: string) => numbered.filter((k) => prompt.includes(k.topic)).length;
   const { socket } = await listen(app, `/ws/voice?reading=${id}&q=1`);
   try {
     await expect.poll(() => voice.opened.length).toBeGreaterThan(0);
-    expect([sent(provider.calls[0].prompt), sent(voice.opened[0].instructions), provider.calls.length]).toEqual([20, 20, 1]);
+    expect([sent(provider.calls[0].prompt), sent(voice.opened[0].instructions), provider.calls.length]).toEqual([0, 0, 1]);
   } finally { socket.terminate(); await done(app, db); }
 });
 

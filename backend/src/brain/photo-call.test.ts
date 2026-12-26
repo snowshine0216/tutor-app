@@ -23,7 +23,7 @@ const setup = (...attempts: Attempt[]) => {
 };
 
 type Deps = ReturnType<typeof setup>;
-const read = (d: Deps) => readLesson(d, image, '', '');
+const read = (d: Deps) => readLesson(d, image, '');
 const grade = (d: Deps) => gradePhoto(d, { image, subject: 'auto' });
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());

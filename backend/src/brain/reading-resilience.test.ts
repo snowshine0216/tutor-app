@@ -8,7 +8,7 @@ const question = (label: string, changes: object = {}) => ({
 const raw = (questions: unknown[], extra: object = {}) => JSON.stringify({ subject: 'math', questions, ...extra });
 const image = { mime: 'image/png', base64: 'photo' };
 const read = (provider: ReturnType<typeof fakeProvider>) =>
-  readLesson({ provider, effort: 'low', record: () => {}, now: () => new Date() }, image, '', '');
+  readLesson({ provider, effort: 'low', record: () => {}, now: () => new Date() }, image, '');
 
 it('removes the trailing method hint and repairs a non-question prompt without another model call', { meta: { guards: ['R344.1'] } }, async () => {
   const provider = fakeProvider([raw([question('19', { prompt: '一共有几个？（先把 6 和 7 加起来）' }), question('20', { prompt: '把这些数加起来。' })])]);

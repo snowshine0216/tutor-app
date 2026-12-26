@@ -82,7 +82,7 @@ it('retries an unfinished answer instead of displaying a fragment', { meta: { gu
   await app.close(); db.close();
 });
 
-it('starts a voice follow-up with the same choices, prior text question and saved methods; its only tool is check_answer (D69)', { meta: { guards: ['R73.4'] } }, async () => {
+it('starts a voice follow-up with the same choices and prior text question, and no saved notes; its tools are check_answer and get_method (D69, T128)', { meta: { guards: ['R73.4'] } }, async () => {
   const { app, post, db, voice } = await setup([JSON.stringify(lesson), '{"reply":"试试画一条线好吗？"}']);
   await post('/api/knowledge', { subject: 'english', topic: 'Match', note: '用卡片配对', state: 'learned' });
   const { id } = (await post('/api/read', { image: 'photo' })).json();
@@ -92,8 +92,8 @@ it('starts a voice follow-up with the same choices, prior text question and save
     const session = voice.opened[0];
     expect(session.instructions).toContain('h. toys you can build with');
     expect(session.instructions).toContain('可以用铅笔吗');
-    expect(session.instructions).toContain('用卡片配对');
-    expect(session.tools?.map((t) => t.name)).toEqual(['check_answer']); // no grading, practice or photo tools
+    expect(session.instructions).not.toContain('用卡片配对');
+    expect(session.tools?.map((t) => t.name)).toEqual(['check_answer', 'get_method']); // no grading, practice or photo tools
     expect(session.instructions).not.toContain('"answer"'); // the key stays on the server
   } finally { socket.terminate(); await app.close(); db.close(); }
 });
@@ -150,7 +150,7 @@ it('auto-adds wrong answers with mistake metadata on /api/read/ask and emits mis
 
   const { socket, received } = await listen(app, '/ws/voice?reading=' + id + '&q=2&auto=1');
   try {
-    expect(voice.opened[0].tools?.map((t) => t.name)).toEqual(['check_answer', 'next_question']);
+    expect(voice.opened[0].tools?.map((t) => t.name)).toEqual(['check_answer', 'get_method', 'next_question']);
     voice.emit().toolCalls?.([{ name: 'check_answer', callId: 'c2', args: { n: 2, answer: 'Yes, I am.' } }]);
     await expect.poll(() => received.some((m) => m.type === 'mistakeSaved')).toBe(true);
     expect(received.find((m) => m.type === 'mistakeSaved')).toMatchObject({ saved: true, failCount: 1, n: 2 });

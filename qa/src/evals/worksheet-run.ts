@@ -55,9 +55,9 @@ const image = (name: 'expressions.png' | 'matching.jpg') => ({
 });
 const math = await gradePhoto(deps('math'), { image: image('expressions.png'), subject: 'auto' });
 const english = await gradePhoto(deps('english'), { image: image('matching.jpg'), subject: 'auto' });
-const lesson = await readLesson(deps('lesson'), image('matching.jpg'), '第1大题 Match the word', '');
-const { reply } = await askLesson(deps('lesson'), { lesson, turns: [] }, '右边从上数第二个选项的字母和英文原文是什么？', '');
-const meaning = await askLesson(deps('followup'), { lesson, turns: [{ question: '第二个选项是什么？', reply }] }, '这里的 build 是什么意思？', '');
+const lesson = await readLesson(deps('lesson'), image('matching.jpg'), '第1大题 Match the word');
+const { reply } = await askLesson(deps('lesson'), { lesson, turns: [] }, '右边从上数第二个选项的字母和英文原文是什么？', async () => '');
+const meaning = await askLesson(deps('followup'), { lesson, turns: [{ question: '第二个选项是什么？', reply }] }, '这里的 build 是什么意思？', async () => '');
 const failures = {
   vocabulary: /搭|建|造/.test(meaning.reply) && !/blocks|应该连/i.test(meaning.reply) && /[?？]/.test(meaning.reply) ? [] : ['hint or turn'],
   expressions: expressionFailures(math.items), endpoints: matchFailures(english.items),
