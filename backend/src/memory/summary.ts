@@ -2,7 +2,7 @@
 // recent mistakes, what to review first. Also the data behind the voice tool get_learner_summary.
 import type { Attempt } from './attempts';
 import { localDay } from './attempts';
-import { sameItem } from './question';
+import { occurrenceOf, profileOf, questionDigits, sameItem } from './question';
 import { filterAttempts, type AttemptFilter } from './filter';
 
 export type SkillStat = { knowledgeId?: number; skill: string; subject: Attempt['subject']; n: number; ok: number; p: number };
@@ -20,10 +20,21 @@ const lastCheckOf = (list: readonly Attempt[]): Map<string, number> =>
     .map(([id, xs]) => [id, Math.max(...xs.map((x) => x.ts))]));
 
 // Newest first: keep an attempt unless a newer kept one is the same question (same subject).
-const itemOf = (a: Attempt) => ({ text: a.originalQuestion ?? a.question, figure: a.figure });
-const firstOfEachQuestion = (newestFirst: readonly Attempt[]): Attempt[] =>
-  newestFirst.reduce<Attempt[]>((kept, a) =>
-    (kept.some((k) => (k.originalSubject ?? k.subject) === (a.originalSubject ?? a.subject) && sameItem(itemOf(k), itemOf(a))) ? kept : [...kept, a]), []);
+const textOf = (a: Attempt) => a.originalQuestion ?? a.question;
+const itemOf = (a: Attempt) => ({ text: textOf(a), figure: a.figure, profile: a.figure ? undefined : profileOf(textOf(a)) });
+// Rows in different groups can never be the same item, so only rows of one group are compared.
+const itemBucketKey = (a: Attempt): string => {
+  const subj = a.originalSubject ?? a.subject;
+  return a.figure ? `f|${subj}|${occurrenceOf(a.figure.key)}` : `t|${subj}|${questionDigits(textOf(a))}`;
+};
+const dedupBucket = (newestFirst: readonly Attempt[]): Attempt[] =>
+  newestFirst.map((row) => ({ row, item: itemOf(row) }))
+    .reduce<{ row: Attempt; item: ReturnType<typeof itemOf> }[]>((kept, x) => (kept.some((k) => sameItem(k.item, x.item)) ? kept : [...kept, x]), [])
+    .map((x) => x.row);
+const firstOfEachQuestion = (newestFirst: readonly Attempt[]): Attempt[] => {
+  const keep = new Set([...Map.groupBy(newestFirst, itemBucketKey).values()].flatMap(dedupBucket));
+  return newestFirst.filter((a) => keep.has(a));
+};
 
 const byLatestQuestion = (list: readonly Attempt[]): Attempt[] => {
   const keep = new Set(firstOfEachQuestion([...list].filter(isHomework).sort((a, b) => b.ts - a.ts)));

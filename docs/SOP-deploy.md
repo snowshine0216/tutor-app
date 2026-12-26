@@ -319,7 +319,7 @@ After login, open Phoenix settings and set:
 
 Cleared and expired data can stay in both nightly backups (`/var/backups/tutor` and `/var/backups/phoenix`) for up to 14 days.
 
-Encrypted off-server copies keep cleared text for up to 90 days and cleared photos for up to 35 days.
+Encrypted off-server copies keep cleared text for up to 90 days and cleared photos for up to 35 days. Clearing the call records does not touch the pictures of 学习情况 (`photos/`): they stay on the server and in every weekly copy. A picture leaves new copies only when no file of it is left in `photos/` (no row uses it) or in `trace/` (the call records were cleared); older copies keep it up to 35 days more.
 
 ## 16. Phoenix upgrade and restore
 
@@ -425,7 +425,7 @@ ssh -n root@<server-ip> 'journalctl -u tutor-offsite-db -u tutor-offsite-photos 
    node deploy/src/offsite-check.ts "$restore_dir/tutor.sqlite"
    ```
    Expect `integrity ok` and counts for `attempts`, `reading_sessions`, and `usage`.
-3. Restore with `restore-cli.ts` following section 12 (pause deploys, copy to `/root/tutor-restore.sqlite`, run `restore-cli.ts`, remove `/root/tutor-restore.sqlite`, resume only on success).
+3. Restore with `restore-cli.ts` following section 12 (pause deploys, copy to `/root/tutor-restore.sqlite`, run `restore-cli.ts`, remove `/root/tutor-restore.sqlite`, resume only on success). If you also need the photos, put them back (next part) before anyone opens the app.
 4. Delete the opened files on the Mac when finished:
    ```bash
    rm -rf "$restore_dir"
@@ -441,7 +441,7 @@ ssh -n root@<server-ip> 'journalctl -u tutor-offsite-db -u tutor-offsite-photos 
    mkdir -p "$photos_dir/out" &&
    tar -xf "$photos_dir/photos.tar" -C "$photos_dir/out"
    ```
-3. Copy back the folders you need (`trace/`, `lab/`, `figures/`, `voice-incidents/`, `video-tasks.json`) without changing ownership or directory permissions on `/var/lib/tutor/data`. Repair ownership even if `rsync` stops partway, while still failing the block:
+3. Copy back the folders you need (`trace/`, `photos/`, `lab/`, `figures/`, `voice-incidents/`, `video-tasks.json`) without changing ownership or directory permissions on `/var/lib/tutor/data`. Repair ownership even if `rsync` stops partway, while still failing the block:
    ```bash
    rsync -rt --omit-dir-times "$photos_dir/out/" root@<server-ip>:/var/lib/tutor/data/
    rc=$?
@@ -451,7 +451,8 @@ ssh -n root@<server-ip> 'journalctl -u tutor-offsite-db -u tutor-offsite-photos 
      false
    fi
    ```
-4. Delete the opened files on the Mac when finished:
+4. When you restore the database too, put the photos back before anyone opens the app: a sheet checked in between gets its page again, not the picture you had uploaded.
+5. Delete the opened files on the Mac when finished:
    ```bash
    rm -rf "$photos_dir"
    ```

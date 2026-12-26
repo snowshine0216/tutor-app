@@ -2,7 +2,8 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
-export const shot = async (page: Page, info: TestInfo, n: number, name: string): Promise<void> => {
+// Private on purpose: verify counts a numbered picture only when a step() or viewportStep() call declares it.
+const shot = async (page: Page, info: TestInfo, n: number, name: string): Promise<void> => {
   const path = info.outputPath(`${String(n).padStart(2, '0')}-${name}.png`);
   await page.screenshot({ path, fullPage: true });
   await info.attach(`${n} ${name}`, { path, contentType: 'image/png' });

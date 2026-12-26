@@ -156,6 +156,10 @@ test('J9 offsite backup status shows unset, dates, warnings, errors and retentio
   await step(page, info, 5, 'offsite-retention-note', async () => {
     await page.goto('/parent/trace');
     await expect(page.getByText(/每晚服务器备份最多保留 14 天；加密的异地备份中，文字最多保留 90 天，照片最多保留 35 天。/)).toBeVisible();
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(page.getByText(/异地备份要先在服务器上设置好才会运行。/)).toBeVisible();
+    }
   });
   expect(errors.filter((e) => e !== 'HTTP 500 /api/offsite/status' && !/status of 500|Failed to load resource/i.test(e))).toEqual([]);
 });

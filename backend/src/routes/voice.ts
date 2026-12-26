@@ -28,6 +28,7 @@ import { explainItems } from '../brain/explain';
 import { notePicker } from '../brain/pick';
 import { listAttempts } from '../memory/attempts';
 import { summarize } from '../memory/summary';
+import { tryLinkPhotos } from '../photos/link';
 import { brainDeps } from './grade';
 import type { VideoService } from '../video/service';
 import type { Settings } from '../settings/schema';
@@ -44,8 +45,17 @@ export const voiceOf = (deps: ServerDeps) => (deps.voice ?? configVoice(deps.con
 const videoTool = (deps: ServerDeps, video: VideoService) => (topic: string) =>
   (loadSettings(deps.db).videoDemos ? video.start(topic) : Promise.reject(new Error('video_off')));
 
+type Warn = (fields: object, msg: string) => void;
+const saveAndLink = (deps: ServerDeps, warn?: Warn) => {
+  const save = deps.figures.save(deps.db);
+  return (list: Parameters<typeof save>[0], items?: Parameters<typeof save>[1]) => {
+    save(list, items);
+    tryLinkPhotos(deps.db, deps.config.dataDir, warn, deps.figures);
+  };
+};
+
 // Server side of the voice tools. One save = one moment, so a checked sheet stays one check in 学习情况.
-export const voiceTools = (deps: ServerDeps, s: Settings, video?: VideoService): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
+export const voiceTools = (deps: ServerDeps, s: Settings, video?: VideoService, warn?: Warn): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
   ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
   practice: (src) => makePractice(brainDeps(deps, 'practice'), src),
   explain: async (subject, items, worksheetId) => {
@@ -54,7 +64,7 @@ export const voiceTools = (deps: ServerDeps, s: Settings, video?: VideoService):
     return explainItems(d, { subject, items, worksheetId, context });
   },
   learner: () => summarize(listAttempts(deps.db, deps.figures), new Date()),
-  save: deps.figures.save(deps.db),
+  save: saveAndLink(deps, warn),
 });
 
 // H2 (R70): the 拍照读题 page for the voice model, numbers in its English text spelled ("8 cards" → "eight cards").
@@ -133,7 +143,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id:
     const s = loadSettings(deps.db); // read when the conversation starts: hot
     let current = at;
     const sendJson = (m: object) => { if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(m)); };
-    const notifyMistake = (m: ReadingMistakeEvent | null) => { if (m) sendJson({ type: 'mistakeSaved', ...m }); };
+    const notifyMistake = (m: ReadingMistakeEvent | null) => { if (m) { tryLinkPhotos(deps.db, deps.config.dataDir, (f, msg) => req.log.warn(f, msg), deps.figures); sendJson({ type: 'mistakeSaved', ...m }); } };
     const knowledge = teachingContext(deps.db, page?.lesson.subject, page?.lesson.questions.map((x) => x.sentence).join(' '));
     const relay = startRelay({
       incidentDir: join(deps.config.dataDir, 'voice-incidents'),
@@ -149,7 +159,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id:
       settings: { ...s, knowledge, reading: page ? readingFor(page, at) : undefined },
       record: (r) => recordUsage(deps.db, r),
       now: () => new Date(),
-      tools: page ? undefined : voiceTools(deps, s, video),
+      tools: page ? undefined : voiceTools(deps, s, video, (f, m) => req.log.warn(f, m)),
       kit: page ? readingKit(page.lesson, {
         onAnswer: (n, _answer, verdict) => notifyMistake(recordTurn(deps.db, figuresOf(deps), page, n, { kind: 'answer', ...verdict }, new Date(), undefined)),
         onHelp: n => notifyMistake(recordTurn(deps.db, figuresOf(deps), page, n, { kind: 'help' }, new Date(), undefined)),

@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { evalExpr, normCmp, SUBJECTS, truthOf } from '@tutor/shared';
 import type { ServerDeps } from '../figures/feature';
 import { editReview } from '../memory/attempts';
+import { dropAttemptPhotos } from '../photos/cleanup';
+import { removePhotosSafe } from '../photos/store';
 
 const calendarDay = z.iso.date();
 const edit = z.object({
@@ -18,16 +20,27 @@ const calculatorConflict = (value: z.infer<typeof edit>) => {
   return truth !== null && (evalExpr(value.correct) !== truth || value.right !== (evalExpr(value.student) === truth));
 };
 
-// Soft-delete in one transaction: the crop is revoked with the row, orphan files go after COMMIT.
-const deleteAttempts = ({ db, config, figures }: ServerDeps, targets: string[]) => {
+const removeFilesSafe = (remove: () => void, warn: (f: object, m: string) => void) => {
+  try { remove(); } catch (error) { warn({ err: (error as Error).message }, 'remove figure files failed'); }
+};
+
+// Soft-delete in one transaction: photo lines and crops go with the row, orphan files go after COMMIT.
+const commitDelete = ({ db, figures }: ServerDeps, targets: string[]) => {
   db.exec('BEGIN');
   try {
     const remove = db.prepare('INSERT INTO deleted_attempts(id) VALUES(?)');
     targets.forEach(id => remove.run(id));
+    const photoFiles = dropAttemptPhotos(db, figures, targets);
     const files = figures.revoke(db, targets);
     db.exec('COMMIT');
-    figures.removeFiles(config.dataDir, files);
+    return { photoFiles, files };
   } catch (error) { db.exec('ROLLBACK'); throw error; }
+};
+
+const deleteAttempts = (deps: ServerDeps, targets: string[], warn: (f: object, m: string) => void) => {
+  const { photoFiles, files } = commitDelete(deps, targets);
+  removePhotosSafe(deps.config.dataDir, photoFiles, warn);
+  removeFilesSafe(() => deps.figures.removeFiles(deps.config.dataDir, files), warn);
 };
 
 type Active = ReturnType<ServerDeps['db']['prepare']>;
@@ -67,7 +80,7 @@ const deletionRoute = (app: FastifyInstance, deps: ServerDeps, active: Active) =
     if (!parsed.success) return reply.code(400).send({ code: 'bad_request' });
     const targets = [...new Set(parsed.data.ids)];
     if (targets.some(id => !active.get(id))) return reply.code(404).send({ code: 'not_found' });
-    deleteAttempts(deps, targets);
+    deleteAttempts(deps, targets, (f, m) => req.log.warn(f, m));
     return { deleted: targets.length };
   });
 };

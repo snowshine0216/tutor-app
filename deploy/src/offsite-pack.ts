@@ -16,7 +16,7 @@ export type PackResult = {
   cleanupPaths: string[];
 };
 
-const OPTIONAL_DIRS = ['lab', 'figures', 'voice-incidents'] as const;
+const OPTIONAL_DIRS = ['photos', 'lab', 'figures', 'voice-incidents'] as const;
 const OPTIONAL_FILES = ['video-tasks.json'] as const;
 
 export const createStageDir = (stageRoot: string): string => {
@@ -96,12 +96,9 @@ const copyTree = (srcDir: string, destDir: string, beforeCopy?: (src: string) =>
   return count;
 };
 
-const dirExistsNoLink = (path: string, required: boolean): boolean => {
+const dirExistsNoLink = (path: string): boolean => {
   const stat = lstatSync(path, { throwIfNoEntry: false });
-  if (!stat) {
-    if (required) throw new OffsiteError('source', 'required photo folder missing');
-    return false;
-  }
+  if (!stat) return false;
   if (!stat.isDirectory()) throw new OffsiteError('source', 'photo folder is not a directory');
   return true;
 };
@@ -109,7 +106,7 @@ const dirExistsNoLink = (path: string, required: boolean): boolean => {
 const copyOptionalEntries = (dataDir: string, filesRoot: string, beforeCopy?: (src: string) => void): string[] => {
   const included: string[] = [];
   for (const name of OPTIONAL_DIRS) {
-    if (dirExistsNoLink(join(dataDir, name), false) && copyTree(join(dataDir, name), join(filesRoot, name), beforeCopy) > 0) {
+    if (dirExistsNoLink(join(dataDir, name)) && copyTree(join(dataDir, name), join(filesRoot, name), beforeCopy) > 0) {
       included.push(name);
     }
   }
@@ -149,10 +146,12 @@ export const packPhotos = async (opts: {
 }): Promise<PackResult> => {
   const filesRoot = join(opts.stageDir, 'files');
   const traceDir = join(opts.dataDir, 'trace');
-  dirExistsNoLink(traceDir, true);
-  const traceCount = copyTree(traceDir, join(filesRoot, 'trace'), opts.beforeCopyFile);
-  if (traceCount === 0) throw new OffsiteError('source', 'no photos in trace folder');
-  const entries = ['trace', ...copyOptionalEntries(opts.dataDir, filesRoot, opts.beforeCopyFile)];
+  const hasTrace = dirExistsNoLink(traceDir);
+  const traceCount = hasTrace ? copyTree(traceDir, join(filesRoot, 'trace'), opts.beforeCopyFile) : 0;
+  const optional = copyOptionalEntries(opts.dataDir, filesRoot, opts.beforeCopyFile);
+  // 清除调用记录 empties trace/ but not photos/ (T127): only when both are empty is something wrong.
+  if (traceCount === 0 && !optional.includes('photos')) throw new OffsiteError('source', hasTrace ? 'no photos in trace folder' : 'required photo folder missing');
+  const entries = [...(traceCount ? ['trace'] : []), ...optional];
   const archive = join(opts.stageDir, 'photos.tar');
   await runTar({ tarBin: opts.tarBin, archive, filesRoot, entries, signal: opts.signal, onSpawn: opts.onSpawn });
   rmSync(filesRoot, { recursive: true, force: true });

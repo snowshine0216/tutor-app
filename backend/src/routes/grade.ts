@@ -45,6 +45,17 @@ export const unavailable = (reply: FastifyReply, e: unknown) =>
     ? reply.code(503).send({ code: e.code, missing: (e as FriendlyError & { missing: string }).missing })
     : sendError(reply, e);
 
+const keepSafe = (bd: BrainDeps, img: { mime: string; base64: string }, warn: (f: object, m: string) => void) => {
+  try {
+    bd.keepImage?.(img);
+    return bd;
+  } catch (e) {
+    warn({ err: (e as Error).message }, 'keep photo failed');
+    const { keepImage: _keepImage, ...withoutPhoto } = bd;
+    return withoutPhoto;
+  }
+};
+
 export const gradeRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   app.get('/api/cache', async () => makeGradeCache(deps.db).stats());
   app.delete('/api/cache', async () => ({ removed: makeGradeCache(deps.db).clear() }));
@@ -52,15 +63,14 @@ export const gradeRoutes = (app: FastifyInstance, deps: ServerDeps) => {
     try {
       const body = gradeBody.parse(req.body);
       const cache = loadSettings(deps.db).cacheGrading ? makeGradeCache(deps.db) : undefined; // read per request: hot
-      const graded = await gradePhoto(brainDeps(deps, 'grading'), { image: { mime: body.mime, base64: body.image }, subject: body.subject, cache, worksheetId: sheetId(body.image) });
+      const image = { mime: body.mime, base64: body.image };
+      const bd = keepSafe(brainDeps(deps, 'grading'), image, (f, m) => req.log.warn(f, m));
+      const graded = await gradePhoto(bd, { image, subject: body.subject, cache, worksheetId: sheetId(body.image) });
       deps.figures.record(deps.db, graded.worksheetId, occurrenceRows(graded.items)); // the server's own list of what this photo holds (T107 review #6)
       return { ...graded, features: { figures: deps.figures.enabled } };
     } catch (e) { return unavailable(reply, e); }
   });
   app.post('/api/regrade', async (req, reply) => {
-    try {
-      const body = regradeBody.parse(req.body);
-      return { items: await regrade(brainDeps(deps, 'grading'), body) };
-    } catch (e) { return unavailable(reply, e); }
+    try { return { items: await regrade(brainDeps(deps, 'grading'), regradeBody.parse(req.body)) }; } catch (e) { return unavailable(reply, e); }
   });
 };

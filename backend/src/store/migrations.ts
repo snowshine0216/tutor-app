@@ -105,4 +105,18 @@ export const MIGRATIONS: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS trace_export (
      id INTEGER PRIMARY KEY CHECK (id = 1), db_id TEXT NOT NULL,
      last_id INTEGER NOT NULL DEFAULT 0, skipped INTEGER NOT NULL DEFAULT 0, clear_at INTEGER);`,
+  // 15: T127 worksheet photo per attempt row (whole page or parent upload). origin: sheet | parent | none (removed).
+  // attempt_sources: the photo a 拍照读题 row came from (first 16 characters of its hash); 检查 rows have worksheet_id.
+  `CREATE TABLE IF NOT EXISTS attempt_photos (
+     attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE,
+     file TEXT NOT NULL DEFAULT '',
+     origin TEXT NOT NULL CHECK(origin IN ('sheet', 'parent', 'none')));
+   CREATE INDEX IF NOT EXISTS attempt_photos_file ON attempt_photos (file);
+   CREATE TABLE IF NOT EXISTS attempt_sources (
+     attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE,
+     photo TEXT NOT NULL);
+   CREATE INDEX IF NOT EXISTS attempt_sources_photo ON attempt_sources (photo);
+   CREATE INDEX IF NOT EXISTS attempts_worksheet ON attempts (worksheet_id, ts);
+   CREATE INDEX IF NOT EXISTS reading_sessions_attempt ON reading_sessions (attempt_id);
+   CREATE INDEX IF NOT EXISTS usage_purpose_ref ON usage (purpose, ref);`,
 ];

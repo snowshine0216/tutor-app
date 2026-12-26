@@ -12,6 +12,8 @@ import { attemptManagementRoutes } from './attempt-management';
 import { bindingSchema, hasForeignFigureKey, linkAll } from '../figures/bind';
 import type { Resolved } from '../figures/store';
 import type { Db } from '../store/db';
+import { tryLinkPhotos } from '../photos/link';
+import { attachPhotos } from '../photos/read';
 
 const attemptBase = z.object({
   knowledgeId: z.number().int().positive().optional(), source: z.enum(['homework', 'practice']), subject: z.enum(SUBJECTS), skill: z.string().max(80),
@@ -54,7 +56,7 @@ const historyPage = (deps: ServerDeps, query: unknown) => {
   const attempts = knowledgeId ? forTopic(deps.db, deps.figures, knowledgeId) : listAttempts(deps.db, deps.figures);
   const figures = deps.figures.enabled;
   const history = attemptHistory(attempts, filter, { page, size }, figures);
-  return { ...history, rows: withTopics(deps.db, deps.figures.heal(deps.db, deps.config.dataDir, history.rows)) };
+  return { ...history, rows: attachPhotos(deps.db, withTopics(deps.db, deps.figures.heal(deps.db, deps.config.dataDir, history.rows))) };
 };
 
 export const memoryRoutes = (app: FastifyInstance, deps: ServerDeps) => {
@@ -78,6 +80,7 @@ const creationRoute = (app: FastifyInstance, deps: ServerDeps) => {
       const resolved = deps.figures.resolve(deps.db, inputs, now);
       const list = inputs.map((a) => toAttempt(a, now, newId()));
       commitAttempts(deps.db, inputs, list, resolved);
+      tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => req.log.warn(f, m), deps.figures);
       return { saved: list.length };
     } catch (e) { return sendError(reply, e); }
   });
