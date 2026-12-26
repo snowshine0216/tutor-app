@@ -1,0 +1,122 @@
+// I/O edge of the rubric cards (T129). No model is called.
+//   npm run eval:rubric -- sheet --rubric E-method --batch 1 [--count 20] [--from <practice replies.json>]...
+//   npm run eval:rubric -- agree --rubric E-method --batch 1
+//   npm run eval:rubric -- status
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { readSheet as readLabelSheet } from '../labels';
+import { fromCaller, LABELS, LIVE_PRACTICE, PRACTICE_DIR } from '../paths';
+import { agreeReport } from './agree';
+import { chooseBatch, type Used } from './batch';
+import { currentOf, isApproved, labelName, readCards, type Card } from './cards';
+import { examplesOf, type ByCode, type Recording } from './examples';
+import { readSheet, renderSheet, type Sheet } from './sheet';
+import { statusReport } from './status';
+
+export type Places = { cards: string; batches: string; practice: string; labels: string };
+
+const rubrics = fileURLToPath(new URL('../../../evals/rubrics', import.meta.url));
+const PLACES: Places = { cards: join(rubrics, 'cards.yaml'), batches: join(rubrics, 'batches'), practice: PRACTICE_DIR, labels: LABELS };
+const RECORDINGS = ['live-20261212-07c7159-deepseek-low.replies.json', basename(LIVE_PRACTICE)];
+const USAGE = 'Usage: npm run eval:rubric -- sheet|agree --rubric E-method|G-leak --batch N [--count 20] [--from <replies.json>] | status';
+const ROLES = ['parent', 'second'] as const;
+
+const fail = (why: string): never => { throw new Error(why); };
+const whole = (value: string | undefined, name: string) =>
+  (/^[1-9]\d*$/.test(value ?? '') ? Number(value) : fail(`--${name} must be a whole number from 1 (got ${value ?? 'nothing'})\n${USAGE}`));
+
+const parse = (argv: readonly string[]) => {
+  const [cmd, ...rest] = argv;
+  if (cmd !== 'sheet' && cmd !== 'agree' && cmd !== 'status') return fail(USAGE);
+  const options = { rubric: { type: 'string' }, batch: { type: 'string' }, count: { type: 'string' }, from: { type: 'string', multiple: true } } as const;
+  const { values } = parseArgs({ args: rest, options });
+  return { ...values, cmd: cmd as 'sheet' | 'agree' | 'status' };
+};
+type Args = ReturnType<typeof parse>;
+
+const loadCards = (p: Places) => readCards(readFileSync(p.cards, 'utf8'), p.cards);
+const cardFor = (p: Places, id: string | undefined): Card => {
+  const cards = loadCards(p);
+  const card = cards.find((c) => c.id === id) ?? fail(`no card ${id ?? '(name one with --rubric)'}; the cards are ${cards.map((c) => c.id).join(', ')}`);
+  if (card.id !== 'E-method' && card.id !== 'G-leak') fail(`${card.id} is judged on real conversations: label them in Phoenix, never in a committed folder`);
+  return card;
+};
+
+// A link counts as where it points.
+const recordingPath = (p: Places, typed: string): string => {
+  const path = fromCaller(typed);
+  if (!existsSync(path)) return fail(`${typed}: no such file`);
+  const real = realpathSync(path);
+  return dirname(real) === realpathSync(p.practice) ? real : fail(`${typed} is outside qa/evals/practice/; only the committed recordings are used`);
+};
+
+const load = (path: string): Recording => {
+  const recorded = JSON.parse(readFileSync(path, 'utf8'));
+  const ok = Array.isArray(recorded) && recorded.every((r) => (r?.kind === 'practice' || r?.kind === 'explain') && Array.isArray(r.calls));
+  return ok ? { file: basename(path), recorded } : fail(`${basename(path)}: not a practice recording; name a live-*.replies.json`);
+};
+
+const sheetsIn = (p: Places): Sheet[] => (existsSync(p.batches) ? readdirSync(p.batches) : [])
+  .filter((f) => f.endsWith('.yaml')).sort().map((f) => readSheet(readFileSync(join(p.batches, f), 'utf8'), join(p.batches, f)));
+
+const usedBy = (p: Places, card: Card): Used[] => {
+  const labelled = readLabelSheet(readFileSync(p.labels, 'utf8'));
+  return [
+    ...labelled.items.map((x) => ({ from: basename(labelled.from), source: x.source })),
+    ...sheetsIn(p).filter((s) => s.rubric === card.id).flatMap((s) => s.rows),
+  ];
+};
+
+const pathsFor = (p: Places, name: string, batch: number) => ROLES.map((role) => join(p.batches, `${name}-b${batch}.${role}.yaml`));
+
+const examplesFor = (p: Places, rubric: ByCode, from: readonly string[]) => {
+  const defaults = RECORDINGS.map((f) => join(p.practice, f));
+  const chosen = from.length ? from.map((f) => recordingPath(p, f)) : defaults;
+  const known = new Set([...defaults, ...chosen].map((f) => realpathSync(f)));
+  return { candidates: examplesOf(rubric, [...new Set(chosen)].map(load)), all: examplesOf(rubric, [...known].map(load)) };
+};
+
+const makeSheets = (p: Places, a: Args): string => {
+  const card = cardFor(p, a.rubric);
+  const [batch, count] = [whole(a.batch, 'batch'), whole(a.count ?? '20', 'count')];
+  const examples = examplesFor(p, card.id as ByCode, a.from ?? []);
+  if (!isApproved(card)) fail(`${card.id} is ${currentOf(card).version}: the parent approves the wording before anyone labels (docs/qa/rubrics.md)`);
+  const paths = pathsFor(p, labelName(card), batch);
+  const taken = paths.find((f) => existsSync(f));
+  if (taken) fail(`${taken} already exists and is never overwritten; use another --batch`);
+  const chosen = chooseBatch({ seed: `${card.id}|${currentOf(card).version}|${batch}`, count, ...examples, used: usedBy(p, card) });
+  mkdirSync(p.batches, { recursive: true });
+  paths.forEach((f, k) => writeFileSync(f, renderSheet(card, batch, chosen, ROLES[k]), { flag: 'wx' }));
+  return `wrote ${chosen.length} examples for each reader:\n${paths.join('\n')}`;
+};
+
+// The sheets of the current version; else those of an older one, so that the report can say they do not count.
+const agree = (p: Places, a: Args): string => {
+  const card = cardFor(p, a.rubric);
+  const batch = whole(a.batch, 'batch');
+  const current = pathsFor(p, labelName(card), batch);
+  const older = sheetsIn(p).filter((s) => s.rubric === card.id && s.batch === batch && s.file.endsWith('.parent.yaml')).map((s) => s.file);
+  const paths = current.some((f) => existsSync(f)) || !older.length ? current : [older[0], older[0].replace(/parent\.yaml$/, 'second.yaml')];
+  const missing = paths.find((f) => !existsSync(f));
+  if (missing) fail(`no sheets for batch ${batch}: ${missing} is missing; make them with the sheet command`);
+  const [parent, second] = paths.map((f) => readSheet(readFileSync(f, 'utf8'), f));
+  return agreeReport(card, parent, second);
+};
+
+export const main = (argv: readonly string[], places: Places = PLACES): { code: number; out: string } => {
+  try {
+    const a = parse(argv);
+    const run = { sheet: () => makeSheets(places, a), agree: () => agree(places, a), status: () => statusReport(loadCards(places), sheetsIn(places)) };
+    return { code: 0, out: run[a.cmd]() };
+  } catch (e) {
+    return { code: 1, out: (e as Error).message };
+  }
+};
+
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { code, out } = main(process.argv.slice(2));
+  (code ? console.error : console.log)(out);
+  process.exitCode = code;
+}

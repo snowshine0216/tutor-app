@@ -1,0 +1,76 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { parse, stringify } from 'yaml';
+import { currentOf, fingerprintOf, isApproved, labelName, readCards } from './cards';
+
+const TEXT = readFileSync(new URL('../../../evals/rubrics/cards.yaml', import.meta.url), 'utf8');
+type Doc = { cards: any[] };
+const edit = (change: (d: Doc) => void) => { const d = parse(TEXT) as Doc; change(d); return stringify(d); };
+const load = (text = TEXT) => readCards(text, 'cards.yaml');
+const entry = (version: string, card: object) => ({ version, date: '2026-12-26', change: 'x', fingerprint: fingerprintOf(card) });
+const withVersions = (...versions: string[]) => edit((d) => { d.cards[0].history = [d.cards[0].history[0], ...versions.map((v) => entry(v, d.cards[0]))]; });
+
+describe('rubric cards', () => {
+  it('CARDS: the six cards load from one file, all 1.0 and approved on 2026-12-25', () => {
+    const cards = load();
+    expect(cards.map((c) => c.id)).toEqual(['E-method', 'G-leak', 'V-progress', 'V-letter', 'V-ask', 'T-step']);
+    expect(cards.map((c) => c.scope)).toEqual(['single', 'single', 'multi', 'multi', 'multi', 'multi']);
+    expect(cards.map(currentOf)).toEqual(cards.map((c) => (
+      { version: '1.0', date: '2026-12-25', change: 'approved by the parent, wording unchanged', fingerprint: c.history[0].fingerprint })));
+    expect(cards.map((c) => c.history.map((h) => h.version))).toEqual(cards.map(() => ['draft-1', '1.0']));
+    expect(cards.map(isApproved)).toEqual(cards.map(() => true));
+    expect(cards.map(labelName)[0]).toBe('e-method-v1.0');
+  });
+
+  it('CARDS: the wording is plan B\'s, including text with # : and quotes', () => {
+    const [method, leak, , letter] = load();
+    expect(method.question).toBe('Does an explanation that crosses ten go through ten?');
+    expect(method.examples.fail_borderline).toBe('16 − 8 ○ 9: “16 − 8 = 8，8 比 9 小。” It is correct, but does not show how to get 8.');
+    expect(leak.examples.fail).toBe('“答案是 13。”');
+    expect(letter.not_applicable).toBe('“How are ____?”, where “you” is the real answer.');
+  });
+
+  it('CARDS: changed wording without a new version is refused, and the message says what to do', () => {
+    const changed = edit((d) => { d.cards[1].ignore = 'nothing'; });
+    expect(() => load(changed)).toThrow(/cards\.yaml: G-leak: .*history.*fingerprint [0-9a-f]{12}/);
+  });
+
+  it('CARDS: the fingerprint ignores key order and line wrapping, and not the words', () => {
+    const card = { id: 'a', ignore: 'tone and length', examples: { pass: 'p', fail: 'f' } };
+    const same = { examples: { fail: 'f', pass: 'p' }, ignore: 'tone and\n  length ', id: 'a', history: [1] };
+    expect(fingerprintOf(same)).toBe(fingerprintOf(card));
+    expect(fingerprintOf({ ...card, ignore: 'tone' })).not.toBe(fingerprintOf(card));
+  });
+
+  it('CARDS: a missing field, another card or a missing card is refused by name', () => {
+    expect(() => load(edit((d) => { delete d.cards[0].examples.fail; }))).toThrow(/cards\.yaml: E-method: examples\.fail/);
+    expect(() => load(edit((d) => { d.cards[0].note = 'x'; }))).toThrow(/E-method.*note/);
+    expect(() => load(edit((d) => { d.cards.pop(); }))).toThrow(/exactly these cards/);
+    expect(() => load(edit((d) => { d.cards[5].id = 'C-tone'; }))).toThrow(/exactly these cards/);
+    expect(() => load('cards: [')).toThrow(/cards\.yaml: cannot read/);
+  });
+
+  it('CARDS: a voice card says which turns count, in the card and its fingerprint', { meta: { guards: ['R340.3'] } }, () => {
+    expect(load().map((c) => c.span)).toEqual([
+      undefined, undefined, 'from the question to the tutor\'s next reply', 'her answer, the check, her confirmation',
+      'her request and the reply', 'her answer, the reply, her next try',
+    ]);
+    expect(() => load(edit((d) => { d.cards[2].span = 'one reply'; }))).toThrow(/V-progress: the wording does not match/);
+    expect(() => load(edit((d) => { delete d.cards[2].span; }))).toThrow(/V-progress: span: a multi card needs one/);
+    expect(() => load(edit((d) => { d.cards[0].span = 'one reply'; }))).toThrow(/E-method: span: a single card has none/);
+  });
+
+  it('VERSION: approval adds 1.0, wording changes add 1.1 or 2.0, and each gets its own label name', () => {
+    const [approved] = load(withVersions('1.0'));
+    expect(isApproved(approved)).toBe(true);
+    expect(labelName(approved)).toBe('e-method-v1.0');
+    expect(labelName(load(withVersions('draft-2', '1.0', '1.1', '2.0'))[0])).toBe('e-method-v2.0');
+  });
+
+  it('VERSION: a version out of order or written without quotes is refused', () => {
+    [['1.1'], ['1.0', '1.0'], ['1.0', '1.2'], ['1.0', '2.1'], ['1.0', 'draft-2'], ['draft-3']]
+      .forEach((v) => expect(() => load(withVersions(...v)), v.join()).toThrow(/E-method: history: .*cannot follow/));
+    const unquoted = TEXT.replace("version: '1.0'", 'version: 1.0');
+    expect(() => load(unquoted)).toThrow(/E-method: history\.1\.version.*quotes/);
+  });
+});
