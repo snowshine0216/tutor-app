@@ -49,6 +49,12 @@ acs:
     kind: ui
     evidence:
       - 'journey: J9 :: 7 trace-call-attempts'
+  - id: REPLAY
+    text: 'Reading and grading replay checks pass with zero spend.'
+    kind: eval
+    evidence:
+      - 'eval: @run/reading.json'
+      - 'eval: @run/grading.json'
   - id: H1
     text: 'The parent accepted recording every request attempt of a model call on 2026-12-26. Seeing it on a real call after the merge is the open task in tasks/todo-call-attempts.md.'
     kind: human
