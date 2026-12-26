@@ -179,3 +179,4 @@ acs:
     evidence:
       - 'parent: 2026-12-25 accepted the spec ("accept") in docs/SPEC-notes-when-explaining.md'
       - 'parent: 2026-12-26 accepted the rules added after reviews ("Agree, committed") in docs/SPEC-notes-when-explaining.md'
+      - 'parent: 2026-12-26 accepted the rules changed after the last review ("agree, committed") in docs/SPEC-notes-when-explaining.md'
