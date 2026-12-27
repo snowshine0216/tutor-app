@@ -275,8 +275,9 @@ journeys:
     title: Parent switches the grading model
     result: covers saving the 批改作业 model, the next grade using it (ledger cross-check), 调用记录 showing it, and
       saving the learner profile (`年级`, `年龄`, `教材`, `老师要知道的事`) under 孩子和老师 at 1280 and 390 px. It checks grade
-      changes during age saves, inline save errors, preservation of newer text and save results, and
-      confirmation alongside an unrelated error.
+      changes during age saves, refused age keeping its error on grade change, inline save errors with
+      matching red borders on select and input, out-of-order saves across settings, preservation of newer text
+      and save results, and confirmation alongside an unrelated error.
     subFeatures:
       - j7-switch
       - j7-next-grade
@@ -303,6 +304,9 @@ journeys:
       - J7 keeps newer profile text when an earlier save replies
       - J7 only shows results from the latest age and grade saves
       - J7 shows a profile save alongside an unrelated settings error
+      - J7 keeps newer settings across out-of-order saves
+      - J7 keeps a refused age error when grade changes
+      - J7 shows a red border on an invalid grade select
     steps:
       - 1 graded-by-qwen
       - 2 settings-before
@@ -323,6 +327,9 @@ journeys:
       - 1 profile-before-390
       - 2 profile-saved-390
       - 3 profile-reloaded-390
+      - 1 settings-out-of-order
+      - 1 refused-age-grade-change
+      - 1 select-invalid-border
     caseSteps:
       "J7 parent switches the grading model: the next check uses it, and the call record shows it":
         - 1 graded-by-qwen
@@ -354,6 +361,12 @@ journeys:
         - 1 profile-latest-save-message
       J7 shows a profile save alongside an unrelated settings error:
         - 1 profile-saved-with-other-error
+      J7 keeps newer settings across out-of-order saves:
+        - 1 settings-out-of-order
+      J7 keeps a refused age error when grade changes:
+        - 1 refused-age-grade-change
+      J7 shows a red border on an invalid grade select:
+        - 1 select-invalid-border
     acIds:
       - T147.PAGE
       - T46.AC1

@@ -1,11 +1,12 @@
 task: T147
-since: 29212145fe806b8f749b18cea0805370aa43a4bc
+since: f0628342113553ade5541a1b807bd21f8759780c
 acs:
   - id: SAME
     text: 'With the default profile every prompt builder and the voice instructions give the bytes of the merge base, over subjects, options, figures and notes.'
     kind: unit
     evidence:
       - 'test: backend/src/brain/profile-same.test.ts :: SAME: every prompt builder and voice instruction matches the merge base byte for byte'
+      - 'test: backend/src/brain/profile-same.test.ts :: SAME: default voice tool specs match the merge base byte for byte'
   - id: PACK
     text: 'Grade text, skills and number rules come from the pack only, and the static test fails when a grade is written elsewhere.'
     kind: unit
@@ -19,11 +20,14 @@ acs:
     kind: unit
     evidence:
       - 'test: backend/src/routes/learner-profile.test.ts :: FLOW: another age, textbook and test pack reach every listed prompt through the real routes'
+      - 'test: backend/src/routes/learner-profile.test.ts :: FLOW: /api/read/ask verdict branch uses the custom grade pack'
       - 'test: backend/src/routes/learner-profile-voice.test.ts :: an open talk keeps the profile it started with across practice, sheet explain, note picking, get_method and video'
       - 'test: backend/src/routes/learner-profile-voice.test.ts :: FLOW covers talk/reading get_method, /api/read/ask notes, sheet explainer notes, voice make_video and reading persona update'
+      - 'test: backend/src/routes/learner-profile-voice.test.ts :: reading voice make_video keeps the session profile after settings change'
       - 'test: backend/src/routes/lab.test.ts :: uses the active learner profile prompt and isolates fixture stats by profile'
       - 'test: backend/src/lab/store.test.ts :: keys lab runs by learner facts instead of prompt wording and ignores learnerNote'
       - 'test: backend/src/lab/store.test.ts :: counts unstamped fixture runs as the default profile'
+      - 'test: web/src/pages/Practice.test.tsx :: takes skill chips from the active grade pack'
   - id: NOTE
     text: 'The note reaches the three prompts it may reach and no other, as data, and is limited to 200 characters.'
     kind: unit
@@ -34,6 +38,7 @@ acs:
     kind: unit
     evidence:
       - 'test: backend/src/settings/profile-save.test.ts :: SAVE: saves valid fields, rejects out-of-range/non-int/string age, empty textbook, and >200 note, and recovers from old/broken/newer stored values'
+      - 'test: web/src/tutor.test.tsx :: applySettings merges only provided keys and keeps unrelated prefs'
   - id: PAGE
     text: 'The 设置 journey passes at both sizes.'
     kind: ui
@@ -52,6 +57,9 @@ acs:
       - 'journey: J7 :: 1 profile-draft-after-reply'
       - 'journey: J7 :: 1 profile-latest-save-message'
       - 'journey: J7 :: 1 profile-saved-with-other-error'
+      - 'journey: J7 :: 1 settings-out-of-order'
+      - 'journey: J7 :: 1 refused-age-grade-change'
+      - 'journey: J7 :: 1 select-invalid-border'
   - id: REPLAY
     text: 'The free grading, practice and reading replays give the same results as before.'
     kind: eval

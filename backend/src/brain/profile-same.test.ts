@@ -9,10 +9,12 @@ import { readPrompt, READING_RULES, RULES_CHECKED } from './reading-prompt';
 import { explainContext, followupContext } from '../memory/note-prompt';
 import { personaFor } from '../voice/persona';
 import { methodResult } from '../voice/tools/get-method';
+import { MAKE_VIDEO, TOOL_SPECS, toolSpecsFor } from '../voice/tools/specs';
 import { videoPrompt } from '../video/happywan';
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const fixturePath = join(dir, '__fixtures__', 't147-baseline-prompts.json');
+const toolSpecsFixturePath = join(dir, '__fixtures__', 't147-baseline-tool-specs.json');
 
 const sampleNote: Entry = {
   id: 1,
@@ -118,4 +120,15 @@ it('SAME: every prompt builder and voice instruction matches the merge base byte
   for (const key of Object.keys(expected)) {
     expect(actual[key], key).toBe(expected[key]);
   }
+});
+
+it('SAME: default voice tool specs match the merge base byte for byte', { meta: { guards: ['R364.31'] } }, () => {
+  const expected = JSON.parse(readFileSync(toolSpecsFixturePath, 'utf8'));
+  const actual = {
+    TOOL_SPECS,
+    MAKE_VIDEO,
+    videoOff: toolSpecsFor({ video: false }),
+    videoOn: toolSpecsFor({ video: true }),
+  };
+  expect(actual).toEqual(expected);
 });

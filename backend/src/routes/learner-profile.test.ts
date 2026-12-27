@@ -108,4 +108,20 @@ describe('learner profile flow and privacy across real routes', () => {
       expect(h.provider.calls[1].prompt).toContain('Test Grade');
     } finally { await h.app.close(); }
   });
+
+  it('FLOW: /api/read/ask verdict branch uses the custom grade pack', { meta: { guards: ['R364.32'] } }, async () => {
+    const englishReadReply = JSON.stringify({
+      subject: 'english', visibleLabels: ['1'], points: [],
+      questions: [{ label: '1', kind: 'choose', sentence: 'Pick the pet.', options: ['cat', 'dog'], meaning: '选宠物', prompt: 'Which one?', answer: 'cat', check: { kind: 'none' } }],
+    });
+    const askReply = JSON.stringify({ reply: 'Look at the word again. Do you understand?' });
+    const h = await setupProfileServer([englishReadReply, askReply], { gradePacks: [GRADE_1, TEST_PACK] });
+    try {
+      await h.app.inject({ method: 'PUT', url: '/api/settings', payload: { grade: 'g-test', age: 9, textbook: '北师大版' } });
+      const readRes = (await h.app.inject({ method: 'POST', url: '/api/read', payload: { image: 'AAA', focus: '' } })).json();
+      await h.app.inject({ method: 'POST', url: '/api/read/ask', payload: { id: readRes.id, question: 'dog', n: 1 } });
+      expect(lastPrompt(h.provider.calls)).toContain('测试年级');
+      expect(lastPrompt(h.provider.calls)).not.toContain('一年级');
+    } finally { await h.app.close(); }
+  });
 });

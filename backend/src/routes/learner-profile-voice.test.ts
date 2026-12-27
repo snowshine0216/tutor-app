@@ -140,4 +140,19 @@ describe('voice session profile isolation and real-route wiring', () => {
       await checkReadingWiring(h);
     } finally { await h.app.close(); }
   });
+
+  it('reading voice make_video keeps the session profile after settings change', { meta: { guards: ['R364.33'] } }, async () => {
+    const h = await setupProfileServer([readTwoReply], { gradePacks: [GRADE_1, TEST_PACK] });
+    try {
+      await putTestProfile(h);
+      const readRes = (await h.app.inject({ method: 'POST', url: '/api/read', payload: { image: 'AAA', focus: '' } })).json();
+      const rws = await openReading(h, readRes.id, 1);
+      await putDefaultProfile(h);
+      h.voice.emit().toolCalls?.([{ callId: 'r-video', name: 'make_video', args: { topic: '3 + 4' } }]);
+      await waitFor(() => toolOutputs(h).some((o) => o.callId === 'r-video'));
+      ['九岁', '测试年级'].forEach((s) => expect(h.videoPrompts[0]).toContain(s));
+      ['七岁', '一年级'].forEach((s) => expect(h.videoPrompts[0]).not.toContain(s));
+      rws.terminate();
+    } finally { await h.app.close(); }
+  });
 });

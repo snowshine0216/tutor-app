@@ -3,6 +3,7 @@
 // cross-checked in the call ledger (/api/usage/calls), not only on screen.
 import { expect, test, type Page } from '@playwright/test';
 import { blurInput, checkProfileAt1280, checkProfileAt390, expectInline, failProfileSaves, keepDraftAfterReply, keepLatestSaveMessage, openWithTestPacks, saveField, settingsPut, statusLine } from '../profile-settings';
+import { checkRefusedAgeGradeChange, checkSelectInvalidBorder, checkSettingsOutOfOrder } from '../profile-settings-edges';
 import { checkSheet, consoleErrors, MAC, step } from './steps';
 
 test.use(MAC);
@@ -12,7 +13,7 @@ type Row = { ts: number; purpose: string; model: string; ok: boolean };
 // Put the default back, so the journey can run again on the same server (--repeat-each, QA_REUSE; P2 review #11).
 test.afterEach(async ({ request }) => {
   await request.put('/api/settings', {
-    data: { grading: { provider: 'qwen', effort: 'low' }, grade: 'g1', age: 7, textbook: '人教版', learnerNote: '' },
+    data: { grading: { provider: 'qwen', effort: 'low' }, grade: 'g1', age: 7, textbook: '人教版', learnerNote: '', videoDemos: false },
   });
 });
 
@@ -191,3 +192,7 @@ test('J7 shows a profile save alongside an unrelated settings error', { annotati
     await expect(statusLine(page)).toHaveText('请输入数字');
   });
 });
+
+test('J7 keeps newer settings across out-of-order saves', { annotation: { type: 'guard', description: 'R364.27' } }, async ({ page }, info) => { expect(await checkSettingsOutOfOrder(page, info)).toEqual({ age: '10', demo: false }); });
+test('J7 keeps a refused age error when grade changes', { annotation: { type: 'guard', description: 'R364.29' } }, async ({ page }, info) => { expect(await checkRefusedAgeGradeChange(page, info)).toEqual({ patch: { grade: 'g2' }, age: '70', invalid: 'true' }); });
+test('J7 shows a red border on an invalid grade select', { annotation: { type: 'guard', description: 'R364.30' } }, async ({ page }, info) => { await expect(await checkSelectInvalidBorder(page, info)).toHaveCSS('border-top-color', 'rgb(226, 59, 92)'); });
