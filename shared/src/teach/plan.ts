@@ -1,4 +1,5 @@
 // Pure validator for a teaching plan before the child hears anything (SPEC §4.3).
+import type { NumberRule } from '../grades';
 import { hasChinese } from '../practice-diversity';
 import { answerKeyMatch, evalExpr, normCmp, plausible, toNum, truthOf } from '../verify';
 import {
@@ -13,10 +14,10 @@ import { MAX_PLAN_STEPS, MIN_PLAN_STEPS, type NoteState, type TalkLanguage, type
 
 const stepTexts = (s: TeachStep) => [s.question, s.hint, s.together, s.questionZh ?? '', s.hintZh ?? '', s.togetherZh ?? ''];
 
-const calcCheckProblem = (step: TeachStep, i: number): string[] => {
+const calcCheckProblem = (step: TeachStep, i: number, rule?: NumberRule): string[] => {
   if (step.check.kind !== 'calc') return step.check.accepted.length ? [] : [`step ${i + 1}: accepted answers empty`];
   const val = evalExpr(step.check.expr);
-  if (val === null || !plausible(val)) return [`step ${i + 1}: calculation "${step.check.expr}" is not valid Grade 1 math`];
+  if (val === null || !plausible(val, rule)) return [`step ${i + 1}: calculation "${step.check.expr}" is outside the grade pack number rule`];
   return val === step.check.expected ? [] : [`step ${i + 1}: calculation "${step.check.expr}" = ${val}, expected ${step.check.expected}`];
 };
 
@@ -24,7 +25,7 @@ const togetherProblems = (text: string | undefined, label: string): string[] =>
   text && (countQuestions(text) !== SPOKEN_LIMITS.noQuestions || splitSentences(text).length !== SPOKEN_LIMITS.togetherSentences)
     ? [`${label} must be one statement without a question`] : [];
 
-const stepStructureProblems = (step: TeachStep, i: number, item: TeachItem): string[] => [
+const stepStructureProblems = (step: TeachStep, i: number, item: TeachItem, rule?: NumberRule): string[] => [
   ...(!step.goal.trim() || !step.question.trim() || !step.hint.trim() || !step.together.trim() ? [`step ${i + 1}: empty required field`] : []),
   ...(countQuestions(step.question) === SPOKEN_LIMITS.questions ? [] : [`step ${i + 1}: expected exactly 1 question, got ${countQuestions(step.question)}`]),
   ...(countQuestions(step.hint) === SPOKEN_LIMITS.questions ? [] : [`step ${i + 1}: hint must be exactly 1 question, got ${countQuestions(step.hint)}`]),
@@ -35,7 +36,7 @@ const stepStructureProblems = (step: TeachStep, i: number, item: TeachItem): str
   ...(item.kind === 'english' && step.hintZh && countQuestions(step.hintZh) !== SPOKEN_LIMITS.questions ? [`step ${i + 1}: hintZh must be exactly 1 question`] : []),
   ...togetherProblems(step.together, `step ${i + 1}: together`),
   ...togetherProblems(step.togetherZh, `step ${i + 1}: togetherZh`),
-  ...calcCheckProblem(step, i),
+  ...calcCheckProblem(step, i, rule),
   ...stepTexts(step).flatMap((t) => (t && hasFalseEquation(t) ? [`step ${i + 1}: false calculation in "${t}"`] : [])),
 ];
 
@@ -130,12 +131,12 @@ const spokenLineProblems = (plan: TeachPlan, item: TeachItem): string[] => {
   });
 };
 
-export const planProblems = (plan: TeachPlan, item: TeachItem): string[] => {
+export const planProblems = (plan: TeachPlan, item: TeachItem, rule?: NumberRule): string[] => {
   const count = plan.steps.length;
   const last = plan.steps[count - 1];
   return [
     ...(count < MIN_PLAN_STEPS || count > MAX_PLAN_STEPS ? [`plan must have ${MIN_PLAN_STEPS} to ${MAX_PLAN_STEPS} steps (got ${count})`] : []),
-    ...plan.steps.flatMap((s, i) => stepStructureProblems(s, i, item)),
+    ...plan.steps.flatMap((s, i) => stepStructureProblems(s, i, item, rule)),
     ...(last && !expectedMatchesItem(last, item) ? ['last step does not give the right final answer'] : []),
     ...closingProblems(plan),
     ...noteProblems(plan, item),

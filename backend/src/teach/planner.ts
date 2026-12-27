@@ -37,8 +37,8 @@ type PlanResult =
 
 const attemptPlan = async (d: BrainDeps, item: TeachItem, priorProblems: string[], attempt: number): Promise<PlanResult> => {
   try {
-    const plan = await callOnce(d, { prompt: plannerPrompt(item, priorProblems) }, { purpose: 'teach-plan', ref: item.id }, parsePlan);
-    const problems = planProblems(plan, item);
+    const plan = await callOnce(d, { prompt: plannerPrompt(item, priorProblems, d.profile) }, { purpose: 'teach-plan', ref: item.id }, parsePlan);
+    const problems = planProblems(plan, item, d.profile?.pack.numberRule);
     if (!problems.length) return { ok: true, plan, attempts: attempt };
     return { ok: false, fallback: 'written', problems, attempts: attempt };
   } catch (e) {

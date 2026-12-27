@@ -1,7 +1,7 @@
 // Speaker I/O: prefers the plan's own words; calls the model for questions, wrong reasons, off-topic chat, and second misses.
 // Every spoken line is checked by code before it goes out; violations fall back to a safe line built from the plan.
 import { z } from 'zod';
-import { checkSpokenLine, norm, toNum, type NoteState, type SayReason, type TalkLanguage, type TeachItem, type TeachNote, type TeachStep } from '@tutor/shared';
+import { checkSpokenLine, norm, toNum, type ResolvedProfile, type NoteState, type SayReason, type TalkLanguage, type TeachItem, type TeachNote, type TeachStep } from '@tutor/shared';
 import { callOnce, type BrainDeps } from '../brain/call';
 import { speakerPrompt } from './prompts';
 
@@ -49,13 +49,13 @@ const modelReason = (reason: SayReason): 'question' | 'wrong' | 'off_topic' | 'm
   return 'wrong';
 };
 
-const buildPrompt = (input: SpeakTurnInput) => speakerPrompt({
+const buildPrompt = (input: SpeakTurnInput, profile?: ResolvedProfile) => speakerPrompt({
   kind: input.item.kind, question: input.item.question, currentStep: input.currentStep,
   childText: input.childText, reason: modelReason(input.reason), language: input.language,
   returnQuestion: input.returnQuestion, note: input.note, isLookedUpReference: input.isLookedUpReference,
   ...(input.whyWrong && sameAsSheetAnswer(input.childText, input.item) ? { whyWrong: input.whyWrong } : {}),
   isLastStep: input.isLastStep,
-});
+}, profile);
 
 const spokenReply = z.object({ say: z.string().trim() }).strict();
 
@@ -86,7 +86,7 @@ const validateReply = (raw: string, input: SpeakTurnInput): SpeakResult => {
 export const speakTurn = async (d: BrainDeps, input: SpeakTurnInput): Promise<SpeakResult> => {
   if (input.source === 'plan') return { text: input.planText, usedFallback: false, problems: [] };
   try {
-    const raw = await callOnce(d, { prompt: buildPrompt(input) }, { purpose: 'teach-speak', ref: input.item.id }, parseReply);
+    const raw = await callOnce(d, { prompt: buildPrompt(input, d.profile) }, { purpose: 'teach-speak', ref: input.item.id }, parseReply);
     return validateReply(raw, input);
   } catch (e) {
     return { text: safeFallback(input), usedFallback: true, problems: [(e as Error).message] };
