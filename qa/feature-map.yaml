@@ -1021,6 +1021,59 @@ journeys:
         - 5 ended-saved-once
     acIds:
       - T103.T5
+  - id: J19
+    title: Finish the worksheet first
+    result: runs with follow-up off, opens the chat address directly and redirects to 检查作业, reads a photo through
+      the last question, plays the original and explanation, keeps the review, vocabulary and video controls,
+      and makes no follow-up or voice-chat request at 1280 and 390 px.
+    subFeatures:
+      - j19-talk-redirect
+      - j19-read-to-end
+      - j19-no-followup
+      - j19-old-page
+      - j19-video-copy
+    routes:
+      - /talk
+      - /check
+      - /read
+      - /api/read
+      - /api/speak
+      - /parent/settings
+      - /api/settings
+    guide: .claude/skills/verify-tutor/features/j19-finish-first.md
+    spec: qa/e2e/journeys/j19-finish-first.spec.ts
+    cases:
+      - J19 finish first at 1280px
+      - J19 finish first at 390px
+      - J19 page left open and failed settings
+    steps:
+      - 1 talk-redirect
+      - 2 knowledge-point
+      - 3 first-question
+      - 4 last-question
+      - 5 settings-video-copy
+      - 1 old-page-typed
+      - 2 old-page-voice
+      - 3 settings-fail
+    caseSteps:
+      J19 finish first at 1280px:
+        - 1 talk-redirect
+        - 2 knowledge-point
+        - 3 first-question
+        - 4 last-question
+        - 5 settings-video-copy
+      J19 finish first at 390px:
+        - 1 talk-redirect
+        - 2 knowledge-point
+        - 3 first-question
+        - 4 last-question
+        - 5 settings-video-copy
+      J19 page left open and failed settings:
+        - 1 old-page-typed
+        - 2 old-page-voice
+        - 3 settings-fail
+    acIds:
+      - T145.OFF
 notDriven:
   - routes:
       - /api/video/:taskId

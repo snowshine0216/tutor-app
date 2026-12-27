@@ -23,7 +23,7 @@ const Step = ({ lesson, s, v }: ViewProps) => {
 };
 
 const Help = ({ lesson, s, v }: ViewProps) => <>
-  <FollowUp id={lesson.id} n={s.current.n} order={s.orderedNs} chat={v.chat} onMistake={s.handleMistakeSaved} figure={s.figureRef} figureWait={s.figureWait} />
+  {s.tutor.followup && <FollowUp id={lesson.id} n={s.current.n} order={s.orderedNs} chat={v.chat} onMistake={s.handleMistakeSaved} figure={s.figureRef} figureWait={s.figureWait} />}
   <StudyLater lesson={lesson} current={s.current} figureRef={s.figureRef} figureWait={s.figureWait} receipt={s.savedMistakes[s.current.n]} onMistake={s.handleMistakeSaved} />
   <VideoHelp key={`v${s.current.n}`} topic={v.chat.tools.video?.topic ?? s.current.sentence} started={v.chat.tools.video?.task} enabledOverride={s.videoEnabled} />
 </>;
@@ -31,7 +31,7 @@ const Help = ({ lesson, s, v }: ViewProps) => <>
 const ReadView = (props: ViewProps) => {
   const { lesson, figures, s, v } = props;
   return <div className="read-along">
-    <Toggles autoMode={s.autoMode} videoEnabled={s.videoEnabled} videoBusy={s.videoBusy} onAuto={s.toggleAuto} onVideo={(on) => void s.toggleVideo(on)} />
+    <Toggles autoMode={s.tutor.followup ? s.autoMode : undefined} videoEnabled={s.videoEnabled} videoBusy={s.videoBusy} onAuto={s.toggleAuto} onVideo={(on) => void s.toggleVideo(on)} />
     <QuestionCard key={`q${s.current.n}`} q={s.current} at={lesson.questions.indexOf(s.current) + 1} of={lesson.questions.length} subject={lesson.subject}
       completion={() => v.onQuestionReadComplete(s.current)} />
     <FigureSlot figures={figures} slot={s.slot} />

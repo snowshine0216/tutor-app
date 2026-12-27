@@ -11,7 +11,7 @@ const points = [
 
 const setup = (provider: ReturnType<typeof fakeProvider>) => {
   const db = openDb(':memory:');
-  const app = buildServer({ config: testConfig(), db, brainFor: () => ({ provider, effort: 'low' }), pickBrain: () => ({ missing: 'X' }) });
+  const app = buildServer({ config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), db, brainFor: () => ({ provider, effort: 'low' }), pickBrain: () => ({ missing: 'X' }) });
   return { db, app };
 };
 

@@ -12,9 +12,9 @@ export const startVideo = (topic: string) => request<VideoTask>('/api/video', {
 });
 export const getVideo = (taskId: string) => request<VideoTask>('/api/video/' + encodeURIComponent(taskId));
 export const pendingVideo = (task: VideoTask | null) => Boolean(task && ['PENDING', 'RUNNING'].includes(task.status));
-export const videoMessage = (task: VideoTask | null) => {
+export const videoMessage = (task: VideoTask | null, followup = true) => {
   if (!task) return '';
-  if (pendingVideo(task)) return '小演示正在制作，可能要等几分钟。我们可以先接着聊。';
+  if (pendingVideo(task)) return `小演示正在制作，可能要等几分钟。我们可以先接着${followup ? '聊' : '学'}。`;
   if (task.status === 'SUCCEEDED') return '演示做好了，点播放看看。看完说说你看到了什么？';
   return '这次演示没做好。我们可以继续用实物试一试。';
 };

@@ -108,7 +108,7 @@ const openOverlap = async () => {
     return { text, usage: { inputTokens: 1, cachedInputTokens: 0, outputTokens: 1 }, latencyMs: 1 };
   };
   const app = Fastify();
-  const lookup = readingRoutes(app, { db, config: testConfig(), figures: OFF,
+  const lookup = readingRoutes(app, { db, config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), figures: OFF,
     pickBrain: () => ({ missing: 'test' }), brainFor: () => ({ provider, effort: 'off' }) });
   const post = (url: string, payload: object) => app.inject({ method: 'POST', url, payload });
   const { id } = (await post('/api/read', { image: 'photo' })).json();

@@ -1,11 +1,17 @@
 import { useRef, useState } from 'react';
-import { extractMeaningWord, extractPronounceWord, type Turn } from '@tutor/shared';
+import { FOLLOWUP_OFF_MESSAGE, extractMeaningWord, extractPronounceWord, type Turn } from '@tutor/shared';
 import { askReading, ApiError, type ReadingFigure, type ReadingMistake } from '../api';
 import type { useVoiceChat } from '../talk/useVoiceChat';
 import { VoiceBar } from './VoiceBar';
 import { useTutor } from '../tutor';
 import { Remember } from './Remember';
 import { ReadButton } from './ReadButton';
+
+export const followupError = (e: unknown) => {
+  if (e instanceof ApiError && e.body?.code === 'followup_off') return FOLLOWUP_OFF_MESSAGE;
+  if (e instanceof ApiError && e.status === 404) return '请用原照片重新识别，再问一次。';
+  return '连接服务器失败，问题没有发送成功。请检查网络后重试。';
+};
 
 const SaveWord = ({ text }: { text: string }) => {
   const word = extractMeaningWord(text) ?? extractPronounceWord(text);
@@ -33,7 +39,7 @@ export const FollowUp = ({ id, n, order, chat, onMistake, figure, figureWait = '
       append(h => [...h.slice(-5), { question, reply }]);
       type('');
     } catch (e) {
-      fail(e instanceof ApiError && e.status === 404 ? '请用原照片重新识别，再问一次。' : '连接服务器失败，问题没有发送成功。请检查网络后重试。');
+      fail(followupError(e));
     } finally { submitting.current = false; wait(false); }
   };
   const start = () => {

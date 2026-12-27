@@ -1,6 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { loadConfig, providerStatus } from './config';
 
+it('enables follow-up only for trimmed 1 or case-insensitive true', { meta: { guards: ['R361.1'] } }, () => {
+  const enabled = (value: string | undefined) => loadConfig({ TUTOR_FOLLOWUP_ENABLED: value }).followupEnabled;
+  const off = [undefined, '', '0', 'false', 'yes', 'on', ' ', '11', '01', 'true x'];
+  const on = ['1', ' 1 ', 'true', ' TrUe\t'];
+  expect(off.map(enabled)).toEqual(off.map(() => false));
+  expect(on.map(enabled)).toEqual(on.map(() => true));
+});
+
 describe('loadConfig', () => {
   it('FIGURES_ENABLED off: a missing or non-explicit value is off; only 1 or true turns it on', () => {
     expect(loadConfig({}).figuresEnabled).toBe(false);

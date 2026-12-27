@@ -56,7 +56,7 @@ export type World = {
 };
 
 export const openPhotoWorld = async (replies: string[] = [gradeReply()], dataDir?: string): Promise<World> => {
-  const config = testConfig(dataDir ? {} : {});
+  const config = testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' });
   const dir = dataDir ?? config.dataDir;
   const db = openDb(join(dir, 'tutor.db'));
   const provider = fakeProvider(replies);

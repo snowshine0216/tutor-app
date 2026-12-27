@@ -36,13 +36,13 @@ const useReadSteps = (lesson: Lesson, focus: string) => {
   return { orderedNs, steps, index, setIndex, step, current: qIdx >= 0 ? questions[qIdx] : undefined };
 };
 
-const useAutoToggle = () => {
-  const [autoMode, setAutoMode] = useState(loadAutoVoice);
+const useAutoToggle = (followup: boolean | undefined) => {
+  const [saved, setAutoMode] = useState(loadAutoVoice);
   const toggleAuto = (on: boolean) => {
     setAutoMode(on);
     try { localStorage.setItem(AUTO_VOICE_KEY, on ? '1' : '0'); } catch { /* private mode */ }
   };
-  return { autoMode, toggleAuto };
+  return { autoMode: followup === true && saved, toggleAuto };
 };
 
 const useSavedVideoSetting = (setVideoEnabled: (on: boolean) => void) => useEffect(() => {
@@ -85,7 +85,7 @@ const useFigureSlot = (figures: Figures | undefined, current: LessonQuestion | u
 export const useReadState = (lesson: Lesson, focus: string, figures: Figures | undefined) => {
   const tutor = useTutor();
   const reading = useReadSteps(lesson, focus);
-  const auto = useAutoToggle();
+  const auto = useAutoToggle(tutor.followup);
   const video = useVideoToggle(tutor);
   const receipts = useReceipts();
   const figure = useFigureSlot(figures, reading.current);

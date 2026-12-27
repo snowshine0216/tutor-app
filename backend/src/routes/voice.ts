@@ -4,17 +4,13 @@ import { PassThrough } from 'node:stream';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { ServerDeps } from '../figures/feature';
-import type { Config } from '../config';
-import { KEY_VARS } from '../config';
 import { loadSettings } from '../settings/repo';
 import { recordUsage } from '../usage/ledger';
-import { seeduplexProvider } from '../voice/seeduplex/provider';
 import { speakCache } from '../voice/speak-cache';
 import { createSpeakHub, type SpeakHub } from '../voice/speak-stream';
 import { voiceRow } from '../voice/usage';
 import { wavStreamHeader } from '../voice/wav';
 import { OUTPUT_RATE } from '../voice/seeduplex/events';
-import type { VoiceProvider } from '../voice/types';
 import { startRelay } from '../voice/relay';
 import { personaFor } from '../voice/persona';
 import type { ToolDeps } from '../voice/tools/runner';
@@ -33,13 +29,9 @@ import { brainDeps } from './grade';
 import type { VideoService } from '../video/service';
 import type { Settings } from '../settings/schema';
 import { spokenDeep } from '@tutor/shared';
+import { providerForSession, voiceOf } from './voice-session-provider';
 
 const speakBody = z.object({ text: z.string().trim().min(1).max(800) });
-
-export const configVoice = (config: Config) => (): VoiceProvider | { missing: string } =>
-  config.keys.doubao ? seeduplexProvider({ apiKey: config.keys.doubao }) : { missing: KEY_VARS.doubao };
-
-export const voiceOf = (deps: ServerDeps) => (deps.voice ?? configVoice(deps.config))();
 
 // A clip costs money: the toggle is read again on every request, so turning it off mid-conversation stops it (review #1).
 const videoTool = (deps: ServerDeps, video: VideoService) => (topic: string) =>
@@ -121,12 +113,9 @@ export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id:
   const speakHub = createSpeakHub();
   app.addHook('preClose', async () => speakHub.shutdown());
   app.get('/ws/voice', { websocket: true }, (socket, req) => {
-    const provider = voiceOf(deps);
-    if ('missing' in provider) {
-      socket.send(JSON.stringify({ type: 'error', code: 'provider_unavailable', missing: provider.missing }));
-      return socket.close();
-    }
     const { reading, q, auto, order: orderParam } = req.query as { reading?: string; q?: string; auto?: string; order?: string };
+    const provider = providerForSession(deps, reading ? 'reading' : 'talk', socket);
+    if (!provider) return;
     const at = Number(q) > 0 ? Math.floor(Number(q)) : undefined;
     const autoNext = auto === '1' || auto === 'true';
     const order = orderParam

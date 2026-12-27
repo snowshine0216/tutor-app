@@ -1,0 +1,53 @@
+task: T145
+since: a730b98a7c8ab3d1c2a518403a0aaa918d759c37
+acs:
+  - id: FLAG
+    text: 'Only 1 or true turns follow-up on, and GET /api/settings reports it alongside figures.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/config.test.ts :: enables follow-up only for trimmed 1 or case-insensitive true'
+      - 'test: backend/src/routes/followup-switch.test.ts :: reports the follow-up switch alongside figures in GET /api/settings'
+  - id: SERVER
+    text: 'Follow-up off refuses typed, Talk and reading sessions before lookup, recording or provider work.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/followup-switch.test.ts :: refuses a typed follow-up before validation or lesson lookup and records nothing'
+      - 'test: backend/src/routes/followup-switch.test.ts :: refuses Talk and reading sockets before lookup or provider creation'
+      - 'test: web/src/followup-switch.test.tsx :: shows the finish-first message to a page left open before the switch was turned off'
+  - id: PAGE
+    text: 'While the switch is off or unknown, the Talk tab and reading follow-up controls are hidden and saved auto mode starts nothing.'
+    kind: unit
+    evidence:
+      - 'test: web/src/followup-switch.test.tsx :: keeps the Talk tab and page hidden while settings are pending'
+      - 'test: web/src/followup-switch.test.tsx :: hides follow-up controls before settings while preserving reading and save controls'
+      - 'test: web/src/followup-switch.test.tsx :: ignores saved auto mode before settings without overwriting the choice'
+      - 'test: web/src/followup-switch.test.tsx :: counts failed settings and an older server without the switch as off'
+  - id: ON
+    text: 'With follow-up on, the earlier typed and voice tests and journeys retain their behavior.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/learning.test.ts :: reads once, keeps printed choices and prior turns, and saves a help request once in learning history'
+      - 'test: backend/src/routes/learning.test.ts :: starts a voice follow-up with the same choices and prior text question, and no saved notes; its tools are check_answer and get_method (D69, T128)'
+      - 'test: backend/src/routes/voice.test.ts :: opens a session with Settings, relays text and audio, closes the session when the browser leaves'
+  - id: OFF
+    text: 'J19 passes with follow-up unset at 1280 and 390 pixels.'
+    kind: ui
+    evidence:
+      - 'journey: J19 :: 1 talk-redirect'
+      - 'journey: J19 :: 2 knowledge-point'
+      - 'journey: J19 :: 3 first-question'
+      - 'journey: J19 :: 4 last-question'
+      - 'journey: J19 :: 5 settings-video-copy'
+      - 'journey: J19 :: 1 old-page-typed'
+      - 'journey: J19 :: 2 old-page-voice'
+      - 'journey: J19 :: 3 settings-fail'
+  - id: REPLAY
+    text: 'The free reading replay gives the same result as before.'
+    kind: eval
+    evidence:
+      - 'eval: @run/reading.json'
+  - id: H1
+    text: 'The parent agreed to the switch, its default and what it hides.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-27 replied "agree" to the plan in tasks/plan-finish-first.md, including T145: default off, 聊一聊 hidden completely (relayed by the coordinating agent)'

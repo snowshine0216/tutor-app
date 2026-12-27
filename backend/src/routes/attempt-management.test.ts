@@ -9,7 +9,7 @@ import { saveAttempts, toAttempt } from '../memory/attempts';
 const base = { source: 'homework' as const, subject: 'math' as const, skill: '加法', question: '8 + 5 =', student: '12', correct: '13', right: false, err: 'careless' };
 const setup = async () => {
   const db = openDb(':memory:');
-  const app = await buildServer({ db, config: testConfig({}), brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) });
+  const app = await buildServer({ db, config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) });
   saveAttempts(db, [toAttempt(base, new Date('2026-12-10'), 'old'), toAttempt(base, new Date('2026-12-11'), 'new')]);
   return { db, app };
 };

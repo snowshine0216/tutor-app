@@ -16,7 +16,7 @@ const open = async (practice: BrainProvider | null, gradingReplies: string[]) =>
   const db = openDb(':memory:');
   const grading = fakeProvider(gradingReplies, 'qwen3.8-flash');
   const app = await buildServer({
-    db, config: testConfig({}), pickBrain: () => ({ missing: 'X' }),
+    db, config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), pickBrain: () => ({ missing: 'X' }),
     brainFor: (slot) => (slot === 'grading' ? { provider: grading, effort: 'off' } : practice ? { provider: practice, effort: 'low' } : { missing: 'DEEPSEEK_API_KEY' }),
   });
   const post = (url: string, payload: object) => app.inject({ method: 'POST', url, payload });

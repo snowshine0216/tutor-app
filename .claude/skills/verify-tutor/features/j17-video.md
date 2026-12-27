@@ -5,6 +5,8 @@ no `make_video` tool. When the parent turns it on in 设置, the priced button (
 under each 检查作业 explanation, under a 练一练 hint and in 拍照读题. In 聊一聊 she or the parent can ask for a video and
 the clip appears on screen. A clip is requested only by a tap or an explicit voice request.
 
+Video requests from 聊一聊 require `TUTOR_FOLLOWUP_ENABLED=1`.
+
 ## Sub-features
 
 - `j17-off` shows no video button while the toggle is off.
