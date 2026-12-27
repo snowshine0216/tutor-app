@@ -1,5 +1,5 @@
 task: T145
-since: 9f22a97ed9ababc907452107d2c7b7be0649204f
+since: e4873c72c8346baf2012689d2cf11c67a4d84110
 acs:
   - id: FLAG
     text: 'Only 1 or true turns follow-up on, and GET /api/settings reports it alongside figures.'
