@@ -1,4 +1,5 @@
 // Checks on one field of a teaching step, shared by the plan checker and the repair pass.
+import { assertsOnePrintedOption, statesOnlyWorksheetKey } from './final-answer';
 import { hasChinese } from '../practice-diversity';
 import { numberStatementProblems } from './number-statements';
 import { spokenNumbers } from './spoken-numbers';
@@ -21,6 +22,9 @@ export const fieldProblems = (label: string, text: string, step: TeachStep, item
   return [
     ...(early && leaksFinalAnswer(text, item) ? ['leaks the final answer; use a clue or ask for the result instead'] : []),
     ...(early ? earlyContentProblems(text, ctx) : []),
+    ...(last && /^(?:hint|question)/.test(label) && assertsOnePrintedOption(text, item) ? ['asserts only one worksheet option'] : []),
+    ...(!early && !statesOnlyWorksheetKey(text, item, step.check.kind === 'accepted' ? step.check.wrong : undefined)
+      ? ['must state just the checked worksheet answer'] : []),
     ...(label === 'goal' ? numberStatementProblems(text, spokenNumbers(`${item.question} ${step.question} ${step.hint}`)) : []),
     ...(label !== 'goal' && inEnglishOnly(text, item) ? ['must be in Chinese; keep only the English key words'] : []),
   ];

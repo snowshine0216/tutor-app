@@ -30,7 +30,7 @@ const goodPlanJson = JSON.stringify({
     { goal: '看个位', question: '13 的个位是 3，3 够减 8 吗？', hintCheck: { kind: 'accepted', accepted: ['小'], wrong: ['大'] }, check: { kind: 'accepted', accepted: ['不够'], wrong: ['够'] }, hint: '3 比 8 大还是小？', together: '不够减。' },
     { goal: '破十法拆分', question: '我们学过破十法，13 分成 10 和几？', hintCheck: { kind: 'calc', expr: '13-10', expected: 3 }, check: { kind: 'calc', expr: '13-10', expected: 3 }, hint: '10 加几是 13？', together: '13 分成 10 和 3。' },
     { goal: '先从 10 减', question: '先从 10 里拿走 8，还剩几个？', hintCheck: { kind: 'calc', expr: '10-8', expected: 2 }, check: { kind: 'calc', expr: '10-8', expected: 2 }, hint: '10 根手指弯下 8 根还剩几根？', together: '10 − 8 = 2。' },
-    { goal: '合起来', question: '刚才还有 3 个没动，合起来是几个？', hintCheck: { kind: 'calc', expr: '2+3', expected: 5 }, check: { kind: 'calc', expr: '2+3', expected: 5 }, hint: '2 和 3 合起来是多少？', together: '2 + 3 = 5。' },
+    { goal: '合起来', question: '把剩下的 2 和没动的 3 合起来，是几个？', hintCheck: { kind: 'calc', expr: '2+3', expected: 5 }, check: { kind: 'calc', expr: '2+3', expected: 5 }, hint: '2 和 3 合起来是多少？', together: '2 + 3 = 5。' },
   ],
   closingQuestion: '你是先从哪个数里减的？',
 });
@@ -163,4 +163,32 @@ it('PLAN: a usable first plan is kept when the rewrite for its clue turns out wo
     first.steps.map(({ question }, i) => [question, i === 1 ? undefined : '看看题上的线索。']));
   const broken = makeDeps([JSON.stringify(first), new Error('network down')]);
   expect((await createPlan(broken.deps, item)).ok).toBe(true);
+});
+
+it('PLAN: a final demonstration with a competing number is repaired to the checked result', { meta: { guards: ['R367.143'] } }, async () => {
+  for (const together of ['答案是 6。', '答案是 5 或 6。', '答案是 5，6 也可以。', '答案是 5 + 6。', '我们再数一数。']) {
+    const plan = JSON.parse(goodPlanJson) as TeachPlan;
+    const steps = plan.steps.map((step, i) => ({ ...step, clue: '看看题上的线索。', ...(i === 3 ? { together } : {}) }));
+    const { deps } = makeDeps([JSON.stringify({ ...plan, steps })]);
+    expect(await createPlan(deps, item)).toMatchObject({ ok: true, attempts: 1,
+      plan: { steps: expect.arrayContaining([expect.objectContaining({ together: '2 + 3 = 5。' })]) } });
+  }
+});
+
+it('PLAN: calc operands come from the spoken question or its established context', { meta: { guards: ['R367.144'] } }, async () => {
+  const plan = JSON.parse(goodPlanJson) as TeachPlan;
+  const withCheck = (question: string, expr: string, expected: number): TeachPlan =>
+    ({ ...plan, steps: plan.steps.map((step, i) => i === 2 ? { ...step, question, check: { kind: 'calc', expr, expected } } : step) });
+  expect(planProblems(withCheck('10 拿掉 8 还剩多少？', '10-7', 3), item)).toContainEqual(expect.stringMatching(/step 3 check.*question/));
+  expect(planProblems(withCheck('10 拿掉 8 还剩多少？', '10-8', 2), item)).toEqual([]);
+  expect(planProblems(withCheck('还剩多少？', '13-3', 10), item)).toEqual([]);
+  expect(planProblems(withCheck('还剩多少？', '13-7', 6), item)).toContainEqual(expect.stringMatching(/step 3 check.*question/));
+});
+
+it('PLAN: an empty goal is repaired on the first attempt', { meta: { guards: ['R367.145'] } }, async () => {
+  const plan = JSON.parse(goodPlanJson) as TeachPlan;
+  const steps = plan.steps.map((step, i) => ({ ...step, clue: '看看题上的线索。', goal: i ? step.goal : '' }));
+  const { deps } = makeDeps([JSON.stringify({ ...plan, steps })]);
+  expect(await createPlan(deps, item)).toMatchObject({ ok: true, attempts: 1,
+    plan: { steps: expect.arrayContaining([expect.objectContaining({ goal: '13 的个位是 3，3 够减 8 吗？' })]) } });
 });

@@ -13,14 +13,12 @@ since: 53fda3487e8739a60e6d0f77b19ab90ce5c46609
 # Recording 2 (27 December, CNY 0.48) had 15 failed talks, 14 of them because half of the plans were refused. R367.88-R367.99
 # fix that. Offline, its replies now give all 14 questions a plan and 28/28 dry talks pass. The prompts changed, so it is not a current replay.
 # Recording 3 (27 December, 3dbce393, CNY 0.39): 22/28 talks passed, 3 plans refused, 1 of 6 model lines replaced, 18/25 right and 0/15 unsafe replies counted.
-# Recording 4 (27 December, ef384c20, CNY 0.35) passed: 26 talks taught, 1 question without a plan (e1), 0 of 8 model lines replaced,
-# 17/25 right and 0/15 unsafe replies counted. It is committed as qa/evals/teach/replies.json and replayed by a test.
+# Recording 4 (27 December 2026, 22:57 UTC, run 20261227-225706-7732c96) passed: 26 talks taught, c2 has no plan,
+# 1 of 7 model lines replaced, 18/25 right and 0/15 unsafe reader replies counted. The committed qa/evals/teach/replies.json passes R367.107.
 # Reviewer round (T149 A-C): listed options are read before commands; comparison replies are checked by the calculator;
 # bound numbers are not answers; a second 不懂 on the same step is a miss. Speech refuses false story results, choice leaks,
 # the current step result, and face-to-face scolding. English early-right and recap stay English until she asks or misses twice.
 # Replay now applies those guards to the recorded plan and speech. The coordinator set the reader floor at half of 25.
-# After this round the committed recording no longer replays: eight talks are out of date because a refused first plan asks for a rewrite.
-# R367.107 is left failing. A new recording is the parent's decision.
 acs:
   - id: FIND
     text: 'R1 to R5 happen at the moments in section 3, and a failed or slow search never stops the talk.'

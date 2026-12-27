@@ -5,7 +5,7 @@ const item: TeachItem = { id: 'm', kind: 'math_zh', question: '13 - 8 = □', st
 const plan: TeachPlan = { noteFits: false, noteId: null, closingQuestion: '你先做了什么？', steps: [
   { goal: '看个位', question: '3 够减 8 吗？', hint: '3 比 8 大还是小？', together: '不够减。',
     check: { kind: 'accepted', accepted: ['不够'], wrong: ['够'] }, hintCheck: { kind: 'accepted', accepted: ['小'], wrong: ['大'] } },
-  { goal: '合起来', question: '13 减 8 得几？', hint: '拿走八个还剩多少？', together: '13 − 8 = 5。',
+  { goal: '合起来', question: '13 减 8 得几？', hint: '从十三里拿走八个还剩多少？', together: '13 − 8 = 5。',
     check: { kind: 'calc', expr: '13-8', expected: 5 }, hintCheck: { kind: 'calc', expr: '13-8', expected: 5 } },
 ] };
 const speech = (turn: TeachOutput) => turn.effects.flatMap((e) => e.kind === 'say' ? [e.text] : []);

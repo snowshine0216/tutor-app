@@ -12,8 +12,8 @@ const ctx = (item: TeachItem) => ({ item, answerRevealed: false, understandingDo
 
 const first: TeachStep = { goal: '看个位', question: '3 够减 8 吗？', check: { kind: 'accepted', accepted: ['不够'], wrong: ['够'] },
   hint: '3 比 8 大还是小？', hintCheck: { kind: 'accepted', accepted: ['小'], wrong: ['大'] }, together: '不够减。' };
-const last: TeachStep = { goal: '合起来', question: '合起来是几个？', hint: '把 2 和 3 加起来是多少？', together: '2 + 3 = 5。',
-  check: { kind: 'calc', expr: '2+3', expected: 5 }, hintCheck: { kind: 'calc', expr: '2+3', expected: 5 } };
+const last: TeachStep = { goal: '合起来', question: '13 减 8 等于几？', hint: '把 2 和 3 加起来是多少？', together: '2 + 3 = 5。',
+  check: { kind: 'calc', expr: '13-8', expected: 5 }, hintCheck: { kind: 'calc', expr: '2+3', expected: 5 } };
 const plan: TeachPlan = { noteFits: false, noteId: null, steps: [first, last], closingQuestion: '先做什么？' };
 
 it('PLAN: B6 catches answer announcements for every subject even when the key is printed', { meta: { guards: ['R367.11'] } }, () => {

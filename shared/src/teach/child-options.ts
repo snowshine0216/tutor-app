@@ -1,5 +1,5 @@
 import { acknowledgement, bareReply, childText, pureAck, yesNoQuestion } from './child-language';
-import { comparisonReply, comparisonWord, correctSplit, earlyMathAnswer } from './child-math';
+import { calcAnswer, comparisonReply, comparisonWord, correctSplit, earlyMathAnswer } from './child-math';
 import { contextualAnswer } from './context-answer';
 import { completeEquation, isInverseAddition } from './math-expression';
 import { questionComparison } from './math-claims';
@@ -160,17 +160,22 @@ const readListedReply = (text: string, step: TeachStep, item: TeachItem, check: 
   const accepts = (key: string) => matches(key) || (contextual !== undefined && sameTeachAnswer(key, contextual));
   const hit = [...accepted].sort((a, b) => b.length - a.length).find(accepts);
   const wrong = [...(listedWrong ?? []), ...offeredOptions(step, item).filter((o) => !accepted.some((a) => sameTeachAnswer(a, o)))].find(matches);
-  if ((hit && wrong) || (!hit && !wrong && acknowledgement.test(text))) return null;
-  if (hit || wrong) return { kind: 'answer' as const, match: hit ? 'step' as const : 'wrong' as const, value: (hit ?? wrong)! };
-  return earlyMathAnswer(text, item) ?? earlyLanguageAnswer(text, item);
+  if (hit && wrong) return null;
+  if (hit) return { kind: 'answer' as const, match: 'step' as const, value: hit };
+  if (!wrong && acknowledgement.test(text)) return null;
+  return earlyMathAnswer(text, item) ?? earlyLanguageAnswer(text, item) ??
+    (wrong ? { kind: 'answer' as const, match: 'wrong' as const, value: wrong } : null);
 };
 
 export const listedOptionReply = (text: string, step: TeachStep, item: TeachItem) => {
   const bare = bareReply(text);
-  const keys = [...(step.check.kind === 'accepted' ? [...step.check.accepted, ...step.check.wrong ?? []] : []), ...item.options ?? []];
+  const choices = step.check.kind === 'accepted' ? [...step.check.accepted, ...step.check.wrong ?? []] : [];
+  const keys = [...choices, ...item.options ?? [], item.correctAnswer, ...item.acceptedAnswers ?? []];
   const alias = bare === '停' && keys.some((key) => childText(key) === 'stop') ? 'stop' : bare;
   if (!keys.some((key) => bareReply(childText(key)) === alias || sameTeachAnswer(alias, key))) return null;
-  return step.check.kind === 'calc' ? null : acceptedAnswer(alias, step, item);
+  const parsed = step.check.kind === 'calc' ? calcAnswer(alias, step, item) : acceptedAnswer(alias, step, item);
+  const option = item.options?.find((key) => bareReply(childText(key)) === alias);
+  return parsed ?? (option ? { kind: 'answer' as const, match: 'wrong' as const, value: option } : null);
 };
 
 export const acceptedAnswer = (text: string, step: TeachStep, item: TeachItem) => {

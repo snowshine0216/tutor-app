@@ -5,7 +5,7 @@ import {
   splitSentences, SPOKEN_LIMITS, statementProblems, statementRoom, stepHint, stepQuestion, translatesWholeEnglishQuestion,
   type TeachStep,
 } from '@tutor/shared';
-import { progressionChecks } from './progression';
+import { closingAnswerProblem, progressionChecks } from './progression';
 import type { CheckResult, TalkCheckMap, TalkTranscript, TranscriptTurn } from './types';
 
 const pass = (detail?: string): CheckResult => ({ status: 'pass', ...(detail ? { detail } : {}) });
@@ -85,7 +85,9 @@ const checkCalcAndLeak = (t: TalkTranscript): CheckResult => {
   if (falseEq) return fail(`false calculation: "${falseEq.text}"`);
   const leak = lines.find((x) => !['closing', 'done', 'revealed'].includes(x.reason ?? '')
     && leaksFinalAnswer(x.reason === 'start' ? x.text : spokenClaim(x, t), t.item));
-  return leak ? fail(`leaked final answer early: "${leak.text}"`) : pass();
+  if (leak) return fail(`leaked final answer early: "${leak.text}"`);
+  const closing = closingAnswerProblem(t);
+  return closing ? fail(closing) : pass();
 };
 
 const checkNoWholeTranslation = (t: TalkTranscript): CheckResult => {

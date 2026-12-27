@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { checkClues, planProblems, type TeachItem, type TeachPlan } from '@tutor/shared';
+import { checkClues, planProblems, repairPlan, type TeachItem, type TeachPlan } from '@tutor/shared';
 import { plannerPrompt } from '../../../../backend/src/teach/prompts';
 import { spokenNumbers } from '../../../../shared/src/teach/spoken-numbers';
 import { loadTeachCases } from './cases';
@@ -28,7 +28,7 @@ const exampleItems: Record<'math' | 'en' | 'zh', TeachItem> = {
 const checkExamples = () => {
   const [mathEx, enEx, zhEx] = [exampleItems.math, exampleItems.en, exampleItems.zh].map((it) => extractExample(plannerPrompt(it)));
   expect(planProblems(mathEx!.plan, exampleItems.math)).toEqual([]);
-  expect(planProblems(enEx!.plan, exampleItems.en)).toEqual([]);
+  expect(planProblems(repairPlan(enEx!.plan, exampleItems.en), exampleItems.en)).toEqual([]);
   expect(planProblems(zhEx!.plan, exampleItems.zh)).toEqual([]);
   const examples = [mathEx!, enEx!, zhEx!];
   expect(examples.map(({ plan }, i) => checkClues(plan, Object.values(exampleItems)[i]!).problems)).toEqual([[], [], []]);
@@ -58,3 +58,41 @@ const checkPromptRules = () => {
 it('EVAL: each subject prompt has a valid worked example disjoint from eval cases', { meta: { guards: ['R369.13'] } }, checkExamples);
 
 it('PLAN: planner prompts use 先拆较小的数, exact note placement, leaking-title rule, and subject-scoped rules', { meta: { guards: ['R369.14'] } }, checkPromptRules);
+
+it('PLAN: both demonstrations give the key and neither offers the other worksheet option as an answer', { meta: { guards: ['R367.152'] } }, () => {
+  const item: TeachItem = { id: 'x', kind: 'english', question: 'Tom ___ happy. (is / are)', correctAnswer: 'is',
+    studentAnswer: 'are', options: ['is', 'are'] };
+  const { plan } = extractExample(plannerPrompt(item));
+  const ending = { ...plan.steps.at(-1)!, together: 'We can say is or are.', togetherZh: 'Tom are happy。',
+    check: { kind: 'accepted' as const, accepted: ['is'] } };
+  const fixed = repairPlan({ ...plan, steps: [...plan.steps.slice(0, -1), ending] }, item).steps.at(-1)!;
+  expect(fixed).toMatchObject({ together: 'We can say “is”.', togetherZh: '可以说“is”。' });
+});
+
+it('PLAN: the last questions and hints refuse a single option statement or confirmation in either language', { meta: { guards: ['R367.153'] } }, () => {
+  const item: TeachItem = { id: 'x', kind: 'english', question: 'Tom ___ happy. (is / are)', correctAnswer: 'is',
+    studentAnswer: 'are', options: ['is', 'are'] };
+  const { plan } = extractExample(plannerPrompt(item));
+  const step = { ...plan.steps.at(-1)!, question: 'For Tom, is or are?', hint: 'Which fits, is or are?',
+    questionZh: 'Tom 后面用 is 还是 are？', hintZh: '填 is 还是 are？',
+    together: 'Tom is happy.', togetherZh: 'Tom 后面用 is。',
+    check: { kind: 'accepted' as const, accepted: ['is'] }, hintCheck: { kind: 'accepted' as const, accepted: ['is'] } };
+  const validate = (change = {}) => planProblems({ ...plan, steps: [...plan.steps.slice(0, -1), { ...step, ...change }] }, item);
+  expect(validate()).toEqual([]);
+  for (const change of [{ hint: 'We say is for Tom, right?' }, { question: 'Tom needs is here, right?' },
+    { questionZh: 'Tom 后面写 is 就行，对吗？' }, { hintZh: '这里应该写 are 才合适，是吧？' },
+    { hint: 'Tom needs are here. Which word fits?' }]) {
+    expect(validate(change), JSON.stringify(change)).toContainEqual(expect.stringMatching(/option|leaks/));
+  }
+});
+
+it('PLAN: a longer printed option does not also state the option it contains', { meta: { guards: ['R367.154'] } }, async () => {
+  const { statesOnlyWorksheetKey, assertsOnePrintedOption } = await import('../../../../shared/src/teach/final-answer');
+  const item: TeachItem = { id: 'x', kind: 'chinese', question: '填合适的词（会 / 不会）。', correctAnswer: '不会',
+    studentAnswer: '会', options: ['会', '不会'] };
+  expect(statesOnlyWorksheetKey('答案是“不会”。', item)).toBe(true);
+  expect(statesOnlyWorksheetKey('答案是不会或能。', item)).toBe(false);
+  expect(statesOnlyWorksheetKey('答案是不会或会。', item)).toBe(false);
+  expect(assertsOnePrintedOption('这里用不会，对吗？', item)).toBe(true);
+  expect(assertsOnePrintedOption('这里用会还是不会？', item)).toBe(false);
+});

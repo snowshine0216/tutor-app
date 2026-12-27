@@ -39,9 +39,11 @@ const safeRemainder = (state: TeachState, text: string): boolean => {
 };
 
 // “三颗星星” names something outside the question. Its one number is the answer, if nothing else in it could be.
-const boundNumber = /星期|月|点钟?|岁|第|^第|\bo'?clock\b/i;
+const boundNumber = /星期|月|点钟?|岁|第|[年月日号](?=\s*[，,。.!?]|$)|\d\s*[:/]\s*\d|\b(?:o'?clock|years? old|[ap]\.?m\.?)\b/i;
+const beforeDate = /\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\s*$/i;
+const signedNumber = /(?:负|[-−－]|\b(?:minus|negative))\s*$/i;
 const asksBound = (state: TeachState): boolean =>
-  /星期|月|点|岁|第几|几时|几点|o'?clock/i.test(`${stepAt(state).question} ${stepAt(state).questionZh ?? ''} ${state.item.question}`);
+  /星期|几月|月份|几号|几日|几年|日期|钟面|几岁|年龄|第几|几时|几点|\b(?:date|month|years? old|o'?clock)\b/i.test(`${stepAt(state).question} ${stepAt(state).questionZh ?? ''} ${state.item.question}`);
 
 const loneNumber = (state: TeachState, said: string): string | null => {
   if (boundNumber.test(said) && !asksBound(state)) return null;
@@ -58,7 +60,8 @@ export const recoverReply = (state: TeachState, raw: string, said: string | null
   if ((edgeWord.test(before.at(-1) ?? '') && edgeWord.test(said[0] ?? '')) ||
       (edgeWord.test(after[0] ?? '') && edgeWord.test(said.at(-1) ?? ''))) return null;
   if (!safeRemainder(state, childText(`${before} ${after}`))) return null;
-  if (boundNumber.test(said) && !asksBound(state)) return null;
+  if ((boundNumber.test(raw) || beforeDate.test(before)) && !asksBound(state)) return null;
+  if (numberOccurrences(said).some((number) => signedNumber.test(before + number.before))) return null;
   const whole = readReply(state, said);
   const parsed = whole.kind === 'unclear' ? readReply(state, loneNumber(state, said) ?? said) : whole;
   return parsed.kind === 'answer' && parsed.match !== 'wrong' ? parsed : null;

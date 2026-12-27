@@ -13,7 +13,7 @@ const stepCheckSchema = z.union([
 const clue = z.unknown().optional().transform((value) => typeof value === 'string' ? value.trim() : undefined);
 
 const stepSchema = z.object({
-  goal: z.string().trim().min(1),
+  goal: z.string().trim(),
   question: z.string().trim().min(1),
   check: stepCheckSchema,
   hint: z.string().trim().min(1),

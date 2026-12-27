@@ -5,8 +5,9 @@ import { comparisonWord } from './child-math';
 import { numberReply } from './numbers';
 import { questionComparison } from './math-claims';
 import { sameTeachAnswer } from './child-options';
+import { spokenNumbers } from './spoken-numbers';
 import { checkExpressionValue, numericQuestion } from './question-math';
-import type { StepCheck, TeachItem, TeachStep } from './types';
+import type { StepCheck, TeachItem, TeachPlan, TeachStep } from './types';
 
 const isBilingual = (check: Extract<StepCheck, { kind: 'accepted' }>, item: TeachItem): boolean => {
   const hasHan = (text: string) => /\p{Script=Han}/u.test(text);
@@ -21,6 +22,28 @@ const checkCalc = (check: Extract<StepCheck, { kind: 'calc' }>, label: string, q
   if (value === null || !plausible(value, rule)) return [`${label}: calculation "${check.expr}" is outside the grade pack number rule`];
   return value === check.expected ? [] : [`${label}: calculation "${check.expr}" = ${value}, expected ${check.expected}`];
 };
+
+const earlierResults = (steps: readonly TeachStep[]): string[] => steps.flatMap(({ check }) =>
+  check.kind === 'calc' ? [String(check.expected)] : check.accepted);
+
+const calcFitsQuestion = (check: StepCheck | undefined, context: readonly number[], question?: string): boolean => {
+  if (check?.kind !== 'calc' || question === undefined) return true;
+  const heard = spokenNumbers(question);
+  const asked = numericQuestion(question);
+  return (asked === null || asked === check.expected) &&
+    spokenNumbers(check.expr).every((operand) => (heard.length ? heard : context).includes(operand));
+};
+
+export const calcSourceProblems = (plan: TeachPlan, item: TeachItem): string[] =>
+  plan.steps.flatMap((step, i) => {
+    const context = [item.question, ...earlierResults(plan.steps.slice(0, i))].flatMap(spokenNumbers);
+    const fits = (check: StepCheck | undefined, ...questions: (string | undefined)[]) =>
+      questions.every((question) => calcFitsQuestion(check, context, question));
+    return [
+      ...(fits(step.check, step.question, step.questionZh) ? [] : [`step ${i + 1} check: calculation disagrees with the spoken question`]),
+      ...(fits(step.hintCheck, step.hint, step.hintZh) ? [] : [`step ${i + 1} hint check: calculation disagrees with the spoken question`]),
+    ];
+  });
 
 const calculatedChoice = (answer: string, expected: string): boolean => {
   if (expected === '不够' && /^(?:不能|不行|减不了|不是|no)$/i.test(answer.trim())) return true;

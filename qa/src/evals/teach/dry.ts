@@ -1,6 +1,7 @@
 // Offline teaching eval. Adapts plans recorded before hints had their own check, uses newer ones as written, and runs the same planner, session and checks.
 import type { TeachPlan } from '@tutor/shared';
 import type { BrainProvider, CompleteRequest, Effort } from '../../../../backend/src/brain/types';
+import { extractJson } from '../../../../backend/src/brain/parse';
 import { recordedClosingEdits, recordedHintChecks, recordedPlanEdits } from './dry-hints';
 import { fakeReader, recordReader } from './reader-suite';
 import { runTeachTalkLive, type CaseCacheEntry, type TeachRecordedTalk } from './runner';
@@ -13,7 +14,7 @@ const fixtureClue = (kind: TeachTalkSpec['kind']) => kind === 'english'
 export const recordedPlan = (recording: TeachRecordedTalk, kind: TeachTalkSpec['kind']): TeachPlan => {
   const reply = recording.planCalls.at(-1);
   if (!reply || !('text' in reply)) throw new Error(`No recorded plan for ${recording.id}`);
-  const plan = JSON.parse(reply.text) as TeachPlan;
+  const plan = extractJson(reply.text) as TeachPlan;
   if (plan.steps.every((step) => step.hintCheck)) return plan;
   const checks = recordedHintChecks[recording.caseId];
   const edits = recordedPlanEdits[recording.caseId];
@@ -22,8 +23,19 @@ export const recordedPlan = (recording: TeachRecordedTalk, kind: TeachTalkSpec['
   return { ...plan, closingQuestion, steps: plan.steps.map((step, i) => ({ ...step, ...fixtureClue(kind), ...edits?.[i], hintCheck: checks[i] })) };
 };
 
-const dryProvider = (recording: TeachRecordedTalk, plan: TeachPlan): BrainProvider => {
+const dryPlanner = (recording: TeachRecordedTalk, kind: TeachTalkSpec['kind']) => {
+  let attempt = 0;
+  return () => {
+    const reply = recording.planCalls[attempt++];
+    if (!reply) throw new Error(`Missing recorded planner attempt for ${recording.id}`);
+    if ('error' in reply) throw new Error(reply.error);
+    return JSON.stringify(recordedPlan({ ...recording, planCalls: [reply] }, kind));
+  };
+};
+
+const dryProvider = (recording: TeachRecordedTalk, kind: TeachTalkSpec['kind']): BrainProvider => {
   const pick = recording.pickCalls[0];
+  const nextPlan = dryPlanner(recording, kind);
   const dryText = ({ prompt }: CompleteRequest): string => {
     const child = prompt.match(/^孩子回复：(.+)$/m)?.[1];
     if (child) return JSON.stringify({ said: fakeReader(JSON.parse(child)) });
@@ -32,7 +44,7 @@ const dryProvider = (recording: TeachRecordedTalk, plan: TeachPlan): BrainProvid
         prompt.includes('非常简单的英文') ? 'Look at the clue.' : '看看提示里的线索。';
       return JSON.stringify({ say: sentence });
     }
-    if (prompt.includes('计划规则：')) return JSON.stringify(plan);
+    if (prompt.includes('计划规则：')) return nextPlan();
     if (!pick || !('text' in pick)) throw new Error(`Missing recorded pick for ${recording.id}`);
     return pick.text;
   };
@@ -47,13 +59,12 @@ export const dryTeachTalks = async (talks: readonly TeachTalkSpec[], records: re
     const list = await prior;
     const record = byId.get(spec.id);
     if (!record) throw new Error(`Missing recorded talk: ${spec.id}`);
-    const plan = recordedPlan(record, spec.kind);
-    const outcome = await runTeachTalkLive(spec, dryProvider(record, plan), record.effort as Effort, () => new Date(0), cache);
+    const outcome = await runTeachTalkLive(spec, dryProvider(record, spec.kind), record.effort as Effort, () => new Date(0), cache);
     return [...list, outcome.checked];
   }, Promise.resolve([]));
   const first = records[0];
   if (!first) throw new Error('Dry mode needs a recorded provider');
-  return { checked, reader: await recordReader(dryProvider(first, recordedPlan(first, talks[0]!.kind)), first.effort as Effort) };
+  return { checked, reader: await recordReader(dryProvider(first, talks[0]!.kind), first.effort as Effort) };
 };
 
 export const formatDryTalks = (results: readonly CheckedTalk[]) => [

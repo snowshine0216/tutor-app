@@ -180,3 +180,12 @@ describe('teach engine edge cases', () => {
     expect(togetherAdvanceLine({ ...step, together: '3 比 8 小。' }, { ...next, question: '够不够？' }, '', 'zh')).toBe('3 比 8 小。够不够？');
   });
 });
+
+it('STEP: the worksheet key beats the wrong list but a right step answer advances', { meta: { guards: ['R367.142'] } }, () => {
+  const first = enPlan.steps[0]!;
+  const check = { kind: 'accepted' as const, accepted: ['one', '一个'], wrong: ['is', 'are'] };
+  const plan = { ...enPlan, steps: [{ ...first, check }, ...enPlan.steps.slice(1)] };
+  const state = startTalk(enItem, plan).state;
+  expect(stepTalk(state, { type: 'child', text: 'It is "is"' }).effects[0]).toMatchObject({ reason: 'early_right' });
+  expect(stepTalk(state, { type: 'child', text: 'one' }).effects[0]).toMatchObject({ reason: 'next' });
+});

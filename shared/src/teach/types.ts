@@ -92,7 +92,6 @@ export type TeachState = {
   closingPrompted: boolean;
   awaitingHint: boolean;
   answerAsked: boolean;
-  noteNamed: boolean;
   confused: number;
   status: TalkStatus;
   activeNote: TeachNote | null;

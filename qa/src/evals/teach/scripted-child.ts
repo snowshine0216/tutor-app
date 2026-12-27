@@ -28,9 +28,10 @@ const keyOf = (check: StepCheck, inChinese = false) => {
 const wrongReply = (check: StepCheck, item: TeachItem, seed: string): ScriptedInput => {
   const expected = check.kind === 'calc' ? check.expected : null;
   const oneMore = typeof expected === 'number' ? expected + 1 : null;
-  const wrong = check.kind === 'accepted' ? check.wrong?.[0]
-    : oneMore === null ? ['<', '>', '='].find((s) => s !== expected)
-      : String(numberReply(item.correctAnswer) === oneMore ? oneMore + 1 : oneMore);
+  const candidates = check.kind === 'accepted' ? check.wrong ?? []
+    : oneMore === null ? ['<', '>', '='].filter((s) => s !== expected) : [String(oneMore), String(oneMore + 1)];
+  const key = [item.correctAnswer, ...item.acceptedAnswers ?? []];
+  const wrong = candidates.find((candidate) => !key.some((answer) => sameTeachAnswer(candidate, answer)));
   return wrong ? child('wrong', answerVariant(wrong, seed)) : variant('dont_know', seed);
 };
 

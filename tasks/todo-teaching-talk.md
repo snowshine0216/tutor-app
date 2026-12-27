@@ -11,3 +11,14 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
 - [x] Three draft cards: T-lead, T-answer, K-use (approval and labelling moved to T155 per parent decision 2026-12-27)
 - [ ] First recording (paid, waits for the parent's yes, cap ¥2)
 - [ ] Review, full verify, independent grade
+
+## Follow-ups
+
+- B8: A hint of 75 or more characters can make a 96-character spoken line.
+- Non-blocking 2: Confusion at the English recap still gets an English reply.
+- Non-blocking 3: An English-only Chinese fallback can pass plan validation.
+- Non-blocking 4: A Chinese maths speaker statement can pass in English.
+- Non-blocking 5: Maths in English can ask about a key phrase before explaining it in Chinese.
+- Non-blocking 7: Duplicate child delivery can advance once and charge a miss on the next step.
+- Non-blocking 8: Replay can ignore unused calls at the end of a recording.
+- Non-blocking 9: The same-turn lookup check accepts an unrelated query.

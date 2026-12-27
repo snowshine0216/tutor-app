@@ -129,7 +129,7 @@ export const createTalkSession = (item: TeachItem, plan: TeachPlan, deps: TalkSe
   const run = runTurn(deps, cache, controller.signal);
 
   const send = (event: EngineEvent): Promise<TurnRecord> => {
-    if (!immediateTalkAction(event)) return queueTurn(holder, event, run, controller.signal);
+    if (!immediateTalkAction(event, holder.state)) return queueTurn(holder, event, run, controller.signal);
     const terminal = stepTalk(holder.state, event);
     holder.state = terminal.state;
     if (holder.state.status !== 'active') controller.abort();

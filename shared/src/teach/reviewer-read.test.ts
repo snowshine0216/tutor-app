@@ -55,3 +55,25 @@ it('STEP: a second 不懂 on the same step counts as a miss', { meta: { guards: 
   expect(second.state.misses).toBe(1);
   expect(second.effects.some((effect) => effect.kind === 'say' && effect.reason === 'unknown')).toBe(true);
 });
+
+it('STEP: a spoken comparison must compare the two worksheet sides', { meta: { guards: ['R367.147'] } }, () => {
+  const item: TeachItem = { ...cmpItem, question: '10+1 ○ 20-3', correctAnswer: '<', studentAnswer: '>',
+    check: { kind: 'compare', left: '10+1', right: '20-3' } };
+  const step: TeachStep = { ...cmp, question: item.question + '，填什么？', check: { kind: 'calc', expr: '10+1○20-3', expected: '<' } };
+  for (const text of ['11小于17', '17大于11', '10+1 < 20-3']) {
+    expect(readChildUtterance(text, step, item), text).toMatchObject({ kind: 'answer', match: 'step' });
+  }
+  expect(readChildUtterance('8大于5', step, item)).not.toMatchObject({ match: 'step' });
+  expect(readChildUtterance('11大于17', step, item)).toMatchObject({ match: 'wrong' });
+});
+
+it('STEP: reader extracts keep the age, sign, clock and date context of the whole reply', { meta: { guards: ['R367.148'] } }, () => {
+  const state = startTalk(math, planOf(calc)).state;
+  for (const raw of ['我今年二岁', '我的答案是负二', '我写的是-2', '是2点', '我写的是2月', 'He is 2 years old', 'I wrote 2:00', 'I wrote March 2 on the paper']) {
+    expect(recoverReply(state, raw, raw.includes('二') ? '二' : '2'), raw).toBeNull();
+  }
+  const dots = startTalk({ ...math, question: '13 个圆点拿走 8 个，剩多少？' }, planOf(calc)).state;
+  expect(recoverReply(dots, '我写的是2点', '2')).toBeNull();
+  expect(recoverReply(state, '我写的是负二颗星星', '负二颗星星')).toBeNull();
+  expect(recoverReply(state, '我写在纸上了，2', '2')).toMatchObject({ match: 'step' });
+});

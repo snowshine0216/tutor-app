@@ -61,3 +61,24 @@ describe('createTalkSession', () => {
     await checkLookupDoesNotPersist();
   });
 });
+
+it('STEP: a spoken stop option is an answer in the session and explicit stops still end it', { meta: { guards: ['R367.149'] } }, async () => {
+  const traffic: TeachItem = { id: 'lights', kind: 'english', question: 'Red light: go or stop?', correctAnswer: 'stop',
+    studentAnswer: 'go', options: ['go', 'stop'] };
+  const first = { goal: 'colour', question: 'What colour?', hint: 'Look at the light?', together: 'Red.',
+    check: { kind: 'accepted' as const, accepted: ['red'] } };
+  const last = { ...first, question: 'Go or stop?', check: { ...first.check, accepted: ['stop'], wrong: ['go'] } };
+  const open = (item: TeachItem = traffic) => createTalkSession(item, { ...plan, steps: [first, last] },
+    { brain: { provider: fakeProvider([]), effort: 'low', now: () => new Date(0), record: () => {} }, lookup: { entries: () => [] } });
+  const session = open();
+  const next = session.send({ type: 'child', text: 'red' });
+  const stop = session.send({ type: 'child', text: 'stop' });
+  await next;
+  expect((await stop).lines[0]?.reason).toBe('closing');
+  expect((await open({ ...traffic, options: undefined }).send({ type: 'child', text: 'stop' })).lines[0]?.reason).toBe('early_right');
+  const stepOnly = open({ ...traffic, options: undefined, correctAnswer: 'go' });
+  await stepOnly.send({ type: 'child', text: 'red' });
+  expect((await stepOnly.send({ type: 'child', text: 'stop' })).lines[0]?.reason).toBe('closing');
+  expect((await open().send({ type: 'child', text: 'please stop' })).state.status).toBe('ended_stopped');
+  expect((await open().send({ type: 'stop' })).state.status).toBe('ended_stopped');
+});

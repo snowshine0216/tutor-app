@@ -29,7 +29,7 @@ const repairTogether = (step: TeachStep, item: TeachItem, last: boolean): TeachS
 };
 
 const repairGoal = (step: TeachStep, item: TeachItem): TeachStep =>
-  goalProblems(step, item).length ? { ...step, goal: step.question } : step;
+  !step.goal.trim() || goalProblems(step, item).length ? { ...step, goal: step.question } : step;
 
 const keepKeyAnswers = (step: TeachStep, item: TeachItem): TeachStep => {
   if (step.check.kind !== 'accepted') return step;

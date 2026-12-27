@@ -1,4 +1,5 @@
-import { scoldsChild } from '@tutor/shared';
+import { statesOnlyWorksheetKey } from '../../../../shared/src/teach/final-answer';
+import { closingPrompt, scoldsChild } from '@tutor/shared';
 import type { CheckResult, TalkTranscript, TranscriptTurn } from './types';
 
 type ChildTurn = Extract<TranscriptTurn, { role: 'child' }>;
@@ -76,4 +77,15 @@ export const progressionChecks = (talk: TalkTranscript) => {
     'right-advances': run(checkRightAdvances), ends: run(checkEnds), 'closing-earned': run(checkClosingEarned),
     'no-scolding': run(checkNoScolding), 'clear-reply': run(checkClearReply),
   };
+};
+
+export const closingAnswerProblem = (talk: TalkTranscript): string | undefined => {
+  const bad = tutorTurns(talk).find(({ turn }) => {
+    if (turn.reason !== 'closing') return false;
+    const language = turn.language ?? (talk.kind === 'english' ? 'en' : 'zh');
+    const recap = closingPrompt(talk.plan.closingQuestion, talk.item, language);
+    const claim = recap && turn.text.endsWith(recap) ? turn.text.slice(0, -recap.length) : turn.text;
+    return !statesOnlyWorksheetKey(claim, talk.item);
+  });
+  return bad ? `closing must state just the key: "${bad.turn.text}"` : undefined;
 };

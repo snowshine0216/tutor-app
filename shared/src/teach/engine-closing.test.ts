@@ -84,3 +84,17 @@ it('STEP: silence reaching the turn limit stops without revealing the answer', {
   expect(end.effects).toContainEqual({ kind: 'end', reason: 'max_turns', revealAnswer: false });
   expect(says(end).join('')).not.toContain(mathItem.correctAnswer);
 });
+
+it('FIND: finishing a fitting review plan credits an unnamed method after the recap', { meta: { guards: ['R367.146'] } }, () => {
+  const item = { ...mathItem, note: { ...mathItem.note!, state: 'review' as const } };
+  const plan = { ...mathPlan, steps: mathPlan.steps.map((step) => ({ ...step,
+    goal: step.goal.replace('破十法', ''), question: step.question.replace('我们学过破十法，', '') })) };
+  const started = startTalk(item, plan).state;
+  const send = (state: typeof started, text: string) => stepTalk(state, { type: 'child', text });
+  const recap = ['不够', '3', '2', '5'].reduce((state, text) => send(state, text).state, started);
+  const end = send(recap, '先看个位');
+  expect(end.effects).toContainEqual({ kind: 'end', reason: 'done', revealAnswer: true, knowledgePoint: '破十法' });
+  expect(JSON.stringify(end.effects)).not.toContain('我们学过');
+  const early = startTalk(item, { ...plan, steps: plan.steps.map((step, i) => i ? step : { ...step, question: '先用破十法看看，3 够减 8 吗？' }) }).state;
+  expect(send(send(early, '5').state, '我心算').effects).toContainEqual({ kind: 'end', reason: 'done', revealAnswer: true });
+});

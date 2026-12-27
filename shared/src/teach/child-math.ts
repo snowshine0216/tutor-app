@@ -1,5 +1,5 @@
-import { plausible, truthOf } from '../verify';
-import { completeEquation, isInverseAddition } from './math-expression';
+import { evalExpr, plausible, truthOf } from '../verify';
+import { completeEquation, EXPRESSION, isInverseAddition, normalizeMath } from './math-expression';
 import { NUMBER_TOKEN, numberReply, numberWord } from './numbers';
 import { splitAsked } from './question-math';
 import type { TeachItem, TeachStep } from './types';
@@ -58,7 +58,15 @@ const pairIn = (text: string): readonly [number, number] | null => {
   return found.length >= 2 ? [found[0]!, found[1]!] : null;
 };
 
-const claimTrue = (text: string, left: number, right: number): boolean | null => {
+const printedComparison = new RegExp(`(${EXPRESSION})\\s*○\\s*(${EXPRESSION})`);
+
+export const comparisonValues = (question: string): readonly [number, number] | null => {
+  const match = normalizeMath(question, false).match(printedComparison);
+  const left = evalExpr(match?.[1]), right = evalExpr(match?.[2]);
+  return left !== null && right !== null ? [left, right] : null;
+};
+
+export const comparisonClaimTrue = (text: string, left: number, right: number): boolean | null => {
   const bare = text.replace(/\s+/g, '');
   const sign = comparisonWord(bare);
   if (sign) return sign === '>' ? left > right : sign === '<' ? left < right : left === right;
@@ -67,18 +75,22 @@ const claimTrue = (text: string, left: number, right: number): boolean | null =>
     const value = numberWord(side[1]!);
     return value === null ? null : side[2] === '大' ? value === Math.max(left, right) : value === Math.min(left, right);
   }
-  const named = bare.match(new RegExp(`^(${NUMBER_TOKEN})(大于|小于|>|<|比)(${NUMBER_TOKEN})([大小])?$`));
+  const named = normalizeMath(text, false).match(/^(.+?)\s*(大于|小于|等于|[<>=]|比|greater than|less than)\s*(.+?)([大小])?$/);
   if (!named) return null;
-  const a = numberWord(named[1]!), b = numberWord(named[3]!);
+  const a = evalExpr(named[1]), b = evalExpr(named[3]);
   if (a === null || b === null) return null;
+  if (!((a === left && b === right) || (a === right && b === left))) return false;
   if (named[2] === '比') return named[4] === '小' ? a < b : named[4] === '大' ? a > b : null;
-  return /小于|</.test(named[2]!) ? a < b : a > b;
+  if (named[2] === '=' || named[2] === '等于') return a === b;
+  return /小于|<|less than/.test(named[2]!) ? a < b : a > b;
 };
 
 export const comparisonReply = (text: string, step: TeachStep, item: TeachItem) => {
   if (!asksCompare(step)) return null;
-  const pair = pairIn(`${step.question} ${step.questionZh ?? ''} ${item.question}`);
-  const said = pair ? claimTrue(text.replace(/吗$/, ''), pair[0], pair[1]) : null;
+  const question = step.questionZh ?? step.question;
+  const pair = comparisonValues(question) ?? (question.includes('○') ? comparisonValues(item.question) : null) ??
+    pairIn(`${question} ${item.question}`);
+  const said = pair ? comparisonClaimTrue(text.replace(/吗$/, ''), pair[0], pair[1]) : null;
   if (said === null || !pair) return null;
   const sign = pair[0] > pair[1] ? '>' : pair[0] < pair[1] ? '<' : '=';
   const winner = String(pair[0] >= pair[1] ? pair[0] : pair[1]);

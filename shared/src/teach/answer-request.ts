@@ -2,6 +2,8 @@ import { clueTurn } from './turn-statements';
 import { finishTalk, say, stepAt } from './engine-state';
 import { answerHintLine, revealLine, stepHint } from './lines';
 import { immediateChildAction } from './child-language';
+import { sameTeachAnswer } from './child-options';
+import { readReply } from './reply-reading';
 import type { EngineEvent, TeachOutput, TeachState } from './types';
 
 const requestLine = (state: TeachState): string => {
@@ -21,8 +23,17 @@ export const handleAnswerRequest = (state: TeachState): TeachOutput => {
   return { state: next, effects: [say(next, text, 'unknown', { returnQuestion: stepHint(stepAt(next), next.language) })] };
 };
 
-export const immediateTalkAction = (event: EngineEvent) => {
+const answersOpenStep = (state: TeachState, text: string): boolean => {
+  if (state.status !== 'active' || state.inClosing || state.awaitingHow) return false;
+  const reply = readReply(state, text);
+  return reply.kind === 'answer' && (reply.match !== 'wrong' ||
+    Boolean(state.item.options?.some((option) => sameTeachAnswer(option, reply.value))));
+};
+
+export const immediateTalkAction = (event: EngineEvent, state?: TeachState) => {
   if (event.type === 'stop') return 'stop';
   if (event.type === 'reveal_answer' && event.via === 'tap') return 'reveal_answer';
-  return event.type === 'child' ? immediateChildAction(event.text) : null;
+  if (event.type !== 'child' || !immediateChildAction(event.text)) return null;
+  if (state && answersOpenStep(state, event.text)) return null;
+  return 'stop';
 };

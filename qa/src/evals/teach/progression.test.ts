@@ -73,3 +73,10 @@ it('EVAL: the English confusion script answers the Chinese fallback and finishes
   expect(checked.transcript.turns).toContainEqual(expect.objectContaining({ event: 'right', text: expect.stringContaining('一个人') }));
   expect(Object.entries(checked.checks).filter(([, result]) => result.status === 'fail')).toEqual([]);
 });
+
+it('EVAL: a closing turn must say the key without a competing answer', { meta: { guards: ['R367.150'] } }, () => {
+  const status = (text: string) => check(turns.map((turn, i) => i === 4 ? tutor(1, 'closing', text) : turn))['calc-and-leak'].status;
+  expect(status('对，答案是 “3”！先做了什么？')).toBe('pass');
+  expect(status('对，答案是 “4”！先做了什么？')).toBe('fail');
+  expect(status('答案是 3 或 4。先做了什么？')).toBe('fail');
+});

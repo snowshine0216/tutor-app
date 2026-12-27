@@ -10,7 +10,7 @@ import type { TeachItem } from './types';
 
 const prepare = (text: string) => text.normalize('NFKC').toLowerCase().trim();
 const escape = (s: string) => s.replace(/[.*+?^$${}()|[\]\\]/g, '\\$&');
-const phrase = (s: string): string => {
+export const phrase = (s: string): string => {
   const source = escape(prepare(s).replace(/[。.!?！？]+$/, '')).replace(/\s+/g, '\\s+');
   return `${/^[a-z]/.test(s.toLowerCase()) ? '\\b' : ''}${source}${/[a-z]$/i.test(s) ? '\\b' : ''}`;
 };
@@ -32,7 +32,7 @@ const writtenSentence = (text: string, item: TeachItem, key: string): boolean =>
 const functionWord = /^(?:am|is|are|was|were|a|an|the|to|do|does|has|have|this|that|these|those|in|on|it|of|and|at|he|she|i|we|you|they)$/i;
 const quoted = /["“‘「]([^"”’」]+)["”’」]/g;
 
-const optionMentioned = (text: string, key: string, item: TeachItem): boolean => {
+export const optionMentioned = (text: string, key: string, item: TeachItem): boolean => {
   const target = phrase(key);
   const spelled = /^[a-z]{2,}$/i.test(key) && matches(text, `\(?<![a-z][-·])\\b${[...key].join('[-·]')}\\b(?![-·][a-z])`);
   if (spelled) return true;

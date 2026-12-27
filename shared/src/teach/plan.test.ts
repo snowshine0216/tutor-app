@@ -10,9 +10,9 @@ const validMathPlan: TeachPlan = {
   noteFits: true, noteId: 1,
   steps: [
     { goal: '看个位够不够减', question: '13 的个位是 3，3 够减 8 吗？', hintCheck: { kind: 'calc', expr: '8', expected: 8 }, check: { kind: 'accepted', accepted: ['不够', '不能', '不行'], wrong: ['够'] }, hint: '比一比 3 和 8 哪个大？', together: '3 比 8 小，所以不够减。' },
-    { goal: '用破十法拆分 13', question: '我们学过破十法，13 可以分成 10 和几？', hintCheck: { kind: 'calc', expr: '13-10', expected: 3 }, check: { kind: 'calc', expr: '13-10', expected: 3 }, hint: '1 个十加几个一是 13？', together: '13 可以分成 10 和 3。' },
+    { goal: '用破十法拆分 13', question: '我们学过破十法，13 可以分成 10 和几？', hintCheck: { kind: 'calc', expr: '13-10', expected: 3 }, check: { kind: 'calc', expr: '13-10', expected: 3 }, hint: '10 加几个一是 13？', together: '13 可以分成 10 和 3。' },
     { goal: '先从 10 里减 8', question: '先从 10 里拿走 8，还剩几个？', hintCheck: { kind: 'calc', expr: '10-8', expected: 2 }, check: { kind: 'calc', expr: '10-8', expected: 2 }, hint: '伸出 10 根手指，弯下 8 根还剩几根？', together: '10 − 8 = 2，还剩 2 个。' },
-    { goal: '合起来得到答案', question: '刚才还有 3 个没动，合起来是几个？', hintCheck: { kind: 'calc', expr: '2+3', expected: 5 }, check: { kind: 'calc', expr: '2+3', expected: 5 }, hint: '把 2 和 3 加起来是多少？', together: '2 + 3 = 5，答案是 5。' },
+    { goal: '合起来得到答案', question: '把剩下的 2 和没动的 3 合起来，是几个？', hintCheck: { kind: 'calc', expr: '2+3', expected: 5 }, check: { kind: 'calc', expr: '2+3', expected: 5 }, hint: '把 2 和 3 加起来是多少？', together: '2 + 3 = 5，答案是 5。' },
   ],
   closingQuestion: '你是先从哪个数里减的？',
 };
@@ -27,7 +27,7 @@ const validMathEnPlan: TeachPlan = {
   steps: [
     { goal: '理解关键词', question: '先看两个词：fly away 是“飞走”，left 是“剩下”，鸟变多了还是变少了？', hintCheck: { kind: 'accepted', accepted: ['是'], wrong: ['不是'] }, check: { kind: 'accepted', accepted: ['变少了', '少了', '变少'], wrong: ['变多了', '多了', '变多'] }, hint: '飞走就是不在了，会更少吗？', together: '飞走了，鸟变少了。' },
     { goal: '决定加减法', question: '变少了，要用加法还是减法？', hintCheck: { kind: 'accepted', accepted: ['是'], wrong: ['不是'] }, check: { kind: 'accepted', accepted: ['减法', '减'], wrong: ['加法', '加'] }, hint: '拿走一些应该用减法吗？', together: '飞走了，用减法。' },
-    { goal: '计算结果', question: '13 减 5 等于几？', hintCheck: { kind: 'calc', expr: '13-5', expected: 8 }, check: { kind: 'calc', expr: '13-5', expected: 8 }, hint: '先从 10 里减 5 得 5，再加 3 是多少？', together: '13 − 5 = 8，还剩 8 只。' },
+    { goal: '计算结果', question: '13 减 5 等于几？', hintCheck: { kind: 'calc', expr: '13-5', expected: 8 }, check: { kind: 'calc', expr: '13-5', expected: 8 }, hint: '从 13 往回数 5 个，数到几？', together: '13 − 5 = 8，还剩 8 只。' },
   ],
   closingQuestion: '哪个词告诉你用减法的？',
 };

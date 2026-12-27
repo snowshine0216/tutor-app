@@ -11,7 +11,7 @@ import {
 import { numberStatementProblems } from './number-statements';
 import { spokenNumbers } from './spoken-numbers';
 import { fieldProblems, stepSources, togetherShapeProblems } from './plan-lines';
-import { checkProblems, finalCheckMatches, hasAnswerOverlap, worksheetKeyAgrees } from './plan-check';
+import { calcSourceProblems, checkProblems, finalCheckMatches, hasAnswerOverlap, worksheetKeyAgrees } from './plan-check';
 import { MAX_PLAN_STEPS, MIN_PLAN_STEPS, type NoteState, type TalkLanguage, type TeachItem, type TeachPlan, type TeachStep } from './types';
 
 const stepTexts = (s: TeachStep) => [s.question, s.hint, s.together, s.questionZh ?? '', s.hintZh ?? '', s.togetherZh ?? ''];
@@ -125,7 +125,7 @@ const spokenLineProblems = (plan: TeachPlan, item: TeachItem): string[] => {
 export const planProblems = (plan: TeachPlan, item: TeachItem, rule?: NumberRule): string[] => {
   const count = plan.steps.length;
   const last = plan.steps[count - 1];
-  return [
+  const problems = [
     ...(count < MIN_PLAN_STEPS || count > MAX_PLAN_STEPS ? [`plan must have ${MIN_PLAN_STEPS} to ${MAX_PLAN_STEPS} steps (got ${count})`] : []),
     ...(worksheetKeyAgrees(item) ? [] : ['worksheet key disagrees with the calculator']),
     ...plan.steps.flatMap((s, i) => stepStructureProblems(s, i, item, rule)),
@@ -137,4 +137,5 @@ export const planProblems = (plan: TeachPlan, item: TeachItem, rule?: NumberRule
     ...kindProblems(plan, item),
     ...spokenLineProblems(plan, item),
   ];
+  return problems.length ? problems : calcSourceProblems(plan, item);
 };
