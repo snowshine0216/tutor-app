@@ -63,7 +63,10 @@ const onlyPoints = (text: string, a: string, asked: string) => mentions(numericT
 export const givesAnswer = (rawText: string, rawAnswer: string, rawQuestion = '', asked = rawQuestion): boolean => {
   const [text, a, question] = [nfkc(rawText), nfkc(rawAnswer).trim(), nfkc(rawQuestion)];
   if (!a || !text) return false;
-  if (/^\d+$/.test(a)) return numberGiven(numericText(text), a, numericText(question)) && !onlyPoints(text, a, asked);
+  if (/^\d+$/.test(a)) {
+    const shown = question.replace(TWO_PARTS, 'parts').replace(/两个?部分/g, '部分');
+    return numberGiven(numericText(text), a, numericText(shown)) && !onlyPoints(text, a, asked);
+  }
   if (CMP.includes(a)) return signGiven(text, a, question);
   if (/^[A-Za-z][A-Za-z\s'-]*$/.test(a)) {
     const re = new RegExp(`\\b${escape(a)}\\b`, 'i');

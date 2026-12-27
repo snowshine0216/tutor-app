@@ -36,6 +36,11 @@ acs:
       - 'test: shared/src/hint-questions.test.ts :: KEEP: a steps hint is removed when the question counts times'
       - 'test: shared/src/hint-questions.test.ts :: KEEP: English two parts follows the same rule'
       - 'test: shared/src/hint-questions.test.ts :: KEEP: English leftover wording is matched as whole words in the question'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: English two parts in the question leaves the answer hidden'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: Chinese two parts in the question leaves the answer hidden'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: two parts in both translations leaves the answer hidden'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: a real 2 in a question about two parts can still be repeated'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: two parts still gives the answer 2 when it is in the hint'
   - id: PIN
     text: 'Hand-edited wording with a matching fingerprint is refused by the approved fingerprints.'
     kind: unit

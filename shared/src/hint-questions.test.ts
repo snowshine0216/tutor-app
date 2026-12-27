@@ -54,3 +54,45 @@ it('KEEP: English leftover wording is matched as whole words in the question', {
   ];
   expect(questions.map(q => stays(hint, q))).toEqual(questions.map(() => false));
 });
+
+const englishSplits = [
+  { q_en: 'Split 5 into two parts. One is 3. What is the other?', hint_zh: '5 可以分成 3 和 2。', hint_en: '3 + 2 = 5。' },
+  { q_en: 'Split 10 into two parts: 8 and ( ).', hint_en: 'You need 2 more.' },
+  { q_en: 'Break 5 into two parts: 3 and ___', hint_en: '3 and 2 make 5.' },
+];
+const chineseSplits = ['两部分', '两个部分'].map(parts => ({
+  five: `把 5 分成${parts}，一部分是 3，另一部分是几？`,
+  ten: `把 10 分成${parts}，一部分是 8，另一部分是几？`,
+}));
+
+it('KEEP: English two parts in the question leaves the answer hidden', { meta: { guards: ['R366.27'] } }, () => {
+  expect(englishSplits.map(q => withoutAnswerHints({ answer: '2', ...q })))
+    .toEqual(englishSplits.map(({ q_en }) => ({ answer: '2', q_en })));
+});
+
+it('KEEP: Chinese two parts in the question leaves the answer hidden', { meta: { guards: ['R366.28'] } }, () => {
+  const hints = { hint_zh: '5 可以分成 3 和 2。', hint_en: '3 + 2 = 5。' };
+  expect(chineseSplits.map(({ five: q_zh }) => withoutAnswerHints({ answer: '2', q_zh, ...hints })))
+    .toEqual(chineseSplits.map(({ five: q_zh }) => ({ answer: '2', q_zh })));
+});
+
+it('KEEP: two parts in both translations leaves the answer hidden', { meta: { guards: ['R366.29'] } }, () => {
+  const items = chineseSplits.flatMap(({ five, ten }) => [
+    { answer: '2', q_zh: five, ...englishSplits[0] },
+    { answer: '2', q_zh: ten, ...englishSplits[1] },
+    { answer: '2', q_zh: five, ...englishSplits[2] },
+  ]);
+  expect(items.map(withoutAnswerHints)).toEqual(items.map(({ answer, q_zh, q_en }) => ({ answer, q_zh, q_en })));
+});
+
+it('KEEP: a real 2 in a question about two parts can still be repeated', { meta: { guards: ['R366.30'] } }, () => {
+  const item = { answer: '2', q_zh: `2 个小朋友${chineseSplits[0].five}`, hint_zh: '先看看这 2 个小朋友怎么分。' };
+  expect(withoutAnswerHints(item)).toEqual(item);
+  const bilingual = { ...item, q_en: 'Two children split 5 into two parts. One is 3. What is the other?' };
+  expect(withoutAnswerHints(bilingual)).toEqual(bilingual);
+});
+
+it('KEEP: two parts still gives the answer 2 when it is in the hint', { meta: { guards: ['R366.31'] } }, () => {
+  const hints = ['Split 10 into two parts.', '把 10 分成两部分。', '把 10 分成两个部分。'];
+  expect(hints.map(hint => givesAnswer(hint, '2', '10 - 8 = ___'))).toEqual([true, true, true]);
+});
