@@ -1,0 +1,120 @@
+{
+  "statement": {
+    "schema": 1,
+    "task": "T153",
+    "candidate": "309e6466ccaaea26eee3d2e9be9038b692ddc34e",
+    "builderId": "agent-builder",
+    "runId": "20261227-061951-309e646",
+    "policyDigest": "b41cf1e568ab378d8999866a64feef3d7d7539fb70be7ec3cca67e79d986a304",
+    "criteria": [
+      "LEVEL",
+      "REACH",
+      "SELECT",
+      "TRUST",
+      "MERGE",
+      "NIGHT",
+      "FAULTS",
+      "H1"
+    ],
+    "evidenceDigest": "6d283ae3594d3f5fa671da0ac59db6ce2c4fa6ec497ff857bc8deae0451a2891",
+    "runStartedAt": "2026-12-27T06:19:51.475Z",
+    "reviewer": {
+      "id": "fresh-reviewer-t153",
+      "sessionId": "9a679eaf-916f-4fcd-a28e-04f1210433f2/fresh-reviewer-t153",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-27T08:11:11.000Z",
+    "counterexample": "In a throwaway clone with the candidate as origin/main, a commit changed classifyGit to always answer Small and also edited a deploy file, with a forged passing Small report. The parent-review floor raised it to Large in npm run blast; merge:safe (fake gh) and hosted-report-cli refused with 'report level Small does not meet Large'; hosted-grade and pre-push demanded a named task; verify:done and gate did not accept it as Small; all five mutate:part selections were the full sets. About 100 further attempts (renames, deletions, symlinks, gitlinks, odd imports, policy edits, shadowed refs, git replace, git config, criss-cross bases, CSS, acceptance and evidence files) were classed as the spec asks, apart from these weak spots: it['only'] or an aliased only in an existing test file is Medium instead of Large, and Small when hidden inside the arguments of a new test, but Vitest rejects it with CI=true, which merge:safe depends on; a comment marker inside a CSS string hides :global from the scope check, so such a global style would pass as Small until the nightly run; it needs a deliberate construction and the repository has no CSS modules today.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "LEVEL",
+        "status": "MET",
+        "evidence": [
+          "tests.json of run 20261227-061951-309e646: all 15 cited tests passed once",
+          "qa/blast-policy.json",
+          "qa/src/blast/level.ts",
+          "qa/src/blast/tests.ts",
+          "classifier attack scenarios run in a throwaway clone"
+        ],
+        "finding": "Each table row gave its level on real commits, the highest won, and unlisted paths, missing or ambiguous bases, parse failures and unresolved imports were Large. Honest document, new-test and one-page edits were Small, including 58 of 119 one-file web edits. Follow-up: bracket, cast and alias forms of only/skip are not recognised as focus modes (Medium in an existing file, Small for new tests), and a comment marker inside a CSS string defeats the scope check. Neither form is used in the repository today and GitHub rejects .only, so I judge the criterion met."
+      },
+      {
+        "id": "REACH",
+        "status": "MET",
+        "evidence": [
+          "tests.json of run 20261227-061951-309e646: all 6 cited tests passed once",
+          "qa/src/blast/reach.ts",
+          "qa/src/blast/routes.ts",
+          "J15 and J17 run against a deliberately broken Check page"
+        ],
+        "finding": "Direct, re-exported, dynamic, shell and composes-from reach selected the right pages, and computed, glob, query, package and missing imports were Large. Breaking the Check-to-Practice handoff classed as Small, and the selected J15 and J17 cases failed as they should. Follow-up: J3 opens /check and J1 opens the dashboard, but their feature files do not list those routes, so they are left out for a Small change there."
+      },
+      {
+        "id": "SELECT",
+        "status": "MET",
+        "evidence": [
+          "tests.json of run 20261227-061951-309e646: all 3 cited tests passed once",
+          "qa/src/blast/selection.ts",
+          "qa/src/mutation-part-cli.ts",
+          ".github/workflows/verify.yml",
+          "report.json of run 20261227-061951-309e646"
+        ],
+        "finding": "npm run blast printed the required steps for each level, and the hosted mutation selection gave none for Small, only shared for a choice.ts change and every set for Large. The anchored journey command ran only the selected files. A real end-to-end npm run verify at Small was not run in this review; the plan, report builder and readers were exercised with a generated Small report."
+      },
+      {
+        "id": "TRUST",
+        "status": "MET",
+        "evidence": [
+          "tests.json of run 20261227-061951-309e646: all 10 cited tests passed once",
+          "qa/src/blast/report-proof.ts",
+          "qa/src/parent-review.ts",
+          "forged reports against the real commands in a throwaway clone"
+        ],
+        "finding": "The policy came from the merge base despite policy edits, shadow refs, git replace and git config. Only --full is accepted. Forged Small reports for Medium and Large changes were refused by merge:safe and hosted-report-cli, and verify:done, gate, hosted-grade and pre-push did not treat those changes as Small. The cited tests cover the level refusal inside verify:done and the grade. The documented limit remains that a PR editing both classifier and floor relies on the parent's review."
+      },
+      {
+        "id": "MERGE",
+        "status": "MET",
+        "evidence": [
+          "tests.json of run 20261227-061951-309e646: both cited tests passed once",
+          "qa/src/merge.ts",
+          "qa/src/merge-safe.ts",
+          "merge:safe --dry-run with a fake gh"
+        ],
+        "finding": "Proven Small document and page changes with no named task were LOW RISK. A red hosted job, missing report, dirty tree or missing journey case was refused, and Medium and Large went to the parent."
+      },
+      {
+        "id": "NIGHT",
+        "status": "MET",
+        "evidence": [
+          "tests.json of run 20261227-061951-309e646: all 5 cited tests passed once",
+          ".github/workflows/verify-nightly.yml",
+          "qa/src/blast/night-cli.ts",
+          "preflight simulated in a clone without node_modules"
+        ],
+        "finding": "Preflight asked for a run after a merge commit or squash, asked for none when the marker was at HEAD, and failed visibly on a bad marker or an unexplained direct push. The failure step listed both merges since the marker. The remote default branch is main and the cache action pin is v4.2.4. Only a run on main can show the schedule firing, the cache carrying over, and the full run fitting its 150-minute limit on macos-15. A timeout fails visibly and names the merges."
+      },
+      {
+        "id": "FAULTS",
+        "status": "MET",
+        "evidence": [
+          "tests.json of run 20261227-061951-309e646: all 4 cited tests passed once",
+          "historical table in qa/evidence/T153.yaml recomputed",
+          "seeded changes committed in a throwaway clone"
+        ],
+        "finding": "Calculator, schema, unlisted folder and self-lowering policy changes were Large, a removed guard was Large, and a component shared by two pages was Medium with every journey of the plan. All 20 historical levels and reasons were reproduced: 16 Large, 2 Medium, 2 Small."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T153.yaml H1 entry dated 2026-12-27",
+          "docs/SPEC-blast-radius.md introduction"
+        ],
+        "finding": "The dated parent entry and the spec both record the request for levels and lighter checks and review of small changes. The entry was relayed by the coordinating agent; this review can confirm that it is recorded, not authenticate the parent."
+      }
+    ]
+  }
+}
