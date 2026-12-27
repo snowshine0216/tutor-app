@@ -41,11 +41,19 @@ acs:
       - 'test: shared/src/hint-questions.test.ts :: KEEP: two parts in both translations leaves the answer hidden'
       - 'test: shared/src/hint-questions.test.ts :: KEEP: a real 2 in a question about two parts can still be repeated'
       - 'test: shared/src/hint-questions.test.ts :: KEEP: two parts still gives the answer 2 when it is in the hint'
+      - 'test: shared/src/hint-rubric.test.ts :: KEEP: a question’s count of parts, shares, piles or groups does not show the answer'
+      - 'test: shared/src/hint-rubric.test.ts :: KEEP: English cardinal words from two through twenty work in either text'
+      - 'test: shared/src/hint-rubric.test.ts :: KEEP: English one counts as a quantity and pronoun uses stay'
+      - 'test: shared/src/hint-rubric.test.ts :: KEEP: full-width and blank questions obey the usual hint rules'
+      - 'test: shared/src/hint-rubric.test.ts :: KEEP: a line break within one translation keeps a valid parts hint'
+      - 'test: shared/src/hint-rubric.test.ts :: KEEP: modified how many times questions still ask for a count'
+      - 'test: shared/src/hint-rubric.test.ts :: KEEP: both orders of the operation choice allow a parts hint when appropriate'
   - id: PIN
     text: 'Hand-edited wording with a matching fingerprint is refused by the approved fingerprints.'
     kind: unit
     evidence:
       - 'test: qa/src/evals/rubrics/cards.test.ts :: PIN: the six approved fingerprints are fixed even if wording and history are edited together'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: PIN: G-start refuses matching edits to its wording and history'
   - id: PAIR
     text: 'Rows removed from or repeated in both sheets and an edited card copy are refused, and sheets without a count still load.'
     kind: unit
@@ -61,12 +69,15 @@ acs:
     evidence:
       - 'test: qa/src/evals/rubrics/examples.test.ts :: SHEET: a used source, its text elsewhere and a used text are left out'
       - 'test: qa/src/evals/rubrics/cards.test.ts :: PIN: the six approved fingerprints are fixed even if wording and history are edited together'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: PIN: G-start refuses matching edits to its wording and history'
       - 'test: qa/src/evals/rubrics/sheet.test.ts :: PAIR: newly generated sheets declare their original example count'
       - 'test: qa/src/evals/rubrics/sheet.test.ts :: PAIR: deleting the same row in both sheets is refused'
       - 'test: qa/src/evals/rubrics/sheet.test.ts :: PAIR: repeating the same row in both sheets is refused even at the original count'
       - 'test: qa/src/evals/rubrics/sheet.test.ts :: PAIR: an edited card copy is refused even when both sheets match'
       - 'test: qa/src/evals/rubrics/offline.test.ts :: FAULT: rubric modules have no direct fetch calls'
       - 'test: qa/src/evals/rubrics/offline.test.ts :: FAULT: rubric runtime imports stay offline even over several lines'
+      - 'test: qa/src/evals/rubrics/offline.test.ts :: FAULT: rubric modules cannot call globalThis.fetch'
+      - 'test: qa/src/evals/rubrics/offline.test.ts :: FAULT: dynamic rubric imports stay offline'
       - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: FAULT: all four voice cards are refused for sheets'
       - 'test: qa/src/evals/rubrics/sheet.test.ts :: FAULT: the raw header contains reader instructions and no verdict'
       - 'test: qa/src/evals/rubrics/examples.test.ts :: FAULT: E-method code flags a skipped method only when the calculation crosses ten'

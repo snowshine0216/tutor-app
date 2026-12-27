@@ -97,14 +97,21 @@ so a careful reader passes all three. One card asks one question, so this needs 
    answer. Prompts for 语文 and English stay byte for byte the same. How the model follows it is **not proven** until a paid run: T148
    records hints together with explanations. The practice prompt's example for maths follows the rule too: one story, 5 birds and 3 fly
    away, not `5-3=2，还剩 2 只` but `飞走了，要用加法还是减法？`. The old example skipped the reason for taking half.
-   In a hint, 两部分, 两个部分 and “two parts” are read as 2, so “Split 10 into two parts.” is removed when the answer is 2.
-   In a question, these phrases do not count as showing the number 2.
+   The filter reads English “two” through “twenty” as numbers in questions and hints. It reads “one” as 1 when it gives a quantity,
+   as in “one left” or “only one”. References such as “the other one”, “which one”, or “One is 4” give no quantity.
+   A number that counts parts, shares, piles or groups in the question gives the structure of the split. It never counts as a
+   number the question already shows, whether written as a digit or a word. Examples include 一部分, 另一部分, 两个部分, 2 部分,
+   分成两份, 三组, “one part”, “2 parts”, and “two equal piles”. A quantity in a part still counts, as in “groups of 3”.
+   In a hint, “Split 10 into two parts” is removed when the answer is 2.
    The filter excuses 两部分, 两个部分, 一部分, or “two parts” next to a choice of addition or subtraction only
-   when the question directly asks how many are left and does not mention parts. Both translations must qualify when the question is in two languages.
+   when the question directly asks how many are left and does not mention parts, shares, piles or groups. The operation choice
+   may appear in either order, as in 减法还是加法 or “addition or subtraction”. Each translation is normalised and trimmed
+   before checking. Every supplied nonblank translation must qualify, and line breaks within a translation keep it together.
+   With no nonblank question, neither the parts nor the steps exception applies.
    A story can mention what is left and still ask how many bags to fill. In that case the hint is removed.
    A question that asks both how many bags can be filled and how many are left can still get a parts hint.
    The filter also excuses 算两步 and 分两步 next to 先算 unless the question asks about steps or how many times, and it excuses 一半 and 哪一步.
-   The steps rule covers steps and times only. A hint is still removed if it gives the answer
+   The steps rule covers steps and times, including wording such as “how many more times”. A hint is still removed if it gives the answer
    elsewhere, as in `它的一半是 1 颗` when the answer is 1. When in doubt the filter removes the hint. A lost hint costs less than giving away the answer.
 5. **T129 gaps.** Each fault below must first be shown to pass the old tests.
    - The "used source" test also asks for one more than is allowed and expects the refusal.
