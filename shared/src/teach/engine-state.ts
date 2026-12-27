@@ -62,7 +62,7 @@ export const switchToZh = (state: TeachState): TeachState => {
 const advanceToClosing = (state: TeachState, viaTogether: boolean): TeachOutput => {
   const usedTogether = state.usedTogether || viaTogether;
   const doneStep = stepAt(state);
-  const base: TeachState = { ...state, misses: 0, unclearStreak: 0, silenceCount: 0, inClosing: true, usedTogether, awaitingHint: false,
+  const base: TeachState = { ...state, misses: 0, unclearStreak: 0, silenceCount: 0, inClosing: true, usedTogether, awaitingHint: false, confused: 0,
     noteNamed: state.noteNamed || stepMentionsNote(state, doneStep) };
   const text = viaTogether
     ? togetherAdvanceLine(doneStep, null, state.plan.closingQuestion, base.language)
@@ -76,7 +76,7 @@ export const advanceStep = (state: TeachState, viaTogether: boolean): TeachOutpu
   const prevStep = stepAt(state);
   const stepIndex = state.stepIndex + 1;
   const language = state.item.kind === 'english' ? (state.stayZh ? 'zh' : 'en') : state.language;
-  const base: TeachState = { ...state, stepIndex, misses: 0, unclearStreak: 0, silenceCount: 0, language,
+  const base: TeachState = { ...state, stepIndex, misses: 0, unclearStreak: 0, silenceCount: 0, language, confused: 0,
     usedTogether: state.usedTogether || viaTogether, awaitingHint: false, noteNamed: state.noteNamed || stepMentionsNote(state, prevStep) };
   const text = viaTogether
     ? togetherAdvanceLine(prevStep, stepAt(base), state.plan.closingQuestion, language)

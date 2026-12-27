@@ -39,7 +39,12 @@ const safeRemainder = (state: TeachState, text: string): boolean => {
 };
 
 // “三颗星星” names something outside the question. Its one number is the answer, if nothing else in it could be.
+const boundNumber = /星期|月|点钟?|岁|第|^第|\bo'?clock\b/i;
+const asksBound = (state: TeachState): boolean =>
+  /星期|月|点|岁|第几|几时|几点|o'?clock/i.test(`${stepAt(state).question} ${stepAt(state).questionZh ?? ''} ${state.item.question}`);
+
 const loneNumber = (state: TeachState, said: string): string | null => {
+  if (boundNumber.test(said) && !asksBound(state)) return null;
   const found = numberOccurrences(said);
   const only = found.length === 1 ? found[0]! : null;
   return only && safeRemainder(state, childText(`${only.before} ${only.after}`)) ? String(only.value) : null;
@@ -53,6 +58,7 @@ export const recoverReply = (state: TeachState, raw: string, said: string | null
   if ((edgeWord.test(before.at(-1) ?? '') && edgeWord.test(said[0] ?? '')) ||
       (edgeWord.test(after[0] ?? '') && edgeWord.test(said.at(-1) ?? ''))) return null;
   if (!safeRemainder(state, childText(`${before} ${after}`))) return null;
+  if (boundNumber.test(said) && !asksBound(state)) return null;
   const whole = readReply(state, said);
   const parsed = whole.kind === 'unclear' ? readReply(state, loneNumber(state, said) ?? said) : whole;
   return parsed.kind === 'answer' && parsed.match !== 'wrong' ? parsed : null;

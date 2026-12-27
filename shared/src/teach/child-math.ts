@@ -51,10 +51,47 @@ const equationAnswer = (text: string, step: TeachStep, item: TeachItem, expected
   return earlyMathAnswer(text, item);
 };
 
+const asksCompare = (step: TeachStep): boolean => /○|哪个[大小多少]/.test(`${step.question}${step.questionZh ?? ''}`);
+
+const pairIn = (text: string): readonly [number, number] | null => {
+  const found = [...text.matchAll(new RegExp(NUMBER_TOKEN, 'gi'))].map((match) => numberWord(match[0])).filter((n): n is number => n !== null);
+  return found.length >= 2 ? [found[0]!, found[1]!] : null;
+};
+
+const claimTrue = (text: string, left: number, right: number): boolean | null => {
+  const bare = text.replace(/\s+/g, '');
+  const sign = comparisonWord(bare);
+  if (sign) return sign === '>' ? left > right : sign === '<' ? left < right : left === right;
+  const side = bare.match(new RegExp(`^(${NUMBER_TOKEN})([大小])$`));
+  if (side) {
+    const value = numberWord(side[1]!);
+    return value === null ? null : side[2] === '大' ? value === Math.max(left, right) : value === Math.min(left, right);
+  }
+  const named = bare.match(new RegExp(`^(${NUMBER_TOKEN})(大于|小于|>|<|比)(${NUMBER_TOKEN})([大小])?$`));
+  if (!named) return null;
+  const a = numberWord(named[1]!), b = numberWord(named[3]!);
+  if (a === null || b === null) return null;
+  if (named[2] === '比') return named[4] === '小' ? a < b : named[4] === '大' ? a > b : null;
+  return /小于|</.test(named[2]!) ? a < b : a > b;
+};
+
+export const comparisonReply = (text: string, step: TeachStep, item: TeachItem) => {
+  if (!asksCompare(step)) return null;
+  const pair = pairIn(`${step.question} ${step.questionZh ?? ''} ${item.question}`);
+  const said = pair ? claimTrue(text.replace(/吗$/, ''), pair[0], pair[1]) : null;
+  if (said === null || !pair) return null;
+  const sign = pair[0] > pair[1] ? '>' : pair[0] < pair[1] ? '<' : '=';
+  const winner = String(pair[0] >= pair[1] ? pair[0] : pair[1]);
+  const value = step.check.kind === 'calc' && typeof step.check.expected === 'string' ? sign : winner;
+  return answer(said ? 'step' : 'wrong', said ? value : text);
+};
+
 export const calcAnswer = (text: string, step: TeachStep, item: TeachItem) => {
   if (step.check.kind !== 'calc') return null;
   const { expected } = step.check;
   const candidate = text.replace(/吗$/, '');
+  const compared = comparisonReply(candidate, step, item);
+  if (compared) return compared;
   if (typeof expected === 'string') {
     const sign = comparisonWord(candidate);
     return sign === expected ? answer('step', sign) : earlyMathAnswer(candidate, item) ?? (sign ? answer('wrong', sign) : null);

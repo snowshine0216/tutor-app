@@ -30,7 +30,7 @@ export const startTalk = (item: TeachItem, plan: TeachPlan, numberRule = GRADE_1
   const language: TalkLanguage = item.kind === 'english' ? 'en' : 'zh';
   const base: TeachState = {
     item, plan: checkClues(plan, item).plan, numberRule, stepIndex: 0, misses: 0, unclearStreak: 0, turns: 0, language, zhSwitches: 0, stayZh: false,
-    usedTogether: false, silenceCount: 0, awaitingHow: false, inClosing: false, closingPrompted: false, awaitingHint: false, noteNamed: false, status: item.suspect ? 'no_talk' : 'active',
+    usedTogether: false, silenceCount: 0, awaitingHow: false, inClosing: false, closingPrompted: false, awaitingHint: false, noteNamed: false, confused: 0, status: item.suspect ? 'no_talk' : 'active',
     activeNote, pendingLookupQuery: null, lookedUpNotes: {},
   };
   if (item.suspect) return { state: base, effects: [say(base, SUSPECT_LINE, 'suspect'), endWith('suspect', false, base)] };
@@ -77,12 +77,13 @@ const handleDontUnderstand = (state: TeachState): TeachOutput => {
     const prompt = currentPrompt(state);
     return { state, effects: [say(state, closingDontUnderstandLine(prompt, state.language), 'english_zh', { returnQuestion: prompt })] };
   }
+  if (state.confused >= 1) return handleMiss({ ...state, confused: state.confused + 1 }, '不懂', null);
   if (state.item.kind === 'english' && state.language === 'en') {
-    const next = switchToZh(state);
+    const next = { ...switchToZh(state), confused: 1 };
     const q = next.awaitingHint ? currentPrompt(next) : englishZhLine(stepAt(next));
     return { state: next, effects: [say(next, q, 'english_zh', { returnQuestion: q })] };
   }
-  const next = { ...state, awaitingHint: Boolean(stepAt(state).hintCheck), unclearStreak: 0 };
+  const next = { ...state, confused: 1, awaitingHint: Boolean(stepAt(state).hintCheck), unclearStreak: 0 };
   return { state: next, effects: [say(next, softMissLine(stepAt(next), next.language), 'english_zh')] };
 };
 

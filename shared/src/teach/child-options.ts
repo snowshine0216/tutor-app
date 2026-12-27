@@ -1,5 +1,5 @@
 import { acknowledgement, bareReply, childText, pureAck, yesNoQuestion } from './child-language';
-import { comparisonWord, correctSplit, earlyMathAnswer } from './child-math';
+import { comparisonReply, comparisonWord, correctSplit, earlyMathAnswer } from './child-math';
 import { contextualAnswer } from './context-answer';
 import { completeEquation, isInverseAddition } from './math-expression';
 import { questionComparison } from './math-claims';
@@ -165,6 +165,14 @@ const readListedReply = (text: string, step: TeachStep, item: TeachItem, check: 
   return earlyMathAnswer(text, item) ?? earlyLanguageAnswer(text, item);
 };
 
+export const listedOptionReply = (text: string, step: TeachStep, item: TeachItem) => {
+  const bare = bareReply(text);
+  const keys = [...(step.check.kind === 'accepted' ? [...step.check.accepted, ...step.check.wrong ?? []] : []), ...item.options ?? []];
+  const alias = bare === '停' && keys.some((key) => childText(key) === 'stop') ? 'stop' : bare;
+  if (!keys.some((key) => bareReply(childText(key)) === alias || sameTeachAnswer(alias, key))) return null;
+  return step.check.kind === 'calc' ? null : acceptedAnswer(alias, step, item);
+};
+
 export const acceptedAnswer = (text: string, step: TeachStep, item: TeachItem) => {
   if (step.check.kind !== 'accepted') return null;
   if (pureAck.test(text) && !yesNoQuestion.test(step.question)) return null;
@@ -174,6 +182,8 @@ export const acceptedAnswer = (text: string, step: TeachStep, item: TeachItem) =
   const exact = [...accepted].sort((a, b) => b.length - a.length)
     .find((key) => bareReply(childText(key)) === text);
   if (exact && !wrong?.some((key) => sameTeachAnswer(key, exact))) return { kind: 'answer' as const, match: 'step' as const, value: exact };
+  const compared = comparisonReply(text, step, item);
+  if (compared) return compared;
   const numericHit = accepted.find((a) => numericAnswerMatches(text, a, step, equation));
   if (numericHit) return { kind: 'answer' as const, match: 'step' as const, value: numericHit };
   if (equation) return earlyMathAnswer(text, item);

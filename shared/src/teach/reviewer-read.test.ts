@@ -1,0 +1,57 @@
+import { expect, it } from 'vitest';
+import { recoverReply } from './reply-reading';
+import { readChildUtterance, startTalk, stepTalk, type TeachItem, type TeachPlan, type TeachStep } from './index';
+
+const math: TeachItem = { id: 'm1', kind: 'math_zh', question: '13 - 8 = □', studentAnswer: '6', correctAnswer: '5', check: { kind: 'arith', expr: '13-8' } };
+const calc: TeachStep = { goal: '减', question: '从 10 里拿走 8，还剩几个？', check: { kind: 'calc', expr: '10-8', expected: 2 }, hint: '几？', together: '2。' };
+const huiItem: TeachItem = { id: 'c-hui', kind: 'chinese', question: '你会吗？', options: ['会', '不会'], studentAnswer: '会', correctAnswer: '不会' };
+const hui: TeachStep = { goal: '选', question: '会还是不会？', check: { kind: 'accepted', accepted: ['不会'], wrong: ['会'] }, hint: '再想想？', together: '不会。' };
+const byeItem: TeachItem = { id: 'e-bye', kind: 'english', question: 'Hello or Bye?', options: ['Hello', 'Bye'], studentAnswer: 'Hello', correctAnswer: 'Bye' };
+const bye: TeachStep = { goal: 'greet', question: 'Hello or Bye?', questionZh: 'Hello 还是 Bye？', check: { kind: 'accepted', accepted: ['Bye'], wrong: ['Hello'] }, hint: 'Which one?', hintZh: '哪一个？', together: 'Bye.', togetherZh: 'Bye。' };
+const goItem: TeachItem = { id: 'e-go', kind: 'english', question: 'go or stop?', options: ['go', 'stop'], studentAnswer: 'go', correctAnswer: 'stop' };
+const go: TeachStep = { goal: 'verb', question: 'go or stop?', questionZh: 'go 还是 stop？', check: { kind: 'accepted', accepted: ['stop'], wrong: ['go'] }, hint: 'Which?', hintZh: '哪一个？', together: 'stop.', togetherZh: '停。' };
+const cmpItem: TeachItem = { id: 'cmp', kind: 'math_zh', question: '8 ○ 5', studentAnswer: '<', correctAnswer: '>', check: { kind: 'compare', left: '8', right: '5' } };
+const cmp: TeachStep = { goal: '比', question: '8 ○ 5，填什么？', check: { kind: 'calc', expr: '8-5', expected: '>' }, hint: '哪个大？', together: '填 >。' };
+const which: TeachStep = { goal: '比', question: '8 和 5 哪个大？', check: { kind: 'accepted', accepted: ['8'], wrong: ['5'] }, hint: '比一比？', together: '8 大。' };
+const weekItem: TeachItem = { id: 'w', kind: 'chinese', question: '今天是星期几？', studentAnswer: '四', correctAnswer: '五' };
+const week: TeachStep = { goal: '星期', question: '今天是星期几？', check: { kind: 'accepted', accepted: ['五', '星期五'] }, hint: '再想想？', together: '星期五。' };
+const planOf = (step: TeachStep, closing = '你先看了哪里？'): TeachPlan =>
+  ({ noteFits: false, noteId: null, steps: [step, { ...step, question: step.question, hint: step.hint }], closingQuestion: closing });
+
+it('STEP: a listed or printed option is read before stop and dont-know commands', { meta: { guards: ['R367.108'] } }, () => {
+  expect(readChildUtterance('不会', hui, huiItem)).toEqual({ kind: 'answer', match: 'step', value: '不会' });
+  expect(readChildUtterance('Bye', bye, byeItem)).toEqual({ kind: 'answer', match: 'step', value: 'Bye' });
+  expect(readChildUtterance('stop', go, goItem)).toEqual({ kind: 'answer', match: 'step', value: 'stop' });
+  expect(readChildUtterance('停', go, goItem)).toMatchObject({ kind: 'answer', match: 'step' });
+  expect(readChildUtterance('不会', calc, math).kind).toBe('dont_know');
+  expect(readChildUtterance('拜拜', calc, math).kind).toBe('stop');
+  expect(readChildUtterance('bye', calc, math).kind).toBe('stop');
+});
+
+it('STEP: comparison replies are read by the calculator, and a false one is wrong', { meta: { guards: ['R367.109'] } }, () => {
+  for (const text of ['8大于5', '8>5', '8比5大', '5小于8', '8大', '大于']) {
+    expect(readChildUtterance(text, cmp, cmpItem), text).toMatchObject({ kind: 'answer', match: 'step' });
+    expect(readChildUtterance(text, which, cmpItem), text).toMatchObject({ kind: 'answer', match: 'step' });
+  }
+  expect(readChildUtterance('8小于5', cmp, cmpItem)).toMatchObject({ kind: 'answer', match: 'wrong' });
+  expect(readChildUtterance('8小于5', which, cmpItem)).toMatchObject({ kind: 'answer', match: 'wrong' });
+  expect(readChildUtterance('5大', which, cmpItem)).toMatchObject({ kind: 'answer', match: 'wrong' });
+});
+
+it('STEP: a reader extract that is a weekday, month, clock, age or ordinal is not a maths answer', { meta: { guards: ['R367.110'] } }, () => {
+  const state = startTalk(math, planOf(calc)).state;
+  for (const said of ['星期五', '五月', '五点', '五岁', '第五', "5 o'clock"]) {
+    expect(recoverReply(state, `我觉得是${said}`, said), said).toBeNull();
+  }
+  const weekday = startTalk(weekItem, planOf(week, '你怎么知道的？')).state;
+  expect(recoverReply(weekday, '我写在本子上的是星期五呀', '星期五')).toMatchObject({ kind: 'answer', match: 'step' });
+});
+
+it('STEP: a second 不懂 on the same step counts as a miss', { meta: { guards: ['R367.111'] } }, () => {
+  const start = startTalk(math, planOf(calc)).state;
+  const first = stepTalk(start, { type: 'child', text: '不懂' });
+  expect(first.state.misses).toBe(0);
+  const second = stepTalk(first.state, { type: 'child', text: '听不懂' });
+  expect(second.state.misses).toBe(1);
+  expect(second.effects.some((effect) => effect.kind === 'say' && effect.reason === 'unknown')).toBe(true);
+});
