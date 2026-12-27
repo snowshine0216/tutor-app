@@ -76,7 +76,7 @@ describe('createPlan', () => {
     expect(learnedPrompt).toContain('破十法');
     expect(learnedPrompt).toContain('"wrong"');
     expect(learnedPrompt).toContain('我们学过的');
-    expect(learnedPrompt).toContain('11 - 7');
+    expect(learnedPrompt).toContain('11 ○ 17');
     expect(plannerPrompt({ ...item, note: { ...item.note!, state: 'review' } })).toContain('从零');
     expect(plannerPrompt({ ...item, note: { ...item.note!, state: 'review' } })).not.toContain('请点出它的名字');
     expect(plannerPrompt({ ...item, note: undefined })).toContain('绝不要说“我们学过”');
@@ -86,8 +86,8 @@ describe('createPlan', () => {
     const match = plannerPrompt(item).match(/示例[\s\S]*?\n(\{[^\n]+\})/);
     expect(match).not.toBeNull();
     const exampleItem: TeachItem = {
-      id: 'ex', kind: 'math_zh', question: '11 - 7 = □', studentAnswer: '5', correctAnswer: '4',
-      check: { kind: 'arith', expr: '11-7' }, note: { id: 99, topic: '破十法', state: 'learned', note: '先从 10 里减' },
+      id: 'ex', kind: 'math_zh', question: '11 ○ 17', studentAnswer: '>', correctAnswer: '<',
+      check: { kind: 'compare', left: '11', right: '17' }, note: undefined,
     };
     expect(planProblems(JSON.parse(match![1]!) as TeachPlan, exampleItem)).toEqual([]);
   });
