@@ -22,8 +22,8 @@ const countsAsFullZhTranslation = (text: string, item: TeachItem): boolean => {
   const nums = questionNumbers(item.question);
   const hitNums = nums.filter((n) => questionNumbers(normText).includes(n));
   const zhLen = (text.match(/[一-鿿]/g) ?? []).length;
-  const asksForTotal = /(?:一共|总共|还|现在|剩下|总数)[^.!?。！？]{0,10}(?:几|多少)/.test(text);
-  const describesChange = /飞走|拿走|走了|增加|减少|吃了|用掉|得到|多了|少了|又来|又买|又有|借走|送给|送了/.test(text);
+  const asksForTotal = /(?:一共|总共|还|现在|剩(?:下)?|总数)[^.!?。！？]{0,10}(?:几|多少)/.test(text);
+  const describesChange = /飞走|拿走|走了|离开|增加|减少|吃了|用掉|得到|多了|少了|又来|又买|又有|借走|送给|送了/.test(text);
   return nums.length >= 2 && hitNums.length >= nums.length && asksForTotal && describesChange && zhLen >= 10;
 };
 

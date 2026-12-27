@@ -68,5 +68,8 @@ it('PLAN: a person’s name alone adds no maths keyword, and a mixed translation
   const named = { ...plan.steps[0]!, question: 'fly away 是飞走，鸟变多了还是变少了？', questionZh: 'Sam 的鸟变多了还是变少了？' };
   const mixed = { ...named, questionZh: 'Sam 有 13 只 birds，飞走了 8 只，还剩几只？' };
   expect(planProblems({ ...plan, steps: [named, plan.steps[1]!] }, englishMath).join(' ')).toMatch(/English key words/);
-  expect(planProblems({ ...plan, steps: [mixed, plan.steps[1]!] }, englishMath).join(' ')).toMatch(/translates the whole English question/);
+  const noEnglish = { ...named, questionZh: '树上有13只小鸟，走了8只，剩几只？' };
+  for (const first of [mixed, noEnglish]) {
+    expect(planProblems({ ...plan, steps: [first, plan.steps[1]!] }, englishMath).join(' ')).toMatch(/translates the whole English question/);
+  }
 });
