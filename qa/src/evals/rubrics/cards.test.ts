@@ -108,3 +108,13 @@ it('START: G-start loads last with the wording the parent approved on 2026-12-27
   expect(start.history.map((h) => [h.version, h.fingerprint])).toEqual([['draft-1', '9b53a4c97d2a'], ['1.0', '9b53a4c97d2a']]);
   expect(isApproved(start)).toBe(true);
 });
+
+it('PIN: G-start refuses matching edits to its wording and history', { meta: { guards: ['R366.39'] } }, () => {
+  expect(currentOf(loadAll().at(-1)!).fingerprint).toBe('9b53a4c97d2a');
+  const changed = edit((d) => {
+    const card = d.cards.find((c) => c.id === 'G-start');
+    card.ignore = 'tone and length';
+    card.history = card.history.map((h: object) => ({ ...h, fingerprint: fingerprintOf(card) }));
+  });
+  expect(() => loadAll(changed)).toThrow(/G-start: approved 1\.0 fingerprint/);
+});
