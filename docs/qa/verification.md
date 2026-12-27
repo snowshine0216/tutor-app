@@ -841,3 +841,28 @@ These have no input that tells the mutant from the code; every other one got a t
 ## Worksheet photo resilience (2026-12-26)
 
 The `parse.ts` mutant that removes the `v === undefined` check in optional text conversion is equivalent for JSON replies. Zod skips preprocessing omitted optional properties, and JSON cannot carry an explicit `undefined` property. A direct comparison of the original and mutated preprocessors confirmed matching results for omitted, null, text and numeric JSON fields.
+
+## T153 blast-radius mutation evidence
+
+The full mutation run at implementation commit `8953160a` exited 0. The 61 scripted mutants were killed. Stryker reported
+93.84% for shared, 99.59% for backend and 86.23% for QA, under the existing thresholds. The new blast-radius files scored
+66.02% together. The full QA JSON remains in the builder's ignored `qa/runs/mutation/t153-full-qa.json`. The score alone
+leaves the following gaps in the original run.
+
+| File or boundary | What the original mutation run left open |
+|---|---|
+| `imports.ts`, `routes.ts`, `reach.ts` | The fixtures cover the live router shape and main import forms. Alternate extension orders, external aliases, CommonJS and type-import shapes, some malformed routing tables, uncommon shell edges and diagnostic text were insufficiently distinguished. |
+| `level.ts`, `tests.ts` | Selection tests cover the specified protected paths, line boundary, existing test changes, removed guards and CSS escape examples. Pattern variants, formatting normalization, uncommon test registration shapes, duplicate metadata, CSS syntax and reasons remain incompletely tested. |
+| `mutations.ts`, `selection.ts` | The suite exercises each level, the hosted partition and representative files. It does not exhaust all filename joins, command construction variants or equivalences in the wider Vitest suites. A follow-up mutation probe exercises exact Playwright selection alongside the other counterexamples below. |
+| `report-proof.ts`, `evidence-report.ts` | The original tests rejected partial runs and false evidence at the required level. Several alternate shape and diagnostic branches survived, including overreported skips and the legal elevation path. The follow-up probe adds exact omission counts, extra steps and a valid full run above a Medium minimum. |
+| `night.ts` | The real Git fixture invokes a separate Node process and cannot measure mutations in the log parser. The follow-up probe runs the same record format in-process. The original cases also left a squash suffix boundary and some failure-summary text mutants. |
+| `policy.ts` | Three mutations changed schema minima to maxima and rejected the real policy fixture during Vitest collection. Stryker classified them as runtime errors. The remaining regex-construction mutant changes its error message. |
+| `publication.ts` | The two anchor mutations distinguish ref strings outside Git's real update format or refuse additional lookalike branch names. The positive publication and protected-ref controls still pass. |
+
+The follow-up tests cover independent edits reaching different pages, a single unreadable path among otherwise readable
+paths, Playwright's exact selected-file filter, a valid raised verification level, and the shape of a first-parent Git log.
+The remaining mutants stay visible in the original report. They do not decide the independent grade.
+
+The focused follow-up exited 0 and killed 144 of 174 tested mutants. Matching file, source position and replacement
+identified 41 kills that had survived or lacked coverage in the original run. The focused JSON is
+`qa/runs/mutation/t153-focused-qa.json`. It covers only the selected source ranges and does not replace the full score.

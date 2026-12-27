@@ -31,3 +31,10 @@ it('counts a page component also rendered by the app shell as reaching every pag
     'web/src/App.tsx': files['web/src/App.tsx'] + ' export const Header = () => <Read />;' };
   expect(reach(shared, ['web/src/reading/view.ts'], recipes)).toEqual({ pages: ['/read', '/talk'], journeys: ['J1', 'J2', 'J3'] });
 });
+
+it('unions the page reach of distinct changed files and fails when only one is unreadable', { meta: { guards: ['R362.25'] } }, () => {
+  const paths = ['web/src/reading/view.ts', 'web/src/pages/Talk.tsx'];
+  expect(reach(files, paths, recipes)).toEqual({ pages: ['/read', '/talk'], journeys: ['J1', 'J2', 'J3'] });
+  expect(reach({ ...files, 'web/src/orphan.ts': '' }, [...paths, 'web/src/orphan.ts'], recipes)).toHaveProperty('error');
+  expect(reach(files, paths, [recipes[0]])).toHaveProperty('error');
+});

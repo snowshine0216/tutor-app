@@ -78,3 +78,14 @@ it('allows a clean proven Small PR without a named task and defers higher levels
   const bad = { ...pr, checks: [{ name: 'verify-tutor', state: 'FAILURE' }] };
   expect(judgeMerge({ ...withPlan('Small'), pr: bad }).ok).toBe(false);
 });
+
+it('accepts an elevated full run and requires exact hosted omissions for Small and Medium', { meta: { guards: ['R362.27'] } }, () => {
+  const proof = (level: 'Small' | 'Medium') => ({ input: input(level), exists: () => true });
+  expect(selectedReportProblems(report('Large'), proof('Medium'))).toEqual([]);
+  expect(selectedReportProblems(report('Small'), proof('Medium')).join()).toMatch(/level/);
+  expect(selectedReportProblems(report('Small', true), proof('Small'), true)).toEqual([]);
+  const medium = report('Medium', true);
+  expect(selectedReportProblems(medium, proof('Medium'), true)).toEqual([]);
+  expect(selectedReportProblems({ ...medium, skipped: ['mutate', 'mutate'] }, proof('Medium'), true)).toHaveLength(1);
+  expect(selectedReportProblems({ ...medium, steps: [...medium.steps, medium.steps[0]] }, proof('Medium'), true)).toHaveLength(1);
+});

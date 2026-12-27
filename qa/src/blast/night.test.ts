@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { nightlyPlan, failureSummary } from './night';
+import { nightlyPlan, failureSummary, mainCommits } from './night';
 import { selectedMutations, parcel, commandsFor } from './mutations';
 
 const sha = (digit: string) => digit.repeat(40);
@@ -37,4 +37,12 @@ it('uses the same mutation sets in local verification and every hosted matrix pa
   const all = selectedMutations('Large', []);
   expect(['rest', 'qa-1', 'qa-2', 'qa-3', 'qa-4'].flatMap(part => parcel(part, all))).toEqual(all);
   expect(parcel('rest', ['shared']).flatMap(commandsFor)).toEqual(['stryker run shared/stryker.config.json']);
+});
+
+it('reads exact first-parent log records and rejects an incidental PR number as a squash', { meta: { guards: ['R362.28'] } }, () => {
+  const log = [merged, squash].map(m => [m.sha, m.parents.join(' '), m.subject].join('\0')).join('\n');
+  expect(mainCommits(log)).toEqual([merged, squash]);
+  expect(mainCommits('')).toEqual([]);
+  expect(() => mainCommits(merged.sha)).toThrow(/unreadable first-parent history/);
+  expect(() => nightlyPlan([{ ...squash, subject: 'Mention (#51) without merging' }])).toThrow(/merge/);
 });

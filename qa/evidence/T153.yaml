@@ -21,12 +21,14 @@ acs:
       - 'test: qa/src/blast/reach.test.ts :: rejects unreadable imports, unmounted modules and routes without a recipe'
       - 'test: qa/src/blast/git.test.ts :: resolves a staged new web module from the worktree'
       - 'test: qa/src/blast/reach.test.ts :: counts a page component also rendered by the app shell as reaching every page'
+      - 'test: qa/src/blast/reach.test.ts :: unions the page reach of distinct changed files and fails when only one is unreadable'
   - id: SELECT
     text: 'Each level runs its required checks locally and on GitHub.'
     kind: unit
     evidence:
       - 'test: qa/src/blast/selection.test.ts :: always runs the common checks and limits the browser and mutation work by level'
       - 'test: qa/src/blast/night.test.ts :: uses the same mutation sets in local verification and every hosted matrix part'
+      - 'test: qa/src/blast/selection.test.ts :: passes an anchored selected journey file to Playwright and uses the full command for Medium'
   - id: TRUST
     text: 'The base supplies the policy, the CLI rejects a lower override, and all four readers refuse under-tested reports.'
     kind: unit
@@ -36,6 +38,7 @@ acs:
       - 'test: qa/src/blast/selection.test.ts :: allows only the full override'
       - 'test: qa/src/blast/report-proof.test.ts :: refuses to reuse a Small run as stronger proof in verify:done, grade, hosted reporting and merge:safe'
       - 'test: qa/src/blast/report-proof.test.ts :: verifies journey cases, mutation commands and omissions against the recomputed plan'
+      - 'test: qa/src/blast/report-proof.test.ts :: accepts an elevated full run and requires exact hosted omissions for Small and Medium'
   - id: MERGE
     text: 'A verified, clean Small PR with green checks needs no named task, while other levels go to the parent.'
     kind: unit
@@ -49,6 +52,7 @@ acs:
       - 'test: qa/src/blast/night.test.ts :: runs nightly only for new merges and lists every merge since the last success on failure'
       - 'test: qa/src/blast/night.test.ts :: the scheduled workflow runs full after preflight and records success only after verification'
       - 'test: qa/src/blast/git.test.ts :: bootstraps the nightly Git history and stops once its tip has a passing marker'
+      - 'test: qa/src/blast/night.test.ts :: reads exact first-parent log records and rejects an incidental PR number as a squash'
   - id: FAULTS
     text: 'The seeded calculator, guard, schema, shared-page, unknown-path and policy-edit faults are escalated or caught.'
     kind: unit

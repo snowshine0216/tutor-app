@@ -29,3 +29,10 @@ it('allows only the full override', { meta: { guards: ['R362.10'] } }, () => {
     expect(() => parseBlastArgs(args)).toThrow();
   }
 });
+
+it('passes an anchored selected journey file to Playwright and uses the full command for Medium', { meta: { guards: ['R362.26'] } }, () => {
+  const small = steps('Small', ['J1']).steps.find(step => step.name === 'e2e');
+  const medium = steps('Medium', ['J1']).steps.find(step => step.name === 'e2e');
+  expect(small?.command).toBe("npm run -s verify:e2e -w @tutor/qa -- 'e2e/journeys/j1-read\\.spec\\.ts$'");
+  expect(medium?.command).toBe('npm run -s verify:e2e -w @tutor/qa');
+});
