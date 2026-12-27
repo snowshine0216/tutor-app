@@ -24,7 +24,7 @@ acs:
       - 'test: backend/src/brain/prompts-hint.test.ts :: HINT: explain and practice prompts for 语文 and English are byte-for-byte unchanged'
       - 'test: backend/src/routes/explain-prompt-review.test.ts :: ASK: the check and background explanation prompts keep their original bytes'
   - id: KEEP
-    text: 'The leak filter keeps a hint that names the answer only as an operand of a step, and removes every other mention.'
+    text: 'The leak filter keeps a hint that names the answer only as an operand of an unfinished step, and removes every other mention, including a finished calculation.'
     kind: unit
     evidence:
       - 'test: shared/src/hint.test.ts :: KEEP: a hint about the parts, the steps or half stays'
@@ -59,6 +59,7 @@ acs:
       - 'test: shared/src/hint-statements.test.ts :: KEEP: guiding questions and instructions can repeat an operand'
       - 'test: shared/src/hint-statements.test.ts :: KEEP: descriptions of parts can vary without hiding separate operands'
       - 'test: shared/src/hint-statements.test.ts :: KEEP: repetition wording ends the steps exception even with the same operand'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: a finished calculation gives the answer away even when the operand is the answer'
   - id: PIN
     text: 'Hand-edited wording with a matching fingerprint is refused by the approved fingerprints.'
     kind: unit

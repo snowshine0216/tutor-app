@@ -116,3 +116,49 @@ it('KEEP: repetition wording ends the steps exception even with the same operand
   expect(questions.filter((q) => !givesAnswer(steps, '2', q))).toEqual([]);
   expect(givesAnswer(steps, '2', 'Add 3 and 4, then take away 5.')).toBe(false);
 });
+
+const otherRole = '2 个小朋友有 3 个苹果，还要几个才有 5 个？';
+const otherRoleEn = '2 children have 3 apples. How many more to have 5?';
+const finished = [
+  [otherRole, '3 加 2 就是 5。'],
+  [otherRole, '3 加 2 是 5。'],
+  [otherRole, '3 + 2 = 5'],
+  [otherRole, '3 加 2 得 5。'],
+  [otherRole, '3 加 2 等于 5。'],
+  [otherRole, '加上 2 就有 5 个。'],
+  [otherRole, '3 加 2 凑成 5。'],
+  [otherRole, '5 减 2 剩 3。'],
+  [otherRoleEn, '3 plus 2 makes 5.'],
+  [otherRoleEn, '3 plus 2 is 5.'],
+  [otherRoleEn, '3 + 2 = 5'],
+  [otherRoleEn, '3 plus 2 equals 5.'],
+  [otherRoleEn, '3 plus 2 gives 5.'],
+  [otherRoleEn, 'Add 2 and you get 5.'],
+  [otherRoleEn, '5 minus 2 leaves 3.'],
+  [otherRoleEn, '3 plus 2 are 5.'],
+  [otherRole, '5 = 3 + 2'],
+  [otherRole, '加上 2 就够 5。'],
+  [otherRole, '3 加 2 正好 5。'],
+  [otherRole, '从 5 拿走 2 剩下 3。'],
+  [otherRole, '去掉 ●● 剩下 ●●●。'],
+  [otherRoleEn, '5 is 3 plus 2.'],
+  [otherRoleEn, 'If you add 2 you have 5.'],
+  [otherRoleEn, '3 plus 2 will be 5.'],
+  [otherRoleEn, '3 plus 2 comes to 5.'],
+  [otherRoleEn, 'plus 2 to reach 5.'],
+  [otherRole, '加上 2 就能到 5。'],
+  [otherRole, '3 + 2 → 5'],
+  [otherRoleEn, 'add 2 to arrive at 5.'],
+  [otherRoleEn, '3 plus 2 adds up to 5.'],
+];
+const unfinished = [
+  ['18 - 9 = □', '9', '10减9得几？再加8'],
+  ['4 − 2 = □', '2', '4 − 2 = 多少？'],
+  ['4 − 2 = □', '2', '4 减 2 等于几'],
+  ['4 take away 2 leaves □.', '2', '4 in all, take away 2 — how many are left?'],
+];
+
+it('KEEP: a finished calculation gives the answer away even when the operand is the answer', { meta: { guards: ['R366.55'] } }, () => {
+  expect(finished.filter(([question, hint]) => !givesAnswer(hint, '2', question))).toEqual([]);
+  expect(unfinished.filter(([question, answer, hint]) => givesAnswer(hint, answer, question))).toEqual([]);
+});

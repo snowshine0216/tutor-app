@@ -109,6 +109,11 @@ so a careful reader passes all three. One card asks one question, so this needs 
    “减完 2 个”, “分成两份，每份 2 个”, “add up to two” and “4 minus 2 leaves 2” give the answer away.
    The rule reads digits and number words in both languages. English numbers up to one hundred are read whole.
    A doubtful “one” counts in a hint only. References like “which one” and methods like “one by one” give no quantity.
+   An operand mention still gives the answer away when the same clause goes on to a number as the result of that calculation
+   (=, 是, 就是, 得, 等于, 有, 剩, 凑成, is, are, makes, gives, equals, leaves, gets).
+   A run of ● counts as its number, so a hint that shows the answer's dots outside a step goes too.
+   When the question shows the answer's number in another role (2 个小朋友), an instruction such as 再加 2 个 can still pass,
+   because code cannot tell the roles apart; the prompt rule and the G-leak labels cover that.
 
    A number that counts parts, shares, piles or groups (部分, 份, 堆, 组) in the question describes the split and does not
    show the answer. A short description can come between the number and the noun, as in “two equal-sized groups”, up to the
@@ -136,7 +141,7 @@ so a careful reader passes all three. One card asks one question, so this needs 
 | START | the card G-start loads with the wording above, shares used hints with G-leak and cannot be labelled before approval | unit |
 | BATCH | both batch 1 sheets are committed as labelled, load, and give 17 of 20 and 0 of 3 | unit |
 | HINT | both maths prompts carry the shared first-step rule, and the 语文 and English prompts are unchanged | unit |
-| KEEP | the leak filter keeps a hint that names the answer only as an operand of a step, and removes every other mention | unit |
+| KEEP | the leak filter keeps a hint that names the answer only as an operand of an unfinished step, and removes every other mention, including a finished calculation | unit |
 | PIN | hand-edited wording with a matching fingerprint is refused by the pinned fingerprints | unit |
 | PAIR | rows removed from or repeated in both sheets, and an edited card copy, are refused, and a sheet without a count still loads | unit |
 | FAULT | each listed fault makes a test fail | unit |
