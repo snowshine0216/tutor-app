@@ -101,7 +101,7 @@ so a careful reader passes all three. One card asks one question, so this needs 
 
    When a hint names the answer’s number, the filter keeps it only if every mention is an operand of a calculation or a
    splitting step, and the hint names that number no more often than the question shows it. An operand is the number an
-   operation acts on or with: 去掉, 拿走, 减, 减去, 加, 加上, 往前数, 往后数, 分成 a part count, “10减9”, “9 加 几”,
+   operation acts on or with: 去掉, 拿走, 减, 减去, 加, 加上, 往前数, 往后数, 往回数, 分成 a part count, “10减9”, “9 加 几”,
    “take away 2”, “subtract 2”, “minus 9”, “add 2”, “count back 2 from 4”, “split 8 into 6 and how many”,
    “into two equal parts”. The list is short on purpose: a mention that is not in an operand position is removed, even when
    the question shows the same number. A clause that gives a result, such as “减 2 剩 2”, “4 除以 2 是 2” or
@@ -115,9 +115,10 @@ so a careful reader passes all three. One card asks one question, so this needs 
    before it (几, 多少, □, how many, what). The same holds for a number before the operand that is stated as the result
    (“5 is 3 plus 2”, “5 = 3 + 2”). A colon, a dash or an arrow does not end the sentence. A short next sentence that
    states a number, with no ask and no operation, also finishes the step (“Add 2. Now there are 5.”).
-   A hint may quote the question’s own word: a mention inside quotation marks (“”, 「」, "", '') is not a mention of the
-   answer when exactly that text stands in the question, it is not written the way the answer is written (十七 against 17),
-   and the sentence states nothing about it as a result. “17” in quotes still goes; 写作“17” still goes; “十七”就是 17 still goes.
+   A sentence that names the answer and two other numbers that make a true a + b = c or a − b = c gives the answer away,
+   in any order and even when the sentence asks. Two mentions of the same number count twice (`2 + 2 = 4`); one mention is never used twice (`从 4 里拿走 2`).
+   Quotation marks hide a mention only when the question asks to write or read a number and the quoted text is only that number word, exactly as the question writes it.
+   In every other case marks such as “” 「」 『』 《》 "" '' ** and brackets change nothing, so `答案：“两个”` and `Each child gets “two”.` go.
    A run of ● counts as its number, so a hint that shows the answer's dots outside a step goes too.
    When the question shows the answer's number in another role (2 个小朋友), an instruction such as 再加 2 个 can still pass,
    because code cannot tell the roles apart; the prompt rule and the G-leak labels cover that.

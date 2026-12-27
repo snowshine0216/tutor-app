@@ -64,6 +64,14 @@ acs:
       - 'test: shared/src/hint-statements.test.ts :: KEEP: an unfinished step still keeps a later operand, a start, or a question'
       - 'test: shared/src/hint-statements.test.ts :: KEEP: a quoted question word is not the answer unless it is written as the answer'
       - 'test: shared/src/hint-statements.test.ts :: KEEP: a split or 乘以 step still treats the answer as an operand'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: a completed sum or difference that names the answer gives it away'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: two number mentions never complete a sum, and 往回数 is a counting step'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: quotation marks and brackets do not hide a stated answer'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: a write-or-read question may quote only its own number word'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: a next sentence longer than 40 characters does not finish the step'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: an asking word in the next sentence does not finish the step'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: a quoted number word still leaks when the sentence names the answer again'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: a doubtful "one" in the question does not count as 1'
   - id: PIN
     text: 'Hand-edited wording with a matching fingerprint is refused by the approved fingerprints.'
     kind: unit
