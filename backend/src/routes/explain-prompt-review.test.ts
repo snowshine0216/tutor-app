@@ -9,6 +9,7 @@ const items = [{ question: '8 + 5 = ?', student: '12', correct: '13', skill: '�
 const pick = '{"items":[{"i":0,"notes":[1]}]}';
 const explanation = '{"items":[{"i":0,"explain_zh":"先凑十。"}]}';
 
+// T156 adds the maths hint rule to both snapshots. Every other byte is still pinned.
 it('ASK: the check and background explanation prompts keep their original bytes', { meta: { guards: ['R341.16'] } }, async () => {
   const h = await setup([pick, explanation, pick, explanation]);
   try {

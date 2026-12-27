@@ -11,7 +11,7 @@ import { fromCaller, LABELS, LIVE_PRACTICE, PRACTICE_DIR } from '../paths';
 import { agreeReport } from './agree';
 import { chooseBatch, type Used } from './batch';
 import { currentOf, isApproved, labelName, readCards, type Card } from './cards';
-import { examplesOf, type ByCode, type Recording } from './examples';
+import { examplesOf, withoutCardQuestions, type RecordedRubric, type Recording } from './examples';
 import { readSheet, renderSheet, type Sheet } from './sheet';
 import { statusReport } from './status';
 
@@ -20,7 +20,7 @@ export type Places = { cards: string; batches: string; practice: string; labels:
 const rubrics = fileURLToPath(new URL('../../../evals/rubrics', import.meta.url));
 const PLACES: Places = { cards: join(rubrics, 'cards.yaml'), batches: join(rubrics, 'batches'), practice: PRACTICE_DIR, labels: LABELS };
 const RECORDINGS = ['live-20261212-07c7159-deepseek-low.replies.json', basename(LIVE_PRACTICE)];
-const USAGE = 'Usage: npm run eval:rubric -- sheet|agree --rubric E-method|G-leak --batch N [--count 20] [--from <replies.json>] | status';
+const USAGE = 'Usage: npm run eval:rubric -- sheet|agree --rubric E-method|G-leak|G-start --batch N [--count 20] [--from <replies.json>] | status';
 const ROLES = ['parent', 'second'] as const;
 
 const fail = (why: string): never => { throw new Error(why); };
@@ -37,11 +37,13 @@ const parse = (argv: readonly string[]) => {
 type Args = ReturnType<typeof parse>;
 
 const loadCards = (p: Places) => readCards(readFileSync(p.cards, 'utf8'), p.cards);
-const cardFor = (p: Places, id: string | undefined): Card => {
+const cardFor = (p: Places, id: string | undefined): Card & { id: RecordedRubric } => {
   const cards = loadCards(p);
   const card = cards.find((c) => c.id === id) ?? fail(`no card ${id ?? '(name one with --rubric)'}; the cards are ${cards.map((c) => c.id).join(', ')}`);
-  if (card.id !== 'E-method' && card.id !== 'G-leak') fail(`${card.id} is judged on real conversations: label them in Phoenix, never in a committed folder`);
-  return card;
+  const { id: rubric } = card;
+  if (rubric !== 'E-method' && rubric !== 'G-leak' && rubric !== 'G-start') return fail(`${rubric} is judged on real conversations: label them in Phoenix, never in a committed folder`);
+  if (!isApproved(card)) return fail(`${rubric} is ${currentOf(card).version}: the parent approves the wording before anyone labels (docs/qa/rubrics.md)`);
+  return { ...card, id: rubric };
 };
 
 // A link counts as where it points.
@@ -52,8 +54,13 @@ const recordingPath = (p: Places, typed: string): string => {
   return dirname(real) === realpathSync(p.practice) ? real : fail(`${typed} is outside qa/evals/practice/; only the committed recordings are used`);
 };
 
+const readJson = (path: string): unknown => {
+  const source = readFileSync(path, 'utf8');
+  try { return JSON.parse(source); } catch { return fail(`${basename(path)}: not JSON; name a live-*.replies.json`); }
+};
+
 const load = (path: string): Recording => {
-  const recorded = JSON.parse(readFileSync(path, 'utf8'));
+  const recorded = readJson(path);
   const ok = Array.isArray(recorded) && recorded.every((r) => (r?.kind === 'practice' || r?.kind === 'explain') && Array.isArray(r.calls));
   return ok ? { file: basename(path), recorded } : fail(`${basename(path)}: not a practice recording; name a live-*.replies.json`);
 };
@@ -61,32 +68,35 @@ const load = (path: string): Recording => {
 const sheetsIn = (p: Places): Sheet[] => (existsSync(p.batches) ? readdirSync(p.batches) : [])
   .filter((f) => f.endsWith('.yaml')).sort().map((f) => readSheet(readFileSync(join(p.batches, f), 'utf8'), join(p.batches, f)));
 
-const usedBy = (p: Places, card: Card): Used[] => {
+const samePool = (rubric: RecordedRubric, usedRubric: string) => rubric === 'E-method'
+  ? usedRubric === rubric : usedRubric === 'G-leak' || usedRubric === 'G-start';
+
+const usedBy = (p: Places, rubric: RecordedRubric): Used[] => {
   const labelled = readLabelSheet(readFileSync(p.labels, 'utf8'));
   return [
     ...labelled.items.map((x) => ({ from: basename(labelled.from), source: x.source })),
-    ...sheetsIn(p).filter((s) => s.rubric === card.id).flatMap((s) => s.rows),
+    ...sheetsIn(p).filter((s) => samePool(rubric, s.rubric)).flatMap((s) => s.rows),
   ];
 };
 
 const pathsFor = (p: Places, name: string, batch: number) => ROLES.map((role) => join(p.batches, `${name}-b${batch}.${role}.yaml`));
 
-const examplesFor = (p: Places, rubric: ByCode, from: readonly string[]) => {
+const examplesFor = (p: Places, card: Card & { id: RecordedRubric }, from: readonly string[]) => {
   const defaults = RECORDINGS.map((f) => join(p.practice, f));
   const chosen = from.length ? from.map((f) => recordingPath(p, f)) : defaults;
   const known = new Set([...defaults, ...chosen].map((f) => realpathSync(f)));
-  return { candidates: examplesOf(rubric, [...new Set(chosen)].map(load)), all: examplesOf(rubric, [...known].map(load)) };
+  const examples = (paths: Set<string>) => withoutCardQuestions(card, examplesOf(card.id, [...paths].map(load)));
+  return { candidates: examples(new Set(chosen)), all: examples(known) };
 };
 
 const makeSheets = (p: Places, a: Args): string => {
   const card = cardFor(p, a.rubric);
   const [batch, count] = [whole(a.batch, 'batch'), whole(a.count ?? '20', 'count')];
-  const examples = examplesFor(p, card.id as ByCode, a.from ?? []);
-  if (!isApproved(card)) fail(`${card.id} is ${currentOf(card).version}: the parent approves the wording before anyone labels (docs/qa/rubrics.md)`);
+  const examples = examplesFor(p, card, a.from ?? []);
   const paths = pathsFor(p, labelName(card), batch);
   const taken = paths.find((f) => existsSync(f));
   if (taken) fail(`${taken} already exists and is never overwritten; use another --batch`);
-  const chosen = chooseBatch({ seed: `${card.id}|${currentOf(card).version}|${batch}`, count, ...examples, used: usedBy(p, card) });
+  const chosen = chooseBatch({ seed: `${card.id}|${currentOf(card).version}|${batch}`, count, ...examples, used: usedBy(p, card.id) });
   mkdirSync(p.batches, { recursive: true });
   paths.forEach((f, k) => writeFileSync(f, renderSheet(card, batch, chosen, ROLES[k]), { flag: 'wx' }));
   return `wrote ${chosen.length} examples for each reader:\n${paths.join('\n')}`;

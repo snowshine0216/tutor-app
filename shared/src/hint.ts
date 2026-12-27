@@ -15,11 +15,10 @@ const dotRuns = (question: string, n: number) => (question.match(/●+/g) ?? [])
 // "答案是 4" / "填 4" says the answer even when the question shows 4 as an operand (P3 review #11).
 const SAYS = (a: string) => new RegExp(`(?:答案是|答案为|得数是|结果是|所以是|一共是|[□_]\\s*里是|就填|填上|填)\\s*${a}(?!\\d|\\.\\d)`);
 
-const numberGiven = (text: string, a: string, question: string) => {
-  // "14." ends a sentence; "1.4" is a decimal; "第1步" numbers a step
-  const re = new RegExp(`(?<!\\d|\\d\\.|第\\s*)${a}(?!\\d|\\.\\d)`);
-  return SAYS(a).test(text) || count(text, re) + dotRuns(text, Number(a)) > count(question, re) + dotRuns(question, Number(a));
-};
+// "14." ends a sentence; "1.4" is a decimal; "第1步" numbers a step
+const mentions = (text: string, a: string) =>
+  count(text, new RegExp(`(?<!\\d|\\d\\.|第\\s*)${a}(?!\\d|\\.\\d)`)) + dotRuns(text, Number(a));
+const numberGiven = (text: string, a: string, question: string) => SAYS(a).test(text) || mentions(text, a) > mentions(question, a);
 
 const signGiven = (text: string, a: string, question: string) => {
   const signs = (s: string) => squeeze(s).replace(CALCULATION, ''); // "5+3=8" is working, not the sign she must write
@@ -41,10 +40,26 @@ const numericText = (s: string) => quantities(s).replace(/[零〇一二两三四
   return String(chineseToNum(word));
 });
 
-export const givesAnswer = (rawText: string, rawAnswer: string, rawQuestion = ''): boolean => {
+// T156: three words that point at the work and state no result. The list is short on purpose: a lost hint costs less than a leak.
+// "哪一步" asks which one. "两部分" is excused beside "加法还是减法", "算两步" beside "先算", and neither when the question itself speaks of parts or steps.
+// A question about equal shares ("每袋 3 个，可以装几袋？") counts its parts, so there "两部分" can be the answer itself.
+const COUNTS_PARTS = /部分|part|每|平均|[分装]成?几|几[组份袋盒排堆]|each|every|per\b|equal|share|group/i;
+const plainWords = (text: string, asked: string) => {
+  const parts = /加法?还是减/.test(text) && asked && !COUNTS_PARTS.test(asked);
+  const steps = /先算/.test(text) && asked && !/步|step/i.test(asked);
+  const half = text.replace(/一半/g, '半').replace(/哪一步/g, '哪步');
+  const whole = parts ? half.replace(/[一两]个?部分/g, '部分') : half;
+  return steps ? whole.replace(/(?<=[算分])两步/g, '几步') : whole;
+};
+
+// Even then only when the hint names the answer nowhere else.
+const onlyPoints = (text: string, a: string, asked: string) => mentions(numericText(plainWords(text, asked)), a) === 0;
+
+/** `asked`: the question in every language it has, when `rawQuestion` is one of them. */
+export const givesAnswer = (rawText: string, rawAnswer: string, rawQuestion = '', asked = rawQuestion): boolean => {
   const [text, a, question] = [nfkc(rawText), nfkc(rawAnswer).trim(), nfkc(rawQuestion)];
   if (!a || !text) return false;
-  if (/^\d+$/.test(a)) return numberGiven(numericText(text), a, numericText(question));
+  if (/^\d+$/.test(a)) return numberGiven(numericText(text), a, numericText(question)) && !onlyPoints(text, a, asked);
   if (CMP.includes(a)) return signGiven(text, a, question);
   if (/^[A-Za-z][A-Za-z\s'-]*$/.test(a)) {
     const re = new RegExp(`\\b${escape(a)}\\b`, 'i');
@@ -59,7 +74,7 @@ type Hinted = { answer: string; q_zh?: string; q_en?: string; hint_zh?: string; 
 // One question in two languages: a number is the question's own if either version shows it ("●●" in Chinese only).
 const given = (hint: string, it: Hinted) => {
   const qs = [it.q_zh, it.q_en].filter((q): q is string => !!q);
-  return (qs.length ? qs : ['']).every((q) => givesAnswer(hint, it.answer, q));
+  return (qs.length ? qs : ['']).every((q) => givesAnswer(hint, it.answer, q, qs.join('\n')));
 };
 
 /** The item without any hint that gives its answer. */

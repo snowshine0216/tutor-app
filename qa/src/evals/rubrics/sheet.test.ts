@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parse } from 'yaml';
+import { parse, stringify } from 'yaml';
+import { agreeReport } from './agree';
 import { readCards } from './cards';
 import { readSheet, renderSheet } from './sheet';
 
@@ -26,7 +27,7 @@ describe('label sheets', () => {
 
   it('SHEET: a sheet shows the card and the examples, and no verdict', () => {
     const doc = parse(second);
-    expect(Object.keys(doc)).toEqual(['rubric', 'version', 'fingerprint', 'batch', 'reader', 'card', 'examples']);
+    expect(Object.keys(doc)).toEqual(['rubric', 'version', 'fingerprint', 'batch', 'count', 'reader', 'card', 'examples']);
     expect(Object.keys(doc.card)).toEqual(['id', 'question', 'scope', 'examples', 'ignore', 'not_applicable', 'checked_by']);
     expect(Object.keys(doc.examples[0])).toEqual(['id', 'from', 'source', 'show', 'sum', 'label', 'why']);
     expect(doc.examples.map((e: { label: unknown; why: unknown }) => [e.label, e.why])).toEqual([[null, null], [null, null]]);
@@ -50,4 +51,47 @@ describe('label sheets', () => {
     expect(() => readSheet('examples: [', 'p.yaml')).toThrow(/p\.yaml: cannot read.*quotes/);
     expect(() => readSheet('rubric: E-method', 'p.yaml')).toThrow(/p\.yaml: not a label sheet/);
   });
+});
+
+it('PAIR: newly generated sheets declare their original example count', () => {
+  expect(parse(parent).count).toBe(2);
+  expect(parse(second).count).toBe(2);
+});
+
+const editSheet = (text: string, edit: (doc: ReturnType<typeof parse>) => void) => {
+  const doc = parse(text);
+  doc.examples.forEach((row: { label: string }) => { row.label = 'PASS'; });
+  if ('reader' in doc) doc.reader = 'person';
+  edit(doc);
+  return stringify(doc);
+};
+const editedReport = (edit: Parameters<typeof editSheet>[1]) => agreeReport(
+  card, readSheet(editSheet(parent, edit), 'p.yaml'), readSheet(editSheet(second, edit), 's.yaml'),
+);
+
+it('PAIR: deleting the same row in both sheets is refused', { meta: { guards: ['R366.3'] } }, () => {
+  expect(() => editedReport((doc) => { doc.count = 2; doc.examples = doc.examples.slice(0, 1); })).toThrow(/p\.yaml: .*count/);
+});
+
+it('PAIR: repeating the same row in both sheets is refused even at the original count', { meta: { guards: ['R366.4'] } }, () => {
+  expect(() => editedReport((doc) => { doc.examples = [doc.examples[0], doc.examples[0]]; })).toThrow(/p\.yaml: .*x02/);
+});
+
+it('PAIR: an edited card copy is refused even when both sheets match', { meta: { guards: ['R366.5'] } }, () => {
+  expect(() => editedReport((doc) => { doc.card.ignore = 'changed'; })).toThrow(/p\.yaml: .*card copy.*fingerprint/);
+});
+
+it('FAULT: changing the printed row order in both sheets is refused', { meta: { guards: ['R366.12'] } }, () => {
+  expect(() => editedReport((doc) => { doc.examples = [...doc.examples].reverse(); })).toThrow(/p\.yaml: .*x01/);
+});
+
+it('FAULT: the raw header contains reader instructions and no verdict', { meta: { guards: ['R366.9'] } }, () => {
+  const header = [
+    '# Label sheet. Read the card, then for each example fill label: with PASS, FAIL or NA (does not apply).',
+    '# If the evidence is missing, leave label: empty and say why. Put a why: with # or : in quotes.',
+    '# Do not change anything else, and do not look at the other sheet.',
+  ];
+  const beforeRubric = (text: string) => text.slice(0, text.indexOf('rubric:')).trimEnd().split('\n');
+  expect(beforeRubric(parent)).toEqual(header);
+  expect(beforeRubric(second)).toEqual([...header, '# reader: write person or agent.']);
 });

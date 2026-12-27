@@ -6,8 +6,10 @@ import { lastText } from '../labels';
 import { crossingOf, throughTen } from '../make-ten';
 import { checkPractice } from '../practice';
 import type { PracticeRecorded } from '../practice-jobs';
+import type { Card } from './cards';
 
 export type ByCode = 'E-method' | 'G-leak';
+export type RecordedRubric = ByCode | 'G-start';
 export type Recording = { file: string; recorded: readonly PracticeRecorded[] };
 export type Example = { from: string; source: string; show: string };
 
@@ -23,6 +25,18 @@ const applies = (question: string) => !!crossingOf(question) || (!SHOWS_CALCULAT
 const lines = (fields: readonly (readonly [string, string | undefined])[]) =>
   fields.filter(([, v]) => v?.trim()).map(([name, v]) => `${name}：${v?.replace(/\s*\n\s*/g, ' ').trim()}`).join('\n');
 const field = (show: string, name: string) => show.split('\n').find((l) => l.startsWith(`${name}：`))?.slice(name.length + 1) ?? '';
+
+// Compare the whole printed calculation, so a card's 5 + 6 does not hide 10 ○ 5 + 6.
+const calculationKey = (question: string) => question.normalize('NFKC').replace(/\s/g, '')
+  .replace(/−/g, '-').replace(/\(\)|_+|\?/g, '□').replace(/=□?$/, '');
+const PRINTED_CALCULATION = /\d+\s*[+−-]\s*(?:\d+|\(\s*\)|□)(?:\s*[=○]\s*\d+)?/;
+
+export const withoutCardQuestions = (card: Card, examples: Example[]): Example[] => {
+  if (card.id !== 'E-method') return examples;
+  const printed = Object.values(card.examples).flatMap((example) => example.match(PRINTED_CALCULATION)?.[0] ?? []);
+  const used = new Set(printed.map(calculationKey));
+  return examples.filter((e) => !used.has(calculationKey(field(e.show, '题目'))));
+};
 
 const explanations = (r: PracticeRecorded): string[] => {
   if (r.kind !== 'explain') return [];
@@ -45,7 +59,7 @@ const hints = (r: PracticeRecorded): string[] => {
   });
 };
 
-export const examplesOf = (rubric: ByCode, recordings: readonly Recording[]): Example[] =>
+export const examplesOf = (rubric: RecordedRubric, recordings: readonly Recording[]): Example[] =>
   recordings.flatMap(({ file, recorded }) => recorded.flatMap((r) =>
     (rubric === 'E-method' ? explanations(r) : hints(r)).map((show) => ({ from: file, source: r.id, show }))));
 

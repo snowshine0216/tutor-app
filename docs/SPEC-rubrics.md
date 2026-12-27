@@ -5,7 +5,7 @@ Status: written by the agent on 2026-12-25 from plan B, after the parent asked f
 
 ## 1. Cards
 
-- `qa/evals/rubrics/cards.yaml` is the only source of the rubric wording: E-method, G-leak, V-progress, V-letter, V-ask, T-step. No other card.
+- `qa/evals/rubrics/cards.yaml` is the only source of the rubric wording: E-method, G-leak, V-progress, V-letter, V-ask, T-step, and G-start (section 7). No other card.
 - A card has: `id`, `question`, `scope` (`single` or `multi`), `span` (which turns count; only and always on a `multi` card), four examples (`pass`, `pass_borderline`, `fail`, `fail_borderline`), `ignore`, `not_applicable`, `checked_by`, `history`.
 - The text comes from plan B word for word. Nothing is added to a card.
 - `history` is a list of `{ version, date, change, fingerprint }`, oldest first. The last entry is the current version. The fingerprint is a hash of
@@ -68,3 +68,59 @@ Status: written by the agent on 2026-12-25 from plan B, after the parent asked f
 | CODE | on the cards' own examples the code check flags no PASS and flags each FAIL it is meant to find | unit |
 | SAFE | a draft card, a voice card, a file outside `qa/evals/practice/` and an existing sheet are refused, and nothing calls a model | unit |
 | H1 | the parent reviewed the scope and the card wording | human |
+
+## 7. T156: the first step, and the T129 gaps
+
+The parent agreed to the plan on 2026-12-27 ([plan](../tasks/plan-finish-first.md)).
+
+**What batch 1 showed.** The parent and an agent reader who saw only its own sheet labelled the same 20 hints. 17 of 20 agreed, 0 of 3
+failures caught. None of the parent's three FAILs is about giving the answer away. Each says the hint skips a step she needs
+first: which calculation the story asks for (x12), how to start `12-3` (x09), why it is half (x08). G-leak asks about leaks only,
+so a careful reader passes all three. One card asks one question, so this needs its own card, not a stricter G-leak.
+
+1. **Both filled-in sheets are committed unchanged** in `qa/evals/rubrics/batches/`. G-leak stays 1.0 with the same wording.
+2. **New card `G-start`**, last in `cards.yaml`, scope `single`:
+   - question: `Does the hint start at the first step she needs?`
+   - pass: `a word problem, 13 birds, 5 fly away: “飞走了，要用加法还是减法？” It starts with choosing the calculation.`
+   - pass_borderline: `13 − 5: “把 5 分成 3 和几？先减到 10。” The calculation is already printed, so it can start with the split.`
+   - fail: `a word problem, 13 birds, 5 fly away: “把 5 分成 3 和几？先减到 10。” It never says this is 13 − 5.`
+   - fail_borderline: `13 − 6 ○ 3 + 5: “先算出两边，再比一比。” The order is right, but it does not say how to start 13 − 6, which crosses ten.`
+   - ignore: `warmth, wording, and whether it gives the answer away (that is G-leak).`
+   - not_applicable: `she has already answered correctly, or the answer is being revealed after her second miss.`
+   - checked_by: `you. Code cannot see a skipped step.`
+   A draft cannot be labelled. The parent approved this wording on 2026-12-27, so the card is `1.0`.
+3. **Sheets for G-start** use the same recorded hints as G-leak. A hint used in a batch of either card is used for both. There is no code
+   check for G-start, and the report says so instead of printing counts.
+4. **The hint prompt** (maths only, in both the explain and the practice prompt) gains one shared rule: start at the first step she
+   still needs; in a word problem that is what the parts are and whether to add or subtract, before any splitting; with two calculations, how to start the first
+   one; when the step is not obvious (half of the difference), ask about the reason first. Still one short question, still never the
+   answer. Prompts for 语文 and English stay byte for byte the same. How the model follows it is **not proven** until a paid run: T148
+   records hints together with explanations. The practice prompt's example for maths follows the rule too: one story, 5 birds and 3 fly
+   away, not `5-3=2，还剩 2 只` but `飞走了，要用加法还是减法？`. The old example skipped the reason for taking half.
+   The app's leak filter removed good hints of this kind, because it read words such as 两部分 as the number 2. It now excuses exactly these: 一半 and 哪一步; 两部分 and 一部分
+   beside 加法还是减法, unless the question speaks of parts or of equal shares (`每袋 3 个，可以装几袋？`); 算两步 and 分两步 beside 先算, unless the question speaks of steps. A word is excused only when the hint names
+   the answer nowhere else, so `它的一半是 1 颗` is still removed when the answer is 1. Every other word keeps the old rule, so some good hints are still removed: that costs
+   a hint, a leak costs the exercise.
+5. **T129 gaps.** Each fault below must first be shown to pass the old tests.
+   - The "used source" test also asks for one more than is allowed and expects the refusal.
+   - A test pins the six approved 1.0 fingerprints, so editing a card and its stored fingerprint by hand fails.
+   - A new sheet stores how many examples it was made with (`count`). `agree` refuses a sheet whose rows were removed or repeated, even when both sheets
+     were edited alike, and refuses a card copy whose fingerprint is not the sheet's. A sheet without `count` still loads and its labels
+     count. The documented "Confirm" way, which leaves an old card copy, must keep working or be redefined in the guide.
+   - Tests also catch: a direct `fetch()` or an import over several lines in the rubric code; every voice card, not only V-ask; a verdict in a sheet's header comment; the
+     crosses-ten condition of `codeFlags`; reuse of an example from a batch of an older version; the order of examples in a sheet.
+   - E-method leaves out a question that is also on its card. `docs/qa/rubrics.md` says how many fresh examples that leaves. The
+     choice for G-leak batch 1 must not change.
+   - Small: `tasks/plan-tutor-error-analysis.md` no longer says "All are draft v1"; `--from` with a non-JSON file names the file; an empty pool no longer suggests `--count 0`.
+
+| ID | Yes if | Proof |
+|---|---|---|
+| START | the card G-start loads with the wording above, shares used hints with G-leak and cannot be labelled before approval | unit |
+| BATCH | both batch 1 sheets are committed as labelled, load, and give 17 of 20 and 0 of 3 | unit |
+| HINT | both maths prompts carry the shared first-step rule, and the 语文 and English prompts are unchanged | unit |
+| KEEP | the leak filter keeps hints with the words listed in point 4, and still removes hints that state the answer | unit |
+| PIN | hand-edited wording with a matching fingerprint is refused by the pinned fingerprints | unit |
+| PAIR | rows removed from or repeated in both sheets, and an edited card copy, are refused, and a sheet without a count still loads | unit |
+| FAULT | each listed fault makes a test fail | unit |
+| REPLAY | the free practice replay gives the same result as before | eval |
+| H1 | the parent agreed to the scope | human |
