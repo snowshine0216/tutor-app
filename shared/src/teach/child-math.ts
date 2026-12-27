@@ -1,12 +1,12 @@
 import { plausible, truthOf } from '../verify';
 import { completeEquation, isInverseAddition } from './math-expression';
 import { NUMBER_TOKEN, numberReply, numberWord } from './numbers';
+import { splitAsked } from './question-math';
 import type { TeachItem, TeachStep } from './types';
 
-const splitQuestion = new RegExp(`(${NUMBER_TOKEN})(?:个|只|块|颗|支|根|本|条)?(?:可以|能)?(?:分成|拆成)(${NUMBER_TOKEN})和(?:几|什么|多少)`);
 const splitReply = new RegExp(`^(?:(${NUMBER_TOKEN})?(?:可以|能)?(?:分成|拆成))?(${NUMBER_TOKEN})和(${NUMBER_TOKEN})$`);
 
-export const splitParts = (text: string) => {
+const splitParts = (text: string) => {
   const m = text.replace(/\s/g, '').match(splitReply);
   if (!m) return null;
   const [total, first, second] = m.slice(1).map((v) => numberWord(v ?? ''));
@@ -14,12 +14,11 @@ export const splitParts = (text: string) => {
 };
 
 const correctSplit = (text: string, step: TeachStep, expected: number): boolean => {
-  const question = (step.questionZh ?? step.question).normalize('NFKC').replace(/\s/g, '').match(splitQuestion);
+  const question = splitAsked(step.questionZh ?? step.question);
   const parts = splitParts(text);
   if (!question || !parts) return false;
-  const total = numberWord(question[1]!);
-  const given = numberWord(question[2]!);
-  return given !== null && given === parts.first && expected === parts.second &&
+  const { total, given } = question;
+  return given === parts.first && expected === parts.second &&
     total === given + expected && (parts.total === null || parts.total === total);
 };
 
@@ -30,7 +29,7 @@ export const comparisonWord = (text: string) => {
   return null;
 };
 
-export const finalValue = (item: TeachItem) => truthOf(item.check) ?? (
+const finalValue = (item: TeachItem) => truthOf(item.check) ?? (
   item.kind === 'math_zh' || item.kind === 'math_en'
     ? numberReply(item.correctAnswer) ?? comparisonWord(item.correctAnswer) : null
 );

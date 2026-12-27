@@ -1,10 +1,11 @@
 import type { NumberRule } from '../grades';
-import { evalExpr, norm, plausible, truthOf } from '../verify';
+import { norm, plausible, truthOf } from '../verify';
 import { pureAck } from './child-language';
 import { comparisonWord } from './child-math';
 import { numberReply } from './numbers';
 import { questionComparison } from './math-claims';
 import { sameTeachAnswer } from './child-options';
+import { checkExpressionValue, numericQuestion } from './question-math';
 import type { StepCheck, TeachItem, TeachStep } from './types';
 
 const isBilingual = (check: Extract<StepCheck, { kind: 'accepted' }>, item: TeachItem): boolean => {
@@ -13,8 +14,10 @@ const isBilingual = (check: Extract<StepCheck, { kind: 'accepted' }>, item: Teac
   return check.accepted.some(shared) || (check.accepted.some(hasHan) && check.accepted.some((a) => /[a-z]/i.test(a)));
 };
 
-const checkCalc = (check: Extract<StepCheck, { kind: 'calc' }>, label: string, rule?: NumberRule) => {
-  const value = evalExpr(check.expr);
+const checkCalc = (check: Extract<StepCheck, { kind: 'calc' }>, label: string, question: string, rule?: NumberRule) => {
+  const value = checkExpressionValue(check.expr);
+  const asked = numericQuestion(question);
+  if (asked !== null && asked !== check.expected) return [`${label}: calculation disagrees with the question`];
   if (value === null || !plausible(value, rule)) return [`${label}: calculation "${check.expr}" is outside the grade pack number rule`];
   return value === check.expected ? [] : [`${label}: calculation "${check.expr}" = ${value}, expected ${check.expected}`];
 };
@@ -26,22 +29,34 @@ const calculatedChoice = (answer: string, expected: string): boolean => {
 };
 
 const confirmsComparison = (check: Extract<StepCheck, { kind: 'accepted' }>, question: string): boolean => {
+  const numeric = numericQuestion(question);
+  if (numeric !== null) return check.accepted.every((a) => numberReply(a) === numeric) &&
+    !(check.wrong ?? []).some((w) => numberReply(w) === numeric);
   const expected = questionComparison(question);
   return !expected || (check.accepted.every((a) => calculatedChoice(a, expected)) &&
     !(check.wrong ?? []).some((w) => calculatedChoice(w, expected)));
 };
 
+export const hasAnswerOverlap = (check: StepCheck): boolean =>
+  check.kind === 'accepted' && check.accepted.some((a) => check.wrong?.some((w) => sameTeachAnswer(a, w)));
+
 export const checkProblems = (check: StepCheck | undefined, label: string, item: TeachItem, question: string, rule?: NumberRule): string[] => {
   if (!check) return [`${label}: missing check`];
-  if (check.kind === 'calc') return checkCalc(check, label, rule);
+  if (check.kind === 'calc') return checkCalc(check, label, question, rule);
   const valid = check.accepted.length && check.accepted.every((a) => a.trim() && !pureAck.test(a.trim()));
-  const overlap = check.accepted.some((a) => check.wrong?.some((w) => sameTeachAnswer(a, w)));
+  const overlap = hasAnswerOverlap(check);
   return [
     ...(valid ? [] : [`${label}: accepted answers empty or only an acknowledgement`]),
     ...(confirmsComparison(check, question) ? [] : [`${label}: choices disagree with the calculator`]),
     ...(overlap ? [`${label}: accepted and wrong answers overlap`] : []),
     ...(item.kind !== 'english' || isBilingual(check, item) ? [] : [`${label}: accepted answers must cover both languages`]),
   ];
+};
+
+export const worksheetKeyAgrees = (item: TeachItem): boolean => {
+  const truth = truthOf(item.check);
+  if (typeof truth === 'number') return numberReply(item.correctAnswer) === truth;
+  return truth === null || comparisonWord(item.correctAnswer) === truth;
 };
 
 const matchesKey = (answer: string, item: TeachItem): boolean => {

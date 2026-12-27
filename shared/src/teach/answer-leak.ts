@@ -1,12 +1,15 @@
 import { evalExpr, truthOf } from '../verify';
 import { answerToken } from './child-options';
 import { comparisonWord } from './child-math';
-import { comparisonAnnounced, spokenEquations } from './math-claims';
+import { asNumbers, comparisonAnnounced, spokenEquations } from './math-claims';
 import { EXPRESSION, normalizeMath } from './math-expression';
 import { NUMBER_TOKEN, numberReply, numberWord } from './numbers';
 import type { TeachItem } from './types';
 
 const prepare = (text: string) => text.normalize('NFKC').toLowerCase().trim();
+const formalDigits = '零壹贰叁肆伍陆柒捌玖拾佰';
+const commonDigits = '零一二三四五六七八九十百';
+const normalNumberNames = (text: string): string => text.replace(/[壹贰叁肆伍陆柒捌玖拾佰]/g, (digit) => commonDigits[formalDigits.indexOf(digit)]!);
 const escape = (s: string) => s.replace(/[.*+?^$${}()|[\]\\]/g, '\\$&');
 const phrase = (s: string): string => {
   const source = escape(prepare(s).replace(/[。.!?！？]+$/, '')).replace(/\s+/g, '\\s+');
@@ -67,10 +70,25 @@ const mathExpressions = (text: string): readonly string[] =>
 
 const referencedResult = /(?:答案|得数|结果)\s*(?:就是|是)?[^，,。.!?！？]{0,8}(?:多|少)\s*\d|比\s*(?:正确)?(?:答案|得数|结果)\s*(?:[大小多少])|(?:合起来|加起来|减去|相差)\s*(?:就是|是|等于)\s*(?:正确)?(?:答案|得数|结果)/;
 
+const roman = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
+
+const indirectQuantity = (text: string, n: number): boolean => {
+  const relative = /比\s*(\d+)\s*([多少])\s*(\d+)\s*(?:个|只)?\s*(?:就是|是)\s*(?:正确)?答案/;
+  const ordinal = /(\d+)\s*的?\s*([前后])面?(?:的)?\s*(?:一|1)\s*个数/;
+  const math = asNumbers(normalNumberNames(text));
+  const delta = math.match(relative);
+  if (delta && Number(delta[1]) + (delta[2] === '多' ? 1 : -1) * Number(delta[3]) === n) return true;
+  const neighbor = math.match(ordinal);
+  if (neighbor && Number(neighbor[1]) + (neighbor[2] === '后' ? 1 : -1) === n) return true;
+  if (n === 5 && /(?:一|1)只手的手指(?:一样|那么|这么)多/.test(text)) return true;
+  const spelled = roman[n - 1];
+  return Boolean(spelled && (new RegExp(`^${spelled}\\s*(?:[，,。.!?]|对吗|right|$)`).test(text) || explicit(text, `\\b${spelled}\\b`)));
+};
+
 const numericLeak = (text: string, n: number, item: TeachItem): boolean => {
   if (numberReply(text.split(/[，,。!?]/, 1)[0] ?? '') === n || expressesAnswer(text, n) || countNumber(text, n) > countNumber(prepare(item.question), n)) return true;
   if (spokenEquations(text).some((eq) => eq.isTrue && eq.rhs === n)) return true;
-  if (referencedResult.test(text)) return true;
+  if (referencedResult.test(text) || indirectQuantity(text, n)) return true;
   const given = mathExpressions(item.question);
   return mathExpressions(text).some((expr) => !given.includes(expr) && evalExpr(expr) === n);
 };
@@ -81,7 +99,10 @@ const signWords = { '>': String.raw`(?:>|大于(?:号)?|\bgreater than(?: sign)?
 const comparisonLeak = (text: string, sign: keyof typeof signWords, item: TeachItem): boolean => {
   const key = signWords[sign];
   const another = Object.entries(signWords).some(([other, pattern]) => other !== sign && matches(text, pattern));
-  if (explicit(text, key) && !(offers.test(text) && another)) return true;
+  if (offers.test(text) && another) return false;
+  if (explicit(text, key)) return true;
+  const signName = sign === '=' ? /等号|equal(?:s)? sign/i : sign === '>' ? /大于号|greater than sign/i : /小于号|less than sign/i;
+  if (signName.test(text) && !signName.test(item.question)) return true;
   if (matches(text, `^${quoteGap}${key}${quoteGap}$`)) return true;
   if (item.check?.kind !== 'compare') return false;
   const left = evalExpr(item.check.left), right = evalExpr(item.check.right);
@@ -93,7 +114,7 @@ export const leaksFinalAnswer = (text: string, item: TeachItem): boolean => {
   const truth = truthOf(item.check);
   const math = item.kind === 'math_en' || item.kind === 'math_zh';
   const number = typeof truth === 'number' ? truth : math ? numberReply(item.correctAnswer) : null;
-  if (number !== null) return numericLeak(line, number, item);
+  if (number !== null) return numericLeak(normalNumberNames(line), number, item);
   const sign = typeof truth === 'string' ? truth : math ? comparisonWord(item.correctAnswer) : null;
   if (sign) return comparisonLeak(line, sign, item);
   return [item.correctAnswer, ...(item.acceptedAnswers ?? [])].filter((key) => key.trim()).some((key) => wordLeaked(line, key, item));

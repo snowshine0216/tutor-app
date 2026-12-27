@@ -110,3 +110,11 @@ it('FIND: default look-again excludes other subjects and stops at four seconds',
   await vi.advanceTimersByTimeAsync(1);
   expect(done).toHaveBeenCalledWith(null);
 });
+
+it('STEP: a model never receives a leaking explanation or false step goal', { meta: { guards: ['R367.43'] } }, async () => {
+  const unsafe = { ...plan, whyWrong: '6 比正确答案多 1。', steps: [{ ...plan.steps[0]!, goal: '3 比 8 大' }, plan.steps[1]!] };
+  const { session, provider } = setup(['我们再比一比。3 比 8 大还是小？'], item, unsafe);
+  await session.send(child('够'));
+  expect(provider.calls[0]?.prompt).not.toContain(unsafe.whyWrong);
+  expect(provider.calls[0]?.prompt).not.toContain('"goal":"3 比 8 大"');
+});

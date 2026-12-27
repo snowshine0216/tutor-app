@@ -1,5 +1,4 @@
 // Pure validator for a teaching plan before the child hears anything (SPEC §4.3).
-import { sameTeachAnswer } from './child-options';
 import type { NumberRule } from '../grades';
 import { hasChinese } from '../practice-diversity';
 import {
@@ -10,7 +9,7 @@ import {
   ALLOW_LAST_STEP_ANSWER, checkSpokenLine, countQuestions, hasFalseEquation, leaksFinalAnswer,
   mentionsEnglishKeyWord, mentionsLearned, splitSentences, SPOKEN_LIMITS, translatesWholeEnglishQuestion,
 } from './utterance';
-import { checkProblems, finalCheckMatches } from './plan-check';
+import { checkProblems, finalCheckMatches, hasAnswerOverlap, worksheetKeyAgrees } from './plan-check';
 import { MAX_PLAN_STEPS, MIN_PLAN_STEPS, type NoteState, type TalkLanguage, type TeachItem, type TeachPlan, type TeachStep } from './types';
 
 const stepTexts = (s: TeachStep) => [s.question, s.hint, s.together, s.questionZh ?? '', s.hintZh ?? '', s.togetherZh ?? ''];
@@ -35,6 +34,14 @@ const stepStructureProblems = (step: TeachStep, i: number, item: TeachItem, rule
   ...stepTexts(step).flatMap((t) => (t && hasFalseEquation(t) ? [`step ${i + 1}: false calculation in "${t}"`] : [])),
 ];
 
+const namesLearnedNote = (plan: TeachPlan, item: TeachItem): boolean => {
+  const topic = item.note?.topic ?? '';
+  return plan.steps.some((s) => {
+    const question = stepQuestion(s, 'zh');
+    return mentionsLearned(question) && question.includes(topic);
+  });
+};
+
 const noteProblems = (plan: TeachPlan, item: TeachItem): string[] => {
   const validNote = Boolean(plan.noteFits && item.note && plan.noteId === item.note.id);
   const idProblem = plan.noteFits
@@ -42,13 +49,11 @@ const noteProblems = (plan: TeachPlan, item: TeachItem): string[] => {
     : (plan.noteId === null ? [] : ['noteFits is false but noteId is not null']);
   const learnedAllowed = validNote && item.note?.state === 'learned';
   const allText = [plan.whyWrong, plan.closingQuestion, ...plan.steps.flatMap((s) => [s.goal, ...stepTexts(s)])];
-  const learnedProblem = !learnedAllowed && allText.some(mentionsLearned) ? ['plan says 我们学过 without a learned note'] : [];
-  const topic = item.note?.topic ?? '';
-  const namesLearned = !learnedAllowed || plan.steps.some((s) => {
-    const both = `${s.question}${s.questionZh ?? ''}`;
-    return mentionsLearned(both) && both.includes(topic);
-  });
-  return [...idProblem, ...learnedProblem, ...(namesLearned ? [] : [`learned note "${topic}" must be named with 我们学过 in a step`])];
+  return [
+    ...idProblem,
+    ...(!learnedAllowed && allText.some(mentionsLearned) ? ['plan says 我们学过 without a learned note'] : []),
+    ...(learnedAllowed && !namesLearnedNote(plan, item) ? [`learned note "${item.note?.topic}" must be named with 我们学过 in a step`] : []),
+  ];
 };
 
 const modelDataProblems = (label: string, text: string, item: TeachItem, allowAnswer = false): string[] => [
@@ -128,8 +133,9 @@ export const planProblems = (plan: TeachPlan, item: TeachItem, rule?: NumberRule
   const last = plan.steps[count - 1];
   return [
     ...(count < MIN_PLAN_STEPS || count > MAX_PLAN_STEPS ? [`plan must have ${MIN_PLAN_STEPS} to ${MAX_PLAN_STEPS} steps (got ${count})`] : []),
+    ...(worksheetKeyAgrees(item) ? [] : ['worksheet key disagrees with the calculator']),
     ...plan.steps.flatMap((s, i) => stepStructureProblems(s, i, item, rule)),
-    ...(last?.check.kind === 'accepted' && last.check.accepted.some((a) => last.check.kind === 'accepted' && last.check.wrong?.some((w) => sameTeachAnswer(a, w))) ? ['last step answer overlaps a wrong answer'] : []),
+    ...(last && hasAnswerOverlap(last.check) ? ['last step answer overlaps a wrong answer'] : []),
     ...(last && !finalCheckMatches(last, item) ? ['last step does not give the right final answer or accepts a competing answer'] : []),
     ...closingProblems(plan),
     ...noteProblems(plan, item),

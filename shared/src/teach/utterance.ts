@@ -3,11 +3,11 @@ import { afterWorksheetQuote } from './lines';
 import { leaksFinalAnswer } from './answer-leak';
 import { asNumbers, hasFalseEquation } from './math-claims';
 import { countQuestions, splitSentences } from './speech-shape';
+import { scoldsChild } from './tone';
 import type { NoteState, TalkLanguage, TeachItem } from './types';
 
 export { leaksFinalAnswer } from './answer-leak';
 export { hasFalseEquation } from './math-claims';
-export { completeEquation as parseSpokenEquation } from './math-expression';
 export { countQuestions, splitSentences } from './speech-shape';
 
 export const mentionsLearned = (text: string): boolean => /学过|学了|教过|教了|\b(?:learned|learnt|taught)\b/i.test(text);
@@ -21,10 +21,10 @@ const countsAsFullZhTranslation = (text: string, item: TeachItem): boolean => {
   const normText = asNumbers(text);
   const nums = questionNumbers(item.question);
   const hitNums = nums.filter((n) => questionNumbers(normText).includes(n));
-  const enRefs = englishWords(item.question).filter((w) => englishWords(text).includes(w));
   const zhLen = (text.match(/[一-鿿]/g) ?? []).length;
-  const asksMeaning = /一共|总共|还剩|剩下|飞走|多了|少了|几只|几个|多少/.test(text);
-  return nums.length >= 2 && hitNums.length >= nums.length && asksMeaning && zhLen >= 10 && enRefs.length === 0;
+  const asksForTotal = /(?:一共|总共|还|现在|剩下|总数)[^.!?。！？]{0,10}(?:几|多少)/.test(text);
+  const describesChange = /飞走|拿走|走了|增加|减少|吃了|用掉|得到|多了|少了|又来|又买|又有|借走|送给|送了/.test(text);
+  return nums.length >= 2 && hitNums.length >= nums.length && asksForTotal && describesChange && zhLen >= 10;
 };
 
 export const translatesWholeEnglishQuestion = (text: string, item: TeachItem): boolean =>
@@ -32,7 +32,8 @@ export const translatesWholeEnglishQuestion = (text: string, item: TeachItem): b
 
 export const mentionsEnglishKeyWord = (text: string, item: TeachItem): boolean => {
   const said = englishWords(text);
-  return englishWords(item.question).some((w) => said.includes(w));
+  const properNames = (item.question.match(/\b[A-Z][a-z]+\b/g) ?? []).map((w) => w.toLowerCase());
+  return englishWords(item.question).some((w) => said.includes(w) && !properNames.includes(w));
 };
 
 export const SPOKEN_LIMITS = {
@@ -85,6 +86,7 @@ export const checkSpokenLine = (text: string, ctx: SpokenCheckContext, allowLast
     ...questionCountProblem(text, Boolean(ctx.allowNoQuestion)),
     ...(hasFalseEquation(claim) ? ['contains a false calculation'] : []),
     ...leakProblem(claim, ctx, allowLastStepAnswer),
+    ...(scoldsChild(claim) ? ['scolds the child'] : []),
     ...learnedProblem(claim, ctx),
     ...translationProblem(claim, ctx),
   ];

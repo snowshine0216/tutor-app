@@ -62,3 +62,11 @@ it('STEP: repeat and thinking time keep the same question and preserve misses', 
   expect(think.effects).toEqual([{ kind: 'wait' }]);
   expect(think.state).toMatchObject({ stepIndex: 0, misses: 1 });
 });
+
+it('PLAN: a person’s name alone adds no maths keyword, and a mixed translation still gives the whole question', { meta: { guards: ['R367.42'] } }, () => {
+  const englishMath: TeachItem = { ...item, kind: 'math_en', question: 'Sam has 13 birds. 8 fly away. How many are left?' };
+  const named = { ...plan.steps[0]!, question: 'fly away 是飞走，鸟变多了还是变少了？', questionZh: 'Sam 的鸟变多了还是变少了？' };
+  const mixed = { ...named, questionZh: 'Sam 有 13 只 birds，飞走了 8 只，还剩几只？' };
+  expect(planProblems({ ...plan, steps: [named, plan.steps[1]!] }, englishMath).join(' ')).toMatch(/English key words/);
+  expect(planProblems({ ...plan, steps: [mixed, plan.steps[1]!] }, englishMath).join(' ')).toMatch(/translates the whole English question/);
+});

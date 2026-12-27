@@ -186,6 +186,7 @@ export const replyGroups: readonly ReplyGroup[] = [
       unclear: ["大小","大象","很大"],
     },
   },
+  { label: 'English translated hints', step: { goal: 'notice plural', question: 'Does it need an s?', questionZh: '不止一个，要加 s 吗？', check: { kind: 'accepted', accepted: ['yes', '是的', '要', '不止一个'], wrong: ['no', '不用'] }, hint: 'More than one?', together: 'Yes.' }, item: { id: 'e4', kind: 'english', question: 'I see three ___. (frog / frogs)', studentAnswer: 'frog', correctAnswer: 'frogs' }, readings: { step: ['是的', '要', '不止一个', 'I think yes'], wrong: ['不用', 'No'], unclear: ['要，不用'] } },
 ];
 
 // Templates shared with the scripted children. Each wrapper preserves the selected answer.
@@ -193,3 +194,6 @@ export const answerVariants = {
   zh: ['{}', '我觉得{}', '肯定是{}', '嗯，我觉得是{}', '{}啊'],
   en: ['{}', 'I think {}', 'It is "{}"', 'My answer is "{}"', 'I would choose "{}"'],
 } as const;
+
+export const childVariants = { dont_understand: ['听不懂', 'I don’t understand', '我不明白'], dont_know: ['不知道呢', 'I don’t know', '我忘记了'],
+  ack_only: ['嗯', '懂了', '哦'], question: ['为什么不用 3 减？', 'what does person mean', '你说什么'], off_topic: ['我想去看动画片', 'I am hungry'] } as const;

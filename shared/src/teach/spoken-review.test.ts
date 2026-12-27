@@ -91,3 +91,26 @@ it('PLAN: the last question currently can state the answer and the stricter sett
   expect(checkSpokenLine(line, ctx(mathFive, true))).toEqual([]);
   expect(Reflect.apply(checkSpokenLine, undefined, [line, ctx(mathFive, true), false])).toContain('gives away the final answer before the last step');
 });
+
+it('PLAN: an explicit arithmetic or split question must agree with its own check', { meta: { guards: ['R367.38'] } }, () => {
+  const split = { ...first, question: '13 可以分成 10 和几？', check: { kind: 'calc' as const, expr: '1+1', expected: 2 } };
+  const subtraction = { ...first, hint: '10 减 8 还剩几个？', hintCheck: { kind: 'calc' as const, expr: '9-8', expected: 1 } };
+  expect(planProblems({ ...plan, steps: [split, last] }, mathFive).join(' ')).toMatch(/step 1 check.*question/);
+  expect(planProblems({ ...plan, steps: [subtraction, last] }, mathFive).join(' ')).toMatch(/step 1 hint check.*question/);
+});
+
+it('PLAN: natural equations with measure words and Chinese numerals retain their complete left side', { meta: { guards: ['R367.40'] } }, () => {
+  expect(['10 减 8 等于 2 个，对吗？', '一加一等于二，对吗？', '2 加 3 等于 5。合起来是几个？'].filter(hasFalseEquation)).toEqual([]);
+});
+
+it('PLAN: spoken number descriptions and formal numerals can give the answer away', { meta: { guards: ['R367.41'] } }, () => {
+  const lines = ['比 6 少 1 就是答案，对吗？', '4 的后面一个数就是答案，对吗？', '伍，对吗？',
+    'V 对吗？', '一只手的手指那么多，对吗？'];
+  expect(lines.filter((line) => !leaksFinalAnswer(line, mathFive))).toEqual([]);
+  expect(leaksFinalAnswer('大于号的嘴朝哪边？', cmp)).toBe(true);
+});
+
+it('PLAN: a calculator disagreement with the stored worksheet key blocks the talk', { meta: { guards: ['R367.44'] } }, () => {
+  const stale = { ...mathFive, studentAnswer: '4', correctAnswer: '6' };
+  expect(planProblems(plan, stale).join(' ')).toMatch(/worksheet key.*calculator/);
+});

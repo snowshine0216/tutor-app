@@ -27,7 +27,7 @@ const equationsIn = (text: string) =>
   });
 
 export const spokenEquations = (text: string) => [
-  ...equationsIn(asNumbers(text).replace(/[−－]/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/等于|\bequals?\b/g, '=')),
+  ...equationsIn(normalizeMath(text, false)),
   ...equationsIn(normalizeMath(text)).filter((eq) => /[+*/]|\d\s*-/.test(eq.expr)),
 ];
 
@@ -73,7 +73,15 @@ const stepComparison = (q: string): string | null => {
   return [size[3]!, size[4]!].find((op) => relationTrue(Number(size[1]), op, Number(size[2]))) ?? '一样多';
 };
 
-export const questionComparison = (text: string): string | null => stepComparison(asNumbers(text));
+const askedSize = (question: string): string | null => {
+  const which = question.match(new RegExp(`${quantity}(?:和|与)\\s*${quantity}(?:比一?比[，, ]*)?(?:中)?哪(?:个|边)([大小多少])`));
+  if (!which) return null;
+  const [, first, second, op] = which;
+  const a = Number(first), b = Number(second);
+  return a === b ? '一样多' : relationTrue(a, op!, b) ? String(a) : String(b);
+};
+
+export const questionComparison = (text: string): string | null => stepComparison(asNumbers(text)) ?? askedSize(asNumbers(text));
 
 export const comparisonAnnounced = (text: string, sign: string, left: number, right: number): boolean => {
   const [a, b] = [String(left), String(right)].map((n) => n.replace('.', '\\.'));

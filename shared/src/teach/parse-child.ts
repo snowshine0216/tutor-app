@@ -6,9 +6,10 @@ import type { TeachItem, TeachStep } from './types';
 
 export const readChildUtterance = (rawInput: string, step: TeachStep, item: TeachItem) => {
   const raw = rawInput.trim();
+  if (raw.length > 180) return { kind: 'unclear' as const, text: raw };
   const text = childText(raw);
   const control = childControl(text);
-  if (control) return { kind: control };
+  if (control) return { kind: control } as const;
   if (/^(?:is|are|do|does|can) (?:it|he|she|we|they|you)\b.*[?]$/.test(text)) return { kind: 'question' as const, text: raw };
   const forms = answerShapes(text);
   const read = (form: string) => step.check.kind === 'calc' ? calcAnswer(form, step, item) : acceptedAnswer(form, step, item);

@@ -50,7 +50,7 @@ const applyLookup = async (
 
 type SayEffect = Extract<TeachEffect, { kind: 'say' }>;
 
-const speakInput = (state: TeachState, eff: SayEffect, signal?: AbortSignal) => {
+const speakInput = (state: TeachState, eff: SayEffect, signal?: AbortSignal): Parameters<typeof speakTurn>[1] => {
   const step = state.plan.steps[eff.stepIndex] ?? state.plan.steps[0];
   const lookedUp = eff.lookupQuery !== undefined && Object.hasOwn(state.lookedUpNotes, eff.lookupQuery);
   const note = lookedUp ? state.lookedUpNotes[eff.lookupQuery!] : state.activeNote;
@@ -61,9 +61,9 @@ const speakInput = (state: TeachState, eff: SayEffect, signal?: AbortSignal) => 
     note: note ?? undefined, isLookedUpReference: lookedUp && Boolean(note),
     whyWrong: state.plan.whyWrong,
     isLastStep: eff.stepIndex >= state.plan.steps.length - 1,
-    answerRevealed: eff.reason === 'done' || eff.reason === 'closing' || state.awaitingHow,
+    answerRevealed: eff.reason === 'done' || eff.reason === 'closing' || state.inClosing || state.awaitingHow,
     noteState: state.activeNote?.state ?? 'none',
-    understandingDone: eff.stepIndex > 0 || state.awaitingHow,
+    understandingDone: eff.stepIndex > 0,
     signal,
   };
 };
@@ -104,7 +104,7 @@ const queueTurn = (holder: SessionState, event: EngineEvent, run: (out: ReturnTy
   const task = holder.queue.then(async () => {
     if (signal.aborted) return emptyTurn(holder.state);
     const out = stepTalk(holder.state, event);
-    const record = await untilAbort(run(out).then((turn) => turn as TurnRecord | null), signal, null);
+    const record = await untilAbort<TurnRecord | null>(run(out), signal, null);
     if (!record || signal.aborted) return emptyTurn(holder.state);
     holder.state = record.state;
     return record;

@@ -5,19 +5,22 @@ const units = /(?<=\d)\s*(?:个|只|块|颗|支|根|本|条|张)(?=\s*(?:[+*/=-]
 
 const joined = new RegExp(`(${NUMBER_TOKEN})\\s*([个只块颗支根本条])?\\s*(?:和|与)\\s*(${NUMBER_TOKEN})\\s*(?:[个只块颗支根本条])?\\s*(?:合起来|加起来)\\s*(?:一共)?`, 'gi');
 
-export const normalizeMath = (text: string): string =>
-  text.normalize('NFKC').toLowerCase()
-    .replace(joined, '$1+$3')
-    .replace(/(\d|[十百一二三四五六七八九])\s*(?:个|只)?\s*(?:里|里面)\s*(?=拿走)/g, '$1')
-    .replace(/[−－]/g, '-').replace(/×/g, '*').replace(/÷/g, '/')
-    .replace(/\b(?:minus|take away)\b|减去?|拿走/g, '-')
-    .replace(/\bplus\b|加上?|再添/g, '+')
-    .replace(/\btimes\b|乘以?/g, '*').replace(/\bdivided by\b|除以?/g, '/')
-    .replace(/等于|\bequals?\b/g, '=')
-    .replace(/(?:，|,)\s*(?==|还剩|剩|就是|一共|得)/g, '')
-    .replace(/还?剩下?|就是|一共是?|得到|得出|得|(?<!不)是|\bis\b/g, '=')
-    .replace(new RegExp(NUMBER_TOKEN.replace('-?\\d+', '\\d+'), 'gi'), (token) => String(numberWord(token) ?? token))
-    .replace(units, '');
+const operators = (text: string) => text.normalize('NFKC').toLowerCase()
+  .replace(joined, '$1+$3')
+  .replace(/(\d|[十百一二三四五六七八九])\s*(?:个|只)?\s*(?:里|里面)\s*(?=拿走)/g, '$1')
+  .replace(/[−－]/g, '-').replace(/×|(?<=\d)\s*x\s*(?=\d)/g, '*').replace(/÷/g, '/')
+  .replace(/\b(?:minus|take away)\b|减去?|拿走/g, '-')
+  .replace(/\bplus\b|再?加上?|再添/g, '+')
+  .replace(/\btimes\b|乘以?/g, '*').replace(/\bdivided by\b|除以?/g, '/')
+  .replace(/等于|\bequals?\b/g, '=')
+  .replace(/(?:，|,)\s*(?==|还剩|剩|就是|一共|得)/g, '');
+
+export const normalizeMath = (text: string, spokenResult = true): string => {
+  const math = operators(text);
+  const result = spokenResult ? math.replace(/还?剩下?|就是|一共是?|得到|得出|得|(?<!不)是|\bis\b/g, '=') : math;
+  return result.replace(new RegExp(NUMBER_TOKEN.replace('-?\\d+', '\\d+'), 'gi'), (token) =>
+    String(numberWord(token) ?? token)).replace(units, '');
+};
 
 export const EXPRESSION = String.raw`(?:-?[\d(][\d.()+*/\s-]*[\d)]|-?\d)`;
 const equality = new RegExp(String.raw`^${EXPRESSION}(?:\s*=\s*${EXPRESSION})+$`);

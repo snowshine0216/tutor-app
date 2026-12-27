@@ -1,7 +1,7 @@
 // Speaker I/O: prefers the plan's own words; calls the model for questions, wrong reasons, off-topic chat, and second misses.
 // Every spoken line is checked by code before it goes out; violations fall back to a safe line built from the plan.
 import { z } from 'zod';
-import { checkSpokenLine, norm, numberReply, type ResolvedProfile, type NoteState, type SayReason, type TalkLanguage, type TeachItem, type TeachNote, type TeachStep } from '@tutor/shared';
+import { ALLOW_LAST_STEP_ANSWER, checkSpokenLine, hasFalseEquation, leaksFinalAnswer, mentionsLearned, norm, numberReply, scoldsChild, type ResolvedProfile, type NoteState, type SayReason, type TalkLanguage, type TeachItem, type TeachNote, type TeachStep } from '@tutor/shared';
 import { callOnce, type BrainDeps } from '../brain/call';
 import { beforeSpeechDeadline } from './abort';
 import { speakerPrompt } from './prompts';
@@ -51,13 +51,22 @@ const modelReason = (reason: SayReason): 'question' | 'wrong' | 'off_topic' | 'm
   return 'wrong';
 };
 
-const buildPrompt = (input: SpeakTurnInput, profile?: ResolvedProfile) => speakerPrompt({
-  kind: input.item.kind, question: input.item.question, currentStep: input.currentStep,
-  childText: input.childText, reason: modelReason(input.reason), language: input.language,
-  returnQuestion: input.returnQuestion, note: input.note, isLookedUpReference: input.isLookedUpReference,
-  ...(input.whyWrong && sameAsSheetAnswer(input.childText, input.item) ? { whyWrong: input.whyWrong } : {}),
-  isLastStep: input.isLastStep,
-}, profile);
+const safeModelData = (text: string, input: SpeakTurnInput, allowAnswer: boolean): boolean =>
+  !hasFalseEquation(text) && !scoldsChild(text) && (allowAnswer || !leaksFinalAnswer(text, input.item)) &&
+  (input.noteState === 'learned' || !mentionsLearned(text));
+
+const buildPrompt = (input: SpeakTurnInput, profile?: ResolvedProfile) => {
+  const { goal } = input.currentStep;
+  const allowAnswer = input.answerRevealed || (input.isLastStep && ALLOW_LAST_STEP_ANSWER);
+  const currentStep = safeModelData(goal, input, allowAnswer) ? input.currentStep : { ...input.currentStep, goal: '' };
+  const whyWrong = input.whyWrong && sameAsSheetAnswer(input.childText, input.item) && safeModelData(input.whyWrong, input, false)
+    ? input.whyWrong : undefined;
+  return speakerPrompt({
+    kind: input.item.kind, question: input.item.question, currentStep, childText: input.childText,
+    reason: modelReason(input.reason), language: input.language, returnQuestion: input.returnQuestion,
+    note: input.note, isLookedUpReference: input.isLookedUpReference, whyWrong, isLastStep: input.isLastStep,
+  }, profile);
+};
 
 const spokenReply = z.object({ say: z.string().trim() }).strict();
 

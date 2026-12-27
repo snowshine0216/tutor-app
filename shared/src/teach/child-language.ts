@@ -1,3 +1,5 @@
+import { hasFalseEquation } from './math-claims';
+
 export const childText = (text: string): string =>
   text.normalize('NFKC').toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
 
@@ -49,7 +51,7 @@ export const answerShapes = (text: string): readonly string[] => {
   const bare = bareReply(text);
   if (/\b([a-z]+) \1[.!?]*$/.test(text)) return [];
   const withReason = bare.match(reason);
-  if (withReason && conflicting.test(withReason[2]!)) return [];
+  if (withReason && (conflicting.test(withReason[2]!) || hasFalseEquation(withReason[2]!))) return [];
   const clause = bareReply(withReason?.[1] ?? bare);
   const core = clause.replace(suffix, '');
   const cleaned = bareReply(core.replace(prefixes, ''));
