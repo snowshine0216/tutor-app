@@ -1047,27 +1047,32 @@ journeys:
       - J19 finish first at 390px
       - J19 page left open and failed settings
     steps:
-      - 1 talk-redirect
-      - 2 knowledge-point
-      - 3 first-question
-      - 4 last-question
-      - 5 settings-video-copy
+      - 1 talk-redirect-1280
+      - 2 knowledge-point-1280
+      - 3 first-question-1280
+      - 4 last-question-1280
+      - 5 settings-video-copy-1280
+      - 1 talk-redirect-390
+      - 2 knowledge-point-390
+      - 3 first-question-390
+      - 4 last-question-390
+      - 5 settings-video-copy-390
       - 1 old-page-typed
       - 2 old-page-voice
       - 3 settings-fail
     caseSteps:
       J19 finish first at 1280px:
-        - 1 talk-redirect
-        - 2 knowledge-point
-        - 3 first-question
-        - 4 last-question
-        - 5 settings-video-copy
+        - 1 talk-redirect-1280
+        - 2 knowledge-point-1280
+        - 3 first-question-1280
+        - 4 last-question-1280
+        - 5 settings-video-copy-1280
       J19 finish first at 390px:
-        - 1 talk-redirect
-        - 2 knowledge-point
-        - 3 first-question
-        - 4 last-question
-        - 5 settings-video-copy
+        - 1 talk-redirect-390
+        - 2 knowledge-point-390
+        - 3 first-question-390
+        - 4 last-question-390
+        - 5 settings-video-copy-390
       J19 page left open and failed settings:
         - 1 old-page-typed
         - 2 old-page-voice

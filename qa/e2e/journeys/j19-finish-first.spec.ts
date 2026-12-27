@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { startFollowupOff } from '../followup-world';
 import { injectMic, MIC_LAUNCH } from './mic';
 import { consoleErrors, pickPhoto, step } from './steps';
@@ -84,29 +84,35 @@ const readPhoto = async (page: Page) => {
   await speak(page, '读原文', '知识点总结');
 };
 
-const finishFirst = async (page: Page, info: TestInfo, url: string) => {
-  const errors = consoleErrors(page);
-  const assertQuiet = noFollowupTraffic(page);
-  await injectMic(page);
-  await step(page, info, 1, 'talk-redirect', () => directTalk(page, url));
-  await step(page, info, 2, 'knowledge-point', () => readPhoto(page));
-  await step(page, info, 3, 'first-question', () => firstQuestion(page));
-  await step(page, info, 4, 'last-question', () => lastQuestion(page));
-  await step(page, info, 5, 'settings-video-copy', () => checkSettings(page));
-  await assertQuiet();
-  expect(errors).toEqual([]);
-};
-
-const finishAt = async (page: Page, info: TestInfo, width: number) => {
+const finishFirst = async (page: Page, width: number, run: (url: string) => Promise<void>) => {
   const world = await startFollowupOff();
   try {
     await page.setViewportSize({ width, height: 844 });
-    await finishFirst(page, info, world.url);
+    const errors = consoleErrors(page);
+    const assertQuiet = noFollowupTraffic(page);
+    await injectMic(page);
+    await run(world.url);
+    await assertQuiet();
+    expect(errors).toEqual([]);
   } finally { await world.close(); }
 };
 
-test('J19 finish first at 1280px', async ({ page }, info) => finishAt(page, info, 1280));
-test('J19 finish first at 390px', async ({ page }, info) => finishAt(page, info, 390));
+// Each case drives one width. The map exports both widths for every viewportStep declaration.
+test('J19 finish first at 1280px', async ({ page }, info) => finishFirst(page, 1280, async (url) => {
+  await step(page, info, 1, 'talk-redirect-1280', () => directTalk(page, url));
+  await step(page, info, 2, 'knowledge-point-1280', () => readPhoto(page));
+  await step(page, info, 3, 'first-question-1280', () => firstQuestion(page));
+  await step(page, info, 4, 'last-question-1280', () => lastQuestion(page));
+  await step(page, info, 5, 'settings-video-copy-1280', () => checkSettings(page));
+}));
+
+test('J19 finish first at 390px', async ({ page }, info) => finishFirst(page, 390, async (url) => {
+  await step(page, info, 1, 'talk-redirect-390', () => directTalk(page, url));
+  await step(page, info, 2, 'knowledge-point-390', () => readPhoto(page));
+  await step(page, info, 3, 'first-question-390', () => firstQuestion(page));
+  await step(page, info, 4, 'last-question-390', () => lastQuestion(page));
+  await step(page, info, 5, 'settings-video-copy-390', () => checkSettings(page));
+}));
 
 const FINISH_FIRST = '先把作业写完，再来检查吧。';
 // The page believes the switch is on (it was opened before the server turned it off); the server refuses.
