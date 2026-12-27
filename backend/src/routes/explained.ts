@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { notesOnlyReply, type KeyedLesson } from '../brain/reading';
+import { notesOnlyReply, type KeyedLesson, type KeyedQuestion } from '../brain/reading';
 import type { ServerDeps } from '../figures/feature';
 import { deleteExplanation, explanationsPage, recordExplanation } from '../memory/explained';
 import { itemFigure } from '../memory/reading';
@@ -12,6 +12,12 @@ const pageNumber = z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 const decimalId = z.string().regex(/^[1-9]\d*$/).transform(Number).refine(n => Number.isSafeInteger(n) && n >= 1);
 const listPage = z.object({ page: pageNumber.default(1) });
 
+const pageQuestion = (db: Db, figures: ServerDeps['figures'], lesson: KeyedLesson, id: string, now: Date) =>
+  (question: KeyedQuestion) => ({
+    n: question.n, subject: lesson.subject, question: question.sentence,
+    figure: itemFigure(figures.reading(db, question, id, now), lesson.source),
+  });
+
 export const explainReadingRoute = (app: FastifyInstance, { db, figures }: ServerDeps, find: (id: string) => KeyedLesson | undefined) => {
   app.post('/api/read/explained', async (req, reply) => {
     try {
@@ -21,8 +27,9 @@ export const explainReadingRoute = (app: FastifyInstance, { db, figures }: Serve
       const q = lesson?.questions.find(q => q.n === n);
       if (!lesson || !q) return reply.code(404).send({ code: 'expired' });
       const now = new Date();
-      const figure = itemFigure(figures.reading(db, q, id, now), lesson.source);
-      const count = recordExplanation(db, { id, n }, { subject: lesson.subject, question: q.sentence, figure }, now);
+      const position = pageQuestion(db, figures, lesson, id, now);
+      const peers = lesson.questions.filter(other => other.n !== n).map(position);
+      const count = recordExplanation(db, { id, n }, position(q), now, () => peers);
       return { saved: true, count };
     } catch (error) { return sendError(reply, error); }
   });

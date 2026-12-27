@@ -1086,7 +1086,8 @@ journeys:
   - id: J20
     title: Explain taps
     result: counts opening and playing a question explanation once per photo reading at 1280 and 390 px, keeps the
-      accuracy, and opens practice and confirms deletion from 听过讲解的题.
+      accuracy, opens practice and confirms deletion from 听过讲解的题, and keeps that list's page after a reload
+      apart from 答题记录.
     subFeatures:
       - j20-count
       - j20-summary
@@ -1115,6 +1116,7 @@ journeys:
       - 5 count-two-same-accuracy-1280
       - 6 practice-1280
       - 7 delete-1280
+      - 8 pages-survive-reload-1280
       - 1 first-reading-390
       - 2 repeated-explanation-390
       - 3 count-one-390
@@ -1122,6 +1124,7 @@ journeys:
       - 5 count-two-same-accuracy-390
       - 6 practice-390
       - 7 delete-390
+      - 8 pages-survive-reload-390
     caseSteps:
       J20 explain taps at 1280px:
         - 1 first-reading-1280
@@ -1131,6 +1134,7 @@ journeys:
         - 5 count-two-same-accuracy-1280
         - 6 practice-1280
         - 7 delete-1280
+        - 8 pages-survive-reload-1280
       J20 explain taps at 390px:
         - 1 first-reading-390
         - 2 repeated-explanation-390
@@ -1139,6 +1143,7 @@ journeys:
         - 5 count-two-same-accuracy-390
         - 6 practice-390
         - 7 delete-390
+        - 8 pages-survive-reload-390
     acIds:
       - T146.PAGE
 notDriven:

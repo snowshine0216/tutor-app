@@ -30,7 +30,7 @@ const useFetched = <T,>(load: () => Promise<T>, key: string) => {
 
 // Parent dashboard (ported from the prototype's renderParent); filters and pages per D34.
 export const Dashboard = () => {
-  const list = useListQuery([...ATTEMPT_KEYS, 'knowledgeId']);
+  const list = useListQuery([...ATTEMPT_KEYS, 'knowledgeId'], { explainedPage: ['subject', 'from', 'to'] });
   const navigate = useNavigate();
   const [selected, setSelected] = useState<AttemptRow[]>([]);
   const [editing, edit] = useState<AttemptRow | null>(null);
@@ -114,7 +114,7 @@ export const Dashboard = () => {
           {h && h.rows.length ? <History refresh={() => refresh(r => r + 1)} rows={h.rows} selected={selected}
             toggle={toggle} edit={edit} remove={row => void remove([row])} /> : <p className="note">没有符合条件的记录。</p>}
           {h && <Pager page={pageOf(list.query)} size={h.size} total={h.total} onPage={list.page} />}
-          <ExplainedQuestions key={toSearch(sq)} filters={sq} onDeleted={() => refresh(r => r + 1)} />
+          <ExplainedQuestions key={toSearch(sq)} filters={sq} page={pageOf(list.query, 'explainedPage')} onPage={n => list.page(n, 'explainedPage')} onDeleted={() => refresh(r => r + 1)} />
         </div>
       </div>
     </section>

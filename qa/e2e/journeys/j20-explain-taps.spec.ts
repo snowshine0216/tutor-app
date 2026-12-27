@@ -69,6 +69,22 @@ const showCountAndAccuracy = async (page: Page, url: string, before: Kpis) => {
   await expect(page.locator('.kpi').filter({ hasText: '正确率' }).locator('b')).toHaveText(`${Math.round(before.accuracy * 100)}%`);
 };
 
+const keepBothPagesOnReload = async (page: Page) => {
+  const world = await startFollowupOff('explanation-pages');
+  try {
+    await page.goto(world.url + '/parent/dashboard');
+    const history = page.getByRole('heading', { name: '答题记录' }).locator('..').getByRole('navigation', { name: '翻页' }).first();
+    const explained = panel(page).getByRole('navigation', { name: '翻页' });
+    await history.getByRole('button', { name: '下一页' }).click();
+    await explained.getByRole('button', { name: '下一页' }).click();
+    await expect(explained).toContainText('第 2 / 2 页');
+    expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({ page: '2', explainedPage: '2' });
+    await page.reload();
+    await expect(explained).toContainText('第 2 / 2 页');
+    await expect(history).toContainText('第 2 / 2 页');
+  } finally { await world.close(); }
+};
+
 const runAt = async (page: Page, width: number, run: (url: string, before: Kpis) => Promise<void>) => {
   const world = await startFollowupOff();
   try {
@@ -88,6 +104,7 @@ test('J20 explain taps at 1280px', ({ page }, info) => runAt(page, 1280, async (
   await step(page, info, 5, 'count-two-same-accuracy-1280', () => showCountAndAccuracy(page, url, before));
   await step(page, info, 6, 'practice-1280', () => openPractice(page));
   await step(page, info, 7, 'delete-1280', () => remove(page, url));
+  await step(page, info, 8, 'pages-survive-reload-1280', () => keepBothPagesOnReload(page));
 }));
 
 test('J20 explain taps at 390px', ({ page }, info) => runAt(page, 390, async (url, before) => {
@@ -98,4 +115,5 @@ test('J20 explain taps at 390px', ({ page }, info) => runAt(page, 390, async (ur
   await step(page, info, 5, 'count-two-same-accuracy-390', () => showCountAndAccuracy(page, url, before));
   await step(page, info, 6, 'practice-390', () => openPractice(page));
   await step(page, info, 7, 'delete-390', () => remove(page, url));
+  await step(page, info, 8, 'pages-survive-reload-390', () => keepBothPagesOnReload(page));
 }));

@@ -1,5 +1,5 @@
 task: T146
-since: e6f6653b8359a9573d4a9c2116904a17d06511f1
+since: f4da3ff20c60d99f9e96956bdcae47217b923dca
 acs:
   - id: COUNT
     text: 'The two explanation controls count once per question and reading, including duplicate and late requests.'
@@ -13,6 +13,8 @@ acs:
       - 'test: backend/src/routes/explained.test.ts :: a deleted explanation stays deleted for old taps and a stale delete cannot remove a new record'
       - 'test: backend/src/memory/explained.test.ts :: rolls back the new explanation row when recording its reading receipt fails'
       - 'test: web/src/reading/explain-back.test.tsx :: reports opening a meaning step when first reached with Back from the next question'
+      - 'test: backend/src/routes/explained-review.test.ts :: does not restore a deleted explanation from a late tap at an equivalent position'
+      - 'test: backend/src/routes/explained-review.test.ts :: does not add a late tap at an equivalent position to a replacement explanation'
   - id: APART
     text: 'Explanation taps leave attempts, statistics, summaries and learner data for voice unchanged.'
     kind: unit
@@ -28,6 +30,10 @@ acs:
       - 'test: backend/src/memory/explained.test.ts :: keeps questions with different numbers apart even on the same figure occurrence with a missing hash'
       - 'test: backend/src/memory/explained.test.ts :: separates explained questions with different operators while keeping normalised and reworded ones together'
       - 'test: backend/src/memory/explained.test.ts :: treats every dash as one minus sign and sees the sign before the first number'
+      - 'test: backend/src/routes/explained-review.test.ts :: separates bracketed and written quantities in counts and history tags'
+      - 'test: backend/src/routes/explained-review.test.ts :: shares counts and history tags for equivalent signs in short arithmetic'
+      - 'test: backend/src/memory/explained-question.test.ts :: matches equivalent Chinese and English question wording and separates different arithmetic'
+      - 'test: backend/src/memory/explained-question.test.ts :: leaves mistake matching on the older rule that drops bracketed notes'
   - id: ROUTE
     text: 'The route handles absent readings and questions, uses server text and works with either follow-up setting.'
     kind: unit
@@ -56,6 +62,9 @@ acs:
       - 'test: backend/src/routes/explained-review.test.ts :: keeps the history tag after editing question or subject and never tags another subject'
       - 'test: web/src/dashboard/explained-questions.test.tsx :: sends the page number and filters in getExplained'
       - 'test: web/src/dashboard/dashboard-explained.test.tsx :: passes active dashboard filters to the explained questions section'
+      - 'test: web/src/dashboard/dashboard-explained.test.tsx :: restores the explained page from the address with its own page control'
+      - 'test: web/src/dashboard/explained-delete.test.tsx :: clicks delete and removes the explained question after confirmation'
+      - 'test: web/src/dashboard/dashboard-explained.test.tsx :: shows explained questions on an unfiltered dashboard before any answers are recorded'
   - id: PAGE
     text: 'J20 passes at 1280 and 390 pixels.'
     kind: ui
@@ -65,11 +74,13 @@ acs:
       - 'journey: J20 :: 5 count-two-same-accuracy-1280'
       - 'journey: J20 :: 6 practice-1280'
       - 'journey: J20 :: 7 delete-1280'
+      - 'journey: J20 :: 8 pages-survive-reload-1280'
       - 'journey: J20 :: 2 repeated-explanation-390'
       - 'journey: J20 :: 3 count-one-390'
       - 'journey: J20 :: 5 count-two-same-accuracy-390'
       - 'journey: J20 :: 6 practice-390'
       - 'journey: J20 :: 7 delete-390'
+      - 'journey: J20 :: 8 pages-survive-reload-390'
   - id: H1
     text: 'The parent agreed that explain taps are recorded and counted apart from mistakes.'
     kind: human

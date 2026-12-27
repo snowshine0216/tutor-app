@@ -1,0 +1,36 @@
+import { questionNumericText } from '@tutor/shared';
+import { clean, profileOfText, sameItem } from './question';
+
+const BRACKETS = /\(([^()]*)\)|\[([^\[\]]*)\]|【([^【】]*)】/gu;
+const EDITORIAL = /^\s*(?:第\s*\d+\s*[题页]|页码?\s*\d+|\d+\s*(?:页|分|分值)|(?:question|page|p\.)\s*\d+|\d+\s*(?:marks?|points?|pts?\.?))\s*$/i;
+
+const withoutNotes = (text: string) => text.replace(BRACKETS, (note, round, square, corner) => {
+  const inside: string = round ?? square ?? corner;
+  if (EDITORIAL.test(inside)) return ' ';
+  return /\d/.test(inside) || clean(`(${inside})`) ? note : ' ';
+});
+
+// A sign counts beside an operand, including before the first one in □+5=12.
+const SIGN = /[+\-−–—~×✕✖÷*/=≠≈<>≤≥]|(?<=[\d□)]\s*)[xX·⋅∙](?=\s*[\d□(])/g;
+const OPERATORS = new Map([
+  ['−', '-'], ['–', '-'], ['—', '-'], ['~', '-'],
+  ...['×', '✕', '✖', 'x', 'X', '·', '⋅', '∙'].map(op => [op, '*'] as const), ['÷', '/'],
+]);
+
+const signsOf = (q: string) => [...q.matchAll(SIGN)].filter(({ 0: sign, index }) =>
+  /[\d□)]\s*$/.test(q.slice(0, index)) || /^\s*[\d□(]/.test(q.slice(index + sign.length)));
+
+type Figure = Parameters<typeof sameItem>[0]['figure'];
+
+export const explainedIdentity = (q: { question: string; figure?: Figure }) => {
+  const base = withoutNotes(questionNumericText(q.question.normalize('NFKC')))
+    .replace(/一共/g, '').replace(/一边([^，。！？,!?.]*?)一边/g, '$1').replace(/相同/g, '一样');
+  const signs = signsOf(base);
+  const ops = signs.map(([sign]) => OPERATORS.get(sign) ?? sign).join('');
+  const text = signs.reduceRight((s, { 0: sign, index }, i) => s.slice(0, index) + ops[i] + s.slice(index + sign.length), base);
+  return { text, figure: q.figure, profile: profileOfText(text), ops };
+};
+
+type Identity = ReturnType<typeof explainedIdentity>;
+export const sameExplainedItem = (a: Identity, b: Identity): boolean =>
+  a.profile.numbers === b.profile.numbers && a.ops === b.ops && sameItem(a, b);

@@ -24,8 +24,9 @@ wrong answers and 记为待复习题 leave a trace. It is not a mistake, so it m
 A new table by a new migration (append only, safe to run again after a downgrade): one row per question with subject, question text, times explained, first and last time, and a second
 table of the readings already counted, so that a repeated request (or two tabs, or a restart in between) cannot count twice. **Nothing is written to `attempts`** or its statistics.
 
-- The same question is recognised with the rule used for mistakes (`sameItem`): the wording may differ a little, the numbers may not. A question with a picture is the same only on the same photo
-  or figure, as for mistakes.
+- The same explained question is recognised with its own rule: the wording may differ a little, the numbers may not. Numbers inside brackets with words (`（每个3元）`) and written-out numbers, Chinese and English, count. Editorial notes in brackets (`（第3题）`, `（5分）`, a page number) do not split the same question, and neither do harmless words such as 一共, 一样, 一边 and "one of". Different minus, times and equals signs count as the same sign, also in a very short question. A question with a picture is the same only on the same photo
+  or figure, as for mistakes. Mistakes still use the older `sameItem` rule.
+- When a question is counted, every position on that reading's page that holds the same question is recorded, so a late request for another position of the same question cannot bring a deleted row back or add to a newer row.
   **Limit while figures are off** (`FIGURES_ENABLED`, off today): the app is then not told that a question has a picture, so two pictures under the same or nearly the same sentence count as one question,
   as they already do for mistakes. The parent accepted this on 2026-12-27. It ends when the parent turns figures on.
 - `POST /api/read/explained` `{ id, n }` → `{ saved: true, count }`. An unknown or expired reading gives 404 `expired`; a question that is not on the page gives 404, a page without questions
@@ -36,7 +37,7 @@ table of the readings already counted, so that a repeated request (or two tabs, 
 ## 3. What the parent sees in 学习情况
 
 - An answer record of the same question shows the tag **听过讲解 N 次** beside 错 N 次. It is found when the list is read, so a question explained on Monday and checked on Tuesday gets it.
-- A new part below 答题记录, **听过讲解的题**: question, subject, last day, times, newest first, with the subject and date filters of the page and its own pages of 20. Each row has 生成练习单 (the same
+- A new part below 答题记录, **听过讲解的题**: question, subject, last day, times, newest first, with the subject and date filters of the page and its own pages of 20. The page number stays in the address after a reload (`explainedPage`), as the other parent lists do, without changing the page number of 答题记录. Each row has 生成练习单 (the same
   practice start as 记为待复习题 uses) and 删除 with the same confirmation style. Empty: `还没有听过讲解的题。`
 - 学习情况 must show this part even when there are no answer records yet.
 - `做过的题`, `正确率`, `近 14 天学习天数`, `最需要练`, the weakest skills, and what the voice tutor is told about her stay exactly as they were.

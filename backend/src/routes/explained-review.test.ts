@@ -36,6 +36,59 @@ const tapCount = async (w: Awaited<ReturnType<typeof world>>, id: string, n = 1)
   return result.json().count as number;
 };
 
+const deleteFirstOfTwoPositions = async () => {
+  const single = page('math');
+  const w = await world([{ ...single, questions: [QUESTION, QUESTION, { ...QUESTION, sentence: STEM.replace('12', '18') }] }, single]);
+  const first = await w.read();
+  expect(await tapCount(w, first)).toBe(1);
+  const [{ id }] = await w.rows('/api/explained');
+  expect((await w.app.inject({ method: 'DELETE', url: '/api/explained/' + id })).statusCode).toBe(200);
+  expect(await w.rows('/api/explained')).toEqual([]);
+  return { w, first };
+};
+
+it('does not restore a deleted explanation from a late tap at an equivalent position', { meta: { guards: ['R363.28'] } }, async () => {
+  const { w, first } = await deleteFirstOfTwoPositions();
+  expect(await tapCount(w, first, 2)).toBe(0);
+  expect(await w.rows('/api/explained')).toEqual([]);
+  expect(await tapCount(w, first, 3)).toBe(1);
+});
+
+it('does not add a late tap at an equivalent position to a replacement explanation', { meta: { guards: ['R363.29'] } }, async () => {
+  const { w, first } = await deleteFirstOfTwoPositions();
+  expect(await tapCount(w, await w.read())).toBe(1);
+  expect(await tapCount(w, first, 2)).toBe(0);
+  expect(await w.rows('/api/explained')).toEqual([expect.objectContaining({ question: STEM, count: 1 })]);
+});
+
+const compareExplanations = async (a: string, b: string) => {
+  const w = await world([page('math', a), page('math', b)]);
+  expect(await tapCount(w, await w.read())).toBe(1);
+  const attempt = { subject: 'math', source: 'practice', skill: '数量', question: b, student: '5', correct: '4', right: false };
+  expect((await w.post('/api/attempts', { attempts: [attempt] })).statusCode).toBe(200);
+  const [{ explainedCount }] = await w.rows('/api/attempts');
+  const count = await tapCount(w, await w.read());
+  return { explainedCount, count, total: (await w.rows('/api/explained')).length };
+};
+
+it('separates bracketed and written quantities in counts and history tags', { meta: { guards: ['R363.30'] } }, async () => {
+  const pairs = [
+    ['小明买了苹果（每个3元），买了4个，一共要多少钱？', '3元', '5元'],
+    ['小明买了十二个苹果，又买了三个，一共有多少个苹果？', '十二', '十八'],
+    ['How many apples are left if you eat two of the twelve apples?', 'twelve', 'twenty'],
+  ];
+  for (const [before, from, to] of pairs) {
+    expect.soft(await compareExplanations(before, before.replace(from, to)), before).toEqual({ explainedCount: undefined, count: 1, total: 2 });
+  }
+});
+
+it('shares counts and history tags for equivalent signs in short arithmetic', { meta: { guards: ['R363.31'] } }, async () => {
+  const pairs = [['12-5=□', '12−5＝□'], ['2*3=□', '2×3﹦□'], ['□=2×3', '□＝2✕3']];
+  for (const [a, b] of pairs) {
+    expect.soft(await compareExplanations(a, b), a + ' / ' + b).toEqual({ explainedCount: 1, count: 2, total: 1 });
+  }
+});
+
 it('keeps the history tag after editing question or subject and never tags another subject', { meta: { guards: ['R363.18'] } }, async () => {
   const w = await world([page('math')]);
   expect(await tapCount(w, await w.read())).toBe(1);

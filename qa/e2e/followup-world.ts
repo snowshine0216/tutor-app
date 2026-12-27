@@ -10,8 +10,8 @@ const stop = async (child: ChildProcess) => {
   try { await exited; } finally { clearTimeout(deadline); }
 };
 
-export const startFollowupOff = async () => {
-  const child = fork(fileURLToPath(new URL('./followup-server.ts', import.meta.url)), [], { execArgv: ['--import', 'tsx'] });
+export const startFollowupOff = async (seed?: 'explanation-pages') => {
+  const child = fork(fileURLToPath(new URL('./followup-server.ts', import.meta.url)), seed ? [seed] : [], { execArgv: ['--import', 'tsx'] });
   try {
     const [url] = await once(child, 'message', { signal: AbortSignal.timeout(15_000) });
     if (typeof url !== 'string') throw new Error('J19 did not receive a server URL');

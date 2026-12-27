@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { SUBJECT_LABELS } from '@tutor/shared';
 import type { Page } from '../api';
@@ -8,7 +8,7 @@ import { practiseTopic } from '../reading/knowledge';
 import { ExplainCount } from './ExplainCount';
 import { deleteExplained, getExplained, type ExplainedQuestion } from './explained-api';
 
-type Props = { filters: Query; onDeleted: () => void };
+type Props = { filters: Query; page: number; onPage: (n: number) => void; onDeleted: () => void };
 type ListProps = { data: Page<ExplainedQuestion>; busy: boolean; onPage: (n: number) => void; onRemove: (id: number) => void };
 
 export const explanationPractice = ({ question, subject }: ExplainedQuestion) =>
@@ -31,24 +31,24 @@ export const ExplainedList = ({ data, busy, onPage, onRemove }: ListProps) => {
   </>;
 };
 
-const useExplainedPage = (filters: Query) => {
-  const [page, go] = useState(1);
+const useExplainedPage = (filters: Query, page: number, go: Props['onPage']) => {
   const [revision, refresh] = useState(0);
   const [data, show] = useState<Page<ExplainedQuestion>>();
   const [failed, fail] = useState(false);
+  const clamp = useEffectEvent(go);
   useEffect(() => {
     let active = true;
     const accept = (result: Page<ExplainedQuestion>) => {
       if (!active) return;
       const last = pageCount(result.total, result.size);
-      if (page > last) { go(last); return; }
+      if (page > last) { clamp(last); return; }
       fail(false);
       show(result);
     };
     getExplained(filters, page).then(accept).catch(() => active && fail(true));
     return () => { active = false; };
   }, [page, revision]); // The parent keys this section by its filters.
-  return { go, data, failed, refresh: () => refresh(n => n + 1) };
+  return { data, failed, refresh: () => refresh(n => n + 1) };
 };
 
 const useRemove = (refresh: () => void, onDeleted: () => void) => {
@@ -65,13 +65,13 @@ const useRemove = (refresh: () => void, onDeleted: () => void) => {
   return { busy, failed, remove };
 };
 
-export const ExplainedQuestions = ({ filters, onDeleted }: Props) => {
-  const list = useExplainedPage(filters);
+export const ExplainedQuestions = ({ filters, page, onPage, onDeleted }: Props) => {
+  const list = useExplainedPage(filters, page, onPage);
   const removal = useRemove(list.refresh, onDeleted);
   return <section className="explained-questions" aria-labelledby="explained-heading">
     <h3 id="explained-heading">听过讲解的题</h3>
     {list.failed && <p role="alert">连不上后端</p>}
     {removal.failed && <p role="alert">删除失败，请刷新后重试。</p>}
-    {list.data && <ExplainedList data={list.data} busy={removal.busy} onPage={list.go} onRemove={removal.remove} />}
+    {list.data && <ExplainedList data={list.data} busy={removal.busy} onPage={onPage} onRemove={removal.remove} />}
   </section>;
 };

@@ -8,21 +8,25 @@ const SIMILAR = 0.8;
 
 export const clean = (q: string) => q.normalize('NFKC').replace(WORD_NOTE, '');
 
-export const questionKey = (q: string): string => clean(q).toLowerCase().replace(/[\s\p{P}]/gu, '');
+const keyOf = (q: string): string => q.toLowerCase().replace(/[\s\p{P}]/gu, '');
+
+export const questionKey = (q: string): string => keyOf(clean(q));
 
 export const questionDigits = (q: string): string => clean(q).replace(/\D+/g, '');
 
-const numbersOf = (q: string): string => (clean(q).match(/\d+(?:\.\d+)?/g) ?? []).join(',');
+const numbersOf = (q: string): string => (q.match(/\d+(?:\.\d+)?/g) ?? []).join(',');
 
 // One question prepared once, so that comparing it with many others stays cheap.
 type Profile = { key: string; numbers: string; pairs: ReadonlyMap<string, number>; counts: readonly (readonly [string, number])[]; size: number };
 
-export const profileOf = (q: string): Profile => {
-  const key = questionKey(q);
+export const profileOfText = (q: string): Profile => {
+  const key = keyOf(q);
   const pairs = [...key].slice(1).map((c, i) => key[i] + c);
   const counts = [...Map.groupBy(pairs, (p) => p)].map(([p, xs]) => [p, xs.length] as const);
   return { key, numbers: numbersOf(q), size: pairs.length, counts, pairs: new Map(counts) };
 };
+
+export const profileOf = (q: string): Profile => profileOfText(clean(q));
 
 // Dice coefficient on character pairs (multiset). Very different lengths can never reach SIMILAR.
 const alike = (a: Profile, b: Profile): number => {
