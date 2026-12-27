@@ -1,6 +1,6 @@
 // Planner I/O: one call to write the teaching plan, one retry if checks fail, then fall back to written explanation.
 import { z } from 'zod';
-import { checkClues, planProblems, type TeachItem, type TeachPlan } from '@tutor/shared';
+import { checkClues, planProblems, repairPlan, type TeachItem, type TeachPlan } from '@tutor/shared';
 import { callOnce, type BrainDeps } from '../brain/call';
 import { extractJson } from '../brain/parse';
 import { plannerPrompt } from './prompts';
@@ -41,7 +41,8 @@ type PlanResult =
 
 const attemptPlan = async (d: BrainDeps, item: TeachItem, priorProblems: string[], attempt: number): Promise<PlanResult> => {
   try {
-    const plan = await callOnce(d, { prompt: plannerPrompt(item, priorProblems, d.profile) }, { purpose: 'teach-plan', ref: item.id }, parsePlan);
+    const written = await callOnce(d, { prompt: plannerPrompt(item, priorProblems, d.profile) }, { purpose: 'teach-plan', ref: item.id }, parsePlan);
+    const plan = repairPlan(written, item);
     const problems = planProblems(plan, item, d.profile?.pack.numberRule);
     const clues = checkClues(plan, item);
     if (!problems.length && (attempt === 2 || !clues.problems.length)) return { ok: true, plan: clues.plan, attempts: attempt };

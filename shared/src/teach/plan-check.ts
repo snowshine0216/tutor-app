@@ -59,7 +59,7 @@ export const worksheetKeyAgrees = (item: TeachItem): boolean => {
   return truth === null || comparisonWord(item.correctAnswer) === truth;
 };
 
-const matchesKey = (answer: string, item: TeachItem): boolean => {
+export const matchesKey = (answer: string, item: TeachItem): boolean => {
   const truth = truthOf(item.check);
   if (typeof truth === 'number') return numberReply(answer) === truth;
   if (truth !== null) return comparisonWord(answer) === truth;

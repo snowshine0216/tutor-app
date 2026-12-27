@@ -10,3 +10,4 @@ export { unclearReplyQuestion } from './reply-reading';
 export { beforeQuestion, clueTurn, statementRoom } from './turn-statements';
 export { checkClues } from './clues';
 export { numberStatementProblems } from './number-statements';
+export { repairPlan } from './repair';

@@ -1,4 +1,4 @@
-// Offline teaching eval. Adapts the historical plans and runs the same planner, session and checks.
+// Offline teaching eval. Adapts plans recorded before hints had their own check, uses newer ones as written, and runs the same planner, session and checks.
 import type { TeachPlan } from '@tutor/shared';
 import type { BrainProvider, CompleteRequest, Effort } from '../../../../backend/src/brain/types';
 import { recordedClosingEdits, recordedHintChecks, recordedPlanEdits } from './dry-hints';
@@ -10,10 +10,11 @@ const fixtureClue = (kind: TeachTalkSpec['kind']) => kind === 'english'
   ? { clue: 'Look at the words around the blank.', clueZh: '看看空格前后的词。' }
   : { clue: kind === 'chinese' ? '看看题上的字。' : '看看题上的数字。' };
 
-const recordedPlan = (recording: TeachRecordedTalk, kind: TeachTalkSpec['kind']): TeachPlan => {
+export const recordedPlan = (recording: TeachRecordedTalk, kind: TeachTalkSpec['kind']): TeachPlan => {
   const reply = recording.planCalls.at(-1);
   if (!reply || !('text' in reply)) throw new Error(`No recorded plan for ${recording.id}`);
   const plan = JSON.parse(reply.text) as TeachPlan;
+  if (plan.steps.every((step) => step.hintCheck)) return plan;
   const checks = recordedHintChecks[recording.caseId];
   const edits = recordedPlanEdits[recording.caseId];
   const closingQuestion = recordedClosingEdits[recording.caseId] ?? plan.closingQuestion;

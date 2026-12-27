@@ -120,3 +120,24 @@ it('PLAN: bad clues use the one rewrite and only the unsafe clue is dropped', { 
     '看看题上的线索。', '看看题上的线索。', '看看题上的线索。', undefined,
   ]);
 });
+
+it('PLAN: the worked example for maths in English is a clean Chinese talk with English key words', { meta: { guards: ['R367.97'] } }, async () => {
+  const example: TeachItem = { id: 'ex', kind: 'math_en', question: 'Tom has 9 cups. 3 fall down. How many cups are left?', studentAnswer: '12',
+    correctAnswer: '6', check: { kind: 'arith', expr: '9-3' } };
+  const prompt = plannerPrompt(example);
+  const reply = prompt.match(/示例[\s\S]*?\n(\{[^\n]+\})/)![1]!;
+  const { deps, provider } = makeDeps([reply]);
+  const result = await createPlan(deps, example);
+  expect(result).toEqual({ ok: true, plan: expect.objectContaining({ steps: JSON.parse(reply).steps.map((step: object) => expect.objectContaining(step)) }), attempts: 1 });
+  expect(provider.calls).toHaveLength(1);
+  expect(prompt).toContain('不要写 questionZh');
+});
+
+it('PLAN: a repairable first reply starts the talk without a second model call', { meta: { guards: ['R367.98'] } }, async () => {
+  const source = JSON.parse(goodPlanJson) as TeachPlan;
+  const steps = source.steps.map((step, i) => ({ ...step, clue: '看看题上的线索。', ...(i === 2 ? { goal: '答案是 5', together: '10 减 8 等于 3。' } : {}) }));
+  const { deps, provider } = makeDeps([JSON.stringify({ ...source, steps })]);
+  const result = await createPlan(deps, item);
+  expect(provider.calls).toHaveLength(1);
+  expect(result.ok && result.plan.steps[2]).toMatchObject({ goal: steps[2]!.question, together: '10 - 8 = 2。' });
+});

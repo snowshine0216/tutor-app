@@ -18,6 +18,8 @@ const isChineseQuantity = (raw: string, before: string, after: string, question?
   if (raw === '一' && /[那这哪]\s*$/.test(before) && /^位/.test(after)) return false;
   if (raw === '十' && /^分(?!钟|钱|数|\s|$|[，,。；;：:！!？?])/.test(after)) return false;
   if (raw !== '一' && raw !== '两') return true;
+  if (/这\s*$/.test(before) && /^个[词字数]/.test(after)) return false;
+  if (raw === '一' && (/^(\p{Script=Han})一\1/u.test(after) || /一(\p{Script=Han})$/u.exec(before)?.[1] === after[0])) return false;
   if (nonQuantityTail.test(after)) return false;
   if (quantityEnd.test(after) || quantityFollower.test(after)) return true;
   const noun = after.match(/^([\p{Script=Han}]{1,2})/u)?.[1];

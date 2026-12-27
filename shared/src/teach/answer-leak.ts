@@ -117,6 +117,12 @@ const quantityDescription = (math: string, n: number): boolean => {
   return Boolean(groups && Number(groups[3]) === n && Number(groups[1]) === Number(groups[2]) * n);
 };
 
+const asksForNumber = /(?:几|多少|\b(?:what|how many|how much)\b)[^?？]*[?？]/i;
+const claimsAnswer = new RegExp(String.raw`${answerLead}|对吗|对不对|是不是|\bright\b`, 'i');
+// An open question asks her to do the calculation. It gives nothing away unless it also states a result.
+const statedPart = (text: string): string => text.split(/(?<=[。.!！?？])/)
+  .filter((sentence) => !asksForNumber.test(sentence) || claimsAnswer.test(sentence)).join('');
+
 const indirectQuantity = (text: string, n: number): boolean => {
   const ordinal = /(\d+)\s*的?\s*([前后])面?(?:的)?\s*(?:一|1)\s*个数/;
   const math = asNumbers(normalizeNumberNames(text));
@@ -136,8 +142,8 @@ const numericLeak = (text: string, n: number, item: TeachItem): boolean => {
   const expr = item.check?.kind === 'arith' ? item.check.expr : undefined;
   if (spokenEquations(text).some((eq) => eq.isTrue && (eq.rhs === n || expr && isInverseAddition(eq, expr, n)))) return true;
   if (referencedResult.test(text) || indirectQuantity(text, n)) return true;
-  const given = mathExpressions(item.question);
-  return mathExpressions(normalizeMath(text).replace(openCalculation, '')).some((expr) => !given.includes(expr) && evalExpr(expr) === n);
+  const given = mathExpressions(`${item.question} ${expr ?? ''}`);
+  return mathExpressions(normalizeMath(statedPart(text)).replace(openCalculation, '')).some((expr) => !given.includes(expr) && evalExpr(expr) === n);
 };
 
 const signWords = { '>': String.raw`(?:>|大于(?:号)?|\bgreater than(?: sign)?\b)`, '<': String.raw`(?:<|小于(?:号)?|\bless than(?: sign)?\b)`,

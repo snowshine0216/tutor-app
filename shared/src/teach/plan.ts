@@ -9,14 +9,11 @@ import {
   mentionsEnglishKeyWord, mentionsLearned, splitSentences, SPOKEN_LIMITS, translatesWholeEnglishQuestion,
 } from './utterance';
 import { numberStatementProblems } from './number-statements';
+import { fieldProblems, stepSources, togetherShapeProblems } from './plan-lines';
 import { checkProblems, finalCheckMatches, hasAnswerOverlap, worksheetKeyAgrees } from './plan-check';
 import { MAX_PLAN_STEPS, MIN_PLAN_STEPS, type NoteState, type TalkLanguage, type TeachItem, type TeachPlan, type TeachStep } from './types';
 
 const stepTexts = (s: TeachStep) => [s.question, s.hint, s.together, s.questionZh ?? '', s.hintZh ?? '', s.togetherZh ?? ''];
-
-const togetherProblems = (text: string | undefined, label: string): string[] =>
-  text && (countQuestions(text) !== SPOKEN_LIMITS.noQuestions || splitSentences(text).length !== SPOKEN_LIMITS.togetherSentences)
-    ? [`${label} must be one statement without a question`] : [];
 
 const stepStructureProblems = (step: TeachStep, i: number, item: TeachItem, rule?: NumberRule): string[] => [
   ...(!step.goal.trim() || !step.question.trim() || !step.hint.trim() || !step.together.trim() ? [`step ${i + 1}: empty required field`] : []),
@@ -30,8 +27,8 @@ const stepStructureProblems = (step: TeachStep, i: number, item: TeachItem, rule
   ...(item.kind === 'english' && !step.togetherZh?.trim() ? [`step ${i + 1}: English item requires togetherZh`] : []),
   ...(item.kind === 'english' && step.questionZh && countQuestions(step.questionZh) !== SPOKEN_LIMITS.questions ? [`step ${i + 1}: questionZh must be exactly 1 question`] : []),
   ...(item.kind === 'english' && step.hintZh && countQuestions(step.hintZh) !== SPOKEN_LIMITS.questions ? [`step ${i + 1}: hintZh must be exactly 1 question`] : []),
-  ...togetherProblems(step.together, `step ${i + 1}: together`),
-  ...togetherProblems(step.togetherZh, `step ${i + 1}: togetherZh`),
+  ...togetherShapeProblems(step.together, `step ${i + 1}: together`),
+  ...togetherShapeProblems(step.togetherZh, `step ${i + 1}: togetherZh`),
   ...checkProblems(step.check, `step ${i + 1} check`, item, step.questionZh ?? step.question, rule),
   ...checkProblems(step.hintCheck, `step ${i + 1} hint check`, item, step.hintZh ?? step.hint, rule),
   ...stepTexts(step).flatMap((t) => numberStatementProblems(t).map((p) => `step ${i + 1}: ${p} in "${t}"`)),
@@ -63,24 +60,10 @@ const noteProblems = (plan: TeachPlan, item: TeachItem): string[] => {
   ];
 };
 
-const stepSources = (step: TeachStep): readonly string[] => [step.check, step.hintCheck].flatMap((check) =>
-  check?.kind === 'calc' ? [check.expr, String(check.expected)] : []);
-
-const earlyStepProblems = (step: TeachStep, item: TeachItem, i: number, last: boolean): string[] => {
-  const fields = Object.entries({ goal: step.goal, question: step.question, hint: step.hint, together: step.together,
-    questionZh: step.questionZh, hintZh: step.hintZh, togetherZh: step.togetherZh });
-  return fields.flatMap(([label, field]) => {
-    if (!field) return [];
-    const ctx = { item, currentStep: step, numberSources: stepSources(step), noteState: 'none' as const };
-    const early = !last || !label.startsWith('together');
-    const problems = [
-      ...(early && leaksFinalAnswer(field, item) ? ['leaks the final answer; use a clue or ask for the result instead'] : []),
-      ...(early ? earlyContentProblems(field, ctx) : []),
-      ...(label === 'goal' ? numberStatementProblems(field) : []),
-    ];
-    return problems.map((p) => `step ${i + 1} ${label}: ${p}`);
-  });
-};
+const earlyStepProblems = (step: TeachStep, item: TeachItem, i: number, last: boolean): string[] =>
+  Object.entries({ goal: step.goal, question: step.question, hint: step.hint, together: step.together,
+    questionZh: step.questionZh, hintZh: step.hintZh, togetherZh: step.togetherZh })
+    .flatMap(([label, field]) => field ? fieldProblems(label, field, step, item, last).map((p) => `step ${i + 1} ${label}: ${p}`) : []);
 
 const kindProblems = (plan: TeachPlan, item: TeachItem): string[] => {
   const first = plan.steps[0];
@@ -113,7 +96,7 @@ const stepLineProblems = (plan: TeachPlan, item: TeachItem, step: TeachStep, i: 
   return [
     ...(i === 0 ? checkLine(`start/${lang}`, startLine(item, step, lang), { ...ctx, worksheetOpening: true }) : checkLine(`step ${i + 1} next/${lang}`, nextLine(step, lang), ctx)),
     ...checkLine(`step ${i + 1} soft_miss/${lang}`, softMissLine(step, lang), ctx),
-    ...checkLine(`step ${i + 1} together/${lang}`, togetherAdvanceLine(step, nextStep, plan.closingQuestion, lang), { ...ctx, numberSources: [...stepSources(step), ...(nextStep ? [nextStep.question, nextStep.questionZh ?? ''] : [])], understandingDone: true, answerRevealed: isLast }),
+    ...checkLine(`step ${i + 1} together/${lang}`, togetherAdvanceLine(step, nextStep, plan.closingQuestion, lang), { ...ctx, numberSources: [...stepSources(step, 'together'), ...(nextStep ? [nextStep.question, nextStep.questionZh ?? ''] : [])], understandingDone: true, answerRevealed: isLast }),
     ...checkLine(`step ${i + 1} silence/${lang}`, silenceLine(q, lang), ctx),
     ...checkLine(`step ${i + 1} unclear/${lang}`, clarifyLine(q, lang), ctx),
     ...checkLine(`step ${i + 1} ack/${lang}`, ackLine(q, lang), ctx),
