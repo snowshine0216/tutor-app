@@ -85,7 +85,9 @@ export type TeachState = {
   silenceCount: number;
   awaitingHow: boolean;
   inClosing: boolean;
+  closingPrompted: boolean;
   awaitingHint: boolean;
+  noteNamed: boolean;
   status: TalkStatus;
   activeNote: TeachNote | null;
   pendingLookupQuery: string | null;

@@ -2,10 +2,10 @@
 // Code owns the step; the speaker only speaks. Spoken lines come from lines.ts so plan checks stay exact.
 import {
   ackLine, clarifyLine, focusedReplyLine, closingDontUnderstandLine, endDontKnowLine, endLine, englishZhLine,
-  HOW_QUESTION, MAX_TURNS_LINE, missTwiceLine, nextLine, silenceLine, softMissLine,
+  HOW_QUESTION, MAX_TURNS_LINE, missTwiceLine, nextLine, revealLine, silenceLine, softMissLine,
   startLine, stepHint, STOP_LINE, SUSPECT_LINE,
 } from './lines';
-import { advanceStep, currentPrompt, endWith, finishTalk, say, stepAt, switchToZh } from './engine-state';
+import { advanceStep, closingPromptAgain, currentPrompt, endWith, finishTalk, markNote, say, stepAt, switchToZh } from './engine-state';
 import { immediateChildAction } from './child-language';
 import { readChildUtterance } from './parse-child';
 import {
@@ -26,11 +26,13 @@ export const startTalk = (item: TeachItem, plan: TeachPlan): TeachOutput => {
   const language: TalkLanguage = item.kind === 'english' ? 'en' : 'zh';
   const base: TeachState = {
     item, plan, stepIndex: 0, misses: 0, unclearStreak: 0, turns: 0, language, zhSwitches: 0, stayZh: false,
-    usedTogether: false, silenceCount: 0, awaitingHow: false, inClosing: false, awaitingHint: false, status: item.suspect ? 'no_talk' : 'active',
+    usedTogether: false, silenceCount: 0, awaitingHow: false, inClosing: false, closingPrompted: false, awaitingHint: false, noteNamed: false, status: item.suspect ? 'no_talk' : 'active',
     activeNote, pendingLookupQuery: null, lookedUpNotes: {},
   };
   if (item.suspect) return { state: base, effects: [say(base, SUSPECT_LINE, 'suspect'), endWith('suspect', false, base)] };
-  return { state: base, effects: [say(base, startLine(item, stepAt(base, 0), language), 'start')] };
+  const text = startLine(item, stepAt(base, 0), language);
+  const started = markNote(base, text);
+  return { state: started, effects: [say(started, text, 'start')] };
 };
 
 const missEffects = (state: TeachState, step: TeachStep, childText: string, soft: boolean): TeachOutput => {
@@ -78,7 +80,8 @@ const handleClosingReply = (state: TeachState, parsedKind: string, text: string)
   if (parsedKind === 'question') return handleQuestion(state, text);
   if (parsedKind === 'dont_understand') return handleDontUnderstand(state);
   if (parsedKind === 'dont_know') return finishTalk(state, endDontKnowLine(state.item, stepAt(state, 0), state.language), 'done', true);
-  return finishTalk(state, endLine(state.item, state.activeNote?.topic, state.language), 'done', true);
+  if ((parsedKind === 'ack_only' || parsedKind === 'off_topic') && !state.closingPrompted) return closingPromptAgain(state, parsedKind, text);
+  return finishTalk(state, endLine(state.item, state.noteNamed ? state.activeNote?.topic : undefined, state.language), 'done', true);
 };
 
 const handleStepPrompt = (state: TeachState, kind: 'ack_only' | 'off_topic' | 'clarify', text: string): TeachOutput => {
@@ -178,7 +181,7 @@ export const immediateTalkAction = (event: EngineEvent) => {
 export const stepTalk = (state: TeachState, event: EngineEvent): TeachOutput => {
   const action = immediateTalkAction(event);
   if (action === 'reveal_answer' && ['active', 'ended_stopped', 'ended_turns'].includes(state.status)) {
-    return finishTalk(state, endLine(state.item, undefined, state.language), 'revealed', true);
+    return finishTalk(state, revealLine(state.item, state.language), 'revealed', true);
   }
   if (state.status !== 'active') return { state, effects: [] };
   if (event.type === 'note_looked_up') return handleLookupResult(state, event.query, event.note);

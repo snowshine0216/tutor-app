@@ -88,6 +88,11 @@ export const endLine = (item: TeachItem, activeNoteTopic: string | undefined, la
   return activeNoteTopic ? `太棒了，今天用了${quote(activeNoteTopic)}！答案是 ${ans}。` : `太棒了！答案是 ${ans}。`;
 };
 
+export const revealLine = (item: TeachItem, lang: TalkLanguage): string => {
+  const ans = quote(item.correctAnswer);
+  return lang === 'en' ? `The answer is ${ans}.` : `答案是 ${ans}。`;
+};
+
 export const endDontKnowLine = (item: TeachItem, firstStep: TeachStep, lang: TalkLanguage): string => {
   const summary = trimEndPunct(stepTogether(firstStep, lang));
   return lang === 'en'
