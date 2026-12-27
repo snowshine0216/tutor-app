@@ -1,5 +1,5 @@
 task: T147
-since: 4a8e1b414277cd40d6539bc449649bf55f2d7eed
+since: 29212145fe806b8f749b18cea0805370aa43a4bc
 acs:
   - id: SAME
     text: 'With the default profile every prompt builder and the voice instructions give the bytes of the merge base, over subjects, options, figures and notes.'
@@ -38,9 +38,12 @@ acs:
     text: 'The 设置 journey passes at both sizes.'
     kind: ui
     evidence:
-      - 'journey: J7 :: 1 profile-before'
-      - 'journey: J7 :: 2 profile-saved'
-      - 'journey: J7 :: 3 profile-reloaded'
+      - 'journey: J7 :: 1 profile-before-1280'
+      - 'journey: J7 :: 2 profile-saved-1280'
+      - 'journey: J7 :: 3 profile-reloaded-1280'
+      - 'journey: J7 :: 1 profile-before-390'
+      - 'journey: J7 :: 2 profile-saved-390'
+      - 'journey: J7 :: 3 profile-reloaded-390'
       - 'journey: J7 :: 1 age-save-in-flight'
       - 'journey: J7 :: 1 failed-age-uses-grade-default'
       - 'journey: J7 :: 1 profile-save-failure'

@@ -104,14 +104,25 @@ const assertProfileReloaded = async (page: Page) => {
   await expect(page.getByLabel('老师要知道的事')).toHaveValue('看图比看字快，害怕计时。');
 };
 
-export const checkProfileAt = async (page: Page, info: TestInfo, width: number) => {
+const checkProfileAt = async (page: Page, width: number, run: () => Promise<void>) => {
   const errors = consoleErrors(page);
   await page.setViewportSize({ width, height: 844 });
-  await step(page, info, 1, 'profile-before', () => assertProfileBefore(page));
-  await step(page, info, 2, 'profile-saved', () => assertProfileSaved(page, width));
-  await step(page, info, 3, 'profile-reloaded', () => assertProfileReloaded(page));
+  await run();
   expect(errors).toEqual([]);
 };
+
+// Each case owns one width. viewportStep would declare both widths for each case in the feature map.
+export const checkProfileAt1280 = (page: Page, info: TestInfo) => checkProfileAt(page, 1280, async () => {
+  await step(page, info, 1, 'profile-before-1280', () => assertProfileBefore(page));
+  await step(page, info, 2, 'profile-saved-1280', () => assertProfileSaved(page, 1280));
+  await step(page, info, 3, 'profile-reloaded-1280', () => assertProfileReloaded(page));
+});
+
+export const checkProfileAt390 = (page: Page, info: TestInfo) => checkProfileAt(page, 390, async () => {
+  await step(page, info, 1, 'profile-before-390', () => assertProfileBefore(page));
+  await step(page, info, 2, 'profile-saved-390', () => assertProfileSaved(page, 390));
+  await step(page, info, 3, 'profile-reloaded-390', () => assertProfileReloaded(page));
+});
 
 const holdProfilePut = async (page: Page, key: keyof LearnerProfile, value: string | number, fail = false) => {
   const gate = Promise.withResolvers<void>();

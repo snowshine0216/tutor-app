@@ -2,7 +2,7 @@
 // 设置 → 批改作业 model Qwen → DeepSeek → the next check is graded by DeepSeek, and 调用记录 shows it. The side effect is
 // cross-checked in the call ledger (/api/usage/calls), not only on screen.
 import { expect, test, type Page } from '@playwright/test';
-import { blurInput, checkProfileAt, expectInline, failProfileSaves, keepDraftAfterReply, keepLatestSaveMessage, openWithTestPacks, saveField, settingsPut, statusLine } from '../profile-settings';
+import { blurInput, checkProfileAt1280, checkProfileAt390, expectInline, failProfileSaves, keepDraftAfterReply, keepLatestSaveMessage, openWithTestPacks, saveField, settingsPut, statusLine } from '../profile-settings';
 import { checkSheet, consoleErrors, MAC, step } from './steps';
 
 test.use(MAC);
@@ -62,8 +62,8 @@ test('J7 parent switches the grading model: the next check uses it, and the call
   expect(errors).toEqual([]);
 });
 
-test('J7 learner profile saves at 1280px', async ({ page }, info) => checkProfileAt(page, info, 1280));
-test('J7 learner profile saves at 390px', async ({ page }, info) => checkProfileAt(page, info, 390));
+test('J7 learner profile saves at 1280px', async ({ page }, info) => checkProfileAt1280(page, info));
+test('J7 learner profile saves at 390px', async ({ page }, info) => checkProfileAt390(page, info));
 
 test('J7 keeps a typed age while its save is in flight', { annotation: { type: 'guard', description: 'R364.15' } }, async ({ page }, info) => {
   const ageSave = Promise.withResolvers<void>();
