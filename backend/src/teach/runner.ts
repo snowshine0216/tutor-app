@@ -5,7 +5,7 @@ import {
 } from '@tutor/shared';
 import type { BrainDeps } from '../brain/call';
 import { lookAgain, type LookAgainDeps } from './lookup';
-import { untilAbort } from './abort';
+import { SPEAK_LIMIT_MS, untilAbort } from './abort';
 import { speakTurn } from './speaker';
 
 type TalkSessionDeps = {
@@ -68,18 +68,18 @@ const speakInput = (state: TeachState, eff: SayEffect, signal?: AbortSignal): Pa
   };
 };
 
-const applySay = async (acc: Acc, eff: SayEffect, deps: TalkSessionDeps, signal?: AbortSignal): Promise<Acc> => {
-  const res = await speakTurn(deps.brain, speakInput(acc.state, eff, signal));
+const applySay = async (acc: Acc, eff: SayEffect, deps: TalkSessionDeps, timeLeftMs: number, signal?: AbortSignal): Promise<Acc> => {
+  const res = await speakTurn(deps.brain, { ...speakInput(acc.state, eff, signal), timeLeftMs });
   const line: TurnLine = { text: res.text, reason: eff.reason, source: eff.source, usedFallback: res.usedFallback, problems: res.problems };
   return { ...acc, spoken: [...acc.spoken, res.text], lines: [...acc.lines, line], usedFallback: acc.usedFallback || res.usedFallback };
 };
 
-const applyEffect = (deps: TalkSessionDeps, cache: Map<string, TeachNote | null>, signal?: AbortSignal) =>
+const applyEffect = (deps: TalkSessionDeps, cache: Map<string, TeachNote | null>, deadline: number, signal?: AbortSignal) =>
   async (accP: Promise<Acc>, eff: TeachEffect): Promise<Acc> => {
     const acc = await accP;
     if (signal?.aborted) return acc;
     if (eff.kind === 'lookup') return applyLookup(acc, eff, deps, cache);
-    if (eff.kind === 'say') return applySay(acc, eff, deps, signal);
+    if (eff.kind === 'say') return applySay(acc, eff, deps, deadline - Date.now(), signal);
     return acc;
   };
 
@@ -91,7 +91,7 @@ const runEffects = async (
   signal?: AbortSignal,
 ): Promise<TurnRecord> => {
   const seed: Acc = { state: initialState, spoken: [], lines: [], lookups: [], usedFallback: false };
-  const done = await effects.reduce(applyEffect(deps, cache, signal), Promise.resolve(seed));
+  const done = await effects.reduce(applyEffect(deps, cache, Date.now() + SPEAK_LIMIT_MS, signal), Promise.resolve(seed));
   return { state: done.state, effects, spoken: done.spoken, lines: done.lines, lookups: done.lookups, usedFallback: done.usedFallback };
 };
 

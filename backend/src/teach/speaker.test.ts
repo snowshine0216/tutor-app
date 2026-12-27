@@ -63,7 +63,7 @@ describe('speakTurn', () => {
   it('uses a safe fallback line when the model violates spoken rules or leaks the answer', async () => {
     const badLeak = makeDeps([JSON.stringify({ say: '答案其实是 5 啦！那先从 10 里拿走 8，还剩几个？' })]);
     const r1 = await speakTurn(badLeak.deps, speakInput('model', step.question));
-    expect(r1.problems).toEqual(['gives away the final answer before the last step']);
+    expect(r1.problems).toContain('gives away the final answer before the last step');
     expect(r1.usedFallback).toBe(true);
     expect(r1.text).not.toContain('5');
     expect(r1.text).toContain(step.question);

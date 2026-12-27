@@ -1,7 +1,7 @@
 // Speaker I/O: prefers the plan's own words; calls the model for questions, wrong reasons, off-topic chat, and second misses.
 // Every spoken line is checked by code before it goes out; violations fall back to a safe line built from the plan.
 import { z } from 'zod';
-import { ALLOW_LAST_STEP_ANSWER, checkSpokenLine, hasFalseEquation, leaksFinalAnswer, mentionsLearned, norm, numberReply, scoldsChild, type ResolvedProfile, type NoteState, type SayReason, type TalkLanguage, type TeachItem, type TeachNote, type TeachStep } from '@tutor/shared';
+import { ALLOW_LAST_STEP_ANSWER, checkSpokenLine, mentionsWorksheetKey, modelDataIsSafe, norm, numberReply, type ResolvedProfile, type NoteState, type SayReason, type TalkLanguage, type TeachItem, type TeachNote, type TeachStep } from '@tutor/shared';
 import { callOnce, type BrainDeps } from '../brain/call';
 import { beforeSpeechDeadline } from './abort';
 import { speakerPrompt } from './prompts';
@@ -23,6 +23,7 @@ type SpeakTurnInput = {
   noteState: NoteState | 'none';
   understandingDone: boolean;
   signal?: AbortSignal;
+  timeLeftMs?: number;
 };
 
 type SpeakResult = { text: string; usedFallback: boolean; problems: string[] };
@@ -51,15 +52,14 @@ const modelReason = (reason: SayReason): 'question' | 'wrong' | 'off_topic' | 'm
   return 'wrong';
 };
 
-const safeModelData = (text: string, input: SpeakTurnInput, allowAnswer: boolean): boolean =>
-  !hasFalseEquation(text) && !scoldsChild(text) && (allowAnswer || !leaksFinalAnswer(text, input.item)) &&
-  (input.noteState === 'learned' || !mentionsLearned(text));
-
 const buildPrompt = (input: SpeakTurnInput, profile?: ResolvedProfile) => {
   const { goal } = input.currentStep;
   const allowAnswer = input.answerRevealed || (input.isLastStep && ALLOW_LAST_STEP_ANSWER);
-  const currentStep = safeModelData(goal, input, allowAnswer) ? input.currentStep : { ...input.currentStep, goal: '' };
-  const whyWrong = input.whyWrong && sameAsSheetAnswer(input.childText, input.item) && safeModelData(input.whyWrong, input, false)
+  const data = { item: input.item, noteState: input.noteState, currentStep: input.currentStep,
+    learnedTopic: input.item.note?.topic, childText: input.childText };
+  const currentStep = modelDataIsSafe(goal, data, allowAnswer) ? input.currentStep : { ...input.currentStep, goal: '' };
+  const whyWrong = input.whyWrong && sameAsSheetAnswer(input.childText, input.item)
+    && !mentionsWorksheetKey(input.whyWrong, input.item) && modelDataIsSafe(input.whyWrong, data, false)
     ? input.whyWrong : undefined;
   return speakerPrompt({
     kind: input.item.kind, question: input.item.question, currentStep, childText: input.childText,
@@ -89,7 +89,7 @@ const parseJson = (raw: string): unknown => {
 const validateReply = (raw: string, input: SpeakTurnInput): SpeakResult => {
   const problems = checkSpokenLine(raw, {
     item: input.item, language: input.language, isLastStep: input.isLastStep, answerRevealed: input.answerRevealed,
-    noteState: input.noteState, understandingDone: input.understandingDone,
+    noteState: input.noteState, learnedTopic: input.item.note?.topic, currentStep: input.currentStep, childText: input.childText, understandingDone: input.understandingDone,
   });
   return problems.length ? { text: safeFallback(input), usedFallback: true, problems } : { text: raw, usedFallback: false, problems: [] };
 };
@@ -98,7 +98,7 @@ export const speakTurn = async (d: BrainDeps, input: SpeakTurnInput): Promise<Sp
   if (input.source === 'plan') return { text: input.planText, usedFallback: false, problems: [] };
   try {
     const raw = await beforeSpeechDeadline(input.signal, (signal) =>
-      callOnce(d, { prompt: buildPrompt(input, d.profile), signal }, { purpose: 'teach-speak', ref: input.item.id }, parseReply), null);
+      callOnce(d, { prompt: buildPrompt(input, d.profile), signal }, { purpose: 'teach-speak', ref: input.item.id }, parseReply), null, input.timeLeftMs);
     return raw === null
       ? { text: safeFallback(input), usedFallback: true, problems: ['speaker exceeded the 10 second limit or was cancelled'] }
       : validateReply(raw, input);

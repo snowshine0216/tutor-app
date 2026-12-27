@@ -1,15 +1,13 @@
 import { evalExpr, truthOf } from '../verify';
-import { answerToken } from './child-options';
+import { answerForms, answerToken } from './child-options';
 import { comparisonWord } from './child-math';
 import { asNumbers, comparisonAnnounced, spokenEquations } from './math-claims';
-import { EXPRESSION, normalizeMath } from './math-expression';
+import { isInverseAddition, EXPRESSION, normalizeMath } from './math-expression';
 import { NUMBER_TOKEN, numberReply, numberWord } from './numbers';
+import { normalizeNumberNames, numberOccurrences, spokenNumbers } from './spoken-numbers';
 import type { TeachItem } from './types';
 
 const prepare = (text: string) => text.normalize('NFKC').toLowerCase().trim();
-const formalDigits = '零壹贰叁肆伍陆柒捌玖拾佰';
-const commonDigits = '零一二三四五六七八九十百';
-const normalNumberNames = (text: string): string => text.replace(/[壹贰叁肆伍陆柒捌玖拾佰]/g, (digit) => commonDigits[formalDigits.indexOf(digit)]!);
 const escape = (s: string) => s.replace(/[.*+?^$${}()|[\]\\]/g, '\\$&');
 const phrase = (s: string): string => {
   const source = escape(prepare(s).replace(/[。.!?！？]+$/, '')).replace(/\s+/g, '\\s+');
@@ -22,47 +20,85 @@ const offers = /还是|或者|或是|\bor\b|\//i;
 const explicit = (text: string, target: string) => new RegExp(`${answerLead}${quoteGap}${target}`, 'i').test(text);
 const matches = (text: string, target: string) => new RegExp(target, 'i').test(text);
 
-const neutralChoice = (text: string, target: string, item: TeachItem): boolean =>
-  offers.test(text) && (item.options ?? []).some((o) => phrase(o) !== target && matches(text, phrase(o)));
-
 const writtenSentence = (text: string, item: TeachItem, key: string): boolean => {
   const [before, after, extra] = prepare(item.question).split(/_{2,}|□/);
   if (after === undefined || extra !== undefined || item.kind !== 'english') return false;
-  const end = after.replace(/\s*\([^)]*\)\s*$/, '').trim();
-  return matches(text, phrase(`${before!.trim()} ${key} ${end}`.trim()));
+  const suffix = after.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  const end = suffix.split(/\s+/).slice(0, 3).join(' ');
+  return matches(text, phrase([before!.trim(), key, end].filter(Boolean).join(' ')));
 };
 
 const functionWord = /^(?:am|is|are|was|were|a|an|the|to|do|does|has|have|this|that|these|those|in|on|it|of|and|at|he|she|i|we|you|they)$/i;
+const quoted = /["“‘「]([^"”’」]+)["”’」]/g;
+
+const optionMentioned = (text: string, key: string, item: TeachItem): boolean => {
+  const target = phrase(key);
+  const spelled = /^[a-z]{2,}$/i.test(key) && matches(text, `\(?<![a-z][-·])\\b${[...key].join('[-·]')}\\b(?![-·][a-z])`);
+  if (spelled) return true;
+  if (!matches(text, target)) return false;
+  if (!functionWord.test(key)) return answerForms(key).some((word) => matches(text, phrase(word)));
+  if (explicit(text, target) || writtenSentence(text, item, key)) return true;
+  if ([...text.matchAll(quoted)].some((q) => matches(q[1]!, target))) return true;
+  return matches(text, `(?:^|\\b(?:not|or|with)\\s+|还是|或者)${target}(?=[\\s,，.!?。！？]|$)`) &&
+    !matches(text, `^${target}\\s+[a-z]+`) || matches(text, `${target}${quoteGap}(?=$|[,.!?。！？])`);
+};
+
+const structureAlternatives: Readonly<Record<string, string>> = {
+  左右结构: '并排|左右', 上下结构: '上下|叠起来',
+};
+
+const pairedOptions = (line: string, item: TeachItem): number => {
+  const choices = item.options ?? [];
+  const offered = line.replace(/(?:the )?(?:correct )?answer is\b/gi, 'answer:');
+  return choices.filter((key) => {
+    if (answerForms(key).some((word) => optionMentioned(offered, word, item))) return true;
+    if (!offers.test(offered)) return false;
+    const structure = structureAlternatives[key];
+    return Boolean(structure && matches(offered, structure)) || matches(offered, `${phrase(key)}\\s*(?:or\\b|还是|或者|/)`);
+  }).length;
+};
+
+const partsInOrder = (text: string, key: string): boolean => {
+  const parts = key.match(/\p{Script=Han}|[\p{Letter}\p{Number}]+/gu) ?? [];
+  if (parts.length < 2) return false;
+  if (matches(text, parts.map(phrase).join(String.raw`[\s,，、"'“”‘’「」]*`))) return true;
+  const cited = [...text.matchAll(quoted)].map((m) => m[1]).join('');
+  if (cited.includes(parts.join(''))) return true;
+  return parts.length >= 3 && parts.every((part) => /^\p{Script=Han}$/u.test(part)) &&
+    matches(text, parts.map(phrase).join(String.raw`[^。.!?！？]{0,8}`));
+};
 
 const wordLeaked = (text: string, key: string, item: TeachItem): boolean => {
   const target = phrase(key);
-  if (!target || !matches(text, target)) return false;
-  const announce = text.split(/[。.!?！？]/).some((clause) => explicit(clause, target) && !neutralChoice(clause, target, item));
-  if (announce || writtenSentence(text, item, key)) return true;
-  const clauses = text.split(/[。.!?！？]/).filter((clause) => !neutralChoice(clause, target, item));
-  return clauses.some((clause) => {
-    if (!matches(clause, target)) return false;
-    if (matches(clause, `^${quoteGap}${target}${quoteGap}$`)) return true;
-    if (functionWord.test(key)) return false;
-    if (item.options?.some((o) => answerToken(o) === answerToken(key))) return true;
-    return matches(clause, target) && !matches(prepare(item.question), target);
-  });
+  if (!target) return false;
+  if (item.options?.length && pairedOptions(text, item) >= 2) {
+    const selectsKey = text.split(/[。.!?！？]/).some((clause) =>
+      !offers.test(clause) && (explicit(clause, target) || /不是/.test(clause) && matches(clause, `(?<!不)是${quoteGap}${target}`)));
+    return selectsKey || writtenSentence(text, item, key);
+  }
+  if (item.options?.some((option) => sameOption(option, key))) return answerForms(key).some((word) => optionMentioned(text, word, item));
+  if (partsInOrder(text, key) || writtenSentence(text, item, key)) return true;
+  return optionMentioned(text, key, item);
 };
 
-const countNumber = (text: string, target: number) => {
-  const numbers = [...text.matchAll(new RegExp(NUMBER_TOKEN, 'gi'))].filter((m) => {
-    const after = text.slice((m.index ?? 0) + m[0].length);
-    const before = text.slice(0, m.index);
-    return !/^[起样边共些般定直下看想试遍比数步次半]/.test(after) && !/第\s*$/.test(before) && numberWord(m[0]) === target;
-  });
-  return numbers.length + (text.match(/●+/g) ?? []).filter((dots) => dots.length === target).length;
-};
+const sameOption = (option: string, key: string) => answerToken(option) === answerToken(key);
 
-const expressesAnswer = (text: string, n: number): boolean => {
-  const leads = String.raw`(?:还?剩(?:下)?|一共(?:有|是)?|就是|(?<!等于)得(?:到)?|等于|\bit is\b|\bthere (?:are|is)\b)`;
-  const tokens = new RegExp(`(?:${answerLead}|${leads})${quoteGap}(${NUMBER_TOKEN})`, 'gi');
-  return [...text.matchAll(tokens)].some((m) => numberWord(m[1]!) === n);
-};
+const indexedOption = /(?:选|填|写|用)\s*第[一二两三四五1-5]个|\b(?:the )?(?:first|second|third) (?:one|option|choice)\b/i;
+
+export const hasSingleOption = (text: string, item: TeachItem): boolean =>
+  Boolean(item.options?.length) && (pairedOptions(prepare(text), item) === 1 || indexedOption.test(text) && !offers.test(text));
+
+// A given number may be pointed out as an operand, never as a proposed result.
+const resultRole = /(?:答案|得数|结果|得|还?剩(?:下)?(?:的)?|一共|[合加]起来|也?是|有| leaves?| equals?| answer(?: is)?|=)[^\d\p{Script=Han}a-z]*(?:(?:正好|刚好|一共|还有|有|是|为)\s*)?$/iu;
+const expressesAnswer = (text: string, n: number, item: TeachItem): boolean => numberOccurrences(text).some(({ value, before, after }) => {
+  if (value !== n) return false;
+  if (new RegExp(`${answerLead}${quoteGap}$`, 'i').test(before)) return true;
+  if (!resultRole.test(before)) return false;
+  // Pointing out what the worksheet gives is different from reporting an answer.
+  if (/^(?:\s*(?:被|不够|够|是|比|飞走|拿走|减|加|(?:个|只)走了))/.test(after)) return false;
+  const given = /(?:^|[。.!?])[^。.!?]*(?:原来|题目|开始|飞走了|拿走了|弯下|给了)[^。.!?]*$/i.test(before);
+  return !given && !((item.question.includes(before.trim()) && before.trim().length > 3));
+});
 
 const mathExpressions = (text: string): readonly string[] =>
   (normalizeMath(text).match(new RegExp(EXPRESSION, 'g')) ?? [])
@@ -75,7 +111,7 @@ const roman = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
 const indirectQuantity = (text: string, n: number): boolean => {
   const relative = /比\s*(\d+)\s*([多少])\s*(\d+)\s*(?:个|只)?\s*(?:就是|是)\s*(?:正确)?答案/;
   const ordinal = /(\d+)\s*的?\s*([前后])面?(?:的)?\s*(?:一|1)\s*个数/;
-  const math = asNumbers(normalNumberNames(text));
+  const math = asNumbers(normalizeNumberNames(text));
   const delta = math.match(relative);
   if (delta && Number(delta[1]) + (delta[2] === '多' ? 1 : -1) * Number(delta[3]) === n) return true;
   const neighbor = math.match(ordinal);
@@ -86,8 +122,10 @@ const indirectQuantity = (text: string, n: number): boolean => {
 };
 
 const numericLeak = (text: string, n: number, item: TeachItem): boolean => {
-  if (numberReply(text.split(/[，,。!?]/, 1)[0] ?? '') === n || expressesAnswer(text, n) || countNumber(text, n) > countNumber(prepare(item.question), n)) return true;
-  if (spokenEquations(text).some((eq) => eq.isTrue && eq.rhs === n)) return true;
+  if (spokenNumbers(text).includes(n) && !spokenNumbers(item.question).includes(n)) return true;
+  if (numberReply(text.split(/[，,。!?]/, 1)[0] ?? '') === n || expressesAnswer(text, n, item)) return true;
+  const expr = item.check?.kind === 'arith' ? item.check.expr : undefined;
+  if (spokenEquations(text).some((eq) => eq.isTrue && (eq.rhs === n || expr && isInverseAddition(eq, expr, n)))) return true;
   if (referencedResult.test(text) || indirectQuantity(text, n)) return true;
   const given = mathExpressions(item.question);
   return mathExpressions(text).some((expr) => !given.includes(expr) && evalExpr(expr) === n);
@@ -106,7 +144,11 @@ const comparisonLeak = (text: string, sign: keyof typeof signWords, item: TeachI
   if (matches(text, `^${quoteGap}${key}${quoteGap}$`)) return true;
   if (item.check?.kind !== 'compare') return false;
   const left = evalExpr(item.check.left), right = evalExpr(item.check.right);
-  return left !== null && right !== null && comparisonAnnounced(text, sign, left, right);
+  if (left === null || right === null) return false;
+  const reversed = sign === '>' ? '<' : sign === '<' ? '>' : '=';
+  if (comparisonAnnounced(text, sign, left, right) || comparisonAnnounced(text, reversed, right, left)) return true;
+  const side = sign === '>' ? '左' : '右';
+  return sign !== '=' && !offers.test(text) && new RegExp(`开口朝${side}|大[的数](?:在|是)${side}边|${Math.max(left, right)}\\s*(?:比较)?[大小多少][，,]`).test(text);
 };
 
 export const leaksFinalAnswer = (text: string, item: TeachItem): boolean => {
@@ -114,8 +156,22 @@ export const leaksFinalAnswer = (text: string, item: TeachItem): boolean => {
   const truth = truthOf(item.check);
   const math = item.kind === 'math_en' || item.kind === 'math_zh';
   const number = typeof truth === 'number' ? truth : math ? numberReply(item.correctAnswer) : null;
-  if (number !== null) return numericLeak(normalNumberNames(line), number, item);
+  if (number !== null) return numericLeak(normalizeNumberNames(line), number, item);
   const sign = typeof truth === 'string' ? truth : math ? comparisonWord(item.correctAnswer) : null;
   if (sign) return comparisonLeak(line, sign, item);
-  return [item.correctAnswer, ...(item.acceptedAnswers ?? [])].filter((key) => key.trim()).some((key) => wordLeaked(line, key, item));
+  const key = item.correctAnswer;
+  const tone = ['\u0304', '\u0301', '\u030c', '\u0300'].findIndex((mark) => key.normalize('NFD').includes(mark));
+  const toneName = tone < 0 ? '' : `第[${'一二三四'[tone]}${tone + 1}]声`;
+  if (item.kind === 'chinese' && toneName && matches(line, toneName) && pairedOptions(line, item) < 2) return true;
+  return [key, ...(item.acceptedAnswers ?? [])].filter((key) => key.trim()).some((value) => wordLeaked(line, value, item));
 };
+
+export const mentionsWorksheetKey = (text: string, item: TeachItem): boolean => {
+  const math = item.kind === 'math_zh' || item.kind === 'math_en';
+  const number = math ? numberReply(item.correctAnswer) : null;
+  if (number !== null) return spokenNumbers(text).includes(number);
+  return [item.correctAnswer, ...(item.acceptedAnswers ?? [])].some((key) => key.trim() && matches(prepare(text), phrase(key)));
+};
+
+export const noteTitleGivesAnswer = (item: TeachItem): boolean =>
+  Boolean(item.note && (mentionsWorksheetKey(item.note.topic, item) || leaksFinalAnswer(item.note.topic, item)));

@@ -118,3 +118,49 @@ it('STEP: a model never receives a leaking explanation or false step goal', { me
   expect(provider.calls[0]?.prompt).not.toContain(unsafe.whyWrong);
   expect(provider.calls[0]?.prompt).not.toContain('"goal":"3 比 8 大"');
 });
+
+it('STEP: a leaking worksheet explanation is dropped even on the worksheet answer', { meta: { guards: ['R367.62'] } }, async () => {
+  const marked = { ...item, studentAnswer: '够' };
+  const unsafe = '答案是五。';
+  for (const whyWrong of [unsafe, '先看个位。']) {
+    const { session, provider } = setup(['我们再比一比。3 比 8 大还是小？'], marked, { ...plan, whyWrong });
+    const result = await session.send(child(marked.studentAnswer));
+    expect(provider.calls).toHaveLength(1);
+    expect(provider.calls[0]?.prompt.includes(whyWrong)).toBe(whyWrong !== unsafe);
+    expect(result.spoken.join('')).not.toContain(unsafe);
+  }
+});
+
+const hungLookupSession = () => {
+  const { deps } = setup();
+  const never = () => new Promise<never>(() => {});
+  return createTalkSession(item, plan, { brain: { ...deps.brain, provider: { ...deps.brain.provider, complete: never } },
+    lookup: { ...deps.lookup, search: never } });
+};
+
+it('STEP: lookup and speech share ten seconds and stop words preempt both', { meta: { guards: ['R367.63'] } }, async () => {
+  vi.useFakeTimers();
+  for (const stop of ['我不玩了', '停止', '老师我不想听了']) {
+    const active = hungLookupSession();
+    const pending = active.send(child('为什么？'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect((await Promise.race([active.send(child(stop)), vi.advanceTimersByTimeAsync(1).then(() => 'pending')]))).not.toBe('pending');
+    expect((await pending).spoken).toEqual([]);
+  }
+  const settled = vi.fn();
+  void hungLookupSession().send(child('为什么？')).then(settled);
+  await vi.advanceTimersByTimeAsync(9_990);
+  expect(settled).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(10);
+  expect(settled).toHaveBeenCalledWith(expect.objectContaining({ usedFallback: true }));
+});
+
+it('STEP: worksheet error data cannot mention the key even when it is a given operand', { meta: { guards: ['R367.74'] } }, async () => {
+  const target = { ...item, question: '16 − 8 = □', correctAnswer: '8', studentAnswer: '够',
+    check: { kind: 'arith' as const, expr: '16-8' } };
+  const whyWrong = '先看够不够减 8。';
+  const { session, provider } = setup(['3 比 8 大还是小？'], target, { ...plan, whyWrong });
+  await session.send(child(target.studentAnswer));
+  expect(provider.calls).toHaveLength(1);
+  expect(provider.calls[0]?.prompt).not.toContain(whyWrong);
+});

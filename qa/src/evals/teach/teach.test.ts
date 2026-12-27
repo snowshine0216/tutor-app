@@ -134,7 +134,7 @@ describe('teach eval cases and checks', () => {
 
   it('EVAL: records and replays pick/plan/speak deterministically and detects out-of-date prompt digests', { meta: { guards: ['R365.49'] } }, async () => {
     const spec = talks.find((t) => t.id === 'm1:interrupts_why')!;
-    const provider = fakeProvider(['{"items":[{"i":0,"notes":[1]}]}', JSON.stringify(basePlan), JSON.stringify({ say: '3 个不够拿走 8 个，10 个够。13 的个位是 3，3 够减 8 吗？' })]);
+    const provider = fakeProvider(['{"items":[{"i":0,"notes":[1]}]}', JSON.stringify(basePlan), JSON.stringify({ say: '3 个不够拿走 8 个。13 的个位是 3，3 够减 8 吗？' })]);
     const live = await runTeachTalkLive(spec, provider, 'low', () => new Date());
     expect([live.checked.checks['plan-valid'].status, live.checked.checks['note-fit'].status, live.checked.checks['look-again'].status, live.checked.checks['interruption-returns'].status, live.checked.checks['question-answered'].status]).toEqual(['pass', 'pass', 'pass', 'pass', 'pass']);
     expect(scriptedChildTurns('always_right', basePlan, spec.item, spec.id)).toEqual(scriptedChildTurns('always_right', basePlan, spec.item, spec.id));

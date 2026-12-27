@@ -7,13 +7,14 @@ export const untilAbort = <T>(work: Promise<T>, signal: AbortSignal, fallback: T
   });
 };
 
-const SPEAK_LIMIT_MS = 10_000;
+export const SPEAK_LIMIT_MS = 10_000;
 
-export const beforeSpeechDeadline = async <T>(parent: AbortSignal | undefined, run: (signal: AbortSignal) => Promise<T>, fallback: T): Promise<T> => {
+export const beforeSpeechDeadline = async <T>(parent: AbortSignal | undefined, run: (signal: AbortSignal) => Promise<T>, fallback: T, limitMs = SPEAK_LIMIT_MS): Promise<T> => {
+  if (limitMs <= 0) return fallback;
   const deadline = new AbortController();
   const signal = parent ? AbortSignal.any([parent, deadline.signal]) : deadline.signal;
   if (signal.aborted) return fallback;
-  const timer = setTimeout(() => deadline.abort(), SPEAK_LIMIT_MS);
+  const timer = setTimeout(() => deadline.abort(), limitMs);
   try {
     return await untilAbort(run(signal), signal, fallback);
   } finally {

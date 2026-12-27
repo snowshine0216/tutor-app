@@ -1,16 +1,19 @@
 // Teaching-only guard. Keep the shared hint policy independent.
 import { afterWorksheetQuote } from './lines';
-import { leaksFinalAnswer } from './answer-leak';
-import { asNumbers, hasFalseEquation } from './math-claims';
+import { hasSingleOption, leaksFinalAnswer } from './answer-leak';
+import { asNumbers } from './math-claims';
 import { countQuestions, splitSentences } from './speech-shape';
+import { numberGroundingProblems, stepNumberSources } from './spoken-numbers';
+import { numberStatementProblems } from './number-statements';
 import { scoldsChild } from './tone';
-import type { NoteState, TalkLanguage, TeachItem } from './types';
+import type { NoteState, TalkLanguage, TeachItem, TeachStep } from './types';
 
-export { leaksFinalAnswer } from './answer-leak';
+export { leaksFinalAnswer, mentionsWorksheetKey, noteTitleGivesAnswer } from './answer-leak';
 export { hasFalseEquation } from './math-claims';
 export { countQuestions, splitSentences } from './speech-shape';
 
-export const mentionsLearned = (text: string): boolean => /学过|学了|教过|教了|\b(?:learned|learnt|taught)\b/i.test(text);
+const recalled = /(?:学|教|讲|练|用)(?:习|解|习过)?过|学了|教了|还记得|以前|上次|你(?:已经|早就)?(?:会的|掌握了)|\b(?:remember|learned|learnt|taught|already know|did this before)\b/i;
+export const mentionsLearned = (text: string): boolean => recalled.test(text);
 
 const englishWords = (text: string): string[] =>
   (text.toLowerCase().match(/[a-z]{2,}/g) ?? []).filter((w) => !['there', 'are', 'is', 'the', 'how', 'many', 'what', 'and', 'for', 'you'].includes(w));
@@ -45,6 +48,10 @@ type SpokenCheckContext = {
   isLastStep: boolean;
   answerRevealed: boolean;
   noteState: NoteState | 'none';
+  learnedTopic?: string;
+  currentStep?: TeachStep;
+  childText?: string;
+  numberSources?: readonly string[];
   understandingDone: boolean;
   allowNoQuestion?: boolean;
   language?: TalkLanguage;
@@ -71,8 +78,23 @@ const leakProblem = (text: string, ctx: SpokenCheckContext, allowLastStepAnswer:
   !(ctx.isLastStep && allowLastStepAnswer) && !ctx.answerRevealed && leaksFinalAnswer(text, ctx.item)
     ? ['gives away the final answer before the last step'] : [];
 
-const learnedProblem = (text: string, ctx: SpokenCheckContext) =>
-  ctx.noteState !== 'learned' && mentionsLearned(text) ? ['says 我们学过 without a learned note'] : [];
+export const learnedProblem = (text: string, state: NoteState | 'none', topic?: string): string[] => {
+  if (!mentionsLearned(text)) return [];
+  if (state !== 'learned') return ['says 我们学过 without a learned note'];
+  return topic && text.toLowerCase().includes(topic.toLowerCase()) ? [] :
+    ['claims prior learning; name the matching learned note or remove the claim'];
+};
+
+type ContentContext = Pick<SpokenCheckContext, 'item' | 'noteState' | 'learnedTopic' | 'currentStep' | 'childText' | 'numberSources'>;
+export const earlyContentProblems = (text: string, ctx: ContentContext): string[] => [
+  ...numberGroundingProblems(text, ctx.item, [...stepNumberSources(ctx.currentStep), ctx.childText ?? '', ...ctx.numberSources ?? []]),
+  ...(hasSingleOption(text, ctx.item) ? ['names only one worksheet option; name both with 还是 / or, or remove the option'] : []),
+];
+
+export const modelDataIsSafe = (text: string, ctx: ContentContext, allowAnswer: boolean): boolean =>
+  !numberStatementProblems(text).length && !scoldsChild(text) && !learnedProblem(text, ctx.noteState, ctx.learnedTopic).length &&
+  (allowAnswer || (!leaksFinalAnswer(text, ctx.item) && !earlyContentProblems(text, ctx).length));
+
 
 const translationProblem = (text: string, ctx: SpokenCheckContext) =>
   !ctx.understandingDone && translatesWholeEnglishQuestion(text, ctx.item)
@@ -80,14 +102,16 @@ const translationProblem = (text: string, ctx: SpokenCheckContext) =>
 
 export const checkSpokenLine = (text: string, ctx: SpokenCheckContext, allowLastStepAnswer: boolean = ALLOW_LAST_STEP_ANSWER): string[] => {
   const claim = ctx.worksheetOpening ? afterWorksheetQuote(text, ctx.item, ctx.language ?? 'zh') : text;
+  const early = !ctx.answerRevealed && !(ctx.isLastStep && allowLastStepAnswer);
   return [
     ...sentenceProblem(text),
     ...lengthProblem(text, SPOKEN_LIMITS.length[ctx.language ?? 'zh']),
     ...questionCountProblem(text, Boolean(ctx.allowNoQuestion)),
-    ...(hasFalseEquation(claim) ? ['contains a false calculation'] : []),
+    ...numberStatementProblems(claim),
+    ...(early ? earlyContentProblems(claim, ctx) : []),
     ...leakProblem(claim, ctx, allowLastStepAnswer),
     ...(scoldsChild(claim) ? ['scolds the child'] : []),
-    ...learnedProblem(claim, ctx),
+    ...learnedProblem(claim, ctx.noteState, ctx.learnedTopic ?? ctx.item.note?.topic),
     ...translationProblem(claim, ctx),
   ];
 };

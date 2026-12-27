@@ -91,7 +91,7 @@ describe('planProblems', () => {
 
   it('FIND: checkSpokenLine enforces two short sentences, one question, true math and no early answer', { meta: { guards: ['R365.27'] } }, () => {
     const ctx = { item: mathZhItem, isLastStep: false, answerRevealed: false, noteState: 'none' as const, understandingDone: true };
-    expect(checkSpokenLine('好呀。13 可以分成 10 和几？', ctx)).toEqual([]);
+    expect(checkSpokenLine('好呀。13 可以分成 10 和几？', { ...ctx, currentStep: validMathPlan.steps[1] })).toEqual([]);
     expect(['第一句。第二句。第三句？', '没有问号的一句话。', '是 3 吗？还是 4 呢？', '10 − 8 = 3。还剩几？', '答案是 5。懂了吗？', '我们学过破十法。13 分成 10 和几？'].every((line) => checkSpokenLine(line, ctx).length > 0)).toBe(true);
   });
 

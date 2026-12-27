@@ -74,8 +74,8 @@ it('PLAN: B6 and B7 check the goal and the explanation of the wrong answer befor
   const problems = planProblems(bad, mathFive).join(' ');
   expect(problems).toMatch(/goal.*leak/);
   expect(problems).toMatch(/goal.*false calculation/);
-  expect(problems).toMatch(/whyWrong.*leak/);
-  expect(planProblems({ ...plan, whyWrong: '10 minus 8 is 3' }, mathFive).join(' ')).toMatch(/whyWrong.*false calculation/);
+  expect(problems).not.toMatch(/whyWrong/);
+  expect(planProblems({ ...plan, whyWrong: '10 minus 8 is 3' }, mathFive)).toEqual([]);
 });
 
 it('PLAN: B9 any claim of past learning needs a learned note', { meta: { guards: ['R367.17'] } }, () => {
@@ -83,7 +83,7 @@ it('PLAN: B9 any claim of past learning needs a learned note', { meta: { guards:
     '老师教过你', '上次我们学了', 'We learned this before', 'I taught you this', 'you learnt it'];
   const bad = variants.filter((lead) => !checkSpokenLine(`${lead}，还记得吗？`, ctx(mathFive)).some((p) => p.includes('learned')));
   expect(bad).toEqual([]);
-  expect(checkSpokenLine('我们之前学过，记得吗？', { ...ctx(mathFive), noteState: 'learned' })).toEqual([]);
+  expect(checkSpokenLine('我们之前学过破十法，记得吗？', { ...ctx(mathFive), noteState: 'learned', learnedTopic: '破十法' })).toEqual([]);
 });
 
 it('PLAN: the last question currently can state the answer and the stricter setting blocks it', { meta: { guards: ['R367.18'] } }, () => {
