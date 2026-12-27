@@ -99,7 +99,9 @@ so a careful reader passes all three. One card asks one question, so this needs 
    records hints together with explanations. The practice prompt's example for maths follows the rule too: one story, 5 birds and 3 fly
    away, not `5-3=2，还剩 2 只` but `飞走了，要用加法还是减法？`. The old example skipped the reason for taking half.
 
-   When a hint names the answer’s number, the filter keeps it only if every mention is an operand of a calculation or a
+   A lead that states a result standing directly before the answer’s number removes the hint, whatever follows, and an
+   asking word after the number does not save it. An operation after the number is an operand only when a second operand
+   follows it. When a hint names the answer’s number, the filter keeps it only if every mention is an operand of a calculation or a
    splitting step, and the hint names that number no more often than the question shows it. An operand is the number an
    operation acts on or with: 去掉, 拿走, 减, 减去, 加, 加上, 往前数, 往后数, 往回数, 分成 a part count, “10减9”, “9 加 几”,
    “take away 2”, “subtract 2”, “minus 9”, “add 2”, “count back 2 from 4”, “split 8 into 6 and how many”,
@@ -113,8 +115,9 @@ so a careful reader passes all three. One card asks one question, so this needs 
    The later number is kept only when it is itself an operand of a step (“then add the 4 ones”, “再把个位的4加上去”),
    or is the start that a step counts or takes from (“count back 2 from 4”, “take 2 from 4”), or the sentence asks
    before it (几, 多少, □, how many, what). The same holds for a number before the operand that is stated as the result
-   (“5 is 3 plus 2”, “5 = 3 + 2”). A colon, a dash or an arrow does not end the sentence. A short next sentence that
-   states a number, with no ask and no operation, also finishes the step (“Add 2. Now there are 5.”).
+   (“5 is 3 plus 2”, “5 = 3 + 2”). A colon, a dash or an arrow does not end the sentence. A dash with a number after it
+   is a minus, and “start at N” is a start like “from N”. A short later sentence that states a number, with no ask and no
+   operation, also finishes the step (“Add 2. What do you get? 5.”).
    A sentence that names the answer and two other numbers that make a true a + b = c or a − b = c gives the answer away,
    in any order and even when the sentence asks. Two mentions of the same number count twice (`2 + 2 = 4`); one mention is never used twice (`从 4 里拿走 2`).
    Quotation marks hide a mention only when the question asks to write or read a number and the quoted text is only that number word, exactly as the question writes it.

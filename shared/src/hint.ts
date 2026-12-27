@@ -7,7 +7,8 @@
 // A run of ● dots is its number ("●●" is 2). Check Chinese numerals and English cardinal words used in Grade 1.
 import { numericText } from './hint-numbers';
 import { maskQuotedQuestionWords, stripMarks } from './hint-quote';
-import { nextSentence, sentenceSpan } from './hint-span';
+import { statedAnswer } from './hint-stated';
+import { finishes, isOperand, isStart } from './hint-step';
 import { completedSum } from './hint-sum';
 
 const CMP = ['>', '<', '='];
@@ -38,44 +39,6 @@ const PART_EN = String.raw`(?:\s+(?!(?:in|into|of|for|from|to|with|then|is|are|h
 const PART_COUNT = new RegExp(String.raw`(?<!\d|\d\.)(?:\d+${PART_ZH}|1${PART_EN}\b|(?!1(?!\d))\d+${PART_EN}s\b)`, 'giu');
 const shownNumbers = (question: string) => numericText(question).replace(PART_COUNT, ' ');
 
-// The number is an operand only when a listed operation acts on it. Anything else is removed.
-const OP = String.raw`(?:去掉|拿走|减去?|加上?|往[前后回]数|除以|乘以|[+\-−×÷]|\b(?:take(?:\s+away)?|subtract|minus|add|plus|count\s+(?:back|on)|divided\s+by|times|less\s+than))`;
-const ACTED_ON = new RegExp(`${OP}\\s*(?:the\\s+)?$`, 'i');
-const LEFT_OF = /^\s*(?:[个颗只]\s*)?(?:[+\-−×÷]|加上?|减去?|乘以|除以|\b(?:plus|minus|times|less\s+than|take\s+away)\b)/i;
-const splitOn = (before: string, after: string) =>
-  /^\s*分成/.test(after) || (/\b(?:split|share|divide)\s+$/i.test(before) && /^\s+into\b/i.test(after))
-  || (/(?:分成|分为)\s*$/.test(before) && (/^\s*(?:个)?(?:部分|份|堆|组)/.test(after) || /^\s*和\s*(?:几|多少)/.test(after)))
-  || (/\binto\s+$/i.test(before) && (/^\s+(?:equal(?:-sized)?\s+)?(?:parts?|shares?|piles?|groups?)\b/i.test(after)
-    || /^\s+and\s+how\s+many\b/i.test(after)));
-
-const isOperand = (text: string, match: RegExpMatchArray) => {
-  const at = match.index ?? 0;
-  const before = text.slice(0, at);
-  const after = text.slice(at + match[0].length);
-  return ACTED_ON.test(before) || LEFT_OF.test(after) || splitOn(before, after);
-};
-
-const QTY = String.raw`(?:\d+|●+)`;
-const QTY_AT = /(?<!\d|\d\.|第\s*)\d+(?!\d|\.\d)|●+/g;
-const RESULT_FIRST = new RegExp(String.raw`^\s*${QTY}\s*(?:=|是|等于|就是|\b(?:is|equals)\b)`, 'i');
-const RESULT_PUNCT = new RegExp(String.raw`(?<![\w-])${QTY}\s*(?:[:：]|[—–]|→|->|\s-\s)`);
-const STILL_ASKS = /几|多少|□|_|\bhow\s+many\b|\bwhat\b/i;
-const START_FROM = /(?:\bfrom|从)\s*$/i;
-const HAS_STEP = new RegExp(OP, 'i');
-const shortStated = (sentence: string) =>
-  sentence.length > 0 && sentence.length <= 40 && !STILL_ASKS.test(sentence) && !HAS_STEP.test(sentence)
-  && [...sentence.matchAll(QTY_AT)].length > 0;
-const finishes = (text: string, match: RegExpMatchArray) => {
-  const at = match.index ?? 0;
-  const { start, sentence, end } = sentenceSpan(text, at);
-  const local = at - start;
-  if (RESULT_FIRST.test(sentence) || RESULT_PUNCT.test(sentence.slice(0, local))) return true;
-  const later = [...sentence.matchAll(QTY_AT)].filter((n) => (n.index ?? 0) > local);
-  if (later.some((n) => !isOperand(sentence, n) && !START_FROM.test(sentence.slice(0, n.index)) && !STILL_ASKS.test(sentence.slice(0, n.index))))
-    return true;
-  return shortStated(nextSentence(text, end));
-};
-
 // Match a direct leftover question. In English accept a short noun phrase, with no relative clause.
 const LEFT_ZH = /剩(?:下)?\s*(?:几|多少)/;
 const LEFT_EN = /\bhow\s+many(?:\s+(?!(?:that|which|who)\b)[a-z]+){0,3}\s+are\s+left\b(?!-)/i;
@@ -99,9 +62,10 @@ const leaksNumber = (text: string, a: string, asked: readonly string[]) => {
   const steps = Boolean(asked[0]) && /先算/.test(text) && !asked.some((q) => COUNTS_STEPS.test(q));
   const visible = stripMarks(maskQuotedQuestionWords(text, asked, a));
   const quantities = numericText(plainWords(visible, partsGuide(visible, asked), steps), true);
-  if (completedSum(quantities, a)) return true;
+  if (statedAnswer(quantities, a) || completedSum(quantities, a)) return true;
   const named = mentions(quantities, a);
-  return named.some((match) => !isOperand(quantities, match) || finishes(quantities, match))
+  const kept = (match: RegExpMatchArray) => isOperand(quantities, match) || isStart(quantities, match);
+  return named.some((match) => !kept(match) || finishes(quantities, match))
     || (named.length > 0 && asked.every((q) => named.length > mentions(shownNumbers(q), a).length));
 };
 
