@@ -25,7 +25,7 @@ A new table by a new migration (append only, safe to run again after a downgrade
 table of the readings already counted, so that a repeated request (or two tabs, or a restart in between) cannot count twice. **Nothing is written to `attempts`** or its statistics.
 
 - The same explained question is recognised with its own rule: the wording may differ a little, the numbers may not. Numbers inside brackets with words (`（每个3元）`) and written-out numbers, Chinese and English, count. Editorial notes in brackets (`（第3题）`, `（5分）`, a page number) do not split the same question, and neither do harmless words such as 一共, 一样, 一边 and "one of". Different minus, times and equals signs count as the same sign, also in a very short question. A question with a picture is the same only on the same photo
-  or figure, as for mistakes. Mistakes still use the older `sameItem` rule.
+  or figure, as for mistakes. 语文 and English explained questions match only when the cleaned text is equal, while mistakes still use the older `sameItem` rule.
 - When a question is counted, every position on that reading's page that holds the same question is recorded, so a late request for another position of the same question cannot bring a deleted row back or add to a newer row.
   **Limit while figures are off** (`FIGURES_ENABLED`, off today): the app is then not told that a question has a picture, so two pictures under the same or nearly the same sentence count as one question,
   as they already do for mistakes. The parent accepted this on 2026-12-27. It ends when the parent turns figures on.

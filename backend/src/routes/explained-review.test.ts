@@ -109,6 +109,23 @@ it('keeps the history tag after editing question or subject and never tags anoth
   expect(after.find((r: { id: string }) => r.id === englishRow.id).explainedCount).toBeUndefined();
 });
 
+it('keeps 语文 and English explain counts apart when one character or word differs', { meta: { guards: ['R363.38'] } }, async () => {
+  const w = await world([
+    page('chinese', '林的部首是什么'), page('chinese', '明的部首是什么'),
+    page('chinese', '（第3题）林的部首是什么？'),
+    page('english', 'He ___ a cup.'), page('english', 'She ___ a cup.'),
+    page('english', 'he ____ a cup.'),
+  ]);
+  expect(await tapCount(w, await w.read('lin'))).toBe(1);
+  expect(await tapCount(w, await w.read('ming'))).toBe(1);
+  expect(await tapCount(w, await w.read('lin-note'))).toBe(2);
+  expect(await tapCount(w, await w.read('he'))).toBe(1);
+  expect(await tapCount(w, await w.read('she'))).toBe(1);
+  expect(await tapCount(w, await w.read('he-case'))).toBe(2);
+  expect((await w.rows('/api/explained')).map((r: { question: string; count: number }) => [r.question, r.count]).sort())
+    .toEqual([['He ___ a cup.', 2], ['She ___ a cup.', 1], ['明的部首是什么', 1], ['林的部首是什么', 2]].sort());
+});
+
 it('keeps explanation counts separate for identical text in different subjects', { meta: { guards: ['R363.19'] } }, async () => {
   const w = await world([page('math'), page('english')]);
   expect(await tapCount(w, await w.read('photo-math'))).toBe(1);

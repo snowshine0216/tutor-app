@@ -34,6 +34,8 @@ acs:
       - 'test: backend/src/routes/explained-review.test.ts :: shares counts and history tags for equivalent signs in short arithmetic'
       - 'test: backend/src/memory/explained-question.test.ts :: matches equivalent Chinese and English question wording and separates different arithmetic'
       - 'test: backend/src/memory/explained-question.test.ts :: leaves mistake matching on the older rule that drops bracketed notes'
+      - 'test: backend/src/memory/explained-question.test.ts :: keeps 语文 and English explained questions apart when one character or word differs'
+      - 'test: backend/src/routes/explained-review.test.ts :: keeps 语文 and English explain counts apart when one character or word differs'
   - id: ROUTE
     text: 'The route handles absent readings and questions, uses server text and works with either follow-up setting.'
     kind: unit

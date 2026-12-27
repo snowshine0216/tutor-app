@@ -62,8 +62,8 @@ it('matches equivalent Chinese and English question wording and separates differ
   for (const [expected, pairs] of [[true, SAME], [false, DIFFERENT]] as const) {
     for (const [a, b] of pairs) {
       const first = explainedIdentity({ question: a }), second = explainedIdentity({ question: b });
-      expect.soft(sameExplainedItem(first, second), `${a} / ${b}`).toBe(expected);
-      expect.soft(sameExplainedItem(second, first), `${b} / ${a}`).toBe(expected);
+      expect.soft(sameExplainedItem(first, second, 'math'), `${a} / ${b}`).toBe(expected);
+      expect.soft(sameExplainedItem(second, first, 'math'), `${b} / ${a}`).toBe(expected);
     }
   }
 });
@@ -71,4 +71,29 @@ it('matches equivalent Chinese and English question wording and separates differ
 it('leaves mistake matching on the older rule that drops bracketed notes', { meta: { guards: ['R363.36'] } }, () => {
   expect(sameQuestion('这盒有12个糖果（每个3元），一共要多少元？', '这盒有12个糖果（每个5元），一共要多少元？')).toBe(true);
   expect(sameQuestion('小明有十二个苹果，又买了三个。', '小明有十八个苹果，又买了三个。')).toBe(true);
+});
+
+const CHINESE_ENGLISH_SAME = [
+  ['chinese', '“林”是什么结构？', '“林”是什么结构'],
+  ['chinese', '（第3题）林的部首是什么？', '林的部首是什么'],
+  ['english', 'He ___ a cup.', 'He ____ a cup.'],
+  ['english', 'He ___ a cup.', 'he ___ a cup.'],
+  ['english', '（第3题）She ___ a cup.', 'She ___ a cup.'],
+] as const;
+
+const CHINESE_ENGLISH_DIFFERENT = [
+  ['chinese', '“林”是什么结构？', '“木”是什么结构？'],
+  ['chinese', '林的部首是什么', '明的部首是什么'],
+  ['english', 'He ___ a cup.', 'She ___ a cup.'],
+  ['english', 'What is the first letter of apple?', 'What is the first letter of maple?'],
+] as const;
+
+it('keeps 语文 and English explained questions apart when one character or word differs', { meta: { guards: ['R363.37'] } }, () => {
+  for (const [expected, pairs] of [[true, CHINESE_ENGLISH_SAME], [false, CHINESE_ENGLISH_DIFFERENT]] as const) {
+    for (const [subject, a, b] of pairs) {
+      const first = explainedIdentity({ question: a }), second = explainedIdentity({ question: b });
+      expect.soft(sameExplainedItem(first, second, subject), `${subject}: ${a} / ${b}`).toBe(expected);
+      expect.soft(sameExplainedItem(second, first, subject), `${subject}: ${b} / ${a}`).toBe(expected);
+    }
+  }
 });

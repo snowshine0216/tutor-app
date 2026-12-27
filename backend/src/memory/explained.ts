@@ -19,8 +19,8 @@ const indexed = (rows: readonly Row[]) => rows.map(row => ({
   item: explainedIdentity({ ...row, figure: row.figure_key ? { key: row.figure_key, missing: row.figure_key.endsWith('|') } : undefined }),
 }));
 
-const match = (rows: ReturnType<typeof indexed>, item: ReturnType<typeof explainedIdentity>) =>
-  rows.find(entry => sameExplainedItem(entry.item, item));
+const match = (rows: ReturnType<typeof indexed>, item: ReturnType<typeof explainedIdentity>, subject: Subject) =>
+  rows.find(entry => sameExplainedItem(entry.item, item, subject));
 
 const receipt = (db: Db, reading: Reading) => db.prepare(
   `SELECT COALESCE(q.count, 0) AS count FROM explained_readings r
@@ -51,15 +51,15 @@ export const recordExplanation = (db: Db, reading: Reading, question: Question, 
     if (seen) return seen.count;
     const item = explainedIdentity(question);
     const entries = indexed(forSubject(db, question.subject));
-    const existing = match(entries, item);
+    const existing = match(entries, item, question.subject);
     const at = now.getTime();
     const id = existing?.row.id ?? addQuestion(db, question, at);
     const count = existing ? increment(db, existing.row, reading, at) : 1;
     const positions = peers().filter(peer => {
       if (peer.n === reading.n || peer.subject !== question.subject) return false;
       const other = explainedIdentity(peer);
-      const prior = match(entries, other);
-      return prior ? prior === existing : sameExplainedItem(item, other);
+      const prior = match(entries, other, question.subject);
+      return prior ? prior === existing : sameExplainedItem(item, other, question.subject);
     }).map(peer => peer.n);
     relate(db, reading, id, positions);
     return count;
@@ -81,6 +81,9 @@ export const deleteExplanation = (db: Db, id: number) => db.prepare('DELETE FROM
 export const explainedCounts = (db: Db) => {
   const all = db.prepare('SELECT * FROM explained_questions ORDER BY last_at DESC, id DESC').all() as Row[];
   const bySubject = new Map([...Map.groupBy(all, row => row.subject)].map(([subj, rows]) => [subj, indexed(rows)] as const));
-  return (a: Attempt) => match(bySubject.get(a.originalSubject ?? a.subject) ?? [],
-    explainedIdentity({ ...a, question: a.originalQuestion ?? a.question }))?.row.count;
+  return (a: Attempt) => {
+    const subject = a.originalSubject ?? a.subject;
+    return match(bySubject.get(subject) ?? [],
+      explainedIdentity({ ...a, question: a.originalQuestion ?? a.question }), subject)?.row.count;
+  };
 };

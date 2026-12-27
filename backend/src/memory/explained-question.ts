@@ -1,4 +1,4 @@
-import { questionNumericText } from '@tutor/shared';
+import { questionNumericText, type Subject } from '@tutor/shared';
 import { clean, profileOfText, sameItem } from './question';
 
 const BRACKETS = /\(([^()]*)\)|\[([^\[\]]*)\]|【([^【】]*)】/gu;
@@ -32,5 +32,11 @@ export const explainedIdentity = (q: { question: string; figure?: Figure }) => {
 };
 
 type Identity = ReturnType<typeof explainedIdentity>;
-export const sameExplainedItem = (a: Identity, b: Identity): boolean =>
-  a.profile.numbers === b.profile.numbers && a.ops === b.ops && sameItem(a, b);
+const exactWording = (subject: Subject) => subject === 'chinese' || subject === 'english';
+
+export const sameExplainedItem = (a: Identity, b: Identity, subject: Subject): boolean => {
+  if (a.profile.numbers !== b.profile.numbers || a.ops !== b.ops) return false;
+  if (a.figure || b.figure) return sameItem(a, b);
+  if (exactWording(subject)) return a.profile.key === b.profile.key;
+  return sameItem(a, b);
+};
