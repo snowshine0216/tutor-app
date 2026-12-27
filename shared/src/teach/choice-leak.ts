@@ -1,0 +1,50 @@
+import { numberReply } from './numbers';
+import { spokenNumbers } from './spoken-numbers';
+import type { TeachItem } from './types';
+
+const prepare = (text: string) => text.normalize('NFKC').toLowerCase().trim();
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const whole = (text: string, key: string): boolean => {
+  const token = escape(prepare(key).replace(/[。.!?！？]+$/, ''));
+  if (!token) return false;
+  return /^[a-z]/.test(token) ? new RegExp(`\\b${token}\\b`, 'i').test(text) : text.includes(token);
+};
+
+const bothNamed = (text: string, item: TeachItem): boolean =>
+  (item.options ?? []).filter((option) => whole(text, option)).length >= 2;
+
+const placeOrForm = /第[一二两三四五1-5]个|后面那个|前面那个|\b(?:the )?(?:first|second|third) (?:one|word|option|choice)\b|\bthe one with s\b/i;
+const affirmDeny = /是[^，,。]{1,8}[，,]\s*不是|\bis for\b.+\bnot\b/i;
+const functionWord = /^(?:am|is|are|was|were|has|have|do|does)$/i;
+
+const askedAsAux = (text: string, key: string): boolean =>
+  new RegExp(`^(?:${escape(key)})\\b.+\\?$`, 'i').test(text.trim()) || new RegExp(`\\b(?:is|are) (?:he|she|tom|it)\\b`, 'i').test(text);
+
+const chosenOrExample = (text: string, key: string, item: TeachItem): boolean => {
+  if (!whole(text, key)) return false;
+  if (!functionWord.test(key)) return true;
+  if (askedAsAux(text, key) && !new RegExp(`\\b${escape(key)}\\s+(?:goes with|is for)\\b`, 'i').test(text)) return false;
+  const token = escape(prepare(key));
+  if (new RegExp(`(?:^|[.。!！]\\s*)${token}\\s+(?:goes with|is for)\\b|["“]${token}["”]|\\b${token}\\s+${token}\\b`, 'i').test(text)) return true;
+  const blank = prepare(item.question).split(/_{2,}|□/)[1]?.replace(/\s*\([^)]*\)\s*$/, '').trim() ?? '';
+  return Boolean(blank && new RegExp(`\\b(?!she\\b)[a-z]+\\s+${token}\\s+${escape(blank)}`, 'i').test(text));
+};
+
+const printedSame = (text: string, item: TeachItem): boolean => {
+  const key = numberReply(item.correctAnswer);
+  if (key === null || !spokenNumbers(item.question).includes(key)) return false;
+  if (/答案和减数一样|剩下的和拿走的一样多/.test(text)) return true;
+  const pair = text.match(/拿走\s*(\d+).{0,6}留下\s*(\d+)/);
+  return Boolean(pair && Number(pair[1]) === key && Number(pair[2]) === key);
+};
+
+export const choiceLeak = (text: string, item: TeachItem, childText = ''): boolean => {
+  const line = prepare(text);
+  if (printedSame(line, item)) return true;
+  if (!(item.options?.length)) return false;
+  if (placeOrForm.test(line) || affirmDeny.test(line)) return true;
+  if (bothNamed(line, item)) return false;
+  const key = item.correctAnswer;
+  if (childText && whole(prepare(childText), key)) return false;
+  return chosenOrExample(line, key, item) || (item.acceptedAnswers ?? []).some((answer) => chosenOrExample(line, answer, item));
+};

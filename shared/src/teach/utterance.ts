@@ -6,6 +6,7 @@ import { asNumbers } from './math-claims';
 import { countQuestions, splitSentences } from './speech-shape';
 import { numberGroundingProblems, statementNumberProblems, stepNumberSources } from './spoken-numbers';
 import { numberStatementProblems } from './number-statements';
+import { givesStepAnswer } from './step-answer';
 import { oneStatement } from './turn-statements';
 import { scoldsChild } from './tone';
 import type { NoteState, TalkLanguage, TeachItem, TeachStep } from './types';
@@ -105,7 +106,7 @@ const translationProblem = (text: string, ctx: SpokenCheckContext) =>
 const contentProblems = (text: string, ctx: SpokenCheckContext): string[] => [
   ...languageProblem(text, ctx),
   ...numberStatementProblems(text),
-  ...(!ctx.answerRevealed && leaksFinalAnswer(text, ctx.item) ? ['gives away the final answer before the last step'] : []),
+  ...(!ctx.answerRevealed && leaksFinalAnswer(text, ctx.item, ctx.childText) ? ['gives away the final answer before the last step'] : []),
   ...(scoldsChild(text) ? ['scolds the child'] : []),
   ...learnedProblem(text, ctx.noteState, ctx.learnedTopic ?? ctx.item.note?.topic),
   ...translationProblem(text, ctx),
@@ -128,6 +129,7 @@ export const statementProblems = (text: string, ctx: StatementContext, limit: nu
   ...(oneStatement(text) ? [] : ['expected one statement without a question']),
   ...lengthProblem(text, limit),
   ...contentProblems(text, { ...ctx, answerRevealed: false }),
+  ...(ctx.currentStep && givesStepAnswer(text, ctx.currentStep, ctx.item) ? ['gives away the step answer'] : []),
   ...(hasSingleOption(text, ctx.item) ? ['names only one worksheet option'] : []),
   ...statementNumberProblems(text, ctx.item, [...(ctx.numberSources ?? stepNumberSources(ctx.currentStep)), ctx.childText ?? '']),
 ];

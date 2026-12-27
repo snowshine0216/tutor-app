@@ -1,5 +1,5 @@
 import { offTopicTurn } from './turn-statements';
-import { ackLine, closingLine, HOW_PROMPT, nextLine, stepHint, stepQuestion, togetherAdvanceLine } from './lines';
+import { ackLine, closingLine, closingPrompt, howPrompt, nextLine, stepHint, stepQuestion, togetherAdvanceLine } from './lines';
 import type { SayReason, TeachEffect, TeachOutput, TeachState, TeachStep } from './types';
 
 const noteMentioned = (state: TeachState, text: string): boolean =>
@@ -18,8 +18,8 @@ export const stepAt = (state: TeachState, index = state.stepIndex): TeachStep =>
 };
 
 export const currentPrompt = (state: TeachState): string => {
-  if (state.awaitingHow) return HOW_PROMPT;
-  if (state.inClosing) return state.plan.closingQuestion;
+  if (state.awaitingHow) return howPrompt(state.language);
+  if (state.inClosing) return closingPrompt(state.plan.closingQuestion, state.item, state.language);
   return (state.awaitingHint ? stepHint : stepQuestion)(stepAt(state), state.language);
 };
 
@@ -64,9 +64,10 @@ const advanceToClosing = (state: TeachState, viaTogether: boolean): TeachOutput 
   const doneStep = stepAt(state);
   const base: TeachState = { ...state, misses: 0, unclearStreak: 0, silenceCount: 0, inClosing: true, usedTogether, awaitingHint: false, confused: 0,
     noteNamed: state.noteNamed || stepMentionsNote(state, doneStep) };
+  const closingQ = closingPrompt(state.plan.closingQuestion, state.item, base.language);
   const text = viaTogether
-    ? togetherAdvanceLine(doneStep, null, state.plan.closingQuestion, base.language)
-    : closingLine(state.item, state.plan.closingQuestion, usedTogether, base.language);
+    ? togetherAdvanceLine(doneStep, null, closingQ, base.language)
+    : closingLine(state.item, closingQ, usedTogether, base.language);
   const next = markNote(base, text);
   return { state: next, effects: [say(next, text, 'closing')] };
 };
@@ -79,7 +80,7 @@ export const advanceStep = (state: TeachState, viaTogether: boolean): TeachOutpu
   const base: TeachState = { ...state, stepIndex, misses: 0, unclearStreak: 0, silenceCount: 0, language, confused: 0,
     usedTogether: state.usedTogether || viaTogether, awaitingHint: false, noteNamed: state.noteNamed || stepMentionsNote(state, prevStep) };
   const text = viaTogether
-    ? togetherAdvanceLine(prevStep, stepAt(base), state.plan.closingQuestion, language)
+    ? togetherAdvanceLine(prevStep, stepAt(base), state.plan.closingQuestion, state.language, language)
     : nextLine(stepAt(base), language);
   const next = markNote(base, text);
   return { state: next, effects: [say(next, text, viaTogether ? 'together' : 'next')] };

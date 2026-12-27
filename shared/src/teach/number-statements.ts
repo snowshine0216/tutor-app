@@ -88,7 +88,7 @@ const checkClauses = (parts: readonly string[]): { bad: boolean; okClaim: boolea
     return { bad: acc.bad || badStatement(part, acc.subject), okClaim: acc.okClaim || ok, subject: nextSubject };
   }, { bad: false, okClaim: false });
 
-const badStatementGroup = (parts: readonly string[]): boolean => {
+const badStatementGroup = (parts: readonly string[], statement: boolean): boolean => {
   const trimmed = parts.map((p) => p.trim()).filter(Boolean);
   if (!trimmed.length) return false;
   if (trimmed.length === 1) return badStatement(trimmed[0]!);
@@ -99,6 +99,7 @@ const badStatementGroup = (parts: readonly string[]): boolean => {
   if (clauses.bad) return true;
   if (clauses.okClaim || pairedCapacity(asNumbers(full))) return false;
   if (spokenEquations(full).length === 1 && /[,，]\s*不?是\s*\d+/.test(asNumbers(full))) return !readsAsTrue(full);
+  if (statement && numberOccurrences(full).length >= 3 && !readsAsTrue(full)) return true;
   return hasResultClaim.test(full) && numberOccurrences(full).length >= 3 && !readsAsTrue(full);
 };
 
@@ -114,6 +115,9 @@ const statementClauses = (sentence: string, isQuestion: boolean): readonly strin
 // Every non-question clause goes through the same statement check; choice alternatives stay open.
 export const numberStatementProblems = (line: string): string[] => {
   const sentences = splitSentences(line);
-  const bad = sentences.some((sentence, i) => badStatementGroup(statementClauses(sentence, i === sentences.length - 1 && countQuestions(line) > 0)));
+  const bad = sentences.some((sentence, i) => {
+    const question = i === sentences.length - 1 && countQuestions(line) > 0;
+    return badStatementGroup(statementClauses(sentence, question), !question);
+  });
   return bad ? ['contains a false calculation or unreadable number statement; use a checked equation, split or comparison, or ask an open question'] : [];
 };

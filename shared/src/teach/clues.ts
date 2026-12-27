@@ -1,25 +1,13 @@
-import { answerForms } from './child-options';
-import { leaksFinalAnswer, mentionsWorksheetKey } from './answer-leak';
 import { stepHint, stepQuestion } from './lines';
 import { stepSources } from './plan-lines';
 import { stepNumberSources } from './spoken-numbers';
+import { givesStepAnswer } from './step-answer';
 import { beforeQuestion, statementRoom } from './turn-statements';
 import { statementProblems } from './utterance';
 import type { TeachItem, TeachPlan, TeachStep } from './types';
 
 const clueFields = (item: TeachItem) => item.kind === 'english' ? ['clue', 'clueZh'] as const : ['clue'] as const;
 type ClueField = ReturnType<typeof clueFields>[number];
-
-const givesStepAnswer = (text: string, step: TeachStep, item: TeachItem): boolean => {
-  const keys = step.check.kind === 'calc' ? [String(step.check.expected)] : step.check.accepted.flatMap(answerForms);
-  const { check: _, ...sheet } = item;
-  // Naming the calculation she is asked to do is a clue, not its result.
-  const worksheet = step.check.kind === 'calc' ? { ...sheet, check: { kind: 'arith' as const, expr: step.check.expr } } : sheet;
-  return keys.some((correctAnswer) => {
-    const checkItem = { ...worksheet, correctAnswer, acceptedAnswers: [] };
-    return leaksFinalAnswer(text, checkItem) || (step.check.kind === 'calc' && mentionsWorksheetKey(text, checkItem));
-  });
-};
 
 const knownByThen = (plan: TeachPlan, i: number): string[] => plan.steps.slice(0, i + 1).flatMap((step, at) => [
   ...stepNumberSources(step), ...(at < i ? stepSources(step, 'together') : [])]);

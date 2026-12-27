@@ -5,6 +5,7 @@ import { asNumbers, comparisonAnnounced, spokenEquations } from './math-claims';
 import { isInverseAddition, EXPRESSION, normalizeMath } from './math-expression';
 import { NUMBER_TOKEN, numberReply, numberWord } from './numbers';
 import { normalizeNumberNames, numberOccurrences, spokenNumbers } from './spoken-numbers';
+import { choiceLeak } from './choice-leak';
 import type { TeachItem } from './types';
 
 const prepare = (text: string) => text.normalize('NFKC').toLowerCase().trim();
@@ -166,8 +167,9 @@ const comparisonLeak = (text: string, sign: keyof typeof signWords, item: TeachI
   return sign !== '=' && !offers.test(text) && new RegExp(`开口朝${side}|大[的数](?:在|是)${side}边|${Math.max(left, right)}\\s*(?:比较)?[大小多少][，,]`).test(text);
 };
 
-export const leaksFinalAnswer = (text: string, item: TeachItem): boolean => {
+export const leaksFinalAnswer = (text: string, item: TeachItem, childText = ''): boolean => {
   const line = prepare(text);
+  if (choiceLeak(line, item, childText)) return true;
   const truth = truthOf(item.check);
   const math = item.kind === 'math_en' || item.kind === 'math_zh';
   const number = typeof truth === 'number' ? truth : math ? numberReply(item.correctAnswer) : null;

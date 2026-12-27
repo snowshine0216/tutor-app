@@ -7,7 +7,7 @@ import { numberReply } from './numbers';
 import { readReply, recoverReply } from './reply-reading';
 import {
   ackLine, clarifyLine, focusedReplyLine, closingDontUnderstandLine, endDontKnowLine, endLine, englishZhLine,
-  HOW_QUESTION, MAX_TURNS_LINE, nextLine, revealLine, silenceLine, softMissLine,
+  howQuestion, MAX_TURNS_LINE, nextLine, revealLine, silenceLine, softMissLine,
   startLine, stepHint, STOP_LINE, SUSPECT_LINE,
 } from './lines';
 import { advanceStep, closingPromptAgain, currentPrompt, endWith, finishTalk, markNote, say, stepAt, switchToZh } from './engine-state';
@@ -122,7 +122,7 @@ const handleAnswer = (state: TeachState, match: 'step' | 'hint' | 'early_final' 
   if (match === 'hint') return handleHintRight(clean);
   if (match === 'wrong') return handleMiss(clean, text, value);
   const next = { ...clean, awaitingHow: true };
-  return { state: next, effects: [say(next, HOW_QUESTION, 'early_right')] };
+  return { state: next, effects: [say(next, howQuestion(next.language), 'early_right')] };
 };
 
 const handleChild = (state: TeachState, rawText: string, said?: string | null): TeachOutput => {

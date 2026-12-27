@@ -42,7 +42,8 @@ export const togetherAdvanceLine = (
   nextStep: TeachStep | null,
   closingQ: string,
   lang: TalkLanguage,
-): string => `${stepTogether(step, lang)}${lang === 'en' ? ' ' : ''}${nextStep ? stepQuestion(nextStep, lang) : closingQ}`;
+  nextLang: TalkLanguage = lang,
+): string => `${stepTogether(step, lang)}${lang === 'en' || nextLang === 'en' ? ' ' : ''}${nextStep ? stepQuestion(nextStep, nextLang) : closingQ}`;
 
 export const silenceLine = (prompt: string, lang: TalkLanguage): string =>
   lang === 'en' ? `Take your time. ${prompt}` : `慢慢想，没关系。${prompt}`;
@@ -93,7 +94,13 @@ export const endDontKnowLine = (item: TeachItem, firstStep: TeachStep, lang: Tal
 };
 
 export const HOW_PROMPT = '你是怎么想的？';
+export const HOW_PROMPT_EN = 'How did you work it out?';
+export const howPrompt = (lang: TalkLanguage): string => lang === 'en' ? HOW_PROMPT_EN : HOW_PROMPT;
 export const HOW_QUESTION = `哇，你算出答案了！${HOW_PROMPT}`;
+export const howQuestion = (lang: TalkLanguage): string =>
+  lang === 'en' ? `You got it! ${HOW_PROMPT_EN}` : HOW_QUESTION;
+export const closingPrompt = (closingQ: string, item: TeachItem, lang: TalkLanguage): string =>
+  item.kind === 'english' && lang === 'zh' && !/[\u3400-\u9fff]/.test(closingQ) ? '你是怎么知道的？' : closingQ;
 export const STOP_LINE = '好呀，我们先停在这里，想听再叫我。';
 export const MAX_TURNS_LINE = '今天我们聊了不少，先歇一歇吧。';
 export const SUSPECT_LINE = '这题需要和大人一起看哦。';
