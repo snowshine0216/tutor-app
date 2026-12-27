@@ -4,17 +4,18 @@ import { checkPlaceValue, mentionsPlaceValue, placeValueSubject } from './place-
 import { numberOccurrences } from './spoken-numbers';
 
 const digits = (text: string): string => asNumbers(text).replace(/1共/g, '一共');
-const action = /拿走|拿出|拿|飞走|游走|移走|去掉|减去|减|弯下|加上|再加|添|再来|给了|给|swim|fly|\b(?:take|minus|away|add|plus|more|gets?|gives?)\b/i;
-const take = /拿走|拿出|拿|飞走|游走|移走|去掉|减去|减|弯下|swim|fly|\b(?:take|minus|away)\b/i;
-const add = /加上|再加|加|添|再来|来了|来|补给|给|\b(?:add|plus|more|gets?)\b/i;
+const action = /拿走|拿出|拿|飞走|游走|移走|去掉|减去|减|弯下|吃掉|吃了|送走|借走|用掉|用了|少了|摔坏|加上|再加|添|再来|给了|给|买了|又买|多了|得到|送来|swim|fly|\b(?:take|minus|away|add|plus|more|gets?|gives?)\b/i;
+const take = /拿走|拿出|拿|飞走|游走|移走|去掉|减去|减|弯下|吃掉|吃了|送走|借走|用掉|用了|少了|摔坏|swim|fly|\b(?:take|minus|away)\b/i;
+const add = /加上|再加|加|添|再来|来了|(?<!原)来|补给|给|买了|又买|多了|得到|送来|\b(?:add|plus|more|gets?)\b/i;
 const give = /从\s*(\d+).{0,8}(?:拿|取)出?\s*(\d+).{0,6}给\s*(\d+)|(?:take|give)\s+(\d+)\s+from\s+(\d+)\s+to\s+(?:make\s+)?(\d+)/i;
-const beforeMark = /(?:还剩(?!下)|(?<!还)剩(?!下)|还有|留下|现在有|(?<!没)有|一共|合起来|加起来|凑成|凑满|凑(?=\d)|变成|就是|得|是|into|\b(?:left|makes|leaves|is)\b)\s*$/i;
+const beforeMark = /(?:还剩下(?!的)|剩下(?!的)|还剩(?!下)|(?<!还)剩(?!下)|还有|留下|现在有|(?<!没)有|一共|合起来|加起来|凑成|凑满|凑(?=\d)|变成|就是|得|是|into|\b(?:left|makes|leaves|is)\b)\s*$/i;
 const afterMark = /^\s*(?:(?:个|只|块|颗|支|根)|[a-z]+)?\s*(?:is |are )?left\b/i;
 const placeMark = /(?:十位|10位|个位|百位|左边|右边)\s*(?:也)?是\s*$/;
 const denied = /(?:不是|不等于|并非|\bis not\b|\bare not\b|\bnot)\s*$/i;
 const asked = /(?:几|多少|吗|what|how many)\s*$/i;
 const clock = /^\s*(?:点|时|分|半)|^\s*o'?clock\b/i;
-const outcome = /(?:还剩(?!下)|(?<!还)剩(?!下)|还有|留下|现在有|变成|就是|得|凑成|凑满|合起来|加起来|\b(?:left|makes|leaves)\b)\s*$/i;
+const outcome = /(?:还剩下(?!的)|剩下(?!的)|还剩(?!下)|(?<!还)剩(?!下)|还有|留下|现在有|变成|就是|得|凑成|凑满|合起来|加起来|\b(?:left|makes|leaves)\b)\s*$/i;
+const addedRemaining = /(?:加|和)\s*(?:还)?剩下(?!的)\s*$/;
 
 type Hit = { value: number; before: string; after: string; at: number };
 type Clause = { text: string; start: number };
@@ -45,6 +46,7 @@ const inClause = (hit: Hit, clause: Clause): boolean =>
 const resultsOf = (text: string): Hit[] =>
   hitsOf(text).filter((hit) =>
     (beforeMark.test(hit.before) || afterMark.test(hit.after))
+    && !addedRemaining.test(hit.before)
     && !asked.test(hit.after) && !placeMark.test(hit.before) && !denied.test(hit.before));
 
 const pairHits = (result: number, others: readonly number[], signs: readonly number[]): boolean =>
