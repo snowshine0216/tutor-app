@@ -142,27 +142,28 @@ const GradeSelect = ({ list, value, onSave, onError }: { list: readonly GradeOpt
 };
 
 const useTypedAge = (onSave: Props['onSave']) => {
-  const typed = useRef({ pending: 0, saved: false });
+  const typed = useRef({ pending: 0, saved: false, refused: false });
   const saveAge = async (age: number) => {
     typed.current = { ...typed.current, pending: typed.current.pending + 1 };
     const saved = await onSave({ age }, 'age');
-    typed.current = { pending: typed.current.pending - 1, saved: typed.current.saved || saved === true };
+    typed.current = { ...typed.current, pending: typed.current.pending - 1, saved: typed.current.saved || saved === true };
     return saved;
   };
-  const ageTyped = () => typed.current.pending > 0 || typed.current.saved;
-  return { ageTyped, saveAge };
+  const setAgeRefused = (refused: boolean) => { typed.current = { ...typed.current, refused }; };
+  const ageTyped = () => typed.current.pending > 0 || typed.current.saved || typed.current.refused;
+  return { ageTyped, saveAge, setAgeRefused };
 };
 
 export const ProfileFields = ({ settings, grades, onSave, onError }: Props) => {
   const list = safeGrades(grades);
   const p = safeProfileValues(settings, list);
-  const { ageTyped, saveAge } = useTypedAge(onSave);
+  const { ageTyped, saveAge, setAgeRefused } = useTypedAge(onSave);
   const changeGrade = (grade: string) => onSave(gradePatch(grade, list, p.grade, p.age, ageTyped()), 'grade');
   return (
     <>
       <div className="row profile-row">
         <GradeSelect list={list} value={p.grade} onSave={changeGrade} onError={(text) => onError('grade', text)} />
-        <AgeInput value={p.age} onSave={saveAge} onError={(text) => onError('age', text)} />
+        <AgeInput value={p.age} onSave={saveAge} onError={(text) => { setAgeRefused(Boolean(text)); onError('age', text); }} />
         <TextbookInput value={p.textbook} onSave={(textbook) => onSave({ textbook }, 'textbook')} onError={(text) => onError('textbook', text)} />
       </div>
       <NoteField value={p.learnerNote} onSave={(learnerNote) => onSave({ learnerNote }, 'learnerNote')} onError={(text) => onError('learnerNote', text)} />

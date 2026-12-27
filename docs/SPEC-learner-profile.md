@@ -17,7 +17,7 @@ New settings, saved the same way as the others (each field on leaving it, invali
 | `textbook` | 教材 | up to 20 characters, not empty | 人教版 |
 | `learnerNote` | 老师要知道的事 | up to 200 characters, may be empty | empty |
 
-- They stand with the child's name under **孩子和老师**. Choosing another grade also sets that grade's usual age only when the current age is the current grade's usual age and no age was typed on this visit. A typed age takes priority while its save is pending, and a failed save is not treated as a change by hand. The grade change keeps the textbook and the note.
+- They stand with the child's name under **孩子和老师**. Choosing another grade also sets that grade's usual age only when the current age is the current grade's usual age and no age was typed on this visit. A typed age takes priority while its save is pending, an age typed and refused by validation counts as typed (so the grade change sends only the grade, keeps the error, and never claims the age is saved), and a failed server save is not treated as a change by hand. The grade change keeps the textbook and the note.
 - A failed save shows 保存失败 beside the field and keeps typed values. Correcting the field clears its matching message at the top of the page, even when returning to the saved value.
 - Under the note: `会随问题发给 AI 模型，请不要写全名、学校或地址。例如：看图比看字快，害怕计时。`
 - A server that is older than the setting, or a stored value from a newer one, must not break 设置.
