@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  chineseContentIssues, englishTaskType, parseRequirementSpec, practiceDiversity, questionVariant, requirementIssues, transferVariant,
+  chineseContentIssues, englishTaskType, englishTaskTypes, parseRequirementSpec, practiceDiversity, questionVariant, requirementIssues, transferVariant,
 } from './practice-diversity';
 
 const questions = (texts: string[]) => texts.map((q_zh) => ({ q_zh, q_en: '' }));
@@ -86,4 +86,28 @@ describe('worksheet variety', () => {
 it('counts the actual question being asked even when the story starts with 原来', () => {
   expect(transferVariant('小猫原来有12条鱼，小狗有6条鱼。小猫给小狗几条鱼，两边一样多？')).toBe('求移动数量');
   expect(transferVariant('哥哥原来比妹妹多10个，给她3个后现在还多几个？')).toBe('求移动后相差');
+});
+
+it('R360: reports every English task form an item really has without conflating plain dialogue or spelling', { meta: { guards: ['R360.1'] } }, () => {
+  expect(englishTaskTypes({ q_en: 'A: Where ___ you live?\nB: I live in China.', q_zh: '' })).toEqual(['dialogue', 'fill-blank']);
+  expect(englishTaskTypes({
+    q_en: 'Ben has a cut on his hand. Lily puts a bandage on his hand. Ben says, "Thank you."\nWhat does Lily put on Ben\'s hand?',
+    q_zh: '',
+  })).toEqual(['dialogue', 'reading']);
+  expect(englishTaskTypes({ q_en: 'A: When do you eat lunch?\nB: I eat it at noon.', q_zh: '' })).toEqual(['dialogue']);
+  expect(englishTaskTypes({ q_en: 'Write the missing letter: h __ me', q_zh: '' })).toEqual(['spelling']);
+});
+
+it('R360: skips requested type enforcement per batch and enforces it across the whole sheet', { meta: { guards: ['R360.2'] } }, () => {
+  const req = 'English only; include fill in the blank, dialogue, reading, spelling';
+  const noFillBlank = [
+    { q_en: 'A: When do you eat lunch?\nB: I eat it at noon.', q_zh: '', choices: [] },
+    { q_en: 'Ben has a cut on his hand. Lily puts a bandage on his hand.\nWhat does Lily use?', q_zh: '', choices: [] },
+    { q_en: 'Write the missing letter: h __ me', q_zh: '', choices: [] },
+    { q_en: 'A: Do you like milk?\nB: Yes, I do.', q_zh: '', choices: ['Yes, I do.', 'No, thanks.'] },
+  ];
+  expect(requirementIssues(noFillBlank, req, 'english', { batch: true })).toEqual([]);
+  expect(requirementIssues(noFillBlank, req, 'english', { batch: false })).toEqual([
+    'Missing requested question types: fill-blank',
+  ]);
 });
