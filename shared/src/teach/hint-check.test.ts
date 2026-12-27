@@ -44,3 +44,17 @@ it('PLAN: B4 a translated English hint needs an accepted reply in each language'
   const proposed = { ...plan, steps: [enFirst, enLast] };
   expect(planProblems(proposed, english).join(' ')).toMatch(/hint check.*both languages/);
 });
+
+it('STEP: an open hint never hides the step answer or the final answer', { meta: { guards: ['R367.47'] } }, () => {
+  const send = (state: ReturnType<typeof startTalk>['state'], text: string) => stepTalk(state, { type: 'child', text });
+  const open = send(startTalk(item, plan).state, '够').state;
+  expect(send(open, '不够').state).toMatchObject({ stepIndex: 1, misses: 0 });
+  expect(send(open, '5').effects[0]).toMatchObject({ reason: 'early_right' });
+  const calc = { kind: 'calc', expr: '10-8', expected: 2 } as const;
+  const next = { ...last, question: '10 减 8 得几？', check: calc };
+  for (const hintCheck of [calc, { kind: 'calc', expr: '9-8', expected: 1 } as const]) {
+    const p = { ...plan, steps: [{ ...next, hintCheck }, last] };
+    const hint = send(startTalk(item, p).state, '不知道').state;
+    expect(send(hint, '2').state).toMatchObject({ stepIndex: 1, misses: 0 });
+  }
+});

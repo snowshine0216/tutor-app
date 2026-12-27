@@ -38,7 +38,7 @@ const checkEnds = (talk: TalkTranscript): CheckResult => {
   return last?.role === 'tutor' && last.reason === 'done' ? pass() : fail('the talk did not reach its closing response');
 };
 
-const isMiss = (turn: ChildTurn) => ['wrong', 'dont_know', 'dont_understand'].includes(turn.event);
+const isMiss = (turn: ChildTurn) => ['wrong', 'dont_know', 'silence'].includes(turn.event);
 const lastStepEarned = (talk: TalkTranscript, i: number, stepIndex: number): boolean => {
   const last = talk.plan.steps.length - 1;
   const previous = talk.turns[i - 1];

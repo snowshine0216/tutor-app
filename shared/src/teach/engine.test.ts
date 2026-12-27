@@ -105,13 +105,14 @@ describe('teach engine', () => {
     expect(r2.effects.some((e) => e.kind === 'say' && e.reason === 'ack_only')).toBe(true);
   });
 
+  // Historical guard retained. Round 5 replaces the soft miss with a narrower question.
   it('STEP: second unclear answer in a row becomes a soft miss without 不对', { meta: { guards: ['R365.52'] } }, () => {
     const u1 = stepTalk(startTalk(mathItem, mathPlan).state, { type: 'child', text: '鸟儿飞来飞去' });
     expect([u1.state.stepIndex, u1.state.misses]).toEqual([0, 0]);
     expect(u1.effects.some((e) => e.kind === 'say' && e.reason === 'clarify')).toBe(true);
     const u2 = stepTalk(u1.state, { type: 'child', text: '树叶落下来了' });
-    expect([u2.state.stepIndex, u2.state.misses]).toEqual([0, 1]);
-    expect(u2.effects.some((e) => e.kind === 'say' && e.reason === 'unknown')).toBe(true);
+    expect([u2.state.stepIndex, u2.state.misses]).toEqual([0, 0]);
+    expect(u2.effects.some((e) => e.kind === 'say' && e.reason === 'clarify')).toBe(true);
     expect(u2.effects.filter((e) => e.kind === 'say').every((e) => !e.text.includes('不对'))).toBe(true);
   });
 
@@ -143,4 +144,32 @@ describe('teach engine', () => {
     const enSay = enM2.effects.find((e) => e.kind === 'say' && e.reason === 'miss_twice');
     expect(enSay?.kind === 'say' && !enSay.text.includes('手指') && !enSay.text.includes('圆点')).toBe(true);
   });
+});
+
+it('STEP: consecutive unclear replies offer choices without spending any misses', { meta: { guards: ['R367.51'] } }, () => {
+  const first = { ...mathPlan.steps[0]!, check: { kind: 'accepted' as const, accepted: ['不够'], wrong: ['够'] } };
+  const start = startTalk(mathItem, { ...mathPlan, steps: [first, ...mathPlan.steps.slice(1)] });
+  const turn = ['鸟儿飞来飞去', '树叶落下来了'].reduce(
+    (prev, text) => stepTalk(prev.state, { type: 'child', text }), start,
+  );
+  expect(turn.state).toMatchObject({ stepIndex: 0, misses: 0, awaitingHint: false });
+  expect(turn.effects[0]).toMatchObject({ reason: 'clarify', text: '你可以选“不够”还是“够”？' });
+});
+
+it('STEP: asking for help opens a hint and timed silence counts at most once per reply', { meta: { guards: ['R367.68'] } }, () => {
+  const first = { ...mathPlan.steps[0]!, hintCheck: { kind: 'accepted' as const, accepted: ['小'] } };
+  const initial = startTalk(mathItem, { ...mathPlan, steps: [first, ...mathPlan.steps.slice(1)] }).state;
+  const help = stepTalk(initial, { type: 'dont_understand' });
+  expect(help.state).toMatchObject({ awaitingHint: true, misses: 0 });
+  const silent = stepTalk(help.state, { type: 'silence', elapsedMs: 8000 });
+  expect(silent.state).toMatchObject({ misses: 1, silenceCount: 1 });
+  expect(stepTalk(silent.state, { type: 'silence', elapsedMs: 8000 }).state.misses).toBe(1);
+});
+
+it('STEP: a repeat between unclear replies starts a fresh clarification streak', { meta: { guards: ['R367.73'] } }, () => {
+  const initial = startTalk(mathItem, mathPlan).state;
+  const events = ['鸟儿飞来飞去', '再说一遍', '树叶落下来了'];
+  const result = events.reduce((prev, text) => stepTalk(prev.state, { type: 'child', text }), { state: initial, effects: [] } as ReturnType<typeof stepTalk>);
+  expect(result.state).toMatchObject({ unclearStreak: 1, misses: 0 });
+  expect(result.effects[0]).toMatchObject({ reason: 'clarify', text: expect.stringContaining(mathPlan.steps[0]!.question) });
 });

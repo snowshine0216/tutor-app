@@ -1,7 +1,7 @@
 // Pure state machine for the teaching talk (T149, docs/SPEC-teaching-talk.md §3–§4).
 // Code owns the step; the speaker only speaks. Spoken lines come from lines.ts so plan checks stay exact.
 import {
-  ackLine, clarifyLine, closingDontUnderstandLine, endDontKnowLine, endLine, englishZhLine,
+  ackLine, clarifyLine, focusedReplyLine, closingDontUnderstandLine, endDontKnowLine, endLine, englishZhLine,
   HOW_QUESTION, MAX_TURNS_LINE, missTwiceLine, nextLine, silenceLine, softMissLine,
   startLine, stepHint, STOP_LINE, SUSPECT_LINE,
 } from './lines';
@@ -70,7 +70,8 @@ const handleDontUnderstand = (state: TeachState): TeachOutput => {
     const q = next.awaitingHint ? currentPrompt(next) : englishZhLine(stepAt(next));
     return { state: next, effects: [say(next, q, 'english_zh', { returnQuestion: q })] };
   }
-  return handleMiss(state, '不懂', true);
+  const next = { ...state, awaitingHint: Boolean(stepAt(state).hintCheck), unclearStreak: 0 };
+  return { state: next, effects: [say(next, softMissLine(stepAt(next), next.language), 'english_zh')] };
 };
 
 const handleClosingReply = (state: TeachState, parsedKind: string, text: string): TeachOutput => {
@@ -81,7 +82,11 @@ const handleClosingReply = (state: TeachState, parsedKind: string, text: string)
 };
 
 const handleStepPrompt = (state: TeachState, kind: 'ack_only' | 'off_topic' | 'clarify', text: string): TeachOutput => {
-  if (kind === 'clarify' && state.unclearStreak >= 1) return handleMiss(state, text, true);
+  if (kind === 'clarify' && state.unclearStreak >= 1) {
+    const next = { ...state, awaitingHint: false, unclearStreak: 0 };
+    const line = focusedReplyLine(stepAt(next), next.item, next.language, next.stepIndex === next.plan.steps.length - 1);
+    return { state: next, effects: [say(next, line, 'clarify')] };
+  }
   const next: TeachState = { ...state, unclearStreak: kind === 'clarify' ? state.unclearStreak + 1 : 0 };
   const q = currentPrompt(next);
   if (kind === 'off_topic') return { state: next, effects: [say(next, q, 'off_topic', { source: 'model', childText: text, returnQuestion: q })] };
@@ -95,24 +100,31 @@ const childStep = (state: TeachState): TeachStep => {
   return { ...step, question: step.hint, questionZh: step.hintZh, check: step.hintCheck };
 };
 
-const handleRight = (state: TeachState): TeachOutput => {
-  if (!state.awaitingHint) return advanceStep(state, false);
+const handleHintRight = (state: TeachState): TeachOutput => {
   const next = { ...state, awaitingHint: false };
   return { state: next, effects: [say(next, nextLine(stepAt(next), next.language), 'hint_right')] };
 };
 
-const handleAnswer = (state: TeachState, match: 'step' | 'early_final' | 'wrong', text: string): TeachOutput => {
+const handleAnswer = (state: TeachState, match: 'step' | 'hint' | 'early_final' | 'wrong', text: string): TeachOutput => {
   const clean = { ...state, unclearStreak: 0 };
-  if (match === 'step') return handleRight(clean);
+  if (match === 'step') return advanceStep(clean, false);
+  if (match === 'hint') return handleHintRight(clean);
   if (match === 'wrong') return handleMiss(clean, text, false);
-  if (state.awaitingHint) return handleStepPrompt(state, 'clarify', text);
   const next = { ...clean, awaitingHow: true };
   return { state: next, effects: [say(next, HOW_QUESTION, 'early_right')] };
 };
 
+const readReply = (state: TeachState, raw: string) => {
+  const main = readChildUtterance(raw, stepAt(state), state.item);
+  if (!state.awaitingHint || (main.kind === 'answer' && main.match !== 'wrong')) return main;
+  const hint = readChildUtterance(raw, childStep(state), state.item);
+  if (hint.kind === 'answer') return hint.match === 'step' ? { ...hint, match: 'hint' as const } : hint;
+  return main.kind === 'answer' ? main : hint;
+};
+
 const handleChild = (state: TeachState, rawText: string): TeachOutput => {
-  const base = { ...state, silenceCount: 0 };
-  const parsed = readChildUtterance(rawText, childStep(state), state.item);
+  const parsed = readReply(state, rawText);
+  const base = { ...state, silenceCount: 0, unclearStreak: parsed.kind === 'unclear' ? state.unclearStreak : 0 };
   switch (parsed.kind) {
     case 'stop': return finishTalk(base, STOP_LINE, 'stopped', false);
     case 'wait': return { state: base, effects: [{ kind: 'wait' }] };
@@ -121,7 +133,7 @@ const handleChild = (state: TeachState, rawText: string): TeachOutput => {
   }
 };
 
-const handleChildReply = (state: TeachState, parsed: ReturnType<typeof readChildUtterance>, text: string): TeachOutput => {
+const handleChildReply = (state: TeachState, parsed: ReturnType<typeof readReply>, text: string): TeachOutput => {
   if (state.awaitingHow || state.inClosing) return handleClosingReply(state, parsed.kind, text);
   switch (parsed.kind) {
     case 'dont_understand': return handleDontUnderstand(state);
@@ -136,8 +148,14 @@ const handleChildReply = (state: TeachState, parsed: ReturnType<typeof readChild
 const handleSilence = (state: TeachState, elapsedMs: number): TeachOutput => {
   if (elapsedMs < SILENCE_PROMPT_MS || state.silenceCount >= 1) return { state, effects: [{ kind: 'wait' }] };
   const turns = state.turns + 1;
-  const counted: TeachState = { ...state, turns, silenceCount: 1 };
+  const isStep = !state.inClosing && !state.awaitingHow;
+  const misses = state.misses + Number(isStep);
+  const counted: TeachState = { ...state, turns, silenceCount: 1, misses, unclearStreak: 0 };
   if (turns >= MAX_TALK_TURNS) return finishTalk(counted, MAX_TURNS_LINE, 'max_turns', false);
+  if (isStep && misses >= 2) {
+    const base = { ...counted, awaitingHint: Boolean(stepAt(counted).hintCheck) };
+    return missEffects(base, stepAt(base), '', true);
+  }
   const prompt = currentPrompt(counted);
   return { state: counted, effects: [say(counted, silenceLine(prompt, counted.language), 'silence', { returnQuestion: prompt })] };
 };
@@ -169,7 +187,7 @@ export const stepTalk = (state: TeachState, event: EngineEvent): TeachOutput => 
   const turns = state.turns + 1;
   const counted: TeachState = { ...state, turns };
   if (turns >= MAX_TALK_TURNS) return finishTalk(counted, MAX_TURNS_LINE, 'max_turns', false);
-  if (event.type === 'repeat') return repeatPrompt(counted);
+  if (event.type === 'repeat') return repeatPrompt({ ...counted, unclearStreak: 0 });
   if (event.type === 'dont_understand') return handleDontUnderstand(counted);
   return event.type === 'child' ? handleChild(counted, event.text) : { state, effects: [] };
 };

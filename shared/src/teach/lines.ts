@@ -1,5 +1,6 @@
 // Single source of truth for every spoken line the engine builds from a TeachPlan.
 // Both engine.ts and plan.ts call these functions so plan validation cannot drift from runtime speech.
+import { numberReply } from './numbers';
 import type { TalkLanguage, TeachItem, TeachStep } from './types';
 
 export const stepQuestion = (step: TeachStep, lang: TalkLanguage): string =>
@@ -98,3 +99,16 @@ export const HOW_QUESTION = `哇，你算出答案了！${HOW_PROMPT}`;
 export const STOP_LINE = '好呀，我们先停在这里，想听再叫我。';
 export const MAX_TURNS_LINE = '今天我们聊了不少，先歇一歇吧。';
 export const SUSPECT_LINE = '这题需要和大人一起看哦。';
+
+export const focusedReplyLine = (step: TeachStep, item: TeachItem, lang: TalkLanguage, _isLast: boolean): string => {
+  const check = step.check;
+  const number = check.kind === 'calc' ? typeof check.expected === 'number' : check.accepted.every((key) => numberReply(key) !== null);
+  if (number) return lang === 'en' ? 'Can you say just the number?' : '可以只说数字吗？';
+  const choices = check.kind === 'accepted' ? [check.accepted[0], check.wrong?.[0]] : item.options?.slice(0, 2);
+  if (choices?.[0] && choices[1]) {
+    const options = choices.map((choice) => quote(choice!)).join(lang === 'en' ? ' or ' : '还是');
+    const question = lang === 'en' ? `Would you say ${options}?` : `你可以选${options}？`;
+    if (question.length <= 65) return question;
+  }
+  return lang === 'en' ? 'Can you say just your answer?' : '只说你的答案，可以吗？';
+};

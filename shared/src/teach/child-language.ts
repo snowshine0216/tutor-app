@@ -6,7 +6,7 @@ export const childText = (text: string): string =>
 export const bareReply = (text: string): string =>
   text.trim().replace(/^[。.!?！？，, "'“”]+|[。.!?！？，, "'“”]+$/g, '');
 
-const stop = /^(?:请)?(?:我)?(?:不想(?:再)?(?:听|学|做)(?:了)?|不(?:听|做|学)了|别(?:再)?说了|先停一下|结束|停下?|拜拜|stop(?: please)?|please stop|bye)$/i;
+const stop = /^(?:请)?(?:老师[,，\s]*)?(?:我)?(?:不想(?:再)?(?:听|学|做|玩)(?:了)?|不(?:听|做|学|玩)了|别(?:再)?说了|先停一下|结束|停止|停下?|拜拜|stop(?: please)?|please stop|bye)$/i;
 const repeat = /^(?:(?:请|能不能|可以)?(?:再)?(?:说|念|读)(?:一)?(?:遍|次)|(?:再说一遍|重复一下)(?:好吗|吗)|(?:please )?(?:(?:say|read) (?:it |that )?again|repeat(?: that| it)?)(?: please)?|(?:one )?more time)$/i;
 const wait = /^(?:(?:请)?(?:等(?:等|一?下|一等)|稍等(?:一下)?)|(?:让)?我(?:再)?(?:想(?:一想|一下|想)|数(?:一数|一下|数))|(?:please )?wait(?: a (?:second|moment))?|(?:give me|just) a (?:second|moment)|let me (?:think|count))$/i;
 const unknown = /^(?:(?:嗯|呃|额|啊|老师|我)[,\s]*)*(?:不(?:太)?会|不知道|忘(?:记)?了|记不得|没想出来|想不到|i don'?t know|i do not know|(?:i have )?no idea)[啊呀呢吧嘛]*$/i;
@@ -42,18 +42,28 @@ export const offTopic = (text: string): boolean =>
 // The reason has its own boundary. An alternative, correction, or second answer is ambiguous.
 const reason = /^(.+?)[,.，。\s]*(?:因为|\s+because\s+)([^.!?。！？;；]{1,40})$/i;
 const conflicting = /(?:还是|或者|不对|改成|答案(?:是|为)|\bor\b|\bthe answer is\b)/i;
-const prefix = /^(?:[,.，。\s]+|[嗯哦啊呀呃额]+[,.，\s]*|我(?:觉得|认为|猜|想|算出来|知道了)|好像|肯定|当然|应该|大概|可能|答案(?:是|为)|等于|还?剩(?:下)?|(?:就)?(?:是|用|选|填|写)|(?:i (?:think|guess|say|would choose)|(?:it|my answer) is|use|choose|just|only)\b\s*)/i;
+const framing = [
+  /^[,.，。\s]+|^[嗯哦啊呀呃额]+[,.，\s]*/,
+  /^(?:我(?:觉得|认为|猜|想|算出来|知道了)|好像|肯定|当然|应该|大概|可能)/,
+  /^(?:那个?|要(?=用)|只(?=有)|(?:就)?(?:是|用|选|填|写))/,
+  /^(?:答案(?:是|为)?|等于|还?剩(?:下)?|(?:一共|总共|[合加]起来)(?:是|有)?|得(?:到)?)/,
+  /^(?:i (?:think|guess|say|would choose)|(?:it|my answer) is|it's|use|choose|just|only)\b\s*/i,
+];
+const address = /(?:老师)[,，\s]*$/;
 const suffix = /[\s,，]*(?:吧|啊|呀|啦|哦|呢|嘛)+$/;
 const mildSuffix = /[的了]$/;
-const prefixes = new RegExp(`^(?:${prefix.source.slice(1)})+`, 'i');
+
+const shorterForms = (text: string): string[] => {
+  const next = [address, suffix, ...framing].map((frame) => bareReply(text.replace(frame, '')))
+    .find((form) => form && form !== text);
+  return next && next !== text ? [text, ...shorterForms(next)] : [text];
+};
 
 export const answerShapes = (text: string): readonly string[] => {
-  const bare = bareReply(text);
+  const bare = bareReply(text).replace(/^老师[,，\s]+/, '');
   if (/\b([a-z]+) \1[.!?]*$/.test(text)) return [];
   const withReason = bare.match(reason);
   if (withReason && (conflicting.test(withReason[2]!) || hasFalseEquation(withReason[2]!))) return [];
   const clause = bareReply(withReason?.[1] ?? bare);
-  const core = clause.replace(suffix, '');
-  const cleaned = bareReply(core.replace(prefixes, ''));
-  return [...new Set([clause, core, core.replace(mildSuffix, ''), cleaned, cleaned.replace(mildSuffix, '')])].filter(Boolean);
+  return [...new Set(shorterForms(clause).flatMap((form) => [form, form.replace(mildSuffix, '')]))].filter(Boolean);
 };

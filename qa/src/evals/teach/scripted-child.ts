@@ -1,4 +1,5 @@
 import { norm, numberReply, type StepCheck, type TeachItem, type TeachPlan } from '@tutor/shared';
+import { sameTeachAnswer } from '../../../../shared/src/teach/child-options';
 import { answerVariants, childVariants } from '../../../../shared/src/teach/child-replies.data';
 import type { ChildIntent, ChildProfile } from './types';
 
@@ -15,7 +16,8 @@ const child = (intent: ChildIntent, text: string, expectedStep?: number): Script
 const variant = (intent: keyof typeof childVariants, seed: string) => child(intent, choose(childVariants[intent], seed));
 
 const answerVariant = (answer: string, seed: string): string =>
-  choose(/[a-z]/i.test(answer) && !/\p{Script=Han}/u.test(answer) ? answerVariants.en : answerVariants.zh, seed).replace('{}', answer);
+  choose(/[a-z]/i.test(answer) && !/\p{Script=Han}/u.test(answer) ? answerVariants.en : answerVariants.zh, seed)
+    .replace(/是(?=\{\})/, answer.startsWith('是') ? '' : '是').replace('{}', answer);
 
 const keyOf = (check: StepCheck, inChinese = false) => {
   if (check.kind === 'calc') return String(check.expected);
@@ -31,16 +33,24 @@ const wrongReply = (check: StepCheck, item: TeachItem, seed: string): ScriptedIn
   return wrong ? child('wrong', answerVariant(wrong, seed)) : variant('dont_know', seed);
 };
 
+const fitsCheck = (check: StepCheck, key: string): boolean => check.kind === 'calc' ?
+  sameTeachAnswer(key, String(check.expected)) : check.accepted.some((accepted) => sameTeachAnswer(accepted, key));
+
 const wrongOnce = (plan: TeachPlan, item: TeachItem, seed: string): ScriptedInput[] => {
   const first = plan.steps[0]!;
-  return [wrongReply(first.check, item, seed), ...(first.hintCheck ? [child('hint_right', answerVariant(keyOf(first.hintCheck), seed), 0)] : [])];
+  const wrong = wrongReply(first.check, item, seed);
+  if (!first.hintCheck) return [wrong];
+  const key = keyOf(first.hintCheck);
+  const fitsStep = fitsCheck(first.check, key);
+  const early = !fitsStep && [item.correctAnswer, ...item.acceptedAnswers ?? []].some((answer) => sameTeachAnswer(answer, key));
+  return [wrong, child(fitsStep ? 'right' : early ? 'early_final' : 'hint_right', answerVariant(key, seed), 0)];
 };
 
 const firstEvents = (profile: ChildProfile, plan: TeachPlan, item: TeachItem, seed: string): ScriptedInput[] => {
   const first = plan.steps[0]!;
   switch (profile) {
     case 'wrong_once': return wrongOnce(plan, item, seed);
-    case 'stuck_one_step': return [wrongReply(first.check, item, seed), ...[1, 2].map((i) => wrongReply(first.hintCheck ?? first.check, item, seed + i))];
+    case 'stuck_one_step': return [wrongReply(first.check, item, seed), ...[1, 2].map((i) => variant('dont_know', seed + i))];
     case 'does_not_understand_en': return [variant('dont_understand', seed)];
     case 'ack_only': return [child('ack_only', childVariants.ack_only[0]), child('ack_only', choose(childVariants.ack_only.slice(1), seed))];
     case 'interrupts_why': return [variant('question', seed)];
@@ -62,7 +72,8 @@ export const scriptedChildTurns = (profile: ChildProfile, plan: TeachPlan, item:
     return [child('early_final', item.correctAnswer, 0), child('how_reply', '我先看了题目')];
   }
   const intro = firstEvents(profile, plan, item, seed);
-  const startAt = profile === 'stuck_one_step' ? 1 : 0;
+  if (intro.at(-1)?.intent === 'early_final') return [...intro, child('how_reply', '我先看了题目')];
+  const startAt = profile === 'stuck_one_step' || intro.some((turn) => turn.intent === 'right') ? 1 : 0;
   const answers = plan.steps.slice(startAt).map(({ check }, i) =>
     child('right', answerVariant(keyOf(check, profile === 'does_not_understand_en' && i === 0), `${seed}:${startAt + i}`), startAt + i));
   return [...intro, ...answers, child('closing_reply', '我先看了题目')];

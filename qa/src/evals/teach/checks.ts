@@ -104,7 +104,7 @@ const stepSkipIndex = (turns: readonly TranscriptTurn[]): number => {
     const next = turns[i + 1];
     if (!next || next.role !== 'tutor') return false;
     const advanced = next.stepIndex > cur.stepIndex;
-    const wasMiss = cur.event === 'wrong' || cur.event === 'dont_know' || cur.event === 'dont_understand';
+    const wasMiss = cur.event === 'wrong' || cur.event === 'dont_know' || cur.event === 'silence';
     if (wasMiss) state.misses += 1;
     const ok = cur.event === 'right' || (state.misses >= 3 && next.reason === 'together');
     if (advanced) state.misses = 0;

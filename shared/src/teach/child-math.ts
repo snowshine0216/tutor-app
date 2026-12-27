@@ -4,10 +4,10 @@ import { NUMBER_TOKEN, numberReply, numberWord } from './numbers';
 import { splitAsked } from './question-math';
 import type { TeachItem, TeachStep } from './types';
 
-const splitReply = new RegExp(`^(?:(${NUMBER_TOKEN})?(?:可以|能)?(?:分成|拆成))?(${NUMBER_TOKEN})和(${NUMBER_TOKEN})$`);
+const splitReply = new RegExp(`^(?:(${NUMBER_TOKEN})?(?:可以|能)?(?:分成|拆成))?(${NUMBER_TOKEN})(?:\\s*和\\s*| and )(${NUMBER_TOKEN})$`);
 
 const splitParts = (text: string) => {
-  const m = text.replace(/\s/g, '').match(splitReply);
+  const m = text.match(splitReply);
   if (!m) return null;
   const [total, first, second] = m.slice(1).map((v) => numberWord(v ?? ''));
   return { total, first, second };
@@ -39,7 +39,7 @@ const answer = (match: 'step' | 'wrong' | 'early_final', value: number | string)
 
 export const earlyMathAnswer = (text: string, item: TeachItem) => {
   const eq = completeEquation(text);
-  const value = eq ? (eq.isTrue ? eq.rhs : null) : numberReply(text.replace(/吗$/, '')) ?? comparisonWord(text);
+  const value = eq ? (eq.isTrue ? eq.rhs : null) : numberReply(text.replace(/吗$/, ''), item.question) ?? comparisonWord(text);
   return value !== null && value === finalValue(item) ? answer('early_final', value) : null;
 };
 
@@ -60,7 +60,7 @@ export const calcAnswer = (text: string, step: TeachStep, item: TeachItem) => {
     return sign === expected ? answer('step', sign) : earlyMathAnswer(candidate, item) ?? (sign ? answer('wrong', sign) : null);
   }
   if (correctSplit(candidate, step, expected)) return answer('step', expected);
-  const value = numberReply(candidate);
+  const value = numberReply(candidate, item.question);
   if (value === null) return equationAnswer(candidate, step, item, expected);
   if (!plausible(value)) return null;
   if (value === expected) return answer('step', value);

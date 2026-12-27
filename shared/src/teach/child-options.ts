@@ -1,12 +1,14 @@
 import { acknowledgement, bareReply, childText, pureAck, yesNoQuestion } from './child-language';
 import { comparisonWord, correctSplit, earlyMathAnswer } from './child-math';
+import { contextualAnswer } from './context-answer';
 import { completeEquation, isInverseAddition } from './math-expression';
+import { questionComparison } from './math-claims';
 import { questionExpression } from './question-math';
 import { NUMBER_TOKEN, numberReply, numberWord } from './numbers';
 import type { TeachItem, TeachStep } from './types';
 
 const synonyms = [
-  ['不够', '不够减', '不太够', 'not enough'], ['够', '够减', 'enough'],
+  ['不够', '不够减', '不太够', '不能减', '减不了', 'not enough'], ['够', '够减', 'enough'],
   ['减', '减法', 'minus', 'subtract', 'subtraction'], ['加', '加法', 'plus', 'add', 'addition'],
   ['变少了', '变少', '少了', '少', '更少', 'less', 'fewer', '鸟变少了'],
   ['变多了', '变多', '多了', '更多', 'more', '鸟变多了'],
@@ -17,9 +19,13 @@ const synonyms = [
   ['第三声', '三声', '第3声', '第三'], ['第四声', '四声', '第4声', '第四'],
 ];
 
-export const answerToken = (text: string): string => {
+export const answerForms = (text: string): readonly string[] => {
   const bare = bareReply(childText(text));
-  return synonyms.find((group) => group.includes(bare))?.[0] ?? bare;
+  return synonyms.find((group) => group.includes(bare)) ?? [bare];
+};
+
+export const answerToken = (text: string): string => {
+  return answerForms(text)[0] ?? '';
 };
 
 export const sameTeachAnswer = (a: string, b: string): boolean => {
@@ -36,6 +42,22 @@ const enough = new RegExp(`^(${NUMBER_TOKEN})\\s*(不?够)(?:减)?\\s*(${NUMBER_
 const enoughQuestion = new RegExp(`(${NUMBER_TOKEN})\\s*够(?:不够)?减\\s*(${NUMBER_TOKEN})`);
 const sizes = new RegExp(`^(${NUMBER_TOKEN})(?:\\s*比\\s*(${NUMBER_TOKEN}))?\\s*(?:更)?([大小多少])$`);
 const sizeQuestion = new RegExp(`(${NUMBER_TOKEN})\\s*比\\s*(${NUMBER_TOKEN})`);
+
+const capacityResult = new RegExp(`^(${NUMBER_TOKEN})\\s*减(?:去)?\\s*(${NUMBER_TOKEN})\\s*(不?够)$`);
+const capacityReason = new RegExp(`^(不?够)[,，]\\s*(${NUMBER_TOKEN})\\s*比\\s*(${NUMBER_TOKEN})\\s*([大小])$`);
+
+const enoughWithReason = (text: string, question: string): string | undefined => {
+  const asked = question.match(enoughQuestion);
+  if (!asked) return undefined;
+  const [a, b] = asked.slice(1).map(numberWord);
+  if (a === null || b === null) return undefined;
+  const statement = text.match(capacityResult);
+  if (statement && numberWord(statement[1]!) === a && numberWord(statement[2]!) === b) return statement[3];
+  const reason = text.match(capacityReason);
+  if (!reason || numberWord(reason[2]!) !== a || numberWord(reason[3]!) !== b) return undefined;
+  const value = questionComparison(question);
+  return value === reason[1] && (reason[4] === '小' ? a! < b! : a! > b!) ? value ?? undefined : undefined;
+};
 
 const contextualChoice = (text: string, question: string): string => {
   const eq = text.match(enough), askedEnough = question.match(enoughQuestion);
@@ -75,7 +97,7 @@ const stripForQuestion = (text: string, step: TeachStep, item: TeachItem): reado
   const operation = /(?:加法|减法).*(?:还是|或者)/.test(qZh) && text.match(/^([加减]法)[.。]\s*(\d+\s*[加减+-]\s*\d+)$/);
   const operationFits = operation && ((operation[1] === '减法') === /[减-]/.test(operation[2]!));
   const tone = /第几声/.test(qZh) && /^[一二三四1-4]$/.test(text) ? `第${numberWord(text)}声` : undefined;
-  return [text, contextualChoice(text, qZh), completion ?? '', contextualEn ?? '', operationFits ? operation[1]! : '', tone || ''].filter(Boolean);
+  return [text, enoughWithReason(text, qZh) ?? contextualChoice(text, qZh), completion ?? '', contextualEn ?? '', operationFits ? operation[1]! : '', tone || ''].filter(Boolean);
 };
 
 const offeredOptions = (step: TeachStep, item: TeachItem) => {
@@ -98,8 +120,13 @@ type ChoiceCheck = Extract<TeachStep['check'], { kind: 'accepted' }>;
 const readListedReply = (text: string, step: TeachStep, item: TeachItem, check: ChoiceCheck) => {
   const { accepted, wrong: listedWrong } = check;
   const forms = stripForQuestion(text, step, item);
-  const matches = (key: string) => forms.some((form) => sameTeachAnswer(form, key));
-  const hit = accepted.find(matches);
+  const quantity = numberReply(text, item.question);
+  const matches = (key: string) => (quantity !== null && quantity === numberReply(key) && (!key.endsWith('声') || text.endsWith('声'))) ||
+    forms.some((form) => sameTeachAnswer(form, key));
+  const contextual = contextualAnswer(text, `${step.question} ${step.questionZh ?? ''} ${item.question}`,
+    [...new Set([...accepted, ...(listedWrong ?? []), ...(item.options ?? [])])]);
+  const hit = [...accepted].sort((a, b) => b.length - a.length).find((key) =>
+    matches(key) || (contextual !== undefined && key === contextual));
   const wrong = [...(listedWrong ?? []), ...offeredOptions(step, item).filter((o) => !accepted.some((a) => sameTeachAnswer(a, o)))].find(matches);
   if (hit && wrong) return null;
   if (hit || wrong) return { kind: 'answer' as const, match: hit ? 'step' as const : 'wrong' as const, value: (hit ?? wrong)! };
@@ -113,7 +140,10 @@ const readListedReply = (text: string, step: TeachStep, item: TeachItem, check: 
 export const acceptedAnswer = (text: string, step: TeachStep, item: TeachItem) => {
   if (step.check.kind !== 'accepted') return null;
   if (pureAck.test(text) && !yesNoQuestion.test(step.question)) return null;
-  const { accepted } = step.check;
+  const { accepted, wrong } = step.check;
+  const exact = [...accepted].sort((a, b) => b.length - a.length)
+    .find((key) => bareReply(childText(key)) === text);
+  if (exact && !wrong?.some((key) => sameTeachAnswer(key, exact))) return { kind: 'answer' as const, match: 'step' as const, value: exact };
   const equation = completeEquation(text);
   const numericHit = accepted.find((a) => numericAnswerMatches(text, a, step, equation));
   if (numericHit) return { kind: 'answer' as const, match: 'step' as const, value: numericHit };
