@@ -16,9 +16,18 @@ const snapshotUrl = (line: string): string | undefined => {
   } catch { return undefined; }
 };
 
-export const pagesInTrace = (trace: string, origin: string): string[] => {
-  const urls = trace.split('\n').map(snapshotUrl).filter((url): url is string => !!url && url.startsWith(origin + '/'));
-  return [...new Set(urls.map(url => new URL(url).pathname))];
+const appPath = (url: string): string | undefined => {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'http:') return undefined;
+    if (parsed.hostname !== '127.0.0.1' && parsed.hostname !== 'localhost') return undefined;
+    return parsed.pathname;
+  } catch { return undefined; }
+};
+
+export const pagesInTrace = (trace: string): string[] => {
+  const paths = trace.split('\n').map(snapshotUrl).map(url => url ? appPath(url) : undefined);
+  return [...new Set(paths.filter((path): path is string => path !== undefined))];
 };
 
 export const unlistedPages = (visits: readonly Visit[], recipes: readonly Pick<Recipe, 'id' | 'spec' | 'routes'>[]): string[] =>
@@ -37,8 +46,8 @@ const readTrace = (zip: string): string => {
   return names.map(name => unzipText(zip, name)).join('\n');
 };
 
-const tracePages = (zip: string, origin: string): string[] => {
-  try { return pagesInTrace(readTrace(zip), origin); } catch { return []; }
+const tracePages = (zip: string): string[] => {
+  try { return pagesInTrace(readTrace(zip)); } catch { return []; }
 };
 
 export default class VisitedPages implements Reporter {
@@ -46,8 +55,7 @@ export default class VisitedPages implements Reporter {
 
   onTestEnd(test: TestCase, result: TestResult) {
     if (result.status === 'skipped') return;
-    const origin = `http://127.0.0.1:${process.env.QA_PORT ?? 8788}`;
-    const pages = result.attachments.flatMap(a => a.name === 'trace' && a.path ? tracePages(a.path, origin) : []);
+    const pages = result.attachments.flatMap(a => a.name === 'trace' && a.path ? tracePages(a.path) : []);
     this.visits.set(result, { file: test.location.file, title: test.title, pages });
   }
 

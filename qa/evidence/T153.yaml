@@ -48,6 +48,7 @@ acs:
       - 'test: qa/e2e/visited-pages.test.ts :: reads the pages from a trace, without queries, other sites or repeats'
       - 'test: qa/src/blast/reach.test.ts :: fails closed on ambiguous module candidates while accepting exact imports'
       - 'test: qa/e2e/visited-pages.test.ts :: fails the browser run and names the journey when its trace is missing'
+      - 'test: qa/e2e/visited-pages.test.ts :: counts a page on another local port, ignores another site, and fails a run with no app page'
   - id: SELECT
     text: 'Each level runs its required checks locally and on GitHub.'
     kind: unit

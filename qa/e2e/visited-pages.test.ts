@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { TestCase, TestResult } from '@playwright/test/reporter';
 import { expect, it, vi } from 'vitest';
 import VisitedPages, { pagesInTrace, unlistedPages } from './visited-pages';
@@ -18,7 +22,7 @@ it('names every page a journey really opened that its routes leave out', { meta:
 it('reads the pages from a trace, without queries, other sites or repeats', { meta: { guards: ['R362.52'] } }, () => {
   const event = (url: string) => JSON.stringify({ type: 'frame-snapshot', snapshot: { frameUrl: url } });
   const trace = [event('http://127.0.0.1:8788/check?a=1#x'), event('http://127.0.0.1:8788/check'), event('about:blank'), event('https://example.com/other'), '{"type":"before"}', 'not-json', ''].join('\n');
-  expect(pagesInTrace(trace, 'http://127.0.0.1:8788')).toEqual(['/check']);
+  expect(pagesInTrace(trace)).toEqual(['/check']);
 });
 
 const journey = (title: string) => ({ title, location: { file: 'qa/e2e/journeys/j7-model-switch.spec.ts' } }) as TestCase;
@@ -33,4 +37,36 @@ it('fails the browser run and names the journey when its trace is missing', { me
     expect.soft(await reporter.onEnd()).toEqual({ status: 'failed' });
     expect(stderr).toHaveBeenCalledWith(expect.stringContaining('J7 missing recording'));
   } finally { stderr.mockRestore(); }
+});
+
+const snapshot = (url: string) => JSON.stringify({ type: 'frame-snapshot', snapshot: { frameUrl: url } });
+
+const traceZip = (urls: readonly string[]) => {
+  const dir = mkdtempSync(join(tmpdir(), 'visited-pages-'));
+  writeFileSync(join(dir, 'page.trace'), urls.map(snapshot).join('\n'));
+  const zip = join(dir, 'trace.zip');
+  execFileSync('zip', ['-qj', zip, join(dir, 'page.trace')]);
+  return { zip, dir };
+};
+
+const recording = (title: string, zip: string) => {
+  const reporter = new VisitedPages();
+  reporter.onTestEnd(journey(title), { status: 'passed', attachments: [{ name: 'trace', path: zip }] } as unknown as TestResult);
+  return reporter;
+};
+
+it('counts a page on another local port, ignores another site, and fails a run with no app page', { meta: { guards: ['R362.68'] } }, async () => {
+  const local = traceZip(['http://127.0.0.1:9001/check', 'http://localhost:9002/check', 'https://example.com/other']);
+  const foreign = traceZip(['https://example.com/other', 'about:blank']);
+  const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+  try {
+    expect.soft(pagesInTrace(['http://127.0.0.1:9001/check', 'https://example.com/other'].map(snapshot).join('\n'))).toEqual(['/check']);
+    expect.soft(await recording('J7 other local port', local.zip).onEnd()).toBeUndefined();
+    expect.soft(await recording('J7 other site only', foreign.zip).onEnd()).toEqual({ status: 'failed' });
+    expect(stderr).toHaveBeenCalledWith(expect.stringContaining('J7 other site only'));
+  } finally {
+    stderr.mockRestore();
+    rmSync(local.dir, { recursive: true, force: true });
+    rmSync(foreign.dir, { recursive: true, force: true });
+  }
 });
