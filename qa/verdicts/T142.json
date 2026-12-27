@@ -1,0 +1,117 @@
+{
+  "statement": {
+    "task": "T142",
+    "candidate": "221a877655dbff0564ec7fd5b5f1ff8c123d6bd2",
+    "builderId": "gemini-helium",
+    "runId": "20261226-230112-221a877",
+    "policyDigest": "01af4eb103ccff0c697563cf922fa956118375344d8119a76263c0ec52fbba4a",
+    "criteria": [
+      "ATTEMPTS",
+      "HOST",
+      "SAFE",
+      "ISOLATION",
+      "STORE",
+      "PAGE",
+      "REPLAY",
+      "H1"
+    ],
+    "evidenceDigest": "5c919042869867b1266359b8b09b5fbdee420e3c25516f50785fa2827cc345a9",
+    "runStartedAt": "2026-12-26T23:01:12.627Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "codex-gpt-6.2-sol-reviewer",
+      "sessionId": "e42e92bf-09f2-42b6-95f7-e3846f6a6a9a",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-26T23:33:49.000Z",
+    "counterexample": "I ran backend/src/brain/providers/call-attempts-abort.test.ts on the final commit. An injected HTTP 400 response with a body that never finished recorded timeout when stopped by the deadline and aborted when stopped by the caller. A stalled HTTP 200 followed by a successful retry retained the two ordered outcomes, timeout then HTTP 200. All three tests passed.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "ATTEMPTS",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json",
+          "@run/report.json",
+          "backend/src/brain/providers/call-attempts.test.ts",
+          "backend/src/brain/providers/call-attempts-body.test.ts",
+          "backend/src/brain/providers/call-attempts-abort.test.ts",
+          "backend/src/brain/call-attempts-store.test.ts"
+        ],
+        "finding": "All 14 cited tests passed by file and name. They cover retry order and count, nonretryable errors, headers and body timing, dropped bodies, cancellation and deadline persistence. The tests that require a local socket ran in full verification. The full rerun includes the review CLI test that previously timed out. It passed with a fresh temporary directory and the test inventory has no skips. The cause of the earlier timeout was reported and was not independently measured."
+      },
+      {
+        "id": "HOST",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json",
+          "backend/src/brain/providers/call-attempts.test.ts",
+          "@run/e2e/journeys/j9-parent-lists-J9-trace-e-fb8f7-cleared-across-1280-and-390/trace.zip"
+        ],
+        "finding": "Both named tests passed. They check that a configured endpoint yields a lowercase hostname and malformed stored host values are dropped. The browser trace response contains dashscope.aliyuncs.com."
+      },
+      {
+        "id": "SAFE",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json",
+          "backend/src/brain/providers/call-attempts.test.ts",
+          "backend/src/brain/providers/call-attempts-body.test.ts",
+          "backend/src/brain/call-attempts-store.test.ts"
+        ],
+        "finding": "The five cited tests passed. A corrupted trace row loses its credential-bearing URL and raw error text while retaining its valid attempt. The timing and outcome checks restrict these fields to numeric values and fixed outcomes."
+      },
+      {
+        "id": "ISOLATION",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json",
+          "backend/src/brain/providers/call-attempts.test.ts"
+        ],
+        "finding": "The named concurrent-call test passed. Overlapping calls on one provider kept their own ordered attempt arrays, including the retry."
+      },
+      {
+        "id": "STORE",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json",
+          "backend/src/brain/call-attempts-store.test.ts",
+          "backend/src/routes/trace.test.ts"
+        ],
+        "finding": "Both named tests passed. The assertions inspect one usage row, the hostname and attempt records inside the existing meta JSON, trace retrieval and clearing, and the failed row saved when the deadline wins."
+      },
+      {
+        "id": "PAGE",
+        "status": "MET",
+        "evidence": [
+          "@run/e2e/journeys/j9-parent-lists-J9-trace-e-fb8f7-cleared-across-1280-and-390/attachments/7-trace-call-attempts-b5c73cf96ded9bc77a0b0d5b650e091d5422eff0.png",
+          "@run/e2e/journeys/j9-parent-lists-J9-trace-e-fb8f7-cleared-across-1280-and-390/trace.zip",
+          "@run/tests.json",
+          "web/src/trace/attempts.test.tsx"
+        ],
+        "finding": "I opened the J9 step screenshot. It shows the hostname on the single successful call and no retry row. The saved browser DOM and completed assertions show the 60-second timeout followed by the 12-second success, then the single-call view without a request summary. Passing component tests also cover legacy rows and failed-attempt wording."
+      },
+      {
+        "id": "REPLAY",
+        "status": "MET",
+        "evidence": [
+          "@run/reading.json",
+          "@run/grading.json",
+          "@run/report.json",
+          "qa/evals/baselines/grading-synthetic-replies.json"
+        ],
+        "finding": "Both replay reports are clean and bound to the candidate. Each records zero spend. Scripted reading has empty failure groups. All 90 synthetic grading runs completed with items and no errors and match the recorded baseline entries."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T142.yaml",
+          "tasks/todo-call-attempts.md"
+        ],
+        "finding": "The parent accepted recording every request attempt on 2026-12-26. Seeing the breakdown on a real call remains the recorded post-merge task."
+      }
+    ]
+  }
+}

@@ -100,9 +100,10 @@ describe('the real set, read in place from the Lab (QD4)', () => {
     ]);
   });
 
-  it('replaying a recorded Lab run gives the Lab\'s own readings', async () => {
+  it('replaying a recorded Lab run gives the Lab\'s own readings', { meta: { guards: ['R355.10'] } }, async () => {
     const db = openLab(await makeLab());
     const { recorded } = labReplies(db);
+    expect(recorded[0].calls[0]).toMatchObject({ text: 'oops', usage: { inputTokens: 1000, outputTokens: 500 } });
     const [c] = realCases(db);
     const runs = await Promise.all(recorded.slice(0, 2).map((r) => runCase({ provider: replayProvider(r), effort: r.effort as 'low', c, repeat: 0, now: NOW, replay: true })));
     expect(runs.map((x) => x.run.items.map((it) => it.student_answer))).toEqual([['2', '8'], ['2', '3']]);

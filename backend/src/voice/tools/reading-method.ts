@@ -1,7 +1,7 @@
 // T128 (N5, N6): 拍照读题 get_method spec, focus staleness check and wrong-answer attachment.
 import { z } from 'zod';
 import type { KeyedLesson, KeyedQuestion } from '../../brain/reading';
-import { questionAt } from '../../brain/reading-turn-rules';
+import { findQuestion } from '../../brain/reading-turn-rules';
 import { EMPTY_NOTES, type QuestionItem } from '../../memory/question-notes';
 import type { ToolSpec } from '../seeduplex/events';
 import { METHOD_DESC, methodResult, safeLoad, STALE_METHOD, withWrongNotes, type MethodResult, type NoteLookup, type VoiceNote } from './get-method';
@@ -38,7 +38,7 @@ export const runReadingMethod = async (
 ): Promise<MethodResult> => {
   const args = parseReadingN(raw);
   if (!args.ok) return methodResult(EMPTY_NOTES);
-  const q = args.n === undefined ? questionAt(lesson, focus()) : lesson.questions.find((x) => x.n === args.n);
+  const q = args.n === undefined ? findQuestion(lesson, focus()) : lesson.questions.find((x) => x.n === args.n);
   if (!q) return methodResult(EMPTY_NOTES);
   const startedFocus = focus();
   const chosen = await safeLoad(load, readingNoteItem(lesson, q));
@@ -51,8 +51,10 @@ export const withReadingWrongNotes = async <T extends { checked?: boolean; right
   lesson: KeyedLesson, result: T, focus: (() => number | undefined) | undefined, load?: NoteLookup,
 ): Promise<T & { notes?: VoiceNote[] }> => {
   if (lesson.subject === 'math' || result.checked !== true || result.right !== false || !load) return result;
+  const q = findQuestion(lesson, result.n);
+  if (!q) return result;
   const startedFocus = focus?.();
-  const chosen = await safeLoad(load, readingNoteItem(lesson, questionAt(lesson, result.n)));
+  const chosen = await safeLoad(load, readingNoteItem(lesson, q));
   if (focus?.() !== startedFocus) return staleCheck(STALE_FOCUS_NEXT, focus?.()) as unknown as T;
   return withWrongNotes(result as T & { next: string }, chosen);
 };

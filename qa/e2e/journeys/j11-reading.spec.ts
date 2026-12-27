@@ -13,10 +13,10 @@ import { letterBlank } from './letter-blank-journey';
 import { practiceFromSavedWord, reviewSavedWord } from './j11-notebook';
 import { englishMathJourney } from './reading-math-journey';
 import { readingNotesJourney } from './reading-notes-journey';
+import { notesOnlyReading } from './notes-page-journey';
 import { slowReadingPhoto } from './photo-resilience';
 
 test.use(MIC_LAUNCH);
-
 test('J11 read a photo without keywords, auto-add mistakes, use auto/video toggles, ask by text or voice, review a saved word', async ({ page }, info) => {
   const errors = consoleErrors(page);
   await injectMic(page);
@@ -128,11 +128,8 @@ test('J11 pending reading shows progress and blocks duplicate taps on desktop an
     await page.unroute('**/api/speak');
   }
 });
-
 test('J11 English math starts with translation only and photo connection failures are explicit', ({ page }) => englishMathJourney(page));
-
 test('J11 B12 photo and direct voice preserve first misses in the dashboard on desktop and phone', ({ page }, info) => firstMisses(page, info));
-
 test('J11 manual Read stops live voice chat without reopening, and refreshed single-question Read starts listening once', async ({ page }, info) => {
   const errors = consoleErrors(page);
   await injectMic(page);
@@ -273,7 +270,6 @@ test('J11 replacing photo A with photo B and back to A while A speech is delayed
   }
   expect(errors).toEqual([]);
 });
-
 test('J11 F5/F7: leaving mid-upload restores controls on return, and failed WAV playback never opens mic in auto mode', async ({ page }) => {
   const errors = consoleErrors(page);
   await injectMic(page);
@@ -581,4 +577,8 @@ test('J11 manual-review-receipt', ({ page }, info) => manualReviewReceipt(page, 
 // T112 (B9): wrong letter asked about, refused, then answered right (no row saved — mistakes only); control confirms "o" saves one wrong row.
 test('J11 letter-blank: wrong letter is confirmed, refused, then answered right with no mistake saved', ({ page }, info) => letterBlank(page, info));
 test('J11 reading-notes: photo call has no notes and typing 怎么做 gets only the fitting note', ({ page }, info) => readingNotesJourney(page, info));
-test('J11 a slow full worksheet keeps progress visible and returns a partial page', ({ page }, info) => slowReadingPhoto(page, info));
+test('J11 a slow full worksheet keeps progress visible and returns a partial page', async ({ page }, info) => {
+  await slowReadingPhoto(page, info);
+  await expect(page.getByText('第 24 题我没读清楚。', { exact: false })).toBeVisible();
+});
+test('J11 notes-only page shows study notes one by one with no question UI', ({ page }, info) => notesOnlyReading(page, info));

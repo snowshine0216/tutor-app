@@ -46,15 +46,14 @@ export const realCases = (db: DatabaseSync): EvalCase[] =>
 
 type Raw = Record<string, string | number | null>;
 const callOf = (r: Raw): RecordedCall | null => {
-  if (Number(r.ok) !== 1) return { error: String(r.error ?? 'provider error') };
-  const reply = metaOf(r).reply;
-  if (reply === undefined) return null;
+  const { reply, finishReason } = metaOf(r);
+  if (reply === undefined) return Number(r.ok) !== 1 ? { error: String(r.error ?? 'provider error') } : null;
   return {
-    text: reply, latencyMs: Number(r.latency_ms ?? 0),
+    text: reply, ...(finishReason ? { finishReason } : {}), latencyMs: Number(r.latency_ms ?? 0),
     usage: { inputTokens: Number(r.input_tokens), cachedInputTokens: Number(r.cached_input_tokens), outputTokens: Number(r.output_tokens), reasoningTokens: Number(r.reasoning_tokens) },
   };
 };
-const metaOf = (r: Raw): { reply?: string; images?: string[] } => (r.meta ? JSON.parse(String(r.meta)) : {});
+const metaOf = (r: Raw): { reply?: string; finishReason?: string; images?: string[] } => (r.meta ? JSON.parse(String(r.meta)) : {});
 
 // Every Lab call in order. The ledger keeps each call's raw reply and the name of the photo it was sent
 // (sha256 of the photo, as the trace page stores it), so a Lab run links to a label by photo, whether it ran

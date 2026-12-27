@@ -15,6 +15,7 @@ import { notARequest, optionSaid } from './said';
 import type { VideoTask } from '../../video/happywan';
 import { runTalkMethod, toToolOutput, withPlain, withPracticeNotes, type NoteLookup } from './get-method';
 import { isRecordHelp } from '../../brain/note-intent';
+import { photoReply } from './photo-reply';
 import { NO_PHOTO, NOT_AN_ANSWER, VIDEO_OFF, WRITING_NEXT } from './runner-messages';
 
 export type ToolDeps = {
@@ -30,16 +31,10 @@ export type ToolDeps = {
 };
 export type ToolOutput = { callId: string; output: unknown; plainOutput?: unknown };
 
-const subject = z.enum(SUBJECTS);
-const gradedItem = z.object({ question: z.string(), student_answer: z.string(), correct_answer: z.string(), is_correct: z.boolean() }).passthrough();
-const photoReply = z.union([
-  z.object({ ok: z.literal(true), sheet: z.object({ worksheetId: z.string(), subject, title: z.string(), rightOptions: z.array(z.string()).optional(), notes: z.array(z.string()).optional(), items: z.array(gradedItem).min(1), skipped: z.array(z.string()).optional() }) }),
-  z.object({ ok: z.literal(false), reason: z.string() }),
-]);
 const videoArgs = z.object({ topic: z.string().trim().min(1).max(300) });
 // n: null or "" means the whole sheet (review #6); coercing them would ask for question 0.
 const sheetTextArgs = z.object({ n: z.preprocess((v) => (v === null || v === '' ? undefined : v), z.coerce.number().int().positive().optional()) }).catch({});
-const practiceArgs = z.object({ skill: z.string().trim().min(1).max(60), subject: subject.optional(), from_mistake: z.boolean().optional() });
+const practiceArgs = z.object({ skill: z.string().trim().min(1).max(60), subject: z.enum(SUBJECTS).optional(), from_mistake: z.boolean().optional() });
 const recordArgs = z.object({ source: z.enum(['homework', 'practice']), id: z.coerce.number().int(), answer: z.union([z.string(), z.number()]).transform(String).pipe(z.string().max(200)) }); // a number is fine; null is not an answer
 const writingArgs = z.object({ text: z.string().trim(), kind: z.enum(['hanzi', 'word']) })
   .refine((a) => (a.kind === 'hanzi' ? /^[\u4e00-\u9fff]{1,4}$/ : /^[A-Za-z][A-Za-z'-]{0,24}$/).test(a.text), { message: 'text: 1–4 个汉字，或者一个英语单词' });
@@ -69,7 +64,7 @@ export const makeTools = (d: ToolDeps) => {
     if (done && list.length) d.save(list, sheetOccurrences(done));
   };
   const showSheet = (s: Sheet) =>
-    d.show({ type: 'show', view: 'sheet', subject: s.subject, title: s.title, rightOptions: s.rightOptions, notes: s.notes ?? [], items: s.items, pending: [...pendingIds(s)] });
+    d.show({ type: 'show', view: 'sheet', subject: s.subject, title: s.title, rightOptions: s.rightOptions, notes: s.notes ?? [], ...(s.points?.length ? { points: s.points } : {}), ...(s.skipped.length ? { skipped: s.skipped } : {}), items: s.items, pending: [...pendingIds(s)] });
 
   // Wrong / blank items are explained while she confirms her readings; a newer sheet drops a late answer.
   const explainLater = (s: Sheet) => {

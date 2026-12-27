@@ -1,7 +1,7 @@
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isVisual } from '@tutor/shared';
-import { askLesson, assessTurn, publicLesson, questionAt, readLesson, type Conversation } from '../brain/reading';
+import { askLesson, assessTurn, notesOnlyReply, publicLesson, findQuestion, readLesson, type Conversation } from '../brain/reading';
 import type { ServerDeps } from '../figures/feature';
 import { needsHelp } from '../brain/reading-intent';
 import { figuresOf, recordTurn } from '../memory/reading';
@@ -26,7 +26,8 @@ const recordLessonOccurrences = (deps: ServerDeps, lesson: Conversation['lesson'
   deps.figures.record(deps.db, lesson.id, lesson.questions.map((q) => ({ occ: q.n, n: q.n, part: '', question: q.sentence, visual: isVisual(q.figure) })));
 
 const notesOf = (deps: ServerDeps, context: Conversation, n?: number) => () => {
-  const current = questionAt(context.lesson, n);
+  const current = findQuestion(context.lesson, n);
+  if (!current) return Promise.resolve('');
   const load = noteLookup(deps, context.notes ?? new Map(), context.lesson.id);
   return load(readingNoteItem(context.lesson, current)).then((chosen) => followupContext(chosen, current.n));
 };
@@ -50,6 +51,7 @@ const review = (deps: ServerDeps, conversations: Pages): Handler => async (req, 
   try {
     const { id, n, figure } = deps.figures.schemas.review.parse(req.body);
     const page = conversations.get(id);
+    if (page && !page.lesson.questions.length) return reply.code(422).send({ code: 'no_questions', message: notesOnlyReply(page.lesson) });
     if (!page?.lesson.questions.some(q => q.n === n)) return reply.code(404).send({ code: 'expired' });
     const mistake = recordTurn(deps.db, figuresOf(deps), page, n, { kind: 'review' }, new Date(), figure);
     // Nothing was recorded (for example the attempt was deleted): say so, so the page can offer a retry.
@@ -64,13 +66,15 @@ const ask = (deps: ServerDeps, conversations: Pages): Handler => async (req, rep
     const { id, question, n, order, figure } = deps.figures.schemas.followup.parse(req.body);
     const context = conversations.get(id);
     if (!context) return reply.code(404).send({ code: 'expired' });
+    const current = findQuestion(context.lesson, n);
+    if (!current) return { reply: notesOnlyReply(context.lesson), features: { figures: deps.figures.enabled } };
     const assessment = assessTurn(context, question, n);
-    const mistake = recordTurn(deps.db, figuresOf(deps), context, questionAt(context.lesson, n).n, assessment.kind === 'verdict'
+    const mistake = recordTurn(deps.db, figuresOf(deps), context, current.n, assessment.kind === 'verdict'
       ? { kind: 'answer', ...assessment.verdict } : { kind: needsHelp(question) ? 'help' : 'ignore' }, new Date(), figure);
     if (mistake) tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => req.log.warn(f, m), deps.figures);
     const result = await askLesson(brainDeps(deps, 'grading'), context, question, notesOf(deps, context, n), n, order, assessment);
     const latest = conversations.get(id) ?? context;
-    conversations.set(id, { ...latest, turns: [...latest.turns.slice(-5), { n: questionAt(context.lesson, n).n, question, ...result }] });
+    conversations.set(id, { ...latest, turns: [...latest.turns.slice(-5), { n: current.n, question, ...result }] });
     return { ...result, features: { figures: deps.figures.enabled }, ...(mistake ? { mistake } : {}) };
   } catch (e) { return unavailable(reply, e); }
 };

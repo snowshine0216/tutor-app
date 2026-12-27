@@ -5,10 +5,13 @@ All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/
 ## [Unreleased]
 
 ### Added
+- 调用记录 now stores each model call's ordered HTTP attempt timings (through body completion, plus optional `headersMs`), outcomes and provider host in `usage.meta` JSON (no migration) and shows retried or failed attempts in short Chinese on the call detail view (T142).
 - 答题记录 shows each homework row's whole worksheet photo with zoom, full-size scroll, retry on load failure, and `配图` add/replace/remove controls in `编辑` (carried over on re-checks and kept apart from `trace/`, T127).
 - VPS install files, systemd units and the parent SOP for Tutor and Phoenix. A merge to `main` now goes live, so only the parent merges.
 
 ### Fixed
+- Study-notes-only worksheet pages (no questions) now work cleanly in 拍照读题, 聊一聊 and 检查 without retrying or failing, preserve full-page notes up to 1,500 / 500 characters, teach English notes in English first, and save no attempts (T143).
+- Worksheet photos keep readable questions through damaged matching rows and slow retries, and explain which questions need a closer photo. Rejected model replies appear as failed with their measured usage and cost (T141).
 - Photo reading and live voice no longer inject 20 saved notes up front; explaining a question (typed follow-up, non-math wrong `check_answer`, wrong practice `record_attempt`, or `get_method`) fetches only that question's notes (at most two, 4 s limit, deleted `teachingContext`).
 - 拍照读题 and 聊一聊 keep readable worksheet questions and identify the ones that need a closer photo. Both show progress immediately, give a timing hint after 15 seconds, and distinguish recognition, provider and timeout failures.
 - `POST /api/practice` streams keep-alive whitespace every 15 s once generation passes 15 s so Cloudflare Tunnel does not drop long worksheets, returning late errors as `failedStatus` for the client to throw as `ApiError` (R343).

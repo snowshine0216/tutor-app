@@ -1,5 +1,5 @@
 // What the Talk page shows while the tutor uses its tools (pure reducer over relay messages; see voice/relay.ts).
-import type { GradedItem, Subject } from '@tutor/shared';
+import type { GradedItem, StudyPoint, Subject } from '@tutor/shared';
 import type { PracticeSet } from '../api';
 import type { VideoTask } from '../reading/video';
 
@@ -7,7 +7,7 @@ export type Mark = 'right' | 'hint' | 'wrong';
 export type ToolView = {
   busy: string[];
   photo: { callId: string } | null; // check_homework is waiting for her photo
-  sheet: { subject: Subject; title: string; items: GradedItem[]; rightOptions?: string[]; notes?: string[]; pending: number[] } | null;
+  sheet: { subject: Subject; title: string; items: GradedItem[]; rightOptions?: string[]; notes?: string[]; points?: StudyPoint[]; skipped?: string[]; pending: number[] } | null;
   practice: { set: PracticeSet; marks: Record<number, Mark> } | null;
   writing: { kind: 'hanzi' | 'word'; text: string } | null; // show_writing (D30)
   video: { topic: string; task: VideoTask } | null; // make_video (B2)
@@ -19,7 +19,7 @@ export type ToolEvent =
   | { type: 'photoSent' }
   | { type: 'ended' }
   | { type: 'reset' }
-  | { type: 'show'; view: 'sheet'; subject: Subject; title: string; items: GradedItem[]; rightOptions?: string[]; notes?: string[]; pending: number[] }
+  | { type: 'show'; view: 'sheet'; subject: Subject; title: string; items: GradedItem[]; rightOptions?: string[]; notes?: string[]; points?: StudyPoint[]; skipped?: string[]; pending: number[] }
   | { type: 'show'; view: 'practice'; set: PracticeSet }
   | { type: 'show'; view: 'practiceMark'; id: number; verdict: Verdict }
   | { type: 'show'; view: 'writing'; kind: 'hanzi' | 'word'; text: string }
@@ -33,7 +33,7 @@ export const practiceMark = (v: Verdict | undefined): Mark | '' =>
   !v || v.error ? '' : v.right ? 'right' : v.correct_answer ? 'wrong' : v.hint ? 'hint' : '';
 
 const show = (s: ToolView, ev: Extract<ToolEvent, { type: 'show' }>): ToolView => {
-  if ('pending' in ev) return { ...s, sheet: { subject: ev.subject, title: ev.title, rightOptions: ev.rightOptions, notes: ev.notes, items: ev.items, pending: ev.pending } };
+  if ('pending' in ev) return { ...s, sheet: { subject: ev.subject, title: ev.title, rightOptions: ev.rightOptions, notes: ev.notes, points: ev.points, skipped: ev.skipped, items: ev.items, pending: ev.pending } };
   if ('task' in ev) return { ...s, video: { topic: ev.topic, task: ev.task } };
   if ('kind' in ev) return { ...s, writing: { kind: ev.kind, text: ev.text } };
   if ('set' in ev) return { ...s, practice: { set: ev.set, marks: {} } };

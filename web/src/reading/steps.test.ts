@@ -79,3 +79,10 @@ it('R79 starts English math with the Chinese translation and no method box', { m
   expect(readSteps(math)).toEqual([{kind:'question',q:0}]);
   expect(spokenQuestion(math.questions[0], math.subject)).toBe(math.questions[0].meaning);
 });
+
+it('keeps points for a notes-only math page and returns -1 from questionOf', { meta: { guards: ['R358.15'] } }, () => {
+  const mathNotes: Lesson = { id: 'm-notes', subject: 'math', points: [{ text: '凑十法', explain: '先凑成十' }], questions: [] };
+  const steps = readSteps(mathNotes);
+  expect(steps).toEqual([{ kind: 'point', text: '凑十法', explain: '先凑成十' }]);
+  expect(questionOf(steps, 0)).toBe(-1);
+});

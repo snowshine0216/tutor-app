@@ -1,6 +1,7 @@
 import type { Lesson } from '@tutor/shared';
 import { ReadOwnerContext } from './ReadButton';
 import { FollowUp } from './FollowUp';
+import { NotesOnly } from './NotesOnly';
 import { VideoHelp } from './VideoHelp';
 import { FigureCard } from '../figure/FigureCard';
 import type { useFigures } from '../figure/useFigures';
@@ -39,10 +40,16 @@ const ReadView = (props: ViewProps) => {
   </div>;
 };
 
-export const ReadAlong = ({ lesson, focus = '', figures }: { lesson: Lesson; focus?: string; figures?: Figures }) => {
+const QuestionsView = ({ lesson, focus = '', figures }: { lesson: Lesson; focus?: string; figures?: Figures }) => {
   const s = useReadState(lesson, focus, figures);
   const v = useReadVoice(lesson, s);
   return <ReadOwnerContext.Provider value={v.owner}>
     <ReadView lesson={lesson} figures={figures} s={s} v={v} />
   </ReadOwnerContext.Provider>;
 };
+
+export const ReadAlong = ({ lesson, focus = '', figures }: { lesson: Lesson; focus?: string; figures?: Figures }) => (
+  lesson.questions.length === 0
+    ? <NotesOnly lesson={lesson} />
+    : <QuestionsView lesson={lesson} focus={focus} figures={figures} />
+);

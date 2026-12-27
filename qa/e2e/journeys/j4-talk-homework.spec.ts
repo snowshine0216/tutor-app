@@ -7,6 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { voiceSheet, consoleErrors, pickPhoto, step } from './steps';
 import { injectMic, MIC_LAUNCH, sayLine } from './mic';
 
+import { notesOnlyTalk } from './notes-page-journey';
 import { slowTalkPhoto } from './photo-resilience';
 
 test.use(MIC_LAUNCH);
@@ -70,4 +71,14 @@ test('J4 talk: she asks 喵老师 to check her homework, confirms a reading by v
   expect(errors).toEqual([]);
 });
 
-test('J4 a slow full worksheet keeps progress visible and returns a partial page', ({ page }, info) => slowTalkPhoto(page, info));
+test('J4 a slow full worksheet keeps progress visible and returns a partial page', async ({ page }, info) => {
+  await slowTalkPhoto(page, info);
+  await expect(page.locator('ol.captions')).toContainText('第24题，请补拍。');
+  await expect(page.locator('.talk-list li')).toHaveCount(5);
+});
+
+test('J4 notes-only page teaches key points and saves no attempts', async ({ page }, info) => {
+  const since = Date.now();
+  await notesOnlyTalk(page, info);
+  expect(await savedSince(page, since)).toEqual([]);
+});

@@ -7,7 +7,7 @@ import type { Via } from './useNavIntent';
 import { labelOf, spokenQuestion, translated, type ReadStep } from './steps';
 
 // F4 (D48): one knowledge box: read as printed, then explained, before the question.
-const PointStep = ({ step, at, of, english }: { step: Extract<ReadStep, { kind: 'point' }>; at: number; of: number; english: boolean }) => <>
+export const PointStep = ({ step, at, of, english }: { step: Extract<ReadStep, { kind: 'point' }>; at: number; of: number; english: boolean }) => <>
   <small>先学知识点　{at} / {of}</small>
   <p className="original" lang={english ? 'en' : undefined}>{step.text}</p>
   <p>{step.explain}</p>

@@ -4,7 +4,9 @@ import { ENGLISH_RULE } from './reading-prompt';
 import { needsHelp } from './reading-intent';
 import { isMethodQuestion } from './note-intent';
 
-// The question she is on (D67); an unknown number falls back to the first.
+// The question she is on (D67); an unknown number falls back to the first. A notes-only page (T143) has none.
+export const findQuestion = (l: KeyedLesson, n?: number): KeyedQuestion | undefined => l.questions.find((q) => q.n === n) ?? l.questions[0];
+// For code that only runs on a page with questions: the entry points check findQuestion or kitFor first.
 export const questionAt = (l: KeyedLesson, n?: number): KeyedQuestion => l.questions.find((q) => q.n === n) ?? l.questions[0];
 
 // A method question is never an answer, even when the checker asks to confirm or retry.

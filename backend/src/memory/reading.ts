@@ -1,5 +1,5 @@
 import type { FigureArg, FigureFeature, ServerDeps } from '../figures/feature';
-import { questionAt, type Conversation, type KeyedLesson, type KeyedQuestion } from '../brain/reading';
+import { findQuestion, type Conversation, type KeyedLesson, type KeyedQuestion } from '../brain/reading';
 import type { Db } from '../store/db';
 import { listAttempts, localDay, markReview, saveAttempts, toAttempt, type Attempt } from './attempts';
 import { decideReadingAttempt, storedErr, type ReadingDecision, type ReadingObservation } from './reading-decision';
@@ -104,7 +104,8 @@ const persistObservation = (
   sessionSeen?: Map<number, string>, figureRef?: FigureArg,
 ):ReadingMistakeEvent | null => {
   if (observation.kind === 'ignore') return null;
-  const q = questionAt(lesson, n);
+  const q = findQuestion(lesson, n);
+  if (!q) return null;
   const key = `reading-${lesson.id}-${q.n}`;
   const { saved, files, decision } = transaction(db, () => {
     const figure = figures.feature.reading(db, q, lesson.id, now, figureRef);

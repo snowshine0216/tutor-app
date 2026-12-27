@@ -15,9 +15,10 @@ export type LessonQuestion = {
   meaning: string; prompt: string; options: string[];
   figure?: import('./figure').FigureInfo; // figure.extract (page only: the voice model never gets it)
 };
+export type StudyPoint = { text: string; explain: string };
 export type Lesson = {
   id: string; subject: Subject; questions: LessonQuestion[];
   skipped?: string[]; // paper labels of questions that could not be shown
-  points?: { text: string; explain: string }[]; // F4: the page's knowledge boxes, taught before the question
+  points?: StudyPoint[]; // F4: the page's knowledge boxes, taught before the question
 };
 export type Turn = { question: string; reply: string };

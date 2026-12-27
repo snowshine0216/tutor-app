@@ -38,13 +38,34 @@ const teachingPrompt = (value: unknown, repair: Repair) => {
   return prompt;
 };
 
+const POINT_LIMIT = 8;
+const POINT_TEXT_MAX = 1500;
+const POINT_EXPLAIN_MAX = 500;
+
 export const repairPoints = (value: unknown, repair: Repair) =>
-  collection(value, 6, repair, pair('text', 'explain', 400, 200, repair));
+  collection(value, POINT_LIMIT, repair, pair('text', 'explain', POINT_TEXT_MAX, POINT_EXPLAIN_MAX, repair));
+
+const readingOptions = (value: unknown, repair: Repair) => {
+  if (value === null) { repair(); return []; }
+  if (!Array.isArray(value)) return value;
+  if (value.length > 30) repair();
+  return value.slice(0, 30).map(option => {
+    if (typeof option !== 'number' || !Number.isFinite(option)) return option;
+    repair();
+    return String(option);
+  });
+};
 
 export const repairTeaching = (q: Fields, repair: Repair) => ({
   ...q,
   meaning: clamped(q.meaning, 400, repair, '我们一起看看这题在问什么。'),
   prompt: teachingPrompt(q.prompt, repair),
   keywords: collection(q.keywords, 5, repair, pair('word', 'meaning', 60, 100, repair)),
-  options: Array.isArray(q.options) && q.options.length > 30 ? (repair(), q.options.slice(0, 30)) : q.options,
+  options: readingOptions(q.options, repair),
 });
+
+// A notes-only reply sometimes leaves its empty question list out: with usable notes, a missing list means none.
+export const withQuestionList = (value: unknown, list: 'items' | 'questions'): unknown => {
+  const reply = fieldsOf(value);
+  return list in reply || !repairPoints(reply.points, () => {}).length ? value : { ...reply, [list]: [] };
+};

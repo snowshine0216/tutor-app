@@ -1,8 +1,8 @@
-import { buildEnglishFillSpec, optionIndex, plausible, SUBJECTS, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type Subject } from '@tutor/shared';
+import { buildEnglishFillSpec, optionIndex, plausible, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type Subject } from '@tutor/shared';
 import { z } from 'zod';
 import { mathSubject } from './math-reading';
-import { extractJson, figureField } from './parse';
-import { fieldsOf, repairPoints, repairTeaching } from './reading-fields';
+import { extractJson, figureField, subjectField } from './parse';
+import { fieldsOf, repairPoints, repairTeaching, withQuestionList } from './reading-fields';
 import type { ReportPhotoReply } from './photo-call';
 
 const line = (max: number) => z.string().trim().min(1).max(max);
@@ -16,7 +16,9 @@ const check = z.union([
 ]).catch({ kind: 'none' });
 // D71: what she has to do. Only choose keeps a printed-option key; match / fill / many are explained, never marked.
 const KINDS = ['choose', 'match', 'fill', 'many', 'other'] as const;
-const label = z.union([z.string(), z.number()]).transform(String).pipe(line(12));
+// "19." and "19" are one question number: the printed dot is dropped where a label is read.
+const bareLabel = (value: string | number) => String(value).replace(/[\s.．、:：]+$/, '');
+const label = z.union([z.string(), z.number()]).transform(bareLabel).pipe(line(12));
 const numbering = z.object({
   n: z.coerce.number().int().positive().optional().catch(undefined),
   label: label.optional().catch(undefined),
@@ -33,8 +35,11 @@ const question = numbering.extend({
   figure: figureField,
 }).refine(q => !(q.kind === 'match' || /match the word|连线|连一连/i.test(q.sentence)) || q.options.length > 0);
 
+const isBlank = (v: unknown) => v === null || (typeof v === 'string' && !bareLabel(v).trim());
+const withoutBlanks = (labels?: unknown[] | null) => labels?.filter(v => !isBlank(v));
+
 const page = z.object({
-  subject: z.enum(SUBJECTS), visibleLabels: z.array(label).optional(),
+  subject: subjectField, visibleLabels: z.array(z.unknown()).nullish().transform(withoutBlanks).pipe(z.array(label).optional()),
   questions: z.array(z.unknown()), points: z.unknown().optional(),
 });
 
@@ -76,17 +81,23 @@ const textAnswer = (subject: Subject, q: ParsedQuestion): Answer => {
   return { answer: '', answerSpec: { kind: 'unresolved' } };
 };
 
-type ReadPage = Omit<KeyedLesson, 'id'>;
+export type ReadPage = Omit<KeyedLesson, 'id'>;
 type ParsedQuestion = z.infer<typeof question>;
 
 export class InventoryMismatch extends Error {
   constructor(readonly partial: ReadPage) { super('题号和题目未能一一对应，请重新识别。'); }
 }
 
+// Nothing usable came back. unread: what the reply had, unnumbered questions by their place.
+export class NoReadableQuestions extends Error {
+  constructor(readonly unread: string[]) { super('No readable questions'); }
+}
+
 // A one-question reply in the old flat shape is question 1.
+const isFlat = (reply: Record<string, unknown>) => !('questions' in reply) && 'sentence' in reply;
 const pageOf = (value: unknown) => {
   const raw = fieldsOf(value);
-  if ('questions' in raw || !('sentence' in raw)) return page.parse(raw);
+  if (!isFlat(raw)) return page.parse(withQuestionList(raw, 'questions'));
   const { subject, points, ...one } = raw;
   return page.parse({ subject, points, questions: [one] });
 };
@@ -96,12 +107,23 @@ const explicitLabel = (value: unknown) => {
   return label ?? (n === undefined ? undefined : String(n));
 };
 
+// The labels a reply wrote itself, read even from a reply that is malformed elsewhere.
+export const namedLabels = (value: unknown): string[] => {
+  const reply = fieldsOf(value);
+  const { visibleLabels, questions } = isFlat(reply) ? { ...reply, questions: [reply] } : reply;
+  const listed = (Array.isArray(visibleLabels) ? visibleLabels : []).flatMap(v => label.safeParse(v).data ?? []);
+  const written = (Array.isArray(questions) ? questions : []).flatMap(q => explicitLabel(q) ?? []);
+  return [...listed, ...missing(written, listed)];
+};
+
+const readQuestion = (value: unknown, repair: () => void) => question.safeParse(repairTeaching(fieldsOf(value), repair));
+
 const scanLabels = (questions: unknown[], inventory?: string[]) => {
   const labels = questions.map(explicitLabel);
   const aligned = inventory && labels.length >= Math.min(PAGE_LIMIT, inventory.length)
     && labels.every((label, i) => label === undefined || label === inventory[i]);
   return labels.map((label, i) => label
-    ?? (aligned && !fieldsOf(questions[i]).sentence ? inventory[i] : undefined) ?? String(i + 1));
+    ?? (aligned && !readQuestion(questions[i], () => {}).success ? inventory[i] : undefined) ?? String(i + 1));
 };
 
 const pagePositions = (labels: string[], overflow?: string[]) => {
@@ -118,7 +140,7 @@ const disagrees = (inventory: string[], extracted: string[]) =>
   || extracted.some((label, i) => label !== inventory[i]);
 
 // Use counts so a duplicate label never masks a different missing question.
-const missing = (inventory: string[], kept: string[]) => {
+export const missing = (inventory: string[], kept: string[]) => {
   const counts = new Map<string, number>();
   for (const label of kept) counts.set(label, (counts.get(label) ?? 0) + 1);
   return inventory.filter(label => {
@@ -129,16 +151,23 @@ const missing = (inventory: string[], kept: string[]) => {
   });
 };
 
+// Without its choices nobody can tell the answer 2 from choice 2, so the question is explained and never marked.
+const UNMARKED: Answer = { answer: '', answerSpec: { kind: 'unresolved' } };
+
 const toQuestion = (q: ParsedQuestion, n: number, label: string, subject: Subject, figures: boolean): KeyedQuestion => {
   const { accepted: _acc, evidence: _ev, figure, ...rest } = q;
-  return { ...rest, ...(figures && figure ? { figure } : {}), n, label, ...specOf(subject, q) };
+  return { ...rest, ...(figures && figure ? { figure } : {}), n, label, ...(q.kind === 'choose' && !q.options.length ? UNMARKED : specOf(subject, q)) };
 };
 
 const readQuestions = (values: unknown[], labels: string[], positions: number[], repair: () => void) =>
   positions.flatMap(index => {
-    const parsed = question.safeParse(repairTeaching(fieldsOf(values[index]), repair));
+    const parsed = readQuestion(values[index], repair);
     return parsed.success ? [{ label: labels[index], q: parsed.data }] : [];
   });
+
+const isHonestNotesOnly = (
+  pointsCount: number, questions: unknown[], visibleLabels?: string[],
+) => pointsCount > 0 && questions.length === 0 && (!visibleLabels || visibleLabels.length === 0);
 
 export const parseLessonReply = (raw: unknown, figures: boolean, report?: ReportPhotoReply): ReadPage => {
   const { visibleLabels, questions, points, subject: suggested } = pageOf(raw);
@@ -151,10 +180,11 @@ export const parseLessonReply = (raw: unknown, figures: boolean, report?: Report
   const skipped = [...absent, ...missing(missing(labels, kept), absent)];
   if (skipped.length) reasons.add('reading_questions_skipped');
   const subject = mathSubject(suggested, readable.map(entry => entry.q));
-  const result = { subject, points: repairPoints(points, repair), questions: readable.map(({ q, label }, i) => toQuestion(q, i + 1, label, subject, figures)),
+  const parsedPoints = repairPoints(points, repair);
+  const result = { subject, points: parsedPoints, questions: readable.map(({ q, label }, i) => toQuestion(q, i + 1, label, subject, figures)),
     ...(skipped.length ? { skipped } : {}) };
   reasons.forEach(reason => report?.(reason));
-  if (!readable.length) throw new Error('No readable questions');
+  if (!readable.length && !isHonestNotesOnly(parsedPoints.length, questions, visibleLabels)) throw new NoReadableQuestions(skipped);
   if (visibleLabels && disagrees(visibleLabels, labels)) throw new InventoryMismatch(result);
   return result;
 };

@@ -47,14 +47,25 @@ export const PhotoOffer = ({ onFile }: { onFile: (f?: File) => void }) => (
 // A part label (算式 / 答) only helps when the question has more than one step.
 const multiStep = (items: readonly GradedItem[], it: GradedItem) => Boolean(it.part) && items.filter((x) => x.n === it.n).length > 1;
 
+type SheetData = NonNullable<ToolView['sheet']>;
+const SheetNotes = ({ sheet: { notes, points, items, subject, skipped } }: { sheet: SheetData }) => {
+  const lang = subject === 'english' ? 'en' : undefined;
+  return <>
+    {notes?.length ? <div className="talk-notes" aria-label="知识点">
+      {notes.map((line, i) => <p key={i} lang={lang}>{line}</p>)}</div> : null}
+    {items.length === 0 && points?.length ? <div className="talk-notes" aria-label="知识点">
+      <p className="note">{skipped?.length ? `有题目没拍全：${skipped.join('；')}。先学知识点，再重新拍一张吧。` : '这一页只有知识点，没有题目。'}</p>
+      {points.map((p, i) => <article key={i}><p lang={lang}>{p.text}</p><p>{p.explain}</p></article>)}</div> : null}
+  </>;
+};
+
 export const SheetView = ({ sheet }: { sheet: NonNullable<ToolView['sheet']> }) => (
   <div className="talk-panel">
     <h3>{sheet.title || '作业'}</h3>
-    {sheet.notes?.length ? <div className="talk-notes" aria-label="知识点">
-      {sheet.notes.map((line, i) => <p key={i} lang={sheet.subject === 'english' ? 'en' : undefined}>{line}</p>)}</div> : null}
+    <SheetNotes sheet={sheet} />
     {sheet.rightOptions?.length ? <details><summary>右边的选项</summary>
       {sheet.rightOptions.map((line, i) => <div key={i}>{line}</div>)}</details> : null}
-    <ol className="talk-list">
+    {sheet.items.length > 0 && <ol className="talk-list">
       {sheet.items.map((it, i) => {
         const unsure = sheet.pending.includes(i + 1);
         return (
@@ -66,7 +77,7 @@ export const SheetView = ({ sheet }: { sheet: NonNullable<ToolView['sheet']> }) 
           </li>
         );
       })}
-    </ol>
+    </ol>}
   </div>
 );
 

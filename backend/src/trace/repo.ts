@@ -1,7 +1,12 @@
 // The trace page reads the usage ledger: one row per model call, with the prompt/reply/photo names in meta.
 import type { Db } from '../store/db';
+import { sanitizeAttempts, sanitizeHost, type CallAttempt } from '../brain/providers/call-attempts';
 
-type Meta = { prompt?: string; reply?: string; images?: string[]; turns?: Array<{ who: 'child' | 'tutor'; text: string }> };
+type Meta = {
+  prompt?: string; reply?: string; images?: string[];
+  turns?: Array<{ who: 'child' | 'tutor'; text: string }>;
+  host?: unknown; attempts?: unknown;
+};
 type Raw = Record<string, unknown>;
 
 const metaOf = (r: Raw): Meta => (typeof r.meta === 'string' ? JSON.parse(r.meta) as Meta : {});
@@ -20,7 +25,11 @@ export const summaryOf = (r: Raw) => {
   };
 };
 export type TraceSummary = ReturnType<typeof summaryOf>;
-export type Trace = TraceSummary & { prompt: string; reply: string; images: string[]; turns?: Array<{ who: 'child' | 'tutor'; text: string }> };
+export type Trace = TraceSummary & {
+  prompt: string; reply: string; images: string[];
+  turns?: Array<{ who: 'child' | 'tutor'; text: string }>;
+  host?: string; attempts?: CallAttempt[];
+};
 
 export const listTraces = (db: Db, q: { limit: number; before?: number }): TraceSummary[] =>
   (db.prepare('SELECT * FROM usage WHERE id < ? ORDER BY id DESC LIMIT ?').all(q.before ?? Number.MAX_SAFE_INTEGER, q.limit) as Raw[])
@@ -30,12 +39,16 @@ export const getTrace = (db: Db, id: number): Trace | null => {
   const r = db.prepare('SELECT * FROM usage WHERE id = ?').get(id) as Raw | undefined;
   if (!r) return null;
   const m = metaOf(r);
+  const host = sanitizeHost(m.host);
+  const attempts = sanitizeAttempts(m.attempts);
   return {
     ...summaryOf(r),
     prompt: m.prompt ?? '',
     reply: m.reply ?? '',
     images: m.images ?? [],
     ...(Array.isArray(m.turns) ? { turns: m.turns } : {}),
+    ...(host ? { host } : {}),
+    ...(attempts ? { attempts } : {}),
   };
 };
 

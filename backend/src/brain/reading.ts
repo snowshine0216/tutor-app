@@ -3,13 +3,14 @@ import type { ChosenNotes } from '../memory/notes';
 import { extractMeaningWord, extractPronounceWord, type Turn } from '@tutor/shared';
 import { mathHint } from './math-reading';
 import { asksMethod, needsHelp, shouldFetchNotes } from './reading-intent';
-import { assessReadingTurn, optionRow, questionAt, verdictRule } from './reading-turn-rules';
+import { assessReadingTurn, findQuestion, optionRow, verdictRule } from './reading-turn-rules';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { callAndParse, newId, type BrainDeps } from './call';
 import { extractJson } from './parse';
 import { ENGLISH_RULE, HELP_RULE, readPrompt, READING_RULES, RULES_CHECKED } from './reading-prompt';
-import { InventoryMismatch, parseLessonReply, type KeyedLesson } from './reading-parse';
+import type { KeyedLesson } from './reading-parse';
+import { lessonParser } from './reading-retry';
 import type { ImageInput } from './types';
 import { callPhoto } from './photo-call';
 
@@ -28,34 +29,37 @@ export const readLesson = async (d: BrainDeps, image: ImageInput, focus: string)
   const id = newId();
   // Use configured effort (e.g. low) for full-page reading so dense multi-question worksheets do not drop later questions.
   const request = { prompt: readPrompt(focus, d.figures), images: [image] };
-  const result = await callPhoto(d, request, { purpose: 'read', ref: id }, (value, report) => {
-    try { return { value: parseLessonReply(value, Boolean(d.figures), report) }; }
-    catch (error) {
-      if (error instanceof InventoryMismatch) return { value: error.partial, retry: 'inventory_mismatch' };
-      throw error;
-    }
-  });
+  const result = await callPhoto(d, request, { purpose: 'read', ref: id }, lessonParser(Boolean(d.figures)));
   return { ...result, id, ...(d.figures ? { source: createHash('sha256').update(Buffer.from(image.base64, 'base64')).digest('hex') } : {}) };
 };
 
 export type Conversation = { lesson: KeyedLesson; turns: (Turn & { n?: number })[]; recorded?: Map<number, string>; solved?: Map<number, string>; notes?: Map<string, Promise<ChosenNotes>> };
 
-export { questionAt, verdictRule } from './reading-turn-rules';
+export { findQuestion, verdictRule } from './reading-turn-rules';
 
-export const assessTurn = (context: Conversation, question: string, n?: number) =>
-  assessReadingTurn(questionAt(context.lesson, n), question);
+const NOTES_REPLY = {
+  none: { en: 'This page has only key points and no questions. Take a photo of the next page to see the questions!', zh: '这一页只有知识点，没有题目。拍下一页看看题目吧！' },
+  unread: { en: 'I can see the key points, but I could not read a question. Take a closer photo of it!', zh: '知识点我看到了，还有题目没读清楚。拍近一点再拍一张吧！' },
+};
+export const notesOnlyReply = ({ subject, skipped }: Pick<KeyedLesson, 'subject' | 'skipped'>) =>
+  NOTES_REPLY[skipped?.length ? 'unread' : 'none'][subject === 'english' ? 'en' : 'zh'];
+
+export const assessTurn = (context: Conversation, question: string, n?: number) => {
+  const current = findQuestion(context.lesson, n);
+  return current ? assessReadingTurn(current, question) : { kind: 'none' as const };
+};
 
 export const askLesson = async (d: BrainDeps, context: Conversation, question: string, loadNotes: () => Promise<string>, n?: number,
   order?: readonly number[], assessment: ReturnType<typeof assessTurn> = assessTurn(context, question, n)) => {
-  const current = questionAt(context.lesson, n);
+  const current = findQuestion(context.lesson, n);
+  if (!current) return { reply: notesOnlyReply(context.lesson) };
   const { options } = current;
   const read = optionRow(question, options);
   if (read) return read;
   const validNs = new Set(context.lesson.questions.map((q) => q.n));
   const picked = (order ?? []).filter((id, i, arr) => validNs.has(id) && arr.indexOf(id) === i);
   const seq = [...picked, ...context.lesson.questions.map((q) => q.n).filter((id) => !picked.includes(id))];
-  const seqIdx = seq.indexOf(current.n);
-  const hasNext = seqIdx >= 0 && seqIdx < seq.length - 1;
+  const hasNext = seq.at(-1) !== current.n;
   const math = context.lesson.subject === 'math';
   const method = math && asksMethod(question);
   if (method && /[a-z]{2,}/i.test(current.sentence)) {

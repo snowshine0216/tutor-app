@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { assessReadingAnswer } from '@tutor/shared';
 import { fakeProvider } from './fake';
 import { parseLesson, publicLesson, readLesson } from './reading';
 
@@ -18,11 +19,11 @@ it('removes the trailing method hint and repairs a non-question prompt without a
 });
 
 it('clamps knowledge boxes, meaning, keywords and option counts and drops invalid boxes and keywords', { meta: { guards: ['R344.2'] } }, () => {
-  const points = [{ text: '知识'.repeat(250), explain: '解释'.repeat(110) }, { text: 3, explain: '' }];
+  const points = [{ text: '知识'.repeat(800), explain: '解释'.repeat(300) }, { text: 3, explain: '' }];
   const keywords = [{ word: null, meaning: 'bad' }, ...Array.from({ length: 8 }, () => ({ word: 'a'.repeat(70), meaning: 'b'.repeat(120) }))];
   const options = Array.from({ length: 33 }, (_, i) => String(i));
   const result = parseLesson(raw([question('1', { keywords, options, meaning: '字'.repeat(420) }), question('2')], { points }));
-  expect(result.points?.map(p => [p.text.length, p.explain.length])).toEqual([[400, 200]]);
+  expect(result.points?.map(p => [p.text.length, p.explain.length])).toEqual([[1500, 500]]);
   expect(result.questions[0].meaning).toHaveLength(400);
   expect(result.questions[0].keywords).toEqual(Array(5).fill({ word: 'a'.repeat(60), meaning: 'b'.repeat(100) }));
   expect(result.questions[0].options).toEqual(options.slice(0, 30));
@@ -40,7 +41,7 @@ it('repairs absent teaching fields and names all questions that cannot be safely
   expect(provider.calls).toHaveLength(1);
 });
 
-it('retains the other N−1 questions when one transcription is corrupt', { meta: { guards: ['R345.1'] } }, () => {
+it('retains the other N−1 questions when one transcription is corrupt', { meta: { guards: ['R345.1', 'R354.2'] } }, () => {
   const corruptions = [null, 4, '', 'x'.repeat(401)];
   for (let count = 2; count <= 15; count++) {
     const labels = Array.from({ length: count }, (_, i) => String(19 + i));
@@ -107,4 +108,37 @@ it('treats an empty visible inventory as a mismatch and keeps the readable quest
   const provider = fakeProvider([response]);
   expect((await read(provider)).questions.map(q => q.label)).toEqual(['19']);
   expect(provider.calls).toHaveLength(2);
+});
+
+it('keeps every question when the model writes null for choices or labels, or capitalises the subject', { meta: { guards: ['R359.1'] } }, async () => {
+  const provider = fakeProvider([raw([question('1', { options: null }), question('2')], { subject: 'Math', visibleLabels: null })]);
+  const result = await read(provider);
+  expect(result.questions.map(q => [q.label, q.options])).toEqual([['1', []], ['2', []]]);
+  expect(result.skipped).toBeUndefined();
+  expect(provider.calls).toHaveLength(1);
+});
+
+it('names only the paper label of an unlabelled question whose text is unusable', { meta: { guards: ['R359.2'] } }, () => {
+  for (const sentence of ['   ', 'x'.repeat(401)]) {
+    const result = parseLesson(raw([question('19'), { ...question('20'), label: undefined, sentence }, question('21')], { visibleLabels: ['19', '20', '21'] }));
+    expect(result.questions.map(q => q.label)).toEqual(['19', '21']);
+    expect(result.skipped).toEqual(['20']);
+  }
+});
+
+it('shows a choice question that came without its choices, but never marks it', { meta: { guards: ['R359.5'] } }, () => {
+  for (const options of [null, [], undefined]) {
+    const result = parseLesson(raw([question('1', { kind: 'choose', answer: 'red', options }), question('2')]));
+    expect(result.questions.map(q => q.label)).toEqual(['1', '2']);
+    expect(result.questions[0]).toMatchObject({ answer: '', answerSpec: { kind: 'unresolved' } });
+    const sum = parseLesson(raw([question('1', { kind: 'choose', options, answer: '②', check: { kind: 'arith', expr: '2+2' } })])); // her "2" may mean choice ②
+    expect(sum.questions[0]).toMatchObject({ answer: '', answerSpec: { kind: 'unresolved' } });
+    expect(assessReadingAnswer(sum.questions[0], '2').kind).not.toBe('verdict');
+  }
+});
+
+it('names only the paper label of an unlabelled question damaged outside its text', { meta: { guards: ['R359.6'] } }, () => {
+  const match = { ...question('20'), label: undefined, kind: 'match', options: null };
+  const result = parseLesson(raw([question('19'), match, question('21')], { visibleLabels: ['19', '20', '21'] }));
+  expect(result.skipped).toEqual(['20']);
 });

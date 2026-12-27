@@ -1,8 +1,8 @@
-import { callCompletion, FriendlyError, type BrainDeps, type CallMeta } from './call';
+import { PHOTO_SERVER_MS } from '@tutor/shared';
+import { callCompletion, FriendlyError, type BrainDeps, type CallMeta, type Inspection } from './call';
 import { extractJson } from './parse';
 import type { CompleteRequest, CompleteResult } from './types';
 
-const PHOTO_BUDGET_MS = 150_000;
 const FINISH_REASONS = ['stop', 'length', 'content_filter', 'tool_calls', 'function_call'];
 
 type Reason = 'invalid_reply' | 'unreadable' | 'inventory_mismatch' | 'token_limit' |
@@ -10,7 +10,7 @@ type Reason = 'invalid_reply' | 'unreadable' | 'inventory_mismatch' | 'token_lim
 export type PhotoDiagnostic = { reason: Reason; outputBytes: number; finishReason: string };
 export type ReportPhotoReply = (reason: Reason) => void;
 type PhotoRequest = Pick<CompleteRequest, 'prompt' | 'images'>;
-type Parsed<T> = { value: T; retry?: 'inventory_mismatch' };
+type Parsed<T> = { value: T; retry?: 'inventory_mismatch' } | { error: FriendlyError };
 type Parser<T> = (value: unknown, report: ReportPhotoReply, cutOff: boolean) => Parsed<T>;
 type Attempt<T> = { value: T; retry: boolean } | { retry: boolean; error: FriendlyError };
 
@@ -26,32 +26,39 @@ const reportFor = (d: BrainDeps, r: CompleteResult): ReportPhotoReply => {
 const unreadable = (value: unknown) =>
   value !== null && typeof value === 'object' && 'unreadable' in value && value.unreadable === true;
 
-const parseAttempt = <T>(d: BrainDeps, reply: CompleteResult, parse: Parser<T>): Attempt<T> => {
+const rejected = <T>(error: FriendlyError, rejection: Reason, retry = false): Inspection<Attempt<T>> =>
+  ({ value: { error, retry }, rejection });
+
+const unreadableReply = <T>(report: ReportPhotoReply) => {
+  report('unreadable');
+  return rejected<T>(new FriendlyError('unreadable', 'The model could not read the photo'), 'unreadable');
+};
+
+const parseAttempt = <T>(d: BrainDeps, reply: CompleteResult, parse: Parser<T>): Inspection<Attempt<T>> => {
   const report = reportFor(d, reply);
   const cutOff = reply.finishReason === 'length';
   if (cutOff) report('token_limit');
   try {
     const json = extractJson(reply.text);
-    if (unreadable(json)) {
-      report('unreadable');
-      return { retry: false, error: new FriendlyError('unreadable', 'The model could not read the photo') };
-    }
+    if (unreadable(json)) return unreadableReply<T>(report);
     const parsed = parse(json, report, cutOff);
+    if ('error' in parsed) return rejected(parsed.error, 'no_items');
     if (parsed.retry) report(parsed.retry);
-    return { value: parsed.value, retry: Boolean(parsed.retry) && !cutOff };
+    return { value: { value: parsed.value, retry: Boolean(parsed.retry) && !cutOff } };
   } catch {
-    if (!cutOff) report('invalid_reply');
-    return { retry: !cutOff, error: badReply() };
+    const reason = cutOff ? 'token_limit' : 'invalid_reply';
+    if (!cutOff) report(reason);
+    return rejected(badReply(), reason, !cutOff);
   }
 };
 
-const oneAttempt = async <T>(d: BrainDeps, req: PhotoRequest, meta: CallMeta, parse: Parser<T>, signal: AbortSignal) => {
+type Deadline = { signal: AbortSignal; end: Promise<never>; started: number };
+
+const oneAttempt = async <T>(d: BrainDeps, req: PhotoRequest, meta: CallMeta, parse: Parser<T>, deadline: Deadline): Promise<Attempt<T>> => {
   try {
-    const reply = await callCompletion(d, { ...req, signal }, meta);
-    signal.throwIfAborted();
-    return parseAttempt(d, reply, parse);
+    return await callCompletion(d, { ...req, signal: deadline.signal }, meta, reply => parseAttempt(d, reply, parse), deadline.end);
   } catch (error) {
-    if (signal.aborted || !(error instanceof FriendlyError)) throw error;
+    if (!(error instanceof FriendlyError)) throw error;
     return { retry: false, error };
   }
 };
@@ -61,25 +68,25 @@ const resolveAttempt = <T>(result: Attempt<T>): T => {
   return result.value;
 };
 
-const withinBudget = async <T>(work: (signal: AbortSignal, started: number) => Promise<T>): Promise<T> => {
+const withinBudget = async <T>(work: (deadline: Deadline) => Promise<T>): Promise<T> => {
   const started = performance.now();
   const controller = new AbortController();
   const { promise, reject } = Promise.withResolvers<never>();
   const timer = setTimeout(() => {
     const error = timeout();
-    reject(error);
     controller.abort(error);
-  }, PHOTO_BUDGET_MS);
-  try { return await Promise.race([promise, work(controller.signal, started)]); }
+    reject(error);
+  }, PHOTO_SERVER_MS);
+  try { return await work({ signal: controller.signal, end: promise, started }); }
   finally { clearTimeout(timer); }
 };
 
 export const callPhoto = <T>(d: BrainDeps, req: PhotoRequest, meta: CallMeta, parse: Parser<T>): Promise<T> =>
-  withinBudget(async (signal, started) => {
-    const first = await oneAttempt(d, req, meta, parse, signal);
-    if (!first.retry || performance.now() - started > PHOTO_BUDGET_MS / 2) return resolveAttempt(first);
-    const second = await oneAttempt(d, req, meta, parse, signal);
-    // A malformed retry should not erase questions already transcribed on the first attempt.
+  withinBudget(async deadline => {
+    const first = await oneAttempt(d, req, meta, parse, deadline);
+    if (!first.retry || performance.now() - deadline.started > PHOTO_SERVER_MS / 2) return resolveAttempt(first);
+    const second = await oneAttempt(d, req, meta, parse, deadline);
+    // The first readable page survives any rejected retry, including a provider that ignores abort.
     if ('value' in first && 'error' in second) return first.value;
     return resolveAttempt(second);
   });

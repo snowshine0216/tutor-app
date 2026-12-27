@@ -93,3 +93,48 @@ it('does not repeat a reply cut off at the token limit', { meta: { guards: ['R34
   await expect(result).resolves.toMatchObject({ code: 'bad_reply' });
   expect(d.diagnostic).toHaveBeenCalledWith({ reason: 'token_limit', outputBytes: 14, finishReason: 'length' });
 });
+
+const ignoresAbort = () => new Promise<CompleteResult>(() => {});
+
+it('returns the first readable partial page when a retry overruns the budget, even if abort is ignored', { meta: { guards: ['R355.2'] } }, async () => {
+  for (const honorsAbort of [true, false]) {
+    const d = setup({ ms: 10_000, text: partial });
+    if (!honorsAbort) d.complete.mockImplementationOnce(d.complete.getMockImplementation()!).mockImplementation(ignoresAbort);
+    const result = read(d).catch(error => error);
+    await vi.advanceTimersByTimeAsync(150_000);
+    await expect(result).resolves.toMatchObject({ skipped: ['20'], questions: [expect.objectContaining({ label: '19' })] });
+    expect(d.complete).toHaveBeenCalledTimes(2);
+    expect(d.complete.mock.calls[1][0].signal?.aborted).toBe(true);
+    expect(d.record.mock.calls.map(([row]) => row.ok)).toEqual([true, false]);
+  }
+});
+
+it('G9: each rejected, repaired, or partial reply uses one priced row with safe failure reasons', { meta: { guards: ['R354.9'] } }, async () => {
+  const d = setup();
+  const unreadable = '{"unreadable":true,"private":"worksheet contents"}';
+  const repaired = JSON.stringify({ subject: 'math', questions: [{ ...entry, meaning: '' }] });
+  for (const text of ['private worksheet contents', repaired, partial, partial, unreadable, '{"items":[]}']) {
+    d.complete.mockResolvedValueOnce({ ...reply(text), usage: { inputTokens: 1000, outputTokens: 700, cachedInputTokens: 0 } });
+  }
+  await read(d);
+  await read(d);
+  await expect(read(d)).rejects.toMatchObject({ code: 'unreadable' });
+  await expect(grade(d)).rejects.toMatchObject({ code: 'no_items' });
+  const rows = d.record.mock.calls.flat();
+  expect(rows.map(r => [r.ok, r.error])).toEqual([[false, 'invalid_reply'], [true, undefined],
+    [true, undefined], [true, undefined], [false, 'unreadable'], [false, 'no_items']]);
+  expect(rows).toEqual(Array(6).fill(expect.objectContaining({ inputTokens: 1000, outputTokens: 700 })));
+  expect(rows.every(row => row.cost > 0)).toBe(true);
+});
+
+it('G4: a slow first call plus a slow retry can succeed on both photo paths', { meta: { guards: ['R354.41'] } }, async () => {
+  const a = setup({ ms: 70_000, text: 'bad' }, { ms: 74_000, text: partial });
+  const b = setup({ ms: 70_000, text: 'bad' }, { ms: 74_000, text: '{"items":[{"question":"1 + 2 ="}]}' });
+  const results = Promise.allSettled([read(a), grade(b)]);
+  await vi.advanceTimersByTimeAsync(144_000);
+  expect(await results).toEqual([
+    { status: 'fulfilled', value: expect.objectContaining({ skipped: ['20'] }) },
+    { status: 'fulfilled', value: expect.objectContaining({ items: [expect.objectContaining({ question: '1 + 2 =' })] }) },
+  ]);
+  expect([a.complete.mock.calls.length, b.complete.mock.calls.length]).toEqual([2, 2]);
+});

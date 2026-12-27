@@ -11,16 +11,30 @@ import { useKept } from '../keep';
 import { PhotoPick } from '../components/PhotoPick';
 import { listenKey, ResultList } from '../check/Items';
 import { ConfirmPanel, saveWithFigures, useCheckFigures } from '../check/ConfirmPanel';
+import { NotesResult, nothingToCheck } from '../check/NotesResult';
 
 const SUBJ_KEY = { auto: 'subjAuto', math: 'subjMath', chinese: 'subjChi', english: 'subjEng' } as const;
 
-type Phase = 'pick' | 'reading' | 'confirm' | 'marking' | 'done';
+type Phase = 'pick' | 'reading' | 'confirm' | 'marking' | 'done' | 'notes';
 
 const errorKey = (e: unknown): { key: Key; parent?: string } => {
   if (!(e instanceof ApiError)) return { key: 'errGen' };
   if (e.status === 422) return { key: 'noItems' };
   if (e.status === 503) return { key: 'errGen', parent: `家长：在 .env 里设置 ${e.body.missing ?? ''}` };
   return { key: e.status === 502 ? 'errBusy' : 'errGen' };
+};
+
+// Where a checked photo leads: her readings to confirm, or the study notes when the page has no questions (T143).
+const landing = (r: GradeResult, lang: Lang): { to: Phase; note: string; say: string } => (r.items.length === 0 && r.points?.length
+  ? { to: 'notes', note: r.cached ? '（这张照片之前看过，用了缓存的结果）' : '', say: nothingToCheck(lang, Boolean(r.skipped?.length)) }
+  : { to: 'confirm', note: r.cached ? '（这张照片之前批改过，用了缓存的结果）' : '', say: t(lang, 'confirmSay') });
+
+const ResultHead = ({ items, lang }: { items: GradedItem[]; lang: Lang }) => {
+  const score = questionScore(items); // per problem, not per step
+  return <div className="head">
+    <div><h2>{t(lang, 'resultTitle')}</h2><div className="disp score">{t(lang, 'score', { a: score.right, b: score.total })}</div></div>
+    {allRight(items) && <div className="stamp">{t(lang, 'stamp')}</div>}
+  </div>;
 };
 
 export const Check = () => {
@@ -70,10 +84,11 @@ export const Check = () => {
     tutor.think(true); tutor.say(t(lang, 'looking'), { speak: true });
     try {
       const r = await gradePhoto({ image: photo.base64, mime: photo.mime, subject });
-      setRes(r); setPhase('confirm'); setStatus(r.cached ? '（这张照片之前批改过，用了缓存的结果）' : '');
+      const { to, note, say } = landing(r, lang);
+      setRes(r); setPhase(to); setStatus(note);
       setEx({}); setExPending([]); setExFailed([]);
       void fetchExplanations(r, r.items, {}, []); // while she confirms her readings
-      tutor.say(t(lang, 'confirmSay'), { speak: true });
+      tutor.say(say, { speak: true });
     } catch (e) {
       const { key, parent } = errorKey(e);
       setPhase('pick'); setStatus(parent ? `${t(lang, key)}（${parent}）` : t(lang, key));
@@ -107,11 +122,10 @@ export const Check = () => {
   const reset = () => { setPhoto(null); setRes(null); setPhase('pick'); setStatus(''); tutor.say(''); };
 
   const busy = phase === 'reading' || phase === 'marking';
-  const score = res ? questionScore(res.items) : { right: 0, total: 0 }; // per problem, not per step
 
   return (
     <section className="card check">
-      {phase !== 'done' && (
+      {phase !== 'done' && phase !== 'notes' && (
         <>
           <div className="drop">
             <span>
@@ -139,12 +153,11 @@ export const Check = () => {
         <ConfirmPanel res={res} lang={lang} edits={edits} onEdit={(i, v) => setEdits((e) => ({ ...e, [i]: v }))} figs={figs} figureWait={figureWait} busy={busy} onConfirm={confirm} />
       )}
 
+      {res && phase === 'notes' && <NotesResult points={res.points ?? []} subject={res.subject} lang={lang} cut={Boolean(res.skipped?.length)} onReset={reset} />}
+
       {res && phase === 'done' && (
         <>
-          <div className="head">
-            <div><h2>{t(lang, 'resultTitle')}</h2><div className="disp score">{t(lang, 'score', { a: score.right, b: score.total })}</div></div>
-            {allRight(res.items) && <div className="stamp">{t(lang, 'stamp')}</div>}
-          </div>
+          <ResultHead items={res.items} lang={lang} />
           <ResultList items={withExplanations(res.items, ex)} subject={res.subject} lang={lang} onExplain={(it, l, index) => void explain(it, l, index)} onPractice={practice}
             speech={tutor.speech} pending={exPending} failed={exFailed} onSay={(text, key) => tutor.say(text, { speak: true, lang: 'zh', key })} />
           <div className="row" style={{ marginTop: 16 }}><button className="btn" onClick={reset}>{t(lang, 'again')}</button></div>

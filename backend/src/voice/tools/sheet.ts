@@ -2,11 +2,11 @@
 // (CLAUDE.md); every verdict comes from the calculator (shared/verify.ts), never from the voice model.
 import {
   acceptedOf, answerKeyMatch, equationTrue, homeworkAttempts, homeworkOccurrences, itemStatus, needsConfirm, truthOf, verifyItem,
-  type AttemptInput, type GradedItem, type ItemOccurrence, type Subject,
+  type AttemptInput, type GradedItem, type ItemOccurrence, type StudyPoint, type Subject,
 } from '@tutor/shared';
 import { afterFixed, afterRight, afterWrong, askNext, READ_ENGLISH, TEACH_FIRST } from './turns';
 
-export type SheetInput = { rightOptions?: string[]; notes?: string[]; worksheetId: string; subject: Subject; title: string; items: GradedItem[]; skipped?: string[] };
+export type SheetInput = { rightOptions?: string[]; notes?: string[]; points?: StudyPoint[]; worksheetId: string; subject: Subject; title: string; items: GradedItem[]; skipped?: string[] };
 export type Sheet = SheetInput & { skipped: string[]; confirmed: readonly number[] }; // ids are 1-based item positions
 
 export const newSheet = (g: SheetInput): Sheet => ({ ...g, items: g.items.map(verifyItem), skipped: g.skipped ?? [], confirmed: [] });
@@ -33,8 +33,24 @@ const settled = (it: GradedItem, id: number, subject: Subject) => {
 };
 
 const teachFirst = (s: Sheet) => (s.subject !== 'math' && s.notes?.length ? { teach_first: s.notes } : {});
+const isNotesOnlySheet = (s: Sheet) => s.items.length === 0 && Boolean(s.points?.length);
+// A question cut off by the photo edge is still a question: she photographs it again (T143).
+const CUT_NEXT = {
+  english: 'This page has key points, and at least one question was cut off in the photo (see skipped). After the key points, ask her to take a photo of the skipped questions again. ',
+  other: '这一页有知识点，还有题目没拍全（见 skipped）。讲完知识点，请她把没拍全的题重新拍一张。',
+};
+const NO_QUESTIONS_NEXT = { english: 'This page has only key points and no questions. ', other: '这一页只有知识点，没有题目。' };
+const notesOnlyNext = ({ subject, skipped }: Sheet) => (skipped.length ? CUT_NEXT : NO_QUESTIONS_NEXT)[subject === 'english' ? 'english' : 'other'] + (subject === 'english'
+  ? 'Teach the points in English first (switch to Chinese only if she asks or does not understand), one at a time in at most 2 short sentences, ending each turn with a short question. Do NOT talk about answers, scores, or question 1.'
+  : '一次讲一个知识点（每次最多两句短句），每轮末尾问一个简短的小问题。不要提答案、分数或第 1 题。');
+
+const notesForVoice = (s: Sheet) => ({
+  subject: s.subject, title: s.title, notes: s.notes ?? [], points: s.points ?? [],
+  rightOptions: s.rightOptions ?? [], items: [], skipped: s.skipped, next: notesOnlyNext(s),
+});
 
 export const sheetForVoice = (s: Sheet) => {
+  if (isNotesOnlySheet(s)) return notesForVoice(s);
   const pending = pendingIds(s);
   const items = s.items.map((it, i) =>
     (pending.has(i + 1) ? { id: i + 1, question: it.question, ...optionsOf(it), read_as: readAs(it), status: 'needs_confirm' as const } : settled(it, i + 1, s.subject)));
@@ -79,16 +95,27 @@ export const sheetText = (s: Sheet | undefined, n?: number) => {
   const questions = s.items.map((it, i) => ({ id: i + 1, ...(it.n !== undefined ? { n: it.n } : {}), ...(it.part ? { part: it.part } : {}), question: it.question, ...optionsOf(it) }))
     .filter((q) => n === undefined || q.n === n);
   const notes = s.notes ?? [];
+  const points = s.points ?? [];
   const rightOptions = s.rightOptions ?? [];
-  const found = questions.length > 0 || notes.length > 0 || rightOptions.length > 0;
+  const found = questions.length > 0 || notes.length > 0 || points.length > 0 || rightOptions.length > 0;
   const boxesFirst = s.subject !== 'math' && n === undefined && notes.length ? 'notes 是纸上的知识点和方法提示：读题之前先像老师一样把它们一个一个讲清楚，不能跳过。' : '';
-  const read = (s.subject === 'english' ? READ_ENGLISH : '') + boxesFirst + '这是照片上的原文。按原文和纸上顺序读，保留字母，每次读她问的那一项。'
-    + readOnly(s.subject) + '读完等她回答。';
-  return { notes, questions, rightOptions, next: found ? read : `照片上没有读到${n === undefined ? '这部分' : `第 ${n} 题`}的文字。请她指一指在哪里，或者重新拍这一块，不能猜。` };
+  const read = isNotesOnlySheet(s)
+    ? notesOnlyNext(s)
+    : (s.subject === 'english' ? READ_ENGLISH : '') + boxesFirst + '这是照片上的原文。按原文和纸上顺序读，保留字母，每次读她问的那一项。'
+      + readOnly(s.subject) + '读完等她回答。';
+  const cut = isNotesOnlySheet(s) && s.skipped.length > 0;
+  return { notes, ...(points.length ? { points } : {}), ...(cut ? { skipped: s.skipped } : {}), questions, rightOptions, next: found ? read : `照片上没有读到${n === undefined ? '这部分' : `第 ${n} 题`}的文字。请她指一指在哪里，或者重新拍这一块，不能猜。` };
 };
 
 // F6 (D45): the tutor's first line about a new photo; the knowledge boxes come first when the sheet has them (F4).
+const notesOnlyOpener = ({ subject, skipped }: Sheet) => {
+  const cut = skipped.length > 0;
+  if (subject === 'english') return `${cut ? 'I can see key points, and a question that is cut off in the photo.' : 'I can see a page of key points with no questions!'} Let's learn the first key point together. Ready?`;
+  return `${cut ? '我看到了知识点，还有题目没拍全，等会儿再拍一张。' : '这一页只有知识点，没有题目！'}我们一个一个来学，先看第一个知识点，好吗？`;
+};
+
 export const sheetOpener = (s: Sheet) => {
+  if (isNotesOnlySheet(s)) return notesOnlyOpener(s);
   const boxes = s.subject !== 'math' && Boolean(s.notes?.length);
   if (s.subject === 'english') return `I can see your new worksheet! ${boxes ? "Let's learn the key points at the top first. Ready?" : 'Shall we start with question 1?'}`;
   return `新作业我看到啦！${boxes ? '我们先学一学上面的知识点，好吗？' : '我们从第一题开始，好吗？'}`;

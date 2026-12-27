@@ -1,0 +1,129 @@
+{
+  "statement": {
+    "task": "T141",
+    "candidate": "221a877655dbff0564ec7fd5b5f1ff8c123d6bd2",
+    "builderId": "codex-gpt-6.2-sol",
+    "runId": "20261226-230112-221a877",
+    "policyDigest": "01af4eb103ccff0c697563cf922fa956118375344d8119a76263c0ec52fbba4a",
+    "criteria": [
+      "READ",
+      "GRADE",
+      "TIME",
+      "TEXT",
+      "RECORD",
+      "PAGE",
+      "REPLAY",
+      "H1"
+    ],
+    "evidenceDigest": "350dd334899d8a0c42d927f20d9df92d21d9684b1e80d31e26c04c1a0d41a4b3",
+    "runStartedAt": "2026-12-26T23:01:12.627Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "gemini-4-neon-high-reviewer",
+      "sessionId": "gemini-t141-20261226-2333z-09b0597e",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-26T23:33:20.000Z",
+    "counterexample": "On commit 221a877655dbff0564ec7fd5b5f1ff8c123d6bd2 (clean checkout, read-only), I ran two live adversarial probes via tsx against readLesson, readingKit, gradePhoto, and needsConfirm, and re-ran backend/src/brain/photo-call.test.ts (9/9 passed). Probe 1 sent a dense 15-question reading reply with uppercase subject, a top-level heading label ('Key Points'), a 500-char note, a trailing bracketed hint on Q1, a choice question (Q3) with options: null and an arithmetic answer, an inventory mismatch (Q12 omitted against visibleLabels 1..15), and a corrupt Q15, followed by an Attempt 2 reply that omitted Q12, Q14, and Q15: readLesson completed in 2 calls, normalized subject to 'math', kept 12 questions, stripped Q1's trailing hint, kept Q3 with empty answer so readingKit.resolveTurn('2', 3) returned continue (unmarked), reported skipped ['12', '14', '15'] without spuriously naming 'Key Points', recorded 2 priced usage rows, and leaked no worksheet text into logs. Probe 2 sent a dense partial grade with uppercase subject, malformed rightOptions, two unnumbered damaged items at positions 1 and 3, a low-confidence Q2 (0.4), and Q4 (0.98) twice against a live cache: gradePhoto kept items 2 and 4, flagged needsConfirm(Q2) true and needsConfirm(Q4) false, named all three omissions in skipped, and stayed uncached (0 cache entries across 2 calls).",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "READ",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T141.yaml READ",
+          "@run/tests.json (7/7 cited reading tests passed; 6250/6250 total passed)",
+          "@run/report.json (checks, typecheck, test, mutate all passed)",
+          "backend/src/brain/reading-parse.ts",
+          "backend/src/brain/reading-fields.ts",
+          "backend/src/brain/reading-retry.ts"
+        ],
+        "finding": "All 7 cited tests in backend/src/routes/photo-resilience.test.ts, backend/src/brain/reading-resilience.test.ts, and backend/src/brain/reading-inventory.test.ts appear by exact file path and name as passed in @run/tests.json, and receipt hashes match on disk for clean commit 221a877655dbff0564ec7fd5b5f1ff8c123d6bd2. Live probe 1 confirmed dense partial retention, trailing hint stripping, null-option choice questions staying unmarked, inventory mismatch retry, omission reporting across attempts, and no spurious skipping of top-level heading labels. Non-blocking limits: the earlier run 20261226-225156 timed out on an unrelated qa CLI test (qa/src/review-codex-cli.test.ts 'r3 #7') because the host temp folder had 2.2M entries; this run used an empty TMPDIR with nothing skipped, which is legitimate environment isolation (confirmed by inspecting review-codex-cli.test.ts). Minor test-hardening gaps noted in earlier review phases (the '!(\"questions\" in reply)' guard in isFlat and bareLabel trimming in isBlank, plus Attempt 2 not logging a second reading_questions_skipped diagnostic when re-attaching skipped labels) do not break the criterion."
+      },
+      {
+        "id": "GRADE",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T141.yaml GRADE",
+          "@run/tests.json (12/12 cited grading tests passed; 6250/6250 total passed)",
+          "@run/report.json (parse.ts mutation score 99.59%, 215 killed, 26 timeout, 1 survived)",
+          "backend/src/brain/grade.ts",
+          "backend/src/brain/parse.ts",
+          "web/src/photo-resilience.test.ts"
+        ],
+        "finding": "All 12 cited tests in backend/src/routes/photo-resilience.test.ts, backend/src/brain/grade-resilience.test.ts, and web/src/photo-resilience.test.ts passed by exact file path and name in @run/tests.json. Live probe 2 confirmed usable items survive damaged rows and malformed rightOptions, low-confidence items still require confirmation via needsConfirm, damaged unnumbered items are named by page position, and locally repaired partial grades stay uncached while model-reported cut-offs remain cacheable per the cited test. Non-blocking limits: 1 mutant survived in parse.ts (99.59% score), an explicit damaged item number colliding with another unnumbered damaged item's position deduplicates into one skipped label, and one unrelated test title in grade-resilience.test.ts (R346.3) still has stale wording."
+      },
+      {
+        "id": "TIME",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T141.yaml TIME",
+          "@run/tests.json (4/4 cited timing and deadline tests passed)",
+          "backend/src/brain/photo-call.test.ts (9/9 passed on candidate commit)",
+          "backend/src/brain/photo-call.ts",
+          "shared/src/photo-timing.ts"
+        ],
+        "finding": "All 4 cited tests in backend/src/brain/photo-call.test.ts, web/src/photo-resilience.test.ts, and backend/src/routes/photo-resilience.test.ts passed by exact file path and name in @run/tests.json, and backend/src/brain/photo-call.test.ts re-passed 9/9 locally on 221a877655dbff0564ec7fd5b5f1ff8c123d6bd2. callPhoto enforces a single server budget via Promise.race, suppresses retries once half the budget has elapsed, times out a hanging provider that ignores abort, and preserves an earlier readable partial page if a retry overruns the budget. Non-blocking limit: timing tests rely on fake/shortened timers rather than waiting 150 real seconds."
+      },
+      {
+        "id": "TEXT",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T141.yaml TEXT",
+          "@run/tests.json (web/src/photo-error-table.test.ts G6 passed)",
+          "web/src/photo-error-table.test.ts"
+        ],
+        "finding": "The cited test G6 in web/src/photo-error-table.test.ts passed by exact file path and name in @run/tests.json, confirming each photo error code maps to a distinct message, only photo-quality errors blame the photo, and unfamiliar errors receive neutral wording. Non-blocking limit: Check.tsx still maps some 502/504 ApiError cases through its own generic handlers rather than the shared photo error table."
+      },
+      {
+        "id": "RECORD",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T141.yaml RECORD",
+          "@run/tests.json (2/2 cited accounting tests passed)",
+          "backend/src/brain/photo-call.test.ts (9/9 passed on candidate commit)",
+          "backend/src/brain/call.ts",
+          "backend/src/brain/photo-call.ts"
+        ],
+        "finding": "Both cited tests in backend/src/brain/photo-call.test.ts (G9) and backend/src/routes/photo-resilience.test.ts passed by exact file path and name in @run/tests.json, and backend/src/brain/photo-call.test.ts re-passed 9/9 on the candidate commit. Each rejected, repaired, or partial model reply writes one usage row with measured tokens, computed cost, ok status, and safe failure reason, while diagnostics omit worksheet text. Non-blocking limit: private local trace metadata still stores raw reply text by design for local offline replay."
+      },
+      {
+        "id": "PAGE",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T141.yaml PAGE",
+          "@run/e2e/e2e.json (54/54 passed, 0 skipped, 0 unexpected, 0 flaky)",
+          "@run/report.json (J11 and J4 slow full worksheet journeys passed)",
+          "@run/e2e/journeys/j11-reading-J11-a-slow-ful-6a29f--and-returns-a-partial-page/attachments/1-slow-full-page-a94c0104bbdc23832649b8e6f41f0cd5d24160e4.png",
+          "@run/e2e/journeys/j11-reading-J11-a-slow-ful-6a29f--and-returns-a-partial-page/attachments/2-partial-page-334918715d23e7e8fee80e5b9fee94a00c33ae49.png",
+          "@run/e2e/journeys/j4-talk-homework-J4-a-slow-7e0a8--and-returns-a-partial-page/attachments/1-slow-full-page-75c3cb7c27ce5dde6c388efc6f22e61449b786be.png",
+          "@run/e2e/journeys/j4-talk-homework-J4-a-slow-7e0a8--and-returns-a-partial-page/attachments/2-partial-page-e7807694a22340f79047760e9cb8d43268f97542.png",
+          "@run/e2e/journeys/j11-reading-J11-a-slow-ful-6a29f--and-returns-a-partial-page/trace.zip",
+          "@run/e2e/journeys/j4-talk-homework-J4-a-slow-7e0a8--and-returns-a-partial-page/trace.zip"
+        ],
+        "finding": "Opened and visually inspected all four step screenshots from run 20261226-230112-221a877 and verified the API responses inside both trace.zip files. J11 step 1 shows the uploaded 6-question worksheet, disabled upload/retry buttons, and the delayed progress message during a real 17.5 s POST /api/read with 1 keep-alive byte; step 2 shows the amber omission banner naming question 24 alongside the 5 usable questions (labels 19..23, Q19 hint stripped). J4 step 1 shows the grading progress message unobstructed by the voice warning during a real 17.5 s POST /api/grade with 1 keep-alive byte; step 2 shows the 5 verified rows (cached: false, skipped naming question 24), the restored voice notice, and the teacher caption asking to retake question 24. Non-blocking limit: raw .webm videos were not opened; browser journeys use deterministic server-side reply fixtures rather than live model APIs."
+      },
+      {
+        "id": "REPLAY",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T141.yaml REPLAY",
+          "@run/receipt.json (sha 221a877655dbff0564ec7fd5b5f1ff8c123d6bd2, dirty: false)",
+          "@run/reading.json (sha match, dirty: false, spentCny: 0, passed: true)",
+          "@run/grading.json (sha match, dirty: false, spentCny: 0, 90/90 runs ok, 0 failed)"
+        ],
+        "finding": "Both @run/reading.json and @run/grading.json are bound to clean commit 221a877655dbff0564ec7fd5b5f1ff8c123d6bd2 (dirty: false) with spentCny: 0. reading.json passed in scripted mode with empty failure lists across all five buckets and figure checks. grading.json passed all 90 replayed runs (45 deepseek-flash/low and 45 qwen3.8-flash/low, 0 failed, 0 errors), achieving 98.99% accuracy (196/198) with 0 silent misreads, 0 wrong marks, and 0 missed mistakes for both models. Non-blocking limit: reading.json runs in scripted mode with voice marked unverified (live voice and paid model calls are outside offline replay)."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T141.yaml H1",
+          "tasks/todo-photo-resilience.md"
+        ],
+        "finding": "The recorded acceptance criterion is met: parent acceptance on 2026-12-26 is committed in qa/evidence/T141.yaml and trying a real full worksheet on the iPad after the merge is tracked as an open task in tasks/todo-photo-resilience.md. Non-blocking limit: parent sign-off is attested via the committed repository record and could not be independently authenticated outside the checkout; the real iPad worksheet check remains an open post-merge task."
+      }
+    ]
+  }
+}

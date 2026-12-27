@@ -1,4 +1,5 @@
 // Thin fetch client for the backend API. No keys ever reach the browser.
+import { PHOTO_CLIENT_MS } from '@tutor/shared';
 import type { Entry, Knowledge, Lesson, GradedItem, Subject as SheetSubject } from '@tutor/shared';
 import { timedSignal } from './request-timeout';
 import type { Choice, Effort, Provider, TruthItem } from './lab/view';
@@ -73,7 +74,7 @@ export type UsageSummary = {
 export const getUsageSummary = (period: Period) => call<UsageSummary>(`/api/usage/summary?period=${period}`);
 
 export type FeatureResponse = { features?: { figures: boolean } };
-export type GradeResult = FeatureResponse & { rightOptions?: string[]; notes?: string[]; worksheetId: string; subject: SheetSubject; title: string; items: GradedItem[]; skipped?: string[]; model: string; cached?: boolean };
+export type GradeResult = FeatureResponse & { rightOptions?: string[]; notes?: string[]; points?: import('@tutor/shared').StudyPoint[]; worksheetId: string; subject: SheetSubject; title: string; items: GradedItem[]; skipped?: string[]; model: string; cached?: boolean };
 export const gradePhoto = (b: { image: string; mime: string; subject: Subject }) => postPhoto<GradeResult>('/api/grade', b);
 export const regradeItems = (b: { worksheetId: string; items: Array<{ i: number; n: number; part?: string; question: string; answer: string; correct_answer?: string; accepted_answers?: string[]; options?: string[] }> }) =>
   post<{ items: Array<{ i?: number; n: number; is_correct: boolean; correct_answer: string; error_type: string }> }>('/api/regrade', b);
@@ -140,8 +141,13 @@ export type TraceRow = {
   ok: boolean; error: string; hasPrompt: boolean; imageCount: number;
   cachedInputTokens?: number; inputAudioTokens?: number; outputAudioTokens?: number;
 };
+export type AttemptOutcome = number | 'network' | 'timeout' | 'aborted';
+export type CallAttempt = { ms: number; headersMs?: number; outcome: AttemptOutcome };
 export type VoiceTurn = { who: 'child' | 'tutor'; text: string };
-export type TraceDetail = TraceRow & { prompt: string; reply: string; images: string[]; turns?: VoiceTurn[] };
+export type TraceDetail = TraceRow & {
+  prompt: string; reply: string; images: string[]; turns?: VoiceTurn[];
+  host?: string; attempts?: CallAttempt[];
+};
 export type TraceStatus = { enabled: boolean; waiting: number; skipped: number; clearing: boolean; lastError: string | null };
 export const getTrace = (id: number) => call<TraceDetail>(`/api/trace/${id}`);
 export const getTraceStatus = () => call<TraceStatus>('/api/trace/status');
@@ -164,7 +170,7 @@ export const setKnowledgeLink = (attemptId: string, knowledgeId: number, linked:
 export const saveKnowledge = (entry: Knowledge, suggested = false) => post<Entry>('/api/knowledge', { ...entry, suggested });
 export type ReadingMistake = { status?: 'help' | 'review' | 'wrong' | 'resolved'; saved: true; updated: boolean; failCount: number; n: number; question: string };
 const postPhoto = async <T>(path: string, body: unknown, outer?: AbortSignal): Promise<T> => {
-  const { signal, clear } = timedSignal(170_000, outer);
+  const { signal, clear } = timedSignal(PHOTO_CLIENT_MS, outer);
   try { return await post<T>(path, body, signal); }
   finally { clear(); }
 };

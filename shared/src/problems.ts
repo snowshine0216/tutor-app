@@ -127,8 +127,8 @@ export const homeworkAttempts = (r: { worksheetId: string; subject: Subject; tit
 
 // What the browser hands the voice tools after grading (gradeForTool): the sheet with its server-stamped occurrence ids and
 // without any figure region. Which occurrences are visual is the server's own record (figure_occurrences), never this payload.
-type GradedSheet = { worksheetId: string; subject: Subject; title: string; items: readonly GradedItem[]; rightOptions?: string[]; notes?: string[]; skipped?: string[] };
+type GradedSheet = { worksheetId: string; subject: Subject; title: string; items: readonly GradedItem[]; rightOptions?: string[]; notes?: string[]; points?: import('./learning').StudyPoint[]; skipped?: string[] };
 export const voiceSheetOf = (r: GradedSheet) => ({
   worksheetId: r.worksheetId, subject: r.subject, title: r.title, rightOptions: r.rightOptions,
-  ...(r.notes?.length ? { notes: r.notes } : {}), items: r.items.map(({ figure: _figure, ...it }) => it), skipped: r.skipped ?? [],
+  ...(r.notes?.length ? { notes: r.notes } : {}), ...(r.points?.length ? { points: r.points } : {}), items: r.items.map(({ figure: _figure, ...it }) => it), skipped: r.skipped ?? [],
 });
