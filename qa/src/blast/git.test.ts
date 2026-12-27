@@ -109,13 +109,17 @@ const nightly = (dir: string, command: string) => spawnSync(process.execPath, [j
     GITHUB_OUTPUT: join(dir, 'output'), GITHUB_STEP_SUMMARY: join(dir, 'summary') },
 });
 
+const installNightly = (git: (...args: string[]) => string, write: (path: string, text: string) => void) => {
+  git('commit', '--allow-empty', '-qm', 'Before rollout');
+  write('.github/workflows/verify-nightly.yml', 'schedule fixture');
+  git('add', '.'); git('commit', '-qm', 'Install nightly (#50)');
+  git('checkout', '-qb', 'candidate'); git('commit', '--allow-empty', '-qm', 'Worksheet fix');
+  git('checkout', '-q', 'main'); git('merge', '--no-ff', '-qm', 'Merge pull request #51 from fixture', 'candidate');
+};
+
 it('bootstraps the nightly Git history and stops once its tip has a passing marker', { meta: { guards: ['R362.23'] }, timeout: 60_000 }, () => {
   sandbox((dir, git, write) => {
-    git('commit', '--allow-empty', '-qm', 'Before rollout');
-    write('.github/workflows/verify-nightly.yml', 'schedule fixture');
-    git('add', '.'); git('commit', '-qm', 'Install nightly (#50)');
-    git('checkout', '-qb', 'candidate'); git('commit', '--allow-empty', '-qm', 'Worksheet fix');
-    git('checkout', '-q', 'main'); git('merge', '--no-ff', '-qm', 'Merge pull request #51 from fixture', 'candidate');
+    installNightly(git, write);
     const first = nightly(dir, 'preflight');
     expect(first.stderr).toBe('');
     expect(first.status).toBe(0);

@@ -61,6 +61,7 @@
     "!/reference",
     "!/.claude",
     "!/.githooks",
+    "!/.github",
     "!/CLAUDE.md",
     "!/tsconfig.base.json",
     "!/package.json",
