@@ -15,6 +15,7 @@ const stepSchema = z.object({
   question: z.string().trim().min(1),
   check: stepCheckSchema,
   hint: z.string().trim().min(1),
+  hintCheck: stepCheckSchema,
   together: z.string().trim().min(1),
   questionZh: z.string().trim().min(1).optional(),
   hintZh: z.string().trim().min(1).optional(),

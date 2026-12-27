@@ -18,8 +18,8 @@ const badPlanJson = JSON.stringify({
   noteFits: true,
   noteId: 1,
   steps: [
-    { goal: '看个位', question: '3 够减 8 吗？', check: { kind: 'accepted', accepted: ['不够'] }, hint: '答案是 5。', together: '不够。' },
-    { goal: '算出来', question: '13 减 8 等于几？', check: { kind: 'calc', expr: '13-8', expected: 6 }, hint: '算一算。', together: '等于 6。' },
+    { goal: '看个位', question: '3 够减 8 吗？', hintCheck: { kind: 'accepted', accepted: ['不够'] }, check: { kind: 'accepted', accepted: ['不够'] }, hint: '答案是 5。', together: '不够。' },
+    { goal: '算出来', question: '13 减 8 等于几？', hintCheck: { kind: 'calc', expr: '13-8', expected: 6 }, check: { kind: 'calc', expr: '13-8', expected: 6 }, hint: '算一算。', together: '等于 6。' },
   ],
   closingQuestion: '你先算的什么？',
 });
@@ -29,10 +29,10 @@ const goodPlanJson = JSON.stringify({
   noteFits: true,
   noteId: 1,
   steps: [
-    { goal: '看个位', question: '13 的个位是 3，3 够减 8 吗？', check: { kind: 'accepted', accepted: ['不够'], wrong: ['够'] }, hint: '3 比 8 大还是小？', together: '不够减。' },
-    { goal: '破十法拆分', question: '我们学过破十法，13 分成 10 和几？', check: { kind: 'calc', expr: '13-10', expected: 3 }, hint: '10 加几是 13？', together: '13 分成 10 和 3。' },
-    { goal: '先从 10 减', question: '先从 10 里拿走 8，还剩几个？', check: { kind: 'calc', expr: '10-8', expected: 2 }, hint: '10 根手指弯下 8 根还剩几根？', together: '10 − 8 = 2。' },
-    { goal: '合起来', question: '刚才还有 3 个没动，合起来是几个？', check: { kind: 'calc', expr: '2+3', expected: 5 }, hint: '2 和 3 合起来是多少？', together: '2 + 3 = 5。' },
+    { goal: '看个位', question: '13 的个位是 3，3 够减 8 吗？', hintCheck: { kind: 'accepted', accepted: ['小'], wrong: ['大'] }, check: { kind: 'accepted', accepted: ['不够'], wrong: ['够'] }, hint: '3 比 8 大还是小？', together: '不够减。' },
+    { goal: '破十法拆分', question: '我们学过破十法，13 分成 10 和几？', hintCheck: { kind: 'calc', expr: '13-10', expected: 3 }, check: { kind: 'calc', expr: '13-10', expected: 3 }, hint: '10 加几是 13？', together: '13 分成 10 和 3。' },
+    { goal: '先从 10 减', question: '先从 10 里拿走 8，还剩几个？', hintCheck: { kind: 'calc', expr: '10-8', expected: 2 }, check: { kind: 'calc', expr: '10-8', expected: 2 }, hint: '10 根手指弯下 8 根还剩几根？', together: '10 − 8 = 2。' },
+    { goal: '合起来', question: '刚才还有 3 个没动，合起来是几个？', hintCheck: { kind: 'calc', expr: '2+3', expected: 5 }, check: { kind: 'calc', expr: '2+3', expected: 5 }, hint: '2 和 3 合起来是多少？', together: '2 + 3 = 5。' },
   ],
   closingQuestion: '你是先从哪个数里减的？',
 });

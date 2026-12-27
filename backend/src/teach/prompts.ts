@@ -31,18 +31,18 @@ const noteStateGuidance = (grade: string, note?: TeachNote): string => {
 
 const PLANNER_RULES = [
   '判断学习记录是否真的能解这道题。匹配时 noteFits=true、noteId 填传入的 id，否则 noteFits=false、noteId=null。',
-  `steps 共 ${MIN_PLAN_STEPS} 到 ${MAX_PLAN_STEPS} 步，非空 goal、question、hint、together，带 check。hint 是更小的问题。`,
+  `steps 共 ${MIN_PLAN_STEPS} 到 ${MAX_PLAN_STEPS} 步，非空 goal、question、hint、together，带 check。hint 是更小的问题，带独立的 hintCheck，只检查提示的答案。`,
   `完整播报行（包括系统加上的开场、提示、下一问和收尾）最多 ${SPOKEN_LIMITS.sentences} 句，恰有 ${SPOKEN_LIMITS.questions} 个问号。`,
   `英语最多 ${SPOKEN_LIMITS.length.en} 字符，中文最多 ${SPOKEN_LIMITS.length.zh} 字符，空格和标点也算；结尾陈述可含 ${SPOKEN_LIMITS.noQuestions} 个问号。`,
   `question、hint 及其中文版本各直接写一个短问题，不加另一个陈述句；closingQuestion 也只问一件事。各含 ${SPOKEN_LIMITS.questions} 个问号，引用的英文句中的问号不算。`,
   `together / togetherZh 各只写 ${SPOKEN_LIMITS.togetherSentences} 句陈述，含 ${SPOKEN_LIMITS.noQuestions} 个问号，只示范当步，不加第二句或另问一句。系统会追加下一问或 closingQuestion，收尾时还可能在回顾第一步后附上答案。`,
-  'check 为 {"kind":"calc","expr":"10-8","expected":2} 或 {"kind":"accepted","accepted":["不够"],"wrong":["够"]}。算式必须能算出 expected，结果遵守本年级的数字规则；accepted 至少有一个非空答案。',
+  'check 和 hintCheck 均为 {"kind":"calc","expr":"10-8","expected":2} 或 {"kind":"accepted","accepted":["不够"],"wrong":["够"]}。算式必须能算出 expected，结果遵守本年级的数字规则；accepted 至少有一个非空答案。英语题的 check 和 hintCheck 都列出英文和中文可答的词；原样复述的选项或数字可共用。',
   'whyWrong 用非空短句写错因。所有算式都必须正确；最后一步必须得出正确答案。错因和前面的步骤、提示、示范都不提前说出最终答案或给出新算式算出它。',
   'closingQuestion 请她用自己的话说第一步怎么做。语气温暖、简短、不责备。数学用她看得见的东西，并采用本年级的常用方法。',
 ];
 
 const WORKED_EXAMPLE = `示例（题为 11 - 7 = □，她写了 5，正确答案 4，有已掌握记录 id 99 破十法）：
-{"whyWrong":"5 加 7 是 12，不是 11。","noteFits":true,"noteId":99,"steps":[{"goal":"看个位","question":"11 的个位是 1，1 够减 7 吗？","check":{"kind":"accepted","accepted":["不够"],"wrong":["够"]},"hint":"1 比 7 大还是小？","together":"1 比 7 小，不够减。"},{"goal":"破十法拆分","question":"我们学过的‘破十法’，11 分成 10 和几？","check":{"kind":"calc","expr":"11-10","expected":1},"hint":"10 加几是 11？","together":"11 分成 10 和 1。"},{"goal":"先从 10 减","question":"先从 10 里拿走 7，还剩几个？","check":{"kind":"calc","expr":"10-7","expected":3},"hint":"10 根手指弯下 7 根还剩几根？","together":"10 - 7 = 3。"},{"goal":"合起来","question":"刚才还有 1 个没动，合起来是几个？","check":{"kind":"calc","expr":"3+1","expected":4},"hint":"3 和 1 合起来是多少？","together":"3 + 1 = 4。"}],"closingQuestion":"你是先从哪个数里减的？"}`;
+{"whyWrong":"5 加 7 是 12，不是 11。","noteFits":true,"noteId":99,"steps":[{"goal":"看个位","question":"11 的个位是 1，1 够减 7 吗？","check":{"kind":"accepted","accepted":["不够"],"wrong":["够"]},"hint":"1 比 7 大还是小？","hintCheck":{"kind":"accepted","accepted":["小"],"wrong":["大"]},"together":"1 比 7 小，不够减。"},{"goal":"破十法拆分","question":"我们学过的‘破十法’，11 分成 10 和几？","check":{"kind":"calc","expr":"11-10","expected":1},"hint":"10 加几是 11？","hintCheck":{"kind":"calc","expr":"11-10","expected":1},"together":"11 分成 10 和 1。"},{"goal":"先从 10 减","question":"先从 10 里拿走 7，还剩几个？","check":{"kind":"calc","expr":"10-7","expected":3},"hint":"10 根手指弯下 7 根还剩几根？","hintCheck":{"kind":"calc","expr":"10-7","expected":3},"together":"10 - 7 = 3。"},{"goal":"合起来","question":"刚才还有 1 个没动，合起来是几个？","check":{"kind":"calc","expr":"3+1","expected":4},"hint":"3 和 1 合起来是多少？","hintCheck":{"kind":"calc","expr":"3+1","expected":4},"together":"3 + 1 = 4。"}],"closingQuestion":"你是先从哪个数里减的？"}`;
 
 const learner = ({ profile, pack }: ResolvedProfile) => `${profile.age} 岁${pack.label.zh}`;
 

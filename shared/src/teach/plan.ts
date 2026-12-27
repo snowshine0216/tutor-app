@@ -1,7 +1,7 @@
 // Pure validator for a teaching plan before the child hears anything (SPEC §4.3).
 import type { NumberRule } from '../grades';
 import { hasChinese } from '../practice-diversity';
-import { answerKeyMatch, evalExpr, normCmp, plausible, toNum, truthOf } from '../verify';
+import { answerKeyMatch, normCmp, toNum, truthOf } from '../verify';
 import {
   ackLine, clarifyLine, closingLine, endDontKnowLine, endLine, englishZhLine,
   missTwiceLine, nextLine, silenceLine, softMissLine, startLine, stepQuestion, togetherAdvanceLine,
@@ -10,16 +10,10 @@ import {
   checkSpokenLine, countQuestions, hasFalseEquation, leaksFinalAnswer,
   mentionsEnglishKeyWord, mentionsLearned, splitSentences, SPOKEN_LIMITS, translatesWholeEnglishQuestion,
 } from './utterance';
+import { checkProblems } from './plan-check';
 import { MAX_PLAN_STEPS, MIN_PLAN_STEPS, type NoteState, type TalkLanguage, type TeachItem, type TeachPlan, type TeachStep } from './types';
 
 const stepTexts = (s: TeachStep) => [s.question, s.hint, s.together, s.questionZh ?? '', s.hintZh ?? '', s.togetherZh ?? ''];
-
-const calcCheckProblem = (step: TeachStep, i: number, rule?: NumberRule): string[] => {
-  if (step.check.kind !== 'calc') return step.check.accepted.length ? [] : [`step ${i + 1}: accepted answers empty`];
-  const val = evalExpr(step.check.expr);
-  if (val === null || !plausible(val, rule)) return [`step ${i + 1}: calculation "${step.check.expr}" is outside the grade pack number rule`];
-  return val === step.check.expected ? [] : [`step ${i + 1}: calculation "${step.check.expr}" = ${val}, expected ${step.check.expected}`];
-};
 
 const togetherProblems = (text: string | undefined, label: string): string[] =>
   text && (countQuestions(text) !== SPOKEN_LIMITS.noQuestions || splitSentences(text).length !== SPOKEN_LIMITS.togetherSentences)
@@ -36,7 +30,8 @@ const stepStructureProblems = (step: TeachStep, i: number, item: TeachItem, rule
   ...(item.kind === 'english' && step.hintZh && countQuestions(step.hintZh) !== SPOKEN_LIMITS.questions ? [`step ${i + 1}: hintZh must be exactly 1 question`] : []),
   ...togetherProblems(step.together, `step ${i + 1}: together`),
   ...togetherProblems(step.togetherZh, `step ${i + 1}: togetherZh`),
-  ...calcCheckProblem(step, i, rule),
+  ...checkProblems(step.check, `step ${i + 1} check`, item, rule),
+  ...checkProblems(step.hintCheck, `step ${i + 1} hint check`, item, rule),
   ...stepTexts(step).flatMap((t) => (t && hasFalseEquation(t) ? [`step ${i + 1}: false calculation in "${t}"`] : [])),
 ];
 

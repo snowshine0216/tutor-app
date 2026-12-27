@@ -26,10 +26,10 @@ const basePlan: TeachPlan = {
   noteFits: true,
   noteId: 1,
   steps: [
-    { goal: '看个位', question: '13 的个位是 3，3 够减 8 吗？', check: { kind: 'accepted', accepted: ['不够'], wrong: ['够'] }, hint: '3 比 8 大还是小？', together: '3 比 8 小，不够减。' },
-    { goal: '拆 13', question: '我们学过的“破十法”，13 分成 10 和几？', check: { kind: 'calc', expr: '13-10', expected: 3 }, hint: '10 加几是 13？', together: '分成 10 和 3。' },
-    { goal: '算 10 - 8', question: '先从 10 里拿走 8，还剩几个？', check: { kind: 'calc', expr: '10-8', expected: 2 }, hint: '10 根手指弯下 8 根还剩几根？', together: '10 - 8 = 2。' },
-    { goal: '合起来', question: '还有 3 个没动，合起来是几个？', check: { kind: 'calc', expr: '2+3', expected: 5 }, hint: '2 和 3 合起来是多少？', together: '2 + 3 = 5。' },
+    { goal: '看个位', question: '13 的个位是 3，3 够减 8 吗？', hintCheck: { kind: 'accepted', accepted: ['小'], wrong: ['大'] }, check: { kind: 'accepted', accepted: ['不够'], wrong: ['够'] }, hint: '3 比 8 大还是小？', together: '3 比 8 小，不够减。' },
+    { goal: '拆 13', question: '我们学过的“破十法”，13 分成 10 和几？', hintCheck: { kind: 'calc', expr: '13-10', expected: 3 }, check: { kind: 'calc', expr: '13-10', expected: 3 }, hint: '10 加几是 13？', together: '分成 10 和 3。' },
+    { goal: '算 10 - 8', question: '先从 10 里拿走 8，还剩几个？', hintCheck: { kind: 'calc', expr: '10-8', expected: 2 }, check: { kind: 'calc', expr: '10-8', expected: 2 }, hint: '10 根手指弯下 8 根还剩几根？', together: '10 - 8 = 2。' },
+    { goal: '合起来', question: '还有 3 个没动，合起来是几个？', hintCheck: { kind: 'calc', expr: '2+3', expected: 5 }, check: { kind: 'calc', expr: '2+3', expected: 5 }, hint: '2 和 3 合起来是多少？', together: '2 + 3 = 5。' },
   ],
   closingQuestion: '你是先从哪个数里减的？',
 };

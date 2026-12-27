@@ -9,10 +9,10 @@ const mathZhItem: TeachItem = {
 const validMathPlan: TeachPlan = {
   whyWrong: '6 加 8 是 14，不是 13。', noteFits: true, noteId: 1,
   steps: [
-    { goal: '看个位够不够减', question: '13 的个位是 3，3 够减 8 吗？', check: { kind: 'accepted', accepted: ['不够', '不能', '不行'], wrong: ['够'] }, hint: '比一比 3 和 8 哪个大？', together: '3 比 8 小，所以不够减。' },
-    { goal: '用破十法拆分 13', question: '我们学过破十法，13 可以分成 10 和几？', check: { kind: 'calc', expr: '13-10', expected: 3 }, hint: '1 个十加几个一是 13？', together: '13 可以分成 10 和 3。' },
-    { goal: '先从 10 里减 8', question: '先从 10 里拿走 8，还剩几个？', check: { kind: 'calc', expr: '10-8', expected: 2 }, hint: '伸出 10 根手指，弯下 8 根还剩几根？', together: '10 − 8 = 2，还剩 2 个。' },
-    { goal: '合起来得到答案', question: '刚才还有 3 个没动，合起来是几个？', check: { kind: 'calc', expr: '2+3', expected: 5 }, hint: '把 2 和 3 加起来是多少？', together: '2 + 3 = 5，答案是 5。' },
+    { goal: '看个位够不够减', question: '13 的个位是 3，3 够减 8 吗？', hintCheck: { kind: 'calc', expr: '8', expected: 8 }, check: { kind: 'accepted', accepted: ['不够', '不能', '不行'], wrong: ['够'] }, hint: '比一比 3 和 8 哪个大？', together: '3 比 8 小，所以不够减。' },
+    { goal: '用破十法拆分 13', question: '我们学过破十法，13 可以分成 10 和几？', hintCheck: { kind: 'calc', expr: '13-10', expected: 3 }, check: { kind: 'calc', expr: '13-10', expected: 3 }, hint: '1 个十加几个一是 13？', together: '13 可以分成 10 和 3。' },
+    { goal: '先从 10 里减 8', question: '先从 10 里拿走 8，还剩几个？', hintCheck: { kind: 'calc', expr: '10-8', expected: 2 }, check: { kind: 'calc', expr: '10-8', expected: 2 }, hint: '伸出 10 根手指，弯下 8 根还剩几根？', together: '10 − 8 = 2，还剩 2 个。' },
+    { goal: '合起来得到答案', question: '刚才还有 3 个没动，合起来是几个？', hintCheck: { kind: 'calc', expr: '2+3', expected: 5 }, check: { kind: 'calc', expr: '2+3', expected: 5 }, hint: '把 2 和 3 加起来是多少？', together: '2 + 3 = 5，答案是 5。' },
   ],
   closingQuestion: '你是先从哪个数里减的？',
 };
@@ -25,9 +25,9 @@ const mathEnItem: TeachItem = {
 const validMathEnPlan: TeachPlan = {
   whyWrong: '你把 13 和 5 加起来了，可是题目说飞走了。', noteFits: false, noteId: null,
   steps: [
-    { goal: '理解关键词', question: '先看两个词：fly away 是“飞走”，left 是“剩下”，鸟变多了还是变少了？', check: { kind: 'accepted', accepted: ['变少了', '少了', '变少'], wrong: ['变多了', '多了', '变多'] }, hint: '飞走就是不在了，会更少吗？', together: '飞走了，鸟变少了。' },
-    { goal: '决定加减法', question: '变少了，要用加法还是减法？', check: { kind: 'accepted', accepted: ['减法', '减'], wrong: ['加法', '加'] }, hint: '拿走一些应该用减法吗？', together: '飞走了，用减法。' },
-    { goal: '计算结果', question: '13 减 5 等于几？', check: { kind: 'calc', expr: '13-5', expected: 8 }, hint: '先从 10 里减 5 得 5，再加 3 是多少？', together: '13 − 5 = 8，还剩 8 只。' },
+    { goal: '理解关键词', question: '先看两个词：fly away 是“飞走”，left 是“剩下”，鸟变多了还是变少了？', hintCheck: { kind: 'accepted', accepted: ['是'], wrong: ['不是'] }, check: { kind: 'accepted', accepted: ['变少了', '少了', '变少'], wrong: ['变多了', '多了', '变多'] }, hint: '飞走就是不在了，会更少吗？', together: '飞走了，鸟变少了。' },
+    { goal: '决定加减法', question: '变少了，要用加法还是减法？', hintCheck: { kind: 'accepted', accepted: ['是'], wrong: ['不是'] }, check: { kind: 'accepted', accepted: ['减法', '减'], wrong: ['加法', '加'] }, hint: '拿走一些应该用减法吗？', together: '飞走了，用减法。' },
+    { goal: '计算结果', question: '13 减 5 等于几？', hintCheck: { kind: 'calc', expr: '13-5', expected: 8 }, check: { kind: 'calc', expr: '13-5', expected: 8 }, hint: '先从 10 里减 5 得 5，再加 3 是多少？', together: '13 − 5 = 8，还剩 8 只。' },
   ],
   closingQuestion: '哪个词告诉你用减法的？',
 };
@@ -36,8 +36,8 @@ const enItem: TeachItem = { id: 'e1', kind: 'english', question: 'Tom ___ happy.
 const missingZhPlan: TeachPlan = {
   whyWrong: 'Tom 是一个人。', noteFits: false, noteId: null,
   steps: [
-    { goal: 'count', question: 'Is Tom one person or many?', check: { kind: 'accepted', accepted: ['one'], wrong: ['many'] }, hint: 'Is Tom one boy?', together: 'Tom is one person.' },
-    { goal: 'choose', question: 'For one person, is or are?', check: { kind: 'accepted', accepted: ['is'], wrong: ['are'] }, hint: 'One uses is?', together: 'We use is.' },
+    { goal: 'count', question: 'Is Tom one person or many?', hintCheck: { kind: 'accepted', accepted: ['one'], wrong: ['many'] }, check: { kind: 'accepted', accepted: ['one'], wrong: ['many'] }, hint: 'Is Tom one boy?', together: 'Tom is one person.' },
+    { goal: 'choose', question: 'For one person, is or are?', hintCheck: { kind: 'accepted', accepted: ['is'], wrong: ['are'] }, check: { kind: 'accepted', accepted: ['is'], wrong: ['are'] }, hint: 'One uses is?', together: 'We use is.' },
   ],
   closingQuestion: '你是看哪个词知道的？',
 };
@@ -142,8 +142,8 @@ it('PLAN: recognizes a learned-note claim in natural wording with the same meani
   const plan: TeachPlan = {
     whyWrong: '漏算了 1 个。', noteFits: true, noteId: note.id, closingQuestion: '先凑成了几？',
     steps: [
-      { goal: '凑十', question: recorded, check: { kind: 'calc', expr: '10-8', expected: 2 }, hint: '8 再添几个是 10？', together: '添上 2 个就是 10。' },
-      { goal: '相加', question: '10 再加 3 一共是几？', check: { kind: 'calc', expr: '10+3', expected: 13 }, hint: '从 10 往后数 3 个是几？', together: '10 + 3 = 13。' },
+      { goal: '凑十', question: recorded, hintCheck: { kind: 'calc', expr: '10-8', expected: 2 }, check: { kind: 'calc', expr: '10-8', expected: 2 }, hint: '8 再添几个是 10？', together: '添上 2 个就是 10。' },
+      { goal: '相加', question: '10 再加 3 一共是几？', hintCheck: { kind: 'calc', expr: '10+3', expected: 13 }, check: { kind: 'calc', expr: '10+3', expected: 13 }, hint: '从 10 往后数 3 个是几？', together: '10 + 3 = 13。' },
     ],
   };
   expect(planProblems(plan, item)).toEqual([]);

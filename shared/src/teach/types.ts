@@ -27,7 +27,7 @@ export type TeachItem = {
   note?: TeachNote;
 };
 
-type StepCheck =
+export type StepCheck =
   | { kind: 'calc'; expr: string; expected: number | Cmp }
   | { kind: 'accepted'; accepted: readonly string[]; wrong?: readonly string[] };
 
@@ -36,6 +36,7 @@ export type TeachStep = {
   question: string;
   check: StepCheck;
   hint: string;
+  hintCheck?: StepCheck;
   together: string;
   questionZh?: string;
   hintZh?: string;
@@ -61,7 +62,7 @@ export type EngineEvent =
 export type SayReason =
   | 'start' | 'next' | 'wrong' | 'miss_twice' | 'together' | 'unknown' | 'ack_only'
   | 'question' | 'off_topic' | 'early_right' | 'early_wrong' | 'english_zh'
-  | 'silence' | 'repeat' | 'closing' | 'done' | 'stop' | 'max_turns' | 'suspect' | 'clarify';
+  | 'silence' | 'repeat' | 'closing' | 'done' | 'stop' | 'max_turns' | 'suspect' | 'clarify' | 'hint_right';
 
 export type TeachEffect =
   | { kind: 'lookup'; trigger: 'miss_twice' | 'question'; query: string }
@@ -83,6 +84,7 @@ export type TeachState = {
   silenceCount: number;
   awaitingHow: boolean;
   inClosing: boolean;
+  awaitingHint: boolean;
   status: TalkStatus;
   activeNote: TeachNote | null;
   pendingLookupQuery: string | null;
