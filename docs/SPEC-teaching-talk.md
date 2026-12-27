@@ -82,8 +82,9 @@ In no kind does the tutor translate the whole question for her first.
 1. **A tap starts it.** Each wrong or blank item has 讲给我听 in place of 听讲解. It works with the follow-up switch off.
 2. **A plan first.** One model call writes the plan for each item (it replaces today's explanation call): why her answer does not fit, whether the note fits, two to five steps
    (goal, question, expected answer, a smaller hint with its own expected answer), and the closing question. The learner's age,
-   grade, methods and number rules come from her resolved profile and grade pack. Only maths receives the grade pack's short list of teaching methods.
-   The teaching planner receives no learner note from 设置. When a note title contains the key, the planner can name it in the last step or omit its name.
+   grade, methods and number rules come from her resolved profile and grade pack. Only maths receives the grade pack's short list of teaching methods and number-statement rules; English and 语文 receive subject-scoped rules and one valid worked example for their own subject.
+   The teaching planner receives no learner note from 设置. For English items, every step's `question`, `hint`, `together`, and `closingQuestion` stay in English (no Chinese except a note title or a Chinese word printed in the worksheet); Chinese stands only in `*Zh`.
+   A learned note's title goes in `question` (or `questionZh` for English items). When a note title contains the key, the planner can name it in the last step or omit its name, and never says “我们学过” without naming the title.
 3. **Code checks the plan before she hears it.** Every calculation is true, the last step gives the right answer, no earlier step gives it away. A bad plan is written once more. If it
    is still bad, she gets today's written explanation instead. The step's `check` and the hint's `hintCheck` each use a calculator
    expression or an accepted and wrong answer list. List only the shortest accepted forms. English items give accepted replies in both languages.
@@ -94,15 +95,17 @@ In no kind does the tutor translate the whole question for her first.
    the worksheet question, the current step question or hint, or her last reply. A plan's own early lines can also use checked intermediate quantities.
    Digits and Chinese and English number words count. The final number can appear early only if it is given by the worksheet, and it still cannot be named as the result.
    A line that names a worksheet option offers at least two, using 还是 or or when posing the choice. The line cannot select the key, give the language answer,
-   or say the characters or parts of a sentence answer in order.
-   Code checks number statements. A relation between three numbers or a numerical comparison must be readable as true. Open questions may pose alternatives,
-   for example “3 比 8 大，还是比 8 小？”. The checker tells the planner which fields to rewrite.
+   or say the characters or parts of an answer in order (including printed options). A worksheet-given number is excused only in its own clause, never after a comma.
+   Code checks number statements through one clause entrance: every non-question clause, including clauses before a comma, before a question tail, and before 还是 / or, is checked for place value (个位, 十位, and two-digit 左边), regrouping, comparison, and equations.
+   A relation between three numbers or a numerical comparison must be readable as true. Open questions may pose alternatives,
+   for example “3 比 8 大，还是比 8 小？”. Non-quantity Chinese number words (such as `V一V`, 一会儿, 一点, 一下, 一样, 一起, 那一位, 两位数, 两边, 两半, 两旁, 十分) are not counted as quantities. The checker tells the planner which fields to rewrite.
    Claims of prior learning must name a matching learned note. An unsafe `whyWrong` is discarded before it can reach the speaker.
    `ALLOW_LAST_STEP_ANSWER` keeps the last question allowed to state the key.
+   When speaking in English (`language: 'en'`), spoken lines contain no Chinese except a note title or a Chinese word printed in the worksheet.
 5. **One step, one question, then wait.** Each full spoken turn has at most two sentences and 90 characters in either language, including the words the engine adds.
    Ask exactly one question, with a question mark. A question mark inside a quoted English sentence does not count as a question to her. A final statement may have zero questions.
    The planner uses the same limits as the checker. Its `together` and `togetherZh` fields each demonstrate the current step in one statement, with the engine appending the next question.
-   The speaker returns a JSON object containing only a `say` string. The engine uses a safe line when the reply is blank, the JSON cannot be read as that object, or the line fails a spoken-line check. Looking again and speaking share 10 seconds, with at most 4 seconds for looking again. The engine uses the safe line when the time runs out. The opening quotes what she wrote as her worksheet answer.
+   The speaker returns a JSON object containing only a `say` string (plain or inside a ```json fence). The engine uses a safe line when the reply is blank, the JSON cannot be read as that object, or the line fails a spoken-line check. Looking again and speaking share 10 seconds, with at most 4 seconds for looking again. The engine uses the safe line when the time runs out. The opening quotes what she wrote as her worksheet answer.
 
 | She… | The tutor… |
 |---|---|
@@ -130,12 +133,13 @@ In no kind does the tutor translate the whole question for her first.
    lists the accepted answers, code compares, and an unclear one is asked again, never called wrong. In maths, an answer like “可以分成10和3” counts for the matching
    split when the first part is the one given and the second part is the checked answer. “十减八得二” is checked as an equation, and “不够减” counts when “不够” is accepted.
    A true equation counts as right when it gives the step's result or the missing part of that calculation. Other true equations are unclear
-   if they do not give the final answer. The reader recognises complete reply forms, including a number with a measure word and a
-   short answer using words from the question or step. It tries the longest whole accepted reply first and removes optional framing only when something remains.
+   if they do not give the final answer. The reader recognises complete reply forms, including a number with a measure word, reversed comparisons (for example “不够，8比3大”), full sentences with either the right or wrong option, and a
+   short answer using words from the question or step. `声` is a unit only for pinyin steps. Corrections such as “不对不对，是3” and “不是不是，3” are not treated as questions. It tries the longest whole accepted reply first and removes optional framing only when something remains.
    Exact totals and counted nouns from the worksheet count as numbers, and 没有 / 没了 count as zero where a number is expected.
    Mixed answers, malformed numbers and a lone number inside longer speech are unclear. Only an incorrect answer, silence or a reply such as 不知道 spends a miss.
+   After “你是怎么想的？” or the closing question, a mere “嗯” / “懂了” or an off-topic remark re-prompts once before ending as today. The end names a knowledge point only if a line of the talk named it or a step used it before the end.
 10. An item marked “?” (the calculator is not sure) has no talk. It says to look at it with a grown-up.
-11. A talk stops after 20 turns with the answer hidden. 结束 and 看答案 take effect while a line or search is pending. 看答案 reveals the key and ends the talk.
+11. A talk stops after 20 turns with the answer hidden (including when silence hits the limit). 结束 and 看答案 take effect while a line or search is pending. 看答案 reveals the key in a neutral line without celebratory praise and ends the talk.
 
 ## 5. The eval
 
@@ -150,7 +154,7 @@ It runs as text through the same engine, so no voice is needed. A scripted child
 - the right note was found, and an unrelated one was not used. An unrelated case passes if the picker finds nothing or the plan ignores the unrelated note
 - a second search happens after two misses and after a question the step does not answer
 - no “我们学过” without a learned note
-- at most two short sentences and exactly one question in each teaching turn
+- at most two short sentences, at most 90 characters, and exactly one question in each teaching turn
 - every model line passes the speaker checks. Each replacement fails the eval and reports its turn and the reason
 - every calculation is true, and the final answer is not said before the last step
 - no turn translates the whole English question before she has said what it means

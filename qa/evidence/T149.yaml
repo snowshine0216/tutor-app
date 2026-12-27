@@ -5,6 +5,10 @@ since: 14e58a1f0e1153cb20e4b16b76db5210179f7991
 # 17 rejected on the starting revision, 0 rejected on the repaired engine. All 18 repaired talks ended.
 # That historical-plan audit exercises reading and transitions. It does not satisfy the current replay criterion.
 # Round 5 started at 458a2d8c. Dry mode ran 28/28 talks with explicit hint checks and a fake speaker.
+# Round 6a started at ff88293d. R368.1-R368.14 cover English-only enforcement, one-entrance clause checks (killing F23),
+# non-quantity Chinese number words, option/comma leaks, child reply parsing, closing re-prompt, earned note credit,
+# neutral reveal, silence turn limit (killing F8), fenced speaker JSON, 90-char eval turn-shape, and subject-scoped planner prompts.
+# Dry mode ran 28/28 talks (0 failures) with explicit English closing edits for historical recording 1.
 # Recording 1 remains historical. The current model replay criterion remains UNPROVEN.
 acs:
   - id: FIND
@@ -24,12 +28,18 @@ acs:
       - 'test: backend/src/teach/runner.test.ts :: FIND: second miss calls speaker with the looked-up note for that turn only and records line fallbacks'
       - 'test: shared/src/teach/engine.test.ts :: FIND: looked-up note never becomes activeNote or knowledge point at the end'
       - 'test: shared/src/teach/plan.test.ts :: FIND: checkSpokenLine enforces two short sentences, one question, true math and no early answer'
+      - 'test: shared/src/teach/engine-closing.test.ts :: FIND: end names a knowledge point only if a line named it or a step used it before the end'
       - 'test: qa/src/evals/teach/teach.test.ts :: FIND: loads 14 questions with per-case note sets (m4 has no 破十法) and exact note counts'
   - id: PLAN
     text: 'A plan with a false calculation, a wrong end, an early answer or an over-limit spoken turn never reaches her. Planner and speaker requests specify JSON.'
     kind: unit
     evidence:
       - 'test: shared/src/teach/closed-lines.test.ts :: PLAN: indirect quantities cannot compute the key using otherwise grounded numbers'
+      - 'test: shared/src/teach/language-and-statements.test.ts :: PLAN: English steps, closing question, and English speech forbid Chinese except note title or worksheet Chinese'
+      - 'test: shared/src/teach/language-and-statements.test.ts :: PLAN: statement checks inspect every clause including question leads, clauses before 还是/or, and 十位'
+      - 'test: shared/src/teach/language-and-statements.test.ts :: PLAN: non-quantity Chinese number words and true place-value digits are accepted'
+      - 'test: shared/src/teach/language-and-statements.test.ts :: PLAN: printed options still block parts said in order and worksheet-given excuses stay inside their clause'
+      - 'test: qa/src/evals/teach/planner-prompts.test.ts :: PLAN: planner prompts use 先拆较小的数, exact note placement, leaking-title rule, and subject-scoped rules'
       - 'test: shared/src/teach/closed-lines.test.ts :: PLAN: pre-answer speech uses grounded numbers and never claims a given key as the result'
       - 'test: shared/src/teach/closed-lines.test.ts :: PLAN: a spoken option must have a companion and a sentence answer may not be spelled out'
       - 'test: shared/src/teach/closed-lines.test.ts :: PLAN: claims with three known numbers or a comparison must be readable as true'
@@ -80,6 +90,12 @@ acs:
     kind: unit
     evidence:
       - 'test: shared/src/teach/hint-check.test.ts :: STEP: an open hint never hides the step answer or the final answer'
+      - 'test: shared/src/teach/reply-phrases.test.ts :: STEP: corrections are not questions and 声 is only a unit for pinyin steps'
+      - 'test: shared/src/teach/reply-phrases.test.ts :: STEP: reads everyday maths and English replies, wrong full sentences, and child controls'
+      - 'test: shared/src/teach/engine-closing.test.ts :: STEP: ack or off-topic after closing or how-question re-prompts once then finishes'
+      - 'test: shared/src/teach/engine-closing.test.ts :: STEP: reveal_answer speaks a neutral line without celebratory praise'
+      - 'test: shared/src/teach/engine-closing.test.ts :: STEP: silence reaching the turn limit stops without revealing the answer'
+      - 'test: backend/src/teach/speaker.test.ts :: STEP: accepts a strict speaker reply inside a json markdown fence'
       - 'test: shared/src/teach/reply-context.test.ts :: STEP: an exact accepted phrase cannot override a false equation'
       - 'test: shared/src/teach/reply-context.test.ts :: STEP: ordinary framing keeps the whole answer and each nonempty remainder'
       - 'test: shared/src/teach/reply-context.test.ts :: STEP: reads totals and worksheet quantities as whole numeric replies'
@@ -146,6 +162,8 @@ acs:
     kind: eval
     evidence:
       - 'test: qa/src/evals/teach/round5.test.ts :: EVAL: the worked planner example shares no numbers with the evaluation items'
+      - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: turn-shape fails any spoken turn longer than 90 characters'
+      - 'test: qa/src/evals/teach/planner-prompts.test.ts :: EVAL: each subject prompt has a valid worked example disjoint from eval cases'
       - 'test: qa/src/evals/teach/round5.test.ts :: EVAL: a scripted right hint answer that matches the step is expected to advance'
       - 'test: qa/src/evals/teach/round5.test.ts :: EVAL: both hint paths finish through the planner and checked speech'
       - 'test: qa/src/evals/teach/spend.test.ts :: EVAL: charges a cut-off call before the next budget check and ignores late settlement'
