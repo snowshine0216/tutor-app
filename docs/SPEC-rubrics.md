@@ -109,8 +109,15 @@ so a careful reader passes all three. One card asks one question, so this needs 
    “减完 2 个”, “分成两份，每份 2 个”, “add up to two” and “4 minus 2 leaves 2” give the answer away.
    The rule reads digits and number words in both languages. English numbers up to one hundred are read whole.
    A doubtful “one” counts in a hint only. References like “which one” and methods like “one by one” give no quantity.
-   An operand mention still gives the answer away when the same clause goes on to a number as the result of that calculation
-   (=, 是, 就是, 得, 等于, 有, 剩, 凑成, is, are, makes, gives, equals, leaves, gets).
+   An operand mention still gives the answer away when a later number in the same sentence finishes that calculation.
+   The later number is kept only when it is itself an operand of a step (“then add the 4 ones”, “再把个位的4加上去”),
+   or is the start that a step counts or takes from (“count back 2 from 4”, “take 2 from 4”), or the sentence asks
+   before it (几, 多少, □, how many, what). The same holds for a number before the operand that is stated as the result
+   (“5 is 3 plus 2”, “5 = 3 + 2”). A colon, a dash or an arrow does not end the sentence. A short next sentence that
+   states a number, with no ask and no operation, also finishes the step (“Add 2. Now there are 5.”).
+   A hint may quote the question’s own word: a mention inside quotation marks (“”, 「」, "", '') is not a mention of the
+   answer when exactly that text stands in the question, it is not written the way the answer is written (十七 against 17),
+   and the sentence states nothing about it as a result. “17” in quotes still goes; 写作“17” still goes; “十七”就是 17 still goes.
    A run of ● counts as its number, so a hint that shows the answer's dots outside a step goes too.
    When the question shows the answer's number in another role (2 个小朋友), an instruction such as 再加 2 个 can still pass,
    because code cannot tell the roles apart; the prompt rule and the G-leak labels cover that.

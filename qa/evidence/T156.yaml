@@ -60,6 +60,10 @@ acs:
       - 'test: shared/src/hint-statements.test.ts :: KEEP: descriptions of parts can vary without hiding separate operands'
       - 'test: shared/src/hint-statements.test.ts :: KEEP: repetition wording ends the steps exception even with the same operand'
       - 'test: shared/src/hint-statements.test.ts :: KEEP: a finished calculation gives the answer away even when the operand is the answer'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: a later number in the same sentence finishes a calculation even with extra words'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: an unfinished step still keeps a later operand, a start, or a question'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: a quoted question word is not the answer unless it is written as the answer'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: a split or 乘以 step still treats the answer as an operand'
   - id: PIN
     text: 'Hand-edited wording with a matching fingerprint is refused by the approved fingerprints.'
     kind: unit

@@ -1,21 +1,14 @@
 import { expect, it } from 'vitest';
 import { givesAnswer, withoutAnswerHints } from './hint';
 
-const equalShares = {
-  answer: '2',
-  q_zh: '把 4 个苹果分成两份，每份几个？',
-  q_en: 'Split 4 apples into two equal-sized groups. How many in each?',
-};
+const equalShares = { answer: '2', q_zh: '把 4 个苹果分成两份，每份几个？', q_en: 'Split 4 apples into two equal-sized groups. How many in each?' };
 const leftover = 'Four birds. Two fly away. How many are left?';
 const repetitions = 'What is the number of times you add 3 to get 6?';
 const steps = '要算两步，先算什么？';
 const leakQuestions = [
-  '把 4 个苹果平均分给 2 个小朋友，每人几个？',
-  '2 children share 4 apples. How many does each get?',
-  'Start with 2 pairs. What is half of the total?',
-  'Share 4 apples equally. 2 children get a share. How many in each share?',
-  '4 take away 2 leaves □.',
-  '●●●● 去掉 ●●，剩下几个？',
+  '把 4 个苹果平均分给 2 个小朋友，每人几个？', '2 children share 4 apples. How many does each get?',
+  'Start with 2 pairs. What is half of the total?', 'Share 4 apples equally. 2 children get a share. How many in each share?',
+  '4 take away 2 leaves □.', '●●●● 去掉 ●●，剩下几个？',
 ];
 const leakHints = [
   'The answer was two.', 'It equals two.', 'Every child gets 2.', 'That makes exactly two.',
@@ -161,4 +154,45 @@ const unfinished = [
 it('KEEP: a finished calculation gives the answer away even when the operand is the answer', { meta: { guards: ['R366.55'] } }, () => {
   expect(finished.filter(([question, hint]) => !givesAnswer(hint, '2', question))).toEqual([]);
   expect(unfinished.filter(([question, answer, hint]) => givesAnswer(hint, answer, question))).toEqual([]);
+});
+
+const extraFinished = [
+  '3 plus 2 gives you 5.', '5 take away 2 leaves you 3.', '3 plus 2 gets you 5.', '3 plus 2 is equal to 5.',
+  '3 加 2 共 5 个。', '3 加 2 变 5。', '3 加 2 等于：5。', '3 plus 2 then lands on 5.', 'Add 2 and you will have 5.',
+  'If you add 2 you now hold 5.', '3 加 2 就能得到 5。', '加上 2 以后就有 5 个。', '3 加上 2 正好得到 5。',
+  '5 减去 2 还剩下 3。', '从 3 往后数 2 下就能到 5。', 'Add 2. Now there are 5.',
+  'Add 2. Then you have 5 apples in all now.', 'makes 5: add 2', '3 加 2 → 得到 5。', '3 + 2 — then 5.',
+];
+
+it('KEEP: a later number in the same sentence finishes a calculation even with extra words', { meta: { guards: ['R366.56'] } }, () => {
+  const kept = [otherRole, otherRoleEn].flatMap((question) => extraFinished.filter((hint) => !givesAnswer(hint, '2', question)));
+  expect(kept).toEqual([]);
+});
+
+it('KEEP: an unfinished step still keeps a later operand, a start, or a question', { meta: { guards: ['R366.57'] } }, () => {
+  expect(guided.filter(([question, hint]) => givesAnswer(hint, '2', question))).toEqual([]);
+  expect(unfinished.filter(([question, answer, hint]) => givesAnswer(hint, answer, question))).toEqual([]);
+  const kept = [
+    ['先算10减7得几，再把个位的4加上去。', '7', '算一算：14 - 7 = □'], ['then add the 4 ones.', '7', '14 - 7 = □'],
+    ['count back 2 from 4.', '2', '●●●● 去掉 ●●，剩下几个？'], ['take 2 from 4.', '2', '4 take away 2 leaves □.'],
+    ['What is 2 less than 4?', '2', '4 − 2 = □'], ['Use make-10: what is 10 minus 9? Then add 8.', '9', '18 - 9 = □'],
+  ] as const;
+  expect(kept.filter(([hint, answer, question]) => givesAnswer(hint, answer, question))).toEqual([]);
+});
+
+it('KEEP: a quoted question word is not the answer unless it is written as the answer', { meta: { guards: ['R366.58'] } }, () => {
+  const q = '十七写作 (        )';
+  const quoted = ['先看“十七”的第一个字是什么？', '先看「十七」的第一个字是什么？', '先看"十七"的第一个字是什么？', "先看'十七'的第一个字是什么？"];
+  expect(quoted.filter((hint) => givesAnswer(hint, '17', q))).toEqual([]);
+  expect(['“17”', '写作“17”', '“十七”就是 17', '答案是“十七”'].filter((hint) => !givesAnswer(hint, '17', q))).toEqual([]);
+});
+
+it('KEEP: a split or 乘以 step still treats the answer as an operand', { meta: { guards: ['R366.59'] } }, () => {
+  const kept = [
+    ['split 8 into 6 and how many', '8', '8 + 1 = □'], ['split 8 into 6 and how many', '6', '6 + 2 = □'],
+    ['into two equal parts', '2', '4 ÷ 2 = □'], ['分成两份', '2', '□ + 2 = 4'],
+    ['把 8 分成 6 和几', '6', '6 + 2 = □'], ['把 8 分成 6 和几', '8', '8 + 1 = □'],
+    ['4 乘以 2 等于几？', '2', '4 × 2 = □'], ['先算 2 乘以 4。', '2', '2 × 4 = □'],
+  ] as const;
+  expect(kept.filter(([hint, answer, question]) => givesAnswer(hint, answer, question))).toEqual([]);
 });

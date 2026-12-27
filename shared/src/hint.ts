@@ -1,6 +1,8 @@
 // Pure: does a hint give the answer away? A hint is shown after one wrong try, so it points to the next step and never
 // holds the answer (CLAUDE.md: guide step by step, never the answer at once). T53a found 25 of 36 practice hints did.
 // When a hint names the answer's number, every mention must be an operand of an unfinished step, and no more often than the question.
+// A later number in the same sentence finishes that step, unless it is itself an operand, a start the step counts from, or asked.
+// A quoted question word is not the answer when it is written differently from the answer and the sentence states no result.
 // A run of ● dots is its number ("●●" is 2). Check Chinese numerals and English cardinal words used in Grade 1.
 import { numericText } from './hint-numbers';
 
@@ -33,7 +35,7 @@ const PART_COUNT = new RegExp(String.raw`(?<!\d|\d\.)(?:\d+${PART_ZH}|1${PART_EN
 const shownNumbers = (question: string) => numericText(question).replace(PART_COUNT, ' ');
 
 // The number is an operand only when a listed operation acts on it. Anything else is removed.
-const OP = String.raw`(?:去掉|拿走|减去?|加上?|往[前后]数|除以|乘以|[+\-−×÷]|\b(?:take\s+away|subtract|minus|add|plus|count\s+(?:back|on)|divided\s+by|times|less\s+than))`;
+const OP = String.raw`(?:去掉|拿走|减去?|加上?|往[前后]数|除以|乘以|[+\-−×÷]|\b(?:take(?:\s+away)?|subtract|minus|add|plus|count\s+(?:back|on)|divided\s+by|times|less\s+than))`;
 const ACTED_ON = new RegExp(`${OP}\\s*(?:the\\s+)?$`, 'i');
 const LEFT_OF = /^\s*(?:[个颗只]\s*)?(?:[+\-−×÷]|加上?|减去?|乘以|除以|\b(?:plus|minus|times|less\s+than|take\s+away)\b)/i;
 const splitOn = (before: string, after: string) =>
@@ -49,30 +51,51 @@ const isOperand = (text: string, match: RegExpMatchArray) => {
   return ACTED_ON.test(before) || LEFT_OF.test(after) || splitOn(before, after);
 };
 
-// An operand still gives the answer away when the same sentence finishes that calculation with a number.
+// A colon, dash or arrow does not end the sentence: "3 加 2 等于：5" and "makes 5: add 2" stay one calculation.
 const SENTENCE_END = /[。．.！？!?；;\n](?!\d)/;
 const QTY = String.raw`(?:\d+|●+)`;
-const RESULT_NUMBER = new RegExp(String.raw`(?:=|→|->|就是|等于|凑成|得到|变成|一共|正好|刚好|得|是|有|够|到|剩下?|余下?|\b(?:equals|makes?|gives?|leaves|gets?|has|have|is|are|be|remain|reaches|reach|arrive|totals?|lands?)|comes\s+to|adds\s+up\s+to|lands?\s+on)\s*(?:了|到|at\s+|on\s+)?\s*${QTY}`, 'i');
-const RESULT_FIRST = new RegExp(String.raw`^\s*${QTY}\s*(?:=|是|等于|就是|\b(?:is|equals)\b)\s*${QTY}\s*(?:[+\-−×÷]|加上?|减去?|plus|minus)`, 'i');
-const STILL_ASKS = /几|多少|□|_|\bhow\s+many\b/i;
-const sentenceAround = (text: string, at: number) => {
-  const before = text.slice(0, at);
-  const marks = [...before.matchAll(/[。．.！？!?；;\n](?!\d)/g)];
+const QTY_AT = /(?<!\d|\d\.|第\s*)\d+(?!\d|\.\d)|●+/g;
+const RESULT_FIRST = new RegExp(String.raw`^\s*${QTY}\s*(?:=|是|等于|就是|\b(?:is|equals)\b)`, 'i');
+const RESULT_PUNCT = new RegExp(String.raw`(?<![\w-])${QTY}\s*(?:[:：]|[—–]|→|->|\s-\s)`);
+const STILL_ASKS = /几|多少|□|_|\bhow\s+many\b|\bwhat\b/i;
+const START_FROM = /(?:\bfrom|从)\s*$/i;
+const HAS_STEP = new RegExp(OP, 'i');
+const sentenceSpan = (text: string, at: number) => {
+  const marks = [...text.slice(0, at).matchAll(/[。．.！？!?；;\n](?!\d)/g)];
   const start = marks.length ? (marks.at(-1)?.index ?? -1) + 1 : 0;
   const rest = text.slice(start);
   const end = rest.search(SENTENCE_END);
-  return end < 0 ? rest : rest.slice(0, end);
+  return { start, sentence: end < 0 ? rest : rest.slice(0, end), end: end < 0 ? text.length : start + end };
 };
+const nextSentence = (text: string, end: number) => {
+  const rest = text.slice(end).replace(/^[。．.！？!?；;\n]+/, '');
+  if (!rest) return '';
+  const stop = rest.search(SENTENCE_END);
+  return (stop < 0 ? rest : rest.slice(0, stop)).trim();
+};
+const shortStated = (sentence: string) =>
+  sentence.length > 0 && sentence.length <= 40 && !STILL_ASKS.test(sentence) && !HAS_STEP.test(sentence)
+  && [...sentence.matchAll(QTY_AT)].length > 0;
 const finishes = (text: string, match: RegExpMatchArray) => {
   const at = match.index ?? 0;
-  const sentence = sentenceAround(text, at);
-  if (RESULT_FIRST.test(sentence)) return true;
-  const rest = text.slice(at + match[0].length);
-  const end = rest.search(SENTENCE_END);
-  const clause = end < 0 ? rest : rest.slice(0, end);
-  const found = clause.match(RESULT_NUMBER);
-  return Boolean(found && found.index !== undefined && !STILL_ASKS.test(clause.slice(0, found.index)));
+  const { start, sentence, end } = sentenceSpan(text, at);
+  const local = at - start;
+  if (RESULT_FIRST.test(sentence) || RESULT_PUNCT.test(sentence.slice(0, local))) return true;
+  const later = [...sentence.matchAll(QTY_AT)].filter((n) => (n.index ?? 0) > local);
+  if (later.some((n) => !isOperand(sentence, n) && !START_FROM.test(sentence.slice(0, n.index)) && !STILL_ASKS.test(sentence.slice(0, n.index))))
+    return true;
+  return shortStated(nextSentence(text, end));
 };
+const QUOTED = /[“"「']([^“"”「」']+)[”"」']/g;
+const STATES_RESULT = /(?:答案是|答案为|就是|等于|写作|是|=|\bis\b|\bequals\b)\s*$/i;
+const maskQuotedQuestionWords = (hint: string, asked: readonly string[], answer: string) =>
+  hint.replace(QUOTED, (full, inner: string, at: number) => {
+    if (inner === answer || !asked.some((q) => q.includes(inner))) return full;
+    if (!mentions(numericText(inner, true), answer).length) return full;
+    const { sentence } = sentenceSpan(hint, at);
+    if (STATES_RESULT.test(hint.slice(0, at)) || mentions(numericText(sentence.replace(full, ' '), true), answer).length) return full;
+    return `${full[0]}${'·'.repeat(inner.length)}${full.at(-1)}`;
+  });
 
 // Match a direct leftover question. In English accept a short noun phrase, with no relative clause.
 const LEFT_ZH = /剩(?:下)?\s*(?:几|多少)/;
@@ -95,7 +118,8 @@ const plainWords = (text: string, parts: boolean, steps: boolean) => {
 
 const leaksNumber = (text: string, a: string, asked: readonly string[]) => {
   const steps = Boolean(asked[0]) && /先算/.test(text) && !asked.some((q) => COUNTS_STEPS.test(q));
-  const quantities = numericText(plainWords(text, partsGuide(text, asked), steps), true);
+  const visible = maskQuotedQuestionWords(text, asked, a);
+  const quantities = numericText(plainWords(visible, partsGuide(visible, asked), steps), true);
   const named = mentions(quantities, a);
   return named.some((match) => !isOperand(quantities, match) || finishes(quantities, match))
     || (named.length > 0 && asked.every((q) => named.length > mentions(shownNumbers(q), a).length));
