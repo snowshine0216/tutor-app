@@ -1,0 +1,23 @@
+# J21 Teaching talk on 检查作业
+
+After the marks, 喵老师 prepares the wrong or blank question for a short talk. In slice 1 she reads each line while the child can type or tap. The journey runs with follow-up off.
+
+## Sub-features
+
+- `j21-hide` keeps the key out of the child JSON and result until reveal. J6 separately checks hidden 语文 character help.
+- `j21-talk` checks the opening recording and a typed interruption in maths, English keywords in a maths question, and an English talk that switches to Chinese on 我不懂.
+- `j21-restart` reloads the check, starts again and checks that 结束 keeps the answer hidden and 看答案 reveals it.
+
+## How to get to it (user POV)
+
+- 检查作业 → 从相册选 → 开始检查 → 都对，开始批改 → 讲给我听. Type in 你的回答 or use 再说一遍, 我不懂, 看答案 or 结束.
+
+## Driving it with Playwright
+
+- Run `QA_PORT=8896 npm run -s verify:e2e -- j21-check-talk`. J21 starts its own fake server with follow-up off.
+- Open talks at 1280 and 390 pixels. See 备课, listen to the opening, interrupt with a typed question and finish the recap. Reload and reveal with one tap.
+
+## Gotchas
+
+- The fake provider deliberately takes a moment to prepare the first maths question. J1, J2 and J6 separately check the written fallback.
+- The microphone and a family voice trial are tracked in slice 2.

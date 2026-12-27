@@ -1,0 +1,24 @@
+{
+  "image": "talk-english.png",
+  "reply": {
+    "subject": "english",
+    "title": "English",
+    "items": [
+      {
+        "n": 1,
+        "question": "Snow feels ___. (hot / cold)",
+        "student_answer": "hot",
+        "correct_answer": "cold",
+        "read_confidence": 0.95,
+        "is_correct": false,
+        "check": {
+          "kind": "none"
+        },
+        "options": [
+          "hot",
+          "cold"
+        ]
+      }
+    ]
+  }
+}

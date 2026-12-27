@@ -1,0 +1,21 @@
+{
+  "image": "talk-math.png",
+  "reply": {
+    "subject": "math",
+    "title": "减法练习",
+    "items": [
+      {
+        "n": 1,
+        "question": "13 - 8 = □",
+        "student_answer": "6",
+        "correct_answer": "5",
+        "read_confidence": 0.95,
+        "is_correct": false,
+        "check": {
+          "kind": "arith",
+          "expr": "13-8"
+        }
+      }
+    ]
+  }
+}

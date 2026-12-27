@@ -1,11 +1,11 @@
 // 检查作业 · confirm step: her readings plus the staged figure crops, and the save that carries the figures (figure.attach).
 // Split from pages/Check.tsx to keep that page under the code limits (T107 review #17).
 import { useMemo, type ReactNode } from 'react';
-import { homeworkOccurrences, visualOccurrences, type GradedItem } from '@tutor/shared';
+import { visualOccurrences } from '@tutor/shared';
 import { ApiError, saveAttempts, type GradeResult } from '../api';
 import type { Photo } from '../photo';
 import { t, type Lang } from '../i18n';
-import { homeworkAttempts } from './view';
+import type { CheckResult } from './check-api';
 import { ConfirmList } from './Items';
 import { useFigures } from '../figure/useFigures';
 import { slotKey, blockers, withFigures } from '../figure/binding';
@@ -27,14 +27,13 @@ const saveFailure = (e: unknown): string =>
     ? '配图已过期，没有保存到学习情况，请重新批改这张照片。'
     : '没能保存到学习情况，请检查网络后重新批改。';
 
-export const saveWithFigures = (res: GradeResult, marked: GradedItem[], figs: Figs, onFail: (message: string) => void) => {
-  const toSave = homeworkAttempts({ ...res, items: marked }); // saved after confirmation (SPEC §4.1)
-  if (!toSave.length) return;
-  const withFigure = withFigures(toSave, homeworkOccurrences({ ...res, items: marked }), figs.state);
-  void saveAttempts(withFigure).catch((e) => onFail(saveFailure(e)));
+export const saveWithFigures = (res: CheckResult, figs: Figs, onFail: (message: string) => void) => {
+  if (!res.attempts?.length) return;
+  const withFigure = withFigures(res.attempts, (res.occurrences ?? []).map(x => x ?? undefined), figs.state);
+  void saveAttempts(withFigure, res.checkId).catch((e) => onFail(saveFailure(e)));
 };
 
-const figureCardFor = (res: GradeResult, figs: Figs) => (it: GradedItem, i: number): ReactNode => {
+const figureCardFor = (res: GradeResult, figs: Figs) => (it: GradeResult['items'][number], i: number): ReactNode => {
   const slot = it.occ === undefined ? undefined : figs.state.slots[slotKey(it.occ)]; // the steps of one question share an occurrence id
   const first = res.items.findIndex((x) => x.occ === it.occ) === i;
   return slot && first ? <FigureCard slot={slot} onStage={(r) => figs.stage(slot, r)} onUpload={(f) => figs.upload(slot, f)} onMissing={() => figs.markMissing(slot)} /> : null;

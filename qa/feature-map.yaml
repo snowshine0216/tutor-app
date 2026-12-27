@@ -3,13 +3,13 @@ source: .claude/skills/verify-tutor/features/README.md
 journeys:
   - id: J1
     title: Check a math sheet
-    result: covers photo, readings, the confirm step for an unsure reading, marks with the calculator, and the
-      first spoken hint before waiting for the child. Each wrong item is explained with the knowledge note the
-      model picks for that question, or with none. Confirmed homework retains its first written answer and
-      calculator result after dashboard reload on desktop and phone. With `FIGURES_ENABLED` off (the default)
-      a diagram sheet shows no crop preview and stages nothing (`J1 figures-off`). Streamed read-aloud plays
-      before a held `/api/speak` response finishes and returns to idle after it ends (`J1 stream-read`). The
-      readings step checks that the grade reports figures off by default.
+    result: covers photo, readings, the confirm step for an unsure reading, marks with the calculator, and an
+      aloud written fallback when preparation produces no usable talk plan. The fallback can use the same note
+      picked during preparation. Confirmed homework retains its first written answer and calculator result
+      after dashboard reload on desktop and phone. With `FIGURES_ENABLED` off (the default) a diagram sheet
+      shows no crop preview and stages nothing (`J1 figures-off`). Streamed read-aloud plays before a held
+      `/api/speak` response finishes and returns to idle after it ends (`J1 stream-read`). The readings step
+      checks that the grade reports figures off by default.
     subFeatures:
       - j1-pick
       - j1-read
@@ -24,7 +24,6 @@ journeys:
       - /check
       - /parent/dashboard
       - /api/grade
-      - /api/explain
       - /api/attempts
     guide: .claude/skills/verify-tutor/features/j1-check.md
     spec: qa/e2e/journeys/j1-check.spec.ts
@@ -33,7 +32,7 @@ journeys:
       - J1 B12 confirmation gates homework writes and the dashboard retains the calculator result
       - "J1 figures-off: a diagram sheet shows no crop preview, stages nothing and saves no figure while
         FIGURES_ENABLED is off"
-      - "J1 explanation note: 听讲解 gets the saved note the model picks for that question"
+      - "J1 explanation note: 讲给我听 gets the saved note the model picks for that question"
       - "J1 stream-read: held clip plays before response completes and returns to idle after end"
     steps:
       - 1 check-page
@@ -47,7 +46,7 @@ journeys:
       - 7 confirmed-dashboard-390
       - 1 diagram-sheet-readings
       - 2 save-and-history
-      - 8 note-picked-before-confirm
+      - 8 note-picked-before-talk
       - 8 explanation-with-note
       - 1 playing-before-complete
       - 2 idle-after-end
@@ -66,8 +65,8 @@ journeys:
       "J1 figures-off: a diagram sheet shows no crop preview, stages nothing and saves no figure while FIGURES_ENABLED is off":
         - 1 diagram-sheet-readings
         - 2 save-and-history
-      "J1 explanation note: 听讲解 gets the saved note the model picks for that question":
-        - 8 note-picked-before-confirm
+      "J1 explanation note: 讲给我听 gets the saved note the model picks for that question":
+        - 8 note-picked-before-talk
         - 8 explanation-with-note
       "J1 stream-read: held clip plays before response completes and returns to idle after end":
         - 1 playing-before-complete
@@ -81,8 +80,8 @@ journeys:
       - T57.AC3
   - id: J2
     title: Correct a reading
-    result: covers editing a reading before marking, the calculator re-check, dropping the old explanation, and
-      the saved attempts.
+    result: covers editing a reading before marking, the calculator re-check, preparing only the remaining
+      mistake, and the saved attempts.
     subFeatures:
       - j2-edit
       - j2-recheck
@@ -91,7 +90,6 @@ journeys:
     routes:
       - /check
       - /api/grade
-      - /api/explain
       - /api/attempts
     guide: .claude/skills/verify-tutor/features/j2-correct.md
     spec: qa/e2e/journeys/j2-correct.spec.ts
@@ -250,24 +248,24 @@ journeys:
     routes:
       - /check
       - /api/grade
-      - /api/explain
       - /api/speak
     guide: .claude/skills/verify-tutor/features/j6-chinese.md
     spec: qa/e2e/journeys/j6-chinese.spec.ts
     cases:
-      - "J6 语文 check: 怎么拼 spells dà, 怎么写 draws 田 stroke by stroke, 听讲解 explains"
+      - "J6 语文 check: 怎么拼 spells dà, 怎么写 draws 田 stroke by stroke, 讲给我听 explains"
     steps:
       - 1 marks
       - 2 how-to-spell
       - 3 how-to-write
       - 4 explanation
     caseSteps:
-      "J6 语文 check: 怎么拼 spells dà, 怎么写 draws 田 stroke by stroke, 听讲解 explains":
+      "J6 语文 check: 怎么拼 spells dà, 怎么写 draws 田 stroke by stroke, 讲给我听 explains":
         - 1 marks
         - 2 how-to-spell
         - 3 how-to-write
         - 4 explanation
     acIds:
+      - T155.HIDE
       - T45.AC4
   - id: J7
     title: Parent switches the grading model
@@ -948,7 +946,6 @@ journeys:
       - /api/attempts
       - /api/summary
       - /api/practice
-      - /api/explain
     guide: .claude/skills/verify-tutor/features/j15-help-records.md
     spec: qa/e2e/journeys/j15-help-records.spec.ts
     cases:
@@ -1769,139 +1766,50 @@ journeys:
     acIds:
       - T146.PAGE
   - id: J21
-    title: Add a question by hand
-    result: adds a 错题 with topics and a photo from an empty 学习情况 at 1280 and 390 px, verifies 只是收藏 leaves all four
-      figures unchanged and uses its own chips, refuses bad maths marks, confirms dirty close in the page,
-      keeps unsaved drafts across tab switches and failed loads, recovers after a lost answer via `GET
-      /api/attempts/:id`, restores keyboard focus, and retries only the photo after an upload failure.
+    title: Teaching talk on 检查作业
+    result: covers preparation, reading aloud, typing and tapping in maths, maths written in English, and English,
+      hidden answers, and restarting after reload at 1280 and 390 px.
     subFeatures:
-      - j21-add-wrong
-      - j21-saved-stats
-      - j21-calc-dirty
-      - j21-photo-retry
-      - j21-topic-focus
-      - j21-keep-draft
-      - j21-lost-answer
+      - j21-hide
+      - j21-talk
+      - j21-restart
     routes:
-      - /parent/dashboard
-      - /parent/knowledge
-      - /api/attempts/added
-      - /api/attempts
-      - /api/attempts/:id
-      - /api/attempts/:id/photo
-      - /api/summary
-      - /api/knowledge
-    guide: .claude/skills/verify-tutor/features/j21-add-question.md
-    spec: qa/e2e/journeys/j21-add-question.spec.ts
+      - /check
+      - /api/grade
+      - /api/check/confirm
+      - /api/check/talk/start
+      - /api/check/talk/event
+      - /api/speak
+    guide: .claude/skills/verify-tutor/features/j21-check-talk.md
+    spec: qa/e2e/journeys/j21-check-talk.spec.ts
     cases:
-      - J21 add question by hand at 1280px
-      - J21 add question by hand at 390px
+      - J21 teaching talk with follow-up off at 1280px
+      - J21 teaching talk with follow-up off at 390px
     steps:
-      - 1 add-wrong-photo-topics-1280
-      - 2 add-saved-keeps-kpis-1280
-      - 3 calc-refuses-and-dirty-cancel-1280
-      - 4 photo-retry-only-photo-1280
-      - 5 enter-topic-page-and-focus-1280
-      - 6 keep-draft-and-confirm-switch-1280
-      - 7 lost-answer-retry-and-cancel-1280
-      - 8 keep-unload-and-saving-lock-1280
-      - 9 slow-photo-read-lock-1280
-      - 1 add-wrong-photo-topics-390
-      - 2 add-saved-keeps-kpis-390
-      - 3 calc-refuses-and-dirty-cancel-390
-      - 4 photo-retry-only-photo-390
-      - 5 enter-topic-page-and-focus-390
-      - 6 keep-draft-and-confirm-switch-390
-      - 7 lost-answer-retry-and-cancel-390
-      - 8 keep-unload-and-saving-lock-390
-      - 9 slow-photo-read-lock-390
+      - 2 preparing-and-read-aloud
+      - 1 hidden-before-talk
+      - 3 interrupt-and-finish
+      - 4 english-math-keywords
+      - 5 english-then-chinese
+      - 6 reload-and-tap-reveal
     caseSteps:
-      J21 add question by hand at 1280px:
-        - 1 add-wrong-photo-topics-1280
-        - 2 add-saved-keeps-kpis-1280
-        - 3 calc-refuses-and-dirty-cancel-1280
-        - 4 photo-retry-only-photo-1280
-        - 5 enter-topic-page-and-focus-1280
-        - 6 keep-draft-and-confirm-switch-1280
-        - 7 lost-answer-retry-and-cancel-1280
-        - 8 keep-unload-and-saving-lock-1280
-        - 9 slow-photo-read-lock-1280
-      J21 add question by hand at 390px:
-        - 1 add-wrong-photo-topics-390
-        - 2 add-saved-keeps-kpis-390
-        - 3 calc-refuses-and-dirty-cancel-390
-        - 4 photo-retry-only-photo-390
-        - 5 enter-topic-page-and-focus-390
-        - 6 keep-draft-and-confirm-switch-390
-        - 7 lost-answer-retry-and-cancel-390
-        - 8 keep-unload-and-saving-lock-390
-        - 9 slow-photo-read-lock-390
+      J21 teaching talk with follow-up off at 1280px:
+        - 2 preparing-and-read-aloud
+        - 1 hidden-before-talk
+        - 3 interrupt-and-finish
+        - 4 english-math-keywords
+        - 5 english-then-chinese
+        - 6 reload-and-tap-reveal
+      J21 teaching talk with follow-up off at 390px:
+        - 2 preparing-and-read-aloud
+        - 1 hidden-before-talk
+        - 3 interrupt-and-finish
+        - 4 english-math-keywords
+        - 5 english-then-chinese
+        - 6 reload-and-tap-reveal
     acIds:
-      - T157.PAGE
-  - id: J22
-    title: Reference photos in 生成练习单
-    result: shows shared saved photos unticked alongside `拍照` and multi-file `从相册选` for chosen questions at 1280
-      and 390 px, sends ticked `{ file }` pages and uploads to the vision model without putting base64 in
-      history, keeps a shared page allowed while any chosen question holds it, reports broken uploads, keeps
-      drafts across adding questions and tab switches, preserves choices after a refused photo, and keeps
-      photo-free worksheets on the practice model.
-    subFeatures:
-      - j22-shared-upload
-      - j22-refused-keeps
-      - j22-without-photos
-      - j22-shared-survives-and-draft
-      - j22-deleted-prunes-draft
-    routes:
-      - /parent/dashboard
-      - /parent/knowledge
-      - /practice
-      - /api/practice
-      - /api/settings
-      - /api/usage/calls
-      - /api/trace/:id
-    guide: .claude/skills/verify-tutor/features/j22-worksheet-photos.md
-    spec: qa/e2e/journeys/j22-worksheet-photos.spec.ts
-    cases:
-      - J22 worksheet photos at 1280px
-      - J22 worksheet photos at 390px
-    steps:
-      - 1 shared-tick-upload-two-1280
-      - 2 refused-keeps-choices-1280
-      - 3 without-photos-1280
-      - 4 shared-upload-msg-and-draft-keep-1280
-      - 5 draft-kept-after-skill-and-prunes-deleted-1280
-      - 6 deleted-questions-keeps-draft-1280
-      - 7 edit-after-restore-keeps-draft-1280
-      - 8 slow-worksheet-replaced-by-newer-1280
-      - 1 shared-tick-upload-two-390
-      - 2 refused-keeps-choices-390
-      - 3 without-photos-390
-      - 4 shared-upload-msg-and-draft-keep-390
-      - 5 draft-kept-after-skill-and-prunes-deleted-390
-      - 6 deleted-questions-keeps-draft-390
-      - 7 edit-after-restore-keeps-draft-390
-      - 8 slow-worksheet-replaced-by-newer-390
-    caseSteps:
-      J22 worksheet photos at 1280px:
-        - 1 shared-tick-upload-two-1280
-        - 2 refused-keeps-choices-1280
-        - 3 without-photos-1280
-        - 4 shared-upload-msg-and-draft-keep-1280
-        - 5 draft-kept-after-skill-and-prunes-deleted-1280
-        - 6 deleted-questions-keeps-draft-1280
-        - 7 edit-after-restore-keeps-draft-1280
-        - 8 slow-worksheet-replaced-by-newer-1280
-      J22 worksheet photos at 390px:
-        - 1 shared-tick-upload-two-390
-        - 2 refused-keeps-choices-390
-        - 3 without-photos-390
-        - 4 shared-upload-msg-and-draft-keep-390
-        - 5 draft-kept-after-skill-and-prunes-deleted-390
-        - 6 deleted-questions-keeps-draft-390
-        - 7 edit-after-restore-keeps-draft-390
-        - 8 slow-worksheet-replaced-by-newer-390
-    acIds:
-      - T158.PAGE
+      - T155.HIDE
+      - T155.TALK
 notDriven:
   - routes:
       - /api/video/:taskId
@@ -1910,6 +1818,10 @@ notDriven:
   - routes:
       - /api/health
     reason: polled by Playwright's `webServer` and `scripts/doctor.sh` before every run; no journey checks its body.
+  - routes:
+      - /api/explain
+    reason: compatibility for written-explanation callers. The check page now gets its written fallback through
+      the talk route.
   - routes:
       - /api/regrade
     reason: correcting a 语文 or English reading (J2 corrects a math reading, which the calculator re-checks in the

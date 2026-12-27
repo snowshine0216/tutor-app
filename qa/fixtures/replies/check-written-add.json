@@ -1,0 +1,14 @@
+{
+  "promptIncludes": [
+    "Explain each one so she can understand",
+    "[{\"i\":0,\"question\":\"9 + 4 =\""
+  ],
+  "reply": {
+    "items": [
+      {
+        "i": 0,
+        "explain_zh": "9 + 4：把 4 分成 1 和 3，9 加 1 凑成 10，10 再加 3 是 13。"
+      }
+    ]
+  }
+}

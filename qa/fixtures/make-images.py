@@ -145,10 +145,23 @@ def draw_notes(name):
     return {"file": name, "size": list(img.size), "sha256": hashlib.sha256(open(path, "rb").read()).hexdigest(), "fonts": ["PIL default"]}
 
 
+TALK_SHEETS = {
+    "talk-math.png": {"size": (900, 560), "title": "减法练习", "rows": [("13 - 8 =", "6")]},
+    "talk-math-en.png": {"size": (1250, 650), "title": "Word problem", "rows": [
+        ("Tom has 9 cups. 3 fall down.", ""),
+        ("How many cups are left?", "12"),
+    ]},
+    "talk-english.png": {"size": (1000, 580), "title": "English", "rows": [
+        ("Snow feels ___. (hot / cold)", "hot"),
+    ]},
+}
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     rng = random.Random(SEED)
     entries = [draw_sheet(name, spec, rng) for name, spec in SHEETS.items()] + [draw_notes("notes-page.png")]
+    entries += [draw_sheet(name, spec, rng) for name, spec in TALK_SHEETS.items()]
     manifest = {"generator": "qa/fixtures/make-images.py", "seed": SEED, "synthetic": True, "images": entries}
     with open(os.path.join(OUT, "MANIFEST.json"), "w") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)

@@ -1,0 +1,15 @@
+{
+  "promptIncludes": [
+    "Explain each one so she can understand",
+    "[{\"i\":0,\"question\":\"给“大”注音 (  )\""
+  ],
+  "reply": {
+    "items": [
+      {
+        "i": 0,
+        "explain_zh": "“大”读第四声 dà，声音从高往下落，像在说“大！”。",
+        "hint_zh": "读一读：dà，声音是往上走还是往下落？"
+      }
+    ]
+  }
+}

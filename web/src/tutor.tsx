@@ -8,7 +8,7 @@ import { readAloud } from './voice/playback';
 import type { ReadAloud } from './voice/reader';
 import type { Speech } from './components/ListenButton';
 
-type SayOpts = { speak?: boolean; lang?: Lang; key?: string; onComplete?: () => void }; // key: which listen button asked (D33)
+type SayOpts = { speak?: boolean; lang?: Lang; key?: string; onComplete?: () => void; onSettled?: () => void }; // key: which listen button asked (D33)
 export type Tutor = {
   lang: Lang; tutorName: string; childName: string; grade: string; bubble: string; mood: CatMood; speech: Speech;
   clearBubble: (expected: string) => void;
@@ -77,7 +77,7 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
       text, lang, prefs.readAloud,
       () => setMood('talk'), () => setMood('idle'),
       (state) => { preparing.current = state === 'loading'; setSpeech({ key, state }); },
-      (outcome) => { if (outcome === 'completed') opts.onComplete?.(); },
+      (outcome) => { if (outcome === 'completed') opts.onComplete?.(); if (outcome !== 'cancelled') opts.onSettled?.(); },
       () => setBubble(t(prefs.lang, 'noSound')),
     );
   }, [prefs.lang, prefs.readAloud]);

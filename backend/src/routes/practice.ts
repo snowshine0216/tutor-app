@@ -1,6 +1,6 @@
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { SUBJECTS } from '@tutor/shared';
+import { problemsOf, SUBJECTS } from '@tutor/shared';
 import type { ServerDeps } from '../figures/feature';
 import { makePractice } from '../brain/practice';
 import { makeWorksheet } from '../brain/worksheet';
@@ -8,10 +8,12 @@ import { listKnowledge } from '../memory/knowledge';
 import { listAttemptsWithSaved } from '../memory/attempts';
 import { linkedMistakes, topicLookup } from '../memory/links';
 import { brainDeps, unavailable } from './grade';
+import type { CheckStore } from '../teach/check-store';
 import { sendWithKeepAlive } from './keep-alive';
 import { keepAllSafe, PRACTICE_BODY_LIMIT, validatePracticePhotos } from './practice-photos';
 
 const body = z.object({
+  checkId: z.string().uuid().optional(), checkItem: z.number().int().nonnegative().optional(),
   subject: z.enum(SUBJECTS), skill: z.string().trim().min(1).max(80),
   question: z.string().max(600).optional(), student: z.string().max(200).optional(), correct: z.string().max(200).optional(),
   focus: z.string().trim().min(1).max(20000).optional(),
@@ -77,21 +79,32 @@ const knowledgePlan = (data: PracticeBody, deps: ServerDeps): PracticePlan => {
   return { work: () => makeWorksheet(brainDeps(deps, 'practice'), selected, data, mistakes) };
 };
 
-const practicePlan = (raw: unknown, deps: ServerDeps, log: FastifyBaseLogger): PracticePlan => {
-  const data = body.parse(raw);
-  const isChosen = Boolean(data.mistakes?.length && data.count && !data.knowledgeIds && !data.knowledgeId);
-  if (data.photos !== undefined && !(isChosen && data.attemptIds?.length)) {
+// Judged on the request as it was sent: answers filled in from a check never turn it into another kind of practice.
+const isChosen = (sent: PracticeBody): boolean => Boolean(sent.mistakes?.length && sent.count && !sent.knowledgeIds && !sent.knowledgeId);
+
+const practicePlan = (sent: PracticeBody, data: PracticeBody, deps: ServerDeps, log: FastifyBaseLogger): PracticePlan => {
+  const chosen = isChosen(sent);
+  if (data.photos !== undefined && !(chosen && data.attemptIds?.length)) {
     return { bad: { code: 'bad_photo', message: '参考图片只能和选中的题目一起使用。' } };
   }
-  if (isChosen) return mistakePlan(data, deps, log);
+  if (chosen) return mistakePlan(data, deps, log);
   if (!data.knowledgeIds) return singlePlan(data, deps);
   return knowledgePlan(data, deps);
 };
 
-export const practiceRoutes = (app: FastifyInstance, deps: ServerDeps) => {
+const practiceSource = async (data: PracticeBody, checks?: CheckStore): Promise<PracticeBody> => {
+  const checked = data.checkId ? await checks?.get(data.checkId)?.marked : undefined;
+  if (!checked) return data;
+  const { items } = checked.sheet;
+  if (data.checkItem !== undefined) return { ...data, correct: items[data.checkItem]?.correct_answer };
+  return { ...data, mistakes: problemsOf(items).filter(p => !p.right).slice(0, 10).map(({ question, student, correct }) => ({ question, student, correct })) };
+};
+
+export const practiceRoutes = (app: FastifyInstance, deps: ServerDeps, checks?: CheckStore) => {
   app.post('/api/practice', { bodyLimit: PRACTICE_BODY_LIMIT }, async (req, reply) => {
     try {
-      const plan = practicePlan(req.body, deps, req.log);
+      const sent = body.parse(req.body);
+      const plan = practicePlan(sent, await practiceSource(sent, checks), deps, req.log);
       if ('bad' in plan) return reply.code(400).send(plan.bad);
       return await sendWithKeepAlive(reply, plan.work());
     } catch (e) { return unavailable(reply, e); }

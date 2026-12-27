@@ -3,6 +3,7 @@
 // is reloaded, restarted and zoomed. Rows are told apart by the answer on screen (应该是 2 / 4 / 3 / 6 / 7), and every image is
 // decoded in the page and compared with independent pixels.
 import { expect, type Page } from '@playwright/test';
+import { pickPhoto } from './journeys/steps';
 import { expectFigure } from './figure-probe';
 import { png, SHEET_A, SHEET_B, SHEET_D, SHEET_R, type FigureSheet } from './figure-sheets';
 
@@ -15,7 +16,7 @@ export const photo = (s: FigureSheet) => ({ name: `sheet-${s.id}.png`, mimeType:
 
 export const checkAndSave = async (page: Page, base: string, s: FigureSheet, between?: () => Promise<void>) => {
   await page.goto(`${base}/check`);
-  await page.locator('input[type=file]:not([capture])').setInputFiles(photo(s));
+  await pickPhoto(page, photo(s));
   await page.getByRole('button', { name: '开始检查', exact: true }).click();
   await expect(page.getByRole('button', { name: '都对，开始批改' })).toBeVisible();
   await between?.();

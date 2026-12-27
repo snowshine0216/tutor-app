@@ -1,0 +1,21 @@
+{
+  "image": "talk-math-en.png",
+  "reply": {
+    "subject": "math",
+    "title": "Word problem",
+    "items": [
+      {
+        "n": 1,
+        "question": "Tom has 9 cups. 3 fall down. How many cups are left?",
+        "student_answer": "12",
+        "correct_answer": "6",
+        "read_confidence": 0.95,
+        "is_correct": false,
+        "check": {
+          "kind": "arith",
+          "expr": "9-3"
+        }
+      }
+    ]
+  }
+}

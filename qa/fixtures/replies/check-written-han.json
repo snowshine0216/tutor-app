@@ -1,0 +1,15 @@
+{
+  "promptIncludes": [
+    "Explain each one so she can understand",
+    "[{\"i\":0,\"question\":\"tián (  )\""
+  ],
+  "reply": {
+    "items": [
+      {
+        "i": 0,
+        "explain_zh": "tián 是“田”，像一块方方的田地，中间是一个“十”。“由”的竖要出头。",
+        "hint_zh": "田里面的竖有没有出头？"
+      }
+    ]
+  }
+}

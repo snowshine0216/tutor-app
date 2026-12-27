@@ -127,3 +127,6 @@ T158: [NONE:unit, SEND:unit, LIMIT:unit, PAGE:ui, LIVE:human, REPLAY:eval, H1:hu
 
 # T172 A question read again must not hide the rest of its worksheet; drafted by the agent, the parent reviews it.
 T172: [SHEET:unit, RECHECK:unit, SAME:unit, WIDE:unit, H1:human]
+
+# T155 The teaching talk, part 2. Acceptance from docs/SPEC-teaching-talk.md section 8.
+T155: [HIDE:ui, TALK:ui, CARDS:human, H2:human]

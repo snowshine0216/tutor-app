@@ -16,6 +16,7 @@ export { sendError, unavailable } from './brain-errors';
 
 const gradeBody = z.object({
   image: z.string().min(1), mime: z.string().default('image/jpeg'),
+  forCheck: z.boolean().optional(),
   subject: z.enum(['auto', ...SUBJECTS]).default('auto'),
 });
 const regradeBody = z.object({
@@ -59,12 +60,14 @@ const gradeSheet = async (deps: ServerDeps, body: z.infer<typeof gradeBody>, log
   return { ...graded, features: { figures: deps.figures.enabled } };
 };
 
-export const gradeRoutes = (app: FastifyInstance, deps: ServerDeps) => {
+export const gradeRoutes = (app: FastifyInstance, deps: ServerDeps, checks?: import('../teach/check-store').CheckStore) => {
   app.get('/api/cache', async () => makeGradeCache(deps.db).stats());
   app.delete('/api/cache', async () => ({ removed: makeGradeCache(deps.db).clear() }));
   app.post('/api/grade', async (req, reply) => {
     try {
-      return await sendWithKeepAlive(reply, gradeSheet(deps, gradeBody.parse(req.body), req.log));
+      const body = gradeBody.parse(req.body);
+      const work = gradeSheet(deps, body, req.log);
+      return await sendWithKeepAlive(reply, work.then(sheet => body.forCheck && checks ? { ...checks.keep(sheet), features: sheet.features } : sheet));
     } catch (e) { return unavailable(reply, e); }
   });
   app.post('/api/regrade', async (req, reply) => {

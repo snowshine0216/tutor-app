@@ -1,0 +1,48 @@
+{
+  "promptIncludes": [
+    "题目信息：",
+    "\"kind\":\"math_zh\",\"question\":\"13 - 8 = □\""
+  ],
+  "delayMs": 1800,
+  "reply": {
+    "noteFits": false,
+    "noteId": null,
+    "steps": [
+      {
+        "goal": "看个位",
+        "question": "13 的个位是 3，3 够减 8 吗？",
+        "check": {
+          "kind": "accepted",
+          "accepted": [
+            "不够"
+          ]
+        },
+        "hint": "3 比 8 小吗？",
+        "hintCheck": {
+          "kind": "accepted",
+          "accepted": [
+            "小"
+          ]
+        },
+        "together": "不够减。"
+      },
+      {
+        "goal": "算出来",
+        "question": "13 减 8 等于几？",
+        "check": {
+          "kind": "calc",
+          "expr": "13-8",
+          "expected": 5
+        },
+        "hint": "10 减去 8 后，再加上 3，一共有几个？",
+        "hintCheck": {
+          "kind": "calc",
+          "expr": "2+3",
+          "expected": 5
+        },
+        "together": "13 − 8 = 5。"
+      }
+    ],
+    "closingQuestion": "你是先从哪个数里减的？"
+  }
+}

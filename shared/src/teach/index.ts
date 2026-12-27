@@ -13,3 +13,5 @@ export { checkClues } from './clues';
 export { numberStatementProblems } from './number-statements';
 export { spokenNumbers as teachSpokenNumbers } from './spoken-numbers';
 export { repairPlan } from './repair';
+export { currentPrompt as currentTalkQuestion } from './engine-state';
+export { leaksFinalAnswer } from './answer-leak';

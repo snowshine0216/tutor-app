@@ -12,6 +12,11 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
 - [ ] First recording (paid, waits for the parent's yes, cap ¥2)
 - [ ] Review, full verify, independent grade
 
+- [ ] **T155 The teaching talk on 检查作业**
+  - Accept: HIDE the answer stays off the child page until reveal (ui), TALK the voice and typed talks work at 1280 and 390 px with follow-up off (ui), CARDS the parent approves and labels the three cards (human), H2 the parent and child try a talk by voice (human).
+  - [x] Slice 1 implements typing, tap controls and read-aloud.
+  - [ ] Slice 2 adds microphone input. Parent approval and labels for all three draft cards are required before merge.
+
 ## Follow-ups
 
 - B8: A hint of 75 or more characters can make a 96-character spoken line.

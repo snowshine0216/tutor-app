@@ -1,5 +1,5 @@
 // J1 explanation note (F08, T111): the model is asked which of her saved notes fits (scripted:
-// fixtures/replies/note-pick.json names note 1) once the photo is graded, and 听讲解 shows the explanation made with that
+// fixtures/replies/note-pick.json names note 1) once she confirms the reading, and 讲给我听 shows the explanation made with that
 // note. Note 1 is one the keyword search does not choose for this question; it would choose note 2. A private server,
 // so the only saved notes are the two added here.
 import { expect, type Page, type TestInfo } from '@playwright/test';
@@ -34,18 +34,19 @@ const grade = async (page: Page, base: string) => {
 };
 
 const hearExplanation = async (page: Page) => {
-  await page.getByRole('button', { name: '都对，开始批改' }).click();
-  await page.locator('.it.bad').getByRole('button', { name: '听讲解' }).click();
+  await page.locator('.it.bad').getByRole('button', { name: '讲给我听' }).click();
   await expect(page.locator('.it.bad .ex')).toContainText('凑成 10');
 };
 
 const run = async (page: Page, info: TestInfo, base: string) => {
   const asked: string[] = [];
-  page.on('request', (r) => { if (r.url().endsWith('/api/explain')) asked.push(r.url()); });
+  page.on('request', (r) => { if (r.url().endsWith('/api/check/talk/start')) asked.push(r.url()); });
   for (const note of [PICKED, BY_SEARCH]) expect((await page.request.post(`${base}/api/knowledge`, { data: note })).status()).toBe(200);
-  await step(page, info, 8, 'note-picked-before-confirm', async () => {
+  await step(page, info, 8, 'note-picked-before-talk', async () => {
     await grade(page, base);
-    await checkCalls(page, base); // she has tapped neither 都对 nor 听讲解
+    expect(await callsOf(page, base, 'explain')).toEqual([]);
+    await page.getByRole('button', { name: '都对，开始批改' }).click();
+    await checkCalls(page, base); // prepared before she taps the talk
   });
   await step(page, info, 8, 'explanation-with-note', async () => {
     await hearExplanation(page);

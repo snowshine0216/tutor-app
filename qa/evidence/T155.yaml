@@ -1,0 +1,27 @@
+task: T155
+since: 45c5a2760330a21c56a4b46f2f24ac05afda95c9
+acs:
+  - id: HIDE
+    text: 'Yes if the check page and its responses hide the answer and character help until reveal, or written fallback is needed.'
+    kind: ui
+    evidence:
+      - 'journey: J21 :: 1 hidden-before-talk'
+      - 'journey: J21 :: 6 reload-and-tap-reveal'
+      - 'journey: J6 :: 3 how-to-write'
+  - id: TALK
+    text: 'Yes if a maths talk by voice, a maths-in-English talk and an English talk run to the end with an interruption, with follow-up off at 1280 and 390 pixels.'
+    kind: ui
+    # Slice 1 exercises typed replies and read-aloud. Add the microphone journey in slice 2.
+    evidence:
+      - 'journey: J21 :: 2 preparing-and-read-aloud'
+      - 'journey: J21 :: 3 interrupt-and-finish'
+      - 'journey: J21 :: 4 english-math-keywords'
+      - 'journey: J21 :: 5 english-then-chinese'
+  - id: CARDS
+    text: 'Yes if the parent approved the three cards and the labels are reported.'
+    kind: human
+    evidence: []
+  - id: H2
+    text: 'Yes if the parent and child tried one talk by voice.'
+    kind: human
+    evidence: []
