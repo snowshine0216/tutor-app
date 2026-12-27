@@ -1,3 +1,4 @@
+import { withoutComments, withoutStrings } from './css';
 import { imports, relativeModule } from './imports';
 import { pagesOf, ROUTER } from './routes';
 
@@ -18,7 +19,8 @@ const composesTarget = (path: string, [, , quoted, bare]: RegExpMatchArray): str
 };
 
 const cssImports = (path: string, text: string): string[] => {
-  const css = text.replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = withoutComments(text);
+  if (/@(?:import|value)\b/i.test(withoutStrings(css))) throw new Error(path + ': unresolved import');
   return [...css.matchAll(/\bcomposes\s*:([^;{}]*)/gi)].flatMap(([, value]) => {
     const found = [...value.matchAll(/\bfrom\s+(['"]([^'"]+)['"]|([^\s;,}]+))/gi)];
     if (/\bfrom\b/i.test(value) && !found.length) throw new Error(path + ': unresolved import');

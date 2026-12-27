@@ -1,9 +1,9 @@
 import { chain, descend, keyName, literal, parseSource, print, prop, unwrap, type N, type Source } from '../guards/ast';
 import { extract } from '../guards/extract';
 import { testCalls, titleOf } from '../guards/extract-tests';
+import { TEST_MODES, testModeLines } from '../checks/test-modes';
 import type { Change, Finding } from './level';
 
-const FORBIDDEN_MODIFIERS = new Set(['only', 'skip', 'skipIf', 'runIf', 'todo', 'fixme', 'fail', 'fails']);
 const FORBIDDEN_OPTIONS = ['only', 'skip', 'todo', 'fails'];
 const DIRECTIVE = /@(?:ts-nocheck|ts-expect-error|ts-ignore|vitest-environment)\b[^\n*]*/g;
 
@@ -23,7 +23,7 @@ const isUnprovableOption = (arg: N, index: number, total: number): boolean => {
 };
 
 const hasForbiddenMode = ({ call, around }: ReturnType<typeof testCalls>[number]) =>
-  [...around, call].some(node => chain(node.callee).some(name => FORBIDDEN_MODIFIERS.has(name)) ||
+  [...around, call].some(node => chain(node.callee).some(name => TEST_MODES.has(name)) ||
     node.arguments.slice(1).some((arg: N, index: number) => isUnprovableOption(arg, index, node.arguments.length)));
 
 const directives = (source: Source) => JSON.stringify(source.comments.flatMap(c => c.value.match(DIRECTIVE) ?? []));
@@ -50,7 +50,7 @@ const inspect = (path: string, text = '') => {
   const program = parseSource({ path, text: scrubbed }).program;
   const context = JSON.stringify(JSON.parse(print(program), (_key, value) =>
     Array.isArray(value) ? value.filter(node => node?.type !== 'EmptyStatement') : value));
-  return { tests, context, directives: directives(source), forbidden: calls.some(hasForbiddenMode) };
+  return { tests, context, directives: directives(source), forbidden: testModeLines(source.program).length > 0 || calls.some(hasForbiddenMode) };
 };
 
 const existingTests = (change: Change): Finding[] => {

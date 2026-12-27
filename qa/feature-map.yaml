@@ -21,6 +21,7 @@ journeys:
     routes:
       - /api/speak
       - /check
+      - /parent/dashboard
       - /api/grade
       - /api/explain
       - /api/attempts
@@ -122,6 +123,7 @@ journeys:
     routes:
       - /api/attempts
       - /practice
+      - /check
       - /api/practice
       - /api/attempts
     guide: .claude/skills/verify-tutor/features/j3-practice.md

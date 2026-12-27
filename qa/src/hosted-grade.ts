@@ -1,8 +1,7 @@
 // Check committed grade-only verdicts (qa/verdicts/<task>.json) or explicit TUTOR_SIGNED_GRADES (name kept) as
 // unsigned reviewer statements bound to the candidate.
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { authenticateGrade } from './grade';
+import { isMainModule } from './main-module';
 import { gradeBinding, gradeGit, loadPublishedGrades, resolvePublishedBuilder } from './grade-files';
 import { classifyGit } from './blast/git';
 import { ciBase } from './blast/plan';
@@ -34,7 +33,7 @@ const authenticateTasks = (root: string, base: string) => {
     console.log('Authenticated', task, binding.candidate);
   }
 };
-const isMain = !!process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = isMainModule(import.meta.url);
 if (isMain) {
   try { main(); } catch (error) {
     console.error(error instanceof Error ? error.message : 'UNPROVEN: hosted grade authentication failed');

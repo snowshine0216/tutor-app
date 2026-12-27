@@ -20,6 +20,9 @@ acs:
       - 'test: qa/src/blast/level.test.ts :: escalates added or changed ts and vitest directives in an existing test to at least Medium'
       - 'test: qa/src/blast/level.test.ts :: classifies backend test-config, trace images and video tasks as Large'
       - 'test: qa/src/blast/level.test.ts :: treats non-plain test options as Large and reports flags through wrappers and inline spreads in C7'
+      - 'test: qa/src/blast/hidden-modes.test.ts :: sees a focused or skipped test in any spelling, in a new and in an existing file'
+      - 'test: qa/src/blast/hidden-modes.test.ts :: reports the same spellings in the static check C7, one finding for each line'
+      - 'test: qa/src/blast/hidden-modes.test.ts :: reads a comment sign inside a CSS string as text, so a hidden global rule is not scoped'
   - id: REACH
     text: 'Changed web files select the journeys of exactly the pages that import them, directly or indirectly.'
     kind: unit
@@ -30,6 +33,8 @@ acs:
       - 'test: qa/src/blast/reach.test.ts :: counts a page component also rendered by the app shell as reaching every page'
       - 'test: qa/src/blast/reach.test.ts :: unions the page reach of distinct changed files and fails when only one is unreadable'
       - 'test: qa/src/blast/reach.test.ts :: follows CSS module composes-from edges in the reach graph and rejects unresolvable ones'
+      - 'test: qa/src/blast/hidden-modes.test.ts :: does not guess the reach of a style module that takes in another file'
+      - 'test: qa/src/blast/journey-pages.test.ts :: every page a journey opens stands among its routes in the feature map'
   - id: SELECT
     text: 'Each level runs its required checks locally and on GitHub.'
     kind: unit
@@ -51,6 +56,7 @@ acs:
       - 'test: qa/src/blast/git.test.ts :: uses refs/remotes/origin/main instead of a local branch or tag named origin/main'
       - 'test: qa/src/parent-review.test.ts :: raises Small to Large in verificationInput and hosted mutation selection for parent-reviewed paths while keeping Medium'
       - 'test: qa/src/blast/git.test.ts :: ignores diff.relative from a subfolder and diff.ignoreSubmodules for gitlinks'
+      - 'test: qa/src/main-module.test.ts :: a hosted gate started through a linked folder still runs, so it fails instead of passing without a check'
   - id: MERGE
     text: 'A verified, clean Small PR with green checks needs no named task, while other levels go to the parent.'
     kind: unit

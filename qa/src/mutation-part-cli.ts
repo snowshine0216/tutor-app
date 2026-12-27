@@ -1,10 +1,9 @@
 // Thin CLI edge of `npm run -s mutate:part -- <name>`: run one mutation part and stop at the first failure.
 import { spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { classifyGit } from './blast/git';
 import { commandsFor, parcel, selectedMutations } from './blast/mutations';
 import { applyParentReviewFloor, ciBase } from './blast/plan';
+import { isMainModule } from './main-module';
 import { PART_NAMES, runMutationPart } from './mutation-parts';
 
 export const hostedMutationSets = (root: string, part: string, base: string, expectedSha: string | undefined, classify = classifyGit) => {
@@ -25,7 +24,7 @@ const hosted = (root: string, args: readonly string[], run: (command: string) =>
   return 0;
 };
 
-const isMain = !!process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = isMainModule(import.meta.url);
 if (isMain) {
   const root = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout.trim() || process.cwd();
   const args = process.argv.slice(2);

@@ -1,5 +1,6 @@
 // C7: a focused or skipped test silently shrinks the suite, so the gate would pass on less than it claims.
 import { chain, descend, keyName, parseSource, unwrap, type N } from '../guards/ast';
+import { testModeLines } from './test-modes';
 import { isTest, matchLines, type Check, type Finding, type SourceFile } from './types';
 
 const isJourney = (path: string) => /\.spec\.tsx?$/.test(path);
@@ -31,8 +32,9 @@ const flagLines = (node: N): number[] => {
 
 const optionFindings = (file: SourceFile): Finding[] => {
   try {
-    return descend(parseSource(file).program).flatMap(flagLines)
-      .map(line => ({ check: 'C7', path: file.path, line, message: MESSAGE }));
+    const { program } = parseSource(file);
+    const lines = new Set([...descend(program).flatMap(flagLines), ...testModeLines(program)]);
+    return [...lines].map(line => ({ check: 'C7', path: file.path, line, message: MESSAGE }));
   } catch { return []; }
 };
 
@@ -40,5 +42,8 @@ export const focusCheck: Check = {
   id: 'C7', guards: ['R19.1'],
   title: 'No .only / .skip / .skipIf / .runIf / .todo / .fixme / .fail / xit or focus/skip options in tests and journeys',
   run: (files) => files.filter((f) => isTest(f.path) || isJourney(f.path))
-    .flatMap((f) => [...matchLines('C7', f, FOCUS, MESSAGE), ...optionFindings(f)]),
+    .flatMap((f) => {
+      const plain = matchLines('C7', f, FOCUS, MESSAGE);
+      return [...plain, ...optionFindings(f).filter(({ line }) => !plain.some((p) => p.line === line))];
+    }),
 };

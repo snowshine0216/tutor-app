@@ -1,4 +1,5 @@
 import { acceptanceFindings, isAcceptance } from './acceptance';
+import { withoutComments, withoutStrings } from './css';
 import type { Policy } from './policy';
 import type { Reach } from './reach';
 import { hasUnsupportedTestRegistration, testFile, testFindings } from './tests';
@@ -24,8 +25,9 @@ const ruleFinding = ({ path, special }: Change, policy: Policy): Finding => {
 
 // Only simple class-scoped rules have local CSS reach. At-rules, nested rules, escapes and composes-from may have global effects.
 const scopedCss = (text = '') => {
-  const css = text.replace(/\/\*[\s\S]*?\*\//g, '').trim();
-  if (/[:](?:global|root)\b|[@\\]|\bcomposes\s*:[^;{}]*\bfrom\b/i.test(css)) return false;
+  if (withoutComments(text).includes('\\')) return false;
+  const css = withoutStrings(text).trim();
+  if (/[:](?:global|root)\b|@|\bcomposes\s*:[^;{}]*\bfrom\b/i.test(css)) return false;
   const rule = /([^{}]+)\{[^{}]*\}/g;
   const selectors = [...css.matchAll(rule)].flatMap(match => match[1].split(','));
   return !css.replace(rule, '').trim() && selectors.every(selector => /^\s*\.[a-z_][\w-]*/i.test(selector));
