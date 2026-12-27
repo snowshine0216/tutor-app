@@ -41,13 +41,39 @@ export const placeValueSubject = (t: string): number | undefined => {
   return m ? Number(m[1]) : undefined;
 };
 
+const tensWord = '(?:十|10)';
+const onesWord = '(?:一|1)';
+
+const bundleClaim = (t: string): boolean | null => {
+  const inside = t.match(new RegExp(`(\\d+)\\s*(?:里)?面?有\\s*(\\d+)\\s*个\\s*${tensWord}(?:\\s*和\\s*(\\d+)\\s*个\\s*${onesWord})?`));
+  if (inside) return Math.floor(Number(inside[1]) / 10) === Number(inside[2])
+    && (inside[3] === undefined || Number(inside[1]) % 10 === Number(inside[3]));
+  const groups = t.match(new RegExp(`(\\d+)\\s*个\\s*${tensWord}\\s*是\\s*(\\d+)`));
+  return groups ? Number(groups[1]) * 10 === Number(groups[2]) : null;
+};
+
+const placeSubject = (t: string, subject?: number): number | undefined => {
+  if (subject !== undefined) return subject;
+  const named = placeValueSubject(t) ?? t.match(/(\d+)\s*的\s*(?:个位|(?:十|10)位)/)?.[1] ?? t.match(/^(\d+)\s*(?:里)?面有/)?.[1];
+  return named === undefined ? undefined : Number(named);
+};
+
+const barePlaces = (t: string, subject?: number): boolean | null => {
+  const tens = t.match(new RegExp(`(?:${tensRe})上?\\s*是\\s*(\\d+)`));
+  const ones = t.match(/个位上?\s*是\s*(\d+)/);
+  if (!tens && !ones) return null;
+  const n = placeSubject(t, subject);
+  if (n === undefined || n < 10) return true;
+  return (tens === null || tensDigit(n) === Number(tens[1])) && (ones === null || onesDigit(n) === Number(ones[1]));
+};
+
 export const mentionsPlaceValue = (clause: string): boolean =>
-  /(?:个位|(?:十|10)位)\s*(?:都?是|有|为)\s*[\d零一二三四五六七八九]|[\d零一二三四五六七八九]\s*的(?:个位|(?:十|10)位|左边)\s*(?:都?是|有|为)\s*[\d零一二三四五六七八九]|左边\s*都?是\s*[\d零一二三四五六七八九]/.test(clause);
+  /(?:个位|(?:十|10)位)上?\s*(?:都?是|有|为)\s*[\d零一二三四五六七八九]|[\d零一二三四五六七八九]\s*的(?:个位|(?:十|10)位|左边)\s*(?:都?是|有|为)\s*[\d零一二三四五六七八九]|左边\s*都?是\s*[\d零一二三四五六七八九]|个\s*(?:十|10)|里面有\s*[\d零一二三四五六七八九]\s*个/.test(clause);
 
 export const checkPlaceValue = (t: string, subject?: number): boolean | null => {
   const claim = placeValueClaim(t, subject);
   if (claim) return claim.ok;
-  return regroupingClaim(t) === true ? true : null;
+  return bundleClaim(t) ?? barePlaces(t, subject) ?? regroupingClaim(t);
 };
 
 export const placeValueGroundedDigits = (t: string, allowed: ReadonlySet<number>, subject?: number): number[] => {

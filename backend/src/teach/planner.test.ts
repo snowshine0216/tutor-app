@@ -91,6 +91,16 @@ describe('createPlan', () => {
   });
 });
 
+it('PLAN: plannerPrompt keeps each question and hint to one sentence and names both hint options', { meta: { guards: ['R367.138'] } }, () => {
+  const prompt = plannerPrompt({ id: 'en-sad', kind: 'english', question: 'Ann ___ sad. (is / are)', options: ['is', 'are'],
+    studentAnswer: 'are', correctAnswer: 'is' });
+  expect(prompt).toMatch(/question、questionZh、hint 和 hintZh 各是一句|各写一句/);
+  expect(prompt).toMatch(/不要先引用原题再提问|不要引用原题句子再问/);
+  expect(prompt).toContain('Ann ___ sad. is or are?');
+  expect(prompt).toMatch(/hint.*两个选项|提示.*两个选项|hint of an option|选项题的 hint/);
+  expect(prompt).toMatch(/都不说|或都不说/);
+});
+
 it('PLAN: explains the checker limits for complete English and Chinese spoken lines', { meta: { guards: ['R365.56'] } }, () => {
   const prompt = plannerPrompt({ ...item, kind: 'english' });
   expect(prompt).toContain(`steps 共 ${MIN_PLAN_STEPS} 到 ${MAX_PLAN_STEPS} 步`);

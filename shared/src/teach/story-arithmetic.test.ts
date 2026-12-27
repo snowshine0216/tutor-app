@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { leaksFinalAnswer, numberStatementProblems, planProblems, type TeachItem, type TeachPlan } from './index';
+import { checkClues, leaksFinalAnswer, numberStatementProblems, planProblems, type TeachItem, type TeachPlan, type TeachStep } from './index';
+import { givesStepAnswer } from './step-answer';
 
 const refused = (line: string) => numberStatementProblems(line).length > 0;
 const accepted = (line: string) => numberStatementProblems(line).length === 0;
@@ -88,4 +89,71 @@ it('PLAN: recorded closing, tone and character lines are not leaks', { meta: { g
     ],
   };
   expect(planProblems(plan, isItem).filter((problem) => problem.includes('closingQuestion'))).toEqual([]);
+});
+
+const said = (line: string, given: readonly number[] = []) => numberStatementProblems(line, given);
+const everydayTrue: Array<[string, number[]?]> = [
+  ['树上有 13 只鸟，飞走了 5 只。', [13, 5]], ['小明有 13 个苹果，给了小红 5 个。', [13, 5]],
+  ['There are 13 birds and 5 fly away.'], ['一共有 13 只，飞走 5 只，还剩几只？'],
+  ['13 里面有 1 个十和 3 个一。'], ['十位上是 1，个位上是 3。'], ['3 个十是 30。'],
+  ['12 比 9 大 3。'], ['比 8 多 3 的数是 11。'], ['一共有 9 个，左边 4 个，右边有 5 个。'],
+  ['钟面上分针指着 6，就是 30 分。'], ['妈妈 5 点到家，现在是 3 点。'],
+  ['树上有十三只鸟，飞走了五只。', [13, 5]], ['There are 14 ducks and 6 swim away.'],
+  ['一共有 8 个，左边 3 个，右边有 5 个。'], ['15 比 9 大 6。'], ['比 7 多 2 的数是 9。'],
+  ['24 里面有 2 个十和 4 个一。'], ['4 个十是 40。'], ['现在是 4 点半。'], ["It is 3 o'clock."],
+  ['盒子里有 10 支铅笔，拿走了 2 支。', [10, 2]], ['十二比九大三。'], ['比八多三的数是十一。'],
+];
+const everydayFalse: Array<[string, number[]?]> = [
+  ['13 只鸟飞走 5 只，有 18 只', [18]], ['13 只鸟飞走 5 只，还有 13 只', [13]],
+  ['13 里面有 1 个十和 4 个一。'], ['3 个十是 40。'], ['12 比 9 大 4。'],
+  ['比 8 多 3 的数是 12。'], ['一共有 9 个，左边 4 个，右边有 6 个。'],
+  ['树上有 13 只鸟，飞走了 5 只，还有 9 只。', [13, 5]], ['There are 13 birds, 5 fly away, 9 are left.'],
+  ['一共有 8 个，左边 3 个，右边有 4 个。'], ['15 比 9 大 5。'], ['比 7 多 2 的数是 10。'],
+  ['24 里面有 2 个十和 5 个一。'], ['4 个十是 30。'], ['十三里面有一个十和四个一。'],
+  ['十二比九大四。'], ['Five more than 3 is 9.'], ['8 apples and 5 more makes 12.'],
+  ['左边 6 个，右边 3 个，一共 8 个。'], ['13 的十位上是 1，个位上是 4。'],
+];
+
+it('PLAN: everyday true number sentences pass, and the matching false ones stay refused', { meta: { guards: ['R367.134'] } }, () => {
+  expect(everydayTrue.length).toBeGreaterThanOrEqual(22);
+  expect(everydayFalse.length).toBeGreaterThanOrEqual(18);
+  expect(everydayTrue.filter(([line, given]) => said(line, given).length)).toEqual([]);
+  expect(everydayFalse.filter(([line, given]) => !said(line, given).length)).toEqual([]);
+});
+
+const moreItem: TeachItem = { id: 'stars', kind: 'math_en', question: 'Sam has 9 stars. He gets 4 more. How many stars in all?',
+  studentAnswer: '12', correctAnswer: '13', check: { kind: 'arith', expr: '9+4' } };
+const moreStep: TeachStep = { goal: '读词', question: 'gets 4 more 是星星变多还是变少？', check: { kind: 'accepted', accepted: ['变多'], wrong: ['变少'] },
+  hint: '又得到 4 颗，是变多还是变少？', together: '星星变多。' };
+const cupItem: TeachItem = { id: 'cup', kind: 'english', question: 'She ___ a red cup. (has / have)', options: ['has', 'have'],
+  studentAnswer: 'have', correctAnswer: 'has' };
+const cupStep: TeachStep = { goal: 'pick', question: 'Use has or have?', questionZh: '用 has 还是 have？',
+  check: { kind: 'accepted', accepted: ['has'], wrong: ['have'] }, hint: 'She uses has or have?', hintZh: '她用 has 还是 have？',
+  together: 'We use has.', togetherZh: '我们用 has。' };
+const cluePlan = (step: TeachStep, clue: string, last: TeachStep): TeachPlan =>
+  ({ noteFits: false, noteId: null, steps: [{ ...step, clue }, last], closingQuestion: '你先看了哪里？' });
+const lastMore: TeachStep = { goal: '加', question: '9 加 4 等于几？', check: { kind: 'calc', expr: '9+4', expected: 13 }, hint: '9 再数 4 个是几？', together: '9 加 4 等于 13。', clue: '把它们合起来。' };
+const lastHas: TeachStep = { ...cupStep, question: 'She ___ a red cup. has or have?', questionZh: '空里用 has 还是 have？', clue: 'Look at She.', clueZh: '看看 She。' };
+
+it('PLAN: a clue that only points at a printed word is not the step answer', { meta: { guards: ['R367.135'] } }, () => {
+  const allowed = ['看看题里的 more 这个词。', '看 more 这个词。', '看看 more 这个词。'];
+  expect(allowed.filter((clue) => checkClues(cluePlan(moreStep, clue, lastMore), moreItem).problems.length)).toEqual([]);
+  expect(checkClues(cluePlan(moreStep, "Look at the word 'more' in the question.", lastMore), moreItem).problems).toEqual([]);
+  expect(givesStepAnswer('看看 fall down 这个词。', moreStep, { ...moreItem, question: 'Tom has 9 cups. 3 fall down. How many cups are left?' })).toBe(false);
+  const refused = ['more 就是变多。', 'more means more pears.'];
+  expect(refused.filter((clue) => !givesStepAnswer(clue, moreStep, moreItem))).toEqual([]);
+  expect(givesStepAnswer('看看 has 这个词。', cupStep, cupItem)).toBe(true);
+  expect(checkClues(cluePlan(cupStep, '看看 has 这个词。', lastHas), cupItem).problems.join()).toMatch(/clue/);
+});
+
+const linItem: TeachItem = { id: 'lin', kind: 'chinese', question: '“林”是什么结构？', options: ['左右结构', '上下结构'],
+  studentAnswer: '上下结构', correctAnswer: '左右结构' };
+const linStep: TeachStep = { goal: '找木', question: '“林”里能找到一个“木”吗？', check: { kind: 'accepted', accepted: ['有'], wrong: ['没有'] },
+  hint: '看看字的左边和右边，有“木”吗？', together: '“林”里有“木”。' };
+
+it('PLAN: a question form inside a statement is not the step answer', { meta: { guards: ['R367.136'] } }, () => {
+  expect(givesStepAnswer('老师是在问，“林”里有没有“木”。', linStep, linItem)).toBe(false);
+  expect(givesStepAnswer('“林”里有“木”。', linStep, linItem)).toBe(true);
+  expect(['是不是', '能不能', '够不够', '对不对', '要不要'].every((form) =>
+    !givesStepAnswer(`题目在问${form}。`, { ...linStep, check: { kind: 'accepted', accepted: [form[0]!], wrong: ['不'] } }, linItem))).toBe(true);
 });

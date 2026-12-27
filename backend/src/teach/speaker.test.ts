@@ -92,6 +92,20 @@ const checkMissTwicePromptAndFallback = async () => {
   });
 });
 
+it('PLAN: speakerPrompt hides the current question and hint answers, including as a reason', { meta: { guards: ['R367.137'] } }, () => {
+  const prompt = speakerPrompt({
+    kind: 'math_zh', question: '15 - 9 = □', currentStep: { question: '先把 15 分成 10 和几？', hint: '15 的个位是几？' },
+    childText: '为什么？', reason: 'question', language: 'zh', returnQuestion: '先把 15 分成 10 和几？',
+  });
+  expect(prompt).toContain('不说出最终答案');
+  expect(prompt).toMatch(/当前问题.*提示.*答案|当步.*答案/);
+  expect(prompt).toMatch(/理由|原因/);
+  expect(prompt).toContain('是…，不是…');
+  expect(prompt).toContain('先把 15 分成 10 和几？');
+  expect(prompt).toContain('因为 5 比 9 小，不够减。');
+  expect(prompt).toContain('因为个位上的数不够减。');
+});
+
 it('PLAN: every teaching prompt builder instructs the model to return JSON', { meta: { guards: ['R365.53'] } }, () => {
   expect(Object.keys(promptBuilders).sort()).toEqual(['plannerPrompt', 'readerPrompt', 'speakerPrompt']);
   const speaker = speakerPrompt({ ...speakInput('model', step.question), kind: item.kind, question: item.question, reason: 'question' });

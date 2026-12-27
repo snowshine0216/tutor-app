@@ -22,7 +22,7 @@ const trueRelation = (t: string): boolean => {
   const impossible = t.match(/(\d+)\s*减\s*(\d+)\s*减不了/);
   if (impossible) return Number(impossible[1]) < Number(impossible[2]);
   const simple = t.match(/\d+\s*(?:[<>≥≤≠]|大于|小于|比)\s*\d+\s*[大小多少]?/);
-  return Boolean(simple && !hasFalseEquation(simple[0]) && (!simple[0].includes('比') || /[大小多少]$/.test(simple[0])));
+  return Boolean(simple && !hasFalseEquation(t) && (!simple[0].includes('比') || /[大小多少]/.test(simple[0])));
 };
 
 const negatedEquality = (text: string) => {
@@ -39,22 +39,33 @@ const pairedCapacity = (text: string) => {
   return (Number(a) < Number(b)) === (first === '不够') && (Number(c) < Number(b)) === (second === '不够');
 };
 
-const claimForm = /比\s*\d+\s*[多少]|分成|拆成|合成|凑成|\b(?:splits?|splitting|makes?)\b|一共|1共|合起来|加起来|\b(?:and|plus)\b|leaves/i;
+const claimForm = /比\s*\d+\s*[大小多少]|的数是|分成|拆成|合成|凑成|\b(?:splits?|splitting|makes?)\b|一共|1共|合起来|加起来|\b(?:and|plus)\b|leaves/i;
 const operationForm = /弯下|去掉|拿走|减|take away|minus/i;
 const deniedCalc = /不到|不分|不是|不对|(?<!能)不能|does not|cannot|can't|\bnot\b|n['’]t/i;
 const claimedThree = (text: string): boolean =>
   claimForm.test(text) || deniedCalc.test(text) || (operationForm.test(text) && hasResultClaim.test(text));
 
+const namedSum = (t: string): boolean | null => {
+  const sides = t.match(/一共有?\s*(\d+).{0,16}左边\s*(\d+).{0,10}右边有?\s*(\d+)/);
+  if (sides) return Number(sides[2]) + Number(sides[3]) === Number(sides[1]);
+  const more = t.match(/比\s*(\d+)\s*多\s*(\d+)\s*的数是\s*(\d+)/);
+  if (more) return Number(more[1]) + Number(more[2]) === Number(more[3]);
+  const less = t.match(/比\s*(\d+)\s*少\s*(\d+)\s*的数是\s*(\d+)/);
+  return less ? Number(less[1]) - Number(less[2]) === Number(less[3]) : null;
+};
+
 const trueThree = (t: string, values: number[]): boolean => {
   if (pairedCapacity(t) || negatedEquality(t)) return true;
+  const named = namedSum(t);
+  if (named !== null) return named;
   const [a, b, c] = values;
   if (a === undefined || b === undefined || c === undefined) return false;
-  if (/(\d+)\s*比\s*(\d+)\s*多\s*(\d+)/.test(t)) return a - b === c;
-  if (/(\d+)\s*比\s*(\d+)\s*少\s*(\d+)/.test(t)) return b - a === c;
+  if (/(\d+)\s*比\s*(\d+)\s*[大多]\s*(\d+)/.test(t)) return a - b === c;
+  if (/(\d+)\s*比\s*(\d+)\s*[小少]\s*(\d+)/.test(t)) return b - a === c;
   if (/不|没|\bnot\b|n['’]t/i.test(t)) return false;
   if (/分成|拆成|合成|凑成|\b(?:splits?|splitting|makes?)\b/.test(t)) return a === b + c || (/(?:合成|凑成|makes?)/.test(t) && a + b === c);
   if (/弯下|去掉|拿走|减|take away|minus|leaves/.test(t)) return a - b === c;
-  if (/一共|1共|合起来|加起来|\b(?:and|plus)\b/.test(t)) return a + b === c;
+  if (/一共|1共|合起来|加起来|\b(?:and|plus)\b/.test(t)) return a + b === c || b + c === a;
   return false;
 };
 
