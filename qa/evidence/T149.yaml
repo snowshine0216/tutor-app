@@ -9,10 +9,12 @@ since: 53fda3487e8739a60e6d0f77b19ab90ce5c46609
 # non-quantity Chinese number words, option/comma leaks, child reply parsing, closing re-prompt, earned note credit,
 # neutral reveal, silence turn limit (killing F8), fenced speaker JSON, 90-char eval turn-shape, and subject-scoped planner prompts.
 # Dry mode ran 28/28 talks (0 failures) with explicit English closing edits for historical recording 1.
-# Recording 1 remains historical. The current model replay criterion remains UNPROVEN.
+# Recording 1 remains historical.
 # Recording 2 (27 December, CNY 0.48) had 15 failed talks, 14 of them because half of the plans were refused. R367.88-R367.99
 # fix that. Offline, its replies now give all 14 questions a plan and 28/28 dry talks pass. The prompts changed, so it is not a current replay.
 # Recording 3 (27 December, 3dbce393, CNY 0.39): 22/28 talks passed, 3 plans refused, 1 of 6 model lines replaced, 18/25 right and 0/15 unsafe replies counted.
+# Recording 4 (27 December, ef384c20, CNY 0.35) passed: 26 talks taught, 1 question without a plan (e1), 0 of 8 model lines replaced,
+# 17/25 right and 0/15 unsafe replies counted. It is committed as qa/evals/teach/replies.json and replayed by a test.
 acs:
   - id: FIND
     text: 'R1 to R5 happen at the moments in section 3, and a failed or slow search never stops the talk.'
@@ -204,7 +206,7 @@ acs:
       - 'test: qa/src/evals/teach/progression.test.ts :: EVAL: B10 a scolding line fails even when the tutor returns to the right question'
       - 'test: qa/src/evals/teach/progression.test.ts :: EVAL: B10 saying the tutor did not hear a clear reply fails even if it moves on'
       - 'test: qa/src/evals/teach/teach.test.ts :: EVAL: the Chinese maths scripts finish validated offline conversations'
-      - 'UNPROVEN: The historical recording predates the speaker and reader contracts. Dry mode and fake-provider replay can run offline. A current recording is needed for model replay.'
+      - 'test: qa/src/evals/teach/committed-recording.test.ts :: EVAL: the approved live recording still passes with the current prompts, checker and talk engine'
       - 'test: qa/src/evals/teach/teach.test.ts :: EVAL: records and replays pick/plan/speak deterministically and detects out-of-date prompt digests'
       - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: every replaced model line fails with its turn and reason'
       - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: one replaced line is allowed when fewer than ten were spoken, and one in five above that'

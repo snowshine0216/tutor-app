@@ -152,7 +152,7 @@ describe('teach eval cases and checks', () => {
     expect(est.stdout).toMatch(/28 talks/);
     expect(est.stdout).toMatch(/¥\d+\.\d{2}/);
 
-    const replay = spawnSync(process.execPath, ['--import', 'tsx', CLI_PATH, 'teach', '--mode', 'replay'], { cwd, encoding: 'utf8', env: { PATH: process.env.PATH } });
+    const replay = spawnSync(process.execPath, ['--import', 'tsx', CLI_PATH, 'teach', '--mode', 'replay', '--from', '/no-such-recording/replies.json'], { cwd, encoding: 'utf8', env: { PATH: process.env.PATH } });
     expect(replay.status).not.toBe(0);
     expect(`${replay.stdout}\n${replay.stderr}`).toMatch(/no recording/i);
 
