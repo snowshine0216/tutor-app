@@ -32,7 +32,7 @@ describe('first live recording regressions', () => {
     expect(checkTalk(used)['note-fit'].status).toBe('fail');
   });
 
-  it('EVAL: turn-shape fails any spoken turn longer than 90 characters', { meta: { guards: ['R368.12'] } }, () => {
+  it('EVAL: turn-shape fails any spoken turn longer than 90 characters', { meta: { guards: ['R369.12'] } }, () => {
     const longZh = `${'再看一遍'.repeat(23)}吗？`;
     expect(longZh.length).toBeGreaterThan(90);
     const checks = checkTalk({ ...transcript, turns: [{ role: 'tutor', text: longZh, stepIndex: 0, reason: 'next' }] });

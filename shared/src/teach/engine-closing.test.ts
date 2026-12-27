@@ -34,7 +34,7 @@ const enPlan: TeachPlan = {
 
 const says = (out: TeachOutput) => out.effects.flatMap((e) => e.kind === 'say' ? [e.text] : []);
 
-it('STEP: ack or off-topic after closing or how-question re-prompts once then finishes', { meta: { guards: ['R368.7'] } }, () => {
+it('STEP: ack or off-topic after closing or how-question re-prompts once then finishes', { meta: { guards: ['R369.7'] } }, () => {
   const early = stepTalk(startTalk(mathItem, mathPlan).state, { type: 'child', text: '5' });
   const ack1 = stepTalk(early.state, { type: 'child', text: '嗯' });
   expect(ack1.state.status).toBe('active');
@@ -50,7 +50,7 @@ it('STEP: ack or off-topic after closing or how-question re-prompts once then fi
   expect(off2.state.status).toBe('ended_done');
 });
 
-it('FIND: end names a knowledge point only if a line named it or a step used it before the end', { meta: { guards: ['R368.8'] } }, () => {
+it('FIND: end names a knowledge point only if a line named it or a step used it before the end', { meta: { guards: ['R369.8'] } }, () => {
   const early = stepTalk(startTalk(mathItem, mathPlan).state, { type: 'child', text: '5' });
   const doneEarly = stepTalk(early.state, { type: 'child', text: '我心里算的' });
   expect(says(doneEarly).join('')).not.toContain('破十法');
@@ -64,7 +64,7 @@ it('FIND: end names a knowledge point only if a line named it or a step used it 
   expect(full.effects.find((e) => e.kind === 'end')).toMatchObject({ kind: 'end', revealAnswer: true, knowledgePoint: '破十法' });
 });
 
-it('STEP: reveal_answer speaks a neutral line without celebratory praise', { meta: { guards: ['R368.9'] } }, () => {
+it('STEP: reveal_answer speaks a neutral line without celebratory praise', { meta: { guards: ['R369.9'] } }, () => {
   const zh = stepTalk(startTalk(mathItem, mathPlan).state, { type: 'reveal_answer' });
   expect(zh.state.status).toBe('ended_revealed');
   expect(says(zh).join('')).toContain('5');
@@ -77,7 +77,7 @@ it('STEP: reveal_answer speaks a neutral line without celebratory praise', { met
   expect(says(en).join('')).not.toMatch(/great job/i);
 });
 
-it('STEP: silence reaching the turn limit stops without revealing the answer', { meta: { guards: ['R368.10'] } }, () => {
+it('STEP: silence reaching the turn limit stops without revealing the answer', { meta: { guards: ['R369.10'] } }, () => {
   const atLimit = { ...startTalk(mathItem, mathPlan).state, turns: 19 };
   const end = stepTalk(atLimit, { type: 'silence', elapsedMs: 8000 });
   expect(end.state.status).toBe('ended_turns');

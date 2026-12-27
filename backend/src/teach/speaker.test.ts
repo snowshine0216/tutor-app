@@ -111,7 +111,7 @@ it('STEP: only a strict say object is spoken and blank replies have their own fa
   expect(results.at(-1)).toMatchObject({ text: say + step.question, usedFallback: false, problems: [] });
 });
 
-it('STEP: accepts a strict speaker reply inside a json markdown fence', { meta: { guards: ['R368.11'] } }, async () => {
+it('STEP: accepts a strict speaker reply inside a json markdown fence', { meta: { guards: ['R369.11'] } }, async () => {
   const say = '3 个不够拿走 8 个，10 个够。';
   const fenced = `\`\`\`json\n${JSON.stringify({ say })}\n\`\`\``;
   const { deps } = makeDeps([fenced, `prefix ${JSON.stringify({ say })}`]);

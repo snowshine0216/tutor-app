@@ -53,7 +53,7 @@ const guard = (text: string, item: TeachItem, extra = {}) =>
     ...(item.id === 'm1' ? { numberSources: ['3 8 10 13'] } : {}), ...extra,
   });
 
-it('PLAN: English steps, closing question, and English speech forbid Chinese except note title or worksheet Chinese', { meta: { guards: ['R368.1'] } }, () => {
+it('PLAN: English steps, closing question, and English speech forbid Chinese except note title or worksheet Chinese', { meta: { guards: ['R369.1'] } }, () => {
   expect(planProblems(enPlan, enItem)).toEqual([]);
   const zhHint = { ...enPlan, steps: [{ ...enPlan.steps[0]!, hint: '看看 Tom，是一个人吗？' }, enPlan.steps[1]!] };
   const zhLater = { ...enPlan, steps: [enPlan.steps[0]!, { ...enPlan.steps[1]!, question: '一个人用 is 还是 are？' }] };
@@ -96,12 +96,12 @@ const soundClauses = [
   [m3Item, '用 6 个圆点，左边放一个、右边放一个，一直分完，每边有几个圆点？', { numberSources: ['1 6'] }],
 ] as const;
 
-it('PLAN: statement checks inspect every clause including question leads, clauses before 还是/or, and 十位', { meta: { guards: ['R368.2'] } }, () => {
+it('PLAN: statement checks inspect every clause including question leads, clauses before 还是/or, and 十位', { meta: { guards: ['R369.2'] } }, () => {
   for (const [item, line] of badStatements) expect(guard(line, item).join(' '), line).toMatch(/calculation|number statement/);
   for (const [item, line, extra] of soundClauses) expect(guard(line, item, extra), line).toEqual([]);
 });
 
-it('PLAN: non-quantity Chinese number words and true place-value digits are accepted', { meta: { guards: ['R368.3'] } }, () => {
+it('PLAN: non-quantity Chinese number words and true place-value digits are accepted', { meta: { guards: ['R369.3'] } }, () => {
   const sound = [
     [mathItem, '没关系，我们再算一算。3 够减 8 吗？'],
     [mathItem, '把 13 分一分。3 够减 8 吗？'],
@@ -120,7 +120,7 @@ it('PLAN: non-quantity Chinese number words and true place-value digits are acce
   for (const [item, line] of sound) expect(guard(line, item), line).toEqual([]);
 });
 
-it('PLAN: printed options still block parts said in order and worksheet-given excuses stay inside their clause', { meta: { guards: ['R368.4'] } }, () => {
+it('PLAN: printed options still block parts said in order and worksheet-given excuses stay inside their clause', { meta: { guards: ['R369.4'] } }, () => {
   const c1: TeachItem = {
     id: 'c1', kind: 'chinese', question: '“林”是什么结构？',
     options: ['左右结构', '上下结构'], studentAnswer: '上下结构', correctAnswer: '左右结构',

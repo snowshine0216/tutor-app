@@ -55,6 +55,6 @@ const checkPromptRules = () => {
   expect(plannerPrompt(leaking)).not.toMatch(/凑十法|破十法|calc|双语|三数关系/);
 };
 
-it('EVAL: each subject prompt has a valid worked example disjoint from eval cases', { meta: { guards: ['R368.13'] } }, checkExamples);
+it('EVAL: each subject prompt has a valid worked example disjoint from eval cases', { meta: { guards: ['R369.13'] } }, checkExamples);
 
-it('PLAN: planner prompts use 先拆较小的数, exact note placement, leaking-title rule, and subject-scoped rules', { meta: { guards: ['R368.14'] } }, checkPromptRules);
+it('PLAN: planner prompts use 先拆较小的数, exact note placement, leaking-title rule, and subject-scoped rules', { meta: { guards: ['R369.14'] } }, checkPromptRules);

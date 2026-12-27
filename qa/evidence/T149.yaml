@@ -5,7 +5,7 @@ since: 53fda3487e8739a60e6d0f77b19ab90ce5c46609
 # 17 rejected on the starting revision, 0 rejected on the repaired engine. All 18 repaired talks ended.
 # That historical-plan audit exercises reading and transitions. It does not satisfy the current replay criterion.
 # Round 5 started at 458a2d8c. Dry mode ran 28/28 talks with explicit hint checks and a fake speaker.
-# Round 6a started at ff88293d. R368.1-R368.14 cover English-only enforcement, one-entrance clause checks (killing F23),
+# Round 6a started at ff88293d. R369.1-R369.14 cover English-only enforcement, one-entrance clause checks (killing F23),
 # non-quantity Chinese number words, option/comma leaks, child reply parsing, closing re-prompt, earned note credit,
 # neutral reveal, silence turn limit (killing F8), fenced speaker JSON, 90-char eval turn-shape, and subject-scoped planner prompts.
 # Dry mode ran 28/28 talks (0 failures) with explicit English closing edits for historical recording 1.
@@ -160,6 +160,7 @@ acs:
       - 'test: shared/src/teach/engine-edges.test.ts :: STEP: closing praise fits subject and does not claim solo solve after a together step'
       - 'test: shared/src/teach/engine-edges.test.ts :: STEP: only the first silence of a step counts as a turn and later silences never hit 20 turns'
       - 'test: shared/src/teach/engine-edges.test.ts :: STEP: end line has at most two sentences and TeachState has no speaking field'
+      - 'test: shared/src/teach/engine-edges.test.ts :: STEP: an English step done together leaves a space before the next question'
       - 'test: backend/src/teach/speaker.test.ts :: STEP: passes whyWrong when repeating sheet answer and marks looked-up notes as possibly unfitting'
       - 'test: shared/src/teach/parse-child.test.ts :: STEP: understands ordered split answers, 得 equations and accepted 不够减'
       - 'test: backend/src/teach/speaker.test.ts :: STEP: only a strict say object is spoken and blank replies have their own failure reason'

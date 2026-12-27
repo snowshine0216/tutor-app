@@ -11,7 +11,7 @@ const step = (question: string, check: TeachStep['check'], questionZh?: string):
   goal: 'g', question, ...(questionZh ? { questionZh } : {}), check, hint: question, together: 't。',
 });
 
-it('STEP: corrections are not questions and 声 is only a unit for pinyin steps', { meta: { guards: ['R368.5'] } }, () => {
+it('STEP: corrections are not questions and 声 is only a unit for pinyin steps', { meta: { guards: ['R369.5'] } }, () => {
   const split = step('13 可以分成 10 和几？', { kind: 'calc', expr: '13-10', expected: 3 });
   expect(readChildUtterance('不对不对，是3', split, mathItem).kind).not.toBe('question');
   expect(readChildUtterance('不是不是，3', split, mathItem).kind).not.toBe('question');
@@ -57,6 +57,6 @@ const replyCases = [
   ['啥叫个位', enough, mathItem, { kind: 'question' }],
 ] as const;
 
-it('STEP: reads everyday maths and English replies, wrong full sentences, and child controls', { meta: { guards: ['R368.6'] } }, () => {
+it('STEP: reads everyday maths and English replies, wrong full sentences, and child controls', { meta: { guards: ['R369.6'] } }, () => {
   for (const [text, s, it, expected] of replyCases) expect(readChildUtterance(text, s, it), text).toMatchObject(expected);
 });
