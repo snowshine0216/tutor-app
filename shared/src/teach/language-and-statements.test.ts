@@ -83,6 +83,7 @@ const badStatements = [
 ] as const;
 
 const m3Item: TeachItem = { id: 'm3', kind: 'math_zh', question: '小红有 10 块积木，小蓝有 4 块积木，小红给小蓝几块两人一样多？', studentAnswer: '6', correctAnswer: '3' };
+const me1Item: TeachItem = { id: 'me1', kind: 'math_en', question: 'There are 13 birds. 5 fly away. How many are left?', studentAnswer: '18', correctAnswer: '8', check: { kind: 'arith', expr: '13-5' } };
 const soundClauses = [
   [mathItem, '13 的十位是 1，个位是 3，3 够减 8 吗？', {}],
   [mathItem, '3 比 8 大，还是比 8 小？', {}],
@@ -90,7 +91,7 @@ const soundClauses = [
   [mathItem, '8 和 2 凑成 10 以后，再加上剩下的 3，一共是多少？', { numberSources: ['2 3 8 10'] }],
   [mathItem, '10 减 8，再加 3，等于几？', { numberSources: ['3 8 10'] }],
   [mathItem, '第 1 步算 10 减 8，得几？', { numberSources: ['8 10'] }],
-  [mathItem, '3 和 5 比，哪个数小？', { numberSources: ['3 5'] }],
+  [me1Item, '3 和 5 比，哪个数小？', { numberSources: ['3 5'] }],
   [m3Item, '10 比 4 多 6 个，6 分成两份是几？', { numberSources: ['2 4 6 10'] }],
   [m3Item, '把 6 块分成一样多的两份，每份是几块？', { numberSources: ['2 6'] }],
   [m3Item, '用 6 个圆点，左边放一个、右边放一个，一直分完，每边有几个圆点？', { numberSources: ['1 6'] }],
