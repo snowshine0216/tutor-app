@@ -46,9 +46,9 @@ Record the previous hooks path before installation. If installation fails, resto
 4. Configure the `tutor-approval` environment to require the owner, including a decision on self-approval for a single-owner project. Require pull requests targeting main, current changes, resolved threads and all four required jobs (`verify-tutor`, `mutate-tutor`, `grade-tutor`, `approve-tutor`) from the approved workflow with bypass disabled. Verify owner enforcement beyond the job name. A plain environment name alone cannot establish that review happened.
 5. Test a clean candidate, stale grade, missing grade, skipped check and unapproved environment on an authorized PR. Verify the workflow and exact SHA via the read-only dry run. Keep local merge readiness blocked if the workflow cannot be established. Protected merge, deploy and family restart each retain their existing authorization requirements.
 
-R275.9 fixes `approve-tutor` to the owner approval environment for all pull requests. The Small owner approval exemption
-requires the parent's decision on that guard. Small already omits the independent grade. The retained approval checkpoint
-can still require owner action on GitHub.
+R275.9 fixes `approve-tutor` to the `tutor-approval` environment for all pull requests, and that stays. The environment had
+no protection rules when checked on 2026-12-27, so the job passes by itself at every level and a Small PR waits for nobody.
+If the owner later adds a required reviewer there, Small PRs wait for that approval too.
 
 The scheduled workflow checks main's first-parent history for new merge commits or GitHub squash subjects. It runs full
 verification after a merge and lists every merge since the last known good run on failure. It records only a passing SHA

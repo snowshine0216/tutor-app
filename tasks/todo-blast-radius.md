@@ -7,7 +7,7 @@ Spec: [SPEC-blast-radius](../docs/SPEC-blast-radius.md). Criteria: `tasks/accept
   - [x] `npm run verify` runs what the level needs, and says what it left out
   - [x] `verify:done`, grade, hosted report and `merge:safe` work out the level again
   - [x] GitHub verification, grade and mutation selection, and the nightly full run
-  - [ ] Small hosted owner approval exemption (parent decision on R275.9)
+  - [x] Small hosted owner approval: nothing to exempt, the GitHub environment has no protection rules (checked 2026-12-27); R275.9 unchanged
   - [x] The last 20 PRs classified, seeded faults, documents
   - [ ] Review, full verify, independent grade
   - Accept: LEVEL, REACH, SELECT, TRUST, MERGE, NIGHT and FAULTS (unit), H1 (human).
