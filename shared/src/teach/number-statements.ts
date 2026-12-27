@@ -2,6 +2,7 @@ import { evalExpr } from '../verify';
 import { EXPRESSION, normalizeMath } from './math-expression';
 import { impliedComparison, namesCalculation, regroupingClaim, shortNumberClaim } from './math-paraphrases';
 import { asNumbers, hasFalseEquation, spokenEquations } from './math-claims';
+import { checkPlaceValue, mentionsPlaceValue, placeValueSubject } from './place-value';
 import { numberOccurrences } from './spoken-numbers';
 import { countQuestions, splitSentences } from './speech-shape';
 
@@ -45,22 +46,14 @@ const trueThree = (t: string, values: number[]): boolean => {
   return false;
 };
 
-const placeValue = (t: string): boolean => {
-  const units = t.match(/(\d+)\s*是\s*(\d+)\s*的个位/);
-  if (units) return Number(units[1]) === Number(units[2]) % 10;
-  const ones = t.match(/(\d+)\s*的个位\s*(?:是|有)\s*(\d+)/);
-  if (ones) return Number(ones[1]) % 10 === Number(ones[2]);
-  return regroupingClaim(t) === true;
-};
-
-const readsAsTrue = (clause: string): boolean => {
+const readsAsTrue = (clause: string, subject?: number): boolean => {
   if (hasFalseEquation(clause)) return false;
   const text = asNumbers(clause);
   const values = numberOccurrences(clause).map(({ value }) => value);
   const equations = spokenEquations(clause);
-  if (placeValue(text)) return true;
+  if (checkPlaceValue(text, subject) === true) return true;
   const fragments = text.split(/[,，]\s*(?:所以|因此|so\b)?\s*/).filter((part) => numberOccurrences(part).length);
-  if (fragments.length > 1 && fragments.every((part) => namesCalculation(part) || readsAsTrue(part))) return true;
+  if (fragments.length > 1 && fragments.every((part) => namesCalculation(part) || readsAsTrue(part, subject))) return true;
   if (equations.length === 1 && /[,，]\s*不?是\s*\d+/.test(text)) {
     const other = text.match(/[,，]\s*(不?)是\s*(\d+)/);
     return equations[0]!.isTrue && Boolean(other && (equations[0]!.rhs !== Number(other[2])) === Boolean(other[1]));
@@ -70,37 +63,51 @@ const readsAsTrue = (clause: string): boolean => {
   return values.length === 3 && trueThree(text, values);
 };
 
-const badStatement = (clause: string): boolean => {
+const badStatement = (clause: string, subject?: number): boolean => {
   const check = shortNumberClaim(clause) ?? regroupingClaim(clause) ?? impliedComparison(clause);
   if (check !== null) return !check;
+  const pv = checkPlaceValue(asNumbers(clause), subject);
+  if (pv !== null) return !pv;
   const values = numberOccurrences(clause);
   if (hasFalseEquation(clause)) return true;
-  if (/个位\s*(?:是|有)\s*[\d一二三四五六七八九]|[\d一二三四五六七八九]\s*的个位/.test(clause)) return !placeValue(asNumbers(clause));
+  if (mentionsPlaceValue(clause)) return true;
   if (values.length < 2) return false;
-  return (values.length >= 3 || size.test(clause) || capacity.test(clause)) && !readsAsTrue(clause);
+  return (values.length >= 3 || size.test(clause) || capacity.test(clause)) && !readsAsTrue(clause, subject);
 };
 
-const questionHasFalseLead = (sentence: string): boolean => {
-  const parts = sentence.split(/[,，;]/);
+const checkClauses = (parts: readonly string[]): { bad: boolean; okPlace: boolean } =>
+  parts.reduce<{ bad: boolean; okPlace: boolean; subject?: number }>((acc, part) => {
+    const nextSubject = placeValueSubject(asNumbers(part)) ?? acc.subject;
+    const isPlace = checkPlaceValue(asNumbers(part), acc.subject) === true;
+    return { bad: acc.bad || badStatement(part, acc.subject), okPlace: acc.okPlace && (isPlace || Boolean(spokenEquations(part).length)), subject: nextSubject };
+  }, { bad: false, okPlace: true });
+
+const badStatementGroup = (parts: readonly string[]): boolean => {
+  const trimmed = parts.map((p) => p.trim()).filter(Boolean);
+  if (!trimmed.length) return false;
+  if (trimmed.length === 1) return badStatement(trimmed[0]!);
+  const full = trimmed.join(',');
+  const cross = shortNumberClaim(full) ?? regroupingClaim(full) ?? impliedComparison(full);
+  if (cross !== null) return !cross;
+  const clauses = checkClauses(trimmed);
+  if (clauses.bad) return true;
+  if (clauses.okPlace || pairedCapacity(asNumbers(full))) return false;
+  if (spokenEquations(full).length === 1 && /[,，]\s*不?是\s*\d+/.test(asNumbers(full))) return !readsAsTrue(full);
+  return numberOccurrences(full).length >= 3 && !readsAsTrue(full);
+};
+
+const statementClauses = (sentence: string, isQuestion: boolean): readonly string[] => {
+  const parts = sentence.split(/[,，;；]/);
+  if (!isQuestion) return parts;
   const tail = parts.at(-1)?.trim() ?? '';
-  if (/^(?:还是|或者|or\b)/i.test(tail)) return false;
-  const lead = parts.slice(0, -1).join(',');
-  if (!lead) return false;
-  const result = impliedComparison(lead);
-  return result === false || hasFalseEquation(lead);
+  if (parts.length > 1 && confirm.test(tail)) return parts.slice(0, -1);
+  if (/^(?:还是|或者|or\b)/i.test(tail)) return parts.slice(0, -2);
+  return prompt.test(sentence) ? parts.slice(0, -1) : parts;
 };
 
-// A choice question may quote alternatives. Statements before it still have to be true.
+// Every non-question clause goes through the same statement check; choice alternatives stay open.
 export const numberStatementProblems = (line: string): string[] => {
   const sentences = splitSentences(line);
-  const bad = sentences.some((sentence, i) => {
-    const question = i === sentences.length - 1 && countQuestions(line) > 0;
-    if (question && prompt.test(sentence) && !confirm.test(sentence)) return questionHasFalseLead(sentence);
-    if (question && /[,，]/.test(sentence)) {
-      const parts = sentence.split(/[,，]/);
-      if (confirm.test(parts.at(-1) ?? '')) return badStatement(parts.slice(0, -1).join(','));
-    }
-    return badStatement(sentence);
-  });
+  const bad = sentences.some((sentence, i) => badStatementGroup(statementClauses(sentence, i === sentences.length - 1 && countQuestions(line) > 0)));
   return bad ? ['contains a false calculation or unreadable number statement; use a checked equation, split or comparison, or ask an open question'] : [];
 };

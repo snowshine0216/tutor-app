@@ -76,8 +76,8 @@ const wordLeaked = (text: string, key: string, item: TeachItem): boolean => {
       !offers.test(clause) && (explicit(clause, target) || /不是/.test(clause) && matches(clause, `(?<!不)是${quoteGap}${target}`)));
     return selectsKey || writtenSentence(text, item, key);
   }
-  if (item.options?.some((option) => sameOption(option, key))) return answerForms(key).some((word) => optionMentioned(text, word, item));
   if (partsInOrder(text, key) || writtenSentence(text, item, key)) return true;
+  if (item.options?.some((option) => sameOption(option, key))) return answerForms(key).some((word) => optionMentioned(text, word, item));
   return optionMentioned(text, key, item);
 };
 
@@ -96,7 +96,7 @@ const expressesAnswer = (text: string, n: number, item: TeachItem): boolean => n
   if (!resultRole.test(before)) return false;
   // Pointing out what the worksheet gives is different from reporting an answer.
   if (/^(?:\s*(?:被|不够|够|是|比|飞走|拿走|减|加|(?:个|只)走了))/.test(after)) return false;
-  const given = /(?:^|[。.!?])[^。.!?]*(?:原来|题目|开始|飞走了|拿走了|弯下|给了)[^。.!?]*$/i.test(before);
+  const given = /(?:^|[。.!?,，;；])[^。.!?,，;；]*(?:原来|题目|开始|飞走了|拿走了|弯下|给了)[^。.!?,，;；]*$/i.test(before);
   return !given && !((item.question.includes(before.trim()) && before.trim().length > 3));
 });
 

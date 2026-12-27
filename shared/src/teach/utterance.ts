@@ -1,4 +1,5 @@
 // Teaching-only guard. Keep the shared hint policy independent.
+import { hasChinese } from '../practice-diversity';
 import { afterWorksheetQuote } from './lines';
 import { hasSingleOption, leaksFinalAnswer } from './answer-leak';
 import { asNumbers } from './math-claims';
@@ -96,6 +97,18 @@ export const modelDataIsSafe = (text: string, ctx: ContentContext, allowAnswer: 
   (allowAnswer || (!leaksFinalAnswer(text, ctx.item) && !earlyContentProblems(text, ctx).length));
 
 
+export const hasDisallowedChinese = (text: string, item: TeachItem): boolean => {
+  const allowed = [
+    ...(item.note?.topic && hasChinese(item.note.topic) ? [item.note.topic] : []),
+    ...([item.question, ...(item.options ?? [])].flatMap((s) => s.match(/[\u3400-\u9fff\uf900-\ufaff]+/g) ?? [])),
+  ].sort((a, b) => b.length - a.length);
+  return hasChinese(allowed.reduce((cur, word) => cur.replaceAll(word, ''), text));
+};
+
+const languageProblem = (text: string, ctx: SpokenCheckContext) =>
+  ctx.language === 'en' && hasDisallowedChinese(text, ctx.item)
+    ? ['uses Chinese while speaking English'] : [];
+
 const translationProblem = (text: string, ctx: SpokenCheckContext) =>
   !ctx.understandingDone && translatesWholeEnglishQuestion(text, ctx.item)
     ? ['translates the whole English question before understanding'] : [];
@@ -107,6 +120,7 @@ export const checkSpokenLine = (text: string, ctx: SpokenCheckContext, allowLast
     ...sentenceProblem(text),
     ...lengthProblem(text, SPOKEN_LIMITS.length[ctx.language ?? 'zh']),
     ...questionCountProblem(text, Boolean(ctx.allowNoQuestion)),
+    ...languageProblem(claim, ctx),
     ...numberStatementProblems(claim),
     ...(early ? earlyContentProblems(claim, ctx) : []),
     ...leakProblem(claim, ctx, allowLastStepAnswer),

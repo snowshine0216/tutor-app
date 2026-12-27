@@ -1,12 +1,11 @@
 // Pure validator for a teaching plan before the child hears anything (SPEC §4.3).
 import type { NumberRule } from '../grades';
-import { hasChinese } from '../practice-diversity';
 import {
   ackLine, clarifyLine, closingLine, endDontKnowLine, endLine, englishZhLine,
   missTwiceLine, nextLine, silenceLine, softMissLine, startLine, stepQuestion, togetherAdvanceLine,
 } from './lines';
 import {
-  ALLOW_LAST_STEP_ANSWER, checkSpokenLine, countQuestions, earlyContentProblems, hasFalseEquation, learnedProblem, leaksFinalAnswer, noteTitleGivesAnswer,
+  ALLOW_LAST_STEP_ANSWER, checkSpokenLine, countQuestions, earlyContentProblems, hasDisallowedChinese, hasFalseEquation, learnedProblem, leaksFinalAnswer, noteTitleGivesAnswer,
   mentionsEnglishKeyWord, mentionsLearned, splitSentences, SPOKEN_LIMITS, translatesWholeEnglishQuestion,
 } from './utterance';
 import { numberStatementProblems } from './number-statements';
@@ -24,6 +23,9 @@ const stepStructureProblems = (step: TeachStep, i: number, item: TeachItem, rule
   ...(countQuestions(step.question) === SPOKEN_LIMITS.questions ? [] : [`step ${i + 1}: expected exactly 1 question, got ${countQuestions(step.question)}`]),
   ...(countQuestions(step.hint) === SPOKEN_LIMITS.questions ? [] : [`step ${i + 1}: hint must be exactly 1 question, got ${countQuestions(step.hint)}`]),
   ...(item.kind === 'english' && !step.questionZh?.trim() ? [`step ${i + 1}: English item requires questionZh`] : []),
+  ...(item.kind === 'english' && hasDisallowedChinese(step.question, item) ? [`step ${i + 1}: English question must not contain Chinese`] : []),
+  ...(item.kind === 'english' && hasDisallowedChinese(step.hint, item) ? [`step ${i + 1}: English hint must not contain Chinese`] : []),
+  ...(item.kind === 'english' && hasDisallowedChinese(step.together, item) ? [`step ${i + 1}: English together must not contain Chinese`] : []),
   ...(item.kind === 'english' && !step.hintZh?.trim() ? [`step ${i + 1}: English item requires hintZh`] : []),
   ...(item.kind === 'english' && !step.togetherZh?.trim() ? [`step ${i + 1}: English item requires togetherZh`] : []),
   ...(item.kind === 'english' && step.questionZh && countQuestions(step.questionZh) !== SPOKEN_LIMITS.questions ? [`step ${i + 1}: questionZh must be exactly 1 question`] : []),
@@ -91,12 +93,13 @@ const kindProblems = (plan: TeachPlan, item: TeachItem): string[] => {
       ...(mentionsEnglishKeyWord(spoken, item) ? [] : ['step 1: maths in English must start with English key words']),
     ];
   }
-  return item.kind === 'english' && hasChinese(first.question) ? ['step 1: English question must start in English'] : [];
+  return item.kind === 'english' && hasDisallowedChinese(first.question, item) ? ['step 1: English question must start in English'] : [];
 };
 
-const closingProblems = (plan: TeachPlan): string[] => [
+const closingProblems = (plan: TeachPlan, item: TeachItem): string[] => [
   ...(countQuestions(plan.closingQuestion) === SPOKEN_LIMITS.questions ? [] : [`closingQuestion: expected 1 question, got ${countQuestions(plan.closingQuestion)}`]),
   ...(hasFalseEquation(plan.closingQuestion) ? ['closingQuestion: false calculation'] : []),
+  ...(item.kind === 'english' && hasDisallowedChinese(plan.closingQuestion, item) ? ['closingQuestion: English item must not contain Chinese'] : []),
 ];
 
 const checkLine = (label: string, text: string, ctx: Parameters<typeof checkSpokenLine>[1]): string[] =>
@@ -146,7 +149,7 @@ export const planProblems = (plan: TeachPlan, item: TeachItem, rule?: NumberRule
     ...plan.steps.flatMap((s, i) => stepStructureProblems(s, i, item, rule)),
     ...(last && hasAnswerOverlap(last.check) ? ['last step answer overlaps a wrong answer'] : []),
     ...(last && !finalCheckMatches(last, item) ? ['last step does not give the right final answer or accepts a competing answer'] : []),
-    ...closingProblems(plan),
+    ...closingProblems(plan, item),
     ...noteProblems(plan, item),
     ...plan.steps.flatMap((step, i) => earlyStepProblems(step, item, i, i === count - 1)),
     ...kindProblems(plan, item),

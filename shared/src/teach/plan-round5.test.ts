@@ -5,8 +5,8 @@ const choice = (accepted: string[], wrong?: string[]) => ({ kind: 'accepted' as 
 const step = (question: string, check: TeachStep['check'], together: string): TeachStep =>
   ({ goal: '看线索', question, hint: question, check, hintCheck: check, together });
 const calc = (expr: string, expected: number) => ({ kind: 'calc' as const, expr, expected });
-const plan = (steps: TeachStep[], whyWrong = '题意读反了。'): TeachPlan =>
-  ({ whyWrong, steps, noteFits: false, noteId: null, closingQuestion: '你先看了哪里？' });
+const plan = (steps: TeachStep[], whyWrong = '题意读反了。', closingQuestion = '你先看了哪里？'): TeachPlan =>
+  ({ whyWrong, steps, noteFits: false, noteId: null, closingQuestion });
 
 it('PLAN: maths in English can restate the story after the understanding step', { meta: { guards: ['R367.57'] } }, () => {
   const item: TeachItem = { id: 'me2', kind: 'math_en', question: 'Mia has 7 pears. Leo gives her 6 more. How many pears now?',
@@ -31,7 +31,7 @@ it('PLAN: a worksheet key works in both languages without printed options', { me
     hintZh: '说的是谁？', togetherZh: '说的是自己。' };
   const last = { ...step('What goes in the blank?', choice(['am']), 'I am a boy.'), questionZh: '空格里填什么？',
     hintZh: '这里填哪个词？', togetherZh: '填 am。' };
-  expect(planProblems(plan([first, last]), item)).toEqual([]);
+  expect(planProblems(plan([first, last], '题意读反了。', 'What did you look at first?'), item)).toEqual([]);
 });
 
 it('PLAN: a leaking note title has an actionable rewrite and may be named in the last step', { meta: { guards: ['R367.60'] } }, () => {
@@ -54,6 +54,6 @@ it('PLAN: a long first demonstration must fit the closing recap too', { meta: { 
   const last = { ...step('What fits?', choice(['am']), 'I am a boy.'), questionZh: '空格里填什么？',
     hintZh: '这里填哪个词？', togetherZh: '填 am。' };
   const long = { ...first, together: 'The person speaking in the sentence is talking about their own self.' };
-  expect(planProblems(plan([first, last]), item)).toEqual([]);
-  expect(planProblems(plan([long, last]), item)).toEqual([expect.stringMatching(/end_dont_know\/en.*too long/)]);
+  expect(planProblems(plan([first, last], '题意读反了。', 'What did you look at first?'), item)).toEqual([]);
+  expect(planProblems(plan([long, last], '题意读反了。', 'What did you look at first?'), item)).toEqual([expect.stringMatching(/end_dont_know\/en.*too long/)]);
 });
