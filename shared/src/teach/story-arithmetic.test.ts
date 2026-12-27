@@ -121,6 +121,14 @@ it('PLAN: everyday true number sentences pass, and the matching false ones stay 
   expect(everydayFalse.filter(([line, given]) => !said(line, given).length)).toEqual([]);
 });
 
+it('PLAN: an action quantity must come from the givens and the remainder must be calculated', { meta: { guards: ['R367.139'] } }, () => {
+  const given = [13, 5];
+  const allowed = ['题目里飞走的是5只，我们看5。', '拿走的是 5 个。', '吃掉的有五个。', '游走的是 5 只。', '剩下的是 8 只。'];
+  const blocked = ['飞走的是 6 只。', '飞走的是 8 只。', '飞走的有 6 只，我们看 5。', '剩下的是 5 只。'];
+  expect(allowed.filter((line) => said(line, given).length)).toEqual([]);
+  expect(blocked.filter((line) => !said(line, given).length)).toEqual([]);
+});
+
 const moreItem: TeachItem = { id: 'stars', kind: 'math_en', question: 'Sam has 9 stars. He gets 4 more. How many stars in all?',
   studentAnswer: '12', correctAnswer: '13', check: { kind: 'arith', expr: '9+4' } };
 const moreStep: TeachStep = { goal: '读词', question: 'gets 4 more 是星星变多还是变少？', check: { kind: 'accepted', accepted: ['变多'], wrong: ['变少'] },
@@ -156,4 +164,15 @@ it('PLAN: a question form inside a statement is not the step answer', { meta: { 
   expect(givesStepAnswer('“林”里有“木”。', linStep, linItem)).toBe(true);
   expect(['是不是', '能不能', '够不够', '对不对', '要不要'].every((form) =>
     !givesStepAnswer(`题目在问${form}。`, { ...linStep, check: { kind: 'accepted', accepted: [form[0]!], wrong: ['不'] } }, linItem))).toBe(true);
+});
+
+it('PLAN: an open question form may repeat the step without stating its answer', { meta: { guards: ['R367.140'] } }, () => {
+  const allowed = ['喵老师再说一遍：林里有几个木。', '林里有多少个木。', '林里有什么。'];
+  const blocked = ['林里有两个木。', '有的。', '是的，有。', '林里有几个木，林里有两个木。'];
+  expect(allowed.filter((line) => givesStepAnswer(line, linStep, linItem))).toEqual([]);
+  expect(blocked.filter((line) => !givesStepAnswer(line, linStep, linItem))).toEqual([]);
+  const isStep: TeachStep = { ...linStep, check: { kind: 'accepted', accepted: ['是'], wrong: ['不是'] } };
+  const questions = ['是几', '是多少', '是什么', '是哪一个'];
+  expect(questions.filter((form) => givesStepAnswer(`题目问${form}。`, isStep, linItem))).toEqual([]);
+  expect(givesStepAnswer('是的。', isStep, linItem)).toBe(true);
 });

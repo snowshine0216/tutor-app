@@ -2,7 +2,7 @@ import { answerForms } from './child-options';
 import { leaksFinalAnswer, mentionsWorksheetKey } from './answer-leak';
 import type { TeachItem, TeachStep } from './types';
 
-const askedBoth = /有没有|是不是|能不能|够不够|对不对|要不要/g;
+const askedBoth = /有没有|是不是|能不能|够不够|对不对|要不要|[有是]\s*(?:几|多少|什么)|是\s*哪/g;
 const lookZh = /^\s*看(?:看)?(?:题里的)?\s*([a-z]+(?:\s+[a-z]+)?)\s*(?:和\s*([a-z]+(?:\s+[a-z]+)?)\s*)?这(?:两)?个词\s*[。．.！!？?]*\s*$/i;
 const lookEn = /^\s*look at (?:the )?words?\s+['"“‘]?([a-z]+(?:\s+[a-z]+)?)['"”’]?(?:\s+in the question)?\s*[。．.！!？?]*\s*$/i;
 

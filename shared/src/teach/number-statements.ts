@@ -6,7 +6,7 @@ import { checkPlaceValue, mentionsPlaceValue, placeValueSubject } from './place-
 import { numberOccurrences } from './spoken-numbers';
 import { knownStatement } from './statement-forms';
 import { countQuestions, splitSentences } from './speech-shape';
-import { storyArithmeticBad } from './story-arithmetic';
+import { namesStoryQuantity, storyArithmeticBad } from './story-arithmetic';
 
 const size = /(?:不?比\s*[\d零一二两三四五六七八九十]|大于|小于|一样多|相等|相差|[<>≥≤≠]|\b(?:than|equal(?:s)?|same as)\b)/i;
 const hasResultClaim = /(?:还?剩(?!下?的)|一共|合起来|加起来|等于|(?<![加减乘除])得|是|分成|拆成|合成|凑成|\b(?:leaves?|equals?|makes?|is|are)\b|=)/i;
@@ -99,7 +99,7 @@ const badStatement = (clause: string, subject?: number, given: readonly number[]
   const values = numberOccurrences(clause);
   if (hasFalseEquation(clause)) return true;
   if (mentionsPlaceValue(clause)) return true;
-  if (story && values.length >= 2 && storyArithmeticBad(clause, given)) return true;
+  if (story && (values.length >= 2 || namesStoryQuantity(clause)) && storyArithmeticBad(clause, given)) return true;
   if (values.length < 2) return false;
   if (values.length === 3 && claimedThree(clause) && !readsAsTrue(clause, subject)) return true;
   const compares = size.test(clause) && !/(?:分成|拆成)一样多/.test(clause);

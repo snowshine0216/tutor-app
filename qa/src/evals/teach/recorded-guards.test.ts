@@ -46,11 +46,11 @@ const injectFalseDemonstration = (id: string, together: string) => (rows: TeachR
     return { ...call, text: JSON.stringify(plan) };
   });
   const first = talk.planCalls[0];
-  if (!first || !('text' in first) || talk.planCalls.length > 1) return;
+  if (!first || !('text' in first)) return;
   const repaired = repairPlan(JSON.parse(first.text) as TeachPlan, item);
   const problems = [...planProblems(repaired, item), ...checkClues(repaired, item).problems];
-  talk.planCalls = [...talk.planCalls, first];
-  talk.promptDigests = { ...talk.promptDigests, plan: [...talk.promptDigests.plan, sha256(plannerPrompt(item, problems))] };
+  talk.planCalls = [first, talk.planCalls[1] ?? first];
+  talk.promptDigests = { ...talk.promptDigests, plan: [...talk.promptDigests.plan.slice(0, 1), sha256(plannerPrompt(item, problems))] };
 };
 
 const expectReplaced = async (id: string, line: string) => {
