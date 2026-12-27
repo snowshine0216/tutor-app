@@ -28,8 +28,11 @@ export const afterWorksheetQuote = (text: string, item: TeachItem, lang: TalkLan
   return text.startsWith(prelude) ? text.slice(prelude.length) : text;
 };
 
-export const startLine = (item: TeachItem, firstStep: TeachStep, lang: TalkLanguage): string =>
-  worksheetPrelude(item, lang) + stepQuestion(firstStep, lang);
+export const startLine = (item: TeachItem, firstStep: TeachStep, lang: TalkLanguage): string => {
+  const question = stepQuestion(firstStep, lang);
+  const line = worksheetPrelude(item, lang) + question;
+  return leaksFinalAnswer(line, item) && !leaksFinalAnswer(question, item) ? question : line;
+};
 
 export const nextLine = (step: TeachStep, lang: TalkLanguage, prefix?: string): string =>
   `${prefix ?? (lang === 'en' ? 'Right! ' : '对！')}${stepQuestion(step, lang)}`;

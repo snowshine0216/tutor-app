@@ -4,7 +4,7 @@ import { afterWorksheetQuote } from './lines';
 import { hasSingleOption, leaksFinalAnswer } from './answer-leak';
 import { asNumbers } from './math-claims';
 import { countQuestions, splitSentences } from './speech-shape';
-import { numberGroundingProblems, statementNumberProblems, stepNumberSources } from './spoken-numbers';
+import { numberGroundingProblems, spokenNumbers, statementNumberProblems, stepNumberSources } from './spoken-numbers';
 import { numberStatementProblems } from './number-statements';
 import { givesStepAnswer } from './step-answer';
 import { oneStatement } from './turn-statements';
@@ -105,7 +105,7 @@ const translationProblem = (text: string, ctx: SpokenCheckContext) =>
 
 const contentProblems = (text: string, ctx: SpokenCheckContext): string[] => [
   ...languageProblem(text, ctx),
-  ...numberStatementProblems(text),
+  ...numberStatementProblems(text, spokenNumbers(`${ctx.item.question} ${ctx.currentStep?.question ?? ''} ${ctx.currentStep?.hint ?? ''} ${ctx.childText ?? ''}`)),
   ...(!ctx.answerRevealed && leaksFinalAnswer(text, ctx.item, ctx.childText) ? ['gives away the final answer before the last step'] : []),
   ...(scoldsChild(text) ? ['scolds the child'] : []),
   ...learnedProblem(text, ctx.noteState, ctx.learnedTopic ?? ctx.item.note?.topic),
@@ -114,11 +114,13 @@ const contentProblems = (text: string, ctx: SpokenCheckContext): string[] => [
 
 export const checkSpokenLine = (text: string, ctx: SpokenCheckContext): string[] => {
   const claim = ctx.worksheetOpening ? afterWorksheetQuote(text, ctx.item, ctx.language ?? 'zh') : text;
+  const leakText = ctx.worksheetOpening ? text : claim;
   return [
     ...sentenceProblem(text),
     ...lengthProblem(text, SPOKEN_LIMITS.length[ctx.language ?? 'zh']),
     ...questionCountProblem(text, Boolean(ctx.allowNoQuestion)),
-    ...contentProblems(claim, ctx),
+    ...contentProblems(claim, ctx).filter((problem) => problem !== 'gives away the final answer before the last step'),
+    ...(!ctx.answerRevealed && leaksFinalAnswer(leakText, ctx.item, ctx.childText) ? ['gives away the final answer before the last step'] : []),
     ...(!ctx.answerRevealed ? earlyContentProblems(claim, ctx) : []),
   ];
 };

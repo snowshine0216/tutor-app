@@ -128,7 +128,7 @@ it('STEP: a looked-up note that contains the answer never reaches the speaker as
 });
 
 it('STEP: speaker returns one statement and only grounded operands can introduce a computed result', { meta: { guards: ['R367.81'] } }, async () => {
-  const sentences = ['10 - 8 = 2。', '2 + 2 = 4。', '13 的个位是 3。', '10 - 8 = 4。', '10 - 8 = 2。几根？'];
+  const sentences = ['13 - 10 = 3。', '2 + 2 = 4。', '13 的个位是 3。', '10 - 8 = 4。', '10 - 8 = 2。几根？', '10 - 8 = 2。'];
   for (const [i, say] of sentences.entries()) {
     const { deps } = makeDeps([JSON.stringify({ say })]);
     const result = await speakTurn(deps, { ...speakInput('model', step.question), childText: '怎么数？' });

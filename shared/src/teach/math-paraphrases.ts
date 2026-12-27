@@ -12,7 +12,10 @@ export const namesCalculation = (text: string): boolean => {
 };
 
 export const regroupingClaim = (text: string): boolean | null => {
-  const match = asNumbers(text).match(/^\s*(?:因为\s*)?(\d+)\s*(?:里)?(?:是|有)\s*(\d+)\s*个\s*10(?:[,，和]\s*(\d+)\s*个\s*1)?$/);
+  const line = asNumbers(text).replace(/[?？.。!！]+$/, '').replace(/,?\s*right\??$/, '').replace(/[,\s]+$/, '');
+  const english = line.match(/^\s*(\d+)\s+has\s+(\d+)\s+(?:tens?|10)\s+and\s+(\d+)\s+ones?\s*$/i);
+  if (english) return Math.floor(Number(english[1]) / 10) === Number(english[2]) && Number(english[1]) % 10 === Number(english[3]);
+  const match = line.match(/^\s*(?:因为\s*)?(\d+)\s*(?:里)?(?:是|有)\s*(\d+)\s*个\s*10(?:[,，和]\s*(\d+)\s*个\s*1)?$/);
   if (!match) return null;
   const [, total, tens, remainder] = match;
   return Math.floor(Number(total) / 10) === Number(tens) && (remainder === undefined || Number(total) % 10 === Number(remainder));

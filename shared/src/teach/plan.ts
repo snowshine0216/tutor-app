@@ -5,10 +5,11 @@ import {
   nextLine, silenceLine, softMissLine, startLine, stepQuestion, togetherAdvanceLine,
 } from './lines';
 import {
-  checkSpokenLine, countQuestions, earlyContentProblems, hasDisallowedChinese, hasFalseEquation, learnedProblem, leaksFinalAnswer, noteTitleGivesAnswer,
+  checkSpokenLine, countQuestions, earlyContentProblems, hasDisallowedChinese, hasFalseEquation, learnedProblem, noteTitleGivesAnswer,
   mentionsEnglishKeyWord, mentionsLearned, splitSentences, SPOKEN_LIMITS, translatesWholeEnglishQuestion,
 } from './utterance';
 import { numberStatementProblems } from './number-statements';
+import { spokenNumbers } from './spoken-numbers';
 import { fieldProblems, stepSources, togetherShapeProblems } from './plan-lines';
 import { checkProblems, finalCheckMatches, hasAnswerOverlap, worksheetKeyAgrees } from './plan-check';
 import { MAX_PLAN_STEPS, MIN_PLAN_STEPS, type NoteState, type TalkLanguage, type TeachItem, type TeachPlan, type TeachStep } from './types';
@@ -31,7 +32,7 @@ const stepStructureProblems = (step: TeachStep, i: number, item: TeachItem, rule
   ...togetherShapeProblems(step.togetherZh, `step ${i + 1}: togetherZh`),
   ...checkProblems(step.check, `step ${i + 1} check`, item, step.questionZh ?? step.question, rule),
   ...checkProblems(step.hintCheck, `step ${i + 1} hint check`, item, step.hintZh ?? step.hint, rule),
-  ...stepTexts(step).flatMap((t) => numberStatementProblems(t).map((p) => `step ${i + 1}: ${p} in "${t}"`)),
+  ...stepTexts(step).flatMap((t) => numberStatementProblems(t, spokenNumbers(`${item.question} ${step.question} ${step.hint}`)).map((p) => `step ${i + 1}: ${p} in "${t}"`)),
 ];
 
 const namesLearnedNote = (plan: TeachPlan, item: TeachItem): boolean => {
@@ -81,7 +82,6 @@ const kindProblems = (plan: TeachPlan, item: TeachItem): string[] => {
 const closingProblems = (plan: TeachPlan, item: TeachItem): string[] => [
   ...(countQuestions(plan.closingQuestion) === SPOKEN_LIMITS.questions ? [] : [`closingQuestion: expected 1 question, got ${countQuestions(plan.closingQuestion)}`]),
   ...(hasFalseEquation(plan.closingQuestion) ? ['closingQuestion: false calculation'] : []),
-  ...(leaksFinalAnswer(plan.closingQuestion, item) ? ['closingQuestion: leaks the final answer'] : []),
   ...(item.kind === 'english' && hasDisallowedChinese(plan.closingQuestion, item) ? ['closingQuestion: English item must not contain Chinese'] : []),
 ];
 

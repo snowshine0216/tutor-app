@@ -40,6 +40,8 @@ const optionMentioned = (text: string, key: string, item: TeachItem): boolean =>
   if (!functionWord.test(key)) return answerForms(key).some((word) => matches(text, phrase(word)));
   if (explicit(text, target) || writtenSentence(text, item, key)) return true;
   if ([...text.matchAll(quoted)].some((q) => matches(q[1]!, target))) return true;
+  if (matches(text, `\\b(?!or\\b|not\\b)[a-z]+\\s+${target}\\s*[?？]?$`) && /^(?:how|what|which)\b/i.test(text.trim())
+    && !(item.options ?? []).some((option) => option !== key && matches(text, phrase(option)))) return false;
   return matches(text, `(?:^|\\b(?:not|or|with)\\s+|(?:还是|或者)\\s*)${target}(?=[\\s,，.!?。！？:：]|$)`) &&
     !matches(text, `^${target}\\s+[a-z]+`) || matches(text, `${target}${quoteGap}(?=$|[,.!?。！？])`);
 };
@@ -179,7 +181,7 @@ export const leaksFinalAnswer = (text: string, item: TeachItem, childText = ''):
   const key = item.correctAnswer;
   const tone = ['\u0304', '\u0301', '\u030c', '\u0300'].findIndex((mark) => key.normalize('NFD').includes(mark));
   const toneName = tone < 0 ? '' : `第[${'一二三四'[tone]}${tone + 1}]声`;
-  if (item.kind === 'chinese' && toneName && matches(line, toneName) && pairedOptions(line, item) < 2) return true;
+  if (item.kind === 'chinese' && toneName && matches(line, toneName) && pairedOptions(line, item) < 2 && !/还是|\bor\b/.test(line)) return true;
   return [key, ...(item.acceptedAnswers ?? [])].filter((key) => key.trim()).some((value) => wordLeaked(line, value, item));
 };
 

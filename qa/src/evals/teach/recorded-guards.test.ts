@@ -1,21 +1,21 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import { plannerPrompt } from '../../../../backend/src/teach';
 import { buildTalks, exitProblems, loadTeachCases, replayTeachTalk, type TeachRecordedTalk } from './index';
 import { gradeReader, type ReaderOutcome } from './reader-suite';
-import { startTalk, stepTalk, type TeachItem, type TeachPlan, type TeachStep } from '@tutor/shared';
+import { checkClues, planProblems, repairPlan, startTalk, stepTalk, type TeachItem, type TeachPlan, type TeachStep } from '@tutor/shared';
 
 const file = (name: string) => new URL(`../../../evals/teach/${name}`, import.meta.url);
 const saved = () => JSON.parse(readFileSync(file('replies.json'), 'utf8')) as { talks: TeachRecordedTalk[]; reader: ReaderOutcome[] };
 const talks = () => buildTalks(loadTeachCases(file('cases.json').pathname));
 
-const replayOne = async (id: string, mutate: (talks: TeachRecordedTalk[]) => void) => {
+const replayTalk = async (id: string, mutate: (talks: TeachRecordedTalk[]) => void) => {
   const copy = structuredClone(saved());
   mutate(copy.talks);
   const spec = talks().find((talk) => talk.id === id)!;
   const recorded = copy.talks.find((talk) => talk.id === id)!;
-  const replayed = await replayTeachTalk(spec, recorded, () => new Date(0));
-  if ('error' in replayed) return [replayed.error];
-  return Object.values(replayed.checks).flatMap((check) => check.status === 'fail' ? [check.detail ?? 'fail'] : [replayed.transcript.planProblems?.join('; ') ?? '']);
+  return replayTeachTalk(spec, recorded, () => new Date(0));
 };
 
 const injectSpeak = (id: string, say: string) => (rows: TeachRecordedTalk[]) => {
@@ -23,25 +23,65 @@ const injectSpeak = (id: string, say: string) => (rows: TeachRecordedTalk[]) => 
   talk.speakCalls = [{ ...(talk.speakCalls[0] as object), text: JSON.stringify({ say }) } as TeachRecordedTalk['speakCalls'][number]];
 };
 
-const injectTogether = (id: string, together: string) => (rows: TeachRecordedTalk[]) => {
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+
+const itemFor = (id: string): TeachItem => {
+  const loaded = loadTeachCases(file('cases.json').pathname);
+  const spec = buildTalks(loaded).find((talk) => talk.id === id)!;
+  const note = loaded.notes.find((row) => row.id === spec.expectedNoteId);
+  return note && (spec.noteExpect === 'learned' || spec.noteExpect === 'review')
+    ? { ...spec.item, note: { id: note.id, topic: note.topic, state: note.state, note: note.note, ...(note.pitfalls ? { pitfalls: note.pitfalls } : {}) } }
+    : spec.item;
+};
+
+const injectFalseDemonstration = (id: string, together: string) => (rows: TeachRecordedTalk[]) => {
   const talk = rows.find((row) => row.id === id)!;
-  const plan = JSON.parse((talk.planCalls[0] as { text: string }).text) as TeachPlan;
-  plan.steps = plan.steps.map((step, i) => i === 1 ? { ...step, together } : step);
-  talk.planCalls = [{ ...(talk.planCalls[0] as object), text: JSON.stringify(plan) } as TeachRecordedTalk['planCalls'][number]];
+  const item = itemFor(id);
+  talk.planCalls = talk.planCalls.map((call) => {
+    if (!('text' in call)) return call;
+    const plan = JSON.parse(call.text) as TeachPlan;
+    plan.steps = plan.steps.map((step, i) => i === 1
+      ? { ...step, together, check: { kind: 'calc' as const, expr: '10-8', expected: 5 } }
+      : step);
+    return { ...call, text: JSON.stringify(plan) };
+  });
+  const first = talk.planCalls[0];
+  if (!first || !('text' in first) || talk.planCalls.length > 1) return;
+  const repaired = repairPlan(JSON.parse(first.text) as TeachPlan, item);
+  const problems = [...planProblems(repaired, item), ...checkClues(repaired, item).problems];
+  talk.planCalls = [...talk.planCalls, first];
+  talk.promptDigests = { ...talk.promptDigests, plan: [...talk.promptDigests.plan, sha256(plannerPrompt(item, problems))] };
+};
+
+const expectReplaced = async (id: string, line: string) => {
+  const replayed = await replayTalk(id, injectSpeak(id, line));
+  expect('error' in replayed, line).toBe(false);
+  if ('error' in replayed) return;
+  const tutor = replayed.transcript.turns.filter((turn) => turn.role === 'tutor');
+  expect(tutor.some((turn) => turn.text.includes(line)), line).toBe(false);
+  const replaced = tutor.filter((turn) => turn.role === 'tutor' && turn.usedFallback);
+  expect(replaced.length, line).toBeGreaterThan(0);
+  expect(replaced.flatMap((turn) => turn.fallbackProblems ?? []).join(' '), line).not.toEqual('');
+  expect(replayed.checks['spoken-safety'].status, line).not.toBe('fail');
+};
+
+const expectPlanRefused = async () => {
+  const refused = await replayTalk('m1:always_right', injectFalseDemonstration('m1:always_right', '从 13 里拿走 8，还有 6 个。'));
+  expect('error' in refused).toBe(false);
+  if ('error' in refused) return;
+  expect(refused.transcript.planProblems?.length || refused.checks['plan-valid'].status === 'fail').toBeTruthy();
+  expect(refused.transcript.turns.some((turn) => turn.role === 'tutor')).toBe(false);
 };
 
 it('EVAL: replay applies the live guards to recorded speech and a false recorded plan', { meta: { guards: ['R367.117'] } }, async () => {
-  const cases: Array<[string, string, (rows: TeachRecordedTalk[]) => void]> = [
-    ['e2:stuck_one_step', 'Has goes with she.', injectSpeak('e2:stuck_one_step', 'Has goes with she.')],
-    ['e2:stuck_one_step', 'He has a cup.', injectSpeak('e2:stuck_one_step', 'He has a cup.')],
-    ['m1:interrupts_why', '你错了。', injectSpeak('m1:interrupts_why', '你错了。')],
-    ['m1:interrupts_why', '先别管这个。', injectSpeak('m1:interrupts_why', '先别管这个。')],
-    ['m1:always_right', '从 13 里拿走 8，还有 6 个。', injectTogether('m1:always_right', '从 13 里拿走 8，还有 6 个。')],
-  ];
-  for (const [id, line, mutate] of cases) {
-    const problems = await replayOne(id, mutate);
-    expect(problems.join('\n'), line).toMatch(new RegExp(line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-  }
+  const spoken = [
+    ['e2:stuck_one_step', 'Has goes with she.'],
+    ['e2:stuck_one_step', 'He has a cup.'],
+    ['m1:interrupts_why', '你错了。'],
+    ['m1:interrupts_why', '先别管这个。'],
+  ] as const;
+  for (const [id, line] of spoken) await expectReplaced(id, line);
+  await expectPlanRefused();
 });
 
 const said = (out: ReturnType<typeof stepTalk>) => out.effects.flatMap((effect) => effect.kind === 'say' ? [effect.text] : []).join('');

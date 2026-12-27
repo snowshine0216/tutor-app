@@ -10,4 +10,5 @@ export { unclearReplyQuestion } from './reply-reading';
 export { beforeQuestion, clueTurn, statementRoom } from './turn-statements';
 export { checkClues } from './clues';
 export { numberStatementProblems } from './number-statements';
+export { spokenNumbers as teachSpokenNumbers } from './spoken-numbers';
 export { repairPlan } from './repair';

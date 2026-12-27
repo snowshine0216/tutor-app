@@ -6,6 +6,7 @@ import { checkPlaceValue, mentionsPlaceValue, placeValueSubject } from './place-
 import { numberOccurrences } from './spoken-numbers';
 import { knownStatement } from './statement-forms';
 import { countQuestions, splitSentences } from './speech-shape';
+import { storyArithmeticBad } from './story-arithmetic';
 
 const size = /(?:不?比\s*[\d零一二两三四五六七八九十]|大于|小于|一样多|相等|相差|[<>≥≤≠]|\b(?:than|equal(?:s)?|same as)\b)/i;
 const hasResultClaim = /(?:还?剩(?!下?的)|一共|合起来|加起来|等于|(?<![加减乘除])得|是|分成|拆成|合成|凑成|\b(?:leaves?|equals?|makes?|is|are)\b|=)/i;
@@ -38,6 +39,12 @@ const pairedCapacity = (text: string) => {
   return (Number(a) < Number(b)) === (first === '不够') && (Number(c) < Number(b)) === (second === '不够');
 };
 
+const claimForm = /比\s*\d+\s*[多少]|分成|拆成|合成|凑成|\b(?:splits?|splitting|makes?)\b|一共|1共|合起来|加起来|\b(?:and|plus)\b|leaves/i;
+const operationForm = /弯下|去掉|拿走|减|take away|minus/i;
+const deniedCalc = /不到|不分|不是|不对|(?<!能)不能|does not|cannot|can't|\bnot\b|n['’]t/i;
+const claimedThree = (text: string): boolean =>
+  claimForm.test(text) || deniedCalc.test(text) || (operationForm.test(text) && hasResultClaim.test(text));
+
 const trueThree = (t: string, values: number[]): boolean => {
   if (pairedCapacity(t) || negatedEquality(t)) return true;
   const [a, b, c] = values;
@@ -47,7 +54,7 @@ const trueThree = (t: string, values: number[]): boolean => {
   if (/不|没|\bnot\b|n['’]t/i.test(t)) return false;
   if (/分成|拆成|合成|凑成|\b(?:splits?|splitting|makes?)\b/.test(t)) return a === b + c || (/(?:合成|凑成|makes?)/.test(t) && a + b === c);
   if (/弯下|去掉|拿走|减|take away|minus|leaves/.test(t)) return a - b === c;
-  if (/一共|合起来|加起来|\b(?:and|plus)\b/.test(t)) return a + b === c;
+  if (/一共|1共|合起来|加起来|\b(?:and|plus)\b/.test(t)) return a + b === c;
   return false;
 };
 
@@ -68,7 +75,7 @@ const readsAsTrue = (clause: string, subject?: number): boolean => {
   return values.length === 3 && trueThree(text, values);
 };
 
-const badStatement = (clause: string, subject?: number): boolean => {
+const badStatement = (clause: string, subject?: number, given: readonly number[] = [], story = true): boolean => {
   const check = shortNumberClaim(clause) ?? regroupingClaim(clause) ?? impliedComparison(clause) ?? knownStatement(clause);
   if (check !== null) return !check;
   const pv = checkPlaceValue(asNumbers(clause), subject);
@@ -76,31 +83,35 @@ const badStatement = (clause: string, subject?: number): boolean => {
   const values = numberOccurrences(clause);
   if (hasFalseEquation(clause)) return true;
   if (mentionsPlaceValue(clause)) return true;
+  if (story && values.length >= 2 && storyArithmeticBad(clause, given)) return true;
   if (values.length < 2) return false;
+  if (values.length === 3 && claimedThree(clause) && !readsAsTrue(clause, subject)) return true;
   const compares = size.test(clause) && !/(?:分成|拆成)一样多/.test(clause);
-  return (values.length >= 3 || compares || capacity.test(clause)) && !readsAsTrue(clause, subject);
+  return (compares || capacity.test(clause)) && !readsAsTrue(clause, subject);
 };
 
-const checkClauses = (parts: readonly string[]): { bad: boolean; okClaim: boolean } =>
+const checkClauses = (parts: readonly string[], given: readonly number[]): { bad: boolean; okClaim: boolean } =>
   parts.reduce<{ bad: boolean; okClaim: boolean; subject?: number }>((acc, part) => {
     const nextSubject = placeValueSubject(asNumbers(part)) ?? acc.subject;
     const ok = readsAsTrue(part, acc.subject) || checkPlaceValue(asNumbers(part), acc.subject) === true || Boolean(spokenEquations(part).length);
-    return { bad: acc.bad || badStatement(part, acc.subject), okClaim: acc.okClaim || ok, subject: nextSubject };
+    return { bad: acc.bad || badStatement(part, acc.subject, given, false), okClaim: acc.okClaim || ok, subject: nextSubject };
   }, { bad: false, okClaim: false });
 
-const badStatementGroup = (parts: readonly string[], statement: boolean): boolean => {
+const badStatementGroup = (parts: readonly string[], statement: boolean, given: readonly number[] = []): boolean => {
   const trimmed = parts.map((p) => p.trim()).filter(Boolean);
   if (!trimmed.length) return false;
-  if (trimmed.length === 1) return badStatement(trimmed[0]!);
+  if (trimmed.length === 1) return badStatement(trimmed[0]!, undefined, given);
   const full = trimmed.join(',');
   const cross = shortNumberClaim(full) ?? regroupingClaim(full) ?? impliedComparison(full) ?? knownStatement(full);
   if (cross !== null) return !cross;
-  const clauses = checkClauses(trimmed);
+  const clauses = checkClauses(trimmed, given);
   if (clauses.bad) return true;
+  if (checkPlaceValue(asNumbers(full)) !== true && storyArithmeticBad(full, given)) return true;
   if (clauses.okClaim || pairedCapacity(asNumbers(full))) return false;
+  const values = numberOccurrences(full);
+  if (values.length === 3 && claimedThree(full) && !readsAsTrue(full)) return true;
   if (spokenEquations(full).length === 1 && /[,，]\s*不?是\s*\d+/.test(asNumbers(full))) return !readsAsTrue(full);
-  if (statement && numberOccurrences(full).length >= 3 && !readsAsTrue(full)) return true;
-  return hasResultClaim.test(full) && numberOccurrences(full).length >= 3 && !readsAsTrue(full);
+  return false;
 };
 
 const statementClauses = (sentence: string, isQuestion: boolean): readonly string[] => {
@@ -113,11 +124,11 @@ const statementClauses = (sentence: string, isQuestion: boolean): readonly strin
 };
 
 // Every non-question clause goes through the same statement check; choice alternatives stay open.
-export const numberStatementProblems = (line: string): string[] => {
+export const numberStatementProblems = (line: string, given: readonly number[] = []): string[] => {
   const sentences = splitSentences(line);
   const bad = sentences.some((sentence, i) => {
     const question = i === sentences.length - 1 && countQuestions(line) > 0;
-    return badStatementGroup(statementClauses(sentence, question), !question);
+    return badStatementGroup(statementClauses(sentence, question), !question, given);
   });
   return bad ? ['contains a false calculation or unreadable number statement; use a checked equation, split or comparison, or ask an open question'] : [];
 };

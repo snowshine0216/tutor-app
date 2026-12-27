@@ -1,6 +1,7 @@
 // Checks on one field of a teaching step, shared by the plan checker and the repair pass.
 import { hasChinese } from '../practice-diversity';
 import { numberStatementProblems } from './number-statements';
+import { spokenNumbers } from './spoken-numbers';
 import { countQuestions, splitSentences } from './speech-shape';
 import type { TeachItem, TeachStep } from './types';
 import { earlyContentProblems, leaksFinalAnswer, SPOKEN_LIMITS } from './utterance';
@@ -20,7 +21,7 @@ export const fieldProblems = (label: string, text: string, step: TeachStep, item
   return [
     ...(early && leaksFinalAnswer(text, item) ? ['leaks the final answer; use a clue or ask for the result instead'] : []),
     ...(early ? earlyContentProblems(text, ctx) : []),
-    ...(label === 'goal' ? numberStatementProblems(text) : []),
+    ...(label === 'goal' ? numberStatementProblems(text, spokenNumbers(`${item.question} ${step.question} ${step.hint}`)) : []),
     ...(label !== 'goal' && inEnglishOnly(text, item) ? ['must be in Chinese; keep only the English key words'] : []),
   ];
 };
@@ -32,4 +33,4 @@ export const togetherShapeProblems = (text: string | undefined, label: string): 
     ? [`${label} must be one statement without a question`] : [];
 
 export const togetherLineProblems = (text: string, step: TeachStep, item: TeachItem, last: boolean): string[] =>
-  [...togetherShapeProblems(text, 'together'), ...numberStatementProblems(text), ...fieldProblems('together', text, step, item, last)];
+  [...togetherShapeProblems(text, 'together'), ...numberStatementProblems(text, spokenNumbers(`${item.question} ${step.question} ${step.hint}`)), ...fieldProblems('together', text, step, item, last)];

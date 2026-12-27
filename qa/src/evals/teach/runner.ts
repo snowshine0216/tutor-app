@@ -8,7 +8,6 @@ import { subjectOfKind, type TeachItem, type TeachNote, type TeachPlan } from '@
 import { replayProvider, type RecordedCall } from '../replies';
 import { scriptedChildTurns } from './cases';
 import { checkTalk } from './checks';
-import { applyRecordedGuards } from './recorded-guards';
 import type { CheckedTalk, LookupTrace, TalkTranscript, TeachTalkSpec, TranscriptTurn } from './types';
 
 type PromptDigests = { pick: string[]; plan: string[]; speak: string[]; read?: string[] };
@@ -178,11 +177,11 @@ const replaySteps = async (spec: TeachTalkSpec, rec: TeachRecordedTalk, now: () 
   const itemWithNote: TeachItem = found.note ? { ...spec.item, note: found.note } : spec.item;
   const planRes = await createPlan(makeBrain(replayWithDigests(rec, 'plan', rec.planCalls, stale), rec.effort as Effort, now), itemWithNote);
   if (stale.error) return { id: spec.id, error: stale.error };
-  if (!planRes.ok) return applyRecordedGuards(failedPlanTalk(spec, itemWithNote, found.note?.id ?? null, planRes.problems), rec);
+  if (!planRes.ok) return failedPlanTalk(spec, itemWithNote, found.note?.id ?? null, planRes.problems);
   const providers = { speak: replayWithDigests(rec, 'speak', rec.speakCalls, stale),
     read: replayWithDigests(rec, 'read', rec.readCalls ?? [], stale) };
   const transcript = await driveTalk(spec, itemWithNote, found.note?.id ?? null, planRes.plan, providers, rec.effort as Effort, now);
-  return stale.error ? { id: spec.id, error: stale.error } : applyRecordedGuards({ transcript, checks: checkTalk(transcript) }, rec);
+  return stale.error ? { id: spec.id, error: stale.error } : { transcript, checks: checkTalk(transcript) };
 };
 
 export const replayTeachTalk = async (

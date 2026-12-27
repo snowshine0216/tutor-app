@@ -3,7 +3,6 @@ import type { TeachPlan } from '@tutor/shared';
 import type { BrainProvider, CompleteRequest, Effort } from '../../../../backend/src/brain/types';
 import { recordedClosingEdits, recordedHintChecks, recordedPlanEdits } from './dry-hints';
 import { fakeReader, recordReader } from './reader-suite';
-import { applyRecordedGuards } from './recorded-guards';
 import { runTeachTalkLive, type CaseCacheEntry, type TeachRecordedTalk } from './runner';
 import type { CheckedTalk, TeachTalkSpec } from './types';
 
@@ -50,7 +49,7 @@ export const dryTeachTalks = async (talks: readonly TeachTalkSpec[], records: re
     if (!record) throw new Error(`Missing recorded talk: ${spec.id}`);
     const plan = recordedPlan(record, spec.kind);
     const outcome = await runTeachTalkLive(spec, dryProvider(record, plan), record.effort as Effort, () => new Date(0), cache);
-    return [...list, applyRecordedGuards(outcome.checked, record)];
+    return [...list, outcome.checked];
   }, Promise.resolve([]));
   const first = records[0];
   if (!first) throw new Error('Dry mode needs a recorded provider');

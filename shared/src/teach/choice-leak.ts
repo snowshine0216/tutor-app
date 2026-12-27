@@ -13,12 +13,16 @@ const whole = (text: string, key: string): boolean => {
 const bothNamed = (text: string, item: TeachItem): boolean =>
   (item.options ?? []).filter((option) => whole(text, option)).length >= 2;
 
-const placeOrForm = /第[一二两三四五1-5]个|后面那个|前面那个|\b(?:the )?(?:first|second|third) (?:one|word|option|choice)\b|\bthe one with s\b/i;
-const affirmDeny = /是[^，,。]{1,8}[，,]\s*不是|\bis for\b.+\bnot\b/i;
+const placeOrForm = /第[一二两三四五1-5]个(?![“"「\s]*[\u3400-\u9fff])|后面那个|前面那个|\b(?:the )?(?:first|second|third) (?:one|word|option|choice)\b|\bthe one with s\b/i;
+const affirmDeny = /(?:是|为)[^，,。]{1,12}[，,]\s*不是|不是[^，,。]{1,12}[，,]\s*(?:是|为)|\bnot\b.+\b(?:is|are|has|have)\b|\b(?:is|are|has|have)\b.+\bnot\b|,\s*not\s+/i;
+const offeredAsChoice = (text: string, item: TeachItem): boolean =>
+  /还是|或者|\bor\b|\//i.test(text) && (item.options ?? []).filter((option) => whole(text, option)).length >= 2;
 const functionWord = /^(?:am|is|are|was|were|has|have|do|does)$/i;
 
 const askedAsAux = (text: string, key: string): boolean =>
-  new RegExp(`^(?:${escape(key)})\\b.+\\?$`, 'i').test(text.trim()) || new RegExp(`\\b(?:is|are) (?:he|she|tom|it)\\b`, 'i').test(text);
+  new RegExp(`^(?:${escape(key)})\\b.+\\?$`, 'i').test(text.trim())
+  || new RegExp(`\\b(?:is|are) (?:he|she|tom|it)\\b`, 'i').test(text)
+  || new RegExp(`\\b(?:who|what|which)\\b[^?]*\\b${escape(key)}\\b[^?]*\\?`, 'i').test(text);
 
 const chosenOrExample = (text: string, key: string, item: TeachItem): boolean => {
   if (!whole(text, key)) return false;
@@ -26,7 +30,7 @@ const chosenOrExample = (text: string, key: string, item: TeachItem): boolean =>
   if (askedAsAux(text, key) && !new RegExp(`\\b${escape(key)}\\s+(?:goes with|is for)\\b`, 'i').test(text)) return false;
   const token = escape(prepare(key));
   if (new RegExp(`(?:^|[.。!！]\\s*)${token}\\s+(?:goes with|is for)\\b|["“]${token}["”]|\\b${token}\\s+${token}\\b`, 'i').test(text)) return true;
-  const blank = prepare(item.question).split(/_{2,}|□/)[1]?.replace(/\s*\([^)]*\)\s*$/, '').trim() ?? '';
+  const blank = prepare(item.question).split(/_{2,}|□/)[1]?.replace(/\s*\([^)]*\)\s*$/, '').replace(/[。.!?！？]+$/g, '').trim() ?? '';
   if (blank && new RegExp(`\\b(?!she\\b)[a-z]+\\s+${token}\\s+${escape(blank)}`, 'i').test(text)) return true;
   const noun = blank.split(/\s+/).filter((word) => word.length > 2 && !/^(the|and|for)$/.test(word)).at(-1) ?? '';
   return Boolean(noun && new RegExp(`\\b(?!she\\b)[a-z]+\\s+${token}\\s+(?:a |an |the )?(?:\\w+\\s+)?${escape(noun)}\\b`, 'i').test(text));
@@ -45,9 +49,12 @@ export const choiceLeak = (text: string, item: TeachItem, childText = ''): boole
   if (printedSame(line, item)) return true;
   if (!(item.options?.length)) return false;
   if (placeOrForm.test(line)) return true;
-  if (affirmDeny.test(line) && (item.options ?? []).some((option) => whole(line, option) || line.includes(prepare(option)))) return true;
-  if (bothNamed(line, item)) return false;
+  if ((item.options?.length ?? 0) >= 2 && affirmDeny.test(line)) return true;
+  if (bothNamed(line, item)) return !offeredAsChoice(line, item);
   const key = item.correctAnswer;
-  if (childText && whole(prepare(childText), key)) return false;
+  const chosen = prepare(childText || item.studentAnswer);
+  if (chosen && whole(chosen, key)) return false;
+  if (chosen && (item.options ?? []).some((option) => whole(chosen, option) && !whole(chosen, key))
+    && chosenOrExample(line, key, item)) return true;
   return chosenOrExample(line, key, item) || (item.acceptedAnswers ?? []).some((answer) => chosenOrExample(line, answer, item));
 };

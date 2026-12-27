@@ -1,7 +1,7 @@
 // Code checks from docs/SPEC-teaching-talk.md §5.
 // A check that found nothing to inspect returns status: 'unchecked' (never silently 'pass').
 import {
-  afterWorksheetQuote, beforeQuestion, clueTurn, countQuestions, hasDisallowedChinese, numberStatementProblems, leaksFinalAnswer, mentionsLearned,
+  afterWorksheetQuote, beforeQuestion, clueTurn, countQuestions, hasDisallowedChinese, numberStatementProblems, leaksFinalAnswer, mentionsLearned, teachSpokenNumbers,
   splitSentences, SPOKEN_LIMITS, statementProblems, statementRoom, stepHint, stepQuestion, translatesWholeEnglishQuestion,
   type TeachStep,
 } from '@tutor/shared';
@@ -81,9 +81,10 @@ const checkTurnShape = (t: TalkTranscript): CheckResult => {
 const checkCalcAndLeak = (t: TalkTranscript): CheckResult => {
   const lines = tutorTurns(t);
   if (!lines.length) return unchecked('no tutor turns');
-  const falseEq = lines.find((x) => numberStatementProblems(spokenClaim(x, t)).length);
+  const falseEq = lines.find((x) => numberStatementProblems(spokenClaim(x, t), teachSpokenNumbers(`${t.item.question} ${t.plan.steps[x.stepIndex]?.question ?? ''}`)).length);
   if (falseEq) return fail(`false calculation: "${falseEq.text}"`);
-  const leak = lines.find((x) => !['closing', 'done', 'revealed'].includes(x.reason ?? '') && leaksFinalAnswer(spokenClaim(x, t), t.item));
+  const leak = lines.find((x) => !['closing', 'done', 'revealed'].includes(x.reason ?? '')
+    && leaksFinalAnswer(x.reason === 'start' ? x.text : spokenClaim(x, t), t.item));
   return leak ? fail(`leaked final answer early: "${leak.text}"`) : pass();
 };
 
