@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { startTalk, stepTalk, type TeachItem, type TeachPlan } from './index';
+import { togetherAdvanceLine } from './lines';
 
 const mathItem: TeachItem = {
   id: 'm1', kind: 'math_zh', question: '13 - 8 = □', studentAnswer: '6', correctAnswer: '5',
@@ -169,5 +170,13 @@ describe('teach engine edge cases', () => {
     const sentences = endSay?.kind === 'say' ? endSay.text.split(/[。！？!?]+/).filter((s) => s.trim()) : [];
     expect(sentences.length).toBeLessThanOrEqual(2);
     expect('speaking' in done.state).toBe(false);
+  });
+
+  it('STEP: an English step done together leaves a space before the next question', { meta: { guards: ['R367.87'] } }, () => {
+    const step = { ...mathPlan.steps[0]!, together: 'She is one person.' };
+    const next = { ...mathPlan.steps[1]!, question: 'Has or have?' };
+    expect(togetherAdvanceLine(step, next, 'How did you start?', 'en')).toBe('She is one person. Has or have?');
+    expect(togetherAdvanceLine(step, null, 'How did you start?', 'en')).toBe('She is one person. How did you start?');
+    expect(togetherAdvanceLine({ ...step, together: '3 比 8 小。' }, { ...next, question: '够不够？' }, '', 'zh')).toBe('3 比 8 小。够不够？');
   });
 });

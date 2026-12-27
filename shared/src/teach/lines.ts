@@ -42,7 +42,7 @@ export const togetherAdvanceLine = (
   nextStep: TeachStep | null,
   closingQ: string,
   lang: TalkLanguage,
-): string => `${stepTogether(step, lang)}${nextStep ? stepQuestion(nextStep, lang) : closingQ}`;
+): string => `${stepTogether(step, lang)}${lang === 'en' ? ' ' : ''}${nextStep ? stepQuestion(nextStep, lang) : closingQ}`;
 
 export const silenceLine = (prompt: string, lang: TalkLanguage): string =>
   lang === 'en' ? `Take your time. ${prompt}` : `慢慢想，没关系。${prompt}`;
