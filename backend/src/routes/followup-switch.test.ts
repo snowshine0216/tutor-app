@@ -44,6 +44,20 @@ it('refuses a typed follow-up before validation or lesson lookup and records not
 });
 
 type App = Awaited<ReturnType<typeof buildServer>>;
+const lookupProbe = 'followup-conversation-lookup-probe';
+const conversationReads = async (request: () => Promise<unknown>) => {
+  const get = vi.spyOn(Map.prototype, 'get');
+  try {
+    await request();
+    return get.mock.calls.filter(([key]) => key === lookupProbe);
+  } finally { get.mockRestore(); }
+};
+
+it('does not look up the typed conversation with follow-up off', { meta: { guards: ['R368.13'] } }, async () => {
+  const { post } = await world();
+  expect(await conversationReads(() => post('/api/read/ask', { id: lookupProbe, question: '怎么做' }))).toEqual([]);
+});
+
 const firstVoiceFrame = async (app: App, path: string) => {
   const receive = vi.fn<(frame: Buffer) => void>();
   await app.ready();
@@ -57,6 +71,11 @@ const firstVoiceFrame = async (app: App, path: string) => {
     await expect.poll(() => socket.readyState).toBe(socket.CLOSED);
   } finally { socket.terminate(); }
 };
+
+it('does not look up the voice conversation with follow-up off', { meta: { guards: ['R368.14'] } }, async () => {
+  const { app } = await world();
+  expect(await conversationReads(() => firstVoiceFrame(app, `/ws/voice?reading=${lookupProbe}`))).toEqual([]);
+});
 
 it('refuses Talk and reading sockets before lookup or provider creation', { meta: { guards: ['R368.4'] } }, async () => {
   const { app, db, voice, brainFor, fake } = await world();

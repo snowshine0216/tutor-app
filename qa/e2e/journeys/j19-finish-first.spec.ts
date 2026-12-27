@@ -132,6 +132,14 @@ const askOnOldPage = async (page: Page, url: string) => {
   await expect(page.getByLabel('继续提问')).toHaveValue('怎么做');
 };
 
+const readingVoiceAfterNetworkError = async (page: Page) => {
+  await page.route('**/api/read/ask', (route) => route.abort('connectionrefused'), { times: 1 });
+  await button(page, '提问').click();
+  await expect(page.getByRole('alert')).toHaveText('连接服务器失败，问题没有发送成功。请检查网络后重试。');
+  await button(page, '语音追问').click();
+  await expect(page.getByRole('alert')).toHaveText(FINISH_FIRST);
+};
+
 const voiceOnOldPage = async (page: Page, url: string) => {
   await page.goto(url + '/talk');
   await page.getByRole('button', { name: /开始聊天/ }).click();
@@ -152,7 +160,8 @@ test('J19 page left open and failed settings', async ({ page }, info) => {
     await injectMic(page);
     await oldPage(page);
     await step(page, info, 1, 'old-page-typed', () => askOnOldPage(page, world.url));
-    await step(page, info, 2, 'old-page-voice', () => voiceOnOldPage(page, world.url));
-    await step(page, info, 3, 'settings-fail', () => settingsFail(page, world.url));
+    await step(page, info, 2, 'old-page-reading-voice', () => readingVoiceAfterNetworkError(page));
+    await step(page, info, 3, 'old-page-voice', () => voiceOnOldPage(page, world.url));
+    await step(page, info, 4, 'settings-fail', () => settingsFail(page, world.url));
   } finally { await world.close(); }
 });

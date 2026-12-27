@@ -14,6 +14,10 @@ acs:
       - 'test: backend/src/routes/followup-switch.test.ts :: refuses a typed follow-up before validation or lesson lookup and records nothing'
       - 'test: backend/src/routes/followup-switch.test.ts :: refuses Talk and reading sockets before lookup or provider creation'
       - 'test: web/src/followup-switch.test.tsx :: shows the finish-first message to a page left open before the switch was turned off'
+      - 'test: web/src/reading/FollowUp.test.tsx :: shows the latest voice refusal after a typed question fails'
+      - 'test: web/src/reading/FollowUp.test.tsx :: clears the old voice refusal when a typed question starts'
+      - 'test: backend/src/routes/followup-switch.test.ts :: does not look up the typed conversation with follow-up off'
+      - 'test: backend/src/routes/followup-switch.test.ts :: does not look up the voice conversation with follow-up off'
   - id: PAGE
     text: 'While the switch is off or unknown, the Talk tab and reading follow-up controls are hidden and saved auto mode starts nothing.'
     kind: unit
@@ -22,6 +26,7 @@ acs:
       - 'test: web/src/followup-switch.test.tsx :: hides follow-up controls before settings while preserving reading and save controls'
       - 'test: web/src/followup-switch.test.tsx :: ignores saved auto mode before settings without overwriting the choice'
       - 'test: web/src/followup-switch.test.tsx :: counts failed settings and an older server without the switch as off'
+      - 'test: web/src/followup-switch.test.tsx :: shows the exact manual review tip with follow-up off'
   - id: ON
     text: 'With follow-up on, the earlier typed and voice tests and journeys retain their behavior.'
     kind: unit
@@ -44,8 +49,9 @@ acs:
       - 'journey: J19 :: 4 last-question-390'
       - 'journey: J19 :: 5 settings-video-copy-390'
       - 'journey: J19 :: 1 old-page-typed'
-      - 'journey: J19 :: 2 old-page-voice'
-      - 'journey: J19 :: 3 settings-fail'
+      - 'journey: J19 :: 2 old-page-reading-voice'
+      - 'journey: J19 :: 3 old-page-voice'
+      - 'journey: J19 :: 4 settings-fail'
   - id: REPLAY
     text: 'The free reading replay gives the same result as before.'
     kind: eval

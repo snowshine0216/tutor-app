@@ -104,13 +104,14 @@ const useNextFromVoice = (lesson: Lesson, s: ReadState, navRef: MutableRefObject
 
 const useChatWithNav = (lesson: Lesson, s: ReadState) => {
   const navRef = useRef<Nav | undefined>(undefined);
+  const [voiceStarts, countVoiceStart] = useState(0);
   const handleNextFromVoice = useNextFromVoice(lesson, s, navRef);
-  const chat = useVoiceChat({
+  const voice = useVoiceChat({
     onPlaying: s.tutor.talk, onConnecting: s.tutor.think,
     reading: lesson.id, question: s.current.n, auto: s.autoMode, order: s.orderedNs,
-    onNextQuestion: handleNextFromVoice,
-    onMistakeSaved: s.handleMistakeSaved,
+    onNextQuestion: handleNextFromVoice, onMistakeSaved: s.handleMistakeSaved,
   }, () => {});
+  const chat = { ...voice, voiceStarts, start: () => { countVoiceStart(n => n + 1); voice.start(); } };
   const autoRef = useRef(s.autoMode);
   autoRef.current = s.autoMode;
   const chatRef = useRef(chat);

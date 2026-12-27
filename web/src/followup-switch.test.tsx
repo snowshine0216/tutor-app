@@ -55,6 +55,11 @@ it('hides follow-up controls before settings while preserving reading and save c
   }
 });
 
+it('shows the exact manual review tip with follow-up off', { meta: { guards: ['R368.15'] } }, () => {
+  const html = render(<ReadAlong lesson={lesson} />);
+  expect(html).toContain('>想复习的题可以记到「学习情况」。生词保存在「知识库」。</p>');
+});
+
 it('ignores saved auto mode before settings without overwriting the choice', { meta: { guards: ['R368.7'] } }, () => {
   const storage = { getItem: vi.fn(() => '1'), setItem: vi.fn() };
   vi.stubGlobal('localStorage', storage);
