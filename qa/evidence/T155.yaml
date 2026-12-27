@@ -1,5 +1,5 @@
 task: T155
-since: 45c5a2760330a21c56a4b46f2f24ac05afda95c9
+since: e982b7efbdfb2710918e6e00b2c760b57886b2e3
 acs:
   - id: HIDE
     text: 'Yes if the check page and its responses hide the answer and character help until reveal, or written fallback is needed.'

@@ -18,7 +18,7 @@ const plan = JSON.stringify({ noteFits: false, noteId: null, steps: [
   { goal: '看个位', question: '13 的个位是 3，3 够减 8 吗？', check: accepted('不够'),
     hint: '3 比 8 小吗？', hintCheck: accepted('小'), together: '不够减。' },
   { goal: '算出来', question: '13 减 8 等于几？', check: count('13-8', 5),
-    hint: '10 减去 8 后，再加上 3，一共有几个？', hintCheck: count('2+3', 5), together: '13 − 8 = 5。' },
+    hint: '10 减去 8 剩下的 2，再加上 3，一共有几个？', hintCheck: count('2+3', 5), together: '13 − 8 = 5。' },
 ], closingQuestion: '你是先从哪个数里减的？' });
 
 const world = async (replies = [plan], sheet = grade) => {
