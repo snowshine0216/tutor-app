@@ -67,3 +67,39 @@ it('escalates a broken import in otherwise Medium code', { meta: { guards: ['R36
     expect(blast.reasons.join()).toContain('unresolved import ./missing');
   });
 });
+
+it('treats deleted modules with surviving importers as unresolved in both applications', { meta: { guards: ['R362.21'] } }, () => {
+  sandbox((dir, git, write) => {
+    write('qa/blast-policy.json', policy);
+    write('qa/feature-map.yaml', JSON.stringify({ journeys: [{
+      id: 'J1', routes: ['/read'], spec: 'qa/e2e/journeys/j1-read.spec.ts', cases: ['J1 read'], steps: ['1 read'], caseSteps: { 'J1 read': ['1 read'] },
+    }] }));
+    write('web/src/App.tsx', "import { Read } from './pages/Read'; const PAGES = { '/read': Read };");
+    write('web/src/pages/Read.tsx', "export { View as Read } from '../part';");
+    write('web/src/part.ts', 'export const View = () => null;');
+    write('backend/src/route.ts', "export { serve } from './handler';");
+    write('backend/src/handler.ts', 'export const serve = () => null;');
+    git('add', '.'); git('commit', '-qm', 'base'); git('checkout', '-qb', 'candidate');
+    git('rm', 'web/src/part.ts');
+    expect(classifyGit(dir, { base: 'main', working: true }).reasons.join()).toContain('unresolved import ../part');
+    git('restore', '--staged', '--worktree', 'web/src/part.ts');
+    git('rm', 'backend/src/handler.ts');
+    expect(classifyGit(dir, { base: 'main', working: true }).reasons.join()).toContain('unresolved import ./handler');
+  });
+});
+
+it('resolves a staged new web module from the worktree', { meta: { guards: ['R362.22'] } }, () => {
+  sandbox((dir, git, write) => {
+    write('qa/blast-policy.json', policy);
+    write('qa/feature-map.yaml', JSON.stringify({ journeys: [{
+      id: 'J1', routes: ['/read'], spec: 'qa/e2e/journeys/j1-read.spec.ts', cases: ['J1 read'], steps: ['1 read'], caseSteps: { 'J1 read': ['1 read'] },
+    }] }));
+    write('web/src/App.tsx', "import { Read } from './pages/Read'; const PAGES = { '/read': Read };");
+    write('web/src/pages/Read.tsx', 'export const Read = () => null;');
+    git('add', '.'); git('commit', '-qm', 'base'); git('checkout', '-qb', 'candidate');
+    write('web/src/pages/Read.tsx', "export { View as Read } from '../staged';");
+    write('web/src/staged.ts', 'export const View = () => null;');
+    git('add', 'web/src');
+    expect(classifyGit(dir, { base: 'main', working: true })).toMatchObject({ level: 'Small', journeys: ['J1'] });
+  });
+});

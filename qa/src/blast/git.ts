@@ -1,8 +1,9 @@
 import { checkNonWebImports } from './nonweb';
+import { readRepoFiles } from '../checks/repo-files';
 import { isTest } from '../checks/types';
 import { classify, large, webPath, type Change, type Classification } from './level';
 import { parsePolicy, POLICY_PATH, type Policy } from './policy';
-import { byPath, changedPaths, gitText, untracked, workingText } from './git-diff';
+import { byPath, changedPaths, gitText, workingText } from './git-diff';
 import { FEATURE_MAP, readRecipes } from './recipes';
 import { reach, type Reach } from './reach';
 
@@ -12,15 +13,8 @@ const empty: Reach = { pages: [], journeys: [] };
 const blob = (root: string, sha: string, path: string) => byPath(root, sha, p => p === path)[path];
 
 const webSource = (path: string) => path.startsWith('web/src/') && !isTest(path);
-const webTree = (root: string, candidate: string, working: boolean) => {
-  const files = byPath(root, candidate, webSource);
-  if (!working) return files;
-  const paths = [...new Set([...Object.keys(files), ...untracked(root).filter(webSource)])];
-  return Object.fromEntries(paths.flatMap(path => {
-    const text = workingText(root, path);
-    return text === undefined ? [] : [[path, text]];
-  }));
-};
+const webTree = (root: string, candidate: string, working: boolean) =>
+  working ? Object.fromEntries(readRepoFiles(root, webSource).map(f => [f.path, f.text])) : byPath(root, candidate, webSource);
 
 const changesWithText = (root: string, base: string, tip: string, working: boolean, changes: Change[]) => {
   const code = new Set(changes.map(c => c.path).filter(p => /\.(?:[cm]?[jt]sx?|module\.css)$/.test(p)));
@@ -42,8 +36,8 @@ const webReach = (root: string, snapshot: Snapshot, policy: Policy, changes: Cha
   const before = paths.filter(p => Object.hasOwn(old, p));
   const after = paths.filter(p => Object.hasOwn(next, p));
   if (paths.some(p => !before.includes(p) && !after.includes(p))) throw new Error('unreadable changed web path');
-  const a = before.length ? reach(old, before, recipes, externals) : empty;
-  const b = after.length ? reach(next, after, recipes, externals) : empty;
+  const a = reach(old, before, recipes, externals);
+  const b = reach(next, after, recipes, externals);
   if ('error' in a) return a;
   if ('error' in b) return b;
   return { pages: [...new Set([...a.pages, ...b.pages])], journeys: [...new Set([...a.journeys, ...b.journeys])] };

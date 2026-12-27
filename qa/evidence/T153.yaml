@@ -12,12 +12,14 @@ acs:
       - 'test: qa/src/blast/level.test.ts :: treats a CSS module that can style a second page as global'
       - 'test: qa/src/blast/level.test.ts :: rejects unparseable product code and a change that disables an existing test'
       - 'test: qa/src/blast/git.test.ts :: escalates a broken import in otherwise Medium code'
+      - 'test: qa/src/blast/git.test.ts :: treats deleted modules with surviving importers as unresolved in both applications'
   - id: REACH
     text: 'Changed web files select the journeys of exactly the pages that import them, directly or indirectly.'
     kind: unit
     evidence:
       - 'test: qa/src/blast/reach.test.ts :: selects journeys of pages that import the change directly or through a re-export'
       - 'test: qa/src/blast/reach.test.ts :: rejects unreadable imports, unmounted modules and routes without a recipe'
+      - 'test: qa/src/blast/git.test.ts :: resolves a staged new web module from the worktree'
   - id: SELECT
     text: 'Each level runs its required checks locally and on GitHub.'
     kind: unit

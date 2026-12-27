@@ -1,5 +1,6 @@
 import { isBuiltin } from 'node:module';
-import { byPath, gitText, untracked } from './git-diff';
+import { readRepoFiles } from '../checks/repo-files';
+import { byPath, gitText } from './git-diff';
 import { imports, relativeModule } from './imports';
 import type { Change } from './level';
 
@@ -15,17 +16,24 @@ const unresolved = (from: string, spec: string, external: readonly string[], fil
   return !isBuiltin(spec) && !external.includes(spec);
 };
 
+const productCode = (path: string) => /^(backend|shared)\/src\/.*\.[cm]?[jt]sx?$/.test(path);
+const sourceFiles = (root: string, candidate: string, working: boolean) => working ? readRepoFiles(root, productCode)
+  : Object.entries(byPath(root, candidate, productCode)).map(([path, text]) => ({ path, text }));
+
 export const checkNonWebImports = (root: string, base: string, candidate: string, working: boolean, changes: readonly Change[]) => {
-  const code = changes.filter(c => /^(backend|shared)\/src\/.*\.[cm]?[jt]sx?$/.test(c.path) && c.after !== undefined);
+  const code = changes.filter(c => productCode(c.path));
   if (!code.length) return;
-  const tracked = gitText(root, 'ls-tree', '-rz', '--name-only', candidate).split('\0').filter(Boolean);
-  const deleted = new Set(changes.filter(c => /\.[cm]?[jt]sx?$/.test(c.path) && c.before !== undefined && c.after === undefined).map(c => c.path));
-  const paths = new Set([...tracked.filter(p => !deleted.has(p)), ...(working ? untracked(root) : [])]);
+  const files = working ? gitText(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard')
+    : gitText(root, 'ls-tree', '-rz', '--name-only', candidate);
+  const deleted = new Set(changes.filter(c => c.before !== undefined && c.after === undefined).map(c => c.path));
+  const paths = new Set(files.split('\0').filter(p => p && !deleted.has(p)));
   const packages = byPath(root, base, p => ['package.json', 'shared/package.json', 'backend/package.json'].includes(p));
   const global = dependencies(packages, 'package.json');
-  for (const { path, after } of code) {
+  const sources = code.some(c => deleted.has(c.path)) ? sourceFiles(root, candidate, working)
+    : code.flatMap(c => c.after === undefined ? [] : [{ path: c.path, text: c.after }]);
+  for (const { path, text } of sources) {
     const external = [...global, ...dependencies(packages, packageName(path))];
-    const bad = imports(path, after!).find(spec => unresolved(path, spec, external, paths));
+    const bad = imports(path, text).find(spec => unresolved(path, spec, external, paths));
     if (bad) throw new Error(path + ': unresolved import ' + bad);
   }
 };
