@@ -1,0 +1,48 @@
+import { evalExpr } from '../verify';
+import { NUMBER_TOKEN, numberWord } from './numbers';
+
+const units = /(?<=\d)\s*(?:个|只|块|颗|支|根|本|条|张)(?=\s*(?:[+*/=-]|$))/g;
+
+export const normalizeMath = (text: string): string =>
+  text.normalize('NFKC').toLowerCase()
+    .replace(/[−－]/g, '-').replace(/×/g, '*').replace(/÷/g, '/')
+    .replace(/\b(?:minus|take away)\b|减去?|拿走/g, '-')
+    .replace(/\bplus\b|加上?|再添/g, '+')
+    .replace(/\btimes\b|乘以?/g, '*').replace(/\bdivided by\b|除以?/g, '/')
+    .replace(/等于|\bequals?\b/g, '=')
+    .replace(/(?:，|,)\s*(?==|还剩|剩|就是|一共|得)/g, '')
+    .replace(/还?剩下?|就是|一共是?|得到|得出|得|(?<!不)是|\bis\b/g, '=')
+    .replace(new RegExp(NUMBER_TOKEN.replace('-?\\d+', '\\d+'), 'gi'), (token) => String(numberWord(token) ?? token))
+    .replace(units, '');
+
+export const EXPRESSION = String.raw`(?:-?[\d(][\d.()+*/\s-]*[\d)]|-?\d)`;
+const equality = new RegExp(String.raw`^${EXPRESSION}(?:\s*=\s*${EXPRESSION})+$`);
+
+type SpokenEquation = { expr: string; rhs: number; isTrue: boolean };
+
+export const readEquality = (expr: string): SpokenEquation | null => {
+  const sides = expr.split('=').map(evalExpr);
+  const rhs = sides.at(-1);
+  if (sides.length < 2 || rhs === null || rhs === undefined || sides.includes(null)) return null;
+  return { expr: expr.trim(), rhs, isTrue: sides.every((value) => value === rhs) };
+};
+
+export const completeEquation = (text: string): SpokenEquation | null => {
+  if (!new RegExp(`^(?:\\(|${NUMBER_TOKEN})`, 'i').test(text.trim())) return null;
+  const expr = normalizeMath(text).trim();
+  return equality.test(expr) ? readEquality(expr) : null;
+};
+
+const addition = /^(\d+)\s*\+\s*(\d+)$/;
+const subtraction = /^(\d+)\s*-\s*(\d+)$/;
+
+export const isInverseAddition = (equation: SpokenEquation, stepExpr: string, expected: number): boolean => {
+  const step = normalizeMath(stepExpr).trim().match(subtraction);
+  if (!step) return false;
+  return equation.expr.split('=').some((side) => {
+    const operands = side.trim().match(addition);
+    if (!operands || equation.rhs !== Number(step[1])) return false;
+    const numbers = operands.slice(1).map(Number);
+    return numbers.includes(expected) && numbers.includes(Number(step[2]));
+  });
+};

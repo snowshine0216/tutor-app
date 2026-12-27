@@ -145,6 +145,8 @@ const handleChild = (state: TeachState, rawText: string): TeachOutput => {
   const base: TeachState = { ...state, silenceCount: 0 };
   const parsed = readChildUtterance(rawText, stepAt(state), state.item);
   if (parsed.kind === 'stop') return finishTalk(base, STOP_LINE, 'stopped', false);
+  if (parsed.kind === 'wait') return { state: base, effects: [{ kind: 'wait' }] };
+  if (parsed.kind === 'repeat') return repeatPrompt(base);
   if (state.awaitingHow || state.inClosing) return handleClosingReply(base, parsed.kind, rawText);
   if (parsed.kind === 'dont_understand') return handleDontUnderstand(base);
   if (parsed.kind === 'dont_know') return handleMiss(base, rawText, true);
@@ -152,6 +154,7 @@ const handleChild = (state: TeachState, rawText: string): TeachOutput => {
   if (parsed.kind === 'ack_only' || parsed.kind === 'off_topic' || parsed.kind === 'unclear') {
     return handleStepPrompt(base, parsed.kind === 'unclear' ? 'clarify' : parsed.kind, rawText);
   }
+  if (parsed.kind !== 'answer') return { state: base, effects: [{ kind: 'wait' }] };
   const clean: TeachState = { ...base, unclearStreak: 0 };
   if (parsed.match === 'step') return advanceStep(clean, false);
   if (parsed.match === 'early_final') return { state: { ...clean, awaitingHow: true }, effects: [say({ ...clean, awaitingHow: true }, HOW_QUESTION, 'early_right')] };
@@ -172,6 +175,11 @@ const handleLookupResult = (state: TeachState, query: string, note: TeachState['
   return { state: { ...state, pendingLookupQuery: null, lookedUpNotes: { ...state.lookedUpNotes, [query]: note } }, effects: [] };
 };
 
+const repeatPrompt = (state: TeachState): TeachOutput => {
+  const prompt = currentPrompt(state);
+  return { state, effects: [say(state, prompt, 'repeat', { returnQuestion: prompt })] };
+};
+
 export const stepTalk = (state: TeachState, event: EngineEvent): TeachOutput => {
   if (state.status !== 'active') return { state, effects: [] };
   if (event.type === 'note_looked_up') return handleLookupResult(state, event.query, event.note);
@@ -180,10 +188,7 @@ export const stepTalk = (state: TeachState, event: EngineEvent): TeachOutput => 
   const turns = state.turns + 1;
   const counted: TeachState = { ...state, turns };
   if (turns >= MAX_TALK_TURNS) return finishTalk(counted, MAX_TURNS_LINE, 'max_turns', false);
-  if (event.type === 'repeat') {
-    const prompt = currentPrompt(counted);
-    return { state: counted, effects: [say(counted, prompt, 'repeat', { returnQuestion: prompt })] };
-  }
+  if (event.type === 'repeat') return repeatPrompt(counted);
   if (event.type === 'dont_understand') return handleDontUnderstand(counted);
   return handleChild(counted, event.text);
 };
