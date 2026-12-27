@@ -104,7 +104,8 @@ so a careful reader passes all three. One card asks one question, so this needs 
    分成两份, 三组, “one part”, “2 parts”, and “two equal piles”. A quantity in a part still counts, as in “groups of 3”.
    In a hint, “Split 10 into two parts” is removed when the answer is 2.
    The filter excuses 两部分, 两个部分, 一部分, or “two parts” next to a choice of addition or subtraction only
-   when the question directly asks how many are left and does not mention parts, shares, piles or groups. The operation choice
+   when the question directly asks how many are left and does not mention parts, shares, piles or groups in any form (部分, 份, 堆, 组),
+   and the hint does not name an answer or result. The operation choice
    may appear in either order, as in 减法还是加法 or “addition or subtraction”. Each translation is normalised and trimmed
    before checking. Every supplied nonblank translation must qualify, and line breaks within a translation keep it together.
    With no nonblank question, neither the parts nor the steps exception applies.
@@ -113,6 +114,8 @@ so a careful reader passes all three. One card asks one question, so this needs 
    The filter also excuses 算两步 and 分两步 next to 先算 unless the question asks about steps or how many times, and it excuses 一半 and 哪一步.
    The steps rule covers steps and times, including wording such as “how many more times”. A hint is still removed if it gives the answer
    elsewhere, as in `它的一半是 1 颗` when the answer is 1. When in doubt the filter removes the hint. A lost hint costs less than giving away the answer.
+   So a doubtful English “one” counts as 1 in a hint and not in a question. “Which one”, “the other one”, “one by one”, “One is 4” and “One of the cards” are not doubtful.
+   English numbers up to one hundred are read whole, so “twenty-two” does not show a 2. A count of parts stays a count when it is described, as in 两等份 or “2 smaller groups”.
 5. **T129 gaps.** Each fault below must first be shown to pass the old tests.
    - The "used source" test also asks for one more than is allowed and expects the refusal.
    - A test pins the six approved 1.0 fingerprints, so editing a card and its stored fingerprint by hand fails.

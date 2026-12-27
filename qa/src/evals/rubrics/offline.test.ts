@@ -17,10 +17,11 @@ type Syntax = {
   name?: string;
   value?: string;
   importKind?: string;
+  exportKind?: string;
   callee?: Syntax;
   object?: Syntax;
   property?: Syntax;
-  source?: Syntax;
+  source?: Syntax | null;
 };
 
 const syntaxNodes = function* (node: unknown): Generator<Syntax> {
@@ -32,8 +33,9 @@ const syntaxNodes = function* (node: unknown): Generator<Syntax> {
 const callees = (program: ReturnType<typeof programOf>) => [...syntaxNodes(program)].flatMap(({ type, callee }) =>
   callee && (type === 'CallExpression' || type === 'OptionalCallExpression') ? [callee] : []);
 const callsFetch = (program: ReturnType<typeof programOf>) => callees(program).some((callee) => callee.name === 'fetch');
+const GLOBALS = ['globalThis', 'global', 'self', 'window'];
 const callsGlobalFetch = (program: ReturnType<typeof programOf>) => callees(program).some(({ object, property }) =>
-  object?.name === 'globalThis' && (property?.name ?? property?.value) === 'fetch');
+  GLOBALS.includes(object?.name ?? '') && (property?.name ?? property?.value) === 'fetch');
 
 it('FAULT: rubric modules have no direct fetch calls', { meta: { guards: ['R366.6'] } }, () => {
   expect(programs().filter(({ program }) => callsFetch(program)).map(({ file }) => file)).toEqual([]);
@@ -44,9 +46,9 @@ const offline = new Set([
   '../explain', '../labels', '../make-ten', '../paths', '../practice',
   './agree', './batch', './cards', './examples', './sheet', './status',
 ]);
-const unexpectedImports = (program: ReturnType<typeof programOf>, kind: 'ImportDeclaration' | 'ImportExpression') =>
+const unexpectedImports = (program: ReturnType<typeof programOf>, kind: string) =>
   [...syntaxNodes(program)].flatMap((node) => {
-    if (node.type !== kind || node.importKind === 'type') return [];
+    if (node.type !== kind || node.importKind === 'type' || node.exportKind === 'type' || node.source === null) return [];
     const source = node.source?.type === 'StringLiteral' ? node.source.value : undefined;
     return source && offline.has(source) ? [] : [source ?? '(computed import)'];
   });
@@ -68,4 +70,12 @@ it('FAULT: dynamic rubric imports stay offline', { meta: { guards: ['R366.41'] }
   const unexpected = programs().flatMap(({ file, program }) =>
     unexpectedImports(program, 'ImportExpression').map((source) => `${file}: ${source}`));
   expect(unexpected).toEqual([]);
+});
+
+it('FAULT: rubric re-exports stay offline and fetch is caught on every global name', { meta: { guards: ['R366.48'] } }, () => {
+  const reExports = (program: ReturnType<typeof programOf>) => ['ExportNamedDeclaration', 'ExportAllDeclaration'].flatMap((kind) => unexpectedImports(program, kind));
+  expect(reExports(programOf("export { request } from 'node:http'; export * from 'node:https'; export const local = 1; export type { A } from './a';")))
+    .toEqual(['node:http', 'node:https']);
+  expect(programs().flatMap(({ file, program }) => reExports(program).map((source) => `${file}: ${source}`))).toEqual([]);
+  expect(['global', 'self', 'window'].filter((name) => !callsGlobalFetch(programOf(`${name}.fetch('https://example.com');`)))).toEqual([]);
 });

@@ -118,3 +118,16 @@ it('PIN: G-start refuses matching edits to its wording and history', { meta: { g
   });
   expect(() => loadAll(changed)).toThrow(/G-start: approved 1\.0 fingerprint/);
 });
+
+it('PIN: each of the seven approved cards refuses matching edits to its wording and history', { meta: { guards: ['R366.47'] } }, () => {
+  const refused = loadAll().map(({ id }) => {
+    const changed = edit((d) => {
+      const card = d.cards.find((c) => c.id === id);
+      card.ignore = 'something else';
+      card.history = card.history.map((h: object) => ({ ...h, fingerprint: fingerprintOf(card) }));
+    });
+    expect(() => loadAll(changed)).toThrow(new RegExp(`${id}: approved 1\\.0 fingerprint`));
+    return id;
+  });
+  expect(refused).toHaveLength(7);
+});

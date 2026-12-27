@@ -97,7 +97,7 @@ it('FAULT: E-method code flags a skipped method only when the calculation crosse
 });
 
 it('FAULT: the E-method pool excludes questions readers see on the card', { meta: { guards: ['R366.13'] } }, () => {
-  const cardExamples = ['8 ＋ 5 = □', '11 − (        ) = 3', '5 + 6 =', '16 - 8 ○ 9'];
+  const cardExamples = ['8 ＋ 5 = □', '11 − (        ) = 3', '5 + 6 =', '16 - 8 ○ 9', '算一算再比：16 - 8 ○ 9'];
   const fresh = ['7 + 6 =', '10 ○ 5 + 6'];
   const rows = [...cardExamples, ...fresh].map((q): [string, string] => [q, '数一数。']);
   const [card] = readCards(readFileSync(new URL('../../../evals/rubrics/cards.yaml', import.meta.url), 'utf8'), 'cards.yaml');

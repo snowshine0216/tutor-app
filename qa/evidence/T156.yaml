@@ -48,12 +48,19 @@ acs:
       - 'test: shared/src/hint-rubric.test.ts :: KEEP: a line break within one translation keeps a valid parts hint'
       - 'test: shared/src/hint-rubric.test.ts :: KEEP: modified how many times questions still ask for a count'
       - 'test: shared/src/hint-rubric.test.ts :: KEEP: both orders of the operation choice allow a parts hint when appropriate'
+      - 'test: shared/src/hint-doubt.test.ts :: KEEP: "one" in a hint counts as 1 unless it clearly stands for a thing'
+      - 'test: shared/src/hint-doubt.test.ts :: KEEP: a doubtful "one" in the question does not excuse the answer'
+      - 'test: shared/src/hint-doubt.test.ts :: KEEP: any shares, piles or groups in the question end the two-parts exception'
+      - 'test: shared/src/hint-doubt.test.ts :: KEEP: a longer English number is one number, not two'
+      - 'test: shared/src/hint-doubt.test.ts :: KEEP: equal parts are a count of parts, however they are described'
+      - 'test: shared/src/hint-doubt.test.ts :: KEEP: a question about times or steps ends the two-steps exception in any wording'
   - id: PIN
     text: 'Hand-edited wording with a matching fingerprint is refused by the approved fingerprints.'
     kind: unit
     evidence:
       - 'test: qa/src/evals/rubrics/cards.test.ts :: PIN: the six approved fingerprints are fixed even if wording and history are edited together'
       - 'test: qa/src/evals/rubrics/cards.test.ts :: PIN: G-start refuses matching edits to its wording and history'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: PIN: each of the seven approved cards refuses matching edits to its wording and history'
   - id: PAIR
     text: 'Rows removed from or repeated in both sheets and an edited card copy are refused, and sheets without a count still load.'
     kind: unit
@@ -78,6 +85,7 @@ acs:
       - 'test: qa/src/evals/rubrics/offline.test.ts :: FAULT: rubric runtime imports stay offline even over several lines'
       - 'test: qa/src/evals/rubrics/offline.test.ts :: FAULT: rubric modules cannot call globalThis.fetch'
       - 'test: qa/src/evals/rubrics/offline.test.ts :: FAULT: dynamic rubric imports stay offline'
+      - 'test: qa/src/evals/rubrics/offline.test.ts :: FAULT: rubric re-exports stay offline and fetch is caught on every global name'
       - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: FAULT: all four voice cards are refused for sheets'
       - 'test: qa/src/evals/rubrics/sheet.test.ts :: FAULT: the raw header contains reader instructions and no verdict'
       - 'test: qa/src/evals/rubrics/examples.test.ts :: FAULT: E-method code flags a skipped method only when the calculation crosses ten'

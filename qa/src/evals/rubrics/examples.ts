@@ -27,7 +27,7 @@ const lines = (fields: readonly (readonly [string, string | undefined])[]) =>
 const field = (show: string, name: string) => show.split('\n').find((l) => l.startsWith(`${name}：`))?.slice(name.length + 1) ?? '';
 
 // Compare the whole printed calculation, so a card's 5 + 6 does not hide 10 ○ 5 + 6.
-const calculationKey = (question: string) => question.normalize('NFKC').replace(/\s/g, '')
+const calculationKey = (question: string) => question.normalize('NFKC').replace(/\s/g, '').replace(/^[^\d(□_]*:/, '')
   .replace(/−/g, '-').replace(/\(\)|_+|\?/g, '□').replace(/=□?$/, '');
 const PRINTED_CALCULATION = /\d+\s*[+−-]\s*(?:\d+|\(\s*\)|□)(?:\s*[=○]\s*\d+)?/;
 
