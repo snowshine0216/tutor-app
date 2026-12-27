@@ -57,5 +57,23 @@ it('EVAL: one replaced line is allowed when fewer than ten were spoken, and one 
     return exitProblems([{ transcript: run, checks: checkTalk(run) }], []).filter((problem) => problem.includes('model replacements'));
   };
   expect([suite(1, 1), suite(1, 4), suite(1, 9), suite(2, 10), suite(0, 0)]).toEqual([[], [], [], [], []]);
+  const two = { ...transcript, turns: [turn, turn].map((t) => ({ ...t, usedFallback: true })) };
+  expect(formatTeachReport([{ transcript: two, checks: checkTalk(two) }])).toContain('FAIL too many model replacements (2/2, at most 1)');
   expect([suite(2, 4), suite(2, 9), suite(3, 10), suite(3, 14)].map((problems) => problems.length)).toEqual([1, 1, 1, 1]);
+});
+
+it('EVAL: one question may go without a plan, but a second one or a taught bad plan fails', { meta: { guards: ['R367.106'] } }, () => {
+  const refused = (caseId: string, child: string) => {
+    const talk = { ...transcript, id: `${caseId}:${child}`, caseId, planProblems: ['step 1: unreadable'] };
+    return { transcript: talk, checks: checkTalk(talk) };
+  };
+  const problems = (runs: ReturnType<typeof refused>[]) => exitProblems(runs, []).filter((problem) => problem.includes('plan'));
+  const one = [refused('e3', 'silent'), refused('e3', 'interrupts_why')];
+  expect(one.map(({ checks }) => checks['plan-valid'].status)).toEqual(['fail', 'fail']);
+  expect(problems(one)).toEqual([]);
+  expect(problems([...one, refused('m2', 'silent')]).join()).toMatch(/2 questions have no plan \(e3, m2\), at most 1/);
+  const taught = refused('e3', 'silent');
+  const said = { ...taught.transcript, turns: [{ role: 'tutor', text: '先看哪里？', stepIndex: 0, reason: 'next' } as const] };
+  expect(problems([{ transcript: said, checks: checkTalk(said) }])).toEqual(['e3:silent [plan-valid]']);
+  expect(formatTeachReport(one)).toContain('questions without a plan: 1 (e3)');
 });

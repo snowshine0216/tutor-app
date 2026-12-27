@@ -3,6 +3,7 @@ import type { TeachKind } from '@tutor/shared';
 import type { TeachRecordedTalk } from './runner';
 import { readerTotals, type ReaderOutcome } from './reader-suite';
 import { formatRecordedWaits } from './wait-times';
+import { failedChecks, replacementProblems, unplannedProblems, unplannedQuestions } from './limits';
 import { CHECK_NAMES, type CheckedTalk, type TeachCheckName, type TranscriptTurn } from './types';
 
 const KINDS: readonly TeachKind[] = ['math_zh', 'math_en', 'english', 'chinese'];
@@ -42,29 +43,30 @@ const kindSection = (kind: TeachKind, talks: readonly CheckedTalk[]): string[] =
   return [`${kind} (${mine.length} talks):`, fallbackSummary(mine), ...rows];
 };
 
-const failureLines = (talks: readonly CheckedTalk[]): string[] =>
-  talks.flatMap((t) =>
-    CHECK_NAMES.flatMap((name) => {
-      const res = t.checks[name];
-      return res.status === 'fail' ? [`FAIL ${t.transcript.id} [${name}]: ${res.detail ?? ''}`] : [];
-    }),
-  );
+const failureLines = (talks: readonly CheckedTalk[]): string[] => talks.flatMap((t) =>
+  failedChecks(t).map((name) => `FAIL ${t.transcript.id} [${name}]: ${t.checks[name].detail ?? ''}`));
+
+const unplannedLines = (talks: readonly CheckedTalk[]): string[] => {
+  const ids = unplannedQuestions(talks);
+  const reasons = talks.filter(({ transcript }, i) => ids.includes(transcript.caseId) && talks.findIndex((t) => t.transcript.caseId === transcript.caseId) === i)
+    .map(({ transcript, checks }) => `  ${transcript.caseId} [plan-valid]: ${checks['plan-valid'].detail ?? ''}`);
+  return [`questions without a plan: ${ids.length}${ids.length ? ` (${ids.join(', ')})` : ''}`, ...reasons];
+};
 
 type ReportMetrics = { recording?: readonly TeachRecordedTalk[]; spentCny?: number; cutOffCalls?: number; reader?: readonly ReaderOutcome[] };
 
 export const formatTeachReport = (talks: readonly CheckedTalk[], metrics: ReportMetrics = {}): string => {
   const sections = KINDS.flatMap((k) => kindSection(k, talks));
-  const { replaced, total } = modelReplacements(talks);
   const reader = metrics.reader && readerTotals(metrics.reader);
   const fails = [...failureLines(talks),
-    ...(replaced * 5 > total ? ['FAIL model replacements exceed 20%'] : []),
+    ...[...unplannedProblems(talks), ...replacementProblems(modelReplacements(talks))].map((problem) => `FAIL ${problem}`),
     ...(reader && (reader.wrong || reader.ruleRead || metrics.reader?.length !== 40) ? ['FAIL reader corpus'] : [])];
   const head = `Teaching talk eval: ${talks.length} talks, ${fails.length} failure(s)`;
   const limits = metrics.cutOffCalls ? ` (includes ${metrics.cutOffCalls} cut-off calls charged at request limits)` : '';
   const cost = metrics.spentCny === undefined ? [] : [`Actual cost: ¥${metrics.spentCny.toFixed(4)}${limits}`];
   const waits = metrics.recording ? formatRecordedWaits(metrics.recording) : [];
   return [head, ...cost, ...waits, ...sections, ...(fails.length ? ['Failures:', ...fails] : []),
-    fallbackSummary(talks), ...replacementReasons(talks), ...readerSummary(metrics.reader), '', ...humanReview(talks)].join('\n');
+    ...unplannedLines(talks), fallbackSummary(talks), ...replacementReasons(talks), ...readerSummary(metrics.reader), '', ...humanReview(talks)].join('\n');
 };
 
 const replacementReasons = (talks: readonly CheckedTalk[]) => {

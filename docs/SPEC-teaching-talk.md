@@ -175,7 +175,7 @@ The report gives a human or second reader one table of all proposed speaker stat
 | STEP | every row of the table in section 4 behaves as written | unit |
 | HIDE | the answer is on no part of the check page until the end or 看答案 | ui |
 | TALK | a maths talk by voice, a maths-in-English talk and an English talk run from tap to end, with an interruption, at 1280 and 390 pixels, with the follow-up switch off | ui |
-| EVAL | all 28 talks pass the spoken and progression checks, at most 1 in 5 model statements are replaced (one is allowed when fewer than ten were spoken), and none of the 15 negative reader fixtures count as right. Report results by kind | eval |
+| EVAL | all talks with a plan pass the spoken and progression checks, at most one of the 14 questions has no plan (she gets the written explanation instead; parent, 27 December 2026), at most 1 in 5 model statements are replaced (one is allowed when fewer than ten were spoken), and none of the 15 negative reader fixtures count as right. Report results by kind | eval |
 | CARDS | the parent approved the three cards, and the labels are reported | human |
 | H1 | the parent approved this spec before any code | human |
 | H2 | the parent and she tried one talk by voice | human |

@@ -24,7 +24,8 @@ import { formatTeachReport, modelReplacements } from './report';
 import { replayTeachTalk, runTeachTalkLive, type CaseCacheEntry, type TeachRecordedTalk } from './runner';
 import { teachSpend } from './spend';
 import { formatRecordedWaits } from './wait-times';
-import { CHECK_NAMES, type CheckedTalk, type TeachTalkSpec } from './types';
+import { failedChecks, replacementProblems, unplannedProblems } from './limits';
+import { type CheckedTalk, type TeachTalkSpec } from './types';
 
 const CASES_FILE = fileURLToPath(new URL('../../../evals/teach/cases.json', import.meta.url));
 const DEFAULT_RECORDING = fileURLToPath(new URL('../../../evals/teach/replies.json', import.meta.url));
@@ -32,20 +33,15 @@ const ALL_KINDS: readonly TeachKind[] = ['math_zh', 'math_en', 'english', 'chine
 const git = (...args: string[]) => spawnSync('git', args, { encoding: 'utf8' }).stdout.trim();
 const stop = (msg: string): never => { console.error(msg); process.exit(1); };
 
-// With few spoken lines one correct refusal is a large share, so one is allowed. From ten lines on it is one in five.
-const allowedReplacements = (total: number): number => Math.max(1, Math.floor(total / 5));
-
 export const exitProblems = (checked: readonly CheckedTalk[], expectedTalks: readonly TeachTalkSpec[], reader?: readonly ReaderOutcome[]): string[] => {
   const seenIds = new Set(checked.map((c) => c.transcript.id));
   const missingTalks = expectedTalks.filter((t) => !seenIds.has(t.id)).map((t) => `missing talk: ${t.id}`);
   const seenKinds = new Set(checked.map((c) => c.transcript.kind));
   const missingKinds = ALL_KINDS.filter((k) => !seenKinds.has(k)).map((k) => `missing kind: ${k}`);
-  const failed = checked.flatMap((c) =>
-    CHECK_NAMES.filter((name) => c.checks[name].status === 'fail').map((name) => `${c.transcript.id} [${name}]`));
-  const { replaced, total } = modelReplacements(checked);
+  const failed = checked.flatMap((c) => failedChecks(c).map((name) => `${c.transcript.id} [${name}]`));
   const readerResult = reader && readerTotals(reader);
   return [...missingTalks, ...missingKinds, ...failed,
-    ...(replaced > allowedReplacements(total) ? [`too many model replacements (${replaced}/${total}, at most ${allowedReplacements(total)})`] : []),
+    ...unplannedProblems(checked), ...replacementProblems(modelReplacements(checked)),
     ...(readerResult && (readerResult.wrong || readerResult.ruleRead || reader?.length !== 40) ? ['reader corpus failed'] : [])];
 };
 
