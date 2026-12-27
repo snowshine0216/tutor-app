@@ -128,3 +128,25 @@ it('classifies backend test-config, trace images and video tasks as Large', { me
   const paths = ['backend/src/test-config.ts', 'backend/src/trace/images.ts', 'backend/src/video/tasks.ts'];
   expect(paths.map(p => level(p))).toEqual(['Large', 'Large', 'Large']);
 });
+
+const checkWrappedOption = (path: string, before: string, expr: string, c7Count: number) => {
+  const added = `it('new', ${expr}, () => expect(2).toBe(2));`;
+  expect(focusCheck.run([{ path, text: before + added }]), `C7 ${expr}`).toHaveLength(c7Count);
+  expect(classify([{ path, lines: 1, before, after: before + added }], policy, web()).level, `level ${expr}`).toBe('Large');
+};
+
+it('treats non-plain test options as Large and reports flags through wrappers and inline spreads in C7', { meta: { guards: ['R362.40'] } }, () => {
+  const path = 'web/src/demo.test.ts';
+  const before = "it('keeps', () => expect(1).toBe(1));\n";
+  checkWrappedOption(path, before, '{ ...{ only: true } }', 1);
+  checkWrappedOption(path, before, '{ only: true } as const', 1);
+  checkWrappedOption(path, before, '{ skip: true } satisfies Record<string, unknown>', 1);
+  checkWrappedOption(path, before, '({ todo: true })', 1);
+  checkWrappedOption(path, before, '{ ...({ fails: true } as const) }', 1);
+  checkWrappedOption(path, before, '{ timeout: 1000 } as const', 0);
+  checkWrappedOption(path, before, 'sharedOptions', 0);
+  checkWrappedOption(path, before, '{ ...sharedOptions }', 0);
+  const plain = `${before}it('ok', { timeout: 1000, only: false }, () => expect(2).toBe(2));`;
+  expect(classify([{ path, lines: 1, before, after: plain }], policy, web()).level).toBe('Small');
+  expect(focusCheck.run([{ path, text: plain }])).toEqual([]);
+});

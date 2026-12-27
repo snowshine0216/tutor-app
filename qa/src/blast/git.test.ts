@@ -3,6 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { classifyGit } from './git';
+import { changedPaths } from './git-diff';
+import { changedPathsFromGit } from '../parent-review';
 
 const sandbox = (test: (dir: string, git: (...args: string[]) => string, write: (path: string, text: string) => void) => void) => {
   const work = join(import.meta.dirname, '../../runs');
@@ -154,5 +156,30 @@ it('uses refs/remotes/origin/main instead of a local branch or tag named origin/
     git('branch', '-D', 'origin/main');
     git('tag', 'origin/main', tip);
     expect(classifyGit(dir)).toMatchObject({ base: remoteBase, level: 'Large' });
+  });
+});
+
+const setupSubmoduleDiff = (git: (...args: string[]) => string, write: (path: string, text: string) => void) => {
+  write('qa/blast-policy.json', policy);
+  write('docs/note.md', 'base\n');
+  git('add', '.'); git('commit', '-qm', 'base');
+  const baseSha = git('rev-parse', 'HEAD');
+  git('checkout', '-qb', 'feat');
+  git('update-index', '--add', '--cacheinfo', `160000,${baseSha},qa/sub`);
+  write('qa/src/blast/level.ts', 'changed\n');
+  git('add', 'qa/src/blast/level.ts'); git('commit', '-qm', 'change qa and submodule');
+  git('config', 'diff.relative', 'true');
+  git('config', 'diff.ignoreSubmodules', 'all');
+  return { baseSha, tip: git('rev-parse', 'HEAD') };
+};
+
+it('ignores diff.relative from a subfolder and diff.ignoreSubmodules for gitlinks', { meta: { guards: ['R362.41'] } }, () => {
+  sandbox((dir, git, write) => {
+    const { baseSha, tip } = setupSubmoduleDiff(git, write);
+    const fromSub = changedPathsFromGit(join(dir, 'docs'), baseSha, tip);
+    expect(fromSub).toEqual(expect.arrayContaining(['qa/src/blast/level.ts', 'qa/sub']));
+    const diffs = changedPaths(join(dir, 'docs'), baseSha, tip, false);
+    expect(diffs.map(d => d.path)).toEqual(expect.arrayContaining(['qa/src/blast/level.ts', 'qa/sub']));
+    expect(diffs.find(d => d.path === 'qa/sub')?.special).toBe(true);
   });
 });

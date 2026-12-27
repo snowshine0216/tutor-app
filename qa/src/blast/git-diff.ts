@@ -41,10 +41,11 @@ const statChanges = (output: string, { special, deleted }: ReturnType<typeof raw
     special: added === '-' || special.has(path) };
 });
 
-export const untracked = (root: string) => gitText(root, 'ls-files', '-z', '--others', '--exclude-standard').split('\0').filter(Boolean);
+export const untracked = (root: string) =>
+  gitText(root, 'ls-files', '-z', '--others', '--exclude-standard', '--full-name').split('\0').filter(Boolean);
 
 export const changedPaths = (root: string, base: string, tip: string, working: boolean): Change[] => {
-  const args = ['diff', '--no-ext-diff', '--no-textconv', '--no-renames', '-z'];
+  const args = ['diff', '--no-ext-diff', '--no-textconv', '--no-renames', '--no-relative', '--ignore-submodules=none', '-z'];
   const revs = working ? [base] : [base, tip];
   const info = rawInfo(gitText(root, ...args, '--raw', ...revs, '--'));
   const tracked = statChanges(gitText(root, ...args, '--numstat', ...revs, '--'), info);

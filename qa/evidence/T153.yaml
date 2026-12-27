@@ -19,6 +19,7 @@ acs:
       - 'test: qa/src/blast/level.test.ts :: treats CSS module composes-from declarations as Medium'
       - 'test: qa/src/blast/level.test.ts :: escalates added or changed ts and vitest directives in an existing test to at least Medium'
       - 'test: qa/src/blast/level.test.ts :: classifies backend test-config, trace images and video tasks as Large'
+      - 'test: qa/src/blast/level.test.ts :: treats non-plain test options as Large and reports flags through wrappers and inline spreads in C7'
   - id: REACH
     text: 'Changed web files select the journeys of exactly the pages that import them, directly or indirectly.'
     kind: unit
@@ -28,6 +29,7 @@ acs:
       - 'test: qa/src/blast/git.test.ts :: resolves a staged new web module from the worktree'
       - 'test: qa/src/blast/reach.test.ts :: counts a page component also rendered by the app shell as reaching every page'
       - 'test: qa/src/blast/reach.test.ts :: unions the page reach of distinct changed files and fails when only one is unreadable'
+      - 'test: qa/src/blast/reach.test.ts :: follows CSS module composes-from edges in the reach graph and rejects unresolvable ones'
   - id: SELECT
     text: 'Each level runs its required checks locally and on GitHub.'
     kind: unit
@@ -47,6 +49,8 @@ acs:
       - 'test: qa/src/blast/report-proof.test.ts :: accepts an elevated full run and requires exact hosted omissions for Small and Medium'
       - 'test: qa/src/parent-review.test.ts :: refuses parent-reviewed paths in judgeMerge, confirmSmall and hosted-grade even when classifier says Small'
       - 'test: qa/src/blast/git.test.ts :: uses refs/remotes/origin/main instead of a local branch or tag named origin/main'
+      - 'test: qa/src/parent-review.test.ts :: raises Small to Large in verificationInput and hosted mutation selection for parent-reviewed paths while keeping Medium'
+      - 'test: qa/src/blast/git.test.ts :: ignores diff.relative from a subfolder and diff.ignoreSubmodules for gitlinks'
   - id: MERGE
     text: 'A verified, clean Small PR with green checks needs no named task, while other levels go to the parent.'
     kind: unit

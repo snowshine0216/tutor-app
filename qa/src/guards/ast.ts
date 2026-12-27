@@ -18,7 +18,10 @@ export const literal = (n: N | undefined): string | undefined => {
   return n?.type === 'TemplateLiteral' && n.expressions.length === 0 ? n.quasis[0].value.cooked : undefined;
 };
 
-const keyName = (p: N): string | undefined => (p.computed ? literal(p.key) : p.key?.name ?? p.key?.value);
+const WRAPPERS = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'ParenthesizedExpression', 'TSTypeAssertion', 'TSNonNullExpression']);
+export const unwrap = (node: N): N => WRAPPERS.has(node.type) ? unwrap(node.expression) : node;
+
+export const keyName = (p: N): string | undefined => (p.computed ? literal(p.key) : p.key?.name ?? p.key?.value);
 export const prop = (object: N, name: string): N | undefined =>
   object.properties.find((p: N) => p.type !== 'SpreadElement' && keyName(p) === name);
 

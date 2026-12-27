@@ -11,9 +11,29 @@ const targetOf = (spec: string, from: string, files: Readonly<Record<string, str
   return [target];
 };
 
+const composesTarget = (path: string, [, , quoted, bare]: RegExpMatchArray): string[] => {
+  if (quoted !== undefined) return [quoted];
+  if (bare.toLowerCase() === 'global') return [];
+  throw new Error(path + ': unresolved import ' + bare);
+};
+
+const cssImports = (path: string, text: string): string[] => {
+  const css = text.replace(/\/\*[\s\S]*?\*\//g, '');
+  return [...css.matchAll(/\bcomposes\s*:([^;{}]*)/gi)].flatMap(([, value]) => {
+    const found = [...value.matchAll(/\bfrom\s+(['"]([^'"]+)['"]|([^\s;,}]+))/gi)];
+    if (/\bfrom\b/i.test(value) && !found.length) throw new Error(path + ': unresolved import');
+    return found.flatMap(match => composesTarget(path, match));
+  });
+};
+
+const depsOf = (path: string, text: string, files: Readonly<Record<string, string>>, externals: readonly string[]) => {
+  const specs = path.endsWith('.module.css') ? cssImports(path, text) : imports(path, text, true);
+  return specs.flatMap(spec => targetOf(spec, path, files, externals));
+};
+
 const graphOf = (files: Readonly<Record<string, string>>, externals: readonly string[]) =>
-  new Map(Object.entries(files).filter(([path]) => /\.[jt]sx?$/.test(path)).map(([path, text]) =>
-    [path, imports(path, text, true).flatMap(spec => targetOf(spec, path, files, externals))]));
+  new Map(Object.entries(files).filter(([path]) => /\.[jt]sx?$|\.module\.css$/.test(path))
+    .map(([path, text]) => [path, depsOf(path, text, files, externals)]));
 
 const reachable = (root: string, graph: ReadonlyMap<string, string[]>, seen = new Set<string>()): Set<string> => {
   if (seen.has(root)) return seen;

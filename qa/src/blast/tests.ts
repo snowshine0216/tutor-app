@@ -1,4 +1,4 @@
-import { chain, descend, parseSource, print, prop, type N, type Source } from '../guards/ast';
+import { chain, descend, keyName, literal, parseSource, print, prop, unwrap, type N, type Source } from '../guards/ast';
 import { extract } from '../guards/extract';
 import { testCalls, titleOf } from '../guards/extract-tests';
 import type { Change, Finding } from './level';
@@ -7,14 +7,24 @@ const FORBIDDEN_MODIFIERS = new Set(['only', 'skip', 'skipIf', 'runIf', 'todo', 
 const FORBIDDEN_OPTIONS = ['only', 'skip', 'todo', 'fails'];
 const DIRECTIVE = /@(?:ts-nocheck|ts-expect-error|ts-ignore|vitest-environment)\b[^\n*]*/g;
 
-const isForbiddenFlag = (options: N) => FORBIDDEN_OPTIONS.some(key => {
-  const setting = prop(options, key);
-  return !!setting && !(setting.value?.type === 'BooleanLiteral' && setting.value.value === false);
+const isPlainProperty = (entry: N) =>
+  entry.type === 'ObjectProperty' && (!entry.computed || literal(entry.key) !== undefined);
+
+const isForbiddenFlag = (options: N) => options.properties.some((entry: N) => {
+  const key = keyName(entry);
+  return !!key && FORBIDDEN_OPTIONS.includes(key) &&
+    !(entry.value?.type === 'BooleanLiteral' && entry.value.value === false);
 });
+
+const isUnprovableOption = (arg: N, index: number, total: number): boolean => {
+  if (arg.type === 'ArrowFunctionExpression' || arg.type === 'FunctionExpression' || arg.type === 'NumericLiteral') return false;
+  if (arg.type === 'ObjectExpression') return !arg.properties.every(isPlainProperty) || isForbiddenFlag(arg);
+  return unwrap(arg) !== arg || (index === 0 && total >= 3);
+};
 
 const hasForbiddenMode = ({ call, around }: ReturnType<typeof testCalls>[number]) =>
   [...around, call].some(node => chain(node.callee).some(name => FORBIDDEN_MODIFIERS.has(name)) ||
-    node.arguments.slice(1).some((arg: N) => arg.type === 'ObjectExpression' && isForbiddenFlag(arg)));
+    node.arguments.slice(1).some((arg: N, index: number) => isUnprovableOption(arg, index, node.arguments.length)));
 
 const directives = (source: Source) => JSON.stringify(source.comments.flatMap(c => c.value.match(DIRECTIVE) ?? []));
 

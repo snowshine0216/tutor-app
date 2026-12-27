@@ -38,3 +38,18 @@ it('unions the page reach of distinct changed files and fails when only one is u
   expect(reach({ ...files, 'web/src/orphan.ts': '' }, [...paths, 'web/src/orphan.ts'], recipes)).toHaveProperty('error');
   expect(reach(files, paths, [recipes[0]])).toHaveProperty('error');
 });
+
+it('follows CSS module composes-from edges in the reach graph and rejects unresolvable ones', { meta: { guards: ['R362.39'] } }, () => {
+  const cssFiles = {
+    ...files,
+    'web/src/pages/Read.tsx': "import './Read.module.css'; export const Read = () => null;",
+    'web/src/pages/Read.module.css': '.a { color: red; }\n',
+    'web/src/pages/Talk.tsx': "import '../fx.module.css'; export const Talk = () => null;",
+    'web/src/fx.module.css': '.b { composes: a from "./pages/Read.module.css"; }\n',
+  };
+  expect(reach(cssFiles, ['web/src/pages/Read.module.css'], recipes)).toEqual({ pages: ['/read', '/talk'], journeys: ['J1', 'J2', 'J3'] });
+  const broken = { ...cssFiles, 'web/src/fx.module.css': '.b { composes: a from "./missing.module.css"; }\n' };
+  expect(reach(broken, ['web/src/pages/Read.module.css'], recipes)).toHaveProperty('error');
+  const bare = { ...cssFiles, 'web/src/fx.module.css': '.b { composes: a from local; }\n' };
+  expect(reach(bare, ['web/src/pages/Read.module.css'], recipes)).toHaveProperty('error');
+});

@@ -31,10 +31,12 @@ Reports identify skipped steps and skipped browser and mutation work. Evidence r
 using `refs/remotes/origin/main` in full by default (so a local branch or tag named `origin/main` cannot shadow it),
 including the required commands and journey cases. A mismatch fails. A separate parent-review floor
 ([`qa/src/parent-review.ts`](../../qa/src/parent-review.ts), outside `qa/src/blast/`) reads changed paths—including both
-old and new names of a move—directly from Git or GitHub, never from the classified level. It applies to every PR:
-`judgeMerge` refuses parent-reviewed paths even with a verification proof, `confirmSmall` returns false, and
-`hosted-grade` never skips with “not needed: small”. What remains is that the floor itself runs from the PR's own
-checkout, so a PR that edits both the classifier and the floor is caught by the parent's review, not by code.
+old and new names of a move, ignoring `diff.relative` and `diff.ignoreSubmodules`—directly from Git or GitHub, never from
+the classified level. It applies to every PR: `judgeMerge` refuses parent-reviewed paths even with a verification proof,
+`confirmSmall` returns false, `hosted-grade` never skips with “not needed: small”, and `verificationInput` (including
+working-tree changes when `working` is set) and hosted mutation selection raise Small to Large (naming the path) while
+keeping Medium as Medium. What remains is that the floor itself runs from the PR's own checkout, so a PR that edits both
+the classifier and the floor is caught by the parent's review, not by code.
 Evidence (`qa/evidence/T*.yaml`) and verdicts (`qa/verdicts/T*.json`) are Medium (deleted files are Large), and
 `tasks/acceptance.yaml` is Medium only when lines are solely added and both YAML versions parse with unique keys and
 differ only by valid new task IDs (anything else stays Large). The report-only trust-loop comparison still expects a
