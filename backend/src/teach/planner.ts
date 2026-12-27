@@ -37,7 +37,8 @@ const parsePlan = (raw: string): TeachPlan => planSchema.parse(extractJson(raw))
 
 type PlanResult =
   | { ok: true; plan: TeachPlan; attempts: number }
-  | { ok: false; fallback: 'written'; problems: string[]; attempts: number };
+  // usable: a good plan that only lost a clue. It is taught if the rewrite is no better.
+  | { ok: false; fallback: 'written'; problems: string[]; attempts: number; usable?: TeachPlan };
 
 const attemptPlan = async (d: BrainDeps, item: TeachItem, priorProblems: string[], attempt: number): Promise<PlanResult> => {
   try {
@@ -46,7 +47,8 @@ const attemptPlan = async (d: BrainDeps, item: TeachItem, priorProblems: string[
     const problems = planProblems(plan, item, d.profile?.pack.numberRule);
     const clues = checkClues(plan, item);
     if (!problems.length && (attempt === 2 || !clues.problems.length)) return { ok: true, plan: clues.plan, attempts: attempt };
-    return { ok: false, fallback: 'written', problems: [...problems, ...clues.problems], attempts: attempt };
+    return { ok: false, fallback: 'written', problems: [...problems, ...clues.problems], attempts: attempt,
+      ...(problems.length ? {} : { usable: clues.plan }) };
   } catch (e) {
     return { ok: false, fallback: 'written', problems: [(e as Error).message || 'unreadable plan'], attempts: attempt };
   }
@@ -55,5 +57,6 @@ const attemptPlan = async (d: BrainDeps, item: TeachItem, priorProblems: string[
 export const createPlan = async (d: BrainDeps, item: TeachItem): Promise<PlanResult> => {
   const first = await attemptPlan(d, item, [], 1);
   if (first.ok) return first;
-  return attemptPlan(d, item, first.problems, 2);
+  const second = await attemptPlan(d, item, first.problems, 2);
+  return !second.ok && first.usable ? { ok: true, plan: first.usable, attempts: 2 } : second;
 };

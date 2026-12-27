@@ -44,3 +44,13 @@ it('STEP: the reader skips controls and cannot rescue a negation or a second opt
   }
   expect(provider.calls).toHaveLength(2);
 });
+
+it('STEP: a number with a new noun counts, but not beside a denial or a second number', { meta: { guards: ['R367.105'] } }, async () => {
+  const splitPlan = { ...plan, steps: [{ ...step, question: '13 可以分成 10 和几？', hint: '还要添几个？', check: { kind: 'calc' as const, expr: '13-10', expected: 3 } }, step] };
+  const reached = async (text: string) => {
+    const session = createTalkSession(item, splitPlan, { brain: { provider: fakeProvider([JSON.stringify({ said: text })]), effort: 'low', now: () => new Date(), record: () => {} }, lookup: { entries: () => [] } });
+    return (await session.send({ type: 'child', text })).state.stepIndex;
+  };
+  expect(await Promise.all(['三颗星星', '还有三朵小花'].map(reached))).toEqual([1, 1]);
+  expect(await Promise.all(['四颗星星', '不是三颗星星', '三颗星星和四朵花'].map(reached))).toEqual([0, 0, 0]);
+});

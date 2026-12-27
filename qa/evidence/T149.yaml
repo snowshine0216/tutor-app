@@ -12,6 +12,7 @@ since: 53fda3487e8739a60e6d0f77b19ab90ce5c46609
 # Recording 1 remains historical. The current model replay criterion remains UNPROVEN.
 # Recording 2 (27 December, CNY 0.48) had 15 failed talks, 14 of them because half of the plans were refused. R367.88-R367.99
 # fix that. Offline, its replies now give all 14 questions a plan and 28/28 dry talks pass. The prompts changed, so it is not a current replay.
+# Recording 3 (27 December, 3dbce393, CNY 0.39): 22/28 talks passed, 3 plans refused, 1 of 6 model lines replaced, 18/25 right and 0/15 unsafe replies counted.
 acs:
   - id: FIND
     text: 'R1 to R5 happen at the moments in section 3, and a failed or slow search never stops the talk.'
@@ -48,6 +49,11 @@ acs:
       - 'test: shared/src/teach/plan-real-replies.test.ts :: PLAN: a clue may use an earlier result and name the calculation, but not its result'
       - 'test: backend/src/teach/planner.test.ts :: PLAN: the worked example for maths in English is a clean Chinese talk with English key words'
       - 'test: backend/src/teach/planner.test.ts :: PLAN: a repairable first reply starts the talk without a second model call'
+      - 'test: shared/src/teach/plan-real-replies.test.ts :: PLAN: sharing part of a number to make ten may be told in the question'
+      - 'test: shared/src/teach/plan-real-replies.test.ts :: PLAN: both options count when a colon follows the second one'
+      - 'test: shared/src/teach/plan-real-replies.test.ts :: PLAN: an English number word is an answer in both languages'
+      - 'test: backend/src/teach/planner.test.ts :: PLAN: a usable first plan is kept when the rewrite for its clue turns out worse'
+      - 'test: backend/src/teach/reader.test.ts :: STEP: a number with a new noun counts, but not beside a denial or a second number'
       - 'test: qa/src/evals/teach/dry-recording.test.ts :: EVAL: a dry run plays a newer recorded plan exactly as the model wrote it'
       - 'test: shared/src/teach/closed-lines.test.ts :: PLAN: indirect quantities cannot compute the key using otherwise grounded numbers'
       - 'test: shared/src/teach/language-and-statements.test.ts :: PLAN: English steps, closing question, and English speech forbid Chinese except note title or worksheet Chinese'

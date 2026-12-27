@@ -1,7 +1,7 @@
 import { asksQuestion, childText, offTopic } from './child-language';
 import { currentPrompt, stepAt } from './engine-state';
 import { readChildUtterance } from './parse-child';
-import { normalizeNumberNames } from './spoken-numbers';
+import { normalizeNumberNames, numberOccurrences } from './spoken-numbers';
 import { NUMBER_TOKEN } from './numbers';
 import type { TeachState } from './types';
 
@@ -38,6 +38,13 @@ const safeRemainder = (state: TeachState, text: string): boolean => {
     ![...options, ...state.item.options ?? [], state.item.correctAnswer, ...state.item.acceptedAnswers ?? []].some((key) => optionIn(text, key));
 };
 
+// “三颗星星” names something outside the question. Its one number is the answer, if nothing else in it could be.
+const loneNumber = (state: TeachState, said: string): string | null => {
+  const found = numberOccurrences(said);
+  const only = found.length === 1 ? found[0]! : null;
+  return only && safeRemainder(state, childText(`${only.before} ${only.after}`)) ? String(only.value) : null;
+};
+
 export const recoverReply = (state: TeachState, raw: string, said: string | null | undefined) => {
   if (!said?.trim() || !unclearReplyQuestion(state, raw) || asksQuestion(childText(raw)) || offTopic(childText(raw))) return null;
   const index = raw.indexOf(said);
@@ -46,6 +53,7 @@ export const recoverReply = (state: TeachState, raw: string, said: string | null
   if ((edgeWord.test(before.at(-1) ?? '') && edgeWord.test(said[0] ?? '')) ||
       (edgeWord.test(after[0] ?? '') && edgeWord.test(said.at(-1) ?? ''))) return null;
   if (!safeRemainder(state, childText(`${before} ${after}`))) return null;
-  const parsed = readReply(state, said);
+  const whole = readReply(state, said);
+  const parsed = whole.kind === 'unclear' ? readReply(state, loneNumber(state, said) ?? said) : whole;
   return parsed.kind === 'answer' && parsed.match !== 'wrong' ? parsed : null;
 };

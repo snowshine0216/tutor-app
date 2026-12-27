@@ -48,7 +48,7 @@ const SHARED_RULES = [
   `together / togetherZh 各只写 ${SPOKEN_LIMITS.togetherSentences} 句陈述，含 ${SPOKEN_LIMITS.noQuestions} 个问号，只示范当步，可以说出当步的结果，不加第二句或另问一句。系统会追加下一问或 closingQuestion，收尾时还可能在回顾第一步后附上答案。`,
   '每步写 clue（英文题也写 clueZh）：一句最多 45 个字符的陈述，只说看哪里、想什么，不写算式、结果或关键词的意思，不能说出当步或最终答案。',
   '最后一步的 check 必须匹配正确答案；accepted 只列题目要写的答案，不加翻译。所有 question、hint、clue 和中文版本都不能说出最终答案；仅最后一步的 together / togetherZh 可以示范答案。不要拼出答案。提到原题选项时，用 还是 / or 同时说出两个，或都不说。',
-  'closingQuestion 请她用自己的话说第一步怎么做。语气温暖、简短、不责备。',
+  '题目要的最终答案只在最后一步问，前面的步骤只找线索。closingQuestion 请她用自己的话说第一步怎么做。语气温暖、简短、不责备。',
 ];
 
 const plannerRules = (kind: TeachKind): readonly string[] => {
@@ -56,7 +56,7 @@ const plannerRules = (kind: TeachKind): readonly string[] => {
   if (kind === 'english' || kind === 'chinese') return [
     ...SHARED_RULES, accepted,
     '数字只用题目、当前问题或提示里已有的数。',
-    ...(kind === 'english' ? ['accepted 给出两种语言可答的词；题目的标准答案、原样复述的选项和数字可共用。'] : []),
+    ...(kind === 'english' ? ['每个 check 和 hintCheck 的 accepted 都要同时有英文和中文的说法，例如 ["more than one","不止一个"]；只有题目的标准答案、原样复述的选项和数字可以只写一种。'] : []),
   ];
   return [
     ...SHARED_RULES, accepted,

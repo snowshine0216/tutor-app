@@ -39,7 +39,7 @@ const optionMentioned = (text: string, key: string, item: TeachItem): boolean =>
   if (!functionWord.test(key)) return answerForms(key).some((word) => matches(text, phrase(word)));
   if (explicit(text, target) || writtenSentence(text, item, key)) return true;
   if ([...text.matchAll(quoted)].some((q) => matches(q[1]!, target))) return true;
-  return matches(text, `(?:^|\\b(?:not|or|with)\\s+|还是|或者)${target}(?=[\\s,，.!?。！？]|$)`) &&
+  return matches(text, `(?:^|\\b(?:not|or|with)\\s+|(?:还是|或者)\\s*)${target}(?=[\\s,，.!?。！？:：]|$)`) &&
     !matches(text, `^${target}\\s+[a-z]+`) || matches(text, `${target}${quoteGap}(?=$|[,.!?。！？])`);
 };
 

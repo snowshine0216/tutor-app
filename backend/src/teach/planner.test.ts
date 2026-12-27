@@ -141,3 +141,16 @@ it('PLAN: a repairable first reply starts the talk without a second model call',
   expect(provider.calls).toHaveLength(1);
   expect(result.ok && result.plan.steps[2]).toMatchObject({ goal: steps[2]!.question, together: '10 - 8 = 2。' });
 });
+
+it('PLAN: a usable first plan is kept when the rewrite for its clue turns out worse', { meta: { guards: ['R367.104'] } }, async () => {
+  const source = JSON.parse(goodPlanJson) as TeachPlan;
+  const first = { ...source, steps: source.steps.map((step, i) => ({ ...step, clue: i === 1 ? '答案是 5。' : '看看题上的线索。' })) };
+  const { deps, provider } = makeDeps([JSON.stringify(first), badPlanJson]);
+  const result = await createPlan(deps, item);
+  expect(provider.calls).toHaveLength(2);
+  expect(result).toMatchObject({ ok: true, attempts: 2 });
+  expect(result.ok && result.plan.steps.map(({ question, clue }) => [question, clue])).toEqual(
+    first.steps.map(({ question }, i) => [question, i === 1 ? undefined : '看看题上的线索。']));
+  const broken = makeDeps([JSON.stringify(first), new Error('network down')]);
+  expect((await createPlan(broken.deps, item)).ok).toBe(true);
+});

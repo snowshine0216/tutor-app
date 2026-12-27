@@ -1,5 +1,6 @@
 // Sentences and plans a real model wrote in the second recording that the checker refused although they were right.
 import { describe, expect, it } from 'vitest';
+import { hasSingleOption } from './answer-leak';
 import { checkClues, leaksFinalAnswer, numberStatementProblems, planProblems, repairPlan, type TeachItem, type TeachPlan, type TeachStep } from './index';
 
 const choice = (accepted: string[], wrong?: string[]) => ({ kind: 'accepted' as const, accepted, wrong });
@@ -97,4 +98,24 @@ it('PLAN: a clue may use an earlier result and name the calculation, but not its
   const refused = clued('个位是 2。', '10 减 4 剩 6。', '用上 7 这个数。').join();
   expect(refused).toMatch(/step 1 clue: gives away.*step 2 clue: gives away.*step 3 clue: uses an ungrounded number/);
   expect(clued('用一个圆点。', '看 10。', '想想 6。').join()).toMatch(/step 1 clue: uses an ungrounded number/);
+});
+
+it('PLAN: sharing part of a number to make ten may be told in the question', { meta: { guards: ['R367.101'] } }, () => {
+  const yes = ['4 拆出 1 给 9 凑十，4 还剩几？', '4 个圆点里分 1 个给 9，4 还剩几个？', '多出的 6 块分成两份一样多，一份比 6 少还是多？'];
+  expect(yes.filter((line) => numberStatementProblems(line).length)).toEqual([]);
+  const no = ['4 拆出 2 给 9 凑十，4 还剩几？', '4 个圆点里分 5 个给 5，4 还剩几个？', '4 个圆点里不分 1 个给 9，4 还剩几个？', '多出的 7 块分成两份一样多，一份比 7 少还是多？'];
+  expect(no.filter((line) => !numberStatementProblems(line).length)).toEqual([]);
+});
+
+it('PLAN: both options count when a colon follows the second one', { meta: { guards: ['R367.102'] } }, () => {
+  expect(['This or These: ___ are two pens?', 'This 还是 These：___ are two pens？'].filter((line) => hasSingleOption(line, pens))).toEqual([]);
+  expect(hasSingleOption('Pick These: ___ are two pens?', pens)).toBe(true);
+});
+
+it('PLAN: an English number word is an answer in both languages', { meta: { guards: ['R367.103'] } }, () => {
+  const en = (accepted: string[]) => ({ ...step('How many pens?', choice(accepted, ['one']), 'There are two pens.'), questionZh: '有几支笔？', hintZh: '有几支笔？', togetherZh: '有两支笔。' });
+  const last = { ...step('This or These?', choice(['These'], ['This']), 'These are two pens on the box.'), questionZh: '用 This 还是 These？', hintZh: '用 This 还是 These？', togetherZh: '用 These。' };
+  const problems = (accepted: string[]) => planProblems(plan([en(accepted), last], 'What did you look at?'), pens).join();
+  expect(problems(['two'])).toBe('');
+  expect(problems(['many'])).toMatch(/both languages/);
 });

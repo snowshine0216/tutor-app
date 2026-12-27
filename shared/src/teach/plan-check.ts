@@ -10,7 +10,7 @@ import type { StepCheck, TeachItem, TeachStep } from './types';
 
 const isBilingual = (check: Extract<StepCheck, { kind: 'accepted' }>, item: TeachItem): boolean => {
   const hasHan = (text: string) => /\p{Script=Han}/u.test(text);
-  const shared = (answer: string) => /^\d+$/.test(answer) || sameTeachAnswer(item.correctAnswer, answer) || item.options?.some((option) => sameTeachAnswer(option, answer));
+  const shared = (answer: string) => numberReply(answer) !== null || sameTeachAnswer(item.correctAnswer, answer) || item.options?.some((option) => sameTeachAnswer(option, answer));
   return check.accepted.some(shared) || (check.accepted.some(hasHan) && check.accepted.some((a) => /[a-z]/i.test(a)));
 };
 
