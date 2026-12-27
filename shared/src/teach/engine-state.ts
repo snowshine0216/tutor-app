@@ -1,4 +1,4 @@
-import { closingLine, HOW_QUESTION, nextLine, stepHint, stepQuestion, togetherAdvanceLine } from './lines';
+import { closingLine, HOW_PROMPT, nextLine, stepHint, stepQuestion, togetherAdvanceLine } from './lines';
 import type { SayReason, TeachEffect, TeachOutput, TeachState, TeachStep } from './types';
 
 export const stepAt = (state: TeachState, index = state.stepIndex): TeachStep => {
@@ -8,7 +8,7 @@ export const stepAt = (state: TeachState, index = state.stepIndex): TeachStep =>
 };
 
 export const currentPrompt = (state: TeachState): string => {
-  if (state.awaitingHow) return HOW_QUESTION;
+  if (state.awaitingHow) return HOW_PROMPT;
   if (state.inClosing) return state.plan.closingQuestion;
   return (state.awaitingHint ? stepHint : stepQuestion)(stepAt(state), state.language);
 };
@@ -22,14 +22,15 @@ export const say = (
   kind: 'say', source: 'plan', text, reason, stepIndex: state.stepIndex, language: state.language, ...extra,
 });
 
-export const endWith = (reason: 'done' | 'stopped' | 'max_turns' | 'suspect', revealAnswer: boolean, state: TeachState): TeachEffect => ({
+export const endWith = (reason: 'done' | 'stopped' | 'max_turns' | 'suspect' | 'revealed', revealAnswer: boolean, state: TeachState): TeachEffect => ({
   kind: 'end', reason, revealAnswer, ...(revealAnswer && state.activeNote ? { knowledgePoint: state.activeNote.topic } : {}),
 });
 
-export const finishTalk = (state: TeachState, text: string, reason: 'done' | 'stopped' | 'max_turns', revealAnswer: boolean): TeachOutput => {
-  const status = reason === 'done' ? 'ended_done' : reason === 'stopped' ? 'ended_stopped' : 'ended_turns';
-  const next: TeachState = { ...state, status, awaitingHow: false, inClosing: false };
-  return { state: next, effects: [say(next, text, reason === 'done' ? 'done' : reason === 'stopped' ? 'stop' : 'max_turns'), endWith(reason, revealAnswer, next)] };
+export const finishTalk = (state: TeachState, text: string, reason: 'done' | 'stopped' | 'max_turns' | 'revealed', revealAnswer: boolean): TeachOutput => {
+  const status = { done: 'ended_done', stopped: 'ended_stopped', max_turns: 'ended_turns', revealed: 'ended_revealed' } as const;
+  const reasonForLine = { done: 'done', stopped: 'stop', max_turns: 'max_turns', revealed: 'revealed' } as const;
+  const next: TeachState = { ...state, status: status[reason], awaitingHow: false, inClosing: false, awaitingHint: false, pendingLookupQuery: null };
+  return { state: next, effects: [say(next, text, reasonForLine[reason]), endWith(reason, revealAnswer, next)] };
 };
 
 export const switchToZh = (state: TeachState): TeachState => {

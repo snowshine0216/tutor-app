@@ -4,7 +4,7 @@ import type { Check, Cmp, Subject } from '../types';
 export type TeachKind = 'math_zh' | 'math_en' | 'english' | 'chinese';
 export type NoteState = 'learned' | 'review' | 'unknown';
 export type TalkLanguage = 'zh' | 'en';
-type TalkStatus = 'active' | 'ended_done' | 'ended_stopped' | 'ended_turns' | 'no_talk';
+type TalkStatus = 'active' | 'ended_done' | 'ended_stopped' | 'ended_turns' | 'ended_revealed' | 'no_talk';
 
 export type TeachNote = {
   id: number;
@@ -55,6 +55,7 @@ export type EngineEvent =
   | { type: 'child'; text: string }
   | { type: 'silence'; elapsedMs: number }
   | { type: 'stop' }
+  | { type: 'reveal_answer' }
   | { type: 'repeat' }
   | { type: 'dont_understand' }
   | { type: 'note_looked_up'; note: TeachNote | null; query: string };
@@ -62,13 +63,13 @@ export type EngineEvent =
 export type SayReason =
   | 'start' | 'next' | 'wrong' | 'miss_twice' | 'together' | 'unknown' | 'ack_only'
   | 'question' | 'off_topic' | 'early_right' | 'early_wrong' | 'english_zh'
-  | 'silence' | 'repeat' | 'closing' | 'done' | 'stop' | 'max_turns' | 'suspect' | 'clarify' | 'hint_right';
+  | 'silence' | 'repeat' | 'closing' | 'done' | 'stop' | 'max_turns' | 'suspect' | 'clarify' | 'hint_right' | 'revealed';
 
 export type TeachEffect =
   | { kind: 'lookup'; trigger: 'miss_twice' | 'question'; query: string }
-  | { kind: 'say'; source: 'plan' | 'model'; text: string; reason: SayReason; stepIndex: number; returnQuestion?: string; childText?: string; language: TalkLanguage }
+  | { kind: 'say'; source: 'plan' | 'model'; text: string; reason: SayReason; stepIndex: number; returnQuestion?: string; childText?: string; lookupQuery?: string; language: TalkLanguage }
   | { kind: 'wait' }
-  | { kind: 'end'; reason: 'done' | 'stopped' | 'max_turns' | 'suspect'; revealAnswer: boolean; knowledgePoint?: string };
+  | { kind: 'end'; reason: 'done' | 'stopped' | 'max_turns' | 'suspect' | 'revealed'; revealAnswer: boolean; knowledgePoint?: string };
 
 export type TeachState = {
   item: TeachItem;

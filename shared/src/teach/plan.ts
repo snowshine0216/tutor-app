@@ -71,9 +71,10 @@ const kindProblems = (plan: TeachPlan, item: TeachItem): string[] => {
   const first = plan.steps[0];
   if (!first) return [];
   if (item.kind === 'math_en') {
+    const spoken = stepQuestion(first, 'zh');
     return [
-      ...(translatesWholeEnglishQuestion(first.question, item) ? ['step 1: translates the whole English question'] : []),
-      ...(mentionsEnglishKeyWord(first.question, item) ? [] : ['step 1: maths in English must start with English key words']),
+      ...(translatesWholeEnglishQuestion(spoken, item) ? ['step 1: translates the whole English question'] : []),
+      ...(mentionsEnglishKeyWord(spoken, item) ? [] : ['step 1: maths in English must start with English key words']),
     ];
   }
   return item.kind === 'english' && hasChinese(first.question) ? ['step 1: English question must start in English'] : [];
@@ -93,7 +94,7 @@ const stepLineProblems = (plan: TeachPlan, item: TeachItem, step: TeachStep, i: 
   const q = stepQuestion(step, lang);
   const nextStep = isLast ? null : plan.steps[i + 1]!;
   return [
-    ...(i === 0 ? checkLine(`start/${lang}`, startLine(item, step, lang), ctx) : checkLine(`step ${i + 1} next/${lang}`, nextLine(step, lang), ctx)),
+    ...(i === 0 ? checkLine(`start/${lang}`, startLine(item, step, lang), { ...ctx, worksheetOpening: true }) : checkLine(`step ${i + 1} next/${lang}`, nextLine(step, lang), ctx)),
     ...checkLine(`step ${i + 1} soft_miss/${lang}`, softMissLine(step, lang), ctx),
     ...checkLine(`step ${i + 1} miss_twice/${lang}`, missTwiceLine(item, step, lang), ctx),
     ...checkLine(`step ${i + 1} together/${lang}`, togetherAdvanceLine(step, nextStep, plan.closingQuestion, lang), { ...ctx, isLastStep: isLast || i + 1 === plan.steps.length - 1, answerRevealed: isLast }),

@@ -1,4 +1,5 @@
 // Teaching-only guard. Keep the shared hint policy independent.
+import { afterWorksheetQuote } from './lines';
 import { leaksFinalAnswer } from './answer-leak';
 import { asNumbers, hasFalseEquation } from './math-claims';
 import { countQuestions, splitSentences } from './speech-shape';
@@ -46,6 +47,7 @@ type SpokenCheckContext = {
   understandingDone: boolean;
   allowNoQuestion?: boolean;
   language?: TalkLanguage;
+  worksheetOpening?: boolean;
 };
 
 const lengthProblem = (text: string, maxLength: number) =>
@@ -75,12 +77,15 @@ const translationProblem = (text: string, ctx: SpokenCheckContext) =>
   !ctx.understandingDone && translatesWholeEnglishQuestion(text, ctx.item)
     ? ['translates the whole English question before understanding'] : [];
 
-export const checkSpokenLine = (text: string, ctx: SpokenCheckContext, allowLastStepAnswer = ALLOW_LAST_STEP_ANSWER): string[] => [
-  ...sentenceProblem(text),
-  ...lengthProblem(text, SPOKEN_LIMITS.length[ctx.language ?? 'zh']),
-  ...questionCountProblem(text, Boolean(ctx.allowNoQuestion)),
-  ...(hasFalseEquation(text) ? ['contains a false calculation'] : []),
-  ...leakProblem(text, ctx, allowLastStepAnswer),
-  ...learnedProblem(text, ctx),
-  ...translationProblem(text, ctx),
-];
+export const checkSpokenLine = (text: string, ctx: SpokenCheckContext, allowLastStepAnswer: boolean = ALLOW_LAST_STEP_ANSWER): string[] => {
+  const claim = ctx.worksheetOpening ? afterWorksheetQuote(text, ctx.item, ctx.language ?? 'zh') : text;
+  return [
+    ...sentenceProblem(text),
+    ...lengthProblem(text, SPOKEN_LIMITS.length[ctx.language ?? 'zh']),
+    ...questionCountProblem(text, Boolean(ctx.allowNoQuestion)),
+    ...(hasFalseEquation(claim) ? ['contains a false calculation'] : []),
+    ...leakProblem(claim, ctx, allowLastStepAnswer),
+    ...learnedProblem(claim, ctx),
+    ...translationProblem(claim, ctx),
+  ];
+};

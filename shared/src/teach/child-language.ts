@@ -13,7 +13,13 @@ export const pureAck = /^(?:嗯+|哦+|啊+|懂了|明白了|知道了|会了)$/;
 export const acknowledgement = /^(?:嗯+|哦+|啊+|好+|好的|行|可以|懂了|明白了|知道了|会了|是啊?|对啊?|ok|okay|got it|yes|yeah|sure)$/i;
 export const yesNoQuestion = /(?:是不是|对不对|好不好|行不行|能不能|可不可以|够不够|吗[？?\s]*$|\b(?:is|are|do|does|can|did|will)\b)/i;
 
-export const stopRequested = (text: string): boolean => stop.test(bareReply(childText(text)));
+const reveal = /^(?:我(?:想|要)(?:先)?|直接)?(?:看|告诉我)(?:正确)?答案$|^(?:show|tell) me the answer(?: please)?$/i;
+
+export const immediateChildAction = (text: string) => {
+  const bare = bareReply(childText(text));
+  if (stop.test(bare)) return 'stop';
+  return reveal.test(bare) ? 'reveal_answer' : null;
+};
 
 export const childControl = (text: string) => {
   const bare = bareReply(text);

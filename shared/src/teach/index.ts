@@ -4,3 +4,4 @@ export * from './lines';
 export * from './plan';
 export * from './parse-child';
 export * from './engine';
+export { numberReply } from './numbers';

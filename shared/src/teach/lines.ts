@@ -13,12 +13,21 @@ const stepTogether = (step: TeachStep, lang: TalkLanguage): string =>
 
 const trimEndPunct = (s: string): string => s.trim().replace(/[。！!，,]+$/g, '');
 
-export const startLine = (item: TeachItem, firstStep: TeachStep, lang: TalkLanguage): string => {
-  const first = stepQuestion(firstStep, lang);
-  const wrote = item.studentAnswer.trim();
-  if (lang === 'en') return wrote ? `You chose "${wrote}". ${first}` : first;
-  return wrote ? `你写的是 ${wrote}，我们一起看看。${first}` : `我们一起看看这题。${first}`;
+const quote = (text: string) => `“${text.trim().replace(/“/g, '‘').replace(/”/g, '’')}”`;
+
+const worksheetPrelude = (item: TeachItem, lang: TalkLanguage): string => {
+  const answer = item.studentAnswer.trim();
+  if (lang === 'en') return answer ? `You chose ${quote(answer)}. ` : '';
+  return answer ? `你写的是${quote(answer)}，我们一起看看。` : '我们一起看看这题。';
 };
+
+export const afterWorksheetQuote = (text: string, item: TeachItem, lang: TalkLanguage): string => {
+  const prelude = worksheetPrelude(item, lang);
+  return text.startsWith(prelude) ? text.slice(prelude.length) : text;
+};
+
+export const startLine = (item: TeachItem, firstStep: TeachStep, lang: TalkLanguage): string =>
+  worksheetPrelude(item, lang) + stepQuestion(firstStep, lang);
 
 export const nextLine = (step: TeachStep, lang: TalkLanguage, prefix?: string): string =>
   `${prefix ?? (lang === 'en' ? 'Right! ' : '对！')}${stepQuestion(step, lang)}`;
@@ -56,9 +65,9 @@ export const closingDontUnderstandLine = (closingQ: string, lang: TalkLanguage):
   lang === 'en' ? `No problem, let's keep it simple. ${closingQ}` : `没关系，用你自己的话说就行。${closingQ}`;
 
 export const closingLine = (item: TeachItem, closingQ: string, usedTogether: boolean, lang: TalkLanguage): string => {
-  const ans = item.correctAnswer;
+  const ans = quote(item.correctAnswer);
   if (item.kind === 'english') {
-    const lead = usedTogether ? `Yes, we got "${ans}" together!` : `Yes, "${ans}"!`;
+    const lead = usedTogether ? `Yes, we got ${ans} together!` : `Yes, ${ans}!`;
     return `${lead} ${closingQ}`;
   }
   if (item.kind === 'chinese') {
@@ -70,21 +79,22 @@ export const closingLine = (item: TeachItem, closingQ: string, usedTogether: boo
 };
 
 export const endLine = (item: TeachItem, activeNoteTopic: string | undefined, lang: TalkLanguage): string => {
-  const ans = item.correctAnswer;
+  const ans = quote(item.correctAnswer);
   if (lang === 'en') {
-    return activeNoteTopic ? `Great job, we used "${activeNoteTopic}"! The answer is "${ans}".` : `Great job! The answer is "${ans}".`;
+    return activeNoteTopic ? `Great job, we used ${quote(activeNoteTopic)}! The answer is ${ans}.` : `Great job! The answer is ${ans}.`;
   }
-  return activeNoteTopic ? `太棒了，今天用了“${activeNoteTopic}”！答案是 ${ans}。` : `太棒了！答案是 ${ans}。`;
+  return activeNoteTopic ? `太棒了，今天用了${quote(activeNoteTopic)}！答案是 ${ans}。` : `太棒了！答案是 ${ans}。`;
 };
 
 export const endDontKnowLine = (item: TeachItem, firstStep: TeachStep, lang: TalkLanguage): string => {
   const summary = trimEndPunct(stepTogether(firstStep, lang));
   return lang === 'en'
-    ? `That's okay, step one is: ${summary}. The answer is "${item.correctAnswer}".`
-    : `没关系，这题第一步是：${summary}。答案是 ${item.correctAnswer}。`;
+    ? `That's okay, step one is: ${summary}. The answer is ${quote(item.correctAnswer)}.`
+    : `没关系，这题第一步是：${summary}。答案是 ${quote(item.correctAnswer)}。`;
 };
 
-export const HOW_QUESTION = '哇，你算出答案了！你是怎么想的？';
+export const HOW_PROMPT = '你是怎么想的？';
+export const HOW_QUESTION = `哇，你算出答案了！${HOW_PROMPT}`;
 export const STOP_LINE = '好呀，我们先停在这里，想听再叫我。';
 export const MAX_TURNS_LINE = '今天我们聊了不少，先歇一歇吧。';
 export const SUSPECT_LINE = '这题需要和大人一起看哦。';

@@ -24,9 +24,9 @@ const kindGuidance = (kind: TeachKind): string => {
 const noteStateGuidance = (grade: string, note?: TeachNote): string => {
   if (!note) return `没有相关学习记录：用适合${grade}的简单方法从零开始教，用看得见的东西（手指、圆点或关键词），绝不要说“我们学过”。`;
   if (note.state === 'learned') {
-    return `如果判断记录“${note.topic}”匹配（noteFits=true），请在第一次用到这个方法的步骤提问里点出它的名字，说“我们学过的‘${note.topic}’”。`;
+    return '如果判断记录匹配（noteFits=true），第一次用到时从记录数据的 topic 读出名字，说“我们学过的……”；英文题放在 questionZh。';
   }
-  return `这条记录“${note.topic}”状态为 ${note.state}（未掌握/待复习）：从零开始用看得见的东西（手指、圆点或句子里的词）教，绝不要说“我们学过”。`;
+  return '这条记录未掌握或待复习：从零开始用看得见的东西（手指、圆点或句子里的词）教，绝不要说“我们学过”。';
 };
 
 const PLANNER_RULES = [
@@ -34,10 +34,11 @@ const PLANNER_RULES = [
   `steps 共 ${MIN_PLAN_STEPS} 到 ${MAX_PLAN_STEPS} 步，非空 goal、question、hint、together，带 check。hint 是更小的问题，带独立的 hintCheck，只检查提示的答案。`,
   `完整播报行（包括系统加上的开场、提示、下一问和收尾）最多 ${SPOKEN_LIMITS.sentences} 句，恰有 ${SPOKEN_LIMITS.questions} 个问号。`,
   `英语最多 ${SPOKEN_LIMITS.length.en} 字符，中文最多 ${SPOKEN_LIMITS.length.zh} 字符，空格和标点也算；结尾陈述可含 ${SPOKEN_LIMITS.noQuestions} 个问号。`,
+  '请给系统加的短句留约 25 个字符，开场还要引用她写的答案。',
   `question、hint 及其中文版本各直接写一个短问题，不加另一个陈述句；closingQuestion 也只问一件事。各含 ${SPOKEN_LIMITS.questions} 个问号，引用的英文句中的问号不算。`,
   `together / togetherZh 各只写 ${SPOKEN_LIMITS.togetherSentences} 句陈述，含 ${SPOKEN_LIMITS.noQuestions} 个问号，只示范当步，不加第二句或另问一句。系统会追加下一问或 closingQuestion，收尾时还可能在回顾第一步后附上答案。`,
   'check 和 hintCheck 均为 {"kind":"calc","expr":"10-8","expected":2} 或 {"kind":"accepted","accepted":["不够"],"wrong":["够"]}。算式必须能算出 expected，结果遵守本年级的数字规则；accepted 至少有一个非空答案。英语题的 check 和 hintCheck 都列出英文和中文可答的词；原样复述的选项或数字可共用。',
-  'whyWrong 用非空短句写错因。所有算式都必须正确；最后一步必须得出正确答案。错因和前面的步骤、提示、示范都不提前说出最终答案或给出新算式算出它。',
+  'whyWrong 用非空短句写错因。goal 和 whyWrong 也会发给模型，同样检查泄露答案和错误算式。所有算式都必须正确；最后一步必须得出正确答案。错因和前面的步骤、提示、示范都不提前说出最终答案或给出新算式算出它。',
   'closingQuestion 请她用自己的话说第一步怎么做。语气温暖、简短、不责备。数学用她看得见的东西，并采用本年级的常用方法。',
 ];
 
