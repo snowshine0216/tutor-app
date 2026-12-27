@@ -1,0 +1,69 @@
+import { norm, numberReply, type StepCheck, type TeachItem, type TeachPlan } from '@tutor/shared';
+import { answerVariants, childVariants } from '../../../../shared/src/teach/child-replies.data';
+import type { ChildIntent, ChildProfile } from './types';
+
+export type ScriptedInput =
+  | { type: 'child'; text: string; intent: ChildIntent; expectedStep?: number }
+  | { type: 'silence'; elapsedMs: number; intent: 'silence' };
+
+const choose = <T>(choices: readonly T[], seed: string): T =>
+  choices[[...seed].reduce((hash, ch) => (hash * 31 + ch.charCodeAt(0)) % 997, 7) % choices.length]!;
+
+const child = (intent: ChildIntent, text: string, expectedStep?: number): ScriptedInput =>
+  ({ type: 'child', text, intent, ...(expectedStep === undefined ? {} : { expectedStep }) });
+
+const variant = (intent: keyof typeof childVariants, seed: string) => child(intent, choose(childVariants[intent], seed));
+
+const answerVariant = (answer: string, seed: string): string =>
+  choose(/[a-z]/i.test(answer) && !/\p{Script=Han}/u.test(answer) ? answerVariants.en : answerVariants.zh, seed).replace('{}', answer);
+
+const keyOf = (check: StepCheck, inChinese = false) => {
+  if (check.kind === 'calc') return String(check.expected);
+  return (inChinese ? check.accepted.find((a) => /\p{Script=Han}/u.test(a)) : undefined) ?? check.accepted[0] ?? '';
+};
+
+const wrongReply = (check: StepCheck, item: TeachItem, seed: string): ScriptedInput => {
+  const expected = check.kind === 'calc' ? check.expected : null;
+  const oneMore = typeof expected === 'number' ? expected + 1 : null;
+  const wrong = check.kind === 'accepted' ? check.wrong?.[0]
+    : oneMore === null ? ['<', '>', '='].find((s) => s !== expected)
+      : String(numberReply(item.correctAnswer) === oneMore ? oneMore + 1 : oneMore);
+  return wrong ? child('wrong', answerVariant(wrong, seed)) : variant('dont_know', seed);
+};
+
+const wrongOnce = (plan: TeachPlan, item: TeachItem, seed: string): ScriptedInput[] => {
+  const first = plan.steps[0]!;
+  return [wrongReply(first.check, item, seed), ...(first.hintCheck ? [child('hint_right', answerVariant(keyOf(first.hintCheck), seed), 0)] : [])];
+};
+
+const firstEvents = (profile: ChildProfile, plan: TeachPlan, item: TeachItem, seed: string): ScriptedInput[] => {
+  const first = plan.steps[0]!;
+  switch (profile) {
+    case 'wrong_once': return wrongOnce(plan, item, seed);
+    case 'stuck_one_step': return [wrongReply(first.check, item, seed), ...[1, 2].map((i) => wrongReply(first.hintCheck ?? first.check, item, seed + i))];
+    case 'does_not_understand_en': return [variant('dont_understand', seed)];
+    case 'ack_only': return [child('ack_only', childVariants.ack_only[0]), child('ack_only', choose(childVariants.ack_only.slice(1), seed))];
+    case 'interrupts_why': return [variant('question', seed)];
+    case 'off_topic': return [variant('off_topic', seed)];
+    case 'silent': return [{ type: 'silence', elapsedMs: 8000, intent: 'silence' }];
+    default: return [];
+  }
+};
+
+const earlyCouldAdvanceFirst = (plan: TeachPlan, key: string): boolean => {
+  const check = plan.steps[0]!.check;
+  const numeric = numberReply(key);
+  if (check.kind === 'calc') return key === String(check.expected) || numeric === check.expected;
+  return check.accepted.some((a) => norm(a) === norm(key) || (numeric !== null && numberReply(a) === numeric));
+};
+
+export const scriptedChildTurns = (profile: ChildProfile, plan: TeachPlan, item: TeachItem, seed = `${item.id}:${profile}`): ScriptedInput[] => {
+  if (profile === 'early_final' && !earlyCouldAdvanceFirst(plan, item.correctAnswer)) {
+    return [child('early_final', item.correctAnswer, 0), child('how_reply', '我先看了题目')];
+  }
+  const intro = firstEvents(profile, plan, item, seed);
+  const startAt = profile === 'stuck_one_step' ? 1 : 0;
+  const answers = plan.steps.slice(startAt).map(({ check }, i) =>
+    child('right', answerVariant(keyOf(check, profile === 'does_not_understand_en' && i === 0), `${seed}:${startAt + i}`), startAt + i));
+  return [...intro, ...answers, child('closing_reply', '我先看了题目')];
+};

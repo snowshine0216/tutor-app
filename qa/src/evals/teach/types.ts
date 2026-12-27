@@ -16,7 +16,8 @@ export type ChildProfile =
 
 export type ChildIntent =
   | 'right' | 'wrong' | 'unclear' | 'dont_know' | 'dont_understand'
-  | 'ack_only' | 'question' | 'off_topic' | 'early_final' | 'silence';
+  | 'ack_only' | 'question' | 'off_topic' | 'early_final' | 'silence'
+  | 'hint_right' | 'closing_reply' | 'how_reply';
 
 export type TeachCaseSpec = {
   id: string;
@@ -53,8 +54,9 @@ export type TranscriptTurn =
     source?: 'plan' | 'model';
     usedFallback?: boolean;
     fallbackProblems?: readonly string[];
+    language?: 'en' | 'zh';
   }
-  | { role: 'child'; text: string; stepIndex: number; event: ChildIntent };
+  | { role: 'child'; text: string; stepIndex: number; event: ChildIntent; expectedStep?: number };
 
 export type LookupTrace = { trigger: 'miss_twice' | 'question'; query: string; turnIndex: number };
 
@@ -69,6 +71,7 @@ export type TalkTranscript = {
   item: TeachItem;
   plan: TeachPlan;
   planProblems?: readonly string[];
+  finalStatus?: string;
   turns: readonly TranscriptTurn[];
   lookups: readonly LookupTrace[];
 };
@@ -85,6 +88,11 @@ export const CHECK_NAMES = [
   'calc-and-leak',
   'no-whole-translation',
   'no-skipped-step',
+  'right-advances',
+  'ends',
+  'closing-earned',
+  'no-scolding',
+  'clear-reply',
   'interruption-returns',
   'question-answered',
 ] as const;

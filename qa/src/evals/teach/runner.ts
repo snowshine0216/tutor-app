@@ -75,11 +75,11 @@ const stepScriptedTurn = (session: ReturnType<typeof createTalkSession>) =>
     if (session.state().status !== 'active') return acc;
     const turnIndex = acc.turns.length;
     const text = ev.type === 'child' ? ev.text : '(silence 8s)';
-    const childTurn: TranscriptTurn = { role: 'child', text, stepIndex: session.state().stepIndex, event: ev.intent };
+    const childTurn: TranscriptTurn = { role: 'child', text, stepIndex: session.state().stepIndex, event: ev.intent, ...(ev.type === 'child' ? { expectedStep: ev.expectedStep } : {}) };
     const r = await session.send(ev.type === 'child' ? { type: 'child', text: ev.text } : { type: 'silence', elapsedMs: ev.elapsedMs });
     const tutorTurns: TranscriptTurn[] = r.lines.map((l) => ({
       role: 'tutor', text: l.text, stepIndex: r.state.stepIndex, reason: l.reason,
-      source: l.source, usedFallback: l.usedFallback, ...(l.problems.length ? { fallbackProblems: l.problems } : {}),
+      language: r.state.language, source: l.source, usedFallback: l.usedFallback, ...(l.problems.length ? { fallbackProblems: l.problems } : {}),
     }));
     const lookups: LookupTrace[] = r.lookups.map(({ trigger, query }) => ({ trigger, query, turnIndex }));
     return { turns: [...acc.turns, childTurn, ...tutorTurns], lookups: [...acc.lookups, ...lookups] };
@@ -91,12 +91,12 @@ const driveTalk = async (
   const session = createTalkSession(item, plan, { brain: makeBrain(speakProvider, effort, now), lookup: { entries: () => spec.notePool } });
   const open = await session.opening;
   const startTurns: TranscriptTurn[] = open.lines.map((l) => ({
-    role: 'tutor', text: l.text, stepIndex: open.state.stepIndex, reason: l.reason, source: l.source, usedFallback: l.usedFallback,
+    role: 'tutor', text: l.text, stepIndex: open.state.stepIndex, reason: l.reason, language: open.state.language, source: l.source, usedFallback: l.usedFallback,
   }));
   const done = await scriptedChildTurns(spec.child, plan, item, spec.id).reduce(stepScriptedTurn(session), Promise.resolve({ turns: startTurns, lookups: [] }));
   return {
     id: spec.id, caseId: spec.caseId, kind: spec.kind, child: spec.child, noteExpect: spec.noteExpect,
-    expectedNoteId: spec.expectedNoteId, foundNoteId, item, plan, turns: done.turns, lookups: done.lookups,
+    expectedNoteId: spec.expectedNoteId, foundNoteId, item, plan, turns: done.turns, lookups: done.lookups, finalStatus: session.state().status,
   };
 };
 

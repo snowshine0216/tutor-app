@@ -180,3 +180,19 @@ it('EVAL: estimating or declining an unapproved recording never probes for a cre
   expect(declined.status).toBe(1);
   expect(declined.stderr).toContain('Set ALLOW_SPEND=1');
 });
+
+it('EVAL: the Chinese maths scripts finish validated offline conversations', { meta: { guards: ['R367.39'] } }, async () => {
+  const spec = talks.find((talk) => talk.id === 'm1:always_right')!;
+  const profiles = [...new Set(talks.map((talk) => talk.child))].filter((profile) => profile !== 'does_not_understand_en');
+  const speaker = (r: { prompt: string }) => {
+    const question = r.prompt.match(/必须回到的提问：(.*)/)?.[1];
+    const text = question ? JSON.stringify({ say: `我们来看个位。${JSON.parse(question)}` })
+      : r.prompt.includes('教学对话计划') ? JSON.stringify(basePlan) : '{"items":[{"i":0,"notes":[1]}]}';
+    return { text, usage: { inputTokens: 1, cachedInputTokens: 0, outputTokens: 1 }, latencyMs: 0, finishReason: 'stop' };
+  };
+  for (const profile of profiles) {
+    const provider = { ...fakeProvider([]), complete: async (r: { prompt: string }) => speaker(r) };
+    const { checked } = await runTeachTalkLive({ ...spec, id: `m1:${profile}`, child: profile }, provider, 'low', () => new Date());
+    expect(Object.entries(checked.checks).filter(([, result]) => result.status === 'fail'), profile).toEqual([]);
+  }
+});

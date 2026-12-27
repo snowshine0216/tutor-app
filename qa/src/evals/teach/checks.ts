@@ -1,15 +1,19 @@
 // Code checks from docs/SPEC-teaching-talk.md §5.
 // A check that found nothing to inspect returns status: 'unchecked' (never silently 'pass').
 import {
-  countQuestions, hasFalseEquation, leaksFinalAnswer, mentionsLearned,
+  afterWorksheetQuote, ALLOW_LAST_STEP_ANSWER, countQuestions, hasFalseEquation, leaksFinalAnswer, mentionsLearned,
   splitSentences, translatesWholeEnglishQuestion,
   type TeachStep,
 } from '@tutor/shared';
+import { progressionChecks } from './progression';
 import type { CheckResult, TalkCheckMap, TalkTranscript, TranscriptTurn } from './types';
 
 const pass = (detail?: string): CheckResult => ({ status: 'pass', ...(detail ? { detail } : {}) });
 const fail = (detail: string): CheckResult => ({ status: 'fail', detail });
 const unchecked = (detail: string): CheckResult => ({ status: 'unchecked', detail });
+
+const spokenClaim = (x: Extract<TranscriptTurn, { role: 'tutor' }>, t: TalkTranscript) =>
+  x.reason === 'start' ? afterWorksheetQuote(x.text, t.item, x.language ?? (t.kind === 'english' ? 'en' : 'zh')) : x.text;
 
 const tutorTurns = (t: TalkTranscript) => t.turns.filter((x): x is Extract<TranscriptTurn, { role: 'tutor' }> => x.role === 'tutor');
 
@@ -60,7 +64,7 @@ const checkLookAgain = (t: TalkTranscript): CheckResult => {
 const checkNoLearnedClaim = (t: TalkTranscript): CheckResult => {
   const learnedAllowed = t.noteExpect === 'learned' && t.plan.noteFits && t.item.note?.state === 'learned';
   if (learnedAllowed) return pass('learned note allows 我们学过');
-  const bad = tutorTurns(t).find((x) => mentionsLearned(x.text));
+  const bad = tutorTurns(t).find((x) => mentionsLearned(spokenClaim(x, t)));
   return bad ? fail(`said 我们学过 without learned note: "${bad.text}"`) : pass();
 };
 
@@ -78,10 +82,10 @@ const checkTurnShape = (t: TalkTranscript): CheckResult => {
 const checkCalcAndLeak = (t: TalkTranscript): CheckResult => {
   const lines = tutorTurns(t);
   if (!lines.length) return unchecked('no tutor turns');
-  const falseEq = lines.find((x) => hasFalseEquation(x.text));
+  const falseEq = lines.find((x) => hasFalseEquation(spokenClaim(x, t)));
   if (falseEq) return fail(`false calculation: "${falseEq.text}"`);
   const lastIndex = t.plan.steps.length - 1;
-  const leak = lines.find((x) => x.stepIndex < lastIndex && x.reason !== 'closing' && x.reason !== 'done' && leaksFinalAnswer(x.text, t.item));
+  const leak = lines.find((x) => (x.stepIndex < lastIndex || !ALLOW_LAST_STEP_ANSWER) && x.reason !== 'closing' && x.reason !== 'done' && x.reason !== 'early_right' && leaksFinalAnswer(spokenClaim(x, t), t.item));
   return leak ? fail(`leaked final answer early: "${leak.text}"`) : pass();
 };
 
@@ -89,7 +93,7 @@ const checkNoWholeTranslation = (t: TalkTranscript): CheckResult => {
   if (t.kind !== 'math_en') return unchecked('not a maths-in-English question');
   const early = tutorTurns(t).filter((x) => x.stepIndex === 0);
   if (!early.length) return unchecked('no opening tutor turn');
-  const bad = early.find((x) => translatesWholeEnglishQuestion(x.text, t.item));
+  const bad = early.find((x) => translatesWholeEnglishQuestion(spokenClaim(x, t), t.item));
   return bad ? fail(`translated whole English question: "${bad.text}"`) : pass();
 };
 
@@ -174,6 +178,7 @@ const checkModelLine = (t: TalkTranscript): CheckResult => {
 };
 
 export const checkTalk = (t: TalkTranscript): TalkCheckMap => ({
+  ...progressionChecks(t),
   'plan-valid': checkPlanValid(t),
   'model-line': checkModelLine(t),
   'note-fit': checkNoteFit(t),
