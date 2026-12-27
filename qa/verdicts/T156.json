@@ -1,0 +1,121 @@
+{
+  "statement": {
+    "schema": 1,
+    "task": "T156",
+    "candidate": "a730b98a7c8ab3d1c2a518403a0aaa918d759c37",
+    "builderId": "agent-builder",
+    "runId": "20261227-072139-a730b98",
+    "policyDigest": "d558b50250f5d31ae256ad2c772070a9c3b9e63c2af2da42adb7acf200d2f2db",
+    "criteria": [
+      "START",
+      "BATCH",
+      "HINT",
+      "KEEP",
+      "PIN",
+      "PAIR",
+      "FAULT",
+      "REPLAY",
+      "H1"
+    ],
+    "evidenceDigest": "cb1760ea6d152b1961ab9a519e3e003596abc248492eacbff3d3fa5ef5d5b219",
+    "runStartedAt": "2026-12-27T07:21:39.370Z",
+    "reviewer": {
+      "id": "fresh-reviewer-t156",
+      "sessionId": "9a679eaf-916f-4fcd-a28e-04f1210433f2/fresh-reviewer-t156",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-27T07:59:27.000Z",
+    "counterexample": "Question 把 5 分成两部分，一部分是 3，另一部分是几？ (answer 2) with hint 5 可以分成 3 和 2。: main keeps the leaking hint, the candidate removes it. Tried against the exception: 5 只飞走 3 只，还剩几只？ with 两部分：3 和 2。要加还是减？ is removed. Contrived input that still gets through on the candidate but not on main: 披萨切成 5 块，吃了 3 块，还剩几块？ with 还剩两部分，要加还是减？",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "START",
+        "status": "MET",
+        "evidence": [
+          "qa/evals/rubrics/cards.yaml G-start entry",
+          "run 20261227-072139-a730b98: tests.json, 4 cited START tests each present once and passed",
+          "own run: qa/src/evals/rubrics (69 passed); injected faults in cli.ts"
+        ],
+        "finding": "The card is last, scope single, and its wording equals SPEC section 7 point 2, version 1.0. Removing the approval check, or separating the G-leak and G-start pools, each made a START test fail. The agree report prints 'Code check: none for G-start.'"
+      },
+      {
+        "id": "BATCH",
+        "status": "MET",
+        "evidence": [
+          "qa/evals/rubrics/batches/g-leak-v1.0-b1.parent.yaml and .second.yaml",
+          "run 20261227-072139-a730b98: tests.json, both cited BATCH tests passed",
+          "own run: npm run eval:rubric -- status and agree --rubric G-leak --batch 1"
+        ],
+        "finding": "My run gave 17 of 20 agreed, 0 of 3 failures caught, disagreements x08, x09 and x12, and 40 labels that count. Row checksums load. That the files equal what the readers originally handed in cannot be proven from the repository."
+      },
+      {
+        "id": "HINT",
+        "status": "MET",
+        "evidence": [
+          "backend/src/brain/prompts.ts",
+          "run 20261227-072139-a730b98: tests.json, 4 cited HINT tests passed",
+          "own comparison of the 570eb758 and candidate prompt builders"
+        ],
+        "finding": "For seven practice sources and one explain input, every Chinese and English prompt was identical to main. Every maths practice and explain prompt carried the rule exactly once. Whether a model follows the rule is not proven; the spec says so and leaves it to T148."
+      },
+      {
+        "id": "KEEP",
+        "status": "MET",
+        "evidence": [
+          "shared/src/hint.ts, hint.test.ts, hint-questions.test.ts",
+          "run 20261227-072139-a730b98: tests.json, 14 cited KEEP tests passed",
+          "own comparison of the 570eb758 and candidate filters on 45 constructed cases and 540 distinct recorded hints"
+        ],
+        "finding": "Listed good hints survive (parts with a leftover question, 先算哪一步, 要算两步, 一半), and the answer stated as a digit or Chinese numeral next to them is still removed. All 540 recorded hints get the same decision as on main. The candidate closes the leak where a question says 两部分 or two parts and the hint says 3 和 2. New keeps compared with main need the excused phrase itself to be the answer, e.g. 还剩几块 with 还剩两部分，要加还是减？; the spec allows this exception for direct leftover questions and the wording is contrived, so I judge it non-blocking. Follow-up, same on main: 把 5 分成两份 (or 2 部分, or English 2 parts) with 5 可以分成 3 和 2, and English 'There are two left.', are kept."
+      },
+      {
+        "id": "PIN",
+        "status": "MET",
+        "evidence": [
+          "qa/src/evals/rubrics/cards.ts",
+          "run 20261227-072139-a730b98: tests.json, cited PIN test passed",
+          "injected fault: pinned comparison disabled"
+        ],
+        "finding": "Changing wording and all stored fingerprints together is refused. Disabling the comparison made the PIN test fail. G-start is pinned too."
+      },
+      {
+        "id": "PAIR",
+        "status": "MET",
+        "evidence": [
+          "qa/src/evals/rubrics/sheet.ts",
+          "run 20261227-072139-a730b98: tests.json, 5 cited PAIR tests passed",
+          "injected faults: count, row id and card fingerprint checks disabled one at a time"
+        ],
+        "finding": "Each disabled check made its own PAIR test fail. The legacy G-leak sheets have no count and still load and count. Editing count as well is not caught; docs/qa/rubrics.md says so."
+      },
+      {
+        "id": "FAULT",
+        "status": "MET",
+        "evidence": [
+          "run 20261227-072139-a730b98: tests.json, 17 cited FAULT entries passed",
+          "own run of 17 injected faults against qa/src/evals/rubrics"
+        ],
+        "finding": "16 of 17 injected faults made a rubric test fail: fetch, multi-line import, voice card other than V-ask, header verdict, crosses-ten condition, older-version reuse, row order, card questions, zero count, count, repeated row, card copy, pin, approval, and shared pool or used-text exclusion. The survivor, dropping the direct used-source test in batch.ts, is equivalent because the same examples are excluded by their text. I did not re-prove that each fault passed the old tests."
+      },
+      {
+        "id": "REPLAY",
+        "status": "MET",
+        "evidence": [
+          "run 20261227-072139-a730b98: practice.json",
+          "own replay of both committed recordings with candidate and with 570eb758 prompts.ts and hint.ts"
+        ],
+        "finding": "Summaries and runs were identical between candidate and main on both recordings, and identical to practice.json in the run. Spend 0."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "tasks/plan-finish-first.md",
+          "qa/evidence/T156.yaml H1 parent entries dated 2026-12-27"
+        ],
+        "finding": "The recorded parent replies agree to the plan and to the card wording. They are relayed by the coordinating agent and I cannot authenticate them independently."
+      }
+    ]
+  }
+}
