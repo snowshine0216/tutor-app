@@ -40,13 +40,14 @@ const failureLines = (talks: readonly CheckedTalk[]): string[] =>
     }),
   );
 
-type ReportMetrics = { recording?: readonly TeachRecordedTalk[]; spentCny?: number };
+type ReportMetrics = { recording?: readonly TeachRecordedTalk[]; spentCny?: number; cutOffCalls?: number };
 
 export const formatTeachReport = (talks: readonly CheckedTalk[], metrics: ReportMetrics = {}): string => {
   const sections = KINDS.flatMap((k) => kindSection(k, talks));
   const fails = failureLines(talks);
   const head = `Teaching talk eval: ${talks.length} talks, ${fails.length} failure(s)`;
-  const cost = metrics.spentCny === undefined ? [] : [`Actual cost: ¥${metrics.spentCny.toFixed(4)}`];
+  const limits = metrics.cutOffCalls ? ` (includes ${metrics.cutOffCalls} cut-off calls charged at request limits)` : '';
+  const cost = metrics.spentCny === undefined ? [] : [`Actual cost: ¥${metrics.spentCny.toFixed(4)}${limits}`];
   const waits = metrics.recording ? formatRecordedWaits(metrics.recording) : [];
   return [head, ...cost, ...waits, ...sections, ...(fails.length ? ['Failures:', ...fails] : [])].join('\n');
 };

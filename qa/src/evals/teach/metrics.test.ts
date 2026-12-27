@@ -31,3 +31,12 @@ it('EVAL: reports actual spend and model waits including both attempts of retrie
   expect(report).toContain('plan with a retry (2): median 8.500 s, slowest 12.000 s');
   expect(report).toContain('spoken line (3): median 2.000 s, slowest 6.000 s');
 });
+
+it('EVAL: current estimate bills the longer prompts and hint checks at provider prices', { meta: { guards: ['R367.69'] } }, () => {
+  const sample = { cases: 14, talks: 28, model: 'deepseek-flash', fx: 7.1, at: offPeak };
+  const historical = estimateTeachCny(sample);
+  const projection = { plannerInput: 40_000, hintOutput: 3_000, speakerInput: 8_000, speakerCalls: 19 };
+  const updated = estimateTeachCny({ ...sample, projection });
+  expect(updated.speakCalls).toBe(19);
+  expect(updated.cny).toBeGreaterThan(historical.cny);
+});

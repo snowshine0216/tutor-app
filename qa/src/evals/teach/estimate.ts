@@ -10,7 +10,8 @@ const FIRST_RUN = {
   speak: { calls: 17, inputTokens: 4592, cachedInputTokens: 384, outputTokens: 6368 },
 };
 
-type EstimateInput = { cases: number; talks: number; model: string; fx: number; at: Date };
+type Projection = { plannerInput: number; hintOutput: number; speakerInput: number; speakerCalls: number };
+type EstimateInput = { projection?: Projection; cases: number; talks: number; model: string; fx: number; at: Date };
 type TeachEstimate = { cny: number; pickCalls: number; planCalls: number; speakCalls: number; model: string };
 
 const project = (sample: BrainUsage & { calls: number }, scale: number, o: EstimateInput) => {
@@ -23,5 +24,15 @@ export const estimateTeachCny = (o: EstimateInput): TeachEstimate => {
   const pick = project(FIRST_RUN.pick, o.cases / FIRST_RUN.cases, o);
   const plan = project(FIRST_RUN.plan, o.cases / FIRST_RUN.cases, o);
   const speak = project(FIRST_RUN.speak, o.talks / FIRST_RUN.talks, o);
+  if (o.projection) return currentEstimate(o, o.projection, pick, plan);
   return { cny: pick.cny + plan.cny + speak.cny, pickCalls: pick.calls, planCalls: plan.calls, speakCalls: speak.calls, model: o.model };
+};
+
+const currentEstimate = (o: EstimateInput, usage: Projection, pick: { calls: number; cny: number }, plan: { calls: number }) => {
+  const projected = (input: number, output: number) => estimateCny([{ model: o.model, calls: 1 }], o,
+    { inputTokens: input, cachedInputTokens: 0, outputTokens: output });
+  const planOutput = Math.ceil(plan.calls * FIRST_RUN.plan.outputTokens / FIRST_RUN.plan.calls) + usage.hintOutput;
+  const speakOutput = Math.ceil(usage.speakerCalls * FIRST_RUN.speak.outputTokens / FIRST_RUN.speak.calls);
+  const cny = pick.cny + projected(usage.plannerInput, planOutput) + projected(usage.speakerInput, speakOutput);
+  return { cny, pickCalls: pick.calls, planCalls: plan.calls, speakCalls: usage.speakerCalls, model: o.model };
 };
