@@ -1,4 +1,4 @@
-import { exampleJourney, exampleProof } from './grade-fixture';
+import { exampleJourney, exampleProof, pngFixture } from './grade-fixture';
 import { spawnSync } from 'node:child_process';
 import { symlinkSync, readFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -47,6 +47,12 @@ const fixture = () => {
   return { root, candidate: git('rev-parse', 'HEAD') };
 };
 
+const writeGradeReport = (dir: string, candidate: string, startedAt: string) => {
+  const report = { sha: candidate, base: candidate, level: 'Large', dirty: false, ok: true, startedAt, journeys: [exampleJourney],
+    failed: [], skipped: [], steps: VERIFY_STEPS.map(step => ({ ...step, status: 'pass' })) };
+  writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+};
+
 describe('grade CLI hosted boundary', () => {
   it('hashes tracked policy source contents, excluding evidence and local runs', () => {
     const { root } = fixture(); const first = gradePolicyDigest(root);
@@ -76,13 +82,13 @@ describe('grade CLI hosted boundary', () => {
     // A complete synthetic local run can request a grade, but only its matching reply passes.
     const runDir = join(root, 'qa/runs/run-1'); mkdirSync(runDir, { recursive: true });
     writeFileSync(join(root, 'qa/runs/latest'), runDir);
-    writeFileSync(join(runDir, 'report.json'), JSON.stringify({ sha: candidate, dirty: false, ok: true, startedAt: statement.runStartedAt, journeys: [exampleJourney], steps: VERIFY_STEPS.map((step) => ({ ...step, status: 'pass' })) }));
+    writeGradeReport(runDir, candidate, statement.runStartedAt);
     const tests = JSON.stringify(RUN_ROWS);
     writeFileSync(join(runDir, 'tests.json'), tests);
     for (const [file, value] of exampleProof(candidate)) {
       if (file.startsWith('@run/')) writeFileSync(join(runDir, file.slice(5)), value);
     }
-    writeFileSync(join(runDir, 'screen.png'), 'fixture');
+    writeFileSync(join(runDir, 'screen.png'), pngFixture);
     const request = run(['T999', '--request']);
     expect(request.stderr).toBe(''); expect(request.status).toBe(1);
     const context = JSON.parse(request.stdout).context;

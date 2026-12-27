@@ -1,6 +1,6 @@
 import { tasksIn } from './merge';
 
-export const requirePublications = (input: string, head: string, messages: string[]) => {
+export const requirePublications = (input: string, head: string, messages: string[], review = true) => {
   const updates = input.split('\n').filter(Boolean);
   if (!updates.length) return [];
   for (const row of updates) {
@@ -9,6 +9,6 @@ export const requirePublications = (input: string, head: string, messages: strin
     if (/^refs\/heads\/(main|master|m2021)$/.test(target)) throw new Error('protected branch requires owner review');
   }
   const tasks = tasksIn(messages);
-  if (!tasks.length) throw new Error('no registered task in outgoing commits');
-  return tasks;
+  if (review && !tasks.length) throw new Error('no registered task in outgoing commits');
+  return review ? tasks : [];
 };

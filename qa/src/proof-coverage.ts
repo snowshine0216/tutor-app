@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { normalize } from 'node:path';
 import type { Journey } from './journeys';
 import { retrievalComplete, retrievalInputs } from './retrieval-proof';
 
@@ -11,17 +12,36 @@ const mismatched = (recipe: Recipe, row: Journey) => {
   return !labels || !sameSet(labels, row.steps.map(s => s.name));
 };
 
-export const caseGaps = (recipes: Recipe[], results: Journey[], exists: (path: string) => boolean) => {
+type ReadScreenshot = (path: string) => Buffer | undefined;
+const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
+
+const screenshotGaps = (cases: Journey[], readArtifact: ReadScreenshot): string[] => {
+  const seen = new Set<string>();
+  return cases.flatMap(row => row.steps).flatMap(({ path }) => {
+    const key = normalize(path);
+    if (seen.has(key)) return ['duplicate screenshot ' + path];
+    seen.add(key);
+    const bytes = readArtifact(path);
+    if (!bytes) return ['missing screenshot ' + path];
+    return bytes.subarray(0, PNG.length).equals(PNG) ? [] : ['invalid PNG screenshot ' + path];
+  });
+};
+
+const recipeGaps = (recipe: Recipe, cases: Journey[]): string[] => {
+  const labels = cases.flatMap(row => row.steps.map(step => step.name));
+  return [
+    ...cases.filter(row => mismatched(recipe, row)).map(row => row.title + ' step mismatch'),
+    ...(recipe.cases.length && sameSet(recipe.steps, labels) ? [] : [recipe.id + ' step mismatch']),
+  ];
+};
+
+export const caseGaps = (recipes: Recipe[], results: Journey[], readArtifact: ReadScreenshot): string[] => {
   const titles = recipes.flatMap(r => r.cases);
-  const gaps = sameSet(titles, results.map(r => r.title)) ? [] : ['Playwright cases differ from the feature map'];
-  for (const recipe of recipes) {
-    const cases = results.filter(r => recipe.cases.includes(r.title));
-    const steps = cases.flatMap(r => r.steps);
-    gaps.push(...cases.filter(row => mismatched(recipe, row)).map(row => row.title + ' step mismatch'));
-    if (!recipe.cases.length || !sameSet(recipe.steps, steps.map(s => s.name))) gaps.push(recipe.id + ' step mismatch');
-    for (const step of steps) if (!exists(step.path)) gaps.push('missing screenshot ' + step.path);
-  }
-  return gaps;
+  return [
+    ...(sameSet(titles, results.map(r => r.title)) ? [] : ['Playwright cases differ from the feature map']),
+    ...recipes.flatMap(recipe => recipeGaps(recipe, results.filter(row => recipe.cases.includes(row.title)))),
+    ...screenshotGaps(results, readArtifact),
+  ];
 };
 
 export const OFFLINE = {

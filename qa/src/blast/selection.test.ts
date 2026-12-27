@@ -1,0 +1,46 @@
+import { expect, it } from 'vitest';
+import { planVerification } from './selection';
+import { parseBlastArgs } from './args';
+import { parcel, selectedMutations } from './mutations';
+
+const recipes = [
+  { id: 'J1', spec: 'qa/e2e/journeys/j1-read.spec.ts' },
+  { id: 'J2', spec: 'qa/e2e/journeys/j2-talk.spec.ts' },
+];
+const steps = (level: 'Small' | 'Medium' | 'Large', journeys: string[] = [], mutations: string[] = []) =>
+  planVerification({ level, reasons: [], journeys }, recipes, mutations);
+const active = (plan: ReturnType<typeof steps>) => plan.steps.filter(step => !step.omitted).map(step => step.name);
+
+it('always runs the common checks and limits the browser and mutation work by level', { meta: { guards: ['R362.9'] } }, () => {
+  const common = ['checks', 'typecheck', 'test', 'offline', 'build'];
+  expect(active(steps('Small'))).toEqual(common);
+  expect(active(steps('Small', ['J1']))).toEqual([...common, 'e2e']);
+  expect(steps('Small', ['J1']).recipes).toEqual([recipes[0]]);
+  expect(active(steps('Medium'))).toEqual([...common, 'e2e']);
+  expect(steps('Medium', [], ['shared']).steps.find(s => s.name === 'mutate')?.command).toContain('shared');
+  expect(steps('Large', [], ['shared']).steps.find(s => s.name === 'mutate')?.command).toBe('npm run -s mutate');
+  expect(steps('Large').recipes).toEqual(recipes);
+  expect([steps('Small').review, steps('Medium').review, steps('Large').review]).toEqual([false, true, true]);
+});
+
+it('allows only the full override', { meta: { guards: ['R362.10'] } }, () => {
+  expect(parseBlastArgs([])).toBe(false);
+  expect(parseBlastArgs(['--full'])).toBe(true);
+  for (const args of [['--small'], ['--level', 'small'], ['--full', '--full'], ['--']]) {
+    expect(() => parseBlastArgs(args)).toThrow();
+  }
+});
+
+it('passes an anchored selected journey file to Playwright and uses the full command for Medium', { meta: { guards: ['R362.26'] } }, () => {
+  const small = steps('Small', ['J1']).steps.find(step => step.name === 'e2e');
+  const medium = steps('Medium', ['J1']).steps.find(step => step.name === 'e2e');
+  expect(small?.command).toBe("npm run -s verify:e2e -w @tutor/qa -- 'e2e/journeys/j1-read\\.spec\\.ts$'");
+  expect(medium?.command).toBe('npm run -s verify:e2e -w @tutor/qa');
+});
+
+it('includes mutation sets for tests across the recognized test filename extensions', { meta: { guards: ['R362.61'] } }, () => {
+  const backend = selectedMutations('Medium', ['backend/src/brain/reviewer-parse.test.js']);
+  expect.soft(backend).toEqual(['backend']);
+  expect.soft(parcel('rest', backend)).toEqual(['backend']);
+  expect(selectedMutations('Medium', ['shared/src/verify.test.mts'])).toEqual(['shared']);
+});

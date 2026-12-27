@@ -23,7 +23,7 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   timeout: 60_000,
-  reporter: [['list'], ['json', { outputFile: join(out, 'e2e.json') }]],
+  reporter: [['list'], ['./visited-pages.ts'], ['json', { outputFile: join(out, 'e2e.json') }]],
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     channel: 'chrome',

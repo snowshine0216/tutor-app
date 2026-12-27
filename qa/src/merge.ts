@@ -1,24 +1,24 @@
 // Pure: may the agent merge this PR without the parent (QD10)? Low risk = proven, small, product-only, cleanly mergeable.
 // Merging is reversible (git revert) and does not reach the child until the parent pulls and restarts the app.
+import { selectedReportProblems, type VerificationProof } from './blast/report-proof';
 import { hostedProblems, type HostedRun } from './hosted';
-import { isPolicyInput } from './acceptance';
-import { EVAL_PATHS, type RunReport } from './evidence';
+import { parentReviewedPaths } from './parent-review';
+import { type RunReport } from './evidence';
 
-export type PrFile = { path: string; additions: number; deletions: number };
+export type PrFile = { path: string; previousPath?: string; additions: number; deletions: number };
 export type PrInfo = {
   number: number; state: string; baseRefName: string; headRefOid: string; isDraft: boolean;
   hosted?: HostedRun; mergeable: string; mergeStateStatus: string; checks: readonly { name: string; state: string }[]; files: readonly PrFile[];
 };
 export type TaskResult = { task: string; ok: boolean; problems: readonly string[]; forParent: readonly string[]; signed: readonly string[] };
-export type MergeInput = { pr: PrInfo; headSha: string; treeClean: boolean; report: RunReport | undefined; tasks: readonly TaskResult[] };
+export type MergeInput = {
+  pr: PrInfo; headSha: string; treeClean: boolean; report: RunReport | undefined;
+  tasks: readonly TaskResult[]; verification?: VerificationProof; changedPaths?: readonly string[];
+};
 
 export const MAX_LINES = 400;
 const GH_FILE_LIMIT = 100;
 const GREEN = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED']);
-// The one-way doors of a merge: the gate itself, what the model is told, the calculator, the schema, dependencies.
-const PARENT_REVIEWS = (p: string) =>
-  isPolicyInput(p) || p.startsWith('qa/') || EVAL_PATHS.includes(p) ||
-  p === 'shared/src/verify.ts' || p.startsWith('backend/src/store/') || /(^|\/)package(-lock)?\.json$/.test(p);
 
 const prProblems = ({ pr }: MergeInput): string[] => [
   ...(pr.state === 'OPEN' ? [] : [`PR #${pr.number} is ${pr.state}, not open`]),
@@ -35,7 +35,8 @@ const proofProblems = (i: MergeInput): string[] => {
   if (!i.treeClean) return ['the working tree has uncommitted changes'];
   if (!i.report) return ['no verify report: run npm run verify'];
   if (i.report.sha !== i.headSha || i.report.dirty) return [`the verify report is from ${i.report.sha}, not the PR head: run npm run verify`];
-  return i.report.ok ? [] : ['npm run verify did not pass'];
+  if (!i.report.ok) return ['npm run verify did not pass'];
+  return i.verification ? selectedReportProblems(i.report, i.verification) : [];
 };
 
 const taskProblems = (i: MergeInput): string[] => (i.tasks.length === 0
@@ -46,9 +47,10 @@ const taskProblems = (i: MergeInput): string[] => (i.tasks.length === 0
   ...(t.signed.length ? [`${t.task} has a human AC (signed off: ${t.signed.join('; ')}); a sign-off is the parent's word, so the parent merges`] : []),
 ]));
 
-const diffProblems = ({ pr }: MergeInput): string[] => {
+const diffProblems = ({ pr, changedPaths = [] }: MergeInput): string[] => {
   if (pr.files.length >= GH_FILE_LIMIT) return [`the PR lists ${pr.files.length} files, so GitHub may have cut the list; the parent merges it`];
-  const doors = pr.files.map((f) => f.path).filter(PARENT_REVIEWS);
+  const touched = [...pr.files.flatMap((f) => (f.previousPath ? [f.previousPath, f.path] : [f.path])), ...changedPaths];
+  const doors = parentReviewedPaths(touched);
   const lines = pr.files.reduce((n, f) => n + f.additions + f.deletions, 0);
   return [
     ...(doors.length ? [`the PR touches files the parent reviews: ${doors.join(', ')}`] : []),
@@ -57,7 +59,9 @@ const diffProblems = ({ pr }: MergeInput): string[] => {
 };
 
 export const judgeMerge = (i: MergeInput): { ok: boolean; reasons: string[] } => {
-  const reasons = [...prProblems(i), ...proofProblems(i), ...taskProblems(i), ...diffProblems(i)];
+  const level = i.verification?.input.blast.level;
+  const review = level && level !== 'Small' ? [`${level} PR requires the parent`] : [];
+  const reasons = [...prProblems(i), ...proofProblems(i), ...(level === 'Small' ? [] : taskProblems(i)), ...diffProblems(i), ...review];
   return { ok: reasons.length === 0, reasons };
 };
 

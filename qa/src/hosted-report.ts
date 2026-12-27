@@ -1,4 +1,5 @@
 // Pure: validate the report.json produced by hosted `verify-tutor` (QA_MUTATE_ELSEWHERE=1).
+import { selectedReportProblems, type VerificationProof } from './blast/report-proof';
 import { VERIFY_STEPS } from './steps';
 
 const EXPECTED_SKIP = 'mutate';
@@ -44,8 +45,9 @@ const metaProblems = (r: RawReport, expectedSha: string): string[] => [
   ...skipProblems(r.skipped),
 ];
 
-export const hostedReportProblems = (report: unknown, expectedSha: string): string[] => {
+export const hostedReportProblems = (report: unknown, expectedSha: string, proof?: VerificationProof): string[] => {
   if (!expectedSha) return ['missing expected commit SHA (TUTOR_HEAD)'];
+  if (proof) return proof.input.blast.candidate === expectedSha ? selectedReportProblems(report, proof, true) : ['unexpected verification candidate'];
   if (!isRecord(report)) return ['no verify report found'];
   const steps = Array.isArray(report.steps) ? report.steps : [];
   return [

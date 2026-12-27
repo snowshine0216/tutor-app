@@ -1,6 +1,8 @@
 import { replayInputs } from './proof-coverage';
 import { retrievalInputs } from './retrieval-proof';
 
+export const pngFixture = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX+cAAAAASUVORK5CYII=', 'base64');
+
 export const exampleJourney = {
   title: 'J1 example', steps: [{ name: '1 screen', path: 'screen.png' }], status: 'passed',
 };
@@ -30,7 +32,7 @@ export const exampleProof = (sha: string) => {
     [replayInputs.practice]: [practice],
     [replayInputs.worksheets]: [{ ...identity, case: 'test' }],
     'tasks/acceptance.yaml': { T999: ['C1:unit'] },
-    'qa/feature-map.yaml': { journeys: [{ id: 'J1', cases: ['J1 example'], caseSteps: { 'J1 example': ['1 screen'] }, steps: ['1 screen'] }] },
+    'qa/feature-map.yaml': { journeys: [{ id: 'J1', spec: 'qa/e2e/journeys/j1-read.spec.ts', routes: ['/read'], cases: ['J1 example'], caseSteps: { 'J1 example': ['1 screen'] }, steps: ['1 screen'] }] },
     'qa/src/example.test.ts': GUARDED,
     '@run/corrections.json': { rows: 1, groups: 1, members: 1, problems: [], outcomes: [{ key: 'R1.1', status: 'passed', problems: [] }] },
     '@run/checks.json': [{ id: 'C5', status: 'passed' }],
@@ -38,5 +40,5 @@ export const exampleProof = (sha: string) => {
     '@run/practice.json': { ...replay, suite: 'practice', runs: [{ ...practice, findings: [] }] },
     '@run/worksheets.json': { ...replay, suite: 'worksheets', runs: [{ ...identity, id: 'test', findings: [] }] }, ...retrievalProof(replay),
     '@run/reading.json': { ...replay, suite: 'reading', mode: 'scripted', passed: true, failures, figure: { figureGrading: [], figureSameStem: [], figureOldRecording: [], figureReading: [], figureTextMerged: [] } },
-  }).map(([name, value]) => [name, Buffer.from(typeof value === 'string' ? value : JSON.stringify(value))]));
+  }).map(([name, value]) => [name, Buffer.from(typeof value === 'string' ? value : JSON.stringify(value))])).set('@run/screen.png', pngFixture);
 };

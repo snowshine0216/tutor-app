@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest';
-import { caseGaps, evalGaps } from './proof-coverage';
+import { pngFixture } from './grade-fixture';
+import { caseGaps as checkCases, evalGaps } from './proof-coverage';
+
+const caseGaps = (recipes: Parameters<typeof checkCases>[0], results: Parameters<typeof checkCases>[1], exists: (path: string) => boolean) =>
+  checkCases(recipes, results, path => exists(path) ? pngFixture : undefined);
 
 const expected = [{ id: 'J11', cases: ['J11 first', 'J11 second'], caseSteps: { 'J11 first': ['1 open'], 'J11 second': [] }, steps: ['1 open'] }];
 const first = { title: 'J11 first', status: 'passed', durationMs: 1, steps: [{ name: '1 open', path: 'x.png' }] };
@@ -75,7 +79,7 @@ it('reports the failing case separately from map and artifact gaps', () => {
 });
 
 it('isolates screenshot expectations across recipes and fails closed without declarations', () => {
-  const other = { ...first, title: 'J2 third' };
+  const other = { ...first, title: 'J2 third', steps: [{ name: '1 open', path: 'y.png' }] };
   const recipe = { id: 'J2', cases: [other.title], steps: ['1 open'], caseSteps: { [other.title]: ['1 open'] } };
   expect(caseGaps([...expected, recipe], [first, second, other], () => true)).toEqual([]);
   const old = JSON.parse(JSON.stringify(expected, (key, value) => key === 'caseSteps' ? undefined : value));

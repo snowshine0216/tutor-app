@@ -1,13 +1,24 @@
 // Check committed grade-only verdicts (qa/verdicts/<task>.json) or explicit TUTOR_SIGNED_GRADES (name kept) as
 // unsigned reviewer statements bound to the candidate.
 import { authenticateGrade } from './grade';
+import { isMainModule } from './main-module';
 import { gradeBinding, gradeGit, loadPublishedGrades, resolvePublishedBuilder } from './grade-files';
+import { classifyGit } from './blast/git';
+import { ciBase } from './blast/plan';
 import { tasksIn } from './merge';
+import { parentReviewedFromGit } from './parent-review';
 
-const main = () => {
-  const base = process.env.TUTOR_BASE_SHA ?? '';
-  if (!/^[a-f0-9]{40}$/.test(base)) throw new Error('UNPROVEN: missing PR base SHA');
-  const root = process.cwd();
+export const runHostedGrade = (root: string, base: string, classify = classifyGit) => {
+  if (parentReviewedFromGit(root, base).length === 0 && classify(root, { base }).level === 'Small') {
+    console.log('not needed: small');
+    return;
+  }
+  authenticateTasks(root, base);
+};
+
+const main = () => runHostedGrade(process.cwd(), ciBase());
+
+const authenticateTasks = (root: string, base: string) => {
   const messages = gradeGit(root, 'log', '--format=%s', `${base}..HEAD`).split('\n');
   const tasks = tasksIn(messages);
   if (!tasks.length) throw new Error('UNPROVEN: no registered Tutor task in the PR');
@@ -22,7 +33,10 @@ const main = () => {
     console.log('Authenticated', task, binding.candidate);
   }
 };
-try { main(); } catch (error) {
-  console.error(error instanceof Error ? error.message : 'UNPROVEN: hosted grade authentication failed');
-  process.exitCode = 1;
+const isMain = isMainModule(import.meta.url);
+if (isMain) {
+  try { main(); } catch (error) {
+    console.error(error instanceof Error ? error.message : 'UNPROVEN: hosted grade authentication failed');
+    process.exitCode = 1;
+  }
 }
