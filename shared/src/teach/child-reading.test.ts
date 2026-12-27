@@ -41,3 +41,10 @@ it('STEP: the scripted response templates preserve their selected answer', { met
   expect(answerVariants.en.map((form) => reading(en, form.replace('{}', 'is')))).toEqual(Array(5).fill('step'));
   expect(answerVariants.zh.map((form) => reading(zh, form.replace('{}', '不够')))).toEqual(Array(5).fill('step'));
 });
+
+it('STEP: B2 true equations work for a step with an accepted numeric answer list', { meta: { guards: ['R367.46'] } }, () => {
+  const group = replyGroups.find(({ label }) => label === 'expected 2')!;
+  const step = { ...group.step, check: { kind: 'accepted' as const, accepted: ['2'], wrong: ['3+1=4'] } };
+  expect(readChildUtterance('8+2=10', step, group.item)).toMatchObject({ match: 'step' });
+  expect(readChildUtterance('3+1=4', step, group.item)).toMatchObject({ kind: 'unclear' });
+});

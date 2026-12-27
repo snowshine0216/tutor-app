@@ -15,15 +15,17 @@ export const splitAsked = (text: string): { total: number; given: number } | nul
 const result = new RegExp(String.raw`(${EXPRESSION})\s*=\s*(?:几|多少|what\b|□|_{2,})`, 'i');
 const missing = /(-?\d+)\s*([+\-])\s*(?:几|多少|what\b|□|_{2,})\s*=\s*(-?\d+)/i;
 
-export const numericQuestion = (text: string): number | null => {
+export const questionExpression = (text: string): string | null => {
   const parts = splitAsked(text);
-  if (parts) return evalExpr(`${parts.total}-${parts.given}`);
+  if (parts) return `${parts.total}-${parts.given}`;
   const math = normalizeMath(text);
   const fill = math.match(missing);
-  if (fill) return evalExpr(fill[2] === '+' ? `${fill[3]}-${fill[1]}` : `${fill[1]}-${fill[3]}`);
+  if (fill) return fill[2] === '+' ? `${fill[3]}-${fill[1]}` : `${fill[1]}-${fill[3]}`;
   const expression = math.match(result)?.[1];
-  return expression && /\d\s*[+*/-]/.test(expression) ? evalExpr(expression) : null;
+  return expression && /\d\s*[+*/-]/.test(expression) ? expression : null;
 };
+
+export const numericQuestion = (text: string): number | null => evalExpr(questionExpression(text));
 
 export const checkExpressionValue = (expression: string) => {
   const cmp = asNumbers(expression).split(/○|[<>=□]/);

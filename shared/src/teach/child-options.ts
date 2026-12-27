@@ -1,5 +1,7 @@
 import { acknowledgement, bareReply, childText, pureAck, yesNoQuestion } from './child-language';
-import { comparisonWord, earlyMathAnswer } from './child-math';
+import { comparisonWord, correctSplit, earlyMathAnswer } from './child-math';
+import { completeEquation, isInverseAddition } from './math-expression';
+import { questionExpression } from './question-math';
 import { NUMBER_TOKEN, numberReply, numberWord } from './numbers';
 import type { TeachItem, TeachStep } from './types';
 
@@ -82,10 +84,23 @@ const offeredOptions = (step: TeachStep, item: TeachItem) => {
   return /还是|或者|\bor\b|\//.test(question) && options.every((o) => question.includes(childText(o))) ? options : [];
 };
 
+const numericAnswerMatches = (text: string, key: string, step: TeachStep, equation: ReturnType<typeof completeEquation>): boolean => {
+  const expected = numberReply(key);
+  if (expected === null) return false;
+  if (!equation) return correctSplit(text, step, expected);
+  if (!equation.isTrue) return false;
+  const expression = questionExpression(step.questionZh ?? step.question);
+  return equation.rhs === expected || Boolean(expression && isInverseAddition(equation, expression, expected));
+};
+
 export const acceptedAnswer = (text: string, step: TeachStep, item: TeachItem) => {
   if (step.check.kind !== 'accepted') return null;
   if (pureAck.test(text) && !yesNoQuestion.test(step.question)) return null;
   const { accepted, wrong: listedWrong } = step.check;
+  const equation = completeEquation(text);
+  const numericHit = accepted.find((a) => numericAnswerMatches(text, a, step, equation));
+  if (numericHit) return { kind: 'answer' as const, match: 'step' as const, value: numericHit };
+  if (equation) return earlyMathAnswer(text, item);
   const forms = stripForQuestion(text, step, item);
   const matches = (key: string) => forms.some((form) => sameTeachAnswer(form, key));
   const hit = accepted.find(matches);

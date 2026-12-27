@@ -13,7 +13,7 @@ const splitParts = (text: string) => {
   return { total, first, second };
 };
 
-const correctSplit = (text: string, step: TeachStep, expected: number): boolean => {
+export const correctSplit = (text: string, step: TeachStep, expected: number): boolean => {
   const question = splitAsked(step.questionZh ?? step.question);
   const parts = splitParts(text);
   if (!question || !parts) return false;
