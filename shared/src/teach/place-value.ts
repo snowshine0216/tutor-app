@@ -1,56 +1,43 @@
 // Shared place-value validator and grounding helper for 个位, 十位, and two-digit 左边 statements.
 import { regroupingClaim } from './math-paraphrases';
 
+type PlaceResult = { ok: boolean; grounded: (allowed: ReadonlySet<number>) => number[] };
+
+const tensRe = '(?:十|10)位';
 const tensDigit = (n: number): number => Math.floor(Math.abs(n) / 10) % 10;
 const onesDigit = (n: number): number => Math.abs(n) % 10;
 const leftDigit = (n: number): number => Number(String(Math.abs(Math.trunc(n)))[0]);
+const digitFn = (label: string) => (label === '个位' ? onesDigit : label === '左边' ? leftDigit : tensDigit);
+const result = (ok: boolean, needed: number[], digit: number): PlaceResult =>
+  ({ ok, grounded: (s) => (needed.every((n) => s.has(n)) ? [digit] : []) });
 
-const tens = '(?:十|10)位';
-
-const placeValueClaim = (t: string, subject?: number): { ok: boolean; grounded: (allowed: ReadonlySet<number>) => number[] } | null => {
-  const unitsRev = t.match(/(\d+)\s*是\s*(\d+)\s*的个位/);
-  if (unitsRev) {
-    const [a, b] = [Number(unitsRev[1]), Number(unitsRev[2])];
-    return { ok: a === onesDigit(b), grounded: (s) => s.has(b) ? [a] : [] };
-  }
-  const units = t.match(/(\d+)\s*的个位\s*(?:都?是|有|为)\s*(\d+)/);
-  if (units) {
-    const [a, b] = [Number(units[1]), Number(units[2])];
-    return { ok: onesDigit(a) === b, grounded: (s) => s.has(a) ? [b] : [] };
-  }
-  const tensRev = t.match(new RegExp(`(\\d+)\\s*是\\s*(\\d+)\\s*的${tens}`));
-  if (tensRev) {
-    const [a, b] = [Number(tensRev[1]), Number(tensRev[2])];
-    return { ok: a === tensDigit(b), grounded: (s) => s.has(b) ? [a] : [] };
-  }
-  const tensMatch = t.match(new RegExp(`(\\d+)\\s*的${tens}\\s*(?:都?是|有|为)\\s*(\\d+)`));
-  if (tensMatch) {
-    const [a, b] = [Number(tensMatch[1]), Number(tensMatch[2])];
-    return { ok: tensDigit(a) === b, grounded: (s) => s.has(a) ? [b] : [] };
-  }
-  const left = t.match(/(\d+)\s*的左边\s*(?:也?是|有|为)\s*(\d+)/);
-  if (left) {
-    const [a, b] = [Number(left[1]), Number(left[2])];
-    return { ok: a >= 10 && leftDigit(a) === b, grounded: (s) => s.has(a) ? [b] : [] };
-  }
-  const pair = t.match(new RegExp(`(\\d+)\\s*和\\s*(\\d+)\\s*(?:的)?(${tens}|左边|个位)\\s*都\\s*是\\s*(\\d+)`));
-  if (pair) {
-    const [a, b, d] = [Number(pair[1]), Number(pair[2]), Number(pair[4])];
-    const fn = pair[3] === '个位' ? onesDigit : pair[3] === '左边' ? leftDigit : tensDigit;
-    const valid = (pair[3] !== '左边' || (a >= 10 && b >= 10)) && fn(a) === d && fn(b) === d;
-    return { ok: valid, grounded: (s) => s.has(a) && s.has(b) ? [d] : [] };
-  }
-  const bare = subject !== undefined ? t.match(new RegExp(`^\\s*(个位|${tens}|左边)\\s*(?:也?是|有|为)\\s*(\\d+)`)) : null;
-  if (bare && subject !== undefined) {
-    const d = Number(bare[2]);
-    const fn = bare[1] === '个位' ? onesDigit : bare[1] === '左边' ? leftDigit : tensDigit;
-    return { ok: (bare[1] !== '左边' || subject >= 10) && fn(subject) === d, grounded: (s) => s.has(subject) ? [d] : [] };
-  }
-  return null;
+const singleClaim = (t: string): PlaceResult | null => {
+  const rev = t.match(new RegExp(`(\\d+)\\s*是\\s*(\\d+)\\s*的(个位|${tensRe})`));
+  if (rev) return result(Number(rev[1]) === digitFn(rev[3]!)(Number(rev[2])), [Number(rev[2])], Number(rev[1]));
+  const fwd = t.match(new RegExp(`(\\d+)\\s*的(个位|${tensRe}|左边)\\s*(?:都?也?是|有|为)\\s*(\\d+)`));
+  if (!fwd) return null;
+  const [n, label, d] = [Number(fwd[1]), fwd[2]!, Number(fwd[3])];
+  return result((label !== '左边' || n >= 10) && digitFn(label)(n) === d, [n], d);
 };
 
+const pairOrBareClaim = (t: string, subject?: number): PlaceResult | null => {
+  const pair = t.match(new RegExp(`(\\d+)\\s*和\\s*(\\d+)\\s*(?:的)?(${tensRe}|左边|个位)\\s*都\\s*是\\s*(\\d+)`));
+  if (pair) {
+    const [a, b, label, d] = [Number(pair[1]), Number(pair[2]), pair[3]!, Number(pair[4])];
+    const fn = digitFn(label);
+    return result((label !== '左边' || (a >= 10 && b >= 10)) && fn(a) === d && fn(b) === d, [a, b], d);
+  }
+  const bare = subject !== undefined ? t.match(new RegExp(`^\\s*(个位|${tensRe}|左边)\\s*(?:也?是|有|为)\\s*(\\d+)`)) : null;
+  if (!bare || subject === undefined) return null;
+  const d = Number(bare[2]);
+  return result((bare[1] !== '左边' || subject >= 10) && digitFn(bare[1]!)(subject) === d, [subject], d);
+};
+
+const placeValueClaim = (t: string, subject?: number): PlaceResult | null =>
+  singleClaim(t) ?? pairOrBareClaim(t, subject);
+
 export const placeValueSubject = (t: string): number | undefined => {
-  const m = t.match(new RegExp(`(\\d+)\\s*的(?:个位|${tens}|左边)`));
+  const m = t.match(new RegExp(`(\\d+)\\s*的(?:个位|${tensRe}|左边)`));
   return m ? Number(m[1]) : undefined;
 };
 

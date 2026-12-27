@@ -1,7 +1,7 @@
 import { ackLine, closingLine, HOW_PROMPT, nextLine, stepHint, stepQuestion, togetherAdvanceLine } from './lines';
 import type { SayReason, TeachEffect, TeachOutput, TeachState, TeachStep } from './types';
 
-export const noteMentioned = (state: TeachState, text: string): boolean =>
+const noteMentioned = (state: TeachState, text: string): boolean =>
   state.noteNamed || Boolean(state.activeNote && text.toLowerCase().includes(state.activeNote.topic.toLowerCase()));
 
 export const markNote = (state: TeachState, text: string): TeachState =>

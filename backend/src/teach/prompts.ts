@@ -50,31 +50,30 @@ const SHARED_RULES = [
   'closingQuestion 请她用自己的话说第一步怎么做。语气温暖、简短、不责备。',
 ];
 
-const plannerRules = (kind: TeachKind): readonly string[] => {
-  if (kind === 'english') {
-    return [
-      ...SHARED_RULES,
-      'check 和 hintCheck 均为 {"kind":"accepted","accepted":["简短答案"],"wrong":["另一选择"]}。accepted 只列最短的答案形式，并列出两种语言可答的词；题目的标准答案、原样复述的选项和数字可共用。',
-      '最后一步必须得出正确答案。之前的 goal、问题、提示和示范不说出答案。出现任何一个原题选项时，用 还是 / or 同时说出两个选项，或都不说。',
-      '如果说到数字，只使用题目、当前问题或提示里已有的数字。',
-    ];
-  }
-  if (kind === 'chinese') {
-    return [
-      ...SHARED_RULES,
-      'check 和 hintCheck 均为 {"kind":"accepted","accepted":["简短答案"],"wrong":["另一选择"]}。accepted 只列最短的答案形式。',
-      '最后一步必须得出正确答案。之前的 goal、问题、提示和示范不说出答案，不逐字说出答案。出现任何一个原题选项时，用 还是 同时说出两个选项，或都不说。',
-      '如果说到数字，只使用题目、当前问题或提示里已有的数字。',
-    ];
-  }
-  return [
-    ...SHARED_RULES,
-    'check 和 hintCheck 均为 {"kind":"calc","expr":"算式","expected":数值或比较符号} 或 {"kind":"accepted","accepted":["简短答案"],"wrong":["另一选择"]}。算式结果遵守本年级的数字规则。accepted 只列最短的答案形式（如“小”，不用“比右边小”）。',
-    '最后一步必须得出正确答案。之前的 goal、问题、提示和示范不说出答案，不把它写成新算式的结果。出现任何一个原题选项时，用 还是 同时说出两个选项，或都不说。',
-    '数字（包括汉字或英文拼写）必须来自题目或当前问题、提示、计算；只有题目本身给出的数字才能在早期重复，且不把最终答案说成得数。三数关系和比较要写成能核对的真算式或比较，也可以直接问她。',
-    '数学用她看得见的东西，并采用本年级的常用方法。',
-  ];
-};
+const ENGLISH_RULES = [
+  ...SHARED_RULES,
+  'check 和 hintCheck 均为 {"kind":"accepted","accepted":["简短答案"],"wrong":["另一选择"]}。accepted 只列最短的答案形式，并列出两种语言可答的词；题目的标准答案、原样复述的选项和数字可共用。',
+  '最后一步必须得出正确答案。之前的 goal、问题、提示和示范不说出答案。出现任何一个原题选项时，用 还是 / or 同时说出两个选项，或都不说。',
+  '如果说到数字，只使用题目、当前问题或提示里已有的数字。',
+];
+
+const CHINESE_RULES = [
+  ...SHARED_RULES,
+  'check 和 hintCheck 均为 {"kind":"accepted","accepted":["简短答案"],"wrong":["另一选择"]}。accepted 只列最短的答案形式。',
+  '最后一步必须得出正确答案。之前的 goal、问题、提示和示范不说出答案，不逐字说出答案。出现任何一个原题选项时，用 还是 同时说出两个选项，或都不说。',
+  '如果说到数字，只使用题目、当前问题或提示里已有的数字。',
+];
+
+const MATH_RULES = [
+  ...SHARED_RULES,
+  'check 和 hintCheck 均为 {"kind":"calc","expr":"算式","expected":数值或比较符号} 或 {"kind":"accepted","accepted":["简短答案"],"wrong":["另一选择"]}。算式结果遵守本年级的数字规则。accepted 只列最短的答案形式（如“小”，不用“比右边小”）。',
+  '最后一步必须得出正确答案。之前的 goal、问题、提示和示范不说出答案，不把它写成新算式的结果。出现任何一个原题选项时，用 还是 同时说出两个选项，或都不说。',
+  '数字（包括汉字或英文拼写）必须来自题目或当前问题、提示、计算；只有题目本身给出的数字才能在早期重复，且不把最终答案说成得数。三数关系和比较要写成能核对的真算式或比较，也可以直接问她。',
+  '数学用她看得见的东西，并采用本年级的常用方法。',
+];
+
+const plannerRules = (kind: TeachKind): readonly string[] =>
+  kind === 'english' ? ENGLISH_RULES : kind === 'chinese' ? CHINESE_RULES : MATH_RULES;
 
 const MATH_EXAMPLE = `示例（题为 11 ○ 17，她写了 >，正确答案 <）：
 {"whyWrong":"只比较了十位，没看个位。","noteFits":false,"noteId":null,"steps":[{"goal":"比十位","question":"11 和 17 的十位一样吗？","check":{"kind":"accepted","accepted":["一样"],"wrong":["不一样"]},"hint":"先看 11 和 17 的左边，相同吗？","hintCheck":{"kind":"accepted","accepted":["相同"],"wrong":["不同"]},"together":"十位上的数字一样。"},{"goal":"比个位","question":"11 ○ 17，填哪个符号？","check":{"kind":"calc","expr":"11○17","expected":"<"},"hint":"11 和 17 应该填 > 还是 <？","hintCheck":{"kind":"calc","expr":"11○17","expected":"<"},"together":"11 小于 17。"}],"closingQuestion":"你先比较了哪里？"}`;

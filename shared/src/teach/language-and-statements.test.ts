@@ -69,32 +69,35 @@ it('PLAN: English steps, closing question, and English speech forbid Chinese exc
   expect(guard('Remember "一般现在时". Is Tom one person or many?', withZhNote, { noteState: 'learned', numberSources: ['one'] })).toEqual([]);
 });
 
+const badStatements = [
+  [mathItem, '13 的个位是 8，3 够减 8 吗？'],
+  [mathItem, '13 的十位是 3，3 够减 8 吗？'],
+  [mathItem, '13 的十位是 3。3 够减 8 吗？'],
+  [mathItem, '13 的个位是 8，3 比 8 大，还是比 8 小？'],
+  [mathItem, '13 的十位是 3，所以 3 比 8 大，还是小？'],
+  [cmpItem, '11 的十位是 2，11 和 17 一样吗？'],
+  [cmpItem, '11 和 17 的十位都是 2，相同吗？'],
+  [cmpItem, '11 的左边是 2，17 的左边是 1，相同吗？'],
+  [mathItem, '10 - 8 = 3, is that bigger or smaller than 3?'],
+  [mathItem, '13 has 1 ten and 4 ones, right?'],
+] as const;
+
+const m3Item: TeachItem = { id: 'm3', kind: 'math_zh', question: '小红有 10 块积木，小蓝有 4 块积木，小红给小蓝几块两人一样多？', studentAnswer: '6', correctAnswer: '3' };
+const soundClauses = [
+  [mathItem, '13 的十位是 1，个位是 3，3 够减 8 吗？', {}],
+  [mathItem, '3 比 8 大，还是比 8 小？', {}],
+  [cmpItem, '11 和 17 的十位都是 1，相同吗？', {}],
+  [mathItem, '8 和 2 凑成 10 以后，再加上剩下的 3，一共是多少？', { numberSources: ['2 3 8 10'] }],
+  [mathItem, '10 减 8，再加 3，等于几？', { numberSources: ['3 8 10'] }],
+  [mathItem, '第 1 步算 10 减 8，得几？', { numberSources: ['8 10'] }],
+  [mathItem, '3 和 5 比，哪个数小？', { numberSources: ['3 5'] }],
+  [m3Item, '10 比 4 多 6 个，6 分成两份是几？', { numberSources: ['2 4 6 10'] }],
+  [m3Item, '把 6 块分成一样多的两份，每份是几块？', { numberSources: ['2 6'] }],
+  [m3Item, '用 6 个圆点，左边放一个、右边放一个，一直分完，每边有几个圆点？', { numberSources: ['1 6'] }],
+] as const;
+
 it('PLAN: statement checks inspect every clause including question leads, clauses before 还是/or, and 十位', { meta: { guards: ['R368.2'] } }, () => {
-  const bad = [
-    [mathItem, '13 的个位是 8，3 够减 8 吗？'],
-    [mathItem, '13 的十位是 3，3 够减 8 吗？'],
-    [mathItem, '13 的十位是 3。3 够减 8 吗？'],
-    [mathItem, '13 的个位是 8，3 比 8 大，还是比 8 小？'],
-    [mathItem, '13 的十位是 3，所以 3 比 8 大，还是小？'],
-    [cmpItem, '11 的十位是 2，11 和 17 一样吗？'],
-    [cmpItem, '11 和 17 的十位都是 2，相同吗？'],
-    [cmpItem, '11 的左边是 2，17 的左边是 1，相同吗？'],
-    [mathItem, '10 - 8 = 3, is that bigger or smaller than 3?'],
-    [mathItem, '13 has 1 ten and 4 ones, right?'],
-  ] as const;
-  for (const [item, line] of bad) expect(guard(line, item).join(' '), line).toMatch(/calculation|number statement/);
-  expect(guard('13 的十位是 1，个位是 3，3 够减 8 吗？', mathItem)).toEqual([]);
-  expect(guard('3 比 8 大，还是比 8 小？', mathItem)).toEqual([]);
-  expect(guard('11 和 17 的十位都是 1，相同吗？', cmpItem)).toEqual([]);
-  const soundClauses = [
-    [mathItem, '8 和 2 凑成 10 以后，再加上剩下的 3，一共是多少？', { numberSources: ['2 3 8 10'] }],
-    [mathItem, '10 减 8，再加 3，等于几？', { numberSources: ['3 8 10'] }],
-    [mathItem, '第 1 步算 10 减 8，得几？', { numberSources: ['8 10'] }],
-    [mathItem, '3 和 5 比，哪个数小？', { numberSources: ['3 5'] }],
-    [{ id: 'm3', kind: 'math_zh' as const, question: '小红有 10 块积木，小蓝有 4 块积木，小红给小蓝几块两人一样多？', studentAnswer: '6', correctAnswer: '3' }, '10 比 4 多 6 个，6 分成两份是几？', { numberSources: ['2 4 6 10'] }],
-    [{ id: 'm3', kind: 'math_zh' as const, question: '小红有 10 块积木，小蓝有 4 块积木，小红给小蓝几块两人一样多？', studentAnswer: '6', correctAnswer: '3' }, '把 6 块分成一样多的两份，每份是几块？', { numberSources: ['2 6'] }],
-    [{ id: 'm3', kind: 'math_zh' as const, question: '小红有 10 块积木，小蓝有 4 块积木，小红给小蓝几块两人一样多？', studentAnswer: '6', correctAnswer: '3' }, '用 6 个圆点，左边放一个、右边放一个，一直分完，每边有几个圆点？', { numberSources: ['1 6'] }],
-  ] as const;
+  for (const [item, line] of badStatements) expect(guard(line, item).join(' '), line).toMatch(/calculation|number statement/);
   for (const [item, line, extra] of soundClauses) expect(guard(line, item, extra), line).toEqual([]);
 });
 
