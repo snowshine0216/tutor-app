@@ -26,4 +26,5 @@ acs:
   - id: H1
     text: 'The parent makes a multi-topic English worksheet in 练一练 on the live app and gets the whole sheet.'
     kind: human
-    evidence: []
+    evidence:
+      - 'parent: 2026-12-27 told the agent in chat that the worksheet works now on the live app, and asked for this branch to be pushed'

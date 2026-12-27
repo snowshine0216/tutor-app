@@ -5,4 +5,4 @@
 - [x] Fix merged in #50 without verification, at the parent's request (production blocker)
 - [x] Regression checks: production replies in `qa/evals/worksheet/replies.json`, the route test, the eval checker test
 - [ ] Clean-tree `npm run verify`, independent grade
-- [ ] The parent makes the worksheet once in 练一练
+- [x] The parent made the worksheet in 练一练 after the deploy and it works (2026-12-27)
