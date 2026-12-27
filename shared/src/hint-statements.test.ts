@@ -9,6 +9,65 @@ const equalShares = {
 const leftover = 'Four birds. Two fly away. How many are left?';
 const repetitions = 'What is the number of times you add 3 to get 6?';
 const steps = '要算两步，先算什么？';
+const leakQuestions = [
+  '把 4 个苹果平均分给 2 个小朋友，每人几个？',
+  '2 children share 4 apples. How many does each get?',
+  'Start with 2 pairs. What is half of the total?',
+  'Share 4 apples equally. 2 children get a share. How many in each share?',
+  '4 take away 2 leaves □.',
+  '●●●● 去掉 ●●，剩下几个？',
+];
+const leakHints = [
+  'The answer was two.', 'It equals two.', 'Every child gets 2.', 'That makes exactly two.',
+  'Taking some away leaves two.', 'Two are left.', 'Two counters remain.', 'The bags have just two apiece.',
+  '每堆是两个。', '盒里有两颗。', '相减得二。', '合起来等于 2。', '剩下两只。', '算完还剩 2。',
+  '4－2＝2。', '想一想，袋里还剩二颗，对吗？', 'How many did you get? It comes to two.',
+  'If each box has exactly two, what should we write?', 'What makes it easier? Each child gets two.',
+  'What you get is two.', 'What remains is two.', 'Two birds are still left.',
+  'Is the answer two?', 'Is it 2?', 'Two.',
+  '每人 2 个。', '每人分到 2 个。', '每份就放 2 个。', '每人拿 2 个就一样多。', '分完每人手里 2 个。',
+  '变成 2 个。', '答案：2', '就 2 个。', '所以每人两个。', '两个两个刚好分完，每人两个。', '一人两个。',
+  '够 2 个。', '应该写 2。', '写 2 吧。', '选 2。', '正好 2 个。',
+  'Two each.', 'Each child receives two.', 'Two for each child.', 'So, two.', 'You should write 2.',
+  'They share and each takes 2.', 'Answer: 2', 'Everyone ends up with two.', 'It turns into two.',
+  'One child holds two apples.', 'Choose 2.', 'Try 2.', '2 + 2 = 4, so each child: 2.',
+  '4 除以 2 是 2。', '4 can be 2 and 2.', '4 可以分成 2 和 2。',
+  '横线上写二。', '圈出数字 2。', '小明手里两颗。', '数一数：二。', '分到最后一袋两颗。',
+  '答案框里只写两个。', '最后只用 2 个盒子。', '还要补上两颗才一样多。',
+  'On the line, put two.', 'Circle the numeral 2.', 'Two in the last bag.', 'Your blank takes a 2.',
+  'The last box gets two stickers.', 'Mark the option with 2.', 'Set out two for each person.', 'You end with two.',
+  '加起来 2 个。', '减完 2 个。', '分成两份，每份 2 个。', '减 2 剩 2。', '凑到 2 个。',
+  '加 1 再加 1，合计 2。', '除完一共两个。', '合并后只留两颗。', '数到二就停。',
+  'Add up to two.', '4 minus 2 leaves 2.', 'Subtract to get two.', 'Count back to two.',
+  'Split them into groups of two.', 'They add to two.', 'Add 1 and 1. Total: 2.', 'Dividing gives you two.',
+  '加到 2。', '减到 2。', 'groups of 2.', 'Add up 2.', '减完了 2。', '加上去 2。',
+  'Take away 2. Two each.', '去掉 ●●，剩下 ●●。', 'Subtract 2. Add 2. Take away 2.',
+  'Split that into two equal parts. Two in each.', '4 − 2 = 2。', '先减 2，再填 2。',
+  'Each child gets two parts. Add or subtract?', '每人两部分。用加还是减？',
+  'How many are left? Two parts for each. Add or subtract?',
+  '把得数写成两个。', '空格里就是二。', '最后每盘放两颗。', '请填数字二。',
+  'Write the missing number: two.', 'The box should hold two.', 'Fill in two.', 'Leave two on the plate.',
+];
+const guided = [
+  ['4 take away 2 leaves □.', 'Take away two, then count what is left.'],
+  ['4 take away 2 leaves □.', '先减 2，得多少？'],
+  ['四个去掉两个，还剩几个？', '去掉 2 个，再数一数。'],
+  ['●●●● 去掉 ●●，剩下几个？', 'Taking away means fewer, so count back 2 from 4.'],
+  ['4 − 2 = □', '几减 2 等于剩下的数？'],
+  ['4 − 2 = □', '4 − 2 = 多少？'],
+  ['4 − 2 = □', 'After you subtract 2, how many are left?'],
+  ['4 − 2 = □', 'What is 2 less than 4?'],
+  ['□ + 2 = 4', '一共 4 个，去掉 2 个，还剩几个？'],
+  ['18 - 9 = □', '破十法：10减9得几？再加8。'],
+];
+const namedNotOperand = [
+  ['2 children share 4 apples. How many in each share?', 'What can you do with two children and four apples?'],
+  ['2 children share 4 apples. How many in each share?', 'Which are the two children?'],
+  ['2 children share 4 apples. How many in each share?', 'What are the names of the two children?'],
+  ['●●●● 去掉 ●●，剩下几个？', '●●是你要去掉的吗？'],
+  ['4 − 2 = □', 'Which pile has two to take away?'],
+  ['4 − 2 = □', '哪堆有 2 颗可以拿走？'],
+];
 
 it('KEEP: stating the size of each share gives away the answer in either language', { meta: { guards: ['R366.49'] } }, () => {
   expect(withoutAnswerHints({ ...equalShares, hint_zh: '每份有 2 个。', hint_en: 'Each group has two.' })).toEqual(equalShares);
@@ -16,42 +75,13 @@ it('KEEP: stating the size of each share gives away the answer in either languag
 });
 
 it('KEEP: stating a number is a leak even when the question shows it', { meta: { guards: ['R366.50'] } }, () => {
-  const questions = [
-    'Start with 2 pairs. What is half of the total?',
-    'Share 4 apples equally. 2 children get a share. How many in each share?',
-    '4 take away 2 leaves □.',
-    '●●●● 去掉 ●●，剩下几个？',
-  ];
-  const hints = [
-    'The answer was two.', 'It equals two.', 'Every child gets 2.', 'That makes exactly two.',
-    'Taking some away leaves two.', 'Two are left.', 'Two counters remain.', 'The bags have just two apiece.',
-    '每堆是两个。', '盒里有两颗。', '相减得二。', '合起来等于 2。', '剩下两只。', '算完还剩 2。',
-    '4－2＝2。', '想一想，袋里还剩二颗，对吗？', 'How many did you get? It comes to two.',
-    'If each box has exactly two, what should we write?', 'What makes it easier? Each child gets two.',
-    'What you get is two.', 'What remains is two.', 'Two birds are still left.',
-    'Is the answer two?', 'Is it 2?', 'Two.',
-  ];
-  const cases = questions.flatMap((question) => hints.map((hint) => ({ question, hint })));
-  expect(cases.filter(({ question, hint }) => !givesAnswer(hint, '2', question))).toEqual([]);
+  const kept = leakQuestions.flatMap((question) => leakHints.filter((hint) => !givesAnswer(hint, '2', question)));
+  expect(kept).toEqual([]);
 });
 
 it('KEEP: guiding questions and instructions can repeat an operand', { meta: { guards: ['R366.51'] } }, () => {
-  const cases = [
-    ['4 take away 2 leaves □.', 'Take away two, then count what is left.'],
-    ['4 take away 2 leaves □.', '先减 2，得多少？'],
-    ['四个去掉两个，还剩几个？', '去掉 2 个，再数一数。'],
-    ['2 children share 4 apples. How many in each share?', 'What can you do with two children and four apples?'],
-    ['2 children share 4 apples. How many in each share?', 'Which are the two children?'],
-    ['2 children share 4 apples. How many in each share?', 'What are the names of the two children?'],
-    ['●●●● 去掉 ●●，剩下几个？', '●●是你要去掉的吗？'],
-    ['4 − 2 = □', '几减 2 等于剩下的数？'],
-    ['4 − 2 = □', '4 − 2 = 多少？'],
-    ['4 − 2 = □', 'After you subtract 2, how many are left?'],
-    ['4 − 2 = □', 'What is 2 less than 4?'],
-    ['4 − 2 = □', 'Which pile has two to take away?'],
-    ['4 − 2 = □', '哪堆有 2 颗可以拿走？'],
-  ];
-  expect(cases.filter(([question, hint]) => givesAnswer(hint, '2', question))).toEqual([]);
+  expect(guided.filter(([question, hint]) => givesAnswer(hint, '2', question))).toEqual([]);
+  expect(namedNotOperand.filter(([question, hint]) => !givesAnswer(hint, '2', question))).toEqual([]);
 });
 
 const partCounts = [
@@ -73,7 +103,7 @@ const partOperands = [
 ];
 
 it('KEEP: descriptions of parts can vary without hiding separate operands', { meta: { guards: ['R366.52'] } }, () => {
-  const hint = '先拿 2 颗。';
+  const hint = '去掉 2 颗。';
   expect.soft(partCounts.filter((q) => !givesAnswer(hint, '2', q))).toEqual([]);
   expect(partOperands.filter((q) => givesAnswer(hint, '2', q))).toEqual([]);
 });

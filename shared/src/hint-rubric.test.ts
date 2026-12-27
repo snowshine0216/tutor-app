@@ -14,18 +14,18 @@ const partCounts: readonly Case[] = [
   ['把 100 个积木分成十组，每组几个？', '10', '每组 10 个。', true],
   ['另一部分是几？', '1', '还差一颗。', true],
   ['把 7 个分成两个部分，其中一个有 5 个。', '2', '放 2 个在右边。', true],
-  ['把 6 颗分成两份，每份 3 颗。差多少？', '3', '先看每份的三颗。', false],
-  ['4 个同学把 2 个包子分成两份。', '2', '看看这 2 个包子。', false],
+  ['把 6 颗分成两份，每份 3 颗。差多少？', '3', '先看每份的三颗。', true],
+  ['4 个同学把 2 个包子分成两份。', '2', '看看这 2 个包子。', true],
   ['Split 5 into one part and a remainder.', '1', 'The remainder is 1.', true],
   ['Split 8 into 2 parts. One has 6.', '2', 'The missing number is 2.', true],
   ['Make two equal piles from 18 counters.', '2', 'Take 2 more.', true],
   ['Split the ribbon into 2 equal shares.', '2', 'Each share is 2 metres.', true],
   ['Divide 18 stickers into three groups.', '3', 'You need 3.', true],
   ['Put 100 counters into ten piles.', '10', 'Each pile has 10.', true],
-  ['Put 12 counters in groups of 3.', '3', 'Start by laying out 3 counters.', false],
-  ['Put 12 counters in 3 groups of 3.', '3', 'Read each group of 3.', false],
+  ['Put 12 counters in groups of 3.', '3', 'Start by laying out 3 counters.', true],
+  ['Put 12 counters in 3 groups of 3.', '3', 'Read each group of 3.', true],
   ['Make equal piles from eight buttons.', '2', 'There are 2 left.', true],
-  ['Make equal piles from ten buttons.', '10', 'Start with 10 buttons.', false],
+  ['Make equal piles from ten buttons.', '10', 'Start with 10 buttons.', true],
 ];
 
 it('KEEP: a question’s count of parts, shares, piles or groups does not show the answer', { meta: { guards: ['R366.32'] } }, () => {
@@ -42,7 +42,7 @@ it('KEEP: English cardinal words from two through twenty work in either text', {
     const a = String(i + 2);
     return [
       ['How many counters are left?', a, `There are ${word.toUpperCase()} left.`, true],
-      [`Start with ${word} counters. How many fit?`, a, `Touch the ${a} counters.`, false],
+      [`Start with ${word} counters. How many fit?`, a, `Touch the ${a} counters.`, true],
     ];
   }));
   check([
@@ -52,7 +52,7 @@ it('KEEP: English cardinal words from two through twenty work in either text', {
     ['How many?', '2', 'There are two left.', true],
     ['How many?', '3', 'Look at the three corners.', true],
     ['How many?', '10', 'Look for ten.', true],
-    ['There are three birds. What should you do?', '3', '看这 3 只鸟。', false],
+    ['There are three birds. What should you do?', '3', '看这 3 只鸟。', true],
   ]);
 });
 
@@ -65,7 +65,7 @@ it('KEEP: English one counts as a quantity and pronoun uses stay', { meta: { gua
     ['How many are left?', '1', 'One.', true],
     ['How many are left?', '1', 'You need one more.', true],
     ['How many are left?', '1', 'Give away one apple.', true],
-    ['Start with one apple. What happens next?', '1', 'Point to the 1 apple.', false],
+    ['Start with one apple. What happens next?', '1', 'Point to the 1 apple.', true],
     ['One is 4. What is the other one?', '1', 'The other part is 1.', true],
     ['How many?', '1', 'Try the other one.', false],
     ['How many?', '1', 'Which one is left?', false],

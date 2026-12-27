@@ -1,8 +1,7 @@
 // Pure: does a hint give the answer away? A hint is shown after one wrong try, so it points to the next step and never
 // holds the answer (CLAUDE.md: guide step by step, never the answer at once). T53a found 25 of 36 practice hints did.
-// A hint gives the answer when it states it or names it more often than the question does. In "□ + 2 = 4" (answer 2) the hint
-// "去掉 2 个" repeats an operand (T53c live run). A run of ● dots in the question is its number ("●●" is 2).
-// Check Chinese numerals and English cardinal words used in Grade 1.
+// When a hint names the answer's number, every mention must be an operand of a step, and no more often than the question.
+// A run of ● dots is its number ("●●" is 2). Check Chinese numerals and English cardinal words used in Grade 1.
 import { numericText } from './hint-numbers';
 
 const CMP = ['>', '<', '='];
@@ -10,19 +9,15 @@ const CALCULATION = /\d+(?:[+\-−×÷]\d+)+=\d+/g;
 const squeeze = (s: string) => s.replace(/\s/g, '').replace(/＝/g, '=').replace(/＞/g, '>').replace(/＜/g, '<');
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const count = (text: string, re: RegExp) => (text.match(new RegExp(re.source, `${re.flags.replace('g', '')}g`)) ?? []).length;
-const dotRuns = (question: string, n: number) => (question.match(/●+/g) ?? []).filter((run) => run.length === n).length;
-
-// Direct instructions to enter a value also give it away.
-const SAYS = (a: string) => new RegExp(`(?:答案是|答案为|得数是|结果是|所以是|一共是|[□_]\\s*里是|就填|填上|填)\\s*${a}(?!\\d|\\.\\d)`);
 
 // "14." ends a sentence; "1.4" is a decimal; "第1步" numbers a step
-const mentions = (text: string, a: string) =>
-  count(text, new RegExp(`(?<!\\d|\\d\\.|第\\s*)${a}(?!\\d|\\.\\d)`)) + dotRuns(text, Number(a));
+const mentions = (text: string, a: string) => [...text.matchAll(/(?<!\d|\d\.|第\s*)\d+(?!\d|\.\d)|●+/g)]
+  .filter(([token]) => token === a || (token.startsWith('●') && token.length === Number(a)));
 
 const signGiven = (text: string, a: string, question: string) => {
   const signs = (s: string) => squeeze(s).replace(CALCULATION, ''); // "5+3=8" is working, not the sign she must write
   const t = signs(text);
-  if (SAYS(escape(a)).test(t) || new RegExp(`(?:不是[^。！？]*[，,]是|所以是)${escape(a)}`).test(t)) return true;
+  if (new RegExp(`(?:答案是|答案为|得数是|结果是|所以是|一共是|[□_]里是|就填|填上|填|不是[^。！？]*[，,]是)${escape(a)}`).test(t)) return true;
   const offersChoices = /还是|或是|或者/.test(t) || /\bor\b/i.test(text);
   if (offersChoices && CMP.filter((c) => c !== a).some((c) => t.includes(c))) return false;
   return count(t, new RegExp(escape(a))) > count(signs(question), new RegExp(escape(a)));
@@ -37,30 +32,21 @@ const PART_EN = String.raw`(?:\s+(?!(?:in|into|of|for|from|to|with|then|is|are|h
 const PART_COUNT = new RegExp(String.raw`(?<!\d|\d\.)(?:\d+${PART_ZH}|1${PART_EN}\b|(?!1(?!\d))\d+${PART_EN}s\b)`, 'giu');
 const shownNumbers = (question: string) => numericText(question).replace(PART_COUNT, ' ');
 
-const ZH_PREDICATE = /(?:是|为|有|得|等于|剩下?|余下?|得到)\s*/;
-const EN_COPULA = /(?:is|are|was|were)(?:\s+(?:it|there|this|that|they|the\s+(?:answer|result)))?/;
-const EN_RESULT = /(?:be|equals?|has|have|had|gets?|got|makes?|made|leaves?|left|remains?|yields?|totals?|comes?\s+to|(?:it|that|there|here|what|who)['’]s)/;
-const EN_PREDICATE = String.raw`\b(?:${EN_COPULA.source}|${EN_RESULT.source})\s+(?:(?:only|just|exactly|now|still|always|also|a\s+total\s+of)\s+)*`;
-const EN_LEFT = /(?:\s+[a-z]+){0,4}?\s+(?:(?:is|are|was|were)\s+(?:(?:still|now)\s+)?left\b(?!-)|remains?\b)/i;
-// An interrogative can supply the subject or ask what to do with an operand.
-// A predicate or a subordinate clause before the match means the number is being stated.
-const EN_ASK = /\b(?:how\s+many|what|which)\s+(?:(?!(?:if|when|after|because|while|since|though|and|or|then|but|that|is|are|was|were|has|have|gets?|left|remains?|equals?)\b)[a-z'-]+\s+){0,6}$/i;
-const ZH_ASK = /(?:几|多少|哪|什么)[\p{Script=Han}\s]{0,8}$/u;
-const CLAUSE_BREAK = /[。!?！？,，;；\n]|(?<!\d)\.|\.(?!\d)/;
+// The number is an operand only when a listed operation acts on it. Anything else is removed.
+const OP = String.raw`(?:去掉|拿走|减去?|加上?|往[前后]数|除以|乘以|[+\-−×÷]|\b(?:take\s+away|subtract|minus|add|plus|count\s+(?:back|on)|divided\s+by|times|less\s+than))`;
+const ACTED_ON = new RegExp(`${OP}\\s*(?:the\\s+)?$`, 'i');
+const LEFT_OF = /^\s*(?:[个颗只]\s*)?(?:[+\-−×÷]|加上?|减去?|乘以|除以|\b(?:plus|minus|times|less\s+than|take\s+away)\b)/i;
+const splitOn = (before: string, after: string) =>
+  /^\s*分成/.test(after) || (/\b(?:split|share|divide)\s+$/i.test(before) && /^\s+into\b/i.test(after))
+  || (/(?:分成|分为)\s*$/.test(before) && (/^\s*(?:个)?(?:部分|份|堆|组)/.test(after) || /^\s*和\s*(?:几|多少)/.test(after)))
+  || (/\binto\s+$/i.test(before) && (/^\s+(?:equal(?:-sized)?\s+)?(?:parts?|shares?|piles?|groups?)\b/i.test(after)
+    || /^\s+and\s+how\s+many\b/i.test(after)));
 
-const statesNumber = (text: string, a: string): boolean => {
-  const quantity = String.raw`(?:${a}(?!\d|\.\d)|(?<!●)●{${a}}(?!●))`;
-  const written = new RegExp(String.raw`(?:=\s*${quantity}|^\s*${quantity}\s*$)`, 'i');
-  const zh = new RegExp(ZH_PREDICATE.source + quantity, 'g');
-  const en = new RegExp(EN_PREDICATE + quantity, 'gi');
-  const leftover = new RegExp(String.raw`(?<!\d|\d\.)${quantity}${EN_LEFT.source}`, 'gi');
-  const matches = (clause: string, pattern: RegExp, asks: RegExp) =>
-    [...clause.matchAll(pattern)].some((match) => !asks.test(clause.slice(0, match.index)));
-  return text.split(CLAUSE_BREAK).some((clause) =>
-    written.test(clause)
-    || matches(clause, zh, ZH_ASK)
-    || matches(clause, en, EN_ASK)
-    || matches(clause, leftover, EN_ASK));
+const isOperand = (text: string, match: RegExpMatchArray) => {
+  const at = match.index ?? 0;
+  const before = text.slice(0, at);
+  const after = text.slice(at + match[0].length);
+  return ACTED_ON.test(before) || LEFT_OF.test(after) || splitOn(before, after);
 };
 
 // Match a direct leftover question. In English accept a short noun phrase, with no relative clause.
@@ -69,13 +55,12 @@ const LEFT_EN = /\bhow\s+many(?:\s+(?!(?:that|which|who)\b)[a-z]+){0,3}\s+are\s+
 const asksLeft = (q: string) => LEFT_ZH.test(q) || LEFT_EN.test(q);
 const MENTIONS_PARTS = /部分|份|堆|组|\b(?:parts?|shares?|piles?|groups?)\b/i;
 const COUNTS_STEPS = /步|次|\b(?:steps?|times?(?!\s+tables?)|repetitions?|how\s+often)\b/i;
-const NAMES_RESULT = /答案|得数|结果|\b(?:answer|result)\b/i;
 const OPERATION_CHOICE = /加法?还是(?:用)?减|减法?还是(?:用)?加|\b(?:add\s+or\s+subtract|subtract\s+or\s+add|addition\s+or\s+subtraction|subtraction\s+or\s+addition)\b/i;
-const PARTS_IN_GUIDANCE = /[一两]个?部分|\btwo\s+parts\b/gi;
+const PARTS_IN_GUIDANCE = /(?:^|(?<=[。!?！？,，;；\n]))\s*(?:(?:题目里的)?两(?:个)?部分(?:是什么)?|题目里有哪两(?:个)?部分|(?:飞走|吃掉)的是一部分|(?:what\s+are\s+the\s+)?two\s+parts)(?=\s*(?:[.。!?！？,，;；\n]|$))/gi;
 const TWO_STEPS = /(?<=[算分])两步/g;
 // Both translations must support the parts exception when both are given.
 const partsGuide = (text: string, asked: readonly string[]) =>
-  OPERATION_CHOICE.test(text) && !NAMES_RESULT.test(text) && asked.every((q) => asksLeft(q) && !MENTIONS_PARTS.test(q));
+  OPERATION_CHOICE.test(text) && asked.every((q) => asksLeft(q) && !MENTIONS_PARTS.test(q));
 
 const plainWords = (text: string, parts: boolean, steps: boolean) => {
   const half = text.replace(/一半/g, '半').replace(/哪一步/g, '哪步');
@@ -84,15 +69,11 @@ const plainWords = (text: string, parts: boolean, steps: boolean) => {
 };
 
 const leaksNumber = (text: string, a: string, asked: readonly string[]) => {
-  const parts = partsGuide(text, asked);
-  const countsSteps = asked.some((q) => COUNTS_STEPS.test(q));
-  const steps = !countsSteps && Boolean(asked[0]) && /先算/.test(text);
-  // "It is a part" identifies a component of a subtraction story.
-  const statements = numericText(parts ? text.replace(/(?<=是)一部分/g, '其中的部分') : text, true);
-  if (SAYS(a).test(statements) || statesNumber(statements, a)) return true;
-  if (a === '2' && countsSteps && text.search(TWO_STEPS) >= 0) return true;
-  return asked.every((q) => mentions(statements, a) > mentions(shownNumbers(q), a))
-    && mentions(numericText(plainWords(text, parts, steps), true), a) > 0;
+  const steps = Boolean(asked[0]) && /先算/.test(text) && !asked.some((q) => COUNTS_STEPS.test(q));
+  const quantities = numericText(plainWords(text, partsGuide(text, asked), steps), true);
+  const named = mentions(quantities, a);
+  return named.some((match) => !isOperand(quantities, match))
+    || (named.length > 0 && asked.every((q) => named.length > mentions(shownNumbers(q), a).length));
 };
 
 const leaksAgainst = (text: string, a: string, question: string): boolean => {

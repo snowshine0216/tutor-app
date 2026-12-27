@@ -24,7 +24,7 @@ acs:
       - 'test: backend/src/brain/prompts-hint.test.ts :: HINT: explain and practice prompts for 语文 and English are byte-for-byte unchanged'
       - 'test: backend/src/routes/explain-prompt-review.test.ts :: ASK: the check and background explanation prompts keep their original bytes'
   - id: KEEP
-    text: 'The leak filter keeps hints with the words listed in point 4, and still removes hints that state the answer.'
+    text: 'The leak filter keeps a hint that names the answer only as an operand of a step, and removes every other mention.'
     kind: unit
     evidence:
       - 'test: shared/src/hint.test.ts :: KEEP: a hint about the parts, the steps or half stays'

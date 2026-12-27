@@ -99,21 +99,26 @@ so a careful reader passes all three. One card asks one question, so this needs 
    records hints together with explanations. The practice prompt's example for maths follows the rule too: one story, 5 birds and 3 fly
    away, not `5-3=2，还剩 2 只` but `飞走了，要用加法还是减法？`. The old example skipped the reason for taking half.
 
-   The filter removes a hint that states the answer as a quantity or result, even when the question shows the same number.
-   “Each group has two” and “还剩 2 个” state a result. A guiding question or instruction can repeat an operand,
-   as in “先减 2，再数一数”. If the hint also states the answer, it goes. The rule reads digits and number words in both languages.
-   English numbers up to one hundred are read whole. A doubtful “one” counts in a hint only. References like “which one” and
-   methods like “one by one” give no quantity.
+   When a hint names the answer’s number, the filter keeps it only if every mention is an operand of a calculation or a
+   splitting step, and the hint names that number no more often than the question shows it. An operand is the number an
+   operation acts on or with: 去掉, 拿走, 减, 减去, 加, 加上, 往前数, 往后数, 分成 a part count, “10减9”, “9 加 几”,
+   “take away 2”, “subtract 2”, “minus 9”, “add 2”, “count back 2 from 4”, “split 8 into 6 and how many”,
+   “into two equal parts”. The list is short on purpose: a mention that is not in an operand position is removed, even when
+   the question shows the same number. A clause that gives a result, such as “减 2 剩 2”, “4 除以 2 是 2” or
+   “2 + 2 = 4, so each child: 2”, has a mention outside an operand position, so the hint goes. “加起来 2 个”,
+   “减完 2 个”, “分成两份，每份 2 个”, “add up to two” and “4 minus 2 leaves 2” give the answer away.
+   The rule reads digits and number words in both languages. English numbers up to one hundred are read whole.
+   A doubtful “one” counts in a hint only. References like “which one” and methods like “one by one” give no quantity.
 
-   A number that counts parts, shares, piles or groups (部分, 份, 堆, 组) in the question describes the split.
-   A short description can come between the number and the noun, as in “two equal-sized groups”, up to the next number or sentence end.
-   The size of a share still counts as an operand, as in “groups of 3”.
+   A number that counts parts, shares, piles or groups (部分, 份, 堆, 组) in the question describes the split and does not
+   show the answer. A short description can come between the number and the noun, as in “two equal-sized groups”, up to the
+   next number or sentence end.
 
    A hint can ask about 两部分, 两个部分, 一部分 or “two parts” alongside a choice of addition or subtraction when each
    nonblank translation directly asks how many are left and mentions no parts, shares, piles or groups. 算两步 and 分两步
    can guide the learner alongside 先算 when the question mentions no steps or repetitions in either language.
-   Both exceptions need a question. 一半 and 哪一步 can guide the learner without giving a number.
-   When in doubt, remove the hint.
+   Both exceptions need a question. 一半, 哪一步 and 一共 can guide the learner without giving a number.
+   When in doubt, remove the hint. A lost hint costs less than giving the answer away.
 5. **T129 gaps.** Each fault below must first be shown to pass the old tests.
    - The "used source" test also asks for one more than is allowed and expects the refusal.
    - A test pins the six approved 1.0 fingerprints, so editing a card and its stored fingerprint by hand fails.
@@ -131,7 +136,7 @@ so a careful reader passes all three. One card asks one question, so this needs 
 | START | the card G-start loads with the wording above, shares used hints with G-leak and cannot be labelled before approval | unit |
 | BATCH | both batch 1 sheets are committed as labelled, load, and give 17 of 20 and 0 of 3 | unit |
 | HINT | both maths prompts carry the shared first-step rule, and the 语文 and English prompts are unchanged | unit |
-| KEEP | the leak filter keeps hints with the words listed in point 4, and still removes hints that state the answer | unit |
+| KEEP | the leak filter keeps a hint that names the answer only as an operand of a step, and removes every other mention | unit |
 | PIN | hand-edited wording with a matching fingerprint is refused by the pinned fingerprints | unit |
 | PAIR | rows removed from or repeated in both sheets, and an edited card copy, are refused, and a sheet without a count still loads | unit |
 | FAULT | each listed fault makes a test fail | unit |

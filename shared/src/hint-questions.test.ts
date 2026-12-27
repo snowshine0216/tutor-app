@@ -86,10 +86,11 @@ it('KEEP: two parts in both translations leaves the answer hidden', { meta: { gu
 });
 
 it('KEEP: a real 2 in a question about two parts can still be repeated', { meta: { guards: ['R366.30'] } }, () => {
-  const item = { answer: '2', q_zh: `2 个小朋友${chineseSplits[0].five}`, hint_zh: '先看看这 2 个小朋友怎么分。' };
+  const item = { answer: '2', q_zh: `2 个小朋友${chineseSplits[0].five}`, hint_zh: '先去掉 2 个，再看看怎么分。' };
   expect(withoutAnswerHints(item)).toEqual(item);
   const bilingual = { ...item, q_en: 'Two children split 5 into two parts. One is 3. What is the other?' };
   expect(withoutAnswerHints(bilingual)).toEqual(bilingual);
+  expect(withoutAnswerHints({ ...item, hint_zh: '先看看这 2 个小朋友怎么分。' })).not.toHaveProperty('hint_zh');
 });
 
 it('KEEP: two parts still gives the answer 2 when it is in the hint', { meta: { guards: ['R366.31'] } }, () => {

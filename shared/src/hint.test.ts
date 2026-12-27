@@ -87,8 +87,10 @@ describe('T57 X3-10/C3-3: the answer has the same meaning in other hint spelling
     ['先数一数，再想一想。', '1', '4 - 3 = □'],
     ['一共四个，去掉两个，还剩几个？', '2', '□ + 2 = 4'],
     ['第一步：先看个位。', '1', '9 + 2 = □'],
-    ['看看 ●● 和 ●●● 哪组多？', '2', '●● 与 ●●● 比一比'],
   ])('keeps useful guidance %s', (hint, answer, question) => expect(givesAnswer(hint, answer, question)).toBe(false));
+  it('removes a hint that names the answer dots outside an operand', () => {
+    expect(givesAnswer('看看 ●● 和 ●●● 哪组多？', '2', '●● 与 ●●● 比一比')).toBe(true);
+  });
 });
 
 describe('T57: grouping instructions from the stored practice set', () => {
