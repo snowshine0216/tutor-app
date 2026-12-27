@@ -108,12 +108,19 @@ const referencedResult = /(?:答案|得数|结果)\s*(?:就是|是)?[^，,。.!?
 
 const roman = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
 
+const quantityDescription = (math: string, n: number): boolean => {
+  const offset = math.match(/比\s*(\d+)\s*([多少])\s*(\d+)/);
+  if (offset && Number(offset[1]) + (offset[2] === '多' ? 1 : -1) * Number(offset[3]) === n) return true;
+  const between = math.match(/(?:答案|得数|结果)在\s*(\d+)\s*(?:和|与)\s*(\d+)\s*(?:的)?中间/);
+  if (between && Math.abs(Number(between[1]) - Number(between[2])) === 2) return (Number(between[1]) + Number(between[2])) / 2 === n;
+  const groups = math.match(/(\d+)\s*(?:是|等于)\s*(\d+)\s*个\s*(\d+)/);
+  return Boolean(groups && Number(groups[3]) === n && Number(groups[1]) === Number(groups[2]) * n);
+};
+
 const indirectQuantity = (text: string, n: number): boolean => {
-  const relative = /比\s*(\d+)\s*([多少])\s*(\d+)\s*(?:个|只)?\s*(?:就是|是)\s*(?:正确)?答案/;
   const ordinal = /(\d+)\s*的?\s*([前后])面?(?:的)?\s*(?:一|1)\s*个数/;
   const math = asNumbers(normalizeNumberNames(text));
-  const delta = math.match(relative);
-  if (delta && Number(delta[1]) + (delta[2] === '多' ? 1 : -1) * Number(delta[3]) === n) return true;
+  if (quantityDescription(math, n)) return true;
   const neighbor = math.match(ordinal);
   if (neighbor && Number(neighbor[1]) + (neighbor[2] === '后' ? 1 : -1) === n) return true;
   if (n === 5 && /(?:一|1)只手的手指(?:一样|那么|这么)多/.test(text)) return true;

@@ -61,3 +61,12 @@ it('PLAN: naming both options still cannot select the key or spell it out', { me
   expect(guard('It is f-r-o-g-s, okay?', frogs)).not.toEqual([]);
   expect(guard('我，然后爱，再说妈和妈，对吗？', chinese)).not.toEqual([]);
 });
+
+it('PLAN: indirect quantities cannot compute the key using otherwise grounded numbers', { meta: { guards: ['R367.77'] } }, () => {
+  const five = { ...maths, question: '13 − 8 = □', correctAnswer: '5', check: { kind: 'arith' as const, expr: '13-8' } };
+  const numbers = { numberSources: ['1 2 3 4 6 8 13 16'] };
+  for (const text of ['把 2 和 3 放一起，好吗？', '比 4 多 1，是几？', '答案在 4 和 6 中间，知道了吗？']) {
+    expect(guard(text, five, numbers), text).toContain('gives away the final answer before the last step');
+  }
+  expect(guard('16 是两个 8，所以是几？', maths, numbers)).toContain('gives away the final answer before the last step');
+});

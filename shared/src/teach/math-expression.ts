@@ -3,7 +3,7 @@ import { NUMBER_TOKEN, numberWord } from './numbers';
 
 const units = /(?<=\d)\s*(?:个|只|块|颗|支|根|本|条|张)(?=\s*(?:[+*/=-]|$))/g;
 
-const joined = new RegExp(`(${NUMBER_TOKEN})\\s*([个只块颗支根本条])?\\s*(?:和|与)\\s*(${NUMBER_TOKEN})\\s*(?:[个只块颗支根本条])?\\s*(?:合起来|加起来)\\s*(?:一共)?`, 'gi');
+const joined = new RegExp(`(${NUMBER_TOKEN})\\s*([个只块颗支根本条])?\\s*(?:和|与)\\s*(${NUMBER_TOKEN})\\s*(?:[个只块颗支根本条])?\\s*(?:合起来|加起来|放(?:在)?一起)\\s*(?:一共)?`, 'gi');
 
 const operators = (text: string) => text.normalize('NFKC').toLowerCase()
   .replace(joined, '$1+$3')

@@ -29,6 +29,7 @@ acs:
     text: 'A plan with a false calculation, a wrong end, an early answer or an over-limit spoken turn never reaches her. Planner and speaker requests specify JSON.'
     kind: unit
     evidence:
+      - 'test: shared/src/teach/closed-lines.test.ts :: PLAN: indirect quantities cannot compute the key using otherwise grounded numbers'
       - 'test: shared/src/teach/closed-lines.test.ts :: PLAN: pre-answer speech uses grounded numbers and never claims a given key as the result'
       - 'test: shared/src/teach/closed-lines.test.ts :: PLAN: a spoken option must have a companion and a sentence answer may not be spelled out'
       - 'test: shared/src/teach/closed-lines.test.ts :: PLAN: claims with three known numbers or a comparison must be readable as true'
