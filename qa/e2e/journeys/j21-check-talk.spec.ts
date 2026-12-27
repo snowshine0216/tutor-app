@@ -99,7 +99,7 @@ const reopen = async (page: Page, info: TestInfo, url: string) => {
   });
 };
 
-const runAt = (width: number) => async ({ page }: { page: Page }, info: TestInfo) => {
+const runAt = async (page: Page, info: TestInfo, width: number) => {
   const world = await startFollowupOff();
   try {
     await page.setViewportSize({ width, height: 900 });
@@ -113,5 +113,5 @@ const runAt = (width: number) => async ({ page }: { page: Page }, info: TestInfo
   } finally { await world.close(); }
 };
 
-test('J21 teaching talk with follow-up off at 1280px', async (fixture, info) => runAt(1280)(fixture, info));
-test('J21 teaching talk with follow-up off at 390px', async (fixture, info) => runAt(390)(fixture, info));
+test('J21 teaching talk with follow-up off at 1280px', ({ page }, info) => runAt(page, info, 1280));
+test('J21 teaching talk with follow-up off at 390px', ({ page }, info) => runAt(page, info, 390));

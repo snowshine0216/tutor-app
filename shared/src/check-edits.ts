@@ -41,4 +41,3 @@ export const mergeRegrade = (items: readonly GradedItem[], results: readonly Reg
     if (!r || it.verified) return it;
     return { ...it, is_correct: r.is_correct, correct_answer: r.correct_answer || it.correct_answer, error_type: r.error_type === 'none' ? '' : r.error_type };
   });
-
