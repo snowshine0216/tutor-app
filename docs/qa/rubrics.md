@@ -27,6 +27,7 @@ This writes `e-method-v1.0-b1.parent.yaml` and `e-method-v1.0-b1.second.yaml` in
 examples, the same for both, none labelled before. Each new sheet records the original `count`. Older sheets without
 `count` still load. `--count` changes the number. `--from <file>` (repeatable) uses only that recording in
 `qa/evals/practice/`. A sheet is never overwritten.
+Make sheets one at a time because the command checks the sheets already saved.
 
 `count` catches rows that were lost by accident. It does not stop someone who edits `count` as well, so check any change to it in Git.
 

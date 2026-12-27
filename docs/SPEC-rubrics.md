@@ -30,6 +30,7 @@ Status: written by the agent on 2026-12-25 from plan B, after the parent asked f
 - **Blind:** a sheet shows the card and the examples. It never shows the code check's result, an old label or the other reader's answers.
 - Each example has `label:` (`PASS`, `FAIL`, `NA` or empty) and `why:`. The second sheet has `reader:` (`person` or `agent`), to be filled in.
 - A draft card is refused: the parent approves the wording before anyone labels. An existing file is never overwritten.
+- Make sheets one at a time because the command checks the sheets already saved.
 
 ## 3. Agreement
 
@@ -97,25 +98,22 @@ so a careful reader passes all three. One card asks one question, so this needs 
    answer. Prompts for 语文 and English stay byte for byte the same. How the model follows it is **not proven** until a paid run: T148
    records hints together with explanations. The practice prompt's example for maths follows the rule too: one story, 5 birds and 3 fly
    away, not `5-3=2，还剩 2 只` but `飞走了，要用加法还是减法？`. The old example skipped the reason for taking half.
-   The filter reads English “two” through “twenty” as numbers in questions and hints. It reads “one” as 1 when it gives a quantity,
-   as in “one left” or “only one”. References such as “the other one”, “which one”, or “One is 4” give no quantity.
-   A number that counts parts, shares, piles or groups in the question gives the structure of the split. It never counts as a
-   number the question already shows, whether written as a digit or a word. Examples include 一部分, 另一部分, 两个部分, 2 部分,
-   分成两份, 三组, “one part”, “2 parts”, and “two equal piles”. A quantity in a part still counts, as in “groups of 3”.
-   In a hint, “Split 10 into two parts” is removed when the answer is 2.
-   The filter excuses 两部分, 两个部分, 一部分, or “two parts” next to a choice of addition or subtraction only
-   when the question directly asks how many are left and does not mention parts, shares, piles or groups in any form (部分, 份, 堆, 组),
-   and the hint does not name an answer or result. The operation choice
-   may appear in either order, as in 减法还是加法 or “addition or subtraction”. Each translation is normalised and trimmed
-   before checking. Every supplied nonblank translation must qualify, and line breaks within a translation keep it together.
-   With no nonblank question, neither the parts nor the steps exception applies.
-   A story can mention what is left and still ask how many bags to fill. In that case the hint is removed.
-   A question that asks both how many bags can be filled and how many are left can still get a parts hint.
-   The filter also excuses 算两步 and 分两步 next to 先算 unless the question asks about steps or how many times, and it excuses 一半 and 哪一步.
-   The steps rule covers steps and times, including wording such as “how many more times”. A hint is still removed if it gives the answer
-   elsewhere, as in `它的一半是 1 颗` when the answer is 1. When in doubt the filter removes the hint. A lost hint costs less than giving away the answer.
-   So a doubtful English “one” counts as 1 in a hint and not in a question. “Which one”, “the other one”, “one by one”, “One is 4” and “One of the cards” are not doubtful.
-   English numbers up to one hundred are read whole, so “twenty-two” does not show a 2. A count of parts stays a count when it is described, as in 两等份 or “2 smaller groups”.
+
+   The filter removes a hint that states the answer as a quantity or result, even when the question shows the same number.
+   “Each group has two” and “还剩 2 个” state a result. A guiding question or instruction can repeat an operand,
+   as in “先减 2，再数一数”. If the hint also states the answer, it goes. The rule reads digits and number words in both languages.
+   English numbers up to one hundred are read whole. A doubtful “one” counts in a hint only. References like “which one” and
+   methods like “one by one” give no quantity.
+
+   A number that counts parts, shares, piles or groups (部分, 份, 堆, 组) in the question describes the split.
+   A short description can come between the number and the noun, as in “two equal-sized groups”, up to the next number or sentence end.
+   The size of a share still counts as an operand, as in “groups of 3”.
+
+   A hint can ask about 两部分, 两个部分, 一部分 or “two parts” alongside a choice of addition or subtraction when each
+   nonblank translation directly asks how many are left and mentions no parts, shares, piles or groups. 算两步 and 分两步
+   can guide the learner alongside 先算 when the question mentions no steps or repetitions in either language.
+   Both exceptions need a question. 一半 and 哪一步 can guide the learner without giving a number.
+   When in doubt, remove the hint.
 5. **T129 gaps.** Each fault below must first be shown to pass the old tests.
    - The "used source" test also asks for one more than is allowed and expects the refusal.
    - A test pins the six approved 1.0 fingerprints, so editing a card and its stored fingerprint by hand fails.

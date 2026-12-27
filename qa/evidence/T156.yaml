@@ -54,6 +54,11 @@ acs:
       - 'test: shared/src/hint-doubt.test.ts :: KEEP: a longer English number is one number, not two'
       - 'test: shared/src/hint-doubt.test.ts :: KEEP: equal parts are a count of parts, however they are described'
       - 'test: shared/src/hint-doubt.test.ts :: KEEP: a question about times or steps ends the two-steps exception in any wording'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: stating the size of each share gives away the answer in either language'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: stating a number is a leak even when the question shows it'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: guiding questions and instructions can repeat an operand'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: descriptions of parts can vary without hiding separate operands'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: repetition wording ends the steps exception even with the same operand'
   - id: PIN
     text: 'Hand-edited wording with a matching fingerprint is refused by the approved fingerprints.'
     kind: unit
@@ -92,6 +97,7 @@ acs:
       - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: FAULT: a new version does not reuse a batch from an older version'
       - 'test: qa/src/evals/rubrics/sheet.test.ts :: FAULT: changing the printed row order in both sheets is refused'
       - 'test: qa/src/evals/rubrics/examples.test.ts :: FAULT: the E-method pool excludes questions readers see on the card'
+      - 'test: qa/src/evals/rubrics/cli.test.ts :: FAULT: the E-method sheet command excludes calculations printed on the card'
       - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: FAULT: plan B does not describe all the cards as draft v1'
       - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: FAULT: an unreadable --from names the non-JSON file'
       - 'test: qa/src/evals/rubrics/examples.test.ts :: FAULT: an empty pool asks for a recording without suggesting a zero count'
