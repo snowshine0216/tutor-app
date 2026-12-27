@@ -97,10 +97,11 @@ so a careful reader passes all three. One card asks one question, so this needs 
    answer. Prompts for 语文 and English stay byte for byte the same. How the model follows it is **not proven** until a paid run: T148
    records hints together with explanations. The practice prompt's example for maths follows the rule too: one story, 5 birds and 3 fly
    away, not `5-3=2，还剩 2 只` but `飞走了，要用加法还是减法？`. The old example skipped the reason for taking half.
-   The app's leak filter removed good hints of this kind, because it read words such as 两部分 as the number 2. It now excuses exactly these: 一半 and 哪一步; 两部分 and 一部分
-   beside 加法还是减法, unless the question speaks of parts or of equal shares (`每袋 3 个，可以装几袋？`); 算两步 and 分两步 beside 先算, unless the question speaks of steps. A word is excused only when the hint names
-   the answer nowhere else, so `它的一半是 1 颗` is still removed when the answer is 1. Every other word keeps the old rule, so some good hints are still removed: that costs
-   a hint, a leak costs the exercise.
+   The leak filter reads 两部分 as the number 2. It excuses 两部分, 一部分, or “two parts” next to a choice of addition or subtraction only
+   when the question directly asks how many are left and does not mention parts. Both translations must qualify when the question is in two languages.
+   A story can mention what is left and still ask how many bags to fill. In that case the hint is removed. The filter also excuses 算两步 and 分两步
+   next to 先算 unless the question asks about steps or how many times, and it excuses 一半 and 哪一步. A hint is still removed if it gives the answer
+   elsewhere, as in `它的一半是 1 颗` when the answer is 1. When in doubt the filter removes the hint. A lost hint costs less than giving away the answer.
 5. **T129 gaps.** Each fault below must first be shown to pass the old tests.
    - The "used source" test also asks for one more than is allowed and expects the refusal.
    - A test pins the six approved 1.0 fingerprints, so editing a card and its stored fingerprint by hand fails.

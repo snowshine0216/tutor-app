@@ -155,6 +155,16 @@ describe('T156: hints that ask about the parts, the steps or the reason are kept
     const shares = ['6 个苹果，每袋 3 个，可以装几袋？', '6 个苹果，3 个装一袋，可以装几袋？', '6 个苹果平均分，3 个一组，有几组？', '6 apples, 3 in each bag. How many bags?', 'Put 6 apples in groups of 3. How many groups?'];
     expect(shares.map(q => givesAnswer(hint, '2', q))).toEqual(shares.map(() => true));
     expect(givesAnswer('题目里的两部分是什么？要用加法还是减法？', '2', '有 5 只小鸟，飞走了 3 只，还剩几只？')).toBe(false);
+    const split = '6 个分成两部分，用加法还是减法？';
+    const questions = [
+      '6 个苹果，3 个放一盘，要用几盘？', '6 个人坐船，3 人坐一条，要几条船？',
+      '6 朵花，3 朵扎一束，能扎几束？', '6 元钱，3 元买一本，可以买几本？',
+      '剩下的 6 个，3 个装一袋，可以装几袋？', '6 apples, 3 fit in a bag. How many bags?',
+      '6 kids, 3 to a boat. How many boats?', '6 cm of string, 3 cm for a piece. How many pieces?',
+      'There are 6 apples left. How many bags can you fill?',
+      'How many bags can you fill with the apples that are left?',
+    ];
+    expect(questions.map(q => outcome([split, '2', q]))).toEqual(questions.map(() => [split, false]));
   });
   it('KEEP: a hint that states the number is still removed', { meta: { guards: ['R366.19'] } }, () => {
     expect(removed.map(outcome)).toEqual(removed.map(([hint]) => [hint, false]));

@@ -31,6 +31,11 @@ acs:
       - 'test: shared/src/hint.test.ts :: KEEP: a hint that states the number is still removed'
       - 'test: shared/src/hint.test.ts :: KEEP: two parts may be the answer when the question asks how many equal shares'
       - 'test: shared/src/hint.test.ts :: KEEP: a count asked in only one language, or no question at all, keeps the strict rule'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: a parts hint stays for a direct question about how many are left'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: both languages are checked for a question about parts'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: a steps hint is removed when the question counts times'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: English two parts follows the same rule'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: English leftover wording is matched as whole words in the question'
   - id: PIN
     text: 'Hand-edited wording with a matching fingerprint is refused by the approved fingerprints.'
     kind: unit
@@ -75,5 +80,5 @@ acs:
     text: 'The parent agreed to the scope.'
     kind: human
     evidence:
-      - 'parent: 2026-12-27 replied "agree" to the plan in tasks/plan-finish-first.md, including T156 (relayed by the coordinating agent)'
+      - 'parent: 2026-12-27 replied "agree" to the plan in tasks/plan-finish-first.md, including T144 (renamed T156 on 2026-12-27 with the parent''s yes) (relayed by the coordinating agent)'
       - 'parent: 2026-12-27 replied "agree to above two questions", which included the wording of the G-start card (relayed by the coordinating agent)'

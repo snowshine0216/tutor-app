@@ -34,21 +34,25 @@ const nfkc = (s: string) => s.normalize('NFKC');
 // Keep idioms such as 一共/比一比 and words such as 两边 intact. They do not name a numeric quantity.
 // “一对一对” describes pairing and “一份是几” asks about a share. Neither states its size.
 const quantities = (s: string) => s.replace(/(?:用●)?一对一对/g, '成对').replace(/一份(?=是几|有几|是多少)/g, '每份');
-const numericText = (s: string) => quantities(s).replace(/[零〇一二两三四五六七八九十百]+/g, (word, at: number, text: string) => {
+const TWO_PARTS = /\btwo\s+parts\b/gi;
+const numericText = (s: string) => quantities(s).replace(TWO_PARTS, '2 parts').replace(/[零〇一二两三四五六七八九十百]+/g, (word, at: number, text: string) => {
   const after = text.slice(at + word.length);
   if (word.length === 1 && /^[起样边共些般定直下看想试遍比数]/.test(after)) return word;
   return String(chineseToNum(word));
 });
 
-// T156: three words that point at the work and state no result. The list is short on purpose: a lost hint costs less than a leak.
-// "哪一步" asks which one. "两部分" is excused beside "加法还是减法", "算两步" beside "先算", and neither when the question itself speaks of parts or steps.
-// A question about equal shares ("每袋 3 个，可以装几袋？") counts its parts, so there "两部分" can be the answer itself.
-const COUNTS_PARTS = /部分|part|每|平均|[分装]成?几|几[组份袋盒排堆]|each|every|per\b|equal|share|group/i;
+// Match a direct leftover question. In English accept a short noun phrase, with no relative clause.
+const LEFT_ZH = /剩(?:下)?\s*(?:几|多少)/;
+const LEFT_EN = /\bhow\s+many(?:\s+(?!(?:that|which|who)\b)[a-z]+){0,3}\s+are\s+left\b(?!-)/i;
+const asksLeft = (q: string) => LEFT_ZH.test(q) || LEFT_EN.test(q);
+const MENTIONS_PARTS = /部分|\bparts?\b/i;
+const COUNTS_STEPS = /步|(?:几|多少)次|\b(?:steps?|how\s+many\s+times)\b/i;
+// T156: a lost hint costs less than a leak. Both translations must support the parts exception when both are given.
 const plainWords = (text: string, asked: string) => {
-  const parts = /加法?还是减/.test(text) && asked && !COUNTS_PARTS.test(asked);
-  const steps = /先算/.test(text) && asked && !/步|step/i.test(asked);
+  const parts = /加法?还是减|\badd\s+or\s+subtract\b/i.test(text) && asked.split('\n').every(asksLeft) && !MENTIONS_PARTS.test(asked);
+  const steps = /先算/.test(text) && asked && !COUNTS_STEPS.test(asked);
   const half = text.replace(/一半/g, '半').replace(/哪一步/g, '哪步');
-  const whole = parts ? half.replace(/[一两]个?部分/g, '部分') : half;
+  const whole = parts ? half.replace(/[一两]个?部分/g, '部分').replace(TWO_PARTS, 'parts') : half;
   return steps ? whole.replace(/(?<=[算分])两步/g, '几步') : whole;
 };
 

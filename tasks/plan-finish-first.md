@@ -31,7 +31,7 @@ T156 was first called T144. Another change on `main` took that number, so the pa
 Added on 2026-12-27:
 
 - T149 is the most important task. It stops at its spec until the parent approves it. The teaching talk includes finding and using the knowledge note.
-- An agent may merge a PR of this plan when the full verify passed on that commit, an independent reviewer marked every criterion MET, the GitHub checks are green, and
+- An agent may merge a PR of T145 to T153 or T156 (first called T144) when the full verify passed on that commit, an independent reviewer marked every criterion MET, the GitHub checks are green, and
   `merge:safe` objects only to size, `qa/` files or the parent's sign-off. A PR that changes `qa/src/guards/changes.ts` still needs the parent.
 - T153 (new): checks in proportion to the change. Work out the blast radius first; a minor change runs the related checks and needs no reviewer.
 - T155 (new): the page and the voice of the teaching talk, after T149's cards are approved. T154 (new): a stricter G-start card from the first labels.
