@@ -47,3 +47,29 @@ it('EVAL: B10 saying the tutor did not hear a clear reply fails even if it moves
   const unheard = [...turns.slice(0, 2), tutor(1, 'next', '我没听清楚。几个？'), ...turns.slice(3)];
   expect(check(unheard)['clear-reply']?.status).toBe('fail');
 });
+
+const englishFixture = () => {
+  const first = {
+    ...step, question: 'Is Tom one person or many?', questionZh: 'Tom 是一个人还是几个人？',
+    hint: 'How many names are there?', hintZh: '有几个名字？', together: 'Tom is one person.', togetherZh: 'Tom 是一个人。',
+    check: { kind: 'accepted' as const, accepted: ['one', '一个人'], wrong: ['many'] },
+    hintCheck: { kind: 'accepted' as const, accepted: ['one', '一个'] },
+  };
+  const last = { ...first, question: 'Do we use is or are?', questionZh: '用 is 还是 are？',
+    hint: 'Which word fits one person?', hintZh: '哪个词适合一个人？', together: 'Use is.', togetherZh: '用 is。',
+    check: { kind: 'accepted' as const, accepted: ['is'], wrong: ['are'] }, hintCheck: { kind: 'accepted' as const, accepted: ['is'] } };
+  const plan = { whyWrong: 'Tom 是一个人。', noteFits: false, noteId: null, steps: [first, last], closingQuestion: 'Which word helped?' };
+  const item = { id: 'e1', kind: 'english' as const, question: 'Tom ___ happy. (is / are)', options: ['is', 'are'], studentAnswer: 'are', correctAnswer: 'is' };
+  return { item, plan };
+};
+
+it('EVAL: the English confusion script answers the Chinese fallback and finishes', { meta: { guards: ['R367.45'] } }, async () => {
+  const { runTeachTalkLive } = await import('./runner');
+  const { fakeProvider } = await import('../../../../backend/src/brain/fake');
+  const { item, plan } = englishFixture();
+  const { checked } = await runTeachTalkLive({ id: 'e1:does_not_understand_en', caseId: 'e1', kind: item.kind, item,
+    child: 'does_not_understand_en', noteExpect: 'none', expectedNoteId: null, notePool: [] }, fakeProvider([JSON.stringify(plan)]), 'low', () => new Date());
+  expect(checked.transcript.turns).toContainEqual(expect.objectContaining({ reason: 'english_zh' }));
+  expect(checked.transcript.turns).toContainEqual(expect.objectContaining({ event: 'right', text: expect.stringContaining('一个人') }));
+  expect(Object.entries(checked.checks).filter(([, result]) => result.status === 'fail')).toEqual([]);
+});

@@ -52,7 +52,7 @@ const noteProblems = (plan: TeachPlan, item: TeachItem): string[] => {
   return [
     ...idProblem,
     ...(!learnedAllowed && allText.some(mentionsLearned) ? ['plan says 我们学过 without a learned note'] : []),
-    ...(learnedAllowed && !namesLearnedNote(plan, item) ? [`learned note "${item.note?.topic}" must be named with 我们学过 in a step`] : []),
+    ...(learnedAllowed && !namesLearnedNote(plan, item) ? ['learned note topic must be named with 我们学过 in a step'] : []),
   ];
 };
 

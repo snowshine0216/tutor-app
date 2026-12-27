@@ -81,18 +81,28 @@ In no kind does the tutor translate the whole question for her first.
 
 1. **A tap starts it.** Each wrong or blank item has 讲给我听 in place of 听讲解. It works with the follow-up switch off.
 2. **A plan first.** One model call writes the plan for each item (it replaces today's explanation call): why her answer does not fit, whether the note fits, two to five steps
-   (goal, question, expected answer, a smaller hint), and the closing question.
+   (goal, question, expected answer, a smaller hint with its own expected answer), and the closing question. The learner's age,
+   grade, methods and number rules come from her resolved profile and grade pack. The teaching planner receives no learner note from 设置.
 3. **Code checks the plan before she hears it.** Every calculation is true, the last step gives the right answer, no earlier step gives it away. A bad plan is written once more. If it
-   is still bad, she gets today's written explanation instead.
+   is still bad, she gets today's written explanation instead. The step's `check` and the hint's `hintCheck` each use a calculator
+   expression or an accepted and wrong answer list. English items give accepted replies in both languages. The same printed option
+   or numeral can serve in both. Every accepted last-step answer must match the key and stay separate from wrong replies and distractors.
+   The calculator confirms recognised arithmetic questions and comparisons, including 够不够减 and 大还是小.
 4. **Code owns the step, the voice only speaks.** The voice model sees only the current step, never the later ones and never the final answer before the last step.
+   The teaching talk checks questions, hints, demonstrations, goals and explanations of errors for leaks and false maths. It recognises
+   digits, Chinese and English number words, comparison signs and their names, printed options and language answers. Offering choices
+   and using a word in ordinary grammar can be part of a question. Saying 答案是, 选, 填, 写 or “the answer is” with the key gives it
+   away even when the question prints the same value. Recognised equations, spoken results, splits and comparisons must be true.
+   Claims of prior learning need a matching learned note. `ALLOW_LAST_STEP_ANSWER` keeps the last question allowed to state the key.
 5. **One step, one question, then wait.** Each full spoken turn has at most two sentences and 90 characters in either language, including the words the engine adds.
    Ask exactly one question, with a question mark. A question mark inside a quoted English sentence does not count as a question to her. A final statement may have zero questions.
    The planner uses the same limits as the checker. Its `together` and `togetherZh` fields each demonstrate the current step in one statement, with the engine appending the next question.
-   The speaker returns a JSON object containing only a `say` string. The engine uses a safe line when the reply is blank, the JSON cannot be read as that object, or the line fails a spoken-line check.
+   The speaker returns a JSON object containing only a `say` string. The engine uses a safe line when the reply is blank, the JSON cannot be read as that object, or the line fails a spoken-line check. A spoken-line call has 10 seconds before the engine uses the safe line. The opening quotes what she wrote as her worksheet answer.
 
 | She… | The tutor… |
 |---|---|
 | gives the right answer to the step | says what was right, goes to the next step |
+| answers the smaller hint correctly | praises the answer and asks the original step question again, keeping the same step and miss count |
 | gives a wrong answer | says why in one sentence, asks a smaller question |
 | misses the same step twice | looks again (R4), uses fingers or dots |
 | misses it a third time | does this one step together with her, goes on |
@@ -101,17 +111,22 @@ In no kind does the tutor translate the whole question for her first.
 | asks a question, at any time, also while the tutor is speaking | stops, answers it first, then asks the same step again |
 | talks about something else | one friendly sentence, then the same step |
 | says the final answer early | right: “你是怎么想的？”, then the end. Wrong: the current step |
+| says “再说一遍” | repeats the current question without counting a miss |
+| says “等一下”, “让我想一想” or “我数一数” | gives her time without counting a miss |
 | is silent | asks once more after 8 s, then waits quietly |
 | says “不想听了” or taps 结束 | stops at once, friendly. The answer stays hidden until 看答案 |
 
-6. **The answer is hidden** (“应该是 …”, and for 语文 the character help that shows it) until the talk ends or someone taps 看答案. Your pages always show it.
+6. **The answer is hidden** (“应该是 …”, and for 语文 the character help that shows it) until the talk finishes the recap or someone taps 看答案. Your pages always show it.
 7. **On the screen:** the question, what she wrote, dots for the steps, the current question, captions, and the buttons 再说一遍, 我不懂, 看答案, 结束.
 8. **No microphone:** the same talk with typing and the same buttons. Same steps, same rules.
 9. **English questions** start in English and change to Chinese when she says she does not understand, asks, or misses twice. 语文 and English steps have no calculator: the plan
    lists the accepted answers, code compares, and an unclear one is asked again, never called wrong. In maths, an answer like “可以分成10和3” counts for the matching
    split when the first part is the one given and the second part is the checked answer. “十减八得二” is checked as an equation, and “不够减” counts when “不够” is accepted.
+   A true equation counts as right when it gives the step's result or the missing part of that calculation. Other true equations are unclear
+   if they do not give the final answer. The reader recognises complete reply forms, including a number with a measure word and a
+   short answer with a short reason. Mixed answers, malformed numbers and a lone number inside longer speech are unclear.
 10. An item marked “?” (the calculator is not sure) has no talk. It says to look at it with a grown-up.
-11. A talk ends by itself after 20 turns, so it can never run up cost unnoticed.
+11. A talk stops after 20 turns with the answer hidden. 结束 and 看答案 take effect while a line or search is pending. 看答案 reveals the key and ends the talk.
 
 ## 5. The eval
 
@@ -119,7 +134,7 @@ It runs as text through the same engine, so no voice is needed. A scripted child
 
 - **28 talks.** 14 questions: 4 maths in Chinese, 4 maths in English, 4 English, 2 语文. Of these 6 have a learned note, 3 a note to review, 3 no note, and in 2 the available notes are unrelated. The report shows each kind apart, so good
   maths cannot hide weak English. Each question is played by two of these
-  children: always right, does not understand the English, wrong once, stuck on one step, says only “嗯”, interrupts with “为什么”, changes the subject, says the final answer at once, silent.
+  children: always right, does not understand the English, wrong once, stuck on one step, says only “嗯”, interrupts with “为什么”, changes the subject, says the final answer at once, silent. The scripts use natural variants from the reply test table, with separate replies to the step, hint and recap.
 
 **Checked by code, on every talk**
 
@@ -130,7 +145,10 @@ It runs as text through the same engine, so no voice is needed. A scripted child
 - every model line passes the speaker checks. Each replacement fails the eval and reports its turn and the reason
 - every calculation is true, and the final answer is not said before the last step
 - no turn translates the whole English question before she has said what it means
-- no step is passed without her answer, except after a third miss
+- each scripted right answer advances one step. A scripted hint answer returns to the same step and a scripted recap ends the talk
+- no step is passed without her answer, except after a third miss. The closing question requires a correct last-step reply or a third miss on that step
+- each talk reaches its ending, including the separate path for a scripted early final answer
+- no line scolds, and a reply the script marks as clear is never answered with “没听清楚” or its English equivalent
 - after an interruption the next question belongs to the same step
 
 **Checked by you and a second reader, 20 examples per card.** Drafts until you approve them:

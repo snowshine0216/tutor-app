@@ -48,7 +48,7 @@ const WORKED_EXAMPLE = `示例（题为 11 - 7 = □，她写了 5，正确答�
 const learner = ({ profile, pack }: ResolvedProfile) => `${profile.age} 岁${pack.label.zh}`;
 
 export const plannerPrompt = (item: TeachItem, problems: readonly string[] = [], resolved = resolveProfile()): string => {
-  const retry = problems.length ? `\n上次生成的计划有以下问题，请全部修复：\n${problems.map((p, i) => `${i + 1}. ${p}`).join('\n')}` : '';
+  const retry = problems.length ? `\n上次生成的计划有以下问题，请全部修复：\n${JSON.stringify({ problems })}` : '';
   const meta = { kind: item.kind, question: item.question, studentAnswer: item.studentAnswer, correctAnswer: item.correctAnswer, options: item.options ?? [], acceptedAnswers: item.acceptedAnswers ?? [] };
   return [
     `你是一位温柔耐心的 ${learner(resolved)}老师（喵老师）。为下面这道错题或空题写一个教学对话计划。`,
