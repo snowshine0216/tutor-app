@@ -4,11 +4,12 @@ const merged = ({ subject, parents }: MainCommit) => parents.length > 1 || /\(#\
 export const nightlyPlan = (commits: readonly MainCommit[]) => {
   const merges = commits.filter(merged);
   if (commits.length && !merges.length) throw new Error('main advanced without an identifiable merge');
-  return { run: merges.length > 0, merges };
+  return { run: merges.length > 0, merges, direct: commits.filter(c => !merged(c)) };
 };
 
 export const failureSummary = (plan: ReturnType<typeof nightlyPlan>) =>
-  ['Full Tutor verification failed. Merges since the last known good run:', ...plan.merges.map(m => `${m.sha} ${m.subject}`)].join('\n');
+  ['Full Tutor verification failed. Merges since the last known good run:', ...plan.merges.map(m => `${m.sha} ${m.subject}`),
+    ...plan.direct.map(m => `${m.sha} ${m.subject} (direct commit, not a merge)`)].join('\n');
 
 export const mainCommits = (log: string): MainCommit[] =>
   log.trim().split('\n').filter(Boolean).map(row => {

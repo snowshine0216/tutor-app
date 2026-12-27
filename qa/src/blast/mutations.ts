@@ -9,6 +9,7 @@ type Rest = typeof REST[number];
 const QA_PARTS = PART_NAMES.filter(name => name !== 'rest');
 const ALL = [...REST, ...QA_PARTS];
 const exactReading = new Set(READING_MUTANTS.flatMap(([source, test]) => [source + '.ts', source.split('/')[0] + ':' + test]));
+const seeded = new Set([...READING_MUTANTS.map(([source]) => source + '.ts'), ...shared.mutate, ...backend.mutate]);
 const sourceFiles = { shared: shared.mutate, backend: backend.mutate };
 
 const touchedReading = (path: string) =>
@@ -23,6 +24,9 @@ const touches = (name: string, paths: readonly string[]): boolean => {
   const files = MUTATION_PARTS[name][0].split(' --mutate ')[1].split(',');
   return paths.some(p => files.includes(p) || files.includes(p.replace(/\.test\.tsx?$/, '.ts')));
 };
+
+/** A source file that seeded faults test: a rule, wherever it stands. */
+export const hasSeededFaults = (path: string): boolean => seeded.has(path);
 
 export const selectedMutations = (level: Level, paths: readonly string[]): string[] =>
   level === 'Large' ? ALL : level === 'Small' ? [] : ALL.filter(name => touches(name, paths));

@@ -21,6 +21,7 @@ const { confirmSmall } = await import('./blast/small-proof');
 const { runHostedGrade } = await import('./hosted-grade');
 const { verificationInput } = await import('./blast/plan');
 const { hostedMutationSets } = await import('./mutation-part-cli');
+const { changedPathsFromGit } = await import('./parent-review');
 
 const smallReport = () => {
   const plan = planVerification(smallBlast, [recipe], []);
@@ -143,4 +144,11 @@ it('raises Small to Large in verificationInput and hosted mutation selection for
     committed.cleanup();
     working.cleanup();
   }
+});
+
+it('lists both names of a moved file, so moving a reviewed file away cannot hide it', { meta: { guards: ['R362.55'] } }, () => {
+  const repo = makeRepo('shared/src/verify.ts', 'docs/moved.ts');
+  try {
+    expect(changedPathsFromGit(repo.dir)).toEqual(expect.arrayContaining(['shared/src/verify.ts', 'docs/moved.ts']));
+  } finally { repo.cleanup(); }
 });

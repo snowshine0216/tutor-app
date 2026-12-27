@@ -9,12 +9,17 @@ const merged = { sha: sha('a'), parents: [sha('1'), sha('2')], subject: 'Merge p
 const squash = { sha: sha('b'), parents: [sha('a')], subject: 'Fix tutorial route (#51)' };
 
 it('runs nightly only for new merges and lists every merge since the last success on failure', { meta: { guards: ['R362.14'] } }, () => {
-  expect(nightlyPlan([])).toEqual({ run: false, merges: [] });
-  expect(nightlyPlan([merged, squash])).toEqual({ run: true, merges: [merged, squash] });
+  expect(nightlyPlan([])).toEqual({ run: false, merges: [], direct: [] });
+  expect(nightlyPlan([merged, squash])).toEqual({ run: true, merges: [merged, squash], direct: [] });
   const failed = failureSummary(nightlyPlan([merged, squash]));
   expect(failed).toContain('Merge pull request #50');
   expect(failed).toContain('Fix tutorial route (#51)');
   expect(() => nightlyPlan([{ ...squash, subject: 'unexpected direct commit' }])).toThrow(/merge/);
+});
+
+it('names a direct commit beside the merges when a nightly run fails', { meta: { guards: ['R362.53'] } }, () => {
+  const direct = { sha: sha('c'), parents: [sha('b')], subject: 'pushed straight to main' };
+  expect(failureSummary(nightlyPlan([merged, direct]))).toContain(`${direct.sha} pushed straight to main (direct commit`);
 });
 
 it('the scheduled workflow runs full after preflight and records success only after verification', { meta: { guards: ['R362.15'] } }, () => {

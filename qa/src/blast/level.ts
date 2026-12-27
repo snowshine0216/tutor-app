@@ -1,8 +1,10 @@
 import { acceptanceFindings, isAcceptance } from './acceptance';
 import { withoutComments, withoutStrings } from './css';
+import { hasSeededFaults } from './mutations';
 import type { Policy } from './policy';
 import type { Reach } from './reach';
-import { hasUnsupportedTestRegistration, testFile, testFindings } from './tests';
+import { usesPlainRunner } from './plain-runner';
+import { testFile, testFindings } from './tests';
 
 export const LEVELS = ['Small', 'Medium', 'Large'] as const;
 export type Level = typeof LEVELS[number];
@@ -18,6 +20,7 @@ const ruleFinding = ({ path, special }: Change, policy: Policy): Finding => {
   if (special || matches(policy.large, path)) return { level: 'Large', reason: 'protected path or unsupported file type' };
   if (policy.tests.test(path)) return { level: 'Small', reason: 'test path' };
   if (matches(policy.medium, path)) return { level: 'Medium', reason: 'behavior, shared configuration or agent instructions' };
+  if (hasSeededFaults(path)) return { level: 'Medium', reason: 'rule with its own seeded faults' };
   if (webPath(policy, path)) return { level: 'Small', reason: 'web path with limited page reach' };
   if (matches(policy.small, path)) return { level: 'Small', reason: 'documentation or task record' };
   return { level: 'Large', reason: 'path absent from policy' };
@@ -47,8 +50,8 @@ const findingsOf = (change: Change, policy: Policy): Finding[] => {
   }
   const test = testFile(change.path);
   const proofs = test || /\.[cm]?[jt]sx?$/.test(change.path) ? testFindings(change, test) : [];
-  const aliased = test && !!change.before && change.before !== change.after &&
-    !proofs.some(f => f.level === 'Large') && hasUnsupportedTestRegistration(change.path, change.before);
+  const aliased = test && change.before !== change.after && !proofs.some(f => f.level === 'Large') &&
+    [change.before, change.after].some(text => text !== undefined && !usesPlainRunner(change.path, text));
   return [ordinary, ...proofs, ...(aliased
     ? [{ level: 'Large' as const, reason: 'aliased test registration cannot be matched' }] : [])];
 };

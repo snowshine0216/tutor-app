@@ -23,6 +23,10 @@ acs:
       - 'test: qa/src/blast/hidden-modes.test.ts :: sees a focused or skipped test in any spelling, in a new and in an existing file'
       - 'test: qa/src/blast/hidden-modes.test.ts :: reports the same spellings in the static check C7, one finding for each line'
       - 'test: qa/src/blast/hidden-modes.test.ts :: reads a comment sign inside a CSS string as text, so a hidden global rule is not scoped'
+      - 'test: qa/src/blast/hidden-registration.test.ts :: finds a skipped or focused test by its shape, whatever the test function is called'
+      - 'test: qa/src/blast/hidden-registration.test.ts :: cannot prove the level of a test file that gives a test function another name'
+      - 'test: qa/src/blast/hidden-registration.test.ts :: checks a helper file that registers tests as well'
+      - 'test: qa/src/blast/hidden-registration.test.ts :: a rule with its own seeded faults is never a Small change'
   - id: REACH
     text: 'Changed web files select the journeys of exactly the pages that import them, directly or indirectly.'
     kind: unit
@@ -35,6 +39,8 @@ acs:
       - 'test: qa/src/blast/reach.test.ts :: follows CSS module composes-from edges in the reach graph and rejects unresolvable ones'
       - 'test: qa/src/blast/hidden-modes.test.ts :: does not guess the reach of a style module that takes in another file'
       - 'test: qa/src/blast/journey-pages.test.ts :: every page a journey opens stands among its routes in the feature map'
+      - 'test: qa/e2e/visited-pages.test.ts :: names every page a journey really opened that its routes leave out'
+      - 'test: qa/e2e/visited-pages.test.ts :: reads the pages from a trace, without queries, other sites or repeats'
   - id: SELECT
     text: 'Each level runs its required checks locally and on GitHub.'
     kind: unit
@@ -55,6 +61,8 @@ acs:
       - 'test: qa/src/parent-review.test.ts :: refuses parent-reviewed paths in judgeMerge, confirmSmall and hosted-grade even when classifier says Small'
       - 'test: qa/src/blast/git.test.ts :: uses refs/remotes/origin/main instead of a local branch or tag named origin/main'
       - 'test: qa/src/parent-review.test.ts :: raises Small to Large in verificationInput and hosted mutation selection for parent-reviewed paths while keeping Medium'
+      - 'test: qa/src/parent-review.test.ts :: lists both names of a moved file, so moving a reviewed file away cannot hide it'
+      - 'test: qa/src/blast/report-proof.test.ts :: refuses a report whose overall verdict contradicts its steps, hosted or local'
       - 'test: qa/src/blast/git.test.ts :: ignores diff.relative from a subfolder and diff.ignoreSubmodules for gitlinks'
       - 'test: qa/src/main-module.test.ts :: a hosted gate started through a linked folder still runs, so it fails instead of passing without a check'
   - id: MERGE
@@ -72,6 +80,7 @@ acs:
       - 'test: qa/src/blast/git.test.ts :: bootstraps the nightly Git history and stops once its tip has a passing marker'
       - 'test: qa/src/blast/night.test.ts :: reads exact first-parent log records and rejects an incidental PR number as a squash'
       - 'test: qa/src/blast/night.test.ts :: gives the nightly verify step its own timeout under the job timeout and reports merges on failure'
+      - 'test: qa/src/blast/night.test.ts :: names a direct commit beside the merges when a nightly run fails'
   - id: FAULTS
     text: 'The seeded calculator, guard, schema, shared-page, unknown-path and policy-edit faults are escalated or caught.'
     kind: unit
@@ -118,3 +127,7 @@ attempts:
     result: 'The graph reaches two pages, so the run is Medium and every journey is required.'
   - change: 'Relabel a Small report Large while keeping mutation and browser evidence omitted.'
     result: 'The expected commands, step outcomes, journey cases and screenshots come from the recomputed plan, so the report is refused.'
+  - change: 'Open the check page by a tap in journey J7 while the feature map does not list it.'
+    result: 'The recordings of the run hold the address, so the browser step fails with "J7 opens /check".'
+  - change: 'Skip a test through a renamed, namespace or helper import, through t.skip() or through t.skip.call(t).'
+    result: 'C7 reports the line and the change is Large; a renamed test function is Large even without a skip.'

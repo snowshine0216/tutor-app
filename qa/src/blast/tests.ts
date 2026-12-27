@@ -1,6 +1,7 @@
 import { chain, descend, keyName, literal, parseSource, print, prop, unwrap, type N, type Source } from '../guards/ast';
 import { extract } from '../guards/extract';
 import { testCalls, titleOf } from '../guards/extract-tests';
+import { modeShapeLines } from '../checks/mode-shapes';
 import { TEST_MODES, testModeLines } from '../checks/test-modes';
 import type { Change, Finding } from './level';
 
@@ -50,7 +51,7 @@ const inspect = (path: string, text = '') => {
   const program = parseSource({ path, text: scrubbed }).program;
   const context = JSON.stringify(JSON.parse(print(program), (_key, value) =>
     Array.isArray(value) ? value.filter(node => node?.type !== 'EmptyStatement') : value));
-  return { tests, context, directives: directives(source), forbidden: testModeLines(source.program).length > 0 || calls.some(hasForbiddenMode) };
+  return { tests, context, directives: directives(source), forbidden: testModeLines(source.program).length > 0 || modeShapeLines(source.program).length > 0 || calls.some(hasForbiddenMode) };
 };
 
 const existingTests = (change: Change): Finding[] => {
@@ -92,6 +93,3 @@ export const testFindings = (change: Change, test: boolean): Finding[] => {
 
 // Common test filenames outside the product exemption still need the Large removal/rename rule.
 export const testFile = (path: string) => /(?:^|\/)(?:[^/]+\.)?(?:test|spec)\.[cm]?[jt]sx?$/.test(path);
-export const hasUnsupportedTestRegistration = (path: string, text: string): boolean =>
-  descend(parseSource({ path, text }).program).some(node => node.type === 'ImportSpecifier' &&
-    ['it', 'test', 'describe', 'suite', 'expect'].includes(node.imported.name) && node.imported.name !== node.local.name);

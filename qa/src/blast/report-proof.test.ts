@@ -89,3 +89,11 @@ it('accepts an elevated full run and requires exact hosted omissions for Small a
   expect(selectedReportProblems({ ...medium, skipped: ['mutate', 'mutate'] }, proof('Medium'), true)).toHaveLength(1);
   expect(selectedReportProblems({ ...medium, steps: [...medium.steps, medium.steps[0]] }, proof('Medium'), true)).toHaveLength(1);
 });
+
+it('refuses a report whose overall verdict contradicts its steps, hosted or local', { meta: { guards: ['R362.54'] } }, () => {
+  const medium = { input: input('Medium'), exists: () => true };
+  const local = report('Medium');
+  expect(selectedReportProblems({ ...local, ok: false }, medium).join()).toMatch(/verdict/);
+  const hosted = report('Medium', true);
+  expect(selectedReportProblems({ ...hosted, ok: !hosted.ok }, medium, true).join()).toMatch(/verdict/);
+});
