@@ -35,7 +35,7 @@ export const numberWord = (text: string): number | null => {
 export const CLASSIFIER = '[个只块颗支根本条张把枚朵份杯双头匹辆件间盒瓶棵片排层串套袋组位名台架艘座对口]';
 const countedNoun = '(?:小猫|猫|小狗|狗|小鸟|鸟|手指|苹果|糖果?|铅笔|圆点|积木|人|书|花|青蛙|杯子)';
 const enNoun = '(?:birds?|cats?|dogs?|people|persons?|frogs?|pens?|cups?|apples?|dots?|blocks?|fingers?|ones?|pieces?|books?)';
-const numberWithUnit = new RegExp(`^(${NUMBER_TOKEN})(?:\\s*(?:${CLASSIFIER}(?:${countedNoun})?|声)|\\s+${enNoun})?$`, 'i');
+const numberWithUnit = new RegExp(`^(${NUMBER_TOKEN})(?:\\s*(?:${CLASSIFIER}(?:${countedNoun})?)|\\s+${enNoun})?$`, 'i');
 const noLeft = /^(?:没有(?:了)?|没了|空了|一个都没有|一个也不剩|none(?: left)?)$/i;
 
 const worksheetQuantity = new RegExp(`^(${NUMBER_TOKEN})\\s*(?:${CLASSIFIER}\\s*([\\p{Script=Han}]{1,8})|\\s+([a-z]{1,20}))$`, 'iu');
@@ -53,7 +53,7 @@ const bareQuantity = new RegExp(`^${NUMBER_TOKEN}(?:\\s*${CLASSIFIER})?$`, 'i');
 
 export const numberReply = (text: string, worksheetQuestion = ''): number | null => {
   const raw = text.trim();
-  const s = raw.replace(/^(?:还)?有(?=.)/, '');
+  const s = raw.replace(/^(?:还)?有(?=.)|^(?:多|少)(?=\s*(?:\d|[零〇一二两三四五六七八九十百俩]))/, '');
   if (raw !== s && !quantityInQuestion(s, worksheetQuestion) && !numberWord(s) && !bareQuantity.test(s)) return null;
   if (noLeft.test(s)) return 0;
   const match = s.match(numberWithUnit);

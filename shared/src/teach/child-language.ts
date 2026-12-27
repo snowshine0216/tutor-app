@@ -8,12 +8,14 @@ export const bareReply = (text: string): string =>
 
 const stop = /^(?:请)?(?:老师[,，\s]*)?(?:我)?(?:不想(?:再)?(?:听|学|做|玩)(?:了)?|不(?:听|做|学|玩)了|别(?:再)?说了|先停一下|结束|停止|停下?|拜拜|stop(?: please)?|please stop|bye)$/i;
 const repeat = /^(?:(?:请|能不能|可以)?(?:再)?(?:说|念|读)(?:一)?(?:遍|次)|(?:再说一遍|重复一下)(?:好吗|吗)|(?:please )?(?:(?:say|read) (?:it |that )?again|repeat(?: that| it)?)(?: please)?|(?:one )?more time)$/i;
-const wait = /^(?:(?:请)?(?:等(?:等|一?下|一等)|稍等(?:一下)?)|(?:让)?我(?:再)?(?:想(?:一想|一下|想)|数(?:一数|一下|数))|(?:please )?wait(?: a (?:second|moment))?|(?:give me|just) a (?:second|moment)|let me (?:think|count))$/i;
-const unknown = /^(?:(?:嗯|呃|额|啊|老师|我)[,\s]*)*(?:不(?:太)?会|不知道|忘(?:记)?了|记不得|没想出来|想不到|i don'?t know|i do not know|(?:i have )?no idea)[啊呀呢吧嘛]*$/i;
-const understand = /^(?:我)?(?:不懂|听不懂|看不懂|没听懂|没看懂|不明白|不理解|(?:太|好)难(?:了)?|(?:i )?(?:don'?t|do not) understand|too hard)[啊呀呢吧]*$/i;
+const waitLead = String.raw`(?:请)?(?:等(?:等|一?下|一等)|稍等(?:一下)?)`;
+const waitAct = String.raw`(?:让)?我(?:再)?(?:想(?:一想|一下|想)|数(?:一数|一下|数))`;
+const wait = new RegExp(`^(?:${waitLead}(?:[,，\\s]*${waitAct})?|${waitAct}|(?:please )?wait(?: a (?:second|moment))?|(?:give me|just) a (?:second|moment)|let me (?:think|count))$`, 'i');
+const unknown = /^(?:(?:嗯|呃|额|啊|老师|我)[,\s]*)*(?:不(?:太)?会(?:算|做|写)?|不知道|忘(?:记)?[了啦]|记不得|没想出来|想不(?:到|出来)|i don'?t know|i do not know|idk|(?:i have )?no idea)[啊呀呢吧嘛]*$/i;
+const understand = /^(?:我)?(?:不懂|听不懂(?:英文|英语)?|看不懂|没听懂|没看懂|不明白|不理解|(?:太|好)难(?:了)?|(?:i )?(?:don'?t|do not) understand|too hard)[啊呀呢吧]*$/i;
 export const pureAck = /^(?:嗯+|哦+|啊+|懂了|明白了|知道了|会了)$/;
 export const acknowledgement = /^(?:嗯+|哦+|啊+|好+|好的|行|可以|懂了|明白了|知道了|会了|是啊?|对啊?|ok|okay|got it|yes|yeah|sure)$/i;
-export const yesNoQuestion = /(?:是不是|对不对|好不好|行不行|能不能|可不可以|够不够|吗[？?\s]*$|\b(?:is|are|do|does|can|did|will)\b)/i;
+export const yesNoQuestion = /((?<!不)是不是|(?<!不)对不对|好不好|行不行|能不能|可不可以|够不够|吗[？?\s]*$|\b(?:is|are|do|does|can|did|will)\b)/i;
 
 const reveal = /^(?:我(?:想|要)(?:先)?|直接)?(?:看|告诉我)(?:正确)?答案$|^(?:show|tell) me the answer(?: please)?$/i;
 
@@ -34,7 +36,7 @@ export const childControl = (text: string) => {
 };
 
 export const asksQuestion = (text: string): boolean =>
-  /[?？]|为什么|为啥|怎么|是不是|能不能|可不可以|对不对|什么意思|啥意思|怎么读|解释一下|吗$|^几$|^什么$|^你说什么$|^我听不清$|^(?:我)?有一个问题$|\b(?:why|how|what|can you|could you|i have a question)\b/i.test(text);
+  /[?？]|为什么|为啥|怎么|(?<!不)是不是|能不能|可不可以|(?<!不)对不对|什么意思|啥意思|啥叫|什么叫|什么是|怎么读|解释一下|吗$|^几$|^什么$|^你说什么$|^我听不清$|^(?:我)?有一个问题$|\b(?:why|how|what|can you|could you|i have a question)\b/i.test(text);
 
 export const offTopic = (text: string): boolean =>
   /^(?:(?:我)?(?:想|要|可以去|能去)(?:去)?(?:看(?:动画片|电视)|玩(?:游戏)?|吃冰淇淋|睡觉)|(?:我)?(?:肚子饿|饿了)|i(?: am|'m) (?:hungry|tired|sleepy))/.test(text);
@@ -59,8 +61,12 @@ const shorterForms = (text: string): string[] => {
   return next && next !== text ? [text, ...shorterForms(next)] : [text];
 };
 
+const opinionDuplicate = /^(?:i (?:think|guess|say)|i'd say)\s+(?:it is|it's|the answer is)\s+([a-z]+)[.!?]*$/i;
+
 export const answerShapes = (text: string): readonly string[] => {
   const bare = bareReply(text).replace(/^老师[,，\s]+/, '');
+  const opinion = bare.match(opinionDuplicate);
+  if (opinion) return [opinion[1]!];
   if (/\b([a-z]+) \1[.!?]*$/.test(text)) return [];
   const withReason = bare.match(reason);
   if (withReason && (conflicting.test(withReason[2]!) || hasFalseEquation(withReason[2]!))) return [];

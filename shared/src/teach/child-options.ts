@@ -4,7 +4,7 @@ import { contextualAnswer } from './context-answer';
 import { completeEquation, isInverseAddition } from './math-expression';
 import { questionComparison } from './math-claims';
 import { questionExpression } from './question-math';
-import { NUMBER_TOKEN, numberReply, numberWord } from './numbers';
+import { CLASSIFIER, NUMBER_TOKEN, numberReply, numberWord } from './numbers';
 import type { TeachItem, TeachStep } from './types';
 
 const synonyms = [
@@ -38,12 +38,13 @@ export const sameTeachAnswer = (a: string, b: string): boolean => {
   return sign !== null && sign === comparisonWord(second);
 };
 
-const enough = new RegExp(`^(${NUMBER_TOKEN})\\s*(不?够)(?:减)?\\s*(${NUMBER_TOKEN})?$`);
+const optUnit = `(?:\\s*${CLASSIFIER})?`;
+const enough = new RegExp(`^(${NUMBER_TOKEN})${optUnit}\\s*(不?够)(?:减)?\\s*(${NUMBER_TOKEN})?${optUnit}$`);
 const enoughQuestion = new RegExp(`(${NUMBER_TOKEN})\\s*够(?:不够)?减\\s*(${NUMBER_TOKEN})`);
 const sizes = new RegExp(`^(${NUMBER_TOKEN})(?:\\s*比\\s*(${NUMBER_TOKEN}))?\\s*(?:更)?([大小多少])$`);
 const sizeQuestion = new RegExp(`(${NUMBER_TOKEN})\\s*比\\s*(${NUMBER_TOKEN})`);
 
-const capacityResult = new RegExp(`^(${NUMBER_TOKEN})\\s*减(?:去)?\\s*(${NUMBER_TOKEN})\\s*(不?够)$`);
+const capacityResult = new RegExp(`^(${NUMBER_TOKEN})${optUnit}\\s*减(?:去)?\\s*(${NUMBER_TOKEN})${optUnit}\\s*(不?够)$`);
 const capacityReason = new RegExp(`^(不?够)[,，]\\s*(${NUMBER_TOKEN})\\s*比\\s*(${NUMBER_TOKEN})\\s*([大小])$`);
 
 const enoughWithReason = (text: string, question: string): string | undefined => {
@@ -54,9 +55,13 @@ const enoughWithReason = (text: string, question: string): string | undefined =>
   const statement = text.match(capacityResult);
   if (statement && numberWord(statement[1]!) === a && numberWord(statement[2]!) === b) return statement[3];
   const reason = text.match(capacityReason);
-  if (!reason || numberWord(reason[2]!) !== a || numberWord(reason[3]!) !== b) return undefined;
+  if (!reason) return undefined;
+  const [first, second] = [numberWord(reason[2]!), numberWord(reason[3]!)];
+  const pairMatches = (first === a && second === b) || (first === b && second === a);
+  if (!pairMatches) return undefined;
   const value = questionComparison(question);
-  return value === reason[1] && (reason[4] === '小' ? a! < b! : a! > b!) ? value ?? undefined : undefined;
+  const truth = reason[4] === '小' ? first! < second! : first! > second!;
+  return value === reason[1] && truth ? value ?? undefined : undefined;
 };
 
 const contextualChoice = (text: string, question: string): string => {
@@ -76,6 +81,14 @@ const contextualChoice = (text: string, question: string): string => {
   return text;
 };
 
+const matchesLeadQuantity = (text: string, leadNumber: string | undefined, held: string): boolean => {
+  if (!leadNumber) return false;
+  const leadVal = numberWord(leadNumber);
+  if (leadVal === null) return false;
+  const m = text.match(new RegExp(`^(${NUMBER_TOKEN})\\s+(.+)$`, 'i'));
+  return Boolean(m && numberWord(m[1]!) === leadVal && childText(m[2]!) === held);
+};
+
 const completeWorksheetChoice = (text: string, worksheet: string, options: readonly string[]) => {
   const [left, right, extra] = childText(worksheet).split(/_{2,}|□/);
   if (right === undefined || extra !== undefined) return undefined;
@@ -83,20 +96,28 @@ const completeWorksheetChoice = (text: string, worksheet: string, options: reado
   const leadNumber = before.match(new RegExp(`(${NUMBER_TOKEN})$`, 'i'))?.[1];
   return options.find((option) => {
     const held = childText(option);
-    return [`${before} ${held} ${after}`, `${before} ${held}`, ...(leadNumber ? [`${leadNumber} ${held}`] : [])]
-      .some((form) => text === bareReply(childText(form)));
+    return matchesLeadQuantity(text, leadNumber, held) ||
+      [`${before} ${held} ${after}`, `${before} ${held}`, ...(leadNumber ? [`${leadNumber} ${held}`] : [])]
+        .some((form) => text === bareReply(childText(form)));
   });
+};
+
+const toneFromReply = (text: string, qZh: string): string | undefined => {
+  if (!/第几声/.test(qZh) || !/^(?:第?\s*[一二三四1-4]\s*声|[一二三四1-4])$/.test(text)) return undefined;
+  const digit = numberWord(text.replace(/[第声\s]/g, ''));
+  return digit !== null ? `第${digit}声` : undefined;
 };
 
 const stripForQuestion = (text: string, step: TeachStep, item: TeachItem): readonly string[] => {
   const q = childText(step.question), qZh = childText(step.questionZh ?? step.question);
-  const options = step.check.kind === 'accepted' ? step.check.accepted : [];
+  const options = step.check.kind === 'accepted'
+    ? [...new Set([...step.check.accepted, ...(step.check.wrong ?? []), ...(item.options ?? [])])] : [];
   const completion = item.kind === 'english' ? completeWorksheetChoice(text, item.question, options) : undefined;
   const subject = q.match(/^(?:is|does|has) ([a-z]+)\b/)?.[1];
   const contextualEn = subject && text.startsWith(`${subject} is `) ? text.slice(subject.length + 4) : undefined;
-  const operation = /(?:加法|减法).*(?:还是|或者)/.test(qZh) && text.match(/^([加减]法)[.。]\s*(\d+\s*[加减+-]\s*\d+)$/);
+  const operation = /(?:加法|减法).*(?:还是|或者)/.test(qZh) && text.match(/^([加减]法)[.。,，\s]+\s*(\d+\s*[加减+-]\s*\d+)$/);
   const operationFits = operation && ((operation[1] === '减法') === /[减-]/.test(operation[2]!));
-  const tone = /第几声/.test(qZh) && /^[一二三四1-4]$/.test(text) ? `第${numberWord(text)}声` : undefined;
+  const tone = toneFromReply(text, qZh);
   return [text, enoughWithReason(text, qZh) ?? contextualChoice(text, qZh), completion ?? '', contextualEn ?? '', operationFits ? operation[1]! : '', tone || ''].filter(Boolean);
 };
 
@@ -117,6 +138,16 @@ const numericAnswerMatches = (text: string, key: string, step: TeachStep, equati
 
 type ChoiceCheck = Extract<TeachStep['check'], { kind: 'accepted' }>;
 
+const earlyLanguageAnswer = (text: string, item: TeachItem) => {
+  if (item.kind === 'math_zh' || item.kind === 'math_en') return null;
+  const finals = [item.correctAnswer, ...(item.acceptedAnswers ?? [])];
+  const completed = item.kind === 'english' ? completeWorksheetChoice(text, item.question, finals) : undefined;
+  if (completed || finals.some((key) => sameTeachAnswer(text, key))) {
+    return { kind: 'answer' as const, match: 'early_final' as const, value: completed ?? text };
+  }
+  return null;
+};
+
 const readListedReply = (text: string, step: TeachStep, item: TeachItem, check: ChoiceCheck) => {
   const { accepted, wrong: listedWrong } = check;
   const forms = stripForQuestion(text, step, item);
@@ -131,10 +162,7 @@ const readListedReply = (text: string, step: TeachStep, item: TeachItem, check: 
   const wrong = [...(listedWrong ?? []), ...offeredOptions(step, item).filter((o) => !accepted.some((a) => sameTeachAnswer(a, o)))].find(matches);
   if ((hit && wrong) || (!hit && !wrong && acknowledgement.test(text))) return null;
   if (hit || wrong) return { kind: 'answer' as const, match: hit ? 'step' as const : 'wrong' as const, value: (hit ?? wrong)! };
-  return earlyMathAnswer(text, item) ?? (
-    item.kind !== 'math_zh' && item.kind !== 'math_en' && [item.correctAnswer, ...(item.acceptedAnswers ?? [])].some((key) => sameTeachAnswer(text, key))
-      ? { kind: 'answer' as const, match: 'early_final' as const, value: text } : null
-  );
+  return earlyMathAnswer(text, item) ?? earlyLanguageAnswer(text, item);
 };
 
 export const acceptedAnswer = (text: string, step: TeachStep, item: TeachItem) => {
