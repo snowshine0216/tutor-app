@@ -4,11 +4,14 @@ since: 14e58a1f0e1153cb20e4b16b76db5210179f7991
 # The reviewer’s 83 scripted right replies were audited offline on the same 18 recorded-plan talks:
 # 17 rejected on the starting revision, 0 rejected on the repaired engine. All 18 repaired talks ended.
 # That historical-plan audit exercises reading and transitions. It does not satisfy the current replay criterion.
+# Round 5 started at 458a2d8c. Dry mode ran 28/28 talks with explicit hint checks and a fake speaker.
+# Recording 1 remains historical. The current model replay criterion remains UNPROVEN.
 acs:
   - id: FIND
     text: 'R1 to R5 happen at the moments in section 3, and a failed or slow search never stops the talk.'
     kind: unit
     evidence:
+      - 'test: shared/src/teach/closed-lines.test.ts :: FIND: a claim of earlier learning must name the matching learned note'
       - 'test: backend/src/teach/runner-review.test.ts :: FIND: a repeated question sends its cached note to the speaker without another search'
       - 'test: backend/src/teach/runner-review.test.ts :: STEP: runner guards the actual learned and understanding flags'
       - 'test: backend/src/teach/runner-review.test.ts :: FIND: default look-again excludes other subjects and stops at four seconds'
@@ -26,6 +29,15 @@ acs:
     text: 'A plan with a false calculation, a wrong end, an early answer or an over-limit spoken turn never reaches her. Planner and speaker requests specify JSON.'
     kind: unit
     evidence:
+      - 'test: shared/src/teach/closed-lines.test.ts :: PLAN: pre-answer speech uses grounded numbers and never claims a given key as the result'
+      - 'test: shared/src/teach/closed-lines.test.ts :: PLAN: a spoken option must have a companion and a sentence answer may not be spelled out'
+      - 'test: shared/src/teach/closed-lines.test.ts :: PLAN: claims with three known numbers or a comparison must be readable as true'
+      - 'test: shared/src/teach/closed-lines.test.ts :: PLAN: naming both options still cannot select the key or spell it out'
+      - 'test: shared/src/teach/plan-round5.test.ts :: PLAN: maths in English can restate the story after the understanding step'
+      - 'test: shared/src/teach/plan-round5.test.ts :: PLAN: an unsafe worksheet explanation alone does not reject the plan'
+      - 'test: shared/src/teach/plan-round5.test.ts :: PLAN: a worksheet key works in both languages without printed options'
+      - 'test: shared/src/teach/plan-round5.test.ts :: PLAN: a leaking note title has an actionable rewrite and may be named in the last step'
+      - 'test: backend/src/teach/profile.test.ts :: PLAN: planner receives short grade methods only for maths and gives actionable rules'
       - 'test: backend/src/teach/profile.test.ts :: PLAN: teaching uses the resolved age and grade methods without forwarding the learner note'
       - 'test: shared/src/teach/hint-check.test.ts :: PLAN: B4 rejects missing false and contradictory hint checks'
       - 'test: shared/src/teach/hint-check.test.ts :: PLAN: B4 a translated English hint needs an accepted reply in each language'
@@ -65,6 +77,19 @@ acs:
     text: 'Every row of the table in section 4 behaves as written, including matching spoken maths answers and safe fallback for an unusable speaker reply.'
     kind: unit
     evidence:
+      - 'test: shared/src/teach/hint-check.test.ts :: STEP: an open hint never hides the step answer or the final answer'
+      - 'test: shared/src/teach/reply-context.test.ts :: STEP: ordinary framing keeps the whole answer and each nonempty remainder'
+      - 'test: shared/src/teach/reply-context.test.ts :: STEP: reads totals and worksheet quantities as whole numeric replies'
+      - 'test: shared/src/teach/reply-context.test.ts :: STEP: a short contextual clause may contain one unambiguous accepted answer'
+      - 'test: shared/src/teach/reply-context.test.ts :: STEP: an enough-to-subtract answer may give a verified comparison as its reason'
+      - 'test: shared/src/teach/reply-context.test.ts :: STEP: a number with the wrong unit cannot pass a tone answer'
+      - 'test: shared/src/teach/engine.test.ts :: STEP: a repeat between unclear replies starts a fresh clarification streak'
+      - 'test: shared/src/teach/engine.test.ts :: STEP: consecutive unclear replies offer choices without spending any misses'
+      - 'test: shared/src/teach/engine.test.ts :: STEP: asking for help opens a hint and timed silence counts at most once per reply'
+      - 'test: shared/src/teach/closed-lines.test.ts :: STEP: discouraging comparisons and repeated-error remarks are refused'
+      - 'test: backend/src/teach/runner-review.test.ts :: STEP: worksheet error data cannot mention the key even when it is a given operand'
+      - 'test: backend/src/teach/runner-review.test.ts :: STEP: a leaking worksheet explanation is dropped even on the worksheet answer'
+      - 'test: backend/src/teach/runner-review.test.ts :: STEP: lookup and speech share ten seconds and stop words preempt both'
       - 'test: shared/src/teach/child-reading.test.ts :: STEP: B2 true equations work for a step with an accepted numeric answer list'
       - 'test: shared/src/teach/child-reading.test.ts :: STEP: B1 reads an entire negative answer with ordinary words and a short reason'
       - 'test: shared/src/teach/child-reading.test.ts :: STEP: B2 true complete equations identify the result or the missing operand'
@@ -116,6 +141,11 @@ acs:
     text: 'The 28 talks pass every code check in a current replay. The report shows checks by kind, each replaced model line, actual live API cost and recorded model waits.'
     kind: eval
     evidence:
+      - 'test: qa/src/evals/teach/round5.test.ts :: EVAL: the worked planner example shares no numbers with the evaluation items'
+      - 'test: qa/src/evals/teach/round5.test.ts :: EVAL: a scripted right hint answer that matches the step is expected to advance'
+      - 'test: qa/src/evals/teach/round5.test.ts :: EVAL: both hint paths finish through the planner and checked speech'
+      - 'test: qa/src/evals/teach/spend.test.ts :: EVAL: charges a cut-off call before the next budget check and ignores late settlement'
+      - 'test: qa/src/evals/teach/metrics.test.ts :: EVAL: current estimate bills the longer prompts and hint checks at provider prices'
       - 'test: qa/src/evals/teach/progression.test.ts :: EVAL: the English confusion script answers the Chinese fallback and finishes'
       - 'test: qa/src/evals/teach/progression.test.ts :: EVAL: B10 a scripted right reply that leaves the same step fails with the turn and words'
       - 'test: qa/src/evals/teach/progression.test.ts :: EVAL: B10 an unfinished conversation fails even when its spoken lines are polite'
@@ -123,7 +153,7 @@ acs:
       - 'test: qa/src/evals/teach/progression.test.ts :: EVAL: B10 a scolding line fails even when the tutor returns to the right question'
       - 'test: qa/src/evals/teach/progression.test.ts :: EVAL: B10 saying the tutor did not hear a clear reply fails even if it moves on'
       - 'test: qa/src/evals/teach/teach.test.ts :: EVAL: the Chinese maths scripts finish validated offline conversations'
-      - 'UNPROVEN: the first recording is stale after the prompt and hint-check changes. This round used estimate mode and offline probes. A current recording is needed for replay.'
+      - 'UNPROVEN: the first recording is stale after the prompt and hint-check changes. Round 5 used estimate mode, reviewer probes and dry mode with a fake speaker. A current recording is needed for replay.'
       - 'test: qa/src/evals/teach/teach.test.ts :: EVAL: records and replays pick/plan/speak deterministically and detects out-of-date prompt digests'
       - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: every replaced model line fails with its turn and reason'
       - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: an unrelated note can be absent or ignored but must never be used'

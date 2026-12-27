@@ -82,27 +82,34 @@ In no kind does the tutor translate the whole question for her first.
 1. **A tap starts it.** Each wrong or blank item has 讲给我听 in place of 听讲解. It works with the follow-up switch off.
 2. **A plan first.** One model call writes the plan for each item (it replaces today's explanation call): why her answer does not fit, whether the note fits, two to five steps
    (goal, question, expected answer, a smaller hint with its own expected answer), and the closing question. The learner's age,
-   grade, methods and number rules come from her resolved profile and grade pack. The teaching planner receives no learner note from 设置.
+   grade, methods and number rules come from her resolved profile and grade pack. Only maths receives the grade pack's short list of teaching methods.
+   The teaching planner receives no learner note from 设置. When a note title contains the key, the planner can name it in the last step or omit its name.
 3. **Code checks the plan before she hears it.** Every calculation is true, the last step gives the right answer, no earlier step gives it away. A bad plan is written once more. If it
    is still bad, she gets today's written explanation instead. The step's `check` and the hint's `hintCheck` each use a calculator
-   expression or an accepted and wrong answer list. English items give accepted replies in both languages. The same printed option
-   or numeral can serve in both. Every accepted last-step answer must match the key and stay separate from wrong replies and distractors.
-   The calculator confirms recognised arithmetic questions and comparisons, including 够不够减 and 大还是小.
-4. **Code owns the step, the voice only speaks.** The voice model sees only the current step, never the later ones and never the final answer before the last step.
-   The teaching talk checks questions, hints, demonstrations, goals and explanations of errors for leaks and false maths. It recognises
-   digits, Chinese and English number words, comparison signs and their names, printed options and language answers. Offering choices
-   and using a word in ordinary grammar can be part of a question. Saying 答案是, 选, 填, 写 or “the answer is” with the key gives it
-   away even when the question prints the same value. Recognised equations, spoken results, splits and comparisons must be true.
-   Claims of prior learning need a matching learned note. `ALLOW_LAST_STEP_ANSWER` keeps the last question allowed to state the key.
+   expression or an accepted and wrong answer list. List only the shortest accepted forms. English items give accepted replies in both languages.
+   The item's own key, printed options and numerals can serve in both. Every accepted last-step answer must match the key and stay separate from wrong
+   replies and distractors. The calculator confirms recognised arithmetic questions and comparisons, including 够不够减 and 大还是小.
+   For maths in English, the whole-question translation check applies until step 1 is answered or demonstrated.
+4. **Code owns the step, the voice only speaks.** The voice model sees the current step. Before the last step, numbers in its lines must come from
+   the worksheet question, the current step question or hint, or her last reply. A plan's own early lines can also use checked intermediate quantities.
+   Digits and Chinese and English number words count. The final number can appear early only if it is given by the worksheet, and it still cannot be named as the result.
+   A line that names a worksheet option offers at least two, using 还是 or or when posing the choice. The line cannot select the key, give the language answer,
+   or say the characters or parts of a sentence answer in order.
+   Code checks number statements. A relation between three numbers or a numerical comparison must be readable as true. Open questions may pose alternatives,
+   for example “3 比 8 大，还是比 8 小？”. The checker tells the planner which fields to rewrite.
+   Claims of prior learning must name a matching learned note. An unsafe `whyWrong` is discarded before it can reach the speaker.
+   `ALLOW_LAST_STEP_ANSWER` keeps the last question allowed to state the key.
 5. **One step, one question, then wait.** Each full spoken turn has at most two sentences and 90 characters in either language, including the words the engine adds.
    Ask exactly one question, with a question mark. A question mark inside a quoted English sentence does not count as a question to her. A final statement may have zero questions.
    The planner uses the same limits as the checker. Its `together` and `togetherZh` fields each demonstrate the current step in one statement, with the engine appending the next question.
-   The speaker returns a JSON object containing only a `say` string. The engine uses a safe line when the reply is blank, the JSON cannot be read as that object, or the line fails a spoken-line check. A spoken-line call has 10 seconds before the engine uses the safe line. The opening quotes what she wrote as her worksheet answer.
+   The speaker returns a JSON object containing only a `say` string. The engine uses a safe line when the reply is blank, the JSON cannot be read as that object, or the line fails a spoken-line check. Looking again and speaking share 10 seconds, with at most 4 seconds for looking again. The engine uses the safe line when the time runs out. The opening quotes what she wrote as her worksheet answer.
 
 | She… | The tutor… |
 |---|---|
 | gives the right answer to the step | says what was right, goes to the next step |
-| answers the smaller hint correctly | praises the answer and asks the original step question again, keeping the same step and miss count |
+| replies while a hint is open | checks the step and final answer first. Advances on a correct step answer or asks for her reasoning on the correct final answer |
+| answers the smaller hint correctly without answering the step | praises the answer and asks the original step question, keeping the same step and miss count |
+| gives two unclear replies in a row | offers the step's two safe choices or asks for just the number or answer. Unclear replies never count as misses |
 | gives a wrong answer | says why in one sentence, asks a smaller question |
 | misses the same step twice | looks again (R4), uses fingers or dots |
 | misses it a third time | does this one step together with her, goes on |
@@ -113,8 +120,8 @@ In no kind does the tutor translate the whole question for her first.
 | says the final answer early | right: “你是怎么想的？”, then the end. Wrong: the current step |
 | says “再说一遍” | repeats the current question without counting a miss |
 | says “等一下”, “让我想一想” or “我数一数” | gives her time without counting a miss |
-| is silent | asks once more after 8 s, then waits quietly |
-| says “不想听了” or taps 结束 | stops at once, friendly. The answer stays hidden until 看答案 |
+| is silent | counts the first 8 s of silence as one miss, asks once more, then waits quietly |
+| says “不想听了”, “我不玩了”, “停止”, or taps 结束 | stops at once, friendly. The answer stays hidden until 看答案 |
 
 6. **The answer is hidden** (“应该是 …”, and for 语文 the character help that shows it) until the talk finishes the recap or someone taps 看答案. Your pages always show it.
 7. **On the screen:** the question, what she wrote, dots for the steps, the current question, captions, and the buttons 再说一遍, 我不懂, 看答案, 结束.
@@ -124,7 +131,9 @@ In no kind does the tutor translate the whole question for her first.
    split when the first part is the one given and the second part is the checked answer. “十减八得二” is checked as an equation, and “不够减” counts when “不够” is accepted.
    A true equation counts as right when it gives the step's result or the missing part of that calculation. Other true equations are unclear
    if they do not give the final answer. The reader recognises complete reply forms, including a number with a measure word and a
-   short answer with a short reason. Mixed answers, malformed numbers and a lone number inside longer speech are unclear.
+   short answer using words from the question or step. It tries the longest whole accepted reply first and removes optional framing only when something remains.
+   Exact totals and counted nouns from the worksheet count as numbers, and 没有 / 没了 count as zero where a number is expected.
+   Mixed answers, malformed numbers and a lone number inside longer speech are unclear. Only an incorrect answer, silence or a reply such as 不知道 spends a miss.
 10. An item marked “?” (the calculator is not sure) has no talk. It says to look at it with a grown-up.
 11. A talk stops after 20 turns with the answer hidden. 结束 and 看答案 take effect while a line or search is pending. 看答案 reveals the key and ends the talk.
 
@@ -145,7 +154,7 @@ It runs as text through the same engine, so no voice is needed. A scripted child
 - every model line passes the speaker checks. Each replacement fails the eval and reports its turn and the reason
 - every calculation is true, and the final answer is not said before the last step
 - no turn translates the whole English question before she has said what it means
-- each scripted right answer advances one step. A scripted hint answer returns to the same step and a scripted recap ends the talk
+- each scripted right step answer advances one step, including while a hint is open. A hint-only answer returns to the same step. A scripted recap ends the talk
 - no step is passed without her answer, except after a third miss. The closing question requires a correct last-step reply or a third miss on that step
 - each talk reaches its ending, including the separate path for a scripted early final answer
 - no line scolds, and a reply the script marks as clear is never answered with “没听清楚” or its English equivalent
@@ -159,8 +168,12 @@ It runs as text through the same engine, so no voice is needed. A scripted child
 | T-answer | When she asks something, does she get an answer before the step goes on? | She asks “为什么不用 3 减？”. “先别管这个，10 减 8 是几？” |
 | K-use (from T148) | Is the method of the note applied to this question's own numbers? | Says 破十法, then counts back on fingers |
 
-A free replay requires a current recording. Prompt changes invalidate older recordings, which can still be read for timings with `--mode estimate --from <recording>`.
-A live recording needs parent approval and a cap of ¥2. The report prints the actual API cost from usage and the median and slowest provider waits for picking a note, planning
+`npm run eval -- teach --mode dry --from <recording-1/replies.json>` plays all 28 scripts using the historical plans, hand-written hint checks and
+explicit edits for old plan wording. The fake speaker returns the current question. The report lists all 28 outcomes and the same code checks.
+A free model replay requires a current recording. Older recordings can still be read for timings with `--mode estimate --from <recording>`. The estimate
+uses the current prompt lengths and includes hint-check output, with retry and output rates from the first recording.
+A live recording needs parent approval and a cap of ¥2. Reported spend and budget accounting charge a cut-off call at the upper bound for its prompt
+and output when usage is unavailable. The report also gives median and slowest provider waits for picking a note, planning
 (including retries, with a separate row for retried plans), and generating a spoken line. **What text cannot show:** how it sounds, whether the microphone
 hears her, and interrupting by voice. That needs you and her to try it once.
 
