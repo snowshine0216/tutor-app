@@ -7,7 +7,7 @@ const mathZhItem: TeachItem = {
 };
 
 const validMathPlan: TeachPlan = {
-  whyWrong: '6 加 8 是 14，不是 13。', noteFits: true, noteId: 1,
+  noteFits: true, noteId: 1,
   steps: [
     { goal: '看个位够不够减', question: '13 的个位是 3，3 够减 8 吗？', hintCheck: { kind: 'calc', expr: '8', expected: 8 }, check: { kind: 'accepted', accepted: ['不够', '不能', '不行'], wrong: ['够'] }, hint: '比一比 3 和 8 哪个大？', together: '3 比 8 小，所以不够减。' },
     { goal: '用破十法拆分 13', question: '我们学过破十法，13 可以分成 10 和几？', hintCheck: { kind: 'calc', expr: '13-10', expected: 3 }, check: { kind: 'calc', expr: '13-10', expected: 3 }, hint: '1 个十加几个一是 13？', together: '13 可以分成 10 和 3。' },
@@ -23,7 +23,7 @@ const mathEnItem: TeachItem = {
 };
 
 const validMathEnPlan: TeachPlan = {
-  whyWrong: '你把 13 和 5 加起来了，可是题目说飞走了。', noteFits: false, noteId: null,
+  noteFits: false, noteId: null,
   steps: [
     { goal: '理解关键词', question: '先看两个词：fly away 是“飞走”，left 是“剩下”，鸟变多了还是变少了？', hintCheck: { kind: 'accepted', accepted: ['是'], wrong: ['不是'] }, check: { kind: 'accepted', accepted: ['变少了', '少了', '变少'], wrong: ['变多了', '多了', '变多'] }, hint: '飞走就是不在了，会更少吗？', together: '飞走了，鸟变少了。' },
     { goal: '决定加减法', question: '变少了，要用加法还是减法？', hintCheck: { kind: 'accepted', accepted: ['是'], wrong: ['不是'] }, check: { kind: 'accepted', accepted: ['减法', '减'], wrong: ['加法', '加'] }, hint: '拿走一些应该用减法吗？', together: '飞走了，用减法。' },
@@ -34,7 +34,7 @@ const validMathEnPlan: TeachPlan = {
 
 const enItem: TeachItem = { id: 'e1', kind: 'english', question: 'Tom ___ happy. (is / are)', options: ['is', 'are'], studentAnswer: 'are', correctAnswer: 'is' };
 const missingZhPlan: TeachPlan = {
-  whyWrong: 'Tom 是一个人。', noteFits: false, noteId: null,
+  noteFits: false, noteId: null,
   steps: [
     { goal: 'count', question: 'Is Tom one person or many?', hintCheck: { kind: 'accepted', accepted: ['one'], wrong: ['many'] }, check: { kind: 'accepted', accepted: ['one'], wrong: ['many'] }, hint: 'Is Tom one boy?', together: 'Tom is one person.' },
     { goal: 'choose', question: 'For one person, is or are?', hintCheck: { kind: 'accepted', accepted: ['is'], wrong: ['are'] }, check: { kind: 'accepted', accepted: ['is'], wrong: ['are'] }, hint: 'One uses is?', together: 'We use is.' },
@@ -52,7 +52,7 @@ describe('planProblems', () => {
   });
 
   it('PLAN: rejects a plan with a false calculation including Chinese digits', { meta: { guards: ['R365.6'] } }, () => {
-    const badEq: TeachPlan = { ...validMathPlan, whyWrong: '13 - 8 = 6 是对的吗？', steps: validMathPlan.steps.map((s, i) => (i === 2 ? { ...s, together: '十减八等于三，还剩 3 个。' } : s)) };
+    const badEq: TeachPlan = { ...validMathPlan,  steps: validMathPlan.steps.map((s, i) => (i === 2 ? { ...s, together: '十减八等于三，还剩 3 个。' } : s)) };
     const badCalc: TeachPlan = { ...validMathPlan, steps: validMathPlan.steps.map((s, i) => (i === 2 ? { ...s, check: { kind: 'calc', expr: '10-8', expected: 3 } } : s)) };
     expect(planProblems(badEq, mathZhItem).some((p) => /false calculation|calculation/i.test(p))).toBe(true);
     expect(planProblems(badCalc, mathZhItem).some((p) => /calculation|expected/i.test(p))).toBe(true);
@@ -90,7 +90,7 @@ describe('planProblems', () => {
   });
 
   it('FIND: checkSpokenLine enforces two short sentences, one question, true math and no early answer', { meta: { guards: ['R365.27'] } }, () => {
-    const ctx = { item: mathZhItem, isLastStep: false, answerRevealed: false, noteState: 'none' as const, understandingDone: true };
+    const ctx = { item: mathZhItem, answerRevealed: false, noteState: 'none' as const, understandingDone: true };
     expect(checkSpokenLine('好呀。13 可以分成 10 和几？', { ...ctx, currentStep: validMathPlan.steps[1] })).toEqual([]);
     expect(['第一句。第二句。第三句？', '没有问号的一句话。', '是 3 吗？还是 4 呢？', '10 − 8 = 3。还剩几？', '答案是 5。懂了吗？', '我们学过破十法。13 分成 10 和几？'].every((line) => checkSpokenLine(line, ctx).length > 0)).toBe(true);
   });
@@ -124,8 +124,8 @@ it('PLAN: checks full expressions on both sides and every link of an equality ch
 
 it('PLAN: quoted English punctuation does not add a question but a second direct question does', { meta: { guards: ['R365.58'] } }, () => {
   const item: TeachItem = { id: 'e3', kind: 'english', question: '___ are two pens.', studentAnswer: 'This', correctAnswer: 'These' };
-  const ctx = { item, isLastStep: true, answerRevealed: false, noteState: 'none' as const, understandingDone: true };
-  expect(checkSpokenLine('看这句“Are these pens?”。这里有几支笔？', ctx)).toEqual([]);
+  const ctx = { item, answerRevealed: false, noteState: 'none' as const, understandingDone: true };
+  expect(checkSpokenLine('看这句“Are those pens?”。这里有几支笔？', ctx)).toEqual([]);
   expect(checkSpokenLine('two pens 就是两个 pens，对吗？很多东西要用 This 还是 These？', ctx)).toContain('expected exactly 1 question, got 2');
 });
 
@@ -140,7 +140,7 @@ it('PLAN: recognizes a learned-note claim in natural wording with the same meani
   const note = { id: 2, topic: '凑十法', state: 'learned' as const, note: '凑到 10' };
   const item: TeachItem = { id: 'm2', kind: 'math_zh', question: '8 + 5 = □', studentAnswer: '12', correctAnswer: '13', note };
   const plan: TeachPlan = {
-    whyWrong: '漏算了 1 个。', noteFits: true, noteId: note.id, closingQuestion: '先凑成了几？',
+    noteFits: true, noteId: note.id, closingQuestion: '先凑成了几？',
     steps: [
       { goal: '凑十', question: recorded, hintCheck: { kind: 'calc', expr: '10-8', expected: 2 }, check: { kind: 'calc', expr: '10-8', expected: 2 }, hint: '8 再添几个是 10？', together: '添上 2 个就是 10。' },
       { goal: '相加', question: '10 再加 3 一共是几？', hintCheck: { kind: 'calc', expr: '10+3', expected: 13 }, check: { kind: 'calc', expr: '10+3', expected: 13 }, hint: '从 10 往后数 3 个是几？', together: '10 + 3 = 13。' },

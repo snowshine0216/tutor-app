@@ -6,3 +6,7 @@ export * from './parse-child';
 export * from './engine';
 export { numberReply } from './numbers';
 export { scoldsChild } from './tone';
+export { unclearReplyQuestion } from './reply-reading';
+export { beforeQuestion, clueTurn, statementRoom } from './turn-statements';
+export { checkClues } from './clues';
+export { numberStatementProblems } from './number-statements';

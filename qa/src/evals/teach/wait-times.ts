@@ -28,5 +28,6 @@ export const formatRecordedWaits = (recording: readonly TeachRecordedTalk[]): st
     waitLine('plan including any retry', cases.flatMap((r) => combinedTime(r.planCalls))),
     waitLine('plan with a retry', cases.filter((r) => r.planCalls.length > 1).flatMap((r) => combinedTime(r.planCalls))),
     waitLine('spoken line', recording.flatMap((r) => callTimes(r.speakCalls))),
+    waitLine('reply reader', recording.flatMap((r) => callTimes(r.readCalls ?? []))),
   ];
 };

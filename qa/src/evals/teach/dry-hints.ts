@@ -27,6 +27,7 @@ export const recordedClosingEdits: Readonly<Record<string, string>> = {
   e1: 'How did you count Tom first?',
   e2: 'What did you check about She first?',
   e3: 'How did you count two pens first?',
+  c2: '你先留意了什么？',
 };
 
 export const recordedPlanEdits: Readonly<Record<string, readonly Partial<TeachStep>[]>> = {
@@ -36,17 +37,17 @@ export const recordedPlanEdits: Readonly<Record<string, readonly Partial<TeachSt
   me4: [
     { questionZh: 'more 是“更多”，星星变多还是变少？', check: A(['变多', 'up'], ['变少', 'down']) },
     { together: '9 + 1 = 10.', togetherZh: '9 + 1 = 10。' }, {},
-    { together: '10 + 3 = 13.', togetherZh: '10 + 3 = 13。' },
+    { question: '把星星合起来，一共有几颗？', together: '10 + 3 = 13.', togetherZh: '10 + 3 = 13。' },
   ],
   e2: [
     { question: "Is 'She' one person?", questionZh: 'She 是一个人吗？' },
     { goal: '比较主语', hintZh: 'I 和 She 后面用同一个词吗？', together: 'They use different words.', togetherZh: '后面用的词不一样。' },
-    { questionZh: '想想我们学过的“has and have”，空格填哪个？', together: 'She has a red cup.', togetherZh: 'She has a red cup。' },
+    { question: 'Which fits: has or have?', questionZh: '用 has 还是 have？', together: 'She has a red cup.', togetherZh: 'She has a red cup。' },
   ],
   e3: [
     { togetherZh: 'two pens 是两支笔。' },
     { together: 'The pens are plural.', togetherZh: '这里的 pens 是复数。' },
-    { together: 'These are two pens on the box.', togetherZh: '这些是盒子上的两支笔。' },
+    { hintZh: '空格用 This 还是 These？', together: 'These are two pens on the box.', togetherZh: '这些是盒子上的两支笔。' },
   ],
   e4: [
     { check: A(['yes', '是'], ['no', '不是']) },
@@ -57,7 +58,7 @@ export const recordedPlanEdits: Readonly<Record<string, readonly Partial<TeachSt
   c1: [
     { question: '“林”的左边是什么？' }, {},
     { question: '两个木是并排站，还是叠起来？', hint: '两个木是左右站还是上下叠？' },
-    { question: '想想我们学过的“左右结构和偏旁”，林是什么结构？' },
+    { question: '林是什么结构？', hint: '左右结构还是上下结构？' },
   ],
   c2: [
     { question: '两个声调符号里，哪条线是往下掉的？', together: '往下掉的那条线是斜线。' },

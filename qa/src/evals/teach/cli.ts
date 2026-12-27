@@ -19,7 +19,8 @@ import { buildTalks, loadTeachCases } from './cases';
 import { projectedTeachUsage } from './current-usage';
 import { dryTeachTalks, formatDryTalks } from './dry';
 import { estimateTeachCny } from './estimate';
-import { formatTeachReport } from './report';
+import { gradeReader, readerTotals, recordReader, type ReaderOutcome } from './reader-suite';
+import { formatTeachReport, modelReplacements } from './report';
 import { replayTeachTalk, runTeachTalkLive, type CaseCacheEntry, type TeachRecordedTalk } from './runner';
 import { teachSpend } from './spend';
 import { formatRecordedWaits } from './wait-times';
@@ -31,14 +32,18 @@ const ALL_KINDS: readonly TeachKind[] = ['math_zh', 'math_en', 'english', 'chine
 const git = (...args: string[]) => spawnSync('git', args, { encoding: 'utf8' }).stdout.trim();
 const stop = (msg: string): never => { console.error(msg); process.exit(1); };
 
-export const exitProblems = (checked: readonly CheckedTalk[], expectedTalks: readonly TeachTalkSpec[]): string[] => {
+export const exitProblems = (checked: readonly CheckedTalk[], expectedTalks: readonly TeachTalkSpec[], reader?: readonly ReaderOutcome[]): string[] => {
   const seenIds = new Set(checked.map((c) => c.transcript.id));
   const missingTalks = expectedTalks.filter((t) => !seenIds.has(t.id)).map((t) => `missing talk: ${t.id}`);
   const seenKinds = new Set(checked.map((c) => c.transcript.kind));
   const missingKinds = ALL_KINDS.filter((k) => !seenKinds.has(k)).map((k) => `missing kind: ${k}`);
   const failed = checked.flatMap((c) =>
     CHECK_NAMES.filter((name) => c.checks[name].status === 'fail').map((name) => `${c.transcript.id} [${name}]`));
-  return [...missingTalks, ...missingKinds, ...failed];
+  const { replaced, total } = modelReplacements(checked);
+  const readerResult = reader && readerTotals(reader);
+  return [...missingTalks, ...missingKinds, ...failed,
+    ...(replaced * 5 > total ? [`model replacements exceed 20% (${replaced}/${total})`] : []),
+    ...(readerResult && (readerResult.wrong || readerResult.ruleRead || reader?.length !== 40) ? ['reader corpus failed'] : [])];
 };
 
 const parseTeachArgs = (argv: readonly string[]) => {
@@ -66,9 +71,11 @@ const writeReport = (
   console.log(`${report}\nresults: ${dir}`);
 };
 
-const readRecording = (path: string): TeachRecordedTalk[] => {
+type TeachRecording = { talks: TeachRecordedTalk[]; reader?: ReaderOutcome[] };
+const readRecording = (path: string): TeachRecording => {
   if (!existsSync(path)) stop(`No recording found at ${path}. A live run needs parent approval (ALLOW_SPEND=1) and cap ¥2.`);
-  return JSON.parse(readFileSync(path, 'utf8')) as TeachRecordedTalk[];
+  const saved = JSON.parse(readFileSync(path, 'utf8')) as TeachRecording | TeachRecordedTalk[];
+  return Array.isArray(saved) ? { talks: saved } : saved;
 };
 
 const replayAll = async (talks: readonly TeachTalkSpec[], records: readonly TeachRecordedTalk[]): Promise<CheckedTalk[]> => {
@@ -94,7 +101,8 @@ const liveAll = async (talks: readonly TeachTalkSpec[], envFileText: string, bud
     const r = await runTeachTalkLive(spec, tracked.provider, DEFAULT_BRAIN.practice.effort, () => new Date(), caseCache);
     return { checked: [...acc.checked, r.checked], recorded: [...acc.recorded, r.recorded] };
   }, Promise.resolve({ checked: [], recorded: [] }));
-  return { ...outcomes, spentCny: tracked.spentCny(), cutOffCalls: tracked.cutOffCalls() };
+  const reader = await recordReader(tracked.provider, DEFAULT_BRAIN.practice.effort);
+  return { ...outcomes, reader, spentCny: tracked.spentCny(), cutOffCalls: tracked.cutOffCalls() };
 };
 
 const runLiveMode = async (root: string, talks: readonly TeachTalkSpec[], casesCount: number, budgetCny: number, estCny: number, model: string) => {
@@ -106,28 +114,39 @@ const runLiveMode = async (root: string, talks: readonly TeachTalkSpec[], casesC
   const refusal = liveRefusal({ env: process.env, envFileText, estimateCny: estCny, budgetCny });
   if (refusal) stop(refusal);
   const results = await liveAll(talks, envFileText, budgetCny);
-  writeReport(root, 'live', results.checked, { file: 'replies.json', data: results.recorded }, { recording: results.recorded, spentCny: results.spentCny, cutOffCalls: results.cutOffCalls });
-  const probs = exitProblems(results.checked, talks);
+  writeReport(root, 'live', results.checked, { file: 'replies.json', data: { talks: results.recorded, reader: results.reader } }, { recording: results.recorded, reader: results.reader, spentCny: results.spentCny, cutOffCalls: results.cutOffCalls });
+  const probs = exitProblems(results.checked, talks, results.reader);
   if (probs.length) stop(`teach eval failed (${probs.length} problem(s))`);
+};
+
+const replayReader = async (recorded?: readonly ReaderOutcome[]) => {
+  if (!recorded) return stop('Recording is out of date (missing labelled reply reader results).');
+  const byReply = new Map(recorded.map((row) => [row.reply, row]));
+  const rows = await gradeReader(async (_, reply) => byReply.get(reply)?.said ?? null);
+  if (rows.length !== recorded.length || rows.some((row) => row.prompt !== byReply.get(row.reply)?.prompt)) {
+    return stop('Recording is out of date (labelled reply reader prompts changed).');
+  }
+  return rows;
 };
 
 const runReplayMode = async (root: string, talks: readonly TeachTalkSpec[], from?: string) => {
   const recording = readRecording(from ? fromCaller(from) : DEFAULT_RECORDING);
-  const checked = await replayAll(talks, recording);
+  const checked = await replayAll(talks, recording.talks);
+  const reader = await replayReader(recording.reader);
   const sha = git('rev-parse', 'HEAD');
-  const data = { suite: 'teach', mode: 'replay', sha, dirty: treeStatus().trim() !== '', spentCny: 0, talks: checked };
-  writeReport(root, 'replay', checked, { file: 'eval.json', data }, { recording });
-  const probs = exitProblems(checked, talks);
+  const data = { suite: 'teach', mode: 'replay', sha, dirty: treeStatus().trim() !== '', spentCny: 0, talks: checked, reader };
+  writeReport(root, 'replay', checked, { file: 'eval.json', data }, { recording: recording.talks, reader });
+  const probs = exitProblems(checked, talks, reader);
   if (probs.length) stop(`teach eval failed (${probs.length} problem(s))`);
 };
 
 const runDryMode = async (root: string, talks: readonly TeachTalkSpec[], from?: string) => {
   if (!from) return stop('Dry mode requires --from with recording 1 replies.json.');
-  const { checked } = await dryTeachTalks(talks, readRecording(fromCaller(from)));
-  const data = { suite: 'teach', mode: 'dry', sha: git('rev-parse', 'HEAD'), dirty: treeStatus().trim() !== '', spentCny: 0, talks: checked };
+  const { checked, reader } = await dryTeachTalks(talks, readRecording(fromCaller(from)).talks);
+  const data = { suite: 'teach', mode: 'dry', sha: git('rev-parse', 'HEAD'), dirty: treeStatus().trim() !== '', spentCny: 0, talks: checked, reader };
   console.log(formatDryTalks(checked));
-  writeReport(root, 'dry', checked, { file: 'eval.json', data }, {});
-  const problems = exitProblems(checked, talks);
+  writeReport(root, 'dry', checked, { file: 'eval.json', data }, { reader });
+  const problems = exitProblems(checked, talks, reader);
   if (problems.length) stop(`teach dry run failed (${problems.length} problem(s))`);
 };
 
@@ -139,9 +158,9 @@ export const runTeach = async (argv: readonly string[]) => {
   const projection = projectedTeachUsage(loaded, talks);
   const est = estimateTeachCny({ cases: loaded.cases.length, talks: talks.length, model, fx: DEFAULT_SETTINGS.fxRate, at: new Date(), projection });
   if (a.mode === 'estimate') {
-    console.log(`teach estimate: ${loaded.cases.length} questions, ${talks.length} talks, ~${est.pickCalls} picker + ~${est.planCalls} planner + ~${est.speakCalls} speaker calls (${est.model}), estimated ¥${est.cny.toFixed(2)} (current prompts and hint checks, historical retry and output rates)`);
-    console.log(`projected tokens: ${projection.plannerInput} planner input, ${projection.hintOutput} added planner output for hint checks, ${projection.speakerInput} speaker input`);
-    if (a.from) console.log(formatRecordedWaits(readRecording(fromCaller(a.from))).join('\n'));
+    console.log(`teach estimate: ${loaded.cases.length} questions, ${talks.length} talks, ~${est.pickCalls} picker + ~${est.planCalls} planner + ~${est.speakCalls} speaker + ~${est.readCalls} reader calls (${est.model}), estimated ¥${est.cny.toFixed(2)} (current prompts, hints and clues, historical retry and output rates)`);
+    console.log(`projected tokens: ${projection.plannerInput} planner input, ${projection.hintOutput} added planner output for hint checks, ${projection.speakerInput} speaker input, ${projection.readerInput} reader input, up to ${projection.readerOutput} reader output`);
+    if (a.from) console.log(formatRecordedWaits(readRecording(fromCaller(a.from)).talks).join('\n'));
     return;
   }
   const root = git('rev-parse', '--show-toplevel');

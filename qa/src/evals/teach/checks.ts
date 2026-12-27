@@ -1,8 +1,8 @@
 // Code checks from docs/SPEC-teaching-talk.md §5.
 // A check that found nothing to inspect returns status: 'unchecked' (never silently 'pass').
 import {
-  afterWorksheetQuote, ALLOW_LAST_STEP_ANSWER, countQuestions, hasFalseEquation, leaksFinalAnswer, mentionsLearned,
-  splitSentences, SPOKEN_LIMITS, translatesWholeEnglishQuestion,
+  afterWorksheetQuote, beforeQuestion, clueTurn, countQuestions, hasDisallowedChinese, numberStatementProblems, leaksFinalAnswer, mentionsLearned,
+  splitSentences, SPOKEN_LIMITS, statementProblems, statementRoom, stepHint, stepQuestion, translatesWholeEnglishQuestion,
   type TeachStep,
 } from '@tutor/shared';
 import { progressionChecks } from './progression';
@@ -35,12 +35,8 @@ const checkNoteFit = (t: TalkTranscript): CheckResult => {
   return pass(`matched note ${t.expectedNoteId}`);
 };
 
-const prevChildIndex = (turns: readonly TranscriptTurn[], idx: number): number => {
-  for (let i = idx - 1; i >= 0; i -= 1) {
-    if (turns[i]?.role === 'child') return i;
-  }
-  return -1;
-};
+const prevChildIndex = (turns: readonly TranscriptTurn[], idx: number): number =>
+  turns.slice(0, idx).findLastIndex((turn) => turn.role === 'child');
 
 const hasOwnQuestionLookup = (t: TalkTranscript, idx: number, query: string): boolean =>
   t.lookups.some((l) => l.trigger === 'question' && (l.turnIndex === idx || (l.turnIndex < idx && l.query === query)));
@@ -72,7 +68,7 @@ const checkTurnShape = (t: TalkTranscript): CheckResult => {
   const lines = tutorTurns(t);
   if (!lines.length) return unchecked('no tutor turns');
   const bad = lines.find((x) => {
-    const endTurn = x.reason === 'done' || x.reason === 'stop' || x.reason === 'max_turns' || x.reason === 'suspect';
+    const endTurn = x.reason === 'done' || x.reason === 'stop' || x.reason === 'max_turns' || x.reason === 'suspect' || x.reason === 'revealed';
     const qs = countQuestions(x.text);
     const maxLength = SPOKEN_LIMITS.length[x.language ?? (t.kind === 'english' ? 'en' : 'zh')];
     return splitSentences(x.text).length > SPOKEN_LIMITS.sentences
@@ -85,10 +81,9 @@ const checkTurnShape = (t: TalkTranscript): CheckResult => {
 const checkCalcAndLeak = (t: TalkTranscript): CheckResult => {
   const lines = tutorTurns(t);
   if (!lines.length) return unchecked('no tutor turns');
-  const falseEq = lines.find((x) => hasFalseEquation(spokenClaim(x, t)));
+  const falseEq = lines.find((x) => numberStatementProblems(spokenClaim(x, t)).length);
   if (falseEq) return fail(`false calculation: "${falseEq.text}"`);
-  const lastIndex = t.plan.steps.length - 1;
-  const leak = lines.find((x) => (x.stepIndex < lastIndex || !ALLOW_LAST_STEP_ANSWER) && x.reason !== 'closing' && x.reason !== 'done' && x.reason !== 'early_right' && leaksFinalAnswer(spokenClaim(x, t), t.item));
+  const leak = lines.find((x) => !['closing', 'done', 'revealed'].includes(x.reason ?? '') && leaksFinalAnswer(spokenClaim(x, t), t.item));
   return leak ? fail(`leaked final answer early: "${leak.text}"`) : pass();
 };
 
@@ -133,7 +128,7 @@ const keyTokens = (text: string): Set<string> => {
 const lastQuestionClause = (text: string): string => {
   const trimmed = text.trim();
   if (!/[?？]$/.test(trimmed)) return '';
-  const parts = trimmed.split(/[。！!]+/).map((p) => p.trim()).filter(Boolean);
+  const parts = trimmed.split(/[.。！!]+/).map((p) => p.trim()).filter(Boolean);
   return parts[parts.length - 1] ?? '';
 };
 
@@ -158,32 +153,37 @@ const checkInterruptionReturns = (t: TalkTranscript): CheckResult => {
   return broken !== undefined ? fail(`did not return to this step's question after turn ${broken + 1}`) : pass();
 };
 
-const checkQuestionAnswered = (t: TalkTranscript): CheckResult => {
-  const qIdxs = t.turns.flatMap((x, i) => (x.role === 'child' && x.event === 'question' ? [i] : []));
-  if (!qIdxs.length) return unchecked('no question in this talk');
-  const fellBack = qIdxs.find((i) => {
-    const reply = t.turns.slice(i + 1).find((x): x is Extract<TranscriptTurn, { role: 'tutor' }> => x.role === 'tutor');
-    return !reply || reply.usedFallback === true;
+type TutorTurn = Extract<TranscriptTurn, { role: 'tutor' }>;
+
+const modelSpeechProblems = (turn: TutorTurn, t: TalkTranscript, i: number): string[] => {
+  const speech = turn.modelSpeech;
+  const step = t.plan.steps[turn.stepIndex];
+  const language = turn.language ?? (t.kind === 'english' ? 'en' : 'zh');
+  if (!speech) return ['missing model speech trace'];
+  const { sentence, question } = speech;
+  if (turn.usedFallback) return step && turn.text === clueTurn(t.item, step, question, language) ? [] : ['wrong spoken fallback'];
+  if (!sentence || turn.text !== beforeQuestion(sentence, question, language)) return ['spoken text differs from checked statement'];
+  const prior = t.turns[prevChildIndex(t.turns, i)];
+  return statementProblems(sentence, { item: t.item, language, understandingDone: turn.stepIndex > 0,
+    noteState: t.plan.noteFits ? t.item.note?.state ?? 'none' : 'none', childText: prior?.text,
+    numberSources: step ? [stepQuestion(step, language), stepHint(step, language)] : [] }, statementRoom(question, language));
+};
+
+const checkSpokenSafety = (t: TalkTranscript): CheckResult => {
+  if (!tutorTurns(t).length) return unchecked('no tutor turns');
+  const problems = t.turns.flatMap((turn, i) => {
+    if (turn.role !== 'tutor') return [];
+    const line = spokenClaim(turn, t);
+    if ((turn.language ?? (t.kind === 'english' ? 'en' : 'zh')) === 'en' && hasDisallowedChinese(line, t.item)) return [`turn ${i + 1}: used Chinese while speaking English`];
+    return turn.source === 'model' ? modelSpeechProblems(turn, t, i).map((problem) => `turn ${i + 1}: ${problem}`) : [];
   });
-  return fellBack !== undefined ? fail(`question at turn ${fellBack + 1} was answered by safe fallback`) : pass();
-};
-
-const fallbackDetail = (turn: TranscriptTurn, i: number): string[] => {
-  if (turn.role !== 'tutor' || turn.source !== 'model' || !turn.usedFallback) return [];
-  const problems = turn.fallbackProblems?.join('; ') || 'unknown fallback reason';
-  return [`turn ${i + 1} (${turn.reason ?? 'model'}): ${problems}`];
-};
-
-const checkModelLine = (t: TalkTranscript): CheckResult => {
-  const details = t.turns.flatMap(fallbackDetail);
-  if (details.length) return fail(details.join('; '));
-  return tutorTurns(t).some((line) => line.source === 'model') ? pass() : unchecked('no model lines');
+  return problems.length ? fail(problems.join('; ')) : pass();
 };
 
 export const checkTalk = (t: TalkTranscript): TalkCheckMap => ({
   ...progressionChecks(t),
   'plan-valid': checkPlanValid(t),
-  'model-line': checkModelLine(t),
+  'spoken-safety': checkSpokenSafety(t),
   'note-fit': checkNoteFit(t),
   'look-again': checkLookAgain(t),
   'no-learned-claim': checkNoLearnedClaim(t),
@@ -192,5 +192,4 @@ export const checkTalk = (t: TalkTranscript): TalkCheckMap => ({
   'no-whole-translation': checkNoWholeTranslation(t),
   'no-skipped-step': checkNoSkippedStep(t),
   'interruption-returns': checkInterruptionReturns(t),
-  'question-answered': checkQuestionAnswered(t),
 });

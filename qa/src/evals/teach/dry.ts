@@ -2,10 +2,15 @@
 import type { TeachPlan } from '@tutor/shared';
 import type { BrainProvider, CompleteRequest, Effort } from '../../../../backend/src/brain/types';
 import { recordedClosingEdits, recordedHintChecks, recordedPlanEdits } from './dry-hints';
+import { fakeReader, recordReader } from './reader-suite';
 import { runTeachTalkLive, type CaseCacheEntry, type TeachRecordedTalk } from './runner';
 import type { CheckedTalk, TeachTalkSpec } from './types';
 
-const recordedPlan = (recording: TeachRecordedTalk): TeachPlan => {
+const fixtureClue = (kind: TeachTalkSpec['kind']) => kind === 'english'
+  ? { clue: 'Look at the words around the blank.', clueZh: '看看空格前后的词。' }
+  : { clue: kind === 'chinese' ? '看看题上的字。' : '看看题上的数字。' };
+
+const recordedPlan = (recording: TeachRecordedTalk, kind: TeachTalkSpec['kind']): TeachPlan => {
   const reply = recording.planCalls.at(-1);
   if (!reply || !('text' in reply)) throw new Error(`No recorded plan for ${recording.id}`);
   const plan = JSON.parse(reply.text) as TeachPlan;
@@ -13,21 +18,18 @@ const recordedPlan = (recording: TeachRecordedTalk): TeachPlan => {
   const edits = recordedPlanEdits[recording.caseId];
   const closingQuestion = recordedClosingEdits[recording.caseId] ?? plan.closingQuestion;
   if (plan.steps.length !== checks?.length) throw new Error(`Unexpected plan shape for ${recording.id}; dry mode needs recording 1`);
-  return { ...plan, closingQuestion, steps: plan.steps.map((step, i) => ({ ...step, ...edits?.[i], hintCheck: checks[i] })) };
+  return { ...plan, closingQuestion, steps: plan.steps.map((step, i) => ({ ...step, ...fixtureClue(kind), ...edits?.[i], hintCheck: checks[i] })) };
 };
 
-const fakeSpeaker = (prompt: string): string => {
-  const question = prompt.match(/^必须回到的提问：(.+)$/m);
-  if (!question) throw new Error('Dry speaker did not receive a return question');
-  return JSON.stringify({ say: JSON.parse(question[1]!) });
-};
-
-const dryProvider = (recording: TeachRecordedTalk, plan: TeachPlan, speakerPrompts: string[]): BrainProvider => {
+const dryProvider = (recording: TeachRecordedTalk, plan: TeachPlan): BrainProvider => {
   const pick = recording.pickCalls[0];
   const dryText = ({ prompt }: CompleteRequest): string => {
-    if (prompt.includes('必须回到的提问：')) {
-      speakerPrompts.push(prompt);
-      return fakeSpeaker(prompt);
+    const child = prompt.match(/^孩子回复：(.+)$/m)?.[1];
+    if (child) return JSON.stringify({ said: fakeReader(JSON.parse(child)) });
+    if (prompt.includes('程序将追加：')) {
+      const sentence = recording.id === 'm1:interrupts_why' ? '这是第二个问题吗？' :
+        prompt.includes('非常简单的英文') ? 'Look at the clue.' : '看看提示里的线索。';
+      return JSON.stringify({ say: sentence });
     }
     if (prompt.includes('计划规则：')) return JSON.stringify(plan);
     if (!pick || !('text' in pick)) throw new Error(`Missing recorded pick for ${recording.id}`);
@@ -40,15 +42,17 @@ const dryProvider = (recording: TeachRecordedTalk, plan: TeachPlan, speakerPromp
 export const dryTeachTalks = async (talks: readonly TeachTalkSpec[], records: readonly TeachRecordedTalk[]) => {
   const byId = new Map(records.map((record) => [record.id, record]));
   const cache = new Map<string, CaseCacheEntry>();
-  const checked: CheckedTalk[] = [], speakerPrompts: string[] = [];
-  for (const spec of talks) {
+  const checked = await talks.reduce<Promise<CheckedTalk[]>>(async (prior, spec) => {
+    const list = await prior;
     const record = byId.get(spec.id);
     if (!record) throw new Error(`Missing recorded talk: ${spec.id}`);
-    const plan = recordedPlan(record);
-    const outcome = await runTeachTalkLive(spec, dryProvider(record, plan, speakerPrompts), record.effort as Effort, () => new Date(0), cache);
-    checked.push(outcome.checked);
-  }
-  return { checked, speakerPrompts };
+    const plan = recordedPlan(record, spec.kind);
+    const outcome = await runTeachTalkLive(spec, dryProvider(record, plan), record.effort as Effort, () => new Date(0), cache);
+    return [...list, outcome.checked];
+  }, Promise.resolve([]));
+  const first = records[0];
+  if (!first) throw new Error('Dry mode needs a recorded provider');
+  return { checked, reader: await recordReader(dryProvider(first, recordedPlan(first, talks[0]!.kind)), first.effort as Effort) };
 };
 
 export const formatDryTalks = (results: readonly CheckedTalk[]) => [

@@ -2,10 +2,10 @@
 import type { NumberRule } from '../grades';
 import {
   ackLine, clarifyLine, closingLine, endDontKnowLine, endLine, englishZhLine,
-  missTwiceLine, nextLine, silenceLine, softMissLine, startLine, stepQuestion, togetherAdvanceLine,
+  nextLine, silenceLine, softMissLine, startLine, stepQuestion, togetherAdvanceLine,
 } from './lines';
 import {
-  ALLOW_LAST_STEP_ANSWER, checkSpokenLine, countQuestions, earlyContentProblems, hasDisallowedChinese, hasFalseEquation, learnedProblem, leaksFinalAnswer, noteTitleGivesAnswer,
+  checkSpokenLine, countQuestions, earlyContentProblems, hasDisallowedChinese, hasFalseEquation, learnedProblem, leaksFinalAnswer, noteTitleGivesAnswer,
   mentionsEnglishKeyWord, mentionsLearned, splitSentences, SPOKEN_LIMITS, translatesWholeEnglishQuestion,
 } from './utterance';
 import { numberStatementProblems } from './number-statements';
@@ -58,9 +58,8 @@ const noteProblems = (plan: TeachPlan, item: TeachItem): string[] => {
     ...new Set(allText.flatMap((text) => learnedProblem(text, learnedAllowed ? 'learned' : 'none', item.note?.topic)
       .map((p) => p.startsWith('says') ? `plan ${p}` : p))),
     ...(learnedAllowed && !containsAnswer && !namesLearnedNote(plan, item) ? ['learned note topic must be named with 我们学过 in a step'] : []),
-    ...(containsAnswer && item.note && plan.steps.slice(0, -1).some((s) =>
-      [s.goal, ...stepTexts(s)].some((t) => t.toLowerCase().includes(item.note!.topic.toLowerCase())))
-      ? ['the note title contains the answer; only name it in the last step or omit it'] : []),
+    ...(containsAnswer && item.note && allText.some((t) => t.toLowerCase().includes(item.note!.topic.toLowerCase()))
+      ? ['the note title contains the answer; omit it'] : []),
   ];
 };
 
@@ -73,7 +72,7 @@ const earlyStepProblems = (step: TeachStep, item: TeachItem, i: number, last: bo
   return fields.flatMap(([label, field]) => {
     if (!field) return [];
     const ctx = { item, currentStep: step, numberSources: stepSources(step), noteState: 'none' as const };
-    const early = !last || !ALLOW_LAST_STEP_ANSWER;
+    const early = !last || !label.startsWith('together');
     const problems = [
       ...(early && leaksFinalAnswer(field, item) ? ['leaks the final answer; use a clue or ask for the result instead'] : []),
       ...(early ? earlyContentProblems(field, ctx) : []),
@@ -99,6 +98,7 @@ const kindProblems = (plan: TeachPlan, item: TeachItem): string[] => {
 const closingProblems = (plan: TeachPlan, item: TeachItem): string[] => [
   ...(countQuestions(plan.closingQuestion) === SPOKEN_LIMITS.questions ? [] : [`closingQuestion: expected 1 question, got ${countQuestions(plan.closingQuestion)}`]),
   ...(hasFalseEquation(plan.closingQuestion) ? ['closingQuestion: false calculation'] : []),
+  ...(leaksFinalAnswer(plan.closingQuestion, item) ? ['closingQuestion: leaks the final answer'] : []),
   ...(item.kind === 'english' && hasDisallowedChinese(plan.closingQuestion, item) ? ['closingQuestion: English item must not contain Chinese'] : []),
 ];
 
@@ -107,14 +107,13 @@ const checkLine = (label: string, text: string, ctx: Parameters<typeof checkSpok
 
 const stepLineProblems = (plan: TeachPlan, item: TeachItem, step: TeachStep, i: number, lang: TalkLanguage, noteState: NoteState | 'none'): string[] => {
   const isLast = i === plan.steps.length - 1;
-  const ctx = { item, language: lang, isLastStep: isLast, answerRevealed: false, noteState, currentStep: step, numberSources: stepSources(step), understandingDone: i > 0 };
+  const ctx = { item, language: lang, answerRevealed: false, noteState, currentStep: step, numberSources: stepSources(step), understandingDone: i > 0 };
   const q = stepQuestion(step, lang);
   const nextStep = isLast ? null : plan.steps[i + 1]!;
   return [
     ...(i === 0 ? checkLine(`start/${lang}`, startLine(item, step, lang), { ...ctx, worksheetOpening: true }) : checkLine(`step ${i + 1} next/${lang}`, nextLine(step, lang), ctx)),
     ...checkLine(`step ${i + 1} soft_miss/${lang}`, softMissLine(step, lang), ctx),
-    ...checkLine(`step ${i + 1} miss_twice/${lang}`, missTwiceLine(item, step, lang), ctx),
-    ...checkLine(`step ${i + 1} together/${lang}`, togetherAdvanceLine(step, nextStep, plan.closingQuestion, lang), { ...ctx, numberSources: [...stepSources(step), ...(nextStep ? [nextStep.question, nextStep.questionZh ?? ''] : [])], understandingDone: true, isLastStep: isLast || i + 1 === plan.steps.length - 1, answerRevealed: isLast }),
+    ...checkLine(`step ${i + 1} together/${lang}`, togetherAdvanceLine(step, nextStep, plan.closingQuestion, lang), { ...ctx, numberSources: [...stepSources(step), ...(nextStep ? [nextStep.question, nextStep.questionZh ?? ''] : [])], understandingDone: true, answerRevealed: isLast }),
     ...checkLine(`step ${i + 1} silence/${lang}`, silenceLine(q, lang), ctx),
     ...checkLine(`step ${i + 1} unclear/${lang}`, clarifyLine(q, lang), ctx),
     ...checkLine(`step ${i + 1} ack/${lang}`, ackLine(q, lang), ctx),
@@ -129,7 +128,7 @@ const spokenLineProblems = (plan: TeachPlan, item: TeachItem): string[] => {
   const topic = noteState !== 'none' ? item.note?.topic : undefined;
   const langs: TalkLanguage[] = item.kind === 'english' ? ['en', 'zh'] : ['zh'];
   return langs.flatMap((lang) => {
-    const endCtx = { item, language: lang, isLastStep: true, answerRevealed: true, noteState, understandingDone: true };
+    const endCtx = { item, language: lang, answerRevealed: true, noteState, understandingDone: true };
     return [
       ...plan.steps.flatMap((s, i) => stepLineProblems(plan, item, s, i, lang, noteState)),
       ...checkLine(`closing/${lang}`, closingLine(item, plan.closingQuestion, false, lang), endCtx),

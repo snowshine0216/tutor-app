@@ -4,12 +4,13 @@ import { afterWorksheetQuote } from './lines';
 import { hasSingleOption, leaksFinalAnswer } from './answer-leak';
 import { asNumbers } from './math-claims';
 import { countQuestions, splitSentences } from './speech-shape';
-import { numberGroundingProblems, stepNumberSources } from './spoken-numbers';
+import { numberGroundingProblems, statementNumberProblems, stepNumberSources } from './spoken-numbers';
 import { numberStatementProblems } from './number-statements';
+import { oneStatement } from './turn-statements';
 import { scoldsChild } from './tone';
 import type { NoteState, TalkLanguage, TeachItem, TeachStep } from './types';
 
-export { leaksFinalAnswer, mentionsWorksheetKey, noteTitleGivesAnswer } from './answer-leak';
+export { leaksFinalAnswer, noteTitleGivesAnswer } from './answer-leak';
 export { hasFalseEquation } from './math-claims';
 export { countQuestions, splitSentences } from './speech-shape';
 
@@ -46,7 +47,6 @@ export const SPOKEN_LIMITS = {
 
 type SpokenCheckContext = {
   item: TeachItem;
-  isLastStep: boolean;
   answerRevealed: boolean;
   noteState: NoteState | 'none';
   learnedTopic?: string;
@@ -73,12 +73,6 @@ const questionCountProblem = (text: string, allowNone: boolean) => {
   return q === SPOKEN_LIMITS.questions ? [] : [`expected exactly ${SPOKEN_LIMITS.questions} question, got ${q}`];
 };
 
-export const ALLOW_LAST_STEP_ANSWER = true;
-
-const leakProblem = (text: string, ctx: SpokenCheckContext, allowLastStepAnswer: boolean) =>
-  !(ctx.isLastStep && allowLastStepAnswer) && !ctx.answerRevealed && leaksFinalAnswer(text, ctx.item)
-    ? ['gives away the final answer before the last step'] : [];
-
 export const learnedProblem = (text: string, state: NoteState | 'none', topic?: string): string[] => {
   if (!mentionsLearned(text)) return [];
   if (state !== 'learned') return ['says 我们学过 without a learned note'];
@@ -91,11 +85,6 @@ export const earlyContentProblems = (text: string, ctx: ContentContext): string[
   ...numberGroundingProblems(text, ctx.item, [...stepNumberSources(ctx.currentStep), ctx.childText ?? '', ...ctx.numberSources ?? []]),
   ...(hasSingleOption(text, ctx.item) ? ['names only one worksheet option; name both with 还是 / or, or remove the option'] : []),
 ];
-
-export const modelDataIsSafe = (text: string, ctx: ContentContext, allowAnswer: boolean): boolean =>
-  !numberStatementProblems(text).length && !scoldsChild(text) && !learnedProblem(text, ctx.noteState, ctx.learnedTopic).length &&
-  (allowAnswer || (!leaksFinalAnswer(text, ctx.item) && !earlyContentProblems(text, ctx).length));
-
 
 export const hasDisallowedChinese = (text: string, item: TeachItem): boolean => {
   const allowed = [
@@ -113,19 +102,32 @@ const translationProblem = (text: string, ctx: SpokenCheckContext) =>
   !ctx.understandingDone && translatesWholeEnglishQuestion(text, ctx.item)
     ? ['translates the whole English question before understanding'] : [];
 
-export const checkSpokenLine = (text: string, ctx: SpokenCheckContext, allowLastStepAnswer: boolean = ALLOW_LAST_STEP_ANSWER): string[] => {
+const contentProblems = (text: string, ctx: SpokenCheckContext): string[] => [
+  ...languageProblem(text, ctx),
+  ...numberStatementProblems(text),
+  ...(!ctx.answerRevealed && leaksFinalAnswer(text, ctx.item) ? ['gives away the final answer before the last step'] : []),
+  ...(scoldsChild(text) ? ['scolds the child'] : []),
+  ...learnedProblem(text, ctx.noteState, ctx.learnedTopic ?? ctx.item.note?.topic),
+  ...translationProblem(text, ctx),
+];
+
+export const checkSpokenLine = (text: string, ctx: SpokenCheckContext): string[] => {
   const claim = ctx.worksheetOpening ? afterWorksheetQuote(text, ctx.item, ctx.language ?? 'zh') : text;
-  const early = !ctx.answerRevealed && !(ctx.isLastStep && allowLastStepAnswer);
   return [
     ...sentenceProblem(text),
     ...lengthProblem(text, SPOKEN_LIMITS.length[ctx.language ?? 'zh']),
     ...questionCountProblem(text, Boolean(ctx.allowNoQuestion)),
-    ...languageProblem(claim, ctx),
-    ...numberStatementProblems(claim),
-    ...(early ? earlyContentProblems(claim, ctx) : []),
-    ...leakProblem(claim, ctx, allowLastStepAnswer),
-    ...(scoldsChild(claim) ? ['scolds the child'] : []),
-    ...learnedProblem(claim, ctx.noteState, ctx.learnedTopic ?? ctx.item.note?.topic),
-    ...translationProblem(claim, ctx),
+    ...contentProblems(claim, ctx),
+    ...(!ctx.answerRevealed ? earlyContentProblems(claim, ctx) : []),
   ];
 };
+
+type StatementContext = Omit<SpokenCheckContext, 'answerRevealed'>;
+
+export const statementProblems = (text: string, ctx: StatementContext, limit: number): string[] => [
+  ...(oneStatement(text) ? [] : ['expected one statement without a question']),
+  ...lengthProblem(text, limit),
+  ...contentProblems(text, { ...ctx, answerRevealed: false }),
+  ...(hasSingleOption(text, ctx.item) ? ['names only one worksheet option'] : []),
+  ...statementNumberProblems(text, ctx.item, [...(ctx.numberSources ?? stepNumberSources(ctx.currentStep)), ctx.childText ?? '']),
+];

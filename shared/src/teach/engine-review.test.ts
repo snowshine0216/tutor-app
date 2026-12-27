@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { planProblems, splitSentences, startTalk, stepTalk, type TeachItem, type TeachOutput, type TeachPlan } from './index';
 
 const item: TeachItem = { id: 'm', kind: 'math_zh', question: '13 - 8 = □', studentAnswer: '6', correctAnswer: '5', check: { kind: 'arith', expr: '13-8' } };
-const plan: TeachPlan = { whyWrong: '6 加 8 是 14。', noteFits: false, noteId: null, closingQuestion: '你先做了什么？', steps: [
+const plan: TeachPlan = { noteFits: false, noteId: null, closingQuestion: '你先做了什么？', steps: [
   { goal: '看个位', question: '3 够减 8 吗？', hint: '3 比 8 大还是小？', together: '不够减。',
     check: { kind: 'accepted', accepted: ['不够'], wrong: ['够'] }, hintCheck: { kind: 'accepted', accepted: ['小'], wrong: ['大'] } },
   { goal: '合起来', question: '13 减 8 得几？', hint: '拿走八个还剩多少？', together: '13 − 8 = 5。',
@@ -23,7 +23,7 @@ it('PLAN: punctuation in the written and correct sentences stays inside their qu
     check: { kind: 'accepted' as const, accepted: ['妈妈'] }, hintCheck: { kind: 'accepted' as const, accepted: ['妈妈'] } };
   const complete = { ...phrase, goal: '排好顺序', question: '连起来怎么说？', hint: '先说谁，然后连起来怎么说？', together: '我爱妈妈。',
     check: { kind: 'accepted' as const, accepted: ['我爱妈妈'] }, hintCheck: { kind: 'accepted' as const, accepted: ['我爱妈妈'] } };
-  const lesson = { ...plan, whyWrong: '把两个称呼调换了。', steps: [phrase, complete] };
+  const lesson = { ...plan,  steps: [phrase, complete] };
   expect(planProblems(lesson, sentenceItem)).toEqual([]);
   expect(splitSentences(speech(startTalk(sentenceItem, lesson))[0]!).length).toBe(2);
 });

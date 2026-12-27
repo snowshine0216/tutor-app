@@ -7,7 +7,6 @@ const item: TeachItem = {
   id: 'm1', kind: 'math_zh', question: '13 - 8 = □', studentAnswer: '6', correctAnswer: '5', check: { kind: 'arith', expr: '13-8' },
 };
 const plan: TeachPlan = {
-  whyWrong: '6 不对。',
   noteFits: false,
   noteId: null,
   steps: [
@@ -22,7 +21,7 @@ const clock = { id: 9, subject: 'math' as const, topic: '认识钟表', state: '
 const jsonLine = (say: string) => JSON.stringify({ say });
 
 const checkLookupDoesNotPersist = async () => {
-  const provider2 = fakeProvider([jsonLine('3 比 8 小呀。3 比 8 大还是小？')]);
+  const provider2 = fakeProvider([jsonLine('3 比 8 小呀。')]);
   const session2 = createTalkSession(item, plan, {
     brain: { provider: provider2, effort: 'low', record: () => {}, now: () => new Date() },
     lookup: { entries: () => [], search: async (_s, q) => (q.includes('看个位') ? clock : null) },
@@ -49,7 +48,7 @@ describe('createTalkSession', () => {
   });
 
   it('FIND: second miss calls speaker with the looked-up note for that turn only and records line fallbacks', { meta: { guards: ['R365.51'] } }, async () => {
-    const provider = fakeProvider([jsonLine('3 比 8 小呀。3 比 8 大还是小？'), jsonLine('用手指看一看 3 和 8。3 比 8 大还是小？')]);
+    const provider = fakeProvider([jsonLine('用手指比一比。'), jsonLine('答案是 5。')]);
     const session = createTalkSession(item, plan, {
       brain: { provider, effort: 'low', record: () => {}, now: () => new Date() },
       lookup: { entries: () => [clock], search: async () => clock },
@@ -57,7 +56,7 @@ describe('createTalkSession', () => {
     await session.send({ type: 'child', text: '够' });
     const miss2 = await session.send({ type: 'child', text: '够' });
     expect(miss2.lines[0]).toMatchObject({ reason: 'miss_twice', source: 'model', usedFallback: false });
-    expect(provider.calls[1].prompt).toContain('可能不适用于这道题');
+    expect(provider.calls[0].prompt).toContain('可能不适用于这道题');
     expect(session.state().activeNote).toBeNull();
     await checkLookupDoesNotPersist();
   });

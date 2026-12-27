@@ -1,3 +1,5 @@
+import { completeEquation } from './math-expression';
+import { splitSentences } from './speech-shape';
 import { CLASSIFIER, NUMBER_TOKEN, numberWord } from './numbers';
 import { placeValueGroundedDigits, placeValueSubject } from './place-value';
 import type { TeachItem, TeachStep } from './types';
@@ -59,4 +61,20 @@ export const numberGroundingProblems = (line: string, item: TeachItem, sources: 
   for (const digit of groundedPlaceDigits(line, allowed)) allowed.add(digit);
   const foreign = [...new Set(spokenNumbersIn(line, item.question).filter((value) => !allowed.has(value)))];
   return foreign.length ? [`uses new numbers (${foreign.join(', ')}); use only numbers in the question, current step or hint, or her last reply`] : [];
+};
+
+const binaryResult = /^\s*(-?\d+(?:\.\d+)?)\s*([+*/-])\s*(-?\d+(?:\.\d+)?)\s*=\s*(-?\d+(?:\.\d+)?)\s*$/;
+
+export const statementNumberProblems = (line: string, item: TeachItem, sources: readonly string[]): string[] => {
+  const context = new Set([item.question, ...sources].flatMap((text) => spokenNumbersIn(text, item.question)));
+  const computed = splitSentences(normalizeNumberNames(line)).flatMap((sentence) => sentence.split(/[,，;；]/)).flatMap((clause) => {
+    const equation = completeEquation(clause);
+    const operands = equation?.expr.match(binaryResult);
+    return equation?.isTrue && operands && context.has(Number(operands[1])) && context.has(Number(operands[3])) ? [equation.rhs] : [];
+  });
+  const opaque = /[千万亿兆廿卅仟]|(?:半个|一半|负数|负\s*[\d零一二三四五六七八九十]|零下)|\b(?:hundreds|thousands?|millions?|billions?|dozen|half|quarter|double|twice|triple)\b/i;
+  const signed = [...line.normalize('NFKC').matchAll(/(?:^|[^\d\s百十零一二两三四五六七八九])\s*[-−](\d+(?:\.\d+)?)/g)]
+    .map((m) => -Number(m[1]));
+  const foreign = [...spokenNumbersIn(line, item.question), ...signed].some((value) => !context.has(value) && !computed.includes(value));
+  return foreign || opaque.test(line) ? ['uses an ungrounded number'] : [];
 };

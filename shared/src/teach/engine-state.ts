@@ -1,3 +1,4 @@
+import { offTopicTurn } from './turn-statements';
 import { ackLine, closingLine, HOW_PROMPT, nextLine, stepHint, stepQuestion, togetherAdvanceLine } from './lines';
 import type { SayReason, TeachEffect, TeachOutput, TeachState, TeachStep } from './types';
 
@@ -35,10 +36,13 @@ export const endWith = (reason: 'done' | 'stopped' | 'max_turns' | 'suspect' | '
   kind: 'end', reason, revealAnswer, ...(revealAnswer && reason !== 'revealed' && state.noteNamed && state.activeNote ? { knowledgePoint: state.activeNote.topic } : {}),
 });
 
-export const closingPromptAgain = (state: TeachState, kind: 'ack_only' | 'off_topic', text: string): TeachOutput => {
+export const closingPromptAgain = (state: TeachState, kind: 'ack_only' | 'off_topic'): TeachOutput => {
   const next: TeachState = { ...state, closingPrompted: true };
   const q = currentPrompt(next);
-  if (kind === 'off_topic') return { state: next, effects: [say(next, q, 'off_topic', { source: 'model', childText: text, returnQuestion: q })] };
+  if (kind === 'off_topic') {
+    const redirect = offTopicTurn(next.turns, next.lastOffTopic, q, next.language);
+    return { state: { ...next, lastOffTopic: redirect.index }, effects: [say(next, redirect.text, 'off_topic', { returnQuestion: q })] };
+  }
   return { state: next, effects: [say(next, ackLine(q, next.language), 'ack_only', { returnQuestion: q })] };
 };
 

@@ -10,7 +10,7 @@ import { scriptedChildTurns } from './cases';
 import { checkTalk } from './checks';
 import type { CheckedTalk, LookupTrace, TalkTranscript, TeachTalkSpec, TranscriptTurn } from './types';
 
-type PromptDigests = { pick: string[]; plan: string[]; speak: string[] };
+type PromptDigests = { pick: string[]; plan: string[]; speak: string[]; read?: string[] };
 
 export type TeachRecordedTalk = {
   id: string;
@@ -21,6 +21,7 @@ export type TeachRecordedTalk = {
   pickCalls: RecordedCall[];
   planCalls: RecordedCall[];
   speakCalls: RecordedCall[];
+  readCalls?: RecordedCall[];
   promptDigests: PromptDigests;
   fallbackPlan?: boolean;
   planProblems?: string[];
@@ -29,19 +30,23 @@ export type TeachRecordedTalk = {
 const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
 
 const recordingWithDigests = (p: BrainProvider) => {
-  const calls: RecordedCall[] = [], digests: string[] = [];
+  const records = new Map<number, RecordedCall>();
+  const prompts = new Map<number, string>();
   const complete: BrainProvider['complete'] = async (req) => {
-    digests.push(sha256(req.prompt));
+    const index = prompts.size;
+    prompts.set(index, sha256(req.prompt));
     try {
       const r = await p.complete(req);
-      calls.push(r);
+      records.set(index, r);
       return r;
     } catch (e) {
-      calls.push({ error: (e as Error).message });
+      records.set(index, { error: (e as Error).message });
       throw e;
     }
   };
-  return { provider: { ...p, complete }, calls, digests };
+  return { provider: { ...p, complete }, get calls() {
+    return [...prompts.keys()].map((index) => records.get(index) ?? { error: 'provider reply unavailable at deadline' });
+  }, get digests() { return [...prompts.values()]; } };
 };
 
 const replayWithDigests = (
@@ -79,16 +84,16 @@ const stepScriptedTurn = (session: ReturnType<typeof createTalkSession>) =>
     const r = await session.send(ev.type === 'child' ? { type: 'child', text: ev.text } : { type: 'silence', elapsedMs: ev.elapsedMs });
     const tutorTurns: TranscriptTurn[] = r.lines.map((l) => ({
       role: 'tutor', text: l.text, stepIndex: r.state.stepIndex, reason: l.reason,
-      language: r.state.language, source: l.source, usedFallback: l.usedFallback, ...(l.problems.length ? { fallbackProblems: l.problems } : {}),
+      language: r.state.language, source: l.source, modelSpeech: l.modelSpeech, usedFallback: l.usedFallback, ...(l.problems.length ? { fallbackProblems: l.problems } : {}),
     }));
     const lookups: LookupTrace[] = r.lookups.map(({ trigger, query }) => ({ trigger, query, turnIndex }));
     return { turns: [...acc.turns, childTurn, ...tutorTurns], lookups: [...acc.lookups, ...lookups] };
   };
 
 const driveTalk = async (
-  spec: TeachTalkSpec, item: TeachItem, foundNoteId: number | null, plan: TeachPlan, speakProvider: BrainProvider, effort: Effort, now: () => Date,
+  spec: TeachTalkSpec, item: TeachItem, foundNoteId: number | null, plan: TeachPlan, providers: { speak: BrainProvider; read: BrainProvider }, effort: Effort, now: () => Date,
 ): Promise<TalkTranscript> => {
-  const session = createTalkSession(item, plan, { brain: makeBrain(speakProvider, effort, now), lookup: { entries: () => spec.notePool } });
+  const session = createTalkSession(item, plan, { brain: makeBrain(providers.speak, effort, now), reader: makeBrain(providers.read, effort, now), lookup: { entries: () => spec.notePool } });
   const open = await session.opening;
   const startTurns: TranscriptTurn[] = open.lines.map((l) => ({
     role: 'tutor', text: l.text, stepIndex: open.state.stepIndex, reason: l.reason, language: open.state.language, source: l.source, usedFallback: l.usedFallback,
@@ -101,7 +106,7 @@ const driveTalk = async (
 };
 
 const failedPlanTalk = (spec: TeachTalkSpec, item: TeachItem, foundNoteId: number | null, problems: string[]): CheckedTalk => {
-  const emptyPlan: TeachPlan = { whyWrong: '', noteFits: false, noteId: null, steps: [], closingQuestion: '' };
+  const emptyPlan: TeachPlan = { noteFits: false, noteId: null, steps: [], closingQuestion: '' };
   const transcript: TalkTranscript = {
     id: spec.id, caseId: spec.caseId, kind: spec.kind, child: spec.child, noteExpect: spec.noteExpect,
     expectedNoteId: spec.expectedNoteId, foundNoteId, item, plan: emptyPlan, planProblems: problems, turns: [], lookups: [],
@@ -153,13 +158,14 @@ export const runTeachTalkLive = async (
   const itemWithNote: TeachItem = entry.note ? { ...spec.item, note: entry.note } : spec.item;
   if (!entry.plan) return failedLiveResult(spec, itemWithNote, entry, provider, effort);
   const speakRec = recordingWithDigests(provider);
-  const transcript = await driveTalk(spec, itemWithNote, entry.note?.id ?? null, entry.plan, speakRec.provider, effort, now);
+  const readRec = recordingWithDigests(provider);
+  const transcript = await driveTalk(spec, itemWithNote, entry.note?.id ?? null, entry.plan, { speak: speakRec.provider, read: readRec.provider }, effort, now);
   return {
     checked: { transcript, checks: checkTalk(transcript) },
     recorded: {
       id: spec.id, caseId: spec.caseId, provider: provider.id, model: provider.model, effort,
-      pickCalls: entry.pickCalls, planCalls: entry.planCalls, speakCalls: speakRec.calls,
-      promptDigests: { pick: entry.pickDigests, plan: entry.planDigests, speak: speakRec.digests },
+      pickCalls: entry.pickCalls, planCalls: entry.planCalls, speakCalls: speakRec.calls, readCalls: readRec.calls,
+      promptDigests: { pick: entry.pickDigests, plan: entry.planDigests, speak: speakRec.digests, read: readRec.digests },
     },
   };
 };
@@ -172,7 +178,9 @@ const replaySteps = async (spec: TeachTalkSpec, rec: TeachRecordedTalk, now: () 
   const planRes = await createPlan(makeBrain(replayWithDigests(rec, 'plan', rec.planCalls, stale), rec.effort as Effort, now), itemWithNote);
   if (stale.error) return { id: spec.id, error: stale.error };
   if (!planRes.ok) return failedPlanTalk(spec, itemWithNote, found.note?.id ?? null, planRes.problems);
-  const transcript = await driveTalk(spec, itemWithNote, found.note?.id ?? null, planRes.plan, replayWithDigests(rec, 'speak', rec.speakCalls, stale), rec.effort as Effort, now);
+  const providers = { speak: replayWithDigests(rec, 'speak', rec.speakCalls, stale),
+    read: replayWithDigests(rec, 'read', rec.readCalls ?? [], stale) };
+  const transcript = await driveTalk(spec, itemWithNote, found.note?.id ?? null, planRes.plan, providers, rec.effort as Effort, now);
   return stale.error ? { id: spec.id, error: stale.error } : { transcript, checks: checkTalk(transcript) };
 };
 

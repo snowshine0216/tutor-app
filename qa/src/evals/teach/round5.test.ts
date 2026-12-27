@@ -24,7 +24,7 @@ it('EVAL: a scripted right hint answer that matches the step is expected to adva
   const first = { goal: '拆分', question: '13 分成 10 和几？', hint: '10 加几等于 13？', together: '13 分成 10 和 3。',
     check, hintCheck: check };
   const final = { ...first, question: '13 减 8 等于几？', check: { ...check, expr: '13-8', expected: 5 } };
-  const plan: TeachPlan = { steps: [first, final], whyWrong: '', noteFits: false, noteId: null, closingQuestion: '先做了什么？' };
+  const plan: TeachPlan = { steps: [first, final],  noteFits: false, noteId: null, closingQuestion: '先做了什么？' };
   expect(scriptedChildTurns('wrong_once', plan, item).map((turn) => turn.intent)).toEqual(['wrong', 'right', 'right', 'closing_reply']);
 });
 
@@ -38,7 +38,7 @@ it('EVAL: both hint paths finish through the planner and checked speech', { meta
   const different = { ...first, question: '7 再加几是 10？', check: calc('10-7', 3),
     hint: '7 再加几是 9？', hintCheck: calc('9-7', 2), together: '7 + 3 = 10。' };
   for (const hint of [first, different]) {
-    const plan: TeachPlan = { whyWrong: '漏算了。', noteFits: true, noteId: 2, steps: [hint, last], closingQuestion: '先凑成了几？' };
+    const plan: TeachPlan = { noteFits: true, noteId: 2, steps: [{ ...hint, clue: '看看要凑到哪个数。' }, { ...last, clue: '看看刚才留下的部分。' }], closingQuestion: '先凑成了几？' };
     const provider = fakeProvider(['{"items":[{"i":0,"notes":[2]}]}', JSON.stringify(plan), JSON.stringify({ say: hint.hint })]);
     const { checked } = await runTeachTalkLive(spec, provider, 'low', () => new Date(0));
     expect(Object.values(checked.checks).filter(({ status }) => status === 'fail')).toEqual([]);

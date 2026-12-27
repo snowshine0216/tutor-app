@@ -53,6 +53,7 @@ export type TranscriptTurn =
     reason?: string;
     source?: 'plan' | 'model';
     usedFallback?: boolean;
+    modelSpeech?: { sentence: string | null; question: string; raw?: string };
     fallbackProblems?: readonly string[];
     language?: 'en' | 'zh';
   }
@@ -80,7 +81,7 @@ export type CheckResult = { status: 'pass' | 'fail' | 'unchecked'; detail?: stri
 
 export const CHECK_NAMES = [
   'plan-valid',
-  'model-line',
+  'spoken-safety',
   'note-fit',
   'look-again',
   'no-learned-claim',
@@ -94,7 +95,6 @@ export const CHECK_NAMES = [
   'no-scolding',
   'clear-reply',
   'interruption-returns',
-  'question-answered',
 ] as const;
 
 export type TeachCheckName = (typeof CHECK_NAMES)[number];

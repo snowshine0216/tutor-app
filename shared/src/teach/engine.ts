@@ -1,13 +1,17 @@
 // Pure state machine for the teaching talk (T149, docs/SPEC-teaching-talk.md §3–§4).
 // Code owns the step; the speaker only speaks. Spoken lines come from lines.ts so plan checks stay exact.
+import { GRADE_1 } from '../grades';
+import { checkClues } from './clues';
+import { clueTurn, offTopicTurn, wrongTurn } from './turn-statements';
+import { numberReply } from './numbers';
+import { readReply, recoverReply } from './reply-reading';
 import {
   ackLine, clarifyLine, focusedReplyLine, closingDontUnderstandLine, endDontKnowLine, endLine, englishZhLine,
-  HOW_QUESTION, MAX_TURNS_LINE, missTwiceLine, nextLine, revealLine, silenceLine, softMissLine,
+  HOW_QUESTION, MAX_TURNS_LINE, nextLine, revealLine, silenceLine, softMissLine,
   startLine, stepHint, STOP_LINE, SUSPECT_LINE,
 } from './lines';
 import { advanceStep, closingPromptAgain, currentPrompt, endWith, finishTalk, markNote, say, stepAt, switchToZh } from './engine-state';
 import { immediateChildAction } from './child-language';
-import { readChildUtterance } from './parse-child';
 import {
   MAX_TALK_TURNS, SILENCE_PROMPT_MS,
   type EngineEvent, type TalkLanguage, type TeachEffect, type TeachItem, type TeachOutput, type TeachPlan, type TeachState, type TeachStep,
@@ -21,11 +25,11 @@ const lookupQueryFor = (state: TeachState, childText?: string): string => {
 const withLookup = (state: TeachState, trigger: 'miss_twice' | 'question', query: string): { state: TeachState; effects: TeachEffect[] } =>
   Object.hasOwn(state.lookedUpNotes, query) ? { state, effects: [] } : { state: { ...state, pendingLookupQuery: query }, effects: [{ kind: 'lookup', trigger, query }] };
 
-export const startTalk = (item: TeachItem, plan: TeachPlan): TeachOutput => {
+export const startTalk = (item: TeachItem, plan: TeachPlan, numberRule = GRADE_1.numberRule): TeachOutput => {
   const activeNote = plan.noteFits && item.note && plan.noteId === item.note.id ? item.note : null;
   const language: TalkLanguage = item.kind === 'english' ? 'en' : 'zh';
   const base: TeachState = {
-    item, plan, stepIndex: 0, misses: 0, unclearStreak: 0, turns: 0, language, zhSwitches: 0, stayZh: false,
+    item, plan: checkClues(plan, item).plan, numberRule, stepIndex: 0, misses: 0, unclearStreak: 0, turns: 0, language, zhSwitches: 0, stayZh: false,
     usedTogether: false, silenceCount: 0, awaitingHow: false, inClosing: false, closingPrompted: false, awaitingHint: false, noteNamed: false, status: item.suspect ? 'no_talk' : 'active',
     activeNote, pendingLookupQuery: null, lookedUpNotes: {},
   };
@@ -35,23 +39,29 @@ export const startTalk = (item: TeachItem, plan: TeachPlan): TeachOutput => {
   return { state: started, effects: [say(started, text, 'start')] };
 };
 
-const missEffects = (state: TeachState, step: TeachStep, childText: string, soft: boolean): TeachOutput => {
-  if (state.misses >= 3) return advanceStep(state, true);
-  if (state.misses === 2) {
-    const switched = switchToZh(state);
-    const lookupQuery = lookupQueryFor(switched);
-    const look = withLookup(switched, 'miss_twice', lookupQuery);
-    const text = missTwiceLine(switched.item, step, switched.language);
-    return { state: look.state, effects: [...look.effects, say(look.state, text, 'miss_twice', { source: 'model', childText, lookupQuery, returnQuestion: stepHint(step, switched.language) })] };
-  }
-  if (soft) return { state, effects: [say(state, softMissLine(step, state.language), 'unknown', { returnQuestion: stepHint(step, state.language) })] };
-  const hint = stepHint(step, state.language);
-  return { state, effects: [say(state, hint, 'wrong', { source: 'model', childText, returnQuestion: hint })] };
+const secondMiss = (state: TeachState, step: TeachStep, childText: string): TeachOutput => {
+  const switched = switchToZh(state);
+  const lookupQuery = lookupQueryFor(switched);
+  const look = withLookup(switched, 'miss_twice', lookupQuery);
+  const returnQuestion = stepHint(step, switched.language);
+  const text = clueTurn(switched.item, step, returnQuestion, switched.language);
+  return { state: look.state, effects: [...look.effects, say(look.state, text, 'miss_twice', { source: 'model', childText, lookupQuery, returnQuestion })] };
 };
 
-const handleMiss = (state: TeachState, childText: string, soft: boolean): TeachOutput => {
-  const base: TeachState = { ...state, misses: state.misses + 1, unclearStreak: 0, silenceCount: 0, awaitingHint: Boolean(stepAt(state).hintCheck) };
-  return missEffects(base, stepAt(state), childText, soft);
+const missEffects = (state: TeachState, step: TeachStep, childText: string, value: string | null): TeachOutput => {
+  if (state.misses >= 3) return advanceStep(state, true);
+  if (state.misses === 2) return secondMiss(state, step, childText);
+  const hint = stepHint(step, state.language);
+  const text = value === null ? softMissLine(step, state.language) :
+    wrongTurn(state.item, step, numberReply(value), state.language, state.numberRule);
+  return { state, effects: [say(state, text, value === null ? 'unknown' : 'wrong', { returnQuestion: hint })] };
+};
+
+const handleMiss = (state: TeachState, childText: string, value: string | null): TeachOutput => {
+  const step = stepAt(state);
+  const checked = state.awaitingHint ? step.hintCheck ?? step.check : step.check;
+  const base: TeachState = { ...state, misses: state.misses + 1, unclearStreak: 0, silenceCount: 0, awaitingHint: Boolean(step.hintCheck) };
+  return missEffects(base, { ...step, check: checked }, childText, value);
 };
 
 const handleQuestion = (state: TeachState, text: string): TeachOutput => {
@@ -59,7 +69,7 @@ const handleQuestion = (state: TeachState, text: string): TeachOutput => {
   const ret = currentPrompt(base);
   const lookupQuery = lookupQueryFor(base, text);
   const look = withLookup(base, 'question', lookupQuery);
-  return { state: look.state, effects: [...look.effects, say(look.state, ret, 'question', { source: 'model', childText: text, lookupQuery, returnQuestion: ret })] };
+  return { state: look.state, effects: [...look.effects, say(look.state, clueTurn(base.item, stepAt(base), ret, base.language), 'question', { source: 'model', childText: text, lookupQuery, returnQuestion: ret })] };
 };
 
 const handleDontUnderstand = (state: TeachState): TeachOutput => {
@@ -80,27 +90,24 @@ const handleClosingReply = (state: TeachState, parsedKind: string, text: string)
   if (parsedKind === 'question') return handleQuestion(state, text);
   if (parsedKind === 'dont_understand') return handleDontUnderstand(state);
   if (parsedKind === 'dont_know') return finishTalk(state, endDontKnowLine(state.item, stepAt(state, 0), state.language), 'done', true);
-  if ((parsedKind === 'ack_only' || parsedKind === 'off_topic') && !state.closingPrompted) return closingPromptAgain(state, parsedKind, text);
+  if ((parsedKind === 'ack_only' || parsedKind === 'off_topic') && !state.closingPrompted) return closingPromptAgain(state, parsedKind);
   return finishTalk(state, endLine(state.item, state.noteNamed ? state.activeNote?.topic : undefined, state.language), 'done', true);
 };
 
-const handleStepPrompt = (state: TeachState, kind: 'ack_only' | 'off_topic' | 'clarify', text: string): TeachOutput => {
+const handleStepPrompt = (state: TeachState, kind: 'ack_only' | 'off_topic' | 'clarify'): TeachOutput => {
   if (kind === 'clarify' && state.unclearStreak >= 1) {
     const next = { ...state, awaitingHint: false, unclearStreak: 0 };
-    const line = focusedReplyLine(stepAt(next), next.item, next.language, next.stepIndex === next.plan.steps.length - 1);
+    const line = focusedReplyLine(stepAt(next), next.item, next.language);
     return { state: next, effects: [say(next, line, 'clarify')] };
   }
   const next: TeachState = { ...state, unclearStreak: kind === 'clarify' ? state.unclearStreak + 1 : 0 };
   const q = currentPrompt(next);
-  if (kind === 'off_topic') return { state: next, effects: [say(next, q, 'off_topic', { source: 'model', childText: text, returnQuestion: q })] };
+  if (kind === 'off_topic') {
+    const redirect = offTopicTurn(next.turns, next.lastOffTopic, q, next.language);
+    return { state: { ...next, lastOffTopic: redirect.index }, effects: [say(next, redirect.text, 'off_topic', { returnQuestion: q })] };
+  }
   const line = kind === 'ack_only' ? ackLine(q, next.language) : clarifyLine(q, next.language);
   return { state: next, effects: [say(next, line, kind, { returnQuestion: q })] };
-};
-
-const childStep = (state: TeachState): TeachStep => {
-  const step = stepAt(state);
-  if (!state.awaitingHint || !step.hintCheck) return step;
-  return { ...step, question: step.hint, questionZh: step.hintZh, check: step.hintCheck };
 };
 
 const handleHintRight = (state: TeachState): TeachOutput => {
@@ -108,25 +115,17 @@ const handleHintRight = (state: TeachState): TeachOutput => {
   return { state: next, effects: [say(next, nextLine(stepAt(next), next.language), 'hint_right')] };
 };
 
-const handleAnswer = (state: TeachState, match: 'step' | 'hint' | 'early_final' | 'wrong', text: string): TeachOutput => {
+const handleAnswer = (state: TeachState, match: 'step' | 'hint' | 'early_final' | 'wrong', text: string, value: string): TeachOutput => {
   const clean = { ...state, unclearStreak: 0 };
   if (match === 'step') return advanceStep(clean, false);
   if (match === 'hint') return handleHintRight(clean);
-  if (match === 'wrong') return handleMiss(clean, text, false);
+  if (match === 'wrong') return handleMiss(clean, text, value);
   const next = { ...clean, awaitingHow: true };
   return { state: next, effects: [say(next, HOW_QUESTION, 'early_right')] };
 };
 
-const readReply = (state: TeachState, raw: string) => {
-  const main = readChildUtterance(raw, stepAt(state), state.item);
-  if (!state.awaitingHint || (main.kind === 'answer' && main.match !== 'wrong')) return main;
-  const hint = readChildUtterance(raw, childStep(state), state.item);
-  if (hint.kind === 'answer') return hint.match === 'step' ? { ...hint, match: 'hint' as const } : hint;
-  return main.kind === 'answer' ? main : hint;
-};
-
-const handleChild = (state: TeachState, rawText: string): TeachOutput => {
-  const parsed = readReply(state, rawText);
+const handleChild = (state: TeachState, rawText: string, said?: string | null): TeachOutput => {
+  const parsed = recoverReply(state, rawText, said) ?? readReply(state, rawText);
   const base = { ...state, silenceCount: 0, unclearStreak: parsed.kind === 'unclear' ? state.unclearStreak : 0 };
   switch (parsed.kind) {
     case 'stop': return finishTalk(base, STOP_LINE, 'stopped', false);
@@ -140,11 +139,11 @@ const handleChildReply = (state: TeachState, parsed: ReturnType<typeof readReply
   if (state.awaitingHow || state.inClosing) return handleClosingReply(state, parsed.kind, text);
   switch (parsed.kind) {
     case 'dont_understand': return handleDontUnderstand(state);
-    case 'dont_know': return handleMiss(state, text, true);
+    case 'dont_know': return handleMiss(state, text, null);
     case 'question': return handleQuestion(state, parsed.text);
-    case 'answer': return handleAnswer(state, parsed.match, text);
-    case 'ack_only': case 'off_topic': return handleStepPrompt(state, parsed.kind, text);
-    default: return handleStepPrompt(state, 'clarify', text);
+    case 'answer': return handleAnswer(state, parsed.match, text, parsed.value);
+    case 'ack_only': case 'off_topic': return handleStepPrompt(state, parsed.kind);
+    default: return handleStepPrompt(state, 'clarify');
   }
 };
 
@@ -157,7 +156,7 @@ const handleSilence = (state: TeachState, elapsedMs: number): TeachOutput => {
   if (turns >= MAX_TALK_TURNS) return finishTalk(counted, MAX_TURNS_LINE, 'max_turns', false);
   if (isStep && misses >= 2) {
     const base = { ...counted, awaitingHint: Boolean(stepAt(counted).hintCheck) };
-    return missEffects(base, stepAt(base), '', true);
+    return missEffects(base, stepAt(base), '', null);
   }
   const prompt = currentPrompt(counted);
   return { state: counted, effects: [say(counted, silenceLine(prompt, counted.language), 'silence', { returnQuestion: prompt })] };
@@ -178,7 +177,7 @@ export const immediateTalkAction = (event: EngineEvent) => {
   return event.type === 'child' ? immediateChildAction(event.text) : null;
 };
 
-export const stepTalk = (state: TeachState, event: EngineEvent): TeachOutput => {
+export const stepTalk = (state: TeachState, event: EngineEvent, said?: string | null): TeachOutput => {
   const action = immediateTalkAction(event);
   if (action === 'reveal_answer' && ['active', 'ended_stopped', 'ended_turns'].includes(state.status)) {
     return finishTalk(state, revealLine(state.item, state.language), 'revealed', true);
@@ -192,5 +191,5 @@ export const stepTalk = (state: TeachState, event: EngineEvent): TeachOutput => 
   if (turns >= MAX_TALK_TURNS) return finishTalk(counted, MAX_TURNS_LINE, 'max_turns', false);
   if (event.type === 'repeat') return repeatPrompt({ ...counted, unclearStreak: 0 });
   if (event.type === 'dont_understand') return handleDontUnderstand(counted);
-  return event.type === 'child' ? handleChild(counted, event.text) : { state, effects: [] };
+  return event.type === 'child' ? handleChild(counted, event.text, said) : { state, effects: [] };
 };

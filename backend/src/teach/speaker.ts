@@ -1,7 +1,6 @@
-// Speaker I/O: prefers the plan's own words; calls the model for questions, wrong reasons, off-topic chat, and second misses.
-// Every spoken line is checked by code before it goes out; violations fall back to a safe line built from the plan.
 import { z } from 'zod';
-import { ALLOW_LAST_STEP_ANSWER, checkSpokenLine, mentionsWorksheetKey, modelDataIsSafe, norm, numberReply, type ResolvedProfile, type NoteState, type SayReason, type TalkLanguage, type TeachItem, type TeachNote, type TeachStep } from '@tutor/shared';
+import { beforeQuestion, leaksFinalAnswer, noteTitleGivesAnswer, statementProblems, statementRoom, stepHint, stepQuestion,
+  type NoteState, type SayReason, type TalkLanguage, type TeachItem, type TeachNote, type TeachStep } from '@tutor/shared';
 import { callOnce, type BrainDeps } from '../brain/call';
 import { beforeSpeechDeadline } from './abort';
 import { speakerPrompt } from './prompts';
@@ -17,94 +16,66 @@ type SpeakTurnInput = {
   returnQuestion: string;
   note?: TeachNote;
   isLookedUpReference?: boolean;
-  whyWrong?: string;
-  isLastStep: boolean;
-  answerRevealed: boolean;
   noteState: NoteState | 'none';
   understandingDone: boolean;
   signal?: AbortSignal;
   timeLeftMs?: number;
 };
 
-type SpeakResult = { text: string; usedFallback: boolean; problems: string[] };
-
-const sameAsSheetAnswer = (childText: string, item: TeachItem): boolean => {
-  const sheet = item.studentAnswer.trim();
-  if (!sheet || !childText.trim()) return false;
-  if (norm(childText) === norm(sheet)) return true;
-  if (item.kind === 'math_zh' || item.kind === 'math_en') {
-    const a = numberReply(childText), b = numberReply(sheet);
-    return a !== null && b !== null && a === b;
-  }
-  return false;
-};
-
-const safeFallback = (input: SpeakTurnInput): string => {
-  if (input.reason === 'miss_twice' && input.planText.trim()) return input.planText;
-  const q = input.returnQuestion || input.currentStep.question;
-  if (input.reason === 'question') return input.language === 'en' ? `Good question! ${q}` : `好问题。${q}`;
-  if (input.reason === 'off_topic') return input.language === 'en' ? `Fun thought! ${q}` : `先聊回来吧。${q}`;
-  return input.language === 'en' ? `Let's try again. ${q}` : `我们再看一看。${q}`;
-};
-
-const modelReason = (reason: SayReason): 'question' | 'wrong' | 'off_topic' | 'miss_twice' => {
-  if (reason === 'question' || reason === 'off_topic' || reason === 'miss_twice') return reason;
-  return 'wrong';
-};
-
-const buildPrompt = (input: SpeakTurnInput, profile?: ResolvedProfile) => {
-  const { goal } = input.currentStep;
-  const allowAnswer = input.answerRevealed || (input.isLastStep && ALLOW_LAST_STEP_ANSWER);
-  const data = { item: input.item, noteState: input.noteState, currentStep: input.currentStep,
-    learnedTopic: input.item.note?.topic, childText: input.childText };
-  const currentStep = modelDataIsSafe(goal, data, allowAnswer) ? input.currentStep : { ...input.currentStep, goal: '' };
-  const whyWrong = input.whyWrong && sameAsSheetAnswer(input.childText, input.item)
-    && !mentionsWorksheetKey(input.whyWrong, input.item) && modelDataIsSafe(input.whyWrong, data, false)
-    ? input.whyWrong : undefined;
-  return speakerPrompt({
-    kind: input.item.kind, question: input.item.question, currentStep, childText: input.childText,
-    reason: modelReason(input.reason), language: input.language, returnQuestion: input.returnQuestion,
-    note: input.note, isLookedUpReference: input.isLookedUpReference, whyWrong, isLastStep: input.isLastStep,
-  }, profile);
-};
+export type ModelSpeech = { sentence: string | null; question: string; raw?: string };
+type SpeakResult = { text: string; usedFallback: boolean; problems: string[]; modelSpeech?: ModelSpeech };
 
 const spokenReply = z.object({ say: z.string().trim() }).strict();
 
-const parseReply = (raw: string): string => {
-  if (!raw.trim()) throw new Error('blank reply');
-  const parsed = spokenReply.safeParse(parseJson(raw));
-  if (!parsed.success) throw new Error('unreadable JSON');
-  if (!parsed.data.say) throw new Error('blank reply');
-  return parsed.data.say;
+export const strictJson = (raw: string): unknown => {
+  const trimmed = raw.trim();
+  const fenced = trimmed.match(/^\x60\x60\x60(?:json)?\s*([\s\S]*?)\s*\x60\x60\x60$/i);
+  try { return JSON.parse(fenced ? fenced[1]! : trimmed); }
+  catch { return null; }
 };
 
-const parseJson = (raw: string): unknown => {
-  const trimmed = raw.trim();
-  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-  try {
-    return JSON.parse(fenced ? fenced[1]! : trimmed);
-  } catch {
-    throw new Error('unreadable JSON');
-  }
+const safeNote = (input: SpeakTurnInput): TeachNote | undefined => {
+  const { item, note } = input;
+  if (!note || noteTitleGivesAnswer({ ...item, note })) return undefined;
+  return [note.note, note.pitfalls ?? ''].some((text) => leaksFinalAnswer(text, item)) ? undefined : note;
 };
+
+const fallback = (input: SpeakTurnInput, problem: string[], modelSpeech: ModelSpeech): SpeakResult =>
+  ({ text: input.planText, usedFallback: true, problems: problem, modelSpeech });
 
 const validateReply = (raw: string, input: SpeakTurnInput): SpeakResult => {
-  const problems = checkSpokenLine(raw, {
-    item: input.item, language: input.language, isLastStep: input.isLastStep, answerRevealed: input.answerRevealed,
-    noteState: input.noteState, learnedTopic: input.item.note?.topic, currentStep: input.currentStep, childText: input.childText, understandingDone: input.understandingDone,
-  });
-  return problems.length ? { text: safeFallback(input), usedFallback: true, problems } : { text: raw, usedFallback: false, problems: [] };
+  const parsed = spokenReply.safeParse(strictJson(raw));
+  const question = input.returnQuestion;
+  const sentence = parsed.success ? parsed.data.say : null;
+  const speech = { raw, question, sentence };
+  if (!raw.trim() || sentence === '') return fallback(input, ['blank reply'], speech);
+  if (sentence === null) return fallback(input, ['unreadable JSON'], speech);
+  const text = beforeQuestion(sentence, question, input.language);
+  const problems = statementProblems(sentence, { ...input, numberSources: localizedStep(input) }, statementRoom(question, input.language));
+  if (text.length > 90) return fallback(input, [...problems, 'combined turn too long'], speech);
+  return problems.length ? fallback(input, problems, speech) : { text, usedFallback: false, problems: [], modelSpeech: speech };
+};
+
+const localizedStep = ({ currentStep, language }: SpeakTurnInput) =>
+  [stepQuestion(currentStep, language), stepHint(currentStep, language)] as const;
+
+const promptFor = (input: SpeakTurnInput, reason: 'question' | 'miss_twice', d: BrainDeps) => {
+  const [question, hint] = localizedStep(input);
+  return speakerPrompt({ reason, kind: input.item.kind, question: input.item.question, currentStep: { question, hint },
+    childText: input.childText, language: input.language, returnQuestion: input.returnQuestion,
+    note: safeNote(input), isLookedUpReference: input.isLookedUpReference }, d.profile);
 };
 
 export const speakTurn = async (d: BrainDeps, input: SpeakTurnInput): Promise<SpeakResult> => {
-  if (input.source === 'plan') return { text: input.planText, usedFallback: false, problems: [] };
+  const { reason, returnQuestion, signal, timeLeftMs, item } = input;
+  if (input.source !== 'model' || (reason !== 'question' && reason !== 'miss_twice')) return { text: input.planText, usedFallback: false, problems: [] };
+  const prompt = promptFor(input, reason, d);
+  const speech = { question: returnQuestion, sentence: null };
   try {
-    const raw = await beforeSpeechDeadline(input.signal, (signal) =>
-      callOnce(d, { prompt: buildPrompt(input, d.profile), signal }, { purpose: 'teach-speak', ref: input.item.id }, parseReply), null, input.timeLeftMs);
-    return raw === null
-      ? { text: safeFallback(input), usedFallback: true, problems: ['speaker exceeded the 10 second limit or was cancelled'] }
-      : validateReply(raw, input);
-  } catch (e) {
-    return { text: safeFallback(input), usedFallback: true, problems: [(e as Error).message] };
+    const raw = await beforeSpeechDeadline(signal, (callSignal) =>
+      callOnce(d, { prompt, signal: callSignal, maxRetries: 0 }, { purpose: 'teach-speak', ref: item.id }, (text) => text), null, timeLeftMs);
+    return raw === null ? fallback(input, ['speaker exceeded the 10 second limit or was cancelled'], speech) : validateReply(raw, input);
+  } catch {
+    return fallback(input, ['speaker provider failed'], speech);
   }
 };

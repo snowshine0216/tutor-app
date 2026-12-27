@@ -1,6 +1,7 @@
-import { norm, numberReply, type StepCheck, type TeachItem, type TeachPlan } from '@tutor/shared';
+import { norm, numberReply, readChildUtterance, type StepCheck, type TeachItem, type TeachStep, type TeachPlan } from '@tutor/shared';
 import { sameTeachAnswer } from '../../../../shared/src/teach/child-options';
 import { answerVariants, childVariants } from '../../../../shared/src/teach/child-replies.data';
+import { readerCases } from './reader-cases';
 import type { ChildIntent, ChildProfile } from './types';
 
 export type ScriptedInput =
@@ -67,6 +68,15 @@ const earlyCouldAdvanceFirst = (plan: TeachPlan, key: string): boolean => {
   return check.accepted.some((a) => norm(a) === norm(key) || (numeric !== null && numberReply(a) === numeric));
 };
 
+export const readerChildIds: readonly string[] = ['m1:always_right', 'm4:off_topic', 'e2:always_right'];
+
+const scriptedRight = (step: TeachStep, key: string, item: TeachItem, seed: string, index: number) => {
+  if (index !== 1 || !readerChildIds.includes(seed)) return answerVariant(key, `${seed}:${index}`);
+  const example = readerCases.find((entry) => entry.right && entry.said === key &&
+    readChildUtterance(entry.reply, step, item).kind === 'unclear');
+  return example?.reply ?? `我写在小纸条上了，⟦${key}⟧`;
+};
+
 export const scriptedChildTurns = (profile: ChildProfile, plan: TeachPlan, item: TeachItem, seed = `${item.id}:${profile}`): ScriptedInput[] => {
   if (profile === 'early_final' && !earlyCouldAdvanceFirst(plan, item.correctAnswer)) {
     return [child('early_final', item.correctAnswer, 0), child('how_reply', '我先看了题目')];
@@ -74,7 +84,7 @@ export const scriptedChildTurns = (profile: ChildProfile, plan: TeachPlan, item:
   const intro = firstEvents(profile, plan, item, seed);
   if (intro.at(-1)?.intent === 'early_final') return [...intro, child('how_reply', '我先看了题目')];
   const startAt = profile === 'stuck_one_step' || intro.some((turn) => turn.intent === 'right') ? 1 : 0;
-  const answers = plan.steps.slice(startAt).map(({ check }, i) =>
-    child('right', answerVariant(keyOf(check, profile === 'does_not_understand_en' && i === 0), `${seed}:${startAt + i}`), startAt + i));
+  const answers = plan.steps.slice(startAt).map((step, i) =>
+    child('right', scriptedRight(step, keyOf(step.check, profile === 'does_not_understand_en' && i === 0), item, seed, startAt + i), startAt + i));
   return [...intro, ...answers, child('closing_reply', '我先看了题目')];
 };

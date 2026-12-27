@@ -1,20 +1,22 @@
 // Serialized session runner combining the pure engine, look-again search (<= 4 s), and speaker guard.
 import {
-  immediateTalkAction, startTalk, stepTalk, subjectOfKind,
+  immediateTalkAction, startTalk, stepTalk, subjectOfKind, unclearReplyQuestion,
   type EngineEvent, type SayReason, type TeachEffect, type TeachItem, type TeachNote, type TeachPlan, type TeachState,
 } from '@tutor/shared';
 import type { BrainDeps } from '../brain/call';
 import { lookAgain, type LookAgainDeps } from './lookup';
 import { SPEAK_LIMIT_MS, untilAbort } from './abort';
-import { speakTurn } from './speaker';
+import { speakTurn, type ModelSpeech } from './speaker';
+import { readAnswer } from './reader';
 
 type TalkSessionDeps = {
   brain: BrainDeps;
   lookup: LookAgainDeps;
+  reader?: BrainDeps;
 };
 
 type LookupEntry = { trigger: 'miss_twice' | 'question'; query: string; note: TeachNote | null };
-type TurnLine = { text: string; reason: SayReason; source: 'plan' | 'model'; usedFallback: boolean; problems: readonly string[] };
+type TurnLine = { text: string; reason: SayReason; source: 'plan' | 'model'; usedFallback: boolean; problems: readonly string[]; modelSpeech?: ModelSpeech };
 
 type TurnRecord = {
   state: TeachState;
@@ -59,9 +61,6 @@ const speakInput = (state: TeachState, eff: SayEffect, signal?: AbortSignal): Pa
     childText: eff.childText ?? '', reason: eff.reason, language: eff.language,
     returnQuestion: eff.returnQuestion ?? step.question,
     note: note ?? undefined, isLookedUpReference: lookedUp && Boolean(note),
-    whyWrong: state.plan.whyWrong,
-    isLastStep: eff.stepIndex >= state.plan.steps.length - 1,
-    answerRevealed: eff.reason === 'done' || eff.reason === 'closing' || state.inClosing || state.awaitingHow,
     noteState: state.activeNote?.state ?? 'none',
     understandingDone: eff.stepIndex > 0,
     signal,
@@ -70,7 +69,7 @@ const speakInput = (state: TeachState, eff: SayEffect, signal?: AbortSignal): Pa
 
 const applySay = async (acc: Acc, eff: SayEffect, deps: TalkSessionDeps, timeLeftMs: number, signal?: AbortSignal): Promise<Acc> => {
   const res = await speakTurn(deps.brain, { ...speakInput(acc.state, eff, signal), timeLeftMs });
-  const line: TurnLine = { text: res.text, reason: eff.reason, source: eff.source, usedFallback: res.usedFallback, problems: res.problems };
+  const line: TurnLine = { text: res.text, reason: eff.reason, source: eff.source, usedFallback: res.usedFallback, problems: res.problems, modelSpeech: res.modelSpeech };
   return { ...acc, spoken: [...acc.spoken, res.text], lines: [...acc.lines, line], usedFallback: acc.usedFallback || res.usedFallback };
 };
 
@@ -100,11 +99,10 @@ const emptyTurn = (state: TeachState): TurnRecord =>
 
 type SessionState = { state: TeachState; queue: Promise<void> };
 
-const queueTurn = (holder: SessionState, event: EngineEvent, run: (out: ReturnType<typeof stepTalk>) => Promise<TurnRecord>, signal: AbortSignal) => {
+const queueTurn = (holder: SessionState, event: EngineEvent, run: (state: TeachState, event: EngineEvent) => Promise<TurnRecord>, signal: AbortSignal) => {
   const task = holder.queue.then(async () => {
     if (signal.aborted) return emptyTurn(holder.state);
-    const out = stepTalk(holder.state, event);
-    const record = await untilAbort<TurnRecord | null>(run(out), signal, null);
+    const record = await untilAbort<TurnRecord | null>(run(holder.state, event), signal, null);
     if (!record || signal.aborted) return emptyTurn(holder.state);
     holder.state = record.state;
     return record;
@@ -113,13 +111,22 @@ const queueTurn = (holder: SessionState, event: EngineEvent, run: (out: ReturnTy
   return task;
 };
 
+const runTurn = (deps: TalkSessionDeps, cache: Map<string, TeachNote | null>, signal: AbortSignal) =>
+  async (state: TeachState, event: EngineEvent) => {
+    const question = event.type === 'child' ? unclearReplyQuestion(state, event.text) : null;
+    const said = question && event.type === 'child' ? await readAnswer(deps.reader ?? deps.brain, question, event.text, signal) : null;
+    if (signal.aborted) return emptyTurn(state);
+    const out = stepTalk(state, event, said);
+    return runEffects(out.state, out.effects, deps, cache, signal);
+  };
+
 export const createTalkSession = (item: TeachItem, plan: TeachPlan, deps: TalkSessionDeps) => {
-  const started = startTalk(item, plan);
+  const started = startTalk(item, plan, deps.brain.profile?.pack.numberRule);
   const cache = new Map<string, TeachNote | null>();
   const holder = { state: started.state, queue: Promise.resolve() };
   const controller = new AbortController();
   const opening = runEffects(started.state, started.effects, deps, cache);
-  const run = (out: ReturnType<typeof stepTalk>) => runEffects(out.state, out.effects, deps, cache, controller.signal);
+  const run = runTurn(deps, cache, controller.signal);
 
   const send = (event: EngineEvent): Promise<TurnRecord> => {
     if (!immediateTalkAction(event)) return queueTurn(holder, event, run, controller.signal);

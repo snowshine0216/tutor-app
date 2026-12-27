@@ -8,7 +8,7 @@ const mathItem: TeachItem = {
 };
 
 const mathPlan: TeachPlan = {
-  whyWrong: '6 加 8 不是 13。', noteFits: true, noteId: 1,
+  noteFits: true, noteId: 1,
   steps: [
     { goal: '看个位', question: '13 的个位是 3，3 够减 8 吗？', check: { kind: 'accepted', accepted: ['不够'] }, hint: '3 比 8 小。', together: '不够减。' },
     { goal: '破十法拆分', question: '我们学过破十法，13 可以分成 10 和几？', check: { kind: 'calc', expr: '13-10', expected: 3 }, hint: '10 和几合成 13？', together: '分成 10 和 3。' },
@@ -24,7 +24,7 @@ const enItem: TeachItem = {
 };
 
 const enPlan: TeachPlan = {
-  whyWrong: 'Tom 是一个人，不用 are。', noteFits: true, noteId: 2,
+  noteFits: true, noteId: 2,
   steps: [
     { goal: 'count people', question: 'Look at "Tom". Is Tom one person or many?', questionZh: 'Tom 是一个人，还是好几个人？', check: { kind: 'accepted', accepted: ['one', 'one person', '一个人', '一个'], wrong: ['many', 'two', '好几个人'] }, hint: 'Is Tom just one boy?', hintZh: 'Tom 是一个男孩吗？', together: 'Tom is one person.', togetherZh: 'Tom 是一个人。' },
     { goal: 'pick verb', question: 'For one person, do we use "is" or "are"?', questionZh: '一个人要用 is 还是 are？', check: { kind: 'accepted', accepted: ['is'], wrong: ['are'] }, hint: 'One person goes with "is"?', hintZh: '一个人用 is 吗？', together: 'We use "is".', togetherZh: '我们用 is。' },
@@ -42,9 +42,7 @@ const threeStepEnPlan: TeachPlan = {
 
 describe('teach engine edge cases', () => {
   it('STEP: a question at any time including while speaking triggers lookup and returns to the same step', { meta: { guards: ['R365.19'] } }, () => {
-    let { state } = startTalk(mathItem, mathPlan);
-    state = stepTalk(state, { type: 'child', text: '不够' }).state;
-    state = stepTalk(state, { type: 'child', text: '3' }).state;
+    const state = ['不够', '3'].reduce((prev, text) => stepTalk(prev, { type: 'child', text }).state, startTalk(mathItem, mathPlan).state);
     const asked = stepTalk(state, { type: 'child', text: '为什么不用 3 减？' });
     expect(asked.state.stepIndex).toBe(2);
     expect(asked.effects.some((e) => e.kind === 'lookup' && e.trigger === 'question')).toBe(true);

@@ -5,8 +5,8 @@ const choice = (accepted: string[], wrong?: string[]) => ({ kind: 'accepted' as 
 const step = (question: string, check: TeachStep['check'], together: string): TeachStep =>
   ({ goal: '看线索', question, hint: question, check, hintCheck: check, together });
 const calc = (expr: string, expected: number) => ({ kind: 'calc' as const, expr, expected });
-const plan = (steps: TeachStep[], whyWrong = '题意读反了。', closingQuestion = '你先看了哪里？'): TeachPlan =>
-  ({ whyWrong, steps, noteFits: false, noteId: null, closingQuestion });
+const plan = (steps: TeachStep[], closingQuestion = '你先看了哪里？'): TeachPlan =>
+  ({ steps, noteFits: false, noteId: null, closingQuestion });
 
 it('PLAN: maths in English can restate the story after the understanding step', { meta: { guards: ['R367.57'] } }, () => {
   const item: TeachItem = { id: 'me2', kind: 'math_en', question: 'Mia has 7 pears. Leo gives her 6 more. How many pears now?',
@@ -22,7 +22,8 @@ it('PLAN: an unsafe worksheet explanation alone does not reject the plan', { met
     correctAnswer: '5', check: { kind: 'arith', expr: '13-8' } };
   const first = step('3 比 8 大还是小？', choice(['小'], ['大']), '3 比 8 小。');
   const last = step('13 减 8 等于几？', calc('13-8', 5), '13 − 8 = 5。');
-  expect(planProblems(plan([first, last], '答案是五。'), item)).toEqual([]);
+  const legacy = { ...plan([first, last]), whyWrong: '答案是五。' };
+  expect(planProblems(legacy, item)).toEqual([]);
 });
 
 it('PLAN: a worksheet key works in both languages without printed options', { meta: { guards: ['R367.59'] } }, () => {
@@ -31,7 +32,7 @@ it('PLAN: a worksheet key works in both languages without printed options', { me
     hintZh: '说的是谁？', togetherZh: '说的是自己。' };
   const last = { ...step('What goes in the blank?', choice(['am']), 'I am a boy.'), questionZh: '空格里填什么？',
     hintZh: '这里填哪个词？', togetherZh: '填 am。' };
-  expect(planProblems(plan([first, last], '题意读反了。', 'What did you look at first?'), item)).toEqual([]);
+  expect(planProblems(plan([first, last], 'What did you look at first?'), item)).toEqual([]);
 });
 
 it('PLAN: a leaking note title has an actionable rewrite and may be named in the last step', { meta: { guards: ['R367.60'] } }, () => {
@@ -41,9 +42,11 @@ it('PLAN: a leaking note title has an actionable rewrite and may be named in the
   const first = step('“林”的左边是什么字？', choice(['木']), '左边是木。');
   const last = step('想想我们学过的“左右结构和偏旁”，是什么结构？', choice(['左右结构']), '是左右结构。');
   const fit = { ...plan([first, last]), noteFits: true, noteId: 9 };
-  expect(planProblems(fit, item)).toEqual([]);
+  expect(planProblems(fit, item).join(' ')).toMatch(/step 2 question.*leaks/);
+  const neutral = step('林是什么结构？', choice(['左右结构']), '是左右结构。');
+  expect(planProblems({ ...fit, steps: [first, neutral] }, item)).toEqual([]);
   const early = { ...first, question: '我们学过“左右结构和偏旁”，左边是什么字？' };
-  expect(planProblems({ ...fit, steps: [early, last] }, item).join(' ')).toMatch(/note title.*last step.*omit/i);
+  expect(planProblems({ ...fit, steps: [early, last] }, item).join(' ')).toMatch(/note title.*omit/i);
 });
 
 it('PLAN: a long first demonstration must fit the closing recap too', { meta: { guards: ['R367.75'] } }, () => {
@@ -54,6 +57,6 @@ it('PLAN: a long first demonstration must fit the closing recap too', { meta: { 
   const last = { ...step('What fits?', choice(['am']), 'I am a boy.'), questionZh: '空格里填什么？',
     hintZh: '这里填哪个词？', togetherZh: '填 am。' };
   const long = { ...first, together: 'The person speaking in the sentence is talking about their own self.' };
-  expect(planProblems(plan([first, last], '题意读反了。', 'What did you look at first?'), item)).toEqual([]);
-  expect(planProblems(plan([long, last], '题意读反了。', 'What did you look at first?'), item)).toEqual([expect.stringMatching(/end_dont_know\/en.*too long/)]);
+  expect(planProblems(plan([first, last], 'What did you look at first?'), item)).toEqual([]);
+  expect(planProblems(plan([long, last], 'What did you look at first?'), item)).toEqual([expect.stringMatching(/end_dont_know\/en.*too long/)]);
 });

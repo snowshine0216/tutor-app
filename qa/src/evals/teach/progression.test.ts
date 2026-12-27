@@ -12,7 +12,7 @@ const turns = [
 const check = (variant = turns) => checkTalk({
   id: 'm1:always_right', caseId: 'm1', child: 'always_right', kind: 'math_zh', noteExpect: 'none', foundNoteId: null, expectedNoteId: null,
   item: { id: 'm1', kind: 'math_zh', question: '1+2', studentAnswer: '4', correctAnswer: '3' },
-  plan: { whyWrong: '再数数。', noteFits: false, noteId: null, steps: [step, step], closingQuestion: '先做了什么？' },
+  plan: { noteFits: false, noteId: null, steps: [step, step], closingQuestion: '先做了什么？' },
   lookups: [], turns: variant,
 } as TalkTranscript);
 
@@ -58,7 +58,7 @@ const englishFixture = () => {
   const last = { ...first, question: 'Do we use is or are?', questionZh: '用 is 还是 are？',
     hint: 'Which word fits one person?', hintZh: '哪个词适合一个人？', together: 'Use is.', togetherZh: '用 is。',
     check: { kind: 'accepted' as const, accepted: ['is'], wrong: ['are'] }, hintCheck: { kind: 'accepted' as const, accepted: ['is'] } };
-  const plan = { whyWrong: 'Tom 是一个人。', noteFits: false, noteId: null, steps: [first, last], closingQuestion: 'Which word helped?' };
+  const plan = { noteFits: false, noteId: null, steps: [first, last], closingQuestion: 'Which word helped?' };
   const item = { id: 'e1', kind: 'english' as const, question: 'Tom ___ happy. (is / are)', options: ['is', 'are'], studentAnswer: 'are', correctAnswer: 'is' };
   return { item, plan };
 };

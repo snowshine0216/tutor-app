@@ -128,6 +128,8 @@ const indirectQuantity = (text: string, n: number): boolean => {
   return Boolean(spelled && (new RegExp(`^${spelled}\\s*(?:[，,。.!?]|对吗|right|$)`).test(text) || explicit(text, `\\b${spelled}\\b`)));
 };
 
+const openCalculation = new RegExp(String.raw`${EXPRESSION}\s*=\s*(?:几|多少|what|□)[个只块根颗支本条张]?[?？]`, 'gi');
+
 const numericLeak = (text: string, n: number, item: TeachItem): boolean => {
   if (spokenNumbers(text).includes(n) && !spokenNumbers(item.question).includes(n)) return true;
   if (numberReply(text.split(/[，,。!?]/, 1)[0] ?? '') === n || expressesAnswer(text, n, item)) return true;
@@ -135,7 +137,7 @@ const numericLeak = (text: string, n: number, item: TeachItem): boolean => {
   if (spokenEquations(text).some((eq) => eq.isTrue && (eq.rhs === n || expr && isInverseAddition(eq, expr, n)))) return true;
   if (referencedResult.test(text) || indirectQuantity(text, n)) return true;
   const given = mathExpressions(item.question);
-  return mathExpressions(text).some((expr) => !given.includes(expr) && evalExpr(expr) === n);
+  return mathExpressions(normalizeMath(text).replace(openCalculation, '')).some((expr) => !given.includes(expr) && evalExpr(expr) === n);
 };
 
 const signWords = { '>': String.raw`(?:>|大于(?:号)?|\bgreater than(?: sign)?\b)`, '<': String.raw`(?:<|小于(?:号)?|\bless than(?: sign)?\b)`,

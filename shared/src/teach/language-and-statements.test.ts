@@ -17,7 +17,6 @@ const enItem: TeachItem = {
 };
 
 const enPlan: TeachPlan = {
-  whyWrong: 'Tom is one person.',
   noteFits: false,
   noteId: null,
   steps: [
@@ -49,7 +48,7 @@ const enPlan: TeachPlan = {
 
 const guard = (text: string, item: TeachItem, extra = {}) =>
   checkSpokenLine(text, {
-    item, isLastStep: false, answerRevealed: false, noteState: 'none',
+    item, answerRevealed: false, noteState: 'none',
     understandingDone: true, language: item.kind === 'english' ? 'en' : 'zh',
     ...(item.id === 'm1' ? { numberSources: ['3 8 10 13'] } : {}), ...extra,
   });

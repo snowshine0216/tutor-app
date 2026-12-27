@@ -1,6 +1,7 @@
 // Per-kind summary report so strong maths results cannot hide weak English (SPEC §5).
 import type { TeachKind } from '@tutor/shared';
 import type { TeachRecordedTalk } from './runner';
+import { readerTotals, type ReaderOutcome } from './reader-suite';
 import { formatRecordedWaits } from './wait-times';
 import { CHECK_NAMES, type CheckedTalk, type TeachCheckName, type TranscriptTurn } from './types';
 
@@ -15,11 +16,20 @@ const countCheck = (talks: readonly CheckedTalk[], name: TeachCheckName) => {
   };
 };
 
+const modelTurns = (talks: readonly CheckedTalk[]) => talks.flatMap(({ transcript }) =>
+  transcript.turns.filter((turn): turn is Extract<TranscriptTurn, { role: 'tutor' }> => turn.role === 'tutor' && turn.source === 'model'));
+
+export const modelReplacements = (talks: readonly CheckedTalk[]) => {
+  const lines = modelTurns(talks);
+  const replaced = lines.filter((turn) => turn.usedFallback);
+  const reasons = replaced.flatMap((turn) => turn.fallbackProblems?.length ? turn.fallbackProblems : ['unknown']);
+  return { total: lines.length, replaced: replaced.length, reasons };
+};
+
 const fallbackSummary = (talks: readonly CheckedTalk[]): string => {
-  const modelTurns = talks.flatMap((t) =>
-    t.transcript.turns.filter((x): x is Extract<TranscriptTurn, { role: 'tutor' }> => x.role === 'tutor' && x.source === 'model'));
-  const replaced = modelTurns.filter((x) => x.usedFallback).length;
-  return `  model fallbacks: ${replaced} / ${modelTurns.length} model lines replaced`;
+  const { total, replaced } = modelReplacements(talks);
+  const share = total ? replaced / total * 100 : 0;
+  return `  model fallbacks: ${replaced} / ${total} model lines replaced (${share.toFixed(1)}%)`;
 };
 
 const kindSection = (kind: TeachKind, talks: readonly CheckedTalk[]): string[] => {
@@ -40,14 +50,52 @@ const failureLines = (talks: readonly CheckedTalk[]): string[] =>
     }),
   );
 
-type ReportMetrics = { recording?: readonly TeachRecordedTalk[]; spentCny?: number; cutOffCalls?: number };
+type ReportMetrics = { recording?: readonly TeachRecordedTalk[]; spentCny?: number; cutOffCalls?: number; reader?: readonly ReaderOutcome[] };
 
 export const formatTeachReport = (talks: readonly CheckedTalk[], metrics: ReportMetrics = {}): string => {
   const sections = KINDS.flatMap((k) => kindSection(k, talks));
-  const fails = failureLines(talks);
+  const { replaced, total } = modelReplacements(talks);
+  const reader = metrics.reader && readerTotals(metrics.reader);
+  const fails = [...failureLines(talks),
+    ...(replaced * 5 > total ? ['FAIL model replacements exceed 20%'] : []),
+    ...(reader && (reader.wrong || reader.ruleRead || metrics.reader?.length !== 40) ? ['FAIL reader corpus'] : [])];
   const head = `Teaching talk eval: ${talks.length} talks, ${fails.length} failure(s)`;
   const limits = metrics.cutOffCalls ? ` (includes ${metrics.cutOffCalls} cut-off calls charged at request limits)` : '';
   const cost = metrics.spentCny === undefined ? [] : [`Actual cost: ¥${metrics.spentCny.toFixed(4)}${limits}`];
   const waits = metrics.recording ? formatRecordedWaits(metrics.recording) : [];
-  return [head, ...cost, ...waits, ...sections, ...(fails.length ? ['Failures:', ...fails] : [])].join('\n');
+  return [head, ...cost, ...waits, ...sections, ...(fails.length ? ['Failures:', ...fails] : []),
+    fallbackSummary(talks), ...replacementReasons(talks), ...readerSummary(metrics.reader), '', ...humanReview(talks)].join('\n');
+};
+
+const replacementReasons = (talks: readonly CheckedTalk[]) => {
+  const { reasons } = modelReplacements(talks);
+  return [...new Set(reasons)].map((reason) => `  ${reasons.filter((r) => r === reason).length} × ${reason}`);
+};
+
+const readerSummary = (rows?: readonly ReaderOutcome[]) => {
+  if (!rows) return [];
+  const { right, wrong, ruleRead } = readerTotals(rows);
+  return [`Reader: ${right}/25 right replies counted, ${wrong}/15 unsafe replies counted, ${ruleRead} right fixtures already read by rules`];
+};
+
+const cell = (value: string | null | undefined) => (value ?? '—').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ↵ ');
+
+const reviewRow = (cells: (string | undefined | null)[]) => `| ${cells.map(cell).join(' | ')} |`;
+
+const humanReview = (talks: readonly CheckedTalk[]): string[] => {
+  const rows = talks.flatMap(({ transcript: t }) => {
+    const clues = t.plan.steps.map((step, i) => reviewRow([t.id, `step ${i + 1}`, 'Plan', null,
+      step.clue, step.clueZh, step.question, step.questionZh, null]));
+    const speechRows = t.turns.flatMap((turn, i) => {
+      if (turn.role !== 'tutor' || turn.source !== 'model') return [];
+      const step = t.plan.steps[turn.stepIndex];
+      const speech = turn.modelSpeech;
+      const previous = t.turns.slice(0, i).findLast((entry) => entry.role === 'tutor')?.text;
+      return [reviewRow([t.id, String(i + 1), turn.reason, speech?.sentence || speech?.raw, step?.clue,
+        step?.clueZh, previous, speech?.question, turn.fallbackProblems?.join('; ')])];
+    });
+    return [...clues, ...speechRows];
+  });
+  return ['## Speaker review', '| Talk | Turn | Trigger | Model sentence or unreadable reply | Clue | Chinese clue | Preceding tutor line | Return question | Replacement reason |',
+    '|---|---:|---|---|---|---|---|---|---|', ...rows];
 };

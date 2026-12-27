@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { planProblems, type TeachItem, type TeachPlan } from '@tutor/shared';
+import { checkClues, planProblems, type TeachItem, type TeachPlan } from '@tutor/shared';
 import { plannerPrompt } from '../../../../backend/src/teach/prompts';
 import { spokenNumbers } from '../../../../shared/src/teach/spoken-numbers';
 import { loadTeachCases } from './cases';
@@ -30,6 +30,8 @@ const checkExamples = () => {
   expect(planProblems(mathEx!.plan, exampleItems.math)).toEqual([]);
   expect(planProblems(enEx!.plan, exampleItems.en)).toEqual([]);
   expect(planProblems(zhEx!.plan, exampleItems.zh)).toEqual([]);
+  const examples = [mathEx!, enEx!, zhEx!];
+  expect(examples.map(({ plan }, i) => checkClues(plan, Object.values(exampleItems)[i]!).problems)).toEqual([[], [], []]);
   expect(enEx!.plan.steps.every((s) => Boolean(s.questionZh && s.hintZh && s.togetherZh))).toBe(true);
   for (const ex of [mathEx!, enEx!, zhEx!]) expect(spokenNumbers(ex.raw).filter((n) => evalNumbers.has(n))).toEqual([]);
   expect((enEx!.raw.toLowerCase().match(/[a-z]+/g) ?? []).filter((w) => evalEnAnswers.has(w))).toEqual([]);
@@ -49,7 +51,7 @@ const checkPromptRules = () => {
   expect(plannerPrompt(enLearned)).toContain('放进那一步的 questionZh');
   expect(plannerPrompt(enLearned)).toContain('每一步');
   expect(plannerPrompt(enLearned)).not.toMatch(/凑十法|破十法|先拆较小的数|三数关系/);
-  expect(plannerPrompt(leaking)).toContain('不说标题就绝不要说“我们学过”');
+  expect(plannerPrompt(leaking)).toContain('省略标题，也不要说“我们学过”');
   expect(plannerPrompt(leaking)).not.toMatch(/凑十法|破十法|calc|双语|三数关系/);
 };
 

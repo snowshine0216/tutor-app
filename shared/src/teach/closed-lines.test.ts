@@ -9,7 +9,7 @@ const chinese: TeachItem = { id: 'c', kind: 'chinese', question: '把词语排�
 const currentStep: TeachStep = { goal: '看算式', question: '十、四、八、三、六', hint: 'two and five',
   together: '', check: { kind: 'calc', expr: '10-4', expected: 6 } };
 const guard = (text: string, item = maths, extra = {}) =>
-  checkSpokenLine(text, { item, currentStep, childText: '7', isLastStep: false, answerRevealed: false,
+  checkSpokenLine(text, { item, currentStep, childText: '7', answerRevealed: false,
     noteState: 'none', understandingDone: true, ...extra });
 
 it('PLAN: pre-answer speech uses grounded numbers and never claims a given key as the result', { meta: { guards: ['R367.52'] } }, () => {

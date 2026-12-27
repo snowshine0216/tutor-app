@@ -8,7 +8,7 @@ const mathItem: TeachItem = {
 };
 
 const mathPlan: TeachPlan = {
-  whyWrong: '6 加 8 不是 13。', noteFits: true, noteId: 1,
+  noteFits: true, noteId: 1,
   steps: [
     { goal: '看个位', question: '13 的个位是 3，3 够减 8 吗？', check: { kind: 'accepted', accepted: ['不够'] }, hint: '3 比 8 小吗？', together: '不够减。' },
     { goal: '破十法拆分', question: '我们学过破十法，13 可以分成 10 和几？', check: { kind: 'calc', expr: '13-10', expected: 3 }, hint: '10 和几合成 13？', together: '分成 10 和 3。' },
@@ -24,7 +24,7 @@ const enItem: TeachItem = {
 };
 
 const enPlan: TeachPlan = {
-  whyWrong: 'Tom is one person.', noteFits: false, noteId: null,
+  noteFits: false, noteId: null,
   steps: [
     { goal: 'count', question: 'Is Tom one person or many?', questionZh: 'Tom 是一个人还是很多人？', check: { kind: 'accepted', accepted: ['one'], wrong: ['many'] }, hint: 'One boy or many?', hintZh: '一个男孩还是很多？', together: 'Tom is one person.', togetherZh: 'Tom 是一个人。' },
     { goal: 'pick', question: 'Use is or are?', questionZh: '用 is 还是 are？', check: { kind: 'accepted', accepted: ['is'], wrong: ['are'] }, hint: 'One uses is or are?', hintZh: '一个人用 is 还是 are？', together: 'We use is.', togetherZh: '我们用 is。' },

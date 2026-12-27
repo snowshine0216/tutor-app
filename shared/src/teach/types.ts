@@ -1,4 +1,5 @@
 // Pure types for the teaching talk (T149, docs/SPEC-teaching-talk.md).
+import type { NumberRule } from '../grades';
 import type { Check, Cmp, Subject } from '../types';
 
 export type TeachKind = 'math_zh' | 'math_en' | 'english' | 'chinese';
@@ -36,6 +37,8 @@ export type TeachStep = {
   question: string;
   check: StepCheck;
   hint: string;
+  clue?: string;
+  clueZh?: string;
   hintCheck?: StepCheck;
   together: string;
   questionZh?: string;
@@ -44,7 +47,6 @@ export type TeachStep = {
 };
 
 export type TeachPlan = {
-  whyWrong: string;
   noteFits: boolean;
   noteId: number | null;
   steps: readonly TeachStep[];
@@ -78,6 +80,8 @@ export type TeachState = {
   misses: number;
   unclearStreak: number;
   turns: number;
+  numberRule: NumberRule;
+  lastOffTopic?: number;
   language: TalkLanguage;
   zhSwitches: number;
   stayZh: boolean;

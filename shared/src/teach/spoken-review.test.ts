@@ -8,13 +8,13 @@ const english: TeachItem = { id: 'e', kind: 'english', question: 'Tom ___ happy.
 const chinese: TeachItem = { id: 'c', kind: 'chinese', question: '“林”是什么结构？', options: ['左右结构', '上下结构'], studentAnswer: '上下结构', correctAnswer: '左右结构' };
 const pinyin: TeachItem = { ...chinese, question: '弟弟（dī / dì），选正确的拼音。', options: ['dī', 'dì'], studentAnswer: 'dī', correctAnswer: 'dì' };
 const sentence: TeachItem = { ...chinese, question: '妈妈、爱、我，连词成句。', options: undefined, studentAnswer: '妈妈爱我', correctAnswer: '我爱妈妈。' };
-const ctx = (item: TeachItem, isLastStep = false) => ({ item, isLastStep, answerRevealed: false, understandingDone: true, noteState: 'none' as const });
+const ctx = (item: TeachItem) => ({ item, answerRevealed: false, understandingDone: true, noteState: 'none' as const });
 
 const first: TeachStep = { goal: '看个位', question: '3 够减 8 吗？', check: { kind: 'accepted', accepted: ['不够'], wrong: ['够'] },
   hint: '3 比 8 大还是小？', hintCheck: { kind: 'accepted', accepted: ['小'], wrong: ['大'] }, together: '不够减。' };
 const last: TeachStep = { goal: '合起来', question: '合起来是几个？', hint: '把 2 和 3 加起来是多少？', together: '2 + 3 = 5。',
   check: { kind: 'calc', expr: '2+3', expected: 5 }, hintCheck: { kind: 'calc', expr: '2+3', expected: 5 } };
-const plan: TeachPlan = { whyWrong: '6 加 8 是 14。', noteFits: false, noteId: null, steps: [first, last], closingQuestion: '先做什么？' };
+const plan: TeachPlan = { noteFits: false, noteId: null, steps: [first, last], closingQuestion: '先做什么？' };
 
 it('PLAN: B6 catches answer announcements for every subject even when the key is printed', { meta: { guards: ['R367.11'] } }, () => {
   const cases = [
@@ -70,12 +70,12 @@ it('PLAN: B7 and B8 calculate the right and wrong choices for an enough or size 
 });
 
 it('PLAN: B6 and B7 check the goal and the explanation of the wrong answer before forwarding them', { meta: { guards: ['R367.16'] } }, () => {
-  const bad = { ...plan, whyWrong: '6 比正确答案多 1。', steps: [{ ...first, goal: '答案是五；3 比 8 大' }, last] };
+  const bad = { ...plan,  steps: [{ ...first, goal: '答案是五；3 比 8 大' }, last] };
   const problems = planProblems(bad, mathFive).join(' ');
   expect(problems).toMatch(/goal.*leak/);
   expect(problems).toMatch(/goal.*false calculation/);
   expect(problems).not.toMatch(/whyWrong/);
-  expect(planProblems({ ...plan, whyWrong: '10 minus 8 is 3' }, mathFive)).toEqual([]);
+  expect(planProblems(plan, mathFive)).toEqual([]);
 });
 
 it('PLAN: B9 any claim of past learning needs a learned note', { meta: { guards: ['R367.17'] } }, () => {
@@ -88,8 +88,11 @@ it('PLAN: B9 any claim of past learning needs a learned note', { meta: { guards:
 
 it('PLAN: the last question currently can state the answer and the stricter setting blocks it', { meta: { guards: ['R367.18'] } }, () => {
   const line = '2 + 3 = 5，合起来是 5 个，对吗？';
-  expect(checkSpokenLine(line, ctx(mathFive, true))).toEqual([]);
-  expect(Reflect.apply(checkSpokenLine, undefined, [line, ctx(mathFive, true), false])).toContain('gives away the final answer before the last step');
+  expect(checkSpokenLine(line, ctx(mathFive))).toContain('gives away the final answer before the last step');
+  const steps = [first, { ...last, question: line, hint: line }];
+  const problems = planProblems({ ...plan, steps }, mathFive).join(' ');
+  expect(problems).toMatch(/step 2 question.*leaks.*step 2 hint.*leaks/);
+  expect(planProblems(plan, mathFive)).toEqual([]);
 });
 
 it('PLAN: an explicit arithmetic or split question must agree with its own check', { meta: { guards: ['R367.38'] } }, () => {

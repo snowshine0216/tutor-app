@@ -8,7 +8,7 @@ const mathItem: TeachItem = {
 };
 
 const mathPlan: TeachPlan = {
-  whyWrong: '6 加 8 不是 13。', noteFits: true, noteId: 1,
+  noteFits: true, noteId: 1,
   steps: [
     { goal: '看个位', question: '13 的个位是 3，3 够减 8 吗？', check: { kind: 'accepted', accepted: ['不够'] }, hint: '3 比 8 小。', together: '不够减。' },
     { goal: '破十法拆分', question: '我们学过破十法，13 可以分成 10 和几？', check: { kind: 'calc', expr: '13-10', expected: 3 }, hint: '10 和几合成 13？', together: '分成 10 和 3。' },
@@ -20,7 +20,7 @@ const mathPlan: TeachPlan = {
 
 const noNoteEnItem: TeachItem = { id: 'e1', kind: 'english', question: 'Tom ___ happy.', options: ['is', 'are'], studentAnswer: 'are', correctAnswer: 'is' };
 const noNoteEnPlan: TeachPlan = {
-  whyWrong: 'Tom 是一个人。', noteFits: false, noteId: null,
+  noteFits: false, noteId: null,
   steps: [
     { goal: 'count', question: 'Is Tom one or many?', questionZh: 'Tom 是一个人还是好几个人？', check: { kind: 'accepted', accepted: ['one'], wrong: ['many'] }, hint: 'Is Tom one boy?', hintZh: 'Tom 是一个男孩吗？', together: 'Tom is one.', togetherZh: 'Tom 是一个人。' },
     { goal: 'pick', question: 'Use is or are?', questionZh: '用 is 还是 are？', check: { kind: 'accepted', accepted: ['is'], wrong: ['are'] }, hint: 'One uses is?', hintZh: '一个人用 is 吗？', together: 'Use is.', togetherZh: '用 is。' },
@@ -29,7 +29,7 @@ const noNoteEnPlan: TeachPlan = {
 };
 const zhNoNoteItem: TeachItem = { id: 'c1', kind: 'chinese', question: '“林”是什么结构？', options: ['左右结构', '上下结构'], studentAnswer: '上下结构', correctAnswer: '左右结构' };
 const zhNoNotePlan: TeachPlan = {
-  whyWrong: '不是上下结构。', noteFits: false, noteId: null,
+  noteFits: false, noteId: null,
   steps: [
     { goal: '看左右', question: '“林”由哪两个一样的字组成？', check: { kind: 'accepted', accepted: ['木'], wrong: ['水'] }, hint: '左边是木吗？', together: '左边和右边都是木。' },
     { goal: '定结构', question: '两个木并排是什么结构？', check: { kind: 'accepted', accepted: ['左右结构'], wrong: ['上下结构'] }, hint: '是左右排还是上下排？', together: '左右结构。' },
@@ -72,7 +72,7 @@ describe('teach engine', () => {
     const s1 = stepTalk(startTalk(mathItem, mathPlan).state, { type: 'child', text: '不够' }).state;
     const wrong = stepTalk(s1, { type: 'child', text: '4' });
     expect([wrong.state.stepIndex, wrong.state.misses]).toEqual([1, 1]);
-    expect(wrong.effects.some((e) => e.kind === 'say' && e.source === 'model' && e.reason === 'wrong')).toBe(true);
+    expect(wrong.effects.some((e) => e.kind === 'say' && e.source === 'plan' && e.reason === 'wrong')).toBe(true);
   });
 
   it('STEP: missing the same step twice triggers look-again and a concrete hint', { meta: { guards: ['R365.15'] } }, () => {

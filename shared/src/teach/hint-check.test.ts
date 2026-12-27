@@ -8,7 +8,7 @@ const first = { goal: '看个位', question: '3 够减 8 吗？', check: { kind:
   hint: '3 比 8 大还是小？', hintCheck, together: '不够减。' } as const;
 const last = { goal: '求剩下的数', question: '13 减 8 得几？', hint: '拿走八个还剩多少？', together: '13 − 8 = 5。',
   check: { kind: 'calc', expr: '13-8', expected: 5 }, hintCheck: { kind: 'calc', expr: '13-8', expected: 5 } } as const;
-const plan: TeachPlan = { whyWrong: '6 加 8 是 14。', noteFits: false, noteId: null, steps: [first, last], closingQuestion: '你先做了什么？' };
+const plan: TeachPlan = { noteFits: false, noteId: null, steps: [first, last], closingQuestion: '你先做了什么？' };
 
 it('STEP: B4 a correct hint reply is praised and returns to the same question without a miss', { meta: { guards: ['R367.8'] } }, () => {
   const asking = stepTalk(startTalk(item, plan).state, { type: 'child', text: '够' });

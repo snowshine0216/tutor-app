@@ -12,8 +12,8 @@ it('PLAN: teaching uses the resolved age and grade methods without forwarding th
   expect(plan).toContain('TEST_METHOD');
   expect(plan).toContain('TEST_NUMBERS');
   const step: TeachStep = { goal: 'g', question: '几？', hint: '几个？', together: '一。', check: { kind: 'accepted', accepted: ['一'] } };
-  const speech = speakerPrompt({ kind: item.kind, question: item.question, currentStep: step, childText: '', reason: 'wrong',
-    language: 'zh', returnQuestion: step.hint, isLastStep: false }, profile);
+  const speech = speakerPrompt({ kind: item.kind, question: item.question, currentStep: step, childText: '', reason: 'question',
+    language: 'zh', returnQuestion: step.hint }, profile);
   expect(speech).toContain('9 岁测试年级');
   expect(plan + speech).not.toContain('PRIVATE_PROFILE_NOTE');
   expect(plannerPrompt(item)).toContain('7 岁一年级');
@@ -30,9 +30,9 @@ it('PLAN: planner receives short grade methods only for maths and gives actionab
   expect(en).toContain('还是 / or');
   const note = { id: 1, state: 'learned' as const, topic: '左右结构和偏旁', note: '' };
   const chinese = { ...item, kind: 'chinese' as const, correctAnswer: '左右结构', note };
-  expect(plannerPrompt(chinese)).toMatch(/标题.*最后一步.*省略/);
+  expect(plannerPrompt(chinese)).toMatch(/标题.*答案.*省略/);
   const reviewing = plannerPrompt({ ...chinese, note: { ...note, state: 'review' } });
   expect(reviewing).toContain('绝不要说“我们学过”');
-  expect(reviewing).toMatch(/标题.*最后一步.*省略/);
+  expect(reviewing).toMatch(/标题.*答案.*省略/);
   expect(plannerPrompt({ ...chinese, note: { ...note, topic: '看字形' } })).toContain('第一次用到');
 });

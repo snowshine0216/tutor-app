@@ -14,7 +14,6 @@ const item: TeachItem = {
 };
 
 const badPlanJson = JSON.stringify({
-  whyWrong: '13 - 8 = 6 是对的。',
   noteFits: true,
   noteId: 1,
   steps: [
@@ -25,7 +24,6 @@ const badPlanJson = JSON.stringify({
 });
 
 const goodPlanJson = JSON.stringify({
-  whyWrong: '6 加 8 不是 13。',
   noteFits: true,
   noteId: 1,
   steps: [
@@ -101,11 +99,24 @@ it('PLAN: explains the checker limits for complete English and Chinese spoken li
   expect(prompt).toContain(`together / togetherZh 各只写 ${SPOKEN_LIMITS.togetherSentences} 句陈述，含 ${SPOKEN_LIMITS.noQuestions} 个问号`);
   expect(prompt).toContain(`结尾陈述可含 ${SPOKEN_LIMITS.noQuestions} 个问号`);
   expect(prompt).toContain('包括系统加上的开场、提示、下一问和收尾');
-  const ctx = { item, isLastStep: false, answerRevealed: false, noteState: 'none' as const, understandingDone: true };
+  const ctx = { item, answerRevealed: false, noteState: 'none' as const, understandingDone: true };
   for (const language of ['en', 'zh'] as const) {
     const max = SPOKEN_LIMITS.length[language];
     const question = (language === 'en' ? 'x' : '喵').repeat(max - 1) + '?';
     expect(checkSpokenLine(question, { ...ctx, language })).toEqual([]);
     expect(checkSpokenLine(' ' + question + '?', { ...ctx, language })).toContain(`line too long (${max + 1} > ${max})`);
   }
+});
+
+it('PLAN: bad clues use the one rewrite and only the unsafe clue is dropped', { meta: { guards: ['R367.82'] } }, async () => {
+  const source = JSON.parse(goodPlanJson) as TeachPlan;
+  const steps = source.steps.map((step, i) => ({ ...step, clue: i === 3 ? '答案是 5。' : '看看题上的线索。' }));
+  const reply = JSON.stringify({ ...source, steps });
+  const { deps, provider } = makeDeps([reply, reply]);
+  const result = await createPlan(deps, item);
+  expect(provider.calls).toHaveLength(2);
+  expect(provider.calls[1]?.prompt).toContain('step 4 clue');
+  expect(result.ok && result.plan.steps.map((step) => step.clue)).toEqual([
+    '看看题上的线索。', '看看题上的线索。', '看看题上的线索。', undefined,
+  ]);
 });

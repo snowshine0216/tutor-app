@@ -37,14 +37,6 @@ export const nextLine = (step: TeachStep, lang: TalkLanguage, prefix?: string): 
 export const softMissLine = (step: TeachStep, lang: TalkLanguage): string =>
   lang === 'en' ? `That's okay! ${stepHint(step, lang)}` : `没关系，我们换个小提示。${stepHint(step, lang)}`;
 
-export const missTwiceLine = (item: TeachItem, step: TeachStep, lang: TalkLanguage): string => {
-  const hint = stepHint(step, lang);
-  if (lang === 'en') return `No worries, check the clue. ${hint}`;
-  if (item.kind === 'english') return `没关系，我们看看提示词。${hint}`;
-  if (item.kind === 'chinese') return `没关系，我们慢一点再读提示。${hint}`;
-  return `没关系，我们用手指或圆点来数一数。${hint}`;
-};
-
 export const togetherAdvanceLine = (
   step: TeachStep,
   nextStep: TeachStep | null,
@@ -106,7 +98,7 @@ export const STOP_LINE = '好呀，我们先停在这里，想听再叫我。';
 export const MAX_TURNS_LINE = '今天我们聊了不少，先歇一歇吧。';
 export const SUSPECT_LINE = '这题需要和大人一起看哦。';
 
-export const focusedReplyLine = (step: TeachStep, item: TeachItem, lang: TalkLanguage, isLast: boolean): string => {
+export const focusedReplyLine = (step: TeachStep, item: TeachItem, lang: TalkLanguage): string => {
   const check = step.check;
   const number = check.kind === 'calc' ? typeof check.expected === 'number' : check.accepted.every((key) => numberReply(key) !== null);
   if (number) return lang === 'en' ? 'Can you say just the number?' : '可以只说数字吗？';
@@ -114,7 +106,7 @@ export const focusedReplyLine = (step: TeachStep, item: TeachItem, lang: TalkLan
   if (choices?.[0] && choices[1]) {
     const options = choices.map((choice) => quote(choice!)).join(lang === 'en' ? ' or ' : '还是');
     const question = lang === 'en' ? `Would you say ${options}?` : `你可以选${options}？`;
-    if (question.length <= 65 && (isLast || (!leaksFinalAnswer(question, item) && !hasSingleOption(question, item)))) return question;
+    if (question.length <= 65 && !leaksFinalAnswer(question, item) && !hasSingleOption(question, item)) return question;
   }
   return lang === 'en' ? 'Can you say just your answer?' : '只说你的答案，可以吗？';
 };
