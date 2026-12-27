@@ -89,6 +89,9 @@ export const revealLine = (item: TeachItem, lang: TalkLanguage): string => {
   return lang === 'en' ? `The answer is ${ans}.` : `答案是 ${ans}。`;
 };
 
+export const answerHintLine = (hint: string, lang: TalkLanguage): string =>
+  lang === 'en' ? `Okay, a smaller hint. ${hint}` : `好，先看一个小提示。${hint}`;
+
 export const endDontKnowLine = (item: TeachItem, firstStep: TeachStep, lang: TalkLanguage): string => {
   const summary = trimEndPunct(stepTogether(firstStep, lang));
   return lang === 'en'

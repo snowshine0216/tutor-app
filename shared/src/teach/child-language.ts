@@ -19,15 +19,16 @@ export const yesNoQuestion = /((?<!不)是不是|(?<!不)对不对|好不好|行
 
 const reveal = /^(?:我(?:想|要)(?:先)?|直接)?(?:看|告诉我)(?:正确)?答案$|^(?:show|tell) me the answer(?: please)?$/i;
 
-export const immediateChildAction = (text: string) => {
-  const bare = bareReply(childText(text));
-  if (stop.test(bare)) return 'stop';
-  return reveal.test(bare) ? 'reveal_answer' : null;
-};
+export const asksForAnswer = (text: string): boolean =>
+  reveal.test(bareReply(childText(text)));
+
+export const immediateChildAction = (text: string) =>
+  stop.test(bareReply(childText(text))) ? 'stop' : null;
 
 export const childControl = (text: string) => {
   const bare = bareReply(text);
   if (stop.test(bare)) return 'stop';
+  if (reveal.test(bare)) return 'answer_request';
   if (repeat.test(bare)) return 'repeat';
   if (wait.test(bare)) return 'wait';
   if (unknown.test(bare)) return 'dont_know';

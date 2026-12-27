@@ -65,13 +65,13 @@ it('FIND: end names a knowledge point only if a line named it or a step used it 
 });
 
 it('STEP: reveal_answer speaks a neutral line without celebratory praise', { meta: { guards: ['R369.9'] } }, () => {
-  const zh = stepTalk(startTalk(mathItem, mathPlan).state, { type: 'reveal_answer' });
+  const zh = stepTalk(startTalk(mathItem, mathPlan).state, { type: 'reveal_answer', via: 'tap' });
   expect(zh.state.status).toBe('ended_revealed');
   expect(says(zh).join('')).toContain('5');
   expect(says(zh).join('')).not.toContain('太棒了');
   expect(zh.effects.find((e) => e.kind === 'end')).not.toHaveProperty('knowledgePoint');
 
-  const en = stepTalk(startTalk(enItem, enPlan).state, { type: 'reveal_answer' });
+  const en = stepTalk(startTalk(enItem, enPlan).state, { type: 'reveal_answer', via: 'tap' });
   expect(en.state.status).toBe('ended_revealed');
   expect(says(en).join('')).toContain('is');
   expect(says(en).join('')).not.toMatch(/great job/i);

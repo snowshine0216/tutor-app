@@ -57,7 +57,7 @@ export type EngineEvent =
   | { type: 'child'; text: string }
   | { type: 'silence'; elapsedMs: number }
   | { type: 'stop' }
-  | { type: 'reveal_answer' }
+  | { type: 'reveal_answer'; via: 'tap' }
   | { type: 'repeat' }
   | { type: 'dont_understand' }
   | { type: 'note_looked_up'; note: TeachNote | null; query: string };
@@ -91,6 +91,7 @@ export type TeachState = {
   inClosing: boolean;
   closingPrompted: boolean;
   awaitingHint: boolean;
+  answerAsked: boolean;
   noteNamed: boolean;
   confused: number;
   status: TalkStatus;

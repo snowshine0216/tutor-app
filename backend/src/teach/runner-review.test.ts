@@ -37,7 +37,7 @@ afterEach(() => vi.useRealTimers());
 
 it('STEP: stop and reveal preempt pending speech and suppress its stale reply', { meta: { guards: ['R367.19'] } }, async () => {
   vi.useFakeTimers();
-  for (const [event, reveal] of [[child('别说了'), false], [child('看答案'), true]] as const) {
+  for (const [event, reveal] of [[child('别说了'), false], [{ type: 'reveal_answer', via: 'tap' } as const, true]] as const) {
     const { session, pending } = await hang();
     const queued = session.send(child('不够'));
     const stopped = session.send(event);

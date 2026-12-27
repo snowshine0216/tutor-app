@@ -11,7 +11,7 @@ import {
   startLine, stepHint, STOP_LINE, SUSPECT_LINE,
 } from './lines';
 import { advanceStep, closingPromptAgain, currentPrompt, endWith, finishTalk, markNote, say, stepAt, switchToZh } from './engine-state';
-import { immediateChildAction } from './child-language';
+import { handleAnswerRequest, immediateTalkAction } from './answer-request';
 import {
   MAX_TALK_TURNS, SILENCE_PROMPT_MS,
   type EngineEvent, type TalkLanguage, type TeachEffect, type TeachItem, type TeachOutput, type TeachPlan, type TeachState, type TeachStep,
@@ -30,7 +30,7 @@ export const startTalk = (item: TeachItem, plan: TeachPlan, numberRule = GRADE_1
   const language: TalkLanguage = item.kind === 'english' ? 'en' : 'zh';
   const base: TeachState = {
     item, plan: checkClues(plan, item).plan, numberRule, stepIndex: 0, misses: 0, unclearStreak: 0, turns: 0, language, zhSwitches: 0, stayZh: false,
-    usedTogether: false, silenceCount: 0, awaitingHow: false, inClosing: false, closingPrompted: false, awaitingHint: false, noteNamed: false, confused: 0, status: item.suspect ? 'no_talk' : 'active',
+    usedTogether: false, silenceCount: 0, awaitingHow: false, inClosing: false, closingPrompted: false, awaitingHint: false, answerAsked: false, noteNamed: false, confused: 0, status: item.suspect ? 'no_talk' : 'active',
     activeNote, pendingLookupQuery: null, lookedUpNotes: {},
   };
   if (item.suspect) return { state: base, effects: [say(base, SUSPECT_LINE, 'suspect'), endWith('suspect', false, base)] };
@@ -137,6 +137,7 @@ const handleChild = (state: TeachState, rawText: string, said?: string | null): 
 };
 
 const handleChildReply = (state: TeachState, parsed: ReturnType<typeof readReply>, text: string): TeachOutput => {
+  if (parsed.kind === 'answer_request') return handleAnswerRequest(state);
   if (state.awaitingHow || state.inClosing) return handleClosingReply(state, parsed.kind, text);
   switch (parsed.kind) {
     case 'dont_understand': return handleDontUnderstand(state);
@@ -173,10 +174,7 @@ const repeatPrompt = (state: TeachState): TeachOutput => {
   return { state, effects: [say(state, prompt, 'repeat', { returnQuestion: prompt })] };
 };
 
-export const immediateTalkAction = (event: EngineEvent) => {
-  if (event.type === 'stop' || event.type === 'reveal_answer') return event.type;
-  return event.type === 'child' ? immediateChildAction(event.text) : null;
-};
+export { immediateTalkAction };
 
 export const stepTalk = (state: TeachState, event: EngineEvent, said?: string | null): TeachOutput => {
   const action = immediateTalkAction(event);

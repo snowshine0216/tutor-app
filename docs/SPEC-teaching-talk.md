@@ -104,8 +104,9 @@ In no kind does the tutor translate the whole question for her first.
 | says “等一下”, “让我想一想” or “我数一数” | gives her time without counting a miss |
 | is silent | counts the first 8 s of silence as one miss, asks once more, then waits quietly |
 | says “不想听了”, “我不玩了”, “停止”, or taps 结束 | stops at once, friendly. The answer stays hidden until 看答案 |
+| says or types 告诉我答案, 看答案, 我想看答案, 直接告诉我答案, “tell me the answer” or “show me the answer” | the first time in a talk: a short friendly line and the current step’s hint question, or the clue and the hint question if the hint is already open, in the language of the step. Not a miss, and nothing is judged. The second time in the same talk, anywhere: the answer in the neutral line, and the talk ends. After 你是怎么想的 or the recap question, the first spoken request gives the answer at once. A spoken request while a line or search is pending counts once. A tap on 看答案 still reveals at once |
 
-7. **The answer is hidden** (“应该是 …”, and for 语文 the character help that shows it) until the talk finishes the recap or someone taps 看答案. Your pages always show it.
+7. **The answer is hidden** (“应该是 …”, and for 语文 the character help that shows it) until the talk finishes the recap, someone taps 看答案, or she asks for the answer a second time. The first spoken or typed request gives a smaller hint instead. Your pages always show it.
 8. **On the screen:** the question, what she wrote, dots for the steps, the current question, captions, and the buttons 再说一遍, 我不懂, 看答案, 结束.
 9. **No microphone:** the same talk with typing and the same buttons. Same steps, same rules.
 10. **English questions** start in English and change to Chinese when she says she does not understand, asks, or misses twice. 语文 and English steps have no calculator: the plan
@@ -118,7 +119,7 @@ In no kind does the tutor translate the whole question for her first.
    Mixed answers, malformed numbers and a lone number inside longer speech are unclear. Only an incorrect answer, silence or a reply such as 不知道 spends a miss.
    After “你是怎么想的？” or the closing question, a mere “嗯” / “懂了” or an off-topic remark re-prompts once before ending as today. The end names a knowledge point only if a line of the talk named it or a step used it before the end.
 11. An item marked “?” (the calculator is not sure) has no talk. It says to look at it with a grown-up.
-12. A talk stops after 20 turns with the answer hidden (including when silence hits the limit). 结束 and 看答案 take effect while a line or search is pending. 看答案 reveals the key in a neutral line without celebratory praise and ends the talk.
+12. A talk stops after 20 turns with the answer hidden (including when silence hits the limit). 结束 and a tap on 看答案 take effect while a line or search is pending. A tap on 看答案 reveals the key in a neutral line without celebratory praise and ends the talk. A spoken or typed request for the answer waits for the pending line, then follows the table row above.
 
 ## 5. The eval
 
@@ -199,3 +200,4 @@ On 2026-12-27 the parent decided that part 1 (T149) may merge with the three car
 9. The last step's question may not contain the answer. Its hint and clue follow the same rule. A last-step demonstration after three misses may say the answer.
 10. The runner may ask a reader to extract exact words from an unclear reply without giving it the expected answer. Only an unambiguous right extract advances the talk. The call is capped at three seconds.
 11. An unsafe line that reaches her fails the eval. More than 1 in 5 speaker replacements across the suite also fails; below ten lines, more than one fails. Record the proposed speech and clues for human review and include the 40 labelled reader replies, scripted examples, dry mode and estimate.
+12. When she says or types that she wants the answer the first time in a talk, she gets one smaller hint: a short friendly line and the current step’s hint question, or the clue and the hint question if the hint is already open, in the language of the step. It is not a miss and nothing is judged. The second time in the same talk, anywhere, she gets the answer in the neutral line and the talk ends. After 你是怎么想的 or the recap question, where there is no hint left, the first spoken request gets the answer at once. A spoken request while a line or search is pending counts once. The 看答案 button still reveals at once, also while a line or search is pending. The engine tells a tap from words with an explicit tap value (parent, 27 December 2026).
