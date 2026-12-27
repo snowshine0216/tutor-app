@@ -1,0 +1,61 @@
+name: Tutor nightly full verification
+on:
+  schedule:
+    - cron: '27 18 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: tutor-nightly-main
+  cancel-in-progress: false
+jobs:
+  nightly:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.19.0
+      - name: Find the last passing main commit
+        uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ${{ runner.temp }}/tutor-last-good.txt
+          key: tutor-nightly-main-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: tutor-nightly-main-
+      - name: Find merges since the last good run
+        id: preflight
+        run: node qa/src/blast/night-cli.ts preflight
+      - name: Install replay dependencies
+        if: steps.preflight.outputs.run == 'true'
+        run: |
+          npm ci --ignore-scripts
+          brew install poppler
+          npx --no-install playwright install ffmpeg
+      - name: Run full verification on main
+        if: steps.preflight.outputs.run == 'true'
+        env:
+          TUTOR_DATA_DIR: ${{ runner.temp }}/synthetic-tutor
+          TUTOR_SKIP_SYNTHETIC_GEN: '1'
+          ALLOW_SPEND: '0'
+        run: |
+          test ! -f .env
+          npm run verify -- --full
+      - name: Show merges covered by a failed run
+        if: failure() && steps.preflight.outputs.run == 'true'
+        run: node qa/src/blast/night-cli.ts failure
+      - name: Mark the verified commit
+        if: success() && steps.preflight.outputs.run == 'true'
+        env:
+          VERIFIED_SHA: ${{ steps.preflight.outputs.sha }}
+        run: printf '%s\n' "$VERIFIED_SHA" > "$RUNNER_TEMP/tutor-last-good.txt"
+      - name: Remember the successful main run
+        if: success() && steps.preflight.outputs.run == 'true'
+        uses: actions/cache/save@0400d5f644dc74513175e3cd8d07132dd4860809
+        with:
+          path: ${{ runner.temp }}/tutor-last-good.txt
+          key: tutor-nightly-main-${{ github.run_id }}-${{ github.run_attempt }}

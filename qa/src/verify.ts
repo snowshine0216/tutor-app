@@ -5,7 +5,6 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
-import { parse } from 'yaml';
 import { readRepoFiles } from './checks/repo-files';
 import { isCode } from './checks/types';
 import { extract } from './guards/extract';
@@ -18,29 +17,26 @@ import { createRunDir, writeNoFollow } from './check-contain';
 import { writeReceipt } from './check-run-files';
 import { buildReport, exitCode, renderMarkdown, runDirName, type Step } from './report';
 import { testRows } from './runfiles';
-import { stepSkipReason, TEST_RESULTS_FILE, VERIFY_STEPS } from './steps';
+import { TEST_RESULTS_FILE } from './steps';
+import { parseBlastArgs } from './blast/args';
+import { ciBase, verificationInput, verificationPlan } from './blast/plan';
+import { runSteps } from './blast/run-steps';
 import { treeStatus } from './tree-status';
 
 const git = (root: string, args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'utf8' }).stdout.trim();
 
-const runStep = (root: string, env: NodeJS.ProcessEnv, s: { name: string; command: string }): Step => {
-  process.stdout.write(`verify: ${s.name} … `);
-  const t0 = performance.now();
-  const r = spawnSync(s.command, { cwd: root, env, shell: true, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  const status = r.status === 0 ? 'pass' : 'fail';
-  process.stdout.write(`${status}\n`);
-  return { ...s, status, durationMs: Math.round(performance.now() - t0), output: `${r.stdout ?? ''}${r.stderr ?? ''}` };
-};
-
 const root = git(process.cwd(), ['rev-parse', '--show-toplevel']);
-const workspaces = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { workspaces: string[] }).workspaces;
-const resultFiles = workspaces.map((w) => join(root, w, TEST_RESULTS_FILE));
-resultFiles.forEach((f) => rmSync(f, { force: true }));
-
+const hosted = process.env.QA_MUTATE_ELSEWHERE === '1';
+const full = parseBlastArgs(process.argv.slice(2));
+const base = process.env.GITHUB_EVENT_NAME === 'pull_request' ? ciBase() : undefined;
 const sha = git(root, ['rev-parse', 'HEAD']);
 const dirtyBefore = treeStatus(root).trim().length > 0;
 const startedAt = new Date().toISOString();
 const dir = createRunDir(root, ['qa', 'runs'], runDirName(startedAt, sha));
+const plan = verificationPlan(verificationInput(root, { working: true, base, full }));
+const workspaces = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { workspaces: string[] }).workspaces;
+const resultFiles = workspaces.map((w) => join(root, w, TEST_RESULTS_FILE));
+resultFiles.forEach((f) => rmSync(f, { force: true }));
 const e2eDir = join(dir, 'e2e');
 // A free port and no QA_REUSE: the journeys always drive a fresh server built from this commit, never an instance
 // someone left running, and two worktrees can verify at once (P2 review #5, #11).
@@ -55,12 +51,7 @@ const env = { ...inherited, QA_E2E_OUT: e2eDir, QA_PORT: String(await freePort()
 // Only the checks step records check executions, so a test that runs the checks again cannot write over them.
 const checksFile = join(dir, 'checks.json');
 const envFor = (step: string) => (step === 'checks' ? { ...env, QA_CHECKS_OUT: checksFile } : env);
-// A negative probe can stop after its designated step actually fails. A passing run always executes everything.
-const ran: Step[] = [];
-for (const s of VERIFY_STEPS) {
-  const skip = stepSkipReason(s.name, ran, process.env);
-  ran.push(skip ? { ...s, status: 'skip', durationMs: 0, output: skip } : runStep(root, envFor(s.name), s));
-}
+const ran = runSteps(root, plan.steps, envFor);
 // Sampled again after the steps: a step that rewrites a tracked file makes the run unfit as evidence (review #14).
 const dirty = dirtyBefore || treeStatus(root).trim().length > 0;
 
@@ -68,23 +59,27 @@ const e2eJson = join(e2eDir, 'e2e.json');
 const playwright = existsSync(e2eJson) ? JSON.parse(readFileSync(e2eJson, 'utf8')) : undefined;
 const journeys = journeysFrom(playwright, dir);
 // The e2e step passes only if every journey passed and every journey in the verification map ran (P2 review #2).
-const gaps = journeyGaps(journeys, featureIds(readFileSync(join(root, MAP_PATH), 'utf8')));
+const ids = plan.review ? featureIds(readFileSync(join(root, MAP_PATH), 'utf8')) : plan.recipes.map(recipe => recipe.id);
 const tests = resultFiles.filter(existsSync).flatMap((f) => testRows(JSON.parse(readFileSync(f, 'utf8')), root));
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const executions = existsSync(checksFile) ? JSON.parse(readFileSync(checksFile, 'utf8')) : [];
 const proof = correctionsReport(extract(readRepoFiles(root, isCode)), tests, executions);
 writeNoFollow(join(dir, 'corrections.json'), JSON.stringify(proof, null, 2));
 const problems = [...proof.problems, ...resultFiles.filter(f => !existsSync(f)).map(f => 'missing ' + f)];
-const recipes = parse(read('qa/feature-map.yaml')).journeys;
+const recipes = [...plan.recipes];
 const specs = recipes.map((r: { spec: string }) => r.spec);
-gaps.push(...stepGaps(specs, playwright, path => existsSync(join(root, path)) ? read(path) : undefined));
-gaps.push(...caseGaps(recipes, journeys, p => existsSync(join(dir, p))));
+const gaps = [
+  ...journeyGaps(journeys, ids),
+  ...stepGaps(specs, playwright, path => existsSync(join(root, path)) ? read(path) : undefined),
+  ...caseGaps(recipes, journeys, p => existsSync(join(dir, p))),
+];
 const steps = ran.map((s): Step => {
   if (s.status === 'skip') return s;
   const issues = s.name === 'e2e' ? gaps : s.name === 'test' ? problems : [];
   return issues.length ? { ...s, status: 'fail', output: [s.output, ...issues].join('\n') } : s;
 });
-const report = buildReport({ sha, dirty, startedAt, steps, journeys });
+const omitted = plan.steps.filter(s => s.omitted).map(s => s.name);
+const report = buildReport({ sha, dirty, startedAt, steps, journeys, base: plan.base, level: plan.level, reasons: plan.reasons, selection: plan.selection }, omitted);
 resultFiles.forEach((f) => rmSync(f, { force: true }));
 writeNoFollow(join(dir, 'tests.json'), `${JSON.stringify(tests, null, 1)}\n`);
 writeNoFollow(join(dir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
@@ -92,5 +87,6 @@ writeNoFollow(join(dir, 'report.md'), renderMarkdown(report));
 // Last: binds this run's identity to the exact bytes of the artifacts above, for the report-only trust-loop bridge.
 writeReceipt(dir, { sha, dirty, startedAt });
 writeNoFollow(join(root, 'qa', 'runs', 'latest'), `${dir}\n`);
-process.stdout.write(`\n${renderMarkdown({ ...report, steps: report.steps.map((s) => ({ ...s, output: s.status === 'fail' ? s.output : '' })) })}\n${tests.length} tests recorded\nreport: ${dir}/report.md\n`);
-process.exit(exitCode(report));
+process.stdout.write(`\n${renderMarkdown({ ...report, steps: report.steps.map((s) => ({ ...s, output: s.status !== 'pass' ? s.output : '' })) })}\n${tests.length} tests recorded\nreport: ${dir}/report.md\n`);
+// Hosted verification always hands off to its independently checked report (R275.10).
+process.exit(hosted ? 1 : exitCode(report));

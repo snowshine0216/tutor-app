@@ -1,11 +1,15 @@
 // I/O edge of `npm run verify:done -- T41`: judge one task (qa/src/task-verdict.ts) and print the verdict.
 import { spawnSync } from 'node:child_process';
+import { confirmSmall } from './blast/small-proof';
 import { taskVerdict } from './task-verdict';
 
+const root = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout.trim();
+if (confirmSmall(root)) {
+  console.log('Small verification passed; task evidence is not needed');
+  process.exit(0);
+}
 const task = process.argv[2];
 if (!/^T\d+[a-z]?$/.test(task ?? '')) { console.error('usage: npm run verify:done -- T<n>'); process.exit(2); }
-
-const root = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout.trim();
 const t = taskVerdict(root, task);
 if (!t) { console.error(`no evidence file: qa/evidence/${task}.yaml`); process.exit(1); }
 const { file, verdict: v, report, reportFile, tests, since } = t;

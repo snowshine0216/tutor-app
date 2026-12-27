@@ -1,0 +1,40 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { nightlyPlan, failureSummary } from './night';
+import { selectedMutations, parcel, commandsFor } from './mutations';
+
+const sha = (digit: string) => digit.repeat(40);
+const merged = { sha: sha('a'), parents: [sha('1'), sha('2')], subject: 'Merge pull request #50 from fixture' };
+const squash = { sha: sha('b'), parents: [sha('a')], subject: 'Fix tutorial route (#51)' };
+
+it('runs nightly only for new merges and lists every merge since the last success on failure', { meta: { guards: ['R362.14'] } }, () => {
+  expect(nightlyPlan([])).toEqual({ run: false, merges: [] });
+  expect(nightlyPlan([merged, squash])).toEqual({ run: true, merges: [merged, squash] });
+  const failed = failureSummary(nightlyPlan([merged, squash]));
+  expect(failed).toContain('Merge pull request #50');
+  expect(failed).toContain('Fix tutorial route (#51)');
+  expect(() => nightlyPlan([{ ...squash, subject: 'unexpected direct commit' }])).toThrow(/merge/);
+});
+
+it('the scheduled workflow runs full after preflight and records success only after verification', { meta: { guards: ['R362.15'] } }, () => {
+  const workflow = parse(readFileSync(new URL('../../../.github/workflows/verify-nightly.yml', import.meta.url), 'utf8'));
+  const steps = workflow.jobs.nightly.steps;
+  expect(workflow.on.schedule).toHaveLength(1);
+  expect(workflow.permissions).toEqual({ contents: 'read' });
+  expect(steps.filter((s: { run?: string }) => s.run?.includes('npm run verify -- --full'))).toHaveLength(1);
+  expect(steps.find((s: { run?: string }) => s.run?.includes('npm run verify -- --full')).if).toContain('preflight.outputs.run');
+  expect(steps.at(-1).if).toContain('success()');
+  expect(steps.some((s: { if?: string }) => s.if?.includes('failure()'))).toBe(true);
+});
+
+it('uses the same mutation sets in local verification and every hosted matrix part', { meta: { guards: ['R362.16'] } }, () => {
+  expect(selectedMutations('Small', ['shared/src/choice.test.ts'])).toEqual([]);
+  expect(selectedMutations('Medium', ['backend/src/brain/worksheet-summary.ts'])).toEqual(['reading']);
+  expect(selectedMutations('Medium', ['shared/src/choice.ts'])).toEqual(['shared']);
+  expect(selectedMutations('Medium', ['backend/src/brain/parse.test.ts'])).toEqual(['backend']);
+  expect(selectedMutations('Medium', ['docs/guide.md'])).toEqual([]);
+  const all = selectedMutations('Large', []);
+  expect(['rest', 'qa-1', 'qa-2', 'qa-3', 'qa-4'].flatMap(part => parcel(part, all))).toEqual(all);
+  expect(parcel('rest', ['shared']).flatMap(commandsFor)).toEqual(['stryker run shared/stryker.config.json']);
+});

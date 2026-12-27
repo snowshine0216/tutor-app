@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { gradeBinding, gradeGit, loadPublishedGrades, localGradeContext, resolvePublishedBuilder } from '../grade-files';
 import { verifyGrade } from '../grade';
+import { confirmSmall } from '../blast/small-proof';
 import { requirePublications } from '../publication';
 
 const root = process.cwd();
@@ -8,7 +9,8 @@ const git = (...args: string[]) => gradeGit(root, ...args);
 const head = git('rev-parse', 'HEAD');
 const input = readFileSync(0, 'utf8');
 const messages = git('log', '--format=%s', 'origin/main..HEAD').split('\n');
-const tasks = requirePublications(input, head, messages);
+const tasks = requirePublications(input, head, messages, !input.trim() || !confirmSmall(root));
+if (!tasks.length) process.exit(0);
 const { candidate, envelopes } = loadPublishedGrades(root, tasks, process.env.TUTOR_SIGNED_GRADES);
 for (const task of tasks) {
   const envelope = envelopes[task];

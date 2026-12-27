@@ -30,7 +30,7 @@ export const exampleProof = (sha: string) => {
     [replayInputs.practice]: [practice],
     [replayInputs.worksheets]: [{ ...identity, case: 'test' }],
     'tasks/acceptance.yaml': { T999: ['C1:unit'] },
-    'qa/feature-map.yaml': { journeys: [{ id: 'J1', cases: ['J1 example'], caseSteps: { 'J1 example': ['1 screen'] }, steps: ['1 screen'] }] },
+    'qa/feature-map.yaml': { journeys: [{ id: 'J1', spec: 'qa/e2e/journeys/j1-read.spec.ts', routes: ['/read'], cases: ['J1 example'], caseSteps: { 'J1 example': ['1 screen'] }, steps: ['1 screen'] }] },
     'qa/src/example.test.ts': GUARDED,
     '@run/corrections.json': { rows: 1, groups: 1, members: 1, problems: [], outcomes: [{ key: 'R1.1', status: 'passed', problems: [] }] },
     '@run/checks.json': [{ id: 'C5', status: 'passed' }],

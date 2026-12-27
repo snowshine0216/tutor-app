@@ -1,11 +1,12 @@
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { hostedReportProblems } from './hosted-report';
 import { buildReport, type Step } from './report';
+import { exampleJourney, exampleProof } from './grade-fixture';
 import { VERIFY_STEPS } from './steps';
 
 const SHA = 'a'.repeat(40);
@@ -36,6 +37,21 @@ const BAD_CASES: readonly [string, unknown, RegExp][] = [
   ['full pass without any skip', withSteps(baseSteps().map((s) => ({ ...s, status: 'pass' }))), /QA_MUTATE_ELSEWHERE=1 was not applied/],
 ];
 
+const hostedFixture = (dir: string, latest: string) => {
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
+  git('init', '-q', '-b', 'main');
+  mkdirSync(join(dir, 'qa'));
+  writeFileSync(join(dir, 'qa/feature-map.yaml'), exampleProof('unused').get('qa/feature-map.yaml')!);
+  git('add', '.');
+  git('-c', 'user.name=Tutor Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false',
+    '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'fixture');
+  const sha = git('rev-parse', 'HEAD');
+  writeFileSync(join(dir, 'screen.png'), 'fixture');
+  const report = { ...good(), level: 'Large', sha, base: sha, journeys: [exampleJourney] };
+  const env = { ...process.env, TUTOR_HEAD: sha, TUTOR_BASE_SHA: sha };
+  return { report, runCli: () => spawnSync(TSX, [CLI, latest], { cwd: dir, env, encoding: 'utf8' }) };
+};
+
 describe('hostedReportProblems', () => {
   it('accepts a clean hosted report with only mutate skipped and every step in order', { meta: { guards: ['R275.7'] } }, () => {
     expect(hostedReportProblems(good(), SHA)).toEqual([]);
@@ -59,20 +75,20 @@ describe('hostedReportProblems', () => {
     expect(problems.join('\n')).toMatch(pattern);
   });
 
-  it('CLI exits 0 on valid report and 1 when missing or invalid', () => {
+  it('CLI exits 0 on valid report and 1 when missing or invalid', { timeout: 60_000 }, () => {
     const dir = mkdtempSync(join(tmpdir(), 'tutor-hosted-report-'));
     try {
       const latest = join(dir, 'latest');
-      const runCli = () => spawnSync(TSX, [CLI, latest], { env: { ...process.env, TUTOR_HEAD: SHA }, encoding: 'utf8' });
+      const { runCli, report } = hostedFixture(dir, latest);
       expect(runCli().status).toBe(1);
       writeFileSync(latest, `${dir}\n`);
       expect(runCli().status).toBe(1);
-      writeFileSync(join(dir, 'report.json'), JSON.stringify(good()));
+      writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
       expect(runCli().status).toBe(0);
-      writeFileSync(join(dir, 'report.json'), JSON.stringify(withSteps(baseSteps().map((s) => ({ ...s, status: 'pass' })))));
+      writeFileSync(join(dir, 'report.json'), JSON.stringify({ ...report, skipped: [], ok: true }));
       const res = runCli();
       expect(res.status).toBe(1);
-      expect(res.stderr).toContain('QA_MUTATE_ELSEWHERE=1 was not applied');
+      expect(res.stderr).toContain('incorrect skipped steps');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

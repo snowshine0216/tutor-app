@@ -9,6 +9,7 @@ import { isSignOff, type EvidenceFile } from './evidence';
 import { acceptedFor, REGISTRY, isPolicyInput } from './acceptance';
 import { latestRunDir, taskVerdict } from './task-verdict';
 import { readBaseTree, readTree } from './checks/repo-files';
+import { verificationProof } from './blast/proof-files';
 import { isGuardInput } from './guards/judge';
 
 export const gradeGit = (root: string, ...args: string[]): string => {
@@ -104,7 +105,8 @@ export const localGradeContext = (root: string, binding: GradeBinding): GradeCon
   const run = latestRunDir(root);
   if (!run) throw new Error('UNPROVEN: no verify run');
   return prepareGradeContext({
-    ...binding, runId: basename(run), sources: guardSources(root, binding.candidate),
+    ...binding, verification: verificationProof(root, run, { candidate: binding.candidate }),
+    runId: basename(run), sources: guardSources(root, binding.candidate),
     evidenceBytes: readFileSync(resolve(root, 'qa/evidence', `${binding.task}.yaml`), 'utf8'),
     reportBytes: readFileSync(resolve(run, 'report.json'), 'utf8'), testsBytes: readFileSync(resolve(run, 'tests.json'), 'utf8'),
     readArtifact: artifactReader(root, run),

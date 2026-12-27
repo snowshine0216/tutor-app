@@ -2,12 +2,21 @@
 // unsigned reviewer statements bound to the candidate.
 import { authenticateGrade } from './grade';
 import { gradeBinding, gradeGit, loadPublishedGrades, resolvePublishedBuilder } from './grade-files';
+import { classifyGit } from './blast/git';
+import { ciBase } from './blast/plan';
 import { tasksIn } from './merge';
 
 const main = () => {
-  const base = process.env.TUTOR_BASE_SHA ?? '';
-  if (!/^[a-f0-9]{40}$/.test(base)) throw new Error('UNPROVEN: missing PR base SHA');
+  const base = ciBase();
   const root = process.cwd();
+  if (classifyGit(root, { base }).level === 'Small') {
+    console.log('not needed: small');
+    return;
+  }
+  authenticateTasks(root, base);
+};
+
+const authenticateTasks = (root: string, base: string) => {
   const messages = gradeGit(root, 'log', '--format=%s', `${base}..HEAD`).split('\n');
   const tasks = tasksIn(messages);
   if (!tasks.length) throw new Error('UNPROVEN: no registered Tutor task in the PR');
