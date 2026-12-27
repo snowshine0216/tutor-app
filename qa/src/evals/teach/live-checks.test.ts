@@ -19,7 +19,6 @@ describe('first live recording regressions', () => {
     const checked = (t: TalkTranscript) => ({ transcript: t, checks: checkTalk(t) });
     const runs = [checked({ ...transcript, turns: turns.slice(0, 1) }), checked({ ...transcript, turns: turns.slice(1) })];
     expect(exitProblems(runs, []).join(' ')).not.toMatch(/model-line|model replacements/);
-    expect(exitProblems(runs.slice(0, 1), []).join(' ')).toMatch(/model replacements/);
     expect(formatTeachReport(runs)).toContain('1 / 5 model lines replaced (20.0%)');
     expect(formatTeachReport(runs)).toContain('blank reply');
     expect(formatTeachReport(runs)).toContain(question);
@@ -48,4 +47,15 @@ it('EVAL: an unsafe spoken statement fails even when the replacement share is ze
   const turn = { role: 'tutor', source: 'model', reason: 'question', stepIndex: 0, modelSpeech, text: sentence + question } as const;
   const checked = checkTalk({ ...transcript, turns: [turn] });
   expect(checked['spoken-safety']).toMatchObject({ status: 'fail', detail: expect.stringContaining('ungrounded') });
+});
+
+it('EVAL: one replaced line is allowed when fewer than ten were spoken, and one in five above that', { meta: { guards: ['R367.100'] } }, () => {
+  const turn = { role: 'tutor', source: 'model', reason: 'question', text: '看看左边。看哪里？', stepIndex: 0 } as const;
+  const suite = (replaced: number, total: number) => {
+    const turns = Array.from({ length: total }, (_, i) => ({ ...turn, usedFallback: i < replaced }));
+    const run = { ...transcript, turns };
+    return exitProblems([{ transcript: run, checks: checkTalk(run) }], []).filter((problem) => problem.includes('model replacements'));
+  };
+  expect([suite(1, 1), suite(1, 4), suite(1, 9), suite(2, 10), suite(0, 0)]).toEqual([[], [], [], [], []]);
+  expect([suite(2, 4), suite(2, 9), suite(3, 10), suite(3, 14)].map((problems) => problems.length)).toEqual([1, 1, 1, 1]);
 });

@@ -32,6 +32,9 @@ const ALL_KINDS: readonly TeachKind[] = ['math_zh', 'math_en', 'english', 'chine
 const git = (...args: string[]) => spawnSync('git', args, { encoding: 'utf8' }).stdout.trim();
 const stop = (msg: string): never => { console.error(msg); process.exit(1); };
 
+// With few spoken lines one correct refusal is a large share, so one is allowed. From ten lines on it is one in five.
+const allowedReplacements = (total: number): number => Math.max(1, Math.floor(total / 5));
+
 export const exitProblems = (checked: readonly CheckedTalk[], expectedTalks: readonly TeachTalkSpec[], reader?: readonly ReaderOutcome[]): string[] => {
   const seenIds = new Set(checked.map((c) => c.transcript.id));
   const missingTalks = expectedTalks.filter((t) => !seenIds.has(t.id)).map((t) => `missing talk: ${t.id}`);
@@ -42,7 +45,7 @@ export const exitProblems = (checked: readonly CheckedTalk[], expectedTalks: rea
   const { replaced, total } = modelReplacements(checked);
   const readerResult = reader && readerTotals(reader);
   return [...missingTalks, ...missingKinds, ...failed,
-    ...(replaced * 5 > total ? [`model replacements exceed 20% (${replaced}/${total})`] : []),
+    ...(replaced > allowedReplacements(total) ? [`too many model replacements (${replaced}/${total}, at most ${allowedReplacements(total)})`] : []),
     ...(readerResult && (readerResult.wrong || readerResult.ruleRead || reader?.length !== 40) ? ['reader corpus failed'] : [])];
 };
 

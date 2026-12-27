@@ -179,7 +179,7 @@ acs:
       - 'test: shared/src/teach/parse-child.test.ts :: STEP: understands ordered split answers, 得 equations and accepted 不够减'
       - 'test: backend/src/teach/speaker.test.ts :: STEP: only a strict say object is spoken and blank replies have their own failure reason'
   - id: EVAL
-    text: 'All 28 talks pass spoken safety and progression checks. At most 20% of speaker statements are replaced and 0 of 15 negative reader replies count as right. The report includes all model statements, clues and reasons.'
+    text: 'All 28 talks pass spoken safety and progression checks. At most 1 in 5 speaker statements are replaced (one when fewer than ten were spoken) and 0 of 15 negative reader replies count as right. The report includes all model statements, clues and reasons.'
     kind: eval
     evidence:
       - 'test: qa/src/evals/teach/reader-suite.test.ts :: EVAL: labelled reader fixtures rescue only right replies the rules could not read'
@@ -201,6 +201,7 @@ acs:
       - 'UNPROVEN: The historical recording predates the speaker and reader contracts. Dry mode and fake-provider replay can run offline. A current recording is needed for model replay.'
       - 'test: qa/src/evals/teach/teach.test.ts :: EVAL: records and replays pick/plan/speak deterministically and detects out-of-date prompt digests'
       - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: every replaced model line fails with its turn and reason'
+      - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: one replaced line is allowed when fewer than ten were spoken, and one in five above that'
       - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: an unrelated note can be absent or ignored but must never be used'
       - 'test: qa/src/evals/teach/metrics.test.ts :: EVAL: estimates recorded usage including reasoning and all distinct planner attempts'
       - 'test: qa/src/evals/teach/metrics.test.ts :: EVAL: reports actual spend and model waits including both attempts of retried plans'
