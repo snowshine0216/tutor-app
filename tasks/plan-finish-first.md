@@ -33,7 +33,7 @@ Added on 2026-12-27:
 - T149 is the most important task. It stops at its spec until the parent approves it. The teaching talk includes finding and using the knowledge note.
 - An agent may merge a PR of T145 to T153 or T156 (first called T144) when the full verify passed on that commit, an independent reviewer marked every criterion MET, the GitHub checks are green, and
   `merge:safe` objects only to size, `qa/` files or the parent's sign-off. A PR that changes `qa/src/guards/changes.ts` still needs the parent.
-- Neon (agy) reviews and grades. Helium (agy) implements. Use Codex gpt-6.2-sol high until 2026-12-30 because agy reached its weekly limit.
+- Neon (agy) reviews and grades. Helium (agy) implements. When agy or Codex reaches its limit, the coordinating agent writes the code and Neon still grades it.
 - When the reviewer's grade is the only commit above the verified candidate, the stale report / not proven message from `merge:safe` does not block a merge under the rule above.
 - An agent may merge T153 once its checks are green.
 - T153 (new): checks in proportion to the change. Work out the blast radius first; a minor change runs the related checks and needs no reviewer.
