@@ -135,7 +135,7 @@ const hungLookupSession = () => {
   const { deps } = setup();
   const never = () => new Promise<never>(() => {});
   return createTalkSession(item, plan, { brain: { ...deps.brain, provider: { ...deps.brain.provider, complete: never } },
-    lookup: { ...deps.lookup, search: never } });
+    lookup: { ...deps.lookup, search: never, timeoutMs: 60_000 } });
 };
 
 it('STEP: lookup and speech share ten seconds and stop words preempt both', { meta: { guards: ['R367.63'] } }, async () => {

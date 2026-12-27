@@ -43,7 +43,7 @@ export const lookAgain = async (
   if (!key) return null;
   if (cache.has(key)) return cache.get(key) ?? null;
   const run = Promise.resolve().then(() => (deps.search ? deps.search(subject, key) : defaultSearch(deps.entries, subject, key)));
-  const found = await withTimeout(run, deps.timeoutMs ?? LOOK_AGAIN_MS, null).catch(() => null);
+  const found = await withTimeout(run, Math.min(deps.timeoutMs ?? LOOK_AGAIN_MS, LOOK_AGAIN_MS), null).catch(() => null);
   const note = found ? toTeachNote(found) : null;
   cache.set(key, note);
   return note;

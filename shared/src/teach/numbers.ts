@@ -32,7 +32,7 @@ export const numberWord = (text: string): number | null => {
   return enValue(s);
 };
 
-const classifier = '(?:个|只|块|颗|支|根|本|条|张|把|枚|朵|份|杯|双)';
+const classifier = '[个只块颗支根本条张把枚朵份杯双头匹辆件间盒瓶棵片排层串套袋组位名台架艘座对口]';
 const countedNoun = '(?:小猫|猫|小狗|狗|小鸟|鸟|手指|苹果|糖果?|铅笔|圆点|积木|人|书|花|青蛙|杯子)';
 const enNoun = '(?:birds?|cats?|dogs?|people|persons?|frogs?|pens?|cups?|apples?|dots?|blocks?|fingers?|ones?|pieces?|books?)';
 const numberWithUnit = new RegExp(`^(${NUMBER_TOKEN})(?:\\s*(?:${classifier}(?:${countedNoun})?|声)|\\s+${enNoun})?$`, 'i');

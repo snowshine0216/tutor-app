@@ -123,10 +123,11 @@ const readListedReply = (text: string, step: TeachStep, item: TeachItem, check: 
   const quantity = numberReply(text, item.question);
   const matches = (key: string) => (quantity !== null && quantity === numberReply(key) && (!key.endsWith('声') || text.endsWith('声'))) ||
     forms.some((form) => sameTeachAnswer(form, key));
+  const keys = [...new Set([...accepted, ...(listedWrong ?? []), ...(item.options ?? [])].map(answerToken))];
   const contextual = contextualAnswer(text, `${step.question} ${step.questionZh ?? ''} ${item.question}`,
-    [...new Set([...accepted, ...(listedWrong ?? []), ...(item.options ?? [])])]);
+    keys.map((key) => ({ key, phrases: answerForms(key) })));
   const hit = [...accepted].sort((a, b) => b.length - a.length).find((key) =>
-    matches(key) || (contextual !== undefined && key === contextual));
+    matches(key) || (contextual !== undefined && sameTeachAnswer(key, contextual)));
   const wrong = [...(listedWrong ?? []), ...offeredOptions(step, item).filter((o) => !accepted.some((a) => sameTeachAnswer(a, o)))].find(matches);
   if (hit && wrong) return null;
   if (hit || wrong) return { kind: 'answer' as const, match: hit ? 'step' as const : 'wrong' as const, value: (hit ?? wrong)! };

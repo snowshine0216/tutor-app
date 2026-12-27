@@ -45,3 +45,15 @@ it('PLAN: a leaking note title has an actionable rewrite and may be named in the
   const early = { ...first, question: '我们学过“左右结构和偏旁”，左边是什么字？' };
   expect(planProblems({ ...fit, steps: [early, last] }, item).join(' ')).toMatch(/note title.*last step.*omit/i);
 });
+
+it('PLAN: a long first demonstration must fit the closing recap too', { meta: { guards: ['R367.75'] } }, () => {
+  const item: TeachItem = { id: 'am', kind: 'english', question: 'I ___ a boy.', studentAnswer: 'are', correctAnswer: 'am' };
+  const first = { ...step('Who is speaking?', choice(['I', '我']),
+    'The person speaking in the sentence is talking about themself.'), questionZh: '是谁在说话？',
+    hintZh: '说的是谁？', togetherZh: '说的是自己。' };
+  const last = { ...step('What fits?', choice(['am']), 'I am a boy.'), questionZh: '空格里填什么？',
+    hintZh: '这里填哪个词？', togetherZh: '填 am。' };
+  const long = { ...first, together: 'The person speaking in the sentence is talking about their own self.' };
+  expect(planProblems(plan([first, last]), item)).toEqual([]);
+  expect(planProblems(plan([long, last]), item)).toEqual([expect.stringMatching(/end_dont_know\/en.*too long/)]);
+});

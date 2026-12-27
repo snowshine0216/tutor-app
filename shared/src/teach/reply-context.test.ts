@@ -62,3 +62,13 @@ it('STEP: a number with the wrong unit cannot pass a tone answer', { meta: { gua
   expect(readChildUtterance('四个', step, base.item)).toMatchObject({ kind: 'unclear' });
   expect(readChildUtterance('4声', step, base.item)).toMatchObject({ match: 'step' });
 });
+
+it('STEP: worksheet nouns and contextual wording extend beyond the original examples', { meta: { guards: ['R367.76'] } }, () => {
+  const numericItem = { ...base.item, kind: 'math_zh' as const, question: '牛棚里有牛，还有羊，数一数。', correctAnswer: '5' };
+  const step = accepted('还剩几头牛？', '3');
+  expect(readChildUtterance('三头牛', step, numericItem)).toMatchObject({ match: 'step' });
+  const story = { ...accepted('鸟变多了还是变少了？', '变少了'), check: { kind: 'accepted' as const, accepted: ['变少了'], wrong: ['变多了'] } };
+  expect(readChildUtterance('鸟少了', story, base.item)).toMatchObject({ match: 'step' });
+  const operation = { ...accepted('该加法还是减法？', '减法'), check: { kind: 'accepted' as const, accepted: ['减法'], wrong: ['加法'] } };
+  expect(readChildUtterance('加减法', operation, base.item)).toMatchObject({ kind: 'unclear' });
+});
