@@ -1,20 +1,23 @@
 // Check committed grade-only verdicts (qa/verdicts/<task>.json) or explicit TUTOR_SIGNED_GRADES (name kept) as
 // unsigned reviewer statements bound to the candidate.
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { authenticateGrade } from './grade';
 import { gradeBinding, gradeGit, loadPublishedGrades, resolvePublishedBuilder } from './grade-files';
 import { classifyGit } from './blast/git';
 import { ciBase } from './blast/plan';
 import { tasksIn } from './merge';
+import { parentReviewedFromGit } from './parent-review';
 
-const main = () => {
-  const base = ciBase();
-  const root = process.cwd();
-  if (classifyGit(root, { base }).level === 'Small') {
+export const runHostedGrade = (root: string, base: string, classify = classifyGit) => {
+  if (parentReviewedFromGit(root, base).length === 0 && classify(root, { base }).level === 'Small') {
     console.log('not needed: small');
     return;
   }
   authenticateTasks(root, base);
 };
+
+const main = () => runHostedGrade(process.cwd(), ciBase());
 
 const authenticateTasks = (root: string, base: string) => {
   const messages = gradeGit(root, 'log', '--format=%s', `${base}..HEAD`).split('\n');
@@ -31,7 +34,10 @@ const authenticateTasks = (root: string, base: string) => {
     console.log('Authenticated', task, binding.candidate);
   }
 };
-try { main(); } catch (error) {
-  console.error(error instanceof Error ? error.message : 'UNPROVEN: hosted grade authentication failed');
-  process.exitCode = 1;
+const isMain = !!process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  try { main(); } catch (error) {
+    console.error(error instanceof Error ? error.message : 'UNPROVEN: hosted grade authentication failed');
+    process.exitCode = 1;
+  }
 }

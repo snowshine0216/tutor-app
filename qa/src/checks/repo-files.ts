@@ -46,7 +46,7 @@ export const mergeBase = (root: string, a: string, b: string): string | undefine
 
 // Only Git supplies the reviewed snapshot. A missing revision fails closed in C5 and C10.
 export const readBaseTree = (root: string, accept: (path: string) => boolean, head = 'HEAD') => {
-  const rev = mergeBase(root, head, 'origin/main');
+  const rev = mergeBase(root, head, 'refs/remotes/origin/main');
   return rev ? { rev, tree: readTree(root, rev, accept) } : undefined;
 };
 

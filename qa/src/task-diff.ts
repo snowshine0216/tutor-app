@@ -25,7 +25,7 @@ const taskRanges = (run: Run, file: EvidenceFile, base: string) => {
 
 export const taskDiff = (root: string, file: EvidenceFile) => {
   const run = runner(root);
-  const base = checked(run, 'merge-base', 'HEAD', 'origin/main').trim();
+  const base = checked(run, 'merge-base', 'HEAD', 'refs/remotes/origin/main').trim();
   if (!base) throw new Error('Missing origin/main comparison base');
   const { since, ranges } = taskRanges(run, file, base);
   // The submitted range cannot hide policy changes elsewhere on the branch.

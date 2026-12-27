@@ -133,3 +133,26 @@ it('bootstraps the nightly Git history and stops once its tip has a passing mark
     expect(readFileSync(join(dir, 'output'), 'utf8')).toMatch(/^run=false/m);
   });
 });
+
+const setupShadowRepo = (git: (...args: string[]) => string, write: (path: string, text: string) => void) => {
+  write('qa/blast-policy.json', policy);
+  write('deploy/start.sh', 'old\n');
+  git('add', '.'); git('commit', '-qm', 'remote base');
+  const remoteBase = git('rev-parse', 'HEAD');
+  git('update-ref', 'refs/remotes/origin/main', remoteBase);
+  git('checkout', '-qb', 'feat');
+  write('deploy/start.sh', 'changed\n');
+  git('add', '.'); git('commit', '-qm', 'touch deploy');
+  return { remoteBase, tip: git('rev-parse', 'HEAD') };
+};
+
+it('uses refs/remotes/origin/main instead of a local branch or tag named origin/main', { meta: { guards: ['R362.36'] } }, () => {
+  sandbox((dir, git, write) => {
+    const { remoteBase, tip } = setupShadowRepo(git, write);
+    git('branch', 'origin/main', tip);
+    expect(classifyGit(dir)).toMatchObject({ base: remoteBase, level: 'Large' });
+    git('branch', '-D', 'origin/main');
+    git('tag', 'origin/main', tip);
+    expect(classifyGit(dir)).toMatchObject({ base: remoteBase, level: 'Large' });
+  });
+});

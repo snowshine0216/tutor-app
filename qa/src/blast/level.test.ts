@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { focusCheck } from '../checks/focus';
 import { classify, type Change } from './level';
 import { parsePolicy } from './policy';
 
@@ -67,4 +68,63 @@ it('rejects unparseable product code and a change that disables an existing test
   const before = "it('checks', () => expect(1).toBe(1));";
   const disabled = { path: 'web/src/demo.test.ts', lines: 2, before, after: before.replace('it(', 'it.' + 'skip(') };
   expect(classify([disabled], policy, web()).level).toBe('Large');
+});
+
+it('makes evidence and verdicts Medium and deleted evidence or verdicts Large', { meta: { guards: ['R362.30'] } }, () => {
+  expect(classify([{ path: 'qa/evidence/T10.yaml', lines: 2, before: 'a: 1\n', after: 'a: 2\n' }], policy, web()).level).toBe('Medium');
+  expect(classify([{ path: 'qa/verdicts/T10.json', lines: 2, before: '{}\n', after: '{"a":1}\n' }], policy, web()).level).toBe('Medium');
+  expect(classify([{ path: 'qa/evidence/T10.yaml', lines: 2, before: 'a: 1\n', after: undefined }], policy, web()).level).toBe('Large');
+  expect(classify([{ path: 'qa/verdicts/T10.json', lines: 2, deleted: true }], policy, web()).level).toBe('Large');
+});
+
+it('makes additive new task entries in acceptance.yaml Medium and keeps any other edit Large', { meta: { guards: ['R362.31'] } }, () => {
+  const path = 'tasks/acceptance.yaml';
+  const before = 'T1: [A:unit]\n';
+  const run = (after: string, removed = 0) => classify([{ path, lines: 1, before, after, removed }], policy, web()).level;
+  expect(run('T1: [A:unit]\nT2:\n  - B:unit\n')).toBe('Medium');
+  expect(run('T1: [A:unit, B:unit]\n', 1)).toBe('Large');
+  expect(run('T2: [B:unit]\n', 1)).toBe('Large');
+  expect(run('T1: [A:unit]\nT1: [B:unit]\n')).toBe('Large');
+  expect(run('T1: [A:unit]\nT1: [A:unit]\n')).toBe('Large');
+  expect(run('T1: [A:unit]\nT2: [B:bogus]\n')).toBe('Large');
+  expect(run('T1: [A:unit]\nBAD: [B:unit]\n')).toBe('Large');
+  expect(run('T1: [A:unit]\n: [broken\n')).toBe('Large');
+  expect(run('T1: [A:unit]\n# note\n', 1)).toBe('Large');
+  expect(classify([{ path, lines: 1, before, after: undefined, deleted: true }], policy, web()).level).toBe('Large');
+});
+
+it('catches focus and skip option flags in C7 and treats them as Large in blast classification', { meta: { guards: ['R362.33'] } }, () => {
+  const path = 'web/src/demo.test.ts';
+  const before = "it('keeps', () => expect(1).toBe(1));\n";
+  const opt = (k: string, v = 'true') => `it('new', { ${k}: ${v} }, () => expect(2).toBe(2));`;
+  for (const key of ['only', 'skip', 'todo', 'fails']) {
+    const added = opt(key);
+    expect(focusCheck.run([{ path, text: before + added }]), `C7 ${key}`).toHaveLength(1);
+    expect(classify([{ path, lines: 1, before, after: before + added }], policy, web()).level, `existing ${key}`).toBe('Large');
+    expect(classify([{ path, lines: 1, before: undefined, after: added }], policy, web()).level, `new ${key}`).toBe('Large');
+  }
+  expect(focusCheck.run([{ path, text: opt('only', 'false') }])).toEqual([]);
+  expect(focusCheck.run([{ path, text: `const s = ${JSON.stringify(opt('only'))};` }])).toEqual([]);
+  expect(classify([{ path, lines: 1, before, after: before + opt('only', 'false') }], policy, web()).level).toBe('Small');
+});
+
+it('treats CSS module composes-from declarations as Medium', { meta: { guards: ['R362.34'] } }, () => {
+  const path = 'web/src/read/card.module.css';
+  expect(classify([{ path, lines: 1, after: ".card { composes: base from './shared.module.css'; }" }], policy, web()).level).toBe('Medium');
+  expect(classify([{ path, lines: 1, after: '.card { composes: globalBox from global; }' }], policy, web()).level).toBe('Medium');
+});
+
+it('escalates added or changed ts and vitest directives in an existing test to at least Medium', { meta: { guards: ['R362.35'] } }, () => {
+  const path = 'web/src/view.test.ts';
+  const base = "it('stays', () => expect(1).toBe(1));\n";
+  for (const directive of ['@ts-nocheck', '@ts-expect-error', '@ts-ignore', '@vitest-environment node']) {
+    expect(classify([{ path, lines: 1, before: base, after: `// ${directive}\n${base}` }], policy, web()).level, directive).toBe('Medium');
+  }
+  const envBefore = `// @vitest-environment jsdom\n${base}`;
+  expect(classify([{ path, lines: 1, before: envBefore, after: `// @vitest-environment node\n${base}` }], policy, web()).level).toBe('Medium');
+});
+
+it('classifies backend test-config, trace images and video tasks as Large', { meta: { guards: ['R362.37'] } }, () => {
+  const paths = ['backend/src/test-config.ts', 'backend/src/trace/images.ts', 'backend/src/video/tasks.ts'];
+  expect(paths.map(p => level(p))).toEqual(['Large', 'Large', 'Large']);
 });

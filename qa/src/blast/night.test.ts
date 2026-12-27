@@ -46,3 +46,15 @@ it('reads exact first-parent log records and rejects an incidental PR number as 
   expect(() => mainCommits(merged.sha)).toThrow(/unreadable first-parent history/);
   expect(() => nightlyPlan([{ ...squash, subject: 'Mention (#51) without merging' }])).toThrow(/merge/);
 });
+
+it('gives the nightly verify step its own timeout under the job timeout and reports merges on failure', { meta: { guards: ['R362.32'] } }, () => {
+  const workflow = parse(readFileSync(new URL('../../../.github/workflows/verify-nightly.yml', import.meta.url), 'utf8'));
+  const job = workflow.jobs.nightly;
+  const verify = job.steps.find((s: { run?: string }) => s.run?.includes('npm run verify -- --full'));
+  const failure = job.steps.find((s: { if?: string }) => s.if?.includes('failure()'));
+  expect(job['timeout-minutes']).toBe(180);
+  expect(verify['timeout-minutes']).toBe(150);
+  expect(verify['timeout-minutes']).toBeLessThan(job['timeout-minutes']);
+  expect(failure.if).toContain('failure()');
+  expect(failure.if).toContain('preflight.outputs.run');
+});

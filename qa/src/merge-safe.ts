@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { judgeMerge, parseMergeArgs, tasksIn, type PrInfo, type TaskResult } from './merge';
 import { latestReport, latestRunDir, taskVerdict } from './task-verdict';
 import { verificationProof } from './blast/proof-files';
+import { changedPathsFromGit } from './parent-review';
 import { treeStatus } from './tree-status';
 
 const args = (() => { try { return parseMergeArgs(process.argv.slice(2)); } catch (e) { console.error((e as Error).message); return process.exit(2); } })();
@@ -44,7 +45,8 @@ const tasks: TaskResult[] = tasksIn(named.flatMap((c) => [c.messageHeadline, c.m
   return t ? { task, ...t.verdict } : { task, ok: false, problems: [`no evidence file qa/evidence/${task}.yaml`], forParent: [], signed: [] };
 });
 
-const verdict = judgeMerge({ pr, headSha, verification, treeClean: treeStatus().trim() === '', report: latestReport(root), tasks });
+const changedPaths = changedPathsFromGit(root, raw.baseRefOid, pr.headRefOid);
+const verdict = judgeMerge({ pr, headSha, verification, changedPaths, treeClean: treeStatus().trim() === '', report: latestReport(root), tasks });
 console.log(`# merge:safe PR #${pr.number}: ${verdict.ok ? 'LOW RISK' : 'NEEDS THE PARENT'}`);
 console.log(`tasks: ${tasks.map((t) => t.task).join(', ') || 'none named'}; files: ${pr.files.length}`);
 verdict.reasons.forEach((r) => console.log(`- ${r}`));

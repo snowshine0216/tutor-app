@@ -1,4 +1,6 @@
 import { checkNonWebImports } from './nonweb';
+import { REGISTRY } from '../acceptance';
+import { DEFAULT_BASE_REF } from '../parent-review';
 import { readRepoFiles } from '../checks/repo-files';
 import { isTest } from '../checks/types';
 import { classify, large, webPath, type Change, type Classification } from './level';
@@ -17,7 +19,7 @@ const webTree = (root: string, candidate: string, working: boolean) =>
   working ? Object.fromEntries(readRepoFiles(root, webSource).map(f => [f.path, f.text])) : byPath(root, candidate, webSource);
 
 const changesWithText = (root: string, base: string, tip: string, working: boolean, changes: Change[]) => {
-  const code = new Set(changes.map(c => c.path).filter(p => /\.(?:[cm]?[jt]sx?|module\.css)$/.test(p)));
+  const code = new Set(changes.map(c => c.path).filter(p => /\.(?:[cm]?[jt]sx?|module\.css)$/.test(p) || p === REGISTRY));
   if (!code.size) return changes;
   const before = byPath(root, base, p => code.has(p));
   const after = working ? {} : byPath(root, tip, p => code.has(p));
@@ -52,7 +54,7 @@ const evaluate = (root: string, snapshot: Snapshot): GitBlast => {
   if (bytes === undefined) return { ...binding, ...large('blast policy missing from the comparison base') };
   const policy = parsePolicy(bytes);
   const ordinary = classify(diffs, policy, empty);
-  if (ordinary.level === 'Large') return { ...binding, ...ordinary };
+  if (ordinary.level === 'Large' && ordinary.reasons.some(r => !r.startsWith(REGISTRY + ': '))) return { ...binding, ...ordinary };
   const changes = changesWithText(root, base, candidate, working, diffs);
   checkNonWebImports(root, base, candidate, working, changes);
   return { ...binding, ...classify(changes, policy, webReach(root, snapshot, policy, changes)) };
@@ -62,7 +64,7 @@ export const classifyGit = (root: string, options: Options = {}): GitBlast => {
   const candidate = gitText(root, 'rev-parse', '--verify', '--end-of-options', (options.candidate ?? 'HEAD') + '^{commit}').trim();
   const fail = (reason: string) => ({ ...large(reason), candidate, paths: [] });
   try {
-    const base = gitText(root, 'merge-base', '--all', candidate, options.base ?? 'origin/main').trim();
+    const base = gitText(root, 'merge-base', '--all', candidate, options.base ?? DEFAULT_BASE_REF).trim();
     const branch = options.candidate ? '' : gitText(root, 'branch', '--show-current').trim();
     const result = evaluate(root, { base, candidate, working: options.working ?? false });
     const full = options.full || branch === 'main';

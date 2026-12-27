@@ -11,7 +11,7 @@ jobs:
   nightly:
     if: github.ref == 'refs/heads/main'
     runs-on: macos-15
-    timeout-minutes: 100
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -38,6 +38,7 @@ jobs:
           npx --no-install playwright install ffmpeg
       - name: Run full verification on main
         if: steps.preflight.outputs.run == 'true'
+        timeout-minutes: 150
         env:
           TUTOR_DATA_DIR: ${{ runner.temp }}/synthetic-tutor
           TUTOR_SKIP_SYNTHETIC_GEN: '1'

@@ -2,20 +2,21 @@
   "schema": 1,
   "large": [
     "^qa/(?!evals/|evidence/|verdicts/)",
-    "^tasks/acceptance\\.yaml$",
     "^(\\.github|\\.githooks|\\.trust-loop|deploy|scripts|features)/",
     "^(\\.claude|\\.agents)/(?!skills/verify-tutor(?:/|$))",
     "(^|/)(?:package(?:-lock)?\\.json|npm-shrinkwrap\\.json|\\.npmrc|tsconfig[^/]*\\.json|(?:vitest|vite|playwright|stryker|eslint|babel|jest|postcss)\\.config\\.[^/]+|\\.env[^/]*)$",
     "^docs/(?:SPEC-(?:qa|agent-trust-loop)\\.md|qa/corrections\\.md)$",
     "^shared/src/(?:verify|blank-(?:main|right|agree|parse)|numerals|reading-check)\\.ts$",
     "^backend/src/(?:store|brain/providers|voice/(?:seeduplex|tools)|offsite|figures|photos)/",
-    "^backend/src/(?:config|safety|guard|deps|server|main)\\.ts$",
-    "^backend/src/(?:voice/(?:relay[^/]*|[^/]*provider|speak[^/]*)|brain/(?:[^/]*parse|registry|call|photo-call|cache)|video/happywan|settings/(?:repo|schema)|memory/(?:attempts|history|links|knowledge|notes|question-notes|reading|prompts)|figures/store|photos/store|trace/repo|tracing/(?:redact|client|state)|lab/(?:store|fixtures)|routes/(?:photos|attempt-management)|usage/ledger)\\.ts$",
+    "^backend/src/(?:config|test-config|safety|guard|deps|server|main)\\.ts$",
+    "^backend/src/(?:voice/(?:relay[^/]*|[^/]*provider|speak[^/]*)|brain/(?:[^/]*parse|registry|call|photo-call|cache)|video/(?:happywan|tasks)|settings/(?:repo|schema)|memory/(?:attempts|history|links|knowledge|notes|question-notes|reading|prompts)|figures/store|photos/store|trace/(?:repo|images)|tracing/(?:redact|client|state)|lab/(?:store|fixtures)|routes/(?:photos|attempt-management)|usage/ledger)\\.ts$",
     "^(?:backend/data|web/public)/",
     "^web/(?:index\\.html|src/(?:vite-env\\.d\\.ts|.*(?:safety|secret|token)[^/]*\\.[jt]sx?))$"
   ],
   "medium": [
     "^qa/evals/",
+    "^qa/(?:evidence/T\\d+[a-z]?\\.yaml|verdicts/T\\d+[a-z]?\\.json)$",
+    "^tasks/acceptance\\.yaml$",
     "^web/src/(?:settings/|pages/Settings\\.tsx$|(?:main|App|nav)\\.tsx?$)",
     "^web/src/(?!.*\\.module\\.css$).*\\.css$",
     "^(?:backend|shared)/src/",
@@ -23,8 +24,7 @@
     "(^|/)(?:CLAUDE|AGENTS)\\.md$"
   ],
   "small": [
-    "^(?:(?:docs|tasks)/.+|README|CHANGELOG)\\.md$",
-    "^qa/(?:evidence/T\\d+[a-z]?\\.yaml|verdicts/T\\d+[a-z]?\\.json)$"
+    "^(?:(?:docs|tasks)/.+|README|CHANGELOG)\\.md$"
   ],
   "tests": "^(?:backend|shared|web)/src/.+\\.test\\.[jt]sx?$",
   "web": "^web/src/.+\\.(?:[jt]sx?|module\\.css)$",

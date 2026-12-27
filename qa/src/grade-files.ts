@@ -31,7 +31,7 @@ export const gradeBinding = (
   root: string,
   task: string,
   builderId: string,
-  base = 'origin/main',
+  base = 'refs/remotes/origin/main',
   candidate = gradeGit(root, 'rev-parse', 'HEAD'),
 ): GradeBinding => {
   const accepted = acceptedFor(readFileSync(resolve(root, REGISTRY), 'utf8'), task);

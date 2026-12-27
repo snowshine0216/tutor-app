@@ -1,7 +1,22 @@
-import { chain, descend, parseSource, print, prop, type N } from '../guards/ast';
+import { chain, descend, parseSource, print, prop, type N, type Source } from '../guards/ast';
 import { extract } from '../guards/extract';
 import { testCalls, titleOf } from '../guards/extract-tests';
 import type { Change, Finding } from './level';
+
+const FORBIDDEN_MODIFIERS = new Set(['only', 'skip', 'skipIf', 'runIf', 'todo', 'fixme', 'fail', 'fails']);
+const FORBIDDEN_OPTIONS = ['only', 'skip', 'todo', 'fails'];
+const DIRECTIVE = /@(?:ts-nocheck|ts-expect-error|ts-ignore|vitest-environment)\b[^\n*]*/g;
+
+const isForbiddenFlag = (options: N) => FORBIDDEN_OPTIONS.some(key => {
+  const setting = prop(options, key);
+  return !!setting && !(setting.value?.type === 'BooleanLiteral' && setting.value.value === false);
+});
+
+const hasForbiddenMode = ({ call, around }: ReturnType<typeof testCalls>[number]) =>
+  [...around, call].some(node => chain(node.callee).some(name => FORBIDDEN_MODIFIERS.has(name)) ||
+    node.arguments.slice(1).some((arg: N) => arg.type === 'ObjectExpression' && isForbiddenFlag(arg)));
+
+const directives = (source: Source) => JSON.stringify(source.comments.flatMap(c => c.value.match(DIRECTIVE) ?? []));
 
 const testMode = (call: N, suites: readonly N[], inverted: boolean) => JSON.stringify([inverted, ...[...suites, call].map(n => {
   const options = n.arguments[1];
@@ -25,17 +40,18 @@ const inspect = (path: string, text = '') => {
   const program = parseSource({ path, text: scrubbed }).program;
   const context = JSON.stringify(JSON.parse(print(program), (_key, value) =>
     Array.isArray(value) ? value.filter(node => node?.type !== 'EmptyStatement') : value));
-  return { tests, context };
+  return { tests, context, directives: directives(source), forbidden: calls.some(hasForbiddenMode) };
 };
 
 const existingTests = (change: Change): Finding[] => {
   const before = inspect(change.path, change.before);
   const after = inspect(change.path, change.after);
+  if (after.forbidden) return [{ level: 'Large', reason: 'test uses focused or skipped execution mode' }];
   const matched = before.tests.map(test => after.tests.filter(row => row.identity === test.identity));
   if (matched.some(rows => rows.length !== 1) || before.tests.some((t, i) => t.mode !== matched[i][0]?.mode)) {
     return [{ level: 'Large', reason: 'test removed, renamed, duplicated or changed execution mode' }];
   }
-  const contextChanged = before.context !== after.context;
+  const contextChanged = before.context !== after.context || before.directives !== after.directives;
   const changed = contextChanged || before.tests.some((t, i) => t.body !== matched[i][0]?.body);
   if (changed && before.tests.some(t => t.dynamic)) return [{ level: 'Large', reason: 'existing dynamic test identity cannot be established' }];
   return changed ? [{ level: 'Medium', reason: 'existing test or its setup changed' }] : [];
@@ -54,7 +70,9 @@ export const testFindings = (change: Change, test: boolean): Finding[] => {
   try {
     const removed = test && change.before !== undefined && change.after === undefined;
     if (removed) return [{ level: 'Large', reason: 'test file deleted or renamed' }];
-    if (test && change.before === undefined) inspect(change.path, change.after);
+    if (test && change.before === undefined && inspect(change.path, change.after).forbidden) {
+      return [{ level: 'Large', reason: 'test uses focused or skipped execution mode' }];
+    }
     if (!test && change.after !== undefined) parseSource({ path: change.path, text: change.after });
     return [...guardProblems(change), ...(test && change.before !== undefined ? existingTests(change) : [])];
   } catch {

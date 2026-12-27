@@ -3,7 +3,7 @@ import { parse } from '@babel/parser';
 import type { SourceFile } from '../checks/types';
 
 export type N = { type: string; start: number; end: number; loc: { start: { line: number } }; [key: string]: any };
-export type Source = { path: string; program: N; raw: (n: N) => string; normal: (n: N) => string };
+export type Source = { path: string; program: N; comments: readonly { value: string }[]; raw: (n: N) => string; normal: (n: N) => string };
 
 const SKIPPED = new Set(['loc', 'extra', 'leadingComments', 'trailingComments', 'innerComments', 'range']);
 const isNode = (v: unknown): v is N => typeof v === 'object' && v !== null && typeof (v as N).type === 'string';
@@ -55,6 +55,7 @@ export const parseSource = ({ path, text }: SourceFile): Source => {
   const ast = parse(text, { sourceType: 'module', tokens: true, plugins });
   return {
     path, program: ast.program as unknown as N,
+    comments: (ast.comments ?? []) as unknown as readonly { value: string }[],
     raw: (n) => text.slice(n.start, n.end), normal: normalizer(text, ast.tokens as unknown as N[]),
   };
 };

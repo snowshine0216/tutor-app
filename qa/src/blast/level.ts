@@ -1,10 +1,11 @@
+import { acceptanceFindings, isAcceptance } from './acceptance';
 import type { Policy } from './policy';
 import type { Reach } from './reach';
 import { hasUnsupportedTestRegistration, testFile, testFindings } from './tests';
 
 export const LEVELS = ['Small', 'Medium', 'Large'] as const;
 export type Level = typeof LEVELS[number];
-export type Change = { path: string; lines: number; before?: string; after?: string; special?: boolean };
+export type Change = { path: string; lines: number; removed?: number; deleted?: boolean; before?: string; after?: string; special?: boolean };
 export type Finding = { level: Level; reason: string };
 export type Classification = { level: Level; reasons: string[]; journeys: string[] };
 
@@ -21,16 +22,22 @@ const ruleFinding = ({ path, special }: Change, policy: Policy): Finding => {
   return { level: 'Large', reason: 'path absent from policy' };
 };
 
-// Only simple class-scoped rules have local CSS reach. At-rules, nested rules and escapes may have global effects.
+// Only simple class-scoped rules have local CSS reach. At-rules, nested rules, escapes and composes-from may have global effects.
 const scopedCss = (text = '') => {
   const css = text.replace(/\/\*[\s\S]*?\*\//g, '').trim();
-  if (/[:](?:global|root)\b|[@\\]/i.test(css)) return false;
+  if (/[:](?:global|root)\b|[@\\]|\bcomposes\s*:[^;{}]*\bfrom\b/i.test(css)) return false;
   const rule = /([^{}]+)\{[^{}]*\}/g;
   const selectors = [...css.matchAll(rule)].flatMap(match => match[1].split(','));
   return !css.replace(rule, '').trim() && selectors.every(selector => /^\s*\.[a-z_][\w-]*/i.test(selector));
 };
 
+const isRecord = (path: string) => /^qa\/(?:evidence|verdicts)\//.test(path);
+const deletedRecord = (change: Change) =>
+  isRecord(change.path) && (!!change.deleted || (change.before !== undefined && change.after === undefined));
+
 const findingsOf = (change: Change, policy: Policy): Finding[] => {
+  if (deletedRecord(change)) return [{ level: 'Large', reason: 'evidence or verdict file deleted' }];
+  if (isAcceptance(change.path)) return acceptanceFindings(change);
   const ordinary = ruleFinding(change, policy);
   if (ordinary.level === 'Large') return [ordinary];
   if (change.path.endsWith('.module.css') && ![change.before, change.after].every(scopedCss)) {

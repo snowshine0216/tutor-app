@@ -27,8 +27,17 @@ information makes the change Large. Main always runs full verification.
 | Medium | All journeys, touched mutation sets, task acceptance evidence and an independent reviewer. |
 | Large | All journeys and mutation sets, task acceptance evidence and an independent reviewer. |
 
-Reports identify skipped steps and skipped browser and mutation work. Evidence readers recompute the minimum from Git,
-including the required commands and journey cases. A mismatch fails. The report-only trust-loop comparison still expects a
+Reports identify skipped steps and skipped browser and mutation work. Evidence readers recompute the minimum from Git
+using `refs/remotes/origin/main` in full by default (so a local branch or tag named `origin/main` cannot shadow it),
+including the required commands and journey cases. A mismatch fails. A separate parent-review floor
+([`qa/src/parent-review.ts`](../../qa/src/parent-review.ts), outside `qa/src/blast/`) reads changed paths—including both
+old and new names of a move—directly from Git or GitHub, never from the classified level. It applies to every PR:
+`judgeMerge` refuses parent-reviewed paths even with a verification proof, `confirmSmall` returns false, and
+`hosted-grade` never skips with “not needed: small”. What remains is that the floor itself runs from the PR's own
+checkout, so a PR that edits both the classifier and the floor is caught by the parent's review, not by code.
+Evidence (`qa/evidence/T*.yaml`) and verdicts (`qa/verdicts/T*.json`) are Medium (deleted files are Large), and
+`tasks/acceptance.yaml` is Medium only when lines are solely added and both YAML versions parse with unique keys and
+differ only by valid new task IDs (anything else stays Large). The report-only trust-loop comparison still expects a
 full native report. `merge:safe` recomputes against the PR's Git base and checks the exact head, clean local and hosted
 results, mergeability and the 400-line limit. Medium and Large go to the parent.
 
@@ -51,7 +60,8 @@ no protection rules when checked on 2026-12-27, so the job passes by itself at e
 If the owner later adds a required reviewer there, Small PRs wait for that approval too.
 
 The scheduled workflow checks main's first-parent history for new merge commits or GitHub squash subjects. It runs full
-verification after a merge and lists every merge since the last known good run on failure. It records only a passing SHA
+verification after a merge (with a 150-minute step timeout inside a 180-minute job timeout so a step timeout triggers
+`failure()` instead of cancelling the job) and lists every merge since the last known good run on failure. It records only a passing SHA
 in the main-scoped Actions cache. If that record is unavailable, the workflow falls back to the parent of its installation
 commit and may recheck earlier merges. The cache contains one commit ID. An unexplained main advance without a recognized
 merge fails visibly. [GitHub Actions cache scope and eviction](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching)

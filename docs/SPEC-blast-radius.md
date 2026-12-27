@@ -14,9 +14,9 @@ Code decides the level from the changed files. The highest matching row wins.
 
 | Level | A change is at this level when |
 |---|---|
-| **Large** | it touches the calculator, the reply parser, the database schema or stored data, the voice relay or a provider, safety or config of secrets, `deploy/`, dependencies, the QA gate, workflows, hooks or test configuration; **or** it removes or renames a guard or a test, or edits `qa/src/guards/changes.ts`; **or** a path is not in the policy |
-| **Medium** | everything else that changes behaviour: `backend/`, `shared/`, prompts, evals, routes, settings, a screen shared by several pages; or an existing test's expectation changed; or more than 150 changed lines of product code; or agent instructions (`CLAUDE.md`, `AGENTS.md`, the verify skill) |
-| **Small** | only documents, new tests, styles, or web code that reaches at most one page |
+| **Large** | it touches the calculator, the reply parser, the database schema or stored data, the voice relay or a provider, safety or config of secrets, `backend/src/test-config.ts`, `backend/src/trace/images.ts`, `backend/src/video/tasks.ts`, `deploy/`, dependencies, the QA gate, workflows, hooks or test configuration; **or** it deletes an evidence or verdict file, removes or renames a guard or a test, adds a focused/skipped test mode or option (`only`, `skip`, `todo`, `fails`), changes/removes/duplicates/breaks `tasks/acceptance.yaml`, or edits `qa/src/guards/changes.ts`; **or** a path is not in the policy |
+| **Medium** | everything else that changes behaviour: `backend/`, `shared/`, prompts, evals, routes, settings, a screen shared by several pages; `qa/evidence/T*.yaml`, `qa/verdicts/T*.json`, or an additive-only new task entry in `tasks/acceptance.yaml` (parsed with unique keys and no removed lines); a CSS module with `composes: … from` or unproved scope; adding or changing `@ts-nocheck`, `@ts-expect-error`, `@ts-ignore` or `@vitest-environment` in an existing test; or an existing test's expectation changed; or more than 150 changed lines of product code; or agent instructions (`CLAUDE.md`, `AGENTS.md`, the verify skill) |
+| **Small** | only documents, new tests without focus/skip flags, class-scoped module styles, or web code that reaches at most one page |
 
 | | Small | Medium | Large |
 |---|---|---|---|
@@ -31,7 +31,7 @@ All unit tests always run: they are quick, and the correction guards are proven 
 
 ## 3. Rules that keep it honest
 
-1. **The policy comes from `main`**, not from the PR, both on the machine and on GitHub. A PR cannot lower its own level.
+1. **The policy comes from `main`** (`refs/remotes/origin/main` in full by default, so a local branch or tag named `origin/main` cannot shadow it), not from the PR, both on the machine and on GitHub. A PR cannot lower its own level. A separate parent-review floor (`qa/src/parent-review.ts`) outside `qa/src/blast/` reads changed paths (old and new names of moves) directly from Git or GitHub and refuses parent-reviewed paths in `judgeMerge`, `confirmSmall` and `hosted-grade` even if the classifier reports Small.
 2. An agent can ask for a higher level (`--full`), never a lower one.
 3. Unknown means Large: an unlisted path, no merge base, a parse failure, an import that cannot be resolved.
 4. “Which page does this reach” comes from the import graph, followed through to the page files, and from the routes in the feature map. No hand-kept list of components.
@@ -56,7 +56,8 @@ All unit tests always run: they are quick, and the correction guards are proven 
 
 ## 6. Limits
 
-- A Small change that breaks another page through the database, browser storage or CSS is not seen until the nightly run. Global styles therefore count as Medium.
+- A Small change that breaks another page through the database, browser storage or CSS is not seen until the nightly run. Global styles and CSS module `composes: … from` therefore count as Medium.
+- The parent-review floor runs from the PR's own checkout, so a PR that edits both the classifier and the floor is caught by the parent's review, not by code.
 - Most tasks of the current plan are Medium or Large. They mainly save the mutation time.
 
 ## 7. Acceptance
