@@ -41,7 +41,7 @@ it('KEEP: English two parts follows the same rule', { meta: { guards: ['R366.25'
   expect(givesAnswer('Two parts. Read ADD OR SUBTRACT.', '2', 'How many are left?')).toBe(false);
   expect(givesAnswer('Two parts. Read dadd or subtract.', '2', 'How many are left?')).toBe(true);
   expect(givesAnswer('Two parts. Read add or subtractive.', '2', 'How many are left?')).toBe(true);
-  expect(givesAnswer('There are two partstores.', '2', 'How many bags?')).toBe(false);
+  expect(givesAnswer('There are two partstores. Add or subtract?', '2', 'How many are left?')).toBe(true);
   expect(givesAnswer('The label says atwo parts.', '2', 'How many bags?')).toBe(false);
 });
 

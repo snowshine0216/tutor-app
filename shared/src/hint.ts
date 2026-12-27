@@ -2,7 +2,7 @@
 // holds the answer (CLAUDE.md: guide step by step, never the answer at once). T53a found 25 of 36 practice hints did.
 // A hint gives the answer when it names it more often than the question does: in "□ + 2 = 4" (answer 2) the hint
 // "去掉 2 个" repeats an operand (T53c live run). A run of ● dots in the question is its number ("●●" is 2).
-// Numeric Chinese notation is checked, while other Chinese words remain outside this deterministic guard.
+// Check Chinese numerals and English cardinal words used in Grade 1.
 import { chineseToNum } from './numerals';
 
 const CMP = ['>', '<', '='];
@@ -30,43 +30,62 @@ const signGiven = (text: string, a: string, question: string) => {
 };
 
 // Full-width digits and signs (８, ＋) are the same characters to her (P3 review #11).
-const nfkc = (s: string) => s.normalize('NFKC');
+const normalise = (s: string) => s.normalize('NFKC').trim();
 // Keep idioms such as 一共/比一比 and words such as 两边 intact. They do not name a numeric quantity.
-// “一对一对” describes pairing and “一份是几” asks about a share. Neither states its size.
-const quantities = (s: string) => s.replace(/(?:用●)?一对一对/g, '成对').replace(/一份(?=是几|有几|是多少)/g, '每份');
-const TWO_PARTS = /\btwo\s+parts\b/gi;
-const numericText = (s: string) => quantities(s).replace(TWO_PARTS, '2 parts').replace(/[零〇一二两三四五六七八九十百]+/g, (word, at: number, text: string) => {
+// “一对一对” and “one by one” describe a method. “一份是几” asks for the size of a share.
+const quantities = (s: string) => s.replace(/(?:用●)?一对一对/g, '成对')
+  .replace(/一份(?=是几|有几|是多少)/g, '每份').replace(/\bone\s+by\s+one\b/gi, 'in turn');
+const ENGLISH_NUMBERS = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
+const ENGLISH_NUMBER = new RegExp(`\\b(?:${ENGLISH_NUMBERS.join('|')})\\b`, 'gi');
+const ONE_PRONOUN = /\b(?:the|other|which|this|that|each|any|first|last|next|same)\s+$/i;
+const ONE_AMOUNT = /\b(?:only|just|exactly|at\s+(?:least|most)|(?:there|answer|result)\s+(?:is|was)|(?:have|has|need|give|take|add|subtract|remove|leave|count)(?:\s+(?:out|away|back|on))?)\s+$/i;
+// A noun or quantity phrase can follow "one". These continuations instead refer to an item ("one is 4", "one of").
+const AFTER_ONE = /^\s+(?:(?:is|was)\s+left\b|(?!(?:is|was|has|had|can|could|will|would|should|might|may|must|does|did|of|for|from|to|by|at|that|which|who|in|on|with|than|before|after|and|or)\b)[a-z])/i;
+const englishNumber = (word: string, at: number, text: string) => {
+  const n = ENGLISH_NUMBERS.indexOf(word.toLowerCase()) + 1;
+  if (n !== 1) return String(n);
+  const before = text.slice(0, at);
+  const after = text.slice(at + word.length);
+  if (ONE_PRONOUN.test(before)) return word;
+  return ONE_AMOUNT.test(before) || AFTER_ONE.test(after) || (!before && /^[.!?]*$/.test(after)) ? '1' : word;
+};
+const chineseNumber = (word: string, at: number, text: string) => {
   const after = text.slice(at + word.length);
   if (word.length === 1 && /^[起样边共些般定直下看想试遍比数]/.test(after)) return word;
   return String(chineseToNum(word));
-});
+};
+const numericText = (s: string) => quantities(s)
+  .replace(ENGLISH_NUMBER, englishNumber).replace(/[零〇一二两三四五六七八九十百]+/g, chineseNumber);
+
+// A count of parts names the split, regardless of its wording. Only the amounts in those parts are shown.
+const PART_COUNT = /(?<!\d|\d\.)\d+(?:\s*(?:个\s*)?(?:部分|份|堆|组)|\s+(?:(?:equal|unequal)\s+)?(?:parts?|shares?|piles?|groups?)\b)/gi;
+const shownNumbers = (question: string) => numericText(question).replace(PART_COUNT, ' ');
 
 // Match a direct leftover question. In English accept a short noun phrase, with no relative clause.
 const LEFT_ZH = /剩(?:下)?\s*(?:几|多少)/;
 const LEFT_EN = /\bhow\s+many(?:\s+(?!(?:that|which|who)\b)[a-z]+){0,3}\s+are\s+left\b(?!-)/i;
 const asksLeft = (q: string) => LEFT_ZH.test(q) || LEFT_EN.test(q);
-const MENTIONS_PARTS = /部分|\bparts?\b/i;
-const COUNTS_STEPS = /步|(?:几|多少)次|\b(?:steps?|how\s+many\s+times)\b/i;
+const MENTIONS_PARTS = /部分|(?:几|多少|每)\s*(?:份|堆|组)|\b(?:parts?|shares?|piles?|groups?)\b/i;
+const COUNTS_STEPS = /步|(?:几|多少)次|\b(?:steps?|how\s+many\s+(?:[a-z]+\s+)?times)\b/i;
+const OPERATION_CHOICE = /加法?还是(?:用)?减|减法?还是(?:用)?加|\b(?:add\s+or\s+subtract|subtract\s+or\s+add|addition\s+or\s+subtraction|subtraction\s+or\s+addition)\b/i;
+const PARTS_IN_GUIDANCE = /[一两]个?部分|\btwo\s+parts\b/gi;
 // T156: a lost hint costs less than a leak. Both translations must support the parts exception when both are given.
-const plainWords = (text: string, asked: string) => {
-  const parts = /加法?还是减|\badd\s+or\s+subtract\b/i.test(text) && asked.split('\n').every(asksLeft) && !MENTIONS_PARTS.test(asked);
-  const steps = /先算/.test(text) && asked && !COUNTS_STEPS.test(asked);
+const plainWords = (text: string, asked: readonly string[]) => {
+  const parts = OPERATION_CHOICE.test(text) && asked.every((q) => asksLeft(q) && !MENTIONS_PARTS.test(q));
+  const steps = /先算/.test(text) && asked.every((q) => q && !COUNTS_STEPS.test(q));
   const half = text.replace(/一半/g, '半').replace(/哪一步/g, '哪步');
-  const whole = parts ? half.replace(/[一两]个?部分/g, '部分').replace(TWO_PARTS, 'parts') : half;
+  const whole = parts ? half.replace(PARTS_IN_GUIDANCE, ' ') : half;
   return steps ? whole.replace(/(?<=[算分])两步/g, '几步') : whole;
 };
 
-// Even then only when the hint names the answer nowhere else.
-const onlyPoints = (text: string, a: string, asked: string) => mentions(numericText(plainWords(text, asked)), a) === 0;
+const leaksNumber = (text: string, a: string, asked: readonly string[]) => {
+  const numeric = numericText(text);
+  // An exception applies only when the hint names the answer nowhere else.
+  return asked.every((q) => numberGiven(numeric, a, shownNumbers(q)))
+    && mentions(numericText(plainWords(text, asked)), a) > 0;
+};
 
-/** `asked`: the question in every language it has, when `rawQuestion` is one of them. */
-export const givesAnswer = (rawText: string, rawAnswer: string, rawQuestion = '', asked = rawQuestion): boolean => {
-  const [text, a, question] = [nfkc(rawText), nfkc(rawAnswer).trim(), nfkc(rawQuestion)];
-  if (!a || !text) return false;
-  if (/^\d+$/.test(a)) {
-    const shown = question.replace(TWO_PARTS, 'parts').replace(/两个?部分/g, '部分');
-    return numberGiven(numericText(text), a, numericText(shown)) && !onlyPoints(text, a, asked);
-  }
+const leaksAgainst = (text: string, a: string, question: string): boolean => {
   if (CMP.includes(a)) return signGiven(text, a, question);
   if (/^[A-Za-z][A-Za-z\s'-]*$/.test(a)) {
     const re = new RegExp(`\\b${escape(a)}\\b`, 'i');
@@ -79,10 +98,17 @@ export const givesAnswer = (rawText: string, rawAnswer: string, rawQuestion = ''
 type Hinted = { answer: string; q_zh?: string; q_en?: string; hint_zh?: string; hint_en?: string };
 
 // One question in two languages: a number is the question's own if either version shows it ("●●" in Chinese only).
-const given = (hint: string, it: Hinted) => {
-  const qs = [it.q_zh, it.q_en].filter((q): q is string => !!q);
-  return (qs.length ? qs : ['']).every((q) => givesAnswer(hint, it.answer, q, qs.join('\n')));
+const leaks = (hint: string, answer: string, questions: readonly string[]): boolean => {
+  const [text, a] = [normalise(hint), normalise(answer)];
+  if (!a || !text) return false;
+  const asked = questions.map(normalise).filter(Boolean);
+  const shown = asked.length ? asked : [''];
+  if (/^\d+$/.test(a)) return leaksNumber(text, a, shown);
+  return shown.every((q) => leaksAgainst(text, a, q));
 };
+
+export const givesAnswer = (hint: string, answer: string, question = ''): boolean => leaks(hint, answer, [question]);
+const given = (hint: string, it: Hinted) => leaks(hint, it.answer, [it.q_zh ?? '', it.q_en ?? '']);
 
 /** The item without any hint that gives its answer. */
 export const withoutAnswerHints = <T extends Hinted>(it: T): T => {
