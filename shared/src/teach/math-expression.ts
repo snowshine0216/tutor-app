@@ -3,8 +3,12 @@ import { NUMBER_TOKEN, numberWord } from './numbers';
 
 const units = /(?<=\d)\s*(?:个|只|块|颗|支|根|本|条|张)(?=\s*(?:[+*/=-]|$))/g;
 
+const joined = new RegExp(`(${NUMBER_TOKEN})\\s*([个只块颗支根本条])?\\s*(?:和|与)\\s*(${NUMBER_TOKEN})\\s*(?:[个只块颗支根本条])?\\s*(?:合起来|加起来)\\s*(?:一共)?`, 'gi');
+
 export const normalizeMath = (text: string): string =>
   text.normalize('NFKC').toLowerCase()
+    .replace(joined, '$1+$3')
+    .replace(/(\d|[十百一二三四五六七八九])\s*(?:个|只)?\s*(?:里|里面)\s*(?=拿走)/g, '$1')
     .replace(/[−－]/g, '-').replace(/×/g, '*').replace(/÷/g, '/')
     .replace(/\b(?:minus|take away)\b|减去?|拿走/g, '-')
     .replace(/\bplus\b|加上?|再添/g, '+')
@@ -21,7 +25,7 @@ const equality = new RegExp(String.raw`^${EXPRESSION}(?:\s*=\s*${EXPRESSION})+$`
 type SpokenEquation = { expr: string; rhs: number; isTrue: boolean };
 
 export const readEquality = (expr: string): SpokenEquation | null => {
-  const sides = expr.split('=').map(evalExpr);
+  const sides = expr.split('=').map((side) => /\d\s+\d/.test(side) ? null : evalExpr(side));
   const rhs = sides.at(-1);
   if (sides.length < 2 || rhs === null || rhs === undefined || sides.includes(null)) return null;
   return { expr: expr.trim(), rhs, isTrue: sides.every((value) => value === rhs) };

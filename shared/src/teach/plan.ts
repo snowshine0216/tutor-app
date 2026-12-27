@@ -1,16 +1,16 @@
 // Pure validator for a teaching plan before the child hears anything (SPEC §4.3).
+import { sameTeachAnswer } from './child-options';
 import type { NumberRule } from '../grades';
 import { hasChinese } from '../practice-diversity';
-import { answerKeyMatch, normCmp, toNum, truthOf } from '../verify';
 import {
   ackLine, clarifyLine, closingLine, endDontKnowLine, endLine, englishZhLine,
   missTwiceLine, nextLine, silenceLine, softMissLine, startLine, stepQuestion, togetherAdvanceLine,
 } from './lines';
 import {
-  checkSpokenLine, countQuestions, hasFalseEquation, leaksFinalAnswer,
+  ALLOW_LAST_STEP_ANSWER, checkSpokenLine, countQuestions, hasFalseEquation, leaksFinalAnswer,
   mentionsEnglishKeyWord, mentionsLearned, splitSentences, SPOKEN_LIMITS, translatesWholeEnglishQuestion,
 } from './utterance';
-import { checkProblems } from './plan-check';
+import { checkProblems, finalCheckMatches } from './plan-check';
 import { MAX_PLAN_STEPS, MIN_PLAN_STEPS, type NoteState, type TalkLanguage, type TeachItem, type TeachPlan, type TeachStep } from './types';
 
 const stepTexts = (s: TeachStep) => [s.question, s.hint, s.together, s.questionZh ?? '', s.hintZh ?? '', s.togetherZh ?? ''];
@@ -30,22 +30,10 @@ const stepStructureProblems = (step: TeachStep, i: number, item: TeachItem, rule
   ...(item.kind === 'english' && step.hintZh && countQuestions(step.hintZh) !== SPOKEN_LIMITS.questions ? [`step ${i + 1}: hintZh must be exactly 1 question`] : []),
   ...togetherProblems(step.together, `step ${i + 1}: together`),
   ...togetherProblems(step.togetherZh, `step ${i + 1}: togetherZh`),
-  ...checkProblems(step.check, `step ${i + 1} check`, item, rule),
-  ...checkProblems(step.hintCheck, `step ${i + 1} hint check`, item, rule),
+  ...checkProblems(step.check, `step ${i + 1} check`, item, step.questionZh ?? step.question, rule),
+  ...checkProblems(step.hintCheck, `step ${i + 1} hint check`, item, step.hintZh ?? step.hint, rule),
   ...stepTexts(step).flatMap((t) => (t && hasFalseEquation(t) ? [`step ${i + 1}: false calculation in "${t}"`] : [])),
 ];
-
-const expectedMatchesItem = (last: TeachStep, item: TeachItem): boolean => {
-  const truth = truthOf(item.check);
-  if (last.check.kind === 'calc') {
-    if (typeof truth === 'number') return last.check.expected === truth;
-    if (typeof truth === 'string') return String(last.check.expected) === truth;
-    return toNum(item.correctAnswer) === last.check.expected;
-  }
-  const targets = [item.correctAnswer, ...(item.acceptedAnswers ?? [])];
-  if (truth !== null) return last.check.accepted.some((a) => (typeof truth === 'number' ? toNum(a) === truth : normCmp(a) === truth));
-  return last.check.accepted.some((a) => targets.some((t) => answerKeyMatch(a, t)));
-};
 
 const noteProblems = (plan: TeachPlan, item: TeachItem): string[] => {
   const validNote = Boolean(plan.noteFits && item.note && plan.noteId === item.note.id);
@@ -53,7 +41,7 @@ const noteProblems = (plan: TeachPlan, item: TeachItem): string[] => {
     ? (validNote ? [] : ['noteFits is true but noteId does not match item note'])
     : (plan.noteId === null ? [] : ['noteFits is false but noteId is not null']);
   const learnedAllowed = validNote && item.note?.state === 'learned';
-  const allText = [plan.whyWrong, plan.closingQuestion, ...plan.steps.flatMap(stepTexts)];
+  const allText = [plan.whyWrong, plan.closingQuestion, ...plan.steps.flatMap((s) => [s.goal, ...stepTexts(s)])];
   const learnedProblem = !learnedAllowed && allText.some(mentionsLearned) ? ['plan says 我们学过 without a learned note'] : [];
   const topic = item.note?.topic ?? '';
   const namesLearned = !learnedAllowed || plan.steps.some((s) => {
@@ -63,12 +51,21 @@ const noteProblems = (plan: TeachPlan, item: TeachItem): string[] => {
   return [...idProblem, ...learnedProblem, ...(namesLearned ? [] : [`learned note "${topic}" must be named with 我们学过 in a step`])];
 };
 
-const earlyLeakProblems = (plan: TeachPlan, item: TeachItem): string[] => {
-  const whyProblem = leaksFinalAnswer(plan.whyWrong, item) ? ['whyWrong leaks the final answer'] : [];
-  const earlier = plan.steps.slice(0, -1).flatMap((s, i) =>
-    stepTexts(s).filter((t) => leaksFinalAnswer(t, item)).map(() => `step ${i + 1}: leaks final answer early`));
-  return [...whyProblem, ...earlier];
-};
+const modelDataProblems = (label: string, text: string, item: TeachItem, allowAnswer = false): string[] => [
+  ...(!allowAnswer && leaksFinalAnswer(text, item) ? [`${label}: leaks the final answer`] : []),
+  ...(hasFalseEquation(text) ? [`${label}: false calculation`] : []),
+];
+
+const earlyLeakProblems = (plan: TeachPlan, item: TeachItem): string[] => [
+  ...modelDataProblems('whyWrong', plan.whyWrong, item),
+  ...plan.steps.flatMap((step, i) => {
+    const last = i === plan.steps.length - 1;
+    const goal = modelDataProblems(`step ${i + 1} goal`, step.goal, item, last && ALLOW_LAST_STEP_ANSWER);
+    if (last) return goal;
+    const leaks = stepTexts(step).some((t) => leaksFinalAnswer(t, item));
+    return [...goal, ...(leaks ? [`step ${i + 1}: leaks final answer early`] : [])];
+  }),
+];
 
 const kindProblems = (plan: TeachPlan, item: TeachItem): string[] => {
   const first = plan.steps[0];
@@ -85,7 +82,6 @@ const kindProblems = (plan: TeachPlan, item: TeachItem): string[] => {
 const closingProblems = (plan: TeachPlan): string[] => [
   ...(countQuestions(plan.closingQuestion) === SPOKEN_LIMITS.questions ? [] : [`closingQuestion: expected 1 question, got ${countQuestions(plan.closingQuestion)}`]),
   ...(hasFalseEquation(plan.closingQuestion) ? ['closingQuestion: false calculation'] : []),
-  ...(hasFalseEquation(plan.whyWrong) ? ['whyWrong: false calculation'] : []),
 ];
 
 const checkLine = (label: string, text: string, ctx: Parameters<typeof checkSpokenLine>[1]): string[] =>
@@ -132,7 +128,8 @@ export const planProblems = (plan: TeachPlan, item: TeachItem, rule?: NumberRule
   return [
     ...(count < MIN_PLAN_STEPS || count > MAX_PLAN_STEPS ? [`plan must have ${MIN_PLAN_STEPS} to ${MAX_PLAN_STEPS} steps (got ${count})`] : []),
     ...plan.steps.flatMap((s, i) => stepStructureProblems(s, i, item, rule)),
-    ...(last && !expectedMatchesItem(last, item) ? ['last step does not give the right final answer'] : []),
+    ...(last?.check.kind === 'accepted' && last.check.accepted.some((a) => last.check.kind === 'accepted' && last.check.wrong?.some((w) => sameTeachAnswer(a, w))) ? ['last step answer overlaps a wrong answer'] : []),
+    ...(last && !finalCheckMatches(last, item) ? ['last step does not give the right final answer or accepts a competing answer'] : []),
     ...closingProblems(plan),
     ...noteProblems(plan, item),
     ...earlyLeakProblems(plan, item),
